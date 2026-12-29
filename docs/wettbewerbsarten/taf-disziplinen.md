@@ -53,7 +53,7 @@ Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie 
    - Gleichstand: erst Zahl der Buchstaben, dann Punktsumme, dann Redance (E.1.6).
    - K.-o.-Baum mit 16 Startern (Solo, Duo) oder 4 Crews mit Battle um Platz 3.
    - Entscheidung: Mehrheit aller Wertungsrichter. Enthaltungen sind einmal erlaubt, dann folgt ein weiterer Durchgang mit Pflicht zur Entscheidung.
-   - Dazu Erfassung, Tablet, Baum auf Monitor und Ausdruck.
+   - Setzliste und Paarungen stehen in den gewöhnlichen Listen, auf Saalmonitor und Webseite als Gruppen zu zweit. Ein gezeichneter Baum fehlt.
 6. **Jack & Jill.** Einzelne Meldungen als Leader oder Follower, Partnerauslosung je Tanz, zwei getrennte Ergebnisse. Im Finale tanzt jeder mit jedem. Ist eine Seite in der Unterzahl, tanzt sie mehrfach, gewertet wird nur der erste Durchgang.
 
 ## 5. Annahmen
@@ -64,9 +64,9 @@ TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 20
 |---|---|---|
 | TAF-A20 | Bei eigener Musik folgt auf 9 bis 12 Starter in der Runde ein Semifinale. | L.3.2 b regelt nur 7–8 (direkt Finale) und ab 13; auch die IDO lässt die Lücke |
 | TAF-A21 | Eine Präsentationsrunde ist ein Durchgang der Vorrunde ohne eigene Wertung. Das gilt auch für die Übersichtsrunde, in der alle tanzen und weiterkommen. | K.1, K.3 |
-| TAF-A23 | Die Improvisationsrunde im Orientalischen Tanz ist ein Durchgang der Vorrunde. Bis 14 Starter gibt es keine Vorrunde, dann entfällt sie. | D.7.5: „fließt in die Wertung der Vorrunde ein“ |
+| TAF-A23 | Die Improvisationsrunde im Orientalischen Tanz ist ein Durchgang der Vorrunde. Bis 14 Starter gibt es keine Vorrunde, dann entfällt sie. | D.7.5 |
 | TAF-A24 | Tribal Style: Kriterien je höchstens 10 Punkte. | D.7 nennt keine Höchstwerte |
-| TAF-A25 | Ballett Repertoire: höchstens 5 Minuten im Zeitplan. | D.2 nennt keine Dauer |
+| TAF-A25 | Ballett Repertoire: Der Zeitplan rechnet mit 5 Minuten. | D.2.4: „Keine zeitliche Begrenzung“ |
 | TAF-A26 | Solo-Style: Jeder Tanz ist ein eigenes Turnier mit eigenem Ergebnis. „Ballroom“ sind die fünf Standardtänze. | F.5 |
 | TAF-A27 | Lady Style läuft wie Salsa Solo. | F.7 |
 | TAF-A28 | Inclusive Dance läuft wie ein Vortrag mit Technik, Choreografie und Image. | G.1 verweist auf die jeweilige Disziplin |
@@ -83,10 +83,12 @@ TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 20
 | TAF-A40 | Jack & Jill, Finale: Jeder tanzt mit jedem, die Wertungsrichter vergeben danach einen Platz je Person und Tanz. In beiden Finals sollten gleich viele stehen; das Programm erzwingt es nicht. | F.4 nennt keine Rechnung. IDO, Book 3, 3.15.2: gleich viele von beiden Seiten |
 | TAF-A41 | Klassen und Altersklassen, die nur im Turnierkalender stehen, gibt man auf der Turnierseite über „Andere …“ ein. | B.3, D bis F |
 | TAF-A42 | Musical, ShowOnly und Production haben ein Finale mit drei Startern. Fehlt dort jemandem die Majorität, steht nur ein Hinweis an der Auswahl. | L.3.2 b verlangt die Majorität, D.6.7.4, D.10.7.4 und G.2.7.2 nennen fest drei |
-| TAF-A43 | Jack & Jill: In jeder Runde werden Slow und Quick getanzt, weiter geht es nach der Tabelle für Ausrichtermusik. | F.4.5 nennt zwei Tänze nur fürs Finale; nach L.3.2 gibt der Supervisor die Zahl vor, das bleibt möglich |
+| TAF-A43 | Jack & Jill: In jeder Runde werden Slow und Quick getanzt, weiter geht es nach der Tabelle für Ausrichtermusik. | F.4.5 nennt zwei Tänze nur fürs Finale; der Verweis auf die S-Klasse (F.3.8) kann auch heißen: Hoffnungsrunde nur Slow, Zwischenrunden im Wechsel (F.2.5); nach L.3.2 gibt der Supervisor die Zahl vor, das bleibt möglich |
 | TAF-A44 | Bachata: Der gewertete Durchgang dauert 1:00. | F.1.7.4: „Eine weitere Minute“; F.1.4 nennt für Vorrunden 1:30 |
 | TAF-A45 | Discofox-Formation und Jack & Jill: bei der DM 5 oder 7 Wertungsrichter, vorbelegt 5. | F.2.7.1 nennt 7 für Discofox-Paare |
 | TAF-A46 | Formationen der Mini Kids tanzen so lange wie die übrigen Formationen; nur „Kinderformation“ ist kürzer. | D.2 bis D.12 |
+| TAF-A47 | Haben bei eigener Musik mehr Starter eine Majorität, als die Tabelle zulässt, entscheidet die Kreuzsumme. Der Redance, getanzt oder auf dem Papier, kommt erst bei Gleichstand am Schnitt. | L.3.2 b verlangt einen „Paper-Redance“, ohne zu sagen, wer teilnimmt |
+| TAF-A48 | Redance in der Setzliste eines Battles: Die Wertungsrichter vergeben Plätze, gerechnet nach Skating. | E.1.6 nennt Punkte wie in der Vorrunde und danach Buchstaben; beides führt zu einer Reihenfolge |
 
 ## 6. Was nicht geht
 
@@ -101,7 +103,7 @@ Grenzen, die beim Einsatz wichtig sind:
 - DiscoDance: Rising Stars auf den vorderen Plätzen steigen beim Deutschland Cup und bei der DM noch am selben Tag zu den Super Stars auf; wer dort nicht antritt, scheidet aus allen Turnieren des Tages aus (E.3.8.6). Die Turnierleitung meldet sie selbst nach und plant die Super Stars später ein. Bei der DM gibt es keine New-Star-Turniere, das Programm weist nicht darauf hin.
 - Probe-Wertungsrichter (H.2) führt das Programm nicht. Ihre Bögen bleiben auf Papier.
 - Verwarnungen (H.9) vermerkt die Turnierleitung unter „Sonderfall …“. Die Disqualifikation beim zweiten Verstoß spricht sie selbst aus.
-- Nicht geprüft werden Mehrfachstarts und Altersabstand (B.3), die Bindung an eine Liga (C.4) und die Pflicht neuer Paare zur Sichtung (F.2.8.7).
+- Nicht geprüft werden Alter, Mehrfachstarts und Altersabstand (B.3), die Bindung an eine Liga (C.4) und die Pflicht neuer Paare zur Sichtung (F.2.8.7).
 - Das Tempo ist eine Angabe für Zeitplan und Moderation, keine Prüfung.
 
 ## 7. Aufstieg

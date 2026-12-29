@@ -1124,7 +1124,7 @@
      ],
      "hoffnungsrunde": "hoffnungsrunde",
      "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
-     "tanzdauer": {"von": 0, "bis": 300},
+     "tanzdauer": {"von": 300, "bis": 300},
      "fundstellen": ["TAF L.3.2"],
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "vortrag-kreuze"
@@ -1159,7 +1159,7 @@
       {"sonst": true, "ziele": [{"ziel": "semifinale", "feld": "gewaehlte"}]}
      ],
      "ausgeschiedene": {"baustein": "platz-nach-rangschluessel@1"},
-     "tanzdauer": {"von": 0, "bis": 300},
+     "tanzdauer": {"von": 300, "bis": 300},
      "fundstellen": ["TAF K.5"],
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "vortrag-kreuze"
@@ -1181,7 +1181,7 @@
       "grosses": [[7, 4], [8, 5], [9, 5], [10, 5], [11, 5], [12, 5], [13, 6], [14, 6], [15, 6]],
       "fundstellen": ["TAF K.8"]
      },
-     "tanzdauer": {"von": 0, "bis": 300},
+     "tanzdauer": {"von": 300, "bis": 300},
      "fundstellen": ["TAF L.3.2"],
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "vortrag-kreuze"
@@ -1191,7 +1191,7 @@
      "name": "Kleines Finale",
      "typ": "platzierung",
      "plaetze": {"anschliessendAn": "endrunde"},
-     "tanzdauer": {"von": 0, "bis": 300},
+     "tanzdauer": {"von": 300, "bis": 300},
      "fundstellen": ["TAF K.8"],
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "vortrag-2d"
@@ -1202,7 +1202,7 @@
      "typ": "platzierung",
      "plaetze": {"ab": 1},
      "fundstellen": ["TAF L.3.3"],
-     "tanzdauer": {"von": 0, "bis": 300},
+     "tanzdauer": {"von": 300, "bis": 300},
      "startfolge": {"baustein": "folge-gelost-je-runde@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "vortrag-2d"
     }
@@ -2169,7 +2169,7 @@
       {"name": "Durchgang", "dauer": 60, "starter": 6},
       {"name": "Präsentationsrunde", "dauer": 60, "starter": 12}
      ],
-     "fundstellen": ["TAF D.8.7.4"],
+     "fundstellen": ["TAF D.8.8"],
      "startfolge": {"baustein": "gruppen-gelost@1", "fundstellen": ["TAF L.2.1"]},
      "wertung": "kreuze"
     },
@@ -2207,7 +2207,7 @@
     {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
     {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
    ],
-   "kommentar": "Eine Vorrunde und ein Finale (D.8.7.4). Für das Finale gilt die Stärke aus L.3.2 a.",
+   "kommentar": "Eine Vorrunde und ein Finale (D.8.8). Für das Finale gilt die Stärke aus L.3.2 a.",
    "fundstellen": ["TAF D.8"]
   },
   "show-dance-ein-finale": {
@@ -6148,7 +6148,11 @@
      "durchgaenge": [{"name": "je 2 Eingänge", "dauer": 160, "starter": 2}]
     }
    ],
-   "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins", "wiederholen": true},
+    {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
+    {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
+   ],
    "fundstellen": ["TAF E.1", "TAF E.7", "TAF E.8"],
    "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
@@ -6235,7 +6239,11 @@
      "durchgaenge": [{"name": "je 2 Eingänge", "dauer": 160, "starter": 2}]
     }
    ],
-   "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins", "wiederholen": true},
+    {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
+    {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
+   ],
    "fundstellen": ["TAF E.1", "TAF E.7", "TAF E.8"],
    "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
@@ -6322,7 +6330,11 @@
      "durchgaenge": [{"name": "New Style, freier Style, HipHop Old School", "dauer": 240, "starter": 2}]
     }
    ],
-   "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins", "wiederholen": true},
+    {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
+    {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
+   ],
    "fundstellen": ["TAF E.6"],
    "kommentar": "Vorrunde mit Punkten und Buchstaben, daraus die Setzliste der besten 16 (bei weniger als 16 Startern 8, bei weniger als 10 Startern 4; zwei Starter tanzen gleich das Finale), dann K.-o. bis zum Battle um Platz 3 und Platz 1."
   },
@@ -6370,7 +6382,11 @@
      "fundstellen": ["TAF E.1.7.4"]
     }
    ],
-   "stichrunde": [{"zweck": "schnitt", "baustein": "stichrunde-skating@1"}],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins", "wiederholen": true},
+    {"zweck": "siegerDisqualifiziert", "baustein": "stichrunde-skating@1"},
+    {"zweck": "schnitt", "baustein": "stichrunde-skating@1"}
+   ],
    "fundstellen": ["TAF E.1", "TAF E.6", "TAF E.7", "TAF E.8"],
    "kommentar": "Show auf eigene Musik mit Punkten und Buchstaben. Im Battle 3 bis 5 Eingänge je Crew. Die ersten zwei der Setzliste tanzen um Platz 1, Platz 3 und 4 um Platz 3."
   },
@@ -7110,7 +7126,7 @@
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli"},
    "ablauf": "repertoire",
-   "kommentar": "Das Reglement nennt keine Dauer; der Zeitplan rechnet mit höchstens 5 Minuten (Annahme TAF-A25).",
+   "kommentar": "Keine zeitliche Begrenzung (D.2.4); der Zeitplan rechnet mit 5 Minuten (Annahme TAF-A25).",
    "fundstellen": ["TAF D.2"]
   },
   {
@@ -7231,7 +7247,7 @@
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Solo", "starterMehrzahl": "Soli"},
    "ablauf": "repertoire",
-   "kommentar": "Das Reglement nennt keine Dauer; der Zeitplan rechnet mit höchstens 5 Minuten (Annahme TAF-A25).",
+   "kommentar": "Keine zeitliche Begrenzung (D.2.4); der Zeitplan rechnet mit 5 Minuten (Annahme TAF-A25).",
    "fundstellen": ["TAF D.2"]
   },
   {

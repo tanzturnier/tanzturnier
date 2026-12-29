@@ -58,6 +58,10 @@ int starterMitMehrheit(const Turnier &t, const Runde &r);
 // Mindest- oder Höchstzahl.
 Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
+// Wie viele nach Kreuzsumme weiterkommen dürfen: mit „majoritaet“: „pflicht“ nur, wer mehr als die Hälfte der möglichen
+// Kreuze hat (TAF L.3.2 b); sonst, und wenn das auf weniger als zwei zutrifft, alle.
+int hoechstensMitMajoritaet(const Turnier &t, int ri, const Phase &p);
+
 // Schnitt nach Kreuzsumme für Solo und Duo (kreuzschnitt@1, I 60.5): Teiler ist
 // die Kreuzvorgabe der Runde, Gleichstehende am Teiler kommen mit weiter.
 // Endrunde mit 6; Gleichstand bis Platz 7: mit 7 (nach einer Zwischenrunde
@@ -129,6 +133,8 @@ std::vector<int> turnierbaum(int plaetze);
 std::map<int, int> setzplaetze(const Turnier &t, int rundenIndex);
 // Sieger einer Paarung: mehr als die Hälfte aller Wertungsrichter; wer allein übrig ist, gewinnt. 0 = noch offen.
 int siegerDerBegegnung(const Turnier &t, const Runde &r, const std::vector<int> &paarung);
+// Alle Sieger, nach Startnummer; auch, wer kampflos gewinnt.
+std::vector<int> siegerDerBegegnungen(const Turnier &t, const Runde &r);
 // Leer = jede Paarung ist entschieden. Sonst die erste offene.
 std::string offeneBegegnung(const Turnier &t, const Runde &r);
 Schnittanalyse begegnungsschnitte(const Turnier &t, int rundenIndex, const Phase &p);

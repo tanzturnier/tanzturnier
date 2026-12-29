@@ -1245,6 +1245,16 @@ AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze)
     return e;
 }
 
+std::map<int, int> feinrangDerRunde(const Turnier &t, const Runde &r)
+{
+    if (!istAjsRunde(r) || !ajsBuchstaben(r.ajs.regeln))
+        return reihungNachRedance(t, r);
+    std::map<int, int> rang;
+    for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
+        rang[p.startnummer] = p.platz.von;
+    return rang;
+}
+
 AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
 {
     AjsAuswahl a;

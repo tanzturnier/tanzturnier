@@ -701,7 +701,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
         aus.push_back(p);
     }
-    const std::map<int, int> redance = reihungNachRedance(t, r);
+    const std::map<int, int> redance = feinrangDerRunde(t, r);
     const auto fein = [&](int nr) { const auto it = redance.find(nr); return it == redance.end() ? 0 : it->second; };
     std::sort(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
         if (a.disqualifiziert != b.disqualifiziert)

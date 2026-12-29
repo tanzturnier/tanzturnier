@@ -4192,6 +4192,8 @@ bool AblaufSeite::lose(int gruppen, int ri)
     const bool solo = !r->einzelvortrag && hatSolotaenze(*t, *r);
     if (istPlatzierungsrunde(*r) && !r->einzelvortrag && !solo)
         return false;
+    if (r->begegnungen || mitPartnerlosung(*t, regelnDesTurniers(*m_k.v, *t))) // Setzliste bzw. „Partner losen“
+        return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
         && !frage(tr("Neu auslosen: %1").arg(anzeigeRunde(*t, ri)), tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
@@ -6237,7 +6239,7 @@ void AblaufSeite::verwarnungDialog()
     fokusErfassung();
     if (!ja)
         return;
-    const Verwarnung x{wer->currentData().toInt(), ss(grund->text().trimmed())};
+    const Verwarnung x{wer->currentData().toInt(), grund->text().trimmed().toStdString()};
     r->verwarnungen.push_back(x);
     vermerke(*t, jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung (%2)", x.startnummer, x.grund));
     geaendert();

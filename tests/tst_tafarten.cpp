@@ -11,6 +11,7 @@
 #include "kern/auswertung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
+#include "kern/freigabe.h"
 #include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -241,6 +242,97 @@ private slots:
         QCOMPARE(e.paare[5].gesamt, 1500);
     }
 
+    // L.3.2 b: Bei eigener Musik kommt ohne Majorität niemand weiter, auch wenn weniger übrig bleiben als angestrebt.
+    void pflichtmajoritaet()
+    {
+        for (const int gleiche : {3, 8}) { // hinter den neun mit drei Kreuzen drei bzw. acht mit zweien
+            Turnier t = turnier("Ballett Duo", 20, 5);
+            std::string f;
+            QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+            Runde &r = t.runden[0];
+            r.wertungen.assign(1, std::vector<std::vector<int>>(20, std::vector<int>(5, 0)));
+            for (int s = 0; s < 20; ++s)
+                for (int w = 0; w < (s < 9 ? 3 : s < 9 + gleiche ? 2 : 1); ++w)
+                    r.wertungen[0][static_cast<std::size_t>(s)][static_cast<std::size_t>(w)] = 1;
+            r.erfassteZettel = t.wertungsrichterIds;
+            r.zettelstandBekannt = true;
+            const Schnittanalyse a = schnittanalyse(t, 0, taf());
+            QVERIFY(a.vorschlag >= 0);
+            QCOMPARE(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, 9);
+            for (const Schnittoption &o : a.optionen)
+                QCOMPARE(o.zulaessigkeit == Zulaessigkeit::Unzulaessig, o.paare > 9);
+            for (int k : hoffnungsrundenangebot(t, 0, taf()).direkt)
+                QVERIFY(k <= 9);
+        }
+    }
+
+    // Kampflos: Der Gegner kommt weiter, nicht der Verlierer mit den meisten Stimmen. Zwischenstand wie Gesamtergebnis.
+    void kampflos()
+    {
+        Turnier t = turnier("Breaking Solo Boy", 12, 5);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+        for (int nr = 1; nr <= 12; ++nr) // Startnummer = Setzplatz; 9 und 10 mit Summe 2,5 und verschiedenen Punkten
+            for (int id = 1; id <= 5; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {100 * std::vector<int>{10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 4, 3}[static_cast<std::size_t>(nr) - 1], nr <= 2 ? 400 : nr <= 4 ? 300 : nr <= 6 ? 200 : nr <= 8 ? 100 : 50});
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 8, zielFuerSchnitt(t, 0, 8, taf()), taf(), &f), f.c_str());
+        const auto platz = [&](const Gesamtergebnis &g, int nr) {
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer == nr)
+                    return z.platz;
+            return Platzbereich{};
+        };
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 9), (Platzbereich{9, 9}));
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 10), (Platzbereich{10, 10}));
+        Runde &r = t.runden[1];
+        r.ausfaelle.push_back({1, 0, Ausfallart::NichtAngetreten, {}, {}});
+        r.wertungen.assign(1, std::vector<std::vector<int>>(8, std::vector<int>(5, 0)));
+        for (const auto &[nr, n] : std::map<int, int>{{4, 3}, {5, 2}, {3, 5}, {2, 5}})
+            for (int w = 0; w < n; ++w)
+                r.wertungen[0][static_cast<std::size_t>(nr) - 1][static_cast<std::size_t>(nr == 5 ? 4 - w : w)] = 1;
+        r.erfassteZettel = t.wertungsrichterIds;
+        r.zettelstandBekannt = true;
+        QCOMPARE(rundeUnvollstaendig(t, r), std::string());
+        QCOMPARE(feldDerFolgerunde(t, 1, 4, taf()), (std::vector<int>{2, 3, 4, 8}));
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 4, zielFuerSchnitt(t, 1, 4, taf()), taf(), &f), f.c_str());
+        QCOMPARE(t.runden[2].startnummern, (std::vector<int>{2, 3, 4, 8}));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t), z = zwischenergebnis(t, 2, taf());
+        for (int nr : {5, 6, 7, 9, 10, 11, 12})
+            QCOMPARE(platz(z, nr), platz(g, nr));
+        QCOMPARE(platz(z, 6).von + 1, platz(z, 7).von);
+
+        // Nur Kreuzsummen erfasst: 3:3 bei fünf Stimmen geht nicht.
+        Turnier s = t;
+        s.runden.resize(2);
+        s.runden[1].ausfaelle.clear();
+        s.runden[1].eingabeart = Eingabeart::Kreuzsumme;
+        s.runden[1].kreuzsummen = {5, 5, 5, 3, 3, 0, 0, 0};
+        QVERIFY(rundeUnvollstaendig(s, s.runden[1]).find("mehr Kreuze als die 5") != std::string::npos);
+        s.runden[1].kreuzsummen = {5, 5, 5, 2, 3, 0, 0, 0};
+        QCOMPARE(rundeUnvollstaendig(s, s.runden[1]), std::string());
+        QCOMPARE(feldDerFolgerunde(s, 1, 4, taf()), (std::vector<int>{1, 2, 3, 5}));
+    }
+
+    // Crews: Um Platz 3 tanzen die Nächsten der Setzliste. Stehen Platz 4 und 5 gleich, braucht es erst einen Redance.
+    void crewsGleichstand()
+    {
+        Turnier t = turnier("Breaking Crew", 6, 3);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+        for (int nr = 1; nr <= 6; ++nr)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {nr == 5 ? 600 : 1000 - 100 * nr, nr <= 1 ? 400 : nr == 2 ? 300 : nr == 3 ? 200 : 50});
+        QVERIFY(!legeFolgerundeNachAjsAn(t, 0, 2, zielFuerSchnitt(t, 0, 2, taf()), taf(), &f));
+        QVERIFY2(f.find("Redance") != std::string::npos, f.c_str());
+        const Stichrundenanlass a = redanceAmSchnitt(t, 0, 4, taf());
+        QCOMPARE(a.startnummern, (std::vector<int>{4, 5}));
+        QVERIFY2(legeStichrundeAn(t, a, kJetzt, "Supervisor", taf(), &f), f.c_str());
+        for (auto &tanz : t.stichrunden.back().wertungen)
+            tanz = {{2, 2, 2}, {1, 1, 1}};
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 2, zielFuerSchnitt(t, 0, 2, taf()), taf(), &f), f.c_str());
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
+    }
+
     // Schaubild zu E.1.6: 1–16, 9–8, 5–12, 13–4, 3–14, 11–6, 7–10, 15–2; danach die Sieger benachbarter Paarungen.
     void paarungen()
     {
@@ -343,6 +435,35 @@ private slots:
     }
 
     // Beide Stimmen in einer Begegnung: Zettelfehler, nicht zwei Sieger.
+    // L.3.5: Wird der Sieger disqualifiziert, tanzen Platz 2 und 3 um den Sieg, der Dritte kommt aus dem Battle um Platz 3.
+    void siegerDisqualifiziert()
+    {
+        Turnier t = turnier("Breaking Solo Boy", 6, 5);
+        QCOMPARE(tanze(t, 77), std::string());
+        const auto nummer = [&](int platz) {
+            for (const Ergebniszeile &z : gesamtergebnisImTurnier(t).zeilen)
+                if (z.platz == Platzbereich{platz, platz})
+                    return z.startnummer;
+            return 0;
+        };
+        const int sieger = nummer(1), zweiter = nummer(2), dritter = nummer(3);
+        QVERIFY(sieger && zweiter && dritter);
+        t.runden.back().ausfaelle.push_back({sieger, static_cast<int>(effektiveTaenze(t, t.runden.back()).size()), Ausfallart::Disqualifikation, {}, "Test"});
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, taf());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.startnummern, (std::vector<int>{std::min(zweiter, dritter), std::max(zweiter, dritter)}));
+        std::string f;
+        QVERIFY2(legeStichrundeAn(t, a, kJetzt, "Supervisor", taf(), &f), f.c_str());
+        Stichrunde &s = t.stichrunden.back();
+        for (auto &tanz : s.wertungen)
+            for (std::size_t i = 0; i < tanz.size(); ++i)
+                for (int &w : tanz[i])
+                    w = s.startnummern[i] == dritter ? 1 : 2;
+        s.erfassteZettel = t.wertungsrichterIds;
+        QCOMPARE(nummer(1), dritter);
+        QCOMPARE(nummer(2), zweiter);
+    }
+
     void doppelteStimme()
     {
         Turnier t = turnier("Breaking Solo Boy", 8, 3);
@@ -488,6 +609,27 @@ private slots:
         QCOMPARE(alle.size(), std::size_t(36));
     }
     // Zwölf Leader in der Vorrunde, fünf Follower gleich im Finale: Die Follower tanzen als Partner mit, ihr Finale bleibt frei.
+    // Zwei Tänze, zwei Partner – auch wenn eine Seite viel kleiner ist (F.4).
+    void partnerWechseln()
+    {
+        for (const auto &[n, m] : {std::pair{3, 2}, {5, 2}, {7, 2}, {19, 3}, {25, 4}, {13, 12}, {12, 12}}) {
+            Veranstaltung v;
+            v.regelwerk.taf = "2027";
+            for (const auto &[art, zahl] : {std::pair{"Discofox Jack & Jill Leader", n}, {"Discofox Jack & Jill Follower", m}}) {
+                Turnier t = turnier(art, std::max(zahl, 9), 5);
+                t.id = static_cast<int>(v.turniere.size()) + 1;
+                QVERIFY(legeErsteRundeAn(t, false, taf(), nullptr));
+                t.runden[0].startnummern.resize(static_cast<std::size_t>(zahl));
+                v.turniere.push_back(t);
+            }
+            QCOMPARE(losePartner(v, 0, 0, 6, 11, kJetzt, taf()), std::string());
+            std::set<std::pair<int, int>> da;
+            for (const auto &tanz : v.turniere[0].runden[0].partner)
+                for (const Partnerzuteilung &p : tanz)
+                    QVERIFY2(da.insert({p.startnummer, p.partner}).second, qPrintable(QStringLiteral("%1 gegen %2").arg(n).arg(m)));
+        }
+    }
+
     void partnerSchonImFinale()
     {
         Veranstaltung v;

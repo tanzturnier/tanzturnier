@@ -24,17 +24,16 @@ const std::string &partnerart(const Turnier &t, const Regelwerk &regeln)
 
 using Plan = std::vector<std::vector<Partnerzuteilung>>; // je Tanz, Startnummer = größere Seite
 
-// Vor- und Zwischenrunde: Folge der größeren Seite gegen die kleinere, je Tanz um einen Platz verschoben.
+// Vor- und Zwischenrunde: die größere Seite der Reihe nach gegen die kleinere, die je Tanz um einen Platz weiterrückt.
+// So trifft niemand in zwei Tänzen denselben, solange die kleinere Seite mindestens so viele hat, wie es Tänze gibt.
 Plan rundenplan(const std::vector<int> &viele, const std::vector<int> &wenige, int taenze, int jeGruppe)
 {
     const int m = static_cast<int>(wenige.size()), n = static_cast<int>(viele.size());
     Plan plan;
     for (int d = 0; d < taenze; ++d) {
-        std::vector<Partnerzuteilung> l(static_cast<std::size_t>(n));
-        for (int i = 0; i < n; ++i) {
-            const int k = (i + d) % n; // Platz im Tanz; die ersten m sind der erste Durchgang der kleineren Seite
-            l[static_cast<std::size_t>(k)] = {viele[static_cast<std::size_t>(i)], wenige[static_cast<std::size_t>(k % m)], 0, k < m};
-        }
+        std::vector<Partnerzuteilung> l;
+        for (int k = 0; k < n; ++k) // die ersten m sind der erste Durchgang der kleineren Seite
+            l.push_back({viele[static_cast<std::size_t>(k)], wenige[static_cast<std::size_t>((k + d) % m)], 0, k < m});
         const int je = std::max(1, std::min(jeGruppe, m)); // niemand zweimal in derselben Gruppe
         int gruppe = 0, darin = je;
         for (int k = 0; k < n; ++k) {
@@ -59,16 +58,6 @@ Plan finalplan(const std::vector<int> &viele, const std::vector<int> &wenige, in
         for (std::size_t i = 0; i < wenige.size(); ++i)
             l.push_back({viele[(i + k) % n], wenige[i], static_cast<int>(k) + 1, true});
     return Plan(static_cast<std::size_t>(taenze), l);
-}
-
-bool gleicherPartner(const Plan &plan)
-{
-    std::set<std::pair<int, int>> da;
-    for (const auto &tanz : plan)
-        for (const Partnerzuteilung &p : tanz)
-            if (!da.insert({p.startnummer, p.partner}).second)
-                return true;
-    return false;
 }
 
 Plan umgedreht(Plan plan)
@@ -190,20 +179,7 @@ std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uin
     };
     mische(x);
     mische(y);
-    Plan plan;
-    if (istPlatzierungsrunde(a)) {
-        plan = finalplan(x, y, taenze);
-    } else {
-        plan = rundenplan(x, y, taenze, jeGruppe);
-        // Trifft sich ein Paar trotz Verschiebung in zwei Tänzen (ungleiche Zahlen), jeden Tanz einzeln neu mischen.
-        for (int versuch = 0; versuch < 500 && static_cast<int>(y.size()) >= taenze && gleicherPartner(plan); ++versuch) {
-            plan.clear();
-            for (int d = 0; d < taenze; ++d) {
-                mische(x);
-                plan.push_back(rundenplan(x, y, 1, jeGruppe).front());
-            }
-        }
-    }
+    Plan plan = istPlatzierungsrunde(a) ? finalplan(x, y, taenze) : rundenplan(x, y, taenze, jeGruppe);
     const Plan wenige = umgedreht(plan);
     for (auto &tanz : plan) // auf der größeren Seite tanzt jeder einmal je Tanz, das zählt immer
         for (Partnerzuteilung &z1 : tanz)

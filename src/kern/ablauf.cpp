@@ -141,6 +141,8 @@ std::vector<std::string> sonderstartDoppelmeldungen(const Veranstaltung &v, cons
 std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
     const Runde &r = t.runden[static_cast<size_t>(ri)];
+    if (r.begegnungen)
+        return siegerDerBegegnungen(t, r);
     Kreuzauswertung a;
     a.ergebnis = vorrundenergebnis(t, ri);
     std::vector<int> neu = wdsfGesetzteInFolgerunde(t, ri, regeln);
@@ -782,8 +784,9 @@ Hoffnungsrundenangebot hoffnungsrundenangebot(const Turnier &t, int ri, const Re
     a.name = h->name.empty() ? "Hoffnungsrunde" : h->name;
     const Runde &r = t.runden[static_cast<size_t>(ri)];
     a.starter = static_cast<int>(aktiveStarter(t, r).size());
+    const int hoechstens = std::min(a.starter - 2, hoechstensMitMajoritaet(t, ri, *p));
     for (int k : kreuzgrenzen(t, r))
-        if (k >= 2 && k <= a.starter - 2)
+        if (k >= 2 && k <= hoechstens)
             a.direkt.push_back(k);
     return a;
 }

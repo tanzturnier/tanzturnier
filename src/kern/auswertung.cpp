@@ -384,7 +384,7 @@ std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)
         int offen = 0;
         for (std::size_t i = 0; i < r.startnummern.size(); ++i)
             offen += (i >= r.kreuzsummen.size() || r.kreuzsummen[i] < 0) && !feldDurchAusfall(r, 0, static_cast<int>(i));
-        return offen ? satz("Noch %1 Kreuzsummen offen.", offen) : std::string();
+        return offen ? satz("Noch %1 Kreuzsummen offen.", offen) : r.begegnungen ? offeneBegegnung(t, r) : std::string();
     }
     const auto &wr = effektiveWertungsrichter(t, r);
     if (wr.empty())
@@ -660,7 +660,7 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         }
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
-        const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : reihungNachRedance(t, r);
+        const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : feinrangDerRunde(t, r);
         if (!x.endrunde)
             x.startnummern.clear();
         for (std::size_t i = 0; i < e.starter.size(); ++i) {

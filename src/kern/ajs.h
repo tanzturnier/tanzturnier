@@ -28,6 +28,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -259,6 +260,8 @@ std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p);
 std::string ajsTanzText(const AjsAuswertung &e, const AjsTanzergebnis &tanz);
 // Wie oben für Runde `r` des Turniers (Tänze aus effektiveTaenze, Ausfälle der Runde).
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r);
+// Reihenfolge bei gleichem Rangschlüssel: Buchstaben, deren Zahl und Punktsumme (TAF E.1.6), Redance, Setzliste.
+std::map<int, int> feinrangDerRunde(const Turnier &t, const Runde &r);
 // Stand nach den ersten `taenze` Tänzen, nur mit den Paaren, deren Wertungen bis
 // dahin vollständig sind (Kiss and Cry: der aktuelle Platz unter den schon
 // gewerteten). `vollstaendig` = alle Paare der Runde sind dabei. Nicht

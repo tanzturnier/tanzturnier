@@ -1,5 +1,6 @@
 #include "kern/freigabe.h"
 
+#include "kern/ajs.h"
 #include "kern/annahmen.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
@@ -84,11 +85,16 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
                 break;
             x.richtung = e.richtung;
             x.startnummern.clear();
+            const std::map<int, int> feinrang = feinrangDerRunde(t, r);
             for (std::size_t s = 0; s < e.starter.size(); ++s) { // Rückzug/DQ hinten wie im Gesamtergebnis
                 if (nieGestartet(t, r.startnummern[s]))
                     continue;
                 x.startnummern.push_back(r.startnummern[s]);
                 x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
+                if (!feinrang.empty()) {
+                    const auto it = feinrang.find(r.startnummern[s]);
+                    x.feinrang.push_back(it == feinrang.end() ? 0 : it->second);
+                }
             }
         }
         uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)

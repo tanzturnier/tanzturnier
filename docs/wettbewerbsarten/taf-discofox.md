@@ -96,7 +96,7 @@ Bis zu einer anderen Entscheidung gilt:
 
 | Nr. | Annahme | Grundlage |
 |---|---|---|
-| TAF-A1 | Majorität heißt mehr als die Hälfte. Bei Ausrichtermusik kommt weiter, wer nach Kreuzsumme innerhalb des Schnitts liegt; vorgeschlagen wird die Rundenstärke nach L.3.2 a. Paare im Schnitt ohne Majorität werden gekennzeichnet, aber nicht ausgeschlossen. Bei eigener Musik (L.3.2 b) ist die Majorität Pflicht. | Lücke 1. IDO Official's Book: „majority … means 3 from 5, 4 from 7, 5 from 9“; haben zu wenige eine Majorität, entscheidet dort die Leitung |
+| TAF-A1 | Majorität heißt mehr als die Hälfte. Bei Ausrichtermusik kommt weiter, wer nach Kreuzsumme innerhalb des Schnitts liegt; vorgeschlagen wird die Rundenstärke nach L.3.2 a. Paare im Schnitt ohne Majorität werden gekennzeichnet, aber nicht ausgeschlossen. Bei eigener Musik (L.3.2 b) ist die Majorität Pflicht, außer bei den Finals mit drei Startern (TAF-A42). | Lücke 1. IDO Official's Book: „majority … means 3 from 5, 4 from 7, 5 from 9“; haben zu wenige eine Majorität, entscheidet dort die Leitung |
 | TAF-A2 | Eine Hoffnungsrunde gibt es höchstens einmal, direkt nach der Vorrunde. Das steht in der Regeldatei und lässt sich dort ändern. | F.2.5 nennt sie zwischen Vor- und Zwischenrunde |
 | TAF-A3 | Beide Zahlen (direkt weiter, über die Hoffnungsrunde) gibt die Turnierleitung ein. Das Programm nennt keine Vorgabe, zeigt aber die Rundenstärke, die daraus folgt. | Lücke 2 |
 | TAF-A4 | Alle übrigen Paare tanzen die Hoffnungsrunde, außer Disqualifizierten und Zurückgezogenen. | K.5 „für alle“ |
@@ -107,16 +107,16 @@ Bis zu einer anderen Entscheidung gilt:
 | TAF-A9 | Disqualifizierte und nie Angetretene zählen nicht als Teilnehmer und nicht als geschlagen; das eigene Paar zählt als Teilnehmer. 3. von 6 hat also 50 % geschlagen, 4. von 6 nicht. | H.9, Lücke 7 |
 | TAF-A10 | Bei der DM gibt es keine Mindestpunkte. | Lücke 5 |
 | TAF-A11 | 400 Punkte genügen auch mit 1 bis 4 Platzierungen. | Lücke 6 |
-| TAF-A12 | Das Alter wird nur als Hinweis geprüft, nie als Sperre. | Lücke 4 |
+| TAF-A12 | Das Alter wird nicht geprüft. Die Altersklasse steht am Turnier, dafür sorgt die Turnierleitung. | Lücke 4 |
 | TAF-A13 | Das Redance nach Disqualifikation des Siegers tanzen alle Paare, die nach dem Aufrücken auf den beiden ersten Plätzen stehen, bei geteiltem Zweiten also mehr als zwei. Nötig ist es nur, wenn alle Paare auf Platz 1 des gerechneten Finales disqualifiziert sind. | L.3.5 |
 | TAF-A14 | Bei geteiltem Platz bekommt jedes Paar die Mindestpunkte des besseren Platzes. | F.2.8.15.2 nennt nur ganze Plätze |
-| TAF-A15 | Teilen sich im Kleinen Finale mehrere den ersten Platz und klärt die Stichrunde es nicht, tanzen alle Ersten im Großen Finale mit. | K.8 nennt nur einen Sieger |
+| TAF-A15 | Teilen sich im Kleinen Finale mehrere den ersten Platz, tanzen alle Ersten im Großen Finale mit. | K.8 nennt nur einen Sieger |
 | TAF-A16 | Klein und groß geteilt wird nur nach einer Runde, aus der 7 bis 15 Starter ins Finale kommen. Niemand scheidet dabei aus. Auch das Kleine Finale gilt fürs Startbuch als Finale. | K.8 |
 | TAF-A17 | Ist auch die Stichrunde um Platz 1 gleich, wird sie wiederholt. | L.3.3 „muss“ |
 | TAF-A18 | Wird der Sieger einer Stichrunde disqualifiziert, tanzen die beiden Nächsten ein Redance. | L.3.5 |
 | TAF-A19 | Mit Hoffnungsrunde gilt die Rundenstärke für direkt Qualifizierte und Aufsteiger zusammen. | L.3.2 a; auch die IDO nennt keine Aufteilung |
 
-Annahmen zu den übrigen Disziplinen (TAF-A20 bis A41) stehen in `taf-disziplinen.md`, Abschnitt 5.
+Annahmen zu den übrigen Disziplinen (TAF-A20 bis A48) stehen in `taf-disziplinen.md`, Abschnitt 5.
 
 Was der Vergleich mit den IDO-Regeln ergab: TAF-A2 passt zur Rundenfolge dort (Hoffnungsrunde nach der ersten Runde, in Book 3, 3.11 sogar Pflicht; das TAF-Reglement sagt „können“). Bestätigt ist, dass bei einer Disqualifikation der letzte Platz der Runde frei bleibt. Zu TAF-A15, A16 und A19 wurde nichts gefunden.
 

@@ -51,9 +51,17 @@ bool gleicheKreuze(const Turnier &t, const Stichrunde &s)
     if (s.nachRunde < 0 || s.nachRunde >= static_cast<int>(t.runden.size()) || s.startnummern.empty())
         return false;
     const Runde &r = t.runden[static_cast<std::size_t>(s.nachRunde)];
+    // Wer nach dem Redance disqualifiziert wird, zählt nicht mehr mit; die Reihung der anderen bleibt.
+    std::vector<int> feld;
+    const std::vector<int> aktiv = aktiveStarter(t, r);
+    for (int nr : s.startnummern)
+        if (std::find(aktiv.begin(), aktiv.end(), nr) != aktiv.end())
+            feld.push_back(nr);
+    if (feld.empty())
+        return false;
     if (istAjsRunde(r)) { // Buchstaben, Zahl der Buchstaben und Punktsumme gleich, ohne den Redance gerechnet
         const AjsAuswertung e = werteAjs(r.ajs, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()), r.ausfaelle);
-        std::vector<int> gleiche, feld = s.startnummern;
+        std::vector<int> gleiche;
         const auto erster = std::find_if(e.paare.begin(), e.paare.end(), [&](const AjsPaarergebnis &p) { return p.startnummer == feld.front(); });
         if (!e.auswertbar || erster == e.paare.end())
             return false;
@@ -70,7 +78,7 @@ bool gleicheKreuze(const Turnier &t, const Stichrunde &s)
         const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), nr) - r.startnummern.begin());
         kreuze[nr] = i < summen.size() ? summen[i] : 0;
     }
-    std::vector<int> gleiche, feld = s.startnummern;
+    std::vector<int> gleiche;
     const auto erster = kreuze.find(feld.front());
     if (erster == kreuze.end())
         return false;
@@ -205,8 +213,15 @@ static Stichrundenanlass redanceNachDisqualifikation(const Turnier &t, const Reg
             return a;
     std::vector<const Ergebniszeile *> vorn;
     const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t, &regeln);
+    int naechster = 0; // Platz 2; im Battle der erste aus dem Battle um Platz 3
+    const auto dabei = [&](const Ergebniszeile &z) {
+        return z.status == Ergebnisstatus::Platziert && z.letzteRunde >= 0 && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
+    };
     for (const Ergebniszeile &z : g.zeilen)
-        if (z.status == Ergebnisstatus::Platziert && z.letzteRunde == static_cast<int>(t.runden.size()) - 1 && (z.platz.von == 1 || z.platz.von == 2))
+        if (dabei(z) && z.platz.von > 1 && (naechster == 0 || z.platz.von < naechster))
+            naechster = z.platz.von;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (dabei(z) && (z.platz.von == 1 || z.platz.von == naechster))
             vorn.push_back(&z);
     if (vorn.size() < 2 || vorn.front()->platz.geteilt()) // geteilter Platz 1: die gewöhnliche Stichrunde
         return a;
@@ -216,7 +231,7 @@ static Stichrundenanlass redanceNachDisqualifikation(const Turnier &t, const Reg
     a.siegerDisqualifiziert = true;
     a.nachRunde = static_cast<int>(t.runden.size()) - 1;
     a.freiePlaetze = 1;
-    a.platz = {1, static_cast<int>(vorn.size())};
+    a.platz = {1, std::max(naechster, static_cast<int>(vorn.size()))};
     a.moeglich = true;
     return a;
 }

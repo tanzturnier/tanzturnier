@@ -28,6 +28,13 @@ const std::string *parameter(const Bausteinbezug &b, const char *name)
     return nullptr;
 }
 
+// Texte liegen im JSON-Wortlaut vor, also mit Anführungszeichen (daten/regelwerkdatei.cpp, leseBezug).
+bool textParameterIst(const Bausteinbezug &b, const char *name, const char *text)
+{
+    const std::string *w = parameter(b, name);
+    return w && *w == '"' + std::string(text) + '"';
+}
+
 int zahlParameter(const Bausteinbezug &b, const char *name)
 {
     const std::string *w = parameter(b, name);
@@ -161,6 +168,8 @@ std::vector<int> aktiveStarter(const Turnier &t, const Runde &r)
 
 std::vector<int> mehrheitsfeld(const Turnier &t, const Runde &r, int anzahl)
 {
+    if (r.begegnungen)
+        return siegerDerBegegnungen(t, r);
     std::vector<int> l;
     for (const auto &[kreuze, nr] : rangliste(t, r))
         if (static_cast<int>(l.size()) < anzahl)
@@ -337,6 +346,18 @@ static std::string majoritaetHinweis(const Turnier &t, const Runde &r, const std
     return text.empty() ? text : satz(" Darunter mit höchstens der Hälfte der %1 möglichen Kreuze: Nr. %2.", moeglich, text);
 }
 
+int hoechstensMitMajoritaet(const Turnier &t, int ri, const Phase &p)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const auto liste = rangliste(t, r);
+    const int n = static_cast<int>(liste.size());
+    if (!p.auswahl || !textParameterIst(*p.auswahl, "majoritaet", "pflicht"))
+        return n;
+    const int moeglich = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
+    const int mit = static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
+    return mit >= 2 ? mit : n;
+}
+
 Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
 {
     Schnittanalyse a;
@@ -351,7 +372,7 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
     const int teiler = std::min(n, r.zuQualifizieren > 0 ? r.zuQualifizieren : finale);
     const Rundenstaerke band = staerkeFuer(b, teiler).value_or(Rundenstaerke{teiler, teiler, teiler});
     // „pflicht“ (L.3.2 b): Nur wer mehr als die Hälfte der möglichen Kreuze hat, kommt weiter.
-    const bool pflicht = parameter(b, "majoritaet") && *parameter(b, "majoritaet") == "pflicht";
+    const bool pflicht = textParameterIst(b, "majoritaet", "pflicht");
     const int moeglich = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
     const int mitMajoritaet = !pflicht ? n : static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
     a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
@@ -366,7 +387,7 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
             if (k < teiler && k >= band.mindestens)
                 soll = k;
     }
-    if (mitMajoritaet >= 2 && soll > mitMajoritaet)
+    if (mitMajoritaet >= 2 && (soll > mitMajoritaet || (soll == 0 && mitMajoritaet < teiler)))
         soll = mitMajoritaet;
     a.basis.platzgleichheitAmTeiler = soll != teiler;
     std::string fund;
@@ -397,7 +418,8 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
         } else if (k == soll && k == mitMajoritaet && k < teiler) {
             o.zulaessigkeit = Zulaessigkeit::Zulaessig;
             o.begruendung = satz("Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.", k, moeglich, fund);
-        }
+        } else if (mitMajoritaet > band.hoechstens) // zu viele: Paper-Redance (Annahme TAF-A47)
+            o.begruendung += satz(" Eine Majorität haben %1: Es zählt die Kreuzsumme, bei Gleichstand am Schnitt der Redance.", mitMajoritaet);
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
@@ -613,7 +635,7 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
             if (k < r.zuQualifizieren && imSpielraum(k))
                 soll = k;
     // „pflicht“ (L.3.2 b): wie bei staerkeschnitte.
-    const bool pflicht = parameter(*p.auswahl, "majoritaet") && *parameter(*p.auswahl, "majoritaet") == "pflicht";
+    const bool pflicht = textParameterIst(*p.auswahl, "majoritaet", "pflicht");
     const int moeglich = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
     const int mitMajoritaet = !pflicht ? n : static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
     if (mitMajoritaet >= 1 && direkt + mitMajoritaet >= 2)
@@ -704,6 +726,13 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
         return satz("Die Runde hat nur %1 Starter.", n);
     if (parameter(b, "turnierbaum") && (anzahl & (anzahl - 1)) != 0)
         return satz("Für die Begegnungen braucht es 2, 4, 8 oder 16 Starter, nicht %1%2. Stehen am Schnitt mehrere gleich, entscheidet ein Redance.", anzahl, fund);
+    // Wer tanzt noch um Platz 3 (Crews, TAF E.1.6)? Gleiche an dieser Grenze klärt ein Redance, nicht die Startnummer.
+    const int bis = anzahl + zahlParameter(b, "uebrige");
+    if (bis > anzahl && bis < n) {
+        const AjsPaarergebnis &x = e.paare[e.rangfolge[static_cast<std::size_t>(bis) - 1]], &y = e.paare[e.rangfolge[static_cast<std::size_t>(bis)]];
+        if (!x.letzter && !y.letzter && x.platz == y.platz)
+            return satz("Auf Platz %1 stehen Nr. %2 und Nr. %3 gleich: Vor der nächsten Runde entscheidet ein Redance%4.", x.platz.von, x.startnummer, y.startnummer, fund);
+    }
     const int h = zahlParameter(b, "hoechstens");
     if (h > 0 && anzahl > h) {
         const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
@@ -830,6 +859,17 @@ int siegerDerBegegnung(const Turnier &t, const Runde &r, const std::vector<int> 
     return 0;
 }
 
+std::vector<int> siegerDerBegegnungen(const Turnier &t, const Runde &r)
+{
+    std::vector<int> l;
+    if (!r.auslosung.gruppen.empty())
+        for (const std::vector<int> &p : r.auslosung.gruppen.front())
+            if (const int nr = siegerDerBegegnung(t, r, p); nr > 0)
+                l.push_back(nr);
+    std::sort(l.begin(), l.end());
+    return l;
+}
+
 std::string offeneBegegnung(const Turnier &t, const Runde &r)
 {
     if (r.auslosung.gruppen.empty())
@@ -846,6 +886,13 @@ std::string offeneBegegnung(const Turnier &t, const Runde &r)
                             if (tanz[s][w] > 0 && ++stimmen[w] > 1)
                                 return satz("Begegnung Nr. %1 gegen Nr. %2: Zettel %3 hat bei beiden ein Kreuz.", p.front(), p.back(), w + 1);
             }
+    else {
+        const std::vector<int> summen = kreuzsummenDerRunde(r);
+        const int stimmen = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
+        for (const std::vector<int> &p : r.auslosung.gruppen.front())
+            if (p.size() == 2 && std::max(0, kreuzeVon(r, summen, p[0])) + std::max(0, kreuzeVon(r, summen, p[1])) > stimmen)
+                return satz("Begegnung Nr. %1 gegen Nr. %2: mehr Kreuze als die %3 möglichen.", p[0], p[1], stimmen);
+    }
     for (const std::vector<int> &p : r.auslosung.gruppen.front()) {
         const bool leer = std::none_of(p.begin(), p.end(), [&](int nr) { return std::find(aktiv.begin(), aktiv.end(), nr) != aktiv.end(); });
         if (!leer && siegerDerBegegnung(t, r, p) == 0)
@@ -863,10 +910,7 @@ Schnittanalyse begegnungsschnitte(const Turnier &t, int ri, const Phase &p)
     a.basis.entscheidung = Entscheidung::Turnierleitung;
     if (!offeneBegegnung(t, r).empty())
         return a;
-    std::vector<int> sieger;
-    for (const std::vector<int> &paarung : r.auslosung.gruppen.front())
-        if (const int nr = siegerDerBegegnung(t, r, paarung); nr > 0)
-            sieger.push_back(nr);
+    const std::vector<int> sieger = siegerDerBegegnungen(t, r);
     if (sieger.empty())
         return a;
     const int k = static_cast<int>(sieger.size());
