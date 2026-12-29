@@ -1592,6 +1592,16 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
                && kv.turniere.size() == 3 && a->eintraege().size() == 3 && a->gewaehlterPfad() == kopie,
            QStringLiteral("Veranstaltung dupliziert: %1 %2").arg(QFileInfo(kopie).fileName(), fehler));
 
+    // Weitergeben als einzelne Datei und zurück.
+    const QString weitergabe = QDir(tmp.path()).filePath(QStringLiteral("weitergabe.json"));
+    const bool hinaus = a->exportiere(pfad, weitergabe, &fehler);
+    const QString zurueckgekommen = a->importiere(weitergabe, true, &fehler);
+    Veranstaltung iv;
+    pruefe(hinaus && !zurueckgekommen.isEmpty() && lade(zurueckgekommen, iv) && iv.titel == "Frühjahrspokal 2027 (importiert)"
+               && iv.turniere.size() == 3 && a->eintraege().size() == 4 && a->gewaehlterPfad() == zurueckgekommen
+               && a->knopfExport()->isEnabled() && a->knopfImport()->isEnabled(),
+           QStringLiteral("Veranstaltung exportiert und wieder importiert: %1 %2").arg(QFileInfo(zurueckgekommen).fileName(), fehler));
+
     a->markiere(pfad);
     if (fotoVon)
         fotoVon(QStringLiteral("auswahl"));
