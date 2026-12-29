@@ -277,7 +277,7 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
         for (const QJsonObject &o : std::as_const(offizielle))
             if (o["competitionId"].toInt() == a.query().queryItemValue("competitionId").toInt())
                 l << QJsonObject{{"id", o["id"]}, {"name", o["name"]}, {"country", o["country"]}};
-        if (!l.isEmpty())
+        if (!l.isEmpty() || !erfundeneOffizielle)
             return antwort("officials", json(l));
         for (int i = 0; i < 4; ++i)
             l << offizieller(9000 + i, false);

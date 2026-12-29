@@ -309,9 +309,11 @@ Probe Formation 2026-12-24 mit `wdsf_abfrage uebernahme 8891` (Weltmeisterschaft
 
 Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus dem Feld „WDSF-Nummer“ des Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
 
+Nur die Offiziellen holt „WDSF: Offizielle herunterladen …“ (seit 2026-12-29): derselbe Dialog, angekreuzt sind nur sie.
+
 Die Arbeit macht `uebernimmWdsfWettbewerb` (`wdsf/wdsfimport.h`), dieselbe Funktion wie beim Anlegen einer Veranstaltung:
 
-- Wertungsrichter und Offizielle werden an der MIN wiedererkannt, ohne MIN an ihrer Kennung im Wettbewerb vom letzten Abruf, nie am Namen. Fehlende MIN und fehlendes Land werden nachgetragen, Name und Buchstabe bleiben. Neue kommen in die zentrale Liste. Das Wertungsgericht des Turniers wird in der Reihenfolge der Buchstaben der WDSF zugeteilt, die Chairperson als Rolle gesetzt.
+- Wertungsrichter und Offizielle werden an der MIN wiedererkannt, ohne MIN an ihrer Kennung im Wettbewerb vom letzten Abruf, nie am Namen. Fehlende MIN und fehlendes Land werden nachgetragen, Name und Buchstabe bleiben. Neue kommen in die zentrale Liste. Das Wertungsgericht des Turniers wird in der Reihenfolge der Buchstaben der WDSF zugeteilt, die Chairperson als Rolle gesetzt; wer bei der WDSF „Scrutiny“ oder „DJ“ ist, kommt zu Protokoll bzw. Musik/DJ (Scrutiny seit 2026-12-29).
 - Paare werden an der `coupleId` wiedererkannt, sonst an den MIN; Teams an der `teamId`, sonst an den MIN ihrer Mitglieder; ohne beides an der Teilnehmer-ID vom letzten Abruf. Namen zählen seit 2026-12-28 nicht mehr. Wer im Programm keine MIN hat, steht im Bericht, weil er sonst doppelt sein könnte. Zusammenspiel mit der ESV: `schnittstelle-esv.md` 9.5b. Fehlende MIN, Kennung, Thema und Land werden nachgetragen. Neue Paare kommen in die Starterliste und werden gemeldet.
 - Die Startnummer der WDSF wird gesetzt, wenn sie frei ist, auch bei schon gemeldeten Paaren; bei einheitlichen Startnummern gilt sie dann in allen Turnieren des Paares, bei Nummern je Turniertag in denen desselben Tages. Ein Solist kann dieselbe Nummer tragen wie ein Paar. Ist sie vergeben, bleibt die Nummer des Programms und der Bericht nennt es. Dasselbe gilt für Nummern über 999 und für Starter, die schon eingecheckt sind oder in einem Turnier derselben Reichweite in einer Runde stehen.
 - Niemand wird entfernt oder abgemeldet. Wer im Programm gemeldet ist und in der Liste der WDSF fehlt, steht im Bericht.
@@ -428,7 +430,7 @@ Schreibende Aufrufe im Client:
 |---|---|---|
 | `aendereTeilnehmer` | `PUT participant/{id}`, `participant.couple\|team\|single+json` | „Ergebnisse hochladen“ |
 | `sendeTeilnehmer` | `POST participant`, dieselben Medientypen | keine |
-| `meldeOffiziellen` | `POST official`, `official+json` | keine |
+| `meldeOffiziellen` | `POST official`, `official+json` | „Offizielle hochladen“ |
 | `setzeWettbewerbStatus` | `PUT competition/{id}`, `competition+json` | keine |
 
 - Schalter `setzeSchreibenErlaubt`, Voreinstellung aus. Ohne ihn antwortet jeder dieser Aufrufe mit `SchreibenGesperrt` und sendet nichts. Ein anderes Token oder eine andere Adresse schaltet ihn ab; Abschalten stoppt auch wartende Aufträge. Der Dialog schaltet ihn nur für die Dauer eines Laufs ein.
@@ -461,6 +463,20 @@ Annahmen, die Wiki und OpenAPI nicht klären und die ein Versuch gegen die echte
 
 Beim Bauen geändert, auch fürs Übernehmen: Eine Runde nach absoluter Wertung richtet sich jetzt nach dem Rundennamen der WDSF (F = Endrunde), auch wenn der Rundenplan des Programms für diese Paarzahl etwas anderes vorsieht. Vorher wurde eine Formations-Endrunde ohne Vorrunde als Vorrunde angelegt.
 
+### Offizielle hochladen
+
+Gebaut 2026-12-29: `src/wdsf/wdsfoffizielle.*` (`planeWdsfOffizielle`, `WdsfOffiziellenmelder`), Dialog `src/app/wdsfoffiziellehochladen.*`, Menü Turnier, „WDSF: Offizielle hochladen …“ für das gewählte Turnier. **Erprobt nur gegen den Nachbau, noch nie gegen die echte API.**
+
+- Beim Öffnen ruft der Dialog Wettbewerb und Offizielle ab und vergleicht. Gemeldet werden nur die Fehlenden, denn `POST` ist nicht wiederholbar. Schlägt der Abruf fehl, bleibt das Senden gesperrt. Nach jedem Lauf wird neu abgerufen.
+- Aufgaben: Wertungsgericht samt Ersatz aus den Runden → `Adjudicator` mit Buchstabe, Chairperson → `Chairperson`, Protokoll → `Scrutiny`, Musik → `DJ`. Turnierleiter und Beisitzer haben bei der WDSF keine Entsprechung und gehen nicht mit.
+- Erkannt wird an MIN und Aufgabe („Chairman“ gilt als „Chairperson“), ohne MIN an der Kennung vom letzten Abruf.
+- Nicht gesendet, mit Grund in der Vorschau: wer keine MIN hat, Wertungsrichter ohne Buchstabe, mit mehr als zwei Zeichen oder mit einem im Wettbewerb schon vergebenen Buchstaben. Die übrigen gehen trotzdem hinaus.
+- Es wird nur ergänzt. Abweichende Buchstaben und Personen, die nur bei der WDSF stehen, nennt der Dialog, ändert sie aber nicht. Die API kann beides (`PUT` und `DELETE official/{id}`); gebaut ist es nicht.
+- Gesperrt bei abgeschlossenem oder abgesagtem Wettbewerb. Bestätigung und Programmlizenz wie bei „Ergebnisse hochladen“.
+- Die Kennungen kommen nach dem Schließen ans Turnier (`uebernimmWdsfKennungen`), das Hochladen der Ergebnisse kann sie gleich verwenden.
+- Laut OpenAPI trägt die WDSF beim ersten `POST official` den Inhaber des Tokens selbst als Auswerter des Wettbewerbs ein. Steht dieselbe Person im Programm unter Protokoll, könnte sie doppelt erscheinen; das klärt erst ein Versuch.
+- Bei geheimer Nominierung zeigt die WDSF die Offiziellen erst einen Tag vorher. Ist die Liste früher leer, warnt der Dialog vor doppelten Meldungen.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -483,5 +499,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 ### Was fehlt
 
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
-- Schreibend nur im Client, ohne Oberfläche: Offizielle melden, Teilnehmer melden, Status des Wettbewerbs setzen. Gar nicht gebaut: Zeitplan, Löschen, Sammel-Ergebnis (`PUT result/{id}`: kennt keinen Status, und Teilfehler wären einzeln zuzuordnen).
+- Schreibend nur im Client, ohne Oberfläche: Teilnehmer melden, Status des Wettbewerbs setzen. Gar nicht gebaut: Zeitplan, Löschen, Sammel-Ergebnis (`PUT result/{id}`: kennt keinen Status, und Teilfehler wären einzeln zuzuordnen).
 - Ein Versuch gegen die echte API steht für alles Schreibende aus. Vorher gehört ein Wettbewerb dafür mit der WDSF abgesprochen; eine Sandbox für v2 beschreibt die Wiki nicht.

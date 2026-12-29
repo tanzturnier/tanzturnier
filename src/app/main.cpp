@@ -240,10 +240,31 @@ int main(int argc, char *argv[])
         tz::wdsfPrueferErsatz() = {QUrl(QStringLiteral("http://localhost:9/api/2")), eigen.filePath(QStringLiteral("kein-wdsf-bestand.tzb"))};
         return tz::starteZertifizierungspruefstand();
     }
+    // Protokoll und Wächter: Ein Absturz meldet sich selbst (docs/diagnose.md). Hier angelegt,
+    // damit beide auch den Abbau der Fenster noch begleiten.
+    struct Aufzeichnung {
+        std::unique_ptr<tz::Bewacht> bewacht;
+        void beginne(QApplication &app)
+        {
+            if (!tz::Flugschreiber::starte(tz::Flugschreiber::standardBasis(), QCoreApplication::applicationVersion()))
+                return;
+            bewacht = std::make_unique<tz::Bewacht>(QCoreApplication::applicationVersion());
+            // Abmelden oder Herunterfahren: Das System wartet nicht auf das Ende des Programms.
+            QObject::connect(&app, &QGuiApplication::commitDataRequest, bewacht.get(), &tz::Bewacht::abmelden, Qt::DirectConnection);
+        }
+        ~Aufzeichnung()
+        {
+            tz::Flugschreiber::beende();
+            bewacht.reset();
+        }
+    } aufzeichnung;
     if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-bedienen")); b >= 0 && b + 1 < argumente.size()) {
         QTemporaryDir einstellungen; // wie beim Prüfstand
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
+        // Hier arbeitet jemand wie am echten Programm: Abstürze melden, anders als bei den Prüfläufen.
+        aufzeichnung.beginne(app);
+        tz::Flugschreiber::vermerke(QStringLiteral("Bedienprobe mit Demodaten (--video-bedienen)"));
         return tz::starteVideoBedienung(argumente.at(b + 1));
     }
     if (const qsizetype s = argumente.indexOf(QStringLiteral("--video-signale")); s >= 0) {
@@ -277,19 +298,8 @@ int main(int argc, char *argv[])
     // Prüfläufe schreiben nichts auf und melden nichts.
     const bool pruefung = selbsttest || argumente.contains(QStringLiteral("--speichern")) || argumente.contains(QStringLiteral("--optikfotos"))
         || argumente.contains(QStringLiteral("--uebersichtfotos"));
-    struct Aufzeichnung {
-        std::unique_ptr<tz::Bewacht> bewacht;
-        ~Aufzeichnung()
-        {
-            tz::Flugschreiber::beende();
-            bewacht.reset();
-        }
-    } aufzeichnung;
-    if (!pruefung && tz::Flugschreiber::starte(tz::Flugschreiber::standardBasis(), QCoreApplication::applicationVersion())) {
-        aufzeichnung.bewacht = std::make_unique<tz::Bewacht>(QCoreApplication::applicationVersion());
-        // Abmelden oder Herunterfahren: Das System wartet nicht auf das Ende des Programms.
-        QObject::connect(&app, &QGuiApplication::commitDataRequest, aufzeichnung.bewacht.get(), &tz::Bewacht::abmelden, Qt::DirectConnection);
-    }
+    if (!pruefung)
+        aufzeichnung.beginne(app);
 
     auto hauptfenster = std::make_unique<tz::Hauptfenster>();
     tz::Hauptfenster &fenster = *hauptfenster; // nur bis zum ersten Sprachwechsel

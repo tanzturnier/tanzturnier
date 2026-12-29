@@ -151,7 +151,7 @@ QJsonObject VideoFernsteuerung::seitenstand() const
     o.insert(QStringLiteral("gelb"), QJsonArray::fromStringList(m_steuerung.gelbHinweise()));
     QJsonArray bilder;
     for (const auto &[name, bild] : bildnamen())
-        bilder << QJsonArray{name, videobildName(bild)};
+        bilder << QJsonArray{name, videobildName(bild), m_steuerung.fehltFuer(bild)}; // leer = verfügbar
     o.insert(QStringLiteral("bilder"), bilder);
     QJsonArray listen;
     for (const VideoSteuerung::Fernliste &l : m_steuerung.fernlisten())

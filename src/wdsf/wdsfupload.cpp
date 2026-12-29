@@ -385,6 +385,14 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
 
 // --- Senden -------------------------------------------------------------------
 
+bool wdsfFehlerNurEintrag(const WdsfFehler &f)
+{
+    // Wettbewerb abgeschlossen (3002, 3003) oder Auswerter ohne Rechte (9500 bis 9503): trifft alle.
+    const int n = f.nummer;
+    return (f.art == WdsfFehler::Art::Abgewiesen && n != 3002 && n != 3003 && !(n >= 9500 && n <= 9503))
+           || f.art == WdsfFehler::Art::NichtGefunden;
+}
+
 WdsfHochlader::WdsfHochlader(WdsfClient &client, QObject *eltern) : QObject(eltern), m_client(client) {}
 
 void WdsfHochlader::starte(const WdsfUploadplan &plan)
@@ -423,11 +431,7 @@ void WdsfHochlader::naechster()
         if (e.ok()) {
             ++m_ergebnis.gesendet;
         } else {
-            // Wettbewerb abgeschlossen (3002, 3003) oder Auswerter ohne Rechte (9500 bis 9503): trifft alle.
-            const int n = e.fehler.nummer;
-            const bool nurDieser = (e.fehler.art == WdsfFehler::Art::Abgewiesen && n != 3002 && n != 3003 && !(n >= 9500 && n <= 9503))
-                                   || e.fehler.art == WdsfFehler::Art::NichtGefunden;
-            if (!nurDieser)
+            if (!wdsfFehlerNurEintrag(e.fehler))
                 return beende(e.fehler.text);
             m_ergebnis.fehler << QStringLiteral("%1 – %2").arg(m_plan.schritte.value(m_stelle), e.fehler.text);
         }

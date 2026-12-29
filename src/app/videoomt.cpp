@@ -204,7 +204,8 @@ public:
             return false;
         }
 #ifdef Q_OS_LINUX
-        if (!avahiLaeuft()) {
+        // Die Attrappe aus tests/ braucht kein Avahi; im Container der CI läuft keins.
+        if (!qEnvironmentVariableIsSet("TZ_OMT_ATTRAPPE") && !avahiLaeuft()) {
             *fehler = tr("OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.");
             return false;
         }

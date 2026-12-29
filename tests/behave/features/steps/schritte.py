@@ -266,6 +266,11 @@ def _(c):
     c.stand.tu("blaettere", "tanz")
 
 
+@schritt("ich ein Paar weiterblättere")
+def _(c):
+    c.stand.tu("blaettere", "paar")
+
+
 @schritt("ich eine Runde weiterblättere")
 def _(c):
     c.stand.tu("blaettere", "runde")
@@ -312,6 +317,55 @@ def _(c, wie):
 @schritt("ich die Taste {taste} drücke")
 def _(c, taste):
     c.stand.tu("taste", taste)
+
+
+@schritt("ich die Taste {taste} drücke und die Rückfrage {wie}")
+def _(c, taste, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("taste", taste, antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+@schritt("„{name}“ liegt auf der Taste {taste}")
+def _(c, name, taste):
+    c.stand.tu("belege", name, taste=taste)
+
+
+@schritt("liegt auf der Taste {taste} nichts mehr")
+def _(c, taste):
+    assert "liegt nichts" in c.stand.roh("taste", taste).get("fehler", ""), "Taste %s ist noch belegt" % taste
+
+
+@schritt("der Vorschau-Modus ist aus")
+def _(c):
+    c.stand.tu("vorschaumodus", an=False)
+
+
+@schritt("ist das {n:d}. Paar der Endrunde auf Sendung")
+def _(c, n):
+    s = stand(c)
+    gleich((s["sendewahl"]["bild"], s["sendewahl"]["startnummer"]), ("Paar", s["endrundenfeld"][n - 1]), "Sendung")
+
+
+@schritt("das {n:d}. Paar der Endrunde ist nicht mehr auf Sendung")
+def _(c, n):
+    s = stand(c)
+    assert s["sendewahl"]["startnummer"] != s["endrundenfeld"][n - 1], "steht noch auf Sendung"
+
+
+@schritt("ist der Knopf „{knopf}“ gesperrt und nennt „{grund}“")
+def _(c, knopf, grund):
+    assert grund in stand(c)["gesperrt"].get(knopf, ""), stand(c)["gesperrt"]
+
+
+@schritt("der Knopf „{knopf}“ ist gesperrt")
+def _(c, knopf):
+    assert knopf in stand(c)["gesperrt"], stand(c)["gesperrt"]
+
+
+@schritt("der Knopf „{knopf}“ ist frei")
+def _(c, knopf):
+    assert knopf not in stand(c)["gesperrt"], stand(c)["gesperrt"][knopf]
 
 
 @schritt("ich die Startnummer des {n:d}. Paars der Endrunde tippe")

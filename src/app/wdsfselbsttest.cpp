@@ -10,6 +10,7 @@
 #include "stammseiten.h"
 #include "wdsfdialog.h"
 #include "wdsfhochladen.h"
+#include "wdsfoffiziellehochladen.h"
 #include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
@@ -37,6 +38,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMap>
 #include <QPlainTextEdit>
 #include <QSettings>
@@ -120,11 +123,25 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                     "{\"id\":1002,\"name\":\"Open Latin Adult\",\"discipline\":\"LATIN\",\"age\":\"ADULT\",\"division\":\"General\","
                     "\"status\":\"Canceled\",\"date\":\"2027-03-14\",\"competitionType\":\"OPEN\"}]");
     });
+    QMap<int, QJsonObject> gemeldet; // POST official: nur der Schritt „Offizielle hochladen“ darf das
+    http.route(QStringLiteral("/api/2/official"), HttpMethode::Post, [&](const HttpAnfrage &a) {
+        const int id = 9100 + static_cast<int>(gemeldet.size());
+        QJsonObject o = QJsonDocument::fromJson(a.body()).object();
+        o["id"] = id;
+        o["name"] = QStringLiteral("Gemeldet %1").arg(id);
+        gemeldet[id] = o;
+        return json("status", "{\"code\":201,\"messageId\":2,\"message\":\"Entity created.\",\"id\":\"" + QByteArray::number(id) + "\"}");
+    });
     http.route(QStringLiteral("/api/2/official"), HttpMethode::Get, [&] {
+        QByteArray neue;
+        for (const QJsonObject &o : std::as_const(gemeldet))
+            neue += ',' + QJsonDocument(o).toJson(QJsonDocument::Compact);
         return json("officials", "[{\"id\":9000,\"name\":\"Carla Chair (Chairman)\"},{\"id\":9001,\"name\":\"Anna Acht (Adjudicator)\"},"
-                                 "{\"id\":9002,\"name\":\"Bernd Blick (Adjudicator)\"}]");
+                                 "{\"id\":9002,\"name\":\"Bernd Blick (Adjudicator)\"}" + neue + "]");
     });
     http.route(QStringLiteral("/api/2/official/<arg>"), HttpMethode::Get, [&](int id) {
+        if (gemeldet.contains(id))
+            return json("official", QJsonDocument(gemeldet.value(id)).toJson(QJsonDocument::Compact));
         const char *namen[] = {"Carla Chair", "Anna Acht", "Bernd Blick"};
         const int n = qBound(0, id - 9000, 2);
         return json("official", QStringLiteral("{\"id\":%1,\"name\":\"%2\",\"country\":\"Austria\",\"task\":\"%3\",\"letter\":%4,\"min\":%5}")
@@ -867,6 +884,60 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(nurEins && runden == 1 && meldungen == 2 && plaetze && zweiterLauf && v.turniere[1].runden.empty() && schreibend == 0 && geaendert.isEmpty(),
                QStringLiteral("WDSF-Aktualisieren: Startliste, Gericht und Endrunde mit Plätzen im Turnier, zweiter Abruf ersetzt den Stand, nur "
                               "lesende Anfragen (Runden %1, Meldungen %2)").arg(runden).arg(meldungen));
+        // Offizielle hochladen: Die WDSF führt Chairperson, A und B; C und der DJ fehlen dort, Protokoll hat keine MIN.
+        {
+            Veranstaltung o = v;
+            Turnier &z = o.turniere[0];
+            Wertungsrichter w;
+            w.id = 77;
+            w.kennung = "C";
+            w.name = "Clara Cäsar";
+            w.wdsfId = "10090077";
+            o.wertungsrichter.push_back(w);
+            z.wertungsrichterIds.push_back(77);
+            for (const auto &[id, min] : {std::pair{78, "10090078"}, std::pair{79, ""}}) {
+                Funktionaer f;
+                f.id = id;
+                f.name = id == 78 ? "Dora Jockey" : "Paula Protokoll";
+                f.wdsfId = min;
+                o.funktionaere.push_back(f);
+            }
+            z.rollen.musikIds = {78};
+            z.rollen.protokollIds = {79};
+            const auto lizenzVorher = exportErsatz().lizenz;
+            const auto zurueck = qScopeGuard([&] { exportErsatz().lizenz = lizenzVorher; });
+            exportErsatz().lizenz = [](const QDate &) {
+                return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), {QStringLiteral("wdsf")}, QDate(2026, 1, 1), {}}};
+            };
+            WdsfOffizielleHochladenDialog dialog(QStringLiteral("nur-im-speicher"), o, z.id);
+            dialog.setzeBasis(basis);
+            dialog.client().setzeAbstaende(0, 0, 0, 0, 5000);
+            const bool geladen = warte([&] { return dialog.plan().vorhanden.size() == 3 && !dialog.laedt(); });
+            const QString text = dialog.vorschau()->toPlainText();
+            const bool plan = geladen && dialog.plan().schritte.size() == 2 && dialog.plan().nichtGesendet.size() == 1 && text.contains(QStringLiteral("C Clara Cäsar"))
+                              && text.contains(QStringLiteral("Paula Protokoll")) && dialog.zielzeile()->text().contains(QStringLiteral("Open Latin Youth"));
+            dialog.sendeKnopf()->click();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            const bool gesperrtOhne = !dialog.sendeKnopf()->isEnabled() && gemeldet.isEmpty() && dialog.kennungen().empty();
+            dialog.bestaetigung()->setChecked(true);
+            dialog.sendeKnopf()->click();
+            const bool gesendet = warte([&] { return !dialog.laeuft() && !dialog.laedt(); }) && dialog.ergebnis().gesendet == 2 && dialog.ergebnis().ganz()
+                                  && gemeldet.size() == 2 && gemeldet.value(9100)["letter"].toString() == QLatin1String("C")
+                                  && gemeldet.value(9101)["task"].toString() == QLatin1String("DJ");
+            // Danach neu abgerufen: niemand fehlt mehr, ein zweiter Lauf ist gesperrt.
+            const bool danach = dialog.plan().vorhanden.size() == 5 && dialog.plan().schritte.isEmpty() && !dialog.bestaetigung()->isEnabled()
+                                && !dialog.client().schreibenErlaubt() && dialog.meldung()->text().startsWith(QStringLiteral("Fertig"));
+            uebernimmWdsfKennungen(z, dialog.wettbewerb(), dialog.kennungen());
+            const bool kennungen = z.wdsfZuordnung.offizielle.size() == 5
+                                   && std::ranges::find(z.wdsfZuordnung.offizielle, 9100, &WdsfOffizielleneintrag::id)->wertungsrichterId == 77;
+            pruefe(plan && gesperrtOhne && gesendet && danach && kennungen && schreibend == 0 && geaendert.isEmpty(),
+                   QStringLiteral("WDSF-Offizielle: Vergleich mit der WDSF, ohne Bestätigung nichts gesendet, nur die Fehlenden gemeldet, zweiter Lauf "
+                                  "gesperrt (%1%2%3%4%5)").arg(plan).arg(gesperrtOhne).arg(gesendet).arg(danach).arg(kennungen));
+            WdsfTurnierDialog herunter(QStringLiteral("nur-im-speicher"), o, z.id, nullptr, true);
+            pruefe(herunter.offizielleWahl()->isChecked() && !herunter.startlisteWahl()->isChecked() && !herunter.ergebnisseWahl()->isChecked(),
+                   QStringLiteral("WDSF-Offizielle: „Offizielle herunterladen“ kreuzt nur die Offiziellen an"));
+            gemeldet.clear();
+        }
         // Hochladen: erst Vorschau, dann Bestätigung; ohne sie geht nichts hinaus.
         int gesperrt = 0;
         bool zu = false;

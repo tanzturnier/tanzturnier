@@ -259,7 +259,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             if (!f) {
                 Funktionaer neu;
                 neu.id = naechsteId(v.funktionaere);
-                neu.funktion = ss(chair ? QStringLiteral("Chairperson") : o.aufgabe);
+                neu.funktion = ss(chair ? QStringLiteral("Chairperson") : aufgabe == QLatin1String("scrutiny") ? QStringLiteral("Protokoll") : o.aufgabe);
                 neu.name = ss(o.name);
                 neu.verein = herkunft(o.land);
                 neu.wdsfId = min;
@@ -272,9 +272,11 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 ergaenze(f->verein.nation, herkunft(o.land).nation);
             }
             kennungen.push_back({o.id, 0, f->id});
-            if (aufgabe == QLatin1String("dj")
-                && std::find(turnier.rollen.musikIds.begin(), turnier.rollen.musikIds.end(), f->id) == turnier.rollen.musikIds.end())
-                turnier.rollen.musikIds.push_back(f->id);
+            if (std::vector<int> *rolle = aufgabe == QLatin1String("dj")         ? &turnier.rollen.musikIds
+                                          : aufgabe == QLatin1String("scrutiny") ? &turnier.rollen.protokollIds
+                                                                                 : nullptr;
+                rolle && std::find(rolle->begin(), rolle->end(), f->id) == rolle->end())
+                rolle->push_back(f->id);
             if (chair && turnier.rollen.chairmanId != f->id) {
                 if (turnier.rollen.chairmanId == 0 || !begonnen)
                     turnier.rollen.chairmanId = f->id;

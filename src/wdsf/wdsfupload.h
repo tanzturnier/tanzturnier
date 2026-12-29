@@ -34,6 +34,10 @@ QString wdsfTanzname(const Turnier &t, const std::string &tanz);
 // gewertet sind; ein Paar bekommt seinen Platz, sobald es ausgeschieden ist.
 WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t);
 
+// Betrifft der Fehler nur den einen Eintrag? Sonst (Token, Netz, Wettbewerb abgeschlossen)
+// träfe er jeden weiteren, und der Lauf endet.
+bool wdsfFehlerNurEintrag(const WdsfFehler &f);
+
 // Ergebnis eines Laufs.
 struct WdsfUploadergebnis {
     int gesendet = 0;       // von der WDSF angenommen
