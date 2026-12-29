@@ -130,7 +130,9 @@ void FeedDialog::zeigeStand()
         QString text;
         Farbrolle rolle = Farbrolle::Gedaempft;
         if (!ladeFeedEinstellung(m_v, t->zugang).an) {
-            text = tr("Ausgeschaltet.");
+            const QString alt = ladeFeedEinstellung(m_v, t->zugang).ordner;
+            text = !alt.isEmpty() && QFileInfo::exists(alt + u'/' + QLatin1String(kFeedIndex)) ? tr("Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.")
+                                                                                             : tr("Ausgeschaltet.");
         } else if (t->ausgabe->andereDatei()) {
             text = tr("Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben.");
             rolle = Farbrolle::Wartet;

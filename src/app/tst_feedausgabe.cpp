@@ -179,7 +179,7 @@ private slots:
     void dialogTrenntDieZugaenge()
     {
         QTemporaryDir d;
-        const Veranstaltung v = veranstaltung();
+        Veranstaltung v = veranstaltung();
         const QString offen = d.filePath(QStringLiteral("offen")), regie = d.filePath(QStringLiteral("regie"));
         FeedAusgabe a(v, FeedZugang::Oeffentlich), b(v, FeedZugang::Regie);
         a.setzeZaehlerOrdner(d.filePath(QStringLiteral("z")));

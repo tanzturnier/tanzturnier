@@ -15,6 +15,7 @@
 #include <QSaveFile>
 #include <QUuid>
 
+#include <algorithm>
 #include <set>
 
 namespace tz {
@@ -37,12 +38,17 @@ bool istDokumentdatei(const QString &name)
     return muster.match(name).hasMatch();
 }
 
-// Liegen in diesem Ordner Daten des anderen Zugangs, gleich welcher Veranstaltung?
+const QStringList kDokumentmuster{QStringLiteral("t*.json"), QStringLiteral("t*.xml")};
+
+// Liegen in diesem Ordner Daten des anderen Zugangs, gleich welcher Veranstaltung? Fehlt das
+// Verzeichnis (gelöscht, kopiert), ist der Zugang unbekannt und gilt als der andere.
 bool andererZugang(const QString &ordner, const QString &zugang)
 {
     const QString pfad = QDir(ordner).filePath(QLatin1String(kFeedIndex));
-    if (!QFile::exists(pfad))
-        return false;
+    if (!QFile::exists(pfad)) {
+        const QStringList l = QDir(ordner).entryList(kDokumentmuster, QDir::Files);
+        return std::any_of(l.begin(), l.end(), istDokumentdatei);
+    }
     const QJsonObject o = liesObjekt(pfad);
     return o.contains("stream") && o.contains("documents") && o["access"].toString() != zugang;
 }
@@ -76,8 +82,6 @@ QString andererDarunter(const QString &ordner, const QString &zugang)
     }
     return {};
 }
-
-const QStringList kDokumentmuster{QStringLiteral("t*.json"), QStringLiteral("t*.xml")};
 
 // Gehört die Dokumentdatei zu dieser Veranstaltung?
 bool gehoertZu(const QString &pfad, const QString &veranstaltung)
@@ -154,7 +158,8 @@ FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const 
         Eintrag &e = m_eintraege[d.name()];
         if (e.pruefsumme != summe)
             e = {e.version + 1, summe, zeit, d.status, d.art, d.kennung, e.code, e.berichtigt || e.status == QLatin1String("official")};
-        if (const QString code = odfCode(d); !code.isEmpty())
+        const QString code = odfCode(d);
+        if (!code.isEmpty())
             e.code = code;
         o["format"] = kFeedFormat;
         o["event"] = plan.veranstaltung;
@@ -171,7 +176,7 @@ FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const 
         if (d.vorab)
             x["embargo"] = true;
         if (xml && !e.code.isEmpty()) {
-            const QByteArray nachricht = odfNachricht(d, e.code, {plan.veranstaltung, e.version, QDateTime::fromString(e.erstellt, Qt::ISODate),
+            const QByteArray nachricht = odfNachricht(code.isEmpty() ? FeedDokument{d.art, d.kennung, zurueckgezogen, false, {}} : d, e.code, {plan.veranstaltung, e.version, QDateTime::fromString(e.erstellt, Qt::ISODate),
                                                                   istTestveranstaltung(v), e.berichtigt});
             const QString name = d.name() + QStringLiteral(".xml");
             plan.dateien[name] = nachricht;
@@ -204,6 +209,8 @@ QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, co
         for (const QString &name : hier.entryList(kDokumentmuster, QDir::Files))
             if (istDokumentdatei(name) && !gehoertZu(hier.filePath(name), veranstaltung))
                 return QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
+            else if (zugang == QLatin1String("public") && name.endsWith(QLatin1String(".json")) && istDokumentdatei(name) && liesObjekt(hier.filePath(name)).contains("embargo"))
+                return QSATZ("Im Ordner liegen Vorabdaten für die Regie. Bitte für die öffentlichen Daten einen anderen Ordner wählen.");
         return {};
     }
     const QJsonObject o = liesObjekt(pfad);
@@ -231,6 +238,11 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
         return erg;
     const auto schreibe = [&](const QString &name, const QByteArray &inhalt) {
         QSaveFile f(ziel.filePath(name));
+        // Fremde Dateien gleichen Namens bleiben; geprüft wird beim ersten Schreiben in den Ordner.
+        if (plan.aufraeumen && istDokumentdatei(name) && QFileInfo(ziel.filePath(name)).size() > 0 && !gehoertZu(ziel.filePath(name), plan.veranstaltung)) {
+            erg.fehler = QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
+            return false;
+        }
         // Ein Verweis führte aus dem Ordner hinaus und überschriebe dort etwas.
         if (!QFileInfo(ziel.filePath(name)).isSymLink() && f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() && f.commit()) {
             erg.dateien << name;
@@ -239,6 +251,14 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
         erg.fehler = QSATZ("Die Datei lässt sich nicht schreiben: %1").arg(QDir::toNativeSeparators(ziel.filePath(name)));
         return false;
     };
+    // Ein leeres Verzeichnis vorweg: Bricht das erste Schreiben ab, ist der Ordner trotzdem als öffentlich oder vorab zu erkennen.
+    if (!plan.index.isEmpty() && !QFile::exists(ziel.filePath(QLatin1String(kFeedIndex)))) {
+        QJsonObject leer = QJsonDocument::fromJson(plan.index).object();
+        leer["documents"] = QJsonArray();
+        if (!schreibe(QLatin1String(kFeedIndex), QJsonDocument(leer).toJson()))
+            return erg;
+        erg.dateien.clear();
+    }
     for (const auto &[name, inhalt] : plan.dateien)
         if (!schreibe(name, inhalt))
             return erg;

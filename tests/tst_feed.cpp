@@ -287,6 +287,7 @@ private slots:
     void absoluteWertung();
     void xmlNachrichten();
     void xmlAbgeschaltet();
+    void vorabOhneVerzeichnis();
     void zustandUndNeuanfang();
     void schreiben();
     void fremderOrdner();
@@ -771,6 +772,24 @@ void TstFeed::xmlNachrichten()
     QCOMPARE(saal.xml("t7.ranking").count("<Result "), 4); // wer noch tanzt, fehlt
     QVERIFY(kopf(saal.xml("t7.r2.round")).startsWith(u"STDOT7----------------FNL-000200--"));
 
+    // Ohne Auslosung ist die Startfolge die der Startnummern, nicht die der Plätze.
+    Veranstaltung ohne = v;
+    ohne.turniere[0].runden[0].auslosung = {};
+    std::swap(ohne.turniere[0].runden[0].wertungen[0][0], ohne.turniere[0].runden[0].wertungen[0][7]);
+    std::swap(ohne.turniere[0].runden[0].wertungen[1][0], ohne.turniere[0].runden[0].wertungen[1][7]);
+    Empfaenger x(FeedZugang::Oeffentlich);
+    x.hole(ohne);
+    QXmlStreamReader leser(x.xml("t7.r1.round"));
+    int startfolge = 0;
+    while (!leser.atEnd())
+        if (leser.readNext() == QXmlStreamReader::StartElement) {
+            if (leser.name() == u"Result")
+                startfolge = leser.attributes().value(u"StartOrder"_s).toInt();
+            else if (leser.name() == u"Competitor")
+                QCOMPARE(leser.attributes().value(u"Bib"_s).toInt(), startfolge);
+        }
+    QCOMPARE(startfolge > 0, true);
+
     // Nach „official“ geändert: mit Hinweis.
     t.runden[0].wertungen[0][4][2] = 0;
     saal.hole(v);
@@ -790,6 +809,7 @@ void TstFeed::xmlNachrichten()
     saal.hole(v);
     QVERIFY(saal.dateien.count(u"t8.ranking.json"_s) && !saal.dateien.count(u"t8.ranking.xml"_s));
     QVERIFY(kopf(saal.xml("t7.r1.round")).contains(u" T TSTFEED"));
+    QVERIFY(!saal.xml("t7.r1.round").contains("<Competition")); // die alte Nachricht ist zurückgenommen
     QVERIFY2(regie.fehler.isEmpty(), qPrintable(regie.fehler));
 }
 
@@ -812,10 +832,45 @@ void TstFeed::xmlAbgeschaltet()
     QVERIFY(fremd.open(QIODevice::WriteOnly) && fremd.write("<OdfBody CompetitionCode=\"ANDERE\"/>") > 0);
     fremd.close();
     QCOMPARE(schreib(false), QStringList{"t9.ranking.xml"}); // fremde bleibt
-    // Fremde Nachricht gleichen Namens: nicht überschreiben.
+    // Fremde Nachricht gleichen Namens: nicht überschreiben, auch neben eigenen Daten.
+    QVERIFY(fremd.copy(d.filePath(u"t7.ranking.xml"_s)));
+    QCOMPARE(schreib(true).size(), 1);
+    QFile da(d.filePath(u"t7.ranking.xml"_s));
+    QVERIFY(da.open(QIODevice::ReadOnly) && da.readAll().contains("ANDERE"));
+    da.close();
+    QVERIFY(da.remove());
     QVERIFY(QFile::remove(d.filePath(u"index.json"_s)));
     QCOMPARE(schreib(true).size(), 1);
     QVERIFY(!QFile::exists(d.filePath(u"t7.ranking.xml"_s)));
+}
+
+// Vorabdaten ohne index.json (Abbruch, von Hand gelöscht) dürfen nicht unter einen öffentlichen Ordner geraten.
+void TstFeed::vorabOhneVerzeichnis()
+{
+    Veranstaltung v = veranstaltung(4);
+    v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+    v.turniere[0].runden = {runde(Rundenart::Endrunde, {1, 2, 3, 4}, 0)};
+    werte(v.turniere[0].runden[0], {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}}, {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}});
+    QTemporaryDir d;
+    const QString regie = d.filePath(u"regie"_s);
+    FeedStand s = FeedStand::neu();
+    FeedOptionen o;
+    o.zugang = FeedZugang::Regie;
+    FeedPlan p = s.fuehreFort(v, o.zugang, feedDokumente(v, o), QDateTime::currentDateTime(), true);
+    p.zielordner = regie;
+    p.aufraeumen = true;
+    // Abbruch: Eine Datei lässt sich nicht schreiben. Der Zugang steht trotzdem schon fest.
+    QVERIFY(QDir().mkpath(regie + u"/t7.r1.round.json"_s));
+    QVERIFY(!schreibeFeed(p).ok);
+    QVERIFY(!feedOrdnerBelegt(regie, u"tst-feed"_s, u"public"_s).isEmpty());
+    QVERIFY(QDir(regie).rmdir(u"t7.r1.round.json"_s));
+    QVERIFY(schreibeFeed(p).ok);
+    QVERIFY(QFile::remove(regie + u"/index.json"_s));
+    for (const QString &wo : {d.path(), regie, regie + u"/web"_s})
+        QVERIFY2(!feedOrdnerBelegt(wo, u"tst-feed"_s, u"public"_s).isEmpty(), qPrintable(wo));
+    for (const QString &name : QDir(regie).entryList({u"*.json"_s}, QDir::Files)) // nur XML übrig
+        QVERIFY(QFile::remove(regie + u'/' + name));
+    QVERIFY(!feedOrdnerBelegt(d.path(), u"tst-feed"_s, u"public"_s).isEmpty());
 }
 
 void TstFeed::zustandUndNeuanfang()

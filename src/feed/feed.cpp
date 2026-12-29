@@ -301,7 +301,7 @@ private:
             kopf["scoring"] = wertung(r);
         else if (!sichtung)
             kopf["advance"] = r.zuQualifizieren;
-        if (const int x = anderesFinale(ri); x >= 0) {
+        if (const int x = anderesFinale(ri); x >= 0 && !r.plaetze.leer()) {
             const int ab = r.plaetze.ab > 0 ? r.plaetze.ab : static_cast<int>(t_.runden[static_cast<std::size_t>(x)].startnummern.size()) + 1;
             kopf["places"] = QJsonArray{ab, ab + static_cast<int>(r.startnummern.size()) - 1};
         }

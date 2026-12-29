@@ -6,6 +6,7 @@
 #include <QXmlStreamWriter>
 
 #include <map>
+#include <set>
 
 namespace tz {
 
@@ -177,8 +178,12 @@ void schreibeErgebnisse(QXmlStreamWriter &x, const FeedDokument &d, const QJsonA
     for (const auto &gruppe : d.inhalt["heats"].toArray().at(0).toArray())
         for (const auto &nr : gruppe.toArray())
             start.emplace(nr.toInt(), static_cast<int>(start.size()) + 1);
+    // Wer dort fehlt (nicht ausgelost, zurückgezogen), kommt nach Startnummer dahinter, nie nach dem Ergebnis.
+    std::set<int> alle;
     for (const auto &w : zeilen)
-        start.emplace(w.toObject()["number"].toInt(), static_cast<int>(start.size()) + 1);
+        alle.insert(w.toObject()["number"].toInt());
+    for (int nr : alle)
+        start.emplace(nr, static_cast<int>(start.size()) + 1);
     const QString art = d.inhalt["round"].toObject()["scoring"].toString();
     int stelle = 0;
     for (const auto &w : zeilen) {

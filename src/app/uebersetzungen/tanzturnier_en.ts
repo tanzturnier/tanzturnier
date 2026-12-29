@@ -15047,6 +15047,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Include individual marks (letter of the adjudicator, no name)</translation>
     </message>
     <message>
+        <source>Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.</source>
+        <translation>Switched off. The previous files are still in the folder.</translation>
+    </message>
+    <message>
         <source>Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)</source>
         <translation>Also write XML messages (rounds and results in Standard and Latin)</translation>
     </message>
