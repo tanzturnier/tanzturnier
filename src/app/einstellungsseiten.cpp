@@ -4,6 +4,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "umbruchzeile.h"
 
 #include "kern/errechnetekombination.h"
 
@@ -91,7 +92,7 @@ TurniereSeite::TurniereSeite(Kontext &k, QWidget *eltern)
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(ueberschrift(tr("Turniere der Veranstaltung")));
 
-    auto *knoepfe = new QHBoxLayout;
+    auto *knoepfe = new Umbruchzeile;
     auto *neu = knopf(tr("Neues Turnier"), this);
     auto *dupl = knopf(tr("Duplizieren …"), this);
     auto *weg = knopf(tr("Löschen …"), this);
@@ -111,6 +112,14 @@ TurniereSeite::TurniereSeite(Kontext &k, QWidget *eltern)
     connect(kombi, &QPushButton::clicked, this, [this] {
         if (m_k.errechneteKombination)
             m_k.errechneteKombination();
+    });
+    auto *startgeld = knopf(tr("Startgelder festlegen …"), this);
+    startgeld->setObjectName(QStringLiteral("startgelderFestlegen"));
+    startgeld->setToolTip(tr("Startgeld und Nachmeldezuschlag einmal eingeben und auf mehrere Turniere verteilen"));
+    knoepfe->addWidget(startgeld);
+    connect(startgeld, &QPushButton::clicked, this, [this] {
+        if (m_k.startgelderFestlegen)
+            m_k.startgelderFestlegen();
     });
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);

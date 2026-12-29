@@ -17,9 +17,13 @@
 #include "kern/startgeld.h"
 #include "checkin.h"
 #include "checkinplatz.h"
+#include "druckoptionen.h"
+#include "startgeldzuweisung.h"
 #include "pruefliste.h"
 
+#include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
@@ -523,6 +527,12 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
             probe.globaleNummer = 900;
             w.starter.push_back(probe);
             probeStarter = probe.id;
+            // Ein zweites, freies Turnier für „Startgelder festlegen“.
+            Turnier zweites;
+            zweites.titel = "Zweites Turnier";
+            for (const Turnier &t : w.turniere)
+                zweites.id = std::max(zweites.id, t.id + 1);
+            w.turniere.push_back(zweites);
             f.setzeVeranstaltung(w);
             pruefe(warteBis([&] { return findeStarter(ap.veranstaltung(), probeStarter) != nullptr; }, 8000),
                    QStringLiteral("Probestarter für die Startliste erreicht den Arbeitsplatz"));
@@ -545,6 +555,56 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
             f.aktualisiereSeitenHinweis();
             pruefe(f.seitenHinweis() && f.seitenHinweis()->text().contains(QStringLiteral("Arbeitsplatz-Test")),
                    QStringLiteral("Hauptrechner-Startliste: Hinweis „wird an Rechner … bearbeitet – nur Ansicht“"));
+            // Startgelder für alle Turniere festlegen, während der Arbeitsplatz das erste bearbeitet.
+            {
+                auto festlegen = [](Hauptfenster &w) {
+                    for (QAction *akt : w.findChildren<QAction *>())
+                        if (akt->text().contains(QStringLiteral("Startgelder festlegen"))) {
+                            akt->trigger();
+                            return true;
+                        }
+                    return false;
+                };
+                const int gesperrt = f.veranstaltung().turniere.front().id;
+                const Cent gesperrtVorher = f.veranstaltung().turniere.front().startgeld;
+                const Cent probe = 1777;
+                const auto alterErsatz = druckoptionenAbfangen();
+                int dialoge = 0;
+                druckoptionenAbfangen() = [&](QDialog &dlg) {
+                    auto *d = qobject_cast<StartgeldzuweisungDialog *>(&dlg);
+                    if (!d)
+                        return false;
+                    ++dialoge;
+                    d->rueckfrage = [](const QString &) { return true; };
+                    bool hinweis = false;
+                    for (int z = 0; z < d->tabelle()->rowCount(); ++z)
+                        if (const QTableWidgetItem *i = d->tabelle()->item(z, StartgeldzuweisungDialog::SpHinweis))
+                            hinweis = hinweis || i->text().contains(QStringLiteral("Arbeitsplatz-Test"));
+                    d->alle()->click();
+                    d->startgeldFeld()->setText(QStringLiteral("17,77"));
+                    const std::size_t andere = f.veranstaltung().turniere.size() - 1;
+                    pruefe(d->weiseZu() && d->uebernimm() && hinweis,
+                           QStringLiteral("Startgelder festlegen: gesperrtes Turnier nennt den Rechner"));
+                    auto traegt = [&](const Veranstaltung &w) {
+                        std::size_t n = 0;
+                        for (const Turnier &t : w.turniere)
+                            n += t.id != gesperrt && t.startgeld == probe ? 1 : 0;
+                        return n;
+                    };
+                    pruefe(andere > 0 && traegt(f.veranstaltung()) == andere
+                               && f.veranstaltung().turniere.front().startgeld == gesperrtVorher,
+                           QStringLiteral("Startgelder festlegen: %1 Turniere gesetzt, das gesperrte bleibt").arg(andere));
+                    pruefe(warteBis([&] { return traegt(ap.veranstaltung()) == andere; }, 8000),
+                           QStringLiteral("Startgelder festlegen: Beträge erreichen den Arbeitsplatz"));
+                    pruefe(d->nimmZurueck() && traegt(f.veranstaltung()) == 0
+                               && warteBis([&] { return traegt(ap.veranstaltung()) == 0; }, 8000),
+                           QStringLiteral("Startgelder festlegen: zurückgenommen, auch am Arbeitsplatz"));
+                    return false;
+                };
+                const bool gefunden = festlegen(f);
+                druckoptionenAbfangen() = alterErsatz;
+                pruefe(gefunden && dialoge == 1, QStringLiteral("Menü „Startgelder festlegen …“ öffnet den Dialog"));
+            }
             // Name des Starters: gehört der zentralen Liste, am Arbeitsplatz abgewiesen.
             const std::string nameVorher = f.veranstaltung().starter.front().partner.nachname;
             if (QTableWidgetItem *name = apTab->item(0, 1))
