@@ -15321,15 +15321,15 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <name>tz::EsvWartebalken</name>
     <message>
         <source>Daten kommen an: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Receiving data: %1</translation>
     </message>
     <message>
         <source>Keine weiteren Daten seit %1 s, Abbruch nach %2 s</source>
-        <translation type="unfinished"></translation>
+        <translation>No further data for %1 s, giving up after %2 s</translation>
     </message>
     <message>
         <source>Warte auf Antwort seit %1 s, Abbruch nach %2 s</source>
-        <translation type="unfinished"></translation>
+        <translation>Waiting for a reply for %1 s, giving up after %2 s</translation>
     </message>
 </context>
 <context>
@@ -17648,21 +17648,21 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <name>tz::ImportberichtDialog</name>
     <message>
         <source>Einzelheiten</source>
-        <translation type="unfinished"></translation>
+        <translation>Details</translation>
     </message>
     <message>
         <source>Kopieren</source>
-        <translation type="unfinished">Copy</translation>
+        <translation>Copy</translation>
     </message>
     <message>
         <source>Legt die Einzelheiten in die Zwischenablage. Nach dem Schließen zeigt das Programm sie nicht noch einmal.</source>
-        <translation type="unfinished"></translation>
+        <translation>Copies the details to the clipboard. After closing, the program does not show them again.</translation>
     </message>
     <message numerus="yes">
         <source>Bitte prüfen: %n Hinweis(e), siehe Einzelheiten.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Please check: %n note, see details.</numerusform>
+            <numerusform>Please check: %n notes, see details.</numerusform>
         </translation>
     </message>
 </context>
