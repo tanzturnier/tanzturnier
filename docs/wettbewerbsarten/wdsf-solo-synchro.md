@@ -12,8 +12,8 @@ Overview 2026, Solo Dances 2026, Chairperson's Reference Handbook. Tests: `tests
 | Solo weiblich, Solo männlich | eine Person | Skating in allen Runden | wie bei den Paaren | I.4, I.5, I.11.1 |
 | Synchro Duo weiblich, männlich | zwei Personen | Skating in allen Runden | wie bei den Paaren | Synchro 4, 5, 14.1 |
 | Synchro Trio weiblich, männlich, mix | Team aus drei | Skating in allen Runden | wie bei den Paaren | Synchro 4, 5, 14.1 |
-| Synchro Small Team (4–12), Big Team (13–24) | Team | AJS, mit Genehmigung Kreuze und Plätze | bis 6 nur Finale; ab 7 eine Runde davor; je Runde mindestens die Hälfte; Finale 6, bei Gleichstand 7 | Synchro 14.2–14.8 |
-| Choreographic Small Team, Big Team | Team | AJS, mit Genehmigung Kreuze und Plätze | bis 8 nur Finale; ab 9 eine Runde davor; je Runde mindestens die Hälfte; Finale höchstens 8 | Q 14.1–14.7 |
+| Synchro Small Team (4–12), Big Team (13–24) | Team | AJS, mit Genehmigung Kreuze und Plätze | bis 6 nur Finale; ab 7 davor eine Vorrunde; je Runde mindestens die Hälfte; Finale 6, bei Gleichstand 7 | Synchro 14.2–14.8 |
+| Choreographic Small Team, Big Team | Team | AJS, mit Genehmigung Kreuze und Plätze | bis 8 nur Finale; ab 9 davor eine Vorrunde; je Runde mindestens die Hälfte; Finale höchstens 8 | Q 14.1–14.7 |
 
 Juvenile I tanzt bei Solo, Duo und Trio drei Tänze: Langsamer Walzer, Tango, Quickstep oder Samba, Cha-Cha-Cha, Jive.
 Teams tanzen einen Vortrag, einzeln, in jeder Runde neu gelost. Eine Aufstellung mit Namen lässt sich erfassen.

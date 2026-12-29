@@ -369,7 +369,9 @@ int nummer(const std::string &s)
 std::string kuerzelstamm(const Turnier &t, int runde)
 {
     const std::string p = phaseDerRunde(t, runde);
-    return p == "vorrunde"         ? "VR"
+    // Die erste Auswahlrunde ist die Vorrunde, auch als Phase „vorrunde-klein“ (kleines Feld).
+    const bool ersteAuswahl = runde == 0 && istAuswahlrunde(t.runden.front());
+    return p == "vorrunde" || ersteAuswahl ? "VR"
            : p == "zwischenrunde"  ? "ZR"
            : p == "hoffnungsrunde" ? "HR"
            : p == "kleines-finale" ? "KF"

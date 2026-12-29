@@ -6063,6 +6063,10 @@ Chairperson’s password:</translation>
         <source>Breitensportwettbewerb: keine Aufstiegspunkte und -plätze</source>
         <translation>Recreational competition: no promotion points or placings</translation>
     </message>
+    <message>
+        <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
+        <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10380,6 +10384,30 @@ Really replace it?</translation>
     <message>
         <source>Umgekehrt zu: %1</source>
         <translation>Reverse of: %1</translation>
+    </message>
+    <message>
+        <source>Runde stornieren …</source>
+        <translation>Cancel round …</translation>
+    </message>
+    <message>
+        <source>Verwirft diese Runde. Danach wählen Sie neu, welche Runde getanzt wird.</source>
+        <translation>Discards this round. You then choose again which round is danced.</translation>
+    </message>
+    <message>
+        <source>Danach stehen Sie wieder im Check-in und legen die erste Runde neu fest.</source>
+        <translation>You will then be back at check-in and set the first round again.</translation>
+    </message>
+    <message>
+        <source>Danach stehen Sie wieder nach der Runde „%1“ und wählen neu.</source>
+        <translation>You will then be back after the round “%1” and choose again.</translation>
+    </message>
+    <message>
+        <source>Runde stornieren</source>
+        <translation>Cancel round</translation>
+    </message>
+    <message>
+        <source>Storniert wird: %1.</source>
+        <translation>To be cancelled: %1.</translation>
     </message>
 </context>
 <context>

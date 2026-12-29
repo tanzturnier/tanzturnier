@@ -24,6 +24,7 @@ def before_scenario(context, scenario):
     if context.programm is None:
         context._root["programm"] = context.programm = Programm(context.ordner)
     context.programm.tu("antworten", antworten=[], vorgabe=False)
+    context.programm.tu("entscheide", wahl="")  # Regelfall, wenn der Ablauf eine Wahl lässt
     # Zeitweilige, echt geprüfte Programmlizenz; Szenarien zur Sperre stellen eine andere aus.
     context.programm.tu("programmlizenz", module=["dtv", "wdsf"])
     context.geraete = {}

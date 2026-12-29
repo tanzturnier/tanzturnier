@@ -174,6 +174,12 @@ private slots:
         QFETCH(std::vector<int>, erwartet);
         QCOMPARE(plan(turnier(art, starter, 10, "WDSF Open")), erwartet);
         QCOMPARE(plan(turnier(art, starter, 7, "WDSF Open Skating")), erwartet);
+        // Mehr als eine Runde: Es beginnt mit der Vorrunde, nie mit einer Zwischenrunde.
+        for (const char *form : {"WDSF Open", "WDSF Open Skating"}) {
+            Turnier t = turnier(art, starter, form == std::string("WDSF Open") ? 10 : 7, form);
+            QVERIFY(legeErsteRundeAn(t, false, wdsf()));
+            QCOMPARE(rundenName(t, 0), std::string(erwartet.size() > 1 ? "Vorrunde" : "Finale"));
+        }
     }
 
     // Teams mit absoluter Wertung: gelost je Runde, höchstens 6 im Finale, bei Gleichstand 7 (14.6).

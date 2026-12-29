@@ -732,7 +732,7 @@
        Halbfinale | 10 | 0 | 6 | 
        Endrunde | 6 | – | – | 
   -- Regelgrundlage
-    k Regelwerk: WDSF Competition Rules 2027, Revision 6
+    k Regelwerk: WDSF Competition Rules 2027, Revision 7
     k Ablauf: einzel
     s Runde | Bausteine
        Vorrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
@@ -784,7 +784,7 @@
        Semi-final | 10 | 0 | 6 | 
        Final | 6 | – | – | 
   -- Rules basis
-    k Rules: WDSF Competition Rules 2027, revision 6
+    k Rules: WDSF Competition Rules 2027, revision 7
     k Procedure: einzel
     s Round | Building blocks
        First round | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1

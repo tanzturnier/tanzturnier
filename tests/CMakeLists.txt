@@ -174,7 +174,7 @@ if(LINUX AND TARGET tanzturnier)
             add_test(NAME behave_zertifizierung_vollstaendig
                 COMMAND "${behave_python}" -W ignore "${CMAKE_CURRENT_SOURCE_DIR}/behave/zertifizierung/vollstaendig.py")
             set_tests_properties(behave_zertifizierung_vollstaendig PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
-            foreach(verband dtv wdsf)
+            foreach(verband dtv wdsf ablauf) # ablauf: Rundenfolge, gehört zu keinem Katalog
                 file(GLOB behave_dateien CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/behave/zertifizierung/${verband}/*.feature")
                 foreach(datei ${behave_dateien})
                     get_filename_component(name "${datei}" NAME_WE)

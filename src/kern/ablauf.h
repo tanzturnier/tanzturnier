@@ -277,6 +277,11 @@ bool rundenOhneCheckin(const Turnier &t);
 // Oberfläche vor `weiter` mit den Funktionen oben).
 void schrittWeiter(Turnier &t);
 void schrittZurueck(Turnier &t);
+// Runde stornieren: Die laufende Runde und alles danach fällt weg, und die Wahl davor steht wieder offen, nach der
+// ersten Runde der Check-in, sonst die Runde, aus der das Feld kommt. Kleines und Großes Finale entstehen zusammen
+// und fallen zusammen weg. `stornoAb`: erste betroffene Runde, -1 = nichts zu stornieren.
+int stornoAb(const Turnier &t);
+bool storniereRunde(Turnier &t, const std::string &jetzt);
 
 // --- Hilfen --------------------------------------------------------------------
 

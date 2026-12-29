@@ -6,6 +6,7 @@
 #include "digiseite.h"
 #include "aufstellungsdialog.h"
 #include "druckoptionen.h"
+#include "entscheidungsdialog.h"
 #include "sprache.h"
 #include "stammseiten.h"
 #include "stichrundendialog.h"
@@ -4209,6 +4210,69 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
     pruefe(t.ablauf.runde + 1 == static_cast<int>(t.runden.size()) && istPlatzierungsrunde(t.runden.back())
                && a->statusZeile()->toolTip().indexOf(QStringLiteral("Gruppe")) < 0,
            QStringLiteral("Startfolge: Formationsturnier bis zum letzten Finale geführt"));
+    // DM mit sechs Teams (TSO 2026): Vorrunde oder gleich Endrunde wählen, stornieren und neu wählen.
+    {
+        Veranstaltung w = v;
+        Turnier &dm = w.turniere.front();
+        dm.titel = "DM Formation Latein";
+        dm.turnierform = "DM";
+        dm.startklasse = "1. Bundesliga";
+        dm.meldungen.resize(6);
+        for (int i = 6; i <= 10; ++i) { // DM: zehn (TSO D 8.1)
+            Wertungsrichter r;
+            r.id = i;
+            r.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            r.name = "Wertung " + r.kennung;
+            w.wertungsrichter.push_back(r);
+            dm.wertungsrichterIds.push_back(i);
+        }
+        f.setzeVeranstaltung(w);
+        tf = f.oeffneTurnierfenster(0);
+        a = tf->ablauf();
+        ja = true;
+        a->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return ja; });
+        a->setzeMeldung([&](const QString &, const QString &m) { meldungen << m; });
+        a->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+        const Turnier &d = f.veranstaltung().turniere.front();
+        QStringList angebot;
+        bool verzicht = true;
+        setzeEntscheidungsersatz([&](const Ablaufentscheidung &e) {
+            angebot.clear();
+            for (const auto &[id, name] : e.optionen)
+                angebot << QString::fromStdString(name);
+            return std::optional<Entscheidungsantwort>({verzicht ? e.optionen.back().first : e.optionen.front().first, {}});
+        });
+        const auto anlegen = [&] {
+            for (int i = 0; i < 4 && d.ablauf.schritt != Ablaufschritt::Rundenermittlung; ++i) {
+                if (d.ablauf.schritt == Ablaufschritt::Checkin)
+                    a->alleAnwesend();
+                if (!a->weiter())
+                    break;
+            }
+            return d.ablauf.schritt == Ablaufschritt::Rundenermittlung;
+        };
+        const bool angelegt = anlegen();
+        pruefe(angelegt && angebot == QStringList({QStringLiteral("Vorrunde"), QStringLiteral("Endrunde")}) && istPlatzierungsrunde(d.runden.front())
+                   && a->stornoKnopf()->isVisibleTo(tf),
+               QStringLiteral("Runde stornieren: DM mit sechs Teams, Wahl %1, Knopf sichtbar (%2)").arg(angebot.join(u'/'), a->statusZeile()->toolTip() + meldungen.join(u' ')));
+        bild(*tf, QStringLiteral("storno"));
+        ja = false;
+        a->stornoKnopf()->click();
+        const bool geblieben = d.runden.size() == 1;
+        ja = true;
+        a->stornoKnopf()->click();
+        pruefe(geblieben && d.runden.empty() && d.ablauf.schritt == Ablaufschritt::Checkin, QStringLiteral("Runde stornieren: erst nach Rückfrage, dann wieder im Check-in"));
+        verzicht = false;
+        const bool vorrunde = anlegen() && istAuswahlrunde(d.runden.front()) && d.runden.front().zuQualifizieren == 4;
+        a->losKnopf()->click();
+        const bool gewertet = a->weiter();
+        a->fuelleZufaellig();
+        const bool weiter = gewertet && a->weiter() && a->weiter() && d.runden.size() == 2 && d.runden.back().startnummern.size() == 4;
+        pruefe(vorrunde && weiter, QStringLiteral("Runde stornieren: jetzt Vorrunde mit 4 Kreuzen, danach Endrunde mit 4 (%1)").arg(meldungen.join(u' ')));
+        const bool zurueck = a->storniere() && d.runden.size() == 1 && d.ablauf.schritt == Ablaufschritt::Qualifikation && erfassteWertungen(d.runden.front()) > 0;
+        pruefe(zurueck && a->weiter() && d.runden.size() == 2, QStringLiteral("Runde stornieren: Endrunde zurückgenommen, Wertungen der Vorrunde bleiben, neu angelegt"));
+        setzeEntscheidungsersatz({});
+    }
     druckoptionenAbfangen() = alterErsatz;
 }
 

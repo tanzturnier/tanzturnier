@@ -9,8 +9,8 @@
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
  "stand": "2026-12-28",
- "revision": 6,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1).",
+ "revision": 7,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher.",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -1191,7 +1191,7 @@
    "kommentar": "Mehr als fünf Formationen: zweite Runde Pflicht (F.7.2). Kreuzvorgabe der ersten Runde: zwei Drittel, weil F.7 keine Zahl nennt."
   },
   "synchro-team-ajs": {
-   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "vorrunde-klein", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
    "phasen": [
     {
      "id": "vorrunde",
@@ -1201,6 +1201,15 @@
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 12, "vorschlagAnteil": [2, 3]}, "fundstellen": ["WDSF Synchro Rules 14.5"]},
      "weiter": [{"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "vorrunde-klein",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 6, "hoechstensBeiGleichstand": 7, "vorschlag": 6}, "fundstellen": ["WDSF Synchro Rules 14.5", "WDSF Synchro Rules 14.6"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
     },
     {
      "id": "zwischenrunde",
@@ -1224,7 +1233,7 @@
    "kommentar": "Bis 6 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (14.4). Finale höchstens 6, bei Gleichstand 7 (14.6), je Runde mindestens die Hälfte weiter (14.5). Ab 13 Teams eine Runde mehr; höchstens 12 kommen dann weiter, damit das Finale die Hälfte bleibt. Reicht bis 24 Teams."
   },
   "choreographic-team-ajs": {
-   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "vorrunde-klein", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
    "phasen": [
     {
      "id": "vorrunde",
@@ -1234,6 +1243,15 @@
      "startfolge": {"baustein": "folge-gelost-je-runde@1"},
      "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 16, "vorschlagAnteil": [2, 3]}, "fundstellen": ["WDSF CR Q 14.3"]},
      "weiter": [{"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "vorrunde-klein",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-ajs",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "auswahl": {"baustein": "punkteschnitt@1", "parameter": {"mindestAnteil": [1, 2], "hoechstens": 8, "vorschlag": 6}, "fundstellen": ["WDSF CR Q 14.3", "WDSF CR Q 14.5"]},
+     "weiter": [{"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
     },
     {
      "id": "zwischenrunde",
@@ -1257,7 +1275,7 @@
    "kommentar": "Bis 8 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (Q 14.4). Finale: 6 Teams, höchstens 8 (Q 14.4, Q 14.5), je Runde mindestens die Hälfte weiter (Q 14.3), deshalb bei 13 bis 16 Teams 7 oder 8. Ab 17 Teams eine Runde mehr. Reicht bis 32 Teams."
   },
   "synchro-team-skating": {
-   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "start": [{"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 12}}, "ziele": [{"ziel": "vorrunde-klein", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
    "phasen": [
     {
      "id": "vorrunde",
@@ -1268,6 +1286,16 @@
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch", "hoechstens": 12},
      "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 12, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF Synchro Rules 14.5"]},
      "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "vorrunde-klein",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "fest", "fest": 6},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 6, "hoechstensBeiGleichstand": 7, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF Synchro Rules 14.5", "WDSF Synchro Rules 14.6"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
     },
     {
      "id": "zwischenrunde",
@@ -1292,7 +1320,7 @@
    "kommentar": "Bis 6 Teams tanzen direkt das Finale, darüber ist eine zweite Runde Pflicht (14.4). Finale höchstens 6, bei Gleichstand 7 (14.6), je Runde mindestens die Hälfte weiter (14.5). Ab 13 Teams eine Runde mehr; höchstens 12 kommen dann weiter, damit das Finale die Hälfte bleibt. Reicht bis 24 Teams."
   },
   "choreographic-team-skating": {
-   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "zwischenrunde", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+   "start": [{"wenn": {"starter": {"bis": 8}}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]}, {"wenn": {"starter": {"bis": 16}}, "ziele": [{"ziel": "vorrunde-klein", "feld": "alle"}]}, {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
    "phasen": [
     {
      "id": "vorrunde",
@@ -1303,6 +1331,16 @@
      "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch", "hoechstens": 16},
      "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 16, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF CR Q 14.3"]},
      "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
+    },
+    {
+     "id": "vorrunde-klein",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "formation-kreuze",
+     "startfolge": {"baustein": "folge-gelost-je-runde@1"},
+     "kreuzvorgabe": {"art": "stufen", "stufen": [{"bis": 12, "kreuze": 6}, {"bis": 14, "kreuze": 7}, {"kreuze": 8}]},
+     "auswahl": {"baustein": "kreuzmehrheit@1", "parameter": {"mehrheit": "keine", "mindestAnteil": [1, 2], "zuWenige": "kreuzsumme", "hoechstens": 8, "beiMehr": "kreuzsumme"}, "fundstellen": ["WDSF CR Q 14.3", "WDSF CR Q 14.5"]},
+     "weiter": [{"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "chairperson", "begruendungPflicht": true}]}, {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}]
     },
     {
      "id": "zwischenrunde",
@@ -1623,7 +1661,7 @@
    "wertungsrichter": 8,
    "runden": [
     {
-     "phase": "zwischenrunde",
+     "phase": "vorrunde-klein",
      "starter": [1, 2, 3, 4, 5, 6, 7, 8],
      "toleranz": 120,
      "wertungen": [
@@ -1655,7 +1693,7 @@
      ]
     }
    ],
-   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}]},
+   "erwartet": {"folge": ["vorrunde-klein", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}]},
    "kommentar": "Erfundenes Beispiel. Mehr als 6 Teams: zweite Runde Pflicht (Synchro Rules 14.4), Finale mit 6."
   },
   {
@@ -1667,7 +1705,7 @@
    "wertungsrichter": 7,
    "runden": [
     {
-     "phase": "zwischenrunde",
+     "phase": "vorrunde-klein",
      "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9],
      "wertungen": [
       [
@@ -1698,7 +1736,7 @@
      ]
     }
    ],
-   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}]},
+   "erwartet": {"folge": ["vorrunde-klein", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}]},
    "kommentar": "Erfundenes Beispiel."
   },
   {
@@ -1739,7 +1777,7 @@
    "wertungsrichter": 7,
    "runden": [
     {
-     "phase": "zwischenrunde",
+     "phase": "vorrunde-klein",
      "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
      "wertungen": [
       [
@@ -1771,7 +1809,7 @@
      ]
     }
    ],
-   "erwartet": {"folge": ["zwischenrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}, {"startnummer": 10, "platz": 10}]},
+   "erwartet": {"folge": ["vorrunde-klein", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 8}, {"startnummer": 9, "platz": 9}, {"startnummer": 10, "platz": 10}]},
    "kommentar": "Erfundenes Beispiel. Mehr als 8 Teams: zweite Runde Pflicht (Q 14.4)."
   }
  ]

@@ -1926,6 +1926,46 @@ void schrittZurueck(Turnier &t)
     }
 }
 
+int stornoAb(const Turnier &t)
+{
+    const int ri = t.ablauf.runde;
+    if (t.ablauf.zustand != Ablaufzustand::Laeuft || t.ablauf.schritt < Ablaufschritt::Rundenermittlung
+        || t.ablauf.schritt > Ablaufschritt::Endrundenergebnis || ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return -1;
+    if (ri == 0)
+        return 0;
+    const int aus = t.runden[static_cast<std::size_t>(ri)].feldAus.runde;
+    return (aus >= 0 && aus < ri ? aus : ri - 1) + 1;
+}
+
+bool storniereRunde(Turnier &t, const std::string &jetzt)
+{
+    const int ab = stornoAb(t);
+    if (ab < 0)
+        return false;
+    std::string namen;
+    int wertungen = 0;
+    for (int i = ab; i < static_cast<int>(t.runden.size()); ++i) {
+        namen += (namen.empty() ? "" : ", ") + rundenName(t, i);
+        wertungen += erfassteWertungen(t.runden[static_cast<std::size_t>(i)]);
+    }
+    // Ein Fehlgriff ohne Wertungen gehört nicht in den Turnierbericht.
+    if (wertungen > 0)
+        vermerke(t, jetzt, "Korrektur", satz("Storniert: %1 (%2 erfasste Wertungen gelöscht).", namen, wertungen));
+    std::erase_if(t.stichrunden, [ab](const Stichrunde &s) { return s.nachRunde >= ab; });
+    t.runden.erase(t.runden.begin() + ab, t.runden.end());
+    verwirfUnterlagenmerker(t);
+    if (ab == 0) {
+        t.ablauf.runde = 0;
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        return true;
+    }
+    Runde &davor = t.runden.back();
+    t.ablauf.runde = ab - 1;
+    t.ablauf.schritt = istKreuzrunde(davor) ? Ablaufschritt::Qualifikation : Ablaufschritt::Wertung;
+    return true;
+}
+
 // --- Hilfen --------------------------------------------------------------------
 
 std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)

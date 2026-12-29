@@ -115,6 +115,14 @@ Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für si
 
 War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Abschluss“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
 
+## Falsche Runde gewählt
+
+Haben Sie eine Runde angelegt, die Sie nicht wollten, klicken Sie beim Festlegen der Runde auf „Runde stornieren …“. Während der Wertung steht derselbe Befehl unter „Sonderfall …“. Das Programm löscht diese Runde und alle späteren und geht dorthin zurück, wo die Wahl fiel: nach der ersten Runde in den Check-in, sonst zur Qualifikation der Runde davor. Deren Wertungen bleiben. „‹ Zurück“ löscht dagegen nichts und behält auch die gewählte Runde.
+
+Kleines und Großes Finale entstehen zusammen und werden zusammen storniert, auch wenn das Kleine schon getanzt ist.
+
+Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit höchstens sechs, fragt das Programm vor der ersten Runde, ob Sie mit der Vorrunde beginnen oder gleich mit dem Finale. Regelfall ist die Vorrunde.
+
 ## Paar oder Wertungsrichter fällt aus
 
 Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter fällt aus …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
