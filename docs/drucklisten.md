@@ -10,6 +10,7 @@ werden sie in `src/druck/zeichnen.cpp`.
   und die Kurzzeile mit WR, TL und BS.
 - Name der Liste mit Runde: „Wertungen der …“, „Rundenauslosung für die …“,
   „Qualifizierte Paare für die …“, „Ausgeschiedene Paare der …“.
+- Duell-Finale: `auslosung-gruppen` nennt je Tanz die drei Gruppen zu zwei Paaren, der Wertungsrichterzettel AJS wiederholt sie unter der Tabelle.
 - Finale mit Solotänzen: `auslosung-gruppen` heißt „Startfolge der Solotänze“ und
   zeigt je Solotanz Position, Nr., Paar und Verein oder Land, darunter die Tanzfolge.
   `auslosung-paare` nennt je Paar die Position in den Solotänzen.

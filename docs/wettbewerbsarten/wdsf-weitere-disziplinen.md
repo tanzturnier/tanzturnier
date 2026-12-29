@@ -52,5 +52,4 @@ Mit „offen“ geführt und deshalb nicht startbar: **Breaking**, **Hip Hop Fre
 - Stellprobe, Musikpanne, Name der Show und Invigilator bei ShowDance (H.11 bis H.19) sind nur Text der Regel, keine Schritte im Programm.
 - Hochladen der Ergebnisse zur WDSF für diese Arten. Die Tanznamen der API sind nicht bekannt; das Programm nennt das als Hindernis.
 - Teacher & Student (PD), dafür liegt kein Regeltext vor.
-- Duell-Finale der letzten Grand-Slam-Station (E.8.2.3).
 - Freilose nach der Weltrangliste.

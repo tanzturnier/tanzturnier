@@ -728,6 +728,21 @@ private:
             }
             return a.legeSolofolgenFest(folgen);
         });
+        // „Solotänze …“ öffnen und mit der Vorauswahl nach dem Ort der Veranstaltung bestätigen.
+        ablauf(QStringLiteral("solotaenzeVorschlag"), [](AblaufSeite &a, const QJsonObject &) {
+            auto *k = a.findChild<QPushButton *>(QStringLiteral("solotaenze"));
+            if (!k || !k->isVisibleTo(&a))
+                return false;
+            const auto sonst = druckoptionenAbfangen();
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            bool gewaehlt = false;
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                const auto *ort = d.findChild<QComboBox *>(QStringLiteral("solofolgeOrt"));
+                return gewaehlt = ort && ort->currentIndex() > 0;
+            };
+            k->click();
+            return gewaehlt;
+        });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
         // „Tanz weglassen …“ öffnen, ausfüllen und bestätigen; „tanz“ leer = wieder alle.
         m_befehle["tanzWeglassen"] = [this](const QJsonObject &o) {

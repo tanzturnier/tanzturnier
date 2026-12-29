@@ -41,11 +41,21 @@ Funktionalität: WDSF 5 – Turnierablauf
     Wenn ich mit jeder Turnierform für Einzelpaare ein Turnier bis zum Ergebnis führe
     Dann hat jedes dieser Turniere einen Sieger
 
+  @wdsf-5.5
+  Szenario: Duell-Finale der letzten Grand-Slam-Station
+    Angenommen ein Grand Slam in Shanghai steht im Finale mit 6 Paaren
+    Wenn ich den vorgeschlagenen Ablauf unter „Solotänze …“ übernehme
+    Dann geht es nicht weiter, weil die Duelle fehlen
+    Wenn ich die Duelle auslose
+    Dann trifft jedes Paar in den fünf Tänzen einmal auf jedes andere
+    Und Auslosung und Wertungsrichterzettel nennen die Duelle
+    Und das Turnier lässt sich bis zum Ergebnis führen
+
   @wdsf-5.5 @offen
-  Szenario: Duell-Finale
-    Dazu gibt es keine Quelle der WDSF. Über 192 Paare (Open) und 280 Paare ist die Rundenfolge nur ein Vorschlag.
-    Wenn ich ein Turnier mit Duell-Finale führe
-    Dann hat es einen Sieger
+  Szenario: Rundenfolge sehr großer Felder
+    Über 192 Paare (Open) und 280 Paare gibt es keine Tabelle der WDSF, die Rundenfolge ist nur ein Vorschlag.
+    Wenn ich ein Turnier mit 300 Paaren führe
+    Dann folgt die Rundenfolge einer Tabelle der WDSF
 
   @wdsf-5.6 @offen
   Szenario: Redance
