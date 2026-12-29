@@ -21,6 +21,8 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | Basic Kombination (Pilot) | Anhang | getanzt = 10/8 Tänze; errechnet = neues Verfahren | Mehrtanzauswertung | errechnete Kombination (F I 6.8.3.2 umgesetzt, C-Klasse mit angehängter D-Liste fehlt) | dto. |
 | WDSF ShowDance | Rules H | AJS alle Runden, 4 Kriterien, CP ×1,5, feste Rundentabelle | AJS-Kern, Gewichtung | 4 Werte je WR, 1 Darbietung, Tabelle H.17.2 | wdsf-showdance-pd.md |
 | WDSF Professional Division | **fehlt** | – | – | – | wdsf-showdance-pd.md |
+| TAF Discofox | TAF-Reglement 2027 F.2 | Kreuze und Skating, Slow/Quick je Rundenart, Hoffnungsrunde | Auswertung | Hoffnungsrunde, Verband TAF, Tänze je Phase, Startbuch | taf-discofox.md |
+| TAF übrige Disziplinen | TAF-Reglement 2027 D bis G | meist Kreuze und Skating; Battles im K.-o.-System; Jack & Jill | Unterbau aus TAF Discofox | Schnitt bei eigener Musik, Durchgänge je Runde, Kriterienpunkte, Battles, Jack & Jill | taf-disziplinen.md |
 | Rollstuhltanz (RT-TSO DBS) | **fehlt** | – | – | – | – |
 | New Vogue | **fehlt** (TSO nennt es nur) | – | – | – | – |
 
