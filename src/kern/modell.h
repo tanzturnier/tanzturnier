@@ -617,6 +617,8 @@ struct Runde {
     std::vector<DigitaleAufstellung> digitaleAufstellungen; // verbindliche Abrufe für diese Runde, je Team der letzte
     // Finale mit Solotänzen unter Skating (additiv 2026-12-26, kern/solofinale.h): Namen der Solotänze; nach jedem folgt derselbe Tanz in der Gruppe.
     std::vector<std::string> solotaenze;
+    // Duell-Finale der absoluten Wertung (additiv 2026-12-29, kern/solofinale.h): je Tanz drei Gruppen zu zwei Paaren in `auslosung`, jeder einmal gegen jeden.
+    bool duell = false;
 };
 
 // Wozu eine Stichrunde getanzt wird.

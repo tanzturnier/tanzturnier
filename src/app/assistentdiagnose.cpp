@@ -151,6 +151,8 @@ constexpr const char *kErlaubtFest[] = {
     "Startfolge liegt vor",
     "Die Startfolge der Solotänze ist noch nicht gelost.",
     "Die Startfolge der Solotänze passt nicht zum Starterfeld.",
+    "Die Duelle sind noch nicht gelost.",
+    "Die Auslosung der Duelle passt nicht zum Starterfeld.",
     "Startfolge der Solotänze liegt vor",
     "Auslosung liegt vor",
     "Noch nicht ausgelost",
