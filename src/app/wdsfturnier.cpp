@@ -272,7 +272,8 @@ void WdsfTurnierDialog::sucheWettbewerbe()
     const QString wettbewerbsart = QString::fromStdString(t->wettbewerbsart);
     const QString art = QString::fromStdString(t->turnierart), gruppe = wdsfGruppe(QString::fromStdString(t->startgruppe)),
                   ort = QString::fromStdString(m_v.turnierstaette.ort);
-    m_client.wettbewerbe(f, [this, wettbewerbsart, art, gruppe, ort, tag](const WdsfErgebnis<QList<WdsfWettbewerb>> &e) {
+    const Regelwerk regeln = regelnDesTurniers(m_v, *t);
+    m_client.wettbewerbe(f, [this, wettbewerbsart, art, gruppe, ort, tag, regeln](const WdsfErgebnis<QList<WdsfWettbewerb>> &e) {
         m_liste->clear();
         if (!e.ok()) {
             m_liste->addItem(tr("Suche fehlgeschlagen: bitte die Nummer eintragen."), 0);
@@ -283,7 +284,9 @@ void WdsfTurnierDialog::sucheWettbewerbe()
         QList<WdsfWettbewerb> l;
         QList<WdsfWettbewerb> andereGruppe; // z. B. Startgruppe des DTV ohne Entsprechung bei der WDSF
         for (const WdsfWettbewerb &w : e.wert)
-            if (wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art)
+            if (const WdsfArt a = wdsfArtDesWettbewerbs(w, regeln);
+                a.wettbewerbsart.empty() ? wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art
+                                         : QString::fromStdString(a.wettbewerbsart) == wettbewerbsart && QString::fromStdString(a.turnierart) == art)
                 (wdsfStartgruppe(w.altersgruppe).compare(gruppe, Qt::CaseInsensitive) == 0 ? l : andereGruppe) << w;
         const bool gruppePasst = !l.isEmpty();
         if (!gruppePasst)

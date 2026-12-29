@@ -27,6 +27,15 @@ const std::map<std::string, std::string> &tabelle()
         {"Latein", "Latin"},
         {"Kombination", "Ten Dance"},
         {"Zehn Tänze", "Ten Dance"},
+        {"Vortrag", "Performance"},
+        {"Standard (5 Paare)", "Standard (5 couples)"},
+        {"Standard (6 Paare)", "Standard (6 couples)"},
+        {"Standard (7 Paare)", "Standard (7 couples)"},
+        {"Standard (8 Paare)", "Standard (8 couples)"},
+        {"Latein (5 Paare)", "Latin (5 couples)"},
+        {"Latein (6 Paare)", "Latin (6 couples)"},
+        {"Latein (7 Paare)", "Latin (7 couples)"},
+        {"Latein (8 Paare)", "Latin (8 couples)"},
         // Startgruppen (Abkürzungen und ausgeschrieben)
         {"Hgr.", "Adult"},
         {"Hauptgruppe", "Adult"},
@@ -71,6 +80,10 @@ const std::map<std::string, std::string> &tabelle()
 
 std::string englischerBegriff(const std::string &deutsch)
 {
+    if (const auto paar = deutsch.find(", Paar "); paar != std::string::npos) { // Team Match: „Samba, Paar 3“
+        const std::string tanz = englischerBegriff(deutsch.substr(0, paar));
+        return tanz.empty() ? std::string() : tanz + ", Couple " + deutsch.substr(paar + 7);
+    }
     const auto it = tabelle().find(deutsch);
     return it == tabelle().end() ? std::string() : it->second;
 }

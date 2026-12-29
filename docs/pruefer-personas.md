@@ -15,6 +15,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | DTV-Prüfer für die Zertifizierung | `pruefer-dtv-zertifizierer` | Geht den Anforderungskatalog des DTV Punkt für Punkt gegen den gebauten Stand durch und rechnet Ergebnisse nach. Einsetzen vor einer Abnahme und nach größeren Änderungen an Regelkern, Druck oder ESV-Schnittstelle |
 | Skating-Experte | `pruefer-skating-experte` | Sucht gezielt die schwierigen Fälle der Auswertung |
 | WDSF-Chairperson | `pruefer-wdsf-chairperson` | den Einsatz bei internationalen Turnieren nach WDSF-Regeln |
+| WDSF-Regelwerk | `pruefer-wdsf-regelwerk` | Gleicht die Originalregeln der WDSF mit den Rundenabläufen ab: Fehlt eine Wettbewerbsart, stimmt der Ablauf der vorhandenen? Fehlendes ist hier immer ein Fund, auch wenn es dokumentiert ist |
 | Vereins-Admin mit altem Laptop | `pruefer-vereins-admin` | Installation, Start und Betrieb auf schwacher, alter Hardware und ohne Fachkenntnis |
 | Netzwerk-Pechvogel | `pruefer-netzwerk-pechvogel` | den Mehrplatzbetrieb unter Störungen |
 | Leiter der Turnierorganisation einer Großveranstaltung | `pruefer-grossveranstaltung` | drei Tage, drei Säle, über 1.000 Paare: spielt das Drehbuch `grossturnier-szenario.md` mit seinen Störfällen durch, allein und mehrere zugleich |

@@ -77,8 +77,8 @@ struct AjsRegeln {
     std::vector<std::string> startgruppen; // leer = alle
     std::vector<std::string> wettbewerbsarten; // leer = alle mit dem Ablauf „implizit“ (Solo und Synchro: nur Skating)
     std::vector<std::string> finaleTanzfolge; // "gruppe" / "solo" je Tanz des Finales
-    // Jeder WR gibt in jeder Runde zwei Werte je Vortrag (Formation: TQ und MM
-    // oder TS und CP). Gerechnet wie ein Solotanz, heißt aber nirgends „Solo“.
+    // Jeder WR gibt in jeder Runde werteJeWrSolo Werte je Vortrag (Formation zwei: TQ und MM
+    // oder TS und CP; ShowDance vier, Hip Hop fünf, Team Match eine Note). Gerechnet wie ein Solotanz, heißt aber nirgends „Solo“.
     bool immerZweiWerte = false;
     // Nur "ajs-skating@1": Eine gerade Zahl von Wertungsrichtern gibt einen Hinweis, keine Sperre.
     bool ungeradeWertungsrichter = false;
