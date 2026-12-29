@@ -736,7 +736,7 @@ private slots:
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
         // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
-        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 25);
+        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 26);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 13);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan, errechnete Kombination
     }

@@ -2165,6 +2165,10 @@
        13 | 108 | – | 7.54 | 6.92 | −0.63 | −0.13 | 7.00 | 7.00 | 6.75 |  |  |  |  |  |  | 
     h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
     h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+=== turnier 0 de platzabweichungen
+  fehler Im Turnier ist keine Endrunde mit Plätzen.
+=== turnier 0 en platzabweichungen
+  fehler Im Turnier ist keine Endrunde mit Plätzen.
 === veranstaltung checkin-codes
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung

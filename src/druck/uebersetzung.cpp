@@ -120,7 +120,28 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Ergebnisliste AJS", "Result list AJS"},
         {"Einzelwertungen AJS", "Individual marks AJS"},
         {"Wertungsabweichungen AJS (vertraulich)", "Score deviations AJS (confidential)"},
-        // Wertungsabweichungen (ajsabweichungsliste.cpp)
+        {"Wertungsabweichungen Endrunde (vertraulich)", "Place deviations final (confidential)"},
+        // Wertungsabweichungen (abweichungslisten.cpp)
+        {"Eigener LTV", "Own LTV"},
+        {"Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben "
+         "Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.",
+         "Each place is compared with the median place given by the other adjudicators for the same couple and dance. The "
+         "difference is the average of these gaps in places; + means placed better than by the others."},
+        {"Hinterlegt: hellgrau ab %1, grau ab %2, schwarz ab %3 Plätzen. Diese Schwellen sind eine Annahme des Programms, "
+         "eine Vorgabe des Verbands liegt nicht vor.",
+         "Shaded: light grey from %1, grey from %2, black from %3 places. These thresholds are an assumption of this program; "
+         "no specification by the federation is available to us."},
+        {"Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Jeder Platz wird nur einmal vergeben: Setzt "
+         "jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.",
+         "This report states deviations and says nothing about their cause. Each place is given only once: if an adjudicator "
+         "places a couple far ahead, the couples overtaken move back one place on that adjudicator's sheet."},
+        {"Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.",
+         "For at least one couple or adjudicator no LTV is recorded; the comparison with the own LTV is missing there."},
+        {"LTV fett: eigener LTV des Wertungsrichters, hinterlegt wie die Differenz.",
+         "LTV in bold: the adjudicator's own LTV, shaded like the difference."},
+        {"Nation fett: eigene Nation des Wertungsrichters, hinterlegt wie die Differenz.",
+         "Nation in bold: the adjudicator's own nation, shaded like the difference."},
+        {"L = Lift erkannt, nicht in der Differenz enthalten.", "L = lift detected, not included in the difference."},
         {"Übersicht", "Overview"},
         {"AJS|Gruppe", "Group"},
         {"Niveau", "Level"},

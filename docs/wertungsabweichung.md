@@ -1,18 +1,19 @@
-# Wertungsabweichungen je Wertungsrichter (AJS)
+# Wertungsabweichungen je Wertungsrichter
 
 Bericht für die Chairperson: Hat ein Wertungsrichter bestimmte Paare anders bewertet als die übrigen, besonders Paare der eigenen Nation?
 
-- Druckliste „Wertungsabweichungen AJS (vertraulich)“, Dialog „Listen drucken“, Ebene Turnier. Deutsch und englisch.
-- Rechnung: `src/kern/ajsabweichung.*`, Druck: `src/druck/ajsabweichungsliste.cpp`, Tests: `tests/tst_ajsabweichung.cpp`.
+- Absolute Wertung: Druckliste „Wertungsabweichungen AJS (vertraulich)“, Dialog „Listen drucken“, Ebene Turnier. Deutsch und englisch.
+- Endrunden mit Plätzen: Druckliste „Wertungsabweichungen Endrunde (vertraulich)“, siehe unten.
+- Rechnung: `src/kern/ajsabweichung.*` und `platzabweichung.*`, Druck: `src/druck/abweichungslisten.cpp`, Tests: `tests/tst_ajsabweichung.cpp`.
 - Verfügbar, sobald eine AJS-Runde auswertbar ist. Runden ohne Auswertung fehlen und werden genannt.
 
 ## Vertraulich
 
-Der Bericht gehört nur der Chairperson. Er ist nicht im Unterlagenpaket, nicht im HTML- und TV-Export, nicht auf Saalmonitor oder Tablet und nicht in der Moderation. Neue Ausgaben dürfen `kern/ajsabweichung.h` dort nicht verwenden. Der Test `vertraulich` prüft Unterlagenpaket und HTML-Export.
+Der Bericht gehört nur der Chairperson. Er ist nicht im Unterlagenpaket, nicht im HTML- und TV-Export, nicht auf Saalmonitor oder Tablet und nicht in der Moderation. Neue Ausgaben dürfen `kern/ajsabweichung.h` und `kern/platzabweichung.h` dort nicht verwenden. Der Test `vertraulich` prüft Unterlagenpaket und HTML-Export.
 
 Er stellt Abweichungen fest und nennt keinen Grund. Texte sachlich halten, keine Vorwürfe.
 
-## Rechnung
+## Rechnung bei absoluter Wertung
 
 1. Jede Wertung wird mit dem Median der anderen Wertungsrichter derselben Gruppe verglichen, für dasselbe Paar, denselben Tanz und dieselbe Komponente.
    - Der eigene Wert zählt nicht mit, sonst wäre die Abweichung zu klein.
@@ -37,4 +38,14 @@ Gerechnet wird ganzzahlig, gerundet auf Hundertstel. Die Schwellen gelten für d
 - Wer die Skala weiter ausnutzt als die anderen, liegt vorn im Plus und hinten im Minus. Das ist nicht herausgerechnet; die Zeilen stehen nach Platz, damit man das Muster sieht.
 - Bevorzugt jemand mindestens die Hälfte der Paare, geht das im Niveau auf.
 - Neben den Differenzen stehen höchstens 14 Wertungsspalten, die letzten Runden zuerst. Frühere Runden sind eingerechnet, ihre Wertungen stehen in „Einzelwertungen AJS“.
-- Kreuz- und Skating-Runden sind nicht enthalten.
+- Kreuzrunden gibt es in keinem der beiden Berichte.
+
+## Endrunden mit Plätzen
+
+- Für jede ausgewertete Endrunde mit Plätzen (Skating, Majorität), auch Kleines Finale und Formation. Stichrunden sind nicht enthalten.
+- Vergleichswert: Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben Tanz. Mit WR-Gruppen (Formation) zählt nur die eigene Gruppe. Mindestens zwei andere.
+- Differenz: Mittel über die Tänze in Plätzen, + heißt besser gesetzt als von den anderen.
+- Kein Niveau, denn jeder vergibt jeden Platz einmal. Setzt jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.
+- Tänze nach einem Ausfall und Felder mit Lift zählen nicht, weil der Platz dort aus der Regel folgt.
+- DTV-Turniere vergleichen den Landesverband (LTV), WDSF-Turniere die Nation.
+- Annahme: hinterlegt ab 1,00, 1,50 und 2,00 Plätzen (`Platzabweichungsschwellen`).

@@ -18,7 +18,7 @@ werden sie in `src/druck/zeichnen.cpp`.
   Seite. Die Kreuze je Tanz stehen in `individuelle-wertungen` und `wertungen`.
 - Wertungen der Runde: zuerst Paar × Wertungsrichter, danach die Aufstellung je
   Tanz.
-- Wertungsabweichungen AJS: nur für die Chairperson, nicht aushängen
+- Wertungsabweichungen (AJS und Endrunde): nur für die Chairperson, nicht aushängen
   (`docs/wertungsabweichung.md`).
 - Unterschriftslinien nur bei papierhafter Durchführung (TSO D 7.2) und bei
   WDSF-Turnieren.

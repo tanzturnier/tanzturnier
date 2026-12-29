@@ -66,7 +66,8 @@ bool Druckauswahl::vorgesehen(Liste liste) const
     const bool ajs = liste == Liste::AjsZettel || liste == Liste::AjsErgebnis || liste == Liste::AjsEinzelwertungen
                      || liste == Liste::AjsAbweichungen;
     const bool stich = liste == Liste::StichrundenZettel || liste == Liste::Stichrundenwertung;
-    if ((!ajs && !stich) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
+    const bool platz = liste == Liste::Platzabweichungen;
+    if ((!ajs && !stich && !platz) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
         return true;
     const Turnier &t = m_v->turniere[static_cast<std::size_t>(m_turnier)];
     const Regelwerk &rw = regelnDesTurniers(*m_v, t);
@@ -78,6 +79,12 @@ bool Druckauswahl::vorgesehen(Liste liste) const
         if (ajsRegelnFuer(rw, t).vorhanden)
             return true;
         return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return istAjsRunde(r); });
+    }
+    // Plätze: nicht, wenn jede angelegte Endrunde absolut gewertet wird.
+    if (platz) {
+        const auto endrunde = [](const Runde &r) { return istPlatzierungsrunde(r); };
+        return std::none_of(t.runden.begin(), t.runden.end(), endrunde)
+               || std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) { return endrunde(r) && !istAjsRunde(r); });
     }
     // Stichrunden
     if (!t.stichrunden.empty())

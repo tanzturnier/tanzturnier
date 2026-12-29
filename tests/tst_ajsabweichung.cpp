@@ -6,6 +6,7 @@
 #include "html/htmlexport.h"
 #include "kern/ajs.h"
 #include "kern/ajsabweichung.h"
+#include "kern/platzabweichung.h"
 #include "kern/stammdaten.h"
 
 #include <QDir>
@@ -160,6 +161,41 @@ Veranstaltung beispiel()
         vor.startnummern.push_back(nr);
     v.turniere[0].runden.insert(v.turniere[0].runden.begin(), vor);
     return v;
+}
+
+// Skating-Endrunde mit sechs Paaren (101–106) und den Wertungsrichtern A–G,
+// alle einig: Paar 101 Platz 1 usw.
+Veranstaltung skating()
+{
+    Veranstaltung v = halbfinale();
+    Turnier &t = v.turniere[0];
+    t.wertungsrichterIds.resize(7);
+    Runde f;
+    f.art = Rundenart::Endrunde;
+    f.startnummern = {101, 102, 103, 104, 105, 106};
+    f.wertungen.assign(5, {});
+    for (auto &tanz : f.wertungen)
+        for (int p = 1; p <= 6; ++p)
+            tanz.push_back(std::vector<int>(7, p));
+    t.runden = {f};
+    return v;
+}
+// Wertungsrichter setzt Paar `s` (Index) in den Tänzen ab `ab` auf Platz 1, die überholten rücken nach hinten.
+void setzeNachVorn(Runde &r, std::size_t wr, std::size_t s, std::size_t ab = 0)
+{
+    for (std::size_t d = ab; d < r.wertungen.size(); ++d) {
+        const int alt = r.wertungen[d][s][wr];
+        for (auto &zeile : r.wertungen[d])
+            zeile[wr] += zeile[wr] < alt;
+        r.wertungen[d][s][wr] = 1;
+    }
+}
+const Platzabweichungspaar &platzpaar(const Platzabweichungsrichter &r, int nr)
+{
+    for (const auto &p : r.paare)
+        if (p.startnummer == nr)
+            return p;
+    qFatal("Paar fehlt");
 }
 
 QString allesAus(const Dokument &d)
@@ -364,6 +400,99 @@ private slots:
         QVERIFY(nichtVerfuegbar(v, {Liste::AjsAbweichungen, 0}).contains(QStringLiteral("absoluter Wertung")));
     }
 
+    void skatingEndrunde()
+    {
+        Veranstaltung v = skating();
+        for (const auto &r : platzabweichungen(v, v.turniere[0]).richter)
+            QCOMPARE(r.auffaellig, 0);
+        setzeNachVorn(v.turniere[0].runden[0], 1, 4); // B setzt Nr. 105 auf Platz 1 statt 5
+        v.starter[4].verein.nation = "ger";           // Nation von B
+        Platzabweichungen e = platzabweichungen(v, v.turniere[0]);
+        QVERIFY(!e.nachLtv && !e.herkunftFehlt);
+        QCOMPARE(e.richter.size(), std::size_t(7));
+        const auto &b = e.richter[1];
+        QCOMPARE(platzpaar(b, 105).differenz, 400);
+        QCOMPARE(platzpaar(b, 105).stufe, 3);
+        QVERIFY(platzpaar(b, 105).eigeneHerkunft);
+        QCOMPARE(platzpaar(b, 101).differenz, -100); // überholt
+        QCOMPARE(platzpaar(b, 106).differenz, 0);
+        QCOMPARE(b.eigenePaare, 2); // 102 und 105
+        QCOMPARE(b.eigeneDifferenz, 150);
+        QCOMPARE(b.paare[static_cast<std::size_t>(b.groesste)].startnummer, 105);
+        for (std::size_t k : {0u, 2u, 6u})
+            QCOMPARE(e.richter[k].auffaellig, 0);
+        // Lift und Ausfall zählen nicht.
+        Runde &r = v.turniere[0].runden[0];
+        Liftwertung l;
+        l.startnummer = 106;
+        l.tanz = "Tango";
+        l.wertungsrichterId = 1;
+        r.lifts.push_back(l);
+        Rundenausfall a;
+        a.startnummer = 106;
+        a.abTanz = 3;
+        r.ausfaelle.push_back(a);
+        e = platzabweichungen(v, v.turniere[0]);
+        QCOMPARE(e.runden, std::vector<int>{0});
+        QVERIFY(platzpaar(e.richter[0], 106).werte[1].lift && !platzpaar(e.richter[0], 106).werte[1].vergleichbar);
+        QCOMPARE(platzpaar(e.richter[0], 106).werte[3].platz, 0);
+        QCOMPARE(platzpaar(e.richter[0], 106).differenz, 0);
+        // DTV-Turnier: Landesverband statt Nation.
+        Veranstaltung dtv = skating();
+        dtv.turniere[0].turnierform = "OT";
+        dtv.wertungsrichter[0].verein.ltv = dtv.starter[2].verein.ltv = "TBW";
+        e = platzabweichungen(dtv, dtv.turniere[0]);
+        QVERIFY(e.nachLtv && e.herkunftFehlt && platzpaar(e.richter[0], 103).eigeneHerkunft);
+        QCOMPARE(e.richter[0].eigenePaare, 1);
+        // Unvollständig: kein Bericht. AJS-Finale: gehört in den anderen.
+        dtv.turniere[0].runden[0].wertungen[0][0][0] = 0;
+        QVERIFY(nichtVerfuegbar(dtv, {Liste::Platzabweichungen, 0}).contains(QStringLiteral("auswertbar")));
+        QVERIFY(nichtVerfuegbar(beispiel(), {Liste::Platzabweichungen, 0}).contains(QStringLiteral("Endrunde mit Plätzen")));
+    }
+
+    void skatingBericht()
+    {
+        Veranstaltung v = skating();
+        Runde &r = v.turniere[0].runden[0];
+        setzeNachVorn(r, 1, 4);
+        std::swap(r.wertungen[0][2][3], r.wertungen[0][3][3]);
+        std::swap(r.wertungen[2][0][5], r.wertungen[2][1][5]);
+        setzeNachVorn(r, 4, 2, 2);
+        v.starter[4].verein.nation = "GER";
+        const QString ordner = qEnvironmentVariable("TZ_DRUCK_BEISPIEL");
+        QTemporaryDir tmp;
+        QDir ziel(ordner.isEmpty() ? tmp.path() : ordner);
+        ziel.mkpath(QStringLiteral("druck-beispiele"));
+        ziel.cd(QStringLiteral("druck-beispiele"));
+        for (const char *form : {"WDSF Open", "OT"})
+            for (DruckSprache sp : {DruckSprache::Deutsch, DruckSprache::Englisch}) {
+                v.turniere[0].turnierform = form;
+                leereFehlendeDruckuebersetzungen();
+                Druckauftrag a{Liste::Platzabweichungen, 0};
+                a.sprache = sp;
+                const Dokument d = erzeuge(v, a);
+                QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+                QVERIFY2(fehlendeDruckuebersetzungen().isEmpty(), qPrintable(fehlendeDruckuebersetzungen().join(u'|')));
+                QCOMPARE(d.abschnitte.size(), 8);
+                for (const Abschnitt &x : d.abschnitte) {
+                    int n = 0;
+                    for (const auto &g : x.spaltengruppen)
+                        n += g.second;
+                    QCOMPARE(n, static_cast<int>(x.spalten.size()));
+                    for (const Zeile &z : x.zeilen)
+                        QCOMPARE(z.zellen.size(), x.spalten.size());
+                }
+                QVERIFY(!allesAus(d).contains(QStringLiteral("anipul")));
+                Druckstatistik ds;
+                QPdfWriter pdf(ziel.filePath(QStringLiteral("platzabweichungen-%1-%2.pdf")
+                                                 .arg(form == std::string("OT") ? QStringLiteral("dtv") : QStringLiteral("wdsf"),
+                                                      sp == DruckSprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"))));
+                pdf.setResolution(300);
+                QVERIFY(drucke(d, pdf, &ds) > 1);
+                QCOMPARE(ds.gekuerzteZahlen + ds.gekuerzteTexte, 0);
+            }
+    }
+
     // Vertraulich: weder im Unterlagenpaket noch im HTML-Export, auch nicht für
     // andere Listen erreichbar.
     void vertraulich()
@@ -371,6 +500,8 @@ private slots:
         const Veranstaltung v = beispiel();
         for (const Dokument &d : unterlagenpaket(v, 0))
             QVERIFY(d.kennung != QStringLiteral("ajs-abweichungen"));
+        for (const Dokument &d : unterlagenpaket(skating(), 0))
+            QVERIFY(d.kennung != QStringLiteral("platzabweichungen"));
         QTemporaryDir dir;
         const HtmlExportErgebnis e = exportiereHtml(v, dir.path(), {});
         QVERIFY2(e.ok, qPrintable(e.fehler.join(u' ')));

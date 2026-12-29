@@ -1,11 +1,13 @@
-// Wertungsabweichungen je Wertungsrichter bei absoluter Wertung (AJS), nur für
-// die Chairperson. Rechnung in kern/ajsabweichung.h, Aufbau und Grenzen in
+// Wertungsabweichungen je Wertungsrichter bei absoluter Wertung (AJS) und in
+// Endrunden mit Plätzen, nur für die Chairperson. Rechnung in
+// kern/ajsabweichung.h und kern/platzabweichung.h, Aufbau und Grenzen in
 // docs/wertungsabweichung.md. Der Bericht stellt Abweichungen fest und wertet
 // sie nicht; er gehört nicht in Unterlagenpaket, Exporte oder Moderation.
 #include "intern.h"
 
 #include "kern/ajs.h"
 #include "kern/ajsabweichung.h"
+#include "kern/platzabweichung.h"
 #include "kern/stammdaten.h"
 
 namespace tz {
@@ -204,6 +206,108 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
     return a;
 }
 
+// --- Endrunden mit Plätzen ----------------------------------------------------
+
+QString herkunftTitel(const Platzabweichungen &e) { return e.nachLtv ? tx("LTV") : tx("Nation"); }
+
+Abschnitt platzUebersicht(const Veranstaltung &v, const Turnier &t, const Platzabweichungen &e, const Platzabweichungsschwellen &s)
+{
+    Abschnitt a;
+    a.ueberschrift = tx("Übersicht");
+    a.spalten = {{tx("WR"), 0.5}, {tx("Name"), 3}, {herkunftTitel(e), 0.8}, {tx("Paare ab %1").arg(wert(s.leicht)), 1.2, true},
+                 {tx("Differenz"), 1, true}, {tx("bei Nr."), 0.8, true}, {herkunftTitel(e), 0.8}, {tx("Paare"), 0.8, true},
+                 {tx("Differenz"), 1, true}};
+    a.spaltengruppen = {{QString(), 4}, {tx("Größte Abweichung"), 3}, {e.nachLtv ? tx("Eigener LTV") : tx("Eigene Nation"), 2}};
+    for (const Platzabweichungsrichter &r : e.richter) {
+        const Wertungsrichter *w = findeWertungsrichter(v, r.wertungsrichterId);
+        Zeile z;
+        z.zellen << (w && !w->kennung.empty() ? q(w->kennung) : QString::number(r.wertungsrichterId)) << (w ? q(w->name) : QString())
+                 << oderStrich(r.herkunft) << QString::number(r.auffaellig);
+        const Platzabweichungspaar *g = r.groesste >= 0 ? &r.paare[static_cast<std::size_t>(r.groesste)] : nullptr;
+        if (g && g->differenz != 0) {
+            z.zellen << differenz(g->differenz) << QString::number(g->startnummer) << oderStrich(g->herkunft);
+            z.stile[4].ton = g->stufe;
+            z.stile[6].fett = g->eigeneHerkunft;
+        } else {
+            z.zellen << QStringLiteral("–") << QString() << QString();
+        }
+        z.zellen << QString::number(r.eigenePaare) << (r.eigenePaare ? differenz(r.eigeneDifferenz) : QStringLiteral("–"));
+        if (r.eigenePaare)
+            z.stile[8].ton = ajsAbweichungsstufe(r.eigeneDifferenz, {s.leicht, s.deutlich, s.stark});
+        a.zeilen << z;
+    }
+    QStringList runden, offen;
+    for (int ri : e.runden)
+        runden << rundeText(t, ri);
+    for (int ri : e.offen)
+        offen << rundeText(t, ri);
+    a.hinweise << tx("Ausgewertet: %1.").arg(runden.join(QStringLiteral(", ")));
+    if (!offen.isEmpty())
+        a.hinweise << tx("Noch nicht auswertbar und nicht enthalten: %1.").arg(offen.join(QStringLiteral(", ")));
+    a.hinweise << tx("Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben "
+                     "Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.")
+               << tx("Hinterlegt: hellgrau ab %1, grau ab %2, schwarz ab %3 Plätzen. Diese Schwellen sind eine Annahme des Programms, "
+                     "eine Vorgabe des Verbands liegt nicht vor.")
+                      .arg(wert(s.leicht), wert(s.deutlich), wert(s.stark))
+               << tx("Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Jeder Platz wird nur einmal vergeben: Setzt "
+                     "jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.");
+    if (e.herkunftFehlt)
+        a.hinweise << (e.nachLtv ? tx("Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.")
+                                 : tx("Bei mindestens einem Paar oder Wertungsrichter ist keine Nation erfasst; dort fehlt der Vergleich mit der eigenen Nation."));
+    a.hinweise << tx("Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.");
+    return a;
+}
+
+Abschnitt platzblatt(const Veranstaltung &v, const Turnier &t, const Platzabweichungen &e, const Platzabweichungsrichter &r)
+{
+    Abschnitt a;
+    a.zusammenhalten = true; // kurze Tabellen: mehrere Wertungsrichter je Blatt
+    a.spaltenlinien = true;
+    a.ueberschrift = richterTitel(v, r.wertungsrichterId) + (r.herkunft.empty() ? QString() : QStringLiteral(" (") + q(r.herkunft) + u')');
+    a.spalten = {{tx("Platz"), 1, true}, {tx("Nr."), 0.8, true}, {herkunftTitel(e), 1, false, true}, {tx("Andere"), 1, true},
+                 {tx("Eigene"), 1, true}, {tx("Differenz"), 1, true}};
+    a.spaltengruppen = {{tx("Paar"), 3}, {tx("Mittelwerte"), 3}};
+    for (int ri : e.runden) {
+        const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri)]);
+        for (const auto &tanz : taenze)
+            a.spalten.append({tanzKuerzel(tanz), 0.8, true});
+        a.spaltengruppen.append({rundeText(t, ri), static_cast<int>(taenze.size())});
+    }
+    bool eigene = false, lift = false;
+    for (const Platzabweichungspaar &p : r.paare) {
+        Zeile z;
+        z.zellen << (p.platz.ohnePlatz() ? QStringLiteral("–") : platzAusgabe(platzText(p.platz))) << QString::number(p.startnummer)
+                 << oderStrich(p.herkunft);
+        if (p.vergleichbar) {
+            z.zellen << wert(p.andere) << wert(p.eigene) << differenz(p.differenz);
+            z.stile[5].ton = p.stufe;
+        } else {
+            z.zellen << QString() << QString() << QStringLiteral("–");
+        }
+        if (p.eigeneHerkunft) {
+            z.stile[2] = {p.stufe, true};
+            eigene = true;
+        }
+        for (int ri : e.runden)
+            for (std::size_t ti = 0; ti < effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri)]).size(); ++ti) {
+                QString zelle;
+                for (const Platzabweichungswert &w : p.werte)
+                    if (w.runde == ri && w.tanz == static_cast<int>(ti)) {
+                        zelle = w.lift ? QStringLiteral("L") : w.platz > 0 ? QString::number(w.platz) : QString();
+                        lift = lift || w.lift;
+                    }
+                z.zellen << zelle;
+            }
+        a.zeilen << z;
+    }
+    if (eigene)
+        a.hinweise << (e.nachLtv ? tx("LTV fett: eigener LTV des Wertungsrichters, hinterlegt wie die Differenz.")
+                                 : tx("Nation fett: eigene Nation des Wertungsrichters, hinterlegt wie die Differenz."));
+    if (lift)
+        a.hinweise << tx("L = Lift erkannt, nicht in der Differenz enthalten.");
+    return a;
+}
+
 } // namespace
 
 Dokument druckintern::ajsAbweichungsliste(const Veranstaltung &v, int ti)
@@ -222,6 +326,27 @@ Dokument druckintern::ajsAbweichungsliste(const Veranstaltung &v, int ti)
     d.abschnitte << uebersicht(v, t, e, s);
     for (const AjsAbweichungsrichter &r : e.richter)
         d.abschnitte << richterblatt(v, t, e, r, s);
+    return d;
+}
+
+Dokument druckintern::platzabweichungsliste(const Veranstaltung &v, int ti)
+{
+    Dokument d = kopf(v, ti, Liste::Platzabweichungen);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    const Platzabweichungsschwellen s;
+    const Platzabweichungen e = platzabweichungen(v, t, s);
+    if (e.runden.empty()) {
+        d.fehler = e.offen.empty() ? QStringLiteral("Im Turnier ist keine Endrunde mit Plätzen.")
+                                   : QStringLiteral("Die Endrunde ist noch nicht auswertbar.");
+        return d;
+    }
+    d.abschnitte << platzUebersicht(v, t, e, s);
+    for (const Platzabweichungsrichter &r : e.richter)
+        d.abschnitte << platzblatt(v, t, e, r);
+    if (d.abschnitte.size() > 1)
+        d.abschnitte[1].neueSeite = true;
     return d;
 }
 

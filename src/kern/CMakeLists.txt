@@ -16,7 +16,7 @@ add_library(kern STATIC
     auslosung.h
     auslosung.cpp
     qualifikation.cpp gesamtergebnis.cpp sonderfaelle.cpp aufstieg.cpp abschluss.cpp
-    annahmen.h ajsregeln.h ajs.h ajs.cpp ajsabweichung.h ajsabweichung.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp checkin.h checkin.cpp sha256.h sha256.cpp
+    annahmen.h ajsregeln.h ajs.h ajs.cpp abweichungshilfen.h ajsabweichung.h ajsabweichung.cpp platzabweichung.h platzabweichung.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp checkin.h checkin.cpp sha256.h sha256.cpp
     startbuch.h startbuch.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
     beschluss.h beschluss.cpp
     aufstellung.h aufstellung.cpp

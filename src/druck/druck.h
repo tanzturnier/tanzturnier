@@ -279,7 +279,8 @@ enum class Liste {
     WdsfPruefsummen,                  // Turnier: Vereinbarung der Prüfsummen je Wertungsrichter, dreifach (immer englisch)
     ErrechneteKombinationen,          // Veranstaltung: Kombination aus Standard und Latein errechnet (kombinationslisten.cpp, 2026-12-27)
     AjsAbweichungen,                  // Turnier: Abweichungen je Wertungsrichter, vertraulich für die Chairperson
-                                      // (ajsabweichungsliste.cpp, kern/ajsabweichung.h, 2026-12-29)
+                                      // (abweichungslisten.cpp, kern/ajsabweichung.h, 2026-12-29)
+    Platzabweichungen,                // Turnier: dasselbe für Endrunden mit Plätzen, vertraulich (kern/platzabweichung.h)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };

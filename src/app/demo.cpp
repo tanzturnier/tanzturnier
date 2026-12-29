@@ -4950,7 +4950,8 @@ void ajsTest()
         ohneAjs.waehle(0, -1);
         pruefe(wahl.angebot().contains(Liste::AjsAbweichungen) && wahl.verfuegbar(Liste::AjsAbweichungen)
                    && erzeuge(v, wahl.auftrag(Liste::AjsAbweichungen)).abschnitte.size() == 11
-                   && !ohneAjs.angebot().contains(Liste::AjsAbweichungen),
+                   && !ohneAjs.angebot().contains(Liste::AjsAbweichungen)
+                   && ohneAjs.angebot().contains(Liste::Platzabweichungen) && !wahl.angebot().contains(Liste::Platzabweichungen),
                QStringLiteral("AJS-Druck: Wertungsabweichungen im Dialog „Listen drucken“, ohne AJS nicht angeboten"));
     }
     Veranstaltung zurueck;
