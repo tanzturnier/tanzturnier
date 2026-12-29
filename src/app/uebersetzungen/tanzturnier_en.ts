@@ -6087,6 +6087,10 @@ Chairperson’s password:</translation>
         <source>Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4</source>
         <translation>Appointment after the start of the competition (%1), no Chairperson named (%2). Substitution decided by %3: %4</translation>
     </message>
+    <message>
+        <source> Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.</source>
+        <translation> Without a substitute, the adjudicator stays registered with the WDSF, without scores.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10472,6 +10476,24 @@ Who decided to undo it? (Name)</translation>
     <message>
         <source>Ohne Chairperson braucht der Ersatz die Angabe, wer entschieden hat, und eine Begründung. Beides steht im Turnierbericht.</source>
         <translation>Without a Chairperson, the substitution needs a statement of who decided and a reason. Both appear in the competition report.</translation>
+    </message>
+    <message>
+        <source>%1 (ausgefallen, noch ohne Ersatz)</source>
+        <translation>%1 (withdrawn, no substitute yet)</translation>
+    </message>
+    <message>
+        <source>WDSF: Nach Erfahrung aus der Praxis nimmt ihre Datenbank keine wechselnde Zahl von Wertungsrichtern an; bestätigt ist das nicht. Besser einen Ersatz einsetzen. Ohne Ersatz bleibt der Ausgefallene bis zum Ende gemeldet, ohne Wertung; gerechnet wird mit den übrigen. Ein Ersatz kann später noch einrücken.</source>
+        <translation>WDSF: Practical experience suggests that its database does not accept a changing number of adjudicators; this is not confirmed. Better to appoint a substitute. Without one, the withdrawn adjudicator stays registered until the end, without scores; the result is calculated from the others. A substitute can still step in later.</translation>
+    </message>
+    <message>
+        <source>%1 ist ausgefallen, %2 rückt für ihn ein.
+%3
+
+Fortfahren?</source>
+        <translation>%1 has withdrawn, %2 steps in.
+%3
+
+Continue?</translation>
     </message>
 </context>
 <context>
@@ -27881,6 +27903,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>%1: noch ohne Platz, Runden %2</source>
         <translation>%1: no place yet, rounds %2</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF das annimmt, ist nicht bestätigt.</source>
+        <translation>Adjudicator %1 has withdrawn without a substitute and stays registered with the WDSF. In absolute judging, 0 (“not scored”) is sent for them; in mark rounds no mark, in the final no place. Whether the WDSF accepts this is not confirmed.</translation>
     </message>
 </context>
 <context>

@@ -195,8 +195,10 @@ void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 // F2: Ersatzwertungsrichter `neuId` für `altId` ab gerichtswechselAbRunde
 // (Spalte bleibt gleich); Runden mit Wertungen behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
-// pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
-// `neuId` schon darin. `entschiedenVon`: wer den Ersatz nach Turnierbeginn
+// pruefeWertungsrichterErsatz. `altId` darf auch schon ohne Ersatz ausgefallen
+// sein (ausgefalleneOhneErsatz): `neuId` rückt dann an seiner Stelle ein, das
+// Gericht hat wieder einen mehr. false: `altId` ist keines von beiden oder
+// `neuId` schon im Wertungsgericht. `entschiedenVon`: wer den Ersatz nach Turnierbeginn
 // entschieden hat (Chairperson, ohne sie die angegebene Person); dann nennt
 // auch die Rücknahme, wer entschieden hat.
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon = {});

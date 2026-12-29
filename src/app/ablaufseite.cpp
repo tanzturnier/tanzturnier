@@ -45,6 +45,7 @@
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
+#include "wdsf/wdsfimport.h"
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "tanzmaske.h"
@@ -5987,6 +5988,10 @@ void AblaufSeite::wrAusfallDialog()
     wr->setObjectName(QStringLiteral("wrAusfallWer"));
     wr->setPlaceholderText(tr("bitte wählen"));
     const bool ajs = istAjsRunde(*r);
+    // Die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl von Wertungsrichtern an (Annahme,
+    // docs/schnittstelle-wdsf.md): erst den Ersatz anbieten, beim Weiterwerten warnen, späteres Einrücken zulassen.
+    const bool wdsf = fassung.verband == "WDSF" || wdsfWettbewerbsnummer(*t) > 0;
+    constexpr int kEinruecken = Qt::UserRole + 1; // true: schon ohne Ersatz ausgefallen
     const auto dabei = [](const std::vector<int> &l, int id) { return std::find(l.begin(), l.end(), id) != l.end(); };
     for (int id : t->wertungsrichterIds)
         if (!dabei(t->ablauf.ajsAusgefallen, id))
@@ -6000,6 +6005,12 @@ void AblaufSeite::wrAusfallDialog()
         for (int id : effektiveWertungsrichter(*t, *r))
             if (wr->findData(id) < 0 && !(ajs && ajsAusgefallen(r->ajs, id)))
                 wr->addItem(tr("%1 (nur noch in der laufenden Runde)").arg(wrName(id)), id);
+    if (wdsf)
+        for (int id : ausgefalleneOhneErsatz(*t)) {
+            wr->addItem(tr("%1 (ausgefallen, noch ohne Ersatz)").arg(wrName(id)), id);
+            wr->setItemData(wr->count() - 1, true, kEinruecken);
+        }
+    const auto einruecken = [=] { return wr->currentIndex() >= 0 && wr->currentData(kEinruecken).toBool(); };
     wr->setCurrentIndex(-1); // niemand vorgewählt: eine schnelle Eingabetaste nimmt keinen heraus
     const int rest = aktiveWertungsrichter(*t) - 1;
     const int soll = kontext().sollWertungsrichter;
@@ -6067,6 +6078,8 @@ void AblaufSeite::wrAusfallDialog()
         if (!jetztT)
             return;
         for (const Eignung &e : plan.kandidaten(*jetztT, Planrolle::Wertungsrichter, wr->currentData().toInt())) {
+            if (e.personId == wr->currentData().toInt()) // der Ausgefallene selbst; kommt er zurück, den Ausfall zurücknehmen
+                continue;
             kandidat->insertItem(z, eignungszeichen(e.stufe()) + QLatin1Char(' ') + wrName(e.personId), e.personId);
             kandidat->setItemData(z, eignungsliste(e), Qt::ToolTipRole);
             kandidat->setItemData(z++, eignungsfarbe(e.stufe()), Qt::ForegroundRole);
@@ -6146,6 +6159,17 @@ void AblaufSeite::wrAusfallDialog()
     warnung->ensurePolished();
     warnung->setMinimumWidth(430);
     warnung->setMinimumHeight(warnung->heightForWidth(430));
+    auto *zahlWarnung = new QLabel(QStringLiteral("⚠ ") + tr("WDSF: Nach Erfahrung aus der Praxis nimmt ihre Datenbank keine wechselnde Zahl von "
+                                                             "Wertungsrichtern an; bestätigt ist das nicht. Besser einen Ersatz einsetzen. Ohne Ersatz "
+                                                             "bleibt der Ausgefallene bis zum Ende gemeldet, ohne Wertung; gerechnet wird mit den "
+                                                             "übrigen. Ein Ersatz kann später noch einrücken."),
+                                   &d);
+    zahlWarnung->setObjectName(QStringLiteral("wrAusfallZahlWarnung"));
+    zahlWarnung->setWordWrap(true);
+    setzeTextrolle(zahlWarnung, Farbrolle::Fehler);
+    zahlWarnung->ensurePolished();
+    zahlWarnung->setMinimumWidth(430);
+    zahlWarnung->setMinimumHeight(zahlWarnung->heightForWidth(430));
     auto *entschieden = new QLineEdit(&d);
     entschieden->setObjectName(QStringLiteral("wrAusfallEntschieden"));
     entschieden->setPlaceholderText(tr("Name und Funktion, z. B. LTV-Sportwart, telefonisch"));
@@ -6159,19 +6183,24 @@ void AblaufSeite::wrAusfallDialog()
                                   : tr("Ersatzwertungsrichter einsetzen"));
     ersetzen->setEnabled(ersatzMoeglich);
     bestaetigt->setVisible(ersatz.regel == Ersatzregel::NurDurchChairperson);
-    (genug ? weiter : ersatzMoeglich ? ersetzen : offen)->setChecked(true);
+    (genug && !(wdsf && ersatzMoeglich) ? weiter : ersatzMoeglich ? ersetzen : offen)->setChecked(true);
     const auto nurLaufend = [=, ids = t->wertungsrichterIds, aus = t->ablauf.ajsAusgefallen] {
         const int id = wr->currentData().toInt();
-        return wr->currentIndex() >= 0 && (!dabei(ids, id) || dabei(aus, id));
+        return wr->currentIndex() >= 0 && !einruecken() && (!dabei(ids, id) || dabei(aus, id));
     };
     const auto wirkung = [=, &d, &eignung] {
         const bool nur = nurLaufend(); // sein Wechsel gilt schon, es geht nur noch um diese Runde
+        const bool rein = einruecken(); // schon ausgefallen: Für ihn kann nur noch jemand einrücken
+        if (rein && ersatzMoeglich && !ersetzen->isChecked()) {
+            ersetzen->setChecked(true); // ruft wirkung erneut auf
+            return;
+        }
         for (QWidget *x : std::initializer_list<QWidget *>{weiter, ersetzen, offen})
-            x->setEnabled(!nur && (x != weiter || genug) && (x != ersetzen || ersatzMoeglich));
-        weniger->setVisible(!nur && !weniger->text().isEmpty()); // dann ändert sich für die nächste Runde nichts
-        if (nur)
-            streichen->setChecked(true);
-        streichen->setEnabled(!nur && !offen->isChecked());
+            x->setEnabled(!nur && (x != weiter || (genug && !rein)) && (x != ersetzen || ersatzMoeglich) && (x != offen || !rein));
+        weniger->setVisible(!nur && !rein && !weniger->text().isEmpty()); // dann ändert sich für die nächste Runde nichts
+        if (nur || rein)
+            streichen->setChecked(nur);
+        streichen->setEnabled(!nur && !rein && !offen->isChecked());
         kandidat->setEnabled(!nur && ersetzen->isChecked());
         bestaetigt->setEnabled(!nur && ersetzen->isChecked());
         const bool neu = kandidat->isEnabled() && istNeu();
@@ -6185,6 +6214,7 @@ void AblaufSeite::wrAusfallDialog()
         }
         form->setRowVisible(eignungsHinweis, zeigeEignung);
         form->setRowVisible(warnung, ohneChair && kandidat->isEnabled());
+        form->setRowVisible(zahlWarnung, wdsf && !nur && weiter->isChecked() && weiter->isEnabled());
         form->setRowVisible(entschieden, ohneChair && kandidat->isEnabled());
         form->setRowVisible(neuePerson, neu);
         form->setRowVisible(neuHinweis, neu || (kandidat->isEnabled() && !neuGesperrt.isEmpty()));
@@ -6237,6 +6267,7 @@ void AblaufSeite::wrAusfallDialog()
         weniger->hide();
     else
         form->addRow(QString(), weniger);
+    form->addRow(QString(), zahlWarnung);
     form->addRow(QString(), ersetzen);
     form->addRow(tr("Ersatz"), kandidat);
     form->addRow(QString(), eignungsHinweis);
@@ -6256,7 +6287,7 @@ void AblaufSeite::wrAusfallDialog()
         // Wer getauscht wird, muss nicht ausgefallen sein: Der Knopf nennt, was geschieht.
         k->button(QDialogButtonBox::Ok)->setText(!nurLaufend() && ersetzen->isChecked() ? tr("Ersatz einsetzen") : tr("Ausfall eintragen"));
         k->button(QDialogButtonBox::Ok)->setEnabled(wr->currentIndex() >= 0
-                                                    && (nurLaufend() || !ersetzen->isChecked()
+                                                    && (nurLaufend() || (!ersetzen->isChecked() && !einruecken())
                                                         || (istNeu() ? !neueName->text().trimmed().isEmpty() : kandidat->currentIndex() >= 0)));
     };
     connect(neueName, &QLineEdit::textChanged, &d, freigabe);
@@ -6349,8 +6380,9 @@ void AblaufSeite::wrAusfallDialog()
                    tr("Aus dem Gericht nehmen")))
             return;
     } else if (ersetzen->isChecked()
-               && !frage(tr("Ersatzwertungsrichter"), tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?")
-                                                          .arg(wr->currentText(), ersatzName,
+               && !frage(tr("Ersatzwertungsrichter"), (einruecken() ? tr("%1 ist ausgefallen, %2 rückt für ihn ein.\n%3\n\nFortfahren?")
+                                                                    : tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?"))
+                                                          .arg(einruecken() ? wrName(wer) : wr->currentText(), ersatzName,
                                                                jetztSchon.isEmpty() ? gerichtswechselText()
                                                                                     : tr("Der Ersatz wertet ab der nächsten Runde.") + QLatin1Char(' ') + jetztSchon),
                          tr("Ersatz einsetzen"))) {
@@ -6519,6 +6551,8 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
                                     "(kein Austausch während des Turniers, %2).", rest, fs)
                              : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
                                     "(kein Austausch während des Turniers, %2).", rest, fs);
+        if (regelnDesTurniers(*m_k.v, *t).verband == "WDSF" || wdsfWettbewerbsnummer(*t) > 0)
+            text += satz(" Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.");
     } else {
         text += satz(". Vorerst nur vermerkt.");
     }

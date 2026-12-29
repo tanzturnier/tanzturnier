@@ -235,6 +235,71 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{7, 2, 6, 4, 5}));
     }
 
+    // Ohne Ersatz ausgefallen, später rückt doch jemand ein: Das Gericht ist wieder vollzählig, an derselben Stelle.
+    void ersatzRuecktNachAusfallEin()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(nimmWertungsrichterHeraus(t, 3));
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        t.ablauf.runde = 1;
+        const std::vector<int> offen{3}, voll{1, 2, 3, 4, 5}, ohne{1, 2, 4, 5};
+        QVERIFY(ausgefalleneOhneErsatz(t, 0).empty()); // dort hat er gewertet
+        QCOMPARE(ausgefalleneOhneErsatz(t, 1), offen);
+        QCOMPARE(ausgefalleneOhneErsatz(t), offen);
+        QVERIFY(!setzeErsatzwertungsrichter(t, 3, 3) && !setzeErsatzwertungsrichter(t, 3, 4) && !setzeErsatzwertungsrichter(t, 9, 6));
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6, "Kim Muster"));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 6, 4, 5}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), voll);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), t.wertungsrichterIds);
+        QVERIFY(ausgefalleneOhneErsatz(t).empty() && wertungsrichterErsetzt(t, 3));
+        QVERIFY(!setzeErsatzwertungsrichter(t, 3, 7)); // für ihn wertet schon jemand
+        plaetze(t, 1);
+        QVERIFY(werteEndrundeImTurnier(t, t.runden[1]).auswertbar);
+        t.runden[1].wertungen.clear();
+        t.runden[1].erfassteZettel.clear();
+        normalisiere(t);
+        // Einzeln zurück: erst ist er wieder ausgefallen, dann wieder dabei.
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", "Irrtum", "Kim Muster"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), ohne);
+        QCOMPARE(ausgefalleneOhneErsatz(t), offen);
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", "Irrtum"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), voll);
+        QVERIFY(ausgefalleneOhneErsatz(t).empty());
+        // Fällt auch der Ersatz aus, fehlt nur er.
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6) && nimmWertungsrichterHeraus(t, 6));
+        QCOMPARE(ausgefalleneOhneErsatz(t), (std::vector<int>{6}));
+    }
+
+    void zweiAusfaelleUndEinRueckkehrer()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(nimmWertungsrichterHeraus(t, 2) && nimmWertungsrichterHeraus(t, 3));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 4, 5}));
+        Turnier u = t;
+        QVERIFY(setzeErsatzwertungsrichter(u, 2, 6) && setzeErsatzwertungsrichter(u, 3, 7));
+        QCOMPARE(u.wertungsrichterIds, (std::vector<int>{1, 6, 7, 4, 5})); // Spalten bleiben, wo sie waren
+        // Zwei fehlen, einer davon kommt für den anderen zurück: Ein Platz bleibt offen und lässt sich füllen.
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 2));
+        QCOMPARE(ausgefalleneOhneErsatz(t), (std::vector<int>{3}));
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6));
+        QCOMPARE(t.wertungsrichterIds.size(), size_t(5));
+        QVERIFY(ausgefalleneOhneErsatz(t).empty());
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:00:00", "Irrtum"));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 3, 4, 5}));
+        // Er wird für einen Anwesenden getauscht: Auch dann fehlt weiter einer.
+        QVERIFY(nimmWertungsrichterHeraus(t, 2) && setzeErsatzwertungsrichter(t, 4, 2));
+        QCOMPARE(ausgefalleneOhneErsatz(t), (std::vector<int>{4}));
+        QVERIFY(setzeErsatzwertungsrichter(t, 4, 6));
+        QCOMPARE(t.wertungsrichterIds.size(), size_t(5));
+    }
+
     // Nach „Zurück“ in die Vorrunde steht die Endrunde schon da, ist aber nicht begonnen.
     void ersatzGiltFuerAngelegteNichtBegonneneRunde()
     {

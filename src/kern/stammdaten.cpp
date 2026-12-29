@@ -667,6 +667,58 @@ bool wertungsrichterErsetzt(const Turnier &t, int id)
     return w != l.rend() && w->neuId != 0;
 }
 
+std::vector<int> ausgefalleneOhneErsatz(const Turnier &t, int ri)
+{
+    std::vector<int> l;
+    const auto dazu = [&l](int id) {
+        if (std::find(l.begin(), l.end(), id) == l.end())
+            l.push_back(id);
+    };
+    for (const Gerichtswechsel &w : t.ablauf.gerichtswechsel) {
+        if (ri >= 0 && w.gestrichen.runde == ri) // ein Ersatz wertet erst danach
+            dazu(w.altId);
+        if (ri >= 0 && ri < w.abRunde)
+            continue;
+        if (w.neuId == 0 || std::erase(l, w.neuId) > 0) // kommt ein Ausgefallener für einen anderen, bleibt dessen Platz offen
+            dazu(w.altId);
+        else
+            std::erase(l, w.altId);
+    }
+    return l;
+}
+
+std::vector<int> wiederEingefuegt(std::vector<int> ids, const std::vector<int> &vorher, int id)
+{
+    // Vor den Nächsten, der damals nach ihm kam; nach Kennung, denn auch andere können inzwischen fehlen.
+    const auto ab = std::find(vorher.begin(), vorher.end(), id);
+    ids.insert(std::find_if(ids.begin(), ids.end(), [&](int x) { return std::find(ab, vorher.end(), x) != vorher.end(); }), id);
+    return ids;
+}
+
+void stimmeGerichtswechselAb(Turnier &t)
+{
+    const auto drin = [](const std::vector<int> &l, int id) { return std::find(l.begin(), l.end(), id) != l.end(); };
+    const bool ajs = !t.ablauf.ajsAusgefallen.empty();
+    std::vector<int> jetzt = t.wertungsrichterIds;
+    const std::vector<Gerichtswechsel> alle = t.ablauf.gerichtswechsel;
+    for (std::size_t i = alle.size(); i-- > 0;) {
+        Gerichtswechsel &w = t.ablauf.gerichtswechsel[i];
+        w.nachher = jetzt;
+        if (w.neuId == 0) {
+            if (!drin(jetzt, w.altId))
+                jetzt = wiederEingefuegt(jetzt, w.vorher, w.altId);
+        } else if (const auto x = std::find(jetzt.begin(), jetzt.end(), w.neuId); x != jetzt.end()) {
+            Turnier davor; // nur die früheren Wechsel: War er da schon ausgefallen?
+            davor.ablauf.gerichtswechsel.assign(alle.begin(), alle.begin() + static_cast<std::ptrdiff_t>(i));
+            if (drin(ausgefalleneOhneErsatz(davor), w.altId) && !ajs)
+                jetzt.erase(x);
+            else
+                *x = w.altId;
+        }
+        w.vorher = jetzt;
+    }
+}
+
 bool rundeGewertet(const Runde &r)
 {
     return erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.lifts.empty() || !r.beendet.empty();
