@@ -808,6 +808,8 @@ struct Turnier {
     std::vector<Startkarte> startkarten;
     // Formation, Gruppe (additiv 2026-12-28): je Team, wer als Ersatz gemeldet ist, einmal für das ganze Turnier (kern/aufstellung.h).
     std::vector<Rundenaufstellung> ersatzleute;
+    // Videovorlage dieses Turniers (additiv 2026-12-29): leer = die der Veranstaltung, "-" = Auslieferungszustand.
+    std::string videovorlage;
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier
@@ -908,6 +910,11 @@ struct Zahlung {
     std::string ruecknahmeVon; // Kennung der zurückgenommenen Buchung, sonst leer
     std::string vermerk;      // frei, optional
 };
+
+// Kennung einer mitgelieferten Videovorlage: Sie liegt im Programm, in der Datei steht nur dieser Verweis
+// (app/videosaetze.h, additiv 2026-12-29).
+inline constexpr char kVideosatz[] = "satz:";
+inline bool istVideosatz(const std::string &kennung) { return kennung.rfind(kVideosatz, 0) == 0; }
 
 // Eine Videovorlage, wie sie in der Veranstaltungsdatei steht.
 struct Videovorlagedaten {

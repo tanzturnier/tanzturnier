@@ -94,6 +94,12 @@ void setzeHerkunft(Videoszene &s, const Verein &verein, const Turnier &t)
     s.herkunftHinweis = unbekannteHerkunft(verein, t);
 }
 
+// Ländercode aus der Kennung der Flagge; ein Landesverband ist keine Nation.
+QString nationVon(const QString &flagge)
+{
+    return flagge.startsWith(QLatin1String("land/")) ? flaggentext(flagge) : QString();
+}
+
 Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
 {
     Videozeile z;
@@ -104,10 +110,18 @@ Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
     z.rechts = vereinVon(*st);
     z.flagge = flaggeFuer(st->verein, t);
     z.rechtsUnten = flaggentext(z.flagge);
+    z.nation = nationVon(z.flagge);
     if (z.rechts.isEmpty())
         std::swap(z.rechts, z.rechtsUnten);
     if (s.herkunftHinweis.isEmpty())
         s.herkunftHinweis = unbekannteHerkunft(st->verein, t);
+    return z;
+}
+
+Videozeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nr, Videoszene &s)
+{
+    Videozeile z = zeileFuer(starterMitNummer(v, t, nr), t, s);
+    z.nummer = QString::number(nr);
     return z;
 }
 
@@ -206,7 +220,7 @@ bool setzeFeld(Videoszene &s, const Veranstaltung &v, const Turnier &t, const C 
     }
     QList<Videozeile> alle;
     for (int nr : nummern) {
-        Videozeile z = zeileFuer(starterMitNummer(v, t, nr), t, s);
+        Videozeile z = zeileFuer(v, t, nr, s);
         z.links = QString::number(nr);
         alle.append(z);
     }
@@ -393,6 +407,25 @@ Videoszene verdecke(Videoszene s, const Videowahl &w)
     return s;
 }
 
+// Dieselben Werte einzeln für eigene Vorlagen; was verdeckt ist, bleibt auch hier leer.
+// `kategorien`: so viele Zeilen am Anfang sind Kategorien (0 = Plätze der Wertungsrichter).
+Videoszene mitEinzelwerten(Videoszene s, qsizetype kategorien)
+{
+    if (kategorien <= 0 || s.zeilen.size() < kategorien + 2)
+        return s;
+    for (qsizetype i = 0; i < kategorien; ++i) {
+        s.felder.insert(QStringLiteral("komponente%1").arg(i + 1), s.zeilen.at(i).links);
+        s.felder.insert(QStringLiteral("punkte%1").arg(i + 1), s.zeilen.at(i).rechts);
+    }
+    const auto setze = [&s](const QString &name, const Videozeile &z) {
+        s.felder.insert(name + QStringLiteral("Wort"), z.mitte);
+        s.felder.insert(name, z.rechts);
+    };
+    setze(QStringLiteral("platz"), s.zeilen.last());
+    setze(QStringLiteral("gesamt"), s.zeilen.at(s.zeilen.size() - 2));
+    return s;
+}
+
 // Offene Platzwertung einer Formation (G I 18): je Wertungsrichter sein Platz, dann der Platz.
 Videoszene platzszene(const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
 {
@@ -476,6 +509,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
         const AjsKomponentenregel &regel = r.ajs.regeln.komponenten[i];
         feld(q(k.kuerzel), q(regel.name), anzeigeZahl(ajsPunkteText(ajsGewichtet(k.ergebnis, regel.gewicht))));
     }
+    const qsizetype kategorien = s.zeilen.size();
     if (te.abzug > 0)
         feld(QString(), tr("Abzug"), QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)));
     if (w.tanz > 0)
@@ -487,7 +521,12 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     // Bis zum letzten Auftritt nur die Führung in Gold, Medaillen gibt es erst am Ende.
     const bool ende = e.vollstaendig && w.tanz + 1 >= static_cast<int>(taenze.size());
     s.zeilen.last().rang = ende || p->platz.von == 1 ? p->platz.von : kNeutralerPlatz;
-    return verdecke(s, w);
+    s = mitEinzelwerten(verdecke(s, w), kategorien);
+    if (te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
+        s.felder.insert(QStringLiteral("abzugWort"), s.zeilen.at(kategorien).mitte);
+        s.felder.insert(QStringLiteral("abzug"), s.zeilen.at(kategorien).rechts);
+    }
+    return s;
 }
 
 // Je Startendem die Kategorien eines Tanzes, dann Gesamt; Spalten in `s`.
@@ -506,7 +545,7 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
     s.summenspalte = true;
     for (std::size_t i : e.rangfolge) {
         const AjsPaarergebnis &p = e.paare[i];
-        Videozeile z = zeileFuer(starterMitNummer(v, t, p.startnummer), t, s);
+        Videozeile z = zeileFuer(v, t, p.startnummer, s);
         if (z.mitte.isEmpty())
             z.mitte = tr("Startnummer %1").arg(p.startnummer);
         z.links = p.disqualifiziert ? QStringLiteral("–") : q(platzText(p.platz));
@@ -764,9 +803,16 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     s.bild = videoIstEndstand(v, w) ? Videobild::Wertung : w.bild; // dort steht dann die Wertung
     s.felder.insert(QStringLiteral("veranstaltung"), q(v.titel));
     s.felder.insert(QStringLiteral("ort"), q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort));
+    if (const QString nation = nationVon(s.flagge); !nation.isEmpty())
+        s.felder.insert(QStringLiteral("nation"), nation);
+    if (w.startnummer > 0 && (s.bild == Videobild::Paar || s.bild == Videobild::KissAndCry))
+        s.felder.insert(QStringLiteral("startnummer"), QString::number(w.startnummer));
     if (w.turnier >= 0 && static_cast<std::size_t>(w.turnier) < v.turniere.size()) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
         s.felder.insert(QStringLiteral("turnier"), videoTurnierName(t));
+        // Land des Austragungsorts: das des Ausrichters.
+        if (const QString land = nationVon(flaggeFuer(v.ausrichter, t)); !land.isEmpty())
+            s.felder.insert(QStringLiteral("ortNation"), land);
         // Runde und Tanz nur, wo die Einblendung selbst davon abhängt: Sonst gälte ein
         // Bild als neu, bloß weil im Steuerfenster eine andere Runde gewählt ist.
         const bool jeTanz = s.bild == Videobild::Tanz || s.bild == Videobild::KissAndCry || s.bild == Videobild::Tanzpunkte;
@@ -967,7 +1013,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz() || z.platz.von > 3)
                     continue;
                 const Starter *st = starterMitNummer(v, t, z.startnummer);
-                Videozeile zeile = zeileFuer(st, t, s);
+                Videozeile zeile = zeileFuer(v, t, z.startnummer, s);
                 setzePlatz(zeile, z);
                 if (!st)
                     zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
@@ -984,7 +1030,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         int endrunde = 0;
         for (const Ergebniszeile &z : g.zeilen) {
             const Starter *st = starterMitNummer(v, t, z.startnummer);
-            Videozeile zeile = zeileFuer(st, t, s);
+            Videozeile zeile = zeileFuer(v, t, z.startnummer, s);
             setzePlatz(zeile, z);
             if (!st)
                 zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
@@ -1053,7 +1099,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (z.letzteRunde != ri || it == r.startnummern.end())
                 continue;
             const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
-            Videozeile zeile = zeileFuer(starterMitNummer(v, t, z.startnummer), t, s);
+            Videozeile zeile = zeileFuer(v, t, z.startnummer, s);
             setzePlatz(zeile, z);
             if (zeile.mitte.isEmpty())
                 zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
@@ -1195,7 +1241,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 QList<Videozeile> alle;
                 for (std::size_t i : e.rangfolge) {
                     const AjsPaarergebnis &p = e.paare[i];
-                    Videozeile z = zeileFuer(starterMitNummer(v, t, p.startnummer), t, s);
+                    Videozeile z = zeileFuer(v, t, p.startnummer, s);
                     if (z.mitte.isEmpty())
                         z.mitte = tr("Startnummer %1").arg(p.startnummer);
                     z.links = p.disqualifiziert ? QStringLiteral("–") : q(platzText(p.platz));
@@ -1244,7 +1290,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             QList<Videozeile> alle;
             for (std::size_t i : folge) {
                 const int nr = r.startnummern[i];
-                Videozeile z = zeileFuer(starterMitNummer(v, t, nr), t, s);
+                Videozeile z = zeileFuer(v, t, nr, s);
                 z.links = QString::number(nr);
                 if (z.mitte.isEmpty())
                     z.mitte = tr("Startnummer %1").arg(nr);
@@ -1304,7 +1350,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Für diese Runde gibt es keine Auslosung."));
             QList<Videozeile> alle;
             for (std::size_t i = 0; i < folge.size(); ++i) {
-                Videozeile z = zeileFuer(starterMitNummer(v, t, folge[i]), t, s);
+                Videozeile z = zeileFuer(v, t, folge[i], s);
                 z.links = tr("%1.").arg(static_cast<int>(i) + 1);
                 if (z.mitte.isEmpty())
                     z.mitte = tr("Startnummer %1").arg(folge[i]);
@@ -1375,7 +1421,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             return leereSzene(tr("In dieser Runde ist niemand ausgeschieden."));
         QList<Videozeile> alle;
         for (const AusgeschiedenesPaar &a : raus) {
-            Videozeile z = zeileFuer(starterMitNummer(v, t, a.startnummer), t, s);
+            Videozeile z = zeileFuer(v, t, a.startnummer, s);
             z.links = QString::number(a.startnummer);
             if (a.platzVon <= 0)
                 z.rechtsUnten = tr("ohne Platz");

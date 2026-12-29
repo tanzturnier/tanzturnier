@@ -204,6 +204,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     assistentvorschlag.cpp
     assistentwerkzeuge.cpp
     videoformat.cpp
+    grafikordnerdialog.h
+    grafikordnerdialog.cpp
+    videosaetze.h
+    videosaetze.cpp
     videovorlage.cpp
     vorlagenprobe.cpp
     videoeditor.h
@@ -380,6 +384,8 @@ foreach(_z IN LISTS _liz_zeilen)
         set(_von "${PROJECT_SOURCE_DIR}/LICENSE")
     elseif(_datei STREQUAL "inter-ofl.txt")
         set(_von "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt")
+    elseif(_datei STREQUAL "barlow-ofl.txt")
+        set(_von "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL-Barlow.txt")
     elseif(_datei STREQUAL "decklink.txt")
         set(_von "${PROJECT_SOURCE_DIR}/src/extern/decklink/LIZENZ.txt")
     elseif(_datei STREQUAL "windowsappsdk-license.txt")
@@ -446,6 +452,21 @@ qt_add_resources(tanzturnier "videoschrift"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Regular.otf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Bold.otf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt"
+          # Schrift der mitgelieferten Grafiksätze
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Regular.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Bold.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowExtraCondensed-Regular.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL-Barlow.txt"
+)
+
+# Grafiksätze der Verbände als mitgelieferte Videovorlagen (assets/videosaetze/README.md)
+file(GLOB TANZTURNIER_VIDEOSAETZE CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.json"
+     "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.png" "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze/*/*.jpg")
+qt_add_resources(tanzturnier "videosaetze"
+    PREFIX "/videosaetze"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/videosaetze"
+    OPTIONS -no-compress # PNG und JPEG sind schon gepackt
+    FILES ${TANZTURNIER_VIDEOSAETZE}
 )
 
 # Flaggen der Videoeinblendungen (Herkunft: assets/flaggen/README.md)

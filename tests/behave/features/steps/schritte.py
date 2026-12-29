@@ -1441,3 +1441,82 @@ def _(c):
 def _(c, n):
     b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())
     assert b["logobreite"] <= n, b
+
+
+# --- Grafiksätze der Verbände ---------------------------------------------------
+
+@step("ich den Grafiksatz „{satz}“ wähle")
+def _(c, satz):
+    c.stand.tu("vorlage", "satz:" + satz)
+
+
+@step("ich für dieses Turnier den Grafiksatz „{satz}“ wähle")
+def _(c, satz):
+    c.stand.tu("turniervorlage", "satz:" + satz)
+
+
+@step("ich zum {nr:d}. Turnier wechsle")
+def _(c, nr):
+    c.stand.tu("turnier", str(nr - 1))
+
+
+@step("die Turnierform ist „{form}“")
+def _(c, form):
+    c.stand.tu("turnierform", form)
+
+
+@step("gilt der Grafiksatz „{satz}“")
+def _(c, satz):
+    gleich(stand(c)["vorlage"], "satz:" + satz, "Grafiksatz")
+
+
+@step("die Veranstaltung enthält keine Vorlage als Inhalt")
+def _(c):
+    gleich(stand(c)["vorlagenInDatei"], 0, "Vorlagen in der Veranstaltung")
+
+
+@step("das Bild sieht anders aus als im Auslieferungszustand")
+def _(c):
+    mit, _g = zeichne(c)
+    satz = stand(c)["vorlage"]
+    c.stand.tu("vorlage", "")
+    ohne, _g = zeichne(c)
+    c.stand.tu("vorlage", satz)
+    assert np.mean(np.any(mit != ohne, axis=2)) > 0.05, "Der Satz ändert das Bild kaum."
+
+
+@step("schlägt das Steuerfenster „{satz}“ vor")
+def _(c, satz):
+    gleich(stand(c)["vorschlag"], "Vorschlag: " + satz, "Vorschlag")
+
+
+# Felder des Bildes 1920 x 1080 (links, oben, rechts, unten) im Kiss and Cry der WDSF.
+WDSF_FELDER = {"TQ": (374, 926, 500, 980), "MM": (614, 926, 740, 980), "PS": (834, 926, 960, 980), "CP": (1053, 926, 1180, 980),
+               "Abzug": (1300, 868, 1640, 914), "Gesamt": (1410, 926, 1600, 986), "Platz": (1572, 804, 1656, 864)}
+
+
+@step("erscheinen beim Aufdecken im Bild nacheinander „{felder}“")
+def _(c, felder):
+    def bild():
+        b, gekuerzt = zeichne(c)
+        assert not gekuerzt, "Gekürzt: %s" % gekuerzt
+        return b.astype(int)
+    leer = bild()
+    folge, offen = [], set()
+    for _i in range(stand(c)["vorschau"]["seiten"] - 1):
+        c.stand.tu("blaettere", "seite")
+        jetzt = bild()
+        neu = [n for n, (l, o, r, u) in WDSF_FELDER.items()
+               if n not in offen and np.abs(jetzt[o:u, l:r] - leer[o:u, l:r]).max() > 30]
+        assert len(neu) <= 1, "Auf einmal aufgedeckt: %s" % neu
+        offen.update(neu)
+        folge += neu
+    gleich(", ".join(folge), felder, "Reihenfolge im Bild")
+
+
+@step("trägt jede Zeile ihre Startnummer")
+def _(c):
+    nummern = [z["nummer"] for z in vorschau(c)["zeilen"]]
+    assert nummern and all(n.isdigit() for n in nummern), "Startnummern: %s" % nummern
+    feld = {str(n) for n in stand(c)["endrundenfeld"]}
+    assert set(nummern) & feld, "Keine Startnummer der Endrunde: %s" % nummern
