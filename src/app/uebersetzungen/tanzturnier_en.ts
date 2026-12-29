@@ -10425,6 +10425,32 @@ Really replace it?</translation>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
     </message>
+    <message>
+        <source>Unterlagen von</source>
+        <translation>Documents for</translation>
+    </message>
+    <message>
+        <source>Unterlagen einer anderen Runde oder des ganzen Turniers zeigen. Der Ablauf bleibt stehen.
+Was es noch nicht gibt, steht mit Grund unter „Drucken …“.</source>
+        <translation>Show the documents of another round or of the whole competition. The workflow stays where it is.
+What does not exist yet is listed with the reason under “Print …”.</translation>
+    </message>
+    <message>
+        <source>Druckeinstellungen …</source>
+        <translation>Print settings …</translation>
+    </message>
+    <message>
+        <source>Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner</source>
+        <translation>Printer, language and sheet layout for every printout on this computer</translation>
+    </message>
+    <message>
+        <source>Aktueller Schritt</source>
+        <translation>Current step</translation>
+    </message>
+    <message>
+        <source>Turnier gesamt</source>
+        <translation>Whole competition</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -13270,6 +13296,53 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden</source>
         <translation>Order of the numbers on the judging sheets of rounds judged with marks</translation>
+    </message>
+</context>
+<context>
+    <name>tz::DruckeinstellungenDialog</name>
+    <message>
+        <source>Druckeinstellungen</source>
+        <translation>Print settings</translation>
+    </message>
+    <message>
+        <source>Standarddrucker des Systems</source>
+        <translation>System default printer</translation>
+    </message>
+    <message>
+        <source>%1 (nicht gefunden)</source>
+        <translation>%1 (not found)</translation>
+    </message>
+    <message>
+        <source>Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln.</source>
+        <translation>Preselected after “Print …” in the preview; you can change it there for a single printout.</translation>
+    </message>
+    <message>
+        <source>Drucker:</source>
+        <translation>Printer:</translation>
+    </message>
+    <message>
+        <source>Sprache:</source>
+        <translation>Language:</translation>
+    </message>
+    <message>
+        <source>WR-Zettel je Blatt:</source>
+        <translation>Adjudicator sheets per page:</translation>
+    </message>
+    <message>
+        <source>Reihenfolge:</source>
+        <translation>Order:</translation>
+    </message>
+    <message>
+        <source>Siegerehrung:</source>
+        <translation>Prize-giving:</translation>
+    </message>
+    <message>
+        <source>Gilt an diesem Rechner für jeden Druck, bis Sie es ändern. Exemplare und Format wählen Sie bei jedem Druck neu.</source>
+        <translation>Applies to every printout on this computer until you change it. Copies and orientation are chosen anew for each printout.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
@@ -18027,29 +18100,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19327,6 +19377,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
         <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
     </message>
 </context>
 <context>

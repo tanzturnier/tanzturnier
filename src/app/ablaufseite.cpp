@@ -16,6 +16,7 @@
 #include "starterbezeichnung.h"
 
 #include "flaggen.h"
+#include "druckdialog.h"
 #include "druckoptionen.h"
 #include "runden.h"
 #include "stichrundendialog.h"
@@ -173,6 +174,7 @@ constexpr int kSchrittsperre = 500; // ms, so lange gilt ein zweiter Druck auf �
 
 // Unterlagen-Einträge: Liste (mit Runde) oder Sonderfälle.
 enum Sonder { kStartnummern = 1000, kUrkunden = 1001, kPaket = 1002, kRundenpaket = 1003 };
+constexpr int kAktuellerSchritt = -2, kTurnierGesamt = -1; // Auswahl über den Unterlagen, sonst die Runde
 
 } // namespace
 
@@ -586,7 +588,24 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     felder->addWidget(m_webseiten);
     felder->addStretch(1);
     rechts->addWidget(ul);
+    m_unterlagenWahl = new QComboBox(this);
+    m_unterlagenWahl->setAccessibleName(tr("Unterlagen von"));
+    m_unterlagenWahl->setToolTip(tr("Unterlagen einer anderen Runde oder des ganzen Turniers zeigen. Der Ablauf bleibt stehen.\n"
+                                    "Was es noch nicht gibt, steht mit Grund unter „Drucken …“."));
+    m_unterlagenWahl->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // lange Rundennamen verbreitern die Spalte nicht
+    m_unterlagenWahl->setMinimumContentsLength(10);
+    m_unterlagenWahl->installEventFilter(new Radsperre(this));
+    connect(m_unterlagenWahl, &QComboBox::activated, this, &AblaufSeite::fuelleUnterlagen);
+    rechts->addWidget(m_unterlagenWahl);
     rechts->addWidget(rollbar(m_unterlagenFeld), 1);
+    m_druckeinstellungen = knopf(tr("Druckeinstellungen …"), this);
+    m_druckeinstellungen->setObjectName(QStringLiteral("druckeinstellungen"));
+    m_druckeinstellungen->setToolTip(tr("Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner"));
+    connect(m_druckeinstellungen, &QPushButton::clicked, this, [this] {
+        DruckeinstellungenDialog d(this);
+        fuehreAus(d);
+    });
+    rechts->addWidget(m_druckeinstellungen);
     mitte->addLayout(rechts, 1);
     l->addLayout(mitte, 1);
 
@@ -2608,6 +2627,25 @@ void AblaufSeite::fuelleSchritt()
     aktualisiereSonderfaelle();
 }
 
+void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
+{
+    const std::tuple stand(t.id, t.ablauf.schritt, t.ablauf.runde);
+    const int wahl = stand == m_unterlagenStand ? m_unterlagenWahl->currentData().toInt() : kAktuellerSchritt;
+    m_unterlagenStand = stand;
+    QList<std::pair<QString, int>> neu{{tr("Aktueller Schritt"), kAktuellerSchritt}, {tr("Turnier gesamt"), kTurnierGesamt}};
+    for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+        neu.emplace_back(anzeigeRunde(t, i), i);
+    bool gleich = neu.size() == m_unterlagenWahl->count();
+    for (int i = 0; gleich && i < neu.size(); ++i)
+        gleich = m_unterlagenWahl->itemText(i) == neu.at(i).first;
+    if (!gleich) { // sonst stehen lassen: die Liste kann gerade offen sein
+        m_unterlagenWahl->clear();
+        for (const auto &[name, wert] : std::as_const(neu))
+            m_unterlagenWahl->addItem(name, wert);
+    }
+    m_unterlagenWahl->setCurrentIndex(std::max(0, m_unterlagenWahl->findData(wahl)));
+}
+
 void AblaufSeite::fuelleUnterlagen()
 {
     Turnier *t = turnier();
@@ -2619,7 +2657,28 @@ void AblaufSeite::fuelleUnterlagen()
     const bool ajs = r && istAjsRunde(*r);
     auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
     auto liste = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde); };
-    switch (t->ablauf.schritt) {
+    fuelleUnterlagenWahl(*t);
+    const int wahl = m_unterlagenWahl->currentData().toInt();
+    if (wahl != kAktuellerSchritt) {
+        // Dasselbe Angebot wie „Drucken …“, aber nur, was es schon gibt.
+        Druckauswahl auswahl(*m_k.v);
+        auswahl.waehle(m_turnier, wahl);
+        for (Liste l : auswahl.angebot()) {
+            if (l == Liste::Startnummern) {
+                add(tr("Startnummern …"), kStartnummern, -1);
+            } else if (l == Liste::StichrundenZettel || l == Liste::Stichrundenwertung) {
+                for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
+                    if (nichtVerfuegbar(*m_k.v, druckauftrag(l, m_turnier, i)).isEmpty())
+                        liste(l, i);
+            } else if (!auswahl.verfuegbar(l)) {
+                continue;
+            } else if (l == Liste::Urkunden) {
+                add(tr("Urkunden …"), kUrkunden, -1);
+            } else {
+                liste(l, wahl);
+            }
+        }
+    } else switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         liste(Liste::Startliste);
         liste(Liste::Deckblatt);
@@ -7014,7 +7073,7 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u)
     } else {
         const auto liste = static_cast<Liste>(code);
         docs << erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri));
-        if (docs.front().fehler.isEmpty()) {
+        if (docs.front().fehler.isEmpty() && ausdruckZaehlt(*t)) {
             if (liste == Liste::Turnierbericht)
                 t->ablauf.berichtErstellt = true;
             if (liste == Liste::Ergebnisliste)
