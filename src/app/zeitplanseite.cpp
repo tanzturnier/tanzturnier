@@ -9,6 +9,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "systemmeldung.h"
 #include "zeitachse.h"
 
@@ -200,7 +201,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     layout->addWidget(m_tage);
 
     // Befehle: Knöpfe und Tasten, alles auch ohne Maus.
-    auto *zeile = new QHBoxLayout;
+    auto *zeile = new Umbruchzeile; // 15 Knöpfe: auf schmalen Bildschirmen zweizeilig
     auto befehl = [&](const QString &text, const QString &hilfe, const QKeySequence &taste, auto &&f, bool mitAuswahl) {
         auto *a = new QAction(text, this);
         a->setShortcut(taste);

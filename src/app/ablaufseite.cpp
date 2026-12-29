@@ -7,6 +7,7 @@
 #include "gestaltung.h"
 #include "sprache.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "ablaufplanansicht.h"
 #include "aufstellungsdialog.h"
 #include "entscheidungsdialog.h"
@@ -543,7 +544,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     });
 
     auto *mitte = new QHBoxLayout;
-    m_stapel = new QStackedWidget(this);
+    m_stapel = new Seitenstapel(this);
     // Hohe Schritte rollen als Ganzes, damit das Fenster auf ein Notebook passt. Nur die Erfassung nicht:
     // dort rollt der Zettel selbst.
     m_stapel->addWidget(rollbar(bauePruefung()));
@@ -1153,7 +1154,7 @@ QWidget *AblaufSeite::baueWertung()
         const int wr = i->data(Qt::UserRole).toInt();
         ajsDialog(AjsDialogSeite::Erfassung, wr, spalte);
     });
-    m_wertungStapel = new QStackedWidget(w);
+    m_wertungStapel = new Seitenstapel(w);
     // Zettel je Wertungsrichter
     auto *zw = new QWidget(w);
     auto *zl = new QVBoxLayout(zw);

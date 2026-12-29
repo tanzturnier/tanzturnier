@@ -5,7 +5,7 @@ set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
 )
 
 # Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
-add_library(systemfarben STATIC gestaltung.h kopfband.h kopfband.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
+add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp umbruchzeile.h umbruchzeile.cpp gestaltung.h kopfband.h kopfband.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
@@ -268,6 +268,11 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
+    add_executable(tst_fenstergroesse tst_fenstergroesse.cpp)
+    target_link_libraries(tst_fenstergroesse PRIVATE systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_fenstergroesse COMMAND tst_fenstergroesse)
+    set_tests_properties(tst_fenstergroesse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

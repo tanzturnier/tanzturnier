@@ -52,6 +52,8 @@
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
+#include "fenstergroesse.h"
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
@@ -943,7 +945,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     leisteLayout->addLayout(knoepfe);
 
     // Arbeitsseiten rechts
-    m_stapel = new QStackedWidget;
+    m_stapel = new Seitenstapel;
     m_veranstaltungSeite = new VeranstaltungSeite(m_kontext);
     m_wertungsrichter = new WertungsrichterSeite(m_kontext);
     m_offizielle = new OffizielleSeite(m_kontext);
@@ -1526,6 +1528,7 @@ TurnierFenster *Hauptfenster::oeffneTurnierfenster(int turnier)
         });
         // Versetzt zum Hauptfenster, damit mehrere Fenster nicht genau übereinander liegen.
         f->move(pos() + QPoint(60 + 30 * static_cast<int>(m_fenster.size() % 8), 60 + 30 * static_cast<int>(m_fenster.size() % 8)));
+        begrenzeAufBildschirm(f);
         m_fenster.append(f);
         fuelleOffeneListe();
     }

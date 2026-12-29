@@ -6,12 +6,35 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 
+#include <QApplication>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 
 #include <functional>
 
 namespace tz {
+
+// Beschriftungen, Felder und Knöpfe, die niedriger sind als ihr Inhalt oder ein anderes überdecken.
+static QStringList gequetscht(const QWidget &fenster)
+{
+    QStringList fund;
+    QList<QWidget *> teile;
+    for (QWidget *w : fenster.findChildren<QWidget *>())
+        if (w->isVisible() && (qobject_cast<QLabel *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QPushButton *>(w)))
+            teile << w;
+    const auto lage = [&](const QWidget *w) { return QRect(w->mapTo(&fenster, QPoint()), w->size()); };
+    for (qsizetype i = 0; i < teile.size(); ++i) {
+        const QWidget *w = teile.at(i);
+        const int noetig = w->hasHeightForWidth() ? w->heightForWidth(w->width()) : w->minimumSizeHint().height();
+        if (w->height() < noetig)
+            fund << QStringLiteral("%1 %2 < %3").arg(QLatin1String(w->metaObject()->className())).arg(w->height()).arg(noetig);
+        for (qsizetype j = i + 1; j < teile.size(); ++j)
+            if (lage(w).intersects(lage(teile.at(j))))
+                fund << QStringLiteral("%1 und %2 überdecken sich").arg(QLatin1String(w->metaObject()->className()), QLatin1String(teile.at(j)->metaObject()->className()));
+    }
+    return fund;
+}
 
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe)
 {
@@ -52,6 +75,29 @@ void lizenzTest(const std::function<void(bool, const QString &)> &pruefe)
         d.entfernen()->click();
         pruefe(gespeicherteLizenz().schluessel.isEmpty() && d.eintragen()->isEnabled(),
                QStringLiteral("Lizenz: entfernt, Name und Schlüssel bleiben zum Wiedereintragen in den Feldern"));
+    }
+    {
+        // Im offenen Fenster: Jede Änderung der Anzeige muss Platz bekommen, ohne dass jemand am Fenster zieht.
+        LizenzDialog d(nullptr, {geheimnis});
+        d.show();
+        QStringList fund;
+        const auto schritt = [&](const QString &was) {
+            for (int i = 0; i < 3; ++i) // Qt reicht eine Änderung Layout für Layout nach außen
+                QApplication::processEvents();
+            for (const QString &f : gequetscht(d))
+                fund << was + QStringLiteral(": ") + f;
+        };
+        schritt(QStringLiteral("leer"));
+        d.eingabe()->setText(gueltig);
+        d.name()->setText(QStringLiteral("TSC Musterstadt"));
+        schritt(QStringLiteral("falscher Name"));
+        d.name()->setText(name);
+        schritt(QStringLiteral("gültig"));
+        d.eintragen()->click();
+        schritt(QStringLiteral("eingetragen"));
+        d.entfernen()->click();
+        schritt(QStringLiteral("entfernt"));
+        pruefe(fund.isEmpty(), QStringLiteral("Lizenz: nichts abgeschnitten oder überdeckt, wenn sich die Anzeige ändert %1").arg(fund.join(QStringLiteral("; "))));
     }
     Lizenzpruefung p{Lizenzbefund::Gueltig, {QStringLiteral("x"), {}, QDate(2027, 1, 1), QDate(2027, 12, 31)}};
     pruefe(lizenzablaufHinweis(p, QDate(2027, 11, 30)).isEmpty() && lizenzablaufHinweis(p, QDate(2027, 12, 19)).contains(QStringLiteral("12"))
