@@ -101,6 +101,11 @@ struct Kontext {
     // Ebenso für neue Einträge in der Wertungsrichterliste. Leer = erlaubt.
     std::function<QString()> wertungsrichterGesperrt;
     std::function<bool(QString *fehler)> sichereVorErsetzen;
+    // Ebenso, bevor ein Starter samt Wertungen herausgenommen wird (paarsperre.h).
+    std::function<bool(QString *fehler)> sichereVorHerausnehmen;
+    // Nach einer Sperre: alle öffentlichen Ausgaben jetzt, nicht erst nach ihrer Ruhezeit. Rückgabe: was von Hand
+    // zu tun bleibt, sonst leer.
+    std::function<QString()> veroeffentlicheSofort;
 };
 
 // Letzte Endrunde des Turniers oder nullptr.
@@ -369,7 +374,9 @@ private:
     void zelleGeaendert(QTableWidgetItem *item);
     void fuegeHinzu();
     void entferne();
+    void zeigeSperrknopf();
     void zeileFuellen(int zeile, const Meldung &m);
+    QPushButton *m_sperren;
     QPushButton *m_teststarter;
     QLabel *m_kopf;
     QTableWidget *m_tabelle;

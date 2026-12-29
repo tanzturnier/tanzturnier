@@ -148,7 +148,19 @@ Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben
 
 War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertungsrichters zurücknehmen …“ zurück, solange die neue Besetzung noch nichts gewertet hat.
 
-Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
+Welche Einträge das Menü sonst zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
+
+## Ein Paar soll sofort nirgends mehr zu sehen sein
+
+Wird ein Paar bedroht oder muss es aus einem anderen Grund sofort aus der Öffentlichkeit, wählen Sie „Sonderfall …“, „Vorläufig sperren …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Die Sperre gilt für alle Turniere der Veranstaltung. Das Paar verschwindet von den Webseiten, vom Saalmonitor, aus den Ergebnisdaten, dem TV-Export und der Videoausgabe, mit Name und Startnummer. Zu Runden, die noch nicht begonnen haben, tritt es nicht an. Läuft gerade eine Runde mit dem Paar, bleibt es dort im Feld.
+
+Gelöscht wird dabei nichts. Kommt die Entwarnung, wählen Sie „Sperre aufheben …“. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da und steht in der nächsten Runde an derselben Stelle der Auslosung. Nur wenn diese Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen.
+
+Die Plätze der übrigen Paare bleiben, wie sie sind. Wer die Liste genau liest, sieht deshalb eine Lücke, wo das gesperrte Paar steht. Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in allen Ausdrucken steht das Paar weiterhin: Hängen Sie ausgehängte Listen ab. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu; das Programm erinnert daran. Im Turnierbericht steht nur, dass die Startnummer auf Entscheidung der Turnierleitung nicht angetreten ist. Einen Grund fragt das Programm nicht ab.
+
+Tanzt eine der Personen noch mit jemand anderem oder in einer Formation, nennt das Programm diese Einträge. Sperren Sie sie einzeln. Im Netz geht das Sperren nur am Hauptrechner.
+
+„Aus dem Turnier nehmen“ in der Startliste ist dafür der falsche Weg, denn damit sind die Wertungen des Paars gelöscht. Haben Sie es doch getan, finden Sie unter „Sicherungen …“ den Stand „vor Herausnehmen eines Paares“. Ihn legt das Programm von selbst an, sobald das Paar schon in einer Runde steht. Das Wiederherstellen setzt allerdings die ganze Veranstaltung auf diesen Zeitpunkt zurück.
 
 ## Digis: PINs freigeben und Probleme lösen
 

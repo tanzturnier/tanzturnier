@@ -35,6 +35,8 @@ tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
 tz_test(tst_feed feed)
 target_compile_definitions(tst_feed PRIVATE TZ_FEED_SCHEMA="${PROJECT_SOURCE_DIR}/src/feed/ergebnisdaten.schema.json")
+# Vorläufige Sperre: in keiner öffentlichen Ausgabe, Plätze der übrigen unverändert.
+tz_test(tst_paarsperre htmlexport feed tvexport server)
 # Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
 tz_test(tst_upload upload)
 # Sicherungskopien der Veranstaltungsdatei (R13).

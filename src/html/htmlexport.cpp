@@ -12,6 +12,7 @@
 #include "kern/namensform.h"
 #include "kern/engine.h"
 #include "kern/errechnetekombination.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
@@ -2769,9 +2770,11 @@ QList<QPair<QString, QString>> htmlVorlagenPlatzhalter(HtmlSprache sprache)
     };
 }
 
-HtmlExportPlan planeHtmlExport(const Veranstaltung &v, const QString &zielordner, const HtmlExportOptionen &optionen)
+HtmlExportPlan planeHtmlExport(const Veranstaltung &alle, const QString &zielordner, const HtmlExportOptionen &optionen)
 {
     const Regelkataloglesung lesung; // darf in einem Arbeits-Thread laufen
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     HtmlExportPlan plan;
     plan.zielordner = zielordner;
     if (zielordner.isEmpty()) {

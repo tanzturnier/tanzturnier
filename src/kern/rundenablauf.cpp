@@ -671,6 +671,11 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return aus;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (t.voll && r.voll) {
+        aus = ausgeschiedenePaare(*t.voll, ri);
+        std::erase_if(aus, [&](const AusgeschiedenesPaar &p) { return std::find(r.startnummern.begin(), r.startnummern.end(), p.startnummer) == r.startnummern.end(); });
+        return aus;
+    }
     const std::vector<int> spaeter = nummernSpaetererRunden(t, ri);
     if (istPlatzierungsrunde(r))
         return aus;

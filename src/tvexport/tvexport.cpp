@@ -2,6 +2,7 @@
 
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/paarsperre.h"
 #include "kern/solofinale.h"
 #include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
@@ -217,9 +218,11 @@ void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOption
 
 } // namespace
 
-TvExportPlan planeTvExport(const Veranstaltung &v, const QString &zielordner,
+TvExportPlan planeTvExport(const Veranstaltung &alle, const QString &zielordner,
                            const TvExportOptionen &optionen)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     TvExportPlan plan;
     plan.zielordner = zielordner;
     if (zielordner.isEmpty()) {

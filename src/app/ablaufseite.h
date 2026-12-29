@@ -179,6 +179,8 @@ public:
     void trageAusfallEin(const Rundenausfall &a);
     // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
     bool nimmRueckzugZurueckMitFrage(int startnummer);
+    // Starter dieses Turniers vorläufig sperren (kern/paarsperre.h) bzw. die Sperre aufheben; 0 = Auswahl zeigen.
+    void sperreDialog(bool aufheben, int startnummer = 0);
     bool nimmNachrueckenZurueckMitFrage(); // mit dem Knopf Nachgerückte (nicht für ein bestimmtes Paar)
     // Mehrplatzbetrieb: An einem anderen Rechner wird bearbeitet, hier nur ansehen und blättern.
     void setzeNurAnsicht(bool an);
@@ -534,7 +536,7 @@ private:
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
     QPushButton *m_losen, *m_folge, *m_rueckzugWeg, *m_nachrueckenWeg;
-    QAction *m_extern, *m_nachruecken, *m_rueckzug;
+    QAction *m_extern, *m_nachruecken, *m_rueckzug, *m_sperren, *m_entsperren;
     QLabel *m_rueckzugListe;
     QAction *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;

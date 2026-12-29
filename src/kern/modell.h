@@ -107,6 +107,8 @@ struct Starter {
     // beim ersten Laden; ein neuer Abruf ändert sie nie. `startkarteEsv`: Version laut zuletzt geladener Startliste.
     // -1 = nicht geliefert, 0 = die ESV nennt keine. Es gilt vorliegendeStartkarte.
     int startkarte = -1, startkarteEsv = -1;
+    // Vorläufig gesperrt: nirgends öffentlich zu sehen und tanzt nicht weiter (additiv 2026-12-29, kern/paarsperre.h).
+    bool gesperrt = false;
 };
 
 enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
@@ -292,6 +294,7 @@ struct Rundenausfall {
     bool entschuldigt = false; // nur NichtAngetreten
     std::string begruendung;   // Pflicht bei Disqualifikation (C 19.2)
     std::vector<int> gruppen;  // je Tanz die Gruppe, aus der ein Rückzug das Paar genommen hat (-1 = keine)
+    bool sperre = false;       // wegen vorläufiger Sperre; endet mit ihr (additiv 2026-12-29, kern/paarsperre.h)
 };
 
 // In die Runde nachgerückt; `fuer` = zurückgezogenes Paar, dessen Platz in der Auslosung er übernimmt (0 = keins).
@@ -617,6 +620,9 @@ struct Runde {
     std::vector<DigitaleAufstellung> digitaleAufstellungen; // verbindliche Abrufe für diese Runde, je Team der letzte
     // Finale mit Solotänzen unter Skating (additiv 2026-12-26, kern/solofinale.h): Namen der Solotänze; nach jedem folgt derselbe Tanz in der Gruppe.
     std::vector<std::string> solotaenze;
+    // Laufzeit, nicht gespeichert: nur in der öffentlichen Fassung gesetzt, dieselbe Runde mit den gesperrten
+    // Startern (kern/paarsperre.h). Die Auswertungen rechnen damit.
+    const Runde *voll = nullptr;
 };
 
 // Wozu eine Stichrunde getanzt wird.
@@ -820,6 +826,7 @@ struct Turnier {
     std::vector<Rundenaufstellung> ersatzleute;
     // Videovorlage dieses Turniers (additiv 2026-12-29): leer = die der Veranstaltung, "-" = Auslieferungszustand.
     std::string videovorlage;
+    const Turnier *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier
@@ -1011,6 +1018,7 @@ struct Veranstaltung {
         int durchlaeufe = 0;
     } chairKennwort;
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
+    const Veranstaltung *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };
 
 } // namespace tz

@@ -1,5 +1,6 @@
 #include "monitorfolge.h"
 
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
@@ -475,8 +476,10 @@ bool ergebnisFreigegeben(const Turnier &t)
     return lageDes(t) == Monitorlage::Abgeschlossen && endrundeAuswertbar(t);
 }
 
-Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl, const std::string &jetzt)
+Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswahl, const std::string &jetzt)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     const std::string heute = jetzt.substr(0, 10);
     const Monitorauswahl a = begrenzt(auswahl);
     Monitorfolge f;
