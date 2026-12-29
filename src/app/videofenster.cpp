@@ -591,12 +591,12 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     warten->setSuffix(tr(" min"));
     m_automatikWarten = std::clamp(QSettings().value(QStringLiteral("video/automatikWarten"), 2).toInt(), 0, 15);
     warten->setValue(m_automatikWarten);
-    warten->setToolTip(tr("So lange wartet die Automatik, bis sie die Paare einer neuen Runde nennt. Der Saal soll es zuerst erfahren."));
+    warten->setToolTip(tr("So lange wartet die Automatik, bis sie die Paare einer neuen Runde oder das Ergebnis\nnach dem Abschluss nennt. Der Saal soll es zuerst erfahren."));
     connect(warten, &QSpinBox::valueChanged, this, [this](int n) {
         QSettings().setValue(QStringLiteral("video/automatikWarten"), n);
         setzeAutomatikWartezeit(n);
     });
-    auto *wartetext = new QLabel(tr("Qualifizierte nach"));
+    auto *wartetext = new QLabel(tr("Entscheidungen nach"));
     wartetext->setBuddy(warten);
     auto *automatikzeile = new QHBoxLayout;
     automatikzeile->addWidget(m_automatikAn);
@@ -2162,6 +2162,10 @@ void VideoSteuerung::starteAutoAus()
 
 // --- Automatik -----------------------------------------------------------------
 
+namespace {
+qint64 warteschluessel(const Automatikschritt &s) { return (static_cast<qint64>(s.turnierId) << 32) + s.wartetAuf; }
+} // namespace
+
 void VideoSteuerung::setzeAutomatik(bool an)
 {
     {
@@ -2188,6 +2192,7 @@ void VideoSteuerung::setzeAutomatik(bool an)
     m_automatikUhr.start();
     m_automatikVor = 0;
     m_automatikGesehen.clear();
+    m_automatikErgebnisse.clear();
     leereSendung();
     schalteEcke(false); // dem Tanz an der Tafel folgt niemand mehr
     planeAutomatik();
@@ -2215,11 +2220,16 @@ void VideoSteuerung::planeAutomatik()
         return;
     m_automatikPlan = automatikzeit() + 30000;
     Automatikplan neu = videoAutomatik(m_v, [this](const Turnier &t) { return passtZumFilter(t); }, QDateTime::currentDateTime());
-    if (neu.runde >= 0) {
-        const qint64 k = (static_cast<qint64>(m_v.turniere[static_cast<std::size_t>(neu.turnier)].id) << 32) + neu.runde;
-        if (!m_automatikGesehen.contains(k))
-            m_automatikGesehen.insert(k, automatikzeit());
-    }
+    // Ist die Runde weg, steht der Ablauf davor oder ist das Turnier wieder offen, beginnt die Wartezeit neu.
+    m_automatikGesehen.removeIf([this](const auto &x) {
+        const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &t) { return t.id == static_cast<int>(x.key() >> 32); });
+        const int r = static_cast<int>(x.key() & 0xffffffff);
+        return it == m_v.turniere.end()
+            || (r == kAutomatikErgebnis ? it->ablauf.zustand != Ablaufzustand::Abgeschlossen : r >= static_cast<int>(it->runden.size()) || r > it->ablauf.runde);
+    });
+    for (const Automatikschritt &s : std::as_const(neu.schritte))
+        if (s.wartetAuf >= 0 && !m_automatikGesehen.contains(warteschluessel(s)))
+            m_automatikGesehen.insert(warteschluessel(s), automatikzeit() - (s.wartetAuf == kAutomatikErgebnis ? neu.abschlussVor * 1000LL : 0));
     const bool andere = neu.lage != m_automatikplan->lage;
     *m_automatikplan = std::move(neu);
     if (!andere)
@@ -2239,9 +2249,11 @@ void VideoSteuerung::automatikTakt()
         return;
     const qint64 jetzt = automatikzeit();
     // Der Abgleich nach einer Änderung kommt verzögert: Der Plan muss noch zum Turnier an dieser Stelle passen.
-    const int i = m_automatikplan->turnier;
-    if (jetzt >= m_automatikPlan
-        || (i >= 0 && (i >= static_cast<int>(m_v.turniere.size()) || m_v.turniere[static_cast<std::size_t>(i)].id != m_automatikplan->turnierId)))
+    const auto passt = [this](const Automatikschritt &s) {
+        const int i = s.wahl.turnier;
+        return i < 0 || (i < static_cast<int>(m_v.turniere.size()) && m_v.turniere[static_cast<std::size_t>(i)].id == s.turnierId);
+    };
+    if (jetzt >= m_automatikPlan || !std::all_of(m_automatikplan->schritte.cbegin(), m_automatikplan->schritte.cend(), passt))
         planeAutomatik();
     if (jetzt < m_automatikRuhe || (m_automatikBis >= 0 && jetzt < m_automatikBis))
         return;
@@ -2249,16 +2261,16 @@ void VideoSteuerung::automatikTakt()
     QList<int> wieder;
     for (int i = 0; i < p.schritte.size(); ++i) {
         const Automatikschritt &s = p.schritte.at(i);
+        if (s.wartetAuf >= 0 && jetzt < m_automatikGesehen.value(warteschluessel(s)) + m_automatikWarten * 60000LL)
+            continue;
         if (s.wiederholt) {
             wieder << i;
             continue;
         }
-        if (m_automatikGezeigt.contains(i))
+        if (m_automatikGezeigt.contains(i) || (!s.merkmal.isEmpty() && m_automatikErgebnisse.contains(s.merkmal)))
             continue;
-        const qint64 seit = p.runde < 0 ? 0
-            : m_automatikGesehen.value((static_cast<qint64>(m_v.turniere[static_cast<std::size_t>(p.turnier)].id) << 32) + p.runde);
-        if (s.folgerunde && jetzt < seit + m_automatikWarten * 60000LL)
-            continue;
+        if (!s.merkmal.isEmpty())
+            m_automatikErgebnisse.insert(s.merkmal);
         m_automatikGezeigt << i;
         zeigeAutomatisch(s);
         return;

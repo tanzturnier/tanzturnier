@@ -342,6 +342,7 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         t().ablauf.runde = name.endsWith(QLatin1String("Vorrunde")) ? 0 : static_cast<int>(t().runden.size()) - 1;
     } else if (name.startsWith(QStringLiteral("Ablauf: "))) { // geführter Ablauf an einem Schritt
         Turnierablauf &a = t().ablauf;
+        const Turnierablauf vorher = a;
         a.zustand = Ablaufzustand::Laeuft;
         a.runde = static_cast<int>(t().runden.size()) - 1;
         const QString schritt = name.mid(8);
@@ -349,6 +350,13 @@ bool Pruefstand::lage(const QString &name, QString *grund)
             a.schritt = Ablaufschritt::Checkin;
             a.runde = -1;
         } else if (schritt == QStringLiteral("Vorrunde wird gewertet")) {
+            a.schritt = Ablaufschritt::Wertung;
+            a.runde = 0;
+            t().runden.resize(1);
+            for (auto &tanz : t().runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+        } else if (schritt == QStringLiteral("zurück an der Vorrunde")) {
             a.schritt = Ablaufschritt::Wertung;
             a.runde = 0;
         } else if (schritt == QStringLiteral("Qualifikation der Vorrunde")) {
@@ -363,6 +371,30 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         } else if (schritt == QStringLiteral("Turnier abgeschlossen") || schritt == QStringLiteral("vor einer Stunde abgeschlossen")) {
             a.ende = QDateTime::currentDateTime().addSecs(schritt.startsWith(QLatin1Char('v')) ? -3600 : -5).toString(Qt::ISODate).toStdString();
             schliesseTurnierAb(t(), a.ende);
+            vermerke(t(), a.ende, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("nach Korrektur neu abgeschlossen")) { // das alte Ende bleibt stehen
+            a.ende = QDateTime::currentDateTime().addSecs(-3600).toString(Qt::ISODate).toStdString();
+            const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+            oeffneTurnierWieder(t(), jetzt, "Platz berichtigt");
+            schliesseTurnierAb(t(), jetzt);
+            vermerke(t(), jetzt, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("wieder geöffnet")) {
+            oeffneTurnierWieder(t(), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Platz berichtigt");
+        } else if (schritt == QStringLiteral("nächstes Turnier wird gewertet")) { // das erste bleibt, wie es war
+            a = vorher;
+            Turnier x = t();
+            x.id = 7777;
+            x.titel = "Hauptgruppe B Standard";
+            x.stichrunden.clear();
+            x.runden.resize(1);
+            for (auto &tanz : x.runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+            x.ablauf = {};
+            x.ablauf.zustand = Ablaufzustand::Laeuft;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            x.ablauf.runde = 0;
+            v.turniere.push_back(x);
         } else {
             *grund = QStringLiteral("Unbekannter Schritt „%1“.").arg(schritt);
             return false;

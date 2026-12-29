@@ -45,8 +45,48 @@ Funktionalität: Einblendungen ohne Bediener
     Und 400 Sekunden vergehen
     Dann war nichts zu sehen
     Wenn die Lage zu „Ablauf: Turnier abgeschlossen“ wird
-    Und 60 Sekunden vergehen
+    Und 100 Sekunden vergehen
+    Dann war nichts zu sehen
+    Wenn 60 Sekunden vergehen
     Dann war „Ergebnis“ von selbst zu sehen
+
+  Szenario: Zurück an einer früheren Runde wird berichtigt, nicht getanzt
+    Angenommen die Lage ist „Ablauf: Endrunde wird gewertet“
+    Wenn ich die Automatik einschalte
+    Und 200 Sekunden vergehen
+    Dann war „Qualifizierte“ von selbst zu sehen
+    Wenn die Lage zu „Ablauf: zurück an der Vorrunde“ wird
+    Und 200 Sekunden vergehen
+    Dann war nichts zu sehen
+    Wenn die Lage zu „Ablauf: Endrunde angelegt“ wird
+    Und 200 Sekunden vergehen
+    Dann war „Qualifizierte“ erst nach 119 Sekunden zu sehen
+
+  Szenario: Nach einer Korrektur zählt der neue Abschluss
+    Angenommen die Lage ist „Ablauf: nach Korrektur neu abgeschlossen“
+    Wenn ich die Automatik einschalte
+    Und 200 Sekunden vergehen
+    Dann war „Ergebnis“ erst nach 119 Sekunden zu sehen
+
+  Szenario: Ein wieder geöffnetes Turnier hält das laufende nicht auf
+    Angenommen die Lage ist „Ablauf: Turnier abgeschlossen“
+    Und die Lage ist „Ablauf: wieder geöffnet“
+    Und die Lage ist „Ablauf: nächstes Turnier wird gewertet“
+    Wenn ich die Automatik einschalte
+    Und 200 Sekunden vergehen
+    Dann war „Infotext“ von selbst zu sehen
+    Und stand dabei „Hauptgruppe B Standard“ im Bild
+    Und war „Ergebnis“ nicht zu sehen
+
+  Szenario: Das Ergebnis kommt einmal, auch wenn schon das nächste Turnier läuft
+    Angenommen die Lage ist „Ablauf: Turnier abgeschlossen“
+    Und die Lage ist „Ablauf: nächstes Turnier wird gewertet“
+    Wenn ich die Automatik einschalte
+    Und 200 Sekunden vergehen
+    Dann war „Ergebnis“ von selbst zu sehen
+    Und war „Einteilung“ von selbst zu sehen
+    Wenn 300 Sekunden vergehen
+    Dann war „Ergebnis“ nicht zu sehen
 
   Szenario: Ein altes Ergebnis kommt nicht mehr
     Angenommen die Lage ist „Ablauf: vor einer Stunde abgeschlossen“
@@ -57,7 +97,7 @@ Funktionalität: Einblendungen ohne Bediener
   Szenario: Eine Korrektur nimmt das Ergebnis weg
     Angenommen die Lage ist „Ablauf: Turnier abgeschlossen“
     Wenn ich die Automatik einschalte
-    Und 5 Sekunden vergehen
+    Und 125 Sekunden vergehen
     Dann war „Ergebnis“ von selbst zu sehen
     Wenn die Lage zu „eine Wertung fehlt“ wird
     Und 200 Sekunden vergehen

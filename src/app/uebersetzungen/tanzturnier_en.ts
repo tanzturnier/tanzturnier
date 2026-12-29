@@ -28180,12 +28180,18 @@ With several floors, choose the floor above. Sending a graphic by hand ends auto
         <translation> min</translation>
     </message>
     <message>
-        <source>So lange wartet die Automatik, bis sie die Paare einer neuen Runde nennt. Der Saal soll es zuerst erfahren.</source>
-        <translation>How long automatic mode waits before naming the couples of a new round. The audience in the hall should hear it first.</translation>
+        <source>So lange wartet die Automatik, bis sie die Paare einer neuen Runde oder das Ergebnis
+nach dem Abschluss nennt. Der Saal soll es zuerst erfahren.</source>
+        <translation>How long automatic mode waits before naming the couples of a new round
+or the result after closing. The audience in the hall should hear it first.</translation>
     </message>
     <message>
-        <source>Qualifizierte nach</source>
-        <translation>Qualifiers after</translation>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
+    </message>
+    <message>
+        <source>Entscheidungen nach</source>
+        <translation>Decisions after</translation>
     </message>
     <message>
         <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>

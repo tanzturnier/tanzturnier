@@ -35,6 +35,7 @@
 #include <QMap>
 #include <QPointer>
 #include <QRect>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTime>
@@ -601,7 +602,8 @@ private:
     qint64 m_automatikRuhe = 0;     // vorher kommt nichts, die Lage hat sich eben geändert
     qint64 m_automatikWieder = 0;   // nächste wiederkehrende Einblendung
     qint64 m_automatikPlan = 0;     // nächster Blick auf Uhrzeit und Zeitplan
-    QHash<qint64, qint64> m_automatikGesehen; // Turnier und Runde → seit wann bekannt
+    QHash<qint64, qint64> m_automatikGesehen; // Turnier und Runde oder Ergebnis → seit wann bekannt
+    QSet<QString> m_automatikErgebnisse; // schon gezeigte Ergebnisseiten
     QList<int> m_automatikGezeigt;  // Schritte, die einmal kommen und schon zu sehen waren
     int m_automatikReihe = 0;       // Stelle unter den wiederkehrenden
     int m_automatikWarten = 2;      // Minuten

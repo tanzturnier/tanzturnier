@@ -261,14 +261,17 @@ Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Autom
 | nächste Runde angelegt | nach der Wartezeit einmal die Qualifizierten |
 | Folgerunde wird gewertet | nach der Wartezeit einmal die Einteilung, ohne Auslosung die Qualifizierten; dazu etwa jede Minute Turnier und Runde |
 | Qualifikation, Endrundenergebnis, Turnierende | nichts, bis die nächste Runde angelegt oder das Turnier abgeschlossen ist |
-| abgeschlossen, seit höchstens 30 Minuten | einmal alle Seiten des Ergebnisses, danach Seite 1 im Wechsel mit „Als Nächstes“ |
+| abgeschlossen, seit höchstens 30 Minuten | nach der Wartezeit einmal das Ergebnis, höchstens vier Seiten, danach Seite 1 im Wechsel mit „Als Nächstes“. Läuft schon das nächste Turnier, kommt nur Seite 1 und nur einmal |
 | kein Turnier läuft | „Als Nächstes“, wenn der Zeitplan veröffentlicht ist |
 
-- **Wartezeit:** „Qualifizierte nach“ 0 bis 15 Minuten, ab Werk 2, gezählt ab dem Augenblick, in dem die nächste Runde angelegt ist. Der Moderator soll es vorher im Saal ansagen können.
+- **Wartezeit:** „Entscheidungen nach“ 0 bis 15 Minuten, ab Werk 2, gezählt ab dem Augenblick, in dem die nächste Runde angelegt oder das Turnier abgeschlossen ist. Wird die Runde zurückgenommen, beginnt die Zeit neu. Der Moderator soll es vorher im Saal ansagen können.
 - **Ergebnis:** Hier gilt „Turnier abschließen“ als Freigabe, wie bei HTML-Export und TV-Export. Eine fertig gewertete Endrunde genügt nicht. Die Freigabe im Steuerfenster braucht die Automatik nicht und ändert sie auch nicht.
-- Sie zeigt nur Turniere im geführten Ablauf. Laufen mehrere Flächen, oben die Fläche wählen; sonst gilt das erste laufende Turnier der Liste.
+- Sie zeigt nur Turniere im geführten Ablauf. Laufen mehrere Flächen, oben die Fläche wählen; sonst gilt das erste Turnier der Liste, in dem getanzt wird.
 - **Von Hand geht immer vor:** Wer eine Einblendung sendet oder ausblendet, auch mit dem Stream Deck oder der Bedienseite, schaltet die Automatik aus. Der Haken setzt sie wieder in Gang. Sie ist nach jedem Öffnen des Steuerfensters aus.
 - Ändert sich die Lage oder korrigiert jemand etwas, verschwindet das Bild. Nach zehn Sekunden Ruhe beginnt die Automatik mit den neuen Daten von vorn.
+- Steht der Ablauf auf einer früheren Runde, weil dort etwas berichtigt wird, bleibt das Bild leer.
+- Sind in der Runde schon Wertungen erfasst, entfällt die Einteilung: Beim nächsten Tanz können die Gruppen andere sein.
+- **Erst nach der Siegerehrung abschließen.** Wer vorher „Turnier abschließen“ wählt, gibt das Ergebnis nach der Wartezeit für den Livestream frei.
 - Einteilungen mit mehr als vier Tafeln lässt sie weg, sonst wäre zu lange kein Tanzen zu sehen.
 - Welcher Tanz gerade läuft, weiß das Programm nicht. Bei mehreren Tänzen steht deshalb nur die Runde da. Einzelne Paare, Offizielle und die Siegerehrung zeigt die Automatik nicht.
 
