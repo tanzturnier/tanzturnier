@@ -39,6 +39,7 @@ add_library(kern STATIC
     ligatabelle.h ligatabelle.cpp
     solofinale.h solofinale.cpp
     punktzettel.h punktzettel.cpp
+    digivergleich.h digivergleich.cpp
     ablaufplan.h ablaufplan.cpp
     schnappschuss.h phasenstand.h phasenstand.cpp
     testmodus.h testmodus.cpp

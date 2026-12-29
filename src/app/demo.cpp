@@ -5231,6 +5231,19 @@ void digiAjsTest(Hauptfenster &f)
     const int neu = d.sendeAb(sa, id, anfrage(2)).status;
     pruefe(auf && leer == 0 && neu == 200 && ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist == n,
            QStringLiteral("Digis (AJS): Korrektur öffnet den Zettel und nimmt ihn neu an"));
+    // Abgleich im Druckdialog: Digi-Daten kommen vom Hauptfenster, auch der geöffnete Bogen steht darin.
+    f.oeffneDruckDialog(0, -1);
+    warteMs(50);
+    if (DruckDialog *dd = f.druckDialog()) {
+        QPushButton *knopf = dd->listenKnopf(Liste::DigiAbgleich);
+        const auto daten = dd->auswahl().auftrag(Liste::DigiAbgleich).digi;
+        const auto stand = daten ? vergleicheDigital(f.veranstaltung().turniere.front(), *daten) : std::vector<DigiRundenvergleich>{};
+        pruefe(knopf && knopf->isEnabled() && !stand.empty() && stand[0].anzahl(Bogenvergleich::Gleich) == 1 && stand[0].korrekturen.size() == 1,
+               QStringLiteral("Druckdialog: „Abgleich der digitalen Wertung“ verfügbar, ein Bogen ohne Abweichung, eine Korrektur am Gerät"));
+        dd->close();
+    } else {
+        pruefe(false, QStringLiteral("Druckdialog für den Abgleich geöffnet"));
+    }
     // Papierzettel von B über den Dialog, dann sendet das Digi von B.
     druckoptionenAbfangen() = [b](QDialog &x) {
         auto *dialog = qobject_cast<AjsRundenDialog *>(&x);
