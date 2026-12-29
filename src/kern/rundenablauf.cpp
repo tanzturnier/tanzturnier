@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <map>
 
 namespace tz {
 
@@ -51,7 +52,7 @@ bool wieEinzel(const Turnier &t)
 bool standardOderLatein(const Turnier &t)
 {
     const auto art = klein(t.turnierart);
-    return art.empty() || art == "standard" || art == "latein" || art == "latin";
+    return art.empty() || art == "standard" || art == "latein" || art == "latin" || art == "smooth";
 }
 
 } // namespace
@@ -59,7 +60,7 @@ bool standardOderLatein(const Turnier &t)
 bool istWdsfOpenPaarturnier(const Turnier &t)
 {
     const auto open = [&](const std::string &text) {
-        const auto form = klein(text);
+        const auto form = klein(wdsfGrundform(text));
         return form == "wdsf open" || form == "wdsf international open" || form == "wdsf int. open";
     };
     return (open(t.turnierform) || open(t.zulassung)) && wieEinzel(t) && standardOderLatein(t)
@@ -82,8 +83,50 @@ bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
 
 bool istWdsfMeisterschaftOderCup(const Turnier &t)
 {
-    const std::string &f = t.turnierform;
+    const std::string f = wdsfGrundform(t.turnierform);
     return f == "WDSF WM" || f == "WDSF KM" || f == "WDSF SubKM" || f == "WDSF World Cup" || f == "WDSF Continental Cup";
+}
+
+std::string wdsfGrundform(const std::string &form)
+{
+    static const std::map<std::string, std::string> formen{
+        {"WDSF Open WM", "WDSF WM"},
+        {"WDSF Open KM", "WDSF KM"},
+        {"WDSF Open Rising Stars", "WDSF Open"},
+        {"WDSF PD WM", "WDSF WM"},
+        {"WDSF PD KM", "WDSF KM"},
+        {"WDSF PD World Cup", "WDSF World Cup"},
+        {"WDSF PD Continental Cup", "WDSF Continental Cup"},
+        {"WDSF PD Super Grand Prix", "WDSF Super Grand Prix"},
+        {"WDSF PD World Open", "WDSF World Open"},
+        {"WDSF PD Open", "WDSF Open"},
+        {"WDSF PD Open Rising Star", "WDSF Open"},
+        {"WDSF PD International Invitational", "WDSF International Invitational"},
+    };
+    // „WDSF Open WM Skating“: dieselbe Form mit Kreuzen und Plätzen (Stage, Hip Hop, Disco).
+    static const std::string skating = " Skating";
+    if (form.ends_with(skating))
+        return wdsfGrundform(form.substr(0, form.size() - skating.size()));
+    const auto it = formen.find(form);
+    return it == formen.end() ? form : it->second;
+}
+
+std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln)
+{
+    const Rundenregeln &rr = regeln.regeln.runden;
+    if (rr.vierTaenzeAbPaare <= 0 || ri < 0 || paareImTurnier < rr.vierTaenzeAbPaare || paareInRunde <= rr.alleTaenzeAb
+        || t.taenze.size() != 5 || !nachWdsfPlan(t, regeln))
+        return {};
+    std::vector<std::string> l = t.taenze;
+    int weg = 4 - ri % 5;
+    // Hat die Chairperson in der Runde davor gerade diesen Tanz weggelassen, ist der nächste dran.
+    if (ri > 0 && ri <= static_cast<int>(t.runden.size())) {
+        const std::vector<std::string> &davor = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri - 1)]);
+        if (std::find(davor.begin(), davor.end(), l[static_cast<std::size_t>(weg)]) == davor.end())
+            weg = (weg + 4) % 5;
+    }
+    l.erase(l.begin() + weg);
+    return l;
 }
 
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)

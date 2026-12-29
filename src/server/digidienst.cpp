@@ -145,7 +145,7 @@ bool gleicheAjsEintraege(const std::vector<AjsEintrag> &a, const std::vector<Ajs
 {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const AjsEintrag &x, const AjsEintrag &y) {
                return x.tanz == y.tanz && x.startnummer == y.startnummer && x.wertungsrichterId == y.wertungsrichterId
-                      && x.wert1 == y.wert1 && x.wert2 == y.wert2 && x.wert3 == y.wert3 && x.wert4 == y.wert4;
+                      && x.wert1 == y.wert1 && x.wert2 == y.wert2 && x.wert3 == y.wert3 && x.wert4 == y.wert4 && x.wert5 == y.wert5;
            });
 }
 
@@ -370,7 +370,7 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
     if (tanz >= 0) {
         for (std::size_t s = 0; s < r.startnummern.size(); ++s)
             if (const AjsEintrag *e = ajsWertung(r.ajs, tanz, r.startnummern[s], wertungsrichterId))
-                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, tanz, static_cast<int>(s)), digiAjsText(r.ajs.regeln, {e->wert1, e->wert2, e->wert3, e->wert4}), satz("leer"));
+                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, tanz, static_cast<int>(s)), digiAjsText(r.ajs.regeln, {e->wert1, e->wert2, e->wert3, e->wert4, e->wert5}), satz("leer"));
         entferneAjsDigiWerte(r, wertungsrichterId, tanz);
         return;
     }
@@ -422,7 +422,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
                 continue;
             const AjsEintrag *alt = ajsWertung(r.ajs, b.tanz, r.startnummern[s], b.wertungsrichterId);
             vermerkeKorrektur(*t, b.rundenIndex, zeit, wertungsfeld(v, *t, r, j, b.tanz, static_cast<int>(s)),
-                              alt ? digiAjsText(r.ajs.regeln, {alt->wert1, alt->wert2, alt->wert3, alt->wert4}) : satz("leer"), digiAjsText(r.ajs.regeln, w));
+                              alt ? digiAjsText(r.ajs.regeln, {alt->wert1, alt->wert2, alt->wert3, alt->wert4, alt->wert5}) : satz("leer"), digiAjsText(r.ajs.regeln, w));
             setzeAjsWerte(r.ajs, b.tanz, r.startnummern[s], b.wertungsrichterId, w);
         }
         return true;
@@ -2031,6 +2031,12 @@ DigiDienst::AjsVorgabe DigiDienst::ajsVorgabe(const DigiFreigabe &f, int wertung
         v.werte = static_cast<int>(v.komponenten.size());
         return v;
     }
+    if (r->ajs.regeln.immerZweiWerte && r->ajs.regeln.werteJeWrSolo != 2) { // Vorträge mit einem, drei, vier oder fünf Werten
+        for (const AjsSpalte &s : ajsSpalten(r->ajs, f.tanz, v.gruppe))
+            v.komponenten << q(s.kuerzel);
+        v.werte = static_cast<int>(v.komponenten.size());
+        return v;
+    }
     v.werte = v.solo ? 2 : 1;
     QString komponenten = q(ajsKomponentenDerGruppe(r->ajs.regeln, v.gruppe, ajsTanzart(*r, f.tanz)));
     komponenten.remove(QStringLiteral(" (ein Wert)"));
@@ -2147,10 +2153,20 @@ bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, cons
             *fehler = QSATZ("AJS-Bogen: Es werden %1 Werte je Paar erwartet.").arg(vorgabe.werte);
         return ok;
     }
+    if (vorgabe.werte > 2) { // je weiterem Kriterium eine Zeile
+        const QJsonArray zeilen = anfrage["werte2"].toArray();
+        weitere->assign(static_cast<std::size_t>(vorgabe.werte - 1), {});
+        bool ok = zeilen.size() == vorgabe.werte - 1;
+        for (int k = 0; ok && k < zeilen.size(); ++k)
+            ok = lese(zeilen[k], &(*weitere)[static_cast<std::size_t>(k)]);
+        if (!ok)
+            *fehler = QSATZ("AJS-Bogen: Es werden %1 Werte je Paar erwartet.").arg(vorgabe.werte);
+        return ok;
+    }
     weitere->assign(1, std::vector<int>(f.startnummern.size(), -1));
     std::vector<int> *w2 = &weitere->front();
     if (!anfrage["werte2"].toArray().isEmpty()) { // die Seite schickt im Gruppentanz []
-        if (!vorgabe.solo) {
+        if (!vorgabe.solo || vorgabe.werte < 2) {
             *fehler = QSATZ("Ein Gruppentanz hat keinen zweiten AJS-Wert.");
             return false;
         }
@@ -2500,7 +2516,7 @@ DigiDienst::Antwort DigiDienst::speichereEntwurf(const QString &token, const QSt
 DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf)
 {
     std::vector<int> w1;
-    std::vector<std::vector<int>> weitere; // AJS 3.0 immer eine Zeile, AJS 24 keine bis drei
+    std::vector<std::vector<int>> weitere; // AJS 3.0 eine Zeile, AJS 24 keine bis drei, Vorträge bis zu vier
     QString text;
     if (!leseAjsWerte(f, s.wertungsrichterId, anfrage, &w1, &weitere, &text))
         return fehlerAntwort(422, "werte_ungueltig", text);
@@ -2527,13 +2543,16 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     // AJS 24: Bestätigt heißt dort nur „gewertet“. Die Werte des Tanzes stehen zueinander, deshalb bleiben sie bis zum Absenden änderbar.
     const bool aenderbar = ajsVorgabe(f, s.wertungsrichterId).skating;
     if (!aenderbar && it != m_boegen.end() && it->second.fest.size() == f.startnummern.size() && it->second.werte.size() == 1
-        && it->second.werte2.size() == 1) {
+        && it->second.werte2.size() == weitere.size()) {
         const DigiBogen &alt = it->second;
         fest.resize(f.startnummern.size());
         for (std::size_t i = 0; i < fest.size(); ++i) {
             if (!alt.fest[i])
                 continue;
-            if (alt.werte[0][i] != w1[i] || alt.werte2[0][i] != weitere[0][i])
+            if (alt.werte[0][i] != w1[i] || std::any_of(weitere.begin(), weitere.end(), [&, k = std::size_t(0)](const std::vector<int> &z) mutable {
+                    const std::vector<int> &vorher = alt.werte2[k++];
+                    return i >= vorher.size() || i >= z.size() || vorher[i] != z[i];
+                }))
                 return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
             fest[i] = 1;
         }

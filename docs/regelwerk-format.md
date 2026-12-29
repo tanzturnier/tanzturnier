@@ -63,6 +63,9 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | `endrundePaare`, `endrundeHoechstens` | Zahl | Regelgröße und Höchstzahl der Endrunde |
 | `generalLook` | ja/nein | General Look bis `endrundePaare` Paare möglich |
 | `zwischenrundenHoechstens` | Liste von `{abPaare, hoechstens}`, aufsteigend, optional | Höchstzahl der Zwischenrunden nach Paarzahl. Vorgabe (ohne Feld): ab 0 Paaren 2, ab 49 Paaren 3, ab 97 Paaren 4 – das bisherige Verhalten der TSO-Dateien (seit 2026-12-19 als Daten) |
+| `heats` | Liste, optional (seit 2026-12-29) | Vorschlag für die Heats nach WDSF Rules B.3.5 und E.8.1.4: `formen[]`, `quadratmeterJePaar`, `hoechstens` (Paare je Heat), `hoechstensAb48` (ab der 48er-Runde, fehlt = `hoechstens`), `halbfinale` (Mindestzahl der Heats vor dem Finale), `halbfinaleEinHeatErlaubt`, `einHeatAbQuadratmeter` (erst ab dieser Fläche). Mit `wettbewerbsarten[]` gilt der Eintrag für Arten mit eigenem Ablauf; dann sind `formen` (fehlt = alle), Fläche und Höchstzahl freiwillig, dazu `hoechstensHalbfinale`. `fundstelle` steht im Hinweis. Vorgabe bleiben acht Paare je Heat, die Regel begrenzt nur |
+| `vierTaenze` | `{abPaare, alleTaenzeAb}`, optional (seit 2026-12-29) | Ab `abPaare` Paaren im Turnier tanzen WDSF-Kreuzrunden mit mehr als `alleTaenzeAb` Paaren einen Tanz weniger (E.8.1.1) |
+| `losart` | `{alleTaenzeGleichAb, nichtFormen[]}`, optional (seit 2026-12-29) | Runden ab dieser Paarzahl bekommen als Vorgabe eine Auslosung für alle Tänze (E.8.1.5), außer in `nichtFormen` |
 | `gleichstand` | Objekt, optional | Gleichstand an der Endrundengrenze (TSO F I 6.5.4.4/6.5.4.5, WDSF Rules E.8.1.2): `erweiterungNachZwischenrunde` (Endrunde mit `endrundePaare + 1` nach einer Zwischenrunde erlaubt), `erweiterungBeiVorrundeHoechstens` (ebenso direkt nach der Vorrunde bis zu dieser Paarzahl), `zwischenrundeBeiVorrunde` (Paarzahlen nach der Vorrunde, bei denen statt dessen eine Zwischenrunde folgt), `groesstmoeglicheNachZwischenrunden` (ab so vielen Zwischenrunden die größtmögliche Endrunde), `auswahlVon`/`auswahlBis` (Bereich der Endrundengröße zur Auswahl), `auswahlFormen` (Turnierformen, bei denen der Turnierleiter wählt), `kommentar`. Fehlende Felder haben die Werte der TSO-Dateien. Vorher und nachher gleiche Ergebnisse für 1–200 Paare belegt (Vergleichslauf 2026-12-19) |
 
 ### `regeln.pausen`
@@ -90,6 +93,7 @@ Die Felder `gleichstandPlatzEins`, `ersatzVorBeginn`, `ersatzNachBeginn` und `sc
 | `eigeneAufstiegsberechnung`, `aufstiegstabelle` | Aufstiegsberechnung im Programm; Datei der Tabelle. Derzeit nur Daten, die Vorgabe steht an der Veranstaltung |
 | `wrUnterzahlGenehmigung` | weniger WR als vorgesehen nur mit Genehmigung |
 | `schrittbegrenzung`, `sonderstartVermerk`, `redance`, `liftVermerkDurchWr` | ja/nein |
+| `nurGefuehrteArten` | ja/nein, optional (seit 2026-12-29): Ein Turnier beginnt nur, wenn die Datei seine Wettbewerbsart und Turnierart führt. Ohne den Schalter läuft Unbekanntes wie „Einzel“ |
 | `dqPlatzEndrunde` | `"letzter"` \| `"letzterDerRunde"` \| `"aufruecken"` | DQ-Platzierung: TSO `letzter`; WDSF `letzterDerRunde`; `aufruecken` bildet die alternative HB-1.4-Variante ab |
 
 ### Weitere Felder in `regeln`
@@ -155,6 +159,7 @@ Finale nach Skating, in dem ausgewählte Tänze erst solo und dann in der Gruppe
 | `formen[]`, `startgruppen[]` | In diesen Turnierformen und Startgruppen wird das Finale so vorgeschlagen; sonst nur wählbar |
 | `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze. Die Tanzfolge ergibt sich mit `regeln.ajs.finaleTanzfolge` |
 | `jahr` | optional (seit 2026-12-29): Kalenderjahr der Liste. Findet das Turnier in einem anderen Jahr statt, weist die Rundenermittlung darauf hin |
+| `orte[]` | optional (seit 2026-12-29): `{ort, formen[], folge}`; `folge` nennt je Turnierart die ganze Tanzfolge, der zweite und der vierte Tanz sind solo. Wählbar im Dialog „Solotänze“, vorgewählt nach dem Ort der Veranstaltung |
 | `quelle`, `kommentar` | Herkunft, Erläuterung |
 
 Ohne den Block gibt es die Wahl nicht (`src/kern/solofinale.cpp`).
@@ -251,6 +256,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 - `kreuzschnitt@1` (JMC Solo/Duo, TSO I 60.5): Schnitt am Teiler `zuQualifizieren`, Gleichstehende kommen mit. Parameter `mindestAnteil`, `endrunde` (6), `endrundeBeiGleichstand` (7). Ausgänge `endrunde`, `zwischenrunde`, `endrundeMoeglich`, `entscheidung`.
 - `kreuzmehrheit@1` hat zusätzlich `alleBis`: Bis zu dieser Starterzahl kommen alle weiter (TSO I 17.9).
 - `kreuzmehrheit@1` mit `"mehrheit": "keine"` (seit 2026-12-26, WDSF Synchro und Choreographic): Es zählt die verlangte Kreuzzahl statt der Mehrheit, in denselben Grenzen; Gleichstehende kommen bis zur Höchstzahl mit.
+- `notensumme@1` (seit 2026-12-29, WDSF Team Match, Rules G.2): Summe aller Noten, die kleinste gewinnt, gleiche Summe ergibt einen geteilten Platz.
 - `folge-auf-absteigend@1`: Startfolge nach Startnummern, erste Runde aufsteigend, danach abwechselnd.
 - `wertungen.<name>.gebiete`: Wertungsgebiete, in denen jeder Wertungsrichter Punkte vergibt (ohne `wrGruppen`).
 - Ein Verweis steht als Text (`"auswertung": "kreuzsumme@1"`) oder als Objekt: `{"baustein", "parameter", "status", "durch", "einheit", "kommentar", "fundstellen"}`.
@@ -273,7 +279,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `gleichstand` | nein | Liste von Bausteinen der Facette Gleichstand, in der Reihenfolge der Schritte |
 | `aggregation` | nein | `{ueber: "teilstarter", art: "summe"}` |
 | `jeBegegnung` | nein | ja/nein |
-| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}`; oder `{regeln}` mit einem vollständigen Block wie `regeln.ajs`, der nur für diese Wertung gilt (WDSF-Formation). Dort ist `immerZweiWerte: true` Pflicht: jeder Wertungsrichter gibt in jeder Runde zwei Werte je Vortrag |
+| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}`; oder `{regeln}` mit einem vollständigen Block wie `regeln.ajs`, der nur für diese Wertung gilt (WDSF-Formation). Dort ist `immerZweiWerte: true` Pflicht: jeder Wertungsrichter gibt in jeder Runde dieselbe Zahl von Werten je Vortrag. `werteJeWr.solo` nennt die Zahl (1 bis 5, seit 2026-12-29); `komponenten[].wert` ordnet die Werte zu. Mit `verfahren: "notensumme@1"` (Team Match) gibt es eine Note je Auftritt, alle Noten werden addiert, `rang` ist `niedrigerBesser` |
 | `status`, `kommentar`, `fundstellen` | nein | – |
 
 ### `ablaeufe` (Objekt: Name → Ablauf; Name aus Kleinbuchstaben, Ziffern, Bindestrich)

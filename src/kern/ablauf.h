@@ -355,6 +355,9 @@ std::string paarFehltHindernis(const Turnier &t, int rundenIndex, int startnumme
 bool nimmFehlendesPaarAuf(Turnier &t, int rundenIndex, int startnummer);
 // Andere Reihenfolge der Tänze in dieser Runde (WDSF-Zertifizierung 5.4, 5.12), nur solange
 // nichts gewertet ist. Leer: übernommen, sonst der Grund.
+// In Kreuzrunden der WDSF über fünf Tänze darf einer davon fehlen (Rules E.8.1.1); die Auslosung
+// der Runde entfällt dann.
+bool taenzeDerRundeWaehlbar(const Turnier &t, int rundenIndex);
 std::string setzeTanzfolge(Turnier &t, int rundenIndex, const std::vector<std::string> &taenze);
 // Vier statt fünf Tänze in einer Vor- oder Zwischenrunde (WDSF Rules E.8.1.1: über 60 Paare, die Chairperson
 // wählt, der ausgelassene Tanz wechselt je Runde, ab der 48er-Runde alle fünf). Das Management-Dokument § 3 verlangt

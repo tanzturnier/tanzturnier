@@ -6866,6 +6866,110 @@ Chairperson’s password:</translation>
         <source>%1 ohne %2, entschieden von %3</source>
         <translation>%1 without %2, decided by %3</translation>
     </message>
+    <message>
+        <source>Caribbean Einzeltanz</source>
+        <translation>Caribbean Single Dance</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Duo männlich</source>
+        <translation>Caribbean Shine Duo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Duo weiblich</source>
+        <translation>Caribbean Shine Duo Female</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Solo männlich</source>
+        <translation>Caribbean Shine Solo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Shine Solo weiblich</source>
+        <translation>Caribbean Shine Solo Female</translation>
+    </message>
+    <message>
+        <source>Caribbean Show Dance Solo männlich</source>
+        <translation>Caribbean Show Dance Solo Male</translation>
+    </message>
+    <message>
+        <source>Caribbean Show Dance Solo weiblich</source>
+        <translation>Caribbean Show Dance Solo Female</translation>
+    </message>
+    <message>
+        <source>Folklore Solo weiblich</source>
+        <translation>Folklore Solo Female</translation>
+    </message>
+    <message>
+        <source>Stage Show Dance Solo männlich</source>
+        <translation>Stage Show Dance Solo Male</translation>
+    </message>
+    <message>
+        <source>Stage Show Dance Solo weiblich</source>
+        <translation>Stage Show Dance Solo Female</translation>
+    </message>
+    <message>
+        <source>Stage Solo männlich</source>
+        <translation>Stage Solo Male</translation>
+    </message>
+    <message>
+        <source>Stage Solo weiblich</source>
+        <translation>Stage Solo Female</translation>
+    </message>
+    <message>
+        <source>Street Solo männlich</source>
+        <translation>Street Solo Male</translation>
+    </message>
+    <message>
+        <source>Techno Solo männlich</source>
+        <translation>Techno Solo Male</translation>
+    </message>
+    <message>
+        <source>Electric Boogie Solo männlich</source>
+        <translation>Electric Boogie Solo Male</translation>
+    </message>
+    <message>
+        <source>Street Solo weiblich</source>
+        <translation>Street Solo Female</translation>
+    </message>
+    <message>
+        <source>Techno Solo weiblich</source>
+        <translation>Techno Solo Female</translation>
+    </message>
+    <message>
+        <source>Electric Boogie Solo weiblich</source>
+        <translation>Electric Boogie Solo Female</translation>
+    </message>
+    <message>
+        <source>In einer großen Vorrunde darf höchstens ein Tanz ausfallen.</source>
+        <translation>In a large preliminary round at most one dance may be left out.</translation>
+    </message>
+    <message>
+        <source>Noten je Auftritt addiert, die kleinste Summe gewinnt%1</source>
+        <translation>Marks per performance added up, the lowest total wins%1</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1 führt im Regelwerk die Turnierart %2 nicht</source>
+        <translation>Competition type %1 does not include the discipline %2 in the rules</translation>
+    </message>
+    <message>
+        <source>Notensumme (WDSF Team Match)</source>
+        <translation>Sum of marks (WDSF Team Match)</translation>
+    </message>
+    <message>
+        <source>Offene Noten 1 bis 3 in halben Schritten, alle addiert, die kleinste Summe gewinnt (WDSF Rules G.2)</source>
+        <translation>Open marks 1 to 3 in half steps, all added up, the lowest total wins (WDSF Rules G.2)</translation>
+    </message>
+    <message>
+        <source>Ein Halbfinale in einem Heat ist bei dieser Turnierform erst ab %1 m² Fläche erlaubt (%2).</source>
+        <translation>For this type of competition a semi-final in one heat is only allowed on a floor of at least %1 m² (%2).</translation>
+    </message>
+    <message>
+        <source>Das Halbfinale wird bei dieser Turnierform in mindestens %1 Heats getanzt (%2).</source>
+        <translation>For this type of competition the semi-final is danced in at least %1 heats (%2).</translation>
+    </message>
+    <message>
+        <source>Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).</source>
+        <translation>For this type of competition, round size and floor at most %1 dance per heat (%2).</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11545,8 +11649,8 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Omit a Dance</translation>
     </message>
     <message>
-        <source>In frühen Runden mit mehr als 60 Paaren kann die Chairperson einen Tanz weglassen. Das gilt nur für diese Runde, die nächste hat wieder alle Tänze. Tanz und Entscheidung stehen im Turnierbericht.</source>
-        <translation>In early rounds with more than 60 couples the chairperson may omit one dance. This applies to this round only; the next one has all dances again. The dance and the decision appear in the competition report.</translation>
+        <source>Bei mehr als 60 Paaren sind bis vor der 48er-Runde vier Tänze vorgesehen (WDSF Rules E.8.1.1). Das Programm schlägt vor, welcher wegfällt, die Chairperson entscheidet. Die Wahl gilt nur für diese Runde und steht im Turnierbericht.</source>
+        <translation>With more than 60 couples, four dances are provided for until the round of 48 (WDSF Rules E.8.1.1). The program suggests which one is omitted; the chairperson decides. The choice applies to this round only and appears in the competition report.</translation>
     </message>
     <message>
         <source>Alle Tänze tanzen</source>
@@ -11581,8 +11685,28 @@ Wirklich ändern?</source>
 Really change?</translation>
     </message>
     <message>
+        <source>Ohne %1 (Vorschlag), entscheiden …</source>
+        <translation>Without %1 (Suggestion), Decide …</translation>
+    </message>
+    <message>
         <source>Ohne %1, ändern …</source>
         <translation>Without %1, Change …</translation>
+    </message>
+    <message>
+        <source>Eigene Auswahl</source>
+        <translation>Own selection</translation>
+    </message>
+    <message>
+        <source>Tanzfolge des Grand Slams in:</source>
+        <translation>Dance order of the Grand Slam in:</translation>
+    </message>
+    <message>
+        <source>Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Grand Slams haben je Ort eine eigene Tanzfolge: unter „Solotänze …“ den Ort wählen.</source>
+        <translation>The solo dances of the World Open and the championships are preset. Grand Slams have their own dance order for each venue: choose the venue under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Noten %1 bis %2, die kleinste Summe gewinnt</source>
+        <translation>Marks %1 to %2, the lowest total wins</translation>
     </message>
 </context>
 <context>
@@ -12154,6 +12278,14 @@ Really change?</translation>
     <message>
         <source>%1: Platz %2</source>
         <translation>%1: place %2</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter gibt für jeden Auftritt eine Note, die Noten werden addiert. Die kleinste Summe gewinnt.</source>
+        <translation>Each adjudicator gives one mark for each performance, and the marks are added up. The lowest total wins.</translation>
+    </message>
+    <message>
+        <source>Festlegung vollständig: Notensumme.</source>
+        <translation>Settings complete: sum of marks.</translation>
     </message>
 </context>
 <context>
@@ -31206,20 +31338,9 @@ Download from the WDSF anyway?</translation>
         <source>%1 nicht übernommen: %2</source>
         <translation>%1 not imported: %2</translation>
     </message>
-    <message numerus="yes">
-        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.</source>
-        <translation>
-            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
-            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>
         <translation>%1 %2: the competition has %3 rounds here, the WDSF only %4; the rounds stay as they are.</translation>
-    </message>
-    <message>
-        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
-        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
     </message>
     <message>
         <source>Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen.</source>
@@ -31420,6 +31541,17 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Runde %1: Das Regelwerk des Turniers kennt die absolute Wertung „%2“ nicht; ab hier nicht übernommen.</source>
         <translation>Round %1: the competition’s rule set does not know the absolute judging method “%2”; nothing taken over from here on.</translation>
+    </message>
+    <message>
+        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt. Bitte Wettbewerbs- und Turnierart in den Turnierdaten wählen, vorher beginnt das Turnier nicht.</source>
+        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name. Please choose the competition type and discipline in the competition details; the competition cannot start before that.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Ob weiblich oder männlich, geht aus den Daten nicht hervor; bitte die Wettbewerbsart in den Turnierdaten wählen.</source>
+        <translation>
+            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The data do not say whether it is female or male; please choose the competition type in the competition details.</numerusform>
+            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The data do not say whether they are female or male; please choose the competition type in the competition details.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -246,7 +246,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                 QStringList namen;
                 for (const std::string &tanz : ohne)
                     namen << tanzName(tanz);
-                entscheidung << (r.tanzwahlVon.empty() ? tx("Ohne %1.").arg(namen.join(QStringLiteral(", ")))
+                entscheidung << (r.tanzwahlVon.empty() ? tx("Ohne %1, Entscheidung der Chairperson nicht eingetragen.").arg(namen.join(QStringLiteral(", ")))
                                                        : tx("Ohne %1, entschieden von %2.").arg(namen.join(QStringLiteral(", ")), q(r.tanzwahlVon)));
             }
         if (!r.schnittBegruendung.empty())

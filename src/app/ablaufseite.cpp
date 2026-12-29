@@ -986,8 +986,10 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze")});
     m_losart->setToolTip(tr("Wie die Gruppen gebildet werden"));
     connect(m_losart, &QComboBox::activated, this, [this](int i) {
-        if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
-            t->losart = static_cast<Losart>(i);
+        const Losart wahl = static_cast<Losart>(i);
+        if (Turnier *t = turnier(); t && runde() && losartDerRunde(*t, *runde(), regelnDesTurniers(*m_k.v, *t)) != wahl) {
+            t->losart = wahl;
+            t->losartGewaehlt = true;
             geaendert();
         }
     });
@@ -1790,7 +1792,7 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
                         grund = x.grund;
                 setzeAjsAbzug(*a, tz, nr, ajsAbzug(stand, tz, nr), grund);
             } else if (const AjsEintrag *e = ajsWertung(stand, tz, nr, id)) {
-                setzeAjsWerte(*a, tz, nr, id, {e->wert1, e->wert2, e->wert3, e->wert4});
+                setzeAjsWerte(*a, tz, nr, id, {e->wert1, e->wert2, e->wert3, e->wert4, e->wert5});
             }
         }
         geaendert();
@@ -1809,7 +1811,7 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
             return std::equal(a.begin(), a.end(), b.begin(), b.end(), [&](const auto &x, const auto &y) { return wert(x) == wert(y); });
         };
         if (!gleich(neu.wertungen, beginn.wertungen,
-                    [](const AjsEintrag &e) { return std::tuple(e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4); })
+                    [](const AjsEintrag &e) { return std::tuple(e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4, e.wert5); })
             || !gleich(neu.abzuege, beginn.abzuege, [](const AjsAbzug &a) { return std::tuple(a.tanz, a.startnummer, a.tausendstel, a.grund); }))
             for (int id : effektiveWertungsrichter(*t, t->runden[static_cast<std::size_t>(ri)]))
                 if (!chairFreigabe(this, *m_k.v, *t, t->runden[static_cast<std::size_t>(ri)], id)) {
@@ -3695,8 +3697,8 @@ void AblaufSeite::waehleWeggelassenenTanz()
     QDialog d(this);
     d.setWindowTitle(tr("Tanz weglassen"));
     auto *l = new QVBoxLayout(&d);
-    auto *text = new QLabel(tr("In frühen Runden mit mehr als 60 Paaren kann die Chairperson einen Tanz weglassen. Das gilt nur für diese Runde, "
-                               "die nächste hat wieder alle Tänze. Tanz und Entscheidung stehen im Turnierbericht."),
+    auto *text = new QLabel(tr("Bei mehr als 60 Paaren sind bis vor der 48er-Runde vier Tänze vorgesehen (WDSF Rules E.8.1.1). Das Programm schlägt vor, "
+                               "welcher wegfällt, die Chairperson entscheidet. Die Wahl gilt nur für diese Runde und steht im Turnierbericht."),
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
@@ -3802,6 +3804,31 @@ void AblaufSeite::waehleSolotaenze()
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
+    // Grand Slams tanzen an jedem Ort eine andere Folge; vorgewählt ist der Ort der Veranstaltung.
+    const auto folgen = solofolgenDerOrte(*t, regelnDesTurniers(*m_k.v, *t));
+    QComboBox *ort = nullptr;
+    if (!folgen.empty()) {
+        ort = new QComboBox(&d);
+        ort->setObjectName(QStringLiteral("solofolgeOrt"));
+        ort->addItem(tr("Eigene Auswahl"));
+        for (const Solofolge &f : folgen) {
+            QStringList l;
+            for (const std::string &tanz : f.taenze)
+                l << (std::find(f.solo.begin(), f.solo.end(), tanz) != f.solo.end() ? tr("%1 (solo)") : QStringLiteral("%1")).arg(anzeigeTanz(tanz));
+            ort->addItem(qs(f.ort));
+            ort->setItemData(ort->count() - 1, l.join(QStringLiteral(", ")), Qt::ToolTipRole);
+        }
+        auto *lo = new QHBoxLayout;
+        auto *lt = new QLabel(tr("Tanzfolge des Grand Slams in:"), &d);
+        lt->setBuddy(ort);
+        lo->addWidget(lt);
+        lo->addWidget(ort, 1);
+        l->addLayout(lo);
+        auto *folgetext = new QLabel(&d);
+        folgetext->setWordWrap(true);
+        l->addWidget(folgetext);
+        connect(ort, &QComboBox::currentIndexChanged, folgetext, [ort, folgetext](int i) { folgetext->setText(ort->itemData(i, Qt::ToolTipRole).toString()); });
+    }
     std::vector<QCheckBox *> kaesten;
     const auto taenze = effektiveTaenze(*t, *r);
     for (std::size_t i = 0; i < taenze.size(); ++i) {
@@ -3810,6 +3837,13 @@ void AblaufSeite::waehleSolotaenze()
         l->addWidget(k);
         kaesten.push_back(k);
     }
+    if (ort) {
+        connect(ort, &QComboBox::currentIndexChanged, &d, [kaesten](int i) {
+            for (QCheckBox *k : kaesten)
+                k->setEnabled(i == 0);
+        });
+        ort->setCurrentIndex(solofolgeFuerOrt(folgen, m_k.v->turnierstaette.ort) + 1);
+    }
     auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
@@ -3817,21 +3851,23 @@ void AblaufSeite::waehleSolotaenze()
     if (!fuehreAus(d))
         return;
     std::vector<std::string> neu;
-    for (std::size_t i = 0; i < kaesten.size(); ++i)
-        if (kaesten[i]->isChecked())
-            neu.push_back(taenze[i]);
     Turnier *nt = turnier();
     std::string fehler;
-    bool gleich = nt && runde();
+    const Solofolge *folge = ort && ort->currentIndex() > 0 ? &folgen[static_cast<std::size_t>(ort->currentIndex() - 1)] : nullptr;
+    for (std::size_t i = 0; i < kaesten.size(); ++i)
+        if (folge ? std::find(folge->solo.begin(), folge->solo.end(), taenze[i]) != folge->solo.end() : kaesten[i]->isChecked())
+            neu.push_back(taenze[i]);
+    bool gleich = nt && runde() && (!folge || folge->taenze == taenze);
     for (std::size_t i = 0; gleich && i < kaesten.size(); ++i)
-        gleich = kaesten[i]->isChecked() == istSoloauftritt(*nt, *runde(), static_cast<int>(i));
+        gleich = (std::find(neu.begin(), neu.end(), taenze[i]) != neu.end()) == istSoloauftritt(*nt, *runde(), static_cast<int>(i));
     if (gleich)
         return;
     if (nt && runde() && hatAuslosung(*runde())
         && !frage(tr("Solotänze"), tr("Die Startfolge der Solotänze ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits "
                                       "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ändern?"), tr("Ändern")))
         return;
-    if (!nt || !setzeSolotaenze(*nt, nt->ablauf.runde, neu, regelnDesTurniers(*m_k.v, *nt), &fehler)) {
+    if (!nt || !(folge ? setzeSolofolge(*nt, nt->ablauf.runde, *folge, regelnDesTurniers(*m_k.v, *nt), &fehler)
+                       : setzeSolotaenze(*nt, nt->ablauf.runde, neu, regelnDesTurniers(*m_k.v, *nt), &fehler))) {
         QMessageBox::warning(this, tr("Solotänze"), kernText(fehler));
         return;
     }
@@ -3878,7 +3914,9 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(antretendePaare(*r), QStringLiteral(", "))));
     // Der weggelassene Tanz steht auf dem Knopf: So bleibt er auch nach der Auslosung im Blick.
     const std::vector<std::string> ohne = weggelasseneTaenze(*t, *r);
-    m_tanzWeglassen->setText(ohne.empty() ? tr("Tanz weglassen …") : tr("Ohne %1, ändern …").arg(anzeigeTanz(ohne.front())));
+    m_tanzWeglassen->setText(ohne.empty()             ? tr("Tanz weglassen …")
+                             : r->tanzwahlVon.empty() ? tr("Ohne %1 (Vorschlag), entscheiden …").arg(anzeigeTanz(ohne.front()))
+                                                      : tr("Ohne %1, ändern …").arg(anzeigeTanz(ohne.front())));
     m_vorgabe->setEnabled(kreuz);
     m_vorgabe->setValue(r->zuQualifizieren);
     m_eingabeart->clear();
@@ -3915,7 +3953,7 @@ void AblaufSeite::fuelleRundenermittlung()
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
     if (verbandDesTurniers(*t) == Verband::WDSF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
-    m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
+    m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
     m_losen->setVisible(losbar);
     m_folge->setVisible(vortrag || solo);
     m_folge->setToolTip(solo ? tr("Startfolge jedes Solotanzes von Hand eintragen oder ändern")
@@ -3944,8 +3982,11 @@ void AblaufSeite::fuelleRundenermittlung()
         los = grossesHtml(zeilen.join(QStringLiteral("<br>")));
         // Für diese Turnierformen liegt keine Liste der Solotänze vor (Handbook 4.2: Grand Slam eigene Liste).
         if (solo && ajs && (t->turnierform.find("Grand Slam") != std::string::npos || t->turnierform.find("Grand Prix") != std::string::npos))
-            los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
-                                                      "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.").toHtmlEscaped());
+            los += QStringLiteral("<p>%1</p>").arg((solofolgenDerOrte(*t, regeln).empty()
+                                                        ? tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
+                                                             "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.")
+                                                        : tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Grand Slams haben je Ort "
+                                                             "eine eigene Tanzfolge: unter „Solotänze …“ den Ort wählen.")).toHtmlEscaped());
         else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_k.v->datumVon : t->datum) : 0)
             los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
                                                       "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
@@ -3953,7 +3994,9 @@ void AblaufSeite::fuelleRundenermittlung()
             los += solofolgenGelost(*t, *r) ? solofolgenHtml(*t, *r)
                                             : fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."));
     } else if (!gelost) {
-        // leer: Dass die Auslosung fehlt, steht neben „Weiter“.
+        // Dass die Auslosung fehlt, steht neben „Weiter“.
+        if (const std::string h = heathinweis(*m_k.v, *t, t->ablauf.runde, m_gruppen->value()); !h.empty())
+            los = QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped());
     } else {
         if (!auslosungPasst(*t, *r))
             los = fehlerText(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben."));
@@ -4126,7 +4169,7 @@ bool AblaufSeite::lose(int gruppen, int ri)
     if (solo)
         loseSolofolgen(*t, *r, startwert, jetzt());
     else
-        loseRunde(*t, *r, losartDesTurniers(*t), gruppen, startwert, jetzt());
+        loseRunde(*t, *r, losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t)), gruppen, startwert, jetzt());
     geaendert();
     fuelleRundenermittlung();
     aktualisiereStatus();
@@ -4757,6 +4800,8 @@ QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const
     }
     const auto richter = richterDerRunde(v, t, r);
     const auto &ids = effektiveWertungsrichter(t, r);
+    if (ajsNotensumme(r.ajs.regeln))
+        return tr("Noten %1 bis %2, die kleinste Summe gewinnt").arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin, r.ajs.regeln)), anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax, r.ajs.regeln)));
     QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))
                                          : tr("Toleranz noch nicht gewählt")};
     for (std::size_t g = 0; g < r.ajs.gruppen.size() && g < r.ajs.regeln.gruppen.size(); ++g) {

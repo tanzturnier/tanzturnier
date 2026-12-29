@@ -108,9 +108,9 @@ Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwis
 
 ## Einen Tanz weglassen (WDSF)
 
-Bei WDSF-Turnieren mit mehr als 60 Paaren kann die Chairperson in frühen Runden einen der fünf Tänze weglassen. Klicken Sie beim Festlegen der Runde auf „Tanz weglassen …“, wählen Sie den Tanz und prüfen Sie, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. Die nächste Runde hat wieder alle fünf Tänze.
+Bei WDSF-Turnieren mit mehr als 60 Paaren werden bis vor der 48er-Runde nur vier der fünf Tänze getanzt. Welcher wegfällt, entscheidet die Chairperson; das Programm trägt einen Vorschlag ein. Klicken Sie beim Festlegen der Runde auf „Ohne … (Vorschlag), entscheiden …“, wählen Sie den Tanz oder alle fünf und prüfen Sie, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. In der nächsten Runde fällt ein anderer Tanz weg, ab der 48er-Runde sind es wieder alle fünf.
 
-Am besten geschieht das vor dem Auslosen und Drucken. Später bleiben die Gruppen der übrigen Tänze zwar gleich, gedruckte Zettel gelten aber nicht mehr. Sobald etwas gewertet ist, geht es nicht mehr. Ein Hinweis im Fenster sperrt nicht: Er erscheint, wenn die Wahl von der Regel der WDSF abweicht, etwa weil derselbe Tanz schon in der Runde davor fehlte.
+Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, die je Tanz gelost sind, neu gelost werden, und gedruckte Zettel gelten nicht mehr. Sobald etwas gewertet ist, geht es nicht mehr. Ein Hinweis im Fenster sperrt nicht: Er erscheint, wenn die Wahl von der Regel der WDSF abweicht, etwa weil derselbe Tanz schon in der Runde davor fehlte.
 
 ## Wertungen erfassen
 

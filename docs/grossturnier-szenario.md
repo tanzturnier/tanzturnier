@@ -93,7 +93,7 @@ In den automatischen Szenarien steht eine PDF-Datei für den Drucker: Lässt sie
 
 Dazu spielt G9 alle 75 Turniere bis zur Endrunde und vergleicht den gespeicherten mit dem laufenden Stand.
 
-Zu S7: Die WDSF Competition Rules (E.8.1.1) sehen über 60 Paaren vier Tänze in den frühen Runden vor. Die Chairperson wählt, der ausgelassene Tanz wechselt je Runde, ab der Runde mit 48 Paaren sind es alle fünf. Das WDSF-Dokument zum Turniermanagement (§ 3) verlangt dagegen bei Ranglistenturnieren immer alle fünf Tänze; die Rules sind jünger. Das Programm streicht deshalb nie von selbst: Ohne Entscheidung der Chairperson werden alle fünf getanzt. Weicht sie von E.8.1.1 ab (höchstens 60 Paare, ab der 48er-Runde, zweimal derselbe Tanz), weist es darauf hin und sperrt nicht. In der TSO fand sich keine solche Regel, bei DTV-Turnieren gibt es die Wahl nicht.
+Zu S7: Die WDSF Competition Rules (E.8.1.1) sehen über 60 Paaren vier Tänze in den frühen Runden vor. Die Chairperson wählt, der ausgelassene Tanz wechselt je Runde, ab der Runde mit 48 Paaren sind es alle fünf. Das WDSF-Dokument zum Turniermanagement (§ 3) verlangt dagegen bei Ranglistenturnieren immer alle fünf Tänze; die Rules sind jünger. Das Programm folgt den Rules und schlägt je Runde vor, welcher Tanz wegfällt; die Chairperson bestätigt den Vorschlag, wählt einen anderen Tanz oder alle fünf. Ohne ihre Entscheidung steht im Turnierbericht, dass sie nicht eingetragen ist. Weicht sie von E.8.1.1 ab (höchstens 60 Paare, ab der 48er-Runde, zweimal derselbe Tanz), weist es darauf hin und sperrt nicht. In der TSO fand sich keine solche Regel, bei DTV-Turnieren gibt es die Wahl nicht.
 
 ### Zusammentreffen
 
