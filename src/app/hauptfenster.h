@@ -65,6 +65,7 @@ class DiagnoseAnbindung;
 class Netzbetrieb;
 class LiveExport;
 class TvLiveExport;
+class FeedAusgabe;
 class OnlineSender;
 struct GesicherteEingabe;
 
@@ -411,6 +412,7 @@ private:
     void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
     TvLiveExport *m_tvExport = nullptr; // Dateien für die Fernsehgrafik, ebenso
+    FeedAusgabe *m_feed = nullptr, *m_feedRegie = nullptr; // Ergebnisdaten, öffentlich und vorab für die Regie
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;

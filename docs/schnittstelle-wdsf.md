@@ -459,7 +459,12 @@ Annahmen, die Wiki und OpenAPI nicht klären und die ein Versuch gegen die echte
 6. Disqualifizierte: Die WDSF löscht mit dem Status Platz und Wertungen. Wie sie dort trotzdem geführt oder platziert werden, ist unklar.
 7. Lift („L“) und Ausfall in der Endrunde kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet. In Kreuzrunden und bei absoluter Wertung fehlen die Wertungen der nicht getanzten Tänze.
 8. „Withdrawn“ steht nur in der Wiki, nicht im OpenAPI-Dokument.
-9. Ob das Hochladen einen bestimmten Status des Wettbewerbs voraussetzt (etwa InProgress), ist nicht beschrieben. Das Programm setzt und prüft ihn nicht; lehnt die WDSF deshalb ab, steht ihr Grund im Bericht.
+9. **Zahl der Wertungsrichter:** Nach Erfahrung aus der Praxis nimmt die WDSF innerhalb eines Turniers keine wechselnde Zahl an. Wiki und OpenAPI sagen dazu nichts; die Fehler 8008 („The number of submitted scores is invalid.“) und 3014 („The adjudicators panel is not valid.“) haben keine beschriebenen Bedingungen. Das Programm hält die Zahl deshalb fest (seit 2026-12-29): Wer ohne Ersatz ausfällt, bleibt gemeldet, auch als Offizieller.
+   - Absolute Wertung: Für ihn geht in jedem Tanz der Runde 0 hinaus. Belegt ist, dass 0 „not scored“ heißt und nicht mitzählt (Wiki, Scoring-methods); das Ergebnis ist dasselbe wie im Programm. Beim Übernehmen gilt umgekehrt als ausgefallen, wer in einer Runde nur Nullen hat.
+   - Kreuzrunden: Ohne Kreuz gibt es keinen Eintrag, bei gesetzten Paaren steht `set: true` auch von ihm.
+   - Endrunde nach Plätzen: Seine Plätze fehlen. Ob die WDSF das annimmt, ist offen; einen Wert für „kein Platz“ beschreibt sie nicht.
+   - Wer schon vor der ersten gesendeten Runde ausfiel, zählt nicht dazu, die Zahl ist dann von Anfang an kleiner.
+10. Ob das Hochladen einen bestimmten Status des Wettbewerbs voraussetzt (etwa InProgress), ist nicht beschrieben. Das Programm setzt und prüft ihn nicht; lehnt die WDSF deshalb ab, steht ihr Grund im Bericht.
 
 Beim Bauen geändert, auch fürs Übernehmen: Eine Runde nach absoluter Wertung richtet sich jetzt nach dem Rundennamen der WDSF (F = Endrunde), auch wenn der Rundenplan des Programms für diese Paarzahl etwas anderes vorsieht. Vorher wurde eine Formations-Endrunde ohne Vorrunde als Vorrunde angelegt.
 
