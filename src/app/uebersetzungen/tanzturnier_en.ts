@@ -15880,6 +15880,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Die Offiziellen stehen bei der WDSF. Bitte später „WDSF: Offizielle herunterladen …“ ausführen, bevor Ergebnisse hochgeladen werden.</source>
         <translation>The officials are registered with the WDSF. Please run “WDSF: download officials …” later, before results are uploaded.</translation>
     </message>
+    <message>
+        <source>Buchstabe auf dem Knopf</source>
+        <translation>Letter on the button</translation>
+    </message>
+    <message>
+        <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
+        <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -25896,10 +25904,6 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <translation>Put graphic into the preview</translation>
     </message>
     <message>
-        <source>In die Vorschau legen (%1)</source>
-        <translation>Put into preview (%1)</translation>
-    </message>
-    <message>
         <source>Auf Sendung</source>
         <translation>On air</translation>
     </message>
@@ -26589,6 +26593,183 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Seite</source>
         <translation>Page</translation>
+    </message>
+    <message>
+        <source>&amp;Vorschau-Modus</source>
+        <translation>Pre&amp;view mode</translation>
+    </message>
+    <message>
+        <source>Mit Haken legen Knöpfe und Tasten eine Einblendung erst in die Vorschau, „Auf Sendung“ zeigt sie.
+Ohne Haken blenden sie direkt ein und beim zweiten Druck wieder aus.</source>
+        <translation>When ticked, buttons and keys put a graphic into the preview first and “On air” shows it.
+When not ticked, they show it directly and hide it again on the second press.</translation>
+    </message>
+    <message>
+        <source>Tasten&amp;kürzel …</source>
+        <translation>Shortc&amp;uts …</translation>
+    </message>
+    <message>
+        <source>Eigene Tasten für die Einblendungen festlegen</source>
+        <translation>Choose your own keys for the graphics</translation>
+    </message>
+    <message>
+        <source>„%1“ ist gerade nicht verfügbar: %2</source>
+        <translation>“%1” is not available right now: %2</translation>
+    </message>
+    <message>
+        <source>Dazu gibt es noch nichts zu zeigen.</source>
+        <translation>There is nothing to show for this yet.</translation>
+    </message>
+    <message>
+        <source>Auswahl übernehmen</source>
+        <translation>Apply selection</translation>
+    </message>
+    <message>
+        <source>Zeigt, was links inzwischen gewählt ist, zum Beispiel das nächste Paar (%1)</source>
+        <translation>Shows what is now selected on the left, for example the next couple (%1)</translation>
+    </message>
+    <message>
+        <source>Einblendung ein- und ausblenden</source>
+        <translation>Show and hide graphic</translation>
+    </message>
+    <message>
+        <source>In die Vorschau legen</source>
+        <translation>Put into preview</translation>
+    </message>
+    <message>
+        <source>Ein- und ausblenden</source>
+        <translation>Show and hide</translation>
+    </message>
+    <message>
+        <source>Startnummer %1, mit Eingabe auf Sendung</source>
+        <translation>Number %1, press Enter to put on air</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Videotastendialog</name>
+    <message>
+        <source>T</source>
+        <comment>Taste für Tanz</comment>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>P</source>
+        <comment>Taste für Paar</comment>
+        <translation>C</translation>
+    </message>
+    <message>
+        <source>O</source>
+        <comment>Taste für Offizielle</comment>
+        <translation>O</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <comment>Taste für Einteilung</comment>
+        <translation>H</translation>
+    </message>
+    <message>
+        <source>Q</source>
+        <comment>Taste für Qualifizierte</comment>
+        <translation>Q</translation>
+    </message>
+    <message>
+        <source>A</source>
+        <comment>Taste für Ausgeschiedene</comment>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <comment>Taste für Ergebnis</comment>
+        <translation>R</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <comment>Taste für Wertung</comment>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <comment>Taste für Siegerehrung</comment>
+        <translation>P</translation>
+    </message>
+    <message>
+        <source>Shift+P</source>
+        <comment>Taste für Pause</comment>
+        <translation>B</translation>
+    </message>
+    <message>
+        <source>I</source>
+        <comment>Taste für Infotext</comment>
+        <translation>I</translation>
+    </message>
+    <message>
+        <source>U</source>
+        <comment>Taste für Uhr</comment>
+        <translation>L</translation>
+    </message>
+    <message>
+        <source>Shift+E</source>
+        <comment>Taste für Eröffnung</comment>
+        <translation>Shift+O</translation>
+    </message>
+    <message>
+        <source>Shift+W</source>
+        <comment>Taste für Wertungsgericht</comment>
+        <translation>A</translation>
+    </message>
+    <message>
+        <source>Z</source>
+        <comment>Taste für Zwischenstand</comment>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>D</source>
+        <comment>Taste für Podest</comment>
+        <translation>Shift+P</translation>
+    </message>
+    <message>
+        <source>Shift+Z</source>
+        <comment>Taste für Zeitplan</comment>
+        <translation>T</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <comment>Taste für Als Nächstes</comment>
+        <translation>U</translation>
+    </message>
+    <message>
+        <source>K</source>
+        <comment>Taste für Kiss and Cry</comment>
+        <translation>K</translation>
+    </message>
+    <message>
+        <source>Shift+T</source>
+        <comment>Taste für Punkte im Tanz</comment>
+        <translation>Shift+D</translation>
+    </message>
+    <message>
+        <source>„%1“ braucht das Programm selbst. Bitte für „%2“ eine andere Taste wählen.</source>
+        <translation>“%1” is used by the program itself. Please choose another key for “%2”.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist doppelt belegt: %2 und %3.</source>
+        <translation>“%1” is assigned twice: %2 and %3.</translation>
+    </message>
+    <message>
+        <source>Tastenkürzel der Einblendungen</source>
+        <translation>Shortcuts for the graphics</translation>
+    </message>
+    <message>
+        <source>In ein Feld klicken und die gewünschte Taste drücken, auch zusammen mit Umschalt. Ein leeres Feld heißt: keine Taste. Die Belegung gilt nur an diesem Rechner.</source>
+        <translation>Click into a field and press the key you want, also together with Shift. An empty field means no key. The keys apply to this computer only.</translation>
+    </message>
+    <message>
+        <source>&amp;Vorgabe</source>
+        <translation>&amp;Defaults</translation>
+    </message>
+    <message>
+        <source>Alle Tasten auf die mitgelieferte Belegung zurücksetzen</source>
+        <translation>Reset all keys to the built-in assignment</translation>
     </message>
 </context>
 <context>

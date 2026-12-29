@@ -4123,6 +4123,7 @@ QString Hauptfenster::tastenkuerzelText() const
     html += tr("<h3>Weitere</h3>") + QStringLiteral("<table>")
             + zeile(tr("Eingabe"), tr("Veranstaltungsliste: gewählte Veranstaltung öffnen"))
             + zeile(tr("Pfeil nach unten"), tr("Check-in: vom Suchfeld in die Trefferliste"))
+            + zeile(tr("Buchstabe auf dem Knopf"), tr("Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“"))
             + zeile(tr("Esc"), tr("Videoausgabe: Vollbild-Ausgabe schließen"))
 #ifndef Q_OS_MACOS
             + zeile(strgPlus() + QStringLiteral("F1"), tr("Problem melden, auch wenn gerade ein Dialog offen ist"))

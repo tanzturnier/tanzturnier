@@ -202,7 +202,10 @@ function zeige(o) {
   const bilder = $('bilder');
   if (!bilder.children.length)
     for (const [name, text] of o.bilder) baue(bilder, 'button', text, () => befehl('vorschau/' + name)).dataset.bild = name;
+  const fehlt = Object.fromEntries(o.bilder.map(([name, , grund]) => [name, grund]));
   for (const k of bilder.children) {
+    k.disabled = !!fehlt[k.dataset.bild] && k.dataset.bild !== o.vorschau.bild;
+    k.title = fehlt[k.dataset.bild] || '';
     k.classList.toggle('vorschau', k.dataset.bild === o.vorschau.bild);
     k.classList.toggle('sendung', k.dataset.bild === o.sendung.bild);
     k.setAttribute('aria-pressed', k.dataset.bild === o.vorschau.bild);
@@ -255,7 +258,7 @@ $('nummernform').onsubmit = e => { e.preventDefault(); if ($('nummer').value) be
 $('infoform').onsubmit = e => { e.preventDefault(); befehl('infotext', { zeile1: $('zeile1').value, zeile2: $('zeile2').value }); };
 $('pauseform').onsubmit = e => { e.preventDefault(); befehl('pause', { minuten: $('minuten').value || 0 }); };
 
-// Dieselben Tasten wie im Steuerfenster. Die F-Tasten gehören dem Browser.
+// Senden, Ausblenden, Blättern und Startnummer wie im Steuerfenster; Kürzel je Einblendung gibt es hier nicht.
 addEventListener('keydown', e => {
   const strg = e.ctrlKey || e.metaKey;
   if (strg && e.key === 'Enter') {

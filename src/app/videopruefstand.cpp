@@ -5,6 +5,7 @@
 // Fernsehgrafik ab. Es gibt nur erfundene Beispieldaten.
 #include "videoausgabe.h"
 #include "videofernsteuerung.h"
+#include "videotasten.h"
 
 #include "demo.h"
 #include "daten/regelwerkdatei.h"
@@ -74,6 +75,7 @@ public:
 
 private:
     void neu(const QJsonObject &farben);
+    void oeffne(); // Steuerfenster neu, Einstellungen bleiben
     bool lage(const QString &name, QString *grund);
     bool ajs(bool zehn, QString *grund);
     QJsonObject stand() const;
@@ -104,7 +106,15 @@ void Pruefstand::neu(const QJsonObject &farben)
     m_gemerkt.clear();
     m_frage.clear();
     m_fragen = 0;
+    oeffne();
+}
+
+void Pruefstand::oeffne()
+{
+    m_fern.reset();
+    m_st.reset();
     m_st = std::make_unique<VideoSteuerung>(*m_v);
+    m_st->setzeVorschaumodus(true); // Vorgabe der Szenarien, Befehl „vorschaumodus“ schaltet um
     m_st->setAttribute(Qt::WA_DontShowOnScreen);
     m_st->show();
     m_st->setzeTurnier(0);
@@ -533,6 +543,11 @@ QJsonObject Pruefstand::stand() const
         return l ? l->text() : QString();
     };
     const auto *test = m_st->findChild<QPushButton *>(QStringLiteral("videotestbild"));
+    QJsonObject gesperrt;
+    for (const Videobild b : videoknopfbilder())
+        for (const auto *k : m_st->findChildren<QPushButton *>())
+            if (k->accessibleName() == videobildName(b) && !k->isEnabled())
+                gesperrt.insert(videobildName(b), k->toolTip());
     QJsonArray feld;
     for (int nr : m_v->turniere.at(0).runden.back().startnummern)
         feld << nr;
@@ -555,6 +570,7 @@ QJsonObject Pruefstand::stand() const
             {"sendetitel", text("videosendetitel")},
             {"balken", m_st->sendegestaltung().balkenVon.name()},
             {"frage", m_frage},
+            {"gesperrt", gesperrt},
             {"fragen", m_fragen}};
 }
 
@@ -583,6 +599,16 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         neu(o.value("gestaltung").toObject());
     if (!m_st)
         return fehler(QStringLiteral("Zuerst „neu“."));
+    if (was == QLatin1String("belege")) { // wie der Tastendialog, danach das Fenster frisch geöffnet
+        Videotasten tasten = ladeVideotasten();
+        for (const Videobild b : videoknopfbilder())
+            if (videobildName(b) == wert)
+                tasten.insert(b, QKeySequence(o.value("taste").toString(), QKeySequence::PortableText));
+        if (const QString grund = videotastenfehler(tasten); !grund.isEmpty())
+            return fehler(grund);
+        speichereVideotasten(tasten);
+        oeffne();
+    }
     VideoSteuerung &st = *m_st;
 
     const auto szene = [&](const QString &name) {
@@ -604,7 +630,7 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         return b.save(o.value("datei").toString());
     };
 
-    if (was == QLatin1String("neu") || was == QLatin1String("stand")) {
+    if (was == QLatin1String("neu") || was == QLatin1String("belege") || was == QLatin1String("stand")) {
     } else if (was == QLatin1String("lage")) {
         QString grund;
         if (!lage(wert, &grund))
@@ -618,6 +644,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
             }
         if (!ok)
             return fehler(QStringLiteral("Unbekannte Einblendung „%1“.").arg(wert));
+    } else if (was == QLatin1String("vorschaumodus")) {
+        st.setzeVorschaumodus(o.value("an").toBool());
     } else if (was == QLatin1String("blaettere")) {
         ok = st.blaettere(wert, o.value("um").toInt(1));
     } else if (was == QLatin1String("sende")) {
@@ -656,7 +684,9 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         QCoreApplication::processEvents();
     } else if (was == QLatin1String("taste")) {
         // Ohne sichtbares Fenster kommen Kürzel nicht über das System an.
-        const QKeySequence taste(wert);
+        const QKeySequence taste(wert, QKeySequence::PortableText);
+        if (o.contains("antwort"))
+            beantworte(o.value("antwort").toString());
         ok = false;
         for (QShortcut *k : st.findChildren<QShortcut *>())
             if (k->key() == taste && !ok) {

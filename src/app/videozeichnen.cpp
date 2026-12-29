@@ -3586,6 +3586,8 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         st.show();
         st.setzeTurnier(0);
 
+        st.setzeVorschaumodus(true);
+
         // Geprobtes geht beim Start der Ausgabe nicht hinaus, Ergebnis proben fragt nicht.
         st.waehle(Videobild::Siegerehrung);
         probe(st.sendeMitRueckfrage() && !st.ergebnisFreigegeben(), QStringLiteral("proben ohne Ausgabe fragt nicht und gibt nichts frei"));
