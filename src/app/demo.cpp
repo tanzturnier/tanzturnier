@@ -51,6 +51,7 @@
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "druck/druck.h"
+#include "gestaltung.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -2296,6 +2297,10 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
                   })
                && gezeigt.first().liste == listenName(Liste::Startliste),
            QStringLiteral("Ablauf: alle %1 Unterlagen als Knopf, Klick öffnet die Vorschau").arg(knoepfe.size()));
+    bool frei = knoepfe.size() > 1;
+    for (int i = 1; i < knoepfe.size(); ++i)
+        frei = frei && knoepfe[i]->y() >= knoepfe[i - 1]->y() + knoepfe[i - 1]->height() + abstand::kEng;
+    pruefe(frei, QStringLiteral("Ablauf: Druckknöpfe der Unterlagen liegen mit Abstand untereinander"));
 }
 
 void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
