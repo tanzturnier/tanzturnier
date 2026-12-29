@@ -298,6 +298,7 @@ private slots:
         QTest::newRow("abort") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("weg") << QStringLiteral("beendet") << QByteArray();
 #ifdef Q_OS_WIN
+        QTest::newRow("sofort") << QStringLiteral("beendet") << QByteArray();
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerDump);
 #else
         QTest::newRow("speicher") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
@@ -340,6 +341,9 @@ private slots:
 #ifdef Q_OS_WIN
         if (bericht == QLatin1String("absturz"))
             QVERIFY2(inhaltVon(l, QString::fromLatin1(kAbsturzDump)).startsWith("MDMP"), inhaltVon(l, QStringLiteral("waechter.log")));
+        const QByteArray text = inhaltVon(l, QStringLiteral("beschreibung.txt"));
+        if (bericht == QLatin1String("beendet"))
+            QVERIFY2(text.contains(qstrcmp(QTest::currentDataTag(), "weg") == 0 ? "Endcode 0x00000001" : "Endcode 0xC0000409"), text);
 #endif
         QTRY_VERIFY(ausgang(basis()).isEmpty());
         if (bericht != QLatin1String("haenger")) {
@@ -350,6 +354,30 @@ private slots:
             QCOMPARE(a.size(), 1);
             QCOMPARE(a.constFirst().nummer, g->kopf[QStringLiteral("nummer")].toString());
         }
+    }
+
+    void windowsEintragOhnePfade()
+    {
+        const auto xml = [](const QString &pid, bool benannt) {
+            const QStringList w{QStringLiteral("tanzturnier.exe"), QStringLiteral("26.1229.1430"), QStringLiteral("6952a1b2"),
+                                QStringLiteral("CoreMessagingXP.dll"), QStringLiteral("10.0.27108.1025"), QStringLiteral("5e3f7c11"),
+                                QStringLiteral("c000027b"), QStringLiteral("0000000000093b1c"), pid, QStringLiteral("0x1dc78cc1a2b3c4d"),
+                                QStringLiteral("C:\\Users\\Erika Muster\\tanzturnier.exe")};
+            QString x = QStringLiteral("<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>1000</EventID></System><EventData>");
+            for (const QString &t : w)
+                x += (benannt ? QStringLiteral("<Data Name='x'>%1</Data>") : QStringLiteral("<Data>%1</Data>")).arg(t);
+            return x + QStringLiteral("</EventData></Event>");
+        };
+        const QString programm = QStringLiteral("Tanzturnier.exe");
+        for (const QString &x : {xml(QStringLiteral("0x138e4"), true), xml(QStringLiteral("138e4"), false)}) {
+            const QString t = windowsEintrag(x, programm, 80100);
+            QVERIFY2(t.contains(QStringLiteral("ModuleName: CoreMessagingXP.dll\n")), qPrintable(t));
+            QVERIFY(t.contains(QStringLiteral("ExceptionCode: c000027b\n")) && t.contains(QStringLiteral("FaultingOffset: 0000000000093b1c\n")));
+            QVERIFY(!t.contains(QStringLiteral("Erika")));
+            QVERIFY(windowsEintrag(x, programm, 80101).isEmpty());
+            QVERIFY(windowsEintrag(x, QStringLiteral("anderes.exe"), 80100).isEmpty());
+        }
+        QVERIFY(windowsEintrag(QStringLiteral("<Event><EventData><Data>tanzturnier.exe"), programm, 80100).isEmpty());
     }
 
     void befunde()
