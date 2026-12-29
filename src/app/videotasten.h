@@ -17,7 +17,16 @@ class QPushButton;
 
 namespace tz {
 
-// Einblendungen in der Reihenfolge der Knöpfe.
+// Thematische Gruppen der Knöpfe. Steuerfenster, Tastendialog, Bedienseite und
+// Adressliste der Fernsteuerung zeigen alle diese Ordnung.
+struct Videoknopfgruppe {
+    QString name;
+    QList<Videobild> bilder;
+};
+QList<Videoknopfgruppe> videoknopfgruppen();
+QLabel *videogruppentitel(const QString &name); // kleine Überschrift über einer Gruppe
+
+// Alle Einblendungen in der Reihenfolge der Knöpfe.
 QList<Videobild> videoknopfbilder();
 
 using Videotasten = QHash<Videobild, QKeySequence>; // leer = keine Taste
