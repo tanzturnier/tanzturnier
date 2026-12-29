@@ -172,7 +172,7 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 
 | Methode | Pfad | Inhalt |
 |---|---|---|
-| GET | `/verwaltung/digis` | Verwaltungsseite |
+| GET | `/verwaltung/digis` | Verwaltungsseite; nur vom Turnierrechner und nur unter `localhost` oder IP-Adresse |
 | GET | `/api/digi/v1/verwaltung/status` | `{status, runden, browser, adressen}`; `browser`: Werten im Browser erlaubt, sonst `adressen` leer |
 | GET | `/api/digi/v1/verwaltung/pins` | `{pins:[{id,kennung,name,pin,anmeldeUrl}]}`; ohne `anmeldeUrl`, wenn der Browserweg aus ist |
 | POST | `/api/digi/v1/verwaltung/freigabe` | `{turnierId, runde, frei}` → `{freigabe}` bzw. 422 mit `text`; nur noch für Tests, die Verwaltungsseite nutzt `pins_freigeben`/`pins_zuruecknehmen` |

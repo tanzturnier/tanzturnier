@@ -3,6 +3,7 @@
 
 #include "kern/ajs.h"
 #include "kern/skating.h"
+#include "server/leitungsdaten.h"
 #include "server/webserver.h"
 
 #include <QCoreApplication>
@@ -252,11 +253,27 @@ private slots:
         QVERIFY(!erster.contains("tanzplaetze")); // keine Skating-Zahlen
         QVERIFY(!erster.contains("wertungen"));
 
+        // Tablet: als Auswahlrunde ein Zwischenstand mit Punkten statt Kreuzen.
+        Turnier halb = t;
+        halb.ablauf.zustand = Ablaufzustand::Laeuft;
+        halb.runden[0].art = Rundenart::Zwischenrunde;
+        Runde fin;
+        fin.art = Rundenart::Endrunde;
+        fin.startnummern = {13, 12};
+        halb.runden.push_back(fin);
+        const QJsonObject z = leitungTeil(v, halb, QStringLiteral("zwischenstand"), 1);
+        QVERIFY(z["absolut"].toBool());
+        QCOMPARE(z["qualifiziert"].toArray().size(), 2);
+        QCOMPARE(z["qualifiziert"].toArray()[1].toObject()["kreuze"], erster["punkte"]);
+        QCOMPARE(z["ausgeschieden"].toArray()[0].toObject()["platz"].toString(), QString("3."));
+
         // Disqualifiziert (WDSF): Letzter der Runde mit „D“.
         t.runden[0].ausfaelle.push_back({13, 1, Ausfallart::Disqualifikation, false, "erfunden"});
         const QJsonObject dq = oeffentlichesErgebnis(v, t);
         QCOMPARE(platztexte(dq), (QJsonArray{QJsonArray{12, "1."}, QJsonArray{11, "2."}, QJsonArray{13, "3. D"}}));
         QVERIFY(dq["starter"].toArray()[2].toObject()["disqualifiziert"].toBool());
+        QVERIFY(!dq["starter"].toArray()[2].toObject().contains("punkte")); // verrieten den Tanz
+        QVERIFY(!dq["starter"].toArray()[2].toObject().contains("tanzpunkte"));
         QVERIFY(!QJsonDocument(dq).toJson().contains("erfunden")); // Begründung bleibt intern
     }
 

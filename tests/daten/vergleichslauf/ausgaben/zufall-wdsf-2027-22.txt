@@ -3842,7 +3842,104 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === webserver ergebnis 0
 {
+    "art": "absolut",
     "starter": [
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 1,
+            "platzText": "1.",
+            "punkte": "134,916",
+            "startnummer": 101,
+            "tanzpunkte": [
+                "29,000",
+                "36,000",
+                "34,666",
+                "35,250"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 2,
+            "platzText": "2.",
+            "punkte": "130,001",
+            "startnummer": 102,
+            "tanzpunkte": [
+                "33,500",
+                "34,480",
+                "32,666",
+                "29,355"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 3,
+            "platzText": "3.",
+            "punkte": "127,416",
+            "startnummer": 103,
+            "tanzpunkte": [
+                "31,000",
+                "32,041",
+                "33,000",
+                "31,375"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 4,
+            "platzText": "4.",
+            "punkte": "127,004",
+            "startnummer": 100,
+            "tanzpunkte": [
+                "34,834",
+                "31,168",
+                "30,710",
+                "30,292"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 5,
+            "platzText": "5.",
+            "punkte": "126,918",
+            "startnummer": 104,
+            "tanzpunkte": [
+                "32,376",
+                "29,750",
+                "33,292",
+                "31,500"
+            ],
+            "verein": ""
+        },
+        {
+            "disqualifiziert": false,
+            "geteilt": false,
+            "namen": "",
+            "platz": 6,
+            "platzText": "6.",
+            "punkte": "117,500",
+            "startnummer": 105,
+            "tanzpunkte": [
+                "29,250",
+                "28,333",
+                "31,500",
+                "28,417"
+            ],
+            "verein": ""
+        }
     ],
     "taenze": [
         "LW",
@@ -3850,8 +3947,14 @@ Stand: 01.12.2026, 12:00 Uhr
         "WW",
         "SF"
     ],
+    "taenzeKurz": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "titel": "Zufall",
     "turnier": 1,
-    "vollstaendig": false
+    "vollstaendig": true
 }
 

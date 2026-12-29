@@ -53,6 +53,7 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 - Aktualisierung über den WebSocket des Servers; Reiter, Runde und Scroll-
   position bleiben erhalten. Bei Verbindungsverlust bleibt der letzte Stand
   stehen, der Statushinweis erscheint.
+- Auf dem Handy steht der Verein unter dem Namen statt in einer eigenen Spalte.
 - Ansicht, Turnier, Reiter und Runde stehen im Adressanker (`#a=turnier&t=3&r=wertung&n=1`).
 
 ## Inhalte
@@ -62,9 +63,13 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 | Starter | Nummer, Name, Verein, Anwesenheit (anwesend, offen, fehlt, abgemeldet) |
 | Vorstellung | Endrundenteilnehmer (sonst alle Startenden) nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge): Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
 | Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt |
-| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen |
+| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. Absolute Wertung: Punkte statt Kreuze |
 | Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz |
-| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“ |
+| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“. Kombinierte Turniere: erst je Turnier, dann gemeinsam |
+
+Bei kombinierten Turnieren zeigt die Übersicht an beiden Kacheln, mit wem
+zusammen getanzt wird. Die Kachel des Partnerturniers führt zum führenden
+Turnier, denn dort liegen Runden und Wertung.
 
 Unvollständige Runden erscheinen nur als „Wertung läuft, x von y
 Wertungsrichtern erfasst“, ohne Teilergebnisse. Aufstiegspunkte zeigt das
@@ -97,8 +102,19 @@ Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosnif
 Turniere mit Bezeichnung, Datum, Uhrzeit, Fläche, Zustand und Startliste
 (Nummer, Namen, Teamname, Verein; ohne Abgemeldete). `/api/turnier/<id>/ergebnis`
 liefert Plätze erst nach Abschluss des Turniers (wie der Saalmonitor), gerechnet
-wie Ergebnisliste und HTML (mit Lifts und Ausfällen, seit 2026-12-21). Eine
-AJS-Endrunde und eine Endrunde mit Disqualifikation erscheinen dort noch nicht.
+wie Ergebnisliste und HTML (mit Lifts und Ausfällen, seit 2026-12-21).
+Enthalten sind die Starter der Endrunde, seit 2026-12-29 auch bei absoluter
+Wertung und nach einer Disqualifikation:
+
+| Feld | Inhalt |
+|---|---|
+| `art` | `skating` oder `absolut` |
+| `taenze`, `taenzeKurz` | Namen und Kurzzeichen der Tänze |
+| je Starter `platzText`, `disqualifiziert`, `geteilt` | Platz wie auf dem Saalmonitor („2.“, „1.–2.“, „D“, „6. D“), mit Stichrunden; Begründungen stehen nie dabei |
+| `platz` | als Zahl, geteilte Plätze gemittelt; fehlt bei Disqualifikation ohne Platz |
+| `tanzplaetze`, `summe`, `regel` | nur `skating` |
+| `tanzpunkte`, `punkte` | nur `absolut`: Punkte je Tanz und gesamt, keine Einzelwertungen; fehlen bei Disqualifikation |
+| `gemeinsam` | kombiniertes Turnier: nur Starter und Plätze des gefragten Turniers; Tanzplätze und Summe stammen aus dem gemeinsamen Feld, die Seite zeigt sie deshalb nicht |
 
 Nicht umgesetzt:
 

@@ -16,7 +16,7 @@ const QSet<QString> kBezeichnungen = {"startgruppe", "startklasse", "turnierart"
 const QSet<QString> kSaetze = {"zustand",    "anwesenheit",  "stand",      "grund",     "hinweis", "hinweise",  "aufstieg",
                                "skating",    "runde",        "rundenname", "rundenName", "tanz",   "taenze",    "naechste",
                                "grundlage",  "aufgabe",      "text",       "was",       "ueberschrift", "untertitel"};
-const QSet<QString> kZahlen = {"punkte", "tanzpunkte", "tanzplaetze", "summe"};
+const QSet<QString> kZahlen = {"punkte", "tanzpunkte", "tanzplaetze", "summe", "kreuze"};
 
 QJsonValue uebersetze(const QJsonValue &wert, const QString &feld, const QString &darueber);
 

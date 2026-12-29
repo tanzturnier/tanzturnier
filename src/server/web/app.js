@@ -33,6 +33,8 @@ const EN = {
   "Endergebnis": "Final result",
   "Ergebnis": "Result",
   "Fläche {0}": "Floor {0}",
+  "Gemeinsames Ergebnis": "Joint result",
+  "getanzt mit {0}": "danced with {0}",
   "Gruppe {0}": "Heat {0}",
   "Jetzt": "Now",
   "Keine Turniere an diesem Tag.": "No competitions on this day.",
@@ -242,14 +244,16 @@ function startTabelle(turnier, zeilen) {
 
 function ergebnisTabelle(erg, zeilen) {
   const ajs = erg.art === "absolut"; // absolute Wertung: Punkte statt Tanzplätze
-  const t = el("table");
+  // Punkte je Tanz und die Plätze von zehn Tänzen ließen den Namen keinen Platz.
+  // Kombiniertes Turnier: Tanzplätze aus dem gemeinsamen Feld passten nicht zum Platz im eigenen Turnier.
+  const t = el("table", (ajs || erg.gemeinsam || erg.taenze.length > 5 ? "ohnetaenze" : "") + (erg.gemeinsam ? " ohnesumme" : ""));
   const kopf = el("tr");
   kopf.appendChild(el("th", "zahl", T("Platz")));
   kopf.appendChild(el("th", "zahl", T("Nr.")));
   kopf.appendChild(el("th", "", T("Starter")));
   kopf.appendChild(el("th", "verein", T("Verein")));
   erg.taenzeKurz.forEach((x) => kopf.appendChild(el("th", "zahl tanz", x)));
-  kopf.appendChild(el("th", "zahl", T(ajs ? "Punkte" : "Summe")));
+  kopf.appendChild(el("th", "zahl summe", T(ajs ? "Punkte" : "Summe")));
   t.appendChild(kopf);
   zeilen.forEach((s) => {
     const z = el("tr");
@@ -257,8 +261,9 @@ function ergebnisTabelle(erg, zeilen) {
     z.appendChild(el("td", "zahl", s.startnummer));
     z.appendChild(el("td", "", s.namen));
     z.appendChild(el("td", "verein", s.verein));
-    (ajs ? s.tanzpunkte : s.tanzplaetze).forEach((p) => z.appendChild(el("td", "zahl tanz", ajs ? p : zahl(p))));
-    z.appendChild(el("td", "zahl", ajs ? s.punkte : zahl(s.summe)));
+    const je = (ajs ? s.tanzpunkte : s.tanzplaetze) || erg.taenzeKurz.map(() => "–"); // Disqualifizierte ohne Punkte
+    je.forEach((p) => z.appendChild(el("td", "zahl tanz", ajs ? p : zahl(p))));
+    z.appendChild(el("td", "zahl summe", ajs ? s.punkte || "–" : zahl(s.summe)));
     t.appendChild(z);
   });
   return t;
@@ -266,6 +271,11 @@ function ergebnisTabelle(erg, zeilen) {
 
 function turnierBeschreibung(t) {
   return [t.startgruppe, t.startklasse, t.turnierart].filter(Boolean).join(" ");
+}
+
+// Kombiniertes Turnier: „getanzt mit Jugend B Latein“, sonst leer.
+function kombinationstext(t) {
+  return (t.kombiniertMit || []).length ? T("getanzt mit {0}", t.kombiniertMit.map((x) => x.turnier).join(", ")) : "";
 }
 
 function statusklasse(text) {
@@ -327,10 +337,10 @@ function seiteUebersicht() {
     (v.turniere || []).forEach((t) => {
       const k = el("div", "kachel");
       const titel = el("div", "titel", t.titel);
-      titel.appendChild(el("div", "hinweis", [turnierBeschreibung(t), T("{0} Starter", (t.starter || []).length)].filter(Boolean).join(" · ")));
+      titel.appendChild(el("div", "hinweis", [turnierBeschreibung(t), kombinationstext(t), T("{0} Starter", (t.starter || []).length)].filter(Boolean).join(" · ")));
       k.appendChild(titel);
       const m = el("a", "knopf", T("Monitor")); m.href = mitWahl("/monitor?turnier=" + encodeURIComponent(t.id));
-      const b = el("a", "knopf", T("Turnierleitung")); b.href = "/tablet#a=turnier&t=" + encodeURIComponent(t.id);
+      const b = el("a", "knopf", T("Turnierleitung")); b.href = "/tablet#a=turnier&t=" + encodeURIComponent(t.fuehrend || t.id);
       k.appendChild(m); k.appendChild(b);
       wurzel.appendChild(k);
     });
@@ -448,6 +458,11 @@ function seiteRotation(wurzel) {
     if (b.teile > 1) fuss.appendChild(el("span", "", T("Teil {0} von {1}", b.teil, b.teile) + " · "));
     fuss.appendChild(el("span", "", (index + 1) + " / " + folge.length));
     wurzel.appendChild(fuss);
+    // Lange Listen und umgebrochene Namen: Schrift verkleinern, bis alles
+    // sichtbar ist. Sonst fehlten im Saal die letzten Zeilen.
+    const inhalt = wurzel.querySelector(".inhalt");
+    for (let g = 100; inhalt && g > 45 && inhalt.scrollHeight > inhalt.clientHeight + 1; g -= 3)
+      inhalt.style.setProperty("--groesse", g / 100);
   };
 
   const weiter = () => {
@@ -502,13 +517,13 @@ function seiteMonitor() {
     const { turnier, erg } = daten;
     const ergebnis = erg && erg.vollstaendig && erg.starter.length > 0;
     const kopf = el("div", "kopf");
-    kopf.appendChild(el("h1", "", turnier.titel));
+    kopf.appendChild(el("h1", "", [turnier.titel].concat(ergebnis || turnier.fuehrend ? [] : (turnier.kombiniertMit || []).map((x) => x.turnier)).join(" / ")));
     kopf.appendChild(el("div", "art", ergebnis ? T("Endergebnis") : T("Startliste")));
     wurzel.appendChild(kopf);
     const alle = ergebnis ? erg.starter : turnier.starter || [];
     const tabelle = (teil) => (ergebnis ? ergebnisTabelle(erg, teil) : startTabelle(turnier, teil));
     // So viele Zeilen, dass jede Seite ganz auf den Bildschirm passt, auch mit umgebrochenen Namen.
-    let proSeite = Math.max(4, Math.floor((window.innerHeight * 0.74) / (window.innerHeight * 0.036 * 1.9)));
+    let proSeite = Math.max(4, Math.floor((window.innerHeight * 0.8) / (Math.min(window.innerHeight * 0.036, window.innerWidth * 0.03) * 1.7)));
     const passt = () => {
       for (let i = 0; i < alle.length; i += proSeite) {
         const probe = wurzel.appendChild(tabelle(alle.slice(i, i + proSeite)));
@@ -773,7 +788,8 @@ function seiteTablet() {
       k.appendChild(el("div", "zustand status-" + statusklasse(t.zustandDe || t.zustand),
                        statuszeichen(t.zustandDe || t.zustand) + t.zustand + (t.runde ? " · " + t.runde : "")));
       k.appendChild(el("div", "hinweis", T("{0} Starter, {1} anwesend", t.starter, t.anwesend)));
-      k.onclick = () => { setzeAnker({ ansicht: "turnier", turnier: String(t.id), reiter: "starter" }); lade(); };
+      if (kombinationstext(t)) k.appendChild(el("div", "hinweis", kombinationstext(t)));
+      k.onclick = () => { setzeAnker({ ansicht: "turnier", turnier: String(t.fuehrend || t.id), reiter: "starter" }); lade(); };
       raster.appendChild(k);
     });
     wurzel.appendChild(raster);
@@ -860,19 +876,20 @@ function seiteTablet() {
     wurzel.appendChild(loeschKnopf(bereich));
   };
   const teilZwischenstand = (d) => {
+    const einheit = d.absolut ? "Punkte" : "Kreuze";
     if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname));
     if (grund(d)) return;
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis gross", d.hinweis));
     if (d.kreuzsummen) {
-      wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Kreuze", "zahl"]],
+      wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], [einheit, "zahl"]],
         d.kreuzsummen.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze, "zahl"]]))));
       return;
     }
     wurzel.appendChild(el("h2", "", T("Qualifiziert für die {0} ({1})", d.naechste, d.qualifiziert.length)));
-    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Kreuze", "zahl"]],
+    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], [einheit, "zahl"]],
       d.qualifiziert.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze === undefined ? "" : s.kreuze, "zahl"]]))));
     wurzel.appendChild(el("h2", "", T("Ausgeschieden ({0})", d.ausgeschieden.length)));
-    wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"], ["Kreuze", "zahl"]],
+    wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"], [einheit, "zahl"]],
       d.ausgeschieden.map((s) => zeile([[s.platz, "zahl"], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"], [s.kreuze === undefined ? "–" : s.kreuze, "zahl"]]))));
     if (d.aufstieg) wurzel.appendChild(el("p", "hinweis", d.aufstieg));
   };
@@ -925,8 +942,11 @@ function seiteTablet() {
   const teilErgebnis = (d) => {
     if (grund(d)) return;
     if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", T("Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.")));
-    wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
-      (d.zeilen || []).map((s) => zeile([[s.platz, "zahl" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+    const liste = (zeilen) => wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
+      (zeilen || []).map((s) => zeile([[s.platz, "zahl" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+    (d.teilergebnisse || []).forEach((t) => { wurzel.appendChild(el("h2", "", t.turnier)); liste(t.zeilen); });
+    if (d.teilergebnisse) wurzel.appendChild(el("h2", "", T("Gemeinsames Ergebnis")));
+    liste(d.zeilen);
   };
 
   const zeigeTurnier = (kopf, teil, z) => {
@@ -934,7 +954,7 @@ function seiteTablet() {
     wurzel.appendChild(el("h1", "", kopf.titel));
     wurzel.appendChild(el("p", "statusband status-" + statusklasse(kopf.zustandDe || kopf.zustand),
                           [kopf.uhrzeit ? T("{0} Uhr", kopf.uhrzeit) : "", kopf.flaeche ? T("Fläche {0}", kopf.flaeche) : "",
-                           kopf.zustand && statuszeichen(kopf.zustandDe || kopf.zustand) + kopf.zustand].filter(Boolean).join(" · ")));
+                           kopf.zustand && statuszeichen(kopf.zustandDe || kopf.zustand) + kopf.zustand, kombinationstext(kopf)].filter(Boolean).join(" · ")));
     wurzel.appendChild(leiste(true));
     if (kopf.block) {
       const b = kopf.block;

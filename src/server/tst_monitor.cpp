@@ -1,5 +1,6 @@
 // Saalmonitor (Rotation): Bildschirmfolge als reine Funktion und /api/monitor.
 // Alle Namen und Vereine sind erfunden.
+#include "kern/programm.h"
 #include "server/monitorfolge.h"
 #include "server/webserver.h"
 
@@ -296,6 +297,86 @@ private slots:
         v.turniere[0].runden = {endrunde({301, 302, 303})};
         v.turniere[0].ablauf.zustand = Ablaufzustand::Ausgefallen;
         QVERIFY(monitorfolge(v, {}, kHeute).bildschirme.empty());
+    }
+
+    // Kombiniertes Turnier: je Turnier ein eigenes Ergebnis unter dem eigenen Titel,
+    // gemeinsame Listen unter beiden Titeln. Vor dem Abschluss weiterhin nichts.
+    void kombiniertesTurnier()
+    {
+        Veranstaltung v = basis();
+        Turnier a = turnier(v, 1, "Jun. II B Latein", 301, 3);
+        const Turnier b = turnier(v, 2, "Jug. B Latein", 401, 0);
+        a.kombination.mitTurnierIds = {2};
+        a.meldungen[0].ursprungTurnierId = 2;
+        a.meldungen[2].ursprungTurnierId = 2;
+        a.runden = {endrunde({301, 302, 303})};
+        a.ablauf.zustand = Ablaufzustand::Laeuft;
+        a.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        v.turniere = {a, b};
+        QCOMPARE(anzahl(monitorfolge(v, {}, kHeute), Bildschirmart::Ergebnis), 0);
+
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const Monitorfolge f = monitorfolge(v, {}, kHeute);
+        std::vector<Bildschirm> e;
+        for (const Bildschirm &s : f.bildschirme)
+            if (s.art == Bildschirmart::Ergebnis)
+                e.push_back(s);
+        QCOMPARE(e.size(), std::size_t(2));
+        QCOMPARE(e[0].turnier, std::string("Jun. II B Latein"));
+        QCOMPARE(e[0].zeilen.size(), std::size_t(1));
+        QCOMPARE(e[0].zeilen[0].startnummer, 302);
+        QCOMPARE(e[1].turnier, std::string("Jug. B Latein"));
+        QCOMPARE(e[1].zeilen.size(), std::size_t(2));
+        QCOMPARE(e[1].zeilen[0].startnummer, 301);
+        QCOMPARE(e[1].zeilen[0].platz, std::string("1."));
+        QCOMPARE(e[1].zeilen[1].startnummer, 303);
+
+        // Nur das Partnerturnier gewählt: nur dessen Ergebnis. Beide: keine Dopplung.
+        Monitorauswahl wahl;
+        wahl.turnierIds = {2};
+        QCOMPARE(anzahl(monitorfolge(v, wahl, kHeute), Bildschirmart::Ergebnis), 1);
+        QCOMPARE(erster(monitorfolge(v, wahl, kHeute), Bildschirmart::Ergebnis)->turnier, std::string("Jug. B Latein"));
+        wahl.turnierIds = {2, 1};
+        QCOMPARE(anzahl(monitorfolge(v, wahl, kHeute), Bildschirmart::Ergebnis), 2);
+
+        // Einzelansicht (/monitor?turnier=): dieselben Plätze wie in der Rotation.
+        const QJsonObject o = oeffentlichesErgebnis(v, v.turniere[0]);
+        QCOMPARE(o["starter"].toArray().size(), 1);
+        QCOMPARE(o["starter"].toArray()[0].toObject()["startnummer"].toInt(), 302);
+        QCOMPARE(o["starter"].toArray()[0].toObject()["platzText"].toString(), QString("1."));
+        const QJsonObject p = oeffentlichesErgebnis(v, v.turniere[1]);
+        QVERIFY(p["gemeinsam"].toBool());
+        QCOMPARE(p["starter"].toArray().size(), 2);
+        QCOMPARE(p["starter"].toArray()[1].toObject()["platzText"].toString(), QString("2."));
+
+        // Partnerturnier fehlt in der Datei: gemeinsame Liste statt fehlender Starter.
+        Veranstaltung ohne = v;
+        ohne.turniere.pop_back();
+        QCOMPARE(erster(monitorfolge(ohne, {}, kHeute), Bildschirmart::Ergebnis)->zeilen.size(), std::size_t(3));
+
+        // Solange das führende läuft, bleibt auch das Partnerturnier ohne Ergebnis.
+        Veranstaltung laeuft = v;
+        laeuft.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(oeffentlichesErgebnis(laeuft, laeuft.turniere[1])["starter"].toArray().isEmpty());
+        wahl.turnierIds = {2};
+        QCOMPARE(anzahl(monitorfolge(laeuft, wahl, kHeute), Bildschirmart::Ergebnis), 0);
+
+        Runde vr = kreuzrunde(301, 3);
+        vr.auslosung.herkunft = Losherkunft::VonHand;
+        vr.auslosung.gruppen = {{{301, 302}, {303}}, {{301, 303}, {302}}};
+        v.turniere[0].runden = {vr};
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;
+        v.turniere[0].ablauf.runde = 0;
+        const Monitorfolge g = monitorfolge(v, {}, kHeute);
+        const Bildschirm *l = erster(g, Bildschirmart::Auslosung);
+        QVERIFY(l);
+        QCOMPARE(l->turnier, std::string("Jun. II B Latein / Jug. B Latein"));
+    }
+
+    void rundennameEnglisch()
+    {
+        QCOMPARE(programmrundenName("kleines-finale", false, true), std::string("B final"));
     }
 
     void hoechstensDreiAbgeschlossene()

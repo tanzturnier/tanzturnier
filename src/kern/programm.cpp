@@ -60,7 +60,8 @@ std::string programmrundenName(const std::string &kennung, bool generalLook, boo
     if (kennung == "endrunde")
         return "Final";
     const std::string zr = "zwischenrunde-";
-    return kennung.starts_with(zr) ? "Intermediate round " + kennung.substr(zr.size()) : kennung;
+    return kennung.starts_with(zr) ? "Intermediate round " + kennung.substr(zr.size())
+                                   : englischerRundenname(planrundenName(kennung)); // Kleines Finale
 }
 
 std::string programmrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook, bool englisch)

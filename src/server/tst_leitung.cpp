@@ -301,6 +301,33 @@ private slots:
         QCOMPARE(leitungUebersicht(v, "2100-01-01", 0)["turniere"].toArray().size(), 1);
     }
 
+    // Partnerturnier: Zustand und Starterzahl kommen aus dem führenden Turnier.
+    void uebersichtKombiniert()
+    {
+        const std::string heute = "2026-12-20";
+        Veranstaltung v = veranstaltung(heute);
+        Turnier &fuehrend = v.turniere[3]; // „Abgeschlossen“
+        Turnier &partner = v.turniere[0];
+        partner.meldungen.clear();
+        fuehrend.kombination.mitTurnierIds = {partner.id};
+        fuehrend.meldungen[1].ursprungTurnierId = partner.id;
+        for (const QJsonValue &w : leitungUebersicht(v, heute, 0)["turniere"].toArray()) {
+            const QJsonObject o = w.toObject();
+            const int id = o["id"].toInt();
+            if (id == fuehrend.id) {
+                QCOMPARE(o["kombiniertMit"].toArray()[0].toObject()["turnier"].toString(), QString("Nicht begonnen"));
+            } else if (id == partner.id) {
+                QCOMPARE(o["kombiniertMit"].toArray()[0].toObject()["turnier"].toString(), QString("Abgeschlossen"));
+                QCOMPARE(o["fuehrend"].toInt(), fuehrend.id);
+                QCOMPARE(o["starter"].toInt(), 1);
+            } else {
+                QVERIFY(!o.contains("kombiniertMit"));
+            }
+        }
+        const QJsonObject e = leitungTeil(v, fuehrend, QStringLiteral("ergebnis"), -1);
+        QCOMPARE(e["teilergebnisse"].toArray().size(), 2);
+    }
+
     void besetzung()
     {
         const QJsonObject b = leitungBesetzung(veranstaltung("2026-12-20"));

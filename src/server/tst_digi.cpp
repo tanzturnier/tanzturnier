@@ -348,6 +348,17 @@ private slots:
                              {}, true);
         QCOMPARE(h.status, 422);
         QVERIFY(!h.json["text"].toString().isEmpty());
+
+        // Fremder Name auf diesen Rechner umgebogen: abgelehnt, „localhost“ geht.
+        for (const auto &[host, status] : {std::pair("fremd.example", 403), std::pair("localhost", 200)}) {
+            QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1/api/digi/v1/verwaltung/pins").arg(m_port)));
+            req.setRawHeader("Host", host);
+            QNetworkReply *r = m_netz.get(req);
+            QSignalSpy fertig(r, &QNetworkReply::finished);
+            QVERIFY(fertig.wait(5000));
+            QCOMPARE(r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), status);
+            r->deleteLater();
+        }
     }
 
     void auftragKreuzrunde()

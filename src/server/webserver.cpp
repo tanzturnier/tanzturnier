@@ -28,6 +28,7 @@
 #include <QSslConfiguration>
 #include <QSslSocket>
 #include <QSysInfo>
+#include <QUrl>
 #include <QUrlQuery>
 #include <QWebSocket>
 
@@ -211,9 +212,13 @@ void Webserver::neueVerbindung()
     }
 }
 
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t, bool englisch)
+QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &gefragt, bool englisch)
 {
-    QJsonObject o{{"turnier", t.id}, {"titel", QString::fromStdString(t.titel)}, {"vollstaendig", false},
+    // Kombiniertes Turnier: getanzt und gewertet wird im führenden, gezeigt
+    // werden nur die Starter und Plätze des gefragten Turniers (F I 7.1.10).
+    const Turnier *fuehrend = fuehrendesTurnier(v, gefragt);
+    const Turnier &t = fuehrend ? *fuehrend : gefragt;
+    QJsonObject o{{"turnier", gefragt.id}, {"titel", QString::fromStdString(gefragt.titel)}, {"vollstaendig", false},
                   {"taenze", QJsonArray()}, {"starter", QJsonArray()}};
     // Öffentlich erst nach Abschluss des Turniers (wie der Saalmonitor);
     // die Vollständigkeit prüft der Rest dieser Funktion.
@@ -249,20 +254,32 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t, bool
     // Letzter der Runde oder aufgerückt) und Stichrunden eingearbeitet.
     const auto q = [](const std::string &s) { return QString::fromStdString(s); };
     QJsonArray starter;
-    for (const Ergebniszeile &e : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen) {
+    const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    std::vector<Teilzeile> eigene;
+    const std::vector<Teilergebnis> teile = vollstaendigeTeilergebnisse(v, t, gesamt);
+    for (const Teilergebnis &te : teile)
+        if (te.turnierId == gefragt.id)
+            eigene = te.zeilen;
+    for (const Ergebniszeile &e : gesamt.zeilen) {
+        const auto teil = std::find_if(eigene.begin(), eigene.end(), [&](const Teilzeile &x) { return x.startnummer == e.startnummer; });
+        if (!teile.empty() && teil == eigene.end())
+            continue; // Starter des anderen Turniers
+        const Platzbereich platz = teile.empty() ? e.platz : teil->turnier;
         const auto it = std::find(runde->startnummern.begin(), runde->startnummern.end(), e.startnummer);
         if (it == runde->startnummern.end())
             continue; // früher ausgeschieden
         const auto i = static_cast<std::size_t>(it - runde->startnummern.begin());
-        QJsonObject z{{"startnummer", e.startnummer}, {"platzText", q(platzMitStatus(e))},
-                      {"disqualifiziert", e.status == Ergebnisstatus::Disqualifiziert}, {"geteilt", e.platz.geteilt()}};
+        QJsonObject z{{"startnummer", e.startnummer}, {"platzText", q(teile.empty() ? platzMitStatus(e) : teilplatzText(gesamt, *teil))},
+                      {"disqualifiziert", e.status == Ergebnisstatus::Disqualifiziert}, {"geteilt", platz.geteilt()}};
         if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
             z["namen"] = q(anzeigename(*s));
             z["verein"] = q(s->verein.name);
         }
-        if (!e.platz.ohnePlatz())
-            z["platz"] = (e.platz.von + e.platz.bis) / 2.0;
-        if (ajs) {
+        if (!platz.ohnePlatz())
+            z["platz"] = (platz.von + platz.bis) / 2.0;
+        if (ajs && e.status == Ergebnisstatus::Disqualifiziert) {
+            // Ohne Punkte: Nullen ab einem Tanz verrieten, wann es geschah.
+        } else if (ajs) {
             QJsonArray je;
             for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
                 je.append(q(ajsPunkteText(d.summe)));
@@ -281,6 +298,8 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t, bool
     if (starter.isEmpty())
         return o;
     o["art"] = ajs ? QStringLiteral("absolut") : QStringLiteral("skating");
+    if (!teile.empty())
+        o["gemeinsam"] = true; // Tanzplätze und Summen gelten im gemeinsamen Feld
     o["starter"] = starter;
     o["vollstaendig"] = true;
     return o;
@@ -332,6 +351,11 @@ constexpr int kBrowserKontaktMs = 30'000;
 bool verwaltungErlaubt(const HttpAnfrage &anfrage, bool schreibend)
 {
     if (!istLokaleAdresse(anfrage.remoteAddress()))
+        return false;
+    // Nur unter Adresse oder „localhost“: Eine fremde Webseite, die ihren Namen auf
+    // diesen Rechner umbiegt (DNS-Rebinding), nennt im Kopf weiter ihren Namen.
+    const QString host = QUrl(QStringLiteral("http://") + QString::fromLatin1(anfrage.value("Host"))).host();
+    if (host != QLatin1String("localhost") && QHostAddress(host).isNull())
         return false;
     return !schreibend || anfrage.value("X-Tz-Verwaltung") == "1";
 }

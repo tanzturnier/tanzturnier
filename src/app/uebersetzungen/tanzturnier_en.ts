@@ -4696,10 +4696,6 @@ Chairperson’s password:</translation>
         <translation>Start %1 · %2</translation>
     </message>
     <message>
-        <source>Fläche %1</source>
-        <translation>Floor %1</translation>
-    </message>
-    <message>
         <source>am %1.%2.</source>
         <translation>on %1.%2.</translation>
     </message>
