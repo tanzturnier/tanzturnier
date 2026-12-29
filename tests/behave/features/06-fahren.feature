@@ -54,6 +54,7 @@ Funktionalität: Eine Person fährt die Einblendungen sicher durch die Livesendu
       | Paar        | paar        |
       | Offizielle  | offizieller |
       | Tanz        | tanz        |
+      | Ergebnis    | seite       |
 
   Szenario: ▶ neben einem fremden Feld sendet nichts
     Angenommen der Vorschau-Modus ist aus

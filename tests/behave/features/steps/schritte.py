@@ -289,6 +289,19 @@ def _(c):
     assert neu["form"] != "Leer" and neu != c.vorher, "Sendung unverändert"
 
 
+@schritt("steht Seite {n:d} auf Sendung")
+def _(c, n):
+    s = stand(c)
+    assert s["sendung"]["form"] != "Leer", "Sendung leer"
+    gleich(s["sendewahl"]["seite"] + 1, n, "Seite auf Sendung")
+
+
+@schritt("ist das {n:d}. Paar der Endrunde auf dem Sendebild")
+def _(c, n):
+    s = stand(c)
+    gleich(s["sendewahl"]["startnummer"], s["endrundenfeld"][n - 1], "Startnummer auf Sendung")
+
+
 @schritt("ich mir die Sendung merke")
 def _(c):
     c.vorher = stand(c)["sendung"]
