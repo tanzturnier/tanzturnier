@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Erzeugt lizenzen/qt-drittkomponenten.txt aus den qt_attribution.json eines
-entpackten Qt-Quelltexts (qtbase). Nach jedem Wechsel der Qt-Fassung neu laufen lassen:
+entpackten Qt-Quelltexte (qtbase, dazu qtmultimedia für das Hintergrundvideo und
+qtdeclarative, das dessen Plugin unter Linux braucht). Nach jedem Wechsel der Qt-Fassung neu laufen lassen:
 
-    curl -LO https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz
-    tar -xJf qtbase-everywhere-src-6.8.3.tar.xz
-    python3 paket/lizenzen/qt_drittkomponenten.py qtbase-everywhere-src-6.8.3 > lizenzen/qt-drittkomponenten.txt
+    for m in qtbase qtmultimedia qtdeclarative; do
+        curl -LO https://download.qt.io/archive/qt/6.8/6.8.3/submodules/$m-everywhere-src-6.8.3.tar.xz
+        tar -xJf $m-everywhere-src-6.8.3.tar.xz
+    done
+    python3 paket/lizenzen/qt_drittkomponenten.py qt{base,multimedia,declarative}-everywhere-src-6.8.3 > lizenzen/qt-drittkomponenten.txt
 
 Weggelassen sind Teile, die nicht im ausgelieferten Programm landen: Bausystem,
-Tests, Android, WebAssembly und der SQLite-Treiber.
+Tests, Beispiele, Qt Quick Controls, Android, WebAssembly und der SQLite-Treiber.
 """
 import glob
 import json
@@ -15,7 +18,7 @@ import os
 import re
 import sys
 
-WEG = re.compile(r"^(cmake/|util/(?!gradientgen)|src/testlib/|src/testinternal/|src/3rdparty/(android|gradle|wasm|sqlite)/)")
+WEG = re.compile(r"^(cmake/|examples/|src/quickcontrols/|util/(?!gradientgen)|src/testlib/|src/testinternal/|src/3rdparty/(android|gradle|wasm|sqlite)/)")
 
 
 def text(pfad):
@@ -23,7 +26,7 @@ def text(pfad):
         return f.read().strip("\n")
 
 
-def main(quelle):
+def lies(quelle):
     lizenzen = os.path.join(quelle, "LICENSES")
     eintraege = []
     for datei in sorted(glob.glob(os.path.join(quelle, "**", "qt_attribution.json"), recursive=True)):
@@ -45,8 +48,15 @@ def main(quelle):
             eintraege.append((e.get("Name", e.get("Id")), e.get("Version", ""), e.get("QtUsage", ""),
                               e.get("License", ""), e.get("LicenseId", ""), copyright.strip(), texte))
 
-    version = re.search(r"qtbase-everywhere-src-([0-9.]+)", os.path.abspath(quelle))
-    print("Fremde Bestandteile in Qt " + (version.group(1) if version else "") + " (qtbase)")
+    return eintraege
+
+
+def main(quellen):
+    eintraege = [e for q in quellen for e in lies(q)]
+    gefunden = [re.search(r"(qt[a-z]+)-everywhere-src-([0-9.]+)", os.path.abspath(q)) for q in quellen]
+    module = [m.group(1) for m in gefunden if m]
+    version = next((m.group(2) for m in gefunden if m), "")
+    print(f"Fremde Bestandteile in Qt {version} ({', '.join(module)})")
     print("Erzeugt mit paket/lizenzen/qt_drittkomponenten.py aus den qt_attribution.json von Qt.")
     print("Je nach Plattform ist nur ein Teil davon im Programm enthalten.\n")
     for name, ver, nutzung, lizenz, kennung, copyright, texte in eintraege:
@@ -64,4 +74,4 @@ def main(quelle):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1:])

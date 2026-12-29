@@ -247,6 +247,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
         f.funktion = o[0];
         f.name = o[1];
         f.verein.name = o[2];
+        f.verein.nation = "GER";
         v.funktionaere.push_back(f);
     }
 

@@ -25,25 +25,32 @@ rc=0; aus=$(TZ_OMT_PAKET=1 timeout 60 "$start" --video-signale omt 2>&1) || rc=$
 echo "$aus" | grep OMT || true
 if [ $rc != 0 ] && { [ $voll = 1 ] || ! echo "$aus" | grep -qE "avahi-daemon|IPv6"; }; then echo "Fehler: OMT" >&2; exit 1; fi'
 
+# Hintergrundvideo: spielt das Paket mit seinem FFmpeg eine Datei ab?
+VIDEO='TZ_HINTERGRUNDVIDEO=/v/hintergrund.mp4 timeout 60 "$start" --video-signale video'
+DATEN=$(cd "$(dirname "$0")/../../tests/behave/daten" && pwd)
+
 # Docker schaltet IPv6 in Containern ab, libomt braucht es.
 V6=()
 [ ! -e /proc/sys/net/ipv6 ] || V6=(--sysctl net.ipv6.conf.all.disable_ipv6=0)
 
 echo "== .deb auf Debian 13"
-docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro debian:trixie-slim bash -euo pipefail -c "
+docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro -v "$DATEN":/v:ro debian:trixie-slim bash -euo pipefail -c "
     apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /p/*.deb >/dev/null
     start=tanzturnier; $PROBE
-$OMT"
+$OMT
+$VIDEO"
 
 echo "== .rpm auf Fedora"
-docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro fedora:45 bash -euo pipefail -c "
+docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro -v "$DATEN":/v:ro fedora:45 bash -euo pipefail -c "
     dnf install -y -q /p/*.rpm >/dev/null
     start=tanzturnier; $PROBE
-$OMT"
+$OMT
+$VIDEO"
 
 echo "== AppImage auf Ubuntu 24.04"
 # Nur die Grafikbibliotheken kommen vom System, wie auf jedem Desktop; den Rest bringt das AppImage mit.
-docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro ubuntu:24.04 bash -euo pipefail -c "
+docker run --rm ${V6[@]+"${V6[@]}"} -v "$ORDNER":/p:ro -v "$DATEN":/v:ro ubuntu:24.04 bash -euo pipefail -c "
     apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libgl1 libopengl0 avahi-daemon >/dev/null
     start=\$(echo /p/*.AppImage); $PROBE
-$OMT"
+$OMT
+$VIDEO"

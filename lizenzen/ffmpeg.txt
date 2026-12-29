@@ -1,0 +1,19 @@
+FFmpeg
+
+Tanzturnier spielt das Hintergrundvideo der Videoausgabe unter Linux und Windows
+mit den Bibliotheken libavcodec, libavformat, libavutil, libswscale und
+libswresample des Projekts FFmpeg ab, unter der GNU Lesser General Public
+License, Version 2.1 oder später (LGPL-2.1.txt). Teile unter der GPL sind nicht
+enthalten. Copyright (c) 2000-2025 the FFmpeg developers.
+
+Die Bibliotheken liegen als eigene Dateien im Paket und lassen sich durch andere,
+kompatible Fassungen ersetzen.
+
+Windows: unverändert aus dem Zusatzmodul Qt Multimedia 6.8 übernommen. Quelltext:
+https://ffmpeg.org/releases/ und https://download.qt.io/archive/qt/
+Linux: gebaut aus dem Quelltextpaket „ffmpeg“ 7.1 von Debian 13, mit den
+Schaltern im Dockerfile (paket/linux). Quelltext:
+https://sources.debian.org/src/ffmpeg/
+Auf Anfrage schicken wir ihn auch zu.
+
+This software uses libraries from the FFmpeg project under the LGPLv2.1 or later.

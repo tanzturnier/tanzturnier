@@ -14,7 +14,8 @@ nghttp3.txt	nghttp3	MIT	macOS
 ngtcp2.txt	ngtcp2	MIT	macOS
 zstd.txt	Zstandard	BSD-3-Clause	macOS
 brotli.txt	Brotli	MIT	macOS
-LGPL-2.1.txt	GNU LGPL 2.1 (librtmp, sofern mitgeliefert)	LGPL-2.1	macOS
+ffmpeg.txt	FFmpeg (Hintergrundvideo)	LGPL-2.1-or-later	Linux, Windows
+LGPL-2.1.txt	GNU LGPL 2.1 (FFmpeg, librtmp sofern mitgeliefert)	LGPL-2.1	Linux, macOS, Windows
 icu.txt	ICU	Unicode-3.0	Linux
 libb2.txt	libb2 (BLAKE2)	CC0-1.0	Linux
 md4c.txt	MD4C	MIT	Linux
