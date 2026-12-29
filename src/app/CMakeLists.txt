@@ -188,6 +188,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     netzselbsttest.cpp
     videoausgabe.h
     videoszene.cpp
+    videoautomatik.h
+    videoautomatik.cpp
     videozeichnen.cpp
     videofenster.cpp
     videogpu.h

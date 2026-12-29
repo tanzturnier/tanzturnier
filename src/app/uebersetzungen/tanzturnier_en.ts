@@ -28139,6 +28139,58 @@ It applies to all overlays while this competition is selected above.</translatio
         <source>Vorschlag: %1</source>
         <translation>Suggestion: %1</translation>
     </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the running competition does not use the guided workflow</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing further is in the timetable</translation>
+    </message>
+    <message>
+        <source>Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.</source>
+        <translation>Automatic mode is running. Sending a graphic by hand or “Hide” ends it.</translation>
+    </message>
+    <message>
+        <source>Automatik: %1.</source>
+        <translation>Automatic mode: %1.</translation>
+    </message>
+    <message>
+        <source>A&amp;utomatik ohne Bediener</source>
+        <translation>A&amp;utomatic, no operator</translation>
+    </message>
+    <message>
+        <source>Blendet nach dem Ablauf des Turniers von selbst ein und aus: Turnier und Runde, Einteilung, Qualifizierte,
+das nächste Turnier und das Ergebnis, sobald das Turnier abgeschlossen ist.
+Laufen mehrere Flächen, oben die Fläche wählen. Eine Einblendung von Hand beendet die Automatik.</source>
+        <translation>Shows and hides graphics by itself, following the competition: competition and round, heats, qualifiers,
+the next competition, and the result once the competition is closed.
+With several floors, choose the floor above. Sending a graphic by hand ends automatic mode.</translation>
+    </message>
+    <message>
+        <source> min</source>
+        <translation> min</translation>
+    </message>
+    <message>
+        <source>So lange wartet die Automatik, bis sie die Paare einer neuen Runde nennt. Der Saal soll es zuerst erfahren.</source>
+        <translation>How long automatic mode waits before naming the couples of a new round. The audience in the hall should hear it first.</translation>
+    </message>
+    <message>
+        <source>Qualifizierte nach</source>
+        <translation>Qualifiers after</translation>
+    </message>
+    <message>
+        <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>
+        <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Videotastendialog</name>
