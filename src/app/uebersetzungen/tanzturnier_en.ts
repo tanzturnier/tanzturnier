@@ -8330,6 +8330,94 @@ Please delete it by hand – it contains all data of the event.</translation>
         <source>„%1“ ist mit einem der übernommenen Turniere kombiniert.</source>
         <translation>“%1” is combined with one of the applied competitions.</translation>
     </message>
+    <message>
+        <source>„%1“ lässt sich nicht als Bild lesen.</source>
+        <translation>“%1” cannot be read as an image.</translation>
+    </message>
+    <message>
+        <source>Keiner Grafik ist eine Einblendung zugeordnet.</source>
+        <translation>No graphic is assigned to an overlay.</translation>
+    </message>
+    <message>
+        <source>Startnummer des Paars</source>
+        <translation>Start number of the couple</translation>
+    </message>
+    <message>
+        <source>Nation als Kürzel („GER“)</source>
+        <translation>Nation as a code (“GER”)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Kürzel der ersten Kategorie (komponente2 …)</source>
+        <translation>Kiss and Cry: code of the first category (komponente2 …)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Punkte der ersten Kategorie (punkte2 …)</source>
+        <translation>Kiss and Cry: points of the first category (punkte2 …)</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Punkte insgesamt</source>
+        <translation>Kiss and Cry: total points</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Gesamt“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Total” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Platz</source>
+        <translation>Kiss and Cry: place</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Platz“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Place” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: Abzug, leer ohne Abzug</source>
+        <translation>Kiss and Cry: deduction, empty if there is none</translation>
+    </message>
+    <message>
+        <source>Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung</source>
+        <translation>Kiss and Cry: the word “Deduction” in the language of the overlay</translation>
+    </message>
+    <message>
+        <source>Land des Ausrichters als Kürzel</source>
+        <translation>Country of the organiser as a code</translation>
+    </message>
+    <message>
+        <source>Startnummer (Ziffern)</source>
+        <translation>Start number (digits)</translation>
+    </message>
+    <message>
+        <source>Ländercode</source>
+        <translation>Country code</translation>
+    </message>
+    <message>
+        <source>Gesamtpunkte</source>
+        <translation>Total points</translation>
+    </message>
+    <message>
+        <source>Platz (Kiss and Cry)</source>
+        <translation>Place (Kiss and Cry)</translation>
+    </message>
+    <message>
+        <source>Wort „Gesamt“</source>
+        <translation>Word “Total”</translation>
+    </message>
+    <message>
+        <source>Wort „Platz“</source>
+        <translation>Word “Place”</translation>
+    </message>
+    <message>
+        <source>Wort „Abzug“</source>
+        <translation>Word “Deduction”</translation>
+    </message>
+    <message>
+        <source>Land des Orts</source>
+        <translation>Country of the venue</translation>
+    </message>
+    <message>
+        <source>Kategorie %1</source>
+        <translation>Category %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -15134,6 +15222,81 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Fläche entfernen</source>
         <translation>Remove floor</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Grafikordnerdialog</name>
+    <message>
+        <source>Grafiken aus Ordner</source>
+        <translation>Graphics from folder</translation>
+    </message>
+    <message>
+        <source>Aus den Bildern entsteht eine neue Vorlage. Durchsichtige Ränder schneidet das Programm ab. Bilder im Format 16:9 kommen genau an ihre Stelle, einzelne Teile rücken Sie danach im Editor zurecht.</source>
+        <translation>The images become a new template. The program trims transparent edges. 16:9 images are placed exactly where they belong; move individual parts into place in the editor afterwards.</translation>
+    </message>
+    <message>
+        <source>Aufbau und Schriftfarben von %1</source>
+        <translation>Layout and text colours of %1</translation>
+    </message>
+    <message>
+        <source>Eigene Zuordnung nach der Tabelle</source>
+        <translation>Own assignment from the table</translation>
+    </message>
+    <message>
+        <source>Aufbau</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Die Dateinamen passen zu einem mitgelieferten Satz. Dessen Aufbau lässt sich übernehmen, die Bilder kommen aus dem Ordner.</source>
+        <translation>The file names match an included set. You can use its layout with the images from the folder.</translation>
+    </message>
+    <message>
+        <source>Datei</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>Größe</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Einblendung</source>
+        <translation>Overlay</translation>
+    </message>
+    <message>
+        <source>Je Zeile</source>
+        <translation>Per row</translation>
+    </message>
+    <message>
+        <source>nicht verwenden</source>
+        <translation>do not use</translation>
+    </message>
+    <message>
+        <source>Alle Bauchbinden</source>
+        <translation>All lower thirds</translation>
+    </message>
+    <message>
+        <source>Alle Listen</source>
+        <translation>All lists</translation>
+    </message>
+    <message>
+        <source>Einblendung für %1</source>
+        <translation>Overlay for %1</translation>
+    </message>
+    <message>
+        <source>%1 in jeder Zeile wiederholen</source>
+        <translation>Repeat %1 in every row</translation>
+    </message>
+    <message>
+        <source>Balken einer Liste: Das Bild wiederholt sich in jeder Zeile.</source>
+        <translation>Bar of a list: the image is repeated in every row.</translation>
+    </message>
+    <message>
+        <source>Vorlage anlegen</source>
+        <translation>Create template</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -26341,6 +26504,42 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Spalten bis:</source>
         <translation>Columns up to:</translation>
     </message>
+    <message>
+        <source>Grafiken aus Ordner …</source>
+        <translation>Graphics from folder …</translation>
+    </message>
+    <message>
+        <source>Fertige PNG-Grafiken eines Ordners als neue Vorlage einlesen</source>
+        <translation>Import finished PNG graphics from a folder as a new template</translation>
+    </message>
+    <message>
+        <source>Ordner mit Grafiken wählen</source>
+        <translation>Choose folder with graphics</translation>
+    </message>
+    <message>
+        <source>%1 (mitgeliefert)</source>
+        <translation>%1 (included)</translation>
+    </message>
+    <message>
+        <source>Ein mitgelieferter Satz lässt sich nicht ändern. „Kopieren“ legt eine eigene Vorlage daraus an.</source>
+        <translation>An included set cannot be changed. “Copy” creates your own template from it.</translation>
+    </message>
+    <message>
+        <source>Grafiken aus Ordner</source>
+        <translation>Graphics from folder</translation>
+    </message>
+    <message>
+        <source>In diesem Ordner liegen keine PNG- oder JPEG-Bilder.</source>
+        <translation>This folder contains no PNG or JPEG images.</translation>
+    </message>
+    <message>
+        <source>Im Ordner fehlen: %1. Dort steht noch das Bild des mitgelieferten Satzes.</source>
+        <translation>Missing from the folder: %1. The image of the included set is still used there.</translation>
+    </message>
+    <message>
+        <source>Das ist ein mitgelieferter Satz; er bleibt, wie er ist. Zum Ändern legen Sie eine eigene Kopie an.</source>
+        <translation>This is an included set; it stays as it is. Create your own copy to change it.</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
@@ -27537,6 +27736,28 @@ When not ticked, they show it directly and hide it again on the second press.</t
     <message>
         <source>Startnummer %1, mit Eingabe auf Sendung</source>
         <translation>Number %1, press Enter to put on air</translation>
+    </message>
+    <message>
+        <source>Nur dieses Turnier:</source>
+        <translation>This competition only:</translation>
+    </message>
+    <message>
+        <source>Eigene Vorlage für das gewählte Turnier, etwa der Satz der WDSF neben dem des DTV.
+Sie gilt für alle Einblendungen, solange dieses Turnier oben gewählt ist.</source>
+        <translation>Own template for the selected competition, for example the WDSF set next to the DTV set.
+It applies to all overlays while this competition is selected above.</translation>
+    </message>
+    <message>
+        <source>Grafiksatz, der zu Verband und Turnierform passt; ein Klick wählt ihn für dieses Turnier.</source>
+        <translation>Graphics set that fits the federation and competition type; a click selects it for this competition.</translation>
+    </message>
+    <message>
+        <source>wie die Veranstaltung</source>
+        <translation>same as the event</translation>
+    </message>
+    <message>
+        <source>Vorschlag: %1</source>
+        <translation>Suggestion: %1</translation>
     </message>
 </context>
 <context>

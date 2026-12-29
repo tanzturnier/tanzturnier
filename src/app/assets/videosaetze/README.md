@@ -1,0 +1,21 @@
+# Mitgelieferte Grafiksätze der Videoausgabe
+
+Je Ordner ein Satz: `vorlage.json` (Aufbau wie `docs/videovorlagen.md`) und seine Bilder. Im Programm liegen sie unter `:/videosaetze`, gelesen werden sie von `src/app/videosaetze.cpp`.
+
+| Ordner | Satz | Rechte |
+|---|---|---|
+| `dtv` | Grafiken des Deutschen Tanzsportverbandes | DTV |
+| `wdsf-world-european` | WDSF World and European Championship | WDSF |
+| `wdsf-grandslam` | WDSF GrandSlam | WDSF |
+| `wdsf-open` | WDSF Open | WDSF |
+| `wdsf-pd` | WDSF Professional Division | WDSF |
+
+Die Grafiken und die Zeichen darin gehören den Verbänden und stehen nicht unter der Lizenz des Programms (EUPL). DTV und WDSF haben genehmigt, dass das Programm sie mitliefert. Wer sie außerhalb davon verwenden will, braucht die Zustimmung des Verbands. Die WDSF stellt ihre Sätze für ihre Turniere bereit, für die Halle und für den Livestream: https://www.worlddancesport.org/Press/Corporate-Identity/TV-Graphics
+
+## Ändern
+
+`vorlage.json` und Bilder nicht von Hand ändern, `erzeugen.py ORDNER` schreibt beides neu. ORDNER enthält die Originale der Verbände in Unterordnern mit den Namen aus der Tabelle; das Skript braucht Pillow und numpy. Es macht fast Durchsichtiges (Alpha bis 2 von 255) ganz durchsichtig und schneidet den leeren Rand ab. In den Originalen der WDSF hat sonst jeder Bildpunkt des ganzen Bildes einen Wert.
+
+Neben Kennung und Datei steht je Bild sein Originalname und die Lage des Ausschnitts im Original. Damit lässt sich ein neuer Satz mit denselben Dateinamen im Vorlageneditor über „Grafiken aus Ordner …“ einlesen.
+
+Ein neuer Satz braucht einen Ordner, einen Eintrag in `videosaetze()` und, wenn er vorgeschlagen werden soll, einen in `vorgeschlagenerVideosatz()`. Die Kennung (`satz:…`) steht in Veranstaltungsdateien und bleibt fest.

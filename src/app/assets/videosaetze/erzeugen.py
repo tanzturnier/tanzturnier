@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Erzeugt die mitgelieferten Videovorlagen aus den Originalgrafiken der Verbände (README.md).
+
+Aufruf:  erzeugen.py ORDNER
+ORDNER enthält je Satz einen Unterordner mit den PNG in ihren Originalnamen:
+wdsf-grandslam, wdsf-world-european, wdsf-open, wdsf-pd, dtv.
+Braucht Pillow und numpy. Lage und Größe im Raster 1920 x 1080.
+"""
+import hashlib, io, json, re, sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+HIER = Path(__file__).parent
+SEMI, EXTRA = "Barlow Semi Condensed", "Barlow ExtraCondensed"
+SCHRIFTEN = [{"name": n, "datei": n} for n in ("BarlowSemiCondensed-Regular.ttf", "BarlowSemiCondensed-Bold.ttf", "BarlowExtraCondensed-Regular.ttf")]
+
+
+class Bilder:
+    """Bereinigt: fast Durchsichtiges (Alpha bis 2) wird ganz durchsichtig, der leere Rand fällt weg."""
+
+    def __init__(self, quelle, ziel):
+        self.quelle, self.ziel, self.liste = quelle, ziel, {}
+        ziel.mkdir(exist_ok=True)
+        for alt in [*ziel.glob("*.png"), *ziel.glob("*.jpg")]:
+            alt.unlink()
+
+    def __call__(self, name, x=0, y=0, k=1.0, **mehr):
+        if name not in self.liste:
+            pfad = self.quelle / name
+            bild = Image.open(pfad)
+            links = oben = 0
+            roh, voll = pfad.read_bytes(), bild.size
+            if bild.mode == "RGBA":
+                a = np.array(bild)
+                a[a[..., 3] <= 2] = 0
+                bild = Image.fromarray(a)
+                links, oben, rechts, unten = bild.getbbox()
+                bild = bild.crop((links, oben, rechts, unten))
+                puffer = io.BytesIO()
+                bild.save(puffer, "PNG", optimize=True)
+                roh = puffer.getvalue()
+            datei = re.sub(r"[^a-z0-9]+", "-", pfad.stem.lower().replace("+", " plus ")).strip("-") + pfad.suffix.lower()
+            (self.ziel / datei).write_bytes(roh)
+            self.liste[name] = {"kennung": hashlib.sha256(roh).hexdigest(), "datei": datei, "original": name, "x": links, "y": oben, "breite": voll[0], "hoehe": voll[1], "groesse": bild.size}
+        b = self.liste[name]
+        return dict({"art": "bild", "name": Path(name).stem, "x": x + b["x"] * k, "y": y + b["y"] * k, "b": b["groesse"][0] * k,
+                     "h": b["groesse"][1] * k, "bild": b["kennung"], "einpassen": "strecken", "bewegung": "wischen", "richtung": "links",
+                     "dauer": 450}, **mehr)
+
+    def eintraege(self):
+        return [{s: w for s, w in b.items() if s != "groesse"} for b in self.liste.values()]
+
+
+def text(name, x, y, b, h, inhalt, groesse, farbe, ausrichtung="links", **mehr):
+    return dict({"art": "text", "name": name, "x": x, "y": y, "b": b, "h": h, "text": inhalt, "groesse": groesse, "kleinste": max(18, round(groesse * (0.75 if name == "Name" else 0.62))),
+                 "farbe": farbe, "ausrichtung": ausrichtung, "bewegung": "einblenden", "verzoegerung": 300, "dauer": 250}, **mehr)
+
+
+def nur(element, feld):
+    return dict(element, nur="gefuellt", nurFeld=feld)
+
+
+def zeile(element):
+    return dict(element, jeZeile=True)
+
+
+def schreibe(ordner, kennung, name, stil, einblendungen, bilder):
+    o = {"art": "tanzturnier-videovorlage", "format": 1, "kennung": kennung, "name": name, "stil": stil, "einblendungen": einblendungen,
+         "bilder": bilder.eintraege(), "schriften": SCHRIFTEN}
+    (HIER / ordner / "vorlage.json").write_text(json.dumps(o, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+NAME = "#4a0c28"
+
+
+def wdsf(quelle, ordner, name, f):
+    bild = Bilder(quelle / ordner, HIER / ordner)
+    schmal = {"schrift": EXTRA, "fett": False}
+    paar = lambda x, y, b: text("Name", x, y, b, 60, "{titel}", 42, NAME)
+    unter = lambda x, b: text("Unterzeile", x, 910, b, 52, "{untertitel}", 40, "#ffffff", **schmal)
+    nummer = lambda y: text("Startnummer", 451, y, 88, 66, "{startnummer}", 42, f["kreis"], "mitte")
+    nation = text("Nation", 1424, 910, 118, 52, "{nation}", 40, f["nation"], "mitte")
+    ohne, mit = "Free Text Lower NO tab.png", "Free Text Lower 2.png"
+
+    def frei(titel, x=464):
+        return {"elemente": [bild(ohne), text("Hauptzeile", x, 848, 1160, 60, titel, 42, NAME), unter(x, 1100)]}
+
+    def freiMitNation(titel):
+        return {"elemente": [nur(bild(mit), "nation"), nur(bild(ohne), "!nation"), text("Hauptzeile", 464, 848, 1160, 60, titel, 42, NAME),
+                             unter(464, 900), nur(nation, "nation")]}
+
+    def liste(balken, spalten):
+        kopf = [bild("Standings Background.png", bewegung="einblenden"), bild("Starting List Title Bar.png"),
+                text("Überschrift", 480, 140, 960, 60, "{titel}", 50, NAME, "mitte", **schmal),
+                text("Unterzeile", 429, 208, 740, 50, "{untertitel}", 38, "#ffffff", **schmal),
+                text("Ort", 1220, 210, 190, 46, "{ort}", 34, "#ffffff", "mitte", fett=False),
+                text("Land", 1450, 210, 130, 46, "{ortNation}", 34, f["land"], "mitte", fett=False)]
+        return {"zeileDy": 72.4, "zeilentakt": 60, "elemente": kopf + [zeile(e) for e in [bild(balken)] + spalten]}
+
+    y = 315
+    platz = text("Platz", 210, y, 72, 56, "{platz}", 34, f["platz"], "mitte")
+    mitPunkten = liste("Standings Bar.png", [
+        platz, text("Startnummer", 288, y, 80, 56, "{startnummer}", 34, f["nummer"], "mitte"), text("Name", 412, y, 960, 56, "{mitte}", 36, NAME),
+        text("Nation", 1384, y, 100, 56, "{nation}", 36, "#000000", "rechts", fett=False), text("Punkte", 1550, y, 126, 56, "{gesamt}", 34, f["wert"], "mitte")])
+    rechts = text("Nation", 1546, y, 126, 56, "{nation}", 38, f["wert"], "mitte", fett=False)
+    ohnePunkte = liste("Starting List Bar.png", [platz, text("Name", 372, y, 1130, 56, "{mitte}", 36, NAME), rechts])
+    starter = liste("Starting List Bar.png", [text("Startnummer", 210, y, 72, 56, "{links}", 34, f["platz"], "mitte"),
+                                              text("Name", 372, y, 1130, 56, "{mitte}", 36, NAME), rechts])
+    felder = []
+    for i, (x, xw) in enumerate(((294, 376), (514, 614), (752, 834), (972, 1053))):
+        felder += [text(f"Kategorie {i + 1}", x, 924, xw - x, 58, "{komponente%d}" % (i + 1), 38, f["tab"]),
+                   text(f"Punkte {i + 1}", xw, 924, 128, 58, "{punkte%d}" % (i + 1), 36, f["zahl"])]
+    kiss = {"zeileDx": 150, "zeileDy": 0, "zeilentakt": 0, "elemente": [
+        bild("Kiss & Cry.png"), nummer(828), paar(590, 804, 800),
+        text("Verein", 590, 868, 700, 46, "{untertitel}", 32, "#ffffff", **schmal),
+        nur(text("Abzug", 1300, 868, 340, 46, "{abzugWort} {abzug}", 32, "#ffffff", "rechts", **schmal), "abzug"),
+        nur(text("Platz, Wort", 1452, 806, 118, 56, "{platzWort}", 32, NAME, "links", versalien=True), "platzWort"),
+        text("Platz", 1572, 804, 84, 60, "{platz}", 42, NAME, "mitte"),
+        nur(text("Gesamt, Wort", 1244, 930, 160, 56, "{gesamtWort}", 32, f["gesamt"], "links", versalien=True), "gesamtWort"),
+        text("Gesamt", 1410, 926, 190, 60, "{gesamt}", 44, "#ffffff", "rechts"), *felder,
+        # Offene Plätze einer Formation statt Punkten: je Wertungsrichter ein Feld, dann der Platz.
+        zeile(nur(text("Wertungsrichter", 276, 924, 60, 58, "{links}", 36, f["tab"], "rechts"), "links,!platzWort")),
+        zeile(nur(text("Platz des Wertungsrichters", 344, 924, 70, 58, "{rechts}", 36, f["zahl"]), "links,!platzWort")),
+        zeile(nur(text("Platz der Formation", 276, 924, 140, 58, "{mitte} {rechts}", 36, f["zahl"], "mitte"), "!links,!platzWort"))]}
+    einblendungen = {
+        "paar": {"elemente": [bild("Couples Lower + text.png"), nummer(872), paar(604, 848, 1040), unter(604, 780), nation]},
+        "siegerehrung": freiMitNation("{kennung} {titel}"), "offizielle": freiMitNation("{titel}"),
+        "tanz": frei("{titel}"), "infotext": frei("{titel}"), "naechstes": frei("{kennung}  {titel}"),
+        "ergebnis": ohnePunkte, "ausgeschiedene": starter, "qualifizierte": starter, "einteilung": starter,
+        "wertung": mitPunkten, "zwischenstand": mitPunkten, "kissandcry": kiss,
+        "randtafel": {"elemente": [bild("Locator.png"), text("Tanz", 336, 106, 292, 58, "{titel}", 38, f["tafel"], "mitte", **schmal)]}}
+    stil = {"balkenVon": f["von"], "balkenBis": f["bis"], "akzent": "#e8b020", "text": "#ffffff", "silber": "#c8ced6", "bronze": "#cd8950",
+            "schrift": "", "logo": "", "logoplatte": "#ffffff"}
+    schreibe(ordner, "satz:" + ordner, name, stil, einblendungen, bild)
+
+
+def dtv(quelle):
+    bild = Bilder(quelle / "dtv", HIER / "dtv")
+    ROT, WEISS = "#7a0b0b", "#ffffff"
+    s = {"schrift": SEMI, "fett": False}
+    haupt = bild("mainbar.png", 207, 836, .5)
+    titel = lambda inhalt, x: text("Hauptzeile", x, 842, 1660 - x, 60, inhalt, 46, ROT, **s)
+    unter = lambda x: text("Unterzeile", x, 904, 1040 - x, 52, "{untertitel}", 34, WEISS, **s)
+
+    def liste(balken, ecke, spalten):
+        return {"zeileDy": 72.4, "zeilentakt": 60, "elemente": [
+            bild("background.jpg", bewegung="einblenden"), bild("mainbar.png", 207, 118, .5),
+            text("Überschrift", 420, 124, 1240, 60, "{titel}", 46, ROT, **s), text("Unterzeile", 340, 186, 760, 52, "{untertitel}", 32, WEISS, **s)]
+            + [zeile(e) for e in [bild(balken, 205, 312, .5), bild(ecke, 205, 312, .5)] + spalten]}
+
+    links = lambda inhalt: text("Platz oder Nummer", 208, 316, 82, 52, inhalt, 38, WEISS, "mitte", **s)
+    flagge = {"art": "flagge", "name": "Flagge", "x": 1566, "y": 322, "b": 96, "h": 40, "bewegung": "einblenden", "verzoegerung": 300, "dauer": 250}
+    verein = text("Verein", 1080, 316, 440, 52, "{rechts}", 28, "#333333", "rechts", **s)
+    starter = liste("qualifiedbar2.png", "qualifiedbar3.png", [links("{links}"), text("Name", 330, 316, 740, 52, "{mitte}", 38, ROT, **s), verein, flagge])
+    ergebnis = liste("resultbar2.png", "resultbar3.png", [
+        links("{platz}"), text("Startnummer", 304, 316, 84, 52, "{startnummer}", 32, "#333333", "mitte", **s),
+        text("Name", 400, 316, 670, 52, "{mitte}", 38, ROT, **s), verein, flagge])
+    frei = lambda inhalt: {"elemente": [haupt, titel(inhalt, 420), unter(340)]}
+    einblendungen = {
+        "paar": {"elemente": [haupt, bild("startnr.png", 296, 850, .5), text("Startnummer", 300, 866, 88, 66, "{kennung}", 44, ROT, "mitte", **s),
+                              titel("{titel}", 420), unter(404)]},
+        "siegerehrung": frei("{kennung} {titel}"), "offizielle": frei("{titel}"), "tanz": frei("{titel}"), "infotext": frei("{titel}"),
+        "naechstes": frei("{kennung}  {titel}"), "ergebnis": ergebnis, "qualifizierte": starter, "ausgeschiedene": starter, "einteilung": starter,
+        "randtafel": {"elemente": [bild("dance.png", 96, 64, .5), text("Tanz", 290, 70, 330, 46, "{titel}", 36, ROT, "mitte", **s),
+                                   text("Runde", 276, 112, 316, 34, "{untertitel}", 24, "#333333", "mitte", **s)]}}
+    stil = {"balkenVon": ROT, "balkenBis": "#a01818", "akzent": "#c0a256", "text": WEISS, "silber": "#c8ced6", "bronze": "#cd8950",
+            "schrift": SEMI, "logo": "", "logoplatte": "#ffffff"}
+    schreibe("dtv", "satz:dtv", "DTV", stil, einblendungen, bild)
+
+
+BLAU = {"von": "#0a2f7c", "bis": "#1468b8", "gesamt": "#000000", "tafel": "#ffffff", "zahl": "#ffffff", "wert": "#ffffff", "nummer": "#ffffff"}
+if __name__ == "__main__":
+    q = Path(sys.argv[1])
+    wdsf(q, "wdsf-grandslam", "WDSF GrandSlam", BLAU | {"kreis": "#ffffff", "platz": "#000000", "nation": "#18c4f0", "land": "#18c4f0", "tab": "#30d0f4"})
+    wdsf(q, "wdsf-world-european", "WDSF World and European Championship", BLAU | {"kreis": "#000000", "platz": "#000000", "nation": "#ff7a30", "land": "#000000", "tab": "#ffc83c"})
+    wdsf(q, "wdsf-open", "WDSF Open", BLAU | {"von": "#3c3c3c", "bis": "#6e6e6e", "kreis": "#000000", "platz": "#000000", "nation": "#ffffff", "land": "#000000", "tab": "#ffffff", "zahl": "#000000",
+         "wert": "#000000", "nummer": "#000000", "gesamt": "#b0b0b0", "tafel": "#000000"})
+    wdsf(q, "wdsf-pd", "WDSF Professional Division", BLAU | {"von": "#8c2c14", "bis": "#c05a24", "kreis": "#ffffff", "platz": "#000000", "nation": "#ffc83c", "land": "#000000", "tab": "#ffd050"})
+    dtv(q)

@@ -133,6 +133,8 @@ struct Videozeile {
     QString kuerzel; // Liste mit Zahlen: Nation neben der Flagge („GER“), weil `rechts` dort fehlt
     bool hervor = false; // Liste: hervorgehoben (wer eben getanzt hat)
     QStringList mitteKurz; // kürzere Fassungen des Namens, längste zuerst
+    QString nummer;        // Startnummer, auch wenn links der Platz steht
+    QString nation;        // Ländercode („GER“), leer ohne Land
     QStringList werte;     // je Eintrag in Videoszene::spalten, statt `rechts`; leer = `rechts` über die Spalten
     bool operator==(const Videozeile &) const = default;
 };
@@ -524,6 +526,10 @@ public:
     // Übernimmt Vorlagen und Wahl und schreibt sie über `speichereVorlagen` in die Veranstaltung.
     void setzeVorlagen(const QList<Videovorlage> &vorlagen, const QString &gewaehlt);
     void waehleVorlage(const QString &kennung);
+    // Vorlage nur für das gewählte Turnier: "" = wie die Veranstaltung, "-" = Auslieferungszustand.
+    void waehleTurniervorlage(const QString &kennung);
+    // Was beim gewählten Turnier gilt, "" = Auslieferungszustand.
+    QString geltendeVorlage() const;
     // Nimmt eine Vorlagendatei (*.tzvideo) dazu und wählt sie.
     bool ladeVorlagendatei(const QString &pfad, QString *fehler = nullptr);
     void oeffneVorlageneditor(const QString &kennung = {}); // leer = die gewählte
@@ -533,6 +539,8 @@ public:
     // Vom Hauptfenster gesetzt. Fehlt sie (Arbeitsplatz „nur Ansicht“), gilt die Wahl
     // nur an diesem Rechner und nur, bis sich die Vorlagen der Veranstaltung ändern.
     std::function<void(const QList<Videovorlage> &, const QString &)> speichereVorlagen;
+    // Ebenso für die Vorlage eines Turniers (Stelle in Veranstaltung::turniere). Fehlt sie, ist die Wahl gesperrt.
+    std::function<void(int, const QString &)> speichereTurniervorlage;
     // Braucht das Bild in der Vorschau oder auf Sendung einen Weg mit Alphakanal?
     bool vorschauBrauchtAlpha() const;
     bool sendungBrauchtAlpha() const;
@@ -625,6 +633,8 @@ private:
     void ladeVorlagen();   // aus der Veranstaltung, wenn sie sich dort geändert haben
     void setzeVorlagenzeiger();
     void fuelleVorlagen();
+    void fuelleTurniervorlage();
+    bool kenntVorlage(const QString &kennung) const;
     Videogestaltung vorschaugestaltung() const; // mit dem Stil der Vorlage
     Videoszene vorschauszene() const;           // mit Rand und Layout der Vorlage
     Videoszene sendungsszene() const;
@@ -635,6 +645,9 @@ private:
     bool m_vorlagenGeladen = false;
     QPointer<QDialog> m_editor; // offener Vorlageneditor
     QComboBox *m_vorlagenwahl = nullptr;
+    QComboBox *m_turniervorlage = nullptr;
+    QStringList m_turniervorlageFuer; // Turnier, seine Vorlage und der Vorschlag, wie zuletzt gezeigt
+    QPushButton *m_vorschlag = nullptr; // „Vorschlag: DTV“
     QList<QWidget *> m_stilknoepfe; // Farben und Logo: aus, solange eine Vorlage sie bestimmt
     mutable Videoszene m_alphaSzene[2];
     mutable bool m_alpha[2] = {false, false};
