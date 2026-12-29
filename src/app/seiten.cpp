@@ -27,6 +27,7 @@
 #include "kern/regelfassung.h"
 #include "kern/skating.h"
 #include "kern/startgeld.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "runden.h"
 #include "chairfreigabe.h"
@@ -1228,6 +1229,17 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         }
     });
     form->addRow(tr("Erwartete Paare"), m_erwartet);
+    m_berechtigt = new QLineEdit(allgemein);
+    m_berechtigt->setValidator(new QIntValidator(0, 99, m_berechtigt));
+    m_berechtigt->setToolTip(tr("Nur bei Qualifikationsturnieren zur Deutschen Meisterschaft: So viele Plätze berechtigen zum Start dort. "
+                                "Fallen die letzten davon in die Ausgeschiedenen einer Runde, verlangt das Programm eine Platzierungsrunde."));
+    connect(m_berechtigt, &QLineEdit::textEdited, this, [this](const QString &text) {
+        if (Turnier *t = turnier()) {
+            t->meisterschaftsplaetze = std::clamp(text.trimmed().toInt(), 0, 99);
+            m_k.geaendert();
+        }
+    });
+    form->addRow(tr("Plätze zur Meisterschaft"), m_berechtigt);
     spalten->addLayout(form, 3);
     spalten->addSpacing(abstand::kGruppe);
 
@@ -1261,6 +1273,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.gruppe(tr("Wettbewerb"));
         f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
         f.feld(tr("Turnierform"), m_turnierform);
+        f.feld(tr("Plätze zur Meisterschaft"), m_berechtigt);
         f.feld(tr("Startgruppe"), m_startgruppe);
         f.feld(tr("Startklasse"), m_startklasse);
         f.feld(tr("Turnierart"), m_turnierart);
@@ -1577,6 +1590,18 @@ void TurnierSeite::fuelleAuswahl()
     ohneTitel.startklasse = t->startklasse;
     ohneTitel.turnierart = t->turnierart;
     m_titel->setPlaceholderText(anzeigeTitel(ohneTitel, m_turnier));
+    // Nur wo der Ablauf eine Platzierungsrunde zur Qualifikation kennt (JMC, TSO I 21.3).
+    const Stichrundenregel *q = m_k.regelwerk ? qualifikationsregel(*t, *m_k.regelwerk) : nullptr;
+    const bool jmc = q && q->zweck == "qualifikation";
+    QStringList ueblich;
+    if (jmc)
+        for (const int n : q->berechtigt)
+            ueblich << QString::number(n);
+    m_berechtigt->setEnabled(jmc);
+    m_berechtigt->setPlaceholderText(!jmc              ? tr("nur bei Qualifikationsturnieren JMC")
+                                     : ueblich.isEmpty() ? tr("laut Ausschreibung")
+                                                         : tr("nach der TSO: %1").arg(ueblich.join(tr(" oder "))));
+    m_berechtigt->setText(jmc && t->meisterschaftsplaetze > 0 ? QString::number(t->meisterschaftsplaetze) : QString());
     m_fuellt = false;
 }
 
@@ -1625,6 +1650,15 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         const Wettbewerbsart *wa = wettbewerbsart();
         if (wa && wa->turnierart(wert))
             belegeTaenzeVor(*t, *wa);
+    }
+    if ((box == m_wettbewerbsart || box == m_turnierform) && m_k.regelwerk && t->stichrunden.empty()) {
+        const Stichrundenregel *q = qualifikationsregel(*t, *m_k.regelwerk);
+        if (q && q->zweck == "qualifikation") {
+            if (t->meisterschaftsplaetze == 0 && q->berechtigt.size() == 1)
+                t->meisterschaftsplaetze = q->berechtigt.front();
+        } else {
+            t->meisterschaftsplaetze = 0;
+        }
     }
     fuelleAuswahl();
     fuelleTaenze();

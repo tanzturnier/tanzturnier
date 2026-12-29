@@ -285,7 +285,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `start` | nein | Einstieg als Übergangsliste, nur mit Ziel-Feld `alle`. `ausgang` bezieht sich auf die Ausgänge der Planung, z. B. `einzel-tso-runden@1`: `vorrunde`, `endrunde`. Liefert die Planung Ausgänge, ist `start` Pflicht; liefert sie im Turnier keinen, kann das Turnier nicht beginnen (kein Rückfall auf `sonst`) |
 | `planung` | nein | Baustein der Facette Planung. `rundentabelle@1` mit Parameter `tabelle`: `[{von, bis, folge[{phase, starter}]}]`, lückenlos ab 1, `bis` 0 = unbegrenzt (nur in der letzten Zeile) |
 | `wertungswahl` | nein | Baustein der Facette Planung, der die Wertung je Runde wählt (`ajs-geltung@1`) |
-| `stichrunde` | nein | `[{zweck (platzEins/meisterschaft) oder plaetze{von,bis}, turnierform[], baustein, durch, status}]` |
+| `stichrunde` | nein | `[{zweck (platzEins/meisterschaft/qualifikation) oder plaetze{von,bis}, turnierform[], baustein, durch, berechtigt[], fundstellen[], status}]`. `meisterschaft`: Gleichstand am letzten berechtigten Platz, ohne Wirkung auf die Plätze (F I 6.5.6). `qualifikation` (seit 2026-12-29): Platzierungsrunde aller in der Runde Ausgeschiedenen, durch die die Grenze geht, ihr Ergebnis gilt (I 21.3). `berechtigt`: übliche Zahl der berechtigten Plätze als Vorschlag |
 | `platzziffern` | nein | `{nichtAngetreten{zuschlag}, abbruch, dq}` |
 | `rangliste` | nein | Ligatabelle über die Ligaturniere dieses Ablaufs (seit 2026-12-27, `kern/ligatabelle.h`), nur zusammen mit `platzziffern`: `{turniere{von, bis}, gleichstand ("skating"), vorrundenwertung ("kreuzvorgabe"), nichtAngetretenAbstieg{ab, fundstelle}}`. `nichtAngetretenAbstieg` ist nur ein Hinweis |
 | `pflichtschritte` | nein | `[{id, vor ("ersteRunde" oder Phase), fehlen (disqualifikation/hinweis)}]` |
@@ -375,7 +375,9 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `fundstellenErsatz` | – | Liste `[von, nach]`: Fundstellen in festen Texten des Programms („F I 6.“ → „F III 75.“); die längste passende gewinnt |
 | `zusammenlegungen` | – | `startgruppen[]`, `startklassen[]` mit `name`, `aus` (mindestens zwei), `fundstelle` und `nichtBei` (Turnierformen). Mit Fundstelle weist die Prüfung auf eine getrennte Ausschreibung hin, ohne ist es nur eine Auswahl |
 
-### Eigene Regeln einer Art (seit 2026-12-27)
+#Turnierformen kennen seit 2026-12-29 `praesidium` (vom DTV-Präsidium ausgeschrieben, C 5.1) und `praesidiumKlassen` (nur in diesen Startklassen, z. B. Bundesligen). Daran hängt allein die Prüfung, dass jeder Wertungsrichter aus einem anderen Landesverband kommt (D 8.3.1).
+
+## Eigene Regeln einer Art (seit 2026-12-27)
 
 - `wettbewerbsarten[].regeln` nennt nur, was von `regeln` der Datei abweicht. Erlaubt sind `runden`, `pausen`, `sternchen`, `fundstellen`, `equality`, `doppelstart`, `kombiniert` und `kommentar`; alles andere wird abgelehnt.
 - Objekte gelten Feld für Feld, Listen sowie `doppelstart` und `kombiniert` ersetzen die der Datei ganz, `null` entfernt einen freiwilligen Block. Geprüft wird der fertige Satz mit denselben Regeln wie `regeln`.

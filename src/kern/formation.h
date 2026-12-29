@@ -114,6 +114,8 @@ std::vector<int> startfolge(const Turnier &t, const Runde &r);
 // Verteilt das Wertungsgericht der Runde gleichmäßig auf ihre WR-Gruppen, bei
 // absoluter Wertung auf die Gruppen des AJS (TQ+MM, TS+CP).
 void loseWrGruppen(Turnier &t, int rundenIndex, std::uint64_t startwert);
+// Verteilt `wr` gelost und reihum auf die Gruppen (auch für Stichrunden, kern/stichrunde).
+void verteileWrGruppen(std::vector<Wrgruppe> &gruppen, const std::vector<int> &wr, std::uint64_t startwert);
 // Leer = die Runde hat keine WR-Gruppen oder jede ist gelost und passt zum
 // Wertungsgericht (jeder genau einmal, gleich groß). Sonst der Grund.
 std::string wrGruppenHindernis(const Turnier &t, const Runde &r);

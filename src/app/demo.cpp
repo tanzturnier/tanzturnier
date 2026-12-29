@@ -4361,6 +4361,133 @@ void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
     }
 }
 
+// JMC-Regionalmeisterschaft: Zahl der berechtigten Plätze aus der Turnierform, dann die
+// Platzierungsrunde nach TSO I 21.3 ansetzen und erfassen.
+void qualifikationsrundeTest(const Veranstaltung &vorlage, const QString &bildPfad)
+{
+    Veranstaltung w = vorlage;
+    w.datumVon = w.datumBis = "2027-03-06";
+    w.regelwerk = {};
+    w.regelwerk.tso = "2027";
+    w.starter.clear();
+    w.wertungsrichter.clear();
+    w.turniere.resize(1);
+    Turnier &x = w.turniere[0];
+    x.meldungen.clear();
+    x.runden.clear();
+    x.ablauf = {};
+    x.titel.clear();
+    x.datum = "2027-03-06";
+    x.wettbewerbsart = "FormationJMC";
+    x.turnierform = "LT";
+    x.startgruppe = "Jugend";
+    x.startklasse = "Regionalliga";
+    x.turnierart = "JMC";
+    x.taenze = {"Vortrag"};
+    x.wertungsrichterIds.clear();
+    for (int i = 1; i <= 5; ++i) {
+        Wertungsrichter r;
+        r.id = i;
+        r.kennung = std::string(1, static_cast<char>('A' + i - 1));
+        r.name = "Richterin " + r.kennung;
+        w.wertungsrichter.push_back(r);
+        x.wertungsrichterIds.push_back(i);
+    }
+    Kontext kw;
+    kw.v = &w;
+    kw.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+    kw.geaendert = [] {};
+    const auto bild = [&](QWidget &fenster, const char *name) {
+        if (bildPfad.isEmpty())
+            return;
+        fenster.resize(1200, 800);
+        fenster.grab().save(QFileInfo(bildPfad).dir().filePath(QString::fromLatin1(name)));
+    };
+    {
+        TurnierSeite seite(kw);
+        seite.zeige(0);
+        const auto form = [&](const char *kuerzel) {
+            for (QComboBox *b : seite.findChildren<QComboBox *>())
+                if (b->findData(QStringLiteral("RM")) >= 0) {
+                    b->setCurrentIndex(b->findData(QString::fromLatin1(kuerzel)));
+                    emit b->activated(b->currentIndex());
+                }
+        };
+        const int liga = x.meisterschaftsplaetze;
+        form("RM");
+        const int rm = x.meisterschaftsplaetze;
+        bild(seite, "jmc-turnierdaten.png");
+        form("DM");
+        const int dm = x.meisterschaftsplaetze;
+        form("RM");
+        pruefe(liga == 0 && rm == 7 && dm == 0 && x.meisterschaftsplaetze == 7,
+               QStringLiteral("JMC: „Plätze zur Meisterschaft“ bei der Regionalmeisterschaft mit 7 vorbelegt, sonst keine"));
+    }
+    legeTeststarterAn(w, 0, 12, StarterArt::Team);
+    for (Meldung &m : x.meldungen)
+        m.anwesenheit = Anwesenheit::Anwesend;
+    const Regelwerk &rw = *kw.regelwerk;
+    const auto kreuze = [&x](const std::vector<int> &summen) {
+        for (std::size_t i = 0; i < summen.size(); ++i)
+            for (std::size_t k = 0; k < 5; ++k)
+                x.runden.back().wertungen[0][i][k] = static_cast<int>(k) < summen[i] ? 1 : 0;
+    };
+    std::string fehler;
+    bool gut = legeErsteRundeAn(x, true, rw, &fehler);
+    if (gut)
+        kreuze({5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0});
+    gut = gut && legeNaechsteRundeAn(x, 0, 8, Rundenart::Zwischenrunde, rw, &fehler);
+    if (gut)
+        kreuze({5, 5, 5, 5, 5, 5, 2, 1});
+    gut = gut && legeNaechsteRundeAn(x, 1, 6, Rundenart::Endrunde, rw, &fehler);
+    if (!gut) {
+        pruefe(false, QStringLiteral("JMC: Runden der Regionalmeisterschaft (%1)").arg(QString::fromStdString(fehler)));
+        return;
+    }
+    for (std::size_t i = 0; i < 6; ++i)
+        x.runden.back().wertungen[0][i].assign(5, static_cast<int>(i) + 1);
+    const std::vector<int> aus = stichrundeZurMeisterschaft(x, rw).startnummern;
+    x.ablauf.zustand = Ablaufzustand::Laeuft;
+    x.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+    x.ablauf.runde = 2;
+    AblaufSeite s(kw, nullptr);
+    QStringList text;
+    s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+    s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+    s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+    s.setzeStartwert(3);
+    s.zeige(0);
+    const QPushButton *knopf = s.meisterschaftsStichKnopf();
+    const bool angeboten = aus.size() == 2 && knopf->isVisibleTo(&s) && knopf->text() == QStringLiteral("Platzierungsrunde zur Qualifikation …")
+                           && !s.weiterKnopf()->isEnabled();
+    bild(s, "jmc-platzierungsrunde-noetig.png");
+    s.stichrunde(false);
+    const bool angesetzt = x.stichrunden.size() == 1 && x.stichrunden[0].zweck == Stichrundenzweck::Qualifikation
+                           && knopf->text() == QStringLiteral("Platzierungsrunde erfassen …") && !s.weiterKnopf()->isEnabled();
+    const auto alterErsatz = druckoptionenAbfangen();
+    druckoptionenAbfangen() = [&bild](QDialog &d) {
+        auto *sd = qobject_cast<StichrundenDialog *>(&d);
+        if (!sd)
+            return false;
+        for (int j = 0; j < sd->richterZahl(); ++j) {
+            sd->setzePlatz(j, 0, 0, 2);
+            sd->setzePlatz(j, 0, 1, 1);
+        }
+        bild(d, "jmc-platzierungsrunde-dialog.png");
+        return true;
+    };
+    s.stichrunde(false);
+    druckoptionenAbfangen() = alterErsatz;
+    bild(s, "jmc-platzierungsrunde-fertig.png");
+    int sieben = 0;
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(x).zeilen)
+        if (z.platz == Platzbereich{7, 7})
+            sieben = z.startnummer;
+    pruefe(angeboten && angesetzt && aus.size() == 2 && sieben == aus[1] && s.weiterKnopf()->isEnabled(),
+           QStringLiteral("JMC: Platzierungsrunde zur Qualifikation hält „Weiter“ auf, angesetzt, erfasst, Platz 7 neu vergeben (%1%2%3, %4) %5")
+               .arg(angeboten).arg(angesetzt).arg(s.weiterKnopf()->isEnabled()).arg(sieben).arg(text.join(QStringLiteral("; "))));
+}
+
 // Breitensportturnier für Formationen (10 Teams, 5 Wertungsrichter) im Turnierfenster: nie Gruppen,
 // Startfolge per Los, von Hand oder umgekehrt zur vorigen Runde, bis zum Abschluss der Finals.
 void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
@@ -5563,6 +5690,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("startfolge")) { // nur ein Formationsturnier
         startfolgeTest(f, bildPfad);
+        qualifikationsrundeTest(f.veranstaltung(), bildPfad);
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("turniertag")) { // nur der Demo-Turniertag
@@ -5585,6 +5713,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     ablaufTest(f, 7, bildPfad);
     ablaufTest(f, 14, bildPfad);
     startfolgeTest(f, bildPfad);
+    qualifikationsrundeTest(f.veranstaltung(), bildPfad);
     erfassungTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     {
         // B5: neue Kürzel stehen in der festen Liste im Menü „Hilfe → Tastenkürzel …“.

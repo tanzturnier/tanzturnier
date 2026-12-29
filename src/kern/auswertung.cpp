@@ -414,7 +414,6 @@ Schnittrahmen schnittrahmen(const Turnier &t, int ri)
                                       && static_cast<int>(jetzt.startnummern.size()) > vorher.zuQualifizieren;
     }
     // auswahlDurchTurnierleiter (6.5.4.5) setzt schnittanalyse aus der Regeldatei.
-    s.meisterschaftsplaetze = t.meisterschaftsplaetze;
     return s;
 }
 
@@ -459,6 +458,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     }
     Schnittrahmen rahmen = schnittrahmen(t, ri);
     rahmen.regeln = &regeln;
+    if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "meisterschaft") // F I 6.5.6.1
+        rahmen.meisterschaftsplaetze = t.meisterschaftsplaetze;
     // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
     const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
     rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
@@ -763,7 +764,8 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
         }
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name});
+            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv});
+    l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regelnDesTurniers(v, t));
     std::set<std::string> vereine;
     for (const Meldung &m : t.meldungen)
         if (startet(m))
@@ -827,9 +829,12 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         const Stichrundenauswertung sa = werteStichrundeImTurnier(t, st, regelnDesTurniers(v, t));
         if (!sa.auswertbar)
             ++l.stichrundenOffen;
-        else if (st.zweck == Stichrundenzweck::Meisterschaft && !sa.ergebnis.weiterGeteilt.empty())
+        else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
             ++l.stichrundenWeiterGeteilt;
     }
+    if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
+        a.moeglich && a.zweck == Stichrundenzweck::Qualifikation) // I 21.3: noch nicht angesetzt
+        ++l.stichrundenOffen;
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
     l.chairpersonBenannt = t.rollen.chairmanId != 0;
@@ -1041,6 +1046,19 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
 bool vomDtvVergeben(const std::string &turnierform)
 {
     return turnierform == "DM" || turnierform == "DC" || turnierform == "RLT";
+}
+
+bool vomPraesidiumAusgeschrieben(const Turnier &t, const Regelwerk &regeln)
+{
+    if (verbandDesTurniers(t) == Verband::WDSF || istBreitensportwettbewerb(t))
+        return false;
+    if (vomDtvVergeben(t.turnierform))
+        return true;
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+    const Turnierform *f = w ? w->turnierform(t.turnierform) : nullptr;
+    return f && f->praesidium
+           && (f->praesidiumKlassen.empty()
+               || std::find(f->praesidiumKlassen.begin(), f->praesidiumKlassen.end(), t.startklasse) != f->praesidiumKlassen.end());
 }
 
 bool istGeneralLook(const Runde &r)

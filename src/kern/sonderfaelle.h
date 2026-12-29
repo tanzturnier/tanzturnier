@@ -119,6 +119,7 @@ struct WrEintrag {
     std::string kennung;
     std::string verein;
     std::string person; // Schlüssel zum Personenvergleich (z. B. Verbands-ID), optional
+    std::string ltv = {}; // Landesverband, leer = nicht erfasst
 };
 
 struct Wertungsgerichtslage {
@@ -134,6 +135,7 @@ struct Wertungsgerichtslage {
     bool wdsf = false;
     // Breitensport (Anhang 8 I.1): nicht nach der TSO; statt ihrer Fehler neutrale Hinweise.
     bool breitensport = false;
+    bool andereVerbaende = false;     // D 8.3.1: jeder aus einem anderen LTV
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)

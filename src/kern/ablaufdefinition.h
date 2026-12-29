@@ -201,10 +201,14 @@ void lasseWertungZu(Phase &p, const std::string &wertung, const std::optional<Ba
 std::vector<const Phase *> phasenvarianten(const Phase &p);
 
 struct Stichrundenregel {
-    std::string zweck;                      // "platzEins", "meisterschaft", "" = nach Platzbereich
+    // "platzEins", "" = nach Platzbereich; "meisterschaft" (F I 6.5.6: nur Gleichstand, Ergebnis bleibt),
+    // "qualifikation" (I 17.8, 21.3: auch in der Endrunde und als Platzierungsrunde, Ergebnis ändert sich).
+    std::string zweck;
     std::vector<std::string> turnierformen; // leer = alle
     int platzVon = 0;
     int platzBis = 0;
+    std::vector<int> berechtigt;            // übliche Zahl berechtigter Plätze (I 11.2.4, 54.2.3), nur Vorschlag
+    std::vector<std::string> fundstellen;   // additiv 2026-12-29
     Bausteinbezug baustein;                 // Facette Gleichstand
     std::string kommentar;
 };

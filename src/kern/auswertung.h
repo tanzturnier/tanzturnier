@@ -219,6 +219,9 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
 // Vom DTV vergebene Turniere (C 5.1: DM, DC, RLT – Bundesliga und JMC sind
 // keine Einzelturnierformen des Programms).
 bool vomDtvVergeben(const std::string &turnierform);
+// Vom DTV-Präsidium ausgeschrieben (C 5.1): dazu Bundesligen und JMC-Regionalmeisterschaften nach
+// der Regeldatei. Dort kommt jeder Wertungsrichter aus einem anderen LTV (D 8.3.1).
+bool vomPraesidiumAusgeschrieben(const Turnier &t, const Regelwerk &regeln);
 // General Look: Vorrunde mit höchstens 6 Paaren ohne Kreuzvorgabe.
 bool istGeneralLook(const Runde &r);
 // Pause nach der Runde `ri` (F I 6.5.1.4, 6.5.5): nach General Look 5 Minuten

@@ -277,6 +277,19 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     // kennt keine Vereinsregel, dort steht oft das Land als Verein.
     if (lage.wdsf)
         return h;
+    if (lage.andereVerbaende) {
+        std::map<std::string, std::string> jeLtv; // LTV → Kennungen
+        std::map<std::string, int> anzahl;
+        for (const auto &w : lage.wertungsrichter)
+            if (!w.ltv.empty()) {
+                jeLtv[w.ltv] += (jeLtv[w.ltv].empty() ? "" : ", ") + w.kennung;
+                ++anzahl[w.ltv];
+            }
+        for (const auto &[ltv, wer] : jeLtv)
+            if (anzahl[ltv] > 1)
+                h.push_back(warnung(satz("Wertungsrichter %1 kommen alle aus dem Landesverband %2; hier muss jeder aus einem anderen kommen "
+                                         "(TSO D 8.3.1)", wer, ltv)));
+    }
     int doppelte = 0;
     for (const auto &[verein, anzahl] : jeVerein) {
         if (anzahl < 2)

@@ -13,6 +13,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | Beisitzer / Chairperson | `pruefer-beisitzer-chairperson` | Prüft, ob die regelrelevanten Entscheidungen am Turniertag regelkonform geführt und dokumentiert werden |
 | Moderator und Publikum | `pruefer-moderator-publikum` | alles, was den Saal und die Öffentlichkeit erreicht |
 | DTV-Prüfer für die Zertifizierung | `pruefer-dtv-zertifizierer` | Geht den Anforderungskatalog des DTV Punkt für Punkt gegen den gebauten Stand durch und rechnet Ergebnisse nach. Einsetzen vor einer Abnahme und nach größeren Änderungen an Regelkern, Druck oder ESV-Schnittstelle |
+| DTV-Regelwerk gegen die gesamte TSO | `pruefer-dtv-regelwerk` | Hält Regeldatei und Rundenabläufe Ziffer für Ziffer gegen den Volltext der TSO: fehlende Fälle, falsche Werte, falsche Fundstellen |
 | Skating-Experte | `pruefer-skating-experte` | Sucht gezielt die schwierigen Fälle der Auswertung |
 | WDSF-Chairperson | `pruefer-wdsf-chairperson` | den Einsatz bei internationalen Turnieren nach WDSF-Regeln |
 | Vereins-Admin mit altem Laptop | `pruefer-vereins-admin` | Installation, Start und Betrieb auf schwacher, alter Hardware und ohne Fachkenntnis |

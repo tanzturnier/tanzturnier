@@ -622,7 +622,7 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
             gleicherVerein += !p.verein.name.empty() && w->verein.name == p.verein.name;
             gleicherLtv += !p.verein.ltv.empty() && w->verein.ltv == p.verein.ltv;
         }
-    if (vomDtvVergeben(t.turnierform) && gleicherLtv > 0)
+    if (gleicherLtv > 0 && vomPraesidiumAusgeschrieben(t, regelnDesTurniers(m_v, t)))
         dazu(Stufe::Nein, Grund::Landesverband, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
     if (gleicherVerein == 0)
         return;

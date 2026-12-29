@@ -45,8 +45,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 0fe309c017d7cc3065e50fe2dfa2ee86b90abeac7deaac8ddbc854251cdeeb7c.
     // Revision 4 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
     // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
-    {"dtv-tso-2026.json", 4, "9f4f65584039ed23697c863d669277f015a0d463bc92f7844ae8b95a83cd2616",
-     "8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a"},
+    // Revision 4: 9f4f65584039ed23697c863d669277f015a0d463bc92f7844ae8b95a83cd2616 /
+    // Rechengrundlage 8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a.
+    // Revision 5 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
+    // (G I 15.3.1), vom Präsidium ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation).
+    {"dtv-tso-2026.json", 5, "d01c463619cf39c7701448bd5b6faa60c31922e73b230f749468015680548710",
+     "fb24c170e445a15684b82d3fc3fda5e660bc6df8befaebebb398864756e96725"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -82,8 +86,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 9f88918cfb35370b66a4843dde106a5e91281e9ee5ae4491d6026ade97602d9d.
     // Revision 9 (2026-12-29): Formationen beginnen immer mit der Vorrunde, bei kleinen Feldern
     // nach Wahl der Turnierleitung; Einzel unverändert (tst_formation::beginn).
-    {"dtv-tso-2027.json", 9, "788c929209c84b19ff2230bd869d2f600b7ff09d18ded5c30a699ab91ada3c3d",
-     "bfabfb01c59f1b9f4bb772090f154d8420daa7615975d924c9875b0cec0c3d5e"},
+    // Revision 9: 788c929209c84b19ff2230bd869d2f600b7ff09d18ded5c30a699ab91ada3c3d /
+    // Rechengrundlage bfabfb01c59f1b9f4bb772090f154d8420daa7615975d924c9875b0cec0c3d5e.
+    // Revision 10 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
+    // (G I 15.3.1, G II 65.3.1), Platzierungsrunde zur Qualifikation JMC (I 21.3), vom Präsidium
+    // ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation, tst_jmc).
+    {"dtv-tso-2027.json", 10, "88aa25cd9891180adbe86546db78c168fcae93754d95ceba8feea4572e0b31a0",
+     "6f5c52722642898e2ea8c266de0596724046137a866ddc7a22baa2a621e662a5"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

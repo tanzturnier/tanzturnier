@@ -1600,8 +1600,9 @@ void AblaufSeite::stichrundeEntfernen()
     QStringList nr;
     for (int n : s.startnummern)
         nr << QString::number(n);
-    const QString welche = s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
-                                                                  : tr("Stichrunde Meisterschaftsqualifikation");
+    const QString welche = s.zweck == Stichrundenzweck::PlatzEins       ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
+                           : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
+                                                                        : tr("Stichrunde Meisterschaftsqualifikation");
     const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
                                   .arg(welche, nr.join(QStringLiteral(", ")));
     const QString grund = (m_text ? m_text(titel, frageText) : QInputDialog::getText(this, titel, frageText)).trimmed();
@@ -1618,8 +1619,9 @@ void AblaufSeite::stichrunde(bool platzEins)
     if (!t)
         return;
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
-    const Stichrundenzweck zweck = platzEins ? Stichrundenzweck::PlatzEins : Stichrundenzweck::Meisterschaft;
     const Stichrundenanlass a = platzEins ? stichrundeUmPlatzEins(*t, regeln) : stichrundeZurMeisterschaft(*t, regeln);
+    const Stichrundenzweck zweck = a.zweck;
+    const bool qualifikation = zweck == Stichrundenzweck::Qualifikation; // JMC, TSO I 21.3
     int index = a.moeglich ? -1 : stichrundeIndex(*t, zweck);
     if (platzEins && !a.moeglich) // mehrere möglich (Formation): die erste noch nicht ausgewertete
         for (std::size_t i = 0; i < t->stichrunden.size(); ++i)
@@ -1628,7 +1630,8 @@ void AblaufSeite::stichrunde(bool platzEins)
                 break;
             }
     const int platz = a.moeglich ? a.platz.von : index >= 0 ? t->stichrunden[static_cast<std::size_t>(index)].platzVon : 1;
-    const QString titel = platzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, platz)) : tr("Stichrunde Meisterschaftsqualifikation");
+    const QString titel = platzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, platz))
+                          : qualifikation ? tr("Platzierungsrunde zur Qualifikation") : tr("Stichrunde Meisterschaftsqualifikation");
     // Nach den Regeln des Ablaufs angeordnet, keine Wahl des Veranstalters (Formation G I 15.4).
     const bool pflicht = platzEins && !ablaufDesTurniers(*t, regeln, false).implizit;
     if (index < 0) {
@@ -1662,6 +1665,13 @@ void AblaufSeite::stichrunde(bool platzEins)
                 return;
             }
             durch = wer.toStdString();
+        } else if (qualifikation) {
+            if (!frage(titel, tr("Die letzten berechtigten Plätze fallen in die Ausgeschiedenen einer Runde (Platz %1, noch %2 berechtigt). "
+                                 "Nach TSO I 21.3 entscheiden darüber nicht die Kreuze: Nr. %3 tanzen eine Platzierungsrunde, und ihr Ergebnis "
+                                 "ändert die Plätze. Jetzt ansetzen?")
+                                  .arg(qs(platzText(a.platz))).arg(a.freiePlaetze).arg(nr.join(QStringLiteral(", "))),
+                       tr("Platzierungsrunde ansetzen")))
+                return;
         } else if (!frage(titel, tr("Gleichstand über den letzten berechtigten Platz (Nr. %1, Platz %2, noch %3 berechtigt). "
                                     "Die Stichrunde ist Pflicht (%4). Jetzt ansetzen?")
                                      .arg(nr.join(QStringLiteral(", ")), qs(platzText(a.platz)))
@@ -1671,7 +1681,9 @@ void AblaufSeite::stichrunde(bool platzEins)
             return;
         }
         std::string fehler;
-        if (!legeStichrundeAn(*t, a, jetzt(), durch, regeln, &fehler)) {
+        // Los der WR-Gruppen (Formation, TSO G I 18.1)
+        const std::uint64_t startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QRandomGenerator::global()->generate64());
+        if (!legeStichrundeAn(*t, a, jetzt(), durch, regeln, &fehler, startwert)) {
             meldung(titel, kernText(fehler));
             return;
         }
@@ -2654,7 +2666,22 @@ void AblaufSeite::fuelleSchritt()
         setzeHauptaktion(m_stichKnopf, anlass.moeglich ? !bleibtGeteilt(*t, anlass) : angesetzt >= 0 && !gewertet);
         if (eigener)
             m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
-        m_meisterStichKnopf->setVisible(t->meisterschaftsplaetze > 0);
+        // Die JMC-Platzierungsrunde (I 21.3) nur, wenn sie nötig oder angesetzt ist; sonst wie bisher nach den eingetragenen Plätzen.
+        const Stichrundenanlass quali = stichrundeZurMeisterschaft(*t, regeln);
+        const bool platzierung = quali.zweck == Stichrundenzweck::Qualifikation;
+        const int qualiIndex = stichrundeIndex(*t, quali.zweck);
+        const bool qualiGewertet = qualiIndex >= 0 && werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(qualiIndex)], regeln).auswertbar;
+        m_meisterStichKnopf->setText(!platzierung    ? tr("Stichrunde Meisterschaftsqualifikation …")
+                                     : qualiGewertet ? tr("Platzierungsrunde ansehen/ändern …")
+                                     : qualiIndex >= 0 ? tr("Platzierungsrunde erfassen …")
+                                                       : tr("Platzierungsrunde zur Qualifikation …"));
+        m_meisterStichKnopf->setToolTip(platzierung ? tr("Alle in dieser Runde Ausgeschiedenen tanzen um die letzten Plätze zur Deutschen Meisterschaft (TSO I 21.3)")
+                                                    : tr("Gleichstand über den letzten zur Meisterschaft berechtigenden Platz (TSO F I 6.5.6)"));
+        m_meisterStichKnopf->setVisible(qualiIndex >= 0 || quali.moeglich || (!platzierung && t->meisterschaftsplaetze > 0 && qualifikationsregel(*t, regeln)));
+        if (platzierung && (quali.moeglich || (qualiIndex >= 0 && !qualiGewertet)))
+            setzeHauptaktion(m_meisterStichKnopf, true);
+        else
+            setzeHauptaktion(m_meisterStichKnopf, false);
         QStringList stand;
         for (const Stichrunde &st : t->stichrunden) {
             const std::string x = stichrundenText(*t, st, regeln);

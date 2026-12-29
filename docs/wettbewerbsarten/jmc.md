@@ -393,7 +393,12 @@ Auslegungen, die der DTV bestätigen sollte:
 - J-A11: Endrunde Solo/Duo: offene oder geschlossene Wertung wählt die Turnierleitung, I 61 legt nichts fest.
 - J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung, die Turnierleitung entscheidet mit Begründung.
 
-Nicht umgesetzt: Platzierungsrunde zur Qualifikation nach I 21.3, Auf- und Abstieg (Abschnitt 6).
+- J-A13: Geht die Grenze der Qualifikation durch einen Gleichstand in der Endrunde, entscheidet eine Stichrunde nur der Gleichstehenden (I 17.8, 60.6.1). Sie ändert das Ergebnis wie die Platzierungsrunde.
+- J-A14: Wer die Runde abgebrochen hat, tanzt in der Platzierungsrunde nicht mit und steht dahinter (I 22.4).
+
+Platzierungsrunde zur Qualifikation (I 21.3, seit 2026-12-29): Bei Regionalmeisterschaft und Qualifikationsturnier steht in den Turnierdaten unter „Plätze zur Meisterschaft“, wie viele Plätze berechtigen (Formation Kinder und Jugend 7 nach I 11.2.4, Solo/Duo 4 regional oder 8 national nach I 54.2.3, sonst laut Ausschreibung). Fällt die Grenze in die Ausgeschiedenen einer Runde, tanzen nach der Endrunde alle Ausgeschiedenen dieser Runde um ihre Plätze. Ihre Kreuzplätze gelten nicht als eindeutig. Das Ergebnis der Platzierungsrunde ersetzt sie; solange sie fehlt, bleibt das Endergebnis offen.
+
+Nicht umgesetzt: Relegation zwischen 1. und 2. Bundesliga bei der DM (I 21.3, 24.5; dort bleibt das Ergebnis der DM unverändert), Auf- und Abstieg (Abschnitt 6).
 
 ## 9. Ligatabelle (2026-12-27, TSO I 23.1, Beschluss 139)
 

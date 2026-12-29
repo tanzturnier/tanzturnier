@@ -1151,11 +1151,14 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
             }
             const QJsonObject fo = tf[k].toObject();
             p.nurBekannte(fo, T, {"kuerzel", "name", "wertungsrichterMin", "wertungsrichterSoll", "wertungsrichterZulaessig",
-                                  "wertungsrichterGenehmigungMoeglich", "klassen", "kommentar"});
+                                  "wertungsrichterGenehmigungMoeglich", "klassen", "praesidium", "praesidiumKlassen", "kommentar"});
             Turnierform f{p.text(fo, T, "kuerzel"), p.text(fo, T, "name"), p.zahl(fo, T, "wertungsrichterMin", 1, 3),
                           p.zahl(fo, T, "wertungsrichterSoll", 0, 0, false), {}, false, {}};
             f.wertungsrichterZulaessig = p.zahlen(fo, T, "wertungsrichterZulaessig", false);
             f.wertungsrichterGenehmigungMoeglich = p.janein(fo, T, "wertungsrichterGenehmigungMoeglich", false, false);
+            f.praesidium = p.janein(fo, T, "praesidium", false, false);
+            f.praesidiumKlassen = p.texte(fo, T, "praesidiumKlassen", false);
+            bekannt(T + QStringLiteral(".praesidiumKlassen"), f.praesidiumKlassen, w.startklassen, QStringLiteral("startklassen"));
             const QJsonArray fk = p.liste(fo, T, "klassen", false);
             for (int m = 0; m < fk.size(); ++m) {
                 const QString K = QStringLiteral("%1.klassen[%2]").arg(T).arg(m);
@@ -1712,10 +1715,10 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
             continue;
         }
         const QJsonObject so = st[i].toObject();
-        p.nurBekannte(so, S, {"zweck", "turnierform", "plaetze", "baustein", "durch", "status", "kommentar"});
+        p.nurBekannte(so, S, {"zweck", "turnierform", "plaetze", "berechtigt", "baustein", "durch", "status", "kommentar", "fundstellen"});
         Stichrundenregel r;
         if (so.contains(QLatin1String("zweck")))
-            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft"});
+            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft", "qualifikation"});
         r.turnierformen = p.texte(so, S, "turnierform", false);
         if (so.contains(QLatin1String("plaetze"))) {
             const QString PL = S + QStringLiteral(".plaetze");
@@ -1726,6 +1729,13 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
         }
         if (r.zweck.empty() && !so.contains(QLatin1String("plaetze")))
             p.fehl(S, QStringLiteral("„zweck“ oder „plaetze“ erwartet"));
+        const QJsonArray be = p.liste(so, S, "berechtigt", false);
+        for (int k = 0; k < be.size(); ++k)
+            if (be[k].isDouble() && be[k].toInt() >= 1)
+                r.berechtigt.push_back(be[k].toInt());
+            else
+                p.fehl(S + QStringLiteral(".berechtigt[%1]").arg(k), QStringLiteral("Zahl ab 1 erwartet"));
+        r.fundstellen = fundstellenListe(p, so, S);
         r.baustein.offen = statusOffen(p, so, S);
         r.baustein.kennung = p.text(so, S, "baustein", !r.baustein.offen);
         r.baustein.durch = p.text(so, S, "durch", false);

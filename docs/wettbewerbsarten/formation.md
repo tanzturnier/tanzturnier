@@ -362,6 +362,12 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A18 | „Platzierungsrunde“ ist jede Runde mit Plätzen: Kleines und Großes Finale, Endrunde. | G I 8.3.1, 15.1.1 |
 | F-A19 | Die Probe zählt als höchstens ein Verstoß und führt nur zur Verwarnung. | G I 8.3.1 |
 | F-A20 | Die Disqualifikation wegen Trickbegrenzung wirkt wie jede andere nach der Runde: Wertungen bleiben, die Formation tanzt nicht weiter. In der ESV wäre sie eine gewöhnliche (`vd` 3). Eine Verwarnung gilt nur in diesem Turnier. | G I 8.3.1, C 19.1 |
+| F-A24 | Haben nach der Zwischenrunde weniger als die Hälfte die Mehrheit, wird wie nach der Vorrunde (F-A3) nach Kreuzsumme aufgefüllt; stehen an der Grenze mehrere gleich, kommen alle weiter, höchstens sechs. Passt das nicht, entscheidet die Turnierleitung. | G I 15.3.1, 15.3.5, G II 65.3.1 |
+| F-A25 | Zur Stichrunde werden die WR-Gruppen neu gelost, und bei Gleichstand entscheiden wieder die unteren Wertungsrichter. Bleibt auch das gleich, bleibt der Platz geteilt. | G I 18.1, 19.3 |
+
+Vom Präsidium ausgeschrieben sind außer der DM die Bundesligaturniere und das Aufstiegsturnier zur 1. Bundesliga (`praesidium` in der Regeldatei, C 5.1). Dort warnt das Programm im Personalplan und vor dem Start, wenn zwei Wertungsrichter aus demselben Landesverband kommen (D 8.3.1).
+
+Platzziffer nach Abbruch (20.4, seit 2026-12-29): Wer abbricht, bekommt den letzten Platz der Runde; die übrigen Ausgeschiedenen dieser Runde rücken auf. Wer gar nicht angetreten ist, zählt dabei nicht mit.
 
 Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026, `91_2026-01-01_…_TOP_03.04_SK-07-2025.pdf`): Wertungsgebiete, Punkte 1–10, Lift, Zuordnung per Los, Kreuzvorgaben, Majorität, Stichrunden und WR-Zahlen stimmen mit dem Ablauf überein. Zu F-A2 (Rechenweg der unteren WR) und F-A6 (sieben im Finale) enthält sie keine Begründung und kein Beispiel; beides bleibt offen.
 

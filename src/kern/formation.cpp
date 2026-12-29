@@ -568,6 +568,36 @@ std::vector<int> startfolge(const Turnier &t, const Runde &r)
     return l;
 }
 
+namespace {
+
+std::vector<int> geloste(std::vector<int> reihe, std::uint64_t startwert)
+{
+    // Eigene Zufallsfolge: die Startfolge desselben Startwerts soll nicht
+    // dieselbe Vertauschung liefern.
+    Zufall z(startwert ^ 0x9E3779B97F4A7C15ULL);
+    for (std::size_t i = reihe.size(); i > 1; --i)
+        std::swap(reihe[i - 1], reihe[z.unter(i)]);
+    return reihe;
+}
+
+} // namespace
+
+void verteileWrGruppen(std::vector<Wrgruppe> &gruppen, const std::vector<int> &wr, std::uint64_t startwert)
+{
+    if (gruppen.empty())
+        return;
+    const std::vector<int> reihe = geloste(wr, startwert);
+    for (Wrgruppe &g : gruppen)
+        g.wertungsrichterIds.clear();
+    for (std::size_t i = 0; i < reihe.size(); ++i)
+        gruppen[i % gruppen.size()].wertungsrichterIds.push_back(reihe[i]);
+    // Innerhalb der Gruppe in der Reihenfolge des Wertungsgerichts (Spalten).
+    for (Wrgruppe &g : gruppen)
+        std::sort(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), [&](int a, int b) {
+            return std::find(wr.begin(), wr.end(), a) < std::find(wr.begin(), wr.end(), b);
+        });
+}
+
 void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -577,13 +607,8 @@ void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
     if (r.wrGruppen.empty() && !ajs)
         return;
     const std::vector<int> &wr = effektiveWertungsrichter(t, r);
-    std::vector<int> reihe = wr;
-    // Eigene Zufallsfolge: die Startfolge desselben Startwerts soll nicht
-    // dieselbe Vertauschung liefern.
-    Zufall z(startwert ^ 0x9E3779B97F4A7C15ULL);
-    for (std::size_t i = reihe.size(); i > 1; --i)
-        std::swap(reihe[i - 1], reihe[z.unter(i)]);
     if (ajs) {
+        const std::vector<int> reihe = geloste(wr, startwert);
         r.ajs.gruppen = schlageAjsGruppenVor(reihe, static_cast<int>(r.ajs.gruppen.size()));
         for (std::vector<int> &g : r.ajs.gruppen)
             std::sort(g.begin(), g.end(), [&](int a, int b) {
@@ -591,15 +616,7 @@ void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
             });
         return;
     }
-    for (Wrgruppe &g : r.wrGruppen)
-        g.wertungsrichterIds.clear();
-    for (std::size_t i = 0; i < reihe.size(); ++i)
-        r.wrGruppen[i % r.wrGruppen.size()].wertungsrichterIds.push_back(reihe[i]);
-    // Innerhalb der Gruppe in der Reihenfolge des Wertungsgerichts (Spalten).
-    for (Wrgruppe &g : r.wrGruppen)
-        std::sort(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), [&](int a, int b) {
-            return std::find(wr.begin(), wr.end(), a) < std::find(wr.begin(), wr.end(), b);
-        });
+    verteileWrGruppen(r.wrGruppen, wr, startwert);
 }
 
 std::string wrGruppenHindernis(const Turnier &t, const Runde &r)
@@ -735,6 +752,31 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
                     return &a;
         return nullptr;
     };
+    // Wer abbricht, bekommt den letzten Platz seiner Runde (G I 20.4, I 22.4); wer dort
+    // sonst gleich oder schlechter stand, rückt auf. Nicht Angetretene stehen dahinter.
+    enum Rang { Getanzt, Abgebrochen, Gefehlt };
+    auto rangVon = [&](const Ergebniszeile &z) {
+        if (z.letzteRunde == 0 && ausfall(z.startnummer, Ausfallart::NichtAngetreten))
+            return Gefehlt;
+        return ausfall(z.startnummer, Ausfallart::Aufgabe) || ausfall(z.startnummer, Ausfallart::Verletzung) ? Abgebrochen : Getanzt;
+    };
+    auto platzMitAbbruch = [&](const Ergebniszeile &z) {
+        const Rang rang = rangVon(z);
+        int von = z.platz.von, bis = z.platz.bis, letzterDerRunde = 0, hinten = 0, gleiche = 0;
+        for (const Ergebniszeile &x : g.zeilen) {
+            if (x.status != Ergebnisstatus::Platziert || x.platz.von <= 0 || x.letzteRunde != z.letzteRunde)
+                continue;
+            letzterDerRunde = std::max(letzterDerRunde, x.platz.bis);
+            const Rang r = rangVon(x);
+            hinten += r > rang;
+            gleiche += r == rang;
+            if (r > rang) {
+                von -= x.platz.von < z.platz.von;
+                bis -= x.platz.von <= z.platz.von;
+            }
+        }
+        return rang == Getanzt ? Platzbereich{von, bis} : Platzbereich{letzterDerRunde - hinten - gleiche + 1, letzterDerRunde - hinten};
+    };
     for (const Ergebniszeile &z : g.zeilen) {
         Platzziffer p;
         p.startnummer = z.startnummer;
@@ -746,8 +788,9 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
             nichtAngetreten.push_back(z.startnummer);
             continue;
         } else if (z.platz.von > 0) {
-            p.zehntel = 5 * (z.platz.von + z.platz.bis); // Mittelwert geteilter Plätze, G I 20.2
-            if (ausfall(z.startnummer, Ausfallart::Aufgabe) || ausfall(z.startnummer, Ausfallart::Verletzung)) {
+            const Platzbereich platz = platzMitAbbruch(z);
+            p.zehntel = 5 * (platz.von + platz.bis); // Mittelwert geteilter Plätze, G I 20.2
+            if (rangVon(z) == Abgebrochen) {
                 p.grund = satz("Vortrag abgebrochen: letzter Platz der Runde");
                 p.art = Platzzifferart::Abbruch;
             }

@@ -1545,15 +1545,18 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return wartet(satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von));
         else
             for (const Stichrunde &s : t.stichrunden) {
-                if (s.zweck != Stichrundenzweck::PlatzEins)
+                if (!aendertPlaetze(s))
                     continue;
                 if (stichrundeUeberholt(t, s)) {
                     if (stichrundeUmPlatzEinsOffen(t))
-                        return wartet(a.grund);
+                        return wartet(s.zweck == Stichrundenzweck::Qualifikation ? stichrundeUnvollstaendig(t, s, regelnDesTurniers(v, t)) : a.grund);
                 } else if (!werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar) {
                     return wartet(satz("Die Stichrunde ist noch nicht gewertet."));
                 }
             }
+        if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
+            a.moeglich && a.zweck == Stichrundenzweck::Qualifikation) // TSO I 21.3
+            return wartet(satz("Die Qualifikation ist nicht eindeutig: Platzierungsrunde um Platz %1 noch nicht angesetzt.", platzText(a.platz)));
         h.stand = satz("Das Ergebnis liegt vor");
         return h;
     case Ablaufschritt::Turnierende: {
@@ -1718,6 +1721,10 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t, static_cast<int>(nummernErsteRunde(t, false).size()));
         !m.empty())
         dazu(Thema::Turnierdaten, m);
+    if (const Stichrundenregel *q = qualifikationsregel(t, regelnDesTurniers(v, t));
+        q && q->zweck == "qualifikation" && t.meisterschaftsplaetze == 0) // TSO I 21.3
+        dazu(Thema::Turnierdaten, satz("Bei den Turnierdaten fehlt, wie viele Plätze zur Deutschen Meisterschaft berechtigen. Ohne diese Zahl "
+                                       "erkennt das Programm nicht, ob eine Platzierungsrunde zur Qualifikation nötig ist."));
     // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
     // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))

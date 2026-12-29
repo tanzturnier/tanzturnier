@@ -6830,6 +6830,62 @@ Chairperson’s password:</translation>
         <source>%1 (und %2 weitere Stellen)</source>
         <translation>%1 (and %2 more)</translation>
     </message>
+    <message>
+        <source>Die Qualifikation ist nicht eindeutig: Platzierungsrunde um Platz %1 noch nicht angesetzt.</source>
+        <translation>The qualification is not clear: placement round for place %1 not scheduled yet.</translation>
+    </message>
+    <message>
+        <source>Bei den Turnierdaten fehlt, wie viele Plätze zur Deutschen Meisterschaft berechtigen. Ohne diese Zahl erkennt das Programm nicht, ob eine Platzierungsrunde zur Qualifikation nötig ist.</source>
+        <translation>The competition data do not say how many places qualify for the German Championship. Without this number the program cannot tell whether a placement round for qualification is needed.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 kommen alle aus dem Landesverband %2; hier muss jeder aus einem anderen kommen (TSO D 8.3.1)</source>
+        <translation>Adjudicators %1 all come from the regional association %2; here each must come from a different one (TSO D 8.3.1)</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Qualifikation</source>
+        <translation>Placement round for qualification</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk sieht für diese Turnierform keine Stichrunde zur Qualifikation vor.</source>
+        <translation>The rules provide no dance-off for qualification in this competition type.</translation>
+    </message>
+    <message>
+        <source>Die Platzierungsrunde zur Qualifikation ist schon angesetzt.</source>
+        <translation>The placement round for qualification has already been scheduled.</translation>
+    </message>
+    <message>
+        <source>Das Ergebnis der Qualifikation ist eindeutig; eine Platzierungsrunde ist nicht nötig.</source>
+        <translation>The qualification result is clear; no placement round is needed.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt (%2): %3 um Platz %4, davon %5 berechtigt.</source>
+        <translation>%1 scheduled (%2): %3 for place %4, %5 of them qualify.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt (%2): %3 auf Platz %4. Nur der geteilte Platz wird entschieden.</source>
+        <translation>%1 scheduled (%2): %3 on place %4. Only the shared place is decided.</translation>
+    </message>
+    <message>
+        <source> Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.</source>
+        <translation> Still equal after the dance-off: the place remains shared.</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2</source>
+        <translation>Placement round for qualification: place %1. Qualified: %2</translation>
+    </message>
+    <message>
+        <source>; weiterhin gleich um den letzten Platz: %1</source>
+        <translation>; still equal for the last place: %1</translation>
+    </message>
+    <message>
+        <source>Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.</source>
+        <translation>The placement round for qualification has not been evaluated yet; the final result is still open.</translation>
+    </message>
+    <message>
+        <source>Die angesetzte %1 passt nicht mehr zum Ergebnis. Sie muss erst entfernt werden.</source>
+        <translation>The scheduled %1 no longer matches the result. It must be removed first.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11451,6 +11507,34 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>
         <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Qualifikation</source>
+        <translation>Placement round for qualification</translation>
+    </message>
+    <message>
+        <source>Die letzten berechtigten Plätze fallen in die Ausgeschiedenen einer Runde (Platz %1, noch %2 berechtigt). Nach TSO I 21.3 entscheiden darüber nicht die Kreuze: Nr. %3 tanzen eine Platzierungsrunde, und ihr Ergebnis ändert die Plätze. Jetzt ansetzen?</source>
+        <translation>The last qualifying places fall among those eliminated in one round (place %1, %2 still to qualify). According to TSO I 21.3 the crosses do not decide this: no. %3 dance a placement round, and its result changes the places. Schedule it now?</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde ansetzen</source>
+        <translation>Schedule placement round</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde ansehen/ändern …</source>
+        <translation>View/change placement round …</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde erfassen …</source>
+        <translation>Enter placement round …</translation>
+    </message>
+    <message>
+        <source>Platzierungsrunde zur Qualifikation …</source>
+        <translation>Placement round for qualification …</translation>
+    </message>
+    <message>
+        <source>Alle in dieser Runde Ausgeschiedenen tanzen um die letzten Plätze zur Deutschen Meisterschaft (TSO I 21.3)</source>
+        <translation>All those eliminated in this round dance for the last places at the German Championship (TSO I 21.3)</translation>
     </message>
 </context>
 <context>
@@ -24081,6 +24165,10 @@ Change to the free No. %5?</translation>
         <source>Eingetragene Plätze sind schon gespeichert; später geht es hier weiter.</source>
         <translation>Places entered are already saved; you can continue here later.</translation>
     </message>
+    <message>
+        <source>Platzierungsrunde zur Qualifikation</source>
+        <translation>Placement round for qualification</translation>
+    </message>
 </context>
 <context>
     <name>tz::Systemmeldung</name>
@@ -24634,6 +24722,30 @@ Reason for the competition report:</translation>
     <message>
         <source>Für mehrere Turniere festlegen …</source>
         <translation>Set for several competitions …</translation>
+    </message>
+    <message>
+        <source>Nur bei Qualifikationsturnieren zur Deutschen Meisterschaft: So viele Plätze berechtigen zum Start dort. Fallen die letzten davon in die Ausgeschiedenen einer Runde, verlangt das Programm eine Platzierungsrunde.</source>
+        <translation>Only for qualifying competitions for the German Championship: this many places qualify to start there. If the last of them fall among those eliminated in one round, the program requires a placement round.</translation>
+    </message>
+    <message>
+        <source>Plätze zur Meisterschaft</source>
+        <translation>Places for the championship</translation>
+    </message>
+    <message>
+        <source>nur bei Qualifikationsturnieren JMC</source>
+        <translation>only for JMC qualifying competitions</translation>
+    </message>
+    <message>
+        <source>laut Ausschreibung</source>
+        <translation>as announced</translation>
+    </message>
+    <message>
+        <source>nach der TSO: %1</source>
+        <translation>according to the TSO: %1</translation>
+    </message>
+    <message>
+        <source> oder </source>
+        <translation> or </translation>
     </message>
 </context>
 <context>

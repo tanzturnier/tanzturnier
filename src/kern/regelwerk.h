@@ -37,6 +37,10 @@ struct Turnierform {
     // D 8.1.8: andere ungerade Zahl mit Genehmigung möglich (nur 8.1.3–8.1.5).
     bool wertungsrichterGenehmigungMoeglich = false;
     std::vector<Formklassen> klassen; // leer = keine Einschränkung
+    // Vom DTV-Präsidium ausgeschrieben (C 5.1, additiv 2026-12-29), bei `praesidiumKlassen` nur in diesen
+    // Startklassen (Bundesligen): Jeder Wertungsrichter kommt aus einem anderen LTV (D 8.3.1).
+    bool praesidium = false;
+    std::vector<std::string> praesidiumKlassen;
 };
 
 // Zusammen durchgeführte Startgruppen oder Startklassen (TSO F III 70.6, 70.7,

@@ -637,6 +637,24 @@ private slots:
         l.runden = {{"Vorrunde", false, true, {}, true, true, true}};
         QVERIFY(enthaelt(offenePunkteZumAbschluss(l), "keine Endrunde"));
     }
+
+    // TSO D 8.3.1: höchstens ein Wertungsrichter je Landesverband, ohne Angabe keine Aussage
+    void wertungsrichterAusVerschiedenenVerbaenden()
+    {
+        Wertungsgerichtslage l;
+        l.wertungsrichter = {{"A", "V1", "a", "HTV"}, {"B", "V2", "b", "NTV"}, {"C", "V3", "c", "HTV"}, {"D", "V4", "d", ""}, {"E", "V5", "e", ""}};
+        const auto zahl = [&] {
+            const auto h = pruefeWertungsgericht(l);
+            return std::count_if(h.begin(), h.end(), [](const Pruefhinweis &x) {
+                return x.schwere == Pruefhinweis::Schwere::Warnung && x.text.find("D 8.3.1") != std::string::npos && x.text.find("A, C") != std::string::npos;
+            });
+        };
+        QCOMPARE(zahl(), 0);
+        l.andereVerbaende = true;
+        QCOMPARE(zahl(), 1);
+        l.wertungsrichter[2].ltv = "TNW";
+        QCOMPARE(zahl(), 0);
+    }
 };
 
 QTEST_APPLESS_MAIN(TstSonderfaelle)
