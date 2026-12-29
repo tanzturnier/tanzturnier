@@ -726,15 +726,16 @@ Quelle: „Digitale Startaufstellung: API für Turnierprogramme“ (Hanno, 2026-
 
 Aus der Startliste (nur 2.0.0-wip, Level 2):
 
-- `digitaleStartaufstellung` (Turnier-IDs) → `Turnier::digitaleAufstellung`. Jeder neue Abruf der Startliste setzt es neu. Ohne das Kennzeichen sieht der Dialog aus wie bisher, und das Programm fragt nichts ab.
+- `digitaleStartaufstellung` (Turnier-IDs) → `Turnier::digitaleAufstellung`. Jeder neue Abruf der Startliste setzt es neu. Ohne das Kennzeichen lässt sich seit 2026-12-29 trotzdem nachsehen und übernehmen, wenn Turnier und Team aus der ESV stammen: Eine Startliste von vor der Einführung kennt es nicht, und nach Turnierbeginn lässt sie sich nicht immer neu laden. Ob es eine Aufstellung gibt, sagt dann die Antwort. Turniere ohne ESV fragen nichts ab.
 - `team.aufstellungVersion` → `Starter::startkarte`, nur beim ersten Laden. Lädt jemand die Startliste erneut und die ESV führt eine neuere, bleibt die alte in Kraft, und der Bericht nennt das Team. Ersetzt wird sie nur mit „Neue Startkarte geprüft …“ im Dialog und einer Rückfrage (`Turnier::startkarten`, mit Vermerk im Turnierbericht). Eine Version aus der Antwort oder nach einem 409 übernimmt das Programm nie.
 - `personen[].startaufstellung` ist bei der neuen Schnittstelle immer `false`; vorab ist also niemand angekreuzt. Die Prüfung vor dem Turnierbeginn entfällt deshalb bei digitalen Turnieren, die vor jeder Runde bleibt.
 
-Bedienung im Dialog „Aufstellungen …“, Kasten „Digitale Startaufstellung (ESV)“:
+Bedienung: Im Turnierfenster steht vor dem Turnier und vor jeder Runde neben „Aufstellungen …“ der Knopf „Aufstellungen aus der ESV …“ (seit 2026-12-29). Er öffnet denselben Dialog und sieht gleich für alle Teams nach. Im Kasten „Digitale Startaufstellung (ESV)“:
 
+- „Alle Teams nachsehen“ fragt jedes Team ohne `gelesen` ab. Danach steht am Team „online“, „nicht online“ (404) oder „bitte klären“ (409), nach einer Übernahme mit neuerer Version „online geändert“. „Alle Teams übernehmen …“ fragt dann nur noch die Teams, die online sind; die übrigen werden von Hand angekreuzt.
 - „Alle Teams übernehmen …“ und „Dieses Team übernehmen …“ rufen mit `gelesen` ab. Das legt die Teams unwiderruflich auf diese Personen fest, deshalb fragt das Programm vorher. Es geht nur für die anstehende oder laufende Runde und nie in einer Veranstaltung „Test: …“.
 - „Vorschau“ fragt ohne `gelesen` ab und zeigt Einsatz und Ersatz in der Liste. Bei einer früheren Runde heißt der Knopf „Stand zu Rundenbeginn“ und schickt deren Beginn als `zeitpunkt`.
-- Von selbst fragt das Programm nie ab.
+- Ohne Klick fragt das Programm nie ab.
 - Kürzel (`aufstellungskuerzel`): `VR`, `HR`, `ZR1`, `ZR2` …, `KF`, `ER`.
 
 | Antwort | Folge |
