@@ -28,6 +28,7 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QImage>
 #include <QList>
 #include <QMap>
 #include <QPointer>
@@ -460,7 +461,7 @@ public:
     // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
     bool ausgabeAktiv() const;
     bool ausgabeBewegt() const; // auf dem Bildschirm läuft gerade ein Auftritt oder Abgang
-    // Signalweg "sdi", "ndi" oder "schirme" starten; false mit Grund, wenn es nicht geht.
+    // Signalweg "sdi", "ndi", "browser" oder "schirme" starten; false mit Grund, wenn es nicht geht.
     bool starteWeg(const QString &weg, QString *grund);
     bool eckeAn() const { return !m_ecke1.isEmpty(); }
     QString ecke() const { return m_ecke1; }
@@ -470,6 +471,33 @@ public:
     void schalteEcke(bool an);
     // Fragt nach, wenn etwas auf Sendung ist. false = Bediener will weiterlaufen lassen.
     bool darfEnden();
+    // --- Bedienseite im Browser (videofernsteuerung.h) ---
+    // Bild der Vorschau oder der Sendung, wie es im Steuerfenster steht, und seine
+    // Nummer: Sie ändert sich mit jedem neuen Bild.
+    QImage fernbild(bool sendung, const QSize &groesse) const;
+    qint64 fernnummer(bool sendung) const;
+    // Auswahllisten samt gewähltem Eintrag; bei "gruppe" und "seite" nur Wert und Anzahl.
+    struct Fernliste {
+        QString feld, name;
+        QStringList eintraege;
+        int gewaehlt = -1, anzahl = 0;
+    };
+    QList<Fernliste> fernlisten() const;
+    bool waehleEintrag(const QString &feld, int nr);
+    bool waehleStartnummer(int nr); // legt das Paar in die Vorschau; false = nicht in dieser Runde
+    // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
+    QString blaetterfeld() const;
+    const QStringList &rotHinweise() const { return m_rotHinweise; }
+    const QStringList &gelbHinweise() const { return m_gelbHinweise; }
+    bool testbildAn() const { return m_testbild; }
+    // Muss vor dem Senden der Vorschau jemand das Ergebnis freigeben? Text der Frage und
+    // eine Marke für genau diesen Stand; leer, wenn nichts zu fragen ist.
+    struct Rueckfrage {
+        QString titel, text, zusatz, marke;
+    };
+    Rueckfrage rueckfrage() const;
+    // Freigeben und senden, wonach gefragt wurde; false, wenn sich seither etwas geändert hat.
+    bool gibFreiUndSende(const QString &marke);
     // Von der Fernsteuerung abgelehnter Befehl, damit es der Bediener auch hier sieht.
     void meldeFernbefehl(const QString &grund);
     // Zur laufenden Runde des laufenden Turniers; false, wenn nichts läuft.
@@ -535,6 +563,9 @@ private:
     void deckeAuf(); // Kiss and Cry auf Sendung: nächstes Feld
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
+    void zeigeFernseite();
+    // Stand der Plätze, für den eine Freigabe von `bild` gilt.
+    QString freigabestand(Videobild bild) const;
     void fuelleBildschirme();
     void schirmWeg(QScreen *s);
     void schirmDa();
@@ -543,8 +574,6 @@ private:
     void setzeTestbild(bool an);
     void ziffer(const QString &z);
     void merkeFarben();
-    // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
-    QString blaetterfeld() const;
     QString listenstand(Videobild bild) const { return listenstand(bild, m_wahl); }
     QString listenstand(Videobild bild, Videowahl w) const; // Inhalt aller Seiten zum Vergleichen
     QString zwischenstand() const { return listenstand(Videobild::Zwischenstand); }
@@ -628,18 +657,22 @@ private:
     QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde, *m_hinweisWeg, *m_testknopf;
     QList<VideoSignalzeile *> m_signale;
     QTimer *m_ziffernfrist;
+    QStringList m_rotHinweise, m_gelbHinweise;
+    mutable Videoszene m_fernszene[2];
+    mutable Videogestaltung m_ferngestaltung[2];
+    mutable qint64 m_fernnummer[2] = {0, 0};
     std::unique_ptr<Wachhalter> m_wach;
     QFrame *m_sendekasten = nullptr;
     QLabel *m_hinweis, *m_sendetitel;
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_fernNetz, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn;
+    QCheckBox *m_fernAn, *m_fernNetz, *m_fernFreigabe, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn;
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
     QSpinBox *m_autoSek, *m_aufdeckSek;
     QTimer *m_autoAus, *m_aufdecken;
-    QPushButton *m_fernAdressen;
+    QPushButton *m_fernAdressen, *m_fernSeite;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;
     int m_planMinute = -1; // Minute, zu der der Zeitplan zuletzt gerechnet ist

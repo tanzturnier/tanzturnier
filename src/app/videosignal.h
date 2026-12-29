@@ -140,7 +140,7 @@ std::unique_ptr<Videosenke> schirmSenke(QScreen *fill, QScreen *key);
 QImage keybild(const QImage &bild);
 
 // Prüft Bildgeber und, soweit vorhanden, NDI und DeckLink. Für `--video-signale`.
-// `nur`: "bild", "takt", "ndi" oder "sdi"; leer = alles.
+// `nur`: "bild", "takt", "ndi", "browser" oder "sdi"; leer = alles.
 QStringList pruefeVideosignale(int *fehler, const QString &nur = {});
 
 } // namespace tz

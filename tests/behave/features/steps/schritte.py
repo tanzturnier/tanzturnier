@@ -2,6 +2,7 @@
 import os
 import re
 import subprocess
+import urllib.parse
 
 import numpy as np
 from behave import step
@@ -348,6 +349,78 @@ def _(c, befehl):
 @schritt("vom Stream Deck „{befehl}“ mit falschem Schlüssel kommt")
 def _(c, befehl):
     c.status, c.antwort = c.stand.fern(befehl, schluessel="falsch")
+
+
+# --- Bedienseite im Browser ------------------------------------------------
+
+def seite(c, befehl, **angaben):
+    angaben["seite"] = 1
+    c.status, c.antwort = c.stand.fern(befehl + ("&" if "?" in befehl else "?") + urllib.parse.urlencode(angaben))
+    c.nummern_davor, c.gesehen = getattr(c, "gesehen", None), c.antwort
+
+
+@schritt("von der Bedienseite „{befehl}“ kommt")
+def _(c, befehl):
+    seite(c, befehl)
+
+
+@schritt("die Bedienseite darf Ergebnisse freigeben")
+def _(c):
+    c.stand.fernstart(freigabe=True)
+
+
+@schritt("liefert die Fernsteuerung „{pfad}“ als „{art}“", "sie liefert „{pfad}“ als „{art}“")
+def _(c, pfad, art):
+    status, typ, inhalt = c.stand.fernroh(pfad)
+    gleich(status, 200, "Status")
+    assert typ.startswith(art) and inhalt, typ
+
+
+@schritt("mit falschem Schlüssel liefert sie nichts davon")
+def _(c):
+    for pfad in ("bedienen", "bild/vorschau", "bild/sendung"):
+        gleich(c.stand.fernroh(pfad, schluessel="falsch"), (403, "", b""), pfad)
+
+
+@schritt("ist die Nummer der Vorschau gleich geblieben")
+def _(c):
+    gleich(c.gesehen["nummern"]["vorschau"], c.nummern_davor["nummern"]["vorschau"], "Nummer")
+
+
+@schritt("ist die Nummer der Vorschau neu")
+def _(c):
+    assert c.gesehen["nummern"]["vorschau"] != c.nummern_davor["nummern"]["vorschau"]
+
+
+@schritt("jemand am Steuerfenster „{t}“ in die Vorschau legt")
+def _(c, t):
+    c.stand.tu("waehle", t)
+
+
+@schritt("die Bedienseite das Gesehene sendet")
+def _(c):
+    seite(c, "senden", nummer=c.gesehen["nummern"]["vorschau"])
+
+
+@schritt("die Bedienseite die Rückfrage bejaht")
+def _(c):
+    seite(c, "freigeben", marke=c.gesehen["rueckfrage"]["marke"])
+
+
+@schritt("fragt die Bedienseite nach der Freigabe, bietet sie aber nicht an")
+def _(c):
+    assert c.gesehen["rueckfrage"]["text"], c.gesehen
+    gleich(c.gesehen["rueckfrage"]["marke"], "", "Marke")
+
+
+@schritt("die Bedienseite in der Liste „{feld}“ den {n:d}. Eintrag wählt")
+def _(c, feld, n):
+    seite(c, "waehlen/" + feld, eintrag=n - 1)
+
+
+@schritt("steht die Liste „{feld}“ auf dem {n:d}. Eintrag")
+def _(c, feld, n):
+    gleich(next(x for x in c.gesehen["listen"] if x["feld"] == feld)["gewaehlt"], n - 1, feld)
 
 
 # --- Inhalt ---------------------------------------------------------------

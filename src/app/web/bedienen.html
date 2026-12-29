@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videoausgabe</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --grund: #15181d; --feld: #232830; --rand: #46505e; --text: #f2f4f7; --leise: #aab4c2; --rot: #d01818; --gelb: #ffd166; --blau: #2b6cb0; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 10px 12px; background: var(--grund); color: var(--text); font: 16px/1.35 system-ui, "Segoe UI", sans-serif; }
+h2 { font-size: 15px; margin: 0 0 4px; font-weight: 600; min-height: 21px; }
+button, select, input { font: inherit; color: var(--text); background: var(--feld); border: 1px solid var(--rand); border-radius: 6px; min-height: 44px; padding: 4px 10px; }
+button { cursor: pointer; touch-action: manipulation; }
+button:active { background: #39424f; }
+button:disabled, select:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 3px solid var(--gelb); outline-offset: 1px; }
+/* An der Höhe gemessen: Auf 1280 × 720 sind Bilder und Einblendungen ohne Rollen zu sehen. */
+.monitore { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: min(1180px, 112vh); margin: 0 auto; }
+.monitor img { display: block; width: 100%; aspect-ratio: 16/9; background: #000; border: 4px solid var(--rand); }
+.monitor.an img { border-color: var(--rot); }
+.monitor button { width: 100%; margin-top: 8px; min-height: 60px; font-size: 20px; font-weight: 700; }
+#senden { background: var(--rot); border-color: #ff6b6b; }
+#ausblenden { background: #39424f; }
+#meldung { max-width: 1180px; margin: 8px auto; min-height: 24px; }
+#meldung div { margin: 2px 0; }
+#meldung .rot { color: #ff9c9c; font-weight: 700; }
+#meldung .gelb { color: var(--gelb); }
+.unten { display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: 16px; max-width: 1180px; margin: 0 auto; }
+.zeile { display: grid; grid-template-columns: 92px 44px 1fr 44px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.zeile select, .zeile output { width: 100%; min-width: 0; }
+.zeile output { text-align: center; }
+.zeile button { padding: 0; }
+.bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+.bilder button { min-height: 52px; padding: 4px; font-size: 15px; line-height: 1.15; hyphens: auto; }
+.bilder button.vorschau { background: var(--blau); border-color: #90cdf4; }
+.bilder button.sendung { box-shadow: inset 0 0 0 3px var(--rot); }
+.mehr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.mehr input[type=text] { flex: 1 1 150px; min-width: 0; }
+.mehr input[type=number] { width: 90px; }
+details { margin-top: 10px; }
+summary { cursor: pointer; padding: 10px 0; }
+#getrennt { position: fixed; inset: 0; z-index: 5; display: none; place-content: center; text-align: center; gap: 8px; padding: 20px; background: rgba(110, 10, 10, .93); font-size: 20px; }
+#getrennt b { font-size: 34px; }
+body.weg #getrennt { display: grid; }
+dialog { background: var(--feld); color: var(--text); border: 2px solid var(--gelb); border-radius: 10px; max-width: 520px; padding: 20px; }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+dialog p { white-space: pre-line; }
+dialog .text { font-size: 20px; font-weight: 700; margin-top: 0; }
+dialog .knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) { .monitore { max-width: none; } .unten { grid-template-columns: 1fr; } body { padding: 6px; } .monitore { gap: 6px; } .monitor button { font-size: 16px; } }
+</style>
+<div class="monitore">
+  <section class="monitor"><h2 data-t="Vorschau"></h2><img id="bildVorschau" alt=""><button id="senden" data-t="Auf Sendung" title="Strg + Eingabe"></button></section>
+  <section class="monitor" id="sendekasten"><h2 id="sendetitel"></h2><img id="bildSendung" alt=""><button id="ausblenden" data-t="Ausblenden" title="Strg + Umschalt + Eingabe"></button></section>
+</div>
+<div id="meldung" role="status"></div>
+<div class="unten">
+  <div>
+    <div id="listen"></div>
+    <div class="mehr">
+      <button id="laufend" data-t="Zur laufenden Runde"></button>
+      <form id="nummernform"><input type="number" id="nummer" min="1" max="9999" data-p="Startnr."> <button data-t="Paar in die Vorschau"></button></form>
+    </div>
+  </div>
+  <div>
+    <div class="bilder" id="bilder"></div>
+    <form class="mehr" id="infoform"><input type="text" id="zeile1" data-p="Infotext, Zeile 1"><input type="text" id="zeile2" data-p="Zeile 2"><button data-t="Infotext in die Vorschau"></button></form>
+    <form class="mehr" id="pauseform"><label><span data-t="Pause, Minuten"></span> <input type="number" id="minuten" min="0" max="600" value="10"></label><button data-t="Pause in die Vorschau"></button></form>
+    <div class="mehr"><button id="eckeAn" data-t="Tanz oben links stehen lassen"></button><button id="eckeAus" data-t="Tafel wegnehmen"></button></div>
+    <details><summary data-t="Ausgabe starten oder beenden"></summary>
+      <div class="mehr" id="ausgaben"></div>
+    </details>
+  </div>
+</div>
+<div id="getrennt" role="alert"><b data-t="Keine Verbindung zum Turnierrechner"></b><span data-t="Was gerade auf Sendung ist, bleibt dort stehen. Diese Seite verbindet sich von selbst neu."></span></div>
+<dialog id="frage"><p class="text"></p><p class="zusatz"></p><div class="knoepfe"><button value="nein" autofocus data-t="Abbrechen"></button><button value="ja"></button></div></dialog>
+<script>
+// Bedienseite der Videoausgabe (videofernsteuerung.h). Jeder Befehl liefert den ganzen
+// Stand zurück; dazwischen fragt die Seite ihn einmal je Sekunde ab.
+'use strict';
+const EN = {
+  'Vorschau': 'Preview', 'Auf Sendung': 'Take to air', 'Ausblenden': 'Clear', 'Zur laufenden Runde': 'Go to current round', 'Startnr.': 'No.',
+  'Paar in die Vorschau': 'Couple to preview', 'Infotext, Zeile 1': 'Info text, line 1', 'Zeile 2': 'Line 2', 'Infotext in die Vorschau': 'Info text to preview',
+  'Pause, Minuten': 'Break, minutes', 'Pause in die Vorschau': 'Break to preview', 'Tanz oben links stehen lassen': 'Keep dance at top left', 'Tafel wegnehmen': 'Remove panel',
+  'Ausgabe starten oder beenden': 'Start or stop output', 'Keine Verbindung zum Turnierrechner': 'No connection to the tournament computer',
+  'Was gerade auf Sendung ist, bleibt dort stehen. Diese Seite verbindet sich von selbst neu.': 'Whatever is on air stays there. This page reconnects by itself.',
+  'Abbrechen': 'Cancel', 'Jetzt zeigen': 'Show now', 'Bildschirm': 'Screen', 'Browserquelle': 'Browser source', 'Alle Ausgaben beenden': 'Stop all outputs',
+  'Alle Ausgaben beenden? Das Bild ist dann weg.': 'Stop all outputs? The picture will be gone.', 'Beenden': 'Stop', 'Auf Sendung: ': 'On air: ', 'Ausgabe aus, Probe: ': 'Output off, rehearsal: ',
+  'nichts': 'nothing', 'Testbild': 'Test pattern', 'Tafel ': 'Panel ', ' zurück': ' back', ' weiter': ' next', ' von ': ' of ', 'Key und Fill': 'Key and fill',
+  'Ergebnisse gibt nur das Steuerfenster frei. Dort „Auf Sendung“ drücken oder die Freigabe von dieser Seite erlauben.': 'Only the control window can release results. Press “Take to air” there or allow releases from this page.',
+};
+let sprache = 'de', stand = null, kette = Promise.resolve(), offen = 0, letzteAntwort = 0, fehler = '';
+const t = s => sprache === 'en' && EN[s] || s;
+const $ = id => document.getElementById(id);
+const basis = location.pathname.replace(/bedienen$/, '');
+
+function beschrifte() {
+  document.documentElement.lang = sprache;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-p]')) { e.placeholder = t(e.dataset.p); e.setAttribute('aria-label', t(e.dataset.p)); }
+}
+
+async function hole(pfad, angaben) {
+  const q = new URLSearchParams({ seite: 1, ...angaben });
+  const r = await fetch(basis + pfad + '?' + q, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+  const o = await r.json();
+  letzteAntwort = performance.now();
+  return o;
+}
+
+// Nacheinander, in der Reihenfolge der Bedienung: erst blättern, dann senden.
+// `angaben` darf eine Funktion sein und sieht dann den Stand nach dem Befehl davor.
+function befehl(pfad, angaben = {}) {
+  ++offen;
+  const dran = kette.then(async () => {
+    if (document.body.classList.contains('weg')) return; // nichts nachholen, was niemand mehr erwartet
+    try {
+      const o = await hole(pfad, typeof angaben === 'function' ? angaben() : angaben);
+      fehler = o.fehler || '';
+      zeige(o);
+    } catch { getrennt(true); }
+  });
+  kette = dran.finally(() => { --offen; });
+  return dran;
+}
+
+function getrennt(ja) { document.body.classList.toggle('weg', ja); }
+
+async function abfrage() {
+  if (!offen) {
+    try {
+      const o = await hole('status');
+      if (!offen) zeige(o);
+      getrennt(false);
+    } catch { if (performance.now() - letzteAntwort > 2500) getrennt(true); }
+  }
+  setTimeout(abfrage, 1000);
+}
+
+function baue(eltern, art, text, klick) {
+  const e = document.createElement(art);
+  if (text !== undefined) e.textContent = text;
+  if (klick) { e.type = 'button'; e.onclick = klick; }
+  eltern.append(e);
+  return e;
+}
+
+function zeigeListen(o) {
+  const ziel = $('listen');
+  if (!ziel.children.length)
+    for (const l of o.listen) {
+      const z = baue(ziel, 'div');
+      z.className = 'zeile';
+      z.dataset.feld = l.feld;
+      baue(z, 'span', l.name);
+      const blaettern = l.feld !== 'turnier';
+      const zurueck = baue(z, 'button', '◀', () => befehl('zurueck/' + l.feld));
+      zurueck.setAttribute('aria-label', l.name + t(' zurück'));
+      const feld = baue(z, l.eintraege.length || !['gruppe', 'seite'].includes(l.feld) ? 'select' : 'output');
+      feld.setAttribute('aria-label', l.name);
+      if (feld.tagName === 'SELECT') feld.onchange = () => { befehl('waehlen/' + l.feld, { eintrag: feld.selectedIndex }); feld.blur(); };
+      const weiter = baue(z, 'button', '▶', () => befehl('weiter/' + l.feld));
+      weiter.setAttribute('aria-label', l.name + t(' weiter'));
+      zurueck.hidden = weiter.hidden = !blaettern;
+      if (!blaettern) feld.style.gridColumn = '2 / 5';
+    }
+  o.listen.forEach((l, i) => {
+    const z = ziel.children[i], feld = z.querySelector('select, output');
+    if (feld.tagName === 'OUTPUT') { feld.textContent = (l.gewaehlt + 1) + t(' von ') + l.anzahl; }
+    else if (document.activeElement !== feld) { // eine aufgeklappte Liste nicht unter dem Finger austauschen
+      const neu = JSON.stringify(l.eintraege);
+      if (feld.dataset.inhalt !== neu) {
+        feld.dataset.inhalt = neu;
+        feld.replaceChildren(...l.eintraege.map(x => new Option(x)));
+      }
+      feld.selectedIndex = l.gewaehlt;
+      feld.disabled = !l.eintraege.length;
+    }
+    const [zurueck, weiter] = z.querySelectorAll('button');
+    zurueck.disabled = l.gewaehlt <= 0;
+    weiter.disabled = l.gewaehlt + 1 >= l.anzahl;
+  });
+}
+
+function zeige(o) {
+  if (!o.listen) return;
+  if (o.sprache !== sprache) { sprache = o.sprache; beschrifte(); $('listen').replaceChildren(); $('bilder').replaceChildren(); $('ausgaben').replaceChildren(); }
+  stand = o;
+  for (const [bild, was] of [[$('bildVorschau'), 'vorschau'], [$('bildSendung'), 'sendung']]) {
+    const adresse = basis + 'bild/' + was + '?n=' + o.nummern[was] + (was === 'sendung' && o.testbild ? 't' : '');
+    if (bild.getAttribute('src') !== adresse) bild.src = adresse;
+  }
+  const namen = Object.fromEntries(o.bilder);
+  $('bildVorschau').alt = namen[o.vorschau.bild] || t('nichts');
+  const was = o.testbild ? t('Testbild')
+    : [namen[o.sendung.bild], o.tafel && t('Tafel ') + o.tafel].filter(Boolean).join(' + ') || t('nichts');
+  $('sendetitel').textContent = t(o.ausgabe ? 'Auf Sendung: ' : 'Ausgabe aus, Probe: ') + was;
+  $('bildSendung').alt = was;
+  $('sendekasten').classList.toggle('an', o.ausgabe);
+  $('senden').disabled = !o.vorschau.zeigbar;
+  $('ausblenden').disabled = !o.sendung.bild && !o.testbild;
+  const bilder = $('bilder');
+  if (!bilder.children.length)
+    for (const [name, text] of o.bilder) baue(bilder, 'button', text, () => befehl('vorschau/' + name)).dataset.bild = name;
+  for (const k of bilder.children) {
+    k.classList.toggle('vorschau', k.dataset.bild === o.vorschau.bild);
+    k.classList.toggle('sendung', k.dataset.bild === o.sendung.bild);
+    k.setAttribute('aria-pressed', k.dataset.bild === o.vorschau.bild);
+  }
+  zeigeListen(o);
+  if (!$('ausgaben').children.length) {
+    for (const [weg, text] of [['an', t('Bildschirm')], ['sdi', 'SDI'], ['ndi', 'NDI'], ['browser', t('Browserquelle')], ['schirme', t('Key und Fill')]])
+      baue($('ausgaben'), 'button', text, () => befehl('ausgabe/' + weg));
+    baue($('ausgaben'), 'button', t('Alle Ausgaben beenden'), async () => {
+      if (await frage(t('Alle Ausgaben beenden? Das Bild ist dann weg.'), '', t('Beenden'))) befehl('ausgabe/aus');
+    });
+  }
+  const zeilen = [...o.rot.map(x => ['rot', x]), ...o.gelb.map(x => ['gelb', x])];
+  if (fehler && !o.rot.some(x => x.includes(fehler))) zeilen.unshift(['rot', fehler]);
+  const ziel = $('meldung'), neu = JSON.stringify(zeilen);
+  if (ziel.dataset.inhalt !== neu) {
+    ziel.dataset.inhalt = neu;
+    ziel.replaceChildren(...zeilen.map(([k, x]) => Object.assign(document.createElement('div'), { className: k, textContent: x })));
+  }
+}
+
+function frage(text, zusatz, ja) {
+  const d = $('frage');
+  d.querySelector('.text').textContent = text;
+  d.querySelector('.zusatz').textContent = zusatz;
+  d.querySelector('[value=ja]').textContent = ja;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise(fertig => { d.onclose = () => fertig(d.returnValue === 'ja'); });
+}
+for (const k of $('frage').querySelectorAll('button')) k.onclick = () => $('frage').close(k.value);
+
+async function sende() {
+  if ($('frage').open) return;
+  await kette; // erst zu Ende blättern
+  const f = stand && stand.rueckfrage;
+  if (!f) return befehl('senden', () => ({ nummer: stand.nummern.vorschau }));
+  if (!f.marke) {
+    fehler = t('Ergebnisse gibt nur das Steuerfenster frei. Dort „Auf Sendung“ drücken oder die Freigabe von dieser Seite erlauben.');
+    return zeige(stand);
+  }
+  if (await frage(f.text, f.zusatz, t('Jetzt zeigen'))) befehl('freigeben', { marke: f.marke });
+}
+$('senden').onclick = sende;
+$('ausblenden').onclick = () => befehl('ausblenden');
+$('laufend').onclick = () => befehl('laufend');
+$('eckeAn').onclick = () => befehl('ecke/an');
+$('eckeAus').onclick = () => befehl('ecke/aus');
+$('nummernform').onsubmit = e => { e.preventDefault(); if ($('nummer').value) befehl('startnummer', { nr: $('nummer').value }); $('nummer').value = ''; $('nummer').blur(); };
+$('infoform').onsubmit = e => { e.preventDefault(); befehl('infotext', { zeile1: $('zeile1').value, zeile2: $('zeile2').value }); };
+$('pauseform').onsubmit = e => { e.preventDefault(); befehl('pause', { minuten: $('minuten').value || 0 }); };
+
+// Dieselben Tasten wie im Steuerfenster. Die F-Tasten gehören dem Browser.
+addEventListener('keydown', e => {
+  const strg = e.ctrlKey || e.metaKey;
+  if (strg && e.key === 'Enter') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.shiftKey) { if ($('frage').open) $('frage').close('nein'); befehl('ausblenden'); }
+    else sende();
+  } else if (strg && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && stand && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    befehl((e.key === 'ArrowLeft' ? 'zurueck/' : 'weiter/') + stand.blaetterfeld);
+  } else if (/^\d$/.test(e.key) && !strg && !e.altKey && !['INPUT', 'SELECT'].includes(e.target.tagName) && !$('frage').open) {
+    $('nummer').focus(); // Startnummer tippen und Eingabe
+  }
+});
+beschrifte();
+abfrage();
+</script>
+</html>

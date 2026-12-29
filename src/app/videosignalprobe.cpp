@@ -1,4 +1,5 @@
 // Proben und Messungen zum Bildgeber (videosignal.h), für `--video-signale`.
+#include "videobrowser.h"
 #include "videosignalzeile.h"
 
 #include "demo.h"
@@ -9,6 +10,8 @@
 #include <QFile>
 #include <QPainter>
 #include <QPushButton>
+#include <QUrl>
+#include <QWebSocket>
 
 #include <algorithm>
 #include <cstring>
@@ -219,6 +222,103 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
               QStringLiteral("NDI: %1 Bilder gesendet, %2").arg(s.bilder).arg(s.senke));
     } else {
         bericht << QStringLiteral("NDI übersprungen: %1").arg(grund);
+    }
+    if (dran("browser")) {
+        // Kodierung: jede Einblendung mitten im Auftritt und fertig, eine nach der anderen.
+        QImage vorher, beimEmpfaenger;
+        bool gleich = true;
+        qsizetype groesste = 0, ganze = 0;
+        double laengste = 0;
+        for (const Videoszene &s : szenen) {
+            for (const double ms : {120.0, 300.0, 5000.0}) {
+                Videogestaltung durchsichtig = g;
+                durchsichtig.hintergrund = Videohintergrund::Durchsichtig;
+                QImage b(1920, 1080, QImage::Format_ARGB32_Premultiplied);
+                b.fill(Qt::transparent);
+                {
+                    QPainter p(&b);
+                    zeichneVideouebergang(p, b.rect(), Videoszene(), s, ms, durchsichtig);
+                }
+                QElapsedTimer uhr;
+                uhr.start();
+                const QByteArray n = kodiereBildwechsel(vorher, b, ms);
+                laengste = std::max(laengste, static_cast<double>(uhr.nsecsElapsed()) / 1e6);
+                groesste = std::max(groesste, n.size());
+                ganze = std::max(ganze, kodiereBildwechsel(QImage(), b, ms).size());
+                gleich = gleich && (n.isEmpty() || dekodiereBildwechsel(n, beimEmpfaenger)) && beimEmpfaenger == b.convertToFormat(QImage::Format_RGBA8888);
+                gleich = gleich && kodiereBildwechsel(b, b, ms).isEmpty();
+                vorher = b;
+            }
+        }
+        probe(gleich, QStringLiteral("Browserquelle: beim Empfänger steht Bildpunkt für Bildpunkt dasselbe Bild"));
+        bericht << QStringLiteral("Browserquelle: Wechsel höchstens %1 KB, ganzes Bild höchstens %2 KB, Kodieren höchstens %3 ms")
+                       .arg(groesste / 1024).arg(ganze / 1024).arg(laengste, 0, 'f', 1);
+        // Halbdurchsichtiges aus Vorlagen kommt mit einfachem Alpha an, kaputte Nachrichten stören nicht.
+        QImage halb(8, 2, QImage::Format_ARGB32_Premultiplied);
+        halb.fill(qPremultiply(qRgba(200, 100, 50, 128)));
+        QImage an;
+        const QByteArray n = kodiereBildwechsel(QImage(), halb, 0);
+        probe(dekodiereBildwechsel(n, an) && std::abs(qRed(an.pixel(3, 1)) - 200) <= 1 && qAlpha(an.pixel(3, 1)) == 128
+                  && !dekodiereBildwechsel(n + QByteArray(8, '\xff'), an),
+              QStringLiteral("Browserquelle: halbdurchsichtige Teile mit einfachem Alpha, Kaputtes wird abgewiesen"));
+
+        // Echte Verbindung: Wer mitten in der Sendung dazukommt, hat gleich das ganze Bild.
+        constexpr quint16 port = 18794;
+        const Videoformat f = videoformat(QStringLiteral("1080p50"));
+        Videosignal signal(browserSenke(QStringLiteral("probe"), false, port), f, true);
+        QString gefallen;
+        QObject::connect(&signal, &Videosignal::gefallen, qApp, [&](const QString &x) { gefallen = x; });
+        signal.zeige(szenen.at(0), g);
+        signal.start(QThread::TimeCriticalPriority);
+        auto warteAuf = [&](int ms, auto &&bis) {
+            QElapsedTimer uhr;
+            uhr.start();
+            while (uhr.elapsed() < ms && !bis())
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return bis();
+        };
+        warteAuf(1500, [] { return false; });
+        QImage gesehen;
+        int bilder = 0, zeichen = 0;
+        bool sauber = true, fremderWeg = false;
+        QWebSocket ws, fremd;
+        QObject::connect(&ws, &QWebSocket::binaryMessageReceived, &ws, [&](const QByteArray &x) {
+            sauber = dekodiereBildwechsel(x, gesehen) && sauber;
+            ++bilder;
+        });
+        QObject::connect(&ws, &QWebSocket::textMessageReceived, &ws, [&](const QString &) { ++zeichen; });
+        QObject::connect(&fremd, &QWebSocket::disconnected, &fremd, [&] { fremderWeg = true; });
+        ws.open(QUrl(QStringLiteral("ws://127.0.0.1:%1/probe").arg(port + 1)));
+        fremd.open(QUrl(QStringLiteral("ws://127.0.0.1:%1/falsch").arg(port + 1)));
+        const auto fertig = [&](const Videoszene &s) {
+            QImage b(1920, 1080, QImage::Format_ARGB32_Premultiplied);
+            b.fill(Qt::transparent);
+            QPainter p(&b);
+            Videogestaltung durchsichtig = g;
+            durchsichtig.hintergrund = Videohintergrund::Durchsichtig;
+            zeichneVideoszene(p, b.rect(), s, durchsichtig);
+            p.end();
+            return b.convertToFormat(QImage::Format_RGBA8888);
+        };
+        const QImage erstes = fertig(szenen.at(0)), letztes = fertig(szenen.at(1));
+        const bool gleichDa = warteAuf(2000, [&] { return bilder > 0; }) && gesehen == erstes;
+        probe(gleichDa && bilder == 1, QStringLiteral("Browserquelle: spät dazugekommen, sofort das ganze Bild"));
+        warteAuf(1200, [&] { return zeichen > 0 && fremderWeg; });
+        probe(fremderWeg && zeichen > 0 && bilder == 1,
+              QStringLiteral("Browserquelle: falscher Schlüssel fliegt raus, ein stehendes Bild kostet nur das Lebenszeichen"));
+        signal.zeige(szenen.at(1), g);
+        const bool angekommen = warteAuf(3000, [&] { return gesehen == letztes; });
+        probe(angekommen && sauber && bilder > 10, QStringLiteral("Browserquelle: Übergang in %1 Bildern, am Ende steht das neue Bild").arg(bilder));
+        ws.sendTextMessage(QStringLiteral("aktiv"));
+        probe(warteAuf(2500, [&] { return signal.stand().aufSendung == 1; }), QStringLiteral("Browserquelle: Rotlicht aus OBS kommt an"));
+        // Zweites Programm auf demselben Rechner: Meldung statt Absturz.
+        Videosignal zweites(browserSenke(QStringLiteral("probe"), false, port), f, true);
+        QString grundZwei;
+        QObject::connect(&zweites, &Videosignal::gefallen, qApp, [&](const QString &x) { grundZwei = x; });
+        zweites.start();
+        probe(warteAuf(2000, [&] { return !grundZwei.isEmpty(); }) && gefallen.isEmpty(), QStringLiteral("Browserquelle: belegter Port wird gemeldet"));
+        ws.close();
+        signal.halteAn();
     }
     if (!dran("sdi"))
         return bericht;

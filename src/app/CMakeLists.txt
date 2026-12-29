@@ -205,6 +205,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignalzeile.cpp
     wachhalten.h
     wachhalten.cpp
+    videobrowser.h
+    videobrowser.cpp
     videondi.cpp
     videodecklink.cpp
     videofernsteuerung.h
@@ -394,6 +396,14 @@ qt_add_resources(tanzturnier "videoshader"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/video"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/video/anzeige.vert.qsb"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/video/anzeige.frag.qsb"
+)
+
+# Seiten der Videoausgabe: Browserquelle und Bedienseite
+qt_add_resources(tanzturnier "videoweb"
+    PREFIX "/videoweb"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/web"
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/web/quelle.html"
+          "${CMAKE_CURRENT_SOURCE_DIR}/web/bedienen.html"
 )
 
 # Schrift der Videoeinblendungen (Herkunft und Lizenz: assets/schrift/README.md)
