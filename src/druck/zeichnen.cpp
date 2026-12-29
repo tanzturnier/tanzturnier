@@ -130,12 +130,12 @@ private:
         return zeilen;
     }
 
-    void text(const QFont &f, const QRectF &r, int ausrichtung, const QString &s)
+    void text(const QFont &f, const QRectF &r, int ausrichtung, const QString &s, const QColor &farbe = Qt::black)
     {
         if (!painter)
             return;
         painter->setFont(f);
-        painter->setPen(Qt::black);
+        painter->setPen(farbe);
         const QString kurz = QFontMetricsF(f, &geraet).elidedText(s, Qt::ElideRight, r.width());
         if (kurz != s)
             ++(zahlenZelle ? gekuerzteZahlen : gekuerzteTexte);
@@ -404,10 +404,35 @@ private:
         }
     }
 
+    double tabellenKopfH(const Abschnitt &a) const { return a.spaltengruppen.isEmpty() ? kopfZeilenHoehe : 2 * kopfZeilenHoehe; }
+
+    // Zweite Kopfzeile über den Spaltentiteln (Abschnitt::spaltengruppen).
+    void spaltenGruppen(const Abschnitt &a)
+    {
+        const auto b = spaltenBreiten(a);
+        if (painter)
+            painter->fillRect(QRectF(0, y, tabBreite(a), kopfZeilenHoehe), QColor(225, 225, 225));
+        double x = 0;
+        int i = 0;
+        const double pad = 1.2 * mm;
+        for (const auto &[titel, anzahl] : a.spaltengruppen) {
+            double w = 0;
+            for (int k = 0; k < anzahl && i < b.size(); ++k)
+                w += b[i++];
+            if (x > 0)
+                strich({x, y}, {x, y + kopfZeilenHoehe}, 0.15, tabellenGrau());
+            text(spaltenSchrift, QRectF(x + pad, y, w - 2 * pad, kopfZeilenHoehe), Qt::AlignHCenter, titel);
+            x += w;
+        }
+        y += kopfZeilenHoehe;
+    }
+
     void tabellenKopf(const Abschnitt &a)
     {
         if (a.spalten.isEmpty())
             return;
+        if (!a.spaltengruppen.isEmpty())
+            spaltenGruppen(a);
         const auto b = spaltenBreiten(a);
         if (painter) {
             painter->fillRect(QRectF(0, y, tabBreite(a), kopfZeilenHoehe), QColor(225, 225, 225));
@@ -461,11 +486,16 @@ private:
             const QStringList l = zellZeilen(a, z, i);
             const double lh = umbruchHoehe(), oben = y + (h - static_cast<double>(l.size()) * lh) / 2;
             zahlenZelle = zahlenspalte(a.spalten[i]);
+            const Zellstil stil = z.stile.value(i);
+            if (painter && stil.ton > 0)
+                painter->fillRect(QRectF(x, y, b[i], h), stil.ton == 1 ? QColor(214, 214, 214) : stil.ton == 2 ? QColor(160, 160, 160) : Qt::black);
+            QFont f = z.hervorheben || stil.fett ? fettSchrift : zellSchrift;
+            f.setStrikeOut(stil.durchgestrichen);
             for (int k = 0; k < l.size(); ++k)
-                text(z.hervorheben ? fettSchrift : zellSchrift,
+                text(f,
                      l.size() == 1 ? QRectF(x + pad, y, b[i] - 2 * pad, h)
                                    : QRectF(x + pad, oben + k * lh, b[i] - 2 * pad, lh),
-                     ausrichtung(a.spalten[i]), l[k]);
+                     ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
             zahlenZelle = false;
             x += b[i];
         }
@@ -484,7 +514,7 @@ private:
     {
         double h = ueberH(a) + a.kopfzeilen.size() * textHoehe;
         if (!a.spalten.isEmpty())
-            h += kopfZeilenHoehe + zeilenSumme(a);
+            h += tabellenKopfH(a) + zeilenSumme(a);
         if (!a.hinweise.isEmpty())
             h += 1.5 * mm + hinweisZeilen(a) * hinweisHoehe;
         if (!a.unterschriften.isEmpty())
@@ -496,7 +526,7 @@ private:
     {
         const double h = abschnittHoehe(a);
         const double kopfMitZeile = ueberH(a) + a.kopfzeilen.size() * textHoehe
-                                    + (a.spalten.isEmpty() ? 0 : kopfZeilenHoehe + (a.zeilen.isEmpty() ? zeilenHoehe : zeilenH(a, a.zeilen.first())));
+                                    + (a.spalten.isEmpty() ? 0 : tabellenKopfH(a) + (a.zeilen.isEmpty() ? zeilenHoehe : zeilenH(a, a.zeilen.first())));
         if (!amSeitenanfang()
             && (a.neueSeite || (a.zusammenhalten && y + h > unten() && h <= platzProSeite())
                 || y + kopfMitZeile > unten()))
