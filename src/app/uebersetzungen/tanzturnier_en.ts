@@ -22510,6 +22510,18 @@ Differences:
         <translation> (double entry)</translation>
     </message>
     <message>
+        <source>optional, für schmale Felder</source>
+        <translation>optional, for narrow fields</translation>
+    </message>
+    <message>
+        <source>Steht in der Videoausgabe und in schmalen Tabellen der Webseiten, wenn der volle Name nicht passt. Leer: Das Programm kürzt selbst. Druck, Urkunden und TV-Export zeigen immer den vollen Namen.</source>
+        <translation>Used in the video output and in narrow tables on the web pages when the full name does not fit. Empty: the program shortens the name itself. Printouts, certificates and the TV export always show the full name.</translation>
+    </message>
+    <message>
+        <source>Kurzname</source>
+        <translation>Short name</translation>
+    </message>
+    <message>
         <source>erscheint in der Videoausgabe</source>
         <translation>shown in the video output</translation>
     </message>

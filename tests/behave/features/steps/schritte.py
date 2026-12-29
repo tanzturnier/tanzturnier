@@ -1427,6 +1427,16 @@ def _(c, n):
     assert b["namensgroesse"] >= n and b["namensgroesse"] > b["untergroesse"], b
 
 
+@schritt("steht im Balken der Name „{name}“")
+def _(c, name):
+    gleich(c.stand.tu("bild", "vorschau", datei=c.stand.datei())["namen"], [name], "Namen im Balken")
+
+
+@schritt("steht im Balken der volle Name")
+def _(c):
+    gleich(c.stand.tu("bild", "vorschau", datei=c.stand.datei())["namen"], [vorschau(c)["titel"]], "Namen im Balken")
+
+
 @schritt("nimmt das Logo höchstens {n:d} Bildpunkte ein")
 def _(c, n):
     b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())

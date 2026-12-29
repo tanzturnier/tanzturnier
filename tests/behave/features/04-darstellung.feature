@@ -100,6 +100,40 @@ Funktionalität: Die Einblendungen sind lesbar und sauber freigestellt
       | Wertung      |
       | Siegerehrung |
 
+  Szenariogrundriss: Auch sehr lange Doppelnamen enden in „<Einblendung>“ nicht mit Punkten
+    Angenommen die Lage ist „sehr lange Namen“
+    Wenn ich „<Einblendung>“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+
+    Beispiele:
+      | Einblendung  |
+      | Paar         |
+      | Ergebnis     |
+      | Wertung      |
+      | Siegerehrung |
+      | Podest       |
+
+  Szenario: Der eigene Kurzname steht im Balken, wenn der volle Name nicht passt
+    Angenommen die Lagen sind „sehr lange Namen, eigene Kurznamen“
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann steht im Balken der Name „Max und Annemarie“
+
+  Szenario: Passt der volle Name, bleibt der eigene Kurzname weg
+    Angenommen die Lage ist „eigene Kurznamen“
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann steht im Balken der volle Name
+
+  Szenariogrundriss: Der eigene Kurzname passt in „<Einblendung>“
+    Angenommen die Lagen sind „sehr lange Namen, eigene Kurznamen“
+    Wenn ich „<Einblendung>“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+
+    Beispiele:
+      | Einblendung |
+      | Ergebnis    |
+      | Wertung     |
+      | Podest      |
+
   Szenariogrundriss: Übliche Turniernamen stehen ungekürzt
     Wenn ich „<Einblendung>“ in die Vorschau lege
     Dann ist im Bild kein Text gekürzt

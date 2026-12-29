@@ -64,7 +64,7 @@ void lasseLaufen(int ms)
 QJsonValue verkleide(const QJsonValue &w, const QString &feld, int &n)
 {
     static const QStringList namen = {QStringLiteral("vorname"), QStringLiteral("nachname"), QStringLiteral("name"), QStringLiteral("titel"), QStringLiteral("ort"),
-                                      QStringLiteral("teamname"), QStringLiteral("strasse"), QStringLiteral("trainer"), QStringLiteral("musikthema"), QStringLiteral("text"),
+                                      QStringLiteral("teamname"), QStringLiteral("kurzname"), QStringLiteral("strasse"), QStringLiteral("trainer"), QStringLiteral("musikthema"), QStringLiteral("text"),
                                       QStringLiteral("lizenz"), QStringLiteral("paarId"), QStringLiteral("wdsfKennung"), QStringLiteral("idNummer"), QStringLiteral("bemerkung"), QStringLiteral("zusatz"),
                                       QStringLiteral("begruendung"), QStringLiteral("grund"), QStringLiteral("entschiedenVon"), QStringLiteral("genehmigtVon"), QStringLiteral("ltv"),
                                       QStringLiteral("staat"), QStringLiteral("angesetztDurch")};

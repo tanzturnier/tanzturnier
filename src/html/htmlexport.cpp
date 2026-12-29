@@ -9,6 +9,7 @@
 #include "kern/annahmen.h"
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
+#include "kern/namensform.h"
 #include "kern/engine.h"
 #include "kern/errechnetekombination.h"
 #include "kern/regelfassung.h"
@@ -512,17 +513,13 @@ private:
                + QStringLiteral("</span></th></tr>\n");
     }
     static QString platzOderStrich(const Platzbereich &p) { return p.ohnePlatz() ? QStringLiteral("–") : q(platzText(p)); }
-    // Nur Nachnamen: für Tabellen mit vielen Spalten (Handy).
+    // Eigener Kurzname oder nur Nachnamen: für Tabellen mit vielen Spalten (Handy).
     QString kurzName(const Turnier &t, int nr) const
     {
         const Starter *s = starterMitNummer(v_, t, nr);
         if (!s)
             return {};
-        if (s->art == StarterArt::Team || s->partner.nachname.empty()
-            || (s->art != StarterArt::Einzel && s->partnerin.nachname.empty()))
-            return q(anzeigename(*s));
-        return s->art == StarterArt::Einzel ? q(s->partner.nachname)
-                                            : q(s->partner.nachname) + QStringLiteral("\u00a0/ ") + q(s->partnerin.nachname);
+        return q(schmalerName(*s)).replace(QStringLiteral(" / "), QStringLiteral("\u00a0/ "));
     }
     // Startnummer mit Nachnamen in einer stehenbleibenden Spalte.
     QString nummerMitName(const Turnier &t, int nr) const

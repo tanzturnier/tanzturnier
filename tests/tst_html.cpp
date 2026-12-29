@@ -1758,9 +1758,15 @@ private slots:
                         {{3, 3, 1, 1, 1}, {1, 2, 2, 3, 3}, {2, 1, 3, 2, 4}, {4, 4, 4, 4, 2}}};
         t.runden = {er};
         t.meldungen.resize(4);
+        // Schmale Spalte: eigener Kurzname, bei gleichen Nachnamen mit Initialen
+        Starter *s101 = findeStarter(v, findeMeldung(t, 101)->starterId), *s102 = findeStarter(v, findeMeldung(t, 102)->starterId);
+        s101->kurzname = "Kurz / Knapp";
+        s102->partner = {"Jan", "Muster", "", ""};
+        s102->partnerin = {"Mia", "Muster", "", ""};
         QTemporaryDir dir;
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         const QString s = lies(dir.filePath("turnier-1-endrunde.html"));
+        QVERIFY(s.contains(QStringLiteral(">Kurz\u00a0/ Knapp<")) && s.contains(QStringLiteral(">J. Muster\u00a0/ M. Muster<")));
         static const QRegularExpression zelle(QStringLiteral("<td class=\"mitte skat[^\"]*\">([^<]*(?:<[^/t][^>]*>[^<]*</[^>]*>)?[^<]*)</td>"));
         QStringList werte;
         for (auto it = zelle.globalMatch(s); it.hasNext();)
