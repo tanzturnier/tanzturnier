@@ -21564,10 +21564,6 @@ Differences:
         <translation>Late entry surcharge</translation>
     </message>
     <message>
-        <source>&amp;Rückgängig</source>
-        <translation>&amp;Undo</translation>
-    </message>
-    <message>
         <source>Schließen</source>
         <translation>Close</translation>
     </message>
@@ -21649,10 +21645,6 @@ Differences:
             <numerusform>%n couples have already paid; their amounts due change.</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Zusammen %1. Gebuchte Zahlungen bleiben.</source>
-        <translation>In total %1. Recorded payments stay.</translation>
-    </message>
     <message numerus="yes">
         <source>%n Meldung(en) mit Befreiung oder eigenem Betrag bleiben, wie sie sind.</source>
         <translation>
@@ -21695,13 +21687,6 @@ Differences:
     <message>
         <source>In dieser Sitzung wurde noch nichts übernommen</source>
         <translation>Nothing has been applied in this session yet</translation>
-    </message>
-    <message numerus="yes">
-        <source>Nimmt die letzte Übernahme zurück (%n Turnier(e))</source>
-        <translation>
-            <numerusform>Undoes the last change (%n competition)</numerusform>
-            <numerusform>Undoes the last change (%n competitions)</numerusform>
-        </translation>
     </message>
     <message>
         <source>Übernehmen</source>
@@ -21753,13 +21738,6 @@ Differences:
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n Paar(e) haben schon bezahlt, ihr Soll ändert sich. Gebuchte Zahlungen bleiben; Differenzen stehen danach als offen oder überzahlt in der Startgeld-Übersicht.</source>
-        <translation>
-            <numerusform>%n couple has already paid; the amount due changes. Recorded payments stay; the difference then appears as outstanding or overpaid in the entry fee overview.</numerusform>
-            <numerusform>%n couples have already paid; their amounts due change. Recorded payments stay; differences then appear as outstanding or overpaid in the entry fee overview.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Startgeld für %n Turnier(e) übernommen.</source>
         <translation>
             <numerusform>Entry fee applied to %n competition.</numerusform>
@@ -21790,6 +21768,64 @@ Differences:
     <message>
         <source>Verwerfen</source>
         <translation>Discard</translation>
+    </message>
+    <message>
+        <source>ohne Abgemeldete</source>
+        <translation>without withdrawn entries</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.</source>
+        <translation>
+            <numerusform>%n tick removed: the competition is no longer in the list.</numerusform>
+            <numerusform>%n ticks removed: the competitions are no longer in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.</source>
+        <translation>No competitions yet. Create them on the “Competitions” page first.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier passt zu Suche und Filter.</source>
+        <translation>No competition matches the search and filters.</translation>
+    </message>
+    <message>
+        <source>Zusammen %1.</source>
+        <translation>In total %1.</translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben.</source>
+        <translation>Recorded payments stay.</translation>
+    </message>
+    <message>
+        <source>Erst den eingetragenen Betrag zuweisen</source>
+        <translation>Assign the entered amount first</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen (%1)</source>
+        <translation>&amp;Undo last change (%1)</translation>
+    </message>
+    <message>
+        <source>&amp;Letzte Übernahme zurücknehmen</source>
+        <translation>&amp;Undo last change</translation>
+    </message>
+    <message>
+        <source>Erst die Vormerkungen übernehmen oder entfernen</source>
+        <translation>Apply or remove the pending changes first</translation>
+    </message>
+    <message numerus="yes">
+        <source>Bei %n Turnier(en) wurde ein schon vorgemerkter Betrag ersetzt.</source>
+        <translation>
+            <numerusform>A pending amount was replaced for %n competition.</numerusform>
+            <numerusform>A pending amount was replaced for %n competitions.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gebuchte Zahlungen bleiben; Differenzen stehen danach als offen oder überzahlt in der Startgeld-Übersicht.</source>
+        <translation>Recorded payments stay; differences then appear as outstanding or overpaid in the entry fee overview.</translation>
+    </message>
+    <message>
+        <source>Der eingetragene Betrag ist noch keinem Turnier zugewiesen. Trotzdem schließen?</source>
+        <translation>The entered amount has not been assigned to any competition yet. Close anyway?</translation>
     </message>
 </context>
 <context>

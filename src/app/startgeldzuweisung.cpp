@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QTableWidget>
@@ -89,6 +90,21 @@ QStringList reihenfolge(const Regelwerk *r, int art)
     return l;
 }
 
+// Kurze Suchwörter sind Klassen und Gruppen („D“, „II“) und gelten nur als ganzes Wort: „d“ steckt auch in
+// „Standard“. „Hgr“ steht wie auf Papier für Hauptgruppe.
+bool enthaeltWort(const QString &text, QString wort)
+{
+    while (wort.endsWith(QLatin1Char('.')))
+        wort.chop(1);
+    if (wort.isEmpty() || (wort.compare(QLatin1String("hgr"), Qt::CaseInsensitive) == 0
+                           && text.contains(QLatin1String("Hauptgruppe"), Qt::CaseInsensitive)))
+        return true;
+    if (wort.size() > 2)
+        return text.contains(wort, Qt::CaseInsensitive);
+    static const QRegularExpression trenner(QStringLiteral("[^\\p{L}\\p{N}]+"));
+    return text.split(trenner, Qt::SkipEmptyParts).contains(wort, Qt::CaseInsensitive);
+}
+
 QTableWidgetItem *zelle(const QString &text, Qt::Alignment a = Qt::AlignLeft | Qt::AlignVCenter)
 {
     auto *i = new QTableWidgetItem(text);
@@ -131,7 +147,7 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
         b->setToolTip(n);
         b->setSizeAdjustPolicy(QComboBox::AdjustToContents);
         filterzeile->addWidget(b);
-        connect(b, &QComboBox::currentIndexChanged, this, [this] { fuelle(); });
+        connect(b, &QComboBox::currentIndexChanged, this, [this] { filtere(); });
         m_filter.push_back(b);
     }
     m_nurOhne = new QCheckBox(tr("Nur &ohne Startgeld"), this);
@@ -143,6 +159,7 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     m_tabelle = new QTableWidget(0, 6, this);
     m_tabelle->setHorizontalHeaderLabels(
         {tr("Turnier"), tr("Beginn"), tr("Meldungen"), tr("Startgeld"), tr("Zuschlag"), tr("Hinweis")});
+    m_tabelle->horizontalHeaderItem(SpMeldungen)->setToolTip(tr("ohne Abgemeldete"));
     m_tabelle->horizontalHeaderItem(SpStartgeld)->setToolTip(tr("Startgeld je Meldung"));
     m_tabelle->horizontalHeaderItem(SpZuschlag)->setToolTip(tr("Zuschlag bei Nachmeldung"));
     m_tabelle->verticalHeader()->hide();
@@ -155,6 +172,12 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     m_tabelle->setToolTip(tr("Mehrere Zeilen markieren und Leertaste: alle zugleich ankreuzen"));
     m_tabelle->setMinimumHeight(160);
     m_tabelle->installEventFilter(this);
+    m_leer = new QLabel(m_tabelle->viewport());
+    m_leer->setObjectName(QStringLiteral("hinweis"));
+    m_leer->setAlignment(Qt::AlignCenter);
+    m_leer->setWordWrap(true);
+    m_leer->setAttribute(Qt::WA_TransparentForMouseEvents);
+    (new QVBoxLayout(m_tabelle->viewport()))->addWidget(m_leer);
     l->addWidget(m_tabelle, 1);
 
     // 2. Welcher Betrag? Schon benutzte Beträge stehen in der Liste.
@@ -179,7 +202,10 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
             melde(QString(), "hinweis");
             zeigeKnoepfe();
         });
-        connect(b->lineEdit(), &QLineEdit::returnPressed, this, [this] { weiseZu(); });
+        connect(b->lineEdit(), &QLineEdit::returnPressed, this, [this] {
+            if (angekreuzt() > 0 || betragOffen()) // zweites Enter nach dem Zuweisen: nichts zu tun
+                weiseZu();
+        });
         return b;
     };
     m_startgeld = feld(tr("&Startgeld je Meldung (€)"), tr("Startgeld je Meldung"));
@@ -187,19 +213,26 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     m_zuweisen = knopf(QString(), this);
     betraege->addWidget(m_zuweisen);
     l->addLayout(betraege);
+    // Meldung und Stand in einem Bereich fester Mindesthöhe, damit die Betragsfelder nicht unter der Maus wandern.
+    auto *texte = new QWidget(this);
+    auto *tl = new QVBoxLayout(texte);
+    tl->setContentsMargins(0, 0, 0, 0);
+    texte->setMinimumHeight(3 * fontMetrics().lineSpacing() + tl->spacing() + 4);
+    l->addWidget(texte);
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     m_meldung->hide();
-    l->addWidget(m_meldung);
+    tl->addWidget(m_meldung);
 
     // 3. Was ändert sich?
     m_stand = new QLabel(this);
     m_stand->setWordWrap(true);
     m_stand->setTextFormat(Qt::RichText);
-    l->addWidget(m_stand);
+    tl->addWidget(m_stand);
+    tl->addStretch();
 
     auto *unten = new QHBoxLayout;
-    m_zurueck = knopf(tr("&Rückgängig"), this);
+    m_zurueck = knopf(QString(), this);
     m_entfernen = knopf(QString(), this);
     m_schliessen = knopf(tr("Schließen"), this);
     m_uebernehmen = knopf(QString(), this);
@@ -211,13 +244,14 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     l->addLayout(unten);
     resize(940, 620);
 
-    connect(m_suche, &QLineEdit::textChanged, this, [this] { fuelle(); });
-    connect(m_nurOhne, &QCheckBox::toggled, this, [this] { fuelle(); });
+    connect(m_suche, &QLineEdit::textChanged, this, [this] { filtere(); });
+    connect(m_nurOhne, &QCheckBox::toggled, this, [this] { filtere(); });
     connect(m_alle, &QCheckBox::clicked, this, [this] {
         const bool an = m_alle->checkState() != Qt::Unchecked;
         for (int z = 0; z < m_tabelle->rowCount(); ++z)
             if (QTableWidgetItem *i = m_tabelle->item(z, SpTurnier); i->flags().testFlag(Qt::ItemIsUserCheckable))
                 m_zeilen[i->data(RolleId).toInt()].gewaehlt = an;
+        melde(QString(), "hinweis");
         fuelle();
     });
     connect(m_tabelle, &QTableWidget::itemChanged, this, &StartgeldzuweisungDialog::auswahlGeaendert);
@@ -227,6 +261,13 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     connect(m_zurueck, &QPushButton::clicked, this, [this] { nimmZurueck(); });
     connect(m_schliessen, &QPushButton::clicked, this, &QDialog::reject);
     aktualisiere();
+    for (QPushButton *k : {m_zuweisen, m_uebernehmen}) { // gleich hoch, ob Hauptaktion oder nicht
+        const bool war = k->property("hauptaktion").toBool();
+        const int h = k->sizeHint().height();
+        setzeHauptaktion(k, !war);
+        k->setMinimumHeight(std::max(h, k->sizeHint().height()));
+        setzeHauptaktion(k, war);
+    }
     m_suche->setFocus();
 }
 
@@ -317,14 +358,37 @@ bool StartgeldzuweisungDialog::passt(const Turnier &t, int index) const
     for (std::size_t art = 0; art < m_filter.size(); ++art)
         if (const QVariant w = m_filter[art]->currentData(); w.isValid() && filterwert(t, static_cast<int>(art)) != w.toString())
             return false;
-    if (m_nurOhne->isChecked() && t.startgeld > 0)
-        return false;
-    // Jedes Wort für sich: „hgr latein“ findet auch „Hgr. II C Latein“.
+    if (m_nurOhne->isChecked()) { // Vorgemerktes zählt mit: „der Rest“ sind die Turniere ganz ohne Betrag
+        const auto z = m_zeilen.find(t.id);
+        if ((z != m_zeilen.end() && z->second.neu ? z->second.neu->startgeld : t.startgeld) > 0)
+            return false;
+    }
+    // Jedes Wort für sich: „hgr latein“ findet auch „Hauptgruppe II C Latein“.
     const QString titel = m_u.titel(t, index) + QLatin1Char(' ') + qs(t.kuerzel) + QLatin1Char(' ') + qs(t.turnierNummer);
     for (const QString &wort : m_suche->text().split(QLatin1Char(' '), Qt::SkipEmptyParts))
-        if (!titel.contains(wort, Qt::CaseInsensitive))
+        if (!enthaeltWort(titel, wort))
             return false;
     return true;
+}
+
+// „3,00 € mehr offen, 2,00 € weniger überzahlt“; leer, wenn sich die Summen aufheben.
+QString StartgeldzuweisungDialog::differenz(const Startgeldfolgen &f)
+{
+    QStringList teile;
+    if (f.mehrOffen != 0)
+        teile << (f.mehrOffen > 0 ? tr("%1 mehr offen") : tr("%1 weniger offen")).arg(euro(std::abs(f.mehrOffen)));
+    if (f.mehrUeberzahlt != 0)
+        teile << (f.mehrUeberzahlt > 0 ? tr("%1 mehr überzahlt") : tr("%1 weniger überzahlt")).arg(euro(std::abs(f.mehrUeberzahlt)));
+    return teile.join(QStringLiteral(", "));
+}
+
+void StartgeldzuweisungDialog::filtere()
+{
+    const int vorher = angekreuzt();
+    melde(QString(), "hinweis");
+    fuelle();
+    if (const int weg = vorher - angekreuzt(); weg > 0)
+        melde(tr("%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.", nullptr, weg), "hinweis");
 }
 
 void StartgeldzuweisungDialog::fuelle()
@@ -392,6 +456,9 @@ void StartgeldzuweisungDialog::fuelle()
     if (aktuell >= 0)
         m_tabelle->setCurrentCell(aktuell, SpTurnier);
     m_fuellt = false;
+    m_leer->setVisible(m_tabelle->rowCount() == 0);
+    m_leer->setText(m_v.turniere.empty() ? tr("Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.")
+                                         : tr("Kein Turnier passt zu Suche und Filter."));
 
     QString text;
     if (plan.empty()) {
@@ -399,16 +466,11 @@ void StartgeldzuweisungDialog::fuelle()
     } else {
         text = tr("<b>Vorgemerkt: %1</b>, noch nicht übernommen.").arg(plan.size());
         if (folgen.starter > 0) {
-            QStringList teile;
-            if (folgen.mehrOffen != 0)
-                teile << (folgen.mehrOffen > 0 ? tr("%1 mehr offen") : tr("%1 weniger offen")).arg(euro(std::abs(folgen.mehrOffen)));
-            if (folgen.mehrUeberzahlt != 0)
-                teile << (folgen.mehrUeberzahlt > 0 ? tr("%1 mehr überzahlt") : tr("%1 weniger überzahlt"))
-                             .arg(euro(std::abs(folgen.mehrUeberzahlt)));
+            const QString summe = differenz(folgen);
             text += QStringLiteral("<br><span style=\"color:%1\"><b>%2</b></span> ")
                         .arg(htmlFarbe(Farbrolle::Wartet),
                              tr("%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.", nullptr, folgen.starter))
-                    + tr("Zusammen %1. Gebuchte Zahlungen bleiben.").arg(teile.join(QStringLiteral(", ")));
+                    + (summe.isEmpty() ? QString() : tr("Zusammen %1.").arg(summe) + QLatin1Char(' ')) + tr("Gebuchte Zahlungen bleiben.");
         }
         if (folgen.eigeneGebuehr > 0)
             text += QStringLiteral("<br>")
@@ -422,6 +484,11 @@ void StartgeldzuweisungDialog::fuelle()
 int StartgeldzuweisungDialog::angekreuzt() const
 {
     return static_cast<int>(std::ranges::count_if(m_zeilen, [](const auto &z) { return z.second.gewaehlt; }));
+}
+
+bool StartgeldzuweisungDialog::betragOffen() const
+{
+    return !m_startgeld->currentText().trimmed().isEmpty() || !m_zuschlag->currentText().trimmed().isEmpty();
 }
 
 void StartgeldzuweisungDialog::zeigeKnoepfe()
@@ -438,18 +505,21 @@ void StartgeldzuweisungDialog::zeigeKnoepfe()
         m_alle->setEnabled(waehlbar > 0);
         m_alle->setText(tr("&Alle gezeigten ankreuzen (%1 von %2 angekreuzt)").arg(n).arg(m_tabelle->rowCount()));
     }
-    const bool betragDa = !m_startgeld->currentText().trimmed().isEmpty() || !m_zuschlag->currentText().trimmed().isEmpty();
     m_zuweisen->setText(n > 0 ? tr("&Zuweisen (%1)").arg(n) : tr("&Zuweisen"));
-    m_zuweisen->setEnabled(n > 0 && betragDa);
+    m_zuweisen->setEnabled(n > 0 && betragOffen());
     m_zuweisen->setToolTip(m_zuweisen->isEnabled() ? QString() : tr("Turniere ankreuzen und mindestens einen Betrag eintragen"));
     m_entfernen->setVisible(vor > 0);
     m_entfernen->setText(n > 0 ? tr("&Vormerkung der angekreuzten entfernen") : tr("Alle &Vormerkungen entfernen"));
     m_uebernehmen->setText(vor > 0 ? tr("Ü&bernehmen (%1)").arg(vor) : tr("Ü&bernehmen"));
-    m_uebernehmen->setEnabled(vor > 0);
-    m_zurueck->setEnabled(!m_verlauf.empty());
-    m_zurueck->setToolTip(m_verlauf.empty() ? tr("In dieser Sitzung wurde noch nichts übernommen")
-                                            : tr("Nimmt die letzte Übernahme zurück (%n Turnier(e))", nullptr,
-                                                 static_cast<int>(m_verlauf.back().size())));
+    m_uebernehmen->setEnabled(vor > 0 && !m_zuweisen->isEnabled()); // ein getippter Betrag bliebe sonst liegen
+    m_uebernehmen->setToolTip(vor > 0 && m_zuweisen->isEnabled() ? tr("Erst den eingetragenen Betrag zuweisen") : QString());
+    // Betrifft Gespeichertes, nicht die Vormerkungen: mit offenen Vormerkungen gesperrt, damit niemand beides verwechselt.
+    const int letzte = m_verlauf.empty() ? 0 : static_cast<int>(m_verlauf.back().size());
+    m_zurueck->setText(letzte > 0 ? tr("&Letzte Übernahme zurücknehmen (%1)").arg(letzte) : tr("&Letzte Übernahme zurücknehmen"));
+    m_zurueck->setEnabled(letzte > 0 && vor == 0);
+    m_zurueck->setToolTip(letzte == 0 ? tr("In dieser Sitzung wurde noch nichts übernommen")
+                          : vor > 0   ? tr("Erst die Vormerkungen übernehmen oder entfernen")
+                                      : QString());
     // Eine Hauptaktion: erst zuweisen, dann übernehmen.
     setzeHauptaktion(m_zuweisen, m_zuweisen->isEnabled());
     setzeHauptaktion(m_uebernehmen, vor > 0 && !m_zuweisen->isEnabled());
@@ -460,6 +530,7 @@ void StartgeldzuweisungDialog::auswahlGeaendert(QTableWidgetItem *item)
     if (m_fuellt || item->column() != SpTurnier)
         return;
     m_zeilen[item->data(RolleId).toInt()].gewaehlt = item->checkState() == Qt::Checked;
+    melde(QString(), "hinweis");
     zeigeKnoepfe();
 }
 
@@ -530,10 +601,15 @@ bool StartgeldzuweisungDialog::weiseZu()
         melde(tr("Bitte zuerst Turniere ankreuzen."), "warnung");
         return false;
     }
+    int ersetzt = 0;
     for (auto &[id, zeile] : m_zeilen) {
         if (!zeile.gewaehlt)
             continue;
         Startgeldsatz s = zeile.neu.value_or(zeile.gesehen);
+        if (zeile.neu
+            && ((!g.isEmpty() && s.startgeld != zeile.gesehen.startgeld && s.startgeld != *geld)
+                || (!z.isEmpty() && s.zuschlag != zeile.gesehen.zuschlag && s.zuschlag != *zuschlag)))
+            ++ersetzt;
         if (!g.isEmpty())
             s.startgeld = *geld;
         if (!z.isEmpty())
@@ -548,6 +624,8 @@ bool StartgeldzuweisungDialog::weiseZu()
     m_startgeld->clearEditText();
     m_zuschlag->clearEditText();
     fuelle();
+    if (ersetzt > 0)
+        melde(tr("Bei %n Turnier(en) wurde ein schon vorgemerkter Betrag ersetzt.", nullptr, ersetzt), "warnung");
     return true;
 }
 
@@ -621,10 +699,13 @@ bool StartgeldzuweisungDialog::uebernimm()
     if (!ersetzt.empty())
         frageteile << tr("Bei %n Turnier(en) steht schon ein Betrag, er wird ersetzt:", nullptr, static_cast<int>(ersetzt.size()))
                           + QLatin1Char('\n') + aenderungsliste(ersetzt, [this](int id) { return name(id); });
-    if (folgen.starter > 0)
-        frageteile << tr("%n Paar(e) haben schon bezahlt, ihr Soll ändert sich. Gebuchte Zahlungen bleiben; Differenzen stehen "
-                         "danach als offen oder überzahlt in der Startgeld-Übersicht.",
-                         nullptr, folgen.starter);
+    if (folgen.starter > 0) {
+        QString t = tr("%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.", nullptr, folgen.starter) + QLatin1Char(' ');
+        if (const QString summe = differenz(folgen); !summe.isEmpty())
+            t += tr("Zusammen %1.").arg(summe) + QLatin1Char(' ');
+        frageteile << t + tr("Gebuchte Zahlungen bleiben; Differenzen stehen danach als offen oder überzahlt in der "
+                             "Startgeld-Übersicht.");
+    }
     if (!frageteile.isEmpty() && !frage(frageteile.join(QStringLiteral("\n\n"))))
         return false;
     const Startgeldergebnis e = setzeStartgelder(m_v, plan, [this](int id) { return m_u.gesperrtBei && !m_u.gesperrtBei(id).isEmpty(); });
@@ -678,6 +759,10 @@ void StartgeldzuweisungDialog::reject()
 {
     if (const int n = static_cast<int>(vorgemerkt().size()); n > 0) {
         const QString text = tr("%n Turnier(e) sind vorgemerkt, aber nicht übernommen. Ohne Übernehmen schließen?", nullptr, n);
+        if (!(rueckfrage ? rueckfrage(text) : Systemmeldung::bestaetige(this, windowTitle(), text, tr("Verwerfen"))))
+            return;
+    } else if (angekreuzt() > 0 && betragOffen()) {
+        const QString text = tr("Der eingetragene Betrag ist noch keinem Turnier zugewiesen. Trotzdem schließen?");
         if (!(rueckfrage ? rueckfrage(text) : Systemmeldung::bestaetige(this, windowTitle(), text, tr("Verwerfen"))))
             return;
     }

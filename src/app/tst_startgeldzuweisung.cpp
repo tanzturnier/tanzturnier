@@ -289,6 +289,112 @@ private slots:
         QVERIFY(!a.d->isVisible());
     }
 
+    // Erst die Sonderfälle, dann „der Rest“: Vorgemerktes darf nicht noch einmal drankommen.
+    void nurOhneStartgeldLaesstVorgemerkteWeg()
+    {
+        Aufbau a;
+        a.d->nurOhne()->setChecked(true);
+        QCOMPARE(a.d->tabelle()->rowCount(), 3);
+        a.weiseZu({4}, "40");
+        QCOMPARE(a.d->tabelle()->rowCount(), 2);
+        a.d->alle()->click();
+        a.d->startgeldFeld()->setText("15");
+        QVERIFY(a.d->weiseZu());
+        QVERIFY(a.d->uebernimm());
+        QCOMPARE(a.satz(4).startgeld, Cent(4000));
+        QCOMPARE(a.satz(1).startgeld, Cent(1500));
+    }
+
+    void ersetzteVormerkungWirdGemeldet()
+    {
+        Aufbau a;
+        a.weiseZu({1}, "10");
+        QVERIFY(a.d->meldung()->isHidden());
+        a.weiseZu({1}, "", "3"); // nur der Zuschlag kommt dazu
+        QVERIFY(a.d->meldung()->isHidden());
+        a.weiseZu({1, 2}, "15");
+        QVERIFY(a.d->meldung()->isVisible());
+        QVERIFY(a.d->meldung()->text().contains(QStringLiteral("vorgemerkter Betrag ersetzt")));
+    }
+
+    void sucheTrenntKlasseUndWortteil()
+    {
+        Aufbau a;
+        a.v.turniere[2].startklasse = "C"; // Senioren I C Standard: ein „d“ steckt nur in „Standard“
+        a.d->aktualisiere();
+        a.d->suche()->setText("senioren d");
+        QCOMPARE(a.d->tabelle()->rowCount(), 0);
+        a.d->suche()->setText("senioren c");
+        QCOMPARE(a.d->tabelle()->rowCount(), 1);
+        a.d->suche()->setText("hgr. d stand");
+        QCOMPARE(a.d->tabelle()->rowCount(), 1);
+        QCOMPARE(zelle(a, 0, 0), QStringLiteral("Hauptgruppe D Standard"));
+    }
+
+    void zuruecknehmenRuhtBeiOffenenVormerkungen()
+    {
+        Aufbau a;
+        a.weiseZu({1, 2}, "15");
+        QVERIFY(a.d->uebernimm());
+        QVERIFY(a.d->zuruecknehmenKnopf()->isEnabled());
+        QVERIFY(a.d->zuruecknehmenKnopf()->text().contains(QStringLiteral("(2)")));
+        a.weiseZu({4}, "40");
+        QVERIFY(!a.d->zuruecknehmenKnopf()->isEnabled());
+        a.d->entferneVormerkungen();
+        QVERIFY(a.d->zuruecknehmenKnopf()->isEnabled());
+    }
+
+    void getippterBetragGehtNichtStillVerloren()
+    {
+        Aufbau a;
+        a.weiseZu({1}, "15");
+        QVERIFY(a.d->uebernehmenKnopf()->isEnabled());
+        a.d->waehle(2, true);
+        a.d->startgeldFeld()->setText("20");
+        QVERIFY(!a.d->uebernehmenKnopf()->isEnabled());
+        QVERIFY(a.d->weiseZu());
+        QVERIFY(a.d->uebernehmenKnopf()->isEnabled());
+        QVERIFY(a.d->uebernimm());
+        a.d->waehle(4, true);
+        a.d->startgeldFeld()->setText("25");
+        a.antwort = false;
+        a.d->reject();
+        QCOMPARE(a.fragen.size(), 1);
+        QVERIFY(a.d->isVisible());
+    }
+
+    void entfernteKreuzeWerdenGemeldet()
+    {
+        Aufbau a;
+        a.d->waehle(1, true);
+        a.d->suche()->setText("latein");
+        QVERIFY(a.d->meldung()->isVisible());
+        QVERIFY(a.d->meldung()->text().contains(QStringLiteral("Kreuz")));
+        a.d->suche()->clear();
+        QVERIFY(a.d->meldung()->isHidden());
+        // Ein zweites Enter nach dem Zuweisen meldet keinen Fehler.
+        QTest::keyClick(a.d->startgeldFeld(), Qt::Key_Return);
+        QVERIFY(a.d->meldung()->isHidden());
+    }
+
+    void betragsfelderBleibenAnIhremPlatz()
+    {
+        Aufbau a;
+        QVERIFY(QTest::qWaitForWindowExposed(a.d.get()));
+        auto lage = [&] {
+            QCoreApplication::processEvents();
+            return a.d->startgeldFeld()->mapTo(a.d.get(), QPoint(0, 0));
+        };
+        const QPoint vorher = lage();
+        a.d->waehle(1, true);
+        a.d->startgeldFeld()->setText("zwölf");
+        QCOMPARE(lage(), vorher);
+        QVERIFY(!a.d->weiseZu());
+        QCOMPARE(lage(), vorher);
+        a.weiseZu({1}, "15");
+        QCOMPARE(lage(), vorher);
+    }
+
     void leertasteKreuztAlleMarkiertenAn()
     {
         Aufbau a;

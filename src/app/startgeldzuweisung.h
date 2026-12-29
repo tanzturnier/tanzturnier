@@ -71,6 +71,7 @@ public:
     QPushButton *uebernehmenKnopf() const { return m_uebernehmen; }
     QPushButton *zuruecknehmenKnopf() const { return m_zurueck; }
     QLabel *stand() const { return m_stand; }
+    QLabel *meldung() const { return m_meldung; }
 
     enum Filterart { NachVerband, NachWettbewerbsart, NachGruppe, NachKlasse, NachTurnierart };
     enum Spalte { SpTurnier, SpBeginn, SpMeldungen, SpStartgeld, SpZuschlag, SpHinweis };
@@ -87,7 +88,10 @@ private:
     };
     void fuelleFilter();
     void fuelleBetraege();
+    void filtere();
     void fuelle();
+    static QString differenz(const Startgeldfolgen &f);
+    bool betragOffen() const;
     void zeigeKnoepfe();
     void auswahlGeaendert(QTableWidgetItem *item);
     void melde(const QString &text, const char *art);
@@ -108,7 +112,7 @@ private:
     QTableWidget *m_tabelle;
     QComboBox *m_startgeld, *m_zuschlag;
     QPushButton *m_zuweisen, *m_entfernen, *m_zurueck, *m_schliessen, *m_uebernehmen;
-    QLabel *m_stand, *m_meldung;
+    QLabel *m_stand, *m_meldung, *m_leer;
 };
 
 } // namespace tz
