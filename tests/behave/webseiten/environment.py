@@ -27,6 +27,14 @@ class Server:
         datei = os.path.join(ordner, "turniertag.tanz")
         with open(datei, "w", encoding="utf-8") as d:
             json.dump(veranstaltung, d, ensure_ascii=False)
+        # Der Testserver belegt zwei benachbarte Ports; parallele Läufe können
+        # sich einen wegnehmen. Dann mit neuen Ports noch einmal.
+        for _ in range(5):
+            if self._starte(datei):
+                return
+        raise RuntimeError("monitor_testserver startet nicht")
+
+    def _starte(self, datei):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
@@ -34,13 +42,16 @@ class Server:
         self.lauf = subprocess.Popen([testserver(), str(port), "", "", datei], env=umgebung(),
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
-            assert self.lauf.poll() is None, "monitor_testserver ist beendet"
+            if self.lauf.poll() is not None:
+                return False
             try:
                 socket.create_connection(("localhost", port), 1).close()
-                return
+                time.sleep(0.1)  # endet er gleich wieder, antwortete ein anderer
+                return self.lauf.poll() is None
             except OSError:
                 time.sleep(0.05)
-        raise RuntimeError("monitor_testserver antwortet nicht")
+        self.beende()
+        return False
 
     def beende(self):
         self.lauf.terminate()

@@ -205,14 +205,20 @@ def _(context):
 def _(context):
     ueber = context.seite.evaluate("() => document.documentElement.scrollWidth - innerWidth")
     assert ueber <= 1, "%d px zu breit" % ueber
-    klein = [k.bounding_box() for k in context.seite.locator(".anwknopf").all()[:20]]
-    assert all(k["height"] >= 44 and k["width"] >= 44 for k in klein), "Knopf kleiner als 44 px"
+    # In einem Zug messen, die Liste kann sich dazwischen neu zeichnen.
+    masse = context.seite.evaluate("""() => [...document.querySelectorAll(".anwknopf")]
+        .map((k) => k.getBoundingClientRect()).map((k) => Math.min(k.width, k.height))""")
+    assert masse and min(masse) >= 44, "Knopf kleiner als 44 px: %s" % masse
 
 
 @when("ich seinen Vermerk antippe und „offen“ wähle")
 def _(context):
+    context.seite.wait_for_timeout(1000)  # Sperre gegen Doppeltippen abwarten
     starterzeile(context).locator(".anwknopf.gesetzt").click()
-    starterzeile(context).locator(".anwknopf", has_text=re.compile("^offen$")).click()
+    offen = starterzeile(context).locator(".anwknopf", has_text=re.compile("^offen$"))
+    offen.wait_for(timeout=5000)
+    context.seite.wait_for_timeout(1000)
+    offen.click()
 
 
 @then("ist er wieder offen und die Zahl der Anwesenden wie zuvor")
