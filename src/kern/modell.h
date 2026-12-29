@@ -85,6 +85,7 @@ struct Starter {
     Person partner;
     Person partnerin;
     std::string teamname;
+    std::string kurzname;     // von Hand: steht statt der erzeugten Kurzformen, kern/namensform.h (additiv 2026-12-29)
     std::string trainer;      // nur Team: Trainer/in, frei (additiv 2026-12-24)
     std::string musikthema;   // nur Team: Titel der Choreografie/Musik
     Verein verein;

@@ -51,7 +51,7 @@ Erstellt 2026-12-19. Nur Analyse; kein Code geändert.
   - Gesetzte Paare beim Anlegen der Runden auslassen und später einfügen
   - WDSF-Rundentabelle, Heatgröße aus der Fläche, Länderprüfung
   - Viertel- bzw. Halbfinal-Benennung (1, R, 2–9, F)
-  - Solo-Finalformat als Rundenfolge im Rundenvorschlag (AJS-Finale mit Solotänzen ist gebaut)
+  - Solo-Finalformat als Rundenfolge im Rundenvorschlag (AJS-Finale mit Solotänzen ist gebaut, seit 2026-12-29 mit geloster Startfolge je Solotanz)
   - AJS in der digitalen Wertung (nur Entwurf, `docs/digitale-wertung.md`)
 - **Gebaut 2026-12-20:** AJS komplett für die Erfassung von Papierzetteln (Fassung 3.0, Verfahren `ajs-3`; `docs/wdsf-ajs-berechnung.md` Abschnitt 7)
   - Zertifizierungs- und API-Anforderungen (siehe `docs/anforderungen-wdsf.md`)
@@ -253,7 +253,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 - Bausteine: geht mit vorhandenem Skating-Kern. `StarterArt::Einzel` gibt es; Kategorie m/w und Startnummer am Rücken (I.16) sind nur Stammdaten.
 - Nicht zu verwechseln mit den **Solotänzen im Paarfinale** („2026_Solo dances“):
   - Tanzfolge Latein: Ch Gruppe, S Solo, S Gruppe, R Gruppe, P Solo, P Gruppe, J Gruppe. Standard analog mit T und SF solo.
-  - Bei AJS entfällt der Gruppentanz nach dem Solotanz.
+  - Bei AJS entfällt der Gruppentanz nach dem Solotanz. Das Programm legt das AJS-Finale seit 2026-12-29 nach dieser Liste an (vorher galt die Stelle in der Tanzfolge, im Latein war dadurch der Cha-Cha-Cha solo statt der Samba).
   - Gilt für Youth, U21, Adult.
   - Ob Solo- und Gruppentanz unter Skating zwei getrennt gewertete „Tänze“ sind: **nicht gefunden** (Frage e3). Geklärt im Nachtrag 2026-12-20 (N4): eine gemeinsame Wertung.
   - Zertifizierung 5.4/5.12: Tanzreihenfolge im Finale änderbar.

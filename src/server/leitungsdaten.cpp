@@ -5,7 +5,9 @@
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/rundenablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -13,12 +15,14 @@
 #include "kern/vorstellung.h"
 #include "server/monitorfolge.h"
 
+#include <QUuid>
 #include <QJsonArray>
 #include <QStringList>
 
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace tz {
@@ -51,6 +55,28 @@ const char *anwesenheitText(const Meldung &m)
     case Anwesenheit::Offen: break;
     }
     return SATZTEXT("offen");
+}
+
+// Kennungen der Anwesenheit für das Tablet, in der Reihenfolge von `Anwesenheit`.
+constexpr const char *kVermerk[] = {"offen", "anwesend", "entschuldigt", "fehlt"};
+
+std::optional<Anwesenheit> vermerkAus(const QString &s)
+{
+    for (int i = 0; i < 4; ++i)
+        if (s == QLatin1String(kVermerk[i]))
+            return static_cast<Anwesenheit>(i);
+    return std::nullopt;
+}
+
+// Warum sich die Anwesenheit am Tablet nicht (mehr) setzen lässt; leer = geht.
+std::string anwesenheitssperre(const Turnier &t)
+{
+    const Turnierzustand z = turnierstand(t).zustand;
+    if (z == Turnierzustand::Ausgefallen)
+        return SATZTEXT("Das Turnier fällt aus.");
+    if (!t.runden.empty() || z == Turnierzustand::Abgeschlossen)
+        return SATZTEXT("Die erste Runde ist angelegt. Anwesenheit ändert jetzt nur der Turnierrechner.");
+    return {};
 }
 
 QString flaecheText(const Veranstaltung &v, int id)
@@ -88,6 +114,30 @@ int rundeOderLaufende(const Turnier &t, int runde)
 bool istKreuz(const Runde &r)
 {
     return erfassungsart(r) == Erfassungsart::Kreuze;
+}
+
+// Runden mit Zwischenstand: Kreuze oder absolute Wertung, aus denen sich Starter qualifizieren.
+bool hatZwischenstand(const Runde &r)
+{
+    return istKreuz(r) || (istAjsRunde(r) && istAuswahlrunde(r));
+}
+
+// Kombiniertes Turnier (kern/kombiniert.h): die übrigen beteiligten Turniere.
+// Das führende trägt Starter und Runden aller; Partner verweisen auf es (`fuehrend`).
+void setzeKombination(QJsonObject &o, const Veranstaltung &v, const Turnier &t)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Turnier &kopf = f ? *f : t;
+    QJsonArray mit;
+    if (f)
+        mit.append(QJsonObject{{"turnier", q(turnierTitel(*f))}});
+    for (const Turnier *p : partnerturniere(v, kopf))
+        if (p->id != t.id)
+            mit.append(QJsonObject{{"turnier", q(turnierTitel(*p))}});
+    if (!mit.isEmpty())
+        o["kombiniertMit"] = mit;
+    if (f)
+        o["fuehrend"] = f->id;
 }
 
 // Stand der Wertung einer Runde.
@@ -141,22 +191,40 @@ QJsonArray rundenListe(const Turnier &t)
     return a;
 }
 
-QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t)
+QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
 {
     std::vector<const Meldung *> liste;
     for (const Meldung &m : t.meldungen)
         liste.push_back(&m);
     std::sort(liste.begin(), liste.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    const std::string sperre = setzen ? anwesenheitssperre(t) : std::string();
     QJsonArray zeilen;
     int anwesend = 0, gemeldet = 0;
     for (const Meldung *m : liste) {
         QJsonObject o = starterJson(v, t, m->startnummer);
         o["anwesenheit"] = QString::fromUtf8(anwesenheitText(*m));
+        if (setzen && sperre.empty() && m->status != Meldestatus::Abgemeldet) {
+            o["id"] = m->starterId;
+            o["vermerk"] = QString::fromLatin1(kVermerk[static_cast<int>(m->anwesenheit)]);
+            // Gebucht wird nur dieses Turnier: sagen, wo das Paar am selben Tag noch offen ist.
+            QJsonArray weitere;
+            for (const Turnier &x : v.turniere)
+                if (x.id != t.id && x.datum == t.datum && anwesenheitssperre(x).empty()
+                    && std::any_of(x.meldungen.begin(), x.meldungen.end(), [&](const Meldung &y) {
+                           return y.starterId == m->starterId && y.status != Meldestatus::Abgemeldet && y.anwesenheit == Anwesenheit::Offen;
+                       }))
+                    weitere.append(QJsonObject{{"turnier", q(turnierTitel(x))}});
+            if (!weitere.isEmpty())
+                o["weitere"] = weitere;
+        }
         zeilen.append(o);
         gemeldet += m->status != Meldestatus::Abgemeldet ? 1 : 0;
         anwesend += m->status != Meldestatus::Abgemeldet && m->anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
     }
-    return QJsonObject{{"teil", "starter"}, {"zeilen", zeilen}, {"gemeldet", gemeldet}, {"anwesend", anwesend}};
+    QJsonObject o{{"teil", "starter"}, {"zeilen", zeilen}, {"gemeldet", gemeldet}, {"anwesend", anwesend}};
+    if (!sperre.empty())
+        o["hinweis"] = q(sperre);
+    return o;
 }
 
 QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
@@ -186,8 +254,10 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
 QJsonObject teilAuslosung(const Turnier &t, int ri)
 {
     QJsonObject o{{"teil", "auslosung"}, {"runde", ri}};
-    if (ri < 0)
+    if (ri < 0) {
+        o["grund"] = QSATZ("Runde noch nicht ausgelost");
         return o;
+    }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     o["rundenname"] = q(rundenName(t, ri));
     if (!hatAuslosung(r)) {
@@ -198,6 +268,17 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
     o["jeTanz"] = r.auslosung.jeTanz;
     const auto &namen = effektiveTaenze(t, r);
     QJsonArray taenze;
+    if (hatSolotaenze(t, r)) { // Finale mit Solotänzen: je Solotanz die Startfolge, ein Paar je Kasten
+        for (std::size_t d = 0; d < namen.size(); ++d) {
+            QJsonArray folge;
+            for (int nr : solofolge(t, r, static_cast<int>(d)))
+                folge.append(QJsonArray{nr});
+            if (!folge.isEmpty())
+                taenze.append(QJsonObject{{"tanz", QSATZ("%1 (solo)").arg(q(namen[d]))}, {"solo", true}, {"gruppen", folge}});
+        }
+        o["taenze"] = taenze;
+        return o;
+    }
     const std::size_t anzahl = r.auslosung.jeTanz ? r.auslosung.gruppen.size() : std::min<std::size_t>(1, r.auslosung.gruppen.size());
     for (std::size_t d = 0; d < anzahl; ++d) {
         QJsonArray gruppen;
@@ -216,12 +297,12 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
     return o;
 }
 
-// Zwischenstand der Kreuzrunde k (letzte Kreuzrunde bis zur gewählten Runde).
+// Zwischenstand der Auswahlrunde k (letzte bis zur gewählten Runde).
 QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
 {
     QJsonObject o{{"teil", "zwischenstand"}};
     int k = ri;
-    while (k >= 0 && !istKreuz(t.runden[static_cast<std::size_t>(k)]))
+    while (k >= 0 && !hatZwischenstand(t.runden[static_cast<std::size_t>(k)]))
         --k;
     o["runde"] = k;
     if (k < 0) {
@@ -238,7 +319,17 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         o["grund"] = s.text;
         return o;
     }
-    const std::vector<int> summen = s.fertig ? kreuzsummenDerRunde(r) : std::vector<int>();
+    // AJS 3.0: Gesamtpunkte in Tausendsteln statt der Kreuzsumme. AJS 24 zählt Kreuze.
+    const bool ajs = istAjsRunde(r), punkte = ajs && !ajsMitSkating(r.ajs.regeln);
+    if (punkte)
+        o["absolut"] = true;
+    const auto wert = [punkte](int x) { return punkte ? QJsonValue(q(ajsPunkteText(x))) : QJsonValue(x); };
+    std::vector<int> summen;
+    if (s.fertig && ajs)
+        for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
+            summen.push_back(p.gesamt);
+    else if (s.fertig)
+        summen = kreuzsummenDerRunde(r);
     std::map<int, int> kreuzeVon;
     for (std::size_t i = 0; i < r.startnummern.size() && i < summen.size(); ++i)
         kreuzeVon[r.startnummern[i]] = summen[i];
@@ -253,7 +344,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         QJsonArray zeilen;
         for (int nr : folge) {
             QJsonObject z = starterJson(v, t, nr);
-            z["kreuze"] = kreuzeVon[nr];
+            z["kreuze"] = wert(kreuzeVon[nr]);
             zeilen.append(z);
         }
         o["kreuzsummen"] = zeilen;
@@ -266,7 +357,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
     for (int nr : weiter) {
         QJsonObject z = starterJson(v, t, nr);
         if (kreuzeVon.count(nr))
-            z["kreuze"] = kreuzeVon[nr];
+            z["kreuze"] = wert(kreuzeVon[nr]);
         qualifiziert.append(z);
     }
     QJsonArray ausgeschieden;
@@ -274,7 +365,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         QJsonObject z = starterJson(v, t, p.startnummer);
         z["platz"] = p.platzVon > 0 ? q(platzText(Platzbereich{p.platzVon, p.platzBis})) : QStringLiteral("disq.");
         if (!p.ohneKreuze)
-            z["kreuze"] = p.kreuze;
+            z["kreuze"] = wert(p.kreuze);
         ausgeschieden.append(z);
     }
     o["naechste"] = q(rundenName(t, rundeDerGewaehlten(t, k)));
@@ -307,8 +398,10 @@ QString zahlText(double x)
 QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
 {
     QJsonObject o{{"teil", "wertung"}, {"runde", ri}};
-    if (ri < 0)
+    if (ri < 0) {
+        o["grund"] = QSATZ("Noch keine Wertungen erfasst");
         return o;
+    }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     o["rundenname"] = q(rundenName(t, ri));
     QJsonArray taenze;
@@ -442,13 +535,30 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
     }
     o["abgeschlossen"] = ergebnisFreigegeben(t);
     QJsonArray zeilen;
-    for (const Ergebniszeile &e : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen) {
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    for (const Ergebniszeile &e : g.zeilen) {
         QJsonObject z = starterJson(v, t, e.startnummer);
         z["platz"] = q(platzMitStatus(e));
         z["geteilt"] = e.platz.geteilt();
         zeilen.append(z);
     }
     o["zeilen"] = zeilen;
+    // Kombiniertes Turnier: Plätze je Turnier für die Siegerehrung.
+    QJsonArray teile;
+    for (const Teilergebnis &te : teilergebnisse(v, t, g)) {
+        const auto u = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == te.turnierId; });
+        QJsonArray plaetze;
+        for (const Teilzeile &x : te.zeilen) {
+            QJsonObject z = starterJson(v, t, x.startnummer);
+            const std::string platz = teilplatzText(g, x);
+            z["platz"] = platz.empty() ? QStringLiteral("–") : q(platz);
+            z["geteilt"] = x.turnier.geteilt();
+            plaetze.append(z);
+        }
+        teile.append(QJsonObject{{"turnier", q(u == v.turniere.end() ? te.titel : turnierTitel(*u))}, {"zeilen", plaetze}});
+    }
+    if (!teile.isEmpty())
+        o["teilergebnisse"] = teile;
     return o;
 }
 
@@ -461,7 +571,7 @@ QJsonObject reiterStand(const Turnier &t)
     bool auslosung = false, zwischen = false, wertung = false;
     for (const Runde &r : t.runden) {
         auslosung = auslosung || hatAuslosung(r);
-        zwischen = zwischen || (istKreuz(r) && (standDer(t, r).fertig || &r != &t.runden.back()));
+        zwischen = zwischen || (hatZwischenstand(r) && (standDer(t, r).fertig || &r != &t.runden.back()));
         wertung = wertung || !ohneWertungen(r) || !r.ajs.wertungen.empty()
                   || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int x) { return x >= 0; });
     }
@@ -500,25 +610,30 @@ QJsonObject leitungUebersicht(const Veranstaltung &v, const std::string &heute, 
             const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
             if (flaecheId > 0 && t.flaecheId != flaecheId)
                 continue;
-            const Turnierstand st = turnierstand(t);
+            // Partner eines kombinierten Turniers: Stand und Starter stehen im führenden.
+            const Turnier *f = fuehrendesTurnier(v, t);
+            const Turnier &x = f ? *f : t;
+            const Turnierstand st = turnierstand(x);
             int gemeldet = 0, anwesend = 0;
-            for (const Meldung &m : t.meldungen) {
-                if (m.status == Meldestatus::Abgemeldet)
+            for (const Meldung &m : x.meldungen) {
+                if (m.status == Meldestatus::Abgemeldet || (f && ursprungDerMeldung(x, m) != t.id))
                     continue;
                 ++gemeldet;
                 anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
             }
-            const int ri = laufendeRunde(t);
-            turniere.append(QJsonObject{{"id", t.id},
+            const int ri = laufendeRunde(x);
+            QJsonObject o{{"id", t.id},
                                         {"titel", q(turnierTitel(t))},
                                         {"uhrzeit", q(t.uhrzeit)},
                                         {"datum", q(t.datum)},
                                         {"flaeche", flaecheText(v, t.flaecheId)},
                                         {"zustand", QString::fromUtf8(zustandText(st.zustand))},
                                         {"kurz", q(st.kurz)},
-                                        {"runde", ri >= 0 && st.zustand == Turnierzustand::Laeuft ? q(rundenName(t, ri)) : QString()},
+                                        {"runde", ri >= 0 && st.zustand == Turnierzustand::Laeuft ? q(rundenName(x, ri)) : QString()},
                                         {"starter", gemeldet},
-                                        {"anwesend", anwesend}});
+                                        {"anwesend", anwesend}};
+            setzeKombination(o, v, t);
+            turniere.append(o);
         }
     }
     QJsonArray flaechen;
@@ -582,7 +697,7 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
 QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t)
 {
     const Turnierstand st = turnierstand(t);
-    return QJsonObject{{"id", t.id},
+    QJsonObject o{{"id", t.id},
                        {"titel", q(turnierTitel(t))},
                        {"uhrzeit", q(t.uhrzeit)},
                        {"datum", q(t.datum)},
@@ -591,9 +706,11 @@ QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t)
                        {"laufendeRunde", laufendeRunde(t)},
                        {"runden", rundenListe(t)},
                        {"reiter", reiterStand(t)}};
+    setzeKombination(o, v, t);
+    return o;
 }
 
-QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde)
+QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde, bool anwesenheitSetzen)
 {
     const int ri = rundeOderLaufende(t, runde);
     if (teil == QLatin1String("vorstellung"))
@@ -606,7 +723,30 @@ QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString 
         return teilWertung(v, t, ri);
     if (teil == QLatin1String("ergebnis"))
         return teilErgebnis(v, t);
-    return teilStarter(v, t);
+    return teilStarter(v, t, anwesenheitSetzen);
+}
+
+std::string leitungAnwesenheit(const Veranstaltung &v, int turnierId, int starterId, const QString &vorher,
+                               const QString &neu, const std::string &jetzt, Checkinbuchung &buchung)
+{
+    const auto alt = vermerkAus(vorher), ziel = vermerkAus(neu);
+    const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == turnierId; });
+    if (!alt || !ziel || t == v.turniere.end())
+        return SATZTEXT("Die Check-in-Buchung ist nicht lesbar.");
+    if (const std::string s = anwesenheitssperre(*t); !s.empty())
+        return s;
+    const auto m = std::find_if(t->meldungen.begin(), t->meldungen.end(), [&](const Meldung &x) { return x.starterId == starterId; });
+    if (m == t->meldungen.end() || m->status == Meldestatus::Abgemeldet)
+        return SATZTEXT("Das Paar ist zu diesem Turnier nicht gemeldet.");
+    if (m->anwesenheit == *ziel)
+        return {}; // doppelt getippt oder schon anderswo eingetragen
+    if (m->anwesenheit != *alt)
+        return SATZTEXT("Die Anwesenheit wurde inzwischen an anderer Stelle geändert. Bitte den neuen Stand prüfen.");
+    buchung.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    buchung.zeitpunkt = jetzt;
+    buchung.starterId = starterId;
+    buchung.eintraege = {{turnierId, *alt, *ziel}};
+    return {};
 }
 
 QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)
@@ -616,15 +756,18 @@ QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)
         flaechen.append(QJsonObject{{"id", f.id}, {"kuerzel", q(f.kuerzel)}});
     QJsonArray turniere;
     for (const Turnier &t : v.turniere) {
+        // Partner eines kombinierten Turniers: Stand und Starter stehen im führenden.
+        const Turnier *f = fuehrendesTurnier(v, t);
+        const Turnier &x = f ? *f : t;
         std::vector<int> nummern;
-        for (const Meldung &m : t.meldungen)
-            if (m.status != Meldestatus::Abgemeldet && m.startnummer > 0)
+        for (const Meldung &m : x.meldungen)
+            if (m.status != Meldestatus::Abgemeldet && m.startnummer > 0 && (!f || ursprungDerMeldung(x, m) == t.id))
                 nummern.push_back(m.startnummer);
         std::sort(nummern.begin(), nummern.end());
         QJsonArray starter;
         for (int nr : nummern) {
             QJsonObject s{{"startnummer", nr}};
-            if (const Starter *st = starterMitNummer(v, t, nr)) {
+            if (const Starter *st = starterMitNummer(v, x, nr)) {
                 s["partner"] = QJsonObject{{"vorname", q(st->partner.vorname)}, {"nachname", q(st->partner.nachname)}};
                 s["partnerin"] = QJsonObject{{"vorname", q(st->partnerin.vorname)}, {"nachname", q(st->partnerin.nachname)}};
                 if (!st->teamname.empty())
@@ -633,7 +776,7 @@ QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)
             }
             starter.append(s);
         }
-        turniere.append(QJsonObject{{"id", t.id},
+        QJsonObject o{{"id", t.id},
                                     {"titel", q(turnierTitel(t))},
                                     {"startgruppe", q(t.startgruppe)},
                                     {"startklasse", q(t.startklasse)},
@@ -641,8 +784,10 @@ QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)
                                     {"datum", q(t.datum)},
                                     {"uhrzeit", q(t.uhrzeit)},
                                     {"flaeche", t.flaecheId},
-                                    {"zustand", QString::fromUtf8(zustandText(turnierstand(t).zustand))},
-                                    {"starter", starter}});
+                                    {"zustand", QString::fromUtf8(zustandText(turnierstand(x).zustand))},
+                                    {"starter", starter}};
+        setzeKombination(o, v, t);
+        turniere.append(o);
     }
     return QJsonObject{{"titel", q(v.titel)},
                        {"datumVon", q(v.datumVon)},

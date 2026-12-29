@@ -35,6 +35,7 @@
 #include <QMap>
 #include <QPointer>
 #include <QRect>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTime>
@@ -64,6 +65,8 @@ class QTimer;
 namespace tz {
 
 class VideoFernsteuerung;
+struct Automatikplan;
+struct Automatikschritt;
 
 enum class Videobild {
     Nichts,          // nur Hintergrund (Kamerabild bleibt frei)
@@ -446,6 +449,13 @@ public:
     void setzeAufdecken(int sekunden);
     // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
     bool zuletztGesendet(Videobild bild) const;
+    // Automatik: blendet nach dem Ablauf von selbst ein und aus (videoautomatik.h). Beginnt bei
+    // jedem Öffnen ausgeschaltet. Wer von Hand sendet oder ausblendet, schaltet sie damit aus.
+    void setzeAutomatik(bool an);
+    bool automatikAn() const { return m_automatik; }
+    // Paare der nächsten Runde erst so lange, nachdem sie angelegt ist: Der Saal erfährt es zuerst.
+    void setzeAutomatikWartezeit(int minuten);
+    void spuleAutomatik(int sekunden); // Prüfstand: Uhr vorstellen
     // Vorschau auf Sendung geben; false, wenn dort nichts Zeigbares liegt.
     bool sende();
     // Wie sende(), fragt aber vor dem ersten Ergebnisbild eines Turniers nach,
@@ -529,7 +539,8 @@ public:
     // Vorlage nur für das gewählte Turnier: "" = wie die Veranstaltung, "-" = Auslieferungszustand.
     void waehleTurniervorlage(const QString &kennung);
     // Was beim gewählten Turnier gilt, "" = Auslieferungszustand.
-    QString geltendeVorlage() const;
+    QString geltendeVorlage() const { return geltendeVorlage(turnier()); }
+    QString geltendeVorlage(const Turnier *t) const;
     // Nimmt eine Vorlagendatei (*.tzvideo) dazu und wählt sie.
     bool ladeVorlagendatei(const QString &pfad, QString *fehler = nullptr);
     void oeffneVorlageneditor(const QString &kennung = {}); // leer = die gewählte
@@ -576,6 +587,28 @@ private:
     void zeigeHinweise();
     void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();
+    void leereSendung(const QString &grund = QString()); // wie nimmWeg(), ohne die Automatik zu beenden
+    void planeAutomatik();
+    void automatikTakt();
+    void zeigeAutomatisch(const Automatikschritt &s);
+    void beendeAutomatikVonHand();
+    qint64 automatikzeit() const { return m_automatikUhr.elapsed() + m_automatikVor; }
+    bool m_automatik = false;
+    std::unique_ptr<Automatikplan> m_automatikplan;
+    QTimer *m_automatikTakt = nullptr;
+    QElapsedTimer m_automatikUhr;
+    qint64 m_automatikVor = 0;
+    qint64 m_automatikBis = -1;     // so lange steht das jetzige Bild, -1 = keins von der Automatik
+    qint64 m_automatikRuhe = 0;     // vorher kommt nichts, die Lage hat sich eben geändert
+    qint64 m_automatikWieder = 0;   // nächste wiederkehrende Einblendung
+    qint64 m_automatikPlan = 0;     // nächster Blick auf Uhrzeit und Zeitplan
+    QHash<qint64, qint64> m_automatikGesehen; // Turnier und Runde oder Ergebnis → seit wann bekannt
+    QSet<QString> m_automatikErgebnisse; // schon gezeigte Ergebnisseiten
+    QList<int> m_automatikGezeigt;  // Schritte, die einmal kommen und schon zu sehen waren
+    int m_automatikReihe = 0;       // Stelle unter den wiederkehrenden
+    int m_automatikWarten = 2;      // Minuten
+    QString m_automatikhinweis;     // von Hand beendet
+    QCheckBox *m_automatikAn = nullptr;
     void setzeEcke(bool an);
     // Szene samt stehender Tafel und kleiner Uhr, wie sie hinausgeht.
     Videoszene mitRand(Videoszene s) const;
@@ -632,6 +665,8 @@ private:
     void speichereEinstellungen() const;
     void ladeVorlagen();   // aus der Veranstaltung, wenn sie sich dort geändert haben
     void setzeVorlagenzeiger();
+    // Vorlage, die bei `t` gilt; `bisher` bleibt, wenn der Inhalt derselbe ist.
+    std::shared_ptr<const Videovorlage> vorlagenzeiger(const Turnier *t, const std::shared_ptr<const Videovorlage> &bisher) const;
     void fuelleVorlagen();
     void fuelleTurniervorlage();
     bool kenntVorlage(const QString &kennung) const;

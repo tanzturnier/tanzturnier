@@ -80,6 +80,7 @@ const TEXTE = {
     plaetzeOffen: "{0} von {1} Plätzen",
     platzDoppelt: "Platz {0} doppelt",
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
+    solofolge: "Startfolge im Solo: {0}",
     mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
     lift: "Lift",
@@ -233,6 +234,7 @@ const TEXTE = {
     plaetzeOffen: "{0} of {1} places",
     platzDoppelt: "Place {0} given twice",
     soloTanz: "solo first, then as a group: one mark",
+    solofolge: "Solo starting order: {0}",
     mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
     platzFehlt: "Place {0} missing",
     lift: "Lift",
@@ -1433,6 +1435,7 @@ function tanzangaben(runde, i, nummern) {
   const n = (nummern || runde.startnummern).filter((nr) => !aus.has(nr)).length;
   const teile = [runde.starter ? t("starter", n, bezeichne(runde, "starter")) : t("paare", n)];
   if (runde.taenze[i].solo) teile.push(t("soloTanz"));
+  if (runde.taenze[i].solofolge) teile.push(t("solofolge", runde.taenze[i].solofolge.join(" – ")));
   if (runde.kreuzvorgabe) teile.push(t("weiterkommen", runde.kreuzvorgabe));
   return el("p", "angaben", teile.join(", "));
 }

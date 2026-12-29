@@ -1,5 +1,9 @@
 // Test des eingebauten Webservers gegen einen lokal gestarteten Server.
+#include "testregelwerk.h"
+
+#include "kern/ajs.h"
 #include "kern/skating.h"
+#include "server/leitungsdaten.h"
 #include "server/webserver.h"
 
 #include <QCoreApplication>
@@ -200,6 +204,114 @@ private slots:
             QVERIFY(!o["vollstaendig"].toBool());
             QVERIFY(o["starter"].toArray().isEmpty());
         }
+    }
+
+    static QJsonArray platztexte(const QJsonObject &o)
+    {
+        QJsonArray a;
+        for (const QJsonValue &s : o["starter"].toArray())
+            a.append(QJsonArray{s["startnummer"], s["platzText"]});
+        return a;
+    }
+
+    // Absolute Wertung: Punkte statt Tanzplätze, erst nach dem Abschluss.
+    void ergebnisAbsoluteWertung()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF Open";
+        t.wertungsrichterIds.clear();
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.startnummern = {11, 12, 13};
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajsWeitere.front(); // AJS 3.0
+        r.ajs.toleranz = 150;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        r.ajs.gruppen.resize(2);
+        for (int id = 1; id <= 10; ++id) {
+            t.wertungsrichterIds.push_back(id);
+            r.ajs.gruppen[static_cast<std::size_t>((id - 1) % 2)].push_back(id);
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : r.startnummern)
+                    setzeAjsWertung(r.ajs, tanz, nr, id, 600 + 50 * (nr - 10));
+        }
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(oeffentlichesErgebnis(v, t)["starter"].toArray().isEmpty());
+        QVERIFY(!oeffentlichesErgebnis(v, t)["vollstaendig"].toBool());
+
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const QJsonObject o = oeffentlichesErgebnis(v, t);
+        QVERIFY(o["vollstaendig"].toBool());
+        QCOMPARE(o["art"].toString(), QString("absolut"));
+        QCOMPARE(platztexte(o), (QJsonArray{QJsonArray{13, "1."}, QJsonArray{12, "2."}, QJsonArray{11, "3."}}));
+        const AjsAuswertung a = werteAjsRunde(t, t.runden[0]);
+        const QJsonObject erster = o["starter"].toArray()[0].toObject();
+        QCOMPARE(erster["punkte"].toString(), QString::fromStdString(ajsPunkteText(a.paare[2].gesamt)));
+        QCOMPARE(erster["tanzpunkte"].toArray().size(), 2);
+        QVERIFY(!erster.contains("tanzplaetze")); // keine Skating-Zahlen
+        QVERIFY(!erster.contains("wertungen"));
+
+        // Tablet: als Auswahlrunde ein Zwischenstand mit Punkten statt Kreuzen.
+        Turnier halb = t;
+        halb.ablauf.zustand = Ablaufzustand::Laeuft;
+        halb.runden[0].art = Rundenart::Zwischenrunde;
+        Runde fin;
+        fin.art = Rundenart::Endrunde;
+        fin.startnummern = {13, 12};
+        halb.runden.push_back(fin);
+        const QJsonObject z = leitungTeil(v, halb, QStringLiteral("zwischenstand"), 1);
+        QVERIFY(z["absolut"].toBool());
+        QCOMPARE(z["qualifiziert"].toArray().size(), 2);
+        QCOMPARE(z["qualifiziert"].toArray()[1].toObject()["kreuze"], erster["punkte"]);
+        QCOMPARE(z["ausgeschieden"].toArray()[0].toObject()["platz"].toString(), QString("3."));
+
+        // AJS 24 zählt Kreuze: zwei verlangt, zehn Wertungsrichter, zwei Tänze.
+        AjsRunde &a24 = halb.runden[0].ajs;
+        a24 = {};
+        a24.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        a24.kriterien = 1;
+        a24.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        a24.gruppen = {t.wertungsrichterIds};
+        halb.runden[0].zuQualifizieren = 2;
+        for (int id : t.wertungsrichterIds)
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : {11, 12, 13})
+                    setzeAjsWerte(a24, tanz, nr, id, {600 + 50 * (nr - 10)});
+        const QJsonObject k = leitungTeil(v, halb, QStringLiteral("zwischenstand"), 1);
+        QVERIFY(!k.contains("absolut"));
+        QCOMPARE(k["qualifiziert"].toArray()[0].toObject()["kreuze"], QJsonValue(20));
+        QCOMPARE(k["ausgeschieden"].toArray()[0].toObject()["kreuze"], QJsonValue(0));
+
+        // Disqualifiziert (WDSF): Letzter der Runde mit „D“.
+        t.runden[0].ausfaelle.push_back({13, 1, Ausfallart::Disqualifikation, false, "erfunden"});
+        const QJsonObject dq = oeffentlichesErgebnis(v, t);
+        QCOMPARE(platztexte(dq), (QJsonArray{QJsonArray{12, "1."}, QJsonArray{11, "2."}, QJsonArray{13, "3. D"}}));
+        QVERIFY(dq["starter"].toArray()[2].toObject()["disqualifiziert"].toBool());
+        QVERIFY(!dq["starter"].toArray()[2].toObject().contains("punkte")); // verrieten den Tanz
+        QVERIFY(!dq["starter"].toArray()[2].toObject().contains("tanzpunkte"));
+        QVERIFY(!QJsonDocument(dq).toJson().contains("erfunden")); // Begründung bleibt intern
+    }
+
+    // DTV: ohne Platz ans Ende, die Plätze der übrigen bleiben (C 19.1).
+    void ergebnisMitDisqualifikation()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        t.runden[0].wertungen[1] = {{1, 2, 1}, {3, 3, 3}, {2, 1, 2}}; // ab dem zweiten Tanz Letzter
+        t.runden[0].ausfaelle.push_back({12, 1, Ausfallart::Disqualifikation, false, "erfunden"});
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(oeffentlichesErgebnis(v, t)["starter"].toArray().isEmpty());
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const QJsonObject o = oeffentlichesErgebnis(v, t);
+        QVERIFY(o["vollstaendig"].toBool());
+        QCOMPARE(o["starter"].toArray().size(), 3);
+        const QJsonObject letzter = o["starter"].toArray()[2].toObject();
+        QCOMPARE(letzter["startnummer"].toInt(), 12);
+        QCOMPARE(letzter["platzText"].toString(), QString("D"));
+        QVERIFY(!letzter.contains("platz"));
+        QVERIFY(!QJsonDocument(o).toJson().contains("erfunden"));
     }
 
     void unbekannteId()

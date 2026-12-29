@@ -13,6 +13,7 @@ tz_test(tst_skatingbuch kern Qt6::Core)
 target_compile_definitions(tst_skatingbuch PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 tz_test(tst_vorrunde kern Qt6::Core)
 tz_test(tst_stammdaten kern Qt6::Core)
+tz_test(tst_namensform kern Qt6::Core)
 tz_test(tst_speicher daten)
 target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
     TZ_REGELWERK_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
@@ -44,7 +45,7 @@ tz_test(tst_ajs daten)
 tz_test(tst_ajsskating kern Qt6::Core)
 # AJS 24 im Turnier: Regeldatei, Runden, Speichern, laufende Turniere mit AJS 3.0
 tz_test(tst_ajs24 daten)
-target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7/wdsf-2027.json")
+target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
 # Abweichungen je Wertungsrichter (AJS): Rechnung und Bericht für die Chairperson; TZ_DRUCK_BEISPIEL: Ordner für das Beispiel-PDF.
 tz_test(tst_ajsabweichung druck htmlexport)
 set_tests_properties(tst_ajsabweichung PROPERTIES ENVIRONMENT "TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")
@@ -207,11 +208,22 @@ if(LINUX AND TARGET tanzturnier)
                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;ESV_TESTSERVER=$<TARGET_FILE:esv_testserver>;WDSF_TESTSERVER=$<TARGET_FILE:wdsf_testserver>")
                 endforeach()
             endforeach()
+
+            # Saalmonitor und Tablet der Turnierleitung im echten Browser gegen den Testserver.
+            if(TARGET monitor_testserver)
+                foreach(name saalmonitor turnierleitung)
+                    add_test(NAME behave_webseiten_${name}
+                        COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "webseiten/${name}.feature"
+                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                    set_tests_properties(behave_webseiten_${name} PROPERTIES TIMEOUT 300
+                        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;MONITOR_TESTSERVER=$<TARGET_FILE:monitor_testserver>")
+                endforeach()
+            endif()
         endif()
     endif()
 endif()
 
 # Tests zu AJS 3.0 mit „WDSF 2027“ im Stand vor AJS 24 (tests/testregelwerk.h)
 foreach(t tst_ajs tst_ajsabweichung tst_vergleichslauf tst_verfahren tst_html tst_tvexport tst_esv tst_testmodus)
-    target_compile_definitions(${t} PRIVATE TZ_WDSF_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7")
+    target_compile_definitions(${t} PRIVATE TZ_WDSF_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8")
 endforeach()

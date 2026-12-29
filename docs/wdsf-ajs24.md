@@ -1,6 +1,6 @@
 # AJS 24: absolute Wertung mit Skating
 
-Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf-2027.json`, Revision 8). AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) rechnet unverändert und bleibt je Runde wählbar. Formation und Show Dance bleiben bei AJS 3.0.
+Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf-2027.json`, Revision 9). AJS 3.0 (`docs/wdsf-ajs-berechnung.md`) rechnet unverändert und bleibt je Runde wählbar. Formation und Show Dance bleiben bei AJS 3.0.
 
 ## 1 Kurzfassung
 
@@ -111,7 +111,7 @@ Was die Ergebnisse sonst zeigen:
 
 ### Ältere Turniere
 
-Jede Runde trägt eine Kopie ihres AJS-Blocks, die Veranstaltung ihren Regelstand. Ein Turnier, das vor Revision 8 angelegt wurde, rechnet nach einem Update deshalb weiter mit AJS 3.0, auch in noch nicht angelegten Runden. Prüfung: `laufendesTurnierBleibtBeiAjs3` in `tests/tst_ajs24.cpp`.
+Jede Runde trägt eine Kopie ihres AJS-Blocks, die Veranstaltung ihren Regelstand. Ein Turnier, das vor Revision 9 angelegt wurde, rechnet nach einem Update deshalb weiter mit AJS 3.0, auch in noch nicht angelegten Runden. Prüfung: `laufendesTurnierBleibtBeiAjs3` in `tests/tst_ajs24.cpp`.
 
 ### Wo steht was
 

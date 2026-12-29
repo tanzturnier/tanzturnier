@@ -117,6 +117,12 @@ if (-not $OhneOmt) {
 if (-not (Get-ChildItem $Stage -Filter 'libcrypto-3*.dll')) { Copy-OpenSslDll $Stage (Join-Path $BinDir 'CMakeCache.txt') }
 if ($Kit -eq 'msvc') { "Microsoft-Laufzeit: $(Copy-MsvcLaufzeit $Stage 'x64')" }
 
+# Eigene Programme und die selbst gebauten OMT-Bibliotheken; die Dateien von Qt und Microsoft sind schon
+# signiert. Wenige Dateien, weil Certum die Signaturen je Monat begrenzt. Ohne Zertifikat geschieht nichts.
+$Signieren = Join-Path $PSScriptRoot 'signieren.ps1'
+$Eigene = @('tanzturnier.exe', 'Tanzturnier Check-in.exe', 'libomt.dll', 'libvmx.dll' | ForEach-Object { Join-Path $Stage $_ } | Where-Object { Test-Path $_ })
+& $Signieren @Eigene
+
 $Zip = Join-Path $BinDir "$Name.zip"
 if (Test-Path $Zip) { Remove-Item $Zip }
 Compress-Archive -Path $Stage -DestinationPath $Zip
@@ -129,8 +135,11 @@ if ($true) {
     $InstallerPfad = Join-Path $BinDir "$Name-Installer.exe"
     if (Test-Path $InstallerPfad) { Remove-Item $InstallerPfad }
     $Skript = Join-Path $Wurzel 'paket\windows\tanzturnier.nsi'
-    & $makensis /INPUTCHARSET UTF8 "/DAPP_DIR=$Stage" "/DOUT_FILE=$InstallerPfad" $Skript
+    # Uninstall.exe entsteht erst in NSIS, deshalb ruft das NSIS-Skript signieren.ps1 selbst auf.
+    $Signatur = if ($env:TANZTURNIER_SIGNATUR) { @("/DSIGNIEREN=$Signieren", "/DPOWERSHELL=$((Get-Process -Id $PID).Path)") } else { @() }
+    & $makensis /INPUTCHARSET UTF8 @Signatur "/DAPP_DIR=$Stage" "/DOUT_FILE=$InstallerPfad" $Skript
     if ($LASTEXITCODE) { throw 'NSIS-Installer konnte nicht erzeugt werden' }
+    & $Signieren $InstallerPfad
     "Installer: $InstallerPfad ({0:N1} MB)" -f ((Get-Item $InstallerPfad).Length / 1MB)
     # Stehen FTP-Daten in .env: nach download.tanzturnier.app hochladen (docs/updates.md)
     $Ablage = Join-Path $BinDir $(if ($Konfig) { "src\update\$Konfig\paketablage.exe" } else { 'src\update\paketablage.exe' })

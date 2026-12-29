@@ -1581,6 +1581,8 @@ QJsonObject nachJson(const Veranstaltung &v)
                       {"globaleNummer", st.globaleNummer}};
         if (!st.teamname.empty())
             o["teamname"] = q(st.teamname);
+        if (!st.kurzname.empty()) // additiv 2026-12-29
+            o["kurzname"] = q(st.kurzname);
         if (!st.trainer.empty())
             o["trainer"] = q(st.trainer);
         if (!st.musikthema.empty())
@@ -1923,6 +1925,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.partner = person(j["partner"]);
         st.partnerin = person(j["partnerin"]);
         st.teamname = s(j["teamname"]);
+        st.kurzname = s(j["kurzname"]);
         st.trainer = s(j["trainer"]);
         st.musikthema = s(j["musikthema"]);
         st.verein = verein(j["club"]);

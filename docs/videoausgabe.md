@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
 Stand 2026-12-29. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
+Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videoautomatik.cpp` (Betrieb ohne Bediener), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -58,9 +58,9 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 ## Inhalt
 
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
-- **Einteilung, Qualifizierte:** bis 24 Paare mit Namen, Flagge und Verein auf gleichmäßig gefüllten Seiten zu höchstens 8 Zeilen, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“, bei „Tanz“ das Ziel der Runde.
+- **Einteilung, Qualifizierte:** bis 24 Paare mit Namen, Flagge und Verein auf gleichmäßig gefüllten Seiten zu höchstens 8 Zeilen, darüber nur die Nummern. Im Finale mit Solotänzen zeigt „Einteilung“ zum gewählten Solotanz die geloste Startfolge. Bei Qualifizierten zusätzlich „6 von 9 weiter“, bei „Tanz“ das Ziel der Runde.
 - **Paar:** über dem Balken Turnier und Runde. **Ausgeschiedene:** mit erreichtem Platz.
-- **Formation:** „Paar“ nennt den Auftritt in der gelosten Folge („Formation 3 von 8“), ◀ ▶ blättert in dieser Folge. Sind in den Stammdaten „Musikthema“ und „Trainer/in“ eingetragen, stehen sie dort neben dem Bundesland oder der Nation; reicht der Platz nicht (auch neben einem Logo), entfallen ganze Teile: zuerst der Trainer, dann die Musik, dann der Verein. Neben einem Logo steht nur die Musik, der Trainer nur, wenn keine Musik eingetragen ist. „Tanz“ zeigt statt eines Tanzes die Runde, „Einteilung“ die Startfolge. Ergebnis und Wertung zählen über Großes und Kleines Finale durch. „Wertung“ zeigt die offen gezeigten Plätze der Wertungsrichter, die unteren zuerst; das Kleine Finale zeigt sie, sobald es selbst gewertet ist. „Kiss and Cry“ deckt dieselben Plätze je Formation Feld für Feld auf, sobald alle Wertungsrichter für sie gewertet haben; den Platz am Schluss gibt es erst nach dem ganzen Finale. Lange Teamnamen stehen in zwei Zeilen und notfalls ohne „e. V.“; das Logo neben einem Namen ist höchstens 300 Bildpunkte breit. „Tanz“ nennt in der Vorrunde „Mehrheit der Kreuze: Großes Finale“, im Kleinen Finale „um die Plätze 6 bis 8“. Der Verein steht nur daneben, wenn der Teamname ihn nicht schon nennt.
+- **Formation:** „Paar“ nennt den Auftritt in der gelosten Folge („Formation 3 von 8“), ◀ ▶ blättert in dieser Folge. Sind in den Stammdaten „Musikthema“ und „Trainer/in“ eingetragen, stehen sie dort neben dem Bundesland oder der Nation; reicht der Platz nicht (auch neben einem Logo), entfallen ganze Teile: zuerst der Trainer, dann die Musik, dann der Verein. Neben einem Logo steht nur die Musik, der Trainer nur, wenn keine Musik eingetragen ist. „Tanz“ zeigt statt eines Tanzes die Runde, „Einteilung“ die Startfolge. Ergebnis und Wertung zählen über Großes und Kleines Finale durch. „Wertung“ zeigt die offen gezeigten Plätze der Wertungsrichter, die unteren zuerst; das Kleine Finale zeigt sie, sobald es selbst gewertet ist. „Kiss and Cry“ deckt dieselben Plätze je Formation Feld für Feld auf, sobald alle Wertungsrichter für sie gewertet haben; den Platz am Schluss gibt es erst nach dem ganzen Finale. Lange Teamnamen stehen in zwei Zeilen und notfalls ohne „e. V.“ oder mit dem „Kurznamen“ aus den Starterangaben (`namenskuerzung.md`); das Logo neben einem Namen ist höchstens 300 Bildpunkte breit. „Tanz“ nennt in der Vorrunde „Mehrheit der Kreuze: Großes Finale“, im Kleinen Finale „um die Plätze 6 bis 8“. Der Verein steht nur daneben, wenn der Teamname ihn nicht schon nennt.
 - **Formation mit absoluter Wertung (WDSF):** „Kiss and Cry“ deckt nach dem Auftritt TQ, MM, TS und CP auf, dann Gesamt und Platz. „Zwischenstand“ zeigt nach jedem Auftritt, wer führt („Stand nach 3 von 6 Formationen“); wer eben getanzt hat, ist hervorgehoben, Medaillenfarben gibt es erst am Ende. Nach dem letzten Auftritt erscheint dort die Wertung und braucht deren Freigabe. „Paar“ und „Kiss and Cry“ nennen die bisherige Führung. „Wertung“ nennt je Formation die vier Kategorien und die Summe. Punkte gibt es nur im Finale (WDSF CR E.8.6.3), davor nur, wer weiter ist.
 - **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen.
 - **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
@@ -250,6 +250,31 @@ Bei Paar, Offiziellen, Siegerehrung und allen Listen mit Namen steht die Flagge 
 - Fehlt die Angabe oder ist sie unbekannt, bleibt die Flagge weg. Unbekannte Angaben nennt das Steuerfenster.
 - Bilder und Herkunft: `src/app/assets/flaggen/README.md`.
 
+## Automatik ohne Bediener
+
+Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Automatik ohne Bediener“ über den Knöpfen, dazu die Ausgabe wie sonst starten, zum Beispiel die Browserquelle. Code: `videoautomatik.cpp` (was gezeigt wird), `videofenster.cpp` (wann).
+
+| Stand des Turniers | zu sehen |
+|---|---|
+| Prüfung, Check-in | Turnier, „Gleich geht es los“ |
+| erste Runde wird gewertet | einmal die Einteilung, danach etwa jede Minute Turnier und Runde für 8 Sekunden |
+| nächste Runde angelegt | nach der Wartezeit einmal die Qualifizierten |
+| Folgerunde wird gewertet | nach der Wartezeit einmal die Einteilung, ohne Auslosung die Qualifizierten; dazu etwa jede Minute Turnier und Runde |
+| Qualifikation, Endrundenergebnis, Turnierende | nichts, bis die nächste Runde angelegt oder das Turnier abgeschlossen ist |
+| abgeschlossen, seit höchstens 30 Minuten | nach der Wartezeit einmal das Ergebnis, höchstens vier Seiten, danach Seite 1 im Wechsel mit „Als Nächstes“. Läuft schon das nächste Turnier, kommt nur Seite 1 und nur einmal |
+| kein Turnier läuft | „Als Nächstes“, wenn der Zeitplan veröffentlicht ist |
+
+- **Wartezeit:** „Entscheidungen nach“ 0 bis 15 Minuten, ab Werk 2, gezählt ab dem Augenblick, in dem die nächste Runde angelegt oder das Turnier abgeschlossen ist. Wird die Runde zurückgenommen, beginnt die Zeit neu. Der Moderator soll es vorher im Saal ansagen können.
+- **Ergebnis:** Hier gilt „Turnier abschließen“ als Freigabe, wie bei HTML-Export und TV-Export. Eine fertig gewertete Endrunde genügt nicht. Die Freigabe im Steuerfenster braucht die Automatik nicht und ändert sie auch nicht.
+- Sie zeigt nur Turniere im geführten Ablauf. Laufen mehrere Flächen, oben die Fläche wählen; sonst gilt das erste Turnier der Liste, in dem getanzt wird.
+- **Von Hand geht immer vor:** Wer eine Einblendung sendet oder ausblendet, auch mit dem Stream Deck oder der Bedienseite, schaltet die Automatik aus. Der Haken setzt sie wieder in Gang. Sie ist nach jedem Öffnen des Steuerfensters aus.
+- Ändert sich die Lage oder korrigiert jemand etwas, verschwindet das Bild. Nach zehn Sekunden Ruhe beginnt die Automatik mit den neuen Daten von vorn.
+- Steht der Ablauf auf einer früheren Runde, weil dort etwas berichtigt wird, bleibt das Bild leer.
+- Sind in der Runde schon Wertungen erfasst, entfällt die Einteilung: Beim nächsten Tanz können die Gruppen andere sein.
+- **Erst nach der Siegerehrung abschließen.** Wer vorher „Turnier abschließen“ wählt, gibt das Ergebnis nach der Wartezeit für den Livestream frei.
+- Einteilungen mit mehr als vier Tafeln lässt sie weg, sonst wäre zu lange kein Tanzen zu sehen.
+- Welcher Tanz gerade läuft, weiß das Programm nicht. Bei mehreren Tänzen steht deshalb nur die Runde da. Einzelne Paare, Offizielle und die Siegerehrung zeigt die Automatik nicht.
+
 ## Fernsteuerung mit dem Stream Deck
 
 1. Im Steuerfenster unter „Fernsteuerung (Stream Deck)“ einschalten. Sie läuft, solange das Steuerfenster offen ist.
@@ -306,7 +331,7 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 - **Kiss and Cry** mit absoluter Wertung braucht keine Freigabe: Es nennt nur, was dieses Paar erreicht hat, und das nur auf Knopfdruck. Ändern sich seine Punkte, verschwindet die Tafel.
 - Eine Stichrunde wirkt nur, wenn genau ihre Paare noch den Platz teilen. Ändert eine Korrektur die Gleichstände, gilt sie als überholt und das Ergebnis bleibt gesperrt, bis sie entfernt oder neu angesetzt ist.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
-- Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
+- Ohne Automatik geht nichts von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
 
 ## Anforderungen als Behave-Szenarien

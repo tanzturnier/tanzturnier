@@ -6,6 +6,7 @@
 #include "digiseite.h"
 #include "aufstellungsdialog.h"
 #include "druckoptionen.h"
+#include "startgeldzuweisung.h"
 #include "entscheidungsdialog.h"
 #include "sprache.h"
 #include "stammseiten.h"
@@ -1115,6 +1116,13 @@ void starterauswahlTest()
     const QString person = felder();
     s.waehleStarter(team);
     const QString formationsfelder = felder();
+    s.kurzname()->setText(QStringLiteral(" Nord  A "));
+    emit s.kurzname()->textEdited(s.kurzname()->text());
+    s.waehleStarter(p1);
+    const bool ohneKurznamen = s.kurzname()->text().isEmpty();
+    s.waehleStarter(team);
+    pruefe(ohneKurznamen && findeStarter(v, team)->kurzname == "Nord A" && s.kurzname()->text() == QStringLiteral("Nord A"),
+           QStringLiteral("Starterangaben: eigener Kurzname gehört zum Starter"));
     s.artWahl()->setCurrentIndex(static_cast<int>(StarterArt::Paar)); // Art umstellen zieht die Felder nach
     emit s.artWahl()->activated(static_cast<int>(StarterArt::Paar));
     const QString umgestellt = felder();
@@ -1410,6 +1418,40 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     ts->loesche(3);
     pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
 
+    // Startgelder für alle Turniere festlegen, von der Turnierseite aus: Die Seite zeigt den neuen Betrag.
+    f.zeigeSeite(Seitenart::Turnier, 0);
+    warte();
+    {
+        auto seiteZeigt = [&f](const QString &betrag) {
+            for (const QLineEdit *e : f.turnierSeite()->findChildren<QLineEdit *>())
+                if (e->accessibleName() == QStringLiteral("Startgeld je Meldung") && e->text() == betrag)
+                    return true;
+            return false;
+        };
+        const auto alterErsatz = druckoptionenAbfangen();
+        bool gesetzt = false, zurueck = false;
+        druckoptionenAbfangen() = [&](QDialog &dlg) {
+            auto *d = qobject_cast<StartgeldzuweisungDialog *>(&dlg);
+            if (!d)
+                return false;
+            d->rueckfrage = [](const QString &) { return true; };
+            d->alle()->click();
+            d->startgeldFeld()->setText(QStringLiteral("12,50"));
+            gesetzt = d->weiseZu() && d->uebernimm() && w.turniere[0].startgeld == 1250 && w.turniere[2].startgeld == 1250
+                      && f.geaendert() && seiteZeigt(QStringLiteral("12,50"));
+            zurueck = d->nimmZurueck() && w.turniere[0].startgeld == 0 && !seiteZeigt(QStringLiteral("12,50"));
+            return false;
+        };
+        for (QPushButton *k : f.turnierSeite()->findChildren<QPushButton *>())
+            if (k->text() == QStringLiteral("Für mehrere Turniere festlegen …")) {
+                k->click();
+                break;
+            }
+        druckoptionenAbfangen() = alterErsatz;
+        pruefe(gesetzt, QStringLiteral("Startgelder für mehrere Turniere: gesetzt, zum Speichern vorgemerkt, Turnierseite zeigt sie"));
+        pruefe(zurueck, QStringLiteral("Startgelder für mehrere Turniere: zurückgenommen, auch auf der Turnierseite"));
+    }
+
     // Flächen anlegen, bearbeiten, zuordnen, löschen.
     f.zeigeSeite(Seitenart::Flaechen);
     warte();
@@ -1602,6 +1644,18 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                    && code && !code->text().isEmpty()
                    && sitzungen && sitzungen->columnCount() == 5,
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
+        auto *anwesenheit = dialog ? dialog->findChild<QCheckBox *>(QStringLiteral("tabletAnwesenheit")) : nullptr;
+        const QVariant anwVorher = QSettings().value(QStringLiteral("tablet/anwesenheit"));
+        const bool anwAus = anwesenheit && !anwesenheit->isChecked() && !f.server().tabletAnwesenheit();
+        if (anwesenheit)
+            anwesenheit->click();
+        pruefe(anwAus && f.server().tabletAnwesenheit() && ladeTabletAnwesenheit(),
+               QStringLiteral("Tablet: Anwesenheit setzen ist aus und lässt sich im Dialog einschalten"));
+        f.server().setzeTabletAnwesenheit(false);
+        if (anwVorher.isValid())
+            QSettings().setValue(QStringLiteral("tablet/anwesenheit"), anwVorher);
+        else
+            QSettings().remove(QStringLiteral("tablet/anwesenheit"));
         if (dialog)
             dialog->close();
         // Dasselbe Fenster für Self-Service-Terminals: eigener Code, Einstellungen gelten sofort.
@@ -2370,6 +2424,14 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
     pruefe(wahl->count() == 2 + static_cast<int>(t.runden.size()) && wahl->currentIndex() == 0,
            QStringLiteral("Unterlagen: Auswahl mit „Aktueller Schritt“, „Turnier gesamt“ und %1 Runden").arg(t.runden.size()));
 
+    gezeigt.clear();
+    const bool fest = a->berichtKnopf()->isVisibleTo(a);
+    a->berichtKnopf()->click();
+    warte();
+    pruefe(fest && gezeigt.size() == 1 && gezeigt.first().liste == listenName(Liste::Turnierbericht) && gezeigt.first().fehler.isEmpty()
+               && !t.ablauf.berichtErstellt && t.ablauf.schritt == schritt && t.ablauf.runde == runde,
+           QStringLiteral("Unterlagen: Turnierbericht im laufenden Schritt mit einem Klick, gilt nicht als erstellt, Ablauf unverändert"));
+
     waehle(0);
     const Dokument los = drucke(Liste::AuslosungGruppen);
     bild(QStringLiteral("unterlagen-vorrunde"));
@@ -2382,7 +2444,7 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
         return u.code >= 1000 || nichtVerfuegbar(f.veranstaltung(), druckauftrag(static_cast<Liste>(u.code), 0, u.runde)).isEmpty();
     });
     bild(QStringLiteral("unterlagen-gesamt"));
-    pruefe(alleDa && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
+    pruefe(alleDa && !a->berichtKnopf()->isVisibleTo(a) && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
            QStringLiteral("Unterlagen: „Turnier gesamt“ zeigt nur verfügbare Listen (%1), Startliste öffnet die Vorschau").arg(gesamt.size()));
     const bool bericht = drucke(Liste::Turnierbericht).liste == listenName(Liste::Turnierbericht);
     f.druckeListe(Liste::Turnierbericht, 0); // derselbe Vermerk über den Druckdialog
@@ -3073,7 +3135,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             z->trageEin(0, 1, 2);
             const bool amZettel = leiste->knopf(letzter)->property("zustand") == QLatin1String("fehlerhaft")
                                   && leiste->knopf(letzter)->toolTip().contains(QStringLiteral("doppelt"))
-                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + tanz
+                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + anzeigeTanzspalte(effektiveTaenze(t, r)[1])
+                                  && z->horizontalHeaderItem(1)->toolTip() == tanz
                                   && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
                                   && !a->zettelStand()->isVisibleTo(a); // steht einmal, in der Statuszeile
             const QString kasten = a->statusZeile()->text();

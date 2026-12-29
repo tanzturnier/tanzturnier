@@ -133,7 +133,9 @@ Bei einem Ausfall steht nur `IRM`, bis dahin erreichte Punkte nennt nur das JSON
 
 Gegen die veröffentlichten Schemas für Paris 2024 und Milano Cortina 2026 (Entwurf 1.30, dort fehlt ein Typ und musste ergänzt werden) sind die Nachrichten aus `tst_feed` gültig. Die Schemas liegen wegen ihrer Lizenz nicht bei; mit `TZ_ODF_XSD=<Pfad zu odf2.xsd>` prüft `tst_feed` dagegen und braucht dafür `xmllint`. Ein Schema prüft nur den Aufbau, nicht die eigenen Codes.
 
-Für vMix, OBS, Singular.live und CasparCG war kein Beleg zu finden, dass sie ODF unmittelbar lesen. vMix liest laut Hilfe CSV, XML und JSON als flache Liste mit einer Zeile je Paar. Dafür taugt heute am ehesten der TV-Export (`src/tvexport`) mit seinen CSV-Dateien, sonst braucht es einen Umsetzer.
+Für vMix, OBS, Singular.live und CasparCG war kein Beleg zu finden, dass sie ODF unmittelbar lesen. vMix liest laut Hilfe CSV, XML und JSON als flache Liste mit einer Zeile je Paar. Wer dort eigene Grafiken füllen will, nimmt am ehesten den TV-Export (`src/tvexport`) mit seinen CSV-Dateien.
+
+Für fertige Einblendungen in OBS und vMix braucht es keine dieser Dateien. Die Browserquelle der Videoausgabe liefert das Sendebild als Webseite mit Transparenz, siehe `videoausgabe.md`, Abschnitt „Browserquelle für OBS und vMix“.
 
 ## Was nicht enthalten ist
 

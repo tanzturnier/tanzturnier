@@ -153,7 +153,8 @@ Finale nach Skating, in dem ausgewählte Tänze erst solo und dann in der Gruppe
 | Feld | Bedeutung |
 |---|---|
 | `formen[]`, `startgruppen[]` | In diesen Turnierformen und Startgruppen wird das Finale so vorgeschlagen; sonst nur wählbar |
-| `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze |
+| `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze. Die Tanzfolge ergibt sich mit `regeln.ajs.finaleTanzfolge` |
+| `jahr` | optional (seit 2026-12-29): Kalenderjahr der Liste. Findet das Turnier in einem anderen Jahr statt, weist die Rundenermittlung darauf hin |
 | `quelle`, `kommentar` | Herkunft, Erläuterung |
 
 Ohne den Block gibt es die Wahl nicht (`src/kern/solofinale.cpp`).
@@ -338,7 +339,7 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 - `dtv-tso-2027` und `wdsf-2027` (seit Revision 5) beschreiben Einzel als Ablauf `einzel`, WDSF Solo und Synchro Duo/Trio als `einzel-skating` (ohne absolute Wertung). Beide tragen `"fuehrung": "einzel"`.
 - Die Rechnung bleibt in den gekapselten Bausteinen `einzel-tso-runden@1` bzw. `wdsf-open-runden@1` und `einzel-tso-schnitt@1`. Weicht der Ablauf von dem ab, was der Kern bei dieser Führung tut (anderer Auswahlbaustein, andere Phasennamen, eigene Kreuzvorgabe …), ist er gesperrt.
-- Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig.
+- Eine Wertung mit `ajsWerte` ohne eigenen Block `ajs` gilt nach `regeln.ajs`; dann ist `"wertungswahl": "ajs-geltung@1"` Pflicht und die Wertung nur als `weitereWertungen` zulässig. Ausnahme (seit 2026-12-29): In der Endrunde darf sie Vorgabe sein, wenn der Ablauf nur über `ablaufJeForm` erreicht wird und `regeln.ajs.geltung` das Finale für alle diese Turnierformen nennt (`einzel-world-open`).
 - `"ablauf": "implizit"` und Schema 1 werden weiter gelesen: Veranstaltungen tragen ihren Regelstand eingebettet.
 
 ### Übergänge und Bedingungen (feste Menge, keine Sprache)

@@ -84,11 +84,17 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 
 | System | Ablauf | Geprüft |
 |---|---|---|
-| macOS | Programm neben das alte entpacken, Signatur prüfen, nach dem Beenden tauschen, neu starten | 2026-12-25 mit echtem Paket über den Server; `tst_update` |
+| macOS | Programm neben das alte entpacken, Signatur prüfen, nach dem Beenden tauschen, neu starten | 2026-12-25 mit echtem Paket über den Server; `tst_update`, Ablauf und Zielordner auch unter Linux mit nachgestellten Befehlen |
 | Windows | Nach dem Beenden startet der Installer still (Windows fragt nach Administratorrechten), danach das Programm | **noch nicht auf Windows**; Skript nur auf Syntax geprüft |
 | Linux | Paket nach „Downloads“ laden oder Download-Seite öffnen, installiert wird von Hand; je nach Paket mit eigenem Verzeichnis (`linux-deb`, `linux-rpm`, `linux-appimage`) | nein |
 
-Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, bietet es stattdessen das Paket oder die Download-Seite an.
+Liegt das Programm in einem schreibgeschützten Ordner oder ist es ohne Installer eingerichtet, nennt es den Grund und bietet stattdessen das Paket oder die Download-Seite an.
+
+**Mac, Start außerhalb von „Programme“:** Wer Tanzturnier im geöffneten Paket oder im Ordner „Downloads“ startet, führt nicht die Datei selbst aus: Eine DMG ist nur lesbar, und eine geladene App startet macOS aus einem Zufallsordner („App Translocation“), bis sie jemand im Finder verschiebt. Das hängt an der Herkunft aus dem Internet und gilt auch für signierte Programme. Das Update kommt dann nach „Programme“, ersetzt dort eine vorhandene `Tanzturnier.app` und startet von dort; die Rückfrage sagt das vorher. Von selbst, also nachts nach Vorgabe des Hauptrechners, geschieht das nicht. Darf der Benutzer in „Programme“ nichts ändern, bleibt es beim Herunterladen, mit Anleitung. Stände bis 2026-12-29 luden hier immer nur herunter; dort muss Tanzturnier einmal von Hand nach „Programme“.
+
+**Mac, Tausch gescheitert:** Das bisherige Programm startet wieder, das Paket liegt in „Downloads“, eine Meldung nennt die Schritte.
+
+**Mac, Signatur:** Geprüft wird, ob die Signatur zum Inhalt passt, nicht wer signiert hat. Der Wechsel von ad hoc auf „Developer ID“ (`docs/bauen.md`) geht deshalb ohne Zwischenschritt, auch zurück auf eine ältere Version. Die Herkunft belegt die Unterschrift des Verzeichnisses. **Noch nicht** geprüft: Tausch eines mit „Developer ID“ signierten Programms; macOS schützt solche Programme vor Änderungen durch fremde.
 
 ## Hauptrechner gibt die Version vor
 

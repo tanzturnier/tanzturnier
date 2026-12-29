@@ -298,8 +298,19 @@ public:
         knoepfe->addWidget(zu);
         l->addLayout(knoepfe);
 
-        if (terminal)
+        if (terminal) {
             baueTerminal(l);
+        } else {
+            auto *anwesenheit = new QCheckBox(tr("Anwesenheit darf vom Tablet aus gesetzt werden"));
+            anwesenheit->setObjectName(QStringLiteral("tabletAnwesenheit"));
+            anwesenheit->setToolTip(tr("Gilt für alle gekoppelten Tablets und bleibt bis zum Ausschalten an, auch bei der nächsten Veranstaltung. Gesetzt werden kann je Turnier bis zur ersten Runde. Sonst zeigen die Tablets die Anwesenheit nur an."));
+            anwesenheit->setChecked(m_server.tabletAnwesenheit());
+            l->insertWidget(l->count() - 1, anwesenheit);
+            connect(anwesenheit, &QCheckBox::toggled, this, [this](bool an) {
+                m_server.setzeTabletAnwesenheit(an);
+                speichereTabletAnwesenheit(an);
+            });
+        }
         auto &z = m_zugang;
         // Am Terminal wird der Code vor aller Augen eingegeben: Nach dem Abmelden gilt ein neuer.
         connect(einzeln, &QPushButton::clicked, this, [this, &z, terminal] {
@@ -416,6 +427,16 @@ void speichereTerminaleinstellung(const Terminaleinstellung &e)
     s.setValue(QStringLiteral("terminal/nurKennung"), e.nurKennung);
     s.setValue(QStringLiteral("terminal/trotzStartgeld"), e.trotzStartgeld);
     s.setValue(QStringLiteral("terminal/hinweis"), e.hinweis);
+}
+
+bool ladeTabletAnwesenheit()
+{
+    return QSettings().value(QStringLiteral("tablet/anwesenheit"), false).toBool();
+}
+
+void speichereTabletAnwesenheit(bool an)
+{
+    QSettings().setValue(QStringLiteral("tablet/anwesenheit"), an);
 }
 
 DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)

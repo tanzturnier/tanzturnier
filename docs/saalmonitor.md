@@ -8,8 +8,10 @@ Vollbild genügt.
 
 Stand 2026-12-20. Code: `src/server/monitorfolge.h/.cpp` (reine Funktion),
 Route in `src/server/webserver.cpp`, Seite in `src/server/web/app.js`/`app.css`.
-Tests: `tst_monitor`. Für Bildschirmfotos: `monitor_testserver [port]`
-(erfundene Veranstaltung am heutigen Tag).
+Tests: `tst_monitor`, `tests/behave/webseiten`. Für Bildschirmfotos: `monitor_testserver [port]`
+(erfundene Veranstaltung am heutigen Tag). Als vierte Angabe nimmt er eine
+gespeicherte Veranstaltung, z. B. den Demo-Turniertag aus
+`tanzturnier --demo-turniertag 14:00 --speichern <datei>`.
 
 ## Adressen und Parameter
 
@@ -18,7 +20,7 @@ Tests: `tst_monitor`. Für Bildschirmfotos: `monitor_testserver [port]`
 | `/monitor` | Rotation über die Turniere des heutigen Tages (Automatik) |
 | `/monitor?flaeche=<id>` | Rotation nur über die Turniere einer Fläche |
 | `/monitor?turniere=3,5` | Rotation über ausdrücklich gewählte Turniere |
-| `/monitor?turnier=<id>` | unverändert: ein Turnier als Startliste oder Endergebnis |
+| `/monitor?turnier=<id>` | ein Turnier als Startliste, nach dem Abschluss die Endrunde mit Tanzplätzen (absolute Wertung: Punkten); das Gesamtergebnis aller Runden zeigt `?turniere=<id>` |
 | `/zeitplan` | eigenes Display für den Zeitplan, siehe docs/zeitplan.md |
 | `/api/monitor` | die fertige Bildschirmfolge als JSON |
 
@@ -63,6 +65,8 @@ deswegen nicht von vorn beginnen.
 - Darstellung: dunkler Grund, hoher Kontrast, Startnummern als Raster, die
   Schriftgröße richtet sich nach der kürzeren Bildschirmseite. Im Querformat
   16:9; hochkant 5 Nummern je Zeile und keine Vereinsspalte.
+- Passt eine Liste trotz Seitenumbruch nicht auf den Bildschirm, wird ihre
+  Schrift verkleinert, bis alle Zeilen zu sehen sind.
 - Daten werden nur als Text eingesetzt (`textContent`).
 
 ## Arten
@@ -70,7 +74,7 @@ deswegen nicht von vorn beginnen.
 | Art | Inhalt |
 |---|---|
 | `titel` | Veranstaltungstitel, Turnierstätte, Uhrzeit; einmal je Durchlauf zu Beginn |
-| `auslosung` | Gruppen der gespeicherten Auslosung der laufenden Runde, je Tanz einen Bildschirm, nur einen, wenn die Einteilung für alle Tänze gilt; Einzelstarter als Startreihenfolge; nur Startnummern |
+| `auslosung` | Gruppen der gespeicherten Auslosung der laufenden Runde, je Tanz einen Bildschirm, nur einen, wenn die Einteilung für alle Tänze gilt; Einzelstarter als Startreihenfolge; im Finale mit Solotänzen je Solotanz die Startreihenfolge; nur Startnummern |
 | `qualifizierte` | Startnummern der nächsten Runde, aufsteigend |
 | `ausgeschiedene` | Startnummer, Name und Verein der in der Runde Ausgeschiedenen (Vorgabe: aus) |
 | `ergebnis` | Platz, Startnummer, Name, Verein; Gesamtergebnis über alle Runden, „D“ bei Disqualifikation |
@@ -79,6 +83,11 @@ deswegen nicht von vorn beginnen.
 
 Besteht die Folge nur aus dem Titel, wird sie leer geliefert; die Seite zeigt
 dann die ruhige Tafel.
+
+Kombinierte Turniere: Auslosung, Qualifizierte und Startliste tragen beide Titel
+(„A / B“). Das Ergebnis erscheint je Turnier unter dessen Titel, mit den Plätzen
+nach TSO F I 7.1.10 wie im HTML-Export. Wer nur das Partnerturnier wählt
+(`?turniere=` oder `?turnier=`), sieht nur dessen Ergebnis.
 
 ## Regeln der Automatik (ohne `turniere`)
 

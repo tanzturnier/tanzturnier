@@ -3,7 +3,9 @@
 #include "kern/satz.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/rundenablauf.h"
 #include "kern/programm.h"
 #include "kern/regelfassung.h"
@@ -116,6 +118,15 @@ Monitorzeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nummer)
     return z;
 }
 
+// Titel über allem, was beteiligte Turniere gemeinsam tanzen: „A / B“.
+std::string gemeinsamerTitel(const Veranstaltung &v, const Turnier &t)
+{
+    std::string s = turnierTitel(t);
+    for (const Turnier *p : partnerturniere(v, t))
+        s += " / " + turnierTitel(*p);
+    return s;
+}
+
 // Teilt Zeilenlisten in Bildschirme zu höchstens `je` Zeilen.
 void haengeZeilenAn(std::vector<Bildschirm> &aus, const Bildschirm &vorlage, const std::vector<Monitorzeile> &zeilen,
                     int je)
@@ -190,7 +201,7 @@ void haengeGruppenAn(std::vector<Bildschirm> &aus, const Bildschirm &vorlage, co
 }
 
 // Auslosung der Runde `ri`, nur wenn sie gespeichert ist und zum Starterfeld passt.
-void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int ri, const Monitorauswahl &a)
+void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Turnier &t, int ri, const Monitorauswahl &a)
 {
     if (ri < 0 || ri >= zahl(t.runden.size()))
         return;
@@ -199,6 +210,23 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int r
         return;
     const auto &los = r.auslosung.gruppen;
     const auto &taenze = effektiveTaenze(t, r);
+    if (hatSolotaenze(t, r)) { // Finale mit Solotänzen: nur deren Startfolge, die Gruppentänze tanzen alle gemeinsam
+        for (std::size_t d = 0; d < taenze.size(); ++d) {
+            Monitorgruppe g;
+            g.name = satz("Startreihenfolge");
+            g.nummern = solofolge(t, r, static_cast<int>(d));
+            if (g.nummern.empty())
+                continue;
+            Bildschirm b;
+            b.art = Bildschirmart::Auslosung;
+            b.dauer = a.dauerAuslosung;
+            b.turnier = turnierTitel(t);
+            b.ueberschrift = satz("%1 – Startreihenfolge", rundenName(t, ri));
+            b.untertitel = satz("%1 (solo)", taenze[d]);
+            haengeGruppenAn(aus, b, {std::move(g)}, a.zeilen);
+        }
+        return;
+    }
     bool alleGleich = !r.auslosung.jeTanz;
     if (!alleGleich)
         alleGleich = std::all_of(los.begin(), los.end(), [&](const auto &tanz) { return tanz == los.front(); });
@@ -222,7 +250,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int r
         Bildschirm b;
         b.art = Bildschirmart::Auslosung;
         b.dauer = a.dauerAuslosung;
-        b.turnier = turnierTitel(t);
+        b.turnier = gemeinsamerTitel(v, t);
         b.ueberschrift = reihenfolge ? satz("%1 – Startreihenfolge", rundenName(t, ri)) : satz("%1 – Gruppeneinteilung", rundenName(t, ri));
         if (alleGleich)
             b.untertitel = los.size() > 1 || taenze.size() > 1 ? satz("für alle Tänze") : (taenze.empty() ? std::string() : taenze.front());
@@ -255,7 +283,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         Bildschirm b;
         b.art = Bildschirmart::Qualifizierte;
         b.dauer = a.dauerQualifizierte;
-        b.turnier = turnierTitel(t);
+        b.turnier = gemeinsamerTitel(v, t);
         b.ueberschrift = satz("Qualifiziert für %1", rundeMitArtikel(naechste));
         b.untertitel = finale ? satz("nach dem %1 · %2", diese, paareText(weiter.size()))
                               : satz("nach der %1 · %2", diese, paareText(weiter.size()));
@@ -274,7 +302,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         Bildschirm b;
         b.art = Bildschirmart::Ausgeschiedene;
         b.dauer = a.dauerAusgeschiedene;
-        b.turnier = turnierTitel(t);
+        b.turnier = gemeinsamerTitel(v, t);
         b.ueberschrift = finale ? satz("Ausgeschieden im %1", diese) : satz("Ausgeschieden in der %1", diese);
         b.untertitel = paareText(zeilen.size());
         haengeZeilenAn(aus, b, zeilen, a.zeilen);
@@ -291,7 +319,7 @@ void laufendeBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Wertung:
         if (a.auslosung)
-            auslosungsBildschirme(aus, t, ri, a);
+            auslosungsBildschirme(aus, v, t, ri, a);
         break;
     case Ablaufschritt::Qualifikation: // Folgerunde schon angelegt (Korrektur)
         qualifikationsBildschirme(aus, v, t, ri, a);
@@ -307,11 +335,33 @@ void laufendeBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
 }
 
 // Ergebnis nur mit vollständig und fehlerfrei auswertbarer Endrunde.
-void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Turnier &t, const Monitorauswahl &a)
+void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Turnier &t, const Monitorauswahl &a, int nurTurnierId)
 {
     if (!endrundeAuswertbar(t))
         return;
     const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    // Kombiniertes Turnier: je Turnier ein eigenes Ergebnis (F I 7.1.10), wie im HTML-Export.
+    const std::vector<Teilergebnis> teile = vollstaendigeTeilergebnisse(v, t, g);
+    for (const Teilergebnis &te : teile) {
+        if (nurTurnierId != 0 && te.turnierId != nurTurnierId)
+            continue;
+        const auto u = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == te.turnierId; });
+        std::vector<Monitorzeile> zeilen;
+        for (const Teilzeile &x : te.zeilen) {
+            Monitorzeile z = zeileFuer(v, t, x.startnummer);
+            z.platz = teilplatzText(g, x);
+            zeilen.push_back(std::move(z));
+        }
+        Bildschirm b;
+        b.art = Bildschirmart::Ergebnis;
+        b.dauer = a.dauerErgebnis;
+        b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(*u);
+        b.ueberschrift = satz("Endergebnis");
+        b.untertitel = paareText(zeilen.size());
+        haengeZeilenAn(aus, b, zeilen, a.zeilen);
+    }
+    if (!teile.empty())
+        return;
     std::vector<Monitorzeile> zeilen;
     for (const Ergebniszeile &e : g.zeilen) {
         Monitorzeile z = zeileFuer(v, t, e.startnummer);
@@ -321,7 +371,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     Bildschirm b;
     b.art = Bildschirmart::Ergebnis;
     b.dauer = a.dauerErgebnis;
-    b.turnier = turnierTitel(t);
+    b.turnier = gemeinsamerTitel(v, t);
     b.ueberschrift = satz("Endergebnis");
     b.untertitel = paareText(zeilen.size());
     haengeZeilenAn(aus, b, zeilen, a.zeilen);
@@ -341,7 +391,7 @@ void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v
     Bildschirm b;
     b.art = Bildschirmart::Startliste;
     b.dauer = a.dauerStartliste;
-    b.turnier = turnierTitel(t);
+    b.turnier = gemeinsamerTitel(v, t);
     b.ueberschrift = satz("Startliste");
     b.untertitel = t.uhrzeit.empty() ? paareText(zeilen.size())
                                        : satz("Beginn %1 Uhr · %2", t.uhrzeit, paareText(zeilen.size()));
@@ -356,7 +406,7 @@ void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         Bildschirm b;
         b.art = Bildschirmart::Zeitplan;
         b.dauer = a.dauerZeitplan;
-        b.turnier = f.name.empty() ? satz("Zeitplan") : satz("Fläche %1", f.name);
+        b.turnier = f.name.empty() ? satz("Zeitplan") : (a.englisch ? "Floor " : "Fläche ") + f.name; // kein Turniertitel, den antwortsprache.h übersetzt
         b.ueberschrift = f.name.empty() ? std::string() : satz("Zeitplan");
         for (const Programmpunkt &x : f.punkte) {
             if (x.stand == Prognosezeit::Stand::Beendet)
@@ -399,6 +449,22 @@ Monitorauswahl begrenzt(Monitorauswahl a)
 
 } // namespace
 
+std::string teilplatzText(const Gesamtergebnis &g, const Teilzeile &z)
+{
+    const auto e = std::find_if(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &x) { return x.startnummer == z.startnummer; });
+    const bool dq = e != g.zeilen.end() && e->status == Ergebnisstatus::Disqualifiziert;
+    return (z.turnier.ohnePlatz() ? std::string() : platzText(z.turnier)) + (dq ? (z.turnier.ohnePlatz() ? "D" : " D") : "");
+}
+
+std::vector<Teilergebnis> vollstaendigeTeilergebnisse(const Veranstaltung &v, const Turnier &t, const Gesamtergebnis &g)
+{
+    std::vector<Teilergebnis> teile = teilergebnisse(v, t, g);
+    std::size_t n = 0;
+    for (const Teilergebnis &te : teile)
+        n += te.zeilen.size();
+    return n == g.zeilen.size() ? teile : std::vector<Teilergebnis>();
+}
+
 bool turnierAbgeschlossen(const Turnier &t)
 {
     return lageDes(t) == Monitorlage::Abgeschlossen;
@@ -418,13 +484,13 @@ Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl,
 
     std::vector<Bildschirm> laufend;
     std::vector<std::pair<std::string, std::vector<Bildschirm>>> fertig; // Ende, Bildschirme
-    const auto behandle = [&](const Turnier &t, bool ausdruecklich) {
+    const auto behandle = [&](const Turnier &t, bool ausdruecklich, int nurTurnierId = 0) {
         switch (lageDes(t)) {
         case Monitorlage::Laeuft: laufendeBildschirme(laufend, v, t, a); break;
         case Monitorlage::Abgeschlossen:
             if (a.ergebnis) {
                 std::vector<Bildschirm> b;
-                ergebnisBildschirme(b, v, t, a);
+                ergebnisBildschirme(b, v, t, a, nurTurnierId);
                 if (!b.empty())
                     fertig.emplace_back(t.ablauf.ende, std::move(b));
             }
@@ -446,7 +512,14 @@ Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl,
             gesehen.push_back(id);
             for (const Turnier &t : v.turniere)
                 if (t.id == id) {
-                    behandle(t, true);
+                    // Partner eines kombinierten Turniers: getanzt wird im führenden.
+                    if (const Turnier *k = fuehrendesTurnier(v, t)) {
+                        if (std::find(a.turnierIds.begin(), a.turnierIds.end(), k->id) != a.turnierIds.end())
+                            continue; // zeigt das führende schon
+                        behandle(*k, true, t.id);
+                    } else {
+                        behandle(t, true);
+                    }
                     // Ergebnisse gleich anhängen, damit die Reihenfolge der Wahl gilt.
                     for (auto &e : fertig)
                         for (auto &b : e.second)

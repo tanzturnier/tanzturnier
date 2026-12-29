@@ -611,6 +611,24 @@ bool istReihenfolge(const Auslosung &a)
     return true;
 }
 
+// Finale mit Solotänzen: Ist die Startfolge jedes Solotanzes gelost? Sonst Fehler.
+bool pruefeSolofolgen(Dokument &d, const Turnier &t, const Runde &r)
+{
+    if (!solofolgenGelost(t, r))
+        d.fehler = QSATZ("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld der Runde "
+                                  "(auf der Runden-Seite anpassen oder neu auslosen).");
+    return d.fehler.isEmpty();
+}
+
+// „1. Cha-Cha-Cha (Gruppe) · 2. Samba (Solo) …“
+QString auftrittsfolge(const Turnier &t, const Runde &r)
+{
+    QStringList l;
+    for (const auto &[tanz, solo] : auftritteDerRunde(t, r))
+        l << QStringLiteral("%1. ").arg(l.size() + 1) + tanzName(tanz) + (solo ? tx(" (Solo)") : tx(" (Gruppe)"));
+    return l.join(QStringLiteral(" · "));
+}
+
 // Rundenkürzel der Kennzeile: F Endrunde, R Hoffnungsrunde, sonst 1 … n in
 // der Reihenfolge der übrigen Kreuzrunden (Vorrunde = 1).
 QString rundenKuerzel(const Turnier &t, int ri)
@@ -1005,10 +1023,16 @@ void ajsZettelMitSkating(Dokument &d, const Veranstaltung &v, const Turnier &t, 
                                  : tx("%1 Kreuze je Spalte für die höchsten Werte. Gleiche Werte sind erlaubt, nicht aber an der Grenze zwischen Kreuz und keinem Kreuz.")
                                        .arg(r.zuQualifizieren));
         ab.spalten = {{tx("Nr."), 0.7, true}};
+        std::map<qsizetype, std::vector<int>> positionen; // Spalte → Startfolge des Solotanzes
         for (; ti < taenze.size(); ++ti) {
             const std::vector<AjsSpalte> s = ajsSpalten(r.ajs, static_cast<int>(ti));
-            if (ab.spalten.size() > 1 && ab.spalten.size() + static_cast<qsizetype>(s.size()) > 17)
+            const std::vector<int> folge = solofolge(t, r, static_cast<int>(ti));
+            if (ab.spalten.size() > 1 && ab.spalten.size() + static_cast<qsizetype>(s.size()) + !folge.empty() > 17)
                 break;
+            if (!folge.empty()) {
+                positionen[ab.spalten.size()] = folge;
+                ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Pos."), 0.7, true});
+            }
             for (const AjsSpalte &x : s)
                 ab.spalten.append({tanzKuerzel(taenze[ti]) + (istAjsSolotanz(r, static_cast<int>(ti)) ? tx(" Solo ") : QStringLiteral(" "))
                                        + (s.size() > 1 ? q(x.kuerzel) : QString()),
@@ -1016,10 +1040,15 @@ void ajsZettelMitSkating(Dokument &d, const Veranstaltung &v, const Turnier &t, 
         }
         for (int nr : nummern) {
             QStringList z{QString::number(nr)};
-            for (int c = 1; c < ab.spalten.size(); ++c)
-                z << QString();
+            for (int c = 1; c < ab.spalten.size(); ++c) {
+                const auto p = positionen.find(c);
+                const auto it = p == positionen.end() ? std::vector<int>::const_iterator{} : std::find(p->second.begin(), p->second.end(), nr);
+                z << (p == positionen.end() || it == p->second.end() ? QString() : QString::number(it - p->second.begin() + 1));
+            }
             ab.zeilen.append({z});
         }
+        if (!positionen.empty())
+            ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
         ab.hinweise << ajsVermerkZeilen(v, t, r).mid(0, 1);
         ab.unterschriften << tx("Unterschrift Wertungsrichter");
         d.abschnitte << ab;
@@ -1073,8 +1102,13 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
                       << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
                              .arg(dezimal(ajsWertText(aj.regeln.wertMin)), dezimal(ajsWertText(aj.regeln.wertMax)), dezimal(ajsWertText(aj.regeln.schritt)));
         ab.spalten = {{tx("Nr."), 0.7, true}};
+        std::map<qsizetype, std::vector<int>> positionen; // Spalte → Startfolge des Solotanzes
         for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
             if (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo) {
+                if (const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti)); !folge.empty()) {
+                    positionen[ab.spalten.size()] = folge;
+                    ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Pos."), 0.7, true});
+                }
                 for (int wi = 0; wi < 2; ++wi)
                     for (const auto &k : aj.regeln.komponenten)
                         if (k.gruppe == g && k.wert == wi)
@@ -1085,10 +1119,15 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         }
         for (int nr : nummern) {
             QStringList z{QString::number(nr)};
-            for (int c = 1; c < ab.spalten.size(); ++c)
-                z << QString();
+            for (int c = 1; c < ab.spalten.size(); ++c) {
+                const auto p = positionen.find(c);
+                const auto it = p == positionen.end() ? std::vector<int>::const_iterator{} : std::find(p->second.begin(), p->second.end(), nr);
+                z << (p == positionen.end() || it == p->second.end() ? QString() : QString::number(it - p->second.begin() + 1));
+            }
             ab.zeilen.append({z});
         }
+        if (!positionen.empty())
+            ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
         ab.hinweise << ajsVermerkZeilen(v, t, *r).mid(0, 1);
         ab.unterschriften << tx("Unterschrift Wertungsrichter");
         d.abschnitte << ab;
@@ -1329,6 +1368,28 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
     d.angabenLinks << auslosungsAngaben(*r);
     d.angabenZusatz = wrTlBsZeile(v, t);
     const auto &taenze = effektiveTaenze(t, *r);
+    if (hatSolotaenze(t, *r)) { // je Solotanz die geloste Startfolge
+        d.liste = tx("Startfolge der Solotänze");
+        if (!pruefeSolofolgen(d, t, *r))
+            return d;
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+            const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti));
+            if (folge.empty())
+                continue;
+            Abschnitt s;
+            s.ueberschrift = tanzName(taenze[ti]) + tx(" (Solo)");
+            s.zusammenhalten = true;
+            s.spalten = {{tx("Pos."), 0.6, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 5}, {tx("Verein / Land"), 4}};
+            for (std::size_t i = 0; i < folge.size(); ++i) {
+                const Starter *st = starterMitNummer(v, t, folge[i]);
+                s.zeilen.append({{QString::number(i + 1), QString::number(folge[i]), st ? paar(*st) : QString(), st ? q(st->verein.name) : QString()}});
+            }
+            d.abschnitte << s;
+        }
+        d.abschnitte.last().hinweise << tx("Tanzfolge: ") + auftrittsfolge(t, *r)
+                                     << tx("%1 Paare · Auslosung: %2.").arg(antretendePaare(*r).size()).arg(herkunftText(r->auslosung));
+        return d;
+    }
     const bool reihe = istReihenfolge(*los);
     const std::size_t bis = r->auslosung.jeTanz ? los->size() : 1;
     for (std::size_t ti = 0; ti < bis; ++ti) {
@@ -1382,8 +1443,24 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
         return d;
     d.angabenLinks << auslosungsAngaben(*r);
     d.angabenZusatz = wrTlBsZeile(v, t);
-    const auto &taenze = effektiveTaenze(t, *r);
-    const bool reihe = istReihenfolge(*los);
+    std::vector<std::string> taenze = effektiveTaenze(t, *r);
+    bool reihe = istReihenfolge(*los);
+    Auslosung nurSolo;
+    if (hatSolotaenze(t, *r)) { // Spalten nur für die Solotänze
+        if (!pruefeSolofolgen(d, t, *r))
+            return d;
+        std::vector<std::string> namen;
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti)
+            if (const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti)); !folge.empty()) {
+                nurSolo.emplace_back();
+                for (int nr : folge)
+                    nurSolo.back().push_back({nr});
+                namen.push_back(taenze[ti]);
+            }
+        taenze = namen;
+        los = &nurSolo;
+        reihe = true;
+    }
     Abschnitt s;
     s.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 3.5}};
     for (const auto &tanz : taenze)
@@ -1404,7 +1481,8 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
     QStringList legende;
     for (const auto &tanz : taenze)
         legende << tanzKuerzel(tanz) + QStringLiteral(" = ") + tanzName(tanz);
-    s.hinweise << (reihe ? tx("Je Tanz die Startposition des Paares. ")
+    s.hinweise << (!nurSolo.empty() ? tx("Je Solotanz die Startposition des Paares. ")
+                   : reihe          ? tx("Je Tanz die Startposition des Paares. ")
                          : tx("Je Tanz die Gruppe, in der das Paar tanzt. "))
                       + legende.join(QStringLiteral(", "));
     s.hinweise << tx("Auslosung: ") + herkunftText(r->auslosung) + u'.';
@@ -2307,6 +2385,8 @@ QString rundenTitel(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::AuslosungGruppen:
     case Liste::AuslosungPaare:
         muster = t->runden[static_cast<std::size_t>(ri)].einzelvortrag ? tx("Startfolge: %1") : tx("Rundenauslosung für die %1");
+        if (hatSolotaenze(*t, t->runden[static_cast<std::size_t>(ri)]))
+            return tx("Startfolge der Solotänze: %1").arg(rundeText(*t, ri, regelnDesTurniers(v, *t)));
         break;
     case Liste::AusgeschiedenePaare: muster = tx("Ausgeschiedene Paare der %1"); break;
     case Liste::QualifiziertePaare:

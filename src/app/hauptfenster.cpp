@@ -782,6 +782,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         KombinationsDialog dlg(m_kontext, this);
         fuehreAus(dlg);
     };
+    m_kontext.startgelderFestlegen = [this] { startgelderFestlegen(); };
     m_kontext.esvDatei = [this](int turnier, bool ausfall) { oeffneEsvDatei(turnier, ausfall); };
     m_kontext.wertungsrichterZuteilen = [this](int turnier) {
         zeigeSeite(Seitenart::Turnier, turnier);
@@ -1315,6 +1316,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
     });
+    turnier->addAction(tr("Startgelder festlegen …"), this, &Hauptfenster::startgelderFestlegen);
     QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] {
         sichereCodeschluessel();
         zeigeTerminalDialog(m_server, this);
@@ -1454,6 +1456,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
         m_druckDialog->close();
     m_server.digi().zuruecksetzen();
     m_veranstaltung = v;
+    m_startgeldVerlauf.clear();
     normalisiere(m_veranstaltung);
     ergaenzeTurniertageAusTiteln(m_veranstaltung);
     belegeRegelwerkVor(m_veranstaltung);
@@ -1651,6 +1654,33 @@ void Hauptfenster::abgleichen()
     if (!quellen.isEmpty() && !ausHaupt && !zeigtAuswahl())
         navigationGewaehlt();
     fuelleOffeneListe();
+}
+
+void Hauptfenster::startgelderFestlegen()
+{
+    if (zeigtAuswahl())
+        return;
+    if (m_nurAnsicht) { // berührt viele Turniere: nur am Hauptrechner
+        Systemmeldung::information(this, tr("Startgelder festlegen"),
+                                   tr("Startgelder für mehrere Turniere legt nur der Hauptrechner fest. Ein einzelnes Turnier "
+                                      "können Sie auch hier auf seiner Seite im Reiter „Startgeld“ ändern."));
+        return;
+    }
+    Startgeldumgebung u;
+    u.regelwerk = &m_regelwerk;
+    u.titel = [this](const Turnier &t, int index) { return anzeigeTitelMitForm(m_veranstaltung, t, index); };
+    u.gesperrtBei = m_kontext.turnierBearbeitetVon;
+    u.uebernommen = [this] {
+        zeigeWieder(seitenwahl()); // die gezeigte Turnierseite hielte sonst den alten Betrag im Feld
+        bearbeitet();
+        abgleichen(); // offene Turnierfenster und Check-in
+        m_kontext.verteile(); // sofort: Der nächste Rechner, der ein Turnier sperrt, hat den neuen Stand
+    };
+    StartgeldzuweisungDialog d(m_veranstaltung, m_startgeldVerlauf, std::move(u), this);
+    connect(this, &Hauptfenster::standGeaendert, &d, &StartgeldzuweisungDialog::aktualisiere);
+    if (Netzbetrieb *nb = aktiverNetzbetrieb())
+        connect(nb, &Netzbetrieb::sperrenGeaendert, &d, &StartgeldzuweisungDialog::aktualisiere);
+    fuehreAus(d);
 }
 
 bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
@@ -2247,6 +2277,7 @@ bool Hauptfenster::starteServer()
             m_server.setzeVeranstaltung(m_veranstaltung);
             if (!QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))) { // keine Testturniere auf echten Geräten
                 m_server.setzeTerminal(ladeTerminaleinstellung());
+                m_server.setzeTabletAnwesenheit(ladeTabletAnwesenheit());
                 m_server.setzeBrowserwertung(QSettings().value(QStringLiteral("digi/browserwertung"), true).toBool());
                 if (QString fehler; !m_server.starteApp(Netzeinstellungen::standardOrdner(), &fehler))
                     qWarning().noquote() << "Digi-App:" << fehler;
@@ -4236,6 +4267,7 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
         "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
         "WR-Panels erfassen.</li>"
+        "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
         "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
         "<p><b>Am Turniertag</b></p><ul>"
         "<li>Check-in (Turnier → Check-in): Paare als anwesend vermerken.</li>"

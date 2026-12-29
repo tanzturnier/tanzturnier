@@ -5,7 +5,10 @@
 #include "kern/stammdaten.h"
 
 #include "daten/speicher.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
+#include "kern/regelfassung.h"
 #include "kern/skating.h"
 #include "kern/verfahren.h"
 #include "netz/identitaet.h"
@@ -25,6 +28,7 @@
 #include <QSslConfiguration>
 #include <QSslSocket>
 #include <QSysInfo>
+#include <QUrl>
 #include <QUrlQuery>
 #include <QWebSocket>
 
@@ -83,7 +87,7 @@ Webserver::Webserver(QObject *eltern)
                  [this](int id, const HttpAnfrage &a) {
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
-                             return antwortFuer(a, oeffentlichesErgebnis(m_veranstaltung, t));
+                             return antwortFuer(a, oeffentlichesErgebnis(m_veranstaltung, t, aufEnglisch(a)));
                      return HttpAntwort(HttpStatus::NotFound);
                  });
     // Saalmonitor (Rotation): nur die angezeigten Bildschirme, siehe monitorfolge.h.
@@ -208,9 +212,13 @@ void Webserver::neueVerbindung()
     }
 }
 
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t)
+QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &gefragt, bool englisch)
 {
-    QJsonObject o{{"turnier", t.id}, {"titel", QString::fromStdString(t.titel)}, {"vollstaendig", false},
+    // Kombiniertes Turnier: getanzt und gewertet wird im führenden, gezeigt
+    // werden nur die Starter und Plätze des gefragten Turniers (F I 7.1.10).
+    const Turnier *fuehrend = fuehrendesTurnier(v, gefragt);
+    const Turnier &t = fuehrend ? *fuehrend : gefragt;
+    QJsonObject o{{"turnier", gefragt.id}, {"titel", QString::fromStdString(gefragt.titel)}, {"vollstaendig", false},
                   {"taenze", QJsonArray()}, {"starter", QJsonArray()}};
     // Öffentlich erst nach Abschluss des Turniers (wie der Saalmonitor);
     // die Vollständigkeit prüft der Rest dieser Funktion.
@@ -218,56 +226,80 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t)
         return o;
     // Platzierungsrunde des Turniers (kern/verfahren.h).
     const Runde *runde = platzierungsrunde(t);
-    QJsonArray taenze;
-    for (const auto &tanz : runde ? effektiveTaenze(t, *runde) : t.taenze)
+    QJsonArray taenze, kurz; // Kurzzeichen für die Spalten am Bildschirm
+    for (const auto &tanz : runde ? effektiveTaenze(t, *runde) : t.taenze) {
         taenze.append(QString::fromStdString(tanz));
+        const std::string k = englisch ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz);
+        kurz.append(QString::fromStdString(k.empty() ? tanz : k));
+    }
     o["taenze"] = taenze;
-    if (!runde || runde->startnummern.empty())
+    o["taenzeKurz"] = kurz;
+    if (!runde || !ergebnisFreigegeben(t))
         return o;
 
-    // Nur Platzerfassung (Skating). Eine AJS-Endrunde passt nicht in die Felder
-    // (Tanzplätze, Regel) und bleibt wie bisher unveröffentlicht; ebenso eine
-    // Endrunde mit Disqualifikation, deren Platz das Gesamtergebnis festlegt
-    // (schalter.dqPlatzEndrunde), nicht die Skating-Tabelle. Beides ist offen.
-    if (erfassungsart(*runde) != Erfassungsart::Plaetze)
-        return o;
-    for (int nr : disqualifizierte(t))
-        if (std::find(runde->startnummern.begin(), runde->startnummern.end(), nr) != runde->startnummern.end())
-            return o;
-    // Gewertet über den Baustein der Runde, wie Druck, HTML und ESV (Entwurf 2.7):
-    // mit Lifts und Ausfällen. Öffentlich nur, wenn vollständig und ohne
-    // Eingabefehler.
+    // Tanzwerte aus der Runde wie Druck, HTML und ESV (mit Lifts und Ausfällen),
+    // absolute Wertung als Punkte. Nur Summen, keine Einzelwertungen.
     const Rundenergebnis rg = werteRunde(t, *runde);
     if (!rg.vollstaendig || !rg.auswertbar)
         return o;
     const std::size_t n = runde->startnummern.size();
-    const Endergebnis erg = werteEndrundeImTurnier(t, *runde).ergebnis; // Tanzplätze, Summe, Regel
-    if (erg.plaetze.size() != n)
+    const bool ajs = erfassungsart(*runde) == Erfassungsart::AjsWerte;
+    const AjsAuswertung punkte = ajs ? werteAjsRunde(t, *runde) : AjsAuswertung();
+    const Endergebnis erg = ajs ? Endergebnis() : werteEndrundeImTurnier(t, *runde).ergebnis;
+    if ((ajs ? punkte.paare.size() : erg.plaetze.size()) != n)
         return o;
 
-    std::vector<std::size_t> reihenfolge(n);
-    for (std::size_t i = 0; i < n; ++i)
-        reihenfolge[i] = i;
-    std::stable_sort(reihenfolge.begin(), reihenfolge.end(),
-                     [&](std::size_t a, std::size_t b) { return erg.plaetze[a].platz < erg.plaetze[b].platz; });
-
+    // Platz und Reihenfolge aus dem Gesamtergebnis wie Saalmonitor und
+    // Ergebnisliste: Dort sind Disqualifikation (je Regelwerk ohne Platz,
+    // Letzter der Runde oder aufgerückt) und Stichrunden eingearbeitet.
     const auto q = [](const std::string &s) { return QString::fromStdString(s); };
     QJsonArray starter;
-    for (std::size_t i : reihenfolge) {
-        const int nummer = runde->startnummern[i];
-        QString namen, verein;
-        if (const Starter *s = starterMitNummer(v, t, nummer)) {
-            namen = q(anzeigename(*s));
-            verein = q(s->verein.name);
+    const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    std::vector<Teilzeile> eigene;
+    const std::vector<Teilergebnis> teile = vollstaendigeTeilergebnisse(v, t, gesamt);
+    for (const Teilergebnis &te : teile)
+        if (te.turnierId == gefragt.id)
+            eigene = te.zeilen;
+    for (const Ergebniszeile &e : gesamt.zeilen) {
+        const auto teil = std::find_if(eigene.begin(), eigene.end(), [&](const Teilzeile &x) { return x.startnummer == e.startnummer; });
+        if (!teile.empty() && teil == eigene.end())
+            continue; // Starter des anderen Turniers
+        const Platzbereich platz = teile.empty() ? e.platz : teil->turnier;
+        const auto it = std::find(runde->startnummern.begin(), runde->startnummern.end(), e.startnummer);
+        if (it == runde->startnummern.end())
+            continue; // früher ausgeschieden
+        const auto i = static_cast<std::size_t>(it - runde->startnummern.begin());
+        QJsonObject z{{"startnummer", e.startnummer}, {"platzText", q(teile.empty() ? platzMitStatus(e) : teilplatzText(gesamt, *teil))},
+                      {"disqualifiziert", e.status == Ergebnisstatus::Disqualifiziert}, {"geteilt", platz.geteilt()}};
+        if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
+            z["namen"] = q(anzeigename(*s));
+            z["verein"] = q(s->verein.name);
         }
-        QJsonArray plaetze;
-        for (const auto &tanz : erg.tanzplaetze)
-            plaetze.append(tanz[i]);
-        const Endplatz &e = erg.plaetze[i];
-        starter.append(QJsonObject{{"startnummer", nummer}, {"namen", namen}, {"verein", verein},
-                                   {"tanzplaetze", plaetze}, {"summe", e.summe}, {"platz", e.platz},
-                                   {"regel", e.regel}, {"geteilt", e.geteilt}});
+        if (!platz.ohnePlatz())
+            z["platz"] = (platz.von + platz.bis) / 2.0;
+        if (ajs && e.status == Ergebnisstatus::Disqualifiziert) {
+            // Ohne Punkte: Nullen ab einem Tanz verrieten, wann es geschah.
+        } else if (ajs) {
+            QJsonArray je;
+            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
+                je.append(q(ajsPunkteText(d.summe)));
+            z["tanzpunkte"] = je;
+            z["punkte"] = q(ajsPunkteText(punkte.paare[i].gesamt));
+        } else {
+            QJsonArray je;
+            for (const auto &tanz : erg.tanzplaetze)
+                je.append(tanz[i]);
+            z["tanzplaetze"] = je;
+            z["summe"] = erg.plaetze[i].summe;
+            z["regel"] = erg.plaetze[i].regel;
+        }
+        starter.append(z);
     }
+    if (starter.isEmpty())
+        return o;
+    o["art"] = ajs ? QStringLiteral("absolut") : QStringLiteral("skating");
+    if (!teile.empty())
+        o["gemeinsam"] = true; // Tanzplätze und Summen gelten im gemeinsamen Feld
     o["starter"] = starter;
     o["vollstaendig"] = true;
     return o;
@@ -319,6 +351,11 @@ constexpr int kBrowserKontaktMs = 30'000;
 bool verwaltungErlaubt(const HttpAnfrage &anfrage, bool schreibend)
 {
     if (!istLokaleAdresse(anfrage.remoteAddress()))
+        return false;
+    // Nur unter Adresse oder „localhost“: Eine fremde Webseite, die ihren Namen auf
+    // diesen Rechner umbiegt (DNS-Rebinding), nennt im Kopf weiter ihren Namen.
+    const QString host = QUrl(QStringLiteral("http://") + QString::fromLatin1(anfrage.value("Host"))).host();
+    if (host != QLatin1String("localhost") && QHostAddress(host).isNull())
         return false;
     return !schreibend || anfrage.value("X-Tz-Verwaltung") == "1";
 }
@@ -574,8 +611,9 @@ void Webserver::routenLeitung()
     m_http.route(QStringLiteral("/api/leitung/uebersicht"), Methode::Get, [this, flaecheAus](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
-        return antwortFuer(a, leitungUebersicht(m_veranstaltung,
-                                                QDate::currentDate().toString(Qt::ISODate).toStdString(), flaecheAus(a)));
+        QJsonObject o = leitungUebersicht(m_veranstaltung, QDate::currentDate().toString(Qt::ISODate).toStdString(), flaecheAus(a));
+        o["tagText"] = tagestext(o["tag"].toString().toStdString(), aufEnglisch(a));
+        return antwortFuer(a, o);
     });
     m_http.route(QStringLiteral("/api/leitung/besetzung"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
@@ -602,9 +640,40 @@ void Webserver::routenLeitung()
                      const int runde = a.query().queryItemValue(QStringLiteral("runde")).toInt(&ok);
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
-                             return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1));
+                             return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1,
+                                                               m_tabletAnwesenheit && bucheCheckin));
                      return HttpAntwort(Status::NotFound);
                  });
+    m_http.route(QStringLiteral("/api/leitung/anwesenheit"), Methode::Post, [this](const HttpAnfrage &a) {
+        const QString sitzung = sitzungAus(a);
+        if (!m_leitung.pruefe(sitzung))
+            return HttpAntwort(Status::Unauthorized);
+        const QJsonObject k = koerper(a);
+        const int turnier = k["turnier"].toInt(), starter = k["starter"].toInt();
+        const QString vorher = k["vorher"].toString(), neu = k["neu"].toString();
+        Checkinbuchung b;
+        QString grund = !m_tabletAnwesenheit || !bucheCheckin
+                            ? QSATZ("Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.")
+                            : QString::fromStdString(leitungAnwesenheit(m_veranstaltung, turnier, starter, vorher, neu, jetzt().toStdString(), b));
+        if (grund.isEmpty() && !b.eintraege.empty())
+            grund = bucheCheckin(b);
+        // Vom Gerät kommt nur sein Name ins Protokoll; alles in einem Zug einsetzen,
+        // damit ein „%1“ darin nichts verschiebt.
+        Flugschreiber::vermerke(QStringLiteral("Anwesenheit vom Tablet %1 (%2), Turnier %3, Starter %4%5: %6")
+                                    .arg(m_leitung.bezeichnung(sitzung), lesbareAdresse(a.remoteAddress()), QString::number(turnier), QString::number(starter),
+                                         b.eintraege.empty() ? QString() : QStringLiteral(", %1 → %2").arg(vorher, neu),
+                                         grund.isEmpty() ? QStringLiteral("ok") : grund));
+        return grund.isEmpty() ? HttpAntwort(QJsonObject{{"ok", true}})
+                               : antwortFuer(a, QJsonObject{{"grund", grund}}, Status::Conflict);
+    });
+}
+
+void Webserver::setzeTabletAnwesenheit(bool an)
+{
+    if (m_tabletAnwesenheit == an)
+        return;
+    m_tabletAnwesenheit = an;
+    sendeAnAlle(QStringLiteral("{\"ereignis\":\"geaendert\"}")); // die Tablets zeigen oder verstecken die Knöpfe
 }
 
 // --- Self-Service-Check-in (docs/checkin-terminal.md) -------------------------

@@ -147,6 +147,13 @@ public:
     // Testbar mit eigenem Ort: macOS Pfad der .app, Windows Programmordner.
     static bool moeglich(const QString &ort, QString *grund);
     static QString ort();
+    // Wohin das Update kommt: gewöhnlich ort(). Läuft das Programm unter macOS aus der DMG oder aus dem
+    // Zufallsordner für geladene Apps (App Translocation), der Ordner „Programme“.
+    static QString ziel();
+    // Leer, wenn es nicht geht; dann steht der Grund in `grund`. Auf jedem System übersetzt, damit die Tests es prüfen.
+    static QString macZiel(const QString &ort, const QString &programme, QString *grund);
+    static QString macAnleitung(); // Installieren von Hand
+    static QByteArray skript();    // Tausch in eigenem Prozess; nur für Tests öffentlich
     static bool ausPaket(); // false: Entwicklungsbau
 
     void bereiteVor(const QString &paket, const QString &ort = {}); // -> bereit oder fehlgeschlagen

@@ -2,6 +2,7 @@
 // HTTP bis ins Modell, Warnungen, Sperre, Verbindung und Gerätestatus.
 // Alle Namen sind erfunden.
 #include "server/webserver.h"
+#include "kern/solofinale.h"
 #include "server/digidienst.h"
 
 #include "daten/regelwerkdatei.h"
@@ -348,6 +349,17 @@ private slots:
                              {}, true);
         QCOMPARE(h.status, 422);
         QVERIFY(!h.json["text"].toString().isEmpty());
+
+        // Fremder Name auf diesen Rechner umgebogen: abgelehnt, „localhost“ geht.
+        for (const auto &[host, status] : {std::pair("fremd.example", 403), std::pair("localhost", 200)}) {
+            QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1/api/digi/v1/verwaltung/pins").arg(m_port)));
+            req.setRawHeader("Host", host);
+            QNetworkReply *r = m_netz.get(req);
+            QSignalSpy fertig(r, &QNetworkReply::finished);
+            QVERIFY(fertig.wait(5000));
+            QCOMPARE(r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), status);
+            r->deleteLater();
+        }
     }
 
     void auftragKreuzrunde()
@@ -1185,6 +1197,25 @@ private slots:
         QCOMPARE(d.bogen(7, 0, 1)->lifts, (std::vector<std::vector<int>>{{11}, {14}}));
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 20}, {"werte", ohneLift}, {"lifts", QJsonArray()}}, a).status, 200);
         QCOMPARE(r().lifts.size(), std::size_t(1));
+    }
+
+    // Finale mit Solotänzen unter Skating: Das Gerät bekommt die Startfolge des Solotanzes, der Gruppentanz keine.
+    void solofolgeImAuftrag()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere.front();
+        Runde &r = t.runden[1];
+        r.solotaenze = {"Quickstep"};
+        QVERIFY(setzeSolofolgen(t, r, {{13, 11, 12}}, ""));
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        QVERIFY2(!d.gibFrei(7, 1, &fehler).isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g1"}}, QHostAddress(QStringLiteral("127.0.0.1"))).inhalt["sitzung"].toString();
+        const QJsonArray taenze = d.auftrag(s, -1, -1).inhalt["runden"].toArray()[0].toObject()["taenze"].toArray();
+        QCOMPARE(taenze.size(), 2);
+        QVERIFY(!taenze[0].toObject().contains("solofolge") && !taenze[0].toObject().contains("solo"));
+        QCOMPARE(taenze[1].toObject()["solofolge"].toArray(), (QJsonArray{13, 11, 12}));
     }
 
     // In der Endrunde hat das Paar mit „L“ keinen Platz und zählt als Letztes, die übrigen teilen sich die Plätze davor.

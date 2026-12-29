@@ -194,7 +194,7 @@ Von einer Test-APK auf die signierte Fassung zu wechseln geht nur mit Deinstalli
 |---|---|
 | `DIGI_IOS_P12_BASE64`, `DIGI_IOS_P12_PASSWORT` | Zertifikat „Apple Distribution“ mit privatem Schlüssel |
 | `DIGI_IOS_PROFIL_BASE64` | Bereitstellungsprofil, Ad-hoc oder App Store; Team und Bundle-ID liest der Workflow daraus |
-| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | Team-Schlüssel aus App Store Connect, Rolle „App-Manager“, nur für die TestFlight-Jobs in `paket` |
+| `DIGI_ASC_P8_BASE64`, `DIGI_ASC_KEY_ID`, `DIGI_ASC_ISSUER_ID` | Team-Schlüssel aus App Store Connect, Rolle „App-Manager“, für die TestFlight-Jobs in `paket` und die Notarisierung des Mac-Pakets (`docs/bauen.md`) |
 | `DIGI_WEBADRESSE` (Variable) | https-Ordner auf dem Spiegelserver, nur Ad-hoc; dann entsteht `install.plist` |
 
 ## Verteilen

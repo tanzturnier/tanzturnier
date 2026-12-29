@@ -3,8 +3,9 @@
 Turnierleiter und Beisitzer sehen auf einem Tablet am Flächenrand, was sie
 für den Ablauf brauchen: Starter und Anwesenheit, Auslosung, Zwischenstand,
 Wertungen und Ergebnis, außerdem eine Vorstellungsliste für die Moderation.
-Das Tablet zeigt an; einziger Eingriff ist der Zeitplan (seit 2026-12-24): „Start melden“
-und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
+Das Tablet zeigt an. Eingreifen lässt sich an zwei Stellen: im Zeitplan mit „Start melden“
+und „Start zurücknehmen“ (seit 2026-12-24) und, wenn am Turnierrechner eingeschaltet, bei
+der Anwesenheit. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
@@ -50,9 +51,18 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 - Abstreichen: In Auslosung (Gruppen) und Vorstellung (Paare) antippen; die
   Markierung bleibt im Gerät je Turnier und Runde. „Alle Markierungen dieser
   Runde löschen“ mit Rückfrage.
+- Anwesenheit (seit 2026-12-29, Vorgabe aus): am Turnierrechner unter „Digis
+  einrichten → Tablet koppeln“ einschalten. Im Reiter Starter setzt ein Tippen
+  auf „anwesend melden“ den Stand; „…“ bietet auch „fehlt entschuldigt“ und „fehlt“. Zum
+  Zurücknehmen den Vermerk antippen und „offen“ wählen. Das geht bis zur ersten
+  Runde, danach nur am Turnierrechner. Gebucht wird nur das geöffnete Turnier;
+  „Auch noch offen“ nennt weitere Turniere des Paares am selben Tag. Entschuldigte
+  Paare lassen sich nur über „offen“ auf „anwesend“ setzen, wenn der Check-in das
+  direkte Einchecken nicht erlaubt. Offenes Startgeld zeigt das Tablet nicht.
 - Aktualisierung über den WebSocket des Servers; Reiter, Runde und Scroll-
   position bleiben erhalten. Bei Verbindungsverlust bleibt der letzte Stand
   stehen, der Statushinweis erscheint.
+- Auf dem Handy steht der Verein unter dem Namen statt in einer eigenen Spalte.
 - Ansicht, Turnier, Reiter und Runde stehen im Adressanker (`#a=turnier&t=3&r=wertung&n=1`).
 
 ## Inhalte
@@ -62,9 +72,13 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 | Starter | Nummer, Name, Verein, Anwesenheit (anwesend, offen, fehlt, abgemeldet) |
 | Vorstellung | Endrundenteilnehmer (sonst alle Startenden) nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge): Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
 | Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt |
-| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen |
+| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. AJS 3.0: Punkte statt Kreuze |
 | Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz; AJS 24 mit Kreuzen bzw. Tanzplätzen und Summe |
-| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“ |
+| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“. Kombinierte Turniere: erst je Turnier, dann gemeinsam |
+
+Bei kombinierten Turnieren zeigt die Übersicht an beiden Kacheln, mit wem
+zusammen getanzt wird. Die Kachel des Partnerturniers führt zum führenden
+Turnier, denn dort liegen Runden und Wertung.
 
 Unvollständige Runden erscheinen nur als „Wertung läuft, x von y
 Wertungsrichtern erfasst“, ohne Teilergebnisse. Aufstiegspunkte zeigt das
@@ -84,10 +98,18 @@ Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosnif
 | GET | `/api/leitung/turnier/<id>/<teil>?runde=` | Sitzung | `starter`, `vorstellung`, `auslosung`, `zwischenstand`, `wertung`, `ergebnis` |
 | GET | `/api/leitung/zeitplan` | Sitzung | Programm des Tages je Fläche, je Block `startbar` und `ruecknehmbar` |
 | POST | `/api/leitung/zeitplan/start`, `…/zurueck` `{position}` | Sitzung | `{ok}`; 409 `{grund}`, wenn der Turnierrechner ablehnt |
+| POST | `/api/leitung/anwesenheit` `{turnier, starter, vorher, neu}` | Sitzung, eingeschaltet | `{ok}`; 409 `{grund}`; Werte `offen`, `anwesend`, `entschuldigt`, `fehlt` |
 
 - Ohne gültige Sitzung antworten alle `/api/leitung/…`-Routen mit 401 und leerem Rumpf.
 - Ungültige Parameter (`flaeche`, `runde`, unbekannter Teil) fallen still auf
   die Vorgabe zurück (alle Flächen, laufende Runde, Starter).
+- Anwesenheit bucht über denselben Weg wie Check-in-Terminal und Arbeitsplätze
+  (`kern/checkin.h`). `vorher` ist der Stand, den das Tablet zeigte: Hat jemand
+  inzwischen etwas anderes eingetragen, wird abgelehnt. Maßgeblich ist der Stand am
+  Hauptrechner: Was ein getrennter Arbeitsplatz inzwischen eingetragen hat, kennt er
+  erst nach dem Abgleich. Ohne TLS kann, wer im WLAN mitliest, eine Sitzung übernehmen
+  und damit auch Anwesenheit setzen; deshalb ist das Setzen in der Vorgabe aus. Gerät, Starternummer in der
+  Datei, alter und neuer Stand stehen im Diagnoseprotokoll.
 - Die Daten kommen aus `src/server/leitungsdaten.*` (reine Funktionen über die
   Kernfunktionen der Auswertung), der Zugang aus `src/server/leitungszugang.*`.
 
@@ -97,13 +119,24 @@ Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosnif
 Turniere mit Bezeichnung, Datum, Uhrzeit, Fläche, Zustand und Startliste
 (Nummer, Namen, Teamname, Verein; ohne Abgemeldete). `/api/turnier/<id>/ergebnis`
 liefert Plätze erst nach Abschluss des Turniers (wie der Saalmonitor), gerechnet
-wie Ergebnisliste und HTML (mit Lifts und Ausfällen, seit 2026-12-21). Eine
-AJS-Endrunde und eine Endrunde mit Disqualifikation erscheinen dort noch nicht.
+wie Ergebnisliste und HTML (mit Lifts und Ausfällen, seit 2026-12-21).
+Enthalten sind die Starter der Endrunde, seit 2026-12-29 auch bei absoluter
+Wertung und nach einer Disqualifikation:
+
+| Feld | Inhalt |
+|---|---|
+| `art` | `skating` oder `absolut` |
+| `taenze`, `taenzeKurz` | Namen und Kurzzeichen der Tänze |
+| je Starter `platzText`, `disqualifiziert`, `geteilt` | Platz wie auf dem Saalmonitor („2.“, „1.–2.“, „D“, „6. D“), mit Stichrunden; Begründungen stehen nie dabei |
+| `platz` | als Zahl, geteilte Plätze gemittelt; fehlt bei Disqualifikation ohne Platz |
+| `tanzplaetze`, `summe`, `regel` | nur `skating` |
+| `tanzpunkte`, `punkte` | nur `absolut`: Punkte je Tanz und gesamt, keine Einzelwertungen; fehlen bei Disqualifikation |
+| `gemeinsam` | kombiniertes Turnier: nur Starter und Plätze des gefragten Turniers; Tanzplätze und Summe stammen aus dem gemeinsamen Feld, die Seite zeigt sie deshalb nicht |
 
 Nicht umgesetzt:
 
 - Nachrichtenzeile vom Turnierrechner an die Tablets
 - Zeitnahme für AJS-Wettbewerbe
-- Eingriffe vom Tablet aus (Runde freigeben, Anwesenheit setzen)
+- Runde vom Tablet aus freigeben
 - Sitzungen über einen Neustart des Programms hinweg
 - TLS (Mitlesen im WLAN möglich, wie bei der digitalen Wertung)

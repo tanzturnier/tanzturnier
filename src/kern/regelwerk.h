@@ -287,6 +287,7 @@ struct Solofinalregeln {
     std::vector<std::string> formen;       // Vorgabe in diesen Turnierformen …
     std::vector<std::string> startgruppen; // … und Startgruppen; sonst wählbar
     std::vector<Klassentaenze> taenze;     // je Turnierart die Solotänze (Feld „ohne“ = Tänze)
+    int jahr = 0;                          // Kalenderjahr der Liste, sie wechselt jährlich; 0 = nicht genannt
 };
 
 struct Pausenregeln {

@@ -579,6 +579,14 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
         fuehreAus(d);
     });
     felder->addWidget(m_druckeinstellungen);
+    // Nicht als Zeile in jedem Schritt: Er geriete sonst in „Rundenunterlagen (alles)“.
+    m_berichtKnopf = knopf(kernText(listenName(Liste::Turnierbericht)) + QStringLiteral(" …"), m_unterlagenFeld);
+    m_berichtKnopf->setObjectName(QStringLiteral("turnierberichtJederzeit"));
+    m_berichtKnopf->setToolTip(tr("Zeigt den Turnierbericht mit dem bisherigen Stand. Zum Abschluss zählt er erst nach der Endrunde."));
+    connect(m_berichtKnopf, &QPushButton::clicked, this, [this] {
+        druckeUnterlage({kernText(listenName(Liste::Turnierbericht)), static_cast<int>(Liste::Turnierbericht), -1});
+    }, Qt::QueuedConnection);
+    felder->addWidget(m_berichtKnopf);
     m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
     m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
@@ -948,7 +956,6 @@ QWidget *AblaufSeite::baueRundenermittlung()
     });
     m_solotaenze = knopf(tr("Solotänze …"), w);
     m_solotaenze->setObjectName(QStringLiteral("solotaenze"));
-    m_solotaenze->setToolTip(tr("Finale mit Solotänzen: Nach jedem Solotanz folgt derselbe Tanz in der Gruppe, beide ergeben eine Wertung"));
     connect(m_solotaenze, &QPushButton::clicked, this, &AblaufSeite::waehleSolotaenze);
     m_rundenForm->addRow(m_tanzfolge);
     m_rundenForm->addRow(m_solotaenze);
@@ -980,7 +987,10 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_folge->setObjectName(QStringLiteral("startfolgeFestlegen"));
     m_folge->setToolTip(tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
     connect(m_folge, &QPushButton::clicked, this, [this] {
-        if (const Turnier *t = turnier())
+        const Turnier *t = turnier();
+        if (t && runde() && !runde()->einzelvortrag)
+            solofolgenDialog();
+        else if (t)
             startfolgeDialog(t->ablauf.runde);
     });
     lz->addWidget(m_folge);
@@ -2738,6 +2748,8 @@ void AblaufSeite::fuelleUnterlagen()
         } else if (r && istAuswahlrunde(*r)) { // sonst wird nicht gelost
             liste(Liste::AuslosungGruppen, ri);
             liste(Liste::AuslosungPaare, ri);
+        } else if (r && hatSolotaenze(*t, *r)) {
+            add(tr("Startfolge der Solotänze"), static_cast<int>(Liste::AuslosungGruppen), ri);
         }
         liste(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
         liste(Liste::Vorstellungsliste, ri);
@@ -2799,6 +2811,9 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     }
     m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
+    m_berichtKnopf->setVisible(std::none_of(neu.begin(), neu.end(), [](const Unterlage &u) { // steht er oben, genügt die Zeile
+        return u.code == static_cast<int>(Liste::Turnierbericht);
+    }));
     if (neu == m_unterlagen && std::exchange(m_unterlagenGezeigt, wahl) == wahl)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
@@ -2844,6 +2859,7 @@ QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
     QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
     l.removeOne(m_ablaufplan);
     l.removeOne(m_druckeinstellungen);
+    l.removeOne(m_berichtKnopf);
     l.removeOne(m_webseiten);
     return l;
 }
@@ -3587,6 +3603,28 @@ QString AblaufSeite::startfolgeHtml(const Turnier &t, const std::vector<int> &fo
     return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
 }
 
+// Je Solotanz eine Spalte: Folge, Startnummer, Name; mehr als zwei Tänze laufen untereinander weiter.
+QString AblaufSeite::solofolgenHtml(const Turnier &t, const Runde &r) const
+{
+    const auto &taenze = effektiveTaenze(t, r);
+    QString zeilen, reihe;
+    int spalte = 0;
+    for (std::size_t d = 0; d < taenze.size(); ++d) {
+        const std::vector<int> folge = solofolge(t, r, static_cast<int>(d));
+        if (folge.empty())
+            continue;
+        reihe += QStringLiteral("<td valign='top' style='padding:6px 32px 0 0'><b>%1</b>%2</td>")
+                     .arg(tr("%1 (solo)").arg(anzeigeTanz(taenze[d])).toHtmlEscaped(), startfolgeHtml(t, folge));
+        if (++spalte % 2 == 0) {
+            zeilen += QStringLiteral("<tr>%1</tr>").arg(reihe);
+            reihe.clear();
+        }
+    }
+    if (!reihe.isEmpty())
+        zeilen += QStringLiteral("<tr>%1</tr>").arg(reihe);
+    return QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen);
+}
+
 void AblaufSeite::waehleSolotaenze()
 {
     const Turnier *t = turnier();
@@ -3600,9 +3638,11 @@ void AblaufSeite::waehleSolotaenze()
     QStringList namen;
     for (const std::string &tanz : vorgabe)
         namen << anzeigeTanz(tanz);
-    auto *text = new QLabel(tr("Welche Tänze werden im Finale erst solo und dann in der Gruppe getanzt? Beide Auftritte zusammen sind eine Wertung. "
-                               "Üblich sind zwei (%1).")
-                                .arg(namen.join(QStringLiteral(", "))),
+    auto *text = new QLabel(istAjsRunde(*r) ? tr("Welche Tänze werden im Finale solo getanzt? Die übrigen tanzen alle gemeinsam. Üblich sind: %1.")
+                                                  .arg(namen.join(QStringLiteral(", ")))
+                                            : tr("Welche Tänze werden im Finale erst solo und dann in der Gruppe getanzt? Beide Auftritte zusammen sind eine Wertung. "
+                                                 "Üblich sind zwei (%1).")
+                                                  .arg(namen.join(QStringLiteral(", "))),
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
@@ -3610,7 +3650,7 @@ void AblaufSeite::waehleSolotaenze()
     const auto taenze = effektiveTaenze(*t, *r);
     for (std::size_t i = 0; i < taenze.size(); ++i) {
         auto *k = new QCheckBox(anzeigeTanz(taenze[i]), &d);
-        k->setChecked(istSolotanz(*t, *r, static_cast<int>(i)));
+        k->setChecked(istSoloauftritt(*t, *r, static_cast<int>(i)));
         l->addWidget(k);
         kaesten.push_back(k);
     }
@@ -3626,6 +3666,15 @@ void AblaufSeite::waehleSolotaenze()
             neu.push_back(taenze[i]);
     Turnier *nt = turnier();
     std::string fehler;
+    bool gleich = nt && runde();
+    for (std::size_t i = 0; gleich && i < kaesten.size(); ++i)
+        gleich = kaesten[i]->isChecked() == istSoloauftritt(*nt, *runde(), static_cast<int>(i));
+    if (gleich)
+        return;
+    if (nt && runde() && hatAuslosung(*runde())
+        && !frage(tr("Solotänze"), tr("Die Startfolge der Solotänze ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits "
+                                      "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ändern?"), tr("Ändern")))
+        return;
     if (!nt || !setzeSolotaenze(*nt, nt->ablauf.runde, neu, regelnDesTurniers(*m_k.v, *nt), &fehler)) {
         QMessageBox::warning(this, tr("Solotänze"), kernText(fehler));
         return;
@@ -3643,6 +3692,8 @@ void AblaufSeite::fuelleRundenermittlung()
     if (!r)
         return;
     m_rundenForm->setRowVisible(m_solotaenze, solofinaleMoeglich(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)));
+    m_solotaenze->setToolTip(istAjsRunde(*r) ? tr("Welche Tänze im Finale solo getanzt werden; bei absoluter Wertung gibt es dafür je Komponente einen Wert")
+                                             : tr("Finale mit Solotänzen: Nach jedem Solotanz folgt derselbe Tanz in der Gruppe, beide ergeben eine Wertung"));
     m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
     m_fuellt = true;
     const bool ajs = istAjsRunde(*r);
@@ -3693,23 +3744,27 @@ void AblaufSeite::fuelleRundenermittlung()
     }
     m_eingabeart->setCurrentIndex(std::max(0, eingabeIndex(r->eingabeart, r->maske)));
     const bool vortrag = r->einzelvortrag; // Startfolge in jeder Runde, auch im Finale
-    const bool losbar = vorrunde || vortrag;
+    const bool solo = !vortrag && hatSolotaenze(*t, *r); // Finale mit Solotänzen: Startfolge je Solotanz
+    const bool losbar = vorrunde || vortrag || solo;
     const bool gelost = losbar && hatAuslosung(*r);
     // Liegt eine Auslosung vor, zeigt das Feld ihre Gruppenzahl, sonst den Vorschlag.
     m_gruppen->setValue(gelost ? gruppenzahl(r->auslosung.gruppen) : gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
-    m_gruppen->setVisible(losbar && !vortrag);
-    m_losart->setVisible(losbar && !vortrag);
+    m_gruppen->setVisible(vorrunde && !vortrag);
+    m_losart->setVisible(vorrunde && !vortrag);
     // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
     if (verbandDesTurniers(*t) == Verband::WDSF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
     m_losen->setVisible(losbar);
-    m_folge->setVisible(vortrag);
+    m_folge->setVisible(vortrag || solo);
+    m_folge->setToolTip(solo ? tr("Startfolge jedes Solotanzes von Hand eintragen oder ändern")
+                             : tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
     m_losen->setToolTip(r->folgeNachNummer ? tr("Nach Startnummern: in der ersten Runde aufsteigend, danach abwechselnd ab- und aufsteigend (TSO I 17.2, I 60.4.1).") : QString());
     setzeHauptaktion(m_losen, losbar && !gelost); // der nächste Handgriff, solange „Weiter“ gesperrt ist
-    m_losGruppe->setTitle(!losbar                        ? tr("Tänze der Runde")
+    m_losGruppe->setTitle(solo                           ? tr("Tänze der Runde, Startfolge der Solotänze")
+                          : !losbar                      ? tr("Tänze der Runde")
                           : !vortrag                     ? tr("Auslosung der Gruppen")
                           : r->wrGruppen.empty() && !ajs ? tr("Startfolge")
                                                          : tr("Startfolge und Wertungsrichter-Gruppen"));
@@ -3720,19 +3775,23 @@ void AblaufSeite::fuelleRundenermittlung()
     if (vortrag) {
         los = vortragLosHtml(*t, *r);
     } else if (!vorrunde) {
-        const auto &taenze = effektiveTaenze(*t, *r);
+        const auto auftritte = auftritteDerRunde(*t, *r);
+        const bool beides = std::any_of(auftritte.begin(), auftritte.end(), [](const auto &x) { return x.second; }) && !ajs;
         QStringList zeilen;
-        if (!r->solotaenze.empty())
-            for (const auto &[tanz, solo] : auftritteDerRunde(*t, *r))
-                zeilen << QStringLiteral("%1. ").arg(zeilen.size() + 1)
-                              + (solo ? tr("%1 (solo)") : tr("%1 (Gruppe)")).arg(anzeigeTanz(tanz)).toHtmlEscaped();
-        for (std::size_t d = 0; r->solotaenze.empty() && d < taenze.size(); ++d) {
-            const QString name = anzeigeTanz(taenze[d]);
-            zeilen << QStringLiteral("%1. ").arg(d + 1)
-                          + (ajs && ajsTanzart(*r, static_cast<int>(d)) == AjsTanzart::Solo ? tr("%1 (solo)").arg(name) : name)
-                                .toHtmlEscaped();
-        }
+        for (const auto &[tanz, allein] : auftritte)
+            zeilen << QStringLiteral("%1. ").arg(zeilen.size() + 1)
+                          + (allein ? tr("%1 (solo)") : beides ? tr("%1 (Gruppe)") : QStringLiteral("%1")).arg(anzeigeTanz(tanz)).toHtmlEscaped();
         los = grossesHtml(zeilen.join(QStringLiteral("<br>")));
+        // Für diese Turnierformen liegt keine Liste der Solotänze vor (Handbook 4.2: Grand Slam eigene Liste).
+        if (solo && ajs && (t->turnierform.find("Grand Slam") != std::string::npos || t->turnierform.find("Grand Prix") != std::string::npos))
+            los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
+                                                      "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.").toHtmlEscaped());
+        else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_k.v->datumVon : t->datum) : 0)
+            los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
+                                                      "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
+        if (gelost)
+            los += solofolgenGelost(*t, *r) ? solofolgenHtml(*t, *r)
+                                            : fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."));
     } else if (!gelost) {
         // leer: Dass die Auslosung fehlt, steht neben „Weiter“.
     } else {
@@ -3886,7 +3945,8 @@ bool AblaufSeite::lose(int gruppen, int ri)
     if (ri < 0)
         ri = t->ablauf.runde;
     Runde *r = &t->runden[static_cast<std::size_t>(ri)];
-    if (istPlatzierungsrunde(*r) && !r->einzelvortrag)
+    const bool solo = !r->einzelvortrag && hatSolotaenze(*t, *r);
+    if (istPlatzierungsrunde(*r) && !r->einzelvortrag && !solo)
         return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
@@ -3903,7 +3963,10 @@ bool AblaufSeite::lose(int gruppen, int ri)
         aktualisiereStatus();
         return true;
     }
-    loseRunde(*t, *r, losartDesTurniers(*t), gruppen, startwert, jetzt());
+    if (solo)
+        loseSolofolgen(*t, *r, startwert, jetzt());
+    else
+        loseRunde(*t, *r, losartDesTurniers(*t), gruppen, startwert, jetzt());
     geaendert();
     fuelleRundenermittlung();
     aktualisiereStatus();
@@ -3937,6 +4000,107 @@ bool AblaufSeite::legeStartfolgeFest(const std::vector<int> &folge, int ri)
     fuelleUnterlagen();
     aktualisiereStatus();
     return true;
+}
+
+bool AblaufSeite::legeSolofolgenFest(const std::vector<std::vector<int>> &folgen)
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || r->einzelvortrag || !hatSolotaenze(*t, *r))
+        return false;
+    std::vector<std::vector<int>> bisher;
+    for (int i = 0; i < static_cast<int>(effektiveTaenze(*t, *r).size()); ++i)
+        if (istSoloauftritt(*t, *r, i))
+            bisher.push_back(solofolge(*t, *r, i));
+    if (bisher == folgen && solofolgenGelost(*t, *r))
+        return true; // nichts geändert: Herkunft und Zettel bleiben gültig
+    if (hatAuslosung(*r)
+        && !frage(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, t->ablauf.runde)), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
+                                                 "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ersetzen?"), tr("Ersetzen")))
+        return false;
+    if (!setzeSolofolgen(*t, *r, folgen, jetzt()))
+        return false;
+    vermerke(*t, jetzt(), "Auslosung", satz("%1: Startfolge der Solotänze von Hand festgelegt.", rundenName(*t, t->ablauf.runde)));
+    geaendert();
+    fuelleRundenermittlung();
+    fuelleUnterlagen();
+    aktualisiereStatus();
+    return true;
+}
+
+// Je Solotanz eine Liste zum Ziehen, höchstens zwei nebeneinander.
+void AblaufSeite::solofolgenDialog()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || !hatSolotaenze(*t, *r))
+        return;
+    std::vector<int> nummern = antretendePaare(*r);
+    std::sort(nummern.begin(), nummern.end());
+    QDialog d(this);
+    d.setWindowTitle(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, t->ablauf.runde)));
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(tr("Startnummern in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:"), &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    auto *gitter = new QGridLayout;
+    l->addLayout(gitter, 1);
+    std::vector<QListWidget *> listen;
+    const auto taenze = effektiveTaenze(*t, *r);
+    for (std::size_t i = 0; i < taenze.size(); ++i) {
+        if (!istSoloauftritt(*t, *r, static_cast<int>(i)))
+            continue;
+        auto *kasten = new QGroupBox(tr("%1 (solo)").arg(anzeigeTanz(taenze[i])), &d);
+        auto *kl = new QVBoxLayout(kasten);
+        auto *liste = new QListWidget(kasten);
+        liste->setObjectName(QStringLiteral("solofolge%1").arg(listen.size()));
+        liste->setDragDropMode(QAbstractItemView::InternalMove);
+        std::vector<int> folge = solofolge(*t, *r, static_cast<int>(i));
+        for (int nr : nummern) // noch nicht gelost, oder das Paar scheidet erst später aus
+            if (std::find(folge.begin(), folge.end(), nr) == folge.end())
+                folge.push_back(nr);
+        for (int nr : folge) {
+            const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+            auto *e = new QListWidgetItem(QStringLiteral("%1   %2").arg(nr).arg(s ? paarName(*s) : QString()), liste);
+            e->setData(Qt::UserRole, nr);
+        }
+        liste->setCurrentRow(0);
+        kl->addWidget(liste, 1);
+        auto *z = new QHBoxLayout;
+        for (const auto &[name, weg] : {std::pair(tr("Früher"), -1), std::pair(tr("Später"), 1)}) {
+            auto *k = knopf(name, kasten);
+            k->setAutoDefault(false);
+            connect(k, &QPushButton::clicked, &d, [liste, weg] {
+                const int von = liste->currentRow(), nach = von + weg;
+                if (von < 0 || nach < 0 || nach >= liste->count())
+                    return;
+                liste->insertItem(nach, liste->takeItem(von));
+                liste->setCurrentRow(nach);
+            });
+            z->addWidget(k);
+        }
+        z->addStretch();
+        kl->addLayout(z);
+        const int stelle = static_cast<int>(listen.size());
+        gitter->addWidget(kasten, stelle / 2, stelle % 2);
+        listen.push_back(liste);
+    }
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    b->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(b);
+    d.resize(listen.size() > 1 ? 760 : 480, listen.size() > 2 ? 640 : 440);
+    if (!fuehreAus(d))
+        return;
+    std::vector<std::vector<int>> folgen;
+    for (const QListWidget *liste : listen) {
+        folgen.emplace_back();
+        for (int i = 0; i < liste->count(); ++i)
+            folgen.back().push_back(liste->item(i)->data(Qt::UserRole).toInt());
+    }
+    if (legeSolofolgenFest(folgen))
+        fokusNachSchritt();
 }
 
 void AblaufSeite::startfolgeDialog(int ri)
@@ -4285,7 +4449,7 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
                     if (std::none_of(tanz.begin(), tanz.end(), [n](const auto &g) { return std::find(g.begin(), g.end(), n) != g.end(); }))
                         tanz.push_back({n});
         } else {
-            r.auslosung.gruppen = passeAuslosungAn(r.auslosung.gruppen, antretendePaare(r), static_cast<int>(effektiveTaenze(*t, r).size()));
+            passeRundenauslosungAn(*t, r, antretendePaare(r));
         }
     }
     std::string liste;
@@ -4531,11 +4695,13 @@ void AblaufSeite::fuelleZettel()
     m_zettel->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf;
     for (const auto &x : taenze)
-        kopf << anzeigeTanz(x);
+        kopf << anzeigeTanzspalte(x); // ausgeschrieben wird bei zehn Tänzen abgeschnitten
     m_zettel->setHorizontalHeaderLabels(kopf);
-    for (int d = 0; d < m_zettel->columnCount(); ++d) // Rot einer früheren Kreuzrunde nicht mitnehmen
-        if (auto *kopfzelle = m_zettel->horizontalHeaderItem(d))
-            kopfzelle->setForeground(QBrush());
+    for (int d = 0; d < m_zettel->columnCount(); ++d)
+        if (auto *kopfzelle = m_zettel->horizontalHeaderItem(d)) {
+            kopfzelle->setForeground(QBrush()); // Rot einer früheren Kreuzrunde nicht mitnehmen
+            kopfzelle->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(d)]));
+        }
     QStringList zeilen;
     int kreuzeJeTanz[64] = {};
     for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s) {
@@ -4591,7 +4757,7 @@ void AblaufSeite::fuelleZettel()
             if (!kopfzelle)
                 continue;
             const bool ab = kreuzeJeTanz[d] > r->zuQualifizieren || (fertig && kreuzeJeTanz[d] != r->zuQualifizieren);
-            kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
+            kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanzspalte(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
             kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Wartet)) : QBrush());
         }
         m_zettelStand->setText(QString()); // die Abweichung steht in der Statuszeile und in den Hinweisen unten
@@ -4604,7 +4770,7 @@ void AblaufSeite::fuelleZettel()
             const QString tanz = anzeigeTanz(taenze[static_cast<size_t>(m.tanz)]);
             maengel << QStringLiteral("%1: %2").arg(tanz, kernText(platzmaengelText(m)));
             if (auto *kopfzelle = m_zettel->horizontalHeaderItem(m.tanz)) {
-                kopfzelle->setText(QStringLiteral("⚠ ") + tanz);
+                kopfzelle->setText(QStringLiteral("⚠ ") + anzeigeTanzspalte(taenze[static_cast<size_t>(m.tanz)]));
                 kopfzelle->setForeground(farbe(Farbrolle::Fehler));
             }
         }
@@ -5130,7 +5296,7 @@ bool AblaufSeite::laufeBisEndrunde()
             alleAnwesend();
             break;
         case Ablaufschritt::Rundenermittlung:
-            if (r && (r->einzelvortrag || (istAuswahlrunde(*r) && !istAjsRunde(*r))) && !hatAuslosung(*r))
+            if (r && (r->einzelvortrag || hatSolotaenze(*t, *r) || (istAuswahlrunde(*r) && !istAjsRunde(*r))) && !hatAuslosung(*r))
                 lose(standardGruppenzahl(static_cast<int>(r->startnummern.size())));
             if (r && istAjsRunde(*r)) {
                 // Toleranz wählt sonst die Chairperson: wie in der Runde davor, sonst eine mittlere der Fassung.

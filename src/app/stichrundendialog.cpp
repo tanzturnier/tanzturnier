@@ -132,7 +132,7 @@ void StichrundenDialog::zettelEnde()
                 zeile = z;
         m_tabelle->setCurrentCell(zeile, tanz);
         m_stand->setText(tr("⚠ %1: Jeder Platz von 1 bis %2 muss genau einmal vorkommen.")
-                             .arg(m_tabelle->horizontalHeaderItem(tanz)->text()).arg(m_tabelle->rowCount()));
+                             .arg(m_tabelle->horizontalHeaderItem(tanz)->toolTip()).arg(m_tabelle->rowCount()));
         return;
     }
     for (int i = 1; i < m_wr->count(); ++i)
@@ -180,10 +180,12 @@ void StichrundenDialog::fuelle()
     m_tabelle->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf, zeilen;
     for (const auto &x : taenze)
-        kopf << anzeigeTanz(x);
+        kopf << anzeigeTanzspalte(x);
     for (int nr : m_s.startnummern)
         zeilen << QString::number(nr);
     m_tabelle->setHorizontalHeaderLabels(kopf);
+    for (int d = 0; d < static_cast<int>(taenze.size()); ++d)
+        m_tabelle->horizontalHeaderItem(d)->setToolTip(anzeigeTanz(taenze[static_cast<std::size_t>(d)]));
     m_tabelle->setVerticalHeaderLabels(zeilen);
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d)
         for (int i = 0; i < static_cast<int>(m_s.startnummern.size()); ++i) {

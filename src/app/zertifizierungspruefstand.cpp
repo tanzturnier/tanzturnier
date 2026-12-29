@@ -640,6 +640,16 @@ private:
                 a.unterlagenKnoepfe().at(z - u.begin())->click();
                 QCoreApplication::processEvents();
             }
+            if (o["bericht"].toBool()) { // der feste Knopf unter den Listen
+                vorschauAbfangen() = [&](const QList<Dokument> &d) {
+                    for (const Dokument &x : d)
+                        blaetter << json(x);
+                };
+                const auto zurueck = qScopeGuard([] { vorschauAbfangen() = nullptr; });
+                verlange(a.berichtKnopf()->isVisibleTo(&a) && a.berichtKnopf()->isEnabled(), QStringLiteral("Knopf „Turnierbericht …“ fehlt"));
+                a.berichtKnopf()->click();
+                QCoreApplication::processEvents();
+            }
             QStringList wahl, namen;
             for (int i = 0; i < k->count(); ++i)
                 wahl << k->itemText(i);
@@ -697,6 +707,15 @@ private:
             if (o.contains("startwert"))
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
+        });
+        ablauf(QStringLiteral("solofolge"), [](AblaufSeite &a, const QJsonObject &o) { // je Solotanz die Startnummern
+            std::vector<std::vector<int>> folgen;
+            for (const QJsonValue &tanz : o["folgen"].toArray()) {
+                folgen.emplace_back();
+                for (const QJsonValue &nr : tanz.toArray())
+                    folgen.back().push_back(nr.toInt());
+            }
+            return a.legeSolofolgenFest(folgen);
         });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
         ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {

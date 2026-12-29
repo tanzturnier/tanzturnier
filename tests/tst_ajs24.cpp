@@ -26,7 +26,7 @@ QByteArray inhalt(const QString &pfad)
     return f.readAll();
 }
 QByteArray neu() { return inhalt(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json")); }
-QByteArray revision7() { return inhalt(QStringLiteral(TZ_REVISION7)); }
+QByteArray revision8() { return inhalt(QStringLiteral(TZ_REVISION8)); }
 
 const Regelwerk &wdsf()
 {
@@ -142,13 +142,18 @@ private slots:
     // Die neue Revision ändert nur AJS und die Zahl der Wertungsrichter; AJS 3.0 steht unverändert daneben.
     void revisionAendertNurAjs()
     {
-        const QJsonObject n = QJsonDocument::fromJson(neu()).object(), a = QJsonDocument::fromJson(revision7()).object();
+        const QJsonObject n = QJsonDocument::fromJson(neu()).object(), a = QJsonDocument::fromJson(revision8()).object();
         const QJsonObject nr = n["regeln"].toObject(), ar = a["regeln"].toObject();
         QCOMPARE(nr["ajsWeitere"].toArray().size(), 1);
         QCOMPARE(nr["ajsWeitere"].toArray().first().toObject(), ar["ajs"].toObject());
         const QStringList ajs{QStringLiteral("ajs"), QStringLiteral("ajsWeitere"), QStringLiteral("offen")};
         QCOMPARE(ohne(nr, ajs), ohne(ar, ajs));
-        const QStringList oben{QStringLiteral("regeln"), QStringLiteral("revision"), QStringLiteral("stand"), QStringLiteral("bausteine"),
+        // World Open: gleicher Ablauf, nur der Kommentar nennt die Toleranz jetzt als Sache von AJS 3.0.
+        const QJsonObject nl = n["ablaeufe"].toObject(), al = a["ablaeufe"].toObject();
+        const QString wo = QStringLiteral("einzel-world-open");
+        QCOMPARE(ohne(nl, {wo}), ohne(al, {wo}));
+        QCOMPARE(ohne(nl[wo].toObject(), {QStringLiteral("kommentar")}), ohne(al[wo].toObject(), {QStringLiteral("kommentar")}));
+        const QStringList oben{QStringLiteral("regeln"), QStringLiteral("revision"), QStringLiteral("stand"), QStringLiteral("bausteine"), QStringLiteral("ablaeufe"), QStringLiteral("hinweis"),
                                QStringLiteral("wertungen"), QStringLiteral("wettbewerbsarten")};
         QCOMPARE(ohne(n, oben), ohne(a, oben));
         QCOMPARE(ohne(n["wertungen"].toObject(), {QStringLiteral("ajs")}), ohne(a["wertungen"].toObject(), {QStringLiteral("ajs")}));
@@ -464,12 +469,12 @@ private slots:
     // „Am Turniertag darf ein laufendes Turnier durch das Update nicht anders rechnen als vorher.“
     void laufendesTurnierBleibtBeiAjs3()
     {
-        Regelwerk r7;
+        Regelwerk r8;
         QString fq;
-        QVERIFY2(ladeRegelwerk(revision7(), r7, &fq), qPrintable(fq));
-        r7.herkunft = Regelherkunft::Eingebettet;
-        const std::string summe = r7.pruefsumme;
-        QVERIFY(registriereRegelwerk(r7));
+        QVERIFY2(ladeRegelwerk(revision8(), r8, &fq), qPrintable(fq));
+        r8.herkunft = Regelherkunft::Eingebettet;
+        const std::string summe = r8.pruefsumme;
+        QVERIFY(registriereRegelwerk(r8));
         const Regelwerk *alt = findeRegelwerk(Verband::WDSF, "2027", summe);
         QVERIFY(alt && alt->regeln.ajs.fassung == "3.0");
 

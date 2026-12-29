@@ -69,7 +69,7 @@ jobs:
     name: macOS
     if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 100 # bis zu 40 davon wartet das Skript auf Apple (Notarisierung)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,13 +85,33 @@ jobs:
         with:
           path: build/omt
           key: omt-mac-${{ hashFiles('paket/omt/**') }}
+      # Ohne Zertifikat entsteht das Paket wie bisher, nur ad hoc signiert (docs/bauen.md).
+      - name: Zertifikat einrichten
+        env:
+          ZERTIFIKAT: ${{ secrets.MAC_P12_BASE64 }}
+          ZERTIFIKAT_PASSWORT: ${{ secrets.MAC_P12_PASSWORT }}
+        run: |
+          if [ -n "$ZERTIFIKAT" ]; then
+            paket/mac/schluesselbund.sh
+          else
+            echo "::warning::Secret MAC_P12_BASE64 fehlt: Das Mac-Paket wird nicht notarisiert, macOS warnt davor"
+          fi
       - name: Paket
         env:
+          NOTAR_SCHLUESSEL: ${{ secrets.DIGI_ASC_P8_BASE64 }}
+          NOTAR_KEY_ID: ${{ secrets.DIGI_ASC_KEY_ID }}
+          NOTAR_ISSUER_ID: ${{ secrets.DIGI_ASC_ISSUER_ID }}
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/build/ccache
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
+          if [ -n "${TANZTURNIER_SIGNATUR:-}" ]; then
+            export NOTAR_P8="$RUNNER_TEMP/notar.p8"
+            trap 'rm -f "$NOTAR_P8"' EXIT
+            (umask 077; base64 -D <<<"$NOTAR_SCHLUESSEL" > "$NOTAR_P8")
+          fi
+          unset NOTAR_SCHLUESSEL
           paket/mac/paket.sh
       - name: "Starten aus der DMG, ohne Homebrew-Qt"
         run: |
@@ -100,6 +120,18 @@ jobs:
           dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
           # OMT aus den mitgelieferten Bibliotheken: ein Bild an sich selbst
           TZ_OMT_PAKET=1 dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --video-signale omt
+      # Die übrigen Tests laufen nur unter Linux; den Austausch des Programms gibt es nur hier.
+      - name: "Update einspielen, von ad hoc signiert auf dieses Paket"
+        env:
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/build/ccache
+        run: |
+          hdiutil detach "$PWD/dmg"
+          brew link qt || true
+          cmake -S . -B build/updatetest -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DTANZTURNIER_UPLOAD=OFF -DCMAKE_DISABLE_FIND_PACKAGE_WrapVulkanHeaders=ON
+          cmake --build build/updatetest --target tst_update
+          TZ_UPDATE_DMG=$(ls "$PWD"/build/tanzturnier-*-macos-*.dmg) build/updatetest/src/update/tst_update
       # So lange wie die Berichte auf dem Server (docs/diagnose.md), nie auf den Download-Server.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -220,6 +252,18 @@ jobs:
         with:
           path: build/omt
           key: omt-windows-${{ hashFiles('paket/omt/**') }}
+      # Ohne Certum-Zugang bleibt das Paket wie bisher unsigniert. Wird nur Windows von Hand gebaut
+      # (lädt nie hoch), probt ein Wegwerfzertifikat den Weg durch alle Dateien (docs/bauen.md).
+      - name: Zertifikat einrichten
+        shell: pwsh
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTPAUTH: ${{ secrets.CERTUM_OTPAUTH }}
+          EINZELN: ${{ github.event_name == 'workflow_dispatch' && inputs.system == 'windows' }}
+        run: |
+          if ($env:CERTUM_OTPAUTH) { ./paket/windows/zertifikat.ps1 }
+          elseif ($env:EINZELN -eq 'true') { ./paket/windows/zertifikat.ps1 -Probe }
+          else { '::warning::Secret CERTUM_OTPAUTH fehlt: Das Windows-Paket wird nicht signiert' }
       - name: Paket und Installer
         shell: pwsh
         env:
@@ -237,6 +281,13 @@ jobs:
           if ($p.ExitCode) { throw "Installer: Exitcode $($p.ExitCode)" }
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\|vcpkg|OpenSSL' }) -join ';'
           $exe = "$env:ProgramFiles\Tanzturnier\tanzturnier.exe"
+          if ($env:TANZTURNIER_SIGNATUR) {
+            foreach ($d in $setup.FullName, $exe, "$env:ProgramFiles\Tanzturnier\Tanzturnier Check-in.exe", "$env:ProgramFiles\Tanzturnier\Uninstall.exe", "$env:ProgramFiles\Tanzturnier\libomt.dll") {
+              $g = Get-AuthenticodeSignature $d
+              "Signatur: $($g.Status) $(Split-Path $d -Leaf)"
+              if ($g.Status -ne 'Valid' -or $g.SignerCertificate.Thumbprint -ne $env:TANZTURNIER_SIGNATUR) { throw "Nicht mit unserem Zertifikat signiert: $d" }
+            }
+          }
           # Ohne -Wait: das wartete auch auf das gestartete Programm.
           $s = Start-Process "$env:ProgramFiles\Tanzturnier\Tanzturnier Check-in.exe" -PassThru
           if (-not $s.WaitForExit(30000)) { throw 'Check-in-Starter endet nicht' }
@@ -258,6 +309,12 @@ jobs:
           Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
           Start-Sleep 5
           "Reste nach Deinstallation: $(Test-Path $exe)"
+      - name: Bei Certum abmelden
+        if: always()
+        shell: pwsh
+        run: |
+          $s = "$env:ProgramFiles\Certum\SimplySign Desktop\SimplySignDesktop.exe"
+          if (Test-Path $s) { Start-Process $s -ArgumentList '/close'; Start-Sleep 5 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: symbole-Windows
@@ -334,6 +391,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Tests im Simulator
+        timeout-minutes: 20 # sonst 7 bis 11; hängt der Simulator, wartet jeder folgende Lauf
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(g['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for g in v if 'iPhone' in g['name']))")
           xcodebuild test -project Digi.xcodeproj -scheme Digi -destination "id=$id" CODE_SIGNING_ALLOWED=NO

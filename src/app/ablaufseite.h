@@ -170,6 +170,8 @@ public:
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
     bool legeStartfolgeFest(const std::vector<int> &folge, int ri = -1);
+    // Startfolgen der Solotänze eines Finales selbst bestimmen, je Solotanz eine (ohne Dialog; Rückfrage wie oben).
+    bool legeSolofolgenFest(const std::vector<std::vector<int>> &folgen);
     // Nach der Vorrunde stehen Kleines und Großes Finale fest: Vor dem Kleinen lässt sich auch die Startfolge des
     // Großen schon losen. Nächste angelegte Runde mit Vorträgen nach der laufenden, sonst -1.
     int spaetereVortragsrunde() const;
@@ -286,8 +288,9 @@ public:
     QLabel *laufText() const { return m_laufText; }
     const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
     QComboBox *unterlagenWahl() const { return m_unterlagenWahl; }
+    QPushButton *berichtKnopf() const { return m_berichtKnopf; } // in jedem Schritt; versteckt, wenn die Liste ihn schon nennt
     QPushButton *druckeinstellungenKnopf() const { return m_druckeinstellungen; }
-    QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne Ablaufplan und Webseiten
+    QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne die festen Knöpfe darunter
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
@@ -366,6 +369,7 @@ private:
     void fuelleRundenermittlung();
     QString auslosungHtml(const Turnier &t, const Runde &r) const;
     QString startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const;
+    QString solofolgenHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
     // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
     bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
@@ -423,6 +427,7 @@ private:
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
     void startfolgeDialog(int ri);
+    void solofolgenDialog();
     QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
     void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
@@ -460,7 +465,7 @@ private:
     std::optional<std::mt19937> m_losung; // nur mit setzeStartwert
 
     QLabel *m_kopf, *m_zahl, *m_leiste, *m_status, *m_hinweise;
-    QPushButton *m_sonderfall = nullptr, *m_ablaufplan = nullptr, *m_webseiten = nullptr;
+    QPushButton *m_sonderfall = nullptr, *m_ablaufplan = nullptr, *m_webseiten = nullptr, *m_berichtKnopf = nullptr;
     QGridLayout *m_druckRaster = nullptr;
     QMenu *m_sonderMenue = nullptr;
     QAction *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
