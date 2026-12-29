@@ -176,7 +176,7 @@ Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und 
 
 ## Drucken und Ergebnisse veröffentlichen
 
-Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
+Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Den Turnierbericht mit dem bisherigen Stand öffnen Sie jederzeit über „Turnierbericht …“ unter den Listen. Für den Abschluss brauchen Sie ihn nach der Endrunde noch einmal. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 

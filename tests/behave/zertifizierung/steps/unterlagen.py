@@ -37,6 +37,12 @@ def s(context, liste):
     assert len(context.vorschau) == 1, context.vorschau
 
 
+@when("ich unter den Unterlagen auf „Turnierbericht …“ klicke")
+def s(context):
+    context.vorschau = unterlagen(context, bericht=True)["vorschau"]
+    assert len(context.vorschau) == 1, context.vorschau
+
+
 @then("zeigt die Vorschau „{liste}“ der Runde „{runde}“")
 def s(context, liste, runde):
     d = context.vorschau[0]

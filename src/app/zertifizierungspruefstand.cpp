@@ -640,6 +640,16 @@ private:
                 a.unterlagenKnoepfe().at(z - u.begin())->click();
                 QCoreApplication::processEvents();
             }
+            if (o["bericht"].toBool()) { // der feste Knopf unter den Listen
+                vorschauAbfangen() = [&](const QList<Dokument> &d) {
+                    for (const Dokument &x : d)
+                        blaetter << json(x);
+                };
+                const auto zurueck = qScopeGuard([] { vorschauAbfangen() = nullptr; });
+                verlange(a.berichtKnopf()->isVisibleTo(&a) && a.berichtKnopf()->isEnabled(), QStringLiteral("Knopf „Turnierbericht …“ fehlt"));
+                a.berichtKnopf()->click();
+                QCoreApplication::processEvents();
+            }
             QStringList wahl, namen;
             for (int i = 0; i < k->count(); ++i)
                 wahl << k->itemText(i);

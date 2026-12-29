@@ -2370,6 +2370,14 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
     pruefe(wahl->count() == 2 + static_cast<int>(t.runden.size()) && wahl->currentIndex() == 0,
            QStringLiteral("Unterlagen: Auswahl mit „Aktueller Schritt“, „Turnier gesamt“ und %1 Runden").arg(t.runden.size()));
 
+    gezeigt.clear();
+    const bool fest = a->berichtKnopf()->isVisibleTo(a);
+    a->berichtKnopf()->click();
+    warte();
+    pruefe(fest && gezeigt.size() == 1 && gezeigt.first().liste == listenName(Liste::Turnierbericht) && gezeigt.first().fehler.isEmpty()
+               && !t.ablauf.berichtErstellt && t.ablauf.schritt == schritt && t.ablauf.runde == runde,
+           QStringLiteral("Unterlagen: Turnierbericht im laufenden Schritt mit einem Klick, gilt nicht als erstellt, Ablauf unverändert"));
+
     waehle(0);
     const Dokument los = drucke(Liste::AuslosungGruppen);
     bild(QStringLiteral("unterlagen-vorrunde"));
@@ -2382,7 +2390,7 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
         return u.code >= 1000 || nichtVerfuegbar(f.veranstaltung(), druckauftrag(static_cast<Liste>(u.code), 0, u.runde)).isEmpty();
     });
     bild(QStringLiteral("unterlagen-gesamt"));
-    pruefe(alleDa && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
+    pruefe(alleDa && !a->berichtKnopf()->isVisibleTo(a) && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
            QStringLiteral("Unterlagen: „Turnier gesamt“ zeigt nur verfügbare Listen (%1), Startliste öffnet die Vorschau").arg(gesamt.size()));
     const bool bericht = drucke(Liste::Turnierbericht).liste == listenName(Liste::Turnierbericht);
     f.druckeListe(Liste::Turnierbericht, 0); // derselbe Vermerk über den Druckdialog
