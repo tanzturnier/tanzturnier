@@ -100,6 +100,9 @@ woanders eingeteilt, steht ebenfalls „?“.
 Nicht geprüft, weil die Daten fehlen: Verwandtschaft (D 8.3.4, 8.3.5), Einsätze bei
 früheren Meisterschaften (D 8.3.2), Einschränkung für aktive Tänzer (K 4.2.2).
 
+Dieselbe Prüfung für alle Turniere auf einmal, zusammen mit Startern und Zeitplan, macht
+„Turnier → Veranstaltung prüfen …“ (`veranstaltung-pruefen.md`).
+
 ## Nicht gebaut
 
 - Verteilung aller Turniere auf Knopfdruck

@@ -43,6 +43,7 @@ signals:
     void wertungsrichterGewuenscht(int turnier); // Zuteilung dieses Turniers
     void checkinGewuenscht(const QString &tag);
     void startgeldGewuenscht();
+    void pruefungGewuenscht(); // „Veranstaltung prüfen“
     void minuteVergangen();
 
 private:

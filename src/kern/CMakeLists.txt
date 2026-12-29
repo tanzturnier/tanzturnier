@@ -30,6 +30,7 @@ add_library(kern STATIC
     uebersicht.h uebersicht.cpp
     zeitplan.h zeitplan.cpp planregeln.h planregeln.cpp planoptimierung.h planoptimierung.cpp programm.h programm.cpp
     personalplan.h personalplan.cpp
+    veranstaltungspruefung.h veranstaltungspruefung.cpp
     layout.h layout.cpp satz.h satz.cpp
     verfahren.h verfahren.cpp
     ablaufdefinition.h ablaufdefinition.cpp

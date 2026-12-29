@@ -255,8 +255,7 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
     return r;
 }
 
-// Dieselbe Person? Gleiche Nummer; der Name zählt nur, wenn keine Nummer zum Vergleich da ist.
-static bool gleichePerson(const Person &a, const Person &b)
+bool gleichePerson(const Person &a, const Person &b)
 {
     if (!a.dtvId.empty() && !b.dtvId.empty())
         return a.dtvId == b.dtvId;
