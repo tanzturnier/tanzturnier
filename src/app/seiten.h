@@ -286,6 +286,9 @@ public:
     QPushButton *musikKnopf() const { return m_musik; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
     void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
+    void zeigeTurnierdaten() { m_reiter->setCurrentIndex(0); }
+    void zeigeTurnierleitung() { m_reiter->setCurrentIndex(2); }
+    void zeigeStartgeld() { m_reiter->setCurrentIndex(3); }
     // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
     QLineEdit *startgeldFeld() const { return m_startgeld; }
     QLineEdit *turnierNummer() const { return m_nummer; }

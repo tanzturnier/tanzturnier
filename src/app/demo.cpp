@@ -120,6 +120,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wd
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
+void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Veranstaltung>> &demos,
+                        const std::function<void(const QString &)> &foto, const std::function<void(bool, const QString &)> &pruefe);
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
@@ -5810,6 +5812,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     personalplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                                  : [&](const QString &name) { foto(f, variante(name)); },
                            [](bool ok, const QString &text) { pruefe(ok, text); });
+
+    pruefungSelbsttest(f, {{QStringLiteral("Demo"), demoVeranstaltung()}, {QStringLiteral("Druck-Demo"), druckDemo()},
+                           {QStringLiteral("Großveranstaltung"), grossVeranstaltung()}},
+                       bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                          : [&](const QString &name) {
+                                                if (auto *p = f.findChild<QDialog *>(QStringLiteral("pruefungsfenster")))
+                                                    p->grab().save(variante(name));
+                                            },
+                       [](bool ok, const QString &text) { pruefe(ok, text); });
 
     ligaSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                          : [&](const QString &name) {

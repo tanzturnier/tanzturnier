@@ -69,6 +69,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     personalplanseite.h
     personalplanseite.cpp
     personalplanselbsttest.cpp
+    pruefungsfenster.h
+    pruefungsfenster.cpp
+    pruefungsselbsttest.cpp
     ligafenster.h
     ligafenster.cpp
     ligaselbsttest.cpp
@@ -359,7 +362,7 @@ qt_add_resources(tanzturnier "regelwerk"
 
 # Anwenderdokumentation für den KI-Assistenten; welche Abschnitte, steht in assistenthilfe.cpp.
 set(_hilfe_dateien)
-foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung drucklisten
+foreach(_h hilfe-turniertag eingabemasken digitale-wertung digi-app zeitplan personalplanung veranstaltung-pruefen drucklisten
            tablet-turnierleitung saalmonitor videoausgabe testmodus diagnose assistent)
     list(APPEND _hilfe_dateien "${PROJECT_SOURCE_DIR}/docs/${_h}.md")
 endforeach()

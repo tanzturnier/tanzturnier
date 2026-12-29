@@ -101,6 +101,7 @@
 #include <QKeyEvent>
 #include "uebersicht.h"
 #include "personalplanseite.h"
+#include "pruefungsfenster.h"
 #include "zeitplanseite.h"
 
 #include <QScopeGuard>
@@ -973,6 +974,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         m_turnierSeite->zeigeWertungsrichter();
     });
     connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { oeffneCheckin(-1, tag); });
+    connect(m_uebersicht, &UebersichtSeite::pruefungGewuenscht, this, &Hauptfenster::zeigePruefung);
     connect(m_uebersicht, &UebersichtSeite::startgeldGewuenscht, this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
@@ -1281,6 +1283,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("&Neues Turnier"), QKeySequence(Qt::CTRL | Qt::Key_T), this,
                        &Hauptfenster::neuesTurnier);
     turnier->addAction(tr("Alle &Turniere …"), this, [this] { zeigeSeite(Seitenart::Turniere); });
+    QAction *pruefungAktion = turnier->addAction(tr("Veranstaltung &prüfen …"), this, [this] { zeigePruefung(); });
     QMenu *oeffnenUnter = turnier->addMenu(tr("Turnier &öffnen"));
     connect(oeffnenUnter, &QMenu::aboutToShow, this, [this, oeffnenUnter] { fuelleOeffnenMenue(oeffnenUnter); });
     QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), this, &Hauptfenster::oeffneCheckinHeute);
@@ -1330,12 +1333,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())
-        // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
+        // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
         // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
-    m_offenAktionen << checkinAktion << startgeldAktion;
+    m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
     m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
@@ -2267,6 +2270,8 @@ bool Hauptfenster::starteServer()
 
 void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
 {
+    if (m_pruefung)
+        m_pruefung->nachziehen();
     zeigeWdsfKnopf();
     zeigeLizenzhinweis();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
@@ -2310,6 +2315,8 @@ void Hauptfenster::zeigeWieder(Seitenwahl w)
 // bleibt unberührt.
 void Hauptfenster::zieheLeisteNach()
 {
+    if (m_pruefung)
+        m_pruefung->nachziehen();
     gruppiereNeu();
     m_uebersicht->nachziehen();
     if (m_stapel->currentWidget() == m_zeitplan)
@@ -2929,6 +2936,8 @@ bool Hauptfenster::zeigeAuswahl()
     veranstaltungsordner(); // Ordner beim ersten Mal aus den Einstellungen
     // Hier ist sicher nichts geöffnet: Dateien aus früheren Fassungen bekommen ihren Ordner.
     m_auswahl->markiere(m_auswahl->raeumeEin(vorher));
+    if (m_pruefung)
+        m_pruefung->close();
     m_zentral->setCurrentWidget(m_auswahl);
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
@@ -3198,6 +3207,68 @@ void Hauptfenster::esvStartlisteAktualisieren()
     }
     m_kontext.struktur(gewaehltesTurnier());
     statusBar()->showMessage(tr("Startliste der ESV übernommen, Meldestand %1. ").arg(esvMeldestandText(m_veranstaltung.esv.status)) + esvAbgleichText(b), 15000);
+}
+
+Pruefungsfenster *Hauptfenster::zeigePruefung()
+{
+    if (zeigtAuswahl())
+        return nullptr;
+    if (!m_pruefung) {
+        m_pruefung = new Pruefungsfenster(m_veranstaltung, this);
+        connect(m_pruefung, &Pruefungsfenster::sprung, this, &Hauptfenster::zeigeBefund);
+    }
+    m_pruefung->pruefe();
+    m_pruefung->show();
+    m_pruefung->raise();
+    m_pruefung->activateWindow();
+    return m_pruefung;
+}
+
+void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
+{
+    const auto &ts = m_veranstaltung.turniere;
+    const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
+    const int i = t == ts.end() ? -1 : static_cast<int>(t - ts.begin());
+    if (b.turnierId != 0 && i < 0)
+        return; // inzwischen gelöscht
+    switch (b.stelle) {
+    case Pruefstelle::Veranstaltung: zeigeSeite(Seitenart::Veranstaltung); break;
+    case Pruefstelle::Turnierdaten:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeTurnierdaten();
+        break;
+    case Pruefstelle::Wertungsrichter:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeWertungsrichter();
+        break;
+    case Pruefstelle::Turnierleitung:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeTurnierleitung();
+        break;
+    case Pruefstelle::Startgeld:
+        zeigeSeite(Seitenart::Turnier, i);
+        m_turnierSeite->zeigeStartgeld();
+        break;
+    case Pruefstelle::Startliste: zeigeSeite(Seitenart::Startliste, i); return; // eigenes Fenster
+    case Pruefstelle::Turnierfenster:
+        if (TurnierFenster *f = oeffneTurnierfenster(i))
+            f->waehleReiter(0);
+        return;
+    case Pruefstelle::Starter:
+        zeigeSeite(Seitenart::Starter);
+        m_starter->waehleStarter(b.id);
+        break;
+    case Pruefstelle::Zeitplan:
+        zeigeSeite(Seitenart::Zeitplan);
+        if (b.id)
+            m_zeitplan->zeigePosition(b.id);
+        break;
+    case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
+    }
+    if (isMinimized())
+        showNormal();
+    raise();
+    activateWindow();
 }
 
 void Hauptfenster::zeigeLigatabelle()

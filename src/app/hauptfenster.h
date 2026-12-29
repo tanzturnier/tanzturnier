@@ -54,6 +54,8 @@ namespace tz {
 
 class UebersichtSeite;
 class PersonalplanSeite;
+class Pruefungsfenster;
+struct Veranstaltungsbefund;
 class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
@@ -154,6 +156,8 @@ public:
     UebersichtSeite *uebersichtSeite() const { return m_uebersicht; }
     ZeitplanSeite *zeitplanSeite() const { return m_zeitplan; }
     PersonalplanSeite *personalplanSeite() const { return m_personalplan; }
+    Pruefungsfenster *zeigePruefung();                  // „Veranstaltung prüfen“ (nicht modal)
+    void zeigeBefund(const Veranstaltungsbefund &b);    // Sprung zur betroffenen Stelle
     FlaechenSeite *flaechenSeite() const { return m_flaechen; }
     PanelSeite *panelSeite() const { return m_panels; }
     QLineEdit *turnierFilter() const { return m_filter; }
@@ -396,6 +400,7 @@ private:
     QList<QPair<QWidget *, QString>> m_zusatz;
     QLabel *m_adresse = nullptr;
     QPointer<DruckDialog> m_druckDialog;
+    QPointer<Pruefungsfenster> m_pruefung;
     void baueCheckin(QWidget *eltern);
     QString checkinTagHeute() const;
     void zeigeStartlisteNeu();
