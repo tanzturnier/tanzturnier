@@ -18,6 +18,7 @@
 #include "netzbetrieb.h"
 #include "netzdialoge.h"
 #include "ordner.h"
+#include "pruefungsfenster.h"
 #include "runden.h"
 #include "seiten.h"
 #include "sprache.h"
@@ -364,6 +365,39 @@ private:
             m_eingaben = o["eingaben"].toVariant().toStringList();
             m_kennwoerter = o["kennwoerter"].toVariant().toStringList();
             return QJsonObject{};
+        };
+        // „Veranstaltung prüfen“ öffnen und lesen; „klick“ klickt den ersten Befund an, der diesen Text enthält.
+        m_befehle["pruefung"] = [this](const QJsonObject &o) {
+            Pruefungsfenster *p = m_fenster.zeigePruefung();
+            verlange(p, QStringLiteral("keine Veranstaltung geöffnet"));
+            QJsonArray befunde, umfang;
+            QTreeWidgetItem *ziel = nullptr;
+            for (int i = 0; i < p->befunde()->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *gruppe = p->befunde()->topLevelItem(i);
+                for (int k = 0; k < gruppe->childCount(); ++k) {
+                    QTreeWidgetItem *z = gruppe->child(k);
+                    befunde << QJsonObject{{"turnier", gruppe->text(0)}, {"text", z->text(0)}, {"art", z->text(1)}, {"stelle", z->text(2)}};
+                    if (!ziel && o.contains("klick") && z->text(0).contains(o["klick"].toString()))
+                        ziel = z;
+                }
+            }
+            for (int i = 0; i < p->umfang()->topLevelItemCount(); ++i) {
+                const QTreeWidgetItem *z = p->umfang()->topLevelItem(i);
+                umfang << QJsonObject{{"was", z->text(0)}, {"umfang", z->text(1)}, {"ergebnis", z->text(2)}};
+            }
+            QString offen;
+            if (o.contains("klick")) {
+                verlange(ziel, QStringLiteral("kein Befund „%1“").arg(o["klick"].toString()));
+                emit p->befunde()->itemClicked(ziel, 0);
+                QCoreApplication::processEvents();
+                const auto *seite = m_fenster.findChild<TurnierSeite *>();
+                const auto fenster = m_fenster.turnierfenster();
+                if (!fenster.isEmpty() && fenster.last()->startliste()->isVisible())
+                    offen = QStringLiteral("Startliste");
+                else if (seite && seite->isVisible())
+                    offen = QStringLiteral("Turnier, %1").arg(seite->reiter()->tabText(seite->reiter()->currentIndex()));
+            }
+            return QJsonObject{{"stand", p->stand()->text()}, {"befunde", befunde}, {"umfang", umfang}, {"offen", offen}, {"sichtbar", p->isVisible()}};
         };
         // Zeitweilige Programmlizenz ausstellen; ohne „module“ keine, mit „fremd“ von einem anderen Aussteller.
         m_befehle["programmlizenz"] = [this](const QJsonObject &o) {

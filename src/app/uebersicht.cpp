@@ -18,6 +18,7 @@
 #include <QHelpEvent>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QPushButton>
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
@@ -701,6 +702,12 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
                                   punkt(tr("Wertungsgericht (mindestens drei)"), u.mitWertungsgericht, &S::wertungsrichterGewuenscht),
                                   punkt(tr("Turnierleiter"), u.mitTurnierleiter, &S::turnierGewuenscht),
                                   punkt(tr("Meldungen"), u.mitMeldungen, &S::turnierGewuenscht)}));
+    auto *pruefen = new QPushButton(tr("Veranstaltung prüfen …"));
+    pruefen->setObjectName(QStringLiteral("veranstaltungPruefen"));
+    pruefen->setToolTip(tr("Alle Turniere auf Unstimmigkeiten durchgehen: Starter, Klassen, Wertungsrichter, Zeitplan"));
+    pruefen->setEnabled(anzahl > 0);
+    connect(pruefen, &QPushButton::clicked, this, &UebersichtSeite::pruefungGewuenscht);
+    k->addWidget(pruefen, 0, Qt::AlignLeft);
     k->addStretch();
     raster->addWidget(bereit, 0, 0);
 

@@ -74,6 +74,7 @@ public:
     QLabel *stand() const { return m_stand; }
     QLabel *meldung() const { return m_meldung; }
     QPushButton *regelknopf() const { return m_regeln; }
+    void zeigePosition(int positionId); // wechselt auf den Tag und wählt den Block
     QTreeWidget *regelliste() const { return m_regelliste; }
 
 protected:
@@ -119,7 +120,6 @@ private:
     void fuelleHinweise();
     void aktualisiereStand();
     void aktualisiereRegeln(); // Knopf und offenes Fenster aus m_pruefung
-    void zeigePosition(int positionId);
     void zelleGeaendert(QTableWidgetItem *item);
     void uebernimmAuswahl(const QList<int> &ids);
     void melde(const QString &text, bool fehler = true);

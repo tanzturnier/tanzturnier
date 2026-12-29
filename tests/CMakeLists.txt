@@ -70,6 +70,7 @@ tz_test(tst_aufstellung daten)
 tz_test(tst_zeitplan daten)
 # Personalplanung (docs/personalplanung.md): Lizenztabelle, Zeiten, Eignung, Speichern.
 tz_test(tst_personalplan daten)
+tz_test(tst_veranstaltungspruefung daten)
 # Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)

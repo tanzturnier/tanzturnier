@@ -28,6 +28,8 @@ std::string aktivenschluessel(const Aktiver &a); // DTV-Nummer, von Hand auch MI
 std::string aktiverText(const Aktiver &a);
 // Sortierschlüssel nach DIN 5007, Variante 2: ä = ae, ö = oe, ü = ue, ß = ss; ohne Groß und klein, ohne Akzente.
 std::string din5007(const std::string &text);
+// Dieselbe Person? Gleiche Nummer; der Name zählt nur, wenn keine Nummer zum Vergleich da ist.
+bool gleichePerson(const Person &a, const Person &b);
 // Alle Aktiven in dieser Reihenfolge (Nachname, dann Vorname), Geschlechter nicht getrennt.
 std::vector<const Aktiver *> sortierteAktive(const Starter &s);
 
