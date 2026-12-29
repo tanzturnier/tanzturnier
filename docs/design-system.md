@@ -84,11 +84,20 @@ Zählt ein Schritt etwas, steht die Zahl groß rechts neben der Überschrift: �
 - Linke und rechte Hauptspalte: klare Trennung statt vieler verschachtelter Rahmen
 - Eine Seite hat genau eine primäre Aktion
 
-## Kopfband im Check-in
+## Kopfband in Check-in und Übersicht
 
 Das Check-in-Fenster und „Tanzturnier Check-in“ tragen oben ein randloses Band in Marineblau und Petrol (`Kopfband`), den Farben der Digi-App. Darauf stehen Veranstaltung, Verbindung und die Zahl des Arbeitsbereichs. Die Zahl gilt immer für den ganzen Arbeitsbereich, auch während einer Suche. Meldungen, die eine Handlung verlangen (unbekannter Code, doppelte Startnummer), stehen in einem Kasten unter der Liste, der sonst fehlt.
 
+Die Übersicht trägt dasselbe Band: Veranstaltung und Zeit, darunter am Turniertag die erledigten Turniere und die Verspätung, vorher die Tage bis zum Beginn.
+
 Sonst gibt es am Desktop keine Schmuckflächen, kein Glas und kein Stimmungslicht: Farbe bedeutet dort einen Zustand.
+
+## Übersicht am Turniertag
+
+- Hauptsache ist „Läuft jetzt“: je Turnier eine Karte mit nächstem Schritt, Runde, Fläche und großer Zahl. Ein Klick öffnet das Turnierfenster.
+- Daneben schmaler „Als Nächstes“ und der Fortschritt. Läuft nichts, rückt „Als Nächstes“ in die breite Spalte.
+- Hervorgehoben (`Wartet`) wird unter „Als Nächstes“ nur, was in höchstens 30 Minuten beginnt oder überfällig ist und noch offene Paare hat.
+- Eingecheckt, Nachmeldungen und Startgeld stehen in einer ruhigen Zeile unter dem Band; „›“ zeigt, dass ein Klick etwas öffnet.
 
 ## Zustandsmodell
 

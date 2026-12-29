@@ -15,6 +15,8 @@ class QTimer;
 
 namespace tz {
 
+class Kopfband;
+
 // Kalendertag, zu dem eine Uhrzeit im Turnierbetrieb gehört: Bis 5 Uhr früh
 // zählt der Vorabend, sonst verschwände um Mitternacht das letzte Turnier.
 inline QDate turnierdatum(const QDateTime &zeit = QDateTime::currentDateTime()) { return zeit.date().addDays(zeit.time().hour() < 5 ? -1 : 0); }
@@ -45,6 +47,7 @@ signals:
 
 private:
     void baue();
+    void zeigeBand(const Uebersicht &u, const QString &zeit);
     QWidget *baueVorbereitung(const Uebersicht &u);
     QWidget *baueTurniertag(const Uebersicht &u);
     QString flaechenName(int id) const;
@@ -53,8 +56,8 @@ private:
     void merkeVerbindung();
     QDateTime jetzt() const { return m_jetzt.isValid() ? m_jetzt : QDateTime::currentDateTime(); }
 
-    QLabel *m_kopf = nullptr;
-    QLabel *m_unterzeile = nullptr;
+    Kopfband *m_band = nullptr;
+    QWidget *m_bandinhalt = nullptr;
     QScrollArea *m_rollen = nullptr;
     QTimer *m_takt = nullptr;
     Uebersichtsfilter m_filter;

@@ -986,6 +986,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         s->layout()->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
         m_stapel->addWidget(s);
     }
+    m_uebersicht->layout()->setContentsMargins(0, 0, 0, 0); // ihr Kopfband reicht bis an den Rand
 
     // Sperrbereiche im Netz (2026-12-21): Hinweis über der Seite und
     // Anfordern bei der ersten Eingabe (Hauptrechner; am Arbeitsplatz über
