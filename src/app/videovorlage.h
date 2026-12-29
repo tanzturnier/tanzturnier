@@ -238,6 +238,15 @@ QColor vorlagenfarbeAls(const Vorlagenfarbe &f, const Videogestaltung &g, int ra
 bool elementGezeigt(const Vorlagenelement &e, const Videoszene &s, int zeile, bool logo);
 // Szene mit ihrer Vorlage versehen (nur, wenn sie für diese Einblendung ein Layout hat).
 Videoszene mitVorlage(Videoszene s, const std::shared_ptr<const Videovorlage> &v);
+// Hat „Tanz“ dasselbe Layout wie die Tafel oben links (Sätze der Verbände), wird das Bild zu dieser Tafel: Mit und
+// ohne „Tanz stehen lassen“ steht sie genau einmal da. Überdecken sich zwei verschiedene Layouts, weicht die Tafel.
+Videoszene tanzAlsTafel(Videoszene s);
+// `untertitel` ohne den Teil mit dem Länderkürzel, für Layouts, die {nation} daneben zeigen.
+QString ohneLand(const QString &untertitel, const Videoszene &s);
+// Vollflächiges Hintergrundbild: abschaltbar, außer auf den offiziellen Blättern (hintergrundbildFest).
+bool hintergrundbildFest(Videobild b);
+bool hatHintergrundbild(const Videovorlage &v);
+Videovorlage ohneHintergrundbild(Videovorlage v);
 // Eigenes Layout der Szene oder nullptr.
 const Vorlagenlayout *layoutDer(const Videoszene &s);
 

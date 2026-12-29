@@ -1046,7 +1046,8 @@ constexpr double kPodestAuf = 500.0;
 // Die ersten drei nebeneinander, der Sieger in der Mitte und am höchsten.
 void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
 {
-    kopf(p, b, s, g, t);
+    if (!s.titel.isEmpty()) // leer: Die Vorlage zeigt ihn selbst (bausteinszene)
+        kopf(p, b, s, g, t);
     const int n = static_cast<int>(s.zeilen.size());
     if (n == 0)
         return;
@@ -1391,8 +1392,9 @@ void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
             continue;
         }
         const bool summe = s.summenspalte && i == n - 1;
-        // Gewonnene Tänze in der Akzentfarbe, wie in der mitgelieferten Tabelle.
-        const bool gewonnen = !koepfe && !summe && (w == QLatin1String("1") || w == QLatin1String("1,5"));
+        // Gewonnene Tänze in der Akzentfarbe, wie in der mitgelieferten Tabelle. Eine feste Schriftfarbe
+        // gehört zu einer Grafik, auf der das Gold untergehen kann, und bleibt.
+        const bool gewonnen = !e.textfarbe.stil.isEmpty() && !koepfe && !summe && (w == QLatin1String("1") || w == QLatin1String("1,5"));
         text(p, spalte(i, r.top(), r.height()), e.versalien ? w.toUpper() : w, f, gewonnen ? g.akzent : farbe,
              Qt::AlignCenter);
     }
@@ -1423,6 +1425,9 @@ void elementtext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
         kurz = s.titelKurz;
     else if (nurPlatzhalter(e.text, "untertitel"))
         kurz = s.untertitelKurz;
+    else if (nurPlatzhalter(e.text, "untertitelOhneLand"))
+        for (const QString &x : s.untertitelKurz)
+            kurz << ohneLand(x, s);
     else if (nurPlatzhalter(e.text, "mitte") && zeile >= 0 && zeile < s.zeilen.size())
         kurz = s.zeilen.at(zeile).mitteKurz;
     if (e.versalien)
@@ -1819,6 +1824,16 @@ void anLage(QPainter &p, const Vorlagenelement &e, F &&zeichne)
     p.restore();
 }
 
+// Was der Baustein im Layout zeichnet: das Podest ohne Kopf, wenn das Layout die Überschrift selbst zeigt.
+Videoszene bausteinszene(const Videoszene &s, const Vorlagenlayout &l)
+{
+    Videoszene b = s;
+    if (s.form == Videoform::Podest
+        && std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Text && nurPlatzhalter(e.text, "titel"); }))
+        b.titel.clear();
+    return b;
+}
+
 // Eine Einblendung im Raster: nach ihrem Layout, sonst der Baustein allein.
 // `stand`: So weit war der Auftritt von `von`, als der Wechsel begann (kSteht = fertig).
 void form(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr,
@@ -1839,7 +1854,7 @@ void form(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, 
     }
     for (const Vorlagenelement &e : l->elemente) {
         if (e.art == Elementart::Baustein)
-            anLage(p, e, [&] { baustein(p, kBreite, s, g, t, von); });
+            anLage(p, e, [&] { baustein(p, kBreite, bausteinszene(s, *l), g, t, von); });
         else
             element(p, s, *l, e, g, von ? stand + t : t, wechsel); // ein unterbrochener Auftritt läuft weiter
     }
@@ -1882,7 +1897,7 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     };
     for (const Vorlagenelement &e : l->elemente) {
         if (e.art == Elementart::Baustein) {
-            anLage(p, e, [&] { bausteinAbgang(p, kBreite, s, g, rest, stand); });
+            anLage(p, e, [&] { bausteinAbgang(p, kBreite, bausteinszene(s, *l), g, rest, stand); });
         } else if (elementdauer(e) > 0 && stehtAmAnfang(e)) {
             // Sichtbar beginnende freie Bewegung: Jedes Stück wischt aus dem Zustand weg, den es erreicht hat.
             element(p, s, *l, e, g, stand, {}, 1.0 - t / kHinaus);

@@ -249,3 +249,55 @@ Funktionalität: Eine Person fährt die Einblendungen sicher durch die Livesendu
     Wenn ich „Paar“ in die Vorschau lege
     Und ich das Mausrad über allen Feldern drehe
     Dann ist die Auswahl unverändert
+
+  Szenario: Das Wertungsgericht blättert auf Sendung von selbst und beginnt nach der letzten Seite vorn
+    Angenommen die Lage ist „absolute Wertung“
+    Wenn ich Listen „wertungsgericht“ alle 1 Sekunden blättern lasse
+    Und ich „Wertungsgericht“ sende
+    Dann steht auf Sendung Seite 1 von 2
+    Wenn 1500 ms vergehen
+    Dann steht auf Sendung Seite 2 von 2
+    Wenn 1000 ms vergehen
+    Dann steht auf Sendung Seite 1 von 2
+    Wenn ich ausblende
+    Und 1500 ms vergehen
+    Dann ist die Sendung leer
+
+  Szenariogrundriss: Andere Listen blättern nur, wenn es so eingestellt ist (<Was>)
+    Wenn ich Listen „<Was>“ alle 1 Sekunden blättern lasse
+    Und ich „Ergebnis“ sende
+    Und 1500 ms vergehen
+    Dann steht auf Sendung Seite <Seite> von 2
+
+    Beispiele:
+      | Was             | Seite |
+      | wertungsgericht | 1     |
+      | nie             | 1     |
+      | alle            | 2     |
+
+  Szenario: Eine andere Vorschau bleibt beim Blättern auf Sendung stehen
+    Wenn ich Listen „alle“ alle 1 Sekunden blättern lasse
+    Und ich „Ergebnis“ sende
+    Und ich „Einteilung“ in die Vorschau lege
+    Und 1500 ms vergehen
+    Dann steht auf Sendung Seite 2 von 2
+    Und steht die Vorschau auf Seite 1
+
+  Szenario: Kiss and Cry blendet von selbst aus
+    Angenommen die Lage ist „absolute Wertung“
+    Und Bauchbinden blenden nach 1 Sekunde aus
+    Und es ist das 2. Paar der Endrunde gewählt
+    Wenn ich „Kiss and Cry“ sende
+    Und 1500 ms vergehen
+    Dann ist die Sendung leer
+
+  Szenario: Deckt Kiss and Cry von selbst auf, blendet es erst nach dem letzten Feld aus
+    Angenommen die Lage ist „absolute Wertung“
+    Und Bauchbinden blenden nach 2 Sekunde aus
+    Und es ist das 2. Paar der Endrunde gewählt
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich von selbst alle 1 Sekunden aufdecken lasse
+    Und bis zum letzten Feld gewartet ist
+    Dann sind auf Sendung alle Felder offen
+    Wenn 2500 ms vergehen
+    Dann ist die Sendung leer

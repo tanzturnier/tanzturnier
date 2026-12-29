@@ -7830,10 +7830,6 @@ Reason for the competition report:</translation>
         <translation>No adjudicator selected.</translation>
     </message>
     <message>
-        <source>Wertungsgericht (%1)</source>
-        <translation>Adjudicator panel (%1)</translation>
-    </message>
-    <message>
         <source>Dem Turnier sind keine Wertungsrichter zugeteilt.</source>
         <translation>No adjudicators are assigned to the competition.</translation>
     </message>
@@ -9012,6 +9008,30 @@ Reason for the competition report:</translation>
     <message>
         <source>Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden.</source>
         <translation>A result after each dance is only available in finals.</translation>
+    </message>
+    <message>
+        <source>Zweite Zeile ohne das Länderkürzel, das {nation} schon zeigt</source>
+        <translation>Second line without the country code that {nation} already shows</translation>
+    </message>
+    <message>
+        <source>Tanz und Tafel oben links: Runde und Fortschritt („Endrunde · Tanz 2 von 5“)</source>
+        <translation>Dance and board top left: round and progress (“Final · Dance 2 of 5”)</translation>
+    </message>
+    <message>
+        <source>Verein ohne Land</source>
+        <translation>Club without country</translation>
+    </message>
+    <message>
+        <source>Aufgabe ohne Land</source>
+        <translation>Role without country</translation>
+    </message>
+    <message>
+        <source>Unterzeile ohne Land</source>
+        <translation>Second line without country</translation>
+    </message>
+    <message>
+        <source>Runde und Tanz</source>
+        <translation>Round and dance</translation>
     </message>
 </context>
 <context>
@@ -28431,10 +28451,6 @@ It starts with the selected dance and follows every “Dance” graphic sent.</t
         <translation>&amp;Hide lower thirds automatically after</translation>
     </message>
     <message>
-        <source>Gilt für Tanz, Paar, Offizielle und Infotext. Siegerehrung, Listen und Tafeln bleiben stehen.</source>
-        <translation>Applies to dance, couple, officials and info text. Prize-giving, lists and boards stay on.</translation>
-    </message>
-    <message>
         <source>Kiss and Cry von selbst aufdecken, alle</source>
         <translation>Reveal Kiss and Cry automatically, every</translation>
     </message>
@@ -28669,10 +28685,6 @@ Stop output anyway?</translation>
     <message>
         <source>Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.</source>
         <translation>Release expired, the result has changed: %1. Please check and release again.</translation>
-    </message>
-    <message>
-        <source> · Tanz %1 von %2</source>
-        <translation> · dance %1 of %2</translation>
     </message>
     <message>
         <source>Das Turnier gibt es nicht mehr.</source>
@@ -29116,6 +29128,56 @@ or the result after closing. The audience in the hall should hear it first.</tra
     <message>
         <source>Freigegeben werden nur die Plätze in diesem Tanz.</source>
         <translation>Only the places in this dance will be released.</translation>
+    </message>
+    <message>
+        <source>Hintergrundbild der Vorlage zeigen</source>
+        <translation>Show the background image of the template</translation>
+    </message>
+    <message>
+        <source>Ohne Haken fehlt das vollflächige Bild, dahinter steht das Kamerabild oder ein Video aus dem Mischer.
+Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten es: Das sind die offiziellen Blätter.
+Auf Sendung gilt die Änderung mit dem nächsten Bild.</source>
+        <translation>Unticked, the full-screen image is left out and the camera picture or a video from the mixer shows behind.
+Qualifiers, eliminated couples and result by dance keep it: these are the official sheets.
+On air the change takes effect with the next graphic.</translation>
+    </message>
+    <message>
+        <source>Gilt für Tanz, Paar, Offizielle, Infotext und Kiss and Cry. Siegerehrung, Listen und Tafeln bleiben stehen.
+Deckt Kiss and Cry von selbst auf, zählt die Zeit ab dem letzten Feld.</source>
+        <translation>Applies to dance, couple, officials, info text and Kiss and Cry. Prize-giving, lists and boards stay.
+If Kiss and Cry reveals by itself, the time counts from the last field.</translation>
+    </message>
+    <message>
+        <source>Seiten von selbst &amp;weiterblättern:</source>
+        <translation>Turn &amp;pages automatically:</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht</source>
+        <translation>Adjudicator panel</translation>
+    </message>
+    <message>
+        <source>alle Listen</source>
+        <translation>all lists</translation>
+    </message>
+    <message>
+        <source>nie</source>
+        <translation>never</translation>
+    </message>
+    <message>
+        <source>Auf Sendung folgt auf jede Seite die nächste und auf die letzte wieder die erste, bis etwas anderes gesendet wird.</source>
+        <translation>On air each page is followed by the next and the last by the first again, until something else is sent.</translation>
+    </message>
+    <message>
+        <source>alle </source>
+        <translation>every </translation>
+    </message>
+    <message>
+        <source>Sekunden je Seite</source>
+        <translation>Seconds per page</translation>
+    </message>
+    <message>
+        <source>Bei „%1“ ist keine Nation eingetragen, deshalb fehlt die Länderkennung.</source>
+        <translation>No nation is entered for “%1”, so the country code is missing.</translation>
     </message>
 </context>
 <context>

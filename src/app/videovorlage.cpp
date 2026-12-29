@@ -5,6 +5,7 @@
 #include "videosaetze.h"
 
 #include "demo.h"
+#include "flaggen.h"
 #include "kern/namensform.h"
 #include "kern/stammdaten.h"
 
@@ -791,6 +792,63 @@ Videoszene mitVorlage(Videoszene s, const std::shared_ptr<const Videovorlage> &v
     return s;
 }
 
+Videoszene tanzAlsTafel(Videoszene s)
+{
+    if (s.bild != Videobild::Tanz || s.form == Videoform::Leer || !s.vorlage.p)
+        return s;
+    const auto &l = s.vorlage.p->layouts;
+    const auto tanz = l.constFind(static_cast<int>(Videobild::Tanz)), tafel = l.constFind(static_cast<int>(kRandTafel));
+    if (tanz == l.constEnd() || tafel == l.constEnd())
+        return s;
+    if (*tanz == *tafel) {
+        Videoszene r;
+        r.ecke1 = s.titel;
+        r.ecke2 = s.felder.value(QStringLiteral("rundeTanz"));
+        r.zusatzuhr = s.zusatzuhr;
+        r.randfelder = s.felder;
+        r.vorlage = s.vorlage;
+        return r;
+    }
+    for (const Vorlagenelement &a : tanz->elemente)
+        for (const Vorlagenelement &b : tafel->elemente)
+            if (a.art != Elementart::Baustein && b.art != Elementart::Baustein && a.feld.intersects(b.feld)) {
+                s.ecke1.clear();
+                s.ecke2.clear();
+                return s;
+            }
+    return s;
+}
+
+namespace {
+
+// Ein Bild hinter allem: deckt die ganze Fläche und gehört zu keiner Zeile.
+bool istHintergrundbild(const Vorlagenelement &e)
+{
+    return e.art == Elementart::Bild && !e.jeZeile && !e.nachZeilen && e.feld.contains(QRectF(1, 1, 1918, 1078));
+}
+
+} // namespace
+
+bool hintergrundbildFest(Videobild b)
+{
+    return b == Videobild::Qualifizierte || b == Videobild::Ausgeschiedene || b == Videobild::Tanzpunkte;
+}
+
+bool hatHintergrundbild(const Videovorlage &v)
+{
+    return std::any_of(v.layouts.cbegin(), v.layouts.cend(), [](const Vorlagenlayout &l) {
+        return std::any_of(l.elemente.begin(), l.elemente.end(), istHintergrundbild);
+    });
+}
+
+Videovorlage ohneHintergrundbild(Videovorlage v)
+{
+    for (auto it = v.layouts.begin(); it != v.layouts.end(); ++it)
+        if (!hintergrundbildFest(static_cast<Videobild>(it.key())))
+            it->elemente.removeIf(istHintergrundbild);
+    return v;
+}
+
 const Vorlagenlayout *layoutDer(const Videoszene &s)
 {
     if (!s.vorlage.p || s.form == Videoform::Leer)
@@ -812,6 +870,7 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
     QList<Platzhalter> p = {
         {QStringLiteral("titel"), tr("Hauptzeile: Name, Tanz oder Überschrift")},
         {QStringLiteral("untertitel"), tr("Zweite Zeile: Verein, Runde")},
+        {QStringLiteral("untertitelOhneLand"), tr("Zweite Zeile ohne das Länderkürzel, das {nation} schon zeigt")},
         {QStringLiteral("kennung"), tr("Feld links: Startnummer, Platz oder Uhrzeit")},
         {QStringLiteral("oberzeile"), tr("Zeile über dem Balken: Turnier und Runde")},
         {QStringLiteral("hervorgehoben"), tr("Tafel: hervorgehobene Zeile („Weiter um 15:30 Uhr“)")},
@@ -819,6 +878,7 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("turnier"), tr("Name des Turniers")},
         {QStringLiteral("runde"), tr("Name der Runde (bei Einblendungen zu einer Runde)")},
         {QStringLiteral("tanz"), tr("Gewählter Tanz (bei Einblendungen zu einem Tanz)")},
+        {QStringLiteral("rundeTanz"), tr("Tanz und Tafel oben links: Runde und Fortschritt („Endrunde · Tanz 2 von 5“)")},
         {QStringLiteral("startnummer"), tr("Startnummer des Paars")},
         {QStringLiteral("nation"), tr("Nation als Kürzel („GER“)")},
         {QStringLiteral("komponente1"), tr("Kiss and Cry: Kürzel der ersten Kategorie (komponente2 …)")},
@@ -854,6 +914,8 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     const bool paar = b == Videobild::Paar || b == Videobild::KissAndCry || b == Videobild::Siegerehrung;
     if (name == QLatin1String("titel")) return paar || b == Videobild::Offizieller ? tr("Name") : tr("Überschrift");
     if (name == QLatin1String("untertitel")) return paar ? tr("Verein") : b == Videobild::Offizieller ? tr("Aufgabe") : tr("Unterzeile");
+    if (name == QLatin1String("untertitelOhneLand")) return paar ? tr("Verein ohne Land") : b == Videobild::Offizieller ? tr("Aufgabe ohne Land") : tr("Unterzeile ohne Land");
+    if (name == QLatin1String("rundeTanz")) return tr("Runde und Tanz");
     if (name == QLatin1String("kennung"))
         return b == Videobild::Siegerehrung ? tr("Platz") : paar ? tr("Startnummer") : b == Videobild::AlsNaechstes ? tr("Beginn") : tr("Feld links");
     if (name == QLatin1String("oberzeile")) return tr("Zeile darüber");
@@ -937,12 +999,23 @@ int vorlagenzeilen(const Videoszene &s)
     return static_cast<int>(s.form == Videoform::Nummern ? s.nummern.size() : s.zeilen.size());
 }
 
+QString ohneLand(const QString &untertitel, const Videoszene &s)
+{
+    const QString trenner = QStringLiteral(" · ");
+    QStringList teile = untertitel.split(trenner);
+    if (s.flagge.startsWith(QLatin1String("land/")))
+        if (const qsizetype i = teile.lastIndexOf(flaggentext(s.flagge)); i >= 0)
+            teile.removeAt(i);
+    return teile.join(trenner);
+}
+
 namespace {
 
 QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
 {
     if (name == QLatin1String("titel")) return s.titel;
     if (name == QLatin1String("untertitel")) return s.untertitel;
+    if (name == QLatin1String("untertitelOhneLand")) return ohneLand(s.untertitel, s);
     if (name == QLatin1String("kennung")) return s.kennung;
     if (name == QLatin1String("oberzeile")) return s.oberzeile;
     if (name == QLatin1String("hervorgehoben")) return s.hervorgehoben;
@@ -1598,7 +1671,7 @@ Videoszene handszene(Videobild b)
         break;
     }
     s.felder = {{QStringLiteral("turnier"), tr("Hauptgruppe S Standard")}, {QStringLiteral("runde"), tr("Endrunde")},
-                {QStringLiteral("tanz"), tr("Tango")}, {QStringLiteral("veranstaltung"), tr("Tanzturnier")},
+                {QStringLiteral("tanz"), tr("Tango")}, {QStringLiteral("rundeTanz"), tr("Endrunde · Tanz 2 von 5")}, {QStringLiteral("veranstaltung"), tr("Tanzturnier")},
                 {QStringLiteral("ort"), tr("Musterstadt")}, {QStringLiteral("nation"), QStringLiteral("GER")},
                 {QStringLiteral("ortNation"), QStringLiteral("GER")}, {QStringLiteral("startnummer"), QStringLiteral("42")}};
     if (b == Videobild::KissAndCry && s.zeilen.size() > 2) {
@@ -1625,6 +1698,7 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen, int zeilen)
         r.ecke2 = tr("Endrunde · Tanz 2 von 5");
         r.zusatzuhr = true;
         r.randfelder = {{QStringLiteral("tanz"), r.ecke1},
+                        {QStringLiteral("rundeTanz"), r.ecke2},
                         {QStringLiteral("runde"), tr("Endrunde")},
                         {QStringLiteral("turnier"), tr("Hauptgruppe S Standard")},
                         {QStringLiteral("veranstaltung"), tr("Tanzturnier")}};

@@ -199,6 +199,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
 // Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
 QString videoRundenName(const Turnier &t, int runde);
+// Zweite Zeile der Tafel oben links: „Endrunde · Tanz 2 von 5“, bei nur einem Tanz die Runde.
+QString videoRundeTanz(const Turnier &t, int runde, int tanz);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
@@ -447,6 +449,11 @@ public:
     void setzeAutoAus(int sekunden);
     // Kiss and Cry: nächstes Feld nach `sekunden` von selbst aufdecken, 0 = von Hand.
     void setzeAufdecken(int sekunden);
+    // Mehrseitige Listen auf Sendung von selbst weiterblättern, im Kreis.
+    enum class Blaettern { Nie, Wertungsgericht, Alle };
+    void setzeBlaettern(Blaettern was, int sekunden);
+    // Vollflächiges Hintergrundbild der Vorlage zeigen; auf den offiziellen Blättern bleibt es immer.
+    void setzeHintergrundbild(bool an);
     // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
     bool zuletztGesendet(Videobild bild) const;
     // Automatik: blendet nach dem Ablauf von selbst ein und aus (videoautomatik.h). Beginnt bei
@@ -615,6 +622,8 @@ private:
     QString eckeVeraltet() const; // Hinweis, wenn inzwischen etwas anderes läuft
     QString m_ecke1, m_ecke2;
     int m_eckeTurnierId = 0, m_eckeRunde = -1;
+    void starteBlaettern();
+    void blaettereWeiter();
     void deckeAuf(); // Kiss and Cry auf Sendung: nächstes Feld
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
@@ -701,6 +710,9 @@ private:
     Videowahl m_letzteSendung;  // bleibt nach dem Ausblenden stehen
     int m_autoSekunden = 0;     // 0 = Bauchbinden bleiben stehen
     int m_aufdeckSekunden = 0;  // Kiss and Cry, 0 = von Hand
+    Blaettern m_blaetternWas = Blaettern::Wertungsgericht;
+    int m_blaetterSekunden = 8;
+    bool m_hintergrundbild = true;
     QList<int> m_punkteFuer;    // Turnier, Runde, Tanz, Startnummer, zu denen der Schritt gehört
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
@@ -753,7 +765,10 @@ private:
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
     QSpinBox *m_autoSek, *m_aufdeckSek;
-    QTimer *m_autoAus, *m_aufdecken;
+    QTimer *m_autoAus, *m_aufdecken, *m_blaettern;
+    QComboBox *m_blaetternWahl = nullptr;
+    QSpinBox *m_blaetterSek = nullptr;
+    QCheckBox *m_hintergrundAn = nullptr;
     QPushButton *m_fernAdressen, *m_fernSeite;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;

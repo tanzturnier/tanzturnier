@@ -1573,3 +1573,132 @@ def _(c):
 @schritt("ich mir die Auswahl im Steuerfenster merke")
 def _(c):
     c.wahl_vorher = stand(c)["wahl"]
+
+
+@step("zeichnet der Grafiksatz die Einblendung selbst")
+def _(c):
+    # Der Kopf des Satzes beginnt unter dem der mitgelieferten Einblendung (y 64) und lässt ihre Akzentlinie weg.
+    satz = zeichne(c)[0]
+    s = stand(c)["vorlage"]
+    c.stand.tu("vorlage", "")
+    ohne = zeichne(c)[0]
+    c.stand.tu("vorlage", s)
+    streifen = lambda b: b[66:110, 700:1100]
+    assert (streifen(ohne)[:, :, 3] == 255).all(), "Ohne Satz steht oben der gewohnte Kopf."
+    oben = streifen(satz)
+    leer = (oben[:, :, 3] == 0).all()
+    assert leer or not (oben == streifen(ohne)).all(), "Der gewohnte Kopf steht noch da."
+    assert (satz[150:170, 700:1100, 3] == 255).all(), "Der Kopf des Satzes fehlt."
+
+
+@step("ich „Tanz stehen lassen“ einschalte")
+def _(c):
+    c.stand.tu("tafel", an=True)
+
+
+@step("steht in der Ausgabe nur die Tafel oben links mit „{tanz}“")
+def _(c, tanz):
+    s = stand(c)["ausgabeszene"]
+    gleich(s["form"], "leer", "Einblendung neben der Tafel")
+    gleich(s["tafel1"], tanz, "Tafel oben links")
+    assert "Tanz 2 von 5" in s["tafel2"], s["tafel2"]
+
+
+def _offizielle(c):
+    """Einmal durch alle Offiziellen und Wertungsrichter."""
+    gesehen = []
+    while True:
+        s = vorschau(c)
+        if s["titel"] not in [x["titel"] for x in gesehen]:
+            gesehen.append(s)
+        if not c.stand.tu("offizieller", um=1)["ok"] or len(gesehen) > 60:
+            break
+        if vorschau(c)["titel"] == s["titel"]:
+            break
+    assert len(gesehen) > 3, gesehen
+    return gesehen
+
+
+@step("nennt bei jedem Offiziellen das Bild sein Land genau einmal")
+def _(c):
+    c.offizielle = _offizielle(c)
+    mit = [s for s in c.offizielle if s["flagge"]]  # wer keine Nation eingetragen hat, zeigt keine
+    assert len(mit) > 3, c.offizielle
+    for s in mit:
+        assert s["flagge"].startswith("land/"), s
+        land = s["flagge"][5:]
+        gleich((s["ohneLand"].split(" · ") + [s["nation"]]).count(land), 1, "Land bei " + s["titel"])
+
+
+@step("steht bei keinem Wertungsrichter ein Buchstabe")
+def _(c):
+    wr = [s["untertitel"] for s in c.offizielle if s["untertitel"].startswith("Wertungsgericht")]
+    assert wr, "kein Wertungsrichter dabei"
+    assert not [x for x in wr if "(" in x], wr
+
+
+@step("bei den Offiziellen fehlt die Nation, der Ausrichter kommt aus „{nation}“")
+def _(c, nation):
+    c.stand.tu("nation", "", ausrichter=nation)
+
+
+@step("bei den Offiziellen fehlt die Nation, der Ausrichter kommt aus „“")
+def _(c):
+    c.stand.tu("nation", "", ausrichter="")
+
+
+@step("ich zu „{name}“ blättere")
+def _(c, name):
+    for _ in range(60):
+        if vorschau(c)["titel"] == name:
+            return
+        c.stand.tu("offizieller", um=1)
+    raise AssertionError("%s steht nicht zur Wahl" % name)
+
+
+@step("trägt die Vorschau die Flagge „{flagge}“")
+def _(c, flagge):
+    gleich(vorschau(c)["flagge"], flagge, "Flagge")
+
+
+@step("meldet das Steuerfenster „{text}“")
+def _(c, text):
+    assert text in stand(c)["hinweise"], stand(c)["hinweise"]
+
+
+@step("ich das Hintergrundbild der Vorlage ausschalte")
+def _(c):
+    c.stand.tu("hintergrundbild", an=False)
+
+
+@step("ist der Hintergrund auf Sendung {wie}")
+def _(c, wie):
+    ecke = zeichne(c, "sendung")[0][1000:1060, 40:200, 3]
+    assert (ecke == (0 if wie == "frei" else 255)).all(), "Hintergrund ist nicht %s" % wie
+
+
+@step("ich Listen „{was}“ alle {n:d} Sekunden blättern lasse")
+def _(c, was, n):
+    c.stand.tu("blaettern", was=was, sekunden=n)
+
+
+@step("steht auf Sendung Seite {seite:d} von {seiten:d}")
+def _(c, seite, seiten):
+    s = stand(c)
+    gleich((s["sendewahl"]["seite"] + 1, s["sendung"]["seiten"]), (seite, seiten), "Seite auf Sendung")
+
+
+@step("steht die Vorschau auf Seite {seite:d}")
+def _(c, seite):
+    gleich(stand(c)["wahl"]["seite"] + 1, seite, "Seite der Vorschau")
+
+
+@step("bis zum letzten Feld gewartet ist")
+def _(c):
+    for _ in range(60):
+        s = stand(c)
+        assert s["sendung"]["form"] == "punkte", "vor dem letzten Feld ausgeblendet"
+        if s["sendewahl"]["seite"] + 1 >= s["sendung"]["seiten"]:
+            return
+        c.stand.tu("warte", ms=200)
+    raise AssertionError("Das letzte Feld kam nicht.")

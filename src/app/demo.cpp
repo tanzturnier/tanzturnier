@@ -162,6 +162,7 @@ Veranstaltung demoVeranstaltung()
         f.funktion = offizielle[i][0];
         f.name = offizielle[i][1];
         f.verein.name = offizielle[i][2];
+        f.verein.nation = "GER";
         v.funktionaere.push_back(f);
     }
 

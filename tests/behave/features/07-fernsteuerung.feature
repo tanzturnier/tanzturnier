@@ -106,7 +106,7 @@ Funktionalität: Fernsteuerung mit dem Stream Deck
       | zeitplan        | Zeitplan        |
       | naechstes       | Als Nächstes    |
       | kissandcry      | Kiss and Cry    |
-      | tanzpunkte      | Punkte im Tanz  |
+      | tanzpunkte      | Ergebnis nach Tanz  |
 
   Szenario: Key und Fill starten nicht, wenn ein Bildschirm fehlt
     Wenn vom Stream Deck „ausgabe/schirme“ kommt

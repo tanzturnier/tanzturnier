@@ -98,12 +98,14 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | Platzhalter | Inhalt |
 |---|---|
 | `{titel}`, `{untertitel}` | Haupt- und Unterzeile der Einblendung |
+| `{untertitelOhneLand}` | Unterzeile ohne das Länderkürzel, für Layouts mit `{nation}` daneben |
 | `{kennung}` | Startnummer, Platz, Uhrzeit oder Kürzel im linken Feld |
 | `{oberzeile}` | kleine Zeile über der Bauchbinde |
 | `{hervorgehoben}` | hervorgehobene Zeile einer Tafel (etwa „Weiter um 15:30 Uhr“) |
 | `{legende}` | Fußzeile einer Liste |
 | `{veranstaltung}`, `{ort}`, `{turnier}` | Name der Veranstaltung, Ort, Turnier |
 | `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
+| `{rundeTanz}` | „Endrunde · Tanz 2 von 5“, bei „Tanz“ und in der Tafel oben links |
 | `{uhrzeit}`, `{datum}` | Uhrzeit und Datum des Rechners |
 | `{spalte1}` …, `{spalten}` | Spaltenköpfe einer Tabelle, einzeln oder alle |
 | `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` …, `{werte}` | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile`. `{nr}` ist die laufende Nummer der Zeile, nicht die Startnummer; Platz oder Startnummer stehen in `{links}` |
@@ -145,7 +147,7 @@ NDI bekommt unvormultipliziertes Alpha, wie es die NDI-Dokumentation für BGRA v
 
 ## Tafel und kleine Uhr am Rand
 
-Die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts sind keine Einblendungen zum Senden, das Programm zeigt sie neben anderen. Ohne eigenes Layout nehmen sie Farben und Schrift des Stils an. Unter den Schlüsseln `randtafel` und `randuhr` kann eine Vorlage ihnen ein Layout aus Elementen geben; einen Baustein gibt es dafür nicht. In der Tafel füllt `{titel}` den Tanz und `{untertitel}` Runde und Fortschritt, die Uhr nutzt `{uhrzeit}`. `{turnier}`, `{runde}`, `{tanz}`, `{veranstaltung}` und `{ort}` kommen aus dem Turnier der Tafel, nicht aus der Einblendung daneben. Auftritt, Abgang und Textwechsel folgen denselben Regeln wie bei den Einblendungen, auch für Elemente mit Bedingung, die beim Wechsel des Texts erscheinen oder gehen. Das mitgelieferte Layout der Tafel nutzt `mindestbreite` und ist wie die Tafel ohne Layout zwischen 260 und 700 Rasterpunkte breit. Wechselt mitten in der Sendung die Vorlage und damit das Layout oder der Stil, gehen Tafel und kleine Uhr in ihrem alten Aussehen ab und treten im neuen auf. Im Editor stehen beide am Ende der Liste; der Haken „Tafel und Uhr“ unter der Zeichenfläche zeigt sie neben jeder anderen Einblendung, bei der das Programm sie zeigt.
+Die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts sind keine Einblendungen zum Senden, das Programm zeigt sie neben anderen. Ohne eigenes Layout nehmen sie Farben und Schrift des Stils an. Unter den Schlüsseln `randtafel` und `randuhr` kann eine Vorlage ihnen ein Layout aus Elementen geben; einen Baustein gibt es dafür nicht. In der Tafel füllt `{titel}` den Tanz und `{untertitel}` Runde und Fortschritt, die Uhr nutzt `{uhrzeit}`. Haben `tanz` und `randtafel` genau dasselbe Layout, zeigt das Programm „Tanz“ als diese Tafel, nie beide zugleich; überdecken sich zwei verschiedene Layouts, weicht die Tafel, solange „Tanz“ zu sehen ist. `{turnier}`, `{runde}`, `{tanz}`, `{veranstaltung}` und `{ort}` kommen aus dem Turnier der Tafel, nicht aus der Einblendung daneben. Auftritt, Abgang und Textwechsel folgen denselben Regeln wie bei den Einblendungen, auch für Elemente mit Bedingung, die beim Wechsel des Texts erscheinen oder gehen. Das mitgelieferte Layout der Tafel nutzt `mindestbreite` und ist wie die Tafel ohne Layout zwischen 260 und 700 Rasterpunkte breit. Wechselt mitten in der Sendung die Vorlage und damit das Layout oder der Stil, gehen Tafel und kleine Uhr in ihrem alten Aussehen ab und treten im neuen auf. Im Editor stehen beide am Ende der Liste; der Haken „Tafel und Uhr“ unter der Zeichenfläche zeigt sie neben jeder anderen Einblendung, bei der das Programm sie zeigt.
 
 ## Was das Programm prüft
 

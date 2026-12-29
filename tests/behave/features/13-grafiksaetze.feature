@@ -60,3 +60,77 @@ Funktionalität: Grafiksätze der Verbände
   Szenario: Neben dem Platz steht die Startnummer
     Wenn ich „Ergebnis“ in die Vorschau lege
     Dann trägt jede Zeile ihre Startnummer
+
+  Szenariogrundriss: „<Einblendung>“ trägt Kopf und Zeilen des Satzes „<Satz>“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „<Einblendung>“ in die Vorschau lege
+    Dann zeichnet der Grafiksatz die Einblendung selbst
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Satz                | Einblendung        |
+      | dtv                 | Wertungsgericht    |
+      | dtv                 | Wertung            |
+      | dtv                 | Podest             |
+      | dtv                 | Ergebnis nach Tanz |
+      | wdsf-open           | Wertungsgericht    |
+      | wdsf-open           | Podest             |
+      | wdsf-open           | Ergebnis nach Tanz |
+      | wdsf-world-european | Podest             |
+
+  Szenariogrundriss: „Tanz“ steht im Satz „<Satz>“ oben links, mit und ohne „Tanz stehen lassen“ genau einmal
+    Angenommen es ist Tanz 2 gewählt
+    Und die Ausgabe läuft
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Tanz“ sende
+    Dann steht in der Ausgabe nur die Tafel oben links mit „Tango“
+    Wenn ich „Tanz stehen lassen“ einschalte
+    Und ich „Tanz“ sende
+    Dann steht in der Ausgabe nur die Tafel oben links mit „Tango“
+    Wenn ich ausblende
+    Dann steht in der Ausgabe nur die Tafel oben links mit „Tango“
+
+    Beispiele:
+      | Satz      |
+      | dtv       |
+      | wdsf-open |
+
+  Szenario: Offizielle nennen das Land einmal und keinen Buchstaben
+    Angenommen die Turnierform ist „WDSF World Open“
+    Wenn ich den Grafiksatz „wdsf-open“ wähle
+    Und ich „Offizielle“ in die Vorschau lege
+    Dann nennt bei jedem Offiziellen das Bild sein Land genau einmal
+    Und steht bei keinem Wertungsrichter ein Buchstabe
+
+  Szenario: Fehlt bei Offiziellen die Nation, hilft derselbe Verein an anderer Stelle, sonst ein Hinweis
+    Angenommen die Turnierform ist „WDSF World Open“
+    Und bei den Offiziellen fehlt die Nation, der Ausrichter kommt aus „GER“
+    Wenn ich „Offizielle“ in die Vorschau lege
+    Und ich zu „Bernd Ahlers“ blättere
+    Dann trägt die Vorschau die Flagge „land/GER“
+    Angenommen bei den Offiziellen fehlt die Nation, der Ausrichter kommt aus „“
+    Dann meldet das Steuerfenster „keine Nation eingetragen“
+
+  Szenariogrundriss: Ohne Hintergrundbild bleibt es nur auf den offiziellen Blättern (<Einblendung>)
+    Angenommen es ist Runde <Runde> gewählt
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich das Hintergrundbild der Vorlage ausschalte
+    Und ich „<Einblendung>“ sende
+    Dann ist der Hintergrund auf Sendung <wie>
+
+    Beispiele:
+      | Einblendung        | Runde | wie     |
+      | Ergebnis           | 2     | frei    |
+      | Wertung            | 2     | frei    |
+      | Wertungsgericht    | 2     | frei    |
+      | Ergebnis nach Tanz | 2     | gefüllt |
+      | Qualifizierte      | 1     | gefüllt |
+      | Ausgeschiedene     | 1     | gefüllt |
+
+  Szenario: Das Hintergrundbild ausschalten ändert nichts, was gerade auf Sendung ist
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich „Ergebnis“ sende
+    Und ich das Hintergrundbild der Vorlage ausschalte
+    Dann ist der Hintergrund auf Sendung gefüllt
+    Wenn ich sende
+    Dann ist der Hintergrund auf Sendung frei
