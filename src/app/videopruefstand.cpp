@@ -348,6 +348,65 @@ bool Pruefstand::lage(const QString &name, QString *grund)
     } else if (name == QStringLiteral("Turnier läuft in der Vorrunde") || name == QStringLiteral("Turnier läuft in der Endrunde")) {
         t().ablauf.zustand = Ablaufzustand::Laeuft;
         t().ablauf.runde = name.endsWith(QLatin1String("Vorrunde")) ? 0 : static_cast<int>(t().runden.size()) - 1;
+    } else if (name.startsWith(QStringLiteral("Ablauf: "))) { // geführter Ablauf an einem Schritt
+        Turnierablauf &a = t().ablauf;
+        const Turnierablauf vorher = a;
+        a.zustand = Ablaufzustand::Laeuft;
+        a.runde = static_cast<int>(t().runden.size()) - 1;
+        const QString schritt = name.mid(8);
+        if (schritt == QStringLiteral("Check-in")) {
+            a.schritt = Ablaufschritt::Checkin;
+            a.runde = -1;
+        } else if (schritt == QStringLiteral("Vorrunde wird gewertet")) {
+            a.schritt = Ablaufschritt::Wertung;
+            a.runde = 0;
+            t().runden.resize(1);
+            for (auto &tanz : t().runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+        } else if (schritt == QStringLiteral("zurück an der Vorrunde")) {
+            a.schritt = Ablaufschritt::Wertung;
+            a.runde = 0;
+        } else if (schritt == QStringLiteral("Qualifikation der Vorrunde")) {
+            a.schritt = Ablaufschritt::Qualifikation;
+            a.runde = 0;
+        } else if (schritt == QStringLiteral("Endrunde angelegt")) {
+            a.schritt = Ablaufschritt::Rundenermittlung;
+        } else if (schritt == QStringLiteral("Endrunde wird gewertet")) {
+            a.schritt = Ablaufschritt::Wertung;
+        } else if (schritt == QStringLiteral("Endrunde ausgewertet")) {
+            a.schritt = Ablaufschritt::Endrundenergebnis;
+        } else if (schritt == QStringLiteral("Turnier abgeschlossen") || schritt == QStringLiteral("vor einer Stunde abgeschlossen")) {
+            a.ende = QDateTime::currentDateTime().addSecs(schritt.startsWith(QLatin1Char('v')) ? -3600 : -5).toString(Qt::ISODate).toStdString();
+            schliesseTurnierAb(t(), a.ende);
+            vermerke(t(), a.ende, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("nach Korrektur neu abgeschlossen")) { // das alte Ende bleibt stehen
+            a.ende = QDateTime::currentDateTime().addSecs(-3600).toString(Qt::ISODate).toStdString();
+            const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+            oeffneTurnierWieder(t(), jetzt, "Platz berichtigt");
+            schliesseTurnierAb(t(), jetzt);
+            vermerke(t(), jetzt, "Abschluss", "Turnier abgeschlossen.");
+        } else if (schritt == QStringLiteral("wieder geöffnet")) {
+            oeffneTurnierWieder(t(), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Platz berichtigt");
+        } else if (schritt == QStringLiteral("nächstes Turnier wird gewertet")) { // das erste bleibt, wie es war
+            a = vorher;
+            Turnier x = t();
+            x.id = 7777;
+            x.titel = "Hauptgruppe B Standard";
+            x.stichrunden.clear();
+            x.runden.resize(1);
+            for (auto &tanz : x.runden[0].wertungen)
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
+            x.ablauf = {};
+            x.ablauf.zustand = Ablaufzustand::Laeuft;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            x.ablauf.runde = 0;
+            v.turniere.push_back(x);
+        } else {
+            *grund = QStringLiteral("Unbekannter Schritt „%1“.").arg(schritt);
+            return false;
+        }
     } else if (name == QLatin1String("Zeitplan im Entwurf") || name == QStringLiteral("Zeitplan veröffentlicht")) {
         // Heute, erster Block begonnen vor fünf Minuten.
         const QDateTime jetzt = QDateTime::currentDateTime();
@@ -584,6 +643,7 @@ QJsonObject Pruefstand::stand() const
             {"bewegt", m_st->ausgabe() && m_st->ausgabe()->laeuft()},
             {"testbild", test && test->isChecked()},
             {"tafel", m_st->ecke()},
+            {"automatik", m_st->automatikAn()},
             {"hinweise", text("videohinweis")},
             {"sendetitel", text("videosendetitel")},
             {"balken", m_st->sendegestaltung().balkenVon.name()},
@@ -730,6 +790,24 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeAufdecken(o.value("sekunden").toInt());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
+    } else if (was == QLatin1String("automatik")) {
+        st.findChild<QCheckBox *>(QStringLiteral("videoautomatik"))->setChecked(o.value("an").toBool());
+    } else if (was == QLatin1String("automatik spulen")) { // jede Einblendung nur einmal, in Reihenfolge
+        QJsonArray gesehen;
+        QString zuletzt;
+        for (int i = 0; i < o.value("sekunden").toInt(); ++i) {
+            st.spuleAutomatik(1);
+            const QString jetzt = QString::fromUtf8(QJsonDocument(alsJson(st.sendeszene())).toJson()) + videobildName(st.sendewahl().bild);
+            if (jetzt == zuletzt)
+                continue;
+            zuletzt = jetzt;
+            if (st.sendeszene().form != Videoform::Leer)
+                gesehen << QJsonObject{{"bild", videobildName(st.sendewahl().bild)}, {"ab", i + 1}, {"szene", alsJson(st.sendeszene())}};
+        }
+        QJsonObject aus = stand();
+        aus.insert("ok", true);
+        aus.insert("gesehen", gesehen);
+        return aus;
     } else if (was == QLatin1String("ausgabe")) {
         st.setzeAusgabeAktiv(o.value("an").toBool());
     } else if (was == QLatin1String("schliesse ausgabe")) {

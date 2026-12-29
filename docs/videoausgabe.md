@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
 Stand 2026-12-29. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
+Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videoautomatik.cpp` (Betrieb ohne Bediener), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -250,6 +250,31 @@ Bei Paar, Offiziellen, Siegerehrung und allen Listen mit Namen steht die Flagge 
 - Fehlt die Angabe oder ist sie unbekannt, bleibt die Flagge weg. Unbekannte Angaben nennt das Steuerfenster.
 - Bilder und Herkunft: `src/app/assets/flaggen/README.md`.
 
+## Automatik ohne Bediener
+
+Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Automatik ohne Bediener“ über den Knöpfen, dazu die Ausgabe wie sonst starten, zum Beispiel die Browserquelle. Code: `videoautomatik.cpp` (was gezeigt wird), `videofenster.cpp` (wann).
+
+| Stand des Turniers | zu sehen |
+|---|---|
+| Prüfung, Check-in | Turnier, „Gleich geht es los“ |
+| erste Runde wird gewertet | einmal die Einteilung, danach etwa jede Minute Turnier und Runde für 8 Sekunden |
+| nächste Runde angelegt | nach der Wartezeit einmal die Qualifizierten |
+| Folgerunde wird gewertet | nach der Wartezeit einmal die Einteilung, ohne Auslosung die Qualifizierten; dazu etwa jede Minute Turnier und Runde |
+| Qualifikation, Endrundenergebnis, Turnierende | nichts, bis die nächste Runde angelegt oder das Turnier abgeschlossen ist |
+| abgeschlossen, seit höchstens 30 Minuten | nach der Wartezeit einmal das Ergebnis, höchstens vier Seiten, danach Seite 1 im Wechsel mit „Als Nächstes“. Läuft schon das nächste Turnier, kommt nur Seite 1 und nur einmal |
+| kein Turnier läuft | „Als Nächstes“, wenn der Zeitplan veröffentlicht ist |
+
+- **Wartezeit:** „Entscheidungen nach“ 0 bis 15 Minuten, ab Werk 2, gezählt ab dem Augenblick, in dem die nächste Runde angelegt oder das Turnier abgeschlossen ist. Wird die Runde zurückgenommen, beginnt die Zeit neu. Der Moderator soll es vorher im Saal ansagen können.
+- **Ergebnis:** Hier gilt „Turnier abschließen“ als Freigabe, wie bei HTML-Export und TV-Export. Eine fertig gewertete Endrunde genügt nicht. Die Freigabe im Steuerfenster braucht die Automatik nicht und ändert sie auch nicht.
+- Sie zeigt nur Turniere im geführten Ablauf. Laufen mehrere Flächen, oben die Fläche wählen; sonst gilt das erste Turnier der Liste, in dem getanzt wird.
+- **Von Hand geht immer vor:** Wer eine Einblendung sendet oder ausblendet, auch mit dem Stream Deck oder der Bedienseite, schaltet die Automatik aus. Der Haken setzt sie wieder in Gang. Sie ist nach jedem Öffnen des Steuerfensters aus.
+- Ändert sich die Lage oder korrigiert jemand etwas, verschwindet das Bild. Nach zehn Sekunden Ruhe beginnt die Automatik mit den neuen Daten von vorn.
+- Steht der Ablauf auf einer früheren Runde, weil dort etwas berichtigt wird, bleibt das Bild leer.
+- Sind in der Runde schon Wertungen erfasst, entfällt die Einteilung: Beim nächsten Tanz können die Gruppen andere sein.
+- **Erst nach der Siegerehrung abschließen.** Wer vorher „Turnier abschließen“ wählt, gibt das Ergebnis nach der Wartezeit für den Livestream frei.
+- Einteilungen mit mehr als vier Tafeln lässt sie weg, sonst wäre zu lange kein Tanzen zu sehen.
+- Welcher Tanz gerade läuft, weiß das Programm nicht. Bei mehreren Tänzen steht deshalb nur die Runde da. Einzelne Paare, Offizielle und die Siegerehrung zeigt die Automatik nicht.
+
 ## Fernsteuerung mit dem Stream Deck
 
 1. Im Steuerfenster unter „Fernsteuerung (Stream Deck)“ einschalten. Sie läuft, solange das Steuerfenster offen ist.
@@ -306,7 +331,7 @@ Für den Fall, dass der Rechner mit der Ausgabekarte bei der Regie steht und der
 - **Kiss and Cry** mit absoluter Wertung braucht keine Freigabe: Es nennt nur, was dieses Paar erreicht hat, und das nur auf Knopfdruck. Ändern sich seine Punkte, verschwindet die Tafel.
 - Eine Stichrunde wirkt nur, wenn genau ihre Paare noch den Platz teilen. Ändert eine Korrektur die Gleichstände, gilt sie als überholt und das Ergebnis bleibt gesperrt, bis sie entfernt oder neu angesetzt ist.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
-- Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
+- Ohne Automatik geht nichts von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
 
 ## Anforderungen als Behave-Szenarien
