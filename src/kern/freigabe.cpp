@@ -1,0 +1,93 @@
+#include "kern/freigabe.h"
+
+#include "kern/annahmen.h"
+#include "kern/auswertung.h"
+#include "kern/engine.h"
+#include "kern/rundenablauf.h"
+#include "kern/verfahren.h"
+
+#include <algorithm>
+
+namespace tz {
+
+Freigabestand freigabestand(const Turnier &t, bool erstNachAbschluss)
+{
+    Freigabestand s;
+    s.zustand = turnierstand(t).zustand;
+    if (t.runden.empty())
+        return s;
+    s.wartetAufAbschluss = erstNachAbschluss && s.zustand != Turnierzustand::Abgeschlossen;
+    s.ergebnisFertig = platzierungAusgewertet(t) && !s.wartetAufAbschluss;
+    if (!s.ergebnisFertig) {
+        s.laufend = static_cast<int>(t.runden.size()) - 1;
+        // Parallele Finals: sonst stünden die Plätze des Kleinen Finales vor der
+        // Siegerehrung draußen.
+        while (s.laufend > 0 && istPlatzierungsrunde(t.runden.back())
+               && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(s.laufend) - 1]))
+            --s.laufend;
+    }
+    return s;
+}
+
+bool rundeEntschieden(const Turnier &t, const Freigabestand &s, int ri)
+{
+    return ri + 1 < static_cast<int>(t.runden.size()) || s.zustand == Turnierzustand::Abgeschlossen;
+}
+
+std::vector<int> nochImTurnier(const Turnier &t, int laufend)
+{
+    std::vector<int> nr;
+    for (int i = laufend; i >= 0 && i < static_cast<int>(t.runden.size()); ++i)
+        for (int n : t.runden[static_cast<std::size_t>(i)].startnummern)
+            if (std::find(nr.begin(), nr.end(), n) == nr.end())
+                nr.push_back(n);
+    return nr;
+}
+
+Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &regeln)
+{
+    std::vector<Rundenteilnahme> runden;
+    for (int i = 0; i <= laufend && i < static_cast<int>(t.runden.size()); ++i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        Rundenteilnahme x;
+        x.startnummern = r.startnummern;
+        if (i == laufend) {
+            x.startnummern = nochImTurnier(t, laufend);
+            x.kreuze.assign(x.startnummern.size(), 0);
+            runden.push_back(x);
+            break;
+        } else if (istPlatzierungsrunde(r)) {
+            // Plätze wie in der Endrundenanzeige (AJS: geteilter Platz als Mittelwert).
+            const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+            if (!e.auswertbar)
+                break;
+            x.endrunde = true;
+            for (const Endplatz &p : e.ergebnis.plaetze)
+                x.endplaetze.push_back(p.platz);
+        } else {
+            // Auswahlrunde: Rangschlüssel aus dem Baustein der Runde (kern/verfahren.h),
+            // Kreuzsumme bzw. AJS-Gesamtpunkte statt Kreuze (Annahme AJS-A9).
+            const Rundenergebnis e = werteRunde(t, r);
+            if (!e.auswertbar)
+                break;
+            x.richtung = e.richtung;
+            x.startnummern.clear();
+            for (std::size_t s = 0; s < e.starter.size(); ++s) { // Rückzug/DQ hinten wie im Gesamtergebnis
+                if (nieGestartet(t, r.startnummern[s]))
+                    continue;
+                x.startnummern.push_back(r.startnummern[s]);
+                x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
+            }
+        }
+        uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)
+        runden.push_back(x);
+    }
+    // Eine Disqualifikation in der offenen Runde ist noch nicht angesagt.
+    std::vector<int> dq = disqualifizierte(t);
+    const std::vector<int> offen = nochImTurnier(t, laufend);
+    dq.erase(std::remove_if(dq.begin(), dq.end(), [&](int nr) { return std::find(offen.begin(), offen.end(), nr) != offen.end(); }), dq.end());
+    return setzeGesamtergebnis(runden, dq, annahmen().endrundeDisqualifiziertBleibtLetzter,
+                               regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
+}
+
+} // namespace tz

@@ -1,4 +1,4 @@
-// TV-/Grafik-Export: nach jeder entschiedenen Runde schreibt das Programm für
+// TV-/Grafik-Export: nach jeder entschiedenen Runde und nach Korrekturen schreibt das Programm für
 // jedes Turnier CSV- (und XML-)Dateien in einen Ordner, aus dem eine Fernseh-
 // Grafik die aktuellen Stände liest. Geschrieben wird das
 // bestehende Dateiformat dieser Grafik, damit die Grafikseite unverändert
@@ -7,9 +7,13 @@
 // Erzeugte Dateien je Turnier, unter <ziel>/turnier-<id>/:
 //   current/data.csv     aktueller (Zwischen-)Stand
 //   overall/data.csv     Gesamtstand über alle Runden
-//   final/results.csv    Endergebnis (nur wenn die Endrunde auswertbar ist)
+//   final/results.csv    Endergebnis (erst nach „Turnier abschließen“)
 //   starters.csv         Startliste
 //   data.xml             dieselben Daten als XML (Couples/Heats)
+//
+// Freigabe wie bei den Webseiten (kern/freigabe.h): Bis zum Abschluss des
+// Turniers stehen die Paare der offenen Runde ohne Platz und score in data.csv,
+// final/results.csv fehlt. Wird ein Turnier wieder geöffnet, verschwindet sie.
 //
 // Spalten (komma-getrennt, UTF-8, LF):
 //   data.csv     : start number,rank,name,country,score
@@ -51,6 +55,7 @@ struct TvExportOptionen {
 struct TvExportPlan {
     QString zielordner;
     std::map<QString, QByteArray> dateien; // zu schreiben, relativ zum Zielordner
+    QStringList veraltet;                  // gehören zu einem überholten Stand: löschen, falls vorhanden
     QStringList fehler;
     QStringList hinweise;
 };

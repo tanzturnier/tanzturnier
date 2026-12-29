@@ -89,18 +89,6 @@ void merkeZurueckgezogen(const std::string &kennung, const QString &text);
 // Unterverzeichnis nach dem ersten Hochladen festhalten (UploadZugang::unterverzeichnis).
 void merkeUnterverzeichnis(const Veranstaltung &v);
 
-// TV-/Grafik-Export (src/tvexport): Zielordner je Veranstaltung, rechnerlokal
-// in QSettings (wie der HTML-Export; im Netzbetrieb exportiert nur ein Rechner).
-// Leer = kein automatischer TV-Export nach der Runde.
-QString tvExportOrdner(const Veranstaltung &v);
-void speichereTvExportOrdner(const Veranstaltung &v, const QString &ordner);
-
-// TV-/Grafik-Export (src/tvexport): Zielordner je Veranstaltung, rechnerlokal
-// in QSettings (wie der HTML-Export; im Netzbetrieb exportiert nur ein Rechner).
-// Leer = kein automatischer TV-Export nach der Runde.
-QString tvExportOrdner(const Veranstaltung &v);
-void speichereTvExportOrdner(const Veranstaltung &v, const QString &ordner);
-
 class LiveExport : public QObject {
     Q_OBJECT
 public:

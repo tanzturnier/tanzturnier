@@ -4290,7 +4290,16 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
         const bool vorrunde = anlegen() && istAuswahlrunde(d.runden.front()) && d.runden.front().zuQualifizieren == 4;
         a->losKnopf()->click();
         const bool gewertet = a->weiter();
-        a->fuelleZufaellig();
+        // Alle Wertungsrichter kreuzen dieselben vier Teams an. Zufällige Kreuze ergaben manchmal
+        // einen Gleichstand an der Grenze, dann kommen nicht genau vier weiter.
+        if (gewertet) {
+            Runde &r = const_cast<Veranstaltung &>(f.veranstaltung()).turniere.front().runden.front();
+            r.wertungen.assign(effektiveTaenze(d, r).size(), {});
+            for (auto &tanz : r.wertungen)
+                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                    tanz.emplace_back(effektiveWertungsrichter(d, r).size(), s < 4 ? 1 : 0);
+        }
+        a->fuelleZufaellig(); // vermerkt nur noch die vollen Zettel als vollständig
         const bool weiter = gewertet && a->weiter() && a->weiter() && d.runden.size() == 2 && d.runden.back().startnummern.size() == 4;
         pruefe(vorrunde && weiter, QStringLiteral("Runde stornieren: jetzt Vorrunde mit 4 Kreuzen, danach Endrunde mit 4 (%1)").arg(meldungen.join(u' ')));
         const bool zurueck = a->storniere() && d.runden.size() == 1 && d.ablauf.schritt == Ablaufschritt::Qualifikation && erfassteWertungen(d.runden.front()) > 0;

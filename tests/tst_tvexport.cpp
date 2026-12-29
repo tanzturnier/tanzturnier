@@ -2,7 +2,10 @@
 // Format der Sendergrafik, CSV-Maskierung, Ländernamen und das Schreiben auf die Platte.
 #include "tvexport/tvexport.h"
 
+#include "kern/ajs.h"
+#include "kern/freigabe.h"
 #include "kern/modell.h"
+#include "testregelwerk.h"
 
 #include <QByteArray>
 #include <QDir>
@@ -52,6 +55,66 @@ Veranstaltung beispiel()
     return v;
 }
 
+// Vorrunde mit fünf Paaren (1–5), Endrunde mit den drei besten. Alle Wertungen
+// liegen vor, das Turnier läuft noch: Platz 1 hat Nr. 3, dann 1, dann 2.
+Veranstaltung gewertet()
+{
+    Veranstaltung v;
+    v.titel = "Beispiel";
+    v.regelwerk.tso = "2027";
+    for (int i = 1; i <= 3; ++i)
+        v.wertungsrichter.push_back({i, std::string(1, char('A' + i - 1)), "WR " + std::to_string(i), {}, ""});
+    Turnier t;
+    t.id = 1;
+    t.titel = "Hgr. C Standard";
+    t.taenze = {"Tango"};
+    t.wertungsrichterIds = {1, 2, 3};
+    for (int i = 1; i <= 5; ++i) {
+        Starter s;
+        s.id = i;
+        s.partner = {"Paul" + std::to_string(i), "Probe", "", ""};
+        s.partnerin = {"Paula" + std::to_string(i), "Muster", "", ""};
+        s.verein.nation = "GER";
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = m.startnummer = i;
+        t.meldungen.push_back(m);
+    }
+    Runde vr;
+    vr.art = Rundenart::Vorrunde;
+    vr.startnummern = {1, 2, 3, 4, 5};
+    vr.zuQualifizieren = vr.schnitt = 3;
+    vr.wertungen = {{{1, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 0, 1}, {0, 0, 0}}};
+    vr.erfassteZettel = {1, 2, 3};
+    Runde er;
+    er.art = Rundenart::Endrunde;
+    er.startnummern = {1, 2, 3};
+    er.wertungen = {{{2, 2, 2}, {3, 3, 3}, {1, 1, 1}}};
+    er.erfassteZettel = {1, 2, 3};
+    t.runden = {vr, er};
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    v.turniere = {t};
+    return v;
+}
+
+QString inhalt(const TvExportPlan &p, const char *name)
+{
+    const auto it = p.dateien.find(QStringLiteral("turnier-1/") + QLatin1String(name));
+    return it == p.dateien.end() ? QString() : QString::fromUtf8(it->second);
+}
+
+// Platz und score je Startnummer aus data.csv/results.csv: "3:1.:…" → {3, "1|2.00"}.
+QMap<int, QString> stand(const QString &csv)
+{
+    QMap<int, QString> m;
+    const QStringList zeilen = csv.split(u'\n', Qt::SkipEmptyParts);
+    for (const QString &z : zeilen.mid(1)) {
+        const QStringList f = z.split(u',');
+        m.insert(f.value(0).toInt(), f.value(1) + u'|' + f.value(4));
+    }
+    return m;
+}
+
 QString ersteZeile(const QByteArray &inhalt)
 {
     return QString::fromUtf8(inhalt).section(u'\n', 0, 0);
@@ -66,6 +129,11 @@ private slots:
     void maskierungUndLand();
     void schreibenAufPlatte();
     void laendernamen();
+    void endergebnisErstNachAbschluss();
+    void wiederGeoeffnetLoeschtErgebnis();
+    void disqualifikationInDerOffenenRunde();
+    void hoffnungsrundeNenntNiemandAusgeschieden();
+    void absoluteWertungInPunkten();
 };
 
 void TstTvExport::dateienUndKoepfe()
@@ -119,6 +187,105 @@ void TstTvExport::laendernamen()
     QCOMPARE(landName(QStringLiteral("ITA")), QStringLiteral("Italy"));
     QCOMPARE(landName(QStringLiteral("XXX")), QStringLiteral("XXX")); // unbekannt: Code bleibt
     QCOMPARE(landName(QString()), QString());
+}
+
+// Die gewertete Endrunde darf bis „Turnier abschließen“ in keiner Datei zu sehen
+// sein: Alles sieht aus wie vor der ersten Wertung.
+void TstTvExport::endergebnisErstNachAbschluss()
+{
+    Veranstaltung v = gewertet();
+    const TvExportPlan fertig = planeTvExport(v, QStringLiteral("/ziel"));
+    const QMap<int, QString> erwartet{{1, "|"}, {2, "|"}, {3, "|"}, {4, "4|1.00"}, {5, "5|0.00"}};
+    QCOMPARE(stand(inhalt(fertig, "overall/data.csv")), erwartet);
+    QCOMPARE(stand(inhalt(fertig, "current/data.csv")), (QMap<int, QString>{{1, "|"}, {2, "|"}, {3, "|"}}));
+    QVERIFY(inhalt(fertig, "final/results.csv").isEmpty());
+
+    Veranstaltung vorher = v;
+    vorher.turniere[0].runden[1].wertungen = {{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}};
+    vorher.turniere[0].runden[1].erfassteZettel.clear();
+    QVERIFY(planeTvExport(vorher, QStringLiteral("/ziel")).dateien == fertig.dateien); // auch die Reihenfolge
+
+    schliesseTurnierAb(v.turniere[0], "2027-03-13T18:00");
+    const TvExportPlan ende = planeTvExport(v, QStringLiteral("/ziel"));
+    QCOMPARE(stand(inhalt(ende, "final/results.csv")), (QMap<int, QString>{{3, "1|1.00"}, {1, "2|2.00"}, {2, "3|3.00"}}));
+    QVERIFY(stand(inhalt(ende, "overall/data.csv")).value(3).startsWith(u'1'));
+}
+
+void TstTvExport::wiederGeoeffnetLoeschtErgebnis()
+{
+    Veranstaltung v = gewertet();
+    QTemporaryDir dir;
+    const QString ergebnis = dir.filePath(QStringLiteral("turnier-1/final/results.csv"));
+    const QString fremd = dir.filePath(QStringLiteral("turnier-1/final/eigenes.txt"));
+    schliesseTurnierAb(v.turniere[0], "2027-03-13T18:00");
+    QVERIFY(exportiereTv(v, dir.path()).ok);
+    QVERIFY(QFile::exists(ergebnis));
+    QFile f(fremd);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.close();
+
+    oeffneTurnierWieder(v.turniere[0], "2027-03-13T18:05", "Korrektur");
+    QVERIFY(exportiereTv(v, dir.path()).ok);
+    QVERIFY(!QFile::exists(ergebnis));
+    QVERIFY(QFile::exists(fremd));
+
+    // Alle Runden zurückgenommen: auch der aktuelle Stand gilt nicht mehr.
+    v.turniere[0].runden.clear();
+    QVERIFY(exportiereTv(v, dir.path()).ok);
+    QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("turnier-1/current/data.csv"))));
+    QVERIFY(QFile::exists(dir.filePath(QStringLiteral("turnier-1/starters.csv"))));
+}
+
+// Noch nicht angesagt: Das Paar steht da wie die anderen der offenen Runde.
+void TstTvExport::disqualifikationInDerOffenenRunde()
+{
+    Veranstaltung v = gewertet();
+    const auto vorher = planeTvExport(v, QStringLiteral("/ziel")).dateien;
+    Rundenausfall a;
+    a.startnummer = 1;
+    a.art = Ausfallart::Disqualifikation;
+    v.turniere[0].runden[1].ausfaelle = {a};
+    QVERIFY(planeTvExport(v, QStringLiteral("/ziel")).dateien == vorher);
+}
+
+// Steht erst die Hoffnungsrunde, tanzen darin nur die Schwächeren. Die Besten
+// sind nicht ausgeschieden.
+void TstTvExport::hoffnungsrundeNenntNiemandAusgeschieden()
+{
+    Veranstaltung v = gewertet();
+    Runde &zweite = v.turniere[0].runden[1];
+    zweite = {};
+    zweite.art = Rundenart::Zwischenrunde;
+    zweite.startnummern = {4, 5};
+    zweite.zuQualifizieren = 1;
+    QVERIFY(folgerundeOhneBeste(v.turniere[0], 0));
+    const TvExportPlan p = planeTvExport(v, QStringLiteral("/ziel"));
+    QCOMPARE(stand(inhalt(p, "overall/data.csv")), (QMap<int, QString>{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}}));
+    QCOMPARE(stand(inhalt(p, "current/data.csv")), (QMap<int, QString>{{4, "|"}, {5, "|"}}));
+    QCOMPARE(nochImTurnier(v.turniere[0], 0), (std::vector<int>{1, 2, 3, 4, 5})); // jede Nummer einmal
+}
+
+// Der Rangschlüssel hält Tausendstel, score nennt Punkte.
+void TstTvExport::absoluteWertungInPunkten()
+{
+    Veranstaltung v = gewertet();
+    Turnier &t = v.turniere[0];
+    Runde &vr = t.runden[0];
+    const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+    QVERIFY(wdsf && wdsf->regeln.ajs.vorhanden);
+    t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8};
+    vr.verfahren = Wertungsverfahren::Ajs;
+    vr.wertungen.clear();
+    vr.ajs.regeln = wdsf->regeln.ajs;
+    vr.ajs.toleranz = 120;
+    vr.ajs.gruppen = {{1, 2, 3, 4}, {5, 6, 7, 8}};
+    for (int nr = 1; nr <= 5; ++nr)
+        for (int id = 1; id <= 8; ++id)
+            setzeAjsWertung(vr.ajs, 0, nr, id, 900 - 50 * nr);
+    const AjsAuswertung e = werteAjsRunde(t, vr);
+    QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+    QCOMPARE(stand(inhalt(planeTvExport(v, QStringLiteral("/ziel")), "overall/data.csv")).value(4),
+             QStringLiteral("4|%1").arg(e.paare[3].gesamt / 1000.0, 0, 'f', 2));
 }
 
 QTEST_GUILESS_MAIN(TstTvExport)

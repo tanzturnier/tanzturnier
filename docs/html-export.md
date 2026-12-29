@@ -85,8 +85,10 @@ abgeschlossen, fällt aus.
 
 ## Freigabe: was wann erscheint
 
-Die Entscheidung, was veröffentlicht wird, steht an genau einer Stelle: in
-`Exporter` (`src/html/htmlexport.cpp`) – `lage()` bestimmt je Turnier Zustand,
+Wann eine Runde entschieden und das Ergebnis frei ist, steht in
+`src/kern/freigabe.h`; der TV-Export (`src/tvexport`) hält sich an dieselben
+Regeln. Was die Seiten daraus machen, entscheidet `Exporter`
+(`src/html/htmlexport.cpp`) – `lage()` bestimmt je Turnier Zustand,
 Phase und ob es eine Seite gibt (`zwischenstaende`, ausgefallene), `zeigt()`
 prüft die Phasen-Schalter, `endrundentabelleZeigen()` die Wertungstabelle (nicht
 vor dem Ende, nie bei AJS), und die Seitenfunktionen halten Runden in der

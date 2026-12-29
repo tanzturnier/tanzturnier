@@ -42,6 +42,7 @@ add_library(kern STATIC
     schnappschuss.h phasenstand.h phasenstand.cpp
     testmodus.h testmodus.cpp
     eingabemaske.h eingabemaske.cpp
+    freigabe.h freigabe.cpp
 )
 tz_vorkompiliert(kern STD)
 if(MSVC)

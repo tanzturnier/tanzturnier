@@ -59,6 +59,7 @@ class AssistentAnbindung;
 class DiagnoseAnbindung;
 class Netzbetrieb;
 class LiveExport;
+class TvLiveExport;
 class OnlineSender;
 struct GesicherteEingabe;
 
@@ -397,6 +398,7 @@ private:
     QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü
     void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
+    TvLiveExport *m_tvExport = nullptr; // Dateien für die Fernsehgrafik, ebenso
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;

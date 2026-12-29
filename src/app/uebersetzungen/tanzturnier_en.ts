@@ -15642,10 +15642,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
     </message>
     <message>
-        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
-        <translation>TV graphics export failed: %1</translation>
-    </message>
-    <message>
         <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
         <translation>Set TV &amp;graphics export folder …</translation>
     </message>
@@ -15660,6 +15656,14 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
         <translation>TV graphics export folder set: %1</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export ausschalten</source>
+        <translation>Turn Off TV Graphics Export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export ausgeschaltet. Die vorhandenen Dateien bleiben liegen.</source>
+        <translation>TV graphics export turned off. The existing files stay in place.</translation>
     </message>
     <message>
         <source>Andere Datei</source>
@@ -22640,6 +22644,17 @@ Reason for the competition report:</translation>
     <message>
         <source>Die errechnete Kombination „%1“ entfällt.</source>
         <translation>The calculated combined result “%1” is dropped.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::TvLiveExport</name>
+    <message>
+        <source>TV-Grafik-Export läuft wieder.</source>
+        <translation>TV graphics export is working again.</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen, das Programm versucht es weiter: %1</source>
+        <translation>TV graphics export failed, the program keeps trying: %1</translation>
     </message>
 </context>
 <context>

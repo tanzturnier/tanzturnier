@@ -1,7 +1,11 @@
 #include "tvexport/tvexport.h"
 
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 
 #include <QDir>
@@ -63,6 +67,14 @@ QString rangText(const Platzbereich &p)
     return p.ohnePlatz() ? QString() : QString::number(p.von);
 }
 
+// Kreuzsumme, bei absoluter Wertung Punkte (der Rangschlüssel hält Tausendstel).
+double scoreWert(const Turnier &t, const Ergebniszeile &z)
+{
+    const bool ajs = z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t.runden.size())
+                     && istAjsRunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
+    return ajs ? z.kreuze / 1000.0 : static_cast<double>(z.kreuze);
+}
+
 // Dateiinhalt für data.csv/results.csv aus Ergebniszeilen bauen. `mitQual`
 // erzeugt zusätzlich die Spalte qual (results.csv).
 QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
@@ -78,7 +90,7 @@ QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
           << rangText(z.platz)
           << name(v, t, z.startnummer)
           << land(v, t, z.startnummer, o.land)
-          << score(static_cast<double>(z.kreuze), z.kreuze >= 0);
+          << score(scoreWert(t, z), z.kreuze >= 0);
         if (mitQual)
             f << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
         s += zeile(f);
@@ -163,11 +175,36 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
     return s.toUtf8();
 }
 
+// Was hinaus darf (kern/freigabe.h): das Endergebnis erst nach dem Abschluss.
+// Wer noch im Turnier ist, steht ohne Platz und Punkte vorn, nach Startnummer.
+Gesamtergebnis freigegebenerStand(const Veranstaltung &v, const Turnier &t, const Freigabestand &stand)
+{
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    if (stand.laufend < 0)
+        return gesamtergebnisImTurnier(t, regeln);
+    int offen = stand.laufend;
+    // Ist erst die Hoffnungsrunde oder das Kleine Finale angelegt, stünden die
+    // Besten als ausgeschieden da: die Runde davor gilt dann noch als offen.
+    while (offen > 0 && folgerundeOhneBeste(t, offen - 1))
+        --offen;
+    Gesamtergebnis g = zwischenergebnis(t, offen, regeln);
+    const std::vector<int> imTurnier = nochImTurnier(t, offen);
+    const auto dabei = [&](const Ergebniszeile &z) { return std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end(); };
+    const auto rest = std::stable_partition(g.zeilen.begin(), g.zeilen.end(), dabei);
+    std::sort(g.zeilen.begin(), rest, [](const Ergebniszeile &a, const Ergebniszeile &b) { return a.startnummer < b.startnummer; });
+    for (auto z = g.zeilen.begin(); z != rest; ++z) {
+        z->platz = {};
+        z->kreuze = -1;
+    }
+    return g;
+}
+
 void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o,
                   TvExportPlan &plan)
 {
     const QString basis = QStringLiteral("turnier-%1/").arg(t.id);
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+    const Freigabestand stand = freigabestand(t);
+    const Gesamtergebnis g = freigegebenerStand(v, t, stand);
 
     // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
@@ -180,14 +217,19 @@ void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOption
                 aktuell.push_back(z);
         plan.dateien[basis + QStringLiteral("current/data.csv")] = standDatei(v, t, aktuell, o, false);
 
-        const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte);
-        if (e.auswertbar)
-            plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
+        if (stand.ergebnisFertig)
+            if (const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte); e.auswertbar)
+                plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
     }
 
     plan.dateien[basis + QStringLiteral("starters.csv")] = starterDatei(v, t, o);
     if (o.xml)
         plan.dateien[basis + QStringLiteral("data.xml")] = xmlDatei(v, t);
+
+    // Nach „Zurück“ oder „Turnier wieder öffnen“ darf der alte Stand nicht liegen bleiben.
+    for (const char *name : {"final/results.csv", "current/data.csv", "data.xml"})
+        if (const QString datei = basis + QLatin1String(name); !plan.dateien.contains(datei))
+            plan.veraltet << datei;
 }
 
 } // namespace
@@ -219,6 +261,11 @@ TvExportErgebnis schreibeTvExport(const TvExportPlan &plan)
     if (!basis.exists() && !QDir().mkpath(plan.zielordner)) {
         erg.fehler << QStringLiteral("Zielordner lässt sich nicht anlegen: %1").arg(plan.zielordner);
         return erg;
+    }
+    for (const QString &name : plan.veraltet) { // zuerst: ein überholtes Ergebnis soll am schnellsten weg
+        const QString pfad = basis.filePath(name);
+        if (QFile::exists(pfad) && !QFile::remove(pfad))
+            erg.fehler << QStringLiteral("Veraltete Datei lässt sich nicht löschen: %1").arg(pfad);
     }
     for (const auto &[name, inhalt] : plan.dateien) {
         const QString pfad = basis.filePath(name);
