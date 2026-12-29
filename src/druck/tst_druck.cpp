@@ -730,11 +730,11 @@ private slots:
         }
         // 4 Ergebnislisten + Turnierbericht, Startliste mit Ergebnis, Wertungstabelle
         // gesamt, Qualifikationsübersicht, Deckblatt, Urkunden, Startnummern,
-        // Stichrunden-Zettel und -Wertung, AJS-Zettel, -Ergebnis und -Einzelwertungen
+        // Stichrunden-Zettel und -Wertung, AJS-Zettel, -Ergebnis, -Einzelwertungen und -Abweichungen
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
         // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
-        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 24);
+        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 27);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 13);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan, errechnete Kombination
     }
@@ -783,12 +783,16 @@ private slots:
                 QVERIFY(grund(l, -1).contains(QStringLiteral("keine Stichrunde")));
                 continue;
             }
-            if (l == Liste::AjsZettel || l == Liste::AjsErgebnis || l == Liste::AjsEinzelwertungen) {
+            if (l == Liste::AjsZettel || l == Liste::AjsErgebnis || l == Liste::AjsEinzelwertungen || l == Liste::AjsAbweichungen) {
                 QVERIFY(grund(l, -1).contains(QStringLiteral("absoluter Wertung")));
                 continue;
             }
             if (l == Liste::WdsfPruefsummen) {
                 QVERIFY(grund(l, -1).contains(QStringLiteral("nur bei WDSF-Turnieren")));
+                continue;
+            }
+            if (l == Liste::DigiAbgleich) { // hier alles vom Papier; geprüft in tst_digilisten
+                QVERIFY(grund(l, -1).contains(QStringLiteral("digital abgegeben")));
                 continue;
             }
             QVERIFY2(grund(l, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1)));
