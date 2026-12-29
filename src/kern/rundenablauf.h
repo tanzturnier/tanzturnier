@@ -38,8 +38,14 @@ bool wdsfPlanIstVorschlag(const Turnier &t, int paare, const Regelwerk &regeln);
 // Vorgeschlagene Rundenfolge für `paare` Paare in der ersten Runde.
 // Leer bei weniger als 2 Paaren (6.5.1.1) und bei mehr als 192 Paaren
 // (die Kreuzvorgabetabelle 6.5.4.6 endet dort) oder ohne Rundentabelle im Regelwerk.
+// `turnierart`: Höchstzahl der Runden (6.5.1.2, Kombination vier); dann folgt auf
+// die Zwischenrunden der Tabelle gleich die Endrunde.
 std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
-                                                 const Regelwerk &regeln);
+                                                 const Regelwerk &regeln, const std::string &turnierart = {});
+// Größte Paarzahl, für die der Verband eine Kreuzvorgabe nennt (ohne Annahmen); 0 = keine Tabelle.
+int groessteTabellenzahl(const Regelwerk &regeln);
+// Wo die TSO für diese Paarzahl schweigt oder sich widerspricht (für die Prüfung vor dem Start).
+std::vector<std::string> rundenfolgeHinweise(const Turnier &t, int paare, const Regelwerk &regeln);
 bool istWdsfOpenPaarturnier(const Turnier &t); // Open/International Open, Standard oder Latein
 bool istTenDance(const Turnier &t);
 // Läuft das Turnier nach dem WDSF Competition Management (Rundentabelle,
@@ -47,6 +53,13 @@ bool istTenDance(const Turnier &t);
 // Paarturniere und Ten Dance nach wdsfTabelle, wenn die Fassung sie hat.
 bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln);
 bool istWdsfMeisterschaftOderCup(const Turnier &t); // ohne Ranglistenturniere
+// Form, deren Ablauf eine Turnierform teilt: „WDSF Open WM“ und „WDSF PD WM“ wie „WDSF WM“,
+// „WDSF PD Open“ wie „WDSF Open“. Alle übrigen unverändert.
+std::string wdsfGrundform(const std::string &turnierform);
+// Tänze der Runde `ri` nach Rules E.8.1.1: ab 61 Paaren im Turnier vier statt fünf Tänze, der
+// ausgelassene wechselt von Runde zu Runde, ab der 48er-Runde wieder alle. Leer: alle Tänze.
+// Welcher Tanz ausfällt, sagt die Regel nicht: vorbelegt von hinten nach vorn, änderbar.
+std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln);
 // Rundenfolge dazu; leer, wenn die Tabelle für die Paarzahl nichts sagt.
 std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe

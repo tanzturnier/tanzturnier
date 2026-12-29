@@ -1,5 +1,6 @@
 #include "einstellungsseiten.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
@@ -163,6 +164,7 @@ void TurniereSeite::fuelle()
 {
     const int vorher = gewaehlt();
     const Veranstaltung &v = *m_k.v;
+    const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(v.turniere.size()));
     for (int z = 0; z < m_tabelle->rowCount(); ++z) {
         const Turnier &t = v.turniere[static_cast<size_t>(z)];
@@ -537,6 +539,7 @@ void PanelSeite::fuelleMitglieder()
     m_rechts->setEnabled(p != nullptr);
     m_fuellt = true;
     const auto &pool = m_k.v->wertungsrichter;
+    const Tabellenaufbau aufbau(m_mitglieder);
     m_mitglieder->setRowCount(static_cast<int>(pool.size()));
     int drin = 0;
     for (int z = 0; z < m_mitglieder->rowCount(); ++z) {

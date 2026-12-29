@@ -1,15 +1,21 @@
 // Selbsttest-Schritt Ligatabelle (Turnier → „Ligatabelle …“): zwei Veranstaltungsdateien,
 // ein Turnier von Hand, Zuordnung, Gleichstand, Speichern und Laden, Druck.
 // Formationen und Vereine ERFUNDEN.
+#include "ablaufseite.h"
 #include "hauptfenster.h"
 #include "ligafenster.h"
+#include "runden.h"
 #include "daten/speicher.h"
 #include "druck/druck.h"
 #include "kern/ablauf.h"
+#include "kern/engine.h"
+#include "kern/stichrunde.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QFile>
+#include <QLabel>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTextEdit>
@@ -64,11 +70,83 @@ Veranstaltung ligatag(const std::string &ort, const std::string &datum, const st
     return v;
 }
 
+// Relegation bei der DM (TSO I 21.3, 24.5): Eingabe unter „Sonderfall …“, Platzierungsrunde, Stand auf der Ergebnisseite.
+void relegationSelbsttest(const std::function<void(bool, const QString &)> &pruefe)
+{
+    Veranstaltung v = ligatag("Bremen", "2027-05-08", {1, 2, 3, 4, 5}, false);
+    Turnier &t = v.turniere[0];
+    t.turnierform = "DM";
+    t.startklasse.clear();
+    for (int i = 6; i <= 12; ++i) {
+        Starter s = v.starter[0];
+        s.id = i;
+        s.teamname = "Formation " + std::to_string(i);
+        v.starter.push_back(s);
+        Meldung m = t.meldungen[0];
+        m.starterId = m.startnummer = i;
+        t.meldungen.push_back(m);
+    }
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    Kontext k;
+    k.v = &v;
+    k.regelwerk = &rw;
+    int geaendert = 0;
+    k.geaendert = [&geaendert] { ++geaendert; };
+    RundenSeite runden(k);
+    AblaufSeite seite(k, &runden);
+    QString meldung, eingabe = QStringLiteral("3, 7, 9, 99");
+    seite.setzeMeldung([&meldung](const QString &, const QString &x) { meldung = x; });
+    seite.setzeRueckfrage([](const QString &, const QString &) { return true; });
+    seite.setzeTexteingabe([&eingabe](const QString &, const QString &) { return eingabe; });
+    seite.zeige(0);
+    const bool sichtbar = seite.relegationAktion()->isVisible();
+    seite.relegationAktion()->trigger();
+    const bool abgelehnt = meldung.contains(QStringLiteral("99")) && t.relegation.empty() && geaendert == 0;
+    eingabe = QStringLiteral("9, 3,7, 9 12");
+    seite.relegationAktion()->trigger();
+    pruefe(sichtbar && abgelehnt && t.relegation == std::vector<int>{3, 7, 9, 12} && geaendert > 0,
+           QStringLiteral("Relegation: fremde Nummer abgewiesen, Teilnehmer eingetragen"));
+
+    std::string fehler;
+    bool ok = legeErsteRundeAn(t, true, rw, &fehler);
+    const int kreuze[] = {5, 5, 5, 5, 5, 5, 2, 2, 2, 1, 1, 0};
+    for (std::size_t s = 0; ok && s < 12; ++s)
+        for (std::size_t w = 0; w < 5; ++w)
+            t.runden[0].wertungen[0][s][w] = static_cast<int>(w) < kreuze[s];
+    ok = ok && legeNaechsteRundeAn(t, 0, 6, zielFuerSchnitt(t, 0, 6, rw), rw, &fehler);
+    for (std::size_t s = 0; ok && s < 6; ++s)
+        t.runden[1].wertungen[0][s].assign(5, static_cast<int>(s) + 1);
+    t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.ablauf.runde = 1;
+    seite.zeige(0);
+    const bool knopf = seite.meisterschaftsStichKnopf()->isVisibleTo(&seite) && seite.meisterschaftsStichKnopf()->isEnabled();
+    const QString text = seite.meisterschaftsStichKnopf()->text();
+    if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, rw); ok && a.moeglich)
+        ok = legeStichrundeAn(t, a, "2027-05-08T21:00:00", "TL", rw, &fehler);
+    if (!t.stichrunden.empty())
+        t.stichrunden[0].wertungen = {{{3, 3, 3, 3, 3}, {2, 2, 2, 2, 2}, {1, 1, 1, 1, 1}}};
+    seite.zeige(0);
+    const QString stand = seite.stichrundenStand()->text();
+    pruefe(ok && knopf && text == AblaufSeite::tr("Platzierungsrunde zur Relegation …") && stand.contains(QStringLiteral("3, 12"))
+               && !seite.relegationAktion()->isVisible(),
+           QStringLiteral("Relegation: Platzierungsrunde angeboten, Startplätze auf der Ergebnisseite (%1; %2)").arg(text, stand));
+
+    // Ligaturnier: Platzziffern auf der Ergebnisseite (I 22)
+    v = ligatag("Bremen", "2027-05-08", {1, 2, 3, 4, 5});
+    v.turniere[0].ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+    v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+    seite.zeige(0);
+    pruefe(seite.stichrundenStand()->text().contains(AblaufSeite::tr("Nr. %1: %2").arg(5).arg(QStringLiteral("5"))) && !seite.relegationAktion()->isVisible(),
+           QStringLiteral("Ligaturnier: Platzziffern auf der Ergebnisseite (%1)").arg(seite.stichrundenStand()->text()));
+}
+
 } // namespace
 
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe)
 {
+    relegationSelbsttest(pruefe);
     QAction *aktion = nullptr;
     for (QAction *a : f.findChildren<QAction *>())
         if (a->text().remove(QLatin1Char('&')) == LigaFenster::tr("Ligatabelle") + QStringLiteral(" …"))

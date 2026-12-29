@@ -344,6 +344,14 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         d.abschnitte << trick;
     }
 
+    // Relegation bei der Deutschen Meisterschaft (TSO I 21.3, 24.5): steht nicht im Ergebnis.
+    if (const std::string x = relegationsstand(t, regelnDesTurniers(v, t)); !x.empty()) {
+        Abschnitt a;
+        a.ueberschrift = tx("Relegation");
+        a.kopfzeilen << kernsatz(q(x));
+        d.abschnitte << a;
+    }
+
     // Stichrunden (kern/stichrunde.h): Anlass, Ergebnis, Entscheidung.
     if (!t.stichrunden.empty()) {
         Abschnitt stich;
@@ -354,7 +362,10 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             for (int n : st.startnummern)
                 nr << QString::number(n);
             const QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
-            stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins ? tx("Platz 1 (Gleichstand nach Skating)")
+            stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins
+                                      ? (st.platzVon > 1 ? tx("Stichrunde um Platz %1").arg(st.platzVon) : tx("Platz 1 (Gleichstand nach Skating)"))
+                                  : st.zweck == Stichrundenzweck::Qualifikation ? tx("Platzierungsrunde zur Qualifikation")
+                                  : st.zweck == Stichrundenzweck::Relegation    ? tx("Platzierungsrunde zur Relegation")
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
                                   !erg.isEmpty()                 ? erg

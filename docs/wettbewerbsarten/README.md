@@ -19,8 +19,10 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | Kombiniertes Turnier – **umgesetzt** | F I 6.1/6.2, 7.1.10 | gemeinsam tanzen, getrennte Teilergebnisse | Auswertung unverändert | Regeln als Daten (`regeln.kombiniert`), Verknüpfung im Schritt „Prüfung“, Teillisten in Druck/HTML, ESV `kombiniertMit`/`platzTurnier` | dto.; annahmen-paket1.md AP1.20–AP1.27, `src/kern/kombiniert.*` |
 | Doppelstart – **umgesetzt** | F I 5.3, Anhang 6 | Auswertung unverändert | – | Startmatrix als Daten (`regeln.doppelstart`), Prüfung als Hinweis, Ist-Einstufung im ESV-Export | dto.; annahmen-paket1.md AP1.11–AP1.19, `src/kern/doppelstart.*` |
 | Basic Kombination (Pilot) | Anhang | getanzt = 10/8 Tänze; errechnet = neues Verfahren | Mehrtanzauswertung | errechnete Kombination (F I 6.8.3.2 umgesetzt, C-Klasse mit angehängter D-Liste fehlt) | dto. |
-| WDSF ShowDance | Rules H | AJS alle Runden, 4 Kriterien, CP ×1,5, feste Rundentabelle | AJS-Kern, Gewichtung | 4 Werte je WR, 1 Darbietung, Tabelle H.17.2 | wdsf-showdance-pd.md |
-| WDSF Professional Division | **fehlt** | – | – | – | wdsf-showdance-pd.md |
+| WDSF ShowDance – **umgesetzt** | Rules H | AJS alle Runden, 4 Kriterien, CP ×1,5, feste Rundentabelle | AJS-Kern, Gewichtung | 4 Werte je WR, 1 Darbietung, Tabelle H.17.2 | wdsf-showdance-pd.md |
+| WDSF Professional Division – **umgesetzt** | PD Supplementary Rules | wie Paare | Ablauf und Auswertung unverändert | Turnierformen, Altersgruppen | wdsf-weitere-disziplinen.md |
+| WDSF Team Match, Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Smooth – **umgesetzt** | Rules G, K, L, M, N, Zusatzregeln | Notensumme, AJS 3.0 mit einer Gruppe, Skating | AJS-Kern, Abläufe | bis fünf Werte je Wertungsrichter | wdsf-weitere-disziplinen.md |
+| WDSF Breaking, Hip Hop Freestyle, Flamenco Duo und Triple Dance | nur teilweise | Battles mit K.-o., Flamenco mit zwei oder drei Tänzen | – | – | wdsf-weitere-disziplinen.md |
 | Rollstuhltanz (RT-TSO DBS) | **fehlt** | – | – | – | – |
 | New Vogue | **fehlt** (TSO nennt es nur) | – | – | – | – |
 

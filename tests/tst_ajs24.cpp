@@ -26,6 +26,7 @@ QByteArray inhalt(const QString &pfad)
     return f.readAll();
 }
 QByteArray neu() { return inhalt(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json")); }
+QByteArray revision9() { return inhalt(QStringLiteral(TZ_REVISION9)); }
 QByteArray revision8() { return inhalt(QStringLiteral(TZ_REVISION8)); }
 
 const Regelwerk &wdsf()
@@ -104,6 +105,34 @@ QJsonObject ohne(QJsonObject o, const QStringList &felder)
     return o;
 }
 
+// Alles aus `a` steht unverändert in `n`; hinzukommen darf etwas. Listen behalten ihre Reihenfolge. Leer = in Ordnung.
+QString geaendert(const QJsonValue &a, const QJsonValue &n, const QString &pfad)
+{
+    static const QStringList texte{QStringLiteral("kommentar"), QStringLiteral("hinweis"), QStringLiteral("quelle"), QStringLiteral("bezeichnung"), QStringLiteral("revision"), QStringLiteral("offen")};
+    if (a.isObject() && n.isObject()) {
+        const QJsonObject ao = a.toObject(), no = n.toObject();
+        for (auto i = ao.begin(); i != ao.end(); ++i)
+            if (!texte.contains(i.key()))
+                if (const QString f = geaendert(i.value(), no.value(i.key()), pfad + u'.' + i.key()); !f.isEmpty())
+                    return f;
+        return {};
+    }
+    if (a.isArray() && n.isArray()) {
+        const QJsonArray al = a.toArray(), nl = n.toArray();
+        qsizetype j = 0;
+        for (qsizetype i = 0; i < al.size(); ++i, ++j) {
+            if (pfad.endsWith(QLatin1String(".startgruppen"))) // nur zur Auswahl, ohne Reihenfolge
+                j = 0;
+            while (j < nl.size() && !geaendert(al[i], nl[j], pfad).isEmpty())
+                ++j;
+            if (j >= nl.size())
+                return QStringLiteral("%1[%2]").arg(pfad).arg(i);
+        }
+        return {};
+    }
+    return a == n ? QString() : pfad;
+}
+
 } // namespace
 
 class TstAjs24 : public QObject
@@ -139,10 +168,19 @@ private slots:
         QVERIFY(!leseAjsRegeln(falsch, zurueck, &f));
     }
 
-    // Die neue Revision ändert nur AJS und die Zahl der Wertungsrichter; AJS 3.0 steht unverändert daneben.
+    // Revision 10 ergänzt nur: Abläufe, Wertungen, Arten und Rundenregeln der Revision 9 stehen unverändert darin.
+    void revision10ErgaenztNur()
+    {
+        const QJsonValue a = QJsonDocument::fromJson(revision9()).object(), n = QJsonDocument::fromJson(neu()).object();
+        QCOMPARE(a["revision"].toInt(), 9);
+        QCOMPARE(geaendert(a, n, QStringLiteral("regelwerk")), QString());
+        QVERIFY(!geaendert(n, a, QStringLiteral("regelwerk")).isEmpty()); // die Prüfung findet Unterschiede
+    }
+
+    // Revision 9 ändert nur AJS und die Zahl der Wertungsrichter; AJS 3.0 steht unverändert daneben.
     void revisionAendertNurAjs()
     {
-        const QJsonObject n = QJsonDocument::fromJson(neu()).object(), a = QJsonDocument::fromJson(revision8()).object();
+        const QJsonObject n = QJsonDocument::fromJson(revision9()).object(), a = QJsonDocument::fromJson(revision8()).object();
         const QJsonObject nr = n["regeln"].toObject(), ar = a["regeln"].toObject();
         QCOMPARE(nr["ajsWeitere"].toArray().size(), 1);
         QCOMPARE(nr["ajsWeitere"].toArray().first().toObject(), ar["ajs"].toObject());

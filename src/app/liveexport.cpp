@@ -34,6 +34,7 @@ QString praefix(const Veranstaltung &v) { return praefix(v.kennung); }
 constexpr int kRuhe = 20 * 1000;        // nach der letzten Änderung
 constexpr int kNeuversuch = 60 * 1000;  // erster Neuversuch, danach länger
 constexpr int kNeuversuchMax = 10 * 60 * 1000;
+constexpr int kNurBeiAenderung = -1; // Warteschlange: erst vergleichen, dann exportieren
 
 HtmlExportOptionen optionenFuerAlles(HtmlExportOptionen o)
 {
@@ -363,32 +364,57 @@ bool LiveExport::aktualisiere(bool nurBeiAenderung)
     const auto e = ladeExportEinstellungen(m_v);
     if (!e || e->ordner.trimmed().isEmpty() || (nurBeiAenderung && (!e->live || andereDatei())))
         return false;
-    QByteArray abdruck;
-    if (nurBeiAenderung) {
-        // Abdruck aller Seiten mit festem Zeitstempel: nur ein geänderter Inhalt zählt.
-        HtmlExportOptionen o = optionenFuerAlles(e->optionen);
-        o.nurGeaenderte = false;
-        o.zeitstempel = QDateTime(QDate(2000, 1, 1), QTime(0, 0));
+    if (!nurBeiAenderung)
+        return ausloesen(0);
+    if (m_laeuft || m_pause)
+        merkeVor(kNurBeiAenderung);
+    else
+        pruefe(*e);
+    return true;
+}
+
+// Abdruck aller Seiten mit festem Zeitstempel: nur ein geänderter Inhalt zählt.
+void LiveExport::pruefe(const ExportEinstellungen &e)
+{
+    HtmlExportOptionen o = optionenFuerAlles(e.optionen);
+    o.nurGeaenderte = false;
+    o.zeitstempel = QDateTime(QDate(2000, 1, 1), QTime(0, 0));
+    // Auch ein anderes Ziel ist eine Änderung (Hochladen eben eingeschaltet, neuer Server).
+    const UploadZugang &z = e.upload;
+    const QString ziel = e.ordner + QLatin1Char('|')
+                         + (e.hochladen ? z.konto() + QLatin1Char('|') + uploadZielverzeichnis(z, QString::fromStdString(m_v.titel)) : QString());
+    m_laeuft = m_prueft = true;
+    m_pool.start([this, lauf = ++m_pruefung, stand = std::make_shared<const Veranstaltung>(m_v), ordner = e.ordner, o, ziel] {
         QCryptographicHash h(QCryptographicHash::Sha256);
-        for (const auto &[name, inhalt] : planeHtmlExport(m_v, e->ordner, o).dateien) {
+        for (const auto &[name, inhalt] : planeHtmlExport(*stand, ordner, o).dateien) {
             h.addData(name.toUtf8());
             h.addData(inhalt);
         }
-        // Auch ein anderes Ziel ist eine Änderung (Hochladen eben eingeschaltet, neuer Server).
-        const UploadZugang &z = e->upload;
-        h.addData((e->ordner + QLatin1Char('|') + (e->hochladen ? z.konto() + QLatin1Char('|')
-                                                                      + uploadZielverzeichnis(z, QString::fromStdString(m_v.titel))
-                                                                : QString()))
-                      .toUtf8());
-        abdruck = h.result();
-        if (abdruck == m_abdruck && m_abdruckKennung == m_v.kennung)
-            return false;
+        h.addData(ziel.toUtf8());
+        QMetaObject::invokeMethod(
+            this, [this, lauf, stand, abdruck = h.result()] { geprueft(lauf, stand, abdruck); }, Qt::QueuedConnection);
+    });
+}
+
+void LiveExport::geprueft(int lauf, const Stand &stand, const QByteArray &abdruck)
+{
+    m_laeuft = m_prueft = false;
+    const auto e = ladeExportEinstellungen(m_v);
+    // Inzwischen verworfen, andere Veranstaltung geöffnet oder ausgeschaltet?
+    const bool gilt = lauf == m_pruefung && stand->kennung == m_v.kennung && e && e->live && !e->ordner.trimmed().isEmpty() && !andereDatei();
+    if (gilt && m_pause) {
+        merkeVor(kNurBeiAenderung); // die Einstellungen können sich gerade ändern: danach neu vergleichen
+    } else if (gilt && (abdruck != m_abdruck || m_abdruckKennung != stand->kennung)) {
+        uebernimmDatei();
+        // Genau der verglichene Stand geht hinaus. Ein neuerer passte nicht zum
+        // Abdruck: Nähme jemand die Änderung zurück, bliebe sie im Netz.
+        starte(0, *e, stand);
+        m_abdruck = abdruck;
+        m_abdruckKennung = stand->kennung;
+        return;
     }
-    if (!ausloesen(0))
-        return false;
-    m_abdruck = abdruck; // nach ausloesen(): das verwirft den bisherigen
-    m_abdruckKennung = m_v.kennung;
-    return true;
+    if (!m_pause)
+        naechsterAusSchlange();
 }
 
 LiveExport::~LiveExport()
@@ -414,31 +440,37 @@ bool LiveExport::ausloesen(int turnierId)
     m_abdruck.clear();
     if (!andereDatei())
         uebernimmDatei();
-    if (m_laeuft || m_pause) {
-        const std::pair<std::string, int> eintrag{m_v.kennung, turnierId};
-        if (std::find(m_warteschlange.begin(), m_warteschlange.end(), eintrag) == m_warteschlange.end())
-            m_warteschlange.push_back(eintrag);
-        return true;
-    }
-    // Inhalte hier erzeugen (Modell, Kern-Kataloge), nur das Schreiben im Arbeits-Thread.
-    // Der Plan liest das Verzeichnis des Zielordners; deshalb erst planen, wenn
-    // der vorige Schreibvorgang fertig ist.
-    HtmlExportPlan plan = planeHtmlExport(m_v, e->ordner, turnierId ? liveExportOptionen(e->optionen, turnierId) : optionenFuerAlles(e->optionen));
+    if (m_laeuft || m_pause)
+        merkeVor(turnierId);
+    else
+        starte(turnierId, *e, std::make_shared<const Veranstaltung>(m_v));
+    return true;
+}
+
+void LiveExport::merkeVor(int turnierId)
+{
+    const std::pair<std::string, int> eintrag{m_v.kennung, turnierId};
+    if (std::find(m_warteschlange.begin(), m_warteschlange.end(), eintrag) == m_warteschlange.end())
+        m_warteschlange.push_back(eintrag);
+}
+
+void LiveExport::starte(int turnierId, const ExportEinstellungen &e, Stand stand)
+{
     m_laeuft = true;
     m_neuversuch.stop();
     emit gestartet(turnierId);
-    const QString ordner = e->ordner;
-    const std::string kennung = m_v.kennung;
-    std::shared_ptr<ExportZiel> ziel = exportZiel(m_v, *e);
+    std::shared_ptr<ExportZiel> ziel = exportZiel(*stand, e);
     m_aktiv = ziel;
-    m_pool.start([this, ziel, plan = std::move(plan), kennung, turnierId, ordner] {
-        const HtmlExportErgebnis erg = ziel->uebernimm(plan);
+    // Der Plan liest das Verzeichnis des Zielordners; der vorige Schreibvorgang
+    // ist fertig, denn es läuft immer nur einer.
+    m_pool.start([this, ziel, stand = std::move(stand), turnierId, ordner = e.ordner,
+                  o = turnierId ? liveExportOptionen(e.optionen, turnierId) : optionenFuerAlles(e.optionen)] {
+        const HtmlExportErgebnis erg = ziel->uebernimm(planeHtmlExport(*stand, ordner, o));
         QMetaObject::invokeMethod(
-            this, [this, kennung, turnierId, ordner, erg] { abgeschlossen(kennung, turnierId, ordner, erg); },
+            this, [this, kennung = stand->kennung, turnierId, ordner, erg] { abgeschlossen(kennung, turnierId, ordner, erg); },
             Qt::QueuedConnection);
     });
     emit zustandGeaendert();
-    return true;
 }
 
 void LiveExport::warte() { m_pool.waitForDone(); }
@@ -447,6 +479,11 @@ void LiveExport::abbrechen()
 {
     if (m_aktiv)
         m_aktiv->abbrechen();
+    if (m_prueft) { // noch nichts geschrieben: gar nicht erst anfangen
+        ++m_pruefung;
+        const auto e = ladeExportEinstellungen(m_v);
+        m_hochladenGescheitert = e && e->hochladen; // im Netz steht womöglich ein alter Stand
+    }
 }
 
 void LiveExport::warteBedienbar(QWidget *eltern)
@@ -458,6 +495,7 @@ void LiveExport::warteBedienbar(QWidget *eltern)
 void LiveExport::verwirf()
 {
     m_warteschlange.clear();
+    ++m_pruefung;
     m_takt.stop();
     m_neuversuch.stop();
     m_fehlversuche = 0;
@@ -521,7 +559,7 @@ void LiveExport::naechsterAusSchlange()
     while (!m_warteschlange.empty()) {
         const auto [kennung, naechster] = m_warteschlange.front();
         m_warteschlange.erase(m_warteschlange.begin());
-        if (kennung == m_v.kennung && ausloesen(naechster) && m_laeuft)
+        if (kennung == m_v.kennung && (naechster == kNurBeiAenderung ? aktualisiere(true) : ausloesen(naechster)) && m_laeuft)
             return; // nächster läuft; der Rest folgt nach dessen Ende
     }
 }

@@ -1,5 +1,6 @@
 #include "ajsdialog.h"
 
+#include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 #include "systemfarben.h"
 #include "eingabetabelle.h"
@@ -494,6 +495,8 @@ void AjsRundenDialog::fuelleFestlegung()
                            : tr(" Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.");
     if (skating)
         geltung += tr(" Vorläufig: Die WDSF hat dazu noch keine Regelschrift veröffentlicht. Bitte vor der Runde mit der Chairperson abstimmen.");
+    else if (ajsNotensumme(regeln))
+        geltung = tr("Jeder Wertungsrichter gibt für jeden Auftritt eine Note, die Noten werden addiert. Die kleinste Summe gewinnt.");
     else if (tv.chairperson)
         geltung += tr(" Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (keine WDSF-Vorgabe): bitte "
                       "ausdrücklich wählen.");
@@ -507,7 +510,7 @@ void AjsRundenDialog::fuelleFestlegung()
         m_toleranz->addItem(anzeigeZahl(ajsToleranzText(x)) + (tv.geltung && x == tv.hundertstel ? tr(" (Vorgabe)") : QString()), x);
     m_toleranz->setCurrentIndex(std::max(0, m_toleranz->findData(ajs ? r.ajs.toleranz : 0)));
     m_toleranz->setEnabled(ajs);
-    m_festForm->setRowVisible(m_toleranz, !skating);
+    m_festForm->setRowVisible(m_toleranz, !skating && !ajsNotensumme(regeln));
     m_fassung->clear();
     std::vector<std::string> fassungen = ajsFassungen(m_regeln, m_t, m_ri);
     if (ajs && std::find(fassungen.begin(), fassungen.end(), regeln.fassung) == fassungen.end())
@@ -535,8 +538,8 @@ void AjsRundenDialog::fuelleFestlegung()
         m_kreuze->setValue(r.zuQualifizieren);
     m_kreuze->setEnabled(ajs);
     m_festForm->setRowVisible(m_kreuze, auswahl);
-    m_gruppen->setColumnHidden(1, skating); // eine Gruppe mit allen
-    m_vorschlag->setVisible(!skating);
+    m_gruppen->setColumnHidden(1, skating || regeln.gruppen.size() == 1); // eine Gruppe mit allen
+    m_vorschlag->setVisible(!skating && (regeln.gruppen.size() != 1 || (ajs && !pruefeAjsFestlegung(m_t, r).empty())));
     const auto &wr = effektiveWertungsrichter(m_t, r);
     m_gruppen->setRowCount(static_cast<int>(wr.size()));
     for (int z = 0; z < static_cast<int>(wr.size()); ++z) {
@@ -558,6 +561,7 @@ void AjsRundenDialog::fuelleFestlegung()
     }
     const std::vector<std::string> f = ajs ? pruefeAjsFestlegung(m_t, r) : std::vector<std::string>{};
     m_festStand->setText(!ajs ? tr("Die Runde wird mit Kreuzen bzw. Skating gewertet.")
+                         : f.empty() && ajsNotensumme(r.ajs.regeln) ? tr("Festlegung vollständig: Notensumme.")
                          : f.empty() ? tr("Festlegung vollständig: AJS %1, Verfahren %2.")
                                            .arg(qs(r.ajs.regeln.fassung), qs(r.ajs.regeln.verfahren))
                                      : zeilen(f));
@@ -1081,6 +1085,7 @@ QString AjsRundenDialog::fuelleErgebnistabelle(QTableWidget *tabelle, const Vera
         tabelle->setRowCount(0);
         return tr("Noch nicht auswertbar:\n") + starterText(v, t, zeilen(e.fehler));
     }
+    const Tabellenaufbau aufbau(tabelle);
     tabelle->setRowCount(static_cast<int>(e.rangfolge.size()));
     for (int z = 0; z < static_cast<int>(e.rangfolge.size()); ++z) {
         const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(z)]];

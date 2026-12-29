@@ -50,7 +50,7 @@ Bisherige Quelle (Fassung 2026):
   - Senioren Gold: 50/60
   - Senioren Diamond: 60/70
   - Alter = im Wettkampfjahr (= Kalenderjahr, 1.2) vollendetes Lebensjahr
-  - 1.7: Kinder I und II werden in allen Startklassen zusammen als "Kinder" durchgeführt; der LTV kann auf Antrag getrennte Durchführung genehmigen. Die JSON führt trotzdem I und II getrennt (so in 1.1 und 2.1).
+  - 1.7: Kinder I und II werden in allen Startklassen zusammen als "Kinder" durchgeführt; der LTV kann auf Antrag getrennte Durchführung genehmigen. Seit 2026-12-29 gibt es „Kinder“ als Startgruppe; bei I oder II allein steht vor dem Start ein Hinweis (nicht bei DM).
 - Startklassen: F Teil I 2.1
   - Reihenfolge E, D, C, B, A, S (S = Sonderklasse); E nur Einsteiger (2.4: Beginn in D oder E; E→D jederzeit, nicht zurück)
   - Startklassenzugehörigkeit richtet sich nach der höchsten Klasse eines Partners (2.2)
@@ -58,7 +58,12 @@ Bisherige Quelle (Fassung 2026):
   - Standard: Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep
   - Latein: Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive
   - Kombination: die Seite nennt nur "alle 10 Tänze"; die Folge Standard vor Latein ist eine Annahme (Glossar: "fünf Standard- und fünf Lateintänze pro Runde")
-- Turnierformen: F Teil I 4.1 bis 4.12 (Turnierarten der Veranstaltung), Wertungsrichterzahl Teil D 8.1
+- Turnierformen: F Teil I 4.1 bis 4.14 (Turnierarten der Veranstaltung), Wertungsrichterzahl Teil D 8.1. Seit 2026-12-29 mit den zugelassenen Startklassen je Startgruppe und Turnierart.
+  - Annahme: fünf Wertungsrichter bei Qualifikation und Abschluss Senioren Gold/Diamond Cup (4.12, 4.13); D 8.1 nennt sie nicht.
+  - 97 bis 192 Paare: gedruckte Kreuzvorgaben (6.5.4.6), also 80 bzw. 96, dann 60, 48, 24, 12, 6 (ab 144 Paaren 120, 80, 48, 24, 12, 6). Annahme: Fünf Zwischenrunden sind zulässig. Die Tabelle und die Hälfte-Regel (6.5.4.1) führen dahin, 6.5.1.1 nennt nur die vierte.
+    - Eine Auskunft vom 2026-12-29 nannte für 97 Paare 80, 48, 24, 12, 6. So stand es bis 2026 in der Tabelle; der Auftraggeber hat sich für die gedruckte Fassung 2027 entschieden.
+  - Annahme: 193 bis 288 Paare 144, 96, 48, 24, 12, 6 (dieselbe Auskunft, **nicht vom DTV bestätigt**); das Programm weist vor dem Start darauf hin. Die TSO endet bei 192. Darüber je Runde die Hälfte, aufgerundet.
+  - Annahme: Bei der Kombination geht „höchstens vier Runden“ (6.5.1.2) den Pflicht-Zwischenrunden ab 49 Paaren (6.5.1.1) vor, wie bei der WDSF (dieselbe Auskunft). Das Programm weist vor dem Start darauf hin.
   - Die TSO nennt keine Kürzel. Die Kürzel der JSON sind selbst vergeben.
   - DM, DC: 9 Wertungsrichter (D 8.1.1: DM der S-Klassen, DM U21 A/S, DM Kinder/Junioren I und II/Jugend, Deutschland-Cups)
   - RLT: 7 (D 8.1.2.2)

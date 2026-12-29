@@ -233,7 +233,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
     v.veranstalter = {"TSC Blau-Gold Musterstadt", "LTV Nord", "GER"};
     v.ausrichter = v.veranstalter;
     v.startnummernModus = StartnummernModus::Einheitlich;
-    v.flaechen = {{1, "A", "Parkett", 18, 14, "Große Halle", 8}, {2, "B", "Parkett", 16, 12, "Große Halle", 8}};
+    v.flaechen = {{1, "A", "Parkett", 18, 14, "Große Halle", 8}, {2, "B", "Parkett", 20, 14, "Große Halle", 8}};
 
     const char *const offizielle[][3] = {{"Turnierleiter", "Gerd Sommerfeld", "TSC Rheinufer"},
                                          {"Beisitzer", "Karin Wendt", "Tanzclub Südstadt"},
@@ -312,7 +312,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
         ids.ankerA = hb;
     }
     {
-        Turnier &t = b.turnier("Einzel", "OT", "Hauptgruppe", "S", "Kombination", zehnTaenze(), 1, fuenf);
+        Turnier &t = b.turnier("Einzel", "LM", "Hauptgruppe", "S", "Kombination", zehnTaenze(), 1, fuenf);
         ids.flaecheA.push_back(t.id);
         b.meldePaare(t, 12);
     }

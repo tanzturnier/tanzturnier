@@ -39,6 +39,27 @@ struct Regelfassung {
 };
 
 // --- Katalog (vom Ladecode gefüllt) -----------------------------------------
+// Threads: Geändert wird der Katalog nur im Thread der Oberfläche; dort darf er
+// ohne Weiteres gelesen werden. Ein Arbeits-Thread hält beim Rechnen eine
+// Regelkataloglesung (planeHtmlExport tut das selbst), so lange wartet jede
+// Änderung. Verweise auf Regelwerke gelten dort nur bis zu ihrem Ende.
+class Regelkataloglesung {
+public:
+    Regelkataloglesung();
+    ~Regelkataloglesung();
+    Regelkataloglesung(const Regelkataloglesung &) = delete;
+    Regelkataloglesung &operator=(const Regelkataloglesung &) = delete;
+};
+// Fasst mehrere Änderungen zusammen (Entfernen und Neueinlesen): Kein anderer
+// Thread sieht den Zustand dazwischen. Darf geschachtelt werden.
+class Regelkatalogaenderung {
+public:
+    Regelkatalogaenderung();
+    ~Regelkatalogaenderung();
+    Regelkatalogaenderung(const Regelkatalogaenderung &) = delete;
+    Regelkatalogaenderung &operator=(const Regelkatalogaenderung &) = delete;
+};
+
 // Meldet ein geprüftes Regelwerk an. Mitgelieferte und eigene Fassungen
 // ersetzen eine gleichnamige gleicher Herkunft; eingebettete werden über ihre
 // Prüfsumme gefunden und erscheinen nicht im Katalog. false: eine eigene

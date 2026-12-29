@@ -393,7 +393,28 @@ Auslegungen, die der DTV bestätigen sollte:
 - J-A11: Endrunde Solo/Duo: offene oder geschlossene Wertung wählt die Turnierleitung, I 61 legt nichts fest.
 - J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung, die Turnierleitung entscheidet mit Begründung.
 
-Nicht umgesetzt: Platzierungsrunde zur Qualifikation nach I 21.3, Auf- und Abstieg (Abschnitt 6).
+- J-A13: Geht die Grenze der Qualifikation durch einen Gleichstand in der Endrunde, entscheidet eine Stichrunde nur der Gleichstehenden (I 17.8, 60.6.1). Sie ändert das Ergebnis wie die Platzierungsrunde.
+- J-A14: Wer die Runde abgebrochen hat, tanzt in der Platzierungsrunde nicht mit und steht dahinter (I 22.4).
+
+Platzierungsrunde zur Qualifikation (I 21.3, seit 2026-12-29): Bei Regionalmeisterschaft und Qualifikationsturnier steht in den Turnierdaten unter „Plätze zur Meisterschaft“, wie viele Plätze berechtigen (Formation Kinder und Jugend 7 nach I 11.2.4, Solo/Duo 4 regional oder 8 national nach I 54.2.3, sonst laut Ausschreibung). Fällt die Grenze in die Ausgeschiedenen einer Runde, tanzen nach der Endrunde alle Ausgeschiedenen dieser Runde um ihre Plätze. Ihre Kreuzplätze gelten nicht als eindeutig. Das Ergebnis der Platzierungsrunde ersetzt sie; solange sie fehlt, bleibt das Endergebnis offen.
+
+Relegation bei der DM der Hauptgruppe (I 21.3, 24.5, 25.5, seit 2026-12-29): Die Turnierleitung trägt unter „Sonderfall …“, „Relegation …“ die Startnummern ein; aus den Ligatabellen kennt das Programm sie nicht. Die zwei Startplätze der 1. Bundesliga folgen aus der erreichten Runde. In der Endrunde zählt der Platz. Reicht das nicht, tanzen die in derselben Runde Ausgeschiedenen eine Platzierungsrunde. Das Ergebnis der DM ändert sich nicht. Wer die Plätze hat, steht auf der Ergebnisseite und im Turnierbericht, nicht in den Daten für die ESV.
+
+- J-A15: Stehen in der Endrunde zwei Relegationsteilnehmer nach Majorität gleich, tanzen auch sie die Platzierungsrunde.
+- J-A16: Wer die Runde abgebrochen hat, tanzt in der Relegation nicht mit. Er steht hinter den übrigen dieser Runde (wie J-A14), aber vor allen, die früher ausschieden. Haben mehr abgebrochen als Plätze frei sind, bleibt der letzte Platz offen.
+
+Regeln neben dem Ablauf (seit 2026-12-29, Regeldatei Revision 13):
+
+- Kinder, Jugend und Hauptgruppe II nur in Landes- und Verbandsliga; Höchstzahlen je Liga (I 5.1 bis 5.4) und mindestens drei je Startgruppe im offenen Turnier Solo/Duo (I 54.5.4) als Hinweis vor dem Start. Im kombinierten Turnier zählt jedes Turnier für sich.
+- DM und Qualifikationsturnier Solo/Duo nur in der Startklasse A (I 54.2.1, 54.3.1).
+- Kombinierte Turniere nach I 12 (Kinder/Jugend, Jugend/Hauptgruppe, nur Landes- und Verbandsliga) und I 57 (Solo/Duo: Startgruppen oder Startklassen). Für Small Groups nennt die TSO keine Regel, das Programm urteilt dort nicht.
+- Offene Wertung der Endrunde auch bei der DM (I 19.2); F I 6.7.5 gilt nur für Paare.
+- Qualifikationsturnier der Formationen als Turnierform mit sieben, mindestens fünf Wertungsrichtern (D 8.1.3.1).
+- Steht ein Wertungsrichter in den Stammdaten eines startenden Teams als Trainer, warnt das Programm (I 31.1). Es vergleicht nur den vollen Namen.
+
+Nicht geprüft oder nicht umgesetzt: Einsatz in 1. Bundesliga und DM im selben Wettkampfjahr (I 31.2), Alter der Tanzenden und Betreuer (keine Daten), Relegationsturnier zur Oberliga (I 24.1, ohne Ablauf in der TSO), Internationale Meisterschaften, Auf- und Abstieg (Abschnitt 6).
+
+Offen für den DTV: Gilt die Platzierungsrunde (I 17.4) auch beim Einladungsturnier? Gelten die höchstens sechs Kreuze (I 19.4) auch in einer Zwischenrunde, auf die eine weitere folgt?
 
 ## 9. Ligatabelle (2026-12-27, TSO I 23.1, Beschluss 139)
 
@@ -411,6 +432,7 @@ Auslegungen, die der DTV bestätigen sollte:
 - L-A4: Hatten die Turniere verschieden viele Wertungsrichter, zählen alle Wertungen zusammen wie in einem Tanz. Mehrheit ist mehr als die Hälfte aller Wertungen (5 + 5 + 7 = 17, also 9). Ein Turnier mit sieben Wertungsrichtern wiegt damit mehr. Sind es innerhalb eines Turniers je Formation verschieden viele, gilt Regel 11 als nicht rechenbar.
 - L-A5: Disqualifikation und Nichtantreten zählen für Regel 11 bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit dem Zuschlag 3 aus I 22.3. Die TSO nennt dafür keine Wertungen.
 - L-A6: Wer in einem Turnier nicht gemeldet ist, zählt dort als nicht angetreten (I 22.3), mit Hinweis. Hat eine Formation die Liga verlassen, nimmt man sie aus der Wertung; die Platzziffern der übrigen ändern sich nicht.
+- L-A7: Kombinierte Turniere (I 12.1): Jede Startgruppe wird für sich durchgezählt, für Platzziffern, die Plätze der einzelnen Wertungsrichter und die Kreuzvorgabe. Als Kreuzvorgabe zählt, wie viele Kreuze der Wertungsrichter an die eigene Startgruppe vergeben hat.
 
 Bleibt offen und steht so in der Tabelle:
 
@@ -419,4 +441,4 @@ Bleibt offen und steht so in der Tabelle:
 - Trennt auch Regel 11 nicht, bleibt der Platz geteilt. I 30.6 nennt beim Nachrücken eine Stichrunde.
 - Weniger als drei Ligaturniere: vorläufig. Mehr als sechs: Hinweis (I 23.1.1).
 - Zweimal nicht angetreten: Hinweis auf den Abstieg (I 25.6), keine Folge in der Tabelle.
-- Kombiniert getanzte Turniere (I 12) liest das Programm nicht ein, weil es die getrennten Plätze nicht rechnet. Man ergänzt sie von Hand.
+- Haben kombinierte Turniere (I 12) in der Vorrunde nur Kreuzsummen statt einzelner Kreuze, fehlen die Wertungen für Regel 11: Die Summe sagt nicht, wie viele Kreuze an die eigene Startgruppe gingen.

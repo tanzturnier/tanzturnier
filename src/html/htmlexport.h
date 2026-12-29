@@ -21,8 +21,9 @@
 //   die roh eingesetzt wird; Inhalte aus den Daten bleiben maskiert.
 //
 // Ablauf in zwei Schritten: planeHtmlExport() erzeugt alle Inhalte (liest das
-// Modell, muss im Thread des Modells laufen), ein ExportZiel übernimmt den
-// Plan (schreibt nur Dateien, darf in einem Arbeits-Thread laufen).
+// übergebene Modell; in einem Arbeits-Thread nur mit einer eigenen Kopie), ein
+// ExportZiel übernimmt den Plan (schreibt nur Dateien, darf in einem
+// Arbeits-Thread laufen).
 // exportiereHtml() macht beides nacheinander in den lokalen Ordner.
 #pragma once
 

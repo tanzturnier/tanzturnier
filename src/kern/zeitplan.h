@@ -33,6 +33,7 @@ struct Planrunde {
     bool generalLook = false;
     int paare = 0;
     int gruppen = 0;                 // aus Paaren und Paaren je Gruppe
+    bool vorFinale = false;          // Auswahlrunde unmittelbar vor der Endrunde (WDSF: mindestens zwei Heats)
     std::vector<int> gruppenJeTanz;  // aus der Auslosung; leer = noch nicht ausgelost
     std::vector<std::string> taenze;
     bool einzelvortrag = false;      // jeder Starter tanzt allein: eine „Gruppe“ je Starter
@@ -130,6 +131,12 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v);
 // Vorschlag für die Zahl der Gruppen beim Auslosen einer angelegten Runde: wie
 // im Zeitplan (Gruppen von Hand, Paare je Gruppe der Runde, des Turniers, der Fläche).
 int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex);
+// Gruppen einer Runde mit `paare` Paaren ohne Eintrag im Zeitplan. Bei der WDSF begrenzen Fläche
+// und Turnierform die Paare je Heat (Rules B.3.5), und das Halbfinale hat mindestens zwei Heats
+// (E.8.1.4). Eine Vorgabe am Turnier (Zeitvorgaben) gilt unverändert.
+int gruppenzahlDerRunde(const Veranstaltung &v, const Turnier &t, int flaecheId, int paare, bool vorFinale);
+// Weicht `gruppen` in der Runde davon ab? Hinweis für die Chairperson, leer = nein.
+std::string heathinweis(const Veranstaltung &v, const Turnier &t, int rundenIndex, int gruppen);
 
 // --- Planen ----------------------------------------------------------------------
 

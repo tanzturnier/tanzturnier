@@ -107,7 +107,7 @@ Videotasten vorgegebeneVideotasten()
         {Videobild::Zeitplan, Videotastendialog::tr("Shift+Z", "Taste für Zeitplan")},
         {Videobild::AlsNaechstes, Videotastendialog::tr("N", "Taste für Als Nächstes")},
         {Videobild::KissAndCry, Videotastendialog::tr("K", "Taste für Kiss and Cry")},
-        {Videobild::Tanzpunkte, Videotastendialog::tr("Shift+T", "Taste für Punkte im Tanz")},
+        {Videobild::Tanzpunkte, Videotastendialog::tr("Shift+T", "Taste für Ergebnis nach Tanz")},
     };
     Videotasten t;
     for (const auto &[bild, taste] : liste)
