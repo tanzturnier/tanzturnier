@@ -1,6 +1,8 @@
 #include "kern/ajsskating.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <iterator>
 #include <numeric>
 
 namespace tz {
@@ -49,7 +51,7 @@ std::vector<int> ajsPlaetzeAusWerten(const std::vector<int> &werte)
     return plaetze;
 }
 
-AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt, const std::vector<int> &gewaehlt)
+AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt)
 {
     AjsKreuze k;
     if (offen(werte))
@@ -57,9 +59,7 @@ AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt, const 
     const int n = static_cast<int>(werte.size());
     verlangt = std::clamp(verlangt, 0, n);
     const std::vector<int> l = nachWert(werte);
-    if (verlangt == 0 || verlangt == n || werte[l[verlangt - 1]] != werte[l[verlangt]]) {
-        k.sicher.assign(l.begin(), l.begin() + verlangt);
-    } else {
+    if (verlangt > 0 && verlangt < n && werte[l[verlangt - 1]] == werte[l[verlangt]]) {
         const int grenze = werte[l[verlangt]];
         for (int s : l)
             if (werte[s] > grenze)
@@ -67,23 +67,48 @@ AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt, const 
             else if (werte[s] == grenze)
                 k.grenzgleich.push_back(s);
         k.zuWaehlen = verlangt - static_cast<int>(k.sicher.size());
-    }
-    std::vector<int> wahl = gewaehlt;
-    std::sort(wahl.begin(), wahl.end());
-    wahl.erase(std::unique(wahl.begin(), wahl.end()), wahl.end());
-    const bool passt = static_cast<int>(wahl.size()) == k.zuWaehlen && std::all_of(wahl.begin(), wahl.end(), [&](int s) {
-        return std::find(k.grenzgleich.begin(), k.grenzgleich.end(), s) != k.grenzgleich.end();
-    });
-    k.fertig = k.zuWaehlen == 0 || passt;
-    if (!k.fertig)
         return k;
+    }
+    k.sicher.assign(l.begin(), l.begin() + verlangt);
+    k.fertig = true;
     k.kreuze.assign(werte.size(), 0);
     for (int s : k.sicher)
         k.kreuze[s] = 1;
-    if (k.zuWaehlen > 0)
-        for (int s : wahl)
-            k.kreuze[s] = 1;
     return k;
+}
+
+std::vector<int> ajsWaehleAnGrenze(const std::vector<int> &werte, int verlangt, const std::vector<int> &gewaehlt, int schritt, int wertMax)
+{
+    const AjsKreuze k = ajsKreuzeAusWerten(werte, verlangt);
+    std::vector<int> wahl = gewaehlt;
+    std::sort(wahl.begin(), wahl.end());
+    wahl.erase(std::unique(wahl.begin(), wahl.end()), wahl.end());
+    const auto gleich = [&](int s) { return std::find(k.grenzgleich.begin(), k.grenzgleich.end(), s) != k.grenzgleich.end(); };
+    if (k.zuWaehlen == 0 || static_cast<int>(wahl.size()) != k.zuWaehlen || !std::all_of(wahl.begin(), wahl.end(), gleich))
+        return {};
+    std::vector<int> neu = werte;
+    if (werte[wahl.front()] + schritt <= wertMax)
+        for (int s : wahl)
+            neu[s] += schritt;
+    else
+        for (int s : k.grenzgleich)
+            if (!std::binary_search(wahl.begin(), wahl.end(), s))
+                neu[s] -= schritt;
+    return neu;
+}
+
+std::vector<int> ajsAusreisser(const std::vector<int> &werte, int abstand)
+{
+    std::vector<int> da, l;
+    std::copy_if(werte.begin(), werte.end(), std::back_inserter(da), [](int w) { return w >= 0; });
+    if (da.size() < 3)
+        return l;
+    std::sort(da.begin(), da.end());
+    const int mitte2 = da[(da.size() - 1) / 2] + da[da.size() / 2]; // doppelter Median
+    for (std::size_t i = 0; i < werte.size(); ++i)
+        if (werte[i] >= 0 && std::abs(2 * werte[i] - mitte2) >= 2 * abstand)
+            l.push_back(static_cast<int>(i));
+    return l;
 }
 
 std::vector<TanzWertungen> ajsGleichesGewicht(const std::vector<TanzWertungen> &plaetze)

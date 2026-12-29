@@ -39,6 +39,9 @@ tz_test(tst_sicherung daten)
 tz_test(tst_ajs daten)
 # Absolute Wertung mit Skating (AJS 24): Kreuze, Plätze, Gewicht der Tänze.
 tz_test(tst_ajsskating kern Qt6::Core)
+# AJS 24 im Turnier: Regeldatei, Runden, Speichern, laufende Turniere mit AJS 3.0
+tz_test(tst_ajs24 daten)
+target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7/wdsf-2027.json")
 # Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
 tz_test(tst_testmodus daten)
 # Eingabe nach jedem Tanz, Kreuzsummen je Wertungsrichter.
@@ -200,3 +203,8 @@ if(LINUX AND TARGET tanzturnier)
         endif()
     endif()
 endif()
+
+# Tests zu AJS 3.0 mit „WDSF 2027“ im Stand vor AJS 24 (tests/testregelwerk.h)
+foreach(t tst_ajs tst_vergleichslauf)
+    target_compile_definitions(${t} PRIVATE TZ_WDSF_REVISION7="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision7")
+endforeach()

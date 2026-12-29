@@ -1,0 +1,270 @@
+#include "kern/ajs24.h"
+
+#include "kern/ajsskating.h"
+#include "kern/rundenablauf.h"
+#include "kern/satz.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+bool enthaelt(const std::vector<int> &l, int x) { return std::find(l.begin(), l.end(), x) != l.end(); }
+
+// Werte eines WR in einem Tanz und einer Spalte mit den Paaren, die dort zählen.
+struct Reihe {
+    std::vector<int> nummern;
+    std::vector<int> werte;
+};
+
+// Im Finale nur die Paare, die den Tanz getanzt haben. In der Auswahlrunde zählt
+// der Zettel wie abgegeben: Fällt ein Paar danach aus, behält es seinen Platz in
+// der Reihe, und niemand bekommt nachträglich sein Kreuz (wie bei Kreuzrunden).
+Reihe reihe(const AjsRunde &a, const std::vector<int> &nummern, const std::map<int, int> &abTanz, int tanz, int wrId, int spalte,
+            bool finale)
+{
+    Reihe l;
+    for (int nr : nummern) {
+        const auto ab = abTanz.find(nr);
+        const bool gewertet = ab == abTanz.end() || tanz < ab->second;
+        const int w = ajsWert(ajsWertung(a, tanz, nr, wrId), spalte);
+        if (!gewertet && (finale || w < 0))
+            continue;
+        l.nummern.push_back(nr);
+        l.werte.push_back(w);
+    }
+    return l;
+}
+
+// Unklare Werte einer Reihe. Ein Gleichstand an der Grenze zählt erst, wenn alle Werte da sind.
+std::vector<AjsUnklar> unklar(const Reihe &l, int wrId, int tanz, int spalte, int verlangt)
+{
+    std::vector<AjsUnklar> u;
+    const auto melde = [&](const std::vector<int> &starter, bool doppelt, int zuWaehlen) {
+        AjsUnklar x{wrId, tanz, spalte, doppelt, l.werte[static_cast<std::size_t>(starter.front())], {}, zuWaehlen};
+        for (int s : starter)
+            x.startnummern.push_back(l.nummern[static_cast<std::size_t>(s)]);
+        std::sort(x.startnummern.begin(), x.startnummern.end());
+        u.push_back(std::move(x));
+    };
+    if (verlangt < 0) {
+        for (const std::vector<int> &g : ajsGleicheWerte(l.werte))
+            melde(g, true, 0);
+    } else if (const AjsKreuze k = ajsKreuzeAusWerten(l.werte, verlangt); k.zuWaehlen > 0) {
+        melde(k.grenzgleich, false, k.zuWaehlen);
+    }
+    return u;
+}
+
+std::vector<int> wertende(const AjsRunde &a)
+{
+    std::vector<int> l;
+    for (const auto &g : a.gruppen)
+        for (int id : g)
+            if (!enthaelt(a.ausgefallen, id))
+                l.push_back(id);
+    return l;
+}
+
+std::vector<AjsUnklar> unklareWerte(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze, const std::map<int, int> &abTanz,
+                                    int verlangt, int wrId, int tanz)
+{
+    std::vector<AjsUnklar> l;
+    for (int d = 0; d < anzahlTaenze; ++d)
+        if (tanz < 0 || d == tanz)
+            for (int id : wertende(a))
+                if (wrId == 0 || id == wrId)
+                    for (int s = 0; s < static_cast<int>(ajsSpalten(a, d).size()); ++s) {
+                        const auto u = unklar(reihe(a, nummern, abTanz, d, id, s, verlangt < 0), id, d, s, verlangt);
+                        l.insert(l.end(), u.begin(), u.end());
+                    }
+    return l;
+}
+
+std::string verbunden(const std::vector<int> &nummern)
+{
+    std::string s;
+    for (std::size_t i = 0; i < nummern.size(); ++i)
+        s = i == 0 ? std::to_string(nummern[i]) : i + 1 == nummern.size() ? satz("%1 und %2", s, nummern[i]) : s + ", " + std::to_string(nummern[i]);
+    return s;
+}
+
+} // namespace
+
+bool ajsMitSkating(const AjsRegeln &g) { return g.verfahren == kAjs24; }
+
+std::vector<int> ajsKriterienwahl(const AjsRegeln &g) { return ajsMitSkating(g) ? std::vector<int>{1, 2, 4} : std::vector<int>{}; }
+
+int ajsKriterienvorgabe(const AjsRegeln &g, const std::string &form, const std::string &typ)
+{
+    if (!ajsMitSkating(g))
+        return 0;
+    for (const AjsGeltung &x : g.geltung)
+        if (std::find(x.formen.begin(), x.formen.end(), form) != x.formen.end())
+            for (const auto &[rt, n] : x.kriterien)
+                if (rt == typ)
+                    return n;
+    // Nach Ermessen angesetzt: wie bei den Meisterschaften.
+    return typ == "finale" || typ == "halbfinale" ? 2 : 1;
+}
+
+std::vector<AjsSpalte> ajsSpalten(const AjsRunde &a, int tanz, int gruppe)
+{
+    const AjsRegeln &g = a.regeln;
+    const bool solo = tanz >= 0 && tanz < static_cast<int>(a.tanzarten.size())
+                      && a.tanzarten[static_cast<std::size_t>(tanz)] == AjsTanzart::Solo;
+    std::vector<AjsSpalte> l;
+    const auto dazu = [&](int spalte, const AjsKomponentenregel &k) {
+        if (spalte >= static_cast<int>(l.size()))
+            l.resize(static_cast<std::size_t>(spalte) + 1);
+        AjsSpalte &s = l[static_cast<std::size_t>(spalte)];
+        s.kuerzel += (s.kuerzel.empty() ? "" : "+") + k.kuerzel;
+        s.name += (s.name.empty() ? "" : ", ") + k.name;
+    };
+    for (const AjsKomponentenregel &k : g.komponenten) {
+        if (ajsMitSkating(g))
+            dazu(solo || a.kriterien == 4 ? k.wert : a.kriterien == 2 ? k.zusammen : 0, k);
+        else if (k.gruppe == gruppe)
+            dazu(solo ? k.wert : 0, k);
+    }
+    // Ohne Komponenten in den Daten so viele Werte wie bisher.
+    if (l.empty())
+        l.resize(solo ? 2 : 1);
+    return l;
+}
+
+int verlangteKreuze(const Runde &r) { return istPlatzierungsrunde(r) ? -1 : std::max(0, r.zuQualifizieren); }
+
+std::vector<AjsUnklar> ajsUnklareWerte(const Turnier &t, const Runde &r, int wrId, int tanz)
+{
+    if (!istAjsRunde(r) || !ajsMitSkating(r.ajs.regeln) || verlangteKreuze(r) == 0)
+        return {};
+    std::map<int, int> abTanz;
+    for (const Rundenausfall &x : r.ausfaelle) {
+        const auto [it, neu] = abTanz.try_emplace(x.startnummer, std::max(0, x.abTanz));
+        if (!neu)
+            it->second = std::min(it->second, std::max(0, x.abTanz));
+    }
+    return unklareWerte(r.ajs, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()), abTanz, verlangteKreuze(r), wrId, tanz);
+}
+
+std::string ajsUnklarText(const AjsRunde &a, const AjsUnklar &u)
+{
+    const std::vector<AjsSpalte> spalten = ajsSpalten(a, u.tanz);
+    const std::string was = spalten.size() > 1 && u.spalte < static_cast<int>(spalten.size())
+                                ? spalten[static_cast<std::size_t>(u.spalte)].kuerzel + ": "
+                                : std::string();
+    const std::string wert = ajsWertText(u.wert, a.regeln), paare = verbunden(u.startnummern);
+    if (u.doppelt)
+        return was + satz("%1 steht mehrfach, bei %2; im Finale bekommt jedes Paar einen eigenen Wert", wert, paare);
+    return was
+           + (u.zuWaehlen == 1 ? satz("%1 steht an der Grenze bei %2, nur eines davon bekommt ein Kreuz", wert, paare)
+                               : satz("%1 steht an der Grenze bei %2, nur %3 davon bekommen ein Kreuz", wert, paare, u.zuWaehlen));
+}
+
+std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p)
+{
+    switch (e.art) {
+    case AjsErgebnisart::Punkte: return ajsPunkteText(p.gesamt);
+    case AjsErgebnisart::Kreuze: return std::to_string(p.gesamt);
+    case AjsErgebnisart::Plaetze: break;
+    }
+    return {};
+}
+
+void werteAjsMitSkating(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze, const std::map<int, int> &abTanz,
+                        const std::set<int> &dq, int verlangt, AjsAuswertung &e)
+{
+    const bool finale = verlangt < 0;
+    for (const AjsUnklar &u : unklareWerte(a, nummern, anzahlTaenze, abTanz, verlangt, 0, -1))
+        if (e.fehler.size() < 10)
+            e.fehler.push_back(satz("Tanz %1, %2.", u.tanz + 1, ajsUnklarText(a, u)));
+    if (!e.fehler.empty())
+        return;
+
+    const std::vector<int> richter = wertende(a);
+    std::map<int, std::size_t> stelle;
+    for (int nr : nummern) {
+        AjsPaarergebnis p;
+        p.startnummer = nr;
+        if (const auto it = abTanz.find(nr); it != abTanz.end()) {
+            p.gewertetBis = it->second;
+            p.disqualifiziert = dq.count(nr) > 0;
+            p.letzter = p.disqualifiziert || it->second == 0;
+        }
+        stelle[nr] = e.paare.size();
+        e.paare.push_back(std::move(p));
+    }
+    // Wer vor der Runde zurückgezogen hat, zählt im Skating nicht mit, sondern steht dahinter.
+    std::vector<int> dabei;
+    for (int nr : nummern)
+        if (const auto it = abTanz.find(nr); it == abTanz.end() || it->second > 0)
+            dabei.push_back(nr);
+
+    std::vector<TanzWertungen> plaetze; // [tanz][dabei][wertung]
+    for (int d = 0; d < anzahlTaenze; ++d) {
+        const std::vector<AjsSpalte> spalten = ajsSpalten(a, d);
+        TanzWertungen tanz(dabei.size());
+        for (AjsPaarergebnis &p : e.paare) {
+            AjsTanzergebnis te;
+            te.art = d < static_cast<int>(a.tanzarten.size()) ? a.tanzarten[static_cast<std::size_t>(d)] : AjsTanzart::Gruppe;
+            if (p.gewertetBis < 0 || d < p.gewertetBis)
+                for (const AjsSpalte &s : spalten) {
+                    AjsKomponentenergebnis k;
+                    k.kuerzel = s.kuerzel;
+                    te.komponenten.push_back(std::move(k));
+                }
+            p.taenze.push_back(std::move(te));
+        }
+        for (std::size_t s = 0; s < spalten.size(); ++s)
+            for (int id : richter) {
+                const Reihe l = reihe(a, nummern, abTanz, d, id, static_cast<int>(s), finale);
+                const std::vector<int> stimmen = finale ? ajsPlaetzeAusWerten(l.werte) : ajsKreuzeAusWerten(l.werte, verlangt).kreuze;
+                std::map<int, int> platz;
+                for (std::size_t i = 0; i < l.nummern.size(); ++i) {
+                    platz[l.nummern[i]] = stimmen[i];
+                    AjsTanzergebnis &te = e.paare[stelle[l.nummern[i]]].taenze.back();
+                    if (s >= te.komponenten.size())
+                        continue; // Zettel nach einem Ausfall
+                    AjsKomponentenergebnis &k = te.komponenten[s];
+                    k.wertungsrichterIds.push_back(id);
+                    k.werte.push_back(l.werte[i]);
+                    k.gestrichen.push_back(false);
+                    k.stimmen.push_back(stimmen[i]);
+                }
+                // Nach einem Ausfall schlechteste Wertung, wie im Skating mit Plätzen.
+                if (finale)
+                    for (std::size_t i = 0; i < dabei.size(); ++i)
+                        tanz[i].push_back(platz.count(dabei[i]) ? platz[dabei[i]] : static_cast<int>(dabei.size()));
+            }
+        plaetze.push_back(std::move(tanz));
+    }
+    for (AjsPaarergebnis &p : e.paare)
+        for (AjsTanzergebnis &te : p.taenze)
+            for (AjsKomponentenergebnis &k : te.komponenten) {
+                long long summe = 0;
+                for (int w : k.werte)
+                    summe += w;
+                const long long n = static_cast<long long>(k.werte.size());
+                k.ergebnis = n ? static_cast<int>((20 * summe + n) / (2 * n)) : 0;
+                if (!finale)
+                    for (int x : k.stimmen) {
+                        te.summe += x;
+                        p.gesamt += x;
+                    }
+            }
+    if (!finale || dabei.empty())
+        return;
+    const Endergebnis s = werteAjsSkating(plaetze);
+    for (std::size_t i = 0; i < dabei.size(); ++i) {
+        AjsPaarergebnis &p = e.paare[stelle[dabei[i]]];
+        p.skating = s.plaetze[i];
+        for (std::size_t d = 0; d < p.taenze.size(); ++d)
+            p.taenze[d].tanzplatz = s.tanzplaetze[d][i];
+    }
+}
+
+} // namespace tz

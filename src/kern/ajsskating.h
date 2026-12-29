@@ -40,12 +40,21 @@ struct AjsKreuze {
     std::vector<int> sicher;     // über der Grenze
     std::vector<int> grenzgleich; // gleicher Wert an der Grenze, der Wertungsrichter muss wählen
     int zuWaehlen = 0;           // so viele der `grenzgleich` bekommen ein Kreuz
-    bool fertig = false;         // alle Werte da und an der Grenze entschieden
+    bool fertig = false;         // alle Werte da und an der Grenze kein Gleichstand
 };
-// `verlangt`: Zahl der Kreuze. `gewaehlt`: Wahl des Wertungsrichters unter den
-// Grenzgleichen. Sie gilt nur, wenn sie genau `zuWaehlen` davon nennt; eine Wahl
-// aus einem früheren Stand der Werte zählt also nicht weiter.
-AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt, const std::vector<int> &gewaehlt = {});
+// `verlangt`: Zahl der Kreuze.
+AjsKreuze ajsKreuzeAusWerten(const std::vector<int> &werte, int verlangt);
+
+// Wahl des Wertungsrichters an der Grenze: `gewaehlt` nennt genau `zuWaehlen` der
+// Grenzgleichen. Ihr Wert steigt um `schritt`; sind sie schon beim Höchstwert,
+// sinkt stattdessen der Wert der nicht gewählten. Danach steht die Wahl in den
+// Werten selbst, eine eigene Angabe gibt es nicht. Leer, wenn die Wahl nicht passt.
+std::vector<int> ajsWaehleAnGrenze(const std::vector<int> &werte, int verlangt, const std::vector<int> &gewaehlt, int schritt, int wertMax);
+
+// Starter, deren Wert um mindestens `abstand` neben dem mittleren Wert der Reihe
+// liegt (Tippfehler wie 3,3 zwischen Neunen). Offene Werte zählen nicht; unter
+// drei Werten gibt es keinen Ausreißer. Nur ein Hinweis.
+std::vector<int> ajsAusreisser(const std::vector<int> &werte, int abstand = 300);
 
 // Wertungen [tanz][starter][wertung] so vervielfacht, dass jeder Tanz gleich
 // viele hat. Ändert keinen Tanzplatz, nur das Gewicht der Tänze in Regel 11.

@@ -130,8 +130,9 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
         e.hinweise = a.hinweise;
         e.auswertbar = a.auswertbar;
         for (const AjsPaarergebnis &p : a.paare) {
-            Endplatz x;
-            x.summe = p.gesamt / 1000.0; // nur Anzeige; Platz kommt ganzzahlig aus kern/ajs
+            Endplatz x = p.skating; // leer bei AJS 3.0
+            if (a.art != AjsErgebnisart::Plaetze)
+                x.summe = p.gesamt / 1000.0; // nur Anzeige; Platz kommt ganzzahlig aus kern/ajs
             x.platz = p.platz.geteilt() ? (p.platz.von + p.platz.bis) / 2.0 : p.platz.von;
             x.geteilt = p.platz.geteilt();
             e.ergebnis.plaetze.push_back(x);
@@ -143,6 +144,10 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
         e.ergebnis.tanzplaetze.assign(taenze, std::vector<double>(a.paare.size(), 0));
         for (std::size_t d = 0; d < taenze; ++d)
             for (std::size_t i = 0; i < a.paare.size(); ++i) {
+                if (a.art == AjsErgebnisart::Plaetze) {
+                    e.ergebnis.tanzplaetze[d][i] = a.paare[i].taenze[d].tanzplatz;
+                    continue;
+                }
                 int besser = 0, gleich = 0;
                 for (const AjsPaarergebnis &q : a.paare) {
                     besser += q.taenze[d].summe > a.paare[i].taenze[d].summe;
@@ -340,6 +345,18 @@ std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Ru
     const auto &taenze = effektiveTaenze(t, r);
     std::string einzeln, liste;
     int stellen = 0;
+    if (erfassungsart(r) == Erfassungsart::AjsWerte) { // AJS mit Skating: doppelt im Finale, gleich an der Grenze
+        const std::vector<AjsUnklar> unklar = ajsUnklareWerte(t, r);
+        if (unklar.empty())
+            return {};
+        const AjsUnklar &u = unklar.front();
+        const Wertungsrichter *x = findeWertungsrichter(v, u.wertungsrichterId);
+        const auto j = std::find(wr.begin(), wr.end(), u.wertungsrichterId) - wr.begin();
+        const auto d = static_cast<std::size_t>(u.tanz);
+        const std::string text = satz("Zettel %1, %2 – %3", x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1),
+                                      d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1), ajsUnklarText(r.ajs, u));
+        return unklar.size() > 1 ? satz("%1 (und %2 weitere Stellen)", text, unklar.size() - 1) : text;
+    }
     for (std::size_t j = 0; j < wr.size(); ++j) {
         const Wertungsrichter *x = findeWertungsrichter(v, wr[j]);
         const std::string kennung = x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1);

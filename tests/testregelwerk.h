@@ -52,6 +52,12 @@ inline bool meldeTestRegelwerkeAn()
         std::fflush(stderr);
         QStringList m;
         const int n = meldeMitgelieferteRegelwerkeAn(&m, ordner);
+#ifdef TZ_WDSF_REVISION7
+        // „WDSF 2027“ im Stand vor AJS 24 (Revision 7, Vorgabe AJS 3.0). So steht es in
+        // jeder vorher angelegten Veranstaltung: Diese Tests halten fest, dass AJS 3.0
+        // unverändert rechnet und bedient wird.
+        meldeMitgelieferteRegelwerkeAn(&m, QStringLiteral(TZ_WDSF_REVISION7));
+#endif
         for (const QString &x : m)
             std::fprintf(stderr, "Regelwerk: %s\n", qPrintable(x));
         if (n == 0)

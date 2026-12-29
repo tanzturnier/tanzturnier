@@ -17,6 +17,11 @@
 // hat eine Kennung. Eine spätere Fassung mit geänderter Rechnung bekommt ein
 // neues Verfahren ("ajs-4") neben diesem; werteAjs verzweigt nach der Kennung
 // und meldet eine unbekannte als „nicht umgesetzt“.
+//
+// Zweites Verfahren "ajs-skating@1" („AJS 24“, docs/wdsf-ajs24.md, seit 2026-12-29):
+// keine Toleranz, kein Mittelwert, eine Gruppe mit allen WR. Jeder Wert wird zum
+// Kreuz (Auswahlrunde) oder Platz (Finale, dann Skating). Rechnung in kern/ajs24.cpp
+// auf kern/ajsskating.h; werteAjs verzweigt dorthin.
 #pragma once
 
 #include "kern/gesamtergebnis.h"
@@ -41,6 +46,41 @@ std::string ajsPunkteText(int tausendstel);     // "34,726"
 std::string ajsToleranzText(int hundertstel);   // "1,2"
 // Leer = zulässig (Wertebereich und Schrittweite der Fassung), sonst Grund.
 std::string pruefeAjsWert(int hundertstel, const AjsRegeln &regeln);
+// Dasselbe in der Schrittweite der Fassung: bei 0,1 „8,7“ statt „8,70“, und
+// "100" ist 10,0 statt 1,00.
+std::string ajsWertText(int hundertstel, const AjsRegeln &regeln);
+int ajsWertAusEingabe(const std::string &eingabe, const AjsRegeln &regeln);
+
+// --- Verfahren mit Skating (AJS 24) --------------------------------------
+// Punkte werden zu Kreuzen und Plätzen: keine Toleranz, keine Punktsumme.
+bool ajsMitSkating(const AjsRegeln &regeln);
+// Was ein WR je Paar in einem Tanz einträgt: ein Wert je Spalte, Reihenfolge wie
+// AjsEintrag::wert1 bis wert4. Bei AJS 3.0 die Werte der `gruppe`, im
+// Gruppentanz einer für alle ihre Komponenten.
+struct AjsSpalte {
+    std::string kuerzel; // "TQ", zusammengefasst "TQ+PS"
+    std::string name;    // "Technical Qualities, Partnering Skills"
+};
+std::vector<AjsSpalte> ajsSpalten(const AjsRunde &a, int tanz, int gruppe = 0);
+// Zahl der Kriterien im Gruppentanz, die gewählt werden kann (nur mit Skating).
+std::vector<int> ajsKriterienwahl(const AjsRegeln &regeln);
+// Vorgabe nach Turnierform und Rundentyp.
+int ajsKriterienvorgabe(const AjsRegeln &regeln, const std::string &turnierform, const std::string &rundentyp);
+// Unklare Werte eines Zettels: im Finale ein doppelt vergebener Wert, in der
+// Auswahlrunde ein Gleichstand an der Grenze, den der WR auflösen muss.
+struct AjsUnklar {
+    int wertungsrichterId = 0;
+    int tanz = 0;
+    int spalte = 0;
+    bool doppelt = false;          // Finale; sonst Gleichstand an der Grenze
+    int wert = 0;                  // Hundertstel
+    std::vector<int> startnummern; // die Paare mit diesem Wert
+    int zuWaehlen = 0;             // so viele davon bekommen ein Kreuz
+};
+// `wertungsrichterId` 0 und `tanz` -1: alle.
+std::vector<AjsUnklar> ajsUnklareWerte(const Turnier &t, const Runde &r, int wertungsrichterId = 0, int tanz = -1);
+// „TQ+PS: 9,1 steht bei 12 und 15“, ohne Wertungsrichter und Tanz.
+std::string ajsUnklarText(const AjsRunde &a, const AjsUnklar &u);
 
 // --- Geltung -------------------------------------------------------------
 // Rundentyp aus der Paarzahl (Annahme AJS-A8): ≤ 6 "finale", ≤ 12 "halbfinale",
@@ -73,6 +113,11 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
 // ohne solchen Block `vorhanden = false` – nie die Komponenten einer anderen Art.
 // `ri` ≥ 0: nur, wenn die Phase dieser Runde die absolute Wertung zulässt.
 const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri = -1);
+// Die genannte Fassung aus demselben Regelwerk: die Vorgabe oder eine der weiteren
+// (regeln.ajsWeitere, z. B. AJS 3.0 neben AJS 24); leer = Vorgabe. Fehlt sie: `vorhanden = false`.
+const AjsRegeln &ajsRegelnDerFassung(const Regelwerk &regeln, const Turnier &t, int ri, const std::string &fassung);
+// Wählbare Fassungen, Vorgabe zuerst.
+std::vector<std::string> ajsFassungen(const Regelwerk &regeln, const Turnier &t, int ri);
 // Wie oben für Runde `ri` (Rundentyp nach ajsRundentypImTurnier).
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri);
 // Prüfung beim Anlegen (2026-12-20): Sieht die Fassung AJS für Turnierform und
@@ -86,7 +131,8 @@ void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln);
 // Stellt die Runde `ri` auf AJS um (Kopie des AJS-Blocks, Tanzarten, Gruppen
 // abwechselnd vorgeschlagen, Toleranz = Vorgabe der Fassung oder offen).
 // Nur, solange keine Wertungen erfasst sind. false mit Grund in `fehler`.
-bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::string *fehler = nullptr);
+// `fassung`: eine aus ajsFassungen; wechselt auch zwischen zwei AJS-Fassungen. Leer = Vorgabe.
+bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::string *fehler = nullptr, const std::string &fassung = {});
 // Zurück auf Kreuze/Skating (nur ohne AJS-Wertungen).
 // `zugelassen`: Der Ablauf erlaubt es auch bei eigenem AJS-Block (geprüft in
 // stelleRundeAufWertungUm, kern/engine.h).
@@ -112,6 +158,9 @@ std::string ajsKomponentenDerGruppe(const AjsRegeln &regeln, int gruppe, AjsTanz
 const AjsEintrag *ajsWertung(const AjsRunde &a, int tanz, int startnummer, int wertungsrichterId);
 void setzeAjsWertung(AjsRunde &a, int tanz, int startnummer, int wertungsrichterId, int wert1, int wert2 = -1);
 int ajsAbzug(const AjsRunde &a, int tanz, int startnummer);
+void setzeAjsWerte(AjsRunde &a, int tanz, int startnummer, int wertungsrichterId, const std::vector<int> &werte);
+// Wert der Spalte 0 bis 3, -1 = offen (auch ohne Eintrag).
+int ajsWert(const AjsEintrag *e, int spalte);
 void setzeAjsAbzug(AjsRunde &a, int tanz, int startnummer, int tausendstel, const std::string &grund = {});
 void setzeAjsAusgefallen(AjsRunde &a, int wertungsrichterId, bool ausgefallen);
 bool ajsAusgefallen(const AjsRunde &a, int wertungsrichterId);
@@ -138,25 +187,31 @@ struct AjsKomponentenergebnis {
     std::vector<bool> gestrichen;         // außerhalb des Fensters
     int median2 = 0;                      // Median in halben Hundertsteln (2 × Hundertstel)
     bool rueckfall = false;               // kein Wert im Fenster → Mittel aller
-    int ergebnis = 0;                     // Tausendstel, gerundet
+    int ergebnis = 0;                     // Tausendstel, gerundet; mit Skating das Mittel der Werte, nur zur Anzeige
+    std::vector<int> stimmen;             // nur mit Skating: Kreuz (1/0) oder Platz je WR
 };
 struct AjsTanzergebnis {
     AjsTanzart art = AjsTanzart::Gruppe;
     std::vector<AjsKomponentenergebnis> komponenten;
     int abzug = 0;                        // Tausendstel
-    int summe = 0;                        // Tausendstel, nach Abzug
+    int summe = 0;                        // Tausendstel, nach Abzug; mit Skating Kreuze des Tanzes (Finale: 0)
+    double tanzplatz = 0;                 // nur Finale mit Skating, Regeln 5 bis 8
 };
 struct AjsPaarergebnis {
     int startnummer = 0;
     std::vector<AjsTanzergebnis> taenze;
-    int gesamt = 0;                       // Tausendstel
+    int gesamt = 0;                       // Tausendstel; mit Skating Kreuzsumme (Finale: 0)
     Platzbereich platz;
+    Endplatz skating;                     // nur Finale mit Skating: Summe der Tanzplätze, Platz, Regel
     // Rückzug/Ausfall/Disqualifikation (Runde::ausfaelle, HB 1.22, 1.2/1.11):
     int gewertetBis = -1;                 // Tänze vor diesem Index zählen; -1 = alle
     bool letzter = false;                 // Rückzug vor der Runde oder disqualifiziert: letzter Platz der Runde
     bool disqualifiziert = false;
 };
+// Womit gerechnet wurde: Punktsumme (AJS 3.0), Kreuze oder Plätze (mit Skating).
+enum class AjsErgebnisart { Punkte, Kreuze, Plaetze };
 struct AjsAuswertung {
+    AjsErgebnisart art = AjsErgebnisart::Punkte;
     bool vollstaendig = false;            // alle Wertungen da (oder WR ausgefallen)
     bool auswertbar = false;              // vollständig und ohne Fehler
     std::vector<std::string> fehler;      // blockierend
@@ -170,8 +225,12 @@ struct AjsAuswertung {
 // verlangt und keine gezählt (Tanzergebnis 0); abTanz 0 (Rückzug vor/zwischen
 // den Runden) und Disqualifikation: letzter Platz der Runde (mehrere teilen ihn);
 // Rückzug mitten in der Runde: Platz nach den bis dahin erhaltenen Punkten.
+// `verlangt`: nur mit Skating, Kreuze je WR und Wert einer Auswahlrunde; -1 = Finale.
 AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &startnummern, int anzahlTaenze,
-                       const std::vector<Rundenausfall> &ausfaelle = {});
+                       const std::vector<Rundenausfall> &ausfaelle = {}, int verlangt = -1);
+// Ergebnis des Paars in dieser Runde als Text: Gesamtpunkte oder Kreuzsumme, im
+// Finale mit Skating leer (dort zählt nur der Platz).
+std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p);
 // Wie oben für Runde `r` des Turniers (Tänze aus effektiveTaenze, Ausfälle der Runde).
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r);
 // Stand nach den ersten `taenze` Tänzen, nur mit den Paaren, deren Wertungen bis

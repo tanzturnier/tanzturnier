@@ -319,7 +319,7 @@ private slots:
             }
             QCOMPARE(findeAuswertung(b.kennung), &b);
         }
-        const std::vector<std::string> soll{kKreuzsumme, kSkating, kMajoritaet, kAjs3};
+        const std::vector<std::string> soll{kKreuzsumme, kSkating, kMajoritaet, kAjs3, kAjs24};
         QCOMPARE(kennungen, soll);
         QCOMPARE(findeAuswertung(kKreuzsumme)->erfassung.art, Erfassungsart::Kreuze);
         QCOMPARE(findeAuswertung(kSkating)->erfassung.art, Erfassungsart::Plaetze);
@@ -344,7 +344,7 @@ private slots:
         QVERIFY(!auswertungAusRegeldatei("orakel"));
         QVERIFY(!auswertungAusRegeldatei(""));
         // Die AJS-Liste kommt aus demselben Katalog.
-        QCOMPARE(ajsVerfahrenListe(), std::vector<std::string>{kAjs3});
+        QCOMPARE(ajsVerfahrenListe(), (std::vector<std::string>{kAjs3, kAjs24}));
         QVERIFY(ajsVerfahrenUmgesetzt(kAjs3));
         QVERIFY(!ajsVerfahrenUmgesetzt("ajs-4"));
         QVERIFY(!ajsVerfahrenUmgesetzt(kSkating));

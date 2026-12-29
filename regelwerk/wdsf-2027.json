@@ -8,8 +8,8 @@
  "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance, Formation",
- "stand": "2026-12-28",
- "revision": 7,
+ "stand": "2026-12-29",
+ "revision": 8,
  "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher.",
  "regeln": {
   "runden": {
@@ -158,6 +158,8 @@
    "wertungsrichterZahl": "C.3.1–C.3.3"
   },
   "offen": [
+   "AJS 24: Eine Regelschrift der WDSF ist nicht veröffentlicht. Umgesetzt nach Angabe des Nutzers und nach den veröffentlichten Ergebnissen Ende 2026 (docs/wdsf-ajs24.md). Zahl der Kriterien je Runde ist beobachtet, nicht vorgeschrieben, und je Runde änderbar.",
+   "AJS 24: Gleicher Wert an der Grenze zur nächsten Runde: Der Wertungsrichter wählt; das gewählte Paar bekommt 0,1 mehr (Annahme, in den gemeldeten Werten gibt es dort nie einen Gleichstand).",
    "Rundentabellen: WDSF Competition Management 2025 V2a (CompetitionManagement-2025V2a.xlsx, Dateistand 2026-02-08, verlinkt auf worlddancesport.org/Rules, abgerufen 2026-12-24). runden.wdsfTabelle = Blatt „Any WDSF Competition“, runden.wdsfOpen = Blatt „WDSF Open only“; bei 12 und 19–24 Paaren der dort erlaubte direkte Weg, bei Zielspannen der obere Wert. Frage e7 ist damit beantwortet. Eine Fassung eigens für 2027 lag nicht vor.",
    "Ten Dance: Eine eigene Tabelle gibt es nicht. Ab 33 Paaren kürzt das Programm die allgemeine Tabelle auf die nach Rules E.8.1.1 höchstens vier Runden: Viertelfinale 24, Halbfinale 12, Finale 6; ohne AJS kommt in der ersten Runde mindestens die Hälfte weiter (E.8.1.2).",
    "Stichrunde: weder Competition Rules 2027 noch The Skating System sehen eine Stichrunde vor; Gleichstand nach Regel 11 bleibt geteilt (Verfahren stichrunde = keine).",
@@ -197,173 +199,212 @@
    "kommentar": "Vorgabe nur in diesen Formen und Startgruppen, sonst wählbar (Genehmigung durch den Sports Director). Grand Slams haben je Ort eigene Solotänze: von Hand wählen."
   },
   "ajs": {
-   "fassung": "3.0",
-   "verfahren": "ajs-3",
-   "quelle": "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)",
+   "fassung": "24",
+   "verfahren": "ajs-skating@1",
+   "quelle": "WDSF-Schnittstelle, Wertungsart onScaleSkating (Wiki „Scoring methods“); veröffentlichte Ergebnisse Oktober bis Dezember 2026, nachgerechnet in docs/wdsf-ajs24.md. Eine Regelschrift der WDSF dazu ist nicht veröffentlicht.",
    "komponenten": [
-    {
-     "kuerzel": "TQ",
-     "name": "Technical Qualities",
-     "gewicht": 1000,
-     "gruppe": 0,
-     "wert": 0
-    },
-    {
-     "kuerzel": "MM",
-     "name": "Movement to Music",
-     "gewicht": 1000,
-     "gruppe": 1,
-     "wert": 0
-    },
-    {
-     "kuerzel": "PS",
-     "name": "Partnering Skills",
-     "gewicht": 1000,
-     "gruppe": 0,
-     "wert": 1
-    },
-    {
-     "kuerzel": "CP",
-     "name": "Choreography and Presentation",
-     "gewicht": 1000,
-     "gruppe": 1,
-     "wert": 1
-    }
+    {"kuerzel": "TQ", "name": "Technical Qualities", "zusammen": 0},
+    {"kuerzel": "MM", "name": "Movement to Music", "zusammen": 1},
+    {"kuerzel": "PS", "name": "Partnering Skills", "zusammen": 0},
+    {"kuerzel": "CP", "name": "Choreography and Presentation", "zusammen": 1}
    ],
-   "gruppen": [
-    "TQ+PS",
-    "MM+CP"
-   ],
-   "werte": {
-    "min": 100,
-    "max": 1000,
-    "schritt": 25,
-    "einheit": "hundertstel",
-    "kommentar": "1,00 bis 10,00 in Viertelschritten; die 0 der Vorlage ist kein Wert, sondern ein leeres Feld"
-   },
-   "toleranzen": [
-    80,
-    100,
-    120,
-    130,
-    150,
-    180,
-    200
-   ],
-   "toleranzVorgabe": 0,
-   "fenster": {
-    "grenzenEinschliessen": true,
-    "rueckfall": "mittelAlle"
-   },
-   "rundung": {
-    "nachkommastellen": 3,
-    "art": "halbVonNullWeg",
-    "stelle": "komponente"
-   },
-   "gleichstand": "geteilt",
-   "abzug": "tanz",
+   "werte": {"min": 100, "max": 1000, "schritt": 10, "einheit": "hundertstel", "kommentar": "1,0 bis 10,0 in Zehntelschritten"},
+   "abzug": "keiner",
    "fehlendeWertung": "ausgefallenMarkieren",
-   "wertungsrichter": [
-    8,
-    10,
-    12
-   ],
-   "gruppenGleichGross": true,
-   "werteJeWr": {
-    "gruppe": 1,
-    "solo": 2
-   },
+   "ungeradeWertungsrichter": true,
    "geltung": [
     {
-     "formen": [
-      "WDSF WM",
-      "WDSF KM"
-     ],
-     "runden": [
-      "viertelfinale",
-      "halbfinale",
-      "finale"
-     ],
-     "toleranz": {
-      "viertelfinale": 120,
-      "halbfinale": 120,
-      "finale": 100
-     },
-     "kommentar": "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2"
+     "formen": ["WDSF WM", "WDSF KM", "WDSF Grand Slam"],
+     "kriterien": {"viertelfinale": 1, "halbfinale": 2, "finale": 2},
+     "kommentar": "Kriterien je Gruppentanz; Solotänze haben immer vier. Wie in den Ergebnissen Ende 2026, je Runde änderbar."
     },
     {
-     "formen": [
-      "WDSF Grand Slam"
-     ],
-     "runden": [
-      "viertelfinale",
-      "halbfinale",
-      "finale"
-     ],
-     "toleranz": {
-      "viertelfinale": 120,
-      "halbfinale": 120,
-      "finale": 100
-     },
-     "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL: nicht umgesetzt); Toleranz HB 4.2"
+     "formen": ["WDSF World Open", "WDSF Super Grand Prix"],
+     "kriterien": {"halbfinale": 1, "finale": 2},
+     "kommentar": "Bis zur 24er Runde Kreuze. Super Grand Prix wie World Open (Annahme, wie bei AJS 3.0 erst ab Halbfinale)."
     },
     {
-     "formen": [
-      "WDSF World Open"
-     ],
-     "runden": [
-      "halbfinale",
-      "finale"
-     ],
-     "toleranz": {
-      "halbfinale": 150,
-      "finale": 150
-     },
-     "kommentar": "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)"
-    },
-    {
-     "formen": [
-      "WDSF Super Grand Prix"
-     ],
-     "runden": [
-      "halbfinale",
-      "finale"
-     ],
-     "festlegung": "chairperson",
-     "kommentar": "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)"
-    },
-    {
-     "formen": [
-      "WDSF World Cup",
-      "WDSF Continental Cup"
-     ],
-     "runden": [
-      "viertelfinale",
-      "halbfinale",
-      "finale"
-     ],
-     "toleranz": {
-      "viertelfinale": 120,
-      "halbfinale": 120,
-      "finale": 100
-     },
+     "formen": ["WDSF World Cup", "WDSF Continental Cup"],
+     "kriterien": {"viertelfinale": 1, "halbfinale": 2, "finale": 2},
      "ermessen": true,
-     "kommentar": "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)"
+     "kommentar": "Nach Ermessen des Sports Director wählbar, nicht vorgesehen (wie bei AJS 3.0)."
     }
    ],
-   "startgruppen": [
-    "Adult"
-   ],
+   "startgruppen": ["Adult"],
    "wettbewerbsarten": ["Einzel"],
-   "finaleTanzfolge": [
-    "gruppe",
-    "solo",
-    "gruppe",
-    "solo",
-    "gruppe"
-   ],
-   "kommentar": "Eigenständig versioniert: Fassung (Daten) und Verfahren (Code-Kennung). Neue AJS-Fassung mit gleicher Rechnung: nur diesen Block ändern; geänderte Rechnung: neues Verfahren im Code (z. B. ajs-4)."
-  }
+   "finaleTanzfolge": ["gruppe", "solo", "gruppe", "solo", "gruppe"],
+   "kommentar": "Vorgabe für Turniere ab 1. Januar 2027. AJS 3.0 steht in ajsWeitere und bleibt je Runde wählbar."
+  },
+  "ajsWeitere": [
+   {
+     "fassung": "3.0",
+     "verfahren": "ajs-3",
+     "quelle": "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)",
+     "komponenten": [
+      {
+       "kuerzel": "TQ",
+       "name": "Technical Qualities",
+       "gewicht": 1000,
+       "gruppe": 0,
+       "wert": 0
+      },
+      {
+       "kuerzel": "MM",
+       "name": "Movement to Music",
+       "gewicht": 1000,
+       "gruppe": 1,
+       "wert": 0
+      },
+      {
+       "kuerzel": "PS",
+       "name": "Partnering Skills",
+       "gewicht": 1000,
+       "gruppe": 0,
+       "wert": 1
+      },
+      {
+       "kuerzel": "CP",
+       "name": "Choreography and Presentation",
+       "gewicht": 1000,
+       "gruppe": 1,
+       "wert": 1
+      }
+     ],
+     "gruppen": [
+      "TQ+PS",
+      "MM+CP"
+     ],
+     "werte": {
+      "min": 100,
+      "max": 1000,
+      "schritt": 25,
+      "einheit": "hundertstel",
+      "kommentar": "1,00 bis 10,00 in Viertelschritten; die 0 der Vorlage ist kein Wert, sondern ein leeres Feld"
+     },
+     "toleranzen": [
+      80,
+      100,
+      120,
+      130,
+      150,
+      180,
+      200
+     ],
+     "toleranzVorgabe": 0,
+     "fenster": {
+      "grenzenEinschliessen": true,
+      "rueckfall": "mittelAlle"
+     },
+     "rundung": {
+      "nachkommastellen": 3,
+      "art": "halbVonNullWeg",
+      "stelle": "komponente"
+     },
+     "gleichstand": "geteilt",
+     "abzug": "tanz",
+     "fehlendeWertung": "ausgefallenMarkieren",
+     "wertungsrichter": [
+      8,
+      10,
+      12
+     ],
+     "gruppenGleichGross": true,
+     "werteJeWr": {
+      "gruppe": 1,
+      "solo": 2
+     },
+     "geltung": [
+      {
+       "formen": [
+        "WDSF WM",
+        "WDSF KM"
+       ],
+       "runden": [
+        "viertelfinale",
+        "halbfinale",
+        "finale"
+       ],
+       "toleranz": {
+        "viertelfinale": 120,
+        "halbfinale": 120,
+        "finale": 100
+       },
+       "kommentar": "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2"
+      },
+      {
+       "formen": [
+        "WDSF Grand Slam"
+       ],
+       "runden": [
+        "viertelfinale",
+        "halbfinale",
+        "finale"
+       ],
+       "toleranz": {
+        "viertelfinale": 120,
+        "halbfinale": 120,
+        "finale": 100
+       },
+       "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL: nicht umgesetzt); Toleranz HB 4.2"
+      },
+      {
+       "formen": [
+        "WDSF World Open"
+       ],
+       "runden": [
+        "halbfinale",
+        "finale"
+       ],
+       "toleranz": {
+        "halbfinale": 150,
+        "finale": 150
+       },
+       "kommentar": "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)"
+      },
+      {
+       "formen": [
+        "WDSF Super Grand Prix"
+       ],
+       "runden": [
+        "halbfinale",
+        "finale"
+       ],
+       "festlegung": "chairperson",
+       "kommentar": "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)"
+      },
+      {
+       "formen": [
+        "WDSF World Cup",
+        "WDSF Continental Cup"
+       ],
+       "runden": [
+        "viertelfinale",
+        "halbfinale",
+        "finale"
+       ],
+       "toleranz": {
+        "viertelfinale": 120,
+        "halbfinale": 120,
+        "finale": 100
+       },
+       "ermessen": true,
+       "kommentar": "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)"
+      }
+     ],
+     "startgruppen": [
+      "Adult"
+     ],
+     "wettbewerbsarten": ["Einzel"],
+     "finaleTanzfolge": [
+      "gruppe",
+      "solo",
+      "gruppe",
+      "solo",
+      "gruppe"
+     ],
+     "kommentar": "Eigenständig versioniert: Fassung (Daten) und Verfahren (Code-Kennung). Neue AJS-Fassung mit gleicher Rechnung: nur diesen Block ändern; geänderte Rechnung: neues Verfahren im Code (z. B. ajs-4)."
+    }
+  ]
  },
  "wettbewerbsarten": [
   {
@@ -419,79 +460,51 @@
      "kuerzel": "WDSF WM",
      "name": "WDSF World Championship",
      "wertungsrichterMin": 7,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
-     "kommentar": "Rules C.3.1: mindestens 7. 8, 10 oder 12 sind für AJS (Adult ab Viertelfinale) zulässig; Youth/U21 Revised Format (Skating)."
+     "wertungsrichterZulaessig": [7, 8, 9, 10, 11, 12, 13],
+     "kommentar": "Rules C.3.1: mindestens 7. AJS 24: ungerade Zahl vorgesehen; AJS 3.0: 8, 10 oder 12 (Adult ab Viertelfinale). Youth/U21 Revised Format (Skating)."
     },
     {
      "kuerzel": "WDSF KM",
      "name": "WDSF Continental Championship",
      "wertungsrichterMin": 7,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
-     "kommentar": "Kontinentalmeisterschaft. Rules C.3.1: mindestens 7; 8, 10 oder 12 für AJS (Overview 2026, Adult ab Viertelfinale)."
+     "wertungsrichterZulaessig": [7, 8, 9, 10, 11, 12, 13],
+     "kommentar": "Kontinentalmeisterschaft. Rules C.3.1: mindestens 7. AJS 24: ungerade Zahl vorgesehen; AJS 3.0: 8, 10 oder 12 (Adult ab Viertelfinale)."
     },
     {
      "kuerzel": "WDSF Grand Slam",
      "name": "WDSF Grand Slam",
      "wertungsrichterMin": 10,
-     "wertungsrichterSoll": 12,
-     "wertungsrichterZulaessig": [
-      10,
-      12
-     ],
-     "kommentar": "12 nach WRL 2024 § 2.1 (Abgleich); 10 nur nach Verkleinerung des Wertungsgerichts (Chairperson's Handbook 2.4)."
+     "wertungsrichterSoll": 11,
+     "wertungsrichterZulaessig": [10, 11, 12, 13],
+     "kommentar": "AJS 24: ungerade Zahl vorgesehen, Ende 2026 waren es 11. AJS 3.0: 12 nach WRL 2024 § 2.1 (Abgleich), 10 nur nach Verkleinerung des Wertungsgerichts (Chairperson's Handbook 2.4)."
     },
     {
      "kuerzel": "WDSF World Open",
      "name": "WDSF World Open",
      "wertungsrichterMin": 8,
-     "wertungsrichterSoll": 10,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
-     "kommentar": "10 nach WRL 2024 (Abgleich); 8 und 12 nur, weil sie AJS-tauglich sind (abgeleitet, keine Fundstelle)."
+     "wertungsrichterZulaessig": [8, 9, 10, 11, 12, 13],
+     "kommentar": "10 nach WRL 2024 (Abgleich). AJS 24: ungerade Zahl vorgesehen, Ende 2026 waren es 10; AJS 3.0: 8, 10 oder 12."
     },
     {
      "kuerzel": "WDSF Super Grand Prix",
      "name": "WDSF/PD Super Grand Prix",
      "wertungsrichterMin": 8,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
+     "wertungsrichterZulaessig": [8, 9, 10, 11, 12, 13],
      "kommentar": "Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt). Mindestens 8 nur, weil AJS ab Halbfinale gilt (abgeleitet)."
     },
     {
      "kuerzel": "WDSF World Cup",
      "name": "WDSF World Cup",
      "wertungsrichterMin": 7,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
-     "kommentar": "Rules C.3: mindestens 7 (Abgleich). AJS nach Ermessen des Sports Director; dann 8, 10 oder 12."
+     "wertungsrichterZulaessig": [7, 8, 9, 10, 11, 12, 13],
+     "kommentar": "Rules C.3: mindestens 7 (Abgleich). AJS nach Ermessen des Sports Director: AJS 24 mit ungerader Zahl, AJS 3.0 mit 8, 10 oder 12."
     },
     {
      "kuerzel": "WDSF Continental Cup",
      "name": "WDSF Continental Cup",
      "wertungsrichterMin": 5,
-     "wertungsrichterZulaessig": [
-      8,
-      10,
-      12
-     ],
-     "kommentar": "Rules C.3.2: mindestens 5. AJS nach Ermessen des Sports Director; dann 8, 10 oder 12."
+     "wertungsrichterZulaessig": [5, 6, 7, 8, 9, 10, 11, 12, 13],
+     "kommentar": "Rules C.3.2: mindestens 5. AJS nach Ermessen des Sports Director: AJS 24 mit ungerader Zahl, AJS 3.0 mit 8, 10 oder 12."
     },
     {
      "kuerzel": "WDSF SubKM",
@@ -853,6 +866,7 @@
    "majoritaet@1",
    "geteilt-mittelwert@1",
    "ajs-3",
+   "ajs-skating@1",
    "platz-nach-rangschluessel@1",
    "folge-gelost-je-runde@1",
    "kreuzmehrheit@1",
@@ -878,10 +892,10 @@
   "ajs": {
    "erfassung": "ajsWerte",
    "einheit": "tanz",
-   "auswertung": "ajs-3",
+   "auswertung": "ajs-skating@1",
    "rang": "hoeherBesser",
    "bekanntgabe": "wahl",
-   "kommentar": "Komponenten, Gewichte, Toleranzen und Geltung stehen in regeln.ajs."
+   "kommentar": "Komponenten, Kriterien und Geltung stehen in regeln.ajs, AJS 3.0 in regeln.ajsWeitere."
   },
   "formation-ajs": {
    "erfassung": "ajsWerte",
