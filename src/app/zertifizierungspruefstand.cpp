@@ -379,7 +379,7 @@ private:
             a.nachGruppen = o["nachGruppen"].toBool();
             a.sprache = o["sprache"].toString() == QLatin1String("en") ? DruckSprache::Englisch : DruckSprache::Deutsch;
             if (a.liste == Liste::DigiAbgleich)
-                a.digi = std::make_shared<const DigiVergleichsdaten>(m_fenster.server().digi().vergleichsdaten(turnier(o).id));
+                a.digi = m_fenster.digiVergleichsdaten(a.turnierIndex);
             return json(erzeuge(v(), a));
         };
         m_befehle["listen"] = [](const QJsonObject &) {

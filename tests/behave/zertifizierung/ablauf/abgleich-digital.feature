@@ -17,7 +17,6 @@ Funktionalität: Abgleich der digitalen Wertung
 
   Szenario: Nach einem Neustart bleibt die Änderung mit Zeitpunkt nachvollziehbar
     Wenn der Auswerter mit dem Kennwort „Tango-2027“ ein Kreuz der Vorrunde ändert
-    Und ich den Abgleich der digitalen Wertung drucke
     Und der Turnierrechner neu startet
     Und ich den Abgleich der digitalen Wertung drucke
     Dann nennt der Abgleich 1 Abweichung mit Startnummer 11, altem und neuem Wert und Zeitpunkt

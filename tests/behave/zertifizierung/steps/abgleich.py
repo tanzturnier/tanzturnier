@@ -25,7 +25,7 @@ def s(context):
 
 @when("der Bogen von Wertungsrichter A zur Korrektur geöffnet wird")
 def s(context):
-    a = context.programm.stand()["turniere"][0]["wertungsrichterIds"][0]
+    a = context.programm.stand()["turniere"][0]["wertungsrichter"][0]
     assert context.programm.tu("entsperren", turnier=0, runde=0, wr=a)["ok"]
 
 
