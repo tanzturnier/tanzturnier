@@ -5,6 +5,7 @@
 #include "diagnose/waechter.h"
 #include "assistentanbindung.h"
 #include "diagnoseanbindung.h"
+#include "fenstergroesse.h"
 #include "demoturnier.h"
 #include "daten/speicher.h"
 #include "optikfotos.h"
@@ -150,6 +151,7 @@ int main(int argc, char *argv[])
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
     tz::Farbschema::einrichten();
     tz::richteTabellenoptikEin();
+    tz::richteFenstergroesseEin();
 #ifdef Q_OS_WIN
     {
         // Fließtext von Windows 11 (14 Pixel), passend zu den WinUI-Teilen.

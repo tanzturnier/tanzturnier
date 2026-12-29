@@ -21,6 +21,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | UX aus der Turnierpraxis | `pruefer-ux-turnierpraktiker` | alle Oberflächen aus Sicht eines Wertungsrichters und Turnierleiters, mit jahrelanger Erfahrung mit bisherigen Turnierprogrammen: Was ist unklar, was ist zu viel, wo fehlt Führung |
 | Fernsehgrafik bei Sportübertragungen | `pruefer-tv-grafik` | die Videoausgabe mit dem Anspruch von Olympia und internationalen Meisterschaften: Informationsgehalt, Darstellung, Effekte und Fahren in der Livesendung |
 | Vereinsmitglied ohne Grafikkenntnisse | `pruefer-video-laie` | den Vorlageneditor der Videoausgabe am laufenden Programm: 16 feste Aufgaben, nur mit Maus und Tastatur, ohne Quelltext und Handbuch |
+| Fensterlayout bei wechselndem Inhalt | `pruefer-fensterlayout` | Fenster und Dialoge, deren Inhalt sich ändert: abgeschnittener Text, überlappende Felder, unerreichbare Knöpfe, auch bei langen Namen, großer Schrift, Englisch und kleinem Bildschirm |
 
 ## Pflege
 
