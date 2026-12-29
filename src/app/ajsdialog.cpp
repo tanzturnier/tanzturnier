@@ -15,6 +15,7 @@
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "systemmeldung.h"
 
 #include <algorithm>

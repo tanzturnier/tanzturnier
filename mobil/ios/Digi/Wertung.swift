@@ -127,6 +127,8 @@ final class Wertung {
     private(set) var heat = 0
     private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
+    private var blatt: (freigabe: String, heat: Int)? // AJS 24: zum Ändern noch einmal geöffneter Heat oder Auftritt
+    private var gewaehlt: (AjsUnklar, [Int])?  // AJS 24: an der Grenze schon angetippt, solange noch Paare fehlen
     private var ganze: [String: Int] = [:]     // AJS: ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
     private var punkteingabe: String?           // Formation: Freigabe, deren Punkteingabe offen ist
     private(set) var punktfeld: Punktfeld?      // darein schreibt die Punkttastatur
@@ -573,11 +575,31 @@ final class Wertung {
         zeige()
     }
     func waehleFeld(_ f: AjsFeld) { feld = f; zeige() }
-    private func feldname(_ f: AjsFeld) -> String { "\(f.nr)\(f.zweiter ? "b" : "a")" }
+    private func feldname(_ f: AjsFeld) -> String { "\(f.nr)/\(f.k)" }
     private func setze(_ r: Runde, _ b: Bogen, _ f: AjsFeld, _ wert: Int) {
-        if f.zweiter { b.werte2[0][r.spalte(f.nr)] = wert } else { b.werte[0][r.spalte(f.nr)] = wert }
+        b.setzeAjs(f.k, r.spalte(f.nr), wert)
     }
-    private func ajsWert(_ r: Runde, _ f: AjsFeld) -> Int { (f.zweiter ? bogen(r).werte2 : bogen(r).werte)[0][r.spalte(f.nr)] }
+    private func ajsWert(_ r: Runde, _ f: AjsFeld) -> Int { bogen(r).ajsWert(f.k, r.spalte(f.nr)) }
+    /// AJS 24: ein bestätigter Heat oder Auftritt, der zum Ändern offen ist.
+    var geoeffnet: Bool { blatt != nil && blatt?.freigabe == aktiveRunde?.freigabe }
+    func oeffneHeat(_ h: Int, _ nr: Int? = nil) {
+        guard let r = wertbareRunde, r.ajs?.skating == true else { return }
+        let alle = Regeln.heats(r, 0)
+        guard alle.indices.contains(h) else { return }
+        blatt = (r.freigabe, h)
+        feld = AjsFeld(nr: nr ?? alle[h][0])
+        zeige()
+    }
+    func grenzwahl(_ x: AjsUnklar) -> [Int] { gewaehlt.flatMap { $0.0 == x ? $0.1 : nil } ?? [] }
+    /// Gleichstand an der Grenze: Ein Tipp wählt ein Paar oder nimmt es zurück. Mit dem letzten ändern sich die Werte.
+    func waehleAnGrenze(_ x: AjsUnklar, _ nr: Int) {
+        guard tippFrei() else { return }
+        let alt = grenzwahl(x)
+        let neu = alt.contains(nr) ? alt.filter { $0 != nr } : alt + [nr]
+        if neu.count < x.waehlen { gewaehlt = (x, neu); zeige(); return }
+        gewaehlt = nil
+        aendere { r, b in if Regeln.ajsUnklar(r, b).contains(x) { Regeln.ajsWaehle(r, b, x, neu) } }
+    }
     /// Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt.
     func ajsGanze(_ f: AjsFeld) -> Int {
         guard let r = aktiveRunde, r.istAjs, r.startnummern.contains(f.nr) else { return -1 }
@@ -587,7 +609,7 @@ final class Wertung {
     /// Erster Tipp: Der Bruchteil ist nie vorbelegt, bis er getippt ist, fehlt der Wert. Nur wo es keine Wahl gibt (10), steht er gleich fest.
     func ajsTippeGanze(_ z: Int) {
         guard let f = feld, let r = aktiveRunde, let a = r.ajs, z != ajsGanze(f) else { return }
-        let teile = Regeln.ajsTeile(a).filter { z * 100 + $0 >= a.min && z * 100 + $0 <= a.max }
+        let teile = Regeln.ajsTeile(a).filter { z * 100 + $0 >= a.min && z * 100 + $0 <= a.max && Regeln.ajsBelegt(r, bogen(r), f, z * 100 + $0) == 0 }
         if teile.count == 1 { ajs(z * 100 + teile[0]); return }
         ganze[feldname(f)] = z
         if ajsWert(r, f) >= 0 { aendere { r, b in setze(r, b, f, -1) } } else { zeige() }
@@ -600,11 +622,12 @@ final class Wertung {
     /// Ein vollständiger Wert; es geht zum nächsten offenen Feld.
     func ajs(_ wert: Int) {
         guard let f = feld else { return }
+        if let r = aktiveRunde, r.istAjs, Regeln.ajsBelegt(r, bogen(r), f, wert) > 0 { return }
         ganze[feldname(f)] = nil
         aendere { r, b in
             setze(r, b, f, wert)
             let h = Regeln.heats(r, 0)[heat]
-            func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * 2 + (x.zweiter ? 1 : 0) }
+            func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * 4 + x.k }
             let offen = Regeln.ajsOffen(r, b, h)
             if let n = offen.first(where: { ort($0) > ort(f) }) ?? offen.first { feld = n }
         }
@@ -671,12 +694,13 @@ final class Wertung {
         guard let r = wertbareRunde, kannBestaetigen, tippFrei() else { return }
         if r.istAjs {
             let h = Regeln.heats(r, 0)[heat]
-            let letzter = letzterHeat
+            let senden = gleichSenden
+            blatt = nil
             aendere { _, x in
                 x.fest = r.startnummern.enumerated().map { s, nr in h.contains(nr) || (s < x.fest.count && x.fest[s] != 0) ? 1 : 0 }
                 feld = nil
             }
-            if letzter && !r.unterschrift { sendeAb(bestaetigt: false) }
+            if senden { sendeAb(bestaetigt: false) }
             return
         }
         let i = tanz, b = bogen(r)
@@ -707,6 +731,11 @@ final class Wertung {
         guard let r = wertbareRunde else { return false }
         if r.istAjs { return Regeln.ajsOffen(r, bogen(r), Regeln.heats(r, 0)[heat]).isEmpty }
         return r.istPlaetze ? Regeln.platzStand(r, bogen(r), tanz).ok : true
+    }
+    /// AJS: Mit diesem Bestätigen geht die Wertung hinaus. AJS 24: Ein Gleichstand an der Grenze kommt vorher in der Übersicht.
+    var gleichSenden: Bool {
+        guard let r = wertbareRunde else { return false }
+        return letzterHeat && !r.unterschrift && !geoeffnet && Regeln.ajsUnklar(r, bogen(r)).isEmpty
     }
     /// AJS: Danach ist kein Heat mehr offen.
     var letzterHeat: Bool {
@@ -751,7 +780,7 @@ final class Wertung {
 
     func unterschreibe(_ neu: [[Int]]) { striche = neu; zeige() }
     var unterschriftFehlt: Bool { aktiveRunde?.unterschrift == true && !Regeln.unterschriftGueltig(striche) }
-    var kannAbsenden: Bool { wertbareRunde.map { Regeln.allesBestaetigt($0, bogen($0)) } == true && !unterschriftFehlt }
+    var kannAbsenden: Bool { wertbareRunde.map { Regeln.allesBestaetigt($0, bogen($0)) && Regeln.ajsUnklar($0, bogen($0)).isEmpty } == true && !unterschriftFehlt }
 
     func frageAbsenden() {
         guard let r = wertbareRunde, kannAbsenden else { return }
@@ -872,10 +901,11 @@ final class Wertung {
         guard let r = wertbareRunde else { return }
         let b = bogen(r)
         if r.istAjs {
-            heat = max(0, Regeln.ajsHeat(r, b))
+            if let x = blatt, x.freigabe != r.freigabe || !Regeln.heats(r, 0).indices.contains(x.heat) { blatt = nil }
+            heat = blatt?.heat ?? max(0, Regeln.ajsHeat(r, b))
             let h = Regeln.heats(r, 0)[heat]
             let aus = r.taenze[0].ausgefallen
-            if let f = feld, h.contains(f.nr), !aus.contains(f.nr), !f.zweiter || r.ajs?.solo == true { return }
+            if let f = feld, h.contains(f.nr), !aus.contains(f.nr), f.k < r.ajs?.spalten ?? 1 { return }
             feld = Regeln.ajsOffen(r, b, h).first ?? h.first { !aus.contains($0) }.map { AjsFeld(nr: $0) }
             return
         }
@@ -905,7 +935,7 @@ final class Wertung {
         if !r.bekannt { return .unbekannt }
         let b = bogen(r)
         if b.abgesendet || b.ausstehend { return .abgesendet }
-        if Regeln.allesBestaetigt(r, b) { return .uebersicht }
+        if Regeln.allesBestaetigt(r, b) && !geoeffnet { return .uebersicht }
         if startseite && !r.istAjs { return .start }
         // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
         if !r.gebiete.isEmpty && !r.istAjs && (punkteingabe == r.freigabe || !Regeln.punkteOffen(r, b).isEmpty) { return .punkte }

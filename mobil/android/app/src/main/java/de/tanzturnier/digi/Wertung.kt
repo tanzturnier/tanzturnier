@@ -91,6 +91,8 @@ class Wertung(
     private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     var feld: AjsFeld? = null; private set      // darein schreibt die AJS-Tastatur
     private val ganze = HashMap<AjsFeld, Int>() // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
+    private var blatt: Pair<String, Int>? = null // AJS 24: Freigabe und Heat, zum Ändern noch einmal geöffnet
+    private var grenzwahl: Pair<AjsUnklar, List<Int>>? = null // AJS 24: an der Grenze schon angetippt, solange noch Paare fehlen
     private var punkteingabe: String? = null    // Formation: Freigabe, deren Punkteingabe offen ist
     var punktfeld: Punktfeld? = null; private set // darein schreibt die Punkttastatur
     var striche = listOf<List<Int>>(); private set
@@ -511,7 +513,24 @@ class Wertung(
         zeige()
     }
     fun waehleFeld(f: AjsFeld) { feld = f; zeige() }
-    private fun ajsWert(r: Runde, f: AjsFeld) = (if (f.zweiter) bogen(r).werte2 else bogen(r).werte)[0][r.spalte(f.nr)]
+    private fun ajsWert(r: Runde, f: AjsFeld) = bogen(r).ajsZeile(f.k)[r.spalte(f.nr)]
+    /** AJS 24: ein bestätigter Heat oder Auftritt, der zum Ändern offen ist. */
+    val geoeffnet get() = blatt != null && blatt?.first == aktiveRunde?.freigabe
+    fun oeffneHeat(h: Int, nr: Int? = null) {
+        val r = aktiveRunde?.takeIf { it.ajs?.skating == true && h in Regeln.heats(it, 0).indices } ?: return
+        blatt = r.freigabe to h
+        feld = AjsFeld(nr ?: Regeln.heats(r, 0)[h].first())
+        zeige()
+    }
+    fun grenzwahl(x: AjsUnklar) = grenzwahl?.takeIf { it.first == x }?.second.orEmpty()
+    /** Gleichstand an der Grenze: Ein Tipp wählt ein Paar oder nimmt es zurück. Mit dem letzten ändern sich die Werte. */
+    fun waehleAnGrenze(x: AjsUnklar, nr: Int) {
+        if (!tippFrei()) return
+        val neu = grenzwahl(x).let { if (nr in it) it - nr else it + nr }
+        if (neu.size < x.waehlen) { grenzwahl = x to neu; zeige(); return }
+        grenzwahl = null
+        aendere { r, b -> if (x in Regeln.ajsUnklar(r, b)) Regeln.ajsWaehle(r, b, x, neu) }
+    }
     /** Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt. */
     fun ajsGanze(f: AjsFeld): Int = aktiveRunde?.takeIf { it.istAjs && f.nr in it.startnummern }?.let { r -> ajsWert(r, f).let { if (it >= 0) it / 100 else ganze[f] } } ?: -1
     /** Erster Tipp: Der Bruchteil ist nie vorbelegt, bis er getippt ist, fehlt der Wert. Nur wo es keine Wahl gibt (10), steht er gleich fest. */
@@ -520,21 +539,22 @@ class Wertung(
         val r = aktiveRunde ?: return
         val a = r.ajs ?: return
         if (z == ajsGanze(f)) return
-        val teile = Regeln.ajsTeile(a).filter { z * 100 + it in a.min..a.max }
+        val teile = Regeln.ajsTeile(a).filter { z * 100 + it in a.min..a.max && Regeln.ajsBelegt(r, bogen(r), f, z * 100 + it) == 0 }
         if (teile.size == 1) return ajs(z * 100 + teile[0])
         ganze[f] = z
-        if (ajsWert(r, f) >= 0) aendere { _, b -> (if (f.zweiter) b.werte2 else b.werte)[0][r.spalte(f.nr)] = -1 } else zeige()
+        if (ajsWert(r, f) >= 0) aendere { _, b -> b.ajsZeile(f.k)[r.spalte(f.nr)] = -1 } else zeige()
     }
     /** Zweiter Tipp. */
     fun ajsTippeTeil(teil: Int) { feld?.let { f -> ajsGanze(f).let { if (it >= 0) ajs(it * 100 + teil) } } }
     /** Ein vollständiger Wert; es geht zum nächsten offenen Feld. */
     fun ajs(wert: Int) {
         val f = feld ?: return
+        if (aktiveRunde?.takeIf { it.istAjs }?.let { Regeln.ajsBelegt(it, bogen(it), f, wert) > 0 } == true) return
         ganze.remove(f)
         aendere { r, b ->
-            (if (f.zweiter) b.werte2 else b.werte)[0][r.spalte(f.nr)] = wert
+            b.ajsZeile(f.k)[r.spalte(f.nr)] = wert
             val h = Regeln.heats(r, 0)[heat]
-            fun ort(x: AjsFeld) = h.indexOf(x.nr) * 2 + (if (x.zweiter) 1 else 0)
+            fun ort(x: AjsFeld) = h.indexOf(x.nr) * 4 + x.k
             val offen = Regeln.ajsOffen(r, b, h)
             (offen.find { ort(it) > ort(f) } ?: offen.firstOrNull())?.let { feld = it }
         }
@@ -594,9 +614,10 @@ class Wertung(
         if (!kannBestaetigen || !tippFrei()) return
         if (r.istAjs) {
             val h = Regeln.heats(r, 0)[heat]
-            val letzter = letzterHeat
+            val senden = gleichSenden
+            blatt = null
             aendere { _, x -> x.fest = r.startnummern.mapIndexed { s, nr -> if (nr in h || x.fest.getOrElse(s) { 0 } != 0) 1 else 0 }; feld = null }
-            if (letzter && !r.unterschrift) sendeAb(false)
+            if (senden) sendeAb(false)
             return
         }
         val i = tanz
@@ -630,6 +651,8 @@ class Wertung(
         val r = aktiveRunde ?: return false
         return when { r.istAjs -> Regeln.ajsOffen(r, bogen(r), Regeln.heats(r, 0)[heat]).isEmpty(); r.istPlaetze -> Regeln.platzStand(r, bogen(r), tanz).ok; else -> true }
     }
+    /** AJS: Mit diesem Bestätigen geht die Wertung hinaus. AJS 24: Ein Gleichstand an der Grenze kommt vorher in der Übersicht. */
+    val gleichSenden: Boolean get() = aktiveRunde?.let { r -> letzterHeat && !r.unterschrift && !geoeffnet && Regeln.ajsUnklar(r, bogen(r)).isEmpty() } == true
     /** AJS: Danach ist kein Heat mehr offen. */
     val letzterHeat: Boolean get() = aktiveRunde?.let { r -> Regeln.heats(r, 0).drop(heat + 1).none { Regeln.ajsHeatOffen(r, bogen(r), it) } } == true
 
@@ -672,7 +695,7 @@ class Wertung(
     // --- Übersicht, Unterschrift, Absenden ---------------------------------------------------------------
     fun unterschreibe(neu: List<List<Int>>) { striche = neu; zeige() }
     val unterschriftFehlt get() = aktiveRunde?.unterschrift == true && !Regeln.unterschriftGueltig(striche)
-    val kannAbsenden get() = aktiveRunde?.let { Regeln.allesBestaetigt(it, bogen(it)) } == true && !unterschriftFehlt
+    val kannAbsenden get() = aktiveRunde?.let { Regeln.allesBestaetigt(it, bogen(it)) && Regeln.ajsUnklar(it, bogen(it)).isEmpty() } == true && !unterschriftFehlt
 
     fun frageAbsenden() {
         val r = aktiveRunde ?: return
@@ -786,11 +809,12 @@ class Wertung(
         val r = aktiveRunde?.takeIf { it.passt && it.bekannt } ?: return
         val b = bogen(r)
         if (r.istAjs) {
-            heat = maxOf(0, Regeln.ajsHeat(r, b))
+            blatt = blatt?.takeIf { it.first == r.freigabe && it.second in Regeln.heats(r, 0).indices }
+            heat = blatt?.second ?: maxOf(0, Regeln.ajsHeat(r, b))
             val h = Regeln.heats(r, 0)[heat]
             val aus = r.taenze[0].ausgefallen
             val f = feld
-            if (f == null || f.nr !in h || f.nr in aus || (f.zweiter && r.ajs?.solo != true))
+            if (f == null || f.nr !in h || f.nr in aus || f.k >= (r.ajs?.spalten ?: 1))
                 feld = Regeln.ajsOffen(r, b, h).firstOrNull() ?: h.find { it !in aus }?.let { AjsFeld(it) }
             return
         }
@@ -823,7 +847,7 @@ class Wertung(
         if (!r.bekannt) return Ansicht.UNBEKANNT
         val b = bogen(r)
         if (b.abgesendet || b.ausstehend) return Ansicht.ABGESENDET
-        if (Regeln.allesBestaetigt(r, b)) return Ansicht.UEBERSICHT
+        if (Regeln.allesBestaetigt(r, b) && !geoeffnet) return Ansicht.UEBERSICHT
         if (startseite && !r.istAjs) return Ansicht.START
         // Formation: erst die Punkte je Wertungsgebiet, dann Kreuze oder Plätze.
         if (r.gebiete.isNotEmpty() && !r.istAjs && (punkteingabe == r.freigabe || Regeln.punkteOffen(r, b).isNotEmpty())) return Ansicht.PUNKTE

@@ -71,10 +71,19 @@ class TrainingTest {
             Ansicht.PLAETZE -> { if (r.gebiete.isEmpty()) r.startnummern.forEachIndexed { i, nr -> if (b.werte[w.tanz][i] != i + 1) { if (b.werte[w.tanz][i] > 0) w.platz(nr, b.werte[w.tanz][i]); w.platz(nr, i + 1) } }; w.bestaetige() }
             Ansicht.AJS -> {
                 val heat = Regeln.heats(r, 0)[w.heat]
+                // AJS 24: im Finale jeder Wert nur einmal, im Halbfinale ein Gleichstand an der Grenze (Platz 6 und 7)
+                if (r.ajs?.skating == true) heat.forEach { nr -> for (k in 0 until r.ajs.spalten) { w.waehleFeld(AjsFeld(nr, k)); w.ajs(900 - 10 * r.spalte(nr).let { if (!r.ajs.finale && it == 6) 5 else it }) } }
                 while (Regeln.ajsOffen(r, b, heat).isNotEmpty()) w.ajs(725)
                 w.bestaetige()
             }
             Ansicht.UEBERSICHT -> {
+                for (x in Regeln.ajsUnklar(r, b)) {
+                    assertEquals(listOf(116, 119), x.nummern)
+                    w.waehleAnGrenze(x, 119)
+                    warte(1)
+                }
+                if (r.ajs?.verlangt == 6) assertEquals(listOf(850, 860), listOf(116, 119).map { b.werte[0][r.spalte(it)] })
+                assertTrue(Regeln.maengel(r, b).isEmpty())
                 assertFalse("ohne Unterschrift kein Ende", w.kannAbsenden)
                 w.unterschreibe(listOf(listOf(100, 100, 500, 200, 900, 100)))
                 w.frageAbsenden()

@@ -130,7 +130,7 @@ QString ergebnisstand(const Turnier &t)
         if (istAjsRunde(r) && istPlatzierungsrunde(r))
             for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
                 for (const AjsTanzergebnis &tanz : p.taenze)
-                    aus << QString::number(tanz.summe);
+                    aus << QString::number(tanz.summe) + QLatin1Char('/') + QString::number(tanz.tanzplatz);
         if (erfassungsart(r) != Erfassungsart::Plaetze)
             continue;
         const Endrundenauswertung e = werteEndrundeImTurnier(t, r);

@@ -36,6 +36,12 @@ class AjsVorgabe(n: Nachricht) {
     val schritt = zahl(n["schritt"]) ?: 0
     val solo = n["solo"] == true
     val nurPraesentation = n["nurPraesentation"] == true
+    /** AJS 24: Kreuze oder Plätze statt einer Punktsumme; im Finale jeder Wert nur einmal, sonst [verlangt] Kreuze je Wert. */
+    val skating = n["skating"] == true
+    val finale = n["finale"] == true
+    val verlangt = zahl(n["verlangt"]) ?: 0
+    /** Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier. */
+    val spalten = if (skating) maxOf(1, zahl(n["werte"]) ?: 1) else if (solo) 2 else 1
     /** Je Wert die Komponenten, die er umfasst. */
     val komponenten: List<List<Komponente>> = liste(n["komponentenNamen"]).map { w -> liste(w).mapNotNull { karte(it) }.map { Komponente(wort(it["kuerzel"]), wort(it["name"])) } }
         .ifEmpty { liste(n["komponenten"]).map { listOf(Komponente(wort(it), "")) } }
@@ -93,7 +99,7 @@ class Runde(n: Nachricht) {
     /** false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht. */
     val bekannt get() = startnummern.isNotEmpty() && taenze.isNotEmpty() && when (art) {
         "kreuze", "plaetze" -> true
-        "ajs" -> ajs != null && ajs.verfahren == "ajs-3" && ajs.max > ajs.min && taenze.size == 1
+        "ajs" -> ajs != null && (ajs.verfahren == "ajs-3" || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.size == 1
         else -> false
     }
 
@@ -110,7 +116,7 @@ class Runde(n: Nachricht) {
     fun leererBogen(): Bogen {
         val zeilen = if (istAjs) 1 else taenze.size
         fun leer(n: Int) = MutableList(n) { MutableList(startnummern.size) { if (istAjs) -1 else 0 } }
-        return Bogen(leer(zeilen), leer(if (ajs?.solo == true) 1 else 0))
+        return Bogen(leer(zeilen), leer(if (istAjs) (ajs?.spalten ?: 1) - 1 else 0))
     }
 }
 
@@ -142,6 +148,8 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     /** Etwas, das der Turnierrechner noch nicht hat. */
     val offen get() = ausstehend || (!abgesendet && revision > gesendet)
 
+    /** Absolute Wertung: die Zeile mit dem [k]-ten Wert je Starter, ab 0. */
+    fun ajsZeile(k: Int) = if (k == 0) werte[0] else werte2[k - 1]
     fun liftsIn(tanz: Int) = lifts.getOrElse(tanz) { emptyList() }
     fun merkpunkte(tanz: Int, nr: Int) = merk["$tanz:$nr"] ?: 0
     /** 0, 1, 2, 3 und wieder 0. */
@@ -153,7 +161,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     fun gehoertZu(r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
     fun passtZu(r: Runde): Boolean {
         fun gleich(t: List<List<Int>>, zeilen: Int) = t.size == zeilen && t.all { it.size == r.startnummern.size }
-        return gleich(werte, if (r.istAjs) 1 else r.taenze.size) && (r.ajs?.solo != true || gleich(werte2, 1))
+        return gleich(werte, if (r.istAjs) 1 else r.taenze.size) && (r.ajs == null || r.ajs.spalten == 1 || gleich(werte2, r.ajs.spalten - 1))
     }
 
     fun alsJson(): Nachricht = mapOf(
@@ -242,8 +250,10 @@ data class Kreuzstand(val n: Int, val v: Int) {
 data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>, val letzte: Int = 0) {
     val ok get() = doppelt.isEmpty() && fehlt.isEmpty()
 }
-/** Ein Eingabefeld der absoluten Wertung; [zweiter] = zweite Komponente im Solotanz. */
-data class AjsFeld(val nr: Int, val zweiter: Boolean = false)
+/** Ein Eingabefeld der absoluten Wertung; [k] = der wievielte Wert des Paars, ab 0. */
+data class AjsFeld(val nr: Int, val k: Int = 0)
+/** AJS 24: Werte, die der Wertungsrichter noch klären muss; [waehlen] = so viele der Paare kommen weiter, 0 = im Finale doppelt vergeben. */
+data class AjsUnklar(val k: Int, val wert: Int, val nummern: List<Int>, val waehlen: Int)
 /** Ein Eingabefeld der Punkte je Wertungsgebiet; [gebiet] zählt ab 0. */
 data class Punktfeld(val nr: Int, val gebiet: Int)
 /** Kreuze oder Plätze aus den Summen; [gleich]: Startnummern, zwischen denen die Summe nicht entscheidet. */
@@ -311,12 +321,56 @@ object Regeln {
             .let { if (r.ajs?.solo == true) it.flatten().map { nr -> listOf(nr) } else it } // Solotanz: einer nach dem anderen, gewertet wird nach jedem Auftritt
 
     /** AJS: Paare, die in diesem Heat noch unbestätigt sind. */
-    fun ajsHeatOffen(r: Runde, b: Bogen, heat: List<Int>) = heat.any { it !in r.taenze[0].ausgefallen && b.fest.getOrElse(r.spalte(it)) { 0 } == 0 }
+    fun ajsHeatOffen(r: Runde, b: Bogen, heat: List<Int>) = heat.any { it !in r.taenze[0].ausgefallen && b.fest.getOrElse(r.spalte(it)) { 0 } == 0 } ||
+        (r.ajs?.skating == true && ajsOffen(r, b, heat).isNotEmpty()) // AJS 24: Bestätigte Paare bleiben änderbar, ohne Wert ist der Heat wieder offen
     fun ajsHeat(r: Runde, b: Bogen) = heats(r, 0).indexOfFirst { ajsHeatOffen(r, b, it) }
     /** Leere Felder eines Heats in Zeilenreihenfolge. */
     fun ajsOffen(r: Runde, b: Bogen, heat: List<Int>): List<AjsFeld> = heat.filter { it !in r.taenze[0].ausgefallen }.flatMap { nr ->
         val s = r.spalte(nr)
-        listOfNotNull(AjsFeld(nr).takeIf { b.werte[0][s] < 0 }, AjsFeld(nr, true).takeIf { r.ajs?.solo == true && b.werte2[0][s] < 0 })
+        List(r.ajs?.spalten ?: 1) { AjsFeld(nr, it) }.filter { b.ajsZeile(it.k)[s] < 0 }
+    }
+    /** AJS 24: Wer hat diesen Wert im Finale schon? 0 = niemand. */
+    fun ajsBelegt(r: Runde, b: Bogen, f: AjsFeld, wert: Int): Int {
+        if (r.ajs?.skating != true || !r.ajs.finale) return 0
+        return r.startnummern.withIndex().find { (s, nr) -> nr != f.nr && nr !in r.taenze[0].ausgefallen && b.ajsZeile(f.k)[s] == wert }?.value ?: 0
+    }
+    /** AJS 24, wie src/kern/ajs24.cpp: im Finale doppelte Werte, sonst je Wert ein Gleichstand an der Grenze. Ausgefallene zählen in der Auswahlrunde mit, wenn sie schon einen Wert haben. */
+    fun ajsUnklar(r: Runde, b: Bogen): List<AjsUnklar> {
+        val a = r.ajs?.takeIf { it.skating && (it.finale || it.verlangt > 0) } ?: return emptyList()
+        return (0 until a.spalten).flatMap { k ->
+            val reihe = r.startnummern.mapIndexed { s, nr -> nr to b.ajsZeile(k)[s] }
+                .filter { (nr, w) -> nr !in r.taenze[0].ausgefallen || (!a.finale && w >= 0) }.sortedWith(compareBy({ -it.second }, { it.first }))
+            fun mit(w: Int) = reihe.filter { it.second == w }.map { it.first }
+            when {
+                a.finale -> reihe.map { it.second }.distinct().filter { it >= 0 && mit(it).size > 1 }.map { AjsUnklar(k, it, mit(it), 0) }
+                a.verlangt >= reihe.size || reihe.any { it.second < 0 } || reihe[a.verlangt - 1].second != reihe[a.verlangt].second -> emptyList()
+                else -> reihe[a.verlangt].second.let { w -> listOf(AjsUnklar(k, w, mit(w), a.verlangt - reihe.count { it.second > w })) }
+            }
+        }
+    }
+    /** Die Gewählten steigen um einen Schritt; steht der Wert schon ganz oben, sinken die anderen. */
+    fun ajsWaehle(r: Runde, b: Bogen, u: AjsUnklar, gewaehlt: List<Int>) {
+        val a = r.ajs ?: return
+        val hoch = u.wert + a.schritt <= a.max
+        for (nr in u.nummern) if ((nr in gewaehlt) == hoch) b.ajsZeile(u.k)[r.spalte(nr)] += if (hoch) a.schritt else -a.schritt
+    }
+    /** AJS 24: Werte, die mindestens 3,0 neben der Mitte der eigenen Wertung liegen, meist ein Tippfehler. */
+    fun ajsAusreisser(r: Runde, b: Bogen): List<AjsFeld> {
+        val a = r.ajs?.takeIf { it.skating } ?: return emptyList()
+        return (0 until a.spalten).flatMap { k ->
+            val z = r.startnummern.mapIndexed { s, nr -> nr to b.ajsZeile(k)[s] }.filter { (nr, w) -> w >= 0 && nr !in r.taenze[0].ausgefallen }
+            val da = z.map { it.second }.sorted()
+            if (da.size < 3) return@flatMap emptyList()
+            val mitte2 = da[(da.size - 1) / 2] + da[da.size / 2]
+            z.filter { kotlin.math.abs(2 * it.second - mitte2) >= 600 }.map { AjsFeld(it.first, k) }
+        }
+    }
+    /** AJS 24 wertet in Zehnteln: 8,5. */
+    fun zehntel(v: Int) = Satz("dezimal", v / 100, v % 100 / 10)
+    fun ajsUnklarSatz(r: Runde, u: AjsUnklar): Satz {
+        val x = Satz(if (u.waehlen > 0) "grenzeOffen" else "wertMehrfach", zehntel(u.wert), u.nummern.joinToString(", "))
+        val was = r.ajs?.komponenten?.getOrNull(u.k)?.joinToString(" + ") { it.kuerzel }.orEmpty()
+        return if (r.ajs?.spalten == 1 || was.isEmpty()) x else Satz("mitKriterium", was, x)
     }
     /** Bruchteile der AJS-Tastatur (0, 25, 50, 75), leer = Raster passt nicht zu zwei Tippern. */
     fun ajsTeile(a: AjsVorgabe): List<Int> =
@@ -326,7 +380,7 @@ object Regeln {
 
     /** Was dem Absenden entgegensteht. */
     fun maengel(r: Runde, b: Bogen): List<Satz> = when {
-        r.istAjs -> ajsOffen(r, b, r.startnummern).size.let { if (it > 0) listOf(Satz("ajsFehlend", it)) else emptyList() }
+        r.istAjs -> ajsOffen(r, b, r.startnummern).size.let { if (it > 0) listOf(Satz("ajsFehlend", it)) else emptyList() } + ajsUnklar(r, b).map { ajsUnklarSatz(r, it) }
         r.istPlaetze -> r.taenze.flatMapIndexed { i, t ->
             val st = platzStand(r, b, i)
             st.doppelt.map { Satz("platzDoppelt", it).bei(t) } + st.fehlt.map { Satz("platzFehlt", it).bei(t) }
@@ -415,8 +469,7 @@ object Regeln {
             r.istPlaetze -> spalten.filter { w[it] > 0 }.sortedBy { w[it] }.joinToString("") { "${r.startnummern[it]}" }
             r.istKreuze -> spalten.filter { w[it] == 1 }.joinToString("") { "${r.startnummern[it]}" }
             else -> spalten.filter { w[it] >= 0 && r.startnummern[it] !in r.taenze[0].ausgefallen }.joinToString("") {
-                val zweiter = b.werte2.getOrNull(i)?.getOrNull(it) ?: -1
-                "${r.startnummern[it]}${ajsText(w[it])}${if (zweiter >= 0) ajsText(zweiter) else ""}"
+                "${r.startnummern[it]}${ajsText(w[it])}" + b.werte2.map { z -> z.getOrElse(it) { -1 } }.filter { v -> v >= 0 }.joinToString("") { v -> ajsText(v) }
             }
         }
     }

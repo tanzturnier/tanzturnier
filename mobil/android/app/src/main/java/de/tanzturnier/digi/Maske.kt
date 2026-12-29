@@ -77,6 +77,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
             r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
             w.restBisRueckkehr != null, w.hatNaechste, w.meldung, w.pin.isEmpty(),
+            if (r?.ajs?.skating == true && b != null) listOf(w.geoeffnet, Regeln.ajsAusreisser(r, b), Regeln.ajsUnklar(r, b).map { it to w.grenzwahl(it) }, if (w.ansicht == Ansicht.UEBERSICHT) b.werte + b.werte2 else null).toString() else null,
         )
         if (neu != bau) { bau = neu; baue(r) }
         immer.forEach { it() }
@@ -677,9 +678,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     }
 
     // --- Absolute Wertung ----------------------------------------------------------------------------------
-    private fun zahl(v: Int) = if (v < 0) "–" else "${v / 100}${t("komma")}${"${v % 100}".padStart(2, '0')}"
+    private fun zahl(v: Int) = if (v < 0) "–" else if (w.gezeigteRunde?.ajs?.skating == true) t(Regeln.zehntel(v)) else "${v / 100}${t("komma")}${"${v % 100}".padStart(2, '0')}"
     private fun komponente(a: AjsVorgabe, i: Int) = a.komponenten.getOrNull(i)?.joinToString(" + ") { it.kuerzel }?.ifEmpty { null } ?: t("ajsWert")
-    private fun ajsWert(r: Runde, f: AjsFeld) = (if (f.zweiter) w.bogen(r).werte2 else w.bogen(r).werte)[0][r.spalte(f.nr)]
+    private fun ajsWert(r: Runde, f: AjsFeld) = w.bogen(r).ajsZeile(f.k)[r.spalte(f.nr)]
 
     /** „7,–“, solange nach der ganzen Zahl der Bruchteil fehlt. */
     private fun ajsText(r: Runde, f: AjsFeld): String = ajsWert(r, f).let { v -> if (v < 0 && w.ajsGanze(f) >= 0) "${w.ajsGanze(f)}${t("komma")}–" else zahl(v) }
@@ -690,15 +691,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val alle = Regeln.heats(r, 0)
         val heat = alle[w.heat]
         val aus = r.taenze[0].ausgefallen
-        val anzahl = if (a.solo) 2 else 1
-        val felder = heat.filter { it !in aus }.flatMap { nr -> List(anzahl) { AjsFeld(nr, it == 1) } }
-        val nebeneinander = breit >= 900 && hoch >= 560 && felder.size * 76 + 300 <= breit
+        val anzahl = a.spalten
+        val felder = heat.filter { it !in aus }.flatMap { nr -> List(anzahl) { AjsFeld(nr, it) } }
+        val nebeneinander = breit >= 900 && hoch >= 560 && felder.size * (if (a.skating) 104 else 76) + 300 <= breit // Zehntel brauchen zwei Tastenreihen je Feld
 
         // Was zu werten ist: Kürzel und voller Name, im Solotanz je Wert.
         val baender = List(anzahl) { i ->
             val namen = a.komponenten.getOrNull(i).orEmpty().joinToString(" + ") { it.name }.trim().takeIf { it.isNotEmpty() && it != "+" && !quer }
             val zeilen = mutableListOf<View>(text(komponente(a, i), GRAD_TEXT, s.tinte, true))
-            if (namen != null && (hoch >= 760 || nebeneinander)) zeilen += text(namen, GRAD_KLEIN, s.tinte)
+            if (namen != null && anzahl <= 2 && (hoch >= 760 || nebeneinander)) zeilen += text(namen, GRAD_KLEIN, s.tinte)
             if (a.nurPraesentation && i == anzahl - 1) zeilen += text(t("nurPraesentation"), GRAD_KLEIN, s.tinte, true)
             spalte(*zeilen.toTypedArray()).apply { setBackgroundColor(s.band); setPadding(s.e(0.6), s.e(0.3), s.e(0.6), s.e(0.3)) }
         }
@@ -711,11 +712,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             inhalt.removeView(paare)
             dazu(zeile(paare to LinearLayout.LayoutParams(0, WRAP, 1f), uhr to LinearLayout.LayoutParams(0, WRAP, 1f)))
         } else dazu(uhr)
+        if (a.skating) {
+            verlauf(r, a, alle)
+            for (f in Regeln.ajsAusreisser(r, w.bogen(r))) if (f.nr in heat) meldung(Satz("ausreisser", f.nr, Regeln.zehntel(ajsWert(r, f))), "warn")
+        }
 
         val stand = zaehler { Regeln.ajsOffen(r, w.bogen(r), heat).size.let { if (it > 0) Zaehler(t("ajsFehlend", it), s.tinte, "") else Zaehler("✓", s.gut, "") } }
         // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-        val ok = knopf(if (w.letzterHeat && !r.unterschrift) t("bestaetigenAbsenden") else if (a.solo) t("soloBestaetigen", heat[0]) else t("heatBestaetigen"), HAUPT) { w.bestaetige() }
-        immer += { ok.frei(w.kannBestaetigen) }
+        val ok = knopf("", HAUPT) { w.bestaetige() }
+        immer += { ok.beschrifte(if (w.geoeffnet) t("uebernehmenWert") else if (w.gleichSenden) t("bestaetigenAbsenden") else if (a.solo) t("soloBestaetigen", heat[0]) else t("heatBestaetigen")); ok.frei(w.kannBestaetigen) }
         val rand = inhalt.paddingLeft
 
         if (nebeneinander) {
@@ -735,7 +740,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
         inhalt.setPadding(rand, s.e(if (quer) 0.25 else 0.5), rand, s.e(0.3))
         aussen.addView(begrenze(inhalt), LinearLayout.LayoutParams(MATCH, WRAP))
-        if (a.solo) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+        if (a.solo && (!a.skating || breit >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
             aussen.addView(begrenze(LinearLayout(context).apply {
                 setPadding(rand, 0, rand, s.e(if (quer) 0.2 else 0.4))
                 felder.forEachIndexed { i, f -> addView(saeule(r, a, true) { f }, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = s.e(0.6) }) }
@@ -744,7 +749,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             return
         }
         val gross = weit && !quer
-        val liste = Raster(context, 0, maxOf(nummernbreite(r, text("", 1.5, s.tinte, true), 0.0), s.e((if (gross) 6.0 else 4.0) * anzahl)), -s.strich)
+        val untereinander = anzahl > 2 // vier Werte passen nur untereinander, dafür tanzt das Paar allein
+        val liste = Raster(context, if (untereinander) 1 else 0, maxOf(nummernbreite(r, text("", 1.5, s.tinte, true), 0.0), s.e((if (gross) 6.0 else 4.0) * anzahl)), -s.strich)
         for (nr in heat) {
             val nummer = mitte(text("$nr", 1.5, s.tinte, true)).apply { background = s.flaeche(s.papier, s.linie); setPadding(0, s.e(0.15), 0, s.e(0.15)) }
             val kachel = spalte(nummer)
@@ -758,15 +764,15 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 nummer.setOnClickListener { w.waehleFeld(AjsFeld(nr)) }
                 nummer.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
                 immer += { val an = w.feld?.nr == nr; nummer.background = s.flaeche(if (an) s.marke else s.papier, s.linie); nummer.setTextColor(if (an) s.aufMarke else s.tinte) }
-                darunter(Raster(context, anzahl, 0, -s.strich).apply {
+                darunter(Raster(context, if (untereinander) 1 else anzahl, 0, -s.strich).apply {
                     for (i in 0 until anzahl) {
-                        val f = AjsFeld(nr, i == 1)
+                        val f = AjsFeld(nr, i)
                         val k = feld(1.25, if (gross) 3.6 else 2.8).apply { setOnClickListener { w.waehleFeld(f) } }
                         var war = false
                         immer += {
                             val v = ajsWert(r, f)
                             val an = w.feld == f
-                            k.beschrifte(ajsText(r, f))
+                            if (a.skating && anzahl > 1) k.beschrifte(ajsText(r, f), komponente(a, i)) else k.beschrifte(ajsText(r, f))
                             k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${ajsText(r, f)}"
                             k.faerbe(if (an) s.marke else s.papier, s.linie, if (an) s.aufMarke else if (v < 0) s.leise else s.akzent, an)
                             if (an && !war) k.post { rolle?.zeige(kachel) } // das gewählte Feld darf nicht verdeckt sein
@@ -786,6 +792,22 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             addView(saeule(r, a, false) { w.feld }, LinearLayout.LayoutParams(s.e(if (quer) 13.0 else if (gross) 11.0 else 8.2), MATCH).apply { leftMargin = s.e(0.6) })
         }, MATCH), LinearLayout.LayoutParams(MATCH, 0, 1f))
         fussknoepfe(stand.apply { setPadding(s.e(0.4), 0, 0, 0) }, ok)
+    }
+
+    /** AJS 24: die schon bestätigten Auftritte oder Heats, zum Ändern antippen. */
+    private fun verlauf(r: Runde, a: AjsVorgabe, alle: List<List<Int>>) {
+        val b = w.bogen(r)
+        val da = alle.indices.filter { h -> h != w.heat && !Regeln.ajsHeatOffen(r, b, alle[h]) && alle[h].any { it !in r.taenze[0].ausgefallen } }
+        if (da.isEmpty()) return
+        val reihe = LinearLayout(context)
+        for (h in da) reihe.addView(Taste(context, s, 0.44, 1.0, if (quer) 2.2 else 2.8).apply {
+            kleiner = 0.7f
+            if (a.solo) alle[h][0].let { nr -> beschrifte(t("nr", nr), List(a.spalten) { zahl(ajsWert(r, AjsFeld(nr, it))) }.joinToString("  ")) } else text = t("gruppe", h + 1)
+            setPadding(s.e(0.6), 0, s.e(0.6), 0)
+            faerbe(s.papier, s.linie, s.tinte)
+            setOnClickListener { w.oeffneHeat(h) }
+        }, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = s.e(0.4) })
+        dazu(android.widget.HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(reihe) }, 0.3)
     }
 
     private fun uhr(): View {
@@ -819,16 +841,20 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
     /** Die Werte eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld. */
     private fun saeule(r: Runde, a: AjsVorgabe, eigene: Boolean, feld: () -> AjsFeld?): View {
+        // Im Finale der AJS 24 gibt es jeden Wert nur einmal: Die Taste ist gesperrt und nennt, wer ihn hat.
+        fun belegt(wert: Int) = feld()?.let { Regeln.ajsBelegt(r, w.bogen(r), it, wert) } ?: 0
         fun wert() = feld()?.let { ajsWert(r, it) } ?: -1
         fun ganze() = feld()?.let { w.ajsGanze(it) } ?: -1
         fun setze(tu: () -> Unit) { feld()?.let { if (eigene) w.waehleFeld(it); tu() } }
-        fun taste(aufschrift: String, rest: Boolean, ziel: () -> Int, an: () -> Boolean, geht: () -> Boolean = { true }, tu: () -> Unit) = feld(if (eigene) 1.1 else 1.2, 0.0).apply {
+        fun taste(aufschrift: String, rest: Boolean, ziel: () -> Int, an: () -> Boolean, geht: () -> Boolean = { true }, vergeben: () -> Int = { 0 }, tu: () -> Unit) = feld(if (eigene) 1.1 else 1.2, 0.0).apply {
             text = aufschrift
             setOnClickListener { tu() }
             immer += {
-                contentDescription = (if (eigene) t("nr", feld()!!.nr) + ", " else "") + t("ajsTaste", zahl(ziel()))
+                val wer = vergeben()
+                contentDescription = (if (eigene) t("nr", feld()!!.nr) + ", " else "") + if (wer > 0) t("wertVergeben", zahl(ziel()), wer) else t("ajsTaste", zahl(ziel()))
+                if (wer > 0) beschrifte(aufschrift, t("nr", wer)) else beschrifte(aufschrift)
                 if (an()) waehle(true) else faerbe(if (rest) s.band else s.papier, s.linie, s.tinte)
-                frei(geht() && ziel() in a.min..a.max)
+                frei(geht() && wer == 0 && ziel() in a.min..a.max)
             }
         }
         /** Füllt die Höhe mit gleich hohen Zeilen. */
@@ -838,7 +864,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val nummer = mitte(text("", if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(0.2), 0, s.e(0.2)); maxLines = 2 }
             immer += {
                 val f = feld()
-                val x = f?.nr?.toString().orEmpty() + if (f != null && a.solo) "\n${komponente(a, if (f.zweiter) 1 else 0)}  ${ajsText(r, f)}" else ""
+                val x = f?.nr?.toString().orEmpty() + if (f != null && a.spalten > 1) "\n${komponente(a, f.k)}  ${ajsText(r, f)}" else ""
                 nummer.text = SpannableString(x).apply { f?.let { setSpan(RelativeSizeSpan(0.65f), "${it.nr}".length, length, 0) } }
                 val fertig = eigene && wert() >= 0
                 nummer.background = s.flaeche(if (!eigene) s.marke else if (fertig) s.akzent else s.band, s.linie)
@@ -853,15 +879,16 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             dazu(ScrollView(context).apply { addView(Raster(context, 1, 0, -s.strich).apply { werte.forEach { addView(it) } }) }, 1f)
             return saeule
         }
-        val ganze = (a.max / 100 downTo (a.min + 99) / 100).map { z -> taste("$z", false, { z * 100 }, { ganze() == z }) { setze { w.ajsTippeGanze(z) } } }
+        val ganze = (a.max / 100 downTo (a.min + 99) / 100).map { z -> taste("$z", false, { z * 100 }, { ganze() == z }, vergeben = { teile.filter { z * 100 + it in a.min..a.max }.map { belegt(z * 100 + it) }.let { if (it.all { x -> x > 0 }) it.first() else 0 } }) { setze { w.ajsTippeGanze(z) } } }
         val rest = teile.reversed().map { teil ->
-            taste(t("komma") + "$teil".padStart(2, '0'), true, { maxOf(0, ganze()) * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { ganze() >= 0 }) { setze { w.ajsTippeTeil(teil) } }
+            taste(t("komma") + if (a.skating) "${teil / 10}" else "$teil".padStart(2, '0'), true, { maxOf(0, ganze()) * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { ganze() >= 0 }, { if (ganze() < 0) 0 else belegt(ganze() * 100 + teil) }) { setze { w.ajsTippeTeil(teil) } }
         }
-        if (eigene && !a.solo) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
+        if (eigene && !a.solo && !a.skating) { dazu(fuelle(ganze, 1), ganze.size.toFloat()); dazu(fuelle(rest, 1), rest.size.toFloat()) }
         else dazu(LinearLayout(context).apply {
             val spalten = if (hoch < 700) 2 else 1 // sonst sind zehn Tasten übereinander zu flach
             addView(fuelle(ganze, spalten), LinearLayout.LayoutParams(0, MATCH, spalten.toFloat()))
-            addView(fuelle(rest, 1), LinearLayout.LayoutParams(0, MATCH, 1f).apply { leftMargin = -s.strich })
+            val restspalten = if (a.skating) spalten else 1 // zehn Zehntel, so hoch wie die ganzen Zahlen
+            addView(fuelle(rest, restspalten), LinearLayout.LayoutParams(0, MATCH, restspalten.toFloat()).apply { leftMargin = -s.strich })
         }, 1f)
         return saeule
     }
@@ -872,6 +899,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         gross(t("uebersicht"))
         dazu(haarlinie(), 0.6)
         tanzliste(r)
+        r.ajs?.takeIf { it.skating }?.let { ajsAbschluss(r, it) }
         if (r.unterschrift) {
             dazu(zeile(
                 ueberschrift(text(t("unterschrift") + w.wr?.let { ", ${it.name}" }.orEmpty(), GRAD_TEXT, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f),
@@ -886,6 +914,32 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val senden = knopf(t("absenden"), HAUPT) { w.frageAbsenden() }
         immer += { senden.beschrifte(t(if (w.unterschriftFehlt) "unterschriftFehlt" else "absenden")); senden.frei(w.kannAbsenden) }
         fussknoepfe(null, senden)
+    }
+
+    /** AJS 24 vor dem Absenden: Gleichstände an der Grenze auflösen, dann die eigene Wertung zum Prüfen und Ändern. */
+    private fun ajsAbschluss(r: Runde, a: AjsVorgabe) {
+        val b = w.bogen(r)
+        for (x in Regeln.ajsUnklar(r, b)) {
+            meldung(Regeln.ajsUnklarSatz(r, x), "warn")
+            if (x.waehlen == 0) continue
+            val gewaehlt = w.grenzwahl(x)
+            dazu(text(t("grenzeWahl", x.waehlen - gewaehlt.size), GRAD_TEXT, s.tinte, true))
+            dazu(Raster(context, 0, s.e(4.5), s.e(0.5)).apply {
+                for (nr in x.nummern) addView(Taste(context, s, 0.44, 1.5, 3.4, true).apply {
+                    text = "$nr"
+                    contentDescription = t("nr", nr)
+                    waehle(nr in gewaehlt)
+                    setOnClickListener { w.waehleAnGrenze(x, nr) }
+                })
+            }, 0.4)
+            leise(t("grenzeHinweis"))
+        }
+        for (f in Regeln.ajsAusreisser(r, b)) meldung(Satz("ausreisser", f.nr, Regeln.zehntel(ajsWert(r, f))), "warn")
+        if (a.spalten > 1) listenzeile(text("", GRAD_TEXT, s.tinte), text(List(a.spalten) { komponente(a, it) }.joinToString("   "), GRAD_KLEIN, s.leise), null)
+        val alle = Regeln.heats(r, 0)
+        for (nr in r.startnummern) if (nr !in r.taenze[0].ausgefallen)
+            listenzeile(text(t("nr", nr), GRAD_TEXT, s.tinte), text(List(a.spalten) { zahl(ajsWert(r, AjsFeld(nr, it))) }.joinToString("   "), GRAD_TEXT, s.tinte, true)) { w.oeffneHeat(alle.indexOfFirst { nr in it }, nr) }
+        leise(t("aendernHinweis"))
     }
 
     // --- Dialoge ----------------------------------------------------------------------------------------------------

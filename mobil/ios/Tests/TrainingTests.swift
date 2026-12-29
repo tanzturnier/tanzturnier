@@ -74,9 +74,23 @@ import XCTest
             w.bestaetige()
         case .ajs:
             let heat = Regeln.heats(r, 0)[w.heat]
+            // AJS 24: im Finale jeder Wert nur einmal, im Halbfinale ein Gleichstand an der Grenze (Platz 6 und 7)
+            if let a = r.ajs, a.skating {
+                for nr in heat {
+                    let s = r.spalte(nr)
+                    for k in 0..<a.spalten { w.waehleFeld(AjsFeld(nr: nr, k: k)); w.ajs(900 - 10 * (!a.finale && s == 6 ? 5 : s)) }
+                }
+            }
             for _ in 0..<(heat.count * 2) where !Regeln.ajsOffen(r, b, heat).isEmpty { w.ajs(725) }
             w.bestaetige()
         case .uebersicht:
+            for x in Regeln.ajsUnklar(r, b) {
+                XCTAssertEqual(x.nummern, [116, 119])
+                w.waehleAnGrenze(x, 119)
+                warte(1)
+            }
+            if r.ajs?.verlangt == 6 { XCTAssertEqual([116, 119].map { b.werte[0][r.spalte($0)] }, [850, 860]) }
+            XCTAssertTrue(Regeln.maengel(r, b).isEmpty)
             XCTAssertFalse(w.kannAbsenden, "ohne Unterschrift kein Ende")
             w.unterschreibe([[100, 100, 500, 200, 900, 100]])
             w.frageAbsenden()

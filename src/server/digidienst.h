@@ -93,6 +93,7 @@ struct DigiBogen {
     // --- additiv 2026-12-20 ---
     // AJS: Bogen eines Tanzes (Index), werte[0][starter] = erster Wert in
     // Hundertsteln, werte2[0][starter] = zweiter Wert im Solotanz; -1 = offen.
+    // AJS 24: werte2 trägt die weiteren Werte, je Zeile einer (keine bis drei Zeilen).
     // -1 = ganze Runde (Kreuz/Platz).
     int tanz = -1;
     std::vector<std::vector<int>> werte2;
@@ -419,19 +420,22 @@ private:
     struct AjsVorgabe {
         int gruppe = -1;
         bool solo = false;
-        int werte = 1;             // Werte je Paar (1 Gruppentanz, 2 Solotanz)
+        int werte = 1;             // Werte je Paar (1 Gruppentanz, 2 Solotanz; AJS 24: 1 bis 4)
+        bool skating = false;      // AJS 24: Kreuze oder Plätze statt Punktsumme
         QStringList komponenten;   // je Wert die Komponenten ("TQ + PS" bzw. "TQ", "PS")
     };
     bool istAjs(const DigiFreigabe &f) const { return f.tanz >= 0; }
     AjsVorgabe ajsVorgabe(const DigiFreigabe &f, int wertungsrichterId) const;
     const Runde *runde(const DigiFreigabe &f) const;
     bool leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const QJsonObject &anfrage,
-                      std::vector<int> *w1, std::vector<int> *w2, QString *fehler) const;
+                      std::vector<int> *w1, std::vector<std::vector<int>> *weitere, QString *fehler) const;
     Antwort sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf);
     // Kennzahl des Tanzes für DigiBogen::fest: ändert sich mit Vorgabe und Ausfällen.
     int festStand(const DigiFreigabe &f, int tanz) const;
     bool leseUnterschrift(const QJsonObject &anfrage, std::vector<std::vector<int>> *ziel) const;
     int wdsfPruefsummeDerRunde(const DigiFreigabe &f, int wertungsrichterId) const;
+    // AJS 24: im Finale doppelte Werte, sonst ein Gleichstand an der Grenze; je Stelle ein Satz.
+    QStringList unklareAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const std::vector<int> &w1, const std::vector<std::vector<int>> &weitere) const;
     int fehlendeAjsWerte(const DigiFreigabe &f, const DigiBogen &b) const;
     QString pruefsummeVon(const DigiBogen &b, QJsonObject *bogenJson) const;
     QString geraetText(int wertungsrichterId, const QString &geraet) const;

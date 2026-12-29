@@ -38,9 +38,13 @@ class WertungTest {
                 "fest" -> r!!.taenze.indices.map { Regeln.istFest(r, b!!, it) }
                 "offenerTanz" -> Regeln.offenerTanz(r!!, b!!, zahl(f["ab"])!!)
                 "ajsHeat" -> Regeln.ajsHeat(r!!, b!!)
-                "ajsOffen" -> Regeln.ajsOffen(r!!, b!!, Regeln.heats(r, 0)[zahl(f["heat"])!!]).map { listOf(it.nr, if (it.zweiter) 2 else 1) }
+                "ajsOffen" -> Regeln.ajsOffen(r!!, b!!, Regeln.heats(r, 0)[zahl(f["heat"])!!]).map { listOf(it.nr, it.k + 1) }
                 "kreuz" -> { Regeln.wechsleKreuz(r!!, b!!, 0, zahl(f["nr"])!!); listOf(b.werte[0], b.lifts) }
                 "lift" -> { Regeln.wechsleLift(r!!, b!!, 0, zahl(f["nr"])!!); listOf(b.werte[0], b.lifts) }
+                "ajsUnklar" -> Regeln.ajsUnklar(r!!, b!!).map { listOf(it.k + 1, it.wert, it.nummern, it.waehlen) }
+                "ajsWaehle" -> { Regeln.ajsWaehle(r!!, b!!, Regeln.ajsUnklar(r, b)[0], zahlen(f["nummern"])); listOf(b.werte, b.werte2) }
+                "ajsBelegt" -> Regeln.ajsBelegt(r!!, b!!, AjsFeld(zahl(f["nr"])!!, zahl(f["spalte"])!! - 1), zahl(f["wert"])!!)
+                "ajsAusreisser" -> Regeln.ajsAusreisser(r!!, b!!).map { listOf(it.nr, it.k + 1) }
                 "ajsTeile" -> Regeln.ajsTeile(r!!.ajs!!)
                 "unterschrift" -> Regeln.unterschriftGueltig(tafel(f["striche"]))
                 "punktsummen" -> Regeln.punktsummen(r!!, b!!)
@@ -204,7 +208,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "ajsTeil" -> w.ajsTippeTeil(n(1))
             "liftWerten" -> w.liftWerten()
             "lift" -> w.lift(n(1))
-            "feld" -> w.waehleFeld(AjsFeld(n(1), s[2] as Boolean))
+            "feld" -> w.waehleFeld(AjsFeld(n(1), if (s[2] as Boolean) 1 else 0))
             "punktfeld" -> w.waehlePunktfeld(Punktfeld(n(1), n(2)))
             "punkte" -> liste(s[1]).forEach { w.punkte(zahl(it)!!) }
             "punkteWeiter" -> w.punkteWeiter()
@@ -239,7 +243,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "naechste" -> w.hatNaechste
             "tanz" -> w.tanz
             "heat" -> w.heat
-            "feld" -> w.feld?.let { listOf(it.nr, it.zweiter) }
+            "feld" -> w.feld?.let { listOf(it.nr, it.k == 1) }
             "punktfeld" -> w.punktfeld?.let { listOf(it.nr, it.gebiet) }
             "punkte" -> b?.punkte
             "werte" -> b?.werte

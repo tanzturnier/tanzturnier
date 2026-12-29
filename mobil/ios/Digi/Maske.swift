@@ -111,6 +111,9 @@ final class Maske: UIView {
         x += [w.restBisRueckkehr != nil, w.hatNaechste, w.meldung.map(t), w.pin.isEmpty]
         x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn]
         if r?.istPlaetze == true { x.append(b?.lifts) }
+        if let r, let b, r.ajs?.skating == true {
+            x += [w.geoeffnet, w.gleichSenden, Regeln.ajsAusreisser(r, b), Regeln.ajsUnklar(r, b).map { "\($0) \(w.grenzwahl($0))" }, w.ansicht == .uebersicht ? b.werte + b.werte2 : nil]
+        }
         let taenze = r?.taenze.map { "\($0.name)|\($0.nameEn)|\($0.gruppen)|\($0.ausgefallen.sorted())|\($0.stand ?? -1)" } ?? []
         return (x.map { $0.map { "\($0)" } ?? "-" } + taenze).joined(separator: "\n")
     }
@@ -847,12 +850,12 @@ final class Maske: UIView {
 
     // MARK: Absolute Wertung
 
-    private func ziffern(_ v: Int) -> String { v < 0 ? "–" : "\(v / 100)\(t("komma"))\(v % 100 < 10 ? "0" : "")\(v % 100)" }
+    private func ziffern(_ v: Int) -> String { v < 0 ? "–" : w.gezeigteRunde?.ajs?.skating == true ? t(Regeln.zehntel(v)) : "\(v / 100)\(t("komma"))\(v % 100 < 10 ? "0" : "")\(v % 100)" }
     private func komponente(_ a: AjsVorgabe, _ i: Int) -> String {
         let k = i < a.komponenten.count ? a.komponenten[i].map(\.kuerzel).joined(separator: " + ") : ""
         return k.isEmpty ? t("ajsWert") : k
     }
-    private func ajsWert(_ r: Runde, _ f: AjsFeld) -> Int { (f.zweiter ? w.bogen(r).werte2 : w.bogen(r).werte)[0][r.spalte(f.nr)] }
+    private func ajsWert(_ r: Runde, _ f: AjsFeld) -> Int { w.bogen(r).ajsWert(f.k, r.spalte(f.nr)) }
 
     /// „7,–“, solange nach der ganzen Zahl der Bruchteil fehlt.
     private func ajsText(_ r: Runde, _ f: AjsFeld) -> String {
@@ -866,16 +869,16 @@ final class Maske: UIView {
         let alle = Regeln.heats(r, 0)
         let heat = alle[w.heat]
         let aus = r.taenze[0].ausgefallen
-        let anzahl = a.solo ? 2 : 1
-        let felder = heat.filter { !aus.contains($0) }.flatMap { nr in (0..<anzahl).map { AjsFeld(nr: nr, zweiter: $0 == 1) } }
-        let nebeneinander = breit >= 900 && hoch >= 560 && CGFloat(felder.count) * 76 + 300 <= breit
+        let anzahl = a.spalten
+        let felder = heat.filter { !aus.contains($0) }.flatMap { nr in (0..<anzahl).map { AjsFeld(nr: nr, k: $0) } }
+        let nebeneinander = breit >= 900 && hoch >= 560 && CGFloat(felder.count) * (a.skating ? 104 : 76) + 300 <= breit // Zehntel brauchen zwei Tastenreihen je Feld
 
         // Was zu werten ist: Kürzel und voller Name, im Solotanz je Wert.
         let baender = Raster(nebeneinander ? 1 : anzahl, luecke: s.e(0.3))
         for i in 0..<anzahl {
             let namen = i < a.komponenten.count ? a.komponenten[i].map(\.name).filter { !$0.isEmpty }.joined(separator: " + ") : ""
             var zeilen: [UIView] = [text(komponente(a, i), Grad.text, s.tinte, true)]
-            if !namen.isEmpty && (hoch >= 760 || nebeneinander) { zeilen.append(text(namen, Grad.klein, s.tinte)) }
+            if !namen.isEmpty && anzahl <= 2 && (hoch >= 760 || nebeneinander) { zeilen.append(text(namen, Grad.klein, s.tinte)) }
             if a.nurPraesentation && i == anzahl - 1 { zeilen.append(text(t("nurPraesentation"), Grad.klein, s.tinte, true)) }
             let kasten = Spalte(zeilen)
             kasten.rand = UIEdgeInsets(top: s.e(0.3), left: s.e(0.6), bottom: s.e(0.3), right: s.e(0.6))
@@ -891,13 +894,17 @@ final class Maske: UIView {
             inhalt.dazu(zeile)
             inhalt.dazu(uhr())
         }
+        if a.skating {
+            verlauf(r, a, alle)
+            for f in Regeln.ajsAusreisser(r, w.bogen(r)) where heat.contains(f.nr) { meldung(Satz("ausreisser", .zahl(f.nr), .satz(Regeln.zehntel(ajsWert(r, f)))), "warn") }
+        }
 
         let stand = zaehler { [unowned self] in
             let n = Regeln.ajsOffen(r, w.bogen(r), heat).count
             return n > 0 ? Zaehler(text: t("ajsFehlend", n), farbe: s.tinte) : Zaehler(text: "✓", farbe: s.gut)
         }
         // Bestätigen geht erst, wenn alle Paare des Heats gewertet sind; danach kein Zurück.
-        let ok = knopf(w.letzterHeat && !r.unterschrift ? t("bestaetigenAbsenden") : a.solo ? t("soloBestaetigen", heat[0]) : t("heatBestaetigen"), .haupt) { [w] in w.bestaetige() }
+        let ok = knopf(w.geoeffnet ? t("uebernehmenWert") : w.gleichSenden ? t("bestaetigenAbsenden") : a.solo ? t("soloBestaetigen", heat[0]) : t("heatBestaetigen"), .haupt) { [w] in w.bestaetige() }
         immer.append { [w] in ok.frei(w.kannBestaetigen) }
 
         rolle?.removeFromSuperview()
@@ -913,7 +920,7 @@ final class Maske: UIView {
         }
         inhalt.rand = UIEdgeInsets(top: s.e(quer ? 0.25 : 0.5), left: inhalt.rand.left, bottom: s.e(0.3), right: inhalt.rand.right)
         ebene.addSubview(inhalt)
-        if a.solo { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+        if a.solo && (!a.skating || breit >= CGFloat(anzahl) * 150) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
             let neu = Streifen(felder.map { f in (v: saeule(r, a, eigene: true) { f }, breite: nil) }, luecke: s.e(0.6))
             flaeche = neu
             ebene.addSubview(neu)
@@ -921,7 +928,7 @@ final class Maske: UIView {
             return
         }
         let gross = weit && !quer
-        let liste = Raster(0, mindest: nummernbreite(r, text("", 1.5, s.tinte, true), (gross ? 6 : 4) * Double(anzahl)), luecke: -1)
+        let liste = Raster(anzahl > 2 ? 1 : 0, mindest: nummernbreite(r, text("", 1.5, s.tinte, true), (gross ? 6 : 4) * Double(anzahl)), luecke: -1)
         for nr in heat { liste.addSubview(ajsKachel(r, a, nr, anzahl, gross, aus.contains(nr))) }
         let links = Rolle(liste)
         rolle = links
@@ -948,15 +955,15 @@ final class Maske: UIView {
             nummer.backgroundColor = an ? s.marke : s.papier
             nummer.textColor = an ? s.aufMarke : s.tinte
         }
-        let werte = Raster(anzahl, luecke: -1)
+        let werte = Raster(anzahl > 2 ? 1 : anzahl, luecke: -1) // vier Werte passen nur untereinander, dafür tanzt das Paar allein
         for i in 0..<anzahl {
-            let f = AjsFeld(nr: nr, zweiter: i == 1)
+            let f = AjsFeld(nr: nr, k: i)
             let k = feld(1.25, gross ? 3.6 : 2.8) { [w] in w.waehleFeld(f) }
             var war = false
             immer.append { [unowned self] in
                 let v = ajsWert(r, f)
                 let an = w.feld == f
-                k.beschrifte(ajsText(r, f))
+                k.beschrifte(ajsText(r, f), klein: a.skating && anzahl > 1 ? komponente(a, i) : "")
                 k.hilfe = "\(t("nr", nr)), \(komponente(a, i)): \(ajsText(r, f))"
                 k.faerbe(an ? s.marke : s.papier, s.linie, an ? s.aufMarke : v < 0 ? s.leise : s.akzent, an: an)
                 if an && !war { zeigen = k }
@@ -964,9 +971,25 @@ final class Maske: UIView {
             }
             werte.addSubview(k)
         }
-        let tipp = Tippzeile(oben, "") { [w] in w.waehleFeld(AjsFeld(nr: nr, zweiter: false)) }
+        let tipp = Tippzeile(oben, "") { [w] in w.waehleFeld(AjsFeld(nr: nr)) }
         tipp.isAccessibilityElement = false
         return Spalte([tipp, werte], abstand: -1)
+    }
+
+    /// AJS 24: die schon bestätigten Auftritte oder Heats, zum Ändern antippen.
+    private func verlauf(_ r: Runde, _ a: AjsVorgabe, _ alle: [[Int]]) {
+        let b = w.bogen(r), aus = r.taenze[0].ausgefallen
+        let da = alle.indices.filter { h in h != w.heat && !Regeln.ajsHeatOffen(r, b, alle[h]) && alle[h].contains { !aus.contains($0) } }
+        if da.isEmpty { return }
+        let reihe = Raster(quer ? 6 : 3, luecke: s.e(0.3))
+        for h in da {
+            let k = Taste(s, 0.44, 1, quer ? 2.2 : 2.8) { [w] in w.oeffneHeat(h) }
+            let nr = alle[h][0]
+            if a.solo { k.beschrifte(t("nr", nr), klein: (0..<a.spalten).map { ziffern(ajsWert(r, AjsFeld(nr: nr, k: $0))) }.joined(separator: "  ")) } else { k.beschrifte(t("gruppe", h + 1)) }
+            k.faerbe(s.papier, s.linie, s.tinte)
+            reihe.addSubview(k)
+        }
+        inhalt.dazu(reihe, s.e(0.3))
     }
 
     private func uhr() -> UIView {
@@ -990,18 +1013,22 @@ final class Maske: UIView {
     /// Die Werte eines Felds, oben der höchste. Zwei Tipper je Wert: ganze Zahl, dann der Bruchteil; der springt zum nächsten offenen Feld.
     private func saeule(_ r: Runde, _ a: AjsVorgabe, eigene: Bool, _ ziel: @escaping () -> AjsFeld?) -> UIView {
         func wert() -> Int { ziel().map { ajsWert(r, $0) } ?? -1 }
+        // Im Finale der AJS 24 gibt es jeden Wert nur einmal: Die Taste ist gesperrt und nennt, wer ihn hat.
+        func belegt(_ v: Int) -> Int { ziel().map { Regeln.ajsBelegt(r, w.bogen(r), $0, v) } ?? 0 }
         func ganz() -> Int { ziel().map { w.ajsGanze($0) } ?? -1 }
         func setze(_ tu: (Wertung) -> Void) {
             guard let f = ziel() else { return }
             if eigene { w.waehleFeld(f) }
             tu(w)
         }
-        func taste(_ x: String, rest: Bool = false, _ v: @escaping () -> Int, _ an: @escaping () -> Bool, _ geht: @escaping () -> Bool = { true }, hoehe: Double = 0, _ tu: @escaping () -> Void) -> Taste {
+        func taste(_ x: String, rest: Bool = false, _ v: @escaping () -> Int, _ an: @escaping () -> Bool, _ geht: @escaping () -> Bool = { true }, vergeben: @escaping () -> Int = { 0 }, hoehe: Double = 0, _ tu: @escaping () -> Void) -> Taste {
             let k = feld(eigene ? 1.1 : 1.2, hoehe, x, tu)
             immer.append { [unowned self] in
-                k.hilfe = (eigene ? ziel().map { t("nr", $0.nr) + ", " } ?? "" : "") + t(Satz("ajsTaste", .wort(ziffern(v()))))
+                let wer = vergeben()
+                k.hilfe = (eigene ? ziel().map { t("nr", $0.nr) + ", " } ?? "" : "") + t(wer > 0 ? Satz("wertVergeben", .wort(ziffern(v())), .zahl(wer)) : Satz("ajsTaste", .wort(ziffern(v()))))
+                k.beschrifte(x, klein: wer > 0 ? t("nr", wer) : "")
                 if an() { k.waehle(true) } else { k.faerbe(rest ? s.band : s.papier, s.linie, s.tinte) }
-                k.frei(geht() && v() >= a.min && v() <= a.max)
+                k.frei(geht() && wer == 0 && v() >= a.min && v() <= a.max)
             }
             return k
         }
@@ -1011,7 +1038,7 @@ final class Maske: UIView {
             l.layer.masksToBounds = true
             immer.append { [unowned self] in
                 let f = ziel(), fertig = eigene && wert() >= 0
-                let neu = f.map { "\($0.nr)" + (a.solo ? "\n\(komponente(a, $0.zweiter ? 1 : 0))  \(ajsText(r, $0))" : "") } ?? ""
+                let neu = f.map { "\($0.nr)" + (a.spalten > 1 ? "\n\(komponente(a, $0.k))  \(ajsText(r, $0))" : "") } ?? ""
                 schreibe(l, neu)
                 s.faerbe(l, !eigene ? s.marke : fertig ? s.akzent : s.band, s.linie)
                 l.textColor = !eigene ? s.aufMarke : fertig ? s.aufAkzent : s.tinte
@@ -1024,13 +1051,16 @@ final class Maske: UIView {
             for v in stride(from: a.min, through: a.max, by: max(1, a.schritt)).reversed() { alle.addSubview(taste(ziffern(v), { v }, { v == wert() }, hoehe: 2.6) { setze { $0.ajs(v) } }) }
             return Saeule(kopf, [(v: Rolle(alle), gewicht: 1)], gestapelt: true)
         }
-        let ganze = stride(from: a.max / 100, through: (a.min + 99) / 100, by: -1).map { z in taste("\(z)", { z * 100 }, { ganz() == z }) { setze { $0.ajsTippeGanze(z) } } }
+        let ganze = stride(from: a.max / 100, through: (a.min + 99) / 100, by: -1).map { z in taste("\(z)", { z * 100 }, { ganz() == z }, vergeben: {
+            let wer = teile.filter { z * 100 + $0 >= a.min && z * 100 + $0 <= a.max }.map { belegt(z * 100 + $0) }
+            return wer.contains(0) ? 0 : wer.first ?? 0
+        }) { setze { $0.ajsTippeGanze(z) } } }
         let rest = teile.reversed().map { teil in
-            taste("\(t("komma"))\(teil < 10 ? "0" : "")\(teil)", rest: true, { max(0, ganz()) * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { ganz() >= 0 }) { setze { $0.ajsTippeTeil(teil) } }
+            taste(t("komma") + (a.skating ? "\(teil / 10)" : "\(teil < 10 ? "0" : "")\(teil)"), rest: true, { max(0, ganz()) * 100 + teil }, { wert() >= 0 && wert() % 100 == teil }, { ganz() >= 0 }, vergeben: { ganz() < 0 ? 0 : belegt(ganz() * 100 + teil) }) { setze { $0.ajsTippeTeil(teil) } }
         }
-        if eigene && !a.solo { return Saeule(kopf, [(v: Fuellraster(ganze, 1), gewicht: CGFloat(ganze.count)), (v: Fuellraster(rest, 1), gewicht: CGFloat(rest.count))], gestapelt: true) }
+        if eigene && !a.solo && !a.skating { return Saeule(kopf, [(v: Fuellraster(ganze, 1), gewicht: CGFloat(ganze.count)), (v: Fuellraster(rest, 1), gewicht: CGFloat(rest.count))], gestapelt: true) }
         let spalten = hoch < 700 ? 2 : 1 // sonst sind zehn Tasten übereinander zu flach
-        return Saeule(kopf, [(v: Fuellraster(ganze, spalten), gewicht: CGFloat(spalten)), (v: Fuellraster(rest, 1), gewicht: 1)], gestapelt: false)
+        return Saeule(kopf, [(v: Fuellraster(ganze, spalten), gewicht: CGFloat(spalten)), (v: Fuellraster(rest, a.skating ? spalten : 1), gewicht: a.skating ? CGFloat(spalten) : 1)], gestapelt: false)
     }
 
     // MARK: Übersicht und Unterschrift
@@ -1039,6 +1069,7 @@ final class Maske: UIView {
     private func zeigeUebersicht(_ r: Runde) {
         gross(t("uebersicht"))
         inhalt.dazu(tanzliste(r), s.e(0.6))
+        if let a = r.ajs, a.skating { ajsAbschluss(r, a) }
         if r.unterschrift {
             inhalt.dazu(Zeile([
                 .init(v: ueberschrift(text(t("unterschrift") + (w.wr.map { ", \($0.name)" } ?? ""), Grad.text, s.tinte, true)), breite: .teil(1)),
@@ -1058,6 +1089,37 @@ final class Maske: UIView {
             senden.beschrifte(t(w.unterschriftFehlt ? "unterschriftFehlt" : "absenden"))
         }
         fussknoepfe(nil, senden)
+    }
+
+    /// AJS 24 vor dem Absenden: Gleichstände an der Grenze auflösen, dann die eigene Wertung zum Prüfen und Ändern.
+    private func ajsAbschluss(_ r: Runde, _ a: AjsVorgabe) {
+        let b = w.bogen(r)
+        for x in Regeln.ajsUnklar(r, b) {
+            meldung(Regeln.ajsUnklarSatz(r, x), "warn")
+            if x.waehlen == 0 { continue }
+            let gewaehlt = w.grenzwahl(x)
+            inhalt.dazu(text(t("grenzeWahl", x.waehlen - gewaehlt.count), Grad.text, s.tinte, true))
+            let reihe = Raster(0, mindest: s.e(4.5), luecke: s.e(0.5))
+            for nr in x.nummern {
+                let k = Taste(s, 0.44, 1.5, 3.4, "\(nr)") { [w] in w.waehleAnGrenze(x, nr) }
+                k.hilfe = t("nr", nr)
+                k.waehle(gewaehlt.contains(nr))
+                reihe.addSubview(k)
+            }
+            inhalt.dazu(reihe, s.e(0.4))
+            leise(t("grenzeHinweis"))
+        }
+        for f in Regeln.ajsAusreisser(r, b) { meldung(Satz("ausreisser", .zahl(f.nr), .satz(Regeln.zehntel(ajsWert(r, f)))), "warn") }
+        let liste = tafel(), alle = Regeln.heats(r, 0)
+        if a.spalten > 1 { liste.dazu(listenzeile(text("", Grad.text, s.tinte), text((0..<a.spalten).map { komponente(a, $0) }.joined(separator: "   "), Grad.klein, s.leise), nil)) }
+        for nr in r.startnummern where !r.taenze[0].ausgefallen.contains(nr) {
+            let werte = (0..<a.spalten).map { ziffern(ajsWert(r, AjsFeld(nr: nr, k: $0))) }.joined(separator: "   ")
+            let zeile = listenzeile(text(t("nr", nr), Grad.text, s.tinte), text(werte, Grad.text, s.tinte, true)) { [w] in w.oeffneHeat(alle.firstIndex { $0.contains(nr) } ?? 0, nr) }
+            zeile.accessibilityLabel = "\(t("nr", nr)), \(werte)"
+            liste.dazu(zeile)
+        }
+        inhalt.dazu(liste, s.e(0.6))
+        leise(t("aendernHinweis"))
     }
 
     // MARK: Dialoge

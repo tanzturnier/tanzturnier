@@ -290,6 +290,26 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .saeulen.solo .saeule { max-width: none; }
 .saeulen.solo .saeule-tasten { flex-direction: row; }
 .saeulen.solo .ganze, .saeulen.solo .teile { flex: 1; }
+/* AJS 24: ein bis vier Werte je Paar in Zehnteln, vergebene Werte gesperrt mit der Startnummer */
+.saeulen.zehntel { max-width: none; }
+.ajs-werte { display: flex; }
+.ajs-werte .ajs-wert { flex: 1; }
+.ajs-werte .ajs-wert + .ajs-wert { border-left: 1px solid var(--linie); }
+.ajs-wert small { display: block; font-size: .7rem; font-weight: 400; }
+.ajs-kacheln.werte2 { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.ajs-kacheln.werte4 { grid-template-columns: 1fr; }
+.ajs-kacheln.werte4 .ajs-werte { flex-direction: column; }
+.saeule .taste.vergeben { line-height: 1; font-size: 1rem; }
+.saeule .taste.vergeben small { display: block; font-size: .7rem; font-weight: 600; }
+.ajs-verlauf { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .5rem; }
+.ajs-verlauf small { display: block; font-size: .75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.grenze { margin: .8rem 0; padding: .6rem; border: 2px solid var(--warn); }
+.grenze p { margin: 0 0 .5rem; }
+.grenze-paare { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 .5rem; }
+.grenze-paare .knopf { flex: 0 0 auto; min-width: 5rem; min-height: 3.6rem; font-size: 1.4rem; }
+.ajs-uebersicht { margin-top: 1rem; }
+.ajs-uebersicht th, .ajs-uebersicht td { text-align: center; font-variant-numeric: tabular-nums; }
+.ajs-uebersicht td:first-child { text-align: left; }
 .saeulen .saeule-nr { background: var(--band); color: var(--auf-band); border: 1px solid var(--linie); }
 .saeulen .saeule-nr.fertig { background: var(--akzent); color: var(--auf-akzent); }
 

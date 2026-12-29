@@ -326,15 +326,18 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
             o["grund"] = a.vollstaendig ? QSATZ("Absolute Wertung mit Fehlern, noch kein Ergebnis") : s.text;
             return o;
         }
+        o["einheit"] = a.art == AjsErgebnisart::Punkte ? QStringLiteral("punkte") : a.art == AjsErgebnisart::Kreuze ? QStringLiteral("kreuze") : QStringLiteral("plaetze");
         QJsonArray zeilen;
         for (std::size_t i : a.rangfolge) {
             const AjsPaarergebnis &p = a.paare[i];
             QJsonObject z = starterJson(v, t, p.startnummer);
             QJsonArray je;
             for (const AjsTanzergebnis &e : p.taenze)
-                je.append(QString::number(e.summe / 1000.0, 'f', 3).replace(QLatin1Char('.'), QLatin1Char(',')));
+                je.append(q(ajsTanzText(a, e)));
             z["tanzpunkte"] = je;
-            z["punkte"] = QString::number(p.gesamt / 1000.0, 'f', 3).replace(QLatin1Char('.'), QLatin1Char(','));
+            // AJS 24: Kreuze, im Finale die Summe der Tanzplätze.
+            z["punkte"] = a.art != AjsErgebnisart::Plaetze ? q(ajsErgebnisText(a, p))
+                          : p.letzter ? QString() : QString::number(p.skating.summe).replace(QLatin1Char('.'), QLatin1Char(','));
             z["platz"] = q(platzText(p.platz));
             zeilen.append(z);
         }

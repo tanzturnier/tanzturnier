@@ -35,9 +35,15 @@ final class WertungTests: XCTestCase {
             case "fest": ist = r!.taenze.indices.map { Regeln.istFest(r!, b!, $0) }
             case "offenerTanz": ist = Regeln.offenerTanz(r!, b!, zahl(f["ab"])!)
             case "ajsHeat": ist = Regeln.ajsHeat(r!, b!)
-            case "ajsOffen": ist = Regeln.ajsOffen(r!, b!, Regeln.heats(r!, 0)[zahl(f["heat"])!]).map { [$0.nr, $0.zweiter ? 2 : 1] }
+            case "ajsOffen": ist = Regeln.ajsOffen(r!, b!, Regeln.heats(r!, 0)[zahl(f["heat"])!]).map { [$0.nr, $0.k + 1] }
             case "kreuz": Regeln.wechsleKreuz(r!, b!, 0, zahl(f["nr"])!); ist = [b!.werte[0], b!.lifts] as [Any]
             case "lift": Regeln.wechsleLift(r!, b!, 0, zahl(f["nr"])!); ist = [b!.werte[0], b!.lifts] as [Any]
+            case "ajsUnklar": ist = Regeln.ajsUnklar(r!, b!).map { [$0.k + 1, $0.wert, $0.nummern, $0.waehlen] as [Any] }
+            case "ajsWaehle":
+                Regeln.ajsWaehle(r!, b!, Regeln.ajsUnklar(r!, b!)[0], zahlen(f["nummern"]))
+                ist = [b!.werte, b!.werte2]
+            case "ajsBelegt": ist = Regeln.ajsBelegt(r!, b!, AjsFeld(nr: zahl(f["nr"])!, k: zahl(f["spalte"])! - 1), zahl(f["wert"])!)
+            case "ajsAusreisser": ist = Regeln.ajsAusreisser(r!, b!).map { [$0.nr, $0.k + 1] }
             case "ajsTeile": ist = Regeln.ajsTeile(r!.ajs!)
             case "unterschrift": ist = Regeln.unterschriftGueltig(tafel(f["striche"]))
             case "punktsummen": ist = Regeln.punktsummen(r!, b!)
@@ -214,7 +220,7 @@ private final class Spiel: Wertungsumgebung {
         case "ajsTeil": w.ajsTippeTeil(n(1))
         case "liftWerten": w.liftWerten()
         case "lift": w.lift(n(1))
-        case "feld": w.waehleFeld(AjsFeld(nr: n(1), zweiter: wahr(s[2])))
+        case "feld": w.waehleFeld(AjsFeld(nr: n(1), k: wahr(s[2]) ? 1 : 0))
         case "punktfeld": w.waehlePunktfeld(Punktfeld(nr: n(1), gebiet: n(2)))
         case "punkte": zahlen(s[1]).forEach { w.punkte($0) }
         case "punkteWeiter": w.punkteWeiter()
@@ -258,7 +264,7 @@ private final class Spiel: Wertungsumgebung {
         case "naechste": ist = w.hatNaechste
         case "tanz": ist = w.tanz
         case "heat": ist = w.heat
-        case "feld": ist = w.feld.map { [$0.nr, $0.zweiter] as [Any] }
+        case "feld": ist = w.feld.map { [$0.nr, $0.k == 1] as [Any] }
         case "punktfeld": ist = w.punktfeld.map { [$0.nr, $0.gebiet] }
         case "punkte": ist = b?.punkte
         case "werte": ist = b?.werte
