@@ -13,6 +13,7 @@
 //      skating@1     Endrunde, Mehrtanz nach Anhang 2 Regeln 1–11
 //      majoritaet@1  ein Tanz bzw. Vortrag nach Anhang 2 Regeln 5–8
 //      ajs-3         Absolute Wertung (WDSF), Altname ohne „@“, Version 1 der Familie „ajs“
+//      ajs-skating@1 Absolute Wertung, ausgewertet mit Kreuzen und Skating (WDSF, onScaleSkating)
 //  - Auswahl und Platzierung folgen mit der Engine (Schritt 5).
 //
 // Unbekannte Kennung: findeAuswertung liefert nullptr. Es gibt keinen Rückfall auf
@@ -92,6 +93,7 @@ inline constexpr const char *kKreuzsumme = "kreuzsumme@1";
 inline constexpr const char *kSkating = "skating@1";
 inline constexpr const char *kMajoritaet = "majoritaet@1";
 inline constexpr const char *kAjs3 = "ajs-3";
+inline constexpr const char *kAjs24 = "ajs-skating@1";
 
 // --- Katalog (Registry) ------------------------------------------------------
 const std::vector<Auswertungsbaustein> &auswertungsbausteine();

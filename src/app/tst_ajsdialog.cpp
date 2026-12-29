@@ -55,7 +55,7 @@ private slots:
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
         QVERIFY(wdsf);
         Veranstaltung v = beispiel();
-        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, nullptr, "3.0"));
         AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
         QVERIFY(d.markiereAusfall(202, 0, Ausfallart::Disqualifikation, "Lift"));
         QVERIFY(!d.hebeAusfallAuf(202));
@@ -74,7 +74,7 @@ private slots:
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
         QVERIFY(wdsf && wdsf->regeln.ajs.vorhanden);
         Veranstaltung v = beispiel();
-        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, nullptr, "3.0"));
         AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
         d.setzeToleranz(100);
         d.waehleZettel(1, 0);
@@ -125,7 +125,7 @@ private slots:
         meldeTestRegelwerkeAn();
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
         Veranstaltung v = beispiel();
-        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, nullptr, "3.0"));
         AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
         int gespeichert = 0, gefragt = 0;
         d.setzeSofortspeicher([&](const AjsRunde &, int, int, int) { return ++gespeichert > 0; });
@@ -164,7 +164,7 @@ private slots:
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
         QVERIFY(wdsf && wdsf->regeln.ajs.vorhanden);
         Veranstaltung v = beispiel();
-        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, nullptr, "3.0"));
         AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
         d.setzeToleranz(100);
         d.waehleZettel(1, 0);
@@ -193,6 +193,87 @@ private slots:
         d.waehleZettel(1, 0);
         d.tippe(4, 1, QString());
         QCOMPARE(ajsWertung(d.turnier().runden[0].ajs, 0, 205, 1)->wert1, -1);
+    }
+
+    // AJS 24, Halbfinale: Fassung und Zahl der Werte wählbar, Gleichstand an der Grenze entscheidet der Wertungsrichter.
+    void skatingGrenze()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = beispiel();
+        v.turniere[0].wertungsrichterIds.pop_back(); // ungerade
+        v.turniere[0].runden[0].zuQualifizieren = 6;
+        normalisiere(v.turniere[0]);
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        const auto runde = [&d]() -> const Runde & { return d.turnier().runden[0]; };
+        QCOMPARE(runde().ajs.regeln.fassung, std::string("24"));
+        QCOMPARE(runde().ajs.kriterien, 1); // World Open, Halbfinale
+        QVERIFY(d.setzeFassung("3.0") && runde().ajs.regeln.verfahren == "ajs-3");
+        QVERIFY(d.setzeFassung("24"));
+        d.setzeKriterien(2);
+        QCOMPARE(runde().ajs.kriterien, 2);
+        QVERIFY(QString::fromStdString(d.vermerke().back()).contains(QStringLiteral("abweichend von der Vorgabe 1")));
+        d.waehleZettel(1, 0);
+        QCOMPARE(d.erfassung()->columnCount(), 3);
+        QCOMPARE(d.erfassung()->horizontalHeaderItem(1)->text(), QStringLiteral("TQ+PS"));
+        // Platz 6 und 7 gleich in der ersten Spalte, die zweite ist eindeutig.
+        const int erste[] = {90, 89, 88, 87, 86, 85, 85, 80};
+        for (int z = 0; z < 8; ++z) {
+            d.tippe(z, 1, QString::number(erste[z]));
+            d.tippe(z, 2, QString::number(90 - z));
+        }
+        QCOMPARE(d.erfassung()->item(5, 1)->text(), QStringLiteral("8,5"));
+        QCOMPARE(d.erfassung()->item(0, 2)->text(), QStringLiteral("9,0"));
+        d.tippe(0, 1, QStringLiteral("875")); // kein Zehntelwert
+        QVERIFY(!d.erfassung()->item(0, 1)->toolTip().isEmpty());
+        QCOMPARE(ajsWert(ajsWertung(runde().ajs, 0, 201, 1), 0), 900);
+        d.tippe(0, 1, QStringLiteral("9,0"));
+        QCOMPARE(ajsUnklareWerte(d.turnier(), runde(), 1, 0).size(), std::size_t(1));
+        QVERIFY(d.fortschritt()->text().startsWith(QStringLiteral("0 von"))); // ausgefüllt, aber nicht entschieden
+        QVERIFY(!d.waehleAnGrenze(0, {201}));
+        QVERIFY(d.waehleAnGrenze(0, {207}));
+        QCOMPARE(ajsWert(ajsWertung(runde().ajs, 0, 207, 1), 0), 860);
+        QCOMPARE(ajsWert(ajsWertung(runde().ajs, 0, 206, 1), 0), 850);
+        QVERIFY(ajsUnklareWerte(d.turnier(), runde(), 1, 0).empty());
+        d.zeigeErfassungsstand();
+        // Mit Wertungen steht die Fassung fest.
+        QVERIFY(!d.setzeFassung("3.0"));
+        d.setzeKriterien(4);
+        QCOMPARE(runde().ajs.kriterien, 2);
+    }
+
+    // AJS 24, Finale: kein Wert doppelt; der Solotanz hat vier Spalten.
+    void skatingFinale()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = beispiel();
+        v.turniere[0].runden[0].art = Rundenart::Endrunde;
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        const AjsRunde &a = d.turnier().runden[0].ajs;
+        d.waehleZettel(1, 1);
+        QCOMPARE(d.erfassung()->columnCount(), 5);
+        d.waehleZettel(1, 0);
+        QCOMPARE(d.erfassung()->columnCount(), 3);
+        d.tippe(0, 1, QStringLiteral("90"));
+        d.tippe(1, 1, QStringLiteral("90"));
+        QVERIFY(d.erfassung()->item(1, 1)->toolTip().contains(QStringLiteral("201")));
+        QCOMPARE(ajsWert(ajsWertung(a, 0, 202, 1), 0), -1);
+        d.tippe(1, 2, QStringLiteral("90")); // anderes Kriterium, dort ist der Wert frei
+        QCOMPARE(ajsWert(ajsWertung(a, 0, 202, 1), 1), 900);
+        // Wird der erste geändert, gilt der zweite von selbst.
+        d.tippe(0, 1, QStringLiteral("91"));
+        QCOMPARE(ajsWert(ajsWertung(a, 0, 202, 1), 0), 900);
+        QVERIFY(d.erfassung()->item(1, 1)->toolTip().isEmpty());
+        // Weit neben den übrigen: Hinweis, der Wert gilt trotzdem.
+        d.tippe(2, 1, QStringLiteral("89"));
+        d.tippe(3, 1, QStringLiteral("2"));
+        QVERIFY(d.erfassungStand()->text().contains(QStringLiteral("Nr. 204")));
+        QCOMPARE(ajsWert(ajsWertung(a, 0, 204, 1), 0), 200);
     }
 };
 

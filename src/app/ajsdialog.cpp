@@ -9,14 +9,17 @@
 
 #include "kern/satz.h"
 #include "kern/ajs.h"
+#include "kern/ajsskating.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "systemmeldung.h"
 
 #include <algorithm>
+#include <map>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -59,6 +62,17 @@ QTableWidgetItem *festesItem(const QString &text)
     return i;
 }
 
+// Letzte Spalte des Ergebnisses: Punkte, Kreuze oder die Summe der Tanzplätze mit der entscheidenden Regel.
+QString gesamtText(const AjsAuswertung &e, const AjsPaarergebnis &p)
+{
+    if (e.art != AjsErgebnisart::Plaetze)
+        return anzeigeZahl(ajsErgebnisText(e, p));
+    if (p.letzter)
+        return {};
+    const QString summe = anzeigeZahl(QString::number(p.skating.summe).replace(QLatin1Char('.'), QLatin1Char(',')).toStdString());
+    return p.skating.regel > 9 ? AjsRundenDialog::tr("%1 (Regel %2)").arg(summe).arg(p.skating.regel) : summe;
+}
+
 } // namespace
 
 AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int ri, const Regelwerk &regeln,
@@ -66,6 +80,7 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     : QDialog(eltern), m_v(v), m_regeln(regeln), m_t(t), m_ri(ri), m_beginn(ri)
 {
     m_start = runde().ajs;
+    m_startKreuze = runde().zuQualifizieren;
     setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(t, ri)));
     resize(900, 620);
     auto *l = new QVBoxLayout(this);
@@ -79,13 +94,26 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     m_geltung->setWordWrap(true);
     auto *form = new QFormLayout;
     m_toleranz = new QComboBox(fw);
+    m_festForm = form;
+    m_fassung = new QComboBox(fw);
+    m_fassung->setObjectName(QStringLiteral("ajsFassung"));
+    form->addRow(tr("Verfahren"), m_fassung);
     form->addRow(tr("Toleranz (Pflicht)"), m_toleranz);
+    m_kriterien = new QComboBox(fw);
+    m_kriterien->setObjectName(QStringLiteral("ajsKriterien"));
+    form->addRow(tr("Werte je Gruppentanz"), m_kriterien);
+    m_kreuze = new QSpinBox(fw);
+    m_kreuze->setObjectName(QStringLiteral("ajsKreuze"));
+    m_kreuze->setRange(1, 999);
+    m_kreuze->setToolTip(tr("So viele Kreuze werden aus den höchsten Werten jedes Wertungsrichters, je Tanz und Wert."));
+    form->addRow(tr("Kreuze (kommen weiter)"), m_kreuze);
     m_gruppen = new QTableWidget(fw);
     m_gruppen->setColumnCount(3);
     m_gruppen->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("Gruppe"), tr("Für diese Runde ausgefallen")});
     m_gruppen->verticalHeader()->hide();
     m_gruppen->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     auto *vorschlag = new QPushButton(tr("Abwechselnd vorschlagen"), fw);
+    m_vorschlag = vorschlag;
     m_festStand = new QLabel(fw);
     m_festStand->setObjectName(QStringLiteral("hinweis"));
     m_festStand->setWordWrap(true);
@@ -94,7 +122,7 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     fl->addWidget(m_gruppen, 1);
     fl->addWidget(vorschlag, 0, Qt::AlignLeft);
     fl->addWidget(m_festStand);
-    m_tabs->addTab(fw, tr("Gruppen und Toleranz"));
+    m_tabs->addTab(fw, tr("Festlegung"));
 
     // --- Erfassung ---
     auto *ew = new QWidget(m_tabs);
@@ -112,13 +140,23 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     m_erfassung->verticalHeader()->hide();
     m_erfassung->setEditTriggers(QAbstractItemView::AnyKeyPressed | QAbstractItemView::DoubleClicked
                                  | QAbstractItemView::EditKeyPressed);
-    m_erfassung->setToolTip(tr("Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert."));
+    m_erfassung->setToolTip((istAjsRunde(runde()) && ajsMitSkating(runde().ajs.regeln)
+                                 ? tr("Eingabe ohne Komma möglich: 87 = 8,7; 9 = 9,0; 10 = 10,0.")
+                                 : tr("Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50."))
+                            + QLatin1Char(' ')
+                            + tr("Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert."));
     m_erfStand = new QLabel(ew);
     m_erfStand->setObjectName(QStringLiteral("hinweis"));
     m_erfStand->setWordWrap(true);
     el->addLayout(kopf);
     el->addWidget(m_fortschritt);
+    m_grenzwahl = new QWidget(ew);
+    m_grenzwahl->setObjectName(QStringLiteral("ajsGrenzwahl"));
+    new QVBoxLayout(m_grenzwahl);
+    m_grenzwahl->layout()->setContentsMargins(0, 0, 0, 0);
+    m_grenzwahl->hide();
     el->addWidget(m_erfassung, 1);
+    el->addWidget(m_grenzwahl);
     el->addWidget(m_erfStand);
     m_tabs->addTab(ew, tr("Erfassung"));
 
@@ -158,6 +196,12 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     connect(m_toleranz, &QComboBox::activated, this, [this] { setzeToleranz(m_toleranz->currentData().toInt()); });
+    connect(m_fassung, &QComboBox::activated, this, [this] { setzeFassung(m_fassung->currentData().toString().toStdString()); });
+    connect(m_kriterien, &QComboBox::activated, this, [this] { setzeKriterien(m_kriterien->currentData().toInt()); });
+    connect(m_kreuze, &QSpinBox::valueChanged, this, [this](int n) {
+        if (!m_fuellt)
+            setzeKreuze(n);
+    });
     connect(vorschlag, &QPushButton::clicked, this, [this] {
         if (!istAjsRunde(runde()))
             return;
@@ -237,6 +281,49 @@ void AjsRundenDialog::setzeToleranz(int h)
         vermerke(satz("AJS: Toleranz %1 abweichend von der Vorgabe %2 (Chairperson's Handbook 4.2)", ajsToleranzText(h),
                       ajsToleranzText(v.hundertstel)));
     fuelleFestlegung();
+}
+
+bool AjsRundenDialog::setzeFassung(const std::string &fassung)
+{
+    if (!istAjsRunde(runde()) || runde().ajs.regeln.fassung == fassung)
+        return false;
+    std::string f;
+    if (!stelleRundeAufAjsUm(m_t, m_ri, m_regeln, &f, fassung)) {
+        fuelleFestlegung();
+        m_festStand->setText(kernText(f));
+        return false;
+    }
+    vermerke(satz("AJS: Runde auf AJS %1 umgestellt", fassung));
+    fuelleFestlegung();
+    return true;
+}
+
+void AjsRundenDialog::setzeKriterien(int n)
+{
+    const std::vector<int> wahl = ajsKriterienwahl(runde().ajs.regeln);
+    if (!istAjsRunde(runde()) || n == runde().ajs.kriterien || std::find(wahl.begin(), wahl.end(), n) == wahl.end())
+        return;
+    if (!runde().ajs.wertungen.empty()) { // sonst stünde ein Wert unter dem falschen Kriterium
+        fuelleFestlegung();
+        m_festStand->setText(tr("In dieser Runde sind schon Wertungen erfasst, die Zahl der Werte steht damit fest."));
+        return;
+    }
+    runde().ajs.kriterien = n;
+    if (const int v = ajsKriterienvorgabe(runde().ajs.regeln, m_t.turnierform, ajsRundentypImTurnier(runde().ajs.regeln, m_t, m_ri)); v != n)
+        vermerke(satz("AJS: %1 Werte je Gruppentanz, abweichend von der Vorgabe %2", n, v));
+    fuelleFestlegung();
+}
+
+void AjsRundenDialog::setzeKreuze(int n)
+{
+    if (!istAjsRunde(runde()) || !ajsMitSkating(runde().ajs.regeln) || istPlatzierungsrunde(runde()) || n == runde().zuQualifizieren)
+        return;
+    if (!runde().ajs.wertungen.empty()) // verschiebt die Grenze unter schon abgegebenen Werten
+        vermerke(satz("AJS: Zahl der Kreuze nach Beginn der Wertung von %1 auf %2 geändert", runde().zuQualifizieren, n));
+    runde().zuQualifizieren = n;
+    m_festStand->setText(zeilen(pruefeAjsFestlegung(m_t, runde())));
+    m_weiter->setValue(n);
+    fuelleErfassung(); // eine andere Grenze ergibt andere Gleichstände
 }
 
 bool AjsRundenDialog::markiereAusfall(int nr, int abTanz, Ausfallart art, const std::string &begruendung)
@@ -400,7 +487,14 @@ void AjsRundenDialog::fuelleFestlegung()
     const AjsRegeln &regeln = ajs ? r.ajs.regeln : ajsRegelnFuer(m_regeln, m_t, m_ri);
     const AjsToleranzvorgabe tv = ajsToleranzvorgabe(regeln, m_t.turnierform, ajsRundentypImTurnier(regeln, m_t, m_ri));
     QString geltung = kernText(g.text);
-    if (tv.chairperson)
+    const bool skating = ajsMitSkating(regeln);
+    const bool auswahl = skating && !istPlatzierungsrunde(r);
+    if (skating)
+        geltung += auswahl ? tr(" Die höchsten Werte jedes Wertungsrichters werden zu Kreuzen, gezählt wird die Summe der Kreuze.")
+                           : tr(" Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.");
+    if (skating)
+        geltung += tr(" Vorläufig: Die WDSF hat dazu noch keine Regelschrift veröffentlicht. Bitte vor der Runde mit der Chairperson abstimmen.");
+    else if (tv.chairperson)
         geltung += tr(" Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (keine WDSF-Vorgabe): bitte "
                       "ausdrücklich wählen.");
     else if (tv.geltung && tv.hundertstel > 0)
@@ -413,6 +507,36 @@ void AjsRundenDialog::fuelleFestlegung()
         m_toleranz->addItem(anzeigeZahl(ajsToleranzText(x)) + (tv.geltung && x == tv.hundertstel ? tr(" (Vorgabe)") : QString()), x);
     m_toleranz->setCurrentIndex(std::max(0, m_toleranz->findData(ajs ? r.ajs.toleranz : 0)));
     m_toleranz->setEnabled(ajs);
+    m_festForm->setRowVisible(m_toleranz, !skating);
+    m_fassung->clear();
+    std::vector<std::string> fassungen = ajsFassungen(m_regeln, m_t, m_ri);
+    if (ajs && std::find(fassungen.begin(), fassungen.end(), regeln.fassung) == fassungen.end())
+        fassungen.insert(fassungen.begin(), regeln.fassung);
+    for (const std::string &x : fassungen)
+        m_fassung->addItem(QStringLiteral("AJS ") + anzeigeZahl(x), qs(x));
+    m_fassung->setCurrentIndex(std::max(0, m_fassung->findData(qs(regeln.fassung))));
+    m_festForm->setRowVisible(m_fassung, fassungen.size() > 1);
+    m_fassung->setEnabled(ajs && r.ajs.wertungen.empty());
+    m_kriterien->clear();
+    const int vorgabe = ajsKriterienvorgabe(regeln, m_t.turnierform, ajsRundentypImTurnier(regeln, m_t, m_ri));
+    for (int n : ajsKriterienwahl(regeln)) {
+        AjsRunde probe = r.ajs;
+        probe.kriterien = n;
+        probe.tanzarten.clear(); // Gruppentanz
+        QStringList k;
+        for (const AjsSpalte &x : ajsSpalten(probe, 0))
+            k << qs(x.kuerzel);
+        m_kriterien->addItem(QStringLiteral("%1 (%2)").arg(n).arg(k.join(QStringLiteral(" · "))) + (n == vorgabe ? tr(" – Vorgabe") : QString()), n);
+    }
+    m_kriterien->setCurrentIndex(m_kriterien->findData(r.ajs.kriterien));
+    m_kriterien->setEnabled(ajs && r.ajs.wertungen.empty());
+    m_festForm->setRowVisible(m_kriterien, skating);
+    if (auswahl)
+        m_kreuze->setValue(r.zuQualifizieren);
+    m_kreuze->setEnabled(ajs);
+    m_festForm->setRowVisible(m_kreuze, auswahl);
+    m_gruppen->setColumnHidden(1, skating); // eine Gruppe mit allen
+    m_vorschlag->setVisible(!skating);
     const auto &wr = effektiveWertungsrichter(m_t, r);
     m_gruppen->setRowCount(static_cast<int>(wr.size()));
     for (int z = 0; z < static_cast<int>(wr.size()); ++z) {
@@ -451,6 +575,8 @@ void AjsRundenDialog::fuelleFestlegung()
                         i);
     if (const Phase *p = punkteschnittphase(m_t, m_ri, m_regeln))
         m_weiter->setValue(punkteschnittVorschlag(*p, static_cast<int>(r.startnummern.size())));
+    else if (auswahl && r.zuQualifizieren > 0)
+        m_weiter->setValue(r.zuQualifizieren);
     else if (r.startnummern.size() > 1)
         m_weiter->setValue(std::min(static_cast<int>(r.startnummern.size()) - 1, std::max(2, static_cast<int>(r.startnummern.size()) / 2)));
     m_fuellt = false;
@@ -508,20 +634,15 @@ void AjsRundenDialog::fuelleErfassung()
             m_fuellt = false;
             return;
         }
-        if (art == AjsTanzart::Solo) {
-            for (int w = 0; w < 2; ++w)
-                for (const auto &k : r.ajs.regeln.komponenten)
-                    if (k.gruppe == g && k.wert == w)
-                        kopf << qs(k.kuerzel);
-            spalten = 2;
-        } else {
-            kopf << qs(ajsKomponentenDerGruppe(r.ajs.regeln, g, art));
-        }
+        const std::vector<AjsSpalte> s = ajsSpalten(r.ajs, tanz, g);
+        spalten = static_cast<int>(s.size());
+        for (const AjsSpalte &x : s)
+            kopf << (ajsMitSkating(r.ajs.regeln) || art == AjsTanzart::Solo ? qs(x.kuerzel)
+                                                                           : qs(ajsKomponentenDerGruppe(r.ajs.regeln, g, art)));
     }
     m_erfassung->setColumnCount(1 + spalten);
     m_erfassung->setHorizontalHeaderLabels(kopf);
     m_erfassung->setRowCount(static_cast<int>(r.startnummern.size()));
-    int fehlend = 0;
     for (int z = 0; z < static_cast<int>(r.startnummern.size()); ++z) {
         const int nr = m_nummern[static_cast<std::size_t>(z)];
         m_erfassung->setItem(z, 0, festesItem(QString::number(nr)));
@@ -545,18 +666,13 @@ void AjsRundenDialog::fuelleErfassung()
             continue;
         }
         for (int s = 0; s < spalten; ++s) {
-            const int w = !e ? -1 : s == 0 ? e->wert1 : e->wert2;
-            fehlend += w < 0;
-            m_erfassung->setItem(z, 1 + s, new QTableWidgetItem(w >= 0 ? anzeigeZahl(ajsWertText(w)) : QString()));
+            const int w = ajsWert(e, s);
+            m_erfassung->setItem(z, 1 + s, new QTableWidgetItem(w >= 0 ? anzeigeZahl(ajsWertText(w, r.ajs.regeln)) : QString()));
         }
     }
     m_erfassung->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_erfStand->setText(id < 0 ? starterText(m_v, m_t, tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen."))
-                        : fehlend ? tr("%1 Feld(er) dieses Zettels offen. Erlaubt: %2 bis %3 in Schritten von %4.")
-                                        .arg(fehlend)
-                                        .arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin)), anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax)),
-                                             anzeigeZahl(ajsWertText(r.ajs.regeln.schritt)))
-                                  : tr("Zettel vollständig."));
+    m_gewaehlt.clear();
+    zeigeErfassungsstand();
     m_fuellt = false;
 }
 
@@ -609,15 +725,23 @@ void AjsRundenDialog::wertGeaendert(QTableWidgetItem *i)
         }
     } else {
         const AjsEintrag *e = ajsWertung(r.ajs, tanz, nr, id);
-        int w1 = e ? e->wert1 : -1, w2 = e ? e->wert2 : -1;
-        const int h = text.isEmpty() ? -1 : ajsWertAusEingabe(text.toStdString());
+        std::vector<int> werte;
+        for (int k = 0; k + 1 < m_erfassung->columnCount(); ++k)
+            werte.push_back(ajsWert(e, k));
+        const int h = text.isEmpty() ? -1 : ajsWertAusEingabe(text.toStdString(), r.ajs.regeln);
         if (!text.isEmpty() && h < 0)
             fehler = tr("„%1“ ist keine Wertung.").arg(text);
         else if (h >= 0)
             fehler = kernText(pruefeAjsWert(h, r.ajs.regeln));
+        if (fehler.isEmpty() && h >= 0 && ajsMitSkating(r.ajs.regeln) && istPlatzierungsrunde(r))
+            for (std::size_t k = 0; k < m_nummern.size() && fehler.isEmpty(); ++k)
+                if (m_nummern[k] != nr && !feldDurchAusfall(r, tanz, static_cast<int>(std::find(r.startnummern.begin(), r.startnummern.end(), m_nummern[k]) - r.startnummern.begin()))
+                    && ajsWert(ajsWertung(r.ajs, tanz, m_nummern[k], id), spalte - 1) == h)
+                    fehler = tr("%1 hat schon Nr. %2. Im Finale bekommt jedes Paar einen eigenen Wert.")
+                                 .arg(anzeigeZahl(ajsWertText(h, r.ajs.regeln))).arg(m_nummern[k]);
         if (fehler.isEmpty()) { // unzulässige Eingabe nicht übernehmen, Zelle bleibt rot
-            (spalte == 1 ? w1 : w2) = h;
-            setzeAjsWertung(r.ajs, tanz, nr, id, w1, w2);
+            werte[static_cast<std::size_t>(spalte - 1)] = h;
+            setzeAjsWerte(r.ajs, tanz, nr, id, werte);
             gespeichert(tanz, nr, id);
         }
     }
@@ -626,14 +750,132 @@ void AjsRundenDialog::wertGeaendert(QTableWidgetItem *i)
         i->setBackground(fehler.isEmpty() ? QBrush() : QBrush(markierung(Farbrolle::Fehler, 70)));
         i->setToolTip(fehler);
         if (fehler.isEmpty() && !text.isEmpty())
-            i->setText(anzeigeZahl(ajsWertText(ajsWertAusEingabe(text.toStdString())))); // „875“ → „8,75“
+            i->setText(anzeigeZahl(id < 0 ? ajsWertText(ajsWertAusEingabe(text.toStdString())) // „875“ → „8,75“
+                                          : ajsWertText(ajsWertAusEingabe(text.toStdString(), r.ajs.regeln), r.ajs.regeln)));
     }
     if (!fehler.isEmpty()) {
         m_erfStand->setText(fehler);
         return;
     }
+    m_gewaehlt.clear();
     zeigeErfassungsstand();
+    if (QTableWidgetItem *jetzt = id >= 0 && !text.isEmpty() ? m_erfassung->item(z, spalte) : nullptr; jetzt && ajsMitSkating(r.ajs.regeln)) {
+        std::vector<int> reihe;
+        for (int k : m_nummern)
+            reihe.push_back(ajsWert(ajsWertung(r.ajs, tanz, k, id), spalte - 1));
+        const std::vector<int> weit = ajsAusreisser(reihe);
+        if (std::find(weit.begin(), weit.end(), z) != weit.end())
+            m_erfStand->setText(tr("Bitte prüfen: %1 für Nr. %2 liegt weit neben den übrigen Werten dieses Zettels.").arg(jetzt->text()).arg(nr));
+    }
     zeigeFortschritt();
+    // Im Finale wird mit der Korrektur des einen Werts womöglich der andere frei, der daneben noch rot steht.
+    for (int k = 0; k < m_erfassung->rowCount(); ++k)
+        if (QTableWidgetItem *x = k == z ? nullptr : m_erfassung->item(k, spalte); x && !x->toolTip().isEmpty() && ajsMitSkating(r.ajs.regeln)) {
+            const QSignalBlocker sperre(m_erfassung);
+            x->setToolTip({});
+            wertGeaendert(x);
+        }
+}
+
+bool AjsRundenDialog::waehleAnGrenze(int spalte, const std::vector<int> &startnummern)
+{
+    Runde &r = runde();
+    const int id = m_wr->currentData().toInt(), tanz = m_tanz->currentData().toInt();
+    if (!istAjsRunde(r) || id < 0)
+        return false;
+    for (const AjsUnklar &u : ajsUnklareWerte(m_t, r, id, tanz)) {
+        if (u.doppelt || u.spalte != spalte)
+            continue;
+        std::vector<int> reihe, gewaehlt;
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+            reihe.push_back(feldDurchAusfall(r, tanz, static_cast<int>(i)) ? -1 : ajsWert(ajsWertung(r.ajs, tanz, r.startnummern[i], id), spalte));
+            if (std::find(startnummern.begin(), startnummern.end(), r.startnummern[i]) != startnummern.end())
+                gewaehlt.push_back(static_cast<int>(i));
+        }
+        const std::vector<int> neu = ajsWaehleAnGrenze(reihe, r.zuQualifizieren, gewaehlt, r.ajs.regeln.schritt, r.ajs.regeln.wertMax);
+        if (neu.empty())
+            return false;
+        for (std::size_t i = 0; i < neu.size(); ++i)
+            if (neu[i] != reihe[i]) {
+                std::vector<int> werte;
+                for (int k = 0; k + 1 < m_erfassung->columnCount(); ++k)
+                    werte.push_back(ajsWert(ajsWertung(r.ajs, tanz, r.startnummern[i], id), k));
+                werte[static_cast<std::size_t>(spalte)] = neu[i];
+                setzeAjsWerte(r.ajs, tanz, r.startnummern[i], id, werte);
+                gespeichert(tanz, r.startnummern[i], id);
+            }
+        fuelleErfassung();
+        return true;
+    }
+    return false;
+}
+
+// Eine Zeile je offenem Gleichstand, je Paar ein Knopf. Die Wahl steht danach in den Werten.
+void AjsRundenDialog::fuelleGrenzwahl()
+{
+    auto *l = static_cast<QVBoxLayout *>(m_grenzwahl->layout());
+    while (QLayoutItem *i = l->takeAt(0)) {
+        if (QWidget *w = i->widget()) {
+            w->hide();
+            w->deleteLater();
+        }
+        delete i;
+    }
+    const Runde &r = runde();
+    const int id = m_wr->currentData().toInt();
+    std::vector<AjsUnklar> offen;
+    if (istAjsRunde(r) && id >= 0)
+        offen = ajsUnklareWerte(m_t, r, id, m_tanz->currentData().toInt());
+    std::erase_if(offen, [](const AjsUnklar &u) { return u.doppelt; });
+    m_grenzwahl->setVisible(!offen.empty());
+    if (offen.empty())
+        return;
+    const AjsUnklar u = offen.front(); // einer nach dem anderen
+    auto *zeile = new QWidget(m_grenzwahl);
+    auto *z = new QVBoxLayout(zeile);
+    z->setContentsMargins(0, 0, 0, 0);
+    auto *text = new QLabel(starterText(m_v, m_t, kernText(ajsUnklarText(r.ajs, u))) + QLatin1Char(' ')
+                                + tr("Wen hat der Wertungsrichter gewählt? Dessen Wert steigt um %1.").arg(anzeigeZahl(ajsWertText(r.ajs.regeln.schritt, r.ajs.regeln))),
+                            zeile);
+    text->setObjectName(QStringLiteral("warnung"));
+    text->setWordWrap(true);
+    z->addWidget(text);
+    auto *knoepfe = new QHBoxLayout;
+    for (int nr : u.startnummern) {
+        auto *k = new QPushButton(QString::number(nr), zeile);
+        k->setCheckable(true);
+        k->setChecked(std::find(m_gewaehlt.begin(), m_gewaehlt.end(), nr) != m_gewaehlt.end());
+        connect(k, &QPushButton::clicked, this, [this, nr, u](bool an) {
+            if (an)
+                m_gewaehlt.push_back(nr);
+            else
+                std::erase(m_gewaehlt, nr);
+            if (static_cast<int>(m_gewaehlt.size()) == u.zuWaehlen) {
+                const std::vector<int> wahl = m_gewaehlt;
+                m_gewaehlt.clear();
+                QMetaObject::invokeMethod(this, [this, u, wahl] { // erst nach dem Klick, der Knopf verschwindet dabei
+                    waehleAnGrenze(u.spalte, wahl);
+                    zeigeFortschritt();
+                    if (!zettelUnklar())
+                        naechsterOffenerZettel();
+                }, Qt::QueuedConnection);
+            }
+        });
+        knoepfe->addWidget(k);
+    }
+    knoepfe->addStretch();
+    z->addLayout(knoepfe);
+    l->addWidget(zeile);
+}
+
+bool AjsRundenDialog::zettelUnklar()
+{
+    fuelleGrenzwahl();
+    if (m_grenzwahl->isHidden())
+        return false;
+    if (auto *k = m_grenzwahl->findChild<QPushButton *>())
+        k->setFocus();
+    return true;
 }
 
 void AjsRundenDialog::gespeichert(int tanz, int nr, int id)
@@ -651,7 +893,7 @@ void AjsRundenDialog::zeigeFortschritt()
     for (int id : effektiveWertungsrichter(m_t, r))
         if (ajsGruppeVon(r.ajs, id) >= 0 && !ajsAusgefallen(r.ajs, id))
             for (int i = 0; i < static_cast<int>(effektiveTaenze(m_t, r).size()); ++i, ++soll)
-                ist += ajsZettelstand(m_t, r, id, i).vollstaendig();
+                ist += ajsZettelstand(m_t, r, id, i).vollstaendig() && ajsUnklareWerte(m_t, r, id, i).empty();
     const QString stand = tr("%1 von %2 Zetteln vollständig").arg(ist).arg(soll);
     m_fortschritt->setText(m_zuletzt.isEmpty() ? stand : tr("%1 · zuletzt übernommen: ✓ %2").arg(stand, m_zuletzt));
 }
@@ -733,6 +975,11 @@ void AjsRundenDialog::feldFertig(int zeile, int spalte)
                 return;
             }
     m_zuletzt = QStringLiteral("%1, %2").arg(m_wr->currentText(), m_tanz->currentText());
+    if (zettelUnklar()) { // Auswahlrunde: gleicher Wert an der Grenze, der Wertungsrichter muss wählen
+        QApplication::beep();
+        zeigeFortschritt();
+        return;
+    }
     if (naechsterOffenerZettel())
         return;
     zeigeFortschritt();
@@ -750,7 +997,8 @@ bool AjsRundenDialog::naechsterOffenerZettel()
     for (int i = 1; i < taenze * n; ++i) {
         const int k = (hier + i) % (taenze * n);
         const int id = ids[static_cast<std::size_t>(k / taenze)];
-        if (ajsGruppeVon(r.ajs, id) >= 0 && !ajsAusgefallen(r.ajs, id) && !ajsZettelstand(m_t, r, id, k % taenze).vollstaendig()) {
+        if (ajsGruppeVon(r.ajs, id) >= 0 && !ajsAusgefallen(r.ajs, id) 
+            && (!ajsZettelstand(m_t, r, id, k % taenze).vollstaendig() || !ajsUnklareWerte(m_t, r, id, k % taenze).empty())) {
             waehleZettel(id, k % taenze);
             zumErstenOffenen();
             m_erfassung->setFocus();
@@ -769,7 +1017,8 @@ void AjsRundenDialog::accept()
 void AjsRundenDialog::reject()
 {
     const AjsRunde &a = m_t.runden[static_cast<std::size_t>(m_beginn)].ajs;
-    const bool festlegung = a.toleranz != m_start.toleranz || a.gruppen != m_start.gruppen || a.ausgefallen != m_start.ausgefallen;
+    const bool festlegung = a.toleranz != m_start.toleranz || a.kriterien != m_start.kriterien || a.regeln.fassung != m_start.regeln.fassung
+                            || m_t.runden[static_cast<std::size_t>(m_beginn)].zuQualifizieren != m_startKreuze || a.gruppen != m_start.gruppen || a.ausgefallen != m_start.ausgefallen;
     if (m_eingegeben || festlegung || !m_vermerke.empty()) {
         const QString text = m_eingegeben
                                  ? tr("Die seit dem Öffnen gemachten Eingaben werden verworfen.")
@@ -792,19 +1041,21 @@ void AjsRundenDialog::zeigeErfassungsstand()
         m_erfStand->setText(starterText(m_v, m_t, tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen.")));
         return;
     }
-    const int spalten = ajsTanzart(r, tanz) == AjsTanzart::Solo ? 2 : 1;
+    fuelleGrenzwahl();
+    const int spalten = m_erfassung->columnCount() - 1;
     int fehlend = 0;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
         if (feldDurchAusfall(r, tanz, static_cast<int>(i)))
             continue;
         const AjsEintrag *e = ajsWertung(r.ajs, tanz, r.startnummern[i], id);
-        fehlend += !e || e->wert1 < 0;
-        fehlend += spalten == 2 && (!e || e->wert2 < 0);
+        for (int s = 0; s < spalten; ++s)
+            fehlend += ajsWert(e, s) < 0;
     }
     m_erfStand->setText(fehlend ? tr("%1 Feld(er) dieses Zettels offen. Erlaubt: %2 bis %3 in Schritten von %4.")
                                       .arg(fehlend)
-                                      .arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin)), anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax)),
-                                           anzeigeZahl(ajsWertText(r.ajs.regeln.schritt)))
+                                      .arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin, r.ajs.regeln)),
+                                           anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax, r.ajs.regeln)),
+                                           anzeigeZahl(ajsWertText(r.ajs.regeln.schritt, r.ajs.regeln)))
                                 : tr("Zettel vollständig."));
 }
 
@@ -823,7 +1074,7 @@ QString AjsRundenDialog::fuelleErgebnistabelle(QTableWidget *tabelle, const Vera
     QStringList kopf{tr("Platz"), tr("Nr.")};
     for (const auto &tanz : taenze)
         kopf << anzeigeTanz(tanz);
-    kopf << tr("Gesamt");
+    kopf << (e.art == AjsErgebnisart::Kreuze ? tr("Kreuze") : e.art == AjsErgebnisart::Plaetze ? tr("Summe der Plätze") : tr("Gesamt"));
     tabelle->setColumnCount(static_cast<int>(kopf.size()));
     tabelle->setHorizontalHeaderLabels(kopf);
     if (!e.auswertbar) {
@@ -839,8 +1090,8 @@ QString AjsRundenDialog::fuelleErgebnistabelle(QTableWidget *tabelle, const Vera
                                                                      : QString())));
         tabelle->setItem(z, 1, festesItem(QString::number(p.startnummer)));
         for (int d = 0; d < static_cast<int>(p.taenze.size()); ++d)
-            tabelle->setItem(z, 2 + d, festesItem(anzeigeZahl(ajsPunkteText(p.taenze[static_cast<std::size_t>(d)].summe))));
-        tabelle->setItem(z, 2 + static_cast<int>(p.taenze.size()), festesItem(anzeigeZahl(ajsPunkteText(p.gesamt))));
+            tabelle->setItem(z, 2 + d, festesItem(anzeigeZahl(ajsTanzText(e, p.taenze[static_cast<std::size_t>(d)]))));
+        tabelle->setItem(z, 2 + static_cast<int>(p.taenze.size()), festesItem(gesamtText(e, p)));
     }
     tabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     return e.hinweise.empty() ? QString() : starterText(v, t, zeilen(e.hinweise));
@@ -867,6 +1118,33 @@ QString AjsRundenDialog::aufschluesselung(const Veranstaltung &v, const Turnier 
     const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(zeile)]];
     const auto &taenze = effektiveTaenze(t, r);
     QStringList l;
+    if (e.art != AjsErgebnisart::Punkte) {
+        const bool kreuze = e.art == AjsErgebnisart::Kreuze;
+        std::map<int, QString> kennung;
+        for (const auto &w : v.wertungsrichter)
+            kennung[w.id] = qs(w.kennung.empty() ? w.name : w.kennung);
+        l << starterText(v, t, kreuze ? tr("Paar %1: Platz %2, %3 Kreuze") : tr("Paar %1: Platz %2, Summe der Plätze %3"))
+                 .arg(p.startnummer).arg(qs(platzText(p.platz)), gesamtText(e, p));
+        for (std::size_t d = 0; d < p.taenze.size(); ++d) {
+            const AjsTanzergebnis &te = p.taenze[d];
+            const QString name = (d < taenze.size() ? anzeigeTanz(taenze[d]) : QString::number(d + 1))
+                                 + (istAjsSolotanz(r, static_cast<int>(d)) ? tr(" (Solo)") : QString());
+            l << QString();
+            if (te.komponenten.empty()) {
+                l << tr("%1: nicht getanzt").arg(name);
+                continue;
+            }
+            l << (kreuze ? tr("%1: %2 Kreuze") : tr("%1: Platz %2")).arg(name, anzeigeZahl(ajsTanzText(e, te)));
+            for (const AjsKomponentenergebnis &k : te.komponenten) {
+                QStringList w;
+                for (std::size_t i = 0; i < k.werte.size(); ++i)
+                    w << QStringLiteral("%1 %2%3").arg(kennung[k.wertungsrichterIds[i]], anzeigeZahl(ajsWertText(k.werte[i], r.ajs.regeln)),
+                                                       kreuze ? (k.stimmen[i] ? QStringLiteral(" ✕") : QString()) : QStringLiteral(" → %1").arg(k.stimmen[i]));
+                l << QStringLiteral("  %1: %2").arg(qs(k.kuerzel), w.join(QStringLiteral("  ")));
+            }
+        }
+        return l.join(u'\n');
+    }
     l << starterText(v, t, tr("Paar %1: Platz %2, %3 Punkte (Toleranz %4)"))
              .arg(p.startnummer)
              .arg(qs(platzText(p.platz)), anzeigeZahl(ajsPunkteText(p.gesamt)), anzeigeZahl(ajsToleranzText(r.ajs.toleranz)));

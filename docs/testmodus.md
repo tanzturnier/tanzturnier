@@ -9,7 +9,7 @@ Zum schnellen Durchspielen von Rundenabläufen, ohne Kreuze und Plätze von Hand
 - **Offene Wertungen zufällig ausfüllen:** Knopf im Reiter der laufenden Runde, Schritt „Wertung“. Füllt alle offenen Zettel der Runde und vermerkt sie als vollständig.
   - Kreuzrunde: je Wertungsrichter und Tanz genau die Kreuzvorgabe, auch bei Eingabe als Kreuzsumme.
   - Endrunde: je Wertungsrichter und Tanz jeder Platz einmal.
-  - AJS: zulässige Werte; Gruppen und Toleranz müssen wie sonst festgelegt sein.
+  - AJS: zulässige Werte; Gruppen und Toleranz müssen wie sonst festgelegt sein. AJS 24: im Finale kein Wert doppelt, sonst kein Gleichstand an der Grenze.
   - Schon eingetragene Wertungen, Lifts und Ausfälle bleiben.
   - Jedes Paar bekommt je Runde eine zufällige Stärke, um die die Wertungsrichter streuen. Kreuzgleichheit am Schnitt kommt vor.
 - **Test: bis zur Endrunde durchlaufen:** Knopf unten im Turnierfenster, ab jedem Schritt vor der Endrunde.

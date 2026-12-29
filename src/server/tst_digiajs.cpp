@@ -1,7 +1,8 @@
+#include "kern/ajs.h"
+#include "kern/verfahren.h"
 #include "server/digidienst.h"
 
-#include "kern/ajs.h"
-
+#include <QCryptographicHash>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -44,6 +45,34 @@ Veranstaltung ajsVeranstaltung()
     r.ajs.toleranz = 100;
     t.runden = {r};
     v.turniere = {t};
+    return v;
+}
+
+// Drei Paare, ein Tanz, ein Wertungsrichter mehr als bei AJS 3.0; Finale: der Tanz ist ein Solotanz.
+Veranstaltung ajs24(Rundenart art, int kreuze)
+{
+    Veranstaltung v = ajsVeranstaltung();
+    v.wertungsrichter.push_back({3, "C", "Cora"});
+    v.starter.push_back({13});
+    Turnier &t = v.turniere[0];
+    t.meldungen.push_back({13, 13});
+    t.wertungsrichterIds = {1, 2, 3};
+    Runde &r = t.runden[0];
+    r.art = art;
+    r.zuQualifizieren = kreuze;
+    r.startnummern = {11, 12, 13};
+    r.wertungsrichterIds = t.wertungsrichterIds;
+    AjsRegeln &g = r.ajs.regeln;
+    g.fassung = "24";
+    g.verfahren = kAjs24;
+    g.schritt = 10;
+    g.gruppen = {"alle"};
+    g.komponenten = {{"TQ", "Technical", 1000, 0, 0, 0}, {"MM", "Music", 1000, 0, 1, 1}, {"PS", "Partnering", 1000, 0, 2, 0}, {"CP", "Choreography", 1000, 0, 3, 1}};
+    g.wertungsrichter = {3};
+    r.ajs.gruppen = {{1, 2, 3}};
+    r.ajs.toleranz = 0;
+    r.ajs.kriterien = 2;
+    r.ajs.tanzarten = {kreuze == 0 ? AjsTanzart::Solo : AjsTanzart::Gruppe};
     return v;
 }
 
@@ -280,6 +309,118 @@ private slots:
         t.runden[0].ajs.gruppen = {{3}, {1}};
         d.setzeVeranstaltung(v);
         QVERIFY(!d.auftrag(sitzung, -1, -1).inhalt["runden"].toArray().at(0).toObject()["passt"].toBool());
+    }
+
+    // AJS 24: Auswahlrunde mit zwei Werten je Paar. Die Grenze muss eindeutig sein, „fest“ sperrt nichts.
+    void skatingAuswahlrunde()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        d.setzeVeranstaltung(ajs24(Rundenart::Zwischenrunde, 2));
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const auto auftrag = [&] { return d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject(); };
+        const QJsonObject a = auftrag()["ajs"].toObject();
+        QVERIFY(a["skating"].toBool() && !a["finale"].toBool() && !a["solo"].toBool());
+        QCOMPARE(a["verlangt"].toInt(), 2);
+        QCOMPARE(a["werte"].toInt(), 2);
+        QCOMPARE(a["schritt"].toInt(), 10);
+        const auto anfrage = [&](QJsonArray w1, QJsonArray w2, int rev, QJsonArray fest = {}) {
+            return QJsonObject{{"werte", QJsonArray{QJsonValue(w1)}}, {"werte2", QJsonArray{QJsonValue(w2)}}, {"fest", fest}, {"revision", rev}};
+        };
+        // Bestätigt und danach geändert: bei AJS 24 erlaubt, solange nicht abgesendet ist.
+        QCOMPARE(d.speichereEntwurf(s, freigabe, anfrage(zeile({900, 880, -1}), zeile({900, 880, -1}), 1, zeile({1, 1, 0}))).status, 200);
+        QCOMPARE(d.speichereEntwurf(s, freigabe, anfrage(zeile({910, 880, 880}), zeile({900, 880, 870}), 2, zeile({1, 1, 1}))).status, 200);
+        QCOMPARE(auftrag()["bogen"].toObject()["werte"].toArray().at(0).toArray(), zeile({910, 880, 880}));
+        // Zweiter und dritter gleich, zwei kommen weiter: der Wertungsrichter muss wählen.
+        auto h = d.sendeAb(s, freigabe, anfrage(zeile({910, 880, 880}), zeile({900, 880, 870}), 3));
+        QCOMPARE(h.status, 422);
+        QCOMPARE(h.inhalt["fehler"].toString(), QStringLiteral("unklar"));
+        QCOMPARE(h.inhalt["meldungen"].toArray().size(), 1);
+        QVERIFY2(h.inhalt["text"].toString().contains("TQ+PS") && h.inhalt["text"].toString().contains("12"), qPrintable(h.inhalt["text"].toString()));
+        QVERIFY(d.veranstaltung().turniere[0].runden[0].ajs.wertungen.empty());
+        // 8,85 liegt nicht im Zehntelraster; zu wenige Zeilen.
+        QCOMPARE(d.sendeAb(s, freigabe, anfrage(zeile({910, 885, 880}), zeile({900, 880, 870}), 4)).inhalt["fehler"].toString(), QStringLiteral("werte_ungueltig"));
+        QCOMPARE(d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({910, 890, 880}))}}, {"revision", 4}}).inhalt["fehler"].toString(), QStringLiteral("werte_ungueltig"));
+        QCOMPARE(d.sendeAb(s, freigabe, anfrage(zeile({910, 880, -1}), zeile({900, 880, 870}), 4)).inhalt["fehler"].toString(), QStringLiteral("unvollstaendig"));
+        // Gleichstand oberhalb der Grenze stört nicht.
+        h = d.sendeAb(s, freigabe, anfrage(zeile({890, 890, 880}), zeile({900, 880, 870}), 5));
+        QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
+        const AjsRunde &r = d.veranstaltung().turniere[0].runden[0].ajs;
+        QCOMPARE(ajsWert(ajsWertung(r, 0, 12, 1), 0), 890);
+        QCOMPARE(ajsWert(ajsWertung(r, 0, 12, 1), 1), 880);
+    }
+
+    // AJS 24, Solotanz im Finale: vier Werte je Paar, keiner doppelt; Bogen und Abdruck überstehen den Neustart.
+    void skatingFinaleSolo()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        const Veranstaltung v = ajs24(Rundenart::Endrunde, 0);
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const QJsonObject a = d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject()["ajs"].toObject();
+        QVERIFY(a["finale"].toBool() && a["solo"].toBool());
+        QCOMPARE(a["werte"].toInt(), 4);
+        QCOMPARE(a["komponentenNamen"].toArray().size(), 4);
+        const auto anfrage = [&](QJsonArray letzte, int rev) {
+            const QJsonArray w = zeile({900, 890, 880});
+            return QJsonObject{{"werte", QJsonArray{QJsonValue(w)}}, {"werte2", QJsonArray{QJsonValue(w), QJsonValue(w), QJsonValue(letzte)}},
+                               {"revision", rev}, {"unterschrift", QJsonArray{QJsonValue(zeile({10, 20, 400, 50}))}}};
+        };
+        auto h = d.sendeAb(s, freigabe, anfrage(zeile({900, 900, 880}), 1));
+        QCOMPARE(h.inhalt["fehler"].toString(), QStringLiteral("unklar"));
+        h = d.sendeAb(s, freigabe, anfrage(zeile({880, 900, 890}), 2));
+        QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
+        QCOMPARE(ajsWert(ajsWertung(d.veranstaltung().turniere[0].runden[0].ajs, 0, 11, 1), 3), 880);
+        QTemporaryDir dir;
+        d.setzeAblage(dir.filePath("ajs.json"), true);
+        DigiDienst neu;
+        neu.setzeVeranstaltung(v);
+        neu.setzeAblage(dir.filePath("ajs.json"));
+        const DigiBogen *b = neu.bogen(7, 0, 1, 0);
+        QVERIFY(b && b->abgesendet);
+        QCOMPARE(b->werte2.size(), std::size_t(3));
+        QCOMPARE(b->werte2[2], (std::vector<int>{880, 900, 890}));
+        QCOMPARE(b->pruefsumme, d.bogen(7, 0, 1, 0)->pruefsumme);
+        // Vierter Wert am Turnierrechner geändert: Protokoll und Abgleich zeigen alle vier.
+        Veranstaltung w = v;
+        QVERIFY(d.wendeAn(w));
+        d.meldeUebernahme(7, 0, 1, true, 0);
+        QCOMPARE(vergleicheDigital(w.turniere[0], d.vergleichsdaten(7)).at(0).abweichungen(), 0);
+        setzeAjsWerte(w.turniere[0].runden[0].ajs, 0, 11, 1, {900, 900, 900, 870});
+        d.setzeVeranstaltung(w);
+        const QString text = d.protokoll().last()["text"].toString();
+        QVERIFY2(text.contains(QStringLiteral("9,0 / 9,0 / 9,0 / 8,8 → 9,0 / 9,0 / 9,0 / 8,7")), qPrintable(text));
+        const DigiRundenvergleich r = vergleicheDigital(w.turniere[0], d.vergleichsdaten(7)).at(0);
+        QCOMPARE(r.abweichungen(), 1);
+        for (const DigiBogenstand &x : r.boegen)
+            for (const DigiAbweichung &y : x.abweichungen)
+                QCOMPARE(y.zelle.neu.wert4, 870);
+    }
+
+    // Der Abdruck eines Bogens nach AJS 3.0 bleibt, wie ihn frühere Fassungen des Programms gebildet haben.
+    void abdruckAjs3Unveraendert()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        d.setzeVeranstaltung(ajsVeranstaltung());
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QCOMPARE(d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}}).status, 200);
+        const QJsonObject o = d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject()["ajs"].toObject();
+        QVERIFY(!o.contains("skating") && !o.contains("verlangt"));
+        const QByteArray damals = QByteArrayLiteral("{\"freigabe\":\"") + freigabe.toUtf8()
+            + "\",\"revision\":1,\"runde\":0,\"startnummern\":[11,12],\"taenze\":[\"Langsamer Walzer\"],\"tanz\":0,\"turnierId\":7,"
+              "\"werte\":[[875,900]],\"werte2\":[[-1,-1]],\"wertungsrichterId\":1}";
+        QCOMPARE(d.bogen(7, 0, 1, 0)->pruefsumme,
+                 QStringLiteral("sha256:") + QString::fromLatin1(QCryptographicHash::hash(damals, QCryptographicHash::Sha256).toHex()));
     }
 };
 

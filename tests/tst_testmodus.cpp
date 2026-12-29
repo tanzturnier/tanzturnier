@@ -146,7 +146,7 @@ private slots:
         t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
         normalisiere(t);
         std::string fehler;
-        QVERIFY2(stelleRundeAufAjsUm(t, 0, *wdsf, &fehler), fehler.c_str());
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, *wdsf, &fehler, "3.0"), fehler.c_str());
         Runde &r = t.runden[0];
         r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo, AjsTanzart::Gruppe};
         r.ajs.toleranz = 150;
@@ -161,6 +161,31 @@ private slots:
         const AjsAuswertung a = werteAjsRunde(t, r);
         QVERIFY2(a.auswertbar, a.fehler.empty() ? "unvollständig" : a.fehler.front().c_str());
         QCOMPARE(fuelleRundeZufaellig(t, 0, 12), 0);
+    }
+
+    // AJS 24: Raster 0,1; Finale ohne doppelte Werte, Zwischenrunde ohne Gleichstand an der Grenze.
+    void ajs24()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        for (const Rundenart art : {Rundenart::Zwischenrunde, Rundenart::Endrunde})
+            for (unsigned saat = 1; saat <= 10; ++saat) {
+                Turnier t = turnierMit(12, art, art == Rundenart::Endrunde ? 0 : 6);
+                t.turnierform = "WDSF World Open";
+                t.startgruppe = "Adult";
+                t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+                normalisiere(t);
+                std::string fehler;
+                QVERIFY2(stelleRundeAufAjsUm(t, 0, *wdsf, &fehler, "3.0"), fehler.c_str());
+                Runde &r = t.runden[0];
+                r.ajs.regeln = ajs24Regeln();
+                r.ajs.kriterien = 2;
+                r.ajs.gruppen = {t.wertungsrichterIds};
+                r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Solo, AjsTanzart::Gruppe};
+                QVERIFY(fuelleRundeZufaellig(t, 0, saat) > 0);
+                const AjsAuswertung a = werteAjsRunde(t, r);
+                QVERIFY2(a.auswertbar, a.fehler.empty() ? "unvollständig" : a.fehler.front().c_str());
+            }
     }
 
     void testpaare()

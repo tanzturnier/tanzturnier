@@ -72,6 +72,8 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
 // gilt, wenn legeErsteRundeAn keine `option` (Phasen-id) bekommt.
 struct Ablaufentscheidung;
 Ablaufentscheidung entscheidungErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln);
+// Verlangte Kreuze der Runde nach Runde `ri`, wenn sie `anzahl` Paare hat und eine Auswahlrunde ist.
+int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Nächste Runde aus Kreuzrunde `ri`: die ersten `anzahl` Paare der Reihenfolge
 // (muss ein möglicher Schnitt sein). Folgende Runden werden ersetzt.
 // Sieht das Regelwerk AJS für die neue Runde vor, wird AJS vorbelegt.

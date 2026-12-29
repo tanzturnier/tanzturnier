@@ -81,7 +81,7 @@ private:
     void neu(const QJsonObject &farben);
     void oeffne(); // Steuerfenster neu, Einstellungen bleiben
     bool lage(const QString &name, QString *grund);
-    bool ajs(bool zehn, QString *grund);
+    bool ajs(bool zehn, QString *grund, const std::string &fassung = "3.0");
     QJsonObject stand() const;
     // Beantwortet das nächste Rückfragefenster; ohne Antwort wird abgebrochen.
     void beantworte(const QString &antwort);
@@ -126,8 +126,8 @@ void Pruefstand::oeffne()
     m_st->setzeTurnier(0);
 }
 
-// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, ein Abzug.
-bool Pruefstand::ajs(bool zehn, QString *grund)
+// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, bei AJS 3.0 ein Abzug.
+bool Pruefstand::ajs(bool zehn, QString *grund, const std::string &fassung)
 {
     meldeMitgelieferteRegelwerkeAn();
     const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
@@ -136,7 +136,7 @@ bool Pruefstand::ajs(bool zehn, QString *grund)
         return false;
     }
     t().wertungsrichterIds.clear();
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < (fassung == "3.0" ? 10 : 9); ++i) {
         Wertungsrichter x;
         x.id = 9000 + i;
         x.kennung = std::string(1, static_cast<char>('A' + i));
@@ -150,9 +150,25 @@ bool Pruefstand::ajs(bool zehn, QString *grund)
     if (zehn)
         t().taenze = r.taenze = kZehn;
     std::string f;
-    if (!stelleRundeAufAjsUm(t(), static_cast<int>(t().runden.size()) - 1, *wdsf, &f)) {
+    if (!stelleRundeAufAjsUm(t(), static_cast<int>(t().runden.size()) - 1, *wdsf, &f, fassung)) {
         *grund = QString::fromStdString(f);
         return false;
+    }
+    if (ajsMitSkating(r.ajs.regeln)) { // jeder Wert nur einmal je Wertungsrichter und Kriterium, Richter 1 bis 4 sehen Paar 2 vorn
+        const auto setze = [&](int tanz, std::size_t paar) {
+            for (std::size_t w = 0; w < t().wertungsrichterIds.size(); ++w) {
+                const std::size_t platz = w < 4 && paar < 2 ? 1 - paar : paar;
+                std::vector<int> werte;
+                for (std::size_t k = 0; k < ajsSpalten(r.ajs, tanz).size(); ++k)
+                    werte.push_back(900 - 20 * static_cast<int>(platz) - 10 * static_cast<int>(k));
+                setzeAjsWerte(r.ajs, tanz, r.startnummern[paar], t().wertungsrichterIds[w], werte);
+            }
+        };
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            setze(0, i);
+        for (std::size_t i = 0; i < 3; ++i)
+            setze(1, i);
+        return true;
     }
     r.ajs.toleranz = 120;
     const auto werte = [&](int tanz, std::size_t paar) {
@@ -436,6 +452,9 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         }
     } else if (name == QLatin1String("absolute Wertung") || name == QStringLiteral("absolute Wertung über zehn Tänze")) {
         if (!ajs(name.endsWith(QStringLiteral("Tänze")), grund))
+            return false;
+    } else if (name == QLatin1String("AJS 24")) {
+        if (!ajs(false, grund, "24"))
             return false;
     } else if (name == QStringLiteral("absolute Wertung vollständig")) {
         Runde &r = endrunde();

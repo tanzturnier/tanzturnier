@@ -5010,7 +5010,10 @@ void testmodusTest(const QString &bildPfad)
         a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-durchlauf.png")));
     }
     // AJS-Runden (WDSF) gehen denselben Weg, ohne den Dialog zu öffnen.
-    if (const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027"); wdsf && wdsf->regeln.ajs.vorhanden) {
+    for (const std::string fassung : {"24", "3.0"}) {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        if (!wdsf || !wdsf->regeln.ajs.vorhanden)
+            break;
         Veranstaltung w = wdsfOpenMitMeldungen(20, 20, 0);
         w.titel = "Test: AJS";
         Turnier &x = w.turniere.front();
@@ -5031,13 +5034,16 @@ void testmodusTest(const QString &bildPfad)
             x.wertungsrichterIds.push_back(j.id);
         }
         normalisiere(x);
-        const bool um = !x.runden.empty() && (istAjsRunde(x.runden[0]) || stelleRundeAufAjsUm(x, 0, *wdsf, &f));
-        if (um)
+        const bool um = !x.runden.empty() && stelleRundeAufAjsUm(x, 0, *wdsf, &f, fassung);
+        if (um && fassung == "3.0")
             x.runden[0].ajs.gruppen = schlageAjsGruppenVor(x.wertungsrichterIds, 2);
         const bool da = um && aw.laufeBisEndrunde();
-        pruefe(da && x.runden.size() >= 3 && istPlatzierungsrunde(x.runden.back()) && x.ablauf.schritt == Ablaufschritt::Wertung,
-               QStringLiteral("Testmodus: AJS mit 20 Paaren bis zur Endrunde (%1 Runden) %2 %3")
-                   .arg(x.runden.size()).arg(QString::fromStdString(f), mw.join(u'|')));
+        bool gleich = true; // jede Runde nach derselben Fassung wie die erste
+        for (const Runde &r : x.runden)
+            gleich = gleich && istAjsRunde(r) && r.ajs.regeln.fassung == fassung;
+        pruefe(da && gleich && x.runden.size() >= 3 && istPlatzierungsrunde(x.runden.back()) && x.ablauf.schritt == Ablaufschritt::Wertung,
+               QStringLiteral("Testmodus: AJS %1 mit 20 Paaren bis zur Endrunde (%2 Runden) %3 %4")
+                   .arg(QString::fromStdString(fassung)).arg(x.runden.size()).arg(QString::fromStdString(f), mw.join(u'|')));
     }
 }
 
@@ -5047,8 +5053,8 @@ void ajsTest()
 {
     qInfo("Absolute Wertung (AJS)");
     const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
-    pruefe(wdsf && wdsf->regeln.ajs.vorhanden && wdsf->regeln.ajs.verfahren == "ajs-3" && wdsf->regeln.ajs.fassung == "3.0",
-           QStringLiteral("AJS: Regelwerk WDSF 2027 mit AJS 3.0 (Verfahren ajs-3) geladen"));
+    pruefe(wdsf && wdsf->regeln.ajs.vorhanden && wdsf->regeln.ajs.verfahren == "ajs-skating@1" && wdsf->regeln.ajs.fassung == "24",
+           QStringLiteral("AJS: Regelwerk WDSF 2027 mit AJS 24 (Verfahren ajs-skating@1) geladen"));
     if (!wdsf || !wdsf->regeln.ajs.vorhanden)
         return;
     Veranstaltung v;
@@ -5104,6 +5110,11 @@ void ajsTest()
         return;
     verfahren->setCurrentIndex(ajsIndex);
     verfahren->activated(ajsIndex);
+    // Dieser Durchgang prüft AJS 3.0, das wählbar bleibt; AJS 24 prüft tst_ajsdialog.
+    std::string wechsel;
+    pruefe(v.turniere[0].runden[0].ajs.regeln.fassung == "24" && stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, &wechsel, "3.0"),
+           QStringLiteral("AJS: Vorgabe AJS 24, Wechsel auf AJS 3.0 %1").arg(QString::fromStdString(wechsel)));
+    ablauf.auffrischen();
     const bool ajs = istAjsRunde(v.turniere[0].runden[0]);
     pruefe(ajs && ablauf.weiter() && v.turniere[0].ablauf.schritt == Ablaufschritt::Wertung,
            QStringLiteral("AJS: Ab Rundenermittlung ohne Kreuzvorgabe zur AJS-Wertung"));
@@ -5365,7 +5376,7 @@ void digiAjsTest(Hauptfenster &f)
     }
     normalisiere(t);
     std::string grund;
-    if (!istAjsRunde(t.runden[0]) && !stelleRundeAufAjsUm(t, 0, *wdsf, &grund)) {
+    if (!stelleRundeAufAjsUm(t, 0, *wdsf, &grund, "3.0")) {
         pruefe(false, QStringLiteral("Digis (AJS) im Hauptfenster: Runde vorbereitet %1").arg(QString::fromStdString(grund)));
         return;
     }

@@ -111,7 +111,7 @@ Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (D
 | Feld | Inhalt |
 |---|---|
 | `fassung` | AJS-Fassung als Text, z. B. „3.0“ (eigene Versionierung, unabhängig von der Regelwerksfassung) |
-| `verfahren` | Rechenverfahren, heute nur `ajs-3` |
+| `verfahren` | Rechenverfahren: `ajs-3` (Mittelwerte, unten) oder `ajs-skating@1` (AJS 24, eigener Abschnitt) |
 | `quelle` | Herkunft der Regeln (Text) |
 | `komponenten[]` | `kuerzel`, `name`, `gewicht` (Tausendstel, 1000 = 1,0), `gruppe` (Index in `gruppen`), `wert` (0/1: Wertstelle im Solotanz) |
 | `gruppen[]` | Namen der WR-Gruppen, z. B. „TQ+PS“, „MM+CP“ |
@@ -124,6 +124,25 @@ Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (D
 | `geltung[]` | `formen` (Turnierformen), `runden` (`viertelfinale`/`halbfinale`/`finale`), optional `toleranz` je Rundentyp (Hundertstel), `festlegung: "chairperson"` oder `ermessen: true`, `kommentar` |
 | `wettbewerbsarten[]` | optional (seit 2026-12-26): Arten mit implizitem Ablauf, für die AJS gilt; alle anderen werten nach Skating. Fehlt das Feld, gilt AJS für alle |
 | `startgruppen[]`, `finaleTanzfolge[]` | Startgruppen, für die AJS gilt; `gruppe`/`solo` je Finaltanz |
+
+#### Block mit `ajs-skating@1` (AJS 24, seit 2026-12-29)
+
+Beschreibung: `docs/wdsf-ajs24.md`. Pflicht sind genau vier Komponenten.
+
+| Feld | Inhalt |
+|---|---|
+| `komponenten[]` | `kuerzel`, `name`, `zusammen` (0/1: bei zwei Werten im Gruppentanz zählt sie zum ersten oder zweiten). Reihenfolge = Spalten im Solotanz |
+| `werte` | wie oben, `schritt` 10 = Zehntel |
+| `abzug`, `fehlendeWertung` | `keiner`; `ausgefallenMarkieren` |
+| `ungeradeWertungsrichter` | `true`: Hinweis bei gerader Zahl |
+| `geltung[]` | `formen`, `kriterien` je Rundentyp (`viertelfinale`/`halbfinale`/`finale`: Werte je Gruppentanz, 1, 2 oder 4; ein fehlender Rundentyp wertet mit Kreuzen), `ermessen`, `kommentar` |
+| `startgruppen[]`, `wettbewerbsarten[]`, `finaleTanzfolge[]` | wie oben |
+
+Toleranz, Gruppen und Rundung gibt es hier nicht; ihre Felder sind ein Ladefehler.
+
+### `regeln.ajsWeitere` (optional, seit 2026-12-29)
+
+Liste weiterer vollständiger AJS-Blöcke, die neben der Vorgabe `regeln.ajs` je Runde wählbar sind. Jede `fassung` darf nur einmal vorkommen. `wdsf-2027.json` führt hier AJS 3.0.
 
 Was eine neue AJS-Fassung nur mit Daten ändern kann und wofür neuer Code nötig ist: `docs/wdsf-ajs-berechnung.md` Abschnitt 7.1.
 

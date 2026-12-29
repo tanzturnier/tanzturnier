@@ -361,12 +361,16 @@ enum class AjsTanzart { Gruppe, Solo };
 // Wertung eines WR für ein Paar in einem Tanz, Werte in Hundertsteln (-1 = offen).
 // Gruppentanz: nur wert1 (zählt für beide Komponenten seiner Gruppe);
 // Solotanz: wert1 und wert2 (z. B. TQ und PS).
+// Verfahren "ajs-skating@1": so viele Werte, wie der Tanz Kriterien hat (1, 2 oder 4),
+// Reihenfolge wie ajsSpalten (kern/ajs.h).
 struct AjsEintrag {
     int tanz = 0;
     int startnummer = 0;
     int wertungsrichterId = 0;
     int wert1 = -1;
     int wert2 = -1;
+    int wert3 = -1;
+    int wert4 = -1;
 };
 
 // Abzug der Chairperson je Paar und Tanz (Tausendstel Punkte, Annahme AJS-A4).
@@ -386,6 +390,7 @@ struct AjsRunde {
     // Verfahren „ajs-4“): unverändert als JSON-Text, damit Speichern nichts verliert.
     std::string regelnUnlesbar;
     int toleranz = 0;                      // Hundertstel; 0 = noch nicht gewählt
+    int kriterien = 0;                     // nur "ajs-skating@1": Kriterien je Gruppentanz (1, 2, 4), Solotänze haben 4
     std::vector<std::vector<int>> gruppen; // je WR-Gruppe die Wertungsrichter-IDs
     std::vector<AjsTanzart> tanzarten;     // je Tanz; leer = alles Gruppentänze
     std::vector<int> ausgefallen;          // WR-IDs, für diese Runde ausdrücklich ausgefallen

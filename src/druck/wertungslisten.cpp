@@ -66,12 +66,31 @@ int stelle(const Runde &r, int nr)
     return it == r.startnummern.end() ? -1 : static_cast<int>(it - r.startnummern.begin());
 }
 
+// Vor der Runde Zurückgezogene stehen bei absoluter Wertung ohne Tanzplätze und Summe da.
+QString zahlOderLeer(double x) { return x > 0 ? zahl(x) : QString(); }
+
 QString summenText(const Runde &r, int summe)
 {
-    return istAjsRunde(r) ? dezimal(ajsPunkteText(summe)) : QString::number(summe);
+    return istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? dezimal(ajsPunkteText(summe)) : QString::number(summe);
 }
 
 } // namespace
+
+std::vector<int> druckintern::rundensummen(const Turnier &t, const Runde &r)
+{
+    if (!istAjsRunde(r) || !ajsMitSkating(r.ajs.regeln))
+        return kreuzsummenDerRunde(r);
+    std::vector<int> summen;
+    for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare) // Reihenfolge wie die Startnummern
+        summen.push_back(p.gesamt);
+    summen.resize(r.startnummern.size(), 0);
+    return summen;
+}
+
+bool druckintern::rundensummenLiegenVor(const Turnier &t, const Runde &r)
+{
+    return istAjsRunde(r) && ajsMitSkating(r.ajs.regeln) ? werteAjsRunde(t, r).auswertbar : kreuzeLiegenVor(r);
+}
 
 // Wertungsrichter × Startnummern, je 15 Startnummern eine Tabelle auf eigener
 // Seite: je Auswahlrunde die Kreuze jedes Wertungsrichters über alle Tänze,
@@ -126,11 +145,11 @@ void druckintern::wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turn
                 offen |= !e.auswertbar;
                 zeile(titel, [&](int nr) {
                     const int i = stelle(r, nr);
-                    return i >= 0 && e.auswertbar ? zahl(e.ergebnis.plaetze[static_cast<std::size_t>(i)].summe) : QString();
+                    return i >= 0 && e.auswertbar ? zahlOderLeer(e.ergebnis.plaetze[static_cast<std::size_t>(i)].summe) : QString();
                 }, true);
                 continue;
             }
-            const bool liegtVor = istAjsRunde(r) || kreuzeLiegenVor(r);
+            const bool liegtVor = rundensummenLiegenVor(t, r) || (istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln));
             if (r.eingabeart == Eingabeart::Einzelkreuze && !istAjsRunde(r) && liegtVor) {
                 const auto kreuze = effektiveKreuze(r);
                 const Gericht g = gericht(v, t, r);
@@ -148,7 +167,7 @@ void druckintern::wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turn
             } else if (liegtVor && !istAjsRunde(r)) {
                 nurSummen = true;
             }
-            const auto summen = kreuzsummenDerRunde(r);
+            const auto summen = rundensummen(t, r);
             zeile(titel, [&](int nr) {
                 const int i = stelle(r, nr);
                 return i >= 0 && liegtVor && i < static_cast<int>(summen.size())
@@ -240,9 +259,9 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
         Zeile z;
         z.zellen << QString::number(r.startnummern[i]);
         for (const auto &tanz : e.ergebnis.tanzplaetze)
-            z.zellen << zahl(tanz[i]);
+            z.zellen << zahlOderLeer(tanz[i]);
         // Platz nur, wo die Summe allein entschieden hat; sonst steht er unter Regel 10 oder 11.
-        z.zellen << zahl(plaetze[i].summe)
+        z.zellen << zahlOderLeer(plaetze[i].summe)
                  << (plaetze[i].regel == 9 && !plaetze[i].geteilt ? zahl(plaetze[i].platz) : QString());
         s.zeilen << z;
     }
@@ -417,7 +436,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
                                      ? QStringLiteral("x") : QStringLiteral("-");
                     z.zellen << x;
                 }
-                const auto summen = kreuzsummenDerRunde(r);
+                const auto summen = rundensummen(t, r);
                 z.zellen << (idx < summen.size() ? QString::number(summen[idx]) : QString());
                 a.zeilen << z;
                 continue;
@@ -431,7 +450,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
                     const int p = k < static_cast<int>(w.size()) ? w[static_cast<std::size_t>(k)] : 0;
                     z.zellen << (p > 0 ? QString::number(p) : QString());
                 }
-                z.zellen << (e.auswertbar ? zahl(e.ergebnis.tanzplaetze[ta][idx]) : QString());
+                z.zellen << (e.auswertbar ? zahlOderLeer(e.ergebnis.tanzplaetze[ta][idx]) : QString());
                 a.zeilen << z;
             }
         }

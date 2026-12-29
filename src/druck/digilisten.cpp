@@ -214,8 +214,12 @@ QString zeitVon(long long ms) { return zeitpunkt(QDateTime::fromMSecsSinceEpoch(
 QString wertText(const Runde &r, const DigiWert &w)
 {
     if (istAjsRunde(r)) {
-        const auto eins = [](int x) { return x < 0 ? tr("leer") : dezimal(ajsWertText(x)); };
-        return w.wert2 >= 0 ? eins(w.wert) + QStringLiteral(" / ") + eins(w.wert2) : eins(w.wert);
+        const auto eins = [&](int x) { return x < 0 ? tr("leer") : dezimal(ajsWertText(x, r.ajs.regeln)); };
+        QStringList l{eins(w.wert)};
+        for (int x : {w.wert2, w.wert3, w.wert4})
+            if (x >= 0)
+                l << eins(x);
+        return l.join(QStringLiteral(" / "));
     }
     if (istPlatzierungsrunde(r))
         return w.lift ? QStringLiteral("L") : w.wert > 0 ? QString::number(w.wert) : tr("leer");

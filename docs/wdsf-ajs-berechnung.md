@@ -2,6 +2,8 @@
 
 Stand: 2026-12-20, **Status: gebaut** (Abschnitt 7). Die Rechenlogik und die Geltungsauswahl sind im Kern umgesetzt; offene fachliche Fragen bleiben ausdrücklich markiert. Ergänzt `docs/wdsf-regeln-abgleich.md` (N2/N3) und R18 in `docs/architektur/arc42.md`.
 
+Das neuere Verfahren mit Skating statt Mittelwerten (AJS 24, `onScaleSkating`) beschreibt `docs/wdsf-ajs24.md`.
+
 > **Wichtigster Befund:** Die Vorlage für Viertel- und Halbfinale hat einen Formelfehler. Ab dem 7. Startplatz prüft sie die Toleranz gegen den Median des 6. Startplatzes. Das Programm verwendet deshalb den eigenen Median je Paar und bildet den Vorlagenfehler nicht nach (Abschnitt 3, Schritt 5a).
 
 ## 1 Quelle und Stand

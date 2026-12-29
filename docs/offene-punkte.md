@@ -143,6 +143,11 @@ Details in `digitale-wertung.md`.
 - Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen, Kennwort der Chairperson vor dem Öffnen.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
+## AJS 24 (2026-12-29)
+
+- Gebaut und Vorgabe im Regelwerk WDSF 2027 ab Revision 9, AJS 3.0 bleibt wählbar. Rechenweg, Nachrechnung und Entscheidungen: `docs/wdsf-ajs24.md`.
+- Offen: Eine Regelschrift der WDSF liegt nicht vor; die Rechnung stützt sich auf veröffentlichte Ergebnisse. Die Annahme einer Meldung mit `onScaleSkating` ist nicht gegen die echte API erprobt. Auf echten Geräten nicht erprobt.
+
 ## Antworten des Nutzers vom 2026-12-20 (AJS)
 
 - AJS 3.0 ist die aktuell gültige Fassung.

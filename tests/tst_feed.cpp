@@ -285,6 +285,7 @@ private slots:
     void gemeinsamGetanzt();
     void formationMitZweiFinals();
     void absoluteWertung();
+    void absoluteWertungMitSkating();
     void xmlNachrichten();
     void xmlAbgeschaltet();
     void vorabOhneVerzeichnis();
@@ -665,7 +666,9 @@ void TstFeed::absoluteWertung()
         Runde r = runde(art, nummern, 0);
         r.verfahren = Wertungsverfahren::Ajs;
         r.wertungen.clear();
-        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        for (const AjsRegeln &g : findeRegelwerk(Verband::WDSF, "2027")->regeln.ajsWeitere)
+            if (g.fassung == "3.0")
+                r.ajs.regeln = g;
         r.ajs.toleranz = 100;
         r.ajs.gruppen = {{1, 2, 3, 4}, {5, 6, 7, 8}};
         r.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -732,6 +735,61 @@ void TstFeed::absoluteWertung()
     const QJsonObject weg = saal.dok("t7.r2.round")["results"].toArray()[1].toObject();
     QVERIFY(weg["number"].toInt() == 2 && !weg.contains("total") && !weg.contains("dancePoints"));
     QVERIFY2(saal.fehler.isEmpty() && regie.fehler.isEmpty(), qPrintable(saal.fehler + regie.fehler));
+}
+
+// AJS 24: Kreuze in der Auswahlrunde, Plätze im Finale. Keine Punkte und nie die Werte der Wertungsrichter.
+void TstFeed::absoluteWertungMitSkating()
+{
+    Veranstaltung v = veranstaltung(4);
+    Turnier &t = v.turniere[0];
+    const auto ajs = [](Rundenart art, const std::vector<int> &nummern, int weiter) {
+        Runde r = runde(art, nummern, weiter);
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.wertungen.clear();
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.kriterien = 1;
+        r.ajs.gruppen = {{1, 2, 3}};
+        r.wertungsrichterIds = {1, 2, 3};
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        return r;
+    };
+    const auto werte = [](Runde &r, int nr, int wert) {
+        for (int tanz = 0; tanz < 2; ++tanz)
+            for (int wr = 1; wr <= 3; ++wr)
+                setzeAjsWerte(r.ajs, tanz, nr, wr, {wert});
+    };
+    FeedOptionen o; // auch mit eingeschalteten Einzelwertungen
+    o.einzelwertungen = true;
+    const auto dok = [&](const char *name) {
+        for (const FeedDokument &d : feedDokumente(v, o))
+            if (d.name() == QLatin1String(name))
+                return d.inhalt;
+        return QJsonObject();
+    };
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.runden = {ajs(Rundenart::Vorrunde, {1, 2, 3, 4}, 2)};
+    werte(t.runden[0], 1, 800);
+    werte(t.runden[0], 2, 920);
+    werte(t.runden[0], 3, 700);
+    werte(t.runden[0], 4, 650);
+    t.runden.push_back(ajs(Rundenart::Endrunde, {1, 2}, 0));
+    const QJsonObject vor = dok("t7.r1.round");
+    QCOMPARE(vor["round"], (QJsonObject{{"name", "First round"}, {"kind", "recall"}, {"advance", 2}}));
+    const QJsonArray l = vor["results"].toArray();
+    QCOMPARE(l[0].toObject()["total"].toInt(), 6); // 2 Tänze, 3 Wertungsrichter
+    QCOMPARE(l[2].toObject()["total"].toInt(), 0);
+    QVERIFY(!vor.contains("judges") && !l[0].toObject().contains("marks"));
+
+    werte(t.runden[1], 1, 850);
+    werte(t.runden[1], 2, 900);
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    const QJsonObject fin = dok("t7.r2.round");
+    QCOMPARE(fin["round"].toObject()["scoring"], QJsonValue("skating"));
+    const QJsonObject erster = fin["results"].toArray()[0].toObject();
+    QCOMPARE(erster["number"].toInt(), 2);
+    QCOMPARE(erster["total"].toDouble(), 2.0);
+    QCOMPARE(erster["dancePlaces"].toArray(), (QJsonArray{1, 1}));
+    QVERIFY(!fin.contains("judges") && !erster.contains("marks") && !erster.contains("dancePoints"));
 }
 
 void TstFeed::xmlNachrichten()

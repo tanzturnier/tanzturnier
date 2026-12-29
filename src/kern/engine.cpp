@@ -1349,11 +1349,23 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         // Absolute Wertung: je WR zwei Werte (Hundertstel) nebeneinander, WR der
         // Reihe nach erst Gruppe 1, dann Gruppe 2; Toleranz je Runde in der Datei.
         if (erfassungsart(rd) == Erfassungsart::AjsWerte) {
+            // AJS 24: eine Gruppe, je WR so viele Werte nebeneinander, wie der Tanz verlangt.
+            const bool skating = ajsMitSkating(rd.ajs.regeln);
             const std::size_t halb = t.wertungsrichterIds.size() / 2;
-            rd.ajs.toleranz = br.toleranz;
-            rd.ajs.gruppen = {{t.wertungsrichterIds.begin(), t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb)},
+            if (!skating)
+                rd.ajs.toleranz = br.toleranz;
+            if (!skating)
+                rd.ajs.gruppen = {{t.wertungsrichterIds.begin(), t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb)},
                               {t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb), t.wertungsrichterIds.end()}};
-            for (std::size_t ti = 0; ti < br.wertungen.size(); ++ti)
+            for (std::size_t ti = 0; skating && ti < br.wertungen.size(); ++ti) {
+                const std::size_t je = ajsSpalten(rd.ajs, static_cast<int>(ti)).size();
+                for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
+                    for (std::size_t k = 0; (k + 1) * je <= br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k) {
+                        const auto ab = br.wertungen[ti][s].begin() + static_cast<std::ptrdiff_t>(k * je);
+                        setzeAjsWerte(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k], {ab, ab + static_cast<std::ptrdiff_t>(je)});
+                    }
+            }
+            for (std::size_t ti = 0; !skating && ti < br.wertungen.size(); ++ti)
                 for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
                     for (std::size_t k = 0; 2 * k + 1 < br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k)
                         setzeAjsWertung(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k],

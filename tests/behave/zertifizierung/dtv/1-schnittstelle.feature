@@ -212,7 +212,7 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
   Szenario: Ein Ergebnis mit absoluter Wertung geht als Punktsumme an die ESV
     Annahme, bis die ESV den Aufbau bestätigt: Wertungstyp JS, je Starter die Summe über alle Tänze.
     Angenommen der Zugang zur ESV ist eingerichtet
-    Und ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS
+    Und ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 3.0
     Und das Turnier stammt als Nummer 9001 aus der ESV und ist abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
     Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt

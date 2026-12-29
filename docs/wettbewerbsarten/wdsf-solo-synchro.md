@@ -42,7 +42,7 @@ in einem anderen Jahr statt, steht in der Rundenermittlung ein Hinweis, die Tän
 Revision der Regeldatei.
 
 Die World Open hat im Regelwerk einen eigenen Ablauf (`einzel-world-open`): Kreuze bis vor dem Halbfinale, Halbfinale und
-Endrunde absolut mit Toleranz 1,5. In der Übersicht der Abläufe steht er als eigene Zeile. Die absolute Wertung gilt nur für die
+Endrunde absolut nach AJS 24 (mit AJS 3.0: Toleranz 1,5). In der Übersicht der Abläufe steht er als eigene Zeile. Die absolute Wertung gilt nur für die
 Startgruppe Adult; andere Startgruppen tanzen nach Skating.
 
 ### Startfolge der Solotänze

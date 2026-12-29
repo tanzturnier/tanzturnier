@@ -27,7 +27,8 @@ struct AjsKomponentenregel {
     std::string name;     // "Technical Qualities"
     int gewicht = 1000;   // Tausendstel (1000 = Gewicht 1)
     int gruppe = 0;       // Index in AjsRegeln::gruppen: welche WR-Gruppe sie wertet
-    int wert = 0;         // im Solotanz: erster (0) oder zweiter (1) Wert des WR
+    int wert = 0;         // im Solotanz: erster (0) oder zweiter (1) Wert des WR; bei "ajs-skating@1" der Index 0..3
+    int zusammen = 0;     // nur "ajs-skating@1": bei zwei Kriterien im Gruppentanz zählt sie zum ersten (0) oder zweiten (1)
 };
 
 // Wo AJS nach der Fassung gilt: Turnierformen (Kürzel der Regeldatei) und
@@ -46,6 +47,7 @@ struct AjsGeltung {
     std::vector<std::pair<std::string, int>> toleranz; // Rundentyp → Hundertstel
     std::string festlegung;                             // "" oder "chairperson"
     bool ermessen = false;
+    std::vector<std::pair<std::string, int>> kriterien; // nur "ajs-skating@1": Rundentyp → Kriterien im Gruppentanz (1, 2, 4)
 };
 
 struct AjsRegeln {
@@ -78,6 +80,8 @@ struct AjsRegeln {
     // Jeder WR gibt in jeder Runde zwei Werte je Vortrag (Formation: TQ und MM
     // oder TS und CP). Gerechnet wie ein Solotanz, heißt aber nirgends „Solo“.
     bool immerZweiWerte = false;
+    // Nur "ajs-skating@1": Eine gerade Zahl von Wertungsrichtern gibt einen Hinweis, keine Sperre.
+    bool ungeradeWertungsrichter = false;
 };
 
 } // namespace tz

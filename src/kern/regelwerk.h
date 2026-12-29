@@ -489,6 +489,7 @@ struct Regeldaten {
     std::vector<std::string> offen;      // belegte Lücken / Widersprüche der Quellen
     std::vector<std::string> nichtUmgesetzt; // Daten liegen vor, der Kern rechnet sie noch nicht
     AjsRegeln ajs;                       // absolute Wertung (optional, nur WDSF; kern/ajsregeln.h)
+    std::vector<AjsRegeln> ajsWeitere;    // weitere, je Runde wählbare Fassungen (regeln.ajsWeitere), z. B. AJS 3.0 neben AJS 24
     Equalityregeln equality;             // Equality-Paare (optional, TSO 2027 Anhang 8)
     Solofinalregeln solofinale;          // Finale mit Solotänzen (optional, WDSF)
     Doppelstartregeln doppelstart;       // Doppelstartmatrix (optional, TSO F I 5.3)

@@ -184,6 +184,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "For at least one couple or adjudicator no nation is recorded; the comparison with the own nation is missing there."},
         {"Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.",
          "Confidential: for the chairperson only. Do not post or publish."},
+        {"AJS 24 kennt keine Gruppen: Verglichen wird mit allen übrigen Wertungsrichtern.",
+         "AJS 24 has no groups: each adjudicator is compared with all other adjudicators."},
         {"Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses "
          "Wertungsrichters. Hinterlegt ab %1, %2 und %3 (Annahme des Programms).",
          "Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. "
@@ -355,6 +357,12 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Stichrunde Meisterschaftsqualifikation", "Dance-off for championship qualification"},
         {"Angesetzt durch: ", "Ordered by: "},
         {"Gruppe %1: Sie werten %2.", "Group %1: you mark %2."},
+        {"Finale: In jeder Spalte bekommt jedes Paar einen eigenen Wert, kein Wert doppelt.",
+         "Final: in each column every couple gets its own score, no score twice."},
+        {"%1 Kreuze je Spalte für die höchsten Werte. Gleiche Werte sind erlaubt, nicht aber an der Grenze zwischen Kreuz und keinem Kreuz.",
+         "%1 marks per column for the highest scores. Equal scores are allowed, but not at the limit between mark and no mark."},
+        {"In Klammern der Platz beim Wertungsrichter; – = nicht getanzt", "In brackets the place given by the adjudicator; – = not danced"},
+        {"x = Kreuz; – = nicht getanzt", "x = mark; – = not danced"},
         {"Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert.",
          "Group dance: one score per couple (counts for both components). Solo dance: one score per component."},
         {"Erlaubte Werte: %1 bis %2 in Schritten von %3.", "Permitted scores: %1 to %2 in steps of %3."},

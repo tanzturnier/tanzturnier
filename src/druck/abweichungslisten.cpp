@@ -10,6 +10,8 @@
 #include "kern/platzabweichung.h"
 #include "kern/stammdaten.h"
 
+#include <algorithm>
+
 namespace tz {
 
 using namespace druckintern;
@@ -33,10 +35,33 @@ QString richterTitel(const Veranstaltung &v, int id)
 QString gruppenText(const AjsAbweichungsrichter &r)
 {
     QStringList l;
-    for (const auto &g : r.gruppen)
-        if (!g.empty() && !l.contains(q(g)))
-            l << q(g);
+    for (const auto &g : r.gruppen) {
+        const QString name = g == "alle" ? tx("alle") : q(g); // AJS 24 hat keine Gruppen
+        if (!g.empty() && !l.contains(name))
+            l << name;
+    }
     return l.join(QStringLiteral(", "));
+}
+
+// AJS 24 hat keine Toleranz: dann keine Angaben dazu.
+bool mitToleranz(const Turnier &t, const AjsAbweichungen &e)
+{
+    return std::any_of(e.runden.begin(), e.runden.end(),
+                       [&](int ri) { return !ajsMitSkating(t.runden[static_cast<std::size_t>(ri)].ajs.regeln); });
+}
+
+// Überschriften der Wertspalten eines Tanzes, eine je Wert des Wertungsrichters.
+QStringList wertspalten(const Runde &r, std::size_t ti, const QString &tanz, int wertungsrichter)
+{
+    if (!ajsMitSkating(r.ajs.regeln) && ajsTanzart(r, static_cast<int>(ti)) != AjsTanzart::Solo)
+        return {tanz};
+    const int g = ajsGruppeVon(r.ajs, wertungsrichter);
+    if (g < 0)
+        return {tanz + u' '};
+    QStringList l;
+    for (const AjsSpalte &s : ajsSpalten(r.ajs, static_cast<int>(ti), g))
+        l << (l.isEmpty() ? tanz + u' ' : QString()) + q(s.kuerzel);
+    return l;
 }
 
 // Runden, deren Einzelwertungen auf das Blatt passen: von der letzten rückwärts.
@@ -46,7 +71,9 @@ std::size_t ersteGezeigteRunde(const Turnier &t, const AjsAbweichungen &e)
     for (std::size_t k = e.runden.size(); k-- > 0;) {
         const Runde &r = t.runden[static_cast<std::size_t>(e.runden[k])];
         for (std::size_t ti = 0; ti < effektiveTaenze(t, r).size(); ++ti)
-            spalten += ajsTanzart(r, static_cast<int>(ti)) == AjsTanzart::Solo ? 2 : 1;
+            spalten += ajsMitSkating(r.ajs.regeln)                                    ? static_cast<int>(ajsSpalten(r.ajs, static_cast<int>(ti)).size())
+                       : ajsTanzart(r, static_cast<int>(ti)) == AjsTanzart::Solo ? 2
+                                                                                 : 1;
         if (spalten > kHoechstensWertspalten && k + 1 < e.runden.size())
             return k + 1;
     }
@@ -59,8 +86,13 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
     a.ueberschrift = tx("Übersicht");
     a.spalten = {{tx("WR"), 0.5}, {tx("Name"), 3}, {tx("Nation"), 0.8}, {txk("AJS", "Gruppe"), 1.1}, {tx("Niveau"), 0.9, true},
                  {tx("Paare ab %1").arg(wert(s.leicht)), 1.2, true}, {tx("Differenz"), 1, true}, {tx("bei Nr."), 0.8, true},
-                 {tx("Nation"), 0.8}, {tx("Paare"), 0.8, true}, {tx("bereinigt"), 1, true}, {tx("Außer Toleranz"), 1.4, true}};
-    a.spaltengruppen = {{QString(), 6}, {tx("Größte Abweichung"), 3}, {tx("Eigene Nation"), 2}, {QString(), 1}};
+                 {tx("Nation"), 0.8}, {tx("Paare"), 0.8, true}, {tx("bereinigt"), 1, true}};
+    a.spaltengruppen = {{QString(), 6}, {tx("Größte Abweichung"), 3}, {tx("Eigene Nation"), 2}};
+    const bool toleranz = mitToleranz(t, e);
+    if (toleranz) {
+        a.spalten.append({tx("Außer Toleranz"), 1.4, true});
+        a.spaltengruppen.append({QString(), 1});
+    }
     for (const AjsAbweichungsrichter &r : e.richter) {
         const Wertungsrichter *w = findeWertungsrichter(v, r.wertungsrichterId);
         Zeile z;
@@ -77,7 +109,8 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
         z.zellen << QString::number(r.eigenePaare) << (r.eigenePaare ? differenz(r.eigeneDifferenz) : QStringLiteral("–"));
         if (r.eigenePaare)
             z.stile[10].ton = ajsAbweichungsstufe(r.eigeneDifferenz, s);
-        z.zellen << tx("%1 von %2").arg(r.gestrichen).arg(r.wertungen);
+        if (toleranz)
+            z.zellen << tx("%1 von %2").arg(r.gestrichen).arg(r.wertungen);
         a.zeilen << z;
     }
     QStringList runden, offen;
@@ -97,6 +130,8 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
                       .arg(wert(s.leicht), wert(s.deutlich), wert(s.stark))
                << tx("Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Wer die Skala weiter ausnutzt als die "
                      "anderen, liegt bei vorderen Paaren im Plus und bei hinteren im Minus.");
+    if (!toleranz)
+        a.hinweise << tx("AJS 24 kennt keine Gruppen: Verglichen wird mit allen übrigen Wertungsrichtern.");
     if (e.nationFehlt)
         a.hinweise << tx("Bei mindestens einem Paar oder Wertungsrichter ist keine Nation erfasst; dort fehlt der Vergleich mit der eigenen Nation.");
     a.hinweise << tx("Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.");
@@ -112,8 +147,9 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
     a.spaltenlinien = true;
     a.ueberschrift = richterTitel(v, r.wertungsrichterId) + (r.nation.empty() ? QString() : QStringLiteral(" (") + q(r.nation) + u')');
     QStringList k{tx("Gruppe: %1").arg(gruppenText(r)), tx("Niveau: %1").arg(differenz(r.niveau)),
-                  tx("Paare ab %1: %2 von %3").arg(wert(s.leicht)).arg(r.auffaellig).arg(r.paare.size()),
-                  tx("außerhalb der Toleranz: %1 von %2 Wertungen").arg(r.gestrichen).arg(r.wertungen)};
+                  tx("Paare ab %1: %2 von %3").arg(wert(s.leicht)).arg(r.auffaellig).arg(r.paare.size())};
+    if (mitToleranz(t, e))
+        k << tx("außerhalb der Toleranz: %1 von %2 Wertungen").arg(r.gestrichen).arg(r.wertungen);
     if (r.eigenePaare > 0)
         k << tx("eigene Nation: %1 (Paare: %2)").arg(differenz(r.eigeneDifferenz)).arg(r.eigenePaare);
     a.kopfzeilen << k.join(QStringLiteral("  ·  "));
@@ -126,22 +162,10 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
         const auto &taenze = effektiveTaenze(t, runde);
         int spalten = 0;
         for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
-            if (ajsTanzart(runde, static_cast<int>(ti)) != AjsTanzart::Solo) {
-                a.spalten.append({tanzKuerzel(taenze[ti]), 0.9, true});
+            for (const QString &titel : wertspalten(runde, ti, tanzKuerzel(taenze[ti]), r.wertungsrichterId)) {
+                a.spalten.append({titel, 0.9, true});
                 ++spalten;
-                continue;
             }
-            // Solotanz: je Komponente der Gruppe eine Spalte.
-            const int g = ajsGruppeVon(runde.ajs, r.wertungsrichterId);
-            bool erster = true;
-            for (const auto &c : runde.ajs.regeln.komponenten)
-                if (c.gruppe == g || g < 0) {
-                    if (g < 0 && !erster)
-                        break;
-                    a.spalten.append({(erster ? tanzKuerzel(taenze[ti]) + u' ' : QString()) + (g < 0 ? QString() : q(c.kuerzel)), 0.9, true});
-                    erster = false;
-                    ++spalten;
-                }
         }
         a.spaltengruppen.append({rundeText(t, e.runden[ei]), spalten});
     }
@@ -163,18 +187,12 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
         }
         for (std::size_t ei = erste; ei < e.runden.size(); ++ei) {
             const Runde &runde = t.runden[static_cast<std::size_t>(e.runden[ei])];
-            const int gruppe = ajsGruppeVon(runde.ajs, r.wertungsrichterId);
             for (std::size_t ti = 0; ti < effektiveTaenze(t, runde).size(); ++ti) {
                 const AjsAbweichungstanz *tanz = nullptr;
                 for (const auto &x : p.taenze)
                     if (x.runde == e.runden[ei] && x.tanz == static_cast<int>(ti))
                         tanz = &x;
-                std::size_t zellen = 1;
-                if (ajsTanzart(runde, static_cast<int>(ti)) == AjsTanzart::Solo && gruppe >= 0) {
-                    zellen = 0;
-                    for (const auto &c : runde.ajs.regeln.komponenten)
-                        zellen += c.gruppe == gruppe;
-                }
+                const auto zellen = static_cast<std::size_t>(wertspalten(runde, ti, QString(), r.wertungsrichterId).size());
                 for (std::size_t i = 0; i < zellen; ++i) {
                     if (!tanz || i >= tanz->werte.size()) {
                         z.zellen << QString();
@@ -190,6 +208,8 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
         }
         a.zeilen << z;
     }
+    if (!mitToleranz(t, e))
+        a.hinweise << tx("AJS 24 kennt keine Gruppen: Verglichen wird mit allen übrigen Wertungsrichtern.");
     a.hinweise << tx("Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses "
                      "Wertungsrichters. Hinterlegt ab %1, %2 und %3 (Annahme des Programms).")
                       .arg(wert(s.leicht), wert(s.deutlich), wert(s.stark));

@@ -72,8 +72,8 @@ der Anwesenheit. Alles andere bleibt am Turnierrechner.
 | Starter | Nummer, Name, Verein, Anwesenheit (anwesend, offen, fehlt, abgemeldet) |
 | Vorstellung | Endrundenteilnehmer (sonst alle Startenden) nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge): Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
 | Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt |
-| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. Absolute Wertung: Punkte statt Kreuze |
-| Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz |
+| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. AJS 3.0: Punkte statt Kreuze |
+| Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz; AJS 24 mit Kreuzen bzw. Tanzplätzen und Summe |
 | Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“. Kombinierte Turniere: erst je Turnier, dann gemeinsam |
 
 Bei kombinierten Turnieren zeigt die Übersicht an beiden Kacheln, mit wem

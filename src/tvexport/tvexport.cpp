@@ -71,7 +71,8 @@ QString rangText(const Platzbereich &p)
 double scoreWert(const Turnier &t, const Ergebniszeile &z)
 {
     const bool ajs = z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t.runden.size())
-                     && istAjsRunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
+                     && istAjsRunde(t.runden[static_cast<std::size_t>(z.letzteRunde)])
+                     && !ajsMitSkating(t.runden[static_cast<std::size_t>(z.letzteRunde)].ajs.regeln); // AJS 24 zählt Kreuze
     return ajs ? z.kreuze / 1000.0 : static_cast<double>(z.kreuze);
 }
 

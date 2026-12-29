@@ -2787,6 +2787,102 @@ private slots:
         QVERIFY(!planeWdsfUpload(v, t).moeglich());
     }
 
+    // AJS 24 (onScaleSkating): 12er Runde mit zwei Kriterien, Finale mit einem Solotanz; hinauf, zurück, gleiches Ergebnis.
+    void hochladenAjs24()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(12, 9);
+        Aufbau a;
+        legeAb(a.api, d);
+        for (int i = 0; i < 12; ++i) {
+            for (const bool finale : {false, true}) {
+                if (finale && i >= 6)
+                    continue;
+                WdsfRunde r;
+                r.name = finale ? QStringLiteral("F") : QStringLiteral("1");
+                r.weiter = finale ? 0 : 6;
+                for (const QString &name : latein()) {
+                    WdsfTanz tanz;
+                    tanz.name = name;
+                    tanz.gruppentanz = !finale || name != QLatin1String("SAMBA");
+                    for (int k = 0; k < 9; ++k) {
+                        WdsfWertung w;
+                        w.art = QStringLiteral("onScaleSkating");
+                        w.wertungsrichter = 100 + k;
+                        const int technik = 95 - 2 * i, kunst = 94 - 3 * i; // in Zehnteln, je Paar verschieden
+                        w.komponenten = {{"tq", technik / 10.0}, {"mm", kunst / 10.0},
+                                         {"ps", (tanz.gruppentanz ? technik : technik - 1) / 10.0}, {"cp", (tanz.gruppentanz ? kunst : kunst - 1) / 10.0}};
+                        tanz.wertungen << w;
+                    }
+                    r.taenze << tanz;
+                }
+                d.teilnehmer[i].runden << r;
+            }
+            d.teilnehmer[i].platz = std::min(i, 6) + 1; // ohne Kreuz ausgeschieden: geteilt 7 bis 12, genannt der bessere
+        }
+        WdsfImportbericht b1;
+        const Veranstaltung v = ausDaten(d, &b1);
+        const Turnier &t = v.turniere[0];
+        QVERIFY2(t.runden.size() == 2 && istAjsRunde(t.runden[0]) && istAjsRunde(t.runden[1]), qPrintable(b1.hinweise.join('\n')));
+        QCOMPARE(t.runden[1].ajs.regeln.fassung, std::string("24"));
+        QCOMPARE(t.runden[0].ajs.kriterien, 2);
+        QCOMPARE(b1.plaetzeGleich, 12);
+        const WdsfUploadplan plan = planeWdsfUpload(v, t);
+        QVERIFY2(plan.moeglich(), qPrintable((plan.hindernisse + plan.hinweise).join('\n')));
+        const QList<WdsfRunde> &runden = *zu(plan, 201)->runden;
+        QCOMPARE(runden.size(), 2);
+        QCOMPARE(runden[0].weiter, 6);
+        QCOMPARE(runden[0].maxAbweichung, 0.0);
+        QCOMPARE(runden[1].taenze[0].wertungen[0].art, QStringLiteral("onScaleSkating"));
+        QVERIFY(!runden[1].taenze[0].gruppentanz && runden[1].taenze[1].gruppentanz);
+        QCOMPARE(runden[1].taenze[0].wertungen[0].komponenten, (QMap<QString, double>{{"tq", 9.3}, {"mm", 9.1}, {"ps", 9.2}, {"cp", 9.0}}));
+        QCOMPARE(runden[1].taenze[1].wertungen[8].komponenten, (QMap<QString, double>{{"tq", 9.3}, {"mm", 9.1}, {"ps", 9.3}, {"cp", 9.1}}));
+        a.client.setzeSchreibenErlaubt(true);
+        const WdsfUploadergebnis e = ladeHoch(a.client, plan);
+        QVERIFY2(e.ganz(), qPrintable(e.fehler.join('\n') + e.abbruch));
+        WdsfImportbericht b;
+        const Veranstaltung z = liesZurueck(a, d.wettbewerb, &b);
+        QVERIFY2(z.turniere[0].runden.size() == 2, qPrintable(b.hinweise.join('\n')));
+        QCOMPARE(b.plaetzeGleich, 12);
+        QCOMPARE(z.turniere[0].runden[1].ajs.wertungen.size(), t.runden[1].ajs.wertungen.size());
+        QCOMPARE(z.turniere[0].runden[0].zuQualifizieren, 6);
+
+        // Ausfall ohne Ersatz mitten in der 12er Runde, im Finale fehlt er schon: überall 0 in allen vier Komponenten.
+        Veranstaltung v2 = v;
+        Turnier &t2 = v2.turniere[0];
+        const std::vector<int> voll = t2.wertungsrichterIds;
+        const int aus = voll.back();
+        const std::vector<int> rest(voll.begin(), voll.end() - 1);
+        setzeAjsAusgefallen(t2.runden[0].ajs, aus, true);
+        t2.runden[0].wertungsrichterIds = voll;
+        t2.runden[1].wertungsrichterIds = rest;
+        t2.runden[1].ajs.gruppen = {rest};
+        std::erase_if(t2.runden[1].ajs.wertungen, [&](const AjsEintrag &x) { return x.wertungsrichterId == aus; });
+        t2.wertungsrichterIds = rest;
+        Gerichtswechsel gw;
+        gw.altId = aus;
+        gw.abRunde = 1;
+        gw.vorher = voll;
+        gw.nachher = rest;
+        t2.ablauf.gerichtswechsel.push_back(gw);
+        const WdsfUploadplan mit = planeWdsfUpload(v2, t2);
+        QVERIFY2(mit.moeglich(), qPrintable(mit.hindernisse.join('\n')));
+        const QMap<QString, double> null{{"tq", 0.0}, {"mm", 0.0}, {"ps", 0.0}, {"cp", 0.0}};
+        for (const WdsfRunde &r : *zu(mit, 201)->runden)
+            for (const WdsfTanz &tanz : r.taenze) {
+                QCOMPARE(tanz.wertungen.size(), 9);
+                QCOMPARE(tanz.wertungen[8].art, QStringLiteral("onScaleSkating"));
+                QCOMPARE(tanz.wertungen[8].komponenten, null);
+            }
+        QVERIFY(ladeHoch(a.client, mit).ganz());
+        const Veranstaltung z2 = liesZurueck(a, d.wettbewerb, &b);
+        QCOMPARE(b.plaetzeGleich, 12);
+        for (const Runde &r : z2.turniere[0].runden) {
+            QCOMPARE(r.ajs.ausgefallen.size(), size_t(1));
+            QVERIFY(werteAjsRunde(z2.turniere[0], r).auswertbar);
+        }
+    }
+
     void hochladenFormation()
     {
         meldeRegelwerkAn();

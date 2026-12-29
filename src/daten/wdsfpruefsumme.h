@@ -19,6 +19,8 @@ int wdsfPruefsumme(std::vector<std::pair<std::string, std::string>> taenze);
 std::string wdsfTextKreuze(const std::vector<int> &startnummern, const std::vector<int> &werte);
 std::string wdsfTextPlaetze(const std::vector<int> &startnummern, const std::vector<int> &werte);
 std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<int> &wert1, const std::vector<int> &wert2);
+// Dasselbe mit beliebig vielen Werten je Paar (AJS 24: bis zu vier), spalten[i] zu Wert i.
+std::string wdsfTextAjs(const std::vector<int> &startnummern, const std::vector<std::vector<int>> &spalten);
 
 // Prüfsumme eines Wertungsrichters für eine Runde des Turniers, aus den Wertungen
 // im Modell: gilt auch für Papierzettel. Durch die Sternchenregel gesetzte Paare

@@ -3068,6 +3068,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                 return andereRevision ? muster.arg(a.gespeichert->revision).arg(a.installiert->revision) : QString();
             };
             const QString revisionen = mitRevisionen(tr(" (gespeichert: Revision %1, installiert: Revision %2)"));
+            // Neue AJS-Fassung: Von der Antwort hängt ab, wie die absolute Wertung rechnet.
+            const AjsRegeln leer;
+            const AjsRegeln &alt = a.gespeichert ? a.gespeichert->regeln.ajs : leer, &neu = a.installiert ? a.installiert->regeln.ajs : leer;
+            const QString ajsHinweis = wdsf && alt.vorhanden && neu.vorhanden && alt.fassung != neu.fassung
+                                           ? tr("Absolute Wertung: „Ja“ rechnet weiter nach AJS %1, „Nein“ nimmt für neue Runden AJS %2. "
+                                                "Schon angelegte Runden behalten ihre Fassung.\n\n")
+                                                 .arg(QString::fromStdString(alt.fassung), QString::fromStdString(neu.fassung))
+                                           : QString();
             const QString text =
                 (alterStandMitgeliefert
                      ? tr("Die Veranstaltung wurde nach „%1“ in einem früheren Stand der mitgelieferten Fassung bearbeitet%2; "
@@ -3077,6 +3085,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                      : tr("Die Veranstaltung wurde nach „%1“ in einem anderen Stand bearbeitet; dieser Stand ist in der "
                           "Datei gespeichert. Die installierte Fassung gleicher Kennung weicht davon ab.\n\n")
                            .arg(name))
+                + ajsHinweis
                 + tr("Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)")
                 + (begonnen ? warnungGewertet : QString());
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)

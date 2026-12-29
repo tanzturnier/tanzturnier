@@ -19,7 +19,7 @@ Er stellt Abweichungen fest und nennt keinen Grund. Texte sachlich halten, keine
    - Der eigene Wert zählt nicht mit, sonst wäre die Abweichung zu klein.
    - Median statt Mittel: Weicht ein anderer stark ab, erscheint das nur auf dessen Blatt.
    - Weniger als zwei andere in der Gruppe: kein Vergleich.
-2. Differenz des Paares: Mittel dieser Abstände über alle Tänze und AJS-Runden. Ein Wert im Gruppentanz zählt doppelt, weil er für beide Komponenten gilt.
+2. Differenz des Paares: Mittel dieser Abstände über alle Tänze und AJS-Runden. Ein Wert im Gruppentanz zählt doppelt, weil er für beide Komponenten gilt. Bei AJS 24 gibt ein Wertungsrichter je Gruppentanz einen, zwei oder vier Werte ab; zusammen zählen sie so viel wie die vier Werte eines Solotanzes. Gruppen und Toleranz gibt es dort nicht, verglichen wird mit allen anderen.
 3. Niveau: Median der Paardifferenzen, je Runde. So viel höher oder tiefer wertet jemand durchgehend. Unter drei vergleichbaren Paaren in einer Runde wird kein Niveau abgezogen.
 4. Bereinigte Differenz: Differenz ohne das Niveau. Nur sie wird hinterlegt und gezählt.
 

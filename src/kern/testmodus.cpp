@@ -2,6 +2,7 @@
 
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/ajsskating.h"
 #include "kern/auswertung.h"
 #include "kern/eingabemaske.h"
 #include "kern/engine.h"
@@ -59,11 +60,68 @@ private:
     std::vector<double> m_staerke;
 };
 
+// AJS 24: im Finale jeder Wert nur einmal, in der Auswahlrunde kein offener Gleichstand an der Grenze.
+int fuelleAjsMitSkating(Runde &r, int taenze, const std::vector<int> &richter, Zufallswertung &z)
+{
+    const AjsRegeln &g = r.ajs.regeln;
+    const bool finale = istPlatzierungsrunde(r);
+    int neu = 0;
+    for (int d = 0; d < taenze; ++d)
+        for (int id : richter) {
+            if (ajsGruppeVon(r.ajs, id) < 0 || ajsAusgefallen(r.ajs, id))
+                continue;
+            const std::size_t spalten = ajsSpalten(r.ajs, d).size(), n = r.startnummern.size();
+            for (std::size_t k = 0; k < spalten; ++k) {
+                std::vector<int> werte(n, -1);
+                std::vector<int> offen;
+                for (std::size_t s = 0; s < n; ++s) {
+                    if (feldDurchAusfall(r, d, static_cast<int>(s)))
+                        continue;
+                    werte[s] = ajsWert(ajsWertung(r.ajs, d, r.startnummern[s], id), static_cast<int>(k));
+                    if (werte[s] < 0)
+                        offen.push_back(static_cast<int>(s));
+                }
+                if (offen.empty())
+                    continue;
+                neu += static_cast<int>(offen.size());
+                const auto belegt = [&](int w) { return finale && std::find(werte.begin(), werte.end(), w) != werte.end(); };
+                for (int s : offen) {
+                    int w = g.wertMin + static_cast<int>(std::lround((g.wertMax - g.wertMin) * (0.8 + 0.05 * z.eindruck(s)) / g.schritt)) * g.schritt;
+                    w = std::clamp(w, g.wertMin, g.wertMax);
+                    for (int weg = g.schritt; belegt(w); weg += g.schritt) // nächster freier Wert, abwechselnd darüber und darunter
+                        for (int x : {w - weg, w + weg})
+                            if (x >= g.wertMin && x <= g.wertMax && !belegt(x)) {
+                                w = x;
+                                break;
+                            }
+                    werte[static_cast<std::size_t>(s)] = w;
+                }
+                if (!finale)
+                    if (const AjsKreuze x = ajsKreuzeAusWerten(werte, r.zuQualifizieren); !x.grenzgleich.empty())
+                        if (const auto y = ajsWaehleAnGrenze(werte, r.zuQualifizieren, {x.grenzgleich.begin(), x.grenzgleich.begin() + x.zuWaehlen},
+                                                             g.schritt, g.wertMax);
+                            !y.empty())
+                            werte = y;
+                for (std::size_t s = 0; s < n; ++s) {
+                    if (werte[s] < 0)
+                        continue;
+                    std::vector<int> zeile;
+                    for (std::size_t i = 0; i < spalten; ++i)
+                        zeile.push_back(i == k ? werte[s] : ajsWert(ajsWertung(r.ajs, d, r.startnummern[s], id), static_cast<int>(i)));
+                    setzeAjsWerte(r.ajs, d, r.startnummern[s], id, zeile);
+                }
+            }
+        }
+    return neu;
+}
+
 int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswertung &z)
 {
     const AjsRegeln &g = r.ajs.regeln;
     if (g.schritt <= 0 || g.wertMax <= g.wertMin)
         return 0;
+    if (ajsMitSkating(g))
+        return fuelleAjsMitSkating(r, taenze, richter, z);
     const double spanne = g.wertMax - g.wertMin;
     auto wert = [&](int paar) {
         const double w = g.wertMin + spanne * (0.65 + 0.07 * z.eindruck(paar));

@@ -226,13 +226,111 @@ QString zeileSpalte(const QByteArray &json, int offset)
 // statischen Initialisierung (MSVC initialisiert `const` hier ggf. dynamisch).
 constexpr std::initializer_list<const char *> kZustaendige ={"turnierleiter", "veranstalter", "chairperson"};
 
+// AJS mit Skating („AJS 24“, docs/wdsf-ajs24.md): Toleranz, Fenster, Rundung und
+// Gruppen gibt es dort nicht. Sie stehen deshalb auch nicht im Block; jedes dieser
+// Felder wäre unbekannt und wird gemeldet.
+void leseAjsMitSkating(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
+{
+    p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "werte", "abzug", "fehlendeWertung",
+                         "ungeradeWertungsrichter", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "kommentar"});
+    a.quelle = p.text(o, A, "quelle", false);
+    a.gruppen = {"alle"};
+    a.toleranzen.clear();
+    a.wertungsrichter.clear();
+    a.gruppenGleichGross = false;
+    a.gleichstand = "skating";
+    a.werteJeWrSolo = 4;
+    const QJsonArray ka = p.liste(o, A, "komponenten");
+    for (int i = 0; i < ka.size(); ++i) {
+        const QString K = QStringLiteral("%1.komponenten[%2]").arg(A).arg(i);
+        if (!ka[i].isObject()) {
+            p.fehl(K, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject k = ka[i].toObject();
+        p.nurBekannte(k, K, {"kuerzel", "name", "zusammen", "kommentar"});
+        AjsKomponentenregel r;
+        r.kuerzel = p.text(k, K, "kuerzel");
+        r.name = p.text(k, K, "name", false);
+        r.wert = i;
+        r.zusammen = p.zahl(k, K, "zusammen", 0, 0);
+        if (r.zusammen > 1)
+            p.fehl(K + QStringLiteral(".zusammen"), QStringLiteral("0 oder 1 erwartet"));
+        a.komponenten.push_back(std::move(r));
+    }
+    const auto zaehle = [&](int z) {
+        return std::count_if(a.komponenten.begin(), a.komponenten.end(), [z](const AjsKomponentenregel &k) { return k.zusammen == z; });
+    };
+    if (o.value(QLatin1String("komponenten")).isArray() && (a.komponenten.size() != 4 || zaehle(0) == 0 || zaehle(1) == 0))
+        p.fehl(A + QStringLiteral(".komponenten"), QStringLiteral("umgesetzt sind vier Komponenten, mit „zusammen“ auf 0 und 1 verteilt"));
+    const QString W = A + QStringLiteral(".werte");
+    const QJsonObject wo = p.objekt(o, A, "werte");
+    p.nurBekannte(wo, W, {"min", "max", "schritt", "einheit", "kommentar"});
+    a.wertMin = p.zahl(wo, W, "min", 0, 100);
+    a.wertMax = p.zahl(wo, W, "max", 1, 1000);
+    a.schritt = p.zahl(wo, W, "schritt", 1, 10);
+    if (wo.contains(QLatin1String("einheit")))
+        p.auswahl(wo, W, "einheit", {"hundertstel"});
+    if (a.wertMax < a.wertMin)
+        p.fehl(W + QStringLiteral(".max"), QStringLiteral("kleiner als min"));
+    a.abzug = p.auswahl(o, A, "abzug", {"keiner"}, QStringLiteral("Verfahrenskennung"));
+    a.fehlendeWertung = p.auswahl(o, A, "fehlendeWertung", {"ausgefallenMarkieren"}, QStringLiteral("Verfahrenskennung"));
+    a.ungeradeWertungsrichter = p.janein(o, A, "ungeradeWertungsrichter", false, false);
+    const QJsonArray ga = p.liste(o, A, "geltung");
+    for (int i = 0; i < ga.size(); ++i) {
+        const QString G = QStringLiteral("%1.geltung[%2]").arg(A).arg(i);
+        if (!ga[i].isObject()) {
+            p.fehl(G, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject g = ga[i].toObject();
+        p.nurBekannte(g, G, {"formen", "kriterien", "ermessen", "kommentar"});
+        AjsGeltung x;
+        x.formen = p.texte(g, G, "formen");
+        x.kommentar = p.text(g, G, "kommentar", false);
+        x.ermessen = p.janein(g, G, "ermessen", false, false);
+        // Die Rundentypen sind die Schlüssel der Kriterien: Was hier fehlt, wird mit Kreuzen oder Plätzen gewertet.
+        const QString T = G + QStringLiteral(".kriterien");
+        const QJsonObject ko = p.objekt(g, G, "kriterien");
+        for (auto it = ko.begin(); it != ko.end(); ++it) {
+            const std::string typ = it.key().toStdString();
+            const int n = it.value().toInt();
+            if (typ != "viertelfinale" && typ != "halbfinale" && typ != "finale")
+                p.fehl(Pruefer::unter(T, it.key()), QStringLiteral("unbekannter Rundentyp (erlaubt: viertelfinale, halbfinale, finale)"));
+            else if (!ganzeZahl(it.value()) || (n != 1 && n != 2 && n != 4))
+                p.fehl(Pruefer::unter(T, it.key()), QStringLiteral("1, 2 oder 4 erwartet"));
+            else {
+                x.runden.push_back(typ);
+                x.kriterien.emplace_back(typ, n);
+            }
+        }
+        // JSON sortiert nach Namen; überall sonst stehen die Runden in der Reihenfolge des Turniers.
+        const auto spaet = [](const std::string &typ) { return typ == "viertelfinale" ? 0 : typ == "halbfinale" ? 1 : 2; };
+        std::sort(x.runden.begin(), x.runden.end(), [&](const auto &l, const auto &r) { return spaet(l) < spaet(r); });
+        std::sort(x.kriterien.begin(), x.kriterien.end(), [&](const auto &l, const auto &r) { return spaet(l.first) < spaet(r.first); });
+        if (g.value(QLatin1String("kriterien")).isObject() && ko.isEmpty())
+            p.fehl(T, QStringLiteral("mindestens ein Rundentyp erwartet"));
+        a.geltung.push_back(std::move(x));
+    }
+    a.startgruppen = p.texte(o, A, "startgruppen");
+    a.wettbewerbsarten = p.texte(o, A, "wettbewerbsarten", false);
+    a.finaleTanzfolge = p.texte(o, A, "finaleTanzfolge");
+    for (const auto &t : a.finaleTanzfolge)
+        if (t != "gruppe" && t != "solo")
+            p.fehl(A + QStringLiteral(".finaleTanzfolge"), QStringLiteral("nur „gruppe“ oder „solo“ erwartet"));
+}
+
 // AJS-Block (eigenständig versioniert, kern/ajsregeln.h). Streng: unbekannte
 // Verfahren, Rundungen, Rückfälle … werden abgelehnt, nie umgedeutet.
 void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 {
-    p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
-                         "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
-                         "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
+    AjsRegeln v;
+    v.verfahren = o.value(QLatin1String("verfahren")).toString().toStdString();
+    const bool skating = ajsMitSkating(v);
+    if (!skating)
+        p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
+                             "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
+                             "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
     a = AjsRegeln{};
     a.vorhanden = true;
     a.fassung = p.text(o, A, "fassung");
@@ -248,6 +346,8 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
                               "mit einem anderen Verfahren gerechnet.")
                    .arg(QString::fromStdString(a.verfahren), l.join(QStringLiteral(", "))));
     }
+    if (skating)
+        return leseAjsMitSkating(p, o, A, a);
     a.quelle = p.text(o, A, "quelle", false);
     a.gruppen = p.texte(o, A, "gruppen");
     if (o.value(QLatin1String("gruppen")).isArray() && a.gruppen.size() < 1)
@@ -734,12 +834,32 @@ void pruefeErrechnetVerweise(Pruefer &p, const Regelwerk &r)
 void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &P = QStringLiteral("regeln"))
 {
     p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
-                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "equality", "doppelstart",
+                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "ajsWeitere", "equality", "doppelstart",
                          "kombiniert", "errechneteKombination", "solofinale", "kommentar"});
     if (o.contains(QLatin1String("solofinale")))
         leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
     if (o.contains(QLatin1String("ajs")))
         leseAjs(p, p.objekt(o, P, "ajs"), P + QStringLiteral(".ajs"), d.ajs);
+    d.ajsWeitere.clear();
+    if (o.contains(QLatin1String("ajsWeitere"))) {
+        const QString W = P + QStringLiteral(".ajsWeitere");
+        const QJsonArray l = p.liste(o, P, "ajsWeitere");
+        for (int i = 0; i < l.size(); ++i) {
+            const QString X = QStringLiteral("%1[%2]").arg(W).arg(i);
+            if (!l[i].isObject()) {
+                p.fehl(X, QStringLiteral("Objekt erwartet"));
+                continue;
+            }
+            AjsRegeln a;
+            leseAjs(p, l[i].toObject(), X, a);
+            const auto gleich = [&](const AjsRegeln &b) { return b.fassung == a.fassung; };
+            if (!d.ajs.vorhanden)
+                p.fehl(W, QStringLiteral("nur neben regeln.ajs"));
+            else if (gleich(d.ajs) || std::any_of(d.ajsWeitere.begin(), d.ajsWeitere.end(), gleich))
+                p.fehl(X + QStringLiteral(".fassung"), QStringLiteral("Fassung „%1“ kommt mehrfach vor").arg(QString::fromStdString(a.fassung)));
+            d.ajsWeitere.push_back(std::move(a));
+        }
+    }
     if (o.contains(QLatin1String("equality")))
         leseEquality(p, p.objekt(o, P, "equality"), P + QStringLiteral(".equality"), d.equality);
     if (o.contains(QLatin1String("doppelstart")))
@@ -2025,8 +2145,12 @@ bool leseAjsRegeln(const QJsonObject &o, AjsRegeln &a, QStringList *fehler, cons
     return true;
 }
 
+static QJsonObject ajsMitSkatingJson(const AjsRegeln &a);
+
 QJsonObject ajsRegelnJson(const AjsRegeln &a)
 {
+    if (ajsMitSkating(a))
+        return ajsMitSkatingJson(a);
     auto texte = [](const std::vector<std::string> &l) {
         QJsonArray r;
         for (const auto &s : l)
@@ -2090,6 +2214,45 @@ QJsonObject ajsRegelnJson(const AjsRegeln &a)
         o["wettbewerbsarten"] = texte(a.wettbewerbsarten);
     if (a.immerZweiWerte)
         o["immerZweiWerte"] = true;
+    return o;
+}
+
+static QJsonObject ajsMitSkatingJson(const AjsRegeln &a)
+{
+    const auto texte = [](const std::vector<std::string> &l) {
+        QJsonArray r;
+        for (const auto &s : l)
+            r.append(QString::fromStdString(s));
+        return r;
+    };
+    QJsonArray komp, geltung;
+    for (const auto &k : a.komponenten)
+        komp.append(QJsonObject{{"kuerzel", QString::fromStdString(k.kuerzel)}, {"name", QString::fromStdString(k.name)}, {"zusammen", k.zusammen}});
+    for (const auto &g : a.geltung) {
+        QJsonObject kriterien;
+        for (const auto &[typ, n] : g.kriterien)
+            kriterien[QString::fromStdString(typ)] = n;
+        QJsonObject x{{"formen", texte(g.formen)}, {"kriterien", kriterien}};
+        if (g.ermessen)
+            x["ermessen"] = true;
+        if (!g.kommentar.empty())
+            x["kommentar"] = QString::fromStdString(g.kommentar);
+        geltung.append(x);
+    }
+    QJsonObject o{{"fassung", QString::fromStdString(a.fassung)},
+                  {"verfahren", QString::fromStdString(a.verfahren)},
+                  {"komponenten", komp},
+                  {"werte", QJsonObject{{"min", a.wertMin}, {"max", a.wertMax}, {"schritt", a.schritt}}},
+                  {"abzug", QString::fromStdString(a.abzug)},
+                  {"fehlendeWertung", QString::fromStdString(a.fehlendeWertung)},
+                  {"ungeradeWertungsrichter", a.ungeradeWertungsrichter},
+                  {"geltung", geltung},
+                  {"startgruppen", texte(a.startgruppen)},
+                  {"finaleTanzfolge", texte(a.finaleTanzfolge)}};
+    if (!a.quelle.empty())
+        o["quelle"] = QString::fromStdString(a.quelle);
+    if (!a.wettbewerbsarten.empty())
+        o["wettbewerbsarten"] = texte(a.wettbewerbsarten);
     return o;
 }
 

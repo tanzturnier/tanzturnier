@@ -321,7 +321,7 @@ private slots:
         QCOMPARE(namen(o.runden[2].wertungen), (L{"ajs", "plaetze-skating"}));
         // Ohne passende Geltung wäre die absolute Vorgabe eine falsche Behauptung.
         Regelwerk ohne = w;
-        std::erase_if(ohne.regeln.ajs.geltung, [](const AjsGeltung &g) { return g.formen == L{"WDSF World Open"}; });
+        std::erase_if(ohne.regeln.ajs.geltung, [](const AjsGeltung &g) { return std::find(g.formen.begin(), g.formen.end(), "WDSF World Open") != g.formen.end(); });
         const Ablaufdefinition *wo = ohne.ablaeufe.ablaufdefinition("einzel-world-open");
         QVERIFY(wo && !nichtAusfuehrbar(ohne.ablaeufe, *wo, ohne).empty());
         // Auch Fassungen in Schema 1 stehen in der Übersicht.

@@ -13,6 +13,7 @@
 #include <functional>
 
 class QComboBox;
+class QFormLayout;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -47,6 +48,11 @@ public:
 
     // Für Selbsttest und Tastatur
     void setzeToleranz(int hundertstel);
+    bool setzeFassung(const std::string &fassung); // eine aus ajsFassungen; nur ohne Wertungen
+    void setzeKriterien(int zahl);                 // Werte je Paar im Gruppentanz (AJS 24)
+    void setzeKreuze(int zahl);                    // verlangte Kreuze der Auswahlrunde (AJS 24)
+    // Der Wertungsrichter hat an der Grenze gewählt: Startnummern, die das Kreuz bekommen (AJS 24).
+    bool waehleAnGrenze(int spalte, const std::vector<int> &startnummern);
     void setzeGruppe(int wertungsrichterId, int gruppe);
     void setzeAusgefallen(int wertungsrichterId, bool aus);
     void waehleZettel(int wertungsrichterId, int tanz); // wertungsrichterId -1 = Abzüge
@@ -94,6 +100,8 @@ private:
     void zeigeFortschritt();
     std::vector<int> nummernfolge() const;  // wie auf dem gedruckten Zettel
     void zeigeDetail(int zeile);
+    bool zettelUnklar();                    // Gleichstand an der Grenze offen: Auswahl zeigen
+    void fuelleGrenzwahl();
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
     void vermerke(const std::string &text);
@@ -110,6 +118,7 @@ private:
     bool m_eingegeben = false; // etwas erfasst, das noch nicht gespeichert ist
     Sofortspeicher m_speichere;
     AjsRunde m_start; // Festlegungen beim Öffnen (Rückfrage beim Abbrechen)
+    int m_startKreuze = 0;
     std::vector<int> m_nummern;             // Startnummer je Zeile der Erfassung
     std::pair<int, int> m_gezeigt{-1, -1};  // Stand der beiden Auswahlfelder zum gezeigten Zettel
     QString m_zuletzt;                      // zuletzt vollständig gewordener Zettel
@@ -119,6 +128,13 @@ private:
     QTabWidget *m_tabs = nullptr;
     QLabel *m_geltung = nullptr;
     QComboBox *m_toleranz = nullptr;
+    QFormLayout *m_festForm = nullptr;
+    QComboBox *m_fassung = nullptr;
+    QComboBox *m_kriterien = nullptr;
+    QSpinBox *m_kreuze = nullptr;
+    QPushButton *m_vorschlag = nullptr;
+    QWidget *m_grenzwahl = nullptr;         // „Gleichstand an der Grenze“ unter dem Zettel
+    std::vector<int> m_gewaehlt;            // dort schon angetippte Startnummern
     QTableWidget *m_gruppen = nullptr;
     QLabel *m_festStand = nullptr;
     QComboBox *m_wr = nullptr;

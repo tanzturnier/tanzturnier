@@ -58,7 +58,10 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
     const Wertungsschema *w = nullptr;
     if (a && !auswertung.empty()) {
         if (const Wertungsschema *x = p ? d->wertung(p->wertung) : nullptr;
-            x && x->auswertung && x->auswertung->kennung == auswertung)
+            x && x->auswertung
+            && (x->auswertung->kennung == auswertung
+                // Weitere AJS-Fassung (regeln.ajsWeitere) unter demselben Schema „ajs“
+                || (erfassungsart(rd) == Erfassungsart::AjsWerte && x->erfassung == "ajsWerte" && !x->ajs.regeln.vorhanden)))
             w = x;
         for (const Wertungsschema &x : d->wertungen)
             if (!w && x.auswertung && x.auswertung->kennung == auswertung

@@ -843,7 +843,16 @@ QJsonValue Erzeuger::wertungDesStarters(int startnummer)
         const int idx = static_cast<int>(it - r.startnummern.begin());
         if (absolut(r)) {
             const AjsAuswertung &p = punkte(i);
-            a.append(p.auswertbar ? zahl(p.paare.at(static_cast<std::size_t>(idx)).gesamt / 1000.0) : nullWert());
+            if (!p.auswertbar) {
+                a.append(nullWert());
+                continue;
+            }
+            const AjsPaarergebnis &x = p.paare.at(static_cast<std::size_t>(idx));
+            // AJS 24 hat keine Punktsumme: Kreuze, im Finale die Summe der Tanzplätze.
+            a.append(p.art == AjsErgebnisart::Punkte   ? zahl(x.gesamt / 1000.0)
+                     : p.art == AjsErgebnisart::Kreuze ? QJsonValue(x.gesamt)
+                     : x.letzter                       ? nullWert()
+                                                       : zahl(x.skating.summe));
             continue;
         }
         a.append(istPlatzierungsrunde(r) ? endrunde(i, idx) : kreuzrunde(r, idx, startnummer));

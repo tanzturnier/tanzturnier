@@ -261,8 +261,15 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         const std::vector<TanzWertungen> endrunde = platz ? werteEndrundeImTurnier(t, r).wertungen : std::vector<TanzWertungen>();
         WdsfRunde w;
         w.name = s.name;
-        if (ajs)
+        const bool skating = ajs && ajsMitSkating(r.ajs.regeln);
+        const char *artAjs = skating ? "onScaleSkating" : "onScale3";
+        if (ajs && !skating)
             w.maxAbweichung = r.ajs.toleranz / 100.0;
+        if (skating && !istPlatzierungsrunde(r)) {
+            w.weiter = r.schnitt;
+            if (r.zuQualifizieren != r.schnitt) // nur wenn ein Gleichstand mehr oder weniger Paare weiterbringt
+                w.kreuzeVerlangt = r.zuQualifizieren;
+        }
         for (int ti = 0; ti < s.taenze.size(); ++ti) {
             const auto d = static_cast<std::size_t>(ti);
             WdsfTanz tanz;
@@ -272,7 +279,7 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             for (std::size_t k = 0; k < richter.size(); ++k) {
                 const int offizieller = offizielle.value(richter[k]);
                 if (gesetzt) { // ein Eintrag von jedem Wertungsrichter für jeden Tanz
-                    WdsfWertung e = wertung(ajs ? "onScale3" : "mark", offizieller);
+                    WdsfWertung e = wertung(ajs ? artAjs : "mark", offizieller);
                     e.gesetzt = true;
                     tanz.wertungen << e;
                 } else if (ajs) {
@@ -280,11 +287,12 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                     const bool aus = ajsAusgefallen(r.ajs, richter[k]); // ohne Ersatz: 0 heißt bei der WDSF „nicht gewertet“ und zählt nicht mit
                     if ((!e && !aus) || feldDurchAusfall(r, ti, static_cast<int>(stelle)))
                         continue;
-                    WdsfWertung x = wertung("onScale3", offizieller);
+                    WdsfWertung x = wertung(artAjs, offizieller);
                     for (const AjsKomponentenregel &regel : r.ajs.regeln.komponenten) {
-                        if (regel.gruppe != ajsGruppeVon(r.ajs, richter[k]) || (!zweiWerte && regel.wert != 0))
+                        if (!skating && (regel.gruppe != ajsGruppeVon(r.ajs, richter[k]) || (!zweiWerte && regel.wert != 0)))
                             continue; // im Gruppentanz ein Wert für beide Komponenten, bei der WDSF unter der ersten
-                        const int wert = aus ? 0 : regel.wert == 0 ? e->wert1 : e->wert2;
+                        // AJS 24: alle vier Komponenten, zusammengefasste mit demselben Wert.
+                        const int wert = aus ? 0 : ajsWert(e, skating ? ajsSpalteDerKomponente(r.ajs, ti, regel) : regel.wert);
                         static const QHash<QString, QString> namen{{QStringLiteral("TQ"), QStringLiteral("tq")}, {QStringLiteral("MM"), QStringLiteral("mm")},
                                                                    {QStringLiteral("PS"), QStringLiteral("ps")}, {QStringLiteral("TS"), QStringLiteral("ps")},
                                                                    {QStringLiteral("CP"), QStringLiteral("cp")}};
@@ -307,8 +315,14 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             }
             if (gesetzt) // auch von denen, die nicht mehr im Wertungsgericht stehen
                 for (int id : s.ausgefallen) {
-                    WdsfWertung e = wertung(ajs ? "onScale3" : "mark", offizielle.value(id));
+                    WdsfWertung e = wertung(ajs ? artAjs : "mark", offizielle.value(id));
                     e.gesetzt = true;
+                    tanz.wertungen << e;
+                }
+            else if (skating && !feldDurchAusfall(r, ti, static_cast<int>(stelle))) // vor der Runde ausgefallen: 0 wie bei einem Ausfall mittendrin
+                for (int id : s.ausgefallen) {
+                    WdsfWertung e = wertung(artAjs, offizielle.value(id));
+                    e.komponenten = {{"tq", 0.0}, {"mm", 0.0}, {"ps", 0.0}, {"cp", 0.0}};
                     tanz.wertungen << e;
                 }
             if (const int abzug = ajs && !gesetzt ? ajsAbzug(r.ajs, ti, m.startnummer) : 0; abzug > 0) {

@@ -852,10 +852,11 @@ QList<DigiWertungsbogen> DigiSeite::boegen(int ri) const
                 continue;
             for (size_t s = 0; s < bogen->werte[zeile].size(); ++s) {
                 const int wert = bogen->werte[zeile][s];
-                QString text = ajs ? (wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert)))
+                QString text = ajs ? (wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert, r.ajs.regeln)))
                                    : wert ? QString::number(wert) : QString();
-                if (ajs && !bogen->werte2.empty() && s < bogen->werte2[0].size() && bogen->werte2[0][s] >= 0)
-                    text += QStringLiteral(" / ") + QString::fromStdString(ajsWertText(bogen->werte2[0][s]));
+                for (const auto &weitere : ajs ? bogen->werte2 : std::vector<std::vector<int>>())
+                    if (s < weitere.size() && weitere[s] >= 0)
+                        text += QStringLiteral(" / ") + QString::fromStdString(ajsWertText(weitere[s], r.ajs.regeln));
                 b.werte.last() << text;
             }
             if (!bogen->punkte.empty()) {
@@ -1087,13 +1088,16 @@ void DigiSeite::aktualisiere()
         m_uhrRest->setText(rest ? QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0')) : QString());
     }
     m_vorschau->setRowCount(auswahl ? static_cast<int>(auswahl->startnummern.size()) : 0);
-    // AJS: ein Bogen je Tanz mit einem Wert je Paar, im Solotanz zwei.
-    const bool zweiWerte = ajs && auswahl && ajsTanzart(*r, tanz) == AjsTanzart::Solo;
-    m_vorschau->setColumnCount(!auswahl ? 0 : ajs ? (zweiWerte ? 2 : 1) : static_cast<int>(taenze.size()));
+    // AJS: ein Bogen je Tanz mit einem bis vier Werten je Paar.
+    const int ajsWerte = ajs && auswahl ? static_cast<int>(ajsSpalten(r->ajs, tanz, std::max(0, ajsGruppeVon(r->ajs, auswahl->wertungsrichterId))).size()) : 1;
+    m_vorschau->setColumnCount(!auswahl ? 0 : ajs ? ajsWerte : static_cast<int>(taenze.size()));
     if (auswahl) {
         QStringList spalten, nummern;
-        if (ajs)
-            spalten = zweiWerte ? QStringList{tr("Wert 1"), tr("Wert 2")} : QStringList{tr("Wert")};
+        if (ajs && ajsMitSkating(r->ajs.regeln))
+            for (const AjsSpalte &x : ajsSpalten(r->ajs, tanz))
+                spalten << QString::fromStdString(x.kuerzel);
+        else if (ajs)
+            spalten = ajsWerte > 1 ? QStringList{tr("Wert 1"), tr("Wert 2")} : QStringList{tr("Wert")};
         for (const auto &name : taenze)
             if (!ajs)
                 spalten << QString::fromStdString(name);
@@ -1110,9 +1114,10 @@ void DigiSeite::aktualisiere()
                     m_vorschau->setItem(z, sp, feld);
                 }
                 if (ajs) { // Hundertstel, -1 = offen
-                    const auto &reihe = sp == 0 ? auswahl->werte : auswahl->werte2;
-                    const int wert = reihe.size() == 1 && z < static_cast<int>(reihe[0].size()) ? reihe[0][static_cast<size_t>(z)] : -1;
-                    feld->setText(wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert)));
+                    const auto &reihen = sp == 0 ? auswahl->werte : auswahl->werte2;
+                    const size_t k = sp == 0 ? 0 : static_cast<size_t>(sp - 1);
+                    const int wert = k < reihen.size() && z < static_cast<int>(reihen[k].size()) ? reihen[k][static_cast<size_t>(z)] : -1;
+                    feld->setText(wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert, r->ajs.regeln)));
                     continue;
                 }
                 const int wert = auswahl->werte[sp][z];

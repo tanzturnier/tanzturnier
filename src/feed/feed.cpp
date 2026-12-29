@@ -243,7 +243,7 @@ private:
             if (i < tanz.size())
                 plaetze.append(tanz[i]);
         z["dancePlaces"] = plaetze;
-        if (o_.einzelwertungen)
+        if (o_.einzelwertungen && !w.empty()) // absolute Wertung: keine
             z["marks"] = wertungen(w, i);
     }
 
@@ -268,7 +268,8 @@ private:
                 && folgerundeOhneBeste(t_, ri - 1));
     }
 
-    static const char *wertung(const Runde &r) { return istAjsRunde(r) ? "absolute" : auswertungskennung(r) == kMajoritaet ? "majority" : "skating"; }
+    static bool mitPunkten(const Runde &r) { return istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln); }
+    static const char *wertung(const Runde &r) { return mitPunkten(r) ? "absolute" : auswertungskennung(r) == kMajoritaet ? "majority" : "skating"; }
 
     // Großes und Kleines Finale: Index des anderen, -1 = keines.
     int anderesFinale(int ri) const
@@ -283,7 +284,8 @@ private:
     {
         const Runde &r = t_.runden[static_cast<std::size_t>(ri)];
         // Absolute Wertung: Punkte, nie die Noten der Wertungsrichter (WDSF CR E.8.6.3).
-        const bool ajs = istAjsRunde(r);
+        // AJS 24 rechnet mit Kreuzen und Plätzen und steht hier wie eine Skatingrunde.
+        const bool ajs = istAjsRunde(r), punktwertung = mitPunkten(r);
         const bool finale = istPlatzierungsrunde(r), sichtung = !ajs && istGeneralLook(r);
         const Endrundenauswertung e = finale ? werteEndrundeImTurnier(t_, r) : Endrundenauswertung();
         const bool frei = rundeFreigegeben(t_, frei_, ri) && (!finale || e.auswertbar);
@@ -297,7 +299,7 @@ private:
                                                       : QStringLiteral("start_list"));
         QJsonObject kopf{{"name", istHoffnung(ri) ? QStringLiteral("Re-dance") : q(rundenNameEnglisch(t_, ri, regeln_))},
                          {"kind", finale ? "final" : sichtung ? "general_look" : istHoffnung(ri) ? "redance" : "recall"}};
-        if (finale || ajs)
+        if (finale || punktwertung)
             kopf["scoring"] = wertung(r);
         else if (!sichtung)
             kopf["advance"] = r.zuQualifizieren;
@@ -350,7 +352,9 @@ private:
             if (zeigen) {
                 if (const char *irm = ausfall(r, nr))
                     z["irm"] = irm;
-                if (ajs) {
+                if (ajs && i < punkte.paare.size() && punkte.paare[i].letzter)
+                    ; // vor der Runde zurückgezogen oder disqualifiziert: kein Ergebnis
+                else if (punktwertung) {
                     if (werte)
                         setzePunkte(z, punkte, i, finale);
                 } else if (finale)

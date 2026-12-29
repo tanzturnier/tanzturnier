@@ -271,11 +271,11 @@ Abkürzungen:
 #### 6 Judging System 2.1
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
-| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0) | `tst_ajs::testvektoren` | JS 2.1 selbst |
+| 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0), `src/kern/ajs24.*` (AJS 24) | `tst_ajs::testvektoren`, `tst_ajsskating`, `tst_ajs24` | JS 2.1 selbst |
 | 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik, `src/feed` ein eigenes JSON-Format (`live-ergebnisdaten.md`) | keiner | Format des WDSF-Medienteams |
 | 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs::testvektoren`, `tst_wdsf::ergebnisseAbsoluteWertung` | Rücklesen aus der offiziellen WDSF-Software |
-| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo | `tst_ajs::zettelstandJeWertungsrichterUndTanz` | Regelwerk „eine Komponente je WR" |
-| 47 (6.5) | S* | fehlt | `AjsEintrag wert1/wert2` | keiner | Vier Komponenten je WR |
+| 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo; AJS 24: im Gruppentanz ein Wert für alles wählbar | `tst_ajs::zettelstandJeWertungsrichterUndTanz`, `tst_ajs24` | Regelwerk „eine Komponente je WR" |
+| 47 (6.5) | S* | teilweise | AJS 24: im Solotanz vier Werte je WR (`AjsRunde::kriterien`, `ajsSpalten`) | `tst_ajs24`, `tst_digiajs::skatingFinaleSolo` | Rechenregel von JS 2.1 |
 | 48 (6.6) | S* | teilweise | `AjsRegeln::komponenten` (Liste aus der Regeldatei) | `tst_ajs::regeldatei` | Regelwerk mit weniger Komponenten |
 
 #### 7 Gerät
@@ -308,9 +308,9 @@ Abkürzungen:
 ### Offene Punkte (2026-12-26)
 
 - **WDSF entscheidet:** 2.3 und 5.6 Redance, 2.1 amtliche Testfälle, 7.20 Zählweise mehrerer Letzter, 4.1 und 4.3 Upload (gebaut, ohne Testzugang nicht erprobt).
-- **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384), onScaleSkating und das Duell-Finale.
+- **5.5:** Solo, Synchro, Choreographic und das Finale mit Solotänzen sind gebaut, mit Annahmen (`wettbewerbsarten/wdsf-solo-synchro.md`). Ohne Quelle sind die Rundentabellen über 192 (Open) bzw. 280 Paare (Vorschlag bis 384) und das Duell-Finale.
 - **5.14:** Bleibt so (Entscheidung des Auftraggebers, 2026-12-26): Der Buchstabe gilt für die ganze Veranstaltung, wie in der Praxis üblich. Kein eigener Buchstabe je Wettbewerb. Nennt die WDSF für dieselbe Person verschiedene, steht ein Hinweis im Importbericht.
-- **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 3.0 das JS 2.1 ersetzt.
+- **Optional oder nur mit JS 2.1:** 6.1 bis 6.6, 7.5; erst fragen, ob AJS 24 das JS 2.1 ersetzt.
 
 ### Fragen an die WDSF
 1. Gibt es die Testfälle (2.1) und einen Testzugang zur API (4.1)?

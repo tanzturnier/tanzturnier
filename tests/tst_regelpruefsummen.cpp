@@ -118,8 +118,11 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 7eb22b64feceb1b51ba0fc27ed500a2bd2159f90dd99e153eeff37f62fd3ecff.
     // Revision 8 (2026-12-29): World Open als eigener Ablauf, Jahr der Solotanzliste; rechnet
     // gleich (tst_vergleichslauf, tst_wertungsarten).
-    {"wdsf-2027.json", 8, "2b36e454fe5e064b6f775045c26ea7bec979b87fc121b657cda151833fc8b511",
-     "7f9b5fbac07ca7741f561e9683534ea1d9d8fb4a848f135a7098df3b644beacc"},
+    // Revision 8: 2b36e454fe5e064b6f775045c26ea7bec979b87fc121b657cda151833fc8b511 /
+    // Rechengrundlage 7f9b5fbac07ca7741f561e9683534ea1d9d8fb4a848f135a7098df3b644beacc.
+    // Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel, AJS 3.0 wählbar in
+    // `ajsWeitere` (docs/wdsf-ajs24.md). Sonst unverändert (tst_ajs24, revisionAendertNurAjs).
+    {"wdsf-2027.json", 9, "1484a23be4f9217dac012d87dacdbc138ff5054c5120f8e04c577eabdc49a6b7", "eb3c7fc96ed334a5e742bc7d0a6e39e9719d4b269665db8f74a0f034e0f6587c"},
 };
 
 } // namespace

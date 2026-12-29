@@ -3,6 +3,7 @@
 // Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
 
 #include "druck.h"
+#include "kern/ajs.h"
 #include "kern/qsatz.h"
 #include "kern/aufstellung.h"
 #include "kern/auslosung.h"
@@ -544,7 +545,8 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         if (istPlatzierungsrunde(r))
             continue;
         const auto spaeter = weitergekommene(t, ri);
-        const auto summen = kreuzsummenDerRunde(r);
+        const auto summen = rundensummen(t, r);
+        const bool liegenVor = rundensummenLiegenVor(t, r);
         Abschnitt a;
         a.ueberschrift = rundeName(t, ri) + QStringLiteral(" → ") + rundeName(t, ri + 1);
         int weiter = 0;
@@ -583,7 +585,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
             const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
             Zeile z;
             z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
-                     << (kreuzeLiegenVor(r) && i < summen.size() ? QString::number(summen[i]) : QStringLiteral("–"))
+                     << (liegenVor && i < summen.size() ? QString::number(summen[i]) : QStringLiteral("–"))
                      << (w ? tx("weiter") : platzAus[nr]);
             z.hervorheben = w;
             a.zeilen << z;
@@ -687,6 +689,18 @@ QList<Dokument> unterlagenpaket(const Veranstaltung &v, int ti, DruckSprache spr
         if (d.fehler.isEmpty())
             l << d;
     }
+    // Absolute Wertung: Ergebnis und Einzelwertungen je Runde, die Wertungstabelle zeigt dort nur Summen.
+    if (ti >= 0 && ti < static_cast<int>(v.turniere.size()))
+        for (int ri = 0; ri < static_cast<int>(v.turniere[static_cast<std::size_t>(ti)].runden.size()); ++ri)
+            for (Liste liste : {Liste::AjsErgebnis, Liste::AjsEinzelwertungen}) {
+                if (!istAjsRunde(v.turniere[static_cast<std::size_t>(ti)].runden[static_cast<std::size_t>(ri)]))
+                    break;
+                Druckauftrag a{liste, ti, ri};
+                a.sprache = sprache;
+                Dokument d = erzeuge(v, a);
+                if (d.fehler.isEmpty())
+                    l << d;
+            }
     if (ti >= 0 && ti < static_cast<int>(v.turniere.size()))
         for (int i = 0; i < static_cast<int>(v.turniere[static_cast<std::size_t>(ti)].stichrunden.size()); ++i) {
             Druckauftrag a{Liste::Stichrundenwertung, ti, i};

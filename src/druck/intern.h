@@ -172,6 +172,9 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v);
 Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal);
 // --- Wertungsunterlagen (wertungslisten.cpp), in der Sprache des Rahmens -----
 // Tabelle Wertungsrichter × Startnummern; `endrunde`: bis zum Endergebnis.
+// Kreuze je Startnummer der Runde, bei AJS 24 aus den Werten umgerechnet.
+std::vector<int> rundensummen(const Turnier &t, const Runde &r);
+bool rundensummenLiegenVor(const Turnier &t, const Runde &r);
 void wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turnier &t, bool endrunde);
 Dokument vorlaeufigeWertungstabelle(const Veranstaltung &v, int turnierIndex);
 Dokument wertungstabelleSkating(const Veranstaltung &v, int turnierIndex);

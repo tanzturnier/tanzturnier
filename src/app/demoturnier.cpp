@@ -507,7 +507,7 @@ void Turniertag::lose(Turnier &t, int ri)
         if (ajs.toleranz == 0 && !ajs.regeln.toleranzen.empty())
             ajs.toleranz = ajs.regeln.toleranzen[ajs.regeln.toleranzen.size() / 2];
         if (ajs.gruppen.empty())
-            ajs.gruppen = schlageAjsGruppenVor(effektiveWertungsrichter(t, r), 2);
+            ajs.gruppen = schlageAjsGruppenVor(effektiveWertungsrichter(t, r), ajsMitSkating(ajs.regeln) ? 1 : 2);
     }
 }
 

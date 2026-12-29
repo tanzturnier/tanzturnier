@@ -72,6 +72,8 @@ Findet die App 3 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnie
 | Plätze WDSF | Endrunde, ein Tanz mit Solo |
 | Absolute Wertung | AJS, Halbfinale: ein Wert je Paar, Countdown |
 | Absolute Wertung mit Solo | AJS, Endrunde: im Solotanz zwei Werte, Paar für Paar |
+| AJS 24, Halbfinale | zwei Werte je Paar in Zehnteln, Wahl bei Gleichstand an der Grenze |
+| AJS 24, Endrunde | jeder Wert nur einmal, im Solotanz vier Werte |
 | Formation, Kreuze / Plätze | erst Punkte je Wertungsgebiet, dann Kreuze oder Plätze |
 | Formation, absolute Wertung | AJS, zwei Werte je Formation |
 

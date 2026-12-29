@@ -75,7 +75,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -86,10 +86,14 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
     ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),
-    ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.zweiter ? 2 : 1]),
+    ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.k + 1]),
     kreuz: (x) => { const b = f.wechsleKreuz(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     lift: (x) => { const b = f.wechsleLift(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
+    ajsUnklar: (x) => f.ajsUnklar(x.runde, x.bogen).map((u) => [u.k + 1, u.wert, u.nummern, u.waehlen]),
+    ajsWaehle: (x) => { const b = f.ajsWaehle(x.runde, x.bogen, f.ajsUnklar(x.runde, x.bogen)[0], x.nummern); return [b.werte, b.werte2]; },
+    ajsBelegt: (x) => f.ajsBelegt(x.runde, x.bogen, { nr: x.nr, k: x.spalte - 1 }, x.wert),
+    ajsAusreisser: (x) => f.ajsAusreisser(x.runde, x.bogen).map((o) => [o.nr, o.k + 1]),
     unterschrift: (x) => f.unterschriftGueltig(x.striche),
     punktsummen: (x) => f.punktsummen(x.runde, x.bogen),
     punkteOffen: (x) => f.punkteOffen(x.runde, x.bogen).map((o) => [o.nr, o.gebiet]),

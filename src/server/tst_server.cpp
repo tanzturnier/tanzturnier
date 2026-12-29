@@ -225,7 +225,7 @@ private slots:
         r.art = Rundenart::Endrunde;
         r.verfahren = Wertungsverfahren::Ajs;
         r.startnummern = {11, 12, 13};
-        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajsWeitere.front(); // AJS 3.0
         r.ajs.toleranz = 150;
         r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
         r.ajs.gruppen.resize(2);
@@ -266,6 +266,23 @@ private slots:
         QCOMPARE(z["qualifiziert"].toArray().size(), 2);
         QCOMPARE(z["qualifiziert"].toArray()[1].toObject()["kreuze"], erster["punkte"]);
         QCOMPARE(z["ausgeschieden"].toArray()[0].toObject()["platz"].toString(), QString("3."));
+
+        // AJS 24 zählt Kreuze: zwei verlangt, zehn Wertungsrichter, zwei Tänze.
+        AjsRunde &a24 = halb.runden[0].ajs;
+        a24 = {};
+        a24.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        a24.kriterien = 1;
+        a24.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        a24.gruppen = {t.wertungsrichterIds};
+        halb.runden[0].zuQualifizieren = 2;
+        for (int id : t.wertungsrichterIds)
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : {11, 12, 13})
+                    setzeAjsWerte(a24, tanz, nr, id, {600 + 50 * (nr - 10)});
+        const QJsonObject k = leitungTeil(v, halb, QStringLiteral("zwischenstand"), 1);
+        QVERIFY(!k.contains("absolut"));
+        QCOMPARE(k["qualifiziert"].toArray()[0].toObject()["kreuze"], QJsonValue(20));
+        QCOMPARE(k["ausgeschieden"].toArray()[0].toObject()["kreuze"], QJsonValue(0));
 
         // Disqualifiziert (WDSF): Letzter der Runde mit „D“.
         t.runden[0].ausfaelle.push_back({13, 1, Ausfallart::Disqualifikation, false, "erfunden"});

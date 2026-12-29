@@ -37,7 +37,7 @@ Funktionalität: WDSF 3 – Ausdrucke
 
   @wdsf-3.4 @wdsf-6.4
   Szenario: Wertungen der Runde bei absoluter Wertung
-    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS
+    Angenommen ein gelaufenes Finale einer WDSF-Weltmeisterschaft nach AJS 3.0
     Wenn ich „Einzelwertungen AJS“ der 1. Runde auf Englisch drucke
     Dann steht dort jeder abgegebene Wert
 
