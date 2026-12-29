@@ -7126,6 +7126,10 @@ Chairperson’s password:</translation>
         <source>Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).</source>
         <translation>For this type of competition, round size and floor at most %1 dance per heat (%2).</translation>
     </message>
+    <message>
+        <source>Der Hauptrechner lässt diesen Rechner keine Turniere führen</source>
+        <translation>The main computer does not let this computer run competitions</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -17973,6 +17977,18 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Dieses Fenster zeigt nur an; geändert wird am Hauptrechner „%1“. Ein Turnier lässt sich hier im Turnierfenster führen.</source>
         <translation>This window is view only; changes are made on the main computer “%1”. You can run a competition here in the competition window.</translation>
     </message>
+    <message>
+        <source>Das Turnier wird hier nicht mehr geführt. Die letzte Eingabe liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus).</source>
+        <translation>The competition is no longer run here. The last input is under “Input not transferred” (network status).</translation>
+    </message>
+    <message>
+        <source>ESV-Datei</source>
+        <translation>ESV file</translation>
+    </message>
+    <message>
+        <source>Dateien für die ESV erstellt der Hauptrechner. Öffnen Sie das Turnier dort, sobald es hier abgeschlossen und das Turnierfenster geschlossen ist.</source>
+        <translation>Files for the ESV are created on the main computer. Open the competition there once it is finished here and the competition window is closed.</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -20987,10 +21003,6 @@ The answer applies to the whole event and can be changed in the network status. 
         <translation>No other computer is connected.</translation>
     </message>
     <message>
-        <source>Verbundene Rechner. Ohne Haken bleiben Ansehen und Check-in möglich. Ein Turnier, das der Rechner gerade führt, behält er, bis es dort geschlossen oder hier freigegeben wird.</source>
-        <translation>Connected computers. Without a tick, viewing and check-in remain possible. A competition the computer is running now stays with it until it is closed there or released here.</translation>
-    </message>
-    <message>
         <source>Danach kann ein anderer Rechner weiterarbeiten. Was der bisherige noch nicht übertragen hat, kommt nicht mehr von selbst an: Es liegt dann dort unter „Nicht übertragene Eingaben“.
 
 Welche Bearbeitung freigeben?</source>
@@ -21009,6 +21021,10 @@ Really release it? Please ask there first whether scoring is still going on.</tr
     <message>
         <source>Wer darf Turniere führen? …</source>
         <translation>Who may run competitions? …</translation>
+    </message>
+    <message>
+        <source>Verbundene Rechner. Ohne Haken gehen dort weiter Ansehen, Check-in und die Vorbereitung (Veranstaltungsdaten, Flächen, Turnierliste). Ein Turnier, das der Rechner gerade führt, behält er, bis es dort geschlossen oder hier freigegeben wird.</source>
+        <translation>Connected computers. Without a tick, viewing, check-in and preparation (event details, floors, competition list) remain possible there. A competition the computer is running now stays with it until it is closed there or released here.</translation>
     </message>
 </context>
 <context>
@@ -21388,6 +21404,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>nicht verbunden · führt weiter: %1</source>
         <translation>not connected · still running: %1</translation>
+    </message>
+    <message>
+        <source>Diese Änderung nimmt nur der Hauptrechner vor.</source>
+        <translation>Only the main computer makes this change.</translation>
+    </message>
+    <message>
+        <source>„%1“ hat schon Runden. Löschen darf es nur ein Rechner, der Turniere führen darf.</source>
+        <translation>“%1” already has rounds. Only a computer that may run competitions can delete it.</translation>
     </message>
 </context>
 <context>

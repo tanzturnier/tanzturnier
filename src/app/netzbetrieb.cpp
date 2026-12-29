@@ -781,7 +781,7 @@ void Netzbetrieb::sperreAntwort(const QString &bereich, bool erteilt, const QStr
         if (m_modus == Modus::Arbeitsplatz && m_halte.value(t) == Halt::Angefragt) {
             anwenden();
             // Was hier bearbeitet wird, muss der Stand des Hauptrechners sein, sonst überschriebe ihn die erste Eingabe.
-            if (const Veranstaltung *v = m_arbeit ? m_arbeit() : nullptr; v && m_empfangen)
+            if (const Veranstaltung *v = m_arbeit ? m_arbeit() : nullptr; v && m_empfangen && m_teile.contains(t))
                 for (const Turnier &x : v->turniere)
                     if (x.id == t && kompakt(turnierTeil(x)) != kompakt(m_teile.value(t))) {
                         zeigeEmpfangenes();
