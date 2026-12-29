@@ -3690,6 +3690,8 @@ void Hauptfenster::merkeDruck(Liste liste, int turnier)
 {
     if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
         return;
+    if (!ausdruckZaehlt(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)]))
+        return;
     auto &a = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf;
     bool &merker = liste == Liste::Turnierbericht ? a.berichtErstellt : a.ergebnislisteErstellt;
     if ((liste != Liste::Turnierbericht && liste != Liste::Ergebnisliste) || merker)

@@ -131,6 +131,17 @@ class TstRundenablauf : public QObject
 private slots:
     // --- Rundenfolge (6.5.1.1, 6.5.4.1, 6.5.4.6) ---
 
+    void ausdruckMittenInDenRundenZaehltNicht()
+    {
+        Turnier t;
+        for (const auto &[schritt, zaehlt] : std::initializer_list<std::pair<Ablaufschritt, bool>>{
+                 {Ablaufschritt::Pruefung, true}, {Ablaufschritt::Checkin, false}, {Ablaufschritt::Wertung, false},
+                 {Ablaufschritt::Qualifikation, false}, {Ablaufschritt::Endrundenergebnis, true}, {Ablaufschritt::Turnierende, true}}) {
+            t.ablauf.schritt = schritt;
+            QCOMPARE(ausdruckZaehlt(t), zaehlt);
+        }
+    }
+
     void rundenfolge_data()
     {
         QTest::addColumn<int>("paare");

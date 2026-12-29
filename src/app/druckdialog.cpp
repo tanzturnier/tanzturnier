@@ -194,28 +194,22 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     // Format (hoch/quer) wählt nur noch die Vorschau; hier gilt die Vorgabe je Liste.
     auto *unten = new QHBoxLayout;
     unten->addWidget(new QLabel(tr("WR-Zettel je Blatt:"), this));
-    m_zettelJeBlatt = new QComboBox(this);
-    for (int n = 1; n <= 5; ++n) // fünf Endrundenzettel füllen ein Blatt
-        m_zettelJeBlatt->addItem(QString::number(n), n);
-    m_zettelJeBlatt->setToolTip(tr("Zettel desselben Wertungsrichters untereinander auf einem Blatt (zum Abtrennen, etwa je Tanz der Endrunde). Jeder Wertungsrichter beginnt ein neues Blatt."));
+    m_zettelJeBlatt = zettelJeBlattAuswahl(this); // die Felder merken sich jede Änderung (druckoptionen.h)
     unten->addWidget(m_zettelJeBlatt);
     unten->addSpacing(12);
     unten->addWidget(new QLabel(tr("Siegerehrung:"), this));
-    m_siegerehrung = new QComboBox(this);
-    m_siegerehrung->addItem(tr("vom letzten Platz zu Platz 1"), false);
-    m_siegerehrung->addItem(tr("ab Platz 1"), true);
-    m_siegerehrung->setToolTip(tr("Reihenfolge der Siegerehrungsliste"));
+    m_siegerehrung = tz::siegerehrungAuswahl(this);
     unten->addWidget(m_siegerehrung);
-    m_reihenfolge = new QComboBox(this);
-    m_reihenfolge->addItem(tr("Zettel nach Startnummer"), false);
-    m_reihenfolge->addItem(tr("Zettel erst nach Gruppe"), true);
-    m_reihenfolge->setToolTip(tr("Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden"));
+    m_reihenfolge = zettelReihenfolgeAuswahl(this);
     unten->addWidget(m_reihenfolge);
     unten->addSpacing(12);
     unten->addWidget(new QLabel(tr("Sprache:"), this));
     m_sprache = druckSpracheAuswahl(this);
     unten->addWidget(m_sprache);
     m_auswahl.setzeSprache(druckSprache());
+    m_auswahl.setzeZettelJeBlatt(m_zettelJeBlatt->currentData().toInt());
+    m_auswahl.setzeSiegerehrungAbPlatzEins(m_siegerehrung->currentData().toBool());
+    m_auswahl.setzeNachGruppen(m_reihenfolge->currentData().toBool());
     m_hinweis = new QLabel(this);
     m_hinweis->setObjectName(QStringLiteral("hinweis"));
     m_hinweis->setWordWrap(true); // sonst macht der lange Text den Dialog breiter als kleine Bildschirme
