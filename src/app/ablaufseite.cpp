@@ -3074,7 +3074,8 @@ void AblaufSeite::fuellePruefung()
             m_pruefForm->insertRow(soll, r.labelItem->widget(), m_chair);
             delete r.labelItem;
             delete r.fieldItem;
-            QWidget::setTabOrder(wdsf ? QList<QWidget *>{m_chair, m_tl, m_beisitzer} : QList<QWidget *>{m_tl, m_beisitzer, m_chair});
+            QWidget::setTabOrder(wdsf ? m_chair : m_tl, wdsf ? m_tl : m_beisitzer);
+            QWidget::setTabOrder(wdsf ? m_tl : m_beisitzer, wdsf ? m_beisitzer : m_chair);
         }
         if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_chair)))
             text->setText(wdsf ? tr("Chairperson") : tr("Chairperson (freiwillig)"));
