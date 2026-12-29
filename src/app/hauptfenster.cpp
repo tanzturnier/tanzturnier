@@ -34,7 +34,7 @@
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
-#include "tvexport/tvexport.h"
+#include "tvliveexport.h"
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
@@ -735,6 +735,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             m_liveExport->aenderung();
         zeigeWebStand();
     });
+    // Dateien für die Fernsehgrafik (src/tvexport): gleiche Auslöser, eigener Ordner.
+    m_tvExport = new TvLiveExport(m_veranstaltung, this);
+    connect(m_tvExport, &TvLiveExport::meldung, this,
+            [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+    connect(this, &Hauptfenster::standGeaendert, m_tvExport, [this] {
+        if (m_nurAnsicht)
+            return;
+        m_tvExport->setzeDatei(m_pfad);
+        if (!m_wirdGeladen)
+            m_tvExport->aenderung();
+    });
     connect(m_liveExport, &LiveExport::zustandGeaendert, this, &Hauptfenster::zeigeWebStand);
     // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
     m_online = new OnlineSender(m_veranstaltung, this);
@@ -743,14 +754,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         m_liveExport->ausloesen(turnierId);
-        // TV-/Grafik-Export (src/tvexport): gleiche Auslösung, eigener Ordner,
-        // CSV/XML-Dateien im Format der Sendergrafik. Nur wenn ein Ordner gesetzt ist.
-        if (const QString o = tvExportOrdner(m_veranstaltung); !o.isEmpty()) {
-            TvExportOptionen opt;
-            opt.turnierId = turnierId;
-            if (const TvExportErgebnis erg = exportiereTv(m_veranstaltung, o, opt); !erg.ok)
-                statusBar()->showMessage(tr("TV-Grafik-Export fehlgeschlagen: %1").arg(erg.fehler.join(QStringLiteral("; "))), 20000);
-        }
+        m_tvExport->ausloesen();
     };
     m_kontext.errechneteKombination = [this] {
         if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
@@ -1250,11 +1254,18 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         const QString o = QFileDialog::getExistingDirectory(this, tr("Ordner für den TV-Grafik-Export"),
                                                             tvExportOrdner(m_veranstaltung));
-        if (!o.isEmpty()) {
-            speichereTvExportOrdner(m_veranstaltung, o);
-            statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(o), 6000);
-        }
+        if (o.isEmpty())
+            return;
+        speichereTvExportOrdner(m_veranstaltung, o, m_pfad);
+        m_tvExport->ausloesen();
+        statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(QDir::toNativeSeparators(o)), 6000);
     });
+    QAction *tvAus = datei->addAction(tr("TV-Grafik-Export ausschalten"), this, [this] {
+        speichereTvExportOrdner(m_veranstaltung, QString(), QString());
+        statusBar()->showMessage(tr("TV-Grafik-Export ausgeschaltet. Die vorhandenen Dateien bleiben liegen."), 6000);
+    });
+    connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
+    tvAus->setVisible(false);
     datei->addSeparator();
     baueSprachmenue(datei, this, [this] {
         if (!zeigtAuswahl())
@@ -2828,6 +2839,7 @@ bool Hauptfenster::verlasseVeranstaltung()
         }
         m_liveExport->aktualisiere();
     }
+    m_tvExport->schliesseAb();
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)

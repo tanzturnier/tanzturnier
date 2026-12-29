@@ -14,6 +14,7 @@
 #include "kern/regelfassung.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
+#include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -601,11 +602,7 @@ private:
     }
 
     // --- Lage des Turniers ----------------------------------------------------
-    struct Lage {
-        Turnierzustand zustand = Turnierzustand::NichtBegonnen;
-        bool ergebnisFertig = false; // letzte Runde ist eine auswertbare Endrunde und das Ergebnis freigegeben
-        bool wartetAufAbschluss = false; // Freigabe erst mit dem Abschluss (ergebnisErstNachAbschluss)
-        int laufend = -1;            // Index der noch nicht entschiedenen letzten Runde; bei Kleinem und Großem Finale das erste
+    struct Lage : Freigabestand {
         std::string beginn;          // erste Runde ausgelost, aber noch nicht dran: erwarteter Beginn "HH:MM"
         bool seite = false;          // bekommt eine eigene Seite
         bool sichtbar = true;        // steht auf der Übersicht
@@ -621,7 +618,7 @@ private:
             return l;
         }
         Lage l;
-        l.zustand = turnierstand(t).zustand;
+        static_cast<Freigabestand &>(l) = freigabestand(t, o_.ergebnisErstNachAbschluss);
         // „Nicht durchgeführte Turniere als ausgefallen kennzeichnen“: ohne
         // jede Runde und nicht begonnen → fällt aus (am Ende der Veranstaltung).
         if (o_.nichtDurchgefuehrteAlsAusgefallen && t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen)
@@ -630,21 +627,8 @@ private:
         // Webseiten beginnt das Turnier mit der ersten Runde (Startliste bleibt stehen).
         if (l.zustand == Turnierzustand::Laeuft && t.runden.empty())
             l.zustand = Turnierzustand::NichtBegonnen;
-        if (!t.runden.empty()) {
-            l.wartetAufAbschluss = o_.ergebnisErstNachAbschluss && l.zustand != Turnierzustand::Abgeschlossen;
-            // Vor dem Abschluss sieht eine fertig gewertete Endrunde aus wie eine laufende.
-            l.ergebnisFertig = platzierungAusgewertet(t) && !l.wartetAufAbschluss;
-            if (!l.ergebnisFertig) {
-                l.laufend = static_cast<int>(t.runden.size()) - 1;
-                // Parallele Finals gelten zusammen als eine offene Runde: sonst
-                // stünden die Plätze des Kleinen Finales vor der Siegerehrung im Netz.
-                while (l.laufend > 0 && istPlatzierungsrunde(t.runden.back())
-                       && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(l.laufend) - 1]))
-                    --l.laufend;
-            }
-            if (l.laufend == 0 && l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen)
-                l.beginn = beginnErwartet(t);
-        }
+        if (l.laufend == 0 && l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen)
+            l.beginn = beginnErwartet(t);
         l.phase = l.zustand == Turnierzustand::Abgeschlossen || l.ergebnisFertig ? 2
                   : t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen ? 0
                                                                                    : 1;
@@ -677,16 +661,7 @@ private:
         return start.size() >= 16 && start.substr(0, 16) > jetzt_.substr(0, 16) ? start.substr(11, 5) : std::string();
     }
     // Startnummern der offenen Runde (beide Finals zusammen).
-    static std::vector<int> nochImTurnier(const Turnier &t, const Lage &l) { return nochImTurnier(t, l.laufend); }
-    static std::vector<int> nochImTurnier(const Turnier &t, int laufend)
-    {
-        std::vector<int> nr;
-        for (int i = laufend; i >= 0 && i < static_cast<int>(t.runden.size()); ++i) {
-            const auto &s = t.runden[static_cast<std::size_t>(i)].startnummern;
-            nr.insert(nr.end(), s.begin(), s.end());
-        }
-        return nr;
-    }
+    static std::vector<int> nochImTurnier(const Turnier &t, const Lage &l) { return tz::nochImTurnier(t, l.laufend); }
     // „Endrunde“, „Kleines Finale und Großes Finale“.
     QString laufendeRunde(const Turnier &t, const Lage &l) const
     {
@@ -736,57 +711,6 @@ private:
         return l.laufend >= 0 && l.beginn.empty() ? QStringLiteral("z-laeuft") : QStringLiteral("z-offen");
     }
 
-    // Zwischenstand bei laufender Runde `laufend`: wie gesamtergebnisImTurnier,
-    // aber die laufende Runde zählt nur als Teilnehmerliste (alle gleichauf),
-    // damit die Ausgeschiedenen früherer Runden die richtigen Plätze bekommen
-    // (gesamtergebnisImTurnier lässt eine nicht auswertbare Endrunde weg und
-    // würde ihre Paare nach den Kreuzen der Vorrunde platzieren). Die Plätze
-    // der laufenden Runde selbst werden nicht gezeigt.
-    static Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &regeln)
-    {
-        std::vector<Rundenteilnahme> runden;
-        for (int i = 0; i <= laufend && i < static_cast<int>(t.runden.size()); ++i) {
-            const Runde &r = t.runden[static_cast<std::size_t>(i)];
-            Rundenteilnahme x;
-            x.startnummern = r.startnummern;
-            if (i == laufend) {
-                x.startnummern = nochImTurnier(t, laufend);
-                x.kreuze.assign(x.startnummern.size(), 0);
-                runden.push_back(x);
-                break;
-            } else if (istPlatzierungsrunde(r)) {
-                // Plätze wie in der Endrundenanzeige (AJS: geteilter Platz als Mittelwert).
-                const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
-                if (!e.auswertbar)
-                    break;
-                x.endrunde = true;
-                for (const Endplatz &p : e.ergebnis.plaetze)
-                    x.endplaetze.push_back(p.platz);
-            } else {
-                // Auswahlrunde: Rangschlüssel aus dem Baustein der Runde (kern/verfahren.h),
-                // Kreuzsumme bzw. AJS-Gesamtpunkte statt Kreuze (Annahme AJS-A9).
-                const Rundenergebnis e = werteRunde(t, r);
-                if (!e.auswertbar)
-                    break;
-                x.richtung = e.richtung;
-                x.startnummern.clear();
-                for (std::size_t s = 0; s < e.starter.size(); ++s) { // Rückzug/DQ hinten wie im Gesamtergebnis
-                    if (nieGestartet(t, r.startnummern[s]))
-                        continue;
-                    x.startnummern.push_back(r.startnummern[s]);
-                    x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
-                }
-            }
-            uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)
-            runden.push_back(x);
-        }
-        // Eine Disqualifikation in der offenen Runde ist noch nicht angesagt.
-        std::vector<int> dq = disqualifizierte(t);
-        const std::vector<int> offen = nochImTurnier(t, laufend);
-        dq.erase(std::remove_if(dq.begin(), dq.end(), [&](int nr) { return std::find(offen.begin(), offen.end(), nr) != offen.end(); }), dq.end());
-        return setzeGesamtergebnis(runden, dq, annahmen().endrundeDisqualifiziertBleibtLetzter,
-                                   regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
-    }
     // Die eine Rangliste, aus der alle Seiten ihre Plätze nehmen: Endergebnis
     // oder Zwischenstand. So stimmen Rundenseiten und Ergebnis immer überein.
     Gesamtergebnis rangliste(const Turnier &t, const Lage &l) const
@@ -795,14 +719,6 @@ private:
         return l.ergebnisFertig ? gesamtergebnisImTurnier(t, regeln) : zwischenergebnis(t, l.laufend, regeln);
     }
     static bool ranglisteVorhanden(const Turnier &t, const Lage &l) { return !t.runden.empty() && (l.ergebnisFertig || l.laufend >= 1); }
-    // Kreuze einer Runde erst, wenn über die Folgerunde entschieden ist (oder
-    // das Turnier abgeschlossen ist): vorher stünde der Ausgang im Netz, bevor
-    // er im Saal angesagt ist.
-    static bool rundeEntschieden(const Turnier &t, const Lage &l, int ri)
-    {
-        return ri + 1 < static_cast<int>(t.runden.size()) || l.zustand == Turnierzustand::Abgeschlossen;
-    }
-
     // Vermerke je Startnummer, neutral (ohne Begründung, Verletzung als Aufgabe).
     // Was in der offenen Runde geschieht, erst mit ihrer Entscheidung: der Saal
     // erfährt es zuerst. „Aufstieg durch Beschluss“ nennt die Treppchenplätze

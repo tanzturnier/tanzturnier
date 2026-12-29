@@ -163,6 +163,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     lizenzselbsttest.cpp
     liveexport.h
     liveexport.cpp
+    tvliveexport.h
+    tvliveexport.cpp
     updateanbindung.h
     updateanbindung.cpp
     sicherungsdialog.h
@@ -288,6 +290,11 @@ if(BUILD_TESTING)
     target_link_libraries(tst_liveexport PRIVATE kern daten htmlexport upload sprache Qt6::Widgets Qt6::Test)
     add_test(NAME tst_liveexport COMMAND tst_liveexport)
     set_tests_properties(tst_liveexport PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Automatischer TV-/Grafik-Export: Korrektur, Kopie, ausgefallener Ordner.
+    add_executable(tst_tvliveexport tst_tvliveexport.cpp tvliveexport.h tvliveexport.cpp)
+    target_include_directories(tst_tvliveexport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_tvliveexport PRIVATE kern daten tvexport Qt6::Core Qt6::Test)
+    add_test(NAME tst_tvliveexport COMMAND tst_tvliveexport)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

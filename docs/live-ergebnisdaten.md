@@ -1,6 +1,6 @@
 # Konzept Live-Ergebnisdaten für Grafik und Medien
 
-Stand: 2026-12-29. Entwurf, nichts davon ist gebaut.
+Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern) ist umgesetzt, der Rest ist Entwurf.
 
 Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Übernommen werden seine Grundgedanken, nicht sein Format.
 
@@ -18,19 +18,17 @@ Wir bauen ein eigenes, kleines JSON-Format mit englischen Feldnamen und legen es
 
 JSON, weil das Programm es für ESV, WDSF und Online-Tool ohnehin schreibt. Englisch, weil die Empfänger bei internationalen Turnieren sitzen.
 
-Das bisherige CSV/XML in `src/tvexport` bleibt für die Sendergrafik, die es liest. Es muss vorher repariert werden.
+Das bisherige CSV/XML in `src/tvexport` bleibt für die Sendergrafik, die es liest.
 
-## Mängel im heutigen TV-Export
+## Was Stufe 0 am TV-Export geändert hat
 
-Die folgenden Punkte stammen aus dem Lesen des Codes, nicht aus einem Versuch mit einer echten Sendergrafik.
+Der Export schrieb das Endergebnis bisher vor der Siegerehrung in seine Dateien. Jetzt stehen die Paare der offenen Runde ohne Platz und `score` in `current/data.csv` und `overall/data.csv`, nach Startnummer geordnet, und `final/results.csv` entsteht erst mit „Turnier abschließen“. Vor und nach der Wertung der Endrunde sind die Dateien Byte für Byte gleich. Eine Disqualifikation in der offenen Runde ist ebenfalls nicht zu erkennen. Steht erst eine Hoffnungsrunde, gelten die Besten der Runde davor nicht mehr als ausgeschieden.
 
-Der schwerste betrifft die Geheimhaltung. `Hauptfenster` ruft `exportiereTv` nach dem Schritt „Endrundenergebnis“ auf, also vor der Siegerehrung. `planeTurnier` schreibt `final/results.csv`, sobald die Endrunde auswertbar ist, und auch `overall/data.csv` und `current/data.csv` enthalten dann die Plätze. HTML-Export und Saalmonitor halten sie bis „Turnier abschließen“ zurück. Wer die Dateien ungeprüft anzeigt, verrät den Sieger.
+Geschrieben wird auch nach Korrekturen, etwa zwei Sekunden nach der letzten Änderung und nur, was sich geändert hat. Beim Wiederöffnen verschwindet `final/results.csv`. Dateien eines ganz gelöschten Turniers bleiben liegen. Bei absoluter Wertung nennt `score` jetzt Punkte statt Tausendstel.
 
-Korrekturen lösen keinen neuen Export aus, anders als bei den Webseiten. Nach „Zurück“ oder „Turnier wieder öffnen“ bleibt der alte Stand liegen, auch eine `results.csv`, die nicht mehr gilt.
+Das Schreiben läuft in einem Arbeits-Thread (`src/app/tvliveexport.*`), ein stockendes Netzlaufwerk hält das Programm im Turnierablauf nicht mehr an. Beim Schließen wartet es auf einen angefangenen Schreibvorgang. Ist der Ordner nicht erreichbar, erscheint eine Meldung, und alle 30 Sekunden folgt ein neuer Versuch. Eine geöffnete Kopie der Veranstaltungsdatei exportiert nicht, solange das Original noch da ist; wer den Ordner neu festlegt, übernimmt den Export für die Kopie. „Datei → TV-Grafik-Export ausschalten“ beendet ihn.
 
-Bei absoluter Wertung hält `Ergebniszeile::kreuze` Tausendstel. `standDatei` schreibt den Wert ohne Umrechnung in `score`, er ist damit tausendfach zu groß.
-
-Geschrieben wird im Thread der Oberfläche. Liegt der Ordner auf einem Netzlaufwerk, das gerade nicht antwortet, steht das Programm. Außerdem lässt sich der Export über das Menü nicht mehr abschalten, sobald ein Ordner gewählt ist.
+An einer echten Sendergrafik ist nichts davon erprobt, auch nicht, ob sie leere Felder in `rank` und `score` verträgt.
 
 ## Dokumente
 
@@ -90,7 +88,7 @@ Der Zugang für die Regie liefert das Endergebnis schon als `unofficial`, damit 
 
 Wird ein abgeschlossenes Turnier wieder geöffnet, geht der öffentliche Stand auf `live` ohne Plätze zurück. Ein Empfänger, der sein Bild an die Daten bindet, nimmt das Ergebnis damit selbst weg.
 
-Die Freigaberegeln stehen heute in `Exporter::lage()` und `rundeEntschieden()` in `src/html/htmlexport.cpp`, ähnlich noch einmal beim Saalmonitor. Eine dritte Kopie wäre der sichere Weg zu Abweichungen. Der erste Umbauschritt zieht sie deshalb als reine Funktion nach `src/kern/freigabe.h`, die der HTML-Export, der TV-Export und die neuen Daten gemeinsam benutzen. Die Videoausgabe behält ihre Freigabe von Hand.
+Die Freigaberegeln stehen in `src/kern/freigabe.h` und gelten für HTML-Export, TV-Export und später für diese Daten. Der Saalmonitor richtet sich nach dem Ablaufschritt und hat eigene Regeln, die Videoausgabe behält ihre Freigabe von Hand.
 
 ## Versionen und Neustart
 
@@ -116,7 +114,7 @@ Der Vorschlag umgeht die Frage nach Möglichkeit: eigene Feldnamen, eigene Glied
 
 ## Reihenfolge der Umsetzung
 
-Stufe 0 behebt die Mängel am vorhandenen TV-Export und zieht die Freigaberegeln in den Kern. Sie lohnt sich auch, wenn der Rest nie gebaut wird. Fertig ist sie, wenn ein Test belegt, dass vor dem Abschluss kein Platz aus der Endrunde in irgendeiner Datei steht und nach dem Wiederöffnen keine alte `results.csv` übrig bleibt.
+Stufe 0 ist erledigt (siehe oben).
 
 Stufe 1 bringt die drei Dokumente als Dateien, zunächst für Kreuzrunden, Skating und Stichrunden im Einzelturnier. Neu ist dafür `src/feed` mit einer reinen Funktion, die das Modell liest, und einem Zustand für die Versionen. Geprüft wird mit einem Turnierdurchlauf samt Korrektur, Disqualifikation und geteiltem Platz, dazu ein JSON-Schema, das auch der Empfänger verwenden kann.
 
@@ -124,9 +122,9 @@ Absolute Wertung und Formationen mit parallelen Finals folgen als Stufe 2, der H
 
 ## Zu entscheiden
 
-Offen ist, wer die Daten als Erster abnimmt. Ohne einen Empfänger, der mitprüft, sollte nach Stufe 0 Schluss sein. Mit dem WDSF-Medienteam wäre vor Stufe 1 zu klären, ob es ein eigenes Format vorgibt.
+Offen ist, wer die Daten als Erster abnimmt. Ohne einen Empfänger, der mitprüft, sollte es bei Stufe 0 bleiben. Mit dem WDSF-Medienteam wäre vor Stufe 1 zu klären, ob es ein eigenes Format vorgibt.
 
-Zu entscheiden ist auch, ob die heutige Sendergrafik das Endergebnis vor der Siegerehrung braucht. Falls ja, bekommt der alte Export in Stufe 0 denselben Schalter für die Regie, sonst wird er schlicht gesperrt.
+Der Nutzer hat am 2026-12-29 entschieden, das Endergebnis im TV-Export bis zum Abschluss zu sperren. Braucht eine Sendergrafik es früher, bekommt der Export denselben Schalter für die Regie wie oben beschrieben.
 
 ## Quellen
 
