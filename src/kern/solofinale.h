@@ -29,6 +29,10 @@ bool solofinaleVorgesehen(const Turnier &t, const Regelwerk &regeln);
 bool solofinaleMoeglich(const Turnier &t, int ri, const Regelwerk &regeln);
 // Übliche Solotänze zur Turnierart, soweit das Turnier sie tanzt.
 std::vector<std::string> solotaenzeVorgabe(const Turnier &t, const Regelwerk &regeln);
+// Belegt ein Finale nach Skating mit Solotänzen und Tanzfolge der Liste vor.
+void belegeSolofinaleVor(const Turnier &t, Runde &r, const Regelwerk &regeln);
+// Kalenderjahr der Liste, wenn das Turnier (`datum`, JJJJ-MM-TT) in einem anderen Jahr stattfindet, sonst 0.
+int solotaenzeAusJahr(const Regelwerk &regeln, const std::string &datum);
 // Legt sie an der Runde fest (Reihenfolge wie in der Runde); leer = keine. Eine
 // Startfolge der Solotänze entfällt, sobald sich die Auswahl ändert.
 bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze, const Regelwerk &regeln, std::string *fehler = nullptr);

@@ -15,6 +15,25 @@ namespace tz {
 
 namespace {
 bool enthaelt(const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); }
+
+// Tanzfolge des Finales nach dem Muster aus „gruppe“ und „solo“ je fünf Tänze; über zehn Tänze
+// erst Standard, dann Latein. Passt das Muster nicht, bleibt die Folge.
+std::vector<std::string> tanzfolgeMitSolo(std::vector<std::string> taenze, const std::vector<std::string> &solo,
+                                          const std::vector<std::string> &muster)
+{
+    const std::size_t m = muster.size();
+    const auto soloImMuster = static_cast<std::size_t>(std::count(muster.begin(), muster.end(), "solo"));
+    if (m == 0 || taenze.size() % m != 0 || solo.size() != soloImMuster * (taenze.size() / m))
+        return taenze;
+    std::vector<std::string> gruppe;
+    for (const std::string &tanz : taenze)
+        if (!enthaelt(solo, tanz))
+            gruppe.push_back(tanz);
+    std::size_t s = 0, n = 0;
+    for (std::size_t i = 0; i < taenze.size(); ++i)
+        taenze[i] = muster[i % m] == "solo" ? solo[s++] : gruppe[n++];
+    return taenze;
+}
 } // namespace
 
 bool solofinaleVorgesehen(const Turnier &t, const Regelwerk &regeln)
@@ -78,8 +97,29 @@ bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze,
                 r.ajs.tanzarten[i] = AjsTanzart::Solo;
     } else {
         r.solotaenze = std::move(l);
+        // Ganz ohne Solotänze gilt wieder die Folge des Turniers, sofern sie nur vorbelegt war.
+        if (r.solotaenze.empty() && r.taenze == tanzfolgeMitSolo(t.taenze, solotaenzeVorgabe(t, regeln), regeln.regeln.ajs.finaleTanzfolge))
+            r.taenze.clear();
     }
     return true;
+}
+
+void belegeSolofinaleVor(const Turnier &t, Runde &r, const Regelwerk &regeln)
+{
+    if (!istPlatzierungsrunde(r) || istAjsRunde(r) || !solofinaleVorgesehen(t, regeln))
+        return;
+    r.solotaenze = solotaenzeVorgabe(t, regeln);
+    if (effektiveTaenze(t, r) != t.taenze)
+        return;
+    std::vector<std::string> folge = tanzfolgeMitSolo(t.taenze, r.solotaenze, regeln.regeln.ajs.finaleTanzfolge);
+    if (folge != t.taenze)
+        r.taenze = std::move(folge);
+}
+
+int solotaenzeAusJahr(const Regelwerk &regeln, const std::string &datum)
+{
+    const int jahr = regeln.regeln.solofinale.jahr;
+    return jahr > 0 && datum.size() >= 4 && datum.substr(0, 4) != std::to_string(jahr) ? jahr : 0;
 }
 
 void belegeAjsFinaltaenzeVor(const Turnier &t, Runde &r, const Regelwerk &regeln)
@@ -93,17 +133,8 @@ void belegeAjsFinaltaenzeVor(const Turnier &t, Runde &r, const Regelwerk &regeln
             solo.push_back(tanz);
     if (solo.empty())
         return; // Tanzarten nach der Stelle (stelleRundeAufAjsUm)
-    // Muster je fünf Tänze; über zehn Tänze erst Standard, dann Latein.
-    const std::size_t muster = g.finaleTanzfolge.size();
-    const auto soloImMuster = static_cast<std::size_t>(std::count(g.finaleTanzfolge.begin(), g.finaleTanzfolge.end(), "solo"));
-    if (muster > 0 && taenze.size() % muster == 0 && solo.size() == soloImMuster * (taenze.size() / muster) && taenze == t.taenze) {
-        std::vector<std::string> gruppe;
-        for (const std::string &tanz : taenze)
-            if (!enthaelt(solo, tanz))
-                gruppe.push_back(tanz);
-        std::size_t s = 0, n = 0;
-        for (std::size_t i = 0; i < taenze.size(); ++i)
-            taenze[i] = g.finaleTanzfolge[i % muster] == "solo" ? solo[s++] : gruppe[n++];
+    if (taenze == t.taenze) {
+        taenze = tanzfolgeMitSolo(taenze, solo, g.finaleTanzfolge);
         if (taenze != t.taenze)
             r.taenze = taenze;
     }

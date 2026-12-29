@@ -60,6 +60,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
   - PIN-Liste
   - Checksummen
 - Kein Autodruck und keine Autodruck-Profile (Nutzerentscheidung); auch beim Check-in immer Vorschau vor dem Druck.
+- Druckdialog: Namen und Gründe in der Spalte „Listen“ einmal unter Windows 11 ansehen, hell und dunkel; geprüft ist das nur unter Linux mit nachgestelltem Stil.
 - Druck: Seitenzählung läuft über das ganze Dokument; bei WR-Zetteln wäre „Seite x von y“ je
   Wertungsrichter schöner.
 - Gespeicherte Auslosung: Eingabe (losen, anpassen, extern übernehmen) auf der Runden-Seite und im geführten Ablauf für

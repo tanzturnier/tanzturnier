@@ -3666,6 +3666,9 @@ void AblaufSeite::fuelleRundenermittlung()
         if (solo && ajs && (t->turnierform.find("Grand Slam") != std::string::npos || t->turnierform.find("Grand Prix") != std::string::npos))
             los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
                                                       "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.").toHtmlEscaped());
+        else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_v->datumVon : t->datum) : 0)
+            los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
+                                                      "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
         if (gelost)
             los += solofolgenGelost(*t, *r) ? solofolgenHtml(*t, *r)
                                             : fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."));
@@ -7111,7 +7114,7 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         return;
     const QList<Dokument> docs{erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri))};
     if (!docs.front().fehler.isEmpty()) {
-        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(docs.front().fehler));
+        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(kernText(docs.front().fehler)));
         return;
     }
     if (liste == Liste::Turnierbericht)

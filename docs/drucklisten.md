@@ -40,8 +40,10 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Formular mit Rahmen; das Turnierkürzel steht grau im Kopf.
 - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und Summenzeile, in
   Blöcken zu 15 Startnummern. Passt das nicht auf ein Blatt, je Tanz ein Zettel.
+  - Die Gruppe steht nicht auf dem Zettel, auch nicht mit „Zettel erst nach Gruppe“; dort
+    trennt eine dicke senkrechte Linie die Gruppen. Die Einteilung nennen die Rundenauslosungen.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
-  In Solotänzen steht die Startposition als kleine Ziffer im Feld, auf dem AJS-Zettel in der Spalte „Pos.“.
+  Der AJS-Zettel nennt zu jedem Solotanz die Startposition (Spalte „Pos.“).
 - Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
   Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
   (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN

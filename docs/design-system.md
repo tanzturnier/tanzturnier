@@ -183,6 +183,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben, solange der normale Weg offen ist.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
 - Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.
+- Knopf in einer Listenzeile: Text und Knopf in getrennte Zellen (`QTableWidget`) oder beides ins Widget. Nie Text der Zelle unter einem Widget (`setItemWidget`, `setCellWidget`): Qts Stil „windows11“ lässt ihn weg, unter macOS und Linux fällt das nicht auf. Der Selbsttest stellt das am Druckdialog nach.
 
 ### Tabellen
 

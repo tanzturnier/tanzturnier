@@ -154,7 +154,7 @@ QJsonObject json(const Dokument &d)
     }
     for (const WrZettel &z : d.zettel)
         zettel << QJsonObject{{"kennzeile", z.kennzeile}, {"runde", z.runde}, {"nummern", liste(z.nummern)}, {"taenze", liste(z.taenze)},
-                              {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe}, {"gruppen", tabelle(z.gruppen)},
+                              {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe},
                               {"eintraege", tabelle(z.eintraege)}, {"hinweis", z.hinweis}};
     return {{"liste", d.liste}, {"titel", d.titel}, {"turnier", d.turnier}, {"runde", d.runde}, {"druckfehler", d.fehler},
             {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}};
@@ -582,6 +582,15 @@ private:
             if (o.contains("startwert"))
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
+        });
+        ablauf(QStringLiteral("solofolge"), [](AblaufSeite &a, const QJsonObject &o) { // je Solotanz die Startnummern
+            std::vector<std::vector<int>> folgen;
+            for (const QJsonValue &tanz : o["folgen"].toArray()) {
+                folgen.emplace_back();
+                for (const QJsonValue &nr : tanz.toArray())
+                    folgen.back().push_back(nr.toInt());
+            }
+            return a.legeSolofolgenFest(folgen);
         });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
         ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {

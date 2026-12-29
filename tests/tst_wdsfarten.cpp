@@ -281,13 +281,14 @@ private slots:
         QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
         QVERIFY(istPlatzierungsrunde(t.runden[0]));
         QCOMPARE(t.runden[0].solotaenze, (L{"Samba", "Paso Doble"}));
-        QVERIFY(istSolotanz(t, t.runden[0], 0) && !istSolotanz(t, t.runden[0], 1) && istSolotanz(t, t.runden[0], 3));
+        // Tanzfolge nach der Liste 2026: Cha-Cha-Cha vor der Samba.
+        QVERIFY(istSolotanz(t, t.runden[0], 1) && !istSolotanz(t, t.runden[0], 0) && istSolotanz(t, t.runden[0], 3));
         // Auf jeden Solotanz folgt derselbe Tanz in der Gruppe (Overview 2026).
         const auto a = auftritteDerRunde(t, t.runden[0]);
         QCOMPARE(a.size(), std::size_t(7));
-        QCOMPARE(a[0], (std::pair<std::string, bool>{"Samba", true}));
-        QCOMPARE(a[1], (std::pair<std::string, bool>{"Samba", false}));
-        QCOMPARE(a[2], (std::pair<std::string, bool>{"Cha-Cha-Cha", false}));
+        QCOMPARE(a[0], (std::pair<std::string, bool>{"Cha-Cha-Cha", false}));
+        QCOMPARE(a[1], (std::pair<std::string, bool>{"Samba", true}));
+        QCOMPARE(a[2], (std::pair<std::string, bool>{"Samba", false}));
         QCOMPARE(a[4], (std::pair<std::string, bool>{"Paso Doble", true}));
         // Eine Wertung je Tanz (Handbook 1.8): es bleibt bei fünf Tänzen.
         QCOMPARE(t.runden[0].wertungen.size(), std::size_t(5));
@@ -301,6 +302,11 @@ private slots:
         QVERIFY(ausJson(nachJson(v), w));
         QCOMPARE(w.turniere[0].runden[0].solotaenze, (L{"Cha-Cha-Cha", "Rumba"}));
         QVERIFY(setzeSolotaenze(t, 0, {}, wdsf(), &f) && t.runden[0].solotaenze.empty());
+        QCOMPARE(effektiveTaenze(t, t.runden[0]), t.taenze); // ohne Solotänze wieder die Folge des Turniers
+        // Die Liste gilt für ein Kalenderjahr.
+        QCOMPARE(solotaenzeAusJahr(wdsf(), "2026-12-31"), 0);
+        QCOMPARE(solotaenzeAusJahr(wdsf(), "2027-01-01"), 2026);
+        QCOMPARE(solotaenzeAusJahr(wdsf(), ""), 0);
     }
 
     // Finale mit absoluter Wertung (AJS 3.0): Solotänze nach der Liste 2026, kein Gruppentanz danach.

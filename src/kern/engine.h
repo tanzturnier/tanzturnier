@@ -185,6 +185,11 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
 // (daher `regeln`). Fehlt eine Angabe, gilt das Kernverhalten; nur
 // `sonderfaelle` heißt fehlend „keine“. Jeder Grund nennt den Feldpfad.
 std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln);
+// Geltung der absoluten Wertung (regeln.ajs.geltung, ohne Ermessen), die für alle Turnierformen
+// dieses Ablaufs gilt; mit `runde` nur, wenn sie diesen Rundentyp nennt. Gilt der Ablauf auch für
+// nicht genannte Turnierformen oder gibt es keine solche Geltung: nullptr.
+const AjsGeltung *ajsGeltungDesAblaufs(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln,
+                                       const std::string &runde = {});
 // Leer = das Turnier kann nach seinem Ablauf beginnen; sonst eine Meldung mit
 // den Sperrgründen (für weiterHindernis und legeErsteRundeAn).
 std::string ablaufsperre(const Turnier &t, const Regelwerk &regeln);
