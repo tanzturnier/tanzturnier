@@ -139,6 +139,10 @@ private slots:
                           + satz(". Begründung: %1", "krank")),
                  QStringLiteral("Decision of Chairperson Kim Muster (TSO D 8): Substitute adjudicator F Alex Probe for C Robin Test "
                                 "from the next round. Reason: krank"));
+        QCOMPARE(kernText(satz("Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4", "TSO D 8.2", "D 6.2", "Kim Muster",
+                               satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", "F Alex Probe", "C Robin Test"))),
+                 QStringLiteral("Appointment after the start of the competition (TSO D 8.2), no Chairperson named (D 6.2). Substitution decided by Kim Muster: "
+                                "Substitute adjudicator F Alex Probe for C Robin Test from the next round"));
         // Wertungsrichtergruppe der AJS, keine Startgruppe; Dezimalzeichen.
         QCOMPARE(kernText(satz("Gruppe %1: %2", "TQ+PS", "A C E")), QStringLiteral("Group TQ+PS: A C E"));
         QCOMPARE(kernText(satz("Toleranz: %1", "1,5")), QStringLiteral("Tolerance: 1.5"));

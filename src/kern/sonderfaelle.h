@@ -155,12 +155,16 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int anzahlVorher, int aus
 // - vor Turnierbeginn: ja, der Turnierleiter setzt ihn ein (D 4.4);
 // - nach Beginn: kein Austausch (D 8.2); einen Ersatz setzt nur die
 //   Chairperson ein (D 6.2), ihre Entscheidung kommt mit Begründung in den
-//   Turnierbericht (D 6.1, C 16.3.2); ohne benannte Chairperson gesperrt.
+//   Turnierbericht (D 6.1, C 16.3.2);
+// - ohne benannte Chairperson: möglich mit Warnung. Wer dann entscheidet, sagt
+//   Teil D nicht. Pflicht sind die Angabe, wer entschieden hat, und eine
+//   Begründung (geändert 2026-12-29, vorher gesperrt).
+// Gilt auch, wenn der Ersetzte nicht ausgefallen ist (Tausch).
 // Gilt in TSO 2026 und 2027 gleich (Ziffern wortgleich, siehe annahmen.h).
-enum class Ersatzregel { TurnierleiterDarf, NurDurchChairperson, Gesperrt };
+enum class Ersatzregel { TurnierleiterDarf, NurDurchChairperson, OhneChairperson };
 struct Ersatzpruefung {
-    Ersatzregel regel = Ersatzregel::Gesperrt;
-    std::string text; // Erklärung mit Fundstelle
+    Ersatzregel regel = Ersatzregel::OhneChairperson;
+    std::string text; // Erklärung bzw. Warnung mit Fundstelle
 };
 Ersatzpruefung pruefeWertungsrichterErsatz(bool turnierBegonnen, bool chairpersonBenannt,
                                            const Regelwerk &regeln);

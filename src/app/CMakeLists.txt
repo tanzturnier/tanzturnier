@@ -120,6 +120,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     eingabetabelle.cpp
     startgeld.h
     startgeld.cpp
+    startgeldzuweisung.h
+    startgeldzuweisung.cpp
     exportdialoge.h
     exportdialoge.cpp
     exporthochladen.cpp
@@ -321,6 +323,12 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Startgelder festlegen: Filter, Vormerken, Rückfragen, Sperren, Zurücknehmen.
+    add_executable(tst_startgeldzuweisung tst_startgeldzuweisung.cpp startgeldzuweisung.h startgeldzuweisung.cpp)
+    target_include_directories(tst_startgeldzuweisung PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_startgeldzuweisung PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_startgeldzuweisung COMMAND tst_startgeldzuweisung)
+    set_tests_properties(tst_startgeldzuweisung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Automatischer Webseiten-Export: zurückgenommenes Ergebnis, geöffnete Kopie.
     add_executable(tst_liveexport tst_liveexport.cpp liveexport.h liveexport.cpp)
     target_include_directories(tst_liveexport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

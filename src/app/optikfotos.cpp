@@ -137,6 +137,7 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
         {QStringLiteral("Videoausgabe"), "15-video"},        {QStringLiteral("Kurzanleitung"), "16-kurzanleitung"},
         {QStringLiteral("Tastenkürzel"), "17-tastenkuerzel"}, {QStringLiteral("Über Tanzturnier"), "18-ueber"},
         {QStringLiteral("Bereitstellung im Netz"), "19-netz-bereitstellen"}, {QStringLiteral("im Netz suchen"), "20-netz-suchen"},
+        {QStringLiteral("Startgelder festlegen"), "22-startgelder-festlegen"},
     };
     for (const auto &[text, name] : menuepunkte) {
         QAction *aktion = nullptr;
