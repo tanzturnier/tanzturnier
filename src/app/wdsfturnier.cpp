@@ -1,5 +1,7 @@
 #include "wdsfturnier.h"
 
+#include "importbericht.h"
+
 #include "abgleich/personenabgleich.h"
 
 #include "anzeigenamen.h"
@@ -32,7 +34,8 @@ namespace tz {
 QString wdsfErgebnisText(const WdsfImportbericht &b)
 {
     if (b.runden == 0)
-        return WdsfTurnierDialog::tr("Ergebnisse: keine Runde übernommen.");
+        return b.ohneErgebnisse > 0 && b.ohneErgebnisse >= b.turniere ? WdsfTurnierDialog::tr("Ergebnisse: Die WDSF führt noch keine.")
+                                                                      : WdsfTurnierDialog::tr("Ergebnisse: keine Runde übernommen.");
     QString text = WdsfTurnierDialog::tr("Ergebnisse: %n Runde(n) mit Wertungen übernommen.", nullptr, b.runden);
     if (b.rundenRoh > 0)
         text += QLatin1Char(' ') + WdsfTurnierDialog::tr("%n davon weichen vom Rundenplan des Regelwerks ab.", nullptr, b.rundenRoh);
@@ -72,26 +75,7 @@ QString wdsfUebernahmeText(const WdsfImportbericht &b, const WdsfUebernahme &was
 
 void zeigeWdsfBericht(QWidget *eltern, const QString &titel, const QString &zusammenfassung, const QStringList &hinweise)
 {
-    if (hinweise.isEmpty()) {
-        Systemmeldung::information(eltern, titel, zusammenfassung);
-        return;
-    }
-    QDialog d(eltern);
-    d.setWindowTitle(titel);
-    auto *layout = new QVBoxLayout(&d);
-    auto *kopf = new QLabel(zusammenfassung, &d);
-    kopf->setWordWrap(true);
-    layout->addWidget(kopf);
-    layout->addWidget(new QLabel(WdsfTurnierDialog::tr("Hinweise (%1):").arg(hinweise.size()), &d));
-    auto *feld = new QPlainTextEdit(hinweise.join(QStringLiteral("\n\n")), &d);
-    feld->setReadOnly(true);
-    feld->setMinimumSize(560, 220);
-    layout->addWidget(feld, 1);
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok, &d);
-    QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
-    layout->addWidget(knoepfe);
-    d.resize(640, 420);
-    d.exec();
+    zeigeImportbericht(eltern, titel, zusammenfassung, punkteAusHinweisen(hinweise));
 }
 
 WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern, bool nurOffizielle)

@@ -32,6 +32,7 @@
 #include "esvtypen.h"
 
 #include <QDate>
+#include <QElapsedTimer>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QObject>
@@ -137,6 +138,12 @@ public:
     void abbrechen();
     int wartend() const { return static_cast<int>(m_schlange.size()) + (m_laufend ? 1 : 0); }
 
+    // Für die Anzeige beim Warten. Abgebrochen wird eine Anfrage, wenn `frist` ms lang kein Byte kommt.
+    int frist() const { return m_frist; }
+    void setzeFrist(int ms) { m_frist = ms; } // für Tests; gilt ab der nächsten Anfrage
+    qint64 stille() const { return m_laufend ? m_still.elapsed() : 0; } // ms seit dem Start oder dem letzten Byte
+    qint64 empfangen() const { return m_laufend ? m_empfangen : 0; }    // Bytes der laufenden Antwort
+
     // Nimmt die ESV Zugangsdaten und Kennschlüssel an? Antwort als Satz.
     void pruefeVerbindung(std::function<void(bool ok, const QString &text)> antwort);
 
@@ -210,6 +217,9 @@ private:
     QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion, m_kennung;
     std::deque<Auftrag> m_schlange;
     QPointer<QNetworkReply> m_laufend;
+    int m_frist = 60000; // Startlisten großer Veranstaltungen brauchen Zeit
+    QElapsedTimer m_still;
+    qint64 m_empfangen = 0;
 };
 
 } // namespace tz

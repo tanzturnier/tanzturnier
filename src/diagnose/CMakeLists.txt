@@ -15,7 +15,7 @@ add_library(diagnose STATIC zip.h zip.cpp versiegelung.h versiegelung.cpp berich
     verbindungsbefund.h verbindungsbefund.cpp)
 target_link_libraries(diagnose PUBLIC flugschreiber Qt6::Core Qt6::Network PRIVATE OpenSSL::Crypto)
 if(WIN32)
-    target_link_libraries(diagnose PRIVATE dbghelp)
+    target_link_libraries(diagnose PRIVATE dbghelp wevtapi)
 endif()
 
 # Der öffentliche Schlüssel steht im Quelltext, der private nur beim Entwickler.

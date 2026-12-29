@@ -12,6 +12,7 @@
 #include "kern/doppelstart.h"
 #include "systemmeldung.h"
 
+#include <QApplication>
 #include <QDateTime>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -19,6 +20,7 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileDialog>
+#include <QFontMetrics>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -1566,6 +1568,12 @@ void StarterSeite::fuelleListe()
 {
     m_fuellt = true;
     const Veranstaltung &v = *m_k.v;
+    // Mindestens Platz für vier Ziffern; auf dem Mac waren schon dreistellige Nummern abgeschnitten („1…“).
+    // Beide Schriften, weil Listen dort eine kleinere haben können als die übrige Oberfläche.
+    const QString vierstellig = QStringLiteral("0000");
+    const int ziffern = std::max(m_liste->fontMetrics().horizontalAdvance(vierstellig),
+                                 QFontMetrics(QApplication::font()).horizontalAdvance(vierstellig));
+    m_liste->horizontalHeaderItem(0)->setSizeHint(QSize(ziffern + 16, 0));
     m_liste->setRowCount(static_cast<int>(v.starter.size()));
     int auswahl = -1;
     for (int z = 0; z < m_liste->rowCount(); ++z) {
