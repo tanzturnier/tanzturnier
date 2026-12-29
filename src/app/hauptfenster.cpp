@@ -3234,6 +3234,12 @@ bool Hauptfenster::speichernUnter()
         pfad = ordner::freierPfadFuer(ziel.absolutePath(), ziel.completeBaseName());
         QDir().mkpath(QFileInfo(pfad).absolutePath()); // scheitert es, meldet das Speichern den Fehler
     }
+    // Anstehendes gehört noch der bisherigen Veranstaltung; die Kopie schreibt nicht mehr in deren Ordner.
+    bool warFeed = false;
+    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
+        f->schliesseAb();
+        warFeed |= ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie).an;
+    }
     m_pfad = pfad;
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
@@ -3244,10 +3250,14 @@ bool Hauptfenster::speichernUnter()
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
     const bool ok = speichern();
     zeigeWebStand();
-    if (ok && warLive)
-        statusBar()->showMessage(tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
-                                    "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten."),
-                                 15000);
+    QStringList hinweise;
+    if (warLive)
+        hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
+                       "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.");
+    if (warFeed)
+        hinweise << tr("Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.");
+    if (ok && !hinweise.isEmpty())
+        statusBar()->showMessage(hinweise.join(u' '), 15000);
     return ok;
 }
 

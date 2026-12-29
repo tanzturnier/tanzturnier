@@ -40,6 +40,7 @@ public:
 
     bool ausloesen(); // sofort; false: aus oder Kopie
     void aenderung(); // nach kurzer Ruhe
+    void vonVorn() { m_ziel.clear(); } // beim nächsten Mal alles schreiben, der Ordner kann geleert sein
     void schliesseAb(int ms = 5000);
     bool untaetig() const { return !m_laeuft && !m_nochmal && !m_takt.isActive(); }
 

@@ -5,10 +5,11 @@
 // feedDokumente() liest nur das Modell und kennt weder Versionen noch Dateien;
 // die führt feedstand.h. Gleiches Modell, gleiche Dokumente.
 //
-// Freigabe nach kern/freigabe.h, wie bei den Webseiten. Was in einer offenen
-// Runde geschieht (Wertungen, Disqualifikation, Stichrunde nach dem Finale),
-// ändert an den öffentlichen Dokumenten kein Zeichen. Sonst verriete schon die
-// neue Version, dass etwas feststeht.
+// Freigabe nach kern/freigabe.h, wie bei den Webseiten. Was sich in einer
+// offenen Runde ergibt (Wertungen, Disqualifikation, Stichrunde nach dem
+// Finale), ändert an den öffentlichen Dokumenten kein Zeichen. Sonst verriete
+// schon die neue Version, dass etwas feststeht. Eine neue Fassung bringen nur
+// Änderungen am Feld: Rückzug (heats), Kreuzvorgabe (advance), Anwesenheit.
 //
 // Nicht enthalten: Geburtsdaten, Verbandsnummern, Begründungen von Ausfällen,
 // Namen der Wertungsrichter.

@@ -100,10 +100,13 @@ bool FeedAusgabe::sichereZaehler(QString *fehler)
 
 void FeedAusgabe::aenderung()
 {
-    if (ladeFeedEinstellung(m_v, m_zugang).an && !andereDatei())
+    if (ladeFeedEinstellung(m_v, m_zugang).an && !andereDatei()) {
         m_takt.start(); // beginnt bei jeder Änderung neu
-    else
+    } else {
         m_takt.stop();
+        m_neuversuch.stop();
+        vonVorn();
+    }
 }
 
 bool FeedAusgabe::ausloesen()

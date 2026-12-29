@@ -127,7 +127,7 @@ bool hatBegonnen(const Runde &r)
 class Schreiber {
 public:
     Schreiber(const Veranstaltung &v, const Turnier &t, const FeedOptionen &o)
-        : v_(v), t_(t), o_(o), regeln_(regelnDesTurniers(v, t)), regie_(o.zugang == FeedZugang::Regie), frei_(freigabestand(t))
+        : v_(v), t_(t), o_(o), regeln_(regelnDesTurniers(v, t)), regie_(o.zugang == FeedZugang::Regie), partner_(partnerturniere(v, t)), frei_(freigabestandNachAbschluss(t))
     {
         // Der Regie steht das Ergebnis zu, sobald es feststeht, auch über eine Stichrunde hinaus.
         vorab_ = regie_ && !frei_.ergebnisFertig && !t.runden.empty() && endergebnisSteht(t);
@@ -142,7 +142,7 @@ public:
     std::vector<FeedDokument> dokumente() const
     {
         std::vector<FeedDokument> l{startliste()};
-        const bool formation = std::any_of(t_.runden.begin(), t_.runden.end(), [](const Runde &r) { return r.einzelvortrag || !r.wrGruppen.empty() || !r.gebiete.empty(); })
+        const bool formation = std::any_of(t_.runden.begin(), t_.runden.end(), [](const Runde &r) { return !r.wrGruppen.empty() || !r.gebiete.empty(); })
             || starterartDesTurniers(t_, regeln_) == StarterArt::Team;
         if (formation || t_.runden.empty())
             return l;
@@ -157,22 +157,24 @@ public:
     }
 
 private:
+    static QString titel(const Turnier &t)
+    {
+        return t.titel.empty() ? QStringList{q(t.startgruppe), q(t.startklasse), q(t.turnierart)}.join(u' ').simplified() : q(t.titel);
+    }
+
     FeedDokument dokument(const char *art, const QString &zusatz, const QString &status) const
     {
         FeedDokument d;
         d.art = QLatin1String(art);
         d.kennung = QStringLiteral("t%1").arg(t_.id) + zusatz;
         d.status = status;
-        QString titel = q(t_.titel);
-        if (titel.isEmpty())
-            titel = QStringList{q(t_.startgruppe), q(t_.startklasse), q(t_.turnierart)}.join(u' ').simplified();
-        QJsonObject turnier{{"title", titel}};
+        QJsonObject turnier{{"title", titel(t_)}};
         const std::string en = englischerBegriff(t_.turnierart);
         setze(turnier, "category", q(en.empty() ? t_.turnierart : en));
         setze(turnier, "date", q(t_.datum));
         QJsonArray mit;
-        for (const Turnier *p : partnerturniere(v_, t_))
-            mit.append(q(p->titel));
+        for (const Turnier *p : partner_)
+            mit.append(QJsonObject{{"code", QStringLiteral("t%1").arg(p->id)}, {"title", titel(*p)}});
         if (!mit.isEmpty())
             turnier["combinedWith"] = mit;
         d.inhalt["competition"] = turnier;
@@ -182,7 +184,14 @@ private:
 
     QJsonObject zeile(int nr, int stelle) const
     {
-        return {{"number", nr}, {"sort", stelle}, {"entry", starterAngaben(starterMitNummer(v_, t_, nr))}};
+        QJsonObject o{{"number", nr}, {"sort", stelle}, {"entry", starterAngaben(starterMitNummer(v_, t_, nr))}};
+        if (partner_.empty())
+            return o;
+        // Gemeinsam getanzt: Aus welchem Turnier kommt das Paar?
+        for (const Meldung &m : t_.meldungen)
+            if (m.startnummer == nr)
+                o["origin"] = QStringLiteral("t%1").arg(m.ursprungTurnierId ? m.ursprungTurnierId : t_.id);
+        return o;
     }
 
     FeedDokument startliste() const
@@ -425,6 +434,12 @@ private:
                                   frei_.ergebnisFertig ? QStringLiteral("official")
                                   : vorab_             ? QStringLiteral("unofficial")
                                                        : QStringLiteral("live"));
+        // Plätze je Ursprungsturnier wie auf den Webseiten erst mit dem Endergebnis.
+        std::map<int, Platzbereich> eigene;
+        if (!partner_.empty() && (frei_.ergebnisFertig || vorab_))
+            for (const Teilergebnis &te : teilergebnisse(v_, t_, stand_))
+                for (const Teilzeile &z : te.zeilen)
+                    eigene[z.startnummer] = z.turnier;
         QJsonArray a;
         for (const Ergebniszeile &z : stand_.zeilen) {
             QJsonObject o = zeile(z.startnummer, static_cast<int>(a.size()) + 1);
@@ -432,6 +447,10 @@ private:
                 o["competing"] = true;
             } else {
                 setzePlatz(o, z.platz);
+                if (const auto it = eigene.find(z.startnummer); it != eigene.end() && !it->second.ohnePlatz()) {
+                    o["originRank"] = it->second.von;
+                    o["originRankTo"] = it->second.bis;
+                }
                 if (z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t_.runden.size())) {
                     o["lastRound"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(z.letzteRunde + 1);
                     if (const char *irm = ausfall(t_.runden[static_cast<std::size_t>(z.letzteRunde)], z.startnummer))
@@ -451,6 +470,7 @@ private:
     const FeedOptionen &o_;
     const Regelwerk &regeln_;
     const bool regie_;
+    const std::vector<const Turnier *> partner_; // im führenden mitgetanzte Turniere
     const Freigabestand frei_; // was die Öffentlichkeit wissen darf
     bool vorab_ = false;       // Endergebnis steht, ist aber noch nicht frei (nur Regie)
     int offen_ = -1;           // erste offene Runde in stand_

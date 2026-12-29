@@ -4,6 +4,7 @@
 // öffentlichen Dateien dürfen nichts verraten, auch nicht über die Version.
 #include "feed/feedstand.h"
 
+#include "kern/kombiniert.h"
 #include "kern/stichrunde.h"
 #include "testregelwerk.h"
 
@@ -222,6 +223,9 @@ private slots:
     void hoffnungsrunde();
     void ausfaelleOhneGrund();
     void ohneEinzelwertungen();
+    void nurAusdruecklichAbgeschlossen();
+    void vortragAllein();
+    void gemeinsamGetanzt();
     void wasStufeEinsNichtKann();
     void zustandUndNeuanfang();
     void schreiben();
@@ -431,6 +435,78 @@ void TstFeed::ohneEinzelwertungen()
     QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
 }
 
+// Ohne geführten Ablauf gilt anderswo die letzte Wertung als Abschluss. Hier nicht.
+void TstFeed::nurAusdruecklichAbgeschlossen()
+{
+    Veranstaltung v = veranstaltung(8);
+    Turnier &t = v.turniere[0];
+    t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 3), runde(Rundenart::Endrunde, {4, 5}, 0), runde(Rundenart::Endrunde, {1, 2, 3}, 0)};
+    werte(t.runden[0], kVorWalzer, kVorTango);
+    t.runden[1].plaetze.ab = 4;
+    t.runden[2].wertungen[0][0][0] = t.runden[1].wertungen[0][0][0] = 1;
+    QVERIFY(t.ablauf.zustand == Ablaufzustand::Unbestimmt);
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    QCOMPARE(e.kopf("t7.r3.round"), u"live 1"_s);
+    werte(t.runden[2], {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}});
+    QVERIFY(e.hole(v).isEmpty());
+    werte(t.runden[1], {{1, 1, 1}, {2, 2, 2}}, {{1, 1, 1}, {2, 2, 2}});
+    QVERIFY(e.hole(v).isEmpty());
+    schliesseTurnierAb(t, "2027-03-13T18:30");
+    QCOMPARE(e.hole(v), (QStringList{"t7.r2.round", "t7.r3.round", "t7.ranking"}));
+    QCOMPARE(e.zeilen("t7.ranking").mid(0, 5), (QStringList{"1:1-1", "2:2-2", "3:3-3", "4:4-4", "5:5-5"}));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+// Solo mit Vortrag: tanzt allein wie eine Formation, wird aber gewertet wie ein Paar.
+void TstFeed::vortragAllein()
+{
+    Veranstaltung v = veranstaltung(3);
+    for (Starter &s : v.starter)
+        s.art = StarterArt::Einzel;
+    Turnier &t = v.turniere[0];
+    t.turnierart = "JMC";
+    t.runden = {runde(Rundenart::Endrunde, {1, 2, 3}, 0)};
+    t.runden[0].einzelvortrag = true;
+    werte(t.runden[0], {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}});
+    schliesseTurnierAb(t, "2027-03-13T18:30");
+    Empfaenger e(FeedZugang::Oeffentlich);
+    QCOMPARE(e.hole(v), (QStringList{"t7.entries", "t7.r1.round", "t7.ranking"}));
+    QCOMPARE(e.zeilen("t7.ranking"), (QStringList{"1:1-1", "2:2-2", "3:3-3"}));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+// Zwei Turniere, eine Fläche: gemeinsame Plätze, dazu der Platz im eigenen Turnier.
+void TstFeed::gemeinsamGetanzt()
+{
+    Veranstaltung v = veranstaltung(3);
+    v.turniere.push_back(v.turniere[0]);
+    v.turniere[1].id = 9;
+    v.turniere[1].titel.clear();
+    v.turniere[1].startgruppe = "Hgr. II";
+    v.turniere[1].startklasse = "C";
+    v.turniere[0].meldungen.resize(1);
+    v.turniere[1].meldungen.erase(v.turniere[1].meldungen.begin());
+    const std::string f = kombiniere(v, 7, 9, "Verband", "2027-03-01");
+    QVERIFY2(f.empty(), f.c_str());
+    Turnier &t = v.turniere[0];
+    t.runden = {runde(Rundenart::Endrunde, {1, 2, 3}, 0)};
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    werte(t.runden[0], {{2, 2, 2}, {1, 1, 1}, {3, 3, 3}}, {{2, 2, 2}, {1, 1, 1}, {3, 3, 3}});
+    Empfaenger e(FeedZugang::Oeffentlich);
+    QCOMPARE(e.hole(v), (QStringList{"t7.entries", "t7.r1.round", "t7.ranking"}));
+    QVERIFY(!e.dateien.at(u"t7.ranking.json"_s).contains("originRank"));
+    QCOMPARE(e.dok("t7.entries")["competition"].toObject()["combinedWith"].toArray(),
+             (QJsonArray{QJsonObject{{"code", "t9"}, {"title", "Hgr. II C Standard"}}}));
+    schliesseTurnierAb(t, "2027-03-13T18:30");
+    e.hole(v);
+    QStringList l;
+    for (const auto &w : e.dok("t7.ranking")["results"].toArray())
+        l << QStringLiteral("%1 %2 %3 %4").arg(w.toObject()["number"].toInt()).arg(w.toObject()["rank"].toInt()).arg(w.toObject()["origin"].toString()).arg(w.toObject()["originRank"].toInt());
+    QCOMPARE(l, (QStringList{"2 1 t9 1", "1 2 t7 1", "3 3 t9 2"}));
+    QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
 // Formation: nur die Startliste. Runde mit absoluter Wertung: kein Rundendokument.
 void TstFeed::wasStufeEinsNichtKann()
 {
@@ -440,6 +516,7 @@ void TstFeed::wasStufeEinsNichtKann()
     ajs.id = 9;
     formation.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
     formation.runden[0].einzelvortrag = true;
+    formation.wettbewerbsart = "Formation";
     ajs.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
     ajs.runden[0].verfahren = Wertungsverfahren::Ajs;
     formation.ablauf.zustand = ajs.ablauf.zustand = Ablaufzustand::Laeuft;
@@ -460,6 +537,7 @@ void TstFeed::zustandUndNeuanfang()
     QVERIFY(!FeedStand::lies({}));
     QVERIFY(!FeedStand::lies(s.alsJson().chopped(5)));
     QVERIFY(!FeedStand::lies(QByteArray(s.alsJson()).replace("\"version\":1", "\"version\":0")));
+    QVERIFY(!FeedStand::lies(QByteArray(s.alsJson()).replace("t7", "../t7"))); // wird zum Dateinamen
 }
 
 void TstFeed::schreiben()
@@ -499,13 +577,15 @@ void TstFeed::fremderOrdner()
 {
     const Veranstaltung v = veranstaltung(2);
     QTemporaryDir d;
-    const auto schreib = [&](FeedZugang z, const std::string &kennung) {
+    QString ziel = d.path();
+    const auto schreib = [&](FeedZugang z, const std::string &kennung, bool aufraeumen = false) {
         Veranstaltung x = v;
         x.kennung = kennung;
         FeedOptionen o;
         o.zugang = z;
         FeedPlan p = FeedStand::neu().fuehreFort(x, z, feedDokumente(x, o), QDateTime::currentDateTime());
-        p.zielordner = d.path();
+        p.zielordner = ziel;
+        p.aufraeumen = aufraeumen;
         return schreibeFeed(p);
     };
     QVERIFY(schreib(FeedZugang::Regie, "a").ok);
@@ -516,6 +596,38 @@ void TstFeed::fremderOrdner()
     QVERIFY(f.open(QIODevice::WriteOnly) && f.write("{}") == 2);
     f.close();
     QVERIFY(!schreib(FeedZugang::Regie, "a").ok);
+    // Ohne Verzeichnis: eigene Dateien werden ersetzt, fremde nicht.
+    QVERIFY(f.remove());
+    QVERIFY(!schreib(FeedZugang::Regie, "b").ok);
+    QVERIFY(schreib(FeedZugang::Regie, "a").ok);
+
+    // Nie ineinander, auch bei verschiedenen Veranstaltungen und über einen Verweis.
+    ziel = d.filePath(QStringLiteral("web"));
+    QVERIFY(!schreib(FeedZugang::Oeffentlich, "a").ok);
+    QTemporaryDir e;
+    ziel = e.filePath(QStringLiteral("web"));
+    QVERIFY(schreib(FeedZugang::Oeffentlich, "a", true).ok);
+    ziel = e.filePath(QStringLiteral("web/tief/regie"));
+    QVERIFY(!schreib(FeedZugang::Regie, "b").ok && !QFile::exists(ziel + QStringLiteral("/index.json")));
+    QVERIFY(QDir().mkpath(e.filePath(QStringLiteral("web/sub"))));
+    ziel = e.filePath(QStringLiteral("verweis"));
+    if (QFile::link(e.filePath(QStringLiteral("web/sub")), ziel) && QFileInfo(ziel).isDir())
+        QVERIFY(!schreib(FeedZugang::Regie, "a").ok);
+    ziel = e.filePath(QStringLiteral("neu/regie"));
+    QVERIFY(schreib(FeedZugang::Regie, "a", true).ok);
+    ziel = e.filePath(QStringLiteral("neu"));
+    QVERIFY(!schreib(FeedZugang::Oeffentlich, "a", true).ok);
+
+    // Ein Verweis statt der Datei: das Ziel bleibt unberührt.
+    QTemporaryDir g;
+    ziel = g.filePath(QStringLiteral("x"));
+    QVERIFY(QDir().mkpath(ziel));
+    QFile w(g.filePath(QStringLiteral("wichtig.txt")));
+    QVERIFY(w.open(QIODevice::WriteOnly) && w.write("{\"event\":\"a\"}") > 0);
+    w.close();
+    const qint64 groesse = w.size();
+    if (QFile::link(w.fileName(), ziel + QStringLiteral("/t7.entries.json")) && QFileInfo(ziel + QStringLiteral("/t7.entries.json")).isSymLink())
+        QVERIFY(!schreib(FeedZugang::Oeffentlich, "a").ok && QFileInfo(w.fileName()).size() == groesse);
 }
 
 // Der Prüfer selbst: lässt er Falsches durch, sind die Tests oben wertlos.

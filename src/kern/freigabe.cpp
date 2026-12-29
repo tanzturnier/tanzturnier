@@ -10,10 +10,10 @@
 
 namespace tz {
 
-Freigabestand freigabestand(const Turnier &t, bool erstNachAbschluss)
+static Freigabestand stand(const Turnier &t, bool erstNachAbschluss, Turnierzustand zustand)
 {
     Freigabestand s;
-    s.zustand = turnierstand(t).zustand;
+    s.zustand = zustand;
     if (t.runden.empty())
         return s;
     s.wartetAufAbschluss = erstNachAbschluss && s.zustand != Turnierzustand::Abgeschlossen;
@@ -27,6 +27,15 @@ Freigabestand freigabestand(const Turnier &t, bool erstNachAbschluss)
             --s.laufend;
     }
     return s;
+}
+
+Freigabestand freigabestand(const Turnier &t, bool erstNachAbschluss) { return stand(t, erstNachAbschluss, turnierstand(t).zustand); }
+
+Freigabestand freigabestandNachAbschluss(const Turnier &t)
+{
+    const Turnierzustand z = turnierstand(t).zustand;
+    const bool nurGewertet = z == Turnierzustand::Abgeschlossen && t.ablauf.zustand != Ablaufzustand::Abgeschlossen;
+    return stand(t, true, nurGewertet ? Turnierzustand::Laeuft : z);
 }
 
 bool rundeEntschieden(const Turnier &t, const Freigabestand &s, int ri)

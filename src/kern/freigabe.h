@@ -28,6 +28,10 @@ struct Freigabestand {
 
 // `erstNachAbschluss` false: Endergebnis schon mit der ausgewerteten Endrunde.
 Freigabestand freigabestand(const Turnier &t, bool erstNachAbschluss = true);
+// Wie freigabestand(t), aber abgeschlossen ist nur, was jemand mit „Turnier abschließen“
+// beendet hat. Ohne geführten Ablauf (freie Seiten, alte Dateien) gilt sonst schon die
+// letzte Endrundenwertung als Abschluss.
+Freigabestand freigabestandNachAbschluss(const Turnier &t);
 
 // Ist die Runde `ri` entschieden, dürfen ihre Kreuze also hinaus?
 bool rundeEntschieden(const Turnier &t, const Freigabestand &s, int ri);

@@ -253,6 +253,11 @@
                   "DSQ"
                 ],
                 "description": "Did not start, did not finish, disqualified. Reasons are never given."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
               }
             }
           }
@@ -492,6 +497,11 @@
                   "minimum": 1
                 },
                 "description": "Skating: place in each dance; ties share the mean."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
               }
             }
           }
@@ -612,6 +622,21 @@
                   "DSQ"
                 ],
                 "description": "Did not start, did not finish, disqualified. Reasons are never given."
+              },
+              "origin": {
+                "type": "string",
+                "pattern": "^t[0-9]+$",
+                "description": "Joint competitions only: competition this entry belongs to (this one or one of combinedWith)."
+              },
+              "originRank": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Joint competitions only, with the final result: place within origin."
+              },
+              "originRankTo": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Last place of a shared range within origin."
               }
             }
           }
@@ -638,9 +663,22 @@
         "combinedWith": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "object",
+            "required": [
+              "code",
+              "title"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^t[0-9]+$"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
           },
-          "description": "Competitions danced together with this one; ranks are the joint ranks."
+          "description": "Competitions danced together with this one. They have no documents of their own; rank is the joint rank, see origin and originRank."
         }
       }
     },

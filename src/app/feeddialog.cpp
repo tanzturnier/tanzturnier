@@ -45,7 +45,7 @@ FeedDialog::FeedDialog(const Veranstaltung &v, const QString &datei, FeedAusgabe
     setWindowTitle(tr("Ergebnisdaten für Grafik und Medien"));
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel "
-                              "für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation und Startnummer."),
+                              "für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund."),
                            this);
     was->setWordWrap(true);
     layout->addWidget(was);
@@ -159,9 +159,10 @@ QString FeedDialog::mangel(QLineEdit **feld) const
         if (const QString x = feedOrdnerBelegt(o, kennung, feedZugangName(t->zugang)); !x.isEmpty())
             return kernText(x);
     }
-    // Auch bei ausgeschaltetem öffentlichen Zugang: Sein Ordner ist vielleicht noch freigegeben.
+    // Auch wenn einer der beiden aus ist: Der öffentliche Ordner ist vielleicht noch
+    // freigegeben, im Ordner der Regie liegen vielleicht noch Dateien.
     const QString offen = m_oeffentlich.ordner->text().trimmed(), regie = m_regie.ordner->text().trimmed();
-    if (m_regie.an->isChecked() && !offen.isEmpty()) {
+    if ((m_regie.an->isChecked() || m_oeffentlich.an->isChecked()) && !offen.isEmpty() && !regie.isEmpty()) {
         const QString a = vergleichspfad(offen), b = vergleichspfad(regie);
         if (a.startsWith(b) || b.startsWith(a))
             return tr("Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis "
@@ -182,6 +183,7 @@ void FeedDialog::accept()
     for (const Teil *t : {&m_oeffentlich, &m_regie}) {
         speichereFeedEinstellung(m_v, t->zugang,
                                  {t->an->isChecked(), QDir::fromNativeSeparators(t->ordner->text().trimmed()), m_einzelwertungen->isChecked()}, m_datei);
+        t->ausgabe->vonVorn();
         if (t->an->isChecked())
             t->ausgabe->ausloesen();
         else

@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -24,6 +25,53 @@ QJsonObject liesObjekt(const QString &pfad)
 {
     QFile f(pfad);
     return f.size() < 16 * 1024 * 1024 && f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+// Dateien, die dieses Programm in einen Ergebnisordner schreibt.
+bool istDokumentdatei(const QString &name)
+{
+    static const QRegularExpression muster(QStringLiteral("^t\\d+(\\.[rs]\\d+)?\\.(entries|round|ranking)\\.json$"));
+    return muster.match(name).hasMatch();
+}
+
+// Liegen in diesem Ordner Daten des anderen Zugangs, gleich welcher Veranstaltung?
+bool andererZugang(const QString &ordner, const QString &zugang)
+{
+    const QString pfad = QDir(ordner).filePath(QLatin1String(kFeedIndex));
+    if (!QFile::exists(pfad))
+        return false;
+    const QJsonObject o = liesObjekt(pfad);
+    return o.contains("stream") && o.contains("documents") && o["access"].toString() != zugang;
+}
+
+// Ordner über `ordner` mit Daten des anderen Zugangs; leer = keiner. Verweise sind aufgelöst.
+QString andererDarueber(const QString &ordner, const QString &zugang)
+{
+    QDir d(QDir::cleanPath(QDir(ordner).absolutePath()));
+    while (!d.exists() && !d.isRoot())
+        d = QDir(QFileInfo(d.path()).path());
+    const QString da = d.canonicalPath();
+    d = QDir(da);
+    if (da != QFileInfo(ordner).canonicalFilePath() && andererZugang(da, zugang))
+        return da; // den Ordner selbst gibt es noch nicht
+    while (!d.isRoot() && d.cdUp())
+        if (andererZugang(d.path(), zugang))
+            return d.path();
+    return {};
+}
+
+// Dasselbe darunter, begrenzt: Wer ein ganzes Laufwerk wählt, soll nicht warten.
+QString andererDarunter(const QString &ordner, const QString &zugang)
+{
+    QStringList offen{ordner};
+    for (int i = 0; i < offen.size() && i < 500; ++i) {
+        if (i > 0 && andererZugang(offen[i], zugang))
+            return offen[i];
+        const QDir d(offen[i]);
+        for (const QString &x : d.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks))
+            offen << d.filePath(x);
+    }
+    return {};
 }
 
 } // namespace
@@ -50,7 +98,8 @@ std::optional<FeedStand> FeedStand::lies(const QByteArray &json)
         const Eintrag e{x["version"].toInt(), x["pruefsumme"].toString().toLatin1(), x["erstellt"].toString(),
                         x["status"].toString(), x["art"].toString(), x["kennung"].toString()};
         // Ein halber Zähler ist schlimmer als keiner: Er vergäbe Versionen doppelt.
-        if (e.version < 1 || it.key() != e.kennung + u'.' + e.art)
+        // Der Name wird zum Dateinamen, darum nur, was dieses Programm selbst vergibt.
+        if (e.version < 1 || it.key() != e.kennung + u'.' + e.art || !istDokumentdatei(it.key() + QStringLiteral(".json")))
             return std::nullopt;
         s.m_eintraege[it.key()] = e;
     }
@@ -117,14 +166,25 @@ FeedPlan FeedStand::fuehreFort(const Veranstaltung &v, FeedZugang zugang, const 
     return plan;
 }
 
-QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, const QString &zugang)
+QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, const QString &zugang, bool auchDarunter)
 {
-    const QString pfad = QDir(ordner).filePath(QLatin1String(kFeedIndex));
-    if (!QFile::exists(pfad))
+    QString anderer = andererDarueber(ordner, zugang);
+    if (anderer.isEmpty() && auchDarunter)
+        anderer = andererDarunter(ordner, zugang);
+    if (!anderer.isEmpty())
+        return QSATZ("Öffentliche Daten und Vorabdaten für die Regie dürfen nicht ineinander liegen. Schon belegt: %1").arg(QDir::toNativeSeparators(anderer));
+    const QDir hier(ordner);
+    const QString pfad = hier.filePath(QLatin1String(kFeedIndex));
+    if (!QFile::exists(pfad)) {
+        // Ohne Verzeichnis (gelöscht, abgebrochen): eigene Dateien ja, fremde gleichen Namens nicht.
+        for (const QString &name : hier.entryList({QStringLiteral("t*.json")}, QDir::Files))
+            if (istDokumentdatei(name) && liesObjekt(hier.filePath(name))["event"].toString() != veranstaltung)
+                return QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
         return {};
+    }
     const QJsonObject o = liesObjekt(pfad);
     if (!o.contains("stream") || !o.contains("documents"))
-        return QSATZ("Im Ordner liegt schon eine fremde Datei index.json. Bitte einen eigenen Ordner wählen.");
+        return QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(QLatin1String(kFeedIndex));
     if (o["event"].toString() != veranstaltung)
         return QSATZ("Im Ordner liegen Ergebnisdaten einer anderen Veranstaltung. Bitte einen eigenen Ordner wählen.");
     if (o["access"].toString() != zugang)
@@ -142,12 +202,13 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
         erg.fehler = QSATZ("Der Ordner lässt sich nicht anlegen: %1").arg(QDir::toNativeSeparators(plan.zielordner));
         return erg;
     }
-    erg.fehler = feedOrdnerBelegt(plan.zielordner, plan.veranstaltung, plan.zugang);
+    erg.fehler = feedOrdnerBelegt(plan.zielordner, plan.veranstaltung, plan.zugang, plan.aufraeumen);
     if (!erg.fehler.isEmpty())
         return erg;
     const auto schreibe = [&](const QString &name, const QByteArray &inhalt) {
         QSaveFile f(ziel.filePath(name));
-        if (f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() && f.commit()) {
+        // Ein Verweis führte aus dem Ordner hinaus und überschriebe dort etwas.
+        if (!QFileInfo(ziel.filePath(name)).isSymLink() && f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() && f.commit()) {
             erg.dateien << name;
             return true;
         }
@@ -160,9 +221,8 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
     if (!plan.index.isEmpty() && !schreibe(QLatin1String(kFeedIndex), plan.index))
         return erg;
     if (plan.aufraeumen) {
-        static const QRegularExpression muster(QStringLiteral("^t\\d+(\\.[rs]\\d+)?\\.(entries|round|ranking)\\.json$"));
         for (const QString &name : ziel.entryList({QStringLiteral("t*.json")}, QDir::Files)) {
-            if (plan.behalten.contains(name) || !muster.match(name).hasMatch()
+            if (plan.behalten.contains(name) || !istDokumentdatei(name)
                 || liesObjekt(ziel.filePath(name))["event"].toString() != plan.veranstaltung)
                 continue;
             if (!QFile::remove(ziel.filePath(name))) {

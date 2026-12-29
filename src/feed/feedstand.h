@@ -64,8 +64,9 @@ private:
 };
 
 // Warum in diesen Ordner nicht geschrieben werden darf: Es liegen Daten einer
-// anderen Veranstaltung oder des anderen Zugangs darin. Leer = in Ordnung.
-QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, const QString &zugang);
+// anderen Veranstaltung darin oder des anderen Zugangs darin oder darüber, mit
+// `auchDarunter` auch in Unterordnern (liest viele Ordner). Leer = in Ordnung.
+QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, const QString &zugang, bool auchDarunter = true);
 
 // Schreibt die Dateien des Plans, jede atomar, den Index zuletzt und nur, wenn
 // alles davor gelungen ist.

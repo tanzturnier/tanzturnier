@@ -32,9 +32,9 @@ An einer echten Sendergrafik ist nichts davon erprobt, auch nicht, ob sie leere 
 
 ## Bedienung
 
-„Datei → Ergebnisdaten für Grafik und Medien …“ öffnet den Dialog. Er hat je einen Schalter und einen Ordner für die öffentlichen Daten und für die Regie, beides ab Werk aus. Die Einstellung gilt für die Veranstaltung auf diesem Rechner. Der Dialog lehnt es ab, wenn einer der beiden Ordner im anderen liegt, wenn im Ordner die Daten einer anderen Veranstaltung oder des anderen Zugangs stehen oder wenn dort eine fremde `index.json` liegt.
+„Datei → Ergebnisdaten für Grafik und Medien …“ öffnet den Dialog. Er hat je einen Schalter und einen Ordner für die öffentlichen Daten und für die Regie, beides ab Werk aus. Die Einstellung gilt für die Veranstaltung auf diesem Rechner. Der Dialog lehnt es ab, wenn einer der beiden Ordner im anderen liegt oder wenn im Ordner die Daten einer anderen Veranstaltung oder fremde Dateien gleichen Namens stehen. Er sucht auch in den Ordnern darüber und darunter nach Daten des anderen Zugangs, gleich welcher Veranstaltung, damit alte Vorabdaten nicht unter einem freigegebenen Ordner liegen bleiben. Beim Schreiben wird das noch einmal geprüft. Zwei verschiedene Freigabenamen für denselben Ordner erkennt das Programm nicht.
 
-Geschrieben wird wie beim TV-Export etwa zwei Sekunden nach der letzten Änderung, in einem Arbeits-Thread, bei einem Fehler alle 30 Sekunden erneut. Eine geöffnete Kopie der Veranstaltungsdatei schreibt nicht, solange das Original noch da ist. Ausschalten hält das Schreiben an, die vorhandenen Dateien bleiben liegen. Wer die Vorabdaten der Regie nicht mehr braucht, muss den Ordner selbst löschen.
+Geschrieben wird wie beim TV-Export etwa zwei Sekunden nach der letzten Änderung, in einem Arbeits-Thread, bei einem Fehler alle 30 Sekunden erneut. Eine geöffnete Kopie der Veranstaltungsdatei schreibt nicht, solange das Original noch da ist. Ausschalten hält das Schreiben an, die vorhandenen Dateien bleiben liegen, ebenso im alten Ordner, wenn ein anderer gewählt wird. Nach „Speichern unter“ schreibt die neue Datei nicht mehr, sie ist eine eigene Veranstaltung und braucht einen eigenen Ordner; das Programm weist darauf hin. Wer die Vorabdaten der Regie nicht mehr braucht, muss den Ordner selbst löschen.
 
 ## Dokumente
 
@@ -91,11 +91,13 @@ Wer sich qualifiziert hat, trägt noch keinen Platz. Wer erst durch die Hoffnung
 
 Ausfälle erscheinen als `irm` mit `DNS`, `DNF` oder `DSQ`. Eine Aufgabe und eine Verletzung sind beide `DNF`. Gründe werden nie übertragen; das entspricht der Regel im HTML-Export.
 
+Werden Turniere gemeinsam getanzt, gibt es Dokumente nur für das führende, `combinedWith` nennt die übrigen. `rank` ist der gemeinsame Platz. Bei jedem Paar steht in `origin` das Turnier, für das es gemeldet ist, und mit dem Endergebnis in `originRank` und `originRankTo` der Platz darin.
+
 Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je Person vorgesehen, geschrieben werden sie noch nicht.
 
 ## Was Stufe 1 nicht enthält
 
-Formationen haben nur die Startliste. Runden mit absoluter Wertung fehlen als `round`, ihre Plätze stehen aber im `ranking`. Turniere, die gemeinsam mit einem anderen getanzt werden, stehen im führenden Turnier; `combinedWith` nennt sie, und die Plätze sind die gemeinsamen. Ausgefallene Turniere haben keine Dokumente. Namen der Wertungsrichter gehen nirgends hinaus, auch wenn die Webseiten sie zeigen.
+Formationen haben nur die Startliste. Runden mit absoluter Wertung fehlen als `round`, ihre Plätze stehen aber im `ranking`. Ausgefallene Turniere haben keine Dokumente. Namen der Wertungsrichter gehen nirgends hinaus, auch wenn die Webseiten sie zeigen.
 
 ## Status und Freigabe
 
@@ -109,7 +111,7 @@ Formationen haben nur die Startliste. Runden mit absoluter Wertung fehlen als `r
 
 Die Tabelle gilt für `round`. `entries` bleibt `start_list`, bis die erste Runde angelegt ist, und wird dann `official`. `ranking` beginnt mit der ersten Runde als `live` und wird mit dem Abschluss `official`.
 
-Es gibt zwei Zugänge mit getrennten Ordnern und getrennten Zählern, in `index.json` als `access` mit `public` oder `director` benannt. Der öffentliche folgt denselben Regeln wie die Webseiten: Kreuze erst mit der Folgerunde, nach einer Hoffnungsrunde erst mit der Runde danach, Endergebnis erst mit dem Abschluss. Bis dahin bleibt der Status `live`, und auch die Versionsnummer steht still. Sonst ließe sich an ihr ablesen, dass das Ergebnis feststeht. Dasselbe gilt für eine Disqualifikation in der offenen Runde. Eine Stichrunde verriete den Gleichstand schon durch ihre Existenz und erscheint öffentlich deshalb erst neben dem Endergebnis.
+Es gibt zwei Zugänge mit getrennten Ordnern und getrennten Zählern, in `index.json` als `access` mit `public` oder `director` benannt. Der öffentliche folgt denselben Regeln wie die Webseiten: Kreuze erst mit der Folgerunde, nach einer Hoffnungsrunde erst mit der Runde danach, Endergebnis erst mit dem Abschluss. Bis dahin bleibt der Status `live`, und auch die Versionsnummer steht still. Sonst ließe sich an ihr ablesen, dass das Ergebnis feststeht. Dasselbe gilt für eine Disqualifikation in der offenen Runde. Eine neue Fassung entsteht in der offenen Runde nur, wenn sich am Feld etwas ändert: durch einen Rückzug, eine andere Kreuzvorgabe oder nachgetragene Anwesenheit. Abgeschlossen ist ein Turnier hier nur, wenn es jemand abgeschlossen hat, auch wenn es ohne den geführten Ablauf über die freien Seiten lief; HTML-Export und TV-Export geben in diesem Fall schon die vollständige Endrunde frei. Eine Stichrunde verriete den Gleichstand schon durch ihre Existenz und erscheint öffentlich deshalb erst neben dem Endergebnis.
 
 Der Zugang für die Regie liefert das Endergebnis schon als `unofficial`, damit die Siegerehrung vorbereitet werden kann. Er ist ab Werk aus. Der Dialog nennt, wer das Ergebnis damit vor dem Saal sieht. Jedes Dokument, das vom öffentlichen Stand abweicht, trägt `"embargo": true`.
 
@@ -131,7 +133,7 @@ Der Versand per HTTPS ist noch nicht gebaut. Das Programm schickt jedes geänder
 
 ## Datenschutz
 
-Übertragen werden Namen, Verein, Nation und Startnummer. Geburtsdaten, Verbandsnummern und Kontaktangaben nie. Einzelwertungen je Wertungsrichter sind ein eigener Schalter; im Dokument steht der Buchstabe, nie der Name. Die offene Frage zur Einwilligung aus `offene-punkte.md` gilt hier ebenso. Im Testmodus steht `test` auf `true`, damit Probedaten nicht als echtes Ergebnis auf Sendung gehen.
+Übertragen werden Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund. Geburtsdaten, Verbandsnummern und Kontaktangaben nie. Einzelwertungen je Wertungsrichter sind ein eigener Schalter; im Dokument steht der Buchstabe, nie der Name. Die offene Frage zur Einwilligung aus `offene-punkte.md` gilt hier ebenso. Im Testmodus steht `test` auf `true`, damit Probedaten nicht als echtes Ergebnis auf Sendung gehen.
 
 ## Lizenz des ODF
 

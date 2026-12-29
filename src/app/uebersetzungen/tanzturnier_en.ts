@@ -6068,8 +6068,8 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
-        <source>Im Ordner liegt schon eine fremde Datei index.json. Bitte einen eigenen Ordner wählen.</source>
-        <translation>The folder already contains an index.json from another source. Please choose a separate folder.</translation>
+        <source>Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder already contains a file %1 from another source. Please choose a separate folder.</translation>
     </message>
     <message>
         <source>Im Ordner liegen Ergebnisdaten einer anderen Veranstaltung. Bitte einen eigenen Ordner wählen.</source>
@@ -6094,6 +6094,10 @@ Chairperson’s password:</translation>
     <message>
         <source>Eine veraltete Datei lässt sich nicht löschen: %1</source>
         <translation>An outdated file cannot be deleted: %1</translation>
+    </message>
+    <message>
+        <source>Öffentliche Daten und Vorabdaten für die Regie dürfen nicht ineinander liegen. Schon belegt: %1</source>
+        <translation>Public data and advance data for the production team must not be inside one another. Already in use: %1</translation>
     </message>
 </context>
 <context>
@@ -14690,8 +14694,8 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Result data for graphics and media</translation>
     </message>
     <message>
-        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation und Startnummer.</source>
-        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation and start number.</translation>
+        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
+        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
     </message>
     <message>
         <source>Öffentlich</source>
@@ -14759,7 +14763,7 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     </message>
     <message>
         <source>Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis vorab öffentlich.</source>
-        <translation>The production team's folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
+        <translation>The production team&apos;s folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
     </message>
 </context>
 <context>
@@ -16037,6 +16041,10 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
         <translation>&amp;Result data for graphics and media …</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.</source>
+        <translation>This copy does not write result data for graphics and media; if needed, switch it on there with a separate folder.</translation>
     </message>
 </context>
 <context>

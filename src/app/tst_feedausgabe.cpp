@@ -97,6 +97,26 @@ private slots:
         QCOMPARE(lies(datei)["stream"].toString(), stream);
     }
 
+    // Ausgeschaltet, Ordner gelöscht, wieder eingeschaltet: der volle Satz, nicht nur Neues.
+    void geleerterOrdner()
+    {
+        QTemporaryDir d, zaehler;
+        const Veranstaltung v = veranstaltung();
+        const QString ziel = d.filePath(QStringLiteral("ziel"));
+        FeedAusgabe f(v, FeedZugang::Oeffentlich), regie(v, FeedZugang::Regie);
+        f.setzeZaehlerOrdner(zaehler.path());
+        for (int i = 0; i < 2; ++i) {
+            for (bool an : {true, false}) {
+                FeedDialog dlg(v, QString(), f, regie);
+                dlg.setzeEingaben(FeedZugang::Oeffentlich, an, ziel);
+                dlg.accept();
+                QTRY_VERIFY(f.untaetig());
+            }
+            QCOMPARE(QDir(ziel).entryList(QDir::Files), (QStringList{"index.json", "t7.entries.json"}));
+            QVERIFY(QDir(ziel).removeRecursively());
+        }
+    }
+
     // Ohne gesicherten Zähler geht nichts hinaus.
     void zaehlerNichtSpeicherbar()
     {
@@ -183,6 +203,7 @@ private slots:
         QVERIFY(!versuche(true, offen, true, offen + QStringLiteral("/regie")));
         QVERIFY(!versuche(true, regie + QStringLiteral("/x/../offen"), true, regie));
         QVERIFY(!versuche(false, offen, true, offen)); // auch, wenn der öffentliche gerade aus ist
+        QVERIFY(!versuche(true, offen, false, offen + QStringLiteral("/regie"))); // dort liegen vielleicht noch Vorabdaten
         QVERIFY(QDir().mkpath(offen));
         const QString verweis = d.filePath(QStringLiteral("verweis"));
         if (QFile::link(offen, verweis) && QFileInfo(verweis).isDir())
