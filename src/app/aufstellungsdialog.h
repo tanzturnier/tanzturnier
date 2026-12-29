@@ -6,8 +6,9 @@
 // Aufstellung. Bei allen anderen Teams lassen sich Aktive eintragen, ändern und
 // entfernen (kern/aufstellung.h, aktiveBearbeitbar).
 //
-// Digitale Startaufstellung (docs/schnittstelle-esv.md 9.5c): Erlaubt die ESV sie für
-// das Turnier, kommen die Haken auf Knopfdruck auch von dort. Von Hand ändern geht
+// Digitale Startaufstellung (docs/schnittstelle-esv.md 9.5c): Bei Turnieren aus der ESV
+// sieht der Dialog auf Knopfdruck nach, welche Teams online aufgestellt haben, und
+// holt die Haken von dort. Von Hand ändern geht
 // davor und danach wie immer. Der verbindliche Abruf legt die Teams fest und fragt
 // deshalb nach; die Vorschau ändert nichts.
 #pragma once
@@ -55,6 +56,9 @@ public:
     // Teams, deren neue Startkarte als geprüft bestätigt wurde (bestaetigeStartkarte)
     const std::vector<int> &bestaetigteStartkarten() const { return m_bestaetigt; }
 
+    // Fragt für alle Teams nach, wer online aufgestellt hat. Nur ansehen: ändert nichts, auch nicht bei der ESV.
+    void seheNach();
+
     void reject() override; // hält einen laufenden Abruf an; fragt nach, wenn sonst Gelesenes verloren ginge
 
     // Wendet eine Änderung auf das gewählte Team an; leer = angenommen, sonst der Grund.
@@ -68,6 +72,7 @@ public:
     QTableWidget *aktive() const { return m_aktive; }
     QLabel *befund() const { return m_befund; }
     QGroupBox *esvKasten() const { return m_esv; }
+    QPushButton *esvNachsehen() const { return m_esvNachsehen; }
     QPushButton *esvAlle() const { return m_esvAlle; }
     QPushButton *esvTeam() const { return m_esvTeam; }
     QPushButton *esvVorschau() const { return m_esvVorschau; }
@@ -97,6 +102,8 @@ private:
     QDateTime rundenbeginn() const;   // nur bei einer früheren Runde
     bool fruehereRunde() const;
     QList<int> offeneTeams() const;   // für die Runde noch nicht abgerufen
+    QString onlineText(int starterId) const; // Zusatz in der Teamliste, leer = noch nicht nachgesehen
+    QStringList nachsehergebnis() const;
     void rufeAb(const QList<int> &starter, bool verbindlich);
     void naechsterAbruf();
     void beantworte(int starterId, const EsvErgebnis<EsvStartaufstellung> &e);
@@ -121,13 +128,13 @@ private:
     const int m_aktuell; // Runde, vor der oder in der das Turnier steht
     EsvClient m_client;
     QList<int> m_offen; // Teams des laufenden Abrufs
-    bool m_laeuft = false, m_verbindlich = false, m_gelesen = false;
+    bool m_laeuft = false, m_verbindlich = false, m_gelesen = false, m_alleNachsehen = false;
     int m_uebernommen = 0, m_ohne = 0, m_konflikte = 0;
     QHash<int, DigitaleAufstellung> m_vorschau; // Starter → zuletzt angesehen, für die gewählte Runde
     std::vector<Abruf> m_abrufe;
     std::vector<int> m_bestaetigt;
     QGroupBox *m_esv;
-    QPushButton *m_esvAlle, *m_esvTeam, *m_esvVorschau, *m_esvStartkarte, *m_ok;
+    QPushButton *m_esvNachsehen, *m_esvAlle, *m_esvTeam, *m_esvVorschau, *m_esvStartkarte, *m_ok;
     QLabel *m_esvStand, *m_esvMeldung;
 };
 

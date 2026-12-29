@@ -421,6 +421,12 @@ private slots:
         s.paarId = "4711";
         s.startkarte = 3;
         QVERIFY(!hatDigitaleAufstellung(v, t) && aufstellungsanfrage(v, t, 7).turnier == 0);
+        // Turnier aus der ESV ohne Kennzeichen: nachsehen geht, sonst zählt es nicht als digital
+        t.ausEsv = true;
+        QVERIFY(!hatDigitaleAufstellung(v, t, true)); // Team nicht aus der ESV
+        s.ausEsv = true;
+        QVERIFY(hatDigitaleAufstellung(v, t, true) && !hatDigitaleAufstellung(v, t));
+        QCOMPARE(aufstellungsanfrage(v, t, 7, true).mannschaft, 4711);
         t.digitaleAufstellung = true;
         const Aufstellungsanfrage q = aufstellungsanfrage(v, t, 7);
         QVERIFY(hatDigitaleAufstellung(v, t) && q.turnier == 61234 && q.mannschaft == 4711 && q.startkarte == 3);

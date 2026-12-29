@@ -157,7 +157,13 @@ class Geraet:
         return self.seite.locator('.platz[aria-label="Nr. %d, Platz %d"]' % (nummer, platz))
 
     def unterschreibe(self):
-        feld = self.seite.locator(".unterschrift svg").bounding_box()
+        svg = self.seite.locator(".unterschrift svg")
+        feld = svg.bounding_box()
+        for _ in range(50):  # None, solange die Seite das Feld gerade neu zeichnet
+            if feld:
+                break
+            self.seite.wait_for_timeout(100)
+            feld = svg.bounding_box()
         maus = self.seite.mouse
         maus.move(feld["x"] + 20, feld["y"] + 30)
         maus.down()

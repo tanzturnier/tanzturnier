@@ -139,10 +139,12 @@ public:
     // Turnierleiter umstellen wie in der Auswahl (Selbsttest); Rückfrage über setzeTexteingabe.
     QComboBox *turnierleiterWahl() const { return m_tl; }
     // Aufstellungen der anstehenden Runde (Formation, Gruppe; docs/anforderungen-dtv.md 2.10).
-    void aufstellungen();
+    // `online`: gleich nachsehen, welche Teams bei der ESV aufgestellt haben.
+    void aufstellungen(bool online = false);
     // Für Prüfungen ohne Dialog: Tänze der laufenden Runde in neuer Folge.
     bool setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze);
     QPushButton *tanzfolgeKnopf() const { return m_tanzfolge; }
+    QPushButton *onlineKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_onlineVorher : m_onlineRunde; }
     QPushButton *aufstellungKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_aufstellungVorher : m_aufstellungRunde; }
     void waehleTurnierleiter(int index);
     // Kombiniertes Turnier (TSO F I 6.1/6.2), Schritt „Prüfung“: Partnerturnier,
@@ -453,7 +455,7 @@ private:
     QPushButton *m_tanzfolge = nullptr; // nur WDSF-Turniere
     QPushButton *m_solotaenze = nullptr; // Finale mit Solotänzen (WDSF)
     void waehleSolotaenze();
-    QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr;
+    QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr, *m_onlineVorher = nullptr, *m_onlineRunde = nullptr;
     std::function<void(const QString &, const QString &)> m_meldung;
     std::function<std::string()> m_uhr;
     std::mt19937 m_startwerte{QRandomGenerator::global()->generate()}; // Testmodus

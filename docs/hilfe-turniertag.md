@@ -90,11 +90,14 @@ Wer aus einem Team tanzt, steht unter „Aufstellungen …“. Dort kreuzen Sie 
 
 Den Ersatz melden Sie einmal: Kreuzen Sie in der ersten Runde des Teams in der Spalte „Ersatz“ an, wer einspringen darf. In den Runden danach lassen sich nur diese Personen einwechseln, alle anderen sind grau. Haben Sie jemanden vergessen, wählen Sie oben unter „Runde“ die erste Runde und holen es nach.
 
-Stellen die Teams online auf, gibt es in diesem Fenster den Kasten „Digitale Startaufstellung (ESV)“. Klicken Sie kurz vor der Runde auf „Alle Teams übernehmen …“. Vorsicht: Danach dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Zum Nachsehen nehmen Sie „Vorschau“, sie ändert nichts.
+Bei Turnieren aus der ESV steht daneben der Knopf „Aufstellungen aus der ESV …“. Klicken Sie ihn kurz vor der Runde an. Das Programm sieht nach, welche Teams online aufgestellt haben, und schreibt es neben jedes Team: „online“ oder „nicht online“. Das ändert noch nichts. Mit „Alle Teams übernehmen …“ holen Sie danach die Aufstellungen aller Teams, die online sind. Die anderen Teams kreuzen Sie im selben Fenster von Hand an.
+
+Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwischen den Personen wechseln, die im Einsatz oder als Ersatz stehen. Wen ein einzelnes Team aufgestellt hat, zeigt „Vorschau“, auch sie ändert nichts.
 
 - **Die ESV meldet einen Fehler:** Er ändert nichts, das Turnier läuft normal weiter. Es gelten die Haken im Fenster, Änderungen tragen Sie von Hand ein.
-- **Keine Aufstellung bei der ESV:** Es gilt der Papierausdruck, von Hand ankreuzen.
-- **Das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
+- **„nicht online“:** Es gilt der Papierausdruck, von Hand ankreuzen. Stellt das Team noch online auf, klicken Sie auf „Alle Teams nachsehen“.
+- **„bitte klären“:** Die ESV hat die Anfrage abgelehnt. Den Grund zeigt der Kasten unten, wenn Sie das Team anklicken.
+- **„online geändert“ oder das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
 - **Kein Internet:** Auch dann gelten die Haken im Fenster.
 
 ## Wertungen erfassen
