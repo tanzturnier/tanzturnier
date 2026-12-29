@@ -68,6 +68,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QTimer>
 #include <QUuid>
 #include <QToolButton>
@@ -78,6 +79,7 @@
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QLabel>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -90,6 +92,7 @@
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
 #include <QTabWidget>
+#include <QTableWidget>
 #include <QDialog>
 #include <QTemporaryDir>
 #include <QJsonDocument>
@@ -3870,6 +3873,23 @@ void sicherungTest(Hauptfenster &f)
 
 namespace {
 
+// Zeichnet wie Qts Stil „windows11“ keinen Text in Zellen, in denen ein Widget sitzt.
+class WieWindows11 final : public QProxyStyle {
+public:
+    void drawControl(ControlElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override
+    {
+        const auto *v = qstyleoption_cast<const QStyleOptionViewItem *>(o);
+        const auto *ansicht = qobject_cast<const QAbstractItemView *>(w);
+        if (e != CE_ItemViewItem || !v || !ansicht || !ansicht->isPersistentEditorOpen(v->index)) {
+            QProxyStyle::drawControl(e, o, p, w);
+            return;
+        }
+        QStyleOptionViewItem ohne(*v);
+        ohne.text.clear();
+        QProxyStyle::drawControl(e, &ohne, p, w);
+    }
+};
+
 // WDSF Open (erfundene Paarzahlen): Ohne Zeile der Open-Tabelle (über 192 Paare,
 // Management 1.11) fragt der Check-in die Kreuzvorgabe von Hand ab; innerhalb der
 // Tabelle legt er die erste Runde ohne Rückfrage an, Paare mit Freilos tanzen erst
@@ -6064,25 +6084,56 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         if (dd) {
             // Listenangebot der Vorrunde: alle 9 Rundenlisten verfügbar (mit Vorstellungsliste und ausgefüllten Zetteln)
             int an = 0;
-            for (int i = 0; i < dd->listenListe()->count(); ++i)
-                an += (dd->listenListe()->item(i)->flags() & Qt::ItemIsEnabled) ? 1 : 0;
-            pruefe(dd->listenListe()->count() == 9 && an == 9,
-                   QStringLiteral("Vorrunde: %1 von %2 Listen verfügbar").arg(an).arg(dd->listenListe()->count()));
+            for (int i = 0; i < dd->listenListe()->rowCount(); ++i)
+                an += (dd->listenListe()->item(i, 0)->flags() & Qt::ItemIsEnabled) ? 1 : 0;
+            pruefe(dd->listenListe()->rowCount() == 9 && an == 9,
+                   QStringLiteral("Vorrunde: %1 von %2 Listen verfügbar").arg(an).arg(dd->listenListe()->rowCount()));
             // Endrunde: Auslosungs- und Qualifikationslisten ausgegraut mit Grund
             dd->rundenListe()->setCurrentRow(2);
             int grau = 0;
             QString tip;
-            for (int i = 0; i < dd->listenListe()->count(); ++i)
-                if (!(dd->listenListe()->item(i)->flags() & Qt::ItemIsEnabled)) {
+            for (int i = 0; i < dd->listenListe()->rowCount(); ++i)
+                if (!(dd->listenListe()->item(i, 0)->flags() & Qt::ItemIsEnabled)) {
                     ++grau;
-                    tip = dd->listenListe()->item(i)->toolTip();
+                    tip = dd->listenListe()->item(i, 0)->text().section(u'\n', 1);
                 }
             pruefe(dd->auswahl().runde() == 1 && grau == 4 && !tip.isEmpty(),
-                   QStringLiteral("Endrunde: 4 Listen ausgegraut, Grund im Tooltip („%1“)").arg(tip));
+                   QStringLiteral("Endrunde: 4 Listen ausgegraut, Grund unter dem Namen („%1“)").arg(tip));
+            {
+                // Der Stil „windows11“ lässt den Text einer Zelle weg, sobald in ihr ein Widget sitzt.
+                QTableWidget *l = dd->listenListe();
+                WieWindows11 stil;
+                l->setStyle(&stil);
+                const auto lesbar = [l] {
+                    int n = 0;
+                    for (int z = 0; z < l->rowCount(); ++z) {
+                        l->scrollToItem(l->item(z, 0));
+                        const QRect r = l->visualItemRect(l->item(z, 0)).adjusted(32, 3, -4, -3) & l->viewport()->rect();
+                        const QImage zeile = l->viewport()->grab(r).toImage().convertToFormat(QImage::Format_Grayscale8);
+                        int hell = 0, dunkel = 255;
+                        for (int y = 0; y < zeile.height(); ++y)
+                            for (int x = 0; x < zeile.width(); ++x) {
+                                hell = std::max(hell, qGray(zeile.pixel(x, y)));
+                                dunkel = std::min(dunkel, qGray(zeile.pixel(x, y)));
+                            }
+                        n += hell - dunkel > 80 ? 1 : 0;
+                    }
+                    return n;
+                };
+                const int mitGrund = lesbar();
+                // Gegenprobe: Widget in der Zelle des Namens, der Fehler von früher.
+                l->setCellWidget(0, 0, new QWidget);
+                const int verdeckt = lesbar();
+                l->removeCellWidget(0, 0);
+                l->setStyle(nullptr);
+                pruefe(mitGrund == l->rowCount() && verdeckt == mitGrund - 1,
+                       QStringLiteral("Druckdialog: alle %1 Namen lesbar, auch wenn der Stil Text unter Widgets weglässt (%2, Gegenprobe %3)")
+                           .arg(l->rowCount()).arg(mitGrund).arg(verdeckt));
+            }
             // Mehrfachauswahl → ein Auftrag → Vorschau
             dd->rundenListe()->setCurrentRow(1);
-            for (int i = 0; i < dd->listenListe()->count(); ++i) {
-                QListWidgetItem *it = dd->listenListe()->item(i);
+            for (int i = 0; i < dd->listenListe()->rowCount(); ++i) {
+                QTableWidgetItem *it = dd->listenListe()->item(i, 0);
                 const Liste l = static_cast<Liste>(it->data(Qt::UserRole).toInt());
                 if (l == Liste::Wertungsrichterzettel || l == Liste::AuslosungGruppen)
                     it->setCheckState(Qt::Checked);
@@ -6093,6 +6144,36 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                        && vorschauen.first()[0].liste == listenName(Liste::Wertungsrichterzettel)
                        && vorschauen.first()[0].runde == QStringLiteral("Vorrunde"),
                    QStringLiteral("Dialog: zwei angehakte Listen → ein Auftrag in die Vorschau"));
+            {
+                // Leertaste setzt den Haken, Doppelklick auf den Namen öffnet die Vorschau, Pfeil rechts bleibt beim Namen.
+                QTableWidget *l = dd->listenListe();
+                QTableWidgetItem *it = l->item(l->rowCount() - 1, 0);
+                const auto taste = [l](int t) {
+                    QKeyEvent an(QEvent::KeyPress, t, Qt::NoModifier, t == Qt::Key_Space ? QStringLiteral(" ") : QString());
+                    QCoreApplication::sendEvent(l, &an);
+                };
+                l->setCurrentItem(it);
+                taste(Qt::Key_Right);
+                const bool beimNamen = l->currentItem() == it;
+                const Qt::CheckState vorher = it->checkState();
+                taste(Qt::Key_Space);
+                const bool umgeschaltet = it->checkState() != vorher;
+                taste(Qt::Key_Space);
+                pruefe(beimNamen && umgeschaltet && it->checkState() == vorher,
+                       QStringLiteral("Dialog: Haken mit der Leertaste setzen und wegnehmen"));
+                vorschauen.clear();
+                l->scrollToItem(it);
+                const QPointF wo = l->visualItemRect(it).center();
+                for (QEvent::Type art : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease, QEvent::MouseButtonDblClick, QEvent::MouseButtonRelease}) {
+                    QMouseEvent e(art, wo, l->viewport()->mapToGlobal(wo), Qt::LeftButton,
+                                  art == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                    QCoreApplication::sendEvent(l->viewport(), &e);
+                }
+                warte();
+                pruefe(vorschauen.size() == 1 && vorschauen.first().size() == 1
+                           && vorschauen.first()[0].liste == listenName(static_cast<Liste>(it->data(Qt::UserRole).toInt())),
+                       QStringLiteral("Dialog: Doppelklick auf den Namen öffnet nur diese Liste"));
+            }
             // Knopf je Liste: nur diese Liste, unabhängig von den Haken
             vorschauen.clear();
             QPushButton *einzeln = dd->listenKnopf(Liste::QualifiziertePaare);
@@ -6108,10 +6189,12 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             pruefe(dd->listenKnopf(Liste::AuslosungGruppen) && !dd->listenKnopf(Liste::AuslosungGruppen)->isEnabled()
                        && !dd->listenKnopf(Liste::AuslosungGruppen)->toolTip().isEmpty(),
                    QStringLiteral("Dialog: Knopf nicht verfügbarer Listen gesperrt, Grund im Tooltip"));
+            if (!bildPfad.isEmpty())
+                dd->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-druckdialog-endrunde.png")));
             // Veranstaltungsebene
             dd->turnierListe()->setCurrentRow(0);
             const int uebergreifend = static_cast<int>(listenDerEbene(Ebene::Veranstaltung).size()); // 11 mit Startgeld-Abrechnung
-            pruefe(dd->auswahl().ebene() == Ebene::Veranstaltung && dd->listenListe()->count() == uebergreifend
+            pruefe(dd->auswahl().ebene() == Ebene::Veranstaltung && dd->listenListe()->rowCount() == uebergreifend
                        && dd->rundenListe()->count() == 0,
                    QStringLiteral("Dialog: Eintrag „Veranstaltung“ zeigt die %1 übergreifenden Listen").arg(uebergreifend));
             dd->close();
