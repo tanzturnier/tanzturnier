@@ -622,6 +622,8 @@ private slots:
             shine.wettbewerb.disziplin = QStringLiteral("SALSA SHINE");
             pd.wettbewerb.name = QStringLiteral("WDSF World Championship PD Standard Adult in Leipzig - Germany on 10/10/2026");
             pd.wettbewerb.disziplin = QStringLiteral("PD STANDARD");
+            pd.wettbewerb.art = QStringLiteral("WORLD CHAMPIONSHIP");
+            pd.wettbewerb.altersgruppe = QStringLiteral("ADULT");
             WdsfWettbewerbsdaten team = samba; // Bühnendisziplin mit Teams: an Altersgruppe und Name erkennbar
             team.wettbewerb.name = QStringLiteral("WDSF Open Jazz Dance Small Team Juvenile in Istanbul - Türkiye on 12/11/2026");
             team.wettbewerb.disziplin = QStringLiteral("JAZZ");

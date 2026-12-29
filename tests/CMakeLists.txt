@@ -45,7 +45,8 @@ tz_test(tst_ajs daten)
 tz_test(tst_ajsskating kern Qt6::Core)
 # AJS 24 im Turnier: Regeldatei, Runden, Speichern, laufende Turniere mit AJS 3.0
 tz_test(tst_ajs24 daten)
-target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
+target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json"
+    TZ_REVISION9="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision9/wdsf-2027.json")
 # Abweichungen je Wertungsrichter (AJS): Rechnung und Bericht für die Chairperson; TZ_DRUCK_BEISPIEL: Ordner für das Beispiel-PDF.
 tz_test(tst_ajsabweichung druck htmlexport)
 set_tests_properties(tst_ajsabweichung PROPERTIES ENVIRONMENT "TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")

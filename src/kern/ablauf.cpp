@@ -514,7 +514,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     }
     setzePhase(r, erstes, -1);
     setzeRundenangaben(r, t, regeln);
-    if (r.art != Rundenart::Endrunde)
+    if (!istPlatzierungsrunde(r))
         r.taenze = wdsfTaenzeDerRunde(t, 0, n, aufDerFlaeche, regeln);
     t.runden.clear();
     t.runden.push_back(r);
