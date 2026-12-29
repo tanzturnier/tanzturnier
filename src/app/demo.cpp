@@ -2916,7 +2916,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             tm = vorher;
             a->zeige(0);
             pruefe(text && gilt && imDialog == a->gerichtswechselText(),
-                   QStringLiteral("Rundenermittlung: „Wertungsrichter fällt aus …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
+                   QStringLiteral("Rundenermittlung: „Wertungsrichter: Ausfall / Tausch …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
         }
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
@@ -3283,14 +3283,139 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(nein && ja && r.schrittvermerke.empty(),
                        QStringLiteral("Ablauf: zweite Verwarnung wegen Schrittbegrenzung wird nach Rückfrage zur Disqualifikation"));
             }
-            // Ersatzwertungsrichter nach Beginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2).
+            // Ersatzwertungsrichter nach Beginn ohne Chairperson: Warnung statt Sperre, mit Pflichtangabe, wer entschieden hat (TSO D 8.2, D 6.2).
             {
                 const auto vorher = t.wertungsrichterIds;
+                const Turnier sicher = t;
                 const size_t vermerkeVorher = t.ablauf.vermerke.size();
                 const int ersatz = f.veranstaltung().wertungsrichter.back().id;
-                const bool abgelehnt = !a->ersetzeWertungsrichter(vorher.front(), ersatz, QStringLiteral("Test"), true);
-                pruefe(abgelehnt && t.wertungsrichterIds == vorher && t.ablauf.vermerke.size() == vermerkeVorher,
-                       QStringLiteral("Ablauf: Ersatz-WR nach Turnierbeginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2)"));
+                const bool ohneName = !a->ersetzeWertungsrichter(vorher.front(), ersatz, QStringLiteral("Test"), true);
+                const bool ohneGrund = !a->ersetzeWertungsrichter(vorher.front(), ersatz, QStringLiteral(" "), false, false, QStringLiteral("Kim Muster"));
+                pruefe(ohneName && ohneGrund && t.wertungsrichterIds == vorher && t.ablauf.vermerke.size() == vermerkeVorher,
+                       QStringLiteral("Ablauf: Ersatz-WR ohne Chairperson nur mit Angabe, wer entschieden hat, und Begründung"));
+                // Über den Dialog, als Tausch ohne Ausfall: Die Warnung steht da, ohne Namen geht es nicht weiter.
+                QString gemeldet, warntext;
+                bool warnt = false, wartet = false;
+                a->setzeMeldung([&](const QString &, const QString &x) { gemeldet = x; });
+                QTimer::singleShot(0, a, [&] {
+                    QWidget *d = QApplication::activeModalWidget();
+                    if (!d)
+                        return;
+                    auto *w = d->findChild<QLabel *>(QStringLiteral("wrAusfallWarnung"));
+                    auto *wer = d->findChild<QLineEdit *>(QStringLiteral("wrAusfallEntschieden"));
+                    auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                    auto *ersetzen = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"));
+                    auto *kandidat = d->findChild<QComboBox *>(QStringLiteral("wrAusfallKandidat"));
+                    const bool vorherWeg = !w->isVisibleTo(d) && !wer->isVisibleTo(d);
+                    d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"))->setCurrentIndex(0);
+                    ersetzen->setChecked(true);
+                    kandidat->setCurrentIndex(kandidat->findData(ersatz));
+                    d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("Tausch mit einem anderen Turnier"));
+                    warntext = w->text();
+                    warnt = vorherWeg && w->isVisibleTo(d) && wer->isVisibleTo(d) && ok->text() == QStringLiteral("Ersatz einsetzen");
+                    ok->click();
+                    wartet = d->isVisible() && gemeldet.contains(QStringLiteral("wer entschieden hat"));
+                    if (!bildPfad.isEmpty())
+                        d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-wr-ersatz-ohne-chairperson.png")));
+                    wer->setText(QStringLiteral("Kim Muster, LTV-Sportwart, telefonisch"));
+                    ok->click();
+                    if (d->isVisible())
+                        static_cast<QDialog *>(d)->reject();
+                });
+                a->wrAusfallAktion()->trigger();
+                const QString vermerk = QString::fromStdString(t.ablauf.vermerke.back().text);
+                const Gerichtswechsel *wechsel = letzterGerichtswechsel(t);
+                pruefe(warnt && wartet && warntext.contains(QStringLiteral("D 8.2")) && warntext.contains(QStringLiteral("D 6.2"))
+                           && t.wertungsrichterIds.front() == ersatz && wechsel && wechsel->entschiedenVon == "Kim Muster, LTV-Sportwart, telefonisch"
+                           && t.ablauf.vermerke.back().art == "Wertungsgericht" && vermerk.contains(QStringLiteral("Einsatz nach Turnierbeginn (TSO D 8.2), keine Chairperson benannt (D 6.2)"))
+                           && vermerk.contains(QStringLiteral("entschieden von Kim Muster")) && vermerk.contains(QStringLiteral("Tausch mit einem anderen Turnier")),
+                       QStringLiteral("Ablauf: Tausch ohne Chairperson mit Warnung, Pflichtangabe und Vermerk (%1)").arg(vermerk));
+                QStringList gefragt;
+                a->setzeTexteingabe([&](const QString &, const QString &x) { gefragt << x; return QStringLiteral("Kim Muster"); });
+                pruefe(a->nimmWrWechselZurueck() && t.wertungsrichterIds == vorher && gefragt.size() == 2
+                           && gefragt.back().contains(QStringLiteral("hat Kim Muster, LTV-Sportwart, telefonisch entschieden")),
+                       QStringLiteral("Ablauf: Rücknahme eines Tauschs ohne Chairperson fragt, wer entschieden hat"));
+                a->setzeTexteingabe({});
+                a->setzeMeldung([](const QString &, const QString &x) { qInfo("Ablauf: %s", qPrintable(x)); });
+                const_cast<Turnier &>(t) = sicher;
+                a->zeige(0);
+            }
+            // WDSF: gleichbleibende Zahl. Ersatz zuerst, Weiterwerten mit Warnung, später rückt jemand ein.
+            if (t.wertungsrichterIds.size() > 3) {
+                const Turnier sicher = t;
+                auto &tm = const_cast<Turnier &>(t);
+                tm.wdsfNummer = "4711";
+                a->zeige(0);
+                const auto voll = t.wertungsrichterIds;
+                const int weg = voll.front(), neu = f.veranstaltung().wertungsrichter.back().id;
+                bool ersatzZuerst = false, warnt = false, rein = false;
+                a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+                QTimer::singleShot(0, a, [&] {
+                    QWidget *d = QApplication::activeModalWidget();
+                    if (!d)
+                        return;
+                    auto *w = d->findChild<QLabel *>(QStringLiteral("wrAusfallZahlWarnung"));
+                    ersatzZuerst = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"))->isChecked() && !w->isVisibleTo(d);
+                    d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"))->setCurrentIndex(0);
+                    d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"))->setChecked(true);
+                    warnt = w->isVisibleTo(d);
+                    d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("Selbsttest"));
+                    if (!bildPfad.isEmpty())
+                        d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-wr-ausfall-wdsf.png")));
+                    d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+                    if (d->isVisible())
+                        static_cast<QDialog *>(d)->reject();
+                });
+                a->wrAusfallAktion()->trigger();
+                const bool ohne = t.wertungsrichterIds.size() + 1 == voll.size() && ausgefalleneOhneErsatz(t) == std::vector<int>{weg}
+                                  && t.ablauf.vermerke.back().text.find("bleibt er bei der WDSF gemeldet") != std::string::npos;
+                QTimer::singleShot(0, a, [&] {
+                    QWidget *d = QApplication::activeModalWidget();
+                    if (!d)
+                        return;
+                    auto *wer = d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"));
+                    auto *kandidat = d->findChild<QComboBox *>(QStringLiteral("wrAusfallKandidat"));
+                    const int zeile = wer->findText(QStringLiteral("noch ohne Ersatz"), Qt::MatchContains);
+                    d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"))->setChecked(true);
+                    wer->setCurrentIndex(zeile);
+                    rein = zeile >= 0 && d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"))->isChecked()
+                           && !d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"))->isEnabled() && kandidat->findData(weg) < 0;
+                    kandidat->setCurrentIndex(kandidat->findData(neu));
+                    if (auto *e = d->findChild<QLineEdit *>(QStringLiteral("wrAusfallEntschieden")); e->isVisibleTo(d))
+                        e->setText(QStringLiteral("Kim Muster"));
+                    d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("rückt ein"));
+                    if (!bildPfad.isEmpty())
+                        d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-wr-einruecken-wdsf.png")));
+                    d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+                    if (d->isVisible())
+                        static_cast<QDialog *>(d)->reject();
+                });
+                a->wrAusfallAktion()->trigger();
+                pruefe(ersatzZuerst && warnt && ohne && rein && t.wertungsrichterIds.size() == voll.size() && t.wertungsrichterIds.front() == neu
+                           && ausgefalleneOhneErsatz(t).empty(),
+                       QStringLiteral("Ablauf: WDSF-Zahl bleibt gleich (Ersatz zuerst %1, Warnung %2, Ausfall %3, Einrücken %4)")
+                           .arg(ersatzZuerst).arg(warnt).arg(ohne).arg(rein));
+                tm = sicher;
+                a->zeige(0);
+            }
+            // Eine benannte Chairperson lässt sich nach Beginn nicht spurlos entfernen, sonst wäre ihre Entscheidung über einen Ersatz umgehbar.
+            {
+                Turnier probe = t;
+                probe.rollen.chairmanId = f.veranstaltung().funktionaere.front().id;
+                Rollen ohne = probe.rollen;
+                ohne.chairmanId = 0;
+                QString gefragt;
+                const auto antworte = [&](const QString &grund) {
+                    return leitungswechselBestaetigt(a, f.veranstaltung(), probe, ohne, "2027-03-01T20:00:00",
+                                                     [&, grund](const QString &, const QString &x) { gefragt = x; return grund; });
+                };
+                const size_t vorher = probe.ablauf.vermerke.size();
+                const bool abgelehnt = !antworte(QString()) && probe.ablauf.vermerke.size() == vorher;
+                const bool vermerkt = antworte(QStringLiteral("nicht erreichbar")) && probe.ablauf.vermerke.size() == vorher + 1;
+                const QString text = vermerkt ? QString::fromStdString(probe.ablauf.vermerke.back().text) : QString();
+                pruefe(abgelehnt && vermerkt && !gefragt.contains(QStringLiteral("D 2.2")) && text.contains(QStringLiteral("Chairperson gewechselt"))
+                           && text.endsWith(QStringLiteral("Begründung: nicht erreichbar")),
+                       QStringLiteral("Ablauf: Chairperson nach Beginn nur mit Begründung und Vermerk zu entfernen (%1)").arg(text));
             }
             // Leitungswechsel nach Turnierbeginn (TSO D 2.2): leere Begründung bricht ab, mit Begründung Vermerk.
             QComboBox *tl = a->turnierleiterWahl();
@@ -3619,7 +3744,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const auto vorher = t.wertungsrichterIds;
                 const int wertungen = erfassteWertungen(t.runden.front());
                 bool fest = ts->zuteilungGesperrt()->isVisibleTo(ts)
-                            && ts->zuteilungGesperrt()->text().contains(QStringLiteral("Wertungsrichter fällt aus …"));
+                            && ts->zuteilungGesperrt()->text().contains(QStringLiteral("Wertungsrichter: Ausfall / Tausch …"));
                 for (int z = 0; z < ts->wertungsrichterTabelle()->rowCount(); ++z) {
                     QTableWidgetItem *it = ts->wertungsrichterTabelle()->item(z, 0);
                     fest = fest && !(it->flags() & Qt::ItemIsUserCheckable);
@@ -3628,7 +3753,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     fest = fest && ts->wertungsrichterTabelle()->item(z, 0)->checkState() == stand;
                 }
                 pruefe(fest && t.wertungsrichterIds == vorher && erfassteWertungen(t.runden.front()) == wertungen,
-                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Wertungsrichter fällt aus …“ sichtbar"));
+                       QStringLiteral("Zuteilung: nach der ersten Wertung gesperrt, Grund und Weg über „Wertungsrichter: Ausfall / Tausch …“ sichtbar"));
                 if (!bildPfad.isEmpty())
                     foto(f, QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-zuteilung-gesperrt.png").arg(paare)));
             }

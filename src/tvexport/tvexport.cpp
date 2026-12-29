@@ -5,7 +5,6 @@
 #include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
-#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 
 #include <QDir>
@@ -176,36 +175,12 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
     return s.toUtf8();
 }
 
-// Was hinaus darf (kern/freigabe.h): das Endergebnis erst nach dem Abschluss.
-// Wer noch im Turnier ist, steht ohne Platz und Punkte vorn, nach Startnummer.
-Gesamtergebnis freigegebenerStand(const Veranstaltung &v, const Turnier &t, const Freigabestand &stand)
-{
-    const Regelwerk &regeln = regelnDesTurniers(v, t);
-    if (stand.laufend < 0)
-        return gesamtergebnisImTurnier(t, regeln);
-    int offen = stand.laufend;
-    // Ist erst die Hoffnungsrunde oder das Kleine Finale angelegt, stünden die
-    // Besten als ausgeschieden da: die Runde davor gilt dann noch als offen.
-    while (offen > 0 && folgerundeOhneBeste(t, offen - 1))
-        --offen;
-    Gesamtergebnis g = zwischenergebnis(t, offen, regeln);
-    const std::vector<int> imTurnier = nochImTurnier(t, offen);
-    const auto dabei = [&](const Ergebniszeile &z) { return std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end(); };
-    const auto rest = std::stable_partition(g.zeilen.begin(), g.zeilen.end(), dabei);
-    std::sort(g.zeilen.begin(), rest, [](const Ergebniszeile &a, const Ergebniszeile &b) { return a.startnummer < b.startnummer; });
-    for (auto z = g.zeilen.begin(); z != rest; ++z) {
-        z->platz = {};
-        z->kreuze = -1;
-    }
-    return g;
-}
-
 void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o,
                   TvExportPlan &plan)
 {
     const QString basis = QStringLiteral("turnier-%1/").arg(t.id);
     const Freigabestand stand = freigabestand(t);
-    const Gesamtergebnis g = freigegebenerStand(v, t, stand);
+    const Gesamtergebnis g = freigegebenerStand(t, stand, regelnDesTurniers(v, t));
 
     // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);

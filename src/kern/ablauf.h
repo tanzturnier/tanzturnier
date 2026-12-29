@@ -199,9 +199,12 @@ void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 // F2: Ersatzwertungsrichter `neuId` für `altId` ab gerichtswechselAbRunde
 // (Spalte bleibt gleich); Runden mit Wertungen behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
-// pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
-// `neuId` schon darin. `entschiedenVon`: Chairperson, die den Ersatz nach
-// Turnierbeginn einsetzt; dann nennt auch die Rücknahme, wer entschieden hat.
+// pruefeWertungsrichterErsatz. `altId` darf auch schon ohne Ersatz ausgefallen
+// sein (ausgefalleneOhneErsatz): `neuId` rückt dann an seiner Stelle ein, das
+// Gericht hat wieder einen mehr. false: `altId` ist keines von beiden oder
+// `neuId` schon im Wertungsgericht. `entschiedenVon`: wer den Ersatz nach Turnierbeginn
+// entschieden hat (Chairperson, ohne sie die angegebene Person); dann nennt
+// auch die Rücknahme, wer entschieden hat.
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon = {});
 // Ausfall ohne Ersatz, gleicher Geltungsbeginn. false (nichts geändert): `id` nicht im
 // Wertungsgericht oder es blieben weniger als kMindestWertungsrichter.
@@ -215,7 +218,7 @@ const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t);
 std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t);
 // Stellt das Wertungsgericht vor dem letzten Wechsel wieder her, samt Spalten, AJS- und
 // WR-Gruppen, und vermerkt es samt Begründung unter „Wertungsgericht“. false (nichts geändert):
-// gesperrt, ohne Begründung oder bei einem Ersatz durch die Chairperson ohne `entschiedenVon`.
+// gesperrt, ohne Begründung oder ohne `entschiedenVon`, wenn der Ersatz eines nennt.
 bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
                                 const std::string &entschiedenVon = {});
 // Regelverstöße des Wertungsgerichts nach diesem Ersatz (D 8.3.3 u. a.), wie in

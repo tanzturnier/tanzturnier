@@ -4815,10 +4815,6 @@ Chairperson’s password:</translation>
         <translation>With only %1 adjudicators left no valid marking is possible (at least three, D 8.1.5): continuing with the others is locked</translation>
     </message>
     <message>
-        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
-        <translation>No Chairperson has been named who could appoint a replacement (%1). The only option is to continue with the remaining adjudicators, provided at least three remain.</translation>
-    </message>
-    <message>
         <source>kein Austausch</source>
         <translation>no replacement</translation>
     </message>
@@ -4867,12 +4863,12 @@ Chairperson’s password:</translation>
         <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
     </message>
     <message>
-        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
-        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
+        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ den Wechsel zurücknehmen.</source>
+        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
-        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
-        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
+        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall oder Tausch im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ eintragen.</source>
+        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout or swap in the Procedure under “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
         <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
@@ -5209,10 +5205,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Nr. %1 (nachgerückt) ist in dieser Runde disqualifiziert. Erst diese Disqualifikation zurücknehmen.</source>
         <translation>No. %1 (moved up) is disqualified in this round. First revoke that disqualification.</translation>
-    </message>
-    <message>
-        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte. Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
-        <translation>No Chairperson is named who could appoint a substitute. The only option is to continue with the remaining adjudicators if at least three are left.</translation>
     </message>
     <message>
         <source>Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.</source>
@@ -6109,6 +6101,70 @@ Chairperson’s password:</translation>
     <message>
         <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
+    </message>
+    <message>
+        <source>Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht (%2).</source>
+        <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
+    </message>
+    <message>
+        <source>Keine Chairperson benannt. Ersatz entschieden von %1: %2</source>
+        <translation>No Chairperson named. Substitution decided by %1: %2</translation>
+    </message>
+    <message>
+        <source>Einen Ersatzwertungsrichter setzt bei WDSF-Turnieren die Chairperson ein. In diesem Turnier ist keine benannt. Bitte klären und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht.</source>
+        <translation>At WDSF competitions the Chairperson appoints a substitute adjudicator. None is named in this competition. Please clarify and state who decided; this appears with the reason in the competition report.</translation>
+    </message>
+    <message>
+        <source>Chairperson gewechselt: %1 → %2. </source>
+        <translation>Chairperson changed: %1 → %2. </translation>
+    </message>
+    <message>
+        <source>Begründung: %1</source>
+        <translation>Reason: %1</translation>
+    </message>
+    <message>
+        <source>Chairperson nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt</source>
+        <translation>Chairperson changed after the start of the competition – the change is noted in the competition report</translation>
+    </message>
+    <message>
+        <source>Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4</source>
+        <translation>Appointment after the start of the competition (%1), no Chairperson named (%2). Substitution decided by %3: %4</translation>
+    </message>
+    <message>
+        <source> Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.</source>
+        <translation> Without a substitute, the adjudicator stays registered with the WDSF, without scores.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder already contains a file %1 from another source. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Ergebnisdaten einer anderen Veranstaltung. Bitte einen eigenen Ordner wählen.</source>
+        <translation>The folder contains result data of another event. Please choose a separate folder.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen Vorabdaten für die Regie. Bitte für die öffentlichen Daten einen anderen Ordner wählen.</source>
+        <translation>The folder contains advance data for the production team. Please choose another folder for the public data.</translation>
+    </message>
+    <message>
+        <source>Im Ordner liegen die öffentlichen Daten. Bitte für die Regie einen anderen Ordner wählen.</source>
+        <translation>The folder contains the public data. Please choose another folder for the production team.</translation>
+    </message>
+    <message>
+        <source>Der Ordner lässt sich nicht anlegen: %1</source>
+        <translation>The folder cannot be created: %1</translation>
+    </message>
+    <message>
+        <source>Die Datei lässt sich nicht schreiben: %1</source>
+        <translation>The file cannot be written: %1</translation>
+    </message>
+    <message>
+        <source>Eine veraltete Datei lässt sich nicht löschen: %1</source>
+        <translation>An outdated file cannot be deleted: %1</translation>
+    </message>
+    <message>
+        <source>Öffentliche Daten und Vorabdaten für die Regie dürfen nicht ineinander liegen. Schon belegt: %1</source>
+        <translation>Public data and advance data for the production team must not be inside one another. Already in use: %1</translation>
     </message>
     <message>
         <source>Im Zeitplan stehen Blöcke, die es nach den Meldungen von heute nicht gibt (%1).</source>
@@ -7158,6 +7214,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>
+
+Begründung für den Turnierbericht:</source>
+        <translation>
+
+Reason for the competition report:</translation>
     </message>
     <message>
         <source>Am Turnierrechner geändert</source>
@@ -9101,8 +9165,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Remove note</translation>
     </message>
     <message>
-        <source>Wertungsrichter fällt aus …</source>
-        <translation>Adjudicator drops out …</translation>
+        <source>Wertungsrichter: Ausfall / Tausch …</source>
+        <translation>Adjudicator: dropout / swap …</translation>
     </message>
     <message>
         <source>Schrittbegrenzung …</source>
@@ -10025,12 +10089,12 @@ Judging continues with: %3.
 Continue?</translation>
     </message>
     <message>
-        <source>Ausfall eines Wertungsrichters zurücknehmen</source>
-        <translation>Undo dropout of an adjudicator</translation>
+        <source>Ausfall / Tausch eines Wertungsrichters zurücknehmen</source>
+        <translation>Undo dropout / swap of an adjudicator</translation>
     </message>
     <message>
-        <source>Ausfall eines Wertungsrichters zurücknehmen …</source>
-        <translation>Undo dropout of an adjudicator …</translation>
+        <source>Ausfall / Tausch eines Wertungsrichters zurücknehmen …</source>
+        <translation>Undo dropout / swap of an adjudicator …</translation>
     </message>
     <message>
         <source>Bitte eine Begründung angeben, sie steht im Turnierbericht.</source>
@@ -10063,12 +10127,6 @@ Continue?</translation>
     <message>
         <source>nächste Runde</source>
         <translation>next round</translation>
-    </message>
-    <message>
-        <source>Den Ersatz hat die Chairperson %1 eingesetzt.
-Wer hat die Rücknahme entschieden? (Name)</source>
-        <translation>The substitute was appointed by Chairperson %1.
-Who decided to undo this? (name)</translation>
     </message>
     <message>
         <source>Regeln zum Ausfall und Ersatz</source>
@@ -10471,10 +10529,6 @@ Show and print it again now?</translation>
     <message>
         <source>nach der Runde (nur Disqualifikation)</source>
         <translation>after the round (disqualification only)</translation>
-    </message>
-    <message>
-        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt%1</source>
-        <translation>Appoint substitute adjudicator: blocked, no Chairperson named%1</translation>
     </message>
     <message>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
@@ -11123,6 +11177,54 @@ Really replace it?</translation>
     <message>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
+    </message>
+    <message>
+        <source>Den Ersatz hat %1 entschieden.
+Wer hat die Rücknahme entschieden? (Name)</source>
+        <translation>The substitution was decided by %1.
+Who decided to undo it? (Name)</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: Ausfall / Tausch</source>
+        <translation>Adjudicator: dropout / swap</translation>
+    </message>
+    <message>
+        <source>Name und Funktion, z. B. LTV-Sportwart, telefonisch</source>
+        <translation>Name and function, e.g. regional sports director, by telephone</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen (keine Chairperson benannt)</source>
+        <translation>Appoint substitute adjudicator (no Chairperson named)</translation>
+    </message>
+    <message>
+        <source>z. B. Erkrankung, Befangenheit, Tausch</source>
+        <translation>e.g. illness, conflict of interest, swap</translation>
+    </message>
+    <message>
+        <source>Entschieden von</source>
+        <translation>Decided by</translation>
+    </message>
+    <message>
+        <source>Ohne Chairperson braucht der Ersatz die Angabe, wer entschieden hat, und eine Begründung. Beides steht im Turnierbericht.</source>
+        <translation>Without a Chairperson, the substitution needs a statement of who decided and a reason. Both appear in the competition report.</translation>
+    </message>
+    <message>
+        <source>%1 (ausgefallen, noch ohne Ersatz)</source>
+        <translation>%1 (withdrawn, no substitute yet)</translation>
+    </message>
+    <message>
+        <source>WDSF: Nach Erfahrung aus der Praxis nimmt ihre Datenbank keine wechselnde Zahl von Wertungsrichtern an; bestätigt ist das nicht. Besser einen Ersatz einsetzen. Ohne Ersatz bleibt der Ausgefallene bis zum Ende gemeldet, ohne Wertung; gerechnet wird mit den übrigen. Ein Ersatz kann später noch einrücken.</source>
+        <translation>WDSF: Practical experience suggests that its database does not accept a changing number of adjudicators; this is not confirmed. Better to appoint a substitute. Without one, the withdrawn adjudicator stays registered until the end, without scores; the result is calculated from the others. A substitute can still step in later.</translation>
+    </message>
+    <message>
+        <source>%1 ist ausgefallen, %2 rückt für ihn ein.
+%3
+
+Fortfahren?</source>
+        <translation>%1 has withdrawn, %2 steps in.
+%3
+
+Continue?</translation>
     </message>
     <message>
         <source>Aufstellungen aus der ESV …</source>
@@ -15660,6 +15762,112 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     </message>
 </context>
 <context>
+    <name>tz::FeedAusgabe</name>
+    <message>
+        <source>Ergebnisdaten für die Regie</source>
+        <translation>Result data for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisdaten</source>
+        <translation>Result data</translation>
+    </message>
+    <message>
+        <source>%1: Das Schreiben klappt wieder.</source>
+        <translation>%1: writing works again.</translation>
+    </message>
+    <message>
+        <source>%1 nicht geschrieben, das Programm versucht es weiter: %2</source>
+        <translation>%1 not written, the program keeps trying: %2</translation>
+    </message>
+</context>
+<context>
+    <name>tz::FeedDialog</name>
+    <message>
+        <source>Ergebnisdaten für Grafik und Medien</source>
+        <translation>Result data for graphics and media</translation>
+    </message>
+    <message>
+        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
+        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
+    </message>
+    <message>
+        <source>Öffentlich</source>
+        <translation>Public</translation>
+    </message>
+    <message>
+        <source>Öffentliche Ergebnisdaten schreiben</source>
+        <translation>Write public result data</translation>
+    </message>
+    <message>
+        <source>Kreuze einer Runde erscheinen, sobald die nächste Runde angelegt ist, das Endergebnis erst mit „Turnier abschließen“.</source>
+        <translation>Marks of a round appear once the next round has been created, the final result only after “Complete competition”.</translation>
+    </message>
+    <message>
+        <source>Einzelne Wertungen mitschreiben (Buchstabe des Wertungsrichters, kein Name)</source>
+        <translation>Include individual marks (letter of the adjudicator, no name)</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.</source>
+        <translation>Switched off. The previous files are still in the folder.</translation>
+    </message>
+    <message>
+        <source>Zusätzlich als XML-Nachrichten schreiben (Runden und Ergebnisse in Standard und Latein)</source>
+        <translation>Also write XML messages (rounds and results in Standard and Latin)</translation>
+    </message>
+    <message>
+        <source>Vorab für die Regie</source>
+        <translation>In advance for the production team</translation>
+    </message>
+    <message>
+        <source>Ergebnisse vorab schreiben</source>
+        <translation>Write results in advance</translation>
+    </message>
+    <message>
+        <source>Wer diesen Ordner lesen kann, sieht jede Wertung, jede Stichrunde und das Endergebnis vor dem Saal: Regie, Grafik und alle anderen mit Zugriff auf den Ordner. Nur einschalten, wenn sie bis zur Siegerehrung schweigen.</source>
+        <translation>Anyone who can read this folder sees every mark, every dance-off and the final result before the audience does: production team, graphics and everyone else with access to the folder. Switch on only if they keep it to themselves until the prize-giving.</translation>
+    </message>
+    <message>
+        <source>Ordner</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>Auswählen …</source>
+        <translation>Choose …</translation>
+    </message>
+    <message>
+        <source>Ordner für die Ergebnisdaten</source>
+        <translation>Folder for the result data</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet.</source>
+        <translation>Switched off.</translation>
+    </message>
+    <message>
+        <source>Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben.</source>
+        <translation>This file is a copy; only the original writes. Press “OK” to let this file take over writing.</translation>
+    </message>
+    <message>
+        <source>Zuletzt geschrieben um %1 Uhr.</source>
+        <translation>Last written at %1.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet, geschrieben wird mit der nächsten Änderung.</source>
+        <translation>Switched on; writing starts with the next change.</translation>
+    </message>
+    <message>
+        <source>Bitte einen Ordner angeben.</source>
+        <translation>Please enter a folder.</translation>
+    </message>
+    <message>
+        <source>Bitte den vollständigen Pfad des Ordners angeben.</source>
+        <translation>Please enter the full path of the folder.</translation>
+    </message>
+    <message>
+        <source>Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis vorab öffentlich.</source>
+        <translation>The production team&apos;s folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
+    </message>
+</context>
+<context>
     <name>tz::FlaechenSeite</name>
     <message>
         <source>Tanzflächen</source>
@@ -17021,6 +17229,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“</source>
         <translation>Video output: show and hide the graphic; change under “Shortcuts …”</translation>
+    </message>
+    <message>
+        <source>E&amp;rgebnisdaten für Grafik und Medien …</source>
+        <translation>&amp;Result data for graphics and media …</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.</source>
+        <translation>This copy does not write result data for graphics and media; if needed, switch it on there with a separate folder.</translation>
     </message>
     <message>
         <source>Veranstaltung &amp;prüfen …</source>
@@ -21168,8 +21384,8 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The competition is currently being edited on computer “%1”.</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
-        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator drops out …”. It offers the same suggestions.</translation>
+        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge.</source>
+        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator: dropout / swap …”. It offers the same suggestions.</translation>
     </message>
     <message>
         <source>Trotzdem einteilen?</source>
@@ -23814,24 +24030,24 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>Correct assignment</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.
 
 Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.
 
 Begründung für den Turnierbericht:</source>
-        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator: dropout / swap …”.
 
 OK confirms: the entry was wrong and is being corrected, nobody is being replaced.
 
 Reason for the competition report:</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.</source>
-        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.</translation>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
-        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator drops out …”.</translation>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter: Ausfall / Tausch …“.</source>
+        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
         <source>Eine oder mehrere Personen wählen</source>
@@ -29266,6 +29482,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>%1: noch ohne Platz, Runden %2</source>
         <translation>%1: no place yet, rounds %2</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF das annimmt, ist nicht bestätigt.</source>
+        <translation>Adjudicator %1 has withdrawn without a substitute and stays registered with the WDSF. In absolute judging, 0 (“not scored”) is sent for them; in mark rounds no mark, in the final no place. Whether the WDSF accepts this is not confirmed.</translation>
     </message>
 </context>
 <context>

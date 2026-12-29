@@ -1119,6 +1119,31 @@ private slots:
         QVERIFY(!t7.contains(QStringLiteral(">Chairperson</th>")));
     }
 
+    // Wer ersetzt wurde, muss nicht ausgefallen sein: Die Seite unterscheidet beides.
+    void ersetzterWertungsrichter()
+    {
+        for (const bool mitErsatz : {true, false}) {
+            QTemporaryDir dir;
+            Veranstaltung v = fixture();
+            Turnier *t = nullptr;
+            for (Turnier &x : v.turniere)
+                if (x.id == 7)
+                    t = &x;
+            QVERIFY(t);
+            Wertungsrichter neu = v.wertungsrichter.front();
+            neu.id = 9001;
+            neu.kennung = "Z";
+            neu.name = "Kim Muster";
+            v.wertungsrichter.push_back(neu);
+            const int alt = t->wertungsrichterIds.front();
+            QVERIFY(mitErsatz ? setzeErsatzwertungsrichter(*t, alt, 9001, "Bernd Ahlers") : nimmWertungsrichterHeraus(*t, alt));
+            QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+            const QString seite = lies(dir.filePath("turnier-7.html"));
+            QCOMPARE(seite.contains(QStringLiteral(" (ersetzt)")), mitErsatz);
+            QCOMPARE(seite.contains(QStringLiteral(" (ausgefallen)")), !mitErsatz);
+        }
+    }
+
     // Check-in nach „Turnier beginnen“: noch keine Runde, also „vor dem Start“ – die Startliste bleibt online.
     void checkinIstVorDemStart()
     {

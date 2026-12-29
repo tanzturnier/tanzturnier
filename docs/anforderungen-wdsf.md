@@ -272,7 +272,7 @@ Abkürzungen:
 | Nr. | Prio | Stand | Fundstelle | Test | Was fehlt |
 |---|---|---|---|---|---|
 | 43 (6.1) | O | abweichend | `src/kern/ajs.*` (AJS 3.0), `src/kern/ajs24.*` (AJS 24) | `tst_ajs::testvektoren`, `tst_ajsskating`, `tst_ajs24` | JS 2.1 selbst |
-| 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik | keiner | Format des WDSF-Medienteams |
+| 44 (6.2) | S* | fehlt | `src/tvexport` schreibt das bestehende Dateiformat der Sendergrafik, `src/feed` ein eigenes JSON-Format (`live-ergebnisdaten.md`) | keiner | Format des WDSF-Medienteams |
 | 45 (6.3) | S* | abweichend | `ajs.cpp:werteAjs` rechnet selbst; Vergleich mit WDSF-Plätzen beim Import | `tst_ajs::testvektoren`, `tst_wdsf::ergebnisseAbsoluteWertung` | Rücklesen aus der offiziellen WDSF-Software |
 | 46 (6.4) | S* | teilweise | AJS 3.0: ein Wert für zwei Komponenten (Gruppentanz), zwei Werte im Solo; AJS 24: im Gruppentanz ein Wert für alles wählbar | `tst_ajs::zettelstandJeWertungsrichterUndTanz`, `tst_ajs24` | Regelwerk „eine Komponente je WR" |
 | 47 (6.5) | S* | teilweise | AJS 24: im Solotanz vier Werte je WR (`AjsRunde::kriterien`, `ajsSpalten`) | `tst_ajs24`, `tst_digiajs::skatingFinaleSolo` | Rechenregel von JS 2.1 |

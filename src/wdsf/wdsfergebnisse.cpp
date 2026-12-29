@@ -351,6 +351,17 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             r.ajs.kriterien = 1;
             r.ajs.tanzarten.assign(taenze.size(), AjsTanzart::Gruppe);
             const auto wert = [](const WdsfWertung &w, const char *k) { return hundertstel(w.komponenten.value(QLatin1String(k))); };
+            // Lauter Nullen („nicht gewertet“): ohne Ersatz ausgefallen.
+            const auto nullen = [&](const WdsfWertung &w) { return std::ranges::all_of(namen, [&](const char *n) { return wert(w, n) == 0; }); };
+            QSet<int> genannt, wertend;
+            for (const WdsfRunde *wr : std::as_const(q.jeStarter))
+                for (const WdsfTanz &tanz : wr->taenze)
+                    for (const WdsfWertung &w : tanz.wertungen)
+                        if (const int id = b.richterZuOffiziellem.value(w.wertungsrichter); id && !w.komponenten.isEmpty())
+                            (nullen(w) ? genannt : wertend).insert(id);
+            for (int id : std::as_const(genannt))
+                if (!wertend.contains(id))
+                    setzeAjsAusgefallen(r.ajs, id, true);
             for (const WdsfRunde *wr : std::as_const(q.jeStarter))
                 for (const WdsfTanz &tanz : wr->taenze) {
                     const int ti = tanzindex(tanz.name, taenze);
@@ -378,7 +389,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     }
                     for (const WdsfWertung &w : tanz.wertungen) {
                         const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
-                        if (!id)
+                        if (!id || ajsAusgefallen(r.ajs, id))
                             continue;
                         std::vector<int> werte(ajsSpalten(r.ajs, ti).size(), -1);
                         for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
@@ -414,6 +425,23 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                         if (const int id = b.richterZuOffiziellem.value(w.wertungsrichter), g = gruppeVon(w); id && g >= 0)
                             gruppeDesRichters.insert(id, g);
                 }
+            // Lauter Nullen („nicht gewertet“): ohne Ersatz ausgefallen. Die Gruppe verrät dann nur, welche Komponente dasteht.
+            QHash<int, int> nurNullen;
+            for (auto it = q.jeStarter.begin(); it != q.jeStarter.end(); ++it)
+                for (const WdsfTanz &tanz : it.value()->taenze)
+                    for (const WdsfWertung &w : tanz.wertungen) {
+                        const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
+                        if (!id || gruppeDesRichters.contains(id))
+                            continue;
+                        const auto da = [&](const char *k) { return w.komponenten.contains(QLatin1String(k)); };
+                        const bool erste = da("tq") || (formation ? da("mm") : da("ps")), zweite = da("cp") || (formation ? da("ps") : da("mm"));
+                        if (erste != zweite)
+                            nurNullen.insert(id, erste ? 0 : 1);
+                    }
+            for (auto it = nurNullen.cbegin(); it != nurNullen.cend(); ++it) {
+                gruppeDesRichters.insert(it.key(), it.value());
+                setzeAjsAusgefallen(r.ajs, it.key(), true);
+            }
             std::vector<std::vector<int>> gruppen(2);
             for (int id : richter)
                 if (gruppeDesRichters.contains(id))
@@ -439,7 +467,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     for (const WdsfWertung &w : tanz.wertungen) {
                         const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
                         abzugPunkte = std::max(abzugPunkte, w.komponenten.value(QStringLiteral("reduction")));
-                        if (!id || !gruppeDesRichters.contains(id))
+                        if (!id || !gruppeDesRichters.contains(id) || nurNullen.contains(id))
                             continue;
                         const auto wert = [&](const char *k) { return hundertstel(w.komponenten.value(QLatin1String(k))); };
                         const int g = gruppeDesRichters.value(id);

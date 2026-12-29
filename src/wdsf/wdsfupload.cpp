@@ -13,6 +13,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <iterator>
 
 namespace tz {
 
@@ -66,6 +67,7 @@ struct Senderunde {
     int nummer = 0;     // Zählung ohne Redance; die Redance trägt die der Runde davor
     bool redance = false;
     QStringList taenze; // Namen bei der WDSF, Reihenfolge der Runde
+    std::vector<int> ausgefallen; // ohne Ersatz, nicht mehr im Wertungsgericht der Runde
 };
 
 } // namespace
@@ -180,13 +182,40 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         if (e.funktionaerId && e.funktionaerId == t.rollen.chairmanId && !chair)
             chair = e.id;
     }
+    // Die Zahl der Wertungsrichter soll bei der WDSF gleich bleiben (Annahme, docs/schnittstelle-wdsf.md): Wer ohne Ersatz
+    // ausfiel, bleibt gemeldet, soweit er in einer der Runden im Wertungsgericht stand.
+    std::vector<int> gesendet, ohneErsatz;
     for (const Senderunde &s : runden)
         for (int id : effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(s.index)]))
-            if (!offizielle.contains(id)) {
-                const auto w = std::find_if(v.wertungsrichter.begin(), v.wertungsrichter.end(), [&](const Wertungsrichter &x) { return x.id == id; });
-                halt(WdsfHochlader::tr("Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.")
-                         .arg(w == v.wertungsrichter.end() ? QString::number(id) : qs(w->kennung + " " + w->name)));
-            }
+            if (!enthaelt(gesendet, id))
+                gesendet.push_back(id);
+    for (const Gerichtswechsel &w : t.ablauf.gerichtswechsel) // mitten in einer Runde gestrichen: Dort steht er nicht mehr im Gericht
+        if (!enthaelt(gesendet, w.altId) && std::ranges::any_of(runden, [&](const Senderunde &s) { return s.index == w.gestrichen.runde; }))
+            gesendet.push_back(w.altId);
+    for (Senderunde &s : runden) {
+        const Runde &r = t.runden[static_cast<std::size_t>(s.index)];
+        const std::vector<int> &da = effektiveWertungsrichter(t, r);
+        for (int id : ausgefalleneOhneErsatz(t, s.index))
+            if (enthaelt(gesendet, id) && !enthaelt(da, id))
+                s.ausgefallen.push_back(id);
+        std::vector<int> alle = s.ausgefallen;
+        if (istAjsRunde(r))
+            std::ranges::copy_if(da, std::back_inserter(alle), [&](int id) { return ajsAusgefallen(r.ajs, id); });
+        for (int id : alle)
+            if (!enthaelt(ohneErsatz, id) && !wertungsrichterErsetzt(t, id))
+                ohneErsatz.push_back(id);
+    }
+    for (int id : ohneErsatz)
+        if (const auto w = std::ranges::find(v.wertungsrichter, id, &Wertungsrichter::id); w != v.wertungsrichter.end())
+            hinweis(WdsfHochlader::tr("Wertungsrichter %1 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung "
+                                      "geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF "
+                                      "das annimmt, ist nicht bestätigt.").arg(qs(w->kennung + " " + w->name)));
+    for (int id : gesendet)
+        if (!offizielle.contains(id)) {
+            const auto w = std::ranges::find(v.wertungsrichter, id, &Wertungsrichter::id);
+            halt(WdsfHochlader::tr("Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.")
+                     .arg(w == v.wertungsrichter.end() ? QString::number(id) : qs(w->kennung + " " + w->name)));
+        }
 
     // --- Plätze --------------------------------------------------------------------
     // Ist nach der letzten vollständigen Runde schon eine weitere angelegt, stehen die
@@ -250,21 +279,20 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             for (std::size_t k = 0; k < richter.size(); ++k) {
                 const int offizieller = offizielle.value(richter[k]);
                 if (gesetzt) { // ein Eintrag von jedem Wertungsrichter für jeden Tanz
-                    if (ajs && ajsAusgefallen(r.ajs, richter[k]))
-                        continue;
                     WdsfWertung e = wertung(ajs ? artAjs : "mark", offizieller);
                     e.gesetzt = true;
                     tanz.wertungen << e;
                 } else if (ajs) {
                     const AjsEintrag *e = ajsWertung(r.ajs, ti, m.startnummer, richter[k]);
-                    if (!e || ajsAusgefallen(r.ajs, richter[k]) || feldDurchAusfall(r, ti, static_cast<int>(stelle)))
+                    const bool aus = ajsAusgefallen(r.ajs, richter[k]); // ohne Ersatz: 0 heißt bei der WDSF „nicht gewertet“ und zählt nicht mit
+                    if ((!e && !aus) || feldDurchAusfall(r, ti, static_cast<int>(stelle)))
                         continue;
                     WdsfWertung x = wertung(artAjs, offizieller);
                     for (const AjsKomponentenregel &regel : r.ajs.regeln.komponenten) {
                         if (!skating && (regel.gruppe != ajsGruppeVon(r.ajs, richter[k]) || (!zweiWerte && regel.wert != 0)))
                             continue; // im Gruppentanz ein Wert für beide Komponenten, bei der WDSF unter der ersten
                         // AJS 24: alle vier Komponenten, zusammengefasste mit demselben Wert.
-                        const int wert = ajsWert(e, skating ? ajsSpalteDerKomponente(r.ajs, ti, regel) : regel.wert);
+                        const int wert = aus ? 0 : ajsWert(e, skating ? ajsSpalteDerKomponente(r.ajs, ti, regel) : regel.wert);
                         static const QHash<QString, QString> namen{{QStringLiteral("TQ"), QStringLiteral("tq")}, {QStringLiteral("MM"), QStringLiteral("mm")},
                                                                    {QStringLiteral("PS"), QStringLiteral("ps")}, {QStringLiteral("TS"), QStringLiteral("ps")},
                                                                    {QStringLiteral("CP"), QStringLiteral("cp")}};
@@ -285,6 +313,18 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
                     tanz.wertungen << wertung("mark", offizieller);
                 }
             }
+            if (gesetzt) // auch von denen, die nicht mehr im Wertungsgericht stehen
+                for (int id : s.ausgefallen) {
+                    WdsfWertung e = wertung(ajs ? artAjs : "mark", offizielle.value(id));
+                    e.gesetzt = true;
+                    tanz.wertungen << e;
+                }
+            else if (skating && !feldDurchAusfall(r, ti, static_cast<int>(stelle))) // vor der Runde ausgefallen: 0 wie bei einem Ausfall mittendrin
+                for (int id : s.ausgefallen) {
+                    WdsfWertung e = wertung(artAjs, offizielle.value(id));
+                    e.komponenten = {{"tq", 0.0}, {"mm", 0.0}, {"ps", 0.0}, {"cp", 0.0}};
+                    tanz.wertungen << e;
+                }
             if (const int abzug = ajs && !gesetzt ? ajsAbzug(r.ajs, ti, m.startnummer) : 0; abzug > 0) {
                 if (!chair)
                     halt(WdsfHochlader::tr("%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.").arg(qs(rundenName(t, s.index))));

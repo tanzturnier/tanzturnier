@@ -1021,6 +1021,9 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
     if (!a.empty() && a != b)
         h.push_back({Pruefhinweis::Schwere::Fehler, satz("Beisitzer nach Turnierbeginn geändert – während des Turniers einer "
                                                          "Startklasse nicht zulässig (TSO D 2.2)")});
+    // D 2.2 nennt die Chairperson nicht. Ohne Vermerk ließe sich aber ihre Entscheidung über einen Ersatz spurlos umgehen.
+    if (vorher.chairmanId != 0 && vorher.chairmanId != nachher.chairmanId)
+        h.push_back({Pruefhinweis::Schwere::Warnung, satz("Chairperson nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt")});
     return h;
 }
 
