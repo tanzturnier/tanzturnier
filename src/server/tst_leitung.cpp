@@ -486,6 +486,125 @@ private slots:
         QVERIFY(leitungTurnier(v, t)["reiter"].toObject()["ergebnis"].toObject()["daten"].toBool());
     }
 
+    // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
+    void anwesenheitPruefen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        v.turniere.reserve(v.turniere.size() + 1); // `t` bleibt beim Anhängen gültig
+        const Turnier &t = turnierMit(v, 1);
+        const int offen = t.meldungen[1].starterId; // Nr. 102, offen
+        const auto pruefe = [&](int turnier, int starter, const char *vorher, const char *neu, Checkinbuchung *b = nullptr) {
+            Checkinbuchung egal;
+            return leitungAnwesenheit(v, turnier, starter, QString::fromLatin1(vorher), QString::fromLatin1(neu), "2026-12-20T09:00:00", b ? *b : egal);
+        };
+        Checkinbuchung b;
+        QVERIFY(pruefe(1, offen, "offen", "anwesend", &b).empty());
+        QCOMPARE(b.eintraege.size(), std::size_t(1));
+        QVERIFY(bucheCheckin(v, b).empty());
+        QCOMPARE(t.meldungen[1].anwesenheit, Anwesenheit::Anwesend);
+        QCOMPARE(t.meldungen[1].eingechecktUm, std::string("2026-12-20T09:00:00"));
+        // Doppelt getippt: gut, aber nichts zu buchen. Veralteter Stand: abgelehnt.
+        Checkinbuchung leer;
+        QVERIFY(pruefe(1, offen, "offen", "anwesend", &leer).empty());
+        QVERIFY(leer.eintraege.empty());
+        QVERIFY(!pruefe(1, offen, "offen", "fehlt").empty());
+        // Zurücknehmen löscht auch den Zeitpunkt.
+        QVERIFY(pruefe(1, offen, "anwesend", "offen", &b).empty());
+        QVERIFY(bucheCheckin(v, b).empty());
+        QVERIFY(t.meldungen[1].eingechecktUm.empty());
+        // Unsinn, fremde Starter, Abgemeldete, angelegte Runde.
+        QVERIFY(!pruefe(1, offen, "offen", "quatsch").empty());
+        QVERIFY(!pruefe(99, offen, "offen", "anwesend").empty());
+        QVERIFY(!pruefe(1, 9999, "offen", "anwesend").empty());
+        QVERIFY(!pruefe(2, turnierMit(v, 2).meldungen[1].starterId, "offen", "anwesend").empty());
+        v.turniere[0].meldungen[1].status = Meldestatus::Abgemeldet;
+        QVERIFY(!pruefe(1, offen, "offen", "anwesend").empty());
+
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("starter"), -1, true)["hinweis"].toString(), QString("Das Turnier fällt aus."));
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Unbestimmt;
+
+        // Dasselbe Paar in einem zweiten Turnier des Tages: Hinweis, solange es dort offen ist.
+        Turnier zweites = t;
+        zweites.id = 77;
+        v.turniere.push_back(zweites);
+        const auto weitere = [&] {
+            return leitungTeil(v, turnierMit(v, 1), QStringLiteral("starter"), -1, true)["zeilen"].toArray()[0].toObject()["weitere"].toArray().size();
+        };
+        QCOMPARE(weitere(), 0); // dort schon anwesend
+        v.turniere.back().meldungen[0].anwesenheit = Anwesenheit::Offen;
+        QCOMPARE(weitere(), 1);
+        v.turniere.back().datum = "2026-12-21";
+        QCOMPARE(weitere(), 0);
+        v.turniere.pop_back();
+
+        // Zeilen nennen den Vermerk nur, wo er sich setzen lässt.
+        const QJsonObject nur = leitungTeil(v, t, QStringLiteral("starter"), -1);
+        QVERIFY(!nur["zeilen"].toArray()[0].toObject().contains("vermerk"));
+        const QJsonArray setzbar = leitungTeil(v, t, QStringLiteral("starter"), -1, true)["zeilen"].toArray();
+        QCOMPARE(setzbar[0].toObject()["vermerk"].toString(), QString("anwesend"));
+        QVERIFY(!setzbar[1].toObject().contains("vermerk")); // abgemeldet
+        const QJsonObject begonnen = leitungTeil(v, turnierMit(v, 2), QStringLiteral("starter"), -1, true);
+        QVERIFY(!begonnen["zeilen"].toArray()[0].toObject().contains("vermerk"));
+        QVERIFY(!begonnen["hinweis"].toString().isEmpty());
+    }
+
+    // Über HTTP: nur gekoppelt, nur eingeschaltet, Ablehnung mit Grund.
+    void anwesenheitVomTablet()
+    {
+        Veranstaltung v = veranstaltung(QDate::currentDate().toString(Qt::ISODate).toStdString());
+        const int starter = v.turniere[0].meldungen[1].starterId;
+        Webserver server;
+        const quint16 port = starte(server);
+        QVERIFY(port != 0);
+        server.setzeVeranstaltung(v);
+        server.leitung().setzeCode(kTestCode);
+        int gebucht = 0;
+        server.bucheCheckin = [&](const Checkinbuchung &b) {
+            ++gebucht;
+            const std::string grund = bucheCheckin(v, b);
+            server.setzeVeranstaltung(v);
+            return QString::fromStdString(grund);
+        };
+        const QString pfad = QStringLiteral("/api/leitung/anwesenheit");
+        const auto auftrag = [&](const char *vorher, const char *neu, int turnier = 1) {
+            return QJsonDocument(QJsonObject{{"turnier", turnier}, {"starter", starter}, {"vorher", vorher}, {"neu", neu}}).toJson();
+        };
+        QCOMPARE(anfrage(port, pfad, {}, auftrag("offen", "anwesend")).status, 401);
+        QCOMPARE(anfrage(port, pfad, QStringLiteral("ERFUNDEN"), auftrag("offen", "anwesend")).status, 401);
+        const Antwort k = anfrage(port, QStringLiteral("/api/kopplung/leitung"), {},
+                                  QJsonDocument(QJsonObject{{"code", kTestCode}, {"geraet", "Testtablet"}}).toJson());
+        const QString sitzung = QJsonDocument::fromJson(k.inhalt).object()["sitzung"].toString();
+
+        // Vorgabe: ausgeschaltet, auch die Zeilen bieten nichts an.
+        QCOMPARE(anfrage(port, pfad, sitzung, auftrag("offen", "anwesend")).status, 409);
+        QVERIFY(!anfrage(port, QStringLiteral("/api/leitung/turnier/1/starter"), sitzung).inhalt.contains("vermerk"));
+        QCOMPARE(gebucht, 0);
+
+        server.setzeTabletAnwesenheit(true);
+        QVERIFY(anfrage(port, QStringLiteral("/api/leitung/turnier/1/starter"), sitzung).inhalt.contains("vermerk"));
+        QCOMPARE(anfrage(port, pfad, sitzung, auftrag("offen", "anwesend")).status, 200);
+        QCOMPARE(v.turniere[0].meldungen[1].anwesenheit, Anwesenheit::Anwesend);
+        QCOMPARE(anfrage(port, pfad, sitzung, auftrag("offen", "anwesend")).status, 200); // doppelt getippt
+        QCOMPARE(gebucht, 1);
+        const Antwort veraltet = anfrage(port, pfad, sitzung, auftrag("offen", "fehlt"));
+        QCOMPARE(veraltet.status, 409);
+        QVERIFY(!QJsonDocument::fromJson(veraltet.inhalt).object()["grund"].toString().isEmpty());
+        QCOMPARE(anfrage(port, pfad, sitzung, auftrag("offen", "anwesend", 2)).status, 409);
+        QCOMPARE(anfrage(port, pfad, sitzung, QByteArray("kein JSON")).status, 409);
+        QCOMPARE(gebucht, 1);
+        // Ein Terminal-Code berechtigt nicht.
+        server.terminals().setzeCode(QStringLiteral("TERMINAL"));
+        const Antwort term = anfrage(port, QStringLiteral("/api/kopplung/terminal"), {},
+                                     QJsonDocument(QJsonObject{{"code", "TERMINAL"}, {"geraet", "Terminal"}}).toJson());
+        QCOMPARE(term.status, 200);
+        QCOMPARE(anfrage(port, pfad, QJsonDocument::fromJson(term.inhalt).object()["sitzung"].toString(), auftrag("anwesend", "offen")).status, 401);
+        // Nach dem Widerruf geht nichts mehr.
+        server.leitung().widerrufeAlle();
+        QCOMPARE(anfrage(port, pfad, sitzung, auftrag("anwesend", "offen")).status, 401);
+        QCOMPARE(gebucht, 1);
+    }
+
     void routenGeschuetztUndOeffentlichEingeschraenkt()
     {
         const std::string heute = QDate::currentDate().toString(Qt::ISODate).toStdString();

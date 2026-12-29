@@ -14,12 +14,14 @@
 #include "kern/vorstellung.h"
 #include "server/monitorfolge.h"
 
+#include <QUuid>
 #include <QJsonArray>
 #include <QStringList>
 
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace tz {
@@ -52,6 +54,28 @@ const char *anwesenheitText(const Meldung &m)
     case Anwesenheit::Offen: break;
     }
     return SATZTEXT("offen");
+}
+
+// Kennungen der Anwesenheit für das Tablet, in der Reihenfolge von `Anwesenheit`.
+constexpr const char *kVermerk[] = {"offen", "anwesend", "entschuldigt", "fehlt"};
+
+std::optional<Anwesenheit> vermerkAus(const QString &s)
+{
+    for (int i = 0; i < 4; ++i)
+        if (s == QLatin1String(kVermerk[i]))
+            return static_cast<Anwesenheit>(i);
+    return std::nullopt;
+}
+
+// Warum sich die Anwesenheit am Tablet nicht (mehr) setzen lässt; leer = geht.
+std::string anwesenheitssperre(const Turnier &t)
+{
+    const Turnierzustand z = turnierstand(t).zustand;
+    if (z == Turnierzustand::Ausgefallen)
+        return SATZTEXT("Das Turnier fällt aus.");
+    if (!t.runden.empty() || z == Turnierzustand::Abgeschlossen)
+        return SATZTEXT("Die erste Runde ist angelegt. Anwesenheit ändert jetzt nur der Turnierrechner.");
+    return {};
 }
 
 QString flaecheText(const Veranstaltung &v, int id)
@@ -166,22 +190,40 @@ QJsonArray rundenListe(const Turnier &t)
     return a;
 }
 
-QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t)
+QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
 {
     std::vector<const Meldung *> liste;
     for (const Meldung &m : t.meldungen)
         liste.push_back(&m);
     std::sort(liste.begin(), liste.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    const std::string sperre = setzen ? anwesenheitssperre(t) : std::string();
     QJsonArray zeilen;
     int anwesend = 0, gemeldet = 0;
     for (const Meldung *m : liste) {
         QJsonObject o = starterJson(v, t, m->startnummer);
         o["anwesenheit"] = QString::fromUtf8(anwesenheitText(*m));
+        if (setzen && sperre.empty() && m->status != Meldestatus::Abgemeldet) {
+            o["id"] = m->starterId;
+            o["vermerk"] = QString::fromLatin1(kVermerk[static_cast<int>(m->anwesenheit)]);
+            // Gebucht wird nur dieses Turnier: sagen, wo das Paar am selben Tag noch offen ist.
+            QJsonArray weitere;
+            for (const Turnier &x : v.turniere)
+                if (x.id != t.id && x.datum == t.datum && anwesenheitssperre(x).empty()
+                    && std::any_of(x.meldungen.begin(), x.meldungen.end(), [&](const Meldung &y) {
+                           return y.starterId == m->starterId && y.status != Meldestatus::Abgemeldet && y.anwesenheit == Anwesenheit::Offen;
+                       }))
+                    weitere.append(QJsonObject{{"turnier", q(turnierTitel(x))}});
+            if (!weitere.isEmpty())
+                o["weitere"] = weitere;
+        }
         zeilen.append(o);
         gemeldet += m->status != Meldestatus::Abgemeldet ? 1 : 0;
         anwesend += m->status != Meldestatus::Abgemeldet && m->anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
     }
-    return QJsonObject{{"teil", "starter"}, {"zeilen", zeilen}, {"gemeldet", gemeldet}, {"anwesend", anwesend}};
+    QJsonObject o{{"teil", "starter"}, {"zeilen", zeilen}, {"gemeldet", gemeldet}, {"anwesend", anwesend}};
+    if (!sperre.empty())
+        o["hinweis"] = q(sperre);
+    return o;
 }
 
 QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
@@ -652,7 +694,7 @@ QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t)
     return o;
 }
 
-QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde)
+QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString &teil, int runde, bool anwesenheitSetzen)
 {
     const int ri = rundeOderLaufende(t, runde);
     if (teil == QLatin1String("vorstellung"))
@@ -665,7 +707,30 @@ QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString 
         return teilWertung(v, t, ri);
     if (teil == QLatin1String("ergebnis"))
         return teilErgebnis(v, t);
-    return teilStarter(v, t);
+    return teilStarter(v, t, anwesenheitSetzen);
+}
+
+std::string leitungAnwesenheit(const Veranstaltung &v, int turnierId, int starterId, const QString &vorher,
+                               const QString &neu, const std::string &jetzt, Checkinbuchung &buchung)
+{
+    const auto alt = vermerkAus(vorher), ziel = vermerkAus(neu);
+    const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == turnierId; });
+    if (!alt || !ziel || t == v.turniere.end())
+        return SATZTEXT("Die Check-in-Buchung ist nicht lesbar.");
+    if (const std::string s = anwesenheitssperre(*t); !s.empty())
+        return s;
+    const auto m = std::find_if(t->meldungen.begin(), t->meldungen.end(), [&](const Meldung &x) { return x.starterId == starterId; });
+    if (m == t->meldungen.end() || m->status == Meldestatus::Abgemeldet)
+        return SATZTEXT("Das Paar ist zu diesem Turnier nicht gemeldet.");
+    if (m->anwesenheit == *ziel)
+        return {}; // doppelt getippt oder schon anderswo eingetragen
+    if (m->anwesenheit != *alt)
+        return SATZTEXT("Die Anwesenheit wurde inzwischen an anderer Stelle geändert. Bitte den neuen Stand prüfen.");
+    buchung.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    buchung.zeitpunkt = jetzt;
+    buchung.starterId = starterId;
+    buchung.eintraege = {{turnierId, *alt, *ziel}};
+    return {};
 }
 
 QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)

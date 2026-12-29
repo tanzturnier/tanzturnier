@@ -640,9 +640,40 @@ void Webserver::routenLeitung()
                      const int runde = a.query().queryItemValue(QStringLiteral("runde")).toInt(&ok);
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
-                             return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1));
+                             return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1,
+                                                               m_tabletAnwesenheit && bucheCheckin));
                      return HttpAntwort(Status::NotFound);
                  });
+    m_http.route(QStringLiteral("/api/leitung/anwesenheit"), Methode::Post, [this](const HttpAnfrage &a) {
+        const QString sitzung = sitzungAus(a);
+        if (!m_leitung.pruefe(sitzung))
+            return HttpAntwort(Status::Unauthorized);
+        const QJsonObject k = koerper(a);
+        const int turnier = k["turnier"].toInt(), starter = k["starter"].toInt();
+        const QString vorher = k["vorher"].toString(), neu = k["neu"].toString();
+        Checkinbuchung b;
+        QString grund = !m_tabletAnwesenheit || !bucheCheckin
+                            ? QSATZ("Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.")
+                            : QString::fromStdString(leitungAnwesenheit(m_veranstaltung, turnier, starter, vorher, neu, jetzt().toStdString(), b));
+        if (grund.isEmpty() && !b.eintraege.empty())
+            grund = bucheCheckin(b);
+        // Vom Gerät kommt nur sein Name ins Protokoll; alles in einem Zug einsetzen,
+        // damit ein „%1“ darin nichts verschiebt.
+        Flugschreiber::vermerke(QStringLiteral("Anwesenheit vom Tablet %1 (%2), Turnier %3, Starter %4%5: %6")
+                                    .arg(m_leitung.bezeichnung(sitzung), lesbareAdresse(a.remoteAddress()), QString::number(turnier), QString::number(starter),
+                                         b.eintraege.empty() ? QString() : QStringLiteral(", %1 → %2").arg(vorher, neu),
+                                         grund.isEmpty() ? QStringLiteral("ok") : grund));
+        return grund.isEmpty() ? HttpAntwort(QJsonObject{{"ok", true}})
+                               : antwortFuer(a, QJsonObject{{"grund", grund}}, Status::Conflict);
+    });
+}
+
+void Webserver::setzeTabletAnwesenheit(bool an)
+{
+    if (m_tabletAnwesenheit == an)
+        return;
+    m_tabletAnwesenheit = an;
+    sendeAnAlle(QStringLiteral("{\"ereignis\":\"geaendert\"}")); // die Tablets zeigen oder verstecken die Knöpfe
 }
 
 // --- Self-Service-Check-in (docs/checkin-terminal.md) -------------------------

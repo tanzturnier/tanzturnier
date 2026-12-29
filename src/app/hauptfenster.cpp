@@ -2222,6 +2222,7 @@ bool Hauptfenster::starteServer()
             m_server.setzeVeranstaltung(m_veranstaltung);
             if (!QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))) { // keine Testturniere auf echten Geräten
                 m_server.setzeTerminal(ladeTerminaleinstellung());
+                m_server.setzeTabletAnwesenheit(ladeTabletAnwesenheit());
                 m_server.setzeBrowserwertung(QSettings().value(QStringLiteral("digi/browserwertung"), true).toBool());
                 if (QString fehler; !m_server.starteApp(Netzeinstellungen::standardOrdner(), &fehler))
                     qWarning().noquote() << "Digi-App:" << fehler;

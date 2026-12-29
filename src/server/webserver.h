@@ -75,6 +75,10 @@ public:
     Leitungszugang &terminals() { return m_terminals; }
     void setzeTerminal(const Terminaleinstellung &e) { m_terminal = e; }
     const Terminaleinstellung &terminal() const { return m_terminal; }
+    // Anwesenheit vom Tablet der Turnierleitung setzen (docs/tablet-turnierleitung.md);
+    // aus, bis es am Turnierrechner eingeschaltet wird. Gebucht wird über `bucheCheckin`.
+    void setzeTabletAnwesenheit(bool an);
+    bool tabletAnwesenheit() const { return m_tabletAnwesenheit; }
     // Bucht am Hauptrechner. Rückgabe: Grund der Ablehnung, leer = gebucht.
     // Nicht gesetzt = hier kann niemand einchecken.
     std::function<QString(const Checkinbuchung &)> bucheCheckin;
@@ -114,6 +118,7 @@ private:
     Leitungszugang m_leitung;
     Leitungszugang m_terminals;
     Terminaleinstellung m_terminal;
+    bool m_tabletAnwesenheit = false;
     // Sitzung → Paare der letzten Suche. Nur sie darf das Terminal zeigen und
     // einchecken, sonst ließen sich an der Suche vorbei alle Nummern abfragen.
     QHash<QString, QSet<int>> m_terminalGefunden;

@@ -3,8 +3,9 @@
 Turnierleiter und Beisitzer sehen auf einem Tablet am Flächenrand, was sie
 für den Ablauf brauchen: Starter und Anwesenheit, Auslosung, Zwischenstand,
 Wertungen und Ergebnis, außerdem eine Vorstellungsliste für die Moderation.
-Das Tablet zeigt an; einziger Eingriff ist der Zeitplan (seit 2026-12-24): „Start melden“
-und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
+Das Tablet zeigt an. Eingreifen lässt sich an zwei Stellen: im Zeitplan mit „Start melden“
+und „Start zurücknehmen“ (seit 2026-12-24) und, wenn am Turnierrechner eingeschaltet, bei
+der Anwesenheit. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
@@ -50,6 +51,14 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 - Abstreichen: In Auslosung (Gruppen) und Vorstellung (Paare) antippen; die
   Markierung bleibt im Gerät je Turnier und Runde. „Alle Markierungen dieser
   Runde löschen“ mit Rückfrage.
+- Anwesenheit (seit 2026-12-29, Vorgabe aus): am Turnierrechner unter „Digis
+  einrichten → Tablet koppeln“ einschalten. Im Reiter Starter setzt ein Tippen
+  auf „anwesend melden“ den Stand; „…“ bietet auch „fehlt entschuldigt“ und „fehlt“. Zum
+  Zurücknehmen den Vermerk antippen und „offen“ wählen. Das geht bis zur ersten
+  Runde, danach nur am Turnierrechner. Gebucht wird nur das geöffnete Turnier;
+  „Auch noch offen“ nennt weitere Turniere des Paares am selben Tag. Entschuldigte
+  Paare lassen sich nur über „offen“ auf „anwesend“ setzen, wenn der Check-in das
+  direkte Einchecken nicht erlaubt. Offenes Startgeld zeigt das Tablet nicht.
 - Aktualisierung über den WebSocket des Servers; Reiter, Runde und Scroll-
   position bleiben erhalten. Bei Verbindungsverlust bleibt der letzte Stand
   stehen, der Statushinweis erscheint.
@@ -89,10 +98,18 @@ Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosnif
 | GET | `/api/leitung/turnier/<id>/<teil>?runde=` | Sitzung | `starter`, `vorstellung`, `auslosung`, `zwischenstand`, `wertung`, `ergebnis` |
 | GET | `/api/leitung/zeitplan` | Sitzung | Programm des Tages je Fläche, je Block `startbar` und `ruecknehmbar` |
 | POST | `/api/leitung/zeitplan/start`, `…/zurueck` `{position}` | Sitzung | `{ok}`; 409 `{grund}`, wenn der Turnierrechner ablehnt |
+| POST | `/api/leitung/anwesenheit` `{turnier, starter, vorher, neu}` | Sitzung, eingeschaltet | `{ok}`; 409 `{grund}`; Werte `offen`, `anwesend`, `entschuldigt`, `fehlt` |
 
 - Ohne gültige Sitzung antworten alle `/api/leitung/…`-Routen mit 401 und leerem Rumpf.
 - Ungültige Parameter (`flaeche`, `runde`, unbekannter Teil) fallen still auf
   die Vorgabe zurück (alle Flächen, laufende Runde, Starter).
+- Anwesenheit bucht über denselben Weg wie Check-in-Terminal und Arbeitsplätze
+  (`kern/checkin.h`). `vorher` ist der Stand, den das Tablet zeigte: Hat jemand
+  inzwischen etwas anderes eingetragen, wird abgelehnt. Maßgeblich ist der Stand am
+  Hauptrechner: Was ein getrennter Arbeitsplatz inzwischen eingetragen hat, kennt er
+  erst nach dem Abgleich. Ohne TLS kann, wer im WLAN mitliest, eine Sitzung übernehmen
+  und damit auch Anwesenheit setzen; deshalb ist das Setzen in der Vorgabe aus. Gerät, Starternummer in der
+  Datei, alter und neuer Stand stehen im Diagnoseprotokoll.
 - Die Daten kommen aus `src/server/leitungsdaten.*` (reine Funktionen über die
   Kernfunktionen der Auswertung), der Zugang aus `src/server/leitungszugang.*`.
 
@@ -120,6 +137,6 @@ Nicht umgesetzt:
 
 - Nachrichtenzeile vom Turnierrechner an die Tablets
 - Zeitnahme für AJS-Wettbewerbe
-- Eingriffe vom Tablet aus (Runde freigeben, Anwesenheit setzen)
+- Runde vom Tablet aus freigeben
 - Sitzungen über einen Neustart des Programms hinweg
 - TLS (Mitlesen im WLAN möglich, wie bei der digitalen Wertung)

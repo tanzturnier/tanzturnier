@@ -8,6 +8,15 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Andere Anwesenheit wählen": "Choose another attendance status",
+  "Der Turnierrechner hat nicht bestätigt. Bitte den Stand prüfen und wenn nötig noch einmal tippen.": "The competition computer did not confirm. Please check the status and tap again if needed.",
+  "Auch noch offen: {0}": "Also still open: {0}",
+  "Abbrechen": "Cancel",
+  "anwesend melden": "mark present",
+  "anwesend": "present",
+  "fehlt": "absent",
+  "fehlt entschuldigt": "absent, excused",
+  "offen": "open",
   "Tanzturnier – Übersicht": "Tanzturnier – Overview",
   "Tanzturnier – Monitor": "Tanzturnier – Monitor",
   "Tanzturnier – Turnierleitung": "Tanzturnier – Officials",
@@ -557,8 +566,8 @@ function seiteMonitor() {
 // Nur nach Kopplung: einmal den Code aus der App eingeben, danach schickt das
 // Gerät die Sitzungskennung im Kopf „Authorization“ (wie die digitale
 // Wertung, Ablage ebenso in localStorage). Ansicht, Reiter und Runde stehen im
-// Adressanker (#t=…&r=…&n=…), nie eine Kennung. Anzeige; einziger Eingriff ist
-// der Beginn eines Blocks im Zeitplan.
+// Adressanker (#t=…&r=…&n=…), nie eine Kennung. Eingriffe: der Beginn
+// eines Blocks im Zeitplan und, wenn eingeschaltet, die Anwesenheit.
 const LEITUNG = {
   sitzungSchluessel: "tz-leitung-sitzung",
   geraetSchluessel: "tz-leitung-geraet",
@@ -831,10 +840,73 @@ function seiteTablet() {
   };
   const grund = (d) => { if (d.grund) { wurzel.appendChild(el("p", "hinweis gross", d.grund)); return true; } return false; };
 
+  // Anwesenheit setzen (nur wenn am Turnierrechner eingeschaltet). „offen“ geht
+  // mit einem Tippen auf „anwesend“; alles andere erst nach dem Aufklappen, damit
+  // ein Fehlgriff nichts zurücknimmt.
+  const VERMERKE = [["anwesend", "anwesend"], ["offen", "offen"], ["entschuldigt", "fehlt entschuldigt"], ["fehlt", "fehlt"]];
+  let aufgeklappt = ""; // Turnier|Starter mit sichtbarer Auswahl, übersteht das Neuladen
+  // Nach einem Tippen verschieben sich Zeilen; ein Doppeltipp träfe sonst das nächste Paar.
+  let tippsperre = 0;
+  const ladeRuhig = async () => {
+    if (laedt) await new Promise((fertig) => { const w = setInterval(() => { if (!laedt) { clearInterval(w); fertig(); } }, 50); });
+    await lade();
+    tippsperre = Date.now() + 500;
+  };
+  const setzeAnwesenheit = async (s, neu) => {
+    document.querySelectorAll(".anwknopf").forEach((k) => { k.disabled = true; });
+    aufgeklappt = "";
+    let grund = "";
+    try {
+      const a = await fetch(mitSprache("/api/leitung/anwesenheit"), {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sitzung },
+        body: JSON.stringify({ turnier: Number(anker().turnier), starter: s.id, vorher: s.vermerk, neu }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (a.status === 401) { ohneSitzung(); return; }
+      if (!a.ok) grund = (await a.json().catch(() => ({}))).grund || T("Das hat nicht geklappt.");
+    } catch (e) {
+      grund = T("Der Turnierrechner hat nicht bestätigt. Bitte den Stand prüfen und wenn nötig noch einmal tippen.");
+    }
+    await ladeRuhig();
+    document.querySelectorAll(".anwknopf").forEach((k) => { k.disabled = false; }); // falls das Laden scheiterte
+    if (grund) alert(s.startnummer + " " + s.name + ": " + grund);
+  };
+  const anwknopf = (text, klasse, tun) => {
+    const k = el("button", "knopf anwknopf" + klasse, text); k.type = "button";
+    k.onclick = () => { if (Date.now() >= tippsperre) tun(); };
+    return k;
+  };
+  const anwesenheitszelle = (s) => {
+    const f = el("td", "anw");
+    const schluessel = anker().turnier + "|" + s.id;
+    const klappe = () => { aufgeklappt = aufgeklappt === schluessel ? "" : schluessel; ladeRuhig(); };
+    const block = el("div", "anwknoepfe");
+    if (aufgeklappt === schluessel) {
+      VERMERKE.forEach(([v, text]) => block.appendChild(anwknopf(T(text), v === s.vermerk ? " aktiv" : "",
+        () => { if (v === s.vermerk) klappe(); else setzeAnwesenheit(s, v); })));
+      block.appendChild(anwknopf(T("Abbrechen"), " leise", klappe));
+    } else if (s.vermerk === "offen") {
+      f.appendChild(el("div", "anwoffen", s.anwesenheit));
+      block.appendChild(anwknopf(T("anwesend melden"), "", () => setzeAnwesenheit(s, "anwesend")));
+      const mehr = anwknopf("…", " schmal", klappe); mehr.setAttribute("aria-label", T("Andere Anwesenheit wählen"));
+      block.appendChild(mehr);
+    } else {
+      block.appendChild(anwknopf((s.vermerk === "anwesend" ? "✓ " : "✗ ") + s.anwesenheit, " gesetzt " + s.vermerk, klappe));
+    }
+    f.appendChild(block);
+    return f;
+  };
   const teilStarter = (d) => {
     wurzel.appendChild(el("p", "hinweis", T("{0} gemeldet, {1} anwesend", d.gemeldet, d.anwesend)));
+    if (d.hinweis) wurzel.appendChild(el("p", "hinweis", d.hinweis));
     wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein", "verein"], ["Anwesenheit"]],
-      (d.zeilen || []).map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"], [s.anwesenheit, "anw " + (s.anwesenheitDe || s.anwesenheit).replace(/ /g, "-")]]))));
+      (d.zeilen || []).map((s) => {
+        const r = zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]);
+        if (s.weitere) r.children[1].appendChild(el("div", "weitere", T("Auch noch offen: {0}", s.weitere.map((w) => w.turnier).join(", "))));
+        r.appendChild(s.vermerk ? anwesenheitszelle(s) : el("td", "anw " + (s.anwesenheitDe || s.anwesenheit).replace(/ /g, "-"), s.anwesenheit));
+        return r;
+      })));
   };
   const teilVorstellung = (d, z) => {
     const bereich = z.turnier + "|vorstellung";

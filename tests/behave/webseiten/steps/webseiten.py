@@ -167,3 +167,68 @@ def _(context):
     hoehen = {round(p.evaluate("p => { const r = document.createRange(); r.selectNodeContents(p); return r.getClientRects().length; }"))
               for p in context.seite.locator("td.platz").all()}
     assert hoehen == {1}, "Platz bricht um"
+
+
+def anwesende(context):
+    return int(re.search(r"(\d+) anwesend", context.seite.locator("p.hinweis", has_text="gemeldet").inner_text()).group(1))
+
+
+def starterzeile(context):
+    return context.seite.locator("tr", has=context.seite.locator("td.zahl", has_text=re.compile("^%s$" % context.nummer)))
+
+
+@when("ich ein noch nicht begonnenes Turnier mit offener Anwesenheit öffne")
+def _(context):
+    # Kleine Abfrage statt fester Nummer: ein Turnier ohne Runden, in dem jemand offen ist.
+    t = next(t for t in context.veranstaltung["turniere"] if not t["runden"] and not t["ablauf"]["zustand"]
+             and any(m.get("anwesenheit", "offen") == "offen" for m in t["meldungen"]))
+    context.seite.wait_for_selector(".turnierkachel")
+    context.seite.evaluate("t => { location.hash = '#a=turnier&r=starter&t=' + t; location.reload(); }", t["id"])
+    context.seite.wait_for_selector(".anwknopf")
+    context.vorher = anwesende(context)
+
+
+@when("ich beim ersten offenen Starter „anwesend“ antippe")
+def _(context):
+    zeile = context.seite.locator("tr", has=context.seite.locator(".anwknopf.schmal")).first
+    context.nummer = zeile.locator("td.zahl").first.inner_text()
+    zeile.locator(".anwknopf", has_text="anwesend").click()
+
+
+@then("ist er anwesend und einer mehr zählt als anwesend")
+def _(context):
+    starterzeile(context).locator(".anwknopf.gesetzt.anwesend").wait_for(timeout=5000)
+    assert anwesende(context) == context.vorher + 1
+
+
+@then("passt die Startliste in der Breite")
+def _(context):
+    ueber = context.seite.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+    assert ueber <= 1, "%d px zu breit" % ueber
+    klein = [k.bounding_box() for k in context.seite.locator(".anwknopf").all()[:20]]
+    assert all(k["height"] >= 44 and k["width"] >= 44 for k in klein), "Knopf kleiner als 44 px"
+
+
+@when("ich seinen Vermerk antippe und „offen“ wähle")
+def _(context):
+    starterzeile(context).locator(".anwknopf.gesetzt").click()
+    starterzeile(context).locator(".anwknopf", has_text=re.compile("^offen$")).click()
+
+
+@then("ist er wieder offen und die Zahl der Anwesenden wie zuvor")
+def _(context):
+    starterzeile(context).locator(".anwknopf.schmal").wait_for(timeout=5000)
+    assert anwesende(context) == context.vorher
+
+
+@when("ich ein laufendes Turnier öffne")
+def _(context):
+    context.seite.locator(".turnierkachel", has_text="läuft").first.click()
+    context.seite.locator(".reiterknopf", has_text=re.compile("^Starter")).click()
+    context.seite.wait_for_selector("td.anw")
+
+
+@then("zeigt der Reiter Starter keine Knöpfe zum Setzen und nennt den Grund")
+def _(context):
+    assert context.seite.locator(".anwknopf").count() == 0
+    assert context.seite.locator("p.hinweis", has_text="erste Runde").count() == 1

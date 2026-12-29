@@ -198,6 +198,7 @@ int main(int argc, char **argv)
         server.setzeVeranstaltung(v);
         return QString::fromStdString(grund);
     };
+    server.setzeTabletAnwesenheit(true);
     server.setzeTerminal({false, false, QStringLiteral("Startnummern bitte am Schalter abholen.")});
     if (argc > 3) { // Bild als Logo und Sponsor
         QFile f(QString::fromLocal8Bit(argv[3]));

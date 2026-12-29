@@ -114,6 +114,13 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .rundenwahl .knopf { padding: .5rem .9rem; }
 .hinweis.gross { font-size: 1.2rem; margin: 1.5rem 0; }
 .seite-tablet td.anw.anwesend { color: #1e6b2f; font-weight: 600; }
+.anwknoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
+.anwknopf { min-height: 44px; min-width: 44px; padding: .3rem .8rem; margin: 0; }
+.anwoffen { color: #6b6558; margin-bottom: .3rem; }
+.anwknopf.leise { border-color: transparent; }
+.weitere { color: #8a4b00; font-size: .9rem; margin-top: .2rem; }
+.anwknopf.gesetzt.anwesend { color: #1e6b2f; border-color: #1e6b2f; font-weight: 600; }
+.anwknopf.gesetzt.fehlt, .anwknopf.gesetzt.entschuldigt { color: #b3261e; border-color: #b3261e; }
 .seite-tablet .gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
 .seite-tablet .gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
 .seite-tablet .gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
