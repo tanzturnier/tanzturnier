@@ -1,6 +1,8 @@
 // Automatischer Webseiten-Export (src/app/liveexport.*) ohne Fenster und Netz:
-// zurückgenommenes Ergebnis, geöffnete Kopie einer Veranstaltungsdatei.
+// zurückgenommenes Ergebnis, geöffnete Kopie einer Veranstaltungsdatei,
+// Änderungen, während der Arbeits-Thread noch rechnet.
 #include "app/liveexport.h"
+#include "kern/regelfassung.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -86,7 +88,11 @@ private slots:
         LiveExport live(v);
         const auto fertig = [&] { return QTest::qWaitFor([&] { return live.untaetig(); }, 10000); };
         QVERIFY(live.aktualisiere(true) && fertig());
-        QVERIFY(!live.aktualisiere(true)); // nichts geändert
+        {
+            QSignalSpy gestartet(&live, &LiveExport::gestartet);
+            QVERIFY(live.aktualisiere(true) && !live.laeuft() && fertig()); // nichts geändert: nur verglichen
+            QCOMPARE(gestartet.size(), 0);
+        }
         QVERIFY(!uebersicht(d).contains("Probe1"));
         v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
         QVERIFY(live.ausloesen(1) && fertig());
@@ -94,6 +100,112 @@ private slots:
         v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
         QVERIFY(live.aktualisiere(true) && fertig());
         QVERIFY(!uebersicht(d).contains("Probe1"));
+    }
+
+    // Während des Vergleichs ändert sich das Modell und danach wieder zurück:
+    // Es geht der verglichene Stand hinaus, und am Ende stimmt der Zielordner.
+    void aenderungWaehrendDesVergleichs()
+    {
+        QTemporaryDir d;
+        Veranstaltung v = veranstaltung();
+        ExportEinstellungen e;
+        e.ordner = d.path();
+        e.live = true;
+        speichereExportEinstellungen(v, e);
+        LiveExport live(v);
+        const auto fertig = [&] { return QTest::qWaitFor([&] { return live.untaetig(); }, 10000); };
+        QVERIFY(live.aktualisiere(true));
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(fertig());
+        QVERIFY(!uebersicht(d).isEmpty() && !uebersicht(d).contains("Probe1"));
+        QVERIFY(live.aktualisiere(true) && fertig());
+        QVERIFY(uebersicht(d).contains("Probe1"));
+        QVERIFY(live.aktualisiere(true));
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(live.ausloesen(1)); // vorgemerkt, läuft nach dem Vergleich
+        QVERIFY(fertig());
+        QVERIFY(!uebersicht(d).contains("Probe1"));
+    }
+
+    // Ausschalten, Abbrechen, Pause und Wechsel der Veranstaltung während des
+    // Vergleichs: Danach darf nichts mehr geschrieben werden.
+    void vergleichVerfaellt()
+    {
+        QTemporaryDir d;
+        Veranstaltung v = veranstaltung();
+        ExportEinstellungen e;
+        e.ordner = d.path();
+        e.live = true;
+        speichereExportEinstellungen(v, e);
+        LiveExport live(v);
+        QSignalSpy gestartet(&live, &LiveExport::gestartet);
+        const auto fertig = [&] { return QTest::qWaitFor([&] { return live.untaetig(); }, 10000); };
+        QVERIFY(live.aktualisiere(true));
+        live.verwirf();
+        QVERIFY(fertig());
+        QVERIFY(live.aktualisiere(true));
+        live.abbrechen();
+        QVERIFY(fertig());
+        QVERIFY(live.aktualisiere(true));
+        v.kennung = "tst-andere";
+        QVERIFY(fertig());
+        v.kennung = "tst-liveexport";
+        QVERIFY(live.aktualisiere(true));
+        e.live = false;
+        speichereExportEinstellungen(v, e);
+        QVERIFY(fertig());
+        QCOMPARE(gestartet.size(), 0);
+        QVERIFY(uebersicht(d).isEmpty());
+        e.live = true;
+        speichereExportEinstellungen(v, e);
+        QVERIFY(live.aktualisiere(true));
+        live.pausiere(true);
+        live.warte();
+        QTest::qWait(50);
+        QVERIFY(gestartet.isEmpty() && !live.untaetig()); // vorgemerkt
+        live.pausiere(false);
+        QVERIFY(fertig());
+        QCOMPARE(gestartet.size(), 1);
+        QVERIFY(!uebersicht(d).isEmpty());
+        // Schließen holt eine anstehende Änderung nach.
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        live.aenderung();
+        QVERIFY(!live.schliesseAb(nullptr) && live.untaetig());
+        QVERIFY(uebersicht(d).contains("Probe1"));
+    }
+
+    // Eigene Regelwerke werden neu eingelesen, während Seiten entstehen.
+    void regelwerkeWaehrendDesExports()
+    {
+        QTemporaryDir d;
+        Veranstaltung v = veranstaltung();
+        v.regelwerk.tso = "eigene";
+        const auto eigenes = [] {
+            Regelwerk r;
+            r.verband = "DTV";
+            r.fassung = "eigene";
+            r.anzeigename = "Eigenes Regelwerk";
+            r.herkunft = Regelherkunft::Eigen;
+            return r;
+        };
+        QVERIFY(registriereRegelwerk(eigenes()));
+        ExportEinstellungen e;
+        e.ordner = d.path();
+        e.live = true;
+        speichereExportEinstellungen(v, e);
+        LiveExport live(v);
+        for (int i = 0; i < 30; ++i) {
+            v.turniere[0].titel = "Lauf " + std::to_string(i);
+            QVERIFY(live.aktualisiere(true));
+            while (!live.untaetig()) {
+                const Regelkatalogaenderung aenderung;
+                entferneRegelwerke(Regelherkunft::Eigen);
+                QVERIFY(registriereRegelwerk(eigenes()));
+                QCoreApplication::processEvents();
+            }
+            QVERIFY(uebersicht(d).contains("Lauf " + QByteArray::number(i)));
+        }
+        entferneRegelwerke(Regelherkunft::Eigen);
     }
 
     void kopieHaeltAn()

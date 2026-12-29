@@ -224,6 +224,8 @@ int starteMesslauf()
     speichereFeedEinstellung(f.veranstaltung(), FeedZugang::Oeffentlich, feed, datei);
     miss("Starter: tippen mit TV und Feed", tippe, 4000);
     miss("Webseiten schreiben", [&] { f.liveExport()->aktualisiere(true); }, 3000);
+    for (QElapsedTimer uhr = [] { QElapsedTimer u; u.start(); return u; }(); !f.liveExport()->untaetig() && uhr.elapsed() < 60000;)
+        warte(50);
     if (!getippt || !fensterOffen || QDir(web.ordner).isEmpty() || QDir(ordner.filePath(QStringLiteral("tv"))).isEmpty() || QDir(feed.ordner).isEmpty()) {
         std::printf("Der Messlauf hat nicht alles bedient (tippen %d, Turnierfenster %d, Exporte).\n", getippt, fensterOffen);
         return 2;
