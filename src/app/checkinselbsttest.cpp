@@ -419,6 +419,53 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
                    && baueVideoszene(v, vw).hinweis == QStringLiteral("Kein Paar gewählt."),
                QStringLiteral("Videobild: „Keine Startnummer gewählt.“ bei Formation, „Kein Paar gewählt.“ bei Einzel (%1 / %2)")
                    .arg(baueVideoszene(w, vw).hinweis, baueVideoszene(v, vw).hinweis));
+        // Vorläufig gesperrt (kern/paarsperre.h): in keiner Einblendung, weder Name noch Startnummer.
+        {
+            Veranstaltung sv = demoVeranstaltung();
+            const std::string geheim = "Zyxgeheim";
+            const auto treffer = [&](const Turnier &t, int nr) {
+                QSet<int> bilder;
+                Videowahl x;
+                x.turnier = static_cast<int>(&t - sv.turniere.data());
+                x.startnummer = nr;
+                for (int b = 0; b <= static_cast<int>(Videobild::Tanzpunkte); ++b)
+                    for (x.runde = 0; x.runde < static_cast<int>(t.runden.size()); ++x.runde)
+                        for (int i = 0; i < 10; ++i) { // Tanz, Gruppe, Platz und Seite zugleich
+                            x.bild = static_cast<Videobild>(b);
+                            x.tanz = x.gruppe = x.platz = x.seite = i;
+                            const Videoszene z = baueVideoszene(sv, x);
+                            QStringList texte = QStringList{z.titel, z.oberzeile, z.untertitel, z.hervorgehoben, z.hinweis} + z.titelKurz + z.untertitelKurz
+                                                + z.felder.values() + z.randfelder.values();
+                            bool drin = z.nummern.contains(QString::number(nr));
+                            for (const Videozeile &zeile : z.zeilen) {
+                                texte << zeile.mitte << zeile.rechts << zeile.mitteKurz;
+                                drin = drin || zeile.nummer == QString::number(nr);
+                            }
+                            if (drin || texte.join(u' ').contains(QString::fromStdString(geheim)))
+                                bilder.insert(b);
+                        }
+                return bilder;
+            };
+            QSet<int> offen, gesperrt;
+            for (const Turnier &t : sv.turniere) {
+                if (t.runden.empty() || t.runden.back().startnummern.empty())
+                    continue;
+                const int nr = t.runden.back().startnummern.front();
+                const Starter *s = starterMitNummer(sv, t, nr);
+                Starter *paar = s ? findeStarter(sv, s->id) : nullptr;
+                if (!paar)
+                    continue;
+                paar->partner.nachname = paar->partnerin.nachname = paar->verein.name = geheim;
+                offen += treffer(t, nr);
+                paar->gesperrt = true;
+                gesperrt += treffer(t, nr);
+                paar->gesperrt = false;
+                paar->partner.nachname = paar->partnerin.nachname = paar->verein.name = "Probe";
+            }
+            pruefe(offen.contains(static_cast<int>(Videobild::Paar)) && offen.size() >= 6 && gesperrt.isEmpty(),
+                   QStringLiteral("Videobild: gesperrtes Paar in keiner Einblendung (ohne Sperre in %1 Arten, gesperrt in %2)")
+                       .arg(offen.size()).arg(gesperrt.size()));
+        }
         // Ergebnistabelle: dieselbe Tabelle Formation → Einzel → Formation; der
         // Spaltenkopf folgt dem Turnier (Rückwechsel zeigt wieder „Paar“).
         Veranstaltung mitErgebnis = demoVeranstaltung();

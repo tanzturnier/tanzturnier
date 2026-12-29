@@ -291,6 +291,8 @@ int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck)
 
 bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
 {
+    if (t.voll) // öffentliche Fassung (kern/paarsperre.h)
+        return stichrundeUeberholt(*t.voll, s);
     if (s.zweck == Stichrundenzweck::Relegation) {
         const Relegationslage l = relegationslage(t, s.platzVon - 1 + s.freiePlaetze);
         return platzierungAusgewertet(t) && (l.feld != s.startnummern || l.frei != s.freiePlaetze || l.runde != s.nachRunde);

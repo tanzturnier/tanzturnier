@@ -360,7 +360,10 @@ Turnierstand turnierstand(const Turnier &t)
 
 const char *standText(const Turnierstand &st) { return st.endeOffen ? "fertig" : zustandText(st.zustand); }
 
-bool endergebnisSteht(const Turnier &t) { return platzierungAusgewertet(t) && !stichrundeUmPlatzEinsOffen(t); }
+bool endergebnisSteht(const Turnier &t)
+{
+    return t.voll ? endergebnisSteht(*t.voll) : platzierungAusgewertet(t) && !stichrundeUmPlatzEinsOffen(t);
+}
 
 Turnierstand anzeigestand(const Turnier &t)
 {

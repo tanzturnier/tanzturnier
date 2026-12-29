@@ -4,6 +4,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
+#include "kern/paarsperre.h"
 #include "kern/stichrunde.h"
 
 #include "kern/annahmen.h"
@@ -120,6 +121,17 @@ bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int sp
 
 Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
 {
+    if (r.voll) { // öffentliche Fassung: mit allen rechnen, Gesperrte erst danach weglassen
+        Endrundenauswertung e = werteEndrundeImTurnier(t.voll ? *t.voll : t, *r.voll);
+        for (TanzWertungen &tanz : e.wertungen)
+            nurImFeld(tanz, r);
+        for (auto &tanz : e.ergebnis.tanzplaetze)
+            nurImFeld(tanz, r);
+        nurImFeld(e.ergebnis.plaetze, r);
+        e.fehler.clear(); // nennen Startnummern; `auswertbar` sagt genug
+        e.hinweise.clear();
+        return e;
+    }
     Endrundenauswertung e;
     // Weiche nach der Erfassung (kern/verfahren.h), nicht über werteRunde: die
     // Platzbausteine (skating@1, majoritaet@1) rechnen selbst über diese Funktion.
@@ -513,6 +525,8 @@ int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r)
 {
     if (r.plaetze.anschliessendAn.empty())
         return 0;
+    if (t.voll && r.voll)
+        return plaetzeVorDerEndrunde(*t.voll, *r.voll);
     // Aus dem Gesamtergebnis, damit überall dieselbe Zahl steht.
     int erster = 0;
     for (const Ergebniszeile &z : gesamtergebnisOhneStichrunden(t).zeilen)
@@ -588,6 +602,8 @@ std::vector<Ausfall> alleAusfaelle(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisImTurnier(*t.voll), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
     wendeStichrundenAn(g, t);
     return g;
@@ -595,6 +611,8 @@ Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisImTurnier(*t.voll, regeln), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t, &regeln);
     wendeStichrundenAn(g, t);
     return g;
@@ -612,6 +630,8 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisOhneStichrunden(*t.voll, regeln), t);
     std::vector<Rundenteilnahme> runden;
     std::vector<int> nochOffen; // Starter einer angesetzten, noch nicht gewerteten Platzierung
     for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {

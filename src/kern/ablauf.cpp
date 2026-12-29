@@ -16,6 +16,7 @@
 #include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
 #include "kern/fundstellen.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
@@ -1856,6 +1857,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
     std::vector<std::string> h;
     const int ri = t.ablauf.runde;
     const Runde *r = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? &t.runden[static_cast<size_t>(ri)] : nullptr;
+    for (const Meldung &m : t.meldungen) // in jedem Schritt: Eine vergessene Sperre fehlte sonst im Ergebnis
+        if (istGesperrt(v, m.starterId))
+            h.push_back(satz("Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.", m.startnummer));
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
         for (Starthinweis &x : starthinweise(v, t, k))

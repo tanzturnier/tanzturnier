@@ -1,4 +1,5 @@
 #include "kern/kombiniert.h"
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/begriffe.h"
 
@@ -564,6 +565,14 @@ std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &
     std::vector<Teilergebnis> l;
     if (!fuehrend.kombination.gesetzt())
         return l;
+    if (fuehrend.voll) { // öffentliche Fassung: Gesperrte zählen bei den Plätzen mit
+        l = teilergebnisse(v, *fuehrend.voll, mitVerborgenen(g));
+        for (Teilergebnis &te : l)
+            std::erase_if(te.zeilen, [&](const Teilzeile &z) {
+                return std::any_of(g.verborgen.begin(), g.verborgen.end(), [&](const Ergebniszeile &h) { return h.startnummer == z.startnummer; });
+            });
+        return l;
+    }
     const Regelwerk &rw = regelnDesTurniers(v, fuehrend);
     std::vector<const Turnier *> alle{&fuehrend};
     for (const Turnier *p : partnerturniere(v, fuehrend))

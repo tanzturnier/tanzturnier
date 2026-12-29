@@ -84,6 +84,9 @@ void TstSicherung::anlegenUndPruefen()
     const auto r3 = sichereDateistand(pfad, Sicherungsanlass::VorImport, e, zeit(14, 4));
     QVERIFY2(r3.ok, qPrintable(r3.fehler));
     QCOMPARE(sicherungen(pfad).first().anlass, Sicherungsanlass::VorImport);
+    QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::VorHerausnehmen, e, zeit(14, 5)).ok);
+    QCOMPARE(sicherungen(pfad).first().anlass, Sicherungsanlass::VorHerausnehmen);
+    QVERIFY(anlassImmerBehalten(Sicherungsanlass::VorHerausnehmen));
 }
 
 void TstSicherung::zweitesZiel()

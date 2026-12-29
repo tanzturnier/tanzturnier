@@ -456,6 +456,8 @@ QJsonObject json(const Runde &r)
                           {"begruendung", q(x.begruendung)}};
             if (!x.gruppen.empty())
                 j["gruppen"] = json(x.gruppen);
+            if (x.sperre) // additiv 2026-12-29
+                j["sperre"] = true;
             a.append(j);
         }
         o["ausfaelle"] = a;
@@ -638,7 +640,7 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.ausfaelle.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
                                static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
-                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"])});
+                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"]), j["sperre"].toBool()});
     }
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
@@ -1619,6 +1621,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["teamname"] = q(st.teamname);
         if (!st.kurzname.empty()) // additiv 2026-12-29
             o["kurzname"] = q(st.kurzname);
+        if (st.gesperrt) // additiv 2026-12-29
+            o["gesperrt"] = true;
         if (!st.trainer.empty())
             o["trainer"] = q(st.trainer);
         if (!st.musikthema.empty())
@@ -1962,6 +1966,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.partnerin = person(j["partnerin"]);
         st.teamname = s(j["teamname"]);
         st.kurzname = s(j["kurzname"]);
+        st.gesperrt = j["gesperrt"].toBool();
         st.trainer = s(j["trainer"]);
         st.musikthema = s(j["musikthema"]);
         st.verein = verein(j["club"]);

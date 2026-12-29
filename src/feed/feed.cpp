@@ -5,6 +5,7 @@
 #include "kern/begriffe.h"
 #include "kern/freigabe.h"
 #include "kern/kombiniert.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
@@ -534,8 +535,10 @@ private:
 
 } // namespace
 
-std::vector<FeedDokument> feedDokumente(const Veranstaltung &v, const FeedOptionen &optionen)
+std::vector<FeedDokument> feedDokumente(const Veranstaltung &alleStarter, const FeedOptionen &optionen)
 {
+    const OeffentlicheFassung fassung(alleStarter); // auch die Regie: Ihre Daten gehen auf Sendung
+    const Veranstaltung &v = fassung.v();
     std::vector<FeedDokument> alle;
     for (const Turnier &t : v.turniere) {
         // Mitgetanzte Turniere stehen im führenden.

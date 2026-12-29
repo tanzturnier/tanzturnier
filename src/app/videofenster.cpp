@@ -17,6 +17,7 @@
 #include "videotasten.h"
 #include "wachhalten.h"
 
+#include "kern/paarsperre.h"
 #include "kern/formation.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
@@ -1586,6 +1587,8 @@ void VideoSteuerung::fuelleAbhaengige()
             if (const std::vector<int> folge = startfolge(*t, *r); folge.size() == nummern.size())
                 nummern = folge;
         for (int nr : nummern) {
+            if (const Starter *st = starterMitNummer(m_v, *t, nr); st && st->gesperrt)
+                continue; // geht nicht auf Sendung (kern/paarsperre.h)
             const QString name = videoStarterName(m_v, *t, nr);
             m_paar->addItem(name.isEmpty() ? QString::number(nr) : tr("%1 – %2").arg(nr).arg(name), nr);
         }
@@ -1647,7 +1650,8 @@ void VideoSteuerung::fuelleAbhaengige()
     int platzVorgabe = 0;
     m_platz->clear();
     if (t && videoErgebnisSteht(*t)) {
-        const Gesamtergebnis g = gesamtergebnisImTurnier(*t);
+        const OeffentlicheFassung fassung(m_v); // der Index muss zu baueVideoszene passen
+        const Gesamtergebnis g = gesamtergebnisImTurnier(fassung.turnier(*t));
         const int endrunde = indexDerPlatzierungsrunde(*t);
         bool gefunden = false;
         for (std::size_t i = g.zeilen.size(); i-- > 0;) {
