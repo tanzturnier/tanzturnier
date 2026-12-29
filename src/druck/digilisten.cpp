@@ -1,5 +1,6 @@
 #include "digilisten.h"
 #include "intern.h"
+#include "kern/qsatz.h"
 #include "kern/punktzettel.h"
 
 #include <QDateTime>
@@ -13,8 +14,6 @@ namespace {
 // Feste Texte über die Begriffstabelle des Drucks (Sprache aus dem Sprachrahmen);
 // Fehlermeldungen bleiben deutsch (Oberfläche).
 QString tr(const char *text) { return tx(text); }
-QString fehlerText(const char *text) { return QString::fromUtf8(text); }
-
 FreiesFeld feld(double x, double y, double b, double h, const QString &text, double punkt, bool fett = false,
                 int ausrichtung = 0x0081 /* links, vertikal mittig */)
 {
@@ -49,7 +48,7 @@ Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege
     d.datum = datum(v.datumVon);
     d.druckzeit = zeitpunkt(QDateTime::currentDateTime(), sprache);
     if (eintraege.isEmpty()) {
-        d.fehler = fehlerText("Keine Wertungsrichter in der Veranstaltung.");
+        d.fehler = QSATZ("Keine Wertungsrichter in der Veranstaltung.");
         return d;
     }
     constexpr int kJeSeite = 8;
@@ -142,7 +141,7 @@ Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel,
     d.turnier = turnierTitel;
     d.runde = kernsatz(runde);
     if (boegen.isEmpty())
-        d.fehler = fehlerText("Für diese Runde ist noch kein Bogen digital abgegeben.");
+        d.fehler = QSATZ("Für diese Runde ist noch kein Bogen digital abgegeben.");
     constexpr int kJeZeile = 16; // angekreuzte Startnummern je Druckzeile
     for (const DigiWertungsbogen &b : boegen) {
         Abschnitt a;
