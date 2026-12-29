@@ -130,6 +130,7 @@ Details in `digitale-wertung.md`.
   - GrandSlam, Kontinentalmeisterschaft, Super Grand Prix sind in `wdsf-2027.json` keine Turnierformen; Geltung dort ergänzen, sobald die Formen angelegt sind.
   - Dateiformatversion bleibt 2: ein älteres Programm liest eine AJS-Runde als Kreuzrunde (ohne Wertungen). Formatversion anheben? **Erledigt 2026-12-21** (Regel-Engine Schritt 6): Format 3, ein älterer Stand lehnt die Datei ab; im Netz Protokollversion 3.
   - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
+- Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Offen: Schwellen bestätigen, derselbe Bericht für Kreuz- und Skating-Runden (Abweichung vom Median der Plätze).
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
 ## Antworten des Nutzers vom 2026-12-20 (AJS)

@@ -316,6 +316,10 @@ Chairperson’s password:</translation>
         <translation>Individual marks AJS</translation>
     </message>
     <message>
+        <source>Wertungsabweichungen AJS (vertraulich)</source>
+        <translation>Score deviations AJS (confidential)</translation>
+    </message>
+    <message>
         <source>Check-in-Liste mit Codes</source>
         <translation>Check-in list with codes</translation>
     </message>

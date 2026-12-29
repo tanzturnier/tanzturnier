@@ -37,6 +37,9 @@ tz_test(tst_upload upload)
 tz_test(tst_sicherung daten)
 # Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
 tz_test(tst_ajs daten)
+# Abweichungen je Wertungsrichter (AJS): Rechnung und Bericht für die Chairperson; TZ_DRUCK_BEISPIEL: Ordner für das Beispiel-PDF.
+tz_test(tst_ajsabweichung druck htmlexport)
+set_tests_properties(tst_ajsabweichung PROPERTIES ENVIRONMENT "TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")
 # Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
 tz_test(tst_testmodus daten)
 # Eingabe nach jedem Tanz, Kreuzsummen je Wertungsrichter.

@@ -1077,6 +1077,10 @@
   fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
 === turnier 0 en ajs-einzelwertungen
   fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
+=== turnier 0 de ajs-abweichungen
+  fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
+=== turnier 0 en ajs-abweichungen
+  fehler Im Turnier ist keine Runde mit absoluter Wertung (AJS).
 === veranstaltung checkin-codes
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung

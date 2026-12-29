@@ -1400,6 +1400,376 @@
     h Tolerance: 1.0
     h Group TQ+PS: A C E G I K
     h Group MM+CP: B D F H J L
+=== turnier 0 de ajs-abweichungen
+  kopf Wertungsabweichungen AJS (vertraulich) | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | quer
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: WDSF Grand Slam
+  angabe> Startgruppe: Adult
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- Übersicht
+    s WR | Name | Nation | Gruppe | Niveau | Paare ab 0,25 | Differenz | bei Nr. | Nation | Paare | bereinigt | Außer Toleranz
+       A | WR A | – | TQ+PS | −0,54 | 6 | +2,38 | 105 | – | 0 | – | 7 von 14
+       B | WR B | – | MM+CP | −0,38 | 5 | +2,50 | 100 | – | 0 | – | 5 von 14
+       C | WR C | – | TQ+PS | +0,04 | 7 | +2,00 | 100 | – | 0 | – | 5 von 14
+       D | WR D | – | MM+CP | −0,27 | 7 | −1,19 | 107 | – | 0 | – | 4 von 14
+       E | WR E | – | TQ+PS | −0,04 | 6 | +1,94 | 107 | – | 0 | – | 2 von 14
+       F | WR F | – | MM+CP | +0,16 | 4 | +1,94 | 103 | – | 0 | – | 3 von 14
+       G | WR G | – | TQ+PS | +0,21 | 7 | −2,63 | 104 | – | 0 | – | 6 von 14
+       H | WR H | – | MM+CP | −0,46 | 5 | +1,88 | 102 | – | 0 | – | 6 von 14
+       I | WR I | – | TQ+PS | −0,30 | 6 | +2,63 | 107 | – | 0 | – | 4 von 14
+       J | WR J | – | MM+CP | −0,04 | 4 | +1,81 | 104 | – | 0 | – | 4 von 14
+       K | WR K | – | TQ+PS | +1,11 | 8 | −2,38 | 100 | – | 0 | – | 9 von 14
+       L | WR L | – | MM+CP | +0,63 | 6 | +2,25 | 102 | – | 0 | – | 5 von 14
+    h Ausgewertet: Vorrunde, Endrunde.
+    h Verglichen wird jede Wertung mit dem Median der anderen Wertungsrichter derselben Gruppe für dasselbe Paar, denselben Tanz und dieselbe Komponente. Die Differenz ist das Mittel dieser Abstände, + heißt höher als die anderen.
+    h Niveau: Median der Differenzen über alle Paare, je Runde bestimmt. So viel höher oder tiefer wertet der Wertungsrichter durchgehend. Die bereinigte Differenz ist die Differenz ohne dieses Niveau.
+    h Hinterlegt ist die bereinigte Differenz: hellgrau ab 0,25, grau ab 0,50, schwarz ab 1,00. Diese Schwellen sind eine Annahme des Programms, eine Vorgabe der WDSF liegt nicht vor.
+    h Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Wer die Skala weiter ausnutzt als die anderen, liegt bei vorderen Paaren im Plus und bei hinteren im Minus.
+    h Bei mindestens einem Paar oder Wertungsrichter ist keine Nation erfasst; dort fehlt der Vergleich mit der eigenen Nation.
+    h Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.
+  -- Wertungsrichter A – WR A [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: −0,54  ·  Paare ab 0,25: 6 von 8  ·  außerhalb der Toleranz: 7 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,13 | 8,38 | +0,25 | +0,75 | 7,00 | 9,75
+       2. | 106 | – | 8,50 | 6,63 | −1,88 | −1,38 | 6,50 | 6,75
+       3. | 103 | – | 8,75 | 8,88 | +0,13 | +0,63 | 8,00 | 9,75
+       4. | 107 | – | 8,13 | 6,13 | −2,00 | −1,50 | 5,50 | 6,75
+       5. | 105 | – | 6,50 | 8,38 | +1,88 | +2,38 | 8,75 | 8,00
+       6. | 101 | – | 7,38 | 6,25 | −1,13 | −0,63 | 7,00 | 5,50
+       7. | 102 | – | 7,00 | 6,25 | −0,75 | 0,00 | 6,25 | 
+       8. | 100 | – | 6,75 | 6,00 | −0,75 | 0,00 | 6,00 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter B – WR B [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: −0,38  ·  Paare ab 0,25: 5 von 8  ·  außerhalb der Toleranz: 5 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,38 | 7,88 | −0,50 | −0,06 | 8,00 | 7,75
+       2. | 106 | – | 8,00 | 7,63 | −0,38 | +0,06 | 6,00 | 9,25
+       3. | 103 | – | 7,88 | 6,88 | −1,00 | −0,56 | 8,25 | 5,50
+       4. | 107 | – | 8,75 | 8,00 | −0,75 | −0,31 | 9,50 | 6,50
+       5. | 105 | – | 8,63 | 8,38 | −0,25 | +0,19 | 8,25 | 8,50
+       6. | 101 | – | 8,00 | 6,50 | −1,50 | −1,06 | 5,75 | 7,25
+       7. | 102 | – | 7,50 | 5,50 | −2,00 | −2,00 | 5,50 | 
+       8. | 100 | – | 7,25 | 9,75 | +2,50 | +2,50 | 9,75 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter C – WR C [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: +0,04  ·  Paare ab 0,25: 7 von 8  ·  außerhalb der Toleranz: 5 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,38 | 8,63 | +0,25 | +0,38 | 9,50 | 7,75
+       2. | 106 | – | 8,38 | 9,38 | +1,00 | +1,13 | 10,00 | 8,75
+       3. | 103 | – | 8,88 | 7,75 | −1,13 | −1,00 | 8,00 | 7,50
+       4. | 107 | – | 8,13 | 6,38 | −1,75 | −1,63 | 6,25 | 6,50
+       5. | 105 | – | 6,63 | 7,00 | +0,38 | +0,50 | 8,00 | 6,00
+       6. | 101 | – | 7,38 | 6,00 | −1,38 | −1,25 | 6,25 | 5,75
+       7. | 102 | – | 6,75 | 7,75 | +1,00 | 0,00 | 7,75 | 
+       8. | 100 | – | 6,00 | 9,00 | +3,00 | +2,00 | 9,00 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter D – WR D [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: −0,27  ·  Paare ab 0,25: 7 von 8  ·  außerhalb der Toleranz: 4 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,50 | 7,38 | −1,13 | −0,94 | 6,25 | 8,50
+       2. | 106 | – | 8,00 | 7,38 | −0,63 | −0,44 | 5,75 | 9,00
+       3. | 103 | – | 7,00 | 7,88 | +0,88 | +1,06 | 8,25 | 7,50
+       4. | 107 | – | 8,75 | 7,38 | −1,38 | −1,19 | 6,25 | 8,50
+       5. | 105 | – | 8,63 | 9,38 | +0,75 | +0,94 | 9,25 | 9,50
+       6. | 101 | – | 7,88 | 7,50 | −0,38 | −0,19 | 8,50 | 6,50
+       7. | 102 | – | 7,50 | 6,00 | −1,50 | −0,75 | 6,00 | 
+       8. | 100 | – | 7,25 | 7,25 | 0,00 | +0,75 | 7,25 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter E – WR E [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: −0,04  ·  Paare ab 0,25: 6 von 8  ·  außerhalb der Toleranz: 2 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 7,88 | 8,63 | +0,75 | +0,69 | 8,50 | 8,75
+       2. | 106 | – | 8,50 | 8,63 | +0,13 | +0,06 | 9,00 | 8,25
+       3. | 103 | – | 8,63 | 9,38 | +0,75 | +0,69 | 9,25 | 9,50
+       4. | 107 | – | 6,75 | 8,75 | +2,00 | +1,94 | 8,25 | 9,25
+       5. | 105 | – | 7,13 | 6,50 | −0,63 | −0,69 | 7,00 | 6,00
+       6. | 101 | – | 6,63 | 6,88 | +0,25 | +0,19 | 6,00 | 7,75
+       7. | 102 | – | 7,00 | 5,50 | −1,50 | −0,88 | 5,50 | 
+       8. | 100 | – | 6,75 | 5,50 | −1,25 | −0,63 | 5,50 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter F – WR F [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: +0,16  ·  Paare ab 0,25: 4 von 8  ·  außerhalb der Toleranz: 3 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,25 | 7,38 | −0,88 | −1,06 | 5,75 | 9,00
+       2. | 106 | – | 7,63 | 6,75 | −0,88 | −1,06 | 7,75 | 5,75
+       3. | 103 | – | 7,00 | 9,13 | +2,13 | +1,94 | 8,25 | 10,00
+       4. | 107 | – | 8,75 | 8,63 | −0,13 | −0,31 | 8,00 | 9,25
+       5. | 105 | – | 8,63 | 9,00 | +0,38 | +0,19 | 9,00 | 9,00
+       6. | 101 | – | 7,88 | 7,88 | 0,00 | −0,19 | 8,25 | 7,50
+       7. | 102 | – | 7,50 | 7,50 | 0,00 | 0,00 | 7,50 | 
+       8. | 100 | – | 7,25 | 7,25 | 0,00 | 0,00 | 7,25 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter G – WR G [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: +0,21  ·  Paare ab 0,25: 7 von 8  ·  außerhalb der Toleranz: 6 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,63 | 6,25 | −2,38 | −2,63 | 6,00 | 6,50
+       2. | 106 | – | 8,38 | 8,50 | +0,13 | −0,13 | 9,25 | 7,75
+       3. | 103 | – | 8,75 | 7,88 | −0,88 | −1,13 | 5,75 | 10,00
+       4. | 107 | – | 7,50 | 7,38 | −0,13 | −0,38 | 6,75 | 8,00
+       5. | 105 | – | 6,50 | 7,63 | +1,13 | +0,88 | 9,00 | 6,25
+       6. | 101 | – | 6,63 | 7,88 | +1,25 | +1,00 | 7,25 | 8,50
+       7. | 102 | – | 7,00 | 6,75 | −0,25 | −0,25 | 6,75 | 
+       8. | 100 | – | 6,00 | 8,25 | +2,25 | +2,25 | 8,25 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter H – WR H [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: −0,46  ·  Paare ab 0,25: 5 von 8  ·  außerhalb der Toleranz: 6 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,13 | 9,25 | +1,13 | +1,69 | 8,50 | 10,00
+       2. | 106 | – | 7,63 | 7,00 | −0,63 | −0,06 | 7,50 | 6,50
+       3. | 103 | – | 7,88 | 6,88 | −1,00 | −0,44 | 8,25 | 5,50
+       4. | 107 | – | 8,75 | 8,38 | −0,38 | +0,19 | 9,25 | 7,50
+       5. | 105 | – | 8,63 | 8,13 | −0,50 | +0,06 | 7,25 | 9,00
+       6. | 101 | – | 8,00 | 5,88 | −2,13 | −1,56 | 5,75 | 6,00
+       7. | 102 | – | 7,50 | 9,50 | +2,00 | +1,88 | 9,50 | 
+       8. | 100 | – | 7,25 | 6,50 | −0,75 | −0,88 | 6,50 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter I – WR I [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: −0,30  ·  Paare ab 0,25: 6 von 8  ·  außerhalb der Toleranz: 4 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,63 | 7,50 | −1,13 | −0,75 | 8,00 | 7,00
+       2. | 106 | – | 8,50 | 8,25 | −0,25 | +0,13 | 8,75 | 7,75
+       3. | 103 | – | 8,75 | 8,13 | −0,63 | −0,25 | 8,25 | 8,00
+       4. | 107 | – | 6,75 | 9,00 | +2,25 | +2,63 | 9,25 | 8,75
+       5. | 105 | – | 7,13 | 6,50 | −0,63 | −0,25 | 7,00 | 6,00
+       6. | 101 | – | 7,38 | 6,63 | −0,75 | −0,38 | 7,00 | 6,25
+       7. | 102 | – | 6,75 | 7,00 | +0,25 | +0,13 | 7,00 | 
+       8. | 100 | – | 6,00 | 6,75 | +0,75 | +0,63 | 6,75 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter J – WR J [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: −0,04  ·  Paare ab 0,25: 4 von 8  ·  außerhalb der Toleranz: 4 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,13 | 9,88 | +1,75 | +1,81 | 9,75 | 10,00
+       2. | 106 | – | 8,13 | 7,50 | −0,63 | −0,56 | 6,50 | 8,50
+       3. | 103 | – | 7,88 | 7,88 | 0,00 | +0,06 | 10,00 | 5,75
+       4. | 107 | – | 8,75 | 8,75 | 0,00 | +0,06 | 9,25 | 8,25
+       5. | 105 | – | 8,63 | 7,50 | −1,13 | −1,06 | 8,25 | 6,75
+       6. | 101 | – | 7,75 | 8,25 | +0,50 | +0,56 | 9,00 | 7,50
+       7. | 102 | – | 7,50 | 7,50 | 0,00 | −0,13 | 7,50 | 
+       8. | 100 | – | 7,25 | 7,25 | 0,00 | −0,13 | 7,25 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter K – WR K [neue Seite]
+    k Gruppe: TQ+PS  ·  Niveau: +1,11  ·  Paare ab 0,25: 8 von 8  ·  außerhalb der Toleranz: 9 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 7,88 | 9,25 | +1,38 | +0,31 | 8,75 | 9,75
+       2. | 106 | – | 8,38 | 8,38 | 0,00 | −1,06 | 10,00 | 6,75
+       3. | 103 | – | 8,75 | 9,50 | +0,75 | −0,31 | 9,75 | 9,25
+       4. | 107 | – | 7,38 | 7,88 | +0,50 | −0,56 | 10,00 | 5,75
+       5. | 105 | – | 7,00 | 6,88 | −0,13 | −1,19 | 6,00 | 7,75
+       6. | 101 | – | 6,63 | 8,63 | +2,00 | +0,94 | 8,75 | 8,50
+       7. | 102 | – | 6,75 | 8,75 | +2,00 | +0,63 | 8,75 | 
+       8. | 100 | – | 6,75 | 5,75 | −1,00 | −2,38 | 5,75 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+  -- Wertungsrichter L – WR L [neue Seite]
+    k Gruppe: MM+CP  ·  Niveau: +0,63  ·  Paare ab 0,25: 6 von 8  ·  außerhalb der Toleranz: 5 von 14 Wertungen
+    s Platz | Nr. | Nation | Andere | Eigene | Differenz | Bereinigt | LW | LW
+       1. | 104 | – | 8,50 | 7,88 | −0,63 | −1,31 | 7,75 | 8,00
+       2. | 106 | – | 7,50 | 8,38 | +0,88 | +0,19 | 8,00 | 8,75
+       3. | 103 | – | 7,00 | 8,75 | +1,75 | +1,06 | 9,00 | 8,50
+       4. | 107 | – | 8,75 | 9,50 | +0,75 | +0,06 | 9,00 | 10,00
+       5. | 105 | – | 8,63 | 7,75 | −0,88 | −1,56 | 6,00 | 9,50
+       6. | 101 | – | 7,75 | 9,13 | +1,38 | +0,69 | 9,25 | 9,00
+       7. | 102 | – | 7,50 | 10,00 | +2,50 | +2,25 | 10,00 | 
+       8. | 100 | – | 7,25 | 7,00 | −0,25 | −0,50 | 7,00 | 
+    h Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses Wertungsrichters. Hinterlegt ab 0,25, 0,50 und 1,00 (Annahme des Programms).
+    h Durchgestrichen: außerhalb der Toleranz, zählt nicht für das Ergebnis des Paares, hier aber für die Differenz.
+=== turnier 0 en ajs-abweichungen
+  kopf Score deviations AJS (confidential) | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | quer
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: WDSF Grand Slam
+  angabe> Age group: Adult
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- Overview
+    s Adj. | Name | Nation | Group | Level | Couples from 0.25 | Difference | for No. | Nation | Couples | adjusted | Outside tolerance
+       A | WR A | – | TQ+PS | −0.54 | 6 | +2.38 | 105 | – | 0 | – | 7 of 14
+       B | WR B | – | MM+CP | −0.38 | 5 | +2.50 | 100 | – | 0 | – | 5 of 14
+       C | WR C | – | TQ+PS | +0.04 | 7 | +2.00 | 100 | – | 0 | – | 5 of 14
+       D | WR D | – | MM+CP | −0.27 | 7 | −1.19 | 107 | – | 0 | – | 4 of 14
+       E | WR E | – | TQ+PS | −0.04 | 6 | +1.94 | 107 | – | 0 | – | 2 of 14
+       F | WR F | – | MM+CP | +0.16 | 4 | +1.94 | 103 | – | 0 | – | 3 of 14
+       G | WR G | – | TQ+PS | +0.21 | 7 | −2.63 | 104 | – | 0 | – | 6 of 14
+       H | WR H | – | MM+CP | −0.46 | 5 | +1.88 | 102 | – | 0 | – | 6 of 14
+       I | WR I | – | TQ+PS | −0.30 | 6 | +2.63 | 107 | – | 0 | – | 4 of 14
+       J | WR J | – | MM+CP | −0.04 | 4 | +1.81 | 104 | – | 0 | – | 4 of 14
+       K | WR K | – | TQ+PS | +1.11 | 8 | −2.38 | 100 | – | 0 | – | 9 of 14
+       L | WR L | – | MM+CP | +0.63 | 6 | +2.25 | 102 | – | 0 | – | 5 of 14
+    h Included: First round, Final.
+    h Each mark is compared with the median of the other adjudicators in the same group for the same couple, dance and component. The difference is the average of these gaps; + means higher than the others.
+    h Level: median of the differences over all couples, determined per round. This is how much higher or lower the adjudicator marks throughout. The adjusted difference is the difference without this level.
+    h The adjusted difference is shaded: light grey from 0.25, grey from 0.50, black from 1.00. These thresholds are an assumption of this program; no WDSF specification is available to us.
+    h This report states deviations and says nothing about their cause. Adjudicators who use a wider part of the scale than the others show plus for the leading couples and minus for the last ones.
+    h For at least one couple or adjudicator no nation is recorded; the comparison with the own nation is missing there.
+    h Confidential: for the chairperson only. Do not post or publish.
+  -- Adjudicator A – WR A [neue Seite]
+    k Group: TQ+PS  ·  Level: −0.54  ·  Couples from 0.25: 6 of 8  ·  outside the tolerance: 7 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.13 | 8.38 | +0.25 | +0.75 | 7.00 | 9.75
+       2 | 106 | – | 8.50 | 6.63 | −1.88 | −1.38 | 6.50 | 6.75
+       3 | 103 | – | 8.75 | 8.88 | +0.13 | +0.63 | 8.00 | 9.75
+       4 | 107 | – | 8.13 | 6.13 | −2.00 | −1.50 | 5.50 | 6.75
+       5 | 105 | – | 6.50 | 8.38 | +1.88 | +2.38 | 8.75 | 8.00
+       6 | 101 | – | 7.38 | 6.25 | −1.13 | −0.63 | 7.00 | 5.50
+       7 | 102 | – | 7.00 | 6.25 | −0.75 | 0.00 | 6.25 | 
+       8 | 100 | – | 6.75 | 6.00 | −0.75 | 0.00 | 6.00 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator B – WR B [neue Seite]
+    k Group: MM+CP  ·  Level: −0.38  ·  Couples from 0.25: 5 of 8  ·  outside the tolerance: 5 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.38 | 7.88 | −0.50 | −0.06 | 8.00 | 7.75
+       2 | 106 | – | 8.00 | 7.63 | −0.38 | +0.06 | 6.00 | 9.25
+       3 | 103 | – | 7.88 | 6.88 | −1.00 | −0.56 | 8.25 | 5.50
+       4 | 107 | – | 8.75 | 8.00 | −0.75 | −0.31 | 9.50 | 6.50
+       5 | 105 | – | 8.63 | 8.38 | −0.25 | +0.19 | 8.25 | 8.50
+       6 | 101 | – | 8.00 | 6.50 | −1.50 | −1.06 | 5.75 | 7.25
+       7 | 102 | – | 7.50 | 5.50 | −2.00 | −2.00 | 5.50 | 
+       8 | 100 | – | 7.25 | 9.75 | +2.50 | +2.50 | 9.75 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator C – WR C [neue Seite]
+    k Group: TQ+PS  ·  Level: +0.04  ·  Couples from 0.25: 7 of 8  ·  outside the tolerance: 5 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.38 | 8.63 | +0.25 | +0.38 | 9.50 | 7.75
+       2 | 106 | – | 8.38 | 9.38 | +1.00 | +1.13 | 10.00 | 8.75
+       3 | 103 | – | 8.88 | 7.75 | −1.13 | −1.00 | 8.00 | 7.50
+       4 | 107 | – | 8.13 | 6.38 | −1.75 | −1.63 | 6.25 | 6.50
+       5 | 105 | – | 6.63 | 7.00 | +0.38 | +0.50 | 8.00 | 6.00
+       6 | 101 | – | 7.38 | 6.00 | −1.38 | −1.25 | 6.25 | 5.75
+       7 | 102 | – | 6.75 | 7.75 | +1.00 | 0.00 | 7.75 | 
+       8 | 100 | – | 6.00 | 9.00 | +3.00 | +2.00 | 9.00 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator D – WR D [neue Seite]
+    k Group: MM+CP  ·  Level: −0.27  ·  Couples from 0.25: 7 of 8  ·  outside the tolerance: 4 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.50 | 7.38 | −1.13 | −0.94 | 6.25 | 8.50
+       2 | 106 | – | 8.00 | 7.38 | −0.63 | −0.44 | 5.75 | 9.00
+       3 | 103 | – | 7.00 | 7.88 | +0.88 | +1.06 | 8.25 | 7.50
+       4 | 107 | – | 8.75 | 7.38 | −1.38 | −1.19 | 6.25 | 8.50
+       5 | 105 | – | 8.63 | 9.38 | +0.75 | +0.94 | 9.25 | 9.50
+       6 | 101 | – | 7.88 | 7.50 | −0.38 | −0.19 | 8.50 | 6.50
+       7 | 102 | – | 7.50 | 6.00 | −1.50 | −0.75 | 6.00 | 
+       8 | 100 | – | 7.25 | 7.25 | 0.00 | +0.75 | 7.25 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator E – WR E [neue Seite]
+    k Group: TQ+PS  ·  Level: −0.04  ·  Couples from 0.25: 6 of 8  ·  outside the tolerance: 2 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 7.88 | 8.63 | +0.75 | +0.69 | 8.50 | 8.75
+       2 | 106 | – | 8.50 | 8.63 | +0.13 | +0.06 | 9.00 | 8.25
+       3 | 103 | – | 8.63 | 9.38 | +0.75 | +0.69 | 9.25 | 9.50
+       4 | 107 | – | 6.75 | 8.75 | +2.00 | +1.94 | 8.25 | 9.25
+       5 | 105 | – | 7.13 | 6.50 | −0.63 | −0.69 | 7.00 | 6.00
+       6 | 101 | – | 6.63 | 6.88 | +0.25 | +0.19 | 6.00 | 7.75
+       7 | 102 | – | 7.00 | 5.50 | −1.50 | −0.88 | 5.50 | 
+       8 | 100 | – | 6.75 | 5.50 | −1.25 | −0.63 | 5.50 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator F – WR F [neue Seite]
+    k Group: MM+CP  ·  Level: +0.16  ·  Couples from 0.25: 4 of 8  ·  outside the tolerance: 3 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.25 | 7.38 | −0.88 | −1.06 | 5.75 | 9.00
+       2 | 106 | – | 7.63 | 6.75 | −0.88 | −1.06 | 7.75 | 5.75
+       3 | 103 | – | 7.00 | 9.13 | +2.13 | +1.94 | 8.25 | 10.00
+       4 | 107 | – | 8.75 | 8.63 | −0.13 | −0.31 | 8.00 | 9.25
+       5 | 105 | – | 8.63 | 9.00 | +0.38 | +0.19 | 9.00 | 9.00
+       6 | 101 | – | 7.88 | 7.88 | 0.00 | −0.19 | 8.25 | 7.50
+       7 | 102 | – | 7.50 | 7.50 | 0.00 | 0.00 | 7.50 | 
+       8 | 100 | – | 7.25 | 7.25 | 0.00 | 0.00 | 7.25 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator G – WR G [neue Seite]
+    k Group: TQ+PS  ·  Level: +0.21  ·  Couples from 0.25: 7 of 8  ·  outside the tolerance: 6 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.63 | 6.25 | −2.38 | −2.63 | 6.00 | 6.50
+       2 | 106 | – | 8.38 | 8.50 | +0.13 | −0.13 | 9.25 | 7.75
+       3 | 103 | – | 8.75 | 7.88 | −0.88 | −1.13 | 5.75 | 10.00
+       4 | 107 | – | 7.50 | 7.38 | −0.13 | −0.38 | 6.75 | 8.00
+       5 | 105 | – | 6.50 | 7.63 | +1.13 | +0.88 | 9.00 | 6.25
+       6 | 101 | – | 6.63 | 7.88 | +1.25 | +1.00 | 7.25 | 8.50
+       7 | 102 | – | 7.00 | 6.75 | −0.25 | −0.25 | 6.75 | 
+       8 | 100 | – | 6.00 | 8.25 | +2.25 | +2.25 | 8.25 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator H – WR H [neue Seite]
+    k Group: MM+CP  ·  Level: −0.46  ·  Couples from 0.25: 5 of 8  ·  outside the tolerance: 6 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.13 | 9.25 | +1.13 | +1.69 | 8.50 | 10.00
+       2 | 106 | – | 7.63 | 7.00 | −0.63 | −0.06 | 7.50 | 6.50
+       3 | 103 | – | 7.88 | 6.88 | −1.00 | −0.44 | 8.25 | 5.50
+       4 | 107 | – | 8.75 | 8.38 | −0.38 | +0.19 | 9.25 | 7.50
+       5 | 105 | – | 8.63 | 8.13 | −0.50 | +0.06 | 7.25 | 9.00
+       6 | 101 | – | 8.00 | 5.88 | −2.13 | −1.56 | 5.75 | 6.00
+       7 | 102 | – | 7.50 | 9.50 | +2.00 | +1.88 | 9.50 | 
+       8 | 100 | – | 7.25 | 6.50 | −0.75 | −0.88 | 6.50 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator I – WR I [neue Seite]
+    k Group: TQ+PS  ·  Level: −0.30  ·  Couples from 0.25: 6 of 8  ·  outside the tolerance: 4 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.63 | 7.50 | −1.13 | −0.75 | 8.00 | 7.00
+       2 | 106 | – | 8.50 | 8.25 | −0.25 | +0.13 | 8.75 | 7.75
+       3 | 103 | – | 8.75 | 8.13 | −0.63 | −0.25 | 8.25 | 8.00
+       4 | 107 | – | 6.75 | 9.00 | +2.25 | +2.63 | 9.25 | 8.75
+       5 | 105 | – | 7.13 | 6.50 | −0.63 | −0.25 | 7.00 | 6.00
+       6 | 101 | – | 7.38 | 6.63 | −0.75 | −0.38 | 7.00 | 6.25
+       7 | 102 | – | 6.75 | 7.00 | +0.25 | +0.13 | 7.00 | 
+       8 | 100 | – | 6.00 | 6.75 | +0.75 | +0.63 | 6.75 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator J – WR J [neue Seite]
+    k Group: MM+CP  ·  Level: −0.04  ·  Couples from 0.25: 4 of 8  ·  outside the tolerance: 4 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.13 | 9.88 | +1.75 | +1.81 | 9.75 | 10.00
+       2 | 106 | – | 8.13 | 7.50 | −0.63 | −0.56 | 6.50 | 8.50
+       3 | 103 | – | 7.88 | 7.88 | 0.00 | +0.06 | 10.00 | 5.75
+       4 | 107 | – | 8.75 | 8.75 | 0.00 | +0.06 | 9.25 | 8.25
+       5 | 105 | – | 8.63 | 7.50 | −1.13 | −1.06 | 8.25 | 6.75
+       6 | 101 | – | 7.75 | 8.25 | +0.50 | +0.56 | 9.00 | 7.50
+       7 | 102 | – | 7.50 | 7.50 | 0.00 | −0.13 | 7.50 | 
+       8 | 100 | – | 7.25 | 7.25 | 0.00 | −0.13 | 7.25 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator K – WR K [neue Seite]
+    k Group: TQ+PS  ·  Level: +1.11  ·  Couples from 0.25: 8 of 8  ·  outside the tolerance: 9 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 7.88 | 9.25 | +1.38 | +0.31 | 8.75 | 9.75
+       2 | 106 | – | 8.38 | 8.38 | 0.00 | −1.06 | 10.00 | 6.75
+       3 | 103 | – | 8.75 | 9.50 | +0.75 | −0.31 | 9.75 | 9.25
+       4 | 107 | – | 7.38 | 7.88 | +0.50 | −0.56 | 10.00 | 5.75
+       5 | 105 | – | 7.00 | 6.88 | −0.13 | −1.19 | 6.00 | 7.75
+       6 | 101 | – | 6.63 | 8.63 | +2.00 | +0.94 | 8.75 | 8.50
+       7 | 102 | – | 6.75 | 8.75 | +2.00 | +0.63 | 8.75 | 
+       8 | 100 | – | 6.75 | 5.75 | −1.00 | −2.38 | 5.75 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
+  -- Adjudicator L – WR L [neue Seite]
+    k Group: MM+CP  ·  Level: +0.63  ·  Couples from 0.25: 6 of 8  ·  outside the tolerance: 5 of 14 marks
+    s Place | No. | Nation | Others | Own | Difference | Adjusted | LW | LW
+       1 | 104 | – | 8.50 | 7.88 | −0.63 | −1.31 | 7.75 | 8.00
+       2 | 106 | – | 7.50 | 8.38 | +0.88 | +0.19 | 8.00 | 8.75
+       3 | 103 | – | 7.00 | 8.75 | +1.75 | +1.06 | 9.00 | 8.50
+       4 | 107 | – | 8.75 | 9.50 | +0.75 | +0.06 | 9.00 | 10.00
+       5 | 105 | – | 8.63 | 7.75 | −0.88 | −1.56 | 6.00 | 9.50
+       6 | 101 | – | 7.75 | 9.13 | +1.38 | +0.69 | 9.25 | 9.00
+       7 | 102 | – | 7.50 | 10.00 | +2.50 | +2.25 | 10.00 | 
+       8 | 100 | – | 7.25 | 7.00 | −0.25 | −0.50 | 7.00 | 
+    h Others: median of the other adjudicators in the group. Adjusted: difference without this adjudicator's level. Shaded from 0.25, 0.50 and 1.00 (assumption of this program).
+    h Struck through: outside the tolerance, not counted in the couple's result but included in the difference here.
 === veranstaltung checkin-codes
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung

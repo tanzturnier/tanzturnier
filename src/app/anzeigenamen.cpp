@@ -99,6 +99,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Wertungsrichterzettel AJS"),
     QT_TRANSLATE_NOOP("Kern", "Ergebnisliste AJS"),
     QT_TRANSLATE_NOOP("Kern", "Einzelwertungen AJS"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsabweichungen AJS (vertraulich)"),
     QT_TRANSLATE_NOOP("Kern", "Check-in-Liste mit Codes"),
     QT_TRANSLATE_NOOP("Kern", "Siegerehrungsliste"),
     QT_TRANSLATE_NOOP("Kern", "Vorstellungsliste"),

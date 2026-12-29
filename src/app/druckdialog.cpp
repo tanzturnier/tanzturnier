@@ -63,7 +63,8 @@ QList<Liste> Druckauswahl::angebot() const
 
 bool Druckauswahl::vorgesehen(Liste liste) const
 {
-    const bool ajs = liste == Liste::AjsZettel || liste == Liste::AjsErgebnis || liste == Liste::AjsEinzelwertungen;
+    const bool ajs = liste == Liste::AjsZettel || liste == Liste::AjsErgebnis || liste == Liste::AjsEinzelwertungen
+                     || liste == Liste::AjsAbweichungen;
     const bool stich = liste == Liste::StichrundenZettel || liste == Liste::Stichrundenwertung;
     if ((!ajs && !stich) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
         return true;
