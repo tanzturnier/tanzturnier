@@ -113,7 +113,8 @@ def _(context, groesse):
     assert max(len(b.get("zeilen", [])) for b in folge["bildschirme"]) >= 12, "keine lange Liste zum Prüfen"
     for i in range(len(folge["bildschirme"])):
         oeffne(context, "/api/info", groesse)  # nur für die Herkunft; die Seite folgt nach dem Umlenken
-        context.seite.route("**/api/monitor*", lambda r, i=i: r.fulfill(json={**folge, "bildschirme": [folge["bildschirme"][i]]}))
+        nur_dieser = {**folge, "bildschirme": [folge["bildschirme"][i]]}
+        context.seite.route("**/api/monitor*", lambda r, _, antwort=nur_dieser: r.fulfill(json=antwort))
         context.seite.goto(server(context).basis + "/monitor")
         context.seite.wait_for_selector(".inhalt table")
         ueber = context.seite.evaluate("() => { const i = document.querySelector('.inhalt'); return i.scrollHeight - i.clientHeight; }")
