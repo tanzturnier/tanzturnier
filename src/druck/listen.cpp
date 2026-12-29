@@ -2020,11 +2020,14 @@ std::vector<Rundeneintrag> rundenEintraege(const Turnier &t, const Regelwerk &re
     // Sternchen (DM/RLT): Plan nach allen Paaren im Turnier (F I 4.2.4, 6.5.4.6).
     const auto plan = sternchenWirksam(t, regeln) || hatEigenenRundenplan(t, regeln) ? rundenplanDesTurniers(t, false, regeln)
                                                   : schlageRundenfolgeVor(paare, true, regeln);
-    for (std::size_t j = t.runden.size(); j < plan.size(); ++j) {
-        if (plan[j].art == Rundenart::Zwischenrunde)
+    // Eine Hoffnungsrunde ist eingeschoben und steht nicht im Plan.
+    const auto getanzt = static_cast<std::size_t>(std::count_if(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.direktWeiter.empty(); }));
+    std::vector<GeplanteRunde> rest(plan.begin() + static_cast<std::ptrdiff_t>(std::min(getanzt, plan.size())), plan.end());
+    passeRestplanAn(t, rest, plan.empty() ? GeplanteRunde{Rundenart::Endrunde, regeln.regeln.runden.endrundePaare} : plan.back(), regeln);
+    for (const GeplanteRunde &g : rest) {
+        if (g.art == Rundenart::Zwischenrunde)
             ++zwischen;
-        l.push_back({static_cast<int>(j), plan[j].name.empty() ? nameFuer(plan[j].art, zwischen) : QString::fromStdString(plan[j].name),
-                     true, plan[j].paare});
+        l.push_back({l.empty() ? 0 : l.back().index + 1, g.name.empty() ? nameFuer(g.art, zwischen) : QString::fromStdString(g.name), true, g.paare});
     }
     return l;
 }

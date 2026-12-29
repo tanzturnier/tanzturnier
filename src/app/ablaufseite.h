@@ -433,6 +433,7 @@ private:
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
+    void direktHinweis(QFormLayout *form, QDialog &d);
     void startfolgeDialog(int ri);
     void solofolgenDialog();
     QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde

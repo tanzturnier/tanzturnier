@@ -6879,6 +6879,10 @@ Chairperson’s password:</translation>
         <translation>The rules do not provide for a re-dance after this round.</translation>
     </message>
     <message>
+        <source>Nr. %1 ist direkt qualifiziert und tanzt die Hoffnungsrunde nicht.</source>
+        <translation>No. %1 has qualified directly and does not dance the re-dance.</translation>
+    </message>
+    <message>
         <source>Mindestens zwei Paare kommen direkt weiter.</source>
         <translation>At least two couples advance directly.</translation>
     </message>
@@ -7479,12 +7483,13 @@ Reason for the competition report:</translation>
         <source>%1 Paare tanzen die Hoffnungsrunde.</source>
         <translation>%1 couples dance the re-dance.</translation>
     </message>
-    <message numerus="yes">
+    <message>
+        <source>Jeder Wertungsrichter gibt je Tanz ein Kreuz.</source>
+        <translation>Each adjudicator gives one mark per dance.</translation>
+    </message>
+    <message>
         <source>Jeder Wertungsrichter gibt je Tanz %1 Kreuze.</source>
-        <translation>
-            <numerusform>Each adjudicator gives %1 mark per dance.</numerusform>
-            <numerusform>Each adjudicator gives %1 marks per dance.</numerusform>
-        </translation>
+        <translation>Each adjudicator gives %1 marks per dance.</translation>
     </message>
     <message>
         <source>Danach: Endrunde mit %1 Paaren.</source>
@@ -11634,6 +11639,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Hoffnungsrunde …</source>
         <translation>Re-dance …</translation>
+    </message>
+    <message>
+        <source>Direkt qualifiziert und deshalb nicht in der Liste: Nr. %1. Einen Ausfall dort nach dem Anlegen der nächsten Runde vermerken.</source>
+        <translation>Qualified directly and therefore not in the list: No. %1. Record their withdrawal after the next round has been created.</translation>
     </message>
     <message>
         <source>Hoffnungsrunde zurücknehmen …</source>

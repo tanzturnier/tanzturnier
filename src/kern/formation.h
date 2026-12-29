@@ -64,6 +64,10 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase 
 // bis 6, wenn das die Hälfte ist oder die Ausnahme gilt, sonst Zwischenrunde.
 // Führt der Teiler `anzahl` ohne Gleichstand in die Endrunde (für die Vorschau)?
 bool kreuzschnittZurEndrunde(const Phase &p, int anzahl);
+// Nach einer angelegten Hoffnungsrunde: `rest` (die noch geplanten Runden) an sie
+// anpassen. Der Plan kennt sie nicht; oft tanzen danach mehr als geplant, und eine
+// Zwischenrunde kommt dazu. `endrunde`: letzte Runde des ganzen Plans.
+void passeRestplanAn(const Turnier &t, std::vector<GeplanteRunde> &rest, GeplanteRunde endrunde, const Regelwerk &regeln);
 Schnittanalyse kreuzschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
 // Hoffnungsrunde (aufsteiger@1; Phase::hoffnungsrunde). Vor ihr legt die Turnierleitung zwei

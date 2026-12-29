@@ -829,7 +829,7 @@ bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const 
 static std::vector<int> uebrigeNachRunde(const Turnier &t, int ri)
 {
     const Runde &r = t.runden[static_cast<size_t>(ri)];
-    const std::vector<int> direkt = mehrheitsfeld(t, r, static_cast<int>(t.runden[static_cast<size_t>(ri) + 1].direktWeiter.size()));
+    const std::vector<int> direkt = mehrheitsfeld(t, r, static_cast<int>(direktQualifizierte(t, ri + 1).size()));
     std::vector<int> n = aktiveStarter(t, r);
     std::erase_if(n, [&](int nr) { return std::find(direkt.begin(), direkt.end(), nr) != direkt.end(); });
     std::sort(n.begin(), n.end());
@@ -841,12 +841,13 @@ bool hoffnungsrundeWeichtAb(const Turnier &t, int ri)
     if (!folgtHoffnungsrunde(t, ri))
         return false;
     const Runde &r = t.runden[static_cast<size_t>(ri)], &h = t.runden[static_cast<size_t>(ri) + 1];
-    const int direkt = static_cast<int>(h.direktWeiter.size());
+    // Fällt ein direkt Qualifiziertes nachträglich aus, bleibt die Festlegung für die anderen richtig.
+    std::vector<int> ist = direktQualifizierte(t, ri + 1);
+    const int direkt = static_cast<int>(ist.size());
     const std::vector<int> soll = mehrheitsfeld(t, r, direkt), uebrige = uebrigeNachRunde(t, ri);
     if (!h.feldBehalten.empty() && h.feldBehalten == uebrige)
         return false; // mit Begründung so gelassen
     const std::vector<int> grenzen = kreuzgrenzen(t, r);
-    std::vector<int> ist = h.direktWeiter;
     std::sort(ist.begin(), ist.end());
     return std::find(grenzen.begin(), grenzen.end(), direkt) == grenzen.end() || ist != soll || !feldPasst(h, uebrige);
 }
@@ -1632,7 +1633,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         if (!r || !istKreuzrunde(*r))
             return blockiert(satz("Keine Kreuzrunde."));
         if (folgtHoffnungsrunde(t, ri)) { // die Entscheidung steht in der Hoffnungsrunde
-            h.stand = satz("%1 direkt weiter, %2 in der Hoffnungsrunde", t.runden[static_cast<size_t>(ri) + 1].direktWeiter.size(),
+            h.stand = satz("%1 direkt weiter, %2 in der Hoffnungsrunde", direktQualifizierte(t, ri + 1).size(),
                            t.runden[static_cast<size_t>(ri) + 1].startnummern.size());
             return h;
         }
@@ -2414,6 +2415,8 @@ std::string paarFehltHindernis(const Turnier &t, int ri, int nr)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end())
         return satz("Nr. %1 steht schon in der Runde.", nr);
+    if (std::find(r.direktWeiter.begin(), r.direktWeiter.end(), nr) != r.direktWeiter.end())
+        return satz("Nr. %1 ist direkt qualifiziert und tanzt die Hoffnungsrunde nicht.", nr);
     const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
     if (nr <= 0 || m == t.meldungen.end() || m->status == Meldestatus::Abgemeldet)
         return satz("Nr. %1 ist in diesem Turnier nicht gemeldet.", nr);

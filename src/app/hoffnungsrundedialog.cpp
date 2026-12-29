@@ -98,7 +98,7 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
         else {
             text = starterwort(QObject::tr("%1 Paare tanzen die Hoffnungsrunde.")).arg(uebrige);
             if (n > 0) {
-                text += u' ' + starterwort(QObject::tr("Jeder Wertungsrichter gibt je Tanz %1 Kreuze.", nullptr, n)).arg(n) + u'\n';
+                text += u' ' + (n == 1 ? QObject::tr("Jeder Wertungsrichter gibt je Tanz ein Kreuz.") : QObject::tr("Jeder Wertungsrichter gibt je Tanz %1 Kreuze.").arg(n)) + u'\n';
                 const bool endrunde = phase && kreuzschnittZurEndrunde(*phase, k + n);
                 text += starterwort(endrunde ? QObject::tr("Danach: Endrunde mit %1 Paaren.") : QObject::tr("Danach: Zwischenrunde mit %1 Paaren.")).arg(k + n)
                         + u' ' + QObject::tr("Bei Kreuzgleichheit in der Hoffnungsrunde können es mehr werden.");

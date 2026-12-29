@@ -423,6 +423,29 @@ std::vector<int> kreuzgrenzen(const Turnier &t, const Runde &r)
     return schnitte;
 }
 
+void passeRestplanAn(const Turnier &t, std::vector<GeplanteRunde> &rest, GeplanteRunde endrunde, const Regelwerk &regeln)
+{
+    if (std::none_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.direktWeiter.empty(); }))
+        return;
+    if (rest.empty())
+        rest.push_back(std::move(endrunde));
+    const Runde &h = t.runden.back();
+    if (h.direktWeiter.empty())
+        return;
+    // Direkt Qualifizierte und Aufsteiger tanzen zusammen; die Zahlen stehen fest.
+    const int ri = static_cast<int>(t.runden.size()) - 1;
+    const int paare = h.schnitt > 0 ? h.schnitt + static_cast<int>(direktQualifizierte(t, ri).size()) : verlangteStarter(t, ri);
+    const Phase *phase = kreuzphase(t, ri, regeln);
+    if (phase && kreuzschnittZurEndrunde(*phase, paare)) {
+        rest.erase(rest.begin(), rest.end() - 1);
+    } else if (phasentypDerArt(rest.front().art) == Phasentyp::Platzierung) {
+        GeplanteRunde zwischen;
+        zwischen.art = Rundenart::Zwischenrunde;
+        rest.insert(rest.begin(), std::move(zwischen));
+    }
+    rest.front().paare = paare;
+}
+
 Schnittanalyse direktschnitte(const Turnier &t, int ri)
 {
     Schnittanalyse a;
@@ -430,7 +453,7 @@ Schnittanalyse direktschnitte(const Turnier &t, int ri)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
     a.basis.entscheidung = Entscheidung::Zwischenrunde;
-    const int n = static_cast<int>(aktiveStarter(t, r).size()), direkt = static_cast<int>(t.runden[static_cast<std::size_t>(ri) + 1].direktWeiter.size());
+    const int n = static_cast<int>(aktiveStarter(t, r).size()), direkt = static_cast<int>(direktQualifizierte(t, ri + 1).size());
     for (int k : a.basis.moeglicheSchnitte) {
         if (k < 2 || k > n - 2)
             continue;

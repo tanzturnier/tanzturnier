@@ -801,6 +801,10 @@ std::vector<int> direktQualifizierte(const Turnier &t, int ri)
         return n;
     const std::vector<int> dq = disqualifizierteBis(t, ri);
     std::erase_if(n, [&](int nr) { return std::binary_search(dq.begin(), dq.end(), nr); });
+    // Ausfall in der Runde davor erst nach dem Anlegen vermerkt: Es tanzt nicht weiter.
+    if (ri > 0)
+        for (const Rundenausfall &a : t.runden[static_cast<std::size_t>(ri) - 1].ausfaelle)
+            std::erase(n, a.startnummer);
     return n;
 }
 

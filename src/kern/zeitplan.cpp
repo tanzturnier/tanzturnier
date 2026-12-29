@@ -315,6 +315,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
     } else {
         plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
     }
+    const GeplanteRunde letzteGeplante = plan.empty() ? GeplanteRunde{Rundenart::Endrunde, regeln.regeln.runden.endrundePaare} : plan.back();
     plan.erase(plan.begin(), plan.begin() + std::min(plan.size(), static_cast<std::size_t>(auswahlrunden)));
     if (!t.runden.empty() && !hatEigenenRundenplan(t, regeln)) {
         // Ein schon gewählter Schnitt geht dem Plan vor: er bestimmt Paarzahl
@@ -339,16 +340,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
             }
         }
     }
-    if (!t.runden.empty() && !t.runden.back().direktWeiter.empty() && !plan.empty()) {
-        // Nach der Hoffnungsrunde tanzen direkt Qualifizierte und Aufsteiger zusammen; die Zahlen stehen fest.
-        const Runde &h = t.runden.back();
-        const int ri = static_cast<int>(t.runden.size()) - 1;
-        const int paare = h.schnitt > 0 ? h.schnitt + static_cast<int>(direktQualifizierte(t, ri).size()) : verlangteStarter(t, ri);
-        const Phase *phase = kreuzphase(t, ri, regeln);
-        if (phase && kreuzschnittZurEndrunde(*phase, paare))
-            plan.erase(plan.begin(), plan.end() - 1);
-        plan.front().paare = paare;
-    }
+    passeRestplanAn(t, plan, letzteGeplante, regeln);
     for (const GeplanteRunde &g : plan) {
         Planrunde p;
         p.art = g.art;

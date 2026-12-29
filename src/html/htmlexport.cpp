@@ -1806,6 +1806,8 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
             if (grenze >= 0)
                 weiter += T(" (ab %1 Kreuzen)", " (from %1 marks)").arg(grenze);
         }
+        if (const std::size_t direkt = direktQualifizierte(t, ri).size(); direkt > 0)
+            weiter += T(", dazu %1 direkt qualifiziert", ", plus %1 qualified directly").arg(direkt);
         if (hoffnung)
             weiter += T(", %1 in die Hoffnungsrunde", ", %1 to the redance").arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Weiter", "Qualified"), h(weiter));

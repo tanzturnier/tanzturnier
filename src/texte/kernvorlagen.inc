@@ -1557,6 +1557,7 @@ QT_TRANSLATE_NOOP("Kern", "%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weite
 QT_TRANSLATE_NOOP("Kern", "Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter."),
 QT_TRANSLATE_NOOP("Kern", "Nach dieser Runde sieht das Regelwerk keine Hoffnungsrunde vor."),
 QT_TRANSLATE_NOOP("Kern", "Mindestens zwei Paare kommen direkt weiter."),
+QT_TRANSLATE_NOOP("Kern", "Nr. %1 ist direkt qualifiziert und tanzt die Hoffnungsrunde nicht."),
 QT_TRANSLATE_NOOP("Kern", "Für die Hoffnungsrunde müssen mindestens zwei Paare übrig bleiben."),
 QT_TRANSLATE_NOOP("Kern", "Aus der Hoffnungsrunde mit %1 Paaren können 1 bis %2 aufsteigen."),
 QT_TRANSLATE_NOOP("Kern", "Die Zahl der Aufsteiger ist nicht gewählt."),

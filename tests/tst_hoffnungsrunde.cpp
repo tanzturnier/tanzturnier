@@ -575,6 +575,87 @@ private slots:
     }
 
     // Der Zeitplan rechnet nach der Hoffnungsrunde mit beiden Gruppen.
+    // 12 Starter: Der Plan kennt nach der Vorrunde nur die Endrunde; nach der Hoffnungsrunde tanzen sieben, also
+    // kommt eine Zwischenrunde dazu, im Zeitplan wie im Druckdialog.
+    void planMitZusaetzlicherZwischenrunde()
+    {
+        Turnier t = turnier(12);
+        kreuze(t, 0, stufen({{4, 10}, {4, 6}, {4, 3}}));
+        std::string f;
+        QVERIFY2(legeHoffnungsrundeAn(t, 0, 4, 3, regeln(), &f), f.c_str());
+        const auto kennungen = [](const Turnier &x) {
+            QStringList l;
+            for (const Planrunde &p : planrunden(mit(x), x))
+                l << QStringLiteral("%1(%2)").arg(QString::fromStdString(p.kennung)).arg(p.paare);
+            return l.join(u' ');
+        };
+        const auto liste = [](const Turnier &x) {
+            QStringList l;
+            for (const Rundeneintrag &e : rundenEintraege(x, regeln()))
+                l << QStringLiteral("%1:%2%3").arg(e.index).arg(e.name, e.geplant ? QStringLiteral("*") : QString());
+            return l.join(u' ');
+        };
+        QVERIFY2(kennungen(t).startsWith(QStringLiteral("vorrunde(12) hoffnungsrunde(8) zwischenrunde-1(7) endrunde(")), qPrintable(kennungen(t)));
+        QCOMPARE(liste(t), QStringLiteral("0:Vorrunde 1:Hoffnungsrunde 2:1. Zwischenrunde* 3:Endrunde*"));
+        kreuze(t, 1, {{5, 10}, {6, 9}, {7, 8}});
+        QVERIFY2(weiter(t, 3, &f), f.c_str());
+        QVERIFY2(kennungen(t).startsWith(QStringLiteral("vorrunde(12) hoffnungsrunde(8) zwischenrunde-1(7) endrunde(")), qPrintable(kennungen(t)));
+        QCOMPARE(liste(t), QStringLiteral("0:Vorrunde 1:Hoffnungsrunde 2:1. Zwischenrunde 3:Endrunde*"));
+        QCOMPARE(liste(nachHoffnungsrunde()), QStringLiteral("0:Vorrunde 1:Hoffnungsrunde 2:1. Zwischenrunde* 3:Endrunde*"));
+    }
+
+    // Nachtragen: Ein direkt Qualifiziertes gehört nicht in die Hoffnungsrunde.
+    void nachtragenAbgelehnt()
+    {
+        Turnier t = nachHoffnungsrunde();
+        QVERIFY(!paarFehltHindernis(t, 1, 3).empty());
+        QVERIFY(!nimmFehlendesPaarAuf(t, 1, 3));
+        QCOMPARE(t.runden[1].startnummern, bereich(7, 16));
+    }
+
+    // Die Phase darf in der Regeldatei beliebig heißen: Auch nach einer Änderung an der Runde geht es weiter.
+    void andereKennung()
+    {
+        QFile f(QStringLiteral(TZ_TESTDATEN "/regelwerke/schema2/hoffnungsrunde.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray roh = f.readAll();
+        roh.replace("\"hoffnungsrunde\": \"hoffnungsrunde\"", "\"hoffnungsrunde\": \"trostrunde\"");
+        roh.replace("\"id\": \"hoffnungsrunde\"", "\"id\": \"trostrunde\"");
+        roh.replace("\"phase\": \"hoffnungsrunde\"", "\"phase\": \"trostrunde\"");
+        roh.replace("     \"hoffnungsrunde\",\n", "     \"trostrunde\",\n"); // Folge der Beispielrechnung
+        Regelwerk r;
+        QString fehler;
+        QVERIFY2(ladeRegelwerk(roh, r, &fehler), qPrintable(fehler));
+        Turnier t = nachVorrunde();
+        std::string g;
+        QVERIFY2(legeHoffnungsrundeAn(t, 0, 6, 6, r, &g), g.c_str());
+        QCOMPARE(t.runden[1].phase, std::string("trostrunde"));
+        kreuze(t, 1, {{7, 10}, {8, 9}, {9, 8}, {10, 7}, {11, 6}, {12, 5}});
+        t.runden[1].zuQualifizieren = 5; // wie das Feld „Kreuzvorgabe“
+        gibPhaseFrei(t.runden[1]);
+        const Schnittanalyse a = schnittanalyse(t, 1, r);
+        QVERIFY(a.vorschlag >= 0);
+        QCOMPARE(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, 5);
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 5, zielFuerSchnitt(t, 1, 5, r), r, &g), g.c_str());
+        QCOMPARE(t.runden[2].startnummern, bereich(1, 11));
+    }
+
+    // Ein direkt qualifiziertes Paar fällt aus, während die Hoffnungsrunde schon steht: Festlegung und
+    // Hoffnungsrunde bleiben, es tanzt nur nicht weiter.
+    void direktQualifiziertesFaelltAus()
+    {
+        for (const Ausfallart art : {Ausfallart::Disqualifikation, Ausfallart::Aufgabe}) {
+            Turnier t = nachHoffnungsrunde();
+            t.runden[0].ausfaelle.push_back({2, static_cast<int>(t.taenze.size()), art, false, "Test"});
+            QVERIFY(!hoffnungsrundeWeichtAb(t, 0));
+            QCOMPARE(direktQualifizierte(t, 1), (std::vector<int>{1, 3, 4, 5, 6}));
+            std::string f;
+            QVERIFY2(weiter(t, 6, &f), f.c_str());
+            QCOMPARE(t.runden[2].startnummern.size(), std::size_t(11));
+            QVERIFY(!std::count(t.runden[2].startnummern.begin(), t.runden[2].startnummern.end(), 2));
+        }
+    }
+
     void zeitplan()
     {
         Turnier t = nachVorrunde();

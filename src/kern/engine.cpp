@@ -1278,6 +1278,8 @@ bool phaseVomAblaufGesetzt(const Turnier &t, int ri, const Regelwerk &regeln)
 
 void gibPhaseFrei(Runde &r)
 {
+    if (!r.direktWeiter.empty()) // im Ablauf angelegte Hoffnungsrunde: ihre Phase steht fest, ableiten ließe sich nur der Name
+        return;
     r.phase.clear();
     r.phasentyp.reset();
     r.schnappschuss = {};

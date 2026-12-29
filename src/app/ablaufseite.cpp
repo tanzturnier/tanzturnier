@@ -4343,6 +4343,23 @@ void AblaufSeite::nachrueckDialog()
     rueckeNachAn(k);
 }
 
+// In der Hoffnungsrunde fehlen die direkt Qualifizierten in der Auswahl: sagen, wo ihr Ausfall hingehört.
+void AblaufSeite::direktHinweis(QFormLayout *form, QDialog &d)
+{
+    const Turnier *t = turnier();
+    const std::vector<int> direkt = t ? direktQualifizierte(*t, t->ablauf.runde) : std::vector<int>{};
+    if (direkt.empty())
+        return;
+    QStringList l;
+    for (int nr : direkt)
+        l << QString::number(nr);
+    auto *h = new QLabel(tr("Direkt qualifiziert und deshalb nicht in der Liste: Nr. %1. Einen Ausfall dort nach dem Anlegen der nächsten Runde vermerken.")
+                             .arg(l.join(QStringLiteral(", "))), &d);
+    h->setObjectName(QStringLiteral("direktHinweis"));
+    h->setWordWrap(true);
+    form->addRow(h);
+}
+
 void AblaufSeite::rueckzugDialog()
 {
     Turnier *t = turnier();
@@ -4394,6 +4411,7 @@ void AblaufSeite::rueckzugDialog()
     mehrere->setWordWrap(true);
     mehrere->setVisible(kandidaten.size() > 1 && verbandDesTurniers(*t) != Verband::WDSF);
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
+    direktHinweis(form, d);
     form->addRow(QString(), entsch);
     form->addRow(QString(), nach);
     if (mehrere->isVisibleTo(&d))
@@ -5634,6 +5652,7 @@ void AblaufSeite::ausfallDialog()
     auto *entsch = new QCheckBox(tr("entschuldigt"), &d);
     auto *grund = new QLineEdit(&d);
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
+    direktHinweis(form, d);
     form->addRow(tr("ab Tanz"), ab);
     form->addRow(tr("Art"), art);
     form->addRow(QString(), entsch);
@@ -7005,7 +7024,7 @@ void AblaufSeite::fuelleQualifikation()
         m_schnittWahl->addItem(eintrag, beste->paare);
         m_schnittWahl->setItemData(m_schnittWahl->count() - 1, regelsatz(beste->begruendung), Qt::ToolTipRole);
     }
-    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtHoffnung ? static_cast<int>(t->runden[static_cast<size_t>(ri) + 1].direktWeiter.size()) : r->schnitt));
+    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtHoffnung ? static_cast<int>(direktQualifizierte(*t, ri + 1).size()) : r->schnitt));
     // Mit angelegter Hoffnungsrunde ändert der Dialog beide Zahlen zusammen.
     const bool vorgesehen = hoffnungsrundenangebot(*t, ri, regelnDesTurniers(*m_k.v, *t)).vorgesehen;
     m_schnittWahl->setEnabled(!folgtHoffnung && !m_nurAnsicht);

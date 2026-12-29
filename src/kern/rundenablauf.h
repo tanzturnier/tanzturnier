@@ -250,7 +250,7 @@ bool istHoffnungsrunde(const Turnier &t, int rundenIndex);
 // Folgt auf die Runde eine im Ablauf angelegte Hoffnungsrunde?
 bool folgtHoffnungsrunde(const Turnier &t, int rundenIndex);
 // Direkt Qualifizierte der angelegten Hoffnungsrunde ohne die bis dahin
-// Disqualifizierten; leer bei jeder anderen Runde.
+// Disqualifizierten und in der Runde davor Ausgefallenen; leer bei jeder anderen Runde.
 std::vector<int> direktQualifizierte(const Turnier &t, int hoffnungsrunde);
 // Lag in der Runde davor Gleichstand am Teiler, tanzen hier also mehr als dort
 // verlangt? Nach einer Hoffnungsrunde ohne die direkt Qualifizierten gezählt.
