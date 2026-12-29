@@ -43,11 +43,11 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Dann ist die Sendung leer
     Und das Steuerfenster meldet „Punkte dieses Paars haben sich geändert“
 
-  Szenario: „Punkte im Tanz“ erst, wenn alle Paare gewertet sind
-    Wenn ich „Punkte im Tanz“ in die Vorschau lege
+  Szenario: „Ergebnis nach Tanz“ erst, wenn alle Paare gewertet sind
+    Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
     Dann ist die Vorschau leer
     Angenommen es ist Tanz 1 gewählt
-    Wenn ich „Punkte im Tanz“ in die Vorschau lege
+    Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
     Dann ist die Vorschau eine Liste
 
   Szenario: Nach dem letzten Tanz stehen die Punkte je Tanz und gesamt

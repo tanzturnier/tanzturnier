@@ -2,6 +2,7 @@
 
 #include "kern/modell.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -175,8 +176,8 @@ QString vorgeschlagenerVideosatz(const Turnier &t)
 {
     if (verbandDesTurniers(t) != Verband::WDSF)
         return QStringLiteral("satz:dtv");
-    const std::string &f = t.turnierform;
-    const QStringList worte = QString::fromStdString(f + ' ' + t.titel + ' ' + t.startgruppe).toUpper().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    const std::string f = wdsfGrundform(t.turnierform);
+    const QStringList worte = QString::fromStdString(t.turnierform + ' ' + t.titel + ' ' + t.startgruppe).toUpper().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (worte.contains(QLatin1String("PD")) || worte.join(QLatin1Char(' ')).contains(QLatin1String("PROFESSIONAL DIVISION")))
         return QStringLiteral("satz:wdsf-pd");
     if (f == "WDSF Grand Slam")

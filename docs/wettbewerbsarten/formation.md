@@ -362,6 +362,15 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A18 | „Platzierungsrunde“ ist jede Runde mit Plätzen: Kleines und Großes Finale, Endrunde. | G I 8.3.1, 15.1.1 |
 | F-A19 | Die Probe zählt als höchstens ein Verstoß und führt nur zur Verwarnung. | G I 8.3.1 |
 | F-A20 | Die Disqualifikation wegen Trickbegrenzung wirkt wie jede andere nach der Runde: Wertungen bleiben, die Formation tanzt nicht weiter. In der ESV wäre sie eine gewöhnliche (`vd` 3). Eine Verwarnung gilt nur in diesem Turnier. | G I 8.3.1, C 19.1 |
+| F-A24 | Haben nach der Zwischenrunde weniger als die Hälfte die Mehrheit, wird wie nach der Vorrunde (F-A3) nach Kreuzsumme aufgefüllt; stehen an der Grenze mehrere gleich, kommen alle weiter, höchstens sechs. Passt das nicht, entscheidet die Turnierleitung. | G I 15.3.1, 15.3.5, G II 65.3.1 |
+| F-A25 | Zur Stichrunde werden die WR-Gruppen neu gelost, und bei Gleichstand entscheiden wieder die unteren Wertungsrichter. Bleibt auch das gleich, bleibt der Platz geteilt. | G I 18.1, 19.3 |
+| F-A26 | Bei der DM sind sechs für die Zwischenrunde und vier für die Endrunde der Regelfall. 17.4 nennt aber nur, wie viele jeder Wertungsrichter ermittelt. Eine andere Zahl zwischen der Hälfte und sechs kann die Turnierleitung deshalb mit Begründung wählen. | G I 17.4, 15.3.1, G II 67.4 |
+| F-A27 | Gleichgeschlechtliche Paare: Gemeldet sind nur Damen und Herren, nicht die Paare. Das Programm warnt erst, wenn schon die halbe Differenz über 50 % der Paare liegt. | G I 2.1 |
+| F-A28 | Platzziffern gibt es nur im Ligaturnier, nicht bei DM, Aufstiegs- und Einladungsturnier. | G I 20.1, G II 70.1 |
+
+Vom Präsidium ausgeschrieben sind außer der DM die Bundesligaturniere und das Aufstiegsturnier zur 1. Bundesliga (`praesidium` in der Regeldatei, C 5.1). Dort warnt das Programm im Personalplan und vor dem Start, wenn zwei Wertungsrichter aus demselben Landesverband kommen (D 8.3.1).
+
+Platzziffer nach Abbruch (20.4, seit 2026-12-29): Wer abbricht, bekommt den letzten Platz der Runde; die übrigen Ausgeschiedenen dieser Runde rücken auf. Wer gar nicht angetreten ist, zählt dabei nicht mit.
 
 Abgleich am 2026-12-27 mit der Synopse „Einführung RJS bei Formationen“ (SK-Beschluss vom 21.10.2025, gültig ab 01.01.2026, `91_2026-01-01_…_TOP_03.04_SK-07-2025.pdf`): Wertungsgebiete, Punkte 1–10, Lift, Zuordnung per Los, Kreuzvorgaben, Majorität, Stichrunden und WR-Zahlen stimmen mit dem Ablauf überein. Zu F-A2 (Rechenweg der unteren WR) und F-A6 (sieben im Finale) enthält sie keine Begründung und kein Beispiel; beides bleibt offen.
 
@@ -378,6 +387,14 @@ Nach der Vorrunde stehen Kleines und Großes Finale zugleich fest. Im Schritt �
 | F-A23 | Deutsche Meisterschaft mit höchstens sechs Formationen: 17.4 passt nicht, denn „sechs für die Zwischenrunde“ wären alle. Deshalb Vorrunde mit vier Kreuzen und gleich die Endrunde mit vier; bei höchstens vier Formationen kommen alle weiter. Die Turnierleitung darf gleich mit der Endrunde beginnen. Vorher begann der Ablauf hier mit der Phase „Zwischenrunde“. | G I 15.1.1, 17.4 |
 
 ESV-Ergebnisdatei seit 2026-12-28 (`../schnittstelle-esv.md` 8.12). Die Solo-Formation lehnt das Programm dabei weiter ab: Die ESV nennt für sie keinen Schlüssel.
+
+Seit 2026-12-29 (Regeldatei Revision 13) außerdem:
+
+- Hinweis, wenn die Startklasse zu einer Turnierform mit acht Wertungsrichtern gehört (1. Bundesliga, Aufstieg dorthin, D 8.1.9). Der ESV-Import wählt sie selbst.
+- In den Bundesligen und bei der DM darf kein Wertungsrichter die Lizenz für einen teilnehmenden Verein haben (G I 11.13.2, G II 61.13.2): Fehler im Wertungsgericht, „nicht einsetzbar“ in der Personalplanung. Trainer laut Stammdaten eines Teams: Warnung. Verwandtschaft und Abhängigkeiten stehen in keinen Daten.
+- Solo-Formationen nennen die Fundstellen aus G II.
+
+Offen für den DTV: Haben nach der Vorrunde weniger als die Hälfte die Mehrheit und käme das ganze Feld in die Zwischenrunde (G I 15.3.4), sagt die TSO nichts dazu.
 
 ## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)
 

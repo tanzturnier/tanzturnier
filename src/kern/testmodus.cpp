@@ -124,7 +124,8 @@ int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswert
         return fuelleAjsMitSkating(r, taenze, richter, z);
     const double spanne = g.wertMax - g.wertMin;
     auto wert = [&](int paar) {
-        const double w = g.wertMin + spanne * (0.65 + 0.07 * z.eindruck(paar));
+        const double eindruck = 0.65 + 0.07 * z.eindruck(paar);
+        const double w = g.wertMin + spanne * (ajsNotensumme(g) ? 1 - eindruck : eindruck); // Noten: 1 ist die beste
         return std::clamp(static_cast<int>(std::lround(w / g.schritt)) * g.schritt, g.wertMin, g.wertMax);
     };
     int neu = 0;
@@ -137,18 +138,17 @@ int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswert
                     continue;
                 const int nr = r.startnummern[static_cast<std::size_t>(s)];
                 const AjsEintrag *e = ajsWertung(r.ajs, d, nr, id);
-                int w1 = e ? e->wert1 : -1, w2 = e ? e->wert2 : -1;
+                std::vector<int> werte;
                 const int vorher = neu;
-                if (w1 < 0) {
-                    w1 = wert(s);
-                    ++neu;
-                }
-                if (w2 < 0 && ajsTanzart(r, d) == AjsTanzart::Solo) {
-                    w2 = wert(s);
-                    ++neu;
+                for (int k = 0; k < static_cast<int>(ajsSpalten(r.ajs, d, ajsGruppeVon(r.ajs, id)).size()); ++k) {
+                    werte.push_back(ajsWert(e, k));
+                    if (werte.back() < 0) {
+                        werte.back() = wert(s);
+                        ++neu;
+                    }
                 }
                 if (neu != vorher)
-                    setzeAjsWertung(r.ajs, d, nr, id, w1, w2);
+                    setzeAjsWerte(r.ajs, d, nr, id, werte);
             }
         }
     return neu;

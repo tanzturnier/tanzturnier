@@ -54,6 +54,8 @@ int ajsWertAusEingabe(const std::string &eingabe, const AjsRegeln &regeln);
 // --- Verfahren mit Skating (AJS 24) --------------------------------------
 // Punkte werden zu Kreuzen und Plätzen: keine Toleranz, keine Punktsumme.
 bool ajsMitSkating(const AjsRegeln &regeln);
+// Notensumme (WDSF Team Match): Noten je Auftritt addiert, die kleinste Summe gewinnt; keine Toleranz.
+bool ajsNotensumme(const AjsRegeln &regeln);
 // Absolute Wertung mit Punkten statt Kreuzen und Plätzen (AJS 3.0, nicht AJS 24)?
 bool istAjsPunkterunde(const Runde &r);
 // Was ein WR je Paar in einem Tanz einträgt: ein Wert je Spalte, Reihenfolge wie
@@ -216,6 +218,7 @@ struct AjsPaarergebnis {
 enum class AjsErgebnisart { Punkte, Kreuze, Plaetze };
 struct AjsAuswertung {
     AjsErgebnisart art = AjsErgebnisart::Punkte;
+    bool niedrigerBesser = false;         // Notensumme: die kleinste Summe liegt vorn
     bool vollstaendig = false;            // alle Wertungen da (oder WR ausgefallen)
     bool auswertbar = false;              // vollständig und ohne Fehler
     std::vector<std::string> fehler;      // blockierend

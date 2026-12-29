@@ -4,6 +4,7 @@
 #include "kern/eingabemaske.h"
 #include "kern/stammdaten.h"
 #include "kern/testmodus.h"
+#include "testregelwerk.h"
 
 #include <QtTest>
 
@@ -150,11 +151,11 @@ private slots:
         QCOMPARE(maskeWieZuletzt(v, v.turniere[2], neu), Eingabemaske::Zettel);
         for (const char *form : {"DM", "DC", "GM", "RLT"}) {
             v.turniere[2].turnierform = form;
-            QVERIFY(!offeneWertungErlaubt(v.turniere[2]));
+            QVERIFY(!offeneWertungErlaubt(v.turniere[2], tso("2027")));
         }
         for (const char *form : {"LM", "OT", "ET", "EL"}) {
             v.turniere[2].turnierform = form;
-            QVERIFY(offeneWertungErlaubt(v.turniere[2]));
+            QVERIFY(offeneWertungErlaubt(v.turniere[2], tso("2027")));
         }
     }
 

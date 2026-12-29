@@ -297,8 +297,8 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .ajs-werte .ajs-wert + .ajs-wert { border-left: 1px solid var(--linie); }
 .ajs-wert small { display: block; font-size: .7rem; font-weight: 400; }
 .ajs-kacheln.werte2 { grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr)); }
-.ajs-kacheln.werte4 { grid-template-columns: 1fr; }
-.ajs-kacheln.werte4 .ajs-werte { flex-direction: column; }
+.ajs-kacheln.werte3, .ajs-kacheln.werte4, .ajs-kacheln.werte5 { grid-template-columns: 1fr; }
+.ajs-kacheln.werte3 .ajs-werte, .ajs-kacheln.werte4 .ajs-werte, .ajs-kacheln.werte5 .ajs-werte { flex-direction: column; }
 .saeule .taste.vergeben { line-height: 1; font-size: 1rem; }
 .saeule .taste.vergeben small { display: block; font-size: .7rem; font-weight: 600; }
 .ajs-verlauf { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .5rem; }

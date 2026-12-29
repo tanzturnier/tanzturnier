@@ -99,13 +99,13 @@ bool Druckauswahl::vorgesehen(Liste liste) const
         return true;
     if (rw.regeln.verfahrenFuer("stichrunde") == "keine")
         return false; // z. B. WDSF: im Regelwerk nicht vorgesehen
-    if (t.meisterschaftsplaetze > 0)
+    if (const Stichrundenregel *q = qualifikationsregel(t, rw); q && q->zweck == "meisterschaft" && t.meisterschaftsplaetze > 0)
         return true; // Stichrunde zur Meisterschaftsqualifikation möglich
     // Sonst nur um Platz 1 nach der Endrunde: vor der ausgewerteten Endrunde
     // „noch nicht“ (ausgegraut), danach nur bei geteiltem Platz 1.
     if (!platzierungAusgewertet(t))
         return true;
-    return stichrundeUmPlatzEins(t, rw).moeglich;
+    return stichrundeUmPlatzEins(t, rw).moeglich || stichrundeZurMeisterschaft(t, rw).moeglich;
 }
 
 Druckauftrag Druckauswahl::auftrag(Liste liste) const

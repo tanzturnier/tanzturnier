@@ -446,6 +446,105 @@ private slots:
         QCOMPARE(plaetzeVon("FormationJMC", "LT"), 0);
     }
 
+    // I 11.2.4, 21.3: Regionalmeisterschaft, zwölf Formationen über 8 auf 6. Die ersten sieben fahren zur DM;
+    // Nr. 7 und 8 sind in der Zwischenrunde ausgeschieden, ihre Kreuze entscheiden das nicht.
+    void platzierungsrundeZurQualifikation()
+    {
+        std::string f;
+        Turnier t = turnier("FormationJMC", "RM", 12);
+        QVERIFY(legeErsteRundeAn(t, true, regeln(), &f));
+        kreuze(t.runden[0], summen(12, 8));
+        QVERIFY2(weiter(t, 8, &f), f.c_str());
+        kreuze(t.runden[1], summen(8, 6, {2, 1}));
+        QVERIFY2(weiter(t, 6, &f), f.c_str());
+        t.meisterschaftsplaetze = 7;
+        QVERIFY(!stichrundeZurMeisterschaft(t, regeln()).moeglich); // Endrunde fehlt noch
+        plaetze(t.runden[2]);
+        QCOMPARE(platz(t, 7), (Platzbereich{7, 7})); // nach Kreuzen, nicht eindeutig im Sinn von I 21.3
+
+        Turnier acht = t;
+        acht.meisterschaftsplaetze = 8; // beide berechtigt
+        QVERIFY(!stichrundeZurMeisterschaft(acht, regeln()).moeglich);
+        acht.meisterschaftsplaetze = 6; // die Endrunde hat entschieden
+        QVERIFY(!stichrundeZurMeisterschaft(acht, regeln()).moeglich);
+        acht.meisterschaftsplaetze = 10; // zwei aus der Vorrunde: alle vier tanzen
+        QCOMPARE(stichrundeZurMeisterschaft(acht, regeln()).startnummern, (std::vector<int>{9, 10, 11, 12}));
+        acht = t;
+        acht.turnierform = "DM";
+        QVERIFY(!stichrundeZurMeisterschaft(acht, regeln()).moeglich);
+
+        const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regeln());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.zweck, Stichrundenzweck::Qualifikation);
+        QCOMPARE(a.platz, (Platzbereich{7, 8}));
+        QCOMPARE(a.startnummern, (std::vector<int>{7, 8}));
+        QCOMPARE(a.freiePlaetze, 1);
+        QVERIFY2(legeStichrundeAn(t, a, "2027-03-06T21:00:00", "Turnierleiter", regeln(), &f), f.c_str());
+        QVERIFY(t.ablauf.vermerke.back().text.find("TSO I 21.3") != std::string::npos);
+        QVERIFY(t.ablauf.vermerke.back().text.find("F I") == std::string::npos);
+        QVERIFY(stichrundeUmPlatzEinsOffen(t));
+        QVERIFY(stichrundenBericht(t, t.stichrunden[0], regeln()).fundstelleGeteilt.empty());
+        t.stichrunden[0].wertungen = {{{2, 2, 2, 2, 2}, {1, 1, 1, 1, 1}}};
+        QVERIFY(!stichrundeUmPlatzEinsOffen(t));
+        QCOMPARE(platz(t, 8), (Platzbereich{7, 7})); // das Ergebnis der RM ändert sich
+        QCOMPARE(platz(t, 7), (Platzbereich{8, 8}));
+        QCOMPARE(platz(t, 6), (Platzbereich{6, 6}));
+        QCOMPARE(platz(t, 9), (Platzbereich{9, 12}));
+        QCOMPARE(werteStichrundeImTurnier(t, t.stichrunden[0], regeln()).ergebnis.berechtigt, (std::vector<int>{8}));
+        // Danach andere Kreuze, andere Ausgeschiedene: Die Runde passt nicht mehr.
+        t.meisterschaftsplaetze = 6;
+        QVERIFY(stichrundeUeberholt(t, t.stichrunden[0]));
+        QVERIFY(!stichrundeUmPlatzEinsOffen(t));
+        QCOMPARE(platz(t, 7), (Platzbereich{7, 7}));
+    }
+
+    // I 22.4: Wer die Runde abgebrochen hat, tanzt nicht mit und bleibt dahinter.
+    void platzierungsrundeOhneAbgebrochene()
+    {
+        std::string f;
+        Turnier t = turnier("FormationJMC", "RM", 12);
+        QVERIFY(legeErsteRundeAn(t, true, regeln(), &f));
+        kreuze(t.runden[0], summen(12, 6, {2, 2, 2, 2, 2, 1}));
+        t.runden[0].ausfaelle.push_back({7, 0, Ausfallart::Aufgabe, true, "", {}});
+        QVERIFY2(weiter(t, 6, &f), f.c_str());
+        plaetze(t.runden[1]);
+        t.meisterschaftsplaetze = 7;
+        const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regeln());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.startnummern, (std::vector<int>{8, 9, 10, 11, 12}));
+        QCOMPARE(a.platz, (Platzbereich{7, 11}));
+        QVERIFY2(legeStichrundeAn(t, a, "2027-03-06T21:00:00", "TL", regeln(), &f), f.c_str());
+        t.stichrunden[0].wertungen = {{{5, 5, 5, 5, 5}, {4, 4, 4, 4, 4}, {3, 3, 3, 3, 3}, {2, 2, 2, 2, 2}, {1, 1, 1, 1, 1}}};
+        QCOMPARE(platz(t, 12), (Platzbereich{7, 7}));
+        QCOMPARE(platz(t, 8), (Platzbereich{11, 11}));
+        QCOMPARE(platz(t, 7), (Platzbereich{12, 12}));
+    }
+
+    // I 54.2.3, 60.6.1: Qualifikationsturnier, Gleichstand in der Endrunde um den letzten berechtigten Platz.
+    void stichrundeUmLetztenBerechtigtenPlatz()
+    {
+        std::string f;
+        Turnier t = turnier("Solo", "QT", 5);
+        QVERIFY(legeErsteRundeAn(t, true, regeln(), &f));
+        // Nr. 4 und 5 spiegelbildlich, sonst eindeutig
+        t.runden.back().wertungen = {{{1, 1, 1, 1, 1}, {2, 2, 2, 2, 2}, {3, 3, 3, 3, 3}, {4, 4, 5, 5, 4}, {5, 5, 4, 4, 5}}};
+        t.meisterschaftsplaetze = 4;
+        QVERIFY(!stichrundeUmPlatzEins(t, regeln()).moeglich); // eindeutig
+        // Mit vier Wertungsrichtern echter Gleichstand
+        t.wertungsrichterIds.pop_back();
+        for (auto &z : t.runden.back().wertungen[0])
+            z.pop_back();
+        t.runden.back().wertungsrichterIds.clear();
+        QCOMPARE(platz(t, 4), (Platzbereich{4, 5}));
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, regeln());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.startnummern, (std::vector<int>{4, 5}));
+        t.meisterschaftsplaetze = 3;
+        QVERIFY(!stichrundeUmPlatzEins(t, regeln()).moeglich);
+        t.meisterschaftsplaetze = 5;
+        QVERIFY(!stichrundeUmPlatzEins(t, regeln()).moeglich);
+    }
+
     // I 61.1.2, 22.4: Wer in der Endrunde abbricht, steht hinter allen, die sie getanzt haben.
     void abbruchInDerEndrunde()
     {

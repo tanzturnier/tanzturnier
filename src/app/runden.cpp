@@ -406,8 +406,10 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_losart->addItems({tr("je Tanz neu"), tr("gleich für alle Tänze")});
     m_losart->setToolTip(tr("Wie die Gruppen gebildet werden"));
     connect(m_losart, &QComboBox::activated, this, [this](int i) {
-        if (Turnier *t = turnier(); t && t->losart != static_cast<Losart>(i)) {
-            t->losart = static_cast<Losart>(i);
+        const Losart wahl = static_cast<Losart>(i);
+        if (Turnier *t = turnier(); t && runde() && losartDerRunde(*t, *runde(), regelnDesTurniers(*m_k.v, *t)) != wahl) {
+            t->losart = wahl;
+            t->losartGewaehlt = true;
             m_k.geaendert();
         }
     });
@@ -522,7 +524,7 @@ QString RundenSeite::planText(const Turnier &t) const
     const bool eigenerAblauf = hatEigenenRundenplan(t, rw);
     const auto plan = sternchenWirksam(t, rw) || eigenerAblauf ? rundenplanDesTurniers(t, true, rw)
                       : nachWdsfPlan(t, rw)                        ? rundenplanDesTurniers(t, false, rw)
-                                                                   : schlageRundenfolgeVor(paare, true, rw);
+                                                                   : schlageRundenfolgeVor(paare, true, rw, t.turnierart);
     QStringList teile;
     for (const GeplanteRunde &g : plan) {
         if (eigenerAblauf)
@@ -671,7 +673,7 @@ void RundenSeite::waehleRunde(int index)
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
     if (verbandDesTurniers(*t) == Verband::WDSF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
-    m_losart->setCurrentIndex(static_cast<int>(losartDesTurniers(*t)));
+    m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
     if (hatAuslosung(*r) && !r->auslosung.gruppen.front().empty()) {
         m_gruppenzahl->setValue(static_cast<int>(r->auslosung.gruppen.front().size()));
         if (r->auslosung.herkunft == Losherkunft::Ausgelost)
@@ -1049,7 +1051,7 @@ bool RundenSeite::lose()
     if (hatSolotaenze(*t, *r)) // Finale: Startfolge je Solotanz
         loseSolofolgen(*t, *r, static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     else
-        loseRunde(*t, *r, losartDesTurniers(*t), m_gruppenzahl->value(),
+        loseRunde(*t, *r, losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t)), m_gruppenzahl->value(),
                   static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     aktualisiereAuslosung();
     m_k.geaendert();

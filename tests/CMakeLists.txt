@@ -45,7 +45,8 @@ tz_test(tst_ajs daten)
 tz_test(tst_ajsskating kern Qt6::Core)
 # AJS 24 im Turnier: Regeldatei, Runden, Speichern, laufende Turniere mit AJS 3.0
 tz_test(tst_ajs24 daten)
-target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
+target_compile_definitions(tst_ajs24 PRIVATE TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json"
+    TZ_REVISION9="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision9/wdsf-2027.json")
 # Abweichungen je Wertungsrichter (AJS): Rechnung und Bericht für die Chairperson; TZ_DRUCK_BEISPIEL: Ordner für das Beispiel-PDF.
 tz_test(tst_ajsabweichung druck htmlexport)
 set_tests_properties(tst_ajsabweichung PROPERTIES ENVIRONMENT "TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")
@@ -110,6 +111,8 @@ tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Solo und Synchro Duo Standard/Latein (TSO F Teil III)
 tz_test(tst_solosynchro esvnetz esv daten)
+tz_test(tst_einzelzulassung daten)
+tz_test(tst_gruppenregeln daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")

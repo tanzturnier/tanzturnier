@@ -584,6 +584,8 @@ private slots:
         QCOMPARE(esvTurnierKurz(t), QStringLiteral("Formation Hauptgruppe 1. Bundesliga Latein"));
         QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), QStringLiteral("Formation"));
         QCOMPARE(esvTurnierformIntern(t), QStringLiteral("LT1"));
+        t.turnierform = QStringLiteral("AT"); // D 8.1.9: auch der Aufstieg zur 1. Bundesliga
+        QCOMPARE(esvTurnierformIntern(t), QStringLiteral("AT1"));
         for (const char *art : {"FormationJMC", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
             t.wettbewerbsart = QLatin1String(art);
             t.turnierart = QStringLiteral("JMC");
