@@ -17,7 +17,6 @@
 
 Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@offen` in `tests/behave/grossturnier/`.
 
-- Nachmeldung nach der Auslosung: Das Paar gilt als anwesend, steht aber in keiner Gruppe und auf keinem Zettel. Weder Check-in noch Ablauf weisen darauf hin. Ausweg: im Ablauf zurück zum Check-in und neu auslosen.
 - Die Chairperson kann für eine Runde keinen Tanz weglassen (vier Tänze über 60 Paaren, siehe WDSF unten).
 - An einem Arbeitsplatz lässt sich kein Turnier führen. Drei Protokollteams in drei Sälen können deshalb nicht in einer gemeinsamen Veranstaltung werten. Die Hilfe (`hilfe-turniertag.md`, „Mehrere Rechner“) beschreibt es anders.
 - „Hauptrechner werden …“ fehlt in der Oberfläche (`architektur/mehrplatz.md`). Ausweg: Ersatzrechner öffnet die gesicherte Datei, jeder Arbeitsplatz verbindet sich von Hand neu. War er über den Verbindungstext verbunden, nennt die Meldung am Arbeitsplatz die Kennung des Hauptrechners statt seines Namens.

@@ -1719,7 +1719,7 @@ bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
             *fehler = e;
         return false;
     }
-    bearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
+    meldeBearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
     zeigeStartlisteNeu();
     if (!m_pfad.isEmpty())
         speichereJetzt(); // sofort; scheitert es, warnt der Hauptrechner und versucht es weiter
@@ -1782,7 +1782,7 @@ void Hauptfenster::baueCheckin(QWidget *eltern)
     m_checkin = new CheckinFenster(
         m_veranstaltung,
         [this] {
-            m_kontext.geaendert();
+            meldeBearbeitet(); // wer nach der Auslosung dazukommt, muss im Ablauf erscheinen
             m_kontext.verteile();
         },
         m_kontext.vorschau, eltern);

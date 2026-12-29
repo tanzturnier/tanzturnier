@@ -13,12 +13,19 @@ Funktionalität: G6 Ein Paar steht in der Tür, aber nicht auf der Startliste
     Und die Turnierleitung zum Check-in zurückgeht und die Runde neu anlegt
     Dann tanzt das nachgemeldete Paar die erste Runde
 
-  @offen
   Szenario: Die Auslosung hängt schon, das Programm weist auf die fehlende Gruppe hin
-    Gefunden mit diesem Szenario: Das Paar gilt als anwesend, steht in keiner Gruppe und auf keinem Zettel, und weder Check-in noch Ablauf sagen etwas.
     Angenommen ein Turnier des Turniertags, dessen erste Runde ausgelost ist
     Wenn ein unbekanntes Paar beim Check-in nachgemeldet wird
     Dann sagt das Programm, was mit der ausgelosten Runde ist, statt das Paar stillschweigend auszulassen
+    Und Check-in und Ablauf nennen die Startnummer und den nächsten Schritt
+
+  Szenario: Die Auslosung hängt schon, das Paar kommt in eine Gruppe und die anderen bleiben, wo sie sind
+    Angenommen ein Turnier des Turniertags, dessen erste Runde ausgelost ist
+    Wenn ein unbekanntes Paar beim Check-in nachgemeldet wird
+    Und die Turnierleitung es in die ausgeloste Runde aufnimmt
+    Dann tanzt das nachgemeldete Paar die erste Runde
+    Und alle anderen Paare tanzen in ihren bisherigen Gruppen
+    Und der Ablauf vermisst kein Paar mehr
 
   @offen
   Szenario: Wer die Nachmeldung erlaubt hat, steht im Turnierbericht

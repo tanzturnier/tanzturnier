@@ -14,6 +14,7 @@
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
+#include "kern/nachtrag.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -1667,6 +1668,8 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
         || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
         || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
         return w;
+    for (std::string &x : nachtragHinweise(v, t))
+        w.push_back({Startwarnung::Thema::Nachtrag, Pruefhinweis::Schwere::Warnung, std::move(x)});
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
         if (p.schwere == Pruefhinweis::Schwere::Fehler && (!erste || p.abweichung))
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});

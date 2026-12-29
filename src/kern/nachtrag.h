@@ -1,0 +1,43 @@
+// Paare, die nach dem Anlegen der ersten Runde dazukommen (Nachmeldung oder verspäteter Check-in):
+// Sie gelten als anwesend, stehen aber nicht in Runde::startnummern und in keiner Gruppe. Hier wird
+// das erkannt, benannt und auf Wunsch behoben, ohne die anderen Gruppen anzufassen.
+//
+// Regeln (docs/tso-2027-abgleich.md, „Nachtrag in eine ausgeloste erste Runde“):
+// - TSO F I 6.5.3.1: Gruppen möglichst gleich groß und je Tanz ausgelost. Der Nachtrag kommt deshalb
+//   in eine der kleinsten Gruppen; gibt es mehrere, entscheidet je Tanz das Los.
+// - TSO F I 6.5.4.6: Die Kreuzvorgabe hängt an der Zahl der Paare und zieht mit. Beginnt das Turnier
+//   mit einem Paar mehr mit einer anderen Runde, wird neu angelegt statt nachgetragen.
+// - TSO F I 6.5.1.5: Der Start ist mit dem ersten Tanz erfolgt. In eine laufende Runde kommt niemand mehr.
+#pragma once
+
+#include "kern/modell.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Anwesende Starter, die in der ersten Runde fehlen, aufsteigend. Leer, sobald etwas gewertet ist,
+// und für Paare mit Freilos oder Sternchen, die erst später einsteigen.
+std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t);
+
+// Warum sich die Nummern nicht in die Runde aufnehmen lassen; leer = möglich.
+std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
+// Kreuzvorgabe nach der Aufnahme. Eine von Hand geänderte Vorgabe bleibt.
+int kreuzvorgabeMitNachtrag(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
+
+// Nimmt die Nummern in die erste Runde auf und vermerkt es; alle anderen behalten ihre Gruppen.
+// Leer = erledigt, sonst der Grund (dann ist nichts geändert).
+std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, std::uint64_t startwert,
+                                  const std::string &jetzt);
+
+// "LW Gruppe 2, TG Gruppe 1" bzw. "Gruppe 2 in allen Tänzen"; leer ohne Auslosung.
+std::string gruppenDesStarters(const Turnier &t, const Runde &r, int startnummer);
+
+// Je Zeile ein Satz für den Ablauf: wer fehlt, zuletzt der nächste Schritt. Leer = niemand fehlt.
+std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier &t);
+// Dasselbe für den Helfer am Check-in, zu einem Starter; leer = nichts zu sagen.
+std::string checkinRundenhinweis(const Veranstaltung &v, const Turnier &t, int starterId, const std::string &titel);
+
+} // namespace tz

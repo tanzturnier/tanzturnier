@@ -72,7 +72,9 @@ Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am
 
 Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.
 
-Ist die erste Runde schon angelegt, gehen Sie im Reiter der laufenden Runde mit „‹ Zurück“ bis zum Check-in und vermerken das Paar dort. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
+Ist die erste Runde schon ausgelost, aber noch nicht gestartet, vermerken oder melden Sie das Paar genauso beim Check-in. Dort steht dann, dass es in keiner Gruppe ist, und im Ablauf des Turniers erscheint dieselbe Warnung mit der Startnummer. Klicken Sie neben der Warnung auf „In die Runde aufnehmen …“. Das Programm lost dem Paar je Tanz eine der kleinsten Gruppen zu, alle anderen Paare behalten ihre Gruppen. Startlisten, Auslosungen und Wertungsrichterzettel drucken Sie danach neu und tauschen sie aus.
+
+Fehlt der Knopf, nennt die Warnung den Grund. Sechs Paare beginnen zum Beispiel mit einer anderen Runde als sieben. Dann gehen Sie im Reiter der laufenden Runde mit „‹ Zurück“ bis zum Check-in. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
 
 Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fallen sie weg. Das Programm nennt ihre Zahl und fragt vorher.
 
@@ -80,7 +82,7 @@ Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fa
 
 Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“. Gelost wird je Tanz neu. Bei großen Feldern können Sie daneben „gleich für alle Tänze“ wählen, dann bleiben die Gruppen in allen Tänzen der Runde zusammen. Die Wahl bleibt für die nächsten Runden stehen, gelost wird trotzdem in jeder Runde neu.
 
-Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich seit dem Auslosen etwas geändert, zum Beispiel durch ein nachgemeldetes Paar. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
+Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich das Starterfeld der Runde seit dem Auslosen geändert. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
 
 In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen und in WDSF-Finals mit Solotänzen, etwa der World Open. Dort klicken Sie auf „Auslosen“: Jeder Solotanz bekommt seine eigene Startfolge. Mit „Startfolge festlegen …“ ändern Sie sie von Hand, gedruckt wird sie rechts unter „Startfolge der Solotänze“. Welche Tänze solo getanzt werden, stellen Sie vorher unter „Solotänze …“ ein.
 
