@@ -168,7 +168,9 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     m_tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tabelle->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_tabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_tabelle->horizontalHeader()->setSectionResizeMode(SpTurnier, QHeaderView::Stretch);
+    // Der Hinweis nimmt den Rest und wird gekürzt (Sprechblase), nie der Name: Breite in fuelle().
+    m_tabelle->horizontalHeader()->setSectionResizeMode(SpTurnier, QHeaderView::Interactive);
+    m_tabelle->horizontalHeader()->setSectionResizeMode(SpHinweis, QHeaderView::Stretch);
     m_tabelle->setToolTip(tr("Mehrere Zeilen markieren und Leertaste: alle zugleich ankreuzen"));
     m_tabelle->setMinimumHeight(160);
     m_tabelle->installEventFilter(this);
@@ -242,6 +244,7 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     unten->addWidget(m_schliessen);
     unten->addWidget(m_uebernehmen);
     l->addLayout(unten);
+    setMinimumWidth(640);
     resize(940, 620);
 
     connect(m_suche, &QLineEdit::textChanged, this, [this] { filtere(); });
@@ -455,6 +458,7 @@ void StartgeldzuweisungDialog::fuelle()
     }
     if (aktuell >= 0)
         m_tabelle->setCurrentCell(aktuell, SpTurnier);
+    m_tabelle->setColumnWidth(SpTurnier, std::clamp(static_cast<QAbstractItemView *>(m_tabelle)->sizeHintForColumn(SpTurnier), 180, 340));
     m_fuellt = false;
     m_leer->setVisible(m_tabelle->rowCount() == 0);
     m_leer->setText(m_v.turniere.empty() ? tr("Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.")
@@ -648,8 +652,11 @@ QString StartgeldzuweisungDialog::ausgelassen(const Startgeldergebnis &e) const
     QStringList r;
     auto namen = [this](const std::vector<Startgeldaenderung> &l) {
         QStringList n;
-        for (const Startgeldaenderung &a : l)
-            n << name(a.turnierId);
+        constexpr std::size_t kHoechstens = 4; // sonst verdrängt die Meldung die Tabelle
+        for (std::size_t i = 0; i < l.size() && i < kHoechstens; ++i)
+            n << name(l[i].turnierId);
+        if (l.size() > kHoechstens)
+            n << tr("und %n weitere", nullptr, static_cast<int>(l.size() - kHoechstens));
         return n.join(QStringLiteral(", "));
     };
     if (!e.gesperrt.empty())

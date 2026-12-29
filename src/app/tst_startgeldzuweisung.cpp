@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QtTest>
 
@@ -393,6 +394,28 @@ private slots:
         QCOMPARE(lage(), vorher);
         a.weiseZu({1}, "15");
         QCOMPARE(lage(), vorher);
+    }
+
+    // Der längste Hinweis darf den Namen nicht aus der Tabelle drängen.
+    void langerHinweisLaesstDenNamenStehen()
+    {
+        Aufbau a;
+        QVERIFY(QTest::qWaitForWindowExposed(a.d.get()));
+        Zahlung z;
+        z.kennung = "z1";
+        z.starterId = 1;
+        z.betrag = 1200;
+        QVERIFY(bucheZahlung(a.v, z).empty());
+        a.weiseZu({3}, "15");
+        a.v.turniere[2].startgeld = 1300;
+        a.gesperrt[3] = "KASSE-MIT-EINEM-SEHR-LANGEN-RECHNERNAMEN-4F7K2LM";
+        a.d->aktualisiere();
+        QCoreApplication::processEvents();
+        QVERIFY(zelle(a, 2, StartgeldzuweisungDialog::SpHinweis).contains(QStringLiteral("inzwischen geändert")));
+        const QTableWidget *t = a.d->tabelle();
+        const int noetig = t->fontMetrics().horizontalAdvance(QStringLiteral("Hauptgruppe D Standard"));
+        QVERIFY(t->columnWidth(StartgeldzuweisungDialog::SpTurnier) > noetig);
+        QVERIFY(!t->horizontalScrollBar()->isVisible());
     }
 
     void leertasteKreuztAlleMarkiertenAn()
