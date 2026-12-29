@@ -1035,6 +1035,8 @@ QJsonObject json(const Turnier &t)
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.verband.empty()) // TAF (additiv 2026-12-29); die Datei bekommt dann kFormatTaf
+        o["verband"] = q(t.verband);
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
         o["wdsfNummer"] = q(t.wdsfNummer);
     if (t.wdsfZuordnung.wettbewerb != 0) { // Kennungen bei der WDSF (additiv 2026-12-25)
@@ -1109,6 +1111,7 @@ Turnier turnier(const QJsonValue &v)
     t.datum = s(o["datum"]);
     t.uhrzeit = s(o["uhrzeit"]);
     t.turnierNummer = s(o["turnierNummer"]);
+    t.verband = s(o["verband"]);       // fehlt bei DTV und WDSF
     t.wdsfNummer = s(o["wdsfNummer"]); // fehlt in alten Dateien: leer
     t.weltranglisteStand = s(o["weltranglisteStand"]); // fehlt in alten Dateien: leer
     const QJsonObject zuordnung = o["wdsfZuordnung"].toObject(); // fehlt in alten Dateien: nichts zugeordnet
@@ -1381,12 +1384,12 @@ namespace {
 // Kennzeichen, wie gelesen).
 void fassungInsJson(QJsonObject &o, const Veranstaltung &v, Verband verband)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const char *k = wdsf ? "wdsf" : "tso";
-    o[QLatin1String(k)] = q(wdsf ? wdsfFassung(v) : tsoFassung(v));
-    std::string summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
-    std::string inhalt = wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt;
-    bool mitgeliefert = wdsf ? v.regelwerk.wdsfMitgeliefert : v.regelwerk.tsoMitgeliefert;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const char *k = feld.schluessel;
+    o[QLatin1String(k)] = q(fassungDerVeranstaltung(v, verband));
+    std::string summe = v.regelwerk.*feld.pruefsumme;
+    std::string inhalt = v.regelwerk.*feld.inhalt;
+    bool mitgeliefert = v.regelwerk.*feld.mitgeliefert;
     const Regelwerk &r = regelnDerVeranstaltung(v, verband);
     std::string rechengrundlage;
     // Gespeicherter Stand nicht geladen (Altdatei mit unbekannter Summe, die
@@ -1418,8 +1421,8 @@ void fassungInsJson(QJsonObject &o, const Veranstaltung &v, Verband verband)
 QJsonObject regelwerkJson(const Veranstaltung &v)
 {
     QJsonObject o;
-    fassungInsJson(o, v, Verband::DTV);
-    fassungInsJson(o, v, Verband::WDSF);
+    for (const Verband verband : verbaendeDerVeranstaltung(v))
+        fassungInsJson(o, v, verband);
     return o;
 }
 
@@ -1436,13 +1439,13 @@ QJsonObject regelwerkJson(const Veranstaltung &v)
 //   Modell und wird zurückgeschrieben (fassungInsJson).
 void eingebetteteFassung(const QJsonObject &r, Verband verband, Regelwerksfassung &f)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const QString k = QLatin1String(wdsf ? "wdsf" : "tso");
-    std::string &summe = wdsf ? f.wdsfPruefsumme : f.tsoPruefsumme;
-    std::string &inhalt = wdsf ? f.wdsfInhalt : f.tsoInhalt;
-    bool &mitgeliefert = wdsf ? f.wdsfMitgeliefert : f.tsoMitgeliefert;
-    std::string &fehler = wdsf ? f.wdsfEinbettungFehler : f.tsoEinbettungFehler;
-    std::string &hinweis = wdsf ? f.wdsfEinbettungHinweis : f.tsoEinbettungHinweis;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const QString k = QLatin1String(feld.schluessel);
+    std::string &summe = f.*feld.pruefsumme;
+    std::string &inhalt = f.*feld.inhalt;
+    bool &mitgeliefert = f.*feld.mitgeliefert;
+    std::string &fehler = f.*feld.einbettungFehler;
+    std::string &hinweis = f.*feld.einbettungHinweis;
     mitgeliefert = r[k + QStringLiteral("Mitgeliefert")].toBool(false);
     inhalt.clear();
     fehler.clear();
@@ -1759,7 +1762,9 @@ QJsonObject nachJson(const Veranstaltung &v)
     const bool hoffnung = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
         return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.direktWeiter.empty(); });
     });
-    QJsonObject o{{"format", hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit einem TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
+    const bool taf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.verband.empty(); });
+    QJsonObject o{{"format", taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -1860,6 +1865,15 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     if (format < 1) {
         setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1").arg(format));
         return false;
+    }
+    // Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
+    {
+        const QJsonArray l = o["turniere"].toArray();
+        for (qsizetype i = 0; i < l.size(); ++i)
+            if (const QString verband = l[i].toObject()["verband"].toString(); !verband.isEmpty() && verband != QLatin1String("TAF")) {
+                setzeFehler(fehler, QSATZ("Feld turniere[%1].verband: unbekannter Verband „%2“").arg(i).arg(verband));
+                return false;
+            }
     }
     // Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
     // Kreuze/Skating lesen (Regel-Engine-Entwurf 5.2 Schritt 0). Bekannt:
@@ -2123,8 +2137,10 @@ bool ausJson(const QJsonObject &o, Veranstaltung &v, QString *fehler)
         v.regelwerk.wdsf.clear();
     v.regelwerk.tsoPruefsumme = s(r["tsoPruefsumme"]);
     v.regelwerk.wdsfPruefsumme = s(r["wdsfPruefsumme"]);
-    eingebetteteFassung(r, Verband::DTV, v.regelwerk);
-    eingebetteteFassung(r, Verband::WDSF, v.regelwerk);
+    v.regelwerk.taf = s(r["taf"]);
+    v.regelwerk.tafPruefsumme = s(r["tafPruefsumme"]);
+    for (const Verband verband : kVerbaende)
+        eingebetteteFassung(r, verband, v.regelwerk);
     // Frühere Dateien konnten für 2025/26 nur die mitgelieferte Fassung 2027 speichern.
     constexpr auto alteWdsf2027 = "817c6e78a0e8550707dc9051abf7e6fb78dc64a6426a28bd62875571aa60378c";
     const std::string datum = bezugsdatum(v);

@@ -187,6 +187,8 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
 
 bool offeneWertungErlaubt(const Turnier &t)
 {
+    if (verbandDesTurniers(t) == Verband::TAF) // offen oder geschlossen (H.8); „DM“ und „DC“ meinen dort anderes
+        return true;
     return !vomDtvVergeben(t.turnierform) && t.turnierform != "GM";
 }
 

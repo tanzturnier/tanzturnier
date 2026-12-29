@@ -131,6 +131,7 @@ struct Wertungsgerichtslage {
     bool geradeVorgesehen = false;
     // WDSF-Turnier: Hinweise zur Zahl ohne Fundstellen der TSO, keine Vereinsregel (D 8.3.3); wer selbst
     // tanzt, ist ein Hinweis auf die Befangenheit (Rules C.4.5) statt eines Fehlers (D 11.10).
+    bool taf = false; // TAF-Reglement H.1, H.11
     bool wdsf = false;
     // Breitensport (Anhang 8 I.1): nicht nach der TSO; statt ihrer Fehler neutrale Hinweise.
     bool breitensport = false;

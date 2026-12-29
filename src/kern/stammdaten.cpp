@@ -597,6 +597,65 @@ Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk)
     return t;
 }
 
+void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w)
+{
+    const auto passe = [](std::string &feld, const std::vector<std::string> &liste) {
+        if (std::find(liste.begin(), liste.end(), feld) == liste.end())
+            feld = liste.empty() ? std::string() : liste.front();
+    };
+    std::vector<std::string> formen, arten;
+    for (const auto &x : w.turnierformen)
+        formen.push_back(x.kuerzel);
+    for (const auto &x : w.turnierarten)
+        arten.push_back(x.name);
+    passe(t.turnierform, formen);
+    passe(t.startgruppe, w.startgruppen);
+    passe(t.startklasse, w.startklassen);
+    passe(t.turnierart, arten);
+    if (w.turnierart(t.turnierart))
+        belegeTaenzeVor(t, w);
+}
+
+std::string verbandswechselHindernis(const Turnier &t)
+{
+    if (!t.runden.empty())
+        return satz("Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.");
+    if (t.ausEsv)
+        return satz("Das Turnier kommt aus der ESV des DTV; der Verband steht fest.");
+    if (t.kombination.gesetzt())
+        return satz("Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.");
+    return {};
+}
+
+bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)
+{
+    if (taf == (verbandDesTurniers(t) == Verband::TAF))
+        return true;
+    if (!verbandswechselHindernis(t).empty())
+        return false;
+    if (taf) {
+        std::string kennung = fassungDerVeranstaltung(v, Verband::TAF);
+        if (kennung.empty()) // nur eigene Fassungen geladen: die jüngste
+            for (const Regelfassung &f : regelfassungen())
+                if (f.verband == Verband::TAF)
+                    kennung = f.kennung;
+        if (kennung.empty())
+            return false;
+        v.regelwerk.taf = kennung;
+        t.verband = verbandKennung(Verband::TAF);
+        t.rollen.beisitzerIds.clear(); // gibt es dort nicht
+    } else {
+        t.verband.clear();
+    }
+    const Regelwerk &r = regelnDerVeranstaltung(v, taf ? Verband::TAF : Verband::DTV);
+    if (r.wettbewerbsarten.empty())
+        return true; // Fassung nicht geladen: Die Prüfung vor dem Start sagt es
+    if (!r.wettbewerbsart(t.wettbewerbsart))
+        t.wettbewerbsart = r.wettbewerbsarten.front().name;
+    passeAnWettbewerbsart(t, *r.wettbewerbsart(t.wettbewerbsart));
+    return true;
+}
+
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
 {
     for (Runde &r : t.runden)

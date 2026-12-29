@@ -34,9 +34,12 @@ struct Checkinbuchung; // kern/checkin.h
 // Version 4 (2026-12-29): wie 3, dazu an einer Hoffnungsrunde "direktWeiter" (Startnummern, die an ihr vorbeigehen).
 // Geschrieben wird sie nur, wenn eine Runde das Feld hat: Ein älterer Stand hielte die direkt Qualifizierten sonst für
 // ausgeschieden. Dateien ohne Hoffnungsrunde bleiben bei 3 und bytegleich.
+// Version 5 (2026-12-29): dazu je TAF-Turnier "verband": "TAF" und oben "regelwerk.taf…". Geschrieben wird sie nur mit
+// einem TAF-Turnier: Ein älterer Stand rechnete es sonst nach der TSO und böte an, es der ESV zu senden.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
-constexpr int kFormatHoechstens = kFormatHoffnungsrunde; // bis hierher liest dieser Stand
+constexpr int kFormatTaf = 5;
+constexpr int kFormatHoechstens = kFormatTaf; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
 // Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens

@@ -157,7 +157,7 @@ private:
         }
         const std::string bezug = bezugsdatum(m_v);
         for (const Verband verband : verbaende) {
-            const std::string gewaehlt = verband == Verband::DTV ? tsoFassung(m_v) : wdsfFassung(m_v);
+            const std::string gewaehlt = fassungDerVeranstaltung(m_v, verband);
             const Fassungswahl passend = waehleFassungFuerDatum(verband, bezug);
             const Regelwerk *r = findeRegelwerk(verband, gewaehlt);
             if (!bezug.empty() && !passend.kennung.empty() && !passend.ersatz && r && r->herkunft == Regelherkunft::Mitgeliefert && gewaehlt != passend.kennung)
@@ -339,7 +339,7 @@ private:
                 continue;
             const auto [bereich, stelle] = wo(x.thema);
             if (x.thema == Startthema::Meldungen || x.thema == Startthema::Turnierleitung || (x.thema == Startthema::Wertungsgericht && zuWenige))
-                m_fehlt[x.thema == Startthema::Meldungen ? Fehlt::Meldungen : x.thema == Startthema::Turnierleitung ? (verbandDesTurniers(t) == Verband::WDSF ? Fehlt::Chairperson : Fehlt::Turnierleiter) : Fehlt::Gericht]
+                m_fehlt[x.thema == Startthema::Meldungen ? Fehlt::Meldungen : x.thema == Startthema::Turnierleitung ? fehlendeLeitung(t) : Fehlt::Gericht]
                     .push_back(m_e.befunde.size());
             dazu(t.id, x.thema == Startthema::Meldungen ? Bereich::Starter : bereich, Schwere::Fehler, stelle, x.text);
         }
@@ -359,7 +359,7 @@ private:
         if (wdsf && beide(t.rollen.protokollIds, t.rollen.chairmanId))
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Turnierleitung,
                  satz("Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5)."));
-        if (!wdsf && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId))
+        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId))
             dazu(t.id, Bereich::Gericht, Schwere::Hinweis, Stelle::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
         for (const Starthinweis &x : starthinweise(m_v, t, k)) {
             // Der Wertungsrichter-Check-in ist erst am Turniertag; ohne Tänze oder mit zu wenigen
@@ -662,7 +662,7 @@ private:
     void startgeld()
     {
         // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
-        for (const Verband verband : {Verband::DTV, Verband::WDSF}) {
+        for (const Verband verband : kVerbaende) {
             std::vector<const Turnier *> ohne;
             std::size_t alle = 0;
             for (const Turnier *t : m_offen)
@@ -719,6 +719,7 @@ private:
             case Fehlt::Gericht: b.text = satz("In %1 von %2 Turnieren weniger als drei Wertungsrichter.", n, alle); b.stelle = Stelle::Personalplanung; break;
             case Fehlt::Turnierleiter: b.text = satz("In %1 von %2 Turnieren kein Turnierleiter.", n, alle); b.stelle = Stelle::Personalplanung; break;
             case Fehlt::Chairperson: b.text = satz("In %1 von %2 Turnieren keine Chairperson.", n, alle); b.stelle = Stelle::Personalplanung; break;
+            case Fehlt::Supervisor: b.text = satz("In %1 von %2 Turnieren kein Supervisor.", n, alle); b.stelle = Stelle::Personalplanung; break;
             case Fehlt::Beisitzer: b.text = satz("In %1 von %2 Turnieren kein Beisitzer.", n, alle); b.stelle = Stelle::Personalplanung; break;
             }
             weg.insert(l.begin(), l.end());
@@ -757,7 +758,16 @@ private:
     std::vector<const Turnier *> m_offen;
     std::set<std::tuple<std::string, int, int>> m_gleichzeitig; // Name, zwei Turniere
     std::set<std::string> m_lizenzUnklar;
-    enum class Fehlt { Meldungen, Gericht, Turnierleiter, Chairperson, Beisitzer };
+    enum class Fehlt { Meldungen, Gericht, Turnierleiter, Chairperson, Supervisor, Beisitzer };
+    static Fehlt fehlendeLeitung(const Turnier &t)
+    {
+        switch (verbandDesTurniers(t)) {
+        case Verband::DTV: break;
+        case Verband::WDSF: return Fehlt::Chairperson;
+        case Verband::TAF: return Fehlt::Supervisor;
+        }
+        return Fehlt::Turnierleiter;
+    }
     std::map<Fehlt, std::vector<std::size_t>> m_fehlt; // Stellen in m_e.befunde
     int m_ohneNachweis = 0;
     int m_zeitUnklar = 0; // Einsätze

@@ -1,6 +1,6 @@
 # Neue Wettbewerbsart anlegen (Regel-Engine, Schema 2)
 
-Stand: 2026-12-21, Regel-Engine Schritte 0–8 gebaut (arc42 ADR-21, Entwurf `docs/architektur/regel-engine-entwurf.md`). Format der Regeldatei: `docs/regelwerk-format.md`, Abschnitt „Schema 2“.
+Stand: 2026-12-21, Regel-Engine Schritte 0–8 gebaut (arc42 ADR-21, Entwurf `docs/architektur/regel-engine-entwurf.md`). Format der Regeldatei: `docs/regelwerk-format.md`, Abschnitt „Schema 2“. TAF-Dateien: „TAF“ als `verband`, Vorgaben in `docs/wettbewerbsarten/taf-disziplinen.md`, Abschnitt 7.
 
 Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten in der Regeldatei. Jede Rechnung, die ein Ergebnis bestimmt, ist ein Baustein im Code mit Kennung@Version und Fundstelle. Eine Wettbewerbsart ohne neuen Baustein braucht keine Programmänderung, nur eine neue Regeldatei bzw. Revision.
 

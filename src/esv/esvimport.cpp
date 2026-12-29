@@ -300,7 +300,7 @@ void setzeWdsfNummer(Turnier &t, const EsvTurnier &et)
     t.wdsfNummer = std::to_string(et.wdsfTurnierId);
     if (turnierHatBegonnen(t))
         return;
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         t.zulassung = t.zulassung.empty() ? "WDSF" : "WDSF, " + t.zulassung;
     if (const QString g = wdsfGruppeZurDtvGruppe(QString::fromStdString(t.startgruppe)); !g.isEmpty())
         t.startgruppe = ss(g);

@@ -221,7 +221,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         turnier.turnierform = ss(wdsfTurnierform(w.art));
         if (!w.altersgruppe.isEmpty())
             turnier.startgruppe = ss(wdsfStartgruppe(w.altersgruppe));
-        if (verbandDesTurniers(turnier) != Verband::WDSF)
+        if (verbandDesTurniers(turnier) != Verband::WDSF) // nur WDSF
             turnier.zulassung = turnier.zulassung.empty() ? "WDSF" : "WDSF, " + turnier.zulassung;
     }
     // Kennungen der WDSF am Turnier festhalten; das Hochladen braucht sie. Die eines anderen Wettbewerbs verfallen.
@@ -680,6 +680,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 
 int wdsfWettbewerbsnummer(const Turnier &t)
 {
+    if (verbandDesTurniers(t) == Verband::TAF) // geht nie an die WDSF, auch nicht mit einer Nummer im Feld
+        return 0;
     if (const int n = QString::fromStdString(t.wdsfNummer).trimmed().toInt(); n > 0)
         return n;
     if (!t.ausEsv && t.wdsfNummer.empty() && verbandDesTurniers(t) == Verband::WDSF)

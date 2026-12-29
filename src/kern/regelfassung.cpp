@@ -1,5 +1,6 @@
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
+#include "kern/stammdaten.h"
 
 #include <algorithm>
 #include <list>
@@ -47,7 +48,12 @@ Regelkatalogaenderung::~Regelkatalogaenderung()
 
 const char *verbandKennung(Verband v)
 {
-    return v == Verband::WDSF ? "WDSF" : "DTV";
+    switch (v) {
+    case Verband::DTV: return "DTV";
+    case Verband::WDSF: return "WDSF";
+    case Verband::TAF: return "TAF";
+    }
+    return "";
 }
 
 bool verbandAusKennung(const std::string &s, Verband &v)
@@ -56,9 +62,25 @@ bool verbandAusKennung(const std::string &s, Verband &v)
         v = Verband::DTV;
     else if (s == "WDSF")
         v = Verband::WDSF;
+    else if (s == "TAF")
+        v = Verband::TAF;
     else
         return false;
     return true;
+}
+
+const Fassungsfelder &fassungsfelder(Verband v)
+{
+    using F = Regelwerksfassung;
+    static const Fassungsfelder dtv{"tso", &F::tso, &F::tsoPruefsumme, &F::tsoInhalt, &F::tsoMitgeliefert, &F::tsoEinbettungFehler, &F::tsoEinbettungHinweis};
+    static const Fassungsfelder wdsf{"wdsf", &F::wdsf, &F::wdsfPruefsumme, &F::wdsfInhalt, &F::wdsfMitgeliefert, &F::wdsfEinbettungFehler, &F::wdsfEinbettungHinweis};
+    static const Fassungsfelder taf{"taf", &F::taf, &F::tafPruefsumme, &F::tafInhalt, &F::tafMitgeliefert, &F::tafEinbettungFehler, &F::tafEinbettungHinweis};
+    switch (v) {
+    case Verband::DTV: break;
+    case Verband::WDSF: return wdsf;
+    case Verband::TAF: return taf;
+    }
+    return dtv;
 }
 
 bool registriereRegelwerk(Regelwerk r, std::string *fehler)
@@ -261,20 +283,26 @@ std::string bezugsdatum(const Veranstaltung &v)
 void belegeRegelwerkVor(Veranstaltung &v)
 {
     const std::string d = bezugsdatum(v);
-    if (v.regelwerk.tso.empty())
-        v.regelwerk.tso = fassungFuerDatum(Verband::DTV, d);
-    if (v.regelwerk.wdsf.empty())
-        v.regelwerk.wdsf = fassungFuerDatum(Verband::WDSF, d);
+    for (const Verband verband : verbaendeDerVeranstaltung(v))
+        if (std::string &k = v.regelwerk.*fassungsfelder(verband).kennung; k.empty())
+            k = fassungFuerDatum(verband, d);
 }
 
-std::string tsoFassung(const Veranstaltung &v)
+std::string fassungDerVeranstaltung(const Veranstaltung &v, Verband verband)
 {
-    return v.regelwerk.tso.empty() ? fassungFuerDatum(Verband::DTV, bezugsdatum(v)) : v.regelwerk.tso;
+    const std::string &k = v.regelwerk.*fassungsfelder(verband).kennung;
+    return k.empty() ? fassungFuerDatum(verband, bezugsdatum(v)) : k;
 }
 
-std::string wdsfFassung(const Veranstaltung &v)
+std::string tsoFassung(const Veranstaltung &v) { return fassungDerVeranstaltung(v, Verband::DTV); }
+std::string wdsfFassung(const Veranstaltung &v) { return fassungDerVeranstaltung(v, Verband::WDSF); }
+
+std::vector<Verband> verbaendeDerVeranstaltung(const Veranstaltung &v)
 {
-    return v.regelwerk.wdsf.empty() ? fassungFuerDatum(Verband::WDSF, bezugsdatum(v)) : v.regelwerk.wdsf;
+    std::vector<Verband> l{Verband::DTV, Verband::WDSF};
+    if (std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return verbandDesTurniers(t) == Verband::TAF; }))
+        l.push_back(Verband::TAF);
+    return l;
 }
 
 bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu)
@@ -285,7 +313,10 @@ bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu)
 namespace {
 std::string nummer(const std::string &dtv, const std::string &wdsf, const Turnier &t)
 {
-    const bool w = verbandDesTurniers(t) == Verband::WDSF;
+    const Verband verband = verbandDesTurniers(t);
+    if (verband == Verband::TAF)
+        return {}; // DTV-ID und MIN sagen dort nichts
+    const bool w = verband == Verband::WDSF;
     const std::string &erste = w ? wdsf : dtv, &zweite = w ? dtv : wdsf;
     return erste.empty() ? zweite : erste;
 }
@@ -296,15 +327,26 @@ std::string verbandsnummer(const Funktionaer &f, const Turnier &t) { return numm
 
 Verband verbandDesTurniers(const Turnier &t)
 {
+    if (t.verband == "TAF") // geht vor: Die Zulassung ist Freitext
+        return Verband::TAF;
     auto wdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
     return wdsf(t.turnierform) || wdsf(t.zulassung) ? Verband::WDSF : Verband::DTV;
 }
+
+bool meldetAnEsv(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV && !istBreitensportwettbewerb(t); }
+
+std::string leiterbezeichnung(const Turnier &t)
+{
+    return verbandDesTurniers(t) == Verband::TAF ? SATZTEXT("Supervisor") : SATZTEXT("Turnierleiter");
+}
+
+bool beisitzerVorgesehen(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV; }
 
 TurnierRegelwerk regelwerkDesTurniers(const Veranstaltung &v, const Turnier &t)
 {
     TurnierRegelwerk r;
     r.verband = verbandDesTurniers(t);
-    r.fassung = r.verband == Verband::WDSF ? wdsfFassung(v) : tsoFassung(v);
+    r.fassung = fassungDerVeranstaltung(v, r.verband);
     const Regelwerk &rw = regelnDesTurniers(v, t);
     r.name = rw.fehlt ? fassungsName(r.verband, r.fassung) : regelwerkAnzeige(rw);
     return r;
@@ -312,9 +354,8 @@ TurnierRegelwerk regelwerkDesTurniers(const Veranstaltung &v, const Turnier &t)
 
 const Regelwerk &regelnDerVeranstaltung(const Veranstaltung &v, Verband verband)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const std::string kennung = wdsf ? wdsfFassung(v) : tsoFassung(v);
-    const std::string &summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
+    const std::string kennung = fassungDerVeranstaltung(v, verband);
+    const std::string &summe = v.regelwerk.*fassungsfelder(verband).pruefsumme;
     if (const Regelwerk *r = findeRegelwerk(verband, kennung, summe))
         return *r;
     // Platzhalter je Verband/Kennung, damit Verweise gültig bleiben.
@@ -364,12 +405,16 @@ std::string regelwerkAnzeige(const Regelwerk &r)
 
 std::string regelwerkVermerk(const Regelwerk &r)
 {
+    if (r.verband == "TAF")
+        return satz("ausgewertet mit Regeldatei %1", nameOderKennung(r));
     return r.eigen() ? satz("nach angepasstem Regelwerk %1", eigenerName(r)) : satz("nach %1", regelwerkAnzeige(r));
 }
 
 std::string regelwerkVermerk(const Veranstaltung &v, const Turnier &t)
 {
     const Regelwerk &r = regelnDesTurniers(v, t);
+    if (r.fehlt && verbandDesTurniers(t) == Verband::TAF)
+        return satz("Regeldatei des TAF nicht geladen");
     if (r.fehlt)
         return satz("nach %1 (nicht geladen)", regelwerkDesTurniers(v, t).name);
     return regelwerkVermerk(r);
@@ -384,10 +429,10 @@ bool mitgelieferteFassung(const Veranstaltung &v, const Turnier &t)
 std::vector<Regelstandabweichung> pruefeRegelstand(const Veranstaltung &v)
 {
     std::vector<Regelstandabweichung> l;
-    for (Verband verband : {Verband::DTV, Verband::WDSF}) {
-        const bool wdsf = verband == Verband::WDSF;
-        const std::string &summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
-        const std::string kennung = wdsf ? wdsfFassung(v) : tsoFassung(v);
+    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
+        const Fassungsfelder &feld = fassungsfelder(verband);
+        const std::string &summe = v.regelwerk.*feld.pruefsumme;
+        const std::string kennung = fassungDerVeranstaltung(v, verband);
         const Regelwerk *installiert = findeRegelwerk(verband, kennung);
         if (summe.empty() || !installiert || installiert->pruefsumme == summe)
             continue;
@@ -396,7 +441,7 @@ std::vector<Regelstandabweichung> pruefeRegelstand(const Veranstaltung &v)
         a.kennung = kennung;
         a.name = installiert->anzeigename.empty() ? kennung : installiert->anzeigename;
         a.installiert = installiert;
-        a.einbettungFehler = wdsf ? v.regelwerk.wdsfEinbettungFehler : v.regelwerk.tsoEinbettungFehler;
+        a.einbettungFehler = v.regelwerk.*feld.einbettungFehler;
         const Regelwerk *gespeichert = findeRegelwerk(verband, kennung, summe);
         if (gespeichert && gespeichert != installiert) {
             a.gespeichert = gespeichert;
@@ -411,7 +456,12 @@ std::vector<Regelstandabweichung> pruefeRegelstand(const Veranstaltung &v)
 
 std::string regelwerkDatei(Verband verband, const std::string &kennung)
 {
-    return (verband == Verband::WDSF ? "wdsf-" : "dtv-tso-") + kennung + ".json";
+    switch (verband) {
+    case Verband::DTV: break;
+    case Verband::WDSF: return "wdsf-" + kennung + ".json";
+    case Verband::TAF: return "taf-" + kennung + ".json";
+    }
+    return "dtv-tso-" + kennung + ".json";
 }
 
 } // namespace tz

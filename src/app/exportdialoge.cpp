@@ -115,7 +115,7 @@ bool esvVersandlizenzFehlt(const Veranstaltung &v)
     QHash<QDate, bool> frei; // meist ein bis drei Tage: jeden nur einmal prüfen
     for (const Turnier &t : v.turniere) {
         // Ältere Dateien führen bei WDSF-Turnieren die Nummer der WDSF in diesem Feld.
-        if (t.ablauf.esvErstellt || verbandDesTurniers(t) == Verband::WDSF || qs(t.turnierNummer).trimmed().toInt() <= 0)
+        if (t.ablauf.esvErstellt || verbandDesTurniers(t) != Verband::DTV || qs(t.turnierNummer).trimmed().toInt() <= 0)
             continue;
         const QDate tag = lizenztag(v, t);
         if (!frei.contains(tag))
@@ -1338,6 +1338,11 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
         Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
                                  QObject::tr("Bitte zuerst links ein Turnier auswählen."));
+        return false;
+    }
+    if (verbandDesTurniers(v.turniere[static_cast<size_t>(turnierIndex)]) == Verband::TAF) {
+        Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
+                                 QObject::tr("TAF-Turniere laufen nicht über die ESV des DTV. Ergebnisse meldet der Ausrichter im Portal des TAF."));
         return false;
     }
     if (istBreitensportwettbewerb(v.turniere[static_cast<size_t>(turnierIndex)])) {

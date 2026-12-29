@@ -1,6 +1,6 @@
 # Regelanalyse TAF-Discofox und Umsetzungsplan
 
-Stand: 2026-12-29. Analyse abgeschlossen, nichts davon ist gebaut.
+Stand: 2026-12-29. Schritte 1 und 2 des Plans (Abschnitt 5) sind gebaut. Abschnitt 4 beschreibt den Stand davor.
 
 Quelle: TAF-Reglement 2027 (The Actiondance Federation Germany e.V.), Stand 27.08.2026, 132 Seiten,
 https://taf-germany.de/assets/downloads/downloads-2026/taf-reglement-2027-mit-deckblatt-20260827.pdf (gelesen 2026-12-29 mit `pdftotext -layout`).
@@ -157,12 +157,20 @@ Der Plan baut den Unterbau für alle TAF-Disziplinen mit (Vorgaben in `taf-diszi
 
 Prüfung (`tst_hoffnungsrunde`, Selbsttest `hoffnungsrunde_ablauf`): Test-Regeldatei mit Hoffnungsrunde, Ablauf Runde für Runde, Gleichstand an beiden Schnitten, Rückzug, Disqualifikation, Rücknahme, Laden mitten in der Hoffnungsrunde, Netzbetrieb.
 
-### Schritt 2: TAF als Verband
+### Schritt 2: TAF als Verband (gebaut 2026-12-29)
 
-1. `Turnier` bekommt Verband und Disziplin als eigene Felder, geschrieben nur bei TAF. Jede Abfrage wird einzeln entschieden; „nicht WDSF“ verschwindet. Ein Test verbietet diese Schreibweise künftig.
-2. **Sendesperre an der untersten Stelle:** ESV- und WDSF-Schnittstelle erzeugen für TAF-Turniere weder Ergebnis noch Ausfallmeldung. Tests decken jeden Sendeweg ab.
-3. Regelwerk TAF je Veranstaltung, eingebettet nur, wenn es ein TAF-Turnier gibt.
-4. Oberfläche: Verband beim Anlegen, Klassen, Altersklassen, Turnierformen, Wertungsrichterzahl als Hinweis, Supervisor statt Turnierleiter und Beisitzer.
+1. `Turnier::verband` nennt den TAF, sonst bleibt das Feld leer und die Datei bytegleich. `verbandDesTurniers` fragt zuerst danach, dann wie bisher nach Turnierform und Zulassung. Dateien mit einem TAF-Turnier haben Format 5; ein unbekannter Verband wird beim Laden abgelehnt, statt als DTV-Turnier zu laufen.
+2. Disziplin: kein eigenes Feld, anders als geplant. Das vorhandene Feld `wettbewerbsart` wählt schon Tänze, Klassen und Ablauf aus der Regeldatei; ein zweites Feld müsste immer dasselbe sagen. An der Turnierseite heißt es beim TAF „Disziplin“. Keine Abfrage setzt „TAF“ mit „Discofox“ gleich.
+3. „Nicht WDSF“ ist im Code verschwunden. Wächter reiner WDSF-Funktionen tragen den Vermerk `// nur WDSF`; `tst_taf::keineFrageNachNichtWdsf` prüft das.
+4. Sendesperre: `erzeugeErgebnis`, `erzeugeAusfallmeldung` und `uploadSperre` (`src/esv/ergebnis.cpp`) geben für ein TAF-Turnier keine Daten her, auch nicht für ein DTV-Turnier, das mit einem TAF-Turnier kombiniert ist. `wdsfWettbewerbsnummer` ist 0, `planeWdsfUpload` und `planeWdsfOffizielle` nennen ein Hindernis. `EsvClient` sendet nichts ohne Daten.
+5. Die Fassung des TAF-Regelwerks liegt je Veranstaltung wie die beiden anderen, aber nur mit einem TAF-Turnier. Fehlt die Datei, ist der Start gesperrt.
+6. Oberfläche: Der Verband steht an der Turnierseite zur Wahl, sobald eine TAF-Regeldatei geladen ist. Nach der ersten Runde und bei Turnieren aus der ESV ist er fest. Der Supervisor steht im Feld des Turnierleiters, das Feld für Beisitzer entfällt. Die Chairperson bleibt freiwillig (J.2).
+7. Texte: Sätze des Kerns nennen bei einem TAF-Turnier den Supervisor und keine TSO-Fundstellen (`ohneTso` in `src/kern/engine.cpp`). Ausdrucke tragen „ausgewertet mit Regeldatei …“ statt „nach …“, weil Letzteres wie eine Genehmigung wirken könnte (I.1).
+8. Zahl der Wertungsrichter: Hinweis nach H.11, keine Sperre. Unter drei bleibt der Start gesperrt, weil Skating dort nicht rechnet.
+
+Noch nach DTV benannt: der Assistent und Listen für die ganze Veranstaltung (Einsatzplan, Übersicht).
+
+Prüfung: `tst_taf`, Selbsttest `taf_ablauf`, Testdatei `tests/daten/regelwerke/taf/taf-test.json`.
 
 ### Schritt 3: Regelwerksdatei `regelwerk/taf-2027.json` und Ablauf
 

@@ -38,7 +38,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | Feld | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | `schema` | Zahl | ja | Formatversion `1` oder `2` (Schema 2: Abschnitt „Schema 2“ unten; seit 2026-12-21) |
-| `verband` | `"DTV"` \| `"WDSF"` | ja | Verband |
+| `verband` | `"DTV"` \| `"WDSF"` \| `"TAF"` | ja | Verband. TAF seit 2026-12-29, ohne mitgelieferte Datei; Beispiel: `tests/daten/regelwerke/taf/taf-test.json` |
 | `fassung` | Text | ja | Kennung (Buchstaben, Ziffern, `.`, `-`, `_`), z. B. `"2027"`, `"2027-kreisliga"` |
 | `anzeigename` | Text | ja | z. B. „TSO 2027“; erscheint in Listen, Bericht und HTML |
 | `gueltigAb`, `gueltigBis` | Text | ja | `JJJJ-MM-TT` oder leer (unbegrenzt). Bestimmt die Vorgabe aus dem Veranstaltungsdatum, nur bei mitgelieferten Fassungen (siehe „Vorgabe aus dem Datum“) |

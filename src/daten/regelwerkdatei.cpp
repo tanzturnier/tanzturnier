@@ -2385,7 +2385,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
     else
         p.nurBekannte(o, QString(), {"schema", "verband", "fassung", "anzeigename", "gueltigAb", "gueltigBis", "quelle", "basiertAuf",
                                      "bezeichnung", "stand", "hinweis", "revision", "regeln", "wettbewerbsarten", "kommentar"});
-    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF"});
+    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF", "TAF"});
     n.fassung = p.text(o, QString(), "fassung");
     static const QRegularExpression kennung(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
     if (o.value(QLatin1String("fassung")).isString() && !kennung.match(QString::fromStdString(n.fassung)).hasMatch())

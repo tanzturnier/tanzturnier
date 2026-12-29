@@ -13,6 +13,7 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
+#include <regex>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -880,7 +881,8 @@ std::string ablaufsperre(const Turnier &t, const Regelwerk &regeln)
     return s + ".";
 }
 
-Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
+namespace {
+Starterbezeichnung bezeichnungDerArt(const Turnier &t, const Regelwerk &regeln)
 {
     Starterbezeichnung s;
     // Die Fassungen 2026 kennen die Wettbewerbsart nicht; Paare sind es trotzdem nicht.
@@ -901,6 +903,55 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
     s.einzahlEnglisch = b.art->bezeichnungStarterEnglisch;
     s.mehrzahlEnglisch = b.art->bezeichnungStarterMehrzahlEnglisch.empty() ? b.art->bezeichnungStarterEnglisch
                                                                         : b.art->bezeichnungStarterMehrzahlEnglisch;
+    return s;
+}
+} // namespace
+
+Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
+{
+    Starterbezeichnung s = bezeichnungDerArt(t, regeln);
+    s.taf = verbandDesTurniers(t) == Verband::TAF;
+    if (s.taf && s.einzahl == "Paar" && s.einzahlEnglisch.empty()) { // sonst stünde englisch „Paar“ da
+        s.einzahlEnglisch = "couple";
+        s.mehrzahlEnglisch = "couples";
+    }
+    return s;
+}
+
+std::string ohneTso(const std::string &text)
+{
+    static const std::regex ganz(R"( ?\((?:nach |under |per )?(?:TSO\b|[A-L] (?:I+V? )?\d+(?:\.\d+)*)[^()%]*\))");
+    static const std::regex ende(R"(,? (?:nach )?TSO [^()%]*\))");
+    std::string s = text;
+    if (s.find('(') != std::string::npos) {
+        s = std::regex_replace(s, ganz, "");
+        s = std::regex_replace(s, ende, ")");
+    }
+    static const std::vector<std::pair<std::string, std::string>> saetze{
+        {"Nach TSO: weiter", "Weiter"},
+        {"von TSO F I 6.5.4.4 nicht geregelt", "nicht geregelt"},
+        {"in dieser Lage von TSO F I 6.5.4.4 nicht geregelt", "in dieser Lage nicht geregelt"},
+        {"als nach TSO F I 6.5.4.3 nötig", "als nötig"},
+        {"die TSO regelt", "das Regelwerk regelt"},
+        {"Die TSO regelt", "Das Regelwerk regelt"},
+        {"nicht nach TSO", "nicht nach Regelwerk"},
+        {"the TSO does", "the rules do"},
+        {"The TSO does", "The rules do"},
+        {"von Turnierleiter und Beisitzer", "vom Supervisor"},
+        {"Turnierleiter und Beisitzer", "Supervisor"},
+        {"Turnierleiter", "Supervisor"},
+        {"Tournament Director", "Supervisor"},
+        {"tournament director", "supervisor"}};
+    for (const auto &[von, nach] : saetze)
+        for (std::size_t i = 0; (i = s.find(von, i)) != std::string::npos; i += nach.size()) {
+            // „Turnierleiterlizenz“ bleibt ein Wort des DTV.
+            const std::size_t danach = i + von.size();
+            const std::string rest = s.substr(danach, 2);
+            if (von == "Turnierleiter" && !rest.empty() && std::isalpha(static_cast<unsigned char>(rest[0]))
+                && !(rest[0] == 's' && (rest.size() < 2 || !std::isalpha(static_cast<unsigned char>(rest[1])))))
+                continue;
+            s.replace(i, von.size(), nach);
+        }
     return s;
 }
 
@@ -942,7 +993,9 @@ std::string mitStarterbezeichnung(const std::string &roh, const Starterbezeichnu
 {
     if (b.standard())
         return roh;
-    const std::string text = mitFundstellen(roh, b.fundstellenErsatz);
+    const std::string text = b.taf ? ohneTso(mitFundstellen(roh, b.fundstellenErsatz)) : mitFundstellen(roh, b.fundstellenErsatz);
+    if (!b.eigeneWoerter()) // nur der Verband ist anders, es bleiben „Paare“
+        return text;
     // Ersetzungen je ganzem Wort; längere Formen zuerst nicht nötig, da das Wort
     // vollständig verglichen wird.
     std::vector<std::pair<std::string, std::string>> tabelle = {

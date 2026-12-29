@@ -22,6 +22,7 @@
 class QCheckBox;
 class QComboBox;
 class QDateEdit;
+class QFormLayout;
 class QTimeEdit;
 class QLabel;
 class QLineEdit;
@@ -220,6 +221,7 @@ public:
     // Regelwerksfassung (ADR 2026-12-19). Öffentlich für den Selbsttest.
     QComboBox *tsoWahl() const { return m_tso; }
     QComboBox *wdsfWahl() const { return m_wdsf; }
+    QComboBox *tafWahl() const { return m_taf; }
     QDateEdit *vonFeld() const { return m_von; }
     QDateEdit *bisFeld() const { return m_bis; }
     QLabel *datumHinweis() const { return m_datumHinweis; }
@@ -240,6 +242,9 @@ private:
     bool frage(const QString &titel, const QString &text, const QString &verb = {});
     std::function<bool(const QString &, const QString &)> m_frage;
     QComboBox *m_tso = nullptr, *m_wdsf = nullptr;
+    QComboBox *m_taf = nullptr; // nur sichtbar, wenn die Veranstaltung ein TAF-Turnier hat
+    QLabel *m_tafName = nullptr;
+    QComboBox *fassungswahl(Verband v) const { return v == Verband::TAF ? m_taf : v == Verband::WDSF ? m_wdsf : m_tso; }
     QLabel *m_fassungInfo = nullptr, *m_fassungListe = nullptr;
     std::function<void(const QString &, const QString &)> m_meldung;
     void fuelleFassungen();
@@ -292,6 +297,10 @@ public:
     // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
     QLineEdit *startgeldFeld() const { return m_startgeld; }
     QLineEdit *turnierNummer() const { return m_nummer; }
+    QComboBox *verbandWahl() const { return m_verband; } // Daten: false = DTV/WDSF, true = TAF
+    QComboBox *wettbewerbsartWahl() const { return m_wettbewerbsart; }
+    QComboBox *beisitzerWahl() const { return m_beisitzer; }
+    QString wertungsrichterWarnung() const;
     QLineEdit *nachmeldezuschlagFeld() const { return m_nachmeldezuschlag; }
 
 private:
@@ -314,9 +323,14 @@ private:
     QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
     static QString startgeldHinweisText();
+    const Regelwerk *regelwerk() const; // zur Auswahl: das des TAF, sonst das des DTV
     const Wettbewerbsart *wettbewerbsart() const;
+    void verbandGewaehlt();
+    void zeigeVerband();
 
     QLabel *m_kopf;
+    QComboBox *m_verband = nullptr;
+    QFormLayout *m_form = nullptr, *m_rollenForm = nullptr;
     QLabel *m_wrGesperrt = nullptr;
     QTabWidget *m_reiter;
     QLineEdit *m_titel, *m_nummer, *m_wdsfNummer, *m_kuerzel, *m_zulassung;

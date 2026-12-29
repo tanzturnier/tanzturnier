@@ -597,11 +597,11 @@ Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln
 
 Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)
 {
-    // Ohne Veranstaltung: WDSF nach der Fassung zum Turnierdatum, DTV wie bisher
+    // Ohne Veranstaltung: WDSF und TAF nach der Fassung zum Turnierdatum, DTV wie bisher
     // (dort entspricht „letzter“ der Annahme endrundeDisqualifiziertBleibtLetzter).
     const Regelwerk *r = nullptr;
-    if (verbandDesTurniers(t) == Verband::WDSF)
-        r = findeRegelwerk(Verband::WDSF, fassungFuerDatum(Verband::WDSF, t.datum));
+    if (const Verband verband = verbandDesTurniers(t); verband != Verband::DTV)
+        r = findeRegelwerk(verband, fassungFuerDatum(verband, t.datum));
     return gesamtergebnisOhneStichrunden(t, r);
 }
 
@@ -772,6 +772,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.abweichungGenehmigt = t.ablauf.abweichungGenehmigt;
     l.geradeVorgesehen = geradeWertungsrichterzahlVorgesehen(t);
     l.wdsf = verbandDesTurniers(t) == Verband::WDSF;
+    l.taf = verbandDesTurniers(t) == Verband::TAF;
     l.breitensport = istBreitensportwettbewerb(t);
     // Zahlen ohne Genehmigung aus der Turnierform (z. B. 8/10/12 für AJS bei WDSF).
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
@@ -893,7 +894,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.ersterOrdnung = a.aufstiegBerechnen && !l.breitensport;
     l.papierhaft = t.ablauf.papierhaft;
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
-    l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband != "WDSF";
+    l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
     l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
     l.datensicherung = a.datensicherung;
@@ -1039,11 +1040,16 @@ bool turnierHatBegonnen(const Turnier &t)
     return false;
 }
 
-std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Rollen &nachher, bool begonnen)
+std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Rollen &nachher, bool begonnen, Verband verband)
 {
     std::vector<Pruefhinweis> h;
     if (!begonnen)
         return h;
+    if (verband == Verband::TAF) { // Das Reglement verbietet den Wechsel nicht; festgehalten wird er trotzdem.
+        if (vorher.turnierleiterId != 0 && vorher.turnierleiterId != nachher.turnierleiterId)
+            h.push_back({Pruefhinweis::Schwere::Warnung, satz("Supervisor nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt")});
+        return h;
+    }
     if (vorher.turnierleiterId != 0 && vorher.turnierleiterId != nachher.turnierleiterId)
         h.push_back({Pruefhinweis::Schwere::Fehler, satz("Turnierleiter nach Turnierbeginn geändert – während des Turniers einer "
                                                          "Startklasse nicht zulässig (TSO D 2.2)")});

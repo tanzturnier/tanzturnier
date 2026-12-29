@@ -368,6 +368,12 @@ private slots:
     {
         Aufbau a;
         const QByteArray ausfall = R"({"vorkommnisse":"Zu wenige Paare."})";
+        // Ohne Daten geht nichts hinaus (Sperre für TAF-Turniere, esv/ergebnis.cpp).
+        for (const auto &leer : {hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, {}, r); }),
+                                 hole<EsvAntwort>([&](auto r) { a.client.sendeAusfall(EsvAttrappe::kTurnierLatein, {}, r); })}) {
+            QCOMPARE(leer.fehler.art, EsvFehler::Art::Ungueltig);
+            QCOMPARE(leer.fehler.code, 0); // keine Antwort eines Servers
+        }
         const auto x = hole<EsvAntwort>([&](auto r) { a.client.sendeAusfall(EsvAttrappe::kTurnierLatein, ausfall, r); });
         QVERIFY2(x.ok(), qPrintable(x.fehler.text));
         QCOMPARE(a.api.anfragen.last(), QStringLiteral("POST /api/v1/ausgefallen/9002"));

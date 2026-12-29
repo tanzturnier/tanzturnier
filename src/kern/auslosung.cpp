@@ -96,7 +96,9 @@ Auslosung festeGruppen(std::vector<int> nummern, int taenze, int gruppen)
 
 Losart losartDesTurniers(const Turnier &t)
 {
-    return t.losart == Losart::FesteGruppen && verbandDesTurniers(t) != Verband::WDSF ? Losart::JeTanz : t.losart;
+    if (verbandDesTurniers(t) == Verband::WDSF) // feste Gruppen gibt es nur dort
+        return t.losart;
+    return t.losart == Losart::FesteGruppen ? Losart::JeTanz : t.losart;
 }
 
 void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt)

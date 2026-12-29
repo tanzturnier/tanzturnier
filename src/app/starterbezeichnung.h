@@ -44,7 +44,7 @@ inline QString starterText(const Veranstaltung &v, const Turnier &t, const QStri
 inline QString regelText(const Veranstaltung &v, const Turnier &t, const QString &text)
 {
     Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(v, t));
-    if (b.fundstellenErsatz.empty())
+    if (b.fundstellenErsatz.empty() && !b.taf)
         return text;
     b.nurMehrzahl = true;
     return mitBezeichnung(text, b);
@@ -55,7 +55,7 @@ inline QString regelText(const Veranstaltung &v, const Turnier &t, const QString
 // (meist in der Mehrzahl); bei Einzel bleibt der bisherige Satz.
 inline bool starterAbweichend(const Veranstaltung &v, const Turnier &t)
 {
-    return !starterbezeichnung(t, regelnDesTurniers(v, t)).standard();
+    return starterbezeichnung(t, regelnDesTurniers(v, t)).eigeneWoerter();
 }
 
 // Gemeinsame Bezeichnung mehrerer Turniere (Check-in über Tag/Veranstaltung):

@@ -58,7 +58,7 @@ std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)
         return "Veranstalter";
     if (z == "chairperson")
         return "Chairperson";
-    return "Turnierleiter";
+    return regeln.verband == "TAF" ? "Supervisor" : "Turnierleiter";
 }
 
 Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln)

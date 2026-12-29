@@ -506,6 +506,11 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.", "No officials or adjudicators are assigned to the competition."},
         {"Prüfsummen werden nur bei WDSF-Turnieren vereinbart.", "Checksums are agreed at WDSF competitions only."},
         {"Turnierleiter", "Tournament Director"},
+        {"Supervisor", "Supervisor"},
+        {"Supervisor: ", "Supervisor: "},
+        {"Supervisor:", "Supervisor:"},
+        {"Begründung des Supervisors: ", "Reason given by the Supervisor: "},
+        {"WR:%1", "Adj.:%1"},
         {"Beisitzer", "Assessor"},
         {"Turnierleiter: ", "Tournament Director: "},
         {"Beisitzer: ", "Assessor: "},
@@ -1037,7 +1042,7 @@ Bezeichnungsrahmen::Bezeichnungsrahmen(const Veranstaltung &v, int turnierIndex)
 
 Bezeichnungsrahmen::~Bezeichnungsrahmen() { t_bezeichnung = m_vorher; }
 
-bool abweichendeBezeichnung() { return !t_bezeichnung.standard(); }
+bool abweichendeBezeichnung() { return t_bezeichnung.eigeneWoerter(); }
 
 QString mitBezeichnung(const QString &text)
 {
@@ -1140,6 +1145,10 @@ QString regelwerkText(const std::string &deutsch)
     QString s = q(deutsch);
     if (t_sprache == DruckSprache::Deutsch)
         return s;
+    if (s == QStringLiteral("Regeldatei des TAF nicht geladen"))
+        return QStringLiteral("TAF rules file not loaded");
+    if (s.startsWith(QStringLiteral("ausgewertet mit Regeldatei ")))
+        return QStringLiteral("evaluated with rules file ") + s.mid(27);
     if (s.startsWith(QStringLiteral("nach angepasstem ")))
         s = QStringLiteral("according to adapted ") + s.mid(17);
     else if (s.startsWith(QStringLiteral("nach ")))
@@ -1156,7 +1165,7 @@ QString geschlagenHinweisText(const Regelwerk &r)
                               ? tsoFundstelle(r, Fundstelle::GeschlageneTeilnehmende)
                               : std::string();
     return tx("Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.")
-        .arg(!f.empty() ? q(f) : r.verband == "WDSF" ? tx("Angabe des Programms") : tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht"));
+        .arg(!f.empty() ? q(f) : r.verband != "DTV" ? tx("Angabe des Programms") : tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht"));
 }
 
 QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln)
@@ -1220,7 +1229,7 @@ QString kernsatz(const QString &deutsch)
 {
     if (t_sprache == DruckSprache::Englisch)
         return mitBezeichnung(uebersetzeKernsatz(deutsch));
-    if (t_bezeichnung.fundstellenErsatz.empty())
+    if (t_bezeichnung.fundstellenErsatz.empty() && !t_bezeichnung.taf)
         return deutsch;
     Starterbezeichnung b = t_bezeichnung; // eigene Fundstellen der Art (TSO F III)
     b.nurMehrzahl = true;

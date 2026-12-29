@@ -208,7 +208,7 @@ QHash<QString, QString> urkundenGrundwerte(const Veranstaltung &v, const Turnier
     w[QStringLiteral("ort")] = q(v.turnierstaette.ort);
     w[QStringLiteral("ortdatum")] = ortDatum;
     w[QStringLiteral("turnierleiter")] = tl ? q(tl->name) : QString();
-    w[QStringLiteral("turnierleiterzeile")] = tx("Turnierleiter") + (tl ? QStringLiteral(": ") + q(tl->name) : QString());
+    w[QStringLiteral("turnierleiterzeile")] = tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString());
     return w;
 }
 
@@ -683,7 +683,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
             s.felder << feld(l, y, b / 2 - 5, 8, ortDatum, 11, false, 0x0001 | 0x0080); // links, unten
             s.felder << linie(l + b / 2 + 5, y + 8, b / 2 - 5);
             s.felder << feld(l + b / 2 + 5, y + 9, b / 2 - 5, 6,
-                             tx("Turnierleiter") + (tl ? QStringLiteral(": ") + q(tl->name) : QString()), 9);
+                             tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString()), 9);
             for (int i = 0; i < stueck; ++i)
                 d.freieSeiten << s;
         }

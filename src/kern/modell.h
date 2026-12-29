@@ -761,7 +761,10 @@ struct ErrechneteKombination {
 struct Turnier {
     int id = 0;
     std::string titel;
-    std::string wettbewerbsart; // "Einzel", "Formation", …
+    // "TAF" oder leer: dann sagen Turnierform und Zulassung, ob DTV oder WDSF. Nie selbst
+    // auswerten, sondern verbandDesTurniers fragen (kern/regelfassung.h). Additiv 2026-12-29.
+    std::string verband;
+    std::string wettbewerbsart; // "Einzel", "Formation", …; beim TAF die Disziplin ("Discofox")
     std::string turnierform;    // "OT", "LM", …
     std::string startgruppe;    // "Hgr.", "Jug.", …
     std::string startklasse;    // "D", "C", …
@@ -875,10 +878,12 @@ struct WrCheckin {
 struct Regelwerksfassung {
     std::string tso;  // Kennung der DTV-Fassung, z. B. "2026", "2027"
     std::string wdsf; // Kennung der WDSF-Fassung, z. B. "2027"
+    std::string taf;  // Kennung der TAF-Fassung; gespeichert nur mit einem TAF-Turnier (additiv 2026-12-29)
     // Reproduzierbarkeit: SHA-256 des kanonischen JSON der verwendeten Fassung,
     // bei eigenen Fassungen zusätzlich der vollständige Inhalt (eingebettet).
     std::string tsoPruefsumme;
     std::string wdsfPruefsumme;
+    std::string tafPruefsumme;
     // Eingebetteter Inhalt (kanonisches JSON). Hat der Lader die Einbettung
     // abgelehnt (neueres Schema, unbekanntes Verfahren …), steht hier das
     // Objekt aus der Datei unverändert (kompaktes JSON); es wird samt
@@ -886,20 +891,24 @@ struct Regelwerksfassung {
     // gewechselt wird (Regel-Engine-Entwurf 4.5, Muster „unverändert zurück“).
     std::string tsoInhalt;
     std::string wdsfInhalt;
+    std::string tafInhalt;
     // Kennzeichen `<k>Mitgeliefert` wie in der Datei gelesen (ungeprüft); nur
     // zum unveränderten Zurückschreiben einer nicht geladenen Einbettung.
     // Ob es gilt, entscheidet der Lader (Regelwerk::mitgeliefertStand).
     bool tsoMitgeliefert = false;
     bool wdsfMitgeliefert = false;
+    bool tafMitgeliefert = false;
     // Laufzeit, nicht gespeichert: eingebettete Fassung beim Laden abgelehnt
     // (Meldung des Laders); die Oberfläche zeigt das beim Öffnen an.
     std::string tsoEinbettungFehler;
     std::string wdsfEinbettungFehler;
+    std::string tafEinbettungFehler;
     // Laufzeit, nicht gespeichert: Einbettung geladen, aber Auffälligkeit
     // (gespeicherte Prüfsumme passt nicht zum Inhalt, Kennzeichen
     // „mitgeliefert“ ohne installierte mitgelieferte Fassung). Hinweis beim Öffnen.
     std::string tsoEinbettungHinweis;
     std::string wdsfEinbettungHinweis;
+    std::string tafEinbettungHinweis;
 };
 
 // Startgeld-Buchung (additiv 2026-12-20). Je STARTER, nicht je Meldung: Ein

@@ -44,7 +44,7 @@ bool wdsfMeisterschaftOderCup(const Turnier &t)
 
 std::string endzeitDesTurniers(const Turnier &t)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return {};
     switch (altersgruppe(t.startgruppe)) {
     case Altersgruppe::Kinder: return "21:00";

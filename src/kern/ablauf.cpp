@@ -232,7 +232,7 @@ std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string 
     std::vector<int> r;
     for (std::size_t i = 0; i < v.turniere.size(); ++i) {
         const Turnier &t = v.turniere[i];
-        if (t.ausEsv && t.ablauf.zustand == Ablaufzustand::Ausgefallen && !t.ablauf.esvErstellt && (tag.empty() || t.datum == tag))
+        if (t.ausEsv && meldetAnEsv(t) && t.ablauf.zustand == Ablaufzustand::Ausgefallen && !t.ablauf.esvErstellt && (tag.empty() || t.datum == tag))
             r.push_back(static_cast<int>(i));
     }
     return r;
@@ -1047,7 +1047,8 @@ Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &
 WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr;
-    if (!f)
+    // TAF: Die Zahl ist ein Hinweis (pruefeWertungsgericht), keine Sperre. Über Abweichungen entscheidet TAF (H.11).
+    if (!f || verbandDesTurniers(t) == Verband::TAF)
         return {};
     return pruefeWertungsrichterzahl(static_cast<int>(t.wertungsrichterIds.size()), f->wertungsrichterZulaessig,
                                      f->wertungsrichterGenehmigungMoeglich, f->name, regelnDesTurniers(v, t));
@@ -1430,7 +1431,10 @@ std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turni
     // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
     const bool wdsf = verbandDesTurniers(t) == Verband::WDSF; // dort leitet die Chairperson, einen Turnierleiter gibt es nicht
     if (const int id = wdsf ? t.rollen.chairmanId : t.rollen.turnierleiterId; !id || !findeFunktionaer(v, id))
-        l.push_back({Startthema::Turnierleitung, Hindernisart::Wartet, wdsf ? satz("Keine Chairperson benannt.") : satz("Kein Turnierleiter benannt.")});
+        l.push_back({Startthema::Turnierleitung, Hindernisart::Wartet,
+                     wdsf                                           ? satz("Keine Chairperson benannt.")
+                     : verbandDesTurniers(t) == Verband::TAF ? satz("Kein Supervisor benannt.")
+                                                                    : satz("Kein Turnierleiter benannt.")});
     return l;
 }
 
@@ -1467,8 +1471,11 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
     case Ablaufschritt::Pruefung: {
         if (const auto l = starthindernisse(v, t, k); !l.empty())
             return l.front().art == Hindernisart::Wartet ? wartet(l.front().text) : blockiert(l.front().text);
-        h.stand = verbandDesTurniers(t) == Verband::WDSF ? satz("Wertungsrichter, Tänze und Chairperson sind festgelegt")
-                                                         : satz("Wertungsrichter, Tänze und Turnierleiter sind festgelegt");
+        switch (verbandDesTurniers(t)) {
+        case Verband::DTV: h.stand = satz("Wertungsrichter, Tänze und Turnierleiter sind festgelegt"); break;
+        case Verband::WDSF: h.stand = satz("Wertungsrichter, Tänze und Chairperson sind festgelegt"); break;
+        case Verband::TAF: h.stand = satz("Wertungsrichter, Tänze und Supervisor sind festgelegt"); break;
+        }
         return h;
     }
     case Ablaufschritt::Checkin: {
@@ -1885,7 +1892,7 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
                 dazu(Thema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
         }
     }
-    if (t.rollen.beisitzerIds.empty() && verbandDesTurniers(t) != Verband::WDSF)
+    if (t.rollen.beisitzerIds.empty() && beisitzerVorgesehen(t))
         dazu(Thema::Turnierleitung, satz("Kein Beisitzer benannt."));
     for (const std::string &x : sonderstartDoppelmeldungen(v, t))
         dazu(Thema::Meldungen, x);
@@ -2020,10 +2027,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                     zettel += (zettel.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));
                 }
                 if (!zettel.empty())
-                    h.push_back(verbandDesTurniers(t) == Verband::WDSF
-                                    ? satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", r->zuQualifizieren, zettel)
-                                    : satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).",
-                                           r->zuQualifizieren, zettel));
+                    h.push_back(verbandDesTurniers(t) == Verband::DTV
+                                    ? satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).",
+                                           r->zuQualifizieren, zettel)
+                                    : satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", r->zuQualifizieren, zettel));
             }
         } else {
             const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
@@ -2445,7 +2452,7 @@ bool nimmFehlendesPaarAuf(Turnier &t, int ri, int nr)
 
 bool wertungGesperrt(const Turnier &t, const Runde &r, int wrId)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return false;
     return !r.beendet.empty()
            || (r.eingabe == Eingabeweg::Digital

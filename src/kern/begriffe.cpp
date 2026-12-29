@@ -55,6 +55,7 @@ const std::map<std::string, std::string> &tabelle()
         // Rollen
         {"Wertungsrichter", "Adjudicator"},
         {"Turnierleiter", "Tournament Director"},
+        {"Supervisor", "Supervisor"},
         {"Turnierleitung", "Officials"},
         {"Beisitzer", "Assessor"},
         {"Chairperson", "Chairperson"},

@@ -35,7 +35,7 @@ struct Eignungsbefund {
 
 // Was die TSO (K 1, Fassung 2027) für das Turnier verlangt.
 struct Lizenzbedarf {
-    enum class Bereich { Paartanz, Formation, Jmc, Wdsf } bereich = Bereich::Paartanz;
+    enum class Bereich { Paartanz, Formation, Jmc, Wdsf, Taf } bereich = Bereich::Paartanz;
     // Paartanz: 1 = C, 2 = A, 3 = S, 0 = Startklasse unbekannt.
     // Formation und JMC: 1 = I, 2 = II genügt.
     int stufe = 0;

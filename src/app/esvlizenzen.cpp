@@ -144,7 +144,7 @@ EsvBestand esvBestand()
 
 QString leitungslizenzWarnung(const Funktionaer &f, const Turnier &t, const EsvBestand &bestand)
 {
-    if (verbandDesTurniers(t) == Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::DTV)
         return {};
     const QString name = f.name.empty() ? EsvLizenzDialog::tr("ohne Namen") : qs(f.name), id = qs(f.verbandsId).trimmed();
     if (id.isEmpty())

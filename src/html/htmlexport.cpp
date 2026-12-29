@@ -1186,7 +1186,7 @@ QString Exporter::offizielle(const Turnier &t) const
         rumpf += QStringLiteral("<tr><th scope=\"row\">%1</th>%2%3</tr>\n")
                      .arg(h(titel), td(h(f->name)), o_.vereine ? td(h(f->verein.name)) : QString());
     };
-    rolle(T("Turnierleiter", "Tournament Director"), t.rollen.turnierleiterId);
+    rolle(verbandDesTurniers(t) == Verband::TAF ? T("Supervisor", "Supervisor") : T("Turnierleiter", "Tournament Director"), t.rollen.turnierleiterId);
     for (int id : t.rollen.beisitzerIds)
         rolle(T("Beisitzer", "Assessor"), id);
     for (int id : t.rollen.protokollIds)

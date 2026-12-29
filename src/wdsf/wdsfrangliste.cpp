@@ -15,7 +15,7 @@ bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &f, QString 
             *grund = text;
         return false;
     };
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return nicht(WdsfVeranstaltungslader::tr("Das Turnier ist kein WDSF-Turnier."));
     if (t.wettbewerbsart != "Einzel" && t.wettbewerbsart != "SoloWeiblich" && t.wettbewerbsart != "SoloMaennlich")
         return nicht(WdsfVeranstaltungslader::tr("Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination."));

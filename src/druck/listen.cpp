@@ -1341,6 +1341,8 @@ QString wrTlBsZeile(const Veranstaltung &v, const Turnier &t)
     QStringList bs;
     for (int id : t.rollen.beisitzerIds)
         bs << nr(id);
+    if (verbandDesTurniers(t) == Verband::TAF) // keine Nummern des DTV, kein Beisitzer
+        return tx("WR:%1").arg(wr.join(u','));
     return tx("WR:%1; TL:%2; BS:%3").arg(wr.join(u','), nr(t.rollen.turnierleiterId), bs.join(u','));
 }
 
@@ -1707,7 +1709,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     if (nurSummen)
         g.hinweise << tx("Eingabe als Kreuzsumme je Paar; Einzelkreuze liegen nicht vor.");
     if (!r->ausfaelle.empty())
-        g.hinweise << (verbandDesTurniers(t) == Verband::WDSF ? tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.")
+        g.hinweise << (verbandDesTurniers(t) != Verband::DTV ? tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.")
                                                              : tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4)."));
     d.abschnitte << g;
 

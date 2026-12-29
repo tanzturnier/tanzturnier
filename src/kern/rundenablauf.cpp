@@ -74,7 +74,7 @@ bool istTenDance(const Turnier &t)
 
 bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
 {
-    if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln))
+    if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln)) // nur WDSF
         return false;
     return istWdsfOpenPaarturnier(t)
            || (!regeln.regeln.runden.wdsfTabelle.empty() && wieEinzel(t) && (standardOderLatein(t) || istTenDance(t)));

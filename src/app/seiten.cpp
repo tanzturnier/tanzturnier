@@ -161,7 +161,7 @@ QString anzeigeTitel(const Turnier &t, int index)
 QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
 {
     const QString titel = anzeigeTitel(t, index);
-    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty())
+    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty()) // nur WDSF
         return titel;
     QString form = qs(t.turnierform);
     for (const Wettbewerbsart &w : regelnDesTurniers(v, t).wettbewerbsarten)
@@ -521,6 +521,10 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     // Regelwerksfassungen (ADR 2026-12-19): Vorgabe aus dem Datum, von Hand umstellbar.
     m_tso = new QComboBox(this);
     m_wdsf = new QComboBox(this);
+    m_taf = new QComboBox(this);
+    m_taf->setAccessibleName(tr("TAF"));
+    m_taf->setToolTip(tr("Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung"));
+    m_tafName = new QLabel(tr("TAF"), this);
     fuelleFassungen();
     m_tso->setToolTip(tr("Fassung der DTV-Turnier- und Sportordnung für die DTV-Turniere dieser Veranstaltung"));
     m_wdsf->setToolTip(tr("Fassung der WDSF Competition Rules für WDSF-Turniere (Rundenfolge mit Redance noch nicht "
@@ -530,6 +534,8 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     fassung->addWidget(m_tso, 1);
     fassung->addWidget(new QLabel(tr("WDSF"), this));
     fassung->addWidget(m_wdsf, 1);
+    fassung->addWidget(m_tafName);
+    fassung->addWidget(m_taf, 1);
     // Ablaufplan (2026-12-21): Rundenablauf je Wettbewerbsart, aus den Regeldaten gezeichnet.
     auto *ablaufplan = new QPushButton(tr("Abläufe …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
@@ -590,6 +596,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     });
     connect(m_tso, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
     connect(m_wdsf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
+    connect(m_taf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
 
     auto *rahmen = new QWidget(this);
     rahmen->setLayout(form);
@@ -641,6 +648,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_spiegel->gruppe(tr("Regelwerk"), [this] { return m_fassungInfo->text(); });
     m_spiegel->feld(tr("DTV"), m_tso);
     m_spiegel->feld(tr("WDSF"), m_wdsf);
+    m_spiegel->feld(tr("TAF"), m_taf);
     m_spiegel->feld(tr("Rundenablauf der Wettbewerbsarten"), ablaufplan);
     m_spiegel->gruppe(tr("Eigene Regelwerke"), [this] { return m_fassungListe->text(); });
     m_spiegel->feld(tr("Eigene Regeldatei übernehmen"), einspielen, {tr("Einspielen …")});
@@ -789,7 +797,7 @@ void VeranstaltungSeite::zeige(int)
     zeigeDatumHinweis(QString(), false);
     zeigeNummernEinstellung();
     {
-        const QSignalBlocker a(m_tso), b(m_wdsf);
+        const QSignalBlocker a(m_tso), b(m_wdsf), c(m_taf);
         fuelleFassungen();
         // Gespeicherte, aber nicht geladene Fassung: als eigener Eintrag stehen
         // lassen (kein stiller Wechsel); umgestellt wird nur durch bewusste Wahl.
@@ -803,6 +811,13 @@ void VeranstaltungSeite::zeige(int)
         };
         waehle(m_tso, tsoFassung(v));
         waehle(m_wdsf, wdsfFassung(v));
+        const std::vector<Verband> verbaende = verbaendeDerVeranstaltung(v);
+        const bool mitTaf = std::find(verbaende.begin(), verbaende.end(), Verband::TAF) != verbaende.end();
+        if (mitTaf)
+            waehle(m_taf, fassungDerVeranstaltung(v, Verband::TAF));
+        m_taf->setVisible(mitTaf);
+        m_tafName->setVisible(mitTaf);
+        m_taf->setEnabled(mitTaf);
         const Fassungswahl vorgabe = waehleFassungFuerDatum(Verband::DTV, bezugsdatum(v));
         QString info = tsoFassung(v) == vorgabe.kennung ? tr("Vorgabe aus dem Datum der Veranstaltung.")
                                                         : tr("Abweichend von der Vorgabe aus dem Datum (%1).")
@@ -816,7 +831,7 @@ void VeranstaltungSeite::zeige(int)
         const Fassungswahl wdsfVorgabe = waehleFassungFuerDatum(Verband::WDSF, bezugsdatum(v));
         if (mitWdsf && wdsfVorgabe.ersatz && wdsfFassung(v) == wdsfVorgabe.kennung)
             info += u' ' + tr("WDSF: %1").arg(kernText(wdsfVorgabe.hinweis));
-        for (Verband vb : {Verband::DTV, Verband::WDSF}) {
+        for (const Verband vb : verbaende) {
             const Regelwerk &rw = regelnDerVeranstaltung(v, vb);
             if (rw.fehlt) {
                 const std::string letzte = neuesteFassung(vb);
@@ -825,7 +840,7 @@ void VeranstaltungSeite::zeige(int)
                 if (!letzte.empty())
                     info += u' ' + tr("Zum bewussten Umstellen steht die letzte vorhandene Fassung %1 zur Auswahl.")
                                        .arg(qs(fassungsName(vb, letzte)));
-            } else if (vb == Verband::DTV && rw.eigen()) {
+            } else if ((vb == Verband::DTV || vb == Verband::TAF) && rw.eigen()) {
                 info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(kernText(regelwerkVermerk(rw)));
             }
         }
@@ -861,21 +876,23 @@ bool VeranstaltungSeite::frage(const QString &titel, const QString &text, const 
 
 void VeranstaltungSeite::fuelleFassungen()
 {
-    const QString tso = m_tso->currentData().toString(), wdsf = m_wdsf->currentData().toString();
-    m_tso->clear();
-    m_wdsf->clear();
+    std::array<QString, kVerbaende.size()> bisher;
+    for (const Verband verband : kVerbaende) {
+        bisher[static_cast<std::size_t>(verband)] = fassungswahl(verband)->currentData().toString();
+        fassungswahl(verband)->clear();
+    }
     QStringList liste;
     for (const Regelfassung &f : regelfassungen()) {
         const bool eigen = f.herkunft != Regelherkunft::Mitgeliefert;
         QString name = qs(f.name);
         if (eigen)
             name += f.basiertAuf.empty() ? tr(" (eigen)") : tr(" (eigen, Basis %1)").arg(qs(fassungsName(f.verband, f.basiertAuf)));
-        (f.verband == Verband::DTV ? m_tso : m_wdsf)->addItem(name, qs(f.kennung));
+        fassungswahl(f.verband)->addItem(name, qs(f.kennung));
         liste << QStringLiteral("%1 %2 – %3").arg(QLatin1String(verbandKennung(f.verband)), qs(f.name),
                                                   eigen ? tr("eigen") : tr("mitgeliefert"));
     }
-    m_tso->setCurrentIndex(std::max(0, m_tso->findData(tso)));
-    m_wdsf->setCurrentIndex(std::max(0, m_wdsf->findData(wdsf)));
+    for (const Verband verband : kVerbaende)
+        fassungswahl(verband)->setCurrentIndex(std::max(0, fassungswahl(verband)->findData(bisher[static_cast<std::size_t>(verband)])));
     // Lader-Warnungen (unbekannte Zusatzfelder) sichtbar machen statt verwerfen.
     const QStringList warnungen = regelwerkLaderWarnungen();
     if (!warnungen.isEmpty())
@@ -927,26 +944,25 @@ namespace {
 // fiele beim Wechsel der Fassung weg; die Auswahl bietet ihn nicht wieder an.
 bool gespeicherterStandFaelltWeg(const Veranstaltung &v, Verband verband)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const std::string &inhalt = wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt;
-    if (inhalt.empty())
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    if ((v.regelwerk.*feld.inhalt).empty())
         return false;
-    const std::string &summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
-    const Regelwerk *installiert = findeRegelwerk(verband, wdsf ? wdsfFassung(v) : tsoFassung(v));
+    const std::string &summe = v.regelwerk.*feld.pruefsumme;
+    const Regelwerk *installiert = findeRegelwerk(verband, fassungDerVeranstaltung(v, verband));
     return !installiert || installiert->pruefsumme != summe;
 }
 
 void vergesseGespeichertenStand(Veranstaltung &v, Verband verband)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    (wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme).clear();
-    (wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt).clear();
-    (wdsf ? v.regelwerk.wdsfMitgeliefert : v.regelwerk.tsoMitgeliefert) = false;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    (v.regelwerk.*feld.pruefsumme).clear();
+    (v.regelwerk.*feld.inhalt).clear();
+    v.regelwerk.*feld.mitgeliefert = false;
 }
 
 QString standFaelltWegText(const Veranstaltung &v, Verband verband)
 {
-    const std::string kennung = verband == Verband::WDSF ? wdsfFassung(v) : tsoFassung(v);
+    const std::string kennung = fassungDerVeranstaltung(v, verband);
     return VeranstaltungSeite::tr("Der in der Datei gespeicherte Stand von „%1“ weicht von der installierten Fassung ab oder ist nicht "
               "installiert. Er entfällt beim Umstellen und lässt sich danach nicht mehr auswählen.")
         .arg(qs(fassungsName(verband, kennung)));
@@ -957,9 +973,11 @@ QString standFaelltWegText(const Veranstaltung &v, Verband verband)
 void VeranstaltungSeite::fassungGewaehlt()
 {
     Veranstaltung &v = *m_k.v;
-    const std::string tso = ss(m_tso->currentData().toString());
-    const std::string wdsf = ss(m_wdsf->currentData().toString());
-    if (tso == tsoFassung(v) && wdsf == wdsfFassung(v))
+    std::vector<std::pair<Verband, std::string>> neu;
+    for (const Verband verband : verbaendeDerVeranstaltung(v))
+        if (const std::string k = ss(fassungswahl(verband)->currentData().toString()); k != fassungDerVeranstaltung(v, verband))
+            neu.emplace_back(verband, k);
+    if (neu.empty())
         return;
     bool begonnen = false;
     for (const Turnier &t : v.turniere)
@@ -969,22 +987,19 @@ void VeranstaltungSeite::fassungGewaehlt()
         gruende << tr("In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können "
                       "Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, "
                       "wie sie sind.");
-    if (tso != tsoFassung(v) && gespeicherterStandFaelltWeg(v, Verband::DTV))
-        gruende << standFaelltWegText(v, Verband::DTV);
-    if (wdsf != wdsfFassung(v) && gespeicherterStandFaelltWeg(v, Verband::WDSF))
-        gruende << standFaelltWegText(v, Verband::WDSF);
+    for (const auto &[verband, kennung] : neu)
+        if (gespeicherterStandFaelltWeg(v, verband))
+            gruende << standFaelltWegText(v, verband);
     if (!gruende.isEmpty()
         && !frage(tr("Regelwerksfassung umstellen"), gruende.join(QStringLiteral("\n\n")) + tr(" Trotzdem umstellen?"))) {
         zeige(-1);
         return;
     }
     // Neue Wahl: es gilt der angemeldete Stand (Prüfsumme/Inhalt beim Speichern neu).
-    if (tso != tsoFassung(v))
-        vergesseGespeichertenStand(v, Verband::DTV);
-    if (wdsf != wdsfFassung(v))
-        vergesseGespeichertenStand(v, Verband::WDSF);
-    v.regelwerk.tso = tso;
-    v.regelwerk.wdsf = wdsf;
+    for (const auto &[verband, kennung] : neu) {
+        vergesseGespeichertenStand(v, verband);
+        v.regelwerk.*fassungsfelder(verband).kennung = kennung;
+    }
     if (m_k.regelwerkGewechselt)
         m_k.regelwerkGewechselt();
     m_k.geaendert();
@@ -998,13 +1013,12 @@ void VeranstaltungSeite::uebernehme()
     // Datum über eine Fassungsgrenze verschoben: nachfragen, nicht stillschweigend wechseln.
     const std::string neuVon = datumAus(m_von);
     belegeRegelwerkVor(v); // bisherige Fassung festhalten, bevor sich das Datum ändert
-    // Je Verband gleich: TSO und WDSF Competition Rules sind beide an der
-    // Veranstaltung gespeichert und beim Anlegen aus dem Datum bestimmt.
-    for (Verband verband : {Verband::DTV, Verband::WDSF}) {
+    // Je Verband gleich: Die Fassungen sind an der Veranstaltung gespeichert und
+    // beim Anlegen aus dem Datum bestimmt.
+    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
         if (neuVon == v.datumVon || fassungFuerDatum(verband, v.datumVon) == fassungFuerDatum(verband, neuVon))
             continue; // keine Fassungsgrenze überschritten
-        const bool wdsf = verband == Verband::WDSF;
-        const std::string bisher = wdsf ? wdsfFassung(v) : tsoFassung(v);
+        const std::string bisher = fassungDerVeranstaltung(v, verband);
         const std::string neu = fassungFuerDatum(verband, neuVon);
         if (neu.empty() || neu == bisher)
             continue;
@@ -1022,11 +1036,11 @@ void VeranstaltungSeite::uebernehme()
             text += QStringLiteral("\n\n") + standFaelltWegText(v, verband);
         if (betroffen && !frage(tr("Regelwerksfassung"), text))
             continue;
-        (wdsf ? v.regelwerk.wdsf : v.regelwerk.tso) = neu;
+        v.regelwerk.*fassungsfelder(verband).kennung = neu;
         vergesseGespeichertenStand(v, verband); // neue Fassung: Stand beim Speichern neu
         if (m_k.regelwerkGewechselt)
             m_k.regelwerkGewechselt();
-        QComboBox *auswahl = wdsf ? m_wdsf : m_tso;
+        QComboBox *auswahl = fassungswahl(verband);
         const QSignalBlocker b(auswahl);
         auswahl->setCurrentIndex(std::max(0, auswahl->findData(qs(neu))));
     }
@@ -1204,6 +1218,14 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         form->addRow(beschriftung, b);
         return b;
     };
+    m_form = form;
+    m_verband = new QComboBox(allgemein);
+    m_verband->setObjectName(QStringLiteral("turnierVerband"));
+    m_verband->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_verband->addItem(tr("DTV oder WDSF"), false);
+    m_verband->addItem(tr("TAF"), true);
+    connect(m_verband, &QComboBox::activated, this, &TurnierSeite::verbandGewaehlt);
+    form->addRow(tr("Verband"), m_verband);
     m_wettbewerbsart = auswahl(tr("Wettbewerbsart"));
     m_turnierform = auswahl(tr("Turnierform"));
     m_startgruppe = auswahl(tr("Startgruppe"));
@@ -1260,6 +1282,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Fläche"), m_flaeche);
         f.feld(tr("Erwartete Paare"), m_erwartet);
         f.gruppe(tr("Wettbewerb"));
+        f.feld(tr("Verband"), m_verband);
         f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
         f.feld(tr("Turnierform"), m_turnierform);
         f.feld(tr("Startgruppe"), m_startgruppe);
@@ -1339,6 +1362,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         rollenForm->addRow(beschriftung, b);
         return b;
     };
+    m_rollenForm = rollenForm;
     m_turnierleiter = rolle(tr("Turnierleiter"));
     m_beisitzer = rolle(tr("Beisitzer"));
     auto mehrere = [this, rollenSeite, rollenForm](const QString &beschriftung, std::vector<int> Rollen::*feld) {
@@ -1438,11 +1462,74 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     });
 }
 
+const Regelwerk *TurnierSeite::regelwerk() const
+{
+    const Turnier *t = turnier();
+    return t && verbandDesTurniers(*t) == Verband::TAF ? &regelnDerVeranstaltung(*m_k.v, Verband::TAF) : m_k.regelwerk;
+}
+
 const Wettbewerbsart *TurnierSeite::wettbewerbsart() const
 {
     const Turnier *t = turnier();
-    return t && m_k.regelwerk ? m_k.regelwerk->wettbewerbsart(t->wettbewerbsart) : nullptr;
+    const Regelwerk *r = regelwerk();
+    return t && r ? r->wettbewerbsart(t->wettbewerbsart) : nullptr;
 }
+
+// Zur Wahl steht der TAF erst, wenn ein Regelwerk dafür geladen ist.
+void TurnierSeite::zeigeVerband()
+{
+    const Turnier *t = turnier();
+    if (!t)
+        return;
+    const bool taf = verbandDesTurniers(*t) == Verband::TAF;
+    const auto fassungen = regelfassungen();
+    const bool geladen = std::any_of(fassungen.begin(), fassungen.end(), [](const Regelfassung &f) { return f.verband == Verband::TAF; });
+    const std::string hindernis = verbandswechselHindernis(*t);
+    {
+        const QSignalBlocker b(m_verband);
+        m_verband->setCurrentIndex(m_verband->findData(taf));
+    }
+    m_verband->setEnabled(hindernis.empty() && (geladen || taf));
+    m_verband->setToolTip(hindernis.empty() ? tr("Bei „DTV oder WDSF“ entscheidet die Turnierform bzw. die Zulassung. TAF-Turniere werden nie an die ESV oder "
+                                                 "die WDSF gemeldet.")
+                                            : kernText(hindernis));
+    const auto beschrifte = [](QFormLayout *form, QWidget *feld, const QString &text) {
+        if (auto *l = qobject_cast<QLabel *>(form->labelForField(feld)))
+            l->setText(text);
+    };
+    m_form->setRowVisible(m_verband, geladen || taf);
+    m_form->setRowVisible(m_nummer, !taf); // Schlüssel der ESV bzw. der WDSF
+    m_form->setRowVisible(m_wdsfNummer, !taf);
+    m_nummer->setEnabled(!taf);
+    m_wdsfNummer->setEnabled(!taf);
+    beschrifte(m_form, m_wettbewerbsart, taf ? tr("Disziplin") : tr("Wettbewerbsart"));
+    beschrifte(m_form, m_startgruppe, taf ? tr("Altersklasse") : tr("Startgruppe"));
+    beschrifte(m_rollenForm, m_turnierleiter, kernText(leiterbezeichnung(*t)));
+    // Ein eingetragener Beisitzer bleibt sichtbar, damit er sich austragen lässt.
+    const bool beisitzer = !taf || !t->rollen.beisitzerIds.empty();
+    m_rollenForm->setRowVisible(m_beisitzer, beisitzer);
+    m_beisitzer->setEnabled(beisitzer);
+}
+
+void TurnierSeite::verbandGewaehlt()
+{
+    Turnier *t = turnier();
+    if (m_fuellt || !t)
+        return;
+    const bool taf = m_verband->currentData().toBool();
+    if (taf == (verbandDesTurniers(*t) == Verband::TAF))
+        return;
+    if (!wechsleVerband(*m_k.v, *t, taf)) {
+        const std::string grund = verbandswechselHindernis(*t);
+        Systemmeldung::information(this, tr("Verband"), grund.empty() ? tr("Es ist kein Regelwerk des TAF geladen.") : kernText(grund));
+        zeigeVerband();
+        return;
+    }
+    zeige(m_turnier);
+    m_k.geaendert();
+}
+
+QString TurnierSeite::wertungsrichterWarnung() const { return m_wrWarnung->text(); }
 
 void TurnierSeite::zeige(int index)
 {
@@ -1486,6 +1573,7 @@ void TurnierSeite::zeige(int index)
     m_flaeche->setCurrentIndex(std::max(0, m_flaeche->findData(t->flaecheId)));
     m_erwartet->setText(t->erwartetePaare > 0 ? QString::number(t->erwartetePaare) : QString());
     m_fuellt = false;
+    zeigeVerband();
     fuelleAuswahl();
     fuelleTaenze();
     fuelleWertungsrichter();
@@ -1554,8 +1642,8 @@ void TurnierSeite::fuelleAuswahl()
         return;
     m_fuellt = true;
     QList<QPair<QString, QString>> arten;
-    if (m_k.regelwerk)
-        for (const auto &w : m_k.regelwerk->wettbewerbsarten)
+    if (const Regelwerk *r = regelwerk())
+        for (const auto &w : r->wettbewerbsarten)
             arten.append({qs(w.name), anzeigeWettbewerbsart(w.name)});
     setzeListe(m_wettbewerbsart, arten, qs(t->wettbewerbsart));
 
@@ -1592,23 +1680,8 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         // Andere Wettbewerbsart, andere Listen: Was es dort nicht gibt, bekommt den
         // ersten Wert der Art (Formation: Liga statt Startklasse, „Vortrag“ statt
         // Tänze). Sind schon Runden angelegt, bleibt alles stehen.
-        if (const Wettbewerbsart *wa = wettbewerbsart(); wa && t->runden.empty()) {
-            auto passe = [](std::string &feld, const std::vector<std::string> &liste) {
-                if (std::find(liste.begin(), liste.end(), feld) == liste.end())
-                    feld = liste.empty() ? std::string() : liste.front();
-            };
-            std::vector<std::string> formen, arten;
-            for (const auto &x : wa->turnierformen)
-                formen.push_back(x.kuerzel);
-            for (const auto &x : wa->turnierarten)
-                arten.push_back(x.name);
-            passe(t->turnierform, formen);
-            passe(t->startgruppe, wa->startgruppen);
-            passe(t->startklasse, wa->startklassen);
-            passe(t->turnierart, arten);
-            if (wa->turnierart(t->turnierart))
-                belegeTaenzeVor(*t, *wa);
-        }
+        if (const Wettbewerbsart *wa = wettbewerbsart(); wa && t->runden.empty())
+            passeAnWettbewerbsart(*t, *wa);
     } else if (box == m_turnierform) {
         t->turnierform = wert;
     } else if (box == m_startgruppe) {
@@ -1871,8 +1944,9 @@ void TurnierSeite::pruefeWertungsrichter()
             if (f.kuerzel == t->turnierform) {
                 minimum = f.wertungsrichterMin;
                 form = qs(f.name);
-                zahl = pruefeWertungsrichterzahl(static_cast<int>(t->wertungsrichterIds.size()), f.wertungsrichterZulaessig,
-                                                 f.wertungsrichterGenehmigungMoeglich, f.name, regelnDesTurniers(*m_k.v, *t));
+                if (verbandDesTurniers(*t) != Verband::TAF) // dort nur ein Hinweis (kern/ablauf.cpp)
+                    zahl = pruefeWertungsrichterzahl(static_cast<int>(t->wertungsrichterIds.size()), f.wertungsrichterZulaessig,
+                                                     f.wertungsrichterGenehmigungMoeglich, f.name, regelnDesTurniers(*m_k.v, *t));
             }
     const int n = static_cast<int>(t->wertungsrichterIds.size());
     m_wrZaehler->setText(tr("<b>%1</b> von %2 Wertungsrichtern der Veranstaltung zugeteilt")
@@ -2000,14 +2074,14 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
                                const std::string &jetzt,
                                const std::function<QString(const QString &, const QString &)> &abfrage)
 {
-    const auto hinweise = pruefeLeitungswechsel(t.rollen, neu, turnierHatBegonnen(t));
+    const auto hinweise = pruefeLeitungswechsel(t.rollen, neu, turnierHatBegonnen(t), verbandDesTurniers(t));
     if (hinweise.empty())
         return true;
     QStringList texte;
     for (const auto &h : hinweise)
         texte << kernText(h.text);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
-    const bool d22 = t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds; // D 2.2 nennt die Chairperson nicht
+    const bool d22 = verbandDesTurniers(t) != Verband::TAF && (t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds); // D 2.2 nennt die Chairperson nicht
     const QString frage = texte.join(QLatin1Char('\n'))
                           + (d22 ? QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:")
                                  : QObject::tr("\n\nBegründung für den Turnierbericht:"));
@@ -2029,7 +2103,9 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     };
     std::string text;
     if (t.rollen.turnierleiterId != neu.turnierleiterId)
-        text += satz("Turnierleiter gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId));
+        text += verbandDesTurniers(t) == Verband::TAF
+                    ? satz("Supervisor gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId))
+                    : satz("Turnierleiter gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId));
     const int bAlt = t.rollen.beisitzerIds.empty() ? 0 : t.rollen.beisitzerIds.front();
     const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
     if (t.rollen.beisitzerIds != neu.beisitzerIds)

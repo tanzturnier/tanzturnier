@@ -173,7 +173,7 @@ std::shared_ptr<const Videovorlage> videosatz(const QString &kennung)
 
 QString vorgeschlagenerVideosatz(const Turnier &t)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return QStringLiteral("satz:dtv");
     const std::string &f = t.turnierform;
     const QStringList worte = QString::fromStdString(f + ' ' + t.titel + ' ' + t.startgruppe).toUpper().split(QLatin1Char(' '), Qt::SkipEmptyParts);

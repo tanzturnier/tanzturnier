@@ -1527,7 +1527,6 @@ QWidget *AblaufSeite::baueQualifikation()
     auto *form = new QFormLayout;
     m_schnittWahl = new QComboBox(w);
     m_begruendung = new QLineEdit(w);
-    m_begruendung->setPlaceholderText(tr("Begründung des Turnierleiters (für den Turnierbericht)"));
     m_schnittInfo = new QLabel(w);
     m_schnittInfo->setObjectName(QStringLiteral("hinweis"));
     m_schnittInfo->setWordWrap(true);
@@ -2073,6 +2072,8 @@ Ablaufkontext AblaufSeite::kontext() const { return kontextFuer(*m_k.v, turnier(
 Ablaufkontext AblaufSeite::kontextFuer(const Veranstaltung &v, const Turnier *t, const Regelwerk *regelwerk)
 {
     Ablaufkontext k;
+    if (t && verbandDesTurniers(*t) == Verband::TAF)
+        regelwerk = &regelnDerVeranstaltung(v, Verband::TAF); // `regelwerk` ist das des DTV
     if (t && regelwerk)
         if (const Wettbewerbsart *w = regelwerk->wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)) {
             k.wettbewerbsart = w;
@@ -2494,8 +2495,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_kombiOeffnen->setVisible(s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
-    m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && verbandDesTurniers(*t) != Verband::WDSF
-                                 && !istBreitensportwettbewerb(*t));
+    m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
     m_extern->setVisible(ermittlung && istAuswahlrunde(*r) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
     m_rueckzug->setVisible(ermittlung);
@@ -2503,7 +2503,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_ausfallPaar->setVisible(wertung);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
-    m_schritt->setVisible(wertung && verbandDesTurniers(*t) != Verband::WDSF); // Regel der TSO
+    m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
     // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
     m_trick->setVisible((s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin || ermittlung || wertung)
                         && trickregel(*t, regelnDesTurniers(*m_k.v, *t)));
@@ -3092,6 +3092,10 @@ void AblaufSeite::fuellePruefung()
         }
         if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_chair)))
             text->setText(wdsf ? tr("Chairperson") : tr("Chairperson (freiwillig)"));
+        if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_tl)))
+            text->setText(kernText(leiterbezeichnung(*t)));
+        // Ein eingetragener Beisitzer bleibt sichtbar, damit er sich austragen lässt.
+        m_pruefForm->setRowVisible(m_beisitzer, verbandDesTurniers(*t) != Verband::TAF || !t->rollen.beisitzerIds.empty());
     }
     for (QComboBox *c : {m_tl, m_beisitzer, m_chair}) {
         c->clear();
@@ -3797,7 +3801,8 @@ void AblaufSeite::fuelleRundenermittlung()
         eingabe(tr("Einzelkreuze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
         eingabe(tr("Einzelkreuze nach jedem Tanz"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
         // WDSF-Turniere: nur Einzelwertungen (Zertifizierung 2.6); eine schon so eingestellte Runde zeigt ihre Art weiter.
-        if (verbandDesTurniers(*t) != Verband::WDSF || r->eingabeart == Eingabeart::Kreuzsumme) {
+        const bool nurEinzelwertungen = verbandDesTurniers(*t) == Verband::WDSF;
+        if (!nurEinzelwertungen || r->eingabeart == Eingabeart::Kreuzsumme) {
             eingabe(tr("Kreuzsummen je Wertungsrichter nach der Runde"), Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
             eingabe(starterText(*m_k.v, *t, tr("Kreuzsumme je Paar")), Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
         }
@@ -3889,8 +3894,8 @@ void AblaufSeite::fuelleRundenermittlung()
                                            "WDSF niemand nach.")
                                       : tr("Aus der vorigen Runde kann niemand mehr nachrücken."));
     else
-        m_nachruecken->setToolTip(standard ? tr("Tritt ein qualifiziertes Paar nicht an, bietet das Programm das nächstplatzierte "
-                                            "ausgeschiedene Paar an; der Turnierleiter entscheidet.")
+        m_nachruecken->setToolTip(standard ? regelText(*m_k.v, *t, tr("Tritt ein qualifiziertes Paar nicht an, bietet das Programm das nächstplatzierte "
+                                            "ausgeschiedene Paar an; der Turnierleiter entscheidet."))
                                        : starterText(*m_k.v, *t, tr("Treten qualifizierte Paare nicht an, bietet das Programm "
                                                                     "die nächstplatzierten ausgeschiedenen Paare an; der "
                                                                     "Turnierleiter entscheidet.")));
@@ -4370,7 +4375,7 @@ void AblaufSeite::rueckzugDialog()
         return;
     const auto kandidaten = nachrueckKandidaten(*t, t->ablauf.runde);
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Mehrere Gleichplatzierte entscheidet „Nachrücken“.
-    const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF;
+    const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF; // nur WDSF
     QDialog d(this);
     d.setObjectName(QStringLiteral("rueckzugDialog"));
     d.setWindowTitle(starterText(*m_k.v, *t, tr("Paar zieht zurück")));
@@ -4411,7 +4416,7 @@ void AblaufSeite::rueckzugDialog()
                                        return l.join(QStringLiteral(", "));
                                    }(), m_nachruecken->text()), &d);
     mehrere->setWordWrap(true);
-    mehrere->setVisible(kandidaten.size() > 1 && verbandDesTurniers(*t) != Verband::WDSF);
+    mehrere->setVisible(kandidaten.size() > 1 && verbandDesTurniers(*t) != Verband::WDSF); // nur WDSF
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
     direktHinweis(form, d);
     form->addRow(QString(), entsch);
@@ -4544,7 +4549,8 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
     std::string liste;
     for (int n : nummern)
         liste += (liste.empty() ? "" : ", ") + std::to_string(n);
-    vermerke(*t, jetzt(), "Nachrücken", satz("Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde)));
+    vermerke(*t, jetzt(), "Nachrücken", verbandDesTurniers(*t) == Verband::TAF ? satz("Der Supervisor lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde))
+                                                                                    : satz("Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde)));
     geaendert();
     fuelleSchritt();
     aktualisiereStatus();
@@ -5879,7 +5885,7 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
 bool AblaufSeite::schrittkontrolleFreigegeben() const
 {
     const Turnier *t = const_cast<AblaufSeite *>(this)->turnier();
-    if (!t || t->runden.empty() || verbandDesTurniers(*t) == Verband::WDSF) // Regel der TSO (F I 10)
+    if (!t || t->runden.empty() || verbandDesTurniers(*t) != Verband::DTV) // Regel der TSO (F I 10)
         return false;
     const Runde &erste = t->runden.front();
     return schrittkontrolleMoeglich(static_cast<int>(erste.startnummern.size()), istGeneralLook(erste));
@@ -7020,9 +7026,9 @@ void AblaufSeite::fuelleQualifikation()
         if (folgtHoffnung)
             eintrag = tr("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
         else if (direkt > 0)
-            eintrag = tr("%1 Aufsteiger + %2 direkt = %3 → %4 (%5)").arg(beste->paare).arg(direkt).arg(beste->paare + direkt).arg(ziel, zulaessigkeitText(beste->zulaessigkeit));
+            eintrag = tr("%1 Aufsteiger + %2 direkt = %3 → %4 (%5)").arg(beste->paare).arg(direkt).arg(beste->paare + direkt).arg(ziel, regelsatz(zulaessigkeitText(beste->zulaessigkeit)));
         else
-            eintrag = starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)")).arg(beste->paare).arg(ziel, zulaessigkeitText(beste->zulaessigkeit));
+            eintrag = starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)")).arg(beste->paare).arg(ziel, regelsatz(zulaessigkeitText(beste->zulaessigkeit)));
         m_schnittWahl->addItem(eintrag, beste->paare);
         m_schnittWahl->setItemData(m_schnittWahl->count() - 1, regelsatz(beste->begruendung), Qt::ToolTipRole);
     }
@@ -7036,6 +7042,7 @@ void AblaufSeite::fuelleQualifikation()
     m_hoffnungWeg->setVisible(folgtHoffnung);
     m_hoffnungWeg->setEnabled(!m_nurAnsicht);
     m_begruendung->setText(qs(r->schnittBegruendung));
+    m_begruendung->setPlaceholderText(regelsatz(tr("Begründung des Turnierleiters (für den Turnierbericht)")));
     // Nur, wo eine Begründung verlangt oder schon eingetragen ist.
     const bool begruenden = schnittBrauchtBegruendung(a, r->schnitt) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
     m_begruendung->setVisible(begruenden);
@@ -7133,7 +7140,7 @@ void AblaufSeite::fuelleEnde()
     // „Wertungszettel bereitgelegt“: offen steht der Punkt mit Knopf in der Liste; der Haken
     // erscheint erst gesetzt (zum Zurücknehmen), sonst stünde dasselbe zweimal da.
     m_eingesandt->setVisible(t->ablauf.zettelZurEinsendung);
-    const bool ohneEsv = verbandDesTurniers(*t) == Verband::WDSF || istBreitensportwettbewerb(*t); // auch keine TSO D 7.2
+    const bool ohneEsv = !meldetAnEsv(*t); // auch keine TSO D 7.2
     m_papierhaft->setVisible(!ohneEsv || t->ablauf.papierhaft);
     m_eingesandt->setChecked(t->ablauf.zettelZurEinsendung);
     m_genehmigt->setChecked(t->ablauf.abweichungGenehmigt);

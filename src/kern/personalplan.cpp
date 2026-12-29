@@ -119,6 +119,11 @@ Lizenzbedarf lizenzbedarf(const Veranstaltung &v, const Turnier &t)
         b.text = satz("WDSF-Lizenz als Wertungsrichter");
         return b;
     }
+    if (verbandDesTurniers(t) == Verband::TAF) { // Lizenzbuch des TAF (F.2.8.16); das Programm kennt es nicht
+        b.bereich = Bereich::Taf;
+        b.text = satz("TAF-Lizenz als Wertungsrichter");
+        return b;
+    }
     b.nominierung = vomDtvVergeben(t.turnierform);
     b.meisterschaft = b.nominierung && t.turnierform != "RLT";
     if (istJmc(t)) {
@@ -464,6 +469,11 @@ void Personalplan::pruefeLizenz(Eignung &e, const Turnier &t, Planrolle r, const
             dazu(Stufe::Klaeren, satz("WDSF-Lizenz nicht geprüft: kein gültiger Bestand der WDSF auf diesem Rechner"));
         return;
     }
+    if (verbandDesTurniers(t) == Verband::TAF) { // Lizenzen des DTV sagen nichts, die des TAF kennt das Programm nicht
+        if (r == Planrolle::Wertungsrichter)
+            dazu(Stufe::Klaeren, satz("TAF-Lizenz nicht geprüft: Das Programm kennt sie nicht"));
+        return;
+    }
     const int soll = jahr(t.datum);
     const bool auslaender = !p.verein.nation.empty() && p.verein.nation != "GER" && p.verein.nation != "DEU" && p.verein.nation != "Deutschland";
     if (p.dtvId.empty()) {
@@ -600,7 +610,7 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
         dazu(Stufe::Nein, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)"));
     else if (leitet)
         dazu(Stufe::Klaeren, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe in der Turnierleitung"));
-    if (!p.richter || verbandDesTurniers(t) == Verband::WDSF)
+    if (!p.richter || verbandDesTurniers(t) != Verband::DTV) // ab hier TSO
         return;
 
     const bool breitensport = istBreitensportwettbewerb(t); // die TSO gilt dort nicht (Anhang 8 I.1): nur Hinweise
@@ -690,7 +700,8 @@ Personalplan::Besetzung Personalplan::besetzung(const Turnier &t) const
     Besetzung b;
     b.soll = besetzungssoll(m_v, t);
     b.ist = static_cast<int>(t.wertungsrichterIds.size());
-    b.ohneLeitung = verbandDesTurniers(t) == Verband::WDSF ? !t.rollen.chairmanId : !t.rollen.turnierleiterId || t.rollen.beisitzerIds.empty();
+    b.ohneLeitung = verbandDesTurniers(t) == Verband::WDSF ? !t.rollen.chairmanId
+                                                           : !t.rollen.turnierleiterId || (beisitzerVorgesehen(t) && t.rollen.beisitzerIds.empty());
     for (const Planrolle r : kRollen)
         for (int id : eingeteilte(t, r)) {
             const Stufe s = pruefe(t, r, id).stufe();

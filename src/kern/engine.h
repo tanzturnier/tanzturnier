@@ -208,7 +208,10 @@ struct Starterbezeichnung {
     // Nur „Paare/Paaren“ ersetzen: für fertige Sätze des Kerns, in denen die
     // Einzahl mit Artikel stehen kann („das Paar“).
     bool nurMehrzahl = false;
-    bool standard() const { return einzahl == "Paar" && mehrzahl == "Paare" && fundstellenErsatz.empty(); }
+    // Turnier des TAF: feste Sätze verlieren die Fundstellen der TSO, „Turnierleiter“ heißt „Supervisor“.
+    bool taf = false;
+    bool eigeneWoerter() const { return einzahl != "Paar" || mehrzahl != "Paare" || !fundstellenErsatz.empty(); }
+    bool standard() const { return !eigeneWoerter() && !taf; }
 };
 // Aus der Regeldatei; Formationen heißen auch dann so, wenn die Fassung sie nicht kennt.
 Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln);
@@ -221,6 +224,9 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
 // „ein Formation“); Texte mit Artikel brauchen eigene Fassungen.
 // Zuvor treten die Fundstellen der Art an die Stelle der festen (fundstellenErsatz).
 std::string mitStarterbezeichnung(const std::string &text, const Starterbezeichnung &b, bool englisch);
+// Satz ohne Fundstellen der TSO und mit „Supervisor“ (Starterbezeichnung::taf). Klammern
+// mit einem Platzhalter (%1) bleiben stehen, sonst passten die Werte nicht mehr.
+std::string ohneTso(const std::string &text);
 std::string mitFundstellen(const std::string &text, const std::vector<std::pair<std::string, std::string>> &ersatz);
 
 // Phase der Runde im Ablauf: Runde::phase, sonst die Ableitung (phaseDerRunde).

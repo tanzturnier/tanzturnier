@@ -120,6 +120,8 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
 
 QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &t)
 {
+    if (verbandDesTurniers(t) == Verband::TAF)
+        return {tx("Supervisor: ") + person(v, t.rollen.turnierleiterId)};
     QStringList u{tx("Turnierleiter: ") + person(v, t.rollen.turnierleiterId)};
     if (verbandDesTurniers(t) == Verband::WDSF) {
         if (!t.rollen.turnierleiterId)
@@ -140,7 +142,7 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
 void druckintern::setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
 {
     const QStringList namen = unterschriftenTurnierleitung(v, t);
-    if (t.ablauf.papierhaft || verbandDesTurniers(t) == Verband::WDSF) // WDSF: keine ESV, also zum Unterschreiben
+    if (t.ablauf.papierhaft || verbandDesTurniers(t) != Verband::DTV) // WDSF und TAF: keine ESV, also zum Unterschreiben
         a.unterschriften = namen;
     else
         a.hinweise << namen.join(QStringLiteral(" · "))
@@ -157,14 +159,17 @@ QList<Abschnitt> druckintern::eingesetzteAbschnitte(const Veranstaltung &v, cons
         if (!getanzteRunden(t, m.startnummer).empty())
             ms.push_back(&m);
     std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
-    const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
+    const Verband verband = verbandDesTurniers(t);
+    const bool wdsf = verband == Verband::WDSF, mitNummer = verband != Verband::TAF; // TAF: weder DTV-ID noch MIN
     for (const Meldung *m : ms) {
         const Starter *s = findeStarter(v, m->starterId);
         if (!s)
             continue;
         Abschnitt a;
         a.ueberschrift = tx("Eingesetzte Aktive: Nr. %1 %2").arg(QString::number(m->startnummer), paar(*s));
-        a.spalten = {{tx("Name"), 4}, {wdsf ? tx("MIN") : tx("DTV-ID"), 2}, {tx("Runden"), 4}};
+        a.spalten = {{tx("Name"), 4}, {tx("Runden"), 4}};
+        if (mitNummer)
+            a.spalten.insert(1, {wdsf ? tx("MIN") : tx("DTV-ID"), 2});
         const auto getanzt = getanzteRunden(t, m->startnummer);
         QStringList ohne;
         for (int i : getanzt)
@@ -174,8 +179,9 @@ QList<Abschnitt> druckintern::eingesetzteAbschnitte(const Veranstaltung &v, cons
             QStringList runden;
             for (int i : e.runden)
                 runden << rundeName(t, i);
-            a.zeilen.append({{q(aktiverText(*e.aktiver)), q(wdsf ? e.aktiver->person.wdsfId : e.aktiver->person.dtvId),
-                              e.runden.size() == getanzt.size() ? tx("alle") : runden.join(QStringLiteral(", "))}});
+            a.zeilen.append({{q(aktiverText(*e.aktiver)), e.runden.size() == getanzt.size() ? tx("alle") : runden.join(QStringLiteral(", "))}});
+            if (mitNummer)
+                a.zeilen.last().zellen.insert(1, q(wdsf ? e.aktiver->person.wdsfId : e.aktiver->person.dtvId));
         }
         if (!ohne.isEmpty())
             a.hinweise << tx("Aktive nicht erfasst: %1").arg(ohne.join(QStringLiteral(", ")));
@@ -216,16 +222,18 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         {tx("Beginn / Ende"), zeit(t.ablauf.beginn) + QStringLiteral(" / ") + zeit(t.ablauf.ende)},
         {tx("Veranstalter"), v.veranstalter.name.empty() ? QStringLiteral("–") : q(v.veranstalter.name)},
         {tx("Ausrichter"), v.ausrichter.name.empty() ? QStringLiteral("–") : q(v.ausrichter.name)},
-        {tx("Turnierleiter"), person(v, t.rollen.turnierleiterId)},
+        {tx(q(leiterbezeichnung(t))), person(v, t.rollen.turnierleiterId)},
         {tx("Beisitzer"), t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front())},
         {tx("Zuschauer"), t.ablauf.zuschauer > 0 ? QString::number(t.ablauf.zuschauer) : QStringLiteral("–")},
         {tx("Paare gemeldet"), tx("%1 (davon %2 nachgemeldet), %3 abgemeldet").arg(gemeldet).arg(nach).arg(abgemeldet)},
         {tx("Paare angetreten"), QString::number(angetreten)},
         {tx("Nicht angetreten"), tx("%1 entschuldigt, %2 unentschuldigt").arg(entsch).arg(unentsch)},
     };
+    if (verbandDesTurniers(t) == Verband::TAF) // weder Beisitzer noch Turniernummer der ESV
+        allg.removeIf([](const QStringList &z) { return z.front() == tx("Beisitzer") || z.front() == tx("Turniernummer"); });
     // C 16.3.3: ggf. Chairperson (nur wenn eingesetzt).
     if (t.rollen.chairmanId && findeFunktionaer(v, t.rollen.chairmanId))
-        allg.insert(9, {tx("Chairperson"), person(v, t.rollen.chairmanId)});
+        allg.insert(verbandDesTurniers(t) == Verband::TAF ? 8 : 9, {tx("Chairperson"), person(v, t.rollen.chairmanId)});
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
         allg.append({tx("Zustand"), tx("Turnier fällt aus")});
     d.abschnitte << angaben(tx("Allgemeine Angaben"), allg);
@@ -569,7 +577,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
             a.kopfzeilen << tx("dazu %1 direkt Qualifizierte").arg(direkt);
         if (!r.schnittBegruendung.empty())
-            a.kopfzeilen << tx("Begründung des Turnierleiters: ") + q(r.schnittBegruendung);
+            a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
                      {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 3}};
         std::vector<std::size_t> idx(r.startnummern.size());
@@ -643,7 +651,7 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
         titel.kopfzeilen << tx("in %1.").arg(ort);
     const QString titelText = t.titel.empty() ? q(v.titel) : bezeichnung(q(t.titel));
     titel.kopfzeilen << (t.uhrzeit.empty() ? titelText : q(t.uhrzeit) + QStringLiteral("  ") + titelText);
-    if (!t.turnierNummer.empty())
+    if (verbandDesTurniers(t) != Verband::TAF && !t.turnierNummer.empty())
         titel.kopfzeilen << tx("Turniernummer ") + q(t.turnierNummer);
     d.abschnitte << titel;
 
@@ -663,8 +671,8 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
         leitung.zeilen.append({{rolle, f ? q(verbandsnummer(*f, t)) : QString(), f ? q(f->name) : QStringLiteral("–"),
                                 f ? q(f->verein.name) : QString(), f ? q(f->verein.ltv) : QString()}});
     };
-    funktionaer(tx("Turnierleiter:"), t.rollen.turnierleiterId);
-    if (t.rollen.beisitzerIds.empty())
+    funktionaer(verbandDesTurniers(t) == Verband::TAF ? tx("Supervisor:") : tx("Turnierleiter:"), t.rollen.turnierleiterId);
+    if (t.rollen.beisitzerIds.empty() && verbandDesTurniers(t) != Verband::TAF)
         funktionaer(tx("Beisitzer:"), 0);
     for (int id : t.rollen.beisitzerIds)
         funktionaer(tx("Beisitzer:"), id);

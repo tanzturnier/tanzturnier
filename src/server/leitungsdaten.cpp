@@ -680,7 +680,7 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
             if (!n.isEmpty())
                 rollen.append(QJsonObject{{"aufgabe", QString::fromUtf8(was)}, {"name", n}});
         };
-        rolle(SATZTEXT("Turnierleiter"), t.rollen.turnierleiterId);
+        rolle(leiterbezeichnung(t).c_str(), t.rollen.turnierleiterId);
         for (int id : t.rollen.beisitzerIds)
             rolle(SATZTEXT("Beisitzer"), id);
         for (int id : t.rollen.protokollIds)

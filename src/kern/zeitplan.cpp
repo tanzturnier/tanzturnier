@@ -386,7 +386,7 @@ std::string planrundenName(const std::string &kennung, bool generalLook)
 
 std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook)
 {
-    if (generalLook || !kennung.starts_with("zwischenrunde-") || verbandDesTurniers(t) != Verband::WDSF)
+    if (generalLook || !kennung.starts_with("zwischenrunde-") || verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return planrundenName(kennung, generalLook);
     const auto runden = planrunden(v, t);
     const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.kennung == kennung; });

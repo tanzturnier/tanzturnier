@@ -284,7 +284,7 @@ void WdsfLizenzDialog::suche()
 
 void warneDjLizenz(QWidget *eltern, const Veranstaltung &v, const Turnier &t, const Rollen &vorher, const QString &datei)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return;
     // Kleine Veranstaltung nur mit den neuen DJs: So gilt dieselbe Prüfung wie im Dialog.
     Turnier probe;

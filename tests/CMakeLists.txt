@@ -108,6 +108,9 @@ tz_test(tst_jmc daten)
 # Hoffnungsrunde als Baustein (Phase::hoffnungsrunde, aufsteiger@1): Ablauf, Speichern, Korrektur, Ausgaben
 tz_test(tst_hoffnungsrunde druck htmlexport server)
 target_compile_definitions(tst_hoffnungsrunde PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Verband TAF: Zuordnung, Dateiformat, Sendesperre ESV/WDSF, Texte ohne TSO; dazu die Schreibweise „nicht WDSF“
+tz_test(tst_taf druck htmlexport server esv wdsf)
+target_compile_definitions(tst_taf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
 # Ligatabelle (kern/ligatabelle.h): TSO I 23.1, Zuordnung über Dateien, Speichern
 tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
@@ -151,6 +154,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=hoffnungsrunde;TANZTURNIER_KEIN_NETZ=1")
+    # Verband TAF: Wahl am Turnier, Masken, geführter Ablauf bis zum Ergebnis, nichts zu melden.
+    add_test(NAME taf_ablauf COMMAND tanzturnier --selbsttest)
+    set_tests_properties(taf_ablauf PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=taf;TANZTURNIER_KEIN_NETZ=1;TANZTURNIER_REGELWERKE=${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/taf")
     foreach(teil bild takt omt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120

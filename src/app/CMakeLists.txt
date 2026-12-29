@@ -77,6 +77,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.cpp
     ligaselbsttest.cpp
     hoffnungsrundenselbsttest.cpp
+    tafselbsttest.cpp
     turnierfenster.h
     turnierfenster.cpp
     druckdialog.h

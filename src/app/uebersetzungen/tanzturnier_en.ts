@@ -6934,6 +6934,110 @@ Chairperson’s password:</translation>
         <source>.direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst</source>
         <translation>.direktWeiter: start number %1 dances the re-dance itself</translation>
     </message>
+    <message>
+        <source>Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.</source>
+        <translation>The competition is combined with another one. Please undo the combination first.</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter, vorgesehen sind %2. Über weniger entscheidet TAF (H.11).</source>
+        <translation>Only %1 adjudicators, %2 are intended. TAF decides on fewer (H.11).</translation>
+    </message>
+    <message>
+        <source>Wer einen Ersatzwertungsrichter einsetzt, regelt das TAF-Reglement nicht. Bitte mit dem Supervisor klären; die Entscheidung steht mit Begründung im Turnierbericht.</source>
+        <translation>The TAF rules do not say who appoints a replacement adjudicator. Please settle this with the supervisor; the decision goes into the competition report with a reason.</translation>
+    </message>
+    <message>
+        <source>Unterschrift des Supervisors unter den Turnierunterlagen fehlt</source>
+        <translation>Signature of the supervisor on the competition documents is missing</translation>
+    </message>
+    <message>
+        <source>ausgewertet mit Regeldatei %1</source>
+        <translation>evaluated with rules file %1</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Supervisor.</source>
+        <translation>No supervisor in %1 of %2 competitions.</translation>
+    </message>
+    <message>
+        <source>Der Supervisor lässt Nr. %1 in die %2 nachrücken.</source>
+        <translation>The supervisor lets no. %1 move up to the %2.</translation>
+    </message>
+    <message>
+        <source>Supervisor</source>
+        <translation>Supervisor</translation>
+    </message>
+    <message>
+        <source>Feld turniere[%1].verband: unbekannter Verband „%2“</source>
+        <translation>Field turniere[%1].verband: unknown association “%2”</translation>
+    </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die ESV des DTV gemeldet.</source>
+        <translation>TAF competition: it is not reported to the ESV of the DTV.</translation>
+    </message>
+    <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1); vorgesehen ist eine ungerade (TAF-Reglement H.11)</source>
+        <translation>Even number of adjudicators (%1); an odd number is intended (TAF rules H.11)</translation>
+    </message>
+    <message>
+        <source>Kein Supervisor benannt.</source>
+        <translation>No supervisor named.</translation>
+    </message>
+    <message>
+        <source>Das Turnier kommt aus der ESV des DTV; der Verband steht fest.</source>
+        <translation>The competition comes from the ESV of the DTV; the association is fixed.</translation>
+    </message>
+    <message>
+        <source>Es gibt keine Daten zu senden.</source>
+        <translation>There is no data to send.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Turnier läuft nach TAF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).</source>
+        <translation>At least one competition runs under TAF rules; the calculated combination is a rule of the TSO (%1).</translation>
+    </message>
+    <message>
+        <source>Supervisor nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt</source>
+        <translation>Supervisor changed after the start of the competition – the change is noted in the competition report</translation>
+    </message>
+    <message>
+        <source>Regeldatei des TAF nicht geladen</source>
+        <translation>TAF rules file not loaded</translation>
+    </message>
+    <message>
+        <source>Unterlagen vom Supervisor unterschrieben</source>
+        <translation>Documents signed by the supervisor</translation>
+    </message>
+    <message>
+        <source>TAF-Lizenz nicht geprüft: Das Programm kennt sie nicht</source>
+        <translation>TAF licence not checked: the program does not know it</translation>
+    </message>
+    <message>
+        <source>Supervisor nicht benannt</source>
+        <translation>Supervisor not named</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter, Tänze und Supervisor sind festgelegt</source>
+        <translation>Adjudicators, dances and supervisor are set</translation>
+    </message>
+    <message>
+        <source>Supervisor benannt</source>
+        <translation>Supervisor named</translation>
+    </message>
+    <message>
+        <source>Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.</source>
+        <translation>The association can no longer be changed: rounds have already been set up.</translation>
+    </message>
+    <message>
+        <source>Entscheidungen des Supervisors ohne Begründung im Turnierbericht</source>
+        <translation>Decisions of the supervisor without a reason in the competition report</translation>
+    </message>
+    <message>
+        <source>TAF-Lizenz als Wertungsrichter</source>
+        <translation>TAF licence as adjudicator</translation>
+    </message>
+    <message>
+        <source>Supervisor gewechselt: %1 → %2. </source>
+        <translation>Supervisor changed: %1 → %2. </translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7502,6 +7606,10 @@ Reason for the competition report:</translation>
     <message>
         <source>Bei Kreuzgleichheit in der Hoffnungsrunde können es mehr werden.</source>
         <translation>A tie on marks in the re-dance can increase this number.</translation>
+    </message>
+    <message>
+        <source>TAF-Turniere laufen nicht über die ESV des DTV. Ergebnisse meldet der Ausrichter im Portal des TAF.</source>
+        <translation>TAF competitions do not go through the ESV of the DTV. The host reports results in the TAF portal.</translation>
     </message>
 </context>
 <context>
@@ -24967,6 +25075,34 @@ Reason for the competition report:</translation>
         <source>Für mehrere Turniere festlegen …</source>
         <translation>Set for several competitions …</translation>
     </message>
+    <message>
+        <source>DTV oder WDSF</source>
+        <translation>DTV or WDSF</translation>
+    </message>
+    <message>
+        <source>TAF</source>
+        <translation>TAF</translation>
+    </message>
+    <message>
+        <source>Verband</source>
+        <translation>Association</translation>
+    </message>
+    <message>
+        <source>Bei „DTV oder WDSF“ entscheidet die Turnierform bzw. die Zulassung. TAF-Turniere werden nie an die ESV oder die WDSF gemeldet.</source>
+        <translation>With “DTV or WDSF” the type of competition or the licence decides. TAF competitions are never reported to the ESV or the WDSF.</translation>
+    </message>
+    <message>
+        <source>Disziplin</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>Altersklasse</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Es ist kein Regelwerk des TAF geladen.</source>
+        <translation>No TAF rules file is loaded.</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>
@@ -26492,6 +26628,14 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken</source>
         <translation>Show rounds, permitted scoring and transitions of all competition types, print as a chart</translation>
+    </message>
+    <message>
+        <source>TAF</source>
+        <translation>TAF</translation>
+    </message>
+    <message>
+        <source>Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung</source>
+        <translation>Version of the TAF rules for the TAF competitions of this event</translation>
     </message>
 </context>
 <context>
@@ -30469,6 +30613,10 @@ Import the WDSF data anyway?</translation>
         <source>Wertungsrichter %1 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF das annimmt, ist nicht bestätigt.</source>
         <translation>Adjudicator %1 has withdrawn without a substitute and stays registered with the WDSF. In absolute judging, 0 (“not scored”) is sent for them; in mark rounds no mark, in the final no place. Whether the WDSF accepts this is not confirmed.</translation>
     </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die WDSF gesendet.</source>
+        <translation>TAF competition: nothing is sent to the WDSF.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -30908,6 +31056,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>Auf Wunsch abgebrochen.</source>
         <translation>Stopped on request.</translation>
+    </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die WDSF gesendet.</source>
+        <translation>TAF competition: nothing is sent to the WDSF.</translation>
     </message>
 </context>
 <context>

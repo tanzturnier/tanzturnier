@@ -922,7 +922,7 @@ void RundenSeite::aktualisiereAuswertung()
     }
 
     // Entscheidung
-    const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF;
+    const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF; // sonst nimmt starterText dem TAF-Turnier die TSO heraus
     QStringList zeilen;
     if (mehrheit)
         zeilen << mehrheitText;
@@ -930,13 +930,13 @@ void RundenSeite::aktualisiereAuswertung()
         zeilen << starterText(*m_k.v, *t, tr("Vorgabe: %1 Paare kommen weiter.")).arg(a.teiler);
     if (!mehrheit)
         switch (x.entscheidung) {
-    case Entscheidung::Zwischenrunde: zeilen << (wdsf ? tr("Weiter mit einer <b>Zwischenrunde</b>.") : tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>.")); break;
-    case Entscheidung::Endrunde: zeilen << (wdsf ? tr("Weiter mit der <b>Endrunde</b>.") : tr("Nach TSO: weiter mit der <b>Endrunde</b>.")); break;
+    case Entscheidung::Zwischenrunde: zeilen << (wdsf ? tr("Weiter mit einer <b>Zwischenrunde</b>.") : starterText(*m_k.v, *t, tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>."))); break;
+    case Entscheidung::Endrunde: zeilen << (wdsf ? tr("Weiter mit der <b>Endrunde</b>.") : starterText(*m_k.v, *t, tr("Nach TSO: weiter mit der <b>Endrunde</b>."))); break;
     case Entscheidung::Turnierleitung:
         zeilen << (wdsf ? tr("<span style='color:%1'><b>Entscheidung der Chairperson</b></span> bei Gleichstand am Finalschnitt "
                              "(WDSF E.8.1.2). Schnitt und Art der nächsten Runde unten wählen.")
-                        : tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
-                             "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen."))
+                        : starterText(*m_k.v, *t, tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
+                             "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen.")))
                       .arg(htmlFarbe(Farbrolle::Fehler));
         break;
     }

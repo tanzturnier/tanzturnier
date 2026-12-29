@@ -1,0 +1,794 @@
+{
+ "schema": 2,
+ "verband": "TAF",
+ "fassung": "2027-test",
+ "anzeigename": "Test TAF 2027",
+ "gueltigAb": "",
+ "gueltigBis": "",
+ "quelle": "Testdatei für den Verband TAF (docs/wettbewerbsarten/taf-discofox.md)",
+ "basiertAuf": "",
+ "bezeichnung": "Test TAF 2027",
+ "stand": "2026-12-29",
+ "revision": 1,
+ "kommentar": "Nur zum Prüfen des Verbands TAF: Auswahl, Speichern, Sendesperre, Texte. Keine Abschrift des Reglements und keine Grundlage für ein Turnier.",
+ "regeln": {
+  "runden": {
+   "tabelle": [
+    {
+     "von": 144,
+     "bis": 192,
+     "ersteRunde": 120,
+     "zweiteRunde": 80
+    },
+    {
+     "von": 114,
+     "bis": 143,
+     "ersteRunde": 96,
+     "zweiteRunde": 60
+    },
+    {
+     "von": 97,
+     "bis": 113,
+     "ersteRunde": 80,
+     "zweiteRunde": 60
+    },
+    {
+     "von": 80,
+     "bis": 96,
+     "ersteRunde": 60,
+     "zweiteRunde": 48
+    },
+    {
+     "von": 60,
+     "bis": 79,
+     "ersteRunde": 48,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 49,
+     "bis": 59,
+     "ersteRunde": 36,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 30,
+     "bis": 48,
+     "ersteRunde": 24,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 25,
+     "bis": 29,
+     "ersteRunde": 18,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 13,
+     "bis": 24,
+     "ersteRunde": 12,
+     "zweiteRunde": 6
+    },
+    {
+     "von": 7,
+     "bis": 12,
+     "ersteRunde": 6,
+     "zweiteRunde": 0
+    }
+   ],
+   "fortsetzung": "teiler",
+   "teiler": [
+    6,
+    12,
+    24,
+    48
+   ],
+   "mindestpaare": 2,
+   "endrundePaare": 6,
+   "endrundeHoechstens": 8,
+   "zwischenrundenHoechstens": [
+    {
+     "abPaare": 0,
+     "hoechstens": 2
+    },
+    {
+     "abPaare": 49,
+     "hoechstens": 3
+    },
+    {
+     "abPaare": 97,
+     "hoechstens": 4
+    }
+   ],
+   "gleichstand": {
+    "erweiterungNachZwischenrunde": true,
+    "erweiterungBeiVorrundeHoechstens": 12,
+    "zwischenrundeBeiVorrunde": [
+     11,
+     12
+    ],
+    "groesstmoeglicheNachZwischenrunden": 2,
+    "auswahlVon": 3,
+    "auswahlBis": 7,
+    "auswahlFormen": [
+     "IT",
+     "EL"
+    ],
+    "kommentar": "F I 6.5.1.1 (Höchstzahl Zwischenrunden), 6.5.4.4 (Endrunde mit endrundePaare + 1 bei Gleichstand nach einer Zwischenrunde Pflicht bzw. nach Vorrunde bis 12 Paare möglich; Vorrunde 11/12 Paare: Zwischenrunde; nach der zweiten Zwischenrunde größtmögliche Endrunde bis endrundePaare), 6.5.4.5 (freie Auswahl, Endrunde 3–7). Bis 2026-12-19 fest im Code, Werte unverändert übernommen."
+   },
+   "generalLook": false
+  },
+  "pausen": {
+   "minuten": 10,
+   "nachGeneralLook": 0,
+   "pflicht": "vergebene",
+   "pflichtFormen": []
+  },
+  "zustaendig": {
+   "gleichstandPlatzEins": "turnierleiter",
+   "ersatzVorBeginn": "turnierleiter",
+   "ersatzNachBeginn": "chairperson",
+   "schnittgrenze": "turnierleiter"
+  },
+  "schalter": {
+   "geschlageneAusweisen": false,
+   "eigeneAufstiegsberechnung": false,
+   "wrUnterzahlGenehmigung": false,
+   "schrittbegrenzung": false,
+   "sonderstartVermerk": false,
+   "redance": false,
+   "liftVermerkDurchWr": false,
+   "dqPlatzEndrunde": "letzter",
+   "aufstiegstabelle": ""
+  },
+  "startnummern": {
+   "von": 1,
+   "bis": 999
+  },
+  "verfahren": {
+   "vorrunde": "kreuze",
+   "zwischenrunde": "kreuze",
+   "endrunde": "skating",
+   "stichrunde": "skating"
+  },
+  "fundstellenPraefix": "TAF",
+  "offen": [],
+  "nichtUmgesetzt": [],
+  "sternchen": {
+   "vorhanden": false,
+   "mindestpaare": 0,
+   "formen": [],
+   "kreuzformel": "abzug"
+  },
+  "fristen": {
+   "wertungszettelTage": 0
+  },
+  "fundstellen": {
+   "qualifizierteBekanntgeben": "",
+   "ergebnisAusgeschiedene": "",
+   "geschlageneTeilnehmende": "",
+   "turnierbericht": "",
+   "wertungszettelEinsenden": "",
+   "disqualifikation": "",
+   "disqualifikationBegruendung": "",
+   "stichrundePflicht": "",
+   "stichrundeAlleTaenze": "",
+   "stichrundeGeteilt": "",
+   "generalLookPause": "",
+   "pauseZwischenRunden": "",
+   "gleichstandPlatzEins": "",
+   "verwarnungSchrittbegrenzung": "",
+   "disqualifikationSchritt": "",
+   "zweiteVerwarnungSchritt": "",
+   "ersatzBeiTurnierbeginn": "",
+   "ersatzDurchChairperson": "",
+   "chairpersonVermerk": "",
+   "keinAustauschWertungsrichter": "",
+   "genehmigungWrZahl": "",
+   "wertungsrichterZahl": "",
+   "aufstiegDurchBeschluss": "",
+   "aufstiegDurchBeschlussSolo": "",
+   "beschlussErsatzbestaetigung": "",
+   "beschlussErsatzbestaetigungSolo": ""
+  }
+ },
+ "bausteine": {
+  "erfordert": [
+   "kreuzsumme@1",
+   "skating@1",
+   "kreuzschnitt@1",
+   "aufsteiger@1",
+   "platz-nach-rangschluessel@1",
+   "gruppen-gelost@1",
+   "stichrunde-skating@1"
+  ]
+ },
+ "wertungen": {
+  "kreuze": {
+   "erfassung": "kreuze",
+   "einheit": "tanz",
+   "auswertung": "kreuzsumme@1",
+   "rang": "hoeherBesser",
+   "bekanntgabe": "geschlossen"
+  },
+  "plaetze-skating": {
+   "erfassung": "plaetze",
+   "einheit": "tanz",
+   "auswertung": "skating@1",
+   "rang": "niedrigerBesser",
+   "sonderfaelle": [
+    "lift",
+    "ausfall"
+   ],
+   "bekanntgabe": "wahl"
+  }
+ },
+ "ablaeufe": {
+  "mit-hoffnungsrunde": {
+   "start": [
+    {
+     "wenn": {
+      "starter": {
+       "bis": 6
+      }
+     },
+     "ziele": [
+      {
+       "ziel": "endrunde",
+       "feld": "alle"
+      }
+     ]
+    },
+    {
+     "sonst": true,
+     "ziele": [
+      {
+       "ziel": "vorrunde",
+       "feld": "alle"
+      }
+     ]
+    }
+   ],
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": {
+      "baustein": "gruppen-gelost@1"
+     },
+     "kreuzvorgabe": {
+      "art": "stufen",
+      "stufen": [
+       {
+        "bis": 12,
+        "kreuze": 6
+       },
+       {
+        "bis": 24,
+        "kreuze": 12
+       },
+       {
+        "bis": 48,
+        "kreuze": 24
+       },
+       {
+        "kreuze": 48
+       }
+      ]
+     },
+     "auswahl": {
+      "baustein": "kreuzschnitt@1",
+      "parameter": {
+       "endrunde": 6,
+       "endrundeBeiGleichstand": 7
+      }
+     },
+     "weiter": [
+      {
+       "wenn": {
+        "ausgang": "entscheidung"
+       },
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "begruendungPflicht": true
+        }
+       ]
+      },
+      {
+       "wenn": {
+        "ausgang": "endrundeMoeglich"
+       },
+       "ziele": [
+        {
+         "ziel": "endrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      },
+      {
+       "wenn": {
+        "ausgang": "endrunde"
+       },
+       "ziele": [
+        {
+         "ziel": "endrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      },
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "zwischenrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      }
+     ],
+     "hoffnungsrunde": "hoffnungsrunde",
+     "ausgeschiedene": {
+      "baustein": "platz-nach-rangschluessel@1"
+     }
+    },
+    {
+     "id": "hoffnungsrunde",
+     "name": "Hoffnungsrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": {
+      "baustein": "gruppen-gelost@1"
+     },
+     "auswahl": {
+      "baustein": "aufsteiger@1",
+      "parameter": {
+       "endrunde": 6,
+       "endrundeBeiGleichstand": 7
+      }
+     },
+     "weiter": [
+      {
+       "wenn": {
+        "ausgang": "entscheidung"
+       },
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "begruendungPflicht": true
+        }
+       ]
+      },
+      {
+       "wenn": {
+        "ausgang": "endrunde"
+       },
+       "ziele": [
+        {
+         "ziel": "endrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      },
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "zwischenrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      }
+     ],
+     "ausgeschiedene": {
+      "baustein": "platz-nach-rangschluessel@1"
+     }
+    },
+    {
+     "id": "zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": {
+      "baustein": "gruppen-gelost@1"
+     },
+     "kreuzvorgabe": {
+      "art": "stufen",
+      "stufen": [
+       {
+        "bis": 12,
+        "kreuze": 6
+       },
+       {
+        "bis": 24,
+        "kreuze": 12
+       },
+       {
+        "bis": 48,
+        "kreuze": 24
+       },
+       {
+        "kreuze": 48
+       }
+      ]
+     },
+     "auswahl": {
+      "baustein": "kreuzschnitt@1",
+      "parameter": {
+       "endrunde": 6,
+       "endrundeBeiGleichstand": 7
+      }
+     },
+     "weiter": [
+      {
+       "wenn": {
+        "ausgang": "entscheidung"
+       },
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "begruendungPflicht": true
+        }
+       ]
+      },
+      {
+       "wenn": {
+        "ausgang": "endrundeMoeglich"
+       },
+       "ziele": [
+        {
+         "ziel": "endrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      },
+      {
+       "wenn": {
+        "ausgang": "endrunde"
+       },
+       "ziele": [
+        {
+         "ziel": "endrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      },
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "zwischenrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      }
+     ],
+     "ausgeschiedene": {
+      "baustein": "platz-nach-rangschluessel@1"
+     },
+     "wiederholbar": true,
+     "hoechstens": 3
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "plaetze-skating",
+     "plaetze": {
+      "ab": 1
+     }
+    }
+   ],
+   "stichrunde": [
+    {
+     "zweck": "platzEins",
+     "baustein": "stichrunde-skating@1",
+     "durch": "gleichstandPlatzEins"
+    },
+    {
+     "zweck": "meisterschaft",
+     "baustein": "stichrunde-skating@1"
+    }
+   ]
+  }
+ },
+ "wettbewerbsarten": [
+  {
+   "name": "Discofox",
+   "startgruppen": [
+    "Junioren",
+    "Erwachsene",
+    "Erwachsene 2",
+    "Erwachsene 3"
+   ],
+   "startklassen": [
+    "C",
+    "B",
+    "A",
+    "S"
+   ],
+   "turnierarten": [
+    {
+     "name": "Discofox",
+     "taenze": [
+      "Slow",
+      "Quick"
+     ]
+    }
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [
+      7
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "DC",
+     "name": "Deutschland-Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "GM",
+     "name": "German Masters",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [
+      5
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "RT",
+     "name": "Regionales Turnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 3,
+     "wertungsrichterZulaessig": [
+      3
+     ],
+     "wertungsrichterGenehmigungMoeglich": true
+    }
+   ],
+   "teilnehmer": {
+    "art": "paar"
+   },
+   "bezeichnungen": {
+    "starter": "Paar",
+    "starterMehrzahl": "Paare"
+   },
+   "ablauf": "mit-hoffnungsrunde"
+  }
+ ],
+ "beispiele": [
+  {
+   "name": "10 Paare, 3 WR: 4 direkt, 2 über die Hoffnungsrunde",
+   "ablauf": "mit-hoffnungsrunde",
+   "wettbewerbsart": "Discofox",
+   "turnierform": "RT",
+   "starter": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "wertungsrichter": 3,
+   "runden": [
+    {
+     "phase": "vorrunde",
+     "wertungen": [
+      [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "phase": "hoffnungsrunde",
+     "starter": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "wertungen": [
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "phase": "endrunde",
+     "starter": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      9
+     ],
+     "wertungen": [
+      [
+       [
+        2,
+        2,
+        2
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        4,
+        4,
+        4
+       ],
+       [
+        3,
+        3,
+        3
+       ],
+       [
+        5,
+        5,
+        5
+       ],
+       [
+        6,
+        6,
+        6
+       ]
+      ]
+     ]
+    }
+   ],
+   "erwartet": {
+    "folge": [
+     "vorrunde",
+     "hoffnungsrunde",
+     "endrunde"
+    ],
+    "plaetze": [
+     {
+      "startnummer": 2,
+      "platz": 1
+     },
+     {
+      "startnummer": 1,
+      "platz": 2
+     },
+     {
+      "startnummer": 4,
+      "platz": 3
+     },
+     {
+      "startnummer": 3,
+      "platz": 4
+     },
+     {
+      "startnummer": 7,
+      "platz": 5
+     },
+     {
+      "startnummer": 9,
+      "platz": 6
+     },
+     {
+      "startnummer": 5,
+      "platz": 7.5
+     },
+     {
+      "startnummer": 8,
+      "platz": 7.5
+     },
+     {
+      "startnummer": 6,
+      "platz": 9.5
+     },
+     {
+      "startnummer": 10,
+      "platz": 9.5
+     }
+    ]
+   },
+   "kommentar": "Nr. 5 bis 10 bekommen ihre Plätze nur aus den Kreuzen der Hoffnungsrunde: Nr. 5 und 8 je 1 (geteilt 7.–8.), Nr. 6 und 10 je 0 (9.–10.)."
+  }
+ ]
+}

@@ -52,7 +52,7 @@ void setzeNamen(QJsonObject &o, const Veranstaltung &v, const Turnier &t, int ru
     o["turnierEn"] = q(englischeBezeichnung(titel));
     o["rundenName"] = q(rundenName(t, rundenIndex));
     o["rundenNameEn"] = q(rundenNameEnglisch(t, rundenIndex, regelnDesTurniers(v, t)));
-    if (const Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(v, t)); !b.standard()) { // sonst „Paare“
+    if (const Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(v, t)); b.eigeneWoerter()) { // sonst „Paare“
         o["starter"] = q(b.mehrzahl);
         o["starterEn"] = tanzEnglisch(b.mehrzahl);
     }
@@ -718,7 +718,7 @@ bool DigiDienst::kreuzzahlFest(const DigiFreigabe &f) const
     const Turnier *t = findeTurnier(m_veranstaltung, f.turnierId);
     const Runde *r = runde(f);
     const int vorgabe = kreuzvorgabe(f);
-    if (!t || !r || vorgabe <= 0 || verbandDesTurniers(*t) != Verband::WDSF)
+    if (!t || !r || vorgabe <= 0 || verbandDesTurniers(*t) != Verband::WDSF) // nur WDSF
         return false;
     for (std::size_t i = 0; i < f.taenze.size(); ++i) {
         const std::set<int> aus = ausgefalleneImTanz(*r, static_cast<int>(i));
