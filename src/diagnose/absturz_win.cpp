@@ -8,6 +8,7 @@
 #include <windows.h>
 // dbghelp.h braucht windows.h davor
 #include <dbghelp.h>
+#include <winevt.h>
 
 #include <csignal>
 #include <cstdio>
@@ -117,6 +118,27 @@ void richteAbsturzfangEin(const QString &lauf, const QString &version, const QSt
     _set_purecall_handler([] { wirf(); });
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     std::signal(SIGABRT, [](int) { wirf(); });
+}
+
+QString holeWindowsEintrag(const QString &programm, qint64 pid)
+{
+    // Nur die letzten fünf Minuten: Prozessnummern werden wieder vergeben.
+    const EVT_HANDLE suche = EvtQuery(nullptr, L"Application",
+                                      L"*[System[Provider[@Name='Application Error'] and EventID=1000 and TimeCreated[timediff(@SystemTime) <= 300000]]]",
+                                      EvtQueryChannelPath | EvtQueryReverseDirection);
+    if (!suche)
+        return {};
+    QString fund;
+    EVT_HANDLE e = nullptr;
+    for (DWORD n = 0; fund.isEmpty() && EvtNext(suche, 1, &e, 1000, 0, &n) && n; EvtClose(e)) {
+        DWORD bytes = 0, werte = 0;
+        EvtRender(nullptr, e, EvtRenderEventXml, 0, nullptr, &bytes, &werte); // nennt nur die Länge
+        std::wstring xml(bytes / sizeof(wchar_t) + 1, L'\0');
+        if (bytes && EvtRender(nullptr, e, EvtRenderEventXml, DWORD(xml.size() * sizeof(wchar_t)), xml.data(), &bytes, &werte))
+            fund = windowsEintrag(QString::fromWCharArray(xml.c_str()), programm, pid);
+    }
+    EvtClose(suche);
+    return fund;
 }
 
 void halteStapelFest(qint64 pid, const QString &lauf)
