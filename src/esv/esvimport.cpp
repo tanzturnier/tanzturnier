@@ -143,9 +143,10 @@ QString esvTurnierformIntern(const EsvTurnier &t)
     // Die ESV nennt das Einladungsturnier ET; im Regelwerk des Programms heißt es EL (ET ist dort der Einzeltanzwettbewerb).
     if (t.turnierform == QLatin1String("ET"))
         return QStringLiteral("EL");
-    // Ligaturnier der 1. Bundesliga: eigene Form mit acht Wertungsrichtern (TSO D 8.1.9).
-    if (t.wettbewerbsart == QLatin1String("FormationStdLat") && t.turnierform == QLatin1String("LT") && t.startklasseLiga == QLatin1String("1BL"))
-        return QStringLiteral("LT1");
+    // Liga- und Aufstiegsturnier der 1. Bundesliga: eigene Formen mit acht Wertungsrichtern (TSO D 8.1.9).
+    if (t.wettbewerbsart == QLatin1String("FormationStdLat") && (t.turnierform == QLatin1String("LT") || t.turnierform == QLatin1String("AT"))
+        && t.startklasseLiga == QLatin1String("1BL"))
+        return t.turnierform + QStringLiteral("1");
     return t.turnierform;
 }
 

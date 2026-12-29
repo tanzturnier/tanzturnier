@@ -313,7 +313,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
         ids.ankerA = hb;
     }
     {
-        Turnier &t = b.turnier("Einzel", "OT", "Hauptgruppe", "S", "Kombination", zehnTaenze(), 1, fuenf);
+        Turnier &t = b.turnier("Einzel", "LM", "Hauptgruppe", "S", "Kombination", zehnTaenze(), 1, fuenf);
         ids.flaecheA.push_back(t.id);
         b.meldePaare(t, 12);
     }

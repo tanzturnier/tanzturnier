@@ -154,6 +154,9 @@ struct Stichrundenergebnis {
     std::vector<std::string> hinweise;
 };
 
+// Rang, berechtigt, nichtBerechtigt und weiterGeteilt aus den Plätzen in `auswertung`.
+void verteileBerechtigung(Stichrundenergebnis &s, const std::vector<int> &startnummern, int freiePlaetze);
+
 // Wertet eine Stichrunde aus. wertungen[tanz][starter][wr] mit Plätzen wie in
 // der Endrunde; Starterreihenfolge wie `startnummern`. `turniertaenze`: Zahl der
 // Tänze des Turniers (6.5.6.2: Stichrunde in allen Turniertänzen) – weicht die

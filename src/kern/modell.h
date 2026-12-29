@@ -623,6 +623,8 @@ struct Runde {
 enum class Stichrundenzweck {
     Meisterschaft, // F I 6.5.6: Gleichstand über den letzten zur Meisterschaft berechtigenden Platz
     PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
+    Relegation,    // I 21.3, 24.5, 25.5: Platzierungsrunde der Relegationsteilnehmer bei der DM; das Ergebnis bleibt (additiv 2026-12-29)
+    Qualifikation, // I 21.3: Platzierungsrunde aller Ausgeschiedenen einer Runde, durch die die Qualifikationsgrenze geht (additiv 2026-12-29)
 };
 
 // Stichrunde: nur die betroffenen Paare, Plätze wie in der Endrunde, Auswertung
@@ -641,7 +643,15 @@ struct Stichrunde {
     std::vector<int> erfassteZettel;     // Wertungsrichter-IDs mit vollständig eingegebenem Zettel
     std::string angesetzt;               // ISO 8601
     std::string angesetztDurch;          // wer entschieden hat (Veranstalter, Turnierleiter, Chairperson)
+    // --- additiv (2026-12-29): Wertungsrichter nach Gruppen wie in der Endrunde (Formation, G I 18.1, 19.3) ---
+    std::vector<Wrgruppe> wrGruppen;     // für diese Stichrunde neu gelost
+    std::string gleichstandGruppe;       // entscheidet bei Gleichstand; leer = geteilt
 };
+// Ändert die Stichrunde Plätze im Ergebnis? Die nach F I 6.5.6 (6.5.6.4) und die Relegation (I 21.3) tun es nicht.
+inline bool aendertPlaetze(const Stichrunde &s)
+{
+    return s.zweck != Stichrundenzweck::Meisterschaft && s.zweck != Stichrundenzweck::Relegation;
+}
 
 struct Rollen {
     int turnierleiterId = 0;
@@ -787,7 +797,8 @@ struct Turnier {
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;
-    int meisterschaftsplaetze = 0; // F I 6.5.6.1; 0 = keine Meisterschaftsqualifikation
+    std::vector<int> relegation;   // Startnummern, die bei dieser DM die Relegation tanzen (I 24.5, 25.5; additiv 2026-12-29)
+    int meisterschaftsplaetze = 0; // zur Meisterschaft berechtigte Plätze (F I 6.5.6.1, I 11.2.4, 54.2.3); 0 = keine Qualifikation
     // Startgeld (additiv 2026-12-20): Gebühr je Meldung und Zuschlag für
     // Nachmeldungen; 0 = kein Startgeld (alte Dateien).
     Cent startgeld = 0;

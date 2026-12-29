@@ -47,7 +47,7 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz);
 // --- Vorgabe ---------------------------------------------------------------------
 
 // Offene Wertung ist nicht erlaubt, wo die TSO die verdeckte verlangt (vom DTV vergebene Turniere, Meisterschaften „GM“).
-bool offeneWertungErlaubt(const Turnier &t);
+bool offeneWertungErlaubt(const Turnier &t, const Regelwerk &regeln);
 // Maske für eine neu angelegte Runde: wie zuletzt in dieser Veranstaltung bei einer Runde derselben Art
 // (gleiche Erfassung, gleiche Eingabeart); gab es keine, bleibt die bisherige.
 Eingabemaske maskeWieZuletzt(const Veranstaltung &v, const Turnier &t, const Runde &r);

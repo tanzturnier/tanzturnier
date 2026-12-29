@@ -3,6 +3,7 @@
 #include "ablaufseite.h"
 #include "anzeigenamen.h"
 
+#include "kern/formation.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 
@@ -32,7 +33,9 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     , m_regeln(regeln)
     , m_s(s)
 {
-    setWindowTitle(s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon)) : tr("Stichrunde zur Meisterschaftsqualifikation"));
+    setWindowTitle(s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
+                   : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
+                   : s.zweck == Stichrundenzweck::Relegation ? tr("Platzierungsrunde zur Relegation") : tr("Stichrunde zur Meisterschaftsqualifikation"));
     auto *l = new QVBoxLayout(this);
     auto *kopf = new QHBoxLayout;
     m_wr = new QComboBox(this);
@@ -68,7 +71,11 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     for (std::size_t i = 0; i < ids.size(); ++i) {
         const Wertungsrichter *w = findeWertungsrichter(m_v, ids[i]);
         const QString kennung = w && !w->kennung.empty() ? qs(w->kennung) : qs(wrKennung(static_cast<int>(i)));
-        m_wr->addItem(kennung + (w ? QStringLiteral(" ") + qs(w->name) : QString()), static_cast<int>(i));
+        QString gruppe; // Formation: wer unten, wer oben wertet
+        for (const Wrgruppe &g : m_s.wrGruppen)
+            if (std::find(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), ids[i]) != g.wertungsrichterIds.end())
+                gruppe = QStringLiteral(" (%1)").arg(qs(gebieteText(g)));
+        m_wr->addItem(kennung + (w ? QStringLiteral(" ") + qs(w->name) : QString()) + gruppe, static_cast<int>(i));
     }
     connect(m_wr, &QComboBox::currentIndexChanged, this, [this] { fuelle(); });
     connect(m_tabelle, &ZettelTabelle::wertGeaendert, this, [this](int zeile, int spalte, int wert) {

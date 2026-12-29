@@ -387,9 +387,25 @@ private:
         if (b.zweck == Stichrundenzweck::PlatzEins) {
             QString x = (b.imErgebnis.von > 1 ? QStringLiteral("Dance-off for place %1 (skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                         : QStringLiteral("Dance-off for 1st place (skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
-            if (b.platzEinsGeteilt)
+            if (b.platzEinsGeteilt && f.isEmpty())
+                x += QStringLiteral(" Still equal after the dance-off: the place remains shared.");
+            else if (b.platzEinsGeteilt)
                 x += QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
             return x;
+        }
+        if (b.zweck == Stichrundenzweck::Qualifikation) {
+            QString x = QStringLiteral("Placement round for qualification: %1. Qualified: %2")
+                            .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            if (!b.weiterGeteilt.empty())
+                x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
+            return x + u'.';
+        }
+        if (b.zweck == Stichrundenzweck::Relegation) {
+            QString x = QStringLiteral("Placement round for relegation: rank %1. Place in the 1st division: %2")
+                            .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            if (!b.weiterGeteilt.empty())
+                x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
+            return x + u'.';
         }
         QString x = QStringLiteral("Dance-off for championship qualification (skating): rank %1. Qualified: %2")
                         .arg(reihe.join(QStringLiteral(", ")),
