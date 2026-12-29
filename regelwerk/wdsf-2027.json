@@ -9,8 +9,8 @@
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Standard, Latein, Ten Dance, ShowDance, Team Match, Formation, Solo, Synchro, Choreographic, Caribbean, Stage, Hip Hop, Folklore, Street, Disco",
  "stand": "2026-12-29",
- "revision": 10,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher. Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel (docs/wdsf-ajs24.md); AJS 3.0 bleibt unverändert in ajsWeitere und ist je Runde wählbar. Revision 10 (2026-12-29): ShowDance (H), Team Match (G), Caribbean, Stage, Hip Hop Choreography, Folklore, Street und Disco als eigene Arten; Professional Division, Open-Meisterschaften, Rising Stars und alle Altersgruppen im Einzel; Heats nach B.3.5, vier Tänze ab 61 Paaren, Losart und Solotänze der Grand Slams als Vorgabe. Breaking, Hip Hop Freestyle, Flamenco Duo und Flamenco Triple Dance sind genannt, aber nicht startbar. Annahmen: docs/wettbewerbsarten/wdsf-weitere-disziplinen.md.",
+ "revision": 11,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher. Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel (docs/wdsf-ajs24.md); AJS 3.0 bleibt unverändert in ajsWeitere und ist je Runde wählbar. Revision 10 (2026-12-29): ShowDance (H), Team Match (G), Caribbean, Stage, Hip Hop Choreography, Folklore, Street und Disco als eigene Arten; Professional Division, Open-Meisterschaften, Rising Stars und alle Altersgruppen im Einzel; Heats nach B.3.5, vier Tänze ab 61 Paaren, Losart und Solotänze der Grand Slams als Vorgabe. Breaking, Hip Hop Freestyle, Flamenco Duo und Flamenco Triple Dance sind genannt, aber nicht startbar. Annahmen: docs/wettbewerbsarten/wdsf-weitere-disziplinen.md. Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, wählbar; alles andere unverändert.",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -176,6 +176,7 @@
   },
   "offen": [
    "AJS 24: Eine Regelschrift der WDSF ist nicht veröffentlicht. Umgesetzt nach Angabe des Nutzers und nach den veröffentlichten Ergebnissen Ende 2026 (docs/wdsf-ajs24.md). Zahl der Kriterien je Runde ist beobachtet, nicht vorgeschrieben, und je Runde änderbar.",
+   "Duell-Finale: Rules E.8.2.3 nennt nur das Format, nicht den Ablauf. Paarung, drei Heats je Tanz und der Wegfall der Solo- und Gruppentänze folgen der Beschreibung der WDSF von 2019 und den Ergebnissen aus Schanghai 2024 bis 2026 (docs/wdsf-ajs24.md, Abschnitt 7).",
    "AJS 24: Gleicher Wert an der Grenze zur nächsten Runde: Der Wertungsrichter wählt; das gewählte Paar bekommt 0,1 mehr (Annahme, in den gemeldeten Werten gibt es dort nie einen Gleichstand).",
    "Rundentabellen: WDSF Competition Management 2025 V2a (CompetitionManagement-2025V2a.xlsx, Dateistand 2026-02-08, verlinkt auf worlddancesport.org/Rules, abgerufen 2026-12-24). runden.wdsfTabelle = Blatt „Any WDSF Competition“, runden.wdsfOpen = Blatt „WDSF Open only“; bei 12 und 19–24 Paaren der dort erlaubte direkte Weg, bei Zielspannen der obere Wert. Frage e7 ist damit beantwortet. Eine Fassung eigens für 2027 lag nicht vor.",
    "Ten Dance: Eine eigene Tabelle gibt es nicht. Ab 33 Paaren kürzt das Programm die allgemeine Tabelle auf die nach Rules E.8.1.1 höchstens vier Runden: Viertelfinale 24, Halbfinale 12, Finale 6; ohne AJS kommt in der ersten Runde mindestens die Hälfte weiter (E.8.1.2).",
@@ -207,8 +208,7 @@
    "Rundenfolge ab 385 Paaren",
    "Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)",
    "Breaking, Hip Hop Freestyle (Battles), Flamenco Duo und Flamenco Solo Triple Dance (K.17)",
-   "Teacher & Student",
-   "Grand Slam Final Leg im Modus DUEL"
+   "Teacher & Student"
   ],
   "solofinale": {
    "quelle": "WDSF Competition System Overview 2026 (Revised Format), Chairperson's Reference Handbook 1.8, 1.9 und 3.1, WDSF Solo Dances 2026 (World Championships & WONS)",
@@ -232,7 +232,9 @@
                "Latein": ["Samba", "Rumba", "Cha-Cha-Cha", "Paso Doble", "Jive"]}},
     {"ort": "Rom", "formen": ["WDSF Grand Slam"],
      "folge": {"Standard": ["Tango", "Langsamer Walzer", "Slowfox", "Wiener Walzer", "Quickstep"],
-               "Latein": ["Rumba", "Samba", "Paso Doble", "Cha-Cha-Cha", "Jive"]}}
+               "Latein": ["Rumba", "Samba", "Paso Doble", "Cha-Cha-Cha", "Jive"]}},
+    {"ort": "Schanghai", "formen": ["WDSF Grand Slam"], "duell": true,
+     "kommentar": "Rules E.8.2.3 (Dual format), Overview 2026: letzte Station der Grand Slams. Je Tanz drei Heats mit zwei Paaren, jeder einmal gegen jeden, zwei Werte je Wertungsrichter und Tanz (docs/wdsf-ajs24.md, Abschnitt 7)."}
    ],
    "kommentar": "Die WDSF legt die Solotänze jedes Jahr neu fest; findet das Turnier in einem anderen Jahr statt, weist das Programm darauf hin. Nach Skating Vorgabe nur in diesen Formen und Startgruppen, sonst wählbar (Genehmigung durch den Sports Director); bei absoluter Wertung in jedem Finale. Grand Slams haben je Ort eine eigene Tanzfolge (orte): Der zweite und der vierte Tanz sind solo."
   },
@@ -394,7 +396,7 @@
         "halbfinale": 120,
         "finale": 100
        },
-       "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL: nicht umgesetzt); Toleranz HB 4.2"
+       "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL, siehe solofinale.orte); Toleranz HB 4.2"
       },
       {
        "formen": [

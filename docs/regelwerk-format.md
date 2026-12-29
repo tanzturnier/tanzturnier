@@ -159,7 +159,7 @@ Finale nach Skating, in dem ausgewählte Tänze erst solo und dann in der Gruppe
 | `formen[]`, `startgruppen[]` | In diesen Turnierformen und Startgruppen wird das Finale so vorgeschlagen; sonst nur wählbar |
 | `taenze` | je Turnierart (`Standard`, `Latein`, `Kombination`) die vorgeschlagenen Solotänze. Die Tanzfolge ergibt sich mit `regeln.ajs.finaleTanzfolge` |
 | `jahr` | optional (seit 2026-12-29): Kalenderjahr der Liste. Findet das Turnier in einem anderen Jahr statt, weist die Rundenermittlung darauf hin |
-| `orte[]` | optional (seit 2026-12-29): `{ort, formen[], folge}`; `folge` nennt je Turnierart die ganze Tanzfolge, der zweite und der vierte Tanz sind solo. Wählbar im Dialog „Solotänze“, vorgewählt nach dem Ort der Veranstaltung |
+| `orte[]` | optional (seit 2026-12-29): `{ort, formen[], folge}`; `folge` nennt je Turnierart die ganze Tanzfolge, der zweite und der vierte Tanz sind solo. Mit `duell: true` statt `folge` ist das Finale ein Duell-Finale (`docs/wdsf-ajs24.md`, Abschnitt 7). Wählbar im Dialog „Solotänze“, vorgewählt nach dem Ort der Veranstaltung |
 | `quelle`, `kommentar` | Herkunft, Erläuterung |
 
 Ohne den Block gibt es die Wahl nicht (`src/kern/solofinale.cpp`).

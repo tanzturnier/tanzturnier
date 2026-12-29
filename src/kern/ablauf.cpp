@@ -1406,6 +1406,11 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return wartet(satz("Die Startfolge der Solotänze ist noch nicht gelost."));
             if (!solofolgenGelost(t, *r))
                 return blockiert(satz("Die Startfolge der Solotänze passt nicht zum Starterfeld."));
+        } else if (istDuellfinale(*r)) {
+            if (!hatAuslosung(*r))
+                return wartet(satz("Die Duelle sind noch nicht gelost."));
+            if (!duelleGelost(t, *r))
+                return blockiert(satz("Die Auslosung der Duelle passt nicht zum Starterfeld."));
         }
         if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
             return wartet(m);

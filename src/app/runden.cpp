@@ -666,7 +666,7 @@ void RundenSeite::waehleRunde(int index)
     m_vorgabe->setEnabled(!abgeschlossen(false));
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
-    const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r); // jeder tanzt allein
+    const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r) || istDuellfinale(*r); // Gruppen stehen fest
     m_losart->setVisible(!einzeln);
     m_gruppenzahl->setVisible(!einzeln);
     // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
@@ -1050,6 +1050,8 @@ bool RundenSeite::lose()
     }
     if (hatSolotaenze(*t, *r)) // Finale: Startfolge je Solotanz
         loseSolofolgen(*t, *r, static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
+    else if (istDuellfinale(*r))
+        loseDuelle(*t, *r, static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
     else
         loseRunde(*t, *r, losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t)), m_gruppenzahl->value(),
                   static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
@@ -1119,6 +1121,9 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
         if (alleGleich && !hinweise.empty()) // Meldungen nicht je Tanz wiederholen
             hinweise.resize(hinweise.size() / static_cast<size_t>(std::max(1, nt)));
     }
+    if (hinweise.empty() && istDuellfinale(*r))
+        if (const std::string h = duellHindernis(a); !h.empty())
+            hinweise.push_back(h);
     if (!hinweise.empty()) {
         if (fehler) {
             QStringList l;
@@ -1169,6 +1174,10 @@ void RundenSeite::externKnopf()
     l->addWidget(erkl);
     auto *gleich = new QCheckBox(tr("Für alle Tänze gleich"), &dialog);
     gleich->setChecked(!hatAuslosung(*r) || !r->auslosung.jeTanz);
+    if (istDuellfinale(*r)) { // in jedem Tanz andere Gegner
+        gleich->setChecked(false);
+        gleich->hide();
+    }
     l->addWidget(gleich);
     auto *reiter = new QTabWidget(&dialog);
     QList<QPlainTextEdit *> felder;

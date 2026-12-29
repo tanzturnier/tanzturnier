@@ -541,11 +541,14 @@ void leseSolofinale(Pruefer &p, const QJsonObject &o, const QString &F, Solofina
             continue;
         }
         const QJsonObject j = ol[i].toObject();
-        p.nurBekannte(j, O, {"ort", "formen", "folge", "kommentar"});
+        p.nurBekannte(j, O, {"ort", "formen", "folge", "duell", "kommentar"});
         Solofinalort x;
         x.ort = p.text(j, O, "ort");
         x.formen = p.texte(j, O, "formen");
-        const QJsonObject fo = p.objekt(j, O, "folge");
+        x.duell = p.janein(j, O, "duell", false, false);
+        if (x.duell && j.contains(QLatin1String("folge")))
+            p.fehl(O + QStringLiteral(".folge"), QStringLiteral("nicht zusammen mit „duell“"));
+        const QJsonObject fo = x.duell ? QJsonObject() : p.objekt(j, O, "folge");
         for (auto it = fo.begin(); it != fo.end(); ++it) {
             Klassentaenze k{{}, it.key().toStdString(), p.texte(fo, O + QStringLiteral(".folge"), it.key().toUtf8().constData()), {}};
             if (k.ohne.size() != 5)
