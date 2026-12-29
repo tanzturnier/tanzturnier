@@ -33,7 +33,7 @@
   - Solo, Synchro, Choreographic: WDSF-Dokumente liegen vor, aber ohne DTV-Gegenstück und ohne Wertungsbeispiele; nicht begonnen.
 - Aufstiegspunkte werden vorerst nicht selbst berechnet (Nutzerentscheidung); die optionale Kernberechnung ist vorhanden.
 - Doppelstart und kombinierte Turniere: umgesetzt 2026-12-21 (Paket 1).
-- WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter fällt aus …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
+- WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter: Ausfall / Tausch …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Derselbe Weg tauscht jemanden, der nicht ausgefallen ist. Ist keine Chairperson benannt, warnt das Programm und verlangt die Angabe, wer entschieden hat (seit 2026-12-29). Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
 - Check-in: Suche nach Nachname, Startnummer und Verbands-ID, Bereich nach Tag/Turnier sowie Nachmeldungen und Startnummernvorschau sind eingebunden. Kamera-Selbstcheck-in, Chat, Barcode-Scanner, Startbuch/Laufzettel und WR-Check-in sind ausgenommen.
 
 ## Zurückgestellte Vorhaben
@@ -177,6 +177,7 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
    - World Cup und Continental Cup (AJS-Schalter je Turnier), Subkontinental-M.
    - Für bestehende AJS-Formen `wertungsrichterZulaessig` [8, 10, 12] statt nur `wertungsrichterMin` 7 (World Open 10).
 7. **WR-Ausfall erweitern** (F2, Handbuch 2.2–2.4):
+   - Erledigt 2026-12-29: Die Zahl bleibt bei WDSF-Turnieren gleich (Annahme aus der Praxis, die WDSF beschreibt es nicht). Der Dialog bietet zuerst den Ersatz an, warnt beim Weiterwerten, und für einen Ausgefallenen kann später noch jemand einrücken. **Offen:** Ob die WDSF eine Endrunde ohne die Plätze des Ausgefallenen annimmt, zeigt erst ein Versuch gegen die echte API (`docs/schnittstelle-wdsf.md`, Annahme 9). Ebenfalls offen: Kommt der Ausgefallene selbst zurück, geht das nur über die Rücknahme, solange das kleinere Gericht nichts gewertet hat.
    - Fällt ein WR mitten in einem Tanz aus, alle seine Wertungen dieses Tanzes streichen.
    - Wertungsgericht per Los auf die nächstniedrigere ungerade Zahl bzw. AJS-taugliche Zahl verkleinern (12 → 10, Gruppen gleich groß), mit Vermerk.
    - Ersatz-WR: Hinweis „aktive Lizenz prüfen“.
@@ -210,7 +211,7 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
 - Grundsatz: Bei WDSF-Turnieren gelten die WDSF-Vorgaben; Angaben des Nutzers können falsch sein und treten dahinter zurück.
 - Frage 1 (Disqualifikation bei WDSF): Paar wird Letzter der Runde (HB 1.2/1.11); das Aufrücken nach HB 1.4 als Schalter in der Regelwerksdatei vorsehen, weil das Handbuch uneinheitlich ist.
 - Frage 2 (Rückzug mitten in einer Runde): nach Handbuch 1.22 – Wertungen bis zur Meldung bleiben, Platz danach; Rückzug vor/zwischen Runden: Letzter der nicht mehr getanzten Runde, niemand rückt nach.
-- Frage 3 (Ausfall eines AJS-Wertungsrichters): bei unserer Lösung bleiben (als ausgefallen markieren, keine 0).
+- Frage 3 (Ausfall eines AJS-Wertungsrichters): bei unserer Lösung bleiben (als ausgefallen markieren, keine 0). Nur beim Hochladen steht für ihn 0, das heißt bei der WDSF „nicht gewertet“ (seit 2026-12-29).
 - Frage 6 (Super Grand Prix): Zahl der Wertungsrichter und AJS-Toleranz „definiert die Chairperson“. Umgesetzt als `festlegung: "chairperson"` in `ajs.geltung` (keine Vorgabe, ausdrückliche Wahl im Dialog, Vermerk im Ausdruck) und `wertungsrichterZulaessig` [8, 10, 12]. Nutzerangabe, WDSF-Fundstelle fehlt.
 - Frage 7 (Herkunft „AJS 3.0“): weiß der Nutzer nicht. Fassungskennung „3.0“ bleibt; die Herkunft bleibt offen.
 - Offen bleiben Frage 4, 5 und 7 (mehrere Letzte im Finaltanz, „Letzter im Tanz“ unter AJS, Herkunft „AJS 3.0“).

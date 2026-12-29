@@ -830,7 +830,7 @@ bool PersonalplanSeite::teileEin(int personId)
     const bool richter = m_planrolle == Planrolle::Wertungsrichter;
     // Nach dem Beginn ist ein Tausch eine Entscheidung mit Vermerk; das führt der Ablauf.
     if (richter && turnierHatBegonnen(*t)) {
-        melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge."));
+        melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge."));
         return false;
     }
     const Eignung e = m_plan->pruefe(*t, m_planrolle, personId, m_statt);
@@ -870,7 +870,7 @@ bool PersonalplanSeite::nimmHeraus()
         return false;
     if (m_planrolle == Planrolle::Wertungsrichter) {
         if (turnierHatBegonnen(*t)) {
-            melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge."));
+            melde(tr("Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge."));
             return false;
         }
         if (!aendereZuteilung(*t, wertungsgerichtMit(*m_k.v, *t, 0, m_statt)))

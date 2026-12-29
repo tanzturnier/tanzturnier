@@ -104,6 +104,9 @@ WdsfOffiziellenplan planeWdsfOffizielle(const Veranstaltung &v, const Turnier &t
         for (int id : effektiveWertungsrichter(t, r))
             if (std::ranges::find(richter, id) == richter.end())
                 richter.push_back(id);
+    for (const Gerichtswechsel &w : t.ablauf.gerichtswechsel) // mitten in der Runde ausgefallen und gestrichen: hatte gewertet
+        if (w.gestrichen.runde >= 0 && std::ranges::find(richter, w.altId) == richter.end())
+            richter.push_back(w.altId);
     for (int id : richter)
         if (const auto x = std::ranges::find(v.wertungsrichter, id, &Wertungsrichter::id); x != v.wertungsrichter.end())
             nimm(QStringLiteral("Adjudicator"), qs(x->name), minVon(*x), qs(x->kennung).toUpper(), id, 0);
