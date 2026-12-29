@@ -1,7 +1,10 @@
 #include "videosignalzeile.h"
 #include "anzeigenamen.h"
 #include "systemfarben.h"
+#include "videobrowser.h"
+#include "videofernsteuerung.h"
 
+#include <QClipboard>
 #include <QComboBox>
 #include <QGridLayout>
 #include <QGuiApplication>
@@ -48,6 +51,7 @@ QString VideoSignalzeile::titel(Art a)
     case Art::Ndi: return tr("NDI (Netzwerk)");
     case Art::Sdi: return tr("SDI (DeckLink, UltraStudio)");
     case Art::Schirme: return tr("Key und Fill auf zwei Bildschirmen");
+    case Art::Browser: return tr("Browserquelle (OBS, vMix)");
     }
     return {};
 }
@@ -55,8 +59,22 @@ QString VideoSignalzeile::titel(Art a)
 namespace {
 QString schluessel(VideoSignalzeile::Art a, const char *was)
 {
-    const char *teil = a == VideoSignalzeile::Art::Ndi ? "ndi" : a == VideoSignalzeile::Art::Sdi ? "sdi" : "schirme";
+    const char *teil = a == VideoSignalzeile::Art::Ndi ? "ndi" : a == VideoSignalzeile::Art::Sdi ? "sdi"
+        : a == VideoSignalzeile::Art::Browser                            ? "browser" : "schirme";
     return QStringLiteral("video/signal/%1/%2").arg(QLatin1String(teil), QLatin1String(was));
+}
+
+// Einmal erzeugt und behalten, sonst müsste die Quelle im Mischer neu angelegt werden.
+QString quellschluessel()
+{
+    QSettings s;
+    const QString name = schluessel(VideoSignalzeile::Art::Browser, "schluessel");
+    QString k = s.value(name).toString();
+    if (k.isEmpty()) {
+        k = VideoFernsteuerung::neuerSchluessel();
+        s.setValue(name, k);
+    }
+    return k;
 }
 } // namespace
 
@@ -81,6 +99,20 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
         m_name->setToolTip(tr("Unter diesem Namen erscheint das Signal am Bildmischer."));
         m_name->setAccessibleName(tr("NDI-Name"));
         l->addWidget(m_name, 1, 0, 1, 2);
+    } else if (art == Art::Browser) {
+        m_reichweite = new QComboBox;
+        m_reichweite->setAccessibleName(tr("Erreichbar"));
+        m_reichweite->addItem(tr("nur auf diesem Rechner"), false);
+        m_reichweite->addItem(tr("auch aus dem Netz"), true);
+        m_reichweite->setCurrentIndex(m_reichweite->findData(s.value(schluessel(art, "netz"), false).toBool()));
+        m_reichweite->setToolTip(tr("„Auch aus dem Netz“, wenn OBS oder vMix auf einem anderen Rechner läuft. Wer die Adresse kennt, "
+                                    "sieht das Sendebild, kann aber nichts steuern. Die Übertragung ist nicht verschlüsselt."));
+        auto *kopieren = new QPushButton(tr("Adresse kopieren"));
+        kopieren->setAutoDefault(false);
+        kopieren->setToolTip(tr("Diese Adresse in OBS als „Browser“ oder in vMix als „Web Browser“ einfügen, Größe wie das Bildformat."));
+        connect(kopieren, &QPushButton::clicked, this, [this] { kopiereAdresse(); });
+        l->addWidget(m_reichweite, 1, 0);
+        l->addWidget(kopieren, 1, 1);
     } else {
         auto auswahl = [this](const QString &name) {
             auto *b = new QComboBox;
@@ -107,7 +139,7 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     m_format = new QComboBox;
     m_format->setAccessibleName(tr("Bildformat"));
     for (const Videoformat &x : videoformate())
-        if (art != Art::Schirme || !x.halbbilder)
+        if ((art != Art::Schirme && art != Art::Browser) || !x.halbbilder)
             m_format->addItem(x.name);
     m_format->setCurrentText(s.value(schluessel(art, "format"), QStringLiteral("1080p50")).toString());
     m_format->setToolTip(tr("Muss zum Format der Produktion passen."));
@@ -120,7 +152,7 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
         m_inhalt->setToolTip(tr("„Key und Fill getrennt“ belegt zwei SDI-Ausgänge: Fill auf dem ersten, Key auf dem zweiten."));
     } else {
         m_inhalt->addItem(tr("mit Transparenz"), true);
-        if (art == Art::Ndi)
+        if (art == Art::Ndi || art == Art::Browser)
             m_inhalt->addItem(tr("mit Hintergrund"), false);
     }
     m_inhalt->setCurrentIndex(std::max(0, m_inhalt->findData(s.value(schluessel(art, "durchsichtig"), true).toBool())));
@@ -158,7 +190,7 @@ void VideoSignalzeile::sucheGeraete()
     QString grund;
     if (m_art == Art::Ndi) {
         ndiVorhanden(&grund);
-    } else {
+    } else if (m_art != Art::Browser) {
         const QSettings s;
         auto fuelle = [&](QComboBox *box, const char *was) {
             const QVariant alt = box->currentIndex() >= 0 ? box->currentData() : s.value(schluessel(m_art, was));
@@ -197,7 +229,7 @@ void VideoSignalzeile::bedienbar()
 {
     if (!m_knopf)
         return;
-    bool geht = m_art == Art::Ndi ? ndiVorhanden() : m_geraet->currentIndex() >= 0;
+    bool geht = m_art == Art::Browser || (m_art == Art::Ndi ? ndiVorhanden() : m_geraet->currentIndex() >= 0);
     if (m_zweiter)
         geht = geht && m_zweiter->currentIndex() >= 0 && m_zweiter->currentData() != m_geraet->currentData();
     // Geräte ohne getrennten Key: nur das Bild mit Hintergrund.
@@ -210,7 +242,7 @@ void VideoSignalzeile::bedienbar()
         m_inhalt->setEnabled(!m_soll);
     }
     for (QWidget *w : {static_cast<QWidget *>(m_name), static_cast<QWidget *>(m_geraet), static_cast<QWidget *>(m_zweiter),
-                       static_cast<QWidget *>(m_format)})
+                       static_cast<QWidget *>(m_reichweite), static_cast<QWidget *>(m_format)})
         if (w)
             w->setEnabled(!m_soll);
     m_knopf->setEnabled(m_soll || geht);
@@ -219,7 +251,18 @@ void VideoSignalzeile::bedienbar()
 
 QString VideoSignalzeile::testtext() const
 {
-    return QStringLiteral("%1 · %2 · %3").arg(m_name ? m_name->text() : m_geraet->currentText(), m_format->currentText(), titel(m_art));
+    return QStringLiteral("%1 · %2 · %3").arg(m_name ? m_name->text() : (m_geraet ? m_geraet : m_reichweite)->currentText(), m_format->currentText(), titel(m_art));
+}
+
+bool VideoSignalzeile::imNetz() const { return m_reichweite && m_reichweite->currentData().toBool(); }
+
+void VideoSignalzeile::kopiereAdresse()
+{
+    QGuiApplication::clipboard()->setText(browserAdresse(quellschluessel(), imNetz()));
+    if (m_soll)
+        return; // die Zeile zeigt den Stand
+    setzeTextrolle(m_text, Farbrolle::Gedaempft);
+    m_text->setText(tr("Adresse kopiert. Erst hier starten, dann in OBS oder vMix einfügen."));
 }
 
 void VideoSignalzeile::starte()
@@ -232,6 +275,8 @@ void VideoSignalzeile::starte()
         s.setValue(schluessel(m_art, "geraet"), m_geraet->currentData());
     if (m_zweiter)
         s.setValue(schluessel(m_art, "zweiter"), m_zweiter->currentData());
+    if (m_reichweite)
+        s.setValue(schluessel(m_art, "netz"), m_reichweite->currentData());
     s.setValue(schluessel(m_art, "format"), m_format->currentText());
     s.setValue(schluessel(m_art, "durchsichtig"), m_inhalt->currentData());
     m_soll = true;
@@ -250,6 +295,8 @@ bool VideoSignalzeile::oeffne()
     std::unique_ptr<Videosenke> senke;
     if (m_art == Art::Ndi) {
         senke = ndiSenke(m_name->text().trimmed().isEmpty() ? QStringLiteral("Tanzturnier") : m_name->text().trimmed());
+    } else if (m_art == Art::Browser) {
+        senke = browserSenke(quellschluessel(), imNetz());
     } else if (m_art == Art::Sdi) {
         // Nach dem Namen suchen: Nach dem Wiederanstecken kann die Reihenfolge anders sein.
         QHash<QString, int> gleiche;

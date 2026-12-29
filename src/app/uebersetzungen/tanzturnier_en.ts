@@ -11853,6 +11853,25 @@ An event lasting several days belongs in one file, otherwise start book data doe
     </message>
 </context>
 <context>
+    <name>tz::BrowserSenke</name>
+    <message>
+        <source>Port %1 oder %2 ist belegt. Läuft das Programm zweimal?</source>
+        <translation>Port %1 or %2 is in use. Is the program running twice?</translation>
+    </message>
+    <message>
+        <source>nirgends geöffnet</source>
+        <translation>not open anywhere</translation>
+    </message>
+    <message>
+        <source>1-mal geöffnet</source>
+        <translation>open once</translation>
+    </message>
+    <message>
+        <source>%1-mal geöffnet</source>
+        <translation>open %1 times</translation>
+    </message>
+</context>
+<context>
     <name>tz::CheckinFenster</name>
     <message>
         <source>Check-in</source>
@@ -25491,6 +25510,10 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Stand als JSON</source>
         <translation>Status as JSON</translation>
     </message>
+    <message>
+        <source>Browserquelle starten</source>
+        <translation>Start browser source</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoGpuflaeche</name>
@@ -25640,6 +25663,38 @@ The drawn field is then the largest width; the left edge stays in place.</transl
     <message>
         <source>Takt schwankt um %1 ms</source>
         <translation>timing varies by %1 ms</translation>
+    </message>
+    <message>
+        <source>Browserquelle (OBS, vMix)</source>
+        <translation>Browser source (OBS, vMix)</translation>
+    </message>
+    <message>
+        <source>Erreichbar</source>
+        <translation>Reachable</translation>
+    </message>
+    <message>
+        <source>nur auf diesem Rechner</source>
+        <translation>on this computer only</translation>
+    </message>
+    <message>
+        <source>auch aus dem Netz</source>
+        <translation>from the network too</translation>
+    </message>
+    <message>
+        <source>„Auch aus dem Netz“, wenn OBS oder vMix auf einem anderen Rechner läuft. Wer die Adresse kennt, sieht das Sendebild, kann aber nichts steuern. Die Übertragung ist nicht verschlüsselt.</source>
+        <translation>“From the network too” if OBS or vMix runs on another computer. Anyone who knows the address can see the programme picture but cannot control anything. The transmission is not encrypted.</translation>
+    </message>
+    <message>
+        <source>Adresse kopieren</source>
+        <translation>Copy address</translation>
+    </message>
+    <message>
+        <source>Diese Adresse in OBS als „Browser“ oder in vMix als „Web Browser“ einfügen, Größe wie das Bildformat.</source>
+        <translation>Add this address as a “Browser” source in OBS or as a “Web Browser” input in vMix, same size as the picture format.</translation>
+    </message>
+    <message>
+        <source>Adresse kopiert. Erst hier starten, dann in OBS oder vMix einfügen.</source>
+        <translation>Address copied. Start here first, then add it in OBS or vMix.</translation>
     </message>
 </context>
 <context>
@@ -25977,10 +26032,6 @@ The test pattern covers the whole picture. Send anyway?</translation>
         <translation>Screen</translation>
     </message>
     <message>
-        <source>SDI, NDI, Key/Fill</source>
-        <translation>SDI, NDI, key/fill</translation>
-    </message>
-    <message>
         <source>Darstellung</source>
         <translation>Appearance</translation>
     </message>
@@ -26137,10 +26188,6 @@ Stop output anyway?</translation>
     <message>
         <source>Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.</source>
         <translation>Release expired, the result has changed: %1. Please check and release again.</translation>
-    </message>
-    <message>
-        <source>Taste am Stream Deck um %1 abgelehnt: %2</source>
-        <translation>Stream Deck button rejected at %1: %2</translation>
     </message>
     <message>
         <source> · Tanz %1 von %2</source>
@@ -26361,18 +26408,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Video templates (*.%1)</translation>
     </message>
     <message>
-        <source>Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI oder über SDI mit Key und Fill.</source>
-        <translation>Semi-transparent parts of the template are on air. With the key colour that causes colour fringes; it is only clean over NDI or SDI with key and fill.</translation>
-    </message>
-    <message>
-        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI oder über SDI mit Key und Fill.</source>
-        <translation>This graphic has semi-transparent parts (template). With the key colour that causes colour fringes; it is only clean over NDI or SDI with key and fill.</translation>
-    </message>
-    <message>
-        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI oder über SDI mit Key und Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen.</source>
-        <translation>This graphic has semi-transparent parts (template): send it only over NDI or SDI with key and fill, not with a key colour. For SDI set the vision mixer to premultiplied alpha.</translation>
-    </message>
-    <message>
         <source>Farben und Logo bestimmt die gewählte Vorlage.</source>
         <translation>Colours and logo are set by the selected template.</translation>
     </message>
@@ -26398,6 +26433,94 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Ohne Änderung schließen</source>
         <translation>Close without changes</translation>
+    </message>
+    <message>
+        <source>SDI, NDI, OBS/vMix</source>
+        <translation>SDI, NDI, OBS/vMix</translation>
+    </message>
+    <message>
+        <source>&amp;Bedienseite …</source>
+        <translation>Control &amp;page …</translation>
+    </message>
+    <message>
+        <source>Bedienung im Browser mit Vorschau und Sendebild, auch an einem anderen Rechner oder Tablet.</source>
+        <translation>Control in the browser with preview and programme picture, also on another computer or tablet.</translation>
+    </message>
+    <message>
+        <source>Ergebnisse auch von der Bedienseite freigeben</source>
+        <translation>Allow the control page to release results</translation>
+    </message>
+    <message>
+        <source>Ohne Haken gibt nur dieses Fenster Ergebnisse frei. Mit Haken fragt die Bedienseite vor dem Senden nach, so wie hier „Auf Sendung“. Für Stream-Deck-Tasten ändert sich nichts.</source>
+        <translation>Unticked, only this window releases results. Ticked, the control page asks before sending, just like “Take to air” does here. Nothing changes for Stream Deck keys.</translation>
+    </message>
+    <message>
+        <source>Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.</source>
+        <translation>Semi-transparent parts of the template are on air. With a key colour this causes colour fringes; it is only clean via NDI, the browser source or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI, die Browserquelle oder SDI mit Key und Fill.</source>
+        <translation>This graphic has semi-transparent parts (template). With a key colour this causes colour fringes; it is only clean via NDI, the browser source or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI, die Browserquelle oder SDI mit Key und Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen.</source>
+        <translation>This graphic has semi-transparent parts (template): send it only via NDI, the browser source or SDI with key and fill, not with a key colour. For SDI, set the vision mixer to premultiplied alpha.</translation>
+    </message>
+    <message>
+        <source>Befehl der Fernsteuerung um %1 abgelehnt: %2</source>
+        <translation>Remote control command rejected at %1: %2</translation>
+    </message>
+    <message>
+        <source>Bedienseite</source>
+        <translation>Control page</translation>
+    </message>
+    <message>
+        <source>Diese Adresse am Rechner oder Tablet des Bedieners im Browser öffnen:</source>
+        <translation>Open this address in the browser on the operator’s computer or tablet:</translation>
+    </message>
+    <message>
+        <source>Diese Adresse geht nur auf diesem Rechner. Für einen anderen Platz erst „Auch aus dem Netz erreichbar“ einschalten.</source>
+        <translation>This address only works on this computer. For another position, first turn on “Also reachable from the network”.</translation>
+    </message>
+    <message>
+        <source>Die Adresse enthält den Schlüssel: Wer sie hat, kann Einblendungen senden.</source>
+        <translation>The address contains the key: anyone who has it can send graphics.</translation>
+    </message>
+    <message>
+        <source>Hier &amp;öffnen</source>
+        <translation>&amp;Open here</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Tanz</source>
+        <translation>Dance</translation>
+    </message>
+    <message>
+        <source>Gruppe</source>
+        <translation>Heat</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Offizieller</source>
+        <translation>Official</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Seite</source>
+        <translation>Page</translation>
     </message>
 </context>
 <context>
