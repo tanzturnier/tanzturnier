@@ -660,6 +660,13 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t)
     return l;
 }
 
+bool wertungsrichterErsetzt(const Turnier &t, int id)
+{
+    const auto &l = t.ablauf.gerichtswechsel;
+    const auto w = std::find_if(l.rbegin(), l.rend(), [id](const Gerichtswechsel &x) { return x.altId == id; });
+    return w != l.rend() && w->neuId != 0;
+}
+
 bool rundeGewertet(const Runde &r)
 {
     return erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.lifts.empty() || !r.beendet.empty();
@@ -827,11 +834,11 @@ std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
         const bool imGericht = turnierHatBegonnen(t) && (drin(t.wertungsrichterIds) || drin(ehemaligeWertungsrichter(t)));
         if (getauscht || (betroffen && !imGericht))
             return satz("„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. "
-                        "Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.",
+                        "Zum Entfernen zuerst im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ den Wechsel zurücknehmen.",
                         name, titel);
         if (imGericht)
-            return satz("„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im "
-                        "Ablauf unter „Wertungsrichter fällt aus …“ eintragen.",
+            return satz("„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall oder Tausch im "
+                        "Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ eintragen.",
                         name, titel);
     }
     return {};

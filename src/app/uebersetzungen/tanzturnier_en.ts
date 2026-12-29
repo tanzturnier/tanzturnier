@@ -4772,10 +4772,6 @@ Chairperson’s password:</translation>
         <translation>With only %1 adjudicators left no valid marking is possible (at least three, D 8.1.5): continuing with the others is locked</translation>
     </message>
     <message>
-        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
-        <translation>No Chairperson has been named who could appoint a replacement (%1). The only option is to continue with the remaining adjudicators, provided at least three remain.</translation>
-    </message>
-    <message>
         <source>kein Austausch</source>
         <translation>no replacement</translation>
     </message>
@@ -4824,12 +4820,12 @@ Chairperson’s password:</translation>
         <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
     </message>
     <message>
-        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
-        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
+        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ den Wechsel zurücknehmen.</source>
+        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
-        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
-        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
+        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall oder Tausch im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ eintragen.</source>
+        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout or swap in the Procedure under “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
         <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
@@ -5166,10 +5162,6 @@ Chairperson’s password:</translation>
     <message>
         <source>Nr. %1 (nachgerückt) ist in dieser Runde disqualifiziert. Erst diese Disqualifikation zurücknehmen.</source>
         <translation>No. %1 (moved up) is disqualified in this round. First revoke that disqualification.</translation>
-    </message>
-    <message>
-        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte. Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
-        <translation>No Chairperson is named who could appoint a substitute. The only option is to continue with the remaining adjudicators if at least three are left.</translation>
     </message>
     <message>
         <source>Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.</source>
@@ -6066,6 +6058,22 @@ Chairperson’s password:</translation>
     <message>
         <source>Storniert: %1 (%2 erfasste Wertungen gelöscht).</source>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
+    </message>
+    <message>
+        <source>Der Einsatz von Ersatzwertungsrichtern gehört zu den Kompetenzen der Chairperson (%1). In diesem Turnier ist keine benannt; wer dann entscheidet, steht im Abschnitt D der TSO nicht. Bitte vorher klären, zum Beispiel telefonisch mit dem LTV-Sportwart, und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht (%2).</source>
+        <translation>Appointing substitute adjudicators is among the powers of the Chairperson (%1). None is named in this competition; who decides then is not stated in section D of the TSO. Please clarify this first, for example by telephone with the regional sports director, and state who decided; this appears with the reason in the competition report (%2).</translation>
+    </message>
+    <message>
+        <source>Keine Chairperson benannt (%1, %2). Ersatz entschieden von %3: %4</source>
+        <translation>No Chairperson named (%1, %2). Substitution decided by %3: %4</translation>
+    </message>
+    <message>
+        <source>Keine Chairperson benannt. Ersatz entschieden von %1: %2</source>
+        <translation>No Chairperson named. Substitution decided by %1: %2</translation>
+    </message>
+    <message>
+        <source>Einen Ersatzwertungsrichter setzt bei WDSF-Turnieren die Chairperson ein. In diesem Turnier ist keine benannt. Bitte klären und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht.</source>
+        <translation>At WDSF competitions the Chairperson appoints a substitute adjudicator. None is named in this competition. Please clarify and state who decided; this appears with the reason in the competition report.</translation>
     </message>
 </context>
 <context>
@@ -8402,8 +8410,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Remove note</translation>
     </message>
     <message>
-        <source>Wertungsrichter fällt aus …</source>
-        <translation>Adjudicator drops out …</translation>
+        <source>Wertungsrichter: Ausfall / Tausch …</source>
+        <translation>Adjudicator: dropout / swap …</translation>
     </message>
     <message>
         <source>Schrittbegrenzung …</source>
@@ -9326,12 +9334,12 @@ Judging continues with: %3.
 Continue?</translation>
     </message>
     <message>
-        <source>Ausfall eines Wertungsrichters zurücknehmen</source>
-        <translation>Undo dropout of an adjudicator</translation>
+        <source>Ausfall / Tausch eines Wertungsrichters zurücknehmen</source>
+        <translation>Undo dropout / swap of an adjudicator</translation>
     </message>
     <message>
-        <source>Ausfall eines Wertungsrichters zurücknehmen …</source>
-        <translation>Undo dropout of an adjudicator …</translation>
+        <source>Ausfall / Tausch eines Wertungsrichters zurücknehmen …</source>
+        <translation>Undo dropout / swap of an adjudicator …</translation>
     </message>
     <message>
         <source>Bitte eine Begründung angeben, sie steht im Turnierbericht.</source>
@@ -9364,12 +9372,6 @@ Continue?</translation>
     <message>
         <source>nächste Runde</source>
         <translation>next round</translation>
-    </message>
-    <message>
-        <source>Den Ersatz hat die Chairperson %1 eingesetzt.
-Wer hat die Rücknahme entschieden? (Name)</source>
-        <translation>The substitute was appointed by Chairperson %1.
-Who decided to undo this? (name)</translation>
     </message>
     <message>
         <source>Regeln zum Ausfall und Ersatz</source>
@@ -9772,10 +9774,6 @@ Show and print it again now?</translation>
     <message>
         <source>nach der Runde (nur Disqualifikation)</source>
         <translation>after the round (disqualification only)</translation>
-    </message>
-    <message>
-        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt%1</source>
-        <translation>Appoint substitute adjudicator: blocked, no Chairperson named%1</translation>
     </message>
     <message>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
@@ -10424,6 +10422,36 @@ Really replace it?</translation>
     <message>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
+    </message>
+    <message>
+        <source>Den Ersatz hat %1 entschieden.
+Wer hat die Rücknahme entschieden? (Name)</source>
+        <translation>The substitution was decided by %1.
+Who decided to undo it? (Name)</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter: Ausfall / Tausch</source>
+        <translation>Adjudicator: dropout / swap</translation>
+    </message>
+    <message>
+        <source>Name und Funktion, z. B. LTV-Sportwart, telefonisch</source>
+        <translation>Name and function, e.g. regional sports director, by telephone</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen (keine Chairperson benannt)</source>
+        <translation>Appoint substitute adjudicator (no Chairperson named)</translation>
+    </message>
+    <message>
+        <source>z. B. Erkrankung, Befangenheit, Tausch</source>
+        <translation>e.g. illness, conflict of interest, swap</translation>
+    </message>
+    <message>
+        <source>Entschieden von</source>
+        <translation>Decided by</translation>
+    </message>
+    <message>
+        <source>Ohne Chairperson braucht der Ersatz die Angabe, wer entschieden hat, und eine Begründung. Beides steht im Turnierbericht.</source>
+        <translation>Without a Chairperson, the substitution needs a statement of who decided and a reason. Both appear in the competition report.</translation>
     </message>
 </context>
 <context>
@@ -18027,29 +18055,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19330,6 +19335,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     </message>
 </context>
 <context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
+    </message>
+</context>
+<context>
     <name>tz::OnlineDialog</name>
     <message>
         <source>Zeitplan im Internet</source>
@@ -20020,8 +20048,8 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The competition is currently being edited on computer “%1”.</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“. Dort stehen dieselben Vorschläge.</source>
-        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator drops out …”. It offers the same suggestions.</translation>
+        <source>Das Turnier hat begonnen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“. Dort stehen dieselben Vorschläge.</source>
+        <translation>The competition has started. Dropout or replacement: competition window, tab of the current round, “Adjudicator: dropout / swap …”. It offers the same suggestions.</translation>
     </message>
     <message>
         <source>Trotzdem einteilen?</source>
@@ -22459,24 +22487,24 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>Correct assignment</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.
+        <source>Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.
 
 Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.
 
 Begründung für den Turnierbericht:</source>
-        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.
+        <translation>The competition has started, but nothing has been entered yet: a wrong assignment can still be corrected. Absence or substitute: competition window, tab of the current round, “Adjudicator: dropout / swap …”.
 
 OK confirms: the entry was wrong and is being corrected, nobody is being replaced.
 
 Reason for the competition report:</translation>
     </message>
     <message>
-        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.</source>
-        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator drops out …”.</translation>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.</source>
+        <translation>The competition has started: the panel of adjudicators is no longer replaced as a whole. Absence or substitute: competition window, tab of the current round, “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
-        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter fällt aus …“.</source>
-        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator drops out …”.</translation>
+        <source>Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, „Wertungsrichter: Ausfall / Tausch …“.</source>
+        <translation>Display only: marks have already been entered. Withdrawal or replacement: tab of the current round, “Special case …”, “Adjudicator: dropout / swap …”.</translation>
     </message>
     <message>
         <source>Eine oder mehrere Personen wählen</source>

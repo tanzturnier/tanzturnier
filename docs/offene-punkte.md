@@ -33,7 +33,7 @@
   - Solo, Synchro, Choreographic: WDSF-Dokumente liegen vor, aber ohne DTV-Gegenstück und ohne Wertungsbeispiele; nicht begonnen.
 - Aufstiegspunkte werden vorerst nicht selbst berechnet (Nutzerentscheidung); die optionale Kernberechnung ist vorhanden.
 - Doppelstart und kombinierte Turniere: umgesetzt 2026-12-21 (Paket 1).
-- WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter fällt aus …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
+- WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter: Ausfall / Tausch …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Derselbe Weg tauscht jemanden, der nicht ausgefallen ist. Ist keine Chairperson benannt, warnt das Programm und verlangt die Angabe, wer entschieden hat (seit 2026-12-29). Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
 - Check-in: Suche nach Nachname, Startnummer und Verbands-ID, Bereich nach Tag/Turnier sowie Nachmeldungen und Startnummernvorschau sind eingebunden. Kamera-Selbstcheck-in, Chat, Barcode-Scanner, Startbuch/Laufzettel und WR-Check-in sind ausgenommen.
 
 ## Technisch offen

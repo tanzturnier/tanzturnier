@@ -398,6 +398,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"WR", "Adj."},
         {"WR %1", "Adj. %1"},
         {"%1 (ausgefallen)", "%1 (withdrawn)"},
+        {"%1 (ersetzt)", "%1 (replaced)"},
         {"Name", "Name"},
         {"Verein / Land", "Club / Country"},
         {"Lizenznummer", "License no."},

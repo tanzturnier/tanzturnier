@@ -203,6 +203,8 @@ std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std:
 // Wertungsrichter, die nur noch in früheren Runden oder Stichrunden stehen
 // (nach Ersatz oder Ausfall nicht mehr im Wertungsgericht des Turniers).
 std::vector<int> ehemaligeWertungsrichter(const Turnier &t);
+// Für `id` ist ein anderer eingesetzt, ob nach einem Ausfall oder im Tausch: „ersetzt“ statt „ausgefallen“.
+bool wertungsrichterErsetzt(const Turnier &t, int id);
 // Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
 // Zielturniere, die schon begonnen haben, behalten ihr Wertungsgericht.
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);

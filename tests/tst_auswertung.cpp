@@ -212,7 +212,7 @@ private slots:
         QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 6, 4, 5}));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
         // Regel je Lage (Fassung 2026 wie 2027).
-        QCOMPARE(pruefeWertungsrichterErsatz(turnierHatBegonnen(t), false, "2026").regel, Ersatzregel::Gesperrt);
+        QCOMPARE(pruefeWertungsrichterErsatz(turnierHatBegonnen(t), false, "2026").regel, Ersatzregel::OhneChairperson);
         // Die Folgerunde wertet das neue Gericht; Spalten, Zettel und Auswertung passen dazu.
         t.runden[0].schnitt = 6;
         QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
@@ -431,6 +431,7 @@ private slots:
         t.ablauf.runde = 1;
         QVERIFY(setzeErsatzwertungsrichter(t, 3, 6, "Bernd Ahlers")); // zweiter Wechsel, einzeln rückwärts
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{2, 6, 4, 5}));
+        QVERIFY(wertungsrichterErsetzt(t, 3) && !wertungsrichterErsetzt(t, 1) && !wertungsrichterErsetzt(t, 6)); // ersetzt, ausgefallen, dabei
         QVERIFY(!nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00", "Irrtum")); // Chairperson hat eingesetzt: wer nimmt zurück?
         QVERIFY(nimmGerichtswechselZurueck(v, t, "2027-03-01T20:01:00", "Irrtum", "Kim Muster"));
         QVERIFY(t.ablauf.vermerke.back().text.find("Ersatz von Wertungsrichter") == 0);
