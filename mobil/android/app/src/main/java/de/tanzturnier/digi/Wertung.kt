@@ -92,6 +92,9 @@ class Wertung(
     var feld: AjsFeld? = null; private set      // darein schreibt die AJS-Tastatur
     private val ganze = HashMap<AjsFeld, Int>() // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
     private var blatt: Pair<String, Int>? = null // AJS 24: Freigabe und Heat, zum Ändern noch einmal geöffnet
+    /** Getroffene Wahl an der Grenze, bis zum Absenden zurückzunehmen, solange die Werte noch die der Wahl sind. */
+    class Grenzrueck(val x: AjsUnklar, val gewaehlt: List<Int>, val vorher: List<Int>, val nachher: List<Int>)
+    private val grenzrueck = mutableMapOf<Pair<String, Int>, Grenzrueck>()
     private var grenzwahl: Pair<AjsUnklar, List<Int>>? = null // AJS 24: an der Grenze schon angetippt, solange noch Paare fehlen
     private var punkteingabe: String? = null    // Formation: Freigabe, deren Punkteingabe offen ist
     var punktfeld: Punktfeld? = null; private set // darein schreibt die Punkttastatur
@@ -529,7 +532,22 @@ class Wertung(
         val neu = grenzwahl(x).let { if (nr in it) it - nr else it + nr }
         if (neu.size < x.waehlen) { grenzwahl = x to neu; zeige(); return }
         grenzwahl = null
-        aendere { r, b -> if (x in Regeln.ajsUnklar(r, b)) Regeln.ajsWaehle(r, b, x, neu) }
+        aendere { r, b ->
+            if (x !in Regeln.ajsUnklar(r, b)) return@aendere
+            val werte = { x.nummern.map { b.ajsZeile(x.k)[r.spalte(it)] } }
+            val vorher = werte()
+            Regeln.ajsWaehle(r, b, x, neu)
+            grenzrueck[r.freigabe to x.k] = Grenzrueck(x, neu, vorher, werte())
+        }
+    }
+    fun grenzrueck(k: Int): Grenzrueck? = aktiveRunde?.let { r -> grenzrueck[r.freigabe to k]?.takeIf { g -> g.x.nummern.map { bogen(r).ajsZeile(k)[r.spalte(it)] } == g.nachher } }
+    fun nimmWahlZurueck(k: Int) {
+        if (!tippFrei()) return
+        val g = grenzrueck(k) ?: return
+        aendere { r, b ->
+            g.x.nummern.forEachIndexed { i, nr -> b.ajsZeile(k)[r.spalte(nr)] = g.vorher[i] }
+            grenzrueck.remove(r.freigabe to k)
+        }
     }
     /** Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt. */
     fun ajsGanze(f: AjsFeld): Int = aktiveRunde?.takeIf { it.istAjs && f.nr in it.startnummern }?.let { r -> ajsWert(r, f).let { if (it >= 0) it / 100 else ganze[f] } } ?: -1

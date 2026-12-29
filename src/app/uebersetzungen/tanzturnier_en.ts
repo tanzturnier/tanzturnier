@@ -6076,6 +6076,26 @@ Chairperson’s password:</translation>
         <translation>Cancelled: %1 (%2 recorded marks deleted).</translation>
     </message>
     <message>
+        <source>Abgleich der digitalen Wertung</source>
+        <translation>Check of electronic marks</translation>
+    </message>
+    <message>
+        <source>%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3</source>
+        <translation>%1, %2: on opening, the marks differ from the submitted sheet – %3</translation>
+    </message>
+    <message>
+        <source>%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4</source>
+        <translation>%1, %2: submitted marks changed on the competition computer (%3) – %4</translation>
+    </message>
+    <message>
+        <source>%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde</source>
+        <translation>%1 cancelled or recreated: %2 submitted sheets belong to the previous round</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist kein Wertungsbogen digital abgegeben.</source>
+        <translation>No marking sheet has been submitted electronically in this competition.</translation>
+    </message>
+    <message>
         <source>Es sind keine Wertungsrichter erfasst.</source>
         <translation>No adjudicators have been entered.</translation>
     </message>
@@ -6326,6 +6346,10 @@ Chairperson’s password:</translation>
     <message>
         <source>Gleichstand mit %1 Kreuzen: Platz %2 geteilt.</source>
         <translation>Tied with %1 marks: place %2 shared.</translation>
+    </message>
+    <message>
+        <source>AJS: Zahl der Kreuze nach Beginn der Wertung von %1 auf %2 geändert</source>
+        <translation>AJS: number of marks changed from %1 to %2 after judging had started</translation>
     </message>
     <message>
         <source>mit %1 Kreuzen</source>
@@ -6851,6 +6875,14 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden.</source>
         <translation>Recreational competitions are not run through the ESV. There is nothing to report.</translation>
+    </message>
+    <message>
+        <source>Am Turnierrechner geändert</source>
+        <translation>Changed on the competition computer</translation>
+    </message>
+    <message>
+        <source>Runde ersetzt</source>
+        <translation>Round replaced</translation>
     </message>
 </context>
 <context>
@@ -15747,6 +15779,14 @@ Caution: rounds have already been judged. Under the other version the sequence o
 
 </source>
         <translation>The event was edited under “%1” in a different state; this state is saved in the file. The installed version with the same identifier differs from it.
+
+</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung: „Ja“ rechnet weiter nach AJS %1, „Nein“ nimmt für neue Runden AJS %2. Schon angelegte Runden behalten ihre Fassung.
+
+</source>
+        <translation>Absolute judging: “Yes” continues with AJS %1, “No” uses AJS %2 for new rounds. Rounds already created keep their version.
 
 </translation>
     </message>

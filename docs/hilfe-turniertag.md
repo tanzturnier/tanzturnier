@@ -152,7 +152,7 @@ Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ au
 
 Ab dem Regelwerk WDSF 2027 werden die späten Runden großer WDSF-Turniere nach AJS 24 gewertet. Die Wertungsrichter vergeben Punkte von 1,0 bis 10,0. Aus den Punkten werden in der Zwischenrunde Kreuze und im Finale Plätze, gerechnet wird dann wie gewohnt nach dem Skatingsystem. Eine Punktsumme gibt es nicht.
 
-Beim Festlegen der Runde klicken Sie auf „Absolute Wertung festlegen …“. Dort stehen die Fassung (AJS 24 oder AJS 3.0), die Zahl der Werte je Gruppentanz, die Solotänze und in der Zwischenrunde die Zahl der Kreuze. Ändern lässt sich das, solange noch kein Wert erfasst ist.
+Beim Festlegen der Runde klicken Sie auf „Absolute Wertung festlegen …“. Dort stehen die Fassung (AJS 24 oder AJS 3.0), die Zahl der Werte je Gruppentanz, die Solotänze und in der Zwischenrunde die Zahl der Kreuze. Ändern lässt sich das, solange noch kein Wert erfasst ist. Nur die Zahl der Kreuze bleibt danach änderbar, das steht dann mit beiden Zahlen im Turnierbericht.
 
 Steht dort „Gleichstand an der Grenze“, hat ein Wertungsrichter mehreren Paaren denselben Wert gegeben, und nicht alle bekommen ein Kreuz. Er muss sagen, welches Paar weiter soll; Sie wählen es im Fenster an, und der Wert steigt um 0,1. Am Digi fragt das Gerät ihn selbst. „Wert doppelt“ heißt: Im Finale hat ein Wertungsrichter einen Wert zweimal vergeben. Auch das muss er selbst ändern.
 
@@ -181,6 +181,8 @@ Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuell
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 
 „Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+
+Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
 
 Als Webseiten geben Sie die Ergebnisse über „Datei → Ergebnisse als Webseiten exportieren …“ aus. Dort lässt sich auch einstellen, dass die Seiten von selbst aktuell bleiben. Das Endergebnis erscheint im Netz erst, wenn das Turnier abgeschlossen ist, und die Kreuze einer Runde erst nach dem Anlegen der nächsten.
 

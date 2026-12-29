@@ -735,7 +735,7 @@ private slots:
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
         // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
-        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 26);
+        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 27);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 13);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan, errechnete Kombination
     }
@@ -821,7 +821,30 @@ private slots:
             QVERIFY2(einzeln.contains(finale ? QStringLiteral("8,8 (1)") : QStringLiteral("8,8 x")), qPrintable(einzeln.join(u'|')));
             const Dokument zettel = erzeuge(v, {Liste::AjsZettel, 0, 0});
             QVERIFY2(zettel.fehler.isEmpty(), qPrintable(zettel.fehler));
+            QVERIFY(nichtVerfuegbar(v, {Liste::Wertungen, 0, 0}).contains(QStringLiteral("Einzelwertungen AJS")));
         }
+        // Mit Folgerunde: Kreuze auch in den Listen, die es für Kreuzrunden gibt, und im Unterlagenpaket.
+        Turnier &x = v.turniere[0];
+        x.runden[0].art = Rundenart::Zwischenrunde;
+        x.runden[0].zuQualifizieren = 2;
+        Runde finale = x.runden[0];
+        finale.art = Rundenart::Endrunde;
+        finale.zuQualifizieren = 0;
+        finale.startnummern = {11, 13};
+        std::erase_if(finale.ajs.wertungen, [](const AjsEintrag &e) { return e.startnummer == 12; });
+        x.runden.push_back(finale);
+        const Dokument weiter = erzeuge(v, {Liste::QualifiziertePaare, 0, 0});
+        QVERIFY2(weiter.fehler.isEmpty(), qPrintable(weiter.fehler));
+        QCOMPARE(weiter.abschnitte[0].zeilen[0].zellen.last(), QStringLiteral("3"));
+        QCOMPARE(weiter.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("2"));
+        const Dokument uebersicht = erzeuge(v, {Liste::Qualifikationsuebersicht, 0, -1});
+        QCOMPARE(uebersicht.abschnitte[0].zeilen[0].zellen.value(3), QStringLiteral("3"));
+        const QString grund = nichtVerfuegbar(v, {Liste::Wertungstabelle, 0, -1});
+        QVERIFY2(grund.contains(QStringLiteral("Einzelwertungen AJS")), qPrintable(grund));
+        int ajs = 0;
+        for (const Dokument &d : unterlagenpaket(v, 0))
+            ajs += texte(d).join(u'|').contains(QStringLiteral("8,8 (1)")) || texte(d).join(u'|').contains(QStringLiteral("8,8 x")) || (!d.abschnitte.isEmpty() && d.abschnitte[0].ueberschrift == QStringLiteral("Ergebnis (absolute Wertung)"));
+        QCOMPARE(ajs, 4);
     }
 
     void verfuegbarkeit()
@@ -845,6 +868,10 @@ private slots:
             }
             if (l == Liste::WdsfPruefsummen) {
                 QVERIFY(grund(l, -1).contains(QStringLiteral("nur bei WDSF-Turnieren")));
+                continue;
+            }
+            if (l == Liste::DigiAbgleich) { // hier alles vom Papier; geprüft in tst_digilisten
+                QVERIFY(grund(l, -1).contains(QStringLiteral("digital abgegeben")));
                 continue;
             }
             QVERIFY2(grund(l, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1)));

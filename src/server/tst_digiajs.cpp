@@ -160,6 +160,34 @@ private slots:
         QCOMPARE(geladen->pruefsumme, b->pruefsumme);
     }
 
+    // Abgleich: je Tanz ein Bogen; eine Änderung am Turnierrechner steht mit altem und neuem Wert im Protokoll.
+    void handaenderungImProtokoll()
+    {
+        DigiDienst d;
+        d.setzeBediener("tina");
+        Veranstaltung v = ajsVeranstaltung();
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        const QString sitzung = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QCOMPARE(d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        d.meldeUebernahme(7, 0, 1, true, 0);
+        setzeAjsWertung(v.turniere[0].runden[0].ajs, 0, 12, 1, 850);
+        d.setzeVeranstaltung(v);
+        const QJsonObject o = d.protokoll().last();
+        QCOMPARE(o["art"].toString(), QStringLiteral("handaenderung"));
+        QVERIFY2(o["text"].toString().contains(QStringLiteral("Nr. 12: 9,00 → 8,50")), qPrintable(o["text"].toString()));
+        const DigiRundenvergleich r = vergleicheDigital(v.turniere[0], d.vergleichsdaten(7)).at(0);
+        QCOMPARE(r.abweichungen(), 1);
+        for (const DigiBogenstand &b : r.boegen)
+            for (const DigiAbweichung &x : b.abweichungen) {
+                QCOMPARE(x.zelle.alt.wert, 900);
+                QCOMPARE(x.zelle.neu.wert, 850);
+                QCOMPARE(x.wer, std::string("tina"));
+            }
+    }
+
     // Handbook 4.1: nur der laufende Heat, bestätigte Werte sind fest, Unterschrift nach dem letzten Tanz.
     void heatsBestaetigungUnterschrift()
     {
@@ -360,6 +388,20 @@ private slots:
         QCOMPARE(b->werte2.size(), std::size_t(3));
         QCOMPARE(b->werte2[2], (std::vector<int>{880, 900, 890}));
         QCOMPARE(b->pruefsumme, d.bogen(7, 0, 1, 0)->pruefsumme);
+        // Vierter Wert am Turnierrechner geändert: Protokoll und Abgleich zeigen alle vier.
+        Veranstaltung w = v;
+        QVERIFY(d.wendeAn(w));
+        d.meldeUebernahme(7, 0, 1, true, 0);
+        QCOMPARE(vergleicheDigital(w.turniere[0], d.vergleichsdaten(7)).at(0).abweichungen(), 0);
+        setzeAjsWerte(w.turniere[0].runden[0].ajs, 0, 11, 1, {900, 900, 900, 870});
+        d.setzeVeranstaltung(w);
+        const QString text = d.protokoll().last()["text"].toString();
+        QVERIFY2(text.contains(QStringLiteral("9,0 / 9,0 / 9,0 / 8,8 → 9,0 / 9,0 / 9,0 / 8,7")), qPrintable(text));
+        const DigiRundenvergleich r = vergleicheDigital(w.turniere[0], d.vergleichsdaten(7)).at(0);
+        QCOMPARE(r.abweichungen(), 1);
+        for (const DigiBogenstand &x : r.boegen)
+            for (const DigiAbweichung &y : x.abweichungen)
+                QCOMPARE(y.zelle.neu.wert4, 870);
     }
 
     // Der Abdruck eines Bogens nach AJS 3.0 bleibt, wie ihn frühere Fassungen des Programms gebildet haben.

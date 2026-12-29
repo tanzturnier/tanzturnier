@@ -128,6 +128,9 @@ final class Wertung {
     private var startseite = false              // Startseite der Runde, bis der erste Tanz geöffnet ist
     private(set) var feld: AjsFeld?             // darein schreibt die AJS-Tastatur
     private var blatt: (freigabe: String, heat: Int)? // AJS 24: zum Ändern noch einmal geöffneter Heat oder Auftritt
+    /// Getroffene Wahl an der Grenze, bis zum Absenden zurückzunehmen, solange die Werte noch die der Wahl sind.
+    struct Grenzrueck { let x: AjsUnklar, gewaehlt: [Int], vorher: [Int], nachher: [Int] }
+    private var grenzruecken: [String: Grenzrueck] = [:]
     private var gewaehlt: (AjsUnklar, [Int])?  // AJS 24: an der Grenze schon angetippt, solange noch Paare fehlen
     private var ganze: [String: Int] = [:]     // AJS: ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
     private var punkteingabe: String?           // Formation: Freigabe, deren Punkteingabe offen ist
@@ -598,7 +601,24 @@ final class Wertung {
         let neu = alt.contains(nr) ? alt.filter { $0 != nr } : alt + [nr]
         if neu.count < x.waehlen { gewaehlt = (x, neu); zeige(); return }
         gewaehlt = nil
-        aendere { r, b in if Regeln.ajsUnklar(r, b).contains(x) { Regeln.ajsWaehle(r, b, x, neu) } }
+        aendere { r, b in
+            guard Regeln.ajsUnklar(r, b).contains(x) else { return }
+            let vorher = werte(r, x)
+            Regeln.ajsWaehle(r, b, x, neu)
+            grenzruecken["\(r.freigabe):\(x.k)"] = Grenzrueck(x: x, gewaehlt: neu, vorher: vorher, nachher: werte(r, x))
+        }
+    }
+    private func werte(_ r: Runde, _ x: AjsUnklar) -> [Int] { x.nummern.map { ajsWert(r, AjsFeld(nr: $0, k: x.k)) } }
+    func grenzrueck(_ k: Int) -> Grenzrueck? {
+        guard let r = aktiveRunde, let g = grenzruecken["\(r.freigabe):\(k)"], werte(r, g.x) == g.nachher else { return nil }
+        return g
+    }
+    func nimmWahlZurueck(_ k: Int) {
+        guard tippFrei(), let g = grenzrueck(k) else { return }
+        aendere { r, b in
+            for (i, nr) in g.x.nummern.enumerated() { b.setzeAjs(k, r.spalte(nr), g.vorher[i]) }
+            grenzruecken["\(r.freigabe):\(k)"] = nil
+        }
     }
     /// Die ganze Zahl eines Felds, auch solange der Bruchteil fehlt; -1 = noch nichts getippt.
     func ajsGanze(_ f: AjsFeld) -> Int {

@@ -97,14 +97,14 @@ Was die Ergebnisse sonst zeigen:
 ### Erfassen (Rechner, Browser, App)
 
 - Eingabe in Zehnteln von 1,0 bis 10,0.
-- **Auswahlrunde:** Liegen Paare an der Grenze gleich, wählt der Wertungsrichter unter ihnen. Der Wert der Gewählten steigt um 0,1; stehen sie schon bei 10,0, sinken die Nichtgewählten. Die übrigen Werte bleiben, wie sie sind. Ohne Wahl gilt der Zettel nicht als vollständig, und das Gerät kann nicht absenden.
+- **Auswahlrunde:** Liegen Paare an der Grenze gleich, wählt der Wertungsrichter unter ihnen. Der Wert der Gewählten steigt um 0,1; stehen sie schon bei 10,0, sinken die Nichtgewählten. Die übrigen Werte bleiben, wie sie sind. Bis zum Absenden lässt sich die Wahl zurücknehmen. Ohne Wahl gilt der Zettel nicht als vollständig, und das Gerät kann nicht absenden.
 - **Finale:** Ein vergebener Wert ist für die anderen Paare gesperrt, die Taste nennt das Paar. Frühere Werte desselben Tanzes bleiben änderbar, bis der Tanz abgesendet ist, auch nach „bestätigen“.
 - **Ausreißer:** Liegt ein Wert mindestens 3,0 neben dem Median des Zettels, fragt das Programm nach. Es sperrt nicht.
 
 ### Auswerten und zeigen
 
-- Ein ausgefallener Wertungsrichter zählt für die ganze Runde nicht. Ein disqualifiziertes oder zurückgezogenes Paar steht auf dem letzten Platz. Gesetzte Paare stehen ohne Kreuze in der nächsten Runde.
-- Hört ein Paar mitten in der Runde auf, behalten die übrigen die Plätze und Kreuze, die ihr Zettel ergab.
+- Ein ausgefallener Wertungsrichter zählt für die ganze Runde nicht. Ein disqualifiziertes oder vor der Runde zurückgezogenes Paar steht auf dem letzten Platz. Gesetzte Paare stehen ohne Kreuze in der nächsten Runde.
+- Hört ein Paar mitten in der Runde auf, zählt, was es bis dahin getanzt hat (Chairperson's Handbook 1.22). In den übrigen Tänzen des Finales bekommt es den letzten Platz, die anderen rücken dort auf. In der Auswahlrunde behalten die übrigen die Kreuze, die ihr fertiger Zettel ergab. War an der Grenze noch zu wählen, stehen nur die noch tanzenden Paare zur Wahl.
 - **Kiss and Cry:** Mittel der Wertungsrichter je Komponente und der Platz in diesem Tanz unter den bisher gewerteten Paaren, nach Skating gerechnet. Keine Punktsumme.
 - **Listen und HTML:** Auswahlrunde mit Kreuzen, Finale mit Tanzplätzen und deren Summe.
 - **WDSF-Schnittstelle:** `onScaleSkating`, gesendet und übernommen (`docs/schnittstelle-wdsf.md`).

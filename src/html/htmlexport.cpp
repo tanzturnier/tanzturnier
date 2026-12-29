@@ -1600,6 +1600,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         QStringList ohneKreuze;
         for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri)
             if (istAuswahlrunde(t.runden[static_cast<std::size_t>(ri)]) && ri + 1 < static_cast<int>(t.runden.size())
+                && !(istAjsRunde(t.runden[static_cast<std::size_t>(ri)]) && ajsMitSkating(t.runden[static_cast<std::size_t>(ri)].ajs.regeln))
                 && !kreuzeLiegenVor(t.runden[static_cast<std::size_t>(ri)]))
                 ohneKreuze << rundenName(t, ri);
         if (!ohneKreuze.isEmpty())
@@ -1662,9 +1663,10 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             zeile += td(h(z.platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(z.platz)) + (dq ? u' ' + T("D", "DQ") : QString())), QStringLiteral("f1"));
             zeile += QStringLiteral("<th scope=\"row\" class=\"f2 zahl\">%1</th>").arg(z.startnummer);
             zeile += td(h(kurzName(t, z.startnummer)), QStringLiteral("kurz"));
-            zeile += td(h(zahl(e.ergebnis.plaetze[i].summe)), QStringLiteral("zahl"));
+            const auto oderLeer = [this](double x) { return x > 0 ? zahl(x) : QString(); }; // vor der Runde zurückgezogen
+            zeile += td(h(oderLeer(e.ergebnis.plaetze[i].summe)), QStringLiteral("zahl"));
             for (std::size_t d = 0; d < taenze.size(); ++d)
-                zeile += td(h(zahl(e.ergebnis.tanzplaetze[d][i])), QStringLiteral("zahl"));
+                zeile += td(h(oderLeer(e.ergebnis.tanzplaetze[d][i])), QStringLiteral("zahl"));
             zeile += QStringLiteral("</tr>\n");
             rumpf += zeile;
         }
@@ -1673,7 +1675,10 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             s += hinweis(T("D = disqualifiziert, letzter Platz der Runde; die übrigen Paare rücken auf.",
                            "DQ = disqualified, last place of the round; the other couples move up."));
         s += tanzLegende(taenze);
-        if (istAjsRunde(r))
+        if (istAjsRunde(r) && ajsMitSkating(r.ajs.regeln))
+            s += hinweis(T("Absolute Wertung (WDSF): Die Punkte werden je Wertungsrichter und Kriterium zu Plätzen, gewertet nach dem Skatingsystem. Einzelwertungen werden nicht veröffentlicht.",
+                           "Absolute judging system (WDSF): scores become places per adjudicator and criterion, evaluated by the skating system. Individual marks are not published."));
+        else if (istAjsRunde(r))
             s += hinweis(T("Absolute Wertung (WDSF): veröffentlicht werden Platz und Punkte, nicht die Einzelwertungen.",
                            "Absolute judging system (WDSF): places and points are published, not the individual marks."));
         bool r10 = false, r11 = false, geteilt = false;
@@ -1686,8 +1691,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             geteilt |= z.letzteRunde == ri && z.platz.bis > z.platz.von;
         if (r10 || r11)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                     .arg(T("Bei gleicher Summe nach Skating-Regel 10/11 entschieden (siehe Wertungstabelle).",
-                            "Ties in the total decided by skating rules 10/11 (see marks)."));
+                     .arg(istAjsRunde(r) && ajsMitSkating(r.ajs.regeln) ? T("Bei gleicher Summe nach Skating-Regel 10/11 entschieden.", "Ties in the total decided by skating rules 10/11.")
+                                         : T("Bei gleicher Summe nach Skating-Regel 10/11 entschieden (siehe Wertungstabelle).",
+                                             "Ties in the total decided by skating rules 10/11 (see marks)."));
         if (geteilt)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                      .arg(T("Geteilter Platz: auch Regel 11 trennt die Paare nicht.", "Shared place: rule 11 does not separate the couples."));

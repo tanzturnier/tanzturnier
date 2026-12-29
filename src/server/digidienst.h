@@ -20,6 +20,7 @@
 
 #include "daten/wdsfpruefsumme.h"
 #include "summenschutz.h"
+#include "kern/digivergleich.h"
 #include "kern/modell.h"
 #include "server/digiprotokoll.h"
 
@@ -217,6 +218,14 @@ public:
     QString ablageFehler() const;
     const QList<QJsonObject> &protokoll() const { return m_protokoll.eintraege(); }
     DigiProtokollPruefung pruefeProtokoll() const;
+    // Wer am Turnierrechner arbeitet (Anmeldename), für Änderungen ohne eigene Angabe.
+    void setzeBediener(const QString &name) { m_bediener = name; }
+    // Vergleicht die übernommenen Bögen mit den gültigen Wertungen in `v` und hält neue Unterschiede im Protokoll fest
+    // (Eintrag `handaenderung`). Läuft bei jedem setzeVeranstaltung mit; vorher eigens aufrufen, wenn die Änderung
+    // von einem anderen Rechner kommt. `beimLaden`: erst beim Öffnen bemerkt.
+    void pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden = false);
+    // Alle Abgaben, Korrekturen und Änderungen eines Turniers für den Abgleich (kern/digivergleich.h).
+    DigiVergleichsdaten vergleichsdaten(int turnierId) const;
     // Von der Oberfläche nach `bogenAbgesendet`: Bogen ins Modell übernommen?
     // `tanz`: AJS-Tanz des Bogens, -1 = ganze Runde.
     void meldeUebernahme(int turnierId, int rundenIndex, int wertungsrichterId, bool uebernommen, int tanz = -1);
@@ -400,6 +409,10 @@ private:
         bool verbunden = true;
     };
     using Schluessel = std::tuple<int, int, int, int>; // Turnier, Runde, WR, AJS-Tanz (-1 = ganze Runde)
+    // Gültige Werte, soweit sie seit der Abgabe schon einmal geändert und festgehalten wurden: (Tanz, Startnummer).
+    using Handstand = std::map<std::pair<int, int>, DigiWert>;
+    void leseHandstand();
+    void trenneErsetzteRunden(const Veranstaltung &v);
     struct Bindung {
         QString geraet;
         QString name;
@@ -483,6 +496,8 @@ private:
     Veranstaltung m_veranstaltung;
     QList<DigiFreigabe> m_freigaben;
     std::map<Schluessel, DigiBogen> m_boegen;
+    std::map<Schluessel, Handstand> m_handstand;
+    QString m_bediener;
     QHash<int, QString> m_pins;   // WR-ID → PIN
     // Abgeleitete Schlüssel der Prüfsummen (summenschutz.h), damit nicht jedes Speichern neu ableitet.
     mutable QHash<int, Summenschluessel> m_summenschluessel;

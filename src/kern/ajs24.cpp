@@ -23,10 +23,13 @@ struct Reihe {
 // Im Finale nur die Paare, die den Tanz getanzt haben. In der Auswahlrunde zählt
 // der Zettel wie abgegeben: Fällt ein Paar danach aus, behält es seinen Platz in
 // der Reihe, und niemand bekommt nachträglich sein Kreuz (wie bei Kreuzrunden).
+// Ist an der Grenze noch zu wählen, war der Zettel nicht fertig: dann stehen nur
+// die Paare zur Wahl, die den Tanz tanzen. verlangt < 0: Finale.
 Reihe reihe(const AjsRunde &a, const std::vector<int> &nummern, const std::map<int, int> &abTanz, int tanz, int wrId, int spalte,
-            bool finale)
+            int verlangt)
 {
-    Reihe l;
+    const bool finale = verlangt < 0;
+    Reihe l, tanzend;
     for (int nr : nummern) {
         const auto ab = abTanz.find(nr);
         const bool gewertet = ab == abTanz.end() || tanz < ab->second;
@@ -35,8 +38,12 @@ Reihe reihe(const AjsRunde &a, const std::vector<int> &nummern, const std::map<i
             continue;
         l.nummern.push_back(nr);
         l.werte.push_back(w);
+        if (gewertet) {
+            tanzend.nummern.push_back(nr);
+            tanzend.werte.push_back(w);
+        }
     }
-    return l;
+    return !finale && tanzend.nummern.size() < l.nummern.size() && ajsKreuzeAusWerten(l.werte, verlangt).zuWaehlen > 0 ? tanzend : l;
 }
 
 // Unklare Werte einer Reihe. Ein Gleichstand an der Grenze zählt erst, wenn alle Werte da sind.
@@ -78,7 +85,7 @@ std::vector<AjsUnklar> unklareWerte(const AjsRunde &a, const std::vector<int> &n
             for (int id : wertende(a))
                 if (wrId == 0 || id == wrId)
                     for (int s = 0; s < static_cast<int>(ajsSpalten(a, d).size()); ++s) {
-                        const auto u = unklar(reihe(a, nummern, abTanz, d, id, s, verlangt < 0), id, d, s, verlangt);
+                        const auto u = unklar(reihe(a, nummern, abTanz, d, id, s, verlangt), id, d, s, verlangt);
                         l.insert(l.end(), u.begin(), u.end());
                     }
     return l;
@@ -185,8 +192,8 @@ std::string ajsTanzText(const AjsAuswertung &e, const AjsTanzergebnis &d)
 {
     if (e.art == AjsErgebnisart::Punkte)
         return ajsPunkteText(d.summe);
-    if (d.komponenten.empty())
-        return {}; // nach einem Ausfall nicht mehr getanzt
+    if (d.komponenten.empty() && d.tanzplatz <= 0)
+        return {}; // nach einem Ausfall nicht mehr getanzt; im Finale zählt dann der letzte Tanzplatz
     if (e.art == AjsErgebnisart::Kreuze)
         return std::to_string(d.summe);
     const int zehntel = static_cast<int>(d.tanzplatz * 10 + 0.5);
@@ -239,7 +246,7 @@ void werteAjsMitSkating(const AjsRunde &a, const std::vector<int> &nummern, int 
         }
         for (std::size_t s = 0; s < spalten.size(); ++s)
             for (int id : richter) {
-                const Reihe l = reihe(a, nummern, abTanz, d, id, static_cast<int>(s), finale);
+                const Reihe l = reihe(a, nummern, abTanz, d, id, static_cast<int>(s), verlangt);
                 const std::vector<int> stimmen = finale ? ajsPlaetzeAusWerten(l.werte) : ajsKreuzeAusWerten(l.werte, verlangt).kreuze;
                 std::map<int, int> platz;
                 for (std::size_t i = 0; i < l.nummern.size(); ++i) {

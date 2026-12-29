@@ -407,6 +407,44 @@ private slots:
         QCOMPARE(e.paare[3].gesamt, 0);
     }
 
+    // War der Zettel beim Ausfall noch nicht fertig, steht nur zur Wahl, wer den Tanz tanzt.
+    void ausfallVorDerWahl()
+    {
+        Aufbau a = aufbau(5, 3);
+        runde(a, Rundenart::Zwischenrunde, 2);
+        werteGleich(a.t, 0, {940, 950, 940, 920, 910});
+        QVERIFY(!werteAjsRunde(a.t, a.t.runden[0]).auswertbar);
+        a.t.runden[0].ausfaelle.push_back({11, 0, Ausfallart::Aufgabe, false, {}, {}});
+        const AjsAuswertung e = werteAjsRunde(a.t, a.t.runden[0]);
+        QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+        QCOMPARE(e.paare[0].gesamt, 0);
+        QVERIFY(e.paare[2].gesamt > 0);
+        QCOMPARE(e.paare[2].gesamt, e.paare[1].gesamt);
+        QCOMPARE(e.paare[3].gesamt, 0);
+    }
+
+    // Freilose tanzen ab der zweiten Runde mit, auch wenn schon die erste absolut gewertet wird.
+    void gesetzteNachErsterRunde()
+    {
+        Aufbau a = aufbau(20, 3);
+        for (Meldung &m : a.t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        runde(a, Rundenart::Vorrunde, 14);
+        Runde &r = a.t.runden[0];
+        a.t.meldungen[0].gesetztFuerRunde = a.t.meldungen[1].gesetztFuerRunde = 2;
+        std::erase_if(r.startnummern, [](int nr) { return nr <= 12; });
+        std::vector<int> werte;
+        for (int i = 0; i < 18; ++i)
+            werte.push_back(980 - 10 * i);
+        werteGleich(a.t, 0, werte);
+        std::string f;
+        QVERIFY2(legeFolgerundeNachAjsAn(a.t, 0, 14, Rundenart::Zwischenrunde, wdsf(), &f), f.c_str());
+        std::vector<int> erwartet;
+        for (int nr = 11; nr <= 26; ++nr)
+            erwartet.push_back(nr);
+        QCOMPARE(a.t.runden[1].startnummern, erwartet);
+    }
+
     // Kiss and Cry: nach jedem Solotanz der Platz unter den schon gewerteten Paaren.
     void zwischenstand()
     {

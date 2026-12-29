@@ -1033,12 +1033,13 @@ final class Maske: UIView {
             return k
         }
         var kopf: UILabel?
-        if !quer {
-            let l = mitte(text("", eigene ? 1.2 : 1.35, s.tinte, true))
+        let einzeilig = quer && eigene && a.skating // Solotanz auf dem Handy quer: sonst stünde nirgends, welche Säule was wertet
+        if !quer || einzeilig {
+            let l = mitte(text("", einzeilig ? 1.0 : eigene ? 1.2 : 1.35, s.tinte, true))
             l.layer.masksToBounds = true
             immer.append { [unowned self] in
                 let f = ziel(), fertig = eigene && wert() >= 0
-                let neu = f.map { "\($0.nr)" + (a.spalten > 1 ? "\n\(komponente(a, $0.k))  \(ajsText(r, $0))" : "") } ?? ""
+                let neu = f.map { "\($0.nr)" + (a.spalten > 1 ? (einzeilig ? "  " : "\n") + "\(komponente(a, $0.k))  \(ajsText(r, $0))" : "") } ?? ""
                 schreibe(l, neu)
                 s.faerbe(l, !eigene ? s.marke : fertig ? s.akzent : s.band, s.linie)
                 l.textColor = !eigene ? s.aufMarke : fertig ? s.aufAkzent : s.tinte
@@ -1108,6 +1109,14 @@ final class Maske: UIView {
             }
             inhalt.dazu(reihe, s.e(0.4))
             leise(t("grenzeHinweis"))
+        }
+        for k in 0..<a.spalten {
+            guard let g = w.grenzrueck(k) else { continue }
+            let was = (a.spalten > 1 ? komponente(a, k) + ": " : "") + t(Satz("grenzeGewaehlt", .wort(g.gewaehlt.map { "\($0)" }.joined(separator: ", "))))
+            inhalt.dazu(Zeile([
+                .init(v: text(was, Grad.text, s.tinte, true), breite: .teil(1)),
+                .init(v: knopf(t("zuruecknehmen"), .schlicht) { [w] in w.nimmWahlZurueck(k) }, breite: .wunsch, links: s.e(0.5)),
+            ]), s.e(0.4))
         }
         for f in Regeln.ajsAusreisser(r, b) { meldung(Satz("ausreisser", .zahl(f.nr), .satz(Regeln.zehntel(ajsWert(r, f)))), "warn") }
         let liste = tafel(), alle = Regeln.heats(r, 0)

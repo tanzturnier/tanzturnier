@@ -860,12 +860,13 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         /** Füllt die Höhe mit gleich hohen Zeilen. */
         fun fuelle(tasten: List<View>, spalten: Int) = Raster(context, spalten, 0, -s.strich).apply { tasten.forEach { addView(it) } }
         val saeule = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        if (!quer) {
-            val nummer = mitte(text("", if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(0.2), 0, s.e(0.2)); maxLines = 2 }
+        val einzeilig = quer && eigene && a.skating // Solotanz auf dem Handy quer: sonst stünde nirgends, welche Säule was wertet
+        if (!quer || einzeilig) {
+            val nummer = mitte(text("", if (einzeilig) 1.0 else if (eigene) 1.2 else 1.35, s.tinte, true)).apply { setPadding(0, s.e(if (einzeilig) 0.0 else 0.2), 0, s.e(if (einzeilig) 0.0 else 0.2)); maxLines = if (einzeilig) 1 else 2 }
             immer += {
                 val f = feld()
-                val x = f?.nr?.toString().orEmpty() + if (f != null && a.spalten > 1) "\n${komponente(a, f.k)}  ${ajsText(r, f)}" else ""
-                nummer.text = SpannableString(x).apply { f?.let { setSpan(RelativeSizeSpan(0.65f), "${it.nr}".length, length, 0) } }
+                val x = f?.nr?.toString().orEmpty() + if (f != null && a.spalten > 1) (if (einzeilig) "  " else "\n") + "${komponente(a, f.k)}  ${ajsText(r, f)}" else ""
+                nummer.text = SpannableString(x).apply { f?.takeIf { !einzeilig }?.let { setSpan(RelativeSizeSpan(0.65f), "${it.nr}".length, length, 0) } }
                 val fertig = eigene && wert() >= 0
                 nummer.background = s.flaeche(if (!eigene) s.marke else if (fertig) s.akzent else s.band, s.linie)
                 nummer.setTextColor(if (!eigene) s.aufMarke else if (fertig) s.aufAkzent else s.tinte)
@@ -933,6 +934,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 })
             }, 0.4)
             leise(t("grenzeHinweis"))
+        }
+        for (k in 0 until a.spalten) w.grenzrueck(k)?.let { g ->
+            dazu(zeile(
+                text((if (a.spalten > 1) komponente(a, k) + ": " else "") + t("grenzeGewaehlt", g.gewaehlt.joinToString(", ")), GRAD_TEXT, s.tinte, true) to LinearLayout.LayoutParams(0, WRAP, 1f),
+                knopf(t("zuruecknehmen"), TEXT) { w.nimmWahlZurueck(k) } to LinearLayout.LayoutParams(WRAP, WRAP),
+            ), 0.4)
         }
         for (f in Regeln.ajsAusreisser(r, b)) meldung(Satz("ausreisser", f.nr, Regeln.zehntel(ajsWert(r, f))), "warn")
         if (a.spalten > 1) listenzeile(text("", GRAD_TEXT, s.tinte), text(List(a.spalten) { komponente(a, it) }.joinToString("   "), GRAD_KLEIN, s.leise), null)

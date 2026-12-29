@@ -11,6 +11,7 @@
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/punktzettel.h"
+#include "digilisten.h"
 #include "intern.h"
 #include "kern/verfahren.h"
 
@@ -575,13 +576,13 @@ std::vector<int> sortiert(std::vector<int> v)
     return v;
 }
 
-int kreuzeVon(const Runde &r, int startnummer)
+int kreuzeVon(const Turnier &t, const Runde &r, int startnummer)
 {
     const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), startnummer);
     if (it == r.startnummern.end())
         return 0;
     const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
-    const std::vector<int> summen = kreuzsummenDerRunde(r); // Eingabeart und Ausfälle beachtet
+    const std::vector<int> summen = rundensummen(t, r); // Eingabeart und Ausfälle beachtet
     return i < summen.size() ? summen[i] : 0;
 }
 
@@ -1051,7 +1052,11 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         if (ajsMitSkating(aj.regeln)) {
             Wertungsrichter wer = w ? *w : Wertungsrichter{};
             wer.id = id;
-            ajsZettelMitSkating(d, v, t, *r, wer, nummern);
+            std::vector<int> dabei = nummern; // wer vor der Runde zurückgezogen hat, wird nicht gewertet
+            std::erase_if(dabei, [&](int nr) {
+                return std::any_of(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr && x.abTanz == 0; });
+            });
+            ajsZettelMitSkating(d, v, t, *r, wer, dabei);
             continue;
         }
         Abschnitt ab;
@@ -1451,7 +1456,7 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
         if (const std::string wo = schrittverwarnungVorhanden(v, t, nr); !wo.empty())
             verwarnt << tx("Nr. %1 (%2): %3").arg(nr).arg(kernsatz(QString::fromStdString(wo)), tx("Verwarnung wegen Schrittbegrenzung"));
         s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinUndLtv(st),
-                          QString::number(kreuzeVon(*r, nr))}});
+                          QString::number(kreuzeVon(t, *r, nr))}});
     }
     s.hinweise << (das ? tx("%1 von %2 Paaren erreichen das %3.") : tx("%1 von %2 Paaren erreichen die %3."))
                       .arg(naechste.startnummern.size())
@@ -1512,6 +1517,10 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     const Runde *r = rundeFuer(d, t, a.rundenIndex);
     if (!r)
         return d;
+    if (istAjsRunde(*r) && ajsMitSkating(r->ajs.regeln)) {
+        d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
+        return d;
+    }
     if (istPlatzierungsrunde(*r)) {
         const Endrunde e = pruefeEndrunde_(v, t, r);
         if (!e.fehler.isEmpty()) {
@@ -1558,7 +1567,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
                         x += tanz[i][static_cast<std::size_t>(k)] ? 1 : 0;
                 z.zellen << QString::number(x);
             }
-            z.zellen << QString::number(kreuzeVon(*r, r->startnummern[i]));
+            z.zellen << QString::number(kreuzeVon(t, *r, r->startnummern[i]));
             u.zeilen << z;
         }
         d.abschnitte << u;
@@ -1576,7 +1585,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
         g.spalten.append({tx("weiter"), 0.9, false, true});
     std::vector<std::pair<int, std::size_t>> nachSumme;
     for (std::size_t i : ordnung)
-        nachSumme.push_back({kreuzeVon(*r, r->startnummern[i]), i});
+        nachSumme.push_back({kreuzeVon(t, *r, r->startnummern[i]), i});
     std::stable_sort(nachSumme.begin(), nachSumme.end(),
                      [](const auto &x, const auto &y) { return x.first > y.first; });
     for (const auto &[summe, i] : nachSumme) {
@@ -1846,6 +1855,7 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::WdsfPruefsummen, QStringLiteral("wdsf-pruefsummen"), QStringLiteral("WDSF-Prüfsummen"), Ebene::Turnier, false},
         {Liste::ErrechneteKombinationen, QStringLiteral("errechnete-kombination"), QStringLiteral("Errechnete Kombination"),
          Ebene::Veranstaltung, false},
+        {Liste::DigiAbgleich, QStringLiteral("digi-abgleich"), QStringLiteral("Abgleich der digitalen Wertung"), Ebene::Turnier, true},
     };
     return k;
 }
@@ -2140,8 +2150,8 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         z.zellen << platzFeld << QString::number(nummer) << paarMitVermerk(nummer, s)
                  << vereinUndLtv(s);
         for (const auto &tanz : e.ergebnis.tanzplaetze)
-            z.zellen << zahl(tanz[i]);
-        z.zellen << zahl(e.ergebnis.plaetze[i].summe) << regelZelle << geschlagenText(stand, nummer);
+            z.zellen << (tanz[i] > 0 ? zahl(tanz[i]) : QString());
+        z.zellen << (e.ergebnis.plaetze[i].summe > 0 ? zahl(e.ergebnis.plaetze[i].summe) : QString()) << regelZelle << geschlagenText(stand, nummer);
         a.zeilen << z;
     }
     QStringList legende;
@@ -2266,6 +2276,10 @@ Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache 
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    if (const Runde *r = platzierungsrunde(t); r && istAjsRunde(*r) && ajsMitSkating(r->ajs.regeln)) {
+        d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
+        return d;
+    }
     const Endrunde e = letzteEndrunde(v, t);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
@@ -2339,6 +2353,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::WdsfTurnierbericht: d = wdsfTurnierbericht(v, a.turnierIndex); break;
     case Liste::OffizielleDesTurniers: d = offizielleDesTurniers(v, a.turnierIndex); break;
     case Liste::WdsfPruefsummen: d = wdsfPruefsummen(v, a.turnierIndex); break;
+    case Liste::DigiAbgleich: d = digiAbgleich(v, a.turnierIndex, a.digi.get()); break;
     case Liste::AuslosungGruppen: d = auslosungGruppen(v, a); break;
     case Liste::AuslosungPaare: d = auslosungPaare(v, a); break;
     case Liste::QualifiziertePaare: d = qualifiziertePaare(v, a); break;

@@ -47,6 +47,8 @@ const TEXTE = {
     wertMehrfach: "{0} steht mehrfach: Nr. {1}",
     grenzeOffen: "Gleichstand an der Grenze bei {0}: Nr. {1}",
     grenzeWahl: "Wer kommt weiter? Noch {0} antippen.",
+    grenzeGewaehlt: "Kommt weiter: Nr. {0}",
+    zuruecknehmen: "Zurücknehmen",
     grenzeHinweis: "Der Wert der Gewählten steigt um 0,1. Bei 10,0 sinkt der Wert der anderen um 0,1.",
     ausreisser: "Nr. {0}: {1} weicht stark ab. Bitte prüfen.",
     aendernHinweis: "Zum Ändern ein Paar antippen, bis die Wertung abgesendet ist.",
@@ -198,6 +200,8 @@ const TEXTE = {
     wertMehrfach: "{0} is given more than once: no. {1}",
     grenzeOffen: "Tie at the cut-off with {0}: no. {1}",
     grenzeWahl: "Who qualifies? Tap {0} more.",
+    grenzeGewaehlt: "Qualifies: no. {0}",
+    zuruecknehmen: "Undo",
     grenzeHinweis: "The score of the chosen couples rises by 0.1. At 10.0 the score of the others drops by 0.1.",
     ausreisser: "No. {0}: {1} is far from your other scores. Please check.",
     aendernHinweis: "Tap a couple to change its scores until the marks are submitted.",
@@ -419,6 +423,7 @@ const Z = {
   heat: 0,                // Kreuzrunde: angezeigte Gruppe des Tanzes
   ajsWahl: null,          // {freigabe, nr, k}: Feld, in das die AJS-Tastatur schreibt; k = der wievielte Wert
   ajsBlatt: null,         // AJS 24: {freigabe, h}, zum Ändern noch einmal geöffneter Auftritt oder Heat
+  grenzRueck: {},         // AJS 24: getroffene Wahl je Freigabe und Kriterium, bis zum Absenden zurückzunehmen
   grenzwahl: {},          // AJS 24: an der Grenze schon angetippte Paare, solange noch welche fehlen
   ajsGanze: {},           // ganze Zahl getippt, der Bruchteil fehlt noch: zählt nicht als Wert und wird nicht gesendet
   punkte: null,           // Formation: Freigabe-ID, deren Punkteingabe offen ist
@@ -1603,6 +1608,7 @@ function ansichtAjs(runde, b, h) {
 
   box.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen);
   if (solo && (!skating || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+    box.classList.add("einzeln");
     const saeulen = el("div", "saeulen saeulenplatz solo");
     for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
     box.appendChild(saeulen);
@@ -2079,7 +2085,11 @@ function ajsAbschluss(runde, b) {
           const neu = an ? gewaehlt.filter((x) => x !== nr) : gewaehlt.concat(nr);
           if (neu.length < u.waehlen) { Z.grenzwahl[schluessel] = neu; zeichne(); return; }
           delete Z.grenzwahl[schluessel];
-          geaendert(runde, ajsWaehle(runde, bogenVon(runde), u, neu));
+          const bogen = bogenVon(runde), werte = () => u.nummern.map((x) => ajsZeile(bogen, u.k)[runde.startnummern.indexOf(x)]);
+          const vorher = werte();
+          ajsWaehle(runde, bogen, u, neu);
+          Z.grenzRueck[runde.freigabe + ":" + u.k] = { nummern: u.nummern, gewaehlt: neu, vorher, nachher: werte() };
+          geaendert(runde, bogen);
           zeichne();
         });
         k.setAttribute("aria-label", t("nr", nr));
@@ -2089,6 +2099,22 @@ function ajsAbschluss(runde, b) {
       box.append(reihe, el("p", "hinweis", t("grenzeHinweis")));
     }
     teile.push(box);
+  }
+  // Ein Fehltipp lässt sich zurücknehmen, solange die Werte noch die der Wahl sind.
+  for (const k of spalten) {
+    const r = Z.grenzRueck[runde.freigabe + ":" + k];
+    if (!r || r.nummern.some((nr, i) => ajsZeile(b, k)[runde.startnummern.indexOf(nr)] !== r.nachher[i])) continue;
+    const zeile = el("div", "grenze gewaehlt");
+    zeile.appendChild(el("p", "", (spalten.length > 1 ? komponentenText(runde, k) + ": " : "") + t("grenzeGewaehlt", r.gewaehlt.join(", "))));
+    zeile.appendChild(knopf(t("zuruecknehmen"), "knopf klein", () => {
+      if (!tippFrei()) return;
+      const neu = bogenVon(runde);
+      r.nummern.forEach((nr, i) => { ajsZeile(neu, k)[runde.startnummern.indexOf(nr)] = r.vorher[i]; });
+      delete Z.grenzRueck[runde.freigabe + ":" + k];
+      geaendert(runde, neu);
+      zeichne();
+    }));
+    teile.push(zeile);
   }
   for (const x of ajsAusreisser(runde, b)) teile.push(el("p", "meldung warn", t("ausreisser", x.nr, ajsZahl(runde, x.wert))));
   const tabelle = el("table", "uebersicht ajs-uebersicht"), kopfzeile = el("tr"), koerper = el("tbody");

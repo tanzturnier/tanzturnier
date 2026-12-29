@@ -1167,6 +1167,10 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     // und Ausfall gelten damit auch hier (setzeWertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
+    if (ajsMitSkating(alt.ajs.regeln)) // Freilose; AJS 3.0 rechnet weiter wie bisher
+        for (int nr : wdsfGesetzteInFolgerunde(t, ri, regeln))
+            if (!enthaeltZahl(neu.startnummern, nr))
+                neu.startnummern.push_back(nr);
     std::sort(neu.startnummern.begin(), neu.startnummern.end());
     neu.verfahren = Wertungsverfahren::Ajs;
     const AjsRegeln &geladen = ajsRegelnDerFassung(regeln, t, -1, alt.ajs.regeln.fassung);

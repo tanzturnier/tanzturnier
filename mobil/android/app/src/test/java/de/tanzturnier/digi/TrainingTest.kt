@@ -79,6 +79,12 @@ class TrainingTest {
             Ansicht.UEBERSICHT -> {
                 for (x in Regeln.ajsUnklar(r, b)) {
                     assertEquals(listOf(116, 119), x.nummern)
+                    w.waehleAnGrenze(x, 116) // Fehltipp, zurückgenommen
+                    warte(1)
+                    assertEquals(listOf(116), w.grenzrueck(x.k)?.gewaehlt)
+                    w.nimmWahlZurueck(x.k)
+                    warte(1)
+                    assertTrue(x in Regeln.ajsUnklar(r, b) && w.grenzrueck(x.k) == null)
                     w.waehleAnGrenze(x, 119)
                     warte(1)
                 }

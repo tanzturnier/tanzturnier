@@ -35,9 +35,11 @@ QString richterTitel(const Veranstaltung &v, int id)
 QString gruppenText(const AjsAbweichungsrichter &r)
 {
     QStringList l;
-    for (const auto &g : r.gruppen)
-        if (!g.empty() && !l.contains(q(g)))
-            l << (g == "alle" ? tx("alle") : q(g)); // AJS 24 hat keine Gruppen
+    for (const auto &g : r.gruppen) {
+        const QString name = g == "alle" ? tx("alle") : q(g); // AJS 24 hat keine Gruppen
+        if (!g.empty() && !l.contains(name))
+            l << name;
+    }
     return l.join(QStringLiteral(", "));
 }
 
@@ -84,8 +86,13 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
     a.ueberschrift = tx("Übersicht");
     a.spalten = {{tx("WR"), 0.5}, {tx("Name"), 3}, {tx("Nation"), 0.8}, {txk("AJS", "Gruppe"), 1.1}, {tx("Niveau"), 0.9, true},
                  {tx("Paare ab %1").arg(wert(s.leicht)), 1.2, true}, {tx("Differenz"), 1, true}, {tx("bei Nr."), 0.8, true},
-                 {tx("Nation"), 0.8}, {tx("Paare"), 0.8, true}, {tx("bereinigt"), 1, true}, {tx("Außer Toleranz"), 1.4, true}};
-    a.spaltengruppen = {{QString(), 6}, {tx("Größte Abweichung"), 3}, {tx("Eigene Nation"), 2}, {QString(), 1}};
+                 {tx("Nation"), 0.8}, {tx("Paare"), 0.8, true}, {tx("bereinigt"), 1, true}};
+    a.spaltengruppen = {{QString(), 6}, {tx("Größte Abweichung"), 3}, {tx("Eigene Nation"), 2}};
+    const bool toleranz = mitToleranz(t, e);
+    if (toleranz) {
+        a.spalten.append({tx("Außer Toleranz"), 1.4, true});
+        a.spaltengruppen.append({QString(), 1});
+    }
     for (const AjsAbweichungsrichter &r : e.richter) {
         const Wertungsrichter *w = findeWertungsrichter(v, r.wertungsrichterId);
         Zeile z;
@@ -102,7 +109,8 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
         z.zellen << QString::number(r.eigenePaare) << (r.eigenePaare ? differenz(r.eigeneDifferenz) : QStringLiteral("–"));
         if (r.eigenePaare)
             z.stile[10].ton = ajsAbweichungsstufe(r.eigeneDifferenz, s);
-        z.zellen << (mitToleranz(t, e) ? tx("%1 von %2").arg(r.gestrichen).arg(r.wertungen) : QStringLiteral("–"));
+        if (toleranz)
+            z.zellen << tx("%1 von %2").arg(r.gestrichen).arg(r.wertungen);
         a.zeilen << z;
     }
     QStringList runden, offen;
@@ -122,6 +130,8 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
                       .arg(wert(s.leicht), wert(s.deutlich), wert(s.stark))
                << tx("Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Wer die Skala weiter ausnutzt als die "
                      "anderen, liegt bei vorderen Paaren im Plus und bei hinteren im Minus.");
+    if (!toleranz)
+        a.hinweise << tx("AJS 24 kennt keine Gruppen: Verglichen wird mit allen übrigen Wertungsrichtern.");
     if (e.nationFehlt)
         a.hinweise << tx("Bei mindestens einem Paar oder Wertungsrichter ist keine Nation erfasst; dort fehlt der Vergleich mit der eigenen Nation.");
     a.hinweise << tx("Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.");
@@ -198,6 +208,8 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
         }
         a.zeilen << z;
     }
+    if (!mitToleranz(t, e))
+        a.hinweise << tx("AJS 24 kennt keine Gruppen: Verglichen wird mit allen übrigen Wertungsrichtern.");
     a.hinweise << tx("Andere: Median der übrigen Wertungsrichter der Gruppe. Bereinigt: Differenz ohne das Niveau dieses "
                      "Wertungsrichters. Hinterlegt ab %1, %2 und %3 (Annahme des Programms).")
                       .arg(wert(s.leicht), wert(s.deutlich), wert(s.stark));

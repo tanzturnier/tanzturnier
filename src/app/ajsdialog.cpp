@@ -318,6 +318,8 @@ void AjsRundenDialog::setzeKreuze(int n)
 {
     if (!istAjsRunde(runde()) || !ajsMitSkating(runde().ajs.regeln) || istPlatzierungsrunde(runde()) || n == runde().zuQualifizieren)
         return;
+    if (!runde().ajs.wertungen.empty()) // verschiebt die Grenze unter schon abgegebenen Werten
+        vermerke(satz("AJS: Zahl der Kreuze nach Beginn der Wertung von %1 auf %2 geändert", runde().zuQualifizieren, n));
     runde().zuQualifizieren = n;
     m_festStand->setText(zeilen(pruefeAjsFestlegung(m_t, runde())));
     m_weiter->setValue(n);

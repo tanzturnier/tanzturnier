@@ -86,6 +86,12 @@ import XCTest
         case .uebersicht:
             for x in Regeln.ajsUnklar(r, b) {
                 XCTAssertEqual(x.nummern, [116, 119])
+                w.waehleAnGrenze(x, 116) // Fehltipp, zurückgenommen
+                warte(1)
+                XCTAssertEqual(w.grenzrueck(x.k)?.gewaehlt, [116])
+                w.nimmWahlZurueck(x.k)
+                warte(1)
+                XCTAssertTrue(Regeln.ajsUnklar(r, b).contains(x) && w.grenzrueck(x.k) == nil)
                 w.waehleAnGrenze(x, 119)
                 warte(1)
             }

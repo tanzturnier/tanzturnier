@@ -360,7 +360,8 @@ private slots:
         for (const Zeile &z : blatt.zeilen)
             QCOMPARE(z.zellen.size(), blatt.spalten.size());
         QVERIFY(!blatt.kopfzeilen.join(u' ').contains(QStringLiteral("Toleranz")));
-        QCOMPARE(d.abschnitte[0].zeilen[0].zellen.last(), QStringLiteral("–"));
+        for (const auto &s : d.abschnitte[0].spalten)
+            QVERIFY(!s.titel.contains(QStringLiteral("Toleranz")));
     }
 
     void zuWenigVergleich()

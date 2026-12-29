@@ -296,7 +296,7 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .ajs-werte .ajs-wert { flex: 1; }
 .ajs-werte .ajs-wert + .ajs-wert { border-left: 1px solid var(--linie); }
 .ajs-wert small { display: block; font-size: .7rem; font-weight: 400; }
-.ajs-kacheln.werte2 { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.ajs-kacheln.werte2 { grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr)); }
 .ajs-kacheln.werte4 { grid-template-columns: 1fr; }
 .ajs-kacheln.werte4 .ajs-werte { flex-direction: column; }
 .saeule .taste.vergeben { line-height: 1; font-size: 1rem; }
@@ -305,6 +305,8 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
 .ajs-verlauf small { display: block; font-size: .75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 .grenze { margin: .8rem 0; padding: .6rem; border: 2px solid var(--warn); }
 .grenze p { margin: 0 0 .5rem; }
+.grenze.gewaehlt { display: flex; align-items: center; justify-content: space-between; gap: .6rem; border: 1px solid var(--linie); }
+.grenze.gewaehlt p { margin: 0; }
 .grenze-paare { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 .5rem; }
 .grenze-paare .knopf { flex: 0 0 auto; min-width: 5rem; min-height: 3.6rem; font-size: 1.4rem; }
 .ajs-uebersicht { margin-top: 1rem; }
@@ -459,6 +461,10 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
   .saeule-tasten { border-top: 1px solid var(--linie); }
   .saeule { width: 13rem; }
   .ganze, .saeulen.solo .ganze { flex: 2; grid-template-columns: 1fr 1fr; }
+  /* Solotanz: Über jeder Säule steht, was sie wertet; die Bänder darüber entfallen dafür. */
+  .ajs.skating .saeulen .saeule-nr { display: flex; justify-content: center; gap: .4rem; font-size: 1rem; line-height: 1.4; }
+  .ajs.skating .saeulen .saeule-nr small { font-size: 1rem; line-height: 1.4; padding: 0; white-space: pre; }
+  .ajs.skating.einzeln .komponenten { display: none; }
   .saeule.zehntel { width: 16rem; } /* zehn Zehntel, untereinander wären sie zu flach */
   .saeulen .saeule.zehntel { width: auto; }
   .saeule.zehntel .teile, .saeulen.solo .zehntel .teile { flex: 2; grid-template-columns: 1fr 1fr; }

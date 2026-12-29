@@ -1195,6 +1195,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     statusBar()->addPermanentWidget(m_webStatus);
 
     // Änderungen gesammelt an den Server weiterreichen.
+    m_server.digi().setzeBediener(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
     m_serverTakt = new QTimer(this);
     m_serverTakt->setSingleShot(true);
     m_serverTakt->setInterval(300);
@@ -2720,6 +2721,12 @@ bool Hauptfenster::speicherTaktLaeuft() const
     return m_speicherTakt->isActive();
 }
 
+// Wie die Vorgabe für „Name am Turnierrechner“ (digiseite.cpp).
+static QString anmeldename()
+{
+    return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
+}
+
 bool Hauptfenster::speichereJetzt(QString *meldung)
 {
     m_speicherTakt->stop();
@@ -2727,6 +2734,8 @@ bool Hauptfenster::speichereJetzt(QString *meldung)
         return false;
     if (m_veranstaltung.kennung.empty()) // Mehrplatz: alte Datei oder Import bekommt jetzt eine Kennung
         m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    // Sonst wäre eine eben gemachte Änderung nach dem Schließen ohne Namen im Protokoll.
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
     QString f;
     if (!speichere(m_veranstaltung, m_pfad, &f)) {
         meldeSpeicherfehler(f);
@@ -2985,6 +2994,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                 return andereRevision ? muster.arg(a.gespeichert->revision).arg(a.installiert->revision) : QString();
             };
             const QString revisionen = mitRevisionen(tr(" (gespeichert: Revision %1, installiert: Revision %2)"));
+            // Neue AJS-Fassung: Von der Antwort hängt ab, wie die absolute Wertung rechnet.
+            const AjsRegeln leer;
+            const AjsRegeln &alt = a.gespeichert ? a.gespeichert->regeln.ajs : leer, &neu = a.installiert ? a.installiert->regeln.ajs : leer;
+            const QString ajsHinweis = wdsf && alt.vorhanden && neu.vorhanden && alt.fassung != neu.fassung
+                                           ? tr("Absolute Wertung: „Ja“ rechnet weiter nach AJS %1, „Nein“ nimmt für neue Runden AJS %2. "
+                                                "Schon angelegte Runden behalten ihre Fassung.\n\n")
+                                                 .arg(QString::fromStdString(alt.fassung), QString::fromStdString(neu.fassung))
+                                           : QString();
             const QString text =
                 (alterStandMitgeliefert
                      ? tr("Die Veranstaltung wurde nach „%1“ in einem früheren Stand der mitgelieferten Fassung bearbeitet%2; "
@@ -2994,6 +3011,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                      : tr("Die Veranstaltung wurde nach „%1“ in einem anderen Stand bearbeitet; dieser Stand ist in der "
                           "Datei gespeichert. Die installierte Fassung gleicher Kennung weicht davon ab.\n\n")
                            .arg(name))
+                + ajsHinweis
                 + tr("Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)")
                 + (begonnen ? warnungGewertet : QString());
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
@@ -3710,6 +3728,15 @@ void Hauptfenster::oeffneDesigner(LayoutArt art)
     m_kontext.geaendert();
 }
 
+std::shared_ptr<const DigiVergleichsdaten> Hauptfenster::digiVergleichsdaten(int turnier)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
+        return {};
+    // Eine eben getippte Änderung steht noch nicht im Protokoll (Takt des Servers).
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
+    return std::make_shared<const DigiVergleichsdaten>(m_server.digi().vergleichsdaten(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id));
+}
+
 void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
 {
     if (m_druckDialog)
@@ -3718,6 +3745,8 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
     if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
         sichereCodeschluessel();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
+    m_druckDialog->auswahl().setzeDigidaten([this](int t) { return digiVergleichsdaten(t); });
+    m_druckDialog->aktualisiere();
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
     machFrei(m_druckDialog);
@@ -3752,7 +3781,9 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
                                  10000);
         return false;
     }
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename()); // eigene Eingaben aus dem laufenden Takt
     *it = t;
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     zeigeWieder(seitenwahl());
     abgleichen(); // offene Turnierfenster nachziehen
     bearbeitet();
