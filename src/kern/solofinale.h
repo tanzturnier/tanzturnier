@@ -12,6 +12,11 @@
 // Startfolge der Solotänze: je Solotanz eigens gelost, in Runde::auslosung. Ein
 // Solotanz hat dort Gruppen zu je einer Startnummer, ein Gruppentanz eine Gruppe
 // mit allen (Bedeutung wie bei Formationen, kern/modell.h).
+//
+// Duell-Finale (Rules E.8.2.3 „Dual format“, letzte Station der Grand Slams in
+// Schanghai): sechs Paare, je Tanz drei Heats mit zwei Paaren, in fünf Tänzen
+// trifft jedes Paar einmal auf jedes andere. Keine Solo- und Gruppentänze,
+// gerechnet wie ein Gruppentanz. Quellen und Annahmen: docs/wdsf-ajs24.md, Abschnitt 7.
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
@@ -42,6 +47,7 @@ struct Solofolge {
     std::string ort;
     std::vector<std::string> taenze; // Tanzfolge des Finales
     std::vector<std::string> solo;   // davon der zweite und der vierte Tanz
+    bool duell = false;              // Duell-Finale, ohne Solotänze
 };
 std::vector<Solofolge> solofolgenDerOrte(const Turnier &t, const Regelwerk &regeln);
 // Stelle in `folgen`, deren Ort zu `ort` (Turnierstätte, auch „Stuttgart-Vaihingen“ oder „Rome“) passt; -1 = keiner.
@@ -67,6 +73,15 @@ bool setzeSolofolgen(const Turnier &t, Runde &r, const std::vector<std::vector<i
 // Startfolge eines Solotanzes ohne Paare, die ihn nicht mehr tanzen; leer ohne passende Losung.
 std::vector<int> solofolge(const Turnier &t, const Runde &r, int tanz);
 bool solofolgenGelost(const Turnier &t, const Runde &r);
+
+// Wird die Runde als Duell-Finale getanzt? Festgelegt mit setzeSolofolge.
+bool istDuellfinale(const Runde &r);
+// Lost, wer in welchem Tanz auf wen trifft. Wer vor dem Finale zurückgezogen hat, fehlt, sein Gegner tanzt dann allein.
+void loseDuelle(const Turnier &t, Runde &r, std::uint64_t startwert, const std::string &zeitpunkt);
+// Was an einer Einteilung kein Duell-Finale ist (mehr als zwei Paare je Heat, Begegnung doppelt); leer = in Ordnung.
+std::string duellHindernis(const std::vector<std::vector<std::vector<int>>> &gruppen);
+bool duelleGelost(const Turnier &t, const Runde &r);
+
 // passeAuslosungAn für die gespeicherte Auslosung der Runde: In einem Solotanz kommen
 // neue Paare einzeln ans Ende, sonst in die kleinste Gruppe.
 void passeRundenauslosungAn(const Turnier &t, Runde &r, const std::vector<int> &startnummern);

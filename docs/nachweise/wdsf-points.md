@@ -36,7 +36,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 5.2 | Random drawing, same heats for all dances | Implemented |
 | 5.3 | Fixed heats by number | Implemented |
 | 5.4 | Order of dances can be changed | Possible for every round until something has been entered |
-| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. No source: onScaleSkating and duel finals |
+| 5.5 | Support the rules of all relevant WDSF competitions | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. The duel final of the last GrandSlam leg is built from rule E.8.2.3, the WDSF description of 2019 and published results; please confirm. No published rule text: onScaleSkating |
 | 5.6 | Redance | Not built. "Competition Management 2025 V2a" does not contain a redance any more, while this requirement does. Existing redance rounds are imported and calculated |
 | 5.7 | Disqualification according to WDSF rules | Implemented. The handbook is ambiguous about the place after a disqualification in the final, please confirm |
 | 5.8 | Star couples | Implemented |
