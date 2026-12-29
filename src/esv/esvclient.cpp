@@ -12,7 +12,6 @@ namespace tz {
 
 namespace {
 
-constexpr int kFrist = 60000; // ms ohne ein Byte; Startlisten großer Veranstaltungen brauchen Zeit
 constexpr qint64 kMaxAntwort = 256ll * 1024 * 1024;
 constexpr char kZuGross[] = "tzZuGross";
 const QString kApi = QStringLiteral("/api/v1");
@@ -194,7 +193,7 @@ void EsvClient::weiter()
     r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     r.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
-    r.setTransferTimeout(kFrist);
+    r.setTransferTimeout(m_frist); // Stillstand, nicht Gesamtdauer
     QNetworkReply *a = nullptr;
     if (auftrag.schreiben) {
         r.setRawHeader("Content-Type", auftrag.inhaltstyp);
@@ -203,6 +202,19 @@ void EsvClient::weiter()
         a = m_netz.get(r);
     }
     m_laufend = a;
+    m_still.start();
+    m_empfangen = 0;
+    connect(a, &QNetworkReply::uploadProgress, this, [this, a] {
+        if (a == m_laufend)
+            m_still.start();
+    });
+    // Nicht über downloadProgress: Qt drosselt es, kleine Stücke fielen unter den Tisch.
+    connect(a, &QNetworkReply::readyRead, this, [this, a] {
+        if (a == m_laufend) {
+            m_still.start();
+            m_empfangen = a->bytesAvailable(); // gelesen wird erst am Ende
+        }
+    });
     connect(a, &QNetworkReply::downloadProgress, this, [a](qint64 da, qint64) {
         if (da > kMaxAntwort) {
             a->setProperty(kZuGross, true);
