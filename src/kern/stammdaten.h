@@ -203,6 +203,16 @@ std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std:
 // Wertungsrichter, die nur noch in früheren Runden oder Stichrunden stehen
 // (nach Ersatz oder Ausfall nicht mehr im Wertungsgericht des Turniers).
 std::vector<int> ehemaligeWertungsrichter(const Turnier &t);
+// Für `id` ist ein anderer eingesetzt, ob nach einem Ausfall oder im Tausch: „ersetzt“ statt „ausgefallen“.
+bool wertungsrichterErsetzt(const Turnier &t, int id);
+// Ohne Ersatz ausgefallen und deshalb in Runde `ri` ohne Wertung (-1: Stand nach dem letzten Wechsel). Bei WDSF-Turnieren
+// bleiben sie gemeldet, und jemand kann noch für sie einrücken (setzeErsatzwertungsrichter).
+std::vector<int> ausgefalleneOhneErsatz(const Turnier &t, int ri = -1);
+// `ids` mit `id` an der Stelle, die `id` in `vorher` hatte.
+std::vector<int> wiederEingefuegt(std::vector<int> ids, const std::vector<int> &vorher, int id);
+// Nach einem Wechsel zwischen Kreuzen und absoluter Wertung stehen Ausgefallene im Wertungsgericht oder nicht mehr. Passt
+// vorher/nachher aller Wechsel an das heutige an, damit jeder einzeln zurücknehmbar bleibt.
+void stimmeGerichtswechselAb(Turnier &t);
 // Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
 // Zielturniere, die schon begonnen haben, behalten ihr Wertungsgericht.
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);

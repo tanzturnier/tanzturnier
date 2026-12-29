@@ -1288,7 +1288,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     wrKopf->addWidget(kopieren);
     wrLayout->addLayout(wrKopf);
     m_wrGesperrt = new QLabel(tr("Nur Anzeige: Es sind schon Wertungen erfasst. Ausfall oder Ersatz: Reiter der laufenden Runde, „Sonderfall …“, "
-                                 "„Wertungsrichter fällt aus …“."),
+                                 "„Wertungsrichter: Ausfall / Tausch …“."),
                               wrSeite);
     m_wrGesperrt->setObjectName(QStringLiteral("ablaufstatus"));
     m_wrGesperrt->setProperty("zustand", QStringLiteral("hinweis"));
@@ -1720,7 +1720,7 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
     if (turnierHatBegonnen(*t)) {
         const QString titel = tr("Zuteilung berichtigen");
         const QString text = tr("Das Turnier hat begonnen, es ist aber noch nichts erfasst: Eine falsche Zuteilung lässt sich noch "
-                                "berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.\n\n"
+                                "berichtigen. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.\n\n"
                                 "Mit OK bestätigen: Die Eingabe war falsch und wird berichtigt, es wird niemand ausgetauscht.\n\n"
                                 "Begründung für den Turnierbericht:");
         const QString grund = (m_abfrage ? m_abfrage(titel, text) : QInputDialog::getText(this, titel, text)).trimmed();
@@ -1790,7 +1790,7 @@ void TurnierSeite::panelMenue()
                          [this, id] { uebernehmePanel(id); })
             ->setEnabled(!begonnen);
     }
-    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“.")
+    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.")
                                       : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
 }
 
@@ -1828,7 +1828,7 @@ void TurnierSeite::kopierenDialog()
         item->setCheckState(Qt::Unchecked);
         item->setData(Qt::UserRole, i);
         if (begonnen)
-            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter fällt aus …“."));
+            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“."));
     }
     l->addWidget(liste);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -1988,8 +1988,10 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     for (const auto &h : hinweise)
         texte << kernText(h.text);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
+    const bool d22 = t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds; // D 2.2 nennt die Chairperson nicht
     const QString frage = texte.join(QLatin1Char('\n'))
-                          + QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:");
+                          + (d22 ? QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:")
+                                 : QObject::tr("\n\nBegründung für den Turnierbericht:"));
     QString grund;
     if (abfrage) {
         grund = abfrage(titel, frage);
@@ -2013,7 +2015,10 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
     if (t.rollen.beisitzerIds != neu.beisitzerIds)
         text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
-    vermerke(t, jetzt, "Turnierleitung", text + satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()));
+    if (t.rollen.chairmanId != neu.chairmanId)
+        text += satz("Chairperson gewechselt: %1 → %2. ", name(t.rollen.chairmanId), name(neu.chairmanId));
+    vermerke(t, jetzt, "Turnierleitung",
+             text + (d22 ? satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()) : satz("Begründung: %1", grund.toStdString())));
     return true;
 }
 

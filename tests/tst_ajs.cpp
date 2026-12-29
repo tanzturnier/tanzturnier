@@ -494,6 +494,78 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 3, 4, 5, 6, 7, 8}));
         QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+        // Für einen Ausgefallenen rückt jemand in seine Gruppe ein; zurückgenommen ist er wieder ausgefallen.
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        const auto gruppen = t.runden[0].ajs.gruppen;
+        const int g = ajsGruppeVon(t.runden[0].ajs, 3);
+        QVERIFY(nimmWertungsrichterHeraus(t, 3));
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 9));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
+        QCOMPARE(aktiveWertungsrichter(t), 8);
+        QVERIFY(t.ablauf.ajsAusgefallen.empty() && t.runden[0].ajs.ausgefallen.empty());
+        QCOMPARE(ajsGruppeVon(t.runden[0].ajs, 9), g);
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(t.runden[0].ajs.gruppen, gruppen);
+        QCOMPARE(aktiveWertungsrichter(t), 7);
+        QVERIFY(ajsAusgefallen(t.runden[0].ajs, 3));
+        // Eingerückt, dann auf Kreuze umgestellt und zurückgenommen: Dort steht er nicht mehr im Gericht.
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 9));
+        QVERIFY(stelleRundeAufKreuzeUm(t, 0));
+        QCOMPARE(t.wertungsrichterIds.size(), std::size_t(8));
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), ohne);
+        // In Kreuzen eingerückt: Beim Umstellen auf die absolute Wertung kommt der Ausgefallene nicht zurück.
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 9));
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(aktiveWertungsrichter(t), 8);
+        QVERIFY(t.runden[0].ajs.ausgefallen.empty());
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+        QVERIFY(ajsAusgefallen(t.runden[0].ajs, 3) && ajsGruppeVon(t.runden[0].ajs, 3) >= 0);
+        QCOMPARE(aktiveWertungsrichter(t), 7);
+        // Auch sein Ausfall bleibt danach zurücknehmbar.
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(aktiveWertungsrichter(t), 8);
+        QVERIFY(t.runden[0].ajs.ausgefallen.empty());
+    }
+
+    // WDSF: Zwei fallen in den Kreuzrunden aus. Zehn wären für die absolute Wertung zulässig, die Zahl bleibt trotzdem bei zwölf.
+    void zahlBleibtGleichBeiZweiAusfaellen()
+    {
+        Turnier t;
+        t.turnierform = "WDSF World Cup";
+        t.startgruppe = "Adult";
+        t.taenze = {"Samba"};
+        for (int id = 1; id <= 12; ++id)
+            t.wertungsrichterIds.push_back(id);
+        for (int nr = 1; nr <= 12; ++nr) {
+            Meldung m;
+            m.startnummer = nr;
+            t.meldungen.push_back(m);
+        }
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler), fehler.c_str());
+        Runde zweite = t.runden[0];
+        for (auto &zeile : t.runden[0].wertungen[0])
+            std::fill(zeile.begin(), zeile.end(), 1);
+        QVERIFY(nimmWertungsrichterHeraus(t, 3) && nimmWertungsrichterHeraus(t, 8));
+        zweite.wertungen.clear();
+        t.runden.push_back(zweite);
+        normalisiere(t);
+        t.ablauf.runde = 1;
+        QVERIFY2(stelleRundeAufAjsUm(t, 1, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]).size(), std::size_t(12));
+        QCOMPARE(aktiveWertungsrichter(t), 10);
+        QVERIFY(ajsAusgefallen(t.runden[1].ajs, 3) && ajsAusgefallen(t.runden[1].ajs, 8));
+        // Einer rückt ein: weiter zwölf, die Festlegung passt.
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 20));
+        QCOMPARE(t.wertungsrichterIds.size(), std::size_t(12));
+        QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        QCOMPARE(ausgefalleneOhneErsatz(t), (std::vector<int>{8}));
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(aktiveWertungsrichter(t), 12);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), effektiveWertungsrichter(t, t.runden[0]));
     }
 
     // Rundenablauf: AJS-Halbfinale nach Punkten, Finale mit Solotänzen,

@@ -19,14 +19,17 @@ struct Annahmen {
     // Fassungen: D 8.1.4, 8.1.5, 8.1.8 lauten 2026 (Online-TSO) und 2027 (PDF)
     // gleich; die Regel gilt daher für beide.
     bool wrZahlUnterSollNurMitGenehmigung = true;
-    // F2 (geändert 2026-12-19, Nutzerentscheidung „Regelkonform umstellen“):
+    // F2 (geändert 2026-12-19 „Regelkonform umstellen“ und 2026-12-29 „warnen statt sperren“):
     // Fällt ein Wertungsrichter während des Turniers aus, wird mit den
     // verbliebenen weitergewertet (gewertete Runden bleiben, Vermerk; Hinweis bei
     // gerader Zahl oder unter drei bzw. unter der Sollzahl). Ein Ersatz:
     //  - vor Turnierbeginn (turnierHatBegonnen): durch den Turnierleiter (D 4.4);
     //  - nach Beginn: kein Austausch (D 8.2); nur die Chairperson setzt einen
     //    Ersatz ein (D 6.2), ausdrücklich als ihre Entscheidung bestätigt, mit
-    //    Begründung im Turnierbericht (D 6.1, C 16.3.2); ohne Chairperson gesperrt.
+    //    Begründung im Turnierbericht (D 6.1, C 16.3.2);
+    //  - ist keine Chairperson benannt, warnt das Programm, sperrt aber nicht:
+    //    Wer dann entscheidet, steht in Teil D nicht. Pflicht sind die Angabe,
+    //    wer entschieden hat, und eine Begründung, beides im Turnierbericht.
     // Fassungen: Die Vorgabe sah unter TSO 2026 das bisherige Verhalten vor,
     // „sofern docs/regelwerk-quellen.md für 2026 nichts anderes belegt“. Es
     // belegt es: D 4.4 und D 8.2 sind dort ohne abweichende Nummer 2026 geführt,
@@ -34,8 +37,8 @@ struct Annahmen {
     // D 6.2 („Einsatz von Ersatzwertungsrichtern“) und D 8.2 wortgleich. Daher
     // gilt die regelkonforme Fassung für beide. Die Regel steht fest in
     // pruefeWertungsrichterErsatz; dieser Schalter wird nicht ausgewertet und
-    // dokumentiert nur die Festlegung (Stand 2026-12-19).
-    bool wrErsatzNachBeginnNurDurchChairperson = true;
+    // dokumentiert nur die Festlegung (Stand 2026-12-29).
+    bool wrErsatzOhneChairpersonMitWarnung = true;
     // F3: Zwei Ausfälle im selben Endrundentanz: beide erhalten den letzten Platz.
     bool doppelterEndrundenausfallBeideLetzter = true;
     // F4: Paar in der Endrunde DISQUALIFIZIERT (auch wegen Schrittbegrenzung):

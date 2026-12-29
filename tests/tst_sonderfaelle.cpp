@@ -435,7 +435,7 @@ private slots:
     }
 
     // F2 (TSO D 4.4, D 6.2, D 8.2): Ersatz vor Beginn durch den Turnierleiter,
-    // danach nur durch die Chairperson, ohne Chairperson gesperrt – in beiden Fassungen.
+    // danach durch die Chairperson; ist keine benannt, Warnung statt Sperre – in beiden Fassungen.
     void ersatzwertungsrichter()
     {
         for (const std::string f : {"2026", "2027"}) {
@@ -446,9 +446,21 @@ private slots:
             QCOMPARE(mit.regel, Ersatzregel::NurDurchChairperson);
             QVERIFY(enthaelt({mit.text}, "D 8.2") && enthaelt({mit.text}, "D 6.2"));
             const auto ohne = pruefeWertungsrichterErsatz(true, false, f);
-            QCOMPARE(ohne.regel, Ersatzregel::Gesperrt);
-            QVERIFY(enthaelt({ohne.text}, "keine Chairperson"));
+            QCOMPARE(ohne.regel, Ersatzregel::OhneChairperson);
+            QVERIFY(enthaelt({ohne.text}, "D 8.2") && enthaelt({ohne.text}, "D 6.2"));
+            QVERIFY(enthaelt({ohne.text}, "keine benannt") && enthaelt({ohne.text}, "wer entschieden hat"));
+            QVERIFY(enthaelt({ohne.text}, f == "2026" ? "C 16.2" : "C 16.3.2"));
+            // Behauptet weder ein Verbot ohne Chairperson noch eine Erlaubnis.
+            QVERIFY(!enthaelt({ohne.text}, "gesperrt") && !enthaelt({ohne.text}, "nur die Chairperson"));
         }
+        // WDSF: eigener Text, ohne Fundstellen der TSO.
+        Regelwerk werk;
+        werk.regeln.zustaendig.ersatzNachBeginn = "chairperson";
+        werk.verband = "WDSF";
+        const auto wdsf = pruefeWertungsrichterErsatz(true, false, werk);
+        QCOMPARE(wdsf.regel, Ersatzregel::OhneChairperson);
+        QVERIFY(enthaelt({wdsf.text}, "keine benannt") && enthaelt({wdsf.text}, "wer entschieden hat"));
+        QVERIFY(!enthaelt({wdsf.text}, "TSO") && !enthaelt({wdsf.text}, "D 8.2"));
     }
 
     // F1 (TSO D 8.1, D 8.1.8): Genehmigung nur unterhalb der vorgesehenen Zahlen
