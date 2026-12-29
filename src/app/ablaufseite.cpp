@@ -3666,7 +3666,7 @@ void AblaufSeite::fuelleRundenermittlung()
         if (solo && ajs && (t->turnierform.find("Grand Slam") != std::string::npos || t->turnierform.find("Grand Prix") != std::string::npos))
             los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
                                                       "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.").toHtmlEscaped());
-        else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_v->datumVon : t->datum) : 0)
+        else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_k.v->datumVon : t->datum) : 0)
             los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
                                                       "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
         if (gelost)
