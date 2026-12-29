@@ -2322,6 +2322,104 @@ std::string setzeTanzfolge(Turnier &t, int ri, const std::vector<std::string> &t
     return {};
 }
 
+std::vector<std::string> weggelasseneTaenze(const Turnier &t, const Runde &r)
+{
+    const std::vector<std::string> &da = effektiveTaenze(t, r);
+    std::vector<std::string> l;
+    for (const std::string &tanz : t.taenze)
+        if (std::find(da.begin(), da.end(), tanz) == da.end())
+            l.push_back(tanz);
+    return l;
+}
+
+bool tanzWeglassenMoeglich(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri < static_cast<int>(t.runden.size()) && verbandDesTurniers(t) == Verband::WDSF && t.taenze.size() == 5
+           && istAuswahlrunde(t.runden[static_cast<std::size_t>(ri)]) && !t.runden[static_cast<std::size_t>(ri)].einzelvortrag;
+}
+
+std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const std::string &tanz)
+{
+    constexpr int kUeberPaare = 60, kAlleAbRunde = 48; // Rules E.8.1.1
+    std::vector<std::string> l;
+    if (tanz.empty() || !tanzWeglassenMoeglich(t, ri))
+        return l;
+    const int paare = std::max(static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return startet(m); })),
+                               static_cast<int>(t.runden.front().startnummern.size()));
+    if (paare <= kUeberPaare)
+        l.push_back(satz("Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).", kUeberPaare, paare));
+    if (ri == 0)
+        return l;
+    const Runde &davor = t.runden[static_cast<std::size_t>(ri - 1)];
+    int feld = static_cast<int>(t.runden[static_cast<std::size_t>(ri)].startnummern.size());
+    if (davor.zuQualifizieren > 0)
+        feld = std::min(feld, davor.zuQualifizieren); // durch Gleichstand können es mehr als 48 sein
+    if (feld <= kAlleAbRunde)
+        l.push_back(satz("Ab der Runde mit %1 Paaren sind alle fünf Tänze vorgesehen (WDSF Rules E.8.1.1).", kAlleAbRunde));
+    const std::vector<std::string> vorher = weggelasseneTaenze(t, davor);
+    if (std::find(vorher.begin(), vorher.end(), tanz) != vorher.end())
+        l.push_back(satz("%1 fiel schon in der Runde davor weg; der ausgelassene Tanz soll wechseln (WDSF Rules E.8.1.1).", tanz));
+    return l;
+}
+
+std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
+{
+    if (!tanzWeglassenMoeglich(t, ri))
+        return satz("Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde.");
+    if (!tanz.empty() && std::find(t.taenze.begin(), t.taenze.end(), tanz) == t.taenze.end())
+        return satz("%1 gehört nicht zu den Tänzen des Turniers.", tanz);
+    if (!tanz.empty() && entschiedenVon.empty())
+        return satz("Es fehlt, wer entschieden hat, dass der Tanz wegfällt.");
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    // Wer vor der Runde ausfällt (abTanz 0), stört nicht: Bei ihm zählt keine Stelle eines Tanzes.
+    if (!r.beendet.empty() || erfassteWertungen(r) > 0 || !r.ajs.abzuege.empty() || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty()
+        || !r.lifts.empty() || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &a) { return a.abTanz > 0; }))
+        return satz("Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist.");
+    const std::vector<std::string> alt = effektiveTaenze(t, r);
+    // Eine geänderte Reihenfolge bleibt: Was wieder dazukommt, steht vor dem Tanz, der im Turnier darauf folgt.
+    std::vector<std::string> neu = alt;
+    for (std::size_t i = t.taenze.size(); i-- > 0;)
+        if (std::find(neu.begin(), neu.end(), t.taenze[i]) == neu.end())
+            neu.insert(i + 1 < t.taenze.size() ? std::find(neu.begin(), neu.end(), t.taenze[i + 1]) : neu.end(), t.taenze[i]);
+    std::erase(neu, tanz);
+    if (neu != alt) {
+        std::vector<int> stelle; // je neuem Tanz seine bisherige Stelle, -1 = kommt dazu
+        for (const std::string &x : neu) {
+            const auto it = std::find(alt.begin(), alt.end(), x);
+            stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
+        }
+        const bool kommtDazu = std::find(stelle.begin(), stelle.end(), -1) != stelle.end();
+        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size() && !(kommtDazu && r.auslosung.jeTanz)) {
+            Auslosung gruppen;
+            for (int s : stelle)
+                gruppen.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
+            r.auslosung.gruppen = std::move(gruppen);
+            for (Rundenausfall &a : r.ausfaelle)
+                if (a.gruppen.size() == alt.size()) {
+                    std::vector<int> g;
+                    for (int s : stelle)
+                        g.push_back(a.gruppen[static_cast<std::size_t>(std::max(s, 0))]);
+                    a.gruppen = std::move(g);
+                }
+        } else {
+            r.auslosung = {};
+            for (Rundenausfall &a : r.ausfaelle)
+                a.gruppen.clear();
+        }
+        if (r.ajs.tanzarten.size() == alt.size()) {
+            std::vector<AjsTanzart> arten;
+            for (int s : stelle)
+                arten.push_back(s < 0 ? AjsTanzart::Gruppe : r.ajs.tanzarten[static_cast<std::size_t>(s)]);
+            r.ajs.tanzarten = std::move(arten);
+        }
+        r.taenze = neu == t.taenze ? std::vector<std::string>{} : neu;
+        r.wertungen.clear(); // leer, nur die Form ändert sich
+        normalisiere(t);
+    }
+    r.tanzwahlVon = tanz.empty() ? std::string() : entschiedenVon;
+    return {};
+}
+
 static bool etwasErfasst(const Runde &r, std::size_t i)
 {
     if (i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0)

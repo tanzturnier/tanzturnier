@@ -1190,7 +1190,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
             return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", e.paare[e.rangfolge[i]].startnummer));
     Runde neu;
     neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
-    neu.taenze = alt.taenze;
+    if (effektiveTaenze(t, alt).size() == t.taenze.size()) // ein weggelassener Tanz gilt nur für jene Runde (lasseTanzWeg)
+        neu.taenze = alt.taenze;
     // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
     // und Ausfall gelten damit auch hier (setzeWertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
@@ -1209,7 +1210,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     for (int id : t.ablauf.ajsAusgefallen)
         if (ajsGruppeVon(neu.ajs, id) >= 0)
             setzeAjsAusgefallen(neu.ajs, id, true);
-    neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
+    neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, neu).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);
     if (finale)

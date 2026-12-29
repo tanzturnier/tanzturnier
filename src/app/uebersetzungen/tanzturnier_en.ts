@@ -6830,6 +6830,42 @@ Chairperson’s password:</translation>
         <source>%1 (und %2 weitere Stellen)</source>
         <translation>%1 (and %2 more)</translation>
     </message>
+    <message>
+        <source>Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).</source>
+        <translation>Four dances are only provided for with more than %1 couples; here there are %2 (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>Ab der Runde mit %1 Paaren sind alle fünf Tänze vorgesehen (WDSF Rules E.8.1.1).</source>
+        <translation>From the round of %1 couples on, all five dances are to be danced (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>%1 fiel schon in der Runde davor weg; der ausgelassene Tanz soll wechseln (WDSF Rules E.8.1.1).</source>
+        <translation>%1 was already omitted in the previous round; the omitted dance should change (WDSF Rules E.8.1.1).</translation>
+    </message>
+    <message>
+        <source>Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde.</source>
+        <translation>A dance can only be omitted in WDSF competitions with five dances, in a first or intermediate round.</translation>
+    </message>
+    <message>
+        <source>%1 gehört nicht zu den Tänzen des Turniers.</source>
+        <translation>%1 is not one of the dances of the competition.</translation>
+    </message>
+    <message>
+        <source>Es fehlt, wer entschieden hat, dass der Tanz wegfällt.</source>
+        <translation>Please state who decided to omit the dance.</translation>
+    </message>
+    <message>
+        <source>Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist.</source>
+        <translation>A dance can only be omitted before anything has been entered in the round.</translation>
+    </message>
+    <message>
+        <source>%1: wieder alle Tänze</source>
+        <translation>%1: all dances again</translation>
+    </message>
+    <message>
+        <source>%1 ohne %2, entschieden von %3</source>
+        <translation>%1 without %2, decided by %3</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11495,6 +11531,58 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: bitte vergleichen, zu ändern unter „Solotänze …“.</source>
         <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
+    </message>
+    <message>
+        <source>Tanz weglassen …</source>
+        <translation>Omit a Dance …</translation>
+    </message>
+    <message>
+        <source>Vier statt fünf Tänze in dieser Runde (Entscheidung der Chairperson), solange nichts gewertet ist</source>
+        <translation>Four instead of five dances in this round (decision of the chairperson), as long as nothing has been judged</translation>
+    </message>
+    <message>
+        <source>Tanz weglassen</source>
+        <translation>Omit a Dance</translation>
+    </message>
+    <message>
+        <source>In frühen Runden mit mehr als 60 Paaren kann die Chairperson einen Tanz weglassen. Das gilt nur für diese Runde, die nächste hat wieder alle Tänze. Tanz und Entscheidung stehen im Turnierbericht.</source>
+        <translation>In early rounds with more than 60 couples the chairperson may omit one dance. This applies to this round only; the next one has all dances again. The dance and the decision appear in the competition report.</translation>
+    </message>
+    <message>
+        <source>Alle Tänze tanzen</source>
+        <translation>Dance all dances</translation>
+    </message>
+    <message>
+        <source>Ohne %1</source>
+        <translation>Without %1</translation>
+    </message>
+    <message>
+        <source>Tänze</source>
+        <translation>Dances</translation>
+    </message>
+    <message>
+        <source>Name der Chairperson</source>
+        <translation>Name of the chairperson</translation>
+    </message>
+    <message>
+        <source>Die Gruppen der übrigen Tänze bleiben. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The heats of the other dances stay as they are. Sheets and lists of this round already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Für den Tanz, der wieder dazukommt, gibt es keine Gruppen: Die Auslosung entfällt und muss neu gemacht werden. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>There are no heats for the dance being added back: the draw is discarded and must be made again. Sheets and lists of this round already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Ohne %1, ändern …</source>
+        <translation>Without %1, Change …</translation>
     </message>
 </context>
 <context>

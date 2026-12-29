@@ -2603,6 +2603,41 @@ private slots:
         QCOMPARE(a.api.teilnehmer, stand);
     }
 
+    // Rules E.8.1.1: Die Chairperson hat in Runde 1 den Paso Doble weggelassen. Gesendet und eingelesen werden vier Tänze.
+    void hochladenOhneEinenTanz()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        Aufbau a;
+        legeAb(a.api, d);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        for (WdsfTeilnehmer &p : d.teilnehmer)
+            p.runden[0].taenze.removeAt(3);
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        const Veranstaltung v = ausDaten(d);
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(t.runden.size(), size_t(2));
+        QCOMPARE(weggelasseneTaenze(t, t.runden[0]).size(), size_t(1));
+        QCOMPARE(t.runden[0].wertungen.size(), size_t(4));
+        QCOMPARE(t.runden[0].wertungen[3][0], std::vector<int>(7, 1)); // der Jive
+        QVERIFY(weggelasseneTaenze(t, t.runden[1]).empty());
+        const WdsfUploadplan plan = planeWdsfUpload(v, t);
+        QVERIFY2(plan.moeglich(), qPrintable(plan.hindernisse.join('\n')));
+        a.client.setzeSchreibenErlaubt(true);
+        QVERIFY(ladeHoch(a.client, plan).ganz());
+        const QJsonArray runden = a.api.geschrieben[3].inhalt["rounds"].toArray();
+        QStringList namen;
+        for (const QJsonValue &x : runden[0].toObject()["dances"].toArray())
+            namen << x.toObject()["name"].toString();
+        QCOMPARE(namen, (QStringList{"SAMBA", "CHA CHA CHA", "RUMBA", "JIVE"}));
+        QCOMPARE(runden[1].toObject()["dances"].toArray().size(), 5);
+        WdsfImportbericht b;
+        const Veranstaltung z = liesZurueck(a, d.wettbewerb, &b);
+        QCOMPARE(z.turniere[0].runden[0].taenze, t.runden[0].taenze);
+        QCOMPARE(z.turniere[0].runden[0].wertungen, t.runden[0].wertungen);
+        QCOMPARE(b.plaetzeGleich, 9);
+    }
+
     void hochladenZwischendurch()
     {
         meldeRegelwerkAn();

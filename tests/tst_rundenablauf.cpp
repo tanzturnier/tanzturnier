@@ -4,6 +4,7 @@
 // Paarzahl-Grenzen stammen aus TSO F I 6.5.1.1 und der Tabelle 6.5.4.6.
 
 #include "testregelwerk.h"
+#include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
@@ -1155,6 +1156,80 @@ private slots:
         x.wertungen = {{{1}, {0}, {0}, {0}}, {{0}, {0}, {0}, {0}}, {{0}, {0}, {0}, {0}}};
         QVERIFY(!setzeTanzfolge(t, 0, {"Samba", "Rumba", "Jive"}).empty());
         QCOMPARE(effektiveTaenze(t, x).front(), std::string("Jive"));
+    }
+
+    // WDSF Rules E.8.1.1: vier statt fünf Tänze in einer Vor- oder Zwischenrunde.
+    void tanzWeglassen()
+    {
+        using L = std::vector<std::string>;
+        Turnier t;
+        t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+        t.wertungsrichterIds = {1, 2};
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        for (int nr = 1; nr <= 70; ++nr)
+            r.startnummern.push_back(nr);
+        r.zuQualifizieren = 48;
+        t.runden = {r};
+        QVERIFY(!tanzWeglassenMoeglich(t, 0)); // DTV: keine solche Regel
+        QVERIFY(!lasseTanzWeg(t, 0, "Jive", "Kim").empty());
+        t.zulassung = "WDSF Open";
+        QVERIFY(tanzWeglassenMoeglich(t, 0) && !tanzWeglassenMoeglich(t, 1));
+        Runde &x = t.runden[0];
+        x.ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, {}, {}}); // vor der Runde ausgefallen: stört nicht
+        loseRunde(t, x, Losart::JeTanz, 7, 3, "");
+        const Auslosung alt = x.auslosung.gruppen;
+        QVERIFY(!lasseTanzWeg(t, 0, "Tango", "Kim").empty());
+        QVERIFY(!lasseTanzWeg(t, 0, "Rumba", "").empty()); // wer entschieden hat, ist Pflicht
+        QCOMPARE(effektiveTaenze(t, x), t.taenze);
+        QCOMPARE(lasseTanzWeg(t, 0, "Rumba", "Kim"), std::string());
+        QCOMPARE(effektiveTaenze(t, x), (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
+        QCOMPARE(weggelasseneTaenze(t, x), (L{"Rumba"}));
+        QCOMPARE(x.tanzwahlVon, std::string("Kim"));
+        QCOMPARE(x.wertungen.size(), std::size_t(4));
+        QCOMPARE(x.auslosung.gruppen, (Auslosung{alt[0], alt[1], alt[3], alt[4]})); // die übrigen Tänze behalten ihre Gruppen
+        QVERIFY(auslosungPasst(t, x));
+        QCOMPARE(t.taenze.size(), std::size_t(5)); // das Turnier bleibt
+        Veranstaltung v, w;
+        v.turniere.push_back(t);
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(w.turniere[0].runden[0].tanzwahlVon, std::string("Kim"));
+        QCOMPARE(w.turniere[0].runden[0].taenze, x.taenze);
+        x.ausfaelle.clear(); // die Reihenfolge lässt sich nur ohne Ausfälle ändern
+        // Geänderte Reihenfolge bleibt; ein Tanz kommt dazu und ist je Tanz gelost: neu auslosen.
+        QCOMPARE(setzeTanzfolge(t, 0, {"Jive", "Samba", "Cha-Cha-Cha", "Paso Doble"}), std::string());
+        QCOMPARE(lasseTanzWeg(t, 0, "Samba", "Kim"), std::string());
+        QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
+        QVERIFY(!hatAuslosung(x));
+        QCOMPARE(lasseTanzWeg(t, 0, "", ""), std::string());
+        QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
+        QVERIFY(x.tanzwahlVon.empty() && x.wertungen.size() == 5);
+        QCOMPARE(setzeTanzfolge(t, 0, t.taenze), std::string());
+        // Für alle Tänze gleich gelost: Die Gruppen gelten auch für den Tanz, der wieder dazukommt.
+        loseRunde(t, x, Losart::AlleTaenzeGleich, 7, 3, "");
+        QCOMPARE(lasseTanzWeg(t, 0, "Jive", "Kim"), std::string());
+        QCOMPARE(lasseTanzWeg(t, 0, "", ""), std::string());
+        QVERIFY(x.taenze.empty() && auslosungPasst(t, x));
+        // Hinweise der Regel, sie sperren nicht.
+        QVERIFY(tanzWeglassenHinweise(t, 0, "Jive").empty());
+        QCOMPARE(lasseTanzWeg(t, 0, "Jive", "Kim"), std::string());
+        Runde z = r;
+        z.art = Rundenart::Zwischenrunde;
+        z.startnummern.resize(50); // Gleichstand am Teiler der 48er-Runde
+        t.runden.push_back(z);
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Samba").size(), std::size_t(1));
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Jive").size(), std::size_t(2)); // derselbe Tanz wie davor
+        t.runden[0].zuQualifizieren = 50;
+        QVERIFY(tanzWeglassenHinweise(t, 1, "Samba").empty());
+        t.runden[0].startnummern.resize(60);
+        QCOMPARE(tanzWeglassenHinweise(t, 0, "Samba").size(), std::size_t(1));
+        // Nach der ersten Wertung und in der Endrunde nicht mehr.
+        normalisiere(t);
+        t.runden[1].wertungen[0][0][0] = 1;
+        QVERIFY(!lasseTanzWeg(t, 1, "Samba", "Kim").empty());
+        QCOMPARE(t.runden[1].wertungen.size(), std::size_t(5));
+        t.runden[1].art = Rundenart::Endrunde;
+        QVERIFY(!tanzWeglassenMoeglich(t, 1));
     }
 
     void auslosungDerRunde()

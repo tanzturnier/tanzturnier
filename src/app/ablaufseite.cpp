@@ -964,7 +964,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_solotaenze = knopf(tr("Solotänze …"), w);
     m_solotaenze->setObjectName(QStringLiteral("solotaenze"));
     connect(m_solotaenze, &QPushButton::clicked, this, &AblaufSeite::waehleSolotaenze);
+    m_tanzWeglassen = knopf(tr("Tanz weglassen …"), w);
+    m_tanzWeglassen->setObjectName(QStringLiteral("tanzWeglassen"));
+    m_tanzWeglassen->setToolTip(tr("Vier statt fünf Tänze in dieser Runde (Entscheidung der Chairperson), solange nichts gewertet ist"));
+    connect(m_tanzWeglassen, &QPushButton::clicked, this, &AblaufSeite::waehleWeggelassenenTanz);
     m_rundenForm->addRow(m_tanzfolge);
+    m_rundenForm->addRow(m_tanzWeglassen);
     m_rundenForm->addRow(m_solotaenze);
     auto *los = m_losGruppe = new QGroupBox(tr("Auslosung der Gruppen"), w);
     auto *ll = new QVBoxLayout(los);
@@ -3681,6 +3686,101 @@ QString AblaufSeite::solofolgenHtml(const Turnier &t, const Runde &r) const
     return QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen);
 }
 
+void AblaufSeite::waehleWeggelassenenTanz()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || !tanzWeglassenMoeglich(*t, t->ablauf.runde))
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Tanz weglassen"));
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(tr("In frühen Runden mit mehr als 60 Paaren kann die Chairperson einen Tanz weglassen. Das gilt nur für diese Runde, "
+                               "die nächste hat wieder alle Tänze. Tanz und Entscheidung stehen im Turnierbericht."),
+                            &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    auto *form = new QFormLayout;
+    auto *wahl = new QComboBox(&d);
+    wahl->setObjectName(QStringLiteral("tanzWeglassenWahl"));
+    wahl->addItem(tr("Alle Tänze tanzen"), QString());
+    for (const std::string &tanz : t->taenze)
+        wahl->addItem(tr("Ohne %1").arg(anzeigeTanz(tanz)), qs(tanz));
+    const std::vector<std::string> bisher = weggelasseneTaenze(*t, *r);
+    wahl->setCurrentIndex(bisher.empty() ? 0 : std::max(0, wahl->findData(qs(bisher.front()))));
+    form->addRow(tr("Tänze"), wahl);
+    auto *von = new QLineEdit(&d);
+    von->setObjectName(QStringLiteral("tanzWeglassenVon"));
+    von->setPlaceholderText(tr("Name der Chairperson"));
+    const Funktionaer *cp = t->rollen.chairmanId ? findeFunktionaer(*m_k.v, t->rollen.chairmanId) : nullptr;
+    von->setText(!r->tanzwahlVon.empty() ? qs(r->tanzwahlVon) : cp ? qs(cp->name) : QString());
+    form->addRow(tr("Entschieden von"), von);
+    l->addLayout(form);
+    auto *hinweis = new QLabel(&d);
+    hinweis->setObjectName(QStringLiteral("tanzWeglassenHinweis"));
+    hinweis->setWordWrap(true);
+    setzeTextrolle(hinweis, Farbrolle::Fehler);
+    l->addWidget(hinweis);
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(b);
+    const auto tanz = [wahl] { return wahl->currentData().toString().toStdString(); };
+    // Die Hinweise sperren nicht: Die Chairperson entscheidet.
+    const auto pruefe = [=, this, &d] {
+        QStringList zeilen;
+        if (const Turnier *jetzt = turnier())
+            for (const std::string &x : tanzWeglassenHinweise(*jetzt, jetzt->ablauf.runde, tanz()))
+                zeilen << QStringLiteral("⚠ ") + kernText(x);
+        hinweis->setText(zeilen.join(QLatin1Char('\n')));
+        hinweis->setVisible(!zeilen.isEmpty());
+        von->setEnabled(!tanz().empty());
+        b->button(QDialogButtonBox::Ok)->setEnabled(tanz().empty() || !von->text().trimmed().isEmpty());
+        d.adjustSize();
+    };
+    connect(wahl, &QComboBox::currentIndexChanged, &d, pruefe);
+    connect(von, &QLineEdit::textChanged, &d, pruefe);
+    d.setMinimumWidth(460);
+    pruefe();
+    if (fuehreAus(d))
+        lasseTanzDerRundeWeg(tanz(), von->text());
+}
+
+bool AblaufSeite::lasseTanzDerRundeWeg(const std::string &tanz, const QString &entschiedenVon)
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r)
+        return false;
+    const std::string von = entschiedenVon.trimmed().toStdString();
+    const std::vector<std::string> vorher = weggelasseneTaenze(*t, *r);
+    if (vorher == (tanz.empty() ? std::vector<std::string>{} : std::vector<std::string>{tanz}) && (tanz.empty() || von == r->tanzwahlVon))
+        return false;
+    // Erst an einer Kopie: Eine Absage der Rückfrage lässt alles, wie es ist.
+    Turnier probe = *t;
+    const int ri = t->ablauf.runde;
+    if (const std::string grund = tz::lasseTanzWeg(probe, ri, tanz, von); !grund.empty()) {
+        meldung(tr("Tanz weglassen"), kernText(grund));
+        return false;
+    }
+    const Runde &neu = probe.runden[static_cast<std::size_t>(ri)];
+    if (hatAuslosung(*r) && effektiveTaenze(probe, neu) != effektiveTaenze(*t, *r)
+        && !frage(tr("Tanz weglassen"), hatAuslosung(neu) ? tr("Die Gruppen der übrigen Tänze bleiben. Bereits gedruckte Zettel und Listen dieser Runde werden "
+                                                              "ungültig.\n\nWirklich ändern?")
+                                                         : tr("Für den Tanz, der wieder dazukommt, gibt es keine Gruppen: Die Auslosung entfällt und muss neu gemacht "
+                                                              "werden. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.\n\nWirklich ändern?"),
+                  tr("Ändern")))
+        return false;
+    t = turnier(); // die Rückfrage lief dazwischen
+    if (!t || !tz::lasseTanzWeg(*t, ri, tanz, von).empty())
+        return false;
+    vermerke(*t, jetzt(), "Chairperson",
+             tanz.empty() ? satz("%1: wieder alle Tänze", rundenName(*t, ri)) : satz("%1 ohne %2, entschieden von %3", rundenName(*t, ri), tanz, von));
+    geaendert();
+    aktualisiere();
+    return true;
+}
+
 void AblaufSeite::waehleSolotaenze()
 {
     const Turnier *t = turnier();
@@ -3751,6 +3851,7 @@ void AblaufSeite::fuelleRundenermittlung()
     m_solotaenze->setToolTip(istAjsRunde(*r) ? tr("Welche Tänze im Finale solo getanzt werden; bei absoluter Wertung gibt es dafür je Komponente einen Wert")
                                              : tr("Finale mit Solotänzen: Nach jedem Solotanz folgt derselbe Tanz in der Gruppe, beide ergeben eine Wertung"));
     m_rundenForm->setRowVisible(m_tanzfolge, verbandDesTurniers(*t) == Verband::WDSF && effektiveTaenze(*t, *r).size() > 1);
+    m_rundenForm->setRowVisible(m_tanzWeglassen, tanzWeglassenMoeglich(*t, t->ablauf.runde));
     m_fuellt = true;
     const bool ajs = istAjsRunde(*r);
     const bool vorrunde = istAuswahlrunde(*r);
@@ -3775,6 +3876,9 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundenForm->setRowVisible(m_eingabeart, !ajs);
     // Runde und Zahl der Paare stehen schon in der Überschrift.
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(antretendePaare(*r), QStringLiteral(", "))));
+    // Der weggelassene Tanz steht auf dem Knopf: So bleibt er auch nach der Auslosung im Blick.
+    const std::vector<std::string> ohne = weggelasseneTaenze(*t, *r);
+    m_tanzWeglassen->setText(ohne.empty() ? tr("Tanz weglassen …") : tr("Ohne %1, ändern …").arg(anzeigeTanz(ohne.front())));
     m_vorgabe->setEnabled(kreuz);
     m_vorgabe->setValue(r->zuQualifizieren);
     m_eingabeart->clear();

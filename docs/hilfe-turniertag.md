@@ -106,6 +106,12 @@ Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwis
 - **„online geändert“ oder das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
 - **Kein Internet:** Auch dann gelten die Haken im Fenster.
 
+## Einen Tanz weglassen (WDSF)
+
+Bei WDSF-Turnieren mit mehr als 60 Paaren kann die Chairperson in frühen Runden einen der fünf Tänze weglassen. Klicken Sie beim Festlegen der Runde auf „Tanz weglassen …“, wählen Sie den Tanz und prüfen Sie, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. Die nächste Runde hat wieder alle fünf Tänze.
+
+Am besten geschieht das vor dem Auslosen und Drucken. Später bleiben die Gruppen der übrigen Tänze zwar gleich, gedruckte Zettel gelten aber nicht mehr. Sobald etwas gewertet ist, geht es nicht mehr. Ein Hinweis im Fenster sperrt nicht: Er erscheint, wenn die Wahl von der Regel der WDSF abweicht, etwa weil derselbe Tanz schon in der Runde davor fehlte.
+
 ## Wertungen erfassen
 
 Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.

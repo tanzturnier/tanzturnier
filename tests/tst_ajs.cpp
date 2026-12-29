@@ -1017,6 +1017,31 @@ private slots:
         QCOMPARE(fin.ajs.toleranz, 100); // WM Finale (HB 4.2)
     }
 
+    // Ein weggelassener Tanz gilt nur für seine Runde (WDSF Rules E.8.1.1), die nächste hat wieder alle.
+    void folgerundeNachWeggelassenemTanz()
+    {
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.startgruppe = "Adult";
+        t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba"};
+        for (int i = 1; i <= 8; ++i)
+            t.wertungsrichterIds.push_back(i);
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.startnummern = {1, 2, 3, 4};
+        r.taenze = {"Samba", "Rumba"};
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs = vierPaare();
+        r.ajs.toleranz = 120;
+        t.runden.push_back(r);
+        normalisiere(t);
+        QVERIFY(werteAjsRunde(t, t.runden[0]).auswertbar);
+        std::string fehler;
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 3, Rundenart::Zwischenrunde, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveTaenze(t, t.runden[1]), t.taenze);
+        QCOMPARE(t.runden[1].ajs.tanzarten.size(), std::size_t(3));
+    }
+
     // Ersatz und Ausfall eines Wertungsrichters gelten ab der Folgerunde, auch in den AJS-Gruppen.
     void ersatzUndAusfallInDerFolgerunde()
     {

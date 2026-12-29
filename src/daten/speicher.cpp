@@ -404,6 +404,8 @@ QJsonObject json(const Runde &r)
                   {"eingabe", kEingabe[static_cast<int>(r.eingabe)]}};
     if (!r.taenze.empty())
         o["taenze"] = json(r.taenze);
+    if (!r.tanzwahlVon.empty())
+        o["tanzwahlVon"] = q(r.tanzwahlVon);
     if (!r.wertungsrichterIds.empty())
         o["wertungsrichter"] = json(r.wertungsrichterIds);
     // Auslosung (additiv, ältere Dateien haben keine): je Tanz die Gruppen.
@@ -602,6 +604,7 @@ Runde runde(const QJsonValue &v, int format)
     r.zuQualifizieren = o["zuQualifizieren"].toInt();
     if (format >= 2) {
         r.taenze = texte(o["taenze"]);
+        r.tanzwahlVon = o["tanzwahlVon"].toString().toStdString();
         r.wertungsrichterIds = zahlen(o["wertungsrichter"]);
         r.eingabe = static_cast<Eingabeweg>(index(kEingabe, o["eingabe"].toString(), 0));
     }

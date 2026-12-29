@@ -161,6 +161,108 @@ def s(context, n):
     assert felder[0] == szenario.GROSS_PAARE and felder == sorted(set(felder), reverse=True) and 2 <= felder[-1] <= n, felder
 
 
+def streiche(context, tanz):
+    p = hr(context)
+    a = p.tu("tanzWeglassen", turnier=0, tanz=tanz)
+    assert a["bestaetigbar"] and a["vorgeschlagen"], (a, p.fragen)
+    context.chair = a["vorgeschlagen"]  # die benannte Chairperson, vom Programm eingetragen
+    return a
+
+
+@when("die Chairperson für die erste Runde den {tanz} streicht")
+def s(context, tanz):
+    if not hr(context).stand()["turniere"][0]["runden"]:
+        lege_erste_runde_an(context)
+    context.tanz = tanz
+    streiche(context, tanz)
+
+
+@then("hat die erste Runde {n:d} Tänze und jeder Wertungsrichterzettel ebenso")
+def s(context, n):
+    p = hr(context)
+    t = p.stand()["turniere"][0]
+    context.uebrig = [x for x in t["taenze"] if x != context.tanz]
+    assert len(t["taenze"]) == n + 1 and modell.taenze(t, t["runden"][0]) == context.uebrig, t["runden"][0].get("taenze")
+    assert p.tu("lose", turnier=0, gruppen=17, startwert=4)["ok"], p.fragen
+    assert len(p.stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]) == n
+    zettel = p.tu("druck", liste="wr-zettel", turnier=0, runde=0, sprache="de")["zettel"]
+    # Bei großen Feldern hat jeder Tanz sein eigenes Blatt: Es zählt, was ein Wertungsrichter insgesamt bekommt.
+    je_wr = {}
+    for z in zettel:
+        bisher = je_wr.setdefault(z["kuerzel"], [])
+        bisher += [x for x in z["taenze"] if x not in bisher]
+    assert len(je_wr) == len(t["wertungsrichter"]), (sorted(je_wr), t["wertungsrichter"])
+    for wer, taenze in je_wr.items():
+        assert taenze == context.uebrig, (wer, taenze)
+
+
+@then("der Turnierbericht nennt den gestrichenen Tanz und wer es entschieden hat")
+def s(context):
+    chair = next(f["name"] for f in context.v["funktionaere"] if f["id"] == context.v["turniere"][0]["rollen"]["chairman"])
+    assert context.chair == chair, (context.chair, chair)
+    blatt = hr(context).tu("druck", liste="turnierbericht", turnier=0, sprache="de")
+    for teil in ("Runden", "Entscheidungen und Vermerke"):
+        a = next(x for x in blatt["abschnitte"] if x["ueberschrift"] == teil)
+        assert any(context.tanz in " ".join(z) and chair in " ".join(z) for z in a["zeilen"]), a
+
+
+@then("bleiben die Gruppen der übrigen vier Tänze, wie sie ausgelost sind")
+def s(context):
+    t = hr(context).stand()["turniere"][0]
+    weg = t["taenze"].index(context.tanz)
+    vorher = context.auslosung["gruppen"]
+    assert t["runden"][0]["auslosung"]["gruppen"] == vorher[:weg] + vorher[weg + 1:]
+
+
+@then("ein Digi zeigt {n:d} Tänze ohne den {tanz} und nimmt den Bogen an")
+def s(context, n, tanz):
+    p = hr(context)
+    assert p.tu("weiter", turnier=0)["ok"], p.fragen
+    gib_frei(context)
+    kennung, g = next((k, digi(context, k)) for k in sorted(context.pins))
+    r = g.runde()
+    namen = [x["name"] for x in r["taenze"]]
+    assert len(namen) == n and tanz not in namen, namen
+    status, a = sende(g, r)
+    assert status == 200, a
+    wr = next(w["id"] for w in context.v["wertungsrichter"] if w["kennung"] == kennung)
+    assert abgesendet(context, wr)
+    t = p.stand()["turniere"][0]
+    assert spalte(context, t["wertungsrichter"].index(wr)) == bogen(r)
+
+
+@then("nach der Auswertung hat die zweite Runde wieder alle {n:d} Tänze")
+def s(context, n):
+    p = hr(context)
+    assert p.tu("zufall", turnier=0, startwert=7, bisEndrunde=True)["ok"], p.fragen
+    t = p.stand()["turniere"][0]
+    assert len(modell.taenze(t, t["runden"][0])) == n - 1 and len(t["runden"][0]["wertungen"]) == n - 1
+    for r in t["runden"][1:]:
+        assert len(modell.taenze(t, r)) == n and len(r["wertungen"]) == n, r.get("taenze")
+
+
+@when("die Chairperson den {tanz} in der ersten und in der zweiten Runde streicht")
+def s(context, tanz):
+    lege_erste_runde_an(context)
+    p = hr(context)
+    context.hinweise = [streiche(context, tanz)["hinweis"]]
+    p.tu("lose", turnier=0, gruppen=17, startwert=4)
+    assert p.tu("weiter", turnier=0)["ok"], p.fragen
+    assert p.tu("zufall", turnier=0, startwert=7)["ok"], p.fragen
+    for _ in range(4):  # Auswertung, Qualifikation, zweite Runde
+        if len(p.stand()["turniere"][0]["runden"]) > 1:
+            break
+        assert p.tu("weiter", turnier=0)["ok"], p.fragen
+    assert len(p.stand()["turniere"][0]["runden"]) == 2, p.tu("ablauf", turnier=0)
+    context.hinweise.append(streiche(context, tanz)["hinweis"])
+    assert all(len(r["taenze"]) == 4 for r in p.stand()["turniere"][0]["runden"])
+
+
+@then("weist das Programm nur beim zweiten Mal darauf hin, dass der Tanz wechseln soll")
+def s(context):
+    assert context.hinweise[0] == "" and "wechseln" in context.hinweise[1], context.hinweise
+
+
 # --- G2 Wertungsrichter ------------------------------------------------------------------------
 
 @given("der ganze Turniertag am Hauptrechner")

@@ -515,6 +515,25 @@ private slots:
         QCOMPARE(r11z[0].toArray()[5].toObject().value("anzahl").toInt(), 6);
     }
 
+    // Ein Tanz fiel in der Vorrunde weg (WDSF Rules E.8.1.1): Seine Stelle bleibt, mit null; die Tänze des Turniers ändern sich nicht.
+    void weggelassenerTanz()
+    {
+        Veranstaltung v = testturnier(false);
+        Runde &r = v.turniere[0].runden[0];
+        r.taenze = {"Tango"};
+        r.wertungen.resize(1);
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(QLatin1Char('\n'))));
+        Schemapruefer p = pruefer();
+        const QStringList f = p.pruefe(d.dokument.object(), p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(f.isEmpty(), qPrintable(f.join(QLatin1Char('\n'))));
+        QCOMPARE(d.dokument.object().value("taenze").toArray().size(), 2);
+        const QJsonArray w = starterMitNr(d.dokument.object(), 1).value("wertung").toArray();
+        QCOMPARE(w[0].toArray()[0].toArray(), (QJsonArray{QJsonValue::Null, 1, 1})); // Wertungsrichter A: –, Kreuz, Summe
+        QCOMPARE(w[0].toArray().last().toInt(), 3);
+        QCOMPARE(w[1].toArray()[0].toArray(), (QJsonArray{1, 1, 2}));
+    }
+
     void vorTurnierendeOhneTabellen()
     {
         esv::Optionen o;

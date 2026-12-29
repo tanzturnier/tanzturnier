@@ -859,6 +859,9 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Vermerkart|Nachrücken", "Moving up"},
         {"Vermerkart|Schnitt", "Cut"},
         {"Vermerkart|Stichrunde", "Dance-off"},
+        {"Vermerkart|Tanzfolge", "Order of dances"},
+        {"Ohne %1.", "Without %1."},
+        {"Ohne %1, entschieden von %2.", "Without %1, decided by %2."},
         {"Vermerkart|Turnierleitung", "Officials"},
         {"Vermerkart|Wertungsgericht", "Adjudicators"},
 

@@ -729,6 +729,37 @@ private:
             return a.legeSolofolgenFest(folgen);
         });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
+        // „Tanz weglassen …“ öffnen, ausfüllen und bestätigen; „tanz“ leer = wieder alle.
+        m_befehle["tanzWeglassen"] = [this](const QJsonObject &o) {
+            AblaufSeite *a = fenster(o).ablauf();
+            verlange(!a->tanzWeglassenKnopf()->isHidden(), QStringLiteral("„Tanz weglassen“ steht in dieser Runde nicht zur Wahl"));
+            QJsonObject antwort;
+            QString mangel = QStringLiteral("der Dialog öffnet nicht");
+            const auto sonst = druckoptionenAbfangen();
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                auto *wahl = d.findChild<QComboBox *>(QStringLiteral("tanzWeglassenWahl"));
+                auto *von = d.findChild<QLineEdit *>(QStringLiteral("tanzWeglassenVon"));
+                if (!wahl || !von)
+                    return sonst(d);
+                antwort["vorgeschlagen"] = von->text();
+                const int zeile = wahl->findData(o["tanz"].toString());
+                mangel = zeile < 0 ? QStringLiteral("der Tanz steht nicht zur Wahl") : QString();
+                if (zeile < 0)
+                    return false;
+                wahl->setCurrentIndex(zeile);
+                if (o.contains("entschieden"))
+                    von->setText(o["entschieden"].toString());
+                antwort["hinweis"] = d.findChild<QLabel *>(QStringLiteral("tanzWeglassenHinweis"))->text();
+                auto *ok = d.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                antwort["bestaetigbar"] = ok->isEnabled();
+                ok->click(); // gesperrt: bewirkt nichts
+                return d.result() == QDialog::Accepted;
+            };
+            a->tanzWeglassenKnopf()->click();
+            verlange(mangel.isEmpty(), mangel);
+            return antwort;
+        };
         ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {
             Rundenausfall x;
             x.startnummer = o["nummer"].toInt();

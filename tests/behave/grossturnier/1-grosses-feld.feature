@@ -19,10 +19,21 @@ Funktionalität: G1 Das Turnier mit mehr als 190 Paaren
     Wenn das Turnier im Testmodus bis zur Endrunde durchläuft
     Dann werden die Felder von Runde zu Runde kleiner und die Endrunde hat höchstens 8 Paare
 
-  @offen
   Szenario: Die Chairperson lässt in der Vorrunde einen Tanz weg
-    Der Kern verlangt in jeder Runde dieselben Tänze (setzeTanzfolge), im Ablauf gibt es dafür keine Bedienung.
     Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
     Wenn die Chairperson für die erste Runde den Paso Doble streicht
     Dann hat die erste Runde 4 Tänze und jeder Wertungsrichterzettel ebenso
     Und der Turnierbericht nennt den gestrichenen Tanz und wer es entschieden hat
+
+  Szenario: Der gestrichene Tanz fehlt auch auf den Digis, die nächste Runde hat wieder alle fünf
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Und die erste Runde ist in 17 Gruppen ausgelost
+    Wenn die Chairperson für die erste Runde den Paso Doble streicht
+    Dann bleiben die Gruppen der übrigen vier Tänze, wie sie ausgelost sind
+    Und ein Digi zeigt 4 Tänze ohne den Paso Doble und nimmt den Bogen an
+    Und nach der Auswertung hat die zweite Runde wieder alle 5 Tänze
+
+  Szenario: Derselbe Tanz zweimal hintereinander
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Wenn die Chairperson den Paso Doble in der ersten und in der zweiten Runde streicht
+    Dann weist das Programm nur beim zweiten Mal darauf hin, dass der Tanz wechseln soll
