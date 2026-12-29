@@ -746,6 +746,7 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         });
     } else if (was == QLatin1String("fernsteuerung")) {
         m_fern = std::make_unique<VideoFernsteuerung>(st, QStringLiteral("probe"));
+        m_fern->erlaubeFreigabe(o.value(QStringLiteral("freigabe")).toBool());
         if (!m_fern->starte(0))
             return fehler(QStringLiteral("Die Fernsteuerung startet nicht."));
         QJsonArray adressen;

@@ -2718,6 +2718,8 @@ void AblaufSeite::fuelleUnterlagen()
         auto *b = knopf(QString(), m_unterlagenFeld);
         setzeDrucksymbol(b);
         b->setFixedSize(32, 32);
+        // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
+        b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
         b->setAccessibleName(u.name);
         b->setToolTip(u.name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
         // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.

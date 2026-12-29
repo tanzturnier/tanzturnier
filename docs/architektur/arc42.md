@@ -1533,6 +1533,19 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
   - Bilder zeichnet der Oberflächen-Faden. Läuft eine Videoausgabe, werden Vorschauen kleiner, höchstens eine je Sekunde, und erst gezeichnet, wenn kein Auftritt läuft (nach zehn Sekunden trotzdem). Beginnt während einer Prüfung ein Auftritt, verzögert er sich um deren Dauer, im Test rund 60 ms.
   - Ob der DTV etwas zu Assistenten in Turniersoftware vorgibt, ist nicht bekannt. Vor der Zertifizierung nachfragen; ab Werk ist er aus.
 
+### ADR-38: Browserquelle als Senke des Bildgebers, Bedienseite auf der Fernsteuerung
+
+- **Status:** angenommen 2026-12-29, gebaut.
+- **Kontext:** OBS und vMix sollen die Einblendungen ohne Key-Farbe und ohne NDI-Laufzeit als Ebene einbinden. Bei großen Turnieren steht der Rechner mit der Ausgabekarte bei der Regie, bedient wird vom Protokollplatz.
+- **Entscheidung:**
+  - `app/videobrowser.*` ist eine weitere Senke nach ADR-25. Seite (Port 8794) und Bilder (WebSocket, Port + 1) laufen in einem eigenen Faden. Übertragen wird verlustfrei der Unterschied zum vorigen Bild als Folge gleicher, einfarbiger und einzelner Bildpunkte; die Seite zeichnet auf einen Canvas mit Alpha. Ein eigener Schlüssel erlaubt nur das Ansehen.
+  - Die Bedienseite gehört zur Fernsteuerung (Port 8790, deren Schlüssel) und benutzt dieselben Befehle. Sie nennt beim Senden die Nummer des gesehenen Bilds, beim Freigeben eine Marke aus Bild und Ergebnisstand. Freigeben muss am Steuerfenster erlaubt sein.
+- **Verworfen:**
+  - Einblendungen in HTML und CSS nachbauen: zweite Zeichenschicht neben 4000 Zeilen QPainter und den Vorlagen (ADR-29), das Bild wäre je Weg verschieden.
+  - Bilder als PNG oder Videostrom: PNG kostet mehr Rechenzeit je Bild, und der Browser entpackt es nicht im Takt; Video mit Alpha braucht eine Kodierbibliothek und verliert Schärfe.
+  - Steuerfenster zweier Rechner im Mehrplatzbetrieb koppeln: mehr Aufwand, und am Protokollplatz müsste das Programm laufen.
+- **Folgen:** Übergänge großer Tafeln brauchen kurz bis etwa 1 MB je Bild, im Netz also Gigabit. Die Verbindung ist unverschlüsselt und nur für das Produktionsnetz gedacht.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1657,4 +1670,5 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-28 | Digi: „L“ in jeder DTV-Runde (`DigiBogen::lifts` → `Runde::lifts`), geteilter letzter Platz auch nach DTV, AJS ohne vorbelegten Bruchteil, Solotanz Starter für Starter (`heats()` in Seite und Apps), Trainingsmodus nach 3 s und jederzeit abbrechbar | Rückmeldung aus dem Test |
 | 2026-12-29 | Formation in `dtv-tso-2026` (Revision 3, jetzt Schema 2) und Breitensportwettbewerb `BSW` in beiden DTV-Fassungen (`dtv-tso-2027` Revision 8); Vorträge nie in Gruppen, „Startfolge festlegen …“ im Schritt „Rundenermittlung“ statt unter „Sonderfall …“; Annahmen F-B1 und F-B2 in `wettbewerbsarten/formation.md`; Tests `tst_formation`, `tst_esvclient`, Selbsttest `startfolge` | Nutzerauftrag, Formationsturnier ließ sich nicht durchführen |
 | 2026-12-29 | Startfolge des Großen Finales schon vor dem Kleinen (Schritt „Rundenermittlung“); `BSW` auch für Einzel, ohne ESV, Aufstieg und Startbuch (`istBreitensportwettbewerb`); Spalte „Ersatz“ auch bei Regelwerken ohne Formation; Tests `tst_formation`, `tst_aufstellung`, Selbsttest `startfolge` | Nutzerauftrag |
+| 2026-12-29 | Videoausgabe: Browserquelle für OBS und vMix, Bedienseite im Browser mit Vorschau und Freigabe (ADR-38, `docs/videoausgabe.md`); `--video-signale browser`, Szenarien `12-bedienseite` | Rückmeldung aus der Praxis |
 | 2026-12-29 | Formationen beginnen immer mit der Vorrunde (`dtv-tso-2026` Revision 4, `dtv-tso-2027` Revision 9; Annahmen F-A13, F-A23), Verzicht bei kleinen Feldern nach Wahl; „Runde stornieren …“ (`storniereRunde`); ebenso die WDSF-Teams mit Vorrunde (`wdsf-2027` Revision 7); Tests `tst_formation::beginn`, `stornieren`, Selbsttest `startfolge` | Rückmeldung aus der Erprobung |

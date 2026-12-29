@@ -364,7 +364,11 @@ private slots:
         QTRY_COMPARE(namen(g.frage("tools/list")).size(), 2);
         g.b.mcp().nimm(neu("lang", "tools/call", {{"name", "echo"}}));
         QTRY_VERIFY(gehalten);
+        // Wer zuhört, ist beim Beenden teils schon abgebaut (Statuszeile des Hauptfensters).
+        int gemeldet = 0;
+        connect(z.get(), &Zugang::geaendert, this, [&gemeldet] { ++gemeldet; });
         z.reset(); // Programm beendet
+        QCOMPARE(gemeldet, 0);
         QTRY_VERIFY(g.antworten.contains("lang"));
         QVERIFY(g.antworten["lang"]["result"].toObject()["isError"].toBool());
         gehalten({}); // die späte Antwort läuft ins Leere

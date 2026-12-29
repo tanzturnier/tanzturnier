@@ -121,7 +121,7 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME assistent_werkzeuge COMMAND tanzturnier --selbsttest)
     set_tests_properties(assistent_werkzeuge PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=assistent;TANZTURNIER_KEIN_NETZ=1")
-    foreach(teil bild takt sdi)
+    foreach(teil bild takt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg")
