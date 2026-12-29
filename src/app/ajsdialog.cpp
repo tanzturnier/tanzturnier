@@ -492,6 +492,8 @@ void AjsRundenDialog::fuelleFestlegung()
     if (skating)
         geltung += auswahl ? tr(" Die höchsten Werte jedes Wertungsrichters werden zu Kreuzen, gezählt wird die Summe der Kreuze.")
                            : tr(" Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.");
+    if (skating)
+        geltung += tr(" Vorläufig: Die WDSF hat dazu noch keine Regelschrift veröffentlicht. Bitte vor der Runde mit der Chairperson abstimmen.");
     else if (tv.chairperson)
         geltung += tr(" Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (keine WDSF-Vorgabe): bitte "
                       "ausdrücklich wählen.");

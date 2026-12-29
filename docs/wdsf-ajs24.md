@@ -20,7 +20,7 @@ Stand: 2026-12-29. Vorgabe für WDSF-Turniere ab 1. Januar 2027 (`regelwerk/wdsf
 | Öffentliche Ergebnisse der WDSF, Oktober bis Dezember 2026 | der ganze Rechenweg, Abschnitt 4 |
 | Overview WDSF Judging Systems (2026), Competition Rules E.8.5.2 | nur, dass es die absolute Wertung gibt und in welchen Runden; keine Rechenregel, AJS 24 wird nicht genannt |
 
-Ein Dokument der WDSF mit der Rechenregel ist auf ihrer Regelseite nicht zu finden (Suche 2026-12-29).
+Ein Dokument der WDSF mit der Rechenregel ist auf ihrer Regelseite nicht zu finden (Suche 2026-12-29). Das AJS-Fenster nennt AJS 24 deshalb vorläufig.
 
 ## 3 Rechenregel
 

@@ -11789,6 +11789,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation> Each adjudicator’s highest scores become marks; the total of marks counts.</translation>
     </message>
     <message>
+        <source> Vorläufig: Die WDSF hat dazu noch keine Regelschrift veröffentlicht. Bitte vor der Runde mit der Chairperson abstimmen.</source>
+        <translation> Provisional: the WDSF has not yet published written rules for this. Please agree it with the chairperson before the round.</translation>
+    </message>
+    <message>
         <source> Die Werte jedes Wertungsrichters werden zu Plätzen, gerechnet wird nach dem Skatingsystem.</source>
         <translation> Each adjudicator’s scores become places, calculated under the skating system.</translation>
     </message>
