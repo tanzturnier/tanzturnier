@@ -706,7 +706,7 @@ void fuehreUebernahmeAus(Veranstaltung &v, Turnier &turnier, const WdsfWettbewer
     if (was.ergebnisse) {
         was.offizielle = was.startliste = true; // ohne Paare und Gericht keine Wertungen
         if (!hatErgebnisse) {
-            b.hinweise << WdsfVeranstaltungslader::tr("Die WDSF führt zu diesem Wettbewerb noch keine Ergebnisse.");
+            ++b.ohneErgebnisse;
         } else if (was.rundenErsetzen && static_cast<int>(turnier.runden.size()) > wdsfRundenzahl(d)) {
             // Hier ist das Turnier weiter als bei der WDSF: nichts verwerfen.
             was.ergebnisse = false;
