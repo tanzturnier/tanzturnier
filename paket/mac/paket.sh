@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Baut das macOS-Paket: Tanzturnier.app (eigenständig, Qt und libcurl eingebettet)
-# und eine DMG. Ohne Signierung/Notarisierung. Voraussetzung: Qt (z. B. Homebrew),
+# und eine DMG. Mit TANZTURNIER_SIGNATUR signiert und von Apple notarisiert, sonst nur
+# ad hoc signiert (docs/bauen.md „Signieren und Notarisieren“). Voraussetzung: Qt (z. B. Homebrew),
 # cmake, ninja, curl und libssh2 aus Homebrew (brew install curl libssh2) für das
 # Hochladen per SFTP/FTPES – das System-libcurl kann kein SFTP.
 #
@@ -11,6 +12,9 @@
 #           PAKET_OMT=0  ohne die OMT-Bibliotheken packen (sonst baut paket/omt/bauen.sh sie, einmal je Stand)
 #           PAKET_KOPIE=0  DMG nicht nach build/ kopieren und nicht hochladen (Probebau)
 #           TANZTURNIER_HOCHLADEN=0  nicht hochladen
+#           TANZTURNIER_SIGNATUR  Zertifikat „Developer ID Application“ (Name oder Fingerabdruck); dann nötig:
+#           NOTAR_PROFIL  mit „notarytool store-credentials“ angelegtes Profil, oder
+#           NOTAR_P8, NOTAR_KEY_ID, NOTAR_ISSUER_ID  Team-Schlüssel aus App Store Connect (P8: Pfad)
 # Stehen FTP-Daten in .env, geht die DMG danach nach download.tanzturnier.app und
 # wird als Update angeboten (docs/updates.md).
 set -euo pipefail
@@ -20,6 +24,17 @@ BAU=${1:-$WURZEL/build/plattform-mac-paket}
 QT_PREFIX=${QT_PREFIX:-$(brew --prefix qt)}
 CURL_PREFIX=${CURL_PREFIX:-$(brew --prefix curl)}
 ARCH=$(uname -m)
+SIGNATUR=${TANZTURNIER_SIGNATUR:-}
+if [ -n "$SIGNATUR" ]; then # vor dem langen Bau merken, wenn etwas fehlt
+    if [ -n "${NOTAR_PROFIL:-}" ]; then
+        NOTAR=(--keychain-profile "$NOTAR_PROFIL")
+    elif [ -n "${NOTAR_P8:-}" ] && [ -n "${NOTAR_KEY_ID:-}" ] && [ -n "${NOTAR_ISSUER_ID:-}" ]; then
+        NOTAR=(--key "$NOTAR_P8" --key-id "$NOTAR_KEY_ID" --issuer "$NOTAR_ISSUER_ID")
+    else
+        echo "Fehler: TANZTURNIER_SIGNATUR ohne Zugang zur Notarisierung (NOTAR_PROFIL oder NOTAR_P8, NOTAR_KEY_ID, NOTAR_ISSUER_ID)" >&2
+        exit 1
+    fi
+fi
 
 cmake -S "$WURZEL" -B "$BAU" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH="$QT_PREFIX" -DBUILD_TESTING=OFF \
@@ -50,8 +65,6 @@ cp -R "$APP" "$PAKET/Tanzturnier.app"
 # macdeployqt kopiert auch die übrigen Bibliotheken außerhalb des Systems mit
 # (libcurl, libssh2, OpenSSL, nghttp2/3, ngtcp2, zstd, brotli, …); die Prüfung
 # unten stellt sicher, dass kein Verweis auf Homebrew übrig bleibt.
-# Keine Entwickler-Signierung. Auf Apple Silicon verlangt
-# macOS eine Signatur; die ad-hoc-Signatur unten genügt für den lokalen Start.
 #
 # Homebrew-Qt ist in Einzelpakete geteilt; macdeployqt findet QtPdf/QtSvg/
 # QtVirtualKeyboard nicht und kopiert deren Plugins trotzdem. Das Programm braucht
@@ -110,9 +123,29 @@ if [ "${PAKET_OMT:-1}" != 0 ]; then
     cp "$WURZEL/build/omt/libomt.dylib" "$WURZEL/build/omt/libvmx.dylib" "$CONTENTS/Frameworks/"
 fi
 
-# Ad-hoc-Signatur (keine Identität, keine Konten): macht das Bündel nach dem
-# Umschreiben der Pfade wieder startfähig.
-codesign --force --deep --sign - "$PAKET/Tanzturnier.app"
+# Zugriff auf das lokale Netz: macOS fragt den Benutzer und zeigt dabei diesen Satz. Die Dienste
+# meldet die Videoausgabe über NDI und OMT an.
+plist() { /usr/libexec/PlistBuddy -c "$1" "$CONTENTS/Info.plist"; }
+plist 'Add :NSLocalNetworkUsageDescription string Tanzturnier verbindet Rechner, Digis und Anzeigen einer Veranstaltung und teilt Updates im lokalen Netz.'
+plist 'Add :NSBonjourServices array'
+plist 'Add :NSBonjourServices:0 string _ndi._tcp'
+plist 'Add :NSBonjourServices:1 string _omt._tcp'
+
+# Signieren, von innen nach außen: Das Umschreiben der Pfade hat alle Signaturen ungültig gemacht,
+# und die Notarisierung verlangt für jede Datei die eigene. Ohne Zertifikat ad hoc, das genügt zum
+# Starten. Dabei keine Hardened Runtime: Ohne Team lehnte sie die eigenen Bibliotheken ab.
+signiere() { codesign --force --timestamp --options runtime --sign "$SIGNATUR" "$@"; }
+if [ -n "$SIGNATUR" ]; then
+    while IFS= read -r datei; do
+        case "$datei" in "$CONTENTS/MacOS/tanzturnier"|*.framework/*) continue ;; esac
+        signiere "$datei"
+    done < <(macho_dateien "$PAKET/Tanzturnier.app")
+    for fw in "$CONTENTS"/Frameworks/*.framework; do signiere "$fw"; done
+    signiere --entitlements "$WURZEL/paket/mac/tanzturnier.entitlements" "$PAKET/Tanzturnier.app"
+else
+    codesign --force --deep --sign - "$PAKET/Tanzturnier.app"
+fi
+codesign --verify --deep --strict "$PAKET/Tanzturnier.app"
 
 # Prüfung: keine Verweise mehr auf Homebrew/Qt-Installation.
 FEHLER=0
@@ -182,11 +215,41 @@ cat > "$STARTER/Info.plist" <<PLIST
 </plist>
 PLIST
 plutil -lint -s "$STARTER/Info.plist"
-codesign --force --sign - "$PAKET/Tanzturnier Check-in.app"
+if [ -n "$SIGNATUR" ]; then signiere "$PAKET/Tanzturnier Check-in.app"; else codesign --force --sign - "$PAKET/Tanzturnier Check-in.app"; fi
+
+# Ziel zum Hineinziehen. Wer die App im geöffneten Paket startet, kann sie nicht aktualisieren.
+ln -s /Applications "$PAKET/Programme"
 
 DMG="$BAU/tanzturnier-$VERSION-macos-$ARCH.dmg"
 rm -f "$DMG"
 hdiutil create -quiet -volname "Tanzturnier $VERSION" -srcfolder "$PAKET" -ov -format UDZO "$DMG"
+
+# Apple prüft die DMG samt Inhalt, meist in wenigen Minuten. Danach haftet der Nachweis an der
+# Datei, und sie öffnet sich auch ohne Internet.
+if [ -n "$SIGNATUR" ]; then
+    codesign --force --timestamp --sign "$SIGNATUR" "$DMG"
+    ANTWORT="$BAU/notarisierung.plist"
+    feld() { /usr/libexec/PlistBuddy -c "Print :$1" "$ANTWORT" 2>/dev/null || true; }
+    rm -f "$ANTWORT"
+    # Auch bei Ablehnung endet notarytool teils mit 0, deshalb zählt der Status.
+    xcrun notarytool submit "$DMG" "${NOTAR[@]}" --wait --timeout 40m --output-format plist > "$ANTWORT" || true
+    if [ "$(feld status)" != Accepted ]; then
+        echo "Fehler: Apple hat das Paket nicht notarisiert (Status: $(feld status))" >&2
+        cat "$ANTWORT" >&2
+        NUMMER=$(feld id)
+        [ -z "$NUMMER" ] || xcrun notarytool log "$NUMMER" "${NOTAR[@]}" >&2 || true
+        exit 1
+    fi
+    xcrun stapler staple "$DMG"
+    xcrun stapler validate "$DMG"
+    # So urteilt Gatekeeper beim Anwender.
+    spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+    spctl --assess --type execute --verbose=2 "$PAKET/Tanzturnier.app"
+    spctl --assess --type execute --verbose=2 "$PAKET/Tanzturnier Check-in.app"
+    echo "Signiert mit „Developer ID“ und notarisiert."
+else
+    echo "Nur ad hoc signiert: macOS warnt beim ersten Start vor dem Programm (docs/bauen.md)."
+fi
 echo "App: $PAKET/Tanzturnier.app ($(du -sh "$PAKET/Tanzturnier.app" | cut -f1))"
 echo "DMG: $DMG ($(du -h "$DMG" | cut -f1))"
 

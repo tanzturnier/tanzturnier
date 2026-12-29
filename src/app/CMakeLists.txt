@@ -243,6 +243,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
 
 set_target_properties(tanzturnier PROPERTIES
     MACOSX_BUNDLE_ICON_FILE "tanzturnier.icns"
+    # Sonst trägt Qt „com.yourcompany…“ ein. Nicht mehr ändern: macOS merkt sich daran und an
+    # der Signatur, was der Benutzer erlaubt hat (lokales Netz, Schlüsselbund).
+    MACOSX_BUNDLE_GUI_IDENTIFIER "de.tanzturnier.tanzturnier"
 )
 if(WIN32)
     # Zweite Datei im Programmordner: startet tanzturnier.exe --checkin. Laufzeit fest

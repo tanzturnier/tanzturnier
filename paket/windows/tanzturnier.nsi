@@ -14,6 +14,10 @@ InstallDirRegKey HKLM "Software\Tanzturnier" "InstallDir"
   !error "OUT_FILE fehlt"
 !endif
 
+!ifdef SIGNIEREN
+  !uninstfinalize '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "${SIGNIEREN}" "%1"' = 0
+!endif
+
 Name "Tanzturnier"
 OutFile "${OUT_FILE}"
 
