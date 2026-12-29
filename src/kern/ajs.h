@@ -54,6 +54,8 @@ int ajsWertAusEingabe(const std::string &eingabe, const AjsRegeln &regeln);
 // --- Verfahren mit Skating (AJS 24) --------------------------------------
 // Punkte werden zu Kreuzen und Plätzen: keine Toleranz, keine Punktsumme.
 bool ajsMitSkating(const AjsRegeln &regeln);
+// Absolute Wertung mit Punkten statt Kreuzen und Plätzen (AJS 3.0, nicht AJS 24)?
+bool istAjsPunkterunde(const Runde &r);
 // Was ein WR je Paar in einem Tanz einträgt: ein Wert je Spalte, Reihenfolge wie
 // AjsEintrag::wert1 bis wert4. Bei AJS 3.0 die Werte der `gruppe`, im
 // Gruppentanz einer für alle ihre Komponenten.

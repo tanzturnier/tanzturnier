@@ -6635,6 +6635,10 @@ Chairperson’s password:</translation>
         <translation>No marks have been entered for the competition yet.</translation>
     </message>
     <message>
+        <source>Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.</source>
+        <translation>The final is judged with the absolute judging system (AJS); use the AJS result list and the individual AJS marks instead.</translation>
+    </message>
+    <message>
         <source>Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.</source>
         <translation>The rounds are judged with the absolute judging system (AJS); use the individual AJS marks instead.</translation>
     </message>
@@ -14744,6 +14748,14 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Paarname und Verein</source>
         <translation>Couple and club</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Summe der Punkte über alle Tänze; höher ist besser</source>
+        <translation>Total points over all dances; higher is better</translation>
     </message>
     <message>
         <source>Summe der Platzierungen über alle Tänze; niedriger ist besser</source>

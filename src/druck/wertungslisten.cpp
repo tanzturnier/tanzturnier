@@ -145,7 +145,10 @@ void druckintern::wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turn
                 offen |= !e.auswertbar;
                 zeile(titel, [&](int nr) {
                     const int i = stelle(r, nr);
-                    return i >= 0 && e.auswertbar ? zahlOderLeer(e.ergebnis.plaetze[static_cast<std::size_t>(i)].summe) : QString();
+                    if (i < 0 || !e.auswertbar)
+                        return QString();
+                    const double summe = e.ergebnis.plaetze[static_cast<std::size_t>(i)].summe;
+                    return istAjsPunkterunde(r) ? summenText(r, static_cast<int>(std::lround(summe * 1000))) : zahlOderLeer(summe); // Punkte
                 }, true);
                 continue;
             }
@@ -231,6 +234,10 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = turnierVon(v, ti);
+    if (const Runde *p = platzierungsrunde(t); p && istAjsPunkterunde(*p)) {
+        d.fehler = QSATZ("Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.");
+        return d;
+    }
     if (const QString offen = endrundeOffen(v, t); !offen.isEmpty()) {
         d.fehler = offen;
         return d;

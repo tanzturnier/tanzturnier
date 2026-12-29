@@ -72,7 +72,7 @@ bool Druckauswahl::vorgesehen(Liste liste) const
     const bool ajs = liste == Liste::AjsZettel || liste == Liste::AjsErgebnis || liste == Liste::AjsEinzelwertungen
                      || liste == Liste::AjsAbweichungen;
     const bool stich = liste == Liste::StichrundenZettel || liste == Liste::Stichrundenwertung;
-    const bool platz = liste == Liste::Platzabweichungen;
+    const bool platz = liste == Liste::Platzabweichungen || liste == Liste::Wertungstabelle || liste == Liste::WertungstabelleSkating;
     if ((!ajs && !stich && !platz) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
         return true;
     const Turnier &t = m_v->turniere[static_cast<std::size_t>(m_turnier)];
@@ -89,8 +89,10 @@ bool Druckauswahl::vorgesehen(Liste liste) const
     // Plätze: nicht, wenn jede angelegte Endrunde absolut gewertet wird.
     if (platz) {
         const auto endrunde = [](const Runde &r) { return istPlatzierungsrunde(r); };
-        return std::none_of(t.runden.begin(), t.runden.end(), endrunde)
-               || std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) { return endrunde(r) && !istAjsRunde(r); });
+        const auto passt = [&](const Runde &r) { // AJS 24 vergibt Plätze: dafür gibt es die Skating-Tabelle
+            return endrunde(r) && !(liste == Liste::WertungstabelleSkating ? istAjsPunkterunde(r) : istAjsRunde(r));
+        };
+        return std::none_of(t.runden.begin(), t.runden.end(), endrunde) || std::any_of(t.runden.begin(), t.runden.end(), passt);
     }
     // Stichrunden
     if (!t.stichrunden.empty())

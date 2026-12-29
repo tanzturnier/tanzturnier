@@ -2739,6 +2739,8 @@ void AblaufSeite::fuelleUnterlagen()
                 add(tr("Urkunden …"), kUrkunden, -1);
             } else {
                 liste(l, wahl);
+                if (l == Liste::Wertungen && istAjsRunde(t->runden[static_cast<std::size_t>(wahl)]))
+                    liste(Liste::AjsEinzelwertungen, wahl);
             }
         }
     } else switch (t->ablauf.schritt) {
@@ -2787,8 +2789,10 @@ void AblaufSeite::fuelleUnterlagen()
     case Ablaufschritt::Qualifikation:
         liste(Liste::QualifiziertePaare, ri);
         liste(Liste::AusgeschiedenePaare, ri);
-        liste(ajs ? Liste::AjsEinzelwertungen : Liste::Wertungen, ri);
-        if (!ajs) {
+        liste(ajs ? Liste::AjsErgebnis : Liste::Wertungen, ri);
+        if (ajs) {
+            liste(Liste::AjsEinzelwertungen, ri);
+        } else {
             liste(Liste::VorlaeufigeWertungstabelle);
             liste(Liste::AusgefuellteZettel, ri);
         }
@@ -2796,13 +2800,16 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     case Ablaufschritt::Endrundenergebnis:
         liste(Liste::Ergebnisliste);
-        if (ajs) {
-            liste(Liste::AjsErgebnis, ri);
-            liste(Liste::AjsEinzelwertungen, ri);
+        if (const Runde *p = platzierungsrunde(*t); p && istAjsRunde(*p)) {
+            const int pi = static_cast<int>(p - t->runden.data());
+            liste(Liste::AjsErgebnis, pi);
+            liste(Liste::AjsEinzelwertungen, pi);
+            if (!istAjsPunkterunde(*p)) // AJS 24: Plätze nach Skating
+                liste(Liste::WertungstabelleSkating);
         } else {
             liste(Liste::Wertungstabelle);
+            liste(Liste::WertungstabelleSkating);
         }
-        liste(Liste::WertungstabelleSkating);
         liste(Liste::Siegerehrungsliste);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i) {
             liste(Liste::StichrundenZettel, i);
@@ -2817,7 +2824,12 @@ void AblaufSeite::fuelleUnterlagen()
         liste(Liste::Siegerehrungsliste);
         liste(Liste::StartlisteMitErgebnis);
         liste(Liste::WertungstabelleGesamt);
-        liste(Liste::IndividuelleWertungen);
+        if (const Runde *p = platzierungsrunde(*t); p && istAjsRunde(*p)) {
+            liste(Liste::AjsErgebnis, static_cast<int>(p - t->runden.data()));
+            liste(Liste::AjsEinzelwertungen, static_cast<int>(p - t->runden.data()));
+        }
+        if (std::any_of(t->runden.begin(), t->runden.end(), [](const Runde &x) { return !istAjsRunde(x); }))
+            liste(Liste::IndividuelleWertungen);
         liste(Liste::ErgebnisNachLtv);
         liste(Liste::Qualifikationsuebersicht);
         liste(Liste::Deckblatt);

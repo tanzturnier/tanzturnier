@@ -1493,6 +1493,7 @@ QT_TRANSLATE_NOOP("Kern", "Es liegen Ergebnisse vor, aber bei keinem Turnier ist
 QT_TRANSLATE_NOOP("Kern", "Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein feststehendes Endergebnis."),
 QT_TRANSLATE_NOOP("Kern", "Für keine Vor- oder Zwischenrunde sind Kreuze erfasst."),
 QT_TRANSLATE_NOOP("Kern", "Für das Turnier sind noch keine Wertungen erfasst."),
+QT_TRANSLATE_NOOP("Kern", "Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS."),
 QT_TRANSLATE_NOOP("Kern", "Die Runden werden absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS."),
 QT_TRANSLATE_NOOP("Kern", "Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt."),
 QT_TRANSLATE_NOOP("Kern", "Prüfsummen werden nur bei WDSF-Turnieren vereinbart."),

@@ -230,7 +230,7 @@ enum class Liste {
     AuslosungPaare,
     QualifiziertePaare,
     AusgeschiedenePaare,
-    Wertungen,                        // Kreuzrunde: Kreuze je WR; Endrunde: Wertungstabelle
+    Wertungen,                        // Kreuzrunde: Kreuze je WR; Endrunde: Wertungstabelle; AJS: Punkte wie AjsErgebnis
     NationenVereine,
     // Veranstaltung
     Wertungsrichterliste,
@@ -272,7 +272,7 @@ enum class Liste {
     // Wertungsunterlagen (wertungslisten.cpp, 2026-12-25)
     IndividuelleWertungen,            // Turnier: je Paar ein Streifen mit allen Wertungen
     VorlaeufigeWertungstabelle,       // Turnier: Wertungsrichter × Startnummern, Vor- und Zwischenrunden
-    WertungstabelleSkating,           // Turnier: Tanzplätze, Regel 10 und 11 der Endrunde
+    WertungstabelleSkating,           // Turnier: Tanzplätze, Regel 10 und 11 der Endrunde (nicht bei AJS)
     ErgebnisNachLtv,                  // Turnier: Ergebnis gruppiert nach Landestanzsportverband
     AusgefuellteZettel,               // Runde: Wertungsrichterzettel mit den erfassten Wertungen
     WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)

@@ -102,6 +102,7 @@ std::string verbunden(const std::vector<int> &nummern)
 } // namespace
 
 bool ajsMitSkating(const AjsRegeln &g) { return g.verfahren == kAjs24; }
+bool istAjsPunkterunde(const Runde &r) { return istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln); }
 
 std::vector<int> ajsKriterienwahl(const AjsRegeln &g) { return ajsMitSkating(g) ? std::vector<int>{1, 2, 4} : std::vector<int>{}; }
 
