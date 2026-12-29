@@ -421,6 +421,11 @@ Personalplan::Personalplan(const Veranstaltung &v, Lizenzquellen quellen, const 
 {
     for (Einsatzzeit &e : einsatzzeiten(v, jetzt))
         m_zeiten.emplace(e.turnierId, std::move(e));
+    // Einmal vorab: je Person und Einsatz alle Turniere abzusuchen hält große Veranstaltungen auf.
+    for (const Turnier &f : v.turniere)
+        for (int id : f.kombination.mitTurnierIds)
+            if (id != f.id)
+                m_fuehrend.emplace(id, f.id); // wie fuehrendesTurnier: das erste gilt
     for (const Turnier &t : v.turniere) {
         if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
             continue;
@@ -552,6 +557,10 @@ void Personalplan::pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const E
                 if (b.turnierId != t.id)
                     einsaetze[b.turnierId].insert(b.rolle);
     const std::string tag = t.datum.substr(0, 10);
+    const auto fuehrend = [this](int id) {
+        const auto it = m_fuehrend.find(id);
+        return it == m_fuehrend.end() ? id : it->second;
+    };
     bool offen = false; // Einsatz am selben Tag, aber eine der Uhrzeiten fehlt
     for (const auto &[id, rollen] : einsaetze) {
         const auto x = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [id = id](const Turnier &y) { return y.id == id; });
@@ -559,8 +568,7 @@ void Personalplan::pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const E
             continue;
         if (x->datum.substr(0, 10) == tag)
             ++e.einsaetze;
-        const Turnier *f = fuehrendesTurnier(m_v, t), *g = fuehrendesTurnier(m_v, *x);
-        if ((f ? f : &t) == (g ? g : &*x))
+        if (fuehrend(t.id) == fuehrend(x->id))
             continue; // zusammen getanzt
         const Einsatzzeit *anderes = zeit(id);
         if (!z || !anderes)
@@ -627,10 +635,13 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
     bool startetVerein = false;
     const std::string neutral = vereinsneutral(t, regelnDesTurniers(m_v, t));
     const Wettbewerbsart *art = regelnDesTurniers(m_v, t).wettbewerbsart(t.wettbewerbsart);
+    const bool trainer = art && !art->wertungsrichtereinsatz.trainerFundstelle.empty();
+    if (gleicherVerein == 0 && neutral.empty() && !trainer)
+        return; // die Meldungen durchzugehen dauert bei großen Veranstaltungen
     for (const Meldung &m : t.meldungen)
         if (const Starter *s = startet(m) ? findeStarter(m_v, m.starterId) : nullptr) {
             startetVerein = startetVerein || (!p.verein.name.empty() && s->verein.name == p.verein.name);
-            if (art && !art->wertungsrichtereinsatz.trainerFundstelle.empty() && istTrainer(*s, p.name)) // G I 11.13.2, I 31.1
+            if (trainer && istTrainer(*s, p.name)) // G I 11.13.2, I 31.1
                 dazu(Stufe::Klaeren, Grund::Verein, satz("Ist in den Stammdaten Trainer von %1 und darf dort nicht werten (%2)", anzeigename(*s),
                                                          regelnDesTurniers(m_v, t).regeln.fundstellenPraefix + " " + art->wertungsrichtereinsatz.trainerFundstelle));
         }
