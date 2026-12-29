@@ -490,9 +490,9 @@ private slots:
     void anwesenheitPruefen()
     {
         Veranstaltung v = veranstaltung("2026-12-20");
-        v.turniere.reserve(v.turniere.size() + 1); // `t` bleibt beim Anhängen gültig
-        const Turnier &t = turnierMit(v, 1);
-        const int offen = t.meldungen[1].starterId; // Nr. 102, offen
+        // Jedes Mal frisch: `bucheCheckin` ersetzt die Veranstaltung.
+        const auto t = [&]() -> const Turnier & { return turnierMit(v, 1); };
+        const int offen = t().meldungen[1].starterId; // Nr. 102, offen
         const auto pruefe = [&](int turnier, int starter, const char *vorher, const char *neu, Checkinbuchung *b = nullptr) {
             Checkinbuchung egal;
             return leitungAnwesenheit(v, turnier, starter, QString::fromLatin1(vorher), QString::fromLatin1(neu), "2026-12-20T09:00:00", b ? *b : egal);
@@ -501,8 +501,8 @@ private slots:
         QVERIFY(pruefe(1, offen, "offen", "anwesend", &b).empty());
         QCOMPARE(b.eintraege.size(), std::size_t(1));
         QVERIFY(bucheCheckin(v, b).empty());
-        QCOMPARE(t.meldungen[1].anwesenheit, Anwesenheit::Anwesend);
-        QCOMPARE(t.meldungen[1].eingechecktUm, std::string("2026-12-20T09:00:00"));
+        QCOMPARE(t().meldungen[1].anwesenheit, Anwesenheit::Anwesend);
+        QCOMPARE(t().meldungen[1].eingechecktUm, std::string("2026-12-20T09:00:00"));
         // Doppelt getippt: gut, aber nichts zu buchen. Veralteter Stand: abgelehnt.
         Checkinbuchung leer;
         QVERIFY(pruefe(1, offen, "offen", "anwesend", &leer).empty());
@@ -511,7 +511,7 @@ private slots:
         // Zurücknehmen löscht auch den Zeitpunkt.
         QVERIFY(pruefe(1, offen, "anwesend", "offen", &b).empty());
         QVERIFY(bucheCheckin(v, b).empty());
-        QVERIFY(t.meldungen[1].eingechecktUm.empty());
+        QVERIFY(t().meldungen[1].eingechecktUm.empty());
         // Unsinn, fremde Starter, Abgemeldete, angelegte Runde.
         QVERIFY(!pruefe(1, offen, "offen", "quatsch").empty());
         QVERIFY(!pruefe(99, offen, "offen", "anwesend").empty());
@@ -521,11 +521,11 @@ private slots:
         QVERIFY(!pruefe(1, offen, "offen", "anwesend").empty());
 
         v.turniere[0].ablauf.zustand = Ablaufzustand::Ausgefallen;
-        QCOMPARE(leitungTeil(v, t, QStringLiteral("starter"), -1, true)["hinweis"].toString(), QString("Das Turnier fällt aus."));
+        QCOMPARE(leitungTeil(v, t(), QStringLiteral("starter"), -1, true)["hinweis"].toString(), QString("Das Turnier fällt aus."));
         v.turniere[0].ablauf.zustand = Ablaufzustand::Unbestimmt;
 
         // Dasselbe Paar in einem zweiten Turnier des Tages: Hinweis, solange es dort offen ist.
-        Turnier zweites = t;
+        Turnier zweites = t();
         zweites.id = 77;
         v.turniere.push_back(zweites);
         const auto weitere = [&] {
@@ -539,9 +539,9 @@ private slots:
         v.turniere.pop_back();
 
         // Zeilen nennen den Vermerk nur, wo er sich setzen lässt.
-        const QJsonObject nur = leitungTeil(v, t, QStringLiteral("starter"), -1);
+        const QJsonObject nur = leitungTeil(v, t(), QStringLiteral("starter"), -1);
         QVERIFY(!nur["zeilen"].toArray()[0].toObject().contains("vermerk"));
-        const QJsonArray setzbar = leitungTeil(v, t, QStringLiteral("starter"), -1, true)["zeilen"].toArray();
+        const QJsonArray setzbar = leitungTeil(v, t(), QStringLiteral("starter"), -1, true)["zeilen"].toArray();
         QCOMPARE(setzbar[0].toObject()["vermerk"].toString(), QString("anwesend"));
         QVERIFY(!setzbar[1].toObject().contains("vermerk")); // abgemeldet
         const QJsonObject begonnen = leitungTeil(v, turnierMit(v, 2), QStringLiteral("starter"), -1, true);

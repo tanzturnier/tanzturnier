@@ -181,7 +181,7 @@ def starterzeile(context):
 def _(context):
     # Kleine Abfrage statt fester Nummer: ein Turnier ohne Runden, in dem jemand offen ist.
     t = next(t for t in context.veranstaltung["turniere"] if not t["runden"] and not t["ablauf"]["zustand"]
-             and any(m.get("anwesenheit", "offen") == "offen" for m in t["meldungen"]))
+             and any(m.get("anwesenheit", "offen") == "offen" and m.get("status") != "abgemeldet" for m in t["meldungen"]))
     context.seite.wait_for_selector(".turnierkachel")
     context.seite.evaluate("t => { location.hash = '#a=turnier&r=starter&t=' + t; location.reload(); }", t["id"])
     context.seite.wait_for_selector(".anwknopf")
