@@ -284,6 +284,14 @@ bool Pruefstand::lage(const QString &name, QString *grund)
             s.partnerin.nachname = "Müller-Lüdenscheidt";
             s.verein.name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V.";
         }
+    } else if (name == QLatin1String("sehr lange Namen")) {
+        for (Starter &s : v.starter) {
+            s.partner = {"Maximilian-Alexander", "von der Hohenberg-Schwarzenfeld-Wittgenstein", "", ""};
+            s.partnerin = {"Annemarie-Charlotte", "Müller-Lüdenscheidt-Obermusterhausen", "", ""};
+        }
+    } else if (name == QLatin1String("eigene Kurznamen")) {
+        for (Starter &s : v.starter)
+            s.kurzname = s.art == StarterArt::Team ? "Blau-Weiß-Rot " + s.teamname.substr(s.teamname.size() - 1) : "Max und Annemarie";
     } else if (name == QLatin1String("WDSF-Turnier") || name == QStringLiteral("DTV-Turnier mit Landesverbänden")) {
         const bool wdsf = name.startsWith(QLatin1String("WDSF"));
         if (wdsf)

@@ -539,7 +539,7 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
     const double platz = b - 2 * kRand - m.kennungB - m.flaggeB - m.logoB - 72.0; // 2 × Innenrand
     // Name: Teams (höchstens eine kürzere Fassung) brechen um, ehe der Name klein wird;
     // der Sieger soll immer das Größte im Balken sein.
-    const bool umbrechen = s.titelKurz.size() <= 1;
+    const bool umbrechen = s.titelKurz.size() <= 1 && !s.titel.contains(QStringLiteral(" / "));
     const Namensfassung n = waehleName(s.titel, s.titelKurz, schrift(62 * m.k, true), platz, umbrechen ? 44 * m.k : 44);
     m.namen = {n.text};
     m.namensschrift = n.schrift;
@@ -810,8 +810,12 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
 {
     const QStringList teile = voll.split(QStringLiteral(" / "));
     if (teile.size() != 2) {
-        const QFont f = passend(schrift(40, true), voll, r.width(), 32);
-        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2 && QFontMetricsF(f).horizontalAdvance(voll) > r.width()) {
+        const Namensfassung n = waehleName(voll, kurz, schrift(40, true), r.width(), 32);
+        if (n.passt) {
+            text(p, r, n.text, n.schrift, farbe);
+            return;
+        }
+        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2) {
             QFont g = schrift(32, true);
             for (const QString &x : zeilen)
                 g = passend(g, x, r.width(), 22);
@@ -822,6 +826,14 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
         }
         text(p, r, voll, passend(schrift(40, true), voll, r.width(), 28), farbe);
         return;
+    }
+    // Ein eigener Kurzname ohne Schrägstrich gilt für beide zusammen.
+    if (kurz.size() == 1 && !kurz.first().contains(QStringLiteral(" / "))) {
+        const QFontMetricsF m(schrift(28, true));
+        if (std::any_of(teile.begin(), teile.end(), [&](const QString &x) { return m.horizontalAdvance(x) > r.width(); })) {
+            namenZweizeilig(p, r, kurz.first(), {}, farbe);
+            return;
+        }
     }
     const double h = (r.height() - 6.0) / 2;
     for (int i = 0; i < 2; ++i) {
@@ -1068,7 +1080,9 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             const QRectF innen = karte.adjusted(28.0, 22.0, -28.0, -12.0);
             if (teile.size() > 1)
                 teile = podestnamen(z, innen.width());
-            else if (QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
+            else if (const Namensfassung n = waehleName(z.mitte, z.mitteKurz, schrift(38, true), innen.width(), 38); n.passt)
+                teile = {n.text};
+            else
                 teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
             flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);
