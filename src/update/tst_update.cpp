@@ -255,7 +255,7 @@ private slots:
         QVERIFY(!QFileInfo::exists(laden) && !QFileInfo::exists(skript));
         QCOMPARE(lies(t.filePath("heim/Downloads/a.dmg")), verweigert ? QByteArray("paket") : QByteArray());
         const QByteArray gerufen = lies(protokoll);
-        QVERIFY(gerufen.startsWith("open " + ziel.toUtf8() + '\n')); // zuerst das Programm, auch nach einem Fehler
+        QVERIFY(gerufen.startsWith("open " + QFile::encodeName(ziel) + '\n')); // zuerst das Programm, auch nach einem Fehler
         QCOMPARE(gerufen.contains("Titel Was zu tun ist"), verweigert);
     }
 
