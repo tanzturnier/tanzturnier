@@ -418,6 +418,7 @@ private slots:
         QCOMPARE(platzpaar(b, 106).differenz, 0);
         QCOMPARE(b.eigenePaare, 2); // 102 und 105
         QCOMPARE(b.eigeneDifferenz, 150);
+        QCOMPARE(b.auffaellig, 1); // die überholten Paare nicht
         QCOMPARE(b.paare[static_cast<std::size_t>(b.groesste)].startnummer, 105);
         for (std::size_t k : {0u, 2u, 6u})
             QCOMPARE(e.richter[k].auffaellig, 0);
@@ -457,8 +458,12 @@ private slots:
         setzeNachVorn(r, 1, 4);
         std::swap(r.wertungen[0][2][3], r.wertungen[0][3][3]);
         std::swap(r.wertungen[2][0][5], r.wertungen[2][1][5]);
-        setzeNachVorn(r, 4, 2, 2);
+        setzeNachVorn(r, 4, 3, 2);
         v.starter[4].verein.nation = "GER";
+        for (std::size_t i = 0; i < v.starter.size(); ++i)
+            v.starter[i].verein.ltv = i % 3 ? "HTV" : "TBW";
+        for (std::size_t i = 0; i < v.wertungsrichter.size(); ++i)
+            v.wertungsrichter[i].verein.ltv = i == 1 ? "HTV" : i == 4 ? "TBW" : "LTVB";
         const QString ordner = qEnvironmentVariable("TZ_DRUCK_BEISPIEL");
         QTemporaryDir tmp;
         QDir ziel(ordner.isEmpty() ? tmp.path() : ordner);

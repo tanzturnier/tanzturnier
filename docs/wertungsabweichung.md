@@ -48,4 +48,4 @@ Gerechnet wird ganzzahlig, gerundet auf Hundertstel. Die Schwellen gelten für d
 - Kein Niveau, denn jeder vergibt jeden Platz einmal. Setzt jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.
 - Tänze nach einem Ausfall und Felder mit Lift zählen nicht, weil der Platz dort aus der Regel folgt.
 - DTV-Turniere vergleichen den Landesverband (LTV), WDSF-Turniere die Nation.
-- Annahme: hinterlegt ab 1,00, 1,50 und 2,00 Plätzen (`Platzabweichungsschwellen`).
+- Annahme: hinterlegt ab 1,25, 2,00 und 3,00 Plätzen (`Platzabweichungsschwellen`). Die erste Stufe liegt über 1,00, damit ein einmal überholtes Paar nicht auffällt.

@@ -122,7 +122,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertungsabweichungen AJS (vertraulich)", "Score deviations AJS (confidential)"},
         {"Wertungsabweichungen Endrunde (vertraulich)", "Place deviations final (confidential)"},
         // Wertungsabweichungen (abweichungslisten.cpp)
-        {"Eigener LTV", "Own LTV"},
+        {"Eigener LTV", "Own regional association"},
         {"Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben "
          "Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.",
          "Each place is compared with the median place given by the other adjudicators for the same couple and dance. The "
@@ -136,9 +136,9 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "This report states deviations and says nothing about their cause. Each place is given only once: if an adjudicator "
          "places a couple far ahead, the couples overtaken move back one place on that adjudicator's sheet."},
         {"Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.",
-         "For at least one couple or adjudicator no LTV is recorded; the comparison with the own LTV is missing there."},
+         "For at least one couple or adjudicator no regional association is recorded; the comparison with the own one is missing there."},
         {"LTV fett: eigener LTV des Wertungsrichters, hinterlegt wie die Differenz.",
-         "LTV in bold: the adjudicator's own LTV, shaded like the difference."},
+         "Regional association in bold: the adjudicator's own, shaded like the difference."},
         {"Nation fett: eigene Nation des Wertungsrichters, hinterlegt wie die Differenz.",
          "Nation in bold: the adjudicator's own nation, shaded like the difference."},
         {"L = Lift erkannt, nicht in der Differenz enthalten.", "L = lift detected, not included in the difference."},

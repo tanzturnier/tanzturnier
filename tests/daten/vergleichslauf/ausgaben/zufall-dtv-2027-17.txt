@@ -1852,19 +1852,19 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Übersicht
-    s WR | Name | LTV | Paare ab 1,00 | Differenz | bei Nr. | LTV | Paare | Differenz
-       A | WR A | – | 2 | −2,00 | 113 | – | 0 | –
+    s WR | Name | LTV | Paare ab 1,25 | Differenz | bei Nr. | LTV | Paare | Differenz
+       A | WR A | – | 1 | −2,00 | 113 | – | 0 | –
        B | WR B | – | 0 | −0,50 | 107 | – | 0 | –
        C | WR C | – | 0 | −0,75 | 104 | – | 0 | –
        D | WR D | – | 0 | −0,75 | 107 | – | 0 | –
        E | WR E | – | 1 | −1,50 | 107 | – | 0 | –
        F | WR F | – | 1 | −1,25 | 104 | – | 0 | –
        G | WR G | – | 0 | −0,75 | 101 | – | 0 | –
-       H | WR H | – | 2 | −1,00 | 113 | – | 0 | –
-       I | WR I | – | 1 | +1,00 | 104 | – | 0 | –
+       H | WR H | – | 0 | −1,00 | 113 | – | 0 | –
+       I | WR I | – | 0 | +1,00 | 104 | – | 0 | –
     h Ausgewertet: Endrunde.
     h Verglichen wird jeder Platz mit dem Median der Plätze der anderen Wertungsrichter für dasselbe Paar und denselben Tanz. Die Differenz ist das Mittel dieser Abstände in Plätzen, + heißt besser gesetzt als von den anderen.
-    h Hinterlegt: hellgrau ab 1,00, grau ab 1,50, schwarz ab 2,00 Plätzen. Diese Schwellen sind eine Annahme des Programms, eine Vorgabe des Verbands liegt nicht vor.
+    h Hinterlegt: hellgrau ab 1,25, grau ab 2,00, schwarz ab 3,00 Plätzen. Diese Schwellen sind eine Annahme des Programms, eine Vorgabe des Verbands liegt nicht vor.
     h Der Bericht stellt Abweichungen fest und sagt nichts über ihren Grund. Jeder Platz wird nur einmal vergeben: Setzt jemand ein Paar weit nach vorn, rücken die überholten Paare bei ihm um einen Platz nach hinten.
     h Bei mindestens einem Paar oder Wertungsrichter ist kein LTV erfasst; dort fehlt der Vergleich mit dem eigenen LTV.
     h Vertraulich: nur für die Chairperson. Nicht aushängen, nicht veröffentlichen.
@@ -1949,21 +1949,21 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Overview
-    s Adj. | Name | Regional association | Couples from 1.00 | Difference | for No. | Regional association | Couples | Difference
-       A | WR A | – | 2 | −2.00 | 113 | – | 0 | –
+    s Adj. | Name | Regional association | Couples from 1.25 | Difference | for No. | Regional association | Couples | Difference
+       A | WR A | – | 1 | −2.00 | 113 | – | 0 | –
        B | WR B | – | 0 | −0.50 | 107 | – | 0 | –
        C | WR C | – | 0 | −0.75 | 104 | – | 0 | –
        D | WR D | – | 0 | −0.75 | 107 | – | 0 | –
        E | WR E | – | 1 | −1.50 | 107 | – | 0 | –
        F | WR F | – | 1 | −1.25 | 104 | – | 0 | –
        G | WR G | – | 0 | −0.75 | 101 | – | 0 | –
-       H | WR H | – | 2 | −1.00 | 113 | – | 0 | –
-       I | WR I | – | 1 | +1.00 | 104 | – | 0 | –
+       H | WR H | – | 0 | −1.00 | 113 | – | 0 | –
+       I | WR I | – | 0 | +1.00 | 104 | – | 0 | –
     h Included: Final.
     h Each place is compared with the median place given by the other adjudicators for the same couple and dance. The difference is the average of these gaps in places; + means placed better than by the others.
-    h Shaded: light grey from 1.00, grey from 1.50, black from 2.00 places. These thresholds are an assumption of this program; no specification by the federation is available to us.
+    h Shaded: light grey from 1.25, grey from 2.00, black from 3.00 places. These thresholds are an assumption of this program; no specification by the federation is available to us.
     h This report states deviations and says nothing about their cause. Each place is given only once: if an adjudicator places a couple far ahead, the couples overtaken move back one place on that adjudicator's sheet.
-    h For at least one couple or adjudicator no LTV is recorded; the comparison with the own LTV is missing there.
+    h For at least one couple or adjudicator no regional association is recorded; the comparison with the own one is missing there.
     h Confidential: for the chairperson only. Do not post or publish.
   -- Adjudicator A – WR A [neue Seite]
     s Place | No. | Regional association | Others | Own | Difference | LW | TG

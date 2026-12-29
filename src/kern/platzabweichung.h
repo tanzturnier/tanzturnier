@@ -25,9 +25,9 @@ namespace tz {
 
 // Stufen in Hundertstel Plätzen, je „ab“. ANNAHME, keine Vorgabe bekannt.
 struct Platzabweichungsschwellen {
-    int leicht = 100;
-    int deutlich = 150;
-    int stark = 200;
+    int leicht = 125; // über 1,00: Von einem einzigen Paar überholt zu werden, fällt nicht auf
+    int deutlich = 200;
+    int stark = 300;
 };
 struct Platzabweichungswert {
     int runde = 0;            // Index in Turnier::runden
