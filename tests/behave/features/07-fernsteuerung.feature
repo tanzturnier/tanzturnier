@@ -80,6 +80,34 @@ Funktionalität: Fernsteuerung mit dem Stream Deck
       | ecke/aus                  |
       | status                    |
 
+  Szenariogrundriss: Belegte Tasten am Pult behalten ihre Kennung „<Kennung>“
+    Wenn vom Stream Deck „vorschau/<Kennung>“ kommt
+    Dann antwortet das Programm mit 200
+    Und „<Einblendung>“ ist gewählt
+
+    Beispiele:
+      | Kennung         | Einblendung     |
+      | tanz            | Tanz            |
+      | paar            | Paar            |
+      | offizielle      | Offizielle      |
+      | einteilung      | Einteilung      |
+      | qualifizierte   | Qualifizierte   |
+      | ausgeschiedene  | Ausgeschiedene  |
+      | ergebnis        | Ergebnis        |
+      | wertung         | Wertung         |
+      | siegerehrung    | Siegerehrung    |
+      | pause           | Pause           |
+      | infotext        | Infotext        |
+      | uhr             | Uhr             |
+      | eroeffnung      | Eröffnung       |
+      | wertungsgericht | Wertungsgericht |
+      | zwischenstand   | Zwischenstand   |
+      | podest          | Podest          |
+      | zeitplan        | Zeitplan        |
+      | naechstes       | Als Nächstes    |
+      | kissandcry      | Kiss and Cry    |
+      | tanzpunkte      | Punkte im Tanz  |
+
   Szenario: Key und Fill starten nicht, wenn ein Bildschirm fehlt
     Wenn vom Stream Deck „ausgabe/schirme“ kommt
     Dann antwortet das Programm mit 409

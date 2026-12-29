@@ -59,6 +59,7 @@
 #include <QDateEdit>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QScrollArea>
 #include <QRadioButton>
 #include <QDate>
 #include <QDir>
@@ -2332,6 +2333,138 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
     pruefe(frei, QStringLiteral("Ablauf: Druckknöpfe der Unterlagen liegen mit Abstand untereinander"));
 }
 
+// Auswahl über den Unterlagen und Druckeinstellungen: aus dem laufenden Schritt heraus, der Ablauf bleibt stehen.
+void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(const QString &)> &bild)
+{
+    const auto &t = f.veranstaltung().turniere.front();
+    const Druckvorgaben alt = druckvorgaben();
+    const auto alteVorschau = vorschauAbfangen();
+    const auto alteOptionen = druckoptionenAbfangen();
+    const auto zurueck = qScopeGuard([&] {
+        setzeDruckvorgaben(alt);
+        vorschauAbfangen() = alteVorschau;
+        druckoptionenAbfangen() = alteOptionen;
+    });
+    QList<Dokument> gezeigt;
+    vorschauAbfangen() = [&gezeigt](const QList<Dokument> &d) { gezeigt = d; };
+    QComboBox *wahl = a->unterlagenWahl();
+    auto waehle = [&](int wert) {
+        wahl->setCurrentIndex(wahl->findData(wert));
+        emit wahl->activated(wahl->currentIndex());
+        warte();
+    };
+    auto drucke = [&](Liste liste) {
+        gezeigt.clear();
+        const auto &u = a->unterlagen();
+        for (qsizetype i = 0; i < u.size(); ++i)
+            if (u.at(i).code == static_cast<int>(liste)) {
+                a->unterlagenKnoepfe().at(i)->click();
+                break;
+            }
+        warte();
+        return gezeigt.size() == 1 ? gezeigt.first() : Dokument{};
+    };
+    const auto schritt = t.ablauf.schritt;
+    const int runde = t.ablauf.runde;
+    const auto vorher = a->unterlagen();
+    pruefe(wahl->count() == 2 + static_cast<int>(t.runden.size()) && wahl->currentIndex() == 0,
+           QStringLiteral("Unterlagen: Auswahl mit „Aktueller Schritt“, „Turnier gesamt“ und %1 Runden").arg(t.runden.size()));
+
+    waehle(0);
+    const Dokument los = drucke(Liste::AuslosungGruppen);
+    bild(QStringLiteral("unterlagen-vorrunde"));
+    pruefe(los.liste == listenName(Liste::AuslosungGruppen) && los.runde == QStringLiteral("Vorrunde") && los.fehler.isEmpty()
+               && t.ablauf.schritt == schritt && t.ablauf.runde == runde,
+           QStringLiteral("Unterlagen: Auslosung der Vorrunde aus der %1. Runde gedruckt, Ablauf unverändert").arg(runde + 1));
+    waehle(-1);
+    const auto &gesamt = a->unterlagen();
+    const bool alleDa = std::all_of(gesamt.begin(), gesamt.end(), [&](const auto &u) {
+        return u.code >= 1000 || nichtVerfuegbar(f.veranstaltung(), druckauftrag(static_cast<Liste>(u.code), 0, u.runde)).isEmpty();
+    });
+    bild(QStringLiteral("unterlagen-gesamt"));
+    pruefe(alleDa && drucke(Liste::Startliste).liste == listenName(Liste::Startliste),
+           QStringLiteral("Unterlagen: „Turnier gesamt“ zeigt nur verfügbare Listen (%1), Startliste öffnet die Vorschau").arg(gesamt.size()));
+    const bool bericht = drucke(Liste::Turnierbericht).liste == listenName(Liste::Turnierbericht);
+    f.druckeListe(Liste::Turnierbericht, 0); // derselbe Vermerk über den Druckdialog
+    pruefe(bericht && !t.ablauf.berichtErstellt, QStringLiteral("Unterlagen: Turnierbericht als Zwischenstand gilt nicht als erstellt"));
+    a->auffrischen();
+    a->zeige(0);
+    pruefe(wahl->currentData().toInt() == -1, QStringLiteral("Unterlagen: Auffrischen im selben Schritt lässt die Auswahl stehen"));
+
+    // Einstellung im Fenster ändern: gilt für die Spalte und für „Listen drucken“.
+    setzeDruckvorgaben({});
+    bool offen = false;
+    druckoptionenAbfangen() = [&](QDialog &d) {
+        if (auto *e = qobject_cast<DruckeinstellungenDialog *>(&d)) {
+            offen = e->zettelJeBlatt()->currentData().toInt() == 1 && e->drucker()->currentData().toString().isEmpty();
+            for (const auto &[feld, wert] : std::initializer_list<std::pair<QComboBox *, QVariant>>{
+                     {e->zettelJeBlatt(), 2}, {e->reihenfolge(), true}, {e->siegerehrung(), true}}) {
+                feld->setCurrentIndex(feld->findData(wert));
+                emit feld->activated(feld->currentIndex());
+            }
+        }
+        return false;
+    };
+    a->druckeinstellungenKnopf()->click();
+    waehle(0);
+    const Dokument zettel = drucke(Liste::Wertungsrichterzettel);
+    const Druckauftrag auftrag = druckauftrag(Liste::Siegerehrungsliste, 0);
+    DruckDialog dialog(f.veranstaltung(), 0, 0, QString());
+    const Druckauftrag imDialog = dialog.auswahl().auftrag(Liste::Wertungsrichterzettel);
+    pruefe(offen && zettel.zettelJeBlatt == 2 && auftrag.siegerehrungAbPlatzEins && auftrag.nachGruppen && imDialog.zettelJeBlatt == 2
+               && imDialog.nachGruppen && imDialog.siegerehrungAbPlatzEins,
+           QStringLiteral("Druckeinstellungen: gelten in der Spalte und in „Listen drucken“"));
+    setzeDruckvorgaben({.zettelJeBlatt = 99, .drucker = QStringLiteral("Gibt es nicht")});
+    {
+        DruckeinstellungenDialog d;
+        Vorschau v({zettel}, QStringLiteral("x.pdf"), QString());
+        pruefe(druckvorgaben().zettelJeBlatt == 5 && d.drucker()->currentText().startsWith(QStringLiteral("Nicht gefunden: ")) && v.dokumente().size() == 1,
+               QStringLiteral("Druckeinstellungen: fehlender Drucker wird genannt, die Vorschau geht trotzdem auf"));
+    }
+
+    waehle(-2);
+    pruefe(a->unterlagen() == vorher, QStringLiteral("Unterlagen: zurück auf „Aktueller Schritt“"));
+    waehle(0);
+    const bool benannt = a->unterlagenKnoepfe().first()->accessibleName().startsWith(QStringLiteral("Vorrunde: "));
+    a->hide(); // wie ein anderer Reiter
+    a->show();
+    a->zeige(0);
+    pruefe(benannt && wahl->currentIndex() == 0 && a->unterlagen() == vorher,
+           QStringLiteral("Unterlagen: Knöpfe nennen die gewählte Runde, nach einem Reiterwechsel wieder „Aktueller Schritt“"));
+    auto &ablauf = const_cast<Turnier &>(t).ablauf;
+    ablauf.schritt = Ablaufschritt::Qualifikation; // wie mit „Zurück“ bis in die Vorrunde
+    ablauf.runde = 0;
+    a->zeige(0);
+    const bool ohneFolgerunde = wahl->findData(0) > 0 && wahl->findData(1) < 0;
+    ablauf.schritt = schritt;
+    ablauf.runde = runde;
+    a->zeige(0);
+    pruefe(ohneFolgerunde && wahl->findData(1) > 0, QStringLiteral("Unterlagen: nach „Zurück“ ist die verlassene Folgerunde nicht wählbar"));
+    {
+        // Auf kleinen Bildschirmen mit großer Schrift ist das Fenster so hoch wie seine Mindesthöhe: Auswahl und Knopf erhöhen sie nicht.
+        QWidget *fenster = a->window();
+        warte();
+        const int mit = fenster->minimumSizeHint().height();
+        QWidget *rolle = a->druckeinstellungenKnopf();
+        while (rolle && !qobject_cast<QScrollArea *>(rolle))
+            rolle = rolle->parentWidget();
+        const int hoehe = rolle ? rolle->minimumHeight() : 0;
+        if (rolle)
+            rolle->setMinimumHeight(0); // wieder die übliche Mindesthöhe einer Rollfläche
+        wahl->hide();
+        a->druckeinstellungenKnopf()->hide();
+        warte();
+        const int ohne = fenster->minimumSizeHint().height();
+        wahl->show();
+        a->druckeinstellungenKnopf()->show();
+        if (rolle)
+            rolle->setMinimumHeight(hoehe);
+        warte();
+        pruefe(rolle && mit <= ohne, QStringLiteral("Unterlagen: Auswahl und Druckeinstellungen machen das Fenster nicht höher (%1, ohne %2)").arg(mit).arg(ohne));
+    }
+    waehle(0); // „Weiter“ stellt zurück, geprüft im nächsten Schritt
+}
+
 void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
 {
     Veranstaltung v = demoVeranstaltung();
@@ -3229,6 +3362,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Rückfragetext Runden ersetzen: Anlass vorn, Zahl der Wertungen, „Fortfahren?“"));
         }
         bild(QStringLiteral("runde-%1-wertung").arg(ri));
+        if (paare == 14 && ri == 1)
+            unterlagenWahlTest(f, a, bild);
         pruefe(a->gerichtswechselText().contains(QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2")
                                                      .arg(kernText(rundenName(t, ri)), a->zettelLeiste()->eintraege().front().kennung)),
                QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung ab der nächsten Runde (%1)")
@@ -3654,6 +3789,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                        .arg(paare).arg(ri + 1).arg(amSchnitt));
         }
         bild(QStringLiteral("runde-%1-qualifikation").arg(ri));
+        if (paare == 14 && ri == 1)
+            pruefe(a->unterlagenWahl()->currentIndex() == 0, QStringLiteral("Unterlagen: nach „Weiter“ wieder „Aktueller Schritt“"));
         if (!schritt(QStringLiteral("Folgerunde anlegen")))
             return;
     }
@@ -4332,6 +4469,29 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
         const bool zurueck = a->storniere() && d.runden.size() == 1 && d.ablauf.schritt == Ablaufschritt::Qualifikation && erfassteWertungen(d.runden.front()) > 0;
         pruefe(zurueck && a->weiter() && d.runden.size() == 2, QStringLiteral("Runde stornieren: Endrunde zurückgenommen, Wertungen der Vorrunde bleiben, neu angelegt"));
         setzeEntscheidungsersatz({});
+
+        // Turnier aus der ESV: vor der Runde ein eigener Knopf für die Online-Aufstellungen, sonst nicht
+        const bool ohneEsv = a->aufstellungKnopf(false)->isVisibleTo(tf) && !a->onlineKnopf(false)->isVisibleTo(tf);
+        Veranstaltung &e = const_cast<Veranstaltung &>(f.veranstaltung());
+        e.turniere.front().ausEsv = true;
+        e.turniere.front().turnierNummer = "61234";
+        for (Starter &team : e.starter) {
+            team.ausEsv = true;
+            team.paarId = std::to_string(4700 + team.id);
+        }
+        a->zeige(0);
+        warte();
+        int fenster = 0;
+        druckoptionenAbfangen() = [&](QDialog &q) {
+            const auto *x = dynamic_cast<AufstellungsDialog *>(&q);
+            fenster += x && !x->esvKasten()->isHidden() && x->esvNachsehen()->isEnabled();
+            return false;
+        };
+        a->onlineKnopf(false)->click();
+        pruefe(ohneEsv && a->onlineKnopf(false)->isVisibleTo(tf) && fenster == 1,
+               QStringLiteral("Aufstellungen aus der ESV: Knopf vor der Runde, nur bei Turnieren aus der ESV (%1, %2, %3, Schritt %4)")
+                   .arg(ohneEsv).arg(a->onlineKnopf(false)->isVisibleTo(tf)).arg(fenster).arg(static_cast<int>(d.ablauf.schritt)));
+        bild(*tf, QStringLiteral("online"));
     }
     druckoptionenAbfangen() = alterErsatz;
 }

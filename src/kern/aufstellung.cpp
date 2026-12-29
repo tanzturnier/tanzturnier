@@ -389,7 +389,7 @@ std::string aufstellungskuerzel(const Turnier &t, int runde)
     return stamm == "ZR" || n > 1 ? stamm + std::to_string(n) : stamm;
 }
 
-Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId)
+Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t, int starterId, bool auchOhneKennzeichen)
 {
     const Starter *s = findeStarter(v, starterId);
     const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &x) { return x.starterId == starterId; });
@@ -397,16 +397,18 @@ Aufstellungsanfrage aufstellungsanfrage(const Veranstaltung &v, const Turnier &t
         return {};
     const int ursprung = ursprungDerMeldung(t, *m);
     for (const Turnier &x : v.turniere)
-        if (x.id == ursprung && x.digitaleAufstellung)
+        if (x.id == ursprung && (x.digitaleAufstellung || (auchOhneKennzeichen && x.ausEsv && s->ausEsv)))
             if (const int turnier = nummer(x.turnierNummer), team = nummer(s->paarId); turnier && team)
                 return {turnier, team, std::max(0, vorliegendeStartkarte(t, *s))};
     return {};
 }
 
-bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t)
+bool hatDigitaleAufstellung(const Veranstaltung &v, const Turnier &t, bool auchOhneKennzeichen)
 {
     return hatAufstellung(t)
-           && std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return aufstellungsanfrage(v, t, m.starterId).turnier > 0; });
+           && std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
+                  return aufstellungsanfrage(v, t, m.starterId, auchOhneKennzeichen).turnier > 0;
+              });
 }
 
 const DigitaleAufstellung *rundenabruf(const Turnier &t, int runde, int starterId)
