@@ -60,10 +60,9 @@ Bisherige Quelle (Fassung 2026):
   - Kombination: die Seite nennt nur "alle 10 Tänze"; die Folge Standard vor Latein ist eine Annahme (Glossar: "fünf Standard- und fünf Lateintänze pro Runde")
 - Turnierformen: F Teil I 4.1 bis 4.14 (Turnierarten der Veranstaltung), Wertungsrichterzahl Teil D 8.1. Seit 2026-12-29 mit den zugelassenen Startklassen je Startgruppe und Turnierart.
   - Annahme: fünf Wertungsrichter bei Qualifikation und Abschluss Senioren Gold/Diamond Cup (4.12, 4.13); D 8.1 nennt sie nicht.
-  - Rundenfolge ab 97 Paaren nach einer Auskunft vom 2026-12-29 (vom Auftraggeber übernommen, **nicht vom DTV bestätigt**); das Programm weist vor dem Start darauf hin:
-    - 97 bis 143 Paare: 80 bzw. 96, dann 48, 24, 12, 6. Die gedruckte Tabelle 2027 nennt als zweite Kreuzvorgabe 60; die 48 stand dort bis 2026. Ausdrücklich genannt ist nur der Fall 97, der Bereich 114 bis 143 ist übertragen.
-    - 193 bis 288 Paare: 144, 96, 48, 24, 12, 6. Die TSO endet bei 192. Darüber je Runde die Hälfte, aufgerundet.
-  - Annahme: Von 144 bis 192 Paaren sind fünf Zwischenrunden zulässig (120, 80, 48, 24, 12). Die Tabelle und die Hälfte-Regel (6.5.4.1) führen dahin, 6.5.1.1 nennt nur die vierte.
+  - 97 bis 192 Paare: gedruckte Kreuzvorgaben (6.5.4.6), also 80 bzw. 96, dann 60, 48, 24, 12, 6 (ab 144 Paaren 120, 80, 48, 24, 12, 6). Annahme: Fünf Zwischenrunden sind zulässig. Die Tabelle und die Hälfte-Regel (6.5.4.1) führen dahin, 6.5.1.1 nennt nur die vierte.
+    - Eine Auskunft vom 2026-12-29 nannte für 97 Paare 80, 48, 24, 12, 6. So stand es bis 2026 in der Tabelle; der Auftraggeber hat sich für die gedruckte Fassung 2027 entschieden.
+  - Annahme: 193 bis 288 Paare 144, 96, 48, 24, 12, 6 (dieselbe Auskunft, **nicht vom DTV bestätigt**); das Programm weist vor dem Start darauf hin. Die TSO endet bei 192. Darüber je Runde die Hälfte, aufgerundet.
   - Annahme: Bei der Kombination geht „höchstens vier Runden“ (6.5.1.2) den Pflicht-Zwischenrunden ab 49 Paaren (6.5.1.1) vor, wie bei der WDSF (dieselbe Auskunft). Das Programm weist vor dem Start darauf hin.
   - Die TSO nennt keine Kürzel. Die Kürzel der JSON sind selbst vergeben.
   - DM, DC: 9 Wertungsrichter (D 8.1.1: DM der S-Klassen, DM U21 A/S, DM Kinder/Junioren I und II/Jugend, Deutschland-Cups)

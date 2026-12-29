@@ -324,7 +324,7 @@ private slots:
                 // Revision 11 (2026-12-29): Startgruppen, Klassen und Formen nach F I 2.1 und 4.x (tst_einzelzulassung).
                 if (neu2027)
                     for (const char *k : {"art Einzel ", "  gruppenklassen ", "  form IET ", "  form SQ ", "  form SA ", "offen ", "nichtUmgesetzt ",
-                                          "runden.zwischenrundenHoechstens ", "runden.tabelle 97-", "runden.tabelle 114-", "runden.tabelle 193-", "pausen "})
+                                          "runden.zwischenrundenHoechstens ", "runden.tabelle 193-", "pausen "})
                         if (x.startsWith(QLatin1String(k)))
                             return true;
                 if (x.startsWith(u' ') && x.contains(QLatin1String("BSW")) && x.trimmed().startsWith(QLatin1String("form BSW")))

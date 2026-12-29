@@ -96,8 +96,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 11 (2026-12-29): Einzel nach F I 1.4, 1.7, 2.1 und 4.2 bis 4.14 (Startgruppen, Klassen je
     // Turnierform, Einladung mit internationaler Beteiligung, Senioren Gold/Diamond Cup), Kombination
     // höchstens vier Runden (6.5.1.2), Rundenfolge ab 97 Paaren nach Auskunft (tst_einzelzulassung).
-    {"dtv-tso-2027.json", 11, "6c613e5237407840968bfb473e24f9ca621798152abd8449cfb368de51ffc739",
-     "15a42ed4113d1dec93318792194bf68a51bf46f8743ff622236e8eca0d60b00c"},
+    // Revision 11: 6c613e5237407840968bfb473e24f9ca621798152abd8449cfb368de51ffc739 /
+    // Rechengrundlage 15a42ed4113d1dec93318792194bf68a51bf46f8743ff622236e8eca0d60b00c.
+    // Revision 12 (2026-12-29): Von 97 bis 143 Paaren wieder die gedruckte Kreuzvorgabe 60 (F I 6.5.4.6),
+    // ab 97 Paaren fünf Zwischenrunden zulässig (tst_einzelzulassung).
+    {"dtv-tso-2027.json", 12, "6c09df3102165ae33d67f7c4160b32ad6fa4c230f2f1a0786ce2561cc504a6b3",
+     "99582387530b2a9f4517042064342b5b48d29e35be1599144e793e43a39637d2"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
