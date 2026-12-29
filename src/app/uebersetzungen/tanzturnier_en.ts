@@ -10425,6 +10425,14 @@ Really replace it?</translation>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
     </message>
+    <message>
+        <source>Aufstellungen aus der ESV …</source>
+        <translation>Line-ups from ESV …</translation>
+    </message>
+    <message>
+        <source>Sieht nach, welche Teams online aufgestellt haben. Übernommen wird erst danach im Fenster.</source>
+        <translation>Checks which teams have entered a line-up online. Nothing is taken over until you do so in the window.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -11516,10 +11524,6 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>All teams not yet retrieved for this round</translation>
     </message>
     <message>
-        <source>Alle Teams sind für diese Runde abgerufen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen.</source>
-        <translation>All teams have been retrieved for this round. If a team reports a change, take over that team individually.</translation>
-    </message>
-    <message>
         <source>Auch noch einmal, wenn das Team eine Änderung meldet</source>
         <translation>Also again if the team reports a change</translation>
     </message>
@@ -11642,6 +11646,66 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     <message>
         <source>Wo nichts übernommen wurde, bleibt die Aufstellung, wie sie ist.</source>
         <translation>Where nothing was taken over, the line-up stays as it is.</translation>
+    </message>
+    <message>
+        <source>Alle Teams nachsehen</source>
+        <translation>Check all teams</translation>
+    </message>
+    <message>
+        <source>Welche Teams haben online aufgestellt? Ändert nichts, auch nicht bei der ESV.</source>
+        <translation>Which teams have entered a line-up online? Changes nothing, not in ESV either.</translation>
+    </message>
+    <message>
+        <source>bitte klären</source>
+        <translation>please clarify</translation>
+    </message>
+    <message>
+        <source>nicht online</source>
+        <translation>not online</translation>
+    </message>
+    <message>
+        <source>online</source>
+        <translation>online</translation>
+    </message>
+    <message>
+        <source>online geändert</source>
+        <translation>changed online</translation>
+    </message>
+    <message>
+        <source>übernommen</source>
+        <translation>taken over</translation>
+    </message>
+    <message>
+        <source>Online aufgestellt: %1 von %2 Teams.</source>
+        <translation>Line-up online: %1 of %2 teams.</translation>
+    </message>
+    <message>
+        <source>Kein Team hat online aufgestellt.</source>
+        <translation>No team has entered a line-up online.</translation>
+    </message>
+    <message>
+        <source>Seit der Übernahme online geändert, bitte einzeln übernehmen: Nr. %1</source>
+        <translation>Changed online since taken over, please take over individually: No. %1</translation>
+    </message>
+    <message>
+        <source>Nicht online, bitte von Hand ankreuzen: Nr. %1</source>
+        <translation>Not online, please tick by hand: No. %1</translation>
+    </message>
+    <message>
+        <source>Von der ESV abgelehnt, bitte mit dem Team klären: Nr. %1</source>
+        <translation>Rejected by ESV, please clarify with the team: No. %1</translation>
+    </message>
+    <message>
+        <source>Alle Teams lassen sich weiter von Hand ankreuzen.</source>
+        <translation>All teams can still be ticked by hand.</translation>
+    </message>
+    <message>
+        <source>Es gibt online nichts mehr zu übernehmen. Meldet ein Team eine Änderung, dieses Team einzeln übernehmen.</source>
+        <translation>There is nothing left to take over online. If a team reports a change, take over that team individually.</translation>
+    </message>
+    <message>
+        <source>Die ESV hat dieses Turnier in der Startliste nicht als digital gemeldet. Nachsehen geht trotzdem.</source>
+        <translation>ESV did not mark this competition as digital in the starting list. You can check anyway.</translation>
     </message>
 </context>
 <context>
@@ -18035,29 +18099,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
-    <name>tz::OmtSenke</name>
-    <message>
-        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
-        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
-    </message>
-    <message>
-        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
-        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden</source>
-        <translation>receiver connected</translation>
-    </message>
-    <message>
-        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
-        <translation>receiver connected but not requesting video</translation>
-    </message>
-    <message>
-        <source>kein Empfänger</source>
-        <translation>no receiver</translation>
-    </message>
-</context>
-<context>
     <name>tz::NetzAnbindung</name>
     <message>
         <source>Turnier %1</source>
@@ -19335,6 +19376,29 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Vergleicht Lizenzen, Name und Verein jeder Person mit DTV-ID mit der Liste der Lizenzträger der ESV.</source>
         <translation>Compares licences, name and club of every person with a DTV ID with the ESV list of licence holders.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::OmtSenke</name>
+    <message>
+        <source>OMT braucht unter Linux den Dienst „avahi-daemon“. Er läuft nicht oder ist nicht installiert.</source>
+        <translation>On Linux, OMT needs the “avahi-daemon” service. It is not running or not installed.</translation>
+    </message>
+    <message>
+        <source>OMT kann nicht senden. Entweder ist IPv6 auf diesem Rechner abgeschaltet, oder die Ports 6400 bis 6600 sind belegt.</source>
+        <translation>OMT cannot send. Either IPv6 is switched off on this computer, or ports 6400 to 6600 are in use.</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden</source>
+        <translation>receiver connected</translation>
+    </message>
+    <message>
+        <source>Empfänger verbunden, ruft aber kein Bild ab</source>
+        <translation>receiver connected but not requesting video</translation>
+    </message>
+    <message>
+        <source>kein Empfänger</source>
+        <translation>no receiver</translation>
     </message>
 </context>
 <context>
