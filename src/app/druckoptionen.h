@@ -6,8 +6,10 @@
 // Sprache der Ausdrucke: eine Druckoption für alle Druckwege,
 // unabhängig von der Oberflächensprache, gespeichert in den Einstellungen des
 // Rechners (wie die übrigen Druckvorgaben, die nicht zur Veranstaltung
-// gehören). Gewählt wird sie im Dialog „Listen drucken“ und in den beiden
-// Optionsdialogen; die übrigen Druckwege übernehmen die zuletzt gewählte.
+// gehören). Gewählt wird sie im Dialog „Listen drucken“, in den beiden
+// Optionsdialogen und in „Druckeinstellungen“; die übrigen Druckwege
+// übernehmen die zuletzt gewählte. Ebenso Zettel je Blatt, Reihenfolge der
+// Zettel, Siegerehrung und Drucker. Exemplare merkt sich das Programm nicht.
 #pragma once
 
 #include "druck/druck.h"
@@ -22,6 +24,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
+class QPrinter;
 class QRadioButton;
 class QSpinBox;
 
@@ -30,11 +33,40 @@ namespace tz {
 // Gespeicherte Sprache der Ausdrucke (Vorgabe Deutsch) und Ändern.
 DruckSprache druckSprache();
 void setzeDruckSprache(DruckSprache s);
-// Druckauftrag mit der gespeicherten Sprache.
+// Übrige Vorgaben für alle Druckwege, je Rechner gespeichert.
+struct Druckvorgaben {
+    int zettelJeBlatt = 1; // 1–5
+    bool nachGruppen = false;
+    bool siegerehrungAbPlatzEins = false;
+    QString drucker;       // leer: Standarddrucker des Systems
+};
+Druckvorgaben druckvorgaben();
+void setzeDruckvorgaben(const Druckvorgaben &d);
+// Gespeicherten Drucker voreinstellen; gibt es ihn nicht (mehr), bleibt der des Systems.
+void stelleDruckerEin(QPrinter &p);
+// Druckauftrag mit der gespeicherten Sprache und den Vorgaben.
 Druckauftrag druckauftrag(Liste liste, int turnier, int runde = -1);
 // Auswahlfeld „Deutsch / English“, steht auf der gespeicherten Sprache und
 // speichert jede Änderung.
 QComboBox *druckSpracheAuswahl(QWidget *eltern);
+// Ebenso für die Vorgaben; Werte in currentData() (int, bool, bool).
+QComboBox *zettelJeBlattAuswahl(QWidget *eltern);
+QComboBox *zettelReihenfolgeAuswahl(QWidget *eltern);
+QComboBox *siegerehrungAuswahl(QWidget *eltern);
+
+// „Druckeinstellungen“: alle Vorgaben an einer Stelle, jede Änderung gilt sofort.
+class DruckeinstellungenDialog : public QDialog {
+    Q_OBJECT
+public:
+    explicit DruckeinstellungenDialog(QWidget *eltern = nullptr);
+    QComboBox *drucker() const { return m_drucker; }
+    QComboBox *zettelJeBlatt() const { return m_zettel; }
+    QComboBox *reihenfolge() const { return m_reihenfolge; }
+    QComboBox *siegerehrung() const { return m_siegerehrung; }
+
+private:
+    QComboBox *m_drucker, *m_zettel, *m_reihenfolge, *m_siegerehrung;
+};
 
 // Für den Selbsttest: ersetzt exec() der Optionsdialoge (true = angenommen).
 std::function<bool(QDialog &)> &druckoptionenAbfangen();

@@ -146,6 +146,8 @@ bool streicheAusLaufenderRunde(Turnier &t, int rundenIndex, int wertungsrichterI
 // Ergebnis nachträglich geändert (Wertung, Ausfall, Schrittvermerk): Ergebnisliste, Turnierbericht,
 // ESV-Datei und Unterschriften gelten nicht mehr.
 void unterlagenVeraltet(Turnier &t);
+// Ein Ausdruck von Turnierbericht oder Ergebnisliste gilt als „erstellt“. false: Mitten in den Runden ist er nur ein Zwischenstand.
+bool ausdruckZaehlt(const Turnier &t);
 // Bausteine für vermerkeKorrektur: „B, Tango, Nr. 105“ (Indizes wie in Runde::wertungen) und die Werte.
 std::string wertungsfeld(const Veranstaltung &v, const Turnier &t, const Runde &r, int wr, int tanz, int starter);
 std::string kreuzText(bool kreuz);
