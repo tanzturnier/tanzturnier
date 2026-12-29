@@ -548,10 +548,12 @@ void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const
             g.push_back(P + ".startfolge: " + p.startfolge->kennung + nach);
         if (p.mindestStarter > 0)
             g.push_back(P + ".mindestStarter:" + nach);
-        if (!p.taenzeImWechsel.empty() || p.tanzdauerBis > 0)
-            g.push_back(P + ".taenze, tanzdauer:" + nach);
+        if (!p.taenzeImWechsel.empty() || p.tanzdauerBis > 0 || !p.durchgaenge.empty())
+            g.push_back(P + ".taenze, tanzdauer, durchgaenge:" + nach);
         if (!p.hoffnungsrunde.empty())
             g.push_back(P + ".hoffnungsrunde:" + nach);
+        if (p.finalaufteilung.vorgesehen())
+            g.push_back(P + ".finalaufteilung:" + nach);
         for (const Phase *v : phasenvarianten(p)) {
             if (!platz && (!v->auswahl || v->auswahl->kennung != "einzel-tso-schnitt@1"))
                 g.push_back(P + ".auswahl: andere als einzel-tso-schnitt@1" + nach);
@@ -603,10 +605,14 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(S + ": eine Stichrunde" + kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
             continue;
         }
-        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "siegerDisqualifiziert")
-            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „siegerDisqualifiziert“ oder ein Platzbereich)");
+        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "siegerDisqualifiziert" && st.zweck != "schnitt")
+            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „siegerDisqualifiziert“, „schnitt“ oder ein Platzbereich)");
         else if (st.zweck.empty() && (st.platzVon < 1 || st.platzBis < st.platzVon))
             g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
+        if (st.zweck == "schnitt") // rechnet kern/formation nur dort ein
+            for (const Phase &p : a.phasen)
+                if (p.typ == Phasentyp::Auswahl && (!p.auswahl || (p.auswahl->kennung != kRundenstaerke && p.auswahl->kennung != kAufsteiger)))
+                    g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + kann + " (nur " + kRundenstaerke + " und " + kAufsteiger + ")");
         if (st.baustein.kennung != "stichrunde-skating@1")
             g.push_back(S + ".baustein: " + (st.baustein.kennung.empty() ? std::string("keiner") : st.baustein.kennung) + kann
                         + " (nur stichrunde-skating@1)");
@@ -663,6 +669,8 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + kann + " (nur " + kKreuzmehrheit + ", " + kKreuzschnitt + " und " + kRundenstaerke + ")");
         if (const Wertungsschema *hw = d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
             g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + kann);
+        if (p.finalaufteilung.vorgesehen() && (!p.auswahl || p.auswahl->kennung != kRundenstaerke))
+            g.push_back(P + ".finalaufteilung: nach dieser Auswahl" + kann + " (nur " + kRundenstaerke + ")");
         if (p.hoechstensStarter > 0)
             g.push_back(P + ": hoechstensStarter" + kann);
         if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
@@ -1342,8 +1350,28 @@ std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regel
     const auto zeit = [](int x) { return std::to_string(x / 60) + ":" + (x % 60 < 10 ? "0" : "") + std::to_string(x % 60); };
     if (tempo)
         s = satz("%1 Schläge/min", s);
+    const std::string dauer = !p || p->tanzdauerBis == 0 ? std::string()
+                              : p->tanzdauerVon == 0    ? satz("bis %1", zeit(p->tanzdauerBis))
+                              : zeit(p->tanzdauerVon) + (p->tanzdauerBis > p->tanzdauerVon ? "–" + zeit(p->tanzdauerBis) : "");
+    if (p && !p->durchgaenge.empty()) {
+        std::string d;
+        for (const Phase::Durchgang &x : p->durchgaenge) {
+            std::string eins = x.starter == 0   ? satz("%1 %2 min alle zusammen", x.name, zeit(x.dauer))
+                               : x.starter == 1 ? satz("%1 %2 min einzeln", x.name, zeit(x.dauer))
+                                                : satz("%1 %2 min in Gruppen bis %3", x.name, zeit(x.dauer), x.starter);
+            std::string mit;
+            for (const std::string &tanz : x.taenze)
+                mit += (mit.empty() ? " (" : ", ") + tanz;
+            eins += mit.empty() ? "" : mit + ")";
+            d += (d.empty() ? "" : "; ") + (x.kann ? satz("auf Wunsch %1", eins) : eins);
+        }
+        const bool fest = std::any_of(p->durchgaenge.begin(), p->durchgaenge.end(), [](const Phase::Durchgang &x) { return !x.kann; });
+        if (!fest && p->tanzdauerBis > 0)
+            return satz("%1, je %2 min; %3", s, dauer, d);
+        return s + ": " + d;
+    }
     if (p && p->tanzdauerBis > 0)
-        return satz("%1, je %2 min", s, zeit(p->tanzdauerVon) + (p->tanzdauerBis > p->tanzdauerVon ? "–" + zeit(p->tanzdauerBis) : ""));
+        return satz("%1, je %2 min", s, dauer);
     return tempo ? s : std::string();
 }
 

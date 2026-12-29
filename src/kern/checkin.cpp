@@ -359,8 +359,11 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
             return fehler;
     }
     if (Starter *s = findeStarter(kandidat, b.starterId))
-        for (const Startbuchstand &x : b.startbuch)
-            trageStartbuchEin(*s, x);
+        for (std::size_t i = 0; i < b.startbuch.size(); ++i) {
+            if (i < b.startbuchVorher.size() && !startbuchUnveraendert(*s, b.startbuchVorher[i], b.startbuch[i]))
+                return satz("Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+            trageStartbuchEin(*s, b.startbuch[i]);
+        }
     v = std::move(kandidat);
     return {};
 }

@@ -249,10 +249,14 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         const int folge = rundeDerGewaehlten(t, static_cast<int>(i));
         const bool hoffnung = folgtHoffnungsrunde(t, static_cast<int>(i));
         const int direkt = static_cast<int>(direktQualifizierte(t, static_cast<int>(i)).size());
-        const int weiter = hoffnung     ? static_cast<int>(t.runden[i + 1].direktWeiter.size())
+        const bool finale = folgtKleinesFinale(t, static_cast<int>(i));
+        const int weiter = finale ? static_cast<int>(direktImGrossenFinale(t, static_cast<int>(i)).size())
+                           : hoffnung     ? static_cast<int>(t.runden[i + 1].direktWeiter.size())
                            : folge >= 0 ? paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]) - direkt : 0; // wie entschieden
         QStringList grund;
-        if (hoffnung)
+        if (finale)
+            grund << tx("%1 im Großen Finale, %2 im Kleinen Finale").arg(weiter).arg(t.runden[i + 1].startnummern.size());
+        else if (hoffnung)
             grund << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[i + 1].startnummern.size());
         else if (direkt > 0)
             grund << tx("dazu %1 direkt Qualifizierte").arg(direkt);
@@ -373,6 +377,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                 nr << QString::number(n);
             const QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
             stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins ? tx("Platz 1 (Gleichstand nach Skating)")
+                                  : st.zweck == Stichrundenzweck::Schnitt ? tx("Kreuzgleichstand am Schnitt")
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
                                   !erg.isEmpty()                 ? erg
@@ -441,7 +446,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     if (!kombiVermerk.empty())
         schluss.kopfzeilen << q(kombiVermerk);
     const Annahmen &an = annahmen();
-    if (an.endrundeDisqualifiziertBleibtLetzter)
+    if (const std::string &dq = regelnDesTurniers(v, t).regeln.schalter.dqPlatzEndrunde;
+        an.endrundeDisqualifiziertBleibtLetzter && dq != "aufruecken" && dq != "letzterBleibtLeer")
         schluss.hinweise << tx("Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der "
                                            "übrigen bleiben wie gerechnet (Festlegung des Veranstalters).");
     if (an.falscheKreuzzahlNurWarnung) {
@@ -572,7 +578,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         for (int nr : r.startnummern)
             weiter += std::binary_search(spaeter.begin(), spaeter.end(), nr);
         a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(r.startnummern.size()).arg(r.zuQualifizieren).arg(weiter);
-        if (hoffnung)
+        if (folgtKleinesFinale(t, ri))
+            a.kopfzeilen << tx("%1 im Großen Finale, %2 im Kleinen Finale").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
+        else if (hoffnung)
             a.kopfzeilen << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
         else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
             a.kopfzeilen << tx("dazu %1 direkt Qualifizierte").arg(direkt);

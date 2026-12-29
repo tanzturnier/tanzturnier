@@ -241,6 +241,8 @@ public:
     QAction *beschlussAktion() const { return m_beschluss; }
     // Stichrunde ansetzen (falls nötig mit Rückfrage) und Erfassung öffnen (kern/stichrunde.h).
     void stichrunde(bool platzEins);
+    void redance();                                   // Redance am Schnitt ansetzen oder erfassen
+    void erfasseStichrunde(int index, const QString &titel);
     void stichrundeEntfernen();
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
@@ -248,6 +250,9 @@ public:
     // `ersetzenBestaetigt`: Rückfrage und Sicherung der schon angelegten Runden sind erledigt.
     bool legeHoffnungsrundeFest(bool ersetzenBestaetigt = false);
     bool nimmHoffnungsrundeWeg();
+    // Kleines und Großes Finale nach dieser Kreuzrunde festlegen oder ändern (TAF K.8); false: abgebrochen.
+    bool legeFinaleFest(bool ersetzenBestaetigt = false);
+    bool nimmFinaleWeg();
     // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
     struct Unterlage {
         QString name;
@@ -328,6 +333,8 @@ public:
     QLineEdit *begruendung() const { return m_begruendung; }
     QPushButton *hoffnungsrundenKnopf() const { return m_hoffnung; }
     QPushButton *hoffnungsrundeWegKnopf() const { return m_hoffnungWeg; }
+    QPushButton *finaleKnopf() const { return m_finale; }
+    QPushButton *redanceKnopf() const { return m_redance; }
     QTableWidget *qualifikation() const { return m_quali; }
     ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
     QListWidget *offenePunkte() const { return m_offen; }
@@ -580,6 +587,8 @@ private:
     QLineEdit *m_begruendung;
     QLabel *m_schnittInfo;
     QPushButton *m_hoffnung = nullptr, *m_hoffnungWeg = nullptr; // nur, wo der Ablauf eine Hoffnungsrunde vorsieht
+    QPushButton *m_finale = nullptr, *m_finaleWeg = nullptr; // Kleines und Großes Finale, ebenso
+    QPushButton *m_redance = nullptr;                        // Kreuzgleichstand am Schnitt (TAF K.6)
     // Ergebnis
     ErgebnisTabelle *m_ergebnis;
     QPushButton *m_stichKnopf = nullptr;

@@ -388,8 +388,14 @@ private:
             QString x = (b.imErgebnis.von > 1 ? QStringLiteral("Dance-off for place %1 (skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                         : QStringLiteral("Dance-off for 1st place (skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
             if (b.platzEinsGeteilt)
-                x += QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
+                x += f.isEmpty() ? QStringLiteral(" Still equal after the dance-off.")
+                                 : QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
             return x;
+        }
+        if (b.zweck == Stichrundenzweck::Schnitt) {
+            const QString x = QStringLiteral("Redance at the cut (skating): rank %1. Qualified: %2")
+                                  .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            return x + (b.weiterGeteilt.empty() ? QStringLiteral(".") : QStringLiteral("; still equal: %1.").arg(nummern(b.weiterGeteilt)));
         }
         QString x = QStringLiteral("Dance-off for championship qualification (skating): rank %1. Qualified: %2")
                         .arg(reihe.join(QStringLiteral(", ")),

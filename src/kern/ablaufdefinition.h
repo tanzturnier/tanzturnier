@@ -196,10 +196,31 @@ struct Phase {
     // Phase der Hoffnungsrunde, die die Turnierleitung nach dieser Auswahl einschieben KANN („hoffnungsrunde“,
     // 2026-12-29); leer = keine. Ihr Feld sind die Übrigen, danach tanzen direkt Qualifizierte und Aufsteiger zusammen.
     std::string hoffnungsrunde;
+    // Kleines und Großes Finale („finalaufteilung“, 2026-12-29): nach dieser Auswahl KANN die Turnierleitung alle übrigen
+    // Starter auf zwei Platzierungsphasen verteilen. Niemand scheidet aus; der Sieger des Kleinen Finales tanzt im
+    // Großen als Letzter noch einmal mit („+1“). `grosses`: {Starter der Runde, davon direkt im Großen Finale}.
+    struct Finalaufteilung {
+        std::string kleinesFinale, grossesFinale; // Phasen; leer = nicht vorgesehen
+        std::vector<std::pair<int, int>> grosses;
+        bool vorgesehen() const { return !kleinesFinale.empty(); }
+    };
+    Finalaufteilung finalaufteilung;
     // Tänze dieser Phase (additiv 2026-12-29): „taenze“ immer dieselben (ein Eintrag), „taenzeImWechsel“ je
     // Wiederholung der nächste Eintrag, danach wieder der erste. Leer = alle Tänze des Turniers.
     std::vector<std::vector<std::string>> taenzeImWechsel;
     int tanzdauerVon = 0, tanzdauerBis = 0; // „tanzdauer“: Sekunden Musik je Tanz; 0 = nicht angegeben
+    // Durchgänge („durchgaenge“, 2026-12-29): mehrere Auftritte in einer Runde mit einer gemeinsamen Wertung, etwa 0:30
+    // alle zusammen, 1:00 in Gruppen, 0:30 alle (TAF E.3.8.4). `starter`: höchstens so viele zugleich, 0 = alle;
+    // `kann`: nur auf Wunsch der Turnierleitung, zählt nicht zur Dauer. Die Rechnung ändert sich dadurch nicht.
+    struct Durchgang {
+        std::string name;
+        int dauer = 0; // Sekunden
+        int starter = 0;
+        bool kann = false;
+        std::vector<std::string> taenze; // leer = wie die Runde
+    };
+    std::vector<Durchgang> durchgaenge;
+    int gruppengroesse() const; // kleinste Starterzahl der festen Durchgänge, 0 = keine Vorgabe
     int plaetzeAb = 0;            // platzierung: {"ab": n}
     std::string anschliessendAn;  // platzierung: {"anschliessendAn": "<phase>"}
     std::optional<Bausteinbezug> ausgeschiedene;
@@ -218,10 +239,11 @@ void lasseWertungZu(Phase &p, const std::string &wertung, const std::optional<Ba
 std::vector<const Phase *> phasenvarianten(const Phase &p);
 
 struct Stichrundenregel {
-    std::string zweck;                      // "platzEins", "meisterschaft", "siegerDisqualifiziert", "" = nach Platzbereich
+    std::string zweck;                      // "platzEins", "meisterschaft", "siegerDisqualifiziert", "schnitt", "" = nach Platzbereich
     std::vector<std::string> turnierformen; // leer = alle
     int platzVon = 0;
     int platzBis = 0;
+    bool wiederholen = false;               // "platzEins": endet sie gleich, folgt eine weitere (TAF L.3.3)
     Bausteinbezug baustein;                 // Facette Gleichstand
     std::string kommentar;
 };

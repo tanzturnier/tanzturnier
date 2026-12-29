@@ -1237,8 +1237,14 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
         QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                     : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
         if (b.platzEinsGeteilt)
-            x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
+            x += f.isEmpty() ? tx(" Auch nach der Stichrunde gleich.")
+                             : tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
         return x;
+    }
+    if (b.zweck == Stichrundenzweck::Schnitt) {
+        QString x = tx("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3")
+                        .arg(rundeText(rundenName(t, s.nachRunde)), reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+        return x + (b.weiterGeteilt.empty() ? QStringLiteral(".") : tx("; weiterhin gleich: %1.").arg(nummern(b.weiterGeteilt)));
     }
     QString x = tx("Stichrunde zur Meisterschaftsqualifikation (Skating): Rang %1. Berechtigt: %2")
                     .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));

@@ -46,6 +46,10 @@ std::vector<Startbuchangabe> startbuchangaben(const Veranstaltung &v, const std:
 // Trägt Klasse, Punkte und Platzierungen ein; ersetzt den bisherigen Eintrag derselben Disziplin und Altersgruppe.
 // Leere Klasse löscht ihn.
 void trageStartbuchEin(Starter &s, const Startbuchstand &b);
+// Gehört der Stand zu einer Disziplin der Veranstaltung, die nach einer Startbuchregel gewertet wird?
+bool mitStartbuchregel(const Veranstaltung &v, const Startbuchstand &b);
+// Steht noch `vorher` im Buch (Klasse, Punkte, Platzierungen; leere Klasse = kein Eintrag) oder schon `neu`?
+bool startbuchUnveraendert(const Starter &s, const Startbuchstand &vorher, const Startbuchstand &neu);
 
 // Buchstand des Paares für Disziplin, Altersgruppe und Klasse des Turniers, nullptr = keiner eingetragen.
 const Startbuchstand *startbuchstand(const Starter &s, const Turnier &t);

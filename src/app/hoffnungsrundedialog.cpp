@@ -118,4 +118,61 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
     return Hoffnungsrundenwahl{direkt->currentData().toInt(), auf->value()};
 }
 
+namespace {
+Finalersatz &finalersatz()
+{
+    static Finalersatz e;
+    return e;
+}
+} // namespace
+
+void setzeFinalersatz(Finalersatz e) { finalersatz() = std::move(e); }
+
+std::optional<int> frageFinale(QWidget *eltern, const Turnier &t, int ri, const Regelwerk &regeln,
+                               const std::function<QString(const QString &)> &starterwort, int bisher)
+{
+    const Finalangebot a = finalangebot(t, ri, regeln);
+    if (finalersatz())
+        return finalersatz()(a);
+    QDialog d(eltern);
+    d.setWindowTitle(QObject::tr("Kleines und Großes Finale"));
+    auto *l = new QVBoxLayout(&d);
+    auto *erklaerung = new QLabel(starterwort(QObject::tr("Alle %1 Paare tanzen ein Finale. Zuerst das Kleine; dessen Sieger tanzt als Letzter auch im "
+                                                          "Großen Finale mit. Das Verfahren muss den Teilnehmern vorher angesagt sein.")).arg(a.starter), &d);
+    erklaerung->setWordWrap(true);
+    l->addWidget(erklaerung);
+    auto *form = new QFormLayout;
+    auto *gross = new QComboBox(&d);
+    gross->setObjectName(QStringLiteral("grossesFinale"));
+    gross->setPlaceholderText(QObject::tr("bitte wählen"));
+    for (int k : a.grosse)
+        gross->addItem(k == a.vorschlag ? QObject::tr("%1 + 1 im Großen, %2 im Kleinen Finale (nach der Tabelle)").arg(k).arg(a.starter - k)
+                                        : QObject::tr("%1 + 1 im Großen, %2 im Kleinen Finale").arg(k).arg(a.starter - k), k);
+    gross->setCurrentIndex(gross->findData(bisher > 0 ? bisher : a.vorschlag));
+    form->addRow(QObject::tr("Aufteilung"), gross);
+    l->addLayout(form);
+    if (std::find(a.grosse.begin(), a.grosse.end(), a.vorschlag) == a.grosse.end()) {
+        auto *gleich = new QLabel(starterwort(a.grosse.empty()
+                                                  ? QObject::tr("Keine Aufteilung möglich: Jede trennt Paare mit gleich vielen Kreuzen.")
+                                                  : QObject::tr("Die Tabelle nennt %1 + 1 Paare, das würde Paare mit gleich vielen Kreuzen trennen. Zur Wahl stehen "
+                                                                "nur Zahlen, die das nicht tun.").arg(a.vorschlag)), &d);
+        gleich->setObjectName(QStringLiteral("hinweis"));
+        gleich->setWordWrap(true);
+        l->addWidget(gleich);
+    }
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    QPushButton *ok = knoepfe->button(QDialogButtonBox::Ok);
+    ok->setText(QObject::tr("Beide Finals anlegen"));
+    l->addWidget(knoepfe);
+    const auto pruefe = [&] { ok->setEnabled(gross->currentIndex() >= 0); };
+    QObject::connect(gross, &QComboBox::currentIndexChanged, &d, pruefe);
+    QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    QObject::connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    pruefe();
+    d.resize(std::max(480, d.sizeHint().width()), d.sizeHint().height());
+    if (d.exec() != QDialog::Accepted)
+        return std::nullopt;
+    return gross->currentData().toInt();
+}
+
 } // namespace tz

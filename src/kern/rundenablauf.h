@@ -256,6 +256,13 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int runde
 bool istHoffnungsrunde(const Turnier &t, int rundenIndex);
 // Folgt auf die Runde eine im Ablauf angelegte Hoffnungsrunde?
 bool folgtHoffnungsrunde(const Turnier &t, int rundenIndex);
+// Folgen auf die Runde Kleines und Großes Finale mit „+1“ (Phase::finalaufteilung, Runde::siegerWeiter)?
+bool folgtKleinesFinale(const Turnier &t, int rundenIndex);
+// Wer aus Runde `rundenIndex` direkt im Großen Finale steht (ohne den Sieger des Kleinen), aufsteigend; sonst leer.
+std::vector<int> direktImGrossenFinale(const Turnier &t, int rundenIndex);
+// Sieger des ausgewerteten Kleinen Finales `rundenIndex`; bei geteiltem ersten Platz alle Ersten (Annahme TAF-A15).
+// Ohne Disqualifizierte. Leer: nicht ausgewertet oder keine Runde mit Runde::siegerWeiter.
+std::vector<int> siegerDesKleinenFinales(const Turnier &t, int rundenIndex);
 // Direkt Qualifizierte der angelegten Hoffnungsrunde ohne die bis dahin
 // Disqualifizierten und in der Runde davor Ausgefallenen; leer bei jeder anderen Runde.
 std::vector<int> direktQualifizierte(const Turnier &t, int hoffnungsrunde);

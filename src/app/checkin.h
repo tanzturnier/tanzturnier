@@ -143,13 +143,14 @@ private:
     // Startbücher, deren Stand hier eingetragen wird (Disziplinen mit Startbuchregel, TAF F.2.8.8).
     void fuelleStartbuchangaben();
     void uebernimmStartbuchangabe(int zeile);
-    std::vector<Startbuchstand> geaenderteStartbuecher() const;
+    std::vector<Startbuchstand> geaenderteStartbuecher(std::vector<Startbuchstand> *vorher = nullptr) const;
     struct Buchzeile { QComboBox *klasse; QSpinBox *punkte, *platzierungen; };
     QGroupBox *m_buchangaben = nullptr;
     QWidget *m_buchfelder = nullptr;
     QLabel *m_buchHinweis = nullptr;
     std::vector<Buchzeile> m_buchzeilen;
     std::vector<Startbuchangabe> m_angaben;
+    std::vector<Startbuchstand> m_buchBeimOeffnen; // dagegen wird verglichen: m_v ändert sich über das Netz
     int nachmeldeTurnier() const; // Index des ersten nachgemeldeten Turniers mit Erlaubnis der ESV, -1 = keins
     void gleicheMitEsvAb();
     QPushButton *m_esvAbgleich = nullptr;

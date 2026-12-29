@@ -418,7 +418,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    if (folgtHoffnungsrunde(t, ri))
+    if (folgtHoffnungsrunde(t, ri) || folgtKleinesFinale(t, ri))
         return direktschnitte(t, ri);
     if (const Phase *p = kreuzphase(t, ri, regeln))
         return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
@@ -646,15 +646,20 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
                                               [&](const Runde &v) { return istPlatzierungsrunde(v) && v.plaetze.anschliessendAn == phase; });
             if (davor) {
                 x.endrunde = true;
-                x.endplaetze.assign(r.startnummern.size(), (static_cast<double>(r.startnummern.size()) + 1) / 2);
+                // „+1“: Der Sieger des Kleinen Finales gehört ins Große, auch solange er dort noch nicht eingetragen ist.
+                for (int nr : siegerDesKleinenFinales(t, static_cast<int>(ri) - 1))
+                    if (std::find(x.startnummern.begin(), x.startnummern.end(), nr) == x.startnummern.end())
+                        x.startnummern.push_back(nr);
+                x.endplaetze.assign(x.startnummern.size(), (static_cast<double>(x.startnummern.size()) + 1) / 2);
                 uebernehmePhase(x, t, static_cast<int>(ri));
+                nochOffen = x.startnummern;
                 runden.push_back(x);
-                nochOffen = r.startnummern;
             }
             break;
         }
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
+        const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : reihungNachRedance(t, r);
         if (!x.endrunde)
             x.startnummern.clear();
         for (std::size_t i = 0; i < e.starter.size(); ++i) {
@@ -666,7 +671,11 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
             }
             if (x.endrunde)
                 x.endplaetze.push_back(z.endplatz);
-            else // Rückzug vor der Runde/DQ: hinten
+            else if (!redance.empty()) {
+                const auto it = redance.find(r.startnummern[i]);
+                x.feinrang.push_back(it == redance.end() ? 0 : it->second);
+            }
+            if (!x.endrunde) // Rückzug vor der Runde/DQ: hinten
                 x.rangschluessel.push_back(z.letzter ? hintersterSchluessel(e.richtung) : z.rangschluessel);
         }
         uebernehmePhase(x, t, static_cast<int>(ri)); // Platzbereich, Feldherkunft (Schritt 3)
@@ -859,6 +868,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
+        if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
         if (istPlatzierungsrunde(r))
             continue; // Schnitt und Stichrunde nur nach Auswahlrunden
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
@@ -869,7 +880,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))
             ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
-        if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
+        if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) || folgtKleinesFinale(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
             const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];
             int paare = paareOhneNachgerueckte(naechste);
             for (int nr : r.direktWeiter) // gezählt werden die Aufsteiger

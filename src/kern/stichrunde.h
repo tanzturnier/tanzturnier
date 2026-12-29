@@ -23,6 +23,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,6 +37,7 @@ struct Stichrundenanlass {
     std::vector<int> startnummern;  // aufsteigend
     Platzbereich platz;             // umstrittener Platzbereich
     int freiePlaetze = 0;
+    int wiederholung = 0;           // > 0: die Stichrunde davor endete gleich
     bool siegerDisqualifiziert = false; // Redance der Nächsten, kein Gleichstand (TAF L.3.5)
     std::string grund;              // warum nicht möglich (leer, wenn möglich)
 };
@@ -54,6 +56,14 @@ std::string stichrundenName(const Stichrunde &s);
 Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regeln);
 // Der Gleichstand des Anlasses bleibt nach Entscheidung geteilt (Turnierablauf::platzGeteilt).
 bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a);
+// Redance am Schnitt (Stichrundenregel „schnitt“; TAF K.6, L.3.4): Stehen nach Kreuzrunde `ri` um den Platz `grenze`
+// Paare mit gleich vielen Kreuzen? Sie werden platziert, getanzt oder auf dem Papier; die Reihenfolge entscheidet, wer
+// weiterkommt, und die Plätze der anderen (reihungNachRedance). Kann, muss nicht.
+Stichrundenanlass redanceAmSchnitt(const Turnier &t, int ri, int grenze, const Regelwerk &regeln);
+// Der Redance am Schnitt nach Runde `ri` in Turnier::stichrunden, -1 = keiner.
+int redanceIndex(const Turnier &t, int ri);
+// Rang je Startnummer aus den gewerteten Redances am Schnitt der Runde (`r` aus `t.runden`); leer = keine.
+std::map<int, int> reihungNachRedance(const Turnier &t, const Runde &r);
 // Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
 Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
 

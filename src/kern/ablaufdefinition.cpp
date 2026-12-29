@@ -23,6 +23,15 @@ const char *facettenName(Facette f)
     return "";
 }
 
+int Phase::gruppengroesse() const
+{
+    int n = 0;
+    for (const Durchgang &d : durchgaenge)
+        if (!d.kann && d.starter > 0)
+            n = n == 0 ? d.starter : std::min(n, d.starter);
+    return n;
+}
+
 const char *phasentypName(Phasentyp t)
 {
     switch (t) {
@@ -80,11 +89,11 @@ std::deque<Bausteinbeschreibung> &katalog()
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
         neu({kAufsteiger, Facette::Auswahl, true, "kern/formation, aufsteigerschnitte (Hoffnungsrunde)",
              {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}},
-              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}},
+              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}, P{"staerken", Parametertyp::Liste, 0, 0, {}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({kRundenstaerke, Facette::Auswahl, true, "kern/formation, staerkeschnitte (angestrebte Rundenstärke, TAF L.3.2 a)",
              {P{"staerken", Parametertyp::Liste, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
-              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis"}}},
+              P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis", "pflicht"}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({"rangschnitt@1", Facette::Auswahl, false, "neu (Teile aus AJS-Folgerunde)",
              {P{"zielgroesse", Parametertyp::ZahlOderText, 1, 999, {"ausPlanung"}},
@@ -747,6 +756,23 @@ private:
         }
     }
 
+    // „finalaufteilung“: zwei Platzierungsphasen, das Kleine Finale schließt an das Große an und wird nur so erreicht.
+    void pruefeFinalaufteilung(const Ablaufdefinition &a, const Phase &p, const std::string &P)
+    {
+        if (!p.finalaufteilung.vorgesehen())
+            return;
+        const std::string F = P + ".finalaufteilung";
+        if (p.typ != Phasentyp::Auswahl)
+            return fehl(F, "nur bei Typ auswahl");
+        const Phase *k = a.phase(p.finalaufteilung.kleinesFinale), *g = a.phase(p.finalaufteilung.grossesFinale);
+        if (!k || !g || k == g)
+            return fehl(F, "zwei verschiedene Phasen des Ablaufs erwartet");
+        if (k->typ != Phasentyp::Platzierung || k->anschliessendAn != g->id)
+            fehl(F, "Phase " + q(k->id) + " braucht Typ platzierung und Plätze anschließend an " + q(g->id));
+        if (g->typ != Phasentyp::Platzierung || g->plaetzeAb != 1)
+            fehl(F, "Phase " + q(g->id) + " braucht Typ platzierung und Plätze ab 1");
+    }
+
     // „hoffnungsrunde“: eigene Auswahlphase mit aufsteiger@1, die nur auf diesem Weg erreicht wird.
     void pruefeHoffnungsrunde(const Ablaufdefinition &a, const Phase &p, const std::string &P)
     {
@@ -794,7 +820,12 @@ private:
     // rundenstaerke@1 rechnet nur mit den Stärken und der größten Endrunde.
     void pruefeRundenstaerke(const Phase &p, const std::string &P)
     {
-        if (!p.auswahl || p.auswahl->kennung != kRundenstaerke || p.auswahl->offen)
+        if (!p.auswahl || p.auswahl->offen)
+            return;
+        // Nach der Hoffnungsrunde freiwillig: Spielraum der nächsten Runde samt den direkt Qualifizierten.
+        const bool aufsteiger = p.auswahl->kennung == kAufsteiger
+            && std::any_of(p.auswahl->parameter.begin(), p.auswahl->parameter.end(), [](const auto &x) { return x.first == "staerken"; });
+        if (p.auswahl->kennung != kRundenstaerke && !aufsteiger)
             return;
         const std::vector<Rundenstaerke> l = rundenstaerken(*p.auswahl);
         const std::string S = P + ".auswahl.parameter";
@@ -873,6 +904,7 @@ private:
                     fehl(P + ".plaetze", "nur bei Typ platzierung");
             }
             pruefeHoffnungsrunde(a, p, P);
+            pruefeFinalaufteilung(a, p, P);
             pruefeRundenstaerke(p, P);
             pruefePhasentaenze(a, p, P);
             if (p.wiederholbar && p.hoechstens <= 0 && !p.hoechstensAusRegeln)
@@ -984,6 +1016,10 @@ private:
         for (std::size_t i = 0; i < n; ++i)
             if (const int h = a.phasen[i].hoffnungsrunde.empty() ? -1 : index(a.phasen[i].hoffnungsrunde); h >= 0)
                 kanten[i].insert(h);
+        for (std::size_t i = 0; i < n; ++i)
+            for (const std::string &f : {a.phasen[i].finalaufteilung.kleinesFinale, a.phasen[i].finalaufteilung.grossesFinale})
+                if (const int k = f.empty() ? -1 : index(f); k >= 0)
+                    kanten[i].insert(k);
         // Erreichbarkeit
         std::vector<bool> erreicht(n, false);
         std::vector<int> stapel = start;

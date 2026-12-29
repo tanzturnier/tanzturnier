@@ -508,6 +508,151 @@ private slots:
         QVERIFY(marken(FeedZugang::Regie) > 0);
     }
 
+    // K.8: 10 Paare nach der Vorrunde: 5 im Großen, 5 im Kleinen Finale, dessen Sieger tanzt auch das Große (+1).
+    void kleinesUndGrossesFinale()
+    {
+        Turnier t = beginne(10);
+        std::map<int, int> k;
+        for (int i = 1; i <= 10; ++i)
+            k[i] = 11 - i;
+        kreuze(t, k);
+        const Finalangebot a = finalangebot(t, 0, regeln());
+        QVERIFY(a.vorgesehen);
+        QCOMPARE(a.vorschlag, 5);
+        QCOMPARE(a.starter, 10);
+        std::string f;
+        QVERIFY2(legeFinaleAn(t, 0, 5, regeln(), &f), f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(3));
+        QCOMPARE(t.runden[1].startnummern, bereich(6, 10));
+        QCOMPARE(t.runden[2].startnummern, bereich(1, 5));
+        QCOMPARE(effektiveTaenze(t, t.runden[1]), (Taenze{"Slow", "Quick"}));
+        QVERIFY(folgtKleinesFinale(t, 0));
+        QVERIFY(!folgerundeWeichtAb(t, 0, t.runden[0].schnitt, regeln()));
+        QVERIFY(ausgeschiedenePaare(t, 0).empty());
+
+        const auto werte = [&](int ri, std::vector<int> folge) {
+            Runde &r = t.runden[static_cast<std::size_t>(ri)];
+            r.wertungen.assign(2, std::vector<std::vector<int>>(r.startnummern.size(), std::vector<int>(5, 0)));
+            for (auto &tanz : r.wertungen)
+                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                    for (int &w : tanz[s])
+                        w = static_cast<int>(std::find(folge.begin(), folge.end(), r.startnummern[s]) - folge.begin()) + 1;
+            erfasst(t, r);
+        };
+        werte(1, {8, 6, 7, 9, 10});
+        QVERIFY(siegerFehltImGrossenFinale(t, 1));
+        trageSiegerInsGrosseFinale(t, 1, kJetzt);
+        QVERIFY(!siegerFehltImGrossenFinale(t, 1));
+        QCOMPARE(t.runden[2].startnummern, (std::vector<int>{1, 2, 3, 4, 5, 8}));
+        QVERIFY(!folgerundeWeichtAb(t, 0, t.runden[0].schnitt, regeln()));
+        // Der Sieger des Kleinen Finales wird Dritter im Großen; dahinter rücken die übrigen des Kleinen auf Platz 7 bis 10.
+        werte(2, {1, 2, 8, 3, 4, 5});
+        QCOMPARE(platz(t, 8), (Platzbereich{3, 3}));
+        QCOMPARE(platz(t, 5), (Platzbereich{6, 6}));
+        QCOMPARE(platz(t, 6), (Platzbereich{7, 7}));
+        QCOMPARE(platz(t, 10), (Platzbereich{10, 10}));
+
+        // Speichern und laden
+        Veranstaltung v = mit(t, 10), w;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        QVERIFY(w.turniere[0].runden[1].siegerWeiter);
+        QCOMPARE(nachJson(w), nachJson(v));
+
+        // Korrektur im Kleinen Finale: Der neue Sieger tanzt, die alten Wertungen des Großen sind weg.
+        werte(1, {6, 8, 7, 9, 10});
+        QVERIFY(siegerFehltImGrossenFinale(t, 1));
+        trageSiegerInsGrosseFinale(t, 1, kJetzt);
+        QCOMPARE(t.runden[2].startnummern, bereich(1, 6));
+        QCOMPARE(erfassteWertungen(t.runden[2]), 0);
+        QVERIFY(nimmFinaleZurueck(t, 0, kJetzt));
+        QCOMPARE(t.runden.size(), std::size_t(1));
+    }
+    void finaltabelle()
+    {
+        const std::map<int, int> soll{{9, 5}, {11, 5}, {12, 5}, {13, 6}, {15, 6}, {16, 0}};
+        for (const auto &[paare, gross] : soll) {
+            Turnier t = beginne(paare);
+            std::map<int, int> k;
+            for (int i = 1; i <= 10; ++i)
+                k[i] = 11 - i;
+            kreuze(t, k);
+            QCOMPARE(finalangebot(t, 0, regeln()).vorschlag, gross);
+        }
+    }
+
+    // K.6, L.3.4: Vier Paare gleich um zwei Plätze; ein Redance reiht sie, auch auf den Plätzen der Ausgeschiedenen.
+    void redanceAmKreuzschnitt()
+    {
+        Turnier t = beginne(12);
+        std::map<int, int> k = alle(1, 4, 10);
+        for (int i = 5; i <= 8; ++i)
+            k[i] = 5;
+        k[9] = k[10] = 2;
+        kreuze(t, k);
+        t.runden[0].zuQualifizieren = 6;
+        QCOMPARE(kreuzgrenzen(t, t.runden[0]), (std::vector<int>{4, 8, 10, 12}));
+        const Stichrundenanlass a = redanceAmSchnitt(t, 0, 6, regeln());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.startnummern, bereich(5, 8));
+        QCOMPARE(a.freiePlaetze, 2);
+        QVERIFY(!redanceAmSchnitt(t, 0, 8, regeln()).moeglich);
+        std::string f;
+        QVERIFY2(legeStichrundeAn(t, a, kJetzt, "Supervisor", regeln(), &f), f.c_str());
+        QCOMPARE(redanceIndex(t, 0), 0);
+        QVERIFY(reihungNachRedance(t, t.runden[0]).empty()); // noch nicht gewertet
+        Stichrunde &s = t.stichrunden[0];
+        const std::vector<int> folge{7, 5, 8, 6};
+        for (auto &tanz : s.wertungen)
+            for (std::size_t i = 0; i < s.startnummern.size(); ++i)
+                for (int &w : tanz[i])
+                    w = static_cast<int>(std::find(folge.begin(), folge.end(), s.startnummern[i]) - folge.begin()) + 1;
+        QCOMPARE(kreuzgrenzen(t, t.runden[0]), (std::vector<int>{4, 5, 6, 7, 8, 10, 12}));
+        QVERIFY2(weiter(t, 6, &f), f.c_str());
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{1, 2, 3, 4, 5, 7}));
+        plaetze(t, {{1, 2, 3, 4, 5, 7}});
+        QCOMPARE(platz(t, 8), (Platzbereich{7, 7}));
+        QCOMPARE(platz(t, 6), (Platzbereich{8, 8}));
+        QCOMPARE(platz(t, 9), (Platzbereich{9, 10}));
+        // Nach einer Korrektur der Kreuze zählt der Redance nicht mehr.
+        k[5] = 6;
+        Turnier x = t;
+        x.runden.resize(1);
+        kreuze(x, k);
+        QVERIFY(stichrundeUeberholt(x, x.stichrunden[0]));
+        QCOMPARE(kreuzgrenzen(x, x.runden[0]), (std::vector<int>{4, 5, 8, 10, 12}));
+    }
+
+    // L.3.3: Endet die Stichrunde um Platz 1 gleich, folgt eine weitere. L.3.5 auch, wenn ihr Sieger disqualifiziert wird.
+    void stichrundeNochmal()
+    {
+        Turnier t = beginne(4);
+        plaetze(t, {{1, 2, 3, 4}, {2, 1, 3, 4}});
+        for (int i = 0; i < 2; ++i) {
+            const Stichrundenanlass a = stichrundeUmPlatzEins(t, regeln());
+            QVERIFY2(a.moeglich, a.grund.c_str());
+            QCOMPARE(a.startnummern, (std::vector<int>{1, 2}));
+            QCOMPARE(a.wiederholung, i);
+            QVERIFY(legeStichrundeAn(t, a, kJetzt, "Regelwerk", regeln()));
+            QVERIFY(!stichrundeUmPlatzEins(t, regeln()).moeglich); // erst werten
+            Stichrunde &s = t.stichrunden.back();
+            for (std::size_t tanz = 0; tanz < 2; ++tanz) // erst je Tanz ein anderer Sieger, beim zweiten Mal immer Nr. 2
+                for (int &w : s.wertungen[tanz][0])
+                    w = i == 0 && tanz == 0 ? 1 : 2;
+            for (std::size_t tanz = 0; tanz < 2; ++tanz)
+                for (int &w : s.wertungen[tanz][1])
+                    w = i == 0 && tanz == 0 ? 2 : 1;
+        }
+        QVERIFY(!stichrundeUmPlatzEins(t, regeln()).moeglich);
+        QCOMPARE(platz(t, 2), (Platzbereich{1, 1}));
+        QCOMPARE(platz(t, 1), (Platzbereich{2, 2}));
+        disqualifiziere(t, 0, 2, true);
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, regeln());
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QVERIFY(a.siegerDisqualifiziert);
+        QCOMPARE(a.startnummern, (std::vector<int>{1, 3}));
+    }
+
     void dateifehler_data()
     {
         QTest::addColumn<QByteArray>("alt");

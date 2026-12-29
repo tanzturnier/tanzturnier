@@ -123,6 +123,25 @@ bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const 
 bool nimmHoffnungsrundeZurueck(Turnier &t, int ri, const std::string &jetzt);
 // Passt die angelegte Hoffnungsrunde nach einer Korrektur der Runde davor nicht mehr zu deren Kreuzen und Ausfällen?
 bool hoffnungsrundeWeichtAb(const Turnier &t, int ri);
+// Kleines und Großes Finale (Phase::finalaufteilung, 2026-12-29): Sieht der Ablauf es nach Kreuzrunde `ri` vor und
+// nennt er die Zahl der Starter, KANN die Turnierleitung alle übrigen auf beide verteilen. `vorschlag`: Größe des
+// Großen Finales nach der Tabelle; `grosse`: mögliche Größen (kein Gleichstand geteilt, mindestens zwei je Finale).
+struct Finalangebot {
+    bool vorgesehen = false;
+    std::string kleinesFinale, grossesFinale; // Anzeigenamen
+    int starter = 0;
+    int vorschlag = 0;
+    std::vector<int> grosse;
+};
+Finalangebot finalangebot(const Turnier &t, int ri, const Regelwerk &regeln);
+// Legt beide an, das Kleine zuerst. Folgende Runden werden ersetzt.
+bool legeFinaleAn(Turnier &t, int ri, int grosses, const Regelwerk &regeln, std::string *fehler = nullptr);
+bool nimmFinaleZurueck(Turnier &t, int ri, const std::string &jetzt);
+// Fehlt im Großen Finale der Sieger des Kleinen Finales `ri`, oder steht dort nach einer Korrektur der falsche?
+bool siegerFehltImGrossenFinale(const Turnier &t, int ri);
+// Trägt ihn ein („+1“, als Letzten der Startfolge). Hat im Großen Finale schon jemand Wertungen, fallen sie weg:
+// Der Aufrufer fragt vorher. Ohne ausgewertetes Kleines Finale: nichts.
+void trageSiegerInsGrosseFinale(Turnier &t, int ri, const std::string &jetzt);
 // Starterfeld der Folgerunde von Kreuzrunde `ri` mit den ersten `anzahl` Paaren
 // der Reihenfolge, dazu WDSF-Freilose und Sternchenpaare (aufsteigend). Feld
 // „gewaehlte“ des Bausteins einzel-tso-schnitt@1 (kern/engine.h).

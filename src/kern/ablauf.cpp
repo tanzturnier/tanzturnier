@@ -650,6 +650,8 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         return nicht(satz("Keine Vor- oder Zwischenrunde gewählt."));
     if (folgtHoffnungsrunde(t, ri))
         return nicht(satz("Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter."));
+    if (folgtKleinesFinale(t, ri))
+        return nicht(satz("Nach dieser Runde sind Kleines und Großes Finale angelegt. Erst zurücknehmen, dann ohne sie weiter."));
     if (anzahl < mindestschnitt(t.runden[static_cast<size_t>(ri)]))
         return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
     const bool mehrheit = nachMehrheit(t, ri, regeln);
@@ -842,6 +844,155 @@ bool legeHoffnungsrundeAn(Turnier &t, int ri, int direkt, int aufsteiger, const 
     return true;
 }
 
+// --- Kleines und Großes Finale mit „+1“ (TAF K.8) -----------------------------------
+
+static void loescheRundenAb(Turnier &t, int ab, const std::string &jetzt);
+
+static const Phase *phaseMitFinalaufteilung(const Turnier &t, int ri, const Ablaufbezug &b)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]) || !b.ausfuehrbar() || b.implizit)
+        return nullptr;
+    const Phase *p = b.ablauf->phase(phaseImAblauf(t, ri, b));
+    return p && p->finalaufteilung.vorgesehen() ? p : nullptr;
+}
+
+Finalangebot finalangebot(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    Finalangebot a;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+    const Phase *p = phaseMitFinalaufteilung(t, ri, b);
+    if (!p)
+        return a;
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    a.starter = static_cast<int>(aktiveStarter(t, r).size());
+    for (const auto &[starter, grosses] : p->finalaufteilung.grosses)
+        if (starter == a.starter)
+            a.vorschlag = grosses;
+    a.vorgesehen = a.vorschlag > 0;
+    if (!a.vorgesehen)
+        return a;
+    a.kleinesFinale = b.ablauf->phase(p->finalaufteilung.kleinesFinale)->name;
+    a.grossesFinale = "Großes Finale";
+    for (int k : kreuzgrenzen(t, r))
+        if (k >= 2 && k <= a.starter - 2)
+            a.grosse.push_back(k);
+    return a;
+}
+
+bool legeFinaleAn(Turnier &t, int ri, int grosses, const Regelwerk &regeln, std::string *fehler)
+{
+    auto nicht = [fehler](const std::string &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    const Finalangebot a = finalangebot(t, ri, regeln);
+    if (!a.vorgesehen)
+        return nicht(satz("Nach dieser Runde sieht das Regelwerk kein Kleines und Großes Finale vor."));
+    if (std::find(a.grosse.begin(), a.grosse.end(), grosses) == a.grosse.end())
+        return nicht(satz("%1 Paare im Großen Finale sind nicht möglich (Kreuzgleichheit oder zu wenige im Kleinen Finale).", grosses));
+    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln);
+    const Phase *p = phaseMitFinalaufteilung(t, ri, bezug);
+    const Runde vorher = t.runden[static_cast<size_t>(ri)];
+    const std::vector<int> gross = mehrheitsfeld(t, vorher, grosses);
+    std::vector<int> klein = aktiveStarter(t, vorher);
+    std::erase_if(klein, [&](int nr) { return std::find(gross.begin(), gross.end(), nr) != gross.end(); });
+    std::sort(klein.begin(), klein.end());
+    std::vector<Runde> neu;
+    for (const bool kleines : {true, false}) {
+        const Phase *phase = bezug.ablauf->phase(kleines ? p->finalaufteilung.kleinesFinale : p->finalaufteilung.grossesFinale);
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = kleines ? klein : gross;
+        r.maske = vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
+        r.siegerWeiter = kleines;
+        Schrittziel z;
+        z.phase = phase->id;
+        z.name = phase->name;
+        z.typ = Phasentyp::Platzierung;
+        z.feld = kleines ? "uebrige" : "gewaehlte";
+        z.plaetze.ab = phase->plaetzeAb;
+        z.plaetze.anschliessendAn = phase->anschliessendAn;
+        setzePhase(r, z, ri);
+        setzeRundenangaben(r, t, regeln);
+        if (!kleines)
+            r.bezeichnung = a.grossesFinale;
+        if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
+            r.taenze = std::move(eigene);
+        neu.push_back(std::move(r));
+    }
+    Runde &davor = t.runden[static_cast<size_t>(ri)];
+    davor.schnitt = grosses;
+    davor.schnittVorschlag = 0;
+    davor.schnittBegruendung.clear();
+    t.runden.erase(t.runden.begin() + ri + 1, t.runden.end());
+    t.runden.insert(t.runden.end(), neu.begin(), neu.end());
+    normalisiere(t);
+    for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i) {
+        halteSchnappschussFest(t, i, regeln);
+        if (t.runden[static_cast<size_t>(i)].folgeNachNummer)
+            loseStartfolge(t, i, 0, {});
+    }
+    return true;
+}
+
+bool nimmFinaleZurueck(Turnier &t, int ri, const std::string &jetzt)
+{
+    if (!folgtKleinesFinale(t, ri) || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    loescheRundenAb(t, ri + 1, jetzt);
+    return true;
+}
+
+bool siegerFehltImGrossenFinale(const Turnier &t, int ri)
+{
+    std::vector<int> soll = siegerDesKleinenFinales(t, ri);
+    if (soll.empty() || !folgtKleinesFinale(t, ri - 1))
+        return false;
+    const std::vector<int> &klein = t.runden[static_cast<size_t>(ri)].startnummern;
+    std::vector<int> ist = t.runden[static_cast<size_t>(ri) + 1].startnummern;
+    std::erase_if(ist, [&](int nr) { return std::find(klein.begin(), klein.end(), nr) == klein.end(); });
+    std::sort(soll.begin(), soll.end());
+    std::sort(ist.begin(), ist.end());
+    return ist != soll;
+}
+
+void trageSiegerInsGrosseFinale(Turnier &t, int ri, const std::string &jetzt)
+{
+    if (!siegerFehltImGrossenFinale(t, ri))
+        return;
+    const std::vector<int> sieger = siegerDesKleinenFinales(t, ri), folge = startfolge(t, t.runden[static_cast<size_t>(ri) + 1]);
+    std::vector<int> feld = direktImGrossenFinale(t, ri - 1);
+    Runde &g = t.runden[static_cast<size_t>(ri) + 1];
+    const bool gewertet = erfassteWertungen(g) > 0;
+    feld.insert(feld.end(), sieger.begin(), sieger.end());
+    std::sort(feld.begin(), feld.end());
+    g.startnummern = feld;
+    g.wertungen.clear();
+    g.erfassteZettel.clear();
+    g.erfassteTanzzettel.clear();
+    g.beendet.clear();
+    const Rundenauslosung alt = g.auslosung;
+    g.auslosung = {};
+    std::erase_if(t.stichrunden, [ri](const Stichrunde &s) { return s.nachRunde > ri; });
+    normalisiere(t);
+    if (!folge.empty()) { // schon ausgelost: die Folge bleibt, der Sieger kommt ans Ende
+        std::vector<int> neu;
+        for (int nr : folge)
+            if (std::find(feld.begin(), feld.end(), nr) != feld.end() && std::find(sieger.begin(), sieger.end(), nr) == sieger.end())
+                neu.push_back(nr);
+        neu.insert(neu.end(), sieger.begin(), sieger.end());
+        setzeStartfolge(t, ri + 1, neu, alt.zeitpunkt);
+        t.runden[static_cast<size_t>(ri) + 1].auslosung.herkunft = alt.herkunft;
+    }
+    std::string nummern;
+    for (int nr : sieger)
+        nummern += (nummern.empty() ? "" : ", ") + std::to_string(nr);
+    vermerke(t, jetzt, "Schnitt", satz("Sieger des Kleinen Finales: Nr. %1 tanzt im Großen Finale als Letzter noch einmal mit.", nummern));
+    if (gewertet)
+        vermerke(t, jetzt, "Korrektur", satz("Die Wertungen des Großen Finales wurden verworfen, weil sich der Sieger des Kleinen Finales geändert hat."));
+}
+
 // Wer nach den heutigen Kreuzen und Ausfällen die angelegte Hoffnungsrunde tanzen müsste.
 static std::vector<int> uebrigeNachRunde(const Turnier &t, int ri)
 {
@@ -888,6 +1039,17 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
         return false;
     if (folgtHoffnungsrunde(t, ri))
         return hoffnungsrundeWeichtAb(t, ri);
+    if (folgtKleinesFinale(t, ri)) {
+        const Runde &r = t.runden[static_cast<size_t>(ri)], &klein = t.runden[static_cast<size_t>(ri) + 1];
+        const std::vector<int> ist = direktImGrossenFinale(t, ri), soll = mehrheitsfeld(t, r, static_cast<int>(ist.size()));
+        std::vector<int> uebrige = aktiveStarter(t, r);
+        std::erase_if(uebrige, [&](int nr) { return std::find(soll.begin(), soll.end(), nr) != soll.end(); });
+        std::sort(uebrige.begin(), uebrige.end());
+        if (!klein.feldBehalten.empty() && klein.feldBehalten == uebrige)
+            return false; // mit Begründung so gelassen
+        const std::vector<int> grenzen = kreuzgrenzen(t, r);
+        return std::find(grenzen.begin(), grenzen.end(), static_cast<int>(ist.size())) == grenzen.end() || ist != soll || !feldPasst(klein, uebrige);
+    }
     if (nachMehrheit(t, ri, regeln)) {
         Schrittanfrage a;
         a.runde = ri;
@@ -913,6 +1075,8 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return false;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (r.siegerWeiter)
+        return !r.beendet.empty() && siegerFehltImGrossenFinale(t, ri);
     if (istAjsRunde(r)) {
         if (!istAuswahlrunde(r) || r.schnitt < 2 || r.beendet.empty())
             return false;
@@ -994,6 +1158,13 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         uebrige.feld = "uebrige";
         uebrige.name = rundenName(t, ri + 1);
         ziele = {std::move(direkt), std::move(uebrige)};
+    } else if (folgtKleinesFinale(t, ri)) {
+        Schrittziel gross, klein;
+        gross.starter = direktImGrossenFinale(t, ri);
+        klein.starter = t.runden[static_cast<size_t>(ri) + 1].startnummern;
+        klein.feld = "uebrige";
+        klein.name = rundenName(t, ri + 1);
+        ziele = {std::move(gross), std::move(klein)};
     } else if (!ablaufDesTurniers(t, regeln, false).implizit) {
         Schrittanfrage a;
         a.runde = ri;
@@ -2292,7 +2463,7 @@ static void loescheRundenAb(Turnier &t, int ab, const std::string &jetzt)
     if (wertungen > 0)
         vermerke(t, jetzt, "Korrektur", satz("Storniert: %1 (%2 erfasste Wertungen gelöscht).", namen, wertungen));
     std::erase_if(t.stichrunden, [ab](const Stichrunde &s) { return s.nachRunde >= ab; });
-    if (ab > 0 && folgtHoffnungsrunde(t, ab - 1)) { // die Zahl der direkt Qualifizierten gilt nur mit ihr
+    if (ab > 0 && (folgtHoffnungsrunde(t, ab - 1) || folgtKleinesFinale(t, ab - 1))) { // die Zahl der direkt Qualifizierten gilt nur mit ihr
         t.runden[static_cast<std::size_t>(ab) - 1].schnitt = 0;
         t.runden[static_cast<std::size_t>(ab) - 1].schnittVorschlag = 0;
         t.runden[static_cast<std::size_t>(ab) - 1].schnittBegruendung.clear();

@@ -559,6 +559,8 @@ QJsonObject json(const Runde &r)
         o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
     if (!r.direktWeiter.empty()) // Hoffnungsrunde (Format 4)
         o["direktWeiter"] = json(r.direktWeiter);
+    if (r.siegerWeiter) // Kleines Finale
+        o["siegerWeiter"] = true;
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
     // Vortragswettbewerbe (Formation, additiv 2026-12-24): nur, was gesetzt ist.
@@ -704,6 +706,7 @@ Runde runde(const QJsonValue &v, int format)
         r.feldAus.liste = static_cast<Feldliste>(index(kFeldliste, f["liste"].toString(), 0));
     }
     r.direktWeiter = zahlen(o["direktWeiter"]);
+    r.siegerWeiter = o["siegerWeiter"].toBool();
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
     r.bezeichnung = s(o["bezeichnung"]);
@@ -777,6 +780,8 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
         if (!bekannt(kFeldliste, f["liste"]))
             return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
     }
+    if (ro.contains(QLatin1String("siegerWeiter")) && (ri < 1 || ro["art"].toString() != QLatin1String("endrunde")))
+        return QSATZ(".siegerWeiter: nur am Kleinen Finale");
     if (ro.contains(QLatin1String("direktWeiter"))) {
         // Wer an der Hoffnungsrunde vorbeigeht, tanzt sie nicht; beides zugleich ergäbe doppelte Plätze.
         const QJsonArray direkt = ro["direktWeiter"].toArray(), feld = ro["startnummern"].toArray();
@@ -1024,7 +1029,7 @@ QJsonObject json(const Turnier &t)
                                           {"startnummern", json(x.startnummern)},
                                           {"freiePlaetze", x.freiePlaetze},
                                           {"wertungen", json3(x.wertungen)},
-                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins ? "PlatzEins" : "Meisterschaft"},
+                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins ? "PlatzEins" : x.zweck == Stichrundenzweck::Schnitt ? "Schnitt" : "Meisterschaft"},
                                           {"platzVon", x.platzVon},
                                           {"platzBis", x.platzBis},
                                           {"taenze", json(x.taenze)},
@@ -1034,6 +1039,8 @@ QJsonObject json(const Turnier &t)
                                           {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}};
                      if (x.siegerDisqualifiziert)
                          so["siegerDisqualifiziert"] = true;
+                     if (x.wiederholung > 0)
+                         so["wiederholung"] = x.wiederholung;
                      a.append(so);
                  }
                  return a;
@@ -1202,7 +1209,7 @@ Turnier turnier(const QJsonValue &v)
                 st.push_back(zahlen(zeile));
             x.wertungen.push_back(std::move(st));
         }
-        x.zweck = j["zweck"].toString() == "PlatzEins" ? Stichrundenzweck::PlatzEins : Stichrundenzweck::Meisterschaft;
+        x.zweck = j["zweck"].toString() == "PlatzEins" ? Stichrundenzweck::PlatzEins : j["zweck"].toString() == "Schnitt" ? Stichrundenzweck::Schnitt : Stichrundenzweck::Meisterschaft;
         x.platzVon = j["platzVon"].toInt();
         x.platzBis = j["platzBis"].toInt();
         x.taenze = texte(j["taenze"]);
@@ -1211,6 +1218,7 @@ Turnier turnier(const QJsonValue &v)
         x.angesetzt = s(j["angesetzt"]);
         x.angesetztDurch = s(j["angesetztDurch"]);
         x.siegerDisqualifiziert = j["siegerDisqualifiziert"].toBool();
+        x.wiederholung = std::max(0, j["wiederholung"].toInt());
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
@@ -1593,6 +1601,10 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
         for (const Startbuchstand &x : b.startbuch)
             buch.append(startbuchNachJson(x));
         o["startbuch"] = buch;
+        QJsonArray vorher;
+        for (const Startbuchstand &x : b.startbuchVorher)
+            vorher.append(startbuchNachJson(x));
+        o["startbuchVorher"] = vorher;
     }
     return o;
 }
@@ -1635,6 +1647,8 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
     }
     for (const auto &w : o["startbuch"].toArray())
         b.startbuch.push_back(startbuchAusJson(w.toObject()));
+    for (const auto &w : o["startbuchVorher"].toArray())
+        b.startbuchVorher.push_back(startbuchAusJson(w.toObject()));
     return ok && !b.kennung.empty() && b.starterId > 0 && !b.eintraege.empty();
 }
 

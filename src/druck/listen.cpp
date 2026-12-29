@@ -879,6 +879,7 @@ const Stichrunde *stichrundeFuer(Dokument &d, const Turnier &t, int index)
     const Stichrunde &s = t.stichrunden[static_cast<std::size_t>(i)];
     d.runde = s.zweck == Stichrundenzweck::PlatzEins && s.platzVon > 1 ? tx("Stichrunde um Platz %1").arg(s.platzVon)
               : s.zweck == Stichrundenzweck::PlatzEins                     ? tx("Stichrunde um Platz 1")
+              : s.zweck == Stichrundenzweck::Schnitt                       ? tx("Redance am Schnitt")
                                                                            : tx("Stichrunde Meisterschaftsqualifikation");
     return &s;
 }
@@ -1604,6 +1605,9 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
             n << QString::number(nr);
         return n.join(QStringLiteral(", "));
     };
+    if (folgtKleinesFinale(t, a.rundenIndex))
+        s.hinweise << tx("Im Kleinen Finale: Nr. %1. Dessen Sieger tanzt auch im Großen Finale.")
+                          .arg(nummern(t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern));
     if (folgtHoffnungsrunde(t, a.rundenIndex))
         s.hinweise << tx("In der Hoffnungsrunde: Nr. %1.").arg(nummern(t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern));
     if (const std::vector<int> direkt = direktQualifizierte(t, a.rundenIndex); !direkt.empty())
@@ -2334,6 +2338,8 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         legende << tanzKuerzel(tanz) + QStringLiteral(" = ") + tanzName(tanz);
     a.hinweise << legende.join(QStringLiteral(", "));
     a.hinweise << hinweiseZumPlatz(*e.runde, plaetzeFuerHinweis);
+    if (stichrundeUmPlatzEins(t, regelnBeschluss).siegerDisqualifiziert)
+        a.hinweise << tx("Vorläufig: Der Sieger ist disqualifiziert, die beiden Nächsten tanzen noch um Platz 1.");
     for (const Stichrunde &sr : t.stichrunden) {
         if (sr.zweck != Stichrundenzweck::PlatzEins)
             continue;

@@ -26,4 +26,11 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
 using Hoffnungsrundenersatz = std::function<std::optional<Hoffnungsrundenwahl>(const Hoffnungsrundenangebot &)>;
 void setzeHoffnungsrundenersatz(Hoffnungsrundenersatz ersatz);
 
+// Kleines und Großes Finale (TAF K.8): Zahl der Paare im Großen Finale, vorbelegt mit `bisher` oder dem Vorschlag der
+// Tabelle; leer = abgebrochen. Ersatz für den Selbsttest wie oben.
+std::optional<int> frageFinale(QWidget *eltern, const Turnier &t, int ri, const Regelwerk &regeln,
+                               const std::function<QString(const QString &)> &starterwort, int bisher = 0);
+using Finalersatz = std::function<std::optional<int>(const Finalangebot &)>;
+void setzeFinalersatz(Finalersatz e);
+
 } // namespace tz

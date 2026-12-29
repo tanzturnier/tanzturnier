@@ -1563,6 +1563,16 @@ QWidget *AblaufSeite::baueQualifikation()
     m_hoffnungWeg = knopf(tr("Hoffnungsrunde zurücknehmen …"), w);
     hoffnung->addWidget(m_hoffnung);
     hoffnung->addWidget(m_hoffnungWeg);
+    m_finale = knopf(tr("Kleines und Großes Finale …"), w);
+    m_finaleWeg = knopf(tr("Kleines Finale zurücknehmen …"), w);
+    m_redance = knopf(tr("Redance am Schnitt …"), w);
+    m_redance->setToolTip(tr("Paare mit gleich vielen Kreuzen am Schnitt noch einmal platzieren lassen, getanzt oder auf dem Papier"));
+    hoffnung->addWidget(m_finale);
+    hoffnung->addWidget(m_finaleWeg);
+    hoffnung->addWidget(m_redance);
+    connect(m_finale, &QPushButton::clicked, this, [this] { legeFinaleFest(); });
+    connect(m_finaleWeg, &QPushButton::clicked, this, &AblaufSeite::nimmFinaleWeg);
+    connect(m_redance, &QPushButton::clicked, this, &AblaufSeite::redance);
     hoffnung->addStretch();
     l->addLayout(hoffnung);
     connect(m_hoffnung, &QPushButton::clicked, this, [this] { legeHoffnungsrundeFest(); });
@@ -1633,6 +1643,7 @@ void AblaufSeite::stichrundeEntfernen()
     for (int n : s.startnummern)
         nr << QString::number(n);
     const QString welche = s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
+                           : s.zweck == Stichrundenzweck::Schnitt ? tr("Redance am Schnitt")
                                                                   : tr("Stichrunde Meisterschaftsqualifikation");
     const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
                                   .arg(welche, nr.join(QStringLiteral(", ")));
@@ -1713,6 +1724,15 @@ void AblaufSeite::stichrunde(bool platzEins)
         aktualisiere();
         return;
     }
+    erfasseStichrunde(index, titel);
+}
+
+void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
+{
+    Turnier *t = turnier();
+    if (!t || index < 0 || index >= static_cast<int>(t->stichrunden.size()))
+        return;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const std::string vorher = stichrundenText(*t, t->stichrunden[static_cast<std::size_t>(index)], regeln);
     StichrundenDialog d(*m_k.v, *t, t->stichrunden[static_cast<std::size_t>(index)], regeln, this);
     // Jeder Platz ist sofort gespeichert, auch eine halbe Stichrunde; sie gilt erst als offen, bis alles da ist.
@@ -2575,7 +2595,7 @@ QString AblaufSeite::folgerundenText(const Turnier &t) const
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, t);
     const int ri = t.ablauf.runde;
     const int schnitt = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<size_t>(ri)].schnitt : 0;
-    if (folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri))
+    if ((folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri)) || (folgtKleinesFinale(t, ri) && !folgerundeWeichtAb(t, ri, schnitt, regeln)))
         return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1));
     // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
     if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
@@ -7031,7 +7051,7 @@ void AblaufSeite::fuelleQualifikation()
         return;
     const int ri = t->ablauf.runde;
     const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
-    const bool folgtHoffnung = folgtHoffnungsrunde(*t, ri);
+    const bool folgtFinale = folgtKleinesFinale(*t, ri), folgtHoffnung = folgtHoffnungsrunde(*t, ri);
     const int direkt = static_cast<int>(direktQualifizierte(*t, ri).size()); // nur in der Hoffnungsrunde
     if (r->schnitt < mindestschnitt(*r) && a.vorschlag >= 0) {
         r->schnitt = r->schnittVorschlag = a.optionen[static_cast<size_t>(a.vorschlag)].paare; // Vorschlag vorbelegen
@@ -7092,7 +7112,9 @@ void AblaufSeite::fuelleQualifikation()
         gezeigt.push_back(o.paare);
         const QString ziel = beste->ziel == Rundenziel::Endrunde ? tr("Endrunde") : tr("Zwischenrunde");
         QString eintrag;
-        if (folgtHoffnung)
+        if (folgtFinale)
+            eintrag = tr("%1 im Großen Finale, %2 im Kleinen Finale").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
+        else if (folgtHoffnung)
             eintrag = tr("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
         else if (direkt > 0)
             eintrag = tr("%1 Aufsteiger + %2 direkt = %3 → %4 (%5)").arg(beste->paare).arg(direkt).arg(beste->paare + direkt).arg(ziel, regelsatz(zulaessigkeitText(beste->zulaessigkeit)));
@@ -7101,11 +7123,30 @@ void AblaufSeite::fuelleQualifikation()
         m_schnittWahl->addItem(eintrag, beste->paare);
         m_schnittWahl->setItemData(m_schnittWahl->count() - 1, regelsatz(beste->begruendung), Qt::ToolTipRole);
     }
-    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtHoffnung ? static_cast<int>(direktQualifizierte(*t, ri + 1).size()) : r->schnitt));
+    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtFinale     ? static_cast<int>(direktImGrossenFinale(*t, ri).size())
+                                                             : folgtHoffnung ? static_cast<int>(direktQualifizierte(*t, ri + 1).size())
+                                                                             : r->schnitt));
     // Mit angelegter Hoffnungsrunde ändert der Dialog beide Zahlen zusammen.
     const bool vorgesehen = hoffnungsrundenangebot(*t, ri, regelnDesTurniers(*m_k.v, *t)).vorgesehen;
-    m_schnittWahl->setEnabled(!folgtHoffnung && !m_nurAnsicht);
-    m_hoffnung->setVisible(vorgesehen);
+    m_schnittWahl->setEnabled(!folgtHoffnung && !folgtFinale && !m_nurAnsicht);
+    const Finalangebot finale = finalangebot(*t, ri, regelnDesTurniers(*m_k.v, *t));
+    m_finale->setVisible((finale.vorgesehen || folgtFinale) && !folgtHoffnung);
+    m_finale->setText(folgtFinale ? tr("Kleines und Großes Finale ändern …") : tr("Kleines und Großes Finale …"));
+    m_finale->setEnabled(!m_nurAnsicht);
+    m_finaleWeg->setVisible(folgtFinale);
+    m_finaleWeg->setEnabled(!m_nurAnsicht);
+    // Redance: wenn am Schnitt oder an der verlangten Zahl Paare gleich stehen, oder schon einer angesetzt ist.
+    {
+        const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+        const int angesetzt = redanceIndex(*t, ri);
+        const bool faellig = redanceAmSchnitt(*t, ri, r->zuQualifizieren, regeln).moeglich;
+        m_redance->setVisible(!folgtHoffnung && !folgtFinale && (angesetzt >= 0 || faellig));
+        m_redance->setText(angesetzt < 0                                                                              ? tr("Redance am Schnitt …")
+                           : werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(angesetzt)], regeln).auswertbar ? tr("Redance am Schnitt ansehen/ändern …")
+                                                                                                                             : tr("Redance am Schnitt erfassen …"));
+        m_redance->setEnabled(!m_nurAnsicht);
+    }
+    m_hoffnung->setVisible(vorgesehen && !folgtFinale);
     m_hoffnung->setText(folgtHoffnung ? tr("Hoffnungsrunde ändern …") : tr("Hoffnungsrunde …"));
     m_hoffnung->setEnabled(!m_nurAnsicht);
     m_hoffnungWeg->setVisible(folgtHoffnung);
@@ -7174,6 +7215,112 @@ bool AblaufSeite::legeHoffnungsrundeFest(bool ersetzenBestaetigt)
              satz("%1: %2 direkt weiter, %3 in der Hoffnungsrunde, %4 davon kommen weiter.", rundenName(*t, ri), wahl->direkt,
                   t->runden[static_cast<size_t>(ri) + 1].startnummern.size(), wahl->aufsteiger));
     return weiter();
+}
+
+bool AblaufSeite::legeFinaleFest(bool ersetzenBestaetigt)
+{
+    Turnier *t = turnier();
+    if (!t || !runde() || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    const int ri = t->ablauf.runde;
+    const bool vorhanden = ri + 1 < static_cast<int>(t->runden.size());
+    const int bisher = folgtKleinesFinale(*t, ri) ? static_cast<int>(direktImGrossenFinale(*t, ri).size()) : 0;
+    const auto wahl = frageFinale(this, *t, ri, regelnDesTurniers(*m_k.v, *t), [&](const QString &x) { return starterText(*m_k.v, *t, x); }, bisher);
+    if (!wahl)
+        return false;
+    if (vorhanden && !ersetzenBestaetigt
+        && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Kleines und Großes Finale"),
+                                     tr("Mit dieser Aufteilung werden beide Finals neu angelegt."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t)
+        return false;
+    std::string f;
+    if (!legeFinaleAn(*t, ri, *wahl, regelnDesTurniers(*m_k.v, *t), &f)) {
+        meldung(tr("Kleines und Großes Finale"), regelsatz(f));
+        return false;
+    }
+    for (std::size_t i = static_cast<std::size_t>(ri) + 1; i < t->runden.size(); ++i)
+        t->runden[i].maske = maskeWieZuletzt(*m_k.v, *t, t->runden[i]);
+    if (vorhanden)
+        vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+    vermerke(*t, jetzt(), "Schnitt",
+             satz("%1: %2 im Großen Finale, %3 im Kleinen Finale; dessen Sieger tanzt auch das Große.", rundenName(*t, ri), *wahl,
+                  t->runden[static_cast<size_t>(ri) + 1].startnummern.size()));
+    return weiter();
+}
+
+bool AblaufSeite::nimmFinaleWeg()
+{
+    Turnier *t = turnier();
+    if (!t || !folgtKleinesFinale(*t, t->ablauf.runde))
+        return false;
+    const int ri = t->ablauf.runde;
+    if (!bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Kleines Finale zurücknehmen"),
+                                  tr("Kleines und Großes Finale werden gelöscht. Die Kreuze dieser Runde bleiben."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !nimmFinaleZurueck(*t, ri, jetzt()))
+        return false;
+    vermerke(*t, jetzt(), "Schnitt", satz("%1: Kleines und Großes Finale zurückgenommen.", rundenName(*t, ri)));
+    geaendert();
+    aktualisiere();
+    return true;
+}
+
+void AblaufSeite::redance()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+    const int ri = t->ablauf.runde;
+    const QString titel = tr("Redance am Schnitt");
+    int index = redanceIndex(*t, ri);
+    if (index >= 0 && stichrundeUeberholt(*t, t->stichrunden[static_cast<size_t>(index)])) {
+        if (!frage(titel, tr("Die Kreuze wurden seitdem geändert, der Redance passt nicht mehr und zählt nicht. Entfernen?"), tr("Redance entfernen")))
+            return;
+        entferneStichrunde(*t, index, jetzt(), satz("Kreuze geändert"));
+        geaendert();
+        aktualisiere();
+        return;
+    }
+    if (index < 0) {
+        const Stichrundenanlass a = redanceAmSchnitt(*t, ri, r->zuQualifizieren, regeln);
+        if (!a.moeglich) {
+            meldung(titel, regelsatz(a.grund));
+            return;
+        }
+        QStringList nr;
+        for (int n : a.startnummern)
+            nr << QString::number(n);
+        if (!frage(titel, starterText(*m_k.v, *t, tr("Um %1 Plätze in der nächsten Runde stehen %2 Paare mit gleich vielen Kreuzen (Nr. %3). Sie werden "
+                                                     "platziert, nach einem Redance oder auf dem Papier (Paper-Redance). Jetzt ansetzen?"))
+                              .arg(a.freiePlaetze).arg(a.startnummern.size()).arg(nr.join(QStringLiteral(", "))),
+                   tr("Redance ansetzen")))
+            return;
+        std::string fehler;
+        if (!legeStichrundeAn(*t, a, jetzt(), regeln.verband == "TAF" ? "Supervisor" : "Turnierleiter", regeln, &fehler)) {
+            meldung(titel, kernText(fehler));
+            return;
+        }
+        geaendert();
+        aktualisiere();
+        return;
+    }
+    erfasseStichrunde(index, titel);
+    t = turnier();
+    r = runde();
+    // Der neue Schnitt folgt dem Redance: vorgeschlagen ist jetzt die verlangte Zahl.
+    if (t && r && index < static_cast<int>(t->stichrunden.size())
+        && werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(index)], regelnDesTurniers(*m_k.v, *t)).auswertbar)
+        if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnitt) {
+            r->schnitt = r->schnittVorschlag = neu;
+            r->schnittBegruendung.clear();
+            geaendert();
+            aktualisiere();
+        }
 }
 
 bool AblaufSeite::nimmHoffnungsrundeWeg()
@@ -7432,6 +7579,8 @@ bool AblaufSeite::weiter()
             }
             if (folgtHoffnungsrunde(*t, ri)) // neu festlegen; führt selbst weiter
                 return legeHoffnungsrundeFest(true);
+            if (folgtKleinesFinale(*t, ri))
+                return legeFinaleFest(true);
         }
         Runde &r = t->runden[static_cast<size_t>(ri)];
         if (!vorhanden || folgerundeWeichtAb(*t, ri, r.schnitt, regelnDesTurniers(*m_k.v, *t))) {
@@ -7462,6 +7611,20 @@ bool AblaufSeite::weiter()
         break;
     }
     case Ablaufschritt::Endrundenergebnis:
+        // Der Sieger des Kleinen Finales kommt ins Große; nach einer Korrektur gegebenenfalls ein anderer.
+        if (siegerFehltImGrossenFinale(*t, ri)) {
+            const Runde &gross = t->runden[static_cast<size_t>(ri) + 1];
+            const bool gewertet = erfassteWertungen(gross) > 0;
+            if (gewertet
+                && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Großes Finale"),
+                                             tr("Der Sieger des Kleinen Finales hat sich geändert. Das Große Finale bekommt ein anderes Feld, seine Wertungen fallen weg."),
+                                             m_frage, m_meldung))
+                return false;
+            t = turnier(); // nach der Sicherung neu holen
+            if (!t)
+                return false;
+            trageSiegerInsGrosseFinale(*t, ri, jetzt());
+        }
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
         schrittWeiter(*t);

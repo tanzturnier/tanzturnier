@@ -211,6 +211,7 @@ private:
     QCheckBox *m_equality;
     QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis, *m_esvHinweis;
     void zeigeZulassung(const Starter *s);
+    QPushButton *m_buchLoeschen = nullptr; // Startbuchstand verwerfen (Partnerwechsel, TAF F.2.8.8)
     WdsfMinPruefer *m_wdsf;
     QLabel *m_wdsfMeldung;
     // Nur die Felder, die zur Art des Starters gehören (Paar, Einzel, Team).

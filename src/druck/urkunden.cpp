@@ -10,6 +10,8 @@
 #include "kern/qsatz.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/stammdaten.h"
+#include "kern/regelfassung.h"
+#include "kern/stichrunde.h"
 
 #include <algorithm>
 #include <map>
@@ -607,6 +609,10 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         endrundeGewertet = endrundeGewertet || (z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz());
     if (!endrundeGewertet) {
         d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
+        return d;
+    }
+    if (a.kombination <= 0 && stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)).siegerDisqualifiziert) {
+        d.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
         return d;
     }
     const Funktionaer *tl = findeFunktionaer(v, t.rollen.turnierleiterId);

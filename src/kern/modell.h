@@ -596,6 +596,9 @@ struct Runde {
     // Nur an der Hoffnungsrunde (additiv 2026-12-29, Dateiformat 4): Startnummern, die aus der Runde davor direkt
     // weitergekommen sind und an ihr vorbeigehen. Die Runde danach tanzen sie zusammen mit den Aufsteigern.
     std::vector<int> direktWeiter;
+    // Nur am Kleinen Finale (additiv 2026-12-29, Phase::finalaufteilung): Wer es gewinnt, tanzt in der Runde danach,
+    // dem Großen Finale, als Letzter noch einmal mit. Bis zur Auswertung stehen dort nur die direkt Qualifizierten.
+    bool siegerWeiter = false;
     // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
     Rundenschnappschuss schnappschuss;
     // --- Vortragswettbewerbe, z. B. Formation (additiv 2026-12-24) ---
@@ -627,6 +630,7 @@ struct Runde {
 enum class Stichrundenzweck {
     Meisterschaft, // F I 6.5.6: Gleichstand über den letzten zur Meisterschaft berechtigenden Platz
     PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
+    Schnitt,       // Kreuzgleichstand über die Zahl der Weiterkommenden (Redance oder Paper-Redance, TAF K.6, L.3.4)
 };
 
 // Stichrunde: nur die betroffenen Paare, Plätze wie in der Endrunde, Auswertung
@@ -646,6 +650,7 @@ struct Stichrunde {
     std::string angesetzt;               // ISO 8601
     std::string angesetztDurch;          // wer entschieden hat (Veranstalter, Turnierleiter, Chairperson)
     bool siegerDisqualifiziert = false;  // PlatzEins ohne Gleichstand: Redance nach Disqualifikation des Siegers (additiv 2026-12-29)
+    int wiederholung = 0;                // PlatzEins: 1 = zweite Stichrunde, weil die erste gleich endete (additiv 2026-12-29)
 };
 
 struct Rollen {

@@ -1747,7 +1747,7 @@ constexpr std::initializer_list<const char *> kErfassung = {"kreuze", "plaetze",
 Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
 {
     p.nurBekannte(o, P, {"id", "name", "typ", "wertung", "weitereWertungen", "bekanntgabe", "wiederholbar", "hoechstens", "startfolge", "kreuzvorgabe",
-                         "auswahl", "weiter", "hoffnungsrunde", "taenze", "taenzeImWechsel", "tanzdauer", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
+                         "auswahl", "weiter", "hoffnungsrunde", "finalaufteilung", "taenze", "taenzeImWechsel", "tanzdauer", "durchgaenge", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
                          "kommentar", "fundstellen"});
     Phase x;
     x.id = p.text(o, P, "id");
@@ -1773,6 +1773,22 @@ Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
     x.auswahl = leseBezugFeld(p, o, P, "auswahl");
     x.weiter = leseUebergaenge(p, o, P, "weiter", false);
     x.hoffnungsrunde = p.text(o, P, "hoffnungsrunde", false);
+    if (o.contains(QLatin1String("finalaufteilung"))) {
+        const QString F = P + QStringLiteral(".finalaufteilung");
+        const QJsonObject f = p.objekt(o, P, "finalaufteilung");
+        p.nurBekannte(f, F, {"kleinesFinale", "grossesFinale", "grosses", "kommentar", "fundstellen"});
+        x.finalaufteilung.kleinesFinale = p.text(f, F, "kleinesFinale");
+        x.finalaufteilung.grossesFinale = p.text(f, F, "grossesFinale");
+        for (const QJsonValue &w : p.liste(f, F, "grosses")) {
+            const QJsonArray z = w.toArray();
+            const int starter = z.size() == 2 ? z[0].toInt() : 0, grosses = z.size() == 2 ? z[1].toInt() : 0;
+            if (grosses < 2 || grosses > starter - 2 || (!x.finalaufteilung.grosses.empty() && starter <= x.finalaufteilung.grosses.back().first))
+                p.fehl(F + QStringLiteral(".grosses"), QStringLiteral("Paare [Starter, davon im Großen Finale] erwartet, aufsteigend, in jedem Finale mindestens zwei"));
+            x.finalaufteilung.grosses.emplace_back(starter, grosses);
+        }
+        if (x.finalaufteilung.grosses.empty())
+            p.fehl(F + QStringLiteral(".grosses"), QStringLiteral("mindestens ein Eintrag erwartet"));
+    }
     if (o.contains(QLatin1String("taenze"))) {
         x.taenzeImWechsel.push_back(p.texte(o, P, "taenze"));
         if (o.contains(QLatin1String("taenzeImWechsel")))
@@ -1798,10 +1814,22 @@ Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
         const QString TD = P + QStringLiteral(".tanzdauer");
         const QJsonObject td = p.objekt(o, P, "tanzdauer");
         p.nurBekannte(td, TD, {"von", "bis"});
-        x.tanzdauerVon = p.zahl(td, TD, "von", 10);
+        x.tanzdauerVon = p.zahl(td, TD, "von", 0); // 0 = nur eine Höchstdauer
         x.tanzdauerBis = p.zahl(td, TD, "bis", 10);
         if (x.tanzdauerBis < x.tanzdauerVon)
             p.fehl(TD, QStringLiteral("bis kleiner als von"));
+    }
+    const QJsonArray dg = p.liste(o, P, "durchgaenge", false);
+    for (int i = 0; i < dg.size(); ++i) {
+        const QString D = QStringLiteral("%1.durchgaenge[%2]").arg(P).arg(i);
+        if (!dg[i].isObject()) {
+            p.fehl(D, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject d = dg[i].toObject();
+        p.nurBekannte(d, D, {"name", "dauer", "starter", "kann", "taenze"});
+        x.durchgaenge.push_back({p.text(d, D, "name"), p.zahl(d, D, "dauer", 10), p.zahl(d, D, "starter", 1, 0, false),
+                                 p.janein(d, D, "kann", false, false), p.texte(d, D, "taenze", false)});
     }
     if (o.contains(QLatin1String("plaetze"))) {
         const QString PL = P + QStringLiteral(".plaetze");
@@ -1942,10 +1970,10 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
             continue;
         }
         const QJsonObject so = st[i].toObject();
-        p.nurBekannte(so, S, {"zweck", "turnierform", "plaetze", "baustein", "durch", "status", "kommentar"});
+        p.nurBekannte(so, S, {"zweck", "turnierform", "plaetze", "wiederholen", "baustein", "durch", "status", "kommentar"});
         Stichrundenregel r;
         if (so.contains(QLatin1String("zweck")))
-            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft", "siegerDisqualifiziert"});
+            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft", "siegerDisqualifiziert", "schnitt"});
         r.turnierformen = p.texte(so, S, "turnierform", false);
         if (so.contains(QLatin1String("plaetze"))) {
             const QString PL = S + QStringLiteral(".plaetze");
@@ -1956,6 +1984,9 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
         }
         if (r.zweck.empty() && !so.contains(QLatin1String("plaetze")))
             p.fehl(S, QStringLiteral("„zweck“ oder „plaetze“ erwartet"));
+        r.wiederholen = so.contains(QLatin1String("wiederholen")) && p.janein(so, S, "wiederholen");
+        if (r.wiederholen && r.zweck != "platzEins")
+            p.fehl(S + QStringLiteral(".wiederholen"), QStringLiteral("nur beim Zweck „platzEins“"));
         r.baustein.offen = statusOffen(p, so, S);
         r.baustein.kennung = p.text(so, S, "baustein", !r.baustein.offen);
         r.baustein.durch = p.text(so, S, "durch", false);

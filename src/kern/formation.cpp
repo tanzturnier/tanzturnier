@@ -8,11 +8,13 @@
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <optional>
 
 namespace tz {
 
@@ -57,15 +59,19 @@ int kreuzeVon(const Runde &r, const std::vector<int> &summen, int startnummer)
     return i < summen.size() ? summen[i] : 0;
 }
 
-// Aktive Starter, beste Kreuzsumme zuerst, bei gleicher Summe nach Startnummer.
+// Aktive Starter, beste Kreuzsumme zuerst, bei gleicher Summe nach dem Redance am Schnitt, sonst nach Startnummer.
 std::vector<std::pair<int, int>> rangliste(const Turnier &t, const Runde &r) // {Kreuze, Startnummer}
 {
     const std::vector<int> summen = kreuzsummenDerRunde(r);
     std::vector<std::pair<int, int>> l;
     for (int nr : aktiveStarter(t, r))
         l.push_back({kreuzeVon(r, summen, nr), nr});
-    std::sort(l.begin(), l.end(), [](const auto &a, const auto &b) {
-        return a.first != b.first ? a.first > b.first : a.second < b.second;
+    const std::map<int, int> rang = reihungNachRedance(t, r);
+    const auto von = [&](int nr) { const auto it = rang.find(nr); return it == rang.end() ? 0 : it->second; };
+    std::sort(l.begin(), l.end(), [&](const auto &a, const auto &b) {
+        if (a.first != b.first)
+            return a.first > b.first;
+        return von(a.second) != von(b.second) ? von(a.second) < von(b.second) : a.second < b.second;
     });
     return l;
 }
@@ -302,6 +308,17 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     return a;
 }
 
+// Rundenstärke, in deren Spielraum `anzahl` liegt. Die Spielräume überlappen bei eigener Musik (TAF L.3.2 b):
+// Dann geht die mit genau diesem Ziel vor, sonst die nächstgelegene.
+static std::optional<Rundenstaerke> staerkeFuer(const Bausteinbezug &b, int anzahl)
+{
+    std::optional<Rundenstaerke> l;
+    for (const Rundenstaerke &s : rundenstaerken(b))
+        if (anzahl >= s.mindestens && anzahl <= s.hoechstens && (!l || std::abs(s.ziel - anzahl) < std::abs(l->ziel - anzahl)))
+            l = s;
+    return l;
+}
+
 // „majoritaet“: „hinweis“ – wer unter den ersten `k` höchstens die Hälfte der möglichen Kreuze hat (TAF L.3.2,
 // Annahme TAF-A1). Nur ein Satz an der Auswahl, niemand scheidet deshalb aus.
 static std::string majoritaetHinweis(const Turnier &t, const Runde &r, const std::vector<std::pair<int, int>> &liste, int k, const Bausteinbezug &b)
@@ -332,10 +349,11 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
     const Bausteinbezug &b = *p.auswahl;
     const int finale = endrundengroesse(b);
     const int teiler = std::min(n, r.zuQualifizieren > 0 ? r.zuQualifizieren : finale);
-    Rundenstaerke band{teiler, teiler, teiler};
-    for (const Rundenstaerke &s : rundenstaerken(b))
-        if (teiler >= s.mindestens && teiler <= s.hoechstens)
-            band = s;
+    const Rundenstaerke band = staerkeFuer(b, teiler).value_or(Rundenstaerke{teiler, teiler, teiler});
+    // „pflicht“ (L.3.2 b): Nur wer mehr als die Hälfte der möglichen Kreuze hat, kommt weiter.
+    const bool pflicht = parameter(b, "majoritaet") && *parameter(b, "majoritaet") == "pflicht";
+    const int moeglich = static_cast<int>(effektiveTaenze(t, r).size() * effektiveWertungsrichter(t, r).size());
+    const int mitMajoritaet = !pflicht ? n : static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
     a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
     // So viele wie verlangt, bei Gleichstand alle Gleichstehenden, wenn der Spielraum reicht; sonst knapp darunter.
     int soll = 0;
@@ -348,6 +366,8 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
             if (k < teiler && k >= band.mindestens)
                 soll = k;
     }
+    if (mitMajoritaet >= 2 && soll > mitMajoritaet)
+        soll = mitMajoritaet;
     a.basis.platzgleichheitAmTeiler = soll != teiler;
     std::string fund;
     for (const auto &q : b.fundstellen.empty() ? p.fundstellen : b.fundstellen)
@@ -368,7 +388,16 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
                         : imSpielraum ? satz("%1 statt %2, angestrebt sind %3 bis %4%5.", k, teiler, band.mindestens, band.hoechstens, fund)
                                       : satz("Außerhalb der angestrebten %1 bis %2%3: Entscheidung der Turnierleitung mit Begründung.", band.mindestens,
                                              band.hoechstens, fund);
-        o.begruendung += majoritaetHinweis(t, r, liste, k, b);
+        if (!pflicht)
+            o.begruendung += majoritaetHinweis(t, r, liste, k, b);
+        else if (k > mitMajoritaet) {
+            o.zulaessigkeit = mitMajoritaet >= 2 ? Zulaessigkeit::Unzulaessig : Zulaessigkeit::Turnierleitung;
+            o.begruendung = mitMajoritaet >= 2 ? satz("Nur %1 haben mehr als die Hälfte der %2 möglichen Kreuze%3; ohne Majorität kommt niemand weiter.", mitMajoritaet, moeglich, fund)
+                                               : satz("Weniger als zwei haben mehr als die Hälfte der %1 möglichen Kreuze%2: Entscheidung der Turnierleitung mit Begründung.", moeglich, fund);
+        } else if (k == soll && k == mitMajoritaet && k < teiler) {
+            o.zulaessigkeit = Zulaessigkeit::Zulaessig;
+            o.begruendung = satz("Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.", k, moeglich, fund);
+        }
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
@@ -500,9 +529,14 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
 std::vector<int> kreuzgrenzen(const Turnier &t, const Runde &r)
 {
     const auto liste = rangliste(t, r);
+    const std::map<int, int> rang = reihungNachRedance(t, r);
+    const auto gleich = [&](int a, int b) {
+        const auto x = rang.find(a), y = rang.find(b);
+        return (x == rang.end() ? 0 : x->second) == (y == rang.end() ? 0 : y->second);
+    };
     std::vector<int> schnitte;
     for (std::size_t k = 1; k <= liste.size(); ++k)
-        if (k == liste.size() || liste[k - 1].first != liste[k].first)
+        if (k == liste.size() || liste[k - 1].first != liste[k].first || !gleich(liste[k - 1].second, liste[k].second))
             schnitte.push_back(static_cast<int>(k));
     return schnitte;
 }
@@ -537,13 +571,21 @@ Schnittanalyse direktschnitte(const Turnier &t, int ri)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     a.basis.moeglicheSchnitte = kreuzgrenzen(t, r);
     a.basis.entscheidung = Entscheidung::Zwischenrunde;
-    const int n = static_cast<int>(aktiveStarter(t, r).size()), direkt = static_cast<int>(direktQualifizierte(t, ri + 1).size());
+    const int n = static_cast<int>(aktiveStarter(t, r).size());
+    const bool finale = folgtKleinesFinale(t, ri); // statt der Hoffnungsrunde Kleines und Großes Finale
+    const int direkt = static_cast<int>((finale ? direktImGrossenFinale(t, ri) : direktQualifizierte(t, ri + 1)).size());
+    if (finale)
+        a.basis.entscheidung = Entscheidung::Endrunde;
     for (int k : a.basis.moeglicheSchnitte) {
         if (k < 2 || k > n - 2)
             continue;
         if (k == direkt)
             a.vorschlag = static_cast<int>(a.optionen.size());
-        a.optionen.push_back({k, Rundenziel::Zwischenrunde, Zulaessigkeit::Zulaessig,
+        if (finale)
+            a.optionen.push_back({k, Rundenziel::Endrunde, Zulaessigkeit::Zulaessig,
+                                  satz("Direkt im Großen Finale; alle übrigen tanzen das Kleine Finale, dessen Sieger danach auch das Große.")});
+        else
+            a.optionen.push_back({k, Rundenziel::Zwischenrunde, Zulaessigkeit::Zulaessig,
                               satz("Direkt weiter; alle übrigen tanzen die Hoffnungsrunde.")});
     }
     return a;
@@ -563,15 +605,26 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
     for (int k : a.basis.moeglicheSchnitte)
         if (soll == 0 && k >= std::min(n, r.zuQualifizieren))
             soll = k;
-    a.basis.platzgleichheitAmTeiler = soll > r.zuQualifizieren;
+    // Angestrebte Rundenstärke (TAF L.3.2 a): Reicht der Spielraum für alle Gleichstehenden nicht, knapp darunter.
+    const std::optional<Rundenstaerke> band = staerkeFuer(*p.auswahl, direkt + r.zuQualifizieren);
+    const auto imSpielraum = [&](int k) { return band && direkt + k >= band->mindestens && direkt + k <= band->hoechstens; };
+    if (band && soll > r.zuQualifizieren && !imSpielraum(soll))
+        for (int k : a.basis.moeglicheSchnitte)
+            if (k < r.zuQualifizieren && imSpielraum(k))
+                soll = k;
+    a.basis.platzgleichheitAmTeiler = soll != std::min(n, r.zuQualifizieren);
     for (int k : a.basis.moeglicheSchnitte) {
         if (direkt + k < 2)
             continue;
         Schnittoption o;
         o.paare = k;
         o.ziel = direkt + k <= (k > r.zuQualifizieren ? finaleGleich : finale) ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
-        o.zulaessigkeit = k == soll ? Zulaessigkeit::Pflicht : Zulaessigkeit::Turnierleitung;
-        o.begruendung = k != soll ? satz("Abweichend von den festgelegten %1 Aufsteigern: Entscheidung der Turnierleitung mit Begründung.", r.zuQualifizieren)
+        o.zulaessigkeit = band ? (k == soll || imSpielraum(k) ? Zulaessigkeit::Zulaessig : Zulaessigkeit::Turnierleitung)
+                          : k == soll ? Zulaessigkeit::Pflicht : Zulaessigkeit::Turnierleitung;
+        o.begruendung = imSpielraum(k) && k != r.zuQualifizieren
+                            ? satz("%1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde; angestrebt sind %5 bis %6.", k,
+                                   r.zuQualifizieren, direkt, direkt + k, band->mindestens, band->hoechstens)
+                        : k != soll ? satz("Abweichend von den festgelegten %1 Aufsteigern: Entscheidung der Turnierleitung mit Begründung.", r.zuQualifizieren)
                         : k > r.zuQualifizieren
                             ? satz("Gleichstand am Schnitt: %1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde.", k,
                                    r.zuQualifizieren, direkt, direkt + k)
@@ -676,6 +729,13 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int ri, int anzahl, const 
 
 // --- Startfolge, WR-Gruppen ----------------------------------------------------
 
+// „+1“: Wer das Kleine Finale gewonnen hat, tanzt im Großen als Letzter (TAF K.8).
+static void stelleSiegerAnsEnde(const Turnier &t, int ri, std::vector<int> &reihe)
+{
+    const std::vector<int> sieger = siegerDesKleinenFinales(t, ri - 1);
+    std::stable_partition(reihe.begin(), reihe.end(), [&](int nr) { return std::find(sieger.begin(), sieger.end(), nr) == sieger.end(); });
+}
+
 void loseStartfolge(Turnier &t, int ri, std::uint64_t startwert, const std::string &zeitpunkt)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -692,6 +752,7 @@ void loseStartfolge(Turnier &t, int ri, std::uint64_t startwert, const std::stri
         for (std::size_t i = reihe.size(); i > 1; --i)
             std::swap(reihe[i - 1], reihe[z.unter(i)]);
     }
+    stelleSiegerAnsEnde(t, ri, reihe);
     std::vector<std::vector<int>> einteilung;
     for (int nr : reihe)
         einteilung.push_back({nr});
@@ -742,6 +803,7 @@ std::vector<int> umgekehrteStartfolge(const Turnier &t, int ri)
     for (int nr : feld) // wer dort nicht getanzt hat, zuletzt
         if (std::find(folge.begin(), folge.end(), nr) == folge.end())
             folge.push_back(nr);
+    stelleSiegerAnsEnde(t, ri, folge);
     return folge;
 }
 

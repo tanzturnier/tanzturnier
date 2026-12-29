@@ -155,6 +155,7 @@ public:
                 return r.gruppenJeTanz[std::min(static_cast<std::size_t>(tanz), r.gruppenJeTanz.size() - 1)];
             return p.gruppen > 0         ? p.gruppen
                    : p.paareJeGruppe > 0 ? standardGruppenzahl(r.paare, p.paareJeGruppe)
+                   : r.gruppengroesse > 0 ? standardGruppenzahl(r.paare, r.gruppengroesse)
                                  : gruppenzahlDerRunde(m_v, *b.turnier, ort ? m_v.zeitplan.tage[ort->tag].flaecheId : b.turnier->flaecheId, r.paare, r.vorFinale);
         };
         // Der Rundentyp geht vor: Endrunde und General Look behalten ihren
@@ -170,6 +171,24 @@ public:
                            : b.ersteRunde ? vg.faktorErsteRunde
                                           : vg.faktorZwischenrunde);
         const int zuschlag = b.ersteRunde ? vg.zuschlagVorstellung : 0;
+        // Durchgänge aus der Regeldatei: jeder dauert für sich, die in Gruppen so oft, wie es Gruppen gibt.
+        if (!r.durchgaenge.empty() && !amTurnier) {
+            const int luft = std::max(0, faktor - (r.tanzdauer > 0 ? r.tanzdauer : 90));
+            const auto jeTanz = [&](int tanz) {
+                int s = 0;
+                for (const Phase::Durchgang &d : r.durchgaenge)
+                    s += (d.starter > 0 ? (r.einzelvortrag ? r.paare : gruppen(tanz)) : 1) * (d.dauer + luft);
+                return s;
+            };
+            int summe = 0;
+            for (int i = 0; i < anzahl; ++i) {
+                b.gruppen = std::max(b.gruppen, gruppen(i));
+                if (p.art != Positionsart::Tanz || i == p.tanz)
+                    summe += jeTanz(i);
+            }
+            b.dauer = p.dauer >= 0 ? p.dauer : (summe + 59) / 60 * 60 + (p.art != Positionsart::Tanz || p.tanz == 0 ? zuschlag : 0);
+            return b;
+        }
         if (p.art == Positionsart::Tanz) {
             b.gruppen = gruppen(p.tanz);
             b.dauer = tanzdauer(b.gruppen, faktor, p.tanz == 0 ? zuschlag : 0);
@@ -324,6 +343,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         Planrunde &r = liste[i];
         r.vorFinale = phasentypDerArt(r.art) == Phasentyp::Auswahl && !r.generalLook && i + 1 < liste.size() && liste[i + 1].kennung == "endrunde";
         r.gruppen = r.einzelvortrag ? r.paare
+                   : r.gruppengroesse > 0 ? standardGruppenzahl(r.paare, r.gruppengroesse)
                    : phasentypDerArt(r.art) == Phasentyp::Platzierung ? standardGruppenzahl(r.paare, zeitvorgabenDesTurniers(v, t, t.flaecheId).paareJeGruppe) // Heatregeln gelten vor dem Finale
                                                                       : gruppenzahlDerRunde(v, t, t.flaecheId, r.paare, r.vorFinale);
     }
@@ -348,6 +368,12 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     const auto phase = [&](const std::string &id) { return bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(id) : nullptr; };
     const auto tanzdauerDerPhase = [&](const std::string &id) { return phase(id) ? phase(id)->tanzdauerBis : 0; };
+    const auto setzeDurchgaenge = [&](Planrunde &r, const std::string &id) {
+        if (const Phase *ph = phase(id)) {
+            std::copy_if(ph->durchgaenge.begin(), ph->durchgaenge.end(), std::back_inserter(r.durchgaenge), [](const Phase::Durchgang &d) { return !d.kann; });
+            r.gruppengroesse = ph->gruppengroesse();
+        }
+    };
     std::map<std::string, int> getanzt; // Runden je Phase, für Tänze im Wechsel
 
     // Angelegte Runden mit ihren tatsächlichen Werten.
@@ -361,6 +387,7 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         p.rundenIndex = i;
         p.einzelvortrag = r.einzelvortrag;
         p.tanzdauer = tanzdauerDerPhase(phaseDerRunde(t, i));
+        setzeDurchgaenge(p, phaseDerRunde(t, i));
         ++getanzt[phaseDerRunde(t, i)];
         for (const auto &tanz : hatSolotaenze(t, r) ? Auslosung{} : r.auslosung.gruppen) // Auftritte im Solotanz sind keine Gruppen
             p.gruppenJeTanz.push_back(static_cast<int>(tanz.size()));
@@ -431,6 +458,7 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
             if (auto vier = wdsfTaenzeDerRunde(t, static_cast<int>(liste.size()), imTurnier, g.paare, regeln); !vier.empty())
                 p.taenze = std::move(vier);
         p.tanzdauer = tanzdauerDerPhase(g.phase);
+        setzeDurchgaenge(p, g.phase);
         if (const Phase *ph = phase(g.phase))
             if (auto eigene = taenzeDerPhase(t, *ph, getanzt[g.phase]++); !eigene.empty())
                 p.taenze = std::move(eigene);
@@ -642,12 +670,13 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
 
 int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
 {
-    int flaeche = t.flaecheId, jeGruppe = 0;
+    int flaeche = t.flaecheId, jeGruppe = 0, gruppengroesse = 0;
     bool vorFinale = false;
     for (const Planrunde &r : planrunden(v, t)) {
         if (r.rundenIndex != rundenIndex)
             continue;
         vorFinale = r.vorFinale;
+        gruppengroesse = r.gruppengroesse;
         for (const Zeitplantag &tag : v.zeitplan.tage)
             for (const Zeitplanposition &p : tag.positionen)
                 if (istRundenblock(p) && p.turnierId == t.id && p.runde == r.kennung && jeGruppe == 0) {
@@ -660,6 +689,8 @@ int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
     const int paare = rundenIndex >= 0 && rundenIndex < static_cast<int>(t.runden.size())
                           ? static_cast<int>(t.runden[static_cast<std::size_t>(rundenIndex)].startnummern.size())
                           : 0;
+    if (jeGruppe == 0)
+        jeGruppe = gruppengroesse;
     return jeGruppe > 0 ? standardGruppenzahl(paare, jeGruppe) : gruppenzahlDerRunde(v, t, flaeche, paare, vorFinale);
 }
 

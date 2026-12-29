@@ -113,7 +113,7 @@ void direktaufstieg(const Veranstaltung &v, const Turnier &t, const Startbuchreg
         std::vector<Startbuchzeile *> offen;
         for (Startbuchzeile *z : hier) {
             const Starter *s = findeStarter(v, z->starterId);
-            if (s && hoechsteKlasse(regel, *s, t) > eigene) {
+            if (s && (hoechsteKlasse(regel, *s, t) > eigene || !startbuchsumme(v, t, z->starterId).aufgestiegenMit.empty())) {
                 z->aufstieg = Dreiwert::Nein;
                 z->hinweis = satz("Schon vor diesem Turnier aufgestiegen: Der Direktaufstieg geht auf den nächsten Platz über.");
             } else {
@@ -209,6 +209,8 @@ std::vector<Startbuchangabe> startbuchangaben(const Veranstaltung &v, const std:
             a->hinweis = satz("Startbuch vorlegen lassen und den Stand eintragen.");
         else if (a->startklasse != t.startklasse)
             a->hinweis = satz("Laut Startbuch %1-Klasse, gemeldet in %2: mit der Turnierleitung klären.", a->startklasse, t.startklasse);
+        else if (a->punkte < 0 || a->platzierungen < 0)
+            a->hinweis = satz("Punkte oder Platzierungen fehlen noch: Ohne sie lässt sich ein Aufstieg nicht feststellen.");
         else if (const Startbuchsumme x = startbuchsumme(v, t, starterId); !x.aufgestiegenMit.empty())
             a->hinweis = satz("Aufstieg heute mit „%1“ erreicht: gilt sofort, mit der Turnierleitung klären.", x.aufgestiegenMit);
         else if (!naechsteStartbuchklasse(*r, t.startklasse).empty() && startbuchGrenzeErreicht(*r, x.punkte, x.platzierungen) == Dreiwert::Ja)
@@ -222,6 +224,24 @@ void trageStartbuchEin(Starter &s, const Startbuchstand &b)
     std::erase_if(s.startbuch, [&](const Startbuchstand &x) { return x.turnierart == b.turnierart && x.startgruppe == b.startgruppe; });
     if (!b.startklasse.empty())
         s.startbuch.push_back(b);
+}
+
+bool mitStartbuchregel(const Veranstaltung &v, const Startbuchstand &b)
+{
+    return std::any_of(v.turniere.begin(), v.turniere.end(),
+                       [&](const Turnier &t) { return t.wettbewerbsart == b.turnierart && startbuchregel(v, t); });
+}
+
+bool startbuchUnveraendert(const Starter &s, const Startbuchstand &vorher, const Startbuchstand &neu)
+{
+    Startbuchstand ist; // kein Eintrag
+    for (const Startbuchstand &x : s.startbuch)
+        if (x.turnierart == neu.turnierart && x.startgruppe == neu.startgruppe)
+            ist = x;
+    const auto gleich = [](const Startbuchstand &a, const Startbuchstand &b) {
+        return a.startklasse == b.startklasse && (a.startklasse.empty() || (a.punkte == b.punkte && a.platzierungen == b.platzierungen));
+    };
+    return gleich(ist, vorher) || gleich(ist, neu);
 }
 
 const Startbuchstand *startbuchstand(const Starter &s, const Turnier &t)

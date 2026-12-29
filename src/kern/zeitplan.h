@@ -9,6 +9,7 @@
 // wirkt daher sofort und kann die Reihenfolge nicht verändern.
 #pragma once
 
+#include "kern/ablaufdefinition.h"
 #include "kern/modell.h"
 
 #include <optional>
@@ -40,6 +41,8 @@ struct Planrunde {
     int tanzdauer = 0;               // Sekunden Musik je Tanz laut Regeldatei (Phase::tanzdauerBis), 0 = keine Angabe
     int rundenIndex = -1;            // in Turnier::runden; -1 = noch nicht angelegt
     bool erwartet = false;           // gerechnet mit Turnier::erwartetePaare, noch nicht mit Meldungen
+    std::vector<Phase::Durchgang> durchgaenge; // Regeldatei, ohne die nur auf Wunsch getanzten
+    int gruppengroesse = 0;                    // daraus: höchstens so viele zugleich, 0 = keine Vorgabe
 };
 // Gezählt werden die Gemeldeten, nach dem Schritt Check-in die Anwesenden, ab
 // der ersten Runde die echten Runden. Sind noch keine zwei Paare gemeldet, gilt

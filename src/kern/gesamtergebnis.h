@@ -74,6 +74,7 @@ struct Rundenteilnahme {
     // Index der Runde, aus der das Feld kommt (nur für den Hinweis „gesetzt?“);
     // -1 = Runde davor.
     int feldAus = -1;
+    std::vector<int> feinrang;        // Redance am Schnitt: Rang bei gleichem Schlüssel, wie `startnummern`; leer = keiner
     std::vector<int> direktWeiter;    // Hoffnungsrunde: gehen an ihr vorbei in die nächste, dort nicht „gesetzt“
 };
 
