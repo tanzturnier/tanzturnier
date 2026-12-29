@@ -69,6 +69,8 @@ private slots:
         QCOMPARE(anzeigeBezeichnung(QStringLiteral("Hauptgruppe C Latein")), QStringLiteral("Adult C Latin"));
         QCOMPARE(anzeigeTanz("Slowfox"), QStringLiteral("Slow Foxtrot"));
         QCOMPARE(anzeigeTanz("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
+        QCOMPARE(anzeigeTanzspalte("Langsamer Walzer"), QStringLiteral("W"));
+        QCOMPARE(anzeigeTanzspalte("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
         QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("W"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("2. Zwischenrunde")), QStringLiteral("Intermediate round 2"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("Halbfinale")), QStringLiteral("Semi-final"));

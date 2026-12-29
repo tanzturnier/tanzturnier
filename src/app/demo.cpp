@@ -3073,7 +3073,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             z->trageEin(0, 1, 2);
             const bool amZettel = leiste->knopf(letzter)->property("zustand") == QLatin1String("fehlerhaft")
                                   && leiste->knopf(letzter)->toolTip().contains(QStringLiteral("doppelt"))
-                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + tanz
+                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + anzeigeTanzspalte(effektiveTaenze(t, r)[1])
+                                  && z->horizontalHeaderItem(1)->toolTip() == tanz
                                   && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
                                   && !a->zettelStand()->isVisibleTo(a); // steht einmal, in der Statuszeile
             const QString kasten = a->statusZeile()->text();
