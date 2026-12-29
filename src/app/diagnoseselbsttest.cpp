@@ -8,9 +8,11 @@
 #include "diagnoseanbindung.h"
 #include "digiseite.h"
 #include "hauptfenster.h"
+#include "lizenzdialog.h"
 #include "problemdialog.h"
 #include "turnierfenster.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
@@ -182,6 +184,19 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
         pruefe(texte.contains("„Verbindung prüfen …“"), QStringLiteral("Diagnose: Bedienung steht im Protokoll"));
         bild(d, "berichtsnummer");
         d->close();
+    }
+    {
+        // Über einem offenen Dialog muss der Bericht bedienbar sein, also vor ihm und modal.
+        LizenzDialog lizenz(&f);
+        lizenz.setWindowModality(Qt::ApplicationModal);
+        lizenz.show();
+        if (auto *melden = f.findChild<QAction *>(QStringLiteral("problemMelden")))
+            melden->trigger();
+        ProblemDialog *p = f.diagnose()->offenerDialog();
+        pruefe(p && p->isVisible() && p->parentWidget() == &lizenz && QApplication::activeModalWidget() == p,
+               QStringLiteral("Diagnose: „Problem melden“ geht auch bei offenem Dialog"));
+        if (p)
+            p->close();
     }
     f.schliesseTurnierfenster();
     f.schliesseDatei();

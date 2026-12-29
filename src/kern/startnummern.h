@@ -24,6 +24,8 @@ namespace tz {
 
 inline constexpr int kWdsfStartnummerVon = 10;
 inline constexpr int kWdsfStartnummerBis = 999;
+inline constexpr int kDreistelligVon = 100;
+inline constexpr int kDreistelligBis = 999;
 inline constexpr int kStartnummerMax = 99999;
 
 // Tag eines Turniers für die Nummern: sein Datum, ohne Datum der erste Tag der Veranstaltung.
@@ -104,7 +106,8 @@ struct Nummernvergabe {
 // und getrennt nach Nummernkreisen. Mit Veranstaltung::startnummernWdsfZuerst
 // (Einheitlich, JeTag) bekommen zuerst die Starter mit WDSF-Turnier die Nummern
 // 10 bis 999, alle übrigen des Kreises danach Nummern ab startnummernUebrigeAb.
-// Ein Kreis ohne WDSF-Turnier zählt ab 1. Wer anwesend vermerkt ist oder in einem
+// Ein Kreis ohne WDSF-Turnier zählt ab 1. Mit startnummernDreistellig beginnt die Zählung
+// (auch die der WDSF-Starter) bei 100, wenn dort für alle Platz bis 999 ist. Wer anwesend vermerkt ist oder in einem
 // Turnier mit angelegter Runde steht, behält seine Nummer. Widersprechen sich solche
 // Nummern (ein Starter hat zwei, oder zwei Starter derselben Art haben dieselbe),
 // wird nichts geändert und `fehler` nennt die Starter.
