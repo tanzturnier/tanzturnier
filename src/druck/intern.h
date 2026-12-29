@@ -180,6 +180,8 @@ Dokument ergebnisNachLtv(const Veranstaltung &v, int turnierIndex);
 // Formation, Gruppe: je Team, wer in welchen Runden getanzt hat (TSO G I 11.11, D 7.1.1); sonst leer
 QList<Abschnitt> eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t);
 Dokument wdsfTurnierbericht(const Veranstaltung &v, int turnierIndex); // immer englisch
+Dokument ajsAbweichungsliste(const Veranstaltung &v, int turnierIndex); // vertraulich, nur Chairperson
+Dokument platzabweichungsliste(const Veranstaltung &v, int turnierIndex); // ebenso
 Dokument offizielleDesTurniers(const Veranstaltung &v, int ti);
 Dokument wdsfPruefsummen(const Veranstaltung &v, int ti); // immer englisch
 // Unterschriften von Turnierleiter und Beisitzer (unterlagen.cpp): Linien nur bei

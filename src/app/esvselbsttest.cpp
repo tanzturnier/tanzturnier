@@ -656,6 +656,41 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                            && d.esvStand()->text().contains(QStringLiteral("2 im Einsatz, 1 Ersatz")),
                        QStringLiteral("Digitale Aufstellung: Vorschau zeigt Einsatz und Ersatz, ändert nichts und meldet nichts als gelesen"));
             }
+            {
+                // Alle nachsehen, auch ohne Kennzeichen der ESV: wer hat online aufgestellt, wer nicht; nichts gilt als gelesen
+                Veranstaltung o = w;
+                o.turniere[0].digitaleAufstellung = false;
+                o.turniere[0].ausEsv = true;
+                o.turniere[0].runden.resize(1);
+                for (const Meldung &m : o.turniere[0].meldungen)
+                    o.turniere[0].runden[0].startnummern.push_back(m.startnummer);
+                aufstellungsabrufe.clear();
+                AufstellungsDialog d(o, 1, 0);
+                const bool da = !d.esvKasten()->isHidden() && d.esvNachsehen()->isEnabled();
+                d.seheNach();
+                const bool fertig2 = warte([&] { return !d.laeuft(); });
+                const auto endet = [&](int zeile, const QString &text) { return d.teams()->item(zeile)->text().endsWith(text); };
+                pruefe(da && fertig2 && fragen == 0 && haken(d) == 0 && d.geaendert().empty()
+                           && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 "), QStringLiteral("61234/4712 3 "), QStringLiteral("61234/4713 3 ")}
+                           && endet(0, QStringLiteral("  online")) && endet(1, QStringLiteral("  bitte klären")) && endet(2, QStringLiteral("  nicht online"))
+                           && d.esvMeldung()->text().startsWith(QStringLiteral("Online aufgestellt: 1 von 3")) && d.esvMeldung()->text().contains(QStringLiteral("von Hand ankreuzen: Nr. 3")),
+                       QStringLiteral("Digitale Aufstellung: alle Teams nachsehen, auch ohne Kennzeichen, zeigt online, abgelehnt und nicht online"));
+                if (const QString bild = qEnvironmentVariable("TANZTURNIER_AUFSTELLUNG_BILD"); !bild.isEmpty())
+                    d.grab().save(bild);
+                // Übernehmen fragt danach nur noch die Teams, die online sind; die übrigen von Hand
+                aufstellungsabrufe.clear();
+                ja = true;
+                d.esvAlle()->click();
+                warte([&] { return !d.laeuft(); });
+                const bool nurOnline = fragen == 1 && aufstellungsabrufe == QStringList{QStringLiteral("61234/4711 3 ER")} && haken(d) == 2
+                                       && endet(0, QStringLiteral("  übernommen")) && !d.esvAlle()->isEnabled();
+                d.teams()->setCurrentRow(2);
+                d.kreuzeAlleAn();
+                pruefe(nurOnline && haken(d) == 3 && d.geaendert().size() == 2,
+                       QStringLiteral("Digitale Aufstellung: nach dem Nachsehen nur Online-Teams übernommen, die übrigen von Hand"));
+                ja = false;
+                fragen = 0;
+            }
             w.turniere[0].runden.resize(1);
             for (const Meldung &m : w.turniere[0].meldungen)
                 w.turniere[0].runden[0].startnummern.push_back(m.startnummer);
