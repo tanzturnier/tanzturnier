@@ -442,6 +442,36 @@ private:
     QHash<QString, EsvLizenztraeger> m_personen;
 };
 
+struct EsvZuordnung {
+    const EsvMeldung *meldung = nullptr;
+    int starterId = 0;
+    std::size_t turnier = 0; // Index in Veranstaltung::turniere
+};
+
+// Passen die Startnummern der ESV nur, wenn jedes Turnier für sich zählt? Dann hat ein Starter in
+// zwei Turnieren verschiedene Nummern, oder zwei Starter derselben Art haben in verschiedenen
+// Turnieren dieselbe. Doppelte Nummern innerhalb eines Turniers zählen hier nicht.
+bool zaehltJeTurnier(const Veranstaltung &v, const QList<EsvZuordnung> &meldungen)
+{
+    QHash<int, int> nummerVon; // Starter-ID → Nummer
+    QHash<std::pair<int, int>, EsvZuordnung> traeger; // Starterart, Nummer → erste Meldung damit
+    for (const EsvZuordnung &z : meldungen) {
+        const int nummer = z.meldung->startNr;
+        if (nummer <= 0)
+            continue;
+        if (nummerVon.value(z.starterId, nummer) != nummer)
+            return true;
+        nummerVon.insert(z.starterId, nummer);
+        const std::pair<int, int> schluessel{static_cast<int>(findeStarter(v, z.starterId)->art), nummer};
+        const auto it = traeger.constFind(schluessel);
+        if (it == traeger.constEnd())
+            traeger.insert(schluessel, z);
+        else if (it->starterId != z.starterId && it->turnier != z.turnier)
+            return true;
+    }
+    return false;
+}
+
 } // namespace
 
 Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &auswahl, EsvImportbericht *bericht)
@@ -576,6 +606,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     else if (daten.startliste.status == 1)
         b.hinweise << EsvVeranstaltungslader::tr("Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.");
 
+    QList<EsvZuordnung> meldungen;
     for (const EsvStarter &es : daten.startliste.starter) {
         // Meldungen mit Startsperre kommen gar nicht erst in die Startliste (Zertifizierungsanforderung 1.2.4).
         QList<const EsvMeldung *> hier;
@@ -604,22 +635,35 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         const Starter s = neu;
         v.starter.push_back(s);
         ++b.starter;
-        const QString name = QString::fromStdString(anzeigename(s));
-        for (const EsvMeldung *em : hier) {
-            Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex.value(em->turnierId))];
-            if (meldungVon(t, s.id))
-                continue;
-            Meldung &m = melde(v, t, s.id);
-            m.ausEsv = true;
-            m.meldedatum = ss(em->bestaetigt.toString(Qt::ISODate));
-            if (!em->meldung)
-                m.status = Meldestatus::Abgemeldet;
-            else
-                ++b.meldungen;
-            if (em->startNr > 0 && !setzeStartnummer(v, t, s.id, em->startNr))
-                b.hinweise << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.").arg(name).arg(em->startNr).arg(m.startnummer);
-        }
+        for (const EsvMeldung *em : hier)
+            meldungen << EsvZuordnung{em, s.id, static_cast<std::size_t>(turnierIndex.value(em->turnierId))};
     }
+    if (zaehltJeTurnier(v, meldungen)) {
+        v.startnummernModus = StartnummernModus::JeTurnier;
+        b.hinweise << EsvVeranstaltungslader::tr("Die ESV nummeriert jedes Turnier für sich. Die Startnummern sind so übernommen; dieselbe Nummer kann "
+                                                 "deshalb in mehreren Turnieren vorkommen.");
+    }
+    // Erst die Meldungen mit Nummer der ESV, damit keine selbst vergebene Nummer im Weg ist.
+    std::stable_partition(meldungen.begin(), meldungen.end(), [](const EsvZuordnung &z) { return z.meldung->startNr > 0; });
+    for (const EsvZuordnung &z : std::as_const(meldungen)) {
+        const EsvMeldung &em = *z.meldung;
+        Turnier &t = v.turniere[z.turnier];
+        if (meldungVon(t, z.starterId))
+            continue;
+        Meldung &m = melde(v, t, z.starterId);
+        m.ausEsv = true;
+        m.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+        if (!em.meldung)
+            m.status = Meldestatus::Abgemeldet;
+        else
+            ++b.meldungen;
+        if (em.startNr > 0 && !setzeStartnummer(v, t, z.starterId, em.startNr))
+            b.hinweise << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.")
+                              .arg(QString::fromStdString(anzeigename(*findeStarter(v, z.starterId)))).arg(em.startNr).arg(m.startnummer);
+    }
+    // Reihenfolge der Startliste wiederherstellen; die IDs steigen mit ihr.
+    for (Turnier &t : v.turniere)
+        std::stable_sort(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &x, const Meldung &y) { return x.starterId < y.starterId; });
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
     merkeLizenzen(v, daten);
     normalisiere(v);
