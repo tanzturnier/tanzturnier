@@ -1195,6 +1195,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     statusBar()->addPermanentWidget(m_webStatus);
 
     // Änderungen gesammelt an den Server weiterreichen.
+    m_server.digi().setzeBediener(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
     m_serverTakt = new QTimer(this);
     m_serverTakt->setSingleShot(true);
     m_serverTakt->setInterval(300);
@@ -2720,6 +2721,12 @@ bool Hauptfenster::speicherTaktLaeuft() const
     return m_speicherTakt->isActive();
 }
 
+// Wie die Vorgabe für „Name am Turnierrechner“ (digiseite.cpp).
+static QString anmeldename()
+{
+    return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
+}
+
 bool Hauptfenster::speichereJetzt(QString *meldung)
 {
     m_speicherTakt->stop();
@@ -2727,6 +2734,8 @@ bool Hauptfenster::speichereJetzt(QString *meldung)
         return false;
     if (m_veranstaltung.kennung.empty()) // Mehrplatz: alte Datei oder Import bekommt jetzt eine Kennung
         m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    // Sonst wäre eine eben gemachte Änderung nach dem Schließen ohne Namen im Protokoll.
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
     QString f;
     if (!speichere(m_veranstaltung, m_pfad, &f)) {
         meldeSpeicherfehler(f);
@@ -3681,6 +3690,8 @@ void Hauptfenster::merkeDruck(Liste liste, int turnier)
 {
     if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
         return;
+    if (!ausdruckZaehlt(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)]))
+        return;
     auto &a = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf;
     bool &merker = liste == Liste::Turnierbericht ? a.berichtErstellt : a.ergebnislisteErstellt;
     if ((liste != Liste::Turnierbericht && liste != Liste::Ergebnisliste) || merker)
@@ -3708,6 +3719,15 @@ void Hauptfenster::oeffneDesigner(LayoutArt art)
     m_kontext.geaendert();
 }
 
+std::shared_ptr<const DigiVergleichsdaten> Hauptfenster::digiVergleichsdaten(int turnier)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
+        return {};
+    // Eine eben getippte Änderung steht noch nicht im Protokoll (Takt des Servers).
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
+    return std::make_shared<const DigiVergleichsdaten>(m_server.digi().vergleichsdaten(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id));
+}
+
 void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
 {
     if (m_druckDialog)
@@ -3716,6 +3736,8 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
     if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
         sichereCodeschluessel();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
+    m_druckDialog->auswahl().setzeDigidaten([this](int t) { return digiVergleichsdaten(t); });
+    m_druckDialog->aktualisiere();
     m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
     machFrei(m_druckDialog);
@@ -3750,7 +3772,9 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
                                  10000);
         return false;
     }
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename()); // eigene Eingaben aus dem laufenden Takt
     *it = t;
+    m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     zeigeWieder(seitenwahl());
     abgleichen(); // offene Turnierfenster nachziehen
     bearbeitet();

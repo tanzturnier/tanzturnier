@@ -18,6 +18,8 @@ werden sie in `src/druck/zeichnen.cpp`.
   Seite. Die Kreuze je Tanz stehen in `individuelle-wertungen` und `wertungen`.
 - Wertungen der Runde: zuerst Paar × Wertungsrichter, danach die Aufstellung je
   Tanz.
+- Wertungsabweichungen (AJS und Endrunde): nur für die Chairperson, nicht aushängen
+  (`docs/wertungsabweichung.md`).
 - Unterschriftslinien nur bei papierhafter Durchführung (TSO D 7.2) und bei
   WDSF-Turnieren.
 
@@ -31,6 +33,15 @@ werden sie in `src/druck/zeichnen.cpp`.
   Spaltenlinien nur in Wertungstabellen, fein und grau.
 - Der Verein hat eine eigene Spalte, der Platz steht vorn. Lange Namen brechen
   in der Zelle um (höchstens drei Zeilen).
+
+## Abgleich der digitalen Wertung
+
+- A4 quer, je Turnier: oben die Übersicht aller Runden mit Zahl der verglichenen, abweichenden und nicht
+  verglichenen Bögen, darunter je Runde die Abweichungen (Wertungsrichter, Tanz, Startnummer, abgegeben,
+  gewertet, Zeitpunkt, Name, Begründung) und die Korrekturen am Gerät.
+- „Keine Abweichung“ steht nur für tatsächlich verglichene Bögen. Papier und fehlende Digi-Daten haben eigene Spalten.
+- Trägt oben den Vermerk „Vertraulich“. Nicht verfügbar, wenn im Turnier nichts digital abgegeben wurde.
+- Inhalt und Datenquelle: `digitale-wertung.md`, „Abgleich der digitalen Wertung“.
 
 ## Wertungsrichterzettel
 

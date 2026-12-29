@@ -11,6 +11,7 @@
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/punktzettel.h"
+#include "digilisten.h"
 #include "intern.h"
 #include "kern/verfahren.h"
 
@@ -1699,6 +1700,10 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::AjsErgebnis, QStringLiteral("ajs-ergebnis"), QStringLiteral("Ergebnisliste AJS"), Ebene::Turnier, true},
         {Liste::AjsEinzelwertungen, QStringLiteral("ajs-einzelwertungen"), QStringLiteral("Einzelwertungen AJS"),
          Ebene::Turnier, true},
+        {Liste::AjsAbweichungen, QStringLiteral("ajs-abweichungen"), QStringLiteral("Wertungsabweichungen AJS (vertraulich)"),
+         Ebene::Turnier, true},
+        {Liste::Platzabweichungen, QStringLiteral("platzabweichungen"), QStringLiteral("Wertungsabweichungen Endrunde (vertraulich)"),
+         Ebene::Turnier, true},
         {Liste::CheckinCodes, QStringLiteral("checkin-codes"), QStringLiteral("Check-in-Liste mit Codes"),
          Ebene::Veranstaltung, false},
         {Liste::Siegerehrungsliste, QStringLiteral("siegerehrung"), QStringLiteral("Siegerehrungsliste"),
@@ -1725,6 +1730,7 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::WdsfPruefsummen, QStringLiteral("wdsf-pruefsummen"), QStringLiteral("WDSF-Prüfsummen"), Ebene::Turnier, false},
         {Liste::ErrechneteKombinationen, QStringLiteral("errechnete-kombination"), QStringLiteral("Errechnete Kombination"),
          Ebene::Veranstaltung, false},
+        {Liste::DigiAbgleich, QStringLiteral("digi-abgleich"), QStringLiteral("Abgleich der digitalen Wertung"), Ebene::Turnier, true},
     };
     return k;
 }
@@ -2218,6 +2224,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::WdsfTurnierbericht: d = wdsfTurnierbericht(v, a.turnierIndex); break;
     case Liste::OffizielleDesTurniers: d = offizielleDesTurniers(v, a.turnierIndex); break;
     case Liste::WdsfPruefsummen: d = wdsfPruefsummen(v, a.turnierIndex); break;
+    case Liste::DigiAbgleich: d = digiAbgleich(v, a.turnierIndex, a.digi.get()); break;
     case Liste::AuslosungGruppen: d = auslosungGruppen(v, a); break;
     case Liste::AuslosungPaare: d = auslosungPaare(v, a); break;
     case Liste::QualifiziertePaare: d = qualifiziertePaare(v, a); break;
@@ -2257,6 +2264,8 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::AjsZettel: d = ajsZettel(v, a); break;
     case Liste::AjsErgebnis: d = ajsErgebnis(v, a); break;
     case Liste::AjsEinzelwertungen: d = ajsEinzelwertungen(v, a); break;
+    case Liste::AjsAbweichungen: d = ajsAbweichungsliste(v, a.turnierIndex); break;
+    case Liste::Platzabweichungen: d = platzabweichungsliste(v, a.turnierIndex); break;
     case Liste::CheckinCodes:
         d = checkinListeMitCodes(v, a.turnierIndex >= 0 && a.turnierIndex < static_cast<int>(v.turniere.size())
                                         ? v.turniere[static_cast<std::size_t>(a.turnierIndex)].datum.substr(0, 10)
