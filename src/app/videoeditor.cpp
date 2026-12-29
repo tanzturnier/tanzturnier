@@ -1,7 +1,9 @@
 // Editor für Videovorlagen (siehe videoeditor.h).
 #include "videoeditor.h"
 
+#include "grafikordnerdialog.h"
 #include "systemmeldung.h"
+#include "videosaetze.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -532,7 +534,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     m_z.vorlagen = vorlagen;
     m_z.bild = m_bild;
     m_z.kennung = gewaehlt;
-    if (std::none_of(vorlagen.begin(), vorlagen.end(), [&gewaehlt](const Videovorlage &v) { return v.kennung == gewaehlt; }))
+    if (!gezeigt())
         m_z.kennung.clear();
     m_anfang = m_z;
     m_verlauf = new QUndoStack(this);
@@ -775,7 +777,15 @@ void VideoEditor::baueLinks(QWidget *w)
     vk->addWidget(laden, 2, 0);
     vk->addWidget(speichern, 2, 1);
     l->addLayout(vk);
-    m_nurEigene << kopie << name << weg << speichern;
+    auto *ordner = knopf(tr("Grafiken aus Ordner …"), tr("Fertige PNG-Grafiken eines Ordners als neue Vorlage einlesen"));
+    connect(ordner, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getExistingDirectory(this, tr("Ordner mit Grafiken wählen"), vorlagenOrdner());
+        if (!pfad.isEmpty())
+            leseOrdner(pfad);
+    });
+    vk->addWidget(ordner, 3, 0, 1, 2);
+    m_kopie = kopie;
+    m_nurEigene << name << weg << speichern;
 
     auto *bTitel = new QLabel(tr("&Einblendungen"));
     m_bilderliste = new QListWidget;
@@ -1474,6 +1484,13 @@ const Videovorlage *VideoEditor::aktuell() const
     return nullptr;
 }
 
+const Videovorlage *VideoEditor::gezeigt() const
+{
+    if (const Videovorlage *v = aktuell())
+        return v;
+    return videosatz(m_z.kennung).get(); // bleibt bis zum Programmende geladen
+}
+
 const Vorlagenlayout *VideoEditor::layout() const
 {
     const Videovorlage *v = aktuell();
@@ -1575,6 +1592,13 @@ void VideoEditor::fuelleVorlagen()
     auto *aus = new QListWidgetItem(tr("Auslieferungszustand"));
     aus->setData(Qt::UserRole, QString());
     m_vorlagenliste->addItem(aus);
+    for (const Videosatz &s : videosaetze()) {
+        auto *i = new QListWidgetItem(tr("%1 (mitgeliefert)").arg(s.name));
+        i->setData(Qt::UserRole, s.kennung);
+        m_vorlagenliste->addItem(i);
+        if (s.kennung == m_z.kennung)
+            m_vorlagenliste->setCurrentItem(i);
+    }
     for (const Videovorlage &v : m_z.vorlagen) {
         auto *i = new QListWidgetItem(v.name.isEmpty() ? tr("Ohne Namen") : v.name);
         i->setData(Qt::UserRole, v.kennung);
@@ -1582,13 +1606,13 @@ void VideoEditor::fuelleVorlagen()
         if (v.kennung == m_z.kennung)
             m_vorlagenliste->setCurrentItem(i);
     }
-    if (!aktuell())
+    if (!gezeigt())
         m_vorlagenliste->setCurrentRow(0);
 }
 
 void VideoEditor::fuelleEinblendungen()
 {
-    const Videovorlage *v = aktuell();
+    const Videovorlage *v = gezeigt();
     for (int i = 0; i < m_bilderliste->count(); ++i) {
         QListWidgetItem *e = m_bilderliste->item(i);
         const auto b = static_cast<Videobild>(e->data(Qt::UserRole).toInt());
@@ -1637,6 +1661,8 @@ void VideoEditor::ladeEigenschaften()
     const Vorlagenelement *e = l && m_z.auswahl >= 0 && m_z.auswahl < l->elemente.size() ? &l->elemente.at(m_z.auswahl) : nullptr;
     for (QWidget *w : m_nurEigene)
         w->setEnabled(v != nullptr);
+    m_kopie->setEnabled(gezeigt() != nullptr);
+    const bool satz = !v && gezeigt();
     for (QWidget *w : m_nurLayout)
         w->setEnabled(l != nullptr);
     for (QWidget *w : m_nurElement)
@@ -1659,12 +1685,13 @@ void VideoEditor::ladeEigenschaften()
                 m_layoutquelle->addItem(einblendungsname(b), it.key());
         }
     m_quellkasten->setVisible(m_layoutquelle->count() > 0);
-    m_layoutstand->setText(!v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
+    const QString fest = satz ? tr("Ein mitgelieferter Satz lässt sich nicht ändern. „Kopieren“ legt eine eigene Vorlage daraus an.") : QString();
+    m_layoutstand->setText(satz ? fest : !v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
                            : l ? tr("„%1“ ist in dieser Vorlage angepasst.").arg(einblendungsname(m_bild))
                                : tr("„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.").arg(einblendungsname(m_bild)));
     const bool mehrere = !m_z.mit.isEmpty();
     m_keinElement->setVisible(!e || mehrere || e->art == Elementart::Baustein);
-    m_keinElement->setText(!v ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
+    m_keinElement->setText(satz ? fest : !v ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
                            : mehrere ? tr("%n Teile sind gemeinsam gewählt. Im Bild lassen sie sich zusammen verschieben und in der Größe ändern, "
                                           "im Reiter „Bewegung“ zusammen bewegen.\n\nUm Text, Farbe oder Schrift eines Teils zu ändern, "
                                           "klicken Sie dieses Teil im Bild noch einmal an oder wählen es links in der Liste.", nullptr, static_cast<int>(m_z.mit.size()) + 1)
@@ -1837,7 +1864,7 @@ void VideoEditor::zeigeVorlage(const QString &kennung)
     if (kennung == m_z.kennung)
         return;
     m_z.kennung = kennung;
-    if (!aktuell())
+    if (!gezeigt())
         m_z.kennung.clear();
     m_z.auswahl = -1;
     zustandGeaendert();
@@ -1870,10 +1897,10 @@ void VideoEditor::neueVorlage(const QString &name)
 
 void VideoEditor::kopiereVorlage()
 {
-    if (!aktuell())
+    if (!gezeigt())
         return;
     aendere(tr("Vorlage kopieren"), [this](Zustand &z) {
-        Videovorlage v = *aktuell();
+        Videovorlage v = *gezeigt();
         v.kennung = neueVorlagenkennung();
         v.name = eindeutigerName(tr("%1 (Kopie)").arg(v.name));
         z.vorlagen << v;
@@ -1907,15 +1934,43 @@ bool VideoEditor::ladeDatei(const QString &pfad, QString *fehler)
     Videovorlage v;
     if (!ladeVideovorlage(pfad, v, fehler))
         return false;
+    nimmVorlageAuf(v, tr("Geladene Vorlage"));
+    return true;
+}
+
+void VideoEditor::nimmVorlageAuf(Videovorlage v, const QString &ersatzname)
+{
     meldeVorlageAn(v);
-    aendere(tr("Vorlage laden"), [this, &v](Zustand &z) {
-        v.kennung = neueVorlagenkennung();
-        v.name = eindeutigerName(v.name.isEmpty() ? tr("Geladene Vorlage") : v.name);
+    v.kennung = neueVorlagenkennung();
+    v.name = eindeutigerName(v.name.isEmpty() ? ersatzname : v.name);
+    aendere(tr("Vorlage laden"), [&v](Zustand &z) {
         z.vorlagen << v;
         z.kennung = v.kennung;
         z.auswahl = -1;
     });
-    return true;
+}
+
+void VideoEditor::leseOrdner(const QString &ordner)
+{
+    Grafikordnerdialog d(ordner, this);
+    if (d.leer()) {
+        Systemmeldung::warning(this, tr("Grafiken aus Ordner"), tr("In diesem Ordner liegen keine PNG- oder JPEG-Bilder."));
+        return;
+    }
+    if (d.exec() != QDialog::Accepted)
+        return;
+    Videovorlage v;
+    QString fehler;
+    QStringList uebernommen;
+    if (!d.baue(v, &uebernommen, &fehler)) {
+        Systemmeldung::warning(this, tr("Grafiken aus Ordner"), fehler);
+        return;
+    }
+    nimmVorlageAuf(v, QFileInfo(ordner).fileName());
+    if (!uebernommen.isEmpty()) {
+        m_meldung = tr("Im Ordner fehlen: %1. Dort steht noch das Bild des mitgelieferten Satzes.").arg(uebernommen.join(QStringLiteral(", ")));
+        m_hinweis->setText(hinweise());
+    }
 }
 
 bool VideoEditor::speichereDatei(const QString &pfad, QString *fehler) const
@@ -2523,7 +2578,11 @@ void VideoEditor::ladeAnleitung()
     const Vorlagenlayout *l = layout();
     QString text, knopf;
     m_anleitungTut = nullptr;
-    if (!aktuell()) {
+    if (!aktuell() && gezeigt()) {
+        text = tr("Das ist ein mitgelieferter Satz; er bleibt, wie er ist. Zum Ändern legen Sie eine eigene Kopie an.");
+        knopf = tr("Kopieren");
+        m_anleitungTut = [this] { kopiereVorlage(); };
+    } else if (!aktuell()) {
         text = tr("Das ist das mitgelieferte Aussehen; es bleibt immer erhalten. Für ein eigenes legen Sie eine Vorlage an, die genauso beginnt.");
         knopf = tr("Neue Vorlage …");
         m_anleitungTut = [this] { legeVorlageAn(); };
@@ -2811,7 +2870,7 @@ Videoszene VideoEditor::szene() const
 {
     if (m_zeigerAlt) {
         m_zeigerAlt = false;
-        const Videovorlage *v = aktuell();
+        const Videovorlage *v = gezeigt();
         if (!v) {
             m_zeiger.reset();
         } else if (!m_zeiger || !(*m_zeiger == *v)) {

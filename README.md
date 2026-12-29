@@ -103,4 +103,4 @@ Eine Lizenz braucht nur, wer Daten an einen Verband sendet: an die ESV (Modul DT
 
 Unterstützung gibt es für Inhaber einer gültigen Lizenz. Lizenzen und Unterstützung: Johannes Rudolph, johannes.rudolph@gmx.com.
 
-Fremde Bestandteile und ihre Lizenzen zeigt das Programm unter „Hilfe → Lizenzen Dritter …“, jedes Paket enthält sie im Ordner `Lizenzen`. Übersicht und Pflege: `docs/lizenzen-dritter.md`.
+Die Grafiken von DTV und WDSF in `src/app/assets/videosaetze` gehören den Verbänden und stehen nicht unter der EUPL. Fremde Bestandteile und ihre Lizenzen zeigt das Programm unter „Hilfe → Lizenzen Dritter …“, jedes Paket enthält sie im Ordner `Lizenzen`. Übersicht und Pflege: `docs/lizenzen-dritter.md`.

@@ -351,6 +351,18 @@ private slots:
         QCOMPARE(w.videovorlagen[0].kennung, std::string("abc"));
         QCOMPARE(w.videovorlagen[0].name, std::string("Vereinsfarben"));
         QCOMPARE(w.videovorlage, std::string("abc"));
+        // Mitgelieferter Satz: nur die Kennung; je Turnier eine eigene Vorlage (additiv 2026-12-29).
+        Veranstaltung satz;
+        satz.videovorlage = "satz:dtv";
+        satz.turniere.resize(2);
+        satz.turniere[1].videovorlage = "satz:wdsf-pd";
+        const QJsonObject kurz = nachJson(satz);
+        QVERIFY(!kurz.value("turniere").toArray().at(0).toObject().contains("videovorlage"));
+        Veranstaltung gelesen;
+        QVERIFY(ausJson(kurz, gelesen));
+        QCOMPARE(gelesen.videovorlage, std::string("satz:dtv"));
+        QVERIFY(gelesen.turniere[0].videovorlage.empty());
+        QCOMPARE(gelesen.turniere[1].videovorlage, std::string("satz:wdsf-pd"));
         QCOMPARE(QJsonDocument(nachJson(w)), QJsonDocument(json));
 
         QJsonObject ohne = json;

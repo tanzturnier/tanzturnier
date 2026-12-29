@@ -1782,12 +1782,19 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
                 if (setzeVideovorlagen(m_veranstaltung, vorlagen, gewaehlt))
                     m_kontext.geaendert();
             };
+        if (!nurAnsicht())
+            m_video->speichereTurniervorlage = [this](int turnier, const QString &gewaehlt) {
+                std::string &alt = m_veranstaltung.turniere.at(static_cast<std::size_t>(turnier)).videovorlage;
+                if (alt == gewaehlt.toStdString())
+                    return;
+                alt = gewaehlt.toStdString();
+                m_kontext.geaendert();
+            };
         // So groß wie möglich: Vorschau und Sendebild bekommen den ganzen Zuwachs.
         const QSize platz = screen()->availableSize();
         m_video->resize(m_video->sizeHint().expandedTo(QSize(1680, 980)).boundedTo(platz * 9 / 10));
-    } else {
-        m_video->aktualisiere();
     }
+    m_video->aktualisiere(); // auch neu: Die Turniervorlage ist erst mit den Rückrufen oben wählbar.
     if (turnier >= 0)
         m_video->setzeTurnier(turnier);
     holeNachVorn(m_video);
