@@ -135,6 +135,7 @@ public:
 private:
     void fuelle();
     void nachmeldenFreigeben();
+    void zeigeSonderart();
     void fuelleStartbuch();
     int nachmeldeTurnier() const; // Index des ersten nachgemeldeten Turniers mit Erlaubnis der ESV, -1 = keins
     void gleicheMitEsvAb();

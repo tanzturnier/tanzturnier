@@ -2492,7 +2492,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     const bool ajs = r && istAjsRunde(*r);
     const bool wertung = s == Ablaufschritt::Wertung && r && !ajs; // bei absoluter Wertung im Dialog der Erfassung
     const bool vorStart = t->runden.empty() && !fuehrendesTurnier(*m_k.v, *t);
-    m_kombiOeffnen->setVisible(s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
+    m_kombiOeffnen->setVisible(verbandDesTurniers(*t) != Verband::TAF && s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
     m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
@@ -2844,7 +2844,8 @@ void AblaufSeite::fuelleUnterlagen()
         }
         if (std::any_of(t->runden.begin(), t->runden.end(), [](const Runde &x) { return !istAjsRunde(x); }))
             liste(Liste::IndividuelleWertungen);
-        liste(Liste::ErgebnisNachLtv);
+        if (verbandDesTurniers(*t) != Verband::TAF)
+            liste(Liste::ErgebnisNachLtv);
         liste(Liste::Qualifikationsuebersicht);
         liste(Liste::Deckblatt);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
@@ -3179,7 +3180,7 @@ void AblaufSeite::fuelleKombination()
     } else {
         m_kombiPartner->addItem(tr("– kein anderes Turnier –"), 0);
         for (const Turnier &o : v.turniere) {
-            if (o.id == t->id || !gemeinsamTanzbar(o, *t) || o.kombination.gesetzt())
+            if (o.id == t->id || !gemeinsamTanzbar(o, *t) || o.kombination.gesetzt() || verbandDesTurniers(o) == Verband::TAF)
                 continue;
             if (const Turnier *x = fuehrendesTurnier(v, o); x && x->id != t->id)
                 continue;

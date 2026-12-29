@@ -17,6 +17,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <map>
 #include <vector>
 
 class QCheckBox;
@@ -297,6 +298,7 @@ public:
     // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
     QLineEdit *startgeldFeld() const { return m_startgeld; }
     QLineEdit *turnierNummer() const { return m_nummer; }
+    void setzeVerbandsfrage(std::function<bool(const QString &)> f) { m_verbandsfrage = std::move(f); } // für Tests, statt des Dialogs
     QComboBox *verbandWahl() const { return m_verband; } // Daten: false = DTV/WDSF, true = TAF
     QComboBox *wettbewerbsartWahl() const { return m_wettbewerbsart; }
     QComboBox *beisitzerWahl() const { return m_beisitzer; }
@@ -326,6 +328,8 @@ private:
     const Regelwerk *regelwerk() const; // zur Auswahl: das des TAF, sonst das des DTV
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();
+    std::map<std::string, Turnier> m_vorWechsel; // Stand vor dem Umstellen auf den TAF, für den Weg zurück
+    std::function<bool(const QString &)> m_verbandsfrage;
     void zeigeVerband();
 
     QLabel *m_kopf;

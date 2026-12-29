@@ -173,6 +173,8 @@ std::shared_ptr<const Videovorlage> videosatz(const QString &kennung)
 
 QString vorgeschlagenerVideosatz(const Turnier &t)
 {
+    if (verbandDesTurniers(t) == Verband::TAF)
+        return {}; // kein mitgelieferter Satz passt
     if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return QStringLiteral("satz:dtv");
     const std::string &f = t.turnierform;

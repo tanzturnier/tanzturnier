@@ -1511,6 +1511,7 @@ void Hauptfenster::bearbeitet()
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Sicherung bei Auslosung, Zettel, Rundenende …
         sicherung->aenderung();
     aktualisiereTitel();
+    zeigeLizenzhinweis(); // der Verband eines Turniers kann gewechselt haben
     for (const auto &f : m_server.digi().freigaben()) {
         const auto &ts = m_veranstaltung.turniere;
         const auto t = std::ranges::find(ts, f.turnierId, &Turnier::id);
@@ -2203,6 +2204,7 @@ void Hauptfenster::neuesTurnier()
     }
     const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
     m_veranstaltung.turniere.push_back(vorlageTurnier(m_veranstaltung, &m_regelwerk));
+    uebernimmVerband(m_veranstaltung, m_veranstaltung.turniere.back());
     m_kontext.struktur(static_cast<int>(m_veranstaltung.turniere.size()) - 1);
 }
 
@@ -3477,6 +3479,14 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     }
 }
 
+bool Hauptfenster::tafTurnierGewaehlt(int index)
+{
+    if (verbandDesTurniers(m_veranstaltung.turniere[static_cast<std::size_t>(index)]) != Verband::TAF)
+        return false;
+    Systemmeldung::information(this, tr("TAF-Turnier"), tr("Mit der WDSF werden für TAF-Turniere keine Daten ausgetauscht."));
+    return true;
+}
+
 void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
 {
     if (zeigtAuswahl() || m_nurAnsicht)
@@ -3487,6 +3497,8 @@ void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
                                    tr("Bitte zuerst links das Turnier wählen, in das die Daten der WDSF übernommen werden sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     const int turnierId = m_veranstaltung.turniere[index].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
@@ -3558,6 +3570,8 @@ void Hauptfenster::wdsfOffizielleHochladen()
         Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     const int turnierId = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
@@ -3594,6 +3608,8 @@ void Hauptfenster::wdsfHochladen()
         Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
         if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)

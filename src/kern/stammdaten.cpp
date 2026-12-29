@@ -616,13 +616,13 @@ void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w)
         belegeTaenzeVor(t, w);
 }
 
-std::string verbandswechselHindernis(const Turnier &t)
+std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t)
 {
     if (!t.runden.empty())
         return satz("Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.");
     if (t.ausEsv)
         return satz("Das Turnier kommt aus der ESV des DTV; der Verband steht fest.");
-    if (t.kombination.gesetzt())
+    if (t.kombination.gesetzt() || fuehrendesTurnier(v, t))
         return satz("Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.");
     return {};
 }
@@ -631,14 +631,10 @@ bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)
 {
     if (taf == (verbandDesTurniers(t) == Verband::TAF))
         return true;
-    if (!verbandswechselHindernis(t).empty())
+    if (!verbandswechselHindernis(v, t).empty())
         return false;
     if (taf) {
-        std::string kennung = fassungDerVeranstaltung(v, Verband::TAF);
-        if (kennung.empty()) // nur eigene Fassungen geladen: die jüngste
-            for (const Regelfassung &f : regelfassungen())
-                if (f.verband == Verband::TAF)
-                    kennung = f.kennung;
+        const std::string kennung = fassungDerVeranstaltung(v, Verband::TAF);
         if (kennung.empty())
             return false;
         v.regelwerk.taf = kennung;
@@ -654,6 +650,15 @@ bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)
         t.wettbewerbsart = r.wettbewerbsarten.front().name;
     passeAnWettbewerbsart(t, *r.wettbewerbsart(t.wettbewerbsart));
     return true;
+}
+
+void uebernimmVerband(Veranstaltung &v, Turnier &neu)
+{
+    const bool alleTaf = v.turniere.size() > 1 && std::all_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) {
+        return &t == &neu || verbandDesTurniers(t) == Verband::TAF;
+    });
+    if (alleTaf)
+        wechsleVerband(v, neu, true);
 }
 
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)

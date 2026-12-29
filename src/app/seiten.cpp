@@ -1484,7 +1484,7 @@ void TurnierSeite::zeigeVerband()
     const bool taf = verbandDesTurniers(*t) == Verband::TAF;
     const auto fassungen = regelfassungen();
     const bool geladen = std::any_of(fassungen.begin(), fassungen.end(), [](const Regelfassung &f) { return f.verband == Verband::TAF; });
-    const std::string hindernis = verbandswechselHindernis(*t);
+    const std::string hindernis = verbandswechselHindernis(*m_k.v, *t);
     {
         const QSignalBlocker b(m_verband);
         m_verband->setCurrentIndex(m_verband->findData(taf));
@@ -1519,11 +1519,62 @@ void TurnierSeite::verbandGewaehlt()
     const bool taf = m_verband->currentData().toBool();
     if (taf == (verbandDesTurniers(*t) == Verband::TAF))
         return;
+    // Erst an einer Kopie: Was es beim anderen Verband nicht gibt, ginge sonst wortlos verloren.
+    Veranstaltung probe;
+    probe.datumVon = m_k.v->datumVon;
+    probe.regelwerk = m_k.v->regelwerk;
+    probe.funktionaere = m_k.v->funktionaere;
+    probe.turniere.push_back(*t);
+    const Turnier vorher = *t;
+    const std::string schluessel = m_k.v->kennung + '|' + std::to_string(t->id) + '|' + t->datum + '|' + t->titel;
+    const auto gemerkt = m_vorWechsel.find(schluessel);
+    const bool zurueck = !taf && gemerkt != m_vorWechsel.end();
+    if (!zurueck && wechsleVerband(probe, probe.turniere.front(), taf)) {
+        const Turnier &n = probe.turniere.front();
+        QStringList verlust;
+        const auto feld = [&](const QString &name, const std::string &a, const std::string &b) {
+            if (a != b && !a.empty())
+                verlust << tr("%1: %2 → %3").arg(name, qs(a), b.empty() ? tr("leer") : qs(b));
+        };
+        feld(tr("Wettbewerbsart"), t->wettbewerbsart, n.wettbewerbsart);
+        feld(tr("Turnierform"), t->turnierform, n.turnierform);
+        feld(tr("Startgruppe"), t->startgruppe, n.startgruppe);
+        feld(tr("Startklasse"), t->startklasse, n.startklasse);
+        feld(tr("Turnierart"), t->turnierart, n.turnierart);
+        if (t->rollen.beisitzerIds.size() != n.rollen.beisitzerIds.size())
+            verlust << tr("Beisitzer: entfällt");
+        const Turnier leer = vorlageTurnier(*m_k.v, m_k.regelwerk);
+        const bool unbearbeitet = taf && t->meldungen.empty() && t->rollen.beisitzerIds.empty() && t->wettbewerbsart == leer.wettbewerbsart
+                                  && t->turnierform == leer.turnierform && t->startgruppe == leer.startgruppe
+                                  && t->startklasse == leer.startklasse && t->turnierart == leer.turnierart;
+        if (!verlust.isEmpty() && !unbearbeitet) {
+            const QString text = (taf ? tr("Das Turnier auf TAF umstellen? Diese Angaben ändern sich:") : tr("Das Turnier auf DTV umstellen? Diese Angaben ändern sich:"))
+                                 + QStringLiteral("\n\n") + verlust.join(u'\n');
+            if (!(m_verbandsfrage ? m_verbandsfrage(text) : Systemmeldung::bestaetige(this, tr("Verband"), text, tr("Umstellen")))) {
+                zeigeVerband();
+                return;
+            }
+        }
+    }
     if (!wechsleVerband(*m_k.v, *t, taf)) {
-        const std::string grund = verbandswechselHindernis(*t);
+        const std::string grund = verbandswechselHindernis(*m_k.v, *t);
         Systemmeldung::information(this, tr("Verband"), grund.empty() ? tr("Es ist kein Regelwerk des TAF geladen.") : kernText(grund));
         zeigeVerband();
         return;
+    }
+    if (taf) {
+        m_vorWechsel[schluessel] = vorher;
+    } else if (zurueck) { // Fehlgriff: alles wieder wie vor dem Umstellen
+        const Turnier &a = gemerkt->second;
+        t->wettbewerbsart = a.wettbewerbsart;
+        t->turnierform = a.turnierform;
+        t->startgruppe = a.startgruppe;
+        t->startklasse = a.startklasse;
+        t->turnierart = a.turnierart;
+        t->taenze = a.taenze;
+        t->rollen.beisitzerIds = a.rollen.beisitzerIds;
+        std::erase_if(t->rollen.beisitzerIds, [&](int id) { return !findeFunktionaer(*m_k.v, id); }); // inzwischen gelöscht
+        m_vorWechsel.erase(gemerkt);
     }
     zeige(m_turnier);
     m_k.geaendert();

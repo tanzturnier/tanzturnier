@@ -255,6 +255,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
         m_sonderart->addItem(sonderstartName(art), static_cast<int>(art));
     m_sonderart->setToolTip(tr("Mittanzende Sieger und Aufsteiger sind als solche zu vermerken (TSO F I 6.6, C 16.3.4)"));
     nachZeile->addWidget(m_sonderart);
+    connect(m_nachTurnier, &QComboBox::currentIndexChanged, this, &PaarCheckinDialog::zeigeSonderart);
     nachZeile->addWidget(nach);
     m_kopien = new QSpinBox(this);
     m_kopien->setRange(1, 9);
@@ -418,6 +419,17 @@ void PaarCheckinDialog::nachmeldenFreigeben()
         w->setToolTip(grund);
     }
     m_sonderart->setEnabled(erlaubt);
+    zeigeSonderart();
+}
+
+// Mittanzende Sieger und Aufsteiger gibt es nur nach der TSO.
+void PaarCheckinDialog::zeigeSonderart()
+{
+    const int i = m_nachTurnier->currentIndex() < 0 ? -1 : m_nachTurnier->currentData().toInt();
+    const bool taf = i >= 0 && verbandDesTurniers(m_entwurf.turniere[static_cast<size_t>(i)]) == Verband::TAF;
+    if (taf)
+        m_sonderart->setCurrentIndex(0);
+    m_sonderart->setVisible(!taf);
 }
 
 void PaarCheckinDialog::setzeHinweis(const QString &text) { m_meldung->setText(text); }

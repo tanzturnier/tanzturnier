@@ -17857,6 +17857,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Baue die Seiten der Veranstaltung auf …</source>
         <translation>Building the pages of the event …</translation>
     </message>
+    <message>
+        <source>TAF-Turnier</source>
+        <translation>TAF competition</translation>
+    </message>
+    <message>
+        <source>Mit der WDSF werden für TAF-Turniere keine Daten ausgetauscht.</source>
+        <translation>No data is exchanged with the WDSF for TAF competitions.</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -25102,6 +25110,30 @@ Reason for the competition report:</translation>
     <message>
         <source>Es ist kein Regelwerk des TAF geladen.</source>
         <translation>No TAF rules file is loaded.</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1: %2 → %3</translation>
+    </message>
+    <message>
+        <source>leer</source>
+        <translation>empty</translation>
+    </message>
+    <message>
+        <source>Beisitzer: entfällt</source>
+        <translation>Assessor: removed</translation>
+    </message>
+    <message>
+        <source>Das Turnier auf TAF umstellen? Diese Angaben ändern sich:</source>
+        <translation>Change the competition to TAF? These entries will change:</translation>
+    </message>
+    <message>
+        <source>Das Turnier auf DTV umstellen? Diese Angaben ändern sich:</source>
+        <translation>Change the competition to DTV? These entries will change:</translation>
+    </message>
+    <message>
+        <source>Umstellen</source>
+        <translation>Change</translation>
     </message>
 </context>
 <context>

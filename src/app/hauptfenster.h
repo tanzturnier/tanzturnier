@@ -257,6 +257,7 @@ public:
     void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
     void wdsfOffizielleHochladen(); // Wertungsgericht, Chairperson, Protokoll und Musik des gewählten Turniers zur WDSF
     void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau, Bestätigung und Programmlizenz
+    bool tafTurnierGewaehlt(int index); // sagt es auch: kein Austausch mit der WDSF
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
     void zeigeLizenz();         // Hilfe → Programmlizenz …

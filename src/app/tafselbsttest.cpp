@@ -92,6 +92,9 @@ void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(
     QApplication::processEvents();
     TurnierSeite *s = f.turnierSeite();
     QComboBox *wahl = s->verbandWahl();
+    QString gefragt;
+    bool antwort = true;
+    s->setzeVerbandsfrage([&](const QString &x) { gefragt = x; return antwort; });
     pruefe(wahl->isEnabled() && !wahl->currentData().toBool() && !f.veranstaltungSeite()->tafWahl()->isEnabled(),
            QStringLiteral("TAF: Verband wählbar, Vorgabe DTV oder WDSF, keine TAF-Fassung ohne TAF-Turnier"));
     const auto waehle = [&](bool taf) {
@@ -105,6 +108,27 @@ void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(
                && turnier().taenze == std::vector<std::string>{"Slow", "Quick"},
            QStringLiteral("TAF: Turnierseite zeigt Disziplin und Tänze der Regeldatei, keinen Beisitzer"));
     bild(f, QStringLiteral("1-turnierseite"));
+    // Fehlgriff und zurück: Alle Angaben stehen wieder da.
+    waehle(false);
+    turnier().turnierform = "WDSF Open";
+    turnier().startgruppe = "Adult";
+    turnier().rollen.beisitzerIds = {1};
+    antwort = false;
+    waehle(true);
+    pruefe(verbandDesTurniers(turnier()) == Verband::WDSF && turnier().startgruppe == "Adult" && !wahl->currentData().toBool()
+               && gefragt.contains(QStringLiteral("WDSF Open → DM")) && gefragt.contains(QStringLiteral("Beisitzer")),
+           QStringLiteral("TAF: Rückfrage nennt den Verlust, Abbrechen ändert nichts (%1)").arg(gefragt));
+    antwort = true;
+    waehle(true);
+    gefragt.clear();
+    waehle(false);
+    pruefe(verbandDesTurniers(turnier()) == Verband::WDSF && turnier().startgruppe == "Adult" && turnier().rollen.beisitzerIds == std::vector<int>{1}
+               && gefragt.isEmpty(),
+           QStringLiteral("TAF: zurück bringt WDSF-Form, Startgruppe und Beisitzer wieder"));
+    turnier().turnierform = "OT";
+    turnier().startgruppe = "Hauptgruppe";
+    turnier().rollen.beisitzerIds.clear();
+    waehle(true);
     waehle(false);
     pruefe(verbandDesTurniers(turnier()) == Verband::DTV && !s->beisitzerWahl()->isHidden(), QStringLiteral("TAF: zurück auf DTV"));
     waehle(true);
@@ -155,6 +179,7 @@ void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(
     f.zeigeSeite(Seitenart::Turnier, 0);
     QApplication::processEvents();
     pruefe(!wahl->isEnabled(), QStringLiteral("TAF: Verband nach dem Start gesperrt (%1)").arg(wahl->toolTip()));
+    s->setzeVerbandsfrage({});
     tf->close();
 }
 

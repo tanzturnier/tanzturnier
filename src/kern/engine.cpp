@@ -928,6 +928,7 @@ std::string ohneTso(const std::string &text)
         s = std::regex_replace(s, ende, ")");
     }
     static const std::vector<std::pair<std::string, std::string>> saetze{
+        {" ()", ""}, // Fundstelle, die die Regeldatei nicht nennt
         {"Nach TSO: weiter", "Weiter"},
         {"von TSO F I 6.5.4.4 nicht geregelt", "nicht geregelt"},
         {"in dieser Lage von TSO F I 6.5.4.4 nicht geregelt", "in dieser Lage nicht geregelt"},

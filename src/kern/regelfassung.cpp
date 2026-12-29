@@ -291,7 +291,14 @@ void belegeRegelwerkVor(Veranstaltung &v)
 std::string fassungDerVeranstaltung(const Veranstaltung &v, Verband verband)
 {
     const std::string &k = v.regelwerk.*fassungsfelder(verband).kennung;
-    return k.empty() ? fassungFuerDatum(verband, bezugsdatum(v)) : k;
+    if (!k.empty())
+        return k;
+    std::string f = fassungFuerDatum(verband, bezugsdatum(v));
+    if (f.empty() && verband == Verband::TAF) // nur eigene Fassungen geladen: die jüngste
+        for (const Regelfassung &x : regelfassungen())
+            if (x.verband == verband)
+                f = x.kennung;
+    return f;
 }
 
 std::string tsoFassung(const Veranstaltung &v) { return fassungDerVeranstaltung(v, Verband::DTV); }

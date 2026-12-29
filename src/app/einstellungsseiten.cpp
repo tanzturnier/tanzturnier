@@ -214,6 +214,7 @@ void TurniereSeite::nachAenderung(int auswahl)
 int TurniereSeite::neuesTurnier()
 {
     m_k.v->turniere.push_back(vorlageTurnier(*m_k.v, m_k.regelwerk));
+    uebernimmVerband(*m_k.v, m_k.v->turniere.back());
     const int i = static_cast<int>(m_k.v->turniere.size()) - 1;
     nachAenderung(i);
     return i;

@@ -169,11 +169,13 @@ Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
 // (Formation: Liga statt Startklasse). Nur vor der ersten Runde aufrufen.
 void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w);
 // Kann das Turnier zum TAF gehören bzw. von dort zurück? Leer = ja, sonst der Grund.
-std::string verbandswechselHindernis(const Turnier &t);
+std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t);
 // Stellt das Turnier auf den TAF um (`taf`) oder zurück auf DTV/WDSF und legt beim
 // ersten TAF-Turnier der Veranstaltung die Fassung fest. false, wenn es nicht geht
 // oder kein Regelwerk des TAF geladen ist; dann bleibt alles unverändert.
 bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf);
+// Ein neu eingefügtes Turnier gehört zum TAF, wenn alle anderen dazugehören.
+void uebernimmVerband(Veranstaltung &v, Turnier &neu);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
 // Turnierliste erben, wandern mit ihrem Tanz mit.
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);

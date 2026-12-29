@@ -232,7 +232,7 @@ std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string 
     std::vector<int> r;
     for (std::size_t i = 0; i < v.turniere.size(); ++i) {
         const Turnier &t = v.turniere[i];
-        if (t.ausEsv && meldetAnEsv(t) && t.ablauf.zustand == Ablaufzustand::Ausgefallen && !t.ablauf.esvErstellt && (tag.empty() || t.datum == tag))
+        if (t.ausEsv && verbandDesTurniers(t) != Verband::TAF && t.ablauf.zustand == Ablaufzustand::Ausgefallen && !t.ablauf.esvErstellt && (tag.empty() || t.datum == tag))
             r.push_back(static_cast<int>(i));
     }
     return r;

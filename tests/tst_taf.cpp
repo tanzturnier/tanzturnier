@@ -202,6 +202,42 @@ private slots:
         t.ausEsv = false;
         t.runden.emplace_back();
         QVERIFY(!wechsleVerband(v, t, true) && t.verband.empty());
+        t.runden.clear();
+        // Auch als Partner einer Kombination, die am anderen Turnier steht.
+        Turnier f = t;
+        f.id = 99;
+        f.kombination.mitTurnierIds = {t.id};
+        v.turniere.push_back(f);
+        for (Turnier &x : v.turniere)
+            QVERIFY(!wechsleVerband(v, x, true) && x.verband.empty());
+    }
+
+    // Ein neues Turnier folgt nur einer reinen TAF-Veranstaltung.
+    void neuesTurnier()
+    {
+        for (const bool taf : {true, false}) {
+            Veranstaltung v = veranstaltung(taf);
+            v.turniere.push_back(vorlageTurnier(v, &tso()));
+            uebernimmVerband(v, v.turniere.back());
+            QCOMPARE(verbandDesTurniers(v.turniere.back()), taf ? Verband::TAF : Verband::DTV);
+        }
+        Veranstaltung v;
+        v.turniere.push_back(vorlageTurnier(v, &tso()));
+        uebernimmVerband(v, v.turniere.back());
+        QCOMPARE(verbandDesTurniers(v.turniere.back()), Verband::DTV);
+    }
+
+    // Mehrplatz: Ein Turnierteil trägt den Verband auch ohne den Kopf der Datei (app/netzbetrieb.cpp, turnierAus).
+    void turnierteilImNetz()
+    {
+        const Veranstaltung v = gewertet();
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(QJsonObject{{"format", kFormatVersion}, {"turniere", QJsonArray{turnierNachJson(v.turniere[0])}}}, w, &fehler), qPrintable(fehler));
+        QCOMPARE(verbandDesTurniers(w.turniere[0]), Verband::TAF);
+        // Kennt der Hauptrechner noch keine Fassung, gilt die geladene.
+        w.regelwerk = {};
+        QVERIFY(!regelnDesTurniers(w, w.turniere[0]).fehlt);
     }
 
     // Dateien ohne TAF-Turnier bleiben, wie sie waren; mit einem gilt Format 5.
@@ -271,6 +307,8 @@ private slots:
         QVERIFY(ungemeldeteAusfaelle(aus).empty());
         aus.turniere[0].verband.clear();
         QVERIFY(!esv::erzeugeAusfallmeldung(aus, 0).daten.isEmpty());
+        QCOMPARE(ungemeldeteAusfaelle(aus), std::vector<int>{0});
+        aus.turniere[0].turnierform = "WDSF Open"; // aus der ESV, wie bisher in der Sammelmeldung
         QCOMPARE(ungemeldeteAusfaelle(aus), std::vector<int>{0});
     }
 
@@ -393,6 +431,7 @@ private slots:
              "Das Regelwerk regelt diesen Fall nicht ausdrücklich: der Supervisor entscheidet mit Begründung."},
             {"Unterlagen von Turnierleiter und Beisitzer unterschrieben", "Unterlagen vom Supervisor unterschrieben"},
             {"Turnierleiterlizenz", "Turnierleiterlizenz"},
+            {"setzt der Turnierleiter ein ().", "setzt der Supervisor ein."},
             {"Platz (3 Paare)", "Platz (3 Paare)"}};
         for (const auto &[aus, ein] : soll)
             QCOMPARE(ohneTso(aus), ein);
