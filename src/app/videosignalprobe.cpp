@@ -1,5 +1,6 @@
 // Proben und Messungen zum Bildgeber (videosignal.h), für `--video-signale`.
 #include "videobrowser.h"
+#include "videosaetze.h"
 #include "videosignalzeile.h"
 
 #include "demo.h"
@@ -210,6 +211,91 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
         }
         probe(kamm && ruhig, QStringLiteral("1080i50: das untere Halbbild ist in der Bewegung weiter als das obere"));
     }
+    }
+
+    // Hintergrundvideo: Auch ohne Bewegung geht jedes neue Bild hinaus, in allen Streifen dasselbe.
+    if (dran("video")) {
+        const auto satz = std::make_shared<const Videovorlage>(mitHintergrundvideo(*videosatz(QStringLiteral("satz:dtv"))));
+        const Videoszene ergebnis = mitVorlage(szenen.at(2), satz);
+        probe(zeigtHintergrundvideo(ergebnis), QStringLiteral("die Liste der Ergebnisse steht vor dem Hintergrundvideo"));
+        class Stehsenke final : public Videosenke { // kommt mit Video nicht mit
+        public:
+            explicit Stehsenke(std::vector<QImage> &b) : m_b(b) {}
+            bool sende(const QImage &bild, qint64, QString *) override
+            {
+                m_b.push_back(bild.copy(0, 1040, 1920, 40));
+                return true;
+            }
+            bool kannVideo() const override { return false; }
+
+        private:
+            std::vector<QImage> &m_b;
+        };
+        const auto quelle = std::make_shared<Videoquelle>();
+        Videogestaltung mitVideo = g;
+        mitVideo.video = quelle;
+        Mitschrift m;
+        std::vector<QImage> fest;
+        {
+            Videosignal bewegt(std::make_unique<Probesenke>(m, true), videoformat(QStringLiteral("1080p25")), true);
+            Videosignal steht(std::make_unique<Stehsenke>(fest), videoformat(QStringLiteral("1080p25")), true);
+            for (Videosignal *s : {&bewegt, &steht}) {
+                s->zeige(ergebnis, mitVideo);
+                s->start();
+            }
+            for (int i = 0; i < 40; ++i) {
+                QImage b(1280, 720, QImage::Format_RGB32);
+                b.fill(i % 2 ? QColor(200, 0, 0) : QColor(0, 0, 200));
+                quelle->lege(b);
+                QThread::msleep(50);
+            }
+        }
+        int rot = 0, blau = 0;
+        bool einheitlich = true;
+        for (std::size_t i = m.bilder.size() / 2; i < m.bilder.size(); ++i) { // die erste Hälfte gehört dem Auftritt
+            const QRgb oben = m.bilder[i].pixel(2, 2), unten = m.bilder[i].pixel(2, 1077), rechts = m.bilder[i].pixel(1917, 540);
+            einheitlich = einheitlich && oben == unten && oben == rechts;
+            rot += oben == qRgb(200, 0, 0);
+            blau += oben == qRgb(0, 0, 200);
+        }
+        probe(rot > 3 && blau > 3, QStringLiteral("das Hintergrundvideo läuft hinter der stehenden Liste (%1 und %2 Bilder)").arg(rot).arg(blau));
+        probe(einheitlich, QStringLiteral("alle Teile eines Bilds zeigen dasselbe Videobild"));
+        bool still = fest.size() > 10;
+        for (std::size_t i = fest.size() * 3 / 4; i < fest.size(); ++i)
+            still = still && fest[i] == fest.back() && fest[i].pixel(2, 20) != qRgb(200, 0, 0) && fest[i].pixel(2, 20) != qRgb(0, 0, 200);
+        probe(still, QStringLiteral("wo kein Video geht, steht das Hintergrundbild der Vorlage"));
+
+        // Eine Datei wirklich abspielen: für die Prüfung der fertigen Pakete (paket/ci) und zum Messen.
+        if (const QString pfad = qEnvironmentVariable("TZ_HINTERGRUNDVIDEO"); !pfad.isEmpty()) {
+            Hintergrundvideo film(pfad);
+            QElapsedTimer uhr;
+            uhr.start();
+            quint64 anfang = 0;
+            qint64 ab = 0;
+            while (uhr.elapsed() < 8000 && film.fehler().isEmpty() && (ab == 0 || uhr.elapsed() - ab < 3000)) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 10);
+                if (ab == 0 && film.quelle()->nummer() > 0) {
+                    anfang = film.quelle()->nummer();
+                    ab = std::max<qint64>(uhr.elapsed(), 1);
+                }
+            }
+            QImage b;
+            const auto bilder = film.quelle()->hole(&b) - anfang;
+            probe(ab > 0 && bilder > 20 && !b.isNull() && film.fehler().isEmpty(),
+                  QStringLiteral("„%1“ läuft: %2×%3, erstes Bild nach %4 ms, dann %5 Bilder je Sekunde %6")
+                      .arg(pfad).arg(b.width()).arg(b.height()).arg(ab).arg(static_cast<double>(bilder) / 3.0, 0, 'f', 1).arg(film.fehler()));
+            if (const QString ziel = qEnvironmentVariable("TZ_HINTERGRUNDVIDEO_BILD"); !ziel.isEmpty())
+                b.save(ziel);
+            mitVideo.video = film.quelle();
+            Mitschrift takt;
+            Videosignal signal(std::make_unique<Probesenke>(takt, false), videoformat(QStringLiteral("1080p50")), true);
+            signal.zeige(ergebnis, mitVideo);
+            signal.start();
+            QThread::msleep(3000);
+            const Videosignal::Stand s = signal.stand();
+            bericht << QStringLiteral("1080p50 mit Hintergrundvideo: %1 Bilder, %2 ausgefallen; Zeichnen Mittel %3 ms, längstes %4 ms")
+                           .arg(s.bilder).arg(s.ausgefallen).arg(s.zeichnenMs, 0, 'f', 1).arg(s.zeichnenMaxMs, 0, 'f', 1);
+        }
     }
 
     // Echte Wege, soweit auf diesem Rechner vorhanden.

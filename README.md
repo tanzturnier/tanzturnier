@@ -53,7 +53,7 @@ ctest --preset mac
 Linux (Debian 13 / Ubuntu mit Qt ≥ 6.8, sonst Qt über den Qt-Installer):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-websockets-dev libgl-dev libcups2-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-websockets-dev qt6-multimedia-dev libgl-dev libcups2-dev
 cmake --preset linux
 cmake --build --preset linux
 QT_QPA_PLATFORM=offscreen ctest --preset linux

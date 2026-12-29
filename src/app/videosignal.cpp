@@ -352,6 +352,7 @@ void Videosignal::run()
     QTime uhr;
     double summeMs = 0;
     qint64 gezeichnet = 0;
+    quint64 videonummer = 0;
 
     for (qint64 nr = 0; !m_halt;) {
         const qint64 faellig = m_senke->warte(nr);
@@ -366,6 +367,8 @@ void Videosignal::run()
                 m_neu = false;
                 zeichnen = true;
                 g = m_gestaltung;
+                if (!m_senke->kannVideo())
+                    g.video.reset();
                 testbild = m_testbild;
                 testtext = m_testtext;
                 ablauf.zeige(m_szene, g.bewegung, jetzt);
@@ -376,9 +379,13 @@ void Videosignal::run()
             uhr = t;
             zeichnen = true;
         }
+        if (g.video && !testbild && ablauf.zeigtVideo() && g.video->nummer() != videonummer)
+            zeichnen = true;
         if (zeichnen) {
             QElapsedTimer z;
             z.start();
+            if (g.video)
+                videonummer = g.video->hole(&g.videobild);
             QImage &ziel = bilder[1 - aktuell];
             auto male = [&](QImage &b, double ms) {
                 zeichneInStreifen(b, [&](QPainter &p, const QRect &r) {

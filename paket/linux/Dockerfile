@@ -1,5 +1,5 @@
 # Linux-Bauumgebung für Tanzturnier.
-# Debian 13 (trixie) liefert Qt 6.8 inkl. qtwebsockets;
+# Debian 13 (trixie) liefert Qt 6.8 inkl. qtwebsockets und qtmultimedia;
 # der Code verlangt Qt >= 6.8 (siehe oberste CMakeLists.txt).
 # Hochladen (SFTP/FTPES): libcurl mit libssh2 und OpenSSL; Kennwörter im
 # Schlüsselring über libsecret. Ob das libcurl der Distribution SFTP über
@@ -21,7 +21,7 @@ FROM debian:trixie-slim
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build ccache git curl pkg-config ca-certificates file patchelf \
-        qt6-base-dev qt6-base-private-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-websockets-dev \
+        qt6-base-dev qt6-base-private-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-websockets-dev qt6-multimedia-dev \
         libgl-dev libxkbcommon-dev libcups2-dev \
         libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev \
         fonts-dejavu-core fonts-liberation \
@@ -45,6 +45,21 @@ RUN sed 's/^Types: deb$/Types: deb-src/' /etc/apt/sources.list.d/debian.sources 
         --disable-ldap --disable-ldaps --disable-manual --disable-docs \
     && make -j6 -C lib && make -C lib install \
     && rm -rf /tmp/curl /etc/apt/sources.list.d/quellen.sources /var/lib/apt/lists/*
+
+# Schlankes FFmpeg für alle Pakete (Hintergrundvideo, ADR-39), wie libcurl aus dem Quelltextpaket von
+# Debian: Dessen eigenes zieht rund 60 Bibliotheken nach, darunter x264 und x265 (GPL), und jede
+# Distribution hat eine andere Fassung. Nur Abspielen aus Dateien, ohne GPL-Teile und ohne fremde Bibliotheken.
+RUN apt-get update && apt-get install -y --no-install-recommends nasm \
+    && sed 's/^Types: deb$/Types: deb-src/' /etc/apt/sources.list.d/debian.sources > /etc/apt/sources.list.d/quellen.sources \
+    && apt-get update && mkdir /tmp/ffmpeg && cd /tmp/ffmpeg && chmod 777 . && apt-get source ffmpeg && cd ffmpeg-*/ \
+    && ./configure --prefix=/opt/ffmpeg-schlank --enable-shared --disable-static --disable-programs --disable-doc \
+        --disable-autodetect --disable-network --disable-avdevice --disable-avfilter --disable-postproc --disable-everything \
+        --enable-protocol=file --enable-demuxer=mov,matroska,avi,mpegts,mpegps \
+        --enable-decoder=h264,hevc,vp8,vp9,mpeg4,mpeg2video,mjpeg,prores,dnxhd \
+        --enable-decoder=aac,mp3,ac3,opus,vorbis,flac,pcm_s16le,pcm_s16be,pcm_s24le \
+        --enable-parser=h264,hevc,vp8,vp9,mpeg4video,mpegvideo,mjpeg,dnxhd,aac,mpegaudio,ac3,opus,vorbis,flac \
+    && make -j6 && make install && cp COPYING.LGPLv2.1 /opt/ffmpeg-schlank/ \
+    && rm -rf /tmp/ffmpeg /etc/apt/sources.list.d/quellen.sources /var/lib/apt/lists/*
 
 COPY --from=omt /opt/omt /opt/omt
 

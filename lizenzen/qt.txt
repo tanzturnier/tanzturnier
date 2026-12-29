@@ -1,7 +1,7 @@
 Qt 6
 
 Tanzturnier nutzt das Qt-Framework (Core, Gui, Widgets, PrintSupport, Network,
-WebSockets) unter der GNU Lesser General Public License, Version 3
+WebSockets, Multimedia) unter der GNU Lesser General Public License, Version 3
 (LGPL-3.0.txt, dazu GPL-3.0.txt, auf die sie verweist).
 Copyright (C) The Qt Company Ltd. and other contributors.
 

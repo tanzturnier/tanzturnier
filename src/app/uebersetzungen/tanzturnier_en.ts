@@ -8190,10 +8190,6 @@ Reason for the competition report:</translation>
         <translation>No adjudicator selected.</translation>
     </message>
     <message>
-        <source>Wertungsgericht (%1)</source>
-        <translation>Adjudicator panel (%1)</translation>
-    </message>
-    <message>
         <source>Dem Turnier sind keine Wertungsrichter zugeteilt.</source>
         <translation>No adjudicators are assigned to the competition.</translation>
     </message>
@@ -9372,6 +9368,30 @@ Reason for the competition report:</translation>
     <message>
         <source>Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden.</source>
         <translation>A result after each dance is only available in finals.</translation>
+    </message>
+    <message>
+        <source>Zweite Zeile ohne das Länderkürzel, das {nation} schon zeigt</source>
+        <translation>Second line without the country code that {nation} already shows</translation>
+    </message>
+    <message>
+        <source>Tanz und Tafel oben links: Runde und Fortschritt („Endrunde · Tanz 2 von 5“)</source>
+        <translation>Dance and board top left: round and progress (“Final · Dance 2 of 5”)</translation>
+    </message>
+    <message>
+        <source>Verein ohne Land</source>
+        <translation>Club without country</translation>
+    </message>
+    <message>
+        <source>Aufgabe ohne Land</source>
+        <translation>Role without country</translation>
+    </message>
+    <message>
+        <source>Unterzeile ohne Land</source>
+        <translation>Second line without country</translation>
+    </message>
+    <message>
+        <source>Runde und Tanz</source>
+        <translation>Round and dance</translation>
     </message>
 </context>
 <context>
@@ -18096,6 +18116,25 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Baue die Seiten der Veranstaltung auf …</source>
         <translation>Building the pages of the event …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Hintergrundvideo</name>
+    <message>
+        <source>Die Datei fehlt.</source>
+        <translation>The file is missing.</translation>
+    </message>
+    <message>
+        <source>Die Wiedergabe von Videos ist auf diesem Rechner nicht verfügbar.</source>
+        <translation>Playing videos is not available on this computer.</translation>
+    </message>
+    <message>
+        <source>Die Datei enthält kein Video.</source>
+        <translation>The file contains no video.</translation>
+    </message>
+    <message>
+        <source>Das Format wird nicht unterstützt.</source>
+        <translation>The format is not supported.</translation>
     </message>
 </context>
 <context>
@@ -29007,10 +29046,6 @@ It starts with the selected dance and follows every “Dance” graphic sent.</t
         <translation>&amp;Hide lower thirds automatically after</translation>
     </message>
     <message>
-        <source>Gilt für Tanz, Paar, Offizielle und Infotext. Siegerehrung, Listen und Tafeln bleiben stehen.</source>
-        <translation>Applies to dance, couple, officials and info text. Prize-giving, lists and boards stay on.</translation>
-    </message>
-    <message>
         <source>Kiss and Cry von selbst aufdecken, alle</source>
         <translation>Reveal Kiss and Cry automatically, every</translation>
     </message>
@@ -29245,10 +29280,6 @@ Stop output anyway?</translation>
     <message>
         <source>Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.</source>
         <translation>Release expired, the result has changed: %1. Please check and release again.</translation>
-    </message>
-    <message>
-        <source> · Tanz %1 von %2</source>
-        <translation> · dance %1 of %2</translation>
     </message>
     <message>
         <source>Das Turnier gibt es nicht mehr.</source>
@@ -29692,6 +29723,94 @@ or the result after closing. The audience in the hall should hear it first.</tra
     <message>
         <source>Freigegeben werden nur die Plätze in diesem Tanz.</source>
         <translation>Only the places in this dance will be released.</translation>
+    </message>
+    <message>
+        <source>Gilt für Tanz, Paar, Offizielle, Infotext und Kiss and Cry. Siegerehrung, Listen und Tafeln bleiben stehen.
+Deckt Kiss and Cry von selbst auf, zählt die Zeit ab dem letzten Feld.</source>
+        <translation>Applies to dance, couple, officials, info text and Kiss and Cry. Prize-giving, lists and boards stay.
+If Kiss and Cry reveals by itself, the time counts from the last field.</translation>
+    </message>
+    <message>
+        <source>Seiten von selbst &amp;weiterblättern:</source>
+        <translation>Turn &amp;pages automatically:</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht</source>
+        <translation>Adjudicator panel</translation>
+    </message>
+    <message>
+        <source>alle Listen</source>
+        <translation>all lists</translation>
+    </message>
+    <message>
+        <source>nie</source>
+        <translation>never</translation>
+    </message>
+    <message>
+        <source>Auf Sendung folgt auf jede Seite die nächste und auf die letzte wieder die erste, bis etwas anderes gesendet wird.</source>
+        <translation>On air each page is followed by the next and the last by the first again, until something else is sent.</translation>
+    </message>
+    <message>
+        <source>alle </source>
+        <translation>every </translation>
+    </message>
+    <message>
+        <source>Sekunden je Seite</source>
+        <translation>Seconds per page</translation>
+    </message>
+    <message>
+        <source>Bei „%1“ ist keine Nation eingetragen, deshalb fehlt die Länderkennung.</source>
+        <translation>No nation is entered for “%1”, so the country code is missing.</translation>
+    </message>
+    <message>
+        <source>Hintergrund der Vorlage:</source>
+        <translation>Template background:</translation>
+    </message>
+    <message>
+        <source>Bild zeigen</source>
+        <translation>Show image</translation>
+    </message>
+    <message>
+        <source>ohne Bild</source>
+        <translation>no image</translation>
+    </message>
+    <message>
+        <source>Video statt Bild</source>
+        <translation>Video instead of image</translation>
+    </message>
+    <message>
+        <source>Das vollflächige Bild hinter Listen und Tafeln. „Ohne Bild“ steht dort das Kamerabild,
+„Video statt Bild“ spielt eine Datei ohne Ton in Endlosschleife ab.
+Qualifizierte, Ausgeschiedene und Ergebnis nach Tanz behalten das Bild: Das sind die offiziellen Blätter.
+Auf Sendung gilt die Änderung mit dem nächsten Bild.</source>
+        <translation>The full-screen image behind lists and boards. With “no image” the camera picture shows there,
+“Video instead of image” plays a file without sound in an endless loop.
+Qualifiers, eliminated couples and result by dance keep the image: these are the official sheets.
+On air the change takes effect with the next graphic.</translation>
+    </message>
+    <message>
+        <source>Video wählen …</source>
+        <translation>Choose video …</translation>
+    </message>
+    <message>
+        <source>Hintergrundvideo wählen</source>
+        <translation>Choose background video</translation>
+    </message>
+    <message>
+        <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpg *.mpeg *.ts)</source>
+        <translation>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpg *.mpeg *.ts)</translation>
+    </message>
+    <message>
+        <source>Das Hintergrundvideo „%1“ läuft nicht, es steht das Bild der Vorlage. %2</source>
+        <translation>The background video “%1” is not playing, the image of the template is shown. %2</translation>
+    </message>
+    <message>
+        <source>Die gewählte Vorlage hat kein vollflächiges Hintergrundbild, deshalb erscheint das Hintergrundvideo nicht.</source>
+        <translation>The chosen template has no full-screen background image, so the background video does not appear.</translation>
+    </message>
+    <message>
+        <source>Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.</source>
+        <translation>The browser source shows the image of the template instead of the background video.</translation>
     </message>
 </context>
 <context>

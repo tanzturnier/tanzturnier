@@ -147,11 +147,15 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME fensterwechsel COMMAND tanzturnier --selbsttest)
     set_tests_properties(fensterwechsel PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=fenster;TANZTURNIER_KEIN_NETZ=1")
-    foreach(teil bild takt omt browser sdi)
+    foreach(teil bild takt video omt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg;TZ_OMT_ATTRAPPE=1")
     endforeach()
+    if(TARGET Qt6::Multimedia)
+        set_property(TEST video_signale_video APPEND PROPERTY ENVIRONMENT
+            "TZ_HINTERGRUNDVIDEO=${CMAKE_CURRENT_SOURCE_DIR}/behave/daten/hintergrund.mp4")
+    endif()
 endif()
 
 # Skript des Wertungsrichter-Geräts (Nachsenden, Sprachen), wenn Node da ist.
@@ -188,7 +192,7 @@ if(LINUX AND TARGET tanzturnier)
                 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
             set_tests_properties(behave_video_${name} PROPERTIES TIMEOUT 300
                 SKIP_REGULAR_EXPRESSION "\n0 scenarios passed, 0 failed" # nur am Gerät: übersprungen, nicht bestanden
-                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+                ENVIRONMENT "TZ_OHNE_VIDEO=$<NOT:$<TARGET_EXISTS:Qt6::Multimedia>>;QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
         endforeach()
 
         # Zertifizierung DTV und WDSF gegen die nachgebauten Schnittstellen; die digitale Wertung im echten Browser.

@@ -1562,6 +1562,21 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
   - Steuerfenster zweier Rechner im Mehrplatzbetrieb koppeln: mehr Aufwand, und am Protokollplatz müsste das Programm laufen.
 - **Folgen:** Übergänge großer Tafeln brauchen kurz bis etwa 1 MB je Bild, im Netz also Gigabit. Die Verbindung ist unverschlüsselt und nur für das Produktionsnetz gedacht.
 
+### ADR-39: Hintergrundvideo mit Qt Multimedia
+
+- **Status:** angenommen 2026-12-29, gebaut. Unter Linux geprüft, unter Windows und macOS noch nicht.
+- **Kontext:** Hinter den Einblendungen soll statt des vollflächigen Hintergrundbilds einer Vorlage ein Video laufen, ohne dass der Bildmischer es liefern muss. Gezeichnet wird je Ausgabeweg in einem eigenen Faden und bisher nur, solange sich etwas bewegt (ADR-25).
+- **Entscheidung:**
+  - `app/hintergrundvideo.*` spielt mit `QMediaPlayer` ohne Ton in Endlosschleife ab. Der Faden des Abspielers rechnet jedes Bild nach RGB um und legt es in eine `Videoquelle`; sie reist mit der `Videogestaltung` zu allen Ausgabewegen. Jeder holt sich vor dem Zeichnen einmal das neueste Bild und zeichnet auch ohne Bewegung neu, wenn es ein neues gibt.
+  - Umgerechnet wird selbst statt mit `QVideoFrame::toImage()`: Das nähme die Grafikkarte, und die verträgt unter OpenGL den Faden des Abspielers nicht überall. FFmpeg entpackt aus demselben Grund auf dem Prozessor.
+  - Die Vorlage bleibt, wie sie ist. Das Steuerfenster setzt nur an einer Kopie das Kennzeichen `alsVideo`. Gibt es kein Videobild, zeichnet dasselbe Element sein Bild; so sind Ladezeit, fehlende Datei und ungeeignete Wege (Browserquelle, `Videosenke::kannVideo`) mit einer Regel erledigt.
+  - FFmpeg liegt den Paketen für Linux (eigener, schlanker Bau) und Windows (aus dem Qt-Installer) bei. macOS spielt mit AVFoundation ab.
+- **Verworfen:**
+  - FFmpeg direkt ansprechen: eigener Takt, eigene Schleife und eigene Pakete auch für macOS.
+  - FFmpeg der Distribution verlangen: `libavcodec` heißt je Fassung anders, das `.deb` ginge nur auf einer davon; Debians Fassung enthält GPL-Teile.
+  - Video über die Browserquelle: jedes Bild wäre ganz neu, 8 MB unkomprimiert.
+- **Folgen:** Qt Multimedia ist in Paketen Pflicht, zum Entwickeln nicht. Die Linux-Pakete enthalten dafür auch Qt Quick und Qt Qml, weil das Plugin sie einbindet, und brauchen `libpulse` vom System.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1712,3 +1727,7 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-29 | Videoausgabe: „Ergebnis nach Tanz“ auch für Endrunden im Skatingsystem (`tanzergebnis` in `videoszene.cpp`), mit eigener Freigabe je Tanz; der Knopf hieß „Punkte im Tanz“ und ging nur bei absoluter Wertung, Kennung `tanzpunkte` unverändert; Proben in `--video-beispiele` | Rückmeldung aus der Erprobung |
 | 2026-12-29 | Großturnier als wiederholbares Szenario: Drehbuch `docs/grossturnier-szenario.md`, neun Behave-Dateien mit mehreren Rechnern und gestörtem Netz (`tests/behave/grossturnier`), Prüfer `pruefer-grossveranstaltung`. Der Zertifizierungs-Prüfstand kennt dafür `netz`, `checkinBuchen`, `zufall`, `urkunden`; am Programm selbst nichts geändert | Nutzerauftrag |
 | 2026-12-29 | WDSF: Die Chairperson kann in einer Vor- oder Zwischenrunde einen Tanz weglassen (Rules E.8.1.1; `lasseTanzWeg` in `kern/ablauf.cpp`, „Tanz weglassen …“ im Ablauf). Gespeichert als `taenze` und `tanzwahlVon` der Runde, im Turnierbericht mit Name. Vorbelegt ist der Vorschlag nach den Rules (`wdsfTaenzeDerRunde`), auch wenn das Management-Dokument § 3 ihnen widerspricht; er lässt den Tanz aus, den die Chairperson in der Runde davor gestrichen hat. „Tanzfolge ändern …“ ändert nur die Reihenfolge. Hinweise statt Sperren. Nach absoluter Wertung übernahm die Folgerunde die Tänze der Runde davor, jetzt nur noch eine geänderte Reihenfolge. Ergebnisse der WDSF mit vier Tänzen werden so eingelesen; Tests `tst_rundenablauf::tanzWeglassen`, `tst_wdsf::hochladenOhneEinenTanz`, `tst_esv::weggelassenerTanz`, Behave G1 | Szenario S7 |
+| 2026-12-29 | Großturnier als wiederholbares Szenario: Drehbuch `docs/grossturnier-szenario.md`, neun Behave-Dateien mit mehreren Rechnern und gestörtem Netz (`tests/behave/grossturnier`), Prüfer `pruefer-grossveranstaltung`. Der Zertifizierungs-Prüfstand kennt dafür `netz`, `checkinBuchen`, `zufall`, `urkunden`; am Programm selbst nichts geändert | Nutzerauftrag |
+| 2026-12-29 | Videoausgabe: „Ergebnis nach Tanz“ auch für Endrunden im Skatingsystem (`tanzergebnis` in `videoszene.cpp`), mit eigener Freigabe je Tanz; der Knopf hieß „Punkte im Tanz“ und ging nur bei absoluter Wertung, Kennung `tanzpunkte` unverändert; Proben in `--video-beispiele` | Rückmeldung aus der Erprobung |
+| 2026-12-29 | Videoausgabe: Grafiksätze decken auch Wertungsgericht, Podest (Kopf), Ergebnis nach Tanz und beim DTV Wertung und Zwischenstand ab, „Tanz“ steht dort oben links (`tanzAlsTafel`); Hintergrundbild der Vorlage abschaltbar außer auf offiziellen Blättern (`ohneHintergrundbild`); Seiten blättern von selbst; Kiss and Cry blendet von selbst aus; Offizielle ohne Buchstaben, Land einmal und aus dem gleichnamigen Verein ergänzt; `erzeugen.py` läuft ohne Originale; Szenarien in `06-fahren` und `13-grafiksaetze` | Rückmeldung aus der Erprobung |
+| 2026-12-29 | Videoausgabe: Hintergrundvideo statt des Hintergrundbilds der Vorlage (ADR-39), Wahl „Hintergrund der Vorlage“ im Reiter „Darstellung“; Qt Multimedia und FFmpeg in Paketen, CI und Lizenzhinweisen; Probe `--video-signale video`, Szenarien in `13-grafiksaetze.feature` | Nutzerauftrag |
