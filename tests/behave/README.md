@@ -2,6 +2,8 @@
 
 Die Szenarien der Zertifizierung bei DTV und WDSF stehen in [`zertifizierung/`](zertifizierung/README.md).
 
+Saalmonitor und Tablet der Turnierleitung stehen in `webseiten/`: Der Demo-Turniertag läuft im `monitor_testserver`, geprüft wird im echten Browser (Plätze kombinierter Turniere, nichts vor der Freigabe, keine abgeschnittenen Zeilen, Kopplung). In ctest heißen sie `behave_webseiten_*`. Lesbarkeit im Saal und Bedienung an echten Geräten prüft weiter ein Mensch.
+
 Die Anforderungen des Prüfers für Fernsehgrafik (`.claude/agents/pruefer-tv-grafik.md`) als ausführbare Szenarien auf Deutsch. Sie steuern das gebaute Programm (`tanzturnier --video-pruefstand`): dieselbe Videosteuerung wie im Betrieb, mit Beispielturnieren. Farben, Kanten, Ränder und Bewegungen misst Python in den Bildern, unabhängig vom Zeichencode.
 
 ## Einrichten und starten

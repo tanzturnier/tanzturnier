@@ -8,7 +8,7 @@ Vollbild genügt.
 
 Stand 2026-12-20. Code: `src/server/monitorfolge.h/.cpp` (reine Funktion),
 Route in `src/server/webserver.cpp`, Seite in `src/server/web/app.js`/`app.css`.
-Tests: `tst_monitor`. Für Bildschirmfotos: `monitor_testserver [port]`
+Tests: `tst_monitor`, `tests/behave/webseiten`. Für Bildschirmfotos: `monitor_testserver [port]`
 (erfundene Veranstaltung am heutigen Tag). Als vierte Angabe nimmt er eine
 gespeicherte Veranstaltung, z. B. den Demo-Turniertag aus
 `tanzturnier --demo-turniertag 14:00 --speichern <datei>`.
