@@ -8,6 +8,7 @@
 // Tablet-Seite (kern/vorstellung.h).
 #include "druck.h"
 #include "intern.h"
+#include "kern/qsatz.h"
 #include "kern/equality.h"
 #include "kern/verfahren.h"
 
@@ -51,13 +52,13 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
     Endstand e;
     e.runde = endrundenIndex(t);
     if (e.runde < 0 || t.runden[static_cast<std::size_t>(e.runde)].startnummern.empty()) {
-        e.fehler = QStringLiteral("Das Turnier hat noch keine Endrunde.");
+        e.fehler = QSATZ("Das Turnier hat noch keine Endrunde.");
         return e;
     }
     const Runde &r = t.runden[static_cast<std::size_t>(e.runde)];
     if (istAjsRunde(r)) {
         if (!werteRunde(t, r).auswertbar) {
-            e.fehler = QStringLiteral("Die AJS-Endrunde ist noch nicht auswertbar.");
+            e.fehler = QSATZ("Die AJS-Endrunde ist noch nicht auswertbar.");
             return e;
         }
     } else if (const QString f = endrundeOffen(v, t); !f.isEmpty()) {
@@ -68,7 +69,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
     // Eine angesetzte Stichrunde um Platz 1 entscheidet das Endergebnis mit.
     for (const Stichrunde &s : t.stichrunden)
         if (s.zweck == Stichrundenzweck::PlatzEins && !werteStichrundeImTurnier(t, s, regeln).auswertbar) {
-            e.fehler = QStringLiteral("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht "
+            e.fehler = QSATZ("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht "
                                       "noch nicht fest.").arg(std::max(1, s.platzVon));
             return e;
         }
@@ -82,7 +83,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
         e.zeilen.push_back(z);
     }
     if (e.zeilen.empty())
-        e.fehler = mitBezeichnung(QStringLiteral("Die Endrunde hat keine platzierten Paare."));
+        e.fehler = mitBezeichnung(QSATZ("Die Endrunde hat keine platzierten Paare."));
     return e;
 }
 
@@ -199,18 +200,18 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
         return d;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     if (rundenIndex < 0) {
-        d.fehler = QStringLiteral("Bitte eine Runde wählen.");
+        d.fehler = QSATZ("Bitte eine Runde wählen.");
         return d;
     }
     if (rundenIndex >= static_cast<int>(t.runden.size())) {
-        d.fehler = QStringLiteral("Die Runde ist erst geplant und noch nicht angelegt.");
+        d.fehler = QSATZ("Die Runde ist erst geplant und noch nicht angelegt.");
         return d;
     }
     static const Regelwerk ohnePlan; // angelegte Runde: Name hängt nicht von der Rundentabelle ab
     d.runde = rundeText(t, rundenIndex, ohnePlan);
     const Vorstellung vor = vorstellung(t, rundenIndex);
     if (vor.startnummern.empty()) {
-        d.fehler = mitBezeichnung(QStringLiteral("Die Runde hat keine Paare."));
+        d.fehler = mitBezeichnung(QSATZ("Die Runde hat keine Paare."));
         return d;
     }
     std::vector<const Starter *> starter;
@@ -289,12 +290,12 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         }
     }
     if (eingeflossen.isEmpty() && !ohneEnde.isEmpty()) {
-        d.fehler = QStringLiteral("Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der "
+        d.fehler = QSATZ("Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der "
                                   "Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.");
         return d;
     }
     if (eingeflossen.isEmpty()) {
-        d.fehler = QStringLiteral("Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein "
+        d.fehler = QSATZ("Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein "
                                   "feststehendes Endergebnis.");
         return d;
     }

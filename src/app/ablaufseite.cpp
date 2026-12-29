@@ -6962,7 +6962,7 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         return;
     const QList<Dokument> docs{erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri))};
     if (!docs.front().fehler.isEmpty()) {
-        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(docs.front().fehler));
+        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(kernText(docs.front().fehler)));
         return;
     }
     if (liste == Liste::Turnierbericht)

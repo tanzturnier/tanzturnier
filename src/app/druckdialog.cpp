@@ -5,13 +5,16 @@
 #include "sprache.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/qsatz.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "druckoptionen.h"
+#include "gestaltung.h"
 #include "seiten.h"
 #include "starterbezeichnung.h"
+#include "systemfarben.h"
 #include "vorschau.h"
 #include "systemmeldung.h"
 
@@ -19,14 +22,17 @@
 #include <QDate>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QTableWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <type_traits>
 
 namespace tz {
 
@@ -109,9 +115,9 @@ Druckauftrag Druckauswahl::auftrag(Liste liste) const
 QString Druckauswahl::grund(Liste liste) const
 {
     if (!listenDerEbene(ebene()).contains(liste))
-        return QStringLiteral("Gehört nicht zur gewählten Ebene.");
+        return QSATZ("Gehört nicht zur gewählten Ebene.");
     if (!vorgesehen(liste))
-        return QStringLiteral("Kommt bei diesem Turnier nicht vor.");
+        return QSATZ("Kommt bei diesem Turnier nicht vor.");
     return nichtVerfuegbar(*m_v, auftrag(liste));
 }
 
@@ -155,11 +161,11 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     setWindowTitle(tr("Listen drucken"));
     auto *layout = new QVBoxLayout(this);
     auto *spalten = new QHBoxLayout;
-    auto spalte = [&](const QString &titel, QListWidget *&liste, int breite) {
+    auto spalte = [&](const QString &titel, auto *&liste, int breite) {
         auto *l = new QVBoxLayout;
         auto *k = new QLabel(QStringLiteral("<b>%1</b>").arg(titel), this);
         l->addWidget(k);
-        liste = new QListWidget(this);
+        liste = new std::remove_reference_t<decltype(*liste)>(this);
         liste->setMinimumWidth(breite);
         l->addWidget(liste, 1);
         spalten->addLayout(l, breite);
@@ -167,6 +173,20 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     spalte(tr("Turnier"), m_turniere, 300);
     spalte(tr("Runde"), m_runden, 170);
     spalte(tr("Listen"), m_listen, 400);
+    // Name und Knopf in eigenen Zellen: Der Stil „windows11“ lässt den Text einer Zelle weg,
+    // sobald in ihr ein Widget sitzt (setItemWidget, setCellWidget).
+    m_listen->setColumnCount(2);
+    m_listen->setAccessibleName(tr("Listen"));
+    m_listen->horizontalHeader()->hide();
+    m_listen->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_listen->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    m_listen->verticalHeader()->hide();
+    m_listen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_listen->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_listen->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_listen->setTabKeyNavigation(false);
+    // Der Grund unter dem Namen bricht um; die Zeilenhöhe folgt der Breite.
+    connect(m_listen->horizontalHeader(), &QHeaderView::sectionResized, this, &DruckDialog::richteZeilenEin);
     layout->addLayout(spalten, 1);
 
     // Format (hoch/quer) wählt nur noch die Vorschau; hier gilt die Vorgabe je Liste.
@@ -224,13 +244,13 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
         m_auswahl.waehle(m_auswahl.turnier(), m_runden->item(zeile)->data(Qt::UserRole).toInt());
         fuelleListen();
     });
-    connect(m_listen, &QListWidget::itemChanged, this, [this](QListWidgetItem *i) {
-        if (m_fuellt)
+    connect(m_listen, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *i) {
+        if (m_fuellt || i->column() != 0)
             return;
         m_auswahl.setzeHaken(static_cast<Liste>(i->data(Qt::UserRole).toInt()), i->checkState() == Qt::Checked);
         m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty());
     });
-    connect(m_listen, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *i) {
+    connect(m_listen, &QTableWidget::itemDoubleClicked, this, [this](QTableWidgetItem *i) {
         if (i->flags() & Qt::ItemIsEnabled)
             zeigeEine(static_cast<Liste>(i->data(Qt::UserRole).toInt()));
     });
@@ -244,7 +264,7 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
 
     m_auswahl.waehle(turnier, runde);
     aktualisiere();
-    resize(980, 520);
+    resize(980, 600);
 }
 
 void DruckDialog::aktualisiere()
@@ -314,49 +334,63 @@ void DruckDialog::fuelleRunden()
 void DruckDialog::fuelleListen()
 {
     m_fuellt = true;
-    m_listen->clear();
+    m_listen->setRowCount(0);
     int verfuegbar = 0;
     for (Liste liste : m_auswahl.angebot()) {
-        auto *item = new QListWidgetItem(kernText(listenName(liste)), m_listen);
+        const int z = m_listen->rowCount();
+        m_listen->insertRow(z);
+        const QString name = kernText(listenName(liste));
+        auto *item = new QTableWidgetItem(name);
         item->setData(Qt::UserRole, static_cast<int>(liste));
-        const QString grund = m_auswahl.grund(liste);
+        const QString grund = kernText(m_auswahl.grund(liste));
         if (grund.isEmpty()) {
             item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
             item->setCheckState(m_auswahl.haken(liste) ? Qt::Checked : Qt::Unchecked);
             item->setToolTip(eintrag(liste).quer ? tr("Vorgabe: A4 quer") : tr("Vorgabe: A4 hoch"));
             ++verfuegbar;
         } else {
-            item->setFlags(Qt::ItemIsUserCheckable); // ausgegraut
+            item->setText(name + u'\n' + grund);
+            item->setFlags(Qt::ItemIsUserCheckable); // ausgegraut, der Grund bleibt lesbar
+            item->setForeground(farbe(Farbrolle::Gedaempft));
             item->setCheckState(Qt::Unchecked);
             item->setToolTip(grund);
         }
-        // Eigener Knopf je Zeile; die übrige Zeile bleibt durchlässig (Haken, Doppelklick).
+        m_listen->setItem(z, 0, item);
+        auto *knopfzelle = new QTableWidgetItem;
+        knopfzelle->setFlags(Qt::NoItemFlags); // Pfeiltasten und Leertaste bleiben beim Namen
+        m_listen->setItem(z, 1, knopfzelle);
         auto *zeile = new QWidget(m_listen);
         auto *zl = new QHBoxLayout(zeile);
         zl->setContentsMargins(0, 1, 4, 1);
         auto *b = new QPushButton(tr("Vorschau …"), zeile);
         b->setAutoDefault(false);
-        b->setAccessibleName(tr("Vorschau: %1").arg(kernText(listenName(liste))));
+        b->setAccessibleName(tr("Vorschau: %1").arg(name));
         b->setEnabled(grund.isEmpty());
         b->setToolTip(grund.isEmpty() ? tr("Zeigt nur diese Liste; dort drucken oder als PDF speichern.") : grund);
         connect(b, &QPushButton::clicked, this, [this, liste] { zeigeEine(liste); });
-        zl->addStretch(1);
         zl->addWidget(b);
-        item->setSizeHint(QSize(0, zeile->sizeHint().height()));
-        m_listen->setItemWidget(item, zeile);
+        m_listen->setCellWidget(z, 1, zeile);
     }
+    richteZeilenEin();
     m_hinweis->setText(tr("%1 von %2 Listen verfügbar · Mehrere Listen: anhaken und zusammen öffnen · Format hoch/quer in der Vorschau")
                            .arg(verfuegbar)
-                           .arg(m_listen->count()));
+                           .arg(m_listen->rowCount()));
     m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty());
     m_fuellt = false;
 }
 
+void DruckDialog::richteZeilenEin()
+{
+    m_listen->resizeRowsToContents();
+    for (int z = 0; z < m_listen->rowCount(); ++z)
+        m_listen->setRowHeight(z, std::max(32, m_listen->rowHeight(z) + abstand::kKlein));
+}
+
 QPushButton *DruckDialog::listenKnopf(Liste liste) const
 {
-    for (int i = 0; i < m_listen->count(); ++i)
-        if (m_listen->item(i)->data(Qt::UserRole).toInt() == static_cast<int>(liste))
-            return m_listen->itemWidget(m_listen->item(i))->findChild<QPushButton *>();
+    for (int i = 0; i < m_listen->rowCount(); ++i)
+        if (m_listen->item(i, 0)->data(Qt::UserRole).toInt() == static_cast<int>(liste))
+            return m_listen->cellWidget(i, 1)->findChild<QPushButton *>();
     return nullptr;
 }
 
