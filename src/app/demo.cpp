@@ -39,6 +39,7 @@
 #include "systemfarben.h"
 #include "daten/chairkennwort.h"
 #include "chairfreigabe.h"
+#include "esvlizenzen.h"
 #include "systemmeldung.h"
 #include "uebersicht.h"
 #include "zettelleiste.h"
@@ -59,6 +60,7 @@
 #include <QCheckBox>
 #include <QDateEdit>
 #include <QComboBox>
+#include <QFormLayout>
 #include <QDialogButtonBox>
 #include <QScrollArea>
 #include <QRadioButton>
@@ -1591,6 +1593,16 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(!kopie.isEmpty() && kopie != pfad && lade(kopie, kv) && kv.titel == "Frühjahrspokal 2027 (Kopie)"
                && kv.turniere.size() == 3 && a->eintraege().size() == 3 && a->gewaehlterPfad() == kopie,
            QStringLiteral("Veranstaltung dupliziert: %1 %2").arg(QFileInfo(kopie).fileName(), fehler));
+
+    // Weitergeben als einzelne Datei und zurück.
+    const QString weitergabe = QDir(tmp.path()).filePath(QStringLiteral("weitergabe.json"));
+    const bool hinaus = a->exportiere(pfad, weitergabe, &fehler);
+    const QString zurueckgekommen = a->importiere(weitergabe, true, &fehler);
+    Veranstaltung iv;
+    pruefe(hinaus && !zurueckgekommen.isEmpty() && lade(zurueckgekommen, iv) && iv.titel == "Frühjahrspokal 2027 (importiert)"
+               && iv.turniere.size() == 3 && a->eintraege().size() == 4 && a->gewaehlterPfad() == zurueckgekommen
+               && a->knopfExport()->isEnabled() && a->knopfImport()->isEnabled(),
+           QStringLiteral("Veranstaltung exportiert und wieder importiert: %1 %2").arg(QFileInfo(zurueckgekommen).fileName(), fehler));
 
     a->markiere(pfad);
     if (fotoVon)
@@ -4675,6 +4687,63 @@ void startfolgeTest(Hauptfenster &f, const QString &bildPfad)
     druckoptionenAbfangen() = alterErsatz;
 }
 
+// Prüfung vor dem Start: Die Chairperson ist bei jedem Verband wählbar, beim DTV freiwillig (TSO D 6), bei der WDSF Pflicht und oben.
+void chairpersonWahl(const Veranstaltung &vorlage, const QString &bildPfad)
+{
+    Veranstaltung w = vorlage;
+    if (w.funktionaere.empty()) {
+        Funktionaer f;
+        f.id = 1;
+        f.name = "Kim Muster";
+        w.funktionaere.push_back(f);
+    }
+    Turnier &x = w.turniere[0];
+    x.runden.clear();
+    x.ablauf = {};
+    x.rollen.chairmanId = 0;
+    const std::string form = x.turnierform, zulassung = x.zulassung;
+    Kontext kw;
+    kw.v = &w;
+    kw.geaendert = [] {};
+    AblaufSeite s(kw, nullptr);
+    s.setzeMeldung([](const QString &, const QString &) {});
+    auto *wahl = s.findChild<QComboBox *>(QStringLiteral("ablaufChairperson"));
+    const auto alterErsatz = leitungslizenzErsatz();
+    leitungslizenzErsatz() = [](const QString &) {};
+    // Hin und zurück: Zeile und Beschriftung folgen dem Verband.
+    QStringList fehler;
+    for (const bool wdsf : {false, true, false}) {
+        x.turnierform = wdsf ? "WDSF WM" : form;
+        x.zulassung = wdsf ? "WDSF" : zulassung;
+        x.rollen.chairmanId = 0;
+        s.zeige(0);
+        QFormLayout *f = nullptr;
+        int zeile = -1;
+        for (QFormLayout *y : s.findChildren<QFormLayout *>())
+            if (wahl && zeile < 0) {
+                y->getWidgetPosition(wahl, &zeile, nullptr);
+                f = zeile < 0 ? nullptr : y;
+            }
+        const auto *text = f ? qobject_cast<QLabel *>(f->labelForField(wahl)) : nullptr;
+        const int person = w.funktionaere.front().id;
+        if (wahl) {
+            wahl->setCurrentIndex(wahl->findData(person));
+            emit wahl->activated(wahl->currentIndex());
+        }
+        const bool gut = verbandDesTurniers(x) == (wdsf ? Verband::WDSF : Verband::DTV) && x.ablauf.schritt == Ablaufschritt::Pruefung && f
+                         && f->rowCount() == 3 && zeile == (wdsf ? 0 : 2) && wahl->isVisibleTo(&s) && text && text->isVisibleTo(&s)
+                         && text->text().contains(QStringLiteral("(")) != wdsf && x.rollen.chairmanId == person;
+        if (!gut)
+            fehler << QStringLiteral("WDSF %1: Zeile %2, Chairperson %3").arg(wdsf).arg(zeile).arg(x.rollen.chairmanId);
+    }
+    leitungslizenzErsatz() = alterErsatz;
+    if (!bildPfad.isEmpty()) {
+        s.resize(1200, 700);
+        s.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-chairperson-dtv.png")));
+    }
+    pruefe(fehler.isEmpty(), QStringLiteral("Ablauf: Chairperson vor dem Start wählbar, DTV freiwillig, WDSF zuerst %1").arg(fehler.join(QStringLiteral("; "))));
+}
+
 // Formations-WM im Testmodus: geführt vom Check-in bis zum Finale, absolute Wertung in jeder
 // Runde. Gleichstände an der Grenze ändern die Feldgröße (bei 8 Formationen in 2 %, bei 13 in
 // 7 % der Läufe); geprüft wird deshalb jedes Feld gegen die Punkte, nicht gegen feste Zahlen.
@@ -4897,6 +4966,7 @@ void testmodusTest(const QString &bildPfad)
                    && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
                QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
     }
+    chairpersonWahl(v, bildPfad);
     formationTestlauf(v);
     soloTestlauf(v, bildPfad);
     if (!bildPfad.isEmpty()) {

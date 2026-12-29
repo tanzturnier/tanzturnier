@@ -88,6 +88,16 @@ QString neu(const QString &ordner, const QString &titel, const QString &datumIso
             QString *fehler = nullptr);
 // Kopie mit Titel „… (Kopie)“ in eigenem Unterordner daneben; liefert den neuen Pfad.
 QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+// Weitergeben als einzelne Datei: Die Veranstaltungsdatei wird unverändert nach `ziel` kopiert. Digi-Zustand (PINs),
+// Protokoll und Sicherungen bleiben hier. `ziel` darf nicht im Veranstaltungsordner `ordner` liegen, sonst
+// stünde die Kopie als zweite Veranstaltung in der Liste. `fremdesBild`: Hintergrundbild der Urkunden, das nur
+// als Pfad in der Datei steht und deshalb nicht mitgeht (leer = keins).
+bool exportiere(const QString &ordner, const QString &pfad, const QString &ziel, QString *fehler = nullptr,
+                QString *fremdesBild = nullptr);
+// Weitergegebene Datei in einen eigenen Unterordner übernehmen; `quelle` bleibt unverändert. Kennung und
+// Codeschlüssel bleiben, es ist dieselbe Veranstaltung. `alsKopie` (sie liegt hier schon): Titel „… (importiert)“
+// und neue Kennung; der Codeschlüssel bleibt wie bei „Speichern unter“, damit gedruckte Codes weiter gelten.
+QString importiere(const QString &ordner, const QString &quelle, bool alsKopie, QString *fehler = nullptr);
 // In den Papierkorb, samt Digi-Zustand, Digi-Protokoll und dem Ordner mit den Sicherungen
 // neben der Datei (alle enthalten Personendaten). Im eigenen Unterordner geht dieser ganz,
 // außer es liegt noch eine andere Veranstaltung darin. Sicherungen im zweiten Ziel bleiben liegen.

@@ -1,5 +1,6 @@
 // Tabellen nach Art des Systems: ohne Gitter und Kasten, Kopfzeile linksbündig,
-// Trennung über Zeilenfarben. Ausgenommen sind die Erfassungstabellen für
+// Trennung über Zeilenfarben, Spalten nie schmaler als ihr Inhalt
+// (spaltenbreiten.h). Ausgenommen sind die Erfassungstabellen für
 // Wertungen: Dort muss jede Zelle klar begrenzt sein.
 #pragma once
 

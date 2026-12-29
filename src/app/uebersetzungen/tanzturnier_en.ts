@@ -7331,6 +7331,14 @@ Reason for the competition report:</translation>
         <source>Runde ersetzt</source>
         <translation>Round replaced</translation>
     </message>
+    <message>
+        <source>Bitte einen Ordner außerhalb des Veranstaltungsordners wählen, sonst erscheint die exportierte Datei als zweite Veranstaltung in der Liste.</source>
+        <translation>Please choose a folder outside the events folder, otherwise the exported file appears as a second event in the list.</translation>
+    </message>
+    <message>
+        <source> (importiert)</source>
+        <translation> (imported)</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -7778,10 +7786,6 @@ Reason for the competition report:</translation>
         <translation>Kiss and Cry</translation>
     </message>
     <message>
-        <source>Punkte im Tanz</source>
-        <translation>Points in the dance</translation>
-    </message>
-    <message>
         <source>Kleines Finale</source>
         <translation>B final</translation>
     </message>
@@ -7900,10 +7904,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Keine Runde gewählt.</source>
         <translation>No round selected.</translation>
-    </message>
-    <message>
-        <source>Punkte je Tanz gibt es nur in Endrunden mit absoluter Wertung (AJS).</source>
-        <translation>Points per dance are only available in finals judged with the Absolute Judging System (AJS).</translation>
     </message>
     <message>
         <source>%1 ist noch nicht für alle vollständig gewertet.</source>
@@ -8972,6 +8972,46 @@ Reason for the competition report:</translation>
     <message>
         <source>Kategorie %1</source>
         <translation>Category %1</translation>
+    </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting soon</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the workflow is at an earlier round</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the running competition does not use the guided workflow</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing further is in the timetable</translation>
+    </message>
+    <message>
+        <source>Ergebnis nach Tanz</source>
+        <translation>Result after dance</translation>
+    </message>
+    <message>
+        <source>Diese Endrunde hat nur einen Tanz; dafür „Wertung“ wählen.</source>
+        <translation>This final has only one dance; choose “Marks” instead.</translation>
+    </message>
+    <message>
+        <source>%1 oder ein Tanz davor ist noch nicht für alle vollständig gewertet.</source>
+        <translation>%1 or an earlier dance has not been marked completely for everyone yet.</translation>
+    </message>
+    <message>
+        <source>Ergebnis %1, Tanz %2 von %3</source>
+        <translation>Result %1, dance %2 of %3</translation>
+    </message>
+    <message>
+        <source>Ein Ergebnis nach jedem Tanz gibt es nur in Endrunden.</source>
+        <translation>A result after each dance is only available in finals.</translation>
     </message>
 </context>
 <context>
@@ -11413,6 +11453,10 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Chairperson</translation>
     </message>
     <message>
+        <source>Chairperson (freiwillig)</source>
+        <translation>Chairperson (optional)</translation>
+    </message>
+    <message>
         <source>Genehmigt durch, am:</source>
         <translation>Approved by, on:</translation>
     </message>
@@ -12967,10 +13011,10 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>In diesem Ordner liegen noch keine Veranstaltungen.
 
-„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
+„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren, „Importieren …“ übernimmt eine zugeschickte Datei. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
         <translation>There are no events in this folder yet.
 
-“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out. Events of other computers on the network appear here automatically.</translation>
+“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out, “Import …” adds a file someone sent you. Events of other computers on the network appear here automatically.</translation>
     </message>
     <message>
         <source>Aus WDSF-Datenbank …</source>
@@ -13077,6 +13121,102 @@ An event lasting several days belongs in one file, otherwise start book data doe
     <message>
         <source>Wertungsrichter nennt die ESV noch keine.</source>
         <translation>The ESV does not list any adjudicators yet.</translation>
+    </message>
+    <message>
+        <source>Exportieren …</source>
+        <translation>Export …</translation>
+    </message>
+    <message>
+        <source>Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. Auf dem anderen Rechner übernimmt „Importieren …“ sie.</source>
+        <translation>Saves the selected event as a single file, for example to send it by email. On the other computer, “Import …” adds it.</translation>
+    </message>
+    <message>
+        <source>Importieren …</source>
+        <translation>Import …</translation>
+    </message>
+    <message>
+        <source>Übernimmt eine Veranstaltung, die jemand mit „Exportieren …“ als Datei weitergegeben hat.</source>
+        <translation>Adds an event that someone passed on as a file using “Export …”.</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportieren</source>
+        <translation>Export event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json)</source>
+        <translation>Tanzturnier (*.json)</translation>
+    </message>
+    <message>
+        <source>Datei ersetzen</source>
+        <translation>Replace file</translation>
+    </message>
+    <message>
+        <source>„%1“ gibt es schon.</source>
+        <translation>“%1” already exists.</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Exportieren fehlgeschlagen</source>
+        <translation>Export failed</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung liegt jetzt als einzelne Datei hier:
+%1
+
+Der Empfänger übernimmt sie auf seiner Startseite mit „Importieren …“. Die Datei enthält alle Daten der Veranstaltung, auch Namen, Wertungen und Startgelder. PINs und noch nicht übernommene Eingaben der digitalen Wertung sowie die Sicherungen gehen nicht mit.</source>
+        <translation>The event is now saved as a single file here:
+%1
+
+The recipient adds it on their start page with “Import …”. The file contains all data of the event, including names, marks and entry fees. PINs and digital judging entries not yet transferred, as well as the backups, are not included.</translation>
+    </message>
+    <message>
+        <source>
+
+Das Hintergrundbild der Urkunden ist eine eigene Datei und muss getrennt verschickt werden:
+%1</source>
+        <translation>
+
+The background image of the certificates is a separate file and has to be sent separately:
+%1</translation>
+    </message>
+    <message>
+        <source>Veranstaltung exportiert</source>
+        <translation>Event exported</translation>
+    </message>
+    <message>
+        <source>Veranstaltung importieren</source>
+        <translation>Import event</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Importieren fehlgeschlagen</source>
+        <translation>Import failed</translation>
+    </message>
+    <message>
+        <source>„%1“ lässt sich nicht als Veranstaltung lesen: %2</source>
+        <translation>“%1” cannot be read as an event: %2</translation>
+    </message>
+    <message>
+        <source>Veranstaltung ist schon vorhanden</source>
+        <translation>Event already exists</translation>
+    </message>
+    <message>
+        <source>„%1“ liegt schon auf diesem Rechner, zuletzt geändert am %2.
+
+Die Datei wird als eigene Veranstaltung mit dem Zusatz „(importiert)“ daneben angelegt. Die vorhandene bleibt unverändert.</source>
+        <translation>“%1” is already on this computer, last changed on %2.
+
+The file is added next to it as a separate event marked “(imported)”. The existing one remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Importieren</source>
+        <translation>Import</translation>
     </message>
 </context>
 <context>
@@ -28936,22 +29076,6 @@ It applies to all overlays while this competition is selected above.</translatio
         <translation>Suggestion: %1</translation>
     </message>
     <message>
-        <source>Gleich geht es los</source>
-        <translation>Starting soon</translation>
-    </message>
-    <message>
-        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
-        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
-    </message>
-    <message>
-        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
-        <translation>the running competition does not use the guided workflow</translation>
-    </message>
-    <message>
-        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
-        <translation>no competition is running and nothing further is in the timetable</translation>
-    </message>
-    <message>
         <source>Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.</source>
         <translation>Automatic mode is running. Sending a graphic by hand or “Hide” ends it.</translation>
     </message>
@@ -28982,16 +29106,16 @@ nach dem Abschluss nennt. Der Saal soll es zuerst erfahren.</source>
 or the result after closing. The audience in the hall should hear it first.</translation>
     </message>
     <message>
-        <source>der Ablauf steht auf einer früheren Runde</source>
-        <translation>the workflow is at an earlier round</translation>
-    </message>
-    <message>
         <source>Entscheidungen nach</source>
         <translation>Decisions after</translation>
     </message>
     <message>
         <source>Die Automatik ist aus, weil von Hand gesendet oder ausgeblendet wurde.</source>
         <translation>Automatic mode is off because a graphic was sent or hidden by hand.</translation>
+    </message>
+    <message>
+        <source>Freigegeben werden nur die Plätze in diesem Tanz.</source>
+        <translation>Only the places in this dance will be released.</translation>
     </message>
 </context>
 <context>
@@ -29092,11 +29216,6 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <translation>K</translation>
     </message>
     <message>
-        <source>Shift+T</source>
-        <comment>Taste für Punkte im Tanz</comment>
-        <translation>Shift+D</translation>
-    </message>
-    <message>
         <source>„%1“ braucht das Programm selbst. Bitte für „%2“ eine andere Taste wählen.</source>
         <translation>“%1” is used by the program itself. Please choose another key for “%2”.</translation>
     </message>
@@ -29139,6 +29258,11 @@ or the result after closing. The audience in the hall should hear it first.</tra
         <source>Rahmen</source>
         <comment>Gruppe von Einblendungen</comment>
         <translation>Programme and info</translation>
+    </message>
+    <message>
+        <source>Shift+T</source>
+        <comment>Taste für Ergebnis nach Tanz</comment>
+        <translation>Shift+D</translation>
     </message>
 </context>
 <context>
