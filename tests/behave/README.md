@@ -39,7 +39,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | Datei | Anforderung |
 |---|---|
 | `01-information` | Jede Einblendung beantwortet die Frage des Zuschauers |
-| `02-absolute-wertung` | Einzelwertungen, Kiss and Cry, Punkte im Tanz |
+| `02-absolute-wertung` | Einzelwertungen, Kiss and Cry, Ergebnis nach Tanz |
 | `03-nichts-zu-frueh` | Sperren, Freigabe, Korrekturen |
 | `04-darstellung` | Sicherheitsrand, Kanten bis 4K, Kontrast, Medaillenfarben, lange Namen |
 | `05-bewegung` | Dauer, stehender Balken, Aufbau, kein Schlitz beim Blättern |

@@ -71,4 +71,4 @@ werden sie in `src/druck/zeichnen.cpp`.
   - Druck erst, wenn die WR-Gruppen gelost sind.
   - Ausgefüllte Zettel zeigen Kreuz oder Platz. Punkte gibt es nur im Ausdruck der digitalen
     Wertungsbögen; bei Papier erfasst sie das Programm nicht.
-  - Stichrunden haben noch den allgemeinen Zettel, weil für sie keine WR-Gruppen gelost werden.
+  - Stichrunden haben seit 2026-12-29 denselben Zettel; die WR-Gruppen werden für sie neu gelost.

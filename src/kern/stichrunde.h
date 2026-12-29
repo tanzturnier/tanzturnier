@@ -1,7 +1,7 @@
 // Stichrunden im Turnier (2026-12-19): Anlass erkennen, anlegen, erfassen,
 // auswerten und ins Gesamtergebnis einarbeiten. Reine Funktionen, keine Oberfläche.
 //
-// Zwei Anlässe mit verschiedener Wirkung:
+// Drei Anlässe mit verschiedener Wirkung:
 // - Meisterschaft (TSO F I 6.5.6): Platzgleichheit in Vor-/Zwischenrunden über
 //   den letzten zur Meisterschaft berechtigenden Platz. Pflicht, alle
 //   Turniertänze (6.5.6.2), Gleichstand nach Skating bleibt geteilt (6.5.6.3).
@@ -14,6 +14,13 @@
 //   Annahmen (Regel 11 sagt dazu nichts): es tanzen alle auf Platz 1
 //   gleichstehenden Paare, in allen Turniertänzen (wie 6.5.6.2); bleibt auch
 //   in der Stichrunde Gleichstand, bleibt der Platz geteilt (wie 6.5.6.3).
+// - Qualifikation (JMC, TSO I 17.8 und 21.3; Ablaufregel „qualifikation“): Geht die Grenze
+//   der berechtigten Plätze durch die in einer Runde Ausgeschiedenen, tanzen diese alle eine
+//   Platzierungsrunde; ihr Ergebnis ersetzt die Plätze nach Kreuzen. Ein Gleichstand über die
+//   Grenze in der Endrunde ist eine gewöhnliche Stichrunde um diesen Platz (PlatzEins).
+//
+// Formation: Die Wertungsrichter werden für jede Stichrunde neu in Gruppen gelost, und bei
+// Gleichstand entscheiden die unteren (G I 18.1, 19.3).
 //
 // Ob ein Regelwerk Stichrunden kennt, sagt regeln.verfahren.stichrunde
 // ("skating" = ja, "keine" = nicht vorgesehen).
@@ -23,6 +30,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -54,7 +62,19 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
 // Der Gleichstand des Anlasses bleibt nach Entscheidung geteilt (Turnierablauf::platzGeteilt).
 bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a);
 // Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
+// Je nach Regelwerk eine Stichrunde (F I 6.5.6) oder die Platzierungsrunde nach I 21.3 (`zweck`).
 Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
+// Regel des Ablaufs für Qualifikationsturniere, „meisterschaft“ oder „qualifikation“;
+// nullptr = in dieser Turnierform keine.
+const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &regeln);
+// Relegation bei der Deutschen Meisterschaft (I 21.3, 24.5, 25.5)? nullptr = in diesem Turnier keine.
+// Wer sie tanzt, steht in Turnier::relegation; stichrundeZurMeisterschaft liefert dann ihren Anlass.
+const Stichrundenregel *relegationsregel(const Turnier &t, const Regelwerk &regeln);
+// Wer die Startplätze hat, in einem Satz; leer, solange es nicht feststeht.
+std::string relegationsstand(const Turnier &t, const Regelwerk &regeln);
+// Kann das Turnier Plätze zu einer Meisterschaft vergeben? JMC: laut Ablauf (I 21.3); sonst Meisterschaften
+// (F I 6.5.6.1, regeln.doppelstart.meisterschaftsformen).
+bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln);
 
 // Index der Stichrunde dieses Zwecks in Turnier::stichrunden, -1 = keine.
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck);
@@ -65,12 +85,13 @@ std::string zustaendigFuerPlatzEins(const Regelwerk &regeln);
 // Legt die Stichrunde an (leere Wertungen je Tanz, Paar und Wertungsrichter
 // des Turniers) und vermerkt sie für den Turnierbericht. `durch`: wer
 // entschieden hat (Pflicht bei Platz eins). false mit Grund in `fehler`.
+// `startwert`: Zufall für das Los der WR-Gruppen (nur Formation).
 bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &anlass, const std::string &jetzt, const std::string &durch,
-                      const Regelwerk &regeln, std::string *fehler = nullptr);
-// Eine Stichrunde um Platz 1, deren Feld nach einer Korrektur der Endrunde nicht
+                      const Regelwerk &regeln, std::string *fehler = nullptr, std::uint64_t startwert = 1);
+// Eine Stichrunde, deren Feld nach einer Korrektur des Ergebnisses nicht
 // mehr genau die Gleichplatzierten sind. Sie zählt nicht und gehört entfernt.
 bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s);
-// Eine angesetzte Stichrunde um Platz 1 ist noch nicht entschieden, und der
+// Eine angesetzte Stichrunde, die Plätze ändert, ist noch nicht entschieden, und der
 // Gleichstand besteht noch: das Endergebnis liegt nicht vor.
 bool stichrundeUmPlatzEinsOffen(const Turnier &t);
 // Entfernt die Stichrunde `index` (Vermerk mit Grund).
@@ -94,7 +115,7 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
 // Leer = vollständig und auswertbar, sonst der Grund.
 std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
 
-// Arbeitet ausgewertete Stichrunden um Platz 1 ins Gesamtergebnis ein: nur die
+// Arbeitet ausgewertete Stichrunden um einen Platz und zur Qualifikation ins Gesamtergebnis ein: nur die
 // strittigen Plätze ändern sich (Ergebniszeile::nachStichrunde), geschlagene
 // Teilnehmende werden neu gezählt. Meisterschafts-Stichrunden ändern keine Plätze.
 void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t);

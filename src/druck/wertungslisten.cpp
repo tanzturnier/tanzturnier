@@ -368,7 +368,7 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     if (d.abschnitte.size() == 1)
         d.abschnitte.last().hinweise << tx("Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.");
     for (const Stichrunde &sr : t.stichrunden)
-        if (sr.zweck == Stichrundenzweck::PlatzEins)
+        if (aendertPlaetze(sr))
             if (const QString x = stichrundenSatz(t, sr, regelnDesTurniers(v, t)); !x.isEmpty())
                 d.abschnitte.last().hinweise << x;
     setzeUnterschriften(d.abschnitte.last(), v, t);

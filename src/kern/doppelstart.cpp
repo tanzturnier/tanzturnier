@@ -93,6 +93,8 @@ std::vector<std::string> gemeldeteGruppen(const Veranstaltung &v, const Starter 
         const Meldung *m = meldungVon(t, s.id);
         if (!m || !startet(*m) || m->sonderstart != Sonderstart::Keine)
             continue;
+        if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && w->istZusatzgruppe(t.startgruppe))
+            continue; // kein Doppelstart (F I 1.4)
         const std::string n = normal(t.startgruppe);
         if (!n.empty() && !enthaelt(g, n))
             g.push_back(n);
@@ -179,6 +181,8 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     if (m && m->sonderstart != Sonderstart::Keine) // mittanzende Sieger/Aufsteiger: andere Regeln
         return b;
     const Regelwerk &rw = regelnDesTurniers(v, t);
+    if (const Wettbewerbsart *w = rw.wettbewerbsart(t.wettbewerbsart); w && w->istZusatzgruppe(t.startgruppe))
+        return b; // zusätzlich zur eigenen Startgruppe, Zugang nach dem Alter (F I 1.4)
     const Doppelstartregeln &d = rw.regeln.doppelstart;
     const Startbuchstand *st = einstufungZurTurnierart(s, t);
     if (!st) {

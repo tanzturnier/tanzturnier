@@ -719,6 +719,136 @@ private slots:
         QCOMPARE(platz(t, 1), (Platzbereich{1, 1}));
     }
 
+    // G I 15.3.1: An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil.
+    void endrundeMindestensDieHaelfte()
+    {
+        for (const char *fassung : {"2026", "2027"}) {
+            const Regelwerk &rw = tso(fassung);
+            Turnier t = turnier(11, 6);
+            QVERIFY(legeErsteRundeAn(t, true, rw));
+            kreuze(t.runden[0], {6, 6, 5, 5, 4, 4, 4, 4, 2, 1, 1});
+            QVERIFY(legeNaechsteRundeAn(t, 0, 8, Rundenart::Zwischenrunde, rw));
+            // drei mit Mehrheit, der Vierte eindeutig
+            kreuze(t.runden[1], {6, 6, 6, 3, 2, 2, 2, 2});
+            QCOMPARE(zahlMitMehrheit(schnittanalyse(t, 1, rw)), 4);
+            // Nr. 4 und 5 gleich: fünf statt drei
+            kreuze(t.runden[1], {6, 6, 6, 3, 3, 2, 2, 2});
+            const Schnittanalyse a = schnittanalyse(t, 1, rw);
+            QCOMPARE(zahlMitMehrheit(a), 5);
+            for (const Schnittoption &o : a.optionen)
+                QCOMPARE(o.zulaessigkeit == Zulaessigkeit::Unzulaessig, o.paare < 4 || o.paare > 6);
+            // Zwei oder sieben: zu wenige oder zu viele, das entscheidet die Turnierleitung
+            kreuze(t.runden[1], {5, 5, 4, 4, 4, 4, 4, 0});
+            QCOMPARE(schnittanalyse(t, 1, rw).vorschlag, -1);
+        }
+    }
+
+    // G I 15.4, 18.1, 19.3: Auch zur Stichrunde wird gelost, und bei Gleichstand entscheiden die unteren.
+    void stichrundeMitUnterenWertungsrichtern()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(4, 6, "AT");
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        kreuze(t.runden[0], {6, 5, 4, 3});
+        QVERIFY(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw));
+        Runde &r = t.runden[1];
+        r.wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        r.wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        r.wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 3, 4, 2, 3, 4}, {4, 2, 3, 4, 2, 3}, {3, 4, 2, 3, 4, 2}}};
+        std::string f;
+        QVERIFY2(legeStichrundeAn(t, stichrundeUmPlatzEins(t, rw), "2027-03-06T21:00:00", "TL", rw, &f, 7), f.c_str());
+        Stichrunde &s = t.stichrunden[0];
+        QCOMPARE(s.wrGruppen.size(), std::size_t(2));
+        QCOMPARE(s.wrGruppen[0].wertungsrichterIds.size(), std::size_t(3));
+        QVERIFY(!s.gleichstandGruppe.empty());
+        QVERIFY(t.ablauf.vermerke.back().text.find("G I 15.4") != std::string::npos);
+        QVERIFY(t.ablauf.vermerke.back().text.find("F I") == std::string::npos);
+        // andere Startwerte, andere Gruppen
+        bool anders = false;
+        for (std::uint64_t los = 8; los < 20 && !anders; ++los) {
+            Turnier u = t;
+            u.stichrunden.clear();
+            QVERIFY(legeStichrundeAn(u, stichrundeUmPlatzEins(u, rw), "2027-03-06T21:00:00", "TL", rw, &f, los));
+            anders = u.stichrunden[0].wrGruppen[0].wertungsrichterIds != s.wrGruppen[0].wertungsrichterIds;
+        }
+        QVERIFY(anders);
+        // Nr. 2 und 3 drei zu drei; unten (4, 5, 6) steht Nr. 3 vorn
+        const auto unten = std::find_if(s.wrGruppen.begin(), s.wrGruppen.end(), [&](const Wrgruppe &g) { return g.name == s.gleichstandGruppe; });
+        QVERIFY(unten != s.wrGruppen.end());
+        for (Wrgruppe &g : s.wrGruppen)
+            g.wertungsrichterIds = g.name == s.gleichstandGruppe ? std::vector<int>{4, 5, 6} : std::vector<int>{1, 2, 3};
+        s.wertungen = {{{1, 1, 1, 2, 2, 2}, {2, 2, 2, 1, 1, 1}, {3, 3, 3, 3, 3, 3}}};
+        QCOMPARE(platz(t, 3), (Platzbereich{2, 2}));
+        QCOMPARE(platz(t, 2), (Platzbereich{3, 3}));
+        QVERIFY(!werteStichrundeImTurnier(t, s, rw).ergebnis.hinweise.empty());
+    }
+
+    // Aufstiegsturnier: Eine angesetzte, nicht gewertete Stichrunde um Platz 2 hält das Ergebnis offen.
+    void stichrundeUmPlatzZweiOffen()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(4, 6, "AT");
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        kreuze(t.runden[0], {6, 5, 4, 3});
+        QVERIFY(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw));
+        t.runden[1].wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        t.runden[1].wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        t.runden[1].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 3, 4, 2, 3, 4}, {4, 2, 3, 4, 2, 3}, {3, 4, 2, 3, 4, 2}}};
+        QVERIFY(legeStichrundeAn(t, stichrundeUmPlatzEins(t, rw), "2027-03-06T21:00:00", "TL", rw));
+        QVERIFY(stichrundeUmPlatzEinsOffen(t));
+        t.runden[1].wertungen[0][1] = {2, 2, 2, 2, 2, 2}; // Korrektur: Platz 2 steht fest
+        t.runden[1].wertungen[0][2] = {3, 3, 3, 3, 3, 3};
+        t.runden[1].wertungen[0][3] = {4, 4, 4, 4, 4, 4};
+        QVERIFY(!stichrundeUmPlatzEinsOffen(t));
+    }
+
+    // G I 20.4: Wer abbricht, bekommt den letzten Platz der Runde, die dahinter rücken auf.
+    void platzzifferNachAbbruch()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(12, 6);
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        kreuze(t.runden[0], {6, 6, 5, 5, 4, 4, 4, 4, 0, 0, 0, 0});
+        t.runden[0].ausfaelle.push_back({12, 0, Ausfallart::Aufgabe, true, "", {}});
+        std::string f;
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 8, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        kreuze(t.runden[1], {6, 6, 6, 5, 5, 3, 2, 1});
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        Runde &r = t.runden[2];
+        r.wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        r.wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        for (std::size_t s = 0; s < 5; ++s)
+            r.wertungen[0][s].assign(6, static_cast<int>(s) + 1);
+        const auto l = platzziffern(t, rw);
+        QCOMPARE(l.size(), std::size_t(12));
+        for (const auto &p : l)
+            QCOMPARE(p.zehntel, p.startnummer == 12 ? 120 : p.startnummer >= 9 ? 100 : p.startnummer * 10);
+    }
+
+    // C 5.1, D 8.3.1: Bundesligen schreibt das Präsidium aus, Regionalligen nicht.
+    void vomPraesidiumAusgeschriebeneTurniere()
+    {
+        const Regelwerk &rw = tso("2027");
+        const auto ja = [&](const char *art, const char *form, const char *klasse) {
+            Turnier t = turnier(8, 6, form, art);
+            t.startklasse = klasse;
+            return vomPraesidiumAusgeschrieben(t, rw);
+        };
+        QVERIFY(ja("Formation", "LT", "1. Bundesliga"));
+        QVERIFY(ja("Formation", "LT", "2. Bundesliga Nord"));
+        QVERIFY(!ja("Formation", "LT", "Regionalliga"));
+        QVERIFY(ja("Formation", "DM", ""));
+        QVERIFY(!ja("Formation", "AT", "Regionalliga"));
+        QVERIFY(ja("FormationJMC", "RM", ""));
+        QVERIFY(ja("FormationJMC", "LT", "2. Bundesliga"));
+        QVERIFY(!ja("FormationJMC", "LT", "Verbandsliga"));
+        QVERIFY(ja("SmallGroup", "RM", ""));
+        QVERIFY(!ja("Solo", "QT", "A"));
+        QVERIFY(ja("Einzel", "DM", "S"));
+        QVERIFY(!ja("Einzel", "OT", "S"));
+        QVERIFY(!vomDtvVergeben("LT")); // Vergabe und offene Wertung hängen weiter nur an der Turnierform
+    }
+
     // Ausfall in der Vorrunde: kein Kleines Finale mehr (G I 20.4).
     void ausfallTanztNichtWeiter()
     {

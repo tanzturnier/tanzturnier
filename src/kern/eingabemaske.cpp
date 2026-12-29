@@ -1,4 +1,6 @@
 #include "kern/eingabemaske.h"
+#include "kern/engine.h"
+#include "kern/regelfassung.h"
 
 #include "kern/ablauf.h"
 #include "kern/skating.h"
@@ -185,8 +187,16 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
 
 // --- Vorgabe ---------------------------------------------------------------------
 
-bool offeneWertungErlaubt(const Turnier &t)
+bool offeneWertungErlaubt(const Turnier &t, const Regelwerk &regeln)
 {
+    // Eigener Ablauf (Formation G I 17.2, JMC I 19.2): Das Wertungsschema sagt, ob offen gewertet wird, auch bei
+    // der DM. F I 6.7.5 gilt nur für die Paarwettbewerbe.
+    if (!regeln.fehlt)
+        if (const Ablaufbezug b = ablaufDesTurniers(t, regeln, false); !b.implizit && b.ablauf)
+            for (const Phase &p : b.ablauf->phasen)
+                if (p.typ == Phasentyp::Platzierung)
+                    if (const Wertungsschema *w = regeln.ablaeufe.wertung(p.wertung); w && (w->bekanntgabe == "offen" || w->bekanntgabe == "wahl"))
+                        return true;
     return !vomDtvVergeben(t.turnierform) && t.turnierform != "GM";
 }
 
@@ -201,7 +211,7 @@ Eingabemaske maskeWieZuletzt(const Veranstaltung &v, const Turnier &t, const Run
                     zuletzt = &y;
     if (!zuletzt)
         return r.maske;
-    return zuletzt->maske == Eingabemaske::TanzOffen && !offeneWertungErlaubt(t) ? Eingabemaske::Tanz : zuletzt->maske;
+    return zuletzt->maske == Eingabemaske::TanzOffen && !offeneWertungErlaubt(t, regelnDesTurniers(v, t)) ? Eingabemaske::Tanz : zuletzt->maske;
 }
 
 } // namespace tz

@@ -675,7 +675,13 @@ QJsonObject vorbereitungRegeln(const Veranstaltung &v, const QString &verband, c
                 arten.append(QJsonObject{{"name", q(a.name)}, {"taenze", eigen ? felder(namen(a.taenze)) : QJsonArray::fromStringList(namen(a.taenze))}});
         for (const Gruppenklassen &g : w->startklassenJeGruppe)
             if (bekannterBegriff(q(g.startgruppe)))
-                klassen[q(g.startgruppe)] = felder(namen(g.klassen));
+            { // mehrere Einträge je Turnierart: alle Klassen der Gruppe
+                QJsonArray l = klassen[q(g.startgruppe)].toArray();
+                for (const QJsonValue &k : felder(namen(g.klassen)))
+                    if (!l.contains(k))
+                        l.append(k);
+                klassen[q(g.startgruppe)] = l;
+            }
         for (const Klassentaenze &k : w->taenzeJeKlasse) {
             QJsonObject y{{"turnierart", q(k.turnierart)}, {"taenze_entfallen", eigen ? felder(namen(k.ohne)) : QJsonArray::fromStringList(namen(k.ohne))}};
             if (k.anzahl > 0)

@@ -35,8 +35,11 @@ bool steht(const std::vector<int> &l, int x) { return std::find(l.begin(), l.end
 
 // Wertungen für Regel 11 (I 23.1.3): Plätze der Endrunde, sonst die Kreuze der letzten
 // Auswahlrunde (die beste, die erreicht wurde), in Plätze umgerechnet.
-void setzeWertungen(Ligateilnehmer &x, const Turnier &t)
+// `nur`: im kombinierten Turnier die Starter der eigenen Startgruppe; Plätze und Kreuze zählen
+// dann nur unter ihnen (I 12.1, Annahme L-A7). Leer = alle.
+void setzeWertungen(Ligateilnehmer &x, const Turnier &t, const std::vector<int> &nur)
 {
+    const auto dabei = [&nur](int nr) { return nur.empty() || steht(nur, nr); };
     for (std::size_t i = t.runden.size(); i-- > 0;) {
         const Runde &r = t.runden[i];
         const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), x.startnummer);
@@ -52,14 +55,23 @@ void setzeWertungen(Ligateilnehmer &x, const Turnier &t)
             if (!e.auswertbar)
                 return;
             for (const TanzWertungen &tanz : e.wertungen)
-                x.wertungen.insert(x.wertungen.end(), tanz[s].begin(), tanz[s].end());
+                for (std::size_t w = 0; w < tanz[s].size(); ++w) {
+                    int platz = tanz[s][w];
+                    if (!nur.empty() && platz > 0) { // unter den eigenen neu gezählt
+                        const int gemeinsam = platz;
+                        platz = 1;
+                        for (std::size_t i = 0; i < tanz.size() && i < r.startnummern.size(); ++i)
+                            platz += dabei(r.startnummern[i]) && w < tanz[i].size() && tanz[i][w] > 0 && tanz[i][w] < gemeinsam;
+                    }
+                    x.wertungen.push_back(platz);
+                }
             x.wertung = Ligawertung::Finale;
             return;
         }
         const int kreuz = r.zuQualifizieren;
         int starter = 0; // wer in der Runde angetreten ist
         for (int nr : r.startnummern)
-            starter += std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &a) {
+            starter += dabei(nr) && std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &a) {
                 return a.startnummer == nr && a.abTanz == 0 && a.art == Ausfallart::NichtAngetreten;
             });
         if (kreuz <= 0)
@@ -67,6 +79,8 @@ void setzeWertungen(Ligateilnehmer &x, const Turnier &t)
         const std::size_t taenze = r.taenze.empty() ? t.taenze.size() : r.taenze.size();
         const std::size_t felder = taenze * effektiveWertungsrichter(t, r).size();
         if (r.eingabeart == Eingabeart::Kreuzsumme) {
+            if (!nur.empty())
+                return; // wie viele Kreuze an die eigene Startgruppe gingen, sagt die Summe nicht
             const int summe = s < r.kreuzsummen.size() ? r.kreuzsummen[s] : -1;
             if (summe < 0 || static_cast<std::size_t>(summe) > felder)
                 return;
@@ -79,8 +93,15 @@ void setzeWertungen(Ligateilnehmer &x, const Turnier &t)
                 if (s >= r.wertungen[d].size())
                     return;
                 const bool ausfall = feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s));
-                for (int w : r.wertungen[d][s])
-                    x.wertungen.push_back(w > 0 && !ausfall ? kreuz : starter);
+                for (std::size_t w = 0; w < r.wertungen[d][s].size(); ++w) {
+                    int vergeben = kreuz;
+                    if (!nur.empty()) {
+                        vergeben = 0;
+                        for (std::size_t i = 0; i < r.wertungen[d].size() && i < r.startnummern.size(); ++i)
+                            vergeben += dabei(r.startnummern[i]) && w < r.wertungen[d][i].size() && r.wertungen[d][i][w] > 0;
+                    }
+                    x.wertungen.push_back(r.wertungen[d][s][w] > 0 && !ausfall ? vergeben : starter);
+                }
             }
         }
         x.wertung = Ligawertung::Kreuze;
@@ -166,6 +187,30 @@ std::string aufzaehlung(const std::vector<std::string> &l)
     return s;
 }
 
+// Getanzt wird im führenden Turnier; `nur` sind dort die Starter des Turniers `t` (leer = nicht kombiniert).
+struct Ligaquelle {
+    const Turnier *getanzt = nullptr;
+    std::vector<int> nur;
+};
+
+Ligaquelle ligaquelle(const Veranstaltung &v, const Turnier &t)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    Ligaquelle q{f ? f : &t, {}};
+    if (istKombiniert(v, t))
+        for (const Meldung &m : q.getanzt->meldungen)
+            if (ursprungDerMeldung(*q.getanzt, m) == t.id)
+                q.nur.push_back(m.startnummer);
+    return q;
+}
+
+std::vector<Platzziffer> ligaplatzziffern(const Veranstaltung &v, const Turnier &t, const Ligaquelle &q)
+{
+    if (istKombiniert(v, t) && q.nur.empty())
+        return {}; // niemand aus diesem Turnier gemeldet
+    return platzziffern(*q.getanzt, regelnDesTurniers(v, *q.getanzt), q.nur);
+}
+
 } // namespace
 
 // --- Einlesen ------------------------------------------------------------------------
@@ -195,10 +240,7 @@ std::optional<Ligaregeln> ligaregelnJmc(const std::string &datum)
 
 std::string ligaturnierHindernis(const Veranstaltung &v, const Turnier &t)
 {
-    if (istKombiniert(v, t)) // I 12: Plätze und Platzziffern getrennt
-        return satz("Gemeinsam getanzte Startgruppen: Die getrennten Platzziffern (TSO I 12) rechnet das Programm nicht. "
-                    "Bitte das Turnier von Hand ergänzen.");
-    if (platzziffern(t, regelnDesTurniers(v, t)).empty())
+    if (ligaplatzziffern(v, t, ligaquelle(v, t)).empty())
         return satz("Das Ergebnis steht noch nicht fest.");
     return {};
 }
@@ -215,7 +257,8 @@ Ligaturnier leseLigaturnier(const Veranstaltung &v, const Turnier &t, const std:
     l.regelwerk = regelwerkDesTurniers(v, t).name;
     l.datei = datei;
     l.turnierId = t.id;
-    const std::vector<Platzziffer> pz = platzziffern(t, regelnDesTurniers(v, t));
+    const Ligaquelle quelle = ligaquelle(v, t);
+    const std::vector<Platzziffer> pz = ligaplatzziffern(v, t, quelle);
     const std::optional<Ligaregeln> regeln = ligaregelnImTurnier(v, t);
     const int zuschlag = regeln ? regeln->nichtAngetretenZuschlag : 0;
     for (const Platzziffer &p : pz)
@@ -225,7 +268,7 @@ Ligaturnier leseLigaturnier(const Veranstaltung &v, const Turnier &t, const std:
         Ligateilnehmer x;
         x.startnummer = p.startnummer;
         x.zehntel = p.zehntel;
-        for (const Meldung &m : t.meldungen)
+        for (const Meldung &m : quelle.getanzt->meldungen)
             if (m.startnummer == p.startnummer && m.status != Meldestatus::Abgemeldet)
                 if (const Starter *s = findeStarter(v, m.starterId)) {
                     x.name = anzeigename(*s);
@@ -239,7 +282,7 @@ Ligaturnier leseLigaturnier(const Veranstaltung &v, const Turnier &t, const std:
         case Platzzifferart::NichtAngetreten: x.status = Ligastatus::NichtAngetreten; break;
         }
         if (x.status == Ligastatus::Ertanzt || x.status == Ligastatus::Abbruch) {
-            setzeWertungen(x, t);
+            setzeWertungen(x, *quelle.getanzt, quelle.nur);
             felder = std::max(felder, x.wertungen.size());
         }
         l.teilnehmer.push_back(std::move(x));
