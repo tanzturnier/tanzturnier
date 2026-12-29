@@ -1980,7 +1980,23 @@ QWidget *AblaufSeite::baueEnde()
     haken(m_papierhaft, &Turnierablauf::papierhaft);
     haken(m_unterschrieben, &Turnierablauf::unterschrieben);
     haken(m_eingesandt, &Turnierablauf::zettelZurEinsendung);
-    haken(m_genehmigt, &Turnierablauf::abweichungGenehmigt);
+    connect(m_genehmigt, &QCheckBox::toggled, this, [this](bool an) {
+        Turnier *t = turnier();
+        if (!t || m_fuellt || !berichtsangabeErlaubt())
+            return;
+        // Wie in der Prüfung vor dem Start: mit „wer, wann“ und Vermerk.
+        if (!an) {
+            widerrufeGenehmigungWrZahl(*t, jetzt());
+        } else {
+            const QString titel = tr("Genehmigung"), feld = tr("Genehmigt durch, am:");
+            const QString durch = m_text ? m_text(titel, feld) : QInputDialog::getText(this, titel, feld);
+            if (Turnier *u = turnier(); u && !durch.trimmed().isEmpty())
+                bestaetigeGenehmigungWrZahl(*u, jetzt(), durch.trimmed().toStdString(), regelnDesTurniers(*m_k.v, *u));
+        }
+        geaendert();
+        fuelleEnde();
+        aktualisiereStatus();
+    });
     connect(m_trotzdem, &QPushButton::clicked, this, [this] {
         Turnier *t = turnier();
         if (!t)
@@ -2353,12 +2369,7 @@ void AblaufSeite::aktualisiereStatus()
     }
 
     // Reparaturaktion beim Blocker: Wertungsrichter fehlen, ihre Zahl ist unzulässig oder braucht eine Genehmigung.
-    bool wrFehlt = false;
-    if (t->ablauf.schritt == Ablaufschritt::Pruefung && hindernis.art == Hindernisart::Blockiert) {
-        const WrZahl zahl = wertungsrichterzahlImTurnier(*m_k.v, *t, k).status;
-        wrFehlt = t->wertungsrichterIds.size() < 3 || (zahl == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(*t))
-                  || (zahl == WrZahl::Unzulaessig && !unzulaessigeWrZahlGeduldet(*t));
-    }
+    const bool wrFehlt = hindernis.art == Hindernisart::Blockiert && wrZahlHindernis(*m_k.v, *t, k);
     m_wrZuteilen->setVisible(wrFehlt && m_k.wertungsrichterZuteilen);
     zeigeStartwarnungen(warnungen);
 
@@ -2992,8 +3003,14 @@ void AblaufSeite::fuellePruefung()
         const bool ok = genehmigungWrZahlBestaetigt(*t);
         m_genehmigungBox->setVisible(noetig);
         // Nur die Regel; dass der Start gesperrt ist, sagt der Kasten oben.
-        m_genehmigungText->setText(regelsatz(z.text) + (ok ? tr("\nBestätigt.") : QString()));
-        m_genehmigungDurch->setText(qs(t->ablauf.genehmigungDurch));
+        // Für eine andere Zahl erteilt: nennen, aber nicht als Vorgabe eintragen.
+        const QString frueher = qs(t->ablauf.genehmigungDurch).trimmed();
+        const bool andereZahl = !ok && t->ablauf.abweichungGenehmigt && t->ablauf.genehmigteZahl > 0 && !frueher.isEmpty();
+        m_genehmigungText->setText(regelsatz(z.text) + (ok ? tr("\nBestätigt.") : QString())
+                                   + (andereZahl ? QLatin1Char('\n') + tr("Die bisherige Genehmigung (%1) gilt nur für %2 Wertungsrichter.")
+                                                                           .arg(frueher).arg(t->ablauf.genehmigteZahl)
+                                                 : QString()));
+        m_genehmigungDurch->setText(andereZahl ? QString() : frueher);
         m_genehmigungDurch->setReadOnly(ok);
         m_genehmigungKnopf->setText(ok ? tr("Bestätigung zurücknehmen") : tr("Genehmigung liegt vor"));
     }
@@ -6099,7 +6116,8 @@ void AblaufSeite::wrAusfallDialog()
     const int rest = aktiveWertungsrichter(*t) - 1;
     const int soll = kontext().sollWertungsrichter;
     QStringList lage;
-    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung))
+    const Wertungsgerichtslage gericht = wertungsgerichtslage(*m_k.v, *t, soll);
+    for (const Pruefhinweis &h : pruefeWertungsrichterAusfall(rest + 1, 1, soll, fassung, gericht.zulaessig, gericht.genehmigungMoeglich))
         lage << regelsatz(h.text);
     // Die Regeln im Wortlaut auf Abruf; im Dialog stehen nur Wirkung und Sperrgründe.
     auto *regeln = knopf(QStringLiteral("?"), &d);
@@ -6130,6 +6148,16 @@ void AblaufSeite::wrAusfallDialog()
     if (genug && fundWr.isEmpty()) // WDSF: ohne Fundstelle; bei absoluter Wertung ist die gerade Zahl der Regelfall
         weniger->setText(rest % 2 == 0 && !ajs ? tr("Danach werten nur noch %1: gerade Zahl, Mehrheiten können unentschieden bleiben").arg(rest)
                                                : tr("Danach werten nur noch %1").arg(rest));
+    else if (const WrZahl zahl = pruefeWertungsrichterzahl(rest, gericht.zulaessig, gericht.genehmigungMoeglich, {}, fassung).status;
+             genug && zahl == WrZahl::Unzulaessig)
+        weniger->setText(tr("Danach werten nur noch %1: Mit dieser Zahl dürfte das Turnier nicht beginnen (%2)")
+                             .arg(rest).arg(qs(gericht.geradeVorgesehen ? genehmigungsFundstelle(fassung, true)
+                                                                        : tsoFundstelle(fassung, Fundstelle::WertungsrichterZahl))));
+    else if (genug && zahl == WrZahl::GenehmigungNoetig)
+        weniger->setText(tr("Danach werten nur noch %1 statt %2: nur mit Genehmigung (%3)")
+                             .arg(rest).arg(soll).arg(qs(genehmigungsFundstelle(fassung, gericht.geradeVorgesehen))));
+    else if (std::find(gericht.zulaessig.begin(), gericht.zulaessig.end(), rest) != gericht.zulaessig.end())
+        weniger->clear(); // auch so vorgesehen
     else if (genug && rest % 2 == 0)
         weniger->setText(tr("Danach werten nur noch %1: gerade Zahl (%2)").arg(rest).arg(qs(fundstelle(fassung, Fundstelle::GenehmigungWrZahl))));
     else if (genug && rest < soll)
@@ -6716,7 +6744,9 @@ void AblaufSeite::fuelleEnde()
         const bool noetig = wertungsrichterzahlImTurnier(*m_k.v, *t, kontext()).status == WrZahl::GenehmigungNoetig;
         m_genehmigt->setVisible(noetig || t->ablauf.abweichungGenehmigt);
         const QString durch = qs(t->ablauf.genehmigungDurch).trimmed();
+        const int fuer = t->ablauf.genehmigteZahl;
         m_genehmigt->setText(durch.isEmpty() ? tr("Abweichende Zahl der Wertungsrichter genehmigt")
+                             : fuer > 0      ? tr("Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2)").arg(fuer).arg(durch)
                                              : tr("Abweichende Zahl der Wertungsrichter genehmigt (%1)").arg(durch));
         m_genehmigt->setToolTip(tr("Aus der Prüfung vor dem Start übernommen (%1).")
                                     .arg(qs(genehmigungsFundstelle(*t, regelnDesTurniers(*m_k.v, *t)))));
@@ -6892,6 +6922,8 @@ bool AblaufSeite::weiter()
     case Ablaufschritt::Rundenermittlung:
         if (!aufstellungGeprueft(ri))
             return false;
+        if (ri == 0)
+            vermerkeAbweichendeWrZahl(*m_k.v, *t, kontext(), jetzt());
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Wertung:

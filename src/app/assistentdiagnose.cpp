@@ -38,6 +38,11 @@ struct Freigabe {
 constexpr Freigabe kErlaubt[] = {
     // Vor „Weiter“
     {"Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", "f"},
+    {"Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", "f"},
+    {"%1 Das geht mit „Zurück“ in der Prüfung vor dem Start.", "s"},
+    {"%1: vorgesehen sind %2, eine ungerade Zahl ist nicht zulässig (%3).", "szf"},
+    {"%1: vorgesehen sind %2 (%3). Eine Genehmigung für weniger gibt es bei dieser Turnierform nicht.", "szf"},
+    {"%1 Wertungsrichter (%2)", "zk"},
     {"%1 von %2 Paaren anwesend", "pp"},
     {"%1 von %2 Paaren anwesend, %3 offen", "ppp"},
     {"%1 – mindestens zwei anwesende Paare nötig.", "s"},

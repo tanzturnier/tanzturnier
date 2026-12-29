@@ -1100,10 +1100,40 @@ std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln)
     return genehmigungsFundstelle(regeln, geradeWertungsrichterzahlVorgesehen(t) && !istBreitensportwettbewerb(t));
 }
 
-bool unzulaessigeWrZahlGeduldet(const Turnier &t)
+bool wrZahlGeduldet(const Turnier &t)
 {
-    return !t.runden.empty() || t.ablauf.schritt != Ablaufschritt::Pruefung
-           || (geradeWertungsrichterzahlVorgesehen(t) && t.ablauf.genehmigteZahl == 0 && genehmigungWrZahlBestaetigt(t));
+    return wertungsgerichtGesperrt(t) || (t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin);
+}
+
+std::optional<Starthindernis> wrZahlHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    const auto sperrt = [](Startthema thema, std::string text) { return Starthindernis{thema, Hindernisart::Blockiert, std::move(text)}; };
+    if (wrZahlGeduldet(t))
+        return std::nullopt;
+    if (t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
+        return sperrt(Startthema::Wertungsgericht, satz("Es braucht mindestens drei Wertungsrichter."));
+    const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
+    if (z.status == WrZahl::Unzulaessig)
+        return sperrt(Startthema::Wertungsgericht, z.text);
+    if (z.status == WrZahl::InOrdnung || genehmigungWrZahlBestaetigt(t))
+        return std::nullopt;
+    const std::string stelle = genehmigungsFundstelle(t, regelnDesTurniers(v, t));
+    const std::string text = static_cast<int>(t.wertungsrichterIds.size()) > k.sollWertungsrichter && geradeWertungsrichterzahlVorgesehen(t)
+                                 ? satz("Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle)
+                                 : satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle);
+    // Der Kasten zum Eintragen steht nur in der Prüfung.
+    return sperrt(Startthema::Genehmigung,
+                  t.ablauf.schritt == Ablaufschritt::Checkin ? satz("%1 Das geht mit „Zurück“ in der Prüfung vor dem Start.", text) : text);
+}
+
+void vermerkeAbweichendeWrZahl(const Veranstaltung &v, Turnier &t, const Ablaufkontext &k, const std::string &jetzt)
+{
+    const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
+    if (z.status == WrZahl::InOrdnung || (z.status == WrZahl::GenehmigungNoetig && genehmigungWrZahlBestaetigt(t)))
+        return;
+    const std::string text = satz("Ohne Genehmigung mit abweichender Zahl gewertet. %1", z.text);
+    if (std::none_of(t.ablauf.vermerke.begin(), t.ablauf.vermerke.end(), [&text](const auto &x) { return x.text == text; }))
+        vermerke(t, jetzt, "Wertungsgericht", text);
 }
 
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
@@ -1209,24 +1239,18 @@ std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turni
     // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
     else if (const std::string sperre = ablaufsperre(t, regelnDesTurniers(v, t)); !sperre.empty())
         blockiert(Startthema::Turnierdaten, sperre);
-    const bool zuWenige = t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter);
-    if (zuWenige)
+    if (t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
         blockiert(Startthema::Wertungsgericht, satz("Es braucht mindestens drei Wertungsrichter."));
+    else if (auto h = wrZahlHindernis(v, t, k); h && h->thema == Startthema::Wertungsgericht)
+        l.push_back(std::move(*h));
     if (t.taenze.empty())
         blockiert(Startthema::Taenze, satz("Keine Tänze festgelegt."));
     if (nummernErsteRunde(t, false).size() < 2)
         blockiert(Startthema::Meldungen, satz("Weniger als zwei gemeldete Paare."));
     if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
         blockiert(Startthema::Kombination, m);
-    if (const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k); z.status == WrZahl::Unzulaessig && !unzulaessigeWrZahlGeduldet(t)) {
-        blockiert(Startthema::Wertungsgericht, z.text);
-    } else if (z.status == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(t)) {
-        const std::string stelle = genehmigungsFundstelle(t, regelnDesTurniers(v, t));
-        blockiert(Startthema::Genehmigung,
-                  static_cast<int>(t.wertungsrichterIds.size()) > k.sollWertungsrichter && geradeWertungsrichterzahlVorgesehen(t)
-                      ? satz("Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle)
-                      : satz("Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).", stelle));
-    }
+    if (auto h = wrZahlHindernis(v, t, k); h && h->thema == Startthema::Genehmigung)
+        l.push_back(std::move(*h));
     // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
     if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
         l.push_back({Startthema::Turnierleitung, Hindernisart::Wartet, satz("Kein Turnierleiter benannt.")});
@@ -1278,6 +1302,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         h.soll = gemeldet;
         if (nummernErsteRunde(t, false).size() < 2)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
+        if (const auto w = wrZahlHindernis(v, t, k)) // nach der Prüfung geändert
+            return blockiert(w->text);
         if (!rundenOhneCheckin(t) && nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2) {
             h.rest = satz("Mindestens zwei anwesende Paare nötig.");
             return wartet(satz("%1 – mindestens zwei anwesende Paare nötig.", h.stand));
@@ -1502,7 +1528,7 @@ std::vector<Pruefhinweis> gerichtshinweise(const Veranstaltung &v, const Turnier
     // Unzulässig oder nur mit Genehmigung: sagt die Sperre bzw. der Genehmigungskasten.
     const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
     std::vector<Pruefhinweis> h;
-    if (z.status == WrZahl::Unzulaessig && unzulaessigeWrZahlGeduldet(t))
+    if (wrZahlGeduldet(t) && (z.status == WrZahl::Unzulaessig || (z.status == WrZahl::GenehmigungNoetig && !genehmigungWrZahlBestaetigt(t))))
         h.push_back({Pruefhinweis::Schwere::Fehler, z.text, false, true});
     for (auto &p : pruefeWertungsgericht(l))
         if (!(p.zahl && t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
@@ -1532,13 +1558,17 @@ std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turn
 std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     std::vector<Startwarnung> w;
-    if ((t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin)
+    // Vor der ersten Wertung lässt sich das Gericht noch ändern: seine Zahl steht auch dort noch im Kasten.
+    const bool erste = t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.ablauf.runde == 0 && !wertungsgerichtGesperrt(t);
+    if ((t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin && !erste)
         || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
         || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
         return w;
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
-        if (p.schwere == Pruefhinweis::Schwere::Fehler)
+        if (p.schwere == Pruefhinweis::Schwere::Fehler && (!erste || p.abweichung))
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
+    if (erste)
+        return w;
     if (const std::string a = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !a.empty())
         w.push_back({Startwarnung::Thema::Anwesenheit, Pruefhinweis::Schwere::Fehler, a});
     else if (!t.wertungsrichterIds.empty() && !wrCheckinGenutzt(v, t))

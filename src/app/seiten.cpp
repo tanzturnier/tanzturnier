@@ -1851,27 +1851,29 @@ void TurnierSeite::pruefeWertungsrichter()
         return;
     int minimum = 3;
     QString form = qs(t->turnierform);
+    WrZahlPruefung zahl;
     if (const Wettbewerbsart *wa = wettbewerbsart())
         for (const auto &f : wa->turnierformen)
             if (f.kuerzel == t->turnierform) {
                 minimum = f.wertungsrichterMin;
                 form = qs(f.name);
+                zahl = pruefeWertungsrichterzahl(static_cast<int>(t->wertungsrichterIds.size()), f.wertungsrichterZulaessig,
+                                                 f.wertungsrichterGenehmigungMoeglich, f.name, regelnDesTurniers(*m_k.v, *t));
             }
     const int n = static_cast<int>(t->wertungsrichterIds.size());
     m_wrZaehler->setText(tr("<b>%1</b> von %2 Wertungsrichtern der Veranstaltung zugeteilt")
                              .arg(n)
                              .arg(m_k.v->wertungsrichter.size()));
     QStringList w;
-    if (n < minimum)
+    if (zahl.status != WrZahl::InOrdnung) // derselbe Satz wie in der Prüfung vor dem Start
+        w << kernText(zahl.text);
+    else if (n < minimum)
         w << tr("%1 Wertungsrichter zugeteilt – für %2 sind mindestens %3 vorgesehen.")
                  .arg(n)
                  .arg(form.isEmpty() ? tr("diese Turnierform") : kernText(form))
                  .arg(minimum);
     const std::vector<int> zulaessig = wertungsgerichtslage(*m_k.v, *t, 0).zulaessig;
-    if (n % 2 != 0 && !zulaessig.empty() && std::all_of(zulaessig.begin(), zulaessig.end(), [](int z) { return z % 2 == 0; })
-        && verbandDesTurniers(*t) == Verband::DTV)
-        w << tr("Ungerade Anzahl: Bei Formationen werten zwei gleich große Gruppen, die Zahl muss gerade sein.");
-    if (n > 0 && n % 2 == 0 && !geradeWertungsrichterzahlVorgesehen(*t)
+    if (zahl.status == WrZahl::InOrdnung && n > 0 && n % 2 == 0 && !geradeWertungsrichterzahlVorgesehen(*t)
         && std::find(zulaessig.begin(), zulaessig.end(), n) == zulaessig.end())
         w << tr("Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine "
                 "ungerade Zahl von Wertungsrichtern.");

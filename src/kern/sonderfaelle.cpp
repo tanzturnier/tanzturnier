@@ -293,7 +293,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
 }
 
 std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefallen, int soll,
-                                                       const Regelwerk &fassung)
+                                                       const Regelwerk &fassung, const std::vector<int> &zulaessig, bool genehmigung)
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
@@ -320,6 +320,10 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
         h.push_back(fehler(satz("Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens drei, D 8.1.5): "
                                 "Weiterwerten mit den übrigen ist gesperrt",
                                 zahl(rest))));
+    else if (const WrZahlPruefung z = pruefeWertungsrichterzahl(rest, zulaessig, genehmigung, {}, fassung); z.status != WrZahl::InOrdnung)
+        h.push_back(warnung(z.text));
+    else if (std::find(zulaessig.begin(), zulaessig.end(), rest) != zulaessig.end())
+        return h;
     else if (rest % 2 == 0)
         h.push_back(fehler(satz("Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO "
                                 "sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)",
@@ -405,7 +409,7 @@ WrZahlPruefung pruefeWertungsrichterzahl(int n, const std::vector<int> &zulaessi
         p.text = satz("%1: vorgesehen sind %2, eine ungerade Zahl ist nicht zulässig (%3).", wieviele, zahlen, stelle);
     } else if (!genehmigung) {
         p.status = WrZahl::Unzulaessig;
-        p.text = satz("%1: vorgesehen sind %2 (%3); weniger lässt sich hier auch nicht genehmigen.", wieviele, zahlen,
+        p.text = satz("%1: vorgesehen sind %2 (%3). Eine Genehmigung für weniger gibt es bei dieser Turnierform nicht.", wieviele, zahlen,
                       tsoFundstelle(fassung, Fundstelle::WertungsrichterZahl));
     } else if (gerade) {
         p.status = WrZahl::GenehmigungNoetig;

@@ -38,20 +38,49 @@ Funktionalität: Zahl der Wertungsrichter vor dem Start
       | FormationJMC   | LT   | 3    | TSO D 8.1.8 |
       | Einzel         | OT   | 3    | TSO D 8.1.8 |
 
-  Szenario: Ein Turnier mit Runden bleibt an der Prüfung nicht hängen
+  Szenariogrundriss: Im Check-in geändert, bevor gewertet ist
+    Angenommen ein Turnier „<Art>“ nach TSO 2027, Turnierform <Form>, mit <Vorher> Wertungsrichtern
+    Wenn ich das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+    Wenn ich <Zahl> Wertungsrichter einteile und das Turnier beginnen will
+    Dann bleibt es im Check-in mit „<Grund>“
+
+    Beispiele:
+      | Art       | Form | Vorher | Zahl | Grund             |
+      | Einzel    | DM   | 9      | 7    | vorgesehen sind 9 |
+      | Einzel    | OT   | 5      | 3    | „Zurück“          |
+      | Formation | LT   | 6      | 4    | TSO D 8.1.9       |
+
+  Szenario: Eine Genehmigung gilt nur für ihre Zahl
+    Angenommen ein Turnier „Formation“ nach TSO 2027, Turnierform LT, mit 4 Wertungsrichtern
+    Wenn ich die Genehmigung „LTV-Sportwart, 12.03.2027“ eintrage und das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+    Wenn ich 8 Wertungsrichter einteile und das Turnier beginnen will
+    Dann bleibt es im Check-in mit „TSO D 8.1.9“
+    Wenn ich bis zur Prüfung zurückgehe
+    Und ich die Genehmigung „LTV-Sportwart, 13.03.2027“ eintrage und das Turnier beginnen will
+    Dann steht das Turnier im Check-in
+
+  Szenario: Ein Turnier mit Wertungen bleibt an der Prüfung nicht hängen
     Angenommen ein Turnier „Einzel“ nach TSO 2027, Turnierform DM, mit 9 Wertungsrichtern
-    Und es läuft schon mit 7 Wertungsrichtern
+    Und es läuft schon mit 7 Wertungsrichtern, die erste Runde ist gewertet
     Wenn ich bis zur Prüfung zurückgehe
     Dann warnt die Prüfung mit „vorgesehen sind 9“
     Wenn ich das Turnier beginnen will
     Dann steht das Turnier im Check-in
 
-  Szenario: Eine früher gespeicherte Genehmigung einer ungeraden Zahl gilt weiter
+  Szenario: Die erste Runde beginnt mit anderer Zahl
+    Angenommen ein Turnier „Einzel“ nach TSO 2027, Turnierform DM, mit 9 Wertungsrichtern
+    Und es steht mit 7 Wertungsrichtern vor der ersten Runde
+    Dann warnt die Prüfung mit „vorgesehen sind 9“
+    Wenn ich die erste Runde beginne
+    Dann nennt der Vermerk „Wertungsgericht“ auch „vorgesehen sind 9“
+
+  Szenario: Eine früher gespeicherte Genehmigung befreit eine Formation nicht von der geraden Zahl
     Angenommen ein Turnier „Formation“ nach TSO 2027, Turnierform LT, mit 5 Wertungsrichtern
     Und die Datei enthält dafür eine ältere Genehmigung
-    Dann warnt die Prüfung mit „ungerade Zahl“
     Wenn ich das Turnier beginnen will
-    Dann steht das Turnier im Check-in
+    Dann bleibt es in der Prüfung mit „ungerade Zahl“
 
   Szenario: WDSF-Turnier, Wertungsrichter tanzt selbst
     Angenommen ein WDSF-Turnier, bei dem ein Wertungsrichter selbst tanzt

@@ -30,9 +30,21 @@ def s(context, art, fassung, form, n):
     context.programm.tu("antworten", vorgabe=True)
 
 
-@given("es läuft schon mit {n:d} Wertungsrichtern")
+@given("es läuft schon mit {n:d} Wertungsrichtern, die erste Runde ist gewertet")
 def s(context, n):
     # Wie eine Datei von früher: begonnen, als die Zahl noch nicht aufhielt.
+    f = context.fahrt.beginne()
+    f.zur_wertung()
+    f.werte_plaetze() if f.runde()["art"] == "endrunde" else f.werte_kreuze(6)
+
+    def weniger(t):
+        t["runden"][0]["wertungsrichter"] = t["wertungsrichter"]
+        t["wertungsrichter"] = list(range(1, n + 1))
+    context.programm.aendere(lambda v: weniger(v["turniere"][context.T]))
+
+
+@given("es steht mit {n:d} Wertungsrichtern vor der ersten Runde")
+def s(context, n):
     context.fahrt.beginne()
 
     def weniger(t):
@@ -41,6 +53,11 @@ def s(context, n):
             r.pop("wertungsrichter", None)
             r.pop("wertungen", None)
     context.programm.aendere(lambda v: weniger(v["turniere"][context.T]))
+
+
+@when("ich die erste Runde beginne")
+def s(context):
+    context.fahrt.zur_wertung()
 
 
 @given("die Datei enthält dafür eine ältere Genehmigung")
@@ -90,6 +107,12 @@ def s(context, grund):
     assert not a["ok"] and a["schritt"] == "Prüfung vor dem Start" and grund in a["gesperrt"], (a["schritt"], a["gesperrt"])
 
 
+@then("bleibt es im Check-in mit „{grund}“")
+def s(context, grund):
+    a = context.ablauf
+    assert not a["ok"] and a["schritt"] == "Check-in" and grund in a["gesperrt"], (a["schritt"], a["gesperrt"])
+
+
 @then("eine Genehmigung lässt sich nicht eintragen")
 def s(context):
     assert not context.programm.tu("genehmigung", turnier=context.T, durch="LTV-Sportwart")["ok"]
@@ -104,6 +127,12 @@ def s(context):
 @then("der Vermerk „{art}“ nennt „{text}“")
 def s(context, art, text):
     v = context.ablauf["vermerke"]
+    assert any(x["art"] == art and text in x["text"] for x in v), v
+
+
+@then("nennt der Vermerk „{art}“ auch „{text}“")
+def s(context, art, text):
+    v = stand(context)["vermerke"]
     assert any(x["art"] == art and text in x["text"] for x in v), v
 
 

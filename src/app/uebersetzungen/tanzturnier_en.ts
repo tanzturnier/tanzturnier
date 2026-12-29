@@ -6587,16 +6587,24 @@ Chairperson’s password:</translation>
         <translation>%1: planned are %2; an odd number is not permitted (%3).</translation>
     </message>
     <message>
-        <source>%1: vorgesehen sind %2 (%3); weniger lässt sich hier auch nicht genehmigen.</source>
-        <translation>%1: planned are %2 (%3); fewer cannot be approved here either.</translation>
-    </message>
-    <message>
         <source>%1: vorgesehen sind %2. Eine andere gerade Zahl ist nur mit Genehmigung des LTV-Sportwarts oder der Chairperson zulässig (%3).</source>
         <translation>%1: planned are %2. A different even number is permitted only with the approval of the sports officer of the regional association or the Chairperson (%3).</translation>
     </message>
     <message>
         <source>Mehr Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).</source>
         <translation>More adjudicators than planned: confirm the approval under %1 (by whom, when).</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2 (%3). Eine Genehmigung für weniger gibt es bei dieser Turnierform nicht.</source>
+        <translation>%1: planned are %2 (%3). Fewer cannot be approved for this type of competition.</translation>
+    </message>
+    <message>
+        <source>%1 Das geht mit „Zurück“ in der Prüfung vor dem Start.</source>
+        <translation>%1 Use “Back” to do this in the check before the start.</translation>
+    </message>
+    <message>
+        <source>Ohne Genehmigung mit abweichender Zahl gewertet. %1</source>
+        <translation>Judged with a different number without approval. %1</translation>
     </message>
 </context>
 <context>
@@ -10997,6 +11005,22 @@ What does not exist yet is listed with the reason under “Print …”.</transl
     <message>
         <source>Turnier gesamt</source>
         <translation>Whole competition</translation>
+    </message>
+    <message>
+        <source>Genehmigt durch, am:</source>
+        <translation>Approved by, on:</translation>
+    </message>
+    <message>
+        <source>Die bisherige Genehmigung (%1) gilt nur für %2 Wertungsrichter.</source>
+        <translation>The existing approval (%1) is valid only for %2 adjudicators.</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1: Mit dieser Zahl dürfte das Turnier nicht beginnen (%2)</source>
+        <translation>After that only %1 remain: the competition could not start with this number (%2)</translation>
+    </message>
+    <message>
+        <source>Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2)</source>
+        <translation>Different number of %1 adjudicators approved (%2)</translation>
     </message>
 </context>
 <context>
@@ -23525,10 +23549,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
         <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
-    </message>
-    <message>
-        <source>Ungerade Anzahl: Bei Formationen werten zwei gleich große Gruppen, die Zahl muss gerade sein.</source>
-        <translation>Odd number: formations are judged by two groups of equal size, so the number must be even.</translation>
     </message>
 </context>
 <context>

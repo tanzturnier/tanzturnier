@@ -151,7 +151,8 @@ inline constexpr int kMindestWertungsrichter = 3;
 // Turnierbericht (C 16.3.2). `regeln` für Fundstellen und Zuständigkeiten.
 std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int anzahlVorher, int ausgefallen,
                                                        int sollAnzahl,
-                                                       const Regelwerk &regeln);
+                                                       const Regelwerk &regeln,
+                                                       const std::vector<int> &zulaessig = {}, bool genehmigungMoeglich = true);
 
 // F2 (Nutzerentscheidung 2026-12-19 „Regelkonform umstellen“): Darf ein
 // Ersatzwertungsrichter eingesetzt werden?

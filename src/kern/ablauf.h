@@ -13,6 +13,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -193,10 +194,11 @@ WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnie
 bool genehmigungWrZahlBestaetigt(const Turnier &t);
 // Wo die Regel zur Genehmigung steht: TSO D 8.1.8, bei Formationen D 8.1.9.
 std::string genehmigungsFundstelle(const Turnier &t, const Regelwerk &regeln);
-// Unzulässige Zahl, die den Start trotzdem nicht aufhält, sondern als Fehler danebensteht:
-// Das Turnier ist über die Prüfung hinaus oder hat schon Runden, oder die Zahl ist mit einem
-// Stand vor dem 29.12.2026 bei einer Formation genehmigt worden. So bleibt nach einem Update kein Turnier hängen.
-bool unzulaessigeWrZahlGeduldet(const Turnier &t);
+// Eine unzulässige oder nicht genehmigte Zahl sperrt in Prüfung und Check-in, solange nichts gewertet ist: Bis dahin
+// lässt sich das Wertungsgericht noch ändern. Danach steht sie nur noch als Fehler daneben, damit kein Turnier hängen bleibt.
+bool wrZahlGeduldet(const Turnier &t);
+// Vermerk „Wertungsgericht“, wenn die erste Runde trotzdem mit einer solchen Zahl beginnt; einmal je Wortlaut.
+void vermerkeAbweichendeWrZahl(const Veranstaltung &v, Turnier &t, const Ablaufkontext &k, const std::string &jetzt);
 // Bestätigt bzw. widerruft die Genehmigung mit Vermerk „Wertungsgericht“.
 void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
                                  const Regelwerk &regeln);
@@ -275,6 +277,8 @@ struct Starthindernis {
     Hindernisart art = Hindernisart::Blockiert;
     std::string text;
 };
+// Nur die Zahl der Wertungsrichter: zu wenige, unzulässig oder ohne bestätigte Genehmigung (Thema Genehmigung).
+std::optional<Starthindernis> wrZahlHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
 // Hinweise der Prüfung vor dem Start (schrittHinweise im Schritt Prüfung) mit Thema und Schwere.
 struct Starthinweis {
@@ -293,7 +297,7 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt);
 // Auffälligkeiten beim Start des Turniers, die groß über dem Schritt stehen
-// (Schritte Prüfung und Check-in; sonst leer). Keine Sperre: der Turnierleiter
+// (Schritte Prüfung und Check-in, dazu vor der ersten Runde die Zahl der Wertungsrichter; sonst leer). Keine Sperre: der Turnierleiter
 // entscheidet. Fehler = Regelverstoß im Wertungsgericht (z. B. zwei aus einem
 // Verein, TSO D 8.3.3) oder fehlende Wertungsrichter; Warnung = am Turniertag
 // ist noch gar kein Wertungsrichter eingecheckt. Was schon als Blocker

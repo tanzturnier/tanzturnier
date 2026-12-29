@@ -419,6 +419,21 @@ private slots:
     void wertungsrichterFaelltAus()
     {
         QCOMPARE(fehlerZahl(pruefeWertungsrichterAusfall(5, 1, 5)), 1); // 4: gerade
+        // Mit den Zahlen der Turnierform: Formation nennt D 8.1.9, die DM keine Genehmigung, LM mit fünf ist vorgesehen.
+        const auto text = [](int vorher, int fort, std::vector<int> zulaessig, bool genehmigung) {
+            std::string s;
+            for (const auto &x : pruefeWertungsrichterAusfall(vorher, fort, zulaessig.back(), tso(), zulaessig, genehmigung))
+                s += x.text + "\n";
+            return s;
+        };
+        for (int fort : {1, 2}) {
+            const std::string s = text(6, fort, {6}, true);
+            QVERIFY2(s.find("D 8.1.9") != std::string::npos && s.find("D 8.1.8") == std::string::npos, s.c_str());
+        }
+        QVERIFY(text(8, 2, {6}, true).find("gerade Zahl") == std::string::npos);
+        QVERIFY(text(9, 2, {9}, false).find("D 8.1.8") == std::string::npos);
+        QVERIFY(text(9, 2, {9}, false).find("vorgesehen sind 9") != std::string::npos);
+        QVERIFY(text(7, 2, {5, 7}, true).find("Genehmigung") == std::string::npos);
         auto h = pruefeWertungsrichterAusfall(5, 2, 5);
         QCOMPARE(fehlerZahl(h), 0);
         QCOMPARE(h.size(), std::size_t(2)); // D 8.2 + Genehmigung
