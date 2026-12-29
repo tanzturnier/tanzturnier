@@ -14,6 +14,7 @@
 #include "starterbezeichnung.h"
 
 #include "kern/ajs.h"
+#include "kern/namensform.h"
 #include "kern/programm.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
@@ -77,50 +78,12 @@ QString vereinVon(const Starter &s)
     return verein;
 }
 
-// "Anna-Maria" → "A.-M.", "Anna Maria" → "A. M."
-QString initialen(const QString &vorname)
+// Kürzere Fassungen des Namens (kern/namensform.h).
+QStringList kurzfassungen(const Starter &s)
 {
-    QString aus;
-    bool anfang = true;
-    for (const QChar c : vorname.simplified()) {
-        if (c == QLatin1Char('-') || c == QLatin1Char(' ')) {
-            aus += c;
-            anfang = true;
-        } else if (anfang) {
-            aus += c;
-            aus += QLatin1Char('.');
-            anfang = false;
-        }
-    }
-    return aus;
-}
-
-// Kürzere Fassungen von anzeigename(): Vornamen als Initialen, dann nur die
-// Nachnamen. Bei Teams ohne „e. V.“; der Teambuchstabe bleibt immer stehen.
-QStringList kurznamen(const Starter &s)
-{
-    if (s.art == StarterArt::Team && !s.teamname.empty())
-    {
-        QString kurz = q(s.teamname);
-        for (const QString &x : {QStringLiteral(" e. V."), QStringLiteral(" e.V.")})
-            kurz.remove(x);
-        return kurz == q(s.teamname) ? QStringList() : QStringList{kurz};
-    }
-    auto name = [](const Person &p, bool mitInitialen) {
-        const QString nach = q(p.nachname);
-        const QString vor = q(p.vorname);
-        if (nach.isEmpty() || vor.isEmpty())
-            return nach.isEmpty() ? vor : nach;
-        return mitInitialen ? initialen(vor) + QLatin1Char(' ') + nach : nach;
-    };
     QStringList aus;
-    for (const bool mitInitialen : {true, false}) {
-        QStringList teile{name(s.partner, mitInitialen)};
-        if (s.art != StarterArt::Einzel)
-            teile << name(s.partnerin, mitInitialen);
-        teile.removeAll(QString());
-        aus << teile.join(QStringLiteral(" / "));
-    }
+    for (const std::string &x : kurznamen(s))
+        aus << q(x);
     return aus;
 }
 
@@ -137,7 +100,7 @@ Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
     if (!st)
         return z;
     z.mitte = q(anzeigename(*st));
-    z.mitteKurz = kurznamen(*st);
+    z.mitteKurz = kurzfassungen(*st);
     z.rechts = vereinVon(*st);
     z.flagge = flaggeFuer(st->verein, t);
     z.rechtsUnten = flaggentext(z.flagge);
@@ -403,7 +366,7 @@ Videoszene punktekopf(const Veranstaltung &v, const Turnier &t, const Runde &r, 
     s.form = Videoform::Punkte;
     s.kennung = QString::number(w.startnummer);
     s.titel = q(anzeigename(st));
-    s.titelKurz = kurznamen(st);
+    s.titelKurz = kurzfassungen(st);
     setzeHerkunft(s, st.verein, t);
     s.untertitel = verbinde(vereinVon(st), flaggentext(s.flagge));
     s.oberzeile = verbinde(lage(t, w.runde), umPlaetze(t, w.runde));
@@ -889,7 +852,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Bauchbinde;
         s.kennung = QString::number(w.startnummer);
         s.titel = q(anzeigename(*st));
-        s.titelKurz = kurznamen(*st);
+        s.titelKurz = kurzfassungen(*st);
         setzeHerkunft(s, st->verein, t);
         setzeUntertitel(s, QString(), vereinVon(*st));
         if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
@@ -990,7 +953,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             s.rang = z.platz.von;
             s.sieger = z.platz.von == 1; // auch bei geteiltem ersten Platz
             s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
-            s.titelKurz = st ? kurznamen(*st) : QStringList();
+            s.titelKurz = st ? kurzfassungen(*st) : QStringList();
             if (st)
                 setzeHerkunft(s, st->verein, t);
             // Wofür, steht über dem Balken; darunter, woher das Paar kommt.

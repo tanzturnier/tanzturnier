@@ -13,6 +13,7 @@ tz_test(tst_skatingbuch kern Qt6::Core)
 target_compile_definitions(tst_skatingbuch PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 tz_test(tst_vorrunde kern Qt6::Core)
 tz_test(tst_stammdaten kern Qt6::Core)
+tz_test(tst_namensform kern Qt6::Core)
 tz_test(tst_speicher daten)
 target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
     TZ_REGELWERK_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"

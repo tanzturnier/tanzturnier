@@ -2,6 +2,8 @@ add_library(kern STATIC
     modell.h
     stammdaten.h
     stammdaten.cpp
+    namensform.h
+    namensform.cpp
     startnummern.h
     startnummern.cpp
     regelwerk.h
