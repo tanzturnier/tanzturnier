@@ -1,0 +1,28 @@
+# language: de
+Funktionalität: G1 Das Turnier mit mehr als 190 Paaren
+
+  Szenario: Mehrere Paare treten nicht an, die Rundenfolge richtet sich nach den Anwesenden
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Wenn 9 Paare unentschuldigt fehlen und die erste Runde angelegt wird
+    Dann tanzen 185 Paare die erste Runde
+    Und die Fehlenden stehen in keiner Gruppe und auf keinem Wertungsrichterzettel
+
+  Szenario: Paare fehlen erst nach der Auslosung
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Und die erste Runde ist in 17 Gruppen ausgelost
+    Wenn 4 Paare nach der Auslosung nicht zu ihrer Gruppe erscheinen
+    Dann bleiben die Gruppen der anderen Paare, wie sie ausgehängt sind
+    Und die 4 Paare kommen nicht in die nächste Runde
+
+  Szenario: Das ganze Turnier läuft bis zur Endrunde
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Wenn das Turnier im Testmodus bis zur Endrunde durchläuft
+    Dann werden die Felder von Runde zu Runde kleiner und die Endrunde hat höchstens 8 Paare
+
+  @offen
+  Szenario: Die Chairperson lässt in der Vorrunde einen Tanz weg
+    Der Kern verlangt in jeder Runde dieselben Tänze (setzeTanzfolge), im Ablauf gibt es dafür keine Bedienung.
+    Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
+    Wenn die Chairperson für die erste Runde den Paso Doble streicht
+    Dann hat die erste Runde 4 Tänze und jeder Wertungsrichterzettel ebenso
+    Und der Turnierbericht nennt den gestrichenen Tanz und wer es entschieden hat
