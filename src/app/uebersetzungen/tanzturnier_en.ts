@@ -10621,6 +10621,32 @@ Really replace it?</translation>
         <source>Storniert wird: %1.</source>
         <translation>To be cancelled: %1.</translation>
     </message>
+    <message>
+        <source>Unterlagen von</source>
+        <translation>Documents for</translation>
+    </message>
+    <message>
+        <source>Unterlagen einer anderen Runde oder des ganzen Turniers zeigen. Der Ablauf bleibt stehen.
+Was es noch nicht gibt, steht mit Grund unter „Drucken …“.</source>
+        <translation>Show the documents of another round or of the whole competition. The workflow stays where it is.
+What does not exist yet is listed with the reason under “Print …”.</translation>
+    </message>
+    <message>
+        <source>Druckeinstellungen …</source>
+        <translation>Print settings …</translation>
+    </message>
+    <message>
+        <source>Drucker, Sprache und Aufteilung der Zettel für jeden Druck an diesem Rechner</source>
+        <translation>Printer, language and sheet layout for every printout on this computer</translation>
+    </message>
+    <message>
+        <source>Aktueller Schritt</source>
+        <translation>Current step</translation>
+    </message>
+    <message>
+        <source>Turnier gesamt</source>
+        <translation>Whole competition</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -13466,6 +13492,53 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Reihenfolge der Startnummern auf den Wertungsrichterzetteln der Kreuzrunden</source>
         <translation>Order of the numbers on the judging sheets of rounds judged with marks</translation>
+    </message>
+</context>
+<context>
+    <name>tz::DruckeinstellungenDialog</name>
+    <message>
+        <source>Druckeinstellungen</source>
+        <translation>Print settings</translation>
+    </message>
+    <message>
+        <source>Standarddrucker des Systems</source>
+        <translation>System default printer</translation>
+    </message>
+    <message>
+        <source>Nicht gefunden: %1</source>
+        <translation>Not found: %1</translation>
+    </message>
+    <message>
+        <source>Voreingestellt nach „Drucken …“ in der Vorschau; dort lässt er sich für einen Druck wechseln.</source>
+        <translation>Preselected after “Print …” in the preview; you can change it there for a single printout.</translation>
+    </message>
+    <message>
+        <source>Drucker:</source>
+        <translation>Printer:</translation>
+    </message>
+    <message>
+        <source>Sprache:</source>
+        <translation>Language:</translation>
+    </message>
+    <message>
+        <source>WR-Zettel je Blatt:</source>
+        <translation>Adjudicator sheets per page:</translation>
+    </message>
+    <message>
+        <source>Reihenfolge:</source>
+        <translation>Order:</translation>
+    </message>
+    <message>
+        <source>Siegerehrung:</source>
+        <translation>Prize-giving:</translation>
+    </message>
+    <message>
+        <source>Gilt an diesem Rechner für jeden Druck, bis Sie es ändern. Exemplare und Format wählen Sie bei jedem Druck neu.</source>
+        <translation>Applies to every printout on this computer until you change it. Copies and orientation are chosen anew for each printout.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
