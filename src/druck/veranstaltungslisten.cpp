@@ -4,6 +4,7 @@
 #include "druck.h"
 #include "intern.h"
 
+#include "kern/qsatz.h"
 #include "kern/stammdaten.h"
 #include "kern/zeitplan.h"
 
@@ -56,7 +57,7 @@ Dokument wertungsrichterliste(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::Wertungsrichterliste);
     if (v.wertungsrichter.empty()) {
-        d.fehler = QStringLiteral("Es sind keine Wertungsrichter erfasst.");
+        d.fehler = QSATZ("Es sind keine Wertungsrichter erfasst.");
         return d;
     }
     Abschnitt a;
@@ -75,7 +76,7 @@ Dokument panels(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::WertungsrichterPanels);
     if (v.panels.empty()) {
-        d.fehler = QStringLiteral("Es sind keine Wertungsrichter-Panels angelegt.");
+        d.fehler = QSATZ("Es sind keine Wertungsrichter-Panels angelegt.");
         return d;
     }
     for (const auto &p : v.panels) {
@@ -99,7 +100,7 @@ Dokument offizielle(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::Offizielle);
     if (v.funktionaere.empty()) {
-        d.fehler = QStringLiteral("Es sind keine Turnierleiter oder Offiziellen erfasst.");
+        d.fehler = QSATZ("Es sind keine Turnierleiter oder Offiziellen erfasst.");
         return d;
     }
     Abschnitt a;
@@ -126,8 +127,8 @@ Dokument wrEinsatzplan(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::WertungsrichterEinsatzplan);
     if (v.wertungsrichter.empty() || v.turniere.empty()) {
-        d.fehler = v.turniere.empty() ? QStringLiteral("Die Veranstaltung hat noch keine Turniere.")
-                                      : QStringLiteral("Es sind keine Wertungsrichter erfasst.");
+        d.fehler = v.turniere.empty() ? QSATZ("Die Veranstaltung hat noch keine Turniere.")
+                                      : QSATZ("Es sind keine Wertungsrichter erfasst.");
         return d;
     }
     Abschnitt a;
@@ -157,7 +158,7 @@ Dokument tlEinsatzplan(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::EinsatzplanTurnierleitung);
     if (v.turniere.empty()) {
-        d.fehler = QStringLiteral("Die Veranstaltung hat noch keine Turniere.");
+        d.fehler = QSATZ("Die Veranstaltung hat noch keine Turniere.");
         return d;
     }
     Abschnitt a;
@@ -219,7 +220,7 @@ Dokument gesamteStartliste(const Veranstaltung &v)
             e.turniere << t;
         }
     if (nachStarter.empty()) {
-        d.fehler = QStringLiteral("Zu keinem Turnier ist ein Paar gemeldet.");
+        d.fehler = QSATZ("Zu keinem Turnier ist ein Paar gemeldet.");
         return d;
     }
     std::map<std::pair<std::string, StarterArt>, std::vector<Eintrag>> gruppen;
@@ -254,7 +255,7 @@ Dokument programm(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::Programm);
     if (v.turniere.empty()) {
-        d.fehler = QStringLiteral("Die Veranstaltung hat noch keine Turniere.");
+        d.fehler = QSATZ("Die Veranstaltung hat noch keine Turniere.");
         return d;
     }
     const QLocale deutsch(QLocale::German, QLocale::Germany);
@@ -294,7 +295,7 @@ Dokument zeitplan(const Veranstaltung &v)
     Dokument d = kopf(v, -1, Liste::Zeitplan);
     const Zeitplanrechnung e = berechneZeitplan(v);
     if (e.zeiten.empty()) {
-        d.fehler = QStringLiteral("Der Zeitplan ist noch leer.");
+        d.fehler = QSATZ("Der Zeitplan ist noch leer.");
         return d;
     }
     const auto am = [](const std::string &iso) { return zeitpunkt(QDateTime::fromString(q(iso), Qt::ISODate), sprache()); };
@@ -425,7 +426,7 @@ Dokument erzeugeVeranstaltungsliste(const Veranstaltung &v, Liste liste)
     default: break;
     }
     Dokument d = kopf(v, -1, liste);
-    d.fehler = QStringLiteral("Keine veranstaltungsweite Liste.");
+    d.fehler = QSATZ("Keine veranstaltungsweite Liste.");
     return d;
 }
 
