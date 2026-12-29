@@ -527,6 +527,12 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
             probe.globaleNummer = 900;
             w.starter.push_back(probe);
             probeStarter = probe.id;
+            // Ein zweites, freies Turnier für „Startgelder festlegen“.
+            Turnier zweites;
+            zweites.titel = "Zweites Turnier";
+            for (const Turnier &t : w.turniere)
+                zweites.id = std::max(zweites.id, t.id + 1);
+            w.turniere.push_back(zweites);
             f.setzeVeranstaltung(w);
             pruefe(warteBis([&] { return findeStarter(ap.veranstaltung(), probeStarter) != nullptr; }, 8000),
                    QStringLiteral("Probestarter für die Startliste erreicht den Arbeitsplatz"));
