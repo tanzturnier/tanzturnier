@@ -27,6 +27,9 @@ namespace tz {
 // Kreuzauswertung, werteKreuzrunde, letzteKreuzrunde, qualifizierte: kern/rundenablauf.h
 
 QString rundenName(Rundenart art);
+// Von Hand Nachgemeldete zu bestätigen (kern/nachtrag.h)? true: keine offen oder eben bestätigt und vermerkt.
+bool nachmeldungenBestaetigen(QWidget *eltern, const Veranstaltung &v, Turnier &t, const std::string &jetzt,
+                              const std::function<bool(const QString &, const QString &)> &frage = {});
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler);
 

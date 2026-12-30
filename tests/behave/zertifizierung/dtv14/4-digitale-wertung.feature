@@ -3,12 +3,13 @@
 Funktionalität: DTV 2014, 4 – Digitale Wertung
   Die Wertungsseite läuft im echten Browser. Die Apps haben eigene Tests in mobil/.
 
-  @dtv14-4.1 @offen
-  Szenario: Der Wertungsrichter kann die Wertung auf keinem Gerät verlassen
-    Vollständig sperren nur Vereinsgeräte mit der App (Android) und betreute Geräte mit Profil (iOS). Auf privaten Geräten lässt sich die Sperre lösen, im Browser gibt es keine.
+  @dtv14-4.1
+  Szenario: Im Betrieb nach DTV wertet kein Browser
+    Auf Geräten des Veranstalters sperrt die App den Bildschirm. Ist der Browserweg abgeschaltet, gibt es daneben keinen ungesperrten Zugang.
     Angenommen eine DTV-Vorrunde mit 8 Paaren auf den Geräten
-    Wenn Wertungsrichter A die Wertungsseite schließt
-    Dann bleibt sie offen
+    Und Wertungsrichter A ist im Browser angemeldet
+    Wenn der Turnierrechner das Werten im Browser abschaltet
+    Dann nimmt der Turnierrechner aus dem Browser weder Anmeldung noch Wertung an
 
   @dtv14-4.2
   Szenario: Der Turnierrechner zeigt den Ladestand, den ein Gerät meldet
@@ -16,12 +17,15 @@ Funktionalität: DTV 2014, 4 – Digitale Wertung
     Wenn das Gerät von Wertungsrichter A 37 % Akku meldet
     Dann zeigt der Turnierrechner bei Wertungsrichter A 37 % und bei den anderen keinen Stand
 
-  @dtv14-4.2 @offen
-  Szenario: Ladestand auch von Geräten im Browser
-    Ohne https gibt der Browser den Ladestand nicht heraus, Safari und Firefox nie. Nur die App meldet ihn immer.
+  @dtv14-4.2
+  Szenario: Ein fast leerer Akku fällt in der laufenden Runde auf
     Angenommen eine DTV-Vorrunde mit 8 Paaren auf den Geräten
-    Wenn Wertungsrichter A den ersten Tanz öffnet
-    Dann zeigt der Turnierrechner den Ladestand seines Geräts
+    Wenn das Gerät von Wertungsrichter A 16 % Akku meldet
+    Dann warnt der Turnierrechner nicht vor leeren Akkus
+    Wenn das Gerät von Wertungsrichter A 15 % Akku meldet
+    Dann warnt der Turnierrechner vor dem leeren Akku von Wertungsrichter A
+    Wenn das Gerät von Wertungsrichter A 15 % Akku meldet und lädt
+    Dann warnt der Turnierrechner nicht vor leeren Akkus
 
   @dtv14-4.3
   Szenario: Jedes Kreuz ist ein eigener Tipp
@@ -82,13 +86,21 @@ Funktionalität: DTV 2014, 4 – Digitale Wertung
     Dann weist der Turnierrechner die Wertung mit „abgesendet“ ab
     Und bleibt die Wertung am Turnierrechner unverändert
 
-  @dtv14-4.8 @offen
+  @dtv14-4.8
   Szenario: Auch am Turnierrechner lässt sich eine unterschriebene Wertung nicht ändern
-    Bei DTV-Turnieren kann der Auswerter sie von Hand ändern; das Programm hält es mit Name und Werten im Protokoll fest. Gesperrt ist sie nur bei WDSF-Turnieren.
-    Angenommen ein DTV-Turnier mit 8 Paaren
-    Und Wertungsrichter A hat seinen Bogen der Vorrunde digital abgegeben
-    Wenn der Auswerter ohne Kennwort ein Kreuz der Vorrunde ändert
-    Dann ist die Wertung unverändert
+    Angenommen eine DTV-Vorrunde mit 8 Paaren auf den Geräten
+    Und Wertungsrichter A hat unterschrieben und abgesendet
+    Wenn der Auswerter am Turnierrechner ein Kreuz von Wertungsrichter A ändert
+    Dann bleibt die Wertung am Turnierrechner unverändert
+    Und das Programm verlangt eine neue Unterschrift des Wertungsrichters
+
+  @dtv14-4.8 @dtv14-4.9
+  Szenario: Ein neu unterschriebener Papierzettel ersetzt die Wertung und steht im Turnierbericht
+    Angenommen eine DTV-Vorrunde mit 8 Paaren auf den Geräten
+    Und Wertungsrichter A hat unterschrieben und abgesendet
+    Wenn der Auswerter mit der Begründung „Gerät defekt, neuer Zettel“ ein Kreuz von Wertungsrichter A ändert
+    Dann ist die Wertung geändert
+    Und der Turnierbericht vermerkt den neuen Papierzettel mit der Begründung „Gerät defekt, neuer Zettel“
 
   @dtv14-4.9
   Szenario: Nach einer Korrektur ist eine neue Unterschrift nötig

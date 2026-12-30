@@ -11,6 +11,7 @@
 #include "entscheidungsdialog.h"
 #include "starterbezeichnung.h"
 
+#include "kern/nachtrag.h"
 #include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/ablauf.h"
@@ -19,6 +20,7 @@
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
 #include "kern/annahmen.h"
 
 #include "kern/auslosung.h"
@@ -26,6 +28,7 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 #include "chairfreigabe.h"
+#include "seiten.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -97,6 +100,27 @@ int kreuzeVon(const Runde &r, size_t tanz, size_t wr)
 }
 
 } // namespace
+
+bool nachmeldungenBestaetigen(QWidget *eltern, const Veranstaltung &v, Turnier &t, const std::string &jetzt,
+                              const std::function<bool(const QString &, const QString &)> &frage)
+{
+    const std::vector<int> offen = offeneNachmeldungen(t);
+    if (offen.empty())
+        return true;
+    QStringList paare;
+    for (int nr : offen) {
+        const Starter *s = starterMitNummer(v, t, nr);
+        paare << QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+    }
+    const QString titel = QObject::tr("Nachmeldung bestätigen");
+    const QString text = QObject::tr("Diese Nachmeldungen sind von Hand eingetragen, eine Freigabe der ESV gibt es dafür nicht:\n%1\n\nNachmeldung "
+                                     "bestätigen? Die Bestätigung steht im Turnierbericht. Wer nicht starten darf, wird vorher in der Startliste abgemeldet.")
+                             .arg(paare.join(QLatin1Char('\n')));
+    if (!(frage ? frage(titel, text) : Systemmeldung::bestaetige(eltern, titel, text, QObject::tr("Bestätigen"))))
+        return false;
+    bestaetigeNachmeldungen(t, jetzt);
+    return true;
+}
 
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler)
@@ -700,9 +724,9 @@ void RundenSeite::waehleRunde(int index)
     const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r) || istDuellfinale(*r); // Gruppen stehen fest
     m_losart->setVisible(!einzeln);
     m_gruppenzahl->setVisible(!einzeln);
-    // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
+    // Feste Gruppen: WDSF (Zertifizierung 5.3) und DTV (Anforderungen 2014, 1.2), nicht TAF.
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
-    if (verbandDesTurniers(*t) == Verband::WDSF)
+    if (verbandDesTurniers(*t) != Verband::TAF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
     if (hatAuslosung(*r) && !r->auslosung.gruppen.front().empty()) {
@@ -1282,6 +1306,8 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
     // Nur als anwesend vermerkte Paare (Annahme F10); ist noch niemand
     // vermerkt (freie Seiten ohne Check-in), alle startenden.
     const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde && nummernErsteRunde(*t, true).size() >= 2;
+    if (!nachmeldungenBestaetigen(this, *m_k.v, *t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
+        return false;
     QString f;
     if (!legeErsteRundeMitDialogAn(this, *m_k.v, *t, nurAnwesende, regelnDesTurniers(*m_k.v, *t), f)) {
         if (fehler)

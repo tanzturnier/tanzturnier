@@ -86,6 +86,28 @@ Chairperson’s password:</translation>
         <source>Wiederholen:</source>
         <translation>Repeat:</translation>
     </message>
+    <message>
+        <source>Der Wertungsrichter hat diese Wertung am Gerät abgegeben und unterschrieben. Sie lässt sich nur mit seiner neuen Unterschrift ändern.
+
+Am Gerät: im Schritt „Wertungen erfassen“ bei den Digis den Wertungsrichter wählen, dann „Korrektur …“.
+Auf Papier: Der Wertungsrichter unterschreibt einen neuen Zettel, Sie tragen ihn hier ein. Das steht mit der Begründung im Turnierbericht.</source>
+        <translation>The adjudicator has submitted and signed these marks on the device. They can only be changed with a new signature.
+
+On the device: in “Enter marks”, choose the adjudicator under the Digis, then “Correction …”.
+On paper: the adjudicator signs a new sheet and you enter it here. This appears with the reason in the competition report.</translation>
+    </message>
+    <message>
+        <source>Wertung unterschrieben</source>
+        <translation>Marks signed</translation>
+    </message>
+    <message>
+        <source>Begründung:</source>
+        <translation>Reason:</translation>
+    </message>
+    <message>
+        <source>Papierzettel eintragen</source>
+        <translation>Enter paper sheet</translation>
+    </message>
 </context>
 <context>
     <name>Einrichtung</name>
@@ -8022,6 +8044,18 @@ Chairperson’s password:</translation>
         <source>%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4</source>
         <translation>%1: digital sheet of %2 opened for correction (%3). Reason: %4</translation>
     </message>
+    <message>
+        <source>Nr. %1 ohne Freigabe der ESV nachgemeldet. Die Nachmeldung wurde nachträglich bestätigt.</source>
+        <translation>No. %1 entered late without clearance by the ESV. The late entry was confirmed afterwards.</translation>
+    </message>
+    <message>
+        <source>Sterne nach der DTV-Rangliste %1 vom %2 vergeben. Paare mit einem Stern: %3, mit zwei Sternen: %4.</source>
+        <translation>Stars awarded by the DTV ranking %1 of %2. Couples with one star: %3, with two stars: %4.</translation>
+    </message>
+    <message>
+        <source>%1: Die am Gerät unterschriebene Wertung von %2 wird durch einen neu unterschriebenen Papierzettel ersetzt. Begründung: %3</source>
+        <translation>%1: The marks signed on the device by %2 are replaced by a newly signed paper sheet. Reason: %3</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8646,6 +8680,24 @@ Reason for the competition report:</translation>
     <message>
         <source>Entschieden von (Pflicht):</source>
         <translation>Decided by (required):</translation>
+    </message>
+    <message>
+        <source>Nachmeldung bestätigen</source>
+        <translation>Confirm late entry</translation>
+    </message>
+    <message>
+        <source>Diese Nachmeldungen sind von Hand eingetragen, eine Freigabe der ESV gibt es dafür nicht:
+%1
+
+Nachmeldung bestätigen? Die Bestätigung steht im Turnierbericht. Wer nicht starten darf, wird vorher in der Startliste abgemeldet.</source>
+        <translation>These late entries were made by hand and have no clearance by the ESV:
+%1
+
+Confirm the late entry? The confirmation appears in the competition report. Withdraw anyone who may not start in the start list first.</translation>
+    </message>
+    <message>
+        <source>Bestätigen</source>
+        <translation>Confirm</translation>
     </message>
 </context>
 <context>
@@ -16305,6 +16357,34 @@ Switch off judging in the browser now?</translation>
         <source>PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald sie bei „Wertungen erfassen“ steht.</source>
         <translation>PINs released. The round opens on the Digis as soon as it reaches “Enter marks”.</translation>
     </message>
+    <message>
+        <source>⚠ 1 Akku fast leer</source>
+        <translation>⚠ 1 battery almost empty</translation>
+    </message>
+    <message>
+        <source>⚠ %1 Akkus fast leer</source>
+        <translation>⚠ %1 batteries almost empty</translation>
+    </message>
+    <message>
+        <source>%1 %2 (%3 %)</source>
+        <translation>%1 %2 (%3 %)</translation>
+    </message>
+    <message>
+        <source>⚠ Akku fast leer: %1. Bitte ans Ladegerät oder das Gerät tauschen.</source>
+        <translation>⚠ Battery almost empty: %1. Please charge or replace the device.</translation>
+    </message>
+    <message>
+        <source>unbekannt</source>
+        <translation>unknown</translation>
+    </message>
+    <message>
+        <source>⚠ %1 % – bald leer</source>
+        <translation>⚠ %1 % – almost empty</translation>
+    </message>
+    <message>
+        <source>%1 %, lädt</source>
+        <translation>%1 %, charging</translation>
+    </message>
 </context>
 <context>
     <name>tz::DigiUebersicht</name>
@@ -17670,6 +17750,132 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>%1 ist im geladenen Bestand nicht enthalten, und ein Zugang zur ESV ist nicht hinterlegt.</source>
         <translation>%1 is not in the downloaded data, and no ESV access is configured.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvRangliste</name>
+    <message>
+        <source>Sterne nach der DTV-Rangliste gibt es nur bei Turnieren des DTV.</source>
+        <translation>Stars by the DTV ranking exist only in DTV competitions.</translation>
+    </message>
+    <message>
+        <source>Sterne gibt es nur bei Deutschen Meisterschaften und Ranglistenturnieren (TSO F I 4.2.4 und 4.4.4).</source>
+        <translation>Stars exist only at German championships and ranking competitions (TSO F I 4.2.4 and 4.4.4).</translation>
+    </message>
+    <message>
+        <source>Dieses Ranglistenturnier ist zugleich ein Turnier der WDSF: Dafür sieht die TSO keine Sterne vor (F I 4.4.4.1).</source>
+        <translation>This ranking competition is also a WDSF competition: the TSO provides no stars for it (F I 4.4.4.1).</translation>
+    </message>
+    <message>
+        <source>Zu diesem Turnier nennt die ESV keine Rangliste.</source>
+        <translation>The ESV names no ranking for this competition.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvRanglisteDialog</name>
+    <message>
+        <source>DTV-Rangliste und Sternchenpaare</source>
+        <translation>DTV ranking and seeded couples</translation>
+    </message>
+    <message>
+        <source>DTV-Rangliste %1. Ein Stern setzt ein Paar für die erste Zwischenrunde, zwei Sterne für die zweite (TSO F I 4.2.4 und 4.4.4). Vorgeschlagen sind die bestplatzierten startenden Paare. Die Festlegung trifft die Turnierleitung.</source>
+        <translation>DTV ranking %1. One star seeds a couple into the first intermediate round, two stars into the second (TSO F I 4.2.4 and 4.4.4). The highest ranked starting couples are suggested. The competition management decides.</translation>
+    </message>
+    <message>
+        <source>Stichtag</source>
+        <translation>Reference date</translation>
+    </message>
+    <message>
+        <source>Abrufen</source>
+        <translation>Fetch</translation>
+    </message>
+    <message>
+        <source>Rang</source>
+        <translation>Rank</translation>
+    </message>
+    <message>
+        <source>Platz DM</source>
+        <translation>Place at championship</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Startnr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Sterne</source>
+        <translation>Stars</translation>
+    </message>
+    <message>
+        <source>Sterne übernehmen</source>
+        <translation>Apply stars</translation>
+    </message>
+    <message>
+        <source>Rufe die Rangliste ab …</source>
+        <translation>Fetching the ranking …</translation>
+    </message>
+    <message>
+        <source>Die ESV führt zu diesem Stichtag keine Rangliste %1.</source>
+        <translation>The ESV has no ranking %1 for this reference date.</translation>
+    </message>
+    <message>
+        <source>Stand der Rangliste: %1</source>
+        <translation>Ranking as of %1</translation>
+    </message>
+    <message>
+        <source>nicht gemeldet</source>
+        <translation>not registered</translation>
+    </message>
+    <message>
+        <source>%1 (startet nicht)</source>
+        <translation>%1 (not starting)</translation>
+    </message>
+    <message>
+        <source>ohne</source>
+        <translation>none</translation>
+    </message>
+    <message>
+        <source>★ 1. Zwischenrunde</source>
+        <translation>★ 1st intermediate round</translation>
+    </message>
+    <message>
+        <source>★★ 2. Zwischenrunde</source>
+        <translation>★★ 2nd intermediate round</translation>
+    </message>
+    <message>
+        <source>Sterne für %1</source>
+        <translation>Stars for %1</translation>
+    </message>
+    <message>
+        <source>%1 von %2 startenden Paaren stehen in der Rangliste.</source>
+        <translation>%1 of %2 starting couples are in the ranking.</translation>
+    </message>
+    <message>
+        <source>Die Tabelle 4.2.4.5 sieht %1 Paare mit einem Stern und %2 mit zwei Sternen vor; gewählt sind %3 und %4.</source>
+        <translation>Table 4.2.4.5 provides for %1 couples with one star and %2 with two stars; %3 and %4 are selected.</translation>
+    </message>
+    <message>
+        <source>Ein Rang an der Grenze ist geteilt: Alle Paare auf diesem Rang bekommen einen Stern (4.2.4.3).</source>
+        <translation>A rank at the limit is shared: all couples at this rank get one star (4.2.4.3).</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden: Die Sterne bleiben, wie sie sind.</source>
+        <translation>The competition already has rounds: the stars stay as they are.</translation>
+    </message>
+    <message>
+        <source>Gesetzt, aber nicht in der Rangliste: %1. Diese Sterne entfallen beim Übernehmen.</source>
+        <translation>Seeded but not in the ranking: %1. These stars are removed when applying.</translation>
     </message>
 </context>
 <context>
@@ -19741,6 +19947,18 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Expertenmodus</source>
         <translation>Expert mode</translation>
+    </message>
+    <message>
+        <source>ESV: Rangliste und Sternchenpaare …</source>
+        <translation>ESV: Ranking and seeded couples …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, zu dem die Rangliste geholt werden soll.</source>
+        <translation>Please first choose the competition on the left for which the ranking should be fetched.</translation>
+    </message>
+    <message>
+        <source>Sterne nach der DTV-Rangliste übernommen (%1 geändert).</source>
+        <translation>Stars applied from the DTV ranking (%1 changed).</translation>
     </message>
 </context>
 <context>

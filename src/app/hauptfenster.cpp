@@ -51,6 +51,7 @@
 #include "wdsflizenzen.h"
 #include "wdsfhochladen.h"
 #include "wdsfoffiziellehochladen.h"
+#include "esvranglistendialog.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -1398,6 +1399,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), true); });
     turnier->addAction(tr("ESV: Ausgefallene Turniere mel&den …"), this, &Hauptfenster::esvAusfaelleMelden);
+    turnier->addAction(tr("ESV: Rangliste und Sternchenpaare …"), this, &Hauptfenster::esvRangliste);
     turnier->addAction(tr("ESV: Li&zenzträger suchen …"), this,
                        [this] { EsvLizenzsucheDialog(esvLizenzjahr(m_veranstaltung), this).exec(); });
     turnier->addSeparator();
@@ -3743,6 +3745,35 @@ bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QSt
     m_abgleichQuellen.clear();
     navigationGewaehlt();
     return true;
+}
+
+void Hauptfenster::esvRangliste()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, zu dem die Rangliste geholt werden soll."));
+        return;
+    }
+    const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
+    EsvRanglisteDialog dialog(m_veranstaltung, turnierId, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
+        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
+    for (size_t i = 0; i < m_veranstaltung.turniere.size(); ++i) {
+        Turnier &t = m_veranstaltung.turniere[i];
+        if (t.id != turnierId)
+            continue;
+        const int geaendert = uebernimmEsvSterne(t, dialog.sterne(), dialog.rangliste(), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+        m_kontext.struktur(static_cast<int>(i));
+        statusBar()->showMessage(tr("Sterne nach der DTV-Rangliste übernommen (%1 geändert).").arg(geaendert), 10000);
+        return;
+    }
 }
 
 void Hauptfenster::wdsfRangliste()

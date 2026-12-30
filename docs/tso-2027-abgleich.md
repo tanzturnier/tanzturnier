@@ -335,7 +335,7 @@ Bereich: `src/kern`, `src/esv`, `src/html`, `regelwerk/`, `tests/`, Doku. `src/d
 | 7 Fundstellen | umgesetzt; seit 2026-12-19 je Fassung (`src/kern/fundstellen.*`) |
 | 8 F1, F2, F7a | umgesetzt am 2026-12-19 (siehe c) |
 | – Chairperson | Zeile „Chairperson“ im Turnierbericht (C 16.3.3), wenn benannt |
-| – Sternchen | umgesetzt am 2026-12-20 (Auslassen, Einfügen, Kreuzvorgabe, Startliste, Hinweise); Setzen per Rangliste offen |
+| – Sternchen | umgesetzt am 2026-12-20 (Auslassen, Einfügen, Kreuzvorgabe, Startliste, Hinweise); Setzen nach der DTV-Rangliste seit 2026-12-30 (`esv/esvrangliste.*`) |
 
 ### Regelwerksfassung je Veranstaltung (2026-12-19)
 

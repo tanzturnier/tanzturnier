@@ -15,9 +15,9 @@ Funktionalität: DTV 3 – Punkte, Platzierungen und Aufstieg
     Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
     Und das Startbuch der Starter ist unverändert
 
-  @dtv-3.3 @offen
-  Szenario: Punkte, Platzierungen und Aufstieg nach jeder Runde bestimmen und vererben
-    Wartet auf den DTV: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1).
+  @dtv-3.3 @gegenstandslos
+  Szenario: Punkte, Platzierungen und Aufstieg schreibt das Programm nicht fort
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen ein ESV-Turnier mit 8 Paaren
-    Und das Turnier ist gelaufen und abgeschlossen
-    Dann hat der Sieger neue Punkte im Startbuch
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV

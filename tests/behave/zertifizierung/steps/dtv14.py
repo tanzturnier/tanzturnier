@@ -249,6 +249,74 @@ def s(context, n):
     assert g.hole("GET", "auftrag?akku=%d&laedt=0" % n)[0] == 200
 
 
+@when("das Gerät von Wertungsrichter A {n:d} % Akku meldet und lädt")
+def s(context, n):
+    assert netzgeraet(context, "A").hole("GET", "auftrag?akku=%d&laedt=1" % n)[0] == 200
+
+
+@then("warnt der Turnierrechner nicht vor leeren Akkus")
+def s(context):
+    a = context.programm.tu("akku", turnier=0)
+    assert a["warnung"] == "" and "Akku" not in a["kurz"], a
+
+
+@then("warnt der Turnierrechner vor dem leeren Akku von Wertungsrichter A")
+def s(context):
+    a = context.programm.tu("akku", turnier=0)
+    assert "A " in a["warnung"] and "15 %" in a["warnung"] and "1 Akku fast leer" in a["kurz"], a
+
+
+@given("Wertungsrichter A ist im Browser angemeldet")
+def s(context):
+    context.netz = netzgeraet(context, "A")
+    assert context.netz.hole("GET", "auftrag")[0] == 200
+
+
+@when("der Turnierrechner das Werten im Browser abschaltet")
+def s(context):
+    context.freigabe = context.netz.runde()["freigabe"]
+    context.vorher = runde(context)["wertungen"]
+    context.programm.tu("browserwertung", an=False)
+    context.add_cleanup(lambda: context.programm.tu("browserwertung", an=True))
+
+
+@then("nimmt der Turnierrechner aus dem Browser weder Anmeldung noch Wertung an")
+def s(context):
+    g = context.netz
+    for methode, pfad in (("GET", "start"), ("GET", "auftrag"), ("POST", "anmelden"), ("PUT", "runde/%s/entwurf" % context.freigabe),
+                          ("POST", "runde/%s/absenden" % context.freigabe)):
+        antwort = g.hole(methode, pfad, None if methode == "GET" else {"pin": "0000", "geraet": "x", "revision": 99})
+        assert antwort[0] == 403, (pfad, antwort)
+    assert runde(context)["wertungen"] == context.vorher
+
+
+@when("der Auswerter am Turnierrechner ein Kreuz von Wertungsrichter A ändert")
+def s(context):
+    tippe_kreuz(context, [])
+
+
+def tippe_kreuz(context, begruendung):
+    context.vorher = runde(context)["wertungen"]
+    context.programm.tu("antworten", vorgabe=True, kennwoerter=begruendung)
+    context.programm.tu("tippe", turnier=0, runde=0, tanz=0, zeile=0, wr=0)
+
+
+@then("das Programm verlangt eine neue Unterschrift des Wertungsrichters")
+def s(context):
+    assert any("neuen Unterschrift" in f and "Korrektur …" in f for f in context.programm.fragen), context.programm.fragen
+
+
+@when("der Auswerter mit der Begründung „{grund}“ ein Kreuz von Wertungsrichter A ändert")
+def s(context, grund):
+    tippe_kreuz(context, [grund])
+
+
+@then("der Turnierbericht vermerkt den neuen Papierzettel mit der Begründung „{grund}“")
+def s(context, grund):
+    bericht = text(drucke(context, "Turnierbericht"))
+    assert "neu unterschriebenen Papierzettel" in bericht and grund in bericht, bericht[:3000]
+
+
 @then("zeigt der Turnierrechner bei Wertungsrichter A {n:d} % und bei den anderen keinen Stand")
 def s(context, n):
     richter = context.programm.tu("digiStand", turnier=0, runde=0)["status"]["freigaben"][0]["wertungsrichter"]

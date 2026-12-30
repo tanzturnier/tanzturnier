@@ -194,7 +194,8 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
 | wdsfTurnierId | `Turnier::wdsfNummer` | ✔ (seit 2026-12-28) |
 | startgebuehr | `Turnier::startgeld` | ✔, Freitext nur als Hinweis |
-| ranglistenId, bemerkungen | – | ✘ |
+| ranglistenId | `Turnier::esvRanglistenId` | ✔ (seit 2026-12-30, für die Sterne) |
+| bemerkungen | – | ✘ |
 | flaechenId | `flaecheId` | ✔ |
 | wertungsrichter[] / turnierleiter / beisitzer / chairman | `wertungsrichterIds`, `Rollen` (+ `protokollIds`, `musikIds`) | ✔ (Protokoll = ESV Level 2; Moderatoren fehlen) |
 | turnierNummer, kuerzel | `turnierNummer`, `kuerzel` | ✔ (kein ESV-Pendant) |

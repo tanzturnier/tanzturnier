@@ -22,11 +22,12 @@ Funktionalität: DTV 2 – Turnierverwaltung
     Dann nennt das Ergebnis das kombinierte Turnier 9001
     Und jeder Starter ist mit der Startgruppe „Jug“ gemeldet
 
-  @dtv-2.2 @offen
-  Szenario: Punkte und Platzierungen nur bei Laufzettelpaaren ändern
-    Wartet auf den DTV: Aufstiegsdaten führt ab 2027 nur die ESV. Das Startbuch wird nur angezeigt.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann lassen sich Punkte und Platzierungen eines Laufzettelpaares ändern
+  @dtv-2.2 @gegenstandslos
+  Szenario: Punkte und Platzierungen im Startbuch ändert nur die ESV
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @dtv-2.3 @gegenstandslos
   Szenario: Es gibt keine Ausgabe von Punkten, auch nicht ohne Aufstiegsziel
@@ -36,11 +37,12 @@ Funktionalität: DTV 2 – Turnierverwaltung
     Wenn ich das Ergebnis an die ESV sende
     Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
 
-  @dtv-2.4 @offen
-  Szenario: BSW-Paare nach dem Aufstieg auf entschuldigt setzen
-    Wartet auf den DTV: hängt an der Aufstiegsberechnung.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann ist ein aufgestiegenes BSW-Paar in dieser Turnierart entschuldigt
+  @dtv-2.4 @gegenstandslos
+  Szenario: BSW-Paare meldet das Programm nach einem Turnier nicht von selbst ab
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @dtv-2.5
   Szenario: Verwarnung und Disqualifikation wegen Schrittbegrenzung
@@ -72,11 +74,12 @@ Funktionalität: DTV 2 – Turnierverwaltung
     Wenn ich das Ergebnis an die ESV sende
     Dann ist Startnummer 8 in der Ergebnisdatei disqualifiziert
 
-  @dtv-2.6.1 @offen
-  Szenario: Laufzettelpaar im Check-in anzeigen und Aufstiegsdaten bearbeiten
-    Wartet auf den DTV: hängt an der Aufstiegsberechnung.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann zeigt der Check-in das Laufzettelpaar
+  @dtv-2.6.1 @gegenstandslos
+  Szenario: Der Check-in ändert keine Aufstiegsdaten
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @dtv-2.7
   Szenario: Abweichende Klasse laut Startbuch hält den Turnierstart an
@@ -118,8 +121,9 @@ Funktionalität: DTV 2 – Turnierverwaltung
     Wenn am Hauptrechner für „Muster1“ in Standard 77 Punkte und eine Verwarnung eingetragen werden
     Dann zeigt der Arbeitsplatz für „Muster1“ dieselben Startbuchdaten
 
-  @dtv-2.9 @offen
-  Szenario: Startbuchdaten nach jedem Turnier fortschreiben und im Netz verteilen
-    Wartet auf den DTV: Verteilt wird, was im Startbuch steht; fortgeschrieben wird es ab 2027 nur in der ESV.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann sind die Punkte nach dem Turnier an allen Arbeitsplätzen aktuell
+  @dtv-2.9
+  Szenario: Fortgeschrieben wird das Startbuch nur in der ESV
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV

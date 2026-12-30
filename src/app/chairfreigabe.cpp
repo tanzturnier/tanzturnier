@@ -5,7 +5,9 @@
 #include "daten/chairkennwort.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/satz.h"
+#include "kern/stammdaten.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -18,6 +20,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 
+#include <algorithm>
 #include <map>
 
 namespace tz {
@@ -45,6 +48,35 @@ QString frageKennwort(QWidget *eltern, const QString &text)
     return ok ? k : QString();
 }
 
+// DTV: Begründung für den neuen Papierzettel; leer = nicht öffnen.
+QString fragePapierzettel(QWidget *eltern)
+{
+    const QString text = L::tr("Der Wertungsrichter hat diese Wertung am Gerät abgegeben und unterschrieben. Sie lässt sich nur mit seiner neuen Unterschrift ändern.\n\n"
+                               "Am Gerät: im Schritt „Wertungen erfassen“ bei den Digis den Wertungsrichter wählen, dann „Korrektur …“.\n"
+                               "Auf Papier: Der Wertungsrichter unterschreibt einen neuen Zettel, Sie tragen ihn hier ein. Das steht mit der Begründung im Turnierbericht.");
+    if (chairKennwortErsatz())
+        return chairKennwortErsatz()(text);
+    QDialog d(eltern);
+    d.setWindowTitle(L::tr("Wertung unterschrieben"));
+    auto *form = new QFormLayout(&d);
+    auto *hinweis = new QLabel(text);
+    hinweis->setWordWrap(true);
+    form->addRow(hinweis);
+    auto *grund = new QLineEdit;
+    form->addRow(L::tr("Begründung:"), grund);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QPushButton *ok = knoepfe->button(QDialogButtonBox::Ok);
+    ok->setText(L::tr("Papierzettel eintragen"));
+    ok->setEnabled(false);
+    knoepfe->button(QDialogButtonBox::Cancel)->setDefault(true);
+    QObject::connect(grund, &QLineEdit::textChanged, &d, [ok](const QString &t) { ok->setEnabled(!t.trimmed().isEmpty()); });
+    QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    QObject::connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    form->addRow(knoepfe);
+    d.setMinimumWidth(480);
+    return d.exec() == QDialog::Accepted ? grund->text() : QString();
+}
+
 } // namespace
 
 std::function<QString(const QString &)> &chairKennwortErsatz()
@@ -57,7 +89,25 @@ void sperreChairFreigaben() { frei().clear(); }
 
 bool chairFreigabe(QWidget *eltern, const Veranstaltung &v, Turnier &t, const Runde &r, int wrId)
 {
-    return !wertungGesperrt(t, r, wrId) || chairFreigabe(eltern, v, t);
+    if (!wertungGesperrt(t, r, wrId))
+        return true;
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        return chairFreigabe(eltern, v, t);
+    const QString grund = fragePapierzettel(eltern).trimmed();
+    if (grund.isEmpty())
+        return false;
+    const auto runde = std::find_if(t.runden.begin(), t.runden.end(), [&r](const Runde &x) { return &x == &r; });
+    if (runde == t.runden.end())
+        return false;
+    std::string wer;
+    for (int id : runde->digitalAbgegeben)
+        if (const Wertungsrichter *w = wrId == 0 || id == wrId ? findeWertungsrichter(v, id) : nullptr)
+            wer += (wer.empty() ? "" : ", ") + w->kennung + " " + w->name;
+    std::erase_if(runde->digitalAbgegeben, [wrId](int id) { return wrId == 0 || id == wrId; });
+    vermerke(t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Korrektur",
+             satz("%1: Die am Gerät unterschriebene Wertung von %2 wird durch einen neu unterschriebenen Papierzettel ersetzt. Begründung: %3",
+                  rundenName(t, static_cast<int>(runde - t.runden.begin())), wer, grund.toStdString()));
+    return true;
 }
 
 bool chairFreigabe(QWidget *eltern, const Veranstaltung &v, Turnier &t)

@@ -25,9 +25,19 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 5 – Nachmeldungen
     Dann ist nichts gesendet
     Und die ESV hat keine Anfrage bekommen
 
+  @esv15-5.1
+  Szenario: Zu von Hand angelegten Turnieren zählt eine Nachmeldung erst nach der Bestätigung
+    Angenommen eine von Hand angelegte Veranstaltung mit der Turniernummer 9001
+    Wenn ich ein Paar ohne DTV-Nummern zu „Hauptgruppe D Standard“ nachmelde
+    Und ich das Turnier beginnen will und die Nachmeldung nicht bestätige
+    Dann geht das Turnier nicht weiter und die Frage nennt „Neumann“
+    Wenn ich die Nachmeldung bestätige
+    Dann geht das Turnier weiter
+    Und der Turnierbericht vermerkt die Nachmeldung ohne Freigabe der ESV und ihre Bestätigung
+
   @esv15-5.1 @offen
-  Szenario: Auch zu von Hand angelegten Turnieren gibt es keine Nachmeldung
-    Das Programm lässt sie zu, weil diese Turniere nichts mit der ESV austauschen. Frage an den DTV.
+  Szenario: Zu von Hand angelegten Turnieren gibt es gar keine Nachmeldung
+    Mit Bestätigung lässt das Programm sie zu und vermerkt sie im Turnierbericht (Entscheidung vom 2026-12-30). Frage an den DTV.
     Angenommen eine von Hand angelegte Veranstaltung mit der Turniernummer 9001
     Wenn ich ein Paar ohne DTV-Nummern zu „Hauptgruppe D Standard“ nachmelde
     Dann lehnt das Programm die Nachmeldung ab

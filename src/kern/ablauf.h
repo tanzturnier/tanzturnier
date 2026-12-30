@@ -388,7 +388,9 @@ int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt);
 // Zettel eines Wertungsrichters als vollständig eingegeben markieren/aufheben.
 // WDSF-Zertifizierung 1.1: Bei WDSF-Turnieren darf der Auswerter abgegebene Wertungen nicht
 // mehr ändern. Gesperrt ist eine Wertung nach dem Ende der Runde und ein digital
-// abgegebener Bogen sofort; öffnen kann nur die Chairperson. DTV-Turniere: nie gesperrt.
+// abgegebener Bogen sofort; öffnen kann nur die Chairperson.
+// DTV-Turniere (Anforderungen 2014, 4.8): gesperrt sind nur digital abgegebene Bögen. „Korrektur“ öffnet
+// sie mit Begründung, die Wertung ist dann heraus. Papierzettel und TAF-Turniere: nie gesperrt.
 bool wertungGesperrt(const Turnier &t, const Runde &r, int wertungsrichterId);
 // Paar, das der Veranstalter in der Runde vergessen hat (WDSF-Zertifizierung 7.21): wird samt
 // Auslosung aufgenommen und gilt als anwesend, vorhandene Wertungen bleiben. Leer: möglich.

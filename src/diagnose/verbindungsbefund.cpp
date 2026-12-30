@@ -4,7 +4,6 @@ namespace tz {
 
 namespace {
 constexpr int kSchwach = 35;   // Prozent
-constexpr int kAkkuLeer = 15;
 }
 
 QList<Befund> Verbindungsbefund::werteAus(const Verbindungslage &l)
@@ -61,7 +60,7 @@ QList<Befund> Verbindungsbefund::werteAus(const Verbindungslage &l)
                                       : tr("%1 (seit %2 Minuten)").arg(d.name).arg(d.sekunden / 60));
         if (d.verbunden && d.signal >= 0 && d.signal < kSchwach)
             schwach << tr("%1 (%2 %)").arg(d.name).arg(d.signal);
-        if (d.akku >= 0 && d.akku <= kAkkuLeer && !d.laedt)
+        if (akkuFastLeer(d.akku, d.laedt))
             leer << tr("%1 (%2 %)").arg(d.name).arg(d.akku);
         if (d.verbunden && !d.wlan.isEmpty() && !netze.contains(d.wlan))
             netze << d.wlan;

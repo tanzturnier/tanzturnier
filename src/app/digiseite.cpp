@@ -20,6 +20,7 @@
 #include "vorschau.h"
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
+#include "diagnose/verbindungsbefund.h"
 #include <QCheckBox>
 #include <QDialog>
 #include <QDir>
@@ -495,6 +496,13 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     uhr->addWidget(m_uhrKnopf);
     uhr->addWidget(m_uhrRest, 1);
     bogen->addWidget(m_uhrZeile);
+    m_akkuwarnung = new QLabel;
+    m_akkuwarnung->setObjectName(QStringLiteral("digiAkku"));
+    m_akkuwarnung->setTextFormat(Qt::PlainText);
+    m_akkuwarnung->setWordWrap(true);
+    setzeTextrolle(m_akkuwarnung, Farbrolle::Fehler);
+    m_akkuwarnung->hide();
+    bogen->addWidget(m_akkuwarnung);
     m_stand = new QLabel;
     m_stand->setTextFormat(Qt::PlainText);
     m_stand->setWordWrap(true);
@@ -796,7 +804,26 @@ QString DigiSeite::kurzstand() const
     if (!t || !m_k.server)
         return {};
     const DigiRundenstand s = m_k.server->digi().rundenstand(m_id, t->ablauf.runde);
-    return s.eingeteilt ? tr("%1 von %2 Bögen").arg(s.da).arg(s.eingeteilt) : QString();
+    QString text = s.eingeteilt ? tr("%1 von %2 Bögen").arg(s.da).arg(s.eingeteilt) : QString();
+    if (const int leer = static_cast<int>(leereAkkus().size()); leer > 0)
+        text += (text.isEmpty() ? QString() : QStringLiteral(" · ")) + (leer == 1 ? tr("⚠ 1 Akku fast leer") : tr("⚠ %1 Akkus fast leer").arg(leer));
+    return text;
+}
+
+QStringList DigiSeite::leereAkkus() const
+{
+    QStringList namen;
+    if (!m_k.server)
+        return namen;
+    const Turnier *t = meinTurnier();
+    const QJsonArray wr = m_k.server->digi().status()["wertungsrichter"].toArray();
+    for (const auto &x : wr) {
+        const QJsonObject w = x.toObject();
+        if (t && w["angemeldet"].toBool() && w["akku"].isDouble() && akkuFastLeer(w["akku"].toInt(), w["laedt"].toBool())
+            && std::find(t->wertungsrichterIds.begin(), t->wertungsrichterIds.end(), w["id"].toInt()) != t->wertungsrichterIds.end())
+            namen << tr("%1 %2 (%3 %)").arg(w["kennung"].toString(), w["name"].toString()).arg(w["akku"].toInt());
+    }
+    return namen;
 }
 
 void DigiSeite::zeige(int turnier)
@@ -1004,6 +1031,9 @@ void DigiSeite::aktualisiere()
         }
         m_liste->setCurrentCell(auswahl, 0);
     }
+    const QStringList leer = leereAkkus();
+    m_akkuwarnung->setText(tr("⚠ Akku fast leer: %1. Bitte ans Ladegerät oder das Gerät tauschen.").arg(leer.join(QStringLiteral(", "))));
+    m_akkuwarnung->setVisible(!leer.isEmpty());
     const DigiBogen *auswahl = nullptr;
     QString beschriftung;
     int anzahl = 0;
@@ -1029,11 +1059,17 @@ void DigiSeite::aktualisiere()
         const bool online = w["verbunden"].toBool();
         const QString verbindung = online ? tr("● Verbunden") : w["angemeldet"].toBool() ? tr("● Getrennt") : tr("Nicht angemeldet");
         const QBrush farbton = online ? farbe(Farbrolle::Erfolg) : w["angemeldet"].toBool() ? farbe(Farbrolle::Fehler) : palette().text().color();
-        const QString akku = w["akku"].isDouble() ? tr("%1 %").arg(w["akku"].toInt()) : tr("–");
+        // Fast leer: Text und Farbe, damit rechtzeitig getauscht oder geladen wird (DTV-Zertifizierung 2014, 4.2).
+        const bool akkuDa = w["akku"].isDouble(), akkuLeer = akkuDa && akkuFastLeer(w["akku"].toInt(), w["laedt"].toBool());
+        const QString akku = !akkuDa ? (w["angemeldet"].toBool() ? tr("unbekannt") : tr("–"))
+                             : akkuLeer ? tr("⚠ %1 % – bald leer").arg(w["akku"].toInt())
+                             : w["laedt"].toBool() ? tr("%1 %, lädt").arg(w["akku"].toInt())
+                                                   : tr("%1 %").arg(w["akku"].toInt());
+        const QBrush akkufarbe = akkuLeer ? farbe(Farbrolle::Fehler) : palette().text().color();
         setze(m_zugang, 0, m_liste->item(z, 0)->text());
         setze(m_zugang, 1, m_pins->isChecked() ? d.pin(id) : QString());
         setze(m_zugang, 2, verbindung)->setForeground(farbton);
-        setze(m_zugang, 3, akku);
+        setze(m_zugang, 3, akku)->setForeground(akkufarbe);
         if (weg) {
             for (int sp = 1; sp < m_liste->columnCount(); ++sp)
                 feld(sp, QStringLiteral("–"))->setForeground(palette().text().color());
@@ -1043,7 +1079,7 @@ void DigiSeite::aktualisiere()
         }
         feld(1, verbindung)->setForeground(farbton);
         feld(2, w["angemeldet"].toBool() ? tr("vor %1 s").arg(w["sekundenSeitKontakt"].toInt()) : tr("–"));
-        feld(3, akku);
+        feld(3, akku)->setForeground(akkufarbe);
         // AJS: Spalte nennt die offenen Werte des gewählten Tanzes statt fertiger Tänze.
         feld(4, !frei ? tr("–")
                 : ajs ? (w["fertig"].toBool() ? tr("vollständig") : tr("%1 offen").arg(w["fehlend"].toInt()))

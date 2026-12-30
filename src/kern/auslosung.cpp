@@ -96,7 +96,7 @@ Auslosung festeGruppen(std::vector<int> nummern, int taenze, int gruppen)
 
 Losart losartDesTurniers(const Turnier &t)
 {
-    if (verbandDesTurniers(t) == Verband::WDSF) // feste Gruppen gibt es nur dort
+    if (verbandDesTurniers(t) != Verband::TAF) // feste Gruppen: WDSF (5.3) und DTV (Anforderungen 2014, 1.2)
         return t.losart;
     return t.losart == Losart::FesteGruppen ? Losart::JeTanz : t.losart;
 }

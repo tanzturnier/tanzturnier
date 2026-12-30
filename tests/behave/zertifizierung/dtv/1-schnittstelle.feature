@@ -161,11 +161,14 @@ Funktionalität: DTV 1 – Datenaustausch mit der ESV
     Wenn ich diesen Funktionär als Turnierleiter eintrage
     Dann warnt das Programm nicht
 
-  @dtv-1.5 @offen
-  Szenario: Aufstiegstabelle laden
-    Wartet auf den DTV: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1).
-    Angenommen eine Veranstaltung aus der ESV
-    Dann ist die Aufstiegstabelle geladen
+  @dtv-1.5 @gegenstandslos
+  Szenario: Ohne eigene Aufstiegsberechnung lädt das Programm keine Aufstiegstabelle
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Und das Turnier ist gelaufen und abgeschlossen
+    Wenn ich das Ergebnis an die ESV sende
+    Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
+    Und die ESV wurde nie nach der Aufstiegstabelle gefragt
 
   @dtv-1.6
   Szenario: Das Endergebnis geht an die ESV

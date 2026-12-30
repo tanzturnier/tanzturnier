@@ -85,6 +85,42 @@ int hoechstzahlZugleich(const Veranstaltung &v, const Turnier &t)
 
 } // namespace
 
+void merkeNachmeldung(const Turnier &t, Meldung &m)
+{
+    m.nachmeldungOffen = !t.ausEsv && m.sonderstart == Sonderstart::Keine && verbandDesTurniers(t) == Verband::DTV;
+}
+
+bool meldungIstNachmeldung(const Turnier &t)
+{
+    return (!t.runden.empty() && hatAuslosung(t.runden.front()))
+           || (t.ablauf.zustand == Ablaufzustand::Laeuft && verbandDesTurniers(t) == Verband::DTV);
+}
+
+void kennzeichneNachmeldung(Turnier &t, Meldung &m, const std::string &jetzt)
+{
+    m.status = Meldestatus::Nachgemeldet;
+    merkeNachmeldung(t, m);
+    vermerke(t, jetzt, "Nachmeldung", satz("Nr. %1 nachgemeldet.", m.startnummer));
+}
+
+std::vector<int> offeneNachmeldungen(const Turnier &t)
+{
+    std::vector<int> l;
+    for (const Meldung &m : t.meldungen)
+        if (m.nachmeldungOffen && m.status == Meldestatus::Nachgemeldet)
+            l.push_back(m.startnummer);
+    std::sort(l.begin(), l.end());
+    return l;
+}
+
+void bestaetigeNachmeldungen(Turnier &t, const std::string &jetzt)
+{
+    for (int nr : offeneNachmeldungen(t))
+        vermerke(t, jetzt, "Nachmeldung", satz("Nr. %1 ohne Freigabe der ESV nachgemeldet. Die Nachmeldung wurde nachträglich bestätigt.", nr));
+    for (Meldung &m : t.meldungen)
+        m.nachmeldungOffen = false;
+}
+
 std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t)
 {
     if (t.runden.empty() || t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen

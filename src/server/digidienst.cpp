@@ -458,6 +458,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
         for (int nr : b.lifts[tanz])
             r.lifts.push_back({nr, b.taenze[tanz], b.wertungsrichterId});
     setzeZettelErfasst(r, b.wertungsrichterId, true);
+    r.digitalAbgegeben.push_back(b.wertungsrichterId);
     return true;
 }
 

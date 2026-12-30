@@ -1,4 +1,5 @@
 #include "kern/checkin.h"
+#include "kern/nachtrag.h"
 #include "kern/aufstellung.h"
 #include "kern/satz.h"
 
@@ -391,6 +392,7 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;
     m.sonderstart = art;
+    merkeNachmeldung(t, m);
     m.anwesenheit = v.checkin.nachmeldung == Nachmeldemodus::DirektEinchecken ? Anwesenheit::Anwesend : Anwesenheit::Offen;
     m.eingechecktUm = m.anwesenheit == Anwesenheit::Anwesend ? jetzt : std::string();
     return m.startnummer;

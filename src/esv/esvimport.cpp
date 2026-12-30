@@ -568,6 +568,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.digitaleAufstellung = daten.startliste.digitaleStartaufstellung.contains(et.id);
         t.turnierNummer = std::to_string(et.id); // ESV-Turnier-ID, Schlüssel für den Ergebnis-Upload
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
+        t.esvRanglistenId = ss(et.ranglistenId);
         setzeWdsfNummer(t, et);
         if (!t.wdsfNummer.empty())
             merke(wdsf);
@@ -801,6 +802,10 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
     if (!b.fehler.isEmpty())
         return b;
 
+    for (Turnier &t : v.turniere)
+        for (const EsvTurnier &et : daten.veranstaltung.turniere)
+            if (t.ausEsv && t.turnierNummer == std::to_string(et.id) && !et.ranglistenId.isEmpty())
+                t.esvRanglistenId = ss(et.ranglistenId);
     // Die WDSF-Nummer kann bei der ESV nachträglich dazukommen.
     for (Turnier &t : v.turniere)
         for (const EsvTurnier &et : daten.veranstaltung.turniere)

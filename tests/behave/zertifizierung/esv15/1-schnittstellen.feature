@@ -3,12 +3,12 @@
 Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
   Anforderungen zur ESV-Zertifizierung, 25.03.2015 (docs/anforderungen-esv-2015.md). Die ESV ist nachgebaut.
 
-  @esv15-0.1 @offen
-  Szenario: Ergebnisse von Formationen lassen sich nicht hochladen
-    Der Entwurf 2.0.0 von 2017 verlangt den Upload, dem folgt das Programm. Frage an den DTV.
+  @esv15-0.1 @gegenstandslos
+  Szenario: Ergebnisse von Formationen gehen an die ESV
+    Der Entwurf 2.0.0 von 2017 verlangt den Upload. Die neuere Fassung geht vor.
     Angenommen ein gelaufenes Formationsturnier der ESV mit 6 Teams
     Wenn ich das Ergebnis an die ESV sende
-    Dann ist nichts gesendet
+    Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
 
   @esv15-1.1
   Szenario: Turniere werden über die Veranstaltungsschnittstelle angelegt
@@ -62,13 +62,14 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
     Dann lehnt das Programm ab
     Und die ESV hat keine Anfrage bekommen
 
-  @esv15-1.2 @offen
-  Szenario: Nach dem finalen Stand gibt es auch vor dem Turnierbeginn keinen Download mehr
-    Der Entwurf 2.0.0 von 2017 erlaubt den erneuten Download, dem folgt das Programm. Frage an den DTV.
+  @esv15-1.2
+  Szenario: Nach dem finalen Stand lässt sich die Liste bis zum ersten Turnierbeginn neu laden
+    So erlaubt es der Entwurf 2.0.0 von 2017. Die neuere Fassung geht vor.
     Angenommen eine Veranstaltung aus der ESV
     Und der gespeicherte Meldestand ist 2
+    Und in der ESV heißt „Muster“ jetzt „Mustermann“
     Wenn ich die Startliste aus der ESV aktualisiere
-    Dann lehnt das Programm ab
+    Dann gibt es im Programm den Nachnamen „Mustermann“
 
   @esv15-1.2
   Szenario: Auch entschuldigte Starter werden importiert
@@ -102,11 +103,32 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
     Dann hat „Muster“ laut Startbuch in Standard die Klasse D
     Und „Muster“ hat laut Startbuch in Latein die Klasse C
 
-  @esv15-1.3 @offen
-  Szenario: Sterne aus der Rangliste automatisch setzen
-    Freiwilliger Punkt, nicht gebaut: Der Turnierleiter setzt die Sterne von Hand.
+  @esv15-1.3
+  Szenario: Sterne aus der DTV-Rangliste setzen
+    Bei 20 Paaren sieht die TSO vier Sterne vor (F I 4.2.4.5). Platz 1 der Rangliste ist nicht gemeldet.
+    Angenommen ein Ranglistenturnier der ESV mit 20 Paaren, in der Rangliste stehen sie in umgekehrter Reihenfolge
+    Wenn ich die Sterne aus der Rangliste übernehme
+    Dann haben die Startnummern 17, 18, 19 und 20 einen Stern
+    Und der Turnierbericht nennt die Rangliste „Hgr-Std“ und 4 Paare mit einem Stern
+
+  @esv15-1.3
+  Szenario: Ein geteilter Ranglistenplatz an der Grenze gibt allen Geteilten einen Stern
+    Angenommen ein Ranglistenturnier der ESV mit 20 Paaren, in der Rangliste stehen sie in umgekehrter Reihenfolge
+    Und die Startnummern 16 und 17 teilen sich ihren Platz in der Rangliste
+    Wenn ich die Sterne aus der Rangliste übernehme
+    Dann haben die Startnummern 16, 17, 18, 19 und 20 einen Stern
+
+  @esv15-1.3
+  Szenario: Zwei Sterne ab 80 Paaren
+    Angenommen ein Ranglistenturnier der ESV mit 80 Paaren, in der Rangliste stehen sie in umgekehrter Reihenfolge
+    Wenn ich die Sterne aus der Rangliste übernehme
+    Dann haben die Startnummern 73 bis 80 zwei Sterne und die Startnummern 65 bis 72 einen Stern
+
+  @esv15-1.3
+  Szenario: In einem gewöhnlichen Turnier gibt es keine Sterne
     Angenommen eine Veranstaltung aus der ESV
-    Dann sind die Paare mit Sternen aus der Rangliste gesetzt
+    Wenn ich die Sterne aus der Rangliste übernehmen will
+    Dann lehnt das Programm ab
 
   @esv15-1.4
   Szenario: Lizenzträger lassen sich nur über die vollständige Nummer finden
@@ -120,11 +142,14 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
     Dann hat die ESV auch die Anfrage GET /api/v1/funktionaere/2027 bekommen
     Und auf dem Rechner ist kein Name eines Lizenzträgers im Klartext gespeichert
 
-  @esv15-1.5a @offen
-  Szenario: Aufstiegstabelle laden
-    Wartet auf den DTV: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1).
-    Angenommen eine Veranstaltung aus der ESV
-    Dann ist die Aufstiegstabelle geladen
+  @esv15-1.5a @gegenstandslos
+  Szenario: Ohne eigene Aufstiegsberechnung lädt das Programm keine Aufstiegstabelle
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Und das Turnier ist gelaufen und abgeschlossen
+    Wenn ich das Ergebnis an die ESV sende
+    Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
+    Und die ESV wurde nie nach der Aufstiegstabelle gefragt
 
   @esv15-1.5b
   Szenario: Das Endergebnis geht an die ESV
@@ -164,13 +189,14 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
     Dann fragt das Programm nach den ausgefallenen Turnieren
     Und die ESV hat eine Ausfallmeldung zu Turnier 9002 bekommen
 
-  @esv15-1.7 @offen
-  Szenario: Digitale Wertungszettel hochladen
-    Freiwilliger Punkt, nicht gebaut.
+  @esv15-1.7 @gegenstandslos
+  Szenario: Digitale Wertungszettel gehen nicht an die ESV
+    Freiwilliger Punkt, nicht angeboten: Das Schema der Wertungszettel ist nicht veröffentlicht. Die Zettel gibt es als Ausdruck.
     Angenommen ein ESV-Turnier mit 8 Paaren
     Und das Turnier ist gelaufen und abgeschlossen
     Wenn ich das Ergebnis an die ESV sende
-    Dann hat die ESV auch die digitalen Wertungszettel bekommen
+    Dann ist das Ergebnis gesendet und die Antwort der ESV wird angezeigt
+    Und die ESV hat nur das Ergebnis bekommen
 
   @esv15-1.8
   Szenario: Kennwort und Kennschlüssel stehen nicht in den Einstellungen

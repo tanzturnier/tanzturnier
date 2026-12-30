@@ -445,6 +445,8 @@ QJsonObject json(const Runde &r)
     }
     if (!r.erfassteZettel.empty())
         o["erfassteZettel"] = json(r.erfassteZettel);
+    if (!r.digitalAbgegeben.empty()) // additiv 2026-12-30
+        o["digitalAbgegeben"] = json(r.digitalAbgegeben);
     if (r.zettelstandBekannt)
         o["zettelstandBekannt"] = true;
     if (!r.ausfaelle.empty()) {
@@ -658,6 +660,7 @@ Runde runde(const QJsonValue &v, int format)
     for (const auto &e : o["zettelsummen"].toArray())
         r.zettelsummen.push_back({e.toArray().at(0).toInt(), e.toArray().at(1).toInt(), e.toArray().at(2).toInt(-1)});
     r.erfassteZettel = zahlen(o["erfassteZettel"]);
+    r.digitalAbgegeben = zahlen(o["digitalAbgegeben"]);
     r.zettelstandBekannt = o["zettelstandBekannt"].toBool();
     for (const auto &e : o["ausfaelle"].toArray()) {
         const auto j = e.toObject();
@@ -1023,6 +1026,8 @@ QJsonObject json(const Turnier &t)
             o["wdsfTeilnehmer"] = m.wdsfTeilnehmer;
         if (m.ausEsv) // aus der Startliste der ESV (additiv 2026-12-26)
             o["ausEsv"] = true;
+        if (m.nachmeldungOffen) // noch zu bestätigen (additiv 2026-12-30)
+            o["nachmeldungOffen"] = true;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -1141,6 +1146,8 @@ QJsonObject json(const Turnier &t)
         o["ausEsv"] = true;
     if (t.esvNachmeldung)
         o["esvNachmeldung"] = true;
+    if (!t.esvRanglistenId.empty()) // additiv 2026-12-30
+        o["esvRanglistenId"] = q(t.esvRanglistenId);
     if (!t.esvGesperrt.empty()) { // additiv 2026-12-28
         QJsonArray l;
         for (const Starter &x : t.esvGesperrt)
@@ -1185,6 +1192,7 @@ Turnier turnier(const QJsonValue &v)
     }
     t.ausEsv = o["ausEsv"].toBool();                 // fehlt in alten Dateien: nein
     t.esvNachmeldung = o["esvNachmeldung"].toBool(); // ebenso
+    t.esvRanglistenId = s(o["esvRanglistenId"]);
     t.digitaleAufstellung = o["digitaleAufstellung"].toBool();
     t.letzteAufstellungen = digitaleAufstellungen(o["letzteAufstellungen"]);
     for (const auto &e : o["startkarten"].toArray())
@@ -1222,6 +1230,7 @@ Turnier turnier(const QJsonValue &v)
         m.weltranglistenplatz = j["weltranglistenplatz"].toInt(); // fehlt: 0
         m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
         m.ausEsv = j["ausEsv"].toBool();
+        m.nachmeldungOffen = j["nachmeldungOffen"].toBool();
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);

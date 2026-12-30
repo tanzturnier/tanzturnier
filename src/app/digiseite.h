@@ -34,6 +34,7 @@ public:
     QDialog *einrichtung() const { return m_einrichtung; }
     bool imEinsatz() const;    // PINs frei oder schon ein Bogen dieser Runde da
     QString kurzstand() const; // „3 von 5 Bögen“; leer ohne offene Runde
+    QStringList leereAkkus() const; // angemeldete Wertungsrichter des Turniers mit fast leerem Akku
 signals:
     void standGeaendert();
     void weitergegangen(); // nach vollständiger Abgabe selbst zur Auswertung
@@ -54,7 +55,7 @@ private:
     QTableWidget *m_zugang; // Wertungsrichter, PIN, Verbindung, Akku
     QLabel *m_qr, *m_info, *m_hinweis;
     QTableWidget *m_liste, *m_vorschau;
-    QLabel *m_stand;
+    QLabel *m_akkuwarnung = nullptr, *m_stand;
     QComboBox *m_adresse;
     // Absolut gewertete Runden (AJS) werden je Tanz freigegeben: Auswahl des Tanzes, dessen
     // Stand, Bogen und Korrektur die Seite zeigt. Folgt dem zuletzt freigegebenen Tanz, bis

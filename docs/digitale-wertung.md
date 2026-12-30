@@ -100,12 +100,14 @@ Die Liste „Abgleich der digitalen Wertung“ (`digi-abgleich`, „Listen druck
    - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz auch mehrfach, für Paare, die abgebrochen haben, mit Rückfrage; WDSF 7.20, TSO F I 6.7.5).
 8. Erst wenn alle Tänze bestätigt sind, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
    - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Eingegeben wird an einer Säule: erst die ganze Zahl, dann der Bruchteil. Der Bruchteil ist nie vorbelegt: Bis er getippt ist, steht „7,–“ da und der Wert fehlt (nur die 10 ist gleich fertig). Quer auf dem Tablet hat jedes Paar seine eigene Säule. Im Solotanz erscheint ein Starter nach dem anderen mit seinen beiden Werten nebeneinander; „Nr. … bestätigen“ führt zum nächsten. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
-9. Nach dem Absenden ist der Bogen gesperrt. Nur der Turnierrechner kann ihn zur Korrektur freigeben.
+9. Nach dem Absenden ist der Bogen gesperrt, bei DTV-Turnieren auch gegen Eingaben am Turnierrechner (`wertungGesperrt`). Nur der Turnierrechner kann ihn mit „Korrektur …“ und Begründung freigeben; der Wertungsrichter unterschreibt dann neu. Fällt sein Gerät aus, unterschreibt er einen neuen Papierzettel; beim Eintragen verlangt das Programm eine Begründung und vermerkt sie im Turnierbericht. Eine Runde ganz zu ersetzen, bleibt mit Rückfrage und Sicherung möglich.
 10. Der Server trägt den Bogen in seine Kopie der Veranstaltung ein (`Runde::wertungen`, Spalte des Wertungsrichters, `erfassteZettel`) und meldet `bogenAbgesendet`. Das Hauptfenster übernimmt den einzelnen Bogen mit `trageBogenEin` und stößt die übliche Speicherung an.
 
 ## Live-Ansicht und Geräteausfall
 
 Im Reiter der laufenden Runde unter **Digis** links einen Wertungsrichter wählen. Rechts erscheint sein letzter empfangener Bogen mit Uhrzeit. Ein Entwurf zählt erst nach dem Absenden. Auch bei getrennter Verbindung bleibt der letzte Stand lesbar.
+
+Meldet ein Gerät 15 % Akku oder weniger und lädt nicht, warnt der Turnierrechner: am Knopf „Digis“ über der Wertung, über der Liste und in der Zeile des Wertungsrichters. Geräte, die ihren Stand nicht melden (viele Browser), zeigen „unbekannt“.
 
 Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt danach der neueste vollständige Stand. „Am Rechner gesichert“ bestätigt den Empfang im laufenden Programm. Bei Ausfall auf einem Ersatzgerät mit derselben PIN anmelden und die Übernahme bestätigen. Die alte Sitzung verliert den Schreibzugriff. Vor dem Weiterwerten die letzten Eingaben prüfen, besonders nach einem WLAN-Ausfall.
 

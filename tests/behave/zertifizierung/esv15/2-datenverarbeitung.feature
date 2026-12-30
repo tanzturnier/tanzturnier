@@ -22,11 +22,12 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 2 und 3 – Datenverarbeitung und Erg
     Dann nennt das Ergebnis das kombinierte Turnier 9001
     Und jeder Starter ist mit der Startgruppe „Jug“ gemeldet
 
-  @esv15-2.2 @offen
-  Szenario: Punkte und Platzierungen nur bei Laufzettelpaaren ändern
-    Wartet auf den DTV: Aufstiegsdaten führt ab 2027 nur die ESV. Das Startbuch wird nur angezeigt.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann lassen sich Punkte und Platzierungen eines Laufzettelpaares ändern
+  @esv15-2.2 @gegenstandslos
+  Szenario: Punkte und Platzierungen im Startbuch ändert nur die ESV
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @esv15-2.3 @gegenstandslos
   Szenario: Es gibt keine Ausgabe von Punkten, auch nicht ohne Aufstiegsziel
@@ -36,11 +37,12 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 2 und 3 – Datenverarbeitung und Erg
     Wenn ich das Ergebnis an die ESV sende
     Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
 
-  @esv15-2.4 @offen
-  Szenario: BSW-Paare nach dem Aufstieg auf entschuldigt setzen
-    Wartet auf den DTV: hängt an der Aufstiegsberechnung.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann ist ein aufgestiegenes BSW-Paar in dieser Turnierart entschuldigt
+  @esv15-2.4 @gegenstandslos
+  Szenario: BSW-Paare meldet das Programm nach einem Turnier nicht von selbst ab
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @esv15-2.5
   Szenario: Verwarnung und Disqualifikation wegen Schrittbegrenzung
@@ -65,11 +67,12 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 2 und 3 – Datenverarbeitung und Erg
     Wenn ich Startnummer 13 wegen Schrittbegrenzung verwarne
     Dann ist für Startnummer 13 eine Verwarnung vermerkt
 
-  @esv15-2.6 @offen
-  Szenario: Laufzettelpaar im Check-in anzeigen und Aufstiegsdaten bearbeiten
-    Wartet auf den DTV: hängt an der Aufstiegsberechnung.
-    Angenommen eine Veranstaltung aus der ESV
-    Dann zeigt der Check-in das Laufzettelpaar
+  @esv15-2.6 @gegenstandslos
+  Szenario: Der Check-in ändert keine Aufstiegsdaten
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @esv15-2.7
   Szenario: Abweichende Klasse laut Startbuch hält den Turnierstart an
@@ -97,9 +100,9 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 2 und 3 – Datenverarbeitung und Erg
     Dann enthält kein Starter der Ergebnisdatei Punkte oder Platzierungen für den Aufstieg
     Und das Startbuch der Starter ist unverändert
 
-  @esv15-3.3 @offen
-  Szenario: Punkte, Platzierungen und Aufstieg nach jeder Runde bestimmen und vererben
-    Wartet auf den DTV: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1).
+  @esv15-3.3 @gegenstandslos
+  Szenario: Punkte, Platzierungen und Aufstieg schreibt das Programm nicht fort
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen ein ESV-Turnier mit 8 Paaren
-    Und das Turnier ist gelaufen und abgeschlossen
-    Dann hat der Sieger neue Punkte im Startbuch
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV

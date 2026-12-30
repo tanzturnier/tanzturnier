@@ -1184,6 +1184,8 @@ bool sternchenFormGreift(const Turnier &t, const Regelwerk &regeln)
            && !istWdsfOpenPaarturnier(t);
 }
 
+} // namespace
+
 const Sternchenregeln::Zeile *sternchenzeile(int paare, const Regelwerk &regeln)
 {
     for (const auto &z : regeln.regeln.sternchen.tabelle)
@@ -1191,8 +1193,6 @@ const Sternchenregeln::Zeile *sternchenzeile(int paare, const Regelwerk &regeln)
             return &z;
     return nullptr;
 }
-
-} // namespace
 
 int sternchenPaareImTurnier(const Turnier &t, bool nurAnwesende, bool vorErsterRunde)
 {

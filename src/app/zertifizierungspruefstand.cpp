@@ -10,6 +10,7 @@
 #include "entscheidungsdialog.h"
 #include "esvausfaelle.h"
 #include "esvlizenzen.h"
+#include "esvranglistendialog.h"
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
 #include "exportdialoge.h"
@@ -1019,6 +1020,22 @@ private:
             m_fenster.meldeBearbeitet();
             return QJsonObject{{"meldung", text}, {"bericht", esvAbgleichText(b)}};
         };
+        // „ESV: Rangliste und Sternchenpaare“: abrufen, Vorschlag lesen, übernehmen.
+        m_befehle["esvSterne"] = [this](const QJsonObject &o) {
+            Turnier &t = turnier(o);
+            EsvRanglisteDialog d(v(), t.id);
+            verlange(warte([&] { return !d.laedt() && (d.tabelle()->rowCount() > 0 || !d.abrufKnopf()->isEnabled() || !d.meldung()->text().isEmpty()); }), d.meldung()->text());
+            verlange(d.tabelle()->rowCount() > 0, d.meldung()->text());
+            QJsonArray zeilen;
+            for (int z = 0; z < d.tabelle()->rowCount(); ++z) {
+                const auto *wahl = qobject_cast<QComboBox *>(d.tabelle()->cellWidget(z, d.tabelle()->columnCount() - 1));
+                zeilen.append(QJsonObject{{"rang", d.tabelle()->item(z, 0)->text().toInt()}, {"nummer", d.tabelle()->item(z, 5)->text()}, {"sterne", wahl ? wahl->currentIndex() : -1}});
+            }
+            const bool frei = d.uebernehmKnopf()->isEnabled();
+            const int geaendert = frei ? uebernimmEsvSterne(t, d.sterne(), d.rangliste(), "2027-03-13T10:00:00") : 0;
+            m_fenster.meldeBearbeitet();
+            return QJsonObject{{"zeilen", zeilen}, {"uebersicht", d.uebersicht()->text()}, {"uebernommen", frei}, {"geaendert", geaendert}};
+        };
         m_befehle["esvMeldestand"] = [this](const QJsonObject &) { // wie beim Öffnen der Veranstaltung
             m_fenster.pruefeEsvMeldestand();
             return QJsonObject{{"status", v().esv.status}};
@@ -1268,6 +1285,19 @@ private:
             seite->findChild<QPushButton *>(QStringLiteral("digiBoegen"))->click();
             verlange(!blatt.isEmpty(), QStringLiteral("nichts gedruckt"));
             return blatt;
+        };
+        // „Werten im Browser erlauben“ aus oder an
+        m_befehle["browserwertung"] = [this](const QJsonObject &o) {
+            m_fenster.server().setzeBrowserwertung(o["an"].toBool());
+            return QJsonObject{};
+        };
+        // Akkuwarnung der Digi-Seite und des Knopfes „Digis“ in der laufenden Runde
+        m_befehle["akku"] = [this](const QJsonObject &o) {
+            auto *seite = fenster(o).findChild<DigiSeite *>();
+            verlange(seite, QStringLiteral("keine Digi-Seite"));
+            seite->zeige(index(o));
+            const auto *w = seite->findChild<QLabel *>(QStringLiteral("digiAkku"));
+            return QJsonObject{{"warnung", w->isHidden() ? QString() : w->text()}, {"kurz", seite->kurzstand()}};
         };
         // Was der Turnierrechner über die Geräte und die Runde zeigt.
         m_befehle["digiStand"] = [this](const QJsonObject &o) {

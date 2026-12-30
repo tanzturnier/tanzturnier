@@ -1,5 +1,6 @@
 // Paar kommt nach der Auslosung dazu (src/kern/nachtrag.*). Alle Daten sind erfunden.
 #include "testregelwerk.h"
+#include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
 #include "kern/checkin.h"
@@ -307,6 +308,43 @@ private slots:
         const int nr = meldeNach(v);
         QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
         QCOMPARE(t.runden[0].auslosung.gruppen, tz::festeGruppen(t.runden[0].startnummern, 4, 3));
+    }
+
+    // ESV-Zertifizierung 2015, 5.1: Zu von Hand angelegten DTV-Turnieren zählt eine Nachmeldung erst nach der Bestätigung.
+    void nachmeldungOhneFreigabe()
+    {
+        Veranstaltung v = ausgelost(20, 3);
+        Turnier &t = v.turniere[0];
+        QVERIFY(offeneNachmeldungen(t).empty());
+        const int nr = meldeNach(v);
+        Meldung &m = *std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
+        kennzeichneNachmeldung(t, m, kJetzt);
+        QCOMPARE(offeneNachmeldungen(t), (std::vector<int>{nr}));
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(offeneNachmeldungen(w.turniere[0]), (std::vector<int>{nr})); // übersteht Speichern und Laden
+        const std::size_t vorher = t.ablauf.vermerke.size();
+        bestaetigeNachmeldungen(t, kJetzt);
+        QVERIFY(offeneNachmeldungen(t).empty());
+        QCOMPARE(t.ablauf.vermerke.size(), vorher + 1);
+        QCOMPARE(t.ablauf.vermerke.back().art, std::string("Nachmeldung"));
+        const std::string text = t.ablauf.vermerke.back().text;
+        QVERIFY(text.find("ohne Freigabe der ESV") != std::string::npos);
+        // Abgemeldet: nichts mehr zu bestätigen
+        merkeNachmeldung(t, m);
+        QVERIFY(!offeneNachmeldungen(t).empty());
+        m.status = Meldestatus::Abgemeldet;
+        QVERIFY(offeneNachmeldungen(t).empty());
+        // Turnier der ESV, mittanzender Sieger, WDSF: keine Bestätigung
+        const auto offen = [&m](Turnier x, Sonderstart art) {
+            m.sonderstart = art;
+            merkeNachmeldung(x, m);
+            return m.nachmeldungOffen;
+        };
+        Turnier esv = t, wdsf = t;
+        esv.ausEsv = true;
+        wdsf.zulassung = "WDSF Open";
+        QVERIFY(offen(t, Sonderstart::Keine) && !offen(t, Sonderstart::MittanzenderSieger) && !offen(esv, Sonderstart::Keine) && !offen(wdsf, Sonderstart::Keine));
     }
 
     // Vor der Runde Zurückgezogene bleiben draußen.

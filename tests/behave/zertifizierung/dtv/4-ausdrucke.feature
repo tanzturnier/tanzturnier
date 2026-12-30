@@ -10,11 +10,11 @@ Funktionalität: DTV 4 – Ausdrucke
     Dann stehen dort die Startnummern 11 bis 17 als startend
     Und Startnummer 18 steht unter „Nicht startend“
 
-  @dtv-4.1 @offen
-  Szenario: Korrigierte Startliste mit Punkten, Platzierungen, fehlendem Rest und „LZ“
-    Wartet auf den DTV: Aufstiegsdaten führt ab 2027 nur die ESV.
+  @dtv-4.1
+  Szenario: Die korrigierte Startliste kommt ohne Aufstiegsdaten
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen eine Veranstaltung aus der ESV
-    Dann nennt die korrigierte Startliste Punkte und „LZ“
+    Dann nennt die korrigierte Startliste weder Punkte noch „LZ“
 
   @dtv-4.2
   Szenario: Ergebnis nach der Runde und nach dem Turnier
@@ -24,17 +24,18 @@ Funktionalität: DTV 4 – Ausdrucke
     Wenn ich „Ergebnisliste“ drucke
     Dann steht dort Startnummer 11 mit dem Platz „1.“
 
-  @dtv-4.2 @offen
-  Szenario: Ergebnis nach jeder Runde mit Punkten, Platzierung und Aufstieg
-    Wartet auf den DTV: Aufstiegsdaten führt ab 2027 nur die ESV.
+  @dtv-4.2
+  Szenario: Das Ergebnis kommt ohne Aufstiegsdaten
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen ein gelaufenes Turnier mit 8 Paaren
-    Dann nennt die Ergebnisliste die Punkte für den Aufstieg
+    Dann nennt weder die Ergebnisliste noch der HTML-Export Aufstiegspunkte
 
-  @dtv-4.3 @offen
-  Szenario: Laufzettel automatisch mit dem Ergebnis drucken
-    Wartet auf den DTV: Beispiel-Layout und die Regelung ab 2027 fehlen.
-    Angenommen ein gelaufenes Turnier mit 8 Paaren
-    Dann gibt es Laufzettel zum Drucken
+  @dtv-4.3 @gegenstandslos
+  Szenario: Laufzettel entfallen, weil nur die ESV Aufstiegsdaten führt
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
+    Angenommen ein ESV-Turnier mit 8 Paaren
+    Wenn das Turnier läuft und abgeschlossen wird
+    Dann ist das Startbuch der Starter unverändert wie aus der ESV
 
   @dtv-4.4
   Szenario: Für DTV-Turniere gibt es keinen Prüfsummenzettel

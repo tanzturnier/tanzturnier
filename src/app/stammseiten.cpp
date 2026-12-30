@@ -10,6 +10,7 @@
 #include "esv/zweimport.h"
 #include "anzeigenamen.h"
 #include "startnummerndialog.h"
+#include "kern/nachtrag.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
@@ -1964,7 +1965,10 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
         return;
     }
     if (item->checkState() == Qt::Checked) {
-        melde(*m_k.v, t, s->id);
+        const bool nachgemeldet = !gemeldet && meldungIstNachmeldung(t);
+        Meldung &neu = melde(*m_k.v, t, s->id);
+        if (nachgemeldet)
+            kennzeichneNachmeldung(t, neu, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         bieteWdsfNummernAn(this, m_k, t, {s->id});
     } else if (const Meldung *m = meldungVon(t, s->id)) {
         const int nr = m->startnummer;

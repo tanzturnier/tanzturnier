@@ -52,12 +52,11 @@ Funktionalität: DTV 2014, 3 – Ausdrucke
     Wenn ich „Ausgeschiedene Paare“ der 1. Runde drucke
     Dann stehen dort die Startnummern 17 und 18 mit dem Platz „7.–8.“
 
-  @dtv14-3.6 @offen
-  Szenario: Ausgeschiedene Teilnehmer mit Aufstiegspunkten
-    Das Programm berechnet keine Aufstiegspunkte (siehe 2.3).
+  @dtv14-3.6
+  Szenario: Ab 2027 vergibt das Programm keine Aufstiegspunkte, die Liste nennt die Plätze
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen ein gelaufenes Turnier mit 8 Paaren
-    Wenn ich „Ausgeschiedene Paare“ der 1. Runde drucke
-    Dann stehen dort die Aufstiegspunkte
+    Dann nennt weder die Ergebnisliste noch der HTML-Export Aufstiegspunkte
 
   @dtv14-3.7
   Szenario: Die Unterlagen zum Turnierbericht

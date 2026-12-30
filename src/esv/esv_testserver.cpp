@@ -32,7 +32,7 @@ int main(int argc, char **argv)
             if (e->isNull())
                 a.ersatz.remove(e.key().toUtf8());
             else
-                a.ersatz[e.key().toUtf8()] = QJsonDocument(e->toObject()).toJson(QJsonDocument::Compact);
+                a.ersatz[e.key().toUtf8()] = (e->isArray() ? QJsonDocument(e->toArray()) : QJsonDocument(e->toObject())).toJson(QJsonDocument::Compact);
         }
         const QJsonObject stand{{"anfragen", QJsonArray::fromStringList(a.anfragen)}, {"rumpf", QJsonDocument::fromJson(a.rumpf).object()},
                                 {"userAgent", QString::fromUtf8(a.userAgents.value(a.userAgents.size() - 1))}, {"inhaltstyp", QString::fromUtf8(a.inhaltstyp)},

@@ -93,6 +93,9 @@ std::string pruefeSternchen(const std::string &turnierform, int paareImTurnier, 
 // gesetzte Paare wie alle anderen ab der ersten Runde. WDSF Open hat einen
 // eigenen Weg (wdsfGesetzte…).
 
+// Zeile der Vergabetabelle 4.2.4.5; nullptr: bei so vielen Paaren keine Sterne.
+const Sternchenregeln::Zeile *sternchenzeile(int paare, const Regelwerk &regeln);
+
 // „Paare im Turnier“ für Tabelle 6.5.4.6 und die Sternchenschwelle: ohne
 // Runden die startenden Paare (bei `nurAnwesende` nur anwesende, gesetzte
 // Paare auch ohne Check-in, Annahme STERN-1 in kern/annahmen.h); mit Runden

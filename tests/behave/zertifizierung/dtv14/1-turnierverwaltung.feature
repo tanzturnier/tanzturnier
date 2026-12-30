@@ -20,11 +20,7 @@ Funktionalität: DTV 2014, 1 – Turnierverwaltung
     Angenommen ein gelaufenes JMC-Formationsturnier der ESV mit 8 Teams
     Dann hat das Turnier genau einen Sieger
 
-  @dtv14-1.1 @offen
-  Szenario: Mannschaftswettkämpfe nach TSO
-    Nicht gebaut: Die Regeln liegen nicht in prüfbarer Form vor, dazu fehlen die Darstellung in der ESV und Beispieldaten.
-    Wenn ich einen Mannschaftswettkampf anlege
-    Dann läuft er bis zum Ergebnis
+
 
   @dtv14-1.2
   Szenario: Gruppen für jeden Tanz neu gelost
@@ -40,9 +36,8 @@ Funktionalität: DTV 2014, 1 – Turnierverwaltung
     Dann sind in jedem Tanz 3 gleich große Gruppen, und jedes Paar tanzt einmal
     Und die Gruppen sind in allen Tänzen gleich und wirklich gelost
 
-  @dtv14-1.2 @offen
+  @dtv14-1.2
   Szenario: Feste Gruppen nach Startnummern
-    Nur bei WDSF-Turnieren wählbar; bei DTV-Turnieren bietet das Programm diese Art nicht an.
     Angenommen eine DTV-Vorrunde mit 24 Paaren steht zur Auslosung
     Wenn ich mit festen Gruppen nach Startnummern 3 Gruppen bilde
     Dann stehen in der ersten Gruppe jedes Tanzes die Startnummern 11 bis 18

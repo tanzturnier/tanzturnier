@@ -6193,12 +6193,12 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                    && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.gruppen == gespeichert().gruppen
                    && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.herkunft == Losherkunft::Extern,
                QStringLiteral("Auslosung nach Speichern/Laden identisch"));
-        // DTV-Turnier: eine Auslosung für alle Tänze wählbar, feste Gruppen nicht
+        // DTV-Turnier: alle drei Losarten wählbar (Anforderungen 2014, 1.2)
         auto *losart = rs->findChild<QComboBox *>(QStringLiteral("losart"));
         losart->setCurrentIndex(1);
         emit losart->activated(1);
         rs->gruppenzahl()->setValue(2);
-        pruefe(!losart->isHidden() && losart->count() == 2 && rs->lose() && !gespeichert().jeTanz
+        pruefe(!losart->isHidden() && losart->count() == 3 && rs->lose() && !gespeichert().jeTanz
                    && gespeichert().gruppen.size() == 5 && gespeichert().gruppen[0].size() == 2
                    && gespeichert().gruppen[4] == gespeichert().gruppen[0],
                QStringLiteral("DTV-Turnier: Auslosung „gleich für alle Tänze“ wählbar"));

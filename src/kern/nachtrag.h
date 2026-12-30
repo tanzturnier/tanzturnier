@@ -21,6 +21,20 @@ namespace tz {
 // und für Paare mit Freilos oder Sternchen, die erst später einsteigen.
 std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t);
 
+// --- Nachmeldung ohne Freigabe der ESV (ESV-Zertifizierung 2015, 5.1; Nutzerentscheidung 2026-12-30) ---
+// Zu von Hand angelegten DTV-Turnieren gibt es keine Freigabe der ESV. Eine Nachmeldung ist dort möglich, zählt aber
+// erst nach der Bestätigung durch die Turnierleitung; vorher geht das Turnier nicht weiter. Mittanzende Sieger und
+// Aufsteiger brauchen keine (F I 6.6), ebenso Turniere von WDSF und TAF.
+void merkeNachmeldung(const Turnier &t, Meldung &m);
+// Wer jetzt noch von Hand gemeldet wird, ist nachgemeldet: nach der Auslosung, beim DTV schon nach dem Turnierbeginn.
+bool meldungIstNachmeldung(const Turnier &t);
+// Status, Vermerk im Turnierbericht und merkeNachmeldung.
+void kennzeichneNachmeldung(Turnier &t, Meldung &m, const std::string &jetzt);
+// Startnummern der noch nicht bestätigten Nachmeldungen, aufsteigend; Abgemeldete zählen nicht.
+std::vector<int> offeneNachmeldungen(const Turnier &t);
+// Bestätigt alle offenen, je Paar mit einem Vermerk im Turnierbericht.
+void bestaetigeNachmeldungen(Turnier &t, const std::string &jetzt);
+
 // Warum sich die Nummern nicht in die Runde aufnehmen lassen; leer = möglich.
 std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
 // Kreuzvorgabe nach der Aufnahme. Eine von Hand geänderte Vorgabe bleibt.

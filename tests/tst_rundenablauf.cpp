@@ -1118,11 +1118,13 @@ private slots:
         loseRunde(t, r, Losart::FesteGruppen, 3, 7, "2026-12-26T10:00:00");
         QVERIFY(auslosungPasst(t, r));
         QCOMPARE(r.auslosung.gruppen[2], (std::vector<std::vector<int>>{{21, 22, 23, 24, 25, 26, 27}, {28, 29, 30, 31, 32, 33, 34}, {35, 36, 37, 38, 39, 40}}));
-        // DTV: je Tanz neu oder für alle Tänze gleich; feste Gruppen nur WDSF.
+        // DTV: alle drei Arten (Anforderungen 2014, 1.2); feste Gruppen nicht bei der TAF.
         QCOMPARE(losartDesTurniers(t), Losart::JeTanz);
         t.losart = Losart::AlleTaenzeGleich;
         QCOMPARE(losartDesTurniers(t), Losart::AlleTaenzeGleich);
         t.losart = Losart::FesteGruppen;
+        QCOMPARE(losartDesTurniers(t), Losart::FesteGruppen);
+        t.zulassung = "TAF";
         QCOMPARE(losartDesTurniers(t), Losart::JeTanz);
         t.zulassung = "WDSF Open";
         QCOMPARE(losartDesTurniers(t), Losart::FesteGruppen);
@@ -1139,7 +1141,16 @@ private slots:
         Runde r;
         QVERIFY(!wertungGesperrt(t, r, 1));
         r.beendet = "2026-12-26T12:00:00";
-        QVERIFY(!wertungGesperrt(t, r, 1)); // DTV: Korrektur mit Vermerk
+        QVERIFY(!wertungGesperrt(t, r, 1)); // DTV, Papier: Korrektur mit Vermerk
+        // DTV-Zertifizierung 2014, 4.8: Was am Gerät abgegeben ist, bleibt zu, bis der Zettel wieder offen ist.
+        r.digitalAbgegeben = {2};
+        setzeZettelErfasst(r, 1, true);
+        setzeZettelErfasst(r, 2, true);
+        QVERIFY(!wertungGesperrt(t, r, 1) && wertungGesperrt(t, r, 2) && wertungGesperrt(t, r, 0)); // 0 = irgendeiner
+        setzeZettelErfasst(r, 2, false);
+        setzeZettelErfasst(r, 2, true); // jetzt von Hand
+        QVERIFY(!wertungGesperrt(t, r, 2));
+        r.erfassteZettel.clear();
         t.zulassung = "WDSF Open";
         QVERIFY(wertungGesperrt(t, r, 1));
         r.beendet.clear();

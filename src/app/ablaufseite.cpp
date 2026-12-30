@@ -3854,6 +3854,7 @@ void AblaufSeite::nachmeldeDialog()
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = Anwesenheit::Anwesend;
     m.sonderstart = static_cast<Sonderstart>(art->currentData().toInt());
+    merkeNachmeldung(*t, m);
     vermerke(*t, jetzt(), "Nachmeldung",
              m.sonderstart == Sonderstart::Keine
                  ? satz("Nr. %1 nachgemeldet.", m.startnummer)
@@ -4352,9 +4353,9 @@ void AblaufSeite::fuelleRundenermittlung()
     m_gruppen->setValue(gelost ? gruppenzahl(r->auslosung.gruppen) : gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
     m_gruppen->setVisible(vorrunde && !vortrag);
     m_losart->setVisible(vorrunde && !vortrag);
-    // Feste Gruppen nur in WDSF-Turnieren (Zertifizierung 5.3).
+    // Feste Gruppen: WDSF (Zertifizierung 5.3) und DTV (Anforderungen 2014, 1.2), nicht TAF.
     m_losart->removeItem(static_cast<int>(Losart::FesteGruppen));
-    if (verbandDesTurniers(*t) == Verband::WDSF)
+    if (verbandDesTurniers(*t) != Verband::TAF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
     const bool partner = mitPartnerlosung(*t, regeln);
@@ -4517,6 +4518,10 @@ void AblaufSeite::waehleEingabe(int index)
         fuelleRundenermittlung();
         return;
     }
+    if (verwerfen && !chairFreigabe(this, *m_k.v, *t, *r, 0)) {
+        fuelleRundenermittlung();
+        return;
+    }
     r->eingabeart = art;
     r->maske = maske;
     if (verwerfen) {
@@ -4526,6 +4531,7 @@ void AblaufSeite::waehleEingabe(int index)
         if (erfassungsart(*r) == Erfassungsart::Kreuze)
             r->kreuzsummen.assign(r->startnummern.size(), -1);
         r->erfassteZettel.clear();
+        r->digitalAbgegeben.clear();
         r->erfassteTanzzettel.clear();
     }
     if (verwerfen || maske != Eingabemaske::Summenzettel)
@@ -8249,6 +8255,11 @@ bool AblaufSeite::weiter()
             meldung(tr("Feld der Runde geändert"), zeilen.join(QLatin1Char('\n')) + QStringLiteral("\n\n") + tr("Bitte die Auslosung prüfen, gedruckte Listen neu drucken und dann noch einmal auf „Weiter“."));
             return false;
         }
+    if (const bool offen = !offeneNachmeldungen(*t).empty(); !nachmeldungenBestaetigen(this, *m_k.v, *t, jetzt(), m_frage)) {
+        return false;
+    } else if (offen) {
+        geaendert();
+    }
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         // ESV-Zertifizierung 2015, 1.2: Der vergessene Download fällt spätestens beim Turnierstart auf.

@@ -169,6 +169,10 @@ struct Annahmen {
     // das Programm nicht selbst; die Turnierleitung markiert das nachrückende
     // Paar vor dem Anlegen der Vorrunde als gesetzt.
     bool sternchenNachrueckenVonHand = true;
+    // STERN-6: Welche Rangliste „am Vortag des Turnierwochenendes“ gilt (4.2.4.1):
+    // vorgeschlagen ist der Freitag vor Samstag und Sonntag, sonst der Vortag des
+    // Turniers. Teilen sich Paare den Rang an der Grenze zu zwei Sternen, bekommen
+    // sie alle einen (4.2.4.3 setzt Geteilte nur für die 1. Zwischenrunde).
     // STERN-5: Sinkt die Kreuzvorgabe durch den Abzug auf die Endrundengröße
     // oder darunter (z. B. 23 Paare, 6 Sterne bei geteilten Ranglistenplätzen:
     // 12 − 6 = 6), wäre die Runde mit den Gesetzten keine Zwischenrunde; die

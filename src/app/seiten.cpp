@@ -19,6 +19,7 @@
 #include "nativ/formspiegel.h"
 
 #include "kern/auslosung.h"
+#include "kern/nachtrag.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
@@ -302,7 +303,7 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
         return true;
     if (k.v) // abgegebene Wertungen löscht bei WDSF-Turnieren nur die Chairperson (Zertifizierung 1.1)
         for (Turnier &x : k.v->turniere)
-            for (int i = ab; x.id == t.id && i < static_cast<int>(x.runden.size()); ++i)
+            for (int i = ab; x.id == t.id && verbandDesTurniers(x) == Verband::WDSF && i < static_cast<int>(x.runden.size()); ++i)
                 for (int id : effektiveWertungsrichter(x, x.runden[static_cast<std::size_t>(i)]))
                     if (!chairFreigabe(eltern, *k.v, x, x.runden[static_cast<std::size_t>(i)], id))
                         return false;
@@ -2603,12 +2604,10 @@ int StartlisteSeite::meldeStarter(int starterId)
         return -1;
     }
     // Nach der Auslosung ist es eine Nachmeldung: so kennzeichnen wie „Paar nachmelden …“.
-    const bool nachgemeldet = !meldungVon(*t, starterId) && !t->runden.empty() && hatAuslosung(t->runden.front());
+    const bool nachgemeldet = !meldungVon(*t, starterId) && meldungIstNachmeldung(*t);
     Meldung &m = melde(*m_k.v, *t, starterId);
-    if (nachgemeldet) {
-        m.status = Meldestatus::Nachgemeldet;
-        vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Nachmeldung", satz("Nr. %1 nachgemeldet.", m.startnummer));
-    }
+    if (nachgemeldet)
+        kennzeichneNachmeldung(*t, m, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
     const int z = static_cast<int>(&m - t->meldungen.data());
     zeige(m_turnier);
     geaendert();
@@ -3456,7 +3455,7 @@ void EndrundeSeite::legeAn()
     Runde *alt = platzrunde(*t);
     if (alt && (hatWertungen(*alt) || erfassteWertungen(*alt) > 0)) {
         for (int id : effektiveWertungsrichter(*t, *alt))
-            if (!chairFreigabe(this, *m_k.v, *t, *alt, id))
+            if (verbandDesTurniers(*t) == Verband::WDSF && !chairFreigabe(this, *m_k.v, *t, *alt, id))
                 return;
         // Wie „Runden ersetzen“ (runden.cpp): Zahl nennen, vorher sichern, Vorgabe „Nein“.
         const int wertungen = erfassteWertungen(*alt);

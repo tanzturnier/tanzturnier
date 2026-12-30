@@ -20,7 +20,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 ## Abgleich Einzelwettbewerbe (Spalte E)
 
-42 Pflichtpunkte: 27 erfüllt, 3 teilweise, 6 fehlen, 6 derzeit gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
+42 Pflichtpunkte: 30 erfüllt, 12 gegenstandslos. „Erfüllt“ heißt: im Code vorhanden, an der ESV nicht erprobt.
 
 | Nr. | Anforderung | Stand | Befund | Test |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.4 | Alle Lizenzträger zusammen mit der Startliste laden | erfüllt | Kommt mit jeder Startliste (`EsvVeranstaltungslader`); verschlüsselt auf dem Rechner (`esv/esvbestand.*`), Schlüssel im Geheimspeicher, nach sieben Tagen gelöscht | `tst_esvclient::bestandDerLizenztraeger`, Selbsttest „ESV-Lizenzträger: verschlüsselt abgelegt“ |
 | 1.4.1 | Lizenzträger nach ID suchen; Suche vom Namen zur ID ist verboten | erfüllt | Turnier → „ESV: Lizenzträger suchen …“ und beim Eintragen der DTV-ID, auch ohne Netz. Nur mit vollständiger DE-Nummer; keine Suche nach Namen, keine Liste, kein Export | `tst_esvclient::bestandDerLizenztraeger`, Selbsttest „ESV-Lizenzträger: verschlüsselt abgelegt“ |
 | 1.4.2 | TL, BS, Chairperson auf Turnierleiterlizenz prüfen und deutlich warnen | erfüllt | `warneLeitungslizenz` bei jeder Wahl von TL, BS und Chairperson. Annahme: JMC-Turniere verlangen `TL-JMC`, alle anderen `TL` | Selbsttest „ESV-Lizenzen: Warnung bei Turnierleiter, Beisitzer und Chairperson“ |
-| 1.5 | Aufstiegstabelle laden | fehlt | Nur im Client; siehe „TSO 2027“ | – |
+| 1.5 | Aufstiegstabelle laden | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV | – |
 | 1.6 | Endergebnis hochladen, Antwort anzeigen, Kennzeichen `endergebnis`, Tänze in Turnierreihenfolge | erfüllt | `ergebnis.cpp`, ESV-Dialog; Formation Standard/Latein und JMC seit 2026-12-28, mit A- und B-Finale und Stichrunden (`schnittstelle-esv.md` 8.12) | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_esv::inhaltDesErgebnisses`, `tst_esvclient::ergebnis`, `tst_esv::formationMitZweiFinals`, `tst_esv::formationMitStichrunde` |
 | 1.7.1 | Zwischenergebnis: Antwort anzeigen, `endergebnis` nicht wahr | erfüllt | ESV-Dialog | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_esv::vorTurnierendeOhneTabellen` |
 | 1.7.2 | Kein Upload vor Hoffnungslauf bzw. B-Finale | erfüllt | `esv::uploadSperre`: gesperrt, solange die Besten einer Runde in keiner Folgerunde stehen. Bewusst ausgelegt: Redance ist seit 2026 entfallen, ein B-Finale legt das Programm nicht selbst an | Selbsttest „ESV senden: gesperrt vor Hoffnungslauf oder B-Finale“ |
@@ -45,19 +45,19 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 1.10 | Zugangsdaten nicht oder nur verschlüsselt speichern | erfüllt | Geheimspeicher des Systems | `tst_upload::geheimspeicherNurSitzung`, Selbsttest „ESV-Zugang: gespeichert, Kennwort und Kennschlüssel nicht in den Einstellungen“ |
 | 2.1 | Turnier-ID speichern und übertragen, auch bei kombinierten Turnieren | erfüllt | `turnierNummer`, `kombiniertMit` | `tst_esv::vollstaendigesTurnierGegenSchema`, `tst_kombiniert::esv` |
 | 2.1.1 | Kombinierte Turniere: `platzGesamt*`, `platzTurnier*`, ursprüngliche Startgruppe | erfüllt | Form von `kombiniertMit` ist Annahme AP1.23 | `tst_kombiniert::esv`, `tst_kombiniert::teilergebnisKinderBisJugend` |
-| 2.2 | Punkte und Platzierungen nur bei Laufzettelpaaren änderbar, bis zum Ausscheiden im ersten Turnier; Zielwerte nie | fehlt | Startbuch wird nur angezeigt; siehe „TSO 2027“ | – |
+| 2.2 | Punkte und Platzierungen nur bei Laufzettelpaaren änderbar, bis zum Ausscheiden im ersten Turnier; Zielwerte nie | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV. Das Startbuch wird nur angezeigt | – |
 | 2.3 | Ohne Aufstiegsziel: Maske sperren, keine Punkte ausgeben | gegenstandslos | Es gibt weder Maske noch Punkteausgabe | – |
-| 2.4 | BSW-Paare nach erreichtem Aufstieg in dieser Turnierart auf entschuldigt setzen | fehlt | – | – |
+| 2.4 | BSW-Paare nach erreichtem Aufstieg in dieser Turnierart auf entschuldigt setzen | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV | – |
 | 2.5 | Disqualifikation, Disqualifikation und Verwarnung wegen Schrittbegrenzung; Verwarnung gilt je Turnierart für die ganze Veranstaltung, die zweite führt zur Disqualifikation | erfüllt | `schrittverwarnungVorhanden`: eigene Verwarnungen der Turnierart und die der Startliste; die zweite wird nach Rückfrage zur Disqualifikation. In die Ergebnisdatei kommt nur, was in diesem Turnier geschah | `tst_auswertung::schrittbegrenzung`, `tst_esv::tso2027VdUndMeldungstyp`, Selbsttest „Ablauf: zweite Verwarnung wegen Schrittbegrenzung“ |
-| 2.6.1 | Check-in: Laufzettelpaar anzeigen, Aufstiegsdaten bearbeiten | fehlt | Kennzeichen `laufzettel` wird beim Import verworfen | – |
+| 2.6.1 | Check-in: Laufzettelpaar anzeigen, Aufstiegsdaten bearbeiten | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV. Das Startbuch wird nur angezeigt | – |
 | 2.7 | Beim Turnierstart Klasse laut Startbuch prüfen, Warnung mit vorgegebenem Wortlaut | erfüllt | `abweichendeKlassen` vor „Turnier beginnen“, Wortlaut der Vorgabe | `tst_checkin::abweichendeKlasseLautStartbuch`, Selbsttest „Turnierstart: Warnung bei abweichender Klasse laut Startbuch“ |
 | 2.8 | Mehrtägige Veranstaltung zusammenhängend; Warnung bei einer anderen Veranstaltung am Vor- oder Folgetag | erfüllt | Warnung beim Anlegen (`ordner::anNachbartagen`), für Dateien im Veranstaltungsordner | Selbsttest „Auswahl: andere Veranstaltung am Vor- oder Folgetag wird erkannt“ |
-| 2.9 | Aktualisierte Startbuchdaten im Netz weitergeben | teilweise | Mehrplatzbetrieb gebaut, Startbuchdaten werden nicht fortgeschrieben | `tst_netzbetrieb::startbuchKommtBeimNebenplatzAn` |
+| 2.9 | Aktualisierte Startbuchdaten im Netz weitergeben | erfüllt | Mehrplatzbetrieb gebaut, das Startbuch kommt an jedem Platz an. Fortgeschrieben wird es ab 2027 nur in der ESV (E 8.3.1) | `tst_netzbetrieb::startbuchKommtBeimNebenplatzAn` |
 | 3.1, 3.2 | Keine Punkte für Paare ohne Ziel und für höherklassige Doppelstarter | gegenstandslos | Das Programm berechnet keine Punkte | – |
-| 3.3 | Punkte, Platzierungen, Aufstieg nach jeder Runde bestimmen und an weitere Starts vererben | fehlt | siehe „TSO 2027“ | – |
-| 4.1 | Korrigierte Startliste mit Punkten, Platzierungen, fehlendem Rest und „LZ“ | teilweise | Liste vorhanden, diese Angaben nicht | `tst_druck::korrigierteStartliste` |
-| 4.2 | Ergebnis nach jeder Runde mit Punkten, Platzierung, Aufstieg | teilweise | Listen vorhanden, Aufstieg nur durch Beschluss | `tst_druck::ergebnislisteStimmtMitSkating` |
-| 4.3 | Laufzettel automatisch mit dem Ergebnis drucken; ohne finalen Meldestand für jeden Starter | fehlt | Beispiel-Layout nötig | – |
+| 3.3 | Punkte, Platzierungen, Aufstieg nach jeder Runde bestimmen und an weitere Starts vererben | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV | – |
+| 4.1 | Korrigierte Startliste mit Punkten, Platzierungen, fehlendem Rest und „LZ“ | erfüllt | Liste vorhanden. TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV; die Angaben entfallen | `tst_druck::korrigierteStartliste` |
+| 4.2 | Ergebnis nach jeder Runde mit Punkten, Platzierung, Aufstieg | erfüllt | Listen vorhanden. TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV; die Angaben entfallen | `tst_druck::ergebnislisteStimmtMitSkating` |
+| 4.3 | Laufzettel automatisch mit dem Ergebnis drucken; ohne finalen Meldestand für jeden Starter | gegenstandslos | TSO 2027 E 8.3.1 geht vor: Aufstiegsplätze und Aufstiegspunkte ermittelt nur die ESV | – |
 | 4.4 | Kein Ausdruck von Checksummenzetteln (Level 2) | erfüllt | Es gibt keinen | `tst_druck::keinPruefsummenzettelBeimDtv` |
 | 4.5 | Verwarnung wegen Schrittbegrenzung auf „Qualifizierte Starter“ | erfüllt | Hinweiszeile auf „Qualifizierte Paare“ | `tst_druck::qualifizierteUndAusgeschiedene` |
 | 4.6 | WR-Zettel: Turniernummer, Runde, DTV-ID am oberen Rand, Kreuzvorgabe | erfüllt | `WrZettel::kennzeile`, `vorgabe`; gegen das Beispiel-Layout nicht geprüft | `tst_druck::wrZettelKreuzrunde`, `tst_druck::wrZettelEndrunde` |
@@ -65,7 +65,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 | 5.1 | Nachmeldung nur, wenn die ESV sie für das Turnier erlaubt; Abgleich mit der Starterliste je Wettbewerbsart | erfüllt | Nachmeldung zu Turnieren der ESV nur mit deren Kennzeichen (`nachmeldungGesperrt`), ausgenommen mittanzende Sieger und Aufsteiger. Dann kommt die Starterliste der Wettbewerbsart mit; Abgleich per Nummer im Nachmeldedialog und im Check-in, sonst nirgends. Sie liegt nur auf dem Rechner, der die Startliste geladen hat | `tst_checkin::nachmeldungLautEsv`, `tst_esvclient::nachmelderAbgleichen`, Selbsttest „ESV-Nachmelder: Startbuch im Check-in“ |
 | 5.2 | Basis-URL frei wählbar | erfüllt | Zugangsdialog | `tst_esvclient::adresse`, Selbsttest „ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage“ |
 
-Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand (gebaut), 1.3 Ranglisten, 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
+Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 erneuter Download nach finalem Stand (gebaut), 1.3 Ranglisten (gebaut), 1.4.3 Einzelabfrage (gebaut), 1.7 Zwischenergebnisse (gebaut), 1.9 digitale WR-Zettel, 2.6 Check-in (gebaut).
 
 ## Formationen und JMC (nur zusätzliche Punkte)
 
@@ -85,7 +85,7 @@ Den Ablauf für JMC (Formation, Small Group, Solo, Duo) führt das Regelwerk TSO
 
 ## TSO 2027 gegen dieses Dokument
 
-- Ab 2027 ermittelt ausschließlich die ESV die Aufstiege (E 8.3.1, `tso-2027-abgleich.md`). Das Dokument von 2017 verlangt die Berechnung im Programm. Betroffen: 1.5, 2.2, 2.4, 2.6.1, 3.1–3.3, 4.1–4.3, 4.7, 4.8. Nicht bauen, bevor der DTV geantwortet hat.
+- Ab 2027 ermittelt ausschließlich die ESV die Aufstiege (E 8.3.1, `tso-2027-abgleich.md`). Das Dokument von 2017 verlangt die Berechnung im Programm. Betroffen: 1.5, 2.2, 2.4, 2.6.1, 2.9, 3.1–3.3, 4.1–4.3, 4.7, 4.8. Bei Widersprüchen gilt die neuere Unterlage (Festlegung des Nutzers vom 2026-12-30), hier die TSO. Die Bestätigung durch den DTV steht aus (Frage 2).
 - Nachmeldungen: 5.1 lässt sie nur mit Kennzeichen der ESV zu. Die TSO 2027 (C 12.4) erlaubt sie in bestimmten Fällen. Ob die ESV das Kennzeichen dafür setzt, ist offen.
 
 ## Fragen an die DTV-Geschäftsstelle

@@ -22,8 +22,8 @@ Funktionalität: DTV 2014, 2 – Ergebnisermittlung
     Wenn ich jede Endrunde des Lehrbuchs als Turnier eingebe
     Dann stimmen alle Plätze mit dem Lehrbuch überein
 
-  @dtv14-2.3 @offen
-  Szenario: Aufstiegspunkte berechnen, auch nach Anhang 5, in der S-Klasse keine
-    Bewusst nicht gebaut: Ab 2027 ermittelt nur noch die ESV die Aufstiege (TSO E 8.3.1). Frage an den DTV.
+  @dtv14-2.3 @gegenstandslos
+  Szenario: Aufstiegspunkte rechnet nur die ESV, das Programm nennt keine
+    TSO 2027 E 8.3.1: Aufstiegsplätze und Aufstiegspunkte ermittelt nur noch die ESV. Die neuere Regel geht vor.
     Angenommen ein gelaufenes Turnier mit 8 Paaren
-    Dann nennt die Ergebnisliste die Punkte für den Aufstieg
+    Dann nennt weder die Ergebnisliste noch der HTML-Export Aufstiegspunkte

@@ -166,6 +166,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     wdsfhochladen.cpp
     wdsfoffiziellehochladen.h
     wdsfoffiziellehochladen.cpp
+    esvranglistendialog.h
+    esvranglistendialog.cpp
     wdsfrangliste.h
     wdsfrangliste.cpp
     wdsflizenzen.h
@@ -561,6 +563,7 @@ if(Qt6LinguistTools_FOUND)
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfoffizielle.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfoffizielle.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvimport.h" "${PROJECT_SOURCE_DIR}/src/esv/esvimport.cpp"
+        "${PROJECT_SOURCE_DIR}/src/esv/esvrangliste.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/zweimport.h" "${PROJECT_SOURCE_DIR}/src/esv/zweimport.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|videoeditorprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")

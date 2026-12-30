@@ -8,6 +8,7 @@
 #include "esv/esvclient.h"
 #include "esv/esvtoken.h"
 #include "esv/esvimport.h"
+#include "esv/esvrangliste.h"
 #include "esv/esvjson.h"
 #include "kern/aufstellung.h"
 #include "kern/stammdaten.h"
@@ -57,6 +58,16 @@ const QByteArray kErgebnis = R"({"endergebnis":true,"taenze":["LW","TG","QU"],"s
 const QByteArray kErgebnisOhneFeld = R"({"taenze":["LW","TG","QU"],"starter":[]})";
 
 } // namespace
+
+// Vergabetabelle 4.2.4.5, soweit die Tests sie brauchen; die mitgelieferte prüft tst_rundenablauf.
+static tz::Regelwerk sternregeln()
+{
+    tz::Regelwerk r;
+    r.regeln.sternchen.vorhanden = true;
+    r.regeln.sternchen.formen = {"DM", "RLT"};
+    r.regeln.sternchen.tabelle = {{18, 22, 4, 0}, {80, 87, 8, 8}};
+    return r;
+}
 
 class TstEsvClient : public QObject {
     Q_OBJECT
@@ -998,6 +1009,90 @@ private slots:
         QVERIFY(istDerselbeStarter(s, es));
         s.partner.dtvId = "DE200000093";
         QVERIFY(!istDerselbeStarter(s, es));
+    }
+
+    // Welche Rangliste zum Turnier gehört und wann es keine Sterne gibt (TSO 2027 F I 4.2.4, 4.4.4)
+    void ranglisteZumTurnier()
+    {
+        const Regelwerk regeln = sternregeln();
+        Turnier t;
+        t.turnierform = "RLT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "S";
+        t.turnierart = "Standard";
+        QString grund;
+        QCOMPARE(esvRanglisteZumTurnier(t, regeln), QStringLiteral("Hgr-Std"));
+        t.esvRanglistenId = "Hgr-RS-Std"; // was die ESV nennt, geht vor
+        QCOMPARE(esvRanglisteZumTurnier(t, regeln), QStringLiteral("Hgr-RS-Std"));
+        t.wdsfNummer = "4711"; // zugleich WDSF: beim RLT keine Sterne
+        QVERIFY(esvRanglisteZumTurnier(t, regeln, &grund).isEmpty() && grund.contains(QStringLiteral("4.4.4.1")));
+        t.wdsfNummer.clear();
+        t.turnierform = "OT";
+        QVERIFY(esvRanglisteZumTurnier(t, regeln, &grund).isEmpty() && !grund.isEmpty());
+    }
+
+    void sterneNachRangliste()
+    {
+        const Regelwerk regeln = sternregeln();
+        const auto baue = [](int paare, Veranstaltung &v, Turnier &t, EsvRangliste &l) {
+            v = {};
+            t = {};
+            l = {};
+            l.id = QStringLiteral("Hgr-Std");
+            for (int i = 1; i <= paare; ++i) {
+                Starter s;
+                s.id = i;
+                s.paarId = std::to_string(70000 + i);
+                v.starter.push_back(s);
+                Meldung m;
+                m.starterId = i;
+                m.startnummer = 100 + i;
+                t.meldungen.push_back(m);
+                EsvRanglistenplatz p;
+                p.starter = 70000 + i;
+                p.rang = i;
+                l.starter.prepend(p); // die Reihenfolge der Liste zählt nicht, der Rang schon
+            }
+        };
+        const auto zahl = [](const EsvSternvorschlag &e, int sterne) {
+            return std::count_if(e.zeilen.begin(), e.zeilen.end(), [sterne](const EsvSternzeile &z) { return z.vorschlag == sterne; });
+        };
+        Veranstaltung v;
+        Turnier t;
+        EsvRangliste l;
+        baue(17, v, t, l);
+        QCOMPARE(zahl(esvSternvorschlag(v, t, l, regeln), 1), 0);
+        baue(18, v, t, l);
+        EsvSternvorschlag e = esvSternvorschlag(v, t, l, regeln);
+        QVERIFY(zahl(e, 1) == 4 && zahl(e, 2) == 0 && e.zeilen[3].vorschlag == 1 && e.zeilen[4].vorschlag == 0);
+        // Der Führende startet nicht: Der nächste rückt nach (4.2.4.4). 19 gemeldet, 18 starten.
+        baue(19, v, t, l);
+        t.meldungen[0].status = Meldestatus::Abgemeldet;
+        e = esvSternvorschlag(v, t, l, regeln);
+        QVERIFY(e.paare == 18 && e.zeilen[0].vorschlag == 0 && e.zeilen[4].vorschlag == 1 && zahl(e, 1) == 4);
+        // Zwei Sterne ab 80; geteilter Rang an der Grenze gibt einen Stern (4.2.4.3)
+        baue(80, v, t, l);
+        e = esvSternvorschlag(v, t, l, regeln);
+        QVERIFY(zahl(e, 2) == 8 && zahl(e, 1) == 8 && e.zeilen[7].vorschlag == 2 && e.zeilen[8].vorschlag == 1 && !e.geteilt);
+        for (EsvRanglistenplatz &p : l.starter) {
+            if (p.rang == 9)
+                p.rang = 8;
+            if (p.rang == 17)
+                p.rang = 16;
+        }
+        e = esvSternvorschlag(v, t, l, regeln);
+        QVERIFY(e.geteilt && zahl(e, 2) == 7 && zahl(e, 1) == 10);
+        // Eintragen, nicht mehr nach der ersten Runde
+        QHash<int, int> sterne;
+        for (const EsvSternzeile &z : std::as_const(e.zeilen))
+            if (z.vorschlag)
+                sterne.insert(z.starterId, z.vorschlag);
+        QCOMPARE(uebernimmEsvSterne(t, sterne, l, "2027-03-13T09:00:00"), 17);
+        QVERIFY(t.meldungen[0].gesetztFuerRunde == 3 && t.meldungen[16].gesetztFuerRunde == 2 && t.meldungen[17].gesetztFuerRunde == 0);
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(1));
+        t.runden.push_back({});
+        QCOMPARE(uebernimmEsvSterne(t, {}, l, "2027-03-13T09:00:00"), 0);
+        QCOMPARE(t.meldungen[0].gesetztFuerRunde, 3);
     }
 
     // Digitale Startaufstellung: Parameter, Antwort, Fehler

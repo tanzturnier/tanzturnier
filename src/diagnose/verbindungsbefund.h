@@ -10,6 +10,10 @@
 
 namespace tz {
 
+// Ab hier gilt der Akku eines Digis als fast leer; wer lädt oder nichts meldet, nicht.
+inline constexpr int kAkkuLeer = 15;
+inline bool akkuFastLeer(int akku, bool laedt) { return akku >= 0 && akku <= kAkkuLeer && !laedt; }
+
 struct Digilage {
     QString name;         // „Tablet 3“, „C (Browser)“
     bool verbunden = false;

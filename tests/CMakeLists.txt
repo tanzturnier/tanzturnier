@@ -25,9 +25,10 @@ target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOU
 tz_test(tst_rundenablauf kern)
 # Statische Prüfung: keine Fassungsvergleiche im Kern (ADR „Regelwerk als Daten“).
 target_compile_definitions(tst_rundenablauf PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
-foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_checkin tst_nachtrag)
+foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_checkin)
     tz_test(${t} kern Qt6::Core)
 endforeach()
+tz_test(tst_nachtrag daten kern Qt6::Core)
 tz_test(tst_esv esv)
 target_compile_definitions(tst_esv PRIVATE TZ_ESV_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/esv")
 # HTML-Ergebnisexport; TZ_HTML_BEISPIEL: Ordner für den Beispielexport.

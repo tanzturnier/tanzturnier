@@ -39,8 +39,8 @@ Auslosung loseGruppen(const std::vector<int> &startnummern, int taenze, int grup
 
 // Feste Gruppen nach Startnummer: die niedrigsten Nummern in Gruppe 1 und so fort, in allen Tänzen gleich.
 Auslosung festeGruppen(std::vector<int> startnummern, int taenze, int gruppen);
-// Gewählte Losart des Turniers. Feste Gruppen nach Startnummer gibt es nur in WDSF-Turnieren
-// (Zertifizierung 5.3); steht das nach einem Verbandswechsel noch da, gilt je Tanz neu.
+// Gewählte Losart des Turniers. Feste Gruppen nach Startnummer gibt es bei der WDSF (Zertifizierung 5.3)
+// und beim DTV (Anforderungen 2014, 1.2), nicht bei der TAF; steht das dort nach einem Verbandswechsel noch da, gilt je Tanz neu.
 Losart losartDesTurniers(const Turnier &t);
 // Dasselbe für eine Runde: Ohne ausdrückliche Wahl gilt bei der WDSF vor der 96er-Runde eine
 // Auslosung für alle Tänze, außer bei Meisterschaften, Cups und Grand Slams (Rules C.2.8.2, E.8.1.5).

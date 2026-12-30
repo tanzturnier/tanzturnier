@@ -2,7 +2,7 @@
 
 ## Vor dem Einsatz zu klären (nicht technisch)
 
-- Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv-2014.md` (Stufe 1), `anforderungen-esv-2015.md` (Stufe 2, Fassung 1.6) und `anforderungen-dtv.md` (Entwurf 2017); alles zusammen in `nachweise/pruefprotokoll-dtv.md`. Aus der Fassung 2014 offen: feste Gruppen nach Startnummern, Sperre gegen Verlassen im Browser und auf privaten Geräten, Ladestand im Browser, Änderungen am Turnierrechner nach der Unterschrift.
+- Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv-2014.md` (Stufe 1), `anforderungen-esv-2015.md` (Stufe 2, Fassung 1.6) und `anforderungen-dtv.md` (Entwurf 2017); alles zusammen in `nachweise/pruefprotokoll-dtv.md`. Offen: Probe der App-Sperre auf echten Geräten (2014, 4.1), Schema der digitalen Wertungszettel (2015, 1.7), Antwort des DTV zu Nachmeldungen von Hand (2015, 5.1).
 - Eigener Zugang zum DTV-ESV-Portal. Abruf und Versand sind gebaut, aber nie gegen die echte ESV getestet.
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
@@ -32,7 +32,6 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 - Noch nicht umgesetzt (R18, Stand 2026-12-19), mit fehlenden Unterlagen:
   - WDSF: Rundentabellen für alle Paarformen und Ten Dance sind gebaut (2026-12-24, `wdsf-regeln-abgleich.md` N8). Heats nach Fläche und Losart großer Felder seit 2026-12-29. Offen: automatische Freilose nach der Weltrangliste, Bestätigung der Ten-Dance-Ableitung ab 33 Paaren. Redance entfällt seit 2026.
   - WDSF, vier Tänze in frühen Runden über 60 Paaren: entschieden 2026-12-30: Vorgabe sind alle fünf Tänze, vier legt die Chairperson unter „Tanz weglassen …“ fest. Nicht erprobt: ob die Datenbank der WDSF eine Runde mit vier Tänzen annimmt und wie die ESV das `null` an der Stelle des Tanzes liest.
-  - DTV-Sternchenpaare über denselben Freilos-Baustein: hängt am vorigen Punkt.
   - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). ESV-Ergebnis mit A- und B-Finale und Stichrunden (PSR) seit 2026-12-28 (`schnittstelle-esv.md` 8.12). Offen: Solo-Formation bei der ESV, Startfolge der Stichrunde, Schlüssel der Stichrunde zur Meisterschaft (JMC), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
   - Mannschaft: fehlen TSO-Abschnitte in prüfbarer Form samt ESV-Darstellung und Beispieldaten.
   - Kombinierte Turniere: umgesetzt 2026-12-21 (TSO 2027 F I 6.1/6.2, 7.1.10; AP1.20–AP1.27). Offen: ein ESV-Beispiel für `kombiniertMit`, die Form ist angenommen (AP1.23).
