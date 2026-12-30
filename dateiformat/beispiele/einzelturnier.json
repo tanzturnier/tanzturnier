@@ -1,0 +1,459 @@
+{
+ "aufstiegBerechnen": false,
+ "ausrichter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "checkin": {
+  "codeSchluessel": "",
+  "entschuldigteEinchecken": false,
+  "nachmeldung": 1,
+  "wertungsrichter": []
+ },
+ "datumBis": "2027-03-13",
+ "datumVon": "2027-03-13",
+ "flaechen": [
+  {
+   "belag": "Parkett",
+   "breite": 14,
+   "halle": "Großer Saal",
+   "id": 1,
+   "kuerzel": "A",
+   "laenge": 20
+  }
+ ],
+ "format": 3,
+ "funktionaere": [
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "funktion": "Turnierleiter",
+   "id": 1,
+   "name": "Lena Leitung",
+   "verbandsId": ""
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "funktion": "Beisitzer",
+   "id": 2,
+   "name": "Bernd Beisitz",
+   "verbandsId": ""
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "funktion": "Protokollführer",
+   "id": 3,
+   "name": "Petra Protokoll",
+   "verbandsId": ""
+  }
+ ],
+ "kennung": "00000000-0000-4000-8000-000000000001",
+ "panels": [],
+ "regelwerk": {
+  "tso": "2027",
+  "wdsf": "2027"
+ },
+ "starter": [
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 1",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 1,
+   "partner": {
+    "nachname": "Ahorn",
+    "vorname": "Anton"
+   },
+   "partnerin": {
+    "nachname": "Birke",
+    "vorname": "Berta"
+   }
+  },
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 2",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 2,
+   "partner": {
+    "nachname": "Ceder",
+    "vorname": "Carl"
+   },
+   "partnerin": {
+    "nachname": "Distel",
+    "vorname": "Dora"
+   }
+  },
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 3",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 3,
+   "partner": {
+    "nachname": "Erle",
+    "vorname": "Emil"
+   },
+   "partnerin": {
+    "nachname": "Fichte",
+    "vorname": "Frieda"
+   }
+  },
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 4",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 4,
+   "partner": {
+    "nachname": "Ginster",
+    "vorname": "Gustav"
+   },
+   "partnerin": {
+    "nachname": "Hasel",
+    "vorname": "Hanna"
+   }
+  }
+ ],
+ "startnummernModus": "jeTurnier",
+ "titel": "Frühlingspokal",
+ "turniere": [
+  {
+   "ablauf": {
+    "abweichungGenehmigt": false,
+    "beginn": "2027-03-13T14:00:00",
+    "berichtErstellt": false,
+    "bestaetigtePunkte": [],
+    "ende": "2027-03-13T14:40:00",
+    "ergebnislisteErstellt": false,
+    "esvErstellt": false,
+    "esvStichrunden": -1,
+    "genehmigungDurch": "",
+    "papierhaft": false,
+    "runde": 1,
+    "schritt": "turnierende",
+    "turnierrang": "",
+    "unterschrieben": false,
+    "vermerke": [],
+    "vorkommnisse": "",
+    "zettelZurEinsendung": false,
+    "zuschauer": 120,
+    "zustand": "abgeschlossen"
+   },
+   "datum": "2027-03-13",
+   "flaeche": 1,
+   "id": 1,
+   "kuerzel": "",
+   "losart": 0,
+   "meisterschaftsplaetze": 0,
+   "meldungen": [
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 1,
+     "startnummer": 11,
+     "status": "regulaer"
+    },
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 2,
+     "startnummer": 12,
+     "status": "regulaer"
+    },
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 3,
+     "startnummer": 13,
+     "status": "regulaer"
+    },
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 4,
+     "startnummer": 14,
+     "status": "regulaer"
+    }
+   ],
+   "rollen": {
+    "beisitzer": [
+     2
+    ],
+    "chairman": 0,
+    "protokoll": 3,
+    "turnierleiter": 1
+   },
+   "runden": [
+    {
+     "art": "vorrunde",
+     "auslosung": {
+      "gruppen": [
+       [
+        [
+         11,
+         13
+        ],
+        [
+         12,
+         14
+        ]
+       ],
+       [
+        [
+         14,
+         11
+        ],
+        [
+         13,
+         12
+        ]
+       ]
+      ],
+      "herkunft": "ausgelost",
+      "jeTanz": true,
+      "startwert": 4711,
+      "zeitpunkt": "2027-03-13T13:55:00"
+     },
+     "beendet": "2027-03-13T14:12:00",
+     "eingabe": "papier",
+     "erfassteZettel": [
+      1,
+      2,
+      3
+     ],
+     "phase": "kreuzrunden",
+     "phasentyp": "auswahl",
+     "schnitt": 3,
+     "startnummern": [
+      11,
+      12,
+      13,
+      14
+     ],
+     "wertungen": [
+      [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        0,
+        1
+       ],
+       [
+        0,
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     ],
+     "zettelstandBekannt": true,
+     "zuQualifizieren": 3
+    },
+    {
+     "art": "endrunde",
+     "auslosung": {
+      "gruppen": [
+       [
+        [
+         11,
+         12,
+         13
+        ]
+       ],
+       [
+        [
+         11,
+         12,
+         13
+        ]
+       ]
+      ],
+      "herkunft": "ausgelost",
+      "jeTanz": true,
+      "startwert": 4711,
+      "zeitpunkt": "2027-03-13T14:13:00"
+     },
+     "eingabe": "papier",
+     "erfassteZettel": [
+      1,
+      2,
+      3
+     ],
+     "feldAus": {
+      "liste": "gewaehlte",
+      "runde": 0
+     },
+     "phase": "endrunde",
+     "phasentyp": "platzierung",
+     "plaetze": {
+      "ab": 1
+     },
+     "startnummern": [
+      11,
+      12,
+      13
+     ],
+     "wertungen": [
+      [
+       [
+        1,
+        1,
+        2
+       ],
+       [
+        2,
+        3,
+        1
+       ],
+       [
+        3,
+        2,
+        3
+       ]
+      ],
+      [
+       [
+        1,
+        2,
+        1
+       ],
+       [
+        2,
+        1,
+        2
+       ],
+       [
+        3,
+        3,
+        3
+       ]
+      ]
+     ],
+     "zuQualifizieren": 0
+    }
+   ],
+   "startgruppe": "Hgr.",
+   "startklasse": "C",
+   "stichrunden": [],
+   "taenze": [
+    "Langsamer Walzer",
+    "Tango"
+   ],
+   "titel": "Hauptgruppe C Standard",
+   "turnierNummer": "",
+   "turnierart": "Standard",
+   "turnierform": "OT",
+   "uhrzeit": "14:00",
+   "wertungsrichter": [
+    1,
+    2,
+    3
+   ],
+   "wettbewerbsart": "Einzel",
+   "zulassung": "DTV offen"
+  }
+ ],
+ "turnierstaette": {
+  "anschrift": "Beispielweg 1",
+  "name": "Stadthalle",
+  "ort": "Musterstadt",
+  "plz": "12345"
+ },
+ "urkunden": {
+  "aufVordruck": false,
+  "bild": "",
+  "linksMm": 25,
+  "obenMm": 90,
+  "rechtsMm": 25
+ },
+ "veranstalter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "wertungsrichter": [
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel A",
+    "nation": "GER"
+   },
+   "id": 1,
+   "kennung": "A",
+   "name": "Wanda Eins",
+   "verbandsId": ""
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel B",
+    "nation": "GER"
+   },
+   "id": 2,
+   "kennung": "B",
+   "name": "Willi Zwei",
+   "verbandsId": ""
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel C",
+    "nation": "GER"
+   },
+   "id": 3,
+   "kennung": "C",
+   "name": "Wilma Drei",
+   "verbandsId": ""
+  }
+ ]
+}

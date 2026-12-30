@@ -36,6 +36,7 @@ struct Checkinbuchung; // kern/checkin.h
 // ausgeschieden. Dateien ohne Hoffnungsrunde bleiben bei 3 und bytegleich.
 // Version 5 (2026-12-29): dazu je TAF-Turnier "verband": "TAF" und oben "regelwerk.taf…". Geschrieben wird sie nur mit
 // einem TAF-Turnier: Ein älterer Stand rechnete es sonst nach der TSO und böte an, es der ESV zu senden.
+// Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
 constexpr int kFormatTaf = 5;

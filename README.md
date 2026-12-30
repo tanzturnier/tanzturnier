@@ -25,6 +25,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 |---|---|---|
 | `src/kern` | Fachlogik, reines C++ (Datenmodell, Regelwerk und Regelwerksfassungen, Skating, Vorrunde) | – |
 | `src/daten` | Speichern/Laden im eigenen Format (JSON), Regelwerk laden | kern, Qt Core |
+| `dateiformat` | Format der Veranstaltungsdatei für andere Programme: Schema, Beispiele, Änderungsprotokoll | – |
 | `src/druck` | Listen, Unterlagen, Urkunden als Druckmodell; Zeichnen für Vorschau und PDF | kern, Qt Gui/PrintSupport |
 | `src/esv` | ESV-Ergebnisdatei schreiben, Zuordnung zu ESV-Kennungen; Bibliothek `esvnetz`: Abruf und Versand über die ESV-Schnittstelle 2.0 (`docs/schnittstelle-esv.md` Abschnitt 9), Nachbau `esv_testserver`, Abfragen `esv_abfrage` | kern, Qt Core, Qt Network |
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |

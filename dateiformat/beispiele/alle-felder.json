@@ -1,0 +1,1193 @@
+{
+ "assistentProtokoll": [
+  {
+   "aktion": "übernommen",
+   "bereich": "Vorbereitung",
+   "durch": "Assistent",
+   "text": "Zeitplan",
+   "zeitpunkt": "2027-03-12T19:00:00"
+  }
+ ],
+ "aufstiegBerechnen": false,
+ "ausrichter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "chairKennwort": {
+  "durchlaeufe": 1,
+  "salz": "00",
+  "wert": "00"
+ },
+ "checkin": {
+  "codeSchluessel": "beispiel",
+  "entschuldigteEinchecken": true,
+  "nachmeldung": 2,
+  "wertungsrichter": [
+   {
+    "seit": "2027-03-13T09:00:00",
+    "tag": "2027-03-13",
+    "wertungsrichter": 1,
+    "zustand": "anwesend"
+   }
+  ]
+ },
+ "datumBis": "2027-03-13",
+ "datumVon": "2027-03-13",
+ "errechneteKombinationen": [
+  {
+   "id": 1,
+   "latein": 2,
+   "standard": 1,
+   "titel": "Kombination"
+  }
+ ],
+ "esv": {
+  "geladen": "2027-03-12T20:00:00",
+  "status": 1,
+  "veranstaltung": 815
+ },
+ "flaechen": [
+  {
+   "belag": "Parkett",
+   "breite": 14,
+   "halle": "Großer Saal",
+   "id": 1,
+   "kuerzel": "A",
+   "laenge": 20.5,
+   "maxPaare": 10
+  }
+ ],
+ "format": 5,
+ "funktionaere": [
+  {
+   "ausEsv": true,
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "esvLizenzen": {
+    "abgerufen": "2027-03-01",
+    "jahr": 2027,
+    "lizenzen": [
+     "WR-A-Std"
+    ],
+    "quelle": "ZWE"
+   },
+   "funktion": "Turnierleiter",
+   "id": 1,
+   "name": "Lena Leitung",
+   "verbandsId": "",
+   "verfuegbar": [
+    {
+     "bis": "18:00",
+     "tag": "2027-03-13",
+     "von": "10:00"
+    },
+    {
+     "abwesend": true,
+     "tag": "2027-03-14"
+    }
+   ],
+   "wdsfId": "10099991",
+   "wdsfLizenzen": {
+    "abgerufen": "2027-03-01",
+    "lizenzen": [
+     {
+      "art": "Adjudicator",
+      "division": "General",
+      "gueltigBis": "2027-12-31",
+      "meisterschaftGesperrtBis": "2027-06-30",
+      "ranglisteGesperrtBis": "2027-01-31",
+      "status": "Active"
+     }
+    ],
+    "min": 10099991
+   }
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "funktion": "Beisitzer",
+   "id": 2,
+   "name": "Bernd Beisitz",
+   "verbandsId": ""
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Beispiel"
+   },
+   "funktion": "Protokollführer",
+   "id": 3,
+   "name": "Petra Protokoll",
+   "verbandsId": ""
+  }
+ ],
+ "kennung": "00000000-0000-4000-8000-000000000001",
+ "layoutBilder": [
+  {
+   "daten": "iVBORw0KGgo=",
+   "kennung": "0000000000000000000000000000000000000000000000000000000000000000",
+   "typ": "png"
+  }
+ ],
+ "layoutWahl": {
+  "startnummer": "vorlage:wdsf",
+  "urkunde": "l1",
+  "werbebild": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "layouts": [
+  {
+   "art": "urkunde",
+   "breiteMm": 200,
+   "format": "eigen",
+   "hintergrund": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hintergrundDrucken": true,
+   "hoeheMm": 280,
+   "kennung": "l1",
+   "name": "Urkunde",
+   "objekte": [
+    {
+     "art": "text",
+     "ausrichtung": 132,
+     "b": 100,
+     "farbe": "#000000",
+     "fett": true,
+     "h": 12.5,
+     "kursiv": false,
+     "punkt": 24,
+     "schrift": "Helvetica",
+     "text": "Urkunde",
+     "uebersetzbar": true,
+     "x": 10,
+     "y": 20
+    },
+    {
+     "art": "bild",
+     "b": 30,
+     "bild": "0000000000000000000000000000000000000000000000000000000000000000",
+     "h": 30,
+     "x": 10,
+     "y": 40
+    },
+    {
+     "art": "linie",
+     "b": 100,
+     "farbe": "#444444",
+     "h": 0,
+     "strichMm": 0.5,
+     "x": 10,
+     "y": 80
+    }
+   ],
+   "quer": false
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "name": "Gericht 1",
+   "wertungsrichter": [
+    1,
+    2
+   ]
+  }
+ ],
+ "regelwerk": {
+  "taf": "Beispiel",
+  "tafInhalt": {
+   "hinweis": "gekürzt, das Programm lehnt diesen Stand ab"
+  },
+  "tafMitgeliefert": true,
+  "tafPruefsumme": "0000000000000000000000000000000000000000000000000000000000000000",
+  "tso": "Beispiel",
+  "tsoInhalt": {
+   "hinweis": "gekürzt, das Programm lehnt diesen Stand ab"
+  },
+  "tsoMitgeliefert": true,
+  "tsoPruefsumme": "0000000000000000000000000000000000000000000000000000000000000000",
+  "wdsf": "Beispiel",
+  "wdsfInhalt": {
+   "hinweis": "gekürzt, das Programm lehnt diesen Stand ab"
+  },
+  "wdsfMitgeliefert": true,
+  "wdsfPruefsumme": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "starter": [
+  {
+   "art": "paar",
+   "ausEsv": true,
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 1",
+    "nation": "GER"
+   },
+   "gesperrt": true,
+   "globaleNummer": 101,
+   "id": 1,
+   "kurzname": "Ahorn/Birke",
+   "paarId": "4711",
+   "partner": {
+    "dtvId": "DE100000001",
+    "nachname": "Ahorn",
+    "vorname": "Anton",
+    "wdsfId": "10099981"
+   },
+   "partnerin": {
+    "nachname": "Birke",
+    "vorname": "Berta"
+   },
+   "startbuch": [
+    {
+     "platzierungBis": 3,
+     "platzierungen": 3,
+     "punkte": 120,
+     "quelle": "Startliste",
+     "stand": "2027-03-01",
+     "startgruppe": "Hgr.",
+     "startklasse": "C",
+     "turnierart": "Standard",
+     "verwarnungSchritt": true,
+     "zielPlatzierungen": 5,
+     "zielPunkte": 200
+    }
+   ],
+   "wdsfKennung": "rls-beispiel",
+   "zulassung": "dvet-equality"
+  },
+  {
+   "art": "team",
+   "aufstellung": {
+    "aktive": [
+     {
+      "geschlecht": "m",
+      "nationalitaet": "GER",
+      "person": {
+       "dtvId": "DE100000003",
+       "nachname": "Erle",
+       "vorname": "Emil"
+      },
+      "startet": true,
+      "vonHand": true
+     }
+    ],
+    "ausland": 2,
+    "max": 8,
+    "min": 6
+   },
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 2"
+   },
+   "globaleNummer": 0,
+   "id": 2,
+   "musikthema": "Beispielklänge",
+   "partner": {
+    "nachname": "",
+    "vorname": ""
+   },
+   "partnerin": {
+    "nachname": "",
+    "vorname": ""
+   },
+   "startkarte": 1,
+   "startkarteEsv": 2,
+   "teamname": "Muster A",
+   "trainer": "Tina Trainer"
+  },
+  {
+   "art": "einzel",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 3"
+   },
+   "globaleNummer": 0,
+   "id": 3,
+   "partner": {
+    "nachname": "Fichte",
+    "vorname": "Frieda"
+   },
+   "partnerin": {
+    "nachname": "",
+    "vorname": ""
+   }
+  }
+ ],
+ "startnummernDreistellig": true,
+ "startnummernModus": "jeTag",
+ "startnummernUebrigeAb": 500,
+ "startnummernWdsfZuerst": true,
+ "titel": "Test: Alle Felder",
+ "turniere": [
+  {
+   "ablauf": {
+    "abweichungGenehmigt": true,
+    "ajsAusgefallen": [
+     2
+    ],
+    "beginn": "",
+    "berichtErstellt": false,
+    "bestaetigtePunkte": [],
+    "ende": "",
+    "ergebnislisteErstellt": false,
+    "esvErstellt": false,
+    "esvStichrunden": -1,
+    "genehmigteZahl": 2,
+    "genehmigungDurch": "Sportwart",
+    "gerichtswechsel": [
+     {
+      "abRunde": 0,
+      "alt": 2,
+      "entschiedenVon": "Chris Chair",
+      "gestrichen": {
+       "ajs": true,
+       "erfasst": true,
+       "kreuzsummen": [
+        1,
+        1
+       ],
+       "liftPaar": [
+        11
+       ],
+       "liftTanz": [
+        "Tango"
+       ],
+       "runde": 0,
+       "startnummern": [
+        11,
+        12
+       ],
+       "werte": [
+        [
+         1,
+         0
+        ]
+       ],
+       "wertungsrichter": [
+        1,
+        2
+       ],
+       "wrGruppen": [
+        0
+       ]
+      },
+      "gruppen": [
+       {
+        "ajs": [
+         [
+          1
+         ],
+         [
+          2
+         ]
+        ],
+        "runde": 2,
+        "wr": [
+         [
+          1
+         ],
+         [
+          2
+         ]
+        ]
+       }
+      ],
+      "nachher": [
+       1
+      ],
+      "neu": 1,
+      "vorher": [
+       1,
+       2
+      ]
+     }
+    ],
+    "papierhaft": false,
+    "platzGeteilt": [
+     11,
+     12
+    ],
+    "runde": 2,
+    "schritt": "wertung",
+    "turnierrang": "",
+    "unterschrieben": false,
+    "vermerke": [
+     {
+      "art": "Schnitt",
+      "text": "Ein Paar weiter",
+      "zeitpunkt": "2027-03-13T10:21:00"
+     }
+    ],
+    "vorkommnisse": "",
+    "zettelZurEinsendung": false,
+    "zuschauer": 0,
+    "zustand": "laeuft"
+   },
+   "ausEsv": true,
+   "datum": "2027-03-13",
+   "digitaleAufstellung": true,
+   "ersatzleute": [
+    {
+     "aktive": [
+      "DE100000004"
+     ],
+     "starter": 2
+    }
+   ],
+   "erwartetePaare": 12,
+   "esvGesperrt": [
+    {
+     "art": "paar",
+     "paarId": "4712",
+     "partner": {
+      "nachname": "Ginster",
+      "vorname": "Gustav"
+     },
+     "partnerin": {
+      "nachname": "Hasel",
+      "vorname": "Hanna"
+     },
+     "teamname": ""
+    }
+   ],
+   "esvNachmeldung": true,
+   "flaeche": 1,
+   "id": 1,
+   "kombination": {
+    "genehmigtAm": "2027-03-13 09:30",
+    "genehmigtVon": "Sportwart",
+    "mit": [
+     2
+    ]
+   },
+   "kuerzel": "AF",
+   "letzteAufstellungen": [
+    {
+     "abgerufen": "2027-03-13T09:30:00",
+     "einsatz": [
+      "DE100000003"
+     ],
+     "ersatz": [
+      "DE100000004"
+     ],
+     "erstelltAm": "2027-03-13T09:00:00",
+     "kuerzel": "VR",
+     "meldung": "",
+     "stand": "uebernommen",
+     "starter": 2,
+     "startkarte": 2,
+     "version": 1
+    }
+   ],
+   "losart": 2,
+   "losartGewaehlt": true,
+   "meisterschaftsplaetze": 3,
+   "meldungen": [
+    {
+     "anwesenheit": "anwesend",
+     "aufstiegDurchBeschluss": {
+      "bemerkung": "Beschluss",
+      "erfasstUm": "2027-03-13T11:00:00"
+     },
+     "ausEsv": true,
+     "eingechecktUm": "2027-03-13T09:15:00",
+     "gesetztFuerRunde": 0,
+     "meldedatum": "2027-02-01",
+     "sonderstart": "Aufsteiger",
+     "starter": 1,
+     "startgeld": {
+      "art": "abweichend",
+      "betrag": 1500
+     },
+     "startnummer": 11,
+     "status": "regulaer",
+     "ursprung": 2,
+     "wdsfTeilnehmer": 501,
+     "weltranglistenplatz": 17
+    },
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 2,
+     "startnummer": 12,
+     "status": "nachgemeldet"
+    }
+   ],
+   "relegation": [
+    12
+   ],
+   "rollen": {
+    "beisitzer": [
+     2
+    ],
+    "chairman": 1,
+    "musik": [
+     2
+    ],
+    "protokoll": 3,
+    "protokollWeitere": [
+     2
+    ],
+    "turnierleiter": 1
+   },
+   "runden": [
+    {
+     "art": "vorrunde",
+     "aufstellungen": [
+      {
+       "aktive": [
+        "DE100000003"
+       ],
+       "starter": 2
+      }
+     ],
+     "ausfaelle": [
+      {
+       "abTanz": 0,
+       "art": "nichtAngetreten",
+       "begruendung": "Stau",
+       "entschuldigt": true,
+       "gruppen": [
+        1
+       ],
+       "sperre": true,
+       "startnummer": 12
+      }
+     ],
+     "auslosung": {
+      "gruppen": [
+       [
+        [
+         11
+        ],
+        [
+         12
+        ]
+       ]
+      ],
+      "herkunft": "von-hand",
+      "jeTanz": false,
+      "startwert": 0,
+      "zeitpunkt": "2027-03-13T10:00:00"
+     },
+     "auswertung": "kreuzsumme@1",
+     "beendet": "2027-03-13T10:20:00",
+     "begegnungen": true,
+     "bezeichnung": "Vorrunde",
+     "digitaleAufstellungen": [
+      {
+       "abgerufen": "2027-03-13T09:30:00",
+       "einsatz": [
+        "DE100000003"
+       ],
+       "ersatz": [
+        "DE100000004"
+       ],
+       "erstelltAm": "2027-03-13T09:00:00",
+       "kuerzel": "VR",
+       "meldung": "",
+       "stand": "uebernommen",
+       "starter": 2,
+       "startkarte": 2,
+       "version": 1
+      }
+     ],
+     "eingabe": "papier",
+     "eingabeart": "kreuzsumme",
+     "eingabemaske": "summenzettel",
+     "einzelvortrag": true,
+     "erfassteTanzzettel": [
+      {
+       "tanz": "Tango",
+       "wertungsrichter": 1
+      }
+     ],
+     "erfassteZettel": [
+      2
+     ],
+     "feldBehalten": [
+      11,
+      12
+     ],
+     "folgeNachNummer": true,
+     "gebiete": [
+      "TQ",
+      "MM"
+     ],
+     "istzeiten": [
+      {
+       "ende": "2027-03-13T10:20:00",
+       "geschaetzt": true,
+       "start": "2027-03-13T10:00:00"
+      }
+     ],
+     "kreuzsummen": [
+      1,
+      1
+     ],
+     "lifts": [
+      {
+       "startnummer": 11,
+       "tanz": "Tango",
+       "wertungsrichter": 1
+      }
+     ],
+     "nachgerueckt": [
+      {
+       "fuer": 13,
+       "startnummer": 12
+      }
+     ],
+     "partner": [
+      [
+       [
+        11,
+        21,
+        1,
+        1
+       ],
+       [
+        12,
+        22,
+        1,
+        0
+       ]
+      ]
+     ],
+     "phase": "kreuzrunden",
+     "phasentyp": "auswahl",
+     "schnappschuss": {
+      "abgeleitet": true,
+      "ablauf": "einzel",
+      "bausteine": [
+       {
+        "baustein": "kreuzsumme@1",
+        "facette": "auswertung",
+        "parameter": {
+         "beispiel": 1
+        }
+       }
+      ],
+      "wertung": "kreuze"
+     },
+     "schnitt": 1,
+     "schnittBegruendung": "Zeitplan",
+     "schnittVorschlag": 2,
+     "schrittvermerke": [
+      {
+       "art": "Verwarnung",
+       "startnummer": 11
+      }
+     ],
+     "startnummern": [
+      11,
+      12
+     ],
+     "taenze": [
+      "Tango"
+     ],
+     "tanzwahlVon": "Chris Chair",
+     "trickvermerke": [
+      {
+       "art": "Disqualifikation",
+       "startnummer": 11
+      }
+     ],
+     "verwarnungen": [
+      {
+       "grund": "Verspätung",
+       "startnummer": 12
+      }
+     ],
+     "wertungen": [
+      [
+       [
+        1,
+        0
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     ],
+     "wertungsrichter": [
+      1,
+      2
+     ],
+     "zettelstandBekannt": true,
+     "zettelsummen": [
+      [
+       1,
+       11,
+       1
+      ]
+     ],
+     "zuQualifizieren": 1
+    },
+    {
+     "art": "zwischenrunde",
+     "direktWeiter": [
+      11
+     ],
+     "eingabe": "papier",
+     "startnummern": [
+      12
+     ],
+     "wertungen": [],
+     "zuQualifizieren": 1
+    },
+    {
+     "ajs": {
+      "abzuege": [
+       {
+        "grund": "Requisit",
+        "startnummer": 11,
+        "tanz": 0,
+        "tausendstel": 250
+       }
+      ],
+      "ausgefallen": [
+       2
+      ],
+      "gruppen": [
+       [
+        1
+       ],
+       [
+        2
+       ]
+      ],
+      "kriterien": 2,
+      "regeln": {
+       "fassung": "Beispiel",
+       "verfahren": "beispiel@1"
+      },
+      "regelwerk": "Beispiel",
+      "tanzarten": [
+       "solo",
+       "gruppe"
+      ],
+      "toleranz": 100,
+      "wertungen": [
+       [
+        0,
+        11,
+        1,
+        800,
+        825
+       ],
+       [
+        1,
+        11,
+        1,
+        -1
+       ]
+      ]
+     },
+     "art": "endrunde",
+     "duell": true,
+     "eingabe": "digital",
+     "feldAus": {
+      "liste": "gewaehlte",
+      "runde": 0
+     },
+     "gleichstandGruppe": "untere",
+     "plaetze": {
+      "ab": 1,
+      "anschliessendAn": "grosses-finale"
+     },
+     "siegerWeiter": true,
+     "solotaenze": [
+      "Tango"
+     ],
+     "startnummern": [
+      11,
+      12
+     ],
+     "verfahren": "ajs",
+     "wertungen": [],
+     "wrGruppen": [
+      {
+       "gebiete": [
+        "TQ"
+       ],
+       "name": "untere",
+       "wertungsrichter": [
+        1
+       ]
+      },
+      {
+       "gebiete": [
+        "MM"
+       ],
+       "name": "obere",
+       "wertungsrichter": [
+        2
+       ]
+      }
+     ],
+     "zuQualifizieren": 0
+    }
+   ],
+   "siegerehrungIst": {
+    "start": "2027-03-13T12:30:00"
+   },
+   "startgeld": {
+    "gebuehr": 2000,
+    "nachmeldezuschlag": 500
+   },
+   "startgruppe": "Hgr.",
+   "startkarten": [
+    {
+     "starter": 2,
+     "version": 2
+    }
+   ],
+   "startklasse": "C",
+   "stichrunden": [
+    {
+     "angesetzt": "2027-03-13T12:00:00",
+     "angesetztDurch": "Turnierleiter",
+     "erfassteZettel": [
+      1,
+      2
+     ],
+     "freiePlaetze": 1,
+     "gleichstandGruppe": "untere",
+     "nachRunde": 2,
+     "platzBis": 2,
+     "platzVon": 1,
+     "siegerDisqualifiziert": true,
+     "startnummern": [
+      11,
+      12
+     ],
+     "taenze": [
+      "Tango"
+     ],
+     "wertungen": [
+      [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        2
+       ]
+      ]
+     ],
+     "wertungsrichter": [
+      1,
+      2
+     ],
+     "wiederholung": 1,
+     "wrGruppen": [
+      {
+       "gebiete": [
+        "TQ"
+       ],
+       "name": "untere",
+       "wertungsrichter": [
+        1
+       ]
+      },
+      {
+       "gebiete": [
+        "MM"
+       ],
+       "name": "obere",
+       "wertungsrichter": [
+        2
+       ]
+      }
+     ],
+     "zweck": "PlatzEins"
+    }
+   ],
+   "taenze": [
+    "Langsamer Walzer",
+    "Tango"
+   ],
+   "titel": "Alle Felder",
+   "trickProbe": [
+    2
+   ],
+   "turnierNummer": "123456",
+   "turnierart": "Standard",
+   "turnierform": "OT",
+   "uhrzeit": "10:00",
+   "verband": "TAF",
+   "videovorlage": "-",
+   "wdsfNummer": "99999",
+   "wdsfZuordnung": {
+    "offizielle": [
+     {
+      "id": 9001,
+      "wertungsrichter": 1
+     },
+     {
+      "funktionaer": 1,
+      "id": 9002
+     }
+    ],
+    "wettbewerb": 99999
+   },
+   "weltranglisteStand": "2027-03-01",
+   "wertungsrichter": [
+    1,
+    2
+   ],
+   "wettbewerbsart": "Discofox",
+   "zeitvorgaben": {
+    "aufteilenAbGruppen": 8,
+    "faktorEndrunde": 160,
+    "faktorErsteRunde": 130,
+    "faktorGeneralLook": 95,
+    "faktorZwischenrunde": 130,
+    "paareJeGruppe": 6,
+    "siegerehrung": 500,
+    "umziehpause": 900,
+    "zuschlagVorstellung": 200
+   },
+   "zulassung": "DTV offen"
+  },
+  {
+   "ablauf": {
+    "abweichungGenehmigt": false,
+    "beginn": "",
+    "berichtErstellt": false,
+    "bestaetigtePunkte": [],
+    "ende": "",
+    "ergebnislisteErstellt": false,
+    "esvErstellt": false,
+    "esvStichrunden": -1,
+    "genehmigungDurch": "",
+    "papierhaft": false,
+    "runde": -1,
+    "schritt": "pruefung",
+    "turnierrang": "",
+    "unterschrieben": false,
+    "vermerke": [],
+    "vorkommnisse": "",
+    "zettelZurEinsendung": false,
+    "zuschauer": 0,
+    "zustand": ""
+   },
+   "datum": "2027-03-13",
+   "flaeche": 0,
+   "id": 2,
+   "kuerzel": "",
+   "losart": 0,
+   "meisterschaftsplaetze": 0,
+   "meldungen": [],
+   "rollen": {
+    "beisitzer": [],
+    "chairman": 0,
+    "protokoll": 0,
+    "turnierleiter": 0
+   },
+   "runden": [],
+   "startgruppe": "Hgr.",
+   "startklasse": "C",
+   "stichrunden": [],
+   "taenze": [],
+   "titel": "Partnerturnier",
+   "turnierNummer": "",
+   "turnierart": "Standard",
+   "turnierform": "OT",
+   "uhrzeit": "",
+   "wertungsrichter": [],
+   "wettbewerbsart": "Einzel",
+   "zulassung": "DTV offen"
+  }
+ ],
+ "turnierstaette": {
+  "anschrift": "Beispielweg 1",
+  "name": "Stadthalle",
+  "ort": "Musterstadt",
+  "plz": "12345"
+ },
+ "urkunden": {
+  "aufVordruck": false,
+  "bild": "",
+  "linksMm": 25,
+  "obenMm": 90,
+  "rechtsMm": 25
+ },
+ "veranstalter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "videovorlage": "v1",
+ "videovorlagen": [
+  {
+   "inhalt": {
+    "format": 1
+   },
+   "kennung": "v1",
+   "name": "Hausfarben"
+  }
+ ],
+ "wertungsrichter": [
+  {
+   "ausEsv": true,
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel A",
+    "nation": "GER"
+   },
+   "esvLizenzen": {
+    "abgerufen": "2027-03-01",
+    "jahr": 2027,
+    "lizenzen": [
+     "WR-A-Std"
+    ],
+    "quelle": "ZWE"
+   },
+   "id": 1,
+   "kennung": "A",
+   "name": "Wanda Eins",
+   "sprache": "en",
+   "verbandsId": "",
+   "verfuegbar": [
+    {
+     "bis": "18:00",
+     "tag": "2027-03-13",
+     "von": "10:00"
+    },
+    {
+     "abwesend": true,
+     "tag": "2027-03-14"
+    }
+   ],
+   "wdsfId": "10099991",
+   "wdsfLizenzen": {
+    "abgerufen": "2027-03-01",
+    "lizenzen": [
+     {
+      "art": "Adjudicator",
+      "division": "General",
+      "gueltigBis": "2027-12-31",
+      "meisterschaftGesperrtBis": "2027-06-30",
+      "ranglisteGesperrtBis": "2027-01-31",
+      "status": "Active"
+     }
+    ],
+    "min": 10099991
+   }
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel B",
+    "nation": "GER"
+   },
+   "esvLizenzen": {
+    "abgerufen": "2027-03-01",
+    "jahr": 2027,
+    "lizenzen": [],
+    "unbekannt": true
+   },
+   "id": 2,
+   "kennung": "B",
+   "name": "Willi Zwei",
+   "verbandsId": "",
+   "wdsfId": "10099992",
+   "wdsfLizenzen": {
+    "abgerufen": "2027-03-01",
+    "lizenzen": [],
+    "min": 10099992,
+    "unbekannt": true
+   }
+  }
+ ],
+ "zahlungen": [
+  {
+   "art": "bar",
+   "benutzer": "kasse",
+   "betrag": 2000,
+   "kennung": "b1",
+   "rechner": "Kasse",
+   "starter": 1,
+   "zeitpunkt": "2027-03-13T09:10:00"
+  },
+  {
+   "art": "bar",
+   "benutzer": "kasse",
+   "betrag": -2000,
+   "kennung": "b2",
+   "rechner": "Kasse",
+   "ruecknahmeVon": "b1",
+   "starter": 1,
+   "vermerk": "Falsches Paar",
+   "zeitpunkt": "2027-03-13T09:12:00"
+  }
+ ],
+ "zeitplan": {
+  "hinweise": [
+   {
+    "bis": "2027-03-13T10:00:00",
+    "text": "Eintanzen ab 9 Uhr",
+    "textEn": "Warm-up from 9"
+   }
+  ],
+  "tage": [
+   {
+    "beginn": "10:00",
+    "flaeche": 1,
+    "positionen": [
+     {
+      "art": "runde",
+      "dauer": 600,
+      "gruppen": 2,
+      "id": 1,
+      "nichtVor": "10:00",
+      "paareJeGruppe": 6,
+      "runde": "vorrunde",
+      "taenze": [
+       "Tango"
+      ],
+      "turnier": 1,
+      "veroeffentlicht": "2027-03-13T10:00:00"
+     },
+     {
+      "art": "tanz",
+      "id": 2,
+      "runde": "endrunde",
+      "tanz": 1,
+      "turnier": 1
+     },
+     {
+      "art": "frei",
+      "dauer": 900,
+      "endetVonSelbst": true,
+      "id": 3,
+      "ist": {
+       "start": "2027-03-13T10:20:00"
+      },
+      "mindestdauer": 600,
+      "startetVonSelbst": true,
+      "titel": "Pause"
+     }
+    ],
+    "tag": "2027-03-13"
+   }
+  ],
+  "veroeffentlichtUm": "2027-03-12T18:00:00",
+  "vorgaben": {
+   "aufteilenAbGruppen": 10,
+   "faktorEndrunde": 150,
+   "faktorErsteRunde": 120,
+   "faktorGeneralLook": 90,
+   "faktorZwischenrunde": 120,
+   "paareJeGruppe": 8,
+   "siegerehrung": 600,
+   "umziehpause": 1200,
+   "zuschlagVorstellung": 180
+  }
+ }
+}
