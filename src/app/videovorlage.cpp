@@ -851,6 +851,21 @@ Videovorlage ohneHintergrundbild(Videovorlage v)
 
 Videovorlage mitHintergrundvideo(Videovorlage v)
 {
+    // Ohne eigenes Hintergrundbild: das Video von selbst ganz hinten hinter Listen und Tafeln (nicht hinter Bauchbinden).
+    if (!hatHintergrundbild(v)) {
+        for (int i = static_cast<int>(Videobild::Tanz); i <= static_cast<int>(Videobild::AlsNaechstes); ++i) {
+            const auto b = static_cast<Videobild>(i);
+            const Videoform form = videoformVon(b);
+            if (hintergrundbildFest(b) || form == Videoform::Bauchbinde || form == Videoform::Uhr || form == Videoform::Leer)
+                continue;
+            if (!v.layouts.contains(i))
+                v.layouts.insert(i, bausteinlayout());
+            Vorlagenelement e;
+            e.art = Elementart::Bild;
+            e.feld = QRectF(0, 0, 1920, 1080);
+            v.layouts[i].elemente.prepend(e);
+        }
+    }
     for (auto it = v.layouts.begin(); it != v.layouts.end(); ++it)
         if (!hintergrundbildFest(static_cast<Videobild>(it.key())))
             for (Vorlagenelement &e : it->elemente)

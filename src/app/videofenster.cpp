@@ -843,6 +843,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     turnierZeile->addWidget(m_vorschlag);
     turnierZeile->addStretch(1);
     hgSpalte->addLayout(turnierZeile);
+    m_nurHier = new QLabel(nurHierText());
+    m_nurHier->setObjectName(QStringLiteral("warnung"));
+    m_nurHier->setWordWrap(true);
+    m_nurHier->hide();
+    hgSpalte->addWidget(m_nurHier);
     hgSpalte->addLayout(farbZeile);
     auto *autoZeile = new Umbruchzeile;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
@@ -1979,7 +1984,7 @@ void VideoSteuerung::zeigeHinweise()
         else if (!m_gestaltung.vorlage || !std::any_of(m_gestaltung.vorlage->layouts.cbegin(), m_gestaltung.vorlage->layouts.cend(), [](const Vorlagenlayout &l) {
                      return std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
                  }))
-            hinweise << tr("Die gewählte Vorlage hat kein vollflächiges Hintergrundbild, deshalb erscheint das Hintergrundvideo nicht.");
+            hinweise << tr("Im Auslieferungszustand erscheint das Hintergrundvideo nicht. Bitte eine Vorlage wählen oder unter „Vorlagen bearbeiten …“ mit „Neu“ anlegen.");
         else if (std::any_of(m_signale.cbegin(), m_signale.cend(),
                              [](const VideoSignalzeile *z) { return z->art() == VideoSignalzeile::Art::Browser && z->aktiv(); }))
             hinweise << tr("Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.");
@@ -2504,7 +2509,8 @@ std::shared_ptr<const Videovorlage> VideoSteuerung::vorlagenzeiger(const Turnier
     if (it == m_vorlagen.cend() && !satz)
         return nullptr; // Auslieferungszustand
     const Videovorlage &quelle = satz ? *satz : *it;
-    const bool anders = m_vorlagengrund != Vorlagengrund::Bild && hatHintergrundbild(quelle);
+    // „Video statt Bild“ wirkt auch ohne Hintergrundbild in der Vorlage, „ohne Bild“ nimmt nur eines weg.
+    const bool anders = m_vorlagengrund == Vorlagengrund::Video || (m_vorlagengrund == Vorlagengrund::Ohne && hatHintergrundbild(quelle));
     if (satz && !anders)
         return satz;
     Videovorlage neu = !anders ? quelle : m_vorlagengrund == Vorlagengrund::Ohne ? ohneHintergrundbild(quelle) : mitHintergrundvideo(quelle);
@@ -2570,6 +2576,7 @@ void VideoSteuerung::fuelleTurniervorlage()
         m_turniervorlage->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
     m_turniervorlage->setCurrentIndex(std::max(0, m_turniervorlage->findData(t ? QString::fromStdString(t->videovorlage) : QString())));
     m_turniervorlage->setEnabled(t && speichereTurniervorlage);
+    m_nurHier->setVisible(!speichereVorlagen); // Arbeitsplatz oder Nur-Ansicht
     const QString vorschlag = t ? vorgeschlagenerVideosatz(*t) : QString();
     m_vorschlag->setVisible(t && speichereTurniervorlage && !vorschlag.isEmpty() && geltendeVorlage() != vorschlag);
     m_vorschlag->setProperty("kennung", vorschlag);
@@ -2621,6 +2628,12 @@ bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
     return true;
 }
 
+QString VideoSteuerung::nurHierText()
+{
+    return tr("Auf diesem Rechner werden Videovorlagen nicht gespeichert: Änderungen gelten nur, solange das Videofenster offen ist, "
+              "und eine Änderung am Hauptrechner ersetzt sie. Dauerhafte Vorlagen am Hauptrechner anlegen.");
+}
+
 void VideoSteuerung::oeffneVorlageneditor(const QString &kennung)
 {
     if (m_editor) {
@@ -2637,6 +2650,12 @@ void VideoSteuerung::oeffneVorlageneditor(const QString &kennung)
     // Gerade vom Assistenten übernommen: Die Vorlage bleibt auch ohne Änderung im Editor.
     if (auto *k = kennung.isEmpty() ? nullptr : d->findChild<QDialogButtonBox *>())
         k->button(QDialogButtonBox::Cancel)->setText(tr("Ohne Änderung schließen"));
+    if (auto *spalte = speichereVorlagen ? nullptr : qobject_cast<QBoxLayout *>(d->layout())) {
+        auto *warnung = new QLabel(nurHierText(), d);
+        warnung->setObjectName(QStringLiteral("warnung"));
+        warnung->setWordWrap(true);
+        spalte->insertWidget(0, warnung);
+    }
     connect(d, &QDialog::accepted, this, [this, d] { uebernimmVorlagen(d->anfangsvorlagen(), d->vorlagen(), d->gewaehlt()); });
     d->show();
 }
