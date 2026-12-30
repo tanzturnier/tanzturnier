@@ -26,6 +26,7 @@
 #include <QCheckBox>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QDir>
 #include <QTextBrowser>
@@ -779,6 +780,62 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         }
         if (liste)
             liste->close();
+    }
+    // Prüfliste: bestätigter Check-in, der am Hauptrechner fehlt (Prüfung 2026-12-30, P1-16), über den Dialog nachtragen.
+    {
+        const Turnier *turnier = nullptr;
+        const Meldung *meldung = nullptr;
+        for (const Turnier &x : f.veranstaltung().turniere)
+            for (const Meldung &m : x.meldungen)
+                if (!meldung && m.status != Meldestatus::Abgemeldet && x.runden.empty()) {
+                    turnier = &x;
+                    meldung = &m;
+                }
+        pruefe(meldung, QStringLiteral("Prüfliste Check-in: Meldung für die Probe vorhanden"));
+        if (meldung) {
+            const int turnierId = turnier->id, starterId = meldung->starterId;
+            const Anwesenheit soll = meldung->anwesenheit == Anwesenheit::Anwesend ? Anwesenheit::FehltEntschuldigt : Anwesenheit::Anwesend;
+            Checkinbuchung b;
+            b.kennung = "selbsttest-checkin";
+            b.zeitpunkt = "2026-12-30T12:00:00";
+            b.starterId = starterId;
+            b.eintraege.push_back({turnierId, Anwesenheit::Offen, soll, false, Sonderstart::Keine});
+            const QString ordner = apb->nichtUebertragenOrdner();
+            QDir().mkpath(ordner);
+            const QString pfad = QDir(ordner).filePath(QStringLiteral("20261230-120000-000-checkin.json"));
+            QFile d(pfad);
+            const bool geschrieben = d.open(QIODevice::WriteOnly)
+                                     && d.write(QJsonDocument(QJsonObject{
+                                                    {QStringLiteral("veranstaltung"), kennung},
+                                                    {QStringLiteral("bereich"), kPruefCheckin},
+                                                    {QStringLiteral("grund"), QStringLiteral("Selbsttest")},
+                                                    {QStringLiteral("rechner"), QStringLiteral("Arbeitsplatz-Test")},
+                                                    {QStringLiteral("zeit"), QStringLiteral("2026-12-30T12:00:00")},
+                                                    {QStringLiteral("stand"), QJsonObject{{QStringLiteral("buchungen"), QJsonArray{checkinbuchungNachJson(b)}}}}})
+                                                    .toJson())
+                                            > 0;
+            d.close();
+            const auto stand = [&](Hauptfenster &x) {
+                const auto &l = x.veranstaltung().turniere;
+                const auto t = std::find_if(l.begin(), l.end(), [turnierId](const Turnier &y) { return y.id == turnierId; });
+                const Meldung *m = t != l.end() ? meldungVon(*t, starterId) : nullptr;
+                return m ? m->anwesenheit : Anwesenheit::Offen;
+            };
+            apNetz->prueflisteDialog();
+            QDialog *liste = apNetz->offenePruefliste();
+            auto *tab = liste ? liste->findChild<QTableWidget *>(QStringLiteral("prueflisteTabelle")) : nullptr;
+            auto *uebernehmen = liste ? liste->findChild<QPushButton *>(QStringLiteral("prueflisteUebernehmen")) : nullptr;
+            pruefe(geschrieben && tab && tab->rowCount() == 1 && uebernehmen && uebernehmen->isEnabled() && stand(f) != soll,
+                   QStringLiteral("Prüfliste Check-in: steht zur Übernahme bereit, nichts trägt sich von selbst ein"));
+            if (uebernehmen && uebernehmen->isEnabled())
+                uebernehmen->click(); // Rückfrage (Selbsttest: ja)
+            pruefe(warteBis([&] { return stand(f) == soll && stand(ap) == soll; }, 8000),
+                   QStringLiteral("Prüfliste Check-in: nachgetragen an Hauptrechner und Arbeitsplatz"));
+            pruefe(warteBis([&] { return !QFile::exists(pfad) && tab && tab->rowCount() == 0; }, 8000),
+                   QStringLiteral("Prüfliste Check-in: Eintrag danach abgelegt"));
+            if (liste)
+                liste->close();
+        }
     }
     QTemporaryDir pdfDir;
     QString pdfFehler;
