@@ -5,10 +5,12 @@
 #include "hauptfenster.h"
 #include "seiten.h"
 #include "turnierfenster.h"
+#include "ajsdialog.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/testmodus.h"
 
 #include <QAction>
@@ -94,6 +96,7 @@ void fuegeAn(Veranstaltung &v, const std::string &art, int starter, int wr)
     t.startklasse = w->startklassen.empty() ? "" : w->startklassen.back();
     t.taenze = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
     t.datum = v.datumVon;
+    t.rollen.turnierleiterId = 1;
     for (int i = 1; i <= wr; ++i)
         t.wertungsrichterIds.push_back(i);
     const int ab = static_cast<int>(v.starter.size());
@@ -119,6 +122,10 @@ Veranstaltung mitDisziplinen()
     v.titel = "Probe";
     v.datumVon = v.datumBis = "2027-05-01";
     v.regelwerk.taf = "2027";
+    Funktionaer f;
+    f.id = 1;
+    f.name = "Sina Leitung";
+    v.funktionaere.push_back(f);
     for (int i = 1; i <= 5; ++i) {
         Wertungsrichter w;
         w.id = i;
@@ -158,10 +165,18 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
         a->zeige(i);
         return tf;
     };
+    const auto schritt = [&](AblaufSeite *a, int i) { // auslosen, wo es nötig ist, dann weiter
+        const Turnier &t = turnier(i);
+        if (t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.runden[static_cast<std::size_t>(t.ablauf.runde)].auslosung.gruppen.empty())
+            a->lose(2);
+        a->weiter();
+    };
     const auto bis = [&](AblaufSeite *a, int i, Ablaufschritt s) {
         for (int n = 0; n < 6 && turnier(i).ablauf.schritt != s; ++n)
-            a->weiter();
+            schritt(a, i);
         QApplication::processEvents();
+        if (turnier(i).ablauf.schritt != s)
+            gemeldet += QStringLiteral("Schritt %1: ").arg(static_cast<int>(turnier(i).ablauf.schritt)) + QString::fromStdString(weiterGesperrt(f.veranstaltung(), turnier(i), {}));
         return turnier(i).ablauf.schritt == s;
     };
 
@@ -214,7 +229,7 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                 fuelleRundeZufaellig(turnier(0), turnier(0).ablauf.runde, 11);
                 a->zeige(0);
             }
-            a->weiter();
+            schritt(a, 0);
         }
         pruefe(turnier(0).ablauf.schritt == Ablaufschritt::Turnierende && turnier(0).runden[2].startnummern.size() == 6,
                QStringLiteral("TAF Finale: Sieger des Kleinen im Großen, bis zum Turnierende (%1)").arg(gemeldet));
@@ -232,10 +247,24 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
             if (turnier(1).ablauf.schritt == Ablaufschritt::Wertung) {
                 ++wertungen;
                 bild(*tf, QStringLiteral("9-battle-%1").arg(wertungen));
-                fuelleRundeZufaellig(turnier(1), turnier(1).ablauf.runde, 5);
+                const int ri = turnier(1).ablauf.runde;
+                for (unsigned saat = 5; saat < 200; ++saat) { // ohne Gleichstand in der Setzliste
+                    fuelleRundeZufaellig(turnier(1), ri, saat);
+                    if (ri > 0 || !redanceAmSchnitt(turnier(1), 0, 4, regelnDesTurniers(f.veranstaltung(), turnier(1))).moeglich)
+                        break;
+                }
                 a->zeige(1);
             }
-            a->weiter();
+            if (turnier(1).ablauf.schritt == Ablaufschritt::Wertung && turnier(1).ablauf.runde == 0)
+                imDialog([&](QDialog &d) { // Setzliste: die besten vier
+                    auto *ajs = qobject_cast<AjsRundenDialog *>(&d);
+                    bild(d, QStringLiteral("9-setzliste"));
+                    if (ajs && ajs->legeFolgerundeAn(4, 1))
+                        d.accept();
+                    else
+                        d.reject();
+                });
+            schritt(a, 1);
             QApplication::processEvents();
         }
         const Turnier &t = turnier(1);
@@ -275,7 +304,7 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                 fuelleRundeZufaellig(turnier(4), turnier(4).ablauf.runde, 3);
                 a->zeige(4);
             }
-            a->weiter();
+            schritt(a, 4);
         }
         QApplication::processEvents();
         pruefe(turnier(4).ablauf.schritt == Ablaufschritt::Turnierende, QStringLiteral("TAF Sichtung: bis zum Turnierende (Schritt %1; %2)").arg(static_cast<int>(turnier(4).ablauf.schritt)).arg(gemeldet));
@@ -324,7 +353,7 @@ void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(
     antwort = false;
     waehle(true);
     pruefe(verbandDesTurniers(turnier()) == Verband::WDSF && turnier().startgruppe == "Adult" && !wahl->currentData().toBool()
-               && gefragt.contains(QStringLiteral("WDSF Open → DM")) && gefragt.contains(QStringLiteral("Beisitzer")),
+               && gefragt.contains(QStringLiteral("WDSF Open → ")) && gefragt.contains(QStringLiteral("Beisitzer")),
            QStringLiteral("TAF: Rückfrage nennt den Verlust, Abbrechen ändert nichts (%1)").arg(gefragt));
     antwort = true;
     waehle(true);

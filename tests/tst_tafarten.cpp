@@ -12,15 +12,20 @@
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/freigabe.h"
+#include "kern/paarsperre.h"
 #include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/testmodus.h"
 #include "kern/verfahren.h"
+#include "server/leitungsdaten.h"
+#include "server/monitorfolge.h"
+#include "server/webserver.h"
 #include "testregelwerk.h"
 
 #include <QGuiApplication>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -240,6 +245,97 @@ private slots:
         QCOMPARE(e.paare[2].buchstaben, 2);
         QCOMPARE(e.paare[0].gesamt, 12000);
         QCOMPARE(e.paare[5].gesamt, 1500);
+    }
+
+    // Vorläufig gesperrt (kern/paarsperre.h): in keiner öffentlichen Ausgabe, die Plätze der anderen bleiben.
+    void gesperrtNirgends_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<bool>("hoffnung");
+        QTest::newRow("Discofox") << "Discofox" << false;
+        QTest::newRow("Hoffnungsrunde") << "Discofox" << true;
+        for (const char *a : {"Breaking Solo Boy", "Breaking Crew", "Discofox Sichtung", "Ballett Duo"})
+            QTest::newRow(a) << a << false;
+    }
+    void gesperrtNirgends()
+    {
+        QFETCH(QString, art);
+        QFETCH(bool, hoffnung);
+        constexpr int nr = 40173;
+        Veranstaltung v;
+        v.kennung = "t";
+        v.titel = "Probe";
+        v.datumVon = v.datumBis = "2027-03-06";
+        v.regelwerk.taf = "2027";
+        Turnier t = turnier(art.toStdString(), 17, 5);
+        t.titel = "Probe";
+        t.datum = v.datumVon;
+        t.meldungen[2].startnummer = nr;
+        for (int i = 1; i <= 17; ++i) {
+            Starter s;
+            s.id = i;
+            s.globaleNummer = i == 3 ? nr : i;
+            s.partner.nachname = s.partnerin.nachname = i == 3 ? "Zyxgeheim" : "Muster" + std::to_string(i);
+            s.gesperrt = i == 3;
+            v.starter.push_back(s);
+        }
+        for (int i = 1; i <= 5; ++i)
+            v.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "Richter", {}, ""});
+        std::string f;
+        if (hoffnung) { // die Nummer kommt direkt weiter
+            QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+            Runde &r = t.runden[0];
+            for (auto &tanz : r.wertungen)
+                for (std::size_t s = 0; s < tanz.size(); ++s)
+                    for (std::size_t w = 0; w < 5; ++w)
+                        tanz[s][w] = r.startnummern[s] == nr || s < 5 || (s < 11 && w < 2);
+            r.erfassteZettel = t.wertungsrichterIds;
+            r.zettelstandBekannt = true;
+            QVERIFY2(legeHoffnungsrundeAn(t, 0, 6, 4, taf(), &f), f.c_str());
+            QVERIFY(std::find(t.runden[1].direktWeiter.begin(), t.runden[1].direktWeiter.end(), nr) != t.runden[1].direktWeiter.end());
+        } else {
+            f = tanze(t, 5);
+            QVERIFY2(f.empty(), f.c_str());
+            t.runden.back().verwarnungen.push_back({nr, "Test"});
+        }
+        v.turniere = {t};
+        const auto plaetze = [nr](const Gesamtergebnis &g) {
+            std::map<int, std::pair<int, int>> m;
+            for (const Ergebniszeile &z : g.zeilen)
+                m[z.startnummer] = {z.platz.von, z.platz.bis};
+            m.erase(nr);
+            return m;
+        };
+        for (const bool zu : {false, true}) {
+            v.starter[2].gesperrt = zu;
+            if (!hoffnung) {
+                v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+                v.turniere[0].ablauf.schritt = Ablaufschritt::Turnierende;
+                v.turniere[0].ablauf.ende = kJetzt;
+            }
+            std::map<QString, QByteArray> a;
+            QTemporaryDir o;
+            HtmlExportOptionen h;
+            h.text = true;
+            h.ergebnisErstNachAbschluss = false;
+            h.phasen.ergebnis = h.phasen.runden = h.phasen.endrundentabelle = {true, true, true};
+            for (const auto &[name, inhalt] : planeHtmlExport(v, o.path(), h).dateien)
+                a[QStringLiteral("html/") + name] = inhalt;
+            for (const FeedDokument &d : feedDokumente(v, {}))
+                a[QStringLiteral("feed/") + d.name()] = QJsonDocument(d.inhalt).toJson();
+            Monitorauswahl wahl;
+            wahl.ausgeschiedene = true;
+            wahl.turnierIds = {1};
+            a["monitor"] = QJsonDocument(monitorJson(monitorfolge(v, wahl, kJetzt))).toJson();
+            a["web"] = QJsonDocument(oeffentlichesErgebnis(v, v.turniere[0])).toJson();
+            QStringList verraten;
+            for (const auto &[name, inhalt] : a)
+                if (inhalt.contains("Zyxgeheim") || inhalt.contains(QByteArray::number(nr)))
+                    verraten << name;
+            QVERIFY2(verraten.isEmpty() == zu, qPrintable(verraten.join(u' ')));
+        }
+        const OeffentlicheFassung o(v);
+        QCOMPARE(plaetze(gesamtergebnisImTurnier(o.v().turniere[0])), plaetze(gesamtergebnisImTurnier(v.turniere[0])));
     }
 
     // L.3.2 b: Bei eigener Musik kommt ohne Majorität niemand weiter, auch wenn weniger übrig bleiben als angestrebt.
