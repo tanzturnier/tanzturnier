@@ -510,8 +510,9 @@ private slots:
         const QJsonObject s8 = starterMitNr(doc, 8);
         QCOMPARE(s8.value("wertung").toArray().size(), 1);
         QCOMPARE(s8.value("wertung").toArray()[0].toArray().last().toInt(), 0);
-        QCOMPARE(s8.value("ergebnis").toObject().value("platzGesamtVon").toInt(), 7);
-        QCOMPARE(s8.value("ergebnis").toObject().value("platzGesamtBis").toInt(), 8);
+        // C 19.1: Platz 7 der disqualifizierten Nr. 7 bleibt frei, dahinter rückt niemand auf.
+        QCOMPARE(s8.value("ergebnis").toObject().value("platzGesamtVon").toInt(), 8);
+        QCOMPARE(s8.value("ergebnis").toObject().value("platzGesamtBis").toInt(), 9);
         // Entschuldigt gefehlt: Status 2, ohne Ergebnis und Wertung.
         const QJsonObject s10 = starterMitNr(doc, 10);
         QCOMPARE(s10.value("status").toInt(), 2);

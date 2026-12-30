@@ -834,7 +834,9 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         }
         i = j;
     }
-    std::stable_partition(aus.begin(), aus.end(), [](const AusgeschiedenesPaar &p) { return !p.disqualifiziert; }); // ohne Platz ans Ende
+    // Ohne Platz ans Ende, untereinander nach Startnummer.
+    const auto hinten = std::stable_partition(aus.begin(), aus.end(), [](const AusgeschiedenesPaar &p) { return !p.disqualifiziert; });
+    std::sort(hinten, aus.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) { return a.startnummer < b.startnummer; });
     if (richtung == Rangrichtung::HoeherBesser && !ohneKreuze)
         for (AusgeschiedenesPaar &p : aus)
             p.kreuze = std::max(0, p.kreuze); // der Schlüssel „ganz hinten“ ist keine Kreuzzahl

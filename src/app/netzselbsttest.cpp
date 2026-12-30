@@ -821,6 +821,7 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                 const Meldung *m = t != l.end() ? meldungVon(*t, starterId) : nullptr;
                 return m ? m->anwesenheit : Anwesenheit::Offen;
             };
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); // die eben geschlossene Liste ist sonst noch da
             apNetz->prueflisteDialog();
             QDialog *liste = apNetz->offenePruefliste();
             auto *tab = liste ? liste->findChild<QTableWidget *>(QStringLiteral("prueflisteTabelle")) : nullptr;

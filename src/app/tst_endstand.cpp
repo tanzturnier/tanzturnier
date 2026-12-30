@@ -158,8 +158,10 @@ Plaetze ausVideo(const Veranstaltung &v, int ti, Videobild bild)
     if (bild == Videobild::Siegerehrung) {
         for (w.platz = 0; w.platz < 9; ++w.platz)
             if (const Videoszene s = baueVideoszene(v, w); s.form != Videoform::Leer)
-                if (const auto m = QRegularExpression(QStringLiteral("Probe(\\d+)")).match(s.titel); m.hasMatch())
-                    p[m.captured(1).toInt()] = s.kennung;
+                if (const auto m = QRegularExpression(QStringLiteral("Probe(\\d+)")).match(s.titel); m.hasMatch()) {
+                    const int paar = m.captured(1).toInt();
+                    p[paar] = s.kennung;
+                }
         return p;
     }
     for (int seiten = 1; w.seite < seiten; ++w.seite) {
