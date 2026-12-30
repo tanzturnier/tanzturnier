@@ -12,6 +12,7 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 ## 2026-12-30
 
 - Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung)
+- Oben: `zaehlung` (vermerkt, dass von Anfang an nicht angetretene Starter nicht mitzählen)
 - Runde: `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
 
 ## Format 5

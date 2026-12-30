@@ -408,6 +408,12 @@
    },
    "x-seit": "2026-12-26"
   },
+  "zaehlung": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Nur mit einem von Anfang an nicht angetretenen Starter: Er zählt nicht zum Starterfeld. Fehlt das Feld, stammt die Datei aus einem Stand, der ihn noch mitzählte; Tanzturnier weist dann einmal darauf hin. Gerechnet wird in beiden Fällen gleich.",
+   "x-seit": "2026-12-30"
+  },
   "zeitplan": {
    "$ref": "#/$defs/zeitplan",
    "x-seit": "2026-12-24"
