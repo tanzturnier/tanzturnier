@@ -17,9 +17,52 @@
     },
     {
       "$ref": "#/$defs/ranking"
+    },
+    {
+      "$ref": "#/$defs/alive"
     }
   ],
   "$defs": {
+    "alive": {
+      "type": "object",
+      "description": "Only when sent over HTTP: the connection works and there is nothing new. Never a file.",
+      "required": [
+        "format",
+        "event",
+        "stream",
+        "type",
+        "access",
+        "test",
+        "created"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "event": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "string"
+        },
+        "type": {
+          "const": "alive"
+        },
+        "access": {
+          "enum": [
+            "public",
+            "director"
+          ]
+        },
+        "test": {
+          "type": "boolean"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "index": {
       "type": "object",
       "description": "index.json: written last, after all documents it lists.",

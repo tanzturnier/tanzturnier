@@ -2,6 +2,7 @@
 // Korrektur, Disqualifikation, geteiltem Platz und Stichrunde. Nach jedem Schritt
 // wird jedes Dokument gegen das mitgelieferte JSON-Schema geprüft, und die
 // öffentlichen Dateien dürfen nichts verraten, auch nicht über die Version.
+#include "feed/feedsender.h"
 #include "feed/feedstand.h"
 
 #include "kern/ablauf.h"
@@ -1091,7 +1092,13 @@ void TstFeed::schemaPruefung()
     QJsonObject o = QJsonDocument::fromJson(p.dateien.at(u"t7.entries.json"_s)).object();
     const Schema s;
     QCOMPARE(s.pruefe(o), QString());
-    QJsonObject x = o;
+    QJsonObject x = QJsonDocument::fromJson(feedLebenszeichen({}, {p.veranstaltung, u"s"_s, p.zugang, true, {}})).object();
+    QCOMPARE(x["type"].toString(), u"alive"_s);
+    QCOMPARE(s.pruefe(x), QString());
+    FeedZiel mitXml;
+    mitXml.xml = true;
+    QCOMPARE(Empfaenger::pruefeXml(feedLebenszeichen(mitXml, {p.veranstaltung, u"s"_s, p.zugang, true, {}})), QString());
+    x = o;
     x["birthDate"] = "2000-01-01";
     QVERIFY(!s.pruefe(x).isEmpty());
     x = o;

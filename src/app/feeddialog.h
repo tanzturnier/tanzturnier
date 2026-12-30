@@ -1,6 +1,7 @@
 // Dialog „Ergebnisdaten für Grafik und Medien …“ (Menü „Datei“,
 // docs/live-ergebnisdaten.md): Ordner und Schalter für den öffentlichen Zugang
-// und den der Regie, dazu der Stand des Schreibens.
+// und den der Regie, dazu je Zugang ein Empfänger, an den die Daten gesendet
+// werden (feed/feedsender.h), und der Stand von beidem.
 #pragma once
 
 #include "feedausgabe.h"
@@ -8,8 +9,11 @@
 #include <QDialog>
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
+class QPushButton;
+class QTabWidget;
 
 namespace tz {
 
@@ -21,6 +25,8 @@ public:
 
     // Für den Selbsttest
     void setzeEingaben(FeedZugang z, bool an, const QString &ordner);
+    void setzeEmpfaenger(FeedZugang z, bool an, const QString &adresse, const QString &schluessel, bool xml);
+    QPushButton *pruefKnopf(FeedZugang z) const { return z == FeedZugang::Regie ? m_regie.pruefen : m_oeffentlich.pruefen; }
     QLabel *meldung() const { return m_meldung; }
 
 private:
@@ -30,16 +36,27 @@ private:
         QCheckBox *an;
         QLineEdit *ordner;
         QLabel *stand;
+        QCheckBox *senden;
+        QLineEdit *adresse, *schluessel;
+        QPushButton *pruefen;
+        QLabel *sendestand;
+        QWidget *seite;
     };
-    QWidget *baueTeil(Teil &teil, const QString &titel, const QString &schalter, const QString &erklaerung, bool warnung);
+    void baueTeil(Teil &teil, const QString &titel, const QString &schalter, const QString &erklaerung, bool warnung);
+    void baueEmpfaenger(Teil &teil, const QString &titel);
     void zeigeStand();
+    void zeigeSchluessel();
+    void zeigeMeldung(const QString &text, bool fehler);
+    QString schluessel(const Teil &t, bool rueckfrage) const; // eingegeben, sonst gespeichert
     QString mangel(QLineEdit **feld) const; // leer = in Ordnung
 
     const Veranstaltung &m_v;
     const QString m_datei;
     Teil m_oeffentlich, m_regie;
     QCheckBox *m_einzelwertungen;
-    QCheckBox *m_xml;
+    QCheckBox *m_xml, *m_merken;
+    QComboBox *m_format;
+    QTabWidget *m_reiter;
     QLabel *m_meldung;
 };
 

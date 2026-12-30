@@ -18583,16 +18583,20 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>%1 nicht geschrieben, das Programm versucht es weiter: %2</source>
         <translation>%1 not written, the program keeps trying: %2</translation>
     </message>
+    <message>
+        <source>%1 nicht gesendet: %2</source>
+        <translation>%1 not sent: %2</translation>
+    </message>
+    <message>
+        <source>%1: Das Senden klappt wieder.</source>
+        <translation>%1: Sending works again.</translation>
+    </message>
 </context>
 <context>
     <name>tz::FeedDialog</name>
     <message>
         <source>Ergebnisdaten für Grafik und Medien</source>
         <translation>Result data for graphics and media</translation>
-    </message>
-    <message>
-        <source>Schreibt Startlisten, Runden und Ergebnisse als JSON-Dateien in einen Ordner und hält sie aktuell, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
-        <translation>Writes start lists, rounds and results as JSON files to a folder and keeps them up to date, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
     </message>
     <message>
         <source>Öffentlich</source>
@@ -18625,10 +18629,6 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Ergebnisse vorab schreiben</source>
         <translation>Write results in advance</translation>
-    </message>
-    <message>
-        <source>Wer diesen Ordner lesen kann, sieht jede Wertung, jede Stichrunde und das Endergebnis vor dem Saal: Regie, Grafik und alle anderen mit Zugriff auf den Ordner. Nur einschalten, wenn sie bis zur Siegerehrung schweigen.</source>
-        <translation>Anyone who can read this folder sees every mark, every dance-off and the final result before the audience does: production team, graphics and everyone else with access to the folder. Switch on only if they keep it to themselves until the prize-giving.</translation>
     </message>
     <message>
         <source>Ordner</source>
@@ -18669,6 +18669,153 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Der Ordner für die Regie darf nicht im öffentlichen Ordner liegen und nicht umgekehrt. Sonst wäre das Ergebnis vorab öffentlich.</source>
         <translation>The production team&apos;s folder must not be inside the public folder, nor the other way round. Otherwise the result would be public in advance.</translation>
+    </message>
+    <message>
+        <source>Gibt Startlisten, Runden und Ergebnisse laufend weiter, als Dateien in einem Ordner oder an einen Empfänger im Netz, zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund.</source>
+        <translation>Passes on start lists, rounds and results continuously, as files in a folder or to a receiver on the network, for example for the graphics of a live stream. They contain names, club, nation, start number and withdrawals without the reason.</translation>
+    </message>
+    <message>
+        <source>Wer diesen Ordner lesen kann oder die Daten empfängt, sieht jede Wertung, jede Stichrunde und das Endergebnis vor dem Saal: Regie, Grafik und alle anderen mit Zugriff. Nur einschalten, wenn sie bis zur Siegerehrung schweigen.</source>
+        <translation>Anyone who can read this folder or receives the data sees every mark, every dance-off and the final result before the audience does: production team, graphics and everyone else with access. Switch on only if they keep it to themselves until the prize-giving.</translation>
+    </message>
+    <message>
+        <source>Format beim Senden</source>
+        <translation>Format for sending</translation>
+    </message>
+    <message>
+        <source>Schlüssel im %1 speichern</source>
+        <translation>Save key in %1</translation>
+    </message>
+    <message>
+        <source>Schlüssel gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Key is only valid until the program ends (no key store available)</translation>
+    </message>
+    <message>
+        <source>Empfänger im Netz</source>
+        <translation>Receiver on the network</translation>
+    </message>
+    <message>
+        <source>An diese Adresse senden</source>
+        <translation>Send to this address</translation>
+    </message>
+    <message>
+        <source>Adresse</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Schlüssel</source>
+        <translation>Key</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check connection</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um ihn zu behalten</source>
+        <translation>saved, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Diese Datei ist eine Kopie, gesendet wird nur aus dem Original. Mit „OK“ übernimmt sie das Senden.</source>
+        <translation>This file is a copy; data is only sent from the original. With “OK” it takes over sending.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet, gesendet wird mit der nächsten Änderung.</source>
+        <translation>Switched on; data is sent with the next change.</translation>
+    </message>
+    <message>
+        <source>Zuletzt bestätigt um %1 Uhr.</source>
+        <translation>Last confirmed at %1.</translation>
+    </message>
+    <message>
+        <source>Bitte den Schlüssel des Empfängers eintragen.</source>
+        <translation>Please enter the receiver’s key.</translation>
+    </message>
+    <message>
+        <source>Öffentliche Daten und Vorabdaten für die Regie dürfen nicht an dieselbe Adresse gehen.</source>
+        <translation>Public data and advance data for the production team must not go to the same address.</translation>
+    </message>
+    <message>
+        <source>Der Schlüssel ließ sich nicht im %1 speichern (%2). Er gilt nur, bis das Programm endet.</source>
+        <translation>The key could not be saved in %1 (%2). It is only valid until the program ends.</translation>
+    </message>
+    <message>
+        <source>XML-Nachrichten (nur Standard und Latein)</source>
+        <translation>XML messages (Standard and Latin only)</translation>
+    </message>
+    <message>
+        <source>Für den Betreiber des Empfängers: Bei JSON steht der Schlüssel im Kopf „Authorization: Bearer“, bei XML in „X-API-KEY“.</source>
+        <translation>For the operator of the receiver: with JSON the key is in the header “Authorization: Bearer”, with XML in “X-API-KEY”.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::FeedSender</name>
+    <message>
+        <source>Der Empfänger antwortet nicht.</source>
+        <translation>The receiver does not respond.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat des Empfängers ist nicht gültig. Es wurde nichts gesendet.</source>
+        <translation>The receiver’s certificate is not valid. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Der Empfänger ist nicht erreichbar.</source>
+        <translation>The receiver cannot be reached.</translation>
+    </message>
+    <message>
+        <source>Der Empfänger nimmt den Schlüssel nicht an.</source>
+        <translation>The receiver does not accept the key.</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse nimmt der Empfänger keine Ergebnisdaten an.</source>
+        <translation>The receiver does not accept result data at this address.</translation>
+    </message>
+    <message>
+        <source>Die Adresse leitet weiter. Bitte die endgültige Adresse eintragen.</source>
+        <translation>The address redirects. Please enter the final address.</translation>
+    </message>
+    <message>
+        <source>Der Empfänger meldet Fehler %1.</source>
+        <translation>The receiver reports error %1.</translation>
+    </message>
+    <message>
+        <source>Bitte die Adresse des Empfängers eintragen.</source>
+        <translation>Please enter the address of the receiver.</translation>
+    </message>
+    <message>
+        <source>Das ist keine brauchbare Adresse. Beispiel: https://grafik.example.org/ergebnisse</source>
+        <translation>This is not a usable address. Example: https://graphics.example.org/results</translation>
+    </message>
+    <message>
+        <source>Die Adresse muss mit https:// beginnen, sonst gingen Schlüssel und Ergebnisse offen durchs Netz.</source>
+        <translation>The address must start with https://, otherwise the key and the results would travel the network unprotected.</translation>
+    </message>
+    <message>
+        <source>Der Empfänger weist Dokumente ab, Anzahl: %1. Zuletzt: %2</source>
+        <translation>The receiver rejects documents, number: %1. Most recent: %2</translation>
+    </message>
+    <message>
+        <source>Der Empfänger ist auf dem aktuellen Stand.</source>
+        <translation>The receiver is up to date.</translation>
+    </message>
+    <message>
+        <source>Der Schlüssel fehlt.</source>
+        <translation>The key is missing.</translation>
+    </message>
+    <message>
+        <source>Die Ergebnisdaten werden gesendet.</source>
+        <translation>The result data is being sent.</translation>
+    </message>
+    <message>
+        <source>Es wird weiter versucht.</source>
+        <translation>The program keeps trying.</translation>
+    </message>
+    <message>
+        <source>Verbunden. Der Empfänger hat ein Lebenszeichen angenommen.</source>
+        <translation>Connected. The receiver accepted a keep-alive message.</translation>
+    </message>
+    <message>
+        <source>Der Empfänger antwortet, kennt aber keine Lebenszeichen (%1). Ob er Ergebnisse annimmt, zeigt sich beim Senden.</source>
+        <translation>The receiver responds but does not support keep-alive messages (%1). Whether it accepts results will show when sending.</translation>
     </message>
 </context>
 <context>
@@ -20043,10 +20190,6 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <translation>&amp;Result data for graphics and media …</translation>
     </message>
     <message>
-        <source>Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.</source>
-        <translation>This copy does not write result data for graphics and media; if needed, switch it on there with a separate folder.</translation>
-    </message>
-    <message>
         <source>Veranstaltung &amp;prüfen …</source>
         <translation>&amp;Check event …</translation>
     </message>
@@ -20147,6 +20290,10 @@ Wurde das Ergebnis schon gemeldet oder ausgedruckt, bitte vergleichen, bevor es 
 • %1
 
 If the result has already been reported or printed, please compare it before it goes out again.</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.</source>
+        <translation>This copy does not write or send result data for graphics and media; if needed, switch it on there again.</translation>
     </message>
     <message>
         <source>Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.</source>

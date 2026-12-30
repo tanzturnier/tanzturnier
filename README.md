@@ -29,7 +29,7 @@ Stand: Veranstaltung, Check-in, geführter Turnierablauf, Auswertung, Druck, Exp
 | `src/druck` | Listen, Unterlagen, Urkunden als Druckmodell; Zeichnen für Vorschau und PDF | kern, Qt Gui/PrintSupport |
 | `src/esv` | ESV-Ergebnisdatei schreiben, Zuordnung zu ESV-Kennungen; Bibliothek `esvnetz`: Abruf und Versand über die ESV-Schnittstelle 2.0 (`docs/schnittstelle-esv.md` Abschnitt 9), Nachbau `esv_testserver`, Abfragen `esv_abfrage` | kern, Qt Core, Qt Network |
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
-| `src/feed` | Ergebnisdaten als JSON-Dateien und XML-Nachrichten für Grafik und Medien (`docs/live-ergebnisdaten.md`), Schema `ergebnisdaten.schema.json` | kern, Qt Core |
+| `src/feed` | Ergebnisdaten als JSON-Dateien und XML-Nachrichten für Grafik und Medien (`docs/live-ergebnisdaten.md`), Schema `ergebnisdaten.schema.json`; Bibliothek `feedversand`: Versand per HTTP POST, Testserver `feed_testserver` | kern, Qt Core, Qt Network |
 | `src/http` | Kleiner HTTP-Server für die eingebauten Seiten und Schnittstellen | Qt Network |
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
 | `src/lizenz` | Lizenzschlüssel prüfen (`docs/lizenzschluessel.md`); ausgestellt werden sie im Repository `lizenzgenerator` | Qt Core |

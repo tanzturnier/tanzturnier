@@ -25,6 +25,8 @@ struct OdfKopf {
 QString odfCode(const FeedDokument &d);
 // `code`: odfCode, bei zurückgezogenen Dokumenten der zuletzt benutzte.
 QByteArray odfNachricht(const FeedDokument &d, const QString &code, const OdfKopf &k);
+// Lebenszeichen (DT_KA), solange nichts anderes hinausgeht; `version` und `berichtigt` gelten hier nicht.
+QByteArray odfLebenszeichen(const OdfKopf &k);
 // Stammt die Datei von diesem Programm und dieser Veranstaltung?
 bool istOdfNachrichtVon(const QByteArray &xml, const QString &veranstaltung);
 

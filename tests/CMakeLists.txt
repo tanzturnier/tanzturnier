@@ -38,7 +38,7 @@ set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_B
 # TV-/Grafik-Export (CSV/XML, bestehendes Dateiformat der Sendergrafik).
 tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
-tz_test(tst_feed feed)
+tz_test(tst_feed feedversand)
 target_compile_definitions(tst_feed PRIVATE TZ_FEED_SCHEMA="${PROJECT_SOURCE_DIR}/src/feed/ergebnisdaten.schema.json")
 # Vorläufige Sperre: in keiner öffentlichen Ausgabe, Plätze der übrigen unverändert.
 tz_test(tst_paarsperre htmlexport feed tvexport server)
