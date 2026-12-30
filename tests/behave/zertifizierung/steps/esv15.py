@@ -124,6 +124,7 @@ def s(context):
 def geh_weiter(context, bestaetigen):
     context.programm.tu("antworten", vorgabe=bestaetigen)
     context.antwort = context.programm.tu("weiter", turnier=0)
+    context.gefragt = list(context.programm.fragen)
 
 
 @when("ich das Turnier beginnen will und die Nachmeldung nicht bestätige")
@@ -135,7 +136,7 @@ def s(context):
 @then("geht das Turnier nicht weiter und die Frage nennt „{name}“")
 def s(context, name):
     assert not context.antwort["ok"] and turnier(context)["ablauf"].get("zustand") != "laeuft", context.antwort
-    assert any("Nachmeldung" in f and name in f for f in context.programm.fragen), context.programm.fragen
+    assert any("Nachmeldung" in f and name in f for f in context.gefragt), context.gefragt
 
 
 @when("ich die Nachmeldung bestätige")
@@ -152,3 +153,8 @@ def s(context):
 def s(context):
     bericht = text(drucke(context, "Turnierbericht"))
     assert "ohne Freigabe der ESV nachgemeldet" in bericht and "nachträglich bestätigt" in bericht, bericht[:3000]
+
+
+@then("nennt es den Grund „{grund}“")
+def s(context, grund):
+    assert grund in context.antwort["fehler"], context.antwort

@@ -1025,7 +1025,10 @@ private:
             Turnier &t = turnier(o);
             EsvRanglisteDialog d(v(), t.id);
             verlange(warte([&] { return !d.laedt() && (d.tabelle()->rowCount() > 0 || !d.abrufKnopf()->isEnabled() || !d.meldung()->text().isEmpty()); }), d.meldung()->text());
-            verlange(d.tabelle()->rowCount() > 0, d.meldung()->text());
+            if (!d.meldung()->text().isEmpty() || d.abrufKnopf()->isEnabled())
+                verlange(d.tabelle()->rowCount() > 0, d.meldung()->text());
+            else // keine Rangliste zu diesem Turnier: Der Grund steht oben
+                verlange(d.tabelle()->rowCount() > 0, d.findChild<QLabel *>(QStringLiteral("esvRanglisteKopf"))->text());
             QJsonArray zeilen;
             for (int z = 0; z < d.tabelle()->rowCount(); ++z) {
                 const auto *wahl = qobject_cast<QComboBox *>(d.tabelle()->cellWidget(z, d.tabelle()->columnCount() - 1));

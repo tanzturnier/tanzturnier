@@ -129,6 +129,7 @@ Funktionalität: ESV Stufe 2, Fassung 1.6, 1 – Schnittstellen
     Angenommen eine Veranstaltung aus der ESV
     Wenn ich die Sterne aus der Rangliste übernehmen will
     Dann lehnt das Programm ab
+    Und nennt es den Grund „Sterne gibt es nur bei Deutschen Meisterschaften und Ranglistenturnieren“
 
   @esv15-1.4
   Szenario: Lizenzträger lassen sich nur über die vollständige Nummer finden

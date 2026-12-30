@@ -45,6 +45,7 @@ EsvRanglisteDialog::EsvRanglisteDialog(const Veranstaltung &v, int turnierId, QW
                                           "(TSO F I 4.2.4 und 4.4.4). Vorgeschlagen sind die bestplatzierten startenden Paare. Die Festlegung trifft die Turnierleitung.")
                                            .arg(m_id)
                                      : grund, this);
+    kopf->setObjectName(QStringLiteral("esvRanglisteKopf"));
     kopf->setWordWrap(true);
     layout->addWidget(kopf);
 

@@ -132,7 +132,7 @@ def protokoll(titel, vorwort, zeilen, ergebnis, englisch, ebene="#"):
         gut = gut and all(ergebnis[v][1] == "ok" for v in l)
         pruefung = "; ".join(f"{name(v, englisch)}: {w[ergebnis[v][1]]}" for v in l) or "–"
         aus.append(f"| {z['nr']} | {z['anforderung']} | {anzeige} | {z['umsetzung']} | {pruefung} |")
-        if stand not in ("erfüllt", "beschrieben"):
+        if stand not in ("erfüllt", "beschrieben", "gegenstandslos"):
             offen.append(z["nr"])
     kopf = ("| No. | Requirement | Status | Implementation and remarks | Tests and results |" if englisch
             else "| Nr. | Anforderung | Stand | Umsetzung und Bemerkung | Prüfungen und Ergebnis |")
@@ -183,8 +183,8 @@ def main():
              ("Teil D: Leistungen über die Anforderungen hinaus", ["Eine Auswahl; jeder Punkt ist durch eine Prüfung belegt."], mehr)]
     kapitel = [protokoll(titel, vorwort, zeilen, ergebnis, False, "##") for titel, vorwort, zeilen in teile]
     dtv_text = "\n".join(["# Prüfprotokoll DTV-Zertifizierung", "", *de, "",
-                          "Aufstiegspunkte und Laufzettel sind auf Entscheidung des Herstellers ausgenommen und damit in allen drei Katalogen offen: "
-                          "Ab 2027 ermittelt nur die ESV die Aufstiege (TSO E 8.3.1).", "", *(t for t, _ in kapitel)])
+                          "Aufstiegspunkte und Laufzettel aus den drei Katalogen sind gegenstandslos: Ab 2027 ermittelt nur die ESV die Aufstiege (TSO E 8.3.1). "
+                          "Widersprechen sich die Dokumente, gilt das neuere.", "", *(t for t, _ in kapitel)])
     texte = [("pruefprotokoll-dtv.md", dtv_text, all(g for _, g in kapitel)),
              ("test-report-wdsf.md", *protokoll("Test report for the WDSF certification", en + ["", "Requirements are given in our own words. The WDSF interface was tested against a simulated server only. "
               "Test names are in German because they refer to the source code."], wdsf, ergebnis, True))]
