@@ -1,14 +1,14 @@
 # Test report for the WDSF certification
 
-Test run of 2026-12-26 12:41 UTC, program version `d5d3bc7081f2af247c8c78d7c23b7c90059d5aa0`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
+Test run of 2026-12-30 12:24 UTC, program version `1e85dc1c6b3012b76ce01200e171d96ef52de99e`, Linux x86_64. Created by `werkzeuge/pruefprotokoll.py`; the results come from this run.
 
-Complete run: 74 test programs, 74 without errors. Self-test of the user interface: 816 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
+Complete run: 175 test programs, 175 without errors. Self-test of the user interface: 1166 checks passed, 1 not passed (names in German): Speichern in schreibgeschützten Ordner scheitert sichtbar (), danach wieder möglich. The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here.
 
 Requirements are given in our own words. The WDSF interface was tested against a simulated server only. Test names are in German because they refer to the source code.
 
-Result: 71 items, 54 met, 2 described, 9 partly met, 3 deviates, 3 not met.
+Result: 71 items, 55 met, 2 described, 9 partly met, 3 deviates, 2 not met.
 
-Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6.
+Items that are not fully met: 2.1, 2.3, 4.1, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 7.5, 7.6.
 
 | No. | Requirement | Status | Implementation and remarks | Tests and results |
 |---|---|---|---|---|
@@ -37,14 +37,14 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 3.12 | Final result with calculation and Skating table (must) | met | Implemented | `tst_druck::skatingTabelle`: passed; `tst_druck::wertungstabelleInhalt`: passed; `tst_druck::ergebnislisteStimmtMitSkating`: passed |
 | 3.13 | List of missing or excused couples (must) | met | Section of the corrected start list. Couples who withdraw later are not in this section | `tst_druck::korrigierteStartliste`: passed |
 | 3.14 | Scoring checksum report in three copies with signature lines (must) | met | "Scoring Checksum Agreement": one per adjudicator with all rounds, three copies, signature lines for adjudicator, scrutineer and chairperson. The WDSF gives no layout, please confirm | `tst_druck::wdsfPruefsummen`: passed |
-| 4.1 | Submit results through the WDSF API (must) | partly met | Built and tested against a simulated server only. Switched off until a test access is available | `tst_wdsf::hochladenHinUndZurueck`: passed; `tst_wdsf::hochladenAbsoluteWertung`: passed; `tst_wdsf::hochladenFormation`: passed; `tst_wdsf::hochladenZwischendurch`: passed; `tst_wdsf::schreibenIstAbgeschaltet`: passed |
+| 4.1 | Submit results through the WDSF API (must) | partly met | Implemented, available in the menu "Turnier". Tested against a simulated server only, never against the real API. Missing officials can be reported from the same menu. Reporting participants and the competition status has no user interface yet | `tst_wdsf::hochladenHinUndZurueck`: passed; `tst_wdsf::hochladenAbsoluteWertung`: passed; `tst_wdsf::offizielleHochladen`: passed; `tst_wdsf::hochladenFormation`: passed; `tst_wdsf::hochladenZwischendurch`: passed; `tst_wdsf::schreibenIstAbgeschaltet`: passed |
 | 4.2 | Export results as HTML (should) | met | Implemented | `tst_html::dateienUndLinks`: passed; `tst_html::platzierungenWieKern`: passed; `tst_html::skatingRechenweg`: passed; `tst_html::optionen`: passed |
-| 4.3 | Report missing couples through the API (must) | partly met | Part of the upload, see 4.1 | `tst_wdsf::hochladenStatusUndHindernisse`: passed |
+| 4.3 | Report missing couples through the API (must) | met | Part of the upload, see 4.1; tested against a simulated server only | `tst_wdsf::hochladenStatusUndHindernisse`: passed |
 | 5.1 | Random drawing for each dance (must) | met | Implemented | `tst_rundenablauf::jeTanzNeuGemischt`: passed; `tst_rundenablauf::jedesPaarGenauEinmalJeTanz`: passed; `tst_rundenablauf::auslosungsartenDerWdsf`: passed |
 | 5.2 | Random drawing, same heats for all dances (must) | met | Implemented | `tst_rundenablauf::auslosungsartenDerWdsf`: passed |
 | 5.3 | Fixed heats by number (must) | met | Implemented | `tst_rundenablauf::auslosungsartenDerWdsf`: passed |
 | 5.4 | Order of dances can be changed (must) | met | Possible for every round until something has been entered | `tst_rundenablauf::tanzfolgeDerRunde`: passed |
-| 5.5 | Support the rules of all relevant WDSF competitions (must) | partly met | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. No source: onScaleSkating and duel finals | `tst_rundenablauf::wdsfTabelle`: passed; `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_rundenablauf::wdsfGleichstand`: passed; `tst_ajs::neueTurnierformenUndWertungsrichter`: passed; `tst_wdsfarten::soloDuoTrioNurSkating`: passed; `tst_wdsfarten::synchroPlan`: passed; `tst_wdsfarten::choreographicAbsolut`: passed; `tst_wdsfarten::solofinale`: passed; `tst_wdsfarten::grosseFelder`: passed |
+| 5.5 | Support the rules of all relevant WDSF competitions (must) | partly met | Rules 2025 to 2027. Solo, synchro, choreographic and finals with solo dances are built for the 2027 rules, with a few assumptions that need confirmation. Above 192 couples (Open) and 280 couples the program only proposes rounds, up to 384 couples. The duel final of the last GrandSlam leg is built from rule E.8.2.3, the WDSF description of 2019 and published results; please confirm. No published rule text: onScaleSkating | `tst_rundenablauf::wdsfTabelle`: passed; `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_rundenablauf::wdsfGleichstand`: passed; `tst_ajs::neueTurnierformenUndWertungsrichter`: passed; `tst_wdsfarten::soloDuoTrioNurSkating`: passed; `tst_wdsfarten::synchroPlan`: passed; `tst_wdsfarten::choreographicAbsolut`: passed; `tst_wdsfarten::solofinale`: passed; `tst_wdsfarten::solofinaleAbsolut`: passed; `tst_wdsfarten::startfolgeDerSolotaenze`: passed; `tst_wdsfarten::grosseFelder`: passed |
 | 5.6 | Redance (must) | deviates | Not built. "Competition Management 2025 V2a" does not contain a redance any more, while this requirement does. Existing redance rounds are imported and calculated | `tst_auswertung::hoffnungsrundeUndGesetztePaare`: passed; `tst_wdsf::ergebnisseRedance`: passed; `tst_wdsf::hochladenGesetzteUndRedance`: passed |
 | 5.7 | Disqualification according to WDSF rules (must) | met | Implemented. The handbook is ambiguous about the place after a disqualification in the final, please confirm | `tst_auswertung::wdsfDisqualifikationInDerEndrunde`: passed; `tst_auswertung::wdsfAufrueckenSkatetOhneDisqualifiziertesPaar`: passed; `tst_ajs::disqualifikationWdsfImGesamtergebnis`: passed |
 | 5.8 | Star couples (must) | met | Implemented | `tst_rundenablauf::wdsfOpenTabelle`: passed; `tst_wdsf::sternpaareNachRangliste`: passed; `tst_wdsf::ergebnisseGesetztePaare`: passed |
@@ -58,7 +58,7 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 6.2 | Write data in the format of the WDSF media team (should) | not met | Not built | – |
 | 6.3 | Read results back from the official WDSF software (should) | deviates | Not built. The program calculates AJS 3.0 itself and compares with imported WDSF places | `tst_ajs::testvektoren`: passed; `tst_wdsf::ergebnisseAbsoluteWertung`: passed |
 | 6.4 | One component per adjudicator (should) | partly met | Only according to AJS 3.0 | `tst_ajs::zettelstandJeWertungsrichterUndTanz`: passed |
-| 6.5 | All components per adjudicator (should) | not met | Not built | – |
+| 6.5 | All components per adjudicator (should) | partly met | Not built | `tst_digiajs::skatingFinaleSolo`: passed |
 | 6.6 | Variable number of components (should) | partly met | The rule file contains the components; no rule set with fewer components exists | `tst_ajs::regeldatei`: passed |
 | 7.1 | Data recovery after a crash of the device (must) | met | Implemented | `tst_digiablage::neustartRundgang`: passed; `tst_digiablage::getauschtesDigiMachtWeiter`: passed; `digi_live`: passed |
 | 7.2 | At least English (must) | met | English and German | `tst_digi::sprachen`: passed; `digi_live`: passed; `app_texte`: passed |
@@ -76,7 +76,7 @@ Items that are not fully met: 2.1, 2.3, 4.1, 4.3, 5.5, 5.6, 5.14, 6.1, 6.2, 6.3,
 | 7.14 | The adjudicator is identified by name, the competition is shown (must) | met | Implemented | `tst_digi::anmeldungPin`: passed; `tst_digi::auftragKreuzrunde`: passed |
 | 7.15 | Return to earlier heats of the same dance (must) | met | Implemented. With the absolute judging system only the current heat is shown | `digi_live`: passed |
 | 7.16 | Show number of couples and number of qualifying couples (must) | met | Implemented | `tst_digi::auftragKreuzrunde`: passed; `digi_live`: passed |
-| 7.17 | Remember points (must) | met | Long press on a number, up to three points for each dance | `tst_digi::fehlendesPaarMelden`: passed; `digi_live`: passed |
+| 7.17 | Remember points (must) | met | Tap on the three circles below a number, up to three points for each dance | `tst_digi::fehlendesPaarMelden`: passed; `digi_live`: passed |
 | 7.18 | Next dance only with the correct number of couples (must) | met | Device and computer reject a different number at WDSF competitions | `tst_digi::kreuzzahlMussBeiWdsfStimmen`: passed; `digi_live`: passed |
 | 7.19 | Duplicate places in the final are shown as an error or blocked (must) | met | Blocked | `tst_digi::endrunde`: passed; `digi_live`: passed |
 | 7.20 | Several couples in last place if two or more stop dancing (must) | met | The adjudicator can give the last place to several couples on the device, after a confirmation. The result is calculated when the scrutineer has marked these couples | `tst_digi::mehrereLetzte`: passed; `tst_digi::endrundeMitAusfall`: passed; `tst_sonderfaelle::ausfallEndrundeZweiPaare`: passed; `digi_live`: passed |
