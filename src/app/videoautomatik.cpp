@@ -1,5 +1,6 @@
 #include "videoautomatik.h"
 
+#include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/paarsperre.h"
 #include "kern/stammdaten.h"
@@ -178,7 +179,9 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
         Videowahl w;
         w.turnier = fertig;
         w.bild = Videobild::Ergebnis;
-        ergebnis = tafeln(v, w, 12, 99).mid(0, p.turnier >= 0 ? 1 : kAutomatikTafeln); // Seite 1 ist die ganze Endrunde
+        // Seite 1 ist die ganze Endrunde; eine Sichtung hat keine, dort braucht es alle Seiten (jede Klasse).
+        const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(fertig)]);
+        ergebnis = tafeln(v, w, 12, 99).mid(0, sichtung ? 99 : p.turnier >= 0 ? 1 : kAutomatikTafeln);
         for (Automatikschritt &x : ergebnis) {
             x.wartetAuf = kAutomatikErgebnis;
             x.merkmal = inhalt(v, x);
