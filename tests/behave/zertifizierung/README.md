@@ -1,6 +1,6 @@
 # Behave-Szenarien der Zertifizierung
 
-Jeder Punkt der Anforderungskataloge von DTV (`docs/anforderungen-dtv.md`) und WDSF (`docs/anforderungen-wdsf.md`) hat hier mindestens ein Szenario auf Deutsch. Die Nummer der Anforderung steht als Tag darüber: `@dtv-1.2.3`, `@wdsf-7.18`.
+Jeder Punkt der Anforderungskataloge von DTV (`docs/anforderungen-dtv.md` von 2017, `docs/anforderungen-dtv-2014.md`, `docs/anforderungen-esv-2015.md`) und WDSF (`docs/anforderungen-wdsf.md`) hat hier mindestens ein Szenario auf Deutsch. Die Nummer der Anforderung steht als Tag darüber: `@dtv-1.2.3`, `@dtv14-4.8` (Fassung 2014), `@esv15-1.2` (ESV 2015), `@wdsf-7.18`.
 
 Gesteuert wird das gebaute Programm (`tanzturnier --zertifizierung-pruefstand`): das echte Hauptfenster ohne Bildschirm, dieselben Dialoge, Ausdrucke als Daten. Gegenüber stehen die nachgebauten Schnittstellen `esv_testserver` und `wdsf_testserver`. Es geht nie eine Anfrage an die echte ESV oder WDSF, alle Namen sind erfunden. Die digitale Wertung läuft im echten Browser (Chromium über Playwright) und wird mit Tipps bedient.
 
@@ -46,9 +46,9 @@ cd tests/behave && grep -rn -A 2 "@offen" zertifizierung --include=*.feature
 
 | Datei | Inhalt |
 |---|---|
-| `dtv/`, `wdsf/` | Szenarien, nach den Kapiteln der Kataloge |
+| `dtv/`, `dtv14/`, `esv15/`, `wdsf/` | Szenarien, nach den Kapiteln der Kataloge |
 | `ablauf/` | Rundenfolge, Storno, Drucken aus jedem Schritt, Finale mit Solotänzen, Ausfall und Tausch von Wertungsrichtern, Berichte über Wertungsabweichungen und Abgleich der digitalen Wertung, „Veranstaltung prüfen“, Zahl der Wertungsrichter vor dem Start, Ergebnisdaten für Grafik und Medien; keine Punkte der Kataloge, deshalb ohne Nummern |
-| `steps/` | Schritte: `gemeinsam.py`, `dtv.py`, `wdsf.py`, `ablauf.py`, `solofinale.py`, `abgleich.py`, `ausfall.py`, `ergebnisdaten.py`, `pruefung.py`, `unterlagen.py`, `wertungsabweichungen.py`, `wertungsrichterzahl.py` |
+| `steps/` | Schritte: `gemeinsam.py`, `dtv.py`, `dtv14.py`, `esv15.py`, `wdsf.py`, `ablauf.py`, `solofinale.py`, `abgleich.py`, `ausfall.py`, `ergebnisdaten.py`, `pruefung.py`, `unterlagen.py`, `wertungsabweichungen.py`, `wertungsrichterzahl.py` |
 | `modell.py` | erfundene Veranstaltungen und das Fahren eines Turniers durch den Ablauf |
 | `esvdaten.py`, `wdsfdaten.py` | was die Nachbauten zu Beginn führen |
 | `unterbau.py`, `hilfen.py` | Programm, Nachbauten, Geräte der Wertungsrichter |

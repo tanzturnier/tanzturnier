@@ -1,6 +1,7 @@
 // Wächter für die Zertifizierung: Jeder erfüllte (auch teilweise erfüllte oder
-// bewusst abweichende) Punkt in docs/anforderungen-dtv.md und
-// docs/anforderungen-wdsf.md nennt in der Spalte „Test“ mindestens eine Prüfung,
+// bewusst abweichende) Punkt in docs/anforderungen-dtv.md,
+// docs/anforderungen-dtv-2014.md, docs/anforderungen-esv-2015.md,
+// docs/ueber-die-anforderungen.md und docs/anforderungen-wdsf.md nennt in der Spalte „Test“ mindestens eine Prüfung,
 // und jede genannte Prüfung gibt es noch und läuft mit. Aus denselben Spalten
 // entstehen die Prüfprotokolle (werkzeuge/pruefprotokoll.py).
 //
@@ -101,6 +102,9 @@ private slots:
         QTest::addColumn<QString>("datei");
         QTest::addColumn<int>("anzahl"); // Zeilen der Tabellen: fällt eine weg, fällt es auf
         QTest::newRow("DTV") << QStringLiteral("/docs/anforderungen-dtv.md") << 49;
+        QTest::newRow("DTV 2014") << QStringLiteral("/docs/anforderungen-dtv-2014.md") << 32;
+        QTest::newRow("ESV 2015") << QStringLiteral("/docs/anforderungen-esv-2015.md") << 30;
+        QTest::newRow("Darüber hinaus") << QStringLiteral("/docs/ueber-die-anforderungen.md") << 15;
         QTest::newRow("WDSF") << QStringLiteral("/docs/anforderungen-wdsf.md") << 71;
     }
     void jederPunktHatSeinenTest()

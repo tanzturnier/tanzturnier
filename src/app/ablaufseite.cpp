@@ -15,6 +15,7 @@
 #include "entscheidungsdialog.h"
 #include "hoffnungsrundedialog.h"
 #include "esvlizenzen.h"
+#include "esv/esvimport.h"
 #include "personalplanseite.h"
 #include "starterbezeichnung.h"
 
@@ -8250,6 +8251,14 @@ bool AblaufSeite::weiter()
         }
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
+        // ESV-Zertifizierung 2015, 1.2: Der vergessene Download fällt spätestens beim Turnierstart auf.
+        if (esvMeldestandFehlt(*m_k.v, QDate::currentDate())
+            && !frage(tr("Finaler Meldestand fehlt"),
+                      tr("Die Startliste ist nicht der finale Meldestand der ESV (Stand: %1). Laden Sie ihn vor dem Turnier mit Turnier → „ESV: "
+                         "Startliste aktualisieren …“.\n\nTrotzdem beginnen?")
+                          .arg(esvMeldestandText(m_k.v->esv.status)),
+                      tr("Turnier beginnen")))
+            return false;
         if (const auto abweichend = abweichendeKlassen(*m_k.v, *t); !abweichend.empty()) {
             // Wortlaut vorgegeben (docs/anforderungen-dtv.md 2.7)
             QStringList paare;

@@ -580,6 +580,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Turnierleiter:", "Tournament Director:"},
         {"Beisitzer:", "Assessor:"},
         {"Turnierleitung", "Officials"},
+        {"Chairperson:", "Chairperson:"},
         {"Chairperson", "Chairperson"},
         {"Chairman", "Chairperson"},
         {"Protokoll", "Scrutineer"},

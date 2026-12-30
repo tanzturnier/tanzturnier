@@ -160,9 +160,24 @@ QJsonObject json(const Dokument &d)
     for (const WrZettel &z : d.zettel)
         zettel << QJsonObject{{"kennzeile", z.kennzeile}, {"runde", z.runde}, {"nummern", liste(z.nummern)}, {"taenze", liste(z.taenze)},
                               {"kuerzel", z.kuerzel}, {"name", z.name}, {"vorgabe", z.vorgabe},
-                              {"eintraege", tabelle(z.eintraege)}, {"hinweis", z.hinweis}};
+                              {"eintraege", tabelle(z.eintraege)}, {"summenzeile", z.summenzeile}, {"summen", liste(z.summen)}, {"hinweis", z.hinweis}};
     return {{"liste", d.liste}, {"titel", d.titel}, {"turnier", d.turnier}, {"runde", d.runde}, {"druckfehler", d.fehler},
             {"angaben", paare(d.angabenLinks + d.angabenRechts)}, {"abschnitte", abschnitte}, {"zettel", zettel}, {"zettelJeBlatt", d.zettelJeBlatt}};
+}
+
+// Drückt den Knopf oder wählt den Menüpunkt; `fuelle` bedient den Dialog und sagt, ob er übernommen wird.
+template <typename Ausloeser>
+bool mitDialog(Ausloeser *was, const std::function<bool(QDialog &)> &fuelle)
+{
+    const auto sonst = druckoptionenAbfangen();
+    const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+    bool ja = false;
+    druckoptionenAbfangen() = [&](QDialog &d) { return ja = fuelle(d); };
+    if constexpr (std::is_same_v<Ausloeser, QAction>)
+        was->trigger();
+    else
+        was->click();
+    return ja;
 }
 
 class Zertifizierungspruefstand : public QObject {
@@ -729,6 +744,37 @@ private:
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
         });
+        // „Startfolge festlegen …“ öffnen, einen Sortierknopf drücken („ordnung“) oder die Folge von Hand legen („folge“).
+        ablauf(QStringLiteral("startfolge"), [](AblaufSeite &a, const QJsonObject &o) {
+            verlange(a.folgeKnopf()->isVisibleTo(&a), QStringLiteral("kein „Startfolge festlegen …“"));
+            return mitDialog(a.folgeKnopf(), [&](QDialog &d) {
+                auto *l = d.findChild<QListWidget *>(QStringLiteral("startfolge"));
+                if (!l)
+                    return false;
+                for (QPushButton *k : d.findChildren<QPushButton *>())
+                    if (k->text() == o["ordnung"].toString())
+                        k->click();
+                const QJsonArray folge = o["folge"].toArray();
+                for (int ziel = 0; ziel < folge.size(); ++ziel)
+                    for (int i = ziel; i < l->count(); ++i)
+                        if (l->item(i)->data(Qt::UserRole).toInt() == folge[ziel].toInt()) {
+                            l->insertItem(ziel, l->takeItem(i));
+                            break;
+                        }
+                return true;
+            });
+        });
+        // „Nicht angetreten …“ nach der Runde: die genannten Startnummern ankreuzen und übernehmen.
+        ablauf(QStringLiteral("nichtAngetreten"), [](AblaufSeite &a, const QJsonObject &o) {
+            verlange(a.nichtAngetretenAktion()->isVisible(), QStringLiteral("kein „Nicht angetreten …“"));
+            return mitDialog(a.nichtAngetretenAktion(), [&](QDialog &d) {
+                auto *l = d.findChild<QTableWidget *>(QStringLiteral("nichtAngetretenListe"));
+                for (int z = 0; l && z < l->rowCount(); ++z)
+                    if (o["nummern"].toArray().contains(l->item(z, 0)->text().toInt()))
+                        l->item(z, 0)->setCheckState(Qt::Checked);
+                return l != nullptr;
+            });
+        });
         ablauf(QStringLiteral("nachtrag"), [](AblaufSeite &a, const QJsonObject &) { // „In die Runde aufnehmen …“
             if (a.nachtragKnopf()->isHidden())
                 return false;
@@ -1222,6 +1268,11 @@ private:
             seite->findChild<QPushButton *>(QStringLiteral("digiBoegen"))->click();
             verlange(!blatt.isEmpty(), QStringLiteral("nichts gedruckt"));
             return blatt;
+        };
+        // Was der Turnierrechner über die Geräte und die Runde zeigt.
+        m_befehle["digiStand"] = [this](const QJsonObject &o) {
+            const DigiDienst &d = m_fenster.server().digi();
+            return QJsonObject{{"status", d.status()}, {"befunde", liste(d.rundenstand(turnier(o).id, runde(o)).befunde)}};
         };
         // Der Rechner fällt aus: Datei zu, wieder auf; der Zustand kommt aus der Begleitdatei.
         m_befehle["neustart"] = [this](const QJsonObject &) {

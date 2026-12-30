@@ -2392,6 +2392,23 @@ private slots:
             QVERIFY(drucke(d, pdf, &st) > 0);
             QCOMPARE(st.gekuerzteZahlen, 0);
         }
+        // Deckblatt: eine eingesetzte Chairperson steht dabei, sonst fehlt die Zeile.
+        const auto chair = [](const Veranstaltung &x) {
+            for (const Abschnitt &a : erzeuge(x, {Liste::Deckblatt, 0, -1}).abschnitte)
+                for (const Zeile &z : a.zeilen)
+                    if (z.zellen.value(0) == QLatin1String("Chairperson:"))
+                        return z.zellen.value(2);
+            return QString();
+        };
+        Veranstaltung mitChair = w;
+        Funktionaer cp;
+        cp.id = 901;
+        cp.name = "Carla Vorsitz";
+        mitChair.funktionaere.push_back(cp);
+        mitChair.turniere[0].rollen.chairmanId = 901;
+        QCOMPARE(chair(mitChair), QStringLiteral("Carla Vorsitz"));
+        mitChair.turniere[0].rollen.chairmanId = 0;
+        QVERIFY(chair(mitChair).isEmpty());
         // Startnummern: je Nummer ein Blatt bzw. eine A5-Hälfte
         Startnummernauftrag sa;
         sa.turnierIndex = 0;

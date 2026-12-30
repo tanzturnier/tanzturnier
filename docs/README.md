@@ -65,7 +65,7 @@ Womit das Programm rechnet, steht in `regelwerk/*.json`, samt Lücken unter `nic
 
 | Datei | Inhalt |
 |---|---|
-| `anforderungen-dtv.md`, `anforderungen-wdsf.md` | Anforderungen der Verbände mit Stand je Punkt; `tests/tst_nachweis.cpp` liest die Tabellen |
+| `anforderungen-dtv-2014.md`, `anforderungen-esv-2015.md`, `anforderungen-dtv.md` (Entwurf 2017), `ueber-die-anforderungen.md`, `anforderungen-wdsf.md` | Anforderungen der Verbände mit Stand je Punkt; `tests/tst_nachweis.cpp` liest die Tabellen |
 | `wdsf-system-description.md` | Systembeschreibung für die WDSF (englisch) |
 | `nachweise/` | Prüfprotokolle, erzeugt von `werkzeuge/pruefprotokoll.py`; nicht von Hand ändern, außer `wdsf-points.md` |
 | `abnahme-kleines-turnier.md` | Abnahmeliste für ein kleines DTV-Turnier |

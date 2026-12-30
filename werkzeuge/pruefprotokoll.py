@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Prüfprotokolle für die Zertifizierung aus einem echten Testlauf.
 
-Liest die Tabellen in docs/anforderungen-dtv.md und docs/anforderungen-wdsf.md,
-führt jede dort genannte Prüfung aus und schreibt je Verband ein Protokoll:
+Liest die Tabellen in docs/anforderungen-dtv-2014.md, docs/anforderungen-esv-2015.md, docs/anforderungen-dtv.md,
+docs/ueber-die-anforderungen.md und docs/anforderungen-wdsf.md, führt jede dort genannte Prüfung aus und schreibt
+je Verband ein Protokoll, das des DTV in vier Teilen:
 Punkt, Stand, Umsetzung, Prüfung, Ergebnis. Ergebnisse stammen nur aus dem Lauf;
 fehlt eines, steht „nicht gelaufen“ da und das Programm endet mit Fehler.
 
@@ -120,7 +121,7 @@ def name(v, englisch):
     return f"`{v[0]}::{v[1]}`"
 
 
-def protokoll(titel, vorwort, zeilen, ergebnis, englisch):
+def protokoll(titel, vorwort, zeilen, ergebnis, englisch, ebene="#"):
     w = EN if englisch else DE
     zaehler, aus, offen, gut = {}, [], [], True
     for z in zeilen:
@@ -136,7 +137,7 @@ def protokoll(titel, vorwort, zeilen, ergebnis, englisch):
     kopf = ("| No. | Requirement | Status | Implementation and remarks | Tests and results |" if englisch
             else "| Nr. | Anforderung | Stand | Umsetzung und Bemerkung | Prüfungen und Ergebnis |")
     satz = ", ".join(f"{n} {a}" for a, n in zaehler.items())
-    text = [f"# {titel}", "", *vorwort, "", ("Result: " if englisch else "Ergebnis: ") + f"{len(zeilen)} " + ("items, " if englisch else "Punkte, ") + satz + ".", "",
+    text = [f"{ebene} {titel}", "", *vorwort, "", ("Result: " if englisch else "Ergebnis: ") + f"{len(zeilen)} " + ("items, " if englisch else "Punkte, ") + satz + ".", "",
             ("Items that are not fully met: " if englisch else "Nicht voll erfüllte Punkte: ") + (", ".join(offen) or "–") + ".", "", kopf, "|---|---|---|---|---|", *aus, ""]
     return "\n".join(text), gut
 
@@ -146,9 +147,9 @@ def main():
     p.add_argument("--bau", type=Path, default=WURZEL / "build/linux")
     p.add_argument("--ziel", type=Path, default=WURZEL / "docs/nachweise")
     a = p.parse_args()
-    dtv = [{"nr": z["Nr."], "anforderung": z["Anforderung"] + (f" (gilt für {z['Gilt für']})" if "Gilt für" in z else ""), "stand": z["Stand"],
+    dtv14, esv15, dtv, mehr = ([{"nr": z["Nr."], "anforderung": z["Anforderung"] + (f" (gilt für {z['Gilt für']})" if "Gilt für" in z else ""), "stand": z["Stand"],
             "umsetzung": z.get("Befund") or re.sub(r"^\w+[ :(]*", "", z["Stand"]).rstrip(")") or "–", "test": z["Test"]}
-           for z in tabellen(WURZEL / "docs/anforderungen-dtv.md", ["Nr."])]
+           for z in tabellen(WURZEL / "docs" / datei, ["Nr."])] for datei in ("anforderungen-dtv-2014.md", "anforderungen-esv-2015.md", "anforderungen-dtv.md", "ueber-die-anforderungen.md"))
     englisch = {z["No."]: z for z in tabellen(WURZEL / "docs/nachweise/wdsf-points.md", ["No."])}
     wdsf = []
     for z in tabellen(WURZEL / "docs/anforderungen-wdsf.md", ["Nr."]):
@@ -158,7 +159,7 @@ def main():
         prio = {"P": "must", "S": "should", "S*": "should", "O": "optional", "A": "action"}.get(z["Prio"])
         wdsf.append({"nr": nr, "anforderung": englisch[nr]["Requirement"] + (f" ({prio})" if prio else ""), "stand": z["Stand"],
                      "umsetzung": englisch[nr]["Implementation and remarks"], "test": z["Test"]})
-    ergebnis = laufe(a.bau.resolve(), sorted({v for z in dtv + wdsf for v in verweise(z["test"])}))
+    ergebnis = laufe(a.bau.resolve(), sorted({v for z in dtv14 + esv15 + dtv + mehr + wdsf for v in verweise(z["test"])}))
     ct, (gut_selbst, fehl_selbst) = ergebnis["ctest"], ergebnis["selbst"]
     schlecht = sorted(n for n, (_, s) in ct.items() if s == "fehler")
     zeit = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
@@ -174,9 +175,17 @@ def main():
         de[-1] += " Der Lauf fand mit Administratorrechten statt; für diese gilt der Schreibschutz eines Ordners nicht, die Prüfung dazu kann deshalb hier nicht bestehen."
         en[-1] += " The run used administrator rights. A write-protected folder does not stop an administrator, so this check cannot pass here."
     a.ziel.mkdir(parents=True, exist_ok=True)
-    texte = [("pruefprotokoll-dtv.md", *protokoll("Prüfprotokoll DTV-Zertifizierung", de + ["", "Grundlage: Zertifizierungsanforderungen Turniersoftware des DTV, Version 2.0.0-SNAPSHOT vom 30.12.2017 (Entwurf). "
-              "Die Anforderungen sind in eigenen Worten wiedergegeben. Geprüft wurde gegen einen Nachbau der ESV, nicht gegen das echte System. "
-              "Aufstiegspunkte und Laufzettel sind auf Entscheidung des Herstellers ausgenommen und damit im Katalog offen."], dtv, ergebnis, False)),
+    eigen = "Die Anforderungen sind in eigenen Worten wiedergegeben."
+    teile = [("Teil A: Anforderungen zur Zertifizierung von Turniersoftware im DTV, 07.04.2014", [eigen], dtv14),
+             ("Teil B: ESV-Zertifizierung, Stufe 2, Fassung 1.6 vom 25.03.2015", [eigen + " Geprüft gegen einen Nachbau der ESV, nicht gegen das echte System."], esv15),
+             ("Teil C: ESV-Zertifizierungsanforderungen, Version 2.0.0-SNAPSHOT vom 30.12.2017 (Entwurf)",
+              [eigen + " Geprüft gegen einen Nachbau der ESV, nicht gegen das echte System."], dtv),
+             ("Teil D: Leistungen über die Anforderungen hinaus", ["Eine Auswahl; jeder Punkt ist durch eine Prüfung belegt."], mehr)]
+    kapitel = [protokoll(titel, vorwort, zeilen, ergebnis, False, "##") for titel, vorwort, zeilen in teile]
+    dtv_text = "\n".join(["# Prüfprotokoll DTV-Zertifizierung", "", *de, "",
+                          "Aufstiegspunkte und Laufzettel sind auf Entscheidung des Herstellers ausgenommen und damit in allen drei Katalogen offen: "
+                          "Ab 2027 ermittelt nur die ESV die Aufstiege (TSO E 8.3.1).", "", *(t for t, _ in kapitel)])
+    texte = [("pruefprotokoll-dtv.md", dtv_text, all(g for _, g in kapitel)),
              ("test-report-wdsf.md", *protokoll("Test report for the WDSF certification", en + ["", "Requirements are given in our own words. The WDSF interface was tested against a simulated server only. "
               "Test names are in German because they refer to the source code."], wdsf, ergebnis, True))]
     gut = True

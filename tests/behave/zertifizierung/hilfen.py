@@ -14,7 +14,9 @@ LISTEN = {"Korrigierte Startliste": "startliste-korrigiert", "Startliste": "star
           "Qualifikationsübersicht": "qualifikation", "WDSF-Prüfsummen": "wdsf-pruefsummen", "Turnierbericht": "turnierbericht",
           "Einzelwertungen AJS": "ajs-einzelwertungen", "Ergebnis AJS": "ajs-ergebnis",
           "Wertungsabweichungen AJS": "ajs-abweichungen", "Wertungsabweichungen Endrunde": "platzabweichungen",
-          "Abgleich der digitalen Wertung": "digi-abgleich"}
+          "Abgleich der digitalen Wertung": "digi-abgleich", "Deckblatt": "deckblatt",
+          "Startliste mit Ergebnis": "startliste-ergebnis", "Wertungstabelle Skating": "wertungstabelle-skating",
+          "Ausgefüllte Wertungsrichterzettel": "wr-zettel-ausgefuellt"}
 
 
 def turnier(context):

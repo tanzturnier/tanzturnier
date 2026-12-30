@@ -12369,6 +12369,18 @@ A further warning leads to disqualification for step restriction. Disqualify now
         <translation>The ESV does not allow late entries for this competition, only winners dancing on and promoted couples.</translation>
     </message>
     <message>
+        <source>Finaler Meldestand fehlt</source>
+        <translation>Final entry status missing</translation>
+    </message>
+    <message>
+        <source>Die Startliste ist nicht der finale Meldestand der ESV (Stand: %1). Laden Sie ihn vor dem Turnier mit Turnier → „ESV: Startliste aktualisieren …“.
+
+Trotzdem beginnen?</source>
+        <translation>The start list is not the final entry status of the ESV (status: %1). Load it before the competition with Competition → “ESV: Update start list …”.
+
+Start anyway?</translation>
+    </message>
+    <message>
         <source>Startberechtigung prüfen</source>
         <translation>Check eligibility to start</translation>
     </message>

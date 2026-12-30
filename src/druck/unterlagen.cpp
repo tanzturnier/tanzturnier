@@ -721,6 +721,8 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
         funktionaer(tx("Beisitzer:"), 0);
     for (int id : t.rollen.beisitzerIds)
         funktionaer(tx("Beisitzer:"), id);
+    if (t.rollen.chairmanId && findeFunktionaer(v, t.rollen.chairmanId)) // nur wenn eingesetzt
+        funktionaer(tx("Chairperson:"), t.rollen.chairmanId);
     d.abschnitte << leitung;
 
     Abschnitt gericht;

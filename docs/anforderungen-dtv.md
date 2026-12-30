@@ -6,6 +6,7 @@ Stand: 2026-12-26. In eigenen Worten zusammengefasst und gegen den Code gelesen 
 
 - „Elektronische Sportverwaltung – Zertifizierungsanforderungen Turniersoftware“, Deutscher Tanzsportverband, **Version 2.0.0-SNAPSHOT, Stand 30.12.2017**, 20 Seiten. Vom Nutzer geliefert; das PDF liegt nicht im Repo.
 - **Das ist ein Entwurf:** „SNAPSHOT“, das Datum der Version steht dort als „xx.xx.2017“, die Abschaltung alter Tokens als „xx.xx.xxxx“.
+- Daneben gelten zwei ältere Dokumente mit eigener Zählung: `anforderungen-dtv-2014.md` (Turnierverwaltung, Ausdrucke, digitale Wertung) und `anforderungen-esv-2015.md` (ESV, Fassung 1.6). Letztere widerspricht diesem Entwurf in drei Punkten, siehe dort.
 - Letzte Fassung mit Datum laut Änderungshistorie: 1.6.1 vom 11.05.2015. Welche Fassung heute gilt, ist offen.
 - Nicht vorhanden: die im Text genannten Beispiel-Layouts für Laufzettel und WR-Zettel.
 

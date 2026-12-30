@@ -1,6 +1,7 @@
 """Hat jeder Punkt der Zertifizierungskataloge ein Szenario, und passt es zum Stand in der Dokumentation?
 
-Vergleicht die Nummern in docs/anforderungen-dtv.md und docs/anforderungen-wdsf.md mit den Tags @dtv-… und @wdsf-…:
+Vergleicht die Nummern in docs/anforderungen-dtv.md, docs/anforderungen-dtv-2014.md, docs/anforderungen-esv-2015.md
+und docs/anforderungen-wdsf.md mit den Tags @dtv-…, @dtv14-…, @esv15-… und @wdsf-…:
   erfüllt, beschrieben, gegenstandslos: mindestens ein Szenario, das läuft
   teilweise, abweichend:                mindestens eins, das offen ist
   fehlt:                                nur offene
@@ -85,6 +86,8 @@ def pruefe(verband, datei, muster, mindestens):
 
 if __name__ == "__main__":
     fehler = pruefe("dtv", "anforderungen-dtv.md", r"\| (\d+\.\d+[\d., –]*) \|", 49) \
+        + pruefe("dtv14", "anforderungen-dtv-2014.md", r"\| (\d+\.\d+) \|", 32) \
+        + pruefe("esv15", "anforderungen-esv-2015.md", r"\| (\d+\.\d+[ab]?) \|", 30) \
         + pruefe("wdsf", "anforderungen-wdsf.md", r"\| \d+ \((\d+\.\d+)\) \|", 71)
     print("\n".join(fehler))
     sys.exit(1 if fehler else 0)

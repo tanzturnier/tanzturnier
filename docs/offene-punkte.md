@@ -2,7 +2,7 @@
 
 ## Vor dem Einsatz zu klären (nicht technisch)
 
-- Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv.md`.
+- Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv-2014.md` (Stufe 1), `anforderungen-esv-2015.md` (Stufe 2, Fassung 1.6) und `anforderungen-dtv.md` (Entwurf 2017); alles zusammen in `nachweise/pruefprotokoll-dtv.md`. Aus der Fassung 2014 offen: feste Gruppen nach Startnummern, Sperre gegen Verlassen im Browser und auf privaten Geräten, Ladestand im Browser, Änderungen am Turnierrechner nach der Unterschrift.
 - Eigener Zugang zum DTV-ESV-Portal. Abruf und Versand sind gebaut, aber nie gegen die echte ESV getestet.
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
