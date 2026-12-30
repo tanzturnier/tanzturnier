@@ -1262,6 +1262,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
         zeigeZulassung(s);
         m_k.geaendert();
     });
+    split->addWidget(rollbar(m_detail)); // mehrere Nummernkonflikte brauchen mehr Höhe als das Fenster
     split->setStretchFactor(0, 3);
     split->setStretchFactor(1, 2);
 

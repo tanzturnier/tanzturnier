@@ -2145,6 +2145,7 @@ QWidget *AblaufSeite::baueEnde()
     m_offen->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_offen->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_offen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_offen->setResizeMode(QListView::Adjust); // sonst bleiben die Zeilen beim Verkleinern breit und die Knöpfe rutschen hinaus
     m_offen->viewport()->installEventFilter(new Breitenwache([this] { passeOffeneAn(); }, m_offen));
     m_wiederOeffnen = knopf(tr("Korrektur: Turnier wieder öffnen …"), w);
     // B20: „Trotzdem abschließen …“ links neben dem (gesperrten) Hauptknopf; sichtbar nur
@@ -3781,6 +3782,11 @@ void AblaufSeite::nachmeldeDialog()
         fertig->setCaseSensitivity(Qt::CaseInsensitive);
         fertig->setFilterMode(Qt::MatchContains);
         partner->setCompleter(fertig);
+        // So breit wie der längste Eintrag: Erst Partnerin und Verein unterscheiden gleiche Namen.
+        int breite = 0;
+        for (int z = 0; z < modell->rowCount(); ++z)
+            breite = std::max(breite, partner->fontMetrics().horizontalAdvance(modell->item(z)->text()));
+        fertig->popup()->setMinimumWidth(std::min(breite + 48, 760));
         connect(fertig, qOverload<const QModelIndex &>(&QCompleter::activated), &d, [this, partner, partnerin, verein, voll](const QModelIndex &wahl) {
             const Starter *x = findeStarter(*m_k.v, wahl.data(Qt::UserRole).toInt());
             if (!x)

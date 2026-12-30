@@ -23,10 +23,12 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QSslConfiguration>
+#include <QTcpServer>
 #include <QTest>
 #include <QWebSocket>
 #include <QWebSocketServer>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -62,10 +64,17 @@ Veranstaltung probe(const char *kennung, const char *titel)
     return v;
 }
 
+quint16 freierPort()
+{
+    QTcpServer s;
+    return s.listen(QHostAddress::LocalHost) ? s.serverPort() : 0;
+}
+
 struct Feld {
     QTemporaryDir dir;
     netz::Speichernetz netz;
     std::vector<std::unique_ptr<Netzbetrieb>> betriebe;
+    quint16 hauptPort = 0; // fester Port für „HR“, 0 = irgendeiner
 
     Netzbetrieb *neu(const QString &name, bool mitCode = false, const QString &kennung = {})
     {
@@ -74,7 +83,7 @@ struct Feld {
         if (!kennung.isEmpty())
             e.rechnerKennung = kennung; // derselbe Rechner nach einem Neustart
         e.kopplungscodeVerlangen = mitCode;
-        e.dienstPort = 0;
+        e.dienstPort = name == QStringLiteral("HR") ? hauptPort : 0;
         auto b = std::make_unique<Netzbetrieb>(e);
         auto *k = netz.neuerKanal(b.get());
         b->setzeKanal(k);
@@ -932,6 +941,103 @@ private slots:
                     QCOMPARE(e.stand.value(QStringLiteral("titel")).toString(), QStringLiteral("gewertet"));
                 }
             }
+    }
+
+    // Der Hauptrechner fällt aus und startet am selben Port (wie im Programm) mit dem Stand `v`.
+    static bool startetNeu(Feld &f, Platz &hr, Platz &neu, Platz &ap, const Veranstaltung &v, const std::function<void()> &waehrenddessen)
+    {
+        const QString id = hr.b->einstellungen().rechnerKennung;
+        hr.b->einstellungen().speichern();
+        neu.v = v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        if (!QTest::qWaitFor([&] { return !ap.b->kannBuchen(); }, 10000))
+            return false;
+        waehrenddessen();
+        neu.b = f.neu(QStringLiteral("HR"), false, id);
+        if (!neu.b)
+            return false;
+        neu.alsHauptrechner();
+        return neu.b->bereitstellen([&neu] { return &neu.v; }) == Netzbetrieb::Bereitstellung::Ok
+               && QTest::qWaitFor([&] { return ap.b->kannBuchen(); }, 15000);
+    }
+
+    // Wie oben, aber während des Ausfalls ist das Turnierfenster wieder offen und fragt die Sperre an.
+    void angefragtesTurnierUndAeltereFassung()
+    {
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s6")));
+        const Veranstaltung sicherung = hr.v;
+        QVERIFY(a1.sperre(1));
+        a1.turnier(1)->titel = "gewertet";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        a1.b->sperreFreigeben(1);
+        QTRY_COMPARE_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/bestaetigt"))).entryList(QDir::Files).size(), 1, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt);
+        QVERIFY(startetNeu(f, hr, neu, a1, sicherung, [&] { a1.b->sperreAnfordern(1); }));
+        const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        QTRY_COMPARE_WITH_TIMEOUT(liste.entryList(QDir::Files).size(), 1, 8000);
+        QCOMPARE(fehlt.size(), 1);
+        const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(liste.entryList(QDir::Files).first()));
+        QCOMPARE(e.stand.value(QStringLiteral("titel")).toString(), QStringLiteral("gewertet"));
+    }
+
+    // Die Sicherung ist älter als der Check-in am Hauptrechner: „offen“ von dort ist keine neuere Buchung.
+    void aeltereFassungNimmtCheckinNichtZurueck()
+    {
+        for (const bool gewertet : {false, true}) {
+            Feld f;
+            f.hauptPort = freierPort();
+            Platz hr, a1, a2, neu;
+            QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s7")));
+            QVERIFY(a1.sperre(1));
+            a1.turnier(1)->titel = "eins";
+            a1.b->turnierBearbeitet(1);
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("eins"), 5000);
+            const Veranstaltung sicherung = hr.v;
+            const Checkinbuchung b = checkin("s7-1", 1, {da(1)});
+            QVERIFY(hr.b->checkinEinordnen(b));
+            QCOMPARE(bucheCheckin(hr.v, b), std::string());
+            hr.b->standGeaendert();
+            QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Anwesend, 5000);
+            QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+            QTest::qWait(700);
+            QVERIFY(startetNeu(f, hr, neu, a1, sicherung, [&] {
+                if (gewertet) {
+                    a1.turnier(1)->titel = "zwei";
+                    a1.b->turnierBearbeitet(1);
+                    QTest::qWait(300);
+                }
+            }));
+            const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+            QTRY_VERIFY_WITH_TIMEOUT(stand(neu, 1, 1) == Anwesenheit::Anwesend || !liste.entryList(QDir::Files).isEmpty(), 8000);
+        }
+    }
+
+    // Nach der älteren Sicherung hat ein anderes Paar dieselbe ID: Die gesicherte Wertung darf es nicht erben.
+    void gesicherteEingabeFuerAnderenStarter()
+    {
+        Veranstaltung v = probe2b("kennung-s8");
+        Starter damals = *findeStarter(v, 3), umbenannt = damals;
+        damals.partner = {"Max", "Zuerst", {}, {}};
+        damals.partnerin = {"Mia", "Zuerst", {}, {}};
+        umbenannt.partner.nachname = "Tippfehler"; // die Partnerin ist noch dieselbe
+        for (const bool selber : {false, true}) {
+            Veranstaltung nur;
+            nur.starter = {selber ? umbenannt : damals};
+            GesicherteEingabe e;
+            e.veranstaltung = QStringLiteral("kennung-s8");
+            e.bereich = netz::turnierSperrbereich(1);
+            e.stand = turnierNachJson(v.turniere[0]);
+            e.starter = nachJson(nur).value(QStringLiteral("starter")).toArray();
+            QString fehler;
+            QCOMPARE(wendeGesicherteEingabeAn(v, e, {}, &fehler), selber);
+            QCOMPARE(fehler.contains(QStringLiteral("Zuerst")), !selber);
+        }
     }
 
     // Der Hauptrechner hat das bestätigte Turnier nach dem Neustart weiterbearbeitet, bevor der Arbeitsplatz zurück ist, der es

@@ -181,10 +181,15 @@ QJsonObject turnierTeil(const Turnier &t)
 }
 
 // Was seit der Grundlage `basis` in `heute` ein- oder ausgecheckt wurde, als Buchungen für den Stand `neu`. nullopt, wenn dort
-// dieselbe Anwesenheit anders geändert ist: Das entscheidet ein Mensch.
-std::optional<QList<Checkinbuchung>> anwesenheitNachtragen(const Turnier &heute, const Turnier &neu, const QJsonObject &basis)
+// dieselbe Anwesenheit anders geändert ist: Das entscheidet ein Mensch. `neuBereitgestellt`: `heute` kann aus einer älteren
+// Datei stammen. Fehlt dort, was die Grundlage schon hatte, ist das keine neuere Buchung; auch das entscheidet ein Mensch.
+std::optional<QList<Checkinbuchung>> anwesenheitNachtragen(const Turnier &heute, const Turnier &neu, const QJsonObject &basis,
+                                                           bool neuBereitgestellt)
 {
     const QJsonObject dort = anwesenheiten(turnierTeil(heute)), hier = anwesenheiten(turnierTeil(neu));
+    Turnier leer;
+    leer.meldungen.emplace_back();
+    const QJsonValue offen = anwesenheiten(turnierTeil(leer)).begin().value();
     QList<Checkinbuchung> l;
     for (const Meldung &m : heute.meldungen) {
         const QString s = QString::number(m.starterId);
@@ -192,6 +197,8 @@ std::optional<QList<Checkinbuchung>> anwesenheitNachtragen(const Turnier &heute,
         if (!n || n->anwesenheit == m.anwesenheit || dort.value(s) == basis.value(s))
             continue;
         if (hier.value(s) != basis.value(s))
+            return std::nullopt;
+        if (neuBereitgestellt && basis.contains(s) && basis.value(s) != offen)
             return std::nullopt;
         Checkinbuchung b;
         b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
@@ -844,11 +851,12 @@ void Netzbetrieb::sperreAntwort(const QString &bereich, bool erteilt, const QStr
                 return;
         }
         if (m_halte.value(t) == Halt::Angefragt) {
+            pruefeBestaetigte(); // bevor unten der Stand von dort als bestätigt gilt
             m_halte[t] = Halt::Gehalten;
             m_gesendet[t] = m_teile.contains(t) ? kompakt(m_teile.value(t)) : QByteArray();
             m_checkinEingetragen.remove(t);
             // Schon früher hier bearbeitet: Ab jetzt zählt der eben übernommene Stand.
-            if (m_modus == Modus::Arbeitsplatz && m_teile.contains(t) && QFile::exists(bestaetigtPfad(t)))
+            if (m_modus == Modus::Arbeitsplatz && m_bestaetigtGeprueft == bereitstellungJetzt() && m_teile.contains(t) && QFile::exists(bestaetigtPfad(t)))
                 m_bestaetigt.insert(t, {m_teile.value(t), bereitstellungJetzt()});
             nimmLaufendAuf(t, true); // vor dem Fenster: Es zeigt dann gleich den eigenen Stand
             emit sperreErgebnis(t, true, name);
@@ -1113,7 +1121,8 @@ void Netzbetrieb::pruefeBestaetigte()
         }
         bool ok = false;
         const int id = fi.completeBaseName().mid(anfang.size()).toInt(&ok);
-        if (!fi.fileName().startsWith(anfang) || !ok || m_halte.contains(id) || m_laufend.contains(id))
+        // Nur angefragt (Fenster während des Ausfalls geöffnet) schützt nicht: Mit der Sperre käme der alte Stand ins Fenster.
+        if (!fi.fileName().startsWith(anfang) || !ok || m_halte.value(id, Halt::Angefragt) == Halt::Gehalten || m_laufend.contains(id))
             continue;
         QFile f(fi.filePath());
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
@@ -1215,7 +1224,7 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
             && o.contains(QStringLiteral("basisAnwesenheit"))
             && (ohne == o.value(QStringLiteral("basisOhneAnwesenheit")).toString() || ohne == pruefsumme(ohneAnwesenheit(teil)))) {
             const auto dort = turnierAus(m_teile.value(turnierId)); // dort nur eingecheckt: zusammenführen
-            if (const auto nach = dort ? anwesenheitNachtragen(*dort, *t, o.value(QStringLiteral("basisAnwesenheit")).toObject()) : std::nullopt) {
+            if (const auto nach = dort ? anwesenheitNachtragen(*dort, *t, o.value(QStringLiteral("basisAnwesenheit")).toObject(), true) : std::nullopt) {
                 for (const Checkinbuchung &x : *nach)
                     trageCheckinEin(*t, x);
                 passt = true;
@@ -2166,7 +2175,7 @@ void Netzbetrieb::anwenden()
             const auto &ts = m_arbeit()->turniere;
             const auto hier = std::find_if(ts.begin(), ts.end(), [id](const Turnier &x) { return x.id == id; });
             const auto dort = turnierAus(heute);
-            if (const auto nach = hier != ts.end() && dort ? anwesenheitNachtragen(*dort, *hier, anwesenheiten(basis)) : std::nullopt) {
+            if (const auto nach = hier != ts.end() && dort ? anwesenheitNachtragen(*dort, *hier, anwesenheiten(basis), bereitstellungJetzt() != bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner)) : std::nullopt) {
                 m_gesendet.insert(id, jetzt);
                 m_bestaetigt.insert(id, {heute, bereitstellungJetzt()});
                 m_checkinOffen[id] += *nach;
@@ -2736,7 +2745,7 @@ QString Netzbetrieb::pruefeAuftrag(netz::Auftrag &a)
         }
         if (eingecheckt) { // Der Hauptrechner und der Absender tragen es in den neuen Stand ein.
             const auto x = std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; });
-            const auto nach = anwesenheitNachtragen(*x, *t, huelle.value(QStringLiteral("basisAnwesenheit")).toObject());
+            const auto nach = anwesenheitNachtragen(*x, *t, huelle.value(QStringLiteral("basisAnwesenheit")).toObject(), true);
             if (!nach)
                 return netz::anordnungText(netz::Anordnung::VersionVeraltet);
             for (const Checkinbuchung &b : *nach)
