@@ -1,4 +1,5 @@
 #include "wdsfveranstaltung.h"
+#include "wdsfdialog.h" // richteWdsfEin()
 
 #include "flaggen.h"
 #include "sprache.h"
@@ -36,7 +37,7 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     : QDialog(eltern), m_lader(m_client)
 {
     setWindowTitle(tr("Veranstaltung aus der WDSF-Datenbank"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     auto *layout = new QVBoxLayout(this);
 
     auto *erklaerung = new QLabel(tr("Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: "

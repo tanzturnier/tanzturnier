@@ -1,4 +1,5 @@
 #include "wdsfrangliste.h"
+#include "wdsfdialog.h" // richteWdsfEin()
 
 #include "sprache.h"
 #include "systemfarben.h"
@@ -25,7 +26,7 @@ WdsfRanglisteDialog::WdsfRanglisteDialog(const QString &token, const Veranstaltu
     : QDialog(eltern), m_v(v), m_turnierId(turnierId)
 {
     setWindowTitle(tr("Weltrangliste und Sternpaare"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     const Turnier *t = turnier();
     QString grund;
     const bool moeglich = t && wdsfRanglisteZumTurnier(*t, m_filter, &grund);

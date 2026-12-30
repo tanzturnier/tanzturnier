@@ -20,6 +20,10 @@ namespace tz {
 // Das gespeicherte Token, leer wenn keines da ist. `rueckfrage` false: nie
 // einen Dialog des Systems auslösen (Turnierablauf).
 QString ladeWdsfToken(bool rueckfrage);
+bool wdsfAufzeichnen(); // Antworten der WDSF zur Fehlersuche ablegen (wdsf/wdsfaufzeichnung.h); Vorgabe: nein
+// Token und Aufzeichnung setzen; jeder Client der Oberfläche wird hiermit eingerichtet.
+// Verwirft laufende Anfragen des Clients.
+void richteWdsfEin(WdsfClient &client, const QString &token);
 
 class WdsfZugangSeite : public QWidget {
     Q_OBJECT
@@ -33,6 +37,7 @@ public:
     QPushButton *pruefKnopf() const { return m_pruefen; }
     QPushButton *entfernKnopf() const { return m_entfernen; }
     QLabel *meldung() const { return m_meldung; }
+    QCheckBox *aufzeichnenWahl() const { return m_aufzeichnen; }
 
 private:
     QString eingabe(bool rueckfrage) const;
@@ -41,7 +46,7 @@ private:
 
     WdsfClient m_client;
     QLineEdit *m_token;
-    QCheckBox *m_merken;
+    QCheckBox *m_merken, *m_aufzeichnen;
     QPushButton *m_pruefen, *m_entfernen;
     QLabel *m_meldung;
     bool m_entfernt = false;
