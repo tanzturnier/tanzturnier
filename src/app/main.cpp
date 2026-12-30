@@ -1,4 +1,6 @@
+#include "abgleich/antwortaufzeichnung.h"
 #include "esv/esvaufzeichnung.h"
+#include "wdsf/wdsfaufzeichnung.h"
 #include "esv/esvbestand.h"
 #include "demo.h"
 #include "diagnose/flugschreiber.h"
@@ -366,7 +368,8 @@ int main(int argc, char *argv[])
     }
     if (!selbsttest) { // Gesamtliste der Lizenzträger, aufgezeichnete Antworten: nach sieben Tagen weg, auch ohne neuen Abruf
         tz::loescheAbgelaufenenEsvBestand(tz::esvBestandDatei());
-        tz::loescheAbgelaufeneEsvAntworten(tz::esvAntwortOrdner());
+        for (const QString &ordner : {tz::esvAntwortOrdner(), tz::wdsfAntwortOrdner()})
+            tz::loescheAbgelaufeneAntworten(ordner);
     }
     if (selbsttest) {
         QTimer::singleShot(300, &app, [&app, &fenster, serverOk, bildPfad] {

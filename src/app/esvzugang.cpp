@@ -1,5 +1,6 @@
 #include "esvzugang.h"
 #include "anzeigenamen.h"
+#include "aufzeichnungskasten.h"
 #include "esv/esvaufzeichnung.h"
 #include "esv/esvtoken.h"
 
@@ -9,11 +10,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QDesktopServices>
-#include <QDir>
 #include <QFormLayout>
 #include <QGroupBox>
-#include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -187,28 +185,14 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
     f->addRow(QString(), m_entfernen);
     layout->addWidget(kasten);
 
-    auto *suche = new QGroupBox(tr("Fehlersuche"), this);
-    auto *s = new QVBoxLayout(suche);
-    auto *zeile = new QHBoxLayout;
-    m_aufzeichnen = new QCheckBox(tr("Antworten der ESV aufzeichnen"), suche);
-    m_aufzeichnen->setChecked(esvAufzeichnen());
-    auto *ordner = new QPushButton(tr("Ordner öffnen"), suche);
-    ordner->setAutoDefault(false);
-    zeile->addWidget(m_aufzeichnen, 1);
-    zeile->addWidget(ordner);
-    s->addLayout(zeile);
-    auto *dazu = new QLabel(tr("Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen "
-                               "werden die Dateien gelöscht. Nicht abgelegt werden Zugangsdaten und die Gesamtlisten der Lizenzträger und Starter."),
-                            suche);
-    dazu->setWordWrap(true);
-    setzeTextrolle(dazu, Farbrolle::Gedaempft);
-    s->addWidget(dazu);
+    auto *suche = new AufzeichnungsKasten(
+        tr("Antworten der ESV aufzeichnen"),
+        tr("Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen "
+           "werden die Dateien gelöscht. Nicht abgelegt werden Zugangsdaten und die Gesamtlisten der Lizenzträger und Starter."),
+        esvAntwortOrdner(), esvAufzeichnen(), this);
+    m_aufzeichnen = suche->schalter();
     layout->addWidget(suche);
-    connect(ordner, &QPushButton::clicked, this, [this] {
-        const QString o = esvAntwortOrdner();
-        if (!QDir().mkpath(o) || !QDesktopServices::openUrl(QUrl::fromLocalFile(o)))
-            zeigeMeldung(false, tr("Der Ordner ließ sich nicht öffnen: %1").arg(QDir::toNativeSeparators(o)));
-    });
+    connect(suche, &AufzeichnungsKasten::fehler, this, [this](const QString &text) { zeigeMeldung(false, text); });
     setFocusProxy(m_benutzer);
 
     m_meldung = new QLabel(this);

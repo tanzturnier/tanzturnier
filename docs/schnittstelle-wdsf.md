@@ -231,6 +231,18 @@ Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut
 - Eine Sandbox-Einstellung gibt es nicht: Die Wiki beschreibt eine Sandbox nur für v1, und gelesen wird ohnehin aus dem echten Bestand.
 - „Verbindung prüfen“ ruft die Länderliste ab. Die darf jedes Token lesen.
 
+### Antworten aufzeichnen (2026-12-30)
+
+Zur Fehlersuche, wie bei der ESV (`schnittstelle-esv.md` 9.2a). Schalter „Antworten der WDSF aufzeichnen“ im Dialog „Zugangsdaten DTV/WDSF“, Reiter „WDSF“, wirksam mit OK für Dialoge, die danach geöffnet werden; Vorgabe: aus. „Ordner öffnen“ daneben zeigt die Dateien. Code: `src/wdsf/wdsfaufzeichnung.*` (was abgelegt wird), `src/abgleich/antwortaufzeichnung.*` (Dateien, Ablauf), `WdsfClient::setzeAufzeichnung`, `richteWdsfEin` in `src/app/wdsfdialog.*`.
+
+- Je Antwort eine Datei mit dem Wortlaut im Ordner `wdsf/antworten` der lokalen Programmdaten, z. B. `2026-12-30_141502-123_participant-competitionId-4711_200.json` (Ortszeit, Pfad mit kennzeichnenden Filtern, HTTP-Code). Bei Listen mit Seiten ist jede Seite eine Datei. Gesuchte Namen stehen nicht im Dateinamen. Frühere Abrufe bleiben daneben.
+- Fehlerantworten kommen mit, auch ein 429, das der Client gleich wiederholt. Eine ausgebliebene Antwort hinterlässt keine Datei. „Verbindung prüfen“ zeichnet nicht auf, wie bei der ESV.
+- Nicht festgehalten ist der `Content-Type`. Ob eine Teilnehmerliste Paare, Einzelne oder Teams nennt, steht nur dort.
+- Nach sieben Tagen gelöscht: beim Programmstart, auch bei ausgeschaltetem Schalter, und beim Aufzeichnen, höchstens einmal in der Stunde.
+- Die Dateien enthalten Namen, MIN, Geburtsjahre, Lizenzen und Sperren, mit einem Auswerter-Token auch E-Mail-Adressen (`person/{min}`, `athletes`), unverschlüsselt und nur für den angemeldeten Benutzer lesbar. In Problemberichte (`diagnose.md`) kommen sie nicht.
+- Token: Laut OpenAPI (geprüft 2026-12-30) liefert kein Abruf ein Token oder andere Zugangsdaten; es geht nur im Kopf der Anfrage hinaus. Wiederholt die WDSF es trotzdem einmal, steht dort `***`, auch in den Schreibweisen von JSON und Adressen.
+- Nie abgelegt: Gesendetes samt Antwort darauf und die Gesamtlisten der Personen und Paare, also `person/export`, `couple/export` sowie `person` und `couple` ohne Filter nach Name oder MIN. Von ihnen bleibt nur eine Fehlerantwort. Der eigene Bestand daraus (`wdsf/bestand.tzb`) ist anders als bei der ESV nur gepackt, nicht verschlüsselt; ausgenommen sind die Listen, weil sie rund 23 500 Unbeteiligte nennen und je Abruf 13 MB belegen.
+
 ### Aufrufe
 
 | Aufruf in `WdsfClient` | Pfad unter `/api/2` | Wofür |

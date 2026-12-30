@@ -1,6 +1,7 @@
-# Wiedererkennen von Startern und Offiziellen aus zwei Quellen (ESV und WDSF).
+# Gemeinsames von ESV und WDSF: Wiedererkennen von Startern und Offiziellen aus
+# beiden Quellen, Aufzeichnung der Antworten.
 # Ohne Netz und Oberfläche; benutzt von esvnetz und wdsf.
-add_library(abgleich STATIC personenabgleich.h personenabgleich.cpp)
+add_library(abgleich STATIC personenabgleich.h personenabgleich.cpp antwortaufzeichnung.h antwortaufzeichnung.cpp)
 target_include_directories(abgleich PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(abgleich PUBLIC kern Qt6::Core)
 

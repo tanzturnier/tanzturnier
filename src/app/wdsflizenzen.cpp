@@ -7,7 +7,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
-#include "wdsfdialog.h" // ladeWdsfToken()
+#include "wdsfdialog.h" // ladeWdsfToken(), richteWdsfEin()
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -50,7 +50,7 @@ WdsfLizenzDialog::WdsfLizenzDialog(const QString &token, const Veranstaltung &v,
     : QDialog(eltern), m_v(v), m_datei(datei.isEmpty() ? wdsfBestandDatei() : datei)
 {
     setWindowTitle(tr("WDSF: Bestand und Lizenzen"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     auto *layout = new QVBoxLayout(this);
 
     auto *kopf = new QHBoxLayout;
@@ -514,10 +514,8 @@ void WdsfMinPruefer::oeffne(bool rueckfrage)
         return;
     m_bestandGelesen = false; // vielleicht inzwischen neu geladen oder abgelaufen
     m_bestand.reset();
-    if (const QString token = ladeWdsfToken(rueckfrage).trimmed(); token != m_token) {
-        m_token = token;
-        m_client.setzeToken(token);
-    }
+    m_token = ladeWdsfToken(rueckfrage).trimmed();
+    richteWdsfEin(m_client, m_token); // jedes Mal: Der Schalter fürs Aufzeichnen kann sich geändert haben
 }
 
 void WdsfMinPruefer::sorgeFuerBestand(bool rueckfrage, std::function<void()> dann)

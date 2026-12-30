@@ -1,5 +1,8 @@
 #include "wdsfclient.h"
 
+#include "abgleich/antwortaufzeichnung.h"
+#include "wdsfaufzeichnung.h"
+
 #include <QHostAddress>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -202,6 +205,7 @@ void WdsfClient::beantworte(QNetworkReply *a, Auftrag auftrag)
     const int s = status(a);
     const bool schreibend = auftrag.methode != Methode::Get;
     const QByteArray inhalt = a->readAll();
+    zeichneAuf(a, auftrag, inhalt); // auch ein 429, das gleich wiederholt wird
     Roh roh;
     if (a->error() == QNetworkReply::NoError && s >= 200 && s < 300) {
         roh.inhalt = inhalt;
@@ -226,6 +230,20 @@ void WdsfClient::beantworte(QNetworkReply *a, Auftrag auftrag)
     auftrag.fertig(roh); // darf neue Anfragen stellen oder diesen Client löschen
     if (ich)
         weiter();
+}
+
+void WdsfClient::zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const
+{
+    if (m_aufzeichnung.isEmpty() || auftrag.methode != Methode::Get || a->property(kZuGross).toBool())
+        return;
+    const QString pfad = auftrag.url.path().mid(m_basis.path().size());
+    const QUrlQuery filter(auftrag.url);
+    if (!wdsfAntwortAufzeichenbar(pfad, filter, status(a)))
+        return;
+    // Die WDSF liefert das Token nirgends zurück; falls eine Meldung es doch einmal wiederholt, bleibt es draußen.
+    verdeckeGeheimnis(inhalt, m_token);
+    if (!schreibeAntwort(m_aufzeichnung, wdsfAntwortBezeichnung(pfad, filter), status(a), inhalt))
+        qWarning("WDSF: Die Antwort ließ sich nicht aufzeichnen.");
 }
 
 WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const

@@ -123,6 +123,8 @@ public:
     bool hatToken() const { return !m_token.isEmpty(); }
     // Verwirft alles Wartende und Laufende; deren Rückrufe kommen nicht mehr.
     void abbrechen();
+    // Antworten auf Abrufe im Wortlaut in diesen Ordner legen (wdsfaufzeichnung.h); leer = nicht aufzeichnen (Vorgabe).
+    void setzeAufzeichnung(const QString &ordner) { m_aufzeichnung = ordner; }
     int wartend() const { return static_cast<int>(m_schlange.size()) + (m_laufend ? 1 : 0); }
 
     // Nimmt die WDSF das Token an? Antwort als Satz.
@@ -224,6 +226,7 @@ private:
     static Fertig geaendert(WdsfRueckruf<WdsfStatus> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
+    void zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const;
     WdsfFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const;
     // Eine Antwort lesen; `lies(inhalt, medientyp, &ok)` liefert den Wert.
     template <typename T, typename L>
@@ -249,7 +252,7 @@ private:
 
     QNetworkAccessManager m_netz;
     QUrl m_basis;
-    QString m_token;
+    QString m_token, m_aufzeichnung;
     std::deque<Auftrag> m_schlange;
     QPointer<QNetworkReply> m_laufend;
     QTimer m_wecker;

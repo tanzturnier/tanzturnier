@@ -14929,6 +14929,21 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
     </message>
 </context>
 <context>
+    <name>tz::AufzeichnungsKasten</name>
+    <message>
+        <source>Fehlersuche</source>
+        <translation>Troubleshooting</translation>
+    </message>
+    <message>
+        <source>Ordner öffnen</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>Der Ordner ließ sich nicht öffnen: %1</source>
+        <translation>The folder could not be opened: %1</translation>
+    </message>
+</context>
+<context>
     <name>tz::AuswahlSeite</name>
     <message>
         <source>Veranstaltung wählen</source>
@@ -18150,24 +18165,12 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Please enter user name and password first.</translation>
     </message>
     <message>
-        <source>Fehlersuche</source>
-        <translation>Troubleshooting</translation>
-    </message>
-    <message>
         <source>Antworten der ESV aufzeichnen</source>
         <translation>Record responses from the ESV</translation>
     </message>
     <message>
-        <source>Ordner öffnen</source>
-        <translation>Open folder</translation>
-    </message>
-    <message>
         <source>Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen werden die Dateien gelöscht. Nicht abgelegt werden Zugangsdaten und die Gesamtlisten der Lizenzträger und Starter.</source>
         <translation>Saves each response as a file on this computer, including names and DTV numbers of the entrants. The files are deleted after seven days. Access data and the full lists of licence holders and starters are not saved.</translation>
-    </message>
-    <message>
-        <source>Der Ordner ließ sich nicht öffnen: %1</source>
-        <translation>The folder could not be opened: %1</translation>
     </message>
 </context>
 <context>
@@ -34078,6 +34081,14 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Ergebnisse überträgt es damit nur, wenn man sie im Menü „Turnier“ ausdrücklich hochlädt.</source>
         <translation>With the API token the program reads competitions, starting lists, officials, persons, couples and world rankings from the WDSF. It only transmits results when you explicitly upload them in the “Competition” menu.</translation>
+    </message>
+    <message>
+        <source>Antworten der WDSF aufzeichnen</source>
+        <translation>Record responses from the WDSF</translation>
+    </message>
+    <message>
+        <source>Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen, MIN und Geburtsjahren, je nach Token auch E-Mail-Adressen. Nach sieben Tagen werden die Dateien gelöscht. Nicht abgelegt werden das Token und die Gesamtlisten der Personen und Paare.</source>
+        <translation>Saves each response as a file on this computer, including names, MINs and years of birth and, depending on the token, e-mail addresses. The files are deleted after seven days. The token and the full lists of persons and couples are not saved.</translation>
     </message>
 </context>
 <context>

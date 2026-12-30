@@ -1,6 +1,7 @@
 // ESV-Schnittstelle im Netz: Leser der Antworten,
 // Schutz der Zugangsdaten, Fehlercodes, Uploads, Import.
 // Gegenstelle ist der Nachbau (esvattrappe). Daten erfunden.
+#include "abgleich/antwortaufzeichnung.h"
 #include "esv/esvaufzeichnung.h"
 #include "esv/esvbestand.h"
 #include "esv/esvattrappe.h"
@@ -147,17 +148,47 @@ private slots:
         QTemporaryDir tmp;
         const QDateTime da(QDate(2026, 12, 30), QTime(14, 15, 2, 123));
         const QString pfad = QStringLiteral("/startliste/veranstaltung/4711");
-        QCOMPARE(esvAntwortDateiname(pfad, 200, "{}", da), QStringLiteral("2026-12-30_141502-123_startliste-veranstaltung-4711_200.json"));
-        QVERIFY(esvAntwortDateiname(QStringLiteral("/../x"), 500, "<html>", da).endsWith(QStringLiteral("123_x_500.txt")));
-        QVERIFY(schreibeEsvAntwort(tmp.path(), pfad, 200, "{}", da));
+        QCOMPARE(antwortDateiname(pfad, 200, "{}", da), QStringLiteral("2026-12-30_141502-123_startliste-veranstaltung-4711_200.json"));
+        QVERIFY(antwortDateiname(QStringLiteral("/../x"), 500, "<html>", da).endsWith(QStringLiteral("123_x_500.txt")));
+        QVERIFY(schreibeAntwort(tmp.path(), pfad, 200, "{}", da));
         QFile fremd(tmp.filePath(QStringLiteral("notiz.json")));
         QVERIFY(fremd.open(QIODevice::WriteOnly));
         fremd.close();
-        QCOMPARE(loescheAbgelaufeneEsvAntworten(tmp.path(), da.addDays(7).addSecs(-1)), 0);
-        QVERIFY(schreibeEsvAntwort(tmp.path(), pfad, 200, "{}", da.addDays(6))); // der ältere Abruf bleibt daneben
+        QCOMPARE(loescheAbgelaufeneAntworten(tmp.path(), da.addDays(7).addSecs(-1)), 0);
+        QVERIFY(schreibeAntwort(tmp.path(), pfad, 200, "{}", da.addDays(6))); // der ältere Abruf bleibt daneben
         QCOMPARE(QDir(tmp.path()).entryList(QDir::Files).size(), 3);
-        QCOMPARE(loescheAbgelaufeneEsvAntworten(tmp.path(), da.addDays(7)), 1);
+        QCOMPARE(loescheAbgelaufeneAntworten(tmp.path(), da.addDays(7)), 1);
         QVERIFY(QFile::exists(fremd.fileName())); // Fremdes nie
+    }
+
+    void aufzeichnungUeberschreibtNicht()
+    {
+        QTemporaryDir tmp;
+        const QDateTime da(QDate(2026, 12, 30), QTime(14, 15, 2, 123));
+        QVERIFY(schreibeAntwort(tmp.path(), QStringLiteral("/x"), 200, "[1]", da));
+        QVERIFY(schreibeAntwort(tmp.path(), QStringLiteral("/x"), 200, "[2]", da));
+        QCOMPARE(QDir(tmp.path()).entryList(QDir::Files).size(), 2);
+        // Räumt beim Schreiben auf, sobald die letzte Runde eine Stunde her ist
+        QVERIFY(schreibeAntwort(tmp.path(), QStringLiteral("/x"), 200, "[3]", da.addDays(8)));
+        QCOMPARE(QDir(tmp.path()).entryList(QDir::Files).size(), 1);
+    }
+
+    void geheimnisWirdVerdeckt()
+    {
+        const QString geheim = QStringLiteral("a+b/c\"dü");
+        const auto ohne = [&](QByteArray t) {
+            verdeckeGeheimnis(t, geheim);
+            return t;
+        };
+        QCOMPARE(ohne("Ä [a+b/c\"dü] ß"), QByteArray("Ä [***] ß"));
+        const QByteArray json = "{\"t\":\"***\"}";
+        QCOMPARE(ohne("{\"t\":\"a\\u002Bb\\/c\\\"d\\u00fc\"}"), json);
+        QCOMPARE(ohne("{\"t\":\"a\\u002bb/c\\u0022dü\"}"), json);
+        QCOMPARE(ohne("?t=a%2Bb%2fc%22d%C3%BC&x"), QByteArray("?t=***&x"));
+        QCOMPARE(ohne("A+b/c\"dü"), QByteArray("A+b/c\"dü"));
+        QByteArray t = "abc";
+        verdeckeGeheimnis(t, QString());
+        QCOMPARE(t, QByteArray("abc"));
     }
 
     void aufzeichnungOhneZugangsdaten()

@@ -11,6 +11,7 @@
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 #include "testregelwerk.h"
+#include "wdsf/wdsfaufzeichnung.h"
 #include "wdsf/wdsfbestand.h"
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
@@ -18,6 +19,7 @@
 #include "wdsf/wdsfoffizielle.h"
 #include "wdsf/wdsfupload.h"
 
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
@@ -26,6 +28,8 @@
 #include <QJsonValue>
 #include <QSet>
 #include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -95,6 +99,110 @@ private slots:
         b.indiziere();
         QCOMPARE(b.paareMitNamen(QStringLiteral("Jürgen"), QStringLiteral("Voß"), QStringLiteral("Käthe"), QStringLiteral("Müller")).size(), 1);
         QCOMPARE(b.suchePaare(QStringLiteral("Müller")).size(), 1);
+    }
+
+    void aufzeichnung()
+    {
+        QTemporaryDir tmp;
+        const QString ordner = tmp.filePath(QStringLiteral("antworten"));
+        const auto dateien = [&](const QString &muster) { return QDir(ordner).entryList({muster}, QDir::Files); };
+        Aufbau a;
+        QVERIFY(hole<WdsfPerson>([&](auto r) { a.client.person(10000001, r); }).ok());
+        QVERIFY(!QDir(ordner).exists()); // Vorgabe: aus
+        a.client.setzeAufzeichnung(ordner);
+        const auto p = hole<WdsfPerson>([&](auto r) { a.client.person(10000001, r); });
+        QVERIFY(p.ok());
+        const QStringList l = dateien(QStringLiteral("*"));
+        QCOMPARE(l.size(), 1);
+        QVERIFY2(l[0].endsWith(QStringLiteral("_person-10000001_200.json")), qPrintable(l[0]));
+        QFile f(QDir(ordner).filePath(l[0]));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(liesWdsfPerson(f.readAll()).name, p.wert.name);
+#ifndef Q_OS_WIN
+        QVERIFY(!(f.permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
+#endif
+        // Listen nennen den Wettbewerb, jede Seite ist eine eigene Datei; Wiederholtes steht daneben
+        QVERIFY(hole<QList<WdsfTeilnehmer>>([&](auto r) { a.client.teilnehmerliste(4711, r); }).ok());
+        QVERIFY(hole<QList<WdsfTeilnehmer>>([&](auto r) { a.client.teilnehmerliste(4711, r); }).ok());
+        QCOMPARE(dateien(QStringLiteral("*_participant-competitionId-4711_200.json")).size(), 2);
+        QVERIFY(hole<QList<WdsfWettbewerb>>([&](auto r) { a.client.wettbewerbe({}, r); }).ok());
+        QCOMPARE(dateien(QStringLiteral("*_competition-Page-0_200.json")).size(), 1);
+        QCOMPARE(dateien(QStringLiteral("*_competition-Page-1_200.json")).size(), 1);
+
+        // Gesamtlisten nicht, Gesendetes nicht
+        const auto vorher = dateien(QStringLiteral("*")).size();
+        QVERIFY(hole<QList<WdsfPerson>>([&](auto r) { a.client.personenExport({}, r); }).ok());
+        QVERIFY(hole<QList<WdsfPaar>>([&](auto r) { a.client.paareExport(r); }).ok());
+        a.client.setzeSchreibenErlaubt(true);
+        WdsfNeuerTeilnehmer neu;
+        neu.wettbewerb = 4711;
+        neu.paarId = QStringLiteral("rls-77");
+        (void)hole<int>([&](auto r) { a.client.sendeTeilnehmer(neu, r); });
+        QCOMPARE(a.api.geschrieben.size(), 1);
+        QCOMPARE(dateien(QStringLiteral("*")).size(), vorher);
+
+        // Fehlerantworten kommen mit, auch die eines Exports und ein 429, das wiederholt wird
+        a.api.antworteMit = 500;
+        QVERIFY(!hole<QList<WdsfPaar>>([&](auto r) { a.client.paareExport(r); }).ok());
+        QCOMPARE(dateien(QStringLiteral("*_couple-export_500.json")).size(), 1);
+        a.api.antworteMit = 0;
+        a.api.antworte429 = 1;
+        QVERIFY(hole<WdsfPerson>([&](auto r) { a.client.person(10000002, r); }).ok());
+        QCOMPARE(dateien(QStringLiteral("*_person-10000002_429.json")).size(), 1);
+        QCOMPARE(dateien(QStringLiteral("*_person-10000002_200.json")).size(), 1);
+    }
+
+    void aufzeichnungOhneGesamtlisten()
+    {
+        const auto darf = [](const char *pfad, const char *filter, int code = 200) {
+            return wdsfAntwortAufzeichenbar(QString::fromLatin1(pfad), QUrlQuery(QString::fromLatin1(filter)), code);
+        };
+        QVERIFY(!darf("/person/export", ""));
+        QVERIFY(!darf("/person/export", "name=Muster"));
+        QVERIFY(!darf("/couple/export", ""));
+        QVERIFY(!darf("/person", "page=0&pageSize=100"));
+        QVERIFY(!darf("/couple", "country=Germany&page=3")); // Land allein: fast alle
+        QVERIFY(darf("/person", "name=Muster&page=0"));
+        QVERIFY(darf("/couple", "min=10000001"));
+        QVERIFY(darf("/person/10000001", ""));
+        QVERIFY(darf("/couple/rls-1", ""));
+        QVERIFY(darf("/person/export", "", 403));
+        QVERIFY(!darf("/person/1", "", 0)); // keine Antwort
+        // Der Name aus einer Suche gehört nicht in den Dateinamen
+        QCOMPARE(wdsfAntwortBezeichnung(QStringLiteral("/person"), QUrlQuery(QStringLiteral("name=Muster&page=1&pageSize=100"))), QStringLiteral("/person-page-1"));
+    }
+
+    void aufzeichnungOhneToken()
+    {
+        // Ein Server, der das Token in Antwort und Fehlermeldung wiederholt.
+        const QByteArray token = "ab+c/9==";
+        int code = 200;
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [s, &code] {
+                s->readAll();
+                const QByteArray rumpf = R"({"message":"ab+c/9== ab\u002Bc\/9\u003D="})";
+                s->write("HTTP/1.1 " + QByteArray::number(code) + " X\r\nContent-Length: " + QByteArray::number(rumpf.size()) + "\r\nConnection: close\r\n\r\n" + rumpf);
+                s->disconnectFromHost();
+            });
+        });
+        for (const int c : {200, 401}) {
+            code = c;
+            QTemporaryDir tmp;
+            WdsfClient client;
+            QVERIFY(client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1/api/2").arg(server.serverPort()))));
+            client.setzeToken(QString::fromLatin1(token));
+            client.setzeAufzeichnung(tmp.path());
+            (void)hole<WdsfPerson>([&](auto r) { client.person(1, r); });
+            const QStringList l = QDir(tmp.path()).entryList(QDir::Files);
+            QCOMPARE(l.size(), 1);
+            QVERIFY2(l[0].endsWith(QStringLiteral("_person-1_%1.json").arg(c)), qPrintable(l[0]));
+            QFile f(tmp.filePath(l[0]));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QCOMPARE(f.readAll(), QByteArray("{\"message\":\"*** ***\"}"));
+        }
     }
 
     void zahlenUndDatum()

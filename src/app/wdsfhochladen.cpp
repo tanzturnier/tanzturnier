@@ -1,4 +1,5 @@
 #include "wdsfhochladen.h"
+#include "wdsfdialog.h" // richteWdsfEin()
 
 #include "exportdialoge.h" // Programmlizenz
 #include "systemfarben.h"
@@ -18,7 +19,7 @@ WdsfHochladenDialog::WdsfHochladenDialog(const QString &token, const Veranstaltu
     : QDialog(eltern), m_hochlader(m_client)
 {
     setWindowTitle(tr("Ergebnisse zur WDSF hochladen"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     const Turnier &t = v.turniere.at(static_cast<std::size_t>(index));
     m_plan = planeWdsfUpload(v, t);
     m_lizenztag = lizenztag(v, t);

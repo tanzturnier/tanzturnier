@@ -1,4 +1,5 @@
 #include "wdsfoffiziellehochladen.h"
+#include "wdsfdialog.h" // richteWdsfEin()
 
 #include "exportdialoge.h" // Programmlizenz
 #include "seiten.h"        // anzeigeTitel()
@@ -20,7 +21,7 @@ WdsfOffizielleHochladenDialog::WdsfOffizielleHochladenDialog(const QString &toke
     : QDialog(eltern), m_v(v), m_turnierId(turnierId), m_melder(m_client)
 {
     setWindowTitle(tr("Offizielle zur WDSF hochladen"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     const Turnier *t = turnier();
     m_wettbewerb = t ? wdsfWettbewerbsnummer(*t) : 0;
 
