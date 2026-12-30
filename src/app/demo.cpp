@@ -5017,8 +5017,8 @@ void formationTestlauf(const Veranstaltung &vorlage)
         s.setzeStartwert(1);
         s.zeige(0);
         s.laufeBisEndrunde();
-        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
-        // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
+        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = alle 8,
+        // denn ohne sie wäre es weniger als die Hälfte (E.8.1.2). Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
         const Turnier fertig = x;
         const auto alterErsatz = druckoptionenAbfangen();
         int dialoge = 0;
@@ -5026,7 +5026,7 @@ void formationTestlauf(const Veranstaltung &vorlage)
             ++dialoge;
             return false;
         };
-        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 0)}) {
+        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 8)}) {
             x = fertig;
             x.runden.resize(2);
             x.ablauf.runde = 1;

@@ -432,6 +432,25 @@ private slots:
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
     }
 
+    // Crews: Um Platz 1 tanzen genau zwei. Gleiche auf Platz 2 trennt ein Redance, drei sind nie zulässig.
+    void crewSchnittNurMitRedance()
+    {
+        Turnier t = turnier("Breaking Crew", 5, 3);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+        const int punkte[] = {900, 800, 800, 600, 500}, buchstaben[] = {400, 300, 300, 200, 100};
+        for (int nr = 1; nr <= 5; ++nr)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {punkte[nr - 1], buchstaben[nr - 1]});
+        for (int n : {2, 3})
+            QVERIFY(!legeFolgerundeNachAjsAn(t, 0, n, zielFuerSchnitt(t, 0, n, taf()), taf(), &f));
+        const Stichrundenanlass a = redanceAmSchnitt(t, 0, 2, taf());
+        QCOMPARE(a.startnummern, (std::vector<int>{2, 3}));
+        QVERIFY2(legeStichrundeAn(t, a, kJetzt, "Supervisor", taf(), &f), f.c_str());
+        for (auto &tanz : t.stichrunden.back().wertungen)
+            tanz = {{2, 2, 2}, {1, 1, 1}};
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 2, zielFuerSchnitt(t, 0, 2, taf()), taf(), &f), f.c_str());
+    }
     // Gleiche Buchstabensumme am Schnitt: Punkte oder Redance trennen, dann geht es mit der verlangten Zahl weiter (E.1.6).
     void battleSchnittNachPunkten()
     {
