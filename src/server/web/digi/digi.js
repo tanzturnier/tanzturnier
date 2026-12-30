@@ -786,13 +786,13 @@ async function abgleich() {
       // Server weiß mehr (anderes Gerät, Neuinstallation): übernehmen.
       if (s && (s.revision >= b.revision || s.abgesendet) && !b.ausstehend) {
         b.werte = s.werte; b.revision = s.revision; b.gesendet = s.revision;
-        if (s.werte2) b.werte2 = s.werte2;
+        if (s.werte2) b.werte2 = ajsSpalten(runde) > 1 ? s.werte2 : [];
         if (runde.gebiete) { b.gebiete = s.punkte ? gebietsliste(runde) : []; b.punkte = s.punkte || []; }
         b.lifts = s.lifts || [];
         if (s.fest) b.fest = s.fest;
       }
       if (s && Number(s.verworfen || 0) > Number(b.verworfen || 0) && !b.ausstehend) {
-        b.werte = s.werte; b.werte2 = s.werte2 || []; b.fest = []; b.lifts = s.lifts || [];
+        b.werte = s.werte; b.werte2 = ajsSpalten(runde) > 1 ? s.werte2 || [] : []; b.fest = []; b.lifts = s.lifts || [];
         if (runde.gebiete) { b.gebiete = []; b.punkte = []; }
         b.revision = s.revision; b.gesendet = s.revision; b.verworfen = s.verworfen;
       }
@@ -1084,6 +1084,7 @@ function absendefrage(runde, b, warnungen) {
 }
 
 // Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier; Vorträge einer bis fünf.
+function ajsBekannt(runde) { return ["ajs-3", "ajs-skating@1", "notensumme@1"].includes(runde.ajs.verfahren); }
 function ajsSpalten(runde) { const a = runde.ajs || {}; return Math.max(1, a.werte || (a.solo ? 2 : 1)); }
 function ajsZeile(b, k) { return (k ? (b.werte2 || [])[k - 1] : (b.werte || [])[0]) || []; }
 function ajsLeer(runde) { return Array.from({ length: ajsSpalten(runde) - 1 }, () => runde.startnummern.map(() => -1)); }
@@ -1611,7 +1612,7 @@ function ajsVerlauf(runde, b, h) {
 }
 function ansichtAjs(runde, b, h) {
   const box = el("div", "ajs" + (runde.ajs.skating ? " skating" : ""));
-  if (!["ajs-3", "ajs-skating@1", "notensumme@1"].includes(runde.ajs.verfahren)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
+  if (!ajsBekannt(runde)) { box.appendChild(el("div", "meldung fehler", t("ajsUnbekannt"))); fuss(null); return box; }
   const alle = heats(runde, 0), heat = alle[h], aus = ajsAusgefallen(runde);
   const anzahl = ajsSpalten(runde), skating = !!runde.ajs.skating, geoeffnet = skating && !!Z.ajsBlatt && Z.ajsBlatt.freigabe === runde.freigabe;
   const uhr = el("div", "countdown");

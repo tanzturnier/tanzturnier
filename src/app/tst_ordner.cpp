@@ -2,6 +2,7 @@
 // Einordnen von Dateien, die frühere Fassungen nebeneinander abgelegt haben.
 #include "ordner.h"
 
+#include "daten/dateisperre.h"
 #include "daten/sicherung.h"
 #include "daten/speicher.h"
 
@@ -173,6 +174,22 @@ private slots:
         QVERIFY(QFile::exists(d.filePath("Ball.json")) && !d.exists("Ball"));
         altere("Ball.digi");
         QCOMPARE(ordner::raeumeEin(t.path()).umgezogen.size(), 1);
+    }
+
+    // In einem anderen Fenster offen: nicht unter ihm wegräumen oder löschen.
+    void geoeffnetesBleibtLiegen()
+    {
+        QTemporaryDir t;
+        const QDir d(t.path());
+        altbestand(d, "Ball");
+        Dateisperre s;
+        QCOMPARE(s.nimm(d.filePath("Ball.json")), Dateisperre::Ergebnis::Gesperrt);
+        QVERIFY(ordner::raeumeEin(t.path(), 0).umgezogen.isEmpty());
+        QString fehler;
+        QVERIFY(!ordner::inPapierkorb(d.filePath("Ball.json"), &fehler) && fehler.contains("geöffnet"));
+        QVERIFY(QFile::exists(d.filePath("Ball.json")));
+        s.gib();
+        QCOMPARE(ordner::raeumeEin(t.path(), 0).umgezogen.size(), 1);
     }
 
     void einordnenUeberschreibtNichts()

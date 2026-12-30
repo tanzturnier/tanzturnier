@@ -11,6 +11,7 @@
 #include "checkin.h"
 #include "druckdialog.h"
 #include "druck/druck.h"
+#include "daten/dateisperre.h"
 #include "einstellungsseiten.h"
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
@@ -31,6 +32,7 @@
 #include <QPointer>
 #include <QSet>
 #include <QMainWindow>
+#include <QMessageBox>
 #include <QString>
 
 #include <optional>
@@ -206,6 +208,11 @@ public:
     void setzeRegelwerkRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_regelwerkFrage = std::move(f); }
     // Hinweis ohne Wahl (Altdatei ohne eingebetteten Stand); Ersatz für Tests/Selbsttest.
     void setzeRegelwerkMeldung(std::function<void(const QString &, const QString &)> f) { m_regelwerkMeldung = std::move(f); }
+    // Die Datei steht als „auf einem anderen Rechner geöffnet“ da: trotzdem öffnen? Ersatz für den Selbsttest.
+    void setzeSperrfrage(std::function<bool(const QString &, const QString &)> f) { m_sperrfrage = std::move(f); }
+    // Ein anderer hat die Datei geändert, seit dieses Fenster sie gelesen oder geschrieben hat: seinen Stand
+    // als Sicherung ablegen und mit dem hier gezeigten überschreiben.
+    bool ueberschreibeFremdes(QString *fehler = nullptr);
     // Lader-Warnungen der Regeldateien beim Start (unbekannte Zusatzfelder).
     QStringList regelwerkWarnungen() const { return m_regelwerkWarnungen; }
     QString regelwerkHinweis() const { return m_regelwerkHinweis; }
@@ -356,6 +363,15 @@ private:
     Kontext m_kontext;
     Startgeldverlauf m_startgeldVerlauf; // zum Zurücknehmen, nur für die geöffnete Veranstaltung
     QString m_pfad;
+    std::unique_ptr<Dateisperre> m_sperre; // solange m_pfad geöffnet ist
+    Dateistand m_dateistand;               // zuletzt gelesen oder geschrieben
+    std::function<bool(const QString &, const QString &)> m_sperrfrage;
+    QPointer<QMessageBox> m_fremdBox;
+    bool m_fremdGemeldet = false;
+    bool sperreDatei(const QString &pfad, std::unique_ptr<Dateisperre> &sperre, QString *fehler);
+    void loeseDatei(); // m_pfad samt Sperre und Stand vergessen
+    void zeigeNichtGespeichert(const QString &meldung);
+    void meldeFremdeAenderung(const QString &meldung);
     bool m_geaendert = false;
     Webserver m_server;
     DigiSuche m_digiSuche; // die Digi-App findet diesen Rechner von selbst

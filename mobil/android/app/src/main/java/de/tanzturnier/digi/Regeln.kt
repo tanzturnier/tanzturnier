@@ -28,6 +28,9 @@ data class Tanz(val name: String, val nameEn: String, val gruppen: List<List<Int
     constructor(n: Nachricht?) : this(wort(n?.get("name")), wort(n?.get("nameEn")), tafel(n?.get("gruppen")), zahlen(n?.get("ausgefallen")).toSet(), zahl(n?.get("stand")), n?.get("solo") == true)
 }
 
+/** Noten einzeln, gleiche erlaubt: AJS 3.0 und die Notensumme im Team Match der WDSF (G.2). */
+private val EINFACHE_AJS = setOf("ajs-3", "notensumme@1")
+
 class AjsVorgabe(n: Nachricht) {
     data class Komponente(val kuerzel: String, val name: String)
     val verfahren = wort(n["verfahren"])
@@ -40,8 +43,8 @@ class AjsVorgabe(n: Nachricht) {
     val skating = n["skating"] == true
     val finale = n["finale"] == true
     val verlangt = zahl(n["verlangt"]) ?: 0
-    /** Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier. */
-    val spalten = if (skating) maxOf(1, zahl(n["werte"]) ?: 1) else if (solo) 2 else 1
+    /** Werte je Paar, wie der Turnierrechner sie nennt: Team Match einer, AJS 24 einer bis vier, Vorträge bis fünf; ohne Angabe im Solotanz zwei. */
+    val spalten = zahl(n["werte"])?.takeIf { it > 0 } ?: if (solo && !skating) 2 else 1
     /** Je Wert die Komponenten, die er umfasst. */
     val komponenten: List<List<Komponente>> = liste(n["komponentenNamen"]).map { w -> liste(w).mapNotNull { karte(it) }.map { Komponente(wort(it["kuerzel"]), wort(it["name"])) } }
         .ifEmpty { liste(n["komponenten"]).map { listOf(Komponente(wort(it), "")) } }
@@ -101,7 +104,7 @@ class Runde(n: Nachricht) {
     /** false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht. */
     val bekannt get() = startnummern.isNotEmpty() && taenze.isNotEmpty() && when (art) {
         "kreuze", "plaetze" -> true
-        "ajs" -> ajs != null && (ajs.verfahren == "ajs-3" || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.size == 1
+        "ajs" -> ajs != null && (ajs.verfahren in EINFACHE_AJS || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.size == 1
         else -> false
     }
 
@@ -230,7 +233,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         fun nimm() {
             val passt = neu.passtZu(r)
             werte = if (passt) neu.werte else leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
-            werte2 = if (passt && neu.werte2.isNotEmpty()) neu.werte2 else leer.werte2
+            werte2 = if (passt && leer.werte2.isNotEmpty()) neu.werte2 else leer.werte2 // bei einem Wert je Paar bleibt sie leer, auch wenn der Rechner eine schickt
             lifts = if (passt) neu.lifts else emptyList()
             revision = sRevision
             gesendet = sRevision

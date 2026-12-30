@@ -372,5 +372,5 @@ Ausführlich: `wdsf-ajs24.md`. Jeder Wertungsrichter wertet alles, ein bis vier 
 - **Bestätigen** heißt nur „gewertet“. Frühere Gruppen und Starter lassen sich wieder öffnen und ändern, bis der Tanz abgesendet ist.
 - **Ausreißer** stehen als Hinweis in der Übersicht.
 - **Auftrag:** `ajs` hat zusätzlich `skating: true`, `finale`, `verlangt` (Kreuze, 0 im Finale); `werte` nennt die Zahl der Werte, `schritt` ist 10.
-- **Bogen:** `werte` enthält die erste Zeile, `werte2` je weiterem Wert eine.
+- **Bogen:** `werte` enthält die erste Zeile, `werte2` je weiterem Wert eine. Bei einem Wert je Paar (Team Match) fehlt `werte2`. Browser und Apps werten jedes Verfahren mit `ajs-3` oder `notensumme@1`, gemeinsame Prüfdaten `tests/digi-regeln.json` und `tests/digi-ablauf.json`.
 - **Server:** 422 `unklar` bei Gleichstand an der Grenze oder doppeltem Wert im Finale, mit Klartext in `text` und `meldungen`. Eine App, die `ajs-skating@1` nicht kennt, zeigt die Runde nicht an.

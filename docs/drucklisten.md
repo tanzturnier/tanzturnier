@@ -57,6 +57,7 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Formular mit Rahmen; das Turnierkürzel steht grau im Kopf.
 - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und Summenzeile, in
   Blöcken zu 15 Startnummern. Passt das nicht auf ein Blatt, je Tanz ein Zettel.
+  Die Eingabe springt in derselben Reihenfolge weiter (`zettelaufteilung`, `zettelfolge` in `src/druck/druck.h`).
   - Die Gruppe steht nicht auf dem Zettel, auch nicht mit „Zettel erst nach Gruppe“; dort
     trennt eine dicke senkrechte Linie die Gruppen. Die Einteilung nennen die Rundenauslosungen.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.

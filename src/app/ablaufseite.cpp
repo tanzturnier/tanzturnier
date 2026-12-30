@@ -25,7 +25,6 @@
 #include "runden.h"
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
-#include "druck/druck.h"
 #include "app/paarsperre.h"
 #include "kern/paarsperre.h"
 #include "kern/satz.h"
@@ -57,6 +56,7 @@
 #include "kern/zeitplan.h"
 #include "wdsf/wdsfimport.h"
 #include "chairfreigabe.h"
+#include "radsperre.h"
 #include "systemmeldung.h"
 #include "tanzmaske.h"
 #include "kern/eingabemaske.h"
@@ -154,21 +154,6 @@ QString anwesenheitText(Anwesenheit a)
     return {};
 }
 
-// Das Mausrad rollt die Liste bzw. Seite, statt unbemerkt ein Feld darin zu verstellen.
-class Radsperre final : public QObject {
-public:
-    using QObject::QObject;
-
-protected:
-    bool eventFilter(QObject *, QEvent *e) override
-    {
-        if (e->type() != QEvent::Wheel)
-            return false;
-        e->ignore(); // weiter an das Elternfenster
-        return true;
-    }
-};
-
 // Ruft `tun`, wenn sich die Breite des beobachteten Elements ändert.
 class Breitenwache final : public QObject {
 public:
@@ -258,9 +243,10 @@ bool ZettelTabelle::setzeAnfang(bool angefangen)
                 break;
             }
         // Angefangener Kreuzzettel: leere Felder sind von „kein Kreuz“ nicht zu unterscheiden, also hinter das letzte Kreuz.
-        for (int von = (zettelseiten() - 1) * zettelFelder; angefangen && !m_platz && !mitten && von >= 0; von -= zettelFelder)
+        const int je = block();
+        for (int von = (rowCount() - 1) / je * je; angefangen && !m_platz && !mitten && von >= 0; von -= je)
             for (int s = columnCount(); !mitten && s-- > 0;)
-                for (int v = std::min(von + zettelFelder, rowCount()); !mitten && v-- > von;)
+                for (int v = std::min(von + je, rowCount()); !mitten && v-- > von;)
                     if (const int z = verticalHeader()->logicalIndex(v); item(z, s) && item(z, s)->text().startsWith(kKreuzZeichen)) { // „(A)“ allein ist kein Kreuz
                         setCurrentCell(z, s);
                         weiter();
@@ -285,12 +271,19 @@ void ZettelTabelle::setzeZeilenfolge(const std::vector<int> &zeilen)
 
 int ZettelTabelle::zettelseite() const
 {
-    return currentRow() < 0 ? 0 : visualRow(currentRow()) / zettelFelder;
+    const Zettelaufteilung &a = m_aufteilung;
+    if (currentRow() < 0)
+        return 0;
+    const int zeile = visualRow(currentRow());
+    return a.alleTaenze || a.nummern <= 0 ? zeile / zettelFelder // Block auf dem einen Zettel
+                                          : std::max(currentColumn(), 0) * ((rowCount() + a.jeZettel - 1) / a.jeZettel) + zeile / a.jeZettel;
 }
 
 int ZettelTabelle::zettelseiten() const
 {
-    return (rowCount() + zettelFelder - 1) / zettelFelder;
+    const Zettelaufteilung &a = m_aufteilung;
+    return a.alleTaenze || a.nummern <= 0 ? (rowCount() + zettelFelder - 1) / zettelFelder
+                                          : columnCount() * ((rowCount() + a.jeZettel - 1) / a.jeZettel);
 }
 
 std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
@@ -300,12 +293,12 @@ std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
         return {-1, -1};
     int v = visualRow(currentRow()), s = currentColumn();
     do {
-        const int von = v / zettelFelder * zettelFelder, bis = std::min(von + zettelFelder, n); // Paare der Seite
+        const int von = v / block() * block(), bis = std::min(von + block(), n); // Paare des Blocks
         v += richtung;
-        if (v < von || v >= bis) { // Tanz der Seite zu Ende
+        if (v < von || v >= bis) { // Tanz des Blocks zu Ende
             s += richtung;
             v = richtung > 0 ? von : bis - 1;
-            if (s < 0 || s >= taenze) { // Seite zu Ende
+            if (s < 0 || s >= taenze) { // Block zu Ende
                 s = richtung > 0 ? 0 : taenze - 1;
                 v = richtung > 0 ? bis : von - 1;
                 if (v < 0 || v >= n)
@@ -1301,7 +1294,6 @@ QWidget *AblaufSeite::baueWertung()
     kopf->addWidget(m_zettelName);
     m_zettelSeite = new QLabel(zw);
     m_zettelSeite->setObjectName(QStringLiteral("hinweis"));
-    m_zettelSeite->setToolTip(tr("Seite des gedruckten Zettels (15 Startnummern je Seite)"));
     kopf->addSpacing(abstand::kKlein);
     kopf->addWidget(m_zettelSeite);
     kopf->addStretch(1);
@@ -5585,12 +5577,16 @@ void AblaufSeite::fuelleZettel()
         }
     }
     m_zettel->setVerticalHeaderLabels(zeilen);
-    std::vector<int> folge; // gedruckt wird in der Startfolge, sobald sie gelost ist
-    if (r->einzelvortrag)
-        for (int nr : startfolge(*t, *r))
-            if (const auto it = std::find(r->startnummern.begin(), r->startnummern.end(), nr); it != r->startnummern.end())
-                folge.push_back(static_cast<int>(it - r->startnummern.begin()));
+    // Reihenfolge und Aufteilung wie gedruckt; wer in der Startfolge fehlt, steht am Ende.
+    std::vector<int> folge;
+    for (int nr : zettelfolge(*t, *r))
+        if (const auto it = std::find(r->startnummern.begin(), r->startnummern.end(), nr); it != r->startnummern.end())
+            folge.push_back(static_cast<int>(it - r->startnummern.begin()));
+    for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s)
+        if (std::find(folge.begin(), folge.end(), s) == folge.end())
+            folge.push_back(s);
     m_zettel->setzeZeilenfolge(folge);
+    m_zettel->setzeAufteilung(zettelaufteilung(*t, *r, druckvorgaben().nachGruppen));
     zeigeZettelseite();
     for (int i = 0; i < m_zettelLeiste->anzahl(); ++i)
         m_zettelLeiste->setzeZustand(i, zettelzustand(*t, *r, m_zettelLeiste->id(i)));
@@ -5647,13 +5643,14 @@ void AblaufSeite::fuelleZettel()
     m_zettelStand->setVisible(!m_zettelStand->text().isEmpty());
     setzeZettelAbweichung({});
     if (m_zettel->currentRow() < 0 && m_zettel->rowCount())
-        m_zettel->setCurrentCell(0, 0);
+        m_zettel->setCurrentCell(m_zettel->verticalHeader()->logicalIndex(0), 0);
     m_fuellt = false;
 }
 
 void AblaufSeite::zeigeZettelseite()
 {
-    m_zettelSeite->setVisible(m_zettel->zettelseiten() > 1);
+    m_zettelSeite->setVisible(m_zettel->rowCount() > zettelFelder);
+    m_zettelSeite->setToolTip(m_zettel->aufteilung().alleTaenze ? tr("Seite des gedruckten Zettels (15 Startnummern je Seite)") : QString());
     m_zettelSeite->setText(tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten()));
     // Der Zettel hat dann je Tanz eine andere Reihenfolge, die Tabelle hat nur eine.
     const Runde *r = runde();

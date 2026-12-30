@@ -45,6 +45,7 @@ class WertungTest {
                 "ajsWaehle" -> { Regeln.ajsWaehle(r!!, b!!, Regeln.ajsUnklar(r, b)[0], zahlen(f["nummern"])); listOf(b.werte, b.werte2) }
                 "ajsBelegt" -> Regeln.ajsBelegt(r!!, b!!, AjsFeld(zahl(f["nr"])!!, zahl(f["spalte"])!! - 1), zahl(f["wert"])!!)
                 "ajsAusreisser" -> Regeln.ajsAusreisser(r!!, b!!).map { listOf(it.nr, it.k + 1) }
+                "ajsBekannt" -> r!!.bekannt
                 "ajsTeile" -> Regeln.ajsTeile(r!!.ajs!!)
                 "unterschrift" -> Regeln.unterschriftGueltig(tafel(f["striche"]))
                 "punktsummen" -> Regeln.punktsummen(r!!, b!!)

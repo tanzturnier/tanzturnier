@@ -12,6 +12,7 @@
 #include "demoturnier.h"
 #include "daten/speicher.h"
 #include "optikfotos.h"
+#include "radsperre.h"
 #include "tabellenoptik.h"
 #include "checkinplatz.h"
 #include "hauptfenster.h"
@@ -161,6 +162,7 @@ int main(int argc, char *argv[])
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
     tz::Farbschema::einrichten();
     tz::richteTabellenoptikEin();
+    tz::richteRadsperreEin();
     tz::richteFenstergroesseEin();
 #ifdef Q_OS_WIN
     {

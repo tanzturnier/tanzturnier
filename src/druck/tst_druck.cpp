@@ -1538,6 +1538,56 @@ private slots:
         QCOMPARE(g.zettel[1].seite, 2);
     }
 
+    // Eingabe und Papier in derselben Folge, beiderseits der Grenze, ab der jeder Tanz seinen Zettel hat.
+    void zettelaufteilungWieGedruckt_data()
+    {
+        QTest::addColumn<int>("paare");
+        QTest::addColumn<int>("tanzzahl");
+        QTest::addColumn<bool>("alleTaenze");
+        const std::tuple<int, int, bool> faelle[] = {{15, 5, true}, {16, 5, true}, {45, 5, true}, {46, 5, false}, {60, 5, false}, {166, 5, false},
+                                                     {30, 10, true}, {31, 10, false}, {60, 3, true}, {76, 3, false}, {200, 1, false}};
+        for (const auto &[n, tanzzahl, alle] : faelle)
+            QTest::addRow("%d Paare, %d Tänze", n, tanzzahl) << n << tanzzahl << alle;
+    }
+    void zettelaufteilungWieGedruckt()
+    {
+        QFETCH(int, paare);
+        QFETCH(int, tanzzahl);
+        QFETCH(bool, alleTaenze);
+        Veranstaltung v = mitRunden(paare, 1);
+        Turnier &t = v.turniere[0];
+        t.taenze.assign({"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"});
+        t.taenze.resize(static_cast<std::size_t>(tanzzahl));
+        Runde &r = t.runden[0];
+        r.wertungen.clear();
+        r.auslosung = {};
+        std::reverse(r.startnummern.begin(), r.startnummern.end()); // nachgetragene Paare stehen in der Runde hinten, auf dem Zettel nicht
+        const Zettelaufteilung z = zettelaufteilung(t, r);
+        QCOMPARE(z.alleTaenze, alleTaenze);
+        QStringList eingabe, papier;
+        const std::vector<int> folge = zettelfolge(t, r);
+        QCOMPARE(static_cast<int>(folge.size()), paare);
+        for (int von = 0; von < paare; von += z.block())
+            for (int d = 0; d < tanzzahl; ++d)
+                for (int i = von; i < std::min(paare, von + z.block()); ++i)
+                    eingabe << QStringLiteral("%1 %2").arg(QString::fromStdString(t.taenze[static_cast<std::size_t>(d)])).arg(folge[static_cast<std::size_t>(i)]);
+        const Dokument d = erzeuge(v, {Liste::Wertungsrichterzettel, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.zettel.size() % 5, 0);
+        for (const WrZettel &x : d.zettel.first(d.zettel.size() / 5)) { // der Stapel eines Wertungsrichters
+            QVERIFY(x.nummern.size() <= z.jeZettel);
+            for (int von = 0; von < x.nummern.size(); von += zettelFelder)
+                for (const QString &tanz : x.taenze)
+                    for (const QString &nr : x.nummern.mid(von, zettelFelder))
+                        papier << tanz + u' ' + nr;
+        }
+        QCOMPARE(eingabe, papier);
+        // Fehlt ein Paar, bleibt die Aufteilung: Sonst stellte ein Ausfall nach dem Druck die Eingabe um.
+        r.ausfaelle.push_back({r.startnummern.front(), 0, Ausfallart::NichtAngetreten, false, {}, {}});
+        QCOMPARE(zettelaufteilung(t, r).alleTaenze, alleTaenze);
+        QCOMPARE(erzeuge(v, {Liste::Wertungsrichterzettel, 0, 0}).zettel.front().summenzeile, alleTaenze);
+    }
+
     // 15er-Blöcke: bei 16 und mehr Paaren ein weiterer Block auf demselben
     // Zettel. Passt das Feld mit allen Tänzen nicht auf ein Blatt, je Tanz ein
     // Zettel ohne Summenzeile; ein sehr großes Feld läuft auf „Seite 2“ weiter.

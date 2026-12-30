@@ -5,7 +5,7 @@ set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
 )
 
 # Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
-add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenster.h freiesfenster.cpp umbruchzeile.h umbruchzeile.cpp gestaltung.h kopfband.h kopfband.cpp spaltenbreiten.h spaltenbreiten.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
+add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenster.h freiesfenster.cpp umbruchzeile.h umbruchzeile.cpp gestaltung.h kopfband.h kopfband.cpp radsperre.h radsperre.cpp spaltenbreiten.h spaltenbreiten.cpp systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
@@ -123,6 +123,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     assistentselbsttest.cpp
     assistentvorbereitungselbsttest.cpp
     erfassungsselbsttest.cpp
+    schutzselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
     startgeld.h
@@ -330,6 +331,12 @@ if(BUILD_TESTING)
     target_link_libraries(tst_spaltenbreiten PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_spaltenbreiten COMMAND tst_spaltenbreiten)
     set_tests_properties(tst_spaltenbreiten PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Mausrad über Feldern in Listen und rollenden Seiten.
+    add_executable(tst_radsperre tst_radsperre.cpp)
+    target_link_libraries(tst_radsperre PRIVATE systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_radsperre COMMAND tst_radsperre)
+    set_tests_properties(tst_radsperre PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_executable(tst_freiesfenster tst_freiesfenster.cpp)
     target_link_libraries(tst_freiesfenster PRIVATE systemfarben Qt6::Widgets Qt6::Test)

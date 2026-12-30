@@ -2347,18 +2347,21 @@ bool ausJson(const QJsonObject &o, Veranstaltung &v, QString *fehler)
     return true;
 }
 
-bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler)
+bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler, QByteArray *geschrieben)
 {
     QSaveFile datei(pfad);
     if (!datei.open(QIODevice::WriteOnly)) {
         setzeFehler(fehler, datei.errorString());
         return false;
     }
-    datei.write(QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented));
+    const QByteArray inhalt = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented);
+    datei.write(inhalt);
     if (!datei.commit()) {
         setzeFehler(fehler, datei.errorString());
         return false;
     }
+    if (geschrieben)
+        *geschrieben = inhalt;
     return true;
 }
 

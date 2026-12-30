@@ -599,7 +599,7 @@ class Wertung(
         aendere { r, b ->
             b.ajsZeile(f.k)[r.spalte(f.nr)] = wert
             val h = Regeln.heats(r, 0)[heat]
-            fun ort(x: AjsFeld) = h.indexOf(x.nr) * 4 + x.k
+            fun ort(x: AjsFeld) = h.indexOf(x.nr) * (r.ajs?.spalten ?: 1) + x.k
             val offen = Regeln.ajsOffen(r, b, h)
             (offen.find { ort(it) > ort(f) } ?: offen.firstOrNull())?.let { feld = it }
         }
