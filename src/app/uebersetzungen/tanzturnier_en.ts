@@ -10532,10 +10532,6 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>%1 vs %2</translation>
     </message>
     <message>
-        <source>Freilos: %1</source>
-        <translation>Bye: %1</translation>
-    </message>
-    <message>
         <source>Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen angleichen, sonst die Wertung von Hand übertragen.</source>
         <translation>The input belongs to “%1”; this entry is now “%2” here. If it is the same entrant, please correct the name first, otherwise transfer the marks by hand.</translation>
     </message>
@@ -10546,6 +10542,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Durchgang %1 von %2</source>
         <translation>Run %1 of %2</translation>
+    </message>
+    <message>
+        <source>Freilos</source>
+        <translation>Bye</translation>
     </message>
 </context>
 <context>
@@ -15661,12 +15661,12 @@ The file is added next to it as a separate event marked “(imported)”. The ex
         <translation>Name, club, start number, federation ID or scanned code – arrow down to the results, Enter opens</translation>
     </message>
     <message>
-        <source>%1 (gesperrt)</source>
-        <translation>%1 (hidden)</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;%1 Treffer.&lt;/b&gt;&lt;br&gt;Bitte mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.</source>
         <translation>&lt;b&gt;%1 results.&lt;/b&gt;&lt;br&gt;Please choose with the arrow keys and open with Enter.</translation>
+    </message>
+    <message>
+        <source>(gesperrt) %1</source>
+        <translation>(hidden) %1</translation>
     </message>
 </context>
 <context>
