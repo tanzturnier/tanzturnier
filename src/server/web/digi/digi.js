@@ -127,6 +127,8 @@ const TEXTE = {
     taenzeGeaendert: "Die Tänze dieser Runde haben sich geändert. Ihre Eingaben für die übrigen Tänze sind noch da: bitte prüfen und jeden Tanz neu bestätigen.",
     kreuzAusgefallen: "Nr. {0} ist ausgefallen: Das Kreuz zählt nicht. Tippen nimmt es weg.",
     beideKreuz: "Nr. {0} gegen Nr. {1}: Nur einer bekommt das Kreuz. Bitte entscheiden, dann den Tanz bestätigen.",
+    kreuzTanztNicht: "Nr. {0} tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.",
+    kreuzeTanztNicht: "Nr. {0} tanzt in dieser Runde nicht. {1} Kreuze dafür zählen im Ergebnis nicht.",
     einstellungen: "Anzeige",
     schrift: "Schriftgröße",
     farben: "Farben",
@@ -284,6 +286,8 @@ const TEXTE = {
     taenzeGeaendert: "The dances of this round have changed. Your entries for the remaining dances are still here: please check them and confirm each dance again.",
     kreuzAusgefallen: "No. {0} has withdrawn: the mark does not count. Tap to remove it.",
     beideKreuz: "No. {0} against No. {1}: only one gets the mark. Please decide, then confirm the dance.",
+    kreuzTanztNicht: "No. {0} does not dance in this round. The mark for it does not count in the result.",
+    kreuzeTanztNicht: "No. {0} does not dance in this round. {1} marks for it do not count in the result.",
     einstellungen: "Display",
     schrift: "Text size",
     farben: "Colours",
@@ -848,8 +852,7 @@ async function sendeAb(runde, b) {
     neu.verworfen = Number(neu.verworfen || 0) + 1; neu.fest = []; neu.lifts = [];
     if (runde.gebiete) { neu.gebiete = []; neu.punkte = []; }
   } else if (a.status === 409 && a.json.fehler === "warnung") {
-    const eigene = abweichungen(runde, neu);
-    zeigeAbweichung(runde, eigene.length ? eigene : a.json.warnungen || []);
+    zeigeAbweichung(runde, absendefrage(runde, neu, a.json.warnungen || []));
   } else if (a.status === 409 && a.json.fehler === "abgesendet") {
     neu.abgesendet = true;
     if (Z.sitzung === vorher) merkeGesendet(runde);
@@ -1052,6 +1055,32 @@ function geteilteLetzte(runde, b) {
 }
 function abweichungen(runde, b) {
   return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : runde.art === "plaetze" ? geteilteLetzte(runde, b) : []).concat(punktmaengel(runde, b));
+}
+// Hinweise über den Kreuzen eines Tanzes: Kreuz für ein ausgefallenes Paar, zwei Kreuze in einer Begegnung.
+function kreuzhinweise(runde, b, i) {
+  const aus = runde.taenze[i].ausgefallen || [], an = (nr) => b.werte[i][runde.startnummern.indexOf(nr)] === 1;
+  const liste = runde.startnummern.filter((nr) => aus.includes(nr) && an(nr)).map((nr) => t("kreuzAusgefallen", nr));
+  // Von einem Gerät mit älterem Programmstand: Der Turnierrechner nimmt so keine Bestätigung an.
+  if (runde.begegnungen)
+    for (const paarung of heats(runde, i)) {
+      const beide = paarung.filter((nr) => !aus.includes(nr) && an(nr));
+      if (beide.length > 1) liste.push(t("beideKreuz", beide[0], beide[1]));
+    }
+  return liste;
+}
+// Kreuze für Paare, die schon zum ersten Tanz ausgefallen sind: Danach fragt der Turnierrechner beim Absenden.
+function kreuzeOhnePaar(runde, b) {
+  if (runde.art !== "kreuze") return [];
+  const aus = runde.taenze[0].ausgefallen || [];
+  return runde.startnummern.map((nr, s) => [nr, aus.includes(nr) ? b.werte.filter((z) => z[s] === 1).length : 0]).filter(([, n]) => n)
+    .map(([nr, n]) => (n === 1 ? t("kreuzTanztNicht", nr) : t("kreuzeTanztNicht", nr, n)));
+}
+// Rückfrage nach der Warnung des Turnierrechners. „pruefen“: Es geht nicht nur um die Kreuzzahl, die Überschrift bleibt allgemein.
+// Kennt nur der Turnierrechner den Grund, beginnen seine Zeilen zu einzelnen Paaren mit „Nr.“.
+function absendefrage(runde, b, warnungen) {
+  const ohnePaar = kreuzeOhnePaar(runde, b), eigene = abweichungen(runde, b).concat(ohnePaar);
+  const pruefen = runde.art === "plaetze" || ohnePaar.length > 0 || punktmaengel(runde, b).length > 0 || (!eigene.length && warnungen.some((x) => x.startsWith("Nr. ")));
+  return { pruefen, zeilen: eigene.length ? eigene : warnungen };
 }
 
 // Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier; Vorträge einer bis fünf.
@@ -1869,13 +1898,7 @@ function ansichtKreuze(runde, b) {
   const ausgefallen = new Set(runde.taenze[i].ausgefallen || []);
   const summen = runde.gebiete ? punktsummen(runde, b) : null;
   if (seiten > 2) box.appendChild(gruppenleiste(seiten));
-  runde.startnummern.forEach((nr, s) => { if (ausgefallen.has(nr) && b.werte[i][s] === 1) box.appendChild(el("div", "meldung warn", t("kreuzAusgefallen", nr))); });
-  // Von einem Gerät mit älterem Programmstand: Der Turnierrechner nimmt so keine Bestätigung an.
-  if (runde.begegnungen)
-    for (const paarung of alle) {
-      const beide = paarung.filter((nr) => !ausgefallen.has(nr) && b.werte[i][runde.startnummern.indexOf(nr)] === 1);
-      if (beide.length > 1) box.appendChild(el("div", "meldung warn", t("beideKreuz", beide[0], beide[1])));
-    }
+  kreuzhinweise(runde, b, i).forEach((x) => box.appendChild(el("div", "meldung warn", x)));
   alle.forEach((gruppe, n) => {
     if (seiten > 1 && n !== Z.heat) return;
     if (alle.length > 1) {
@@ -2248,8 +2271,8 @@ function frageAbsenden(runde) {
     zeigeDialog(t("absendenTitel"), inhalt, [[t("zurWertung"), "knopf haupt breit", () => {}]]);
     return;
   }
-  // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt.
-  const bestaetigt = abweichungen(runde, b).length > 0;
+  // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt, ein Kreuz für ein ausgefallenes Paar nicht.
+  const bestaetigt = abweichungen(runde, b).length > 0 && !kreuzeOhnePaar(runde, b).length;
   if (runde.unterschrift) { starteAbsenden(runde, bestaetigt); return; } // die Unterschrift ist die Rückfrage
   zeigeDialog(t("absendenTitel"), [el("p", "", t("absendenText"))], [
     [t("absenden"), "knopf haupt breit", () => starteAbsenden(runde, bestaetigt)],
@@ -2257,10 +2280,8 @@ function frageAbsenden(runde) {
   ]);
 }
 
-function zeigeAbweichung(runde, liste) {
-  const ul = el("ul"); liste.forEach((f) => ul.appendChild(el("li", "", f)));
-  const nurPunkte = punktmaengel(runde, bogenVon(runde)).length > 0;
-  const pruefen = nurPunkte || runde.art === "plaetze";
+function zeigeAbweichung(runde, { pruefen, zeilen }) {
+  const ul = el("ul"); zeilen.forEach((f) => ul.appendChild(el("li", "", f)));
   zeigeDialog(t(pruefen ? "wertungPruefen" : "abweichungTitel"), (pruefen ? [] : [el("p", "", t("abweichungText"))]).concat([ul, el("p", "hinweis", t("absendenText"))]), [
     // „Zurück“ unten: dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
     [t("trotzdem"), "knopf gefahr breit", () => starteAbsenden(runde, true)],

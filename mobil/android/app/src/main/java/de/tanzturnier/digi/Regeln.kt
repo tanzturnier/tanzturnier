@@ -401,6 +401,29 @@ object Regeln {
     /** Tänze, deren Kreuzzahl von der Vorgabe abweicht, und was nicht zu den Punkten passt: Warnung, nur mit [Runde.kreuzzahlFest] ein Hindernis. */
     fun abweichungen(r: Runde, b: Bogen): List<Satz> =
         (if (r.istKreuze) kreuzabweichungen(r, b) else if (r.istPlaetze) geteilteLetzte(r, b) else emptyList()) + punktmaengel(r, b)
+    /** Hinweise über den Kreuzen eines Tanzes: Kreuz für ein ausgefallenes Paar, zwei Kreuze in einer Begegnung. */
+    fun kreuzhinweise(r: Runde, b: Bogen, i: Int): List<Satz> {
+        val aus = r.taenze[i].ausgefallen
+        fun an(nr: Int) = b.werte[i][r.spalte(nr)] == 1
+        // Zwei Kreuze kommen von einem Gerät mit älterem Programmstand: Der Turnierrechner nimmt so keine Bestätigung an.
+        val beide = if (r.begegnungen) heats(r, i).map { g -> g.filter { it !in aus && an(it) } }.filter { it.size > 1 } else emptyList()
+        return r.startnummern.filter { it in aus && an(it) }.map { Satz("kreuzAusgefallen", it) } + beide.map { Satz("beideKreuz", it[0], it[1]) }
+    }
+    /** Kreuze für Paare, die schon zum ersten Tanz ausgefallen sind: Danach fragt der Turnierrechner beim Absenden. */
+    fun kreuzeOhnePaar(r: Runde, b: Bogen): List<Satz> = if (!r.istKreuze) emptyList() else r.startnummern.filter { it in r.taenze[0].ausgefallen }.mapNotNull { nr ->
+        val n = b.werte.count { it[r.spalte(nr)] == 1 }
+        if (n == 0) null else if (n == 1) Satz("kreuzTanztNicht", nr) else Satz("kreuzeTanztNicht", nr, n)
+    }
+    /**
+     * Zeilen der Rückfrage nach der Warnung des Turnierrechners. true: Es geht nicht nur um die Kreuzzahl, die Überschrift bleibt allgemein.
+     * Kennt nur der Turnierrechner den Grund, beginnen seine Zeilen zu einzelnen Paaren mit „Nr.“.
+     */
+    fun absendefrage(r: Runde, b: Bogen, warnungen: List<String>): Pair<Boolean, List<Satz>> {
+        val ohnePaar = kreuzeOhnePaar(r, b)
+        val eigene = abweichungen(r, b) + ohnePaar
+        val pruefen = r.istPlaetze || ohnePaar.isNotEmpty() || punktmaengel(r, b).isNotEmpty() || (eigene.isEmpty() && warnungen.any { it.startsWith("Nr. ") })
+        return pruefen to eigene.ifEmpty { warnungen.map { Satz("roh", it) } }
+    }
     /** Mehrere Paare auf dem letzten Platz: zulässig, aber nur mit Rückfrage. */
     private fun geteilteLetzte(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
         platzStand(r, b, i).let { st -> if (st.letzte > 0) Satz("mehrereLetzte", st.n, st.letzte).bei(t) else null }

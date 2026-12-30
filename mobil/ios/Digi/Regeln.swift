@@ -456,6 +456,40 @@ enum Regeln {
     static func abweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {
         (r.istKreuze ? kreuzabweichungen(r, b) : r.istPlaetze ? geteilteLetzte(r, b) : []) + punktmaengel(r, b)
     }
+    /// Hinweise über den Kreuzen eines Tanzes: Kreuz für ein ausgefallenes Paar, zwei Kreuze in einer Begegnung.
+    static func kreuzhinweise(_ r: Runde, _ b: Bogen, _ i: Int) -> [Satz] {
+        let aus = r.taenze[i].ausgefallen
+        func an(_ nr: Int) -> Bool { b.werte[i][r.spalte(nr)] == 1 }
+        var liste: [Satz] = []
+        for nr in r.startnummern where aus.contains(nr) && an(nr) { liste.append(Satz("kreuzAusgefallen", nr)) }
+        if !r.begegnungen { return liste }
+        // Zwei Kreuze kommen von einem Gerät mit älterem Programmstand: Der Turnierrechner nimmt so keine Bestätigung an.
+        for paarung in heats(r, i) {
+            let beide = paarung.filter { !aus.contains($0) && an($0) }
+            if beide.count > 1 { liste.append(Satz("beideKreuz", beide[0], beide[1])) }
+        }
+        return liste
+    }
+    /// Kreuze für Paare, die schon zum ersten Tanz ausgefallen sind: Danach fragt der Turnierrechner beim Absenden.
+    static func kreuzeOhnePaar(_ r: Runde, _ b: Bogen) -> [Satz] {
+        if !r.istKreuze { return [] }
+        var liste: [Satz] = []
+        for nr in r.startnummern where r.taenze[0].ausgefallen.contains(nr) {
+            let s = r.spalte(nr)
+            let n = b.werte.filter { $0[s] == 1 }.count
+            if n == 1 { liste.append(Satz("kreuzTanztNicht", nr)) } else if n > 1 { liste.append(Satz("kreuzeTanztNicht", nr, n)) }
+        }
+        return liste
+    }
+    /// Zeilen der Rückfrage nach der Warnung des Turnierrechners. `pruefen`: Es geht nicht nur um die Kreuzzahl, die Überschrift bleibt allgemein.
+    /// Kennt nur der Turnierrechner den Grund, beginnen seine Zeilen zu einzelnen Paaren mit „Nr.“.
+    static func absendefrage(_ r: Runde, _ b: Bogen, _ warnungen: [String]) -> (pruefen: Bool, zeilen: [Satz]) {
+        let ohnePaar = kreuzeOhnePaar(r, b)
+        let eigene = abweichungen(r, b) + ohnePaar
+        let vomRechner = eigene.isEmpty && warnungen.contains { $0.hasPrefix("Nr. ") }
+        let pruefen = r.istPlaetze || !ohnePaar.isEmpty || !punktmaengel(r, b).isEmpty || vomRechner
+        return (pruefen, eigene.isEmpty ? warnungen.map { Satz("roh", .wort($0)) } : eigene)
+    }
     /// Mehrere Paare auf dem letzten Platz: zulässig, aber nur mit Rückfrage.
     private static func geteilteLetzte(_ r: Runde, _ b: Bogen) -> [Satz] {
         r.taenze.enumerated().compactMap { i, t -> Satz? in

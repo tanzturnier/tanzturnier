@@ -458,7 +458,7 @@ class Wertung(
                     b.lifts = emptyList()
                     b.vergissPunkte()
                 }
-                a.fehler == "warnung" -> frageAbweichung(r, Regeln.abweichungen(r, b).ifEmpty { liste(a.json["warnungen"]).map { Satz("roh", wort(it)) } })
+                a.fehler == "warnung" -> frageAbweichung(r, Regeln.absendefrage(r, b, liste(a.json["warnungen"]).map { wort(it) }))
                 else -> {
                     if (a.fehler == "tanz_bestaetigt") { b.revision = 0; b.gesendet = 0 } // der bestätigte Stand am Turnierrechner gilt, der nächste Abgleich holt ihn
                     u.frage(Rueckfrage(
@@ -754,16 +754,16 @@ class Wertung(
             ))
             return
         }
-        // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt.
-        val bestaetigt = Regeln.abweichungen(r, b).isNotEmpty()
+        // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt, ein Kreuz für ein ausgefallenes Paar nicht.
+        val bestaetigt = Regeln.abweichungen(r, b).isNotEmpty() && Regeln.kreuzeOhnePaar(r, b).isEmpty()
         if (r.unterschrift) { sendeAb(bestaetigt); return } // die Unterschrift ist die Rückfrage
         u.frage(Rueckfrage(Satz("absendenTitel"), listOf(Satz("absendenText")), listOf(
             Rueckfrage.Knopf(Satz("absenden"), Rueckfrage.Art.HAUPT) { sendeAb(bestaetigt) },
             Rueckfrage.Knopf(Satz("abbrechen"), Rueckfrage.Art.NORMAL) {},
         )))
     }
-    private fun frageAbweichung(r: Runde, liste: List<Satz>, zuPunkten: Boolean = Regeln.punktmaengel(r, bogen(r)).isEmpty()) = u.frage(Rueckfrage(
-        Satz(if (zuPunkten) "abweichungTitel" else "wertungPruefen"), (if (zuPunkten) listOf(Satz("abweichungText")) else emptyList()) + liste + Satz("absendenText"),
+    private fun frageAbweichung(r: Runde, frage: Pair<Boolean, List<Satz>>) = u.frage(Rueckfrage(
+        Satz(if (frage.first) "wertungPruefen" else "abweichungTitel"), (if (frage.first) emptyList() else listOf(Satz("abweichungText"))) + frage.second + Satz("absendenText"),
         listOf(
             // „Zurück“ unten: Dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
             Rueckfrage.Knopf(Satz("trotzdem"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) sendeAb(true) },

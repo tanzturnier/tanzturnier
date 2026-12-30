@@ -7915,6 +7915,10 @@ Chairperson’s password:</translation>
         <translation>%1: After a correction, the field no longer matches the result of the previous round. Use “Back” to go to “%2” and decide there (TSO %3)</translation>
     </message>
     <message>
+        <source>Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.</source>
+        <translation>No. %1 does not dance in this round. The mark for it does not count in the result.</translation>
+    </message>
+    <message>
         <source>Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht.</source>
         <translation>No. %1 does not dance in this round. %2 marks for it do not count in the result.</translation>
     </message>

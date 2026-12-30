@@ -2834,7 +2834,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
             for (const Rundenausfall &a : kr->ausfaelle)
                 if (const int s = spalte(f->startnummern, a.startnummer); a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && s >= 0)
                     if (const auto k = std::count_if(werte.begin(), werte.end(), [s](const std::vector<int> &z) { return z[static_cast<std::size_t>(s)] == 1; }); k > 0) {
-                        meldungen.append(QSATZ("Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht.").arg(a.startnummer).arg(k));
+                        meldungen.append(k == 1 ? QSATZ("Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.").arg(a.startnummer)
+                                                : QSATZ("Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht.").arg(a.startnummer).arg(k));
                         nichtDa = true;
                     }
         if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {

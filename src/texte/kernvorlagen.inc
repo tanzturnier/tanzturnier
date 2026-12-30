@@ -1786,6 +1786,7 @@ QT_TRANSLATE_NOOP("Kern", "Das Turnier ist schon gewertet. Eine Nachmeldung kann
 QT_TRANSLATE_NOOP("Kern", "%1, %2: Bogen an die geänderten Tänze angepasst"),
 QT_TRANSLATE_NOOP("Kern", "Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 gegen Nr. %2: nur einer bekommt das Kreuz."),
+QT_TRANSLATE_NOOP("Kern", "Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht."),
 QT_TRANSLATE_NOOP("Kern", "Kreuz für ein Paar, das nicht tanzt."),
 QT_TRANSLATE_NOOP("Kern", "Das Turnier ist abgeschlossen. Eine Nachmeldung ist nicht mehr möglich."),

@@ -408,6 +408,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             contentDescription = t("gruppenwahl")
             for (n in 0 until seiten) addView(Taste(context, s, 0.44, 1.05, 2.8).apply { text = "${n + 1}"; contentDescription = t("gruppe", n + 1); waehle(n == w.heat); setOnClickListener { w.waehleHeat(n) } })
         }, 0.5)
+        val hinweis = meldung(Satz("kreuzAusgefallen", ""), "warn")
+        immer += {
+            val x = Regeln.kreuzhinweise(r, w.bogen(r), i).joinToString("\n") { t(it) }
+            hinweis.visibility = if (x.isEmpty()) GONE else VISIBLE
+            if (hinweis.text.toString() != x) hinweis.text = x
+        }
         alle.forEachIndexed { n, gruppe ->
             if (seiten > 1 && n != w.heat) return@forEachIndexed
             if (alle.size > 1) dazu(band(t("heatVon", n + 1, alle.size), t("paare", gruppe.count { it !in aus })), if (n > 0 && seiten == 1) 0.9 else 0.5)

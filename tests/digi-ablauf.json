@@ -1204,6 +1204,34 @@
     ["soll", {"dialogzeilen": ["mehrereLetzte", "bestaetigenText"]}],
     ["knopf", "trotzdemBestaetigen"],
     ["soll", {"ansicht": "uebersicht", "fest": [2]}]
+  ]},
+  {"name": "Kreuz für ein ausgefallenes Paar: die Rückfrage nennt den Grund", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["unterschreibe", [[10, 10, 400, 200]]],
+    ["absenden"],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["soll", {"koerper": {"bestaetigt": false}}],
+    ["antwort", "absenden", 409, {"fehler": "warnung", "warnungen": ["Nr. 12 tanzt in dieser Runde nicht."]}],
+    ["soll", {"dialog": "wertungPruefen", "dialogzeilen": ["kreuzeTanztNicht", "absendenText"], "abgesendet": false}],
+    ["knopf", "trotzdem"],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["soll", {"koerper": {"bestaetigt": true}}]
+  ]},
+  {"name": "Kreuz für ein ausgefallenes Paar neben abweichender Kreuzzahl: nicht als bestätigt senden", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["unterschreibe", [[10, 10, 400, 200]]],
+    ["absenden"],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["soll", {"koerper": {"bestaetigt": false}}],
+    ["antwort", "absenden", 409, {"fehler": "warnung", "warnungen": ["Nr. 12 tanzt in dieser Runde nicht."]}],
+    ["soll", {"dialog": "wertungPruefen", "dialogzeilen": ["kreuze", "kreuzTanztNicht", "absendenText"], "abgesendet": false}],
+    ["knopf", "trotzdem"],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 13], [12]], "ausgefallen": [12], "stand": 3}, {"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [12], "stand": 3}], "bogen": {"revision": 6, "werte": [[1, 1, 0], [1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3, 3]}}]]}],
+    ["soll", {"koerper": {"bestaetigt": true}}]
   ]}
  ]
 }
