@@ -98,6 +98,17 @@ private slots:
         QVERIFY(fehltInErsterRunde(v, v.turniere[0]).empty() && !hinweis(v, "Nr."));
     }
 
+    // Vorläufig gesperrt (kern/paarsperre.h): kein Hinweis, bis die Sperre aufgehoben ist.
+    void gesperrtesPaar()
+    {
+        Veranstaltung v = ausgelost(20, 3);
+        const int nr = meldeNach(v);
+        v.starter.back().gesperrt = true;
+        QVERIFY(fehltInErsterRunde(v, v.turniere[0]).empty() && !hinweis(v, "Nr."));
+        v.starter.back().gesperrt = false;
+        QCOMPARE(fehltInErsterRunde(v, v.turniere[0]), (std::vector<int>{nr}));
+    }
+
     // Auch ein gemeldetes Paar, das erst nach der Auslosung eingecheckt wird.
     void verspaeteterCheckin()
     {

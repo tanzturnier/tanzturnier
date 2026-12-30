@@ -87,7 +87,10 @@ std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t)
         return {};
     std::vector<int> fehlen = starterfeldErsteRunde(t, true, regelnDesTurniers(v, t));
     const std::vector<int> dq = disqualifizierte(t);
-    std::erase_if(fehlen, [&](int nr) { return enthaelt(t.runden.front().startnummern, nr) || enthaelt(dq, nr); });
+    std::erase_if(fehlen, [&](int nr) {
+        const Starter *s = starterMitNummer(v, t, nr);
+        return enthaelt(t.runden.front().startnummern, nr) || enthaelt(dq, nr) || (s && s->gesperrt); // gesperrt: tanzt nicht
+    });
     return fehlen;
 }
 
