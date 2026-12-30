@@ -834,6 +834,11 @@ void Tanzmaske::eingabe(int zeile, int spalte, int x)
         if (x == 0)
             m_striche.push_back({st, spalte});
         emit wertEingegeben(st, m_tanz, spalte, x == 1 ? 1 : 0);
+        // Übernommen wird, was auf dem Papier steht; meist ist aber eine Zeile verrutscht.
+        if (const Daten d = m_daten(); x == 1 && d.r && feldDurchAusfall(*d.r, m_tanz, st)) {
+            QApplication::beep();
+            melde(tr("Nr. %1 tanzt hier nicht. Das Kreuz zählt im Ergebnis nicht.").arg(d.r->startnummern[static_cast<std::size_t>(st)]));
+        }
     } else if (was == Art::Plaetze) {
         emit wertEingegeben(st, m_tanz, spalte, x == MaskenTabelle::kLeer ? 0 : x);
         // Zettel voll und ein Platz doppelt: sofort hörbar, der Blick ist auf dem Papier.
@@ -896,6 +901,18 @@ void Tanzmaske::uebernimm(bool trotzdem)
             if (k != soll && !(trotzdem && m_gemeldet)) {
                 m_gemeldet = true;
                 halt(tr("⚠ Noch nicht übernommen: %1 Kreuze statt %2.").arg(k).arg(soll) + dennoch);
+                return;
+            }
+            // Die Zahl stimmt, aber ein Kreuz steht bei einem Paar, das gar nicht angetreten ist. Fällt ein Paar erst später aus,
+            // hat der Wertungsrichter richtig gekreuzt.
+            QStringList nichtDa;
+            for (const Rundenausfall &a : r.ausfaelle)
+                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                    if (a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && r.startnummern[s] == a.startnummer && r.wertungen[static_cast<std::size_t>(m_tanz)][s][static_cast<std::size_t>(sp)])
+                        nichtDa << QString::number(a.startnummer);
+            if (!nichtDa.isEmpty() && !(trotzdem && m_gemeldet)) {
+                m_gemeldet = true;
+                halt(tr("⚠ Noch nicht übernommen: Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.").arg(nichtDa.join(QStringLiteral(", "))) + dennoch);
                 return;
             }
             const int tanz = m_tanz;
