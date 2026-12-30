@@ -2,6 +2,7 @@
 
 #include "tabellenaufbau.h"
 #include "digiseite.h"
+#include "app/expertenmodus.h"
 #include "app/liveexport.h"
 
 #include "anzeigenamen.h"
@@ -695,6 +696,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_entsperren = m_sonderMenue->addAction(tr("Sperre aufheben …"));
     m_entsperren->setObjectName(QStringLiteral("starterEntsperren"));
     connect(m_sperren, &QAction::triggered, this, [this] { sperreDialog(false); });
+    connect(&Expertenmodus::instanz(), &Expertenmodus::geaendert, this, [this] { aktualisiere(); });
     connect(m_entsperren, &QAction::triggered, this, [this] { sperreDialog(true); });
     m_sonderMenue->addSeparator();
     m_sonderMenue->addAction(m_storno);
@@ -2691,7 +2693,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_nachmeldenSonder->setVisible(ermittlung && t->ablauf.runde == 0);
     m_nachmeldenSonder->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
     const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
-    m_sperren->setVisible(!std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
+    m_sperren->setVisible(expertenmodus() && !std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0); // erst ab der zweiten Runde, nicht bei absoluter Wertung
     m_ausfallPaar->setVisible(wertung);

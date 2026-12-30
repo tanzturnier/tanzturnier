@@ -5,6 +5,7 @@
 #include "ablaufseite.h"
 #include "demo.h"
 #include "druckoptionen.h"
+#include "expertenmodus.h"
 #include "druck/druck.h"
 #include "hauptfenster.h"
 #include "kern/auslosung.h"
@@ -17,6 +18,7 @@
 #include "turnierfenster.h"
 #include "zettelleiste.h"
 
+#include <QSettings>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialog>
@@ -711,6 +713,21 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         // Vorläufige Sperre: ohne Zustimmung bleibt alles; gesperrt tritt das Paar nicht an, danach ist alles wie vorher.
         const auto losung = runde(1).auslosung.gruppen;
         const auto kreuze = runde(0).wertungen;
+        // Ohne Expertenmodus kein Sperren; ein gesperrtes Paar lässt sich trotzdem freigeben.
+        const auto aktion = [&](const char *name) { return a->findChild<QAction *>(QLatin1String(name)); };
+        const bool anfangsAus = !expertenmodus() && !aktion("starterSperren")->isVisible();
+        setzeExpertenmodus(true);
+        const bool an = aktion("starterSperren")->isVisible()
+                        && QSettings().value(QStringLiteral("expertenmodus")).toBool(); // neu gelesen, wie nach einem Neustart
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &) {});
+        a->sperreDialog(false, nr);
+        setzeExpertenmodus(false);
+        const bool frei = !aktion("starterSperren")->isVisible() && aktion("starterEntsperren")->isVisible();
+        a->sperreDialog(true, nr);
+        pruefe(anfangsAus && an && frei && !starterMitNummer(f.veranstaltung(), t, nr)->gesperrt && !aktion("starterEntsperren")->isVisible()
+                   && runde(1).auslosung.gruppen == losung,
+               QStringLiteral("Expertenmodus: Sperren nur mit ihm, „Sperre aufheben …“ immer"));
         QString gefragt;
         a->setzeRueckfrage([&](const QString &, const QString &q) { gefragt = q; return false; });
         a->sperreDialog(false, nr);

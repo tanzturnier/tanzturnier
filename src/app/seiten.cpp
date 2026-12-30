@@ -1,4 +1,5 @@
 #include "seiten.h"
+#include "app/expertenmodus.h"
 #include "app/paarsperre.h"
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
@@ -2327,6 +2328,7 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     connect(plus, &QPushButton::clicked, this, &StartlisteSeite::fuegeHinzu);
     connect(minus, &QPushButton::clicked, this, &StartlisteSeite::entferne);
     connect(m_tabelle, &QTableWidget::currentCellChanged, this, &StartlisteSeite::zeigeSperrknopf);
+    connect(&Expertenmodus::instanz(), &Expertenmodus::geaendert, this, [this] { zeigeSperrknopf(); });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
         const QTableWidgetItem *nr = m_tabelle->item(m_tabelle->currentRow(), 0);
         if (nr && schalteSperre(this, m_k, nr->data(Qt::UserRole).toInt()))
@@ -2351,8 +2353,11 @@ void StartlisteSeite::zeigeSperrknopf()
 {
     const QTableWidgetItem *nr = m_tabelle->item(m_tabelle->currentRow(), 0);
     const Starter *s = nr ? findeStarter(*m_k.v, nr->data(Qt::UserRole).toInt()) : nullptr;
-    m_sperren->setEnabled(s != nullptr);
-    m_sperren->setText(s && s->gesperrt ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
+    // Ohne Expertenmodus nur das Aufheben; sichtbar, sobald irgendein Starter gesperrt ist.
+    const bool sperren = expertenmodus();
+    m_sperren->setVisible(sperren || std::any_of(m_k.v->starter.begin(), m_k.v->starter.end(), [](const Starter &x) { return x.gesperrt; }));
+    m_sperren->setEnabled(s && (sperren || s->gesperrt));
+    m_sperren->setText((s ? s->gesperrt : !sperren) ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
 }
 
 void StartlisteSeite::zeileFuellen(int z, const Meldung &m)

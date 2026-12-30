@@ -1,3 +1,4 @@
+#include "app/expertenmodus.h"
 #include "app/paarsperre.h"
 
 #include "app/systemmeldung.h"
@@ -25,6 +26,8 @@ bool stehtInRunde(const Turnier &t, int starterId)
 
 QString herausnehmenText(const Kontext &k)
 {
+    if (!expertenmodus()) // sonst gäbe es den genannten Knopf nicht
+        return sicherungVorErsetzenText(k);
     return sicherungVorErsetzenText(k) + QStringLiteral("\n\n")
            + tr("Soll der Starter nur vorübergehend verschwinden, bitte stattdessen „Vorläufig sperren …“ benutzen: Dann bleiben alle Wertungen erhalten.");
 }
