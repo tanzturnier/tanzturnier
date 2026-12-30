@@ -591,7 +591,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             return tr("Der Block steht nicht mehr im Zeitplan.");
         if (p->art != Positionsart::FreierBlock)
             if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
-                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.").arg(bei);
+                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei);
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
         if (!zurueck)
             if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
