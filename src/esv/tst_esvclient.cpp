@@ -1022,6 +1022,11 @@ private slots:
         t.turnierart = "Standard";
         QString grund;
         QCOMPARE(esvRanglisteZumTurnier(t, regeln), QStringLiteral("Hgr-Std"));
+        for (const auto &[name, liste] : {std::pair("Hgr. II", "HgrII-Std"), std::pair("Senioren III", "SenIII-Std"), std::pair("Jugend", "Jug-Std"), std::pair("Masterclass I", "MCI-Std")}) {
+            t.startgruppe = name;
+            QCOMPARE(esvRanglisteZumTurnier(t, regeln), QLatin1String(liste));
+        }
+        t.startgruppe = "Hauptgruppe";
         t.esvRanglistenId = "Hgr-RS-Std"; // was die ESV nennt, geht vor
         QCOMPARE(esvRanglisteZumTurnier(t, regeln), QStringLiteral("Hgr-RS-Std"));
         t.wdsfNummer = "4711"; // zugleich WDSF: beim RLT keine Sterne

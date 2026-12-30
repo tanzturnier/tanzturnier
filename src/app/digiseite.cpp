@@ -821,7 +821,10 @@ QStringList DigiSeite::leereAkkus() const
         const QJsonObject w = x.toObject();
         if (t && w["angemeldet"].toBool() && w["akku"].isDouble() && akkuFastLeer(w["akku"].toInt(), w["laedt"].toBool())
             && std::find(t->wertungsrichterIds.begin(), t->wertungsrichterIds.end(), w["id"].toInt()) != t->wertungsrichterIds.end())
-            namen << tr("%1 %2 (%3 %)").arg(w["kennung"].toString(), w["name"].toString()).arg(w["akku"].toInt());
+        {
+            const int stand = w["akku"].toInt();
+            namen << tr("%1 %2 (%3 %)").arg(w["kennung"].toString(), w["name"].toString()).arg(stand);
+        }
     }
     return namen;
 }

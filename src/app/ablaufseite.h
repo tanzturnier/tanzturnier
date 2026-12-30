@@ -566,7 +566,7 @@ private:
     // Rundenermittlung
     QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText;
     QSpinBox *m_vorgabe, *m_gruppen;
-    QComboBox *m_losart; // nur WDSF-Turniere
+    QComboBox *m_losart; // Turniere von WDSF und DTV: auch feste Gruppen
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;

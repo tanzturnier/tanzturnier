@@ -2326,14 +2326,6 @@
      },
      "x-seit": "Format 2"
     },
-    "digitalAbgegeben": {
-     "type": "array",
-     "items": {
-      "type": "integer"
-     },
-     "description": "IDs der Wertungsrichter, die ihren Bogen am Gerät unterschrieben und abgegeben haben. Bei DTV-Turnieren ist die Wertung damit gesperrt",
-     "x-seit": "2026-12-30"
-    },
     "erfassteZettel": {
      "type": "array",
      "description": "Wertungsrichter mit vollständigem Zettel",
@@ -2986,6 +2978,14 @@
       "maxItems": 3
      },
      "x-seit": "2026-12-25"
+    },
+    "digitalAbgegeben": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "IDs der Wertungsrichter, die ihren Bogen am Gerät unterschrieben und abgegeben haben. Bei DTV-Turnieren ist die Wertung damit gesperrt",
+     "x-seit": "2026-12-30"
     },
     "erfassteZettel": {
      "type": "array",

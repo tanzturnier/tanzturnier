@@ -1124,8 +1124,9 @@ private slots:
         QCOMPARE(losartDesTurniers(t), Losart::AlleTaenzeGleich);
         t.losart = Losart::FesteGruppen;
         QCOMPARE(losartDesTurniers(t), Losart::FesteGruppen);
-        t.zulassung = "TAF";
+        t.verband = "TAF";
         QCOMPARE(losartDesTurniers(t), Losart::JeTanz);
+        t.verband.clear();
         t.zulassung = "WDSF Open";
         QCOMPARE(losartDesTurniers(t), Losart::FesteGruppen);
         // Von Hand eingegeben oder angepasst: ebenfalls aufsteigend, die Einteilung bleibt.
@@ -1143,9 +1144,9 @@ private slots:
         r.beendet = "2026-12-26T12:00:00";
         QVERIFY(!wertungGesperrt(t, r, 1)); // DTV, Papier: Korrektur mit Vermerk
         // DTV-Zertifizierung 2014, 4.8: Was am Gerät abgegeben ist, bleibt zu, bis der Zettel wieder offen ist.
-        r.digitalAbgegeben = {2};
         setzeZettelErfasst(r, 1, true);
         setzeZettelErfasst(r, 2, true);
+        r.digitalAbgegeben = {2};
         QVERIFY(!wertungGesperrt(t, r, 1) && wertungGesperrt(t, r, 2) && wertungGesperrt(t, r, 0)); // 0 = irgendeiner
         setzeZettelErfasst(r, 2, false);
         setzeZettelErfasst(r, 2, true); // jetzt von Hand

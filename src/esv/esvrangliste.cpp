@@ -3,6 +3,7 @@
 #include "esv/esvimport.h"
 #include "esv/zuordnung.h"
 #include "kern/ablauf.h"
+#include "kern/doppelstart.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/satz.h"
@@ -36,7 +37,10 @@ QString esvRanglisteZumTurnier(const Turnier &t, const Regelwerk &regeln, QStrin
         return nein(L::tr("Dieses Ranglistenturnier ist zugleich ein Turnier der WDSF: Dafür sieht die TSO keine Sterne vor (F I 4.4.4.1)."));
     if (!t.esvRanglistenId.empty())
         return QString::fromStdString(t.esvRanglistenId);
-    const QString gruppe = esv::startgruppe(t.startgruppe);
+    QString gruppe = esv::startgruppe(startgruppeKurz(t.startgruppe));
+    for (const char *k : {"U21", "MCI", "MCII", "G55", "Ls66"}) // ausgeschrieben, wie der Import sie einträgt
+        if (gruppe.isEmpty() && esvStartgruppeLang(QLatin1String(k)) == QString::fromStdString(t.startgruppe))
+            gruppe = QLatin1String(k);
     const QString art = t.turnierart == "Standard" ? QStringLiteral("Std") : t.turnierart == "Latein" ? QStringLiteral("Lat") : QString();
     if (gruppe.isEmpty() || art.isEmpty() || esvWettbewerbsartSchluessel(t) != QLatin1String("Einzel"))
         return nein(L::tr("Zu diesem Turnier nennt die ESV keine Rangliste."));

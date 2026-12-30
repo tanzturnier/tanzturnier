@@ -299,11 +299,12 @@ def tippe_kreuz(context, begruendung):
     context.vorher = runde(context)["wertungen"]
     context.programm.tu("antworten", vorgabe=True, kennwoerter=begruendung)
     context.programm.tu("tippe", turnier=0, runde=0, tanz=0, zeile=0, wr=0)
+    context.gefragt = list(context.programm.fragen)
 
 
 @then("das Programm verlangt eine neue Unterschrift des Wertungsrichters")
 def s(context):
-    assert any("neuen Unterschrift" in f and "Korrektur …" in f for f in context.programm.fragen), context.programm.fragen
+    assert any("neuen Unterschrift" in f and "Korrektur …" in f for f in context.gefragt), context.gefragt
 
 
 @when("der Auswerter mit der Begründung „{grund}“ ein Kreuz von Wertungsrichter A ändert")

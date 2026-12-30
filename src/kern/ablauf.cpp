@@ -2752,7 +2752,7 @@ bool wertungGesperrt(const Turnier &t, const Runde &r, int wrId)
         return std::any_of(r.digitalAbgegeben.begin(), r.digitalAbgegeben.end(), [&](int id) {
             return (wrId == 0 || id == wrId) && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end();
         });
-    if (verband != Verband::WDSF)
+    if (verband == Verband::TAF)
         return false;
     return !r.beendet.empty()
            || (r.eingabe == Eingabeweg::Digital
