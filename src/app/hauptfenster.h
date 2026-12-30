@@ -239,6 +239,8 @@ public:
     // Hauptrechner: Turnier eines Sperrinhabers (Turnierseite/Startliste am
     // Arbeitsplatz) übernehmen, speichern und verteilen.
     bool uebernehmeTurnier(const Turnier &t, const QString &von);
+    // Hauptrechner: geht mit der nächsten Speicherung in die Datei, ist für sich keine Änderung der Veranstaltung.
+    void setzeNetzstand(const Netzstand &n) { m_veranstaltung.netz = n; }
     // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter (kommt vor seinem Turnier).
     void uebernehmeStarter(const Starter &s);
     // Arbeitsplatz: noch nicht übertragener Stand von vor einem Absturz oder Adresswechsel.

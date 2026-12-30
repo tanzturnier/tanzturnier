@@ -265,6 +265,30 @@ void maskenTest(Hauptfenster &f, const QString &bildPfad, const std::function<vo
     pruefe(tf->minimumSizeHint().height() <= 760, QStringLiteral("Eingabemasken: passt auf ein Notebook (Mindesthöhe %1)").arg(tf->minimumSizeHint().height()));
     tf->close();
 
+    // --- Kreuz für ein nicht angetretenes Paar ----------------------------------
+    a = oeffne();
+    stelle(a, Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+    a->weiter();
+    m = a->tanzmaske();
+    Rundenausfall fehlt;
+    fehlt.startnummer = 101;
+    a->trageAusfallEin(fehlt);
+    m->nimmFokus();
+    warte();
+    for (int p = soll - 1; p >= 0; --p) { // 101 zuletzt
+        m->schnelleingabe()->setText(QString::number(101 + p));
+        m->schnelleingabe()->setFocus();
+        eingabe(tf);
+    }
+    const bool sofort = wert(0, 0, 0) == 1 && m->stand()->text().contains(QStringLiteral("101")) && m->stand()->objectName() == QStringLiteral("warnung");
+    warte();
+    eingabe(tf);
+    const bool angehalten = zustand(0, 0) == Zettelzustand::Offen && m->stand()->text().contains(QStringLiteral("101"));
+    eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+    pruefe(sofort && angehalten && zustand(0, 0) == Zettelzustand::Fertig && wert(0, 0, 0) == 1,
+           QStringLiteral("Eingabemasken: Kreuz für ein nicht angetretenes Paar wird gemeldet, hält den Zettel an und bleibt nach Strg+Eingabe stehen (%1/%2)").arg(sofort).arg(angehalten));
+    tf->close();
+
     // --- Kreuzsummen je Wertungsrichter ----------------------------------------
     a = oeffne();
     stelle(a, Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);

@@ -88,6 +88,10 @@ public:
     enum class Freigabe { Erlaubt, Verweigert, Offen };
     using Freigabepruefung = std::function<Freigabe(const QString &rechner, const QString &name)>;
     void setzeFreigabepruefung(Freigabepruefung f) { m_freigabe = std::move(f); }
+    // Unmittelbar bevor ein freier Bereich an einen Arbeitsplatz geht: noch nicht verteilte
+    // Änderungen des Hauptrechners senden. Der Arbeitsplatz hat sie dann vor der Antwort.
+    using VorErteilung = std::function<void(const QString &bereich, const QString &rechner)>;
+    void setzeVorErteilung(VorErteilung f) { m_vorErteilung = std::move(f); }
     // Die Turnierleitung hat entschieden: wartende Anfragen des Rechners beantworten.
     void freigabeEntschieden(const QString &rechner);
     // Stufe 2b: Kopf-Sperren ohne Herzschlag seit Zeiten::sperreVerfaelltAbMs
@@ -154,6 +158,7 @@ private:
     bool m_annahme = true;
     std::function<QString(Auftrag &)> m_pruefung;
     Freigabepruefung m_freigabe;
+    VorErteilung m_vorErteilung;
     std::function<QByteArray()> m_diagnose;
     QWebSocketServer m_server;
     QHash<QWebSocket *, Sitzung> m_sitzungen;

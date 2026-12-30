@@ -1286,13 +1286,36 @@ private slots:
         QVERIFY(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["begegnungen"].toBool());
         const QJsonArray falsch = matrix({{1, 1, 1, 0, 0, 0}, {1, 0, 1, 0, 1, 0}}), richtig = matrix({{1, 0, 1, 0, 0, 1}, {1, 0, 1, 0, 1, 0}});
         // Bestätigt gilt der falsche Tanz nicht, sonst ließe er sich nicht mehr berichtigen.
-        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", falsch}, {"fest", QJsonArray{4, 4}}}, a).status, 200);
+        const Http entwurf = sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", falsch}, {"fest", QJsonArray{4, 4}}}, a);
+        QCOMPARE(entwurf.status, 200);
+        QVERIFY(entwurf.json["meldungen"].toArray()[0].toString().contains("Nr. 11 gegen Nr. 12")); // mit Grund
         QCOMPARE(m_server.digi().bogen(7, 0, 1)->fest.front(), 0);
         const Http h = sende("POST", pfad + "/absenden", {{"revision", 2}, {"werte", falsch}, {"bestaetigt", true}}, a);
         QCOMPARE(h.status, 422);
         QCOMPARE(h.json["meldungen"].toArray().size(), 1);
         QVERIFY(h.json["meldungen"].toArray()[0].toString().contains("Nr. 11 gegen Nr. 12"));
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 3}, {"werte", richtig}}, a).status, 200);
+    }
+
+    // Ein Kreuz für ein Paar, das gar nicht angetreten ist, fällt beim Absenden auf und zählt erst nach Bestätigung als abgegeben.
+    void kreuzFuerNichtAngetretenes()
+    {
+        Veranstaltung v = erfunden();
+        const int soll = v.turniere[0].runden[0].zuQualifizieren;
+        QCOMPARE(soll, 3);
+        Rundenausfall x;
+        x.startnummer = 12;
+        v.turniere[0].runden[0].ausfaelle = {x};
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(v);
+        m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
+        const QString a = anmelden(1, "gA"), pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde + "/absenden";
+        const QJsonArray mit = matrix({{1, 1, 1, 0, 0, 0}, {1, 0, 1, 0, 1, 0}});
+        const Http h = sende("POST", pfad, {{"revision", 1}, {"werte", mit}}, a);
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("warnung"));
+        QVERIFY(h.json["warnungen"].toArray()[0].toString().contains("12"));
+        QCOMPARE(sende("POST", pfad, {{"revision", 2}, {"werte", mit}, {"bestaetigt", true}}, a).status, 200);
     }
 
     // Ein Tanz fällt weg: Die Kreuze der übrigen Tänze bleiben, zu bestätigen ist neu.

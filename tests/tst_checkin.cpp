@@ -172,6 +172,28 @@ private slots:
         QCOMPARE(t.front().startnummern.size(), size_t(v.startnummernModus == StartnummernModus::JeTurnier ? 2 : 1));
     }
 
+    // Wie am Self-Service-Terminal: Vorname, beide Nachnamen, Umlautvarianten; dazu der Verein.
+    void schnellsucheNachWoertern()
+    {
+        Veranstaltung v = veranstaltung();
+        v.starter[1].partner = {"Jonas", "Keller-Müller", "", ""};
+        v.starter[1].partnerin = {"Zoé", "Hartmann", "", ""};
+        v.starter[0].verein.name = "TC Hartmannsdorf";
+        const auto ids = [&](const std::string &e) {
+            std::vector<int> r;
+            for (const auto &t : sucheZumCheckin(v, {"2026-12-19", -1}, e))
+                r.push_back(t.starterId);
+            return r;
+        };
+        for (const char *e : {"Jonas", "Keller Hartmann", "hartmann keller", "Muller", "Mueller", "MÜLLER", "zoe hart", "Keller-Müller"})
+            QCOMPARE(ids(e), (std::vector<int>{2}));
+        QCOMPARE(ids("hartmannsd"), (std::vector<int>{1}));
+        QCOMPARE(ids("Hartmann"), (std::vector<int>{2, 1})); // der Name vor dem Verein
+        QVERIFY(ids("onas").empty());                         // Vorname nur am Anfang
+        QVERIFY(ids("Keller Nirgends").empty());
+        QVERIFY(ids("-").empty());
+    }
+
     // Nr. 5 als Solist und als Paar: beide gefunden, Paar zuerst, unabhängig von der Listenfolge.
     void schnellsucheNummerZweimal()
     {

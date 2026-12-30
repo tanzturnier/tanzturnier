@@ -1937,6 +1937,16 @@ QJsonObject nachJson(const Veranstaltung &v)
     }
     if (v.esv != EsvStand{}) // additiv 2026-12-26
         o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
+    if (v.netz != Netzstand{}) { // Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll
+        QJsonObject staende;
+        for (const auto &[turnier, rechner] : v.netz.staende) {
+            QJsonObject r;
+            for (const auto &[kennung, summe] : rechner)
+                r[q(kennung)] = q(summe);
+            staende[QString::number(turnier)] = r;
+        }
+        o["netz"] = QJsonObject{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
+    }
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
     if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
@@ -2047,6 +2057,15 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
     if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
         v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
+    if (const auto n = o["netz"].toObject(); !n.isEmpty()) { // fehlt: nie bereitgestellt oder älterer Programmstand
+        v.netz.amtszeit = n["amtszeit"].toString().toULongLong();
+        const auto staende = n["staende"].toObject();
+        for (auto t = staende.begin(); t != staende.end(); ++t) {
+            const auto rechner = t.value().toObject();
+            for (auto r = rechner.begin(); r != rechner.end(); ++r)
+                v.netz.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
+        }
+    }
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();
         v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
