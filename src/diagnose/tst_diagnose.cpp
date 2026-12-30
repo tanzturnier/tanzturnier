@@ -296,6 +296,7 @@ private slots:
         QTest::newRow("geordnet") << QString() << QByteArray();
         QTest::newRow("absturz") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("abort") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
+        QTest::newRow("startabbruch") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("weg") << QStringLiteral("beendet") << QByteArray();
 #ifdef Q_OS_WIN
         QTest::newRow("sofort") << QStringLiteral("beendet") << QByteArray();

@@ -1,5 +1,5 @@
 // Testprogramm für den Wächter: führt den Flugschreiber wie Tanzturnier und endet auf die gewünschte Art.
-//   absturzprobe geordnet|absturz|abort|speicher|weg|haenger|term
+//   absturzprobe geordnet|absturz|abort|startabbruch|speicher|weg|haenger|term
 #include "diagnose/bericht.h"
 #include "diagnose/flugschreiber.h"
 #include "diagnose/waechter.h"
@@ -10,6 +10,7 @@
 
 #include <csignal>
 #include <cstdlib>
+#include <optional>
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
@@ -37,8 +38,12 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i)
         if (qstrcmp(argv[i], tz::Bewacht::kSchalter) == 0)
             return tz::waechterProzess(argc, argv, QStringLiteral("99.1"));
+    std::optional<tz::Startwache> startwache(std::in_place, QStringLiteral("99.1"));
     QCoreApplication app(argc, argv);
     const QString art = app.arguments().value(1);
+    if (art == QLatin1String("startabbruch"))
+        qFatal("Probe: startabbruch");
+    startwache.reset();
     if (!tz::Flugschreiber::starte(tz::Flugschreiber::standardBasis(), QStringLiteral("99.1")))
         return 9;
     {

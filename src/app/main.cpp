@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -140,10 +141,13 @@ int main(int argc, char *argv[])
     if (umgeleitet(STD_ERROR_HANDLE) && qEnvironmentVariableIsEmpty("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
 #endif
-    QApplication app(argc, argv);
+    // Vor QApplication: Die Startwache braucht die Namen für den Ordner der Berichte.
     QApplication::setOrganizationName(QStringLiteral("Tanzturnier"));
     QApplication::setApplicationName(QStringLiteral("Tanzturnier"));
     QApplication::setApplicationVersion(QStringLiteral(TANZTURNIER_VERSION));
+    std::optional<tz::Startwache> startwache(std::in_place, QStringLiteral(TANZTURNIER_VERSION));
+    QApplication app(argc, argv);
+    startwache.reset();
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/branding/tanzturnier-logo.png")));
     // Schrift der Videoeinblendungen, auf jedem System dieselbe (assets/schrift/README.md).
     for (const char *datei : {":/schrift/Inter-Regular.otf", ":/schrift/Inter-Bold.otf"})
