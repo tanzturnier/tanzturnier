@@ -721,7 +721,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     bewegung->setToolTip(tr("Einblendungen bewegt ein- und ausblenden. Ausschalten, wenn der Rechner ruckelt."));
     bewegung->setChecked(m_gestaltung.bewegung);
     hgZeile->addWidget(bewegung);
-    hgZeile->addStretch(1);
+    hgZeile->addStretch();
     // Farben und Logo der Veranstaltung.
     auto *farbZeile = new Umbruchzeile;
     auto farbknopf = [this, farbZeile](const QString &text, QColor Videogestaltung::*feld) {
@@ -763,7 +763,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         merkeFarben();
     });
     farbZeile->addWidget(vorgabe);
-    farbZeile->addStretch(1);
+    farbZeile->addStretch();
     // Vorlage: eigene Gestaltung der Einblendungen, gehört zur Veranstaltung.
     auto *vorlagenZeile = new Umbruchzeile;
     auto *vorlagenText = new QLabel(tr("V&orlage:"));
@@ -788,7 +788,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     vorlagenZeile->addWidget(m_vorlagenwahl);
     vorlagenZeile->addWidget(vorlagenEditor);
     vorlagenZeile->addWidget(vorlagenLaden);
-    vorlagenZeile->addStretch(1);
+    vorlagenZeile->addStretch();
     hgSpalte->addLayout(vorlagenZeile);
     auto *grundZeile = new Umbruchzeile;
     auto *grundText = new QLabel(tr("Hintergrund der Vorlage:"));
@@ -823,7 +823,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     grundZeile->addWidget(grundText);
     grundZeile->addWidget(m_grundwahl);
     grundZeile->addWidget(m_videowahl);
-    grundZeile->addStretch(1);
+    grundZeile->addStretch();
     hgSpalte->addLayout(grundZeile);
     auto *turnierZeile = new Umbruchzeile;
     auto *turnierText = new QLabel(tr("Nur dieses Turnier:"));
@@ -841,7 +841,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     turnierZeile->addWidget(turnierText);
     turnierZeile->addWidget(m_turniervorlage);
     turnierZeile->addWidget(m_vorschlag);
-    turnierZeile->addStretch(1);
+    turnierZeile->addStretch();
     hgSpalte->addLayout(turnierZeile);
     m_nurHier = new QLabel(nurHierText());
     m_nurHier->setObjectName(QStringLiteral("warnung"));
@@ -874,7 +874,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_autoSek->setAccessibleName(tr("Sekunden bis zum Ausblenden"));
     autoZeile->addWidget(m_autoAn);
     autoZeile->addWidget(m_autoSek);
-    autoZeile->addStretch(1);
+    autoZeile->addStretch();
     hgSpalte->addLayout(autoZeile);
     auto *blaetterZeile = new Umbruchzeile;
     auto *blaetterText = new QLabel(tr("Seiten von selbst &weiterblättern:"));
@@ -893,14 +893,14 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     blaetterZeile->addWidget(blaetterText);
     blaetterZeile->addWidget(m_blaetternWahl);
     blaetterZeile->addWidget(m_blaetterSek);
-    blaetterZeile->addStretch(1);
+    blaetterZeile->addStretch();
     hgSpalte->addLayout(blaetterZeile);
     auto *weitere = new Umbruchzeile;
     weitere->addWidget(m_aufdeckAn);
     weitere->addWidget(m_aufdeckSek);
     weitere->addSpacing(16);
     weitere->addWidget(linien);
-    weitere->addStretch(1);
+    weitere->addStretch();
     hgSpalte->addLayout(weitere);
     hgSpalte->addStretch(1);
 
@@ -2650,7 +2650,7 @@ void VideoSteuerung::oeffneVorlageneditor(const QString &kennung)
     // Gerade vom Assistenten übernommen: Die Vorlage bleibt auch ohne Änderung im Editor.
     if (auto *k = kennung.isEmpty() ? nullptr : d->findChild<QDialogButtonBox *>())
         k->button(QDialogButtonBox::Cancel)->setText(tr("Ohne Änderung schließen"));
-    if (auto *spalte = speichereVorlagen ? nullptr : qobject_cast<QBoxLayout *>(d->layout())) {
+    if (auto *spalte = speichereVorlagen ? nullptr : qobject_cast<QBoxLayout *>(d->QWidget::layout())) {
         auto *warnung = new QLabel(nurHierText(), d);
         warnung->setObjectName(QStringLiteral("warnung"));
         warnung->setWordWrap(true);

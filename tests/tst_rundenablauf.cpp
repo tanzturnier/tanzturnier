@@ -1203,7 +1203,9 @@ private slots:
         const Auslosung vier = x.auslosung.gruppen;
         QCOMPARE(lasseTanzWeg(t, 0, "Samba", "Kim"), std::string());
         QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
+        x.ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, {}, {}}); // Nr. 3 steht in keiner Gruppe
         QVERIFY(hatAuslosung(x) && auslosungPasst(t, x));
+        x.ausfaelle.clear();
         QCOMPARE(x.auslosung.gruppen[0], vier[0]);
         QCOMPARE(x.auslosung.gruppen[1], vier[2]);
         QCOMPARE(x.auslosung.gruppen[3], vier[3]);
