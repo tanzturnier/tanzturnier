@@ -119,6 +119,12 @@ Voraussetzungen:
 
 Geprüft: `tst_netzbetrieb`, `tst_netzverbindung`, `tst_updatespiegel`; dazu am 2026-12-26 der ganze Ablauf mit zwei Programmen auf einem Linux-Rechner, dabei war nur der Tausch der Programmdateien nachgestellt. **Noch nicht** geprüft: Windows, macOS, mehrere echte Rechner.
 
+## Was sich mit der Version ändert
+
+- Alle Rechner einer Veranstaltung brauchen dieselbe Version (Netzprotokoll 5). Sonst lehnt der Hauptrechner die Verbindung ab und nennt beide Versionen.
+- Enthält eine Veranstaltung ein Duell-Finale oder ein gesperrtes Paar, speichert das Programm sie im Dateiformat 6. Ältere Versionen öffnen sie dann nicht mehr. Vor dem Update eine Kopie aufheben, wenn ein Rückweg möglich sein soll.
+- In schon abgeschlossenen Turnieren verliert ein Paar, das von Anfang an nicht angetreten ist, seinen Platz. Die übrigen haben dann ein geschlagenes Paar weniger, ihre Plätze bleiben gleich.
+
 ## Im lokalen Netz teilen
 
 Damit auf einer Veranstaltung nicht jeder Rechner dieselben Pakete aus dem Internet holt, gibt jeder Rechner weiter, was er hat (ADR-33). Einen festen Server gibt es nicht. Abschaltbar unter „Hilfe → Updates im lokalen Netz teilen“: Dann verteilt der Rechner nichts und holt auch nichts bei anderen.

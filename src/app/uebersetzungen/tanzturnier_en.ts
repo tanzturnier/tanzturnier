@@ -8014,6 +8014,14 @@ Chairperson’s password:</translation>
         <source>Diese Liste nennt gesperrte Paare (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.</source>
         <translation>This list names hidden couples (No. %1). Do not post or hand it out; the web page export shows the lists without them.</translation>
     </message>
+    <message>
+        <source>Zugeloste Partner</source>
+        <translation>Drawn partners</translation>
+    </message>
+    <message>
+        <source>%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4</source>
+        <translation>%1: digital sheet of %2 opened for correction (%3). Reason: %4</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10436,10 +10444,6 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>with No. %1 %2</translation>
     </message>
     <message>
-        <source>mit Nr. %1</source>
-        <translation>with No. %1</translation>
-    </message>
-    <message>
         <source>Paarungen</source>
         <translation>Pairings</translation>
     </message>
@@ -10454,6 +10458,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Freilos: %1</source>
         <translation>Bye: %1</translation>
+    </message>
+    <message>
+        <source>Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen angleichen, sonst die Wertung von Hand übertragen.</source>
+        <translation>The input belongs to “%1”; this entry is now “%2” here. If it is the same entrant, please correct the name first, otherwise transfer the marks by hand.</translation>
     </message>
 </context>
 <context>
@@ -13474,6 +13482,10 @@ Really change?</translation>
         <source>Als anwesend eingecheckt, aber in keiner Runde: Nr. %1. Im Turnierbericht und in der Meldung an den Verband gilt das als „fehlt entschuldigt“. Stimmt das nicht, bitte erst die Anwesenheit ändern.</source>
         <translation>Checked in as present, but not in any round: No. %1. In the competition report and in the report to the federation this counts as “absent, excused”. If that is wrong, please change the attendance first.</translation>
     </message>
+    <message>
+        <source>Hat das Paar die Fläche nicht betreten, bitte „nicht angetreten“ wählen: Dann zählt es nicht zum Feld. Sonst bekommt es die schlechteste Wertung.</source>
+        <translation>If the couple did not enter the floor, please choose “did not start”: it then does not count towards the field. Otherwise it is given the worst mark.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -15541,6 +15553,10 @@ The file is added next to it as a separate event marked “(imported)”. The ex
         <source>%1 (gesperrt)</source>
         <translation>%1 (hidden)</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;%1 Treffer.&lt;/b&gt;&lt;br&gt;Bitte mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.</source>
+        <translation>&lt;b&gt;%1 results.&lt;/b&gt;&lt;br&gt;Please choose with the arrow keys and open with Enter.</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinPlatz</name>
@@ -16840,6 +16856,30 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Noch nicht alle Plätze eingegeben.</source>
         <translation>Not all places entered yet.</translation>
+    </message>
+    <message>
+        <source>Korrigieren …</source>
+        <translation>Correct …</translation>
+    </message>
+    <message>
+        <source>Die Runde ist beendet: Plätze lassen sich erst nach dieser Freigabe ändern.</source>
+        <translation>The round is finished: places can only be changed after this has been unlocked.</translation>
+    </message>
+    <message>
+        <source>Runde korrigieren</source>
+        <translation>Correct round</translation>
+    </message>
+    <message>
+        <source>Diese Runde ist beendet. Jede Änderung wird als Korrektur im Turnierbericht vermerkt.
+
+Zum Ändern freigeben?</source>
+        <translation>This round is finished. Every change is recorded as a correction in the competition report.
+
+Unlock for changes?</translation>
+    </message>
+    <message>
+        <source>Die Runde ist beendet. Ändern erst über „Korrigieren …“.</source>
+        <translation>The round is finished. Changes only via “Correct …”.</translation>
     </message>
 </context>
 <context>

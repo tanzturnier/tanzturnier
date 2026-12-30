@@ -14,6 +14,7 @@
 #include "starterbezeichnung.h"
 
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/namensform.h"
 #include "kern/paarsperre.h"
 #include "kern/partnerlosung.h"
