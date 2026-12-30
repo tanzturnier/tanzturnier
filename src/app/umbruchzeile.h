@@ -1,6 +1,7 @@
 // Fensterteile, die sich schmalen Bildschirmen anpassen (1920 x 1080 bei 150 % sind nur 1280 Punkte).
 #pragma once
 
+#include <QLabel>
 #include <QLayout>
 #include <QList>
 #include <QStackedWidget>
@@ -40,6 +41,25 @@ class Seitenstapel final : public QStackedWidget {
 public:
     explicit Seitenstapel(QWidget *eltern = nullptr);
     QSize minimumSizeHint() const override;
+};
+
+// Umbrechender Text, der seine Höhe bei der jetzigen Breite verlangt. QLabel nennt sie nur auf Nachfrage; ein
+// QSplitter und die Mindesthöhe eines Fensters fragen nicht, dann fehlte unten eine Zeile.
+class Umbruchtext final : public QLabel {
+public:
+    explicit Umbruchtext(QWidget *eltern = nullptr) : QLabel(eltern) { setWordWrap(true); }
+    QSize minimumSizeHint() const override { return mitUmbruch(QLabel::minimumSizeHint()); }
+    QSize sizeHint() const override { return mitUmbruch(QLabel::sizeHint()); }
+    // Sonst gälte für den ganzen Kasten darum die Wunschhöhe als Mindesthöhe, und seine Tabelle gäbe nicht nach.
+    bool hasHeightForWidth() const override { return false; }
+
+protected:
+    void resizeEvent(QResizeEvent *e) override;
+    void showEvent(QShowEvent *e) override;
+    void hideEvent(QHideEvent *e) override;
+
+private:
+    QSize mitUmbruch(const QSize &s) const;
 };
 
 } // namespace tz

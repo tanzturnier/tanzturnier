@@ -33,7 +33,12 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
     const std::string sieben = zahl(kEndrunde + 1), grenze = zahl(g.erweiterungBeiVorrundeHoechstens);
     Schnittoption o{k, Rundenziel::Endrunde, Zulaessigkeit::Unzulaessig, {}};
     if (r.auswahlDurchTurnierleiter) {
-        if (k >= g.auswahlVon && k <= g.auswahlBis) {
+        if (k == n && n >= rr.mindestpaare && n < g.auswahlVon) { // nach Ausfällen sind nicht mehr da
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Es sind nur noch %1 Paare da, F I 6.5.4.5 nennt mindestens %2: Endrunde mit allen nach Entscheidung des "
+                                 "Turnierleiters (D 4.5.2) mit Begründung (%3)",
+                                 zahl(n), zahl(g.auswahlVon), fundstelle(r.regeln, Fundstelle::Turnierbericht));
+        } else if (k >= g.auswahlVon && k <= g.auswahlBis) {
             o.zulaessigkeit = Zulaessigkeit::Zulaessig;
             o.begruendung = satz("Auswahl durch den Turnierleiter, Endrunde %1 bis %2 Paare (TSO F I 6.5.4.5)",
                                  zahl(g.auswahlVon), zahl(g.auswahlBis));
@@ -263,7 +268,7 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
 
     // Lässt die Regel gar keine Zahl zu (Einladungsturnier mit freier Auswahl, Höchstzahl der Runden erreicht), entscheidet
     // die Turnierleitung vor Ort über eine weitere Zwischenrunde, wie beim offenen Turnier oben. Sonst stünde das Turnier.
-    if ((teiler <= kEndrunde || r.auswahlDurchTurnierleiter) && !a.optionen.empty()
+    if (!a.optionen.empty()
         && std::all_of(a.optionen.begin(), a.optionen.end(), [](const Schnittoption &o) { return o.zulaessigkeit == Zulaessigkeit::Unzulaessig; }))
         for (Schnittoption &o : a.optionen)
             if (o.ziel == Rundenziel::Zwischenrunde) {

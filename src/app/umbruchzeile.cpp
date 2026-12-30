@@ -1,5 +1,6 @@
 #include "umbruchzeile.h"
 
+#include <QResizeEvent>
 #include <QStyle>
 #include <QWidget>
 
@@ -116,6 +117,30 @@ QSize Seitenstapel::minimumSizeHint() const
 {
     const QWidget *w = currentWidget();
     return w ? w->minimumSizeHint().expandedTo(w->minimumSize()) : QStackedWidget::minimumSizeHint();
+}
+
+QSize Umbruchtext::mitUmbruch(const QSize &s) const
+{
+    return isVisible() ? QSize(s.width(), heightForWidth(width())) : s; // vorher steht die Breite noch nicht fest
+}
+
+void Umbruchtext::resizeEvent(QResizeEvent *e)
+{
+    QLabel::resizeEvent(e);
+    if (e->size().width() != e->oldSize().width())
+        updateGeometry();
+}
+
+void Umbruchtext::showEvent(QShowEvent *e)
+{
+    QLabel::showEvent(e);
+    updateGeometry();
+}
+
+void Umbruchtext::hideEvent(QHideEvent *e)
+{
+    QLabel::hideEvent(e);
+    updateGeometry();
 }
 
 } // namespace tz

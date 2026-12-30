@@ -237,6 +237,9 @@ private slots:
         // Korrektur des ersten Tanzes: offen, neu zu unterschreiben, Prüfsumme gilt nicht mehr.
         QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Tippfehler"), QStringLiteral("TL"), 0));
         QVERIFY(auftrag(0)["unterschrift"].toBool() && auftrag(0)["bogen"].toObject()["fest"].toArray().isEmpty());
+        Veranstaltung modell = d.veranstaltung(); // der Vermerk nennt den geöffneten Tanz
+        nimmBogenHeraus(modell, 7, 0, 1, 1, "2027-01-02T10:00:00", "Tippfehler", "TL");
+        QVERIFY(modell.turniere[0].ablauf.vermerke.back().text.find(modell.turniere[0].taenze[1]) != std::string::npos);
         QCOMPARE(d.bogen(7, 0, 1, 1)->wdsfPruefsumme, -1);
         QCOMPARE(d.sendeAb(s, erster, anfrage(725, 875, zeile({1, 1}), 5)).status, 200);
         QCOMPARE(d.bogen(7, 0, 1, 1)->wdsfPruefsumme, wdsfPruefsumme({{"Waltz", "117.25128.75"}, {"Tango", "118128.5"}}));

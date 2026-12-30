@@ -95,6 +95,24 @@ private slots:
         QCOMPARE(rechneTanz(t, r, 1).spalten[0][0].anzahl, 0);
     }
 
+    // Wer nie auf der Fläche stand, hat keinen Tanzplatz; die Plätze der übrigen bleiben.
+    void nieGestartetOhneTanzplatz()
+    {
+        Turnier t = turnier(1, Rundenart::Endrunde, 3);
+        Runde &r = t.runden[0];
+        Rundenausfall weg;
+        weg.startnummer = 103;
+        weg.art = Ausfallart::NichtAngetreten;
+        r.ausfaelle.push_back(weg);
+        for (int k = 0; k < 3; ++k) {
+            r.wertungen[0][0][k] = 1;
+            r.wertungen[0][1][k] = 2;
+        }
+        const Tanzrechnung x = rechneTanz(t, r, 0);
+        QCOMPARE(x.plaetze, (std::vector<double>{1, 2, 0}));
+        QVERIFY(std::none_of(x.spalten[2].begin(), x.spalten[2].end(), [](const Majoritaetszelle &m) { return m.anzahl > 0 || m.entschieden; }));
+    }
+
     void zettelsummenErgebenKreuzsummen()
     {
         Turnier t = turnier(1, Rundenart::Vorrunde, 3);

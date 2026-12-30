@@ -69,6 +69,7 @@ constexpr Freigabe kErlaubt[] = {
     {"%1: %2 erfasst. Offen: %3.", "rs-"},
     {"%1: Wertungen unvollständig", "r"},
     {"%1 Paare sind wegen Kreuzgleichheit nicht möglich.", "z"},
+    {"%1 Paare sind wegen Kreuzgleichheit nicht möglich. Unter „Nächste Runde“ eine andere Zahl wählen, zum Beispiel %2.", "zz"},
     {"%1 Paare kommen weiter", "z"},
     {"Nächster Schritt: Die Turnierleitung entscheidet, denn die %1 läuft schon. War der Start ein Versehen, zuerst „Start zurücknehmen“ wählen.", "r"},
     {"Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen. Aufnehmen geht hier nicht: %1", "s"},

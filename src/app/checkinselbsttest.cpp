@@ -365,9 +365,9 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         });
         c.oeffnePaar(id);
         c.suche(QString());
-        bool liste = false;
+        bool liste = false; // vorn, damit eine schmale Spalte es nicht kürzt
         for (int z = 0; z < c.treffer()->rowCount(); ++z)
-            liste = liste || zelle(c.treffer(), z, 1).contains(QStringLiteral("(gesperrt)"));
+            liste = liste || zelle(c.treffer(), z, 1).startsWith(QStringLiteral("(gesperrt) "));
         pruefe(band && offen && vorgabe && liste,
                QStringLiteral("Check-in: gesperrtes Paar mit Hinweis, ohne Vorschlag „anwesend“ (%1/%2/%3/%4)").arg(band).arg(offen).arg(vorgabe).arg(liste));
         v.starter[2].gesperrt = false;

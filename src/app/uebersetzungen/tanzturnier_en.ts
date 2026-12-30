@@ -8033,10 +8033,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>This round is judged in absolute terms (AJS); use the AJS adjudicator sheet for it.</translation>
     </message>
     <message>
-        <source>Diese Liste nennt gesperrte Paare (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.</source>
-        <translation>This list names hidden couples (No. %1). Do not post or hand it out; the web page export shows the lists without them.</translation>
-    </message>
-    <message>
         <source>Zugeloste Partner</source>
         <translation>Drawn partners</translation>
     </message>
@@ -8063,6 +8059,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.</source>
         <translation>No. %1 does not dance in this round. The mark for it does not count in the result.</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind wegen Kreuzgleichheit nicht möglich. Unter „Nächste Runde“ eine andere Zahl wählen, zum Beispiel %2.</source>
+        <translation>%1 couples is not possible because of an equal number of marks. Choose another number under “Next round”, for example %2.</translation>
+    </message>
+    <message>
+        <source>Es sind nur noch %1 Paare da, F I 6.5.4.5 nennt mindestens %2: Endrunde mit allen nach Entscheidung des Turnierleiters (D 4.5.2) mit Begründung (%3)</source>
+        <translation>Only %1 couples are left, F I 6.5.4.5 requires at least %2: final with all of them by decision of the Tournament Director (D 4.5.2) with a reason (%3)</translation>
+    </message>
+    <message>
+        <source>Feld %1 ist keine Liste. Die Datei ist beschädigt.</source>
+        <translation>Field %1 is not a list. The file is damaged.</translation>
+    </message>
+    <message>
+        <source>Feld %1 ist kein Turnier. Die Datei ist beschädigt.</source>
+        <translation>Field %1 is not a competition. The file is damaged.</translation>
+    </message>
+    <message>
+        <source>Diese Liste nennt gesperrte Starter (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.</source>
+        <translation>This list names hidden entrants (No. %1). Do not post or hand it out; the web page export shows the lists without them.</translation>
     </message>
 </context>
 <context>
@@ -10516,10 +10532,6 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>%1 vs %2</translation>
     </message>
     <message>
-        <source>Freilos: %1</source>
-        <translation>Bye: %1</translation>
-    </message>
-    <message>
         <source>Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen angleichen, sonst die Wertung von Hand übertragen.</source>
         <translation>The input belongs to “%1”; this entry is now “%2” here. If it is the same entrant, please correct the name first, otherwise transfer the marks by hand.</translation>
     </message>
@@ -10530,6 +10542,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Durchgang %1 von %2</source>
         <translation>Run %1 of %2</translation>
+    </message>
+    <message>
+        <source>Freilos</source>
+        <translation>Bye</translation>
     </message>
     <message>
         <source>Danach: %1</source>
@@ -15685,12 +15701,12 @@ The file is added next to it as a separate event marked “(imported)”. The ex
         <translation>Name, club, start number, federation ID or scanned code – arrow down to the results, Enter opens</translation>
     </message>
     <message>
-        <source>%1 (gesperrt)</source>
-        <translation>%1 (hidden)</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;%1 Treffer.&lt;/b&gt;&lt;br&gt;Bitte mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.</source>
         <translation>&lt;b&gt;%1 results.&lt;/b&gt;&lt;br&gt;Please choose with the arrow keys and open with Enter.</translation>
+    </message>
+    <message>
+        <source>(gesperrt) %1</source>
+        <translation>(hidden) %1</translation>
     </message>
 </context>
 <context>

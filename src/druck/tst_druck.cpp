@@ -1199,6 +1199,54 @@ private slots:
         QVERIFY(!texte(erzeuge(w, {Liste::Startliste, 0, -1})).join(u' ').contains(QStringLiteral("gesperrt")));
     }
 
+    // WDSF ohne Verein: In der Moderation steht die Nation, eine LTV-Spalte gibt es nicht.
+    void moderationWdsfOhneVerein()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        w.turniere[0].turnierform = "WDSF Open";
+        for (Starter &s : w.starter) {
+            s.verein.name.clear();
+            s.verein.nation = "Österreich";
+            s.verein.ltv = "TBW";
+        }
+        for (const Druckauftrag &a : {Druckauftrag{Liste::Vorstellungsliste, 0, 0}, Druckauftrag{Liste::Siegerehrungsliste, 0}}) {
+            const Dokument d = erzeuge(w, a);
+            if (a.liste == Liste::Siegerehrungsliste && !d.fehler.isEmpty())
+                continue; // noch nicht abgeschlossen
+            QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+            const Abschnitt &l = d.abschnitte.first();
+            for (const auto &s : l.spalten)
+                QVERIFY(s.titel != QStringLiteral("LTV"));
+            QVERIFY(l.zeilen.first().zellen.contains(QStringLiteral("Österreich")));
+        }
+    }
+
+    // Gesperrt oder nie aufgenommen: Startliste, Wertungstabelle und Nationenliste zählen das Paar nicht mit.
+    void nieGestarteteZaehlenNirgends()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        Turnier &t = w.turniere[0];
+        Rundenausfall weg;
+        weg.startnummer = 110;
+        weg.art = Ausfallart::NichtAngetreten;
+        t.runden[0].ausfaelle.push_back(weg);
+        const Dokument start = erzeuge(w, {Liste::KorrigierteStartliste, 0});
+        QCOMPARE(start.abschnitte[0].hinweise[0], QStringLiteral("13 von 16 gemeldeten Paaren starten."));
+        QCOMPARE(start.abschnitte[1].zeilen.size(), 3);
+        const Dokument tabelle = erzeuge(w, {Liste::VorlaeufigeWertungstabelle, 0});
+        QVERIFY2(tabelle.fehler.isEmpty(), qPrintable(tabelle.fehler));
+        QVERIFY(tabelle.angabenLinks.contains(QPair<QString, QString>(QStringLiteral("Paare"), QStringLiteral("13"))));
+        // Der eigene Stand geht vor: Abgemeldete bleiben abgemeldet.
+        const QString ergebnis = texte(erzeuge(w, {Liste::StartlisteMitErgebnis, 0})).join(u'|');
+        QVERIFY(ergebnis.contains(QStringLiteral("abgemeldet")) && ergebnis.contains(QStringLiteral("fehlt (entsch.)")));
+        QCOMPARE(ergebnis.count(QStringLiteral("nicht angetreten")), 1);
+        // Vor der ersten Runde zählt die Sperre selbst.
+        Veranstaltung vorher = mitRunden(14, 2);
+        vorher.turniere[0].runden.clear();
+        findeStarter(vorher, findeMeldung(vorher.turniere[0], 110)->starterId)->gesperrt = true;
+        QCOMPARE(erzeuge(vorher, {Liste::KorrigierteStartliste, 0}).abschnitte[0].hinweise[0], QStringLiteral("13 von 16 gemeldeten Paaren starten."));
+    }
+
     // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
     void vorstellungslisteMitDuellen()
     {

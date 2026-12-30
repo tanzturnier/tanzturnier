@@ -887,7 +887,7 @@ void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QSt
     const bool offen = m_schmutzig.contains(turnierId) || m_unterwegs.contains(turnierId);
     if ((neuBereitgestellt || m_schmutzig.contains(turnierId)) && m_arbeit && m_arbeit())
         for (const Turnier &x : m_arbeit()->turniere)
-            if (x.id == turnierId && (offen || !hauptrechnerHatte(turnierId, turnierTeil(x))))
+            if (x.id == turnierId && (offen || !hauptrechnerHatte(turnierId, turnierTeil(x), m_bestaetigt.value(turnierId).auftrag)))
                 pfad = sichereEingabe(turnierId, kompakt(turnierTeil(x)), sicherungsgrund);
     if (!pfad.isEmpty() && m_unterwegs.contains(turnierId))
         m_verlustGesichert.insert(turnierId);
@@ -1006,7 +1006,8 @@ void Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const 
     if (m_laufendStand.value(turnierId) == j)
         return;
     // bestaetigt: von diesem Hauptrechner in dieser Amtszeit
-    if (schreibeStand(laufendPfad(turnierId), turnierId, teil, starter, bestaetigt ? bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner) : QString()))
+    if (schreibeStand(laufendPfad(turnierId), turnierId, teil, starter, bestaetigt ? bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner) : QString(),
+                      bestaetigt ? m_bestaetigt.value(turnierId).auftrag : 0))
         m_laufendStand.insert(turnierId, j);
 }
 
@@ -1019,7 +1020,8 @@ void Netzbetrieb::nenneBasis(QJsonObject &o, int turnierId) const
     o.insert(QStringLiteral("basisAnwesenheit"), anwesenheiten(basis));
 }
 
-bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei)
+bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei,
+                                quint64 auftrag)
 {
     const bool bestaetigt = !bestaetigtBei.isEmpty();
     QDir().mkpath(QFileInfo(pfad).path());
@@ -1035,10 +1037,13 @@ bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonO
                         {QStringLiteral("bekannt"), QJsonArray::fromStringList(QStringList(m_gestellt.value(turnierId)) << pruefsumme(m_teile.value(turnierId)))},
                         {QStringLiteral("starter"), starter},
                         {QStringLiteral("stand"), teil}};
-    if (bestaetigt)
+    if (bestaetigt) {
         o.insert(QStringLiteral("bestaetigt"), bestaetigtBei);
-    else
+        if (auftrag > 0)
+            o.insert(QStringLiteral("auftrag"), QString::number(auftrag));
+    } else {
         nenneBasis(o, turnierId);
+    }
     QSaveFile f(pfad);
     if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         || f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) < 0 || !f.commit()) {
@@ -1084,10 +1089,10 @@ void Netzbetrieb::hebeBestaetigtAuf(int turnierId)
                 nurStarter.starter.push_back(s);
         starter = nachJson(nurStarter).value(QStringLiteral("starter")).toArray();
     }
-    schreibeStand(bestaetigtPfad(turnierId), turnierId, b.teil, starter, b.bei);
+    schreibeStand(bestaetigtPfad(turnierId), turnierId, b.teil, starter, b.bei, b.auftrag);
 }
 
-bool Netzbetrieb::hauptrechnerHatte(int turnierId, const QJsonObject &teil) const
+bool Netzbetrieb::hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const
 {
     if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->protokoll() || !m_knoten->verbindung())
         return false;
@@ -1099,8 +1104,11 @@ bool Netzbetrieb::hauptrechnerHatte(int turnierId, const QJsonObject &teil) cons
         return false;
     const QJsonObject r = n.value(QStringLiteral("staende")).toObject().value(QString::number(turnierId)).toObject();
     const QString summe = kurzsumme(teil);
-    // Nur der jüngste Stand zählt: Derselbe Inhalt kann auch früher schon einmal gegolten haben.
-    return r.value(m_e.rechnerKennung).toString() == summe || r.value(QString()).toString() == summe;
+    // Nur der jüngste Stand zählt: Derselbe Inhalt kann auch früher schon einmal gegolten haben. Dann nennt der Netzstand
+    // einen früheren Auftrag dieses Rechners.
+    const QStringList hier = r.value(m_e.rechnerKennung).toString().split(u'/');
+    return r.value(QString()).toString() == summe
+           || (hier.first() == summe && (auftrag == 0 || hier.size() < 2 || hier.at(1).toULongLong() >= auftrag));
 }
 
 // Nach dem ersten Stand einer Bereitstellung.
@@ -1128,7 +1136,7 @@ void Netzbetrieb::pruefeBestaetigte()
         const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
         f.close();
         const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
-        if (teil.isEmpty() || o.value(QStringLiteral("bestaetigt")).toString() == jetzt || hauptrechnerHatte(id, teil))
+        if (teil.isEmpty() || o.value(QStringLiteral("bestaetigt")).toString() == jetzt || hauptrechnerHatte(id, teil, o.value(QStringLiteral("auftrag")).toString().toULongLong()))
             continue;
         const QString b = netz::turnierSperrbereich(id);
         const QString pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(id),
@@ -1207,7 +1215,7 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
     // Schon Bestätigtes hatte der Hauptrechner. Derselbe hat es seither geändert: Dann gilt sein Stand. Ein neu bereitgestellter
     // kennt es vielleicht nicht: Prüfliste, nie von selbst eintragen (es kann auch dort berichtigt worden sein).
     const QString bestaetigt = o.value(QStringLiteral("bestaetigt")).toString();
-    const bool ueberholt = !bestaetigt.isEmpty() && (bestaetigt == bereitstellungJetzt() || hauptrechnerHatte(turnierId, teil));
+    const bool ueberholt = !bestaetigt.isEmpty() && (bestaetigt == bereitstellungJetzt() || hauptrechnerHatte(turnierId, teil, o.value(QStringLiteral("auftrag")).toString().toULongLong()));
     QString pfad;
     if (!t && QFile::exists(laufendPfad(turnierId))) { // nicht lesbar: aufheben, die Prüfliste zeigt sie an
         QDir().mkpath(nichtUebertragenOrdner());
@@ -2975,7 +2983,7 @@ void Netzbetrieb::apErledigt(quint64 auftragNr)
         const int id = it.key();
         m_unterwegs.erase(it);
         protokolliere(QStringLiteral("Turnier %1: Auftrag %2 bestätigt").arg(id).arg(auftragNr));
-        m_bestaetigt.insert(id, {m_unterwegsTeil.take(id), bereitstellungJetzt()});
+        m_bestaetigt.insert(id, {m_unterwegsTeil.take(id), bereitstellungJetzt(), auftragNr});
         if (!m_halte.contains(id)) // Sperre schon weg
             hebeBestaetigtAuf(id);
         m_verlustGesichert.remove(id);
@@ -3194,7 +3202,8 @@ void Netzbetrieb::merkeNetzstand(int turnierId, const QString &rechner, const QS
         return;
     Netzstand n = v->netz; // aus der Datei: Wird eine ältere geöffnet, gilt deren Netzstand
     std::string &s = n.staende[turnierId][rechner.toStdString()];
-    if (s == summe.toStdString())
+    // Vergeben ohne neuen Auftrag: Hatte der Rechner denselben Stand zuletzt selbst geschickt, bleibt die Nummer stehen.
+    if (s == summe.toStdString() || s.starts_with(summe.toStdString() + "/"))
         return;
     s = summe.toStdString();
     emit netzstandGeaendert(n);
@@ -3366,7 +3375,7 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
         return;
     }
     m_verteilt.insert(teilSchluessel(*id), kompakt(teil));
-    merkeNetzstand(*id, a.urheber, kurzsumme(teil));
+    merkeNetzstand(*id, a.urheber, QStringLiteral("%1/%2").arg(kurzsumme(teil)).arg(a.auftragNr));
     // Check-ins, die der Sperrinhaber beim Senden noch nicht kannte, nachtragen.
     bool nachgetragen = false;
     if (auto offen = m_checkinOffen.find(*id); offen != m_checkinOffen.end()) {

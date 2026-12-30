@@ -562,7 +562,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         if (m->status != Meldestatus::Abgemeldet
             && beschlussWirksam(t, regelnDesTurniers(v, t), g, m->startnummer, startnummernOhneAufstieg(v, t)))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
-        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(t, s), nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
+        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(t, s), startet(*m) && nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
                           platz, erreicht, geschlagen}});
     }
     if (g.zeilen.empty())

@@ -8,6 +8,7 @@
 #include "videoausgabe.h"
 #include "ajsdialog.h"
 #include "kern/ablauf.h"
+#include "kern/formation.h"
 #include "kern/partnerlosung.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -265,9 +266,34 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                     vw.runde = ri;
                     vw.bild = Videobild::Einteilung;
                     const Videoszene b = baueVideoszene(f.veranstaltung(), vw);
-                    pruefe(sichtbarerText(*a).contains(QStringLiteral("Battle 1: ")) && b.titel.contains(QStringLiteral("Battle 1 "))
-                               && (b.untertitel.contains(QStringLiteral(" gegen ")) || b.untertitel.contains(QStringLiteral("Freilos"))),
-                           QStringLiteral("TAF Battle: wer gegen wen, am Pult und auf Sendung (%1 | %2)").arg(b.titel, b.untertitel));
+                    const std::vector<int> paarung = turnier(1).runden[static_cast<std::size_t>(ri)].auslosung.gruppen.front().front();
+                    bool namen = b.zeilen.size() == 2 && paarung.size() == 2;
+                    for (const Videozeile &z : b.zeilen)
+                        namen = namen && !z.mitte.isEmpty() && !b.untertitel.contains(z.mitte);
+                    pruefe(sichtbarerText(*a).contains(QStringLiteral("Battle 1: ")) && b.titel.contains(QStringLiteral("Battle 1 ")) && namen
+                               && !b.untertitel.contains(QStringLiteral("Freilos")),
+                           QStringLiteral("TAF Battle: wer gegen wen, am Pult und auf Sendung, Namen nur in den Zeilen (%1 | %2)").arg(b.titel, b.untertitel));
+                    // Gegner gesperrt oder ausgefallen: kein Freilos. Von der Setzliste ohne Gegner: Freilos.
+                    Veranstaltung w = f.veranstaltung();
+                    for (Starter &s : w.starter)
+                        s.gesperrt = &s == starterMitNummer(w, w.turniere[1], paarung.front());
+                    const Videoszene sperre = baueVideoszene(w, vw);
+                    w = f.veranstaltung();
+                    w.turniere[1].runden[static_cast<std::size_t>(ri)].ausfaelle.push_back({.startnummer = paarung.front()});
+                    const Videoszene ausfall = baueVideoszene(w, vw);
+                    w = f.veranstaltung();
+                    std::erase(w.turniere[1].runden[static_cast<std::size_t>(ri)].startnummern, paarung.front());
+                    setzeBegegnungen(w.turniere[1], ri, 1, "2027-03-06T10:00:00");
+                    QStringList allein;
+                    const auto &neu = w.turniere[1].runden[static_cast<std::size_t>(ri)].auslosung.gruppen.front();
+                    for (vw.gruppe = 0; vw.gruppe < static_cast<int>(neu.size()); ++vw.gruppe)
+                        if (const Videoszene x = baueVideoszene(w, vw); neu[static_cast<std::size_t>(vw.gruppe)].size() == 1)
+                            allein << x.untertitel;
+                    pruefe(sperre.zeilen.size() == 1 && !sperre.untertitel.contains(QStringLiteral("Freilos")) && ausfall.zeilen.size() == 1
+                               && !ausfall.untertitel.contains(QStringLiteral("Freilos")) && allein.size() == 1
+                               && allein.front().startsWith(QStringLiteral("Freilos")),
+                           QStringLiteral("TAF Battle: Freilos nur nach der Setzliste, nicht bei Sperre oder Ausfall (%1 | %2 | %3)")
+                               .arg(sperre.untertitel, ausfall.untertitel, allein.join(QLatin1Char('/'))));
                 } else if (ri > 0) { // um Platz 3 und Platz 1: ohne Auslosung, die beiden Antretenden sind die Paarung
                     const std::vector<int> &nr = turnier(1).runden[static_cast<std::size_t>(ri)].startnummern;
                     const QString gegen = nr.size() != 2 ? QStringLiteral("?")
@@ -280,7 +306,7 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                     vw.bild = Videobild::Tanz;
                     const Videoszene tanz = baueVideoszene(f.veranstaltung(), vw);
                     finals << b.titel.section(QStringLiteral(" · "), -1);
-                    pruefe(b.zeilen.size() == 2 && b.untertitel.startsWith(gegen) && tanz.untertitel.contains(gegen) && tanz.untertitelKurz.contains(gegen),
+                    pruefe(b.zeilen.size() == 2 && !b.untertitel.contains(QStringLiteral(" gegen ")) && tanz.untertitel.contains(gegen) && tanz.untertitelKurz.contains(gegen),
                            QStringLiteral("TAF Battle um Platz 3 und 1: wer gegen wen auf Sendung (%1 | %2 | %3 | %4)").arg(b.titel, b.untertitel, b.hinweis, tanz.untertitel));
                     // Gesperrt: weder der Name noch eine Paarung mit Lücke.
                     Veranstaltung w = f.veranstaltung();
@@ -454,6 +480,56 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
         vw.bild = Videobild::Podest;
         pruefe(klassen && baueVideoszene(f.veranstaltung(), vw).form == Videoform::Leer,
                QStringLiteral("TAF Video: Sichtung zeigt Klassen statt Plätze (%1 %2)").arg(liste.zeilen.size()).arg(liste.hinweis));
+        // Automatik: Eine große Sichtung kommt in Blöcken, dazwischen ist das laufende Turnier dran. Keine Seite
+        // fehlt, auch wenn mittendrin ein weiteres Turnier abgeschlossen wird.
+        {
+            const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+            Veranstaltung w = f.veranstaltung();
+            for (Turnier &x : w.turniere)
+                x.ablauf = {};
+            Turnier &s = w.turniere[4];
+            const Starter muster = *findeStarter(w, s.meldungen.front().starterId);
+            for (int i = 1; i <= 130; ++i) {
+                Starter x = muster;
+                x.id = 9000 + i;
+                x.partner.nachname = "Sichtung" + std::to_string(i);
+                w.starter.push_back(x);
+                Meldung m = s.meldungen.front();
+                m.starterId = x.id;
+                m.startnummer = 1000 + i;
+                m.anwesenheit = Anwesenheit::Anwesend;
+                s.meldungen.push_back(m);
+            }
+            s.runden.clear();
+            legeErsteRundeAn(s, false, regelnDesTurniers(w, s));
+            fuelleRundeZufaellig(s, 0, 3);
+            schliesseTurnierAb(s, QDateTime::currentDateTime().addSecs(-60).toString(Qt::ISODate).toStdString());
+            w.turniere[0].runden.clear();
+            beginneTurnier(w.turniere[0], jetzt); // Check-in: „Gleich geht es los“
+            w.turniere[0].ablauf.schritt = Ablaufschritt::Checkin;
+            VideoSteuerung st(w);
+            st.setzeAutomatikWartezeit(0);
+            st.setzeAutomatik(true);
+            QSet<int> seiten;
+            int amStueck = 0, laengstes = 0, laufendes = 0, gesamt = 1;
+            for (int i = 0; i < 20 * 60; ++i) {
+                if (i == 100) { // das Finale, längst gewertet, wird jetzt erst abgeschlossen
+                    schliesseTurnierAb(w.turniere[1], jetzt);
+                    st.aktualisiere();
+                }
+                st.spuleAutomatik(1);
+                const bool ergebnis = st.sendeszene().form == Videoform::Liste && st.sendewahl().turnier == 4;
+                if (ergebnis) {
+                    seiten << st.sendewahl().seite;
+                    gesamt = st.sendeszene().seiten;
+                }
+                laengstes = std::max(laengstes, amStueck = ergebnis ? amStueck + 1 : 0);
+                laufendes += st.sendeszene().form == Videoform::Bauchbinde && st.sendewahl().turnier == 0 && seiten.size() < gesamt;
+            }
+            pruefe(gesamt > 10 && seiten.size() == gesamt && laengstes <= 4 * 12 + 1 && laufendes >= 8,
+                   QStringLiteral("TAF Video: große Sichtung blockiert die Automatik nicht (%1 von %2 Seiten, höchstens %3 s am Stück, laufendes Turnier %4 s)")
+                       .arg(seiten.size()).arg(gesamt).arg(laengstes).arg(laufendes));
+        }
         // Wertungsrichter ausgefallen, danach die erste Runde storniert: Der Wechsel bleibt vermerkt, eine Runde gibt es nicht.
         Turnier &t = turnier(4);
         Gerichtswechsel w;

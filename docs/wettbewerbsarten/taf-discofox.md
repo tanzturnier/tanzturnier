@@ -116,7 +116,7 @@ Bis zu einer anderen Entscheidung gilt:
 | TAF-A18 | Wird der Sieger einer Stichrunde disqualifiziert, tanzen die beiden Nächsten ein Redance. | L.3.5 |
 | TAF-A19 | Mit Hoffnungsrunde gilt die Rundenstärke für direkt Qualifizierte und Aufsteiger zusammen. | L.3.2 a; auch die IDO nennt keine Aufteilung |
 
-Annahmen zu den übrigen Disziplinen (TAF-A20 bis A48) stehen in `taf-disziplinen.md`, Abschnitt 5.
+Annahmen zu den übrigen Disziplinen (TAF-A20 bis A50) stehen in `taf-disziplinen.md`, Abschnitt 5.
 
 Was der Vergleich mit den IDO-Regeln ergab: TAF-A2 passt zur Rundenfolge dort (Hoffnungsrunde nach der ersten Runde, in Book 3, 3.11 sogar Pflicht; das TAF-Reglement sagt „können“). Bestätigt ist, dass bei einer Disqualifikation der letzte Platz der Runde frei bleibt. Zu TAF-A15, A16 und A19 wurde nichts gefunden.
 

@@ -493,6 +493,10 @@ private slots:
         const std::map<int, std::string> klassen = sichtungsklassen(t);
         for (const Zeile &z : liste.abschnitte[0].zeilen)
             QCOMPARE(z.zellen.back(), QString::fromStdString(klassen.at(z.zellen.front().toInt())));
+        const Dokument wertung = erzeuge(v, {Liste::AjsErgebnis, 0, 0});
+        QVERIFY2(wertung.fehler.isEmpty(), qPrintable(wertung.fehler));
+        for (const Abschnitt &x : wertung.abschnitte)
+            QVERIFY2(!x.hinweise.join(u'|').contains(QStringLiteral("geteilt")), qPrintable(x.hinweise.join(u'|')));
         // Webseite: Klasse statt Platz, kein Podest.
         v.titel = "Probe";
         v.datumVon = v.datumBis = v.turniere[0].datum = "2027-03-06";

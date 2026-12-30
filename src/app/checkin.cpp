@@ -20,6 +20,7 @@
 #include "kern/stammdaten.h"
 #include "kern/startbuchpunkte.h"
 #include "systemmeldung.h"
+#include "umbruchzeile.h"
 
 #include <QCheckBox>
 #include <QDateTime>
@@ -1293,12 +1294,11 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_rundenhinweis->hide();
     l->addWidget(m_rundenhinweis);
     connect(m_suche, &QLineEdit::textEdited, m_bestaetigung, &QWidget::hide);
-    m_leer = new QLabel(tr("Nichts gefunden. Schreibweise prüfen oder „Alle Tage“ wählen. Wer nicht gemeldet ist, mit einem anderen Partner startet oder "
-                           "mit falschem Namen oder Verein geführt wird, geht zur Turnierleitung: Neue Paare und Stammdaten werden am Hauptrechner "
-                           "erfasst, danach findet die Suche sie hier."),
-                        this);
+    m_leer = new Umbruchtext(this);
+    m_leer->setText(tr("Nichts gefunden. Schreibweise prüfen oder „Alle Tage“ wählen. Wer nicht gemeldet ist, mit einem anderen Partner startet oder "
+                       "mit falschem Namen oder Verein geführt wird, geht zur Turnierleitung: Neue Paare und Stammdaten werden am Hauptrechner "
+                       "erfasst, danach findet die Suche sie hier."));
     m_leer->setObjectName(QStringLiteral("warnung"));
-    m_leer->setWordWrap(true);
     m_leer->hide();
     l->addWidget(m_leer);
     l->addWidget(m_treffer, 1);
@@ -1566,7 +1566,7 @@ void CheckinFenster::suche(const QString &text)
         erste->setData(Qt::UserRole, t.starterId);
         erste->setData(Qt::UserRole + 1, QStringLiteral("S"));
         m_treffer->setItem(z, 0, erste);
-        m_treffer->setItem(z, 1, fest(!s ? QString() : s->gesperrt ? tr("%1 (gesperrt)").arg(paarName(*s)) : paarName(*s)));
+        m_treffer->setItem(z, 1, fest(!s ? QString() : s->gesperrt ? tr("(gesperrt) %1").arg(paarName(*s)) : paarName(*s)));
         m_treffer->setItem(z, 2, fest(s ? qs(s->verein.name) : QString()));
         m_treffer->setItem(z, 3, fest(!t.hinweis.empty() ? kernText(t.hinweis) : s ? ids(*s) : QString()));
         // Eine Sprechweise (UX-Prüfung B13): „offen“, „anwesend 18:16“, bei

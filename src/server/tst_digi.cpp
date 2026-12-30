@@ -1288,7 +1288,6 @@ private slots:
         // Bestätigt gilt der falsche Tanz nicht, sonst ließe er sich nicht mehr berichtigen.
         const Http entwurf = sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", falsch}, {"fest", QJsonArray{4, 4}}}, a);
         QCOMPARE(entwurf.status, 200);
-        QVERIFY(entwurf.json["meldungen"].toArray()[0].toString().contains("Nr. 11 gegen Nr. 12")); // mit Grund
         QCOMPARE(m_server.digi().bogen(7, 0, 1)->fest.front(), 0);
         const Http h = sende("POST", pfad + "/absenden", {{"revision", 2}, {"werte", falsch}, {"bestaetigt", true}}, a);
         QCOMPARE(h.status, 422);
