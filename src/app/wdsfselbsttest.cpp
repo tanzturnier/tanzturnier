@@ -85,6 +85,13 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(ohne && falsch && richtig && !d.entfernKnopf()->isEnabled(),
                QStringLiteral("WDSF-Zugang: ohne Token keine Anfrage, falsches abgelehnt, richtiges angenommen"));
         d.speichere();
+        // Aufzeichnen: Vorgabe aus, wirksam erst mit OK
+        const bool vorgabeAus = !wdsfAufzeichnen() && !d.aufzeichnenWahl()->isChecked();
+        d.aufzeichnenWahl()->setChecked(true);
+        const bool erstMitOk = !wdsfAufzeichnen() && d.speichere() && wdsfAufzeichnen() && WdsfZugangSeite().aufzeichnenWahl()->isChecked();
+        d.aufzeichnenWahl()->setChecked(false);
+        pruefe(vorgabeAus && erstMitOk && d.speichere() && !wdsfAufzeichnen(),
+               QStringLiteral("WDSF-Zugang: Antworten aufzeichnen ist aus, gilt erst mit OK und lässt sich wieder abschalten"));
     }
     QSettings einst;
     einst.sync();

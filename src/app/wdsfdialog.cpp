@@ -1,8 +1,10 @@
 #include "wdsfdialog.h"
 #include "anzeigenamen.h"
+#include "aufzeichnungskasten.h"
 
 #include "systemfarben.h"
 #include "upload/zugangsdaten.h"
+#include "wdsf/wdsfaufzeichnung.h"
 
 #include <QCheckBox>
 #include <QFormLayout>
@@ -10,17 +12,27 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSettings>
 #include <QVBoxLayout>
 
 namespace tz {
 
 namespace {
 const QString kKonto = QStringLiteral("wdsf-api|token");
+const QString kAufzeichnen = QStringLiteral("wdsfNetz/aufzeichnen");
 }
 
 QString ladeWdsfToken(bool rueckfrage)
 {
     return geheimspeicher().lies(kKonto, rueckfrage).value_or(QString());
+}
+
+bool wdsfAufzeichnen() { return QSettings().value(kAufzeichnen, false).toBool(); }
+
+void richteWdsfEin(WdsfClient &client, const QString &token)
+{
+    client.setzeAufzeichnung(wdsfAufzeichnen() ? wdsfAntwortOrdner() : QString());
+    client.setzeToken(token);
 }
 
 WdsfZugangSeite::WdsfZugangSeite(QWidget *eltern) : QWidget(eltern)
@@ -58,6 +70,15 @@ WdsfZugangSeite::WdsfZugangSeite(QWidget *eltern) : QWidget(eltern)
     f->addRow(QString(), m_pruefen);
     f->addRow(QString(), m_entfernen);
     layout->addWidget(kasten);
+
+    auto *suche = new AufzeichnungsKasten(
+        tr("Antworten der WDSF aufzeichnen"),
+        tr("Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen, MIN und Geburtsjahren, je nach Token auch E-Mail-Adressen. "
+           "Nach sieben Tagen werden die Dateien gelöscht. Nicht abgelegt werden das Token und die Gesamtlisten der Personen und Paare."),
+        wdsfAntwortOrdner(), wdsfAufzeichnen(), this);
+    m_aufzeichnen = suche->schalter();
+    layout->addWidget(suche);
+    connect(suche, &AufzeichnungsKasten::fehler, this, [this](const QString &text) { zeigeMeldung(false, text); });
     setFocusProxy(m_token);
 
     m_meldung = new QLabel(this);
@@ -135,6 +156,7 @@ bool WdsfZugangSeite::speichere()
             return false;
         }
     }
+    QSettings().setValue(kAufzeichnen, m_aufzeichnen->isChecked());
     return true;
 }
 

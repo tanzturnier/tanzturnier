@@ -1,5 +1,6 @@
 #include "esvclient.h"
 
+#include "abgleich/antwortaufzeichnung.h"
 #include "esvaufzeichnung.h"
 
 #include "esvjson.h"
@@ -243,15 +244,11 @@ void EsvClient::zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray 
         return;
     // Zugangsdaten nie ablegen, falls eine Meldung sie wiederholt. Das Kennwort kann ein gewöhnliches Wort sein,
     // deshalb nur in Fehlerantworten: Gelieferte Daten sollen im Wortlaut bleiben.
-    const auto verdecke = [&](const QByteArray &geheim) {
-        if (!geheim.isEmpty())
-            inhalt.replace(geheim, "***");
-    };
-    verdecke((m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
-    verdecke(m_zugang.token.toUtf8());
+    verdeckeGeheimnis(inhalt, QString::fromLatin1((m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64()));
+    verdeckeGeheimnis(inhalt, m_zugang.token);
     if (code >= 400)
-        verdecke(m_zugang.kennwort.toUtf8());
-    if (!schreibeEsvAntwort(m_aufzeichnung, auftrag.pfad, code, inhalt))
+        verdeckeGeheimnis(inhalt, m_zugang.kennwort);
+    if (!schreibeAntwort(m_aufzeichnung, auftrag.pfad, code, inhalt))
         qWarning("ESV: Die Antwort ließ sich nicht aufzeichnen.");
 }
 

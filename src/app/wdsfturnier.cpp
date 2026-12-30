@@ -1,4 +1,5 @@
 #include "wdsfturnier.h"
+#include "wdsfdialog.h" // richteWdsfEin()
 
 #include "importbericht.h"
 
@@ -82,7 +83,7 @@ WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &
     : QDialog(eltern), m_v(v), m_turnierId(turnierId), m_lader(m_client)
 {
     setWindowTitle(nurOffizielle ? tr("WDSF: Offizielle herunterladen") : tr("WDSF: Offizielle und Startliste übernehmen"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     auto *layout = new QVBoxLayout(this);
     const Turnier *t = turnier();
     const int index = t ? static_cast<int>(t - m_v.turniere.data()) : -1;
@@ -392,7 +393,7 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     : QDialog(eltern), m_v(v), m_lader(m_client)
 {
     setWindowTitle(tr("WDSF-Daten aktualisieren"));
-    m_client.setzeToken(token);
+    richteWdsfEin(m_client, token);
     auto *layout = new QVBoxLayout(this);
     auto *erklaerung = new QLabel(tr("Holt für die angekreuzten Turniere den aktuellen Stand aus der WDSF-Datenbank: Offizielle, Startliste und "
                                      "die schon gemeldeten Runden mit ihren Wertungen. Es wird nur gelesen, nichts an die WDSF gesendet."),
