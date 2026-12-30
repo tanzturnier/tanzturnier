@@ -362,7 +362,9 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
         return;
     // Jede Öffnung steht mit Grund im Turnierbericht; die geänderten Werte erst nach dem Rundenende (vermerkeKorrektur).
     const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
-    const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+    const auto &taenze = effektiveTaenze(*t, r);
+    const std::string name = (w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId))
+                             + (tanz >= 0 && tanz < static_cast<int>(taenze.size()) ? ", " + taenze[static_cast<std::size_t>(tanz)] : std::string());
     if (r.beendet.empty()) {
         vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4",
                                                    rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
@@ -2930,10 +2932,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         emit entwurfGeaendert(b.turnierId, b.rundenIndex, wrId, b.tanz);
         if (fertig != fertigVorher)
             emit statusGeaendert();
-        QJsonObject o{{"revision", b.revision}, {"fertig", fertig}};
-        if (!beide.isEmpty())
-            o["meldungen"] = beide; // warum der bestätigte Tanz wieder offen ist
-        return {200, o};
+        return {200, QJsonObject{{"revision", b.revision}, {"fertig", fertig}}}; // warum ein Tanz offen bleibt, sagt das Absenden
     }
     b.abgesendet = true;
     b.warnungBestaetigt = warnung;

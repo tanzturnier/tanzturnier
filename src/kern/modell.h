@@ -1037,7 +1037,7 @@ struct EsvStand {
 // Steht in der Datei, damit auch eine Kopie oder Sicherung davon weiß: Fehlt ein bestätigter Stand hier, ist die Datei älter.
 struct Netzstand {
     std::uint64_t amtszeit = 0; // der letzten Bereitstellung
-    std::map<int, std::map<std::string, std::string>> staende; // Turnier -> Rechnerkennung -> Prüfsumme des letzten Stands
+    std::map<int, std::map<std::string, std::string>> staende; // Turnier -> Rechnerkennung -> Prüfsumme des letzten Stands, von dort geschickt mit „/Auftragsnummer“
     bool operator==(const Netzstand &) const = default;
 };
 

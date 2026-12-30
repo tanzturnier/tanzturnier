@@ -345,7 +345,7 @@
      "description": "Schlüssel: ID des Turniers als Text",
      "additionalProperties": {
       "type": "object",
-      "description": "Kennung des Rechners: Prüfsumme des letzten Stands",
+      "description": "Kennung des Rechners: Prüfsumme des letzten Stands; hat der Rechner ihn selbst geschickt, folgen „/“ und die Nummer des Auftrags",
       "additionalProperties": {
        "type": "string"
       }

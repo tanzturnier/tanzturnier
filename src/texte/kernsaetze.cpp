@@ -192,6 +192,10 @@ QString nachVorlage(const QString &text, int tiefe, bool genau)
         const bool wertVorn = !v.nummern.isEmpty() && v.fest.front().isEmpty();
         if (genau && wertVorn && (v.laenge <= kSchwach || mehrteilig(werte[v.nummern.front()])))
             continue;
+        // „Nr. %1 tragen %2“ trifft auch „Nr. 1 tragen … · Nr. 2 tragen …“: erst die Aufzählung zerlegen.
+        if (genau && !v.nummern.isEmpty() && ((v.fest.back().isEmpty() && werte[v.nummern.back()].contains(QLatin1String(" · ")))
+                                              || (wertVorn && werte[v.nummern.front()].contains(QLatin1String(" · ")))))
+            continue;
         trenneNachbarn(v, werte, tiefe);
         QHash<int, QString> neu;
         bool sicher = true;
@@ -224,7 +228,7 @@ QString nachVorlage(const QString &text, int tiefe, bool genau)
 // Aufzählungen und Zusammengesetztes: „a; b“, „a, b“, „Name (Hinweis)“.
 QString nachTeilen(const QString &text, int tiefe)
 {
-    static const QString trenner[] = {QStringLiteral("\n"), QStringLiteral("; "), QStringLiteral(" · "), QStringLiteral(". "),
+    static const QString trenner[] = {QStringLiteral("\n"), QStringLiteral(" · "), QStringLiteral("; "), QStringLiteral(". "),
                                       QStringLiteral(": "), QStringLiteral(" – "), QStringLiteral(" ("), QStringLiteral(", ")};
     for (const QString &t : trenner) {
         const qsizetype i = text.indexOf(t);

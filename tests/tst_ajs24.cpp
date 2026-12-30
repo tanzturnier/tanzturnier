@@ -108,9 +108,17 @@ QJsonObject ohne(QJsonObject o, const QStringList &felder)
 // Alles aus `a` steht unverändert in `n`; hinzukommen darf etwas. Listen behalten ihre Reihenfolge. Leer = in Ordnung.
 QString geaendert(const QJsonValue &a, const QJsonValue &n, const QString &pfad)
 {
-    static const QStringList texte{QStringLiteral("kommentar"), QStringLiteral("hinweis"), QStringLiteral("quelle"), QStringLiteral("bezeichnung"), QStringLiteral("revision"), QStringLiteral("offen")};
+    static const QStringList texte{QStringLiteral("kommentar"), QStringLiteral("hinweis"), QStringLiteral("quelle"), QStringLiteral("bezeichnung"), QStringLiteral("revision"), QStringLiteral("stand"), QStringLiteral("offen")};
     if (a.isObject() && n.isObject()) {
-        const QJsonObject ao = a.toObject(), no = n.toObject();
+        QJsonObject ao = a.toObject();
+        const QJsonObject no = n.toObject();
+        if (ao.value(QStringLiteral("ermessen")).toBool() && no.value(QStringLiteral("ermessen")).toBool()) { // Revision 14
+            QJsonArray formen;
+            for (const QJsonValue &f : ao.value(QStringLiteral("formen")).toArray())
+                if (f.toString() != QStringLiteral("WDSF PD Super Grand Prix"))
+                    formen.append(f);
+            ao[QStringLiteral("formen")] = formen;
+        }
         for (auto i = ao.begin(); i != ao.end(); ++i)
             if (!texte.contains(i.key()))
                 if (const QString f = geaendert(i.value(), no.value(i.key()), pfad + u'.' + i.key()); !f.isEmpty())
@@ -169,6 +177,7 @@ private slots:
     }
 
     // Revision 10 ergänzt nur: Abläufe, Wertungen, Arten und Rundenregeln der Revision 9 stehen unverändert darin.
+    // Ausgenommen ist die Entscheidung des Nutzers vom 2026-12-30 (Revision 14): PD Super Grand Prix nicht mehr nach Ermessen.
     void revision10ErgaenztNur()
     {
         const QJsonValue a = QJsonDocument::fromJson(revision9()).object(), n = QJsonDocument::fromJson(neu()).object();
@@ -257,6 +266,16 @@ private slots:
         t.turnierform = "WDSF World Open";
         QVERIFY(!ajsVorgesehen(wdsf(), t, 24, false).vorgesehen);
         QVERIFY(ajsVorgesehen(wdsf(), t, 12, false).vorgesehen);
+        // Entscheidung des Nutzers vom 2026-12-30: PD Super Grand Prix absolut, PD Open nach Skating.
+        t.startgruppe = "PD Adult";
+        t.turnierform = "WDSF PD Super Grand Prix";
+        QVERIFY(!ajsVorgesehen(wdsf(), t, 24, false).vorgesehen);
+        QVERIFY(ajsVorgesehen(wdsf(), t, 12, false).vorgesehen && ajsVorgesehen(wdsf(), t, 6, true).vorgesehen);
+        for (const char *form : {"WDSF PD Open", "WDSF PD World Cup"}) {
+            t.turnierform = form;
+            QVERIFY2(!ajsVorgesehen(wdsf(), t, 6, true).vorgesehen, form);
+        }
+        t.startgruppe = "Adult";
         t.turnierform = "WDSF WM";
         QVERIFY(ajsVorgesehen(wdsf(), t, 24, false).vorgesehen);
         QVERIFY(!ajsVorgesehen(wdsf(), t, 48, false).vorgesehen);

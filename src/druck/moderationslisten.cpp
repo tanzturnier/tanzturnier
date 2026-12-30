@@ -102,7 +102,8 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
 
 // Spalten LTV und Nation nur, wenn sie etwas unterscheiden: LTV, sobald einer
 // erfasst ist; Nation erst bei mindestens zwei verschiedenen.
-void landSpalten(const std::vector<const Starter *> &starter, bool &ltv, bool &nation)
+// WDSF: Die Paare starten für ihre Nation, ein LTV steht dort nie.
+void landSpalten(const Turnier &t, const std::vector<const Starter *> &starter, bool &ltv, bool &nation)
 {
     std::set<std::string> nationen;
     ltv = false;
@@ -113,6 +114,8 @@ void landSpalten(const std::vector<const Starter *> &starter, bool &ltv, bool &n
         if (!s->verein.nation.empty())
             nationen.insert(s->verein.nation);
     }
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        ltv = false;
     nation = nationen.size() >= 2;
 }
 
@@ -164,7 +167,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
         vermerke << vermerk(t, regeln, g, z.startnummer, ohneAufstieg);
     }
     bool ltv = false, nation = false;
-    landSpalten(starter, ltv, nation);
+    landSpalten(t, starter, ltv, nation);
     const bool mitVermerk = std::any_of(vermerke.begin(), vermerke.end(), [](const QString &s) { return !s.isEmpty(); });
 
     Abschnitt a;
@@ -182,7 +185,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
         Zeile zeile;
         zeile.hervorheben = z.platz.von == 1;
         zeile.zellen << platzAusgabe(platzText(z.platz)) << QString::number(z.startnummer)
-                     << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString());
+                     << (s ? paar(*s) : QString()) << vereinOderNation(t, s);
         if (ltv)
             zeile.zellen << (s ? q(s->verein.ltv) : QString());
         if (nation)
@@ -231,7 +234,7 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     for (int nr : vor.startnummern)
         starter.push_back(starterMitNummer(v, t, nr));
     bool ltv = false, nation = false;
-    landSpalten(starter, ltv, nation);
+    landSpalten(t, starter, ltv, nation);
 
     Abschnitt a;
     a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
@@ -244,7 +247,7 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
         const Starter *s = starter[i];
         Zeile z;
         z.zellen << QString::number(vor.startnummern[i]) << (s ? paar(*s) : QString())
-                 << (s ? q(s->verein.name) : QString());
+                 << vereinOderNation(t, s);
         if (ltv)
             z.zellen << (s ? q(s->verein.ltv) : QString());
         if (nation)
@@ -316,7 +319,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
             auto zaehle = [platz](Zaehler &x) { ++(platz == 1 ? x.gold : platz == 2 ? x.silber : x.bronze); };
             const Starter *s = starterMitNummer(v, t, z.startnummer);
             zaehle(vereine[s && !s->verein.name.empty() ? q(s->verein.name) : tx("(ohne Verein)")]);
-            if (s && !s->verein.ltv.empty())
+            if (s && !s->verein.ltv.empty() && !(verbandDesTurniers(t) == Verband::WDSF))
                 zaehle(ltvs[q(s->verein.ltv)]);
             if (s && !s->verein.nation.empty())
                 zaehle(nationen[q(s->verein.nation)]);

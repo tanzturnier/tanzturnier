@@ -19,6 +19,7 @@
 #include "kern/auslosung.h"
 #include "kern/begriffe.h"
 #include "kern/auswertung.h"
+#include "kern/paarsperre.h"
 #include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
 #include "kern/skating.h"
@@ -722,6 +723,23 @@ void setzeFormationszettel(WrZettel &z, const Turnier &t, const Wrgruppe &g)
     z.turnierart = bezeichnung(q(t.turnierart));
 }
 
+// Tanzt das gemeldete Paar nach heutigem Stand mit? Nicht: vor der ersten Runde gesperrt, nie auf der Fläche, nie aufgenommen.
+bool nimmtTeil(const Veranstaltung &v, const Turnier &t, const Meldung &m)
+{
+    return startet(m) && !(t.runden.empty() ? istGesperrt(v, m.starterId) : nieGestartet(t, m.startnummer));
+}
+
+// Ausgefüllte Zettel zeigen, was abgegeben ist: Wer nie auf der Fläche stand, fehlt nur ohne jede Wertung.
+void ohneNieGestartete(std::vector<int> &nummern, const Turnier &t, const Runde &r)
+{
+    std::erase_if(nummern, [&](int nr) {
+        const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), nr) - r.startnummern.begin());
+        return nieGestartet(t, nr) && std::none_of(r.wertungen.begin(), r.wertungen.end(), [i](const auto &tanz) {
+                   return i < tanz.size() && std::any_of(tanz[i].begin(), tanz[i].end(), [](int w) { return w != 0; });
+               });
+    });
+}
+
 // Leere Zettel: ohne Paare, die vor der Runde ausgefallen oder gesperrt sind; bliebe keins übrig, alle.
 void nurAntretende(std::vector<int> &nummern, const Runde &r)
 {
@@ -794,7 +812,9 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
     if (nummern.empty())
         nummern = sortiert(r->startnummern);
-    if (!ausgefuellt)
+    if (ausgefuellt)
+        ohneNieGestartete(nummern, t, *r);
+    else
         nurAntretende(nummern, *r);
     QStringList namen;
     const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
@@ -2032,7 +2052,7 @@ Dokument nationenVereine(const Veranstaltung &v, const Druckauftrag &a)
         std::erase_if(nummern, [&](int nr) { return nieGestartet(t, nr); });
     } else {
         for (const auto &m : t.meldungen)
-            if (startet(m) && !nieGestartet(t, m.startnummer))
+            if (nimmtTeil(v, t, m))
                 nummern.push_back(m.startnummer);
         if (nummern.empty()) {
             d.fehler = mitBezeichnung(QSATZ("Im Turnier startet kein Paar."));
@@ -2100,7 +2120,7 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
         const Starter *s = findeStarter(v, m->starterId);
         const QString p = s ? paar(*s) : QString();
         const QString verein = s ? q(s->verein.name) : QString();
-        if (startet(*m)) {
+        if (nimmtTeil(v, t, *m)) {
             da.zeilen.append({{QString::number(m->startnummer), p, verein, land(t, s)}});
             continue;
         }
@@ -2780,7 +2800,7 @@ QString sperrwarnung(const Veranstaltung &v, const Druckauftrag &a)
     QStringList l;
     for (int nr : nummern)
         l << QString::number(nr);
-    return mitBezeichnung(QSATZ("Diese Liste nennt gesperrte Paare (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.").arg(l.join(QStringLiteral(", "))));
+    return QSATZ("Diese Liste nennt gesperrte Starter (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.").arg(l.join(QStringLiteral(", ")));
 }
 
 Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)

@@ -2017,6 +2017,35 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1").arg(format));
         return false;
     }
+    // Beschädigt: Eine Liste, die keine ist, läse sich als leer, und das nächste Speichern schriebe das fest.
+    const auto keineListe = [fehler](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
+        for (const char *feld : felder)
+            if (const QJsonValue w = x[QLatin1String(feld)]; !w.isUndefined() && !w.isNull() && !w.isArray()) {
+                setzeFehler(fehler, QSATZ("Feld %1 ist keine Liste. Die Datei ist beschädigt.").arg(pfad + QLatin1String(feld)));
+                return true;
+            }
+        return false;
+    };
+    if (keineListe(o, {}, {"turniere", "starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "errechneteKombinationen", "zahlungen", "videovorlagen", "assistentProtokoll"}))
+        return false;
+    {
+        const QJsonArray l = o["turniere"].toArray();
+        for (qsizetype i = 0; i < l.size(); ++i) {
+            const QString pfad = QStringLiteral("turniere[%1].").arg(i);
+            if (!l[i].isObject()) {
+                setzeFehler(fehler, QSATZ("Feld %1 ist kein Turnier. Die Datei ist beschädigt.").arg(pfad.chopped(1)));
+                return false;
+            }
+            const QJsonObject t = l[i].toObject();
+            if (keineListe(t, pfad, {"taenze", "wertungsrichter", "meldungen", "runden"}))
+                return false;
+            const QJsonArray runden = t["runden"].toArray();
+            for (qsizetype j = 0; j < runden.size(); ++j)
+                if (keineListe(runden[j].toObject(), pfad + QStringLiteral("runden[%1].").arg(j),
+                               {"startnummern", "wertungen", "ausfaelle", "kreuzsummen", "wertungsrichter", "taenze"}))
+                    return false;
+        }
+    }
     // Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
     {
         const QJsonArray l = o["turniere"].toArray();

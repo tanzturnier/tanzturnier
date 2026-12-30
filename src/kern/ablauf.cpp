@@ -1872,8 +1872,18 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         const auto &mog = a.basis.moeglicheSchnitte.empty() || !nachMehrheit(t, ri, regelnDesTurniers(v, t))
                               ? ka.ergebnis.moeglicheSchnitte
                               : a.basis.moeglicheSchnitte;
-        if (std::find(mog.begin(), mog.end(), r->schnitt) == mog.end())
-            return blockiert(satz("%1 Paare sind wegen Kreuzgleichheit nicht möglich.", r->schnitt));
+        if (std::find(mog.begin(), mog.end(), r->schnitt) == mog.end()) {
+            std::string andere; // Ausweg nennen: die nächste mögliche Zahl darüber, sonst die darunter
+            for (const Schnittoption &o : a.optionen)
+                if (o.zulaessigkeit != Zulaessigkeit::Unzulaessig) {
+                    andere = std::to_string(o.paare);
+                    if (o.paare > r->schnitt)
+                        break;
+                }
+            return blockiert(andere.empty() ? satz("%1 Paare sind wegen Kreuzgleichheit nicht möglich.", r->schnitt)
+                                            : satz("%1 Paare sind wegen Kreuzgleichheit nicht möglich. Unter „Nächste Runde“ eine andere Zahl wählen, zum Beispiel %2.",
+                                                   r->schnitt, andere));
+        }
         const int o = schnittoption(a, r->schnitt);
         bool zulaessig = false;
         for (const auto &opt : a.optionen)

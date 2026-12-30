@@ -5,6 +5,7 @@
 #include "diagnose/berichtsender.h"
 #include "diagnose/flugschreiber.h"
 
+#include <QAtomicInteger>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -12,13 +13,17 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QThread>
 #include <QUuid>
 #include <QXmlStreamReader>
 
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
+#include <system_error>
 #include <optional>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -50,6 +55,12 @@ constexpr int kAufSystemberichtWarten = 8'000; // ms
 #ifdef Q_OS_WIN
 constexpr int kAufWindowsWarten = 8'000; // ms, Windows trägt Abstürze mit Verzögerung ein
 #endif
+
+constexpr auto kPulsdatei = "puls.dat"; // Zähler des Nebenfadens, geht nicht in den Bericht
+constexpr auto kNebenpuls = std::chrono::milliseconds(500); // halber Takt des Wächters
+constexpr int kStillstandVermerke = 20; // je Lauf, die Drosselung kann stundenlang dauern
+using Pulszaehler = QBasicAtomicInteger<quint32>;
+static_assert(sizeof(Pulszaehler) == sizeof(quint32));
 
 bool lebt(qint64 pid)
 {
@@ -167,6 +178,9 @@ public:
         // Gleich öffnen: Nach dem Ende gäbe es den Prozess unter dieser Nummer nicht mehr.
         m_prozess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, DWORD(pid));
 #endif
+        m_pulsdatei.setFileName(m_lauf + QLatin1Char('/') + QLatin1String(kPulsdatei));
+        if (m_pulsdatei.open(QIODevice::ReadOnly)) // fehlt nach einem Abbruch beim Start
+            m_nebenpuls = reinterpret_cast<const Pulszaehler *>(m_pulsdatei.map(0, sizeof(Pulszaehler)));
         // Gezählt wird in Takten dieses Prozesses, nicht nach der Uhr: Nach dem
         // Ruhezustand des Rechners stünde sonst jedes Mal ein Hänger im Bericht.
         m_takt.setInterval(1000);
@@ -230,10 +244,34 @@ private:
             berichteHaenger(QStringLiteral("Das Programm hat %1 Sekunden nicht reagiert und lief danach weiter.").arg(m_ohne));
         }
         m_ohne = 0;
+        meldeStillstand();
+    }
+
+    void meldeStillstand()
+    {
+        if (m_still >= hakt() && m_vermerke < kStillstandVermerke) {
+            ++m_vermerke;
+            notiere(QStringLiteral("Programm stand %1 s ganz still, vom System angehalten oder gedrosselt: kein Hänger").arg(m_still));
+        }
+        m_still = 0;
+    }
+
+    // macOS drosselt Programme im Hintergrund (App Nap), diesen Prozess aber nicht. Ein Takt
+    // zählt deshalb nur, wenn wenigstens der Nebenfaden des Programms gelaufen ist.
+    bool programmLief()
+    {
+        if (!m_nebenpuls)
+            return true;
+        const quint32 stand = m_nebenpuls->loadRelaxed();
+        return std::exchange(m_letzterStand, stand) != stand;
     }
 
     void takt()
     {
+        if (!programmLief()) {
+            ++m_still;
+            return;
+        }
         ++m_ohne;
         if (m_ohne == hakt() && !m_haengt && m_haenger < kHaengerHoechstens) {
             m_haengt = true;
@@ -369,7 +407,10 @@ private:
     QTimer m_takt;
     std::unique_ptr<QThread> m_leser;
     std::unique_ptr<Berichtsender> m_sender;
-    int m_ohne = 0, m_haenger = 0;
+    QFile m_pulsdatei;
+    const Pulszaehler *m_nebenpuls = nullptr;
+    quint32 m_letzterStand = 0;
+    int m_ohne = 0, m_haenger = 0, m_still = 0, m_vermerke = 0;
     bool m_haengt = false, m_ende = false, m_abgemeldet = false;
 };
 
@@ -409,6 +450,7 @@ Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
         return;
     const QString marke = QUuid::createUuid().toString(QUuid::Id128);
     richteAbsturzfangEin(Flugschreiber::lauf(), version, marke);
+    starteNebenpuls(); // vor dem Wächter, er öffnet die Datei beim Start
     m_prozess = std::make_unique<QProcess>();
     m_prozess->setStandardOutputFile(QProcess::nullDevice());
     m_prozess->setStandardErrorFile(QProcess::nullDevice());
@@ -430,6 +472,8 @@ Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
 Bewacht::~Bewacht()
 {
     m_puls.stop();
+    // Zuletzt: Solange der Wächter läuft, hält er unter Windows die Datei offen.
+    const auto danach = qScopeGuard([this] { beendeNebenpuls(); });
     if (!m_prozess)
         return;
     m_prozess->disconnect(this);
@@ -444,6 +488,46 @@ Bewacht::~Bewacht()
         m_prozess->kill();
         m_prozess->waitForFinished(1000);
     }
+}
+
+// Ohne Nebenpuls zählt der Wächter jeden Takt, wie vor seiner Einführung.
+void Bewacht::starteNebenpuls()
+{
+    auto datei = std::make_unique<QFile>(Flugschreiber::lauf() + QLatin1Char('/') + QLatin1String(kPulsdatei));
+    if (!datei->open(QIODevice::ReadWrite | QIODevice::Truncate))
+        return;
+    uchar *platz = datei->resize(sizeof(Pulszaehler)) ? datei->map(0, sizeof(Pulszaehler)) : nullptr;
+    if (!platz) {
+        datei->remove();
+        return;
+    }
+    m_pulsdatei = std::move(datei);
+    // Nichts als zählen und warten: Auch ein Hänger mit gesperrter Speicherverwaltung hält ihn nicht auf.
+    try {
+        m_nebenfaden = std::thread([this, z = reinterpret_cast<Pulszaehler *>(platz)] {
+            std::unique_lock l(m_sperre);
+            do
+                z->fetchAndAddRelaxed(1);
+            while (!m_wecker.wait_for(l, kNebenpuls, [this] { return m_schluss; }));
+        });
+    } catch (const std::system_error &) {
+        beendeNebenpuls();
+    }
+}
+
+void Bewacht::beendeNebenpuls()
+{
+    if (m_nebenfaden.joinable()) {
+        {
+            const std::lock_guard l(m_sperre);
+            m_schluss = true;
+        }
+        m_wecker.notify_one();
+        m_nebenfaden.join();
+    }
+    if (m_pulsdatei)
+        m_pulsdatei->remove(); // löst auch die Abbildung
+    m_pulsdatei.reset();
 }
 
 void Bewacht::sende(const char *zeile)

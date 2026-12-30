@@ -279,6 +279,7 @@ public:
     // Turnierbericht). false: Begründung leer, keine offenen Punkte oder
     // falscher Schritt.
     bool schliesseTrotzdemAb(const QString &begruendung);
+    QString ohneRundeHinweis(const Turnier &t) const;
 
     // Für den Selbsttest
     QLabel *kopf() const { return m_kopf; }

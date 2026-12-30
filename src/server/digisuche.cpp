@@ -7,6 +7,7 @@
 #include <QUdpSocket>
 #include <QtEndian>
 
+#include <algorithm>
 #include <utility>
 
 namespace tz {
@@ -210,13 +211,14 @@ bool DigiSuche::mdnsFragtNachUns(const QByteArray &p, const QString &rechner)
 
 void DigiSuche::liesMdns()
 {
+    // Einmal je Aufruf: Die Schnittstellen abzufragen ist teuer, und nach dem Ruhezustand
+    // oder in einem großen WLAN warten hier viele Pakete auf einmal.
+    QStringList namen;
+    jeAdresse([&](const QNetworkInterface &, const QHostAddress &a) { namen << mdnsName(m_port, m_kennung, a); });
     bool gefragt = false;
     while (m_mdns->hasPendingDatagrams()) {
         const QByteArray p = m_mdns->receiveDatagram().data();
-        if (!gefragt)
-            jeAdresse([&](const QNetworkInterface &, const QHostAddress &a) {
-                gefragt = gefragt || mdnsFragtNachUns(p, mdnsName(m_port, m_kennung, a));
-            });
+        gefragt = gefragt || std::any_of(namen.cbegin(), namen.cend(), [&p](const QString &n) { return mdnsFragtNachUns(p, n); });
     }
     if (!gefragt)
         return;

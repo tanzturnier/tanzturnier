@@ -8,8 +8,8 @@
  "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF PD Competition Rules und PD World Ranking List; WDSF Caribbean Dances Competition Rules; WDSF Stage DanceSport Rules; WDSF Hip Hop Choreography Rules; WDSF Disco DanceSport Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Standard, Latein, Ten Dance, ShowDance, Team Match, Formation, Solo, Synchro, Choreographic, Caribbean, Stage, Hip Hop, Folklore, Street, Disco",
- "stand": "2026-12-29",
- "revision": 13,
+ "stand": "2026-12-30",
+ "revision": 14,
  "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher. Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel (docs/wdsf-ajs24.md); AJS 3.0 bleibt unverändert in ajsWeitere und ist je Runde wählbar. Revision 10 (2026-12-29): ShowDance (H), Team Match (G), Caribbean, Stage, Hip Hop Choreography, Folklore, Street und Disco als eigene Arten; Professional Division, Open-Meisterschaften, Rising Stars und alle Altersgruppen im Einzel; Heats nach B.3.5, vier Tänze ab 61 Paaren, Losart und Solotänze der Grand Slams als Vorgabe. Breaking, Hip Hop Freestyle, Flamenco Duo und Flamenco Triple Dance sind genannt, aber nicht startbar. Annahmen: docs/wettbewerbsarten/wdsf-weitere-disziplinen.md. Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, wählbar; alles andere unverändert.",
  "regeln": {
   "runden": {
@@ -275,7 +275,12 @@
      "kommentar": "PD WRL § 3: PD WM mit 10 Wertungsrichtern, das System legen Sports Director oder Chairperson fest. Vorgabe wie bei den WDSF-Meisterschaften (Annahme)."
     },
     {
-     "formen": ["WDSF PD World Cup", "WDSF PD Super Grand Prix", "WDSF PD World Open"],
+     "formen": ["WDSF PD Super Grand Prix"],
+     "kriterien": {"halbfinale": 1, "finale": 2},
+     "kommentar": "Overview 2026: absolute Wertung ab Halbfinale. PD WRL § 3 nennt Skating als Vorgabe; Entscheidung des Nutzers vom 2026-12-30: absolute Wertung."
+    },
+    {
+     "formen": ["WDSF PD World Cup", "WDSF PD World Open"],
      "kriterien": {"halbfinale": 1, "finale": 2},
      "ermessen": true,
      "kommentar": "PD WRL § 3: Skating mit Solotänzen im Finale; absolute Wertung ab Halbfinale nach Entscheidung oder auf Antrag."
@@ -460,8 +465,18 @@
       },
       {
        "formen": [
+        "WDSF PD Super Grand Prix"
+       ],
+       "runden": [
+        "halbfinale",
+        "finale"
+       ],
+       "festlegung": "chairperson",
+       "kommentar": "Overview 2026: absolute Wertung ab Halbfinale (Entscheidung des Nutzers vom 2026-12-30); Toleranz und Zahl der Wertungsrichter legt die Chairperson fest."
+      },
+      {
+       "formen": [
         "WDSF PD World Cup",
-        "WDSF PD Super Grand Prix",
         "WDSF PD World Open"
        ],
        "runden": [
@@ -730,7 +745,7 @@
       9,
       10
      ],
-     "kommentar": "PD WRL § 3: 9 aus 9 Ländern, Skating mit Solotänzen im Finale; absolute Wertung mit 10 ab Halbfinale nach Entscheidung."
+     "kommentar": "PD WRL § 3: 9 aus 9 Ländern; absolute Wertung ab Halbfinale (Overview 2026, Entscheidung des Nutzers vom 2026-12-30), nach AJS 3.0 mit 10."
     },
     {
      "kuerzel": "WDSF PD World Open",
@@ -752,7 +767,7 @@
       8,
       9
      ],
-     "kommentar": "PD WRL § 3: 7 bis 9."
+     "kommentar": "PD WRL § 3: 7 bis 9, Skating (bestätigt vom Nutzer am 2026-12-30)."
     },
     {
      "kuerzel": "WDSF PD Continental Cup",

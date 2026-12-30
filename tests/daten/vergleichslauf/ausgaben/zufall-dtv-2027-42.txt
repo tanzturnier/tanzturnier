@@ -119,7 +119,6 @@
        113 |  |  | 
        114 |  |  | 
        115 |  |  | 
-       116 |  |  | 
        117 |  |  | 
        118 |  |  | 
        119 |  |  | 
@@ -136,7 +135,10 @@
        130 |  |  | 
        131 |  |  | 
        132 |  |  | 
-    h 33 von 33 gemeldeten Paaren starten.
+    h 32 von 33 gemeldeten Paaren starten.
+  -- Nicht startend
+    s Nr. | Paar | Verein | Vermerk
+       116 |  |  | startet nicht
 === turnier 0 en startliste-korrigiert
   kopf Corrected start list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
@@ -163,7 +165,6 @@
        113 |  |  | 
        114 |  |  | 
        115 |  |  | 
-       116 |  |  | 
        117 |  |  | 
        118 |  |  | 
        119 |  |  | 
@@ -180,7 +181,10 @@
        130 |  |  | 
        131 |  |  | 
        132 |  |  | 
-    h 33 of 33 entered couples are starting.
+    h 32 of 33 entered couples are starting.
+  -- Not starting
+    s No. | Couple | Club | Note
+       116 |  |  | not starting
 === turnier 0 de ergebnisliste
   kopf Ergebnisliste | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -1612,7 +1616,7 @@
   kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
-  angabe< Paare: 33
+  angabe< Paare: 32
   angabe> Form: OT
   angabe> Startgruppe: 
   angabe> Startklasse: 
@@ -1645,65 +1649,65 @@
        Platz bis |  | 31 |  |  | 29 | 24 |  |  |  | 12 |  |  | 12 |  | 29
        Geschlagene Paare | 30 | 1 | 31 | 17 | 3 | 8 | 18 | 27 | 29 | 20 | 19 | 5 | 20 | 26 | 3
   --  [neue Seite]
-    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
-       A) WR A | 1 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0
-       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2
-       C) WR C | 0 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1
-       D) WR D | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2
-       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0
-       Ergebnis der Vorrunde | 1 | 0 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5
-       Qual. für die 1. Zwischenrunde |  |  | X | X | X | X | X | X | X | X |  | X | X |  | 
-       A) WR A |  |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  | 
-       B) WR B |  |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  | 
-       C) WR C |  |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  | 
-       D) WR D |  |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       E) WR E |  |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       Ergebnis der 1. Zwischenrunde |  |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  | 
-       Qual. für die 2. Zwischenrunde |  |  |  | X |  |  | X |  | X |  |  | X |  |  | 
-       A) WR A |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       B) WR B |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       C) WR C |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       D) WR D |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       E) WR E |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       Ergebnis der 2. Zwischenrunde |  |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  | 
-       Qual. für die Endrunde |  |  |  |  |  |  |  |  |  |  |  | X |  |  | 
-       Ergebnis der Endrunde |  |  |  |  |  |  |  |  |  |  |  | 16 |  |  | 
-       Platz von | 30 |  | 20 | 9 | 20 | 20 | 8 | 17 | 9 | 16 | 32 | 4 | 20 | 25 | 25
-       Platz bis | 31 |  | 24 | 12 | 24 | 24 |  |  | 12 |  |  |  | 24 | 26 | 26
-       Geschlagene Paare | 1 |  | 8 | 20 | 8 | 8 | 24 | 15 | 20 | 16 | 0 | 28 | 8 | 6 | 6
+    s Namen der Wertungsrichter | 115 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130
+       A) WR A | 1 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0 | 4
+       B) WR B | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2 | 4
+       C) WR C | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1 | 4
+       D) WR D | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2 | 4
+       E) WR E | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0 | 4
+       Ergebnis der Vorrunde | 1 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5 | 20
+       Qual. für die 1. Zwischenrunde |  | X | X | X | X | X | X | X | X |  | X | X |  |  | X
+       A) WR A |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  |  | 4
+       B) WR B |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  |  | 4
+       C) WR C |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  |  | 4
+       D) WR D |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       E) WR E |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       Ergebnis der 1. Zwischenrunde |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  |  | 20
+       Qual. für die 2. Zwischenrunde |  |  | X |  |  | X |  | X |  |  | X |  |  |  | X
+       A) WR A |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       B) WR B |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 4
+       C) WR C |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       D) WR D |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       E) WR E |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       Ergebnis der 2. Zwischenrunde |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  |  | 14
+       Qual. für die Endrunde |  |  |  |  |  |  |  |  |  |  | X |  |  |  | X
+       Ergebnis der Endrunde |  |  |  |  |  |  |  |  |  |  | 16 |  |  |  | 28
+       Platz von | 30 | 20 | 9 | 20 | 20 | 8 | 17 | 9 | 16 | 32 | 4 | 20 | 25 | 25 | 7
+       Platz bis | 31 | 24 | 12 | 24 | 24 |  |  | 12 |  |  |  | 24 | 26 | 26 | 
+       Geschlagene Paare | 1 | 8 | 20 | 8 | 8 | 24 | 15 | 20 | 16 | 0 | 28 | 8 | 6 | 6 | 25
   --  [neue Seite]
-    s Namen der Wertungsrichter | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
-       A) WR A | 4 | 2 | 4
-       B) WR B | 4 | 3 | 4
-       C) WR C | 4 | 3 | 4
-       D) WR D | 4 | 2 | 4
-       E) WR E | 4 | 3 | 4
-       Ergebnis der Vorrunde | 20 | 13 | 20
-       Qual. für die 1. Zwischenrunde | X | X | X
-       A) WR A | 4 | 0 | 1
-       B) WR B | 4 | 0 | 0
-       C) WR C | 4 | 0 | 0
-       D) WR D | 4 | 0 | 0
-       E) WR E | 4 | 1 | 0
-       Ergebnis der 1. Zwischenrunde | 20 | 1 | 1
-       Qual. für die 2. Zwischenrunde | X |  | 
-       A) WR A | 3 |  | 
-       B) WR B | 4 |  | 
-       C) WR C | 3 |  | 
-       D) WR D | 2 |  | 
-       E) WR E | 2 |  | 
-       Ergebnis der 2. Zwischenrunde | 14 |  | 
-       Qual. für die Endrunde | X |  | 
-       Ergebnis der Endrunde | 28 |  | 
-       Platz von | 7 | 18 | 18
-       Platz bis |  | 19 | 19
-       Geschlagene Paare | 25 | 13 | 13
+    s Namen der Wertungsrichter | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 2 | 4
+       B) WR B | 3 | 4
+       C) WR C | 3 | 4
+       D) WR D | 2 | 4
+       E) WR E | 3 | 4
+       Ergebnis der Vorrunde | 13 | 20
+       Qual. für die 1. Zwischenrunde | X | X
+       A) WR A | 0 | 1
+       B) WR B | 0 | 0
+       C) WR C | 0 | 0
+       D) WR D | 0 | 0
+       E) WR E | 1 | 0
+       Ergebnis der 1. Zwischenrunde | 1 | 1
+       Qual. für die 2. Zwischenrunde |  | 
+       A) WR A |  | 
+       B) WR B |  | 
+       C) WR C |  | 
+       D) WR D |  | 
+       E) WR E |  | 
+       Ergebnis der 2. Zwischenrunde |  | 
+       Qual. für die Endrunde |  | 
+       Ergebnis der Endrunde |  | 
+       Platz von | 18 | 18
+       Platz bis | 19 | 19
+       Geschlagene Paare | 13 | 13
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle-gesamt
   kopf Complete marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
   angabe< at: 
-  angabe< Couples: 33
+  angabe< Couples: 32
   angabe> Type: OT
   angabe> Age group: 
   angabe> Class: 
@@ -1736,59 +1740,59 @@
        Place to |  | 31 |  |  | 29 | 24 |  |  |  | 12 |  |  | 12 |  | 29
        Couples beaten | 30 | 1 | 31 | 17 | 3 | 8 | 18 | 27 | 29 | 20 | 19 | 5 | 20 | 26 | 3
   --  [neue Seite]
-    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
-       A) WR A | 1 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0
-       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2
-       C) WR C | 0 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1
-       D) WR D | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2
-       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0
-       Result of the First round | 1 | 0 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5
-       Qual. for the Intermediate round 1 |  |  | X | X | X | X | X | X | X | X |  | X | X |  | 
-       A) WR A |  |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  | 
-       B) WR B |  |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  | 
-       C) WR C |  |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  | 
-       D) WR D |  |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       E) WR E |  |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       Result of the Intermediate round 1 |  |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  | 
-       Qual. for the Semi-final |  |  |  | X |  |  | X |  | X |  |  | X |  |  | 
-       A) WR A |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       B) WR B |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       C) WR C |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       D) WR D |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       E) WR E |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       Result of the Semi-final |  |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  | 
-       Qual. for the Final |  |  |  |  |  |  |  |  |  |  |  | X |  |  | 
-       Result of the Final |  |  |  |  |  |  |  |  |  |  |  | 16 |  |  | 
-       Place from | 30 |  | 20 | 9 | 20 | 20 | 8 | 17 | 9 | 16 | 32 | 4 | 20 | 25 | 25
-       Place to | 31 |  | 24 | 12 | 24 | 24 |  |  | 12 |  |  |  | 24 | 26 | 26
-       Couples beaten | 1 |  | 8 | 20 | 8 | 8 | 24 | 15 | 20 | 16 | 0 | 28 | 8 | 6 | 6
+    s Names of adjudicators | 115 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130
+       A) WR A | 1 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0 | 4
+       B) WR B | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2 | 4
+       C) WR C | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1 | 4
+       D) WR D | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2 | 4
+       E) WR E | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0 | 4
+       Result of the First round | 1 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5 | 20
+       Qual. for the Intermediate round 1 |  | X | X | X | X | X | X | X | X |  | X | X |  |  | X
+       A) WR A |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  |  | 4
+       B) WR B |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  |  | 4
+       C) WR C |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  |  | 4
+       D) WR D |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       E) WR E |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       Result of the Intermediate round 1 |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  |  | 20
+       Qual. for the Semi-final |  |  | X |  |  | X |  | X |  |  | X |  |  |  | X
+       A) WR A |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       B) WR B |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 4
+       C) WR C |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       D) WR D |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       E) WR E |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       Result of the Semi-final |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  |  | 14
+       Qual. for the Final |  |  |  |  |  |  |  |  |  |  | X |  |  |  | X
+       Result of the Final |  |  |  |  |  |  |  |  |  |  | 16 |  |  |  | 28
+       Place from | 30 | 20 | 9 | 20 | 20 | 8 | 17 | 9 | 16 | 32 | 4 | 20 | 25 | 25 | 7
+       Place to | 31 | 24 | 12 | 24 | 24 |  |  | 12 |  |  |  | 24 | 26 | 26 | 
+       Couples beaten | 1 | 8 | 20 | 8 | 8 | 24 | 15 | 20 | 16 | 0 | 28 | 8 | 6 | 6 | 25
   --  [neue Seite]
-    s Names of adjudicators | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
-       A) WR A | 4 | 2 | 4
-       B) WR B | 4 | 3 | 4
-       C) WR C | 4 | 3 | 4
-       D) WR D | 4 | 2 | 4
-       E) WR E | 4 | 3 | 4
-       Result of the First round | 20 | 13 | 20
-       Qual. for the Intermediate round 1 | X | X | X
-       A) WR A | 4 | 0 | 1
-       B) WR B | 4 | 0 | 0
-       C) WR C | 4 | 0 | 0
-       D) WR D | 4 | 0 | 0
-       E) WR E | 4 | 1 | 0
-       Result of the Intermediate round 1 | 20 | 1 | 1
-       Qual. for the Semi-final | X |  | 
-       A) WR A | 3 |  | 
-       B) WR B | 4 |  | 
-       C) WR C | 3 |  | 
-       D) WR D | 2 |  | 
-       E) WR E | 2 |  | 
-       Result of the Semi-final | 14 |  | 
-       Qual. for the Final | X |  | 
-       Result of the Final | 28 |  | 
-       Place from | 7 | 18 | 18
-       Place to |  | 19 | 19
-       Couples beaten | 25 | 13 | 13
+    s Names of adjudicators | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 2 | 4
+       B) WR B | 3 | 4
+       C) WR C | 3 | 4
+       D) WR D | 2 | 4
+       E) WR E | 3 | 4
+       Result of the First round | 13 | 20
+       Qual. for the Intermediate round 1 | X | X
+       A) WR A | 0 | 1
+       B) WR B | 0 | 0
+       C) WR C | 0 | 0
+       D) WR D | 0 | 0
+       E) WR E | 1 | 0
+       Result of the Intermediate round 1 | 1 | 1
+       Qual. for the Semi-final |  | 
+       A) WR A |  | 
+       B) WR B |  | 
+       C) WR C |  | 
+       D) WR D |  | 
+       E) WR E |  | 
+       Result of the Semi-final |  | 
+       Qual. for the Final |  | 
+       Result of the Final |  | 
+       Place from | 18 | 18
+       Place to | 19 | 19
+       Couples beaten | 13 | 13
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
@@ -3100,11 +3104,6 @@
     s Runde | Tanz | A | B | C | D | E | Summe
        Vorrunde |  | --x- | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
-  -- 116) 
-    k Zufall · 01.01.2027
-    s Runde | Tanz | A | B | C | D | E | Summe
-       Vorrunde |  | ---- | ---- | ---- | ---- | ---- | 0
-    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 117) 
     k Zufall · 01.01.2027
     k Platz: 20.–24. von 32 Paaren · geschlagene Paare: 8
@@ -3369,11 +3368,6 @@
     s Round | Dance | A | B | C | D | E | Total
        First round |  | --x- | ---- | ---- | ---- | ---- | 1
     h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
-  -- 116) 
-    k Zufall · 1 Jan 2027
-    s Round | Dance | A | B | C | D | E | Total
-       First round |  | ---- | ---- | ---- | ---- | ---- | 0
-    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
   -- 117) 
     k Zufall · 1 Jan 2027
     k Place: 20–24 of 32 couples · couples beaten: 8
@@ -3500,7 +3494,7 @@
   kopf Vorläufige Wertungstabelle | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
-  angabe< Paare: 33
+  angabe< Paare: 32
   angabe> Form: OT
   angabe> Startgruppe: 
   angabe> Startklasse: 
@@ -3528,55 +3522,55 @@
        E) WR E | 4 |  | 3 |  |  |  |  | 2 | 4 | 0 |  |  | 0 | 4 | 
        Ergebnis der 2. Zwischenrunde | 20 |  | 16 |  |  |  |  | 14 | 14 | 0 |  |  | 0 | 20 | 
   --  [neue Seite]
-    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
-       A) WR A | 1 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0
-       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2
-       C) WR C | 0 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1
-       D) WR D | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2
-       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0
-       Ergebnis der Vorrunde | 1 | 0 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5
-       Qual. für die 1. Zwischenrunde |  |  | X | X | X | X | X | X | X | X |  | X | X |  | 
-       A) WR A |  |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  | 
-       B) WR B |  |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  | 
-       C) WR C |  |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  | 
-       D) WR D |  |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       E) WR E |  |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       Ergebnis der 1. Zwischenrunde |  |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  | 
-       Qual. für die 2. Zwischenrunde |  |  |  | X |  |  | X |  | X |  |  | X |  |  | 
-       A) WR A |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       B) WR B |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       C) WR C |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       D) WR D |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       E) WR E |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       Ergebnis der 2. Zwischenrunde |  |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  | 
+    s Namen der Wertungsrichter | 115 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130
+       A) WR A | 1 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0 | 4
+       B) WR B | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2 | 4
+       C) WR C | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1 | 4
+       D) WR D | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2 | 4
+       E) WR E | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0 | 4
+       Ergebnis der Vorrunde | 1 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5 | 20
+       Qual. für die 1. Zwischenrunde |  | X | X | X | X | X | X | X | X |  | X | X |  |  | X
+       A) WR A |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  |  | 4
+       B) WR B |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  |  | 4
+       C) WR C |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  |  | 4
+       D) WR D |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       E) WR E |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       Ergebnis der 1. Zwischenrunde |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  |  | 20
+       Qual. für die 2. Zwischenrunde |  |  | X |  |  | X |  | X |  |  | X |  |  |  | X
+       A) WR A |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       B) WR B |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 4
+       C) WR C |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       D) WR D |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       E) WR E |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       Ergebnis der 2. Zwischenrunde |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  |  | 14
   --  [neue Seite]
-    s Namen der Wertungsrichter | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
-       A) WR A | 4 | 2 | 4
-       B) WR B | 4 | 3 | 4
-       C) WR C | 4 | 3 | 4
-       D) WR D | 4 | 2 | 4
-       E) WR E | 4 | 3 | 4
-       Ergebnis der Vorrunde | 20 | 13 | 20
-       Qual. für die 1. Zwischenrunde | X | X | X
-       A) WR A | 4 | 0 | 1
-       B) WR B | 4 | 0 | 0
-       C) WR C | 4 | 0 | 0
-       D) WR D | 4 | 0 | 0
-       E) WR E | 4 | 1 | 0
-       Ergebnis der 1. Zwischenrunde | 20 | 1 | 1
-       Qual. für die 2. Zwischenrunde | X |  | 
-       A) WR A | 3 |  | 
-       B) WR B | 4 |  | 
-       C) WR C | 3 |  | 
-       D) WR D | 2 |  | 
-       E) WR E | 2 |  | 
-       Ergebnis der 2. Zwischenrunde | 14 |  | 
+    s Namen der Wertungsrichter | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 2 | 4
+       B) WR B | 3 | 4
+       C) WR C | 3 | 4
+       D) WR D | 2 | 4
+       E) WR E | 3 | 4
+       Ergebnis der Vorrunde | 13 | 20
+       Qual. für die 1. Zwischenrunde | X | X
+       A) WR A | 0 | 1
+       B) WR B | 0 | 0
+       C) WR C | 0 | 0
+       D) WR D | 0 | 0
+       E) WR E | 1 | 0
+       Ergebnis der 1. Zwischenrunde | 1 | 1
+       Qual. für die 2. Zwischenrunde |  | 
+       A) WR A |  | 
+       B) WR B |  | 
+       C) WR C |  | 
+       D) WR D |  | 
+       E) WR E |  | 
+       Ergebnis der 2. Zwischenrunde |  | 
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle-vorlaeufig
   kopf Preliminary marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
   angabe< at: 
-  angabe< Couples: 33
+  angabe< Couples: 32
   angabe> Type: OT
   angabe> Age group: 
   angabe> Class: 
@@ -3604,49 +3598,49 @@
        E) WR E | 4 |  | 3 |  |  |  |  | 2 | 4 | 0 |  |  | 0 | 4 | 
        Result of the Semi-final | 20 |  | 16 |  |  |  |  | 14 | 14 | 0 |  |  | 0 | 20 | 
   --  [neue Seite]
-    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
-       A) WR A | 1 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0
-       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2
-       C) WR C | 0 | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1
-       D) WR D | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2
-       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0
-       Result of the First round | 1 | 0 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5
-       Qual. for the Intermediate round 1 |  |  | X | X | X | X | X | X | X | X |  | X | X |  | 
-       A) WR A |  |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  | 
-       B) WR B |  |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  | 
-       C) WR C |  |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  | 
-       D) WR D |  |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       E) WR E |  |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  | 
-       Result of the Intermediate round 1 |  |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  | 
-       Qual. for the Semi-final |  |  |  | X |  |  | X |  | X |  |  | X |  |  | 
-       A) WR A |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       B) WR B |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       C) WR C |  |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  | 
-       D) WR D |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       E) WR E |  |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  | 
-       Result of the Semi-final |  |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  | 
+    s Names of adjudicators | 115 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130
+       A) WR A | 1 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2 | 0 | 4
+       B) WR B | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0 | 2 | 4
+       C) WR C | 0 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0 | 1 | 4
+       D) WR D | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1 | 2 | 4
+       E) WR E | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2 | 0 | 4
+       Result of the First round | 1 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5 | 5 | 20
+       Qual. for the Intermediate round 1 |  | X | X | X | X | X | X | X | X |  | X | X |  |  | X
+       A) WR A |  | 0 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 |  |  | 4
+       B) WR B |  | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 |  |  | 4
+       C) WR C |  | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 |  |  | 4
+       D) WR D |  | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       E) WR E |  | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 |  |  | 4
+       Result of the Intermediate round 1 |  | 0 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 |  |  | 20
+       Qual. for the Semi-final |  |  | X |  |  | X |  | X |  |  | X |  |  |  | X
+       A) WR A |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       B) WR B |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 4
+       C) WR C |  |  | 0 |  |  | 0 |  | 0 |  |  | 4 |  |  |  | 3
+       D) WR D |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       E) WR E |  |  | 0 |  |  | 1 |  | 0 |  |  | 4 |  |  |  | 2
+       Result of the Semi-final |  |  | 0 |  |  | 2 |  | 0 |  |  | 20 |  |  |  | 14
   --  [neue Seite]
-    s Names of adjudicators | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
-       A) WR A | 4 | 2 | 4
-       B) WR B | 4 | 3 | 4
-       C) WR C | 4 | 3 | 4
-       D) WR D | 4 | 2 | 4
-       E) WR E | 4 | 3 | 4
-       Result of the First round | 20 | 13 | 20
-       Qual. for the Intermediate round 1 | X | X | X
-       A) WR A | 4 | 0 | 1
-       B) WR B | 4 | 0 | 0
-       C) WR C | 4 | 0 | 0
-       D) WR D | 4 | 0 | 0
-       E) WR E | 4 | 1 | 0
-       Result of the Intermediate round 1 | 20 | 1 | 1
-       Qual. for the Semi-final | X |  | 
-       A) WR A | 3 |  | 
-       B) WR B | 4 |  | 
-       C) WR C | 3 |  | 
-       D) WR D | 2 |  | 
-       E) WR E | 2 |  | 
-       Result of the Semi-final | 14 |  | 
+    s Names of adjudicators | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 2 | 4
+       B) WR B | 3 | 4
+       C) WR C | 3 | 4
+       D) WR D | 2 | 4
+       E) WR E | 3 | 4
+       Result of the First round | 13 | 20
+       Qual. for the Intermediate round 1 | X | X
+       A) WR A | 0 | 1
+       B) WR B | 0 | 0
+       C) WR C | 0 | 0
+       D) WR D | 0 | 0
+       E) WR E | 1 | 0
+       Result of the Intermediate round 1 | 1 | 1
+       Qual. for the Semi-final |  | 
+       A) WR A |  | 
+       B) WR B |  | 
+       C) WR C |  | 
+       D) WR D |  | 
+       E) WR E |  | 
+       Result of the Semi-final |  | 
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de wertungstabelle-skating
   kopf Wertungstabelle Skating | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch

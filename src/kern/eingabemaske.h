@@ -39,7 +39,7 @@ struct Majoritaetszelle {
 };
 struct Tanzrechnung {
     std::vector<std::vector<Majoritaetszelle>> spalten; // [starter][platz 1..n]
-    std::vector<double> plaetze;                        // je Starter; leer, solange der Tanz nicht fehlerfrei vollständig ist
+    std::vector<double> plaetze;                        // je Starter, 0 = nie gestartet; leer, solange der Tanz nicht fehlerfrei vollständig ist
 };
 // Ausfälle und Lifts wie in der Auswertung. Fehlende Wertungen zählen nicht.
 Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz);

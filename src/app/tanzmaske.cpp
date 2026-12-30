@@ -553,7 +553,7 @@ void Tanzmaske::zeige()
                 i->setForeground(farbe(Farbrolle::Gedaempft));
                 m_tabelle->setItem(z, nw + c, i);
             }
-            auto *platz = anzeige(rechnung.plaetze.empty() ? QString() : zahlText(rechnung.plaetze[static_cast<std::size_t>(st)]));
+            auto *platz = anzeige(rechnung.plaetze.empty() || rechnung.plaetze[static_cast<std::size_t>(st)] <= 0 ? QString() : zahlText(rechnung.plaetze[static_cast<std::size_t>(st)]));
             QFont fett = m_tabelle->font();
             fett.setBold(true);
             platz->setFont(fett);

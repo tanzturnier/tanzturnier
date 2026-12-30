@@ -119,7 +119,7 @@ Das ist die Liste für 2026; eine für 2027 war nicht zu finden. Das Duell-Final
 
 ## Widersprüche und Lücken in den Quellen
 
-- Super Grand Prix: Overview 2026 nennt AJS ab Halbfinale. Die PD-Regeln nennen Skating mit neun Wertungsrichtern als Vorgabe und AJS nur auf Entscheidung. Das Programm folgt dem Overview.
+- Super Grand Prix: Overview 2026 nennt AJS ab Halbfinale. Die PD-Regeln nennen Skating mit neun Wertungsrichtern als Vorgabe und AJS nur auf Entscheidung. Das Programm folgt dem Overview; entschieden am 30.12.2026 (Johannes): PD Super Grand Prix mit AJS, PD Open mit Skating.
 - World Open: C.3.1 verlangt mindestens 7 Wertungsrichter, die Ranglistenregeln 10, die Regeldatei hat 8.
 - Overview Judging Systems und Solo Dances lagen nur für 2026 vor. Beides kann sich für 2027 ändern.
 
