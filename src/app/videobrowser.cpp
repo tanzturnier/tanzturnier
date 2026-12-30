@@ -339,6 +339,7 @@ public:
         const int n = m_dienst ? m_dienst->zuschauer.load() : 0;
         return n <= 0 ? tr("nirgends geöffnet") : n == 1 ? tr("1-mal geöffnet") : tr("%1-mal geöffnet").arg(n);
     }
+    bool kannVideo() const override { return false; } // jedes Bild wäre ganz neu, unkomprimiert 8 MB
     int aufSendung() const override { return m_dienst ? m_dienst->rot.load() : -1; }
 
 private:

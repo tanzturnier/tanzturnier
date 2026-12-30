@@ -93,6 +93,10 @@ $Deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
 # --no-system-d3d-compiler: Die Videoausgabe (Direct3D 11) nimmt die d3dcompiler_47.dll aus Windows 10/11.
 & $Deploy --release --no-translations --no-system-d3d-compiler --no-opengl-sw (Join-Path $Stage 'tanzturnier.exe')
 if ($LASTEXITCODE) { throw 'windeployqt fehlgeschlagen' }
+# Hintergrundvideo der Videoausgabe: Qt Multimedia mit seinem FFmpeg (LGPL).
+foreach ($m in 'multimedia\ffmpegmediaplugin.dll', 'avcodec-*.dll', 'avformat-*.dll', 'avutil-*.dll', 'swscale-*.dll', 'swresample-*.dll') {
+    if (-not (Get-ChildItem (Join-Path $Stage $m) -ErrorAction SilentlyContinue)) { throw "$m fehlt im Paket (Qt-Zusatzmodul Qt Multimedia)" }
+}
 # WinUI-Laufzeit (cmake/WinUI.cmake); ohne sie startet das Programm nicht. MinGW-Bau: keine.
 foreach ($w in Get-ChildItem (Join-Path $BinDir 'winui') -Directory -Filter 'laufzeit-*' -ErrorAction SilentlyContinue) {
     Copy-Item (Join-Path $w.FullName '*') $Stage -Recurse -Force

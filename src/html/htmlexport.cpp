@@ -12,6 +12,7 @@
 #include "kern/namensform.h"
 #include "kern/engine.h"
 #include "kern/errechnetekombination.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
@@ -387,15 +388,32 @@ private:
         if (b.zweck == Stichrundenzweck::PlatzEins) {
             QString x = (b.imErgebnis.von > 1 ? QStringLiteral("Dance-off for place %1 (skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                         : QStringLiteral("Dance-off for 1st place (skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
-            if (b.platzEinsGeteilt)
-                x += f.isEmpty() ? QStringLiteral(" Still equal after the dance-off.")
-                                 : QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
+            if (b.nochEine)
+                x += QStringLiteral(" Still equal after the dance-off.");
+            else if (b.platzEinsGeteilt && f.isEmpty())
+                x += QStringLiteral(" Still equal after the dance-off: the place remains shared.");
+            else if (b.platzEinsGeteilt)
+                x += QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
             return x;
         }
         if (b.zweck == Stichrundenzweck::Schnitt) {
             const QString x = QStringLiteral("Redance at the cut (skating): rank %1. Qualified: %2")
                                   .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
             return x + (b.weiterGeteilt.empty() ? QStringLiteral(".") : QStringLiteral("; still equal: %1.").arg(nummern(b.weiterGeteilt)));
+        }
+        if (b.zweck == Stichrundenzweck::Qualifikation) {
+            QString x = QStringLiteral("Placement round for qualification: %1. Qualified: %2")
+                            .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            if (!b.weiterGeteilt.empty())
+                x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
+            return x + u'.';
+        }
+        if (b.zweck == Stichrundenzweck::Relegation) {
+            QString x = QStringLiteral("Placement round for relegation: rank %1. Place in the 1st division: %2")
+                            .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+            if (!b.weiterGeteilt.empty())
+                x += QStringLiteral("; still equal for the last place: %1").arg(nummern(b.weiterGeteilt));
+            return x + u'.';
         }
         QString x = QStringLiteral("Dance-off for championship qualification (skating): rank %1. Qualified: %2")
                         .arg(reihe.join(QStringLiteral(", ")),
@@ -2789,9 +2807,11 @@ QList<QPair<QString, QString>> htmlVorlagenPlatzhalter(HtmlSprache sprache)
     };
 }
 
-HtmlExportPlan planeHtmlExport(const Veranstaltung &v, const QString &zielordner, const HtmlExportOptionen &optionen)
+HtmlExportPlan planeHtmlExport(const Veranstaltung &alle, const QString &zielordner, const HtmlExportOptionen &optionen)
 {
     const Regelkataloglesung lesung; // darf in einem Arbeits-Thread laufen
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     HtmlExportPlan plan;
     plan.zielordner = zielordner;
     if (zielordner.isEmpty()) {

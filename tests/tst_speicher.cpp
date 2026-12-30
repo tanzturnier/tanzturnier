@@ -2096,6 +2096,29 @@ private:
         QVERIFY(w.turniere[1].runden.empty());
         QVERIFY(w.turniere[1].meldungen.empty());
     }
+
+    // Platzierungsrunde zur Qualifikation (TSO I 21.3) und geloste WR-Gruppen der Stichrunde (G I 18.1)
+    void stichrundeQualifikationUndGruppen()
+    {
+        Veranstaltung v;
+        Turnier t;
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::Qualifikation;
+        s.startnummern = {7, 8};
+        s.platzVon = 7;
+        s.platzBis = 8;
+        s.wrGruppen = {{"untere", {"TQ", "MM"}, {1, 2}}, {"obere", {"PS", "CP"}, {3, 4}}};
+        s.gleichstandGruppe = "untere";
+        t.stichrunden = {s};
+        v.turniere = {t};
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        const Stichrunde &x = w.turniere.at(0).stichrunden.at(0);
+        QCOMPARE(x.zweck, Stichrundenzweck::Qualifikation);
+        QVERIFY(x.wrGruppen == s.wrGruppen);
+        QCOMPARE(x.gleichstandGruppe, s.gleichstandGruppe);
+    }
 };
 
 QTEST_APPLESS_MAIN(TstSpeicher)

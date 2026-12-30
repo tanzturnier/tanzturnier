@@ -101,6 +101,7 @@ struct Ergebniszeile {
 struct Gesamtergebnis {
     std::vector<Ergebniszeile> zeilen; // bester Platz zuerst; D-Zeilen am Ende ihrer Runde
     std::vector<std::string> hinweise;
+    std::vector<Ergebniszeile> verborgen; // nur öffentliche Fassung: gesperrte Starter (kern/paarsperre.h), nie anzeigen
 };
 
 // Setzt das Gesamtergebnis aus allen Runden zusammen. In Runde i endet, wer in
@@ -159,6 +160,9 @@ struct Stichrundenergebnis {
     std::vector<int> weiterGeteilt;    // 6.5.6.3: auch nach Skating über die Grenze geteilt
     std::vector<std::string> hinweise;
 };
+
+// Rang, berechtigt, nichtBerechtigt und weiterGeteilt aus den Plätzen in `auswertung`.
+void verteileBerechtigung(Stichrundenergebnis &s, const std::vector<int> &startnummern, int freiePlaetze);
 
 // Wertet eine Stichrunde aus. wertungen[tanz][starter][wr] mit Plätzen wie in
 // der Endrunde; Starterreihenfolge wie `startnummern`. `turniertaenze`: Zahl der

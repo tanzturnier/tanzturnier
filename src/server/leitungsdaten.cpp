@@ -1,5 +1,6 @@
 #include "leitungsdaten.h"
 
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/qsatz.h"
 #include "kern/ajs.h"
@@ -755,8 +756,10 @@ std::string leitungAnwesenheit(const Veranstaltung &v, int turnierId, int starte
     return {};
 }
 
-QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &v)
+QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &alle)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     QJsonArray flaechen;
     for (const Flaeche &f : v.flaechen)
         flaechen.append(QJsonObject{{"id", f.id}, {"kuerzel", q(f.kuerzel)}});

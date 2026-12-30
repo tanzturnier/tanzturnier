@@ -320,6 +320,20 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         }
         Runde &r = t.runden[static_cast<std::size_t>(ri)];
         r.taenze = tanzfolge; // welche Tänze solo waren, steht in den Daten; keine Vorgabe des Programms
+        if (istAuswahlrunde(r)) { // vier Tänze in frühen Runden (Rules E.8.1.1): es gilt, was gewertet ist, nicht der Vorschlag des Programms
+            std::vector<std::string> gewertet;
+            for (std::size_t i = 0; i < t.taenze.size(); ++i)
+                if (std::ranges::any_of(q.jeStarter, [&](const WdsfRunde *wr) {
+                        return std::ranges::any_of(wr->taenze, [&](const WdsfTanz &x) { return !x.wertungen.isEmpty() && tanzindex(x.name, t.taenze) == static_cast<int>(i); });
+                    }))
+                    gewertet.push_back(t.taenze[i]);
+            const std::vector<std::string> bisherige = effektiveTaenze(t, r);
+            if (!gewertet.empty() && !std::is_permutation(gewertet.begin(), gewertet.end(), bisherige.begin(), bisherige.end())) {
+                r.taenze = gewertet == t.taenze ? std::vector<std::string>{} : std::move(gewertet);
+                r.wertungen.clear();
+                normalisiere(t);
+            }
+        }
         const std::vector<std::string> taenze = effektiveTaenze(t, r);
         const std::vector<int> richter = effektiveWertungsrichter(t, r);
         const auto spalte = [&](int wdsfId) {

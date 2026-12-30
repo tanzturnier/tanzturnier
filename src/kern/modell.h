@@ -108,6 +108,8 @@ struct Starter {
     // beim ersten Laden; ein neuer Abruf ändert sie nie. `startkarteEsv`: Version laut zuletzt geladener Startliste.
     // -1 = nicht geliefert, 0 = die ESV nennt keine. Es gilt vorliegendeStartkarte.
     int startkarte = -1, startkarteEsv = -1;
+    // Vorläufig gesperrt: nirgends öffentlich zu sehen und tanzt nicht weiter (additiv 2026-12-29, kern/paarsperre.h).
+    bool gesperrt = false;
 };
 
 enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
@@ -293,6 +295,7 @@ struct Rundenausfall {
     bool entschuldigt = false; // nur NichtAngetreten
     std::string begruendung;   // Pflicht bei Disqualifikation (C 19.2)
     std::vector<int> gruppen;  // je Tanz die Gruppe, aus der ein Rückzug das Paar genommen hat (-1 = keine)
+    bool sperre = false;       // wegen vorläufiger Sperre; endet mit ihr (additiv 2026-12-29, kern/paarsperre.h)
 };
 
 // In die Runde nachgerückt; `fuer` = zurückgezogenes Paar, dessen Platz in der Auslosung er übernimmt (0 = keins).
@@ -577,6 +580,7 @@ struct Runde {
     std::vector<std::vector<std::vector<int>>> wertungen;
     int zuQualifizieren = 0; // nur Vor-/Zwischenrunde
     std::vector<std::string> taenze;   // leer = wie Turnier
+    std::string tanzwahlVon;           // wer entschieden hat, dass hier ein Tanz wegfällt (lasseTanzWeg, additiv 2026-12-29)
     std::vector<int> wertungsrichterIds; // leer = wie Turnier
     Eingabeweg eingabe = Eingabeweg::Papier;
     Rundenauslosung auslosung;
@@ -644,12 +648,19 @@ struct Runde {
     std::vector<DigitaleAufstellung> digitaleAufstellungen; // verbindliche Abrufe für diese Runde, je Team der letzte
     // Finale mit Solotänzen unter Skating (additiv 2026-12-26, kern/solofinale.h): Namen der Solotänze; nach jedem folgt derselbe Tanz in der Gruppe.
     std::vector<std::string> solotaenze;
+    // Duell-Finale der absoluten Wertung (additiv 2026-12-29, kern/solofinale.h): je Tanz drei Gruppen zu zwei Paaren in `auslosung`, jeder einmal gegen jeden.
+    bool duell = false;
+    // Laufzeit, nicht gespeichert: nur in der öffentlichen Fassung gesetzt, dieselbe Runde mit den gesperrten
+    // Startern (kern/paarsperre.h). Die Auswertungen rechnen damit.
+    const Runde *voll = nullptr;
 };
 
 // Wozu eine Stichrunde getanzt wird.
 enum class Stichrundenzweck {
     Meisterschaft, // F I 6.5.6: Gleichstand über den letzten zur Meisterschaft berechtigenden Platz
     PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
+    Relegation,    // I 21.3, 24.5, 25.5: Platzierungsrunde der Relegationsteilnehmer bei der DM; das Ergebnis bleibt (additiv 2026-12-29)
+    Qualifikation, // I 21.3: Platzierungsrunde aller Ausgeschiedenen einer Runde, durch die die Qualifikationsgrenze geht (additiv 2026-12-29)
     Schnitt,       // Kreuzgleichstand über die Zahl der Weiterkommenden (Redance oder Paper-Redance, TAF K.6, L.3.4)
 };
 
@@ -669,9 +680,17 @@ struct Stichrunde {
     std::vector<int> erfassteZettel;     // Wertungsrichter-IDs mit vollständig eingegebenem Zettel
     std::string angesetzt;               // ISO 8601
     std::string angesetztDurch;          // wer entschieden hat (Veranstalter, Turnierleiter, Chairperson)
+    // --- additiv (2026-12-29): Wertungsrichter nach Gruppen wie in der Endrunde (Formation, G I 18.1, 19.3) ---
+    std::vector<Wrgruppe> wrGruppen;     // für diese Stichrunde neu gelost
+    std::string gleichstandGruppe;       // entscheidet bei Gleichstand; leer = geteilt
     bool siegerDisqualifiziert = false;  // PlatzEins ohne Gleichstand: Redance nach Disqualifikation des Siegers (additiv 2026-12-29)
     int wiederholung = 0;                // PlatzEins: 1 = zweite Stichrunde, weil die erste gleich endete (additiv 2026-12-29)
 };
+// Ändert die Stichrunde Plätze im Ergebnis? Die nach F I 6.5.6 (6.5.6.4) und die Relegation (I 21.3) tun es nicht.
+inline bool aendertPlaetze(const Stichrunde &s)
+{
+    return s.zweck != Stichrundenzweck::Meisterschaft && s.zweck != Stichrundenzweck::Relegation && s.zweck != Stichrundenzweck::Schnitt;
+}
 
 struct Rollen {
     int turnierleiterId = 0;
@@ -820,7 +839,8 @@ struct Turnier {
     // --- Turnierablauf (additiv) ---
     Turnierablauf ablauf;
     std::vector<Stichrunde> stichrunden;
-    int meisterschaftsplaetze = 0; // F I 6.5.6.1; 0 = keine Meisterschaftsqualifikation
+    std::vector<int> relegation;   // Startnummern, die bei dieser DM die Relegation tanzen (I 24.5, 25.5; additiv 2026-12-29)
+    int meisterschaftsplaetze = 0; // zur Meisterschaft berechtigte Plätze (F I 6.5.6.1, I 11.2.4, 54.2.3); 0 = keine Qualifikation
     // Startgeld (additiv 2026-12-20): Gebühr je Meldung und Zuschlag für
     // Nachmeldungen; 0 = kein Startgeld (alte Dateien).
     Cent startgeld = 0;
@@ -853,6 +873,7 @@ struct Turnier {
     std::vector<Rundenaufstellung> ersatzleute;
     // Videovorlage dieses Turniers (additiv 2026-12-29): leer = die der Veranstaltung, "-" = Auslieferungszustand.
     std::string videovorlage;
+    const Turnier *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };
 
 // Ohne Titel hieße ein Solo oder Synchro Duo Standard/Latein wie das Paarturnier
@@ -1050,6 +1071,7 @@ struct Veranstaltung {
         int durchlaeufe = 0;
     } chairKennwort;
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
+    const Veranstaltung *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };
 
 } // namespace tz

@@ -405,6 +405,8 @@ QJsonObject json(const Runde &r)
                   {"eingabe", kEingabe[static_cast<int>(r.eingabe)]}};
     if (!r.taenze.empty())
         o["taenze"] = json(r.taenze);
+    if (!r.tanzwahlVon.empty())
+        o["tanzwahlVon"] = q(r.tanzwahlVon);
     if (!r.wertungsrichterIds.empty())
         o["wertungsrichter"] = json(r.wertungsrichterIds);
     // Auslosung (additiv, ältere Dateien haben keine): je Tanz die Gruppen.
@@ -455,6 +457,8 @@ QJsonObject json(const Runde &r)
                           {"begruendung", q(x.begruendung)}};
             if (!x.gruppen.empty())
                 j["gruppen"] = json(x.gruppen);
+            if (x.sperre) // additiv 2026-12-29
+                j["sperre"] = true;
             a.append(j);
         }
         o["ausfaelle"] = a;
@@ -594,6 +598,8 @@ QJsonObject json(const Runde &r)
         o["gebiete"] = json(r.gebiete);
     if (!r.solotaenze.empty())
         o["solotaenze"] = json(r.solotaenze);
+    if (r.duell)
+        o["duell"] = true;
     if (!r.wrGruppen.empty()) {
         QJsonArray a;
         for (const Wrgruppe &g : r.wrGruppen)
@@ -625,6 +631,7 @@ Runde runde(const QJsonValue &v, int format)
     r.zuQualifizieren = o["zuQualifizieren"].toInt();
     if (format >= 2) {
         r.taenze = texte(o["taenze"]);
+        r.tanzwahlVon = o["tanzwahlVon"].toString().toStdString();
         r.wertungsrichterIds = zahlen(o["wertungsrichter"]);
         r.eingabe = static_cast<Eingabeweg>(index(kEingabe, o["eingabe"].toString(), 0));
     }
@@ -656,7 +663,7 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.ausfaelle.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
                                static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
-                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"])});
+                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"]), j["sperre"].toBool()});
     }
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
@@ -744,6 +751,7 @@ Runde runde(const QJsonValue &v, int format)
     }
     r.gebiete = texte(o["gebiete"]);
     r.solotaenze = texte(o["solotaenze"]);
+    r.duell = o["duell"].toBool();
     for (const auto &e : o["wrGruppen"].toArray()) {
         const auto j = e.toObject();
         r.wrGruppen.push_back({s(j["name"]), texte(j["gebiete"]), zahlen(j["wertungsrichter"])});
@@ -1054,11 +1062,15 @@ QJsonObject json(const Turnier &t)
             {"stichrunden", [&] {
                  QJsonArray a;
                  for (const auto &x : t.stichrunden) {
-                     QJsonObject so{{"nachRunde", x.nachRunde},
+                     QJsonObject j{{"nachRunde", x.nachRunde},
                                           {"startnummern", json(x.startnummern)},
                                           {"freiePlaetze", x.freiePlaetze},
                                           {"wertungen", json3(x.wertungen)},
-                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins ? "PlatzEins" : x.zweck == Stichrundenzweck::Schnitt ? "Schnitt" : "Meisterschaft"},
+                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins       ? "PlatzEins"
+                                                     : x.zweck == Stichrundenzweck::Qualifikation ? "Qualifikation"
+                                                     : x.zweck == Stichrundenzweck::Relegation    ? "Relegation"
+                                                     : x.zweck == Stichrundenzweck::Schnitt       ? "Schnitt"
+                                                                                                  : "Meisterschaft"},
                                           {"platzVon", x.platzVon},
                                           {"platzBis", x.platzBis},
                                           {"taenze", json(x.taenze)},
@@ -1066,17 +1078,26 @@ QJsonObject json(const Turnier &t)
                                           {"erfassteZettel", json(x.erfassteZettel)},
                                           {"angesetzt", QString::fromStdString(x.angesetzt)},
                                           {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}};
+                     if (!x.wrGruppen.empty()) {
+                         QJsonArray gruppen;
+                         for (const Wrgruppe &g : x.wrGruppen)
+                             gruppen.append(QJsonObject{{"name", q(g.name)}, {"gebiete", json(g.gebiete)}, {"wertungsrichter", json(g.wertungsrichterIds)}});
+                         j["wrGruppen"] = gruppen;
+                         j["gleichstandGruppe"] = q(x.gleichstandGruppe);
+                     }
                      if (x.siegerDisqualifiziert)
-                         so["siegerDisqualifiziert"] = true;
+                         j["siegerDisqualifiziert"] = true;
                      if (x.wiederholung > 0)
-                         so["wiederholung"] = x.wiederholung;
-                     a.append(so);
+                         j["wiederholung"] = x.wiederholung;
+                     a.append(j);
                  }
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
     if (!t.verband.empty()) // TAF (additiv 2026-12-29); die Datei bekommt dann kFormatTaf
         o["verband"] = q(t.verband);
+    if (!t.relegation.empty()) // Relegation bei der DM JMC (additiv 2026-12-29)
+        o["relegation"] = json(t.relegation);
     if (t.losartGewaehlt) // additiv 2026-12-29
         o["losartGewaehlt"] = true;
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
@@ -1238,7 +1259,12 @@ Turnier turnier(const QJsonValue &v)
                 st.push_back(zahlen(zeile));
             x.wertungen.push_back(std::move(st));
         }
-        x.zweck = j["zweck"].toString() == "PlatzEins" ? Stichrundenzweck::PlatzEins : j["zweck"].toString() == "Schnitt" ? Stichrundenzweck::Schnitt : Stichrundenzweck::Meisterschaft;
+        const QString zweck = j["zweck"].toString();
+        x.zweck = zweck == "PlatzEins"       ? Stichrundenzweck::PlatzEins
+                  : zweck == "Qualifikation" ? Stichrundenzweck::Qualifikation
+                  : zweck == "Relegation"    ? Stichrundenzweck::Relegation
+                  : zweck == "Schnitt"       ? Stichrundenzweck::Schnitt
+                                             : Stichrundenzweck::Meisterschaft;
         x.platzVon = j["platzVon"].toInt();
         x.platzBis = j["platzBis"].toInt();
         x.taenze = texte(j["taenze"]);
@@ -1248,9 +1274,15 @@ Turnier turnier(const QJsonValue &v)
         x.angesetztDurch = s(j["angesetztDurch"]);
         x.siegerDisqualifiziert = j["siegerDisqualifiziert"].toBool();
         x.wiederholung = std::max(0, j["wiederholung"].toInt());
+        for (const auto &w : j["wrGruppen"].toArray()) { // fehlt in alten Dateien
+            const auto g = w.toObject();
+            x.wrGruppen.push_back({s(g["name"]), texte(g["gebiete"]), zahlen(g["wertungsrichter"])});
+        }
+        x.gleichstandGruppe = s(j["gleichstandGruppe"]);
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
+    t.relegation = zahlen(o["relegation"]);
     t.trickProbe = zahlen(o["trickProbe"]);
     t.videovorlage = o["videovorlage"].toString().toStdString();
     const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld
@@ -1700,6 +1732,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["teamname"] = q(st.teamname);
         if (!st.kurzname.empty()) // additiv 2026-12-29
             o["kurzname"] = q(st.kurzname);
+        if (st.gesperrt) // additiv 2026-12-29
+            o["gesperrt"] = true;
         if (!st.trainer.empty())
             o["trainer"] = q(st.trainer);
         if (!st.musikthema.empty())
@@ -2045,6 +2079,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.partnerin = person(j["partnerin"]);
         st.teamname = s(j["teamname"]);
         st.kurzname = s(j["kurzname"]);
+        st.gesperrt = j["gesperrt"].toBool();
         st.trainer = s(j["trainer"]);
         st.musikthema = s(j["musikthema"]);
         st.verein = verein(j["club"]);

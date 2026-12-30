@@ -260,6 +260,14 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             grund << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[i + 1].startnummern.size());
         else if (direkt > 0)
             grund << tx("dazu %1 direkt Qualifizierte").arg(direkt);
+        if (kreuz && t.taenze.size() > 1)
+            if (const std::vector<std::string> ohne = weggelasseneTaenze(t, r); !ohne.empty()) {
+                QStringList namen;
+                for (const std::string &tanz : ohne)
+                    namen << tanzName(tanz);
+                grund << (r.tanzwahlVon.empty() ? tx("Ohne %1, Entscheidung der Chairperson nicht eingetragen.").arg(namen.join(QStringLiteral(", ")))
+                                                       : tx("Ohne %1, entschieden von %2.").arg(namen.join(QStringLiteral(", ")), q(r.tanzwahlVon)));
+            }
         if (!r.schnittBegruendung.empty())
             grund << q(r.schnittBegruendung);
         runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
@@ -376,6 +384,14 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         d.abschnitte << trick;
     }
 
+    // Relegation bei der Deutschen Meisterschaft (TSO I 21.3, 24.5): steht nicht im Ergebnis.
+    if (const std::string x = relegationsstand(t, regelnDesTurniers(v, t)); !x.empty()) {
+        Abschnitt a;
+        a.ueberschrift = tx("Relegation");
+        a.kopfzeilen << kernsatz(q(x));
+        d.abschnitte << a;
+    }
+
     // Stichrunden (kern/stichrunde.h): Anlass, Ergebnis, Entscheidung.
     if (!t.stichrunden.empty()) {
         Abschnitt stich;
@@ -386,8 +402,11 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             for (int n : st.startnummern)
                 nr << QString::number(n);
             const QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
-            stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins ? tx("Platz 1 (Gleichstand nach Skating)")
-                                  : st.zweck == Stichrundenzweck::Schnitt ? tx("Kreuzgleichstand am Schnitt")
+            stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins
+                                      ? (st.platzVon > 1 ? tx("Stichrunde um Platz %1").arg(st.platzVon) : tx("Platz 1 (Gleichstand nach Skating)"))
+                                  : st.zweck == Stichrundenzweck::Qualifikation ? tx("Platzierungsrunde zur Qualifikation")
+                                  : st.zweck == Stichrundenzweck::Relegation    ? tx("Platzierungsrunde zur Relegation")
+                                  : st.zweck == Stichrundenzweck::Schnitt       ? tx("Kreuzgleichstand am Schnitt")
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
                                   !erg.isEmpty()                 ? erg

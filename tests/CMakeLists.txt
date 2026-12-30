@@ -35,6 +35,8 @@ tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
 tz_test(tst_feed feed)
 target_compile_definitions(tst_feed PRIVATE TZ_FEED_SCHEMA="${PROJECT_SOURCE_DIR}/src/feed/ergebnisdaten.schema.json")
+# Vorläufige Sperre: in keiner öffentlichen Ausgabe, Plätze der übrigen unverändert.
+tz_test(tst_paarsperre htmlexport feed tvexport server)
 # Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
 tz_test(tst_upload upload)
 # Sicherungskopien der Veranstaltungsdatei (R13).
@@ -120,6 +122,8 @@ tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Solo und Synchro Duo Standard/Latein (TSO F Teil III)
 tz_test(tst_solosynchro esvnetz esv daten)
+tz_test(tst_einzelzulassung daten)
+tz_test(tst_gruppenregeln daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")
@@ -162,11 +166,15 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME taf_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(taf_ablauf PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=taf;TANZTURNIER_KEIN_NETZ=1")
-    foreach(teil bild takt omt browser sdi)
+    foreach(teil bild takt video omt browser sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg;TZ_OMT_ATTRAPPE=1")
     endforeach()
+    if(TARGET Qt6::Multimedia)
+        set_property(TEST video_signale_video APPEND PROPERTY ENVIRONMENT
+            "TZ_HINTERGRUNDVIDEO=${CMAKE_CURRENT_SOURCE_DIR}/behave/daten/hintergrund.mp4")
+    endif()
 endif()
 
 # Skript des Wertungsrichter-Geräts (Nachsenden, Sprachen), wenn Node da ist.
@@ -203,7 +211,7 @@ if(LINUX AND TARGET tanzturnier)
                 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
             set_tests_properties(behave_video_${name} PROPERTIES TIMEOUT 300
                 SKIP_REGULAR_EXPRESSION "\n0 scenarios passed, 0 failed" # nur am Gerät: übersprungen, nicht bestanden
-                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+                ENVIRONMENT "TZ_OHNE_VIDEO=$<NOT:$<TARGET_EXISTS:Qt6::Multimedia>>;QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
         endforeach()
 
         # Zertifizierung DTV und WDSF gegen die nachgebauten Schnittstellen; die digitale Wertung im echten Browser.
@@ -225,6 +233,17 @@ if(LINUX AND TARGET tanzturnier)
                     set_tests_properties(behave_zertifizierung_${verband}_${name} PROPERTIES TIMEOUT 300
                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;ESV_TESTSERVER=$<TARGET_FILE:esv_testserver>;WDSF_TESTSERVER=$<TARGET_FILE:wdsf_testserver>")
                 endforeach()
+            endforeach()
+
+            # Störfälle einer großen Veranstaltung mit mehreren Rechnern (docs/grossturnier-szenario.md).
+            file(GLOB behave_dateien CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/behave/grossturnier/*.feature")
+            foreach(datei ${behave_dateien})
+                get_filename_component(name "${datei}" NAME_WE)
+                add_test(NAME behave_grossturnier_${name}
+                    COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "${datei}"
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                set_tests_properties(behave_grossturnier_${name} PROPERTIES TIMEOUT 900 # G9 spielt alle Turniere durch
+                    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>")
             endforeach()
 
             # Saalmonitor und Tablet der Turnierleitung im echten Browser gegen den Testserver.

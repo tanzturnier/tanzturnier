@@ -145,6 +145,9 @@ public:
     // Für Prüfungen ohne Dialog: Tänze der laufenden Runde in neuer Folge.
     bool setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze);
     QPushButton *tanzfolgeKnopf() const { return m_tanzfolge; }
+    // „Tanz weglassen …“ ohne Dialog; `tanz` leer = wieder alle. Fragt nach, wenn die Auslosung betroffen ist.
+    bool lasseTanzDerRundeWeg(const std::string &tanz, const QString &entschiedenVon);
+    QPushButton *tanzWeglassenKnopf() const { return m_tanzWeglassen; }
     QPushButton *onlineKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_onlineVorher : m_onlineRunde; }
     QPushButton *aufstellungKnopf(bool vorDemTurnier) const { return vorDemTurnier ? m_aufstellungVorher : m_aufstellungRunde; }
     void waehleTurnierleiter(int index);
@@ -180,6 +183,8 @@ public:
     void trageAusfallEin(const Rundenausfall &a);
     // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
     bool nimmRueckzugZurueckMitFrage(int startnummer);
+    // Starter dieses Turniers vorläufig sperren (kern/paarsperre.h) bzw. die Sperre aufheben; 0 = Auswahl zeigen.
+    void sperreDialog(bool aufheben, int startnummer = 0);
     bool nimmNachrueckenZurueckMitFrage(); // mit dem Knopf Nachgerückte (nicht für ein bestimmtes Paar)
     // Mehrplatzbetrieb: An einem anderen Rechner wird bearbeitet, hier nur ansehen und blättern.
     void setzeNurAnsicht(bool an);
@@ -195,7 +200,9 @@ public:
     void trageTrickvermerkEin(int runde, int startnummer, bool disqualifikation);
     void entferneTrickvermerkFuer(int runde, int startnummer);
     void trickDialog();
+    void relegationDialog(); // JMC: wer bei der DM um die Startplätze tanzt (I 24.5)
     QAction *trickAktion() const { return m_trick; }
+    QAction *relegationAktion() const { return m_relegation; }
     // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).
     bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne, bool auchLaufendeRunde = false);
     // Letzten Ausfall oder Ersatz zurücknehmen, mit Rückfrage und Vermerk; false = gesperrt (Meldung) oder verneint.
@@ -473,6 +480,8 @@ private:
     std::function<QString(const QString &, const QString &)> m_text;
     bool aufstellungGeprueft(int runde); // false: Warnung gezeigt und „zurück“ gewählt
     QPushButton *m_tanzfolge = nullptr; // nur WDSF-Turniere
+    QPushButton *m_tanzWeglassen = nullptr; // WDSF, Vor- und Zwischenrunde mit fünf Tänzen
+    void waehleWeggelassenenTanz();
     QPushButton *m_solotaenze = nullptr; // Finale mit Solotänzen (WDSF)
     void waehleSolotaenze();
     QPushButton *m_aufstellungVorher = nullptr, *m_aufstellungRunde = nullptr, *m_onlineVorher = nullptr, *m_onlineRunde = nullptr;
@@ -550,7 +559,7 @@ private:
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
     QPushButton *m_losen, *m_folge, *m_rueckzugWeg, *m_nachrueckenWeg;
-    QAction *m_extern, *m_nachruecken, *m_rueckzug;
+    QAction *m_extern, *m_nachruecken, *m_rueckzug, *m_sperren, *m_entsperren;
     QLabel *m_rueckzugListe;
     QAction *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;
@@ -581,7 +590,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
-    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_verwarnung = nullptr; // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_relegation = nullptr, *m_verwarnung = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation

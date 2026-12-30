@@ -311,15 +311,22 @@ private slots:
         }
         QCOMPARE(klasseE, (QStringList{QStringLiteral("klassentaenze E Standard ohne=[] anzahl=1"),
                                        QStringLiteral("klassentaenze E Latein ohne=[] anzahl=1")}));
-        auto ohneFormation = [](const Regelwerk &r) {
+        const bool neu2027 = datei == QLatin1String("dtv-tso-2027.json");
+        auto ohneFormation = [neu2027](const Regelwerk &r) {
             QStringList z = regelwerkWerteText(r).split(u'\n');
             bool formation = false; // eingerückte Zeilen gehören zur Art darüber
-            z.removeIf([&formation](const QString &x) {
+            z.removeIf([&formation, neu2027](const QString &x) {
                 if (!x.startsWith(u' '))
                     formation = x.startsWith(QLatin1String("art "))
                                 && QRegularExpression(QStringLiteral("Formation|SmallGroup|Solo|Duo")).match(x).hasMatch();
                 if (formation || x.startsWith(QLatin1String("  klassentaenze E ")))
                     return true;
+                // Revision 11 (2026-12-29): Startgruppen, Klassen und Formen nach F I 2.1 und 4.x (tst_einzelzulassung).
+                if (neu2027)
+                    for (const char *k : {"art Einzel ", "  gruppenklassen ", "  form IET ", "  form SQ ", "  form SA ", "offen ", "nichtUmgesetzt ",
+                                          "runden.zwischenrundenHoechstens ", "runden.tabelle 193-", "pausen "})
+                        if (x.startsWith(QLatin1String(k)))
+                            return true;
                 if (x.startsWith(u' ') && x.contains(QLatin1String("BSW")) && x.trimmed().startsWith(QLatin1String("form BSW")))
                     return true; // Breitensportwettbewerb, seit 2026 Revision 3 und 2027 Revision 8
                 for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision=",
@@ -332,10 +339,14 @@ private slots:
         };
         const QStringList n = ohneFormation(neu).split(u'\n'), a = ohneFormation(alt).split(u'\n');
         for (qsizetype i = 0; i < std::min(n.size(), a.size()); ++i)
-            if (datei == QLatin1String("dtv-tso-2027.json") && a[i] == QLatin1String("runden.zwischenrundenHoechstens ab=97 hoechstens=4"))
-                QCOMPARE(n[i], QStringLiteral("runden.zwischenrundenHoechstens ab=80 hoechstens=4")); // F I 6.5.1.1
-            else
-                QVERIFY2(n[i] == a[i], qPrintable(n[i] + QStringLiteral("\n  statt ") + a[i]));
+        {
+            QString soll = a[i];
+            if (neu2027) // Revision 11: höchstens sieben (6.5.4.4), Einladung mit int. Beteiligung (6.5.4.5), Aufstieg nur in der ESV (E 8.3.1)
+                soll.replace(QLatin1String("endrundeHoechstens=8"), QLatin1String("endrundeHoechstens=7"))
+                    .replace(QLatin1String("formen=[IT|EL]"), QLatin1String("formen=[IT|EL|IET]"))
+                    .replace(QLatin1String("schalter ja ja "), QLatin1String("schalter ja nein "));
+            QVERIFY2(n[i] == soll, qPrintable(n[i] + QStringLiteral("\n  statt ") + soll));
+        }
         QCOMPARE(n.size(), a.size());
     }
 

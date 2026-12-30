@@ -1,6 +1,7 @@
 #include "webserver.h"
 
 #include "diagnose/flugschreiber.h"
+#include "kern/paarsperre.h"
 #include "kern/qsatz.h"
 #include "kern/stammdaten.h"
 
@@ -212,8 +213,11 @@ void Webserver::neueVerbindung()
     }
 }
 
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &gefragt, bool englisch)
+QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dieses, bool englisch)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
+    const Turnier &gefragt = fassung.turnier(dieses);
     // Kombiniertes Turnier: getanzt und gewertet wird im führenden, gezeigt
     // werden nur die Starter und Plätze des gefragten Turniers (F I 7.1.10).
     const Turnier *fuehrend = fuehrendesTurnier(v, gefragt);

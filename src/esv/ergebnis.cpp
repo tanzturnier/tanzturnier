@@ -644,7 +644,7 @@ void Erzeuger::stichrunden()
     for (const Stichrunde &s : t_.stichrunden) {
         const QString name = QString::fromStdString(stichrundenName(s));
         if (s.zweck != Stichrundenzweck::PlatzEins) {
-            // JMC-Regionalmeisterschaft: bei uns ohne Wirkung auf die Plätze (wäre RSR), die ESV nennt sie als Beispiel für PSR.
+            // Platzierungsrunde zur Qualifikation (TSO I 21.3): Die Plätze im Ergebnis sind schon die neuen, nur ihre Wertungen fehlen.
             hinweis(QSATZ("%1 nicht übertragen: Welchen Schlüssel die ESV dafür erwartet (PSR oder RSR), ist nicht eindeutig dokumentiert.").arg(name));
             continue;
         }

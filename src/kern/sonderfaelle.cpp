@@ -219,7 +219,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         h.push_back(fehler(
             lage.wdsf || lage.taf || lage.breitensport || lage.geradeVorgesehen
                 ? satz("Es braucht mindestens drei Wertungsrichter.")
-                : satz("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade Zahl für Einzelwettbewerbe)")));
+                : satz("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste vorgesehene Zahl)")));
         h.back().zahl = true;
     }
     const bool ohneGenehmigung
@@ -233,7 +233,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         else
             h.push_back(lage.taf ? warnung(satz("Gerade Zahl von Wertungsrichtern (%1); vorgesehen ist eine ungerade (TAF-Reglement H.11)", zahl(n)))
                                  : fehler(lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
-                      : satz("Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 "
+                      : satz("Gerade Zahl von Wertungsrichtern (%1); vorgesehen sind nur ungerade Zahlen (TSO D 8.1.1 "
                              "bis 8.1.5, 8.1.8)",
                              zahl(n))));
         h.back().abweichung = true;
@@ -282,6 +282,28 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     // kennt keine Vereinsregel, dort steht oft das Land als Verein.
     if (lage.wdsf || lage.taf) // TAF: Das Reglement nennt Familie und Lebenspartner (H.1), nicht den Verein
         return h;
+    if (lage.andereVerbaende) {
+        std::map<std::string, std::string> jeLtv; // LTV → Kennungen
+        std::map<std::string, int> anzahl;
+        for (const auto &w : lage.wertungsrichter)
+            if (!w.ltv.empty()) {
+                jeLtv[w.ltv] += (jeLtv[w.ltv].empty() ? "" : ", ") + w.kennung;
+                ++anzahl[w.ltv];
+            }
+        for (const auto &[ltv, wer] : jeLtv)
+            if (anzahl[ltv] > 1)
+                h.push_back(warnung(satz("Wertungsrichter %1 kommen alle aus dem Landesverband %2; hier muss jeder aus einem anderen kommen "
+                                         "(TSO D 8.3.1)", wer, ltv)));
+    }
+    const auto startet = [&](const std::string &verein) {
+        return std::find(lage.vereineDerStarter.begin(), lage.vereineDerStarter.end(), verein) != lage.vereineDerStarter.end();
+    };
+    if (!lage.neutralFundstelle.empty())
+        for (const auto &w : lage.wertungsrichter)
+            if (startet(w.verein))
+                h.push_back(fehler(satz("Wertungsrichter %1 hat die Lizenz für %2; dieser Verein nimmt teil (%3)", w.kennung, w.verein, lage.neutralFundstelle)));
+    for (const auto &x : lage.trainer)
+        h.push_back(warnung(satz("Wertungsrichter %1 ist in den Stammdaten Trainer von %2 und darf dort nicht werten (%3)", x.kennung, x.team, x.fundstelle)));
     int doppelte = 0;
     for (const auto &[verein, anzahl] : jeVerein) {
         if (anzahl < 2)
@@ -295,8 +317,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             continue;
         }
         ++doppelte;
-        if (std::find(lage.vereineDerStarter.begin(), lage.vereineDerStarter.end(), verein)
-            != lage.vereineDerStarter.end())
+        if (lage.neutralFundstelle.empty() && startet(verein))
             h.push_back(
                 fehler(satz("Zwei Wertungsrichter aus %1, obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)", verein)));
     }
@@ -339,7 +360,7 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
         return h;
     else if (rest % 2 == 0)
         h.push_back(fehler(satz("Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO "
-                                "sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)",
+                                "sieht hier nur ungerade Zahlen vor (%2, %3)",
                                 zahl(rest), fundstelle(fassung, Fundstelle::WertungsrichterZahl),
                                 fundstelle(fassung, Fundstelle::GenehmigungWrZahl))));
     else if (soll > 0 && rest < soll)

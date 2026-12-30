@@ -80,7 +80,8 @@ private slots:
         QCOMPARE(hoechstzahlZwischenrunden(48), 2);
         QCOMPARE(hoechstzahlZwischenrunden(49), 3);
         QCOMPARE(hoechstzahlZwischenrunden(79), 3); // TSO 2027 F I 6.5.1.1: ab 80, bis 2026 ab 97
-        QCOMPARE(hoechstzahlZwischenrunden(80), 4);
+        QCOMPARE(hoechstzahlZwischenrunden(96), 4);
+        QCOMPARE(hoechstzahlZwischenrunden(97), 5); // Kreuzvorgaben 6.5.4.6 mit der Hälfte-Regel
     }
 
     // 12 Paare, Gleichstand auf Platz 6/7: Endrunde mit 7 „kann", Zwischenrunde auch.
@@ -636,6 +637,24 @@ private slots:
         l.regeln = &tso();
         l.runden = {{"Vorrunde", false, true, {}, true, true, true}};
         QVERIFY(enthaelt(offenePunkteZumAbschluss(l), "keine Endrunde"));
+    }
+
+    // TSO D 8.3.1: höchstens ein Wertungsrichter je Landesverband, ohne Angabe keine Aussage
+    void wertungsrichterAusVerschiedenenVerbaenden()
+    {
+        Wertungsgerichtslage l;
+        l.wertungsrichter = {{"A", "V1", "a", "HTV"}, {"B", "V2", "b", "NTV"}, {"C", "V3", "c", "HTV"}, {"D", "V4", "d", ""}, {"E", "V5", "e", ""}};
+        const auto zahl = [&] {
+            const auto h = pruefeWertungsgericht(l);
+            return std::count_if(h.begin(), h.end(), [](const Pruefhinweis &x) {
+                return x.schwere == Pruefhinweis::Schwere::Warnung && x.text.find("D 8.3.1") != std::string::npos && x.text.find("A, C") != std::string::npos;
+            });
+        };
+        QCOMPARE(zahl(), 0);
+        l.andereVerbaende = true;
+        QCOMPARE(zahl(), 1);
+        l.wertungsrichter[2].ltv = "TNW";
+        QCOMPARE(zahl(), 0);
     }
 };
 

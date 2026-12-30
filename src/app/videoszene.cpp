@@ -15,6 +15,7 @@
 
 #include "kern/ajs.h"
 #include "kern/namensform.h"
+#include "kern/paarsperre.h"
 #include "kern/programm.h"
 #include "kern/auswertung.h"
 #include "kern/solofinale.h"
@@ -99,6 +100,49 @@ void setzeHerkunft(Videoszene &s, const Verein &verein, const Turnier &t)
 QString nationVon(const QString &flagge)
 {
     return flagge.startsWith(QLatin1String("land/")) ? flaggentext(flagge) : QString();
+}
+
+// Wer neben dem Verein weder Nation noch Landesverband eingetragen hat (Turnierleitung und Protokoll
+// oft): das Land aus dem Vereinsfeld selbst („Germany“), sonst die Angaben desselben Vereins an
+// anderer Stelle der Veranstaltung. Widersprechen die sich, bleibt es leer.
+Verein mitHerkunft(const Veranstaltung &v, Verein verein)
+{
+    if (verein.name.empty() || !verein.nation.empty() || !verein.ltv.empty())
+        return verein;
+    if (const QString land = laenderkennung(verein.name); !land.isEmpty()) {
+        verein.nation = land.toStdString();
+        return verein;
+    }
+    Verein gefunden = verein;
+    bool einig = true;
+    const auto pruefe = [&](const Verein &x) {
+        if (x.name != verein.name)
+            return;
+        for (const auto feld : {&Verein::nation, &Verein::ltv}) {
+            if ((x.*feld).empty())
+                continue;
+            if ((gefunden.*feld).empty())
+                gefunden.*feld = x.*feld;
+            else if (gefunden.*feld != x.*feld)
+                einig = false;
+        }
+    };
+    pruefe(v.ausrichter);
+    pruefe(v.veranstalter);
+    for (const Starter &x : v.starter)
+        pruefe(x.verein);
+    for (const Wertungsrichter &x : v.wertungsrichter)
+        pruefe(x.verein);
+    for (const Funktionaer &x : v.funktionaere)
+        pruefe(x.verein);
+    return einig ? gefunden : verein;
+}
+
+// Name des Vereins; leer, wenn dort nur das Land steht, das ohnehin danebensteht.
+QString vereinsname(const Verein &verein, const QString &flagge)
+{
+    const QString land = nationVon(flagge);
+    return !land.isEmpty() && laenderkennung(verein.name) == land ? QString() : q(verein.name);
 }
 
 Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
@@ -842,8 +886,19 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w);
 
 // Dazu, was eigene Vorlagen brauchen: welche Einblendung es ist und Platzhalter,
 // die nicht in jeder Szene stehen.
-Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
+QString videoRundeTanz(const Turnier &t, int runde, int tanz)
 {
+    if (!gueltig(t.runden, runde))
+        return {};
+    const QString name = videoRundenName(t, runde);
+    const auto n = effektiveTaenze(t, t.runden[static_cast<std::size_t>(runde)]).size();
+    return n > 1 ? verbinde(name, tr("Tanz %1 von %2").arg(tanz + 1).arg(n)) : name;
+}
+
+Videoszene baueVideoszene(const Veranstaltung &alle, const Videowahl &w)
+{
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     Videoszene s = baueSzene(v, w);
     if (s.form == Videoform::Leer)
         return s;
@@ -870,12 +925,36 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             const std::vector<std::string> &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(w.runde)]);
             if (jeTanz && w.tanz >= 0 && static_cast<std::size_t>(w.tanz) < taenze.size())
                 s.felder.insert(QStringLiteral("tanz"), anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]));
+            if (s.bild == Videobild::Tanz) // beim Einzelvortrag ist die Runde schon der Titel
+                s.felder.insert(QStringLiteral("rundeTanz"), t.runden[static_cast<std::size_t>(w.runde)].einzelvortrag ? videoTurnierName(t) : videoRundeTanz(t, w.runde, w.tanz));
         }
     }
     return s;
 }
 
 namespace {
+
+// Die Runde mit ihren ersten Tänzen, in der öffentlichen Fassung samt der vollen Runde dahinter (kern/paarsperre.h).
+struct Teilrunde {
+    Runde voll, runde;
+    Teilrunde(const Runde &r, const std::vector<std::string> &taenze, std::size_t anzahl)
+        : runde(r)
+    {
+        const auto kuerze = [&](Runde &x) {
+            x.taenze.assign(taenze.begin(), taenze.begin() + static_cast<std::ptrdiff_t>(anzahl));
+            x.wertungen.resize(anzahl);
+            std::erase_if(x.ausfaelle, [&](const Rundenausfall &a) { return a.abTanz >= static_cast<int>(anzahl); });
+        };
+        kuerze(runde);
+        if (r.voll) {
+            voll = *r.voll;
+            kuerze(voll);
+            runde.voll = &voll;
+        }
+    }
+    Teilrunde(const Teilrunde &) = delete;
+    Teilrunde &operator=(const Teilrunde &) = delete;
+};
 
 // Skatingsystem: die Plätze im gewählten Tanz. Wertungen einzelner Wertungsrichter
 // stehen nicht darin, bei geschlossener Wertung dürfen sie nicht gezeigt werden (WDSF Rules E.8.6).
@@ -891,10 +970,8 @@ Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r
     // Gerechnet wie im Zwischenstand: mit den Tänzen bis hierher.
     Endrundenauswertung e;
     if (ti < r.wertungen.size()) {
-        Runde teil = r;
-        teil.taenze.assign(taenze.begin(), taenze.begin() + w.tanz + 1);
-        teil.wertungen.resize(ti + 1);
-        std::erase_if(teil.ausfaelle, [&w](const Rundenausfall &a) { return a.abTanz > w.tanz; });
+        const Teilrunde halb(r, taenze, ti + 1);
+        const Runde &teil = halb.runde;
         e = werteEndrundeImTurnier(t, teil);
     }
     if (!e.auswertbar || ti >= e.ergebnis.tanzplaetze.size())
@@ -1036,8 +1113,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Kein Offizieller gewählt."));
             s.form = Videoform::Bauchbinde;
             s.titel = q(f->name);
-            setzeHerkunft(s, f->verein, t);
-            setzeUntertitel(s, rolleVon(t, *f), q(f->verein.name));
+            const Verein verein = mitHerkunft(v, f->verein);
+            setzeHerkunft(s, verein, t);
+            setzeUntertitel(s, rolleVon(t, *f), vereinsname(verein, s.flagge));
             return s;
         }
         if (w.offizieller < 0) {
@@ -1046,8 +1124,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Kein Wertungsrichter gewählt."));
             s.form = Videoform::Bauchbinde;
             s.titel = q(wr->name);
-            setzeHerkunft(s, wr->verein, t);
-            setzeUntertitel(s, wr->kennung.empty() ? tr("Wertungsgericht") : tr("Wertungsgericht (%1)").arg(q(wr->kennung)), q(wr->verein.name));
+            const Verein verein = mitHerkunft(v, wr->verein);
+            setzeHerkunft(s, verein, t);
+            // Ohne den Buchstaben: Der sagt nur in der Liste des Wertungsgerichts etwas.
+            setzeUntertitel(s, tr("Wertungsgericht"), vereinsname(verein, s.flagge));
             return s;
         }
         return leereSzene(tr("Kein Offizieller gewählt."));
@@ -1064,11 +1144,15 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             Videozeile z;
             z.links = q(x->kennung);
             z.mitte = q(x->name);
-            z.rechts = q(x->verein.name);
-            z.flagge = flaggeFuer(x->verein, t);
+            const Verein verein = mitHerkunft(v, x->verein);
+            z.flagge = flaggeFuer(verein, t);
+            z.rechts = vereinsname(verein, z.flagge);
             z.rechtsUnten = flaggentext(z.flagge);
+            z.nation = nationVon(z.flagge);
+            if (z.rechts.isEmpty())
+                std::swap(z.rechts, z.rechtsUnten);
             if (s.herkunftHinweis.isEmpty())
-                s.herkunftHinweis = unbekannteHerkunft(x->verein, t);
+                s.herkunftHinweis = unbekannteHerkunft(verein, t);
             alle.append(z);
         }
         if (alle.isEmpty())
@@ -1379,10 +1463,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         for (std::size_t k = std::min(taenze.size(), r.wertungen.size()); k > 0; --k) {
             if (k == taenze.size())
                 continue;
-            Runde teil = r;
-            teil.taenze.assign(taenze.begin(), taenze.begin() + static_cast<std::ptrdiff_t>(k));
-            teil.wertungen.resize(k);
-            std::erase_if(teil.ausfaelle, [k](const Rundenausfall &a) { return a.abTanz >= static_cast<int>(k); });
+            const Teilrunde halb(r, taenze, k);
+            const Runde &teil = halb.runde;
             const Endrundenauswertung e = werteEndrundeImTurnier(t, teil);
             if (!e.auswertbar)
                 continue;

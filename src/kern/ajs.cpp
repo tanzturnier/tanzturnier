@@ -829,6 +829,7 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler, bool zugela
             r.taenze.clear();
         r.auslosung = {};
     }
+    r.duell = false; // nur mit absoluter Wertung
     r.verfahren = Wertungsverfahren::Kreuze;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};
@@ -1216,8 +1217,31 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
     return e;
 }
 
+// Öffentliche Fassung (kern/paarsperre.h): `e` ist mit dem vollen Feld gerechnet.
+static AjsAuswertung ohneGesperrte(AjsAuswertung e, const Runde &r)
+{
+    std::vector<std::size_t> neu(e.paare.size(), e.paare.size());
+    std::vector<AjsPaarergebnis> paare;
+    for (std::size_t i = 0; i < e.paare.size(); ++i)
+        if (std::find(r.startnummern.begin(), r.startnummern.end(), e.paare[i].startnummer) != r.startnummern.end()) {
+            neu[i] = paare.size();
+            paare.push_back(std::move(e.paare[i]));
+        }
+    std::vector<std::size_t> folge;
+    for (std::size_t i : e.rangfolge)
+        if (neu[i] < neu.size())
+            folge.push_back(neu[i]);
+    e.paare = std::move(paare);
+    e.rangfolge = std::move(folge);
+    e.fehler.clear();
+    e.hinweise.clear();
+    return e;
+}
+
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)
 {
+    if (r.voll)
+        return ohneGesperrte(werteAjsRunde(t.voll ? *t.voll : t, *r.voll), r);
     AjsAuswertung e = werteAjs(r.ajs, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()), r.ausfaelle, verlangteKreuze(r));
     if (e.auswertbar && ajsBuchstaben(r.ajs.regeln))
         if (const std::map<int, int> rang = reihungNachRedance(t, r); !rang.empty()) {
@@ -1232,6 +1256,8 @@ AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)
 
 AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze)
 {
+    if (r.voll)
+        return ohneGesperrte(ajsZwischenstand(t.voll ? *t.voll : t, *r.voll, taenze), r);
     const int n = std::clamp(taenze, 0, static_cast<int>(effektiveTaenze(t, r).size()));
     std::vector<int> fertig;
     for (int nr : r.startnummern)

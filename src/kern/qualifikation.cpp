@@ -14,6 +14,13 @@ std::string zahl(int n)
     return std::to_string(n);
 }
 
+// Kein Schnitt führt zu einer Endrunde mit mindestpaare bis endrundePaare + 1 Paaren.
+bool ohneEndrunde(const Vorrundenergebnis &e, const Rundenregeln &rr)
+{
+    return std::none_of(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(),
+                        [&](int x) { return x >= rr.mindestpaare && x <= rr.endrundePaare + 1; });
+}
+
 Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis &e,
                               const Schnittrahmen &r, const Rundenregeln &rr)
 {
@@ -43,6 +50,10 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
         } else {
             o.begruendung = satz("Bei höchstens sechs Paaren tanzen alle die Endrunde (TSO F I 6.5.4.4)");
         }
+        return o;
+    }
+    if (k < rr.mindestpaare) {
+        o.begruendung = satz("Eine Endrunde braucht mindestens %1 Paare (TSO F I 6.5.1.1)", zahl(rr.mindestpaare));
         return o;
     }
     const bool haelfteAusgesetzt = nachZw(r) || r.gleichstandAmTeilerVorher;
@@ -119,7 +130,20 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
     };
     const std::string sieben = zahl(kEndrunde + 1), grenze = zahl(g.erweiterungBeiVorrundeHoechstens);
     Schnittoption o{k, Rundenziel::Zwischenrunde, Zulaessigkeit::Unzulaessig, {}};
+    // Nach der zweiten Zwischenrunde lässt kein Schnitt eine Endrunde zu (6.5.4.4): Die TSO sagt nicht, wie es weitergeht.
+    if (!r.auswahlDurchTurnierleiter && teiler <= kEndrunde && nachZw(r) && ohneEndrunde(e, rr)) {
+        o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+        o.begruendung = satz("Der Gleichstand lässt keine Endrunde mit zwei bis sechs Paaren zu; das regelt TSO F I 6.5.4.4 nicht: weitere "
+                             "Zwischenrunde nach Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)",
+                             fundstelle(r.regeln, Fundstelle::Turnierbericht));
+        return o;
+    }
     if (r.getanzteZwischenrunden >= maxZw) {
+        const auto *grenze2 = rr.rundengrenze(r.turnierart);
+        if (grenze2 && maxZw == grenze2->runden - 2) {
+            o.begruendung = satz("%1: höchstens %2 Runden (TSO %3)", r.turnierart, zahl(grenze2->runden), grenze2->fundstelle);
+            return o;
+        }
         o.begruendung = satz("Höchstens %1 Zwischenrunden bei %2 Paaren (TSO F I 6.5.1.1)", zahl(maxZw),
                              zahl(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde));
         return o;
@@ -206,12 +230,14 @@ Vorrundenergebnis ergebnisAusKreuzsummen(const std::vector<int> &summen, int gew
     return werteVorrunde(kreuze, gewuenscht);
 }
 
-int hoechstzahlZwischenrunden(int paare, const Regelwerk &regeln)
+int hoechstzahlZwischenrunden(int paare, const Regelwerk &regeln, const std::string &turnierart)
 {
     int h = 0;
     for (const Zwischenrundengrenze &z : regeln.regeln.runden.zwischenrundenHoechstens) // aufsteigend nach abPaare
         if (paare >= z.abPaare)
             h = z.hoechstens;
+    if (const auto *g = regeln.regeln.runden.rundengrenze(turnierart))
+        h = std::min(h, g->runden - 2); // ohne Vorrunde und Endrunde
     return h;
 }
 
@@ -226,7 +252,7 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
     lage.getanzteZwischenrunden = r.getanzteZwischenrunden;
     lage.meisterschaftsplaetze = r.meisterschaftsplaetze;
     a.basis = bestimmeNaechsteRunde(e, teiler, lage, regeln);
-    a.maxZwischenrunden = hoechstzahlZwischenrunden(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde, regeln);
+    a.maxZwischenrunden = hoechstzahlZwischenrunden(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde, regeln, r.turnierart);
     const int n = static_cast<int>(e.reihenfolge.size()) - e.abwesend;
     for (int k : e.moeglicheSchnitte) {
         if (k <= kEndrunde + 1)

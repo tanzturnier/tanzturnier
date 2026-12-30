@@ -574,6 +574,8 @@ struct Bau {
         for (const Stichrundenregel &s : a.stichrunde) {
             std::string z = s.zweck == "platzEins"       ? tx.f("Stichrunde um Platz 1: %1", {bezugText(tx, s.baustein)})
                             : s.zweck == "meisterschaft" ? tx.f("Stichrunde Meisterschaft: %1", {bezugText(tx, s.baustein)})
+                            : s.zweck == "relegation"    ? tx.f("Platzierungsrunde zur Relegation: %1", {bezugText(tx, s.baustein)})
+                            : s.zweck == "qualifikation" ? tx.f("Stich- oder Platzierungsrunde zur Qualifikation: %1", {bezugText(tx, s.baustein)})
                             : s.platzVon > 0             ? tx.f("Stichrunde um die Plätze %1–%2: %3",
                                                                 {std::to_string(s.platzVon), std::to_string(s.platzBis),
                                                                  bezugText(tx, s.baustein)})

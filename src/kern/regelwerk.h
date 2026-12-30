@@ -9,6 +9,7 @@
 #include "kern/ajsregeln.h"
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -31,6 +32,15 @@ struct Turnierart {
 struct Formklassen {
     std::vector<std::string> startgruppen; // leer = alle
     std::vector<std::string> klassen;
+    std::vector<std::string> turnierarten; // leer = alle (F I 4.2 ff.: eigene Spalten)
+};
+
+// Starter einer anderen Klasse, die ein Einzeltanzwettbewerb in diesem Tanz
+// zulässt (F I 4.9.4, F III 73.5.4: D-Klasse im Paso Doble und Wiener Walzer).
+struct WeitereStarter {
+    std::string klasse;
+    std::string turnierart;
+    std::string tanz;
 };
 
 struct Turnierform {
@@ -44,6 +54,16 @@ struct Turnierform {
     // D 8.1.8: andere ungerade Zahl mit Genehmigung möglich (nur 8.1.3–8.1.5).
     bool wertungsrichterGenehmigungMoeglich = false;
     std::vector<Formklassen> klassen; // leer = keine Einschränkung
+    // Vom DTV-Präsidium ausgeschrieben (C 5.1, additiv 2026-12-29), bei `praesidiumKlassen` nur in diesen
+    // Startklassen (Bundesligen): Jeder Wertungsrichter kommt aus einem anderen LTV (D 8.3.1).
+    bool praesidium = false;
+    std::vector<std::string> praesidiumKlassen;
+    std::vector<WeitereStarter> weitereStarter;
+    // In diesen Startklassen kommt die Turnierform `andereForm` in Frage, weil dort eine andere Zahl der
+    // Wertungsrichter gilt (D 8.1.9: 1. Bundesliga acht statt sechs, additiv 2026-12-29); leer = keine.
+    std::string andereForm;
+    std::vector<std::string> andereFormKlassen;
+    std::string andereFormFundstelle; // ohne Präfix
 };
 
 // Zusammen durchgeführte Startgruppen oder Startklassen (TSO F III 70.6, 70.7,
@@ -53,6 +73,7 @@ struct Zusammenlegung {
     std::vector<std::string> aus;
     std::string fundstelle;  // ohne Präfix; leer = keine Vorschrift, nur Auswahl
     std::vector<std::string> nichtBei; // Turnierformen ohne Hinweis auf die Zusammenlegung (DM)
+    std::vector<std::string> nurBei;   // Hinweis nur in diesen Turnierformen (F I 4.9.5: ET); leer = alle
 };
 
 // Tänze je Startklasse (F I 3.2): in `klasse` der Turnierart entfallen `ohne`.
@@ -71,6 +92,43 @@ struct Gruppenklassen {
     std::string startgruppe;
     std::vector<std::string> klassen;
     std::string turnierart; // leer = alle (F III 71.1: Senioren V nur Standard)
+};
+
+// Zahl der Startenden, unter oder über der das Regelwerk ein Turnier nicht vorsieht (I 5, 54.5.4; additiv
+// 2026-12-29). Leere Listen = alle; 0 = keine Grenze.
+struct Starterzahl {
+    std::vector<std::string> turnierformen, startgruppen, startklassen;
+    int mindestens = 0;
+    int hoechstens = 0;
+    std::string fundstelle; // ohne Präfix
+};
+
+// Wer in dieser Art nicht werten darf (additiv 2026-12-29).
+struct Wertungsrichtereinsatz {
+    // Kein Wertungsrichter mit Lizenz für einen teilnehmenden Verein (G I 11.13.2): in diesen
+    // Turnierformen und, wenn genannt, Startklassen.
+    struct Bereich {
+        std::vector<std::string> turnierformen, startklassen;
+    };
+    std::vector<Bereich> neutral;
+    std::string neutralFundstelle; // ohne Präfix
+    std::string trainerFundstelle; // Trainer eines teilnehmenden Teams (G I 11.13.2, I 31.1); leer = keine Regel
+};
+
+// Kombinierte Turniere nach eigenen Regeln der Art statt nach F I 6 und Anhang 5 (I 12, 52.5, 57; additiv 2026-12-29).
+struct Artkombination {
+    bool vorhanden = false;
+    std::vector<std::pair<std::string, std::string>> gruppenpaare; // nur diese; leer = alle Startgruppen
+    std::vector<std::string> startklassen;                         // nur in diesen; leer = in allen
+    bool klassen = false;                                          // verschiedene Startklassen kombinierbar
+    std::string genehmigung;                                       // wer zustimmt („DTV-Sportwart“)
+    // Ohne Präfix: „kombiniert“ (Pflicht), „startgruppen“, „startklassen“, „geschlecht“, „genehmigung“, „entscheidung“.
+    std::map<std::string, std::string> fundstellen;
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        const auto it = fundstellen.find(schluessel);
+        return it != fundstellen.end() ? it->second : fundstellen.count("kombiniert") ? fundstellen.at("kombiniert") : std::string();
+    }
 };
 
 struct Regeldaten;
@@ -103,6 +161,16 @@ struct Wettbewerbsart {
     std::vector<Gruppenklassen> startklassenJeGruppe;
     std::vector<Zusammenlegung> gruppenZusammen; // „zusammenlegungen“ (optional)
     std::vector<Zusammenlegung> klassenZusammen;
+    // Zusätzliche Startgruppen ohne Wechsel (F I 1.4: Unter 21, Senioren Gold, Senioren Diamond):
+    // Zugang nach dem Alter, die Klassen der Gruppe tanzen zusammen.
+    std::vector<std::string> zusatzgruppen;
+    std::vector<Starterzahl> starterzahlen;
+    Wertungsrichtereinsatz wertungsrichtereinsatz;
+    Artkombination kombination;
+    bool istZusatzgruppe(const std::string &gruppe) const
+    {
+        return std::find(zusatzgruppen.begin(), zusatzgruppen.end(), gruppe) != zusatzgruppen.end();
+    }
     // Eigene Regeln der Art („regeln“ an der Art, optional): vollständiger Satz,
     // beim Laden aus den Regeln der Fassung und den Abweichungen zusammengesetzt.
     std::shared_ptr<const Regeldaten> eigeneRegeln;
@@ -128,7 +196,7 @@ struct Wettbewerbsart {
     {
         const auto hat = [](const std::vector<std::string> &x, const std::string &y) { return std::find(x.begin(), x.end(), y) != x.end(); };
         for (const auto &z : l)
-            if (!z.fundstelle.empty() && hat(z.aus, einzeln) && !hat(z.nichtBei, form) && (!art || art->klasseZulaessig(gruppe, z.name)))
+            if (!z.fundstelle.empty() && hat(z.aus, einzeln) && !hat(z.nichtBei, form) && (z.nurBei.empty() || hat(z.nurBei, form)) && (!art || art->klasseZulaessig(gruppe, z.name)))
                 return &z;
         return nullptr;
     }
@@ -213,14 +281,17 @@ struct Wettbewerbsart {
         }
         return !erfasst;
     }
-    // Lässt die Turnierform die Klasse in der Startgruppe zu? true ohne Angabe.
-    bool klasseInFormZulaessig(const std::string &form, const std::string &gruppe, const std::string &klasse) const
+    // Lässt die Turnierform die Klasse in der Startgruppe (und Turnierart) zu? true ohne Angabe.
+    bool klasseInFormZulaessig(const std::string &form, const std::string &gruppe, const std::string &klasse,
+                               const std::string &turnierart = {}) const
     {
         const Turnierform *f = turnierform(form);
         if (!f || f->klassen.empty())
             return true;
         for (const auto &k : f->klassen)
             if ((k.startgruppen.empty() || std::find(k.startgruppen.begin(), k.startgruppen.end(), gruppe) != k.startgruppen.end())
+                && (turnierart.empty() || k.turnierarten.empty()
+                    || std::find(k.turnierarten.begin(), k.turnierarten.end(), turnierart) != k.turnierarten.end())
                 && std::find(k.klassen.begin(), k.klassen.end(), klasse) != k.klassen.end())
                 return true;
         return false;
@@ -254,6 +325,7 @@ struct Rundenzeile {
     int bis = 0;
     int ersteRunde = 0;
     int zweiteRunde = 0;
+    bool annahme = false; // weicht von der Vorschrift ab oder ergänzt sie: Hinweis vor dem Start
 };
 
 struct WdsfOpenRundenzeile {
@@ -318,6 +390,20 @@ struct Rundenregeln {
     int endrundeHoechstens = 8;       // höchstens so viele Paare in der Endrunde
     bool generalLook = true;          // bis endrundePaare Paare General Look möglich
     std::vector<Zwischenrundengrenze> zwischenrundenHoechstens{{0, 2}, {49, 3}, {97, 4}};
+    // Höchstzahl aller Runden je Turnierart (F I 6.5.1.2: Kombination vier).
+    struct Rundengrenze {
+        std::string turnierart;
+        int runden = 0;
+        std::string fundstelle; // ohne Präfix
+    };
+    std::vector<Rundengrenze> rundenHoechstens;
+    const Rundengrenze *rundengrenze(const std::string &turnierart) const
+    {
+        for (const Rundengrenze &g : rundenHoechstens)
+            if (g.turnierart == turnierart)
+                return &g;
+        return nullptr;
+    }
     Endrundengleichstand gleichstand;
     std::vector<Heatregel> heats;     // leer = nur die Vorgabe des Zeitplans
     int vierTaenzeAbPaare = 0;        // ab so vielen Paaren im Turnier vier Tänze je Runde; 0 = immer alle …
@@ -340,6 +426,7 @@ struct Solofinalort {
     std::string ort;                       // „Blackpool“
     std::vector<std::string> formen;
     std::vector<Klassentaenze> folge;      // je Turnierart die Tanzfolge (Feld „ohne“ = Tänze), 2. und 4. solo
+    bool duell = false;                    // Finale als Duell statt mit Solotänzen; dann ohne `folge`
 };
 struct Solofinalregeln {
     bool vorhanden = false;

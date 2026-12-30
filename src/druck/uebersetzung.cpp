@@ -369,11 +369,22 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"WDSF-Turnierbericht", "WDSF competition report"},
         {"___ Kreuze", "___ marks"},
         {"___ Kreuze je Tanz", "___ marks per dance"},
+        {"Stichrunde", "Dance-off"},
         {"Stichrunde um Platz 1", "Dance-off for 1st place"},
         {"Stichrunde um Platz %1", "Dance-off for place %1"},
         {"Stichrunde um Platz %1 (Skating): ", "Dance-off for place %1 (skating): "},
         {"Eine Stichrunde um Platz %1 ist angesetzt, aber noch nicht ausgewertet; dieser Platz steht noch nicht fest.",
          "A dance-off for place %1 is scheduled but not yet evaluated; this place is not yet final."},
+        {"Platzierungsrunde zur Qualifikation", "Placement round for qualification"},
+        {"Relegation", "Relegation"},
+        {"Platzierungsrunde zur Relegation", "Placement round for relegation"},
+        {"Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2",
+         "Placement round for relegation: rank %1. Place in the 1st division: %2"},
+        {"Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; die Plätze ab %1 stehen noch nicht fest.",
+         "The placement round for qualification has not been evaluated yet; the places from %1 are not final."},
+        {"Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2", "Placement round for qualification: place %1. Qualified: %2"},
+        {"; weiterhin gleich um den letzten Platz: %1", "; still equal for the last place: %1"},
+        {" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.", " Still equal after the dance-off: the place remains shared."},
         {"Stichrunde Meisterschaftsqualifikation", "Dance-off for championship qualification"},
         {"Angesetzt durch: ", "Ordered by: "},
         {"Gruppe %1: Sie werten %2.", "Group %1: you mark %2."},
@@ -423,6 +434,29 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Weiter in die %1", "Qualified for the %1"},
         {"Weiter in das %1", "Qualified for the %1"},
         {"nächste Runde", "next round"},
+        {"Redance am Schnitt", "Re-dance at the cut"},
+        {"Punkte von %1 bis %2, dazu für die Besten einen Buchstaben: je %3-mal A, B, C und D, den übrigen X.", "Points from %1 to %2, plus a letter for the best: A, B, C and D %3 times each, X for the others."},
+        {"Bitte je Starter genau eine Klasse eintragen: %1.", "Please enter exactly one class per competitor: %1."},
+        {"%1: %2 bis %3 Punkte", "%1: %2 to %3 points"},
+        {"Setzliste", "Seeding list"},
+        {"Ergebnis der Sichtung", "Result of the classification round"},
+        {"Buchstaben", "Letters"},
+        {"Anzahl", "Number"},
+        {"Redance", "Re-dance"},
+        {"Jeder mit jedem, in allen Tänzen gleich", "Everyone with everyone, the same in all dances"},
+        {"Durchgang", "Turn"},
+        {"Wertung", "Judged"},
+        {"Nr. %1 ohne Wertung", "No. %1 not judged"},
+        {"Wer mehrfach tanzt, wird nur im ersten Durchgang gewertet (TAF F.4).", "Those dancing more than once are judged in their first turn only (TAF F.4)."},
+        {"In der Präsentation tanzen die Partner des ersten Tanzes.", "In the presentation round the partners of the first dance dance together."},
+        {"Im Kleinen Finale: Nr. %1. Dessen Sieger tanzt auch im Großen Finale.", "In the small final: No. %1. Its winner also dances in the grand final."},
+        {"Vorläufig: Der Sieger ist disqualifiziert, die beiden Nächsten tanzen noch um Platz 1.", "Provisional: the winner is disqualified, the next two still dance for 1st place."},
+        {" Auch nach der Stichrunde gleich.", " Still equal after the dance-off."},
+        {"Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3", "Re-dance at the cut after the %1 (skating): rank %2. Qualified: %3"},
+        {"; weiterhin gleich: %1.", "; still equal: %1."},
+        {"%1 im Großen Finale, %2 im Kleinen Finale", "%1 in the grand final, %2 in the small final"},
+        {"Verwarnungen (TAF H.9)", "Warnings (TAF H.9)"},
+        {"Kreuzgleichstand am Schnitt", "Equal marks at the cut"},
         {"In der Hoffnungsrunde: Nr. %1.", "In the re-dance: No. %1."},
         {"Direkt qualifiziert: Nr. %1.", "Qualified directly: No. %1."},
         {"%1 direkt weiter, %2 in der Hoffnungsrunde", "%1 advance directly, %2 in the re-dance"},
@@ -820,6 +854,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Ablaufplan|Startfolge: %1", "Running order: %1"},
         {"Ablaufplan|Status offen", "Status open"},
         {"Ablaufplan|Stichrunde Meisterschaft: %1", "Championship play-off: %1"},
+        {"Ablaufplan|Platzierungsrunde zur Relegation: %1", "Placement round for relegation: %1"},
+        {"Ablaufplan|Stich- oder Platzierungsrunde zur Qualifikation: %1", "Dance-off or placement round for qualification: %1"},
         {"Ablaufplan|Stichrunde um Platz 1: %1", "Play-off for place 1: %1"},
         {"Ablaufplan|Stichrunde um die Plätze %1–%2: %3", "Play-off for places %1–%2: %3"},
         {"Ablaufplan|Stichrunde: %1", "Play-off: %1"},
@@ -894,6 +930,9 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Vermerkart|Nachrücken", "Moving up"},
         {"Vermerkart|Schnitt", "Cut"},
         {"Vermerkart|Stichrunde", "Dance-off"},
+        {"Vermerkart|Tanzfolge", "Order of dances"},
+        {"Ohne %1, Entscheidung der Chairperson nicht eingetragen.", "Without %1, decision of the Chairperson not recorded."},
+        {"Ohne %1, entschieden von %2.", "Without %1, decided by %2."},
         {"Vermerkart|Turnierleitung", "Officials"},
         {"Vermerkart|Wertungsgericht", "Adjudicators"},
 
@@ -1236,15 +1275,32 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
     if (b.zweck == Stichrundenzweck::PlatzEins) {
         QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                     : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
-        if (b.platzEinsGeteilt)
-            x += f.isEmpty() ? tx(" Auch nach der Stichrunde gleich.")
-                             : tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
+        if (b.nochEine)
+            x += tx(" Auch nach der Stichrunde gleich.");
+        else if (b.platzEinsGeteilt && f.isEmpty())
+            x += tx(" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.");
+        else if (b.platzEinsGeteilt)
+            x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
         return x;
     }
     if (b.zweck == Stichrundenzweck::Schnitt) {
         QString x = tx("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3")
                         .arg(rundeText(rundenName(t, s.nachRunde)), reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
         return x + (b.weiterGeteilt.empty() ? QStringLiteral(".") : tx("; weiterhin gleich: %1.").arg(nummern(b.weiterGeteilt)));
+    }
+    if (b.zweck == Stichrundenzweck::Qualifikation) {
+        QString x = tx("Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2")
+                        .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+        if (!b.weiterGeteilt.empty())
+            x += tx("; weiterhin gleich um den letzten Platz: %1").arg(nummern(b.weiterGeteilt));
+        return x + u'.';
+    }
+    if (b.zweck == Stichrundenzweck::Relegation) {
+        QString x = tx("Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2")
+                        .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+        if (!b.weiterGeteilt.empty())
+            x += tx("; weiterhin gleich um den letzten Platz: %1").arg(nummern(b.weiterGeteilt));
+        return x + u'.';
     }
     QString x = tx("Stichrunde zur Meisterschaftsqualifikation (Skating): Rang %1. Berechtigt: %2")
                     .arg(reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));

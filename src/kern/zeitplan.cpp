@@ -391,6 +391,8 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         ++getanzt[phaseDerRunde(t, i)];
         for (const auto &tanz : hatSolotaenze(t, r) ? Auslosung{} : r.auslosung.gruppen) // Auftritte im Solotanz sind keine Gruppen
             p.gruppenJeTanz.push_back(static_cast<int>(tanz.size()));
+        if (istDuellfinale(r) && p.gruppenJeTanz.empty())
+            p.gruppenJeTanz.assign(p.taenze.size(), 3); // steht schon vor dem Losen fest
         if (istPlatzierungsrunde(r)) {
             const bool weiterePhase = r.plaetze.ab > 1 || !r.plaetze.anschliessendAn.empty();
             p.kennung = weiterePhase ? phaseDerRunde(t, i) : "endrunde";

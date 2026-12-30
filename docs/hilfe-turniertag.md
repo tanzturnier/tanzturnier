@@ -84,6 +84,8 @@ Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich se
 
 In einer Endrunde ist keine Auslosung nötig, außer bei Vorträgen und in WDSF-Finals mit Solotänzen, etwa der World Open. Dort klicken Sie auf „Auslosen“: Jeder Solotanz bekommt seine eigene Startfolge. Mit „Startfolge festlegen …“ ändern Sie sie von Hand, gedruckt wird sie rechts unter „Startfolge der Solotänze“. Welche Tänze solo getanzt werden, stellen Sie vorher unter „Solotänze …“ ein.
 
+Der letzte Grand Slam des Jahres in Schanghai endet mit einem Duell-Finale: Es tanzen immer nur zwei Paare, und jedes Paar trifft in den fünf Tänzen einmal auf jedes andere. Klicken Sie auf „Solotänze …“ und wählen Sie „Schanghai (Duell-Finale)“; steht Schanghai als Ort in der Veranstaltung, ist das schon vorgewählt. „Auslosen“ legt fest, wer in welchem Tanz auf wen trifft. Haben Sie den Plan der Chairperson auf Papier, tragen Sie ihn über „Sonderfall …“ und „Auslosung eingeben …“ ein. Das Duell-Finale gibt es nur mit genau sechs Paaren. Zieht danach eines zurück, tanzt sein Gegner allein.
+
 Formationen und andere Vorträge tanzen immer einzeln, nie in Gruppen. Deshalb legen Sie in jeder Runde nur fest, wer wann auftritt. „Auslosen“ lost die Startfolge. Wurde sie von Hand gezogen, klicken Sie auf „Startfolge festlegen …“ und ziehen die Startnummern in die richtige Reihenfolge. Dort sortieren Sie auch aufsteigend oder absteigend, und ab der zweiten Runde lässt sich die vorige Runde umkehren. Die Erfassung und die Zettel folgen danach dieser Reihenfolge.
 
 Folgen auf die Vorrunde ein Kleines und ein Großes Finale, stehen vor dem Kleinen Finale beide Startfolgen nebeneinander. Losen Sie dort auch schon das Große Finale, dann können Sie die Teams informieren und beide Listen drucken. Beim Großen Finale ist die Startfolge dann schon eingetragen.
@@ -105,6 +107,12 @@ Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwis
 - **„bitte klären“:** Die ESV hat die Anfrage abgelehnt. Den Grund zeigt der Kasten unten, wenn Sie das Team anklicken.
 - **„online geändert“ oder das Team meldet eine Änderung:** „Dieses Team übernehmen …“ noch einmal klicken.
 - **Kein Internet:** Auch dann gelten die Haken im Fenster.
+
+## Einen Tanz weglassen (WDSF)
+
+Bei WDSF-Turnieren mit mehr als 60 Paaren werden bis vor der 48er-Runde nur vier der fünf Tänze getanzt. Welcher wegfällt, entscheidet die Chairperson; das Programm trägt einen Vorschlag ein. Klicken Sie beim Festlegen der Runde auf „Ohne … (Vorschlag), entscheiden …“, wählen Sie den Tanz oder alle fünf und prüfen Sie, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. In der nächsten Runde fällt ein anderer Tanz weg, ab der 48er-Runde sind es wieder alle fünf.
+
+Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, die je Tanz gelost sind, neu gelost werden, und gedruckte Zettel gelten nicht mehr. Sobald etwas gewertet ist, geht es nicht mehr. Ein Hinweis im Fenster sperrt nicht: Er erscheint, wenn die Wahl von der Regel der WDSF abweicht, etwa weil derselbe Tanz schon in der Runde davor fehlte.
 
 ## Wertungen erfassen
 
@@ -148,7 +156,19 @@ Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben
 
 War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertungsrichters zurücknehmen …“ zurück, solange die neue Besetzung noch nichts gewertet hat.
 
-Welche Einträge das Menü zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
+Welche Einträge das Menü sonst zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
+
+## Ein Paar soll sofort nirgends mehr zu sehen sein
+
+Wird ein Paar bedroht oder muss es aus einem anderen Grund sofort aus der Öffentlichkeit, wählen Sie „Sonderfall …“, „Vorläufig sperren …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Die Sperre gilt für alle Turniere der Veranstaltung. Das Paar verschwindet von den Webseiten, vom Saalmonitor, aus den Ergebnisdaten, dem TV-Export und der Videoausgabe, mit Name und Startnummer. Zu Runden, die noch nicht begonnen haben, tritt es nicht an. Läuft gerade eine Runde mit dem Paar, bleibt es dort im Feld.
+
+Gelöscht wird dabei nichts. Kommt die Entwarnung, wählen Sie „Sperre aufheben …“. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da und steht in der nächsten Runde an derselben Stelle der Auslosung. Nur wenn diese Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen.
+
+Die Plätze der übrigen Paare bleiben, wie sie sind. Wer die Liste genau liest, sieht deshalb eine Lücke, wo das gesperrte Paar steht. Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in allen Ausdrucken steht das Paar weiterhin: Hängen Sie ausgehängte Listen ab. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu; das Programm erinnert daran. Im Turnierbericht steht nur, dass die Startnummer auf Entscheidung der Turnierleitung nicht angetreten ist. Einen Grund fragt das Programm nicht ab.
+
+Tanzt eine der Personen noch mit jemand anderem oder in einer Formation, nennt das Programm diese Einträge. Sperren Sie sie einzeln. Im Netz geht das Sperren nur am Hauptrechner.
+
+„Aus dem Turnier nehmen“ in der Startliste ist dafür der falsche Weg, denn damit sind die Wertungen des Paars gelöscht. Haben Sie es doch getan, finden Sie unter „Sicherungen …“ den Stand „vor Herausnehmen eines Paares“. Ihn legt das Programm von selbst an, sobald das Paar schon in einer Runde steht. Das Wiederherstellen setzt allerdings die ganze Veranstaltung auf diesen Zeitpunkt zurück.
 
 ## Digis: PINs freigeben und Probleme lösen
 

@@ -119,7 +119,14 @@ std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareI
         || t.taenze.size() != 5 || !nachWdsfPlan(t, regeln))
         return {};
     std::vector<std::string> l = t.taenze;
-    l.erase(l.end() - 1 - ri % 5);
+    int weg = 4 - ri % 5;
+    // Hat die Chairperson in der Runde davor gerade diesen Tanz weggelassen, ist der nächste dran.
+    if (ri > 0 && ri <= static_cast<int>(t.runden.size())) {
+        const std::vector<std::string> &davor = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri - 1)]);
+        if (std::find(davor.begin(), davor.end(), l[static_cast<std::size_t>(weg)]) == davor.end())
+            weg = (weg + 4) % 5;
+    }
+    l.erase(l.begin() + weg);
     return l;
 }
 
@@ -314,7 +321,7 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
         // Sternchen (F I 4.2.4, 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im
         // Turnier; die erste Runde ohne alle Gesetzten, jede Kreuzvorgabe minus
         // die für die folgende Runde Gesetzten.
-        auto plan = schlageRundenfolgeVor(sternchenPaareImTurnier(t, nurAnwesende), true, regeln);
+        auto plan = schlageRundenfolgeVor(sternchenPaareImTurnier(t, nurAnwesende), true, regeln, t.turnierart);
         if (!plan.empty())
             plan.front().paare -= static_cast<int>(sternchenpaare(t, regeln, nurAnwesende).size());
         for (std::size_t i = 0; i < plan.size(); ++i)
@@ -323,7 +330,7 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
         return plan;
     }
     if (!nachWdsfPlan(t, regeln))
-        return schlageRundenfolgeVor(paare, true, regeln);
+        return schlageRundenfolgeVor(paare, true, regeln, t.turnierart);
     if (t.runden.empty())
         return wdsfRundenfolge(t, paare, static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size()), regeln);
     const int gesetzt = static_cast<int>(wdsfGesetzteInFolgerunde(t, 0, regeln).size());
@@ -336,7 +343,44 @@ int kreuzvorgabeErsteRunde(int paare, const Regelwerk &regeln)
     return z ? z->ersteRunde : 0;
 }
 
-std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook, const Regelwerk &regeln)
+int groessteTabellenzahl(const Regelwerk &regeln)
+{
+    int g = 0;
+    for (const Rundenzeile &z : regeln.regeln.runden.tabelle)
+        if (!z.annahme)
+            g = std::max(g, z.bis);
+    return g;
+}
+
+std::vector<std::string> rundenfolgeHinweise(const Turnier &t, int paare, const Regelwerk &regeln)
+{
+    std::vector<std::string> h;
+    if (hatEigenenRundenplan(t, regeln) || nachWdsfPlan(t, regeln))
+        return h;
+    const std::string praefix = regeln.regeln.fundstellenPraefix + " ";
+    const Rundenzeile *zeile = zeileFuer(paare, regeln);
+    if (zeile && zeile->annahme) {
+        std::string folge;
+        for (const GeplanteRunde &r : schlageRundenfolgeVor(paare, false, regeln, t.turnierart))
+            folge += (folge.empty() ? "" : ", ") + std::to_string(r.paare);
+        h.push_back(satz("Bei %1 Paaren plant das Programm %2. Die TSO nennt diese Folge nicht (F I 6.5.4.6); bitte vor dem Start mit dem "
+                         "DTV-Sportwart klären (F I 6.5.2).",
+                         paare, folge));
+    } else if (const int g = groessteTabellenzahl(regeln); !zeile && g > 0 && paare > g)
+        h.push_back(satz("Für mehr als %1 Paare nennt die TSO keine Kreuzvorgabe (F I 6.5.4.6). Das Programm schlägt je Runde die Hälfte "
+                         "der Paare vor, aufgerundet; bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).",
+                         g));
+    if (const auto *g = regeln.regeln.runden.rundengrenze(t.turnierart)) {
+        const auto ohne = schlageRundenfolgeVor(paare, false, regeln);
+        if (static_cast<int>(ohne.size()) > g->runden)
+            h.push_back(satz("%1: höchstens %2 Runden (%3). Bei %4 Paaren verlangt die TSO zugleich mehr Zwischenrunden (F I 6.5.1.1). Das "
+                             "Programm plant %2 Runden; bitte vor dem Start mit dem DTV-Sportwart klären (F I 6.5.2).",
+                             t.turnierart, g->runden, praefix + g->fundstelle, paare));
+    }
+    return h;
+}
+
+std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook, const Regelwerk &regeln, const std::string &turnierart)
 {
     std::vector<GeplanteRunde> folge;
     const Rundenregeln &rr = regeln.regeln.runden;
@@ -365,9 +409,8 @@ std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
         groessen.push_back(z->zweiteRunde);
     if (rr.fortsetzung == "teiler") {
         // Zum kleinsten bevorzugten Teiler (z. B. 6-12-24-48), der die
-        // Hälfteregel 6.5.4.1 erfüllt. Vorschlag, keine TSO-Vorgabe: ab 97
-        // Paaren ergibt das nach TSO 2027 fünf Zwischenrunden (6.5.1.1 verlangt
-        // ab 80 mindestens vier); der Turnierleiter entscheidet.
+        // Hälfteregel 6.5.4.1 erfüllt. Vorschlag, keine TSO-Vorgabe; der
+        // Turnierleiter entscheidet.
         while (groessen.back() > endrunde) {
             const int n = groessen.back();
             int naechste = n / 2;
@@ -382,6 +425,10 @@ std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
         while (groessen.back() > endrunde)
             groessen.push_back(groessen.back() / 2);
     }
+    // 6.5.1.2: Kombination höchstens vier Runden. Die Schritte der Tabelle bleiben, danach
+    // folgt die Endrunde: Nach der zweiten Zwischenrunde gilt die Hälfte-Regel nicht (6.5.4.1).
+    if (const auto *g = rr.rundengrenze(turnierart); g && static_cast<int>(groessen.size()) > g->runden)
+        groessen.erase(groessen.begin() + g->runden - 1, groessen.end() - 1);
 
     for (std::size_t i = 0; i < groessen.size(); ++i) {
         GeplanteRunde r;
@@ -448,12 +495,13 @@ NaechsteRunde bestimmeNaechsteRunde(const Vorrundenergebnis &e, int teiler, cons
     } else if (g.groesstmoeglicheNachZwischenrunden > 0
                && lage.getanzteZwischenrunden >= g.groesstmoeglicheNachZwischenrunden) {
         // 6.5.4.4: Gleichheit bis Platz 8 oder weiter nach der zweiten
-        // Zwischenrunde → größtmögliche Endrunde, höchstens 6 Paare.
+        // Zwischenrunde → größtmögliche Endrunde, höchstens 6 Paare. Eine Endrunde
+        // braucht mindestens zwei (6.5.1.1), sonst entscheidet die Turnierleitung.
         int bester = 0;
         for (int k : e.moeglicheSchnitte)
             if (k <= endrunde)
                 bester = k;
-        if (bester > 0) {
+        if (bester >= regeln.regeln.runden.mindestpaare) {
             anzahl = bester;
             x.entscheidung = Entscheidung::Endrunde;
         } else {
@@ -672,6 +720,11 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return aus;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (t.voll && r.voll) {
+        aus = ausgeschiedenePaare(*t.voll, ri);
+        std::erase_if(aus, [&](const AusgeschiedenesPaar &p) { return std::find(r.startnummern.begin(), r.startnummern.end(), p.startnummer) == r.startnummern.end(); });
+        return aus;
+    }
     const std::vector<int> spaeter = nummernSpaetererRunden(t, ri);
     if (istPlatzierungsrunde(r))
         return aus;
@@ -1011,7 +1064,7 @@ std::string rundenNameEnglisch(const Turnier &t, int ri, const Regelwerk &regeln
         // Nächste Runde noch nicht angelegt: Plan wie bei den Ausdrucken (druck, rundenEintraege).
         const auto plan = sternchenWirksam(t, regeln)
             ? rundenplanDesTurniers(t, false, regeln)
-            : schlageRundenfolgeVor(static_cast<int>(t.runden.front().startnummern.size()), true, regeln);
+            : schlageRundenfolgeVor(static_cast<int>(t.runden.front().startnummern.size()), true, regeln, t.turnierart);
         vorEndrunde = naechste + 1 == plan.size(); // der Plan endet mit der Endrunde
     }
     return englischerRundenname(de, vorEndrunde);
@@ -1215,7 +1268,7 @@ std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln,
     if (!sternchenWirksam(t, regeln, nurAnwesende, true))
         return {};
     const int paare = sternchenPaareImTurnier(t, nurAnwesende, true);
-    const auto plan = schlageRundenfolgeVor(paare, false, regeln);
+    const auto plan = schlageRundenfolgeVor(paare, false, regeln, t.turnierart);
     const int endrunde = regeln.regeln.runden.endrundePaare;
     std::vector<std::string> ohneZr;
     for (const Meldung &m : t.meldungen) {
@@ -1290,7 +1343,7 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
                          "Sterne (F I 4.2.4.1).",
                          weiter, (weiter == 1 ? satz("Paar ist") : satz("Paare sind"))));
     if (alle > 0) {
-        const auto plan = schlageRundenfolgeVor(paare, false, regeln);
+        const auto plan = schlageRundenfolgeVor(paare, false, regeln, t.turnierart);
         const auto pruefe = [&](std::size_t runde, int gesetzteDort) {
             // Runde `runde` (1-basiert) braucht eine Kreuzrunde davor mit Kreuzvorgabe > 1.
             if (gesetzteDort == 0)

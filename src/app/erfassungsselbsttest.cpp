@@ -662,6 +662,26 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         pruefe(ohne && dabei && runde(1).ausfaelle.empty() && runde(1).startnummern.size() == feld && auslosungPasst(t, runde(1))
                    && runde(1).auslosung.gruppen.size() == lose.size(),
                QStringLiteral("Papierzettel: Rückzug vor der Runde lässt sich zurücknehmen, die Auslosung bleibt"));
+
+        // Vorläufige Sperre: ohne Zustimmung bleibt alles; gesperrt tritt das Paar nicht an, danach ist alles wie vorher.
+        const auto losung = runde(1).auslosung.gruppen;
+        const auto kreuze = runde(0).wertungen;
+        QString gefragt;
+        a->setzeRueckfrage([&](const QString &, const QString &q) { gefragt = q; return false; });
+        a->sperreDialog(false, nr);
+        const Starter *paar = starterMitNummer(f.veranstaltung(), t, nr);
+        const bool abgelehnt = !gefragt.isEmpty() && paar && !paar->gesperrt && runde(1).ausfaelle.empty();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &) {});
+        a->sperreDialog(false, nr);
+        const bool gesperrt = paar && paar->gesperrt && runde(1).ausfaelle.size() == 1 && runde(1).ausfaelle[0].sperre;
+        const auto *liste = a->findChild<QLabel *>(QStringLiteral("rueckzugListe"));
+        const bool angezeigt = liste && liste->text().contains(QStringLiteral("Nr. %1 vorläufig gesperrt").arg(nr));
+        bild(QStringLiteral("gesperrt"));
+        a->sperreDialog(true, nr);
+        pruefe(abgelehnt && gesperrt && angezeigt && !paar->gesperrt && runde(1).ausfaelle.empty()
+                   && runde(1).auslosung.gruppen == losung && runde(0).wertungen == kreuze,
+               QStringLiteral("Vorläufige Sperre: Paar tritt nicht an, nach dem Aufheben sind Auslosung und Wertungen wie vorher"));
         a->weiter();
     }
 

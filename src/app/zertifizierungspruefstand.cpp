@@ -81,6 +81,7 @@
 #include <QScopeGuard>
 #include <QTimer>
 #include <QTreeWidget>
+#include <QUuid>
 
 #include <functional>
 #include <iostream>
@@ -347,6 +348,7 @@ private:
         befehleEsv();
         befehleWdsf();
         befehleDigi();
+        befehleGrossturnier();
     }
 
     void befehleGrund()
@@ -726,7 +728,53 @@ private:
             }
             return a.legeSolofolgenFest(folgen);
         });
+        // „Solotänze …“ öffnen und mit der Vorauswahl nach dem Ort der Veranstaltung bestätigen.
+        ablauf(QStringLiteral("solotaenzeVorschlag"), [](AblaufSeite &a, const QJsonObject &) {
+            auto *k = a.findChild<QPushButton *>(QStringLiteral("solotaenze"));
+            if (!k || !k->isVisibleTo(&a))
+                return false;
+            const auto sonst = druckoptionenAbfangen();
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            bool gewaehlt = false;
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                const auto *ort = d.findChild<QComboBox *>(QStringLiteral("solofolgeOrt"));
+                return gewaehlt = ort && ort->currentIndex() > 0;
+            };
+            k->click();
+            return gewaehlt;
+        });
         ablauf(QStringLiteral("tanzfolge"), [](AblaufSeite &a, const QJsonObject &o) { return a.setzeTanzfolgeDerRunde(folge(o["taenze"])); });
+        // „Tanz weglassen …“ öffnen, ausfüllen und bestätigen; „tanz“ leer = wieder alle.
+        m_befehle["tanzWeglassen"] = [this](const QJsonObject &o) {
+            AblaufSeite *a = fenster(o).ablauf();
+            verlange(!a->tanzWeglassenKnopf()->isHidden(), QStringLiteral("„Tanz weglassen“ steht in dieser Runde nicht zur Wahl"));
+            QJsonObject antwort;
+            QString mangel = QStringLiteral("der Dialog öffnet nicht");
+            const auto sonst = druckoptionenAbfangen();
+            const auto zurueck = qScopeGuard([&] { druckoptionenAbfangen() = sonst; });
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                auto *wahl = d.findChild<QComboBox *>(QStringLiteral("tanzWeglassenWahl"));
+                auto *von = d.findChild<QLineEdit *>(QStringLiteral("tanzWeglassenVon"));
+                if (!wahl || !von)
+                    return sonst(d);
+                antwort["vorgeschlagen"] = von->text();
+                const int zeile = wahl->findData(o["tanz"].toString());
+                mangel = zeile < 0 ? QStringLiteral("der Tanz steht nicht zur Wahl") : QString();
+                if (zeile < 0)
+                    return false;
+                wahl->setCurrentIndex(zeile);
+                if (o.contains("entschieden"))
+                    von->setText(o["entschieden"].toString());
+                antwort["hinweis"] = d.findChild<QLabel *>(QStringLiteral("tanzWeglassenHinweis"))->text();
+                auto *ok = d.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                antwort["bestaetigbar"] = ok->isEnabled();
+                ok->click(); // gesperrt: bewirkt nichts
+                return d.result() == QDialog::Accepted;
+            };
+            a->tanzWeglassenKnopf()->click();
+            verlange(mangel.isEmpty(), mangel);
+            return antwort;
+        };
         ablauf(QStringLiteral("ausfall"), [](AblaufSeite &a, const QJsonObject &o) {
             Rundenausfall x;
             x.startnummer = o["nummer"].toInt();
@@ -1168,6 +1216,130 @@ private:
         };
     }
 
+    // Großturnier (tests/behave/grossturnier): mehrere Prüfstände als eigene Rechner, dazwischen eine Strecke, die
+    // sich stören lässt. Anders als bei „arbeitsplatz“ läuft jeder Rechner in einem eigenen Prozess und kann ausfallen.
+    void befehleGrossturnier()
+    {
+        const auto betrieb = [this](const QString &name, const QString &ordner) {
+            if (!m_netz) {
+                m_netz = std::make_unique<netz::Speichernetz>(); // keine Ankündigung über UDP, verbunden wird über die Adresse
+                // „ordner“: Schlüssel und angeheftete Rechner bleiben dort über einen Neustart, wie auf einem echten Rechner.
+                Netzeinstellungen e = Netzeinstellungen::laden(ordner.isEmpty() ? m_ordner.filePath(QStringLiteral("netz")) : ordner);
+                e.rechnerName = name;
+                e.dienstPort = 0;
+                auto *b = new Netzbetrieb(e, m_fenster.netz());
+                b->setzeKanal(m_netz->neuerKanal(b));
+                b->setzeDienstAdresse(QHostAddress::LocalHost);
+                b->setzeFluechtig(true);
+                m_fenster.netz()->rueckfrage = [this](const QString &t, const QString &x) {
+                    const bool ja = antworte(t, x);
+                    m_netzmeldungen << QString(t + QStringLiteral(": ") + x + (ja ? QStringLiteral(" [ja]") : QStringLiteral(" [nein]")));
+                    return ja;
+                };
+                m_fenster.netz()->hinweis = [this](const QString &t, const QString &x) { m_netzmeldungen << QString(t + QStringLiteral(": ") + x); };
+                m_fenster.netz()->setzeBetrieb(b);
+                connect(b, &Netzbetrieb::checkinErgebnis, this, [this](const QString &kennung, bool gebucht, const QString &grund) {
+                    if (const auto x = m_buchungen.find(kennung); x != m_buchungen.end())
+                        x->second = {{"antwort", true}, {"gebucht", gebucht}, {"grund", grund}, {"ms", static_cast<double>(m_buchungsuhr.elapsed())}};
+                });
+            }
+            return m_fenster.netz()->betrieb();
+        };
+        // „tun“: bereitstellen (Antwort: Verbindungstext), verbinden (Text, dazu Port der gestörten Strecke), sonst nur der Stand.
+        m_befehle["netz"] = [this, betrieb](const QJsonObject &o) {
+            const QString tun = o["tun"].toString();
+            if (tun == QLatin1String("bereitstellen")) {
+                betrieb(o["name"].toString(), o["ordner"].toString());
+                QString fehler;
+                verlange(m_fenster.netz()->bereitstellen(&fehler), fehler);
+            } else if (tun == QLatin1String("verbinden")) {
+                Netzbetrieb *b = betrieb(o["name"].toString(), o["ordner"].toString());
+                b->starte();
+                auto ziel = Netzbetrieb::ausVerbindungstext(o["text"].toString());
+                verlange(ziel.has_value(), QStringLiteral("kein Verbindungstext"));
+                ziel->adresse = QStringLiteral("127.0.0.1");
+                ziel->port = static_cast<quint16>(o["port"].toInt(ziel->port));
+                verlange(m_fenster.netz()->verbindeMit(*ziel), QStringLiteral("verbindet nicht"));
+                verlange(warte([&] { return b->empfangen().has_value() && m_fenster.nurAnsicht(); }, o["frist"].toInt(15000)),
+                         QStringLiteral("bekommt den Stand nicht"));
+            } else if (tun == QLatin1String("trennen")) {
+                m_fenster.netz()->beenden(false);
+            }
+            verlange(m_netz != nullptr, QStringLiteral("dieser Rechner ist nicht im Netz"));
+            Netzbetrieb *b = m_fenster.netz()->betrieb();
+            static constexpr const char *farben[] = {"grün", "gelb", "rot"};
+            return QJsonObject{{"text", b->modus() == Netzbetrieb::Modus::Hauptrechner ? b->verbindungstext() : QString()},
+                               {"ampel", QString::fromUtf8(farben[static_cast<int>(b->ampel())])}, {"status", b->statusText()},
+                               {"arbeitsplaetze", b->arbeitsplatzAnzahl()}, {"checkinMoeglich", b->checkinMoeglich()},
+                               {"unterwegs", b->checkinsUnterwegs()}, {"meldungen", std::exchange(m_netzmeldungen, {})}};
+        };
+        // Check-ins buchen wie der Check-in-Platz: am Arbeitsplatz über das Netz, am Hauptrechner direkt. Alle werden
+        // sofort gestellt; zurück kommt je Buchung, ob und wann sie bestätigt war. Ohne „stellen“ nur die letzten Antworten.
+        m_befehle["checkinBuchen"] = [this](const QJsonObject &o) {
+            if (o.contains("stellen")) {
+                m_buchungen.clear();
+                m_buchungsfolge.clear();
+                m_buchungsuhr.start();
+                for (const QJsonValue &w : o["stellen"].toArray()) {
+                    Checkinbuchung b;
+                    b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+                    b.zeitpunkt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+                    b.starterId = w["starter"].toInt();
+                    for (const QJsonValue &t : w["turniere"].toArray()) {
+                        Checkinbuchung::Eintrag e;
+                        e.turnierId = t.toInt();
+                        b.eintraege.push_back(e);
+                    }
+                    const QString kennung = q(b.kennung);
+                    m_buchungsfolge << kennung;
+                    m_buchungen[kennung] = {{"antwort", false}, {"gebucht", false}};
+                    QString grund;
+                    if (m_fenster.nurAnsicht()) {
+                        if (!m_fenster.netz()->betrieb()->checkinStellen(b, &grund))
+                            m_buchungen[kennung] = {{"antwort", true}, {"gebucht", false}, {"grund", grund}, {"ms", static_cast<double>(m_buchungsuhr.elapsed())}};
+                    } else {
+                        const bool ok = m_fenster.bucheCheckin(b, &grund);
+                        m_buchungen[kennung] = {{"antwort", true}, {"gebucht", ok}, {"grund", grund}, {"ms", static_cast<double>(m_buchungsuhr.elapsed())}};
+                    }
+                }
+            }
+            warte([this] { return std::all_of(m_buchungen.begin(), m_buchungen.end(), [](const auto &x) { return x.second["antwort"].toBool(); }); },
+                  o["frist"].toInt(15000));
+            QJsonArray a;
+            for (const QString &k : m_buchungsfolge)
+                a << m_buchungen[k];
+            return QJsonObject{{"buchungen", a}};
+        };
+        // Lässt sich das Turnier an diesem Rechner öffnen und führen?
+        m_befehle["turnierOeffnen"] = [this](const QJsonObject &o) {
+            TurnierFenster *f = m_fenster.oeffneTurnierfenster(index(o));
+            return QJsonObject{{"offen", f != nullptr}};
+        };
+        // Testmodus (docs/testmodus.md): die laufende Runde zufällig werten bzw. bis zur Endrunde durchlaufen.
+        m_befehle["zufall"] = [this](const QJsonObject &o) {
+            AblaufSeite *a = fenster(o).ablauf();
+            a->setzeStartwert(static_cast<unsigned>(o["startwert"].toInt(1)));
+            const bool ok = o["bisEndrunde"].toBool() ? a->laufeBisEndrunde() : (a->fuelleZufaellig(), true);
+            return ablaufstand(o, ok);
+        };
+        m_befehle["fensterZu"] = [this](const QJsonObject &) {
+            m_fenster.schliesseTurnierfenster();
+            return QJsonObject{};
+        };
+        // Urkunden auf ein Ausgabegerät geben. „pfad“ steht für den Drucker: Lässt er sich nicht beschreiben, ist er ausgefallen.
+        m_befehle["urkunden"] = [this](const QJsonObject &o) {
+            Urkundenauftrag a;
+            a.turnierIndex = index(o);
+            a.auswahl = o.contains("von") ? Urkundenauftrag::Auswahl::Plaetze : Urkundenauftrag::Auswahl::Alle;
+            a.von = o["von"].toInt(1);
+            a.bis = o["bis"].toInt(a.von);
+            const Dokument d = urkunden(v(), a);
+            QString fehler;
+            const int seiten = speicherePdf(d, o["pfad"].toString(), &fehler);
+            return QJsonObject{{"seiten", seiten}, {"grund", d.fehler.isEmpty() ? fehler : d.fehler}};
+        };
+    }
+
     QByteArray geheimnis() const { return {reinterpret_cast<const char *>(m_geheimnis.data()), kLizenzGeheimnisBytes}; }
 
     static inline const QString kLizenzinhaber = QStringLiteral("Prüfstand");
@@ -1177,8 +1349,12 @@ private:
     Hauptfenster m_fenster;
     std::unique_ptr<netz::Speichernetz> m_netz;
     std::unique_ptr<Hauptfenster> m_arbeitsplatz;
+    std::map<QString, QJsonObject> m_buchungen; // Check-ins von „checkinBuchen“ mit ihrer Antwort
+    QStringList m_buchungsfolge;
+    QElapsedTimer m_buchungsuhr;
     std::map<QString, Befehl> m_befehle;
     QJsonArray m_fragen;
+    QJsonArray m_netzmeldungen; // seit dem letzten „netz“, auch was zwischen zwei Befehlen kam
     bool m_fuelltSelbst = false; // ein Befehl bedient den nächsten Dialog, der Ereignisfilter lässt ihn in Ruhe
     QVariantList m_antworten;
     bool m_vorgabe = false;

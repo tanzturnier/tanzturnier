@@ -89,10 +89,133 @@ bool gleicheKreuze(const Turnier &t, const Stichrunde &s)
     return gleiche == feld;
 }
 
-// Teilt genau das Feld der Stichrunde den Platzbereich, um den sie ging?
-bool passtZumErgebnis(const Gesamtergebnis &g, const Stichrunde &s)
+// Eigener Ablauf mit eigenen Regeln zur Stichrunde (Formation, JMC); sonst gilt F I samt Anhang 2 Regel 11.
+bool eigeneStichrundenregeln(const Ablaufbezug &b) { return !b.implizit && b.ablauf && !b.ablauf->einzelfuehrung; }
+
+bool giltFuer(const Stichrundenregel &r, const Turnier &t)
+{
+    const auto passt = [](const std::vector<std::string> &l, const std::string &x) { return l.empty() || std::find(l.begin(), l.end(), x) != l.end(); };
+    return passt(r.turnierformen, t.turnierform) && passt(r.startgruppen, t.startgruppe);
+}
+
+// Fundstellen der Regel im Ablauf ("TSO G I 15.4"); beim Einzel leer, dort nennt sie regeln.fundstellen.
+std::string ablauffundstelle(const Turnier &t, const Regelwerk &regeln, Stichrundenzweck zweck)
+{
+    if (regeln.fehlt)
+        return {};
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (!eigeneStichrundenregeln(b))
+        return {};
+    std::string s;
+    for (const Stichrundenregel &r : b.ablauf->stichrunde) {
+        const bool quali = r.zweck == "qualifikation" || r.zweck == "meisterschaft" || r.zweck == "relegation";
+        if (!giltFuer(r, t) || (quali && zweck == Stichrundenzweck::PlatzEins && !s.empty()) || (!quali && zweck != Stichrundenzweck::PlatzEins))
+            continue;
+        for (const std::string &f : r.fundstellen)
+            s += (s.empty() ? "" : ", ") + f;
+    }
+    return s;
+}
+
+// TSO I 21.3: Geht die Grenze der Qualifikation durch die in einer Runde Ausgeschiedenen,
+// tanzen sie alle eine Platzierungsrunde. Die Plätze nach Kreuzen entscheiden das nicht.
+struct Grenzblock {
+    int runde = -1; // -1 = die Grenze liegt nicht in einem solchen Block
+    Platzbereich platz;
+    std::vector<int> feld;        // aufsteigend
+    std::vector<int> ausgefallen; // in dieser Runde ausgefallen: tanzen nicht mit, bleiben dahinter (I 22.4)
+};
+
+Grenzblock grenzblock(const Turnier &t, const Gesamtergebnis &g)
+{
+    const int m = t.meisterschaftsplaetze;
+    Grenzblock b;
+    const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [m](const Ergebniszeile &x) {
+        return x.status == Ergebnisstatus::Platziert && !x.platz.ohnePlatz() && x.platz.von <= m && x.platz.bis >= m;
+    });
+    if (m <= 0 || z == g.zeilen.end() || z->letzteRunde < 0 || z->letzteRunde >= static_cast<int>(t.runden.size())
+        || !platzierungAusgewertet(t))
+        return b;
+    const Runde &r = t.runden[static_cast<std::size_t>(z->letzteRunde)];
+    if (istPlatzierungsrunde(r))
+        return b; // dort entscheiden die Plätze der Wertungsrichter
+    for (const Ergebniszeile &x : g.zeilen) {
+        if (x.status != Ergebnisstatus::Platziert || x.platz.ohnePlatz() || x.letzteRunde != z->letzteRunde)
+            continue;
+        b.platz.von = b.platz.von == 0 ? x.platz.von : std::min(b.platz.von, x.platz.von);
+        const bool aus = std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &a) { return a.startnummer == x.startnummer; });
+        (aus ? b.ausgefallen : b.feld).push_back(x.startnummer);
+    }
+    b.platz.bis = b.platz.von + static_cast<int>(b.feld.size()) - 1;
+    if (b.feld.size() < 2 || b.platz.bis <= m)
+        return b; // alle, die noch antreten können, sind qualifiziert
+    std::sort(b.feld.begin(), b.feld.end());
+    b.runde = z->letzteRunde;
+    return b;
+}
+
+// TSO I 21.3 mit 24.5 und 25.5: Wer von den Relegationsteilnehmern die `plaetze` Startplätze hat, ergibt sich aus den
+// erreichten Runden. In der Endrunde zählt der Platz; wer in derselben Auswahlrunde ausschied, steht gleich.
+struct Relegationslage {
+    std::vector<int> sicher;    // Startplatz steht fest
+    std::vector<int> feld;      // tanzen um den Rest, aufsteigend; leer = eindeutig
+    int frei = 0;               // Startplätze für das Feld
+    int runde = -1;             // in der das Feld ausschied
+    bool offen = false;         // mehr Abgebrochene als Plätze: regelt die TSO nicht
+};
+
+Relegationslage relegationslage(const Turnier &t, int plaetze)
+{
+    Relegationslage l;
+    if (plaetze <= 0 || t.relegation.empty() || !platzierungAusgewertet(t))
+        return l;
+    std::vector<Ergebniszeile> z;
+    for (const Ergebniszeile &x : gesamtergebnisImTurnier(t).zeilen)
+        if (x.status == Ergebnisstatus::Platziert && !x.platz.ohnePlatz() && x.letzteRunde >= 0 && x.letzteRunde < static_cast<int>(t.runden.size())
+            && std::find(t.relegation.begin(), t.relegation.end(), x.startnummer) != t.relegation.end())
+            z.push_back(x);
+    std::stable_sort(z.begin(), z.end(), [](const auto &a, const auto &b) { return a.platz.von < b.platz.von; });
+    for (std::size_t i = 0; i < z.size() && static_cast<int>(l.sicher.size()) < plaetze;) {
+        const Runde &r = t.runden[static_cast<std::size_t>(z[i].letzteRunde)];
+        const bool nachPlatz = istPlatzierungsrunde(r);
+        std::vector<int> tanzen, ausgefallen;
+        std::size_t j = i;
+        for (; j < z.size() && (nachPlatz ? z[j].platz == z[i].platz : z[j].letzteRunde == z[i].letzteRunde); ++j) {
+            const int nr = z[j].startnummer;
+            const bool aus = std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &a) { return a.startnummer == nr; });
+            (aus && !nachPlatz ? ausgefallen : tanzen).push_back(nr);
+        }
+        const int frei = plaetze - static_cast<int>(l.sicher.size());
+        if (static_cast<int>(tanzen.size()) > frei) {
+            l.feld = std::move(tanzen);
+            std::sort(l.feld.begin(), l.feld.end());
+            l.frei = frei;
+            l.runde = z[i].letzteRunde;
+            return l;
+        }
+        l.sicher.insert(l.sicher.end(), tanzen.begin(), tanzen.end());
+        // Wer abbrach, steht dahinter (I 22.4), aber vor allen, die früher ausschieden.
+        if (static_cast<int>(l.sicher.size() + ausgefallen.size()) > plaetze) {
+            l.offen = static_cast<int>(l.sicher.size()) < plaetze;
+            return l;
+        }
+        l.sicher.insert(l.sicher.end(), ausgefallen.begin(), ausgefallen.end());
+        i = j;
+    }
+    return l;
+}
+
+// Trägt die Stichrunde noch zum Ergebnis? Teilt genau ihr Feld den Platzbereich, um den sie
+// ging, bzw. sind es noch dieselben Ausgeschiedenen (Qualifikation)?
+bool passtZumErgebnis(const Turnier &t, const Gesamtergebnis &g, const Stichrunde &s)
 {
     const Platzbereich platz{s.platzVon, s.platzBis};
+    if (s.zweck == Stichrundenzweck::Qualifikation) {
+        const Grenzblock b = grenzblock(t, g);
+        std::vector<int> feld = s.startnummern;
+        std::sort(feld.begin(), feld.end());
+        return b.runde == s.nachRunde && b.platz == platz && b.feld == feld;
+    }
     std::vector<int> gleiche;
     for (const Ergebniszeile &z : g.zeilen)
         if (z.status == Ergebnisstatus::Platziert && imUmstrittenen(s, z.platz, platz))
@@ -103,7 +226,78 @@ bool passtZumErgebnis(const Gesamtergebnis &g, const Stichrunde &s)
     return gleiche == feld;
 }
 
+// Die Stichrunde als Runde, für die Gruppenlogik aus kern/formation.
+Runde alsRunde(const Turnier &t, const Stichrunde &s)
+{
+    Runde r;
+    r.startnummern = s.startnummern;
+    r.wertungsrichterIds = richterDerStichrunde(t, s);
+    r.wrGruppen = s.wrGruppen;
+    r.gleichstandGruppe = s.gleichstandGruppe;
+    return r;
+}
+
 } // namespace
+
+const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &regeln)
+{
+    if (regeln.fehlt || !stichrundenVorgesehen(regeln))
+        return nullptr;
+    static const Stichrundenregel einzel = [] {
+        Stichrundenregel r;
+        r.zweck = "meisterschaft"; // F I 6.5.6
+        return r;
+    }();
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (b.implizit || !b.ablauf)
+        return &einzel;
+    for (const Stichrundenregel &r : b.ablauf->stichrunde)
+        if ((r.zweck == "meisterschaft" || r.zweck == "qualifikation" || r.zweck == "relegation") && giltFuer(r, t))
+            return &r;
+    return nullptr;
+}
+
+const Stichrundenregel *relegationsregel(const Turnier &t, const Regelwerk &regeln)
+{
+    const Stichrundenregel *q = qualifikationsregel(t, regeln);
+    return q && q->zweck == "relegation" && !q->berechtigt.empty() ? q : nullptr;
+}
+
+std::string relegationsstand(const Turnier &t, const Regelwerk &regeln)
+{
+    const Stichrundenregel *r = relegationsregel(t, regeln);
+    if (!r || t.relegation.empty() || !platzierungAusgewertet(t))
+        return {};
+    const Relegationslage l = relegationslage(t, r->berechtigt.front());
+    std::vector<int> nummern = l.sicher;
+    bool geteilt = l.offen;
+    if (!l.feld.empty()) {
+        const int i = stichrundeIndex(t, Stichrundenzweck::Relegation);
+        if (i < 0 || stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)]))
+            return {};
+        const Stichrundenauswertung a = werteStichrundeImTurnier(t, t.stichrunden[static_cast<std::size_t>(i)], regeln);
+        if (!a.auswertbar)
+            return {};
+        nummern.insert(nummern.end(), a.ergebnis.berechtigt.begin(), a.ergebnis.berechtigt.end());
+        geteilt = !a.ergebnis.weiterGeteilt.empty();
+    }
+    std::string s = satz("Relegation: Startplätze in der 1. Bundesliga: %1 (%2).", nummern.empty() ? std::string("–") : nummernText(nummern),
+                         ablauffundstelle(t, regeln, Stichrundenzweck::Relegation));
+    if (geteilt)
+        s += satz(" Um den letzten Platz stehen weiter mehrere gleich.");
+    return s;
+}
+
+bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln)
+{
+    const Stichrundenregel *q = qualifikationsregel(t, regeln);
+    if (!q)
+        return false;
+    if (q->zweck == "relegation")
+        return false;
+    const auto &l = regeln.regeln.doppelstart.meisterschaftsformen;
+    return q->zweck == "qualifikation" || std::find(l.begin(), l.end(), t.turnierform) != l.end();
+}
 
 std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)
 {
@@ -124,9 +318,7 @@ Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln)
         return {1, 1};
     Platzbereich p;
     for (const Stichrundenregel &r : b.ablauf->stichrunde) {
-        if (r.zweck == "meisterschaft" || r.zweck == "siegerDisqualifiziert" || r.zweck == "schnitt"
-            || (!r.turnierformen.empty()
-                && std::find(r.turnierformen.begin(), r.turnierformen.end(), t.turnierform) == r.turnierformen.end()))
+        if (r.zweck == "meisterschaft" || r.zweck == "qualifikation" || r.zweck == "relegation" || r.zweck == "siegerDisqualifiziert" || r.zweck == "schnitt" || !giltFuer(r, t))
             continue;
         const Platzbereich x = r.zweck == "platzEins" ? Platzbereich{1, 1} : Platzbereich{r.platzVon, r.platzBis};
         p = p.von == 0 ? x : Platzbereich{std::min(p.von, x.von), std::max(p.bis, x.bis)};
@@ -136,9 +328,11 @@ Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln)
 
 std::string stichrundenName(const Stichrunde &s)
 {
-    return s.zweck == Stichrundenzweck::PlatzEins ? satz("Stichrunde um Platz %1", std::max(1, s.platzVon))
-           : s.zweck == Stichrundenzweck::Schnitt ? satz("Redance am Schnitt")
-                                                  : satz("Stichrunde zur Meisterschaftsqualifikation");
+    return s.zweck == Stichrundenzweck::PlatzEins       ? satz("Stichrunde um Platz %1", std::max(1, s.platzVon))
+           : s.zweck == Stichrundenzweck::Qualifikation ? satz("Platzierungsrunde zur Qualifikation")
+           : s.zweck == Stichrundenzweck::Relegation    ? satz("Platzierungsrunde zur Relegation")
+           : s.zweck == Stichrundenzweck::Schnitt       ? satz("Redance am Schnitt")
+                                                        : satz("Stichrunde zur Meisterschaftsqualifikation");
 }
 
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck)
@@ -184,11 +378,17 @@ static bool siegerNachStichrundeDisqualifiziert(const Turnier &t)
 
 bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
 {
+    if (t.voll) // öffentliche Fassung (kern/paarsperre.h)
+        return stichrundeUeberholt(*t.voll, s);
+    if (s.zweck == Stichrundenzweck::Relegation) {
+        const Relegationslage l = relegationslage(t, s.platzVon - 1 + s.freiePlaetze);
+        return platzierungAusgewertet(t) && (l.feld != s.startnummern || l.frei != s.freiePlaetze || l.runde != s.nachRunde);
+    }
     if (s.zweck == Stichrundenzweck::Schnitt)
         return !gleicheKreuze(t, s);
-    return s.zweck == Stichrundenzweck::PlatzEins && s.platzVon > 0
+    return aendertPlaetze(s) && s.platzVon > 0
         && werteEndrundeImTurnier(t, t.runden.empty() ? Runde() : t.runden.back()).auswertbar
-        && !passtZumErgebnis(vorDerStichrunde(t, s), s);
+        && !passtZumErgebnis(t, vorDerStichrunde(t, s), s);
 }
 
 // Zweck „siegerDisqualifiziert“ im Ablauf: Hatte die ausgewertete Endrunde nur Disqualifizierte auf Platz 1, tanzen
@@ -246,7 +446,10 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         return a;
     }
     const Platzbereich plaetze = stichrundenplaetze(t, regeln);
-    if (plaetze.von == 0) {
+    // Qualifikation nach eigenem Ablauf (I 17.8): auch um den letzten berechtigten Platz.
+    const Stichrundenregel *quali = t.meisterschaftsplaetze > 0 ? qualifikationsregel(t, regeln) : nullptr;
+    const int grenze = quali && quali->zweck == "qualifikation" ? t.meisterschaftsplaetze : 0;
+    if (plaetze.von == 0 && grenze == 0) {
         a.grund = satz("Das Regelwerk %1 sieht keine Stichrunde vor; der Platz bleibt geteilt.",
                        (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename));
         return a;
@@ -293,7 +496,8 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
     }
     const Gesamtergebnis g = nochmal ? gesamtergebnisImTurnier(t) : gesamtergebnisOhneStichrunden(t);
     for (const Ergebniszeile &z : g.zeilen) { // bester Platz zuerst
-        if (z.status != Ergebnisstatus::Platziert || !z.platz.geteilt() || z.platz.von < plaetze.von || z.platz.von > plaetze.bis
+        const bool darum = (z.platz.von >= plaetze.von && z.platz.von <= plaetze.bis) || (z.platz.von <= grenze && z.platz.bis > grenze);
+        if (z.status != Ergebnisstatus::Platziert || !z.platz.geteilt() || !darum
             || z.letzteRunde != a.nachRunde || std::find(angesetzt.begin(), angesetzt.end(), z.platz.von) != angesetzt.end())
             continue;
         if (a.platz.von == 0)
@@ -307,6 +511,7 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         a.platz = {};
         a.wiederholung = 0;
         a.grund = !angesetzt.empty()    ? satz("Die Stichrunde um Platz %1 ist schon angesetzt.", angesetzt.front())
+                  : plaetze.bis == 0 ? satz("Kein Gleichstand über den letzten berechtigten Platz.")
                   : plaetze.bis > 1 ? satz("Kein Platz von %1 bis %2 ist geteilt.", plaetze.von, plaetze.bis)
                                     : satz("Platz 1 ist nicht geteilt.");
         return a;
@@ -401,6 +606,8 @@ int redanceIndex(const Turnier &t, int ri)
 
 std::map<int, int> reihungNachRedance(const Turnier &t, const Runde &r)
 {
+    if (r.voll) // öffentliche Fassung (kern/paarsperre.h)
+        return reihungNachRedance(t.voll ? *t.voll : t, *r.voll);
     if (r.begegnungen) { // Verlierer im K.-o.: Reihenfolge der Setzliste (Annahme TAF-A32)
         for (std::size_t i = 0; i < t.runden.size(); ++i)
             if (&t.runden[i] == &r)
@@ -428,12 +635,72 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
         a.grund = satz("Regelwerk nicht geladen.");
         return a;
     }
+    if (const Stichrundenregel *r = relegationsregel(t, regeln)) {
+        a.zweck = Stichrundenzweck::Relegation;
+        if (t.relegation.empty()) {
+            a.grund = satz("Es ist nicht angegeben, wer die Relegation tanzt.");
+            return a;
+        }
+        if (const int i = stichrundeIndex(t, Stichrundenzweck::Relegation); i >= 0) {
+            a.grund = stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)])
+                          ? satz("Die angesetzte %1 passt nicht mehr zum Ergebnis. Sie muss erst entfernt werden.",
+                                 stichrundenName(t.stichrunden[static_cast<std::size_t>(i)]))
+                          : satz("Die Platzierungsrunde zur Relegation ist schon angesetzt.");
+            return a;
+        }
+        if (!platzierungAusgewertet(t)) {
+            a.grund = satz("Die Endrunde ist noch nicht ausgewertet.");
+            return a;
+        }
+        const Relegationslage l = relegationslage(t, r->berechtigt.front());
+        if (l.feld.empty()) {
+            a.grund = satz("Das Ergebnis der Relegation ist eindeutig; eine Platzierungsrunde ist nicht nötig.");
+            return a;
+        }
+        a.nachRunde = l.runde;
+        a.startnummern = l.feld;
+        const int von = static_cast<int>(l.sicher.size()) + 1;
+        a.platz = {von, von + static_cast<int>(l.feld.size()) - 1}; // Rang unter den Relegationsteilnehmern
+        a.freiePlaetze = l.frei;
+        a.moeglich = true;
+        return a;
+    }
     if (t.meisterschaftsplaetze <= 0) {
         a.grund = satz("Keine Meisterschaftsqualifikation (keine berechtigten Plätze eingetragen).");
         return a;
     }
     if (!stichrundenVorgesehen(regeln)) {
         a.grund = satz("Das Regelwerk sieht keine Stichrunde vor.");
+        return a;
+    }
+    const Stichrundenregel *regel = qualifikationsregel(t, regeln);
+    if (!regel) {
+        a.grund = satz("Das Regelwerk sieht für diese Turnierform keine Stichrunde zur Qualifikation vor.");
+        return a;
+    }
+    if (regel->zweck == "qualifikation") {
+        a.zweck = Stichrundenzweck::Qualifikation;
+        if (const int i = stichrundeIndex(t, Stichrundenzweck::Qualifikation); i >= 0) {
+            a.grund = stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)])
+                          ? satz("Die angesetzte %1 passt nicht mehr zum Ergebnis. Sie muss erst entfernt werden.",
+                                 stichrundenName(t.stichrunden[static_cast<std::size_t>(i)]))
+                          : satz("Die Platzierungsrunde zur Qualifikation ist schon angesetzt.");
+            return a;
+        }
+        if (!platzierungAusgewertet(t)) {
+            a.grund = satz("Die Endrunde ist noch nicht ausgewertet.");
+            return a;
+        }
+        const Grenzblock b = grenzblock(t, gesamtergebnisOhneStichrunden(t));
+        if (b.runde < 0) {
+            a.grund = satz("Das Ergebnis der Qualifikation ist eindeutig; eine Platzierungsrunde ist nicht nötig.");
+            return a;
+        }
+        a.nachRunde = b.runde;
+        a.startnummern = b.feld;
+        a.platz = b.platz;
+        a.freiePlaetze = t.meisterschaftsplaetze - b.platz.von + 1;
+        a.moeglich = true;
         return a;
     }
     if (stichrundeIndex(t, Stichrundenzweck::Meisterschaft) >= 0) {
@@ -464,7 +731,7 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
 }
 
 bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string &jetzt, const std::string &durch,
-                      const Regelwerk &regeln, std::string *fehler)
+                      const Regelwerk &regeln, std::string *fehler, std::uint64_t startwert)
 {
     auto nein = [&](const std::string &g) {
         if (fehler)
@@ -493,17 +760,36 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
     s.wertungsrichterIds = t.wertungsrichterIds;
     s.angesetzt = jetzt;
     s.angesetztDurch = durch;
+    // Wertungsrichter nach Gruppen wie in der Runde davor, neu gelost (Formation, G I 18.1).
+    if (a.nachRunde >= 0 && a.nachRunde < static_cast<int>(t.runden.size())) {
+        const Runde &davor = t.runden[static_cast<std::size_t>(a.nachRunde)];
+        s.wrGruppen = davor.wrGruppen;
+        s.gleichstandGruppe = davor.gleichstandGruppe;
+        verteileWrGruppen(s.wrGruppen, s.wertungsrichterIds, startwert);
+        if (const std::string m = wrGruppenHindernis(t, alsRunde(t, s)); !m.empty())
+            return nein(m);
+    }
     s.wertungen.assign(s.taenze.size(),
                        std::vector<std::vector<int>>(s.startnummern.size(), std::vector<int>(s.wertungsrichterIds.size(), 0)));
     t.stichrunden.push_back(s);
     t.ablauf.platzGeteilt.clear(); // die Stichrunde ersetzt die frühere Entscheidung
     std::string text;
+    const std::string eigene = ablauffundstelle(t, regeln, a.zweck);
     if (a.siegerDisqualifiziert)
         text = satz("%1 angesetzt, weil der Sieger disqualifiziert ist (%2; Entscheidung: %3): %4, in allen Turniertänzen (Annahme).",
                     stichrundenName(s), tsoFundstelle(regeln, Fundstelle::Disqualifikation), durch, nummernText(s.startnummern));
     else if (a.zweck == Stichrundenzweck::Schnitt)
         text = satz("Redance oder Paper-Redance nach der %1 angesetzt (Kreuzgleichstand, Entscheidung: %2): %3 um %4 freie Plätze in der nächsten Runde.",
                     rundenName(t, a.nachRunde), durch, nummernText(s.startnummern), s.freiePlaetze);
+    else if (a.zweck == Stichrundenzweck::Qualifikation)
+        text = satz("%1 angesetzt (%2): %3 um Platz %4, davon %5 berechtigt.", stichrundenName(s), eigene, nummernText(s.startnummern),
+                    platzText(a.platz), a.freiePlaetze);
+    else if (a.zweck == Stichrundenzweck::Relegation)
+        text = satz("%1 angesetzt (%2): %3 um %4 Startplätze. Das Ergebnis der Meisterschaft bleibt.", stichrundenName(s), eigene,
+                    nummernText(s.startnummern), a.freiePlaetze);
+    else if (!eigene.empty())
+        text = satz("%1 angesetzt (%2): %3 auf Platz %4. Nur der geteilte Platz wird entschieden.", stichrundenName(s), eigene,
+                    nummernText(s.startnummern), platzText(a.platz));
     else if (a.zweck == Stichrundenzweck::PlatzEins)
         text = satz("%1 angesetzt (Gleichstand nach Skating, %2; Entscheidung: %3, %4): %5, in allen Turniertänzen (Annahme). "
                     "Nur der geteilte Platz wird entschieden.",
@@ -540,6 +826,24 @@ const std::vector<int> &richterDerStichrunde(const Turnier &t, const Stichrunde 
 {
     return s.wertungsrichterIds.empty() ? t.wertungsrichterIds : s.wertungsrichterIds;
 }
+
+namespace {
+
+// Gleichstand in der Stichrunde: wie in der Endrunde zuerst die Wertungen der unteren
+// Wertungsrichter (G I 19.3, G II 69.3), dann geteilt. Danach die Berechtigung neu.
+void entscheideMitGruppe(Stichrundenergebnis &e, const Turnier &t, const Stichrunde &s)
+{
+    Endrundenauswertung x;
+    x.auswertbar = true;
+    x.wertungen = s.wertungen;
+    x.ergebnis = e.auswertung;
+    loeseGleichstandMitGruppe(x, t, alsRunde(t, s));
+    e.auswertung = x.ergebnis;
+    e.hinweise.insert(e.hinweise.end(), x.hinweise.begin(), x.hinweise.end());
+    verteileBerechtigung(e, s.startnummern, std::max(1, s.freiePlaetze));
+}
+
+} // namespace
 
 Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
@@ -581,6 +885,8 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
     a.auswertbar = true;
     a.ergebnis = werteStichrunde(s.wertungen, s.startnummern, std::max(1, s.freiePlaetze),
                                  static_cast<int>(s.zweck == Stichrundenzweck::Schnitt ? taenze : t.taenze.size()), regeln);
+    if (!s.gleichstandGruppe.empty())
+        entscheideMitGruppe(a.ergebnis, t, s);
     return a;
 }
 
@@ -604,7 +910,7 @@ std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, cons
 void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
 {
     for (const Stichrunde &s : t.stichrunden) {
-        if (s.zweck != Stichrundenzweck::PlatzEins || s.platzVon <= 0)
+        if (!aendertPlaetze(s) || s.platzVon <= 0)
             continue;
         // Nur die Prüfung der Eingaben; Hinweise mit Fundstellen braucht es hier nicht.
         Stichrundenauswertung a;
@@ -614,17 +920,24 @@ void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
         }
         // Nach einer Korrektur der Endrunde können andere Paare gleich stehen; die
         // alte Stichrunde sagt über sie nichts, der Platz bleibt dann geteilt.
-        if (!a.auswertbar || !passtZumErgebnis(g, s))
+        if (!a.auswertbar || !passtZumErgebnis(t, g, s))
             continue;
         std::map<int, Platzbereich> rang;
         for (std::size_t i = 0; i < s.startnummern.size() && i < a.ergebnis.rang.size(); ++i)
             rang[s.startnummern[i]] = a.ergebnis.rang[i];
         const Platzbereich vorher{s.platzVon, s.platzBis};
+        const bool quali = s.zweck == Stichrundenzweck::Qualifikation;
+        const std::vector<int> dahinter = quali ? grenzblock(t, g).ausgefallen : std::vector<int>{};
         std::vector<std::size_t> block;
         for (std::size_t i = 0; i < g.zeilen.size(); ++i) {
             Ergebniszeile &z = g.zeilen[i];
+            if (std::find(dahinter.begin(), dahinter.end(), z.startnummer) != dahinter.end()) {
+                z.platz = {vorher.bis + 1, vorher.bis + static_cast<int>(dahinter.size())};
+                block.push_back(i);
+                continue;
+            }
             const auto it = rang.find(z.startnummer);
-            if (it == rang.end() || z.status != Ergebnisstatus::Platziert || !imUmstrittenen(s, z.platz, vorher))
+            if (it == rang.end() || z.status != Ergebnisstatus::Platziert || (!quali && !imUmstrittenen(s, z.platz, vorher)))
                 continue;
             z.platz = {vorher.von + it->second.von - 1, vorher.von + it->second.bis - 1};
             z.nachStichrunde = true;
@@ -652,7 +965,8 @@ Stichrundenbericht stichrundenBericht(const Turnier &t, const Stichrunde &s, con
         return b;
     b.vorhanden = true;
     b.zweck = s.zweck;
-    b.fundstelleGeteilt = tsoFundstelle(regeln, Fundstelle::StichrundeGeteilt);
+    if (ablauffundstelle(t, regeln, s.zweck).empty()) // eigener Ablauf: 6.5.6.3 gilt dort nicht
+        b.fundstelleGeteilt = tsoFundstelle(regeln, Fundstelle::StichrundeGeteilt);
     std::vector<std::pair<Platzbereich, int>> l;
     for (std::size_t i = 0; i < s.startnummern.size() && i < a.ergebnis.rang.size(); ++i)
         l.push_back({a.ergebnis.rang[i], s.startnummern[i]});
@@ -662,8 +976,10 @@ Stichrundenbericht stichrundenBericht(const Turnier &t, const Stichrunde &s, con
     b.platzEinsGeteilt = s.zweck == Stichrundenzweck::PlatzEins && l.size() >= 2
                          && (l[0].first.geteilt()
                              || (s.platzVon > 1 && std::any_of(l.begin(), l.end(), [](const auto &x) { return x.first.geteilt(); })));
+    if (const Ablaufbezug bezug = regeln.fehlt ? Ablaufbezug{} : ablaufDesTurniers(t, regeln, false); b.platzEinsGeteilt && bezug.ablauf && !bezug.implizit)
+        b.nochEine = std::any_of(bezug.ablauf->stichrunde.begin(), bezug.ablauf->stichrunde.end(), [](const Stichrundenregel &r) { return r.wiederholen; });
     for (const auto &[p, nr] : l)
-        b.reihe.push_back({s.zweck == Stichrundenzweck::PlatzEins
+        b.reihe.push_back({aendertPlaetze(s)
                                ? Platzbereich{s.platzVon + p.von - 1, s.platzVon + p.bis - 1}
                                : p,
                            nr});
@@ -683,15 +999,32 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
         reihe += (reihe.empty() ? "" : ", ") + platzText(p) + " Nr. " + std::to_string(nr);
     if (b.zweck == Stichrundenzweck::PlatzEins) {
         std::string x = satz("%1 (Skating): %2.", stichrundenName(s), reihe);
-        if (b.platzEinsGeteilt)
-            x += b.fundstelleGeteilt.empty() ? satz(" Auch nach der Stichrunde gleich.")
-                                             : satz(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).", b.fundstelleGeteilt);
+        if (b.nochEine)
+            x += satz(" Auch nach der Stichrunde gleich.");
+        else if (b.platzEinsGeteilt && b.fundstelleGeteilt.empty())
+            x += satz(" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.");
+        else if (b.platzEinsGeteilt)
+            x += satz(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).", b.fundstelleGeteilt);
         return x;
     }
     if (b.zweck == Stichrundenzweck::Schnitt) {
         std::string x = satz("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3", rundenName(t, s.nachRunde), reihe,
                              (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
         return x + (b.weiterGeteilt.empty() ? satz(".") : satz("; weiterhin gleich: %1.", nummernText(b.weiterGeteilt)));
+    }
+    if (b.zweck == Stichrundenzweck::Qualifikation) {
+        std::string x = satz("Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2", reihe,
+                             (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
+        if (!b.weiterGeteilt.empty())
+            x += satz("; weiterhin gleich um den letzten Platz: %1", nummernText(b.weiterGeteilt));
+        return x + ".";
+    }
+    if (b.zweck == Stichrundenzweck::Relegation) {
+        std::string x = satz("Platzierungsrunde zur Relegation: Rang %1. Startplatz in der 1. Bundesliga: %2", reihe,
+                             (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
+        if (!b.weiterGeteilt.empty())
+            x += satz("; weiterhin gleich um den letzten Platz: %1", nummernText(b.weiterGeteilt));
+        return x + ".";
     }
     std::string x = satz("Stichrunde zur Meisterschaftsqualifikation (Skating): Rang %1. Berechtigt: %2", reihe,
                          (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
@@ -710,12 +1043,7 @@ bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a)
 
 bool stichrundeUmPlatzEinsOffen(const Turnier &t)
 {
-    // Leeres Regelwerk: geprüft werden nur die Eingaben, wie in wendeStichrundenAn.
-    const bool offen = std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&t](const Stichrunde &s) {
-        return s.zweck == Stichrundenzweck::PlatzEins
-            && (!werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar || stichrundeUeberholt(t, s));
-    });
-    if (!offen || !platzierungAusgewertet(t))
+    if (t.stichrunden.empty() || !platzierungAusgewertet(t))
         return false;
     if (std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&t](const Stichrunde &s) {
             return s.siegerDisqualifiziert && !stichrundeUeberholt(t, s) && !werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar;
@@ -723,8 +1051,15 @@ bool stichrundeUmPlatzEinsOffen(const Turnier &t)
         return true;
     // Hat eine Korrektur den Gleichstand aufgelöst, hält die alte Stichrunde nichts mehr auf.
     const Gesamtergebnis g = gesamtergebnisImTurnier(t);
-    return std::any_of(g.zeilen.begin(), g.zeilen.end(),
-                       [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
+    return std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&](const Stichrunde &s) {
+        // Leeres Regelwerk: geprüft werden nur die Eingaben, wie in wendeStichrundenAn.
+        if (!aendertPlaetze(s) || (werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar && !stichrundeUeberholt(t, s)))
+            return false;
+        if (s.zweck == Stichrundenzweck::Qualifikation)
+            return grenzblock(t, g).runde >= 0;
+        const int platz = std::max(1, s.platzVon);
+        return std::any_of(g.zeilen.begin(), g.zeilen.end(), [platz](const Ergebniszeile &z) { return z.platz.von == platz && z.platz.bis > platz; });
+    });
 }
 
 int ausgewerteteStichrunden(const Turnier &t, const Regelwerk &regeln)

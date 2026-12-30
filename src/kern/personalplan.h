@@ -140,6 +140,7 @@ private:
     Lizenzquellen m_quellen;
     std::map<int, Einsatzzeit> m_zeiten;
     std::map<std::string, std::vector<Belegung>> m_belegungen; // Personenschlüssel → Einsätze
+    std::map<int, int> m_fuehrend;                            // kombiniertes Turnier → führendes, sonst kein Eintrag
     std::map<std::string, std::set<std::string>> m_aktive;     // Tag → Schlüssel der Tanzenden
 };
 

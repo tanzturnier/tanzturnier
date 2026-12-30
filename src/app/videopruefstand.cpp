@@ -65,7 +65,7 @@ QJsonObject alsJson(const Videoszene &s)
             {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
             {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte}, {"legende", s.legende},
             {"rang", s.rang}, {"sieger", s.sieger}, {"nummern", QJsonArray::fromStringList(s.nummern)}, {"seiten", s.seiten},
-            {"hinweis", s.hinweis}, {"herkunftHinweis", s.herkunftHinweis}, {"tafel1", s.ecke1}, {"tafel2", s.ecke2}};
+            {"ohneLand", ohneLand(s.untertitel, s)}, {"nation", s.felder.value(QStringLiteral("nation"))}, {"hinweis", s.hinweis}, {"herkunftHinweis", s.herkunftHinweis}, {"tafel1", s.ecke1}, {"tafel2", s.ecke2}};
 }
 
 const QStringList kNationen = {QStringLiteral("ITA"), QStringLiteral("GER"), QStringLiteral("POL"), QStringLiteral("SUI"), QStringLiteral("DEN"),
@@ -755,6 +755,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         Videogestaltung g = st.sendegestaltung();
         if (o.value("grund").toString() != QLatin1String("key"))
             g.hintergrund = Videohintergrund::Durchsichtig;
+        if (g.video)
+            g.video->hole(&g.videobild);
         QImage b(groesse, QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
         {
@@ -809,6 +811,22 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeAufdecken(o.value("sekunden").toInt());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
+    } else if (was == QLatin1String("blaettern")) {
+        const QString w = o.value("was").toString();
+        st.setzeBlaettern(w == QLatin1String("nie")   ? VideoSteuerung::Blaettern::Nie
+                          : w == QLatin1String("alle") ? VideoSteuerung::Blaettern::Alle
+                                                       : VideoSteuerung::Blaettern::Wertungsgericht,
+                          o.value("sekunden").toInt());
+    } else if (was == QLatin1String("vorlagengrund")) {
+        st.setzeVorlagengrund(wert == QLatin1String("ohne")    ? VideoSteuerung::Vorlagengrund::Ohne
+                              : wert == QLatin1String("video") ? VideoSteuerung::Vorlagengrund::Video
+                                                               : VideoSteuerung::Vorlagengrund::Bild,
+                              o.value("datei").toString());
+        // Erstes Bild oder Fehler abwarten.
+        QElapsedTimer z;
+        z.start();
+        while (st.videoLaedt() && z.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
     } else if (was == QLatin1String("automatik")) {
         st.findChild<QCheckBox *>(QStringLiteral("videoautomatik"))->setChecked(o.value("an").toBool());
     } else if (was == QLatin1String("automatik spulen")) { // jede Einblendung nur einmal, in Reihenfolge
@@ -891,6 +909,13 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzePause(QTime::fromString(wert, QStringLiteral("HH:mm:ss")), o.value("mit").toString());
     } else if (was == QLatin1String("offizieller")) {
         ok = st.blaettere(QStringLiteral("offizieller"), o.value("um").toInt(1));
+    } else if (was == QLatin1String("nation")) { // aller Offiziellen; dazu die des Ausrichters
+        for (Funktionaer &x : m_v->funktionaere)
+            x.verein.nation = wert.toStdString();
+        m_v->ausrichter.nation = o.value("ausrichter").toString().toStdString();
+        m_v->ausrichter.ltv.clear();
+        m_v->veranstalter = m_v->ausrichter;
+        st.aktualisiere();
     } else if (was == QLatin1String("mausrad")) {
         // Über jeder Auswahlliste und jedem Zahlenfeld einmal drehen.
         for (QWidget *x : st.findChildren<QWidget *>())
@@ -933,7 +958,7 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
     } else if (was == QLatin1String("bild")) {
         nimmGekuerzteTexte();
         ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
-            zeichneVideoszene(p, r, mitVorlage(szene(wert), st.sendegestaltung().vorlage), g);
+            zeichneVideoszene(p, r, tanzAlsTafel(mitVorlage(szene(wert), st.sendegestaltung().vorlage)), g);
         });
         const Videobinde binde = videoBinde(szene(wert), st.sendegestaltung());
         return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},

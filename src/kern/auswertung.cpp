@@ -4,6 +4,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
+#include "kern/paarsperre.h"
 #include "kern/stichrunde.h"
 
 #include "kern/annahmen.h"
@@ -15,6 +16,7 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <set>
 
@@ -119,6 +121,17 @@ bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int sp
 
 Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
 {
+    if (r.voll) { // öffentliche Fassung: mit allen rechnen, Gesperrte erst danach weglassen
+        Endrundenauswertung e = werteEndrundeImTurnier(t.voll ? *t.voll : t, *r.voll);
+        for (TanzWertungen &tanz : e.wertungen)
+            nurImFeld(tanz, r);
+        for (auto &tanz : e.ergebnis.tanzplaetze)
+            nurImFeld(tanz, r);
+        nurImFeld(e.ergebnis.plaetze, r);
+        e.fehler.clear(); // nennen Startnummern; `auswertbar` sagt genug
+        e.hinweise.clear();
+        return e;
+    }
     Endrundenauswertung e;
     // Weiche nach der Erfassung (kern/verfahren.h), nicht über werteRunde: die
     // Platzbausteine (skating@1, majoritaet@1) rechnen selbst über diese Funktion.
@@ -409,7 +422,6 @@ Schnittrahmen schnittrahmen(const Turnier &t, int ri)
             ++s.getanzteZwischenrunden;
     s.gleichstandAmTeilerVorher = mehrAlsVerlangt(t, ri);
     // auswahlDurchTurnierleiter (6.5.4.5) setzt schnittanalyse aus der Regeldatei.
-    s.meisterschaftsplaetze = t.meisterschaftsplaetze;
     return s;
 }
 
@@ -459,6 +471,9 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     }
     Schnittrahmen rahmen = schnittrahmen(t, ri);
     rahmen.regeln = &regeln;
+    rahmen.turnierart = t.turnierart;
+    if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "meisterschaft") // F I 6.5.6.1
+        rahmen.meisterschaftsplaetze = t.meisterschaftsplaetze;
     // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
     const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
     rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
@@ -510,6 +525,8 @@ int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r)
 {
     if (r.plaetze.anschliessendAn.empty())
         return 0;
+    if (t.voll && r.voll)
+        return plaetzeVorDerEndrunde(*t.voll, *r.voll);
     // Aus dem Gesamtergebnis, damit überall dieselbe Zahl steht.
     int erster = 0;
     for (const Ergebniszeile &z : gesamtergebnisOhneStichrunden(t).zeilen)
@@ -585,6 +602,8 @@ std::vector<Ausfall> alleAusfaelle(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisImTurnier(*t.voll), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
     wendeStichrundenAn(g, t);
     return g;
@@ -592,6 +611,8 @@ Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisImTurnier(*t.voll, regeln), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t, &regeln);
     wendeStichrundenAn(g, t);
     return g;
@@ -609,6 +630,8 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)
 
 Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln)
 {
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisOhneStichrunden(*t.voll, regeln), t);
     std::vector<Rundenteilnahme> runden;
     std::vector<int> nochOffen; // Starter einer angesetzten, noch nicht gewerteten Platzierung
     for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
@@ -776,6 +799,32 @@ bool geradeWertungsrichterzahlVorgesehen(const Turnier &t)
            || std::any_of(t.runden.begin(), t.runden.end(), istAjsRunde);
 }
 
+std::string vereinsneutral(const Turnier &t, const Regelwerk &regeln)
+{
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+    if (!w)
+        return {};
+    const auto passt = [](const std::vector<std::string> &l, const std::string &x) { return l.empty() || std::find(l.begin(), l.end(), x) != l.end(); };
+    const auto &n = w->wertungsrichtereinsatz.neutral;
+    return std::any_of(n.begin(), n.end(), [&](const auto &b) { return passt(b.turnierformen, t.turnierform) && passt(b.startklassen, t.startklasse); })
+               ? regeln.regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.neutralFundstelle
+               : std::string();
+}
+
+bool istTrainer(const Starter &team, const std::string &name)
+{
+    // Freier Text („Anna Muster und Ben Beispiel“): ganzer Name, nicht nur ein Teil davon.
+    if (name.find(' ') == std::string::npos)
+        return false;
+    const auto buchstabe = [&](std::size_t i) {
+        return i < team.trainer.size() && (std::isalnum(static_cast<unsigned char>(team.trainer[i])) || static_cast<unsigned char>(team.trainer[i]) >= 0x80);
+    };
+    for (std::size_t i = team.trainer.find(name); i != std::string::npos; i = team.trainer.find(name, i + 1))
+        if ((i == 0 || !buchstabe(i - 1)) && !buchstabe(i + name.size()))
+            return true;
+    return false;
+}
+
 Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int soll)
 {
     Wertungsgerichtslage l;
@@ -793,7 +842,15 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
         }
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name});
+            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv});
+    l.neutralFundstelle = vereinsneutral(t, regelnDesTurniers(v, t));
+    if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
+        for (const Meldung &m : t.meldungen)
+            if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr)
+                for (int id : t.wertungsrichterIds)
+                    if (const Wertungsrichter *r = findeWertungsrichter(v, id); r && istTrainer(*s, r->name))
+                        l.trainer.push_back({r->kennung, anzeigename(*s), regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.trainerFundstelle});
+    l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regelnDesTurniers(v, t));
     std::set<std::string> vereine;
     for (const Meldung &m : t.meldungen)
         if (startet(m))
@@ -857,9 +914,12 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         const Stichrundenauswertung sa = werteStichrundeImTurnier(t, st, regelnDesTurniers(v, t));
         if (!sa.auswertbar)
             ++l.stichrundenOffen;
-        else if (st.zweck == Stichrundenzweck::Meisterschaft && !sa.ergebnis.weiterGeteilt.empty())
+        else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
             ++l.stichrundenWeiterGeteilt;
     }
+    if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
+        a.moeglich && a.zweck != Stichrundenzweck::Meisterschaft) // I 21.3: noch nicht angesetzt
+        ++l.stichrundenOffen;
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
     l.chairpersonBenannt = t.rollen.chairmanId != 0;
@@ -1081,6 +1141,19 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
 bool vomDtvVergeben(const std::string &turnierform)
 {
     return turnierform == "DM" || turnierform == "DC" || turnierform == "RLT";
+}
+
+bool vomPraesidiumAusgeschrieben(const Turnier &t, const Regelwerk &regeln)
+{
+    if (verbandDesTurniers(t) == Verband::WDSF || istBreitensportwettbewerb(t))
+        return false;
+    if (vomDtvVergeben(t.turnierform))
+        return true;
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+    const Turnierform *f = w ? w->turnierform(t.turnierform) : nullptr;
+    return f && f->praesidium
+           && (f->praesidiumKlassen.empty()
+               || std::find(f->praesidiumKlassen.begin(), f->praesidiumKlassen.end(), t.startklasse) != f->praesidiumKlassen.end());
 }
 
 bool istGeneralLook(const Runde &r)

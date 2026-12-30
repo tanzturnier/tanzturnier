@@ -11,10 +11,13 @@
 
 #include <algorithm>
 #include <cctype>
+#include <set>
 
 namespace tz {
 
 namespace {
+constexpr std::size_t kDuellPaare = 6; // fünf Tänze, fünf Gegner
+
 bool enthaelt(const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); }
 
 // Tanzfolge des Finales nach dem Muster aus „gruppe“ und „solo“ je fünf Tänze; über zehn Tänze
@@ -86,11 +89,12 @@ bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze,
     for (std::size_t i = 0; i < alle.size(); ++i)
         if (istSoloauftritt(t, r, static_cast<int>(i)))
             bisher.push_back(alle[i]);
-    if (l == bisher)
+    if (l == bisher && !r.duell)
         return true;
     if (ajs && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())) // Solo- und Gruppentanz haben verschieden viele Werte
         return nicht(satz("Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist."));
     r.auslosung = {};
+    r.duell = false;
     if (ajs) {
         r.ajs.tanzarten.assign(alle.size(), AjsTanzart::Gruppe);
         for (std::size_t i = 0; i < alle.size(); ++i)
@@ -109,11 +113,14 @@ std::vector<Solofolge> solofolgenDerOrte(const Turnier &t, const Regelwerk &rege
 {
     std::vector<Solofolge> l;
     for (const Solofinalort &o : regeln.regeln.solofinale.orte)
-        if (enthaelt(o.formen, t.turnierform))
+        if (o.duell) {
+            if (enthaelt(o.formen, t.turnierform) && t.taenze.size() == kDuellPaare - 1)
+                l.push_back({o.ort, t.taenze, {}, true});
+        } else if (enthaelt(o.formen, t.turnierform))
             for (const Klassentaenze &k : o.folge)
                 if (k.turnierart == t.turnierart && k.ohne.size() == t.taenze.size()
                     && std::is_permutation(k.ohne.begin(), k.ohne.end(), t.taenze.begin()))
-                    l.push_back({o.ort, k.ohne, {k.ohne[1], k.ohne[3]}});
+                    l.push_back({o.ort, k.ohne, {k.ohne[1], k.ohne[3]}, false});
     return l;
 }
 
@@ -124,7 +131,8 @@ int solofolgeFuerOrt(const std::vector<Solofolge> &folgen, const std::string &or
         return ort.starts_with(o) && (ort.size() == o.size() || !std::isalpha(static_cast<unsigned char>(ort[o.size()])));
     };
     for (std::size_t i = 0; i < folgen.size(); ++i)
-        if (beginnt(folgen[i].ort) || (folgen[i].ort == "Rom" && (beginnt("Rome") || beginnt("Roma"))))
+        if (beginnt(folgen[i].ort) || (folgen[i].ort == "Rom" && (beginnt("Rome") || beginnt("Roma")))
+            || (folgen[i].ort == "Schanghai" && beginnt("Shanghai")))
             return static_cast<int>(i);
     return -1;
 }
@@ -136,12 +144,32 @@ bool setzeSolofolge(Turnier &t, int ri, const Solofolge &folge, const Regelwerk 
             *fehler = satz("In dieser Runde gibt es keine Solotänze.");
         return false;
     }
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (folge.duell) {
+        const std::string grund = !istAjsRunde(r) ? satz("Ein Duell-Finale gibt es nur mit absoluter Wertung (AJS).")
+                                  : r.startnummern.size() != kDuellPaare
+                                      ? satz("Ein Duell-Finale tanzen genau sechs Paare: Nur dann trifft in fünf Tänzen jedes Paar einmal auf jedes andere.")
+                                  : !r.duell && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())
+                                      ? satz("Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist.")
+                                      : std::string();
+        if (!grund.empty()) {
+            if (fehler)
+                *fehler = grund;
+            return false;
+        }
+    }
     if (const std::string grund = setzeTanzfolge(t, ri, folge.taenze); !grund.empty()) {
         if (fehler)
             *fehler = grund;
         return false;
     }
-    return setzeSolotaenze(t, ri, folge.solo, regeln, fehler);
+    if (!setzeSolotaenze(t, ri, folge.solo, regeln, fehler))
+        return false;
+    if (folge.duell) {
+        r.auslosung = {};
+        r.duell = true;
+    }
+    return true;
 }
 
 void belegeSolofinaleVor(const Turnier &t, Runde &r, const Regelwerk &regeln)
@@ -167,6 +195,10 @@ void belegeAjsFinaltaenzeVor(const Turnier &t, Runde &r, const Regelwerk &regeln
     const AjsRegeln &g = r.ajs.regeln;
     if (!istAjsRunde(r) || !istPlatzierungsrunde(r) || g.immerZweiWerte)
         return;
+    if (r.duell) { // andere Fassung gewählt: Das Finale bleibt ein Duell
+        r.ajs.tanzarten.assign(effektiveTaenze(t, r).size(), AjsTanzart::Gruppe);
+        return;
+    }
     std::vector<std::string> taenze = effektiveTaenze(t, r), solo;
     for (const std::string &tanz : solotaenzeVorgabe(t, regeln))
         if (enthaelt(taenze, tanz))
@@ -305,6 +337,66 @@ bool solofolgenGelost(const Turnier &t, const Runde &r)
             return false;
     return true;
 }
+
+// --- Duell-Finale ----------------------------------------------------------------
+
+bool istDuellfinale(const Runde &r) { return r.duell && istAjsRunde(r) && istPlatzierungsrunde(r) && !r.einzelvortrag; }
+
+void loseDuelle(const Turnier &t, Runde &r, std::uint64_t startwert, const std::string &zeitpunkt)
+{
+    if (!istDuellfinale(r) || r.startnummern.size() != kDuellPaare || effektiveTaenze(t, r).size() != kDuellPaare - 1)
+        return;
+    Zufall z(startwert);
+    const auto mische = [&z](auto &l) {
+        for (std::size_t i = l.size(); i > 1; --i)
+            std::swap(l[i - 1], l[z.unter(i)]);
+    };
+    std::vector<int> nr = r.startnummern;
+    std::sort(nr.begin(), nr.end()); // gleicher Startwert, gleiches Ergebnis
+    mische(nr);
+    // Jeder gegen jeden: Das letzte Paar bleibt stehen, die übrigen rücken je Tanz eine Stelle weiter.
+    constexpr std::size_t m = kDuellPaare - 1;
+    Auslosung a;
+    for (std::size_t d = 0; d < m; ++d) {
+        std::vector<std::vector<int>> heats{{nr[d], nr[m]}};
+        for (std::size_t k = 1; k <= m / 2; ++k)
+            heats.push_back({nr[(d + k) % m], nr[(d + m - k) % m]});
+        mische(heats);
+        a.push_back(std::move(heats));
+    }
+    mische(a);
+    const std::vector<int> da = antretendePaare(r);
+    for (auto &tanz : a) {
+        for (auto &heat : tanz)
+            std::erase_if(heat, [&](int x) { return std::find(da.begin(), da.end(), x) == da.end(); });
+        std::erase_if(tanz, [](const auto &heat) { return heat.empty(); });
+    }
+    sortiereGruppen(a);
+    r.auslosung = {};
+    r.auslosung.gruppen = std::move(a);
+    r.auslosung.herkunft = Losherkunft::Ausgelost;
+    r.auslosung.jeTanz = true;
+    r.auslosung.startwert = static_cast<int>(startwert % 1000000);
+    r.auslosung.zeitpunkt = zeitpunkt;
+}
+
+std::string duellHindernis(const Auslosung &gruppen)
+{
+    std::set<std::pair<int, int>> begegnungen;
+    for (const auto &tanz : gruppen) {
+        if (tanz.size() > kDuellPaare / 2)
+            return satz("Im Duell-Finale gibt es je Tanz höchstens drei Gruppen.");
+        for (const auto &heat : tanz) {
+            if (heat.size() > 2)
+                return satz("Im Duell-Finale tanzen höchstens zwei Paare gleichzeitig.");
+            if (heat.size() == 2 && !begegnungen.insert(std::minmax(heat[0], heat[1])).second)
+                return satz("Nr. %1 und Nr. %2 treffen im Duell-Finale mehr als einmal aufeinander.", std::min(heat[0], heat[1]), std::max(heat[0], heat[1]));
+        }
+    }
+    return {};
+}
+
+bool duelleGelost(const Turnier &t, const Runde &r) { return auslosungPasst(t, r) && duellHindernis(r.auslosung.gruppen).empty(); }
 
 void passeRundenauslosungAn(const Turnier &t, Runde &r, const std::vector<int> &startnummern)
 {

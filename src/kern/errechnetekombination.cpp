@@ -309,6 +309,18 @@ void raeumeErrechneteKombinationen(Veranstaltung &v)
 
 Kombinationsergebnis errechneteKombination(const Veranstaltung &v, const ErrechneteKombination &k)
 {
+    if (v.voll) { // öffentliche Fassung: Plätze aus allen, Gesperrte weglassen
+        Kombinationsergebnis r = errechneteKombination(*v.voll, k);
+        const Turnier *a = turnierMitId(v, k.standardId), *b = turnierMitId(v, k.lateinId);
+        const auto fehlt = [&](const Turnier *t, int nr) {
+            const Turnier *f = t ? fuehrendesTurnier(v, *t) : nullptr;
+            return !t || !starterMitNummer(v, f ? *f : *t, nr);
+        };
+        const auto weg = [&](const auto &z) { return !findeStarter(v, z.starterId) || fehlt(a, z.nummerStandard) || fehlt(b, z.nummerLatein); };
+        std::erase_if(r.zeilen, weg);
+        std::erase_if(r.ohnePlatz, weg);
+        return r;
+    }
     Kombinationsergebnis r;
     const Turnier *a = turnierMitId(v, k.standardId), *b = turnierMitId(v, k.lateinId);
     r.fundstelle = "TSO F I 6.8.3.2";

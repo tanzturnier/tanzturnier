@@ -1,6 +1,7 @@
 #include "videoautomatik.h"
 
 #include "kern/auslosung.h"
+#include "kern/paarsperre.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -144,8 +145,10 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t)
 
 } // namespace
 
-Automatikplan videoAutomatik(const Veranstaltung &v, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt)
+Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt)
 {
+    const OeffentlicheFassung fassung(alle);
+    const Veranstaltung &v = fassung.v();
     Automatikplan p;
     int erstes = -1, fertig = -1;
     QDateTime ende;

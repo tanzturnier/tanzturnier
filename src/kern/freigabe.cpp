@@ -4,6 +4,7 @@
 #include "kern/annahmen.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
+#include "kern/paarsperre.h"
 #include "kern/rundenablauf.h"
 #include "kern/verfahren.h"
 
@@ -59,6 +60,8 @@ std::vector<int> nochImTurnier(const Turnier &t, int laufend)
 
 Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &regeln)
 {
+    if (t.voll)
+        return ohneVerborgene(zwischenergebnis(*t.voll, laufend, regeln), t);
     std::vector<Rundenteilnahme> runden;
     for (int i = 0; i <= laufend && i < static_cast<int>(t.runden.size()); ++i) {
         const Runde &r = t.runden[static_cast<std::size_t>(i)];
@@ -120,6 +123,8 @@ bool rundeFreigegeben(const Turnier &t, const Freigabestand &s, int ri)
 
 Gesamtergebnis freigegebenerStand(const Turnier &t, const Freigabestand &s, const Regelwerk &regeln, int *offeneRunde)
 {
+    if (t.voll)
+        return ohneVerborgene(freigegebenerStand(*t.voll, s, regeln, offeneRunde), t);
     int offen = s.laufend;
     // Ist erst die Hoffnungsrunde oder das Kleine Finale angelegt, stünden die
     // Besten als ausgeschieden da: die Runde davor gilt dann noch als offen.

@@ -1,4 +1,5 @@
 #include "kern/verfahren.h"
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 
 #include "kern/ajs.h"
@@ -298,6 +299,13 @@ const Auswertungsbaustein *auswertungDerRunde(const Runde &r)
 
 Rundenergebnis werteRunde(const Turnier &t, const Runde &r)
 {
+    if (r.voll) {
+        Rundenergebnis e = werteRunde(t.voll ? *t.voll : t, *r.voll);
+        nurImFeld(e.starter, r);
+        e.fehler.clear();
+        e.hinweise.clear();
+        return e;
+    }
     const std::string kennung = auswertungskennung(r);
     if (const Auswertungsbaustein *b = auswertungDerRunde(r))
         return b->werte(t, r);
@@ -432,6 +440,8 @@ bool platzierungErreicht(const Turnier &t) { return !t.runden.empty() && istPlat
 
 bool platzierungAusgewertet(const Turnier &t)
 {
+    if (t.voll)
+        return platzierungAusgewertet(*t.voll);
     if (!platzierungErreicht(t))
         return false;
     if (!werteRunde(t, t.runden.back()).auswertbar)

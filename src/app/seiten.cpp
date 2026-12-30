@@ -1,4 +1,5 @@
 #include "seiten.h"
+#include "app/paarsperre.h"
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "gestaltung.h"
@@ -28,6 +29,7 @@
 #include "kern/regelfassung.h"
 #include "kern/skating.h"
 #include "kern/startgeld.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "runden.h"
 #include "chairfreigabe.h"
@@ -1254,6 +1256,17 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         }
     });
     form->addRow(tr("Erwartete Paare"), m_erwartet);
+    m_berechtigt = new QLineEdit(allgemein);
+    m_berechtigt->setValidator(new QIntValidator(0, 99, m_berechtigt));
+    m_berechtigt->setToolTip(tr("Nur wenn das Turnier zum Start bei einer Meisterschaft berechtigt: So viele Plätze zählen dafür. Endet diese Zahl bei "
+                                "einem Gleichstand unter den Ausgeschiedenen, verlangt das Programm eine Stichrunde, bei JMC eine Platzierungsrunde."));
+    connect(m_berechtigt, &QLineEdit::textEdited, this, [this](const QString &text) {
+        if (Turnier *t = turnier()) {
+            t->meisterschaftsplaetze = std::clamp(text.trimmed().toInt(), 0, 99);
+            m_k.geaendert();
+        }
+    });
+    form->addRow(tr("Plätze zur Meisterschaft"), m_berechtigt);
     spalten->addLayout(form, 3);
     spalten->addSpacing(abstand::kGruppe);
 
@@ -1288,6 +1301,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Verband"), m_verband);
         f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
         f.feld(tr("Turnierform"), m_turnierform);
+        f.feld(tr("Plätze zur Meisterschaft"), m_berechtigt);
         f.feld(tr("Startgruppe"), m_startgruppe);
         f.feld(tr("Startklasse"), m_startklasse);
         f.feld(tr("Turnierart"), m_turnierart);
@@ -1723,6 +1737,20 @@ void TurnierSeite::fuelleAuswahl()
     ohneTitel.startklasse = t->startklasse;
     ohneTitel.turnierart = t->turnierart;
     m_titel->setPlaceholderText(anzeigeTitel(ohneTitel, m_turnier));
+    // Platzierungsrunde zur Qualifikation (JMC, TSO I 21.3) und Stichrunde um Meisterschaftsplätze (F I 6.5.6).
+    const Stichrundenregel *q = m_k.regelwerk ? qualifikationsregel(*t, *m_k.regelwerk) : nullptr;
+    const bool jmc = q && q->zweck == "qualifikation";
+    QStringList ueblich;
+    if (jmc)
+        for (const int n : q->berechtigt)
+            ueblich << QString::number(n);
+    const bool moeglich = m_k.regelwerk && meisterschaftsplaetzeMoeglich(*t, *m_k.regelwerk);
+    m_berechtigt->setEnabled(moeglich);
+    m_berechtigt->setPlaceholderText(!moeglich         ? tr("nur bei Meisterschaften und Qualifikationsturnieren")
+                                     : !jmc            ? tr("keine")
+                                     : ueblich.isEmpty() ? tr("laut Ausschreibung")
+                                                         : tr("nach der TSO: %1").arg(ueblich.join(tr(" oder "))));
+    m_berechtigt->setText(moeglich && t->meisterschaftsplaetze > 0 ? QString::number(t->meisterschaftsplaetze) : QString());
     m_fuellt = false;
 }
 
@@ -1763,6 +1791,15 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
         const Wettbewerbsart *wa = wettbewerbsart();
         if (wa && wa->turnierart(wert))
             belegeTaenzeVor(*t, *wa);
+    }
+    if ((box == m_wettbewerbsart || box == m_turnierform) && m_k.regelwerk && t->stichrunden.empty()) {
+        const Stichrundenregel *q = qualifikationsregel(*t, *m_k.regelwerk);
+        if (q && q->zweck == "qualifikation") {
+            if (t->meisterschaftsplaetze == 0 && q->berechtigt.size() == 1)
+                t->meisterschaftsplaetze = q->berechtigt.front();
+        } else if (!meisterschaftsplaetzeMoeglich(*t, *m_k.regelwerk)) {
+            t->meisterschaftsplaetze = 0;
+        }
     }
     fuelleAuswahl();
     fuelleTaenze();
@@ -2236,6 +2273,11 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
                          "Für eine Abmeldung die Spalte „Meldung“ benutzen."));
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
+    m_sperren = knopf(tr("Vorläufig sperren …"), this);
+    m_sperren->setObjectName(QStringLiteral("starterSperren"));
+    m_sperren->setToolTip(tr("Der Starter ist nirgends mehr öffentlich zu sehen und tanzt nicht weiter. Nichts wird gelöscht; "
+                             "die Sperre lässt sich jederzeit aufheben."));
+    knoepfe->addWidget(m_sperren);
     // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
     m_teststarter = knopf(tr("Testpaare anlegen …"), this);
     m_teststarter->setToolTip(tr("Testmodus: legt die gewünschte Zahl erfundener Starter an und meldet sie in diesem Turnier."));
@@ -2279,6 +2321,12 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     connect(m_tabelle, &QTableWidget::itemChanged, this, &StartlisteSeite::zelleGeaendert);
     connect(plus, &QPushButton::clicked, this, &StartlisteSeite::fuegeHinzu);
     connect(minus, &QPushButton::clicked, this, &StartlisteSeite::entferne);
+    connect(m_tabelle, &QTableWidget::currentCellChanged, this, &StartlisteSeite::zeigeSperrknopf);
+    connect(m_sperren, &QPushButton::clicked, this, [this] {
+        const QTableWidgetItem *nr = m_tabelle->item(m_tabelle->currentRow(), 0);
+        if (nr && schalteSperre(this, m_k, nr->data(Qt::UserRole).toInt()))
+            zeige(m_turnier);
+    });
     connect(m_teststarter, &QPushButton::clicked, this, [this] {
         bool ok = false;
         const int n = QInputDialog::getInt(this, m_teststarter->text().remove(QStringLiteral(" …")),
@@ -2294,12 +2342,24 @@ void StartlisteSeite::setzeEingebettet()
     layout()->setContentsMargins(0, 0, 0, 0);
 }
 
+void StartlisteSeite::zeigeSperrknopf()
+{
+    const QTableWidgetItem *nr = m_tabelle->item(m_tabelle->currentRow(), 0);
+    const Starter *s = nr ? findeStarter(*m_k.v, nr->data(Qt::UserRole).toInt()) : nullptr;
+    m_sperren->setEnabled(s != nullptr);
+    m_sperren->setText(s && s->gesperrt ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
+}
+
 void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
 {
     const Starter *s = findeStarter(*m_k.v, m.starterId);
     auto *nr = new QTableWidgetItem(QString::number(m.startnummer));
     nr->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     nr->setData(Qt::UserRole, m.starterId);
+    if (s && s->gesperrt) {
+        nr->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
+        nr->setToolTip(tr("Vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter."));
+    }
     m_tabelle->setItem(z, 0, nr);
     const bool team = s && s->art == StarterArt::Team;
     m_tabelle->setItem(z, 1, new QTableWidgetItem(s ? (team ? qs(s->teamname) : personText(s->partner)) : QString()));
@@ -2412,8 +2472,12 @@ void StartlisteSeite::zeige(int index)
         anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
     }
     m_fuellt = false;
+    zeigeSperrknopf();
     m_zaehler->setText(tr("%1 gemeldet · %2 anwesend").arg(t->meldungen.size()).arg(anwesend));
     QStringList hinweise;
+    for (const Meldung &m : t->meldungen)
+        if (const Starter *s = findeStarter(*m_k.v, m.starterId); s && s->gesperrt)
+            hinweise << tr("Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.").arg(m.startnummer);
     if (anzahl.size() < static_cast<int>(t->meldungen.size()))
         hinweise << tr("Startnummern sind nicht eindeutig (rot markiert).");
     for (const std::string &n : {nummernkonfliktHinweis(*m_k.v, *t), wdsfNummernHinweis(*m_k.v, *t)})
@@ -2663,11 +2727,16 @@ void StartlisteSeite::entferne()
                               inRunde ? tr("Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. "
                                            "Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen "
                                            "Liste.)")
-                                            .arg(m.startnummer)
+                                                .arg(m.startnummer) + QStringLiteral("\n\n") + herausnehmenText(m_k)
                                       : tr("Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen "
                                            "Liste.")
                                             .arg(m.startnummer),
                                   tr("Aus dem Turnier nehmen")))
+        return;
+    if (inRunde && !sichereVorHerausnehmen(this, m_k))
+        return;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !meldungVon(*t, m.starterId))
         return;
     meldeAb(*m_k.v, *t, m.starterId);
     zeige(m_turnier);

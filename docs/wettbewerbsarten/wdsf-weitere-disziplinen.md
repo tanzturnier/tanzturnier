@@ -33,7 +33,7 @@ Mit „offen“ geführt und deshalb nicht startbar: **Breaking**, **Hip Hop Fre
 - **V6 PD.** Welche Turnierform mit welcher Zahl von Wertungsrichtern absolut gewertet wird, entscheidet nach den PD-Regeln die WDSF im Einzelfall. Die Vorgaben sind änderbar.
 - **V8 Runden aus drei Teilen.** Electric Boogie, Techno und Disco beginnen und beenden jede Runde mit allen zusammen. Der Zeitplan rechnet nur die Heats dazwischen, die Zeit dafür ist als Zuschlag einzutragen.
 - **V9 Disco.** Teil O verlangt absolute Wertung oder Skating nur für das Finale; Kreuze in den Vorrunden sind angenommen. Ab 25 Teams kommt eine erste Runde dazu. Die Zahl der Wertungsrichter nennt der Text nicht.
-- **V7 Vier Tänze.** Über 60 Paare fällt bis vor der 48er-Runde ein Tanz aus (E.8.1.1). Welcher, legt die Regel nicht fest. Das Programm beginnt mit dem letzten Tanz und rückt je Runde einen nach vorn. Änderbar unter „Tanzfolge“.
+- **V7 Vier Tänze.** Über 60 Paare fällt bis vor der 48er-Runde ein Tanz aus (E.8.1.1). Welcher, legt die Regel nicht fest. Das Programm beginnt mit dem letzten Tanz und rückt je Runde einen nach vorn. Die Chairperson entscheidet unter „Tanz weglassen …“; hat sie den Tanz schon in der Runde davor gestrichen, schlägt das Programm den nächsten vor.
 
 ## Paare: Ergänzungen in Revision 10
 
@@ -52,5 +52,4 @@ Mit „offen“ geführt und deshalb nicht startbar: **Breaking**, **Hip Hop Fre
 - Stellprobe, Musikpanne, Name der Show und Invigilator bei ShowDance (H.11 bis H.19) sind nur Text der Regel, keine Schritte im Programm.
 - Hochladen der Ergebnisse zur WDSF für diese Arten. Die Tanznamen der API sind nicht bekannt; das Programm nennt das als Hindernis.
 - Teacher & Student (PD), dafür liegt kein Regeltext vor.
-- Duell-Finale der letzten Grand-Slam-Station (E.8.2.3).
 - Freilose nach der Weltrangliste.

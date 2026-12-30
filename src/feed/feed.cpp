@@ -5,6 +5,7 @@
 #include "kern/begriffe.h"
 #include "kern/freigabe.h"
 #include "kern/kombiniert.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
@@ -468,10 +469,10 @@ private:
             if (fertig) {
                 const auto i = static_cast<std::size_t>(std::find(s.startnummern.begin(), s.startnummern.end(), nr) - s.startnummern.begin());
                 setzeSkating(z, s.wertungen, w.ergebnis.auswertung, i);
-                // Bei der Qualifikation bleibt der geteilte Platz im Ergebnis stehen (TSO F I 6.5.6.4).
-                if (umPlatz)
+                // Nach F I 6.5.6.4 bleibt der geteilte Platz im Ergebnis stehen, nach I 21.3 nicht.
+                if (aendertPlaetze(s))
                     setzePlatz(z, platz);
-                else if (!enthaelt(b.weiterGeteilt, nr))
+                if (!umPlatz && !enthaelt(b.weiterGeteilt, nr))
                     z["qualified"] = enthaelt(b.berechtigt, nr);
             }
             a.append(z);
@@ -536,8 +537,10 @@ private:
 
 } // namespace
 
-std::vector<FeedDokument> feedDokumente(const Veranstaltung &v, const FeedOptionen &optionen)
+std::vector<FeedDokument> feedDokumente(const Veranstaltung &alleStarter, const FeedOptionen &optionen)
 {
+    const OeffentlicheFassung fassung(alleStarter); // auch die Regie: Ihre Daten gehen auf Sendung
+    const Veranstaltung &v = fassung.v();
     std::vector<FeedDokument> alle;
     for (const Turnier &t : v.turniere) {
         // Mitgetanzte Turniere stehen im führenden.
