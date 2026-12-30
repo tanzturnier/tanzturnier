@@ -57,7 +57,7 @@ eine falsche Zahl von Tänzen in der E-Klasse.
 - **SD-3** Keine DM Synchro Duo: D 8.1.2.1 nennt sie noch, F III 73.2 und Beschluss 129 kennen keine.
 - **SD-4** 71.7 (B/A/S) steht ohne Einschränkung und gilt deshalb auch für Solisten.
 - **SD-5** Bei der DM gehen die Klassen aus 73.2 den Zusammenlegungen vor (Kinder I und II getrennt, A und S zusammen).
-- **SD-6** Senioren IV Latein ist zulässig (71.1, Beschluss 130), obwohl die Tabellen 73.3 und 73.4 dort leer sind.
+- **SD-6** Senioren IV Latein ist zulässig (71.1, Beschluss 130), obwohl die Tabellen 73.3 und 73.4 dort leer sind. Dafür spricht auch die DM Solo: 73.2 führt Senioren IV Latein A/S, und 73.2.1 verlangt dafür die Landesmeisterschaft.
 - **SD-7** GM nennt F III nicht, deshalb fehlt die Form. RM steht nur in 76.1.6.1 und folgt der LM.
 - **SD-8** Aufstieg durch Beschluss bei zusammengelegten Klassen: Es gilt die eigene Klasse und der Platz im gemeinsamen Turnier
   (B: Endrunde, A: Plätze 1 bis 3, S: niemand). Das Programm nennt die Regel, prüft die Klasse des Einzelnen aber nicht.
