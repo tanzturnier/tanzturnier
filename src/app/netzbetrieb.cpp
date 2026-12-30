@@ -1002,6 +1002,15 @@ void Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const 
         m_laufendStand.insert(turnierId, j);
 }
 
+// Grundlage der Eingaben hier: Damit lässt sich zusammenführen, was am Hauptrechner inzwischen nur eingecheckt wurde.
+void Netzbetrieb::nenneBasis(QJsonObject &o, int turnierId) const
+{
+    // Hinkt der empfangene Stand nach, ist der zuletzt bestätigte die Grundlage.
+    const QJsonObject basis = m_bestaetigt.contains(turnierId) ? m_bestaetigt.value(turnierId).teil : m_teile.value(turnierId);
+    o.insert(QStringLiteral("basisOhneAnwesenheit"), pruefsumme(ohneAnwesenheit(basis)));
+    o.insert(QStringLiteral("basisAnwesenheit"), anwesenheiten(basis));
+}
+
 bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei)
 {
     const bool bestaetigt = !bestaetigtBei.isEmpty();
@@ -1020,6 +1029,8 @@ bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonO
                         {QStringLiteral("stand"), teil}};
     if (bestaetigt)
         o.insert(QStringLiteral("bestaetigt"), bestaetigtBei);
+    else
+        nenneBasis(o, turnierId);
     QSaveFile f(pfad);
     if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         || f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) < 0 || !f.commit()) {
@@ -1181,7 +1192,7 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
     f.close();
     const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
     const QJsonArray starter = o.value(QStringLiteral("starter")).toArray();
-    const auto t = turnierAus(teil);
+    auto t = turnierAus(teil);
     const QString heute = pruefsumme(m_teile.value(turnierId)), b = netz::turnierSperrbereich(turnierId);
     m_laufend.remove(turnierId);
     // Schon Bestätigtes hatte der Hauptrechner. Derselbe hat es seither geändert: Dann gilt sein Stand. Ein neu bereitgestellter
@@ -1199,7 +1210,18 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
             emit laufendErledigt(turnierId, pfad);
         }
     } else if (t && !ueberholt && heute != pruefsumme(teil)) {
-        if (erteilt && bestaetigt.isEmpty() && o.value(QStringLiteral("bekannt")).toArray().contains(heute)) {
+        bool passt = o.value(QStringLiteral("bekannt")).toArray().contains(heute);
+        if (const QString ohne = pruefsumme(ohneAnwesenheit(m_teile.value(turnierId))); erteilt && bestaetigt.isEmpty() && !passt
+            && o.contains(QStringLiteral("basisAnwesenheit"))
+            && (ohne == o.value(QStringLiteral("basisOhneAnwesenheit")).toString() || ohne == pruefsumme(ohneAnwesenheit(teil)))) {
+            const auto dort = turnierAus(m_teile.value(turnierId)); // dort nur eingecheckt: zusammenführen
+            if (const auto nach = dort ? anwesenheitNachtragen(*dort, *t, o.value(QStringLiteral("basisAnwesenheit")).toObject()) : std::nullopt) {
+                for (const Checkinbuchung &x : *nach)
+                    trageCheckinEin(*t, x);
+                passt = true;
+            }
+        }
+        if (erteilt && bestaetigt.isEmpty() && passt) {
             m_gestellt.insert(turnierId, {heute});
             emit laufenderStand(*t, starterAus(starter));
             m_schmutzig.insert(turnierId);
@@ -2864,12 +2886,7 @@ void Netzbetrieb::apSenden()
                                  {QStringLiteral("amtszeit"), QString::number(m_angewandt.amtszeit)},
                                  {QStringLiteral("basis"), pruefsumme(m_teile.value(id))},
                                  {QStringLiteral("checkin"), QJsonArray::fromStringList(m_checkinEingetragen.value(id))}};
-        {
-            // Hinkt der empfangene Stand nach, ist der zuletzt bestätigte die Grundlage.
-            const QJsonObject basis = m_bestaetigt.contains(id) ? m_bestaetigt.value(id).teil : m_teile.value(id);
-            huelle.insert(QStringLiteral("basisOhneAnwesenheit"), pruefsumme(ohneAnwesenheit(basis)));
-            huelle.insert(QStringLiteral("basisAnwesenheit"), anwesenheiten(basis));
-        }
+        nenneBasis(huelle, id);
         if (!starter.isEmpty())
             huelle.insert(QStringLiteral("starter"), starter);
         if (m_gestellt.contains(id)) // eigene, vielleicht schon übernommene Stände

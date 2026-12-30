@@ -528,6 +528,7 @@ private:
     QString laufendPfad(int turnierId) const;
     void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     void loescheLaufend(int turnierId);
+    void nenneBasis(QJsonObject &o, int turnierId) const;
     bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei);
     // Letzter bestätigter Stand eines hier bearbeiteten, inzwischen geschlossenen Turniers (`<datenOrdner>/bestaetigt/`).
     QString bestaetigtPfad(int turnierId) const;
