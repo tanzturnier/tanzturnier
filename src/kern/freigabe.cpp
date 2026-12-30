@@ -1,5 +1,6 @@
 #include "kern/freigabe.h"
 
+#include "kern/ajs.h"
 #include "kern/annahmen.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
@@ -51,6 +52,9 @@ std::vector<int> nochImTurnier(const Turnier &t, int laufend)
         for (int n : t.runden[static_cast<std::size_t>(i)].startnummern)
             if (std::find(nr.begin(), nr.end(), n) == nr.end())
                 nr.push_back(n);
+    for (int n : direktQualifizierte(t, static_cast<int>(t.runden.size()) - 1)) // warten auf das Ende der Hoffnungsrunde
+        if (std::find(nr.begin(), nr.end(), n) == nr.end())
+            nr.push_back(n);
     return nr;
 }
 
@@ -84,11 +88,16 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
                 break;
             x.richtung = e.richtung;
             x.startnummern.clear();
+            const std::map<int, int> feinrang = feinrangDerRunde(t, r);
             for (std::size_t s = 0; s < e.starter.size(); ++s) { // Rückzug/DQ hinten wie im Gesamtergebnis
                 if (nieGestartet(t, r.startnummern[s]))
                     continue;
                 x.startnummern.push_back(r.startnummern[s]);
                 x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
+                if (!feinrang.empty()) {
+                    const auto it = feinrang.find(r.startnummern[s]);
+                    x.feinrang.push_back(it == feinrang.end() ? 0 : it->second);
+                }
             }
         }
         uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)
@@ -98,8 +107,9 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
     std::vector<int> dq = disqualifizierte(t);
     const std::vector<int> offen = nochImTurnier(t, laufend);
     dq.erase(std::remove_if(dq.begin(), dq.end(), [&](int nr) { return std::find(offen.begin(), offen.end(), nr) != offen.end(); }), dq.end());
-    return setzeGesamtergebnis(runden, dq, annahmen().endrundeDisqualifiziertBleibtLetzter,
-                               regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
+    const std::string &dqArt = regeln.regeln.schalter.dqPlatzEndrunde;
+    return setzeGesamtergebnis(runden, dq, dqArt != "letzterBleibtLeer" && annahmen().endrundeDisqualifiziertBleibtLetzter,
+                               dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer");
 }
 
 bool rundeFreigegeben(const Turnier &t, const Freigabestand &s, int ri)

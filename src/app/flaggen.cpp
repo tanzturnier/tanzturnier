@@ -256,7 +256,7 @@ QString unbekannteHerkunft(const Verein &verein, const Turnier &t)
         return {};
     if (!verein.nation.empty() && laenderkennung(verein.nation).isEmpty())
         return QString::fromStdString(verein.nation);
-    if (verbandDesTurniers(t) != Verband::WDSF && !verein.ltv.empty())
+    if (verbandDesTurniers(t) == Verband::DTV && !verein.ltv.empty())
         return QString::fromStdString(verein.ltv);
     return {};
 }

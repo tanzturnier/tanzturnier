@@ -1,6 +1,7 @@
 #include "esvclient.h"
 
 #include "esvjson.h"
+#include "kern/qsatz.h"
 
 #include <QHostAddress>
 #include <QNetworkRequest>
@@ -337,6 +338,15 @@ void EsvClient::hole(const QString &pfad, const QByteArray &name, Fertig fertig)
 
 void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort)
 {
+    // Ohne Daten kein Senden: So bleibt die Sperre für TAF-Turniere (esv/ergebnis.cpp) auch
+    // dann dicht, wenn ein Aufrufer die Befunde der Ergebnisdatei nicht ansieht.
+    if (rumpf.isEmpty()) {
+        EsvErgebnis<EsvAntwort> e;
+        e.fehler.art = EsvFehler::Art::Ungueltig;
+        e.fehler.text = QSATZ("Es gibt keine Daten zu senden.");
+        QMetaObject::invokeMethod(this, [e, antwort = std::move(antwort)] { antwort(e); }, Qt::QueuedConnection);
+        return;
+    }
     Auftrag a;
     a.pfad = pfad;
     a.schreiben = true;

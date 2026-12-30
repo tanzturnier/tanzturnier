@@ -101,6 +101,10 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         if (!plan.hinweise.contains(text))
             plan.hinweise << text;
     };
+    if (verbandDesTurniers(t) == Verband::TAF) {
+        halt(WdsfHochlader::tr("TAF-Turnier: Es wird nicht an die WDSF gesendet."));
+        return plan;
+    }
     if (plan.wettbewerb <= 0) {
         halt(WdsfHochlader::tr("Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten."));
         return plan;

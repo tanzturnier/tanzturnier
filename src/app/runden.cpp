@@ -878,6 +878,10 @@ void RundenSeite::aktualisiereAuswertung()
     Rundenart art = x.entscheidung == Entscheidung::Zwischenrunde ? Rundenart::Zwischenrunde : Rundenart::Endrunde;
     if (x.entscheidung == Entscheidung::Turnierleitung || schnitt != static_cast<int>(x.starter.size()))
         art = schnitt <= 7 ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+    if (!direktQualifizierte(*t, m_runde).empty()) // Hoffnungsrunde: die direkt Qualifizierten tanzen mit
+        for (const Schnittoption &o : schnittanalyse(*t, m_runde, regelnDesTurniers(*m_k.v, *t)).optionen)
+            if (o.paare == schnitt)
+                art = o.ziel == Rundenziel::Endrunde ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
     m_naechsteArt->setCurrentIndex(m_naechsteArt->findData(static_cast<int>(art)));
     m_naechste->setEnabled(schnitt > 0 && schnitt < static_cast<int>(r->startnummern.size()) + 1);
 
@@ -920,7 +924,7 @@ void RundenSeite::aktualisiereAuswertung()
     }
 
     // Entscheidung
-    const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF;
+    const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF; // sonst nimmt starterText dem TAF-Turnier die TSO heraus
     QStringList zeilen;
     if (mehrheit)
         zeilen << mehrheitText;
@@ -928,13 +932,13 @@ void RundenSeite::aktualisiereAuswertung()
         zeilen << starterText(*m_k.v, *t, tr("Vorgabe: %1 Paare kommen weiter.")).arg(a.teiler);
     if (!mehrheit)
         switch (x.entscheidung) {
-    case Entscheidung::Zwischenrunde: zeilen << (wdsf ? tr("Weiter mit einer <b>Zwischenrunde</b>.") : tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>.")); break;
-    case Entscheidung::Endrunde: zeilen << (wdsf ? tr("Weiter mit der <b>Endrunde</b>.") : tr("Nach TSO: weiter mit der <b>Endrunde</b>.")); break;
+    case Entscheidung::Zwischenrunde: zeilen << (wdsf ? tr("Weiter mit einer <b>Zwischenrunde</b>.") : starterText(*m_k.v, *t, tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>."))); break;
+    case Entscheidung::Endrunde: zeilen << (wdsf ? tr("Weiter mit der <b>Endrunde</b>.") : starterText(*m_k.v, *t, tr("Nach TSO: weiter mit der <b>Endrunde</b>."))); break;
     case Entscheidung::Turnierleitung:
         zeilen << (wdsf ? tr("<span style='color:%1'><b>Entscheidung der Chairperson</b></span> bei Gleichstand am Finalschnitt "
                              "(WDSF E.8.1.2). Schnitt und Art der nächsten Runde unten wählen.")
-                        : tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
-                             "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen."))
+                        : starterText(*m_k.v, *t, tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
+                             "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen.")))
                       .arg(htmlFarbe(Farbrolle::Fehler));
         break;
     }

@@ -32,6 +32,7 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
         return;
     for (Runde &r : t.runden) {
         std::replace(r.startnummern.begin(), r.startnummern.end(), alt, neu);
+        std::replace(r.direktWeiter.begin(), r.direktWeiter.end(), alt, neu);
         // Die gespeicherte Auslosung trägt dieselben Nummern.
         for (auto &tanz : r.auslosung.gruppen)
             for (auto &gruppe : tanz)
@@ -379,6 +380,7 @@ void entferneMeldung(Turnier &t, int starterId)
         std::erase_if(r.zettelsummen, weg);
         std::erase_if(r.ajs.wertungen, weg);
         std::erase_if(r.ajs.abzuege, weg);
+        std::erase(r.direktWeiter, nummer);
         const auto p = std::find(r.startnummern.begin(), r.startnummern.end(), nummer);
         if (p == r.startnummern.end())
             continue;

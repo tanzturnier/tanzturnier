@@ -20,7 +20,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 - Die Veranstaltungsdatei speichert unter `regelwerk` Folgendes:
   - je Verband die Kennung und die Prüfsumme (`tso`, `tsoPruefsumme`, `wdsf`, `wdsfPruefsumme`) und die zweite Prüfsumme;
   - den vollständigen Inhalt (`tsoInhalt`, `wdsfInhalt`), seit 2026-12-21 **auch bei mitgelieferten Fassungen** (Entscheidung 3). Diese sind mit `tsoMitgeliefert`/`wdsfMitgeliefert` = `true` gekennzeichnet; fehlt das Feld, war es eine eigene Fassung (bis 2026-12-20 wurden nur eigene eingebettet). Ein eingebetteter Stand einer mitgelieferten Fassung gilt nicht als „angepasstes Regelwerk“.
-- Je Runde hält die Veranstaltungsdatei ab Format 3 (`kFormatVersion`, Regel-Engine Schritt 6, 2026-12-21) einen Schnappschuss der verwendeten Bausteine fest (`runde.schnappschuss`: `ablauf`, `wertung`, `abgeleitet`, `bausteine` je `{facette, baustein, parameter}`; Facetten wie im Bausteinkatalog: `auswertung`, `planung`, `auswahl`, `platzierung`, `startfolge`, `gleichstand`), dazu `phase`, `phasentyp`, `plaetze`, `feldAus`. Ein Baustein im Schnappschuss, den der Programmstand nicht kennt oder nicht umgesetzt hat, lässt das Laden mit Feldpfad scheitern (wie ein unbekanntes `runde.verfahren`). Altdateien (Format 1/2) bekommen ihn beim Laden aus diesem Regelwerk abgeleitet (`abgeleitet: true`), außer für die noch offene letzte Runde eines Turniers (keine Platzierungsrunde). Felder im Einzelnen: arc42 8.1.
+- Je Runde hält die Veranstaltungsdatei ab Format 3 (`kFormatVersion`, Regel-Engine Schritt 6, 2026-12-21) einen Schnappschuss der verwendeten Bausteine fest (`runde.schnappschuss`: `ablauf`, `wertung`, `abgeleitet`, `bausteine` je `{facette, baustein, parameter}`; Facetten wie im Bausteinkatalog: `auswertung`, `planung`, `auswahl`, `platzierung`, `startfolge`, `gleichstand`), dazu `phase`, `phasentyp`, `plaetze`, `feldAus`. An einer Hoffnungsrunde steht zusätzlich `direktWeiter` (Startnummern, die an ihr vorbeigehen); nur dann bekommt die Datei Format 4. Ein Baustein im Schnappschuss, den der Programmstand nicht kennt oder nicht umgesetzt hat, lässt das Laden mit Feldpfad scheitern (wie ein unbekanntes `runde.verfahren`). Altdateien (Format 1/2) bekommen ihn beim Laden aus diesem Regelwerk abgeleitet (`abgeleitet: true`), außer für die noch offene letzte Runde eines Turniers (keine Platzierungsrunde). Felder im Einzelnen: arc42 8.1.
 - Beim Öffnen gilt die eingebettete Fassung. Weicht die installierte Datei gleicher Kennung ab (`pruefeRegelstand` in `src/kern/regelfassung.h`):
   - nur Texte verschieden (Rechengrundlage gleich): keine Rückfrage, es gilt die installierte Fassung, Hinweis in der Statuszeile;
   - Rechengrundlage verschieden: Rückfrage „beim gespeicherten Stand bleiben oder wechseln?“, bei mitgelieferten Fassungen mit Hinweis auf den früheren Stand (und die Revisionen, falls verschieden). Sind schon Runden gewertet, warnt sie dabei;
@@ -38,7 +38,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | Feld | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | `schema` | Zahl | ja | Formatversion `1` oder `2` (Schema 2: Abschnitt „Schema 2“ unten; seit 2026-12-21) |
-| `verband` | `"DTV"` \| `"WDSF"` | ja | Verband |
+| `verband` | `"DTV"` \| `"WDSF"` \| `"TAF"` | ja | Verband. TAF seit 2026-12-29 (`regelwerk/taf-2027.json`) |
 | `fassung` | Text | ja | Kennung (Buchstaben, Ziffern, `.`, `-`, `_`), z. B. `"2027"`, `"2027-kreisliga"` |
 | `anzeigename` | Text | ja | z. B. „TSO 2027“; erscheint in Listen, Bericht und HTML |
 | `gueltigAb`, `gueltigBis` | Text | ja | `JJJJ-MM-TT` oder leer (unbegrenzt). Bestimmt die Vorgabe aus dem Veranstaltungsdatum, nur bei mitgelieferten Fassungen (siehe „Vorgabe aus dem Datum“) |
@@ -60,6 +60,7 @@ Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren 
 | `fortsetzung` | `"halbieren"` \| `"teiler"` | Verfahren nach den Tabellenschritten (Verfahrenskennung) |
 | `teiler` | Liste von Zahlen | bevorzugte Teiler für `"teiler"`, aufsteigend |
 | `mindestpaare` | Zahl | kleinste Paarzahl eines Turniers |
+| `mindestpaareTurniertag` | Zahl, optional (seit 2026-12-29, Vorgabe 2) | So viele Anwesende genügen am Turniertag, wenn genug gemeldet waren |
 | `endrundePaare`, `endrundeHoechstens` | Zahl | Regelgröße und Höchstzahl der Endrunde |
 | `generalLook` | ja/nein | General Look bis `endrundePaare` Paare möglich |
 | `zwischenrundenHoechstens` | Liste von `{abPaare, hoechstens}`, aufsteigend, optional | Höchstzahl der Zwischenrunden nach Paarzahl. Vorgabe (ohne Feld): ab 0 Paaren 2, ab 49 Paaren 3, ab 97 Paaren 4 – das bisherige Verhalten der TSO-Dateien (seit 2026-12-19 als Daten) |
@@ -96,7 +97,8 @@ Die Felder `gleichstandPlatzEins`, `ersatzVorBeginn`, `ersatzNachBeginn` und `sc
 | `wrUnterzahlGenehmigung` | weniger WR als vorgesehen nur mit Genehmigung |
 | `schrittbegrenzung`, `sonderstartVermerk`, `redance`, `liftVermerkDurchWr` | ja/nein |
 | `nurGefuehrteArten` | ja/nein, optional (seit 2026-12-29): Ein Turnier beginnt nur, wenn die Datei seine Wettbewerbsart und Turnierart führt. Ohne den Schalter läuft Unbekanntes wie „Einzel“ |
-| `dqPlatzEndrunde` | `"letzter"` \| `"letzterDerRunde"` \| `"aufruecken"` | DQ-Platzierung: TSO `letzter`; WDSF `letzterDerRunde`; `aufruecken` bildet die alternative HB-1.4-Variante ab |
+| `dqPlatzEndrunde` | `"letzter"`, `"letzterDerRunde"`, `"aufruecken"` oder `"letzterBleibtLeer"`: DQ-Platzierung. TSO `letzter`; WDSF `letzterDerRunde`; `aufruecken` bildet die alternative HB-1.4-Variante ab; TAF `letzterBleibtLeer` (seit 2026-12-29): die anderen rücken auf, der Disqualifizierte bekommt keinen Platz, der letzte der Runde bleibt leer |
+| `einzelwertungenVeroeffentlichen` | ja/nein, optional (seit 2026-12-29, Vorgabe ja): Bei nein zeigen HTML-Seite und öffentlicher Feed keine Kreuze und Plätze der Wertungsrichter. Im Exportdialog lässt sich das je Export aufheben |
 
 ### Weitere Felder in `regeln`
 
@@ -256,6 +258,12 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
   - Je Baustein: Facette, „umgesetzt“ ja/nein, Parameter (Name, Typ, Bereich), benannte Ausgänge.
 - Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`.
 - `kreuzschnitt@1` (JMC Solo/Duo, TSO I 60.5): Schnitt am Teiler `zuQualifizieren`, Gleichstehende kommen mit. Parameter `mindestAnteil`, `endrunde` (6), `endrundeBeiGleichstand` (7). Ausgänge `endrunde`, `zwischenrunde`, `endrundeMoeglich`, `entscheidung`.
+- `aufsteiger@1` (seit 2026-12-29): Auswahl der Hoffnungsrunde, nur in einer Phase, die eine andere als `hoffnungsrunde` nennt. Gezählt werden die Aufsteiger (ab 1), verlangt sind je Wertungsrichter so viele Kreuze, wie aufsteigen sollen. Bei Gleichstand am Schnitt kommen alle Gleichstehenden mit; mehr oder weniger wählt die Turnierleitung mit Begründung, aber nie mitten durch einen Gleichstand. Das Feld der nächsten Runde sind direkt Qualifizierte und Aufsteiger. Parameter `endrunde` und `endrundeBeiGleichstand`: bis zu so vielen Startern der nächsten Runde (beide Gruppen zusammen) ist sie die Endrunde. `staerken` (wie bei `rundenstaerke@1`) schlägt die Zahl der Aufsteiger so vor, dass beide Gruppen zusammen der angestrebten Rundenstärke am nächsten kommen. `majoritaet` wie bei `rundenstaerke@1`. Ausgänge `endrunde`, `zwischenrunde`, `entscheidung`.
+- `rundenstaerke@1` (seit 2026-12-29, TAF L.3.2 a): Schnitt nach angestrebten Rundenstärken. `staerken` ist eine Liste `[Ziel, von, bis]`, nach dem Ziel aufsteigend, Bereiche dürfen überlappen; vorgeschlagen wird die Grenze im Bereich, die dem Ziel am nächsten liegt, ohne einen Gleichstand zu trennen. `endrunde`: bis zu so vielen folgt die Endrunde. `"majoritaet": "hinweis"` kennzeichnet Weitergekommene mit höchstens der Hälfte der möglichen Kreuze, `"pflicht"` lässt sie nicht weiterkommen (TAF L.3.2 b). Ausgänge `endrunde`, `zwischenrunde`, `entscheidung`.
+- `punkteschnitt@1`: Schnitt nach der Rangfolge einer Punktrunde. `turnierbaum: "zweierpotenz"` (seit 2026-12-29) lässt nur 2, 4, 8, 16 … zu und schlägt 16 ab 16 Startern vor, 8 ab 10, sonst 4 (höchstens `hoechstens`). `uebrige` nennt, wie viele Ausgeschiedene höchstens in eine eigene Runde gehen (Battle um Platz 3).
+- `buchstaben@1` (Auswertung, seit 2026-12-29, TAF E.1.6): Punkte und ein Buchstabe je Wertungsrichter. Es zählt die Summe der Buchstabenwerte, dann die Zahl der Buchstaben, dann die Punktsumme.
+- `einstufung@1` (Auswertung, seit 2026-12-29): Sichtung. Jeder Wertungsrichter nennt eine Klasse, es gilt die höchste, für die mehr als die Hälfte ist. Mit `klassenAbProzent` werden stattdessen Punkte vergeben, die Klasse folgt aus dem Anteil an der möglichen Summe.
+- `begegnung@1` (Auswahl) und `setzliste@1` (Startfolge) (seit 2026-12-29): K.-o.-Runde. Paarungen nach der Setzliste der Vorrunde (1–16, 9–8, 5–12, 13–4, 3–14, 11–6, 7–10, 15–2), je Paarung ein Kreuz je Wertungsrichter, die Mehrheit aller kommt weiter. Ohne Mehrheit wird neu getanzt. Fehlt der Gegner, kommt der andere kampflos weiter.
 - `kreuzmehrheit@1` hat zusätzlich `alleBis`: Bis zu dieser Starterzahl kommen alle weiter (TSO I 17.9).
 - `kreuzmehrheit@1` mit `"mehrheit": "keine"` (seit 2026-12-26, WDSF Synchro und Choreographic): Es zählt die verlangte Kreuzzahl statt der Mehrheit, in denselben Grenzen; Gleichstehende kommen bis zur Höchstzahl mit.
 - `notensumme@1` (seit 2026-12-29, WDSF Team Match, Rules G.2): Summe aller Noten, die kleinste gewinnt, gleiche Summe ergibt einen geteilten Platz.
@@ -277,11 +285,12 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `rang` | nein | `hoeherBesser` oder `niedrigerBesser` |
 | `bekanntgabe` | nein | `geschlossen`, `offen`, `offenJeTanz`, `wahl` |
 | `sonderfaelle` | nein | `lift`, `ausfall` |
+| `kriterien` | nein | `[{name, hoechstwert}]` (seit 2026-12-29): Hilfsspalten auf dem Wertungszettel, aus denen der Wertungsrichter seine Plätze ableitet. Eingegeben werden sie nicht |
 | `wrGruppen` | nein | `{namen, gebiete, gleichGross, losung (jeRunde/einmal), status}` |
 | `gleichstand` | nein | Liste von Bausteinen der Facette Gleichstand, in der Reihenfolge der Schritte |
 | `aggregation` | nein | `{ueber: "teilstarter", art: "summe"}` |
 | `jeBegegnung` | nein | ja/nein |
-| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}`; oder `{regeln}` mit einem vollständigen Block wie `regeln.ajs`, der nur für diese Wertung gilt (WDSF-Formation). Dort ist `immerZweiWerte: true` Pflicht: jeder Wertungsrichter gibt in jeder Runde dieselbe Zahl von Werten je Vortrag. `werteJeWr.solo` nennt die Zahl (1 bis 5, seit 2026-12-29); `komponenten[].wert` ordnet die Werte zu. Mit `verfahren: "notensumme@1"` (Team Match) gibt es eine Note je Auftritt, alle Noten werden addiert, `rang` ist `niedrigerBesser` |
+| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}`; oder `{regeln}` mit einem vollständigen Block wie `regeln.ajs`, der nur für diese Wertung gilt (WDSF-Formation). Dort ist `immerZweiWerte: true` Pflicht: jeder Wertungsrichter gibt in jeder Runde dieselbe Zahl von Werten je Vortrag. `werteJeWr.solo` nennt die Zahl (1 bis 5, seit 2026-12-29); `komponenten[].wert` ordnet die Werte zu. Mit `verfahren: "notensumme@1"` (Team Match) gibt es eine Note je Auftritt, alle Noten werden addiert, `rang` ist `niedrigerBesser`. Mit `buchstaben@1` oder `einstufung@1` hat eine Komponente `stufen` (`[["A", 400], …]`, Werte in Hundertsteln, der letzte mit 0 heißt „keiner“); weitere Felder: `komponenten[].hoechstens` (Höchstpunktzahl), `buchstabenJeWr` (so oft vergibt jeder A, B, C und D bei 16 Weiterkommenden, bei 8 die Hälfte, bei 4 ein Viertel; Abweichung ist ein Hinweis), `klassenAbProzent` (`[["1. Bundesliga", 50], ["2. Bundesliga", 0]]`) |
 | `status`, `kommentar`, `fundstellen` | nein | – |
 
 ### `ablaeufe` (Objekt: Name → Ablauf; Name aus Kleinbuchstaben, Ziffern, Bindestrich)
@@ -293,7 +302,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `start` | nein | Einstieg als Übergangsliste, nur mit Ziel-Feld `alle`. `ausgang` bezieht sich auf die Ausgänge der Planung, z. B. `einzel-tso-runden@1`: `vorrunde`, `endrunde`. Liefert die Planung Ausgänge, ist `start` Pflicht; liefert sie im Turnier keinen, kann das Turnier nicht beginnen (kein Rückfall auf `sonst`) |
 | `planung` | nein | Baustein der Facette Planung. `rundentabelle@1` mit Parameter `tabelle`: `[{von, bis, folge[{phase, starter}]}]`, lückenlos ab 1, `bis` 0 = unbegrenzt (nur in der letzten Zeile) |
 | `wertungswahl` | nein | Baustein der Facette Planung, der die Wertung je Runde wählt (`ajs-geltung@1`) |
-| `stichrunde` | nein | `[{zweck (platzEins/meisterschaft/qualifikation) oder plaetze{von,bis}, turnierform[], baustein, durch, berechtigt[], fundstellen[], status}]`. `meisterschaft`: Gleichstand am letzten berechtigten Platz, ohne Wirkung auf die Plätze (F I 6.5.6). `qualifikation` (seit 2026-12-29): Platzierungsrunde aller in der Runde Ausgeschiedenen, durch die die Grenze geht, ihr Ergebnis gilt (I 21.3). `berechtigt`: übliche Zahl der berechtigten Plätze als Vorschlag |
+| `stichrunde` | nein | `[{zweck (platzEins/meisterschaft/qualifikation/relegation/siegerDisqualifiziert/schnitt) oder plaetze{von,bis}, turnierform[], startgruppen[], wiederholen, baustein, durch, berechtigt[], fundstellen[], status}]`. `meisterschaft`: Gleichstand am letzten berechtigten Platz, ohne Wirkung auf die Plätze (F I 6.5.6). `qualifikation` (seit 2026-12-29): Platzierungsrunde aller in der Runde Ausgeschiedenen, durch die die Grenze geht, ihr Ergebnis gilt (I 21.3). `schnitt` (seit 2026-12-29): Redance derer, die am Schnitt einer Kreuzrunde gleichauf liegen. `wiederholen`: Ist die Stichrunde wieder gleich, folgt eine weitere. `berechtigt`: übliche Zahl der berechtigten Plätze als Vorschlag |
 | `platzziffern` | nein | `{turnierformen, nichtAngetreten{zuschlag}, abbruch, dq}`. `turnierformen` (seit 2026-12-29) begrenzt sie auf Ligaturniere |
 | `rangliste` | nein | Ligatabelle über die Ligaturniere dieses Ablaufs (seit 2026-12-27, `kern/ligatabelle.h`), nur zusammen mit `platzziffern`: `{turniere{von, bis}, gleichstand ("skating"), vorrundenwertung ("kreuzvorgabe"), nichtAngetretenAbstieg{ab, fundstelle}}`. `nichtAngetretenAbstieg` ist nur ein Hinweis |
 | `pflichtschritte` | nein | `[{id, vor ("ersteRunde" oder Phase), fehlen (disqualifikation/hinweis)}]` |
@@ -316,9 +325,25 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `weiter` | bei `sichtung` und `auswahl`; bei `platzierung` verboten | Übergänge (unten) |
 | `plaetze` | bei `platzierung` | `{"ab": n}` oder `{"anschliessendAn": "<phase>"}` |
 | `wiederholbar`, `hoechstens` | – | `hoechstens` ist bei `wiederholbar` Pflicht: Zahl ≥ 1 oder `"ausRegeln"` (`regeln.runden.zwischenrundenHoechstens`). `"ausRegeln"` nur mit `auswahl: einzel-tso-schnitt@1` an derselben Phase; führt ein Übergang ohne diesen Baustein hinein, müssen die Regeln für jede Paarzahl mindestens eine Zwischenrunde erlauben |
+| `hoffnungsrunde` | nein | Kennung der Phase, die die Turnierleitung nach dieser Runde einschieben kann (seit 2026-12-29), siehe unten |
+| `taenze` | nein | Tänze dieser Runde (seit 2026-12-29), alle aus der Turnierart. Ohne Angabe die Tänze des Turniers |
+| `taenzeImWechsel` | nein | Statt `taenze`: Liste von Listen, je Durchgang einer wiederholbaren Phase die nächste, danach von vorn (seit 2026-12-29) |
+| `tanzdauer` | nein | `{von, bis}` in Sekunden (seit 2026-12-29), für Zeitplan und Musikangabe |
+| `durchgaenge` | nein | Mehrere Auftritte mit einer gemeinsamen Wertung (seit 2026-12-29): `[{name, dauer, kann, taenze, starter}]`, `dauer` in Sekunden, `kann`: freiwillig. Für Zeitplan und Musikangabe; `starter`: wie viele gleichzeitig tanzen |
+| `finalaufteilung` | nein | Kleines und Großes Finale (seit 2026-12-29): `{kleinesFinale, grossesFinale, grosses[[Starter, davon im Großen]]}`. Die Turnierleitung kann nach dieser Runde aufteilen; der Sieger des Kleinen tanzt im Großen noch einmal mit |
 | `startfolge`, `ausgeschiedene` | nein | Bausteine der Facetten Startfolge und Platzierung |
 | `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest/stufen, stufen[{bis, kreuze}] (nur bei `stufen`, aufsteigend, letzte ohne `bis`), zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
 | `bekanntgabe`, `mindestStarter`, `hoechstensStarter`, `status`, `kommentar`, `fundstellen` | nein | – |
+
+### Hoffnungsrunde (seit 2026-12-29)
+
+- `"hoffnungsrunde": "<phase>"` an einer Auswahlphase schaltet sie ein. Ohne die Angabe bietet das Programm keine an, so bei allen mitgelieferten DTV- und WDSF-Dateien. Beispiel: `tests/daten/regelwerke/schema2/hoffnungsrunde.json`.
+- Sie ist freiwillig. Im Schritt „Qualifikation“ legt die Turnierleitung fest, wie viele direkt weiterkommen und wie viele aus der Hoffnungsrunde dazukommen. Eine Vorgabe macht das Programm nicht, es zeigt nur, wie groß beide Runden werden.
+- Alle übrigen tanzen sie, außer Disqualifizierten und Zurückgezogenen. Danach tanzen direkt Qualifizierte und Aufsteiger zusammen; wohin, sagen die Übergänge der Hoffnungsphase.
+- Technische Grenzen: mindestens zwei direkt, mindestens zwei in der Hoffnungsrunde, mindestens ein Aufsteiger und mindestens einer, der ausscheidet. Direkt weiter geht es nur mit einer Zahl, die keinen Gleichstand trennt.
+- Wer ausscheidet, steht hinter allen Weitergekommenen, geordnet nur nach den Kreuzen der Hoffnungsrunde, bei Gleichstand mit geteiltem Platz.
+- Nur nach `kreuzmehrheit@1` und `kreuzschnitt@1` und nur mit Kreuzen. Eine umgekehrte Startfolge der Runde danach richtet sich nach der Runde vor der Hoffnungsrunde, der letzten, die alle getanzt haben.
+- Die Hoffnungsphase hat Typ `auswahl`, die Auswahl `aufsteiger@1`, keine `kreuzvorgabe`, kein `wiederholbar` und als Feld ihrer Ziele nur `gewaehlte`. Kein Übergang führt sonst in sie, und nur eine Phase nennt sie.
 
 ### Zulässige Wertungen je Runde (seit 2026-12-27)
 
@@ -378,15 +403,18 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 | `wertungsrichtereinsatz` | nein | `{neutral[{turnierformen, startklassen}], neutralFundstelle, trainerFundstelle}`: wo kein Wertungsrichter aus einem teilnehmenden Verein werten darf, und die Stelle für Trainer. Seit 2026-12-29, TSO G I 11.13.2, I 31.1 |
 | `kombination` | nein | `{startgruppenpaare, startklassen, klassenKombinierbar, genehmigung, fundstellen{kombiniert, startgruppen, startklassen, geschlecht, genehmigung, entscheidung}}`: eigene Regeln für kombinierte Turniere statt `regeln.kombination`. `geschlecht` erlaubt verschiedene Wettbewerbsarten. Seit 2026-12-29, TSO I 12, I 57 |
 | `ablauf`, `ablaufJeForm` | eines davon | Vorgabe-Ablauf bzw. Turnierform → Ablauf. Jede Turnierform braucht einen Ablauf |
+| `partner` | nein | Wettbewerbsart der zugelosten Partner (seit 2026-12-29, Jack & Jill): Beide Turniere laufen getrennt, das Programm lost je Runde und Tanz, wer mit wem tanzt |
 | `bezeichnungen` | nein | `{starter, starterMehrzahl, starterEnglisch, starterMehrzahlEnglisch}`; die englischen Felder optional (seit Schritt 8). Ohne Angabe und in Schema 1: „Paar/Paare“ bzw. „couple/couples“. Siehe „Bezeichnungen“ unten |
 | `wertungsrichter` | nein | `{gerade: true}`: alle `wertungsrichterZulaessig` gerade. Die WR-Zahlen bleiben in `turnierformen` |
 | `esv` | nein | `{wettbewerbsart, wertungstyp{sichtung, auswahl, platzierung}, stichrunde}` |
+| `turnierarten[].tempo` | nein | `[{tanz, von, bis}]` in Schlägen je Minute (seit 2026-12-29), nur Anzeige |
+| `startbuch` | nein | Punkte, Platzierung und Aufstieg nach dem Turnier, siehe „Startbuch“ |
 | `status`, `fundstellen` | nein | – |
 | `regeln` | – | eigene Regeln der Art, siehe „Eigene Regeln einer Art“ |
 | `fundstellenErsatz` | – | Liste `[von, nach]`: Fundstellen in festen Texten des Programms („F I 6.“ → „F III 75.“); die längste passende gewinnt |
 | `zusammenlegungen` | – | `startgruppen[]`, `startklassen[]` mit `name`, `aus` (mindestens zwei), `fundstelle` und `nichtBei` bzw. `nurBei` (Turnierformen; `nurBei` seit 2026-12-29). Mit Fundstelle weist die Prüfung auf eine getrennte Ausschreibung hin, ohne ist es nur eine Auswahl |
 
-#Turnierformen kennen seit 2026-12-29 `praesidium` (vom DTV-Präsidium ausgeschrieben, C 5.1) und `praesidiumKlassen` (nur in diesen Startklassen, z. B. Bundesligen). Daran hängt allein die Prüfung, dass jeder Wertungsrichter aus einem anderen Landesverband kommt (D 8.3.1).
+Turnierformen kennen seit 2026-12-29 `praesidium` (vom DTV-Präsidium ausgeschrieben, C 5.1) und `praesidiumKlassen` (nur in diesen Startklassen, z. B. Bundesligen). Daran hängt allein die Prüfung, dass jeder Wertungsrichter aus einem anderen Landesverband kommt (D 8.3.1).
 
 Ebenfalls seit 2026-12-29:
 
@@ -394,6 +422,16 @@ Ebenfalls seit 2026-12-29:
 - `teilnehmer.gleichgeschlechtlich`: `{hoechstanteilProzent, startklassen, fundstelle}` (G I 2.1).
 - `stichrunde[].zweck` kennt `relegation`: Die `berechtigt` (genau eine Zahl) Startplätze gehen unter den angegebenen Teilnehmern nach der erreichten Runde weg, das Ergebnis bleibt. `startgruppen` begrenzt den Eintrag.
 - `kreuzmehrheit@1`: `mitBegruendungAb` und `mitBegruendungBis` lassen andere Zahlen als `mindestens`/`hoechstens` mit Begründung der Turnierleitung zu, nie unter `mindestAnteil`.
+
+### Startbuch (seit 2026-12-29)
+
+- `wettbewerbsarten[].startbuch` hängt an der Disziplin, nicht am Verband. Die Aufstiegstabelle des DTV (`regeln.schalter.aufstiegstabelle`) ist davon unabhängig.
+- `klassenfolge`: Startklassen aufsteigend. In der letzten gibt es Punkte, aber keinen Aufstieg. `ohneStartgruppen`: Gruppen ohne Startbuch.
+- `punkte[]`: `{formen, jeGeschlagenes, hoechstens, mindestens[]}`. `mindestens` nennt die Punkte für Platz 1, 2, …; es gilt der höhere Wert. `hoechstens` 0 heißt ohne Grenze.
+- `platzierungAbProzent`: Eine Platzierung bekommt nur ein Finalteilnehmer, der so viel Prozent der Teilnehmer geschlagen hat.
+- `aufstieg[]`: `{platzierungen, punkte}`, eine Zeile genügt.
+- `direktaufstieg`: `{formen, bisPlatz}`. Der Erste steigt auf; steht er schon höher im Startbuch, geht der Aufstieg bis `bisPlatz` über.
+- Gerechnet wird in `src/kern/startbuchpunkte.h`. Die Startbücher selbst ändert das Programm nicht.
 
 ## Eigene Regeln einer Art (seit 2026-12-27)
 
@@ -420,7 +458,7 @@ Ebenfalls seit 2026-12-29:
 
 - Liste der Beispiele, je Beispiel: `{name, ablauf, wettbewerbsart?, turnierform?, starter[Startnummern], wertungsrichter, runden[{phase, wertung?, starter?, wertungen[tanz][starter][wr], entscheidung?}], erwartet{folge[phasen], plaetze[{startnummer, platz}]}}`.
 - Schritt 4 prüft nur die Form: Verweise, Abmessungen der Wertungsmatrix, ganze Zahlen ≥ 0, Startnummern, Folge passend zu `runden`.
-- Der Lader rechnet jedes Beispiel eines startbaren Ablaufs über den geführten Ablauf nach (Engine, `fuehreBeispieleAus`): erste Runde wie beim Turnierbeginn, Wertungen der Runde eintragen, Folgerunde mit der Zahl der Starter der nächsten Beispielrunde (bzw. der Option aus `entscheidung`). Abweichende Phase, abweichendes Feld, abweichende `erwartet.folge` oder abweichender Platz lehnt die Datei ab (Feldpfad `beispiele[i]…`). Plätze geteilt = Mittelwert. Erfasst werden Kreuze und Plätze; AJS-Runden kann ein Beispiel nicht erfassen.
+- Der Lader rechnet jedes Beispiel eines startbaren Ablaufs über den geführten Ablauf nach (Engine, `fuehreBeispieleAus`): erste Runde wie beim Turnierbeginn, Wertungen der Runde eintragen, Folgerunde mit der Zahl der Starter der nächsten Beispielrunde (bzw. der Option aus `entscheidung`). Abweichende Phase, abweichendes Feld, abweichende `erwartet.folge` oder abweichender Platz lehnt die Datei ab (Feldpfad `beispiele[i]…`). Plätze geteilt = Mittelwert. Erfasst werden Kreuze, Plätze und Punkte (auch Buchstaben und Klassen der Sichtung).
 - `runden[].wertung`: gewählte Wertung aus `weitereWertungen` der Phase (ohne Angabe die Vorgabe).
 - `runden[].entscheidung`: Phase, die die Turnierleitung nach dieser Runde wählt, wenn der Ablauf dort eine Entscheidung mit Optionen verlangt (wie im Dialog, Begründung „Beispielrechnung“).
 - Welcher Ablauf ein Turnier führt: Schema 1 immer `einzel`; Schema 2 die Art mit dem Namen `Turnier::wettbewerbsart`, darin `ablaufJeForm` zur Turnierform, sonst `ablauf`. Leerer Name (seit Schritt 8): hat die Datei genau eine Art, gilt sie; sonst die Art „Einzel“, falls vorhanden; sonst ist das Turnier gesperrt („nennt keine Wettbewerbsart“). Fehlt Art oder Ablauf, ist er nicht startbar oder kann die Engine ihn noch nicht ausführen, beginnt das Turnier nicht.

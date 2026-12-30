@@ -28,6 +28,7 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -45,17 +46,32 @@ std::string ajsWertText(int hundertstel);       // "8,75"
 std::string ajsPunkteText(int tausendstel);     // "34,726"
 std::string ajsToleranzText(int hundertstel);   // "1,2"
 // Leer = zulässig (Wertebereich und Schrittweite der Fassung), sonst Grund.
-std::string pruefeAjsWert(int hundertstel, const AjsRegeln &regeln);
+// `spalte` (Index wie ajsSpalten): eine Spalte mit beschrifteten Stufen nimmt und zeigt deren Namen („A“, „X“, „–“).
+std::string pruefeAjsWert(int hundertstel, const AjsRegeln &regeln, int spalte = -1);
+// Hat die Spalte beschriftete Stufen statt Zahlen?
+bool ajsStufenspalte(const AjsRegeln &regeln, int spalte);
+// Fehlt hier ein verlangter Wert? Ein Buchstabe darf fehlen (Stufe 0).
+bool ajsWertFehlt(int hundertstel, const AjsRegeln &regeln, int spalte);
 // Dasselbe in der Schrittweite der Fassung: bei 0,1 „8,7“ statt „8,70“, und
 // "100" ist 10,0 statt 1,00.
-std::string ajsWertText(int hundertstel, const AjsRegeln &regeln);
-int ajsWertAusEingabe(const std::string &eingabe, const AjsRegeln &regeln);
+std::string ajsWertText(int hundertstel, const AjsRegeln &regeln, int spalte = -1);
+int ajsWertAusEingabe(const std::string &eingabe, const AjsRegeln &regeln, int spalte = -1);
 
 // --- Verfahren mit Skating (AJS 24) --------------------------------------
 // Punkte werden zu Kreuzen und Plätzen: keine Toleranz, keine Punktsumme.
 bool ajsMitSkating(const AjsRegeln &regeln);
 // Notensumme (WDSF Team Match): Noten je Auftritt addiert, die kleinste Summe gewinnt; keine Toleranz.
 bool ajsNotensumme(const AjsRegeln &regeln);
+// Punkte und Buchstaben (buchstaben@1, TAF E.1.6): je WR Punkte und für die Besten ein Buchstabe. Rang nach der
+// Buchstabensumme, dann der Zahl der Buchstaben, dann der Punktsumme.
+bool ajsBuchstaben(const AjsRegeln &regeln);
+// So oft gibt ein Wertungsrichter A, B, C und D bei so vielen Startern: ein Viertel der Setzliste (4 bei 16, 2 bei 8,
+// 1 bei 4), höchstens AjsRegeln::buchstabenJeWr. 0 = nicht vorgesehen.
+int ajsBuchstabenJeWr(const AjsRegeln &regeln, int starter);
+// Einstufung in Klassen (einstufung@1, TAF F.2.8.10): die höchste Klasse, für die mehr als die Hälfte der WR ist.
+bool ajsEinstufung(const AjsRegeln &regeln);
+// Ohne Toleranz, WR-Gruppen und Abzug: Notensumme, Buchstaben, Einstufung.
+bool ajsOhneToleranz(const AjsRegeln &regeln);
 // Absolute Wertung mit Punkten statt Kreuzen und Plätzen (AJS 3.0, nicht AJS 24)?
 bool istAjsPunkterunde(const Runde &r);
 // Was ein WR je Paar in einem Tanz einträgt: ein Wert je Spalte, Reihenfolge wie
@@ -206,6 +222,8 @@ struct AjsTanzergebnis {
 struct AjsPaarergebnis {
     int startnummer = 0;
     std::vector<AjsTanzergebnis> taenze;
+    std::string klasse;                   // nur einstufung@1
+    int buchstaben = 0, punktsumme = 0, redance = 0;   // nur buchstaben@1: Zahl der Buchstaben, Summe der Punkte (Hundertstel), Platz im Redance
     int gesamt = 0;                       // Tausendstel; mit Skating Kreuzsumme (Finale: 0)
     Platzbereich platz;
     Endplatz skating;                     // nur Finale mit Skating: Summe der Tanzplätze, Platz, Regel
@@ -242,6 +260,8 @@ std::string ajsErgebnisText(const AjsAuswertung &e, const AjsPaarergebnis &p);
 std::string ajsTanzText(const AjsAuswertung &e, const AjsTanzergebnis &tanz);
 // Wie oben für Runde `r` des Turniers (Tänze aus effektiveTaenze, Ausfälle der Runde).
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r);
+// Reihenfolge bei gleichem Rangschlüssel: Buchstaben, deren Zahl und Punktsumme (TAF E.1.6), Redance, Setzliste.
+std::map<int, int> feinrangDerRunde(const Turnier &t, const Runde &r);
 // Stand nach den ersten `taenze` Tänzen, nur mit den Paaren, deren Wertungen bis
 // dahin vollständig sind (Kiss and Cry: der aktuelle Platz unter den schon
 // gewerteten). `vollstaendig` = alle Paare der Runde sind dabei. Nicht

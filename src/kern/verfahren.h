@@ -95,6 +95,8 @@ inline constexpr const char *kMajoritaet = "majoritaet@1";
 inline constexpr const char *kAjs3 = "ajs-3";
 inline constexpr const char *kAjs24 = "ajs-skating@1";
 inline constexpr const char *kNotensumme = "notensumme@1";
+inline constexpr const char *kBuchstaben = "buchstaben@1"; // Vorrunde der Battles (TAF E.1.6)
+inline constexpr const char *kEinstufung = "einstufung@1"; // Sichtung (TAF F.2.8.10)
 
 // --- Katalog (Registry) ------------------------------------------------------
 const std::vector<Auswertungsbaustein> &auswertungsbausteine();

@@ -612,7 +612,7 @@ Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
             a.zeilen.append({{funktion, q(f->name), q(f->verein.nation.empty() ? f->verein.name : f->verein.nation), q(f->verbandsId)}});
     };
     leitung(tx("Chairperson"), t.rollen.chairmanId);
-    leitung(tx("Turnierleiter"), t.rollen.turnierleiterId);
+    leitung(tx(q(leiterbezeichnung(t))), t.rollen.turnierleiterId);
     for (int id : t.rollen.beisitzerIds)
         leitung(tx("Beisitzer"), id);
     for (int id : t.rollen.protokollIds)
@@ -640,7 +640,7 @@ Dokument druckintern::wdsfPruefsummen(const Veranstaltung &v, int ti)
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = turnierVon(v, ti);
-    if (verbandDesTurniers(t) != Verband::WDSF) {
+    if (verbandDesTurniers(t) != Verband::WDSF) { // nur WDSF
         d.fehler = QSATZ("Prüfsummen werden nur bei WDSF-Turnieren vereinbart.");
         return d;
     }

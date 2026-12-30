@@ -7282,6 +7282,594 @@ Chairperson’s password:</translation>
         <source>vor Herausnehmen eines Paares</source>
         <translation>before removing a couple</translation>
     </message>
+    <message>
+        <source>Redance offen</source>
+        <translation>Redance pending</translation>
+    </message>
+    <message>
+        <source>Punkte und Aufstieg</source>
+        <translation>Points and promotion</translation>
+    </message>
+    <message>
+        <source>Direkt qualifiziert für %1</source>
+        <translation>Qualified directly for %1</translation>
+    </message>
+    <message>
+        <source> · dazu %1 direkt qualifiziert</source>
+        <translation> · plus %1 qualified directly</translation>
+    </message>
+    <message>
+        <source>In der Hoffnungsrunde</source>
+        <translation>In the re-dance</translation>
+    </message>
+    <message>
+        <source>nächste Runde</source>
+        <translation>next round</translation>
+    </message>
+    <message>
+        <source>%1 direkt weiter, %2 in der Hoffnungsrunde</source>
+        <translation>%1 advance directly, %2 in the re-dance</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger, dazu %2 direkt Qualifizierte</source>
+        <translation>%1 from the re-dance, plus %2 qualified directly</translation>
+    </message>
+    <message>
+        <source>%1: %2 direkt weiter, %3 in der Hoffnungsrunde, %4 davon kommen weiter.</source>
+        <translation>%1: %2 advance directly, %3 in the re-dance, %4 of them advance.</translation>
+    </message>
+    <message>
+        <source>%1: Hoffnungsrunde zurückgenommen.</source>
+        <translation>%1: re-dance withdrawn.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4.</source>
+        <translation>%1: %2 from the re-dance advance with %3 qualified directly to %4.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4 – %5</source>
+        <translation>%1: %2 from the re-dance advance with %3 qualified directly to %4 – %5</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter.</source>
+        <translation>A re-dance has been created after this round. Withdraw it first, then continue without it.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde sieht das Regelwerk keine Hoffnungsrunde vor.</source>
+        <translation>The rules do not provide for a re-dance after this round.</translation>
+    </message>
+    <message>
+        <source>Mindestens zwei Paare kommen direkt weiter.</source>
+        <translation>At least two couples advance directly.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist direkt qualifiziert und tanzt die Hoffnungsrunde nicht.</source>
+        <translation>No. %1 has qualified directly and does not dance the re-dance.</translation>
+    </message>
+    <message>
+        <source>Für die Hoffnungsrunde müssen mindestens zwei Paare übrig bleiben.</source>
+        <translation>At least two couples must remain for the re-dance.</translation>
+    </message>
+    <message>
+        <source>Aus der Hoffnungsrunde mit %1 Paaren können 1 bis %2 aufsteigen.</source>
+        <translation>From the re-dance with %1 couples, 1 to %2 can advance.</translation>
+    </message>
+    <message>
+        <source>Die Zahl der Aufsteiger ist nicht gewählt.</source>
+        <translation>The number advancing from the re-dance has not been chosen.</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit am Schnitt der Hoffnungsrunde.</source>
+        <translation>Tie at the cut of the re-dance.</translation>
+    </message>
+    <message>
+        <source>Direkt weiter; alle übrigen tanzen die Hoffnungsrunde.</source>
+        <translation>Advance directly; all others dance the re-dance.</translation>
+    </message>
+    <message>
+        <source>Abweichend von den festgelegten %1 Aufsteigern: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Different from the fixed number of %1 advancing: decision of the Chairperson with a reason.</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: %1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde.</source>
+        <translation>Tie at the cut: %1 instead of %2 advance, with the %3 qualified directly %4 in the next round.</translation>
+    </message>
+    <message>
+        <source>Nach Ausfällen sind nur %1 übrig: Alle steigen auf, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.</source>
+        <translation>After withdrawals only %1 remain: all of them advance, with the %2 qualified directly %3 in the next round.</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger, mit den %2 direkt Qualifizierten %3 in der nächsten Runde.</source>
+        <translation>%1 advance, with the %2 qualified directly %3 in the next round.</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer</source>
+        <translation>.direktWeiter: only for a re-dance, with at least one start number</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: keine oder doppelte Startnummer (%1)</source>
+        <translation>.direktWeiter: invalid or duplicate start number (%1)</translation>
+    </message>
+    <message>
+        <source>.direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst</source>
+        <translation>.direktWeiter: start number %1 dances the re-dance itself</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.</source>
+        <translation>The competition is combined with another one. Please undo the combination first.</translation>
+    </message>
+    <message>
+        <source>Nur %1 Wertungsrichter, vorgesehen sind %2. Über weniger entscheidet TAF (H.11).</source>
+        <translation>Only %1 adjudicators, %2 are intended. TAF decides on fewer (H.11).</translation>
+    </message>
+    <message>
+        <source>Wer einen Ersatzwertungsrichter einsetzt, regelt das TAF-Reglement nicht. Bitte mit dem Supervisor klären; die Entscheidung steht mit Begründung im Turnierbericht.</source>
+        <translation>The TAF rules do not say who appoints a replacement adjudicator. Please settle this with the supervisor; the decision goes into the competition report with a reason.</translation>
+    </message>
+    <message>
+        <source>Unterschrift des Supervisors unter den Turnierunterlagen fehlt</source>
+        <translation>Signature of the supervisor on the competition documents is missing</translation>
+    </message>
+    <message>
+        <source>ausgewertet mit Regeldatei %1</source>
+        <translation>evaluated with rules file %1</translation>
+    </message>
+    <message>
+        <source>In %1 von %2 Turnieren kein Supervisor.</source>
+        <translation>No supervisor in %1 of %2 competitions.</translation>
+    </message>
+    <message>
+        <source>Der Supervisor lässt Nr. %1 in die %2 nachrücken.</source>
+        <translation>The supervisor lets no. %1 move up to the %2.</translation>
+    </message>
+    <message>
+        <source>Supervisor</source>
+        <translation>Supervisor</translation>
+    </message>
+    <message>
+        <source>Feld turniere[%1].verband: unbekannter Verband „%2“</source>
+        <translation>Field turniere[%1].verband: unknown association “%2”</translation>
+    </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die ESV des DTV gemeldet.</source>
+        <translation>TAF competition: it is not reported to the ESV of the DTV.</translation>
+    </message>
+    <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1); vorgesehen ist eine ungerade (TAF-Reglement H.11)</source>
+        <translation>Even number of adjudicators (%1); an odd number is intended (TAF rules H.11)</translation>
+    </message>
+    <message>
+        <source>Kein Supervisor benannt.</source>
+        <translation>No supervisor named.</translation>
+    </message>
+    <message>
+        <source>Das Turnier kommt aus der ESV des DTV; der Verband steht fest.</source>
+        <translation>The competition comes from the ESV of the DTV; the association is fixed.</translation>
+    </message>
+    <message>
+        <source>Es gibt keine Daten zu senden.</source>
+        <translation>There is no data to send.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Turnier läuft nach TAF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).</source>
+        <translation>At least one competition runs under TAF rules; the calculated combination is a rule of the TSO (%1).</translation>
+    </message>
+    <message>
+        <source>Supervisor nach Turnierbeginn geändert – der Wechsel wird im Turnierbericht vermerkt</source>
+        <translation>Supervisor changed after the start of the competition – the change is noted in the competition report</translation>
+    </message>
+    <message>
+        <source>Regeldatei des TAF nicht geladen</source>
+        <translation>TAF rules file not loaded</translation>
+    </message>
+    <message>
+        <source>Unterlagen vom Supervisor unterschrieben</source>
+        <translation>Documents signed by the supervisor</translation>
+    </message>
+    <message>
+        <source>TAF-Lizenz nicht geprüft: Das Programm kennt sie nicht</source>
+        <translation>TAF licence not checked: the program does not know it</translation>
+    </message>
+    <message>
+        <source>Supervisor nicht benannt</source>
+        <translation>Supervisor not named</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter, Tänze und Supervisor sind festgelegt</source>
+        <translation>Adjudicators, dances and supervisor are set</translation>
+    </message>
+    <message>
+        <source>Supervisor benannt</source>
+        <translation>Supervisor named</translation>
+    </message>
+    <message>
+        <source>Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.</source>
+        <translation>The association can no longer be changed: rounds have already been set up.</translation>
+    </message>
+    <message>
+        <source>Entscheidungen des Supervisors ohne Begründung im Turnierbericht</source>
+        <translation>Decisions of the supervisor without a reason in the competition report</translation>
+    </message>
+    <message>
+        <source>TAF-Lizenz als Wertungsrichter</source>
+        <translation>TAF licence as adjudicator</translation>
+    </message>
+    <message>
+        <source>Supervisor gewechselt: %1 → %2. </source>
+        <translation>Supervisor changed: %1 → %2. </translation>
+    </message>
+    <message>
+        <source>%1 – mindestens ein anwesendes Paar nötig.</source>
+        <translation>%1 – at least one couple must be present.</translation>
+    </message>
+    <message>
+        <source>Nach Ausfällen sind nur %1 übrig: Alle kommen weiter.</source>
+        <translation>After withdrawals only %1 remain: all of them qualify.</translation>
+    </message>
+    <message>
+        <source>Die ersten %1 nach Kreuzsumme%2.</source>
+        <translation>The first %1 by total marks%2.</translation>
+    </message>
+    <message>
+        <source>%1 Schläge/min</source>
+        <translation>%1 bpm</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Redance um Platz 1 noch nicht angesetzt.</source>
+        <translation>The winner has been disqualified: redance for place 1 not yet scheduled.</translation>
+    </message>
+    <message>
+        <source> Darunter mit höchstens der Hälfte der %1 möglichen Kreuze: Nr. %2.</source>
+        <translation> Including, with no more than half of the %1 possible marks: no. %2.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt, weil der Sieger disqualifiziert ist (%2; Entscheidung: %3): %4, in allen Turniertänzen (Annahme).</source>
+        <translation>%1 scheduled because the winner has been disqualified (%2; decision: %3): %4, in all dances of the competition (assumption).</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Das Regelwerk sieht einen Redance der beiden Nächsten um Platz 1 vor.</source>
+        <translation>The winner has been disqualified: the rules provide for a redance of the next two for place 1.</translation>
+    </message>
+    <message>
+        <source>%1, je %2 min</source>
+        <translation>%1, %2 min each</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: %1 statt %2, angestrebt sind %3 bis %4%5.</source>
+        <translation>Tie at the cut: %1 instead of %2; %3 to %4 are intended%5.</translation>
+    </message>
+    <message>
+        <source>%1 statt %2, angestrebt sind %3 bis %4%5.</source>
+        <translation>%1 instead of %2; %3 to %4 are intended%5.</translation>
+    </message>
+    <message>
+        <source>Außerhalb der angestrebten %1 bis %2%3: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Outside the intended %1 to %2%3: decision of the competition management with a reason.</translation>
+    </message>
+    <message>
+        <source>Der Stand genügt schon für den Aufstieg (%1): mit der Turnierleitung klären.</source>
+        <translation>The standing already qualifies for promotion (%1): clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Aufstieg in die %1-Klasse</source>
+        <translation>Promotion to class %1</translation>
+    </message>
+    <message>
+        <source>%1 Punkte</source>
+        <translation>%1 points</translation>
+    </message>
+    <message>
+        <source>Direktaufstieg bei geteiltem Platz: entscheidet die Turnierleitung</source>
+        <translation>Direct promotion with a shared place: the officials decide</translation>
+    </message>
+    <message>
+        <source>Buchstand fehlt: Aufstieg am Startbuch prüfen</source>
+        <translation>Standing missing: check promotion in the start book</translation>
+    </message>
+    <message>
+        <source>Aufstieg heute mit „%1“ erreicht: gilt sofort, mit der Turnierleitung klären.</source>
+        <translation>Promoted today with “%1”: effective immediately, clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Aufstieg schon mit „%1“ erreicht</source>
+        <translation>Promotion already reached with “%1”</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist noch nicht entschieden.</source>
+        <translation>First place has not been decided yet.</translation>
+    </message>
+    <message>
+        <source>Startbuch vorlegen lassen und den Stand eintragen.</source>
+        <translation>Ask for the start book and enter its standing.</translation>
+    </message>
+    <message>
+        <source>%1 Platzierungen und %2 Punkte</source>
+        <translation>%1 placings and %2 points</translation>
+    </message>
+    <message>
+        <source>Laut Startbuch %1-Klasse, gemeldet in %2: mit der Turnierleitung klären.</source>
+        <translation>Start book says class %1, entered in %2: clarify with the officials.</translation>
+    </message>
+    <message>
+        <source>Für die Turnierform „%1“ nennt das Regelwerk keine Punkte.</source>
+        <translation>The rules give no points for the competition type “%1”.</translation>
+    </message>
+    <message>
+        <source>Schon vor diesem Turnier aufgestiegen: Der Direktaufstieg geht auf den nächsten Platz über.</source>
+        <translation>Already promoted before this competition: direct promotion passes to the next place.</translation>
+    </message>
+    <message>
+        <source>Disqualifiziert: keine Punkte, keine Platzierung</source>
+        <translation>Disqualified: no points, no placing</translation>
+    </message>
+    <message>
+        <source>Startbuch, vorgelegt beim Check-in</source>
+        <translation>Start book presented at check-in</translation>
+    </message>
+    <message>
+        <source>Direktaufstieg in die %1-Klasse</source>
+        <translation>Direct promotion to class %1</translation>
+    </message>
+    <message>
+        <source>%1 Platzierungen und %2 Punkte oder %3 Punkte</source>
+        <translation>%1 placings and %2 points, or %3 points</translation>
+    </message>
+    <message>
+        <source>Dieses Turnier hat keine Startbuchpunkte.</source>
+        <translation>This competition gives no start book points.</translation>
+    </message>
+    <message>
+        <source>; weiterhin gleich: %1.</source>
+        <translation>; still tied: %1.</translation>
+    </message>
+    <message>
+        <source>%1: %2 im Großen Finale, %3 im Kleinen Finale; dessen Sieger tanzt auch das Große.</source>
+        <translation>%1: %2 in the grand final, %3 in the small final; its winner also dances the grand final.</translation>
+    </message>
+    <message>
+        <source>Das Turnier fehlt.</source>
+        <translation>The competition is missing.</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt</source>
+        <translation>Redance at the cut</translation>
+    </message>
+    <message>
+        <source>Die Wertungen des Großen Finales wurden verworfen, weil sich der Sieger des Kleinen Finales geändert hat.</source>
+        <translation>The marks of the grand final were discarded because the winner of the small final has changed.</translation>
+    </message>
+    <message>
+        <source>%1 %2 min einzeln</source>
+        <translation>%1 %2 min one at a time</translation>
+    </message>
+    <message>
+        <source>%1 %2 min alle zusammen</source>
+        <translation>%1 %2 min all together</translation>
+    </message>
+    <message>
+        <source>Am Schnitt stehen keine Paare mit gleich vielen Kreuzen.</source>
+        <translation>There are no couples with equal marks at the cut.</translation>
+    </message>
+    <message>
+        <source>Das Turnier der Partner fehlt: Wettbewerbsart „%1“ mit derselben Startgruppe, Klasse und Form anlegen.</source>
+        <translation>The partners&apos; competition is missing: create event type “%1” with the same age group, class and form.</translation>
+    </message>
+    <message>
+        <source>bis %1</source>
+        <translation>up to %1</translation>
+    </message>
+    <message>
+        <source>%1 statt %2 Aufsteiger, mit den %3 direkt Qualifizierten %4 in der nächsten Runde; angestrebt sind %5 bis %6.</source>
+        <translation>%1 instead of %2 advancing, with the %3 directly qualified %4 in the next round; the target is %5 to %6.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde sind Kleines und Großes Finale angelegt. Erst zurücknehmen, dann ohne sie weiter.</source>
+        <translation>A small and grand final have been created after this round. Undo them first, then continue without them.</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk sieht hier keinen Redance am Schnitt vor.</source>
+        <translation>The rule set does not provide for a redance at the cut here.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde sieht das Regelwerk kein Kleines und Großes Finale vor.</source>
+        <translation>The rule set does not provide for a small and grand final after this round.</translation>
+    </message>
+    <message>
+        <source>.siegerWeiter: nur am Kleinen Finale</source>
+        <translation>.siegerWeiter: only for the small final</translation>
+    </message>
+    <message>
+        <source>A = 4, B = 3, C = 2, D = 1, X = 0,5; bei Gleichstand die Zahl der Buchstaben A bis D, dann die Summe der Punkte (TAF E.1.6)</source>
+        <translation>A = 4, B = 3, C = 2, D = 1, X = 0.5; in a tie the number of letters A to D, then the total of points (TAF E.1.6)</translation>
+    </message>
+    <message>
+        <source>Beide Runden brauchen dieselben Tänze.</source>
+        <translation>Both rounds need the same dances.</translation>
+    </message>
+    <message>
+        <source>Direkt im Großen Finale; alle übrigen tanzen das Kleine Finale, dessen Sieger danach auch das Große.</source>
+        <translation>Directly in the grand final; all others dance the small final, whose winner then also dances the grand final.</translation>
+    </message>
+    <message>
+        <source>Sieger des Kleinen Finales: Nr. %1 tanzt im Großen Finale als Letzter noch einmal mit.</source>
+        <translation>Winner of the small final: no. %1 dances again as the last one in the grand final.</translation>
+    </message>
+    <message>
+        <source>Einstufung: höchste Klasse, für die mehr als die Hälfte der Wertungsrichter ist%1</source>
+        <translation>Grading: highest class supported by more than half of the adjudicators%1</translation>
+    </message>
+    <message>
+        <source>%1 %2 min in Gruppen bis %3</source>
+        <translation>%1 %2 min in heats of up to %3</translation>
+    </message>
+    <message>
+        <source>%1: passt nach einer Korrektur nicht mehr zu den Kreuzen und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.</source>
+        <translation>%1: no longer matches the marks after a correction and does not count. Please remove it and, if necessary, schedule it again.</translation>
+    </message>
+    <message>
+        <source>Redance angesetzt: Nr. %1</source>
+        <translation>Redance scheduled: no. %1</translation>
+    </message>
+    <message>
+        <source>Begegnung Nr. %1 gegen Nr. %2: mehr Kreuze als die %3 möglichen.</source>
+        <translation>Battle No. %1 against No. %2: more marks than the %3 possible.</translation>
+    </message>
+    <message>
+        <source>%1, je %2 min; %3</source>
+        <translation>%1, %2 min each; %3</translation>
+    </message>
+    <message>
+        <source>Auch nach dem Redance stehen am Schnitt noch Paare gleich.</source>
+        <translation>Couples at the cut are still tied after the redance.</translation>
+    </message>
+    <message>
+        <source>Begegnung Nr. %1 gegen Nr. %2: Zettel %3 hat bei beiden ein Kreuz.</source>
+        <translation>Battle no. %1 against no. %2: sheet %3 has a mark for both.</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3</source>
+        <translation>Redance at the cut after the %1 (skating): rank %2. Advancing: %3</translation>
+    </message>
+    <message>
+        <source>Nur %1 haben mehr als die Hälfte der %2 möglichen Kreuze%3; ohne Majorität kommt niemand weiter.</source>
+        <translation>Only %1 have more than half of the %2 possible marks%3; nobody advances without a majority.</translation>
+    </message>
+    <message>
+        <source>Die Paarungen fehlen.</source>
+        <translation>The pairings are missing.</translation>
+    </message>
+    <message>
+        <source>Für die Begegnungen braucht es 2, 4, 8 oder 16 Starter, nicht %1%2. Stehen am Schnitt mehrere gleich, entscheidet ein Redance.</source>
+        <translation>The battles need 2, 4, 8 or 16 competitors, not %1%2. If several are tied at the cut, a redance decides.</translation>
+    </message>
+    <message>
+        <source>Hier gibt es nur %1.</source>
+        <translation>Only %1 exists here.</translation>
+    </message>
+    <message>
+        <source>Kreuze geändert</source>
+        <translation>Marks changed</translation>
+    </message>
+    <message>
+        <source>Weniger als zwei haben mehr als die Hälfte der %1 möglichen Kreuze%2: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Fewer than two have more than half of the %1 possible marks%2: decision of the Chairperson with a reason.</translation>
+    </message>
+    <message>
+        <source>Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.</source>
+        <translation>The start book standing has meanwhile been changed on another computer. Please close this window, open it again and check the standing.</translation>
+    </message>
+    <message>
+        <source>Das Turnier der Partner ist noch nicht so weit. Dort zuerst bis zu dieser Runde gehen.</source>
+        <translation>The partners&apos; competition has not got that far. First take it to this round.</translation>
+    </message>
+    <message>
+        <source>Punkte oder Platzierungen fehlen noch: Ohne sie lässt sich ein Aufstieg nicht feststellen.</source>
+        <translation>Points or placings are still missing: without them a promotion cannot be determined.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1): Buchstabe %2 %3-mal vergeben, vorgesehen %4-mal.</source>
+        <translation>Adjudicator (ID %1): letter %2 given %3 times, intended %4 times.</translation>
+    </message>
+    <message>
+        <source>Einstufung in Startklassen (Sichtung)</source>
+        <translation>Grading into classes (selection round)</translation>
+    </message>
+    <message>
+        <source>Die Sieger der %1 Begegnungen kommen weiter%2.</source>
+        <translation>The winners of the %1 battles advance%2.</translation>
+    </message>
+    <message>
+        <source>Auf einer Seite tritt niemand an.</source>
+        <translation>Nobody is competing on one side.</translation>
+    </message>
+    <message>
+        <source>Einstufung nach der Summe aller Punkte: %1 ab %2 % der möglichen%3</source>
+        <translation>Grading by the total of all points: %1 from %2 % of the possible points%3</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Verwarnung zurückgenommen (%2)</source>
+        <translation>No. %1: warning withdrawn (%2)</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Verwarnung (%2)</source>
+        <translation>No. %1: warning (%2)</translation>
+    </message>
+    <message>
+        <source>%1: Kleines und Großes Finale zurückgenommen.</source>
+        <translation>%1: small and grand final undone.</translation>
+    </message>
+    <message>
+        <source>Für diese Runde sind keine Partner gelost.</source>
+        <translation>No partners have been drawn for this round.</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.</source>
+        <translation>The winner has been disqualified. First the next two dance off for place 1; until then the final result is open.</translation>
+    </message>
+    <message>
+        <source>%1 Paare im Großen Finale sind nicht möglich (Kreuzgleichheit oder zu wenige im Kleinen Finale).</source>
+        <translation>%1 couples in the grand final are not possible (tied marks or too few in the small final).</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1): Nr. %2 hat den besseren Buchstaben als Nr. %3, aber weniger Punkte.</source>
+        <translation>Adjudicator (ID %1): no. %2 has a better letter than no. %3 but fewer points.</translation>
+    </message>
+    <message>
+        <source>Punkte und Buchstaben (A = 4, B = 3, C = 2, D = 1, X = 0,5)%1</source>
+        <translation>Points and letters (A = 4, B = 3, C = 2, D = 1, X = 0.5)%1</translation>
+    </message>
+    <message>
+        <source>auf Wunsch %1</source>
+        <translation>%1 if desired</translation>
+    </message>
+    <message>
+        <source>Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.</source>
+        <translation>All %1 with more than half of the %2 possible marks%3.</translation>
+    </message>
+    <message>
+        <source> Eine Majorität haben %1: Es zählt die Kreuzsumme, bei Gleichstand am Schnitt der Redance.</source>
+        <translation> %1 have a majority: the total of marks decides, and a re-dance if equal at the cut.</translation>
+    </message>
+    <message>
+        <source>Auf Platz %1 stehen Nr. %2 und Nr. %3 gleich: Vor der nächsten Runde entscheidet ein Redance%4.</source>
+        <translation>No. %2 and No. %3 are equal in place %1: a re-dance decides before the next round%4.</translation>
+    </message>
+    <message>
+        <source>Begegnung Nr. %1 gegen Nr. %2: niemand hat die Mehrheit aller Wertungsrichter. Beide tanzen noch einmal, danach muss jeder Wertungsrichter entscheiden.</source>
+        <translation>Battle no. %1 against no. %2: neither has the majority of all adjudicators. Both dance again, then every adjudicator must decide.</translation>
+    </message>
+    <message>
+        <source>In der Setzliste steht niemand gleich.</source>
+        <translation>Nobody is tied in the seeding list.</translation>
+    </message>
+    <message>
+        <source>Der Redance am Schnitt ist schon angesetzt.</source>
+        <translation>The redance at the cut has already been scheduled.</translation>
+    </message>
+    <message>
+        <source>Redance oder Paper-Redance nach der %1 angesetzt (Kreuzgleichstand, Entscheidung: %2): %3 um %4 freie Plätze in der nächsten Runde.</source>
+        <translation>Redance or paper redance scheduled after the %1 (tied marks, decision: %2): %3 for %4 free places in the next round.</translation>
+    </message>
+    <message>
+        <source> Auch nach der Stichrunde gleich.</source>
+        <translation> Still tied after the dance-off.</translation>
+    </message>
+    <message>
+        <source>Punkte und Buchstaben (Battle-Vorrunde)</source>
+        <translation>Points and letters (battle first round)</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter nennt eine Klasse; es gilt die höchste, für die mehr als die Hälfte ist</source>
+        <translation>Each adjudicator names a class; the highest one supported by more than half applies</translation>
+    </message>
+    <message>
+        <source>Die %1 besteht aus Begegnungen, nicht aus Gruppen.</source>
+        <translation>The %1 consists of battles, not heats.</translation>
+    </message>
+    <message>
+        <source>Für die %1 sind die Partner schon gelost.</source>
+        <translation>Partners have already been drawn for the %1.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7794,6 +8382,102 @@ Reason for the competition report:</translation>
     <message>
         <source>Der Hauptrechner sichert vorher den jetzigen Stand (wenn dort die Sicherung eingeschaltet ist). Ohne Verbindung bleibt er an diesem Rechner unter „Nicht übertragene Eingaben“ im Netzwerkstatus.</source>
         <translation>The main computer first backs up the current state (if backups are switched on there). Without a connection it stays on this computer under “Input not transferred” in the network status.</translation>
+    </message>
+    <message>
+        <source>TAF-Turniere laufen nicht über die ESV des DTV. Ergebnisse meldet der Ausrichter im Portal des TAF.</source>
+        <translation>TAF competitions do not go through the ESV of the DTV. The host reports results in the TAF portal.</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde</source>
+        <translation>Re-dance</translation>
+    </message>
+    <message>
+        <source>Wer nicht direkt weiterkommt, tanzt die Hoffnungsrunde. Die Besten daraus kommen zu den direkt Qualifizierten in die nächste Runde.</source>
+        <translation>Couples who do not advance directly dance the re-dance. The best of them join those qualified directly in the next round.</translation>
+    </message>
+    <message>
+        <source>bitte wählen</source>
+        <translation>please choose</translation>
+    </message>
+    <message>
+        <source>%1 Paare (ab %2 Kreuzen)</source>
+        <translation>%1 couples (from %2 marks)</translation>
+    </message>
+    <message>
+        <source>Direkt weiter</source>
+        <translation>Advance directly</translation>
+    </message>
+    <message>
+        <source>Aus der Hoffnungsrunde weiter</source>
+        <translation>Advance from the re-dance</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde anlegen</source>
+        <translation>Create re-dance</translation>
+    </message>
+    <message>
+        <source>Keine Hoffnungsrunde möglich: Es gibt keinen Schnitt ohne Kreuzgleichheit, der mindestens zwei Paare direkt weiterbringt und mindestens zwei übrig lässt.</source>
+        <translation>No re-dance possible: there is no cut without a tie on marks that lets at least two couples advance directly and leaves at least two.</translation>
+    </message>
+    <message>
+        <source>Zur Wahl stehen nur Zahlen, die keine Paare mit gleich vielen Kreuzen trennen.</source>
+        <translation>Only numbers that do not separate couples with equal marks are available.</translation>
+    </message>
+    <message>
+        <source>%1 Paare tanzen die Hoffnungsrunde.</source>
+        <translation>%1 couples dance the re-dance.</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter gibt je Tanz ein Kreuz.</source>
+        <translation>Each adjudicator gives one mark per dance.</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter gibt je Tanz %1 Kreuze.</source>
+        <translation>Each adjudicator gives %1 marks per dance.</translation>
+    </message>
+    <message>
+        <source>Danach: Endrunde mit %1 Paaren.</source>
+        <translation>Then: final with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Danach: Zwischenrunde mit %1 Paaren.</source>
+        <translation>Then: intermediate round with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Bei Kreuzgleichheit in der Hoffnungsrunde können es mehr werden.</source>
+        <translation>A tie on marks in the re-dance can increase this number.</translation>
+    </message>
+    <message>
+        <source>Kleines und Großes Finale</source>
+        <translation>Small and grand final</translation>
+    </message>
+    <message>
+        <source>Alle %1 Paare tanzen ein Finale. Zuerst das Kleine; dessen Sieger tanzt als Letzter auch im Großen Finale mit. Das Verfahren muss den Teilnehmern vorher angesagt sein.</source>
+        <translation>All %1 couples dance a final. The small one first; its winner also dances last in the grand final. Competitors must be told about this in advance.</translation>
+    </message>
+    <message>
+        <source>%1 + 1 im Großen, %2 im Kleinen Finale (nach der Tabelle)</source>
+        <translation>%1 + 1 in the grand, %2 in the small final (as per table)</translation>
+    </message>
+    <message>
+        <source>%1 + 1 im Großen, %2 im Kleinen Finale</source>
+        <translation>%1 + 1 in the grand, %2 in the small final</translation>
+    </message>
+    <message>
+        <source>Aufteilung</source>
+        <translation>Split</translation>
+    </message>
+    <message>
+        <source>Keine Aufteilung möglich: Jede trennt Paare mit gleich vielen Kreuzen.</source>
+        <translation>No split possible: each one separates couples with equal marks.</translation>
+    </message>
+    <message>
+        <source>Die Tabelle nennt %1 + 1 Paare, das würde Paare mit gleich vielen Kreuzen trennen. Zur Wahl stehen nur Zahlen, die das nicht tun.</source>
+        <translation>The table says %1 + 1 couples, which would separate couples with equal marks. Only numbers that do not do so are offered.</translation>
+    </message>
+    <message>
+        <source>Beide Finals anlegen</source>
+        <translation>Create both finals</translation>
     </message>
 </context>
 <context>
@@ -9426,26 +10110,6 @@ Reason for the competition report:</translation>
         <translation>Category %1</translation>
     </message>
     <message>
-        <source>Gleich geht es los</source>
-        <translation>Starting soon</translation>
-    </message>
-    <message>
-        <source>der Ablauf steht auf einer früheren Runde</source>
-        <translation>the workflow is at an earlier round</translation>
-    </message>
-    <message>
-        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
-        <translation>nothing is shown until the next round is set up or the competition is closed</translation>
-    </message>
-    <message>
-        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
-        <translation>the running competition does not use the guided workflow</translation>
-    </message>
-    <message>
-        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
-        <translation>no competition is running and nothing further is in the timetable</translation>
-    </message>
-    <message>
         <source>Ergebnis nach Tanz</source>
         <translation>Result after dance</translation>
     </message>
@@ -9563,9 +10227,21 @@ The entrant is visible again at once with all marks and places and takes part ag
         <source>„%1“: Nr. %2 fehlt in einer Runde, die inzwischen begonnen hat. Soll es dort noch gewertet werden, bitte den Ausfall von Hand entfernen.</source>
         <translation>“%1”: no. %2 is missing from a round that has started in the meantime. If it is still to be marked there, please remove the withdrawal by hand.</translation>
     </message>
+    <message>
+        <source>Direkt qualifiziert für %1</source>
+        <translation>Qualified directly for %1</translation>
+    </message>
+    <message>
+        <source>die nächste Runde</source>
+        <translation>the next round</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
+    <message>
+        <source>Die Losung ändert beide Turniere und geht nur am Hauptrechner. Bitte beide Turniere dort öffnen und losen.</source>
+        <translation>The draw changes both competitions and can only be done on the main computer. Please open both competitions there and draw.</translation>
+    </message>
     <message>
         <source>Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen scheiden aus.</source>
         <translation>%1 couples were planned. All %2 couples with %3 marks are eliminated.</translation>
@@ -12302,6 +12978,214 @@ Really change?</translation>
         <source>Bitte die Auslosung prüfen, gedruckte Listen neu drucken und dann noch einmal auf „Weiter“.</source>
         <translation>Please check the draw, reprint printed lists and then press “Next” again.</translation>
     </message>
+    <message>
+        <source>Partner losen</source>
+        <translation>Draw partners</translation>
+    </message>
+    <message>
+        <source>Lost die Partner für diese Runde in beiden Turnieren zugleich, Leader und Follower, und bildet daraus die Gruppen</source>
+        <translation>Draws the partners for this round in both competitions at once, leaders and followers, and forms the heats from them</translation>
+    </message>
+    <message>
+        <source>Verwarnung …</source>
+        <translation>Warning …</translation>
+    </message>
+    <message>
+        <source>Die Verwarnung von Nr. %1 wird zurückgenommen.</source>
+        <translation>The warning for no. %1 will be withdrawn.</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde …</source>
+        <translation>Re-dance …</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde zurücknehmen …</source>
+        <translation>Withdraw re-dance …</translation>
+    </message>
+    <message>
+        <source>Kleines und Großes Finale …</source>
+        <translation>Small and grand final …</translation>
+    </message>
+    <message>
+        <source>Kleines Finale zurücknehmen …</source>
+        <translation>Undo small final …</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt …</source>
+        <translation>Redance at the cut …</translation>
+    </message>
+    <message>
+        <source>Paare mit gleich vielen Kreuzen am Schnitt noch einmal platzieren lassen, getanzt oder auf dem Papier</source>
+        <translation>Have couples with equal marks at the cut placed again, danced or on paper</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt</source>
+        <translation>Redance at the cut</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert. Nach dem Regelwerk tanzen die beiden Nächsten um Platz %1 (Nr. %2). Jetzt ansetzen?</source>
+        <translation>The winner has been disqualified. Under the rules the next two dance for place %1 (no. %2). Schedule now?</translation>
+    </message>
+    <message>
+        <source>Der Sieger ist disqualifiziert: Die beiden Nächsten tanzen um Platz 1.</source>
+        <translation>The winner has been disqualified: the next two dance for place 1.</translation>
+    </message>
+    <message>
+        <source>Musik: %1</source>
+        <translation>Music: %1</translation>
+    </message>
+    <message>
+        <source>Partner neu losen …</source>
+        <translation>Draw partners again …</translation>
+    </message>
+    <message>
+        <source>Die Partner sind noch nicht gelost.</source>
+        <translation>The partners have not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Partner passen nicht mehr zu den Antretenden, bitte neu losen.</source>
+        <translation>The partners no longer match those competing, please draw again.</translation>
+    </message>
+    <message>
+        <source>Partner gelost. Wer mit wem tanzt, steht in der Liste „Zugeloste Partner“.</source>
+        <translation>Partners drawn. The list “Drawn partners” shows who dances with whom.</translation>
+    </message>
+    <message>
+        <source>Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind.</source>
+        <translation>There are already marks for this round. The partners stay as they are.</translation>
+    </message>
+    <message>
+        <source>Partner neu losen</source>
+        <translation>Draw partners again</translation>
+    </message>
+    <message>
+        <source>Die Partner dieser Runde sind schon gelost. Die bisherige Losung wird in beiden Turnieren ersetzt; gedruckte Listen und Zettel werden ungültig.
+
+Wirklich neu losen?</source>
+        <translation>The partners of this round have already been drawn. The previous draw will be replaced in both competitions; printed lists and sheets become invalid.
+
+Really draw again?</translation>
+    </message>
+    <message>
+        <source>Neu losen</source>
+        <translation>Draw again</translation>
+    </message>
+    <message>
+        <source>Direkt qualifiziert und deshalb nicht in der Liste: Nr. %1. Einen Ausfall dort nach dem Anlegen der nächsten Runde vermerken.</source>
+        <translation>Qualified directly and therefore not in the list: No. %1. Record their withdrawal after the next round has been created.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Verwarnung – %2</source>
+        <translation>No. %1: warning – %2</translation>
+    </message>
+    <message>
+        <source>Punkte und Buchstaben, daraus die Setzliste</source>
+        <translation>Points and letters, giving the seeding list</translation>
+    </message>
+    <message>
+        <source>Sichtung: Das Ergebnis ist die Klasse</source>
+        <translation>Selection round: the result is the class</translation>
+    </message>
+    <message>
+        <source>z. B. Hebefigur</source>
+        <translation>e.g. lift</translation>
+    </message>
+    <message>
+        <source>Verstoß</source>
+        <translation>Offence</translation>
+    </message>
+    <message>
+        <source>Die Verwarnung steht im Turnierbericht und ändert die Wertung nicht. Der Supervisor gibt sie an Trainer oder Betreuer weiter.</source>
+        <translation>The warning is recorded in the competition report and does not change the judging. The supervisor passes it on to the coach or attendant.</translation>
+    </message>
+    <message>
+        <source>Schon verwarnt (%1). Beim zweiten Verstoß folgt die Disqualifikation: Sonderfall „Ausfall / Disqualifikation …“.</source>
+        <translation>Already warned (%1). A second offence means disqualification: special case “Withdrawal / disqualification …”.</translation>
+    </message>
+    <message>
+        <source>%1 im Großen Finale, %2 im Kleinen Finale</source>
+        <translation>%1 in the grand final, %2 in the small final</translation>
+    </message>
+    <message>
+        <source>%1 direkt weiter, %2 in der Hoffnungsrunde</source>
+        <translation>%1 advance directly, %2 in the re-dance</translation>
+    </message>
+    <message>
+        <source>%1 Aufsteiger + %2 direkt = %3 → %4 (%5)</source>
+        <translation>%1 from re-dance + %2 direct = %3 → %4 (%5)</translation>
+    </message>
+    <message>
+        <source>Kleines und Großes Finale ändern …</source>
+        <translation>Change small and grand final …</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt ansehen/ändern …</source>
+        <translation>View/change redance at the cut …</translation>
+    </message>
+    <message>
+        <source>Redance am Schnitt erfassen …</source>
+        <translation>Enter redance at the cut …</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde ändern …</source>
+        <translation>Change re-dance …</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde</source>
+        <translation>Re-dance</translation>
+    </message>
+    <message>
+        <source>Mit diesen Zahlen wird die Hoffnungsrunde neu angelegt.</source>
+        <translation>The re-dance is created again with these numbers.</translation>
+    </message>
+    <message>
+        <source>Kleines und Großes Finale</source>
+        <translation>Small and grand final</translation>
+    </message>
+    <message>
+        <source>Mit dieser Aufteilung werden beide Finals neu angelegt.</source>
+        <translation>Both finals will be created again with this split.</translation>
+    </message>
+    <message>
+        <source>Kleines Finale zurücknehmen</source>
+        <translation>Undo small final</translation>
+    </message>
+    <message>
+        <source>Kleines und Großes Finale werden gelöscht. Die Kreuze dieser Runde bleiben.</source>
+        <translation>The small and grand final will be deleted. The marks of this round remain.</translation>
+    </message>
+    <message>
+        <source>Die Kreuze wurden seitdem geändert, der Redance passt nicht mehr und zählt nicht. Entfernen?</source>
+        <translation>The marks have changed since then; the redance no longer matches and does not count. Remove it?</translation>
+    </message>
+    <message>
+        <source>Redance entfernen</source>
+        <translation>Remove redance</translation>
+    </message>
+    <message>
+        <source>Um %1 Plätze in der nächsten Runde stehen %2 Paare mit gleich vielen Kreuzen (Nr. %3). Sie werden platziert, nach einem Redance oder auf dem Papier (Paper-Redance). Jetzt ansetzen?</source>
+        <translation>%2 couples with equal marks (no. %3) compete for %1 places in the next round. They are placed after a redance or on paper (paper redance). Schedule it now?</translation>
+    </message>
+    <message>
+        <source>Redance ansetzen</source>
+        <translation>Schedule redance</translation>
+    </message>
+    <message>
+        <source>Hoffnungsrunde zurücknehmen</source>
+        <translation>Withdraw re-dance</translation>
+    </message>
+    <message>
+        <source>Die Hoffnungsrunde wird gelöscht, mit allen Runden danach. Die Kreuze dieser Runde bleiben.</source>
+        <translation>The re-dance is deleted, along with all rounds after it. The marks of this round are kept.</translation>
+    </message>
+    <message>
+        <source>Großes Finale</source>
+        <translation>Grand final</translation>
+    </message>
+    <message>
+        <source>Der Sieger des Kleinen Finales hat sich geändert. Das Große Finale bekommt ein anderes Feld, seine Wertungen fallen weg.</source>
+        <translation>The winner of the small final has changed. The grand final gets a different field and its marks are dropped.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -12880,6 +13764,66 @@ Really change?</translation>
     <message>
         <source>Festlegung vollständig: Notensumme.</source>
         <translation>Settings complete: sum of marks.</translation>
+    </message>
+    <message>
+        <source>Redance …</source>
+        <translation>Redance …</translation>
+    </message>
+    <message>
+        <source>Gleichstand in der Setzliste: noch einmal tanzen lassen und die Plätze erfassen</source>
+        <translation>Tie in the seeding list: have them dance again and enter the places</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter gibt Punkte und den Besten einen Buchstaben (A, B, C, D, sonst X). Daraus entsteht die Setzliste.</source>
+        <translation>Each adjudicator gives points and a letter to the best (A, B, C, D, otherwise X). This produces the seeding list.</translation>
+    </message>
+    <message>
+        <source>Jeder Wertungsrichter nennt je Starter eine Klasse. Es gilt die höchste, für die mehr als die Hälfte ist.</source>
+        <translation>Each adjudicator names a class per competitor. The highest one supported by more than half applies.</translation>
+    </message>
+    <message>
+        <source>Alle Punkte werden addiert, die Summe entscheidet über die Klasse.</source>
+        <translation>All points are added, the total decides the class.</translation>
+    </message>
+    <message>
+        <source>Festlegung vollständig.</source>
+        <translation>Order complete.</translation>
+    </message>
+    <message>
+        <source>Erlaubt: %1.</source>
+        <translation>Allowed: %1.</translation>
+    </message>
+    <message>
+        <source>Vergeben: %1 (vorgesehen je %2 von A bis D).</source>
+        <translation>Given: %1 (intended %2 each from A to D).</translation>
+    </message>
+    <message>
+        <source>%1 Feld(er) dieses Zettels offen.</source>
+        <translation>%1 field(s) of this sheet open.</translation>
+    </message>
+    <message>
+        <source>Redance</source>
+        <translation>Redance</translation>
+    </message>
+    <message>
+        <source>Nr. %1 stehen in der Setzliste gleich. Redance ansetzen?</source>
+        <translation>Nos. %1 are tied in the seeding list. Schedule a redance?</translation>
+    </message>
+    <message>
+        <source>Klasse</source>
+        <translation>Class</translation>
+    </message>
+    <message>
+        <source>Paar %1: %2</source>
+        <translation>Couple %1: %2</translation>
+    </message>
+    <message>
+        <source>Paar %1: Platz %2, Buchstaben %3 (%4 Stück), Summe der Punkte %5</source>
+        <translation>Couple %1: place %2, letters %3 (%4 in number), total points %5</translation>
+    </message>
+    <message>
+        <source>Platz %1 im Redance</source>
+        <translation>Place %1 in the redance</translation>
     </message>
 </context>
 <context>
@@ -18407,6 +19351,14 @@ Add it to the round? All devices receive the couple, the existing marks are kept
         <source>Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie unter „Ergebnisse als Webseiten exportieren“ neu exportieren.</source>
         <translation>The automatic web page export is off. Web pages already published only change once you export them again under “Export results as web pages”.</translation>
     </message>
+    <message>
+        <source>TAF-Turnier</source>
+        <translation>TAF competition</translation>
+    </message>
+    <message>
+        <source>Mit der WDSF werden für TAF-Turniere keine Daten ausgetauscht.</source>
+        <translation>No data is exchanged with the WDSF for TAF competitions.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Hintergrundvideo</name>
@@ -19230,6 +20182,14 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Im Internet:</source>
         <translation>On the internet:</translation>
+    </message>
+    <message>
+        <source>auch bei Turnieren, deren Regelwerk das nicht vorsieht (TAF)</source>
+        <translation>also for competitions whose rules do not provide for this (TAF)</translation>
+    </message>
+    <message>
+        <source>Nach dem TAF-Reglement F.2.7 werden Wertungen nicht veröffentlicht.</source>
+        <translation>Under TAF rule F.2.7 marks are not published.</translation>
     </message>
 </context>
 <context>
@@ -22325,6 +23285,46 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>Startbuch: Stand eintragen</source>
+        <translation>Start book: enter current standing</translation>
+    </message>
+    <message>
+        <source>Disziplin</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>gemeldet</source>
+        <translation>entered</translation>
+    </message>
+    <message>
+        <source>Klasse laut Buch</source>
+        <translation>Class per book</translation>
+    </message>
+    <message>
+        <source>nicht vorgelegt</source>
+        <translation>not presented</translation>
+    </message>
+    <message>
+        <source>Eintrag löschen</source>
+        <translation>Delete entry</translation>
+    </message>
+    <message>
+        <source>%1: Klasse laut Startbuch</source>
+        <translation>%1: class per start book</translation>
+    </message>
+    <message>
+        <source>%1: Punkte laut Startbuch</source>
+        <translation>%1: points per start book</translation>
+    </message>
+    <message>
+        <source>%1: Platzierungen laut Startbuch</source>
+        <translation>%1: placings per start book</translation>
+    </message>
+    <message>
+        <source>Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.</source>
+        <translation>The start book standing has meanwhile been changed on another computer. Please close this window, open it again and check the standing.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -24070,6 +25070,18 @@ Differences:
         <source>Vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
         <translation>Temporarily hidden: not visible to the public, does not dance on.</translation>
     </message>
+    <message>
+        <source>Startbuchstand löschen</source>
+        <translation>Delete start book standing</translation>
+    </message>
+    <message>
+        <source>Klasse, Punkte und Platzierungen aus dem Check-in verwerfen, etwa nach einem Partnerwechsel</source>
+        <translation>Discard class, points and placings from check-in, for instance after a change of partner</translation>
+    </message>
+    <message>
+        <source>Startbuch %1, %2: %3-Klasse, %4 Punkte, %5 Platzierungen. Bei einem Partnerwechsel erlöschen Punkte und Platzierungen.</source>
+        <translation>Start book %1, %2: class %3, %4 points, %5 placings. A change of partner cancels points and placings.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -25234,6 +26246,10 @@ Change to the free No. %5?</translation>
         <source>Platzierungsrunde zur Relegation</source>
         <translation>Placement round for relegation</translation>
     </message>
+    <message>
+        <source>Redance am Schnitt</source>
+        <translation>Redance at the cut</translation>
+    </message>
 </context>
 <context>
     <name>tz::Systemmeldung</name>
@@ -25831,6 +26847,74 @@ Reason for the competition report:</translation>
     <message>
         <source>keine</source>
         <translation>none</translation>
+    </message>
+    <message>
+        <source>DTV oder WDSF</source>
+        <translation>DTV or WDSF</translation>
+    </message>
+    <message>
+        <source>TAF</source>
+        <translation>TAF</translation>
+    </message>
+    <message>
+        <source>Verband</source>
+        <translation>Federation</translation>
+    </message>
+    <message>
+        <source>Bei „DTV oder WDSF“ entscheidet die Turnierform bzw. die Zulassung. TAF-Turniere werden nie an die ESV oder die WDSF gemeldet.</source>
+        <translation>With “DTV or WDSF” the type of competition or the licence decides. TAF competitions are never reported to the ESV or the WDSF.</translation>
+    </message>
+    <message>
+        <source>Disziplin</source>
+        <translation>Discipline</translation>
+    </message>
+    <message>
+        <source>Altersklasse</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1: %2 → %3</translation>
+    </message>
+    <message>
+        <source>leer</source>
+        <translation>blank</translation>
+    </message>
+    <message>
+        <source>Beisitzer: entfällt</source>
+        <translation>Assessor: removed</translation>
+    </message>
+    <message>
+        <source>Das Turnier auf TAF umstellen? Diese Angaben ändern sich:</source>
+        <translation>Change the competition to TAF? These entries will change:</translation>
+    </message>
+    <message>
+        <source>Das Turnier auf DTV umstellen? Diese Angaben ändern sich:</source>
+        <translation>Change the competition to DTV? These entries will change:</translation>
+    </message>
+    <message>
+        <source>Umstellen</source>
+        <translation>Switch</translation>
+    </message>
+    <message>
+        <source>Es ist kein Regelwerk des TAF geladen.</source>
+        <translation>No TAF rules file is loaded.</translation>
+    </message>
+    <message>
+        <source>Andere …</source>
+        <translation>Other …</translation>
+    </message>
+    <message>
+        <source>Andere Angabe</source>
+        <translation>Other entry</translation>
+    </message>
+    <message>
+        <source>Altersklasse laut Turnierkalender</source>
+        <translation>Age group as per competition calendar</translation>
+    </message>
+    <message>
+        <source>Startklasse laut Turnierkalender</source>
+        <translation>Class as per competition calendar</translation>
     </message>
 </context>
 <context>
@@ -27357,6 +28441,14 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken</source>
         <translation>Show rounds, permitted scoring and transitions of all competition types, print as a chart</translation>
+    </message>
+    <message>
+        <source>TAF</source>
+        <translation>TAF</translation>
+    </message>
+    <message>
+        <source>Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung</source>
+        <translation>Version of the TAF rules for the TAF competitions of this event</translation>
     </message>
 </context>
 <context>
@@ -31394,6 +32486,10 @@ Import the WDSF data anyway?</translation>
         <source>Wertungsrichter %1 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF das annimmt, ist nicht bestätigt.</source>
         <translation>Adjudicator %1 has withdrawn without a substitute and stays registered with the WDSF. In absolute judging, 0 (“not scored”) is sent for them; in mark rounds no mark, in the final no place. Whether the WDSF accepts this is not confirmed.</translation>
     </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die WDSF gesendet.</source>
+        <translation>TAF competition: nothing is sent to the WDSF.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -31833,6 +32929,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>Auf Wunsch abgebrochen.</source>
         <translation>Stopped on request.</translation>
+    </message>
+    <message>
+        <source>TAF-Turnier: Es wird nicht an die WDSF gesendet.</source>
+        <translation>TAF competition: nothing is sent to the WDSF.</translation>
     </message>
 </context>
 <context>

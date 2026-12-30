@@ -193,6 +193,7 @@ private:
     QSpinBox *m_gruppen = nullptr, *m_paare = nullptr, *m_dauer = nullptr, *m_mindest = nullptr;
     QCheckBox *m_vonSelbst = nullptr, *m_endet = nullptr;
     QList<QCheckBox *> m_taenze;
+    std::vector<std::string> m_rundentaenze; // was die Runde ohne Angabe im Plan tanzt
 };
 
 // Zeitvorgaben der Veranstaltung (turnierId 0) oder Abweichungen eines Turniers.

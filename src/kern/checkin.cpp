@@ -3,6 +3,7 @@
 
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
 
 #include <algorithm>
 #include <cctype>
@@ -357,6 +358,12 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
         if (fehler = checkeEin(kandidat, i, b.starterId, e.neu, b.zeitpunkt); !fehler.empty())
             return fehler;
     }
+    if (Starter *s = findeStarter(kandidat, b.starterId))
+        for (std::size_t i = 0; i < b.startbuch.size(); ++i) {
+            if (i < b.startbuchVorher.size() && !startbuchUnveraendert(*s, b.startbuchVorher[i], b.startbuch[i]))
+                return satz("Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+            trageStartbuchEin(*s, b.startbuch[i]);
+        }
     v = std::move(kandidat);
     return {};
 }

@@ -109,6 +109,10 @@ std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const st
         return satz("Die nächste Runde ist schon angelegt.");
     if (r.einzelvortrag)
         return satz("Die %1 hat eine Startfolge, keine Gruppen.", name);
+    if (r.begegnungen)
+        return satz("Die %1 besteht aus Begegnungen, nicht aus Gruppen.", name);
+    if (!r.partner.empty())
+        return satz("Für die %1 sind die Partner schon gelost.", name);
     if (hatAuslosung(r) && !auslosungPasst(t, r))
         return satz("Die Auslosung passt nicht zum Starterfeld.");
     const std::vector<int> feld = feldMit(r, nummern);

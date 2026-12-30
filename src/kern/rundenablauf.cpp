@@ -11,6 +11,7 @@
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>
@@ -75,7 +76,7 @@ bool istTenDance(const Turnier &t)
 
 bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
 {
-    if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln))
+    if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln)) // nur WDSF
         return false;
     return istWdsfOpenPaarturnier(t)
            || (!regeln.regeln.runden.wdsfTabelle.empty() && wieEinzel(t) && (standardOderLatein(t) || istTenDance(t)));
@@ -235,7 +236,7 @@ bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     return b.ablauf && !b.implizit
            && std::none_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [](const Phase &p) {
-                  return p.typ == Phasentyp::Auswahl && !(p.auswahl && p.auswahl->kennung == kPunkteschnitt)
+                  return p.typ == Phasentyp::Auswahl && !(p.auswahl && (p.auswahl->kennung == kPunkteschnitt || p.auswahl->kennung == kAufsteiger))
                          && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle");
               });
 }
@@ -244,7 +245,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
 {
     std::vector<GeplanteRunde> plan;
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    if (!b.ablauf || b.implizit || starter < 2)
+    if (!b.ablauf || b.implizit || starter < regeln.regeln.runden.mindestpaareTurniertag)
         return plan;
     Graphlage lage;
     lage.starter = starter;
@@ -295,7 +296,7 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
         lage.gewaehlt = gewaehlt;
         lage.uebrige = feld - gewaehlt;
         lage.wertung = auswahl->wertung; // Vorschau mit der Vorgabe der Phase
-        if (auswahl->auswahl && auswahl->auswahl->kennung == kKreuzschnitt)
+        if (auswahl->auswahl && (auswahl->auswahl->kennung == kKreuzschnitt || auswahl->auswahl->kennung == kRundenstaerke))
             lage.ausgang = kreuzschnittZurEndrunde(*auswahl, gewaehlt) ? "endrunde" : "zwischenrunde";
         const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });
         if (g == lage.getanzt.end())
@@ -595,7 +596,7 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
     a.teiler = r.zuQualifizieren;
     a.lage.paareDerVorrunde = static_cast<int>(t.runden.front().startnummern.size());
     for (int i = 0; i <= ri; ++i)
-        if (t.runden[static_cast<std::size_t>(i)].art == Rundenart::Zwischenrunde)
+        if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++a.lage.getanzteZwischenrunden;
     a.ergebnis = vorrundenergebnis(t, ri);
     a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
@@ -753,13 +754,17 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
         aus.push_back(p);
     }
-    std::sort(aus.begin(), aus.end(), [richtung](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+    const std::map<int, int> redance = feinrangDerRunde(t, r);
+    const auto fein = [&](int nr) { const auto it = redance.find(nr); return it == redance.end() ? 0 : it->second; };
+    std::sort(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
         if (a.disqualifiziert != b.disqualifiziert)
             return b.disqualifiziert;
         if (a.disqualifiziert) // untereinander gleich, gleich wie viele Kreuze
             return a.startnummer < b.startnummer;
         if (a.kreuze != b.kreuze)
             return schluesselBesser(a.kreuze, b.kreuze, richtung);
+        if (fein(a.startnummer) != fein(b.startnummer))
+            return fein(a.startnummer) < fein(b.startnummer);
         return a.startnummer < b.startnummer;
     });
     // Im DTV hat keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde (in der Endrunde bleibt er Letzter):
@@ -779,7 +784,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     const int erster = static_cast<int>(spaeter.size()) - ohnePlatz + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
-        while (j < aus.size() && aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || aus[j].kreuze == aus[i].kreuze))
+        while (j < aus.size() && aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || (aus[j].kreuze == aus[i].kreuze && fein(aus[j].startnummer) == fein(aus[i].startnummer))))
             ++j;
         for (std::size_t k = i; k < j; ++k) {
             if (aus[k].disqualifiziert && !dqMitPlatz)
@@ -800,6 +805,10 @@ std::vector<int> weitergekommene(const Turnier &t, int ri)
     std::vector<int> n;
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return n;
+    if (folgtHoffnungsrunde(t, ri))
+        return feldDerGewaehlten(t, ri);
+    if (folgtKleinesFinale(t, ri))
+        return direktImGrossenFinale(t, ri);
     std::vector<int> spaeter;
     for (int j = ri + 1; j < static_cast<int>(t.runden.size()); ++j) {
         const Runde &r = t.runden[static_cast<std::size_t>(j)];
@@ -820,12 +829,38 @@ int rundeDerGewaehlten(const Turnier &t, int ri)
     const int n = static_cast<int>(t.runden.size());
     if (ri < 0 || ri + 1 >= n)
         return -1;
+    if (folgtHoffnungsrunde(t, ri))
+        return ri + 2 < n ? ri + 2 : -1;
     for (int j = ri + 1; j < n && feldquelle(t, j) == ri; ++j) {
         const Feldherkunft &f = t.runden[static_cast<std::size_t>(j)].feldAus;
         if (f.runde < 0 || f.liste != Feldliste::Uebrige)
             return j;
     }
     return ri + 1;
+}
+
+std::vector<int> feldDerGewaehlten(const Turnier &t, int ri)
+{
+    const int folge = rundeDerGewaehlten(t, ri);
+    if (folgtKleinesFinale(t, ri))
+        return direktImGrossenFinale(t, ri);
+    if (folgtHoffnungsrunde(t, ri)) {
+        std::vector<int> n = direktQualifizierte(t, ri + 1);
+        std::sort(n.begin(), n.end());
+        return n;
+    }
+    if (folge < 0)
+        return {};
+    std::vector<int> n = t.runden[static_cast<std::size_t>(folge)].startnummern;
+    const std::vector<int> &direkt = t.runden[static_cast<std::size_t>(ri)].direktWeiter;
+    std::erase_if(n, [&](int nr) { return std::find(direkt.begin(), direkt.end(), nr) != direkt.end(); });
+    return n;
+}
+
+std::string zielDerGewaehlten(const Turnier &t, int ri, bool dativ)
+{
+    const int folge = rundeDerGewaehlten(t, ri);
+    return rundeMitArtikel(folge >= 0 ? rundenName(t, folge) : satz("nächste Runde"), dativ);
 }
 
 std::string rundeMitArtikel(const std::string &name, bool dativ)
@@ -842,13 +877,101 @@ std::vector<int> nummernSpaetererRunden(const Turnier &t, int ri)
     std::vector<int> n;
     for (std::size_t j = static_cast<std::size_t>(std::max(ri + 1, 0)); j < t.runden.size(); ++j)
         n.insert(n.end(), t.runden[j].startnummern.begin(), t.runden[j].startnummern.end());
+    // Während der Hoffnungsrunde: Die direkt Qualifizierten stehen noch in keiner Runde, sind aber weiter.
+    const std::vector<int> direkt = direktQualifizierte(t, static_cast<int>(t.runden.size()) - 1);
+    n.insert(n.end(), direkt.begin(), direkt.end());
     std::sort(n.begin(), n.end());
     n.erase(std::unique(n.begin(), n.end()), n.end());
     return n;
 }
 
+bool folgtHoffnungsrunde(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri + 1 < static_cast<int>(t.runden.size()) && !t.runden[static_cast<std::size_t>(ri) + 1].direktWeiter.empty();
+}
+
+bool folgtKleinesFinale(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri + 2 < static_cast<int>(t.runden.size()) && t.runden[static_cast<std::size_t>(ri) + 1].siegerWeiter;
+}
+
+std::vector<int> direktImGrossenFinale(const Turnier &t, int ri)
+{
+    if (!folgtKleinesFinale(t, ri))
+        return {};
+    const std::vector<int> &klein = t.runden[static_cast<std::size_t>(ri) + 1].startnummern;
+    std::vector<int> n = t.runden[static_cast<std::size_t>(ri) + 2].startnummern;
+    std::erase_if(n, [&](int nr) { return std::find(klein.begin(), klein.end(), nr) != klein.end(); });
+    std::sort(n.begin(), n.end());
+    return n;
+}
+
+std::vector<int> siegerDesKleinenFinales(const Turnier &t, int ri)
+{
+    std::vector<int> n;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !t.runden[static_cast<std::size_t>(ri)].siegerWeiter)
+        return n;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const Rundenergebnis e = werteRunde(t, r);
+    if (!e.auswertbar)
+        return n;
+    const std::vector<int> dq = disqualifizierteBis(t, ri);
+    double bester = 0;
+    for (std::size_t i = 0; i < e.starter.size() && i < r.startnummern.size(); ++i) {
+        const double platz = e.starter[i].endplatz;
+        if (platz <= 0 || std::binary_search(dq.begin(), dq.end(), r.startnummern[i]) || (bester > 0 && platz > bester))
+            continue;
+        if (bester == 0 || platz < bester)
+            n.clear();
+        bester = platz;
+        n.push_back(r.startnummern[i]);
+    }
+    return n;
+}
+
+std::vector<int> direktQualifizierte(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    std::vector<int> n = t.runden[static_cast<std::size_t>(ri)].direktWeiter;
+    if (n.empty())
+        return n;
+    const std::vector<int> dq = disqualifizierteBis(t, ri);
+    std::erase_if(n, [&](int nr) { return std::binary_search(dq.begin(), dq.end(), nr); });
+    // Ausfall in der Runde davor erst nach dem Anlegen vermerkt: Es tanzt nicht weiter.
+    if (ri > 0)
+        for (const Rundenausfall &a : t.runden[static_cast<std::size_t>(ri) - 1].ausfaelle)
+            std::erase(n, a.startnummer);
+    return n;
+}
+
+bool mehrAlsVerlangt(const Turnier &t, int ri)
+{
+    if (ri < 1 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri - 1) || folgtKleinesFinale(t, ri - 1))
+        return false; // das Feld der Hoffnungsrunde sind die Übrigen
+    const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
+    if (!istAuswahlrunde(vorher) || vorher.zuQualifizieren <= 0)
+        return false;
+    const std::vector<int> &feld = t.runden[static_cast<std::size_t>(ri)].startnummern;
+    const auto n = std::count_if(feld.begin(), feld.end(), [&](int nr) {
+        return std::find(vorher.direktWeiter.begin(), vorher.direktWeiter.end(), nr) == vorher.direktWeiter.end();
+    });
+    return static_cast<int>(n) > vorher.zuQualifizieren;
+}
+
+int verlangteStarter(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return 0;
+    return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
+}
+
+int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() ? 2 : 1; }
+
 bool istHoffnungsrunde(const Turnier &t, int ri)
 {
+    if (ri >= 1 && folgtHoffnungsrunde(t, ri - 1))
+        return true;
     if (ri < 1 || ri + 1 >= static_cast<int>(t.runden.size()))
         return false;
     const Runde &vor = t.runden[static_cast<std::size_t>(ri) - 1];

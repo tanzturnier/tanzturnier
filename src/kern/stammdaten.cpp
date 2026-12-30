@@ -377,7 +377,9 @@ Turnierstand anzeigestand(const Turnier &t)
         // Ob eine Stichrunde getanzt wird, entscheidet ein Mensch: Das Ergebnis steht, der Gleichstand wird genannt.
         const bool ohneStichrunde = std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                                                  [](const Stichrunde &s) { return s.zweck == Stichrundenzweck::PlatzEins; });
-        const Gesamtergebnis g = ohneStichrunde ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
+        // Sichtung: Wer in dieselbe Klasse eingestuft ist, teilt keinen Platz.
+        const bool einstufung = !t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln);
+        const Gesamtergebnis g = ohneStichrunde && !einstufung ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
         const bool geteilt = std::any_of(g.zeilen.begin(), g.zeilen.end(),
                                          [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
         st.kurz = geteilt ? "Platz 1 geteilt" : "Turnierende offen";
@@ -397,7 +399,7 @@ Turnierstand anzeigestandMitRegeln(const Veranstaltung &v, const Turnier &t)
         st.zustand = Turnierzustand::Laeuft;
         st.endeOffen = false;
         st.gleichstandOffen = true;
-        st.kurz = a.platz.von == 1 ? "Platz 1 geteilt" : "";
+        st.kurz = a.siegerDisqualifiziert ? "Redance offen" : a.platz.von == 1 ? "Platz 1 geteilt" : "";
     }
     return st;
 }
@@ -598,6 +600,70 @@ Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk)
     if (v.flaechen.size() == 1)
         t.flaecheId = v.flaechen.front().id;
     return t;
+}
+
+void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w)
+{
+    const auto passe = [](std::string &feld, const std::vector<std::string> &liste) {
+        if (std::find(liste.begin(), liste.end(), feld) == liste.end())
+            feld = liste.empty() ? std::string() : liste.front();
+    };
+    std::vector<std::string> formen, arten;
+    for (const auto &x : w.turnierformen)
+        formen.push_back(x.kuerzel);
+    for (const auto &x : w.turnierarten)
+        arten.push_back(x.name);
+    passe(t.turnierform, formen);
+    passe(t.startgruppe, w.startgruppen);
+    passe(t.startklasse, w.startklassen);
+    passe(t.turnierart, arten);
+    if (w.turnierart(t.turnierart))
+        belegeTaenzeVor(t, w);
+}
+
+std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t)
+{
+    if (!t.runden.empty())
+        return satz("Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.");
+    if (t.ausEsv)
+        return satz("Das Turnier kommt aus der ESV des DTV; der Verband steht fest.");
+    if (t.kombination.gesetzt() || fuehrendesTurnier(v, t))
+        return satz("Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.");
+    return {};
+}
+
+bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)
+{
+    if (taf == (verbandDesTurniers(t) == Verband::TAF))
+        return true;
+    if (!verbandswechselHindernis(v, t).empty())
+        return false;
+    if (taf) {
+        const std::string kennung = fassungDerVeranstaltung(v, Verband::TAF);
+        if (kennung.empty())
+            return false;
+        v.regelwerk.taf = kennung;
+        t.verband = verbandKennung(Verband::TAF);
+        t.rollen.beisitzerIds.clear(); // gibt es dort nicht
+    } else {
+        t.verband.clear();
+    }
+    const Regelwerk &r = regelnDerVeranstaltung(v, taf ? Verband::TAF : Verband::DTV);
+    if (r.wettbewerbsarten.empty())
+        return true; // Fassung nicht geladen: Die Prüfung vor dem Start sagt es
+    if (!r.wettbewerbsart(t.wettbewerbsart))
+        t.wettbewerbsart = r.wettbewerbsarten.front().name;
+    passeAnWettbewerbsart(t, *r.wettbewerbsart(t.wettbewerbsart));
+    return true;
+}
+
+void uebernimmVerband(Veranstaltung &v, Turnier &neu)
+{
+    const bool alleTaf = v.turniere.size() > 1 && std::all_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) {
+        return &t == &neu || verbandDesTurniers(t) == Verband::TAF;
+    });
+    if (alleTaf)
+        wechsleVerband(v, neu, true);
 }
 
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)

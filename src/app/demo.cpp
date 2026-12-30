@@ -127,6 +127,8 @@ void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Ve
                         const std::function<void(const QString &)> &foto, const std::function<void(bool, const QString &)> &pruefe);
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
+void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
+void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
@@ -5803,6 +5805,14 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern
         fensterTest(f);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("hoffnungsrunde")) {
+        hoffnungsrundenTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("taf")) { // Regeldatei über TANZTURNIER_REGELWERKE
+        tafTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("startfolge")) { // nur ein Formationsturnier

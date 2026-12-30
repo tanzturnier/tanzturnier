@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QSet>
 
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
@@ -483,6 +484,12 @@ QJsonObject json(const Runde &r)
                                  {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
         o["schrittvermerke"] = a;
     }
+    if (!r.verwarnungen.empty()) { // TAF H.9 (additiv 2026-12-29)
+        QJsonArray a;
+        for (const auto &x : r.verwarnungen)
+            a.append(QJsonObject{{"startnummer", x.startnummer}, {"grund", QString::fromStdString(x.grund)}});
+        o["verwarnungen"] = a;
+    }
     if (!r.trickvermerke.empty()) { // G I 8.3.1 (additiv 2026-12-27)
         QJsonArray a;
         for (const auto &x : r.trickvermerke)
@@ -560,6 +567,10 @@ QJsonObject json(const Runde &r)
     }
     if (r.feldAus.runde >= 0)
         o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
+    if (!r.direktWeiter.empty()) // Hoffnungsrunde (Format 4)
+        o["direktWeiter"] = json(r.direktWeiter);
+    if (r.siegerWeiter) // Kleines Finale
+        o["siegerWeiter"] = true;
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
     // Vortragswettbewerbe (Formation, additiv 2026-12-24): nur, was gesetzt ist.
@@ -571,6 +582,18 @@ QJsonObject json(const Runde &r)
         o["einzelvortrag"] = true;
     if (r.folgeNachNummer)
         o["folgeNachNummer"] = true;
+    if (r.begegnungen)
+        o["begegnungen"] = true;
+    if (!r.partner.empty()) { // je Tanz [Startnummer, Partner, Gruppe, gewertet]
+        QJsonArray tanz;
+        for (const auto &l : r.partner) {
+            QJsonArray x;
+            for (const Partnerzuteilung &p : l)
+                x.append(QJsonArray{p.startnummer, p.partner, p.gruppe, p.gewertet ? 1 : 0});
+            tanz.append(x);
+        }
+        o["partner"] = tanz;
+    }
     if (!r.gebiete.empty())
         o["gebiete"] = json(r.gebiete);
     if (!r.solotaenze.empty())
@@ -653,6 +676,8 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
     }
+    for (const auto &e : o["verwarnungen"].toArray())
+        r.verwarnungen.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["grund"].toString().toStdString()});
     for (const auto &e : o["trickvermerke"].toArray())
         r.trickvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["aufstellungen"].toArray())
@@ -707,12 +732,23 @@ Runde runde(const QJsonValue &v, int format)
         r.feldAus.runde = f["runde"].toInt(-1);
         r.feldAus.liste = static_cast<Feldliste>(index(kFeldliste, f["liste"].toString(), 0));
     }
+    r.direktWeiter = zahlen(o["direktWeiter"]);
+    r.siegerWeiter = o["siegerWeiter"].toBool();
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
     r.bezeichnung = s(o["bezeichnung"]);
     r.auswertung = s(o["auswertung"]);
     r.einzelvortrag = o["einzelvortrag"].toBool();
     r.folgeNachNummer = o["folgeNachNummer"].toBool();
+    r.begegnungen = o["begegnungen"].toBool();
+    for (const QJsonValue &tanz : o["partner"].toArray()) {
+        std::vector<Partnerzuteilung> l;
+        for (const QJsonValue &x : tanz.toArray()) {
+            const QJsonArray p = x.toArray();
+            l.push_back({p.at(0).toInt(), p.at(1).toInt(), p.at(2).toInt(), p.at(3).toInt() != 0});
+        }
+        r.partner.push_back(std::move(l));
+    }
     r.gebiete = texte(o["gebiete"]);
     r.solotaenze = texte(o["solotaenze"]);
     r.duell = o["duell"].toBool();
@@ -780,6 +816,22 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
             return QSATZ(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
         if (!bekannt(kFeldliste, f["liste"]))
             return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
+    }
+    if (ro.contains(QLatin1String("siegerWeiter")) && (ri < 1 || ro["art"].toString() != QLatin1String("endrunde")))
+        return QSATZ(".siegerWeiter: nur am Kleinen Finale");
+    if (ro.contains(QLatin1String("direktWeiter"))) {
+        // Wer an der Hoffnungsrunde vorbeigeht, tanzt sie nicht; beides zugleich ergäbe doppelte Plätze.
+        const QJsonArray direkt = ro["direktWeiter"].toArray(), feld = ro["startnummern"].toArray();
+        if (ri < 1 || direkt.isEmpty() || ro["art"].toString() == QLatin1String("endrunde"))
+            return QSATZ(".direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer");
+        QSet<int> gesehen;
+        for (const QJsonValue &nr : direkt) {
+            if (!nr.isDouble() || nr.toDouble() != nr.toInt() || nr.toInt() < 1 || gesehen.contains(nr.toInt()))
+                return QSATZ(".direktWeiter: keine oder doppelte Startnummer (%1)").arg(text(nr));
+            if (feld.contains(nr))
+                return QSATZ(".direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst").arg(text(nr));
+            gesehen.insert(nr.toInt());
+        }
     }
     if (ro.contains(QLatin1String("schnappschuss"))) {
         if (!ro["schnappschuss"].isObject())
@@ -1017,6 +1069,7 @@ QJsonObject json(const Turnier &t)
                                           {"zweck", x.zweck == Stichrundenzweck::PlatzEins       ? "PlatzEins"
                                                      : x.zweck == Stichrundenzweck::Qualifikation ? "Qualifikation"
                                                      : x.zweck == Stichrundenzweck::Relegation    ? "Relegation"
+                                                     : x.zweck == Stichrundenzweck::Schnitt       ? "Schnitt"
                                                                                                   : "Meisterschaft"},
                                           {"platzVon", x.platzVon},
                                           {"platzBis", x.platzBis},
@@ -1032,11 +1085,17 @@ QJsonObject json(const Turnier &t)
                          j["wrGruppen"] = gruppen;
                          j["gleichstandGruppe"] = q(x.gleichstandGruppe);
                      }
+                     if (x.siegerDisqualifiziert)
+                         j["siegerDisqualifiziert"] = true;
+                     if (x.wiederholung > 0)
+                         j["wiederholung"] = x.wiederholung;
                      a.append(j);
                  }
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.verband.empty()) // TAF (additiv 2026-12-29); die Datei bekommt dann kFormatTaf
+        o["verband"] = q(t.verband);
     if (!t.relegation.empty()) // Relegation bei der DM JMC (additiv 2026-12-29)
         o["relegation"] = json(t.relegation);
     if (t.losartGewaehlt) // additiv 2026-12-29
@@ -1115,6 +1174,7 @@ Turnier turnier(const QJsonValue &v)
     t.datum = s(o["datum"]);
     t.uhrzeit = s(o["uhrzeit"]);
     t.turnierNummer = s(o["turnierNummer"]);
+    t.verband = s(o["verband"]);       // fehlt bei DTV und WDSF
     t.wdsfNummer = s(o["wdsfNummer"]); // fehlt in alten Dateien: leer
     t.weltranglisteStand = s(o["weltranglisteStand"]); // fehlt in alten Dateien: leer
     const QJsonObject zuordnung = o["wdsfZuordnung"].toObject(); // fehlt in alten Dateien: nichts zugeordnet
@@ -1203,6 +1263,7 @@ Turnier turnier(const QJsonValue &v)
         x.zweck = zweck == "PlatzEins"       ? Stichrundenzweck::PlatzEins
                   : zweck == "Qualifikation" ? Stichrundenzweck::Qualifikation
                   : zweck == "Relegation"    ? Stichrundenzweck::Relegation
+                  : zweck == "Schnitt"       ? Stichrundenzweck::Schnitt
                                              : Stichrundenzweck::Meisterschaft;
         x.platzVon = j["platzVon"].toInt();
         x.platzBis = j["platzBis"].toInt();
@@ -1211,6 +1272,8 @@ Turnier turnier(const QJsonValue &v)
         x.erfassteZettel = zahlen(j["erfassteZettel"]);
         x.angesetzt = s(j["angesetzt"]);
         x.angesetztDurch = s(j["angesetztDurch"]);
+        x.siegerDisqualifiziert = j["siegerDisqualifiziert"].toBool();
+        x.wiederholung = std::max(0, j["wiederholung"].toInt());
         for (const auto &w : j["wrGruppen"].toArray()) { // fehlt in alten Dateien
             const auto g = w.toObject();
             x.wrGruppen.push_back({s(g["name"]), texte(g["gebiete"]), zahlen(g["wertungsrichter"])});
@@ -1398,12 +1461,12 @@ namespace {
 // Kennzeichen, wie gelesen).
 void fassungInsJson(QJsonObject &o, const Veranstaltung &v, Verband verband)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const char *k = wdsf ? "wdsf" : "tso";
-    o[QLatin1String(k)] = q(wdsf ? wdsfFassung(v) : tsoFassung(v));
-    std::string summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
-    std::string inhalt = wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt;
-    bool mitgeliefert = wdsf ? v.regelwerk.wdsfMitgeliefert : v.regelwerk.tsoMitgeliefert;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const char *k = feld.schluessel;
+    o[QLatin1String(k)] = q(fassungDerVeranstaltung(v, verband));
+    std::string summe = v.regelwerk.*feld.pruefsumme;
+    std::string inhalt = v.regelwerk.*feld.inhalt;
+    bool mitgeliefert = v.regelwerk.*feld.mitgeliefert;
     const Regelwerk &r = regelnDerVeranstaltung(v, verband);
     std::string rechengrundlage;
     // Gespeicherter Stand nicht geladen (Altdatei mit unbekannter Summe, die
@@ -1435,8 +1498,8 @@ void fassungInsJson(QJsonObject &o, const Veranstaltung &v, Verband verband)
 QJsonObject regelwerkJson(const Veranstaltung &v)
 {
     QJsonObject o;
-    fassungInsJson(o, v, Verband::DTV);
-    fassungInsJson(o, v, Verband::WDSF);
+    for (const Verband verband : verbaendeDerVeranstaltung(v))
+        fassungInsJson(o, v, verband);
     return o;
 }
 
@@ -1453,13 +1516,13 @@ QJsonObject regelwerkJson(const Veranstaltung &v)
 //   Modell und wird zurückgeschrieben (fassungInsJson).
 void eingebetteteFassung(const QJsonObject &r, Verband verband, Regelwerksfassung &f)
 {
-    const bool wdsf = verband == Verband::WDSF;
-    const QString k = QLatin1String(wdsf ? "wdsf" : "tso");
-    std::string &summe = wdsf ? f.wdsfPruefsumme : f.tsoPruefsumme;
-    std::string &inhalt = wdsf ? f.wdsfInhalt : f.tsoInhalt;
-    bool &mitgeliefert = wdsf ? f.wdsfMitgeliefert : f.tsoMitgeliefert;
-    std::string &fehler = wdsf ? f.wdsfEinbettungFehler : f.tsoEinbettungFehler;
-    std::string &hinweis = wdsf ? f.wdsfEinbettungHinweis : f.tsoEinbettungHinweis;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const QString k = QLatin1String(feld.schluessel);
+    std::string &summe = f.*feld.pruefsumme;
+    std::string &inhalt = f.*feld.inhalt;
+    bool &mitgeliefert = f.*feld.mitgeliefert;
+    std::string &fehler = f.*feld.einbettungFehler;
+    std::string &hinweis = f.*feld.einbettungHinweis;
     mitgeliefert = r[k + QStringLiteral("Mitgeliefert")].toBool(false);
     inhalt.clear();
     fehler.clear();
@@ -1536,6 +1599,40 @@ bool zahlungAusJson(const QJsonObject &o, Zahlung &z)
     return !z.kennung.empty() && z.starterId > 0 && z.betrag != 0;
 }
 
+static QJsonObject startbuchNachJson(const Startbuchstand &b)
+{
+    QJsonObject x{{"turnierart", q(b.turnierart)},
+                  {"startgruppe", q(b.startgruppe)},
+                  {"startklasse", q(b.startklasse)},
+                  {"punkte", b.punkte},
+                  {"platzierungen", b.platzierungen},
+                  {"zielPunkte", b.zielPunkte},
+                  {"zielPlatzierungen", b.zielPlatzierungen},
+                  {"platzierungBis", b.platzierungBis},
+                  {"quelle", q(b.quelle)},
+                  {"stand", q(b.stand)}};
+    if (b.verwarnungSchritt) // additiv 2026-12-26
+        x["verwarnungSchritt"] = true;
+    return x;
+}
+
+static Startbuchstand startbuchAusJson(const QJsonObject &x)
+{
+    Startbuchstand sb;
+    sb.turnierart = jmcStattJmd(s(x["turnierart"]));
+    sb.startgruppe = s(x["startgruppe"]);
+    sb.startklasse = s(x["startklasse"]);
+    sb.punkte = x["punkte"].toInt(-1);
+    sb.platzierungen = x["platzierungen"].toInt(-1);
+    sb.zielPunkte = x["zielPunkte"].toInt(-1);
+    sb.zielPlatzierungen = x["zielPlatzierungen"].toInt(-1);
+    sb.platzierungBis = x["platzierungBis"].toInt();
+    sb.quelle = s(x["quelle"]);
+    sb.stand = s(x["stand"]);
+    sb.verwarnungSchritt = x["verwarnungSchritt"].toBool();
+    return sb;
+}
+
 QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
 {
     QJsonObject o{{"kennung", q(b.kennung)}, {"zeitpunkt", q(b.zeitpunkt)}};
@@ -1560,6 +1657,16 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
     }
     o["starter"] = b.starterId;
     o["eintraege"] = l;
+    if (!b.startbuch.empty()) {
+        QJsonArray buch;
+        for (const Startbuchstand &x : b.startbuch)
+            buch.append(startbuchNachJson(x));
+        o["startbuch"] = buch;
+        QJsonArray vorher;
+        for (const Startbuchstand &x : b.startbuchVorher)
+            vorher.append(startbuchNachJson(x));
+        o["startbuchVorher"] = vorher;
+    }
     return o;
 }
 
@@ -1599,6 +1706,10 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
         }
         b.eintraege.push_back(e);
     }
+    for (const auto &w : o["startbuch"].toArray())
+        b.startbuch.push_back(startbuchAusJson(w.toObject()));
+    for (const auto &w : o["startbuchVorher"].toArray())
+        b.startbuchVorher.push_back(startbuchAusJson(w.toObject()));
     return ok && !b.kennung.empty() && b.starterId > 0 && !b.eintraege.empty();
 }
 
@@ -1635,21 +1746,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["zulassung"] = QStringLiteral("dvet-equality");
         if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
             QJsonArray buch;
-            for (const Startbuchstand &b : st.startbuch) {
-                QJsonObject x{{"turnierart", q(b.turnierart)},
-                                        {"startgruppe", q(b.startgruppe)},
-                                        {"startklasse", q(b.startklasse)},
-                                        {"punkte", b.punkte},
-                                        {"platzierungen", b.platzierungen},
-                                        {"zielPunkte", b.zielPunkte},
-                                        {"zielPlatzierungen", b.zielPlatzierungen},
-                                        {"platzierungBis", b.platzierungBis},
-                                        {"quelle", q(b.quelle)},
-                                        {"stand", q(b.stand)}};
-                if (b.verwarnungSchritt) // additiv 2026-12-26
-                    x["verwarnungSchritt"] = true;
-                buch.append(x);
-            }
+            for (const Startbuchstand &b : st.startbuch)
+                buch.append(startbuchNachJson(b));
             o["startbuch"] = buch;
         }
         if (st.ausEsv) // additiv 2026-12-26
@@ -1774,7 +1872,13 @@ QJsonObject nachJson(const Veranstaltung &v)
     QJsonArray turniere;
     for (const auto &t : v.turniere)
         turniere.append(json(t));
-    QJsonObject o{{"format", kFormatVersion},
+    // Nur mit einer angelegten Hoffnungsrunde die höhere Nummer: alle anderen Dateien liest ein älterer Stand weiter.
+    const bool hoffnung = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.direktWeiter.empty(); });
+    });
+    // Ebenso mit einem TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
+    const bool taf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.verband.empty(); });
+    QJsonObject o{{"format", taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -1863,18 +1967,27 @@ QJsonObject nachJson(const Veranstaltung &v)
 static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
 {
     const int format = o["format"].toInt();
-    if (format > kFormatVersion) {
+    if (format > kFormatHoechstens) {
         // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
         // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
         setzeFehler(fehler, QSATZ("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
                                            "bis Format %2). Bitte mit dem neueren Programm öffnen.")
                                 .arg(format)
-                                .arg(kFormatVersion));
+                                .arg(kFormatHoechstens));
         return false;
     }
     if (format < 1) {
         setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1").arg(format));
         return false;
+    }
+    // Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
+    {
+        const QJsonArray l = o["turniere"].toArray();
+        for (qsizetype i = 0; i < l.size(); ++i)
+            if (const QString verband = l[i].toObject()["verband"].toString(); !verband.isEmpty() && verband != QLatin1String("TAF")) {
+                setzeFehler(fehler, QSATZ("Feld turniere[%1].verband: unbekannter Verband „%2“").arg(i).arg(verband));
+                return false;
+            }
     }
     // Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
     // Kreuze/Skating lesen (Regel-Engine-Entwurf 5.2 Schritt 0). Bekannt:
@@ -1979,20 +2092,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
             st.zulassung = Startzulassung::DvetEquality;
         for (const auto &b : j["startbuch"].toArray()) {
-            const auto x = b.toObject();
-            Startbuchstand sb;
-            sb.turnierart = jmcStattJmd(s(x["turnierart"]));
-            sb.startgruppe = s(x["startgruppe"]);
-            sb.startklasse = s(x["startklasse"]);
-            sb.punkte = x["punkte"].toInt(-1);
-            sb.platzierungen = x["platzierungen"].toInt(-1);
-            sb.zielPunkte = x["zielPunkte"].toInt(-1);
-            sb.zielPlatzierungen = x["zielPlatzierungen"].toInt(-1);
-            sb.platzierungBis = x["platzierungBis"].toInt();
-            sb.quelle = s(x["quelle"]);
-            sb.stand = s(x["stand"]);
-            sb.verwarnungSchritt = x["verwarnungSchritt"].toBool();
-            st.startbuch.push_back(std::move(sb));
+            st.startbuch.push_back(startbuchAusJson(b.toObject()));
         }
         st.ausEsv = j["ausEsv"].toBool();
         if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung
@@ -2139,8 +2239,10 @@ bool ausJson(const QJsonObject &o, Veranstaltung &v, QString *fehler)
         v.regelwerk.wdsf.clear();
     v.regelwerk.tsoPruefsumme = s(r["tsoPruefsumme"]);
     v.regelwerk.wdsfPruefsumme = s(r["wdsfPruefsumme"]);
-    eingebetteteFassung(r, Verband::DTV, v.regelwerk);
-    eingebetteteFassung(r, Verband::WDSF, v.regelwerk);
+    v.regelwerk.taf = s(r["taf"]);
+    v.regelwerk.tafPruefsumme = s(r["tafPruefsumme"]);
+    for (const Verband verband : kVerbaende)
+        eingebetteteFassung(r, verband, v.regelwerk);
     // Frühere Dateien konnten für 2025/26 nur die mitgelieferte Fassung 2027 speichern.
     constexpr auto alteWdsf2027 = "817c6e78a0e8550707dc9051abf7e6fb78dc64a6426a28bd62875571aa60378c";
     const std::string datum = bezugsdatum(v);

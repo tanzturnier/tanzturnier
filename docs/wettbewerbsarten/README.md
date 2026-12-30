@@ -23,6 +23,8 @@ Einzelanalysen in diesem Ordner. Umgesetzt: Equality, Doppelstart und kombiniert
 | WDSF Professional Division – **umgesetzt** | PD Supplementary Rules | wie Paare | Ablauf und Auswertung unverändert | Turnierformen, Altersgruppen | wdsf-weitere-disziplinen.md |
 | WDSF Team Match, Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Smooth – **umgesetzt** | Rules G, K, L, M, N, Zusatzregeln | Notensumme, AJS 3.0 mit einer Gruppe, Skating | AJS-Kern, Abläufe | bis fünf Werte je Wertungsrichter | wdsf-weitere-disziplinen.md |
 | WDSF Breaking, Hip Hop Freestyle, Flamenco Duo und Triple Dance | nur teilweise | Battles mit K.-o., Flamenco mit zwei oder drei Tänzen | – | – | wdsf-weitere-disziplinen.md |
+| TAF Discofox | TAF-Reglement 2027 F.2 | Kreuze und Skating, Slow/Quick je Rundenart, Hoffnungsrunde | Auswertung | Hoffnungsrunde, Verband TAF, Tänze je Phase, Startbuch | taf-discofox.md |
+| TAF übrige Disziplinen | TAF-Reglement 2027 D bis G | meist Kreuze und Skating; Battles im K.-o.-System; Jack & Jill | Unterbau aus TAF Discofox | Schnitt bei eigener Musik, Durchgänge je Runde, Kriterienpunkte, Battles, Jack & Jill | taf-disziplinen.md |
 | Rollstuhltanz (RT-TSO DBS) | **fehlt** | – | – | – | – |
 | New Vogue | **fehlt** (TSO nennt es nur) | – | – | – | – |
 

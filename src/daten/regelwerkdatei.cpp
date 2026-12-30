@@ -362,14 +362,88 @@ void leseNotensumme(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegel
         p.fehl(W + QStringLiteral(".max"), QStringLiteral("kleiner als min"));
 }
 
+// Punkte und Buchstaben (TAF E.1.6) und Einstufung (TAF F.2.8.10): eine WR-Gruppe, Zahlen oder beschriftete Stufen.
+void leseStufenwertung(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
+{
+    const bool buchstaben = ajsBuchstaben(a);
+    if (buchstaben)
+        p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "werte", "buchstabenJeWr", "kommentar"});
+    else
+        p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "werte", "klassenAbProzent", "kommentar"});
+    a.quelle = p.text(o, A, "quelle", false);
+    a.gruppen = {"alle"};
+    a.toleranzen.clear();
+    a.wertungsrichter.clear();
+    a.gruppenGleichGross = false;
+    a.abzug = "keiner";
+    a.immerZweiWerte = true;
+    if (buchstaben && o.contains(QLatin1String("buchstabenJeWr")))
+        a.buchstabenJeWr = p.zahl(o, A, "buchstabenJeWr", 1);
+    const QJsonArray ka = p.liste(o, A, "komponenten");
+    int mitStufen = 0;
+    for (int i = 0; i < ka.size(); ++i) {
+        const QString K = QStringLiteral("%1.komponenten[%2]").arg(A).arg(i);
+        if (!ka[i].isObject()) {
+            p.fehl(K, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject k = ka[i].toObject();
+        p.nurBekannte(k, K, {"kuerzel", "name", "stufen", "hoechstens", "kommentar"});
+        AjsKomponentenregel r;
+        r.kuerzel = p.text(k, K, "kuerzel");
+        r.name = p.text(k, K, "name", false);
+        r.wert = i;
+        if (k.contains(QLatin1String("stufen"))) {
+            const QJsonArray sa = p.liste(k, K, "stufen");
+            for (int j = 0; j < sa.size(); ++j) {
+                const QJsonArray s = sa[j].toArray();
+                if (s.size() != 2 || !s[0].isString() || s[0].toString().isEmpty() || !s[1].isDouble() || s[1].toInt() < 0 || s[1].toInt() != s[1].toDouble())
+                    p.fehl(QStringLiteral("%1.stufen[%2]").arg(K).arg(j), QStringLiteral("[Name, Hundertstel ab 0] erwartet"));
+                else
+                    r.stufen.emplace_back(s[0].toString().toStdString(), s[1].toInt());
+            }
+            mitStufen += !r.stufen.empty();
+        }
+        r.hoechstens = p.zahl(k, K, "hoechstens", 1, 0, false);
+        a.komponenten.push_back(std::move(r));
+    }
+    const QJsonArray ga = o.contains(QLatin1String("klassenAbProzent")) ? p.liste(o, A, "klassenAbProzent") : QJsonArray();
+    for (int i = 0; i < ga.size(); ++i) {
+        const QJsonArray x = ga[i].toArray();
+        const int prozent = x.size() == 2 && x[1].isDouble() ? x[1].toInt(-1) : -1;
+        if (x.size() != 2 || x[0].toString().isEmpty() || prozent < 0 || prozent > 100 || (!a.klassenAbProzent.empty() && prozent >= a.klassenAbProzent.back().second))
+            p.fehl(QStringLiteral("%1.klassenAbProzent[%2]").arg(A).arg(i), QStringLiteral("[Klasse, Prozent] erwartet, beste Klasse zuerst"));
+        else
+            a.klassenAbProzent.emplace_back(x[0].toString().toStdString(), prozent);
+    }
+    const bool mitPunkten = !buchstaben && !a.klassenAbProzent.empty();
+    a.werteJeWrSolo = std::max(1, static_cast<int>(a.komponenten.size()));
+    const bool passt = buchstaben ? mitStufen == 1 && a.komponenten.size() >= 2 && static_cast<int>(a.komponenten.size()) <= kAjsWerteHoechstens
+                      : mitPunkten ? mitStufen == 0 && !a.komponenten.empty() && static_cast<int>(a.komponenten.size()) <= kAjsWerteHoechstens
+                                  : mitStufen == 1 && a.komponenten.size() == 1;
+    if (o.value(QLatin1String("komponenten")).isArray() && !passt)
+        p.fehl(A + QStringLiteral(".komponenten"), buchstaben ? QStringLiteral("eine Komponente mit „stufen“ (die Buchstaben) und ein bis vier mit Punkten erwartet")
+                                                              : QStringLiteral("genau eine Komponente mit „stufen“ (die Klassen) erwartet, mit „klassenAbProzent“ ein bis fünf mit Punkten"));
+    if (!buchstaben && !mitPunkten)
+        return;
+    const QString W = A + QStringLiteral(".werte");
+    const QJsonObject wo = p.objekt(o, A, "werte");
+    p.nurBekannte(wo, W, {"min", "max", "schritt", "kommentar"});
+    a.wertMin = p.zahl(wo, W, "min", 0, 100);
+    a.wertMax = p.zahl(wo, W, "max", 1, 1000);
+    a.schritt = p.zahl(wo, W, "schritt", 1, 100);
+    if (a.wertMax < a.wertMin)
+        p.fehl(W + QStringLiteral(".max"), QStringLiteral("kleiner als min"));
+}
+
 // AJS-Block (eigenständig versioniert, kern/ajsregeln.h). Streng: unbekannte
 // Verfahren, Rundungen, Rückfälle … werden abgelehnt, nie umgedeutet.
 void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 {
     AjsRegeln v;
     v.verfahren = o.value(QLatin1String("verfahren")).toString().toStdString();
-    const bool skating = ajsMitSkating(v), noten = ajsNotensumme(v);
-    if (!skating && !noten)
+    const bool skating = ajsMitSkating(v), noten = ajsNotensumme(v), stufen = ajsBuchstaben(v) || ajsEinstufung(v);
+    if (!skating && !noten && !stufen)
         p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
                              "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
                              "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "wettbewerbsarten", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
@@ -392,6 +466,8 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
         return leseAjsMitSkating(p, o, A, a);
     if (noten)
         return leseNotensumme(p, o, A, a);
+    if (stufen)
+        return leseStufenwertung(p, o, A, a);
     const bool vortrag = o.value(QLatin1String("immerZweiWerte")).toBool(); // bis fünf Werte je Vortrag
     a.quelle = p.text(o, A, "quelle", false);
     a.gruppen = p.texte(o, A, "gruppen");
@@ -955,9 +1031,10 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     const QString R = P + QStringLiteral(".runden");
     const QJsonObject ro = p.objekt(o, P, "runden");
     p.nurBekannte(ro, R, {"tabelle", "wdsfOpen", "wdsfTabelle", "fortsetzung", "teiler", "mindestpaare", "endrundePaare", "endrundeHoechstens",
-                          "generalLook", "zwischenrundenHoechstens", "rundenHoechstens", "gleichstand", "heats", "vierTaenze", "losart", "kommentar"});
+                          "generalLook", "zwischenrundenHoechstens", "rundenHoechstens", "gleichstand", "heats", "vierTaenze", "losart", "mindestpaareTurniertag", "kommentar"});
     Rundenregeln &rr = d.runden;
     rr.mindestpaare = p.zahl(ro, R, "mindestpaare", 1, 2);
+    rr.mindestpaareTurniertag = p.zahl(ro, R, "mindestpaareTurniertag", 1, 2, false);
     rr.endrundePaare = p.zahl(ro, R, "endrundePaare", 1, 6);
     rr.endrundeHoechstens = p.zahl(ro, R, "endrundeHoechstens", 1, 8);
     if (rr.endrundeHoechstens < rr.endrundePaare)
@@ -1188,7 +1265,7 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     const QString Sc = P + QStringLiteral(".schalter");
     const QJsonObject sc = p.objekt(o, P, "schalter");
     p.nurBekannte(sc, Sc, {"geschlageneAusweisen", "eigeneAufstiegsberechnung", "aufstiegstabelle", "wrUnterzahlGenehmigung",
-                           "schrittbegrenzung", "sonderstartVermerk", "redance", "liftVermerkDurchWr", "dqPlatzEndrunde", "nurGefuehrteArten",
+                           "schrittbegrenzung", "sonderstartVermerk", "redance", "liftVermerkDurchWr", "dqPlatzEndrunde", "nurGefuehrteArten", "einzelwertungenVeroeffentlichen",
                            "kommentar"});
     Regelschalter &s = d.schalter;
     s.geschlageneAusweisen = p.janein(sc, Sc, "geschlageneAusweisen");
@@ -1202,8 +1279,10 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     s.nurGefuehrteArten = p.janein(sc, Sc, "nurGefuehrteArten", false, false);
     // "letzter": TSO (Platz der übrigen bleibt, Paar ohne Platz hinten, C 19.1);
     // "letzterDerRunde": WDSF (Paar erhält den letzten Platz der Runde, HB 1.2/1.11);
-    // "aufruecken": WDSF-Lesart HB 1.4 (Paar ohne Platz, alle dahinter rücken auf).
-    s.dqPlatzEndrunde = p.auswahl(sc, Sc, "dqPlatzEndrunde", {"letzter", "letzterDerRunde", "aufruecken"});
+    // "aufruecken": WDSF-Lesart HB 1.4 (Paar ohne Platz, alle dahinter rücken auf);
+    // "letzterBleibtLeer": TAF L.3.5 (wie „aufruecken“, der letzte Platz der Runde bleibt frei).
+    s.dqPlatzEndrunde = p.auswahl(sc, Sc, "dqPlatzEndrunde", {"letzter", "letzterDerRunde", "aufruecken", "letzterBleibtLeer"});
+    s.einzelwertungenVeroeffentlichen = p.janein(sc, Sc, "einzelwertungenVeroeffentlichen", true, false);
 
     const QString N = P + QStringLiteral(".startnummern");
     const QJsonObject no = p.objekt(o, P, "startnummern");
@@ -1242,6 +1321,56 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
 
 void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf &a);
 
+std::shared_ptr<const Startbuchregel> leseStartbuch(Pruefer &p, const QJsonObject &j, const QString &W, const Wettbewerbsart &w)
+{
+    auto r = std::make_shared<Startbuchregel>();
+    const QString S = W + QStringLiteral(".startbuch");
+    const QJsonObject o = p.objekt(j, W, "startbuch");
+    p.nurBekannte(o, S, {"klassenfolge", "ohneStartgruppen", "punkte", "platzierungAbProzent", "aufstieg", "direktaufstieg", "kommentar"});
+    const auto nur = [&](const std::vector<std::string> &l, const std::vector<std::string> &erlaubt, const QString &wo) {
+        for (const auto &x : l)
+            if (std::find(erlaubt.begin(), erlaubt.end(), x) == erlaubt.end())
+                p.fehl(wo, QStringLiteral("„%1“ führt die Art nicht").arg(QString::fromStdString(x)));
+    };
+    std::vector<std::string> formen;
+    for (const Turnierform &f : w.turnierformen)
+        formen.push_back(f.kuerzel);
+    r->klassenfolge = p.texte(o, S, "klassenfolge");
+    nur(r->klassenfolge, w.startklassen, S + QStringLiteral(".klassenfolge"));
+    r->ohneStartgruppen = p.texte(o, S, "ohneStartgruppen", false);
+    nur(r->ohneStartgruppen, w.startgruppen, S + QStringLiteral(".ohneStartgruppen"));
+    r->platzierungAbProzent = p.zahl(o, S, "platzierungAbProzent", 0, 100);
+    const QJsonArray pl = p.liste(o, S, "punkte");
+    for (int i = 0; i < pl.size(); ++i) {
+        const QString P = QStringLiteral("%1.punkte[%2]").arg(S).arg(i);
+        const QJsonObject x = pl[i].toObject();
+        p.nurBekannte(x, P, {"formen", "jeGeschlagenes", "hoechstens", "mindestens", "kommentar"});
+        Startbuchregel::Punkte y;
+        y.formen = p.texte(x, P, "formen");
+        nur(y.formen, formen, P + QStringLiteral(".formen"));
+        y.jeGeschlagenes = p.zahl(x, P, "jeGeschlagenes", 0);
+        y.hoechstens = p.zahl(x, P, "hoechstens", 0, 0, false);
+        y.mindestens = p.zahlen(x, P, "mindestens", false);
+        r->punkte.push_back(std::move(y));
+    }
+    const QJsonArray al = p.liste(o, S, "aufstieg");
+    for (int i = 0; i < al.size(); ++i) {
+        const QString A = QStringLiteral("%1.aufstieg[%2]").arg(S).arg(i);
+        const QJsonObject x = al[i].toObject();
+        p.nurBekannte(x, A, {"platzierungen", "punkte", "kommentar"});
+        r->aufstieg.push_back({p.zahl(x, A, "platzierungen", 0, 0, false), p.zahl(x, A, "punkte", 1)});
+    }
+    if (o.contains(QLatin1String("direktaufstieg"))) {
+        const QString D = S + QStringLiteral(".direktaufstieg");
+        const QJsonObject x = p.objekt(o, S, "direktaufstieg");
+        p.nurBekannte(x, D, {"formen", "bisPlatz", "kommentar"});
+        r->direktaufstiegFormen = p.texte(x, D, "formen");
+        nur(r->direktaufstiegFormen, formen, D + QStringLiteral(".formen"));
+        r->direktaufstiegBisPlatz = p.zahl(x, D, "bisPlatz", 1);
+    }
+    return r;
+}
+
 // `ablauf`: nur Schema 2 – Angaben je Art (teilnehmer, ablauf, …) nach
 // r.ablaeufe.arten; bei Schema 1 nullptr, Felder wie bisher.
 void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, bool schema2 = false)
@@ -1255,9 +1384,9 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         const QJsonObject j = arten[i].toObject();
         if (schema2)
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
-                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "bezeichnungen", "ablauf", "ablaufJeForm",
+                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "partner", "bezeichnungen", "ablauf", "ablaufJeForm",
                                  "wertungsrichter", "trickbegrenzung", "esv", "status", "fundstellen", "regeln", "zusammenlegungen", "zusatzgruppen",
-                                 "fundstellenErsatz", "starterzahlen", "wertungsrichtereinsatz", "kombination"});
+                                 "fundstellenErsatz", "starterzahlen", "wertungsrichtereinsatz", "kombination", "startbuch"});
         else
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
                                  "startklassenJeGruppe", "kommentar"});
@@ -1279,8 +1408,21 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
                 p.fehl(T, QStringLiteral("Objekt erwartet"));
                 continue;
             }
-            p.nurBekannte(a, T, {"name", "taenze", "kommentar"});
-            w.turnierarten.push_back({p.text(a, T, "name"), p.texte(a, T, "taenze")});
+            p.nurBekannte(a, T, {"name", "taenze", "tempo", "kommentar"});
+            w.turnierarten.push_back({p.text(a, T, "name"), p.texte(a, T, "taenze"), {}});
+            const QJsonArray tl = p.liste(a, T, "tempo", false);
+            for (int m = 0; m < tl.size(); ++m) {
+                const QString M = QStringLiteral("%1.tempo[%2]").arg(T).arg(m);
+                const QJsonObject to = tl[m].toObject();
+                p.nurBekannte(to, M, {"tanz", "von", "bis"});
+                const Musiktempo tempo{p.text(to, M, "tanz"), p.zahl(to, M, "von", 1), p.zahl(to, M, "bis", 1)};
+                const auto &taenze = w.turnierarten.back().taenze;
+                if (std::find(taenze.begin(), taenze.end(), tempo.tanz) == taenze.end())
+                    p.fehl(M + QStringLiteral(".tanz"), QStringLiteral("nicht in taenze"));
+                if (tempo.bis < tempo.von)
+                    p.fehl(M, QStringLiteral("bis kleiner als von"));
+                w.turnierarten.back().tempo.push_back(tempo);
+            }
         }
         const auto bekannt = [&p](const QString &pfad, const std::vector<std::string> &l, const std::vector<std::string> &liste,
                                   const QString &name) {
@@ -1469,6 +1611,8 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
                 }
             }
         }
+        if (j.contains(QLatin1String("startbuch")))
+            w.startbuch = leseStartbuch(p, j, W, w);
         w.zusatzgruppen = p.texte(j, W, "zusatzgruppen", false);
         bekannt(W + QStringLiteral(".zusatzgruppen"), w.zusatzgruppen, w.startgruppen, QStringLiteral("startgruppen"));
         const QJsonArray fe = p.liste(j, W, "fundstellenErsatz", false);
@@ -1736,7 +1880,7 @@ void leseKreuzvorgabe(Pruefer &p, const QJsonObject &o, const QString &pfad, Kre
         return;
     const QString K = pfad + QStringLiteral(".kreuzvorgabe");
     const QJsonObject v = p.objekt(o, pfad, "kreuzvorgabe");
-    p.nurBekannte(v, K, {"art", "zaehler", "nenner", "rundung", "hoechstens", "fest", "stufen", "jeForm", "status", "kommentar"});
+    p.nurBekannte(v, K, {"art", "zaehler", "nenner", "rundung", "hoechstens", "fest", "stufen", "haelfteregel", "jeForm", "status", "kommentar"});
     k.offen = statusOffen(p, v, K);
     k.art = k.offen && !v.contains(QLatin1String("art")) ? std::string() : p.auswahl(v, K, "art", {"tabelle", "anteil", "fest", "stufen"});
     if (k.art == "anteil") {
@@ -1779,8 +1923,11 @@ void leseKreuzvorgabe(Pruefer &p, const QJsonObject &o, const QString &pfad, Kre
                 p.fehl(S + QStringLiteral(".bis"), QStringLiteral("muss größer als in der Stufe davor sein"));
             k.stufen.emplace_back(bis, kreuze);
         }
-    } else if (v.contains(QLatin1String("stufen"))) {
-        p.fehl(K + QStringLiteral(".stufen"), QStringLiteral("nur bei art „stufen“"));
+        k.haelfteregel = p.janein(v, K, "haelfteregel", true, false);
+    } else {
+        for (const char *nur : {"stufen", "haelfteregel"})
+            if (v.contains(QLatin1String(nur)))
+                p.fehl(Pruefer::unter(K, QLatin1String(nur)), QStringLiteral("nur bei art „stufen“"));
     }
     const QJsonObject jf = p.objekt(v, K, "jeForm", false);
     for (auto it = jf.begin(); it != jf.end(); ++it) {
@@ -1798,7 +1945,7 @@ constexpr std::initializer_list<const char *> kErfassung = {"kreuze", "plaetze",
 Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
 {
     p.nurBekannte(o, P, {"id", "name", "typ", "wertung", "weitereWertungen", "bekanntgabe", "wiederholbar", "hoechstens", "startfolge", "kreuzvorgabe",
-                         "auswahl", "weiter", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
+                         "auswahl", "weiter", "hoffnungsrunde", "finalaufteilung", "taenze", "taenzeImWechsel", "tanzdauer", "durchgaenge", "plaetze", "ausgeschiedene", "mindestStarter", "hoechstensStarter", "status",
                          "kommentar", "fundstellen"});
     Phase x;
     x.id = p.text(o, P, "id");
@@ -1823,6 +1970,65 @@ Phase lesePhase(Pruefer &p, const QJsonObject &o, const QString &P)
     leseKreuzvorgabe(p, o, P, x.kreuzvorgabe);
     x.auswahl = leseBezugFeld(p, o, P, "auswahl");
     x.weiter = leseUebergaenge(p, o, P, "weiter", false);
+    x.hoffnungsrunde = p.text(o, P, "hoffnungsrunde", false);
+    if (o.contains(QLatin1String("finalaufteilung"))) {
+        const QString F = P + QStringLiteral(".finalaufteilung");
+        const QJsonObject f = p.objekt(o, P, "finalaufteilung");
+        p.nurBekannte(f, F, {"kleinesFinale", "grossesFinale", "grosses", "kommentar", "fundstellen"});
+        x.finalaufteilung.kleinesFinale = p.text(f, F, "kleinesFinale");
+        x.finalaufteilung.grossesFinale = p.text(f, F, "grossesFinale");
+        for (const QJsonValue &w : p.liste(f, F, "grosses")) {
+            const QJsonArray z = w.toArray();
+            const int starter = z.size() == 2 ? z[0].toInt() : 0, grosses = z.size() == 2 ? z[1].toInt() : 0;
+            if (grosses < 2 || grosses > starter - 2 || (!x.finalaufteilung.grosses.empty() && starter <= x.finalaufteilung.grosses.back().first))
+                p.fehl(F + QStringLiteral(".grosses"), QStringLiteral("Paare [Starter, davon im Großen Finale] erwartet, aufsteigend, in jedem Finale mindestens zwei"));
+            x.finalaufteilung.grosses.emplace_back(starter, grosses);
+        }
+        if (x.finalaufteilung.grosses.empty())
+            p.fehl(F + QStringLiteral(".grosses"), QStringLiteral("mindestens ein Eintrag erwartet"));
+    }
+    if (o.contains(QLatin1String("taenze"))) {
+        x.taenzeImWechsel.push_back(p.texte(o, P, "taenze"));
+        if (o.contains(QLatin1String("taenzeImWechsel")))
+            p.fehl(P + QStringLiteral(".taenzeImWechsel"), QStringLiteral("nicht zusammen mit „taenze“"));
+    } else if (o.contains(QLatin1String("taenzeImWechsel"))) {
+        const QJsonArray wechsel = p.liste(o, P, "taenzeImWechsel");
+        for (const QJsonValue &w : wechsel) {
+            std::vector<std::string> folge;
+            for (const QJsonValue &t : w.toArray())
+                folge.push_back(t.toString().toStdString());
+            x.taenzeImWechsel.push_back(std::move(folge));
+        }
+        if (x.taenzeImWechsel.size() < 2)
+            p.fehl(P + QStringLiteral(".taenzeImWechsel"), QStringLiteral("mindestens zwei Tanzfolgen erwartet"));
+        if (!x.wiederholbar)
+            p.fehl(P + QStringLiteral(".taenzeImWechsel"), QStringLiteral("nur bei „wiederholbar“"));
+    }
+    for (const auto &folge : x.taenzeImWechsel)
+        if (folge.empty() || std::any_of(folge.begin(), folge.end(), [&](const std::string &t) { return t.empty() || std::count(folge.begin(), folge.end(), t) > 1; }))
+            p.fehl(P + (o.contains(QLatin1String("taenze")) ? QStringLiteral(".taenze") : QStringLiteral(".taenzeImWechsel")),
+                   QStringLiteral("Liste verschiedener Tänze erwartet"));
+    if (o.contains(QLatin1String("tanzdauer"))) {
+        const QString TD = P + QStringLiteral(".tanzdauer");
+        const QJsonObject td = p.objekt(o, P, "tanzdauer");
+        p.nurBekannte(td, TD, {"von", "bis"});
+        x.tanzdauerVon = p.zahl(td, TD, "von", 0); // 0 = nur eine Höchstdauer
+        x.tanzdauerBis = p.zahl(td, TD, "bis", 10);
+        if (x.tanzdauerBis < x.tanzdauerVon)
+            p.fehl(TD, QStringLiteral("bis kleiner als von"));
+    }
+    const QJsonArray dg = p.liste(o, P, "durchgaenge", false);
+    for (int i = 0; i < dg.size(); ++i) {
+        const QString D = QStringLiteral("%1.durchgaenge[%2]").arg(P).arg(i);
+        if (!dg[i].isObject()) {
+            p.fehl(D, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject d = dg[i].toObject();
+        p.nurBekannte(d, D, {"name", "dauer", "starter", "kann", "taenze"});
+        x.durchgaenge.push_back({p.text(d, D, "name"), p.zahl(d, D, "dauer", 10), p.zahl(d, D, "starter", 1, 0, false),
+                                 p.janein(d, D, "kann", false, false), p.texte(d, D, "taenze", false)});
+    }
     if (o.contains(QLatin1String("plaetze"))) {
         const QString PL = P + QStringLiteral(".plaetze");
         const QJsonObject pl = p.objekt(o, P, "plaetze");
@@ -1962,10 +2168,10 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
             continue;
         }
         const QJsonObject so = st[i].toObject();
-        p.nurBekannte(so, S, {"zweck", "turnierform", "startgruppen", "plaetze", "berechtigt", "baustein", "durch", "status", "kommentar", "fundstellen"});
+        p.nurBekannte(so, S, {"zweck", "turnierform", "startgruppen", "plaetze", "wiederholen", "berechtigt", "baustein", "durch", "status", "kommentar", "fundstellen"});
         Stichrundenregel r;
         if (so.contains(QLatin1String("zweck")))
-            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft", "qualifikation", "relegation"});
+            r.zweck = p.auswahl(so, S, "zweck", {"platzEins", "meisterschaft", "qualifikation", "relegation", "siegerDisqualifiziert", "schnitt"});
         r.turnierformen = p.texte(so, S, "turnierform", false);
         r.startgruppen = p.texte(so, S, "startgruppen", false);
         if (so.contains(QLatin1String("plaetze"))) {
@@ -1977,6 +2183,9 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
         }
         if (r.zweck.empty() && !so.contains(QLatin1String("plaetze")))
             p.fehl(S, QStringLiteral("„zweck“ oder „plaetze“ erwartet"));
+        r.wiederholen = so.contains(QLatin1String("wiederholen")) && p.janein(so, S, "wiederholen");
+        if (r.wiederholen && r.zweck != "platzEins")
+            p.fehl(S + QStringLiteral(".wiederholen"), QStringLiteral("nur beim Zweck „platzEins“"));
         const QJsonArray be = p.liste(so, S, "berechtigt", false);
         for (int k = 0; k < be.size(); ++k)
             if (be[k].isDouble() && be[k].toInt() >= 1)
@@ -2059,7 +2268,7 @@ Ablaufdefinition leseAblauf(Pruefer &p, const QJsonObject &o, const QString &A, 
 Wertungsschema leseWertung(Pruefer &p, const QJsonObject &o, const QString &W, const std::string &name)
 {
     p.nurBekannte(o, W, {"erfassung", "einheit", "jeBegegnung", "auswertung", "aggregation", "rang", "bekanntgabe", "sonderfaelle",
-                         "wrGruppen", "gebiete", "gleichstand", "ajs", "status", "kommentar", "fundstellen"});
+                         "wrGruppen", "gebiete", "kriterien", "gleichstand", "ajs", "status", "kommentar", "fundstellen"});
     Wertungsschema w;
     w.name = name;
     w.offen = statusOffen(p, o, W);
@@ -2132,6 +2341,15 @@ Wertungsschema leseWertung(Pruefer &p, const QJsonObject &o, const QString &W, c
     w.gebiete = p.texte(o, W, "gebiete", false);
     if (!w.gebiete.empty() && w.wrGruppen)
         p.fehl(W + QStringLiteral(".gebiete"), QStringLiteral("mit wrGruppen stehen die Gebiete je Gruppe dort"));
+    const QJsonArray kr = p.liste(o, W, "kriterien", false);
+    for (int i = 0; i < kr.size(); ++i) {
+        const QString K = QStringLiteral("%1.kriterien[%2]").arg(W).arg(i);
+        const QJsonObject k = kr[i].toObject();
+        p.nurBekannte(k, K, {"name", "hoechstwert", "kommentar"});
+        w.kriterien.push_back({p.text(k, K, "name"), p.zahl(k, K, "hoechstwert", 1)});
+    }
+    if (!w.kriterien.empty() && w.erfassung != "plaetze")
+        p.fehl(W + QStringLiteral(".kriterien"), QStringLiteral("nur bei Erfassung „plaetze“"));
     const QJsonArray gl = p.liste(o, W, "gleichstand", false);
     for (int i = 0; i < gl.size(); ++i)
         if (auto b = leseBezug(p, gl[i], QStringLiteral("%1.gleichstand[%2]").arg(W).arg(i)))
@@ -2244,6 +2462,7 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
         a.bezeichnungStarterEnglisch = p.text(b, B, "starterEnglisch", false);
         a.bezeichnungStarterMehrzahlEnglisch = p.text(b, B, "starterMehrzahlEnglisch", false);
     }
+    a.partner = p.text(j, W, "partner", false);
     a.ablauf = p.text(j, W, "ablauf", false);
     const QJsonObject jf = p.objekt(j, W, "ablaufJeForm", false);
     for (auto it = jf.begin(); it != jf.end(); ++it) {
@@ -2418,6 +2637,7 @@ bool leseAjsRegeln(const QJsonObject &o, AjsRegeln &a, QStringList *fehler, cons
 
 static QJsonObject ajsMitSkatingJson(const AjsRegeln &a);
 static QJsonObject notensummeJson(const AjsRegeln &a);
+static QJsonObject stufenwertungJson(const AjsRegeln &a);
 
 QJsonObject ajsRegelnJson(const AjsRegeln &a)
 {
@@ -2425,6 +2645,8 @@ QJsonObject ajsRegelnJson(const AjsRegeln &a)
         return ajsMitSkatingJson(a);
     if (ajsNotensumme(a))
         return notensummeJson(a);
+    if (ajsBuchstaben(a) || ajsEinstufung(a))
+        return stufenwertungJson(a);
     auto texte = [](const std::vector<std::string> &l) {
         QJsonArray r;
         for (const auto &s : l)
@@ -2500,6 +2722,36 @@ static QJsonObject notensummeJson(const AjsRegeln &a)
                   {"verfahren", QString::fromStdString(a.verfahren)},
                   {"komponenten", komp},
                   {"werte", QJsonObject{{"min", a.wertMin}, {"max", a.wertMax}, {"schritt", a.schritt}}}};
+    if (!a.quelle.empty())
+        o["quelle"] = QString::fromStdString(a.quelle);
+    return o;
+}
+
+static QJsonObject stufenwertungJson(const AjsRegeln &a)
+{
+    QJsonArray komp;
+    for (const auto &k : a.komponenten) {
+        QJsonObject x{{"kuerzel", QString::fromStdString(k.kuerzel)}, {"name", QString::fromStdString(k.name)}};
+        QJsonArray stufen;
+        for (const auto &[name, wert] : k.stufen)
+            stufen.append(QJsonArray{QString::fromStdString(name), wert});
+        if (!stufen.isEmpty())
+            x["stufen"] = stufen;
+        if (k.hoechstens > 0)
+            x["hoechstens"] = k.hoechstens;
+        komp.append(x);
+    }
+    QJsonObject o{{"fassung", QString::fromStdString(a.fassung)}, {"verfahren", QString::fromStdString(a.verfahren)}, {"komponenten", komp}};
+    QJsonArray klassen;
+    for (const auto &[name, prozent] : a.klassenAbProzent)
+        klassen.append(QJsonArray{QString::fromStdString(name), prozent});
+    if (!klassen.isEmpty())
+        o["klassenAbProzent"] = klassen;
+    if (ajsBuchstaben(a) || !klassen.isEmpty()) {
+        o["werte"] = QJsonObject{{"min", a.wertMin}, {"max", a.wertMax}, {"schritt", a.schritt}};
+        if (a.buchstabenJeWr > 0)
+            o["buchstabenJeWr"] = a.buchstabenJeWr;
+    }
     if (!a.quelle.empty())
         o["quelle"] = QString::fromStdString(a.quelle);
     return o;
@@ -2672,7 +2924,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
     else
         p.nurBekannte(o, QString(), {"schema", "verband", "fassung", "anzeigename", "gueltigAb", "gueltigBis", "quelle", "basiertAuf",
                                      "bezeichnung", "stand", "hinweis", "revision", "regeln", "wettbewerbsarten", "kommentar"});
-    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF"});
+    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF", "TAF"});
     n.fassung = p.text(o, QString(), "fassung");
     static const QRegularExpression kennung(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
     if (o.value(QLatin1String("fassung")).isString() && !kennung.match(QString::fromStdString(n.fassung)).hasMatch())

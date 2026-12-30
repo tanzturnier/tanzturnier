@@ -2570,7 +2570,7 @@ void VideoSteuerung::fuelleTurniervorlage()
     m_turniervorlage->setCurrentIndex(std::max(0, m_turniervorlage->findData(t ? QString::fromStdString(t->videovorlage) : QString())));
     m_turniervorlage->setEnabled(t && speichereTurniervorlage);
     const QString vorschlag = t ? vorgeschlagenerVideosatz(*t) : QString();
-    m_vorschlag->setVisible(t && speichereTurniervorlage && geltendeVorlage() != vorschlag);
+    m_vorschlag->setVisible(t && speichereTurniervorlage && !vorschlag.isEmpty() && geltendeVorlage() != vorschlag);
     m_vorschlag->setProperty("kennung", vorschlag);
     for (const Videosatz &s : videosaetze())
         if (s.kennung == vorschlag)

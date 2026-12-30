@@ -144,7 +144,7 @@ private:
     HtmlExportErgebnis m_ergebnis;
     QLineEdit *m_ordner, *m_titel, *m_untertitel, *m_farbe;
     QComboBox *m_umfang, *m_auswahl, *m_farbschema, *m_sprache;
-    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_suchmaschinen, *m_paarlisten;
+    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_gegenRegel, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_suchmaschinen, *m_paarlisten;
     QCheckBox *m_formatHtml, *m_formatText, *m_live;
     QLabel *m_liveStand;
     std::array<std::array<QCheckBox *, 3>, 5> m_phasen{};

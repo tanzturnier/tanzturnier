@@ -19,7 +19,7 @@ add_library(kern STATIC
     auslosung.cpp
     qualifikation.cpp gesamtergebnis.cpp sonderfaelle.cpp aufstieg.cpp abschluss.cpp
     annahmen.h ajsregeln.h ajs.h ajs.cpp ajs24.h ajs24.cpp ajsskating.h ajsskating.cpp abweichungshilfen.h ajsabweichung.h ajsabweichung.cpp platzabweichung.h platzabweichung.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp nachtrag.h nachtrag.cpp checkin.h checkin.cpp sha256.h sha256.cpp
-    startbuch.h startbuch.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
+    startbuch.h startbuch.cpp startbuchpunkte.h startbuchpunkte.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
     beschluss.h beschluss.cpp
     aufstellung.h aufstellung.cpp
     trickbegrenzung.h trickbegrenzung.cpp
@@ -39,6 +39,7 @@ add_library(kern STATIC
     ablaufdefinition.h ablaufdefinition.cpp
     engine.h engine.cpp
     formation.h formation.cpp
+    partnerlosung.h partnerlosung.cpp
     ligatabelle.h ligatabelle.cpp
     solofinale.h solofinale.cpp
     punktzettel.h punktzettel.cpp

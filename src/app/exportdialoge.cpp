@@ -115,7 +115,7 @@ bool esvVersandlizenzFehlt(const Veranstaltung &v)
     QHash<QDate, bool> frei; // meist ein bis drei Tage: jeden nur einmal prüfen
     for (const Turnier &t : v.turniere) {
         // Ältere Dateien führen bei WDSF-Turnieren die Nummer der WDSF in diesem Feld.
-        if (t.ablauf.esvErstellt || verbandDesTurniers(t) == Verband::WDSF || qs(t.turnierNummer).trimmed().toInt() <= 0)
+        if (t.ablauf.esvErstellt || verbandDesTurniers(t) != Verband::DTV || qs(t.turnierNummer).trimmed().toInt() <= 0)
             continue;
         const QDate tag = lizenztag(v, t);
         if (!frei.contains(tag))
@@ -222,6 +222,8 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     il->addWidget(bauePhasen(inhalt)); // zuerst erzeugt: Tabulatorfolge wie auf dem Bildschirm
     m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
     m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
+    m_gegenRegel = new QCheckBox(tr("auch bei Turnieren, deren Regelwerk das nicht vorsieht (TAF)"), inhalt);
+    m_gegenRegel->setToolTip(tr("Nach dem TAF-Reglement F.2.7 werden Wertungen nicht veröffentlicht."));
     m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
     m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
     m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
@@ -230,7 +232,7 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
                                    "Bitte nicht enthalten; die Seiten verlinken sie nicht."));
     m_paarlisten = new QCheckBox(tr("Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“"), inhalt);
     m_paarlisten->setToolTip(tr("Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden."));
-    for (QCheckBox *c : {m_suchmaschinen, m_wertungen, m_vereine, m_paarlisten, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
+    for (QCheckBox *c : {m_suchmaschinen, m_wertungen, m_gegenRegel, m_vereine, m_paarlisten, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
         il->addWidget(c);
     l->addWidget(inhalt);
 
@@ -305,6 +307,11 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     };
     wertungstabelleSperren(m_wertungen->isChecked());
     connect(m_wertungen, &QCheckBox::toggled, this, wertungstabelleSperren);
+    m_gegenRegel->setVisible(std::any_of(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) {
+        return !regelnDesTurniers(m_v, t).regeln.schalter.einzelwertungenVeroeffentlichen;
+    }));
+    m_gegenRegel->setEnabled(m_wertungen->isChecked());
+    connect(m_wertungen, &QCheckBox::toggled, m_gegenRegel, &QCheckBox::setEnabled);
     zeigeLiveStand();
     // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
     // automatischen Export dieser Veranstaltung.
@@ -556,6 +563,7 @@ HtmlExportOptionen HtmlExportDialog::optionen() const
     o.ergebnisErstNachAbschluss = m_ende->currentData().toBool();
     o.suchmaschinen = m_suchmaschinen->isChecked();
     o.paarlisten = m_paarlisten->isChecked();
+    o.wertungenAuchGegenRegel = m_gegenRegel->isChecked();
     o.vereine = m_vereine->isChecked();
     o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
     if (o.umfang == HtmlUmfang::Tag)
@@ -629,6 +637,7 @@ void HtmlExportDialog::ladeEinstellungen()
         setze(m_sprache, static_cast<int>(o.sprache));
         m_farbe->setText(o.farbe);
         m_wertungen->setChecked(o.wertungenJeWertungsrichter);
+        m_gegenRegel->setChecked(o.wertungenAuchGegenRegel);
         m_vereine->setChecked(o.vereine);
         setzePhasen(o.phasen, o.ergebnisErstNachAbschluss);
         m_suchmaschinen->setChecked(o.suchmaschinen);
@@ -1338,6 +1347,11 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
         Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
                                  QObject::tr("Bitte zuerst links ein Turnier auswählen."));
+        return false;
+    }
+    if (verbandDesTurniers(v.turniere[static_cast<size_t>(turnierIndex)]) == Verband::TAF) {
+        Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
+                                 QObject::tr("TAF-Turniere laufen nicht über die ESV des DTV. Ergebnisse meldet der Ausrichter im Portal des TAF."));
         return false;
     }
     if (istBreitensportwettbewerb(v.turniere[static_cast<size_t>(turnierIndex)])) {

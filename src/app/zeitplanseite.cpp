@@ -1964,9 +1964,11 @@ PositionDialog::PositionDialog(const Veranstaltung &v, const Zeitplanposition &p
             auto *kasten = new QWidget(this);
             auto *g = new QGridLayout(kasten);
             g->setContentsMargins(0, 0, 0, 0);
+            m_rundentaenze = r->taenze;
             for (size_t i = 0; i < t->taenze.size(); ++i) {
                 auto *c = new QCheckBox(anzeigeTanz(t->taenze[i]), kasten);
-                c->setChecked(p.taenze.empty() || std::find(p.taenze.begin(), p.taenze.end(), t->taenze[i]) != p.taenze.end());
+                const auto &gewaehlt = p.taenze.empty() ? r->taenze : p.taenze; // ohne Angabe: was die Runde nach dem Regelwerk tanzt
+                c->setChecked(std::find(gewaehlt.begin(), gewaehlt.end(), t->taenze[i]) != gewaehlt.end());
                 c->setProperty("tanz", qs(t->taenze[i])); // gespeicherter Name, unabhängig von der Anzeigesprache
                 g->addWidget(c, static_cast<int>(i) / 3, static_cast<int>(i) % 3);
                 m_taenze << c;
@@ -2029,12 +2031,15 @@ Zeitplanposition PositionDialog::ergebnis() const
     if (m_paare)
         p.paareJeGruppe = m_paare->value();
     if (!m_taenze.isEmpty()) {
-        p.taenze.clear();
-        for (const QCheckBox *c : m_taenze)
+        std::vector<std::string> gewaehlt;
+        bool wieRunde = true;
+        for (const QCheckBox *c : m_taenze) {
+            const std::string tanz = c->property("tanz").toString().toStdString();
             if (c->isChecked())
-                p.taenze.push_back(c->property("tanz").toString().toStdString());
-        if (static_cast<qsizetype>(p.taenze.size()) == m_taenze.size())
-            p.taenze.clear(); // alle = wie Turnier
+                gewaehlt.push_back(tanz);
+            wieRunde = wieRunde && c->isChecked() == (std::find(m_rundentaenze.begin(), m_rundentaenze.end(), tanz) != m_rundentaenze.end());
+        }
+        p.taenze = wieRunde ? std::vector<std::string>{} : gewaehlt; // leer: wie Regelwerk und Turnier
     }
     // Sekunden einer nicht geänderten Dauer behalten (aufgeteilte Runden).
     if (m_dauer->value() != (m_p.dauer > 0 ? (m_p.dauer + 59) / 60 : 0))

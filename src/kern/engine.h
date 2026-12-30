@@ -208,7 +208,10 @@ struct Starterbezeichnung {
     // Nur „Paare/Paaren“ ersetzen: für fertige Sätze des Kerns, in denen die
     // Einzahl mit Artikel stehen kann („das Paar“).
     bool nurMehrzahl = false;
-    bool standard() const { return einzahl == "Paar" && mehrzahl == "Paare" && fundstellenErsatz.empty(); }
+    // Turnier des TAF: feste Sätze verlieren die Fundstellen der TSO, „Turnierleiter“ heißt „Supervisor“.
+    bool taf = false;
+    bool eigeneWoerter() const { return einzahl != "Paar" || mehrzahl != "Paare" || !fundstellenErsatz.empty(); }
+    bool standard() const { return !eigeneWoerter() && !taf; }
 };
 // Aus der Regeldatei; Formationen heißen auch dann so, wenn die Fassung sie nicht kennt.
 Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln);
@@ -221,6 +224,9 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
 // „ein Formation“); Texte mit Artikel brauchen eigene Fassungen.
 // Zuvor treten die Fundstellen der Art an die Stelle der festen (fundstellenErsatz).
 std::string mitStarterbezeichnung(const std::string &text, const Starterbezeichnung &b, bool englisch);
+// Satz ohne Fundstellen der TSO und mit „Supervisor“ (Starterbezeichnung::taf). Klammern
+// mit einem Platzhalter (%1) bleiben stehen, sonst passten die Werte nicht mehr.
+std::string ohneTso(const std::string &text);
 std::string mitFundstellen(const std::string &text, const std::vector<std::pair<std::string, std::string>> &ersatz);
 
 // Phase der Runde im Ablauf: Runde::phase, sonst die Ableitung (phaseDerRunde).
@@ -276,6 +282,15 @@ void setzePhase(Runde &r, const Schrittziel &z, int ausRunde);
 // Gleichstand. Beim impliziten Ablauf unverändert leer. Nach setzePhase aufrufen.
 // `wertung`: Name einer zulässigen Wertung der Phase, leer = Vorgabe.
 void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, const std::string &wertung = {});
+// Tänze einer Phase („taenze“, „taenzeImWechsel“) bei ihrer `wiederholung`-ten Runde (ab 0), beschränkt auf die
+// Tänze des Turniers. Leer = alle Tänze des Turniers, wie Runde::taenze.
+std::vector<std::string> taenzeDerPhase(const Turnier &t, const Phase &p, int wiederholung);
+// Dasselbe für die Runde mit dem Index `ri` (auch noch nicht angelegt) in der Phase `phase`.
+std::vector<std::string> taenzeImAblauf(const Turnier &t, int ri, const std::string &phase, const Regelwerk &regeln);
+// Kriterien („kriterien“ des Wertungsschemas) der Endrunde bzw. der Phase einer Runde; leer = keine.
+std::vector<Wertungskriterium> wertungskriterien(const Turnier &t, const Runde &r, const Regelwerk &regeln);
+// Musik einer Runde: „Slow 80–110, Quick 110–136 Schläge/min, je 1:30“; leer ohne Angaben in der Regeldatei.
+std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regeln);
 // Mindestzahl der Starter einer Phase (mindestStarter, ohne Angabe 2).
 int mindestStarter(const Phase &p);
 // Hält den Bausteinschnappschuss der fertig angelegten Runde `ri` fest

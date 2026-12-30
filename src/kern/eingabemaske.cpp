@@ -189,6 +189,8 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
 
 bool offeneWertungErlaubt(const Turnier &t, const Regelwerk &regeln)
 {
+    if (verbandDesTurniers(t) == Verband::TAF) // offen oder geschlossen (H.8); „DM“ und „DC“ meinen dort anderes
+        return true;
     // Eigener Ablauf (Formation G I 17.2, JMC I 19.2): Das Wertungsschema sagt, ob offen gewertet wird, auch bei
     // der DM. F I 6.7.5 gilt nur für die Paarwettbewerbe.
     if (!regeln.fehlt)

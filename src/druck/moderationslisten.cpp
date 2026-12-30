@@ -77,6 +77,10 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
                                       "noch nicht fest.").arg(std::max(1, s.platzVon));
             return e;
         }
+    if (stichrundeUmPlatzEins(t, regeln).siegerDisqualifiziert) {
+        e.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
+        return e;
+    }
     for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regeln).zeilen) {
         if (z.letzteRunde != e.runde)
             continue;

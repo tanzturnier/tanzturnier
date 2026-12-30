@@ -6,6 +6,7 @@
 // alle dasselbe Ergebnis zeigen.
 #pragma once
 
+#include "kern/regelfassung.h"
 #include "kern/regelwerk.h"
 
 #include "kern/abschluss.h"
@@ -218,7 +219,7 @@ bool turnierHatBegonnen(const Turnier &t);
 // D 2.2: Turnierleiter und Beisitzer dürfen während des Turniers einer
 // Startklasse nicht ausgewechselt werden. Fehler, wenn sich nach Beginn
 // (`begonnen`) Turnierleiter oder Beisitzer gegenüber `vorher` ändern.
-std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Rollen &nachher, bool begonnen);
+std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Rollen &nachher, bool begonnen, Verband verband = Verband::DTV);
 
 // Vom DTV vergebene Turniere (C 5.1: DM, DC, RLT – Bundesliga und JMC sind
 // keine Einzelturnierformen des Programms).

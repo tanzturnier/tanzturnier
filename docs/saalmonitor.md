@@ -121,7 +121,10 @@ Rolle. Die Regeln je Turnier gelten genauso; zusätzlich gibt es die
   feststeht, also die Folgerunde angelegt ist. Gezeigt werden die
   Startnummern dieser angelegten Runde, nicht der rechnerische Vorschlag. Ist
   ein Schnitt gesetzt, die Folgerunde aber nicht angelegt (Korrekturfall),
-  erscheint nichts. Nie für eine Endrunde, nie für Hoffnungsrunden. Sobald die
+  erscheint nichts. Nie für eine Endrunde. Folgt eine im Ablauf angelegte
+  Hoffnungsrunde, zeigt die Tafel die direkt Qualifizierten und danach, wer sie
+  tanzt; ausgeschieden ist dann noch niemand. Bei einer nur aus Importdaten
+  erkannten Hoffnungsrunde erscheint wie bisher nichts. Sobald die
   Folgerunde in der Wertung ist, verschwinden die Qualifizierten.
 - **Das Ergebnis** erscheint nur, wenn der Ablaufzustand „abgeschlossen“ ist
   und die letzte Runde eine vollständig und fehlerfrei auswertbare Endrunde

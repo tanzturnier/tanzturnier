@@ -376,6 +376,81 @@ private slots:
         QCOMPARE(turnierAenderungen, 1);
     }
 
+    // Hoffnungsrunde vom Arbeitsplatz: Alle Rechner kennen die direkt Qualifizierten, die Datei bekommt Format 4.
+    void hoffnungsrundeKommtUeberallAn()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-hoffnung")));
+        QVERIFY(a1.sperre(1));
+        Runde vor, hoffnung;
+        vor.art = Rundenart::Vorrunde;
+        vor.startnummern = {101, 102, 103, 104, 105, 106};
+        vor.schnitt = 2;
+        hoffnung.art = Rundenart::Zwischenrunde;
+        hoffnung.startnummern = {103, 104, 105, 106};
+        hoffnung.zuQualifizieren = 2;
+        hoffnung.direktWeiter = {101, 102};
+        a1.turnier(1)->runden = {vor, hoffnung};
+        a1.b->turnierBearbeitet(1);
+        for (Platz *p : {&hr, &a2}) {
+            QTRY_VERIFY_WITH_TIMEOUT(p->turnier(1)->runden.size() == 2, 5000);
+            QCOMPARE(p->turnier(1)->runden[1].direktWeiter, (std::vector<int>{101, 102}));
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        QFile datei(hr.datei);
+        QVERIFY(datei.open(QIODevice::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(datei.readAll()).object().value(QStringLiteral("format")).toInt(), kFormatHoffnungsrunde);
+        // Zurückgenommen: wieder das bisherige Format.
+        a1.turnier(1)->runden.pop_back();
+        a1.b->turnierBearbeitet(1);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.turnier(1)->runden.size() == 1 && a2.turnier(1)->runden.size() == 1, 5000);
+        Veranstaltung geladen;
+        QVERIFY(lade(hr.datei, geladen));
+        QVERIFY(geladen.turniere.front().runden.front().direktWeiter.empty());
+    }
+
+    // TAF-Turnier am Arbeitsplatz: Verband und Hoffnungsrunde kommen heil zurück, auch in einer gesicherten Eingabe;
+    // ein Turnier des DTV daneben bleibt eines.
+    void tafTurnierMitHoffnungsrundeAmArbeitsplatz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-taf");
+        v.turniere[0].verband = "TAF";
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QCOMPARE(a1.turnier(1)->verband, std::string("TAF"));
+        QVERIFY(a1.sperre(1));
+        Runde vor, hoffnung;
+        vor.art = Rundenart::Vorrunde;
+        vor.startnummern = {101, 102, 103, 104, 105, 106};
+        vor.schnitt = 2;
+        hoffnung.art = Rundenart::Zwischenrunde;
+        hoffnung.phase = "hoffnungsrunde";
+        hoffnung.startnummern = {103, 104, 105, 106};
+        hoffnung.zuQualifizieren = 2;
+        hoffnung.direktWeiter = {101, 102};
+        a1.turnier(1)->runden = {vor, hoffnung};
+        a1.b->turnierBearbeitet(1);
+        for (Platz *p : {&hr, &a2}) {
+            QTRY_VERIFY_WITH_TIMEOUT(p->turnier(1)->runden.size() == 2, 5000);
+            QCOMPARE(turnierNachJson(*p->turnier(1)), turnierNachJson(*a1.turnier(1)));
+            QCOMPARE(p->turnier(1)->verband, std::string("TAF"));
+            QVERIFY(p->turnier(2)->verband.empty());
+        }
+        Veranstaltung geladen;
+        QTRY_VERIFY_WITH_TIMEOUT(lade(hr.datei, geladen) && nachJson(geladen)["format"].toInt() == kFormatTaf, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        // Abgelehnte Eingabe: Der gesicherte Stand trägt beide Felder.
+        QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+        const QJsonObject huelle{{QStringLiteral("t"), turnierNachJson(*a1.turnier(1))}};
+        a1.b->knoten()->auftrag(QStringLiteral("turnier:1"), qCompress(QJsonDocument(huelle).toJson()), 0);
+        QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);
+        const QJsonObject stand = leseGesicherteEingabe(abgelehnt[0][2].toString()).stand;
+        QCOMPARE(stand["verband"].toString(), QStringLiteral("TAF"));
+        QCOMPARE(stand["runden"].toArray()[1].toObject()["direktWeiter"].toArray().size(), 2);
+    }
+
     void veralteteAenderungWirdAbgelehnt()
     {
         Feld f;

@@ -3,11 +3,13 @@
 #include "anzeigenamen.h"
 
 #include "sprache.h"
+#include "kern/partnerlosung.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/qsatz.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "druckoptionen.h"
@@ -73,12 +75,18 @@ bool Druckauswahl::vorgesehen(Liste liste) const
                      || liste == Liste::AjsAbweichungen;
     const bool stich = liste == Liste::StichrundenZettel || liste == Liste::Stichrundenwertung;
     const bool platz = liste == Liste::Platzabweichungen || liste == Liste::Wertungstabelle || liste == Liste::WertungstabelleSkating;
-    if ((!ajs && !stich && !platz) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
+    const bool startbuch = liste == Liste::Startbuchpunkte;
+    const bool partner = liste == Liste::Partnerliste;
+    if ((!ajs && !stich && !platz && !startbuch && !partner) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
         return true;
     const Turnier &t = m_v->turniere[static_cast<std::size_t>(m_turnier)];
     const Regelwerk &rw = regelnDesTurniers(*m_v, t);
     if (rw.fehlt)
-        return true; // ohne Regelwerk nichts ausschließen
+        return !partner; // ohne Regelwerk nichts ausschließen; Partner lost nur, wer die Regel dazu hat
+    if (partner)
+        return mitPartnerlosung(t, rw);
+    if (startbuch)
+        return startbuchregel(*m_v, t) != nullptr;
     if (ajs) {
         // Absolute Wertung nur, wenn die Regeldatei einen AJS-Block hat (WDSF)
         // oder das Turnier schon eine AJS-Runde hat.

@@ -16,9 +16,16 @@
 
 namespace tz {
 
+// Tempo eines Tanzes in Schlägen je Minute (TAF F.2.5), Angabe für die Musik.
+struct Musiktempo {
+    std::string tanz;
+    int von = 0, bis = 0;
+};
+
 struct Turnierart {
     std::string name; // "Standard", "Latein"
     std::vector<std::string> taenze;
+    std::vector<Musiktempo> tempo; // „tempo“, nur zur Anzeige (additiv 2026-12-29)
 };
 
 // Startklassen, die eine Turnierform zulässt (optional; TSO F III 73.2, 73.5).
@@ -126,6 +133,24 @@ struct Artkombination {
 
 struct Regeldaten;
 
+// Startbuch der Art: Punkte, Platzierung und Aufstieg (TAF-Reglement F.2.8.8, F.2.8.15; kern/startbuchpunkte.h).
+struct Startbuchregel {
+    struct Punkte {
+        std::vector<std::string> formen;  // Kürzel der Turnierformen
+        int jeGeschlagenes = 1;
+        int hoechstens = 0;               // 0 = ohne Grenze
+        std::vector<int> mindestens;      // Mindestpunkte für Platz 1, 2, …
+    };
+    struct Grenze { int platzierungen = 0, punkte = 0; }; // 0 Platzierungen = nur die Punkte zählen
+    std::vector<std::string> klassenfolge;     // aufsteigend
+    std::vector<std::string> ohneStartgruppen; // führen kein Startbuch
+    std::vector<Punkte> punkte;
+    int platzierungAbProzent = 50;             // Finalteilnehmer mit mindestens so vielen Geschlagenen
+    std::vector<Grenze> aufstieg;              // eine davon genügt
+    std::vector<std::string> direktaufstiegFormen;
+    int direktaufstiegBisPlatz = 1;            // ist der Beste schon aufgestiegen, geht er bis hierher über
+};
+
 struct Wettbewerbsart {
     std::string name; // "Einzel"
     std::vector<std::string> startgruppen;
@@ -149,6 +174,7 @@ struct Wettbewerbsart {
     // Eigene Regeln der Art („regeln“ an der Art, optional): vollständiger Satz,
     // beim Laden aus den Regeln der Fassung und den Abweichungen zusammengesetzt.
     std::shared_ptr<const Regeldaten> eigeneRegeln;
+    std::shared_ptr<const Startbuchregel> startbuch; // leer = keine
     // Fundstellen in festen Texten des Programms (F I …) → Fundstelle der Art
     // (F III …), längster Anfang zuerst.
     std::vector<std::pair<std::string, std::string>> fundstellenErsatz;
@@ -359,6 +385,7 @@ struct Rundenregeln {
     std::string fortsetzung;
     std::vector<int> teiler;          // für "teiler", aufsteigend
     int mindestpaare = 2;             // F I 6.5.1.1
+    int mindestpaareTurniertag = 2;   // so viele Anwesende genügen am Turniertag (TAF F.2.8.4: 1; additiv 2026-12-29)
     int endrundePaare = 6;            // F I 6.7.3 (Regelgröße)
     int endrundeHoechstens = 8;       // höchstens so viele Paare in der Endrunde
     bool generalLook = true;          // bis endrundePaare Paare General Look möglich
@@ -459,8 +486,11 @@ struct Regelschalter {
     // Platz eines disqualifizierten Paares (kern/auswertung.h, gesamtergebnisImTurnier):
     // "letzter" (TSO C 19.1: ohne Platz hinten; Endrunde nach kern/annahmen.h),
     // "letzterDerRunde" (WDSF HB 1.2/1.11: letzter Platz der Runde, mit Platz),
-    // "aufruecken" (WDSF HB 1.4: ohne Platz, alle dahinter rücken auf).
+    // "aufruecken" (WDSF HB 1.4: ohne Platz, alle dahinter rücken auf),
+    // "letzterBleibtLeer" (TAF L.3.5: ohne Platz, dahinter rückt auf, der letzte Platz der Runde wird nicht vergeben).
     std::string dqPlatzEndrunde;
+    // Voreinstellung der HTML-Seiten: Kreuze und Plätze je Wertungsrichter zeigen (TAF F.2.7: nein; additiv 2026-12-29).
+    bool einzelwertungenVeroeffentlichen = true;
 };
 
 // Zulassung von Equality-Paaren (DVET) in Einzelturnieren (TSO 2027 Anhang 8,

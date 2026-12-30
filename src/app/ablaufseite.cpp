@@ -12,6 +12,7 @@
 #include "ablaufplanansicht.h"
 #include "aufstellungsdialog.h"
 #include "entscheidungsdialog.h"
+#include "hoffnungsrundedialog.h"
 #include "esvlizenzen.h"
 #include "personalplanseite.h"
 #include "starterbezeichnung.h"
@@ -45,6 +46,8 @@
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
 #include "kern/startbuch.h"
+#include "kern/startbuchpunkte.h"
+#include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stichrunde.h"
@@ -1012,6 +1015,11 @@ QWidget *AblaufSeite::baueRundenermittlung()
     lz->addWidget(m_gruppen);
     lz->addWidget(m_losart);
     lz->addWidget(m_losen);
+    m_partnerLosen = knopf(tr("Partner losen"), los);
+    m_partnerLosen->setObjectName(QStringLiteral("partnerLosen"));
+    m_partnerLosen->setToolTip(tr("Lost die Partner für diese Runde in beiden Turnieren zugleich, Leader und Follower, und bildet daraus die Gruppen"));
+    connect(m_partnerLosen, &QPushButton::clicked, this, [this] { losePartnerDerRunde(); });
+    lz->addWidget(m_partnerLosen);
     // Nur Vortragswettbewerbe: von Hand gezogen, sortiert oder umgekehrt zur vorigen Runde.
     m_folge = knopf(tr("Startfolge festlegen …"), los);
     m_folge->setObjectName(QStringLiteral("startfolgeFestlegen"));
@@ -1351,6 +1359,9 @@ QWidget *AblaufSeite::baueWertung()
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
+    m_verwarnung = m_sonderMenue->addAction(tr("Verwarnung …"));
+    m_verwarnung->setObjectName(QStringLiteral("verwarnung"));
+    connect(m_verwarnung, &QAction::triggered, this, &AblaufSeite::verwarnungDialog);
     m_trick = m_sonderMenue->addAction(tr("Trickbegrenzung …"));
     m_trick->setObjectName(QStringLiteral("trickbegrenzung"));
     m_relegation = m_sonderMenue->addAction(tr("Relegation …"));
@@ -1497,6 +1508,18 @@ QWidget *AblaufSeite::baueWertung()
                               + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
                           tr("Zurücknehmen")))
                     entferneTrickvermerkFuer(turnier()->ablauf.runde, x.startnummer);
+            } else if (const auto w = k - r->trickvermerke.size(); w < r->verwarnungen.size()) {
+                const Verwarnung x = r->verwarnungen[w];
+                if (frage(tr("Vermerk entfernen"),
+                          tr("Die Verwarnung von Nr. %1 wird zurückgenommen.").arg(x.startnummer)
+                              + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?"),
+                          tr("Zurücknehmen"))) {
+                    r->verwarnungen.erase(r->verwarnungen.begin() + static_cast<std::ptrdiff_t>(w));
+                    vermerke(*turnier(), jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung zurückgenommen (%2)", x.startnummer, x.grund));
+                    geaendert();
+                    fuelleWertung();
+                    aktualisiereStatus();
+                }
             }
             return;
         }
@@ -1553,7 +1576,6 @@ QWidget *AblaufSeite::baueQualifikation()
     auto *form = new QFormLayout;
     m_schnittWahl = new QComboBox(w);
     m_begruendung = new QLineEdit(w);
-    m_begruendung->setPlaceholderText(tr("Begründung des Turnierleiters (für den Turnierbericht)"));
     m_schnittInfo = new QLabel(w);
     m_schnittInfo->setObjectName(QStringLiteral("hinweis"));
     m_schnittInfo->setWordWrap(true);
@@ -1564,6 +1586,25 @@ QWidget *AblaufSeite::baueQualifikation()
     l->addWidget(m_quali, 1);
     l->addLayout(form);
     l->addWidget(m_schnittInfo);
+    auto *hoffnung = new QHBoxLayout;
+    m_hoffnung = knopf(tr("Hoffnungsrunde …"), w);
+    m_hoffnungWeg = knopf(tr("Hoffnungsrunde zurücknehmen …"), w);
+    hoffnung->addWidget(m_hoffnung);
+    hoffnung->addWidget(m_hoffnungWeg);
+    m_finale = knopf(tr("Kleines und Großes Finale …"), w);
+    m_finaleWeg = knopf(tr("Kleines Finale zurücknehmen …"), w);
+    m_redance = knopf(tr("Redance am Schnitt …"), w);
+    m_redance->setToolTip(tr("Paare mit gleich vielen Kreuzen am Schnitt noch einmal platzieren lassen, getanzt oder auf dem Papier"));
+    hoffnung->addWidget(m_finale);
+    hoffnung->addWidget(m_finaleWeg);
+    hoffnung->addWidget(m_redance);
+    connect(m_finale, &QPushButton::clicked, this, [this] { legeFinaleFest(); });
+    connect(m_finaleWeg, &QPushButton::clicked, this, &AblaufSeite::nimmFinaleWeg);
+    connect(m_redance, &QPushButton::clicked, this, &AblaufSeite::redance);
+    hoffnung->addStretch();
+    l->addLayout(hoffnung);
+    connect(m_hoffnung, &QPushButton::clicked, this, [this] { legeHoffnungsrundeFest(); });
+    connect(m_hoffnungWeg, &QPushButton::clicked, this, &AblaufSeite::nimmHoffnungsrundeWeg);
     connect(m_schnittWahl, &QComboBox::activated, this,
             [this] { waehleSchnitt(m_schnittWahl->currentData().toInt()); });
     connect(m_begruendung, &QLineEdit::textEdited, this, [this](const QString &s) {
@@ -1632,6 +1673,7 @@ void AblaufSeite::stichrundeEntfernen()
     const QString welche = s.zweck == Stichrundenzweck::PlatzEins       ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
                            : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
                            : s.zweck == Stichrundenzweck::Relegation    ? tr("Platzierungsrunde zur Relegation")
+                           : s.zweck == Stichrundenzweck::Schnitt       ? tr("Redance am Schnitt")
                                                                         : tr("Stichrunde Meisterschaftsqualifikation");
     const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
                                   .arg(welche, nr.join(QStringLiteral(", ")));
@@ -1712,8 +1754,9 @@ void AblaufSeite::stichrunde(bool platzEins)
             nr << QString::number(n);
         std::string durch;
         if (pflicht) {
-            if (!frage(titel, tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?")
-                                  .arg(qs(platzText(a.platz)), nr.join(QStringLiteral(", "))),
+            if (!frage(titel, (a.siegerDisqualifiziert ? tr("Der Sieger ist disqualifiziert. Nach dem Regelwerk tanzen die beiden Nächsten um Platz %1 (Nr. %2). Jetzt ansetzen?")
+                                                       : tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?"))
+                                  .arg(a.siegerDisqualifiziert ? QStringLiteral("1") : qs(platzText(a.platz)), nr.join(QStringLiteral(", "))),
                        tr("Stichrunde ansetzen")))
                 return;
             durch = "Regelwerk";
@@ -1767,6 +1810,15 @@ void AblaufSeite::stichrunde(bool platzEins)
         aktualisiere();
         return;
     }
+    erfasseStichrunde(index, titel);
+}
+
+void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
+{
+    Turnier *t = turnier();
+    if (!t || index < 0 || index >= static_cast<int>(t->stichrunden.size()))
+        return;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const std::string vorher = stichrundenText(*t, t->stichrunden[static_cast<std::size_t>(index)], regeln);
     StichrundenDialog d(*m_k.v, *t, t->stichrunden[static_cast<std::size_t>(index)], regeln, this);
     // Jeder Platz ist sofort gespeichert, auch eine halbe Stichrunde; sie gilt erst als offen, bis alles da ist.
@@ -1810,6 +1862,13 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const int ri = t->ablauf.runde;
     AjsRundenDialog d(*m_k.v, *t, ri, regeln, this, seite);
+    d.setzeRedanceErfassen([&regeln](const Veranstaltung &v, const Turnier &x, Stichrunde &s, QWidget *eltern) {
+        StichrundenDialog sd(v, x, s, regeln, eltern);
+        if (!fuehreAus(sd))
+            return false;
+        s = sd.stichrunde();
+        return true;
+    });
     if (seite == AjsDialogSeite::Erfassung) {
         // Wie gedruckt, alle Tänze eines Wertungsrichters: der erste Zettel, auf dem noch etwas fehlt.
         const int taenze = static_cast<int>(effektiveTaenze(*t, *r).size());
@@ -1849,12 +1908,12 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite, int wertungsrichterId, int tan
                 const AjsEintrag *e = ajsWertung(a, tz, nr, id);
                 if (!e)
                     return satz("leer");
-                int bis = 4;
+                int bis = kAjsWerteHoechstens;
                 while (bis > 1 && ajsWert(e, bis - 1) < 0)
                     --bis;
                 std::string l;
                 for (int i = 0; i < bis; ++i)
-                    l += (i ? " / " : "") + (ajsWert(e, i) < 0 ? satz("leer") : ajsWertText(ajsWert(e, i), a.regeln));
+                    l += (i ? " / " : "") + (ajsWert(e, i) < 0 ? satz("leer") : ajsWertText(ajsWert(e, i), a.regeln, i));
                 return l;
             };
             const auto &taenze = effektiveTaenze(*jetzt, lr);
@@ -2148,6 +2207,8 @@ Ablaufkontext AblaufSeite::kontext() const { return kontextFuer(*m_k.v, turnier(
 Ablaufkontext AblaufSeite::kontextFuer(const Veranstaltung &v, const Turnier *t, const Regelwerk *regelwerk)
 {
     Ablaufkontext k;
+    if (t && verbandDesTurniers(*t) == Verband::TAF)
+        regelwerk = &regelnDerVeranstaltung(v, Verband::TAF); // `regelwerk` ist das des DTV
     if (t && regelwerk)
         if (const Wettbewerbsart *w = regelwerk->wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)) {
             k.wettbewerbsart = w;
@@ -2566,11 +2627,10 @@ void AblaufSeite::aktualisiereSonderfaelle()
     const bool ajs = r && istAjsRunde(*r);
     const bool wertung = s == Ablaufschritt::Wertung && r && !ajs; // bei absoluter Wertung im Dialog der Erfassung
     const bool vorStart = t->runden.empty() && !fuehrendesTurnier(*m_k.v, *t);
-    m_kombiOeffnen->setVisible(s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
+    m_kombiOeffnen->setVisible(verbandDesTurniers(*t) != Verband::TAF && s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
-    m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && verbandDesTurniers(*t) != Verband::WDSF
-                                 && !istBreitensportwettbewerb(*t));
+    m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
     m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || istDuellfinale(*r)) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
     m_rueckzug->setVisible(ermittlung);
@@ -2581,7 +2641,8 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_ausfallPaar->setVisible(wertung);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
-    m_schritt->setVisible(wertung && verbandDesTurniers(*t) != Verband::WDSF); // Regel der TSO
+    m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
+    m_verwarnung->setVisible(wertung && verbandDesTurniers(*t) == Verband::TAF); // TAF H.9
     // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
     m_trick->setVisible((s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin || ermittlung || wertung)
                         && trickregel(*t, regelnDesTurniers(*m_k.v, *t)));
@@ -2632,6 +2693,8 @@ QString AblaufSeite::folgerundenText(const Turnier &t) const
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, t);
     const int ri = t.ablauf.runde;
     const int schnitt = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<size_t>(ri)].schnitt : 0;
+    if ((folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri)) || (folgtKleinesFinale(t, ri) && !folgerundeWeichtAb(t, ri, schnitt, regeln)))
+        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1));
     // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
     if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
         return tr("Nächste Runde anlegen ›");
@@ -2747,7 +2810,8 @@ void AblaufSeite::fuelleSchritt()
         // Solange der Gleichstand offen ist, ist die Stichrunde der nächste Handgriff.
         setzeHauptaktion(m_stichKnopf, anlass.moeglich ? !bleibtGeteilt(*t, anlass) : angesetzt >= 0 && !gewertet);
         if (eigener)
-            m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
+            m_stichKnopf->setToolTip(anlass.siegerDisqualifiziert ? tr("Der Sieger ist disqualifiziert: Die beiden Nächsten tanzen um Platz 1.")
+                                                                  : tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         // Die JMC-Platzierungsrunde (I 21.3) nur, wenn sie nötig oder angesetzt ist; sonst wie bisher nach den eingetragenen Plätzen.
         const Stichrundenanlass quali = stichrundeZurMeisterschaft(*t, regeln);
         const bool relegation = quali.zweck == Stichrundenzweck::Relegation;
@@ -2898,6 +2962,8 @@ void AblaufSeite::fuelleUnterlagen()
             add(tr("Startfolge: %1").arg(name), static_cast<int>(Liste::AuslosungGruppen), s);
             add(QStringLiteral("%1: %2").arg(kernText(listenName(zettel)), name), static_cast<int>(zettel), s);
         }
+        if (!t->runden[static_cast<std::size_t>(ri)].partner.empty())
+            liste(Liste::Partnerliste, ri);
         if (ri > 0)
             add(starterText(*m_k.v, *t, tr("Ausgeschiedene Paare (vorige Runde)")), static_cast<int>(Liste::AusgeschiedenePaare),
                 ri - 1);
@@ -2950,7 +3016,10 @@ void AblaufSeite::fuelleUnterlagen()
         }
         if (std::any_of(t->runden.begin(), t->runden.end(), [](const Runde &x) { return !istAjsRunde(x); }))
             liste(Liste::IndividuelleWertungen);
-        liste(Liste::ErgebnisNachLtv);
+        if (verbandDesTurniers(*t) != Verband::TAF)
+            liste(Liste::ErgebnisNachLtv);
+        if (startbuchregel(*m_k.v, *t))
+            liste(Liste::Startbuchpunkte);
         liste(Liste::Qualifikationsuebersicht);
         liste(Liste::Deckblatt);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
@@ -3198,6 +3267,10 @@ void AblaufSeite::fuellePruefung()
         }
         if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_chair)))
             text->setText(wdsf ? tr("Chairperson") : tr("Chairperson (freiwillig)"));
+        if (auto *text = qobject_cast<QLabel *>(m_pruefForm->labelForField(m_tl)))
+            text->setText(kernText(leiterbezeichnung(*t)));
+        // Ein eingetragener Beisitzer bleibt sichtbar, damit er sich austragen lässt.
+        m_pruefForm->setRowVisible(m_beisitzer, verbandDesTurniers(*t) != Verband::TAF || !t->rollen.beisitzerIds.empty());
     }
     for (QComboBox *c : {m_tl, m_beisitzer, m_chair}) {
         c->clear();
@@ -3281,7 +3354,7 @@ void AblaufSeite::fuelleKombination()
     } else {
         m_kombiPartner->addItem(tr("– kein anderes Turnier –"), 0);
         for (const Turnier &o : v.turniere) {
-            if (o.id == t->id || !gemeinsamTanzbar(o, *t) || o.kombination.gesetzt())
+            if (o.id == t->id || !gemeinsamTanzbar(o, *t) || o.kombination.gesetzt() || verbandDesTurniers(o) == Verband::TAF)
                 continue;
             if (const Turnier *x = fuehrendesTurnier(v, o); x && x->id != t->id)
                 continue;
@@ -4053,6 +4126,8 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundenForm->setRowVisible(m_eingabeart, !ajs);
     // Runde und Zahl der Paare stehen schon in der Überschrift.
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(antretendePaare(*r), QStringLiteral(", "))));
+    if (const std::string musik = musikangabe(*t, *r, regeln); !musik.empty())
+        m_rundeInfo->setText(m_rundeInfo->text() + u'\n' + tr("Musik: %1").arg(kernText(musik)));
     // Der weggelassene Tanz steht auf dem Knopf: So bleibt er auch nach der Auslosung im Blick.
     const std::vector<std::string> ohne = weggelasseneTaenze(*t, *r);
     m_tanzWeglassen->setText(ohne.empty()             ? tr("Tanz weglassen …")
@@ -4068,7 +4143,8 @@ void AblaufSeite::fuelleRundenermittlung()
         eingabe(tr("Einzelkreuze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
         eingabe(tr("Einzelkreuze nach jedem Tanz"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
         // WDSF-Turniere: nur Einzelwertungen (Zertifizierung 2.6); eine schon so eingestellte Runde zeigt ihre Art weiter.
-        if (verbandDesTurniers(*t) != Verband::WDSF || r->eingabeart == Eingabeart::Kreuzsumme) {
+        const bool nurEinzelwertungen = verbandDesTurniers(*t) == Verband::WDSF;
+        if (!nurEinzelwertungen || r->eingabeart == Eingabeart::Kreuzsumme) {
             eingabe(tr("Kreuzsummen je Wertungsrichter nach der Runde"), Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
             eingabe(starterText(*m_k.v, *t, tr("Kreuzsumme je Paar")), Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
         }
@@ -4097,8 +4173,16 @@ void AblaufSeite::fuelleRundenermittlung()
     if (verbandDesTurniers(*t) == Verband::WDSF)
         m_losart->addItem(tr("feste Gruppen nach Startnummer"));
     m_losart->setCurrentIndex(static_cast<int>(losartDerRunde(*t, *r, regelnDesTurniers(*m_k.v, *t))));
-    m_losen->setVisible(losbar);
-    m_folge->setVisible(vortrag || solo);
+    const bool partner = mitPartnerlosung(*t, regeln);
+    if (r->begegnungen || partner) { // Paarungen nach Setzliste bzw. zugeloste Partner bilden die Gruppen
+        m_gruppen->setVisible(false);
+        m_losart->setVisible(false);
+    }
+    m_losen->setVisible(losbar && !r->begegnungen && !partner);
+    m_partnerLosen->setVisible(partner);
+    m_partnerLosen->setText(r->partner.empty() ? tr("Partner losen") : tr("Partner neu losen …"));
+    setzeHauptaktion(m_partnerLosen, partner && r->partner.empty());
+    m_folge->setVisible((vortrag || solo) && !r->begegnungen && !partner);
     m_folge->setToolTip(solo ? tr("Startfolge jedes Solotanzes von Hand eintragen oder ändern")
                              : tr("Von Hand gezogene Startfolge eintragen, nach Startnummern sortieren oder die vorige Runde umkehren"));
     m_losen->setText(r->folgeNachNummer ? tr("Startfolge neu bilden") : gelost ? tr("Neu auslosen …") : tr("Auslosen"));
@@ -4155,6 +4239,18 @@ void AblaufSeite::fuelleRundenermittlung()
             los = fehlerText(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben."));
         los += auslosungHtml(*t, *r);
     }
+    if (partner) {
+        const int ti = m_k.v->turniere.empty() ? -1 : static_cast<int>(t - m_k.v->turniere.data());
+        const std::string h = partnerlosungHindernis(*m_k.v, ti, t->ablauf.runde, regeln);
+        if (!h.empty())
+            los.prepend(QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped()));
+        else if (r->partner.empty())
+            los.prepend(QStringLiteral("<p>%1</p>").arg(tr("Die Partner sind noch nicht gelost.").toHtmlEscaped()));
+        else if (!partnerlosungPasst(*m_k.v, ti, t->ablauf.runde, regeln))
+            los.prepend(fehlerText(tr("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen.")));
+        else
+            los.prepend(QStringLiteral("<p>%1</p>").arg(tr("Partner gelost. Wer mit wem tanzt, steht in der Liste „Zugeloste Partner“.").toHtmlEscaped()));
+    }
     m_losText->setText(los);
     m_losText->setVisible(!los.isEmpty());
     fuelleSpaetereLosung();
@@ -4177,8 +4273,8 @@ void AblaufSeite::fuelleRundenermittlung()
                                            "WDSF niemand nach.")
                                       : tr("Aus der vorigen Runde kann niemand mehr nachrücken."));
     else
-        m_nachruecken->setToolTip(standard ? tr("Tritt ein qualifiziertes Paar nicht an, bietet das Programm das nächstplatzierte "
-                                            "ausgeschiedene Paar an; der Turnierleiter entscheidet.")
+        m_nachruecken->setToolTip(standard ? regelText(*m_k.v, *t, tr("Tritt ein qualifiziertes Paar nicht an, bietet das Programm das nächstplatzierte "
+                                            "ausgeschiedene Paar an; der Turnierleiter entscheidet."))
                                        : starterText(*m_k.v, *t, tr("Treten qualifizierte Paare nicht an, bietet das Programm "
                                                                     "die nächstplatzierten ausgeschiedenen Paare an; der "
                                                                     "Turnierleiter entscheidet.")));
@@ -4297,6 +4393,48 @@ bool AblaufSeite::setzeTanzfolgeDerRunde(const std::vector<std::string> &taenze)
     return true;
 }
 
+bool AblaufSeite::losePartnerDerRunde()
+{
+    Turnier *t = turnier();
+    if (!t || !runde())
+        return false;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+    const int ti = static_cast<int>(t - m_k.v->turniere.data()), ri = t->ablauf.runde;
+    if (const std::string h = partnerlosungHindernis(*m_k.v, ti, ri, regeln); !h.empty()) {
+        meldung(tr("Partner losen"), kernText(h));
+        return false;
+    }
+    const int pi = partnerturnier(*m_k.v, ti, regeln);
+    // Die Losung steht in beiden Turnieren; gesperrt ist hier nur dieses.
+    if (m_k.arbeitsplatz && m_k.arbeitsplatz()) {
+        meldung(tr("Partner losen"), tr("Die Losung ändert beide Turniere und geht nur am Hauptrechner. Bitte beide Turniere dort öffnen und losen."));
+        return false;
+    }
+    if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(m_k.v->turniere[static_cast<std::size_t>(pi)].id) : QString(); !wer.isEmpty()) {
+        meldung(tr("Partner losen"), tr("Das andere Turnier wird gerade an %1 bearbeitet.").arg(wer));
+        return false;
+    }
+    const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<std::size_t>(ri)]) > 0; };
+    if (gewertet(*t) || gewertet(m_k.v->turniere[static_cast<std::size_t>(pi)])) {
+        meldung(tr("Partner losen"), tr("Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind."));
+        return false;
+    }
+    if (!runde()->partner.empty()
+        && !frage(tr("Partner neu losen"), tr("Die Partner dieser Runde sind schon gelost. Die bisherige Losung wird in beiden Turnieren ersetzt; gedruckte Listen und Zettel "
+                                             "werden ungültig.\n\nWirklich neu losen?"), tr("Neu losen")))
+        return false;
+    const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const Ablaufbezug b = ablaufDesTurniers(*t, regeln);
+    const Phase *p = b.ablauf ? b.ablauf->phase(phaseDerRunde(*t, ri)) : nullptr;
+    const int je = p && p->gruppengroesse() > 0 ? p->gruppengroesse() : 6;
+    losePartner(*m_k.v, ti, ri, je, startwert, jetzt(), regeln);
+    geaendert();
+    fuelleRundenermittlung();
+    fuelleUnterlagen();
+    aktualisiereStatus();
+    return true;
+}
+
 bool AblaufSeite::lose(int gruppen, int ri)
 {
     Turnier *t = turnier();
@@ -4308,6 +4446,8 @@ bool AblaufSeite::lose(int gruppen, int ri)
     const bool solo = !r->einzelvortrag && hatSolotaenze(*t, *r);
     const bool duell = istDuellfinale(*r);
     if (istPlatzierungsrunde(*r) && !r->einzelvortrag && !solo && !duell)
+        return false;
+    if (r->begegnungen || mitPartnerlosung(*t, regelnDesTurniers(*m_k.v, *t))) // Setzliste bzw. „Partner losen“
         return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
@@ -4503,7 +4643,10 @@ void AblaufSeite::startfolgeDialog(int ri)
     };
     auto *auf = knopf(tr("Aufsteigend"), &d), *ab = knopf(tr("Absteigend"), &d), *um = knopf(QString(), &d);
     // Kleines und Großes Finale kommen beide aus der Vorrunde: beim Namen nennen, welche Runde umgekehrt wird.
-    const int aus = r->feldAus.runde >= 0 && r->feldAus.runde < ri ? r->feldAus.runde : ri - 1;
+    // Nach einer Hoffnungsrunde gilt die Runde davor, die letzte mit allen (umgekehrteStartfolge).
+    int aus = r->feldAus.runde >= 0 && r->feldAus.runde < ri ? r->feldAus.runde : ri - 1;
+    if (folgtHoffnungsrunde(*t, aus - 1))
+        --aus;
     um->setText(aus >= 0 ? tr("Umgekehrt zu: %1").arg(anzeigeRunde(*t, aus)) : tr("Umgekehrt zur vorigen Runde"));
     const std::vector<int> umgekehrt = umgekehrteStartfolge(*t, ri);
     um->setObjectName(QStringLiteral("umgekehrt"));
@@ -4637,6 +4780,23 @@ void AblaufSeite::nachrueckDialog()
     rueckeNachAn(k);
 }
 
+// In der Hoffnungsrunde fehlen die direkt Qualifizierten in der Auswahl: sagen, wo ihr Ausfall hingehört.
+void AblaufSeite::direktHinweis(QFormLayout *form, QDialog &d)
+{
+    const Turnier *t = turnier();
+    const std::vector<int> direkt = t ? direktQualifizierte(*t, t->ablauf.runde) : std::vector<int>{};
+    if (direkt.empty())
+        return;
+    QStringList l;
+    for (int nr : direkt)
+        l << QString::number(nr);
+    auto *h = new QLabel(tr("Direkt qualifiziert und deshalb nicht in der Liste: Nr. %1. Einen Ausfall dort nach dem Anlegen der nächsten Runde vermerken.")
+                             .arg(l.join(QStringLiteral(", "))), &d);
+    h->setObjectName(QStringLiteral("direktHinweis"));
+    h->setWordWrap(true);
+    form->addRow(h);
+}
+
 // Anwesend, aber nach dem Anlegen der ersten Runde dazugekommen (kern/nachtrag.h).
 bool AblaufSeite::nimmNachtragAuf()
 {
@@ -4701,7 +4861,7 @@ void AblaufSeite::rueckzugDialog()
         return;
     const auto kandidaten = nachrueckKandidaten(*t, t->ablauf.runde);
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Mehrere Gleichplatzierte entscheidet „Nachrücken“.
-    const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF;
+    const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF; // nur WDSF
     QDialog d(this);
     d.setObjectName(QStringLiteral("rueckzugDialog"));
     d.setWindowTitle(starterText(*m_k.v, *t, tr("Paar zieht zurück")));
@@ -4742,8 +4902,9 @@ void AblaufSeite::rueckzugDialog()
                                        return l.join(QStringLiteral(", "));
                                    }(), m_nachruecken->text()), &d);
     mehrere->setWordWrap(true);
-    mehrere->setVisible(kandidaten.size() > 1 && verbandDesTurniers(*t) != Verband::WDSF);
+    mehrere->setVisible(kandidaten.size() > 1 && verbandDesTurniers(*t) != Verband::WDSF); // nur WDSF
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
+    direktHinweis(form, d);
     form->addRow(QString(), entsch);
     form->addRow(QString(), nach);
     if (mehrere->isVisibleTo(&d))
@@ -4905,7 +5066,8 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
     std::string liste;
     for (int n : nummern)
         liste += (liste.empty() ? "" : ", ") + std::to_string(n);
-    vermerke(*t, jetzt(), "Nachrücken", satz("Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde)));
+    vermerke(*t, jetzt(), "Nachrücken", verbandDesTurniers(*t) == Verband::TAF ? satz("Der Supervisor lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde))
+                                                                                    : satz("Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde)));
     geaendert();
     fuelleSchritt();
     aktualisiereStatus();
@@ -5025,6 +5187,8 @@ void AblaufSeite::fuelleWertung()
     for (const Trickvermerk &x : r->trickvermerke)
         m_ausfaelle->addItem((x.disqualifikation ? tr("Nr. %1: Disqualifikation wegen Trickbegrenzung")
                                                  : tr("Nr. %1: Verwarnung wegen Trickbegrenzung")).arg(x.startnummer));
+    for (const Verwarnung &x : r->verwarnungen)
+        m_ausfaelle->addItem(tr("Nr. %1: Verwarnung – %2").arg(x.startnummer).arg(qs(x.grund)));
     m_schritt->setEnabled(schrittkontrolleFreigegeben());
     m_ausfaelle->setVisible(m_ausfaelle->count() > 0);
     m_vermerkWeg->setVisible(m_ausfaelle->count() > 0);
@@ -5047,6 +5211,10 @@ QString AblaufSeite::ajsKopfText(const Veranstaltung &v, const Turnier &t, const
     }
     const auto richter = richterDerRunde(v, t, r);
     const auto &ids = effektiveWertungsrichter(t, r);
+    if (ajsBuchstaben(r.ajs.regeln))
+        return tr("Punkte und Buchstaben, daraus die Setzliste");
+    if (ajsEinstufung(r.ajs.regeln))
+        return tr("Sichtung: Das Ergebnis ist die Klasse");
     if (ajsNotensumme(r.ajs.regeln))
         return tr("Noten %1 bis %2, die kleinste Summe gewinnt").arg(anzeigeZahl(ajsWertText(r.ajs.regeln.wertMin, r.ajs.regeln)), anzeigeZahl(ajsWertText(r.ajs.regeln.wertMax, r.ajs.regeln)));
     QStringList kopf{r.ajs.toleranz > 0 ? tr("Toleranz %1").arg(anzeigeZahl(ajsToleranzText(r.ajs.toleranz)))
@@ -6017,6 +6185,7 @@ void AblaufSeite::ausfallDialog()
     auto *entsch = new QCheckBox(tr("entschuldigt"), &d);
     auto *grund = new QLineEdit(&d);
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
+    direktHinweis(form, d);
     form->addRow(tr("ab Tanz"), ab);
     form->addRow(tr("Art"), art);
     form->addRow(QString(), entsch);
@@ -6241,7 +6410,7 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
 bool AblaufSeite::schrittkontrolleFreigegeben() const
 {
     const Turnier *t = const_cast<AblaufSeite *>(this)->turnier();
-    if (!t || t->runden.empty() || verbandDesTurniers(*t) == Verband::WDSF) // Regel der TSO (F I 10)
+    if (!t || t->runden.empty() || verbandDesTurniers(*t) != Verband::DTV) // Regel der TSO (F I 10)
         return false;
     const Runde &erste = t->runden.front();
     return schrittkontrolleMoeglich(static_cast<int>(erste.startnummern.size()), istGeneralLook(erste));
@@ -6361,6 +6530,65 @@ void AblaufSeite::schrittDialog()
             break;
         }
     vermerkeSchrittbegrenzung(nr, dq);
+}
+
+// TAF H.9: Der Wertungsrichter meldet einen Verstoß, der Supervisor verwarnt; die Wertung bleibt unberührt.
+void AblaufSeite::verwarnungDialog()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r)
+        return;
+    const auto frueher = [t](int nr) {
+        QStringList l;
+        for (int i = 0; i < static_cast<int>(t->runden.size()); ++i)
+            for (const Verwarnung &x : t->runden[static_cast<std::size_t>(i)].verwarnungen)
+                if (x.startnummer == nr)
+                    l << QStringLiteral("%1: %2").arg(anzeigeRunde(*t, i), qs(x.grund));
+        return l;
+    };
+    QDialog d(this);
+    d.setWindowTitle(tr("Verwarnung"));
+    auto *form = new QFormLayout(&d);
+    auto *wer = new QComboBox(&d);
+    for (int nr : r->startnummern) {
+        const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+        wer->addItem(QStringLiteral("%1 %2").arg(nr).arg(s ? paarName(*s) : QString()) + (frueher(nr).isEmpty() ? QString() : QStringLiteral(" – ") + tr("schon verwarnt")), nr);
+    }
+    wer->setPlaceholderText(tr("bitte wählen"));
+    wer->setCurrentIndex(-1);
+    auto *grund = new QLineEdit(&d);
+    grund->setPlaceholderText(tr("z. B. Hebefigur"));
+    form->addRow(starterText(*m_k.v, *t, tr("Paar")), wer);
+    form->addRow(tr("Verstoß"), grund);
+    auto *hinweis = new QLabel(&d);
+    hinweis->setWordWrap(true);
+    hinweis->setMinimumWidth(380);
+    form->addRow(hinweis);
+    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    k->button(QDialogButtonBox::Ok)->setText(tr("Vermerken"));
+    form->addRow(k);
+    const auto zeige = [&] {
+        const QStringList l = wer->currentIndex() >= 0 ? frueher(wer->currentData().toInt()) : QStringList();
+        hinweis->setText(l.isEmpty() ? tr("Die Verwarnung steht im Turnierbericht und ändert die Wertung nicht. Der Supervisor gibt sie an Trainer oder Betreuer weiter.")
+                                     : tr("Schon verwarnt (%1). Beim zweiten Verstoß folgt die Disqualifikation: Sonderfall „Ausfall / Disqualifikation …“.").arg(l.join(QStringLiteral("; "))));
+        k->button(QDialogButtonBox::Ok)->setEnabled(wer->currentIndex() >= 0 && !grund->text().trimmed().isEmpty());
+    };
+    connect(wer, &QComboBox::currentIndexChanged, &d, zeige);
+    connect(grund, &QLineEdit::textChanged, &d, zeige);
+    zeige();
+    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    const bool ja = fuehreAus(d);
+    fokusErfassung();
+    if (!ja)
+        return;
+    const Verwarnung x{wer->currentData().toInt(), grund->text().trimmed().toStdString()};
+    r->verwarnungen.push_back(x);
+    vermerke(*t, jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung (%2)", x.startnummer, x.grund));
+    geaendert();
+    fuelleWertung();
+    aktualisiereStatus();
 }
 
 void AblaufSeite::trageTrickvermerkEin(int ri, int startnummer, bool disqualifikation)
@@ -7318,7 +7546,9 @@ void AblaufSeite::fuelleQualifikation()
         return;
     const int ri = t->ablauf.runde;
     const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
-    if (r->schnitt < 2 && a.vorschlag >= 0) {
+    const bool folgtFinale = folgtKleinesFinale(*t, ri), folgtHoffnung = folgtHoffnungsrunde(*t, ri);
+    const int direkt = static_cast<int>(direktQualifizierte(*t, ri).size()); // nur in der Hoffnungsrunde
+    if (r->schnitt < mindestschnitt(*r) && a.vorschlag >= 0) {
         r->schnitt = r->schnittVorschlag = a.optionen[static_cast<size_t>(a.vorschlag)].paare; // Vorschlag vorbelegen
         geaendert();
     }
@@ -7339,7 +7569,7 @@ void AblaufSeite::fuelleQualifikation()
         m_quali->setItem(z, 3, fest(QString::number(q.kreuze), Qt::AlignRight | Qt::AlignVCenter));
         // Ausgang in Worten, nicht nur als Farbe; am Schnitt gleichstehende Paare mit Grund.
         QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : q.lage == Qualifikationszeile::Lage::NichtAngetreten ? tr("nicht angetreten") : dq ? tr("disqualifiziert") : kernText(q.runde);
-        if (q.gleichstandAmSchnitt)
+        if (q.gleichstandAmSchnitt && !folgtHoffnung) // der direkte Schnitt trennt keine Gleichstände
             ausgang = ausgang.isEmpty() ? tr("Gleichstand am Schnitt") : tr("%1 (Gleichstand am Schnitt)").arg(ausgang);
         for (const Rundenausfall &x : r->ausfaelle) // weiter trotz Aufgabe: gehört vor dem Anlegen der Runde gesehen
             if (weiter && x.startnummer == q.startnummer && x.art != Ausfallart::Disqualifikation) {
@@ -7375,15 +7605,49 @@ void AblaufSeite::fuelleQualifikation()
             if (p.paare == o.paare && p.zulaessigkeit < beste->zulaessigkeit)
                 beste = &p;
         gezeigt.push_back(o.paare);
-        m_schnittWahl->addItem(starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)"))
-                                   .arg(beste->paare)
-                                   .arg(beste->ziel == Rundenziel::Endrunde ? tr("Endrunde") : tr("Zwischenrunde"))
-                                   .arg(zulaessigkeitText(beste->zulaessigkeit)),
-                               beste->paare);
+        const QString ziel = beste->ziel == Rundenziel::Endrunde ? tr("Endrunde") : tr("Zwischenrunde");
+        QString eintrag;
+        if (folgtFinale)
+            eintrag = tr("%1 im Großen Finale, %2 im Kleinen Finale").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
+        else if (folgtHoffnung)
+            eintrag = tr("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(beste->paare).arg(t->runden[static_cast<size_t>(ri) + 1].startnummern.size());
+        else if (direkt > 0)
+            eintrag = tr("%1 Aufsteiger + %2 direkt = %3 → %4 (%5)").arg(beste->paare).arg(direkt).arg(beste->paare + direkt).arg(ziel, regelsatz(zulaessigkeitText(beste->zulaessigkeit)));
+        else
+            eintrag = starterText(*m_k.v, *t, tr("%1 Paare → %2 (%3)")).arg(beste->paare).arg(ziel, regelsatz(zulaessigkeitText(beste->zulaessigkeit)));
+        m_schnittWahl->addItem(eintrag, beste->paare);
         m_schnittWahl->setItemData(m_schnittWahl->count() - 1, regelsatz(beste->begruendung), Qt::ToolTipRole);
     }
-    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(r->schnitt));
+    m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(folgtFinale     ? static_cast<int>(direktImGrossenFinale(*t, ri).size())
+                                                             : folgtHoffnung ? static_cast<int>(direktQualifizierte(*t, ri + 1).size())
+                                                                             : r->schnitt));
+    // Mit angelegter Hoffnungsrunde ändert der Dialog beide Zahlen zusammen.
+    const bool vorgesehen = hoffnungsrundenangebot(*t, ri, regelnDesTurniers(*m_k.v, *t)).vorgesehen;
+    m_schnittWahl->setEnabled(!folgtHoffnung && !folgtFinale && !m_nurAnsicht);
+    const Finalangebot finale = finalangebot(*t, ri, regelnDesTurniers(*m_k.v, *t));
+    m_finale->setVisible((finale.vorgesehen || folgtFinale) && !folgtHoffnung);
+    m_finale->setText(folgtFinale ? tr("Kleines und Großes Finale ändern …") : tr("Kleines und Großes Finale …"));
+    m_finale->setEnabled(!m_nurAnsicht);
+    m_finaleWeg->setVisible(folgtFinale);
+    m_finaleWeg->setEnabled(!m_nurAnsicht);
+    // Redance: wenn am Schnitt oder an der verlangten Zahl Paare gleich stehen, oder schon einer angesetzt ist.
+    {
+        const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+        const int angesetzt = redanceIndex(*t, ri);
+        const bool faellig = redanceAmSchnitt(*t, ri, r->zuQualifizieren, regeln).moeglich;
+        m_redance->setVisible(!folgtHoffnung && !folgtFinale && (angesetzt >= 0 || faellig));
+        m_redance->setText(angesetzt < 0                                                                              ? tr("Redance am Schnitt …")
+                           : werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(angesetzt)], regeln).auswertbar ? tr("Redance am Schnitt ansehen/ändern …")
+                                                                                                                             : tr("Redance am Schnitt erfassen …"));
+        m_redance->setEnabled(!m_nurAnsicht);
+    }
+    m_hoffnung->setVisible(vorgesehen && !folgtFinale);
+    m_hoffnung->setText(folgtHoffnung ? tr("Hoffnungsrunde ändern …") : tr("Hoffnungsrunde …"));
+    m_hoffnung->setEnabled(!m_nurAnsicht);
+    m_hoffnungWeg->setVisible(folgtHoffnung);
+    m_hoffnungWeg->setEnabled(!m_nurAnsicht);
     m_begruendung->setText(qs(r->schnittBegruendung));
+    m_begruendung->setPlaceholderText(regelsatz(tr("Begründung des Turnierleiters (für den Turnierbericht)")));
     // Nur, wo eine Begründung verlangt oder schon eingetragen ist.
     const bool begruenden = schnittBrauchtBegruendung(a, r->schnitt) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
     m_begruendung->setVisible(begruenden);
@@ -7412,6 +7676,166 @@ void AblaufSeite::waehleSchnitt(int paare)
     aktualisiereStatus();
 }
 
+bool AblaufSeite::legeHoffnungsrundeFest(bool ersetzenBestaetigt)
+{
+    Turnier *t = turnier();
+    if (!t || !runde() || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    const int ri = t->ablauf.runde;
+    const bool vorhanden = ri + 1 < static_cast<int>(t->runden.size());
+    std::optional<Hoffnungsrundenwahl> bisher;
+    if (folgtHoffnungsrunde(*t, ri)) {
+        const Runde &h = t->runden[static_cast<size_t>(ri) + 1];
+        bisher = Hoffnungsrundenwahl{static_cast<int>(h.direktWeiter.size()), h.zuQualifizieren};
+    }
+    const auto wahl = frageHoffnungsrunde(this, *t, ri, regelnDesTurniers(*m_k.v, *t),
+                                          [&](const QString &x) { return starterText(*m_k.v, *t, x); }, bisher);
+    if (!wahl)
+        return false;
+    if (vorhanden && !ersetzenBestaetigt
+        && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Hoffnungsrunde"),
+                                     tr("Mit diesen Zahlen wird die Hoffnungsrunde neu angelegt."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t)
+        return false;
+    std::string f;
+    if (!legeHoffnungsrundeAn(*t, ri, wahl->direkt, wahl->aufsteiger, regelnDesTurniers(*m_k.v, *t), &f)) {
+        meldung(tr("Hoffnungsrunde"), regelsatz(f));
+        return false;
+    }
+    if (vorhanden)
+        vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+    vermerke(*t, jetzt(), "Schnitt",
+             satz("%1: %2 direkt weiter, %3 in der Hoffnungsrunde, %4 davon kommen weiter.", rundenName(*t, ri), wahl->direkt,
+                  t->runden[static_cast<size_t>(ri) + 1].startnummern.size(), wahl->aufsteiger));
+    return weiter();
+}
+
+bool AblaufSeite::legeFinaleFest(bool ersetzenBestaetigt)
+{
+    Turnier *t = turnier();
+    if (!t || !runde() || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return false;
+    const int ri = t->ablauf.runde;
+    const bool vorhanden = ri + 1 < static_cast<int>(t->runden.size());
+    const int bisher = folgtKleinesFinale(*t, ri) ? static_cast<int>(direktImGrossenFinale(*t, ri).size()) : 0;
+    const auto wahl = frageFinale(this, *t, ri, regelnDesTurniers(*m_k.v, *t), [&](const QString &x) { return starterText(*m_k.v, *t, x); }, bisher);
+    if (!wahl)
+        return false;
+    if (vorhanden && !ersetzenBestaetigt
+        && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Kleines und Großes Finale"),
+                                     tr("Mit dieser Aufteilung werden beide Finals neu angelegt."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t)
+        return false;
+    std::string f;
+    if (!legeFinaleAn(*t, ri, *wahl, regelnDesTurniers(*m_k.v, *t), &f)) {
+        meldung(tr("Kleines und Großes Finale"), regelsatz(f));
+        return false;
+    }
+    for (std::size_t i = static_cast<std::size_t>(ri) + 1; i < t->runden.size(); ++i)
+        t->runden[i].maske = maskeWieZuletzt(*m_k.v, *t, t->runden[i]);
+    if (vorhanden)
+        vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+    vermerke(*t, jetzt(), "Schnitt",
+             satz("%1: %2 im Großen Finale, %3 im Kleinen Finale; dessen Sieger tanzt auch das Große.", rundenName(*t, ri), *wahl,
+                  t->runden[static_cast<size_t>(ri) + 1].startnummern.size()));
+    return weiter();
+}
+
+bool AblaufSeite::nimmFinaleWeg()
+{
+    Turnier *t = turnier();
+    if (!t || !folgtKleinesFinale(*t, t->ablauf.runde))
+        return false;
+    const int ri = t->ablauf.runde;
+    if (!bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Kleines Finale zurücknehmen"),
+                                  tr("Kleines und Großes Finale werden gelöscht. Die Kreuze dieser Runde bleiben."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !nimmFinaleZurueck(*t, ri, jetzt()))
+        return false;
+    vermerke(*t, jetzt(), "Schnitt", satz("%1: Kleines und Großes Finale zurückgenommen.", rundenName(*t, ri)));
+    geaendert();
+    aktualisiere();
+    return true;
+}
+
+void AblaufSeite::redance()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || t->ablauf.schritt != Ablaufschritt::Qualifikation || t->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return;
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+    const int ri = t->ablauf.runde;
+    const QString titel = tr("Redance am Schnitt");
+    int index = redanceIndex(*t, ri);
+    if (index >= 0 && stichrundeUeberholt(*t, t->stichrunden[static_cast<size_t>(index)])) {
+        if (!frage(titel, tr("Die Kreuze wurden seitdem geändert, der Redance passt nicht mehr und zählt nicht. Entfernen?"), tr("Redance entfernen")))
+            return;
+        entferneStichrunde(*t, index, jetzt(), satz("Kreuze geändert"));
+        geaendert();
+        aktualisiere();
+        return;
+    }
+    if (index < 0) {
+        const Stichrundenanlass a = redanceAmSchnitt(*t, ri, r->zuQualifizieren, regeln);
+        if (!a.moeglich) {
+            meldung(titel, regelsatz(a.grund));
+            return;
+        }
+        QStringList nr;
+        for (int n : a.startnummern)
+            nr << QString::number(n);
+        if (!frage(titel, starterText(*m_k.v, *t, tr("Um %1 Plätze in der nächsten Runde stehen %2 Paare mit gleich vielen Kreuzen (Nr. %3). Sie werden "
+                                                     "platziert, nach einem Redance oder auf dem Papier (Paper-Redance). Jetzt ansetzen?"))
+                              .arg(a.freiePlaetze).arg(a.startnummern.size()).arg(nr.join(QStringLiteral(", "))),
+                   tr("Redance ansetzen")))
+            return;
+        std::string fehler;
+        if (!legeStichrundeAn(*t, a, jetzt(), regeln.verband == "TAF" ? "Supervisor" : "Turnierleiter", regeln, &fehler)) {
+            meldung(titel, kernText(fehler));
+            return;
+        }
+        geaendert();
+        aktualisiere();
+        return;
+    }
+    erfasseStichrunde(index, titel);
+    t = turnier();
+    r = runde();
+    // Der neue Schnitt folgt dem Redance: vorgeschlagen ist jetzt die verlangte Zahl.
+    if (t && r && index < static_cast<int>(t->stichrunden.size())
+        && werteStichrundeImTurnier(*t, t->stichrunden[static_cast<size_t>(index)], regelnDesTurniers(*m_k.v, *t)).auswertbar)
+        if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnitt) {
+            r->schnitt = r->schnittVorschlag = neu;
+            r->schnittBegruendung.clear();
+            geaendert();
+            aktualisiere();
+        }
+}
+
+bool AblaufSeite::nimmHoffnungsrundeWeg()
+{
+    Turnier *t = turnier();
+    if (!t || !folgtHoffnungsrunde(*t, t->ablauf.runde))
+        return false;
+    const int ri = t->ablauf.runde;
+    if (!bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Hoffnungsrunde zurücknehmen"),
+                                  tr("Die Hoffnungsrunde wird gelöscht, mit allen Runden danach. Die Kreuze dieser Runde bleiben."), m_frage, m_meldung))
+        return false;
+    t = turnier(); // nach der Sicherung neu holen
+    if (!t || !nimmHoffnungsrundeZurueck(*t, ri, jetzt()))
+        return false;
+    vermerke(*t, jetzt(), "Schnitt", satz("%1: Hoffnungsrunde zurückgenommen.", rundenName(*t, ri)));
+    geaendert();
+    aktualisiere();
+    return true;
+}
+
 void AblaufSeite::fuelleEnde()
 {
     Turnier *t = turnier();
@@ -7427,7 +7851,7 @@ void AblaufSeite::fuelleEnde()
     // „Wertungszettel bereitgelegt“: offen steht der Punkt mit Knopf in der Liste; der Haken
     // erscheint erst gesetzt (zum Zurücknehmen), sonst stünde dasselbe zweimal da.
     m_eingesandt->setVisible(t->ablauf.zettelZurEinsendung);
-    const bool ohneEsv = verbandDesTurniers(*t) == Verband::WDSF || istBreitensportwettbewerb(*t); // auch keine TSO D 7.2
+    const bool ohneEsv = !meldetAnEsv(*t); // auch keine TSO D 7.2
     m_papierhaft->setVisible(!ohneEsv || t->ablauf.papierhaft);
     m_eingesandt->setChecked(t->ablauf.zettelZurEinsendung);
     m_genehmigt->setChecked(t->ablauf.abweichungGenehmigt);
@@ -7638,7 +8062,7 @@ bool AblaufSeite::weiter()
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
         // Korrigierte Wertungen: der alte Schnitt gilt nur, wenn ihn jemand bewusst abweichend gewählt hat.
-        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= 2)
+        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*r) && !folgtHoffnungsrunde(*t, ri))
             if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnittVorschlag) {
                 const int vorher = std::exchange(r->schnittVorschlag, neu);
                 vermerke(*t, jetzt(), "Schnitt", satz("%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.", rundenName(*t, ri), neu, vorher));
@@ -7661,6 +8085,10 @@ bool AblaufSeite::weiter()
                 schrittWeiter(*t);
                 break;
             }
+            if (folgtHoffnungsrunde(*t, ri)) // neu festlegen; führt selbst weiter
+                return legeHoffnungsrundeFest(true);
+            if (folgtKleinesFinale(*t, ri))
+                return legeFinaleFest(true);
         }
         Runde &r = t->runden[static_cast<size_t>(ri)];
         if (!vorhanden || folgerundeWeichtAb(*t, ri, r.schnitt, regelnDesTurniers(*m_k.v, *t))) {
@@ -7679,16 +8107,32 @@ bool AblaufSeite::weiter()
             const Runde &rr = t->runden[static_cast<size_t>(ri)];
             if (vorhanden)
                 vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
+            const std::string ziel = zielDerGewaehlten(*t, ri), &grund = rr.schnittBegruendung;
+            const auto direkt = direktQualifizierte(*t, ri).size();
             vermerke(*t, jetzt(), "Schnitt",
-                     rr.schnittBegruendung.empty()
-                         ? satz("%1: %2 Paare weiter in %3.", rundenName(*t, ri), paare, rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))))
-                         : satz("%1: %2 Paare weiter in %3 – %4", rundenName(*t, ri), paare,
-                                rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))), rr.schnittBegruendung));
+                     direkt > 0 ? (grund.empty() ? satz("%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4.", rundenName(*t, ri), paare, direkt, ziel)
+                                                 : satz("%1: %2 Aufsteiger, mit %3 direkt Qualifizierten weiter in %4 – %5", rundenName(*t, ri), paare, direkt, ziel, grund))
+                     : grund.empty() ? satz("%1: %2 Paare weiter in %3.", rundenName(*t, ri), paare, ziel)
+                                     : satz("%1: %2 Paare weiter in %3 – %4", rundenName(*t, ri), paare, ziel, grund));
         }
         schrittWeiter(*t);
         break;
     }
     case Ablaufschritt::Endrundenergebnis:
+        // Der Sieger des Kleinen Finales kommt ins Große; nach einer Korrektur gegebenenfalls ein anderer.
+        if (siegerFehltImGrossenFinale(*t, ri)) {
+            const Runde &gross = t->runden[static_cast<size_t>(ri) + 1];
+            const bool gewertet = erfassteWertungen(gross) > 0;
+            if (gewertet
+                && !bestaetigeRundenErsetzen(this, m_k, *t, ri + 1, false, tr("Großes Finale"),
+                                             tr("Der Sieger des Kleinen Finales hat sich geändert. Das Große Finale bekommt ein anderes Feld, seine Wertungen fallen weg."),
+                                             m_frage, m_meldung))
+                return false;
+            t = turnier(); // nach der Sicherung neu holen
+            if (!t)
+                return false;
+            trageSiegerInsGrosseFinale(*t, ri, jetzt());
+        }
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
         schrittWeiter(*t);

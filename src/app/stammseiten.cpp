@@ -12,6 +12,7 @@
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
+#include "kern/startbuchpunkte.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -1247,6 +1248,19 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_zulassungHinweis->setWordWrap(true);
     m_zulassungHinweis->setVisible(false);
     rl->addWidget(m_zulassungHinweis);
+    m_buchLoeschen = new QPushButton(tr("Startbuchstand löschen"), m_detail);
+    m_buchLoeschen->setObjectName(QStringLiteral("startbuchLoeschen"));
+    m_buchLoeschen->setToolTip(tr("Klasse, Punkte und Platzierungen aus dem Check-in verwerfen, etwa nach einem Partnerwechsel"));
+    m_buchLoeschen->setVisible(false);
+    rl->addWidget(m_buchLoeschen, 0, Qt::AlignLeft);
+    connect(m_buchLoeschen, &QPushButton::clicked, this, [this] {
+        Starter *s = starter();
+        if (!s)
+            return;
+        std::erase_if(s->startbuch, [&](const Startbuchstand &b) { return mitStartbuchregel(*m_k.v, b); });
+        zeigeZulassung(s);
+        m_k.geaendert();
+    });
     split->setStretchFactor(0, 3);
     split->setStretchFactor(1, 2);
 
@@ -1801,6 +1815,17 @@ void StarterSeite::zeigeZulassung(const Starter *s)
                 for (const std::string &h : doppelstarthinweise(*m_k.v, t, *s, m->startnummer))
                     zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + kernText(h);
         }
+    bool buch = false;
+    if (s)
+        for (const Startbuchstand &b : s->startbuch)
+            if (mitStartbuchregel(*m_k.v, b)) {
+                buch = true;
+                zeilen << tr("Startbuch %1, %2: %3-Klasse, %4 Punkte, %5 Platzierungen. Bei einem Partnerwechsel erlöschen Punkte und Platzierungen.")
+                              .arg(anzeigeBezeichnung(qs(b.turnierart)), anzeigeBezeichnung(qs(b.startgruppe)), qs(b.startklasse),
+                                   b.punkte < 0 ? QStringLiteral("–") : QString::number(b.punkte),
+                                   b.platzierungen < 0 ? QStringLiteral("–") : QString::number(b.platzierungen));
+            }
+    m_buchLoeschen->setVisible(buch);
     m_zulassungHinweis->setText(zeilen.join(u'\n'));
     m_zulassungHinweis->setVisible(!zeilen.isEmpty());
 }

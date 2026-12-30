@@ -96,6 +96,10 @@ void verbirg(Runde &r, const Runde &voll, const std::vector<int> &nummern, const
     std::erase_if(r.schrittvermerke, nr);
     std::erase_if(r.trickvermerke, nr);
     std::erase_if(r.zettelsummen, nr);
+    std::erase_if(r.verwarnungen, nr);
+    std::erase_if(r.direktWeiter, [&](int n) { return enthaelt(nummern, n); });
+    for (auto &tanz : r.partner)
+        std::erase_if(tanz, nr);
     std::erase_if(r.ajs.wertungen, nr);
     std::erase_if(r.ajs.abzuege, nr);
     std::erase_if(r.nachgerueckt, nr);

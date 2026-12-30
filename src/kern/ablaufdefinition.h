@@ -76,11 +76,22 @@ struct Bausteinbeschreibung {
 // Katalog ergänzt (Review-Fund 10).
 // Kennungen, nach denen der Kern selbst fragt (kern/formation.h, kern/engine.cpp).
 inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
+inline constexpr const char *kAufsteiger = "aufsteiger@1"; // Auswahl der Hoffnungsrunde (Phase::hoffnungsrunde)
 inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
 inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMC Solo/Duo, TSO I 60.5
+inline constexpr const char *kRundenstaerke = "rundenstaerke@1";     // angestrebte Rundenstärken mit Spielraum (TAF L.3.2 a)
+inline constexpr const char *kBegegnung = "begegnung@1"; // K.-o.: je Paarung kommt weiter, wer die Majorität aller WR hat (TAF E.1.7.4)
+inline constexpr const char *kSetzliste = "setzliste@1"; // Startfolge: Paarungen nach Setzliste bzw. Turnierbaum
 inline constexpr const char *kUntereWr = "untere-wr@1";
+// Parameter von rundenstaerke@1: angestrebte Größe der nächsten Runde und ihr Spielraum, aufsteigend.
+struct Rundenstaerke {
+    int ziel = 0, mindestens = 0, hoechstens = 0;
+};
+struct Bausteinbezug;
+std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b); // leer = fehlt oder falsch aufgebaut
+int endrundengroesse(const Bausteinbezug &b);                      // Parameter „endrunde“, 0 = fehlt
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
 // Genau diese Kennung, sonst nullptr (kein Rückfall, keine Ergänzung der Version).
 const Bausteinbeschreibung *findeBaustein(const std::string &kennung);
@@ -162,6 +173,7 @@ struct Kreuzvorgabe {
     int fest = 0;             // fest
     // stufen (additiv 2026-12-26): {bis Starterzahl, Kreuze}, aufsteigend; bis 0 = darüber hinaus.
     std::vector<std::pair<int, int>> stufen;
+    bool haelfteregel = true; // stufen: nie weniger als die Hälfte des Felds (I 60.5.1); „haelfteregel“: false = genau die Stufe
     std::vector<std::pair<std::string, int>> jeForm; // Turnierform → feste Kreuzvorgabe
     bool offen = false;
 };
@@ -183,6 +195,34 @@ struct Phase {
     Kreuzvorgabe kreuzvorgabe;
     std::optional<Bausteinbezug> auswahl;
     std::vector<Uebergang> weiter;
+    // Phase der Hoffnungsrunde, die die Turnierleitung nach dieser Auswahl einschieben KANN („hoffnungsrunde“,
+    // 2026-12-29); leer = keine. Ihr Feld sind die Übrigen, danach tanzen direkt Qualifizierte und Aufsteiger zusammen.
+    std::string hoffnungsrunde;
+    // Kleines und Großes Finale („finalaufteilung“, 2026-12-29): nach dieser Auswahl KANN die Turnierleitung alle übrigen
+    // Starter auf zwei Platzierungsphasen verteilen. Niemand scheidet aus; der Sieger des Kleinen Finales tanzt im
+    // Großen als Letzter noch einmal mit („+1“). `grosses`: {Starter der Runde, davon direkt im Großen Finale}.
+    struct Finalaufteilung {
+        std::string kleinesFinale, grossesFinale; // Phasen; leer = nicht vorgesehen
+        std::vector<std::pair<int, int>> grosses;
+        bool vorgesehen() const { return !kleinesFinale.empty(); }
+    };
+    Finalaufteilung finalaufteilung;
+    // Tänze dieser Phase (additiv 2026-12-29): „taenze“ immer dieselben (ein Eintrag), „taenzeImWechsel“ je
+    // Wiederholung der nächste Eintrag, danach wieder der erste. Leer = alle Tänze des Turniers.
+    std::vector<std::vector<std::string>> taenzeImWechsel;
+    int tanzdauerVon = 0, tanzdauerBis = 0; // „tanzdauer“: Sekunden Musik je Tanz; 0 = nicht angegeben
+    // Durchgänge („durchgaenge“, 2026-12-29): mehrere Auftritte in einer Runde mit einer gemeinsamen Wertung, etwa 0:30
+    // alle zusammen, 1:00 in Gruppen, 0:30 alle (TAF E.3.8.4). `starter`: höchstens so viele zugleich, 0 = alle;
+    // `kann`: nur auf Wunsch der Turnierleitung, zählt nicht zur Dauer. Die Rechnung ändert sich dadurch nicht.
+    struct Durchgang {
+        std::string name;
+        int dauer = 0; // Sekunden
+        int starter = 0;
+        bool kann = false;
+        std::vector<std::string> taenze; // leer = wie die Runde
+    };
+    std::vector<Durchgang> durchgaenge;
+    int gruppengroesse() const; // kleinste Starterzahl der festen Durchgänge, 0 = keine Vorgabe
     int plaetzeAb = 0;            // platzierung: {"ab": n}
     std::string anschliessendAn;  // platzierung: {"anschliessendAn": "<phase>"}
     std::optional<Bausteinbezug> ausgeschiedene;
@@ -204,11 +244,13 @@ struct Stichrundenregel {
     // "platzEins", "" = nach Platzbereich; "meisterschaft" (F I 6.5.6: nur Gleichstand, Ergebnis bleibt),
     // "qualifikation" (I 17.8, 21.3: auch in der Endrunde und als Platzierungsrunde, Ergebnis ändert sich),
     // "relegation" (I 21.3, 24.5, 25.5: die gemeldeten Relegationsteilnehmer um `berechtigt` Startplätze, Ergebnis bleibt).
+    // "siegerDisqualifiziert", "schnitt" (TAF L.3.5, K.6: Redance).
     std::string zweck;
     std::vector<std::string> turnierformen; // leer = alle
     std::vector<std::string> startgruppen;  // leer = alle (additiv 2026-12-29)
     int platzVon = 0;
     int platzBis = 0;
+    bool wiederholen = false;               // "platzEins": endet sie gleich, folgt eine weitere (TAF L.3.3)
     std::vector<int> berechtigt;            // übliche Zahl berechtigter Plätze (I 11.2.4, 54.2.3), nur Vorschlag
     std::vector<std::string> fundstellen;   // additiv 2026-12-29
     Bausteinbezug baustein;                 // Facette Gleichstand
@@ -321,6 +363,12 @@ struct AjsVorgabe {
     AjsRegeln regeln;
 };
 
+// Wertungskriterium mit Höchstwert (TAF F.2.7), Gedächtnisstütze auf dem Papierzettel der Platzierungsrunde.
+struct Wertungskriterium {
+    std::string name;
+    int hoechstwert = 0;
+};
+
 struct Wertungsschema {
     std::string name;                 // Schlüssel in "wertungen"
     std::string erfassung;            // "kreuze", "plaetze", "punkte", "ziffern", "ajsWerte"; leer bei offen
@@ -336,6 +384,7 @@ struct Wertungsschema {
     std::vector<std::string> sonderfaelle; // "lift", "ausfall"
     std::optional<WrGruppen> wrGruppen;
     std::vector<std::string> gebiete; // Wertungsgebiete, in denen jeder Wertungsrichter punktet (JMC; additiv 2026-12-26)
+    std::vector<Wertungskriterium> kriterien; // Hilfszeilen auf dem Zettel; erfasst werden sie nicht (additiv 2026-12-29)
     std::vector<Bausteinbezug> gleichstand; // Facette Gleichstand, Reihenfolge der Schritte
     std::string aggregationUeber;     // "teilstarter"
     std::string aggregationArt;       // "summe"
@@ -394,6 +443,7 @@ struct Artablauf {
     std::string art;              // Name der Wettbewerbsart (Regelwerk::wettbewerbsarten[i].name)
     Teilnehmerangabe teilnehmer;
     std::string bezeichnungStarter;          // "Paar"; leer = wie bisher
+    std::string partner; // Wettbewerbsart der zugelosten Partner (Jack & Jill, kern/partnerlosung.h); leer = keine
     std::string bezeichnungStarterMehrzahl;  // "Paare"
     std::string bezeichnungStarterEnglisch;          // "couple"; leer = deutsches Wort (Schritt 8)
     std::string bezeichnungStarterMehrzahlEnglisch;  // "couples"

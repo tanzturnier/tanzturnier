@@ -1566,6 +1566,7 @@ void Hauptfenster::bearbeitet()
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Sicherung bei Auslosung, Zettel, Rundenende …
         sicherung->aenderung();
     aktualisiereTitel();
+    zeigeLizenzhinweis(); // der Verband eines Turniers kann gewechselt haben
     for (const auto &f : m_server.digi().freigaben()) {
         const auto &ts = m_veranstaltung.turniere;
         const auto t = std::ranges::find(ts, f.turnierId, &Turnier::id);
@@ -2262,6 +2263,7 @@ void Hauptfenster::neuesTurnier()
     }
     const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
     m_veranstaltung.turniere.push_back(vorlageTurnier(m_veranstaltung, &m_regelwerk));
+    uebernimmVerband(m_veranstaltung, m_veranstaltung.turniere.back());
     m_kontext.struktur(static_cast<int>(m_veranstaltung.turniere.size()) - 1);
 }
 
@@ -3069,13 +3071,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             Systemmeldung::information(this, tr("Regelwerksstand"), text);
         hinweise << text;
     };
-    bool behandelt[2] = {false, false}; // je Verband (DTV, WDSF) schon über pruefeRegelstand gemeldet
+    QSet<Verband> behandelt; // schon über pruefeRegelstand gemeldet
     for (const Regelstandabweichung &a : pruefeRegelstand(v)) {
         const bool wdsf = a.verband == Verband::WDSF;
-        behandelt[wdsf ? 1 : 0] = true;
-        std::string &summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
-        std::string &inhalt = wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt;
-        bool &mitgeliefert = wdsf ? v.regelwerk.wdsfMitgeliefert : v.regelwerk.tsoMitgeliefert;
+        behandelt.insert(a.verband);
+        const Fassungsfelder &feld = fassungsfelder(a.verband);
+        std::string &summe = v.regelwerk.*feld.pruefsumme;
+        std::string &inhalt = v.regelwerk.*feld.inhalt;
+        bool &mitgeliefert = v.regelwerk.*feld.mitgeliefert;
         const QString name = QString::fromStdString(a.name);
         auto wechseln = [&] {
             summe.clear();
@@ -3189,12 +3192,12 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
     // Auffälligkeiten des Laders, die pruefeRegelstand nicht zeigt: abgelehnte Einbettung
     // ohne installierte Fassung gleicher Kennung, ersetzte Prüfsumme, nicht belegtes
     // Kennzeichen „mitgeliefert“.
-    for (Verband verband : {Verband::DTV, Verband::WDSF}) {
-        const bool wdsf = verband == Verband::WDSF;
-        const QString name = QString::fromStdString(fassungsName(verband, wdsf ? wdsfFassung(v) : tsoFassung(v)));
-        const std::string &fehler = wdsf ? v.regelwerk.wdsfEinbettungFehler : v.regelwerk.tsoEinbettungFehler;
-        const std::string &hinweis = wdsf ? v.regelwerk.wdsfEinbettungHinweis : v.regelwerk.tsoEinbettungHinweis;
-        if (!fehler.empty() && !behandelt[wdsf ? 1 : 0])
+    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
+        const Fassungsfelder &feld = fassungsfelder(verband);
+        const QString name = QString::fromStdString(fassungsName(verband, fassungDerVeranstaltung(v, verband)));
+        const std::string &fehler = v.regelwerk.*feld.einbettungFehler;
+        const std::string &hinweis = v.regelwerk.*feld.einbettungHinweis;
+        if (!fehler.empty() && !behandelt.contains(verband))
             melde(tr("Der in der Datei gespeicherte Stand von „%1“ kann nicht gelesen werden:\n%2\n\nEr bleibt "
                      "unverändert in der Datei. Ohne geladenes Regelwerk rechnet das Programm für die betroffenen "
                      "Turniere nicht weiter.")
@@ -3539,6 +3542,14 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     }
 }
 
+bool Hauptfenster::tafTurnierGewaehlt(int index)
+{
+    if (verbandDesTurniers(m_veranstaltung.turniere[static_cast<std::size_t>(index)]) != Verband::TAF)
+        return false;
+    Systemmeldung::information(this, tr("TAF-Turnier"), tr("Mit der WDSF werden für TAF-Turniere keine Daten ausgetauscht."));
+    return true;
+}
+
 void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
 {
     if (zeigtAuswahl() || m_nurAnsicht)
@@ -3549,6 +3560,8 @@ void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
                                    tr("Bitte zuerst links das Turnier wählen, in das die Daten der WDSF übernommen werden sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     const int turnierId = m_veranstaltung.turniere[index].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
@@ -3620,6 +3633,8 @@ void Hauptfenster::wdsfOffizielleHochladen()
         Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     const int turnierId = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
@@ -3656,6 +3671,8 @@ void Hauptfenster::wdsfHochladen()
         Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
         return;
     }
+    if (tafTurnierGewaehlt(index))
+        return;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
         if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)

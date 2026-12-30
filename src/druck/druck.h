@@ -274,6 +274,7 @@ enum class Liste {
     VorlaeufigeWertungstabelle,       // Turnier: Wertungsrichter × Startnummern, Vor- und Zwischenrunden
     WertungstabelleSkating,           // Turnier: Tanzplätze, Regel 10 und 11 der Endrunde (nicht bei AJS)
     ErgebnisNachLtv,                  // Turnier: Ergebnis gruppiert nach Landestanzsportverband
+    Startbuchpunkte,                  // Turnier: Punkte, Platzierung und Aufstieg fürs Startbuch (kern/startbuchpunkte.h)
     AusgefuellteZettel,               // Runde: Wertungsrichterzettel mit den erfassten Wertungen
     WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)
     OffizielleDesTurniers,            // Turnier: Leitung und Wertungsrichter mit Funktion, Buchstabe, Land
@@ -283,6 +284,7 @@ enum class Liste {
                                       // (abweichungslisten.cpp, kern/ajsabweichung.h, 2026-12-29)
     Platzabweichungen,                // Turnier: dasselbe für Endrunden mit Plätzen, vertraulich (kern/platzabweichung.h)
     DigiAbgleich,                     // Turnier: digital abgegebene gegen gültige Wertungen (nur Turnierleitung; digilisten.cpp, braucht Druckauftrag::digi)
+    Partnerliste,                     // Runde: zugeloste Partner je Tanz (Jack & Jill, kern/partnerlosung.h)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };

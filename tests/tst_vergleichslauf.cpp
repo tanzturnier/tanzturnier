@@ -675,8 +675,9 @@ QString ausgabenDerVeranstaltung(const QString &name, const Veranstaltung &v)
     o << QStringLiteral("# Ausgaben %1 (%2 Turniere)").arg(name).arg(v.turniere.size());
     // Druck
     for (const Listeneintrag &e : listenkatalog()) {
-        if (e.liste == Liste::Zeitplan || e.liste == Liste::DigiAbgleich)
-            continue; // jünger als die Referenzen; die Veranstaltungen hier haben weder Zeitplan noch Digi-Daten
+        if (e.liste == Liste::Zeitplan || e.liste == Liste::DigiAbgleich || e.liste == Liste::Startbuchpunkte
+            || e.liste == Liste::Partnerliste)
+            continue; // jünger als die Referenzen; die Veranstaltungen hier haben weder Zeitplan noch Digi-Daten noch Startbuchpunkte noch geloste Partner
         Druckauftrag a;
         a.liste = e.liste;
         if (e.ebene == Ebene::Veranstaltung) {

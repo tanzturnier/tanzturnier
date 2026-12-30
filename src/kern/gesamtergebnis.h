@@ -74,6 +74,8 @@ struct Rundenteilnahme {
     // Index der Runde, aus der das Feld kommt (nur für den Hinweis „gesetzt?“);
     // -1 = Runde davor.
     int feldAus = -1;
+    std::vector<int> feinrang;        // Redance am Schnitt: Rang bei gleichem Schlüssel, wie `startnummern`; leer = keiner
+    std::vector<int> direktWeiter;    // Hoffnungsrunde: gehen an ihr vorbei in die nächste, dort nicht „gesetzt“
 };
 
 enum class Ergebnisstatus {
@@ -122,9 +124,13 @@ struct Gesamtergebnis {
 // das disqualifizierte Paar erhält den letzten Platz der Runde (mehrere teilen
 // ihn) und behält Status D; in der Endrunde den Platz aus der Wertung, in der
 // es ab dem Ausfall Letzter ist (trageAusfallInEndrundeEin).
+// `letzterBleibtLeer` (TAF L.3.5, schalter.dqPlatzEndrunde, 2026-12-29): in jeder
+// Runde rücken die Paare hinter dem disqualifizierten auf, es steht ohne Platz am
+// Ende, und der letzte Platz der Runde bleibt frei: Frühere Runden ändern sich nicht.
 Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                    const std::vector<int> &disqualifiziert = {},
-                                   bool endrundeOhneAufruecken = false, bool dqMitPlatz = false);
+                                   bool endrundeOhneAufruecken = false, bool dqMitPlatz = false,
+                                   bool letzterBleibtLeer = false);
 
 // C 16.2.2: zählt die geschlagenen Teilnehmenden je platziertem Paar neu.
 void zaehleGeschlagene(Gesamtergebnis &g);

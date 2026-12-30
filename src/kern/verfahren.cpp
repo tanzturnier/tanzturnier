@@ -32,7 +32,8 @@ Rundenergebnis werteKreuzsumme(const Turnier &t, const Runde &r)
     // WDSF HB 1.22: Wer sich vor der Runde zurückzieht, ist Letzter, auch hinter Paaren mit 0 Kreuzen.
     const std::vector<int> da = verbandDesTurniers(t) == Verband::WDSF ? antretendePaare(r) : r.startnummern;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-        e.starter.push_back({r.startnummern[i], i < summen.size() ? summen[i] : 0, 0,
+        // Im K.-o. zählen die Stimmen nur für die eigene Begegnung; die Verlierer reiht die Setzliste (kern/stichrunde.h).
+        e.starter.push_back({r.startnummern[i], i < summen.size() && !r.begegnungen ? summen[i] : 0, 0,
                              std::find(da.begin(), da.end(), r.startnummern[i]) == da.end()});
     return e;
 }
@@ -208,6 +209,30 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.werte = werteAjsDerRunde;
         k.push_back(b);
     }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kBuchstaben;
+        b.familie = "buchstaben";
+        b.version = 1;
+        b.bezeichnung = SATZTEXT("Punkte und Buchstaben (Battle-Vorrunde)");
+        b.grundlage = SATZTEXT("A = 4, B = 3, C = 2, D = 1, X = 0,5; bei Gleichstand die Zahl der Buchstaben A bis D, dann die Summe der Punkte (TAF E.1.6)");
+        b.erfassung = {Erfassungsart::AjsWerte, 1};
+        b.unvollstaendig = ajsUnvollstaendig;
+        b.werte = werteAjsDerRunde;
+        k.push_back(b);
+    }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kEinstufung;
+        b.familie = "einstufung";
+        b.version = 1;
+        b.bezeichnung = SATZTEXT("Einstufung in Startklassen (Sichtung)");
+        b.grundlage = SATZTEXT("Jeder Wertungsrichter nennt eine Klasse; es gilt die höchste, für die mehr als die Hälfte ist");
+        b.erfassung = {Erfassungsart::AjsWerte, 1};
+        b.unvollstaendig = ajsUnvollstaendig;
+        b.werte = werteAjsDerRunde;
+        k.push_back(b);
+    }
     return k;
 }
 
@@ -371,6 +396,7 @@ void uebernehmePhase(Rundenteilnahme &x, const Turnier &t, int ri)
         return;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     x.feldAus = r.feldAus.runde >= 0 ? feldquelle(t, ri) : -1;
+    x.direktWeiter = r.direktWeiter;
     if (!istPlatzierungsrunde(r) || r.plaetze.leer())
         return;
     if (r.plaetze.ab > 0) {

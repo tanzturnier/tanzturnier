@@ -3,6 +3,7 @@
 
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
 
 #include <algorithm>
 #include <cctype>
@@ -166,6 +167,20 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
 std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<int> r;
+    if (const Startbuchregel *regel = startbuchregel(v, t); regel && mitStartbuch(*regel, t)) {
+        for (const Meldung &m : t.meldungen) {
+            if (m.status == Meldestatus::Abgemeldet || m.anwesenheit == Anwesenheit::FehltEntschuldigt
+                || m.anwesenheit == Anwesenheit::FehltUnentschuldigt)
+                continue;
+            const Starter *s = findeStarter(v, m.starterId);
+            if (s && std::any_of(s->startbuch.begin(), s->startbuch.end(), [&](const Startbuchstand &b) {
+                    return b.turnierart == t.wettbewerbsart && b.startgruppe == t.startgruppe && !b.startklasse.empty() && b.startklasse != t.startklasse;
+                }))
+                r.push_back(m.startnummer);
+        }
+        std::sort(r.begin(), r.end());
+        return r;
+    }
     if (!hatStartbuchbezug(v, t))
         return r;
     const std::string art = aufstiegsTurnierart(t.turnierart);

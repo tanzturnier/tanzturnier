@@ -193,6 +193,7 @@ QJsonObject kopfOhne(QJsonObject kopf, const QStringList &bereiche)
     for (const QString &b : bereiche)
         for (const QString &f : kopfFelder(b))
             kopf.remove(f);
+    kopf.remove(QStringLiteral("format")); // folgt aus den Turnieren (daten/speicher.h, Version 4), keine Stammdaten
     kopf.remove(QLatin1String(kBausteinliste));
     kopf.remove(QLatin1String(kNimmtCheckin));
     return kopf;

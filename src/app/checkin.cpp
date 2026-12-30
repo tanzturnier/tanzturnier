@@ -9,6 +9,7 @@
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
 #include "kern/nachtrag.h"
+#include "kern/satz.h"
 
 #include "druckoptionen.h"
 #include "seiten.h"
@@ -17,6 +18,7 @@
 
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
 #include "systemmeldung.h"
 
 #include <QCheckBox>
@@ -25,6 +27,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -203,6 +206,8 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     , m_starter(starterId)
 {
     const Starter *s = findeStarter(v, starterId);
+    if (s)
+        m_buchBeimOeffnen = s->startbuch;
     setWindowTitle(tr("Check-in – %1").arg(s ? paarName(*s) : QString()));
     auto *l = new QVBoxLayout(this);
     auto *kopf = new QLabel(this);
@@ -239,6 +244,15 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     sb->addWidget(m_startbuchTabelle);
     sb->addWidget(m_startbuchHinweis);
     sb->addWidget(m_startbuchQuelle);
+    m_buchangaben = new QGroupBox(tr("Startbuch: Stand eintragen"), this);
+    m_buchangaben->setObjectName(QStringLiteral("startbuchangaben"));
+    auto *ba = new QVBoxLayout(m_buchangaben);
+    m_buchfelder = new QWidget(m_buchangaben);
+    m_buchHinweis = new QLabel(m_buchangaben);
+    m_buchHinweis->setObjectName(QStringLiteral("warnung"));
+    m_buchHinweis->setWordWrap(true);
+    ba->addWidget(m_buchfelder);
+    ba->addWidget(m_buchHinweis);
     m_esvAbgleich = new QPushButton(tr("Startbuch mit der &ESV abgleichen"), this);
     m_esvAbgleich->setToolTip(tr("Nachmelder: Klasse, Punkte und Platzierungen aus der Starterliste der ESV"));
     connect(m_esvAbgleich, &QPushButton::clicked, this, &PaarCheckinDialog::gleicheMitEsvAb);
@@ -256,6 +270,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
         m_sonderart->addItem(sonderstartName(art), static_cast<int>(art));
     m_sonderart->setToolTip(tr("Mittanzende Sieger und Aufsteiger sind als solche zu vermerken (TSO F I 6.6, C 16.3.4)"));
     nachZeile->addWidget(m_sonderart);
+    connect(m_nachTurnier, &QComboBox::currentIndexChanged, this, &PaarCheckinDialog::zeigeSonderart);
     nachZeile->addWidget(nach);
     m_kopien = new QSpinBox(this);
     m_kopien->setRange(1, 9);
@@ -281,7 +296,9 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_zulassungHinweis->setVisible(false);
     l->addWidget(m_zulassungHinweis);
     l->addWidget(m_tabelle, 1);
+    m_tabelle->setMinimumHeight(m_tabelle->horizontalHeader()->sizeHint().height() + 3 * m_tabelle->verticalHeader()->defaultSectionSize());
     l->addWidget(m_startbuch);
+    l->addWidget(m_buchangaben);
     l->addWidget(m_esvAbgleich, 0, Qt::AlignLeft);
     m_startgeld = new StartgeldBereich(v, starterId, this);
     m_startgeld->setVisible(startgeldGenutzt(v));
@@ -447,6 +464,17 @@ void PaarCheckinDialog::nachmeldenFreigeben()
         w->setToolTip(grund);
     }
     m_sonderart->setEnabled(erlaubt);
+    zeigeSonderart();
+}
+
+// Mittanzende Sieger und Aufsteiger gibt es nur nach der TSO.
+void PaarCheckinDialog::zeigeSonderart()
+{
+    const int i = m_nachTurnier->currentIndex() < 0 ? -1 : m_nachTurnier->currentData().toInt();
+    const bool taf = i >= 0 && verbandDesTurniers(m_entwurf.turniere[static_cast<size_t>(i)]) == Verband::TAF;
+    if (taf)
+        m_sonderart->setCurrentIndex(0);
+    m_sonderart->setVisible(!taf);
 }
 
 void PaarCheckinDialog::setzeHinweis(const QString &text) { m_meldung->setText(text); }
@@ -484,6 +512,11 @@ Checkinbuchung PaarCheckinDialog::buchung() const
         if (c.anwesenheit != vorher)
             b.eintraege.push_back({t.id, vorher, c.anwesenheit, false, Sonderstart::Keine});
     }
+    b.startbuch = geaenderteStartbuecher(&b.startbuchVorher);
+    if (!b.startbuch.empty() && b.eintraege.empty()) // nur das Startbuch: Eine Buchung nennt immer ein Turnier.
+        for (const Checkinzeile &c : m_zeilen)
+            if (const Turnier &t = m_entwurf.turniere[static_cast<size_t>(c.turnier)]; b.eintraege.empty())
+                b.eintraege.push_back({t.id, c.anwesenheit, c.anwesenheit, false, Sonderstart::Keine});
     return b;
 }
 
@@ -492,6 +525,7 @@ void PaarCheckinDialog::sperreBedienung(bool an)
     for (QWidget *w : std::as_const(m_checkinBedienung))
         w->setEnabled(!an);
     m_tabelle->setEnabled(!an);
+    m_buchangaben->setEnabled(!an);
     m_schliessen->setText(schliessenText(an));
     if (!an)
         nachmeldenFreigeben(); // je nach Einstellung und Auswahl
@@ -525,6 +559,10 @@ void PaarCheckinDialog::schliesseAb(bool drucken)
         return;
     }
     const auto sichtbar = [this, b] {
+        if (const Starter *s = findeStarter(m_v, m_starter))
+            for (const Startbuchstand &x : b.startbuch)
+                if (std::find(s->startbuch.begin(), s->startbuch.end(), x) == s->startbuch.end() && !x.startklasse.empty())
+                    return false;
         return std::all_of(b.eintraege.begin(), b.eintraege.end(), [&](const Checkinbuchung::Eintrag &e) {
             for (const Turnier &t : m_v.turniere)
                 if (t.id == e.turnierId) {
@@ -618,6 +656,143 @@ void PaarCheckinDialog::fuelleStartbuch()
     m_startbuchQuelle->setText(quellen.join(QLatin1Char('\n')));
     m_startbuchTabelle->setFixedHeight(m_startbuchTabelle->horizontalHeader()->sizeHint().height()
                                        + m_startbuchTabelle->rowCount() * m_startbuchTabelle->verticalHeader()->defaultSectionSize() + 4);
+    fuelleStartbuchangaben();
+}
+
+namespace {
+// Zahlenfeld, in das man nach einem Klick gleich tippen kann: Sonst bliebe das „–“ für „unbekannt“ stehen und
+// QSpinBox nähme keine Ziffer an.
+class Buchzahl : public QSpinBox {
+public:
+    explicit Buchzahl(QWidget *eltern) : QSpinBox(eltern) { lineEdit()->installEventFilter(this); }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == lineEdit() && e->type() == QEvent::MouseButtonRelease && value() == minimum())
+            QTimer::singleShot(0, this, [this] { selectAll(); });
+        return QSpinBox::eventFilter(o, e);
+    }
+};
+} // namespace
+
+void PaarCheckinDialog::fuelleStartbuchangaben()
+{
+    std::vector<int> turniere;
+    for (const Checkinzeile &c : m_zeilen)
+        turniere.push_back(c.turnier);
+    const auto neu = tz::startbuchangaben(m_entwurf, turniere, m_starter);
+    const bool gleicheZeilen = neu.size() == m_angaben.size()
+                               && std::equal(neu.begin(), neu.end(), m_angaben.begin(), [](const Startbuchangabe &a, const Startbuchangabe &b) {
+                                      return a.art == b.art && a.startgruppe == b.startgruppe && a.gemeldeteKlasse == b.gemeldeteKlasse;
+                                  });
+    m_angaben = neu;
+    m_buchangaben->setVisible(!m_angaben.empty());
+    if (!gleicheZeilen) {
+        m_buchzeilen.clear();
+        qDeleteAll(m_buchfelder->findChildren<QWidget *>(Qt::FindDirectChildrenOnly));
+        delete m_buchfelder->layout();
+        auto *g = new QGridLayout(m_buchfelder);
+        g->setContentsMargins(0, 0, 0, 0);
+        const QStringList koepfe{tr("Disziplin"), tr("gemeldet"), tr("Klasse laut Buch"), tr("Punkte"), tr("Platzierungen")};
+        for (int s = 0; s < koepfe.size(); ++s)
+            g->addWidget(new QLabel(koepfe[s], m_buchfelder), 0, s);
+        g->setColumnStretch(0, 1);
+        for (int z = 0; z < static_cast<int>(m_angaben.size()); ++z) {
+            const Startbuchangabe &a = m_angaben[static_cast<size_t>(z)];
+            const QString name = QStringLiteral("%1, %2").arg(anzeigeBezeichnung(qs(a.art)), anzeigeBezeichnung(qs(a.startgruppe)));
+            auto *klasse = new QComboBox(m_buchfelder);
+            // Ist schon etwas eingetragen, nimmt die leere Wahl es zurück: Das soll dann auch dastehen.
+            klasse->addItem(a.startklasse.empty() ? tr("nicht vorgelegt") : tr("Eintrag löschen"), QString());
+            for (const std::string &k : a.klassen)
+                klasse->addItem(qs(k), qs(k));
+            klasse->setCurrentIndex(std::max(0, klasse->findData(qs(a.startklasse))));
+            klasse->setAccessibleName(tr("%1: Klasse laut Startbuch").arg(name));
+            const auto zahl = [&](int wert, const QString &zugang) {
+                auto *s = new Buchzahl(m_buchfelder);
+                s->setRange(-1, 9999);
+                s->setSpecialValueText(QStringLiteral("–"));
+                s->setValue(wert);
+                s->setEnabled(!a.startklasse.empty());
+                s->setAccessibleName(zugang);
+                connect(s, &QSpinBox::valueChanged, this, [this, z] { uebernimmStartbuchangabe(z); });
+                return s;
+            };
+            QSpinBox *punkte = zahl(a.punkte, tr("%1: Punkte laut Startbuch").arg(name));
+            QSpinBox *platzierungen = zahl(a.platzierungen, tr("%1: Platzierungen laut Startbuch").arg(name));
+            connect(klasse, &QComboBox::activated, this, [this, z] { uebernimmStartbuchangabe(z); });
+            g->addWidget(new QLabel(name, m_buchfelder), z + 1, 0);
+            g->addWidget(new QLabel(qs(a.gemeldeteKlasse), m_buchfelder), z + 1, 1);
+            g->addWidget(klasse, z + 1, 2);
+            g->addWidget(punkte, z + 1, 3);
+            g->addWidget(platzierungen, z + 1, 4);
+            m_buchzeilen.push_back({klasse, punkte, platzierungen});
+        }
+        // Die Felder entstehen nach den Knöpfen: in der Reihenfolge des Fensters ansteuern.
+        QWidget *vor = m_startbuch;
+        for (const Buchzeile &b : m_buchzeilen)
+            for (QWidget *w : {static_cast<QWidget *>(b.klasse), static_cast<QWidget *>(b.punkte), static_cast<QWidget *>(b.platzierungen)}) {
+                setTabOrder(vor, w);
+                vor = w;
+            }
+    }
+    QStringList hinweise;
+    for (const Startbuchangabe &a : m_angaben)
+        if (!a.hinweis.empty())
+            hinweise << (m_angaben.size() > 1 ? anzeigeBezeichnung(qs(a.art)) + QStringLiteral(", ") + anzeigeBezeichnung(qs(a.startgruppe)) + QStringLiteral(": ") : QString())
+                            + kernText(a.hinweis);
+    m_buchHinweis->setText(hinweise.join(QLatin1Char('\n')));
+    m_buchHinweis->setVisible(!hinweise.isEmpty());
+}
+
+void PaarCheckinDialog::uebernimmStartbuchangabe(int zeile)
+{
+    Starter *s = findeStarter(m_entwurf, m_starter);
+    if (!s || zeile >= static_cast<int>(m_buchzeilen.size()))
+        return;
+    const Startbuchangabe &a = m_angaben[static_cast<size_t>(zeile)];
+    const Buchzeile &f = m_buchzeilen[static_cast<size_t>(zeile)];
+    Startbuchstand b;
+    b.turnierart = a.art;
+    b.startgruppe = a.startgruppe;
+    b.startklasse = f.klasse->currentData().toString().toStdString();
+    b.punkte = b.startklasse.empty() ? -1 : f.punkte->value();
+    b.platzierungen = b.startklasse.empty() ? -1 : f.platzierungen->value();
+    b.quelle = satz("Startbuch, vorgelegt beim Check-in");
+    b.stand = jetztVon(m_uhr);
+    trageStartbuchEin(*s, b);
+    f.punkte->setEnabled(!b.startklasse.empty());
+    f.platzierungen->setEnabled(!b.startklasse.empty());
+    fuelleStartbuchangaben();
+}
+
+// Was hier geändert wurde (gegen den Stand beim Öffnen, den `vorher` nennt); leere Klasse = Eintrag zurücknehmen.
+std::vector<Startbuchstand> PaarCheckinDialog::geaenderteStartbuecher(std::vector<Startbuchstand> *vorher) const
+{
+    std::vector<Startbuchstand> l;
+    const Starter *neu = findeStarter(m_entwurf, m_starter);
+    const auto such = [](const std::vector<Startbuchstand> &buch, const Startbuchangabe &a) {
+        const Startbuchstand *r = nullptr;
+        for (const Startbuchstand &x : buch)
+            if (x.turnierart == a.art && x.startgruppe == a.startgruppe)
+                r = &x;
+        return r;
+    };
+    for (const Startbuchangabe &a : m_angaben) {
+        const std::size_t bisher = l.size();
+        const Startbuchstand *n = neu ? such(neu->startbuch, a) : nullptr, *v = such(m_buchBeimOeffnen, a);
+        if (n && (!v || v->startklasse != n->startklasse || v->punkte != n->punkte || v->platzierungen != n->platzierungen))
+            l.push_back(*n);
+        else if (!n && v) {
+            Startbuchstand leer;
+            leer.turnierart = a.art;
+            leer.startgruppe = a.startgruppe;
+            l.push_back(leer);
+        }
+        if (vorher && l.size() > bisher)
+            vorher->push_back(v ? *v : Startbuchstand{});
+    }
+    return l;
 }
 
 int PaarCheckinDialog::nachmeldeTurnier() const
@@ -746,12 +921,25 @@ bool PaarCheckinDialog::speichere(QString *fehler)
         if (!e.empty())
             f << anzeigeTitel(kandidat.turniere[static_cast<size_t>(c.turnier)], c.turnier) + QStringLiteral(": ") + qs(e);
     }
+    if (Starter *s = findeStarter(kandidat, m_starter)) {
+        std::vector<Startbuchstand> vorher;
+        const std::vector<Startbuchstand> neu = geaenderteStartbuecher(&vorher);
+        for (std::size_t i = 0; i < neu.size(); ++i) {
+            if (!startbuchUnveraendert(*s, vorher[i], neu[i])) {
+                f << tr("Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+                break;
+            }
+            trageStartbuchEin(*s, neu[i]);
+        }
+    }
     if (fehler)
         *fehler = f.join(QLatin1Char('\n'));
     if (!f.isEmpty())
         return false;
     m_v = std::move(kandidat);
     m_entwurf = m_v;
+    if (const Starter *s = findeStarter(m_v, m_starter))
+        m_buchBeimOeffnen = s->startbuch;
     m_nachmeldungen.clear();
     m_esvStarter.reset();
     m_sonderstarts.clear();

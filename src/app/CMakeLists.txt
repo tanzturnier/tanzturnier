@@ -77,6 +77,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.h
     ligafenster.cpp
     ligaselbsttest.cpp
+    hoffnungsrundenselbsttest.cpp
+    tafselbsttest.cpp
     turnierfenster.h
     turnierfenster.cpp
     druckdialog.h
@@ -92,6 +94,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     tanzmaske.cpp
     entscheidungsdialog.h
     entscheidungsdialog.cpp
+    hoffnungsrundedialog.h
+    hoffnungsrundedialog.cpp
     druckoptionen.h
     druckoptionen.cpp
     startnummerndialog.h
@@ -388,7 +392,7 @@ qt_add_resources(tanzturnier "regelwerk"
     BASE "${CMAKE_SOURCE_DIR}/regelwerk"
     FILES "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2026.json" "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2025.json" "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2026.json"
-          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
+          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json" "${CMAKE_SOURCE_DIR}/regelwerk/taf-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
 )
 

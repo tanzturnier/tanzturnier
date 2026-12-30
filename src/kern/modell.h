@@ -59,6 +59,7 @@ struct Startbuchstand {
     // Verwarnung wegen Schrittbegrenzung aus einer früheren Veranstaltung laut
     // Quelle (additiv 2026-12-26); eigene Verwarnungen stehen in Runde::schrittvermerke.
     bool verwarnungSchritt = false;
+    bool operator==(const Startbuchstand &) const = default;
 };
 
 // Zulassung eines Starters (additiv 2026-12-21). Regulaer = gewöhnlicher
@@ -327,6 +328,12 @@ struct Trickvermerk {
     bool disqualifikation = false; // false = Verwarnung durch die Turnierleitung
 };
 
+// Verwarnung („Warning“) nach einem Regelverstoß, TAF H.9; Turnierbericht, ohne Einfluss auf die Wertung (additiv 2026-12-29).
+struct Verwarnung {
+    int startnummer = 0;
+    std::string grund;
+};
+
 // Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
 // oder nur die Kreuzsumme je Paar.
 enum class Eingabeart { Einzelkreuze, Kreuzsumme };
@@ -558,6 +565,15 @@ struct DigitaleAufstellung {
     std::vector<std::string> einsatz, ersatz; // DTV-Nummern
 };
 
+// Zugeloster Partner in einem Tanz (Jack & Jill, kern/partnerlosung.h). `partner` ist die Startnummer im Turnier der
+// anderen Seite; `gewertet` = false: weiterer Durchgang dessen, der hier mehrfach tanzt.
+struct Partnerzuteilung {
+    int startnummer = 0;
+    int partner = 0;
+    int gruppe = 0; // Gruppe bzw. Durchgang im Finale, ab 1
+    bool gewertet = true;
+};
+
 struct Runde {
     Rundenart art = Rundenart::Endrunde;
     std::vector<int> startnummern;
@@ -575,6 +591,7 @@ struct Runde {
     std::vector<Rundenausfall> ausfaelle;
     std::vector<Liftwertung> lifts;      // Endrunde: Papier und Digi; davor nur vom Digi
     std::vector<Schrittvermerk> schrittvermerke; // F I 10.2, je Paar höchstens einer
+    std::vector<Verwarnung> verwarnungen;       // TAF H.9 (additiv 2026-12-29)
     std::vector<Trickvermerk> trickvermerke;     // G I 8.3.1 (Formation, additiv 2026-12-27)
     // Entscheidung über die nächste Runde (nur Kreuzrunden): gewählte Paarzahl
     // (0 = noch nicht entschieden) und Begründung des Turnierleiters, wenn die
@@ -596,6 +613,12 @@ struct Runde {
     std::optional<Phasentyp> phasentyp;  // leer = abgeleitet (phasentypDerRunde)
     Platzvorgabe plaetze;                // nur Platzierung
     Feldherkunft feldAus;
+    // Nur an der Hoffnungsrunde (additiv 2026-12-29, Dateiformat 4): Startnummern, die aus der Runde davor direkt
+    // weitergekommen sind und an ihr vorbeigehen. Die Runde danach tanzen sie zusammen mit den Aufsteigern.
+    std::vector<int> direktWeiter;
+    // Nur am Kleinen Finale (additiv 2026-12-29, Phase::finalaufteilung): Wer es gewinnt, tanzt in der Runde danach,
+    // dem Großen Finale, als Letzter noch einmal mit. Bis zur Auswertung stehen dort nur die direkt Qualifizierten.
+    bool siegerWeiter = false;
     // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
     Rundenschnappschuss schnappschuss;
     // --- Vortragswettbewerbe, z. B. Formation (additiv 2026-12-24) ---
@@ -605,6 +628,10 @@ struct Runde {
     std::string auswertung;              // Rechenbaustein („majoritaet@1“); leer = nach Erfassung
     bool einzelvortrag = false;          // Startfolge je Runde gelost, ein Starter je Auftritt
     bool folgeNachNummer = false;        // Startfolge nach Startnummern statt gelost: Runde 1 auf-, 2 absteigend usw. (JMC, additiv 2026-12-26)
+    // Begegnungen im K.-o. (setzliste@1, additiv 2026-12-30): Die Gruppen der Auslosung sind Paarungen in der Reihenfolge
+    // des Turnierbaums, je Paarung gibt ein Wertungsrichter ein Kreuz. Eine Gruppe mit einem Starter ist ein Freilos.
+    bool begegnungen = false;
+    std::vector<std::vector<Partnerzuteilung>> partner; // je Tanz; leer = keine zugelosten Partner (additiv 2026-12-30)
     std::vector<std::string> gebiete;    // Wertungsgebiete aller Wertungsrichter (JMC, additiv 2026-12-26); mit WR-Gruppen stehen sie dort
     std::vector<Wrgruppe> wrGruppen;
     std::string gleichstandGruppe;       // WR-Gruppe, die bei Gleichstand entscheidet (untere-wr@1)
@@ -634,6 +661,7 @@ enum class Stichrundenzweck {
     PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
     Relegation,    // I 21.3, 24.5, 25.5: Platzierungsrunde der Relegationsteilnehmer bei der DM; das Ergebnis bleibt (additiv 2026-12-29)
     Qualifikation, // I 21.3: Platzierungsrunde aller Ausgeschiedenen einer Runde, durch die die Qualifikationsgrenze geht (additiv 2026-12-29)
+    Schnitt,       // Kreuzgleichstand über die Zahl der Weiterkommenden (Redance oder Paper-Redance, TAF K.6, L.3.4)
 };
 
 // Stichrunde: nur die betroffenen Paare, Plätze wie in der Endrunde, Auswertung
@@ -655,11 +683,13 @@ struct Stichrunde {
     // --- additiv (2026-12-29): Wertungsrichter nach Gruppen wie in der Endrunde (Formation, G I 18.1, 19.3) ---
     std::vector<Wrgruppe> wrGruppen;     // für diese Stichrunde neu gelost
     std::string gleichstandGruppe;       // entscheidet bei Gleichstand; leer = geteilt
+    bool siegerDisqualifiziert = false;  // PlatzEins ohne Gleichstand: Redance nach Disqualifikation des Siegers (additiv 2026-12-29)
+    int wiederholung = 0;                // PlatzEins: 1 = zweite Stichrunde, weil die erste gleich endete (additiv 2026-12-29)
 };
 // Ändert die Stichrunde Plätze im Ergebnis? Die nach F I 6.5.6 (6.5.6.4) und die Relegation (I 21.3) tun es nicht.
 inline bool aendertPlaetze(const Stichrunde &s)
 {
-    return s.zweck != Stichrundenzweck::Meisterschaft && s.zweck != Stichrundenzweck::Relegation;
+    return s.zweck != Stichrundenzweck::Meisterschaft && s.zweck != Stichrundenzweck::Relegation && s.zweck != Stichrundenzweck::Schnitt;
 }
 
 struct Rollen {
@@ -780,7 +810,10 @@ struct ErrechneteKombination {
 struct Turnier {
     int id = 0;
     std::string titel;
-    std::string wettbewerbsart; // "Einzel", "Formation", …
+    // "TAF" oder leer: dann sagen Turnierform und Zulassung, ob DTV oder WDSF. Nie selbst
+    // auswerten, sondern verbandDesTurniers fragen (kern/regelfassung.h). Additiv 2026-12-29.
+    std::string verband;
+    std::string wettbewerbsart; // "Einzel", "Formation", …; beim TAF die Disziplin ("Discofox")
     std::string turnierform;    // "OT", "LM", …
     std::string startgruppe;    // "Hgr.", "Jug.", …
     std::string startklasse;    // "D", "C", …
@@ -897,10 +930,12 @@ struct WrCheckin {
 struct Regelwerksfassung {
     std::string tso;  // Kennung der DTV-Fassung, z. B. "2026", "2027"
     std::string wdsf; // Kennung der WDSF-Fassung, z. B. "2027"
+    std::string taf;  // Kennung der TAF-Fassung; gespeichert nur mit einem TAF-Turnier (additiv 2026-12-29)
     // Reproduzierbarkeit: SHA-256 des kanonischen JSON der verwendeten Fassung,
     // bei eigenen Fassungen zusätzlich der vollständige Inhalt (eingebettet).
     std::string tsoPruefsumme;
     std::string wdsfPruefsumme;
+    std::string tafPruefsumme;
     // Eingebetteter Inhalt (kanonisches JSON). Hat der Lader die Einbettung
     // abgelehnt (neueres Schema, unbekanntes Verfahren …), steht hier das
     // Objekt aus der Datei unverändert (kompaktes JSON); es wird samt
@@ -908,20 +943,24 @@ struct Regelwerksfassung {
     // gewechselt wird (Regel-Engine-Entwurf 4.5, Muster „unverändert zurück“).
     std::string tsoInhalt;
     std::string wdsfInhalt;
+    std::string tafInhalt;
     // Kennzeichen `<k>Mitgeliefert` wie in der Datei gelesen (ungeprüft); nur
     // zum unveränderten Zurückschreiben einer nicht geladenen Einbettung.
     // Ob es gilt, entscheidet der Lader (Regelwerk::mitgeliefertStand).
     bool tsoMitgeliefert = false;
     bool wdsfMitgeliefert = false;
+    bool tafMitgeliefert = false;
     // Laufzeit, nicht gespeichert: eingebettete Fassung beim Laden abgelehnt
     // (Meldung des Laders); die Oberfläche zeigt das beim Öffnen an.
     std::string tsoEinbettungFehler;
     std::string wdsfEinbettungFehler;
+    std::string tafEinbettungFehler;
     // Laufzeit, nicht gespeichert: Einbettung geladen, aber Auffälligkeit
     // (gespeicherte Prüfsumme passt nicht zum Inhalt, Kennzeichen
     // „mitgeliefert“ ohne installierte mitgelieferte Fassung). Hinweis beim Öffnen.
     std::string tsoEinbettungHinweis;
     std::string wdsfEinbettungHinweis;
+    std::string tafEinbettungHinweis;
 };
 
 // Startgeld-Buchung (additiv 2026-12-20). Je STARTER, nicht je Meldung: Ein

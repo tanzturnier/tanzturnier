@@ -1,13 +1,13 @@
 # Neue Wettbewerbsart anlegen (Regel-Engine, Schema 2)
 
-Stand: 2026-12-21, Regel-Engine Schritte 0–8 gebaut (arc42 ADR-21, Entwurf `docs/architektur/regel-engine-entwurf.md`). Format der Regeldatei: `docs/regelwerk-format.md`, Abschnitt „Schema 2“.
+Stand: 2026-12-21, Regel-Engine Schritte 0–8 gebaut (arc42 ADR-21, Entwurf `docs/architektur/regel-engine-entwurf.md`). Format der Regeldatei: `docs/regelwerk-format.md`, Abschnitt „Schema 2“. TAF-Dateien: „TAF“ als `verband`, Vorgaben in `docs/wettbewerbsarten/taf-disziplinen.md`, Abschnitt 7.
 
 Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten in der Regeldatei. Jede Rechnung, die ein Ergebnis bestimmt, ist ein Baustein im Code mit Kennung@Version und Fundstelle. Eine Wettbewerbsart ohne neuen Baustein braucht keine Programmänderung, nur eine neue Regeldatei bzw. Revision.
 
 ## 1. Analyse und Fundstellen
 
 - Regeltext der Art lesen (TSO-Teil bzw. WDSF-Regel) und je Schritt die Fundstelle notieren: Rundenfolge, Auswahl je Runde, Wertung, Platzierung der Ausgeschiedenen, Gleichstand, Stichrunde, Zuständigkeiten.
-- Vorhandene Analysen: `docs/wettbewerbsarten/*` (Formation, Mannschaft, JMC, Breitensport, ShowDance). Neue Analyse dort ablegen.
+- Vorhandene Analysen: `docs/wettbewerbsarten/*` (Formation, Mannschaft, JMC, Breitensport, ShowDance, TAF). Neue Analyse dort ablegen.
 - Prüfen, ob alle Schritte mit den Bausteinen im Katalog gehen (`bausteinkatalog()` in `src/kern/ablaufdefinition.cpp`, Auswertung in `src/kern/verfahren.cpp`). Was nicht geht, ist ein neuer Baustein (Abschnitt 3).
 - Unklare Regelstellen nicht raten: als Annahme festhalten (Entwurf Abschnitt 10) oder in der Datei `"status": "offen"` setzen (sperrt den Start, Datei lädt).
 

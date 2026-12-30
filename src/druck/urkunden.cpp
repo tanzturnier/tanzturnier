@@ -10,6 +10,8 @@
 #include "kern/qsatz.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/stammdaten.h"
+#include "kern/regelfassung.h"
+#include "kern/stichrunde.h"
 
 #include <algorithm>
 #include <map>
@@ -208,7 +210,7 @@ QHash<QString, QString> urkundenGrundwerte(const Veranstaltung &v, const Turnier
     w[QStringLiteral("ort")] = q(v.turnierstaette.ort);
     w[QStringLiteral("ortdatum")] = ortDatum;
     w[QStringLiteral("turnierleiter")] = tl ? q(tl->name) : QString();
-    w[QStringLiteral("turnierleiterzeile")] = tx("Turnierleiter") + (tl ? QStringLiteral(": ") + q(tl->name) : QString());
+    w[QStringLiteral("turnierleiterzeile")] = tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString());
     return w;
 }
 
@@ -609,6 +611,10 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
         return d;
     }
+    if (a.kombination <= 0 && stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)).siegerDisqualifiziert) {
+        d.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
+        return d;
+    }
     const Funktionaer *tl = findeFunktionaer(v, t.rollen.turnierleiterId);
     QString ortDatum = q(v.turnierstaette.ort);
     const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
@@ -683,7 +689,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
             s.felder << feld(l, y, b / 2 - 5, 8, ortDatum, 11, false, 0x0001 | 0x0080); // links, unten
             s.felder << linie(l + b / 2 + 5, y + 8, b / 2 - 5);
             s.felder << feld(l + b / 2 + 5, y + 9, b / 2 - 5, 6,
-                             tx("Turnierleiter") + (tl ? QStringLiteral(": ") + q(tl->name) : QString()), 9);
+                             tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString()), 9);
             for (int i = 0; i < stueck; ++i)
                 d.freieSeiten << s;
         }

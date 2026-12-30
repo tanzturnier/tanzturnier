@@ -367,7 +367,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Der Wettbewerb %2 der WDSF ist „%3“. Bitte die WDSF-Nummer prüfen.").arg(kurz).arg(w.id).arg(w.name);
     else if (turnier.ausEsv && !begonnen && !w.art.isEmpty() && !turnier.turnierform.starts_with("WDSF")) {
         turnier.turnierform = ss(wdsfTurnierform(w.art));
-        if (verbandDesTurniers(turnier) != Verband::WDSF)
+        if (verbandDesTurniers(turnier) != Verband::WDSF) // nur WDSF
             turnier.zulassung = turnier.zulassung.empty() ? "WDSF" : "WDSF, " + turnier.zulassung;
         auto [form, gruppe] = wdsfFormUndGruppe(w, regelnDesTurniers(v, turnier));
         turnier.turnierform = std::move(form);
@@ -830,6 +830,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 
 int wdsfWettbewerbsnummer(const Turnier &t)
 {
+    if (verbandDesTurniers(t) == Verband::TAF) // geht nie an die WDSF, auch nicht mit einer Nummer im Feld
+        return 0;
     if (const int n = QString::fromStdString(t.wdsfNummer).trimmed().toInt(); n > 0)
         return n;
     if (!t.ausEsv && t.wdsfNummer.empty() && verbandDesTurniers(t) == Verband::WDSF)

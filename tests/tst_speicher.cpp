@@ -536,7 +536,7 @@ private slots:
         QTest::newRow("99") << 99;
         QTest::newRow("0") << 0;
         QTest::newRow("negativ") << -1;
-        QTest::newRow("naechste") << kFormatVersion + 1;
+        QTest::newRow("naechste") << kFormatHoechstens + 1;
     }
     void unbekannteFormatversionWirdAbgelehnt()
     {
@@ -1625,12 +1625,12 @@ private slots:
     void neueresFormatAbgelehnt()
     {
         QJsonObject o = nachJson(beispiel());
-        o["format"] = kFormatVersion + 1;
+        o["format"] = kFormatHoechstens + 1;
         Veranstaltung v;
         QString fehler;
         QVERIFY(!ausJson(o, v, &fehler));
         QVERIFY2(fehler.contains(QStringLiteral("neueren Programmstand")), qPrintable(fehler));
-        QVERIFY2(fehler.contains(QString::number(kFormatVersion + 1)), qPrintable(fehler));
+        QVERIFY2(fehler.contains(QString::number(kFormatHoechstens + 1)), qPrintable(fehler));
     }
 
     // Altdateien: Phase und Phasentyp aus der heutigen Ableitung, plaetze und

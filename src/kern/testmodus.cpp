@@ -129,6 +129,45 @@ int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswert
         return std::clamp(static_cast<int>(std::lround(w / g.schritt)) * g.schritt, g.wertMin, g.wertMax);
     };
     int neu = 0;
+    if (ajsBuchstaben(g) || ajsEinstufung(g)) { // Punkte und dazu passende Buchstaben bzw. eine Klasse
+        for (int d = 0; d < taenze; ++d)
+            for (int id : richter) {
+                if (ajsGruppeVon(r.ajs, id) < 0 || ajsAusgefallen(r.ajs, id))
+                    continue;
+                std::vector<int> paare;
+                for (int s = 0; s < static_cast<int>(r.startnummern.size()); ++s)
+                    if (!feldDurchAusfall(r, d, s))
+                        paare.push_back(s);
+                const auto folge = z.reihenfolge(paare); // bester zuerst
+                const int spalten = static_cast<int>(ajsSpalten(r.ajs, d, ajsGruppeVon(r.ajs, id)).size());
+                for (std::size_t platz = 0; platz < folge.size(); ++platz) {
+                    const int nr = r.startnummern[static_cast<std::size_t>(folge[platz])];
+                    const AjsEintrag *e = ajsWertung(r.ajs, d, nr, id);
+                    std::vector<int> werte;
+                    const int vorher = neu;
+                    for (int k = 0; k < spalten; ++k) {
+                        werte.push_back(ajsWert(e, k));
+                        const auto regel = std::find_if(g.komponenten.begin(), g.komponenten.end(), [k](const AjsKomponentenregel &x) { return x.wert == k; });
+                        if (werte.back() >= 0 || regel == g.komponenten.end())
+                            continue;
+                        const auto n = regel->stufen.size();
+                        const auto anteil = static_cast<double>(platz) / static_cast<double>(folge.size());
+                        if (n == 0) {
+                            const int hoechstens = regel->hoechstens > 0 ? regel->hoechstens : g.wertMax;
+                            werte.back() = std::max(g.wertMin, hoechstens - static_cast<int>(anteil * (hoechstens - g.wertMin)) / g.schritt * g.schritt);
+                        } else if (ajsEinstufung(g)) {
+                            werte.back() = regel->stufen[std::min(n - 1, static_cast<std::size_t>(anteil * static_cast<double>(n)))].second;
+                        } else {
+                            werte.back() = regel->stufen[std::min(n - 1, platz / static_cast<std::size_t>(std::max(1, ajsBuchstabenJeWr(g, static_cast<int>(r.startnummern.size())))))].second;
+                        }
+                        ++neu;
+                    }
+                    if (neu != vorher)
+                        setzeAjsWerte(r.ajs, d, nr, id, werte);
+                }
+            }
+        return neu;
+    }
     for (int d = 0; d < taenze; ++d)
         for (int id : richter) {
             if (ajsGruppeVon(r.ajs, id) < 0 || ajsAusgefallen(r.ajs, id))
@@ -230,6 +269,31 @@ int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
             zeile.resize(richter.size(), 0);
     }
     int neu = 0;
+    if (r.begegnungen && !r.auslosung.gruppen.empty()) { // K.-o.: je Paarung ein Kreuz von jedem Wertungsrichter
+        for (std::size_t w = 0; w < richter.size(); ++w) {
+            if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), richter[w]) != r.erfassteZettel.end())
+                continue;
+            for (std::size_t d = 0; d < taenze; ++d)
+                for (const std::vector<int> &paarung : r.auslosung.gruppen[std::min(d, r.auslosung.gruppen.size() - 1)]) {
+                    std::vector<int> da;
+                    bool schon = false;
+                    for (int nr : paarung)
+                        if (const int s = static_cast<int>(std::find(r.startnummern.begin(), r.startnummern.end(), nr) - r.startnummern.begin());
+                            s < static_cast<int>(n) && !feldDurchAusfall(r, static_cast<int>(d), s)) {
+                            da.push_back(s);
+                            schon = schon || r.wertungen[d][static_cast<std::size_t>(s)][w] > 0;
+                        }
+                    if (da.empty() || schon)
+                        continue;
+                    r.wertungen[d][static_cast<std::size_t>(z.reihenfolge(da).front())][w] = 1;
+                    ++neu;
+                }
+            r.erfassteZettel.push_back(richter[w]);
+            r.zettelstandBekannt = true;
+            ++neu;
+        }
+        return neu;
+    }
     for (std::size_t w = 0; w < richter.size(); ++w) {
         const bool erfasst = std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), richter[w]) != r.erfassteZettel.end();
         if (kreuze && erfasst)

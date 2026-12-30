@@ -171,6 +171,7 @@ public:
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
+    bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
     bool legeStartfolgeFest(const std::vector<int> &folge, int ri = -1);
@@ -248,9 +249,18 @@ public:
     QAction *beschlussAktion() const { return m_beschluss; }
     // Stichrunde ansetzen (falls nötig mit Rückfrage) und Erfassung öffnen (kern/stichrunde.h).
     void stichrunde(bool platzEins);
+    void redance();                                   // Redance am Schnitt ansetzen oder erfassen
+    void erfasseStichrunde(int index, const QString &titel);
     void stichrundeEntfernen();
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
+    // Hoffnungsrunde nach dieser Kreuzrunde festlegen oder ändern (Dialog) und mit ihr weitermachen; false: abgebrochen.
+    // `ersetzenBestaetigt`: Rückfrage und Sicherung der schon angelegten Runden sind erledigt.
+    bool legeHoffnungsrundeFest(bool ersetzenBestaetigt = false);
+    bool nimmHoffnungsrundeWeg();
+    // Kleines und Großes Finale nach dieser Kreuzrunde festlegen oder ändern (TAF K.8); false: abgebrochen.
+    bool legeFinaleFest(bool ersetzenBestaetigt = false);
+    bool nimmFinaleWeg();
     // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
     struct Unterlage {
         QString name;
@@ -332,6 +342,10 @@ public:
     Tanzmaske *tanzmaske() const { return m_maske; }
     QComboBox *schnittWahl() const { return m_schnittWahl; }
     QLineEdit *begruendung() const { return m_begruendung; }
+    QPushButton *hoffnungsrundenKnopf() const { return m_hoffnung; }
+    QPushButton *hoffnungsrundeWegKnopf() const { return m_hoffnungWeg; }
+    QPushButton *finaleKnopf() const { return m_finale; }
+    QPushButton *redanceKnopf() const { return m_redance; }
     QTableWidget *qualifikation() const { return m_quali; }
     ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
     QListWidget *offenePunkte() const { return m_offen; }
@@ -426,6 +440,7 @@ private:
     void ausfallDialog();
     void nichtAngetretenDialog(); // nach der Runde bemerkt: mehrere auf einmal austragen
     void schrittDialog();
+    void verwarnungDialog(); // TAF H.9
     void trickGeaendert(int runde);
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
@@ -437,6 +452,7 @@ private:
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
+    void direktHinweis(QFormLayout *form, QDialog &d);
     void startfolgeDialog(int ri);
     void solofolgenDialog();
     QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
@@ -552,6 +568,7 @@ private:
     QGroupBox *m_losGruppe = nullptr;
     QGroupBox *m_losSpaeter = nullptr; // Startfolge des Großen Finales neben der des Kleinen
     QPushButton *m_losenSpaeter = nullptr, *m_folgeSpaeter = nullptr;
+    QPushButton *m_partnerLosen = nullptr;
     QLabel *m_losTextSpaeter = nullptr;
     // Wertung
     QStackedWidget *m_wertungStapel;
@@ -576,7 +593,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
-    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_relegation = nullptr; // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_relegation = nullptr, *m_verwarnung = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation
@@ -584,6 +601,9 @@ private:
     QComboBox *m_schnittWahl;
     QLineEdit *m_begruendung;
     QLabel *m_schnittInfo;
+    QPushButton *m_hoffnung = nullptr, *m_hoffnungWeg = nullptr; // nur, wo der Ablauf eine Hoffnungsrunde vorsieht
+    QPushButton *m_finale = nullptr, *m_finaleWeg = nullptr; // Kleines und Großes Finale, ebenso
+    QPushButton *m_redance = nullptr;                        // Kreuzgleichstand am Schnitt (TAF K.6)
     // Ergebnis
     ErgebnisTabelle *m_ergebnis;
     QPushButton *m_stichKnopf = nullptr;

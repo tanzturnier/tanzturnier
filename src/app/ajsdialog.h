@@ -35,6 +35,10 @@ class AjsRundenDialog : public QDialog
 public:
     AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int rundenIndex, const Regelwerk &regeln,
                     QWidget *eltern = nullptr, AjsDialogSeite seite = AjsDialogSeite::Erfassung);
+    // Erfasst einen Redance in seinem eigenen Dialog (StichrundenDialog); true = übernommen. Der Aufrufer
+    // gibt ihn herein, damit diese Maske ohne das Turnierfenster auskommt.
+    using RedanceErfassen = std::function<bool(const Veranstaltung &, const Turnier &, Stichrunde &, QWidget *)>;
+    void setzeRedanceErfassen(RedanceErfassen f) { m_redanceErfassen = std::move(f); }
     const Turnier &turnier() const { return m_t; }
     // Ergebnis einer AJS-Runde, auch für die Rundenreiter: füllt die Tabelle (leer, solange nicht
     // auswertbar) und liefert Hinweise oder was noch fehlt; Aufschlüsselung einer Zeile daraus.
@@ -104,11 +108,14 @@ private:
     void fuelleGrenzwahl();
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
+    void redance();            // Gleichstand in der Setzliste (buchstaben@1)
+    int redanceGrenze() const; // so viele der Setzliste tanzen weiter
     void vermerke(const std::string &text);
     QString wrName(int id) const;
 
     const Veranstaltung &m_v;
     const Regelwerk &m_regeln;
+    RedanceErfassen m_redanceErfassen;
     Turnier m_t;
     int m_ri = 0;
     int m_beginn = 0; // Runde beim Öffnen (m_ri wechselt mit der Folgerunde)
@@ -133,6 +140,7 @@ private:
     QComboBox *m_kriterien = nullptr;
     QSpinBox *m_kreuze = nullptr;
     QPushButton *m_vorschlag = nullptr;
+    QPushButton *m_redance = nullptr;
     QWidget *m_grenzwahl = nullptr;         // „Gleichstand an der Grenze“ unter dem Zettel
     std::vector<int> m_gewaehlt;            // dort schon angetippte Startnummern
     QTableWidget *m_gruppen = nullptr;

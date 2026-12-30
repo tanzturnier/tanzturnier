@@ -62,7 +62,7 @@ bool chairFreigabe(QWidget *eltern, const Veranstaltung &v, Turnier &t, const Ru
 
 bool chairFreigabe(QWidget *eltern, const Veranstaltung &v, Turnier &t)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF)
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         return true;
     if (const auto it = frei().find(t.id); it != frei().end() && it->second.elapsed() < kFreiMs)
         return true;

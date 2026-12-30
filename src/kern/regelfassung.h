@@ -18,15 +18,34 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
 namespace tz {
 
-enum class Verband { DTV, WDSF };
+// TAF = The Actiondance Federation Germany e.V. (docs/wettbewerbsarten/taf-discofox.md).
+//
+// Drei Verbände: „nicht WDSF“ heißt nicht „DTV“. Was aus der TSO kommt oder die
+// ESV betrifft, fragt nach DTV; was nur die WDSF kennt, nach WDSF. Die Prüfung
+// tst_taf::keineFrageNachNichtWdsf hält die Schreibweise fest.
+enum class Verband { DTV, WDSF, TAF };
+inline constexpr std::array<Verband, 3> kVerbaende{Verband::DTV, Verband::WDSF, Verband::TAF};
 
-const char *verbandKennung(Verband v);           // "DTV", "WDSF"
+const char *verbandKennung(Verband v);           // "DTV", "WDSF", "TAF"
 bool verbandAusKennung(const std::string &s, Verband &v);
+
+// Felder eines Verbands in Regelwerksfassung: v.regelwerk.*fassungsfelder(Verband::TAF).inhalt
+struct Fassungsfelder {
+    const char *schluessel; // Anfang der Feldnamen in der Datei: "tso", "wdsf", "taf"
+    std::string Regelwerksfassung::*kennung;
+    std::string Regelwerksfassung::*pruefsumme;
+    std::string Regelwerksfassung::*inhalt;
+    bool Regelwerksfassung::*mitgeliefert;
+    std::string Regelwerksfassung::*einbettungFehler;
+    std::string Regelwerksfassung::*einbettungHinweis;
+};
+const Fassungsfelder &fassungsfelder(Verband v);
 
 struct Regelfassung {
     Verband verband = Verband::DTV;
@@ -110,14 +129,25 @@ void belegeRegelwerkVor(Veranstaltung &v);
 // Gespeicherte Fassung der Veranstaltung (leer: aus dem Datum abgeleitet).
 std::string tsoFassung(const Veranstaltung &v);
 std::string wdsfFassung(const Veranstaltung &v);
+std::string fassungDerVeranstaltung(const Veranstaltung &v, Verband verband);
+// Verbände, deren Fassung zur Veranstaltung gehört: DTV und WDSF immer, TAF nur
+// mit einem TAF-Turnier. Alle anderen Dateien bleiben so, wie sie ohne TAF waren.
+std::vector<Verband> verbaendeDerVeranstaltung(const Veranstaltung &v);
 // Liegen die beiden Daten in verschiedenen TSO-Fassungen?
 bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu);
 
-// Verband eines Turniers aus den vorhandenen Angaben: WDSF, wenn Turnierform
-// oder Zulassung mit „WDSF“ beginnen; sonst DTV.
+// Verband eines Turniers: TAF, wenn es so gekennzeichnet ist (Turnier::verband);
+// WDSF, wenn Turnierform oder Zulassung mit „WDSF“ beginnen; sonst DTV.
 Verband verbandDesTurniers(const Turnier &t);
+// Geht das Ergebnis an die ESV des DTV? Nur DTV-Turniere, nicht der Breitensport.
+bool meldetAnEsv(const Turnier &t);
+// Wie der Verband die Leitung nennt: „Turnierleiter“, beim TAF „Supervisor“ (J.1).
+// Beide stehen in Rollen::turnierleiterId.
+std::string leiterbezeichnung(const Turnier &t);
+// Gehört zur Leitung ein Beisitzer? Nur nach der TSO.
+bool beisitzerVorgesehen(const Turnier &t);
 // Nummer der Person beim Verband des Turniers: bei einem WDSF-Turnier die MIN,
-// sonst die DTV-ID. Fehlt sie, die jeweils andere (ältere Dateien führen nur
+// bei einem TAF-Turnier keine, sonst die DTV-ID. Fehlt sie, die jeweils andere (ältere Dateien führen nur
 // ein Feld; ausländische Wertungsrichter haben oft nur die MIN).
 std::string verbandsnummer(const Wertungsrichter &w, const Turnier &t);
 std::string verbandsnummer(const Funktionaer &f, const Turnier &t);
@@ -138,7 +168,9 @@ const Regelwerk &regelnDerVeranstaltung(const Veranstaltung &v, Verband verband)
 // Meldung, wenn das Regelwerk des Turniers nicht geladen ist; sonst leer.
 std::string regelwerkFehlt(const Veranstaltung &v, const Turnier &t);
 // Zeile für Fußzeile/Bericht: „nach TSO 2027“ bzw. bei eigenen Fassungen
-// „nach angepasstem Regelwerk <Name> (Basis TSO 2027)“.
+// „nach angepasstem Regelwerk <Name> (Basis TSO 2027)“. Beim TAF „ausgewertet mit
+// Regeldatei <Name>“: „nach TAF Reglement“ dürfen sich nur genehmigte Turniere
+// nennen (I.1), und ob eine Genehmigung vorliegt, weiß das Programm nicht.
 std::string regelwerkVermerk(const Veranstaltung &v, const Turnier &t);
 std::string regelwerkVermerk(const Regelwerk &r);
 // Ohne „nach“: „TSO 2027“ bzw. „angepasstes Regelwerk <Name> (Basis TSO 2027)“.
@@ -168,7 +200,7 @@ struct Regelstandabweichung {
 // nicht installiert (dann bleibt es beim Platzhalter bzw. der eingebetteten).
 std::vector<Regelstandabweichung> pruefeRegelstand(const Veranstaltung &v);
 
-// Dateiname der mitgelieferten Regeldaten: "dtv-tso-2027.json", "wdsf-2027.json".
+// Dateiname der mitgelieferten Regeldaten: "dtv-tso-2027.json", "wdsf-2027.json", "taf-2027.json".
 std::string regelwerkDatei(Verband verband, const std::string &kennung);
 
 } // namespace tz

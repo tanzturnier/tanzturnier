@@ -1334,6 +1334,24 @@ Ergebnisdatei Erzeuger::erzeuge()
 
 } // namespace
 
+namespace {
+// TAF-Turniere gehen nie an die ESV. Die Sperre sitzt hier, weil jeder Sendeweg
+// seine Daten von hier holt: ohne Daten und Turnier-ID gibt es nichts zu senden.
+QString tafSperre() { return QSATZ("TAF-Turnier: Es wird nicht an die ESV des DTV gemeldet."); }
+
+bool istTaf(const Turnier &t) { return verbandDesTurniers(t) == Verband::TAF; }
+
+bool tafBeteiligt(const Veranstaltung &v, const Turnier &t)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return istTaf(t) || (f && istTaf(*f))
+           || (istKombiniert(v, t) && std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) {
+                  const Turnier *g = fuehrendesTurnier(v, x);
+                  return istTaf(x) && g && (g == f || g == &t);
+              }));
+}
+} // namespace
+
 Ergebnisdatei erzeugeErgebnis(const Veranstaltung &v, int turnierIndex, const Optionen &o)
 {
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
@@ -1342,6 +1360,11 @@ Ergebnisdatei erzeugeErgebnis(const Veranstaltung &v, int turnierIndex, const Op
         return d;
     }
     const Turnier &t = v.turniere[turnierIndex];
+    if (tafBeteiligt(v, t)) {
+        Ergebnisdatei d;
+        d.befunde.append({Schwere::Fehler, tafSperre()});
+        return d;
+    }
     // Kombiniertes Turnier: Partner aus dem führenden Turnier, führendes mit Sicht auf sich selbst.
     if (const Turnier *f = fuehrendesTurnier(v, t))
         return Erzeuger(v, *f, o, &t).erzeuge();
@@ -1358,6 +1381,10 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex)
         return d;
     }
     const Turnier &t = v.turniere[turnierIndex];
+    if (tafBeteiligt(v, t)) {
+        d.befunde.append({Schwere::Fehler, tafSperre()});
+        return d;
+    }
     d.mediaType = QStringLiteral("application/vnd.tanzsport.esv.v1.turnierausfall.l2+json");
     d.turnierId = alsGanzzahl(t.turnierNummer);
     if (!d.turnierId)
@@ -1377,6 +1404,8 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex)
 
 QString uploadSperre(const Turnier &t, bool endergebnis)
 {
+    if (istTaf(t))
+        return tafSperre();
     for (int i = 0; i + 1 < static_cast<int>(t.runden.size()); ++i)
         if (folgerundeOhneBeste(t, i))
             return QSATZ("Nach dieser Runde folgt eine Hoffnungsrunde oder ein Kleines Finale; hochgeladen wird erst danach.");

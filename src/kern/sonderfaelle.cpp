@@ -217,7 +217,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     const int n = static_cast<int>(lage.wertungsrichter.size());
     if (n < 3) {
         h.push_back(fehler(
-            lage.wdsf || lage.breitensport || lage.geradeVorgesehen
+            lage.wdsf || lage.taf || lage.breitensport || lage.geradeVorgesehen
                 ? satz("Es braucht mindestens drei Wertungsrichter.")
                 : satz("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste vorgesehene Zahl)")));
         h.back().zahl = true;
@@ -231,14 +231,19 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         if (lage.breitensport)
             h.push_back(warnung(satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))));
         else
-            h.push_back(fehler(lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
+            h.push_back(lage.taf ? warnung(satz("Gerade Zahl von Wertungsrichtern (%1); vorgesehen ist eine ungerade (TAF-Reglement H.11)", zahl(n)))
+                                 : fehler(lage.wdsf ? satz("Gerade Zahl von Wertungsrichtern (%1): Mehrheiten können unentschieden bleiben", zahl(n))
                       : satz("Gerade Zahl von Wertungsrichtern (%1); vorgesehen sind nur ungerade Zahlen (TSO D 8.1.1 "
                              "bis 8.1.5, 8.1.8)",
                              zahl(n))));
         h.back().abweichung = true;
     }
     const bool nieGenehmigt = !lage.genehmigungMoeglich && !lage.zulaessig.empty(); // dann sagt es pruefeWertungsrichterzahl
-    const bool tso = !lage.wdsf && !lage.breitensport;
+    const bool tso = !lage.wdsf && !lage.taf && !lage.breitensport;
+    if (lage.taf && lage.sollAnzahl > 0 && n >= 3 && n < lage.sollAnzahl && !ohneGenehmigung) {
+        h.push_back(warnung(satz("Nur %1 Wertungsrichter, vorgesehen sind %2. Über weniger entscheidet TAF (H.11).", zahl(n), zahl(lage.sollAnzahl))));
+        h.back().abweichung = true;
+    }
     if (tso && lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung && !nieGenehmigt) {
         if (!lage.abweichungGenehmigt) {
             h.push_back(warnung(satz("Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung "
@@ -269,13 +274,13 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                    != lage.personenAktivAmTag.end())
             h.push_back(lage.wdsf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)",
                                                  w.kennung))
-                        : lage.breitensport ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst.", w.kennung))
+                        : lage.breitensport || lage.taf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst.", w.kennung)) // TAF: H.1 lässt es zu
                                   : fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
     // kein Paar dieses Vereins startet; sonst je Verein höchstens einer. Die WDSF
     // kennt keine Vereinsregel, dort steht oft das Land als Verein.
-    if (lage.wdsf)
+    if (lage.wdsf || lage.taf) // TAF: Das Reglement nennt Familie und Lebenspartner (H.1), nicht den Verein
         return h;
     if (lage.andereVerbaende) {
         std::map<std::string, std::string> jeLtv; // LTV → Kennungen
@@ -326,7 +331,7 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
-    if (fassung.verband == "WDSF" || breitensport) { // keine TSO-Fundstellen
+    if (fassung.verband != "DTV" || breitensport) { // keine TSO-Fundstellen
         if (rest < kMindestWertungsrichter)
             h.push_back(fehler(satz("Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens %2): "
                                     "Weiterwerten mit den übrigen ist gesperrt", zahl(rest), zahl(kMindestWertungsrichter))));
@@ -389,6 +394,12 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
                                     "benannt. Bitte klären und angeben, wer entschieden hat; das steht mit Begründung im Turnierbericht.");
         return e;
     }
+    if (fassung.verband == "TAF") { // H.11: Über eine andere Zahl entscheidet TAF, zum Tausch steht dort nichts
+        e.regel = Ersatzregel::TurnierleiterDarf;
+        e.text = satz("Wer einen Ersatzwertungsrichter einsetzt, regelt das TAF-Reglement nicht. Bitte mit dem Supervisor klären; die "
+                      "Entscheidung steht mit Begründung im Turnierbericht.");
+        return e;
+    }
     const std::string kein = begonnen ? satz("Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden (%1).",
                                              tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter))
                                       : std::string();
@@ -422,7 +433,7 @@ WrZahlPruefung pruefeWertungsrichterzahl(int n, const std::vector<int> &zulaessi
                                          const std::string &formName, const Regelwerk &fassung)
 {
     WrZahlPruefung p;
-    if (fassung.verband == "WDSF" || zulaessig.empty() || n < kMindestWertungsrichter)
+    if (fassung.verband != "DTV" || zulaessig.empty() || n < kMindestWertungsrichter)
         return p; // nicht nach der TSO, nicht hinterlegt oder ungültig (eigener Fehler)
     if (std::find(zulaessig.begin(), zulaessig.end(), n) != zulaessig.end())
         return p;

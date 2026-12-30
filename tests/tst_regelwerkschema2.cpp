@@ -103,7 +103,7 @@ private slots:
         const QDir ref(QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1-werte"));
         const bool neu = qEnvironmentVariableIsSet("TANZTURNIER_SCHEMA1_WERTE_NEU");
         QStringList dateien = d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
-        dateien.removeIf([](const QString &n) { return n.contains(QLatin1String("aufstieg")); });
+        dateien.removeIf([](const QString &n) { return n.contains(QLatin1String("aufstieg")) || n.startsWith(QLatin1String("taf-")); }); // TAF: nie Schema 1
         QVERIFY(dateien.size() >= 5);
         for (const QString &name : dateien) {
             Regelwerk r;
@@ -130,7 +130,7 @@ private slots:
     {
         const QDir d(QStringLiteral(TZ_REGELWERK_ORDNER));
         QStringList dateien = d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
-        dateien.removeIf([](const QString &n) { return n.contains(QLatin1String("aufstieg")); });
+        dateien.removeIf([](const QString &n) { return n.contains(QLatin1String("aufstieg")) || n.startsWith(QLatin1String("taf-")); }); // TAF: nie Schema 1
         for (const QString &name : dateien) {
             Regelwerk r;
             QString fehler;
@@ -709,7 +709,7 @@ private slots:
     // Jede Basisdatei ist ohne Änderung gültig (sonst prüften die Varianten nichts).
     void basisdateienDerVariantenGueltig()
     {
-        for (const char *n : {"einzel-dtv.json", "formation-dtv.json", "mannschaft-dtv.json", "showdance-wdsf.json"}) {
+        for (const char *n : {"einzel-dtv.json", "formation-dtv.json", "mannschaft-dtv.json", "showdance-wdsf.json", "hoffnungsrunde.json"}) {
             Regelwerk r;
             QString f;
             QVERIFY2(lade(lies(kSchema2 + u'/' + QLatin1String(n)), r, &f), qPrintable(f));

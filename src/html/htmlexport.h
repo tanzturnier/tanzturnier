@@ -91,6 +91,8 @@ struct HtmlExportOptionen {
     HtmlFarbschema farbschema = HtmlFarbschema::Blau;
     QString farbe = QStringLiteral("#1d4f7a"); // nur bei HtmlFarbschema::Eigene: "#rrggbb"; ungültig: Blau
     bool wertungenJeWertungsrichter = true;   // Einzelwertungen (Kreuze, Plätze) je Wertungsrichter
+    // auch in Turnieren, deren Regelwerk sie nicht vorsieht (schalter.einzelwertungenVeroeffentlichen)
+    bool wertungenAuchGegenRegel = false;
     bool vereine = true;                      // Spalte Verein
     bool zwischenstaende = true;              // false: nur abgeschlossene Turniere bekommen Seiten
     // Endergebnis und Wertungstabelle der Endrunde erst, wenn das Turnier

@@ -13,6 +13,7 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
+#include <regex>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -361,6 +362,19 @@ Auswahl mehrheitAuswahl(const Auswahllage &l)
     return w;
 }
 
+// Hoffnungsrunde (aufsteiger@1, kern/formation.h): `paare` zählt die Aufsteiger; das Feld der
+// nächsten Runde sind sie und die direkt Qualifizierten der Runde davor.
+Auswahl aufsteigerAuswahl(const Auswahllage &l)
+{
+    Auswahl w = mehrheitAuswahl(l);
+    if (w.gewaehlte.empty())
+        return w;
+    const std::vector<int> direkt = direktQualifizierte(*l.turnier, l.runde);
+    w.gewaehlte.insert(w.gewaehlte.end(), direkt.begin(), direkt.end());
+    std::sort(w.gewaehlte.begin(), w.gewaehlte.end());
+    return w;
+}
+
 // Teiler mit Gleichstand (kreuzschnitt@1, kern/formation.h). Mit 7 nach der
 // Vorrunde ist die Endrunde erlaubt, nicht vorgeschrieben (I 60.5.3): Ausgang
 // „endrundeMoeglich“, der Ablauf fragt die Turnierleitung.
@@ -393,6 +407,19 @@ Auswahl punkteschnittAuswahl(const Auswahllage &l)
         w.gewaehlte.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(w.gewaehlte.begin(), w.gewaehlte.end());
     w.uebrige = ohne(r.startnummern, w.gewaehlte);
+    // „uebrige“: Nur die nächsten so vielen tanzen noch (Crew-Battle um Platz 3, TAF E.1.7.4), die anderen scheiden aus.
+    int hoechstens = 0;
+    if (l.phase && l.phase->auswahl)
+        for (const auto &[name, wert] : l.phase->auswahl->parameter)
+            if (name == "uebrige")
+                hoechstens = std::atoi(wert.c_str());
+    if (hoechstens > 0) {
+        w.uebrige.clear();
+        for (std::size_t i = w.gewaehlte.size(); i < e.rangfolge.size() && static_cast<int>(w.uebrige.size()) < hoechstens; ++i)
+            if (!e.paare[e.rangfolge[i]].letzter)
+                w.uebrige.push_back(e.paare[e.rangfolge[i]].startnummer);
+        std::sort(w.uebrige.begin(), w.uebrige.end());
+    }
     return w;
 }
 
@@ -422,7 +449,8 @@ std::deque<Planungsbaustein> &planungen()
 std::deque<Auswahlbaustein> &auswahlen()
 {
     static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
-                                         {kKreuzschnitt, kreuzschnittAuswahl},
+                                         {kKreuzschnitt, kreuzschnittAuswahl}, {kAufsteiger, aufsteigerAuswahl},
+                                         {kRundenstaerke, mehrheitAuswahl}, {kBegegnung, mehrheitAuswahl},
                                          {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
 }
@@ -533,6 +561,12 @@ void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const
             g.push_back(P + ".startfolge: " + p.startfolge->kennung + nach);
         if (p.mindestStarter > 0)
             g.push_back(P + ".mindestStarter:" + nach);
+        if (!p.taenzeImWechsel.empty() || p.tanzdauerBis > 0 || !p.durchgaenge.empty())
+            g.push_back(P + ".taenze, tanzdauer, durchgaenge:" + nach);
+        if (!p.hoffnungsrunde.empty())
+            g.push_back(P + ".hoffnungsrunde:" + nach);
+        if (p.finalaufteilung.vorgesehen())
+            g.push_back(P + ".finalaufteilung:" + nach);
         for (const Phase *v : phasenvarianten(p)) {
             if (!platz && (!v->auswahl || v->auswahl->kennung != "einzel-tso-schnitt@1"))
                 g.push_back(P + ".auswahl: andere als einzel-tso-schnitt@1" + nach);
@@ -584,10 +618,20 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(S + ": eine Stichrunde" + kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
             continue;
         }
-        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation" && st.zweck != "relegation")
-            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“ oder ein Platzbereich)");
+        if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation" && st.zweck != "relegation"
+            && st.zweck != "siegerDisqualifiziert" && st.zweck != "schnitt")
+            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“, „siegerDisqualifiziert“, „schnitt“ oder ein Platzbereich)");
         else if (st.zweck.empty() && (st.platzVon < 1 || st.platzBis < st.platzVon))
             g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
+        if (st.zweck == "schnitt") // rechnet kern/formation nur dort ein
+            for (const Phase &p : a.phasen)
+                if (p.typ == Phasentyp::Auswahl
+                    && (!p.auswahl
+                        || (p.auswahl->kennung != kRundenstaerke && p.auswahl->kennung != kAufsteiger
+                            && p.auswahl->kennung != kBegegnung // K.-o.: am Schnitt nie gleich, sonst nächster Eingang
+                            && !(d.wertung(p.wertung) && d.wertung(p.wertung)->auswertung && d.wertung(p.wertung)->auswertung->kennung == kBuchstaben)))) // Setzliste
+                    g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + kann + " (nur " + kRundenstaerke + ", " + kAufsteiger + ", " + kBegegnung + " und "
+                                + kBuchstaben + ")");
         if (st.baustein.kennung != "stichrunde-skating@1")
             g.push_back(S + ".baustein: " + (st.baustein.kennung.empty() ? std::string("keiner") : st.baustein.kennung) + kann
                         + " (nur stichrunde-skating@1)");
@@ -635,9 +679,23 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(P + ".auswahl: Baustein " + p.auswahl->kennung + kann);
         if (p.kreuzvorgabe.art == "anteil" && p.kreuzvorgabe.rundung.empty())
             g.push_back(P + ".kreuzvorgabe.rundung: Anteil ohne Rundung" + kann);
-        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt)
+        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt || p.auswahl->kennung == kRundenstaerke)
             && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle"))
             g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + kann);
+        // Hoffnungsrunde: Feld und Schnitte rechnet kern/formation nur aus Kreuzen.
+        const bool aufsteiger = p.auswahl && p.auswahl->kennung == kAufsteiger;
+        if (!p.hoffnungsrunde.empty() && (!p.auswahl || (p.auswahl->kennung != kKreuzmehrheit && p.auswahl->kennung != kKreuzschnitt && p.auswahl->kennung != kRundenstaerke)))
+            g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + kann + " (nur " + kKreuzmehrheit + ", " + kKreuzschnitt + " und " + kRundenstaerke + ")");
+        if (const Wertungsschema *hw = d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
+            g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + kann);
+        // K.-o.: Paarungen und Auswahl gehören zusammen.
+        const bool begegnung = p.auswahl && p.auswahl->kennung == kBegegnung;
+        if (begegnung != (p.startfolge && p.startfolge->kennung == kSetzliste))
+            g.push_back(P + ".startfolge: " + kSetzliste + " und " + kBegegnung + kann + " (nur zusammen)");
+        if (begegnung && (p.kreuzvorgabe.art != "anteil" || 2 * p.kreuzvorgabe.zaehler != p.kreuzvorgabe.nenner))
+            g.push_back(P + ".kreuzvorgabe: Begegnungen" + kann + " (nur mit dem Anteil 1/2)");
+        if (p.finalaufteilung.vorgesehen() && (!p.auswahl || p.auswahl->kennung != kRundenstaerke))
+            g.push_back(P + ".finalaufteilung: nach dieser Auswahl" + kann + " (nur " + kRundenstaerke + ")");
         if (p.hoechstensStarter > 0)
             g.push_back(P + ": hoechstensStarter" + kann);
         if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
@@ -684,6 +742,8 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
         // Absolute Wertung eines Vortrags (WDSF-Formation): eigener Weg, kern/ajs.
         if (w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden) {
             const std::string W = "wertungen." + w->name;
+            if (!p.taenzeImWechsel.empty())
+                g.push_back(P + ".taenze: mit absoluter Wertung" + kann);
             if (!w->auswertung || w->auswertung->kennung != w->ajs.regeln.verfahren)
                 g.push_back(W + ".auswertung: muss das Verfahren des AJS-Blocks sein (" + w->ajs.regeln.verfahren + ")");
             if (w->einheit != "vortrag" || !w->ajs.regeln.immerZweiWerte)
@@ -869,7 +929,8 @@ std::string ablaufsperre(const Turnier &t, const Regelwerk &regeln)
     return s + ".";
 }
 
-Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
+namespace {
+Starterbezeichnung bezeichnungDerArt(const Turnier &t, const Regelwerk &regeln)
 {
     Starterbezeichnung s;
     // Die Fassungen 2026 kennen die Wettbewerbsart nicht; Paare sind es trotzdem nicht.
@@ -890,6 +951,56 @@ Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
     s.einzahlEnglisch = b.art->bezeichnungStarterEnglisch;
     s.mehrzahlEnglisch = b.art->bezeichnungStarterMehrzahlEnglisch.empty() ? b.art->bezeichnungStarterEnglisch
                                                                         : b.art->bezeichnungStarterMehrzahlEnglisch;
+    return s;
+}
+} // namespace
+
+Starterbezeichnung starterbezeichnung(const Turnier &t, const Regelwerk &regeln)
+{
+    Starterbezeichnung s = bezeichnungDerArt(t, regeln);
+    s.taf = verbandDesTurniers(t) == Verband::TAF;
+    if (s.taf && s.einzahl == "Paar" && s.einzahlEnglisch.empty()) { // sonst stünde englisch „Paar“ da
+        s.einzahlEnglisch = "couple";
+        s.mehrzahlEnglisch = "couples";
+    }
+    return s;
+}
+
+std::string ohneTso(const std::string &text)
+{
+    static const std::regex ganz(R"( ?\((?:nach |under |per )?(?:TSO\b|[A-L] (?:I+V? )?\d+(?:\.\d+)*)[^()%]*\))");
+    static const std::regex ende(R"(,? (?:nach )?TSO [^()%]*\))");
+    std::string s = text;
+    if (s.find('(') != std::string::npos) {
+        s = std::regex_replace(s, ganz, "");
+        s = std::regex_replace(s, ende, ")");
+    }
+    static const std::vector<std::pair<std::string, std::string>> saetze{
+        {" ()", ""}, // Fundstelle, die die Regeldatei nicht nennt
+        {"Nach TSO: weiter", "Weiter"},
+        {"von TSO F I 6.5.4.4 nicht geregelt", "nicht geregelt"},
+        {"in dieser Lage von TSO F I 6.5.4.4 nicht geregelt", "in dieser Lage nicht geregelt"},
+        {"als nach TSO F I 6.5.4.3 nötig", "als nötig"},
+        {"die TSO regelt", "das Regelwerk regelt"},
+        {"Die TSO regelt", "Das Regelwerk regelt"},
+        {"nicht nach TSO", "nicht nach Regelwerk"},
+        {"the TSO does", "the rules do"},
+        {"The TSO does", "The rules do"},
+        {"von Turnierleiter und Beisitzer", "vom Supervisor"},
+        {"Turnierleiter und Beisitzer", "Supervisor"},
+        {"Turnierleiter", "Supervisor"},
+        {"Tournament Director", "Supervisor"},
+        {"tournament director", "supervisor"}};
+    for (const auto &[von, nach] : saetze)
+        for (std::size_t i = 0; (i = s.find(von, i)) != std::string::npos; i += nach.size()) {
+            // „Turnierleiterlizenz“ bleibt ein Wort des DTV.
+            const std::size_t danach = i + von.size();
+            const std::string rest = s.substr(danach, 2);
+            if (von == "Turnierleiter" && !rest.empty() && std::isalpha(static_cast<unsigned char>(rest[0]))
+                && !(rest[0] == 's' && (rest.size() < 2 || !std::isalpha(static_cast<unsigned char>(rest[1])))))
+                continue;
+            s.replace(i, von.size(), nach);
+        }
     return s;
 }
 
@@ -931,7 +1042,9 @@ std::string mitStarterbezeichnung(const std::string &roh, const Starterbezeichnu
 {
     if (b.standard())
         return roh;
-    const std::string text = mitFundstellen(roh, b.fundstellenErsatz);
+    const std::string text = b.taf ? ohneTso(mitFundstellen(roh, b.fundstellenErsatz)) : mitFundstellen(roh, b.fundstellenErsatz);
+    if (!b.eigeneWoerter()) // nur der Verband ist anders, es bleiben „Paare“
+        return text;
     // Ersetzungen je ganzem Wort; längere Formen zuerst nicht nötig, da das Wort
     // vollständig verglichen wird.
     std::vector<std::pair<std::string, std::string>> tabelle = {
@@ -1050,7 +1163,7 @@ bool stelleRundeAufWertungUm(Turnier &t, int ri, const std::string &wertung, con
         return true;
     setzeRundenangaben(r, t, regeln, wertung);
     if (const Phase *p = b.ablauf->phase(r.phase); p && p->typ == Phasentyp::Auswahl && !ajs) {
-        const int teiler = ri > 0 ? t.runden[static_cast<std::size_t>(ri) - 1].zuQualifizieren : 0;
+        const int teiler = verlangteStarter(t, ri - 1);
         const int n = static_cast<int>(r.startnummern.size());
         const int k = kreuzvorgabeDerPhase(phaseMitWertung(*p, *b.daten, r), n, t.turnierform, teiler);
         r.zuQualifizieren = k > 0 ? k : std::max(1, n / 2);
@@ -1206,6 +1319,87 @@ void setzePhase(Runde &r, const Schrittziel &z, int ausRunde)
     }
 }
 
+std::vector<std::string> taenzeDerPhase(const Turnier &t, const Phase &p, int wiederholung)
+{
+    if (p.taenzeImWechsel.empty())
+        return {};
+    std::vector<std::string> l = p.taenzeImWechsel[static_cast<std::size_t>(std::max(0, wiederholung)) % p.taenzeImWechsel.size()];
+    std::erase_if(l, [&](const std::string &x) { return std::find(t.taenze.begin(), t.taenze.end(), x) == t.taenze.end(); });
+    return l == t.taenze ? std::vector<std::string>{} : l;
+}
+
+std::vector<std::string> taenzeImAblauf(const Turnier &t, int ri, const std::string &phase, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    const Phase *p = b.ablauf && !b.implizit ? b.ablauf->phase(phase) : nullptr;
+    if (!p || p->taenzeImWechsel.empty())
+        return {};
+    int schon = 0;
+    for (int i = 0; i < ri && i < static_cast<int>(t.runden.size()); ++i)
+        schon += phaseDerRunde(t, i) == phase;
+    return taenzeDerPhase(t, *p, schon);
+}
+
+namespace {
+const Phase *phaseVon(const Turnier &t, const Runde &r, const Ablaufbezug &b)
+{
+    const auto i = std::find_if(t.runden.begin(), t.runden.end(), [&](const Runde &x) { return &x == &r; });
+    return b.ablauf && !b.implizit && i != t.runden.end() ? b.ablauf->phase(phaseDerRunde(t, static_cast<int>(i - t.runden.begin()))) : nullptr;
+}
+}
+
+std::vector<Wertungskriterium> wertungskriterien(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    const Phase *p = phaseVon(t, r, b);
+    const Wertungsschema *w = p ? b.daten->wertung(p->wertung) : nullptr;
+    return w ? w->kriterien : std::vector<Wertungskriterium>{};
+}
+
+std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    const Phase *p = phaseVon(t, r, b);
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+    const Turnierart *a = w ? w->turnierart(t.turnierart) : nullptr;
+    std::string s;
+    bool tempo = false;
+    for (const std::string &tanz : effektiveTaenze(t, r)) {
+        s += (s.empty() ? "" : ", ") + tanz;
+        for (const Musiktempo &x : a ? a->tempo : std::vector<Musiktempo>{})
+            if (x.tanz == tanz) {
+                s += " " + std::to_string(x.von) + "–" + std::to_string(x.bis);
+                tempo = true;
+            }
+    }
+    const auto zeit = [](int x) { return std::to_string(x / 60) + ":" + (x % 60 < 10 ? "0" : "") + std::to_string(x % 60); };
+    if (tempo)
+        s = satz("%1 Schläge/min", s);
+    const std::string dauer = !p || p->tanzdauerBis == 0 ? std::string()
+                              : p->tanzdauerVon == 0    ? satz("bis %1", zeit(p->tanzdauerBis))
+                              : zeit(p->tanzdauerVon) + (p->tanzdauerBis > p->tanzdauerVon ? "–" + zeit(p->tanzdauerBis) : "");
+    if (p && !p->durchgaenge.empty()) {
+        std::string d;
+        for (const Phase::Durchgang &x : p->durchgaenge) {
+            std::string eins = x.starter == 0   ? satz("%1 %2 min alle zusammen", x.name, zeit(x.dauer))
+                               : x.starter == 1 ? satz("%1 %2 min einzeln", x.name, zeit(x.dauer))
+                                                : satz("%1 %2 min in Gruppen bis %3", x.name, zeit(x.dauer), x.starter);
+            std::string mit;
+            for (const std::string &tanz : x.taenze)
+                mit += (mit.empty() ? " (" : ", ") + tanz;
+            eins += mit.empty() ? "" : mit + ")";
+            d += (d.empty() ? "" : "; ") + (x.kann ? satz("auf Wunsch %1", eins) : eins);
+        }
+        const bool fest = std::any_of(p->durchgaenge.begin(), p->durchgaenge.end(), [](const Phase::Durchgang &x) { return !x.kann; });
+        if (!fest && p->tanzdauerBis > 0)
+            return satz("%1, je %2 min; %3", s, dauer, d);
+        return s + ": " + d;
+    }
+    if (p && p->tanzdauerBis > 0)
+        return satz("%1, je %2 min", s, dauer);
+    return tempo ? s : std::string();
+}
+
 int mindestStarter(const Phase &p) { return p.mindestStarter > 0 ? p.mindestStarter : 2; }
 
 void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, const std::string &wertung)
@@ -1223,6 +1417,7 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln, con
     r.bezeichnung = p->name;
     r.folgeNachNummer = p->startfolge && p->startfolge->kennung == kFolgeAufAb;
     r.einzelvortrag = r.folgeNachNummer || (p->startfolge && p->startfolge->kennung == kFolgeJeRunde);
+    r.begegnungen = p->startfolge && p->startfolge->kennung == kSetzliste;
     r.gebiete.clear();
     r.auswertung.clear();
     r.wrGruppen.clear();
@@ -1267,6 +1462,8 @@ bool phaseVomAblaufGesetzt(const Turnier &t, int ri, const Regelwerk &regeln)
 
 void gibPhaseFrei(Runde &r)
 {
+    if (!r.direktWeiter.empty()) // im Ablauf angelegte Hoffnungsrunde: ihre Phase steht fest, ableiten ließe sich nur der Name
+        return;
     r.phase.clear();
     r.phasentyp.reset();
     r.schnappschuss = {};
@@ -1387,6 +1584,8 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
                 return;
             }
         }
+        if (rd.begegnungen && rd.auslosung.gruppen.empty()) // K.-o.-Runde nach einer Kreuz- oder AJS-Runde
+            loseStartfolge(t, static_cast<int>(ri), 0, {});
         rd.erfassteZettel = t.wertungsrichterIds;
         rd.zettelstandBekannt = true;
         if (ri + 1 == b.runden.size())
@@ -1400,6 +1599,18 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         }
         const Beispielrunde &nb = b.runden[ri + 1];
         const std::vector<int> &naechste = nb.starter.empty() ? b.starter : nb.starter;
+        // Hoffnungsrunde: Wie viele direkt weiterkommen und wie viele aufsteigen, steht in den folgenden Feldern.
+        if (const Phase *p = bezug.ablauf->phase(phase); p && !p->hoffnungsrunde.empty() && p->hoffnungsrunde == nb.phase) {
+            const std::vector<int> aktiv = aktiveStarter(t, rd);
+            const std::vector<int> danach = ri + 2 < b.runden.size() ? b.runden[ri + 2].starter : std::vector<int>{};
+            const auto auf = std::count_if(naechste.begin(), naechste.end(), [&](int n) { return std::find(danach.begin(), danach.end(), n) != danach.end(); });
+            if (!legeHoffnungsrundeAn(t, static_cast<int>(ri), static_cast<int>(aktiv.size()) - static_cast<int>(naechste.size()),
+                                      std::max(1, static_cast<int>(auf)), regeln, &f)) {
+                abw(B + ".runden[" + std::to_string(ri + 1) + "]", "Runde abgelehnt: " + f);
+                return;
+            }
+            continue;
+        }
         int anzahl = 0;
         for (int n : naechste)
             anzahl += std::find(rd.startnummern.begin(), rd.startnummern.end(), n) != rd.startnummern.end();

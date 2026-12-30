@@ -15,7 +15,7 @@ namespace tz {
 
 namespace {
 
-bool istWdsfTurnier(const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; }
+bool nachTso(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV; }
 
 const Turnier *turnierMitId(const Veranstaltung &v, int id)
 {
@@ -220,7 +220,7 @@ std::vector<Kombinationsvorschlag> kombinationsvorschlaege(const Veranstaltung &
     };
     std::vector<Eintrag> l;
     const auto geeignet = [](const Turnier &t, const char *art) {
-        return t.turnierart == art && !istWdsfTurnier(t) && turnierstand(t).zustand != Turnierzustand::Ausgefallen;
+        return t.turnierart == art && nachTso(t) && turnierstand(t).zustand != Turnierzustand::Ausgefallen;
     };
     for (const Turnier &a : v.turniere) {
         if (!geeignet(a, "Standard"))
@@ -329,11 +329,14 @@ Kombinationsergebnis errechneteKombination(const Veranstaltung &v, const Errechn
         return r;
     }
     const Regelwerk &rw = regelnDesTurniers(v, *a);
-    if (!istWdsfTurnier(*a))
+    if (nachTso(*a))
         r.fundstelle = fundstelle(rw, "ergebnis", "F I 6.8.3.2");
-    if (istWdsfTurnier(*a) || istWdsfTurnier(*b))
-        r.hinweise.push_back(satz("Mindestens ein Turnier läuft nach WDSF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).",
-                                  r.fundstelle));
+    if (!nachTso(*a) || !nachTso(*b)) {
+        const bool taf = verbandDesTurniers(*a) == Verband::TAF || verbandDesTurniers(*b) == Verband::TAF;
+        r.hinweise.push_back(taf ? satz("Mindestens ein Turnier läuft nach TAF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).", r.fundstelle)
+                                 : satz("Mindestens ein Turnier läuft nach WDSF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).",
+                                        r.fundstelle));
+    }
     if (!gleicheKlasse(v, *a, *b))
         r.hinweise.push_back(satz("Startgruppe oder Startklasse der beiden Turniere sind verschieden. Für die Basic Kombination der "
                                   "C-Klasse (Anhang 8) müsste zuvor das Ergebnis der D-Klasse angehängt werden; das rechnet das "

@@ -289,6 +289,15 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "DQ = disqualified, last place of the round; the other couples move up."},
         {"D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf.",
          "DQ = disqualified, without place; the couples placed behind move up."},
+        {"D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf, der letzte Platz der Runde wird nicht vergeben.",
+         "DQ = disqualified, without place; the couples placed behind move up, the last place of the round is not awarded."},
+        {"%1 (max. %2)", "%1 (max. %2)"},
+        {"%1: Platz", "%1: place"},
+        {"Technik", "Technique"},
+        {"Choreografie", "Choreography"},
+        {"Image", "Image"},
+        {"Show", "Show"},
+        {"Musik", "Music"},
         {"D = disqualifiziert, ohne Platz; der frei gewordene Platz bleibt unbesetzt (TSO C 19.1).",
          "DQ = disqualified, without place; the vacated place remains unfilled (TSO C 19.1)."},
         {"Die Endrunde ist noch nicht auswertbar.", "The final cannot be evaluated yet."},
@@ -341,6 +350,17 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.", "No tie in the total; rules 10 and 11 were not needed."},
         {"Ergebnis nach LTV", "Result by regional federation"},
         {"Ohne LTV", "No regional federation"},
+        {"Punkte und Aufstieg", "Points and promotion"},
+        {"geschlagen", "beaten"},
+        {"ja", "yes"},
+        {"Platzierung", "Placing"},
+        {"Punkte neu", "New points"},
+        {"Platzierungen neu", "New placings"},
+        {"Punkte: %1 je geschlagenem, nicht platzgleichem Paar, höchstens %2; für vordere Plätze gelten Mindestpunkte. Der höhere Wert zählt.", "Points: %1 per couple beaten (ties excluded), %2 at most; minimum points apply to the leading places. The higher value counts."},
+        {"Platzierung: Teilnahme am Finale und mindestens %1 % von %2 Teilnehmern geschlagen.", "Placing: took part in the final and beat at least %1 % of %2 participants."},
+        {"In dieser Altersgruppe wird kein Startbuch geführt.", "No start book is kept in this age group."},
+        {"Aufstieg in die %1-Klasse: %2. Er gilt sofort.", "Promotion to class %1: %2. It takes effect immediately."},
+        {"„Neu“ rechnet mit dem Stand, der beim Check-in aus dem Startbuch eingetragen wurde, und mit früheren Turnieren dieser Veranstaltung. Bei Abweichungen gilt die offizielle Rangliste.", "“New” is based on the start book as entered at check-in and on earlier competitions of this event. If in doubt, the official ranking list applies."},
         {"Platz LTV", "Place in federation"},
         {"Platz gesamt", "Overall place"},
         {"Platz LTV: Reihenfolge der Paare desselben Verbands im Gesamtergebnis.", "Place in federation: order of the couples of the same federation in the overall result."},
@@ -413,6 +433,34 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Auslosung: ", "Draw: "},
         {"Weiter in die %1", "Qualified for the %1"},
         {"Weiter in das %1", "Qualified for the %1"},
+        {"nächste Runde", "next round"},
+        {"Redance am Schnitt", "Re-dance at the cut"},
+        {"Punkte von %1 bis %2, dazu für die Besten einen Buchstaben: je %3-mal A, B, C und D, den übrigen X.", "Points from %1 to %2, plus a letter for the best: A, B, C and D %3 times each, X for the others."},
+        {"Bitte je Starter genau eine Klasse eintragen: %1.", "Please enter exactly one class per competitor: %1."},
+        {"%1: %2 bis %3 Punkte", "%1: %2 to %3 points"},
+        {"Setzliste", "Seeding list"},
+        {"Ergebnis der Sichtung", "Result of the classification round"},
+        {"Buchstaben", "Letters"},
+        {"Anzahl", "Number"},
+        {"Redance", "Re-dance"},
+        {"Jeder mit jedem, in allen Tänzen gleich", "Everyone with everyone, the same in all dances"},
+        {"Durchgang", "Turn"},
+        {"Wertung", "Judged"},
+        {"Nr. %1 ohne Wertung", "No. %1 not judged"},
+        {"Wer mehrfach tanzt, wird nur im ersten Durchgang gewertet (TAF F.4).", "Those dancing more than once are judged in their first turn only (TAF F.4)."},
+        {"In der Präsentation tanzen die Partner des ersten Tanzes.", "In the presentation round the partners of the first dance dance together."},
+        {"Im Kleinen Finale: Nr. %1. Dessen Sieger tanzt auch im Großen Finale.", "In the small final: No. %1. Its winner also dances in the grand final."},
+        {"Vorläufig: Der Sieger ist disqualifiziert, die beiden Nächsten tanzen noch um Platz 1.", "Provisional: the winner is disqualified, the next two still dance for 1st place."},
+        {" Auch nach der Stichrunde gleich.", " Still equal after the dance-off."},
+        {"Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3", "Re-dance at the cut after the %1 (skating): rank %2. Qualified: %3"},
+        {"; weiterhin gleich: %1.", "; still equal: %1."},
+        {"%1 im Großen Finale, %2 im Kleinen Finale", "%1 in the grand final, %2 in the small final"},
+        {"Verwarnungen (TAF H.9)", "Warnings (TAF H.9)"},
+        {"Kreuzgleichstand am Schnitt", "Equal marks at the cut"},
+        {"In der Hoffnungsrunde: Nr. %1.", "In the re-dance: No. %1."},
+        {"Direkt qualifiziert: Nr. %1.", "Qualified directly: No. %1."},
+        {"%1 direkt weiter, %2 in der Hoffnungsrunde", "%1 advance directly, %2 in the re-dance"},
+        {"dazu %1 direkt Qualifizierte", "plus %1 qualified directly"},
         {"%1 von %2 Paaren erreichen das %3.", "%1 of %2 couples reach the %3."},
         {"%1 von %2 Paaren erreichen die %3.", "%1 of %2 couples reach the %3."},
         {"Kreuze", "Marks"},
@@ -517,6 +565,11 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.", "No officials or adjudicators are assigned to the competition."},
         {"Prüfsummen werden nur bei WDSF-Turnieren vereinbart.", "Checksums are agreed at WDSF competitions only."},
         {"Turnierleiter", "Tournament Director"},
+        {"Supervisor", "Supervisor"},
+        {"Supervisor: ", "Supervisor: "},
+        {"Supervisor:", "Supervisor:"},
+        {"Begründung des Supervisors: ", "Reason given by the Supervisor: "},
+        {"WR:%1", "Adj.:%1"},
         {"Beisitzer", "Assessor"},
         {"Turnierleiter: ", "Tournament Director: "},
         {"Beisitzer: ", "Assessor: "},
@@ -886,6 +939,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Moderation und Siegerehrung (moderationslisten.cpp) ---------------------
         {"Siegerehrungsliste", "Award ceremony list"},
         {"Vorstellungsliste", "Presentation list"},
+        {"Zugeloste Partner", "Drawn partners"},
         {"Medaillenspiegel", "Medal table"},
         {"Errechnete Kombination", "Calculated combined result"},
         {"Kombination|Std.", "Std."},
@@ -1053,7 +1107,7 @@ Bezeichnungsrahmen::Bezeichnungsrahmen(const Veranstaltung &v, int turnierIndex)
 
 Bezeichnungsrahmen::~Bezeichnungsrahmen() { t_bezeichnung = m_vorher; }
 
-bool abweichendeBezeichnung() { return !t_bezeichnung.standard(); }
+bool abweichendeBezeichnung() { return t_bezeichnung.eigeneWoerter(); }
 
 QString mitBezeichnung(const QString &text)
 {
@@ -1156,6 +1210,10 @@ QString regelwerkText(const std::string &deutsch)
     QString s = q(deutsch);
     if (t_sprache == DruckSprache::Deutsch)
         return s;
+    if (s == QStringLiteral("Regeldatei des TAF nicht geladen"))
+        return QStringLiteral("TAF rules file not loaded");
+    if (s.startsWith(QStringLiteral("ausgewertet mit Regeldatei ")))
+        return QStringLiteral("evaluated with rules file ") + s.mid(27);
     if (s.startsWith(QStringLiteral("nach angepasstem ")))
         s = QStringLiteral("according to adapted ") + s.mid(17);
     else if (s.startsWith(QStringLiteral("nach ")))
@@ -1172,7 +1230,7 @@ QString geschlagenHinweisText(const Regelwerk &r)
                               ? tsoFundstelle(r, Fundstelle::GeschlageneTeilnehmende)
                               : std::string();
     return tx("Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.")
-        .arg(!f.empty() ? q(f) : r.verband == "WDSF" ? tx("Angabe des Programms") : tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht"));
+        .arg(!f.empty() ? q(f) : r.verband != "DTV" ? tx("Angabe des Programms") : tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht"));
 }
 
 QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln)
@@ -1218,11 +1276,18 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
     if (b.zweck == Stichrundenzweck::PlatzEins) {
         QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
                                     : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
-        if (b.platzEinsGeteilt && f.isEmpty())
+        if (b.nochEine)
+            x += tx(" Auch nach der Stichrunde gleich.");
+        else if (b.platzEinsGeteilt && f.isEmpty())
             x += tx(" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.");
         else if (b.platzEinsGeteilt)
             x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
         return x;
+    }
+    if (b.zweck == Stichrundenzweck::Schnitt) {
+        QString x = tx("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3")
+                        .arg(rundeText(rundenName(t, s.nachRunde)), reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));
+        return x + (b.weiterGeteilt.empty() ? QStringLiteral(".") : tx("; weiterhin gleich: %1.").arg(nummern(b.weiterGeteilt)));
     }
     if (b.zweck == Stichrundenzweck::Qualifikation) {
         QString x = tx("Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2")
@@ -1252,7 +1317,7 @@ QString kernsatz(const QString &deutsch)
 {
     if (t_sprache == DruckSprache::Englisch)
         return mitBezeichnung(uebersetzeKernsatz(deutsch));
-    if (t_bezeichnung.fundstellenErsatz.empty())
+    if (t_bezeichnung.fundstellenErsatz.empty() && !t_bezeichnung.taf)
         return deutsch;
     Starterbezeichnung b = t_bezeichnung; // eigene Fundstellen der Art (TSO F III)
     b.nurMehrzahl = true;

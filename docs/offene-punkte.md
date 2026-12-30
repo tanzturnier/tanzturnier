@@ -17,6 +17,7 @@
 
 Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@offen` in `tests/behave/grossturnier/`.
 
+- Jack & Jill (TAF) am Arbeitsplatz: „Partner losen“ ändert die Turniere der Leader und der Follower zugleich und geht nur am Hauptrechner. Ausweg: beide Turniere dort führen.
 - Am Arbeitsplatz wird nur von Papier gewertet. Turniere mit Digis führt der Hauptrechner (`architektur/mehrplatz.md` 16.2 Nr. 7, entschieden 2026-12-29: eigene Etappe). Das Führen am Arbeitsplatz ist mit mehreren Prozessen auf einem Rechner geprüft, noch nicht mit echten Rechnern in einem Hallennetz (`mehrplatz-erprobung.md`).
 - Nachmelden im Turnierfenster am Arbeitsplatz: Ein schon geführter Starter ohne gemeinsame Startnummer lässt sich dort nicht melden, die Nummer steht in der Starterliste des Hauptrechners. Ausweg: am Check-in nachmelden, solange kein Rechner das Turnier führt.
 - Stürzt ein Arbeitsplatz ohne Verbindung ab und verbindet sich nie wieder mit derselben Veranstaltung, bleibt der Turnierstand mit Starterdaten unter `laufend/` in seinem Datenordner liegen. Angezeigt wird er nirgends. Bei geliehenen Rechnern den Datenordner nach der Veranstaltung löschen.

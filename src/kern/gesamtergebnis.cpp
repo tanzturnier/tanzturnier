@@ -61,7 +61,8 @@ bool schluesselBesser(int a, int b, Rangrichtung r)
 }
 
 Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
-                                   const std::vector<int> &disqualifiziert, bool endrundeOhneAufruecken, bool dqMitPlatz)
+                                   const std::vector<int> &disqualifiziert, bool endrundeOhneAufruecken, bool dqMitPlatz,
+                                   bool letzterBleibtLeer)
 {
     Gesamtergebnis g;
     if (runden.empty())
@@ -96,7 +97,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             (dq.count(nr) ? b.dqHier : b.raus).push_back(i);
         }
         b.belegt = static_cast<int>(b.raus.size());
-        if (dqMitPlatz || (r.endrunde && endrundeOhneAufruecken))
+        if (dqMitPlatz || letzterBleibtLeer || (r.endrunde && endrundeOhneAufruecken))
             b.belegt += static_cast<int>(b.dqHier.size()); // „bleibt Letzter“; WDSF: letzter Platz der Runde
     }
 
@@ -213,14 +214,17 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
         } else {
             const int hinten = r.richtung == Rangrichtung::HoeherBesser ? 0 : hintersterSchluessel(r.richtung); // fehlender Wert: 0 Kreuze
             auto schluesselVon = [&](std::size_t i) { return i < schluessel.size() ? schluessel[i] : hinten; };
+            auto feinVon = [&](std::size_t i) { return i < r.feinrang.size() ? r.feinrang[i] : 0; };
             std::stable_sort(raus.begin(), raus.end(), [&](std::size_t a, std::size_t c) {
+                if (schluesselVon(a) == schluesselVon(c) && feinVon(a) != feinVon(c))
+                    return feinVon(a) < feinVon(c);
                 if (schluesselVon(a) != schluesselVon(c))
                     return schluesselBesser(schluesselVon(a), schluesselVon(c), r.richtung);
                 return r.startnummern[a] < r.startnummern[c];
             });
             for (std::size_t i = 0; i < raus.size();) {
                 std::size_t j = i;
-                while (j < raus.size() && schluesselVon(raus[j]) == schluesselVon(raus[i]))
+                while (j < raus.size() && schluesselVon(raus[j]) == schluesselVon(raus[i]) && feinVon(raus[j]) == feinVon(raus[i]))
                     ++j;
                 for (std::size_t k = i; k < j; ++k) {
                     Ergebniszeile z;
@@ -272,7 +276,8 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                ? runden[ri].feldAus
                                : static_cast<int>(ri) - 1;
         for (int nr : runden[ri].startnummern)
-            if (!enthalten(runden[static_cast<std::size_t>(quelle)].startnummern, nr))
+            if (!enthalten(runden[static_cast<std::size_t>(quelle)].startnummern, nr)
+                && !enthalten(runden[static_cast<std::size_t>(quelle)].direktWeiter, nr))
                 g.hinweise.push_back(
                     satz("Startnummer %1 steht in Runde %2, aber nicht in der Runde davor (gesetzt?)", nr, ri + 1));
     }

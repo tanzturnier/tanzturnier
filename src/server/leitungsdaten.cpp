@@ -352,7 +352,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         o["hinweis"] = QSATZ("Schnitt noch nicht entschieden");
         return o;
     }
-    std::vector<int> weiter = t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, k))].startnummern;
+    std::vector<int> weiter = feldDerGewaehlten(t, k);
     std::sort(weiter.begin(), weiter.end());
     QJsonArray qualifiziert;
     for (int nr : weiter) {
@@ -369,7 +369,13 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
             z["kreuze"] = wert(p.kreuze);
         ausgeschieden.append(z);
     }
-    o["naechste"] = q(rundenName(t, rundeDerGewaehlten(t, k)));
+    const int folge = rundeDerGewaehlten(t, k);
+    o["naechste"] = folge >= 0 ? q(rundenName(t, folge)) : QSATZ("nächste Runde");
+    if (folgtHoffnungsrunde(t, k))
+        o["hinweis"] = QSATZ("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter.size())
+                           .arg(t.runden[static_cast<std::size_t>(k) + 1].startnummern.size());
+    else if (const std::vector<int> direkt = direktQualifizierte(t, k); !direkt.empty())
+        o["hinweis"] = QSATZ("%1 Aufsteiger, dazu %2 direkt Qualifizierte").arg(weiter.size()).arg(direkt.size());
     o["qualifiziert"] = qualifiziert;
     o["ausgeschieden"] = ausgeschieden;
     return o;
@@ -675,7 +681,7 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
             if (!n.isEmpty())
                 rollen.append(QJsonObject{{"aufgabe", QString::fromUtf8(was)}, {"name", n}});
         };
-        rolle(SATZTEXT("Turnierleiter"), t.rollen.turnierleiterId);
+        rolle(leiterbezeichnung(t).c_str(), t.rollen.turnierleiterId);
         for (int id : t.rollen.beisitzerIds)
             rolle(SATZTEXT("Beisitzer"), id);
         for (int id : t.rollen.protokollIds)

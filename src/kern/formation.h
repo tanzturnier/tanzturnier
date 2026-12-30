@@ -14,6 +14,7 @@
 #include "kern/qualifikation.h"
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -57,6 +58,10 @@ int starterMitMehrheit(const Turnier &t, const Runde &r);
 // Mindest- oder Höchstzahl.
 Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
 
+// Wie viele nach Kreuzsumme weiterkommen dürfen: mit „majoritaet“: „pflicht“ nur, wer mehr als die Hälfte der möglichen
+// Kreuze hat (TAF L.3.2 b); sonst, und wenn das auf weniger als zwei zutrifft, alle.
+int hoechstensMitMajoritaet(const Turnier &t, int ri, const Phase &p);
+
 // Schnitt nach Kreuzsumme für Solo und Duo (kreuzschnitt@1, I 60.5): Teiler ist
 // die Kreuzvorgabe der Runde, Gleichstehende am Teiler kommen mit weiter.
 // Endrunde mit 6; Gleichstand bis Platz 7: mit 7 (nach einer Zwischenrunde
@@ -64,7 +69,25 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase 
 // bis 6, wenn das die Hälfte ist oder die Ausnahme gilt, sonst Zwischenrunde.
 // Führt der Teiler `anzahl` ohne Gleichstand in die Endrunde (für die Vorschau)?
 bool kreuzschnittZurEndrunde(const Phase &p, int anzahl);
+// Nach einer angelegten Hoffnungsrunde: `rest` (die noch geplanten Runden) an sie
+// anpassen. Der Plan kennt sie nicht; oft tanzen danach mehr als geplant, und eine
+// Zwischenrunde kommt dazu. `endrunde`: letzte Runde des ganzen Plans.
+void passeRestplanAn(const Turnier &t, std::vector<GeplanteRunde> &rest, GeplanteRunde endrunde, const Regelwerk &regeln);
+// rundenstaerke@1: so viele, wie Kreuze verlangt waren; bei Gleichstand der nächste Schnitt im Spielraum der
+// angestrebten Rundenstärke. Alles darin ist zulässig, alles andere entscheidet die Turnierleitung mit Begründung.
+Schnittanalyse staerkeschnitte(const Turnier &t, int rundenIndex, const Phase &p);
 Schnittanalyse kreuzschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
+
+// Hoffnungsrunde (aufsteiger@1; Phase::hoffnungsrunde). Vor ihr legt die Turnierleitung zwei
+// Zahlen fest: direkt Qualifizierte (Runde::direktWeiter) und Aufsteiger (Runde::zuQualifizieren
+// der Hoffnungsrunde). Geschnitten wird beide Male nur zwischen verschiedenen Kreuzsummen.
+// Schnitte der Hoffnungsrunde, gezählt in Aufsteigern (ab 1); das Ziel richtet sich nach allen
+// Startern der nächsten Runde (Parameter `endrunde`, bei Gleichstand `endrundeBeiGleichstand`).
+Schnittanalyse aufsteigerschnitte(const Turnier &t, int rundenIndex, const Phase &p);
+// Schnitte der Runde vor einer angelegten Hoffnungsrunde: Zahl der direkt Qualifizierten, frei gewählt.
+Schnittanalyse direktschnitte(const Turnier &t, int rundenIndex);
+// Zahlen, bei denen zwischen den aktiven Startern der Runde kein Gleichstand geteilt wird (aufsteigend).
+std::vector<int> kreuzgrenzen(const Turnier &t, const Runde &r);
 
 // Starter der Runde, die weiter tanzen dürfen: ohne Ausfälle dieser Runde
 // (Abbruch: letzter Platz der Runde, G I 20.4) und ohne Disqualifizierte.
@@ -101,6 +124,22 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzah
 // Runde::folgeNachNummer: nicht gelost, sondern nach Startnummern, in der ersten
 // Runde aufsteigend, danach abwechselnd ab- und aufsteigend (I 17.2, 60.4.1).
 void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Paarungen einer K.-o.-Runde (Runde::begegnungen): nach einer Runde mit Setzliste 1–16, 9–8, 5–12, 13–4 usw.
+// (TAF E.1.6), danach die Sieger benachbarter Paarungen. Gleiche Setzplätze reiht das Los (`startwert`).
+void setzeBegegnungen(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Reihenfolge der Setzplätze im Turnierbaum mit 2, 4, 8 oder 16 Plätzen, je zwei bilden eine Paarung.
+std::vector<int> turnierbaum(int plaetze);
+// Setzplatz je Startnummer aus der Runde vor dem K.-o. (geteilte Plätze gleich); leer, wenn es keine gibt.
+std::map<int, int> setzplaetze(const Turnier &t, int rundenIndex);
+// Sieger einer Paarung: mehr als die Hälfte aller Wertungsrichter; wer allein übrig ist, gewinnt. 0 = noch offen.
+int siegerDerBegegnung(const Turnier &t, const Runde &r, const std::vector<int> &paarung);
+// Alle Sieger, nach Startnummer; auch, wer kampflos gewinnt.
+std::vector<int> siegerDerBegegnungen(const Turnier &t, const Runde &r);
+// Leer = jede Paarung ist entschieden. Sonst die erste offene.
+std::string offeneBegegnung(const Turnier &t, const Runde &r);
+Schnittanalyse begegnungsschnitte(const Turnier &t, int rundenIndex, const Phase &p);
+// Steht die Folge fest, ohne dass jemand lost (nach Startnummern, Turnierbaum)?
+inline bool folgeStehtFest(const Runde &r) { return r.folgeNachNummer || r.begegnungen; }
 // Wird statt einzelner Tänze ein Vortrag gezeigt (Formation, JMC …)?
 bool istVortragswettbewerb(const Turnier &t);
 // Startfolge ohne Losung durch das Programm: von Hand gezogen, sortiert oder aus der
