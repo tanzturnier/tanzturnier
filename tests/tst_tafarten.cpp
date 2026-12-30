@@ -104,7 +104,9 @@ std::string tanze(Turnier &t, unsigned saat)
             t.runden[ri] = leer;
             fuelleRundeZufaellig(t, i, saat + 97 * versuch + 13 * static_cast<unsigned>(ri));
             if (!istAuswahlrunde(t.runden[ri])
-                || (testrundeHatSchnitt(t, i, taf()) && (istAjsRunde(t.runden[ri]) || schnittanalyse(t, i, taf()).vorschlag >= 0)))
+                || (testrundeHatSchnitt(t, i, taf())
+                    && (istAjsRunde(t.runden[ri]) ? punkteschnittWahl(t, i, ajsTestziel(t, i, taf()), taf()).alle == ajsTestziel(t, i, taf())
+                                                  : schnittanalyse(t, i, taf()).vorschlag >= 0)))
                 break;
         }
         if (const std::string u = rundeUnvollstaendig(t, t.runden[ri]); !u.empty())

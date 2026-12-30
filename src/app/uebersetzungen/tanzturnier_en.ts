@@ -7870,6 +7870,34 @@ Chairperson’s password:</translation>
         <source>Für die %1 sind die Partner schon gelost.</source>
         <translation>Partners have already been drawn for the %1.</translation>
     </message>
+    <message>
+        <source>Das Turnier ist schon gewertet. Eine Nachmeldung kann nur noch die Turnierleitung entscheiden.</source>
+        <translation>The competition has already been judged. Only the tournament management can still decide on a late entry.</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen an die geänderten Tänze angepasst</source>
+        <translation>%1, %2: sheet adapted to the changed dances</translation>
+    </message>
+    <message>
+        <source>Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Because of the tie no number is possible under the rules%1: decision of the tournament management with a reason.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 gegen Nr. %2: nur einer bekommt das Kreuz.</source>
+        <translation>No. %1 against No. %2: only one gets the mark.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Eine Nachmeldung ist nicht mehr möglich.</source>
+        <translation>The competition is closed. A late entry is no longer possible.</translation>
+    </message>
+    <message>
+        <source>Das Turnier fällt aus. Eine Nachmeldung ist nicht möglich.</source>
+        <translation>The competition is cancelled. A late entry is not possible.</translation>
+    </message>
+    <message>
+        <source>In jeder Begegnung bekommt genau einer das Kreuz.</source>
+        <translation>In each match exactly one gets the mark.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10234,6 +10262,34 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>die nächste Runde</source>
         <translation>the next round</translation>
+    </message>
+    <message>
+        <source>Gleich geht es los</source>
+        <translation>Starting shortly</translation>
+    </message>
+    <message>
+        <source>der Ablauf steht auf einer früheren Runde</source>
+        <translation>the sequence is at an earlier round</translation>
+    </message>
+    <message>
+        <source>bis zur nächsten Runde oder bis das Turnier abgeschlossen ist, bleibt das Bild frei</source>
+        <translation>the picture stays clear until the next round or until the competition is closed</translation>
+    </message>
+    <message>
+        <source>das laufende Turnier ist nicht im geführten Ablauf</source>
+        <translation>the current competition is not in the guided sequence</translation>
+    </message>
+    <message>
+        <source>es läuft kein Turnier, und im Zeitplan kommt nichts mehr</source>
+        <translation>no competition is running and nothing more is scheduled</translation>
+    </message>
+    <message>
+        <source>Ergebnis der Sichtung</source>
+        <translation>Assessment result</translation>
+    </message>
+    <message>
+        <source>Eine Sichtung vergibt keine Plätze; dafür „Ergebnis“ wählen.</source>
+        <translation>An assessment awards no places; choose “Result” instead.</translation>
     </message>
 </context>
 <context>
@@ -13185,6 +13241,10 @@ Really draw again?</translation>
     <message>
         <source>Der Sieger des Kleinen Finales hat sich geändert. Das Große Finale bekommt ein anderes Feld, seine Wertungen fallen weg.</source>
         <translation>The winner of the small final has changed. The grand final gets a different field and its marks are dropped.</translation>
+    </message>
+    <message>
+        <source>Achtung: Zettel sind nach Gruppen gedruckt, hier gilt die Reihenfolge der Startnummern</source>
+        <translation>Attention: sheets are printed by heats, here the order is by start number</translation>
     </message>
 </context>
 <context>
@@ -22683,10 +22743,6 @@ To resolve this manually: stop sharing on one of the two computers.</translation
         <translation> and this computer</translation>
     </message>
     <message>
-        <source>Auch %1 kündigt „%2“ als Hauptrechner an – mit einem anderen Kopplungscode. Vermutlich wurde die Veranstaltungsdatei kopiert und dort ebenfalls bereitgestellt. Zwei Hauptrechner derselben Veranstaltung dürfen nicht nebeneinander laufen: dort die Bereitstellung beenden.</source>
-        <translation>%1 also announces “%2” as a main computer – with a different pairing code. The event file was probably copied and is shared there as well. Two main computers of the same event must not run side by side: stop sharing there.</translation>
-    </message>
-    <message>
         <source> (dieser Rechner)</source>
         <translation> (this computer)</translation>
     </message>
@@ -22809,6 +22865,18 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>„%1“ hat schon Runden. Löschen darf es nur ein Rechner, der Turniere führen darf.</source>
         <translation>“%1” already has rounds. Only a computer that may run competitions can delete it.</translation>
+    </message>
+    <message>
+        <source>„%1“ wurde inzwischen an einem anderen Rechner bereitgestellt: %2. Dort geht es weiter, dieser Rechner nimmt keine Änderungen mehr an.
+
+Hier die Bereitstellung beenden. Soll doch dieser Rechner Hauptrechner sein: dort beenden, dann hier neu bereitstellen.</source>
+        <translation>“%1” has meanwhile been shared from another computer: %2. Work continues there, this computer no longer accepts changes.
+
+Stop sharing here. If this computer is to be the main computer after all: stop sharing there, then share again here.</translation>
+    </message>
+    <message>
+        <source>Auch %1 kündigt „%2“ als Hauptrechner an. Vermutlich wurde die Veranstaltungsdatei kopiert und dort ebenfalls bereitgestellt. Zwei Hauptrechner derselben Veranstaltung dürfen nicht nebeneinander laufen: an dem Rechner die Bereitstellung beenden, der nicht mehr gebraucht wird.</source>
+        <translation>%1 also announces “%2” as main computer. The event file was probably copied and shared there as well. Two main computers for the same event must not run side by side: stop sharing on the computer that is no longer needed.</translation>
     </message>
 </context>
 <context>
@@ -23198,10 +23266,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The list of competitions has been changed. Please open the couple dialog again.</translation>
     </message>
     <message>
-        <source>Das Paar ist in diesem Bereich schon überall gemeldet.</source>
-        <translation>The couple is already entered in every competition of this area.</translation>
-    </message>
-    <message>
         <source>Kein Turnier zum Nachmelden: Das Paar ist in diesem Bereich schon überall gemeldet.</source>
         <translation>No competition for a late entry: the couple is already entered in every competition of this area.</translation>
     </message>
@@ -23324,6 +23388,10 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.</source>
         <translation>The start book standing has meanwhile been changed on another computer. Please close this window, open it again and check the standing.</translation>
+    </message>
+    <message>
+        <source>In diesem Bereich gibt es kein Turnier, zu dem das Paar noch nachgemeldet werden kann.</source>
+        <translation>In this area there is no competition the couple can still be entered in.</translation>
     </message>
 </context>
 <context>
