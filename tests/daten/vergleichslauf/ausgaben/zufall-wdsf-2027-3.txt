@@ -11,7 +11,7 @@
   angabe> Turnierart: Standard
   zusatz WR:A,B,C,D,E,F,G,H; TL:; BS:
   -- 
-    s Nr. | Paar | Club | LTV
+    s Nr. | Paar | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -49,7 +49,7 @@
   angabe> Discipline: Standard
   zusatz Adj.:A,B,C,D,E,F,G,H; TD:; Ass.:
   -- 
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -84,7 +84,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Startende Paare
-    s Nr. | Paar | Verein | LTV
+    s Nr. | Paar | Verein | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -119,7 +119,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Starting couples
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 

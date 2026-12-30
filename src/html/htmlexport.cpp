@@ -442,9 +442,15 @@ private:
         QString s = QString::number(x, 'f', 1);
         return en_ ? s : s.replace(u'.', u',');
     }
-    static QString tanzKuerzel(const std::string &tanz)
+    // Fachbegriff aus den Daten (Tanz, Turnierart); englisch wie in Druck und Feed, unbekannt wie erfasst.
+    QString begriff(const std::string &deutsch) const
     {
-        const std::string kurz = tanzkuerzel(tanz);
+        const std::string e = en_ ? englischerBegriff(deutsch) : std::string();
+        return q(e.empty() ? deutsch : e);
+    }
+    QString tanzKuerzel(const std::string &tanz) const
+    {
+        const std::string kurz = en_ ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz);
         return kurz.empty() ? q(tanz).left(2).toUpper() : q(kurz);
     }
     QString turnierName(const Turnier &t) const
@@ -456,8 +462,11 @@ private:
             if (!s.empty())
                 teile << q(s);
         if (!t.turnierform.empty())
-            teile << QStringLiteral("(%1)").arg(q(t.turnierform));
-        return teile.isEmpty() ? T("Turnier %1", "Competition %1").arg(t.id) : teile.join(u' ');
+            teile << QStringLiteral("(%1)").arg(begriff(t.turnierform));
+        if (teile.isEmpty())
+            return T("Turnier %1", "Competition %1").arg(t.id);
+        const QString name = teile.join(u' ');
+        return en_ ? q(englischeBezeichnung(name.toStdString())) : name;
     }
     // Rundenname des Kerns („Vorrunde“, „Halbfinale“, „Kleines Finale“).
     QString rundenName(const Turnier &t, int index) const
@@ -496,7 +505,13 @@ private:
     QString vereinVon(const Turnier &t, int nr) const
     {
         const Starter *s = starterMitNummer(v_, t, nr);
-        return s ? q(s->verein.name) : QString();
+        if (!s)
+            return {};
+        // WDSF: Die Paare starten für ihre Nation; ohne Verein steht sie allein.
+        const std::string &nation = s->verein.nation;
+        if (verbandDesTurniers(t) == Verband::WDSF && !nation.empty() && nation != s->verein.name)
+            return s->verein.name.empty() ? q(nation) : q(s->verein.name) + QStringLiteral(", ") + q(nation);
+        return q(s->verein.name);
     }
     QString startgruppeLang(const QString &gruppe) const
     {
@@ -582,7 +597,7 @@ private:
     {
         QStringList l;
         for (const auto &d : taenze)
-            l << tanzKuerzel(d) + QStringLiteral(" = ") + q(d);
+            l << tanzKuerzel(d) + QStringLiteral(" = ") + begriff(d);
         return l.isEmpty() ? QString() : hinweis(h(l.join(QStringLiteral(", "))));
     }
     // Datum und Uhrzeit unter der Überschrift der Unterseiten.
@@ -767,7 +782,7 @@ private:
             if (a.abTanz > 0 && a.art != Ausfallart::Disqualifikation && a.runde < static_cast<int>(t.runden.size())) {
                 const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(a.runde)]);
                 if (a.abTanz < static_cast<int>(taenze.size()))
-                    s += u' ' + T("ab %1", "from %1").arg(q(taenze[static_cast<std::size_t>(a.abTanz)]));
+                    s += u' ' + T("ab %1", "from %1").arg(begriff(taenze[static_cast<std::size_t>(a.abTanz)]));
             }
             s += QStringLiteral(" (%1)").arg(rundenName(t, a.runde));
             m[a.startnummer] << s;
@@ -1171,16 +1186,16 @@ QString Exporter::kopfangaben(const Turnier &t, const Lage &l) const
     if (!t.startklasse.empty())
         klasse << (t.startklasse.size() == 1 ? T("Klasse %1", "class %1").arg(q(t.startklasse)) : q(t.startklasse));
     if (!t.turnierart.empty())
-        klasse << q(t.turnierart);
+        klasse << begriff(t.turnierart);
     zeile(T("Klasse", "Class"), h(klasse.join(QStringLiteral(", "))));
     const Turnierform *form = nullptr;
     for (const Wettbewerbsart &w : regelnDesTurniers(v_, t).wettbewerbsarten)
         if (!form)
             form = w.turnierform(t.turnierform);
-    zeile(T("Turnierform", "Type"), h(form && !en_ ? q(form->name) : q(t.turnierform)));
+    zeile(T("Turnierform", "Type"), h(form && !en_ ? q(form->name) : begriff(t.turnierform)));
     QStringList taenze;
     for (const auto &d : t.taenze)
-        taenze << q(d);
+        taenze << begriff(d);
     zeile(T("Tänze", "Dances"), h(taenze.join(QStringLiteral(", "))));
     int gemeldet = 0;
     // Kombination: Die Meldungen des mitgeführten Turniers liegen beim führenden.
@@ -1674,7 +1689,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                                                      th(T("Nr.", "No."), QStringLiteral("f2 zahl")), th(T("Paar", "Couple"), QStringLiteral("kurz")));
         kopf += th(T("Summe", "Total"), QStringLiteral("zahl"));
         for (const auto &d : taenze)
-            kopf += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(d), h(tanzKuerzel(d)));
+            kopf += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(begriff(d)), h(tanzKuerzel(d)));
         kopf += QStringLiteral("</tr>\n");
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v_, t));
         QString rumpf;
@@ -1883,7 +1898,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         kopf += th(T("Platz", "Rank"), QStringLiteral("ausgang"));
     if (jeTanz)
         for (const auto &d : taenze)
-            kopf += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(d), h(tanzKuerzel(d)));
+            kopf += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(begriff(d)), h(tanzKuerzel(d)));
     kopf += QStringLiteral("</tr>\n");
     const int spalten = 2 + (kreuze ? 1 : 0) + (platzSpalte ? 1 : 0) + (jeTanz ? static_cast<int>(taenze.size()) : 0);
     QString rumpf;
@@ -1984,7 +1999,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                 gesamt += jeWr[static_cast<std::size_t>(w)];
             }
             b += fuss + td(QString::number(gesamt), QStringLiteral("zahl")) + QStringLiteral("</tr>\n");
-            s += tabelle(q(taenze[d]), k, b, QStringLiteral("eng"));
+            s += tabelle(begriff(taenze[d]), k, b, QStringLiteral("eng"));
         }
         QStringList wrNamen;
         for (int w = 0; w < wr; ++w)
@@ -2167,7 +2182,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         } else {
             s += QStringLiteral("<thead>\n<tr>") + th(T("Runde", "Round"));
             for (const auto &d : taenze)
-                s += QStringLiteral("<th scope=\"col\" class=\"mitte\"><abbr title=\"") + h(d) + QStringLiteral("\">") + h(tanzKuerzel(d))
+                s += QStringLiteral("<th scope=\"col\" class=\"mitte\"><abbr title=\"") + h(begriff(d)) + QStringLiteral("\">") + h(tanzKuerzel(d))
                      + QStringLiteral("</abbr></th>");
             s += th(T("Summe", "Total"), QStringLiteral("zahl")) + QStringLiteral("</tr>\n</thead>\n");
         }
@@ -2266,14 +2281,14 @@ QString Exporter::endrundenseite(const Turnier &t, const Lage &l, int ri) const
             }
             b += z + QStringLiteral("</tr>\n");
         }
-        s += tabelle(q(taenze[ti]), k, b, QStringLiteral("eng"));
+        s += tabelle(begriff(taenze[ti]), k, b, QStringLiteral("eng"));
     }
 
     // Gesamt: Summe der Tanzplätze, Platz, entscheidende Regel.
     QString k = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr")) + th(T("Platz", "Place"), QStringLiteral("zahl platz"))
                 + th(T("Summe", "Total"), QStringLiteral("zahl"));
     for (const auto &d : taenze)
-        k += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(d), h(tanzKuerzel(d)));
+        k += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(begriff(d)), h(tanzKuerzel(d)));
     k += th(T("Regel", "Rule")) + QStringLiteral("</tr>\n");
     // Disqualifizierte hinter den platzierten Paaren (C 19.1), Plätze unverändert.
     std::vector<int> nachPlatz;

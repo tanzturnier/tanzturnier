@@ -11,7 +11,7 @@
   angabe> Turnierart: Standard
   zusatz WR:A,B,C,D,E,F,G,H,I,J; TL:; BS:
   -- 
-    s Nr. | Paar | Club | LTV
+    s Nr. | Paar | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -35,7 +35,7 @@
   angabe> Discipline: Standard
   zusatz Adj.:A,B,C,D,E,F,G,H,I,J; TD:; Ass.:
   -- 
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -56,7 +56,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Startende Paare
-    s Nr. | Paar | Verein | LTV
+    s Nr. | Paar | Verein | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -77,7 +77,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Starting couples
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -206,25 +206,25 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | F WR F | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | G WR G | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | H WR H | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | I WR I | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | J WR J | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027

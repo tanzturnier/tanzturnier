@@ -50,7 +50,7 @@ Oberfläche (eingebunden, `src/app/exportdialoge.*`): „Datei → Ergebnisse al
 | `nurGeaenderte` | nein | nur Turniere neu schreiben, deren Inhalt (ohne Zeitstempel) sich seit dem letzten Export geändert hat; Inhalts-Hash je Turnier im Verzeichnis `.tanzturnier-html` |
 | `nichtDurchgefuehrteAlsAusgefallen` | nein | Turniere ohne jede Runde gelten als „fällt aus“ (Export nach Ende der Veranstaltung) |
 | `ausgefalleneNichtExportieren` | nein | ausgefallene Turniere weder auf der Übersicht noch als Seite |
-| `sprache` | deutsch | feste Texte deutsch oder englisch; Daten (Tänze, Namen) bleiben wie erfasst |
+| `sprache` | deutsch | feste Texte deutsch oder englisch; Tänze, Startgruppen und Turnierarten englisch wie in Druck und Feed, Namen, Titel und Klassen wie erfasst |
 | `zeitstempel` | jetzt | „Stand“ im Fuß; Tests setzen ihn fest |
 | `html`, `text` | ja, nein | Formate: Webseiten und/oder Textdateien (beide aus: Webseiten) |
 | `vorlage` | leer | eigenes Layout, siehe „Eigenes Layout“ (nur Webseiten) |

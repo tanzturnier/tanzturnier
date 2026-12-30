@@ -406,15 +406,15 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 24 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 32 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 24 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 32 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 24 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 32 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 24 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 32 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 24 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 32 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -442,15 +442,15 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   zettel  # 3 #  | 01.01.2027 | Standard | 2. Zwischenrunde | S.1 | A WR A | pos 0 | 6 Kreuze
-    nr 100,102,107,108,109,112,113,118,121,123,126,130 taenze LW,TG,WW,SF paare 12 hinweis 
+    nr 100,102,107,108,109,112,113,121,123,126,130 taenze LW,TG,WW,SF paare 11 hinweis 
   zettel  # 3 #  | 01.01.2027 | Standard | 2. Zwischenrunde | S.1 | B WR B | pos 0 | 6 Kreuze
-    nr 100,102,107,108,109,112,113,118,121,123,126,130 taenze LW,TG,WW,SF paare 12 hinweis 
+    nr 100,102,107,108,109,112,113,121,123,126,130 taenze LW,TG,WW,SF paare 11 hinweis 
   zettel  # 3 #  | 01.01.2027 | Standard | 2. Zwischenrunde | S.1 | C WR C | pos 0 | 6 Kreuze
-    nr 100,102,107,108,109,112,113,118,121,123,126,130 taenze LW,TG,WW,SF paare 12 hinweis 
+    nr 100,102,107,108,109,112,113,121,123,126,130 taenze LW,TG,WW,SF paare 11 hinweis 
   zettel  # 3 #  | 01.01.2027 | Standard | 2. Zwischenrunde | S.1 | D WR D | pos 0 | 6 Kreuze
-    nr 100,102,107,108,109,112,113,118,121,123,126,130 taenze LW,TG,WW,SF paare 12 hinweis 
+    nr 100,102,107,108,109,112,113,121,123,126,130 taenze LW,TG,WW,SF paare 11 hinweis 
   zettel  # 3 #  | 01.01.2027 | Standard | 2. Zwischenrunde | S.1 | E WR E | pos 0 | 6 Kreuze
-    nr 100,102,107,108,109,112,113,118,121,123,126,130 taenze LW,TG,WW,SF paare 12 hinweis 
+    nr 100,102,107,108,109,112,113,121,123,126,130 taenze LW,TG,WW,SF paare 11 hinweis 
 === runde 0/3 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027

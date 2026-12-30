@@ -571,7 +571,7 @@ Dokument druckintern::wdsfTurnierbericht(const Veranstaltung &v, int ti)
             continue;
         const Starter *s = starterMitNummer(v, t, z.startnummer);
         fin.zeilen.append({{platzZelle(z).isEmpty() ? QStringLiteral("–") : platzZelle(z), s ? paar(*s) : QString(),
-                            !s ? QString() : s->verein.nation.empty() ? vereinUndLtv(s) : q(s->verein.nation)}});
+                            !s ? QString() : s->verein.nation.empty() ? vereinUndLtv(t, s) : q(s->verein.nation)}});
     }
     d.abschnitte << fin;
 

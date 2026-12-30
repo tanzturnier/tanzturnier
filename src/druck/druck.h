@@ -199,6 +199,7 @@ struct Dokument {
     QString druckzeit;                // leer: beim Zeichnen die aktuelle Zeit
     QList<Abschnitt> abschnitte;
     QString fehler;                   // gesetzt: Liste kann nicht gedruckt werden
+    QString warnung;                  // nur in der Vorschau, nie auf dem Blatt: nennt gesperrte Paare
     // Gesetzt: Blätter mit frei gesetzten Feldern statt Abschnitten (A4,
     // Ausrichtung nach `querformat`, ohne Ränder, Kopf und Fuß).
     QList<FreieSeite> freieSeiten;
