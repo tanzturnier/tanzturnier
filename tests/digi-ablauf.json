@@ -1017,7 +1017,7 @@
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "merkpunkte": true}]]}],
     ["soll", {"freigabe": "k2", "werte": [[0, 1, 0], [0, 0, 0]], "merk": {"0:13": 1}, "hinweis": null, "offen": ["PUT runde/k2/entwurf"]}]
   ]},
-  {"name": "Andere Tänze: Merkpunkte gehören zu keinem mehr", "schritte": [
+  {"name": "Tänze umgestellt: Kreuze und Merkpunkte folgen ihrem Tanz, bestätigen ist neu", "schritte": [
     ["start", "S1"],
     ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "paarMelden": true}]]}],
@@ -1027,7 +1027,33 @@
     ["merke", 13],
     ["zeit", 3000],
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "merkpunkte": true, "taenze": [{"name": "Quickstep", "nameEn": "Quickstep", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}, {"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}]}]]}],
-    ["soll", {"freigabe": "k2", "merk": {}, "hinweis": "nichtUebertragen"}]
+    ["soll", {"freigabe": "k2", "werte": [[0, 0, 0], [0, 1, 0]], "merk": {"1:13": 1}, "fest": [], "revision": 2, "gesendet": 0, "abgesendet": false, "hinweis": "taenzeGeaendert"}]
+  ]},
+  {"name": "Ein Tanz fällt weg, hier lag Ungesendetes: Die Eingaben des übrigen bleiben und gehen hinaus", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "paarMelden": true}]]}],
+    ["tanz", 0],
+    ["netz", "aus"],
+    ["kreuz", 12],
+    ["merke", 13],
+    ["netz", "an"],
+    ["zeit", 3000],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "merkpunkte": true, "taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}], "bogen": {"revision": 4, "werte": [[1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3], "eigen": true}}]]}],
+    ["soll", {"freigabe": "k2", "werte": [[0, 1, 0]], "merk": {"0:13": 1}, "fest": [], "revision": 5, "gesendet": 4, "hinweis": "taenzeGeaendert", "offen": ["PUT runde/k2/entwurf"], "koerper": {"revision": 5, "werte": [[0, 1, 0]]}}]
+  ]},
+  {"name": "Ein Tanz fällt weg, ein anderes Gerät hat weitergewertet: dessen Stand gilt", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "paarMelden": true}]]}],
+    ["tanz", 0],
+    ["netz", "aus"],
+    ["kreuz", 12],
+    ["merke", 13],
+    ["netz", "an"],
+    ["zeit", 3000],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "merkpunkte": true, "taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}], "bogen": {"revision": 4, "werte": [[1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3], "eigen": false}}]]}],
+    ["soll", {"freigabe": "k2", "werte": [[1, 0, 0]], "merk": {}, "hinweis": "nichtUebertragen", "offen": []}]
   ]},
   {"name": "Fehlendes Paar melden: angenommen, abgelehnt, keine Antwort", "schritte": [
     ["start", "S1"],

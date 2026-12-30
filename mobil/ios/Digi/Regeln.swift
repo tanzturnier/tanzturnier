@@ -130,6 +130,12 @@ final class Runde {
         let a = teile(alt), b = teile(abdruck)
         return a.count == 3 && a[0] == b[0] && a[2] == b[2]
     }
+    /// Die Tänze im `Bogen.abdruck` eines alten Bogens, wenn Art und Paare dieselben sind; sonst nil.
+    func alteTaenze(_ alt: String) -> [String]? {
+        func teile(_ x: String) -> [Substring] { x.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false) }
+        let a = teile(alt), b = teile(abdruck)
+        return a.count == 3 && a[0] == b[0] && a[1] == b[1] ? a[2].split(separator: ",", omittingEmptySubsequences: false).map(String.init) : nil
+    }
     var kuerzel: [String] { gebiete.map(\.kuerzel) }
     func spalte(_ nr: Int) -> Int { startnummern.firstIndex(of: nr) ?? 0 }
     func leererBogen() -> Bogen {

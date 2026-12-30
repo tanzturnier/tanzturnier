@@ -171,6 +171,8 @@ class Wertung(
                 alt.gesendet = 0
                 boegen[neu.freigabe] = alt
                 speichere(neu, alt)
+            } else if ((alt.offen || neu.bogen == null) && behaeltTaenze(neu, alt)) {
+                hinweise[neu.freigabe] = "taenzeGeaendert"
             } else {
                 // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
                 if (alt.offen || neu.bogen == null) hinweise[neu.freigabe] = "nichtUebertragen"
@@ -182,6 +184,30 @@ class Wertung(
             }
             ablage.weg(name)
         }
+    }
+    /**
+     * Nur die Tänze haben sich geändert: Was für die übrigen eingegeben ist, bleibt (wie am Turnierrechner). Zu bestätigen und zu
+     * unterschreiben ist neu. Punkte je Gebiet und „L“ hängen an der Stelle des Tanzes, die gibt es dort nicht mehr.
+     */
+    private fun behaeltTaenze(neu: Runde, alt: Bogen): Boolean {
+        val namen = neu.alteTaenze(alt.abdruck) ?: return false
+        val stelle = neu.taenze.map { namen.indexOf(it.name) }
+        if (neu.istAjs || neu.gebiete.isNotEmpty() || alt.lifts.any { it.isNotEmpty() } || stelle.all { it < 0 } || namen.toSet().size != namen.size || alt.werte.size != namen.size) return false
+        val stand = neu.bogen
+        if (stand != null && (stand["eigen"] == false || stand["abgesendet"] == true)) return false // ein anderes Gerät hat weitergewertet
+        val b = neu.leererBogen()
+        stelle.forEachIndexed { t, i -> if (i >= 0) b.werte[t] = alt.werte[i].toMutableList() }
+        if (!b.passtZu(neu)) return false
+        b.gesendet = zahl(stand?.get("revision")) ?: 0
+        b.revision = maxOf(b.gesendet, alt.revision) + 1 // damit dieser Stand gilt und noch hinausgeht
+        b.verworfen = zahl(stand?.get("verworfen")) ?: 0
+        b.merk = alt.merk.mapNotNull { (k, n) ->
+            val t = stelle.indexOf(k.substringBefore(":").toIntOrNull() ?: -2)
+            if (t >= 0) "$t:${k.substringAfter(":")}" to n else null
+        }.toMap()
+        boegen[neu.freigabe] = b
+        speichere(neu, b)
+        return true
     }
 
     val aktiveRunde get() = runden.find { it.freigabe == aktiv }

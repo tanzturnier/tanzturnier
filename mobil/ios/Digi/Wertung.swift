@@ -222,6 +222,8 @@ final class Wertung {
                 alt.gesendet = 0
                 boegen[neu.freigabe] = alt
                 speichere(neu, alt)
+            } else if (alt.offen || neu.bogen == nil) && behaeltTaenze(neu, alt) {
+                hinweise[neu.freigabe] = "taenzeGeaendert"
             } else {
                 // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
                 if alt.offen || neu.bogen == nil { hinweise[neu.freigabe] = "nichtUebertragen" }
@@ -234,6 +236,30 @@ final class Wertung {
             }
             ablage.weg(name)
         }
+    }
+    /// Nur die Tänze haben sich geändert: Was für die übrigen eingegeben ist, bleibt (wie am Turnierrechner). Zu bestätigen und zu
+    /// unterschreiben ist neu. Punkte je Gebiet und „L“ hängen an der Stelle des Tanzes, die gibt es dort nicht mehr.
+    private func behaeltTaenze(_ neu: Runde, _ alt: Bogen) -> Bool {
+        guard let namen = neu.alteTaenze(alt.abdruck) else { return false }
+        let stelle: [Int?] = neu.taenze.map { namen.firstIndex(of: $0.name) }
+        if neu.istAjs || !neu.gebiete.isEmpty || alt.lifts.contains(where: { !$0.isEmpty }) { return false }
+        if stelle.allSatisfy({ $0 == nil }) || Set(namen).count != namen.count || alt.werte.count != namen.count { return false }
+        // Ein anderes Gerät hat weitergewertet.
+        if let stand = neu.bogen, wahr(stand["abgesendet"]) || (stand["eigen"] != nil && !wahr(stand["eigen"])) { return false }
+        let b = neu.leererBogen()
+        for (t, i) in stelle.enumerated() { if let i { b.werte[t] = alt.werte[i] } }
+        guard b.passtZu(neu) else { return false }
+        b.gesendet = zahl(neu.bogen?["revision"]) ?? 0
+        b.revision = max(b.gesendet, alt.revision) + 1 // damit dieser Stand gilt und noch hinausgeht
+        b.verworfen = zahl(neu.bogen?["verworfen"]) ?? 0
+        for (k, n) in alt.merk {
+            let teile = k.split(separator: ":")
+            guard teile.count == 2, let i = Int(teile[0]), let t = stelle.firstIndex(where: { $0 == i }) else { continue }
+            b.merk["\(t):\(teile[1])"] = n
+        }
+        boegen[neu.freigabe] = b
+        speichere(neu, b)
+        return true
     }
 
     private var aktiveRunde: Runde? { runden.first { $0.freigabe == aktiv } }
