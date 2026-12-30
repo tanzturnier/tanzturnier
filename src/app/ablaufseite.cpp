@@ -39,6 +39,7 @@
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
+#include "kern/nachtrag.h"
 #include "kern/stammdaten.h"
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
@@ -529,7 +530,11 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_wrEinchecken->setToolTip(tr("Öffnet den Check-in der Wertungsrichter für dieses Turnier"));
     m_wrPruefen = knopf(tr("Wertungsgericht ändern …"), this);
     m_wrPruefen->setToolTip(m_wrZuteilen->toolTip());
+    m_nachtragKnopf = knopf(tr("In die Runde aufnehmen …"), this);
+    m_nachtragKnopf->setToolTip(tr("In jedem Tanz in die letzte Gruppe; alle anderen behalten ihre Gruppen"));
+    connect(m_nachtragKnopf, &QPushButton::clicked, this, &AblaufSeite::nimmNachtragAuf);
     auto *warnKnoepfe = new QVBoxLayout;
+    warnKnoepfe->addWidget(m_nachtragKnopf);
     warnKnoepfe->addWidget(m_wrPruefen); // behebt den Verstoß, steht deshalb oben
     warnKnoepfe->addWidget(m_wrEinchecken);
     auto *warnZeile = new QHBoxLayout;
@@ -2712,6 +2717,9 @@ void AblaufSeite::zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen
     m_warnung->setVisible(!warnungen.empty());
     m_wrEinchecken->setVisible(
         m_k.wrCheckin && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Anwesenheit; }));
+    const std::vector<int> fehlen = turnier() ? fehltInErsterRunde(*m_k.v, *turnier()) : std::vector<int>();
+    m_nachtragKnopf->setVisible(!m_nurAnsicht && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Nachtrag; })
+                                && nachtragHindernis(*m_k.v, *turnier(), fehlen).empty());
     // Sobald etwas erfasst ist, zeigt die Zuteilung nur noch an.
     m_wrPruefen->setText(turnier() && wertungsgerichtGesperrt(*turnier()) ? tr("Wertungsgericht ansehen …") : tr("Wertungsgericht ändern …"));
     m_wrPruefen->setVisible(m_k.wertungsrichterZuteilen && !m_wrZuteilen->isVisibleTo(this)
@@ -4759,6 +4767,62 @@ void AblaufSeite::direktHinweis(QFormLayout *form, QDialog &d)
     h->setObjectName(QStringLiteral("direktHinweis"));
     h->setWordWrap(true);
     form->addRow(h);
+}
+
+// Anwesend, aber nach dem Anlegen der ersten Runde dazugekommen (kern/nachtrag.h).
+bool AblaufSeite::nimmNachtragAuf()
+{
+    Turnier *t = turnier();
+    if (!t || m_nurAnsicht)
+        return false;
+    const std::vector<int> fehlen = fehltInErsterRunde(*m_k.v, *t);
+    if (fehlen.empty())
+        return false;
+    const QString titel = tr("In die Runde aufnehmen");
+    if (const std::string grund = nachtragHindernis(*m_k.v, *t, fehlen); !grund.empty()) {
+        meldung(titel, regelsatz(grund));
+        return false;
+    }
+    const bool gelost = hatAuslosung(t->runden.front());
+    const int vorher = t->runden.front().zuQualifizieren, kreuze = kreuzvorgabeMitNachtrag(*m_k.v, *t, fehlen);
+    const bool digital = m_digis && m_digis->imEinsatz();
+    QStringList namen;
+    for (int nr : fehlen) {
+        const Starter *s = starterMitNummer(*m_k.v, *t, nr);
+        namen << tr("Nr. %1 %2").arg(nr).arg(s ? paarName(*s) : QString());
+    }
+    QString text = tr("In die %1 aufnehmen?").arg(anzeigeRunde(*t, 0)) + QStringLiteral("\n\n") + namen.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+                   + (gelost ? tr("Getanzt wird in jedem Tanz in der letzten Gruppe. Alle anderen behalten ihre Gruppen.")
+                             : tr("Ausgelost wird danach wie gewohnt."));
+    if (kreuze != vorher)
+        text += QLatin1Char('\n') + tr("Die Kreuzvorgabe steigt nach der Rundentabelle von %1 auf %2.").arg(vorher).arg(kreuze);
+    if (const std::string warnung = hoechstzahlWarnung(*m_k.v, *t, fehlen); !warnung.empty())
+        text += QLatin1Char('\n') + regelsatz(warnung);
+    if (!frage(titel, text, tr("Aufnehmen")))
+        return false;
+    t = turnier();
+    if (const std::string grund = trageInErsteRundeNach(*m_k.v, *t, fehlen, jetzt()); !grund.empty()) {
+        meldung(titel, regelsatz(grund));
+        return false;
+    }
+    std::size_t groesste = 0;
+    for (const auto &tanz : t->runden.front().auslosung.gruppen)
+        for (const auto &g : tanz)
+            groesste = std::max(groesste, g.size());
+    geaendert();
+    aktualisiere();
+    if (gelost) {
+        QStringList l;
+        for (int nr : fehlen)
+            l << tr("Nr. %1: %2").arg(nr).arg(kernText(gruppenDesStarters(*t, t->runden.front(), nr)));
+        QString fertig = l.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+                         + tr("Schon gedruckte Startlisten, Auslosungen und Wertungsrichterzettel gelten nicht mehr: bitte neu drucken und austauschen.");
+        if (digital)
+            fertig += QLatin1Char('\n') + tr("War die Runde schon für die Wertungsrichter freigegeben, geben Sie sie bitte neu frei.");
+        fertig += QLatin1Char('\n') + starterText(*m_k.v, *t, tr("Größte Gruppe: %1 Paare.")).arg(groesste);
+        meldung(titel, fertig);
+    }
+    return true;
 }
 
 void AblaufSeite::rueckzugDialog()

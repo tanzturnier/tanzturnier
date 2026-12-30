@@ -719,6 +719,11 @@ private:
                 a.setzeStartwert(static_cast<unsigned>(o["startwert"].toInt()));
             return a.lose(o["gruppen"].toInt(1));
         });
+        ablauf(QStringLiteral("nachtrag"), [](AblaufSeite &a, const QJsonObject &) { // „In die Runde aufnehmen …“
+            if (a.nachtragKnopf()->isHidden())
+                return false;
+            return a.nimmNachtragAuf();
+        });
         ablauf(QStringLiteral("solofolge"), [](AblaufSeite &a, const QJsonObject &o) { // je Solotanz die Startnummern
             std::vector<std::vector<int>> folgen;
             for (const QJsonValue &tanz : o["folgen"].toArray()) {

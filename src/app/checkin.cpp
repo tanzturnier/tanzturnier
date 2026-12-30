@@ -8,6 +8,7 @@
 #include "anzeigenamen.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
+#include "kern/nachtrag.h"
 #include "kern/satz.h"
 
 #include "druckoptionen.h"
@@ -338,7 +339,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
         if (m_zeilen[static_cast<size_t>(z)].anwesenheit == Anwesenheit::Offen)
             setzeZustand(z, Anwesenheit::Anwesend);
-    m_meldung->setText(wdsfHinweis());
+    zeigeHinweise();
     m_tabelle->setFocus();
 }
 
@@ -369,6 +370,32 @@ QString PaarCheckinDialog::wdsfHinweis() const
                 .arg(c.startnummer);
     }
     return {};
+}
+
+// Steht die erste Runde schon, tanzt das Paar nicht von selbst mit (kern/nachtrag.h).
+QString PaarCheckinDialog::rundenHinweis(const Veranstaltung &v) const
+{
+    QStringList l;
+    for (const Checkinzeile &c : m_zeilen) {
+        if (c.anwesenheit != Anwesenheit::Anwesend || c.turnier >= static_cast<int>(v.turniere.size()))
+            continue;
+        const Turnier &x = v.turniere[static_cast<size_t>(c.turnier)];
+        if (x.runden.empty())
+            continue;
+        Turnier t = x; // mit der geplanten Anwesenheit
+        if (Meldung *m = meldungVon(t, m_starter))
+            m->anwesenheit = c.anwesenheit;
+        if (const std::string h = checkinRundenhinweis(v, t, m_starter, anzeigeTitel(t, c.turnier).toStdString()); !h.empty())
+            l << kernText(h);
+    }
+    return l.join(QLatin1Char('\n'));
+}
+
+void PaarCheckinDialog::zeigeHinweise()
+{
+    QStringList l{rundenHinweis(m_entwurf), wdsfHinweis()};
+    l.removeAll(QString());
+    m_meldung->setText(l.join(QLatin1Char('\n')));
 }
 
 void PaarCheckinDialog::fuelle()
@@ -410,8 +437,10 @@ void PaarCheckinDialog::fuelle()
                               Anwesenheit::FehltUnentschuldigt})
             box->addItem(zustandText(a), static_cast<int>(a));
         box->setCurrentIndex(box->findData(static_cast<int>(c.anwesenheit)));
-        connect(box, &QComboBox::activated, this,
-                [this, z, box] { m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt()); });
+        connect(box, &QComboBox::activated, this, [this, z, box] {
+            m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt());
+            zeigeHinweise();
+        });
         m_tabelle->setCellWidget(z, 2, box);
         // gespeicherter Stand: „anwesend 09:42“
         m_tabelle->setItem(z, 3, fest(c.anwesenheit == Anwesenheit::Anwesend ? seitText(c.eingechecktUm) : QString()));
@@ -822,6 +851,7 @@ void PaarCheckinDialog::alleAnwesend()
 {
     for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
         setzeZustand(z, Anwesenheit::Anwesend);
+    zeigeHinweise();
 }
 
 bool PaarCheckinDialog::speichere(QString *fehler)
@@ -968,7 +998,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
             if (a.turnier == z.turnier)
                 z.anwesenheit = a.anwesenheit;
     fuelle();
-    m_meldung->setText(wdsfHinweis());
+    zeigeHinweise();
     fuelleStartbuch(); // jetzt auch der Abgleich mit der ESV
     return true;
 }
@@ -1223,6 +1253,13 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     setzeTextrolle(m_bestaetigung, Farbrolle::Erfolg, true);
     m_bestaetigung->hide();
     l->addWidget(m_bestaetigung);
+    // Bleibt bis zum nächsten Paar stehen: Der Helfer muss es der Turnierleitung sagen.
+    m_rundenhinweis = new QLabel(this);
+    m_rundenhinweis->setObjectName(QStringLiteral("warnung"));
+    m_rundenhinweis->setTextFormat(Qt::PlainText);
+    m_rundenhinweis->setWordWrap(true);
+    m_rundenhinweis->hide();
+    l->addWidget(m_rundenhinweis);
     connect(m_suche, &QLineEdit::textEdited, m_bestaetigung, &QWidget::hide);
     l->addWidget(m_treffer, 1);
     l->addWidget(m_stand);
@@ -1382,10 +1419,12 @@ Checkinweg CheckinFenster::wegFuer(const QString &wer)
     };
 }
 
-void CheckinFenster::bestaetige(const QString &wer)
+void CheckinFenster::bestaetige(const QString &wer, const QString &rundenhinweis)
 {
     m_bestaetigung->setText(tr("Gespeichert: %1").arg(wer));
     m_bestaetigung->show();
+    m_rundenhinweis->setText(rundenhinweis);
+    m_rundenhinweis->setVisible(!rundenhinweis.isEmpty());
 }
 
 void CheckinFenster::reject()
@@ -1735,7 +1774,7 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
     if (ok && !m_weg && m_geaendert) // am Arbeitsplatz hat der Hauptrechner gebucht
         m_geaendert();
     if (ok)
-        bestaetige(wer);
+        bestaetige(wer, d.rundenHinweis(m_v));
     if (ok && d.druckGewuenscht() && m_vorschau) {
         const QList<Dokument> docs = d.startnummernDokumente();
         QStringList fehler;

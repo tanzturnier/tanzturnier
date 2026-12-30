@@ -14,6 +14,7 @@
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
+#include "kern/nachtrag.h"
 #include "kern/fundstellen.h"
 #include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
@@ -2017,6 +2018,8 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
         || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
         || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
         return w;
+    for (std::string &x : nachtragHinweise(v, t))
+        w.push_back({Startwarnung::Thema::Nachtrag, Pruefhinweis::Schwere::Warnung, std::move(x)});
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
         if (p.schwere == Pruefhinweis::Schwere::Fehler && (!erste || p.abweichung))
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
@@ -2379,7 +2382,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             else if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw); a.moeglich) {
                 if (bleibtGeteilt(t, a)) // sonst sagt es das Hindernis vor „Weiter“
                     h.push_back(satz("Platz 1 bleibt geteilt."));
-            } else if (stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0) // sonst steht der Stand vor „Weiter“
+            } else if (stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0 && !ajsEinstufung(r->ajs.regeln)) // sonst steht der Stand vor „Weiter“
                 h.push_back(satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(rw)));
         }
         for (const Ergebniszeile &z : ohneStich.zeilen)

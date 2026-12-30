@@ -377,7 +377,9 @@ Turnierstand anzeigestand(const Turnier &t)
         // Ob eine Stichrunde getanzt wird, entscheidet ein Mensch: Das Ergebnis steht, der Gleichstand wird genannt.
         const bool ohneStichrunde = std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                                                  [](const Stichrunde &s) { return s.zweck == Stichrundenzweck::PlatzEins; });
-        const Gesamtergebnis g = ohneStichrunde ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
+        // Sichtung: Wer in dieselbe Klasse eingestuft ist, teilt keinen Platz.
+        const bool einstufung = !t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln);
+        const Gesamtergebnis g = ohneStichrunde && !einstufung ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
         const bool geteilt = std::any_of(g.zeilen.begin(), g.zeilen.end(),
                                          [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
         st.kurz = geteilt ? "Platz 1 geteilt" : "Turnierende offen";

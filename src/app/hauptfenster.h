@@ -94,7 +94,11 @@ public:
     AssistentAnbindung *assistent() const { return m_assistent; }
     // Nur für „Übernehmen“ und „Rückgängig“ eines Vorschlags; danach meldeBearbeitet().
     Veranstaltung &bearbeitbareVeranstaltung() { return m_veranstaltung; }
-    void meldeBearbeitet() { m_kontext.geaendert(); }
+    void meldeBearbeitet()
+    {
+        m_kontext.geaendert();
+        m_abgleichQuellen.clear(); // kommt von außen: auch ein eben bedientes Turnierfenster zieht nach
+    }
     void meldeTurnierliste() { m_kontext.turnierliste(); } // Turniere, Flächen oder Zeitplan kamen dazu oder fielen weg
     // Im Netz nur, solange niemand Turnierliste oder Flächen bearbeitet; Grund oder leer. Danach vorbereitungLoslassen().
     QString vorbereitungHalten();

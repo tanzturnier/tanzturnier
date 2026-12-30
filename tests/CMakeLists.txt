@@ -22,7 +22,7 @@ target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_rundenablauf kern)
 # Statische Prüfung: keine Fassungsvergleiche im Kern (ADR „Regelwerk als Daten“).
 target_compile_definitions(tst_rundenablauf PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
-foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_checkin)
+foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_checkin tst_nachtrag)
     tz_test(${t} kern Qt6::Core)
 endforeach()
 tz_test(tst_esv esv)

@@ -12,6 +12,7 @@
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/freigabe.h"
+#include "kern/nachtrag.h"
 #include "kern/paarsperre.h"
 #include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
@@ -604,6 +605,34 @@ private slots:
         QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
         QCOMPARE(e.paare[0].klasse, std::string("A"));
         QCOMPARE(e.paare[1].klasse, std::string("C"));
+        // Alle in derselben Klasse: kein geteilter Platz 1.
+        for (std::size_t j = 0; j < 5; ++j)
+            setzeAjsWerte(r.ajs, 0, 2, static_cast<int>(j) + 1, {wert(eins[j])});
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        QCOMPARE(anzeigestand(t).kurz, std::string("Turnierende offen"));
+    }
+
+    // Nachtrag in die erste Runde (kern/nachtrag.h): nicht in gesetzte Begegnungen und nicht zu gelosten Partnern.
+    void nachtrag()
+    {
+        Veranstaltung v;
+        Turnier t = turnier("Breaking Solo Boy", 12, 5);
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = m.startnummer == 12 ? Anwesenheit::FehltEntschuldigt : Anwesenheit::Anwesend;
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, taf(), &f), f.c_str());
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(fehltInErsterRunde(v, t), (std::vector<int>{12}));
+        QCOMPARE(nachtragHindernis(v, t, {12}), std::string());
+        Turnier begegnung = t, gelost = t;
+        begegnung.runden[0].begegnungen = true;
+        QVERIFY(nachtragHindernis(v, begegnung, {12}).find("Begegnungen") != std::string::npos);
+        gelost.runden[0].partner.push_back({});
+        QVERIFY(nachtragHindernis(v, gelost, {12}).find("Partner schon gelost") != std::string::npos);
+        QCOMPARE(trageInErsteRundeNach(v, t, {12}, kJetzt), std::string());
+        QCOMPARE(t.runden[0].startnummern.size(), std::size_t{12});
     }
 
     // D.9.7.8: fünf Wertungsrichter, höchstens 300 Punkte; ab 150 erste Bundesliga.
