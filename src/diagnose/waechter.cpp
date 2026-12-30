@@ -17,6 +17,7 @@
 #include <QXmlStreamReader>
 
 #include <atomic>
+#include <cstdlib>
 #include <optional>
 
 #ifdef Q_OS_WIN
@@ -150,6 +151,12 @@ void startmeldung(QtMsgType typ, const QMessageLogContext &kontext, const QStrin
         berichteStartabbruch(text);
     if (g_vorStart)
         g_vorStart(typ, kontext, text);
+#ifdef Q_OS_WIN
+    // Qt beendet das Programm hier mit __fastfail, am Absturzfang vorbei. Unser abort() geht
+    // hindurch und hinterlässt Stapel und Minidump.
+    if (typ == QtFatalMsg && Flugschreiber::laeuft())
+        std::abort();
+#endif
 }
 
 class Wache : public QObject {
