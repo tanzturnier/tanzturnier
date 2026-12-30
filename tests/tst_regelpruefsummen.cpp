@@ -154,8 +154,11 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage f4fda92577842def1378f984c368963b6d7c15f52efe9408d62474a29e72be00.
     // Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, nur auf Wahl; alles andere
     // unverändert (tst_ajs24::revision10ErgaenztNur, tst_wdsfarten::duellfinale).
-    {"wdsf-2027.json", 11, "60abfe77624141cc8d04782f87a584904026da7d0d8ec8cddff1c14bb06367fb",
-     "5ae0aa6b1aca90a7d49691959174e51903baaba26c173a17572cc294c74b974e"},
+    // Revision 11: 60abfe77624141cc8d04782f87a584904026da7d0d8ec8cddff1c14bb06367fb /
+    // Rechengrundlage 5ae0aa6b1aca90a7d49691959174e51903baaba26c173a17572cc294c74b974e.
+    // Revision 12 (2026-12-30): nur Erläuterungen zu Ten Dance und fünf Tänzen nach Entscheidung des Nutzers.
+    {"wdsf-2027.json", 12, "6e4a782072129033f714373f4e27e20731f767a372a61d6c20534ff1b54eb90a",
+     "c77f443469977364bd0ca4d58f097a8926de81abc5297769988736a38204e89c"},
     // TAF-Reglement 2027 (docs/wettbewerbsarten/taf-discofox.md).
     {"taf-2027.json", 1, "3c29d1d5059fea6d61361e42374ed149491198b34531586591d4857b78f7ab81",
      "6e703f7fcbdbb427975d1463eebcc7e421b432a718120c268e86754c87d98f21"},

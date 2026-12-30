@@ -6,6 +6,7 @@
 #include "testregelwerk.h"
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/regelfassung.h"
@@ -496,6 +497,19 @@ private slots:
         QCOMPARE(plan(61), (L{31, 12, 6, -6}));
         for (int n = 7; n <= 280; ++n)
             QVERIFY(plan(n).size() <= 4);
+        // „using AJS“ gilt dem Turnier: Kreuze bis zum Viertelfinale, AJS erst ab dem Halbfinale (World Open).
+        t.turnierform = "WDSF World Open";
+        QCOMPARE(plan(60), (L{30, 12, 6, -6})); // Youth: ganz ohne AJS
+        t.startgruppe = "Adult";
+        QVERIFY(!ajsVorgesehen(*w, t, 60, false).vorgesehen && !ajsVorgesehen(*w, t, 24, false).vorgesehen && ajsVorgesehen(*w, t, 12, false).vorgesehen);
+        QCOMPARE(plan(60), (L{24, 12, 6, -6}));
+        t.startgruppe = "Youth";
+        { // nicht vorgesehen, aber für das Finale gewählt
+            Turnier gewaehlt = t;
+            gewaehlt.runden.resize(1);
+            gewaehlt.runden[0].verfahren = Wertungsverfahren::Ajs;
+            QCOMPARE(wdsfRundenfolge(gewaehlt, 60, 0, *w).front().kreuze, 24);
+        }
         t.turnierform = "WDSF Open"; // auch dort Ten Dance
         QCOMPARE(plan(40), (L{24, 12, 6, -6}));
         const Regelwerk *alt = findeRegelwerk(Verband::WDSF, "2025"); // Fassung ohne Tabelle

@@ -155,6 +155,17 @@ const WdsfOpenRundenzeile *zeileMit(const std::vector<WdsfOpenRundenzeile> &l, i
     const auto it = std::find_if(l.begin(), l.end(), [&](const WdsfOpenRundenzeile &z) { return paare >= z.von && paare <= z.bis; });
     return it == l.end() ? nullptr : &*it;
 }
+// Ist für eine Runde dieses Turniers AJS vorgesehen oder schon gewählt? „using AJS“ (E.8.1.2) meint das Turnier, nicht
+// die einzelne Runde (Entscheidung des Nutzers 2026-12-30). `felder`: Paare der Runden bis zum Finale.
+bool irgendwoAjs(const Regelwerk &regeln, const Turnier &t, const std::vector<int> &felder)
+{
+    if (std::any_of(t.runden.begin(), t.runden.end(), istAjsRunde))
+        return true;
+    for (std::size_t i = 0; i < felder.size(); ++i)
+        if (ajsVorgesehen(regeln, t, felder[i], i + 1 == felder.size()).vorgesehen)
+            return true;
+    return false;
+}
 std::vector<GeplanteRunde> folgeAusTabelle(const std::vector<WdsfOpenRundenzeile> &tabelle, int paare, int gesetzte,
                                            const Regelwerk &regeln, const Turnier *tenDance)
 {
@@ -168,11 +179,14 @@ std::vector<GeplanteRunde> folgeAusTabelle(const std::vector<WdsfOpenRundenzeile
         return {};
     std::vector<int> ziele = z->zielgroessen;
     // Ten Dance: höchstens erste Runde, Viertelfinale, Halbfinale, Finale
-    // (E.8.1.1). Es bleiben die letzten drei Ziele. Unter die Hälfte darf mit
-    // AJS schon die erste Runde kürzen, sonst erst das Viertelfinale (E.8.1.2).
+    // (E.8.1.1). Es bleiben die letzten drei Ziele. Unter die Hälfte darf schon die
+    // erste Runde kürzen, wenn irgendeine Runde des Turniers mit AJS gewertet wird,
+    // sonst erst das Viertelfinale (E.8.1.2).
     if (tenDance && ziele.size() > 3) {
         ziele.erase(ziele.begin(), ziele.end() - 3);
-        if (!ajsVorgesehen(regeln, *tenDance, ziele.front(), false).vorgesehen)
+        std::vector<int> felder = ziele;
+        felder.insert(felder.begin(), paare);
+        if (!irgendwoAjs(regeln, *tenDance, felder))
             ziele.front() = std::max(ziele.front(), (paare + 1) / 2);
     }
     return folgeAusZielen(paare, gesetzte, ziele);
