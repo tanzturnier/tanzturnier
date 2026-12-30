@@ -120,7 +120,7 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
         if (!m)
             continue;
         if (const QString wer = k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
-            hinweise << tr("„%1“ wird an %2 bearbeitet: Im Turnierbericht fehlt dort der Vermerk mit der Uhrzeit, bitte unter „Besondere Vorkommnisse“ eintragen.").arg(anzeigeTitel(t, i), wer);
+            hinweise << tr("„%1“ wird an %2 bearbeitet: Im Turnierbericht fehlt dort der Vermerk mit der Uhrzeit, bitte unter „Vorkommnisse“ eintragen.").arg(anzeigeTitel(t, i), wer);
             if (!t.runden.empty())
                 hinweise << tr("„%1“ wird an %2 bearbeitet. Das Feld der nächsten Runde passt dort „Weiter“ an.").arg(anzeigeTitel(t, i), wer);
             continue;
