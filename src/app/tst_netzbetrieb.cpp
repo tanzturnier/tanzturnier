@@ -943,6 +943,36 @@ private slots:
             }
     }
 
+    // A, B, wieder A: Die Sicherung dazwischen kennt von AP1 denselben Inhalt, aber einen früheren Auftrag. Das Zurückgehen
+    // auf B fällt trotzdem auf.
+    void rueckkehrZuFruehererFassungFaelltAuf()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-aba")));
+        const auto setze = [&hr](Platz &p, const char *titel) {
+            if (!p.sperre(1))
+                return false;
+            p.turnier(1)->titel = titel;
+            p.b->turnierBearbeitet(1);
+            if (!QTest::qWaitFor([&] { return hr.turnier(1)->titel == titel && p.b->nichtUebertragen() == 0; }, 5000))
+                return false;
+            p.b->sperreFreigeben(1);
+            return QTest::qWaitFor([&] { return hr.b->sperren().isEmpty(); }, 5000);
+        };
+        QVERIFY(setze(a1, "A"));
+        QVERIFY(setze(a2, "B"));
+        const Veranstaltung sicherung = hr.v;
+        QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->titel, std::string("B"), 5000);
+        QVERIFY(setze(a1, "A"));
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt), fehltNicht(a2.b, &Netzbetrieb::bestaetigtesFehlt);
+        QVERIFY(startetNeu(f, hr, neu, a1, sicherung, [] {}));
+        QTRY_COMPARE_WITH_TIMEOUT(fehlt.size(), 1, 8000);
+        QTRY_VERIFY_WITH_TIMEOUT(a2.b->kannBuchen(), 15000);
+        QTest::qWait(500);
+        QCOMPARE(fehltNicht.size(), 0); // B gilt ja
+    }
+
     // Der Hauptrechner fällt aus und startet am selben Port (wie im Programm) mit dem Stand `v`.
     static bool startetNeu(Feld &f, Platz &hr, Platz &neu, Platz &ap, const Veranstaltung &v, const std::function<void()> &waehrenddessen)
     {

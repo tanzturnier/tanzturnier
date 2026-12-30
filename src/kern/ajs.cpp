@@ -998,7 +998,7 @@ void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRun
 }
 
 // Plätze und Rangfolge aus den Ergebnissen der Paare.
-static void setzeRangfolge(AjsAuswertung &e)
+static void setzeRangfolge(AjsAuswertung &e, bool mitGleichstand = true)
 {
     // Platzierung: höhere Gesamtpunkte (Kreuze) oder besserer Skatingplatz; Gleichstand = geteilter Platz.
     // Rückzug vor der Runde und Disqualifikation: hinter allen anderen, der
@@ -1033,7 +1033,7 @@ static void setzeRangfolge(AjsAuswertung &e)
         }
         p.platz = {besser + 1, besser + gleich};
     }
-    for (std::size_t k = 0; k + 1 < e.rangfolge.size(); ++k) {
+    for (std::size_t k = 0; mitGleichstand && k + 1 < e.rangfolge.size(); ++k) {
         const AjsPaarergebnis &p = e.paare[e.rangfolge[k]];
         if (p.letzter)
             break;
@@ -1225,7 +1225,7 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
     }
     if (ajsBuchstaben(g))
         pruefeBuchstaben(a, nummern, e);
-    setzeRangfolge(e);
+    setzeRangfolge(e, !ajsEinstufung(g)); // die Sichtung vergibt Klassen, keine Plätze
     e.auswertbar = true;
     return e;
 }

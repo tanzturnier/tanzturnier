@@ -49,7 +49,7 @@ QString kennungUndName(const Gericht &g, int k)
 
 const Turnier &turnierVon(const Veranstaltung &v, int ti) { return v.turniere[static_cast<std::size_t>(ti)]; }
 
-// Startnummern aller Runden, aufsteigend.
+// Startnummern aller Runden, aufsteigend, ohne die nie auf der Fläche standen.
 std::vector<int> alleNummern(const Turnier &t)
 {
     std::vector<int> n;
@@ -57,6 +57,7 @@ std::vector<int> alleNummern(const Turnier &t)
         n.insert(n.end(), r.startnummern.begin(), r.startnummern.end());
     std::sort(n.begin(), n.end());
     n.erase(std::unique(n.begin(), n.end()), n.end());
+    std::erase_if(n, [&](int nr) { return nieGestartet(t, nr); });
     return n;
 }
 

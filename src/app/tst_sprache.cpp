@@ -108,6 +108,10 @@ private slots:
                  QStringLiteral("3 of 5 sheets entered. Places duplicated or missing on sheet C (Waltz, Tango), E (Tango)."));
         QCOMPARE(kernText("5 von 5 Zetteln erfasst · 2 davon mit abweichender Kreuzzahl"),
                  QStringLiteral("5 of 5 sheets entered · 2 of them with a different number of marks"));
+        // Vier geteilte Nummern hintereinander: Auch der letzte Eintrag ist übersetzt.
+        const QString nummern = kernText(satz("Startnummern passen am Turniertag nicht zusammen: %1. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben.",
+                                              "Nr. 101 tragen A Muster; B Muster · Nr. 102 tragen C Muster; D Muster · Nr. 103 tragen E Muster; F Muster · Nr. 104 tragen G Muster; H Muster · …"));
+        QVERIFY2(!nummern.contains(QStringLiteral("tragen")) && nummern.contains(QStringLiteral("No. 104 is worn by G Muster; H Muster")), qPrintable(nummern));
         // Runde und Tanz als Wert, Anführungszeichen, Bruchstücke davor und dahinter.
         QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "2. Zwischenrunde")),
                  QStringLiteral("Intermediate round 2: marks incomplete"));

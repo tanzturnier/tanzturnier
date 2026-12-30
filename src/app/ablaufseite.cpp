@@ -8425,15 +8425,8 @@ bool AblaufSeite::weiter()
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Turnierende: {
-        QStringList ohneRunde;
-        for (int nr : anwesendOhneRunde(*t))
-            if (const Starter *s = starterMitNummer(*m_k.v, *t, nr); !s || !s->gesperrt)
-                ohneRunde << QString::number(nr);
-        const QString gefehlt = ohneRunde.isEmpty() ? QString()
-                                                    : QStringLiteral("\n\n") + tr("Als anwesend eingecheckt, aber in keiner Runde: Nr. %1. Im Turnierbericht und in der Meldung an den Verband "
-                                                                                  "gilt das als „fehlt entschuldigt“. Stimmt das nicht, bitte erst die Anwesenheit ändern.").arg(ohneRunde.join(QStringLiteral(", ")));
         if (!frage(tr("Turnier abschließen"), tr("Das Turnier abschließen? Korrekturen sind danach nur über "
-                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + gefehlt + netzhinweis(), tr("Turnier abschließen")))
+                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + ohneRundeHinweis(*t) + netzhinweis(), tr("Turnier abschließen")))
             return false;
         schliesseTurnierAb(*t, jetzt());
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
@@ -8449,6 +8442,18 @@ bool AblaufSeite::weiter()
     return true;
 }
 
+// Absatz für die Rückfrage am Turnierende: wer anwesend war und nie in eine Runde kam. Leer, wenn es niemanden gibt.
+QString AblaufSeite::ohneRundeHinweis(const Turnier &t) const
+{
+    QStringList l;
+    for (int nr : anwesendOhneRunde(t))
+        if (const Starter *s = starterMitNummer(*m_k.v, t, nr); !s || !s->gesperrt)
+            l << QString::number(nr);
+    return l.isEmpty() ? QString()
+                       : QStringLiteral("\n\n") + tr("Als anwesend eingecheckt, aber in keiner Runde: Nr. %1. Im Turnierbericht und in der Meldung an den Verband "
+                                                     "gilt das als „fehlt entschuldigt“. Stimmt das nicht, bitte erst die Anwesenheit ändern.").arg(l.join(QStringLiteral(", ")));
+}
+
 bool AblaufSeite::schliesseTrotzdemAb(const QString &begruendung)
 {
     Turnier *t = turnier();
@@ -8462,7 +8467,7 @@ bool AblaufSeite::schliesseTrotzdemAb(const QString &begruendung)
                (offen.size() == 1 ? tr("1 Punkt ist noch offen.") : tr("%1 Punkte sind noch offen.").arg(offen.size()))
                    + QStringLiteral(" ")
                    + tr("Das Turnier trotzdem abschließen? Die offenen Punkte und die Begründung werden im "
-                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“.") + netzhinweis(),
+                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“.") + ohneRundeHinweis(*t) + netzhinweis(),
                tr("Trotzdem abschließen")))
         return false;
     const bool berichtWarDa = t->ablauf.berichtErstellt, unterschrieben = t->ablauf.unterschrieben;

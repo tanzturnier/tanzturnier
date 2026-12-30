@@ -250,6 +250,28 @@ private slots:
         QCOMPARE(zul(a, 2, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig);
     }
 
+    // Nach Ausfällen sind nur zwei Paare da: „mindestens drei“ ginge nie, die Turnierleitung nimmt beide.
+    void einladungsturnierMitZweiUebrigen()
+    {
+        const auto e = ergebnisAusKreuzsummen({9, 8}, 3);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 5;
+        r.auswahlDurchTurnierleiter = true;
+        QCOMPARE(zul(analysiereSchnitte(e, 3, r), 2, Rundenziel::Endrunde), Zulaessigkeit::Turnierleitung);
+    }
+
+    // Zweite Zwischenrunde, Vorgabe über 6 und alle gleich: Irgendeine Zahl muss gehen.
+    void keineZahlAuchBeiGroesseremTeiler()
+    {
+        const auto e = ergebnisAusKreuzsummen(std::vector<int>(14, 5), 7);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 48;
+        r.getanzteZwischenrunden = 2;
+        QCOMPARE(zul(analysiereSchnitte(e, 7, r), 14, Rundenziel::Zwischenrunde), Zulaessigkeit::Turnierleitung);
+    }
+
     void kleinesFeldAlleInDieEndrunde()
     {
         const auto e = ergebnisAusKreuzsummen({0, 0, 0, 0, 0}, 5); // General Look

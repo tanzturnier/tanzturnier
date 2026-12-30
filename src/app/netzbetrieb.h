@@ -532,13 +532,13 @@ private:
     void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     void loescheLaufend(int turnierId);
     void nenneBasis(QJsonObject &o, int turnierId) const;
-    bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei);
+    bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei, quint64 auftrag = 0);
     // Letzter bestätigter Stand eines hier bearbeiteten, inzwischen geschlossenen Turniers (`<datenOrdner>/bestaetigt/`).
     QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
     // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
-    bool hauptrechnerHatte(int turnierId, const QJsonObject &teil) const;
+    bool hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const; // auftrag 0: nicht bekannt
     void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
     void vorErteilung(const QString &bereich, const QString &rechner);
     void merkeAmtszeiten();
@@ -649,6 +649,7 @@ private:
     struct Bestaetigt {
         QJsonObject teil;
         QString bei; // bereitstellung()
+        quint64 auftrag = 0; // Nummer des bestätigten Auftrags, 0 = nicht von hier
     };
     QHash<int, Bestaetigt> m_bestaetigt;     // AP: letzter bestätigter Stand der hier bearbeiteten Turniere
     QHash<int, QJsonObject> m_unterwegsTeil; // AP: Inhalt des Auftrags in m_unterwegs

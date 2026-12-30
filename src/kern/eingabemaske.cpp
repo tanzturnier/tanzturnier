@@ -182,6 +182,12 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
             x.spalten[i][c].entschieden = true;
     if (tanzzustand(t, r, tanz) == Zettelzustand::Fertig)
         x.plaetze = werteTanz(w);
+    for (std::size_t i = 0; i < n; ++i) // nie auf der Fläche: ohne Platz (steht hinter allen, die übrigen bleiben)
+        if (nieGestartet(t, r.startnummern[i])) {
+            x.spalten[i].assign(n, {});
+            if (!x.plaetze.empty())
+                x.plaetze[i] = 0;
+        }
     return x;
 }
 

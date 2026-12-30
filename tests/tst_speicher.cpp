@@ -599,6 +599,34 @@ private slots:
         QTest::newRow("negativ") << -1;
         QTest::newRow("naechste") << kFormatHoechstens + 1;
     }
+    // Beschädigte Datei: Eine Liste mit falschem Typ läse sich als leer.
+    void listeMitFalschemTypWirdAbgelehnt()
+    {
+        const QJsonObject json = nachJson(beispiel());
+        const auto fehlerBei = [](const QJsonObject &o) {
+            Veranstaltung w;
+            QString fehler;
+            return ausJson(o, w, &fehler) ? QString() : fehler;
+        };
+        QCOMPARE(fehlerBei(json), QString());
+        for (const char *feld : {"turniere", "starter", "wertungsrichter", "zahlungen"}) {
+            QJsonObject o = json;
+            o[QLatin1String(feld)] = QStringLiteral("x");
+            QVERIFY2(fehlerBei(o).contains(QLatin1String(feld)), feld);
+            o[QLatin1String(feld)] = QJsonObject{};
+            QVERIFY2(fehlerBei(o).contains(QLatin1String(feld)), feld);
+        }
+        QJsonObject o = json;
+        QJsonArray l = o["turniere"].toArray();
+        QJsonObject t = l[0].toObject();
+        t["meldungen"] = 3;
+        l[0] = t;
+        o["turniere"] = l;
+        QVERIFY(fehlerBei(o).contains(QStringLiteral("turniere[0].meldungen")));
+        l[0] = 1;
+        o["turniere"] = l;
+        QVERIFY(fehlerBei(o).contains(QStringLiteral("turniere[0]")));
+    }
     void unbekannteFormatversionWirdAbgelehnt()
     {
         QFETCH(int, format);
