@@ -207,6 +207,13 @@ void Knoten::setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f)
         m_dienst->setzeFreigabepruefung(m_freigabe);
 }
 
+void Knoten::setzeVorErteilung(HauptrechnerDienst::VorErteilung f)
+{
+    m_vorErteilung = std::move(f);
+    if (m_dienst)
+        m_dienst->setzeVorErteilung(m_vorErteilung);
+}
+
 QList<Sperre> Knoten::sperren() const
 {
     if (m_dienst)
@@ -320,6 +327,7 @@ void Knoten::dienstStarten()
                                       m_identitaet, *m_protokoll, m_sperren, m_uhr, m_zeiten, this);
     m_dienst->setzeAuftragspruefung(m_pruefung);
     m_dienst->setzeFreigabepruefung(m_freigabe);
+    m_dienst->setzeVorErteilung(m_vorErteilung);
     m_dienst->setzeProgramm(m_programm);
     m_dienst->setzeDiagnosequelle([this] { return diagnose(); });
     connect(m_dienst, &HauptrechnerDienst::diagnoseEmpfangen, this, &Knoten::diagnoseEmpfangen);

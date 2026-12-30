@@ -17,12 +17,12 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 |---|---|---|
 | `mac` | DMG für Apple-Chip | [gebaut] |
 | `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
-| `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
+| `windows-x64`, `windows-arm64` | Installer | [gebaut], x64 in der CI; `windows-arm64` nur von Hand (`erstbau.ps1`) |
 | `linux-deb` | `.deb` für x86-64 (Debian 13, Ubuntu 26.04) | [gebaut] |
 | `linux-rpm` | `.rpm` für x86-64 (Fedora, openSUSE) | [gebaut 2026-12-26] |
 | `linux-appimage` | AppImage für x86-64 | [gebaut 2026-12-26] |
 | `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
-| `ios` | Digi-App | [geplant], Verteilweg offen |
+| `ios` | Digi-App | nicht über diesen Server, sondern über TestFlight (`docs/digi-app.md`) |
 
 Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand. Paket und `<version>.json` nur zusammen löschen, und nur, wenn keine Veranstaltung diese Version mehr benutzt.
 
@@ -118,6 +118,12 @@ Voraussetzungen:
 **Sicherheit:** Die Vorgabe zählt nur aus der verschlüsselten Verbindung, nach Prüfung des Zertifikats. Auch eine ältere Version braucht die gültige Unterschrift. Ein fremder Hauptrechner, mit dem sich jemand bewusst verbindet, kann also höchstens eine echte ältere Version anbieten.
 
 Geprüft: `tst_netzbetrieb`, `tst_netzverbindung`, `tst_updatespiegel`; dazu am 2026-12-26 der ganze Ablauf mit zwei Programmen auf einem Linux-Rechner, dabei war nur der Tausch der Programmdateien nachgestellt. **Noch nicht** geprüft: Windows, macOS, mehrere echte Rechner.
+
+## Was sich mit der Version ändert
+
+- Alle Rechner einer Veranstaltung brauchen dieselbe Version (Netzprotokoll 5). Sonst lehnt der Hauptrechner die Verbindung ab und nennt beide Versionen.
+- Enthält eine Veranstaltung ein Duell-Finale oder ein gesperrtes Paar, speichert das Programm sie im Dateiformat 6. Ältere Versionen öffnen sie dann nicht mehr. Vor dem Update eine Kopie aufheben, wenn ein Rückweg möglich sein soll.
+- In schon abgeschlossenen Turnieren verliert ein Paar, das von Anfang an nicht angetreten ist, seinen Platz. Die übrigen haben dann ein geschlagenes Paar weniger, ihre Plätze bleiben gleich.
 
 ## Im lokalen Netz teilen
 

@@ -1023,17 +1023,21 @@ private slots:
         QTest::addColumn<std::vector<int>>("werte");
         QTest::addColumn<int>("alle");
         QTest::addColumn<int>("ohne");
-        QTest::newRow("kein Gleichstand") << std::vector{900, 875, 850, 825, 800, 775, 750, 725} << 6 << 0;
-        QTest::newRow("6. und 7. gleich") << std::vector{900, 875, 850, 825, 800, 775, 775, 725} << 7 << 5;
-        QTest::newRow("6. bis 8. gleich: acht sind zu viele") << std::vector{900, 875, 850, 825, 800, 775, 775, 775} << 0 << 5;
-        QTest::newRow("4. bis 7. gleich: drei sind zu wenige") << std::vector{900, 875, 850, 800, 800, 800, 800, 725} << 7 << 0;
-        QTest::newRow("4. bis 8. gleich: drei sind zu wenige, also alle") << std::vector{900, 875, 850, 800, 800, 800, 800, 800} << 8 << 0;
+        QTest::addColumn<int>("zuWenige");
+        QTest::addColumn<int>("zuViele");
+        QTest::newRow("kein Gleichstand") << std::vector{900, 875, 850, 825, 800, 775, 750, 725} << 6 << 0 << 0 << 0;
+        QTest::newRow("6. und 7. gleich") << std::vector{900, 875, 850, 825, 800, 775, 775, 725} << 7 << 5 << 0 << 0;
+        QTest::newRow("6. bis 8. gleich: acht sind zu viele") << std::vector{900, 875, 850, 825, 800, 775, 775, 775} << 0 << 5 << 0 << 0;
+        QTest::newRow("4. bis 7. gleich: drei sind zu wenige") << std::vector{900, 875, 850, 800, 800, 800, 800, 725} << 7 << 0 << 0 << 0;
+        QTest::newRow("4. bis 8. gleich: drei sind zu wenige, acht zu viele") << std::vector{900, 875, 850, 800, 800, 800, 800, 800} << 0 << 0 << 3 << 8;
     }
     void wdsfGleichstandAnGrenze()
     {
         QFETCH(std::vector<int>, werte);
         QFETCH(int, alle);
         QFETCH(int, ohne);
+        QFETCH(int, zuWenige);
+        QFETCH(int, zuViele);
         const Regelwerk &rw = wdsf();
         Turnier t = turnier(8, 10, "WDSF WM");
         std::string f;
@@ -1047,7 +1051,9 @@ private slots:
         QCOMPARE(w.ohne, ohne);
         const bool gleich = werte[5] == werte[6];
         QCOMPARE(w.hindernis.empty(), !gleich || (alle > 0 && ohne > 0));
-        QCOMPARE(testrundeHatSchnitt(t, 1, rw), alle > 0 || ohne > 0);
+        QCOMPARE(w.abwaegung.zuWenige, zuWenige);
+        QCOMPARE(w.abwaegung.zuViele, zuViele);
+        QCOMPARE(testrundeHatSchnitt(t, 1, rw), alle > 0 || ohne > 0 || zuViele > 0);
         // Was die Wahl nennt, legt der Ablauf auch an, und um die Grenze nur das
         // (vier wären ein eigener Schnitt weiter oben, F.7.3).
         for (int k = 5; k <= 8; ++k) {
@@ -1060,11 +1066,12 @@ private slots:
         }
     }
 
-    // Es geht immer weiter: Wo Höchstzahl und „mindestens die Hälfte“ sich ausschließen, gilt die Hälfte.
+    // Wo Höchstzahl und „mindestens die Hälfte“ sich ausschließen, wählt die Chairperson mit Begründung (Entscheidung
+    // 30.12.2026). Ohne Begründung geht keine Zahl, still wählt das Programm nie.
     void wdsfSchnittBleibtMoeglich()
     {
         const Regelwerk &rw = wdsf();
-        const auto schnitte = [&](int n, int gleichBei) {
+        const auto schnitte = [&](int n, int gleichBei, const std::string &grund = {}) {
             Turnier t = turnier(n, 10, "WDSF WM");
             std::string f;
             if (!legeErsteRundeAn(t, false, rw, &f))
@@ -1076,14 +1083,39 @@ private slots:
             std::vector<int> l;
             for (int k = 2; k <= n; ++k) {
                 Turnier u = t;
+                u.runden[0].schnittBegruendung = grund;
                 if (legeFolgerundeNachAjsAn(u, 0, k, Rundenart::Zwischenrunde, rw, &f))
                     l.push_back(k);
             }
             return l;
         };
         QCOMPARE(schnitte(23, -1), (std::vector<int>{12}));
-        QCOMPARE(schnitte(23, 12), (std::vector<int>{13})); // 12. und 13. gleich
-        QCOMPARE(schnitte(25, -1), (std::vector<int>{13})); // die Hälfte sind schon 13
+        QCOMPARE(schnitte(23, 12), std::vector<int>{}); // 12. und 13. gleich
+        QCOMPARE(schnitte(23, 12, "Zeitplan"), (std::vector<int>{11, 13}));
+        QCOMPARE(schnitte(25, -1), std::vector<int>{}); // die Hälfte sind schon 13
+        QCOMPARE(schnitte(25, -1, "Zeitplan"), (std::vector<int>{12, 13}));
+        QCOMPARE(schnitte(23, -1, "Zeitplan"), (std::vector<int>{12})); // die Regel geht vor
+    }
+
+    // Disqualifizierte und Ausgefallene können nicht weiterkommen: Die Hälfte zählt höchstens die Gewerteten.
+    void wdsfHaelfteOhneAusgefallene()
+    {
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(6, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        punkte(t, 0, {900, 875, 850, 825, 800, 775});
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 6, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        punkte(t, 1, {900, 875, 850, 825, 800, 775});
+        const std::vector<int> nr = t.runden[1].startnummern;
+        t.runden[1].ausfaelle.push_back({nr[5], 0, Ausfallart::Disqualifikation, false, "Test"});
+        for (std::size_t i : {2, 3, 4})
+            t.runden[1].ausfaelle.push_back({nr[i], 0, Ausfallart::NichtAngetreten, false, "Test"});
+        const Punkteschnittwahl w = punkteschnittWahl(t, 1, 2, rw);
+        QVERIFY2(w.hindernis.empty() && !w.abwaegung.noetig(), w.hindernis.c_str());
+        QCOMPARE(w.alle, 2);
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 2, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden[2].phase, std::string("endrunde"));
     }
 
     // Vor der zweiten Runde kommen bei Gleichstand immer alle weiter (E.8.1.2).

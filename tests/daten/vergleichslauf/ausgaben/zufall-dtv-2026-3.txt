@@ -354,15 +354,15 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 12 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
+    nr 100,101,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 23 hinweis 
   zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 12 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
+    nr 100,101,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 23 hinweis 
   zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 12 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
+    nr 100,101,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 23 hinweis 
   zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 12 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
+    nr 100,101,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 23 hinweis 
   zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 12 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
+    nr 100,101,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 23 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
   angabe< Turnier am: 01.06.2026
@@ -473,7 +473,7 @@
        119 |  |  | 25
        122 |  |  | 25
        123 |  |  | 22
-    h 12 von 24 Paaren erreichen die 1. Zwischenrunde.
+    h 12 von 23 Paaren erreichen die 1. Zwischenrunde.
 === runde 0/1 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
   angabe< Turnier am: 01.06.2026
@@ -917,11 +917,11 @@
   angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
-       – | 24
-    h 24 Paare aus 1 Nationen.
+       – | 23
+    h 23 Paare aus 1 Nationen.
   -- Vereine
     s Verein | LTV | Paare
-        |  | 24
+        |  | 23
     h 1 Vereine.
 === runde 0/1 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
@@ -1122,7 +1122,7 @@
        E | WR E | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
-       Vorrunde | 24 | 12 | 12 | 
+       Vorrunde | 23 | 12 | 12 | 
        1. Zwischenrunde | 12 | 6 | 6 | 
        Endrunde | 6 | – | – | 
   -- Ausfälle und Disqualifikationen
@@ -1171,7 +1171,7 @@
        E | WR E | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
-       First round | 24 | 12 | 12 | 
+       First round | 23 | 12 | 12 | 
        Semi-final | 12 | 6 | 6 | 
        Final | 6 | – | – | 
   -- Withdrawals and disqualifications
@@ -1367,7 +1367,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Vorrunde → 1. Zwischenrunde
-    k 24 Paare, Kreuzvorgabe 12, weiter: 12 Paare
+    k 23 Paare, Kreuzvorgabe 12, weiter: 12 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  105 |  |  | 25 | weiter
     *  115 |  |  | 25 | weiter
@@ -1417,7 +1417,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- First round → Semi-final
-    k 24 couples, marks required 12, qualified: 12 couples
+    k 23 couples, marks required 12, qualified: 12 couples
     s No. | Couple | Club | Marks | Result
     *  105 |  |  | 25 | qualified
     *  115 |  |  | 25 | qualified
@@ -3366,7 +3366,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>24</dd></div>
+<div><dt>Paare</dt><dd>23</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>12 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>12 Paare in die 1. Zwischenrunde (ab 16 Kreuzen)</dd></div>
 </dl>
@@ -3604,7 +3604,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 24
+Paare: 23
 Kreuzvorgabe: 12 je Wertungsrichter und Tanz
 Weiter: 12 Paare in die 1. Zwischenrunde (ab 16 Kreuzen)
 
@@ -4969,7 +4969,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 24,
+            "paare": 23,
             "stand": "Wertung läuft, 0 von 5 Wertungsrichtern erfasst"
         },
         {
@@ -8230,7 +8230,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>24</dd></div>
+<div><dt>Paare</dt><dd>23</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>12 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>12 Paare in die 1. Zwischenrunde (ab 16 Kreuzen)</dd></div>
 </dl>
@@ -8468,7 +8468,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 24
+Paare: 23
 Kreuzvorgabe: 12 je Wertungsrichter und Tanz
 Weiter: 12 Paare in die 1. Zwischenrunde (ab 16 Kreuzen)
 
@@ -9833,7 +9833,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 24,
+            "paare": 23,
             "stand": "Wertung läuft, 0 von 5 Wertungsrichtern erfasst"
         },
         {

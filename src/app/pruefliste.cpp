@@ -325,6 +325,17 @@ QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e)
         const auto t = gesichertesTurnier(e.stand);
         if (!t || t->id != *id)
             return tr("Der gesicherte Turnierstand ist nicht lesbar.");
+        // Nach einer älteren Sicherung kann hier ein anderes Paar dieselbe ID bekommen haben: Es erbte sonst fremde Wertungen.
+        for (const Starter &s : starterAus(e.starter)) {
+            const Starter *hier = findeStarter(v, s.id);
+            const auto selbe = [](const Person &a, const Person &b) { return !(a.vorname + a.nachname).empty() && a.vorname == b.vorname && a.nachname == b.nachname; };
+            if (!hier || !meldungVon(*t, s.id) || anzeigename(*hier) == anzeigename(s) || selbe(hier->partner, s.partner) || selbe(hier->partnerin, s.partnerin)
+                || (!s.teamname.empty() && s.teamname == hier->teamname))
+                continue;
+            return tr("Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen "
+                      "angleichen, sonst die Wertung von Hand übertragen.")
+                .arg(QString::fromStdString(anzeigename(s)), QString::fromStdString(anzeigename(*hier)));
+        }
     }
     return {};
 }

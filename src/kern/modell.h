@@ -18,6 +18,7 @@
 #include "kern/schnappschuss.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -1022,6 +1023,14 @@ struct EsvStand {
     bool operator==(const EsvStand &) const = default;
 };
 
+// Mehrplatzbetrieb: welche Stände der Hauptrechner von wem angenommen oder an wen vergeben hat (app/netzbetrieb.h).
+// Steht in der Datei, damit auch eine Kopie oder Sicherung davon weiß: Fehlt ein bestätigter Stand hier, ist die Datei älter.
+struct Netzstand {
+    std::uint64_t amtszeit = 0; // der letzten Bereitstellung
+    std::map<int, std::map<std::string, std::string>> staende; // Turnier -> Rechnerkennung -> Prüfsumme des letzten Stands
+    bool operator==(const Netzstand &) const = default;
+};
+
 struct Veranstaltung {
     // Stabile Veranstaltungskennung (UUID) für den Mehrplatzbetrieb; leer =
     // noch keine (alte Datei, wird beim nächsten Speichern vergeben).
@@ -1079,6 +1088,7 @@ struct Veranstaltung {
         std::string salz, wert; // hexadezimal; leer = nicht gesetzt
         int durchlaeufe = 0;
     } chairKennwort;
+    Netzstand netz;                 // Mehrplatz (additiv 2026-12-30)
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
     const Veranstaltung *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };

@@ -184,7 +184,7 @@ QJsonArray rundenListe(const Turnier &t)
                              {"name", q(rundenName(t, i))},
                              {"endrunde", istPlatzierungsrunde(r)},
                              {"absolut", istAjsRunde(r)},
-                             {"paare", zahl(r.startnummern.size())},
+                             {"paare", gestartetePaare(t, r)},
                              {"stand", s.text},
                              {"fertig", s.fertig},
                              {"laufend", i == aktuell}});

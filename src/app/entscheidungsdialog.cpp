@@ -4,12 +4,14 @@
 
 #include "kern/ajs.h"
 #include "kern/rundenablauf.h"
+#include "kern/satz.h"
 #include "kern/verfahren.h"
 
 #include <QButtonGroup>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
@@ -82,6 +84,53 @@ std::optional<Entscheidungsantwort> frageEntscheidung(QWidget *eltern, const Abl
     a.option = e.optionen[static_cast<std::size_t>(gruppe->checkedId())].first;
     a.begruendung = begruendung->toPlainText().trimmed().toStdString();
     return a;
+}
+
+std::optional<Abwaegungsantwort> frageAbwaegung(QWidget *eltern, const Punkteschnittabwaegung &x, const QString &text, const QString &name)
+{
+    QDialog d(eltern);
+    d.setObjectName(QStringLiteral("abwaegung"));
+    d.setWindowTitle(QObject::tr("Entscheidung der Chairperson"));
+    auto *l = new QVBoxLayout(&d);
+    auto *hinweis = new QLabel(text, &d);
+    hinweis->setWordWrap(true);
+    l->addWidget(hinweis);
+    auto *gruppe = new QButtonGroup(&d);
+    const auto wahl = [&](int paare, const QString &folge) {
+        if (paare <= 0 || gruppe->button(paare))
+            return;
+        auto *b = new QRadioButton(folge, &d);
+        b->setObjectName(QStringLiteral("weiter_%1").arg(paare));
+        gruppe->addButton(b, paare);
+        l->addWidget(b);
+    };
+    wahl(x.zuWenige, QObject::tr("%1 weiter: weniger als die Hälfte (%2)").arg(x.zuWenige).arg(x.mindest));
+    wahl(x.zuViele, QObject::tr("%1 weiter: mehr als die Höchstzahl (%2)").arg(x.zuViele).arg(x.hoechstens));
+    l->addWidget(new QLabel(QObject::tr("Begründung (Pflicht, steht im Turnierbericht):"), &d));
+    auto *begruendung = new QLineEdit(&d);
+    begruendung->setObjectName(QStringLiteral("begruendung"));
+    l->addWidget(begruendung);
+    l->addWidget(new QLabel(QObject::tr("Entschieden von (Pflicht):"), &d));
+    auto *person = new QLineEdit(name, &d);
+    person->setObjectName(QStringLiteral("person"));
+    l->addWidget(person);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    QPushButton *ok = knoepfe->button(QDialogButtonBox::Ok);
+    ok->setText(QObject::tr("Entscheiden"));
+    l->addWidget(knoepfe);
+    const auto pruefe = [&] {
+        ok->setEnabled(gruppe->checkedId() > 0 && !begruendung->text().trimmed().isEmpty() && !person->text().trimmed().isEmpty());
+    };
+    QObject::connect(gruppe, &QButtonGroup::idClicked, &d, pruefe);
+    QObject::connect(begruendung, &QLineEdit::textChanged, &d, pruefe);
+    QObject::connect(person, &QLineEdit::textChanged, &d, pruefe);
+    QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    QObject::connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    pruefe();
+    if (d.exec() != QDialog::Accepted || gruppe->checkedId() <= 0)
+        return std::nullopt;
+    return Abwaegungsantwort{gruppe->checkedId(), satz("%1 (entschieden von %2)", begruendung->text().trimmed().toStdString(),
+                                                       person->text().trimmed().toStdString())};
 }
 
 bool legeNaechsteRundeMitEntscheidungAn(QWidget *eltern, Turnier &t, int ri, int anzahl, Rundenart art,

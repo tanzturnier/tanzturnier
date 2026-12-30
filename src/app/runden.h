@@ -27,7 +27,7 @@ namespace tz {
 // Kreuzauswertung, werteKreuzrunde, letzteKreuzrunde, qualifizierte: kern/rundenablauf.h
 
 QString rundenName(Rundenart art);
-bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
+bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler);
 
 // Kreuzeingabe eines Tanzes: Zeilen = Paare, Spalten = Wertungsrichter.
@@ -116,6 +116,7 @@ public:
     QLabel *abweichung() const { return m_abweichung; }
     QLabel *entscheidung() const { return m_entscheidung; }
     void leereKreuzTanz(int tanz);
+    QPushButton *korrigierenKnopf() const { return m_korrigieren; }
 
 signals:
     void rundeGewaehlt(int runde); // vor dem Aufbau der Seite; -1 = noch keine Runde
@@ -130,6 +131,7 @@ private:
     void aktualisiereAuslosung();
     void kreuzGeaendert(int tanz, int starter, int wr, bool an);
     void naechsteRundeKnopf_();
+    bool beendetGesperrt() const; // beendete Runde, noch nicht über „Korrigieren …“ freigegeben
 
     int m_runde = -1;
     bool m_fuellt = false;
@@ -149,6 +151,8 @@ private:
     QWidget *m_kreuzAnsicht;
     QLabel *m_rundenInfo;
     QSpinBox *m_vorgabe;
+    QPushButton *m_korrigieren = nullptr;
+    std::pair<int, int> m_entsperrt{-1, -1}; // Turnier-ID, Runde
     QTabWidget *m_tabs;
     QLabel *m_abweichung;
     QLabel *m_bedienung = nullptr; // Bedienhinweis der Kreuzerfassung (Starterbezeichnung)

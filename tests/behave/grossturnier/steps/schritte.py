@@ -209,8 +209,9 @@ def s(context):
 @then("bleiben die Gruppen, wie sie für alle Tänze ausgelost sind")
 def s(context):
     vorher = context.auslosung["gruppen"]
-    assert len(vorher) == 4 and all(g == vorher[0] for g in vorher)  # über 96 Paare: eine Auslosung für alle Tänze
-    assert hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"] == vorher
+    assert len(vorher) == 5 and all(g == vorher[0] for g in vorher), len(vorher)  # über 96 Paare: eine Auslosung für alle Tänze
+    jetzt = hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
+    assert jetzt == vorher[:4], len(jetzt)  # nur der gestrichene Tanz fehlt
 
 
 @when("die erste Runde ohne Entscheidung der Chairperson angelegt wird")
@@ -218,15 +219,14 @@ def s(context):
     lege_erste_runde_an(context)
 
 
-@then("fehlt ein Tanz und der Turnierbericht sagt, dass die Entscheidung nicht eingetragen ist")
+@then("hat die erste Runde alle Tänze und der Turnierbericht nennt keinen weggelassenen")
 def s(context):
     p = hr(context)
     t = p.stand()["turniere"][0]
-    weg = set(t["taenze"]) - set(modell.taenze(t, t["runden"][0]))
-    assert len(weg) == 1, weg
+    assert modell.taenze(t, t["runden"][0]) == t["taenze"], t["runden"][0]
     blatt = p.tu("druck", liste="turnierbericht", turnier=0, sprache="de")
     a = next(x for x in blatt["abschnitte"] if x["ueberschrift"] == "Runden")
-    assert any("Ohne %s, Entscheidung der Chairperson nicht eingetragen" % weg.copy().pop() in " ".join(z) for z in a["zeilen"]), a
+    assert not any("Ohne " in " ".join(z) for z in a["zeilen"]), a
 
 
 @then("ein Digi zeigt {n:d} Tänze ohne den {tanz} und nimmt den Bogen an")
@@ -246,17 +246,15 @@ def s(context, n, tanz):
     assert spalte(context, t["wertungsrichter"].index(wr)) == bogen(r)
 
 
-@then("in den nächsten Runden fällt je ein anderer Tanz weg, ab der Runde mit {ab:d} Paaren sind es alle {n:d}")
-def s(context, ab, n):
+@then("in den nächsten Runden sind es ohne neue Entscheidung alle {n:d} Tänze")
+def s(context, n):
     p = hr(context)
     assert p.tu("zufall", turnier=0, startwert=7, bisEndrunde=True)["ok"], p.fragen
     t = p.stand()["turniere"][0]
     weg = [set(t["taenze"]) - set(modell.taenze(t, r)) for r in t["runden"]]
-    gross = [len(r["startnummern"]) > ab for r in t["runden"]]
-    assert weg[0] == {context.tanz} and gross[1] and not gross[-1], (weg, gross)
+    assert weg[0] == {context.tanz} and len(weg) > 1, weg
     for i, r in enumerate(t["runden"]):
-        assert len(weg[i]) == (1 if gross[i] else 0) and len(r["wertungen"]) == n - len(weg[i]), (i, weg)
-        assert i == 0 or not weg[i] or weg[i] != weg[i - 1], weg
+        assert (i == 0 or not weg[i]) and len(r["wertungen"]) == n - len(weg[i]), (i, weg)
 
 
 @when("die Chairperson den {tanz} in der ersten und in der zweiten Runde streicht")

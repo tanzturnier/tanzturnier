@@ -1203,6 +1203,15 @@ Engineschritt ersterSchritt(const Turnier &t, const Regelwerk &regeln, const Ein
     return ersterSchritt(*b.ablauf, lage);
 }
 
+static bool fuehrtInAuswahl(const Ablaufdefinition &a, const Phase &p)
+{
+    for (const Uebergang &u : p.weiter)
+        for (const Ziel &z : u.ziele)
+            if (const Phase *x = a.phase(z.ziel); x && x->typ == Phasentyp::Auswahl)
+                return true;
+    return false;
+}
+
 Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const Schrittanfrage &a)
 {
     const Ablaufbezug b = ablaufDesTurniers(t, regeln);
@@ -1280,7 +1289,23 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
                 lage.uebrige = static_cast<int>(w.uebrige.size());
             }
         }
-        s = naechsterSchritt(abl, phase, lage);
+        // Der Ablauf sieht keine Zwischenrunde mehr vor, die Turnierleitung verlangt aber eine (Sackgasse nach Gleichstand,
+        // kreuzschnitte): Die Phase wird wiederholt.
+        if (ph->auswahl && ph->auswahl->kennung == kKreuzschnitt && w.ausgang == "zwischenrunde" && !fuehrtInAuswahl(abl, *ph)) {
+            Ablaufdefinition kopie = abl;
+            for (Phase &x : kopie.phasen)
+                if (x.id == phase) {
+                    Uebergang u;
+                    u.wenn.sonst = true;
+                    u.ziele.push_back({phase, "gewaehlte", {}, {}, false});
+                    u.uebrige = x.weiter.empty() ? std::nullopt : x.weiter.back().uebrige;
+                    x.weiter = {u};
+                    x.hoechstens = 0;
+                }
+            s = naechsterSchritt(kopie, phase, lage);
+        } else {
+            s = naechsterSchritt(abl, phase, lage);
+        }
     }
     if (s.art != Schrittart::Phase)
         return s;

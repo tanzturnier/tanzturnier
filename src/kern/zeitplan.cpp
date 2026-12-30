@@ -446,9 +446,6 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         }
     }
     passeRestplanAn(t, plan, letzteGeplante, regeln);
-    const int imTurnier = !t.runden.empty() ? static_cast<int>(t.runden.front().startnummern.size() + wdsfGesetzteInFolgerunde(t, 0, regeln).size())
-                          : plan.empty()    ? 0
-                                            : plan.front().paare + static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size());
     for (const GeplanteRunde &g : plan) {
         Planrunde p;
         p.art = g.art;
@@ -456,9 +453,6 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         p.paare = g.paare;
         p.erwartet = erwartet;
         p.taenze = t.taenze;
-        if (phasentypDerArt(g.art) == Phasentyp::Auswahl)
-            if (auto vier = wdsfTaenzeDerRunde(t, static_cast<int>(liste.size()), imTurnier, g.paare, regeln); !vier.empty())
-                p.taenze = std::move(vier);
         p.tanzdauer = tanzdauerDerPhase(g.phase);
         setzeDurchgaenge(p, g.phase);
         if (const Phase *ph = phase(g.phase))

@@ -2,6 +2,8 @@
 
 Abrufdatum: 2026-12-19. Nur die öffentliche Doku gelesen, in eigenen Worten und knapp. Keine Anfrage an WDSF-Server, kein Konto, keine Zugangsdaten. Beispiel-Personen und -IDs der Wiki nicht übernommen.
 
+**Zuerst lesen:** Was gebaut ist, steht in Abschnitt 7. Die Abschnitte 4 bis 6 sind die Vorüberlegung vom 2026-12-19, vor dem Bau; was dort „fehlt“, ist zum großen Teil gebaut (MIN der Offiziellen, Redance, absolute Wertung).
+
 ## Quelle und Stand
 
 - Quelle: Wiki des Repos `jaykay-design/WDSF-API` (https://github.com/jaykay-design/WDSF-API/wiki), als Git-Klon der Wiki gelesen.
@@ -507,6 +509,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Schreibend nur im Client, ohne Oberfläche: Teilnehmer melden, Status des Wettbewerbs setzen. Gar nicht gebaut: Zeitplan, Löschen, Sammel-Ergebnis (`PUT result/{id}`: kennt keinen Status, und Teilfehler wären einzeln zuzuordnen).
 - Ein Versuch gegen die echte API steht für alles Schreibende aus. Vorher gehört ein Wettbewerb dafür mit der WDSF abgesprochen; eine Sandbox für v2 beschreibt die Wiki nicht.

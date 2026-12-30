@@ -1878,7 +1878,14 @@ QJsonObject nachJson(const Veranstaltung &v)
     });
     // Ebenso mit einem TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
     const bool taf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.verband.empty(); });
-    QJsonObject o{{"format", taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit einer Sperre oder einem Duell-Finale: Ein älterer Stand zeigte das gesperrte Paar öffentlich und verlöre beide Felder.
+    const bool neu = std::any_of(v.starter.begin(), v.starter.end(), [](const Starter &s) { return s.gesperrt; })
+                     || std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+                            return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) {
+                                return r.duell || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &x) { return x.sperre; });
+                            });
+                        });
+    QJsonObject o{{"format", neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -1937,6 +1944,16 @@ QJsonObject nachJson(const Veranstaltung &v)
     }
     if (v.esv != EsvStand{}) // additiv 2026-12-26
         o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
+    if (v.netz != Netzstand{}) { // Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll
+        QJsonObject staende;
+        for (const auto &[turnier, rechner] : v.netz.staende) {
+            QJsonObject r;
+            for (const auto &[kennung, summe] : rechner)
+                r[q(kennung)] = q(summe);
+            staende[QString::number(turnier)] = r;
+        }
+        o["netz"] = QJsonObject{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
+    }
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
     if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
@@ -2047,6 +2064,15 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
     if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
         v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
+    if (const auto n = o["netz"].toObject(); !n.isEmpty()) { // fehlt: nie bereitgestellt oder älterer Programmstand
+        v.netz.amtszeit = n["amtszeit"].toString().toULongLong();
+        const auto staende = n["staende"].toObject();
+        for (auto t = staende.begin(); t != staende.end(); ++t) {
+            const auto rechner = t.value().toObject();
+            for (auto r = rechner.begin(); r != rechner.end(); ++r)
+                v.netz.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
+        }
+    }
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();
         v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));

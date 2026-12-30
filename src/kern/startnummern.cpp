@@ -394,6 +394,12 @@ void entferneMeldung(Turnier &t, int starterId)
             r.kreuzsummen.erase(r.kreuzsummen.begin() + i);
         std::erase_if(r.ausfaelle, [&](const Rundenausfall &a) { return a.startnummer == nummer; });
         std::erase_if(r.lifts, [&](const Liftwertung &l) { return l.startnummer == nummer; });
+        // Aus den Gruppen streichen, die übrigen bleiben: sonst passt die Auslosung nicht mehr.
+        for (auto &tanz : r.auslosung.gruppen) {
+            for (auto &gruppe : tanz)
+                std::erase(gruppe, nummer);
+            std::erase_if(tanz, [](const auto &gruppe) { return gruppe.empty(); });
+        }
     }
 }
 

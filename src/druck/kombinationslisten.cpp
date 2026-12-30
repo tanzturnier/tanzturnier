@@ -67,11 +67,12 @@ Abschnitt abschnitt(const Veranstaltung &v, const ErrechneteKombination &k, cons
     if (siegerehrung) // vom letzten Platz zu Platz 1
         std::stable_sort(zeilen.begin(), zeilen.end(),
                          [](const Kombinationszeile &x, const Kombinationszeile &y) { return x.p.platz.von > y.p.platz.von; });
+    const Turnier *standard = turnierMitId(v, k.standardId);
     for (const Kombinationszeile &z : zeilen) {
         const Starter *s = findeStarter(v, z.starterId);
         Zeile l;
         l.hervorheben = siegerehrung && z.p.platz.von == 1;
-        l.zellen << platz(z.p.platz) << nummern(z.nummerStandard, z.nummerLatein) << (s ? paar(*s) : QString()) << vereinUndLtv(s);
+        l.zellen << platz(z.p.platz) << nummern(z.nummerStandard, z.nummerLatein) << (s ? paar(*s) : QString()) << (standard ? vereinUndLtv(*standard, s) : QString());
         if (!siegerehrung)
             l.zellen << platz(z.p.platzStandard) << platz(z.p.bereinigtStandard) << platz(z.p.platzLatein)
                      << platz(z.p.bereinigtLatein) << zahl(z.p.summe());

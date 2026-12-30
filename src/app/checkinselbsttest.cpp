@@ -346,6 +346,74 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     pruefe(!nummern.isEmpty() && std::all_of(nummern.begin(), nummern.end(),
                                              [](const Dokument &d) { return d.sprache == DruckSprache::Englisch; }),
            QStringLiteral("Check-in: Startnummern in der gespeicherten Drucksprache (%1 Dokumente)").arg(nummern.size()));
+    // Gesperrtes Paar: deutlich, ohne Grund, kein Vorschlag „anwesend“.
+    {
+        const int id = v.starter[2].id;
+        v.starter[2].gesperrt = true;
+        for (Turnier &t : v.turniere) // oben schon eingecheckt
+            for (Meldung &m : t.meldungen)
+                if (m.starterId == id)
+                    m.anwesenheit = Anwesenheit::Offen;
+        bool band = false, offen = false, vorgabe = false;
+        c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+            band = !d.sperrhinweis()->isHidden();
+            offen = d.zeilen().empty() || d.zeilen().front().anwesenheit == Anwesenheit::Offen;
+            for (auto *b : d.findChildren<QPushButton *>())
+                vorgabe = vorgabe || (b->isDefault() && !b->text().contains(QStringLiteral("peichern")));
+            foto(d, "checkin-gesperrt.png");
+            return false;
+        });
+        c.oeffnePaar(id);
+        c.suche(QString());
+        bool liste = false;
+        for (int z = 0; z < c.treffer()->rowCount(); ++z)
+            liste = liste || zelle(c.treffer(), z, 1).contains(QStringLiteral("(gesperrt)"));
+        pruefe(band && offen && vorgabe && liste,
+               QStringLiteral("Check-in: gesperrtes Paar mit Hinweis, ohne Vorschlag „anwesend“ (%1/%2/%3/%4)").arg(band).arg(offen).arg(vorgabe).arg(liste));
+        v.starter[2].gesperrt = false;
+    }
+    // Nichts gefunden: Der Hinweis nennt den nächsten Schritt.
+    c.suche(QStringLiteral("Gibtesnicht"));
+    const bool leer = !c.leerhinweis()->isHidden() && c.treffer()->rowCount() == 0;
+    c.suche(QString());
+    pruefe(leer && c.leerhinweis()->isHidden(), QStringLiteral("Check-in: Suche ohne Treffer sagt, wie es weitergeht"));
+    // Ein anderer Rechner bearbeitet das Turnier: Die Anwesenheit wird eingeordnet statt abgelehnt.
+    {
+        Meldung *m = nullptr;
+        for (Meldung &x : v.turniere.front().meldungen)
+            if (x.starterId == v.starter[2].id)
+                m = &x;
+        const int turnier = v.turniere.front().id;
+        if (m)
+            m->anwesenheit = Anwesenheit::Offen;
+        std::vector<Checkinbuchung> eingeordnet;
+        c.setzeSperrpruefung([turnier](int id) { return id == turnier ? QStringLiteral("Saal 2") : QString(); });
+        auto speichern = [&](QString *grund) {
+            bool ok = false;
+            c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+                for (int z = 0; z < static_cast<int>(d.zeilen().size()); ++z)
+                    d.setzeZustand(z, v.turniere[static_cast<std::size_t>(d.zeilen()[static_cast<std::size_t>(z)].turnier)].id == turnier ? Anwesenheit::Anwesend
+                                                                                                                                     : Anwesenheit::Offen);
+                ok = d.speichere(grund);
+                return false;
+            });
+            c.oeffnePaar(v.starter[2].id);
+            return ok;
+        };
+        QString grund;
+        const bool ohneWeg = speichern(&grund);
+        c.setzeEinordnung([&](const Checkinbuchung &b) {
+            eingeordnet.push_back(b);
+            return QString();
+        });
+        const bool mitWeg = speichern(nullptr);
+        const Meldung *n = meldungVon(v.turniere.front(), v.starter[2].id);
+        pruefe(m && !ohneWeg && grund.contains(QStringLiteral("Saal 2")) && mitWeg && eingeordnet.size() == 1 && eingeordnet.front().eintraege.size() == 1
+                   && eingeordnet.front().eintraege.front().turnierId == turnier && n && n->anwesenheit == Anwesenheit::Anwesend,
+               QStringLiteral("Check-in: Anwesenheit im Turnier eines anderen Rechners geht über das Protokoll (%1)").arg(grund));
+        c.setzeSperrpruefung({});
+        c.setzeEinordnung({});
+    }
     c.setzeDialogErsatz({});
     vorschauAbfangen() = vorschauVorher;
 

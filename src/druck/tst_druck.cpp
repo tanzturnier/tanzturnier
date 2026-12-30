@@ -1156,6 +1156,105 @@ private slots:
         QVERIFY(erzeuge(ohne, {Liste::Wertungsrichterzettel, 0, 0}).zettel[0].vorgabe.contains(u'_'));
     }
 
+    // Wer vor der Runde ausfällt oder gesperrt wird, steht nicht auf dem leeren Zettel und zählt nicht mit.
+    void wrZettelOhneAusgefallene()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        Runde &r = w.turniere[0].runden[0];
+        Rundenausfall x;
+        x.startnummer = 103;
+        x.art = Ausfallart::NichtAngetreten;
+        x.sperre = true;
+        r.ausfaelle.push_back(x);
+        Rundenausfall spaeter; // ab dem zweiten Tanz: tanzt den ersten mit
+        spaeter.startnummer = 104;
+        spaeter.abTanz = 1;
+        r.ausfaelle.push_back(spaeter);
+        const Dokument d = erzeuge(w, {Liste::Wertungsrichterzettel, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.zettel[0].paare, 13);
+        QCOMPARE(d.zettel[0].nummern.size(), 13);
+        QVERIFY(!d.zettel[0].nummern.contains(QStringLiteral("103")) && d.zettel[0].nummern.contains(QStringLiteral("104")));
+        const Dokument aus = erzeuge(w, {Liste::AusgefuellteZettel, 0, 0}); // wie abgegeben
+        if (aus.fehler.isEmpty())
+            QVERIFY(aus.zettel[0].nummern.contains(QStringLiteral("103")));
+    }
+
+    // Öffentliche Listen mit einem gesperrten Paar warnen in der Vorschau, ohne Namen und Grund; auf dem Blatt steht nichts davon.
+    void warnungBeiGesperrtemPaar()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        const auto warnung = [&](Liste l, int ri = -1) { return erzeuge(w, {l, 0, ri}).warnung; };
+        QVERIFY(warnung(Liste::Startliste).isEmpty());
+        const Meldung *m = findeMeldung(w.turniere[0], 110); // tanzt nur die Vorrunde
+        QVERIFY(m);
+        findeStarter(w, m->starterId)->gesperrt = true;
+        for (const Liste l : {Liste::Startliste, Liste::Ergebnisliste, Liste::KorrigierteStartliste, Liste::GesamteStartliste})
+            QVERIFY2(warnung(l).contains(QStringLiteral("110")) && !warnung(l).contains(QStringLiteral("Muster")), qPrintable(listenName(l)));
+        QVERIFY(warnung(Liste::QualifiziertePaare, 0).contains(QStringLiteral("110")));
+        QVERIFY(warnung(Liste::Vorstellungsliste, 1).isEmpty()); // Endrunde ohne das Paar
+        for (const Liste l : {Liste::Turnierbericht, Liste::Programm})
+            QVERIFY2(warnung(l).isEmpty(), qPrintable(listenName(l)));
+        QVERIFY(warnung(Liste::Wertungsrichterzettel, 0).isEmpty());
+        QVERIFY(!texte(erzeuge(w, {Liste::Startliste, 0, -1})).join(u' ').contains(QStringLiteral("gesperrt")));
+    }
+
+    // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
+    void vorstellungslisteMitDuellen()
+    {
+        Veranstaltung w = mitRunden();
+        Turnier &t = w.turniere[0];
+        QCOMPARE(erzeuge(w, {Liste::Vorstellungsliste, 0, 1}).abschnitte.size(), 1);
+        Runde &r = t.runden[1];
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.wertungen.clear();
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.tanzarten.assign(5, AjsTanzart::Gruppe);
+        r.duell = true;
+        QCOMPARE(erzeuge(w, {Liste::Vorstellungsliste, 0, 1}).abschnitte.size(), 1); // noch nicht gelost
+        loseDuelle(t, r, 7, "2026-12-19T20:00:00");
+        QVERIFY(duelleGelost(t, r));
+        const Dokument d = erzeuge(w, {Liste::Vorstellungsliste, 0, 1});
+        QCOMPARE(d.abschnitte.size(), 6);
+        const Abschnitt &tango = d.abschnitte[2];
+        QCOMPARE(tango.ueberschrift, QStringLiteral("Duelle: Tango"));
+        QCOMPARE(tango.zeilen.size(), 3);
+        const auto &duell = r.auslosung.gruppen[1][0];
+        QVERIFY(tango.zeilen[0].zellen[1].startsWith(QString::number(duell[0])) && tango.zeilen[0].zellen[2].startsWith(QString::number(duell[1])));
+        QVERIFY(tango.zeilen[0].zellen[1].contains(QStringLiteral("Muster")));
+        Druckauftrag en{Liste::Vorstellungsliste, 0, 1};
+        en.sprache = DruckSprache::Englisch;
+        QCOMPARE(erzeuge(w, en).abschnitte[1].ueberschrift, QStringLiteral("Duels: Waltz"));
+    }
+
+    // WDSF: Spalte „Nation“ statt der leeren Spalte „LTV“; beim DTV bleibt es beim LTV.
+    void wdsfMitNation()
+    {
+        Veranstaltung w = mitRunden();
+        const auto start = [&] { return erzeuge(w, {Liste::Startliste, 0, -1}).abschnitte[0]; };
+        QCOMPARE(start().spalten.last().titel, QStringLiteral("LTV"));
+        QCOMPARE(start().zeilen[2].zellen.last(), QStringLiteral("HTV"));
+        w.turniere[0].zulassung = "WDSF";
+        for (Starter &s : w.starter)
+            s.verein.ltv.clear();
+        QCOMPARE(verbandDesTurniers(w.turniere[0]), Verband::WDSF);
+        QCOMPARE(start().spalten.last().titel, QStringLiteral("Nation"));
+        QCOMPARE(start().zeilen[2].zellen.last(), QStringLiteral("AUT"));
+        QCOMPARE(erzeuge(w, {Liste::KorrigierteStartliste, 0, -1}).abschnitte[0].zeilen[3].zellen.last(), QStringLiteral("SUI"));
+        const QString q = texte(erzeuge(w, {Liste::QualifiziertePaare, 0, 0})).join(u'|');
+        QVERIFY2(q.contains(QStringLiteral("Verein 2, AUT")), qPrintable(q));
+    }
+
+    // Eine absolut gewertete Runde hat ihren eigenen Zettel.
+    void wrZettelNichtBeiAjs()
+    {
+        Veranstaltung w = mitRunden(14, 2);
+        w.turniere[0].runden[1].verfahren = Wertungsverfahren::Ajs;
+        QVERIFY(nichtVerfuegbar(w, {Liste::Wertungsrichterzettel, 0, 1}).contains(QStringLiteral("Wertungsrichterzettel AJS")));
+        QVERIFY(erzeuge(w, {Liste::Wertungsrichterzettel, 0, 1}).zettel.isEmpty());
+        QVERIFY(nichtVerfuegbar(w, {Liste::Wertungsrichterzettel, 0, 0}).isEmpty());
+    }
+
     void wrZettelEndrunde()
     {
         Veranstaltung w = mitRunden();

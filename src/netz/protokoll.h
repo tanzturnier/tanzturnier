@@ -22,7 +22,10 @@ namespace tz::netz {
 // 4 (2026-12-29): Turnierteile tragen `verband` (TAF) und `direktWeiter`
 // (Hoffnungsrunde). Ein Stand mit Version 3 überginge beide: Ein TAF-Turnier
 // wäre dort eines des DTV, ließe sich an die ESV senden und käme so zurück.
-constexpr int kProtokollVersion = 4;
+// 5 (2026-12-30): Starter tragen `gesperrt`, Ausfälle `sperre`, Runden `duell`
+// (Veranstaltungsdatei Format 6). Ein Stand mit Version 4 überginge sie,
+// zeigte ein gesperrtes Paar öffentlich und schickte das Turnier ohne sie zurück.
+constexpr int kProtokollVersion = 5;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;

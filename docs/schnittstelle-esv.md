@@ -1,9 +1,9 @@
 # Schnittstelle zur ESV (Deutscher Tanzsportverband)
 
 Stand der Recherche: Abrufdatum 2026-12-19. Nur öffentliche Dokumentationsseiten gelesen, **keine** API-Endpunkte der ESV aufgerufen.
-Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server getestet. Alles muss auch von Hand anlegbar bleiben.
+Alles muss auch von Hand anlegbar bleiben.
 
-**Stand 2026-12-24:** Abruf und Versand über das Netz sind gebaut, für 1.6.2 und 2.0.0-wip, siehe Abschnitt 9. Gegen die echte ESV weiterhin ungeprüft.
+**Zuerst lesen:** Was gebaut ist, steht in Abschnitt 9. Abruf und Versand gehen über das Netz, gegen die echte ESV sind sie ungeprüft. Die Abschnitte davor sind Recherche und Zuordnung der Felder.
 
 **Stand 2026-12-29:** Nur noch Fassung 2.0. Was in den Abschnitten 1 bis 8 zu 1.6.2 (Level 1, Prüfsumme) steht, ist Rechercheergebnis und nicht mehr im Programm. Der Kennschlüssel kommt beim Bauen ins Programm (9.2).
 
@@ -546,17 +546,17 @@ Grundlage:
 - Funktionen: Vorgabe des Nutzers.
 - Endpunkte: [D162]/[D200].
 
-Status bei uns: Nichts wird gesendet. „Datei“ heißt: Der Rumpf kann erzeugt werden.
+Stand im Programm: Gesendet wird nur mit Lizenzmodul DTV, siehe Abschnitt 9.
 
 | Funktion | ESV-Endpunkt | bei uns |
 |---|---|---|
-| Ergebnisse hochladen (ggf. inkl. Digi-WR-Zettel) | `POST /api/v1/ergebnis/{turnierId}`, dazu je Runde `POST /api/v1/wrzetteldigi/{turnierId}/{runde}` | Ergebnis: Datei (`esv::erzeugeErgebnis`). Digi-WR-Zettel: geplant |
-| Ausgefallene Turniere hochladen | `POST /api/v1/ausgefallen/{turnierId}`, Rumpf `{vorkommnisse}` | Datei (`esv::erzeugeAusfallmeldung`; Schema `turnierausfall.json` öffentlich nicht vorhanden) |
+| Ergebnisse hochladen (ggf. inkl. Digi-WR-Zettel) | `POST /api/v1/ergebnis/{turnierId}`, dazu je Runde `POST /api/v1/wrzetteldigi/{turnierId}/{runde}` | Ergebnis: gebaut, als Datei und Versand. Digi-WR-Zettel: nur im Client, der Erzeuger fehlt |
+| Ausgefallene Turniere hochladen | `POST /api/v1/ausgefallen/{turnierId}`, Rumpf `{vorkommnisse}` | gebaut, als Datei und Versand (`esv::erzeugeAusfallmeldung`; Schema `turnierausfall.json` öffentlich nicht vorhanden) |
 | Startliste hochladen | kein eigener Endpunkt. Laut Doku ist es ein Ergebnis-Upload mit `ablauf: null` und `ergebnis: null` („nur-Startliste“) | Datei: `erzeugeErgebnis` ohne Runden liefert genau das (`ablauf` = null) |
-| WR-Zettel (PDF) hochladen | `POST /api/v1/wrzettelpdf/{turnierId}`, `multipart/form-data`, beliebig viele PDF-Teile | geplant; PDFs kämen aus dem Druck/Scan |
-| Lizenzen von Funktionären prüfen | `GET /api/v1/funktionaer/{personenId}` (2.0: `/{jahr}`), `GET /api/v1/funktionaere` | geplant (lesend; Lizenzen gegen TL/WR-Einsatz prüfen) |
-| Turniere aktualisieren/nachladen (Startzeiten, Startgelder, fehlende Turniere) | `GET /api/v1/veranstaltungen`, `GET /api/v1/turniere/{veranstaltungsId}` | geplant (Abgleich ohne Überschreiben, siehe 6.1) |
-| Startlisten, Aufstiegstabellen + Lizenzen herunterladen | `GET /api/v1/startliste/veranstaltung/{id}`, `GET /api/v1/aufstiegstabelle/{wettbewerbsart}/{jahr}`, `GET /api/v1/funktionaere` | geplant; Aufstiegstabelle heute als eigene Datei `regelwerk/dtv-aufstieg.json` |
+| WR-Zettel (PDF) hochladen | `POST /api/v1/wrzettelpdf/{turnierId}`, `multipart/form-data`, beliebig viele PDF-Teile | nur im Client, kein Dialog |
+| Lizenzen von Funktionären prüfen | `GET /api/v1/funktionaer/{personenId}` (2.0: `/{jahr}`), `GET /api/v1/funktionaere` | gebaut („ESV: Lizenzträger suchen …“, 9.8) |
+| Turniere aktualisieren/nachladen (Startzeiten, Startgelder, fehlende Turniere) | `GET /api/v1/veranstaltungen`, `GET /api/v1/turniere/{veranstaltungsId}` | gebaut (9.5) |
+| Startlisten, Aufstiegstabellen + Lizenzen herunterladen | `GET /api/v1/startliste/veranstaltung/{id}`, `GET /api/v1/aufstiegstabelle/{wettbewerbsart}/{jahr}`, `GET /api/v1/funktionaere` | Startliste gebaut („ESV: Startliste aktualisieren …“); Aufstiegstabelle nur im Client, das Programm nutzt die eigene Datei `regelwerk/dtv-aufstieg.json` |
 
 #### Digitale WR-Zettel und Ergebnis
 
@@ -663,7 +663,7 @@ Seit 2026-12-29 kennt das Programm nur noch die Fassung 2.0 (Level 2); 1.6.2 nim
 
 Gesendet werden genau die Bytes, die `esv::erzeugeErgebnis` bzw. `erzeugeAusfallmeldung` liefern. Fehler kommen als `EsvFehler` mit Art, Code und einem Satz für die Oberfläche; das Feld `detail` der ESV wird mit angezeigt. Antwortet die ESV mit HTTP 200 und einem Fehlercode im Rumpf, gilt der Code im Rumpf.
 
-In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Startaufstellung, Ergebnis und Ausfallmeldung. Ranglisten, Funktionäre, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
+In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Startaufstellung, Funktionäre (9.8), Ergebnis und Ausfallmeldung. Ranglisten, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
 
 ### 9.5 Veranstaltung laden
 
@@ -793,6 +793,5 @@ Nicht geprüft, weil nur mit Kennschlüssel und echter Gegenstelle möglich:
 - Die tatsächliche Form der Antworten. Die Doku zeigt keine Beispiele; wo Text und Schema sich widersprechen (`flaechenID`/`flaechenId`, `nachame`/`nachname`, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`, `startsperre`/`startersperre`), liest das Programm beide Schreibweisen.
 - Bedeutung von Code 603 für den Ablauf (das Programm meldet ihn als Fehler mit dem Text der Doku).
 - Verhalten bei Zwischenständen in 2.0.0-wip und Grenzen für Größe und Häufigkeit der Anfragen (die Doku nennt keine).
-- Die Lizenzprüfung (Modul DTV) ist wie bei der WDSF noch nicht vorgeschaltet.
 
 Erster Schritt mit Kennschlüssel: `ESV_BASIS=https://ev-qa.tanzsport-portal.de`, dann `esv_abfrage pruefen`, `veranstaltungen`, `veranstaltung`, `startliste` gegen das Testsystem, danach ein Ergebnis mit einer Turnier-ID des Testsystems.

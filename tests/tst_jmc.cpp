@@ -13,6 +13,7 @@
 #include "kern/punktzettel.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
+#include "kern/verfahren.h"
 #include "testregelwerk.h"
 
 #include <QtTest>
@@ -277,18 +278,65 @@ private slots:
         QVERIFY(!vorschlag(a)); // acht gleich an der Spitze: kein Schnitt bis sieben möglich
         for (const Schnittoption &o : a.optionen) { // J-A12: mit Begründung geht es weiter
             QCOMPARE(o.zulaessigkeit, Zulaessigkeit::Turnierleitung);
+            QCOMPARE(o.ziel, Rundenziel::Zwischenrunde); // acht passen nicht in die Endrunde
             QVERIFY(schnittBrauchtBegruendung(a, o.paare));
         }
         {
             Turnier u = t;
             QVERIFY2(weiter(u, 8, &f), f.c_str());
-            QCOMPARE(u.runden[3].phase, std::string("endrunde"));
+            QCOMPARE(u.runden[3].phase, std::string("zweite-zwischenrunde"));
+            QCOMPARE(u.runden[3].bezeichnung, std::string("3. Zwischenrunde"));
+            kreuze(u.runden[3], summen(8, 6));
+            QVERIFY2(weiter(u, 6, &f), f.c_str());
+            QCOMPARE(u.runden[4].phase, std::string("endrunde"));
         }
         kreuze(t.runden[2], summen(12, 2, {3, 3, 3, 3, 3, 3}));
         a = schnittanalyse(t, 2, regeln());
         QCOMPARE(vorschlag(a)->paare, 2); // I 60.5.1: hier ohne die Hälfte
         QVERIFY2(weiter(t, 2, &f), f.c_str());
         QCOMPARE(t.runden[3].phase, std::string("endrunde"));
+    }
+
+    // Immer alle gleich: Es geht mit Begründung in weitere Zwischenrunden, nie in die Sackgasse oder mit acht ins Finale
+    // (Entscheidung 30.12.2026).
+    void immerAlleGleich_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("form");
+        QTest::newRow("Solo JMC") << "Solo" << "OT";
+        QTest::newRow("Einladungsturnier") << "" << "IT";
+        QTest::newRow("offenes Turnier") << "" << "OT";
+    }
+    void immerAlleGleich()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, form);
+        Turnier t = turnier(art.toStdString(), form.toStdString(), 8);
+        if (art.isEmpty()) {
+            t.turnierart = "Latein";
+            t.startklasse = "S";
+        }
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, regeln(), &f), f.c_str());
+        bool begruendet = false;
+        for (int ri = 0; ri < 4; ++ri) {
+            kreuze(t.runden.back(), summen(8, 0, std::vector<int>(8, 3)));
+            const Schnittanalyse a = schnittanalyse(t, ri, regeln());
+            const int i = schnittoption(a, 8);
+            QVERIFY(i >= 0);
+            const Schnittoption &o = a.optionen[static_cast<std::size_t>(i)];
+            QVERIFY2(o.zulaessigkeit != Zulaessigkeit::Unzulaessig, o.begruendung.c_str());
+            QCOMPARE(o.ziel, Rundenziel::Zwischenrunde);
+            begruendet = begruendet || schnittBrauchtBegruendung(a, 8);
+            QVERIFY2(weiter(t, 8, &f), f.c_str());
+            QVERIFY(istAuswahlrunde(t.runden.back()));
+            for (int j = 0; j <= ri; ++j)
+                QVERIFY(rundenName(t, j) != rundenName(t, ri + 1));
+        }
+        QVERIFY(begruendet);
+        kreuze(t.runden.back(), summen(8, 6));
+        QVERIFY2(weiter(t, 6, &f), f.c_str());
+        QVERIFY(istPlatzierungsrunde(t.runden.back()));
     }
 
     // I 17.2, 60.4.1: Runde 1 aufsteigend, Runde 2 absteigend, danach abwechselnd (J-A5); niemand muss losen.

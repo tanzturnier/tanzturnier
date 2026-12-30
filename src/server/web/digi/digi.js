@@ -124,6 +124,9 @@ const TEXTE = {
     korrektur: "Der Turnierrechner hat die Wertung zur Korrektur freigegeben.",
     rundeGeaendert: "Die Runde wurde am Turnierrechner geändert. Bitte warten, bis sie neu freigegeben ist.",
     nichtUebertragen: "Paare oder Tänze dieser Runde haben sich geändert. Ihre bisherigen Eingaben gelten nicht mehr: bitte neu werten.",
+    taenzeGeaendert: "Die Tänze dieser Runde haben sich geändert. Ihre Eingaben für die übrigen Tänze sind noch da: bitte prüfen und jeden Tanz neu bestätigen.",
+    kreuzAusgefallen: "Nr. {0} ist ausgefallen: Das Kreuz zählt nicht. Tippen nimmt es weg.",
+    beideKreuz: "Nr. {0} gegen Nr. {1}: Nur einer bekommt das Kreuz. Bitte entscheiden, dann den Tanz bestätigen.",
     einstellungen: "Anzeige",
     schrift: "Schriftgröße",
     farben: "Farben",
@@ -278,6 +281,9 @@ const TEXTE = {
     korrektur: "The competition computer has released your marks for correction.",
     rundeGeaendert: "The round was changed at the competition computer. Please wait until it is released again.",
     nichtUebertragen: "The couples or dances of this round have changed. Your previous entries no longer count: please mark again.",
+    taenzeGeaendert: "The dances of this round have changed. Your entries for the remaining dances are still here: please check them and confirm each dance again.",
+    kreuzAusgefallen: "No. {0} has withdrawn: the mark does not count. Tap to remove it.",
+    beideKreuz: "No. {0} against No. {1}: only one gets the mark. Please decide, then confirm the dance.",
     einstellungen: "Display",
     schrift: "Text size",
     farben: "Colours",
@@ -472,14 +478,39 @@ function uebernimmAlteBoegen() {
     const neu = runden().find((r) => r.passt && r.turnierId === alt.runde.turnierId && r.runde === alt.runde.runde && (r.tanz === undefined ? null : r.tanz) === alt.runde.tanz);
     if (!neu || speicher.lies(bogenSchluessel(neu.freigabe), null)) continue;
     if (alt.runde.abdruck === abdruck(neu)) { if (!offen) continue; alt.gesendet = 0; speichereBogen(neu, alt); }
+    else if ((offen || !neu.bogen) && behaeltTaenze(neu, alt)) Z.hinweise[neu.freigabe] = "taenzeGeaendert";
     else {
       // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
-      if (offen || !neu.bogen) Z.hinweise[neu.freigabe] = "nichtUebertragen";
       const taenze = (a) => JSON.stringify(JSON.parse(a)[2]); // andere Tänze: Die Punkte gehörten zum falschen Tanz
+      if (offen || !neu.bogen) Z.hinweise[neu.freigabe] = "nichtUebertragen";
+      else if (taenze(alt.runde.abdruck) !== taenze(abdruck(neu))) Z.hinweise[neu.freigabe] = "taenzeGeaendert"; // neu zu bestätigen
       if (alt.merk && taenze(alt.runde.abdruck) === taenze(abdruck(neu))) speichereBogen(neu, Object.assign(leererBogen(neu), { merk: alt.merk }));
     }
     speicher.weg(schluessel);
   }
+}
+// Nur die Tänze haben sich geändert: Was für die übrigen eingegeben ist, bleibt (wie am Turnierrechner). Zu bestätigen und zu
+// unterschreiben ist neu. Punkte je Gebiet und „L“ hängen an der Stelle des Tanzes, die gibt es dort nicht mehr.
+function behaeltTaenze(neu, alt) {
+  const [art, nummern, namen] = JSON.parse(alt.runde.abdruck);
+  const stelle = neu.taenze.map((x) => namen.indexOf(x.name));
+  if (art !== neu.art || art === "ajs" || neu.gebiete || (alt.lifts || []).length || JSON.stringify(nummern) !== JSON.stringify(neu.startnummern)
+      || stelle.every((i) => i < 0) || new Set(namen).size !== namen.length || !Array.isArray(alt.werte) || alt.werte.length !== namen.length) return false;
+  if (neu.bogen && (neu.bogen.eigen === false || neu.bogen.abgesendet)) return false; // ein anderes Gerät hat weitergewertet
+  const b = leererBogen(neu);
+  b.werte = stelle.map((i, t) => (i < 0 ? b.werte[t] : alt.werte[i]));
+  b.gesendet = neu.bogen ? neu.bogen.revision : 0;
+  b.revision = Math.max(b.gesendet, alt.revision) + 1; // damit dieser Stand gilt und noch hinausgeht
+  b.verworfen = neu.bogen ? Number(neu.bogen.verworfen || 0) : 0;
+  if (alt.merk) {
+    b.merk = {};
+    for (const [k, n] of Object.entries(alt.merk)) {
+      const [i, nr] = k.split(":"), t = stelle.indexOf(Number(i));
+      if (t >= 0) b.merk[t + ":" + nr] = n;
+    }
+  }
+  speichereBogen(neu, b);
+  return true;
 }
 function veranstaltung() { return (Z.auftrag && Z.auftrag.veranstaltungskennung) || ""; }
 function speichereBogen(runde, b) {
@@ -1838,6 +1869,13 @@ function ansichtKreuze(runde, b) {
   const ausgefallen = new Set(runde.taenze[i].ausgefallen || []);
   const summen = runde.gebiete ? punktsummen(runde, b) : null;
   if (seiten > 2) box.appendChild(gruppenleiste(seiten));
+  runde.startnummern.forEach((nr, s) => { if (ausgefallen.has(nr) && b.werte[i][s] === 1) box.appendChild(el("div", "meldung warn", t("kreuzAusgefallen", nr))); });
+  // Von einem Gerät mit älterem Programmstand: Der Turnierrechner nimmt so keine Bestätigung an.
+  if (runde.begegnungen)
+    for (const paarung of alle) {
+      const beide = paarung.filter((nr) => !ausgefallen.has(nr) && b.werte[i][runde.startnummern.indexOf(nr)] === 1);
+      if (beide.length > 1) box.appendChild(el("div", "meldung warn", t("beideKreuz", beide[0], beide[1])));
+    }
   alle.forEach((gruppe, n) => {
     if (seiten > 1 && n !== Z.heat) return;
     if (alle.length > 1) {

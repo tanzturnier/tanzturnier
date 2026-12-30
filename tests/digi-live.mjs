@@ -82,6 +82,38 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
   assert.equal(daten.size, 0, tag);
 }
 
+// Ein Tanz fällt weg, während das Gerät getrennt war: Die Eingaben der übrigen bleiben und gehen hinaus, zu bestätigen ist neu.
+{
+  const runde = (freigabe, ...namen) => ({ freigabe, passt: true, turnierId: 1, runde: 0, art: "kreuze", startnummern: [1, 2], taenze: namen.map((name) => ({ name })) });
+  const alt = { werte: [[1, 0], [0, 1], [1, 1]], revision: 7, gesendet: 3, ausstehend: true, abgesendet: false, fest: [4, 4, 4], unterschrift: [[1, 2]], merk: { "0:1": 2, "2:2": 3 } };
+  const lege = (mehr) => {
+    daten.clear(); Z.hinweise = {};
+    Z.auftrag = { veranstaltungskennung: "heute", runden: [] };
+    speichereBogen(runde("alt", "SB", "CC", "RB"), structuredClone({ ...alt, ...mehr }));
+  };
+  for (const bogen of [null, { revision: 4, werte: [[0, 0], [1, 0]], abgesendet: false }]) {
+    lege();
+    const neu = { ...runde("neu", "SB", "RB"), bogen };
+    Z.auftrag.runden = [neu];
+    uebernimmAlteBoegen();
+    const b = JSON.parse(JSON.stringify(bogenVon(neu)));
+    assert.deepEqual(b.werte, [[1, 0], [1, 1]]);
+    assert.deepEqual([b.fest, b.unterschrift, b.ausstehend, b.abgesendet], [[], [], false, false]);
+    assert.ok(b.revision > b.gesendet && b.revision > (bogen ? bogen.revision : 0));
+    assert.deepEqual(b.merk, { "0:1": 2, "1:2": 3 });
+    assert.equal(Z.hinweise.neu, "taenzeGeaendert");
+    assert.equal(daten.size, 1);
+  }
+  // Ein anderes Gerät hat weitergewertet, oder die Paare sind andere: wie bisher neu werten.
+  for (const mehr of [{ bogen: { revision: 9, werte: [[0, 0], [1, 0]], eigen: false } }, { startnummern: [1, 3], bogen: null }]) {
+    lege();
+    Z.auftrag.runden = [{ ...runde("neu", "SB", "RB"), ...mehr }];
+    uebernimmAlteBoegen();
+    assert.equal(Z.hinweise.neu, "nichtUebertragen");
+  }
+  daten.clear(); Z.hinweise = {};
+}
+
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
@@ -437,6 +469,14 @@ function seite(ablage = {}) {
   s.Z.auftrag.runden = [neu]; s.uebernimmAlteBoegen();
   assert.deepEqual({ ...s.bogenVon(neu).merk }, { "0:11": 1 });
   assert.equal(s.Z.hinweise.m2, undefined);
+  // Schon angekreuzt, dann ausgefallen: Der Hinweis nennt das Paar. Battle mit zwei Kreuzen: Der Grund steht dabei.
+  const hinweise = (r, werte) => { const b = s.bogenVon(r); b.werte = [werte]; s.speichereBogen(r, b); return s.ansichtKreuze(r, b).alle("meldung").map((k) => k.text); };
+  const weg = { ...runde, freigabe: "m7", kreuzzahlFest: false, taenze: [{ ...runde.taenze[0], ausgefallen: [13] }] };
+  assert.match(hinweise(weg, [0, 0, 1, 0, 0]).join(), /13/);
+  assert.deepEqual(hinweise(weg, [1, 0, 0, 0, 0]), []);
+  const battle = { ...weg, freigabe: "m8", begegnungen: true, taenze: [{ ...runde.taenze[0], gruppen: [[11, 13], [12, 14], [15]] }] };
+  assert.match(hinweise(battle, [1, 0, 1, 1, 0]).join(), /11.*13/);
+  assert.equal(hinweise(battle, [1, 0, 0, 1, 0]).length, 0);
   // WDSF 7.21: fehlendes Paar melden.
   a = s.ansichtKreuze(neu, s.bogenVon(neu));
   a.alle("paar-fehlt")[0].loese("click");

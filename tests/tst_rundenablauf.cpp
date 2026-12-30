@@ -6,6 +6,7 @@
 #include "testregelwerk.h"
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/regelfassung.h"
@@ -310,7 +311,7 @@ private slots:
         QCOMPARE(fassungFuerDatum(Verband::DTV, "2027-01-01"), std::string("2027"));
         QCOMPARE(fassungFuerDatum(Verband::DTV, ""), neuesteFassung(Verband::DTV));
         // WDSF: seit 2026-12-20 liegen wdsf-2025/2026.json bei (Herkunft offen, siehe
-        // docs/uebergabe/wdsf-vorgaben.md); entfallen sie, gilt für 2026 wieder 2027.
+        // docs/offene-punkte.md, „WDSF-Fassungen 2025/2026“); entfallen sie, gilt für 2026 wieder 2027.
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2026-05-01"), std::string("2026"));
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2027-05-01"), std::string("2027"));
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2031-05-01"), std::string("2027")); // letzte vorhandene
@@ -496,6 +497,19 @@ private slots:
         QCOMPARE(plan(61), (L{31, 12, 6, -6}));
         for (int n = 7; n <= 280; ++n)
             QVERIFY(plan(n).size() <= 4);
+        // „using AJS“ gilt dem Turnier: Kreuze bis zum Viertelfinale, AJS erst ab dem Halbfinale (World Open).
+        t.turnierform = "WDSF World Open";
+        QCOMPARE(plan(60), (L{30, 12, 6, -6})); // Youth: ganz ohne AJS
+        t.startgruppe = "Adult";
+        QVERIFY(!ajsVorgesehen(*w, t, 60, false).vorgesehen && !ajsVorgesehen(*w, t, 24, false).vorgesehen && ajsVorgesehen(*w, t, 12, false).vorgesehen);
+        QCOMPARE(plan(60), (L{24, 12, 6, -6}));
+        t.startgruppe = "Youth";
+        { // nicht vorgesehen, aber für das Finale gewählt
+            Turnier gewaehlt = t;
+            gewaehlt.runden.resize(1);
+            gewaehlt.runden[0].verfahren = Wertungsverfahren::Ajs;
+            QCOMPARE(wdsfRundenfolge(gewaehlt, 60, 0, *w).front().kreuze, 24);
+        }
         t.turnierform = "WDSF Open"; // auch dort Ten Dance
         QCOMPARE(plan(40), (L{24, 12, 6, -6}));
         const Regelwerk *alt = findeRegelwerk(Verband::WDSF, "2025"); // Fassung ohne Tabelle
@@ -1198,11 +1212,17 @@ private slots:
         QCOMPARE(w.turniere[0].runden[0].tanzwahlVon, std::string("Kim"));
         QCOMPARE(w.turniere[0].runden[0].taenze, x.taenze);
         x.ausfaelle.clear(); // die Reihenfolge lässt sich nur ohne Ausfälle ändern
-        // Geänderte Reihenfolge bleibt; ein Tanz kommt dazu und ist je Tanz gelost: neu auslosen.
+        // Geänderte Reihenfolge bleibt; ein Tanz kommt dazu und ist je Tanz gelost: nur er bekommt neue Gruppen.
         QCOMPARE(setzeTanzfolge(t, 0, {"Jive", "Samba", "Cha-Cha-Cha", "Paso Doble"}), std::string());
+        const Auslosung vier = x.auslosung.gruppen;
         QCOMPARE(lasseTanzWeg(t, 0, "Samba", "Kim"), std::string());
         QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
-        QVERIFY(!hatAuslosung(x));
+        x.ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, {}, {}}); // Nr. 3 steht in keiner Gruppe
+        QVERIFY(hatAuslosung(x) && auslosungPasst(t, x));
+        x.ausfaelle.clear();
+        QCOMPARE(x.auslosung.gruppen[0], vier[0]);
+        QCOMPARE(x.auslosung.gruppen[1], vier[2]);
+        QCOMPARE(x.auslosung.gruppen[3], vier[3]);
         QCOMPARE(lasseTanzWeg(t, 0, "", ""), std::string());
         QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
         QVERIFY(x.tanzwahlVon.empty() && x.wertungen.size() == 5);
@@ -1213,18 +1233,33 @@ private slots:
         QCOMPARE(lasseTanzWeg(t, 0, "", ""), std::string());
         QVERIFY(x.taenze.empty() && auslosungPasst(t, x));
         // Hinweise der Regel, sie sperren nicht.
-        QVERIFY(tanzWeglassenHinweise(t, 0, "Jive").empty());
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        QCOMPARE(faelligerTanz(t, 0, *wdsf), std::string("Jive"));
+        QVERIFY(tanzWeglassenHinweise(t, 0, "Jive", *wdsf).empty());
         QCOMPARE(lasseTanzWeg(t, 0, "Jive", "Kim"), std::string());
         Runde z = r;
         z.art = Rundenart::Zwischenrunde;
         z.startnummern.resize(50); // Gleichstand am Teiler der 48er-Runde
         t.runden.push_back(z);
-        QCOMPARE(tanzWeglassenHinweise(t, 1, "Samba").size(), std::size_t(1));
-        QCOMPARE(tanzWeglassenHinweise(t, 1, "Jive").size(), std::size_t(2)); // derselbe Tanz wie davor
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Samba", *wdsf).size(), std::size_t(1));
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Jive", *wdsf).size(), std::size_t(2)); // derselbe Tanz wie davor
+        QVERIFY(faelligerTanz(t, 1, *wdsf).empty()); // 48er-Runde: alle fünf
         t.runden[0].zuQualifizieren = 50;
-        QVERIFY(tanzWeglassenHinweise(t, 1, "Samba").empty());
+        QCOMPARE(faelligerTanz(t, 1, *wdsf), std::string("Paso Doble"));
+        QVERIFY(tanzWeglassenHinweise(t, 1, "Samba", *wdsf).empty());
+        // Freilose zählen zur planmäßigen Größe: 42 Aufsteiger und 12 Paare, die erst hier einsteigen.
+        t.runden[0].zuQualifizieren = 42;
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Samba", *wdsf).size(), std::size_t(1));
+        for (int i = 0; i < 12; ++i)
+            t.runden[1].startnummern[static_cast<std::size_t>(38 + i)] = 201 + i;
+        t.runden[1].startnummern.insert(t.runden[1].startnummern.begin(), {61, 62, 63, 64});
+        QCOMPARE(planmaessigePaare(t, t.runden[1]), 54);
+        QVERIFY(tanzWeglassenHinweise(t, 1, "Samba", *wdsf).empty());
         t.runden[0].startnummern.resize(60);
-        QCOMPARE(tanzWeglassenHinweise(t, 0, "Samba").size(), std::size_t(1));
+        QCOMPARE(tanzWeglassenHinweise(t, 0, "Samba", *wdsf).size(), std::size_t(1));
+        vermerkeTanzwahl(t, 0, "Samba", "Kim", "2027-05-01T10:00:00", *wdsf); // die Abweichung steht im Bericht
+        QVERIFY(t.ablauf.vermerke.back().text.find("entschieden von Kim. Abweichung: Vier Tänze") != std::string::npos);
         // Nach der ersten Wertung und in der Endrunde nicht mehr.
         normalisiere(t);
         t.runden[1].wertungen[0][0][0] = 1;

@@ -36,11 +36,15 @@ struct Checkinbuchung; // kern/checkin.h
 // ausgeschieden. Dateien ohne Hoffnungsrunde bleiben bei 3 und bytegleich.
 // Version 5 (2026-12-29): dazu je TAF-Turnier "verband": "TAF" und oben "regelwerk.taf…". Geschrieben wird sie nur mit
 // einem TAF-Turnier: Ein älterer Stand rechnete es sonst nach der TSO und böte an, es der ESV zu senden.
+// Version 6 (2026-12-30): dazu "gesperrt" am Starter und "sperre" am Ausfall (vorläufige Sperre) oder "duell" an einer
+// Runde (Duell-Finale). Geschrieben wird sie nur, wenn eines davon vorkommt: Ein älterer Stand überginge es, zeigte ein
+// gesperrtes Paar öffentlich und verlöre das Feld beim Speichern. Alle anderen Dateien bleiben bei 3 bis 5 und bytegleich.
 // Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
 constexpr int kFormatTaf = 5;
-constexpr int kFormatHoechstens = kFormatTaf; // bis hierher liest dieser Stand
+constexpr int kFormatSperreDuell = 6;
+constexpr int kFormatHoechstens = kFormatSperreDuell; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
 // Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens

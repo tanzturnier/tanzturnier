@@ -188,7 +188,9 @@ Gesamtergebnis gesamtergebnisAlt(const Turnier &t)
         } else {
             x.kreuze = kreuzsummenDerRunde(r);
         }
-        if (!x.endrunde)
+        if (x.endrunde) // seit 2026-12-30 auch in der direkten Endrunde
+            ohneNieGestartete(t, x.startnummern, x.endplaetze);
+        else
             ohneNieGestartete(t, x.startnummern, x.kreuze);
         runden.push_back(x);
     }

@@ -3,10 +3,7 @@
 ## Vor dem Einsatz zu klären (nicht technisch)
 
 - Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv.md`.
-- Eigener Zugang zum DTV-ESV-Portal.
-  - Fremde Tokens werden vermutlich abgelehnt.
-  - Portale sind daher nur als Schnittstelle vorgesehen.
-  - Nie gegen echte Server getestet.
+- Eigener Zugang zum DTV-ESV-Portal. Abruf und Versand sind gebaut, aber nie gegen die echte ESV getestet.
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
@@ -26,8 +23,6 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 
 ## Fachlich offen
 
-- `regelwerk/dtv-tso.json` ist nur ein Startbestand.
-  - Gegen die aktuelle TSO prüfen und ergänzen.
 - Gleichstand nach Regel 11 (Stand 2026-12-19):
   - Stichrunde um Platz 1 wird angesetzt, erfasst und mit Skating gewertet; wer entscheidet, steht in der Regeldatei (TSO 2027: Veranstalter, TSO 2026: Turnierleiter, Annahme F7a).
   - Annahmen (Anhang 2 Regel 11 sagt dazu nichts): alle auf Platz 1 gleichstehenden Paare, alle Turniertänze, bei erneutem Gleichstand bleibt der Platz geteilt.
@@ -36,9 +31,8 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
   - ESV: Einzel-Stichrunden sind laut Doku nicht übertragbar (PSR/RSR nur Gruppen/Formation). Nach einer Stichrunde um Platz 1 weichen übertragene Plätze und Endrundentabelle ab; der Export warnt. Klärung mit der Ergebnisstelle offen.
 - Noch nicht umgesetzt (R18, Stand 2026-12-19), mit fehlenden Unterlagen:
   - WDSF: Rundentabellen für alle Paarformen und Ten Dance sind gebaut (2026-12-24, `wdsf-regeln-abgleich.md` N8). Heats nach Fläche und Losart großer Felder seit 2026-12-29. Offen: automatische Freilose nach der Weltrangliste, Bestätigung der Ten-Dance-Ableitung ab 33 Paaren. Redance entfällt seit 2026.
-  - WDSF, vier Tänze in frühen Runden über 60 Paaren: umgesetzt 2026-12-29. Das Programm schlägt nach Rules E.8.1.1 vor, welcher Tanz wegfällt, die Chairperson entscheidet unter „Tanz weglassen …“ (auch für alle fünf). Offen: Management § 3 widerspricht den Rules, Rückfrage bei der WDSF. Nicht erprobt: ob die Datenbank der WDSF eine Runde mit vier Tänzen annimmt und wie die ESV das `null` an der Stelle des Tanzes liest.
+  - WDSF, vier Tänze in frühen Runden über 60 Paaren: entschieden 2026-12-30: Vorgabe sind alle fünf Tänze, vier legt die Chairperson unter „Tanz weglassen …“ fest. Nicht erprobt: ob die Datenbank der WDSF eine Runde mit vier Tänzen annimmt und wie die ESV das `null` an der Stelle des Tanzes liest.
   - DTV-Sternchenpaare über denselben Freilos-Baustein: hängt am vorigen Punkt.
-  - AJS (Absolute Judging System): die Datei `Overview_WDSF_Judging_Systems_2026` ist leer (0 Byte); es fehlen das AJS-Regelwerk (Kriterien, Gewichte, Trimmed Mean, Panelaufteilung) und Beispielrechnungen.
   - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). ESV-Ergebnis mit A- und B-Finale und Stichrunden (PSR) seit 2026-12-28 (`schnittstelle-esv.md` 8.12). Offen: Solo-Formation bei der ESV, Startfolge der Stichrunde, Schlüssel der Stichrunde zur Meisterschaft (JMC), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
   - Mannschaft: fehlen TSO-Abschnitte in prüfbarer Form samt ESV-Darstellung und Beispieldaten.
   - Kombinierte Turniere: umgesetzt 2026-12-21 (TSO 2027 F I 6.1/6.2, 7.1.10; AP1.20–AP1.27). Offen: ein ESV-Beispiel für `kombiniertMit`, die Form ist angenommen (AP1.23).
@@ -47,7 +41,7 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 - Aufstiegspunkte werden vorerst nicht selbst berechnet (Nutzerentscheidung); die optionale Kernberechnung ist vorhanden.
 - Doppelstart und kombinierte Turniere: umgesetzt 2026-12-21 (Paket 1).
 - WR-Ausfall: im Ablauf vollständig bedienbar („Wertungsrichter: Ausfall / Tausch …“): weiterwerten, Ersatz einsetzen, nur vermerken, zurücknehmen. Derselbe Weg tauscht jemanden, der nicht ausgefallen ist. Ist keine Chairperson benannt, warnt das Programm und verlangt die Angabe, wer entschieden hat (seit 2026-12-29). Seit 2026-12-25 lässt sich dort auch eine Person eintragen, die noch nicht in der Liste steht. Im Netz geht das nur am Hauptrechner, weil die Wertungsrichterliste zu den Stammdaten gehört.
-- Check-in: Suche nach Nachname, Startnummer und Verbands-ID, Bereich nach Tag/Turnier sowie Nachmeldungen und Startnummernvorschau sind eingebunden. Kamera-Selbstcheck-in, Chat, Barcode-Scanner, Startbuch/Laufzettel und WR-Check-in sind ausgenommen.
+- Check-in: Der Selbst-Check-in steht unter „Zurückgestellte Vorhaben“.
 
 ## Zurückgestellte Vorhaben
 
@@ -61,17 +55,8 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Fehlerberichte (`docs/diagnose.md`), vor dem ersten Einsatz:
   - Privaten Schlüssel und Zugangswort in den Passwortspeicher legen.
   - Absturz unter Windows und auf dem Mac einmal auslösen und den Stapel auflösen; geprüft ist das nur unter Linux.
-- LAN-Protokolle:
-  - Mehrplatz
-  - Funk-Wertungsbögen
-  - Beamer
-- Druck: Listen je Turnier/Runde und veranstaltungsweit sind da (Dialog „Listen drucken“, immer
-  über die Vorschau). Noch offene Drucklisten:
-  - Startgebühren
-  - Deckblatt-Designer
-  - WDSF-Turnierbericht (ein einfacher Turnierbericht ist vorhanden)
-  - PIN-Liste
-  - Checksummen
+- Nicht gebaut: Funk-Wertungsbögen, Ansteuerung eines Beamers.
+- Druck: Ein Deckblatt-Designer fehlt.
 - Kein Autodruck und keine Autodruck-Profile (Nutzerentscheidung); auch beim Check-in immer Vorschau vor dem Druck.
 - Druckdialog: Namen und Gründe in der Spalte „Listen“ einmal unter Windows 11 ansehen, hell und dunkel; geprüft ist das nur unter Linux mit nachgestelltem Stil.
 - Druckeinstellungen (Nutzerentscheidung 2026-12-29): Drucker, Sprache, Zettel je Blatt, Reihenfolge der Zettel und der Siegerehrung merkt sich das Programm je Rechner für alle Druckwege. Exemplare und Format nicht, sie beginnen bei jedem Druck neu. Offen: den voreingestellten Drucker mit echten Druckern unter Windows und macOS prüfen.
@@ -81,17 +66,15 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
   Kreuzrunden. Eine Startreihenfolge für Endrunden/Formationen lässt sich im Modell speichern
   (Gruppen zu je einem Paar), aber auf der Endrunden-Seite noch nicht eingeben.
 - Vorlagen-Sprache für den Export.
-- Paketierung.
-- Builds unter Linux und Windows ungeprüft.
+- Windows: Das Paket wird in der CI gebaut, ohne Testreihe. Auf einem Rechner ohne Visual Studio ist es nicht geprüft.
+- Mac: Ein eigenes Einstellungen-Fenster (⌘,) fehlt; die Einstellungen liegen verteilt in den Menüs.
 - Fensterwechsel (2026-12-29) unter Windows ungeprüft: Hauptfenster bei offenem Turnier per Klick, Taskleiste und Alt+Tab nach vorn holen; nach einer Meldung im Turnierfenster bleibt dieses vorn.
 
-## Nächste Schritte (in dieser Reihenfolge)
+## Vor dem ersten echten Turnier von Hand zu prüfen
 
-1. Digi-Verwaltung auf echten Geräten prüfen.
-2. ESV- und HTML-Export: Dialoge eingebunden (Datei → Webseiten, Turnier → ESV-Datei, Ablauf-Schritt Turnierende); manuelle Bedienprüfung am echten Bildschirm steht aus.
-3. Mehrplatzbetrieb, Verbindungsanzeige und Erkennung mehrerer Server.
-
-Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis → Abschluss ist eingebunden. Der Oberflächen-Selbsttest spielt sieben Paare VR→ER und 14 Paare mit zwei Gruppen, Gleichstand in der Zwischenrunde und Aufgabe in der Endrunde durch. Build, 17 Tests und Oberflächen-Selbsttest sind geprüft. Weiterer Stand: `uebergabe-codex.md`.
+- Digi-Verwaltung und Wertung auf echten Geräten.
+- ESV- und HTML-Export am echten Bildschirm bedienen.
+- Mehrplatzbetrieb mit echten Rechnern im Hallennetz (`mehrplatz-erprobung.md`).
 
 ## ESV-Ergebnisdatei (2026-12-19)
 
@@ -114,7 +97,7 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
   - Sterne
   - Kreuzsumme je WR
   - Startgruppe/-klasse je Starter
-- Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Nur Datei, kein Versand.
+- Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Der Versand steht in `schnittstelle-esv.md` Abschnitt 9.
 
 ## HTML-Ergebnisexport (2026-12-19)
 
@@ -129,30 +112,24 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 - Eigenes Layout (2026-12-20): gebaut – eigenes CSS, Kopf-/Fußzeile als HTML-Schnipsel mit Platzhaltern, Vorlagenordner mit Bildern. Offen: Vorlage je Sprache; Vorschau der Vorlage im Dialog.
 - Alle Runden je Paar auf einen Blick: Seite „Wertungen je Paar“ (2026-12-25).
 
-## Digitale Wertung (Machbarkeitsnachweis, 2026-12-19)
+## Digitale Wertung
 
 Details in `digitale-wertung.md`.
-- Reiter „Digis“ im Turnierfenster ist eingebunden. Die lokale Verwaltungsseite bleibt verfügbar.
-- Digi-Zustand (PINs, abgesendete Bögen) nur im Speicher. Für die WR-PIN-Liste im Druck und nach einem Neustart fehlt ein Platz im Modell bzw. in der Datei.
-- Echtbetrieb: TLS im Browser, Vorsitzenden-Funktionen, „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
-- WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: Helpmarks, Remember points, Paar am Gerät nachtragen, zentrale Weiterschaltung der AJS-Gruppen, Vereinbarung der Prüfsummen als Ausdruck.
+
+- „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
+- WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: ob die Merkpunkte als Helpmarks genügen, zentrale Weiterschaltung der AJS-Gruppen.
 - Echte Geräte ungeprüft.
 
 ## Antworten des Nutzers vom 2026-12-20
 
 - **Turniere vor 2026:** werden nicht unterstützt. Die ältere TSO ist für das Programm ohne Belang; die TSO 2026 braucht deshalb kein Gültigkeitsdatum und keinen Ersatzhinweis für frühere Jahre.
-- **Redance (WDSF):** entfällt, laut Nutzer gibt es seit 2026 kein Redance mehr. Der Punkt ist nicht mehr „fehlende Unterlage", sondern „nicht zu bauen". Noch nachzuziehen: Eintrag unter `nichtUmgesetzt` in `regelwerk/wdsf-2027.json` und in `docs/wdsf-regeln-abgleich.md` entsprechend umformulieren. Das Nachrechnen alter Dateien mit Hoffnungsrunden bleibt davon unberührt.
+- **Redance (WDSF):** entfällt, laut Nutzer gibt es seit 2026 kein Redance mehr. Alte Dateien mit Hoffnungsrunden werden weiter nachgerechnet.
 - **Gleichstand am Meisterschaftsplatz in der Endrunde:** bleibt offen, Platz bleibt geteilt; Frage an den DTV.
 
 ## Absolute Wertung WDSF AJS (2026-12-20)
 
 - Gebaut: Kern, Regeldatenblock mit eigener AJS-Fassung, Speicherung, Dialog, Druck, HTML (nur Punkte), Tests, Selbsttest (`docs/wdsf-ajs-berechnung.md` Abschnitt 7).
-- Offen, zur Klärung mit dem Nutzer:
-  - Gilt AJS 3.0 noch, und woher stammt die maßgebliche Fassung (Adjudicators Handbook / „AJS calculation rules“)?
-  - Annahmen AJS-A1 bis AJS-A9 bestätigen.
-  - GrandSlam, Kontinentalmeisterschaft, Super Grand Prix sind in `wdsf-2027.json` keine Turnierformen; Geltung dort ergänzen, sobald die Formen angelegt sind.
-  - Dateiformatversion bleibt 2: ein älteres Programm liest eine AJS-Runde als Kreuzrunde (ohne Wertungen). Formatversion anheben? **Erledigt 2026-12-21** (Regel-Engine Schritt 6): Format 3, ein älterer Stand lehnt die Datei ab; im Netz Protokollversion 3.
-  - Rückzug oder Disqualifikation eines Paares mitten in einer AJS-Runde ist nicht eigens behandelt.
+- Annahmen AJS-A1 bis AJS-A9 bestätigen lassen.
 - Bericht der Wertungsabweichungen je Wertungsrichter gebaut 2026-12-29 (`docs/wertungsabweichung.md`). Auch für Endrunden mit Plätzen. Offen: Schwellen bestätigen, Kennwort der Chairperson vor dem Öffnen.
 - AJS auf dem Tablet ist gebaut (`docs/digitale-wertung.md`). Nicht gebaut: Export der Einzelwertungen an die WDSF.
 
@@ -170,30 +147,9 @@ Details in `digitale-wertung.md`.
 
 ## Aus den Chairperson-Unterlagen folgt (2026-12-20)
 
-Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschläge, nichts umgesetzt.
+Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Die Vorschläge 1, 2, 3, 5 und 6 sind umgesetzt, siehe unten. Offen sind:
 
-**Änderungsvorschläge, nach Wichtigkeit:**
-
-1. **AJS-Toleranz vorbelegen** (Handbuch 4.2): In `regelwerk/wdsf-2027.json`, Block `ajs.geltung`, je Eintrag eine Toleranz je Rundentyp:
-   - World Open: HF und F 150
-   - WM, Kontinental-M., Cups, Grand Slam: VF und HF 120, F 100
-   - Lader und `pruefeAjsFestlegung` lesen sie als Vorgabe. Abweichung bleibt wählbar, mit Vermerk. AJS-A1 entsprechend umformulieren.
-2. **Rückzug nach Handbuch 1.22** (Skating und AJS gleich):
-   - Wertungen bis zur Meldung bleiben, das Paar wird danach platziert. Bei Rückzug zwischen den Runden ist es Letzter der nicht mehr getanzten Runde.
-   - Niemand rückt nach. Der Rückzug ist zurücknehmbar (1.23).
-   - Für AJS heißt das: Fehlende Tänze nach dem Rückzug sperren die Auswertung nicht (Ausnahme zu AJS-A5).
-   - Die Nutzerentscheidung „letzter Platz der laufenden Runde“ deckt nur den Rückzug vor oder zwischen Runden. Mitten in der Runde gelten die bisherigen Wertungen.
-3. **Disqualifikation nach WDSF:** neuer Wert für `schalter.dqPlatzEndrunde`, z. B. `streichenAufruecken`:
-   - Ergebnis des Paares je Tanz streichen, die Übrigen rücken auf, Summe neu nach Skating.
-   - Das gestrichene Ergebnis wird gespeichert, aber nicht veröffentlicht (Handbuch 1.4).
-   - Vorrunden: Die dahinter Platzierten rücken auf; das ist anders als TSO C 19.1, wo der Platz frei bleibt.
-   - Erst nach Antwort auf Frage 1 unten.
 4. **Mehrere Paare Letzter in einem Finaltanz** (Handbuch 1.11, 1.15, 1.8): erfassen und rechnen können, statt auf Papier auszuweichen. Verpasste bzw. abgebrochene Finaltänze als „Letzter“ markieren; in Vorrunden keine Kreuze im Tanz.
-5. **AJS-Rundentyp nicht nur aus der Paarzahl** (AJS-A8): Ein Viertelfinale mit 25–28 Paaren (4 Heats zu 7) fällt heute auf `vorrunde`, dann greift AJS nicht. Rundentyp aus der Rundenfolge bzw. beim Anlegen wählbar.
-6. **Turnierformen ergänzen** in `wdsf-2027.json`, Werte siehe Nachtrag N3:
-   - Grand Slam (12 WR, VF–F), Kontinentalmeisterschaft, Super Grand Prix (HF–F)
-   - World Cup und Continental Cup (AJS-Schalter je Turnier), Subkontinental-M.
-   - Für bestehende AJS-Formen `wertungsrichterZulaessig` [8, 10, 12] statt nur `wertungsrichterMin` 7 (World Open 10).
 7. **WR-Ausfall erweitern** (F2, Handbuch 2.2–2.4):
    - Erledigt 2026-12-29: Die Zahl bleibt bei WDSF-Turnieren gleich (Annahme aus der Praxis, die WDSF beschreibt es nicht). Der Dialog bietet zuerst den Ersatz an, warnt beim Weiterwerten, und für einen Ausgefallenen kann später noch jemand einrücken. **Offen:** Ob die WDSF eine Endrunde ohne die Plätze des Ausgefallenen annimmt, zeigt erst ein Versuch gegen die echte API (`docs/schnittstelle-wdsf.md`, Annahme 9). Ebenfalls offen: Kommt der Ausgefallene selbst zurück, geht das nur über die Rücknahme, solange das kleinere Gericht nichts gewertet hat.
    - Fällt ein WR mitten in einem Tanz aus, alle seine Wertungen dieses Tanzes streichen.
@@ -214,14 +170,10 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
     - Ten-Dance-Disziplinfolge je Runde (3.16).
     - Digi-Entwurf ergänzen: Bestätigen erst nach allen Paaren, Scrutineer bestätigt jeden Heat, Paar aus fremdem Heat nachtragen, Hinweis „nur Presentation“ bei CP im VF/HF.
 
-**Neue Fragen an den Nutzer:**
+**Offene Fragen** (Nummern wie in den Entscheidungen unten):
 
-1. **Disqualifikation:** Das Handbuch streicht in 1.4 das disqualifizierte Paar, und die anderen rücken auf. In 1.2 und 1.11 setzt es das Paar im Finale auf den letzten Platz. Deine AJS-Entscheidung lautet „letzter Platz der laufenden Runde“. Welche Lesart soll für WDSF gelten (Skating und AJS)?
-2. **Rückzug mitten in einer Runde:** Laut Handbuch 1.22 bleiben die bisherigen Wertungen, und das Paar wird danach platziert, also nicht zwangsläufig als Letzter. Übernehmen, oder bei deiner Regel „letzter Platz der laufenden Runde“ bleiben?
-3. **AJS-WR-Ausfall:** Laut Handbuch 4.2 trägt die Chairperson für einen ausgefallenen WR überall „0“ ein. Im Programm (AJS-A5) wird über die übrigen WR gerechnet. Das ist nicht gleichwertig, weil die 0 den Median senkt. Soll das Programm die WDSF-Praxis nachbilden oder bei AJS-A5 bleiben (alternativ: per Los auf 10 verkleinern)?
 4. **Mehrere Letzte im Finaltanz:** Wie gehen sie in die Rechnung ein? Bei 6 Paaren und zwei Letzten: beide Platz 6 oder je 5,5? Das steht nicht in den Unterlagen.
 5. **„Letzter im Tanz“ unter AJS** (abgebrochenes Solo, Handbuch 1.9): niedrigster Wert, Tanzergebnis 0 oder Rang hinter allen?
-6. **Super Grand Prix:** Zahl der WR und Toleranz stehen nirgends. Toleranz 1,5 wie World Open annehmen?
 7. **AJS 3.0:** Das Handbuch trägt „Version 3.0“ als eigene Fassungsnummer. Eine AJS-Versionsnummer nennt keine der Unterlagen. Ist „AJS 3.0“ die Bezeichnung aus den Excel-Tabellen bzw. dem Adjudicators Handbook? Für die Datei `fassung` bleibt sie bis dahin unbelegt.
 
 ## Entscheidungen des Nutzers vom 2026-12-20 zu den Chairperson-Unterlagen
@@ -276,10 +228,18 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
 
 ## Aufträge vom 2026-12-26
 
-- **Nicht angetretene Paare nachträglich austragen (Wunsch aus der Praxis):** umgesetzt. „Sonderfall … → Nicht angetreten …“ in der Wertung und bei der Qualifikation, mehrere auf einmal, Paare ganz ohne Kreuz als Vorschlag, zurücknehmbar. Wer schon in seiner ersten Auswahlrunde nicht angetreten ist, zählt nicht zum Starterfeld: kein Platz, nicht als geschlagen gezählt, an die ESV als „fehlt“. Annahme, in der TSO nicht ausdrücklich geregelt. In einer Endrunde bleibt es bei F I 6.7.5 (schlechteste Wertung).
+- **Nicht angetretene Paare nachträglich austragen (Wunsch aus der Praxis):** umgesetzt. „Sonderfall … → Nicht angetreten …“ in der Wertung und bei der Qualifikation, mehrere auf einmal, Paare ganz ohne Kreuz als Vorschlag, zurücknehmbar. Wer die Fläche nie betreten hat, zählt nicht zum Starterfeld: kein Platz, nicht als geschlagen gezählt, an die ESV als „fehlt“. Das gilt in allen Wettbewerbsarten und auch in einer direkten Endrunde (Entscheidung des Nutzers 2026-12-30: angetreten ist, wer zum ersten Tanz die Fläche betritt, F I 6.5.1.5). Wer im ersten Tanz aufgibt oder sich verletzt, ist gestartet und wird platziert. Wer früher getanzt hat und zur Endrunde fehlt, behält nach F I 6.7.5 seinen Platz (schlechteste Wertung).
 - **Lehrbuch von M. Williams, Prüfung 5P Aufgabe 5:** Der Nutzer hat den vermuteten Fehler am 2026-12-26 per E-Mail an Dallas Williams gemeldet; Antwort steht aus.
 - **Redance:** bleibt entfallen. In den WDSF Competition Rules 2026 und 2027 kommt sie nicht vor. Das am 2026-12-26 vorgelegte „Management of the WDSF World Ranking Tournaments (2020)“ (Kennung 191110, Datei von August 2023) schreibt sie für GrandSlam und World Open vor, stellt sie beim Open frei und verbietet sie bei PD-Turnieren. Es ist die ältere Fassung: Rules 2026 E.8.1.2 verweist auf das „Management for all WDSF Competitions“, und dessen aktuelle Tabelle (`CompetitionManagement-2025V2a.xlsx`, Februar 2026) enthält keine Redance. Zur Sicherheit in die E-Mail an die WDSF aufnehmen, weil die Zertifizierung (2.3, 5.6) sie noch verlangt.
 - **WDSF-Testzugang:** gibt es zurzeit nicht.
 - **Auskunft aus der Praxis (2026-12-29)** zu Fragen aus der E-Mail an Dallas Williams: Nur das GrandSlam-Finale in Schanghai wird im Duell-Modus getanzt, immer zwei Paare auf der Fläche, gerechnet wie bei den anderen Turnieren. Gruppentänze gibt es dabei wohl nicht („glaub ich“). GrandSlams rechnen alle mit AJS 24, nicht mit 3.0; das ist im Regelwerk 2027 schon die Vorgabe. Duell-Finale umgesetzt, Annahmen in `wdsf-ajs24.md`, Abschnitt 7. Noch bestätigen lassen: keine Gruppentänze, Auslosung jeder gegen jeden, Vorgehen bei mehr oder weniger als sechs Finalpaaren.
 - **Offene Fragen an die WDSF:** ganz am Ende gesammelt per E-Mail an die WDSF bzw. Dallas Williams, nur was die Dokumente nicht beantworten.
 - **WDSF 2.1:** Bis Testfälle der WDSF vorliegen, prüft `tst_skatingbuch` gegen 173 Beispiele aus dem Lehrbuch von Martha Williams (Version 8, August 2024).
+
+## Bewusst so
+
+- Die Erfassung folgt dem Zettel, den dieses Programm druckt: 15 Paare je Seite, Tanz für Tanz. Wer fremde Zettel verwendet, kann mit den Pfeiltasten anders gehen.
+- Einzelne Korrekturen werden vermerkt, aber nicht einzeln begründet.
+- Abbruch innerhalb eines Tanzes der Endrunde: Die TSO regelt nicht, wie ein halb gewerteter Tanz zählt. Die Turnierleitung entscheidet.
+- Zeigt das Turnierfenster „Nur Ansicht“ und wird das Turnier frei, übernimmt es das Bearbeiten erst auf Knopfdruck.
+- Ein Paar, das nicht antritt, zählt bei der Obergrenze von zwölf Paaren (TSO F I 6.5.4.4) mit. Die TSO sagt nicht, ob gemeldete oder angetretene Paare gemeint sind.

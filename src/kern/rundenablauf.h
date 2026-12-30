@@ -56,10 +56,6 @@ bool istWdsfMeisterschaftOderCup(const Turnier &t); // ohne Ranglistenturniere
 // Form, deren Ablauf eine Turnierform teilt: „WDSF Open WM“ und „WDSF PD WM“ wie „WDSF WM“,
 // „WDSF PD Open“ wie „WDSF Open“. Alle übrigen unverändert.
 std::string wdsfGrundform(const std::string &turnierform);
-// Tänze der Runde `ri` nach Rules E.8.1.1: ab 61 Paaren im Turnier vier statt fünf Tänze, der
-// ausgelassene wechselt von Runde zu Runde, ab der 48er-Runde wieder alle. Leer: alle Tänze.
-// Welcher Tanz ausfällt, sagt die Regel nicht: vorbelegt von hinten nach vorn, änderbar.
-std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln);
 // Rundenfolge dazu; leer, wenn die Tabelle für die Paarzahl nichts sagt.
 std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe
@@ -234,10 +230,17 @@ std::vector<std::vector<std::vector<int>>> effektiveKreuze(const Runde &r);
 // wie eingegeben – Annahme).
 std::vector<int> kreuzsummenDerRunde(const Runde &r);
 
-// Stand das Paar nie auf der Fläche? Seine erste Runde ist eine Auswahlrunde, und dort ist es als „nicht
-// angetreten“ ab dem ersten Tanz vermerkt. Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als
-// geschlagen (additiv 2026-12-26). In einer Endrunde gilt F I 6.7.5 (schlechteste Wertung).
+// Stand das Paar nie auf der Fläche? Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als geschlagen.
+// Gestartet ist, wer zum ersten Tanz die Fläche betritt (F I 6.5.1.5, G I 16.1, I 59.1; Entscheidung des Nutzers
+// 2026-12-30, auch für WDSF und TAF). Maßgeblich ist der Vermerk „nicht angetreten“ ab dem ersten Tanz in jeder
+// Runde, in der es steht, auch in einer direkten Endrunde. Wer im ersten Tanz abbricht (Aufgabe, Verletzung), ist
+// gestartet und bekommt die schlechteste Wertung (F I 6.7.5). Disqualifizierte zählen nie dazu.
+// Ebenso, wer gemeldet ist und in keiner der angelegten Runden steht (nicht aufgenommen, vorher gesperrt).
 bool nieGestartet(const Turnier &t, int startnummer);
+// Beim Check-in anwesend und doch nie gestartet: fehlt. `entschuldigt` nach dem Vermerk der Runde, ohne Vermerk ja.
+bool fehltTrotzCheckin(const Turnier &t, const Meldung &m, bool *entschuldigt = nullptr);
+// Davon die, die in keiner Runde stehen; am Turnierende fragt das Programm nach ihnen.
+std::vector<int> anwesendOhneRunde(const Turnier &t);
 // Paare der Runde ohne die nie gestarteten (Zahl der Starter in Drucken und im Netz).
 int gestartetePaare(const Turnier &t, const Runde &r);
 // Paare der Auswahlrunde, für die Wertungen vorliegen, aber kein einziges Kreuz, und die noch nicht als
@@ -279,7 +282,8 @@ bool mehrAlsVerlangt(const Turnier &t, int rundenIndex);
 // die direkt Qualifizierten und die verlangten Aufsteiger. 0 = keine Runde.
 int verlangteStarter(const Turnier &t, int rundenIndex);
 // Kleinste Zahl für `Runde::schnitt`: 2, in einer angelegten Hoffnungsrunde 1
-// (die direkt Qualifizierten kommen dazu).
+// (die direkt Qualifizierten kommen dazu), ebenso nach Begegnungen: Fallen beide
+// einer Begegnung aus, bleibt im Halbfinale nur ein Sieger.
 int mindestschnitt(const Runde &r);
 
 // Fehlen in den Folgerunden der Kreuzrunde bisher die Besten? Dann ist erst

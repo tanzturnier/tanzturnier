@@ -62,9 +62,10 @@ Codepruefung pruefeCheckincode(const Veranstaltung &v, const Checkincode &c);
 
 // Schnellsuche mit einem Feld:
 // - nur Ziffern: Startnummer im Bereich, außerdem gleiche Verbands-ID / WDSF-ID / Paar-ID;
-// - sonst Teil eines Nachnamens (eines Partners) oder des Teamnamens, Groß-/Klein-
-//   schreibung egal, „*“ als Platzhalter wird ignoriert; enthält die Eingabe eine
-//   Kennung, die genau einer ID entspricht, zählt auch das.
+// - sonst Wörter in beliebiger Folge: Teil eines Nachnamens, des Teamnamens oder des Vereins, Anfang eines
+//   Vornamens. Groß-/Kleinschreibung und Akzente egal, „Mueller“ findet „Müller“, „*“ als Platzhalter wird
+//   ignoriert; enthält die Eingabe eine Kennung, die genau einer ID entspricht, zählt auch das. Wer nur mit
+//   Vorname oder Verein passt, steht hinter den übrigen.
 // Nur Starter mit mindestens einer (nicht abgemeldeten) Meldung im Bereich; sortiert
 // nach kleinster Startnummer. Eine Nummer kann mehreren gehören (Paar und Solist, oder
 // an verschiedenen Tagen); dann stehen alle in der Liste, Paare zuerst.

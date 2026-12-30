@@ -3,6 +3,9 @@
 ;   makensis /DAPP_DIR=... /DOUT_FILE=... paket/windows/tanzturnier.nsi
 
 Unicode true
+!include "LogicLib.nsh"
+!include "StrFunc.nsh"
+${StrStr}
 RequestExecutionLevel admin
 InstallDir "$PROGRAMFILES64\Tanzturnier"
 InstallDirRegKey HKLM "Software\Tanzturnier" "InstallDir"
@@ -21,12 +24,45 @@ InstallDirRegKey HKLM "Software\Tanzturnier" "InstallDir"
 Name "Tanzturnier"
 OutFile "${OUT_FILE}"
 
+; Der Installationsordner gehört dem Programm allein: Beim Deinstallieren und bei jedem Update wird er ganz gelöscht.
 PageEx directory
-  DirText "Wählen Sie den Installationsordner für Tanzturnier."
+  DirText "Wählen Sie den Installationsordner für Tanzturnier. Bitte keinen Ordner mit eigenen Dateien: Updates löschen ihn vollständig."
+  PageCallbacks "" "" OrdnerPruefen
 PageExEnd
 Page instfiles
+UninstallText "Der folgende Ordner wird vollständig gelöscht, auch eigene Dateien darin. Veranstaltungen unter „Dokumente“ bleiben erhalten."
 UninstPage uninstConfirm
 UninstPage instfiles
+
+; Ordner mit fremdem Inhalt: in einen eigenen Unterordner installieren.
+Function EigenerOrdner
+  ${If} ${FileExists} "$INSTDIR\*.*"
+  ${AndIfNot} ${FileExists} "$INSTDIR\tanzturnier.exe"
+    FindFirst $1 $2 "$INSTDIR\*.*"
+    ${DoWhile} $2 != ""
+      ${If} $2 != "."
+      ${AndIf} $2 != ".."
+        ${ExitDo}
+      ${EndIf}
+      FindNext $1 $2
+    ${Loop}
+    FindClose $1
+    ${If} $2 != ""
+      StrCpy $INSTDIR "$INSTDIR\Tanzturnier"
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function OrdnerPruefen
+  StrCpy $3 $INSTDIR
+  Call EigenerOrdner
+  ${If} $3 != $INSTDIR
+    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "In „$3“ liegen schon andere Dateien. Tanzturnier wird deshalb in den Unterordner „$INSTDIR“ installiert." IDOK weiter
+    StrCpy $INSTDIR $3
+    Abort
+    weiter:
+  ${EndIf}
+FunctionEnd
 
 Section "Tanzturnier" SEC_MAIN
   ; Verknüpfungen immer für alle Benutzer (öffentlicher Desktop/Startmenü), auch wenn
@@ -36,10 +72,21 @@ Section "Tanzturnier" SEC_MAIN
   ; andere Version): deren Deinstallationsprogramm still ausführen und abwarten.
   ; Nur wenn dort wirklich ein Uninstall.exe von Tanzturnier liegt - nie blind
   ; einen Ordner löschen, den jemand als Installationsziel gewählt hat.
+  Call EigenerOrdner ; auch ohne Ordnerseite (/S), vor dem Entfernen
   ReadRegStr $0 HKLM "Software\Tanzturnier" "InstallDir"
   StrCmp $0 "" +1 +2
     StrCpy $0 "$INSTDIR"
   IfFileExists "$0\Uninstall.exe" 0 alt_fertig
+    ; Das löscht den ganzen Ordner. Unter „Programme“ legt niemand eigene Dateien ab, anderswo erst fragen.
+    ; Ohne /SD, damit die Frage auch beim stillen Update aus dem Programm erscheint.
+    ${StrStr} $1 "$0\" "$PROGRAMFILES64\"
+    ${StrStr} $2 "$0\" "$PROGRAMFILES32\"
+    ${If} $1 == ""
+    ${AndIf} $2 == ""
+      MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Tanzturnier ist in „$0“ installiert. Dieser Ordner wird jetzt vollständig gelöscht und neu angelegt, auch eigene Dateien darin. Liegen dort eigene Dateien, bitte erst sichern.$\r$\n$\r$\nJetzt fortfahren?" IDYES loeschen
+      Abort "Abgebrochen. Es wurde nichts geändert."
+      loeschen:
+    ${EndIf}
     DetailPrint "Entferne vorhandene Installation in $0"
     ExecWait '"$0\Uninstall.exe" /S _?=$0'
     Delete "$0\Uninstall.exe"
@@ -54,6 +101,13 @@ Section "Tanzturnier" SEC_MAIN
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk" "$INSTDIR\Tanzturnier Check-in.exe"
   CreateShortCut "$DESKTOP\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
+  ; Arbeitsplätze, Tablets und Anzeigen verbinden sich mit diesem Rechner. Ohne Regel fragt Windows beim ersten Start, bevor
+  ; das Programm etwas dazu sagen kann. Nur private und Domänennetze; in öffentlichen fragt Windows weiter. Von Hand
+  ; angelegte Regeln bleiben unberührt.
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="Tanzturnier (Installer)"'
+  Pop $0
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="Tanzturnier (Installer)" dir=in action=allow program="$INSTDIR\tanzturnier.exe" enable=yes profile=private,domain'
+  Pop $0
 SectionEnd
 
 Section "Uninstall"
@@ -62,6 +116,8 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk"
   Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk"
   RMDir "$SMPROGRAMS\Tanzturnier"
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="Tanzturnier (Installer)"'
+  Pop $0
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "Software\Tanzturnier"

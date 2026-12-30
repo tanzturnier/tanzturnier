@@ -76,10 +76,20 @@ erwartete_meldungen_ausblenden() {
          weg && /^ERROR:  using / { weg = 0; next }
          { weg = 0; print }'
 }
-"$QT_PREFIX/bin/macdeployqt" "$PAKET/Tanzturnier.app" -always-overwrite 2>&1 \
+# macdeployqt nimmt von den Plattformen nur Cocoa. Mit QT_QPA_PLATFORM=offscreen (Selbsttest
+# ohne Fenster) bräche das Programm sonst schon beim Start ab, macOS meldet das als Absturz.
+# Vorher hineinlegen, dann schreibt macdeployqt auch hier die Pfade um.
+CONTENTS="$PAKET/Tanzturnier.app/Contents"
+OFFSCREEN="$CONTENTS/PlugIns/platforms/libqoffscreen.dylib"
+QT_PLUGINS=$("$QT_PREFIX/bin/qtpaths" --query QT_INSTALL_PLUGINS)
+mkdir -p "$CONTENTS/PlugIns/platforms"
+install -m 755 "$QT_PLUGINS/platforms/libqoffscreen.dylib" "$OFFSCREEN"
+"$QT_PREFIX/bin/macdeployqt" "$PAKET/Tanzturnier.app" -always-overwrite -executable="$OFFSCREEN" 2>&1 \
     | erwartete_meldungen_ausblenden
 
-CONTENTS="$PAKET/Tanzturnier.app/Contents"
+for p in cocoa offscreen; do
+    [ -f "$CONTENTS/PlugIns/platforms/libq$p.dylib" ] || { echo "Fehler: Plattform-Plugin $p fehlt im Bündel" >&2; exit 1; }
+done
 # Hintergrundvideo der Videoausgabe: Qt Multimedia, spielt mit AVFoundation ab.
 ls "$CONTENTS"/PlugIns/multimedia/*.dylib >/dev/null || { echo "Fehler: Das Plugin von Qt Multimedia fehlt im Bündel (Homebrew: qtmultimedia)" >&2; exit 1; }
 # Alle Mach-O-Dateien des Bündels. Die Binärdateien in den Qt-Frameworks

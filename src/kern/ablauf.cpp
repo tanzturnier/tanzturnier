@@ -15,6 +15,7 @@
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
+#include "kern/partnerlosung.h"
 #include "kern/fundstellen.h"
 #include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
@@ -530,8 +531,6 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     setzeRundenangaben(r, t, regeln);
     if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
         r.taenze = std::move(eigene);
-    else if (!istPlatzierungsrunde(r))
-        r.taenze = wdsfTaenzeDerRunde(t, 0, n, aufDerFlaeche, regeln);
     t.runden.clear();
     t.runden.push_back(r);
     normalisiere(t);
@@ -713,7 +712,6 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     }
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     const Runde &vorher = t.runden[static_cast<size_t>(ri)];
-    const int paareImTurnier = static_cast<int>(t.runden.front().startnummern.size() + wdsfGesetzteInFolgerunde(t, 0, regeln).size());
     std::vector<Runde> neueRunden;
     for (const Schrittziel &z : inTanzfolge(schritt.ziele)) {
         Runde neu;
@@ -721,6 +719,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         // Feld wie bisher (Freilose, Sternchenpaare, Reihenfolge der Kreuzsummen);
         // gleich dem Feld der Engine für „gewaehlte“ (einzel-tso-schnitt@1).
         neu.startnummern = mehrheit || schritt.ziele.size() > 1 ? z.starter : folgefeld(t, ri, anzahl, regeln);
+        // Beide Verlierer des Halbfinales sind ausgefallen: kein Battle um Platz 3, das um Platz 1 folgt trotzdem.
+        if (vorher.begegnungen && schritt.ziele.size() > 1 && neu.startnummern.empty())
+            continue;
         const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(z.phase) : nullptr;
         if (const int soll = phase ? mindestStarter(*phase) : 1; static_cast<int>(neu.startnummern.size()) < soll)
             return nicht(satz("%1 braucht mindestens %2 Starter.", z.name, soll));
@@ -736,15 +737,11 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
+        // Dieselbe Phase noch einmal (weitere Zwischenrunde nach Entscheidung der Turnierleitung): eigener Name.
+        if (mehrheit && !platzierung && phase && !phase->wiederholbar && z.phase == vorher.phase)
+            neu.bezeichnung = satz("%1. Zwischenrunde", ri + 1);
         if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
             neu.taenze = std::move(eigene);
-        else if (!platzierung) {
-            // Maßgeblich ist die Zielzahl: Eine 48er-Runde bleibt bei Gleichstand (E.8.1.2) eine 48er-Runde (E.8.1.1).
-            int feld = static_cast<int>(neu.startnummern.size());
-            if (vorher.zuQualifizieren > 0)
-                feld = std::min(feld, vorher.zuQualifizieren + static_cast<int>(wdsfGesetzteInFolgerunde(t, ri, regeln).size()));
-            neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, feld, regeln);
-        }
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
         if (verbandDesTurniers(t) == Verband::WDSF)
             for (const Rundenausfall &x : vorher.ausfaelle)
@@ -753,6 +750,8 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
                     neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung, {}});
         neueRunden.push_back(std::move(neu));
     }
+    if (neueRunden.empty())
+        return nicht(satz("Für die nächste Runde ist kein Starter übrig."));
     t.runden[static_cast<size_t>(ri)].schnitt = anzahl;
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
@@ -1714,6 +1713,19 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Die Runde hat keine Tänze."));
         if (effektiveWertungsrichter(t, *r).empty())
             return blockiert(satz("Die Runde hat keine Wertungsrichter."));
+        // Zugeloste Partner: ohne passende Losung geht es nicht in die Wertung. Ist auf einer der Seiten schon
+        // gewertet, lässt sich nicht mehr neu losen; dann hält es nicht auf.
+        if (const Regelwerk &regeln = regelnDesTurniers(v, t); mitPartnerlosung(t, regeln)) {
+            const int ti = static_cast<int>(std::find_if(v.turniere.begin(), v.turniere.end(), [&t](const Turnier &x) { return x.id == t.id; }) - v.turniere.begin());
+            const int pi = partnerturnier(v, ti, regeln);
+            const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<size_t>(ri)]) > 0; };
+            if (!gewertet(t) && (pi < 0 || !gewertet(v.turniere[static_cast<size_t>(pi)]))) {
+                if (r->partner.empty())
+                    return wartet(satz("Die Partner sind noch nicht gelost."));
+                if (!partnerlosungPasst(v, ti, ri, regeln))
+                    return blockiert(satz("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen."));
+            }
+        }
         if (istKreuzrunde(*r)) {
             if (r->zuQualifizieren <= 0)
                 return wartet(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
@@ -2025,6 +2037,8 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
         return w;
     for (std::string &x : nachtragHinweise(v, t))
         w.push_back({Startwarnung::Thema::Nachtrag, Pruefhinweis::Schwere::Warnung, std::move(x)});
+    if (std::string x = sperrHinweisErsteRunde(v, t); !x.empty())
+        w.push_back({Startwarnung::Thema::Sperre, Pruefhinweis::Schwere::Warnung, std::move(x)});
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
         if (p.schwere == Pruefhinweis::Schwere::Fehler && (!erste || p.abweichung))
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
@@ -2796,28 +2810,53 @@ bool tanzWeglassenMoeglich(const Turnier &t, int ri)
            && istAuswahlrunde(t.runden[static_cast<std::size_t>(ri)]) && !t.runden[static_cast<std::size_t>(ri)].einzelvortrag;
 }
 
-std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const std::string &tanz)
+std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const std::string &tanz, const Regelwerk &regeln)
 {
-    constexpr int kUeberPaare = 60, kAlleAbRunde = 48; // Rules E.8.1.1
+    // Rules E.8.1.1; ältere Regeldateien ohne das Feld nennen dieselben Zahlen nicht.
+    const Rundenregeln &rr = regeln.regeln.runden;
+    const int kUeberPaare = rr.vierTaenzeAbPaare > 0 ? rr.vierTaenzeAbPaare - 1 : 60, kAlleAbRunde = rr.vierTaenzeAbPaare > 0 ? rr.alleTaenzeAb : 48;
     std::vector<std::string> l;
     if (tanz.empty() || !tanzWeglassenMoeglich(t, ri))
         return l;
-    const int paare = std::max(static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return startet(m); })),
-                               static_cast<int>(t.runden.front().startnummern.size()));
+    const int paare = std::max(static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return startet(m) && !nieGestartet(t, m.startnummer); })),
+                               gestartetePaare(t, t.runden.front()));
     if (paare <= kUeberPaare)
         l.push_back(satz("Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).", kUeberPaare, paare));
     if (ri == 0)
         return l;
     const Runde &davor = t.runden[static_cast<std::size_t>(ri - 1)];
-    int feld = static_cast<int>(t.runden[static_cast<std::size_t>(ri)].startnummern.size());
-    if (davor.zuQualifizieren > 0)
-        feld = std::min(feld, davor.zuQualifizieren); // durch Gleichstand können es mehr als 48 sein
-    if (feld <= kAlleAbRunde)
+    if (planmaessigePaare(t, t.runden[static_cast<std::size_t>(ri)]) <= kAlleAbRunde) // durch Gleichstand können es mehr als 48 sein
         l.push_back(satz("Ab der Runde mit %1 Paaren sind alle fünf Tänze vorgesehen (WDSF Rules E.8.1.1).", kAlleAbRunde));
     const std::vector<std::string> vorher = weggelasseneTaenze(t, davor);
     if (std::find(vorher.begin(), vorher.end(), tanz) != vorher.end())
         l.push_back(satz("%1 fiel schon in der Runde davor weg; der ausgelassene Tanz soll wechseln (WDSF Rules E.8.1.1).", tanz));
     return l;
+}
+
+std::string faelligerTanz(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (!tanzWeglassenMoeglich(t, ri))
+        return {};
+    std::size_t stelle = t.taenze.size() - 1;
+    for (int i = ri - 1; i >= 0; --i)
+        if (const auto ohne = weggelasseneTaenze(t, t.runden[static_cast<std::size_t>(i)]); !ohne.empty()) {
+            const auto zuletzt = static_cast<std::size_t>(std::find(t.taenze.begin(), t.taenze.end(), ohne.front()) - t.taenze.begin());
+            stelle = (zuletzt + t.taenze.size() - 1) % t.taenze.size();
+            break;
+        }
+    return tanzWeglassenHinweise(t, ri, t.taenze[stelle], regeln).empty() ? t.taenze[stelle] : std::string();
+}
+
+void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt, const Regelwerk &regeln)
+{
+    if (tanz.empty()) {
+        vermerke(t, jetzt, "Chairperson", satz("%1: wieder alle Tänze", rundenName(t, ri)));
+        return;
+    }
+    std::string text = satz("%1 ohne %2, entschieden von %3", rundenName(t, ri), tanz, entschiedenVon);
+    if (const auto hinweise = tanzWeglassenHinweise(t, ri, tanz, regeln); !hinweise.empty())
+        text += satz(". Abweichung: %1", verbinde(hinweise, " "));
+    vermerke(t, jetzt, "Chairperson", text);
 }
 
 std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
@@ -2846,11 +2885,21 @@ std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std:
             const auto it = std::find(alt.begin(), alt.end(), x);
             stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
         }
-        const bool kommtDazu = std::find(stelle.begin(), stelle.end(), -1) != stelle.end();
-        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size() && !(kommtDazu && r.auslosung.jeTanz)) {
+        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size()) {
             Auslosung gruppen;
-            for (int s : stelle)
+            for (std::size_t i = 0; i < stelle.size(); ++i) {
+                const int s = stelle[i];
                 gruppen.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
+                if (s >= 0 || !r.auslosung.jeTanz)
+                    continue;
+                // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
+                std::vector<int> nummern;
+                for (const auto &g : gruppen.back())
+                    nummern.insert(nummern.end(), g.begin(), g.end());
+                std::sort(nummern.begin(), nummern.end());
+                const auto saat = static_cast<std::uint64_t>(r.auslosung.startwert) * 31 + i + 1;
+                gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
+            }
             r.auslosung.gruppen = std::move(gruppen);
             for (Rundenausfall &a : r.ausfaelle)
                 if (a.gruppen.size() == alt.size()) {

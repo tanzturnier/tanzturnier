@@ -113,6 +113,12 @@ class Runde(n: Nachricht) {
         val b = abdruck.split("|", limit = 3)
         return a.size == 3 && a[0] == b[0] && a[2] == b[2]
     }
+    /** Die Tänze im [Bogen.abdruck] eines alten Bogens, wenn Art und Paare dieselben sind; sonst null. */
+    fun alteTaenze(alt: String): List<String>? {
+        val a = alt.split("|", limit = 3)
+        val b = abdruck.split("|", limit = 3)
+        return if (a.size == 3 && a[0] == b[0] && a[1] == b[1]) a[2].split(",") else null
+    }
     val kuerzel get() = gebiete.map { it.kuerzel }
     fun spalte(nr: Int) = startnummern.indexOf(nr)
     fun leererBogen(): Bogen {

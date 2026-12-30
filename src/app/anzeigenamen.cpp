@@ -114,6 +114,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Wertungstabelle Skating"),
     QT_TRANSLATE_NOOP("Kern", "Ergebnis nach LTV"),
     QT_TRANSLATE_NOOP("Kern", "Punkte und Aufstieg"),
+    QT_TRANSLATE_NOOP("Kern", "Zugeloste Partner"),
     QT_TRANSLATE_NOOP("Kern", "Ausgefüllte Wertungsrichterzettel"),
     QT_TRANSLATE_NOOP("Kern", "WDSF-Turnierbericht"),
     // Wettbewerbsarten und Turnierformen (regelwerk/*.json)

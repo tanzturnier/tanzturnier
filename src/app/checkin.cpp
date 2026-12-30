@@ -289,6 +289,20 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_schliessen = knoepfe->addButton(QDialogButtonBox::Cancel);
     drucken->setDefault(true);
     l->addWidget(kopf);
+    // Ohne Grund: Der steht nirgends und geht am Schalter niemanden etwas an.
+    m_sperrhinweis = new QLabel(tr("Vorläufig gesperrt. Bitte zur Turnierleitung schicken und keine Startnummer ausgeben."), this);
+    m_sperrhinweis->setWordWrap(true);
+    setzeBandrolle(m_sperrhinweis, Farbrolle::Fehler, true, abstand::kKlein);
+    const Starter *gesperrter = findeStarter(v, starterId);
+    const bool gesperrt = gesperrter && gesperrter->gesperrt;
+    m_sperrhinweis->setVisible(gesperrt);
+    l->addWidget(m_sperrhinweis);
+    if (gesperrt) { // Weder Eingabetaste noch Klick sollen eine Nummer drucken.
+        drucken->setEnabled(false);
+        drucken->setAutoDefault(false);
+        nurSpeichern->setAutoDefault(false);
+        m_schliessen->setDefault(true);
+    }
     // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen und Zulassungshinweise, keine Sperre.
     m_zulassungHinweis = new QLabel(this);
     m_zulassungHinweis->setObjectName(QStringLiteral("warnung"));
@@ -336,7 +350,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_tabellen = aufstiegstabelleAusRessource;
     fuelleStartbuch();
     // Üblicher Fall: wer zum Check-in kommt, ist da – offene Meldungen vorschlagen.
-    for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
+    for (int z = 0; !gesperrt && z < static_cast<int>(m_zeilen.size()); ++z)
         if (m_zeilen[static_cast<size_t>(z)].anwesenheit == Anwesenheit::Offen)
             setzeZustand(z, Anwesenheit::Anwesend);
     zeigeHinweise();
@@ -435,7 +449,7 @@ void PaarCheckinDialog::fuelle()
         auto *box = new QComboBox(m_tabelle);
         for (Anwesenheit a : {Anwesenheit::Anwesend, Anwesenheit::Offen, Anwesenheit::FehltEntschuldigt,
                               Anwesenheit::FehltUnentschuldigt})
-            box->addItem(zustandText(a), static_cast<int>(a));
+            box->addItem(a == Anwesenheit::FehltEntschuldigt ? tr("fehlt entschuldigt (abgemeldet)") : zustandText(a), static_cast<int>(a));
         box->setCurrentIndex(box->findData(static_cast<int>(c.anwesenheit)));
         connect(box, &QComboBox::activated, this, [this, z, box] {
             m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt());
@@ -879,13 +893,21 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             return false;
         }
     }
-    // Bearbeitet ein anderer Rechner ein betroffenes Turnier, ginge die Eingabe mit seinem nächsten Stand verloren.
+    // Bearbeitet ein anderer Rechner ein betroffenes Turnier, ginge die Eingabe mit seinem nächsten Stand verloren. Eine
+    // Anwesenheit übernimmt er über das Protokoll; eine Nachmeldung oder andere Nummer nicht.
+    Checkinbuchung anderswo;
     if (m_bearbeitetVon) {
         std::set<int> betroffen(m_nachmeldungen.begin(), m_nachmeldungen.end());
-        for (const Checkinzeile &c : m_zeilen)
-            if (const Meldung *m = meldungVon(m_v.turniere[static_cast<size_t>(c.turnier)], m_starter);
-                !m || m->anwesenheit != c.anwesenheit)
+        for (const Checkinzeile &c : m_zeilen) {
+            const Turnier &x = m_v.turniere[static_cast<size_t>(c.turnier)];
+            const Meldung *m = meldungVon(x, m_starter);
+            if (m && m->anwesenheit == c.anwesenheit)
+                continue;
+            if (m && m_einordnen && !betroffen.count(c.turnier) && !m_bearbeitetVon(x.id).isEmpty())
+                anderswo.eintraege.push_back({x.id, m->anwesenheit, c.anwesenheit, false, Sonderstart::Keine});
+            else
                 betroffen.insert(c.turnier);
+        }
         for (const auto &[ziel, nummer] : m_umnummern)
             for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
                 if (const Turnier &x = m_v.turniere[static_cast<size_t>(i)];
@@ -936,6 +958,16 @@ bool PaarCheckinDialog::speichere(QString *fehler)
         *fehler = f.join(QLatin1Char('\n'));
     if (!f.isEmpty())
         return false;
+    if (!anderswo.eintraege.empty()) {
+        anderswo.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+        anderswo.zeitpunkt = jetzt;
+        anderswo.starterId = m_starter;
+        if (const QString e = m_einordnen(anderswo); !e.isEmpty()) {
+            if (fehler)
+                *fehler = e;
+            return false;
+        }
+    }
     m_v = std::move(kandidat);
     m_entwurf = m_v;
     if (const Starter *s = findeStarter(m_v, m_starter))
@@ -1261,6 +1293,14 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_rundenhinweis->hide();
     l->addWidget(m_rundenhinweis);
     connect(m_suche, &QLineEdit::textEdited, m_bestaetigung, &QWidget::hide);
+    m_leer = new QLabel(tr("Nichts gefunden. Schreibweise prüfen oder „Alle Tage“ wählen. Wer nicht gemeldet ist, mit einem anderen Partner startet oder "
+                           "mit falschem Namen oder Verein geführt wird, geht zur Turnierleitung: Neue Paare und Stammdaten werden am Hauptrechner "
+                           "erfasst, danach findet die Suche sie hier."),
+                        this);
+    m_leer->setObjectName(QStringLiteral("warnung"));
+    m_leer->setWordWrap(true);
+    m_leer->hide();
+    l->addWidget(m_leer);
     l->addWidget(m_treffer, 1);
     l->addWidget(m_stand);
     resize(820, 560);
@@ -1447,12 +1487,13 @@ void CheckinFenster::suche(const QString &text)
 {
     m_modus->setTabText(0, starterImBereich(tr("&Paare"))); // Starterbezeichnung des Bereichs
     melde(QString());
+    m_leer->hide();
     zeigeZahl();
     if (wrModus() && !leseCheckincode(text.toStdString()).art) {
         sucheWertungsrichter(text);
         return;
     }
-    m_suche->setPlaceholderText(tr("Nachname (Teil), Startnummer, Verbands-ID oder gescannter Code – Pfeil runter zu den "
+    m_suche->setPlaceholderText(tr("Name, Verein, Startnummer, Verbands-ID oder gescannter Code – Pfeil runter zu den "
                                    "Treffern, Eingabe öffnet"));
     m_treffer->setColumnCount(7);
     m_treffer->setHorizontalHeaderLabels({tr("Nr."), starterImBereich(tr("Paar")), tr("Verein"), tr("IDs"), tr("Check-in"),
@@ -1525,7 +1566,7 @@ void CheckinFenster::suche(const QString &text)
         erste->setData(Qt::UserRole, t.starterId);
         erste->setData(Qt::UserRole + 1, QStringLiteral("S"));
         m_treffer->setItem(z, 0, erste);
-        m_treffer->setItem(z, 1, fest(s ? paarName(*s) : QString()));
+        m_treffer->setItem(z, 1, fest(!s ? QString() : s->gesperrt ? tr("%1 (gesperrt)").arg(paarName(*s)) : paarName(*s)));
         m_treffer->setItem(z, 2, fest(s ? qs(s->verein.name) : QString()));
         m_treffer->setItem(z, 3, fest(!t.hinweis.empty() ? kernText(t.hinweis) : s ? ids(*s) : QString()));
         // Eine Sprechweise (UX-Prüfung B13): „offen“, „anwesend 18:16“, bei
@@ -1586,6 +1627,7 @@ void CheckinFenster::suche(const QString &text)
                 idsDa = !i->text().trimmed().isEmpty();
         m_treffer->setColumnHidden(3, !idsDa);
     }
+    m_leer->setVisible(treffer.empty() && !text.trimmed().isEmpty());
     if (m_treffer->rowCount())
         m_treffer->setCurrentCell(0, 0);
 }
@@ -1724,6 +1766,13 @@ void CheckinFenster::bestaetigeEingabe()
         m_treffer->setFocus();
         return;
     }
+    // Mehrere Treffer (Verein, häufiger Name): erst wählen, sonst checkt die nächste Eingabetaste das falsche Paar ein.
+    if (m_treffer->rowCount() > 1 && m_treffer->currentRow() <= 0) {
+        melde(tr("<b>%1 Treffer.</b><br>Bitte mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.").arg(m_treffer->rowCount()));
+        m_treffer->setCurrentCell(0, 0);
+        m_treffer->setFocus();
+        return;
+    }
     if (m_treffer->rowCount() > 0)
         oeffneZeile(std::max(0, m_treffer->currentRow()));
 }
@@ -1756,6 +1805,7 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
         return; // der Hinweis steht oben
     PaarCheckinDialog d(m_v, bereich(), starterId, this);
     d.setzeSperrpruefung(m_bearbeitetVon);
+    d.setzeEinordnung(m_einordnen);
     m_paarDialog = &d;
     const Starter *starter = findeStarter(m_v, starterId);
     const QString wer = starter ? paarName(*starter) : QString();

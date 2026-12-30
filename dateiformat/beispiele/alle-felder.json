@@ -57,7 +57,7 @@
    "maxPaare": 10
   }
  ],
- "format": 5,
+ "format": 6,
  "funktionaere": [
   {
    "ausEsv": true,
@@ -185,6 +185,14 @@
    "quer": false
   }
  ],
+ "netz": {
+  "amtszeit": "3",
+  "staende": {
+   "1": {
+    "rechner-a": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  }
+ },
  "panels": [
   {
    "id": 1,

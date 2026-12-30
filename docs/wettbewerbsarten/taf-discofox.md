@@ -104,7 +104,7 @@ Bis zu einer anderen Entscheidung gilt:
 | TAF-A6 | Kreuze und Plätze werden je Tanz vergeben. Das Finale rechnet mit Slow und Quick als zwei Tänzen nach den Regeln 5 bis 11. | Lücke 3 |
 | TAF-A7 | Das Programm erfasst die Plätze. Die Punkte für Technik, Choreografie und Image stehen als Hilfsspalten auf dem Wertungszettel und werden nicht eingegeben. | L.3.3 „ggfs.“ |
 | TAF-A8 | Die Stichrunde wird in beiden Tänzen getanzt, Dauer wie im Finale. | keine Regel |
-| TAF-A9 | Disqualifizierte und nie Angetretene zählen nicht als Teilnehmer und nicht als geschlagen; das eigene Paar zählt als Teilnehmer. 3. von 6 hat also 50 % geschlagen, 4. von 6 nicht. | H.9, Lücke 7 |
+| TAF-A9 | Disqualifizierte und nie Angetretene (Vermerk „nicht angetreten“ in der ersten Runde, auch in der direkten Endrunde) zählen nicht als Teilnehmer und nicht als geschlagen; das eigene Paar zählt als Teilnehmer. 3. von 6 hat also 50 % geschlagen, 4. von 6 nicht. | H.9, Lücke 7 |
 | TAF-A10 | Bei der DM gibt es keine Mindestpunkte. | Lücke 5 |
 | TAF-A11 | 400 Punkte genügen auch mit 1 bis 4 Platzierungen. | Lücke 6 |
 | TAF-A12 | Das Alter wird nicht geprüft. Die Altersklasse steht am Turnier, dafür sorgt die Turnierleitung. | Lücke 4 |

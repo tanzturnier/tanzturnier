@@ -14,7 +14,7 @@ Kommt ein Problem beim Turnier vor, sitzt meist niemand mit Computerkenntnissen 
 
 ## Einrichten (einmalig)
 
-Ohne diese Schritte sendet kein Programm etwas. „Problem melden“ bietet dann nur das Speichern als Datei an, unverschlüsselt.
+Der Schlüssel liegt seit der Einrichtung in `src/diagnose/berichtschluessel.txt`; nötig ist dieser Abschnitt nur noch für einen Schlüsselwechsel oder einen eigenen Empfänger. Ohne diese Schritte sendet kein Programm etwas. „Problem melden“ bietet dann nur das Speichern als Datei an, unverschlüsselt.
 
 1. Bauen und den Schlüssel anlegen: `cmake --build build/… --target berichtleser`, dann `build/…/src/diagnose/berichtleser --schluessel-anlegen`.
    - Der private Schlüssel liegt danach in `~/.config/tanzturnier/berichte.schluessel`. Eine Kopie gehört in den Passwortspeicher: Ohne ihn ist kein Bericht lesbar.
@@ -43,7 +43,7 @@ Grenzen, Aufräumen und die Prüfung auf dem eigenen Rechner stehen in der READM
 | `bild-1.png` … | alle Fenster des Programms beim Öffnen von „Problem melden“, nicht der übrige Bildschirm |
 | `laeufe/<Zeit>/programm.log` | Programmablauf: Fenster, Knöpfe, Menüs, Meldungen, Öffnen, Speichern, Drucken |
 | `laeufe/<Zeit>/netz.log`, `digis.log`, `digi-geraete.log` | Mehrplatzbetrieb; Verbindungen der Digis; was die Digis selbst aufgezeichnet haben |
-| `laeufe/<Zeit>/absturz.txt`, `haenger.txt`, `absturz.dmp` | Aufrufstapel; `.dmp` nur unter Windows |
+| `laeufe/<Zeit>/absturz.txt`, `haenger.txt`, `absturz.dmp`, `system.ips` | Aufrufstapel; `.dmp` nur unter Windows, `system.ips` der Bericht von macOS |
 | `laeufe/<Zeit>/windows-eintrag.txt` | nur Windows, nur ohne Aufrufstapel: fehlerhaftes Modul, Ausnahmecode und Stelle aus dem Windows-Protokoll |
 | `laeufe/<Zeit>/waechter.log`, `beschreibung.txt` | was der Wächter gesehen hat, unter Windows mit dem Endcode des Programms |
 | `rechner/<Name>/…` | dasselbe von jedem verbundenen Rechner |
@@ -73,9 +73,10 @@ Bei einem Fehlercode des Systems wartet der Wächter bis zu acht Sekunden auf de
 
 ## Was das Programm aufzeichnet
 
-- Der Flugschreiber läuft immer, außer bei Prüfläufen wie `--selbsttest`. Die Bedienprobe `--video-bedienen` zählt nicht dazu: Sie zeichnet auf und meldet Abstürze, mit `werkzeuge/video-bedienen.py` in den Ordner `Benutzer` der Probe. Ordner: `diagnose` in den lokalen Programmdaten des Benutzers, je Programmlauf ein Unterordner. Alte Läufe und zu lange Protokolle räumt er selbst weg.
+- Der Flugschreiber läuft immer, außer bei Prüfläufen wie `--selbsttest` (Ausnahme: Abbruch beim Start, siehe unten). Die Bedienprobe `--video-bedienen` zählt nicht dazu: Sie zeichnet auf und meldet Abstürze, mit `werkzeuge/video-bedienen.py` in den Ordner `Benutzer` der Probe. Ordner: `diagnose` in den lokalen Programmdaten des Benutzers, je Programmlauf ein Unterordner. Alte Läufe und zu lange Protokolle räumt er selbst weg.
 - Eingetippte Texte zeichnet er nicht auf. PINs, Kopplungscodes, Kennwörter und Tokens filtert er heraus.
 - Ein zweiter Prozess ohne Fenster (`--waechter`) beobachtet das Programm. Er berichtet, wenn es abstürzt, beendet wird oder 20 Sekunden lang nicht reagiert. Nach einem Stromausfall gibt es keinen Bericht, nur einen Vermerk im nächsten Protokoll.
+- Bricht Qt schon beim Start ab, bevor der Wächter läuft (etwa weil ein Plattform-Plugin fehlt), startet das Programm ihn im letzten Moment. Das gilt auch für Prüfläufe wie `--selbsttest`. Unter Windows zeigt Qt vorher ein Fenster mit der Fehlermeldung, der Bericht geht erst nach „OK“ hinaus (**unter Windows noch nicht geprüft**). `programm.log` nennt dann den Grund, die Schalter des Aufrufs und `QT_QPA_PLATFORM`. Nicht erfasst: Speicherfehler während des Qt-Starts und fehlende Bibliotheken, ohne die das Programm gar nicht erst anläuft.
 - Die Digi-App und die Wertungsseite im Browser führen ein eigenes kleines Protokoll und geben es ab, sobald sie wieder verbunden sind. Der Turnierrechner legt es in `digi-geraete.log`.
 - „Problem melden“ fragt alle verbundenen Rechner nach ihren Protokollen und wartet höchstens acht Sekunden. Jeder Rechner verschließt seine Antwort selbst; der Rechner, der fragt, kann sie nicht lesen.
 
@@ -115,7 +116,7 @@ Kein dauerhaftes Kennwort vergeben: Der Zugang soll nur bestehen, solange jemand
 
 ## Prüfung
 
-- `tst_diagnose`: Protokoll, Filter, Verschlüsselung, Versand, Verbindungsbefunde, Wächter mit echten Prozessen (Absturz, auch mit zerstörter Speicherverwaltung beim Beenden, Hänger, Beenden von außen)
+- `tst_diagnose`: Protokoll, Filter, Verschlüsselung, Versand, Verbindungsbefunde, Wächter mit echten Prozessen (Absturz, Abbruch beim Start, auch mit zerstörter Speicherverwaltung beim Beenden, Hänger, Beenden von außen)
 - `tst_netzverbindung`, `tst_digiverbindungen`, `ZentraleTest` (Android), `ZentraleTests` (iOS): Protokolle über das Netz
 - Selbsttest, Teil `diagnose` (`TANZTURNIER_SELBSTTEST_TEIL=diagnose`): Oberfläche, Schwärzung, Inhalt eines Berichts
 - `berichte-pruefen.sh` in `webseite`: Server und Leser

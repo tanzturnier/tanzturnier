@@ -45,7 +45,8 @@ Kennzeichnung in diesem Dokument:
 | Rechnerkennung | Stabile UUID je Installation (Stufe 2: in den Einstellungen des Rechners) |
 | Hauptrechner | Ordnet und verteilt Änderungen, hält die Sperren. Von Hand ernannt |
 | Arbeitsplatz | Jeder andere teilnehmende Rechner. Hält eine vollständige Kopie |
-| Amtszeit | Zähler der Ernennungen je Veranstaltung. Jede Ernennung vergibt die höchste gesehene Amtszeit plus 1 |
+| Amtszeit | Zähler der Ernennungen je Veranstaltung. Jede Ernennung vergibt die höchste gesehene Amtszeit plus 1, mindestens die Uhrzeit in Sekunden. Die höchste steht auch in der Veranstaltungsdatei (`Veranstaltung::netz`) und bei jedem Teilnehmer, damit ein Ersatzrechner mit falsch gehender Uhr nicht darunter bleibt |
+| Netzstand | `Veranstaltung::netz`: Amtszeit und je Turnier und Rechner die Prüfsumme des zuletzt übernommenen Stands (seit 2026-12-30). Damit erkennt ein Arbeitsplatz nach einem Neustart oder Wechsel des Hauptrechners, ob dessen Datei seine bestätigten Eingaben enthält. Fehlen sie, kommen sie in die Prüfliste; bestätigte Stände geschlossener Turniere liegen dafür 7 Tage unter `bestaetigt/` |
 | Änderung | Vom Hauptrechner geordneter Auftrag mit fortlaufender Nummer, Amtszeit und Urheber |
 | Position | Nummer, Amtszeit und ordnender Rechner der letzten Änderung. Zusammen kennzeichnen sie einen Verlauf eindeutig, auch bei zwei getrennt ernannten Hauptrechnern mit gleicher Amtszeit |
 | Abzug | Vollständiger Stand: optionale verdichtete Basis plus alle Änderungen danach |
@@ -147,7 +148,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | Feld | Inhalt |
 |---|---|
 | `k` | Kennzeichen `TZNETZ` (fremde Pakete werden verworfen) |
-| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-29: 4 – Turnierteile mit `verband` und `direktWeiter`; 3 seit 2026-12-21 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen zählen nie für die Rollen; mit `pv` erscheinen sie in der Auswahlliste, sonst werden sie ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
+| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-30: 5 – Starter mit `gesperrt`, Ausfälle mit `sperre`, Runden mit `duell`; 4 seit 2026-12-29 – Turnierteile mit `verband` und `direktWeiter`; 3 seit 2026-12-21 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen zählen nie für die Rollen; mit `pv` erscheinen sie in der Auswahlliste, sonst werden sie ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
 | `v`, `vn`, `vd` | Veranstaltungskennung, Name, Datum |
 | `r`, `rn` | Rechnerkennung, Rechnername |
 | `a` | Amtszeit (> 0) |
@@ -247,7 +248,7 @@ Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufba
 - Grenze: Scheitert am Hauptrechner das Speichern (Platte voll), ist die Buchung schon bestätigt. Der Hauptrechner warnt; der Arbeitsplatz erfährt es nicht.
 - Der Dialog schließt erst, wenn der Hauptrechner bestätigt hat und sein Stand angekommen ist, spätestens 4 s nach der Bestätigung.
 - Der Kopf des Stands trägt `nimmtCheckin`. Fehlt es, ist der Hauptrechner älter, und der Arbeitsplatz stellt nichts.
-- Self-Service-Terminals (`docs/checkin-terminal.md`) buchen am Hauptrechner selbst. `Netzbetrieb::checkinEinordnen` legt diese Buchung genauso ins Protokoll, damit auch ein fremder Sperrinhaber sie einträgt.
+- Self-Service-Terminals (`docs/checkin-terminal.md`) buchen am Hauptrechner selbst. `Netzbetrieb::checkinEinordnen` legt diese Buchung genauso ins Protokoll, damit auch ein fremder Sperrinhaber sie einträgt. Ebenso der Check-in am Hauptrechner für Turniere, die ein anderer Rechner hält (`PaarCheckinDialog::setzeEinordnung`).
 - Tests: `tst_netzbetrieb::checkin*`, `::nachmeldungUeberDasNetz`, `tst_checkin::buchung*`, Selbsttest.
 
 **Check-in-Platz [gebaut 2026-12-28]**: `tanzturnier --checkin` (`src/app/checkinplatz.*`) ist ein gewöhnlicher Arbeitsplatz mit verborgenem Hauptfenster. Er verbindet sich von selbst, wenn 3 s lang genau eine Veranstaltung zu sehen ist. Ein eigenes Programm wäre dieselbe Installation mit denselben Bibliotheken und einem zweiten Versionsstand, der zum Hauptrechner passen müsste. Die Startdatei „Tanzturnier Check-in“ (`checkinstarter_win.cpp`, `paket/mac/checkinstarter.c`, `tanzturnier-checkin` unter Linux) ruft deshalb nur `tanzturnier --checkin` auf.
@@ -294,7 +295,7 @@ stateDiagram-v2
     Haengend --> Frei: vonHandLoesen() durch die Turnierleitung
 ```
 
-- Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Der Check-in fordert keine Sperre an. Am Hauptrechner lehnt er das Speichern ab, solange ein anderer Rechner ein betroffenes Turnier hält; am Arbeitsplatz bucht er auch dann (seit 2026-12-28, §5.3).
+- Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Der Check-in fordert keine Sperre an. Hält ein anderer Rechner ein betroffenes Turnier, bucht er trotzdem: am Arbeitsplatz seit 2026-12-28, am Hauptrechner seit 2026-12-30 (§5.3). Eine Nachmeldung oder eine andere Startnummer lehnt der Hauptrechner in diesem Fall ab.
 - Eine aktive Sperre läuft nicht von selbst ab. Eine hängende Turniersperre löst nur die Turnierleitung von Hand (E6). Eine hängende Sperre des Kopfs verfällt nach der Frist (`Zeiten::sperreVerfaelltAbMs`, im Netzbetrieb 30 s). Der Hauptrechner merkt sich fremde Turniersperren in `netz.json` und hält sie nach einem Neustart weiter belegt, wenn der letzte Betrieb der Veranstaltung keine 24 Stunden her ist. Eine aktive Sperre kann nur ihr Inhaber freigeben; die Turnierleitung kann am Hauptrechner jede fremde Sperre aufheben („Bearbeitung freigeben …").
 - Fordert derselbe Rechner nach einem Abbruch erneut an, wird die Sperre wieder erteilt.
 - Der Stand der Sperren geht mit jedem Puls und bei jeder Änderung an alle Kopien. Ein neuer Hauptrechner übernimmt ihn aus seiner Kopie. Die Frist für „hängend" beginnt dann neu.
@@ -441,7 +442,9 @@ Damals erwogene Wege (Stand vor E3):
 6. **Kopplungscode** je Veranstaltung (in der Datei; nur am Hauptrechner anzeigen).
 7. **Nutzlast-Format**: Änderungen als fachliche Befehle je Bereich, z. B. „Meldung anwesend setzen" oder „Wertungsbogen der Runde R für WR A". Kein Datei-Diff. Dazu Anwenden im Kern als reine Funktion `Veranstaltung × Befehl → Veranstaltung`.
 
-## 12 Anbindung der Oberfläche (Stufe 2: 2a gebaut, Rest offen)
+## 12 Anbindung der Oberfläche (Stufe 2)
+
+Plan vor dem Bau. Gebaut sind 2a und 2b, der Stand steht am Anfang des Dokuments und in den Abschnitten 15 und 16.
 
 1. Modell und Speicher: Punkte 1–7 aus Abschnitt 11. Tests: alte Dateien bekommen eine Kennung, neue Kennung bei Speichern unter.
 2. Befehle im Kern: Die Bearbeitungen in `src/app` werden auf Befehle umgestellt, zuerst Check-in, Meldung und Stammdaten, dann Runden und Wertung. Einzelplatz läuft über denselben Weg (ein Knoten ohne Netz).

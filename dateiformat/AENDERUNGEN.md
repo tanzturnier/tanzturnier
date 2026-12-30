@@ -2,8 +2,16 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
+## Format 6
+
+2026-12-30. Nur mit einer vorläufigen Sperre oder einem Duell-Finale. Ein älteres Programm zeigte das gesperrte Paar öffentlich und verlöre die Felder beim Speichern. Die Felder gibt es seit 2026-12-29, bis dahin ohne eigene Version.
+
+- Starter: `gesperrt` (Der Starter darf in keiner öffentlichen Ausgabe stehen)
+- Runde: `duell`; am Ausfall `sperre`
+
 ## 2026-12-30
 
+- Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung)
 - Runde: `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
 
 ## Format 5
@@ -22,10 +30,10 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 ## 2026-12-29
 
 - Oben: `startnummernDreistellig`
-- Starter: `kurzname`, `gesperrt` (vorläufige Sperre: Der Starter darf in keiner öffentlichen Ausgabe stehen)
+- Starter: `kurzname`
 - Turnier: `losartGewaehlt`, `relegation`, `videovorlage`
 - Ablauf: `genehmigteZahl`
-- Runde: `tanzwahlVon`, `verwarnungen`, `siegerWeiter`, `duell`; am Ausfall `sperre`; an `ajs` `kriterien`
+- Runde: `tanzwahlVon`, `verwarnungen`, `siegerWeiter`; an `ajs` `kriterien`
 - Stichrunde: `wrGruppen`, `gleichstandGruppe`, `siegerDisqualifiziert`, `wiederholung`; `zweck` kennt zusätzlich `Relegation`, `Qualifikation` und `Schnitt`
 
 ## 2026-12-28

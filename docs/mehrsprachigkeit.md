@@ -6,7 +6,7 @@ Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern 
 
 | Bereich | Auswahl | Stand Englisch | Ort der Texte |
 |---|---|---|---|
-| Programmoberfläche | Flagge oben rechts auf der Seite „Veranstaltung wählen“ (startet das Programm gleich neu) oder Datei → Sprache / Language (ab dem nächsten Start), je Rechner | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
+| Programmoberfläche | Flagge oben rechts auf der Seite „Veranstaltung wählen“ oder Datei → Sprache / Language, je Rechner; dort sofort, bei geöffneter Veranstaltung ab dem nächsten Start | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
 | Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/texte/kernvorlagen.inc` und dieselbe `.ts` |
 | Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |

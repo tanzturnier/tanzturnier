@@ -351,7 +351,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
 // (weiterHindernis) in der Statuszeile steht, fehlt hier. Dieselben Texte stehen
 // auch in schrittHinweise; die Oberfläche zeigt sie nur einmal.
 struct Startwarnung {
-    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson, Nachtrag }; // Nachtrag: anwesend, aber nicht in der ersten Runde (kern/nachtrag.h)
+    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson, Nachtrag, Sperre }; // Nachtrag: anwesend, aber nicht in der ersten Runde (kern/nachtrag.h)
     Thema thema = Thema::Wertungsgericht;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Fehler;
     std::string text;
@@ -401,17 +401,22 @@ bool nimmFehlendesPaarAuf(Turnier &t, int rundenIndex, int startnummer);
 bool taenzeDerRundeWaehlbar(const Turnier &t, int rundenIndex);
 std::string setzeTanzfolge(Turnier &t, int rundenIndex, const std::vector<std::string> &taenze);
 // Vier statt fünf Tänze in einer Vor- oder Zwischenrunde (WDSF Rules E.8.1.1: über 60 Paare, die Chairperson
-// wählt, der ausgelassene Tanz wechselt je Runde, ab der 48er-Runde alle fünf). Das Management-Dokument § 3 verlangt
-// immer alle fünf; das Programm schlägt deshalb nichts vor und sperrt nicht, sondern weist nur hin.
+// wählt, der ausgelassene Tanz wechselt je Runde, ab der 48er-Runde alle fünf). Vorgabe sind immer alle fünf
+// (Entscheidung des Nutzers 2026-12-30, auch Management-Dokument § 3); vier gibt es nur, wenn die Chairperson es festlegt.
 // Tänze des Turniers, die in der Runde nicht getanzt werden (leer = alle).
 std::vector<std::string> weggelasseneTaenze(const Turnier &t, const Runde &r);
 // Gibt es die Wahl in dieser Runde überhaupt (WDSF, Auswahlrunde, fünf Tänze)?
 bool tanzWeglassenMoeglich(const Turnier &t, int rundenIndex);
 // Was nach der Regel gegen diese Wahl spricht; die Chairperson darf trotzdem.
-std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int rundenIndex, const std::string &tanz);
+std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int rundenIndex, const std::string &tanz, const Regelwerk &regeln);
+// Welcher Tanz wäre in dieser Runde an der Reihe? Der letzte zuerst, dann je Runde einen nach vorn. Nur zum Vorbelegen;
+// leer, wenn nach E.8.1.1 alle fünf getanzt werden.
+std::string faelligerTanz(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
 // `tanz` leer: wieder alle Tänze. Die Auslosung der übrigen Tänze bleibt; ist je Tanz gelost und kommt einer dazu,
 // entfällt sie. Leer: übernommen, sonst der Grund.
 std::string lasseTanzWeg(Turnier &t, int rundenIndex, const std::string &tanz, const std::string &entschiedenVon);
+// Vermerk zur getroffenen Wahl für den Turnierbericht, samt den Hinweisen, die dagegen sprachen.
+void vermerkeTanzwahl(Turnier &t, int rundenIndex, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt, const Regelwerk &regeln);
 void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst);
 
 } // namespace tz

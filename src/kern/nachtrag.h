@@ -30,15 +30,20 @@ int kreuzvorgabeMitNachtrag(const Veranstaltung &v, const Turnier &t, const std:
 std::string hoechstzahlWarnung(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern);
 
 // Nimmt die Nummern in die erste Runde auf, in die letzte Gruppe jedes Tanzes, und vermerkt es; alle anderen behalten ihre Gruppen.
+// Eine überschrittene Höchstzahl und wer die Aufnahme zugelassen hat (leer = nicht genannt), stehen mit im Vermerk.
 // Leer = erledigt, sonst der Grund (dann ist nichts geändert).
-std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt);
+std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt,
+                                  const std::string &zugelassenVon = {});
 
 // "LW Gruppe 2, TG Gruppe 1" bzw. "Gruppe 2 in allen Tänzen"; leer ohne Auslosung.
 std::string gruppenDesStarters(const Turnier &t, const Runde &r, int startnummer);
 
 // Je Zeile ein Satz für den Ablauf: wer fehlt, zuletzt der nächste Schritt. Leer = niemand fehlt.
 std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier &t);
-// Dasselbe für den Helfer am Check-in, zu einem Starter; leer = nichts zu sagen.
+// Paare der angelegten, noch nicht begonnenen ersten Runde sind gesperrt, und ohne sie hätte die Runde eine andere Art oder
+// Kreuzvorgabe (TSO F I 6.5.4.6): was abweicht und der nächste Schritt. Leer = passt.
+std::string sperrHinweisErsteRunde(const Veranstaltung &v, const Turnier &t);
+// Die Hinweise von nachtragHinweise für den Helfer am Check-in, zu einem Starter; leer = nichts zu sagen.
 std::string checkinRundenhinweis(const Veranstaltung &v, const Turnier &t, int starterId, const std::string &titel);
 
 } // namespace tz

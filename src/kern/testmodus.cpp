@@ -361,7 +361,7 @@ bool testrundeHatSchnitt(const Turnier &t, int ri, const Regelwerk &regeln)
         if (!punkteschnittphase(t, ri, regeln))
             return true;
         const Punkteschnittwahl w = punkteschnittWahl(t, ri, ajsTestziel(t, ri, regeln), regeln);
-        return w.alle > 0 || w.ohne > 0;
+        return w.alle > 0 || w.ohne > 0 || w.abwaegung.noetig();
     }
     if (art != Erfassungsart::Kreuze)
         return true;

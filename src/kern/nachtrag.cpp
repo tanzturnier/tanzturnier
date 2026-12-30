@@ -4,6 +4,7 @@
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/kombiniert.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/satz.h"
@@ -35,7 +36,7 @@ bool laeuft(const Veranstaltung &v, const Turnier &t)
 }
 
 // Die erste Runde, wie sie nach den Regeln mit genau diesem Feld entstünde. Leer, wenn sie sich nicht anlegen lässt.
-std::optional<Runde> frischeRunde(const Turnier &t, const Regelwerk &regeln, const std::vector<int> &feld, const std::vector<int> &ohne,
+std::optional<Runde> frischeRunde(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const std::vector<int> &feld, const std::vector<int> &ohne,
                                   std::string *fehler)
 {
     Turnier probe = t;
@@ -45,6 +46,10 @@ std::optional<Runde> frischeRunde(const Turnier &t, const Regelwerk &regeln, con
         else if (enthaelt(ohne, m.startnummer))
             m.anwesenheit = Anwesenheit::FehltEntschuldigt;
     }
+    // Gesperrte, die beim Anlegen ausgelassen wurden, zählen auch hier nicht mit.
+    for (Meldung &m : probe.meldungen)
+        if (istGesperrt(v, m.starterId) && !enthaelt(feld, m.startnummer) && m.gesetztFuerRunde < 2)
+            m.anwesenheit = Anwesenheit::FehltEntschuldigt;
     if (!legeErsteRundeAn(probe, true, regeln, fehler, t.runden.front().zuQualifizieren))
         return std::nullopt;
     return probe.runden.front();
@@ -117,7 +122,7 @@ std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const st
         return satz("Die Auslosung passt nicht zum Starterfeld.");
     const std::vector<int> feld = feldMit(r, nummern);
     std::string fehler;
-    const auto neu = frischeRunde(t, regelnDesTurniers(v, t), feld, {}, &fehler);
+    const auto neu = frischeRunde(v, t, regelnDesTurniers(v, t), feld, {}, &fehler);
     if (!neu)
         return fehler;
     // Etwa von sechs auf sieben Paare: aus General Look oder Endrunde wird eine Vorrunde.
@@ -130,8 +135,8 @@ int kreuzvorgabeMitNachtrag(const Veranstaltung &v, const Turnier &t, const std:
 {
     const Runde &r = t.runden.front();
     const Regelwerk &regeln = regelnDesTurniers(v, t);
-    const auto vorher = frischeRunde(t, regeln, r.startnummern, fehltInErsterRunde(v, t), nullptr);
-    const auto neu = frischeRunde(t, regeln, feldMit(r, nummern), {}, nullptr);
+    const auto vorher = frischeRunde(v, t, regeln, r.startnummern, fehltInErsterRunde(v, t), nullptr);
+    const auto neu = frischeRunde(v, t, regeln, feldMit(r, nummern), {}, nullptr);
     return vorher && neu && vorher->zuQualifizieren == r.zuQualifizieren ? neu->zuQualifizieren : r.zuQualifizieren;
 }
 
@@ -147,7 +152,8 @@ std::string hoechstzahlWarnung(const Veranstaltung &v, const Turnier &t, const s
     return satz("Achtung: Die letzte Gruppe hat damit bis zu %1 Paare, vorgesehen sind höchstens %2.", paare, hoechstens);
 }
 
-std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt)
+std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std::vector<int> &nummern, const std::string &jetzt,
+                                  const std::string &zugelassenVon)
 {
     if (nummern.empty())
         return satz("Es fehlt niemand in der Runde.");
@@ -156,6 +162,7 @@ std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std:
     const std::string name = rundenName(t, 0);
     const int vorher = t.runden.front().zuQualifizieren;
     const int kreuze = kreuzvorgabeMitNachtrag(v, t, nummern);
+    const std::string warnung = hoechstzahlWarnung(v, t, nummern);
     Rundenauslosung los = t.runden.front().auslosung;
     const bool gelost = hatAuslosung(t.runden.front());
     t.runden.front().zuQualifizieren = kreuze;
@@ -174,6 +181,10 @@ std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std:
                         : satz("Nr. %1 nachträglich in die %2 aufgenommen.", nr, name));
     if (kreuze != vorher)
         vermerke(t, jetzt, "Auslosung", satz("%1: Kreuzvorgabe %2 statt %3 nach Aufnahme von Nr. %4.", name, kreuze, vorher, nummernliste(nummern)));
+    if (!warnung.empty())
+        vermerke(t, jetzt, "Auslosung", satz("%1, Aufnahme von Nr. %2: %3", name, nummernliste(nummern), warnung));
+    if (!zugelassenVon.empty())
+        vermerke(t, jetzt, "Entscheidung", satz("Aufnahme von Nr. %1 in die %2 zugelassen von %3.", nummernliste(nummern), name, zugelassenVon));
     return {};
 }
 
@@ -220,6 +231,36 @@ std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier 
                          "Aufnehmen geht hier nicht: %1",
                          grund));
     return l;
+}
+
+std::string sperrHinweisErsteRunde(const Veranstaltung &v, const Turnier &t)
+{
+    if (t.runden.size() != 1 || t.ablauf.schritt != Ablaufschritt::Rundenermittlung || t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen
+        || wertungsgerichtGesperrt(t) || fuehrendesTurnier(v, t) || laeuft(v, t))
+        return {};
+    const Runde &r = t.runden.front();
+    std::vector<int> feld, ohne;
+    for (int nr : r.startnummern) {
+        const Starter *s = starterMitNummer(v, t, nr);
+        (s && s->gesperrt ? ohne : feld).push_back(nr);
+    }
+    if (ohne.empty())
+        return {};
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    for (int nr : fehltInErsterRunde(v, t))
+        ohne.push_back(nr);
+    const auto neu = frischeRunde(v, t, regeln, feld, ohne, nullptr);
+    if (!neu)
+        return {};
+    const std::string weg = satz("Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen.");
+    if (neu->art != r.art || istGeneralLook(*neu) != istGeneralLook(r))
+        return satz("Ohne die gesperrten Paare tanzen nur %1: Damit beginnt das Turnier mit einer anderen Runde.", feld.size()) + " " + weg;
+    // Eine von Hand geänderte Vorgabe bleibt Sache der Turnierleitung.
+    const auto bisher = frischeRunde(v, t, regeln, r.startnummern, fehltInErsterRunde(v, t), nullptr);
+    if (bisher && bisher->zuQualifizieren == r.zuQualifizieren && neu->zuQualifizieren != r.zuQualifizieren)
+        return satz("Ohne die gesperrten Paare tanzen nur %1: Damit sind %2 statt %3 Kreuze vorgesehen.", feld.size(), neu->zuQualifizieren,
+                    r.zuQualifizieren) + " " + weg;
+    return {};
 }
 
 std::string checkinRundenhinweis(const Veranstaltung &v, const Turnier &t, int starterId, const std::string &titel)

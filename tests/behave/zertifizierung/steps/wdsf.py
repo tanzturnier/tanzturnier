@@ -136,9 +136,13 @@ def s(context):
 def aendere_kreuz(context, kennwoerter):
     """Leertaste auf dem Kreuz von Wertungsrichter A für das erste Paar im ersten Tanz."""
     context.vorher = runde(context, VORRUNDE)["wertungen"]
-    context.programm.tu("antworten", vorgabe=False, kennwoerter=kennwoerter)
-    context.programm.tu("tippe", turnier=0, runde=VORRUNDE, tanz=0, zeile=0, wr=0)
-    context.gefragt = context.programm.fragen
+    beendet = bool(runde(context, VORRUNDE).get("beendet"))
+    if beendet:  # ohne „Korrigieren …“ nimmt die beendete Runde keine Taste an
+        context.programm.tu("tippe", turnier=0, runde=VORRUNDE, tanz=0, zeile=0, wr=0)
+        assert runde(context, VORRUNDE)["wertungen"] == context.vorher
+    context.programm.tu("antworten", antworten=[True] if beendet else [], vorgabe=False, kennwoerter=kennwoerter)
+    context.programm.tu("tippe", turnier=0, runde=VORRUNDE, tanz=0, zeile=0, wr=0, korrigieren=beendet)
+    context.gefragt = [f for f in context.programm.fragen if f.startswith("Kennwort")]
 
 
 @when("der Auswerter ohne Kennwort ein Kreuz der Vorrunde ändert")

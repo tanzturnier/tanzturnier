@@ -5,6 +5,7 @@
 #include "ablaufseite.h"
 #include "demo.h"
 #include "druckoptionen.h"
+#include "expertenmodus.h"
 #include "druck/druck.h"
 #include "hauptfenster.h"
 #include "kern/auslosung.h"
@@ -17,6 +18,7 @@
 #include "turnierfenster.h"
 #include "zettelleiste.h"
 
+#include <QSettings>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialog>
@@ -261,6 +263,30 @@ void maskenTest(Hauptfenster &f, const QString &bildPfad, const std::function<vo
     a->setzeNurAnsicht(false);
     pruefe(ungueltig && wert(0, 0, 0) == vorher, QStringLiteral("Eingabemasken: unmöglicher Platz und Nur Ansicht tragen nichts ein"));
     pruefe(tf->minimumSizeHint().height() <= 760, QStringLiteral("Eingabemasken: passt auf ein Notebook (Mindesthöhe %1)").arg(tf->minimumSizeHint().height()));
+    tf->close();
+
+    // --- Kreuz für ein nicht angetretenes Paar ----------------------------------
+    a = oeffne();
+    stelle(a, Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+    a->weiter();
+    m = a->tanzmaske();
+    Rundenausfall fehlt;
+    fehlt.startnummer = 101;
+    a->trageAusfallEin(fehlt);
+    m->nimmFokus();
+    warte();
+    for (int p = soll - 1; p >= 0; --p) { // 101 zuletzt
+        m->schnelleingabe()->setText(QString::number(101 + p));
+        m->schnelleingabe()->setFocus();
+        eingabe(tf);
+    }
+    const bool sofort = wert(0, 0, 0) == 1 && m->stand()->text().contains(QStringLiteral("101")) && m->stand()->objectName() == QStringLiteral("warnung");
+    warte();
+    eingabe(tf);
+    const bool angehalten = zustand(0, 0) == Zettelzustand::Offen && m->stand()->text().contains(QStringLiteral("101"));
+    eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+    pruefe(sofort && angehalten && zustand(0, 0) == Zettelzustand::Fertig && wert(0, 0, 0) == 1,
+           QStringLiteral("Eingabemasken: Kreuz für ein nicht angetretenes Paar wird gemeldet, hält den Zettel an und bleibt nach Strg+Eingabe stehen (%1/%2)").arg(sofort).arg(angehalten));
     tf->close();
 
     // --- Kreuzsummen je Wertungsrichter ----------------------------------------
@@ -711,6 +737,21 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         // Vorläufige Sperre: ohne Zustimmung bleibt alles; gesperrt tritt das Paar nicht an, danach ist alles wie vorher.
         const auto losung = runde(1).auslosung.gruppen;
         const auto kreuze = runde(0).wertungen;
+        // Ohne Expertenmodus kein Sperren; ein gesperrtes Paar lässt sich trotzdem freigeben.
+        const auto aktion = [&](const char *name) { return a->findChild<QAction *>(QLatin1String(name)); };
+        const bool anfangsAus = !expertenmodus() && !aktion("starterSperren")->isVisible();
+        setzeExpertenmodus(true);
+        const bool an = aktion("starterSperren")->isVisible()
+                        && QSettings().value(QStringLiteral("expertenmodus")).toBool(); // neu gelesen, wie nach einem Neustart
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &) {});
+        a->sperreDialog(false, nr);
+        setzeExpertenmodus(false);
+        const bool frei = !aktion("starterSperren")->isVisible() && aktion("starterEntsperren")->isVisible();
+        a->sperreDialog(true, nr);
+        pruefe(anfangsAus && an && frei && !starterMitNummer(f.veranstaltung(), t, nr)->gesperrt && !aktion("starterEntsperren")->isVisible()
+                   && runde(1).auslosung.gruppen == losung,
+               QStringLiteral("Expertenmodus: Sperren nur mit ihm, „Sperre aufheben …“ immer"));
         QString gefragt;
         a->setzeRueckfrage([&](const QString &, const QString &q) { gefragt = q; return false; });
         a->sperreDialog(false, nr);

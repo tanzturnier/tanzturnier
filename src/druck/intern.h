@@ -158,7 +158,11 @@ QList<QPair<QString, QString>> turnierAngaben(const Turnier *t);
 QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier *t);
 
 // Zelle „Verein, LTV“.
-QString vereinUndLtv(const Starter *s);
+// Landesspalte einer Paarliste: LTV, bei der WDSF die Nation.
+QString landTitel(const Turnier &t);
+QString land(const Turnier &t, const Starter *s);
+QString vereinOderNation(const Turnier &t, const Starter *s);
+QString vereinUndLtv(const Turnier &t, const Starter *s);
 
 // Kopf eines Dokuments; turnierIndex < 0: veranstaltungsweit (ohne Turnier).
 // Ungültiger Turnierindex ≥ 0 setzt den Fehler.

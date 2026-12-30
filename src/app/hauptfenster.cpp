@@ -1,4 +1,5 @@
 #include "hauptfenster.h"
+#include "app/expertenmodus.h"
 
 #include "diagnose/flugschreiber.h"
 #include "assistentanbindung.h"
@@ -126,6 +127,25 @@
 #include <algorithm>
 
 namespace tz {
+
+namespace {
+// Ruft nach dem siebten Klick auf das Objekt einmal „dann“ auf (Versionsnummer im Über-Fenster).
+class Siebenmal : public QObject {
+public:
+    Siebenmal(QObject *eltern, std::function<void()> dann) : QObject(eltern), m_dann(std::move(dann)) {}
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        // Schnelle Klicks meldet Qt als Doppelklick.
+        if ((e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick) && ++m_klicks == 7)
+            QMetaObject::invokeMethod(this, m_dann, Qt::QueuedConnection);
+        return QObject::eventFilter(o, e);
+    }
+
+private:
+    std::function<void()> m_dann;
+    int m_klicks = 0;
+};
+} // namespace
 
 namespace {
 
@@ -278,7 +298,7 @@ QString hauptStil()
     auto fl = [](Farbrolle r) { return flaechenfarbe(r).name(); };
     auto rd = [](Farbrolle r) { return randfarbe(r).name(); };
     // Schriftgrößen relativ zur Systemschrift (macOS 13 pt, Windows 9 pt Segoe UI),
-    // damit Systemeinstellungen und Plattformgewohnheit greifen (docs/native-optik.md G1).
+    // damit Systemeinstellungen und Plattformgewohnheit greifen (ADR-23).
     const QString klein = schriftmass(Schriftstufe::Klein), titel = schriftmass(Schriftstufe::Titel);
     QString s;
     // Navigationsbäume und die Liste der offenen Fenster bekommen bewusst kein
@@ -591,7 +611,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             return tr("Der Block steht nicht mehr im Zeitplan.");
         if (p->art != Positionsart::FreierBlock)
             if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
-                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.").arg(bei);
+                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei);
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
         if (!zurueck)
             if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
@@ -1335,6 +1355,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         dlg.exec();
     });
     datei->addSeparator();
+    // Nur bei eingeschaltetem Expertenmodus: der Schalter zum Ausschalten.
+    QAction *experteAus = datei->addAction(tr("Expertenmodus ausschalten"), this, [] { setzeExpertenmodus(false); });
+    experteAus->setObjectName(QStringLiteral("expertenmodusAus"));
+    experteAus->setMenuRole(QAction::NoRole);
+    experteAus->setVisible(expertenmodus());
+    connect(&Expertenmodus::instanz(), &Expertenmodus::geaendert, experteAus, [experteAus] { experteAus->setVisible(expertenmodus()); });
     baueSprachmenue(datei, this, [this] {
         if (!zeigtAuswahl())
             return false;
@@ -1456,6 +1482,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_update->baueMenue(hilfe);
     hilfe->addSeparator();
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
+    ueber->setObjectName(QStringLiteral("ueberAktion"));
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
     resize(1280, 800);
 #ifdef Q_OS_MACOS
@@ -1849,8 +1876,13 @@ void Hauptfenster::baueCheckin(QWidget *eltern)
     m_checkin->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
     // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
-    if (!arbeitsplatz)
+    if (!arbeitsplatz) {
         m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
+        m_checkin->setzeEinordnung([this](const Checkinbuchung &b) { // wie das Self-Service-Terminal
+            return m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b) ? tr("Der Check-in konnte im Netz nicht eingeordnet werden.")
+                                                                                             : QString();
+        });
+    }
     // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
     m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
                                 Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
@@ -3438,6 +3470,7 @@ bool Hauptfenster::speichernUnter()
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
     const std::string alteKennung = m_veranstaltung.kennung;
     m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    m_veranstaltung.netz = {};
     if (m_assistent)
         m_assistent->veranstaltungUmgezogen();
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
@@ -4460,14 +4493,50 @@ void Hauptfenster::zeigeTastenkuerzel()
 void Hauptfenster::zeigeUeber()
 {
     const QString lizenz = lizenzzeile(eingetrageneLizenz());
-    QMessageBox::about(this, tr("Über Tanzturnier"),
-                       tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
+    const QString text = tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
                           "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>")
                                .arg(QCoreApplication::applicationVersion().toHtmlEscaped())
-                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
-                           + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
+                         + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
+                         + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
                                  .arg(QStringLiteral("Johannes Rudolph, "
-                                                     "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>")));
+                                                     "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>"));
+    // Die Überschrift mit der Versionsnummer steht für sich: Siebenmal darauf klicken schaltet den Expertenmodus
+    // frei (app/expertenmodus.h). Bewusst ohne jeden sichtbaren Hinweis.
+    const qsizetype ende = text.indexOf(QStringLiteral("</h3>")) + 5;
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("ueberFenster"));
+    dialog.setWindowTitle(tr("Über Tanzturnier"));
+    auto *lage = new QVBoxLayout(&dialog);
+    auto *version = new QLabel(text.left(ende), &dialog);
+    version->setObjectName(QStringLiteral("versionsnummer"));
+    version->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    lage->addWidget(version);
+    auto *rest = new QLabel(text.mid(ende), &dialog);
+    rest->setWordWrap(true);
+    rest->setOpenExternalLinks(true);
+    rest->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    rest->setMinimumWidth(420);
+    lage->addWidget(rest);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
+    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    lage->addWidget(knoepfe);
+    version->installEventFilter(new Siebenmal(&dialog, [this, &dialog] {
+        if (expertenmodus())
+            return;
+        const QString frage = tr("Expertenmodus einschalten? Dann ist „Vorläufig sperren …“ sichtbar: Ein gesperrtes Paar verschwindet aus "
+                                 "allen öffentlichen Ausgaben und tritt nicht an. Ausschalten lässt sich der Modus im Menü „%1“.")
+                                  
+#ifdef Q_OS_MACOS
+                                  .arg(tr("Ablage"));
+#else
+                                  .arg(tr("&Datei").remove(u'&'));
+#endif
+        const bool ja = expertenfrageErsatz() ? expertenfrageErsatz()(frage)
+                                              : QMessageBox::question(&dialog, tr("Expertenmodus"), frage) == QMessageBox::Yes;
+        if (ja)
+            setzeExpertenmodus(true);
+    }));
+    dialog.exec();
 }
 
 void Hauptfenster::uebernehmeStarter(const Starter &s)

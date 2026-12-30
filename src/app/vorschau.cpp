@@ -129,6 +129,18 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
     leiste->addWidget(abstand);
     leiste->addAction(tr("Schließen"), this, &QDialog::reject);
     layout->addWidget(leiste);
+    QStringList warnungen;
+    for (const Dokument &d : m_dok)
+        if (!d.warnung.isEmpty() && !warnungen.contains(kernText(d.warnung)))
+            warnungen << kernText(d.warnung);
+    if (!warnungen.isEmpty()) { // nur am Bildschirm, nie auf dem Blatt
+        auto *warnung = new QLabel(warnungen.join(u'\n'), this);
+        warnung->setObjectName(QStringLiteral("warnung"));
+        warnung->setTextFormat(Qt::PlainText);
+        warnung->setWordWrap(true);
+        warnung->setContentsMargins(12, 8, 12, 8);
+        layout->addWidget(warnung);
+    }
     layout->addWidget(m_widget, 1);
     resize(m_quer ? 1150 : 900, 960);
     m_widget->fitToWidth();

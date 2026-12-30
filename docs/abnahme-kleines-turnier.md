@@ -13,7 +13,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | | **Vorbereitung** | | | |
 | 1 | Veranstaltung anlegen (Titel, Datum, Ort, Veranstalter, Ausrichter) | C 15.1.1 | erfüllt | Selbsttest `stammdatenTest`; `tst_speicher::rundreiseJson` |
 | 2 | Turnier anlegen: Startgruppe, Startklasse, Turnierart, Turnierform | F I 1.1, 2.1, 3.1, 4.8 | erfüllt | `src/app/seiten.cpp` (Auswahlfelder); `tst_stammdaten::turnierDuplizieren` |
-| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble, E ein Tanz) | F I 3.2 | erfüllt: Vorbelegung beim Anlegen, beim Klassenwechsel und beim ESV-Import; eine Abweichung meldet der Schritt Prüfung | `kern/stammdaten.cpp` `vorlageTurnier`, `wechsleStartklasse`; `kern/ablauf.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso.json`; `tst_speicher::regelwerkErgaenzungen`, `tst_eklasse` |
+| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble, E ein Tanz) | F I 3.2 | erfüllt: Vorbelegung beim Anlegen, beim Klassenwechsel und beim ESV-Import; eine Abweichung meldet der Schritt Prüfung | `kern/stammdaten.cpp` `vorlageTurnier`, `wechsleStartklasse`; `kern/ablauf.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso-*.json`; `tst_speicher::regelwerkErgaenzungen`, `tst_eklasse` |
 | 4 | Zulässige Startklassen je Startgruppe prüfen | F I 2.1, 4.8 | teilweise: Hinweis im Schritt Prüfung, keine Sperre bei der Eingabe | `kern/ablauf.cpp` `schrittHinweise` (`klasseZulaessig`) |
 | 5 | Turnierrang I./II. Ordnung je Turnierform | F I 4.2–4.15 | entfällt (ab 2027 rechnet die ESV) – nur für Aufstiegspunkte nötig; Lader und Kern bleiben | `tst_speicher::aufstiegstabelleLaedt`, `turnierrangImTurnier` |
 | | **Meldung, Check-in, Startnummern** | | | |
@@ -71,7 +71,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 46d | **Unterlagenpaket** (Deckblatt, Bericht, Ergebnisliste … in einer Vorschau) | C 16.3 | erfüllt | `unterlagenpaket` in `src/druck/druck.h`; `tst_druck::turnierunterlagen`; Menüpunkt in `ablaufseite.cpp` |
 | 46e | **HTML-Export** der Ergebnisse | – | erfüllt (Stand zum Prüfzeitpunkt) | `tst_html::*` (Platzierungen wie Kern, Datenschutz, nur Geänderte); Selbsttest `exportTest` (Menü, Ablauf-Knopf, Ordnerwarnung) |
 | 46f | **ESV-Ergebnisdatei** erzeugen (Versand ausgenommen) | ESV-Schnittstelle | erfüllt für Datei erzeugen (Stand zum Prüfzeitpunkt); Disqualifikation als Fehler gemeldet | `tst_esv::vollstaendigesTurnierGegenSchema`, `::endrundentabelleWieAuswertung`, `::ausfallmeldung`; Selbsttest `exportTest` (Dialog, JSON parst) |
-| 46g | **Digis** (digitale Wertung), Machbarkeitsnachweis | – | teilweise: Machbarkeit nachgewiesen (Kreuz- und Endrunde bis ins Modell, Gerätewechsel); echte Geräte, WLAN-Abbruch und Mehrplatz ungeprüft; Entwürfe nur im RAM | `src/server/tst_digi.cpp` (`kreuzrundeBisInsModell`, `endrunde`, `zweitesGeraetNurNachRueckfrage`); Selbsttest `digiTest`; `tests/digi-live.mjs` (nicht in CTest) |
+| 46g | **Digis** (digitale Wertung) | – | teilweise: gebaut und automatisch geprüft (Kreuz- und Endrunde bis ins Modell, Gerätewechsel); auf echten Geräten im Turnier ungeprüft | `src/server/tst_digi.cpp` (`kreuzrundeBisInsModell`, `endrunde`, `zweitesGeraetNurNachRueckfrage`); Selbsttest `digiTest`; `tests/digi-live.mjs` (nicht in CTest) |
 | | **Aufstieg** | | | |
 | 47 | Aufstiegspunkte und Platzierungen je Paar (Tabelle als Daten) | F I 7.1, Anhang 5 | entfällt (ab 2027 rechnet die ESV); optionaler Kern bleibt | `tst_aufstieg::*` |
 | 48 | „Aufstieg erreicht" mit Startbuchstand als Eingabe | F I 7.2, 7.1.10 | entfällt (ab 2027 rechnet die ESV) | – |
@@ -104,10 +104,10 @@ Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschie
 
 1. Probelauf mit echten Personen am echten Turnier (Turnierbüro, Papierzettel, Aushänge), inklusive manueller Bedienung aller Sonderfall-Dialoge (Ausfall, Disqualifikation, Nachrücken, WR-Ausfall).
 2. Fund A1 / F4 fachlich klären: Disqualifikation in der Endrunde kann einen leeren 1. Platz erzeugen; kein Vergleichsfall im Altmaterial.
-3. Zeile 13: Änderung von Turnierleiter/Beisitzer nach Turnierbeginn abfangen (Rückfrage + Vermerk).
-4. Zeile 3: Tänze beim Anlegen aus dem Regelwerk vorbelegen (heute nur Hinweis bei Abweichung); Zeile 4 ebenso früher prüfen.
+3. ~~Zeile 13: Änderung von Turnierleiter/Beisitzer nach Turnierbeginn abfangen.~~ Erledigt.
+4. ~~Zeile 3: Tänze beim Anlegen aus dem Regelwerk vorbelegen.~~ Erledigt. Zeile 4 früher prüfen.
 5. ~~Zeile 18: Ersatz-WR ab nächster Runde direkt im Ablauf bedienbar machen.~~ Erledigt 2026-12-19 (regelkonform über die Chairperson).
-6. Linux/Windows-Pakete und Druck auf echten Druckern prüfen (nur macOS und Qt offscreen geprüft).
+6. Druck auf echten Druckern und das Windows-Paket auf einem fremden Rechner prüfen.
 7. Für Meisterschaften (nicht OT): Stichrundenwertung in der Oberfläche ist seit 2026-12-19 vorhanden (Zeile 38); Gleichstand über den Meisterschaftsplatz in der Endrunde bleibt Frage an den DTV. Digis mit echten Geräten nur, falls digital gewertet werden soll (Zeile 46g).
 
 ## Ausgenommen (ESV-Kommunikation, nicht mitgezählt)

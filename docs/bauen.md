@@ -1,6 +1,6 @@
 # Bauen und Paketieren
 
-Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
+Stand: macOS, Linux und Windows werden in der CI gebaut und verpackt (Abschnitt „CI“). Die ganze Testreihe läuft dort nur unter Linux.
 
 ## Überblick
 
@@ -8,7 +8,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 |---|---|---|---|
 | macOS (arm64) | Preset `mac` | `paket/mac/paket.sh` → `.app` + DMG | ja |
 | Linux (Debian 13, aarch64 und x86_64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz`, `.deb`, `.rpm`, AppImage | ja, offscreen und Xvfb |
-| Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP | **nein** |
+| Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP und Installer | MSVC x64 in der CI, ohne Testreihe |
 | CI (GitHub Actions) | `.github/workflows/paket.yml` | alle Pakete außer ARM, siehe „CI“ | **ja**, 2026-12-26 auf allen Systemen grün, Pakete nach `test/` geladen und geprüft |
 
 ## Gemeinsame Voraussetzungen
@@ -22,7 +22,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
   - Die 6.8 ergibt sich aus `find_package(Qt6 6.8 …)` in der obersten `CMakeLists.txt`.
 - Übersetzungen (`docs/mehrsprachigkeit.md`): `lrelease` und `lupdate` aus Qt Linguist. Im Qt-Installer und bei Homebrew dabei, Debian/Ubuntu in `qt6-tools-dev` und `qt6-l10n-tools`. Fehlen sie, warnt CMake und das Programm gibt es nur auf Deutsch.
 - Build-Ordner: `build/<preset>` (liegt in `.gitignore`).
-- Versionsnummer: Zeitpunkt des ausgecheckten Git-Commits, Schema `JJ.MMTT.HHMM`, z. B. `26.1220.1835` (`cmake/Version.cmake`). Mac- und Windows-Paket desselben Commits heißen dadurch gleich, egal wann gebaut wird. Immer MEZ, auch im Sommer (dann eine Stunde hinter der Uhr), damit die Nummer nie rückwärts läuft. Pakete brauchen deshalb `git` und den Git-Verlauf; ein Paket mit nicht eingecheckten Änderungen wird gebaut, aber nicht hochgeladen (`docs/updates.md`). Mit Git unter Windows noch nicht gelaufen. Andere Bauten ohne Git nehmen die Uhrzeit. Die Paketskripte konfigurieren vor jedem Bau neu; nach einem reinen `cmake --build` bleibt die Nummer des letzten Konfigurierens.
+- Versionsnummer: Zeitpunkt des ausgecheckten Git-Commits, Schema `JJ.MMTT.HHMM`, z. B. `26.1220.1835` (`cmake/Version.cmake`). Mac- und Windows-Paket desselben Commits heißen dadurch gleich, egal wann gebaut wird. Immer MEZ, auch im Sommer (dann eine Stunde hinter der Uhr), damit die Nummer nie rückwärts läuft. Pakete brauchen deshalb `git` und den Git-Verlauf; ein Paket mit nicht eingecheckten Änderungen wird gebaut, aber nicht hochgeladen (`docs/updates.md`). Andere Bauten ohne Git nehmen die Uhrzeit. Die Paketskripte konfigurieren vor jedem Bau neu; nach einem reinen `cmake --build` bleibt die Nummer des letzten Konfigurierens.
 - Lizenzen: Die Umgebungsvariable `TANZTURNIER_LIZENZ_GEHEIMNIS` oder die gleichnamige Zeile in `.env` im Projektordner (Vorlage `.env.beispiel`, nicht im Repository) enthält das Geheimnis des Lizenzgenerators (nicht mit `-D`, sonst stünde es in `CMakeCache.txt`). Beim Konfigurieren steht nur sein Prüfzeichen da. Ohne Geheimnis nimmt das Programm keine Lizenz an (`docs/lizenzschluessel.md`).
 - ESV: `TANZTURNIER_ESV_TOKEN`, ebenso als Umgebungsvariable oder Zeile in `.env`, enthält den Kennschlüssel (Software-Token) des DTV, ohne „Token=“ davor. Fehlt er, baut alles wie sonst, und der Kennschlüssel wird im Programm unter „Zugangsdaten DTV/WDSF“ eingetragen (`schnittstelle-esv.md` 9.2). Nach einer Änderung neu konfigurieren.
 - Hochladen (SFTP/FTPES, seit 2026-12-21): libcurl ≥ 7.84 mit libssh2 und TLS. Option `-DTANZTURNIER_UPLOAD=AUTO|ON|OFF` (Vorgabe `AUTO`: mit Hochladen, wenn ein passendes libcurl gefunden wird, sonst Warnung und ohne). `ON` bricht mit Anleitung ab, wenn libcurl fehlt oder kein SFTP/FTPS kann; `OFF` baut ohne. Beim Konfigurieren steht die Zeile `Hochladen: libcurl … mit SFTP und FTPS`. Die Paketskripte setzen `ON`. Den Abgleich prüft `tst_upload`; einen echten SFTP-Test gegen einen lokalen sshd beschreibt `docs/html-export.md` „Hochladen“.
@@ -49,9 +49,8 @@ paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/; mit FTP-
 - Neben `Tanzturnier.app` liegt die kleine `Tanzturnier Check-in.app` (`paket/mac/checkinstarter.c`). Sie öffnet Tanzturnier mit `--checkin`. Ein Update ersetzt nur `Tanzturnier.app`, der Starter passt weiter dazu. **Nicht geprüft**, nur im Skript.
 - `PAKET_KOPIE=0` lässt das Kopieren der DMG nach `build/` weg (für Probeläufe in einem eigenen Bauordner).
 - `macdeployqt` meldet bei Homebrew-Qt „Cannot resolve rpath QtPdf/QtSvg/QtVirtualKeyboard…“. Das ist erwartet: Das Skript blendet genau diese Meldungen aus und entfernt die zugehörigen Plugins. Andere Meldungen bleiben sichtbar; fehlt am Ende eine eingebettete Bibliothek, auf die etwas verweist, bricht der Bau ab.
-- Größe: App 73 MB, DMG 32 MB.
 - Kennung `de.tanzturnier.tanzturnier` (bis 2026-12-29 der Platzhalter `com.yourcompany.tanzturnier`). Nicht mehr ändern: macOS merkt sich daran und an der Signatur, was der Benutzer erlaubt hat.
-- Geprüft: `tanzturnier --selbsttest` aus der gepackten App bestanden, `codesign --verify --deep --strict` ok. 2026-12-21 mit Hochladen: App 85 MB (vorher 73), DMG 39 MB; `libcurl` lädt aus dem Bundle mit libssh2 1.11 und OpenSSL 3, Protokolle `sftp` und `ftps` vorhanden (Prüfprogramm im Bundle). Korrektur 2026-12-21: Das Programm trug einen Suchpfad (LC_RPATH) auf `/opt/homebrew/opt/qt/lib`, und die Aufräumschleife übersah die nicht ausführbar markierten Framework-Binärdateien, entfernte deshalb `QtDBus.framework` (von QtGui gebraucht). Auf dem Bau-Mac lud die App QtDBus und QtCore still aus Homebrew; auf einem Mac ohne Homebrew-Qt wäre sie vermutlich nicht gestartet. Jetzt: Suchpfade auf Homebrew werden entfernt, alle Mach-O-Dateien geprüft (auch LC_RPATH), QtDBus bleibt im Bündel. Danach `--selbsttest` aus der gepackten App bestanden (mit Fenstern, Cocoa), `DYLD_PRINT_LIBRARIES` ohne eine Bibliothek aus `/opt/homebrew`, `codesign --verify --deep --strict` ok. Für den Selbsttest ohne Fenster fehlt im Paket das offscreen-Plugin.
+- Geprüft: `tanzturnier --selbsttest` aus der gepackten App bestanden, `codesign --verify --deep --strict` ok. 2026-12-21 mit Hochladen: App 85 MB (vorher 73), DMG 39 MB; `libcurl` lädt aus dem Bundle mit libssh2 1.11 und OpenSSL 3, Protokolle `sftp` und `ftps` vorhanden (Prüfprogramm im Bundle). Korrektur 2026-12-21: Das Programm trug einen Suchpfad (LC_RPATH) auf `/opt/homebrew/opt/qt/lib`, und die Aufräumschleife übersah die nicht ausführbar markierten Framework-Binärdateien, entfernte deshalb `QtDBus.framework` (von QtGui gebraucht). Auf dem Bau-Mac lud die App QtDBus und QtCore still aus Homebrew; auf einem Mac ohne Homebrew-Qt wäre sie vermutlich nicht gestartet. Jetzt: Suchpfade auf Homebrew werden entfernt, alle Mach-O-Dateien geprüft (auch LC_RPATH), QtDBus bleibt im Bündel. Danach `--selbsttest` aus der gepackten App bestanden (mit Fenstern, Cocoa), `DYLD_PRINT_LIBRARIES` ohne eine Bibliothek aus `/opt/homebrew`, `codesign --verify --deep --strict` ok. Bis Version 26.1229 fehlte im Paket das offscreen-Plugin: `QT_QPA_PLATFORM=offscreen` brach beim Start ab (SIGABRT in `createPlatformIntegration`). Seitdem legt das Skript es bei; am gepackten Programm **noch nicht geprüft**.
 
 ### Signieren und Notarisieren
 
@@ -128,18 +127,18 @@ Paket:
 paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.sh paket
 ```
 
-- Ergebnis: `tanzturnier-<Version>-linux-<Arch>.tar.gz`, 26,6 MB.
+- Ergebnis: `tanzturnier-<Version>-linux-<Arch>.tar.gz`.
 - Inhalt: `tanzturnier` (Startskript), `bin/`, `lib/` (Qt 6, ICU u. a.), `plugins/`, `qt.conf`. Entpacken, `./tanzturnier` starten.
 - Hochladen (2026-12-21, **nicht geprüft**, Docker lief nicht): libcurl, libssh2 und libsecret kommen wie OpenSSL **vom System**, nicht aus dem Paket (libcurl zieht viele eigene Bibliotheken nach; ein Teil davon im Paket wäre brüchiger als keine). Das Programm ist fest gegen `libcurl.so.4` gebunden: ohne libcurl startet es nicht. Laufzeitpakete Debian 13 zusätzlich: `apt install libcurl4t64 libsecret-1-0` (libcurl4t64 bringt libssh2 mit; auf Desktops meist schon da). Kann das libcurl des Systems kein SFTP über libssh2, meldet der Reiter „Hochladen“ das. Zertifikate für FTPES: Pfad von libcurl, sonst die üblichen Orte (`/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/tls/certs/ca-bundle.crt` …).
-- `.deb` (2026-12-25): `tanzturnier_<Version>_<amd64|arm64>.deb`, 26 MB. Installieren mit `sudo apt install ./tanzturnier_….deb`; fehlende Systembibliotheken holt apt nach.
+- `.deb` (2026-12-25): `tanzturnier_<Version>_<amd64|arm64>.deb`. Installieren mit `sudo apt install ./tanzturnier_….deb`; fehlende Systembibliotheken holt apt nach.
   - Programm samt Qt unter `/usr/lib/tanzturnier`, Startbefehl `tanzturnier`, Menüeintrag und Symbol.
   - Abhängigkeiten bestimmt `dpkg-shlibdeps`. Was im Paket liegt (Qt, ICU, libjpeg …), verlangt es nicht vom System, sonst wäre es nur auf Debian 13 installierbar.
   - Ändert sich der Quellstand während des Baus, bricht `paket.sh` ab.
-- `.rpm` (2026-12-26, nur x86_64): `tanzturnier-<Version>-1.x86_64.rpm`, 28 MB, für Fedora und openSUSE. Gleicher Inhalt und gleiche Orte wie das `.deb`.
+- `.rpm` (2026-12-26, nur x86_64): `tanzturnier-<Version>-1.x86_64.rpm`, für Fedora und openSUSE. Gleicher Inhalt und gleiche Orte wie das `.deb`.
   - Installieren: `sudo dnf install ./tanzturnier-….rpm` bzw. `sudo zypper install --allow-unsigned-rpm ./tanzturnier-….rpm`. Das Paket ist nicht unterschrieben.
   - Abhängigkeiten stehen als Bibliotheksname im Paket (`libX11.so.6()(64bit)`), das lösen beide Distributionen auf. `paket.sh` bestimmt sie selbst; die Automatik von `rpmbuild` böte das mitgelieferte Qt dem ganzen System an.
   - Mindestens glibc 2.38, libstdc++ aus GCC 13 und OpenSSL 3.2. Ältere Systeme lehnen die Installation ab.
-- AppImage (2026-12-26, nur x86_64): `tanzturnier-<Version>-x86_64.AppImage`, 47 MB. Ausführbar machen (`chmod +x`), starten. Mindestens glibc 2.34 (z. B. AlmaLinux, Rocky und RHEL 9, Debian 12, Ubuntu 22.04).
+- AppImage (2026-12-26, nur x86_64): `tanzturnier-<Version>-x86_64.AppImage`. Ausführbar machen (`chmod +x`), starten. Mindestens glibc 2.34 (z. B. AlmaLinux, Rocky und RHEL 9, Debian 12, Ubuntu 22.04).
   - Entsteht nur mit Werkzeugen aus Debian (`mksquashfs`, `libsquashfuse`), ohne linuxdeploy und ohne die Laufzeit des AppImage-Projekts. Den Kopf der Datei bildet `paket/linux/appimage/laufzeit.c`.
   - Statt sich einzuhängen (FUSE), packt es sich beim ersten Start nach `~/.cache/tanzturnier-appimage` aus (131 MB). Spätere Starts prüfen die Größe der Dateien und ersetzen fehlende. Fassungen, die nicht laufen, löscht der nächste Start einer anderen.
   - `--checkin` startet nur den Check-in. `.deb` und `.rpm` haben dafür den Befehl `tanzturnier-checkin` und einen Menüeintrag, das `.tar.gz` ein Startskript.
@@ -176,10 +175,10 @@ ctest --preset windows
 - Paket: `paket/windows/bauen.ps1 -QtRoot C:\Qt\6.8.3\msvc2022_64` (konfigurieren, bauen, ctest, Selbsttest, `windeployqt`, ZIP).
 - Qt-Übersetzung: `qtbase_de.qm` wird beim Bauen als Ressource eingebettet (`src/app/CMakeLists.txt`), damit Standardknöpfe deutsch sind, auch wenn `windeployqt --no-translations` läuft.
 - Videoausgabe über die Grafikkarte: Direct3D 11. Die Shader übersetzt `d3dcompiler_47.dll` beim ersten Bild; sie gehört zu Windows 10 und 11, deshalb bleibt `--no-system-d3d-compiler`. Fehlt sie, zeichnet die Ausgabe mit dem Prozessor.
-- Microsoft-Laufzeit (`msvcp140.dll`, `vcruntime140*.dll`) und OpenSSL (`libcrypto-3*.dll`) legen beide Skripte neben die `.exe` (`laufzeit.ps1`; aus dem Redist-Ordner von Visual Studio bzw. der beim Bau benutzten OpenSSL-Fassung). Fehlt etwas, bricht `bauen.ps1` ab, `erstbau.ps1` meldet es im Bericht. **Noch nicht auf Windows ausgeführt**; das Paket auf einem Rechner ohne Visual Studio probieren.
-- Zweite Startdatei `Tanzturnier Check-in.exe` (Ziel `checkinstarter`): liegt neben `tanzturnier.exe` und startet es mit `--checkin`. Ohne Qt, Laufzeit fest eingebunden. Beide Skripte kopieren sie in den Programmordner, der Installer legt dafür einen Eintrag im Startmenü an. Übersetzt bisher nur mit MinGW unter Linux; `paket.yml` prüft den Start nach der Installation.
+- Microsoft-Laufzeit (`msvcp140.dll`, `vcruntime140*.dll`) und OpenSSL (`libcrypto-3*.dll`) legen beide Skripte neben die `.exe` (`laufzeit.ps1`; aus dem Redist-Ordner von Visual Studio bzw. der beim Bau benutzten OpenSSL-Fassung). Fehlt etwas, bricht `bauen.ps1` ab, `erstbau.ps1` meldet es im Bericht. `bauen.ps1` läuft in der CI. Offen: das Paket auf einem Rechner ohne Visual Studio probieren.
+- Zweite Startdatei `Tanzturnier Check-in.exe` (Ziel `checkinstarter`): liegt neben `tanzturnier.exe` und startet es mit `--checkin`. Ohne Qt, Laufzeit fest eingebunden. Beide Skripte kopieren sie in den Programmordner, der Installer legt dafür einen Eintrag im Startmenü an. `paket.yml` prüft den Start nach der Installation.
 - Installer: wird bei jedem Windows-Bau erzeugt (`bauen.ps1` neben dem ZIP, `erstbau.ps1` als `build\tanzturnier-<version>-windows-<arch>-Installer.exe`). Dafür muss NSIS installiert sein (`winget install --exact --id NSIS.NSIS`, auch über `abhaengigkeiten.ps1`); fehlt es, bauen beide Skripte nicht.
-- Hochladen (**nicht geprüft**): libcurl mit SSH und TLS über vcpkg, `abhaengigkeiten.ps1` erledigt das (Schritt 4, `vcpkg install curl[ssh,ssl]:<triplet>`, `%VCPKG_ROOT%` oder `C:\vcpkg`). `bauen.ps1`/`erstbau.ps1` finden `<vcpkg>\installed\<triplet>` von selbst (sonst `-CurlRoot`), setzen `TANZTURNIER_UPLOAD=ON` und legen `libcurl*.dll`, `libssh2*.dll`, `libcrypto*`, `libssl*`, `zlib*`, `nghttp2*` neben die `.exe`; der Installer packt den ganzen Ordner. `bauen.ps1` bricht ab, wenn libcurl fehlt; `erstbau.ps1` warnt und baut ohne Hochladen. FTPES prüft gegen den Zertifikatspeicher von Windows (`CURLSSLOPT_NATIVE_CA`). Kennwörter in der Anmeldeinformationsverwaltung („Tanzturnier Hochladen/…“).
+- Hochladen (gebaut in der CI, Übertragung unter Windows nicht geprüft): libcurl mit SSH und TLS über vcpkg, `abhaengigkeiten.ps1` erledigt das (Schritt 4, `vcpkg install curl[ssh,ssl]:<triplet>`, `%VCPKG_ROOT%` oder `C:\vcpkg`). `bauen.ps1`/`erstbau.ps1` finden `<vcpkg>\installed\<triplet>` von selbst (sonst `-CurlRoot`), setzen `TANZTURNIER_UPLOAD=ON` und legen `libcurl*.dll`, `libssh2*.dll`, `libcrypto*`, `libssl*`, `zlib*`, `nghttp2*` neben die `.exe`; der Installer packt den ganzen Ordner. `bauen.ps1` bricht ab, wenn libcurl fehlt; `erstbau.ps1` warnt und baut ohne Hochladen. FTPES prüft gegen den Zertifikatspeicher von Windows (`CURLSSLOPT_NATIVE_CA`). Kennwörter in der Anmeldeinformationsverwaltung („Tanzturnier Hochladen/…“).
 - Fortschritt: `erstbau.ps1` zeigt beim Bauen und Testen eine Zeile mit Balken, fertigen Zielen bzw. Tests, übersetzten Dateien, Laufzeit und aktueller Datei. Der Balken zählt Ziele, nicht Zeit; die volle Ausgabe steht weiter nur im Protokoll.
 - Tests: `erstbau.ps1` baut ohne Angabe nur Programm und Installer. Mit `-MitTests` laufen zusätzlich alle Tests, der Selbsttest und die Messungen; rote Tests verhindern dann das Hochladen. Hochgeladen wird auch ohne Tests (abschalten: `$env:TANZTURNIER_HOCHLADEN = '0'`).
 - Vorkompilierte Köpfe (`cmake/VorkompilierteKoepfe.cmake`): bei MSVC an, sonst aus; schaltbar mit `-DTANZTURNIER_PCH=ON|OFF`. Gelten für `kern`, `server`, `druck`, `wdsf` und das Programm. Quellen mit `windows.h` oder C++/WinRT im Programm sind ausgenommen (`src/app/CMakeLists.txt`); neue dort eintragen.
@@ -225,15 +224,6 @@ Mit beiden Angaben kann jeder im Namen des Inhabers signieren. Sie nie in Chat, 
 - Bauordner getrennt je Architektur: `%LOCALAPPDATA%\tanzturnier-bau` (ARM64), `...\tanzturnier-bau-x64` (x64).
 - Ergebnis: `build\windows-programm-x64\` neben `build\windows-programm-ARM64\`.
 - Grenze: Die Emulation ersetzt keinen Test auf echter x64-Hardware (Leistung, Grafiktreiber, Drucker).
-
-## Stolpersteine für MSVC (durch Durchsicht, nicht durch Bauen)
-
-Siehe Bericht in der Sitzung; Kurzfassung:
-
-- `src/druck/tst_druck.cpp` (Z. 284, 595): `std::find` ohne `#include <algorithm>`.
-- Unter MSVC `/W4` ist mit Warnungen C4267/C4456 zu rechnen an den Stellen, die clang mit `-Wshorten-64-to-32`/`-Wshadow` meldet: `src/druck/zeichnen.cpp` (Z. 207, 395), `src/app/demo.cpp` (Z. 972, 1081, 1083), `src/druck/tst_druck.cpp` (Z. 660). Nur Warnungen.
-- `src/app/ordner.cpp` (Z. 139, 147): `QFile::moveToTrash` – auf Linux ohne Papierkorb-Dienst kann es `false` liefern; die Fehlerbehandlung ist vorhanden.
-- Keine `M_PI`, POSIX-Header, `/opt/homebrew`-Pfade oder festen Schriftnamen im Quelltext gefunden.
 
 ## OMT
 

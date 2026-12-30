@@ -6,7 +6,7 @@ Auftrag: Sind alle Wettbewerbsarten der WDSF in den Rundenabläufen abgebildet, 
 
 ## Umsetzung am 2026-12-29
 
-Der Bericht unten beschreibt den Stand vor der Umsetzung. Mit Revision 10 der Regeldatei gilt:
+**Das Urteil oben und die Befunde unten beschreiben den Stand vor der Umsetzung.** Mit Revision 10 der Regeldatei gilt:
 
 | Befund | Stand |
 |---|---|
@@ -17,7 +17,7 @@ Der Bericht unten beschreibt den Stand vor der Umsetzung. Mit Revision 10 der Re
 | W5 | behoben: Open-WM, Open-KM, Rising Stars |
 | W6 | behoben: Synchro und Choreographic werden zugeordnet; nicht gegen die echte API erprobt |
 | W7 | behoben: Halbfinale in zwei Heats, Heatgröße nach B.3.5 |
-| W8 | behoben: vier Tänze über 60 Paaren; welcher ausfällt, ist ein Vorschlag |
+| W8 | entschieden 2026-12-30: fünf Tänze als Vorgabe, vier nur nach Entscheidung der Chairperson |
 | W9 | behoben: eine Auslosung für alle Tänze ab 97 Paaren, außer bei Meisterschaften und Cups |
 | W10 | Solotänze je Ort hinterlegt; das Duell-Finale ist seit Revision 11 wählbar |
 | Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Disco, Smooth | gebaut, teils mit Annahmen |

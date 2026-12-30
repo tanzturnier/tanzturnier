@@ -11,14 +11,14 @@ Gewählt wird die Eingabe hier je Runde im Schritt **Runde**, Feld **Eingabe**. 
 | Vorrunde | Einzelkreuze nach der Runde (Zettel für Zettel) | ein Wertungsrichter, alle Tänze |
 | Vorrunde | Einzelkreuze nach jedem Tanz | ein Tanz, Wertungsrichter nacheinander, mit Schnelleingabe |
 | Vorrunde | Kreuzsummen je Wertungsrichter nach der Runde | je Wertungsrichter eine Zahl je Paar |
-| Vorrunde | Nur Kreuzsumme je Paar | eine Zahl je Paar für das ganze Gericht |
+| Vorrunde | Kreuzsumme je Paar | eine Zahl je Paar für das ganze Gericht |
 | Endrunde | Plätze nach der Runde (Zettel für Zettel) | ein Wertungsrichter, alle Tänze |
-| Endrunde | Plätze nach jedem Tanz, verdeckt | ein Tanz, Spalte für Spalte (Zettel) |
-| Endrunde | Plätze nach jedem Tanz, offen | ein Tanz, Zeile für Zeile (wie angesagt) |
+| Endrunde | Plätze nach jedem Tanz, verdeckt (Zettel für Zettel) | ein Tanz, Spalte für Spalte (Zettel) |
+| Endrunde | Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt) | ein Tanz, Zeile für Zeile (wie angesagt) |
 
 In der Endrunde führt „nach der Runde“ zum Zettel mit allen Tänzen, weil das Papier so aussieht.
 
-Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5).
+Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Diese Auswahl gibt es nicht bei Formation und JMC, dort gilt das Wertungsschema, und nicht bei TAF. Kreuzsummen gibt es bei WDSF-Turnieren nicht.
 
 ## Tasten
 
@@ -45,10 +45,6 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5).
 - Zwischen den Masken für Einzelkreuze und zwischen denen für Plätze: Eingaben bleiben erhalten.
 - Von Kreuzsummen je Wertungsrichter zu Kreuzsummen je Paar: Die Summen bleiben, die Aufteilung entfällt.
 - Alle anderen Wechsel verwerfen die Kreuze der Runde, nach Rückfrage.
-
-## Nicht enthalten
-
-Halbkreuze und Mannschaftswertung, geteilte und addierte Vorrunden, A-/B-Finale, Finale mit Kür und Double Final. Sie betreffen die Turnierart, nicht die Eingabe.
 
 ## Quelltext
 

@@ -30,21 +30,28 @@ int indexVon(const Runde &r, int startnummer)
     return it == r.startnummern.end() ? -1 : static_cast<int>(it - r.startnummern.begin());
 }
 
-// HB 1.4: Beim Aufrücken wird das Skating ohne das disqualifizierte Paar
-// neu ausgewertet. Die gespeicherten Wertungen sind Platznummern je
+// Wer in dieser Runde steht, aber nie auf der Fläche war (nieGestartet).
+std::set<int> nieGestarteteDerRunde(const Turnier &t, const Runde &r)
+{
+    std::set<int> l;
+    for (const Rundenausfall &a : r.ausfaelle)
+        if (a.abTanz <= 0 && indexVon(r, a.startnummer) >= 0 && nieGestartet(t, a.startnummer))
+            l.insert(a.startnummer);
+    return l;
+}
+
+// Die Skatingrunde ohne einige Paare. Die gespeicherten Wertungen sind Platznummern je
 // Wertungsrichter; nach dem Entfernen werden die dahinter liegenden Plätze je
 // Tanz und Wertungsrichter komprimiert.
-Rundenteilnahme endrundeOhneDisqualifizierte(const Turnier &t, const Runde &r,
-                                             const std::vector<int> &dq)
+Runde ohneStarter(const Runde &r, const std::set<int> &entfernt)
 {
-    Rundenteilnahme x;
-    x.endrunde = true;
-    std::set<int> entfernt(dq.begin(), dq.end());
+    Runde neu = r;
+    neu.startnummern.clear();
     std::vector<std::size_t> behalten;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i)
         if (!entfernt.count(r.startnummern[i])) {
             behalten.push_back(i);
-            x.startnummern.push_back(r.startnummern[i]);
+            neu.startnummern.push_back(r.startnummern[i]);
         }
 
     std::vector<TanzWertungen> wertungen;
@@ -59,7 +66,7 @@ Rundenteilnahme endrundeOhneDisqualifizierte(const Turnier &t, const Runde &r,
                     if (!entfernt.count(r.startnummern[j]) || j >= r.wertungen[d].size()
                         || w >= r.wertungen[d][j].size())
                         continue;
-                    if (r.wertungen[d][j][w] < original)
+                    if (r.wertungen[d][j][w] > 0 && r.wertungen[d][j][w] < original)
                         ++hinter;
                 }
                 if (original > 0)
@@ -70,13 +77,22 @@ Rundenteilnahme endrundeOhneDisqualifizierte(const Turnier &t, const Runde &r,
         wertungen.push_back(std::move(tanz));
     }
 
-    Runde neu = r;
-    neu.startnummern = x.startnummern;
     neu.wertungen = std::move(wertungen);
-    neu.ausfaelle.clear();
+    std::erase_if(neu.ausfaelle, [&](const Rundenausfall &a) { return entfernt.count(a.startnummer) > 0; });
+    return neu;
+}
+
+// HB 1.4: Beim Aufrücken wird das Skating ohne das disqualifizierte Paar neu ausgewertet.
+Rundenteilnahme endrundeOhneDisqualifizierte(const Turnier &t, const Runde &r,
+                                             const std::vector<int> &dq)
+{
+    Rundenteilnahme x;
+    x.endrunde = true;
+    std::set<int> entfernt = nieGestarteteDerRunde(t, r);
+    entfernt.insert(dq.begin(), dq.end());
+    const Runde neu = ohneStarter(r, entfernt);
+    x.startnummern = neu.startnummern;
     const Endrundenauswertung e = werteEndrundeImTurnier(t, neu);
-    x.endplaetze.reserve(e.ergebnis.plaetze.size());
-    x.endplaetze.clear();
     for (const Endplatz &p : e.ergebnis.plaetze)
         x.endplaetze.push_back(p.platz);
     // Die DQ-Paare bleiben in der Runde, damit setzeGesamtergebnis sie als
@@ -168,6 +184,26 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
                 }
                 e.ergebnis.tanzplaetze[d][i] = besser + (gleich + 1) / 2.0;
             }
+        return e;
+    }
+    // Wer nie auf der Fläche stand, gehört nicht zum Feld: gewertet wird ohne ihn, seine Zeile bleibt leer (Platz 0).
+    if (const std::set<int> nie = nieGestarteteDerRunde(t, r); !nie.empty()) {
+        e = werteEndrundeImTurnier(t, ohneStarter(r, nie));
+        const std::vector<int> leer(effektiveWertungsrichter(t, r).size(), 0);
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+            if (!nie.count(r.startnummern[i]))
+                continue;
+            const auto setzeEin = [i](auto &l, const auto &x) {
+                if (i <= l.size())
+                    l.insert(l.begin() + static_cast<std::ptrdiff_t>(i), x);
+            };
+            for (TanzWertungen &tanz : e.wertungen)
+                setzeEin(tanz, leer);
+            for (auto &tanz : e.ergebnis.tanzplaetze)
+                setzeEin(tanz, 0.0);
+            if (e.auswertbar)
+                setzeEin(e.ergebnis.plaetze, Endplatz{});
+        }
         return e;
     }
     e.wertungen = r.wertungen;
@@ -555,9 +591,11 @@ std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r,
 {
     const std::vector<int> dqListe = disqualifizierte(t);
     const std::set<int> dq(dqListe.begin(), dqListe.end());
-    std::vector<std::size_t> folge(r.startnummern.size());
-    for (std::size_t i = 0; i < folge.size(); ++i)
-        folge[i] = i;
+    const std::set<int> nie = nieGestarteteDerRunde(t, r);
+    std::vector<std::size_t> folge;
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+        if (!nie.count(r.startnummern[i]))
+            folge.push_back(i);
     auto platz = [&](std::size_t i) { return i < plaetze.size() ? plaetze[i].platz : 1e9; };
     std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) {
         const bool da = dq.count(r.startnummern[a]) > 0, db = dq.count(r.startnummern[b]) > 0;
@@ -695,15 +733,12 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
         const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : feinrangDerRunde(t, r);
-        if (!x.endrunde)
-            x.startnummern.clear();
+        x.startnummern.clear();
         for (std::size_t i = 0; i < e.starter.size(); ++i) {
             const Rundenergebniszeile &z = e.starter[i];
-            if (!x.endrunde) {
-                if (nieGestartet(t, r.startnummern[i]))
-                    continue;
-                x.startnummern.push_back(r.startnummern[i]);
-            }
+            if (nieGestartet(t, r.startnummern[i]))
+                continue;
+            x.startnummern.push_back(r.startnummern[i]);
             if (x.endrunde)
                 x.endplaetze.push_back(z.endplatz);
             else if (!redance.empty()) {
@@ -941,12 +976,12 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
         if (istPlatzierungsrunde(r))
             continue; // Schnitt und Stichrunde nur nach Auswahlrunden
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
         if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
         if (an.basis.stichrundePflicht
             && std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))

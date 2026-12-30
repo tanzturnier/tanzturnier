@@ -431,6 +431,30 @@ private slots:
         QCOMPARE(typ(4), 1);
     }
 
+    // Fläche nie betreten, also nicht angetreten: Status 2, kein Platz, keine Zeile in den Tabellen.
+    void direkteEndrundeOhneAngetretene()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier &t = v.turniere.at(0);
+        t.runden = {t.runden.back()};
+        std::erase_if(t.meldungen, [](const Meldung &m) { return m.startnummer > 6; });
+        for (auto &tanz : t.runden[0].wertungen) // Nr. 6 fehlt: fünf Plätze
+            for (std::size_t i = 0; i < 6; ++i)
+                for (int &w : tanz[i])
+                    w = i == 5 ? 0 : static_cast<int>(i) + 1;
+        t.runden[0].ausfaelle = {{6, 0, Ausfallart::NichtAngetreten, true, "Verletzung beim Einsprechen"}};
+        esv::Optionen o;
+        o.endergebnis = true;
+        const QJsonObject doc = esv::erzeugeErgebnis(v, 0, o).dokument.object();
+        const QJsonObject s6 = starterMitNr(doc, 6);
+        QCOMPARE(s6.value("status").toInt(), 2);
+        QVERIFY(s6.value("ergebnis").isNull());
+        QCOMPARE(starterMitNr(doc, 5).value("ergebnis").toObject().value("platzGesamtVon").toInt(), 5);
+        QCOMPARE(doc.value("endrundentabellen").toArray().size(), 1);
+        for (const QJsonValue &tanz : doc.value("endrundentabellen").toArray()[0].toArray())
+            QCOMPARE(tanz.toArray().size(), 5);
+    }
+
     void inhaltDesErgebnisses()
     {
         esv::Optionen o;

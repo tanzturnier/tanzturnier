@@ -262,7 +262,9 @@ QHash<QString, QString> urkundenWerte(const Veranstaltung &v, int turnierIndex, 
     for (const auto &z : g.zeilen)
         if (z.startnummer == startnummer)
             platz = &z.platz;
-    urkundenPaarwerte(w, starterMitNummer(v, t, startnummer), startnummer, platz, person);
+    const Starter *st = starterMitNummer(v, t, startnummer);
+    urkundenPaarwerte(w, st, startnummer, platz, person);
+    w[QStringLiteral("verein")] = vereinOderNation(t, st);
     return w;
 }
 
@@ -654,6 +656,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         if (layout) {
             QHash<QString, QString> w = grundwerte;
             urkundenPaarwerte(w, st, z.startnummer, &z.platz, 0);
+            w[QStringLiteral("verein")] = vereinOderNation(t, st);
             const FreieSeite seite = layoutSeite(*layout, v.layoutBilder, w, a.sprache);
             for (int i = 0; i < stueck; ++i)
                 d.freieSeiten << seite;
@@ -661,7 +664,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         }
         {
             const QString name = st ? q(anzeigename(*st)) : tx("Nr. %1").arg(z.startnummer); // ohne Kennzeichen
-            const QString verein = st ? q(st->verein.name) : QString();
+            const QString verein = vereinOderNation(t, st);
             const QString platzZeile = englisch() ? tx("Platz %1").arg(platzAusgabe(platzText(z.platz)))
                                                   : q(platzText(z.platz)) + QStringLiteral(" Platz");
             FreieSeite s;

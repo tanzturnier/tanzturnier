@@ -225,6 +225,75 @@ private slots:
         QVERIFY2(legeFolgerundeNachAjsAn(c, 0, 6, Rundenart::Endrunde, wdsf(), &f), f.c_str());
     }
 
+    // Zu viele Teams für „mindestens die Hälfte“ und das Finale mit der Höchstzahl: In jeder Runde wählt die Chairperson
+    // mit Begründung, das Programm nie still (Entscheidung 30.12.2026).
+    void teamfeldZuGross_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<int>("teams");
+        QTest::addColumn<std::vector<int>>("weniger");
+        QTest::addColumn<std::vector<int>>("mehr");
+        QTest::newRow("Synchro, 49") << "Synchro Small Team" << 49 << std::vector{12, 6} << std::vector{25, 13};
+        QTest::newRow("Choreographic, 65") << "Choreographic Small Team" << 65 << std::vector{16, 8} << std::vector{33, 17};
+    }
+    void teamfeldZuGross()
+    {
+        QFETCH(QString, art);
+        QFETCH(int, teams);
+        QFETCH(std::vector<int>, weniger);
+        QFETCH(std::vector<int>, mehr);
+        Turnier t = turnier(art.toStdString(), teams, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        for (int ri = 0; ri < 2; ++ri) {
+            const auto i = static_cast<std::size_t>(ri);
+            // Fallend ohne Gleichstand: Von Team zu Team gibt ein Wertungsrichter mehr einen Schritt weniger.
+            Runde &r = t.runden[i];
+            r.ajs.toleranz = 100;
+            for (int k = 0; k < static_cast<int>(r.startnummern.size()); ++k)
+                for (int w = 0; w < 10; ++w) {
+                    const int wert = 950 - 25 * (k / 10 + (w < k % 10));
+                    setzeAjsWertung(r.ajs, 0, r.startnummern[static_cast<std::size_t>(k)], t.wertungsrichterIds[static_cast<std::size_t>(w)], wert, wert);
+                }
+            QVERIFY(werteAjsRunde(t, r).auswertbar);
+            const Punkteschnittabwaegung x = punkteschnittWahl(t, ri, ajsTestziel(t, ri, wdsf()), wdsf()).abwaegung;
+            QCOMPARE(x.zuWenige, weniger[i]);
+            QCOMPARE(x.zuViele, mehr[i]);
+            const Rundenart ziel = ri == 0 ? Rundenart::Zwischenrunde : Rundenart::Endrunde;
+            for (int k = 2; k <= mehr[i] + 1; ++k) {
+                Turnier u = t;
+                QVERIFY(!legeFolgerundeNachAjsAn(u, ri, k, ziel, wdsf(), &f)); // ohne Begründung keine Zahl
+                u.runden[i].schnittBegruendung = "Zeitplan (entschieden von Test)";
+                QCOMPARE(legeFolgerundeNachAjsAn(u, ri, k, ziel, wdsf(), &f), k == weniger[i] || k == mehr[i]);
+            }
+            t.runden[i].schnittBegruendung = "Zeitplan (entschieden von Test)";
+            QVERIFY2(legeFolgerundeNachAjsAn(t, ri, mehr[i], ziel, wdsf(), &f), f.c_str());
+            QCOMPARE(t.runden[i].schnittBegruendung, std::string("Zeitplan (entschieden von Test)"));
+        }
+        QCOMPARE(t.runden.back().phase, std::string("endrunde"));
+    }
+
+    // Dasselbe mit Kreuzen: beide Seiten stehen zur Wahl, jede nur mit Begründung.
+    void teamfeldZuGrossMitKreuzen()
+    {
+        Turnier t = turnier("Synchro Small Team", 25, 9, "WDSF Open Skating");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        Runde &r = t.runden[0];
+        QVERIFY(!istAjsRunde(r));
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.kreuzsummen.clear();
+        for (int k = 0; k < 25; ++k)
+            r.kreuzsummen.push_back(k < 9 ? 9 : k < 12 ? 8 : k < 13 ? 7 : k < 20 ? 3 : 0);
+        const Schnittanalyse a = schnittanalyse(t, 0, wdsf());
+        QCOMPARE(a.vorschlag, -1);
+        for (int k : {12, 13}) {
+            QVERIFY(schnittoption(a, k) >= 0);
+            QCOMPARE(a.optionen[static_cast<std::size_t>(schnittoption(a, k))].zulaessigkeit, Zulaessigkeit::Turnierleitung);
+        }
+        QCOMPARE(a.optionen[static_cast<std::size_t>(schnittoption(a, 9))].zulaessigkeit, Zulaessigkeit::Unzulaessig);
+    }
+
     // Mit Genehmigung Kreuze und Plätze statt absoluter Wertung (Synchro 14.2, Q 14.1): eigene Turnierform.
     void teamsMitSkating()
     {
@@ -706,13 +775,13 @@ private slots:
         QCOMPARE(minuten("Caribbean Dances", 8, "WDSF World Cup"), (I{30}));
     }
 
-    // W8: ab 61 Paaren vier Tänze, der ausgelassene wechselt, ab der 48er-Runde alle fünf (E.8.1.1).
+    // W8: Vorgabe sind in jeder Runde alle fünf Tänze (Entscheidung des Nutzers 2026-12-30). Vier legt die Chairperson
+    // fest, der Tanz wechselt je Runde (E.8.1.1); der Zeitplan rechnet dann für diese Runde mit vier.
     void vierTaenze()
     {
         std::string f;
         Turnier t = turnier("Einzel", 193, 9, "WDSF Open");
         QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
-        QCOMPARE(t.runden[0].taenze, (L{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
         const auto weiter = [&](int ri) {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             const int n = r.zuQualifizieren;
@@ -722,38 +791,36 @@ private slots:
             r.erfassteZettel = t.wertungsrichterIds;
             return legeNaechsteRundeAn(t, ri, n, Rundenart::Zwischenrunde, wdsf(), &f);
         };
-        QVERIFY2(weiter(0), f.c_str());
-        QCOMPARE(t.runden[1].taenze, (L{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}));
-        QCOMPARE(t.runden[1].wertungen.size(), std::size_t(4));
-        QVERIFY2(weiter(1), f.c_str());
-        QCOMPARE(t.runden[2].taenze, (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
-        QVERIFY2(weiter(2), f.c_str());
-        QCOMPARE(t.runden[3].startnummern.size(), std::size_t(48));
-        QVERIFY(t.runden[3].taenze.empty());
-        // Gleichstand auf Platz 48: 49 Paare, aber weiter die 48er-Runde mit allen fünf Tänzen (E.8.1.1, E.8.1.2).
-        Turnier gl = turnier("Einzel", 70, 9, "WDSF Open");
-        QVERIFY2(legeErsteRundeAn(gl, true, wdsf(), &f), f.c_str());
-        QCOMPARE(gl.runden[0].zuQualifizieren, 48);
-        for (auto &tanz : gl.runden[0].wertungen) {
-            for (std::size_t i = 0; i < 47; ++i)
-                std::fill(tanz[i].begin(), tanz[i].end(), 1);
-            for (std::size_t w = 0; w < 9; ++w)
-                tanz[47 + (w + std::size_t(&tanz - gl.runden[0].wertungen.data())) % 2][w] = 1;
+        for (const char *tanz : {"Jive", "Paso Doble", "Rumba"}) {
+            const int ri = static_cast<int>(t.runden.size()) - 1;
+            QVERIFY(t.runden[static_cast<std::size_t>(ri)].taenze.empty());
+            QCOMPARE(t.runden[static_cast<std::size_t>(ri)].wertungen.size(), std::size_t(5));
+            QCOMPARE(faelligerTanz(t, ri, wdsf()), std::string(tanz));
+            QVERIFY(tanzWeglassenHinweise(t, ri, tanz, wdsf()).empty()); // vier sind hier regelgerecht
+            QCOMPARE(lasseTanzWeg(t, ri, tanz, "Kim"), std::string());
+            QCOMPARE(t.runden[static_cast<std::size_t>(ri)].wertungen.size(), std::size_t(4));
+            QVERIFY2(weiter(ri), f.c_str());
         }
-        gl.runden[0].erfassteZettel = gl.wertungsrichterIds;
-        QVERIFY2(legeNaechsteRundeAn(gl, 0, 49, Rundenart::Zwischenrunde, wdsf(), &f), f.c_str());
-        QCOMPARE(gl.runden[1].startnummern.size(), std::size_t(49));
-        QVERIFY(gl.runden[1].taenze.empty());
-        // Der Zeitplan rechnet mit denselben Tänzen.
+        QCOMPARE(t.runden[3].startnummern.size(), std::size_t(48));
+        QVERIFY(t.runden[3].taenze.empty() && faelligerTanz(t, 3, wdsf()).empty());
+        // Zeitplan: ohne Entscheidung fünf, mit ihr vier, die übrigen Runden weiter fünf.
         Veranstaltung v;
         v.datumVon = "2027-05-01";
         v.turniere.push_back(turnier("Einzel", 70, 9, "WDSF Open"));
-        const auto p = planrunden(v, v.turniere[0]);
-        QCOMPARE(p.at(0).taenze.size(), std::size_t(4));
-        QCOMPARE(p.at(1).taenze.size(), std::size_t(5));
-        // Darunter und bei zehn Tänzen bleibt es bei allen.
+        for (const Planrunde &p : planrunden(v, v.turniere[0]))
+            QCOMPARE(p.taenze.size(), std::size_t(5));
+        QVERIFY(legeErsteRundeAn(v.turniere[0], true, wdsf(), &f));
+        QCOMPARE(planrunden(v, v.turniere[0]).at(0).taenze.size(), std::size_t(5));
+        QVERIFY(lasseTanzWeg(v.turniere[0], 0, "Jive", "Kim").empty());
+        QCOMPARE(planrunden(v, v.turniere[0]).at(0).taenze.size(), std::size_t(4));
+        QCOMPARE(planrunden(v, v.turniere[0]).at(1).taenze.size(), std::size_t(5));
+        // Bis 60 Paare und beim DTV ist kein Tanz an der Reihe.
         Turnier k = turnier("Einzel", 60, 9, "WDSF Open");
-        QVERIFY(legeErsteRundeAn(k, true, wdsf(), &f) && k.runden[0].taenze.empty());
+        QVERIFY(legeErsteRundeAn(k, true, wdsf(), &f) && k.runden[0].taenze.empty() && faelligerTanz(k, 0, wdsf()).empty());
+        QCOMPARE(tanzWeglassenHinweise(k, 0, "Jive", wdsf()).size(), std::size_t(1));
+        Turnier dtv = turnier("Einzel", 70, 5, "OT", "Hauptgruppe");
+        dtv.zulassung.clear();
+        QVERIFY(legeErsteRundeAn(dtv, true, tso("2027"), &f) && dtv.runden[0].taenze.empty() && faelligerTanz(dtv, 0, tso("2027")).empty());
         // Änderbar: anderer Tanz oder alle fünf, aber nicht nur drei.
         Turnier c = turnier("Einzel", 70, 9, "WDSF Open");
         QVERIFY(legeErsteRundeAn(c, true, wdsf(), &f));
@@ -764,16 +831,9 @@ private slots:
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Rumba", "Paso Doble", "Jive"}).empty());
         loseRunde(c, c.runden[0], Losart::JeTanz, 7, 3, "");
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}).empty() && !hatAuslosung(c.runden[0]));
-        // Hat die Chairperson den Tanz gestrichen, der als Nächster dran wäre, schlägt das Programm den nächsten vor.
-        Turnier g = turnier("Einzel", 193, 9, "WDSF Open");
-        QVERIFY(legeErsteRundeAn(g, true, wdsf(), &f) && lasseTanzWeg(g, 0, "Paso Doble", "Kim").empty());
-        QCOMPARE(wdsfTaenzeDerRunde(g, 1, 193, 130, wdsf()), (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
-        Turnier dtv = turnier("Einzel", 70, 5, "OT", "Hauptgruppe");
-        dtv.zulassung.clear();
-        QVERIFY(legeErsteRundeAn(dtv, true, tso("2027"), &f) && dtv.runden[0].taenze.empty());
     }
 
-    // W9: vor der 96er-Runde eine Auslosung für alle Tänze, außer bei Meisterschaften und Cups (E.8.1.5).
+    // W9: vor der 96er-Runde eine Auslosung für alle Tänze, außer bei Meisterschaften, Cups (E.8.1.5) und Grand Slams (C.2.8.2).
     void losartGrosserFelder()
     {
         std::string f;
@@ -783,9 +843,17 @@ private slots:
             return legeErsteRundeAn(t, true, wdsf(), &f) ? int(losartDerRunde(t, t.runden[0], wdsf())) : -1;
         };
         QCOMPARE(art("WDSF Open", 97), int(Losart::AlleTaenzeGleich));
+        // Gleichstand auf Platz 96: 97 Paare, aber weiter die 96er-Runde.
+        Turnier gl = turnier("Einzel", 150, 9, "WDSF Open");
+        QVERIFY2(legeErsteRundeAn(gl, true, wdsf(), &f), f.c_str());
+        gl.runden[0].zuQualifizieren = 96;
+        gl.runden.push_back(gl.runden[0]);
+        gl.runden[1].startnummern.resize(97);
+        QCOMPARE(int(losartDerRunde(gl, gl.runden[1], wdsf())), int(Losart::JeTanz));
+        QCOMPARE(int(losartDerRunde(gl, gl.runden[0], wdsf())), int(Losart::AlleTaenzeGleich));
         QCOMPARE(art("WDSF Open", 96), int(Losart::JeTanz));
         QCOMPARE(art("WDSF WM", 130), int(Losart::JeTanz));
-        QCOMPARE(art("WDSF Grand Slam", 130), int(Losart::AlleTaenzeGleich));
+        QCOMPARE(art("WDSF Grand Slam", 130), int(Losart::JeTanz)); // Rules C.2.8.2
         QCOMPARE(art("WDSF Open", 130, true), int(Losart::JeTanz)); // ausdrücklich so gewählt
         Veranstaltung v, w;
         v.turniere.push_back(turnier("Einzel", 2, 5, "WDSF Open"));

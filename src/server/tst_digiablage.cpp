@@ -337,6 +337,30 @@ private slots:
         QVERIFY(arten(d).contains("ablage_geladen"));
     }
 
+    // Während der Runde geöffnet: ein Vermerk mit Grund und Person für den Turnierbericht, keiner je Wert.
+    void oeffnungWaehrendDerRundeImBericht()
+    {
+        Veranstaltung v = erfunden();
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        const QString f = d.gibFrei(7, 0);
+        const QString s = sitzungVon(d, 1, "Tablet-1");
+        QCOMPARE(d.sendeAb(s, f, {{"werte", werte({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 1}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        const auto &l = v.turniere[0].ablauf.vermerke;
+        QVERIFY(l.empty());
+        QVERIFY(d.entsperreBogen(7, 0, 1, "Nr. 13 verwechselt", "Tina Leitung"));
+        nimmBogenHeraus(v, 7, 0, 1, -1, "2026-12-25T09:55:00", "Nr. 13 verwechselt", "Tina Leitung");
+        QCOMPARE(l.size(), std::size_t(1));
+        QCOMPARE(l[0].art, std::string("Wertungsgericht"));
+        for (const char *x : {"zur Korrektur geöffnet", "Nr. 13 verwechselt", "Tina Leitung"})
+            QVERIFY2(l[0].text.find(x) != std::string::npos, l[0].text.c_str());
+        QVERIFY(l[0].text.find("Rundenende") == std::string::npos);
+        QCOMPARE(d.sendeAb(s, f, {{"werte", werte({{1, 1, 0, 1, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 2}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        QCOMPARE(l.size(), std::size_t(1));
+    }
+
     // Nach dem Rundenende geöffnet und neu abgesendet: Grund und jeder geänderte Wert stehen im Turnierbericht.
     void korrekturNachRundenendeImBericht()
     {

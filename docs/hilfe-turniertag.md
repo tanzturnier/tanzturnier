@@ -40,7 +40,7 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 ## Check-in
 
-Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie mit „Paar nachmelden …“ auf.
+Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“.
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
@@ -52,7 +52,13 @@ Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier 
 
 Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
 
-Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Danach steht „Gespeichert:“ mit dem Namen unter dem Suchfeld. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
+Fragt Windows beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf, lassen Sie es zu. Sonst finden Check-in-Rechner, Tablets und Anzeigen den Hauptrechner nicht. Der Installer gibt das Programm für private Netze schon frei. Stuft Windows das Netz in der Halle als öffentlich ein, fragt es trotzdem.
+
+Einchecken, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt (abgemeldet)“.
+
+„Nachmelden“ im Fenster des Paares geht nur für Paare, die in der Veranstaltung schon erfasst sind, zum Beispiel für ein zweites Turnier. Findet die Suche jemanden nicht, startet jemand mit einem anderen Partner oder stimmen Name oder Verein nicht, schicken Sie das Paar zur Turnierleitung. Neue Paare nimmt sie im Turnierfenster mit „Paar nachmelden …“ auf, danach finden Sie das Paar auch am Check-in-Rechner. Steht bei einem Paar „gesperrt“, schicken Sie es ebenfalls zur Turnierleitung und geben keine Startnummer aus.
+
+Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Danach steht „Gespeichert:“ mit dem Namen unter dem Suchfeld. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
 
 Steht oben „Keine Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
 
@@ -70,7 +76,7 @@ Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am
 
 ## Ein Paar kommt zu spät
 
-Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.
+Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie im Turnierfenster „Paar nachmelden …“.
 
 Ist die erste Runde schon ausgelost, aber noch nicht gestartet, vermerken oder melden Sie das Paar genauso beim Check-in. Dort steht dann, dass es in keiner Gruppe ist, und im Ablauf des Turniers erscheint dieselbe Warnung mit der Startnummer. Klicken Sie neben der Warnung auf „In die Runde aufnehmen …“. Das Paar tanzt dann in jedem Tanz in der letzten Gruppe mit, alle anderen Paare behalten ihre Gruppen. Wird die letzte Gruppe damit größer, als für die Fläche vorgesehen ist, sagt das Programm es vorher und lässt es zu. Startlisten, Auslosungen und Wertungsrichterzettel drucken Sie danach neu und tauschen sie aus.
 
@@ -112,7 +118,7 @@ Vorsicht: Nach dem Übernehmen dürfen die Teams in diesem Turnier nur noch zwis
 
 ## Einen Tanz weglassen (WDSF)
 
-Bei WDSF-Turnieren mit mehr als 60 Paaren werden bis vor der 48er-Runde nur vier der fünf Tänze getanzt. Welcher wegfällt, entscheidet die Chairperson; das Programm trägt einen Vorschlag ein. Klicken Sie beim Festlegen der Runde auf „Ohne … (Vorschlag), entscheiden …“, wählen Sie den Tanz oder alle fünf und prüfen Sie, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. In der nächsten Runde fällt ein anderer Tanz weg, ab der 48er-Runde sind es wieder alle fünf.
+Vorgesehen sind immer alle fünf Tänze. Bei WDSF-Turnieren mit mehr als 60 Paaren kann die Chairperson bis vor der 48er-Runde einen Tanz weglassen. Klicken Sie dann beim Festlegen der Runde auf „Tanz weglassen …“, wählen Sie den Tanz und tragen Sie ein, wer entschieden hat. Danach steht der Tanz auf keinem Zettel und auf keinem Digi, und der Turnierbericht nennt ihn mit dem Namen. In der nächsten Runde fällt ein anderer Tanz weg, ab der 48er-Runde sind es wieder alle fünf.
 
 Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, die je Tanz gelost sind, neu gelost werden, und gedruckte Zettel gelten nicht mehr. Sobald etwas gewertet ist, geht es nicht mehr. Ein Hinweis im Fenster sperrt nicht: Er erscheint, wenn die Wahl von der Regel der WDSF abweicht, etwa weil derselbe Tanz schon in der Runde davor fehlte.
 
@@ -160,17 +166,9 @@ War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertu
 
 Welche Einträge das Menü sonst zeigt, hängt vom Schritt ab. Fehlt einer, sind Sie im falschen Schritt.
 
-## Ein Paar soll sofort nirgends mehr zu sehen sein
+## Ein Paar ist vorläufig gesperrt
 
-Wird ein Paar bedroht oder muss es aus einem anderen Grund sofort aus der Öffentlichkeit, wählen Sie „Sonderfall …“, „Vorläufig sperren …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Die Sperre gilt für alle Turniere der Veranstaltung. Das Paar verschwindet von den Webseiten, vom Saalmonitor, aus den Ergebnisdaten, dem TV-Export und der Videoausgabe, mit Name und Startnummer. Zu Runden, die noch nicht begonnen haben, tritt es nicht an. Läuft gerade eine Runde mit dem Paar, bleibt es dort im Feld.
-
-Gelöscht wird dabei nichts. Kommt die Entwarnung, wählen Sie „Sperre aufheben …“. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da und steht in der nächsten Runde an derselben Stelle der Auslosung. Nur wenn diese Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen.
-
-Die Plätze der übrigen Paare bleiben, wie sie sind. Wer die Liste genau liest, sieht deshalb eine Lücke, wo das gesperrte Paar steht. Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in allen Ausdrucken steht das Paar weiterhin: Hängen Sie ausgehängte Listen ab. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu; das Programm erinnert daran. Im Turnierbericht steht nur, dass die Startnummer auf Entscheidung der Turnierleitung nicht angetreten ist. Einen Grund fragt das Programm nicht ab.
-
-Tanzt eine der Personen noch mit jemand anderem oder in einer Formation, nennt das Programm diese Einträge. Sperren Sie sie einzeln. Im Netz geht das Sperren nur am Hauptrechner.
-
-„Aus dem Turnier nehmen“ in der Startliste ist dafür der falsche Weg, denn damit sind die Wertungen des Paars gelöscht. Haben Sie es doch getan, finden Sie unter „Sicherungen …“ den Stand „vor Herausnehmen eines Paares“. Ihn legt das Programm von selbst an, sobald das Paar schon in einer Runde steht. Das Wiederherstellen setzt allerdings die ganze Veranstaltung auf diesen Zeitpunkt zurück.
+Ein gesperrtes Paar ist mit dem Zusatz „gesperrt“ gekennzeichnet. Es fehlt in allen öffentlichen Ausgaben und tritt zu neuen Runden nicht an. Gelöscht ist nichts. Zum Aufheben wählen Sie „Sonderfall …“, „Sperre aufheben …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da. Nur wenn die nächste Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu. In den Ausdrucken steht das Paar weiterhin; die Druckvorschau warnt dann: Diese Liste nicht aushängen. Auch die Ergebnismeldung an den Verband enthält es.
 
 ## Digis: PINs freigeben und Probleme lösen
 

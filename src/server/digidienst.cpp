@@ -360,9 +360,13 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
     const int j = spalte(effektiveWertungsrichter(*t, r), wertungsrichterId);
     if (j < 0)
         return;
-    if (!r.beendet.empty()) { // nach dem Rundenende ist es eine Korrektur: sie steht mit Grund im Turnierbericht
-        const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
-        const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+    // Jede Öffnung steht mit Grund im Turnierbericht; die geänderten Werte erst nach dem Rundenende (vermerkeKorrektur).
+    const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
+    const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+    if (r.beendet.empty()) {
+        vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4",
+                                                   rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
+    } else {
         vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 nach dem Rundenende zur Korrektur geöffnet (%3). Begründung: %4",
                                                    rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
         unterlagenVeraltet(*t);
@@ -2823,9 +2827,20 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         if (anfrage.contains("gebiete"))
             for (const QString &s : punktBefunde(*f, punktgebiete, punkte, werte[0]))
                 meldungen.append(s);
+        // Wer schon nicht angetreten ist, kann kein Kreuz bekommen haben: verrutscht oder verzählt. Fällt ein Paar erst später
+        // aus, bleibt der Zettel, wie er abgegeben ist.
+        bool nichtDa = false;
+        if (const Runde *kr = istEndrunde(*f) ? nullptr : runde(*f))
+            for (const Rundenausfall &a : kr->ausfaelle)
+                if (const int s = spalte(f->startnummern, a.startnummer); a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && s >= 0)
+                    if (const auto k = std::count_if(werte.begin(), werte.end(), [s](const std::vector<int> &z) { return z[static_cast<std::size_t>(s)] == 1; }); k > 0) {
+                        meldungen.append(QSATZ("Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht.").arg(a.startnummer).arg(k));
+                        nichtDa = true;
+                    }
         if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {
             Antwort a = fehlerAntwort(409, "warnung", kreuzzahl && istEndrunde(*f) ? QSATZ("Mehrere Paare auf dem letzten Platz.")
                                                       : kreuzzahl ? QSATZ("Kreuzzahl weicht von der Vorgabe ab.")
+                                                      : nichtDa ? QSATZ("Kreuz für ein Paar, das nicht tanzt.")
                                                                 : QSATZ("Die Wertung passt nicht zu den Punkten."));
             a.inhalt["warnungen"] = meldungen;
             return a;
@@ -2913,7 +2928,10 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         emit entwurfGeaendert(b.turnierId, b.rundenIndex, wrId, b.tanz);
         if (fertig != fertigVorher)
             emit statusGeaendert();
-        return {200, QJsonObject{{"revision", b.revision}, {"fertig", fertig}}};
+        QJsonObject o{{"revision", b.revision}, {"fertig", fertig}};
+        if (!beide.isEmpty())
+            o["meldungen"] = beide; // warum der bestätigte Tanz wieder offen ist
+        return {200, o};
     }
     b.abgesendet = true;
     b.warnungBestaetigt = warnung;

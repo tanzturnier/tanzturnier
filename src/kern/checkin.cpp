@@ -1,4 +1,5 @@
 #include "kern/checkin.h"
+#include "kern/aufstellung.h"
 #include "kern/satz.h"
 
 #include "kern/kombiniert.h"
@@ -10,6 +11,8 @@
 #include <cctype>
 #include <cstdint>
 #include <set>
+#include <sstream>
+#include <string_view>
 #include <tuple>
 
 namespace tz {
@@ -42,6 +45,49 @@ std::string ohneLeer(const std::string &s)
         if (c != '*' && !std::isspace(static_cast<unsigned char>(c)))
             r += c;
     return r;
+}
+
+// Wörter für den Vergleich, wie am Terminal (server/checkinterminal.cpp): klein, ohne Akzente; „Müller“, „Mueller“ und
+// „Muller“ gleich. Platzhalter und Satzzeichen trennen.
+std::vector<std::string> suchwoerter(std::string text)
+{
+    for (const char *apostroph : {"'", "’", "`"}) // „OBrien“ findet „O'Brien“
+        for (std::size_t p = 0; (p = text.find(apostroph, p)) != std::string::npos;)
+            text.erase(p, std::string_view(apostroph).size());
+    for (char &c : text)
+        if (static_cast<unsigned char>(c) < 0x80 && !std::isalnum(static_cast<unsigned char>(c)))
+            c = ' ';
+    text = din5007(text);
+    for (const char *umlaut : {"ae", "oe", "ue"})
+        for (std::size_t p = text.find(umlaut); p != std::string::npos; p = text.find(umlaut, p + 1))
+            text.erase(p + 1, 1);
+    std::vector<std::string> r;
+    std::istringstream strom(text);
+    for (std::string w; strom >> w;)
+        r.push_back(w);
+    return r;
+}
+
+// Jedes eingegebene Wort muss vorkommen: im Nach- oder Teamnamen oder im Verein an beliebiger Stelle, im Vornamen am Anfang.
+// 0 = passt nicht, 1 = allein mit dem Nach- oder Teamnamen, 2 = nur mit Vorname oder Verein.
+int namePasst(const Starter &s, const std::vector<std::string> &eingabe)
+{
+    if (eingabe.empty())
+        return 0;
+    const auto nach = suchwoerter(s.partner.nachname + " " + s.partnerin.nachname + " " + s.teamname);
+    const auto vor = suchwoerter(s.partner.vorname + " " + s.partnerin.vorname);
+    const auto verein = suchwoerter(s.verein.name);
+    int guete = 1;
+    for (const std::string &e : eingabe) {
+        const auto enthaelt = [&](const std::string &w) { return w.find(e) != std::string::npos; };
+        if (std::any_of(nach.begin(), nach.end(), enthaelt))
+            continue;
+        if (std::none_of(vor.begin(), vor.end(), [&](const std::string &w) { return w.compare(0, e.size(), e) == 0; })
+            && std::none_of(verein.begin(), verein.end(), enthaelt))
+            return 0;
+        guete = 2;
+    }
+    return guete;
 }
 
 // Turnier-Indizes und Wertungsrichter des Tages: Wertungsgericht des Turniers
@@ -224,7 +270,8 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
     const std::string e = ohneLeer(eingabe);
     if (e.empty())
         return treffer;
-    const std::string ek = klein(e);
+    const auto worte = suchwoerter(eingabe);
+    std::set<int> nebenbei; // nur über Vorname oder Verein gefunden
     const auto turniere = turniereImBereich(v, b);
     for (const Starter &s : v.starter) {
         Checkintreffer tr;
@@ -241,8 +288,11 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
             continue;
         bool passt = nummerPasst || idPasst(s, e);
         if (!passt && !nurZiffern(e))
-            for (const std::string *name : {&s.partner.nachname, &s.partnerin.nachname, &s.teamname})
-                passt = passt || (!name->empty() && klein(*name).find(ek) != std::string::npos);
+            if (const int guete = namePasst(s, worte)) {
+                passt = true;
+                if (guete > 1)
+                    nebenbei.insert(s.id);
+            }
         if (!passt)
             continue;
         std::sort(tr.startnummern.begin(), tr.startnummern.end());
@@ -250,6 +300,8 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
         treffer.push_back(tr);
     }
     sortiereTreffer(v, treffer);
+    // Die Eingabetaste öffnet den ersten Treffer: „Berg“ soll vor dem „TC Bergheim“ stehen.
+    std::stable_partition(treffer.begin(), treffer.end(), [&](const Checkintreffer &t) { return !nebenbei.count(t.starterId); });
     return treffer;
 }
 

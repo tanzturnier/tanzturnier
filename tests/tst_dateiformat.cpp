@@ -74,6 +74,11 @@ struct Pruefer {
                 if (!o.contains(x.toString()))
                     return wo + ": fehlt "_L1 + x.toString();
             for (auto it = o.begin(); it != o.end(); ++it) {
+                if (!felder.contains(it.key()) && s["additionalProperties"].isObject()) { // freie Schlüssel, z. B. IDs
+                    if (const QString e = pruefe(it.value(), s["additionalProperties"].toObject(), stelle + "{}"_L1, wo + u'.' + it.key()); !e.isEmpty())
+                        return e;
+                    continue;
+                }
                 if (!felder.contains(it.key()))
                     return wo + ": nicht im Schema: "_L1 + it.key();
                 const QString feld = stelle + u'.' + it.key();

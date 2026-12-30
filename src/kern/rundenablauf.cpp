@@ -15,6 +15,7 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <map>
 
@@ -112,24 +113,6 @@ std::string wdsfGrundform(const std::string &form)
     return it == formen.end() ? form : it->second;
 }
 
-std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln)
-{
-    const Rundenregeln &rr = regeln.regeln.runden;
-    if (rr.vierTaenzeAbPaare <= 0 || ri < 0 || paareImTurnier < rr.vierTaenzeAbPaare || paareInRunde <= rr.alleTaenzeAb
-        || t.taenze.size() != 5 || !nachWdsfPlan(t, regeln))
-        return {};
-    std::vector<std::string> l = t.taenze;
-    int weg = 4 - ri % 5;
-    // Hat die Chairperson in der Runde davor gerade diesen Tanz weggelassen, ist der nächste dran.
-    if (ri > 0 && ri <= static_cast<int>(t.runden.size())) {
-        const std::vector<std::string> &davor = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri - 1)]);
-        if (std::find(davor.begin(), davor.end(), l[static_cast<std::size_t>(weg)]) == davor.end())
-            weg = (weg + 4) % 5;
-    }
-    l.erase(l.begin() + weg);
-    return l;
-}
-
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
 {
     std::vector<int> nummern;
@@ -173,6 +156,17 @@ const WdsfOpenRundenzeile *zeileMit(const std::vector<WdsfOpenRundenzeile> &l, i
     const auto it = std::find_if(l.begin(), l.end(), [&](const WdsfOpenRundenzeile &z) { return paare >= z.von && paare <= z.bis; });
     return it == l.end() ? nullptr : &*it;
 }
+// Ist für eine Runde dieses Turniers AJS vorgesehen oder schon gewählt? „using AJS“ (E.8.1.2) meint das Turnier, nicht
+// die einzelne Runde (Entscheidung des Nutzers 2026-12-30). `felder`: Paare der Runden bis zum Finale.
+bool irgendwoAjs(const Regelwerk &regeln, const Turnier &t, const std::vector<int> &felder)
+{
+    if (std::any_of(t.runden.begin(), t.runden.end(), istAjsRunde))
+        return true;
+    for (std::size_t i = 0; i < felder.size(); ++i)
+        if (ajsVorgesehen(regeln, t, felder[i], i + 1 == felder.size()).vorgesehen)
+            return true;
+    return false;
+}
 std::vector<GeplanteRunde> folgeAusTabelle(const std::vector<WdsfOpenRundenzeile> &tabelle, int paare, int gesetzte,
                                            const Regelwerk &regeln, const Turnier *tenDance)
 {
@@ -186,11 +180,14 @@ std::vector<GeplanteRunde> folgeAusTabelle(const std::vector<WdsfOpenRundenzeile
         return {};
     std::vector<int> ziele = z->zielgroessen;
     // Ten Dance: höchstens erste Runde, Viertelfinale, Halbfinale, Finale
-    // (E.8.1.1). Es bleiben die letzten drei Ziele. Unter die Hälfte darf mit
-    // AJS schon die erste Runde kürzen, sonst erst das Viertelfinale (E.8.1.2).
+    // (E.8.1.1). Es bleiben die letzten drei Ziele. Unter die Hälfte darf schon die
+    // erste Runde kürzen, wenn irgendeine Runde des Turniers mit AJS gewertet wird,
+    // sonst erst das Viertelfinale (E.8.1.2).
     if (tenDance && ziele.size() > 3) {
         ziele.erase(ziele.begin(), ziele.end() - 3);
-        if (!ajsVorgesehen(regeln, *tenDance, ziele.front(), false).vorgesehen)
+        std::vector<int> felder = ziele;
+        felder.insert(felder.begin(), paare);
+        if (!irgendwoAjs(regeln, *tenDance, felder))
             ziele.front() = std::max(ziele.front(), (paare + 1) / 2);
     }
     return folgeAusZielen(paare, gesetzte, ziele);
@@ -633,13 +630,47 @@ bool nieGestartet(const Turnier &t, int nr)
     const auto r = std::find_if(t.runden.begin(), t.runden.end(), [nr](const Runde &x) {
         return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end();
     });
-    if (r == t.runden.end() || istPlatzierungsrunde(*r)
-        || std::none_of(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &a) {
-               return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
-           }))
+    if (r == t.runden.end()) {
+        // Gemeldet, aber in keiner Runde: nicht aufgenommen oder beim Anlegen gesperrt. Freilose und Sternchen kommen noch.
+        const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
+        return !t.runden.empty() && m != t.meldungen.end() && t.runden.size() >= static_cast<std::size_t>(std::max(1, m->gesetztFuerRunde));
+    }
+    // Aufgabe oder Verletzung ab dem ersten Tanz ist ein Abbruch: Die Fläche war betreten, der Start erfolgt.
+    if (std::any_of(r, t.runden.end(), [&](const Runde &x) {
+            return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end()
+                   && std::none_of(x.ausfaelle.begin(), x.ausfaelle.end(), [&](const Rundenausfall &a) {
+                          return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
+                      });
+        }))
         return false;
     const std::vector<int> dq = disqualifizierteBis(t, static_cast<int>(t.runden.size()) - 1);
     return !std::binary_search(dq.begin(), dq.end(), nr);
+}
+
+bool fehltTrotzCheckin(const Turnier &t, const Meldung &m, bool *entschuldigt)
+{
+    if (m.anwesenheit != Anwesenheit::Anwesend || m.status == Meldestatus::Abgemeldet || !nieGestartet(t, m.startnummer))
+        return false;
+    if (entschuldigt) {
+        *entschuldigt = true;
+        for (const Runde &r : t.runden)
+            for (const Rundenausfall &a : r.ausfaelle)
+                if (a.startnummer == m.startnummer && a.art == Ausfallart::NichtAngetreten)
+                    *entschuldigt = a.entschuldigt; // jeder andere Grund entschuldigt
+    }
+    return true;
+}
+
+std::vector<int> anwesendOhneRunde(const Turnier &t)
+{
+    std::vector<int> l;
+    for (const Meldung &m : t.meldungen)
+        if (fehltTrotzCheckin(t, m) && std::none_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) {
+                return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
+            }))
+            l.push_back(m.startnummer);
+    std::sort(l.begin(), l.end());
+    return l;
 }
 
 int gestartetePaare(const Turnier &t, const Runde &r)
@@ -967,7 +998,7 @@ int verlangteStarter(const Turnier &t, int ri)
     return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
 }
 
-int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() ? 2 : 1; }
+int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() && !r.begegnungen ? 2 : 1; }
 
 bool istHoffnungsrunde(const Turnier &t, int ri)
 {

@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "app/expertenmodus.h"
 #include "app/paarsperre.h"
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
@@ -1261,6 +1262,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
         zeigeZulassung(s);
         m_k.geaendert();
     });
+    split->addWidget(rollbar(m_detail)); // mehrere Nummernkonflikte brauchen mehr Höhe als das Fenster
     split->setStretchFactor(0, 3);
     split->setStretchFactor(1, 2);
 
@@ -1279,6 +1281,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
         (starter()->art == StarterArt::Team ? m_team : m_herrVor)->setFocus();
     });
     connect(minus, &QPushButton::clicked, this, &StarterSeite::loesche);
+    connect(&Expertenmodus::instanz(), &Expertenmodus::geaendert, this, [this] { zeigeSperrknopf(); });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
         if (m_starter > 0 && schalteSperre(this, m_k, m_starter))
             zeige(-1);
@@ -1288,8 +1291,11 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
 void StarterSeite::zeigeSperrknopf()
 {
     const Starter *s = starter();
-    m_sperren->setEnabled(s != nullptr);
-    m_sperren->setText(s && s->gesperrt ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
+    // Ohne Expertenmodus nur das Aufheben; sichtbar, sobald irgendein Starter gesperrt ist.
+    const bool sperren = expertenmodus();
+    m_sperren->setVisible(sperren || std::any_of(m_k.v->starter.begin(), m_k.v->starter.end(), [](const Starter &x) { return x.gesperrt; }));
+    m_sperren->setEnabled(s && (sperren || s->gesperrt));
+    m_sperren->setText((s ? s->gesperrt : !sperren) ? tr("Sperre aufheben …") : tr("Vorläufig sperren …"));
 }
 
 Starter *StarterSeite::starter() const

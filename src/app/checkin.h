@@ -106,6 +106,12 @@ public:
     void setzeRueckfrage(std::function<bool(const QString &)> f) { m_frage = std::move(f); }
     // Name des Rechners, der das Turnier (ID) gerade bearbeitet; leer = frei.
     void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
+    // Ordnet eine Buchung für Turniere, die gerade ein anderer Rechner bearbeitet, ins Netzprotokoll ein: Er übernimmt sie
+    // dann in seinen Stand. Fehltext oder leer. Ohne diesen Weg wird das Speichern abgelehnt.
+    using Einordnung = std::function<QString(const Checkinbuchung &)>;
+    void setzeEinordnung(Einordnung f) { m_einordnen = std::move(f); }
+    // Gesperrter Starter (kern/paarsperre.h): Hinweis ohne Grund.
+    QLabel *sperrhinweis() const { return m_sperrhinweis; }
     QLabel *meldung() const { return m_meldung; }
     // Turniere, deren erste Runde ohne das Paar schon angelegt ist; leer = keine.
     QString rundenHinweis(const Veranstaltung &v) const;
@@ -127,6 +133,7 @@ public:
     void standNeu(); // Arbeitsplatz: neuer Stand vom Hauptrechner
     StartgeldBereich *startgeldBereich() const { return m_startgeld; }
 
+    const std::vector<Checkinzeile> &zeilen() const { return m_zeilen; }
     QTableWidget *tabelle() const { return m_tabelle; }
     QGroupBox *startbuchBereich() const { return m_startbuch; }
     // Startbuch eines Nachmelders mit der Starterliste der ESV abgleichen (docs/anforderungen-dtv.md 5.1);
@@ -164,6 +171,8 @@ private:
     std::map<int, int> m_umnummern;            // Turnierindex → neue Nummer
     std::function<bool(const QString &)> m_frage;
     std::function<QString(int)> m_bearbeitetVon;
+    Einordnung m_einordnen;
+    QLabel *m_sperrhinweis = nullptr;
     QString wdsfHinweis() const;
     void zeigeHinweise();
     Checkinbereich m_bereich;
@@ -248,6 +257,8 @@ public:
     // die gewählte Trefferzeile öffnen.
     void bestaetigeEingabe();
     void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    void setzeEinordnung(PaarCheckinDialog::Einordnung f) { m_einordnen = std::move(f); }
+    QLabel *leerhinweis() const { return m_leer; }
     // Siehe PaarCheckinDialog::setzeSperrpruefung.
     void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
     // Startgeld: Buchungsweg (Hauptfenster::bucheStartgeld) und Kasse.
@@ -299,6 +310,8 @@ private:
     std::function<void(const QList<Dokument> &)> m_vorschau;
     std::function<bool(PaarCheckinDialog &)> m_ersatz;
     std::function<QString(int)> m_bearbeitetVon;
+    PaarCheckinDialog::Einordnung m_einordnen;
+    QLabel *m_leer = nullptr; // Suche ohne Treffer
     std::function<bool(WrCheckinDialog &)> m_wrErsatz;
     Checkinuhr m_uhr;
     QComboBox *m_bereichWahl, *m_nachmeldung;

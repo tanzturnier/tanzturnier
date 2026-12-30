@@ -1558,7 +1558,7 @@ bool ZeitplanSeite::aendereIstzeit(int id, const std::function<bool(Veranstaltun
         return false;
     if (p->art != Positionsart::FreierBlock && m_k.turnierBearbeitetVon)
         if (const QString bei = m_k.turnierBearbeitetVon(p->turnierId); !bei.isEmpty()) {
-            melde(tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.").arg(bei));
+            melde(tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei));
             return false;
         }
     if (!f(*m_k.v))

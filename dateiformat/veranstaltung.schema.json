@@ -25,7 +25,7 @@
    "type": "integer",
    "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
    "minimum": 2,
-   "maximum": 5
+   "maximum": 6
   },
   "titel": {
    "type": "string"
@@ -327,6 +327,32 @@
     "$ref": "#/$defs/zahlung"
    },
    "x-seit": "2026-12-20"
+  },
+  "netz": {
+   "type": "object",
+   "description": "Mehrplatzbetrieb: welche Stände der Hauptrechner angenommen oder vergeben hat",
+   "required": [
+    "amtszeit",
+    "staende"
+   ],
+   "properties": {
+    "amtszeit": {
+     "type": "string",
+     "description": "Zahl als Text, letzte Bereitstellung"
+    },
+    "staende": {
+     "type": "object",
+     "description": "Schlüssel: ID des Turniers als Text",
+     "additionalProperties": {
+      "type": "object",
+      "description": "Kennung des Rechners: Prüfsumme des letzten Stands",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "x-seit": "2026-12-30"
   },
   "errechneteKombinationen": {
    "type": "array",
@@ -838,7 +864,7 @@
     "gesperrt": {
      "type": "boolean",
      "description": "Vorläufig gesperrt: nirgends öffentlich zu zeigen",
-     "x-seit": "2026-12-29"
+     "x-seit": "Format 6"
     },
     "trainer": {
      "type": "string",
@@ -3285,7 +3311,7 @@
     "duell": {
      "type": "boolean",
      "description": "Duell-Finale der absoluten Wertung",
-     "x-seit": "2026-12-29"
+     "x-seit": "Format 6"
     },
     "wrGruppen": {
      "type": "array",
@@ -3353,7 +3379,7 @@
     "sperre": {
      "type": "boolean",
      "description": "Wegen vorläufiger Sperre, endet mit ihr",
-     "x-seit": "2026-12-29"
+     "x-seit": "Format 6"
     }
    }
   },

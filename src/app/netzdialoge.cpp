@@ -384,6 +384,29 @@ void NetzAnbindung::verknuepfen()
         return false;
     });
     connect(m_betrieb, &Netzbetrieb::starterEmpfangen, this, [this](const Starter &s) { m_fenster->uebernehmeStarter(s); });
+    connect(m_betrieb, &Netzbetrieb::netzstandGeaendert, this, [this](const Netzstand &n) { m_fenster->setzeNetzstand(n); });
+    connect(m_betrieb, &Netzbetrieb::nummernkonflikt, this,
+            [this](int turnier, const QString &text) {
+                melde(tr("Startnummer doppelt vergeben"),
+                      tr("%1: Vom Arbeitsplatz kam ein nachgemeldeter Starter, dessen Nummer inzwischen anderweitig vergeben ist. Seine "
+                         "Eingaben sind übernommen, bitte eine der beiden Nummern ändern.\n\n%2")
+                          .arg(turnierName(m_fenster->veranstaltung(), turnier), text),
+                      false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::bestaetigtesFehlt, this,
+            [this](const QList<int> &turniere) {
+                QStringList namen;
+                for (int id : turniere)
+                    namen << turnierName(m_fenster->veranstaltung(), id);
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen Eingaben, die an diesem Rechner gemacht und schon bestätigt waren:\n%1\n\nVermutlich ist dort "
+                         "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der letzte Stand liegt hier unter „Nicht "
+                         "übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.")
+                          .arg(namen.join(u'\n')),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::laufenderStand, this,
             [this](const Turnier &t, const QList<Starter> &neu) { m_fenster->uebernehmeLaufenden(t, neu); });
     connect(m_betrieb, &Netzbetrieb::laufendErledigt, this,

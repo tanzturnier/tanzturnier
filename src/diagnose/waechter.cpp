@@ -17,6 +17,7 @@
 #include <QXmlStreamReader>
 
 #include <atomic>
+#include <cstdlib>
 #include <optional>
 
 #ifdef Q_OS_WIN
@@ -94,6 +95,67 @@ qint64 liesEingabe(char *ziel, qint64 platz)
         n = ::read(STDIN_FILENO, ziel, size_t(platz));
     while (n < 0 && errno == EINTR);
     return n;
+#endif
+}
+
+QString waechterProgramm()
+{
+#ifdef Q_OS_LINUX
+    // Im AppImage läuft das Programm unter Umständen über einen mitgelieferten Lader.
+    if (const QString a = qEnvironmentVariable("APPIMAGE"); !a.isEmpty())
+        return a;
+#endif
+    return QCoreApplication::applicationFilePath();
+}
+
+QStringList waechterArgumente(const QString &marke)
+{
+    return {QLatin1String(Bewacht::kSchalter), Flugschreiber::basis(), Flugschreiber::lauf(),
+            QString::number(QCoreApplication::applicationPid()), marke};
+}
+
+QString g_startVersion;
+QtMessageHandler g_vorStart = nullptr;
+
+// Läuft im abbrechenden Programm, kurz vor abort(): Speicher und Dateien gehen hier noch.
+void berichteStartabbruch(const QString &text)
+{
+    if (!Flugschreiber::starte(Flugschreiber::standardBasis(), g_startVersion))
+        return;
+    QStringList schalter; // nur Schalter, keine Dateinamen
+    for (const QString &a : QCoreApplication::arguments().mid(1))
+        if (a.startsWith(QLatin1String("--")))
+            schalter << a.section(QLatin1Char('='), 0, 0);
+    Flugschreiber::vermerke(QStringLiteral("Abbruch beim Start, Schalter: %1; QT_QPA_PLATFORM: %2")
+                                .arg(schalter.isEmpty() ? QStringLiteral("keine") : schalter.join(QLatin1Char(' ')),
+                                     qEnvironmentVariable("QT_QPA_PLATFORM", QStringLiteral("nicht gesetzt"))));
+    Flugschreiber::vermerke(QStringLiteral("ABBRUCH: ") + text);
+    const QString marke = QUuid::createUuid().toString(QUuid::Id128);
+    richteAbsturzfangEin(Flugschreiber::lauf(), g_startVersion, marke);
+    // Leere Eingabe: Der Wächter hält die Verbindung gleich für abgerissen, wartet auf das Ende
+    // dieses Prozesses und berichtet.
+    QProcess p;
+    p.setProgram(waechterProgramm());
+    p.setArguments(waechterArgumente(marke));
+    p.setStandardInputFile(QProcess::nullDevice());
+    p.setStandardOutputFile(QProcess::nullDevice());
+    p.setStandardErrorFile(QProcess::nullDevice());
+    if (!p.startDetached())
+        Flugschreiber::vermerke(QStringLiteral("Wächter: %1").arg(p.errorString()));
+}
+
+void startmeldung(QtMsgType typ, const QMessageLogContext &kontext, const QString &text)
+{
+    static std::atomic_flag schon;
+    if (typ == QtFatalMsg && !schon.test_and_set())
+        berichteStartabbruch(text);
+    if (g_vorStart)
+        g_vorStart(typ, kontext, text);
+#ifdef Q_OS_WIN
+    // Qt beendet das Programm hier mit __fastfail, am Absturzfang vorbei. Unser abort() geht
+    // hindurch und hinterlässt Stapel und Minidump.
+    if (typ == QtFatalMsg && Flugschreiber::laeuft())
+        std::abort();
 #endif
 }
 
@@ -333,18 +395,20 @@ QString windowsEintrag(const QString &xml, const QString &programm, qint64 pid)
     return text;
 }
 
+Startwache::Startwache(const QString &version)
+{
+    g_startVersion = version;
+    g_vorStart = qInstallMessageHandler(startmeldung);
+}
+
+Startwache::~Startwache() { qInstallMessageHandler(g_vorStart); }
+
 Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
 {
     if (!Flugschreiber::laeuft())
         return;
     const QString marke = QUuid::createUuid().toString(QUuid::Id128);
     richteAbsturzfangEin(Flugschreiber::lauf(), version, marke);
-    QString programm = QCoreApplication::applicationFilePath();
-#ifdef Q_OS_LINUX
-    // Im AppImage läuft das Programm unter Umständen über einen mitgelieferten Lader.
-    if (const QString a = qEnvironmentVariable("APPIMAGE"); !a.isEmpty())
-        programm = a;
-#endif
     m_prozess = std::make_unique<QProcess>();
     m_prozess->setStandardOutputFile(QProcess::nullDevice());
     m_prozess->setStandardErrorFile(QProcess::nullDevice());
@@ -357,9 +421,7 @@ Bewacht::Bewacht(const QString &version, QObject *eltern) : QObject(eltern)
         Flugschreiber::vermerke(QStringLiteral("Wächter: %1").arg(m_prozess->errorString()));
         m_puls.stop();
     });
-    m_prozess->start(programm, {QLatin1String(kSchalter), Flugschreiber::basis(), Flugschreiber::lauf(),
-                                QString::number(QCoreApplication::applicationPid()), marke},
-                     QIODevice::WriteOnly);
+    m_prozess->start(waechterProgramm(), waechterArgumente(marke), QIODevice::WriteOnly);
     m_puls.setInterval(1000);
     connect(&m_puls, &QTimer::timeout, this, [this] { sende("puls\n"); });
     m_puls.start();
