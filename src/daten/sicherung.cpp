@@ -212,7 +212,7 @@ QString anlassText(Sicherungsanlass a)
     case Sicherungsanlass::VorFassungswechsel: return QSATZ("vor Fassungswechsel");
     case Sicherungsanlass::VorRundenErsetzen: return QSATZ("vor Ersetzen der Runden");
     case Sicherungsanlass::VorHerausnehmen: return QSATZ("vor Herausnehmen eines Paares");
-    case Sicherungsanlass::VorUeberschreiben: return QStringLiteral("vor Überschreiben");
+    case Sicherungsanlass::VorUeberschreiben: return QSATZ("vor Überschreiben");
     case Sicherungsanlass::Unbekannt: break;
     }
     return QStringLiteral("unbekannt");
