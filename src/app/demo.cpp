@@ -6005,6 +6005,14 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             return t.runden[0].wertungen == demoVorrunde.wertungen;
         };
         sperreChairFreigaben();
+        // Beendete Runde: erst nach „Korrigieren …“ beschreibbar.
+        rs->waehleRunde(0);
+        kreuze = rs->kreuzTabelle(kt);
+        const bool zuBeendet = rs->korrigierenKnopf()->isVisibleTo(rs) && druecke() && fragen.isEmpty();
+        rs->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        rs->korrigierenKnopf()->click();
+        kreuze = rs->kreuzTabelle(kt);
+        pruefe(zuBeendet && !rs->korrigierenKnopf()->isVisibleTo(rs), QStringLiteral("Beendete Runde: Kreuze erst nach „Korrigieren …“ änderbar"));
         const bool ohne = druecke() && fragen.size() == 1 && fragen[0].contains(QStringLiteral("noch kein Kennwort"));
         const bool gesetztK = !setzeChairKennwort(v, QStringLiteral("kurz")) && setzeChairKennwort(v, QStringLiteral("Beispiel 2026"));
         antworten = {QStringLiteral("falsch"), QStringLiteral("auch falsch"), QStringLiteral("nein")};
