@@ -783,6 +783,14 @@ private slots:
             return legeErsteRundeAn(t, true, wdsf(), &f) ? int(losartDerRunde(t, t.runden[0], wdsf())) : -1;
         };
         QCOMPARE(art("WDSF Open", 97), int(Losart::AlleTaenzeGleich));
+        // Gleichstand auf Platz 96: 97 Paare, aber weiter die 96er-Runde.
+        Turnier gl = turnier("Einzel", 150, 9, "WDSF Open");
+        QVERIFY2(legeErsteRundeAn(gl, true, wdsf(), &f), f.c_str());
+        gl.runden[0].zuQualifizieren = 96;
+        gl.runden.push_back(gl.runden[0]);
+        gl.runden[1].startnummern.resize(97);
+        QCOMPARE(int(losartDerRunde(gl, gl.runden[1], wdsf())), int(Losart::JeTanz));
+        QCOMPARE(int(losartDerRunde(gl, gl.runden[0], wdsf())), int(Losart::AlleTaenzeGleich));
         QCOMPARE(art("WDSF Open", 96), int(Losart::JeTanz));
         QCOMPARE(art("WDSF WM", 130), int(Losart::JeTanz));
         QCOMPARE(art("WDSF Grand Slam", 130), int(Losart::AlleTaenzeGleich));

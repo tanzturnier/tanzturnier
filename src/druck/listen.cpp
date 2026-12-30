@@ -1538,7 +1538,7 @@ QString wrTlBsZeile(const Veranstaltung &v, const Turnier &t)
 // Angaben zur Runde im Kasten der Auslosung: Paare und Kreuzvorgabe.
 QList<QPair<QString, QString>> auslosungsAngaben(const Turnier &t, const Runde &r, const Regelwerk &regeln)
 {
-    QList<QPair<QString, QString>> l{{tx("Paare"), QString::number(r.startnummern.size())}};
+    QList<QPair<QString, QString>> l{{tx("Paare"), QString::number(antretendePaare(r).size())}};
     if (r.zuQualifizieren > 0)
         l << QPair<QString, QString>{tx("Kreuzvorgabe"), tx("%1 Kreuze").arg(r.zuQualifizieren)};
     if (const std::string m = musikangabe(t, r, regeln); !m.empty())
@@ -1618,7 +1618,7 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
     }
     if (!d.abschnitte.isEmpty())
         d.abschnitte.last().hinweise
-            << tx("%1 Paare · Auslosung: %2.").arg(r->startnummern.size()).arg(herkunftText(r->auslosung));
+            << tx("%1 Paare · Auslosung: %2.").arg(antretendePaare(*r).size()).arg(herkunftText(r->auslosung));
     return d;
 }
 
@@ -1779,7 +1779,7 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
     }
     s.hinweise << (das ? tx("%1 von %2 Paaren erreichen das %3.") : tx("%1 von %2 Paaren erreichen die %3."))
                       .arg(weiter.size())
-                      .arg(r->startnummern.size())
+                      .arg(gestartetePaare(t, *r))
                       .arg(das ? gebeugt.mid(4) : ziel);
     const auto nummern = [](const std::vector<int> &l) {
         QStringList n;

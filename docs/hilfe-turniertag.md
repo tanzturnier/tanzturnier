@@ -166,7 +166,11 @@ Wird ein Paar bedroht oder muss es aus einem anderen Grund sofort aus der Öffen
 
 Gelöscht wird dabei nichts. Kommt die Entwarnung, wählen Sie „Sperre aufheben …“. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da und steht in der nächsten Runde an derselben Stelle der Auslosung. Nur wenn diese Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen.
 
-Die Plätze der übrigen Paare bleiben, wie sie sind. Wer die Liste genau liest, sieht deshalb eine Lücke, wo das gesperrte Paar steht. Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in allen Ausdrucken steht das Paar weiterhin: Hängen Sie ausgehängte Listen ab. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu; das Programm erinnert daran. Im Turnierbericht steht nur, dass die Startnummer auf Entscheidung der Turnierleitung nicht angetreten ist. Einen Grund fragt das Programm nicht ab.
+Die Plätze der übrigen Paare bleiben, wie sie sind. Wer die Liste genau liest, sieht deshalb eine Lücke, wo das gesperrte Paar steht. Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in allen Ausdrucken steht das Paar weiterhin: Hängen Sie ausgehängte Listen ab. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu; das Programm erinnert daran. Im Turnierbericht stehen nur die Startnummer, der Zeitpunkt der Sperre und dass sie auf Entscheidung der Turnierleitung nicht angetreten ist. Einen Grund fragt das Programm nicht ab.
+
+Die Meldung der Ergebnisse an den Verband (ESV oder WDSF) enthält auch gesperrte Paare mit Namen, beim DTV ist das Pflicht (TSO C 16.5.3). Soll der Name vorerst nicht erscheinen, sprechen Sie vor dem Hochladen mit dem Verband. Das Programm erinnert vor dem Hochladen daran.
+
+Sperren Sie ein Paar vor der ersten Runde, zählt es für Rundenart und Kreuzzahl nicht mit. War die erste Runde schon angelegt, sagt das Programm, ob sie ohne das Paar anders aussähe.
 
 Tanzt eine der Personen noch mit jemand anderem oder in einer Formation, nennt das Programm diese Einträge. Sperren Sie sie einzeln. Im Netz geht das Sperren nur am Hauptrechner.
 

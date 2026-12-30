@@ -2025,6 +2025,8 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
         return w;
     for (std::string &x : nachtragHinweise(v, t))
         w.push_back({Startwarnung::Thema::Nachtrag, Pruefhinweis::Schwere::Warnung, std::move(x)});
+    if (std::string x = sperrHinweisErsteRunde(v, t); !x.empty())
+        w.push_back({Startwarnung::Thema::Sperre, Pruefhinweis::Schwere::Warnung, std::move(x)});
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
         if (p.schwere == Pruefhinweis::Schwere::Fehler && (!erste || p.abweichung))
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
@@ -2809,15 +2811,24 @@ std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const s
     if (ri == 0)
         return l;
     const Runde &davor = t.runden[static_cast<std::size_t>(ri - 1)];
-    int feld = static_cast<int>(t.runden[static_cast<std::size_t>(ri)].startnummern.size());
-    if (davor.zuQualifizieren > 0)
-        feld = std::min(feld, davor.zuQualifizieren); // durch Gleichstand können es mehr als 48 sein
-    if (feld <= kAlleAbRunde)
+    if (planmaessigePaare(t, t.runden[static_cast<std::size_t>(ri)]) <= kAlleAbRunde) // durch Gleichstand können es mehr als 48 sein
         l.push_back(satz("Ab der Runde mit %1 Paaren sind alle fünf Tänze vorgesehen (WDSF Rules E.8.1.1).", kAlleAbRunde));
     const std::vector<std::string> vorher = weggelasseneTaenze(t, davor);
     if (std::find(vorher.begin(), vorher.end(), tanz) != vorher.end())
         l.push_back(satz("%1 fiel schon in der Runde davor weg; der ausgelassene Tanz soll wechseln (WDSF Rules E.8.1.1).", tanz));
     return l;
+}
+
+void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt)
+{
+    if (tanz.empty()) {
+        vermerke(t, jetzt, "Chairperson", satz("%1: wieder alle Tänze", rundenName(t, ri)));
+        return;
+    }
+    std::string text = satz("%1 ohne %2, entschieden von %3", rundenName(t, ri), tanz, entschiedenVon);
+    if (const auto hinweise = tanzWeglassenHinweise(t, ri, tanz); !hinweise.empty())
+        text += satz(". Abweichung: %1", verbinde(hinweise, " "));
+    vermerke(t, jetzt, "Chairperson", text);
 }
 
 std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)

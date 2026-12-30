@@ -237,7 +237,12 @@ std::vector<int> kreuzsummenDerRunde(const Runde &r);
 // Stand das Paar nie auf der Fläche? Seine erste Runde ist eine Auswahlrunde, und dort ist es als „nicht
 // angetreten“ ab dem ersten Tanz vermerkt. Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als
 // geschlagen (additiv 2026-12-26). In einer Endrunde gilt F I 6.7.5 (schlechteste Wertung).
+// Ebenso, wer gemeldet ist und in keiner der angelegten Runden steht (nicht aufgenommen, vorher gesperrt).
 bool nieGestartet(const Turnier &t, int startnummer);
+// Beim Check-in anwesend und doch nie gestartet: fehlt. `entschuldigt` nach dem Vermerk der Runde, ohne Vermerk ja.
+bool fehltTrotzCheckin(const Turnier &t, const Meldung &m, bool *entschuldigt = nullptr);
+// Davon die, die in keiner Runde stehen; am Turnierende fragt das Programm nach ihnen.
+std::vector<int> anwesendOhneRunde(const Turnier &t);
 // Paare der Runde ohne die nie gestarteten (Zahl der Starter in Drucken und im Netz).
 int gestartetePaare(const Turnier &t, const Runde &r);
 // Paare der Auswahlrunde, für die Wertungen vorliegen, aber kein einziges Kreuz, und die noch nicht als

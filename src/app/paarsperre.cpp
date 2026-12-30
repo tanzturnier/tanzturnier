@@ -1,7 +1,11 @@
 #include "app/paarsperre.h"
 
+#include "app/anzeigenamen.h"
+#include "app/starterbezeichnung.h"
 #include "app/systemmeldung.h"
+#include "kern/nachtrag.h"
 #include "kern/paarsperre.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 
 #include <QCoreApplication>
@@ -13,6 +17,12 @@ namespace tz {
 
 namespace {
 QString tr(const char *text) { return QCoreApplication::translate("tz", text); }
+
+// Meldet das Programm das Ergebnis an ESV oder WDSF?
+bool gehtAnVerband(const Turnier &t)
+{
+    return verbandDesTurniers(t) != Verband::TAF && (t.ausEsv || !t.turnierNummer.empty() || !t.wdsfNummer.empty());
+}
 } // namespace
 
 bool stehtInRunde(const Turnier &t, int starterId)
@@ -65,6 +75,8 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
                   "Der Starter verschwindet sofort von Webseiten, Monitoren, Ergebnisdaten, TV-Export und Videoausgabe, in allen Turnieren. "
                   "Zu Runden, die noch nicht begonnen haben, tritt er nicht an. Alle Wertungen bleiben erhalten; „Sperre aufheben“ stellt alles wieder her.\n\n"
                   "Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in Ausdrucken steht er weiterhin.").arg(name);
+        if (std::any_of(k.v->turniere.begin(), k.v->turniere.end(), [&](const Turnier &t) { return meldungVon(t, starterId) && gehtAnVerband(t); }))
+            text += QLatin1Char(' ') + tr("Auch die Ergebnismeldung an den Verband nennt ihn mit Namen, sie ist Pflicht. Soll sein Name dort vorerst fehlen, bitte vor dem Hochladen mit dem Verband sprechen.");
         QStringList laufend;
         for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
             const Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
@@ -105,14 +117,21 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
         if (!m)
             continue;
         if (const QString wer = k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
+            hinweise << tr("„%1“ wird an %2 bearbeitet: Im Turnierbericht fehlt dort der Vermerk mit der Uhrzeit, bitte unter „Besondere Vorkommnisse“ eintragen.").arg(anzeigeTitel(t, i), wer);
             if (!t.runden.empty())
                 hinweise << tr("„%1“ wird an %2 bearbeitet. Das Feld der nächsten Runde passt dort „Weiter“ an.").arg(anzeigeTitel(t, i), wer);
             continue;
         }
         const int nr = m->startnummer;
+        vermerkeSperre(t, nr, sperren, zeit);
         gleicheSperrenAb(*k.v, t, zeit);
+        if (const std::string h = sperrHinweisErsteRunde(*k.v, t); sperren && !h.empty())
+            hinweise << QStringLiteral("„%1“: %2").arg(anzeigeTitel(t, i), regelText(*k.v, t, kernText(h)));
         if (sperren)
             continue;
+        // Während der Sperre angelegt: Er steht nicht in der ersten Runde.
+        if (const std::string h = checkinRundenhinweis(*k.v, t, starterId, anzeigeTitel(t, i).toStdString()); !h.empty())
+            hinweise << kernText(h);
         // Während der Sperre wurde die Runde begonnen: Das entscheidet die Turnierleitung.
         for (const Runde &r : t.runden)
             for (const Rundenausfall &a : r.ausfaelle)

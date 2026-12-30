@@ -23,6 +23,7 @@
 #include "kern/ablaufdefinition.h"
 #include "kern/phasenstand.h"
 #include "kern/auswertung.h"
+#include "kern/paarsperre.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
@@ -201,6 +202,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         return d;
     const Turnier &t = turnierVon(v, ti);
     int gemeldet = 0, angetreten = 0, entsch = 0, unentsch = 0, abgemeldet = 0, nach = 0;
+    QStringList gesperrt;
     for (const Meldung &m : t.meldungen) {
         if (m.status == Meldestatus::Abgemeldet) {
             ++abgemeldet;
@@ -209,8 +211,12 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         ++gemeldet;
         nach += m.status == Meldestatus::Nachgemeldet;
         angetreten += m.anwesenheit == Anwesenheit::Anwesend && !nieGestartet(t, m.startnummer);
-        entsch += m.anwesenheit == Anwesenheit::FehltEntschuldigt;
-        unentsch += m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
+        bool entschuldigt = false;
+        const bool trotzCheckin = fehltTrotzCheckin(t, m, &entschuldigt); // Vermerk der Runde oder nie aufgenommen
+        entsch += m.anwesenheit == Anwesenheit::FehltEntschuldigt || (trotzCheckin && entschuldigt);
+        unentsch += m.anwesenheit == Anwesenheit::FehltUnentschuldigt || (trotzCheckin && !entschuldigt);
+        if (istGesperrt(v, m.starterId))
+            gesperrt << QString::number(m.startnummer);
     }
     if (!t.runden.empty() && angetreten == 0)
         angetreten = gestartetePaare(t, t.runden.front()); // Datei ohne Check-in
@@ -234,6 +240,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     // C 16.3.3: ggf. Chairperson (nur wenn eingesetzt).
     if (t.rollen.chairmanId && findeFunktionaer(v, t.rollen.chairmanId))
         allg.insert(verbandDesTurniers(t) == Verband::TAF ? 8 : 9, {tx("Chairperson"), person(v, t.rollen.chairmanId)});
+    if (!gesperrt.isEmpty())
+        allg.append({tx("Vorläufig gesperrt"), tx("Nr. %1").arg(gesperrt.join(QStringLiteral(", ")))});
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
         allg.append({tx("Zustand"), tx("Turnier fällt aus")});
     d.abschnitte << angaben(tx("Allgemeine Angaben"), allg);
@@ -270,7 +278,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             }
         if (!r.schnittBegruendung.empty())
             grund << q(r.schnittBegruendung);
-        runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
+        runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(gestartetePaare(t, r)),
                                kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
                                kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),
                                grund.join(QStringLiteral(" · "))}});
@@ -606,7 +614,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         int weiter = 0;
         for (int nr : r.startnummern)
             weiter += std::binary_search(spaeter.begin(), spaeter.end(), nr);
-        a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(r.startnummern.size()).arg(r.zuQualifizieren).arg(weiter);
+        a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(gestartetePaare(t, r)).arg(r.zuQualifizieren).arg(weiter);
         if (folgtKleinesFinale(t, ri))
             a.kopfzeilen << tx("%1 im Großen Finale, %2 im Kleinen Finale").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
         else if (hoffnung)

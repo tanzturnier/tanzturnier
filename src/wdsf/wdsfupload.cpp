@@ -5,6 +5,7 @@
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/kombiniert.h"
+#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -397,6 +398,8 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
             continue;
         }
         kennungen.insert(a.id);
+        if (istGesperrt(v, m.starterId))
+            hinweis(WdsfHochlader::tr("%1 ist vorläufig gesperrt und wird trotzdem mit Namen gemeldet. Soll der Name vorerst nicht erscheinen, bitte vor dem Hochladen mit der WDSF sprechen.").arg(wer));
 
         QStringList namen;
         if (dabei) {

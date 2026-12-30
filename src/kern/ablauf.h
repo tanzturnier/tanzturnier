@@ -351,7 +351,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
 // (weiterHindernis) in der Statuszeile steht, fehlt hier. Dieselben Texte stehen
 // auch in schrittHinweise; die Oberfläche zeigt sie nur einmal.
 struct Startwarnung {
-    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson, Nachtrag }; // Nachtrag: anwesend, aber nicht in der ersten Runde (kern/nachtrag.h)
+    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson, Nachtrag, Sperre }; // Nachtrag: anwesend, aber nicht in der ersten Runde (kern/nachtrag.h)
     Thema thema = Thema::Wertungsgericht;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Fehler;
     std::string text;
@@ -412,6 +412,8 @@ std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int rundenIndex
 // `tanz` leer: wieder alle Tänze. Die Auslosung der übrigen Tänze bleibt; ist je Tanz gelost und kommt einer dazu,
 // entfällt sie. Leer: übernommen, sonst der Grund.
 std::string lasseTanzWeg(Turnier &t, int rundenIndex, const std::string &tanz, const std::string &entschiedenVon);
+// Vermerk zur getroffenen Wahl für den Turnierbericht, samt den Hinweisen, die dagegen sprachen.
+void vermerkeTanzwahl(Turnier &t, int rundenIndex, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt);
 void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst);
 
 } // namespace tz

@@ -413,6 +413,11 @@ private slots:
         QVERIFY(t.runden[0].ausfaelle.empty()); // schon getanzt
         QCOMPARE(t.ablauf.vermerke.size(), vermerke + 1);
         QVERIFY(gleicheSperrenAb(v, t, "2027-03-13T10:41:00").leer()); // nur einmal
+        {
+            Turnier fertig = phasen().back().v.turniere[0]; // kein Feld ändert sich, der Bericht nennt die Sperre trotzdem
+            vermerkeSperre(fertig, kNr, true, "2027-03-13T12:00:00");
+            QCOMPARE(fertig.ablauf.vermerke.back().text, "Nr. " + std::to_string(kNr) + " vorläufig gesperrt.");
+        }
 
         // Über die Datei: Sperre und Herkunft des Ausfalls bleiben.
         Veranstaltung geladen;

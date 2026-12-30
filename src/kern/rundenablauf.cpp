@@ -633,13 +633,44 @@ bool nieGestartet(const Turnier &t, int nr)
     const auto r = std::find_if(t.runden.begin(), t.runden.end(), [nr](const Runde &x) {
         return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end();
     });
-    if (r == t.runden.end() || istPlatzierungsrunde(*r)
+    if (r == t.runden.end()) {
+        // Gemeldet, aber in keiner Runde: nicht aufgenommen oder beim Anlegen gesperrt. Freilose und Sternchen kommen noch.
+        const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
+        return !t.runden.empty() && m != t.meldungen.end() && t.runden.size() >= static_cast<std::size_t>(std::max(1, m->gesetztFuerRunde));
+    }
+    if (istPlatzierungsrunde(*r)
         || std::none_of(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &a) {
                return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
            }))
         return false;
     const std::vector<int> dq = disqualifizierteBis(t, static_cast<int>(t.runden.size()) - 1);
     return !std::binary_search(dq.begin(), dq.end(), nr);
+}
+
+bool fehltTrotzCheckin(const Turnier &t, const Meldung &m, bool *entschuldigt)
+{
+    if (m.anwesenheit != Anwesenheit::Anwesend || m.status == Meldestatus::Abgemeldet || !nieGestartet(t, m.startnummer))
+        return false;
+    if (entschuldigt) {
+        *entschuldigt = true;
+        for (const Runde &r : t.runden)
+            for (const Rundenausfall &a : r.ausfaelle)
+                if (a.startnummer == m.startnummer && a.art == Ausfallart::NichtAngetreten)
+                    *entschuldigt = a.entschuldigt;
+    }
+    return true;
+}
+
+std::vector<int> anwesendOhneRunde(const Turnier &t)
+{
+    std::vector<int> l;
+    for (const Meldung &m : t.meldungen)
+        if (fehltTrotzCheckin(t, m) && std::none_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) {
+                return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
+            }))
+            l.push_back(m.startnummer);
+    std::sort(l.begin(), l.end());
+    return l;
 }
 
 int gestartetePaare(const Turnier &t, const Runde &r)

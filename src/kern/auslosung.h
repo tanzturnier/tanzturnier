@@ -44,6 +44,9 @@ Auslosung festeGruppen(std::vector<int> startnummern, int taenze, int gruppen);
 Losart losartDesTurniers(const Turnier &t);
 // Dasselbe für eine Runde: Ohne ausdrückliche Wahl gilt bei der WDSF vor der 96er-Runde eine
 // Auslosung für alle Tänze, außer bei Meisterschaften, Cups und Grand Slams (Rules E.8.1.5).
+// Größe der Runde nach der Rundenfolge: Zielzahl der Runde davor samt Freilosen. Durch Gleichstand tanzen mehr,
+// eine 48er- oder 96er-Runde bleibt es (WDSF Rules E.8.1).
+int planmaessigePaare(const Turnier &t, const Runde &r);
 Losart losartDerRunde(const Turnier &t, const Runde &r, const Regelwerk &regeln);
 // Lost die antretenden Paare der Runde aus und trägt Herkunft, Startwert und Zeitpunkt ein.
 void loseRunde(const Turnier &t, Runde &r, Losart art, int gruppen, std::uint64_t startwert, const std::string &zeitpunkt);

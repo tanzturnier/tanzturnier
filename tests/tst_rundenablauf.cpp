@@ -1223,8 +1223,18 @@ private slots:
         QCOMPARE(tanzWeglassenHinweise(t, 1, "Jive").size(), std::size_t(2)); // derselbe Tanz wie davor
         t.runden[0].zuQualifizieren = 50;
         QVERIFY(tanzWeglassenHinweise(t, 1, "Samba").empty());
+        // Freilose zählen zur planmäßigen Größe: 42 Aufsteiger und 12 Paare, die erst hier einsteigen.
+        t.runden[0].zuQualifizieren = 42;
+        QCOMPARE(tanzWeglassenHinweise(t, 1, "Samba").size(), std::size_t(1));
+        for (int i = 0; i < 12; ++i)
+            t.runden[1].startnummern[static_cast<std::size_t>(38 + i)] = 201 + i;
+        t.runden[1].startnummern.insert(t.runden[1].startnummern.begin(), {61, 62, 63, 64});
+        QCOMPARE(planmaessigePaare(t, t.runden[1]), 54);
+        QVERIFY(tanzWeglassenHinweise(t, 1, "Samba").empty());
         t.runden[0].startnummern.resize(60);
         QCOMPARE(tanzWeglassenHinweise(t, 0, "Samba").size(), std::size_t(1));
+        vermerkeTanzwahl(t, 0, "Samba", "Kim", "2027-05-01T10:00:00"); // die Abweichung steht im Bericht
+        QVERIFY(t.ablauf.vermerke.back().text.find("entschieden von Kim. Abweichung: Vier Tänze") != std::string::npos);
         // Nach der ersten Wertung und in der Endrunde nicht mehr.
         normalisiere(t);
         t.runden[1].wertungen[0][0][0] = 1;

@@ -636,6 +636,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Urkunden, Startnummern -------------------------------------------------
         {", den ", ", "},
         {"Nr. %1", "No. %1"},
+        {"Vorläufig gesperrt", "Provisionally blocked"},
         {"Urkunde", "Certificate"},
 
         // --- Veranstaltungslisten ------------------------------------------------------
