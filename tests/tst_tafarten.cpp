@@ -467,6 +467,22 @@ private slots:
                 for (const Zeile &z : x.zeilen)
                     QVERIFY2(!z.zellen.join(u'|').contains(QStringLiteral("TSC Probe")), qPrintable(z.zellen.join(u'|')));
         }
+        // Webseite: Klasse statt Platz, kein Podest.
+        v.titel = "Probe";
+        v.datumVon = v.datumBis = v.turniere[0].datum = "2027-03-06";
+        QTemporaryDir o;
+        QVERIFY(exportiereHtml(v, o.path(), {}).ok);
+        static const QRegularExpression platz(QStringLiteral("Platz \\d|class=\"platz[123]|>\\d+\\.(–\\d+\\.)?</td>"));
+        bool klasse = false;
+        for (const QFileInfo &fi : QDir(o.path()).entryInfoList({QStringLiteral("*.html")}, QDir::Files)) {
+            QFile f(fi.filePath());
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QString html = QString::fromUtf8(f.readAll());
+            klasse |= html.contains(QStringLiteral(">Klasse</th>"));
+            const auto m = platz.match(html);
+            QVERIFY2(!m.hasMatch(), qPrintable(fi.fileName() + u' ' + html.mid(std::max<qsizetype>(0, m.capturedStart() - 150), 250)));
+        }
+        QVERIFY(klasse);
     }
 
     // Crews: Um Platz 1 tanzen genau zwei. Gleiche auf Platz 2 trennt ein Redance, drei sind nie zulässig.
