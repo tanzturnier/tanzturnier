@@ -706,13 +706,13 @@ private slots:
         QCOMPARE(minuten("Caribbean Dances", 8, "WDSF World Cup"), (I{30}));
     }
 
-    // W8: ab 61 Paaren vier Tänze, der ausgelassene wechselt, ab der 48er-Runde alle fünf (E.8.1.1).
+    // W8: Vorgabe sind in jeder Runde alle fünf Tänze (Entscheidung des Nutzers 2026-12-30). Vier legt die Chairperson
+    // fest, der Tanz wechselt je Runde (E.8.1.1); der Zeitplan rechnet dann für diese Runde mit vier.
     void vierTaenze()
     {
         std::string f;
         Turnier t = turnier("Einzel", 193, 9, "WDSF Open");
         QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
-        QCOMPARE(t.runden[0].taenze, (L{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
         const auto weiter = [&](int ri) {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             const int n = r.zuQualifizieren;
@@ -722,38 +722,36 @@ private slots:
             r.erfassteZettel = t.wertungsrichterIds;
             return legeNaechsteRundeAn(t, ri, n, Rundenart::Zwischenrunde, wdsf(), &f);
         };
-        QVERIFY2(weiter(0), f.c_str());
-        QCOMPARE(t.runden[1].taenze, (L{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}));
-        QCOMPARE(t.runden[1].wertungen.size(), std::size_t(4));
-        QVERIFY2(weiter(1), f.c_str());
-        QCOMPARE(t.runden[2].taenze, (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
-        QVERIFY2(weiter(2), f.c_str());
-        QCOMPARE(t.runden[3].startnummern.size(), std::size_t(48));
-        QVERIFY(t.runden[3].taenze.empty());
-        // Gleichstand auf Platz 48: 49 Paare, aber weiter die 48er-Runde mit allen fünf Tänzen (E.8.1.1, E.8.1.2).
-        Turnier gl = turnier("Einzel", 70, 9, "WDSF Open");
-        QVERIFY2(legeErsteRundeAn(gl, true, wdsf(), &f), f.c_str());
-        QCOMPARE(gl.runden[0].zuQualifizieren, 48);
-        for (auto &tanz : gl.runden[0].wertungen) {
-            for (std::size_t i = 0; i < 47; ++i)
-                std::fill(tanz[i].begin(), tanz[i].end(), 1);
-            for (std::size_t w = 0; w < 9; ++w)
-                tanz[47 + (w + std::size_t(&tanz - gl.runden[0].wertungen.data())) % 2][w] = 1;
+        for (const char *tanz : {"Jive", "Paso Doble", "Rumba"}) {
+            const int ri = static_cast<int>(t.runden.size()) - 1;
+            QVERIFY(t.runden[static_cast<std::size_t>(ri)].taenze.empty());
+            QCOMPARE(t.runden[static_cast<std::size_t>(ri)].wertungen.size(), std::size_t(5));
+            QCOMPARE(faelligerTanz(t, ri, wdsf()), std::string(tanz));
+            QVERIFY(tanzWeglassenHinweise(t, ri, tanz, wdsf()).empty()); // vier sind hier regelgerecht
+            QCOMPARE(lasseTanzWeg(t, ri, tanz, "Kim"), std::string());
+            QCOMPARE(t.runden[static_cast<std::size_t>(ri)].wertungen.size(), std::size_t(4));
+            QVERIFY2(weiter(ri), f.c_str());
         }
-        gl.runden[0].erfassteZettel = gl.wertungsrichterIds;
-        QVERIFY2(legeNaechsteRundeAn(gl, 0, 49, Rundenart::Zwischenrunde, wdsf(), &f), f.c_str());
-        QCOMPARE(gl.runden[1].startnummern.size(), std::size_t(49));
-        QVERIFY(gl.runden[1].taenze.empty());
-        // Der Zeitplan rechnet mit denselben Tänzen.
+        QCOMPARE(t.runden[3].startnummern.size(), std::size_t(48));
+        QVERIFY(t.runden[3].taenze.empty() && faelligerTanz(t, 3, wdsf()).empty());
+        // Zeitplan: ohne Entscheidung fünf, mit ihr vier, die übrigen Runden weiter fünf.
         Veranstaltung v;
         v.datumVon = "2027-05-01";
         v.turniere.push_back(turnier("Einzel", 70, 9, "WDSF Open"));
-        const auto p = planrunden(v, v.turniere[0]);
-        QCOMPARE(p.at(0).taenze.size(), std::size_t(4));
-        QCOMPARE(p.at(1).taenze.size(), std::size_t(5));
-        // Darunter und bei zehn Tänzen bleibt es bei allen.
+        for (const Planrunde &p : planrunden(v, v.turniere[0]))
+            QCOMPARE(p.taenze.size(), std::size_t(5));
+        QVERIFY(legeErsteRundeAn(v.turniere[0], true, wdsf(), &f));
+        QCOMPARE(planrunden(v, v.turniere[0]).at(0).taenze.size(), std::size_t(5));
+        QVERIFY(lasseTanzWeg(v.turniere[0], 0, "Jive", "Kim").empty());
+        QCOMPARE(planrunden(v, v.turniere[0]).at(0).taenze.size(), std::size_t(4));
+        QCOMPARE(planrunden(v, v.turniere[0]).at(1).taenze.size(), std::size_t(5));
+        // Bis 60 Paare und beim DTV ist kein Tanz an der Reihe.
         Turnier k = turnier("Einzel", 60, 9, "WDSF Open");
-        QVERIFY(legeErsteRundeAn(k, true, wdsf(), &f) && k.runden[0].taenze.empty());
+        QVERIFY(legeErsteRundeAn(k, true, wdsf(), &f) && k.runden[0].taenze.empty() && faelligerTanz(k, 0, wdsf()).empty());
+        QCOMPARE(tanzWeglassenHinweise(k, 0, "Jive", wdsf()).size(), std::size_t(1));
+        Turnier dtv = turnier("Einzel", 70, 5, "OT", "Hauptgruppe");
+        dtv.zulassung.clear();
+        QVERIFY(legeErsteRundeAn(dtv, true, tso("2027"), &f) && dtv.runden[0].taenze.empty() && faelligerTanz(dtv, 0, tso("2027")).empty());
         // Änderbar: anderer Tanz oder alle fünf, aber nicht nur drei.
         Turnier c = turnier("Einzel", 70, 9, "WDSF Open");
         QVERIFY(legeErsteRundeAn(c, true, wdsf(), &f));
@@ -764,13 +762,6 @@ private slots:
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Rumba", "Paso Doble", "Jive"}).empty());
         loseRunde(c, c.runden[0], Losart::JeTanz, 7, 3, "");
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}).empty() && !hatAuslosung(c.runden[0]));
-        // Hat die Chairperson den Tanz gestrichen, der als Nächster dran wäre, schlägt das Programm den nächsten vor.
-        Turnier g = turnier("Einzel", 193, 9, "WDSF Open");
-        QVERIFY(legeErsteRundeAn(g, true, wdsf(), &f) && lasseTanzWeg(g, 0, "Paso Doble", "Kim").empty());
-        QCOMPARE(wdsfTaenzeDerRunde(g, 1, 193, 130, wdsf()), (L{"Samba", "Cha-Cha-Cha", "Paso Doble", "Jive"}));
-        Turnier dtv = turnier("Einzel", 70, 5, "OT", "Hauptgruppe");
-        dtv.zulassung.clear();
-        QVERIFY(legeErsteRundeAn(dtv, true, tso("2027"), &f) && dtv.runden[0].taenze.empty());
     }
 
     // W9: vor der 96er-Runde eine Auslosung für alle Tänze, außer bei Meisterschaften und Cups (E.8.1.5).

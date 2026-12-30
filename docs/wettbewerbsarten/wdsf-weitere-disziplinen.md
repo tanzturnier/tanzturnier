@@ -33,7 +33,7 @@ Mit „offen“ geführt und deshalb nicht startbar: **Breaking**, **Hip Hop Fre
 - **V6 PD.** Welche Turnierform mit welcher Zahl von Wertungsrichtern absolut gewertet wird, entscheidet nach den PD-Regeln die WDSF im Einzelfall. Die Vorgaben sind änderbar.
 - **V8 Runden aus drei Teilen.** Electric Boogie, Techno und Disco beginnen und beenden jede Runde mit allen zusammen. Der Zeitplan rechnet nur die Heats dazwischen, die Zeit dafür ist als Zuschlag einzutragen.
 - **V9 Disco.** Teil O verlangt absolute Wertung oder Skating nur für das Finale; Kreuze in den Vorrunden sind angenommen. Ab 25 Teams kommt eine erste Runde dazu. Die Zahl der Wertungsrichter nennt der Text nicht.
-- **V7 Vier Tänze.** Über 60 Paare fällt bis vor der 48er-Runde ein Tanz aus (E.8.1.1). Welcher, legt die Regel nicht fest. Das Programm beginnt mit dem letzten Tanz und rückt je Runde einen nach vorn. Die Chairperson entscheidet unter „Tanz weglassen …“; hat sie den Tanz schon in der Runde davor gestrichen, schlägt das Programm den nächsten vor.
+- **V7 Vier Tänze.** Über 60 Paare darf bis vor der 48er-Runde ein Tanz ausfallen (E.8.1.1). Vorgabe sind alle fünf (Entscheidung des Nutzers 2026-12-30); vier legt die Chairperson unter „Tanz weglassen …“ fest. Welcher Tanz ausfällt, sagt die Regel nicht: Vorbelegt ist der letzte, danach je Runde der davor.
 
 ## Paare: Ergänzungen in Revision 10
 

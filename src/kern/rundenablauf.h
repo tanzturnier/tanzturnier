@@ -56,10 +56,6 @@ bool istWdsfMeisterschaftOderCup(const Turnier &t); // ohne Ranglistenturniere
 // Form, deren Ablauf eine Turnierform teilt: „WDSF Open WM“ und „WDSF PD WM“ wie „WDSF WM“,
 // „WDSF PD Open“ wie „WDSF Open“. Alle übrigen unverändert.
 std::string wdsfGrundform(const std::string &turnierform);
-// Tänze der Runde `ri` nach Rules E.8.1.1: ab 61 Paaren im Turnier vier statt fünf Tänze, der
-// ausgelassene wechselt von Runde zu Runde, ab der 48er-Runde wieder alle. Leer: alle Tänze.
-// Welcher Tanz ausfällt, sagt die Regel nicht: vorbelegt von hinten nach vorn, änderbar.
-std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln);
 // Rundenfolge dazu; leer, wenn die Tabelle für die Paarzahl nichts sagt.
 std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe

@@ -112,24 +112,6 @@ std::string wdsfGrundform(const std::string &form)
     return it == formen.end() ? form : it->second;
 }
 
-std::vector<std::string> wdsfTaenzeDerRunde(const Turnier &t, int ri, int paareImTurnier, int paareInRunde, const Regelwerk &regeln)
-{
-    const Rundenregeln &rr = regeln.regeln.runden;
-    if (rr.vierTaenzeAbPaare <= 0 || ri < 0 || paareImTurnier < rr.vierTaenzeAbPaare || paareInRunde <= rr.alleTaenzeAb
-        || t.taenze.size() != 5 || !nachWdsfPlan(t, regeln))
-        return {};
-    std::vector<std::string> l = t.taenze;
-    int weg = 4 - ri % 5;
-    // Hat die Chairperson in der Runde davor gerade diesen Tanz weggelassen, ist der nächste dran.
-    if (ri > 0 && ri <= static_cast<int>(t.runden.size())) {
-        const std::vector<std::string> &davor = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri - 1)]);
-        if (std::find(davor.begin(), davor.end(), l[static_cast<std::size_t>(weg)]) == davor.end())
-            weg = (weg + 4) % 5;
-    }
-    l.erase(l.begin() + weg);
-    return l;
-}
-
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
 {
     std::vector<int> nummern;

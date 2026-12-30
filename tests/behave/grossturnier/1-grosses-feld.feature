@@ -25,18 +25,18 @@ Funktionalität: G1 Das Turnier mit mehr als 190 Paaren
     Dann hat die erste Runde 4 Tänze und jeder Wertungsrichterzettel ebenso
     Und der Turnierbericht nennt den gestrichenen Tanz und wer es entschieden hat
 
-  Szenario: Der gestrichene Tanz fehlt auch auf den Digis, die nächste Runde lässt einen anderen weg
+  Szenario: Der gestrichene Tanz fehlt auch auf den Digis, die nächsten Runden haben wieder alle
     Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
     Und die erste Runde ist in 17 Gruppen ausgelost
     Wenn die Chairperson für die erste Runde den Paso Doble streicht
     Dann bleiben die Gruppen, wie sie für alle Tänze ausgelost sind
     Und ein Digi zeigt 4 Tänze ohne den Paso Doble und nimmt den Bogen an
-    Und in den nächsten Runden fällt je ein anderer Tanz weg, ab der Runde mit 48 Paaren sind es alle 5
+    Und in den nächsten Runden sind es ohne neue Entscheidung alle 5 Tänze
 
-  Szenario: Ohne Entscheidung steht der Vorschlag als offen im Bericht
+  Szenario: Ohne Entscheidung der Chairperson tanzen auch 194 Paare alle fünf Tänze
     Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner
     Wenn die erste Runde ohne Entscheidung der Chairperson angelegt wird
-    Dann fehlt ein Tanz und der Turnierbericht sagt, dass die Entscheidung nicht eingetragen ist
+    Dann hat die erste Runde alle Tänze und der Turnierbericht nennt keinen weggelassenen
 
   Szenario: Derselbe Tanz zweimal hintereinander
     Angenommen das World Open Latein mit 194 gemeldeten Paaren am Hauptrechner

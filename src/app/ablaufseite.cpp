@@ -3939,8 +3939,8 @@ void AblaufSeite::waehleWeggelassenenTanz()
     QDialog d(this);
     d.setWindowTitle(tr("Tanz weglassen"));
     auto *l = new QVBoxLayout(&d);
-    auto *text = new QLabel(tr("Bei mehr als 60 Paaren sind bis vor der 48er-Runde vier Tänze vorgesehen (WDSF Rules E.8.1.1). Das Programm schlägt vor, "
-                               "welcher wegfällt, die Chairperson entscheidet. Die Wahl gilt nur für diese Runde und steht im Turnierbericht."),
+    auto *text = new QLabel(tr("Getanzt werden alle fünf Tänze, außer die Chairperson lässt einen weg. Bei mehr als 60 Paaren ist das bis vor der 48er-Runde "
+                               "vorgesehen, jede Runde ein anderer Tanz (WDSF Rules E.8.1.1). Die Wahl gilt nur für diese Runde und steht im Turnierbericht."),
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
@@ -3951,7 +3951,9 @@ void AblaufSeite::waehleWeggelassenenTanz()
     for (const std::string &tanz : t->taenze)
         wahl->addItem(tr("Ohne %1").arg(anzeigeTanz(tanz)), qs(tanz));
     const std::vector<std::string> bisher = weggelasseneTaenze(*t, *r);
-    wahl->setCurrentIndex(bisher.empty() ? 0 : std::max(0, wahl->findData(qs(bisher.front()))));
+    // Noch nichts entschieden: vorbelegt mit dem Tanz, der nach dem Wechsel je Runde an der Reihe ist.
+    const std::string vorwahl = bisher.empty() ? faelligerTanz(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)) : bisher.front();
+    wahl->setCurrentIndex(vorwahl.empty() ? 0 : std::max(0, wahl->findData(qs(vorwahl))));
     form->addRow(tr("Tänze"), wahl);
     auto *von = new QLineEdit(&d);
     von->setObjectName(QStringLiteral("tanzWeglassenVon"));
@@ -3974,7 +3976,7 @@ void AblaufSeite::waehleWeggelassenenTanz()
     const auto pruefe = [=, this, &d] {
         QStringList zeilen;
         if (const Turnier *jetzt = turnier())
-            for (const std::string &x : tanzWeglassenHinweise(*jetzt, jetzt->ablauf.runde, tanz()))
+            for (const std::string &x : tanzWeglassenHinweise(*jetzt, jetzt->ablauf.runde, tanz(), regelnDesTurniers(*m_k.v, *jetzt)))
                 zeilen << QStringLiteral("⚠ ") + kernText(x);
         hinweis->setText(zeilen.join(QLatin1Char('\n')));
         hinweis->setVisible(!zeilen.isEmpty());
@@ -4018,7 +4020,7 @@ bool AblaufSeite::lasseTanzDerRundeWeg(const std::string &tanz, const QString &e
     t = turnier(); // die Rückfrage lief dazwischen
     if (!t || !tz::lasseTanzWeg(*t, ri, tanz, von).empty())
         return false;
-    vermerkeTanzwahl(*t, ri, tanz, von, jetzt());
+    vermerkeTanzwahl(*t, ri, tanz, von, jetzt(), regelnDesTurniers(*m_k.v, *t));
     geaendert();
     aktualisiere();
     return true;

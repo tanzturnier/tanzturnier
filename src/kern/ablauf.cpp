@@ -530,8 +530,6 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     setzeRundenangaben(r, t, regeln);
     if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
         r.taenze = std::move(eigene);
-    else if (!istPlatzierungsrunde(r))
-        r.taenze = wdsfTaenzeDerRunde(t, 0, n, aufDerFlaeche, regeln);
     t.runden.clear();
     t.runden.push_back(r);
     normalisiere(t);
@@ -713,7 +711,6 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     }
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     const Runde &vorher = t.runden[static_cast<size_t>(ri)];
-    const int paareImTurnier = static_cast<int>(t.runden.front().startnummern.size() + wdsfGesetzteInFolgerunde(t, 0, regeln).size());
     std::vector<Runde> neueRunden;
     for (const Schrittziel &z : inTanzfolge(schritt.ziele)) {
         Runde neu;
@@ -738,13 +735,6 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         setzeRundenangaben(neu, t, regeln);
         if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
             neu.taenze = std::move(eigene);
-        else if (!platzierung) {
-            // Maßgeblich ist die Zielzahl: Eine 48er-Runde bleibt bei Gleichstand (E.8.1.2) eine 48er-Runde (E.8.1.1).
-            int feld = static_cast<int>(neu.startnummern.size());
-            if (vorher.zuQualifizieren > 0)
-                feld = std::min(feld, vorher.zuQualifizieren + static_cast<int>(wdsfGesetzteInFolgerunde(t, ri, regeln).size()));
-            neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, feld, regeln);
-        }
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
         if (verbandDesTurniers(t) == Verband::WDSF)
             for (const Rundenausfall &x : vorher.ausfaelle)
@@ -2798,9 +2788,11 @@ bool tanzWeglassenMoeglich(const Turnier &t, int ri)
            && istAuswahlrunde(t.runden[static_cast<std::size_t>(ri)]) && !t.runden[static_cast<std::size_t>(ri)].einzelvortrag;
 }
 
-std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const std::string &tanz)
+std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const std::string &tanz, const Regelwerk &regeln)
 {
-    constexpr int kUeberPaare = 60, kAlleAbRunde = 48; // Rules E.8.1.1
+    // Rules E.8.1.1; ältere Regeldateien ohne das Feld nennen dieselben Zahlen nicht.
+    const Rundenregeln &rr = regeln.regeln.runden;
+    const int kUeberPaare = rr.vierTaenzeAbPaare > 0 ? rr.vierTaenzeAbPaare - 1 : 60, kAlleAbRunde = rr.vierTaenzeAbPaare > 0 ? rr.alleTaenzeAb : 48;
     std::vector<std::string> l;
     if (tanz.empty() || !tanzWeglassenMoeglich(t, ri))
         return l;
@@ -2819,14 +2811,28 @@ std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const s
     return l;
 }
 
-void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt)
+std::string faelligerTanz(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (!tanzWeglassenMoeglich(t, ri))
+        return {};
+    std::size_t stelle = t.taenze.size() - 1;
+    for (int i = ri - 1; i >= 0; --i)
+        if (const auto ohne = weggelasseneTaenze(t, t.runden[static_cast<std::size_t>(i)]); !ohne.empty()) {
+            const auto zuletzt = static_cast<std::size_t>(std::find(t.taenze.begin(), t.taenze.end(), ohne.front()) - t.taenze.begin());
+            stelle = (zuletzt + t.taenze.size() - 1) % t.taenze.size();
+            break;
+        }
+    return tanzWeglassenHinweise(t, ri, t.taenze[stelle], regeln).empty() ? t.taenze[stelle] : std::string();
+}
+
+void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon, const std::string &jetzt, const Regelwerk &regeln)
 {
     if (tanz.empty()) {
         vermerke(t, jetzt, "Chairperson", satz("%1: wieder alle Tänze", rundenName(t, ri)));
         return;
     }
     std::string text = satz("%1 ohne %2, entschieden von %3", rundenName(t, ri), tanz, entschiedenVon);
-    if (const auto hinweise = tanzWeglassenHinweise(t, ri, tanz); !hinweise.empty())
+    if (const auto hinweise = tanzWeglassenHinweise(t, ri, tanz, regeln); !hinweise.empty())
         text += satz(". Abweichung: %1", verbinde(hinweise, " "));
     vermerke(t, jetzt, "Chairperson", text);
 }

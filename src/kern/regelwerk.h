@@ -406,7 +406,7 @@ struct Rundenregeln {
     }
     Endrundengleichstand gleichstand;
     std::vector<Heatregel> heats;     // leer = nur die Vorgabe des Zeitplans
-    int vierTaenzeAbPaare = 0;        // ab so vielen Paaren im Turnier vier Tänze je Runde; 0 = immer alle …
+    int vierTaenzeAbPaare = 0;        // ab so vielen Paaren im Turnier darf die Chairperson einen Tanz weglassen; 0 = nicht genannt …
     int alleTaenzeAb = 0;             // … bis höchstens so viele Paare in der Runde sind
     int alleTaenzeGleichAb = 0;       // ab so vielen Paaren in der Runde dieselben Heats in allen Tänzen; 0 = nie
     std::vector<std::string> alleTaenzeGleichNicht; // außer in diesen Turnierformen
