@@ -7,7 +7,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSemaphore>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
 
 using namespace tz;
@@ -41,6 +43,29 @@ void altbestand(const QDir &d, const QString &name)
 class TstOrdner : public QObject {
     Q_OBJECT
 private slots:
+    void wartenHaeltDieOberflaecheNichtAn()
+    {
+        // Der Zugriff steht wie bei der Rückfrage von macOS, bis die Oberfläche etwas getan hat.
+        QSemaphore antwort;
+        int takte = 0, hinweise = 0;
+        QTimer t;
+        connect(&t, &QTimer::timeout, this, [&] {
+            if (++takte == 10)
+                antwort.release();
+        });
+        t.start(10);
+        bool frei = false;
+        ordner::warteAufZugriff({}, [&] { ++hinweise; }, 20, [&] { frei = antwort.tryAcquire(1, 10000); });
+        QVERIFY(frei);
+        QVERIFY(takte >= 10);
+        QCOMPARE(hinweise, 1);
+        // Antwortet der Ordner sofort oder fehlt er, erscheint kein Hinweis.
+        QTemporaryDir d;
+        ordner::warteAufZugriff(d.path(), [&] { ++hinweise; }, 5000);
+        ordner::warteAufZugriff(d.filePath("fehlt"), [&] { ++hinweise; }, 5000);
+        QCOMPARE(hinweise, 1);
+    }
+
     void neuUndDuplizieren()
     {
         QTemporaryDir t;

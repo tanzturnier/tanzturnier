@@ -8718,6 +8718,16 @@ Confirm the late entry? The confirmation appears in the competition report. With
 <context>
     <name>tz</name>
     <message>
+        <source>Warte auf den Zugriff auf den Veranstaltungsordner:
+%1
+
+Fragt das System nach der Erlaubnis, bitte zustimmen.</source>
+        <translation>Waiting for access to the events folder:
+%1
+
+If the system asks for permission, please allow it.</translation>
+    </message>
+    <message>
         <source>ja</source>
         <translation>yes</translation>
     </message>

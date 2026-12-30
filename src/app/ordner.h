@@ -15,6 +15,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 namespace tz {
 
 struct Veranstaltungseintrag {
@@ -40,6 +42,11 @@ QString standardOrdner();
 // vor: Der Selbsttest darf den echten Ordner nie anfassen (raeumeEin verschiebt Dateien).
 QString gemerkterOrdner();
 void merkeOrdner(const QString &pfad);
+// Erster Zugriff auf den Ordner in einem Nebenfaden, die Oberfläche läuft weiter. macOS hält ihn an, bis der
+// Benutzer die Frage nach dem Zugriff auf „Dokumente“ beantwortet hat, ein Netzlaufwerk bis zur Verbindung.
+// `dauertAn` wird einmal gerufen, wenn der Zugriff nach `geduldMs` noch aussteht. `zugriff` ersetzt ihn im Test.
+void warteAufZugriff(const QString &ordner, const std::function<void()> &dauertAn = {}, int geduldMs = 1000,
+                     const std::function<void()> &zugriff = {});
 
 // Alle Veranstaltungen im Ordner und seinen Unterordnern (eine Ebene), nach Datum absteigend (neueste zuerst),
 // ohne Datum am Ende. Unlesbare Dateien erscheinen mit lesbar = false.

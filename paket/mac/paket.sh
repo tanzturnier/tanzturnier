@@ -139,6 +139,7 @@ fi
 # meldet die Videoausgabe über NDI und OMT an.
 plist() { /usr/libexec/PlistBuddy -c "$1" "$CONTENTS/Info.plist"; }
 plist 'Add :NSLocalNetworkUsageDescription string Tanzturnier verbindet Rechner, Digis und Anzeigen einer Veranstaltung und teilt Updates im lokalen Netz.'
+plist 'Add :NSDocumentsFolderUsageDescription string Tanzturnier speichert die Veranstaltungen im Ordner Dokumente.'
 plist 'Add :NSBonjourServices array'
 plist 'Add :NSBonjourServices:0 string _ndi._tcp'
 plist 'Add :NSBonjourServices:1 string _omt._tcp'

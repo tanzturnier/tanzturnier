@@ -5,16 +5,20 @@
 
 #include "daten/sicherung.h"
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
+#include <QTimer>
 #include <QUuid>
 
 #include <algorithm>
 #include <filesystem>
+#include <memory>
 
 namespace tz::ordner {
 
@@ -72,6 +76,28 @@ QString gemerkterOrdner()
 void merkeOrdner(const QString &pfad)
 {
     QSettings().setValue(QLatin1String(kSchluessel), pfad);
+}
+
+void warteAufZugriff(const QString &ordner, const std::function<void()> &dauertAn, int geduldMs, const std::function<void()> &zugriff)
+{
+    const std::unique_ptr<QThread> faden(QThread::create([&] {
+        if (zugriff)
+            zugriff();
+        else
+            QDir(ordner).entryList(QDir::AllEntries | QDir::NoDotAndDotDot); // nur auflisten, nichts lesen
+    }));
+    QEventLoop schleife;
+    bool fertig = false;
+    QObject::connect(faden.get(), &QThread::finished, &schleife, [&] {
+        fertig = true;
+        schleife.quit();
+    });
+    if (dauertAn)
+        QTimer::singleShot(geduldMs, &schleife, dauertAn);
+    faden->start();
+    while (!fertig) // auch nach einem „Beenden“: Der Faden muss vor dem Aufräumen fertig sein
+        schleife.exec();
+    faden->wait();
 }
 
 QList<Veranstaltungseintrag> liste(const QString &ordner)

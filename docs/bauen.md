@@ -61,6 +61,7 @@ Mit `TANZTURNIER_SIGNATUR` signiert das Skript jede Datei mit „Developer ID Ap
 - Einzige Ausnahme von der Hardened Runtime (`paket/mac/tanzturnier.entitlements`): fremd signierte Bibliotheken laden. NDI-Laufzeit, DeckLink-Treiber und ein selbst abgelegtes `libomt` brauchen das. `libomt` und `libvmx` aus `paket/omt` signiert `paket.sh` neu.
 - `Tanzturnier Check-in.app` ist eigens signiert und liegt in derselben notarisierten DMG.
 - Lokales Netz: Dafür braucht es kein Entitlement. macOS fragt den Benutzer mit dem Text aus `NSLocalNetworkUsageDescription`. Nach dem Wechsel auf „Developer ID“ kann die Frage einmal neu kommen, ebenso die nach dem Schlüsselbund.
+- Ordner „Dokumente“: Dort liegt der Veranstaltungsordner. macOS fragt beim ersten Zugriff mit dem Text aus `NSDocumentsFolderUsageDescription` und hält ihn bis zur Antwort an. Ad hoc signierte Pakete haben mit jeder Fassung eine andere Signatur, die Frage kann deshalb nach jedem Update wiederkommen.
 
 **Zertifikat anlegen**, einmalig auf einem Mac, nur als Inhaber des Entwicklerkontos (Account Holder):
 

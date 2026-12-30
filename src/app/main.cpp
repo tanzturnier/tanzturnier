@@ -12,6 +12,7 @@
 #include "demoturnier.h"
 #include "daten/speicher.h"
 #include "optikfotos.h"
+#include "ordner.h"
 #include "tabellenoptik.h"
 #include "checkinplatz.h"
 #include "hauptfenster.h"
@@ -28,7 +29,9 @@
 #include "wachhalten.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QFile>
+#include <QLabel>
 #include <QMutex>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -100,6 +103,29 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
     }
     if (g_vorherigerHandler)
         g_vorherigerHandler(typ, kontext, text);
+}
+
+void warteAufVeranstaltungsordner()
+{
+    // Das Hinweisfenster ist das einzige: Sein Schließen darf das Programm nicht beenden.
+    const bool vorher = QApplication::quitOnLastWindowClosed();
+    QApplication::setQuitOnLastWindowClosed(false);
+    const QString ordner = tz::ordner::gemerkterOrdner();
+    std::unique_ptr<QLabel> hinweis;
+    tz::ordner::warteAufZugriff(ordner, [&] {
+        tz::Flugschreiber::vermerke(QStringLiteral("Veranstaltungsordner antwortet noch nicht, warte auf den Zugriff"));
+        hinweis = std::make_unique<QLabel>(QCoreApplication::translate("tz", "Warte auf den Zugriff auf den Veranstaltungsordner:\n%1\n\n"
+                                                                             "Fragt das System nach der Erlaubnis, bitte zustimmen.")
+                                               .arg(QDir::toNativeSeparators(ordner)));
+        hinweis->setTextFormat(Qt::PlainText);
+        hinweis->setWindowTitle(QStringLiteral("Tanzturnier"));
+        hinweis->setMargin(24);
+        hinweis->show();
+    });
+    if (hinweis)
+        tz::Flugschreiber::vermerke(QStringLiteral("Veranstaltungsordner antwortet"));
+    hinweis.reset();
+    QApplication::setQuitOnLastWindowClosed(vorher);
 }
 } // namespace
 
@@ -318,6 +344,9 @@ int main(int argc, char *argv[])
         || argumente.contains(QStringLiteral("--uebersichtfotos"));
     if (!pruefung)
         aufzeichnung.beginne(app);
+    // Vor dem Hauptfenster: Seine Zeitgeber sollen während des Wartens noch nicht laufen.
+    if (!pruefung && !demo)
+        warteAufVeranstaltungsordner();
 
     auto hauptfenster = std::make_unique<tz::Hauptfenster>();
     tz::Hauptfenster &fenster = *hauptfenster; // nur bis zum ersten Sprachwechsel
