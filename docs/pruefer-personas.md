@@ -9,7 +9,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | Turnierleiter unter Zeitdruck | `pruefer-turnierleiter` | den Ablauf eines Turniers vom Anlegen bis zur Siegerehrung aus Sicht des Turnierleiters |
 | Protokollführer an der Wertungserfassung | `pruefer-protokollfuehrer` | die Erfassung der Wertungen von Papierzetteln |
 | Check-in-Helfer ohne Einweisung | `pruefer-checkin-helfer` | den Check-in aus Sicht eines ehrenamtlichen Helfers, der das Programm zum ersten Mal sieht |
-| Wertungsrichter am Tablet | `pruefer-wertungsrichter-tablet` | die digitale Wertung (Web-App für Wertungsrichter) auf Bedienbarkeit im Stehen, Fehlauslösungen und Verhalten bei Verbindungsabbruch. Einsetzen nach Änderungen an src/server, den Digi-Seiten oder der Digi-Ablage |
+| Wertungsrichter am Tablet | `pruefer-wertungsrichter-tablet` | die digitale Wertung (Web-App und Apps für iOS und Android) auf Bedienbarkeit im Stehen, Fehlauslösungen, Verhalten bei Verbindungsabbruch und Unterschiede zwischen den drei Fassungen. Einsetzen nach Änderungen an src/server, den Digi-Seiten, der Digi-Ablage oder mobil/ |
 | Beisitzer / Chairperson | `pruefer-beisitzer-chairperson` | Prüft, ob die regelrelevanten Entscheidungen am Turniertag regelkonform geführt und dokumentiert werden |
 | Moderator und Publikum | `pruefer-moderator-publikum` | alles, was den Saal und die Öffentlichkeit erreicht |
 | DTV-Prüfer für die Zertifizierung | `pruefer-dtv-zertifizierer` | Geht den Anforderungskatalog des DTV Punkt für Punkt gegen den gebauten Stand durch und rechnet Ergebnisse nach. Einsetzen vor einer Abnahme und nach größeren Änderungen an Regelkern, Druck oder ESV-Schnittstelle |
@@ -17,6 +17,9 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | Skating-Experte | `pruefer-skating-experte` | Sucht gezielt die schwierigen Fälle der Auswertung |
 | WDSF-Chairperson | `pruefer-wdsf-chairperson` | den Einsatz bei internationalen Turnieren nach WDSF-Regeln |
 | WDSF-Regelwerk | `pruefer-wdsf-regelwerk` | Gleicht die Originalregeln der WDSF mit den Rundenabläufen ab: Fehlt eine Wettbewerbsart, stimmt der Ablauf der vorhandenen? Fehlendes ist hier immer ein Fund, auch wenn es dokumentiert ist |
+| TAF-Regelwerk | `pruefer-taf-regelwerk` | Hält Regeldatei und Abläufe gegen den Volltext des TAF-Reglements: Discofox, Battles, Jack & Jill, Sichtung und alle übrigen Disziplinen |
+| Abgleich der Ausgaben | `pruefer-ausgaben-abgleich` | dasselbe Turnier in Fenster, Druck, HTML, Feed, Saalmonitor, Video und Meldung: Steht überall dasselbe? |
+| Versionswechsel und Altdaten | `pruefer-versionswechsel` | alte Dateien, ältere Sicherungen, gemischte Programmversionen und Updates mitten in der Veranstaltung: Geht etwas verloren? |
 | Vereins-Admin mit altem Laptop | `pruefer-vereins-admin` | Installation, Start und Betrieb auf schwacher, alter Hardware und ohne Fachkenntnis |
 | Netzwerk-Pechvogel | `pruefer-netzwerk-pechvogel` | den Mehrplatzbetrieb unter Störungen |
 | Leiter der Turnierorganisation einer Großveranstaltung | `pruefer-grossveranstaltung` | drei Tage, drei Säle, über 1.000 Paare: spielt das Drehbuch `grossturnier-szenario.md` mit seinen Störfällen durch, allein und mehrere zugleich |
