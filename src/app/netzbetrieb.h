@@ -454,6 +454,14 @@ signals:
     void laufenderStand(const tz::Turnier &t, const QList<tz::Starter> &neueStarter);
     // Arbeitsplatz: was aus so einem Stand geworden ist; `gesichert`: Datei der Prüfliste oder leer.
     void laufendErledigt(int turnierId, const QString &gesichert);
+    // Arbeitsplatz: Der neu bereitgestellte Hauptrechner kennt diese hier bearbeiteten, schon bestätigten Turnierstände
+    // nicht (ältere Fassung geöffnet). Sie liegen jetzt in der Prüfliste.
+    void bestaetigtesFehlt(const QList<int> &turniere);
+    // Hauptrechner: Netzstand geändert -> Veranstaltung::netz ersetzen und mit der nächsten Speicherung ablegen.
+    // Kommt vor starterEmpfangen/turnierEmpfangen des Stands, den er nennt.
+    void netzstandGeaendert(const tz::Netzstand &n);
+    // Hauptrechner: Eine Nachmeldung vom Arbeitsplatz trägt eine Nummer, die inzwischen anderweitig vergeben ist.
+    void nummernkonflikt(int turnierId, const QString &text);
     // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter, kommt vor seinem Turnier.
     void starterEmpfangen(const tz::Starter &s);
     // Hauptrechner: Turnier vom Arbeitsplatz übernommen -> Modell aktualisieren.
@@ -520,6 +528,17 @@ private:
     QString laufendPfad(int turnierId) const;
     void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     void loescheLaufend(int turnierId);
+    bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei);
+    // Letzter bestätigter Stand eines hier bearbeiteten, inzwischen geschlossenen Turniers (`<datenOrdner>/bestaetigt/`).
+    QString bestaetigtPfad(int turnierId) const;
+    void hebeBestaetigtAuf(int turnierId);
+    void pruefeBestaetigte();
+    // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
+    bool hauptrechnerHatte(int turnierId, const QJsonObject &teil) const;
+    void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
+    void vorErteilung(const QString &bereich, const QString &rechner);
+    void merkeAmtszeiten();
+    void ordneAnwesenheitEin(const Turnier &heute, const Turnier &neu, const QJsonObject &basis);
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
@@ -542,7 +561,7 @@ private:
     QByteArray arbeitsstandVon(const QString &bereich) const;
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
-    QString pruefeAuftrag(netz::Auftrag &a) const;
+    QString pruefeAuftrag(netz::Auftrag &a);
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     QStringList nachmeldungGesperrtBei(const Checkinbuchung &b) const;
@@ -624,6 +643,15 @@ private:
     QSet<int> m_laufend;                     // AP: Stände auf der Platte, die auf ihre Sperre warten
     QHash<int, QByteArray> m_laufendStand;   // AP: zuletzt geschriebener Stand
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
+    struct Bestaetigt {
+        QJsonObject teil;
+        QString bei; // bereitstellung()
+    };
+    QHash<int, Bestaetigt> m_bestaetigt;     // AP: letzter bestätigter Stand der hier bearbeiteten Turniere
+    QHash<int, QJsonObject> m_unterwegsTeil; // AP: Inhalt des Auftrags in m_unterwegs
+    QString m_bestaetigtGeprueft;            // AP: Bereitstellung, gegen die `bestaetigt/` schon verglichen ist
+    QJsonObject m_netzHuelle;                // HR: Netzstand bei der Bereitstellung, geht mit jedem Kopf hinaus
+    QSet<int> m_doppelteNummer;              // HR: Turnierauftrag mit anderweitig vergebener Nummer angenommen
     bool m_wechselt = false;
     std::function<bool()> m_aufschub;
     QElapsedTimer m_sperrenMerkUhr;

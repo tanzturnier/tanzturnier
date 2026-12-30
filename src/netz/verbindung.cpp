@@ -478,6 +478,8 @@ void HauptrechnerDienst::sperreBeantworten(QWebSocket *ws, const QString &bereic
         return;
     }
     Sperrverwaltung::Ergebnis e;
+    if (f == Freigabe::Erlaubt && m_vorErteilung && !m_sperren.gesperrt(bereich))
+        m_vorErteilung(bereich, s.rechner);
     if (f == Freigabe::Erlaubt)
         e = sperreAnfordern(bereich, s.rechner, s.name);
     r[QStringLiteral("typ")] = QStringLiteral("sperre");

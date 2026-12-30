@@ -102,6 +102,7 @@ public:
     void setzeAuftragspruefung(std::function<QString(Auftrag &)> f);
     // Wie HauptrechnerDienst; gilt auch für einen später gestarteten Dienst.
     void setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f);
+    void setzeVorErteilung(HauptrechnerDienst::VorErteilung f);
     // Zwischen teilnehmen() und ernennen(): Sperren von vor einem Neustart des
     // Hauptrechners. Sie bleiben belegt, bis ihr Rechner sich meldet oder die
     // Turnierleitung sie löst.
@@ -172,6 +173,7 @@ private:
     HauptrechnerDienst *m_dienst = nullptr;
     std::function<QString(Auftrag &)> m_pruefung;
     HauptrechnerDienst::Freigabepruefung m_freigabe;
+    HauptrechnerDienst::VorErteilung m_vorErteilung;
     ArbeitsplatzVerbindung *m_verbindung = nullptr;
     Netzuebersicht m_uebersicht;
     QString m_manuelleAdresse;

@@ -160,6 +160,7 @@ struct Platz {
             if (!findeStarter(v, s.id))
                 v.starter.push_back(s);
         });
+        QObject::connect(b, &Netzbetrieb::netzstandGeaendert, b, [this](const Netzstand &n) { v.netz = n; });
         QObject::connect(b, &Netzbetrieb::turnierEmpfangen, b, [this](const Turnier &t, const QString &) {
             for (Turnier &x : v.turniere)
                 if (x.id == t.id)
@@ -872,6 +873,185 @@ private slots:
             }
     }
 
+    // Ein bestätigtes, am Arbeitsplatz schon geschlossenes Turnier: Fehlt es nach dem Ausfall in der Datei des neuen
+    // Hauptrechners, liegt der letzte Stand in der Prüfliste. Hat dort nur jemand weitergearbeitet, ist nichts zu melden.
+    void geschlossenesTurnierUndAeltereFassung()
+    {
+        for (const bool ersatz : {false, true})
+            for (const char *stand : {"aktuell", "weiter", "älter"}) {
+                qInfo("Fall: %s, Stand %s", ersatz ? "Ersatzrechner" : "derselbe Rechner", stand);
+                Feld f;
+                Platz hr, a1, a2, neu;
+                QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s3")));
+                const Veranstaltung sicherung = hr.v;
+                QVERIFY(a1.sperre(1));
+                a1.turnier(1)->titel = "gewertet";
+                a1.b->turnierBearbeitet(1);
+                QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+                QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+                a1.b->sperreFreigeben(1);
+                const QDir merk(f.dir.filePath(QStringLiteral("AP1/bestaetigt")));
+                QTRY_COMPARE_WITH_TIMEOUT(merk.entryList(QDir::Files).size(), 1, 5000);
+                QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+                const bool aelter = std::string(stand) == "älter";
+                if (std::string(stand) == "weiter") {
+                    hr.turnier(1)->titel = "am Hauptrechner weiter";
+                    hr.b->standGeaendert();
+                    QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->titel, std::string("am Hauptrechner weiter"), 5000);
+                    QVERIFY(speichere(hr.v, hr.datei));
+                }
+                const QString id = ersatz ? QString() : hr.b->einstellungen().rechnerKennung;
+                hr.b->einstellungen().speichern();
+                if (aelter)
+                    neu.v = sicherung;
+                else
+                    QVERIFY(lade(hr.datei, neu.v)); // der Netzstand kommt aus der Datei
+                std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+                QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+                if (ersatz)
+                    a1.b->beenden();
+                QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt);
+                neu.b = f.neu(ersatz ? QStringLiteral("Ersatz") : QStringLiteral("HR"), false, id);
+                QVERIFY(neu.b);
+                neu.alsHauptrechner();
+                QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, ersatz), Netzbetrieb::Bereitstellung::Ok);
+                if (ersatz) {
+                    const QString kennung = QStringLiteral("kennung-s3");
+                    QTRY_VERIFY_WITH_TIMEOUT(finde(a1.b, kennung).has_value() && finde(a1.b, kennung)->hauptrechner == neu.b->einstellungen().rechnerKennung, 8000);
+                    QCOMPARE(a1.b->verbinden(*finde(a1.b, kennung)), Netzbetrieb::Verbinden::Ok);
+                }
+                QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
+                const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+                QTRY_COMPARE_WITH_TIMEOUT(fehlt.size(), aelter ? 1 : 0, 8000);
+                QTest::qWait(500);
+                QCOMPARE(fehlt.size(), aelter ? 1 : 0);
+                QCOMPARE(liste.entryList(QDir::Files).size(), aelter ? 1 : 0);
+                QCOMPARE(merk.entryList(QDir::Files).size(), aelter ? 0 : 1);
+                if (aelter) {
+                    const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(liste.entryList(QDir::Files).first()));
+                    QCOMPARE(e.stand.value(QStringLiteral("titel")).toString(), QStringLiteral("gewertet"));
+                }
+            }
+    }
+
+    // Der Hauptrechner hat das bestätigte Turnier nach dem Neustart weiterbearbeitet, bevor der Arbeitsplatz zurück ist, der es
+    // noch hält: Es fehlt nichts, also kein Eintrag in der Prüfliste.
+    void gehaltenesTurnierAmHauptrechnerWeiterbearbeitet()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s4")));
+        QVERIFY(a1.sperre(1));
+        a1.turnier(1)->titel = "gewertet";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        const QString id = hr.b->einstellungen().rechnerKennung;
+        hr.b->einstellungen().speichern();
+        neu.v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+        neu.turnier(1)->titel = "am Hauptrechner weiter";
+        neu.b = f.neu(QStringLiteral("HR"), false, id);
+        QVERIFY(neu.b);
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QVERIFY(neu.b->sperreAufheben(1));
+        QVERIFY(neu.sperre(1));
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->titel, std::string("am Hauptrechner weiter"), 8000);
+        QTest::qWait(1000);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+        QCOMPARE(neu.turnier(1)->titel, std::string("am Hauptrechner weiter"));
+    }
+
+    // Eine Datei aus einer Bereitstellung, deren Uhr vorging: Die nächste zählt trotzdem darüber.
+    void amtszeitAusDerDatei()
+    {
+        Feld f;
+        Platz hr;
+        hr.b = f.neu(QStringLiteral("HR"));
+        hr.v = probe2b("kennung-s5");
+        const quint64 vorher = static_cast<quint64>(QDateTime::currentSecsSinceEpoch()) + 400000;
+        hr.v.netz.amtszeit = vorher;
+        const QString datei = f.dir.filePath(QStringLiteral("a.turnier.json"));
+        QVERIFY(speichere(hr.v, datei));
+        hr.v = {};
+        QVERIFY(lade(datei, hr.v));
+        QCOMPARE(hr.v.netz.amtszeit, vorher);
+        hr.alsHauptrechner();
+        QCOMPARE(hr.b->bereitstellen([&hr] { return &hr.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QVERIFY(hr.v.netz.amtszeit > vorher);
+        QCOMPARE(hr.b->einstellungen().amtszeiten.value(QStringLiteral("kennung-s5")), static_cast<quint64>(hr.v.netz.amtszeit));
+    }
+
+    // Der Hauptrechner hat etwas geändert, das noch im Sendetakt steht: Wer das Turnier jetzt bekommt, beginnt damit.
+    void aenderungKommtVorDerSperre()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s6")));
+        hr.turnier(1)->kuerzel = "am Hauptrechner";
+        hr.b->standGeaendert();
+        QVERIFY(a1.sperre(1));
+        QCOMPARE(a1.turnier(1)->kuerzel, std::string("am Hauptrechner"));
+        a1.turnier(1)->titel = "erste Eingabe";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("erste Eingabe"), 5000);
+        QCOMPARE(hr.turnier(1)->kuerzel, std::string("am Hauptrechner"));
+    }
+
+    // Trotz fremder Sperre am Hauptrechner geändert: geht hinaus, sobald das Turnier frei ist.
+    void zurueckgehalteneAenderungNachFreigabe()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s7")));
+        QVERIFY(a2.sperre(1));
+        QSignalSpy hinweis(hr.b, &Netzbetrieb::hinweis);
+        hr.turnier(1)->kuerzel = "am Hauptrechner";
+        hr.b->standGeaendert();
+        QTRY_COMPARE_WITH_TIMEOUT(hinweis.size(), 1, 5000);
+        QVERIFY(a1.turnier(1)->kuerzel.empty());
+        a2.b->sperreFreigeben(1);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->kuerzel, std::string("am Hauptrechner"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a2.turnier(1)->kuerzel, std::string("am Hauptrechner"), 5000);
+    }
+
+    // Während der Trennung am Arbeitsplatz gewertet und am Hauptrechner eingecheckt, dann Neustart des Hauptrechners: beides bleibt.
+    void checkinUndWertungUeberNeustart()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s8")));
+        QVERIFY(a1.sperre(1));
+        a1.turnier(1)->titel = "eins";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("eins"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        const QString id = hr.b->einstellungen().rechnerKennung;
+        hr.b->einstellungen().speichern();
+        neu.v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+        a1.turnier(1)->titel = "ohne Verbindung gewertet";
+        a1.b->turnierBearbeitet(1);
+        QCOMPARE(bucheCheckin(neu.v, checkin("n-1", 1, {da(1)})), std::string());
+        neu.b = f.neu(QStringLiteral("HR"), false, id);
+        QVERIFY(neu.b);
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("ohne Verbindung gewertet"), 20000);
+        QTRY_COMPARE_WITH_TIMEOUT(stand(neu, 1, 1), Anwesenheit::Anwesend, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Anwesend, 5000);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+        a1.turnier(1)->titel = "danach";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("danach"), 5000);
+        QCOMPARE(stand(neu, 1, 1), Anwesenheit::Anwesend);
+    }
+
     // Vom Arbeitsplatz getrennt, der Hauptrechner nimmt eine bestätigte Eingabe zurück: Beim Wiederverbinden bleibt es dabei.
     void korrekturNachTrennungBleibt()
     {
@@ -1090,8 +1270,8 @@ private slots:
         QVERIFY(!ergebnis2[0][1].toBool());
     }
 
-    // Nachmeldung am Arbeitsplatz im selbst geführten Turnier: Der Starter kommt mit, eine doppelte
-    // gemeinsame Startnummer lehnt der Hauptrechner ab.
+    // Nachmeldung am Arbeitsplatz im selbst geführten Turnier: Der Starter kommt mit, eine inzwischen
+    // anderweitig vergebene Startnummer meldet der Hauptrechner, im selben Turnier lehnt er sie ab.
     void nachgemeldeterStarterVomArbeitsplatz()
     {
         Feld f;
@@ -1119,10 +1299,18 @@ private slots:
             return v && findeStarter(*v, 5000001);
         }()), 5000);
         QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+        QSignalSpy doppelt(hr.b, &Netzbetrieb::nummernkonflikt);
         nach(5000002, 201); // hat Starter 1 in Turnier 2
+        // In einem anderen Turnier vergeben: Die Eingaben kommen an, die Turnierleitung ändert eine der Nummern.
+        QTRY_COMPARE_WITH_TIMEOUT(doppelt.size(), 1, 5000);
+        QCOMPARE(doppelt[0][0].toInt(), 1);
+        QVERIFY(doppelt[0][1].toString().contains(QStringLiteral("201")));
+        QVERIFY(findeStarter(hr.v, 5000002) && meldungVon(*hr.turnier(1), 5000002));
+        QVERIFY(abgelehnt.isEmpty());
+        // Im selben Turnier bleibt die Nummer eindeutig.
+        nach(5000003, meldungVon(*a1.turnier(1), 1)->startnummer);
         QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);
-        QVERIFY(abgelehnt[0][1].toString().contains(QStringLiteral("201")));
-        QVERIFY(!findeStarter(hr.v, 5000002));
+        QVERIFY(!findeStarter(hr.v, 5000003));
         QCOMPARE(leseGesicherteEingabe(abgelehnt[0][2].toString()).starter.size(), 1);
     }
 
