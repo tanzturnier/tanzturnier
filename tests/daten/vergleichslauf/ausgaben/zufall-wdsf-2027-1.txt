@@ -57,7 +57,6 @@
   angabe> Turnierart: Standard
   -- Startende Paare
     s Nr. | Paar | Verein | Nation
-       100 |  |  | 
        101 |  |  | 
        102 |  |  | 
        103 |  |  | 
@@ -67,7 +66,10 @@
        107 |  |  | 
        108 |  |  | 
        109 |  |  | 
-    h 10 von 10 gemeldeten Paaren starten.
+    h 9 von 10 gemeldeten Paaren starten.
+  -- Nicht startend
+    s Nr. | Paar | Verein | Vermerk
+       100 |  |  | startet nicht
 === turnier 0 en startliste-korrigiert
   kopf Corrected start list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
@@ -78,7 +80,6 @@
   angabe> Discipline: Standard
   -- Starting couples
     s No. | Couple | Club | Nation
-       100 |  |  | 
        101 |  |  | 
        102 |  |  | 
        103 |  |  | 
@@ -88,7 +89,10 @@
        107 |  |  | 
        108 |  |  | 
        109 |  |  | 
-    h 10 of 10 entered couples are starting.
+    h 9 of 10 entered couples are starting.
+  -- Not starting
+    s No. | Couple | Club | Note
+       100 |  |  | not starting
 === turnier 0 de ergebnisliste
   kopf Ergebnisliste | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -686,57 +690,57 @@
   kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
-  angabe< Paare: 10
+  angabe< Paare: 9
   angabe> Form: WDSF Open
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- 
-    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
-       A) WR A | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       B) WR B | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       C) WR C | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       D) WR D | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       E) WR E | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
-       F) WR F | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       G) WR G | 0 | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
-       H) WR H | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
-       I) WR I | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       J) WR J | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       Ergebnis der Vorrunde | 0 | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
-       Qual. für die Endrunde |  |  |  | X | X | X | X | X | X | 
-       Ergebnis der Endrunde |  |  |  | 2 | 5 | 3 | 6 | 1 | 4 | 
-       Platz von |  | 8 | 8 | 2 | 5 | 3 | 6 | 1 | 4 | 7
-       Platz bis |  | 9 | 9 |  |  |  |  |  |  | 
-       Geschlagene Paare |  | 0 | 0 | 7 | 4 | 6 | 3 | 8 | 5 | 2
+    s Namen der Wertungsrichter | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
+       A) WR A | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       B) WR B | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       C) WR C | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       D) WR D | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       E) WR E | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
+       F) WR F | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
+       H) WR H | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
+       I) WR I | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       J) WR J | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       Ergebnis der Vorrunde | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
+       Qual. für die Endrunde |  |  | X | X | X | X | X | X | 
+       Ergebnis der Endrunde |  |  | 2 | 5 | 3 | 6 | 1 | 4 | 
+       Platz von | 8 | 8 | 2 | 5 | 3 | 6 | 1 | 4 | 7
+       Platz bis | 9 | 9 |  |  |  |  |  |  | 
+       Geschlagene Paare | 0 | 0 | 7 | 4 | 6 | 3 | 8 | 5 | 2
     u Chairperson: –
 === turnier 0 en wertungstabelle-gesamt
   kopf Complete marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
   angabe< at: 
-  angabe< Couples: 10
+  angabe< Couples: 9
   angabe> Type: WDSF Open
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
   -- 
-    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
-       A) WR A | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       B) WR B | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       C) WR C | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       D) WR D | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       E) WR E | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
-       F) WR F | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       G) WR G | 0 | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
-       H) WR H | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
-       I) WR I | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       J) WR J | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       Result of the First round | 0 | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
-       Qual. for the Final |  |  |  | X | X | X | X | X | X | 
-       Result of the Final |  |  |  | 2 | 5 | 3 | 6 | 1 | 4 | 
-       Place from |  | 8 | 8 | 2 | 5 | 3 | 6 | 1 | 4 | 7
-       Place to |  | 9 | 9 |  |  |  |  |  |  | 
-       Couples beaten |  | 0 | 0 | 7 | 4 | 6 | 3 | 8 | 5 | 2
+    s Names of adjudicators | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
+       A) WR A | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       B) WR B | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       C) WR C | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       D) WR D | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       E) WR E | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
+       F) WR F | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
+       H) WR H | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
+       I) WR I | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       J) WR J | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       Result of the First round | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
+       Qual. for the Final |  |  | X | X | X | X | X | X | 
+       Result of the Final |  |  | 2 | 5 | 3 | 6 | 1 | 4 | 
+       Place from | 8 | 8 | 2 | 5 | 3 | 6 | 1 | 4 | 7
+       Place to | 9 | 9 |  |  |  |  |  |  | 
+       Couples beaten | 0 | 0 | 7 | 4 | 6 | 3 | 8 | 5 | 2
     u Chairperson: –
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -1399,11 +1403,6 @@
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
-  -- 100) 
-    k Zufall · 01.01.2027
-    s Runde | Tanz | A | B | C | D | E | F | G | H | I | J | Summe
-       Vorrunde |  | - | - | - | - | - | - | - | - | - | - | 0
-    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 101) 
     k Zufall · 01.01.2027
     k Platz: 8.–9. von 9 Paaren · geschlagene Paare: 0
@@ -1472,11 +1471,6 @@
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
-  -- 100) 
-    k Zufall · 1 Jan 2027
-    s Round | Dance | A | B | C | D | E | F | G | H | I | J | Total
-       First round |  | - | - | - | - | - | - | - | - | - | - | 0
-    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I, J: WR J
   -- 101) 
     k Zufall · 1 Jan 2027
     k Place: 8–9 of 9 couples · couples beaten: 0
@@ -1541,47 +1535,47 @@
   kopf Vorläufige Wertungstabelle | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
-  angabe< Paare: 10
+  angabe< Paare: 9
   angabe> Form: WDSF Open
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- 
-    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
-       A) WR A | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       B) WR B | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       C) WR C | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       D) WR D | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       E) WR E | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
-       F) WR F | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       G) WR G | 0 | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
-       H) WR H | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
-       I) WR I | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       J) WR J | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       Ergebnis der Vorrunde | 0 | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
+    s Namen der Wertungsrichter | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
+       A) WR A | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       B) WR B | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       C) WR C | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       D) WR D | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       E) WR E | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
+       F) WR F | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
+       H) WR H | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
+       I) WR I | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       J) WR J | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       Ergebnis der Vorrunde | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
     u Chairperson: –
 === turnier 0 en wertungstabelle-vorlaeufig
   kopf Preliminary marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
   angabe< at: 
-  angabe< Couples: 10
+  angabe< Couples: 9
   angabe> Type: WDSF Open
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
   -- 
-    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
-       A) WR A | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       B) WR B | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       C) WR C | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       D) WR D | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       E) WR E | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
-       F) WR F | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
-       G) WR G | 0 | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
-       H) WR H | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
-       I) WR I | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       J) WR J | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
-       Result of the First round | 0 | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
+    s Names of adjudicators | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109
+       A) WR A | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       B) WR B | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       C) WR C | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       D) WR D | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       E) WR E | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1
+       F) WR F | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 1 | 0
+       H) WR H | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 1
+       I) WR I | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       J) WR J | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 1 | 0
+       Result of the First round | 0 | 0 | 7 | 3 | 10 | 9 | 10 | 9 | 2
     u Chairperson: –
 === turnier 0 de wertungstabelle-skating
   kopf Wertungstabelle Skating | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch

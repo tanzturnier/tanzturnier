@@ -114,7 +114,8 @@ void landSpalten(const Turnier &t, const std::vector<const Starter *> &starter, 
         if (!s->verein.nation.empty())
             nationen.insert(s->verein.nation);
     }
-    ltv = ltv && verbandDesTurniers(t) != Verband::WDSF;
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        ltv = false;
     nation = nationen.size() >= 2;
 }
 
@@ -318,7 +319,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
             auto zaehle = [platz](Zaehler &x) { ++(platz == 1 ? x.gold : platz == 2 ? x.silber : x.bronze); };
             const Starter *s = starterMitNummer(v, t, z.startnummer);
             zaehle(vereine[s && !s->verein.name.empty() ? q(s->verein.name) : tx("(ohne Verein)")]);
-            if (s && !s->verein.ltv.empty() && verbandDesTurniers(t) != Verband::WDSF)
+            if (s && !s->verein.ltv.empty() && !(verbandDesTurniers(t) == Verband::WDSF))
                 zaehle(ltvs[q(s->verein.ltv)]);
             if (s && !s->verein.nation.empty())
                 zaehle(nationen[q(s->verein.nation)]);

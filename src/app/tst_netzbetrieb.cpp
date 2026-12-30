@@ -1212,6 +1212,10 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(stand(neu, 1, 1), Anwesenheit::Anwesend, 5000);
         QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Anwesend, 5000);
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+        // Neuer Port: Findet die Suche den Hauptrechner vor dem Wiederverbinden, meldet sich AP1 neu an und gibt die Sperre nach
+        // dem Übertragen frei. Das Turnierfenster fordert sie dann wieder an, hier der Test.
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        QVERIFY(a1.sperre(1));
         a1.turnier(1)->titel = "danach";
         a1.b->turnierBearbeitet(1);
         QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("danach"), 5000);
