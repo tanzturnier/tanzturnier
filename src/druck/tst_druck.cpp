@@ -1919,6 +1919,43 @@ private slots:
     }
 
     // Lange Paar- und Vereinsnamen brechen in der Zelle um, statt gekürzt zu werden.
+    // TSO C 16.3.2: Vorkommnisse und Entscheidungen samt Begründung stehen ganz im Bericht, auch über Seiten hinweg.
+    void turnierberichtUngekuerzt()
+    {
+        const auto absatz = [](const QString &name, int saetze) {
+            QString s;
+            for (int i = 1; i <= saetze; ++i)
+                s += QStringLiteral("%1 %2: Der Turnierleiter hat nach Rücksprache mit dem Beisitzer entschieden (erfunden). ").arg(name).arg(i);
+            return s + QStringLiteral("Entschieden von Tim Leitner.");
+        };
+        const auto drucken = [&](const QString &vorkommnisse, const QStringList &vermerke, const QString &datei, bool englisch = false) {
+            Veranstaltung w = mitRunden();
+            Turnier &t = w.turniere[0];
+            t.ablauf.vorkommnisse = vorkommnisse.toStdString();
+            for (const QString &x : vermerke)
+                t.ablauf.vermerke.push_back({"2026-12-19T15:00:00", "Entscheidung", x.toStdString()});
+            Druckauftrag a{Liste::Turnierbericht, 0};
+            a.sprache = englisch ? DruckSprache::Englisch : DruckSprache::Deutsch;
+            const Dokument d = erzeuge(w, a);
+            const QDir ziel(qEnvironmentVariable("TZ_DRUCK_BEISPIEL", dir.path()));
+            QPdfWriter pdf(ziel.filePath(datei));
+            Druckstatistik st;
+            const int seiten = drucke(d, pdf, &st);
+            return std::pair{seiten, st.gekuerzteTexte + st.gekuerzteZahlen};
+        };
+        const auto kurz = drucken(QStringLiteral("Nichts Besonderes."), {}, QStringLiteral("bericht-kurz.pdf"));
+        QCOMPARE(kurz.second, 0);
+        // Zwei Zeilen Vorkommnisse, ein eigener Absatz, ein Vermerk über vier Zeilen
+        const auto mittel = drucken(absatz(QStringLiteral("Vorfall"), 3) + QStringLiteral("\nZweiter Absatz."), {absatz(QStringLiteral("Vermerk"), 6)}, QStringLiteral("bericht-mittel.pdf"));
+        QCOMPARE(mittel.second, 0);
+        QVERIFY(mittel.first <= kurz.first + 1);
+        // Beides länger als eine Seite: läuft auf weiteren Seiten weiter; ein Wort breiter als die Zeile wird geteilt.
+        const auto lang = drucken(absatz(QStringLiteral("Vorfall"), 90) + QString(300, u'W'), {absatz(QStringLiteral("Vermerk"), 90), QStringLiteral("kurz")}, QStringLiteral("bericht-lang.pdf"));
+        QCOMPARE(lang.second, 0);
+        QVERIFY2(lang.first >= kurz.first + 3 && lang.first <= kurz.first + 6, qPrintable(QString::number(lang.first)));
+        QCOMPARE(drucken(absatz(QStringLiteral("Vorfall"), 9), {absatz(QStringLiteral("Vermerk"), 9)}, QStringLiteral("bericht-en.pdf"), true).second, 0);
+    }
+
     void langeNamenUngekuerzt()
     {
         Veranstaltung w = mitRunden();

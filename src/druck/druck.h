@@ -90,6 +90,7 @@ struct Abschnitt {
     std::vector<std::vector<int>> unterschriftStriche;
     bool zusammenhalten = false;      // passt er noch auf eine Seite, nicht umbrechen
     bool neueSeite = false;           // beginnt immer auf einer neuen Seite
+    bool vollstaendig = false;        // Text der Tabelle nie kürzen: Zeilen beliebig hoch, notfalls über mehrere Seiten
     bool gitter = false;              // Zellen umrandet (Formular zum Ausfüllen)
     bool spaltenlinien = false;       // feine graue Linien zwischen den Spalten, unten abgeschlossen (Wertungstabellen)
     bool schnittlinie = false;        // danach gestrichelte Linie über das Blatt (Streifen zum Abschneiden)

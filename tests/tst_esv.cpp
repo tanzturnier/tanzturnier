@@ -660,6 +660,47 @@ private slots:
         QVERIFY(doc.value("vorkommnisse").toString().contains("Ersatz X für B"));
     }
 
+    // Alle Entscheidungen und Vorkommnisse des Turnierberichts gehen in die ESV (TSO C 16.3.2, C 16.5.1), Bedienvermerke nicht.
+    void vorkommnisseWieImTurnierbericht()
+    {
+        auto v = testturnier();
+        Turnier &t = v.turniere[0];
+        t.ablauf.vorkommnisse = "Musik fiel aus (erfunden)";
+        const std::string lang = "Vorrunde: 7 Paare weiter in Endrunde – " + std::string(600, 'x') + " (Ende)";
+        const std::vector<std::pair<const char *, std::string>> amtlich = {
+            {"Schnitt", lang},
+            {"Entscheidung", "Nach Vorrunde (7 weiter): Endrunde gewählt. Begründung: Gleichstand (erfunden)"},
+            {"Korrektur", "Turnier zur Korrektur wieder geöffnet: Zahlendreher (erfunden)"},
+            {"Ausfall", "Vorrunde: Ausfall von Nr. 8 zurückgenommen."},
+            {"Nachrücken", "Nr. 6 ist zur Endrunde doch nicht nachgerückt."},
+            {"Nachmeldung", "Nr. 9 nachgemeldet."},
+            {"Turnierleitung", "Beisitzer gewechselt: Bea A → Bea B. Begründung: krank (erfunden)"},
+            {"Kontrollkommission", "Nr. 4: Verwarnung wegen Schrittbegrenzung (TSO F I 10)"},
+            {"Stichrunde", "Stichrunde um Platz 1 entfernt."},
+            {"Wertungsgericht", "Ersatz X für B"},
+            {"Abschluss", "Turnier trotz 1 offenem Punkt abgeschlossen (Unterschrift). Begründung: Sturm (erfunden)"}};
+        const std::vector<std::pair<const char *, std::string>> intern = {
+            {"Testmodus", "Vorrunde: offene Wertungen zufällig ausgefüllt."},
+            {"Regelstand", "Regelstand übernommen"},
+            {"Assistent", "Vom KI-Assistenten vorgeschlagen"},
+            {"Sternchenpaare", "Sterne vergeben"},
+            {"Aufstellung", "Aufstellung geändert"},
+            {"Abschluss", "Turnier abgeschlossen."}};
+        t.ablauf.vermerke.clear();
+        for (const auto &l : {amtlich, intern})
+            for (const auto &[art, text] : l)
+                t.ablauf.vermerke.push_back({"2026-12-19T15:00:00", art, text});
+        const auto d = esv::erzeugeErgebnis(v, 0, {true});
+        const QStringList s = pruefer().pruefe(d.dokument.object(), pruefer().definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(s.isEmpty(), qPrintable(s.join('\n')));
+        const QStringList zeilen = d.dokument.object().value("vorkommnisse").toString().split(u'\n');
+        QVERIFY(zeilen.contains(QStringLiteral("Musik fiel aus (erfunden)")));
+        for (const auto &[art, text] : amtlich)
+            QVERIFY2(zeilen.count(QString::fromStdString(text)) == 1, art);
+        for (const auto &[art, text] : intern)
+            QVERIFY2(!zeilen.contains(QString::fromStdString(text)), art);
+    }
+
     // Skatingtabelle reproduziert das offizielle Beispiel
     // common-ergebnis-skatingtabelle-valid.json (3 Paare, 5 WR, 4 Tänze;
     // Wertungen dazu selbst konstruiert).
@@ -698,6 +739,12 @@ private slots:
         QCOMPARE(d.dokument.object().keys(), QStringList{"vorkommnisse"});
         QCOMPARE(d.dokument.object().value("vorkommnisse").toString(), QStringLiteral("Halle gesperrt (erfunden)"));
         QCOMPARE(d.mediaType, QStringLiteral("application/vnd.tanzsport.esv.v1.turnierausfall.l2+json"));
+        // Der beim Ausfall eingetragene Grund gehört dazu.
+        t.ablauf.vorkommnisse.clear();
+        t.ablauf.zustand = Ablaufzustand::NichtBegonnen;
+        lasseTurnierAusfallen(t, "2026-12-19T12:00:00", "zu wenig Paare (erfunden)");
+        QCOMPARE(esv::erzeugeAusfallmeldung(v, 0).dokument.object().value("vorkommnisse").toString(),
+                 QStringLiteral("Turnier fällt aus: zu wenig Paare (erfunden)"));
         QCOMPARE(d.turnierId, std::optional<int>(424242));
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         QVERIFY(!esv::erzeugeAusfallmeldung(v, 0).fehlerfrei());

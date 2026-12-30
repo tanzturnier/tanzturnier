@@ -524,6 +524,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     setzeUnterschriften(schluss, v, t);
     schluss.zusammenhalten = true;
     d.abschnitte << schluss;
+    for (Abschnitt &a : d.abschnitte) // Entscheidungen mit Begründung, auch lange (TSO C 16.3.2)
+        a.vollstaendig = true;
     return d;
 }
 

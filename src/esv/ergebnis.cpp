@@ -359,6 +359,17 @@ QJsonValue nullWert()
     return QJsonValue(QJsonValue::Null);
 }
 
+// Vermerke des Turnierberichts, die der ESV als Vorkommnis oder Entscheidung zu melden sind (TSO C 16.3.2, C 16.5.1).
+// Nicht dabei: was nur die Bedienung des Programms festhält (Testmodus, Regelstand, Assistent, Sterne, Aufstellung aus
+// der ESV) und der gewöhnliche Abschluss; der Abschluss trotz offener Punkte ist eine begründete Entscheidung.
+bool gehoertZuVorkommnissen(const Vermerk &m)
+{
+    static const std::set<std::string> arten = {"Wertungsgericht", "Chairperson", "Turnierleitung", "Kontrollkommission", "Entscheidung",
+                                                "Schnitt", "Korrektur", "Ausfall", "Nachrücken", "Nachmeldung", "Stichrunde",
+                                                "Kreuzvorgabe", "Auslosung", "Tanzfolge", "Paar", "AJS", "Aufstieg durch Beschluss"};
+    return arten.contains(m.art) || (m.art == "Abschluss" && m.text.find("Begründung: ") != std::string::npos);
+}
+
 QJsonValue textOderNull(const std::string &s)
 {
     return s.empty() ? nullWert() : QJsonValue(QString::fromStdString(s));
@@ -1239,7 +1250,7 @@ Ergebnisdatei Erzeuger::erzeuge()
         if (kombiniert_)
             if (const std::string k = kombinationsvermerk(v_, t_); !k.empty())
                 vk += (vk.empty() ? "" : "\n") + k;
-        // Disqualifikationen mit Begründung (C 19.2) und Änderungen am Wertungsgericht (D 6.2) gehören dazu.
+        // Disqualifikationen mit Begründung (C 19.2) und die Entscheidungen des Turnierberichts (C 16.3.2) gehören dazu.
         for (const Ausfall &a : alleAusfaelle(t_))
             if (a.art == Ausfallart::Disqualifikation)
                 vk += (vk.empty() ? "" : "\n")
@@ -1255,7 +1266,7 @@ Ergebnisdatei Erzeuger::erzeuge()
                     vk += (vk.empty() ? "" : "\n")
                           + satz("%1: Nr. %2 disqualifiziert wegen Trickbegrenzung.", rundenName(t_, static_cast<int>(&r - t_.runden.data())), x.startnummer);
         for (const Vermerk &m : t_.ablauf.vermerke)
-            if (m.art == "Wertungsgericht" || m.art == "Chairperson")
+            if (gehoertZuVorkommnissen(m))
                 vk += (vk.empty() ? "" : "\n") + m.text;
         root.insert(QStringLiteral("vorkommnisse"), textOderNull(vk));
     }
@@ -1404,7 +1415,11 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex)
         d.befunde.append({Schwere::Hinweis,
                           QSATZ("Turnier hat bereits Runden – statt der Ausfallmeldung wäre ein Ergebnis-Upload zu prüfen.")});
     QJsonObject root;
-    root.insert(QStringLiteral("vorkommnisse"), textOderNull(t.ablauf.vorkommnisse));
+    std::string vk = t.ablauf.vorkommnisse;
+    for (const Vermerk &m : t.ablauf.vermerke) // auch der Grund des Ausfalls
+        if (gehoertZuVorkommnissen(m))
+            vk += (vk.empty() ? "" : "\n") + m.text;
+    root.insert(QStringLiteral("vorkommnisse"), textOderNull(vk));
     d.dokument = QJsonDocument(root);
     d.daten = serialisiere(d.dokument);
     d.endergebnis = true; // „immer ein Turnierabschluss“
