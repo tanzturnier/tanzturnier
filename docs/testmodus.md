@@ -15,7 +15,7 @@ Zum schnellen Durchspielen von Rundenabläufen, ohne Kreuze und Plätze von Hand
 - **Test: bis zur Endrunde durchlaufen:** Knopf unten im Turnierfenster, ab jedem Schritt vor der Endrunde.
   - Setzt offene Anwesenheiten auf anwesend, lost aus (übliche Gruppenzahl), füllt die Wertungen und legt die nächsten Runden an. Hält bei der Wertung der Endrunde; sie bleibt offen.
   - Schnitt: Vorschlag des Programms, sonst die am besten eingestufte Paarzahl mit der Begründung „Testmodus: automatisch gewählt“. Ist wegen Kreuzgleichheit keine Paarzahl zulässig, wird neu gewürfelt.
-  - AJS: Bei Gleichstand am Schnitt kommen alle Gleichstehenden weiter, das Feld wird also größer. Bei Formationen fasst das Finale höchstens sieben (F.7.4); wären es mehr, kommt keine der gleichstehenden weiter. Lässt auch das die Hälfte nicht übrig (F.7.3), wird neu gewürfelt; stehen die Wertungen schon fest, hält der Durchlauf mit einer Meldung an.
+  - AJS: Bei Gleichstand am Schnitt kommen alle Gleichstehenden weiter, das Feld wird also größer. Bei Formationen fasst das Finale höchstens sieben (F.7.4); wären es mehr, kommt keine der gleichstehenden weiter. Lässt auch das die Hälfte nicht übrig (F.7.3), wählt der Testmodus die größere Zahl und trägt als Begründung „Testmodus: automatisch gewählt“ ein.
   - AJS: offene Toleranz wie in der Runde davor, sonst eine mittlere der Fassung.
   - Fehlt eine Angabe (z. B. Turnierleiter, Wertungsrichter), hält der Durchlauf an und nennt den Grund.
 - Jedes Ausfüllen steht als Vermerk „Testmodus“ im Turnierbericht.

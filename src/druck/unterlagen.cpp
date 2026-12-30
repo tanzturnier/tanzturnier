@@ -622,7 +622,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
             a.kopfzeilen << tx("dazu %1 direkt Qualifizierte").arg(direkt);
         if (!r.schnittBegruendung.empty())
-            a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
+            a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : verbandDesTurniers(t) == Verband::WDSF ? tx("Begründung der Chairperson: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
                      {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 3}};
         std::vector<std::size_t> idx(r.startnummern.size());

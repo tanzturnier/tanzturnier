@@ -609,6 +609,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Art", "Type"},
         {"ab Tanz", "from dance"},
         {"Begründung", "Reason"},
+        {"Begründung der Chairperson: ", "Reason given by the Chairperson: "},
         {"Begründung des Turnierleiters: ", "Reason given by the Tournament Director: "},
         {"Mittanzende Sieger und Aufsteiger", "Winners dancing on and promoted couples"},
         {"Schrittbegrenzung (Kontrollkommission)", "Figure restrictions (invigilator)"},

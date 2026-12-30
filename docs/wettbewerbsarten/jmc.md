@@ -391,7 +391,7 @@ Auslegungen, die der DTV bestätigen sollte:
 - J-A9: Einladungsturniere mit 5 oder 3 Wertungsrichtern (D 8.1.5.2).
 - J-A10: Disqualifiziert im Ligaturnier: letzte Platzziffer (I 22.5); in der Ergebnisliste bleibt der Platz leer (C 19.1).
 - J-A11: Endrunde Solo/Duo: offene oder geschlossene Wertung wählt die Turnierleitung, I 61 legt nichts fest.
-- J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung, die Turnierleitung entscheidet mit Begründung.
+- J-A12: Nach der zweiten Zwischenrunde stehen acht oder mehr gleich an der Spitze: Die TSO nennt keine Lösung. Entschieden wird vor Ort (Festlegung 30.12.2026): Die Turnierleitung wählt mit Begründung eine weitere Zwischenrunde, acht tanzen nie die Endrunde. Dasselbe gilt für Einladungsturniere (F I 6.5.4.5), wenn keine Zahl mehr zulässig ist.
 
 - J-A13: Geht die Grenze der Qualifikation durch einen Gleichstand in der Endrunde, entscheidet eine Stichrunde nur der Gleichstehenden (I 17.8, 60.6.1). Sie ändert das Ergebnis wie die Platzierungsrunde.
 - J-A14: Wer die Runde abgebrochen hat, tanzt in der Platzierungsrunde nicht mit und steht dahinter (I 22.4).

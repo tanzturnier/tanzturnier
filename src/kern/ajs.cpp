@@ -1407,9 +1407,16 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     std::stable_sort(ziele.begin(), ziele.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
     const Schrittziel &zielphase = ziele.back();
     const bool finale = zielphase.typ == Phasentyp::Platzierung;
+    bool abgewogen = false; // die Chairperson wählt zwischen „weniger als die Hälfte“ und „mehr als die Höchstzahl“
     if (rang)
-        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty())
-            return nicht(h);
+        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty()) {
+            const Punkteschnittabwaegung x = punkteschnittAbwaegung(*rang, e);
+            if (!x.noetig())
+                return nicht(h);
+            if ((anzahl != x.zuWenige && anzahl != x.zuViele) || alt.schnittBegruendung.empty())
+                return nicht(x.grund);
+            abgewogen = true;
+        }
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
     if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
         if (anzahl > w.mitAllen)
@@ -1465,6 +1472,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
                 neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung});
         }
     t.runden[static_cast<std::size_t>(ri)].schnitt = anzahl;
+    if (rang && !abgewogen) // Begründung einer früheren Wahl
+        t.runden[static_cast<std::size_t>(ri)].schnittBegruendung.clear();
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
     if (ri + 1 < static_cast<int>(t.runden.size()) && !phaseVomAblaufGesetzt(t, ri, regeln))

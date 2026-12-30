@@ -718,6 +718,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         // Feld wie bisher (Freilose, Sternchenpaare, Reihenfolge der Kreuzsummen);
         // gleich dem Feld der Engine für „gewaehlte“ (einzel-tso-schnitt@1).
         neu.startnummern = mehrheit || schritt.ziele.size() > 1 ? z.starter : folgefeld(t, ri, anzahl, regeln);
+        // Beide Verlierer des Halbfinales sind ausgefallen: kein Battle um Platz 3, das um Platz 1 folgt trotzdem.
+        if (vorher.begegnungen && schritt.ziele.size() > 1 && neu.startnummern.empty())
+            continue;
         const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(z.phase) : nullptr;
         if (const int soll = phase ? mindestStarter(*phase) : 1; static_cast<int>(neu.startnummern.size()) < soll)
             return nicht(satz("%1 braucht mindestens %2 Starter.", z.name, soll));
@@ -733,6 +736,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
+        // Dieselbe Phase noch einmal (weitere Zwischenrunde nach Entscheidung der Turnierleitung): eigener Name.
+        if (mehrheit && !platzierung && phase && !phase->wiederholbar && z.phase == vorher.phase)
+            neu.bezeichnung = satz("%1. Zwischenrunde", ri + 1);
         if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
             neu.taenze = std::move(eigene);
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
@@ -743,6 +749,8 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
                     neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung, {}});
         neueRunden.push_back(std::move(neu));
     }
+    if (neueRunden.empty())
+        return nicht(satz("Für die nächste Runde ist kein Starter übrig."));
     t.runden[static_cast<size_t>(ri)].schnitt = anzahl;
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).

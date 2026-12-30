@@ -190,7 +190,8 @@ int starterMitMehrheit(const Turnier &t, const Runde &r)
 
 // Lässt die Regel bei Gleichstand gar keine Zahl zu (G I 15.3.1 gegen 15.3.5), entscheidet die Turnierleitung (D 4.5.3)
 // unter den Zahlen ab `mindest`, bei denen alle Gleichen zusammenbleiben. Sonst stünde das Turnier.
-static void oeffneBeiSackgasse(Schnittanalyse &a, int mindest, const std::string &fund)
+// `endrundeBis` > 0: Mehr passen nicht in die Endrunde, dann folgt eine weitere Zwischenrunde (JMC, Entscheidung 30.12.2026).
+static void oeffneBeiSackgasse(Schnittanalyse &a, int mindest, const std::string &fund, int endrundeBis = 0)
 {
     for (const Schnittoption &o : a.optionen)
         if (o.zulaessigkeit != Zulaessigkeit::Unzulaessig)
@@ -198,7 +199,11 @@ static void oeffneBeiSackgasse(Schnittanalyse &a, int mindest, const std::string
     for (Schnittoption &o : a.optionen)
         if (o.paare >= mindest) {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = satz("Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung.", fund);
+            const bool weitere = endrundeBis > 0 && o.paare > endrundeBis;
+            if (weitere)
+                o.ziel = Rundenziel::Zwischenrunde;
+            o.begruendung = weitere ? satz("Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: weitere Zwischenrunde nach Entscheidung der Turnierleitung mit Begründung.", fund)
+                                    : satz("Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung.", fund);
         }
 }
 
@@ -265,10 +270,12 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             else if (ueber == 0)
                 ueber = k;
         }
-        if (unter == hoechst) {
+        // WDSF: Auch die Höchstzahl selbst darf nicht unter der Hälfte liegen (Entscheidung 30.12.2026).
+        const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
+        if (unter == hoechst && (!wdsf || unter >= mindest)) {
             soll = unter;
             warum = satz("höchstens %1 in der nächsten Runde, ausgewählt nach Kreuzsumme", mal(hoechst));
-        } else if (ueber > 0 && ueber <= hoechstGleich) {
+        } else if (ueber > 0 && ueber <= hoechstGleich && (!wdsf || ueber >= mindest)) {
             soll = ueber;
             warum = satz("Gleichstand am Schnitt: %1 statt %2", mal(ueber), mal(hoechst));
         } else if (unter >= mindest) {
@@ -287,6 +294,13 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         fund += (fund.empty() ? " (" : ", ") + q;
     if (!fund.empty())
         fund += ")";
+
+    // WDSF: Schließen sich Hälfte und Höchstzahl aus, wählt die Chairperson zwischen beiden Seiten.
+    const bool abwaegen = soll == 0 && verbandDesTurniers(t) == Verband::WDSF;
+    int zuWenige = 0;
+    for (int k : schnitte)
+        if (abwaegen && k >= 2 && k <= hoechst)
+            zuWenige = k;
 
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     auto zielVon = [&](int k) {
@@ -312,6 +326,10 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         if (k == soll) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
             o.begruendung = warum + fund + ".";
+        } else if (abwaegen && (k == zuWenige || (k > hoechstGleich && k >= mindest))) {
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = k < mindest ? satz("Weniger als die Hälfte (%1), dafür nicht mehr als %2%3: Die Chairperson entscheidet mit Begründung.", mindest, hoechst, fund)
+                                        : satz("Mehr als %1, dafür mindestens die Hälfte (%2)%3: Die Chairperson entscheidet mit Begründung.", hoechst, mindest, fund);
         } else if (k < freiAb) {
             o.zulaessigkeit = Zulaessigkeit::Unzulaessig;
             o.begruendung = satz("Weniger als %1 in der nächsten Runde%2.", mal(freiAb), fund);
@@ -560,7 +578,7 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
     }
-    oeffneBeiSackgasse(a, 2, fund);
+    oeffneBeiSackgasse(a, 2, fund, finaleGleich);
     if (a.vorschlag >= 0) {
         const Schnittoption &o = a.optionen[static_cast<std::size_t>(a.vorschlag)];
         a.basis.entscheidung = o.ziel == Rundenziel::Endrunde ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
@@ -736,16 +754,31 @@ int punkteschnittVorschlag(const Phase &p, int n)
     return std::max({2, k, mindestzahl(b, n)});
 }
 
+static std::string schnittfund(const Phase &p)
+{
+    std::string fund;
+    for (const auto &q : p.auswahl->fundstellen.empty() ? p.fundstellen : p.auswahl->fundstellen)
+        fund += (fund.empty() ? " (" : ", ") + q;
+    return fund.empty() ? fund : fund + ")";
+}
+
+static int gewerteteDerRunde(const AjsAuswertung &e)
+{
+    return static_cast<int>(std::count_if(e.rangfolge.begin(), e.rangfolge.end(), [&](std::size_t i) { return !e.paare[i].letzter; }));
+}
+
+// Mindestens die Hälfte der Runde, aber nie mehr, als gewertet wurden: Ausgefallene und Disqualifizierte können nicht weiterkommen.
+static int punkteschnittMindestens(const Bausteinbezug &b, const AjsAuswertung &e)
+{
+    return std::max(2, std::min(mindestzahl(b, static_cast<int>(e.paare.size())), gewerteteDerRunde(e)));
+}
+
 std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl)
 {
     const Bausteinbezug &b = *p.auswahl;
     const int n = static_cast<int>(e.paare.size());
-    std::string fund;
-    for (const auto &q : p.auswahl->fundstellen.empty() ? p.fundstellen : p.auswahl->fundstellen)
-        fund += (fund.empty() ? " (" : ", ") + q;
-    if (!fund.empty())
-        fund += ")";
-    const int mindest = std::max(2, mindestzahl(b, n));
+    const std::string fund = schnittfund(p);
+    const int mindest = punkteschnittMindestens(b, e);
     if (anzahl < mindest)
         return satz("Mindestens die Hälfte der Runde kommt weiter: %1 von %2%3.", mindest, n, fund);
     if (anzahl > n)
@@ -760,19 +793,52 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
             return satz("Auf Platz %1 stehen Nr. %2 und Nr. %3 gleich: Vor der nächsten Runde entscheidet ein Redance%4.", x.platz.von, x.startnummer, y.startnummer, fund);
     }
     const int h = zahlParameter(b, "hoechstens");
-    // Mindestens die Hälfte geht vor: Bei sehr großen Feldern läge die Höchstzahl darunter, und das Turnier stünde.
-    const int grenze = std::max(h, mindest);
-    if (h > 0 && anzahl > grenze) {
+    if (h > 0 && anzahl > h) {
         const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
-        const AjsAuswahl w = ajsWeiterkommende(e, grenze, true);
-        // Ohne die Gleichen wäre es weniger als die Hälfte: Dann kommen alle weiter, sonst ginge keine Zahl.
-        // Nicht bei Battles: Gleiche trennt dort ein Redance (TAF E.1.6).
-        const bool nurAlle = w.ohne < mindest && zahlParameter(b, "uebrige") == 0 && !parameter(b, "turnierbaum");
-        if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && (anzahl <= gleich || nurAlle)))
+        const AjsAuswahl w = ajsWeiterkommende(e, h, true);
+        if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && anzahl <= gleich))
             return gleich > h ? satz("Höchstens %1 in der nächsten Runde, bei Gleichstand an der Grenze %2%3.", h, gleich, fund)
                               : satz("Höchstens %1 in der nächsten Runde%2.", h, fund);
     }
     return {};
+}
+
+Punkteschnittabwaegung punkteschnittAbwaegung(const Phase &p, const AjsAuswertung &e)
+{
+    Punkteschnittabwaegung x;
+    const Bausteinbezug &b = *p.auswahl;
+    const int h = zahlParameter(b, "hoechstens");
+    // Battles: Gleiche trennt dort ein Redance (TAF E.1.6).
+    if (h <= 0 || zahlParameter(b, "uebrige") > 0 || parameter(b, "turnierbaum") || !e.auswertbar)
+        return x;
+    const int mindest = punkteschnittMindestens(b, e), gewertet = gewerteteDerRunde(e);
+    int weniger = 0, mehr = 0;
+    for (int k = 2; k <= gewertet; ++k) {
+        const AjsAuswahl w = ajsWeiterkommende(e, k, false);
+        if (w.gleichstandAnGrenze || w.mitAllen != k)
+            continue; // trennt Gleiche
+        if (punkteschnittHindernis(p, e, k).empty())
+            return x; // die Regel lässt eine Zahl zu
+        if (k <= h)
+            weniger = k;
+        if (k >= mindest && mehr == 0)
+            mehr = k;
+    }
+    x.zuWenige = weniger;
+    x.zuViele = mehr;
+    if (weniger == 0 && mehr == 0)
+        return x;
+    x.mindest = mindest;
+    x.hoechstens = h;
+    const std::string fund = schnittfund(p);
+    x.grund = weniger > 0 && mehr > 0
+                  ? satz("Mindestens die Hälfte (%1) und höchstens %2 in der nächsten Runde gehen hier nicht zusammen%3. Möglich sind %4 "
+                         "(weniger als die Hälfte) oder %5 (mehr als die Höchstzahl). Die Chairperson entscheidet mit Begründung.",
+                         mindest, h, fund, weniger, mehr)
+                  : satz("Mindestens die Hälfte (%1) und höchstens %2 in der nächsten Runde gehen hier nicht zusammen%3. Wegen "
+                         "Gleichstand sind nur %4 möglich. Die Chairperson entscheidet mit Begründung.",
+                         mindest, h, fund, std::max(weniger, mehr));
+    return x;
 }
 
 Punkteschnittwahl punkteschnittWahl(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
@@ -784,6 +850,11 @@ Punkteschnittwahl punkteschnittWahl(const Turnier &t, int ri, int anzahl, const 
     const AjsAuswertung e = werteAjsRunde(t, t.runden[static_cast<std::size_t>(ri)]);
     if (!e.auswertbar)
         return x;
+    x.abwaegung = punkteschnittAbwaegung(*p, e);
+    if (x.abwaegung.noetig()) {
+        x.hindernis = x.abwaegung.grund;
+        return x;
+    }
     Schrittanfrage anfrage;
     anfrage.runde = ri;
     anfrage.paare = anzahl;

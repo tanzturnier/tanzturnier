@@ -106,6 +106,19 @@ int punkteschnittVorschlag(const Phase &p, int starter);
 // als die Höchstzahl (F.7.4; bei Gleichstand an der Grenze hoechstensBeiGleichstand).
 std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl);
 
+// „Mindestens die Hälfte“ und die Höchstzahl schließen sich aus (Gleichstand oder zu großes Feld, WDSF F.7.3/F.7.4,
+// Synchro 14.5/14.6, Q 14.3/14.5): Das Programm wählt nicht, die Chairperson entscheidet vor Ort mit Begründung
+// (Entscheidung 30.12.2026). Leer, solange die Regel irgendeine Zahl zulässt.
+struct Punkteschnittabwaegung {
+    int zuWenige = 0;  // größte mögliche Zahl bis zur Höchstzahl; 0 = keine
+    int zuViele = 0;   // kleinste mögliche Zahl ab der Hälfte; 0 = keine
+    int mindest = 0;   // die Hälfte
+    int hoechstens = 0;
+    std::string grund; // Lage mit Regelstelle
+    bool noetig() const { return zuWenige > 0 || zuViele > 0; }
+};
+Punkteschnittabwaegung punkteschnittAbwaegung(const Phase &p, const AjsAuswertung &e);
+
 // Was bei `anzahl` angesetzten Weiterkommenden nach Gleichstand an der Grenze
 // zulässig ist. Regel ist „alle Gleichstehenden weiter“ (E.8.1.2); beim Schnitt
 // ins Finale geht auch „keines“, und wenn alle zusammen mehr als sieben wären,
@@ -114,6 +127,7 @@ struct Punkteschnittwahl {
     int alle = 0;          // Zahl mit allen Gleichstehenden; ohne Gleichstand = anzahl
     int ohne = 0;          // Zahl ohne sie, nur ins Finale
     std::string hindernis; // warum eine der beiden Zahlen ausscheidet
+    Punkteschnittabwaegung abwaegung; // statt alle/ohne, wenn die Regel gar keine Zahl zulässt
 };
 // Nur für Runden mit punkteschnittphase().
 Punkteschnittwahl punkteschnittWahl(const Turnier &t, int rundenIndex, int anzahl, const Regelwerk &regeln);

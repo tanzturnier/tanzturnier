@@ -14,6 +14,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
@@ -166,6 +167,43 @@ private slots:
         QVERIFY(a.has_value());
         QCOMPARE(a->option, std::string("endrunde"));
         QCOMPARE(a->begruendung, std::string("Klarer Abstand"));
+    }
+
+    // Hälfte oder Höchstzahl: nichts ist vorgewählt, Begründung und Name sind Pflicht.
+    void abwaegungVerlangtAlles()
+    {
+        Punkteschnittabwaegung x;
+        x.zuWenige = 12;
+        x.zuViele = 25;
+        x.mindest = 25;
+        x.hoechstens = 12;
+        std::vector<bool> frei;
+        QStringList texte;
+        QTimer::singleShot(0, [&] {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!d)
+                return;
+            QPushButton *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+            for (const QRadioButton *b : d->findChildren<QRadioButton *>())
+                texte << b->text();
+            const auto merke = [&] { frei.push_back(ok->isEnabled()); };
+            d->findChild<QLineEdit *>(QStringLiteral("person"))->clear();
+            merke();
+            d->findChild<QRadioButton *>(QStringLiteral("weiter_12"))->click();
+            merke();
+            d->findChild<QLineEdit *>(QStringLiteral("begruendung"))->setText(QStringLiteral("Zeitplan"));
+            merke();
+            d->findChild<QLineEdit *>(QStringLiteral("person"))->setText(QStringLiteral("C. Hair"));
+            merke();
+            ok->click();
+        });
+        const auto a = frageAbwaegung(nullptr, x, QStringLiteral("Lage"), QStringLiteral("Vorbelegt"));
+        QCOMPARE(frei, (std::vector<bool>{false, false, false, true}));
+        QCOMPARE(texte.size(), 2);
+        QVERIFY(texte[0].contains(QStringLiteral("25")) && texte[1].contains(QStringLiteral("12"))); // die verletzte Grenze
+        QVERIFY(a.has_value());
+        QCOMPARE(a->paare, 12);
+        QCOMPARE(a->begruendung, std::string("Zeitplan (entschieden von C. Hair)"));
     }
 };
 

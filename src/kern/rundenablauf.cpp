@@ -1008,7 +1008,7 @@ int verlangteStarter(const Turnier &t, int ri)
     return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
 }
 
-int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() ? 2 : 1; }
+int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() && !r.begegnungen ? 2 : 1; }
 
 bool istHoffnungsrunde(const Turnier &t, int ri)
 {

@@ -282,7 +282,8 @@ bool mehrAlsVerlangt(const Turnier &t, int rundenIndex);
 // die direkt Qualifizierten und die verlangten Aufsteiger. 0 = keine Runde.
 int verlangteStarter(const Turnier &t, int rundenIndex);
 // Kleinste Zahl für `Runde::schnitt`: 2, in einer angelegten Hoffnungsrunde 1
-// (die direkt Qualifizierten kommen dazu).
+// (die direkt Qualifizierten kommen dazu), ebenso nach Begegnungen: Fallen beide
+// einer Begegnung aus, bleibt im Halbfinale nur ein Sieger.
 int mindestschnitt(const Runde &r);
 
 // Fehlen in den Folgerunden der Kreuzrunde bisher die Besten? Dann ist erst

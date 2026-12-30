@@ -605,6 +605,33 @@ private slots:
         QVERIFY2(naechste(2), f.c_str());
         loseStartfolge(t, 3, 5, kJetzt);
         QCOMPARE(paare(3), (P{{1, 4}, {2, 3}}));
+        {
+            // Beide Verlierer des Halbfinales fallen aus: nur das Battle um Platz 1.
+            const Turnier vorher = t;
+            stimmen(3, {{1, 3}, {2, 3}});
+            for (int nr : {3, 4})
+                t.runden[3].ausfaelle.push_back({nr, 0, Ausfallart::Verletzung, true, "Test"});
+            QVERIFY2(naechste(3), f.c_str());
+            QCOMPARE(t.runden.size(), std::size_t(5));
+            QCOMPARE(t.runden[4].phase, std::string("endrunde"));
+            QCOMPARE(t.runden[4].startnummern.size(), std::size_t(2));
+            // Beide derselben Begegnung fallen aus: Ein Sieger bleibt, das Turnier geht weiter.
+            t = vorher;
+            stimmen(3, {{1, 3}});
+            for (int nr : {2, 3})
+                t.runden[3].ausfaelle.push_back({nr, 0, Ausfallart::Verletzung, true, "Test"});
+            QVERIFY2(naechste(3), f.c_str());
+            QCOMPARE(t.runden.back().startnummern, (std::vector<int>{1}));
+            for (std::size_t i = 4; i < t.runden.size(); ++i) {
+                t.runden[i].wertungen.assign(1, std::vector<std::vector<int>>(t.runden[i].startnummern.size(), std::vector<int>(3, 1)));
+                t.runden[i].erfassteZettel = t.wertungsrichterIds;
+            }
+            const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+            QCOMPARE(g.zeilen[0].startnummer, 1);
+            QCOMPARE(g.zeilen[0].platz.von, 1);
+            QCOMPARE(g.zeilen[1].startnummer, 4);
+            t = vorher;
+        }
         stimmen(3, {{1, 3}, {2, 2}, {3, 1}});
         QVERIFY2(naechste(3), f.c_str());
         // Die Sieger tanzen um Platz 1, die Verlierer des Halbfinales um Platz 3.
