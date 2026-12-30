@@ -386,6 +386,15 @@ bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
     }
     if (s.zweck == Stichrundenzweck::Schnitt)
         return !gleicheKreuze(t, s);
+    if (s.zweck == Stichrundenzweck::Meisterschaft) { // dieselben Paare teilen noch den letzten berechtigten Platz?
+        if (!platzierungAusgewertet(t) || t.meisterschaftsplaetze <= 0)
+            return false;
+        const Stichrundenbedarf b = pruefeStichrunde(gesamtergebnisOhneStichrunden(t), t.meisterschaftsplaetze);
+        std::vector<int> feld = s.startnummern, heute = b.startnummern;
+        std::sort(feld.begin(), feld.end());
+        std::sort(heute.begin(), heute.end());
+        return !b.noetig || heute != feld || b.freiePlaetze != s.freiePlaetze;
+    }
     return aendertPlaetze(s) && s.platzVon > 0
         && werteEndrundeImTurnier(t, t.runden.empty() ? Runde() : t.runden.back()).auswertbar
         && !passtZumErgebnis(t, vorDerStichrunde(t, s), s);
@@ -703,8 +712,11 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
         a.moeglich = true;
         return a;
     }
-    if (stichrundeIndex(t, Stichrundenzweck::Meisterschaft) >= 0) {
-        a.grund = satz("Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.");
+    if (const int i = stichrundeIndex(t, Stichrundenzweck::Meisterschaft); i >= 0) {
+        a.grund = stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)])
+                      ? satz("Die angesetzte %1 passt nicht mehr zum Ergebnis. Sie muss erst entfernt werden.",
+                             stichrundenName(t.stichrunden[static_cast<std::size_t>(i)]))
+                      : satz("Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.");
         return a;
     }
     const Stichrundenbedarf b = pruefeStichrunde(gesamtergebnisOhneStichrunden(t), t.meisterschaftsplaetze);
@@ -896,6 +908,8 @@ std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, cons
     const std::string was = stichrundenName(s);
     if (s.zweck == Stichrundenzweck::Schnitt && stichrundeUeberholt(t, s))
         return satz("%1: passt nach einer Korrektur nicht mehr zu den Kreuzen und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.", was);
+    if (s.zweck == Stichrundenzweck::Meisterschaft && stichrundeUeberholt(t, s))
+        return satz("%1: passt nicht mehr zum Ergebnis und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.", was);
     if (stichrundeUeberholt(t, s))
         return satz(
             "%1: passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.",

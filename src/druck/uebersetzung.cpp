@@ -422,6 +422,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertung noch nicht vollständig", "Marking not yet complete"},
         {"Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr",
          "Not counted: the result of the final was changed, the couples no longer share the place"},
+        {"Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu",
+         "Not counted: the result was changed, the dance-off no longer matches it"},
 
         // --- Auslosung, Runden ---------------------------------------------------------
         {"Alle Tänze", "All dances"},

@@ -45,6 +45,8 @@ struct Annahmen {
     // „bleibt Letzter“ – es steht ohne Platz mit Status D am Ende der
     // Endrunde, die Plätze der übrigen bleiben wie gerechnet (kein Aufrücken,
     // keine Neuauswertung; deckt sich mit C 19.1 „Platz bleibt unbesetzt“).
+    // Seit 2026-12-30 ebenso in Vor- und Zwischenrunden: Der Platz, den das
+    // Paar nach Kreuzen hätte, bleibt frei.
     // Gilt seit dem TSO-2027-Abgleich NUR für Disqualifikation: ein Paar, das
     // in der Endrunde ausfällt und schon gestartet war (sonst: nieGestartet
     // in kern/rundenablauf.h, ohne Platz), ohne disqualifiziert zu

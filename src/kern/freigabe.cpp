@@ -112,7 +112,7 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
     const std::vector<int> offen = nochImTurnier(t, laufend);
     dq.erase(std::remove_if(dq.begin(), dq.end(), [&](int nr) { return std::find(offen.begin(), offen.end(), nr) != offen.end(); }), dq.end());
     const std::string &dqArt = regeln.regeln.schalter.dqPlatzEndrunde;
-    return setzeGesamtergebnis(runden, dq, dqArt != "letzterBleibtLeer" && annahmen().endrundeDisqualifiziertBleibtLetzter,
+    return setzeGesamtergebnis(runden, dq, dqArt != "letzterBleibtLeer" && dqArt != "aufruecken" && annahmen().endrundeDisqualifiziertBleibtLetzter,
                                dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer");
 }
 

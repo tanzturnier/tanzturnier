@@ -418,6 +418,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
                                   !erg.isEmpty()                 ? erg
+                                      : stichrundeUeberholt(t, st) && st.zweck == Stichrundenzweck::Meisterschaft
+                                          ? tx("Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu")
                                       : stichrundeUeberholt(t, st) ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
                                                                    : tx("Wertung noch nicht vollständig")}});
         }

@@ -1074,7 +1074,9 @@ Dokument stichrundenwertung(const Veranstaltung &v, const Druckauftrag &a)
     if (!s->gleichstandGruppe.empty())
         for (const std::string &h : e.ergebnis.hinweise) // Gleichstand über die unteren Wertungsrichter entschieden
             erg.hinweise << kernsatz(q(h));
-    erg.hinweise << (stichrundeUeberholt(t, *s)
+    erg.hinweise << (stichrundeUeberholt(t, *s) && s->zweck == Stichrundenzweck::Meisterschaft
+                         ? tx("Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu")
+                     : stichrundeUeberholt(t, *s)
                          ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
                          : stichrundenSatz(t, *s, regeln));
     if (!s->angesetztDurch.empty())

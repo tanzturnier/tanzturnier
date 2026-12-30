@@ -33,7 +33,7 @@
      - Bei allen anderen Turnieren einen Punkt je geschlagenem Paar, höchstens 20.
      - Anhang 5 hat für Kinder bis Jugend neue Werte und neue Spalten.
      - Nach E 8.3.1 ermittelt **ausschließlich die ESV** die Aufstiege. Das bestätigt die Nutzerentscheidung „keine eigene Aufstiegsberechnung“. Der optionale Kern (`min(geschlagen, 20)`) ist damit aber veraltet.
-  8. **C 19.1:** Neu im Text (gegenüber der 2026-Lesart): Der durch die Disqualifikation frei gewordene Platz bleibt unbesetzt. Das stützt Annahme F4 („kein Aufrücken“) und macht Fund A1 (leerer 1. Platz) TSO-konform.
+  8. **C 19.1:** Neu im Text (gegenüber der 2026-Lesart): Der durch die Disqualifikation frei gewordene Platz bleibt unbesetzt. Das stützt Annahme F4 („kein Aufrücken“) und macht Fund A1 (leerer 1. Platz) TSO-konform. Seit 2026-12-30 gilt das auch in Vor- und Zwischenrunden: Der Platz nach Kreuzen bleibt frei, die Paare dahinter behalten ihren.
   9. **Viele Fundstellen sind umnummeriert**, zum Beispiel Stichrunde 6.5.5 → 6.5.6, Turnierbericht C 16.2 → C 16.3.2, Wertungszettel C 16.3.1 → C 16.6.1. Die Fundstellen erscheinen im Programm sichtbar (Abschlussliste, Schnittbegründungen, Turnierbericht). Siehe Tabelle (b2).
 - **Widerspruch zu Nutzerentscheidungen:** Nur **F2** widerspricht teilweise: „Ersatz-WR ab der nächsten Runde“ verstößt gegen D 8.2 (kein Austausch während des Turniers); D 6.2 zählt den Einsatz von Ersatz-WR zu den Kompetenzen der Chairperson. Zwei weitere Entscheidungen weichen leicht ab:
   - F7a: Nach Anhang 2 Regel 11 entscheidet der Veranstalter, nicht der Turnierleiter.
@@ -70,7 +70,7 @@ Spalten: Fundstelle (Seite) | Was die Regel verlangt | Was das Programm heute tu
 | C 16.7.1 / D 7.1 (S. 23, 27) | TL, BS, Chairperson bestätigen das Endergebnis binnen 24 h in der ESV | ausgenommen (ESV) | stimmt (nicht Programmaufgabe) | – |
 | C 17.1 (S. 23) | Beginn nur vorverlegen, wenn alle startbereit sind | Hinweis (Abnahme Z. 11) | stimmt | – |
 | C 17.2 (S. 23) | Kinder/Junioren/Jugend: alle Runden ohne Unterbrechung in einer Veranstaltung | nicht abgebildet | fehlt (gering) | Optional: Hinweis im Zeitplan |
-| C 19.1 (S. 23) | DQ nach einer Runde: ohne Platz, Status D, ans Ende der zuletzt getanzten Runde, in der Ergebnisermittlung wie nicht teilgenommen; Paare davor erhalten für dieses Paar keine Aufstiegspunkte; **der frei gewordene Platz bleibt unbesetzt** | `setzeGesamtergebnis` mit F4: kein Aufrücken, Lücke möglich (Fund A1) | stimmt (Lücke ist jetzt ausdrücklich TSO-konform) | Kommentar in `gesamtergebnis.h` und A1 in `pruefung-regelkern.md` mit Verweis auf C 19.1 letzter Satz schließen |
+| C 19.1 (S. 23) | DQ nach einer Runde: ohne Platz, Status D, ans Ende der zuletzt getanzten Runde, in der Ergebnisermittlung wie nicht teilgenommen; Paare davor erhalten für dieses Paar keine Aufstiegspunkte; **der frei gewordene Platz bleibt unbesetzt** | `setzeGesamtergebnis` mit F4: kein Aufrücken, Lücke möglich (Fund A1), in jeder Runde | stimmt (Lücke ist jetzt ausdrücklich TSO-konform) | Kommentar in `gesamtergebnis.h` und A1 in `pruefung-regelkern.md` mit Verweis auf C 19.1 letzter Satz schließen |
 | C 19.2 (S. 23) | DQ im Turnierbericht mit Begründung | `Ausfall::begruendung` Pflicht | stimmt | – |
 
 ### Teil D (Turnierleitung, Wertungsgericht)

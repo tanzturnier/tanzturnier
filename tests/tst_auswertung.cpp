@@ -1030,6 +1030,56 @@ private slots:
         QVERIFY(t.stichrunden.empty());
     }
 
+    // F I 6.5.6.1: Fällt nach der Stichrunde einer der Gleichen weg oder ändern sich die Kreuze, sagt sie nicht mehr,
+    // wer berechtigt ist: „Weiter“ wartet, der Bericht nennt niemanden als berechtigt, der Abschluss führt sie als offen.
+    void meisterschaftsstichrundeUeberholt()
+    {
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        const Regelwerk &rw = regelnDesTurniers(v, t);
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        t.runden[0].wertungen[0][6][0] = t.runden[0].wertungen[0][7][0] = t.runden[0].wertungen[0][8][0] = 1; // 106 bis 108 gleich
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        plaetze(t, 1);
+        t.meisterschaftsplaetze = 8;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        t.ablauf.runde = 1;
+        const Stichrundenanlass a = stichrundeZurMeisterschaft(t, rw);
+        QVERIFY2(a.moeglich, a.grund.c_str());
+        QCOMPARE(a.startnummern, (std::vector<int>{106, 107, 108}));
+        QCOMPARE(a.freiePlaetze, 2);
+        std::string f;
+        QVERIFY2(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "TL", rw, &f), f.c_str());
+        Stichrunde &s = t.stichrunden[0];
+        s.wertungen.assign(s.taenze.size(), {std::vector<int>(5, 1), std::vector<int>(5, 2), std::vector<int>(5, 3)});
+        QVERIFY(!stichrundeUeberholt(t, s));
+        QVERIFY(stichrundenText(t, s, rw).find("Berechtigt: ") != std::string::npos);
+        QCOMPARE(weiterHindernis(v, t, {}).art, Hindernisart::Keins);
+        QCOMPARE(abschlusslageImTurnier(v, t, {}).stichrundenOffen, 0);
+
+        const auto pruefe = [&](Turnier &k) {
+            QVERIFY(stichrundeUeberholt(k, k.stichrunden[0]));
+            QVERIFY(stichrundenText(k, k.stichrunden[0], rw).empty());
+            const Hindernis h = weiterHindernis(v, k, {});
+            QCOMPARE(h.art, Hindernisart::Wartet);
+            QVERIFY(h.text.find("passt nicht mehr") != std::string::npos);
+            QCOMPARE(abschlusslageImTurnier(v, k, {}).stichrundenOffen, 1);
+            QVERIFY(stichrundeZurMeisterschaft(k, rw).grund.find("erst entfernt") != std::string::npos);
+        };
+        Turnier dq = t; // Nr. 106 nach der Stichrunde disqualifiziert: 107 und 108 sind ohnehin berechtigt
+        dq.runden[0].ausfaelle.push_back({106, 1, Ausfallart::Disqualifikation, false, "Grund"});
+        pruefe(dq);
+        QVERIFY(entferneStichrunde(dq, 0, "2027-03-01T20:05:00", "Disqualifikation"));
+        QVERIFY(!stichrundeZurMeisterschaft(dq, rw).moeglich);
+        QCOMPARE(weiterHindernis(v, dq, {}).art, Hindernisart::Keins);
+
+        Turnier korrigiert = t; // Nr. 106 hatte ein Kreuz weniger und ist jetzt allein Neunter
+        korrigiert.runden[0].wertungen[0][6][0] = 0;
+        pruefe(korrigiert);
+    }
+
     void gleichstandPlatzEinsJeFassung()
     {
         QVERIFY(gleichstandPlatzEinsHinweis("2027").find("Veranstalter entscheidet") != std::string::npos);

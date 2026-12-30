@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/ajs.h"
+#include "kern/annahmen.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
 #include "kern/engine.h"
@@ -787,7 +788,15 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     }
     const std::map<int, int> redance = feinrangDerRunde(t, r);
     const auto fein = [&](int nr) { const auto it = redance.find(nr); return it == redance.end() ? 0 : it->second; };
+    // DTV: Der Platz eines Disqualifizierten bleibt frei, die dahinter behalten ihren (C 19.1), wie in setzeGesamtergebnis.
+    const bool platzBleibtFrei = verbandDesTurniers(t) == Verband::DTV && annahmen().endrundeDisqualifiziertBleibtLetzter;
     std::sort(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+        if (platzBleibtFrei) {
+            if (a.kreuze != b.kreuze)
+                return schluesselBesser(a.kreuze, b.kreuze, richtung);
+            if (fein(a.startnummer) != fein(b.startnummer))
+                return fein(a.startnummer) < fein(b.startnummer);
+        }
         if (a.disqualifiziert != b.disqualifiziert)
             return b.disqualifiziert;
         if (a.disqualifiziert) // untereinander gleich, gleich wie viele Kreuze
@@ -798,11 +807,10 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
             return fein(a.startnummer) < fein(b.startnummer);
         return a.startnummer < b.startnummer;
     });
-    // Im DTV hat keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde (in der Endrunde bleibt er Letzter):
-    // die hinter ihm rücken auf, wie im Gesamtergebnis.
+    // Rücken die Paare dahinter auf, belegt keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde.
     // In der TAF rückt nur auf, wer in derselben Runde hinter ihm steht (L.3.5): Deren letzter Platz bleibt frei, hier ändert sich nichts.
     int ohnePlatz = 0;
-    if (!dqMitPlatz && verbandDesTurniers(t) != Verband::TAF) {
+    if (!dqMitPlatz && !platzBleibtFrei && verbandDesTurniers(t) != Verband::TAF) {
         int letzteAuswahl = -1;
         for (int j = 0; j < static_cast<int>(t.runden.size()); ++j)
             if (!istPlatzierungsrunde(t.runden[static_cast<std::size_t>(j)]))
@@ -826,6 +834,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         }
         i = j;
     }
+    std::stable_partition(aus.begin(), aus.end(), [](const AusgeschiedenesPaar &p) { return !p.disqualifiziert; }); // ohne Platz ans Ende
     if (richtung == Rangrichtung::HoeherBesser && !ohneKreuze)
         for (AusgeschiedenesPaar &p : aus)
             p.kreuze = std::max(0, p.kreuze); // der Schlüssel „ganz hinten“ ist keine Kreuzzahl

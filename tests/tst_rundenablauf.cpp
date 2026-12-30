@@ -1373,7 +1373,7 @@ private slots:
         setzeSchrittvermerk(t.runden[0], 101, true);
         QCOMPARE(feldDerFolgerunde(t, 0, 6, rw).front(), 102);
 
-        // Ausgeschiedene: disqualifiziert am Ende und ohne Platz, die übrigen Plätze lückenlos.
+        // Ausgeschiedene: disqualifiziert am Ende und ohne Platz, sein Platz (hier 7, die meisten Kreuze) bleibt frei.
         Runde er;
         er.startnummern = {102, 103, 104, 105, 106, 107};
         t.runden.push_back(er);
@@ -1382,8 +1382,44 @@ private slots:
         QCOMPARE(a.back().startnummer, 101);
         QVERIFY(a.back().disqualifiziert);
         QCOMPARE(a.back().platzVon, 0);
-        QCOMPARE(a.front().platzVon, 7);
-        QCOMPARE(a.front().platzBis, 11);
+        QCOMPARE(a.front().platzVon, 8);
+        QCOMPARE(a.front().platzBis, 12);
+        const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t); // Endrunde noch offen, dieselben Plätze
+        for (const Ergebniszeile &z : g.zeilen)
+            if (z.startnummer >= 108)
+                QCOMPARE(z.platz.von, 8);
+    }
+
+    // F I 6.5.4.3: Nach einer Korrektur haben der Letzte im Feld und der Erste dahinter gleich viele Kreuze. Die
+    // Folgerunde gilt als abweichend, auch wenn die ersten sechs nach Startnummer unverändert sind.
+    void korrekturErzeugtGleichstandAmSchnitt()
+    {
+        Turnier t;
+        t.turnierform = "Einzel";
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 6;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.startnummern = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+        vr.kreuzsummen = {9, 8, 7, 6, 5, 4, 3, 2, 1};
+        vr.schnitt = 6;
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3, 4, 5, 6};
+        t.runden.push_back(er);
+        const Regelwerk &regeln = regelnDesTurniers(Veranstaltung{}, t);
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[0].kreuzsummen[6] = 4; // Nr. 7 jetzt so viele wie Nr. 6
+        QVERIFY(folgerundeWeichtAb(t, 0, 6, regeln));
+        QVERIFY(feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten = {1, 2, 3, 4, 5, 6}; // mit Begründung behalten
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten.clear();
+        t.runden[0].kreuzsummen[8] = 2; // ein Gleichstand hinter dem Schnitt ändert nichts
+        t.runden[0].kreuzsummen[6] = 3;
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
     }
 
     void korrekturNachRundenende()

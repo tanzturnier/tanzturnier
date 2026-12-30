@@ -432,7 +432,11 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
     }
     if (mitMajoritaet >= 2 && (soll > mitMajoritaet || (soll == 0 && mitMajoritaet < teiler)))
         soll = mitMajoritaet;
-    a.basis.platzgleichheitAmTeiler = soll != teiler;
+    // Wer die Majorität hat, kommt weiter, solange die Rundenstärke reicht (Annahme TAF-A51).
+    const bool alleMitMajoritaet = pflicht && mitMajoritaet >= 2 && mitMajoritaet <= band.hoechstens;
+    if (alleMitMajoritaet && soll < mitMajoritaet)
+        soll = mitMajoritaet;
+    a.basis.platzgleichheitAmTeiler = soll != teiler && !(alleMitMajoritaet && soll == mitMajoritaet);
     std::string fund;
     for (const auto &q : b.fundstellen.empty() ? p.fundstellen : b.fundstellen)
         fund += (fund.empty() ? " (" : ", ") + q;
@@ -458,7 +462,10 @@ Schnittanalyse staerkeschnitte(const Turnier &t, int ri, const Phase &p)
             o.zulaessigkeit = mitMajoritaet >= 2 ? Zulaessigkeit::Unzulaessig : Zulaessigkeit::Turnierleitung;
             o.begruendung = mitMajoritaet >= 2 ? satz("Nur %1 haben mehr als die Hälfte der %2 möglichen Kreuze%3; ohne Majorität kommt niemand weiter.", mitMajoritaet, moeglich, fund)
                                                : satz("Weniger als zwei haben mehr als die Hälfte der %1 möglichen Kreuze%2: Entscheidung der Turnierleitung mit Begründung.", moeglich, fund);
-        } else if (k == soll && k == mitMajoritaet && k < teiler) {
+        } else if (alleMitMajoritaet && k < mitMajoritaet) {
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Mehr als die Hälfte der %1 möglichen Kreuze haben %2%3: Sollen nicht alle weiterkommen, entscheidet die Turnierleitung mit Begründung.", moeglich, mitMajoritaet, fund);
+        } else if (k == soll && k == mitMajoritaet && k != teiler) {
             o.zulaessigkeit = Zulaessigkeit::Zulaessig;
             o.begruendung = satz("Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.", k, moeglich, fund);
         } else if (mitMajoritaet > band.hoechstens) // zu viele: Paper-Redance (Annahme TAF-A47)
