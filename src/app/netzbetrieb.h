@@ -512,7 +512,7 @@ private:
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
-    void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund);
+    void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund, bool auchBestaetigtes = false);
     netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
     void merkeTurniersperren();
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;

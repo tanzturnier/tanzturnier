@@ -187,8 +187,8 @@ void starterWerte(QHash<QString, QString> &w, const Starter *st, int nummer)
 QString klasseText(const Turnier &t)
 {
     QStringList teile;
-    const std::string art = artzusatz(t);
-    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t), turnierart = artImNamen(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &turnierart})
         if (!x->empty())
             teile << q(*x);
     return bezeichnung(teile.join(QLatin1Char(' ')));
@@ -630,7 +630,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         switch (a.auswahl) {
         case Urkundenauftrag::Auswahl::Alle: break;
         case Urkundenauftrag::Auswahl::Endrunde:
-            if (z.letzteRunde != endrunde) // errechnete Kombination: ohne Runden, alle
+            if (z.letzteRunde != endrunde && !gehoertZurEndrunde(t, z.letzteRunde)) // errechnete Kombination: ohne Runden, alle
                 continue;
             break;
         case Urkundenauftrag::Auswahl::Plaetze:

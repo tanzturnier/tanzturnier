@@ -1303,9 +1303,10 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
         a.hinweis = satz("Nach Rückzügen oder Disqualifikationen kommen alle %1 übrigen Paare weiter.", gewertet);
         return a;
     }
+    // Verglichen wird der errechnete Platz, nicht die Summe: Bei Buchstaben trennen auch ihre Zahl, die Punkte und der Redance (TAF E.1.6).
     // Rückzug vor der Runde/Disqualifikation steht hinter allen (eigener Schlüssel).
-    auto schluessel = [&e](const AjsPaarergebnis &p) {
-        return p.letzter ? std::numeric_limits<long long>::min() : static_cast<long long>(e.niedrigerBesser ? -p.gesamt : p.gesamt);
+    auto schluessel = [](const AjsPaarergebnis &p) {
+        return p.letzter ? std::numeric_limits<long long>::min() : -static_cast<long long>(p.platz.von);
     };
     const long long grenze = schluessel(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]]);
     const long long danach = schluessel(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl)]]);

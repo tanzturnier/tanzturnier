@@ -769,8 +769,9 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     });
     // Im DTV hat keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde (in der Endrunde bleibt er Letzter):
     // die hinter ihm rücken auf, wie im Gesamtergebnis.
+    // In der TAF rückt nur auf, wer in derselben Runde hinter ihm steht (L.3.5): Deren letzter Platz bleibt frei, hier ändert sich nichts.
     int ohnePlatz = 0;
-    if (!dqMitPlatz) {
+    if (!dqMitPlatz && verbandDesTurniers(t) != Verband::TAF) {
         int letzteAuswahl = -1;
         for (int j = 0; j < static_cast<int>(t.runden.size()); ++j)
             if (!istPlatzierungsrunde(t.runden[static_cast<std::size_t>(j)]))

@@ -87,7 +87,8 @@ final class Runde {
     let startnummern: [Int], taenze: [Tanz], kreuzvorgabe: Int, kreuzzahlFest: Bool, mehrereLetzte: Bool, lift: Bool, ajs: AjsVorgabe?, unterschrift: Bool, taenzeGesamt: Int, uhrRest: Int?
     /// WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe `Bogen.merk`. 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden.
     /// `mehrereLetzte`: WDSF 7.20, TSO F I 6.7.5. `lift`: DTV, in jeder Runde erkennt der Wertungsrichter einen Lift und wertet „L“ (TSO F I 6.7.2), siehe `Bogen.lifts`.
-    let merkpunkte: Bool, paarMelden: Bool
+    /// `begegnungen`: Battle, die Gruppen sind Paarungen, in jeder bekommt einer das Kreuz.
+    let merkpunkte: Bool, paarMelden: Bool, begegnungen: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int
     /// Startfolge der Punkteingabe.
@@ -103,7 +104,7 @@ final class Runde {
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
         kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]); mehrereLetzte = wahr(n["mehrereLetzte"]); lift = wahr(n["lift"]) // WDSF: nur mit genau der verlangten Kreuzzahl
         ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
-        merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"])
+        merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"]); begegnungen = wahr(n["begegnungen"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
         gebiete = liste(n["gebiete"]).compactMap { karte($0) }.map { Gebiet($0) }; punkteMax = zahl(n["punkteMax"]) ?? 10
         let nummern = Set(zahlen(n["startnummern"])), f = zahlen(n["folge"]).filter { nummern.contains($0) }
@@ -301,6 +302,9 @@ enum Regeln {
     static func wechsleKreuz(_ r: Runde, _ b: Bogen, _ i: Int, _ nr: Int) {
         if b.liftsIn(i).contains(nr) { wechsleLift(r, b, i, nr) }
         b.werte[i][r.spalte(nr)] = 1 - b.werte[i][r.spalte(nr)]
+        if r.begegnungen && b.werte[i][r.spalte(nr)] == 1 { // das neue Kreuz löst das des Gegners ab
+            for x in r.taenze[i].gruppen.first(where: { $0.contains(nr) }) ?? [] where x != nr && r.startnummern.contains(x) { b.werte[i][r.spalte(x)] = 0 }
+        }
     }
 
     /// Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet.

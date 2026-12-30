@@ -82,7 +82,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
         return e;
     }
     for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regeln).zeilen) {
-        if (z.letzteRunde != e.runde)
+        if (!gehoertZurEndrunde(t, z.letzteRunde))
             continue;
         if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
             e.mitDisqualifikation = true;

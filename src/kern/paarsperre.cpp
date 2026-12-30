@@ -62,7 +62,7 @@ int ersteOffene(const Turnier &t)
     }
     if (t.ablauf.schritt == Ablaufschritt::Pruefung || t.ablauf.schritt == Ablaufschritt::Checkin)
         return 0;
-    return std::max(0, t.ablauf.runde) + (t.ablauf.schritt == Ablaufschritt::Rundenermittlung ? 0 : 1);
+    return std::clamp(t.ablauf.runde, 0, alle) + (t.ablauf.schritt == Ablaufschritt::Rundenermittlung ? 0 : 1);
 }
 
 template <class T> void ohneZeilen(std::vector<T> &l, const std::vector<bool> &weg)

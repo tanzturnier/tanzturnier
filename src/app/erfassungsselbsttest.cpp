@@ -433,6 +433,32 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     const bool rollbar = z->isEnabled() && !leiste->isEnabled();
     a->setzeNurAnsicht(false);
     pruefe(nichts && rollbar && leiste->isEnabled(), QStringLiteral("Papierzettel: Nur Ansicht nimmt keine Wertung an, der Zettel lässt sich rollen"));
+    // Platzzettel: Wer nicht antritt, bekommt keinen Platz. In jedem Tanz überspringt die Marke seine Zeile.
+    {
+        ZettelTabelle p;
+        p.setRowCount(4);
+        p.setColumnCount(2);
+        for (int d = 0; d < 2; ++d)
+            for (int s = 0; s < 4; ++s)
+                p.setItem(s, d, new QTableWidgetItem(s == 0 || s == 2 ? QStringLiteral(" (A)") : QString()));
+        p.setzeModus(true, 4);
+        QList<int> felder;
+        QObject::connect(&p, &ZettelTabelle::wertGeaendert, &p, [&](int zeile, int spalte, int wert) {
+            felder << zeile * 100 + spalte * 10 + wert;
+            p.item(zeile, spalte)->setText(QString::number(wert));
+        });
+        p.setzeAnfang();
+        for (int wert : {1, 2, 2, 1}) {
+            QKeyEvent e(QEvent::KeyPress, Qt::Key_0 + wert, Qt::KeypadModifier, QString::number(wert));
+            QApplication::sendEvent(&p, &e);
+        }
+        const bool uebersprungen = felder == QList<int>{101, 302, 112, 311} && p.voll();
+        felder.clear();
+        p.setCurrentCell(2, 0);
+        QKeyEvent e(QEvent::KeyPress, Qt::Key_3, Qt::KeypadModifier, QStringLiteral("3"));
+        QApplication::sendEvent(&p, &e);
+        pruefe(uebersprungen && felder.isEmpty(), QStringLiteral("Papierzettel: Plätze überspringen nicht angetretene Paare in jedem Tanz"));
+    }
     // Ein Paar trat nicht an: „(A)“ ist kein Kreuz, der leere Zettel beginnt beim ersten Feld.
     const_cast<Runde &>(runde(0)).ausfaelle.push_back({runde(0).startnummern.back(), 0, Ausfallart::NichtAngetreten, false, {}, {}});
     leiste->knopf(1)->click();

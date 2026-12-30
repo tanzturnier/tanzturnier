@@ -885,6 +885,15 @@ inline std::string artzusatz(const Turnier &t, const char *danach = "")
                                                  : std::string();
 }
 
+// Turnierart im Turniernamen. In der TAF gibt es je Turnierart mehrere Wettbewerbe derselben Klasse („Breaking Solo Girl“,
+// „Breaking Solo Boy“); dort steht deshalb die Wettbewerbsart, die die Turnierart fast immer schon nennt.
+inline std::string artImNamen(const Turnier &t)
+{
+    if (t.verband != "TAF" || t.wettbewerbsart.empty())
+        return t.turnierart;
+    return t.wettbewerbsart.find(t.turnierart) != std::string::npos ? t.wettbewerbsart : t.wettbewerbsart + " " + t.turnierart;
+}
+
 struct Turnierstaette {
     std::string name;
     std::string anschrift;

@@ -1033,7 +1033,7 @@ std::string schrittverwarnungVorhanden(const Veranstaltung &v, const Turnier &t,
             continue;
         const Meldung *m = meldungVon(x, starterId);
         if (m && std::any_of(x.runden.begin(), x.runden.end(), [&](const Runde &r) { return verwarnt(r, m->startnummer); }))
-            return x.titel.empty() ? artzusatz(x, " ") + x.startgruppe + " " + x.startklasse + " " + x.turnierart : x.titel;
+            return x.titel.empty() ? artzusatz(x, " ") + x.startgruppe + " " + x.startklasse + " " + artImNamen(x) : x.titel;
     }
     if (const Starter *s = findeStarter(v, starterId))
         for (const Startbuchstand &b : s->startbuch)

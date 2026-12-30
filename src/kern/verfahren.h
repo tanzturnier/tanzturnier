@@ -171,6 +171,9 @@ inline bool istAuswahlrunde(const Runde &r) { return !istPlatzierungsrunde(r); }
 // `plaetze.ab == 1`, sonst die letzte ohne Platzvorgabe, sonst die letzte
 // Platzierungsrunde; -1 = keine. Ohne Vorgaben: die letzte Platzierungsrunde.
 int indexDerPlatzierungsrunde(const Turnier &t);
+// Zählt der Platz aus dieser Runde zur Endrunde (Siegerehrung, Medaillen, Urkunden)? Die Runde um Platz 1 und
+// das Battle um Platz 3 (TAF E.1.7.4), nicht das Kleine Finale.
+bool gehoertZurEndrunde(const Turnier &t, int ri);
 // Diese Runde, nullptr = keine.
 const Runde *platzierungsrunde(const Turnier &t);
 // Die zuletzt angelegte Runde ist eine Platzierungsrunde: das Turnier steht in

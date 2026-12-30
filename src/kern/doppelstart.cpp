@@ -326,7 +326,7 @@ std::vector<std::string> doppelstarthinweiseImBereich(const Veranstaltung &v, co
         const Meldung *m = meldungVon(t, starterId);
         if (!m || m->status == Meldestatus::Abgemeldet)
             continue;
-        const std::string titel = t.titel.empty() ? artzusatz(t, " ") + t.startgruppe + " " + t.startklasse + " " + t.turnierart : t.titel;
+        const std::string titel = t.titel.empty() ? artzusatz(t, " ") + t.startgruppe + " " + t.startklasse + " " + artImNamen(t) : t.titel;
         for (const std::string &x : doppelstarthinweise(v, t, *s, m->startnummer, true, false))
             h.push_back(turniere.size() == 1 ? x : titel + " – " + x);
     }

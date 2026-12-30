@@ -1652,13 +1652,12 @@ void VideoSteuerung::fuelleAbhaengige()
     if (t && videoErgebnisSteht(*t)) {
         const OeffentlicheFassung fassung(m_v); // der Index muss zu baueVideoszene passen
         const Gesamtergebnis g = gesamtergebnisImTurnier(fassung.turnier(*t));
-        const int endrunde = indexDerPlatzierungsrunde(*t);
         bool gefunden = false;
         for (std::size_t i = g.zeilen.size(); i-- > 0;) {
             const Ergebniszeile &z = g.zeilen[i];
             if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
                 continue;
-            if (!gefunden && z.letzteRunde == endrunde) {
+            if (!gefunden && gehoertZurEndrunde(*t, z.letzteRunde)) {
                 platzVorgabe = m_platz->count();
                 gefunden = true;
             }

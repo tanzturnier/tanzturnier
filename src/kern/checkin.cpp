@@ -291,12 +291,25 @@ std::string uhrzeitAus(const std::string &iso)
     return iso.substr(t + 1, 5);
 }
 
+// Für eine Nachmeldung zu spät: Das Paar stünde sonst gemeldet, aber ohne Platz im Ergebnis und in der ESV-Meldung.
+static std::string nachmeldungZuSpaet(const Turnier &t)
+{
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return satz("Das Turnier ist abgeschlossen. Eine Nachmeldung ist nicht mehr möglich.");
+    if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+        return satz("Das Turnier fällt aus. Eine Nachmeldung ist nicht möglich.");
+    if (t.runden.size() > 1 || (!t.runden.empty() && erfassteWertungen(t.runden.front()) > 0))
+        return satz("Das Turnier ist schon gewertet. Eine Nachmeldung kann nur noch die Turnierleitung entscheiden.");
+    return {};
+}
+
 std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId)
 {
     std::vector<int> r;
     for (int i : turniereImBereich(v, b)) {
-        const Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(i)], starterId);
-        if (!m || m->status == Meldestatus::Abgemeldet)
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        const Meldung *m = meldungVon(t, starterId);
+        if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(t).empty())
             r.push_back(i);
     }
     return r;
@@ -317,6 +330,8 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
         return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
     if (const std::string grund = nachmeldungGesperrt(t, art); !grund.empty())
+        return fehlt(grund);
+    if (const std::string grund = nachmeldungZuSpaet(t); !grund.empty())
         return fehlt(grund);
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;

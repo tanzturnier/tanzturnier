@@ -72,6 +72,8 @@ class Runde(n: Nachricht) {
     val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
     /** WDSF: Bestätigen und Absenden nur mit genau der verlangten Kreuzzahl. */
     val kreuzzahlFest = n["kreuzzahlFest"] == true
+    /** Battle: Die Gruppen sind Paarungen, in jeder bekommt einer das Kreuz. */
+    val begegnungen = n["begegnungen"] == true
     /** Paare, die aufgehört haben zu tanzen, teilen sich im Finale den letzten Platz (WDSF 7.20, TSO F I 6.7.5). */
     val mehrereLetzte = n["mehrereLetzte"] == true
     /** DTV, in jeder Runde: Der Wertungsrichter erkennt einen Lift und wertet „L“ (TSO F I 6.7.2), siehe [Bogen.lifts]. */
@@ -271,6 +273,8 @@ object Regeln {
     fun wechsleKreuz(r: Runde, b: Bogen, i: Int, nr: Int) {
         if (nr in b.liftsIn(i)) wechsleLift(r, b, i, nr)
         b.werte[i][r.spalte(nr)] = 1 - b.werte[i][r.spalte(nr)]
+        if (r.begegnungen && b.werte[i][r.spalte(nr)] == 1) // das neue Kreuz löst das des Gegners ab
+            r.taenze[i].gruppen.firstOrNull { nr in it }?.forEach { if (it != nr && it in r.startnummern) b.werte[i][r.spalte(it)] = 0 }
     }
 
     /** Wer im Finale in diesem Tanz keinen Platz bekommt: ausgefallen oder mit „L“ gewertet. */

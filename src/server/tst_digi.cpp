@@ -1273,6 +1273,56 @@ private slots:
         QCOMPARE(sende("POST", pfad, {{"revision", 7}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}})}}, a).status, 200);
     }
 
+    // Battle: In jeder Paarung bekommt einer das Kreuz (TAF E.1.7.4).
+    void einKreuzJeBegegnung()
+    {
+        Veranstaltung v = erfunden();
+        v.turniere[0].runden[0].begegnungen = true;
+        v.turniere[0].runden[0].auslosung.gruppen = {{{11, 12}, {13, 14}, {15, 16}}, {{11, 12}, {13, 14}, {15, 16}}};
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(v);
+        m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
+        const QString a = anmelden(1, "gA"), pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
+        QVERIFY(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["begegnungen"].toBool());
+        const QJsonArray falsch = matrix({{1, 1, 1, 0, 0, 0}, {1, 0, 1, 0, 1, 0}}), richtig = matrix({{1, 0, 1, 0, 0, 1}, {1, 0, 1, 0, 1, 0}});
+        // Bestätigt gilt der falsche Tanz nicht, sonst ließe er sich nicht mehr berichtigen.
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", falsch}, {"fest", QJsonArray{4, 4}}}, a).status, 200);
+        QCOMPARE(m_server.digi().bogen(7, 0, 1)->fest.front(), 0);
+        const Http h = sende("POST", pfad + "/absenden", {{"revision", 2}, {"werte", falsch}, {"bestaetigt", true}}, a);
+        QCOMPARE(h.status, 422);
+        QCOMPARE(h.json["meldungen"].toArray().size(), 1);
+        QVERIFY(h.json["meldungen"].toArray()[0].toString().contains("Nr. 11 gegen Nr. 12"));
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 3}, {"werte", richtig}}, a).status, 200);
+    }
+
+    // Ein Tanz fällt weg: Die Kreuze der übrigen Tänze bleiben, zu bestätigen ist neu.
+    void weggelassenerTanzBehaeltKreuze()
+    {
+        Veranstaltung v = erfunden();
+        m_server.digi().zuruecksetzen();
+        m_server.setzeVeranstaltung(v);
+        m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
+        const QString a = anmelden(1, "gA");
+        QCOMPARE(sende("PUT", "/api/digi/v1/runde/" + m_freigabeVorrunde + "/entwurf",
+                       {{"revision", 1}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 0, 1}})}, {"fest", QJsonArray{4, 4}}}, a).status, 200);
+        const std::vector<std::string> alle = effektiveTaenze(v.turniere[0], v.turniere[0].runden[0]);
+        QCOMPARE(alle.size(), std::size_t(2));
+        Veranstaltung ohne = v;
+        ohne.turniere[0].runden[0].taenze = {alle[1]};
+        ohne.turniere[0].runden[0].auslosung.gruppen.erase(ohne.turniere[0].runden[0].auslosung.gruppen.begin());
+        m_server.setzeVeranstaltung(ohne);
+        QVERIFY(!m_server.digi().gibFrei(7, 0).isEmpty());
+        const DigiBogen *b = m_server.digi().bogen(7, 0, 1);
+        QVERIFY(b);
+        QCOMPARE(b->werte, (std::vector<std::vector<int>>{{0, 1, 0, 1, 0, 1}}));
+        QVERIFY(b->fest.empty());
+        QCOMPARE(b->revision, 2);
+        // Kommt er wieder dazu, ist nur er leer.
+        m_server.setzeVeranstaltung(v);
+        QVERIFY(!m_server.digi().gibFrei(7, 0).isEmpty());
+        QCOMPARE(m_server.digi().bogen(7, 0, 1)->werte, (std::vector<std::vector<int>>{{0, 0, 0, 0, 0, 0}, {0, 1, 0, 1, 0, 1}}));
+    }
+
     void cleanupTestCase() { m_server.stoppe(); }
 };
 

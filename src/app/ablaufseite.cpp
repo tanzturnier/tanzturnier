@@ -279,19 +279,28 @@ std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
     if (currentRow() < 0 || currentColumn() < 0)
         return {-1, -1};
     int v = visualRow(currentRow()), s = currentColumn();
-    const int von = v / zettelFelder * zettelFelder, bis = std::min(von + zettelFelder, n); // Paare der Seite
-    v += richtung;
-    if (v < von || v >= bis) { // Tanz der Seite zu Ende
-        s += richtung;
-        v = richtung > 0 ? von : bis - 1;
-        if (s < 0 || s >= taenze) { // Seite zu Ende
-            s = richtung > 0 ? 0 : taenze - 1;
-            v = richtung > 0 ? bis : von - 1;
-            if (v < 0 || v >= n)
-                return {-1, -1};
+    do {
+        const int von = v / zettelFelder * zettelFelder, bis = std::min(von + zettelFelder, n); // Paare der Seite
+        v += richtung;
+        if (v < von || v >= bis) { // Tanz der Seite zu Ende
+            s += richtung;
+            v = richtung > 0 ? von : bis - 1;
+            if (s < 0 || s >= taenze) { // Seite zu Ende
+                s = richtung > 0 ? 0 : taenze - 1;
+                v = richtung > 0 ? bis : von - 1;
+                if (v < 0 || v >= n)
+                    return {-1, -1};
+            }
         }
-    }
+    } while (ausgefallen(verticalHeader()->logicalIndex(v), s));
     return {verticalHeader()->logicalIndex(v), s};
+}
+
+// Wer nicht antritt, bekommt keinen Platz: Die Marke überspringt das Feld, sonst rutschten alle folgenden Plätze eine Zeile weiter.
+bool ZettelTabelle::ausgefallen(int zeile, int spalte) const
+{
+    const auto *i = item(zeile, spalte);
+    return m_platz && i && i->text().endsWith(QLatin1String("(A)"));
 }
 
 void ZettelTabelle::weiter()
@@ -305,6 +314,10 @@ void ZettelTabelle::eingetragen(int wert)
     m_puffer = 0;
     const auto ziel = nachbar(1);
     m_gewechselt.invalidate();
+    if (ausgefallen(currentRow(), currentColumn())) {
+        QApplication::beep();
+        return;
+    }
     trageEin(currentRow(), currentColumn(), wert);
     m_nachEingabe = ziel; // {-1, -1} am letzten Feld: dort leert die Rücktaste das Feld selbst
     if (ziel.first < 0) {
@@ -3407,6 +3420,18 @@ QString AblaufSeite::kombiNurAmHauptrechner() const
     return {};
 }
 
+// Änderungen an zwei Turnieren gehen nur, wenn kein anderer Rechner eines der übrigen führt: Dessen nächste Eingabe
+// überschriebe sie. Vor und nach einer Rückfrage prüfen.
+bool AblaufSeite::anderswoBearbeitet(const std::vector<int> &turnierIds, const QString &titel)
+{
+    for (int id : turnierIds)
+        if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(id) : QString(); !wer.isEmpty()) {
+            meldung(titel, tr("Das andere Turnier wird gerade an %1 bearbeitet.").arg(wer));
+            return true;
+        }
+    return false;
+}
+
 void AblaufSeite::kombinieren()
 {
     Turnier *t = turnier();
@@ -3422,11 +3447,8 @@ void AblaufSeite::kombinieren()
         meldung(tr("Kombiniertes Turnier"), regelsatz(grund));
         return;
     }
-    if (m_k.turnierBearbeitetVon)
-        if (const QString wer = m_k.turnierBearbeitetVon(partner); !wer.isEmpty()) {
-            meldung(tr("Kombiniertes Turnier"), tr("Das andere Turnier wird gerade an %1 bearbeitet.").arg(wer));
-            return;
-        }
+    if (anderswoBearbeitet({partner}, tr("Kombiniertes Turnier")))
+        return;
     const Turnier *p = nullptr;
     for (const Turnier &o : v.turniere)
         if (o.id == partner)
@@ -3444,6 +3466,8 @@ void AblaufSeite::kombinieren()
         if (!frage(tr("Kombiniertes Turnier"), frageText, tr("Kombinieren")))
             return;
     }
+    if (anderswoBearbeitet({partner}, tr("Kombiniertes Turnier"))) // während der Rückfrage geöffnet
+        return;
     const std::string f = kombiniere(v, t->id, partner, m_kombiVon->text().trimmed().toStdString(),
                                      m_kombiAm->text().trimmed().toStdString());
     if (!f.empty()) {
@@ -3463,7 +3487,12 @@ void AblaufSeite::kombinationLoesen()
         meldung(tr("Kombiniertes Turnier"), regelsatz(grund));
         return;
     }
+    const std::vector<int> andere = t->kombination.mitTurnierIds;
+    if (anderswoBearbeitet(andere, tr("Kombiniertes Turnier")))
+        return;
     if (!frage(tr("Kombiniertes Turnier"), tr("Kombination lösen? Die Meldungen gehen zurück in ihre Turniere."), tr("Kombination lösen")))
+        return;
+    if (anderswoBearbeitet(andere, tr("Kombiniertes Turnier"))) // während der Rückfrage geöffnet
         return;
     if (const std::string f = loeseKombination(*m_k.v, t->id); !f.empty()) {
         meldung(tr("Kombiniertes Turnier"), regelsatz(f));
@@ -4086,7 +4115,7 @@ void AblaufSeite::waehleSolotaenze()
         return;
     }
     m_k.geaendert();
-    auffrischen();
+    aktualisiere(); // Los-Knopf und Hinweise der Rundenseite hängen an der Wahl
 }
 
 void AblaufSeite::fuelleRundenermittlung()
@@ -4410,10 +4439,9 @@ bool AblaufSeite::losePartnerDerRunde()
         meldung(tr("Partner losen"), tr("Die Losung ändert beide Turniere und geht nur am Hauptrechner. Bitte beide Turniere dort öffnen und losen."));
         return false;
     }
-    if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(m_k.v->turniere[static_cast<std::size_t>(pi)].id) : QString(); !wer.isEmpty()) {
-        meldung(tr("Partner losen"), tr("Das andere Turnier wird gerade an %1 bearbeitet.").arg(wer));
+    const int partnerId = m_k.v->turniere[static_cast<std::size_t>(pi)].id;
+    if (anderswoBearbeitet({partnerId}, tr("Partner losen")))
         return false;
-    }
     const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<std::size_t>(ri)]) > 0; };
     if (gewertet(*t) || gewertet(m_k.v->turniere[static_cast<std::size_t>(pi)])) {
         meldung(tr("Partner losen"), tr("Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind."));
@@ -4422,6 +4450,8 @@ bool AblaufSeite::losePartnerDerRunde()
     if (!runde()->partner.empty()
         && !frage(tr("Partner neu losen"), tr("Die Partner dieser Runde sind schon gelost. Die bisherige Losung wird in beiden Turnieren ersetzt; gedruckte Listen und Zettel "
                                              "werden ungültig.\n\nWirklich neu losen?"), tr("Neu losen")))
+        return false;
+    if (anderswoBearbeitet({partnerId}, tr("Partner losen"))) // während der Rückfrage geöffnet
         return false;
     const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
     const Ablaufbezug b = ablaufDesTurniers(*t, regeln);
@@ -4687,13 +4717,14 @@ void AblaufSeite::startfolgeDialog(int ri)
 QString AblaufSeite::wrName(int id) const
 {
     const Turnier *t = turnier();
-    const auto &wr = effektiveWertungsrichter(*t, *runde());
+    const Runde *r = runde(); // keine, wenn die erste Runde storniert ist
+    const std::vector<int> wr = r ? effektiveWertungsrichter(*t, *r) : std::vector<int>{};
     const auto it = std::find(wr.begin(), wr.end(), id);
     if (it == wr.end()) { // gehört nicht (mehr) zu dieser Runde, etwa Ersatz ab der nächsten
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
         return w ? qs(w->kennung + " " + w->name) : QStringLiteral("?");
     }
-    const auto richter = richterDerRunde(*m_k.v, *t, *runde());
+    const auto richter = richterDerRunde(*m_k.v, *t, *r);
     const int i = static_cast<int>(it - wr.begin());
     return kennungText(richter, i) + QLatin1Char(' ') + richterName(richter, i);
 }
@@ -5415,8 +5446,14 @@ void AblaufSeite::fuelleZettel()
 
 void AblaufSeite::zeigeZettelseite()
 {
-    m_zettelSeite->setVisible(m_zettel->zettelseiten() > 1);
-    m_zettelSeite->setText(tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten()));
+    QStringList l;
+    if (m_zettel->zettelseiten() > 1)
+        l << tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten());
+    // Der Zettel hat dann je Tanz eine andere Reihenfolge, die Tabelle hat nur eine.
+    if (const Runde *r = runde(); r && !r->einzelvortrag && hatAuslosung(*r) && druckvorgaben().nachGruppen)
+        l << tr("Achtung: Zettel sind nach Gruppen gedruckt, hier gilt die Reihenfolge der Startnummern");
+    m_zettelSeite->setVisible(!l.isEmpty());
+    m_zettelSeite->setText(l.join(QStringLiteral(" · ")));
 }
 
 void AblaufSeite::wertungGeaendert()

@@ -815,10 +815,10 @@ void Netzbetrieb::sperreAntwort(const QString &bereich, bool erteilt, const QStr
 
 // Gehaltene Turniersperre ist weg. Nicht Gestelltes geht in die Prüfliste; über einen
 // gestellten Auftrag entscheidet noch die Antwort des Hauptrechners.
-void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund)
+void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund, bool auchBestaetigtes)
 {
     QString pfad;
-    if (m_schmutzig.contains(turnierId) && m_arbeit && m_arbeit())
+    if ((auchBestaetigtes || m_schmutzig.contains(turnierId)) && m_arbeit && m_arbeit())
         for (const Turnier &x : m_arbeit()->turniere)
             if (x.id == turnierId)
                 pfad = sichereEingabe(turnierId, kompakt(turnierTeil(x)), sicherungsgrund);
@@ -1175,7 +1175,9 @@ Netzbetrieb::Bereitstellung Netzbetrieb::bereitstellen(std::function<const Veran
     netz::Veranstaltungsangabe angabe{kennung, QString::fromStdString(v->titel), QString::fromStdString(v->datumVon)};
     if (m_knoten->teilnehmen(angabe, code) != netz::Knoten::Teilnahme::Ok)
         return Bereitstellung::SchonInVeranstaltung;
-    m_knoten->automat()->kenneAmtszeit(m_e.amtszeiten.value(kennung));
+    // Mindestens die Uhrzeit: Die Zählung kennt nur dieser Rechner. Ein Ersatzrechner mit einer Kopie der Datei finge
+    // sonst wieder bei 1 an, und der alte Hauptrechner verdrängte ihn nach seiner Rückkehr.
+    m_knoten->automat()->kenneAmtszeit(std::max(m_e.amtszeiten.value(kennung), static_cast<quint64>(QDateTime::currentSecsSinceEpoch())));
     if (const QJsonObject frueher = m_e.turniersperren.value(kennung);
         QDateTime::fromString(frueher.value(QStringLiteral("zeit")).toString(), Qt::ISODate).secsTo(QDateTime::currentDateTimeUtc()) < 24 * 3600)
         m_knoten->setzeFruehereSperren(frueher.value(QStringLiteral("liste")).toArray());
@@ -1944,8 +1946,9 @@ void Netzbetrieb::anwenden()
         const QByteArray jetzt = m_teile.contains(id) ? kompakt(m_teile.value(id)) : QByteArray();
         if (!(voll || neu.contains(id)) || jetzt.isEmpty() || jetzt == m_gesendet.value(id))
             continue;
+        // Neu bereitgestellt: Dort kann eine ältere Sicherung geöffnet sein. Dann fehlt auch schon Bestätigtes.
         verliereTurnier(id, tr("Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort."),
-                        tr("Am Hauptrechner geändert"));
+                        tr("Am Hauptrechner geändert"), pos.amtszeit != m_angewandt.amtszeit);
         if (!neu.contains(id))
             neu.append(id);
     }
@@ -3076,6 +3079,16 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     const Modus vorher = m_modus;
     m_sendeTakt.stop();
     m_apTakt.stop();
+    // Ohne Verbindung oder beim Wechsel des Hauptrechners kann drüben ein älterer Stand warten. Was hier geführt wird, bleibt
+    // deshalb auch bestätigt auf der Platte; das nächste Verbinden vergleicht (nimmLaufendAuf) und löscht es, wenn es gleich ist.
+    if (vorher == Modus::Arbeitsplatz && (wechsel || !kannBuchen()) && m_arbeit && m_arbeit())
+        for (const Turnier &x : m_arbeit()->turniere)
+            if (m_halte.value(x.id, Halt::Angefragt) == Halt::Gehalten && !m_schmutzig.contains(x.id) && !m_unterwegs.contains(x.id)) {
+                const QJsonObject teil = turnierTeil(x);
+                Veranstaltung nurKopf = *m_arbeit();
+                nurKopf.turniere.clear();
+                schreibeLaufend(x.id, teil, neueStarter(x.id, nachJson(nurKopf), teil));
+            }
     if (vorher == Modus::Arbeitsplatz && nichtUebertragen() > 0 && m_arbeit && m_arbeit()) {
         QSet<int> offen = m_schmutzig;
         for (auto it = m_unterwegs.constBegin(); it != m_unterwegs.constEnd(); ++it)
@@ -3224,6 +3237,11 @@ QString Netzbetrieb::konfliktText() const
     if (m_knoten->rolle() == netz::Rolle::Konflikt && m_knoten->automat()) {
         for (const netz::HauptrechnerInfo &h : m_knoten->automat()->andereHauptrechner())
             andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
+        // Später bereitgestellt gewinnt: Der andere arbeitet weiter, nur dieser Rechner ist überholt.
+        if (m_modus == Modus::Hauptrechner && m_knoten->automat()->hoechsteAmtszeit() > m_knoten->automat()->eigeneAmtszeit())
+            return tr("„%1“ wurde inzwischen an einem anderen Rechner bereitgestellt: %2. Dort geht es weiter, dieser Rechner nimmt keine Änderungen mehr an.\n\n"
+                      "Hier die Bereitstellung beenden. Soll doch dieser Rechner Hauptrechner sein: dort beenden, dann hier neu bereitstellen.")
+                .arg(veranstaltungName(), andere.isEmpty() ? tr("ein weiterer Rechner") : andere.join(QStringLiteral(", ")));
         return tr("Für „%1“ sind zwei Hauptrechner aktiv: %2%3. Solange das so ist, nimmt niemand Änderungen an.\n\n"
                   "Auflösen von Hand: an einem der beiden Rechner die Bereitstellung beenden.")
             .arg(veranstaltungName(), andere.isEmpty() ? tr("ein weiterer Rechner") : andere.join(QStringLiteral(", ")),
@@ -3243,9 +3261,9 @@ QString Netzbetrieb::konfliktText() const
     }
     if (andere.isEmpty())
         return {};
-    return tr("Auch %1 kündigt „%2“ als Hauptrechner an – mit einem anderen Kopplungscode. Vermutlich wurde die "
+    return tr("Auch %1 kündigt „%2“ als Hauptrechner an. Vermutlich wurde die "
               "Veranstaltungsdatei kopiert und dort ebenfalls bereitgestellt. Zwei Hauptrechner derselben "
-              "Veranstaltung dürfen nicht nebeneinander laufen: dort die Bereitstellung beenden.")
+              "Veranstaltung dürfen nicht nebeneinander laufen: an dem Rechner die Bereitstellung beenden, der nicht mehr gebraucht wird.")
         .arg(andere.join(QStringLiteral(", ")), veranstaltungName());
 }
 

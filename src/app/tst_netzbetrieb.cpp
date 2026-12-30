@@ -820,6 +820,69 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
     }
 
+    // Der Hauptrechner fällt aus, danach ist eine ältere Sicherung geöffnet, an ihm selbst oder an einem Ersatzrechner:
+    // Was der Arbeitsplatz schon bestätigt hatte, trägt er dort nach. Ist der Stand dort ein anderer, liegt es in der Prüfliste.
+    void bestaetigtesUeberstehtAeltereSicherung()
+    {
+        for (const bool ersatz : {false, true})
+            for (const char *stand : {"aktuell", "älter", "anders"}) {
+                Feld f;
+                Platz hr, a1, a2, neu;
+                QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s1")));
+                const Veranstaltung sicherung = hr.v;
+                QVERIFY(a1.sperre(1));
+                a1.turnier(1)->titel = "gewertet";
+                a1.b->turnierBearbeitet(1);
+                QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+                QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+                const QString id = ersatz ? QString() : hr.b->einstellungen().rechnerKennung;
+                hr.b->einstellungen().speichern();
+                const bool anders = std::string(stand) == "anders";
+                neu.v = std::string(stand) == "aktuell" ? hr.v : sicherung;
+                if (anders)
+                    neu.turnier(1)->titel = "anders";
+                std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+                QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+                if (ersatz) // von Hand getrennt und am Ersatzrechner neu verbunden
+                    a1.b->beenden();
+                neu.b = f.neu(ersatz ? QStringLiteral("Ersatz") : QStringLiteral("HR"), false, id);
+                QVERIFY(neu.b);
+                neu.alsHauptrechner();
+                QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, ersatz), Netzbetrieb::Bereitstellung::Ok);
+                if (ersatz) {
+                    const QString kennung = QStringLiteral("kennung-s1");
+                    QTRY_VERIFY_WITH_TIMEOUT(finde(a1.b, kennung).has_value() && finde(a1.b, kennung)->hauptrechner == neu.b->einstellungen().rechnerKennung, 8000);
+                    QCOMPARE(a1.b->verbinden(*finde(a1.b, kennung)), Netzbetrieb::Verbinden::Ok);
+                }
+                QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
+                const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+                QTRY_COMPARE_WITH_TIMEOUT(liste.entryList(QDir::Files).size(), anders ? 1 : 0, 8000);
+                QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string(anders ? "anders" : "gewertet"), 8000);
+                QTRY_VERIFY_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty(), 8000);
+                QCOMPARE(liste.entryList(QDir::Files).size(), anders ? 1 : 0);
+            }
+    }
+
+    // Der alte Hauptrechner kommt nach dem Ersatzrechner wieder ans Netz: Der später bereitgestellte bleibt es.
+    void alterHauptrechnerVerdraengtErsatzNicht()
+    {
+        Feld f;
+        Netzbetrieb *alt = f.neu(QStringLiteral("Alt")), *ersatz = f.neu(QStringLiteral("Ersatz"));
+        Veranstaltung v = probe("kennung-r1", "Ball"), w = v;
+        for (int i = 0; i < 3; ++i) {
+            alt->beenden();
+            QCOMPARE(alt->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        }
+        alt->knoten()->setzeNetzUnterbrochen(true);
+        QTest::qWait(3000); // Sekundenzähler weiter, der alte gilt als weg
+        QCOMPARE(ersatz->bereitstellen([&w] { return &w; }, true), Netzbetrieb::Bereitstellung::Ok);
+        QVERIFY(ersatz->knoten()->automat()->eigeneAmtszeit() > alt->knoten()->automat()->eigeneAmtszeit());
+        alt->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(alt->rolle(), netz::Rolle::Konflikt, 5000);
+        QCOMPARE(ersatz->rolle(), netz::Rolle::Hauptrechner);
+        QVERIFY(alt->konfliktText().contains(QStringLiteral("Hier die Bereitstellung beenden")));
+    }
+
     // Erteilte Sperre wartet auf einen offenen Dialog und wird inzwischen einem anderen gegeben.
     void aufgeschobeneErteilungVerfaellt()
     {

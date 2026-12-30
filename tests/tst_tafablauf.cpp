@@ -354,6 +354,11 @@ private slots:
         PLATZ(t, 12, 11, 11); // Platz 12 wird nicht vergeben …
         PLATZ(t, 13, 13, 13); // … und die Vorrunde bleibt
         PLATZ(t, 20, 20, 20);
+        // Die Liste der Ausgeschiedenen (Aushang, Ergebnisliste) nennt dieselben Plätze.
+        const auto aus = ausgeschiedenePaare(t, 0);
+        QCOMPARE(aus.size(), std::size_t(8));
+        for (const AusgeschiedenesPaar &p : aus)
+            QCOMPARE(p.platzVon, platz(t, p.startnummer).von);
     }
 
     // Sieger disqualifiziert: Redance zwischen 2 und 3, die übrigen rücken nach (L.3.5).

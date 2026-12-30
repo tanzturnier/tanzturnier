@@ -430,6 +430,12 @@ int indexDerPlatzierungsrunde(const Turnier &t)
     return ohneVorgabe >= 0 ? ohneVorgabe : irgendeine;
 }
 
+bool gehoertZurEndrunde(const Turnier &t, int ri)
+{
+    return ri >= 0 && ri < static_cast<int>(t.runden.size())
+           && (ri == indexDerPlatzierungsrunde(t) || t.runden[static_cast<std::size_t>(ri)].phase == "platz-drei");
+}
+
 const Runde *platzierungsrunde(const Turnier &t)
 {
     const int i = indexDerPlatzierungsrunde(t);

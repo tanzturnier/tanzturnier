@@ -229,6 +229,31 @@ private slots:
         QCOMPARE(meldungVon(v.turniere[0], 3)->anwesenheit, Anwesenheit::Anwesend);
     }
 
+    // Abgeschlossen, ausgefallen oder schon gewertet: Das Paar stünde ohne Platz im Ergebnis.
+    void nachmeldungZuSpaet()
+    {
+        const Checkinbereich sa{"2026-12-19", -1};
+        for (int fall = 0; fall < 5; ++fall) {
+            Veranstaltung v = veranstaltung();
+            v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+            Turnier &t = v.turniere[1];
+            if (fall == 0)
+                t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+            else if (fall == 1)
+                t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+            else {
+                t.runden.resize(fall == 2 ? 2 : 1);
+                t.runden[0].startnummern = {1};
+                t.runden[0].wertungen = {{{fall == 3 ? 1 : 0}}};
+            }
+            const bool offen = fall == 4; // Runde angelegt, noch nichts gewertet
+            std::string f;
+            QCOMPARE(nachmeldbareTurniere(v, sa, 2), offen ? std::vector<int>{1} : std::vector<int>{});
+            QCOMPARE(meldeNachImCheckin(v, 1, 2, &f) > 0, offen);
+            QCOMPARE(f.empty(), offen);
+        }
+    }
+
     // Startbuch mit anderer Klasse (docs/anforderungen-dtv.md 2.7)
     void abweichendeKlasseLautStartbuch()
     {

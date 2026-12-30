@@ -591,7 +591,7 @@ function zeigeVerbindung() {
   }
   const offen = Z.wr ? ungesendet() : 0;
   const r = aktiveRunde();
-  const b = r && Z.wr && bogenVon(r);
+  const b = r && r.passt && Z.wr && bogenVon(r); // sonst fehlen die Tänze
   const stand = b && b.revision && !b.abgesendet
     ? t(b.gesendet < b.revision ? "uebertragung" : "gesichert") : t("verbunden");
   v.querySelector(".text").textContent = an ? stand : (offen ? t("ungesendet", offen) : t("getrennt"));
@@ -962,6 +962,9 @@ function wechsleKreuz(runde, b, i, nr) {
   if (liftsIn(b, i).includes(nr)) wechsleLift(runde, b, i, nr);
   const s = runde.startnummern.indexOf(nr);
   b.werte[i][s] = b.werte[i][s] === 1 ? 0 : 1;
+  // Battle: In jeder Paarung bekommt einer das Kreuz, das neue löst das alte ab.
+  if (runde.begegnungen && b.werte[i][s])
+    (runde.taenze[i].gruppen.find((g) => g.includes(nr)) || []).forEach((x) => { if (x !== nr) b.werte[i][runde.startnummern.indexOf(x)] = 0; });
   return b;
 }
 function platzStand(runde, alle, i, b) {

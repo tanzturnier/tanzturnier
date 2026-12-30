@@ -949,7 +949,7 @@ Turnierablauf ablauf(const QJsonValue &v)
         return a;
     a.zustand = static_cast<Ablaufzustand>(index(kZustand, o["zustand"].toString(), 0));
     a.schritt = static_cast<Ablaufschritt>(index(kSchritt, o["schritt"].toString(), 0));
-    a.runde = o["runde"].toInt(-1);
+    a.runde = std::clamp(o["runde"].toInt(-1), -1, 999); // beschädigte Datei: Rechnen mit dem Index darf nicht überlaufen
     a.beginn = s(o["beginn"]);
     a.ende = s(o["ende"]);
     a.zuschauer = o["zuschauer"].toInt();

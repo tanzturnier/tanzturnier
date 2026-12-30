@@ -5,6 +5,7 @@
 #include "hauptfenster.h"
 #include "seiten.h"
 #include "turnierfenster.h"
+#include "videoausgabe.h"
 #include "ajsdialog.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
@@ -234,6 +235,13 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
         pruefe(turnier(0).ablauf.schritt == Ablaufschritt::Turnierende && turnier(0).runden[2].startnummern.size() == 6,
                QStringLiteral("TAF Finale: Sieger des Kleinen im Großen, bis zum Turnierende (%1)").arg(gemeldet));
         bild(*tf, QStringLiteral("8-finale-ende"));
+        Videowahl vw;
+        vw.turnier = 0;
+        vw.runde = 1;
+        vw.bild = Videobild::Wertung;
+        const Videoszene klein = baueVideoszene(f.veranstaltung(), vw);
+        pruefe((klein.titel + klein.untertitel + klein.oberzeile).contains(QStringLiteral("7 bis 10")),
+               QStringLiteral("TAF Video: Kleines Finale um die Plätze 7 bis 10 (%1 | %2 | %3)").arg(klein.titel, klein.untertitel, klein.hinweis));
         tf->close();
     }
 
@@ -324,6 +332,33 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
         QApplication::processEvents();
         pruefe(turnier(4).ablauf.schritt == Ablaufschritt::Turnierende, QStringLiteral("TAF Sichtung: bis zum Turnierende (Schritt %1; %2)").arg(static_cast<int>(turnier(4).ablauf.schritt)).arg(gemeldet));
         bild(*tf, QStringLiteral("12-sichtung"));
+        turnier(4).ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        Videowahl vw;
+        vw.turnier = 4;
+        vw.bild = Videobild::Ergebnis;
+        const Videoszene liste = baueVideoszene(f.veranstaltung(), vw);
+        bool klassen = !liste.zeilen.isEmpty();
+        for (const Videozeile &z : liste.zeilen)
+            klassen = klassen && z.links == z.nummer && z.rang == 0 && !z.rechts.isEmpty();
+        vw.bild = Videobild::Podest;
+        pruefe(klassen && baueVideoszene(f.veranstaltung(), vw).form == Videoform::Leer,
+               QStringLiteral("TAF Video: Sichtung zeigt Klassen statt Plätze (%1 %2)").arg(liste.zeilen.size()).arg(liste.hinweis));
+        // Wertungsrichter ausgefallen, danach die erste Runde storniert: Der Wechsel bleibt vermerkt, eine Runde gibt es nicht.
+        Turnier &t = turnier(4);
+        Gerichtswechsel w;
+        w.altId = t.wertungsrichterIds.back();
+        w.vorher = t.wertungsrichterIds;
+        t.wertungsrichterIds.pop_back();
+        w.nachher = t.wertungsrichterIds;
+        t.ablauf.gerichtswechsel = {w};
+        t.runden.clear();
+        t.stichrunden.clear();
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        t.ablauf.runde = 0;
+        a->zeige(4);
+        QApplication::processEvents();
+        pruefe(turnier(4).ablauf.schritt == Ablaufschritt::Checkin, QStringLiteral("Runde nach Ausfall eines Wertungsrichters storniert: Seite baut sich ohne Runde auf"));
         tf->close();
     }
 }

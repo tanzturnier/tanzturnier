@@ -452,7 +452,7 @@ private:
         if (!t.titel.empty())
             return q(t.titel);
         QStringList teile;
-        for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, t.turnierart})
+        for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
             if (!s.empty())
                 teile << q(s);
         if (!t.turnierform.empty())

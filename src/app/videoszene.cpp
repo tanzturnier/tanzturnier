@@ -352,18 +352,21 @@ QString umPlaetze(const Turnier &t, int ri)
 {
     if (!videoNachrangig(t, ri))
         return QString();
-    std::size_t davor = 0;
+    const std::vector<int> &hier = t.runden[static_cast<std::size_t>(ri)].startnummern;
+    std::size_t davor = 0, doppelt = 0; // doppelt: Sieger des Kleinen Finales, der im Großen mittanzt (TAF „5 + 1“)
     std::string phase = t.runden[static_cast<std::size_t>(ri)].plaetze.anschliessendAn;
     for (std::size_t schritte = 0; !phase.empty() && schritte < t.runden.size(); ++schritte) {
         std::string weiter;
         for (std::size_t i = 0; i < t.runden.size(); ++i)
             if (phaseDerRunde(t, static_cast<int>(i)) == phase) {
                 davor += t.runden[i].startnummern.size();
+                for (int nr : t.runden[i].startnummern)
+                    doppelt += std::find(hier.begin(), hier.end(), nr) != hier.end();
                 weiter = t.runden[i].plaetze.anschliessendAn;
             }
         phase = weiter;
     }
-    const std::size_t n = t.runden[static_cast<std::size_t>(ri)].startnummern.size();
+    const std::size_t n = hier.size() - std::min(doppelt, hier.size());
     if (davor == 0 || n == 0)
         return QString();
     return n == 1 ? tr("um Platz %1").arg(davor + 1) : tr("um die Plätze %1 bis %2").arg(davor + 1).arg(davor + n);
@@ -866,8 +869,8 @@ QString videoTurnierName(const Turnier &t)
     if (!t.titel.empty())
         return anzeigeBezeichnung(q(t.titel));
     QStringList teile;
-    const std::string art = artzusatz(t);
-    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t), turnierart = artImNamen(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &turnierart})
         if (!x->empty())
             teile << q(*x);
     return anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
@@ -1072,6 +1075,38 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
     // Starterbezeichnung der Wettbewerbsart (Schritt 8); Sätze mit Genus
     // abweichend über die Startnummer, Einzel unverändert.
     const bool abweichend = starterAbweichend(v, t);
+
+    // Sichtung (TAF): Das Ergebnis ist die Klasse, es gibt weder Plätze noch Sieger. Die Stufenwerte sind intern.
+    if (!t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln)) {
+        if (w.bild == Videobild::Ergebnis) {
+            const AjsAuswertung e = werteAjsRunde(t, t.runden.back());
+            if (!videoErgebnisSteht(t) || !e.auswertbar)
+                return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
+                                     "der Endrunde."));
+            QList<Videozeile> alle;
+            for (const AjsPaarergebnis &p : e.paare) {
+                if (p.letzter || p.klasse.empty())
+                    continue;
+                Videozeile z = zeileFuer(v, t, p.startnummer, s);
+                if (z.mitte.isEmpty())
+                    z.mitte = tr("Startnummer %1").arg(p.startnummer);
+                z.links = z.nummer;
+                z.rechtsUnten = z.rechts;
+                z.rechts = anzeigeBezeichnung(q(p.klasse));
+                alle.append(z);
+            }
+            std::stable_sort(alle.begin(), alle.end(), [](const Videozeile &x, const Videozeile &y) { return x.nummer.toInt() < y.nummer.toInt(); });
+            s.form = Videoform::Liste;
+            if (alle.isEmpty() || !setzeSeite(s, alle, w.seite))
+                return leereSzene(tr("Diese Seite gibt es nicht."));
+            s.titel = tr("Ergebnis der Sichtung");
+            s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+            return s;
+        }
+        for (Videobild b : {Videobild::Podest, Videobild::Siegerehrung, Videobild::Wertung, Videobild::Zwischenstand, Videobild::Tanzpunkte, Videobild::KissAndCry})
+            if (w.bild == b)
+                return leereSzene(tr("Eine Sichtung vergibt keine Plätze; dafür „Ergebnis“ wählen."));
+    }
 
     switch (w.bild) {
     case Videobild::Paar: {

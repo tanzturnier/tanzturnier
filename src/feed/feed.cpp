@@ -160,7 +160,7 @@ public:
 private:
     static QString titel(const Turnier &t)
     {
-        return t.titel.empty() ? QStringList{q(t.startgruppe), q(t.startklasse), q(t.turnierart)}.join(u' ').simplified() : q(t.titel);
+        return t.titel.empty() ? QStringList{q(t.startgruppe), q(t.startklasse), q(artImNamen(t))}.join(u' ').simplified() : q(t.titel);
     }
 
     FeedDokument dokument(const char *art, const QString &zusatz, const QString &status) const

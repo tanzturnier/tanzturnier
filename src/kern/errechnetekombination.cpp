@@ -31,8 +31,9 @@ std::string name(const Turnier &t)
 {
     if (!t.titel.empty())
         return t.titel;
+    const std::string art = artImNamen(t);
     std::string s;
-    for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
+    for (const std::string *x : {&t.startgruppe, &t.startklasse, &art})
         if (!x->empty())
             s += (s.empty() ? "" : " ") + *x;
     return s;

@@ -153,8 +153,8 @@ QString anzeigeTitel(const Turnier &t, int index)
         return anzeigeBezeichnung(original);
     }
     QStringList teile;
-    const std::string art = artzusatz(t);
-    for (const std::string *s : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t), turnierart = artImNamen(t);
+    for (const std::string *s : {&art, &t.startgruppe, &t.startklasse, &turnierart})
         if (!s->empty())
             teile << qs(*s);
     return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
@@ -2314,6 +2314,7 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
 
     m_hinweis = new QLabel(this);
     m_hinweis->setObjectName(QStringLiteral("warnung"));
+    m_hinweis->setWordWrap(true); // sonst wird das Turnierfenster so breit wie die Warnung
     layout->addWidget(m_hinweis);
     auto *erklaerung = new QLabel(tr("Namen und Verein gehören zum Starter der zentralen Liste und gelten in allen "
                                      "Turnieren, in denen er startet."),

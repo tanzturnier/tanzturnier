@@ -430,6 +430,32 @@ private slots:
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
     }
 
+    // Gleiche Buchstabensumme am Schnitt: Punkte oder Redance trennen, dann geht es mit der verlangten Zahl weiter (E.1.6).
+    void battleSchnittNachPunkten()
+    {
+        for (const bool redance : {false, true}) {
+            Turnier t = turnier("Breaking Solo Girl", 5, 3);
+            std::string f;
+            QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+            const int punkte[] = {900, 800, 700, 600, redance ? 600 : 500}, buchstaben[] = {400, 300, 200, 100, 100};
+            for (int nr = 1; nr <= 5; ++nr)
+                for (int id = 1; id <= 3; ++id)
+                    setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {punkte[nr - 1], buchstaben[nr - 1]});
+            if (redance) {
+                QVERIFY(!legeFolgerundeNachAjsAn(t, 0, 4, zielFuerSchnitt(t, 0, 4, taf()), taf(), &f));
+                const Stichrundenanlass a = redanceAmSchnitt(t, 0, 4, taf());
+                QCOMPARE(a.startnummern, (std::vector<int>{4, 5}));
+                QVERIFY2(legeStichrundeAn(t, a, kJetzt, "Supervisor", taf(), &f), f.c_str());
+                for (auto &tanz : t.stichrunden.back().wertungen)
+                    tanz = {{2, 2, 2}, {1, 1, 1}};
+            }
+            QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 4, zielFuerSchnitt(t, 0, 4, taf()), taf(), &f), f.c_str());
+            std::vector<int> feld = t.runden[1].startnummern;
+            std::sort(feld.begin(), feld.end());
+            QCOMPARE(feld, (redance ? std::vector<int>{1, 2, 3, 5} : std::vector<int>{1, 2, 3, 4}));
+        }
+    }
+
     // Schaubild zu E.1.6: 1–16, 9–8, 5–12, 13–4, 3–14, 11–6, 7–10, 15–2; danach die Sieger benachbarter Paarungen.
     void paarungen()
     {
@@ -529,6 +555,17 @@ private slots:
         for (const Ergebniszeile &x : gesamtergebnisImTurnier(t).zeilen)
             folge.push_back(x.startnummer);
         QCOMPARE(folge, (std::vector<int>{2, 1, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}));
+        // Geehrt werden alle vier, die Verlierer des Halbfinales zuerst. Der Name nennt den Wettbewerb.
+        Veranstaltung v;
+        t.titel.clear();
+        v.turniere = {t};
+        const Dokument d = siegerehrungsliste(v, 0);
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QStringList nummern;
+        for (const Zeile &zeile : d.abschnitte.front().zeilen)
+            nummern << zeile.zellen.join(QLatin1Char('|'));
+        QVERIFY2(nummern.size() == 4, qPrintable(nummern.join(QLatin1Char('\n'))));
+        QVERIFY2(d.turnier.contains(QString::fromStdString(t.wettbewerbsart)), qPrintable(d.turnier));
     }
 
     // Beide Stimmen in einer Begegnung: Zettelfehler, nicht zwei Sieger.

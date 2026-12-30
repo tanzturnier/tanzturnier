@@ -106,6 +106,7 @@ protected:
 private:
     // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
     std::pair<int, int> nachbar(int richtung) const;
+    bool ausgefallen(int zeile, int spalte) const;
     void weiter();
     void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
     bool amLetztenFeld() const { return nachbar(1).first < 0; }
@@ -546,6 +547,7 @@ private:
     QLineEdit *m_kombiVon = nullptr, *m_kombiAm = nullptr;
     QPushButton *m_kombiKnopf = nullptr, *m_kombiLoesen = nullptr;
     void kombinieren();
+    bool anderswoBearbeitet(const std::vector<int> &turnierIds, const QString &titel);
     void kombinationLoesen();
     QString kombiNurAmHauptrechner() const;
     void fuelleKombination();

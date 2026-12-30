@@ -130,8 +130,8 @@ std::string bezeichnung(const Turnier &t)
     std::string s = artzusatz(t, t.startgruppe.empty() ? "" : " ") + t.startgruppe;
     if (!t.startklasse.empty())
         s += (s.empty() ? "" : " ") + t.startklasse;
-    if (!t.turnierart.empty())
-        s += (s.empty() ? "" : " ") + t.turnierart;
+    if (const std::string art = artImNamen(t); !art.empty())
+        s += (s.empty() ? "" : " ") + art;
     return s.empty() ? t.titel : s;
 }
 

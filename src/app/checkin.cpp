@@ -457,7 +457,7 @@ void PaarCheckinDialog::nachmeldenFreigeben()
     const bool erlaubt = modus && m_nachTurnier->count() > 0;
     const QString grund = erlaubt ? QString()
                           : !modus ? tr("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.")
-                                   : tr("Das Paar ist in diesem Bereich schon überall gemeldet.");
+                                   : tr("In diesem Bereich gibt es kein Turnier, zu dem das Paar noch nachgemeldet werden kann.");
     // Knopf und Sonderart zusammen mit der Auswahl sperren: Ein Klick bei leerer Auswahl träfe sonst Turnier 0.
     for (QWidget *w : {static_cast<QWidget *>(m_nachTurnier), static_cast<QWidget *>(m_nachKnopf)}) {
         w->setEnabled(erlaubt);

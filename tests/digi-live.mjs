@@ -60,6 +60,16 @@ await nachNeustart;
 assert.equal(bogenVon(r).gesendet, 3);
 console.log("Digi-Liveübertragung bestanden");
 
+// Runde am Turnierrechner geändert, noch nicht neu freigegeben: ohne Tänze. Das Gerät fragt weiter ab und nimmt die neue Freigabe an.
+for (const runden of [[{ freigabe: "abc", passt: false, turnierId: 1, runde: 0, startnummern: [1, 2] }], [{ ...r, freigabe: "def" }]]) {
+  const lauf = abgleich();
+  anfragen.shift().antwort({ ...Z.auftrag, runden });
+  await lauf;
+  assert.equal(Z.auftrag.runden[0].freigabe, runden[0].freigabe);
+}
+Z.auftrag = { runden: [r] };
+Z.aktiv = r.freigabe;
+
 // Neu freigegeben mit anderen Paaren: Hinweis. Liegt der Bogen von einem früheren Turnier da, bleibt es still.
 for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefined]]) {
   const runde = nr => ({ passt: true, turnierId: 1, runde: 0, taenze: ["SW"], startnummern: nr });

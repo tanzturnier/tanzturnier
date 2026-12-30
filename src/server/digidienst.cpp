@@ -884,6 +884,27 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
             protokolliere(QStringLiteral("bogen_angepasst"),
                           QSATZ("%1, %2: Bogen an die geänderte Paarliste angepasst").arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId)), d);
         }
+        // Ein Tanz fällt weg oder kommt wieder dazu (WDSF): Was für die übrigen Tänze gewertet ist, bleibt; zu bestätigen ist neu.
+        // Punkte je Gebiet und Lifts hängen an der Stelle des Tanzes und gibt es dort nicht.
+        else if (b.turnierId == turnierId && b.rundenIndex == rundenIndex && tanz < 0 && b.tanz < 0 && !b.abgesendet && b.taenze != neu.taenze
+                 && b.startnummern == neu.startnummern && b.werte.size() == b.taenze.size() && b.punkte.empty() && b.lifts.empty()
+                 && std::any_of(neu.taenze.begin(), neu.taenze.end(), [&](const std::string &x) { return std::find(b.taenze.begin(), b.taenze.end(), x) != b.taenze.end(); })) {
+            std::vector<std::vector<int>> werte;
+            for (const std::string &x : neu.taenze) {
+                const auto alt = std::find(b.taenze.begin(), b.taenze.end(), x);
+                werte.push_back(alt == b.taenze.end() ? std::vector<int>(neu.startnummern.size(), 0) : b.werte[static_cast<std::size_t>(alt - b.taenze.begin())]);
+            }
+            b.werte = std::move(werte);
+            b.taenze = neu.taenze;
+            b.fest.clear();
+            b.unterschrift.clear();
+            ++b.revision;
+            QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
+            d["wertungsrichterId"] = b.wertungsrichterId;
+            d["werte"] = alsJson(b.werte);
+            protokolliere(QStringLiteral("bogen_angepasst"),
+                          QSATZ("%1, %2: Bogen an die geänderten Tänze angepasst").arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId)), d);
+        }
         if (b.turnierId == turnierId && b.rundenIndex == rundenIndex
             && (b.tanz == tanz || (b.tanz < 0) != (tanz < 0) || verwerfeTaenze.count(b.tanz))) {
             const bool behalten = b.tanz == tanz && b.startnummern == neu.startnummern && b.taenze == neu.taenze
@@ -2284,6 +2305,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
     if (kreuzzahlFest(f))
         o["kreuzzahlFest"] = true;
+    if (!plaetze && r->begegnungen)
+        o["begegnungen"] = true; // die Gruppen sind Paarungen: Ein Kreuz löst das des Gegners ab
     if (plaetze)
         o["mehrereLetzte"] = true; // Paare, die aufgehört haben zu tanzen, teilen sich den letzten Platz (WDSF 7.20, TSO F I 6.7.5)
     if (liftErlaubt(f))
@@ -2726,6 +2749,30 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                 return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
             fest[i] = alt.fest[i];
         }
+    }
+
+    // Battle: In jeder Paarung bekommt nur einer das Kreuz. Geräte ohne diese Regel dürfen so weder bestätigen noch absenden.
+    QJsonArray beide;
+    const Turnier *bt = nullptr;
+    if (const Runde *br = findeRunde(m_veranstaltung, f->turnierId, f->rundenIndex, &bt); br && br->begegnungen && !istEndrunde(*f) && !br->auslosung.gruppen.empty())
+        for (std::size_t i = 0; i < werte.size(); ++i) {
+            const std::set<int> weg = ausgefalleneImTanz(*br, static_cast<int>(i));
+            for (const std::vector<int> &p : br->auslosung.gruppen[std::min(i, br->auslosung.gruppen.size() - 1)]) {
+                int kreuze = 0;
+                for (int nr : p)
+                    if (const int s = spalte(f->startnummern, nr); s >= 0 && !weg.count(nr))
+                        kreuze += werte[i][static_cast<std::size_t>(s)] == 1;
+                if (kreuze > 1) {
+                    beide.append(QSATZ("Nr. %1 gegen Nr. %2: nur einer bekommt das Kreuz.").arg(p.front()).arg(p.back()));
+                    if (i < fest.size())
+                        fest[i] = 0;
+                }
+            }
+        }
+    if (!nurEntwurf && !beide.isEmpty()) {
+        Antwort a = fehlerAntwort(422, "kreuzzahl", QSATZ("In jeder Begegnung bekommt genau einer das Kreuz."));
+        a.inhalt["meldungen"] = beide;
+        return a;
     }
 
     bool warnung = false;

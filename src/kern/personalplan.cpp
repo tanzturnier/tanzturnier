@@ -187,8 +187,8 @@ std::string titelOderArt(const Turnier &t)
     if (!t.titel.empty())
         return t.titel;
     std::string s;
-    const std::string art = artzusatz(t);
-    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &t.turnierart})
+    const std::string art = artzusatz(t), turnierart = artImNamen(t);
+    for (const std::string *x : {&art, &t.startgruppe, &t.startklasse, &turnierart})
         if (!x->empty())
             s += (s.empty() ? "" : " ") + *x;
     return s;
