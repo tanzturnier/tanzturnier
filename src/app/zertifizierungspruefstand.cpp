@@ -864,6 +864,11 @@ private:
             f.runden()->zeigeRunde(index(o), r);
             KreuzTabelle *k = f.runden()->kreuzTabelle(tanz);
             verlange(k, QStringLiteral("keine Kreuztabelle"));
+            if (auto *frei = f.runden()->findChild<QPushButton *>(QStringLiteral("rundeKorrigieren")); frei && o["korrigieren"].toBool()) {
+                verlange(!frei->isHidden(), QStringLiteral("kein „Korrigieren …“"));
+                frei->click(); // die Runde ist beendet
+                k = f.runden()->kreuzTabelle(tanz);
+            }
             k->setCurrentCell(o["zeile"].toInt(), o["wr"].toInt());
             QKeyEvent e(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
             QCoreApplication::sendEvent(k, &e);

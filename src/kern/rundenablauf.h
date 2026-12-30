@@ -231,10 +231,10 @@ std::vector<std::vector<std::vector<int>>> effektiveKreuze(const Runde &r);
 std::vector<int> kreuzsummenDerRunde(const Runde &r);
 
 // Stand das Paar nie auf der Fläche? Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als geschlagen.
-// Paare, Solo und Duo in Standard/Latein (DTV, WDSF): in jeder Runde, in der es steht, vor dem ersten Tanz
-// ausgefallen, gleich aus welchem Grund, auch in einer direkten Endrunde (Entscheidung des Nutzers 2026-12-30).
-// F I 6.7.5 gilt nur, wer schon getanzt hat. Sonst (Formation, JMC, weitere Disziplinen, TAF): in der ersten
-// Runde, einer Auswahlrunde, als „nicht angetreten“ vermerkt. Disqualifizierte zählen nie dazu.
+// Gestartet ist, wer zum ersten Tanz die Fläche betritt (F I 6.5.1.5, G I 16.1, I 59.1; Entscheidung des Nutzers
+// 2026-12-30, auch für WDSF und TAF). Maßgeblich ist der Vermerk „nicht angetreten“ ab dem ersten Tanz in jeder
+// Runde, in der es steht, auch in einer direkten Endrunde. Wer im ersten Tanz abbricht (Aufgabe, Verletzung), ist
+// gestartet und bekommt die schlechteste Wertung (F I 6.7.5). Disqualifizierte zählen nie dazu.
 // Ebenso, wer gemeldet ist und in keiner der angelegten Runden steht (nicht aufgenommen, vorher gesperrt).
 bool nieGestartet(const Turnier &t, int startnummer);
 // Beim Check-in anwesend und doch nie gestartet: fehlt. `entschuldigt` nach dem Vermerk der Runde, ohne Vermerk ja.

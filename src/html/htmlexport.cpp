@@ -1833,7 +1833,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     const bool kreuze = liegenVor && !offen;
 
     QString dl = QStringLiteral("<dl class=\"angaben\">\n");
-    dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Paare", "Couples")).arg(r.startnummern.size());
+    dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Paare", "Couples")).arg(gestartetePaare(t, r));
     if (r.zuQualifizieren > 0)
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
                   .arg(T("Kreuzvorgabe", "Marks required"), (ajs && !punkte ? T("%1 je Wertungsrichter, Tanz und Kriterium", "%1 per adjudicator, dance and criterion")

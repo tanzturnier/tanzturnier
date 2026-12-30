@@ -5905,6 +5905,21 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
            QStringLiteral("Demo enthält eine Entscheidung nach Regel 10"));
     EndrundeSeite *s = f.endrundeSeite();
     pruefe(vergleiche(s->ergebnis(), t, erwartet), QStringLiteral("Ergebnis in der Endrunde = werteEndrunde"));
+    {
+        // Beendete Endrunde: wie die Kreuzrunde erst nach „Korrigieren …“ änderbar.
+        std::string &beendet = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0].runden.back().beendet;
+        const std::string merk = beendet;
+        beendet = "2026-12-26T12:00:00";
+        s->zeige(0);
+        const bool gesperrt = s->korrigierenKnopf()->isVisibleTo(s) && s->tabelle(0)->nurLesen();
+        s->leereTanz(0);
+        pruefe(gesperrt && t.runden.back().wertungen == demoRunde.wertungen, QStringLiteral("Beendete Endrunde: Plätze gesperrt"));
+        s->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        s->korrigierenKnopf()->click();
+        pruefe(!s->korrigierenKnopf()->isVisibleTo(s) && !s->tabelle(0)->nurLesen(), QStringLiteral("Beendete Endrunde: nach „Korrigieren …“ änderbar"));
+        beendet = merk;
+        s->zeige(0);
+    }
 
     // Einen Tanz leeren und komplett über die Tastatur neu eingeben.
     const int tanz = 1;

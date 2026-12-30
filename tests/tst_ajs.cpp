@@ -568,7 +568,7 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), effektiveWertungsrichter(t, t.runden[0]));
     }
 
-    // Direkte Endrunde: Wer keinen Tanz getanzt hat, ist nicht angetreten und bekommt keinen Platz (Entscheidung 30.12.2026).
+    // Direkte Endrunde: Wer die Fläche nie betreten hat, ist nicht angetreten und bekommt keinen Platz (Entscheidung 30.12.2026).
     void direkteEndrundeOhneAngetretene()
     {
         const QJsonObject v = vektoren()[0].toObject(); // 8 Paare, 12 WR

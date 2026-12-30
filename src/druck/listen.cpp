@@ -210,6 +210,14 @@ QStringList trickvermerkZeilen(const Turnier &t)
 QString landTitel(const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF ? tx("Nation") : tx("LTV"); }
 QString land(const Turnier &t, const Starter *s) { return !s ? QString() : q(verbandDesTurniers(t) == Verband::WDSF ? s->verein.nation : s->verein.ltv); }
 
+QString vereinOderNation(const Turnier &t, const Starter *s)
+{
+    if (!s)
+        return {};
+    // WDSF: Die Paare starten für ihre Nation; ohne Verein steht sie allein.
+    return q(s->verein.name.empty() && verbandDesTurniers(t) == Verband::WDSF ? s->verein.nation : s->verein.name);
+}
+
 QString vereinUndLtv(const Turnier &t, const Starter *s)
 {
     if (!s)
@@ -1589,7 +1597,7 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
             s.spalten = {{tx("Pos."), 0.6, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 5}, {tx("Verein / Land"), 4}};
             for (std::size_t i = 0; i < folge.size(); ++i) {
                 const Starter *st = starterMitNummer(v, t, folge[i]);
-                s.zeilen.append({{QString::number(i + 1), QString::number(folge[i]), st ? paar(*st) : QString(), st ? q(st->verein.name) : QString()}});
+                s.zeilen.append({{QString::number(i + 1), QString::number(folge[i]), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
             }
             d.abschnitte << s;
         }
@@ -1611,21 +1619,21 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
             int pos = 1;
             for (const auto &g : (*los)[ti]) {
                 const Starter *st = starterMitNummer(v, t, g.front());
-                s.zeilen.append({{QString::number(pos++), QString::number(g.front()), st ? paar(*st) : QString(),
-                                  st ? q(st->verein.name) : QString()}});
+                s.zeilen.append({{QString::number(pos++), QString::number(g.front()), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
             }
         } else {
             s.spalten = {{tx("Gruppe"), 0.9, true},
                          {tx("Startnummern"), 8},
                          {tx("Paare"), 0.8, true}};
             s.hoechstBreiteMm = 150;
+            const std::vector<int> da = antretendePaare(*r); // Ausgefallene behalten nur ihren Platz für die Rücknahme
             int g = 1;
             for (const auto &gruppe : (*los)[ti]) {
                 QStringList nr;
                 for (int x : sortiert(gruppe))
-                    nr << QString::number(x);
-                s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")),
-                                  QString::number(gruppe.size())}});
+                    if (std::find(da.begin(), da.end(), x) != da.end())
+                        nr << QString::number(x);
+                s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")), QString::number(nr.size())}});
             }
         }
         d.abschnitte << s;
@@ -2021,9 +2029,10 @@ Dokument nationenVereine(const Veranstaltung &v, const Druckauftrag &a)
         if (!r)
             return d;
         nummern = r->startnummern;
+        std::erase_if(nummern, [&](int nr) { return nieGestartet(t, nr); });
     } else {
         for (const auto &m : t.meldungen)
-            if (startet(m))
+            if (startet(m) && !nieGestartet(t, m.startnummer))
                 nummern.push_back(m.startnummer);
         if (nummern.empty()) {
             d.fehler = mitBezeichnung(QSATZ("Im Turnier startet kein Paar."));
@@ -2416,6 +2425,23 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
                                 .arg(druckName(v, f->id));
             d.abschnitte << a;
         }
+        return d;
+    }
+    if (istSichtung(t)) { // TAF F.2.8.10: Klassen, keine Plätze
+        const AjsAuswertung e = werteAjsRunde(t, t.runden.back());
+        if (!e.auswertbar) {
+            d.fehler = QSATZ("Die AJS-Endrunde ist noch nicht auswertbar.");
+            return d;
+        }
+        Abschnitt a;
+        a.ueberschrift = tx("Ergebnis der Sichtung");
+        a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4.6}, {tx("Verein"), 3.6}, {tx("Klasse"), 1.6}};
+        for (std::size_t k : e.rangfolge) {
+            const AjsPaarergebnis &p = e.paare[k];
+            const Starter *s = starterMitNummer(v, t, p.startnummer);
+            a.zeilen.append({{QString::number(p.startnummer), s ? paar(*s) : QString(), s ? q(s->verein.name) : QString(), q(p.klasse)}});
+        }
+        d.abschnitte << a;
         return d;
     }
     const Endrunde e = letzteEndrunde(v, t);

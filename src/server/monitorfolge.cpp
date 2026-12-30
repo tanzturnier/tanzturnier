@@ -116,6 +116,8 @@ Monitorzeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nummer)
     if (const Starter *s = starterMitNummer(v, t, nummer)) {
         z.name = anzeigename(*s);
         z.verein = s->verein.name;
+        if (z.verein.empty() && verbandDesTurniers(t) == Verband::WDSF)
+            z.verein = s->verein.nation; // WDSF: Die Paare starten für ihre Nation
     }
     return z;
 }
@@ -234,7 +236,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
         alleGleich = std::all_of(los.begin(), los.end(), [&](const auto &tanz) { return tanz == los.front(); });
     const std::size_t anzahl = alleGleich ? 1 : los.size();
     for (std::size_t d = 0; d < anzahl; ++d) {
-        const auto &tanz = los[d];
+        auto tanz = los[d];
         const bool reihenfolge = std::all_of(tanz.begin(), tanz.end(), [](const auto &g) { return g.size() == 1; });
         std::vector<Monitorgruppe> gruppen;
         if (reihenfolge) {
@@ -246,6 +248,9 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
                     g.nummern.push_back(x.front());
             gruppen.push_back(std::move(g));
         } else {
+            const std::vector<int> da = antretendePaare(r);
+            for (std::size_t i = 0; i < tanz.size(); ++i)
+                std::erase_if(tanz[i], [&](int nr) { return std::find(da.begin(), da.end(), nr) == da.end(); });
             for (std::size_t i = 0; i < tanz.size(); ++i)
                 gruppen.push_back(Monitorgruppe{satz("Gruppe %1", i + 1), tanz[i]});
         }

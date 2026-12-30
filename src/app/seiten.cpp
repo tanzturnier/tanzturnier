@@ -3063,6 +3063,27 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     m_hinweis = new QLabel(this);
     m_hinweis->setWordWrap(true);
     zeile->addWidget(m_hinweis, 1);
+    m_korrigieren = knopf(tr("Korrigieren …"), this);
+    m_korrigieren->setObjectName(QStringLiteral("endrundeKorrigieren"));
+    m_korrigieren->setAutoDefault(false);
+    m_korrigieren->setToolTip(tr("Die Runde ist beendet: Plätze lassen sich erst nach dieser Freigabe ändern."));
+    m_korrigieren->hide();
+    zeile->addWidget(m_korrigieren);
+    m_frage = [this](const QString &titel, const QString &text) {
+        return Systemmeldung::bestaetige(this, titel, text, titel, QMessageBox::Warning);
+    };
+    connect(m_korrigieren, &QPushButton::clicked, this, [this] {
+        Turnier *t = turnier();
+        const Runde *r = t ? platzrunde(*t) : nullptr;
+        if (!r || abgeschlossen())
+            return;
+        const std::pair<int, int> ziel{t->id, static_cast<int>(r - t->runden.data())};
+        if (!(m_frage && m_frage(tr("Runde korrigieren"), tr("Diese Runde ist beendet. Jede Änderung wird als Korrektur im Turnierbericht vermerkt.\n\n"
+                                                           "Zum Ändern freigeben?"))))
+            return;
+        m_entsperrt = ziel;
+        zeige(m_turnier);
+    });
     m_anlegen = knopf(QString(), this);
     zeile->addWidget(m_anlegen);
     layout->addLayout(zeile);
@@ -3123,6 +3144,13 @@ Runde *EndrundeSeite::platzrunde(Turnier &t) const
     return endrunde(t);
 }
 
+bool EndrundeSeite::beendetGesperrt() const
+{
+    Turnier *t = turnier();
+    const Runde *r = t ? platzrunde(*t) : nullptr;
+    return r && !r->beendet.empty() && m_entsperrt != std::pair<int, int>{t->id, static_cast<int>(r - t->runden.data())};
+}
+
 void EndrundeSeite::setzeEingebettet()
 {
     m_kopf->hide();
@@ -3152,6 +3180,12 @@ void EndrundeSeite::zeige(int index)
 
     QStringList hinweis;
     Runde *r = platzrunde(*t);
+    if (!r || m_entsperrt != std::pair<int, int>{t->id, static_cast<int>(r - t->runden.data())})
+        m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
+    const bool gesperrt = beendetGesperrt() && !abgeschlossen(false);
+    m_korrigieren->setVisible(gesperrt);
+    if (gesperrt)
+        m_bedienung->setText(tr("Die Runde ist beendet. Ändern erst über „Korrigieren …“."));
     const auto &wrIds = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
     const auto &taenze = r ? effektiveTaenze(*t, *r) : t->taenze;
     if (r)
@@ -3225,7 +3259,7 @@ void EndrundeSeite::baueTabellen()
 
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
         auto *tab = new WertungsTabelle;
-        tab->setzeNurLesen(abgeschlossen(false));
+        tab->setzeNurLesen(abgeschlossen(false) || beendetGesperrt());
         tab->setRowCount(n);
         tab->setColumnCount(nw);
         tab->setVerticalHeaderLabels(zeilen);
@@ -3307,7 +3341,7 @@ void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
 {
     Turnier *t = turnier();
     Runde *r = t ? platzrunde(*t) : nullptr;
-    if (!r || abgeschlossen(false))
+    if (!r || abgeschlossen(false) || beendetGesperrt())
         return;
     int &feld = r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)];
     if (!chairFreigabe(this, *m_k.v, *t, *r, effektiveWertungsrichter(*t, *r)[static_cast<size_t>(wr)])) {
@@ -3355,7 +3389,7 @@ void EndrundeSeite::leereTanz(int tanz)
     Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
         return;
-    if (abgeschlossen())
+    if (abgeschlossen() || beendetGesperrt())
         return;
     for (int id : effektiveWertungsrichter(*t, *r))
         if (!chairFreigabe(this, *m_k.v, *t, *r, id))

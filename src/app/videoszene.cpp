@@ -177,7 +177,7 @@ QString partnerText(const Veranstaltung &v, int turnier, int nr)
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
     const int pi = partnerturnier(v, turnier, regelnDesTurniers(v, t));
     const Starter *s = pi < 0 ? nullptr : starterMitNummer(v, v.turniere[static_cast<std::size_t>(pi)], nr);
-    return s ? tr("mit Nr. %1 %2").arg(nr).arg(q(anzeigename(*s))) : tr("mit Nr. %1").arg(nr);
+    return s ? tr("mit Nr. %1 %2").arg(nr).arg(q(anzeigename(*s))) : QString(); // gesperrt: auch keine Nummer
 }
 
 // Rolle eines Funktionärs im Turnier; sonst sein freies Feld `funktion`.
@@ -1568,7 +1568,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.untertitel = r.einzelvortrag ? videoTurnierName(t)
                                        : verbinde(verbinde(videoTurnierName(t), rname),
                                                   tr("Tanz %1 von %2").arg(w.tanz + 1).arg(static_cast<int>(taenze.size())));
-        if (const int n = static_cast<int>(r.startnummern.size()); n > 1) {
+        if (const int n = gestartetePaare(t, r); n > 1) {
             s.untertitel = verbinde(s.untertitel, starterText(v, t, tr("%1 Paare").arg(n)));
             // Worum es geht. Formation (G I 17): Es entscheidet die Mehrheit der Kreuze, die
             // Zahl zu vergebender Kreuze ist kein Ziel. „Ziel“ sonst, denn über den Schnitt
@@ -1595,8 +1595,11 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Diese Gruppe gibt es nicht."));
             QList<Videozeile> alle;
             for (const Partnerzuteilung &p : r.partner[static_cast<std::size_t>(d)]) {
-                if (inGruppen && (p.gruppe != w.gruppe + 1 || !p.gewertet))
-                    continue;
+                if (inGruppen) { // nach den Nummern: Die öffentliche Fassung streicht leere Gruppen, `p.gruppe` zählt weiter wie gelost
+                    const std::vector<int> &g = a.gruppen[static_cast<std::size_t>(d)][static_cast<std::size_t>(w.gruppe)];
+                    if (!p.gewertet || std::find(g.begin(), g.end(), p.startnummer) == g.end())
+                        continue;
+                }
                 Videozeile z = zeileFuer(v, t, p.startnummer, s);
                 z.links = QString::number(p.startnummer);
                 if (z.mitte.isEmpty())
@@ -1605,6 +1608,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 z.rechtsUnten.clear();
                 alle.append(z);
             }
+            if (alle.isEmpty())
+                return leereSzene(tr("Die Gruppe ist leer."));
             s.form = Videoform::Liste;
             if (!setzeSeite(s, alle, w.seite))
                 return leereSzene(tr("Diese Seite gibt es nicht."));
@@ -1664,7 +1669,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         const auto &gruppen = a.gruppen[static_cast<std::size_t>(ti)];
         if (!gueltig(gruppen, w.gruppe))
             return leereSzene(tr("Diese Gruppe gibt es nicht."));
-        const auto &gruppe = gruppen[static_cast<std::size_t>(w.gruppe)];
+        auto gruppe = gruppen[static_cast<std::size_t>(w.gruppe)];
+        const std::vector<int> da = antretendePaare(r); // Ausgefallene behalten nur ihren Platz für die Rücknahme
+        std::erase_if(gruppe, [&](int nr) { return std::find(da.begin(), da.end(), nr) == da.end(); });
         if (gruppe.empty())
             return leereSzene(tr("Die Gruppe ist leer."));
         if (!setzeFeld(s, v, t, gruppe, w.seite))
@@ -1701,11 +1708,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                                  "Hoffnungsrunde. Gezeigt wird erst, wenn auch die Runde danach angelegt ist."));
         const std::vector<int> spaeter = weitergekommene(t, w.runde);
         std::set<int> weiter(spaeter.begin(), spaeter.end());
-        std::size_t feld = r.startnummern.size();
+        int feld = gestartetePaare(t, r);
         // Nach der Hoffnungsrunde alle zeigen, auch die direkt aus der Runde davor Qualifizierten.
         if (istHoffnungsrunde(t, w.runde)) {
-            const std::vector<int> &davor = t.runden[static_cast<std::size_t>(w.runde) - 1].startnummern;
-            feld = davor.size();
+            feld = gestartetePaare(t, t.runden[static_cast<std::size_t>(w.runde) - 1]);
             for (int nr : weitergekommene(t, w.runde - 1))
                 if (std::find(r.startnummern.begin(), r.startnummern.end(), nr) == r.startnummern.end())
                     weiter.insert(nr);
@@ -1719,7 +1725,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             s.titel = (direkt ? tr("Direkt qualifiziert für %1") : tr("Qualifiziert für %1"))
                           .arg(folge >= 0 ? anzeigeRundeMitArtikel(rundenName(t, folge)) : tr("die nächste Runde"));
             s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), rname), tr("%1 von %2 weiter")
-                                        .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(feld))), seitenText(s, w.seite));
+                                        .arg(static_cast<int>(weiter.size())).arg(feld)), seitenText(s, w.seite));
             return s;
         }
         const std::vector<AusgeschiedenesPaar> raus = ausgeschiedenePaare(t, w.runde);

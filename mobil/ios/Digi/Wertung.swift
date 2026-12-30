@@ -227,6 +227,7 @@ final class Wertung {
             } else {
                 // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
                 if alt.offen || neu.bogen == nil { hinweise[neu.freigabe] = "nichtUebertragen" }
+                else if !neu.gleicheTaenze(alt.abdruck) { hinweise[neu.freigabe] = "taenzeGeaendert" } // neu zu bestätigen
                 if !alt.merk.isEmpty && neu.gleicheTaenze(alt.abdruck) {
                     let b = neu.leererBogen()
                     b.merk = alt.merk

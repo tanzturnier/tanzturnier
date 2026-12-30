@@ -278,9 +278,9 @@ private slots:
         QVERIFY(e.ohnePlatz.empty());
         // A im Standard letzter: D 1+1 = 2, E 2+2 = 4, A 3+3 = 6.
         QCOMPARE(text(e), QStringLiteral("4:1. 5:2. 1:3."));
-        // Vor dem ersten Tanz aufgegeben: nicht angetreten, gleich mit welchem Grund.
+        // Die Fläche nie betreten: nicht angetreten.
         Veranstaltung w = beschluss95();
-        falleAus(w.turniere[0], 101, Ausfallart::Aufgabe);
+        falleAus(w.turniere[0], 101, Ausfallart::NichtAngetreten);
         const Kombinationsergebnis ohne = ergebnis(w);
         QCOMPARE(ohne.zeilen.size(), std::size_t(2));
         QCOMPARE(ohne.ohnePlatz.size(), std::size_t(1));

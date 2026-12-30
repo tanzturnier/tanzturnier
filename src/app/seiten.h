@@ -417,6 +417,7 @@ public:
     explicit WertungsTabelle(QWidget *eltern = nullptr);
     void setzeWert(int zeile, int spalte, int platz);
     void setzeNurLesen(bool an) { m_nurLesen = an; } // abgeschlossenes Turnier: Tasten ändern nichts
+    bool nurLesen() const { return m_nurLesen; }
 
 signals:
     void wertGeaendert(int starter, int wertungsrichter, int platz);
@@ -463,6 +464,8 @@ public:
     void setzeEingebettet();
     // Gezeigte Platzierungsrunde bei mehreren (Kleines/Großes Finale); -1 = die um Platz 1.
     void setzeRunde(int runde) { m_runde = runde; }
+    void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
+    QPushButton *korrigierenKnopf() const { return m_korrigieren; }
 
 private:
     void legeAn();
@@ -471,8 +474,12 @@ private:
     void markiere(int tanz);
     void aktualisiereAuswertung();
     Runde *platzrunde(Turnier &t) const;
+    bool beendetGesperrt() const; // beendete Runde, noch nicht über „Korrigieren …“ freigegeben
 
     int m_runde = -1;
+    QPushButton *m_korrigieren = nullptr;
+    std::pair<int, int> m_entsperrt{-1, -1}; // Turnier-ID, Runde
+    std::function<bool(const QString &, const QString &)> m_frage;
     QLabel *m_kopf;
     QLabel *m_hinweis;
     QPushButton *m_anlegen;

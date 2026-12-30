@@ -1255,15 +1255,20 @@ static AjsAuswertung ohneGesperrte(AjsAuswertung e, const Runde &r)
 // seine Zeile in `paare` bleibt, sie laufen wie die Startnummern.
 static void ohneNieGestartete(AjsAuswertung &e, const Turnier &t, const Runde &r)
 {
+    int ohne = 0;
     for (AjsPaarergebnis &p : e.paare) {
         if (!p.letzter || p.gewertetBis != 0 || p.disqualifiziert || !nieGestartet(t, p.startnummer))
             continue;
         p.platz = {};
+        ++ohne;
         const std::string bisher = satz("Paar %1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).", p.startnummer);
         std::replace(e.hinweise.begin(), e.hinweise.end(), bisher, satz("Paar %1: hat nicht getanzt, kein Platz.", p.startnummer));
         if (istPlatzierungsrunde(r))
             std::erase_if(e.rangfolge, [&](std::size_t i) { return &e.paare[i] == &p; });
     }
+    for (AjsPaarergebnis &p : e.paare) // der geteilte letzte Platz der Disqualifizierten endet beim letzten, der dabei war
+        if (ohne > 0 && !p.platz.ohnePlatz())
+            p.platz.bis = std::max(p.platz.von, std::min(p.platz.bis, static_cast<int>(e.paare.size()) - ohne));
 }
 
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)

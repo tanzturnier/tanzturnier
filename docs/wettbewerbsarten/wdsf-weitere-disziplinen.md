@@ -40,7 +40,7 @@ Mit „offen“ geführt und deshalb nicht startbar: **Breaking**, **Hip Hop Fre
 - **Altersgruppen** nach E.2.1 vollständig, dazu PD Adult und PD Master Class I bis III.
 - **Turnierformen** Open World Championship, Open Continental Championship, Open Rising Stars und die Formen der PD. Runden, Pausen und Vorgaben folgen der Grundform (`wdsfGrundform` in `src/kern/rundenablauf.cpp`).
 - **Heats** (B.3.5, E.8.1.4): Der Vorschlag richtet sich nach Fläche, Turnierform und Rundengröße, das Halbfinale hat zwei Heats. Beim WDSF Open ist ein Heat ab 250 m² erlaubt. Für Caribbean-Titelturniere (Regel 1.71.3), Electric Boogie, Techno und Disco stehen eigene Einträge in `regeln.runden.heats`. Ohne Maße der Fläche rechnet das Programm wie bisher mit acht Paaren je Heat. Eine Zahl am Turnier oder am Programmpunkt geht vor. Weicht die Auslosung ab, steht ein Hinweis davor, keine Sperre.
-- **Losart** (E.8.1.5): Runden ab 97 Paaren bekommen eine Auslosung für alle Tänze, ausgenommen Meisterschaften und Cups. Eine Wahl am Turnier geht vor.
+- **Losart** (E.8.1.5): Runden ab 97 Paaren bekommen eine Auslosung für alle Tänze, ausgenommen Meisterschaften, Cups und Grand Slams (C.2.8.2). Eine Wahl am Turnier geht vor.
 - **Solotänze der Grand Slams** (Liste 2026) je Ort im Dialog „Solotänze …“. Passt der Ort der Veranstaltung, ist er vorgewählt.
 
 ## Fremde Disziplinen

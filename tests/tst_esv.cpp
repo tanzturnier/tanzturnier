@@ -431,7 +431,7 @@ private slots:
         QCOMPARE(typ(4), 1);
     }
 
-    // Ohne einen getanzten Tanz nicht angetreten, der Grund ist gleich: Status 2, kein Platz, keine Zeile in den Tabellen.
+    // Fläche nie betreten, also nicht angetreten: Status 2, kein Platz, keine Zeile in den Tabellen.
     void direkteEndrundeOhneAngetretene()
     {
         Veranstaltung v = testturnier(false);
@@ -442,7 +442,7 @@ private slots:
             for (std::size_t i = 0; i < 6; ++i)
                 for (int &w : tanz[i])
                     w = i == 5 ? 0 : static_cast<int>(i) + 1;
-        t.runden[0].ausfaelle = {{6, 0, Ausfallart::Verletzung, true, "Verletzung beim Einmarsch"}};
+        t.runden[0].ausfaelle = {{6, 0, Ausfallart::NichtAngetreten, true, "Verletzung beim Einsprechen"}};
         esv::Optionen o;
         o.endergebnis = true;
         const QJsonObject doc = esv::erzeugeErgebnis(v, 0, o).dokument.object();

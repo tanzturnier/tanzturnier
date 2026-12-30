@@ -833,7 +833,7 @@ private slots:
         QVERIFY(setzeTanzfolge(c, 0, {"Samba", "Cha-Cha-Cha", "Rumba", "Jive"}).empty() && !hatAuslosung(c.runden[0]));
     }
 
-    // W9: vor der 96er-Runde eine Auslosung für alle Tänze, außer bei Meisterschaften und Cups (E.8.1.5).
+    // W9: vor der 96er-Runde eine Auslosung für alle Tänze, außer bei Meisterschaften, Cups (E.8.1.5) und Grand Slams (C.2.8.2).
     void losartGrosserFelder()
     {
         std::string f;
@@ -853,7 +853,7 @@ private slots:
         QCOMPARE(int(losartDerRunde(gl, gl.runden[0], wdsf())), int(Losart::AlleTaenzeGleich));
         QCOMPARE(art("WDSF Open", 96), int(Losart::JeTanz));
         QCOMPARE(art("WDSF WM", 130), int(Losart::JeTanz));
-        QCOMPARE(art("WDSF Grand Slam", 130), int(Losart::AlleTaenzeGleich));
+        QCOMPARE(art("WDSF Grand Slam", 130), int(Losart::JeTanz)); // Rules C.2.8.2
         QCOMPARE(art("WDSF Open", 130, true), int(Losart::JeTanz)); // ausdrücklich so gewählt
         Veranstaltung v, w;
         v.turniere.push_back(turnier("Einzel", 2, 5, "WDSF Open"));

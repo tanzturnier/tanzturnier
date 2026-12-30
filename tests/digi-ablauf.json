@@ -1042,6 +1042,17 @@
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "merkpunkte": true, "taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}], "bogen": {"revision": 4, "werte": [[1, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3], "eigen": true}}]]}],
     ["soll", {"freigabe": "k2", "werte": [[0, 1, 0]], "merk": {"0:13": 1}, "fest": [], "revision": 5, "gesendet": 4, "hinweis": "taenzeGeaendert", "offen": ["PUT runde/k2/entwurf"], "koerper": {"revision": 5, "werte": [[0, 1, 0]]}}]
   ]},
+  {"name": "Ein Tanz fällt weg, alles war übertragen: Hinweis, dass neu zu bestätigen ist", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "paarMelden": true}]]}],
+    ["tanz", 0],
+    ["kreuz", 12],
+    ["antwort", "entwurf", 200, {"revision": 1}],
+    ["zeit", 3000],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"freigabe": "k2", "taenze": [{"name": "Tango", "nameEn": "Tango", "gruppen": [[11, 12, 13]], "ausgefallen": [], "stand": 3}], "bogen": {"revision": 1, "werte": [[0, 1, 0]], "abgesendet": false, "verworfen": 0, "fest": [0], "eigen": true}}]]}],
+    ["soll", {"freigabe": "k2", "werte": [[0, 1, 0]], "fest": [0], "hinweis": "taenzeGeaendert", "offen": []}]
+  ]},
   {"name": "Ein Tanz fällt weg, ein anderes Gerät hat weitergewertet: dessen Stand gilt", "schritte": [
     ["start", "S1"],
     ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],

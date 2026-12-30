@@ -2818,8 +2818,8 @@ std::vector<std::string> tanzWeglassenHinweise(const Turnier &t, int ri, const s
     std::vector<std::string> l;
     if (tanz.empty() || !tanzWeglassenMoeglich(t, ri))
         return l;
-    const int paare = std::max(static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return startet(m); })),
-                               static_cast<int>(t.runden.front().startnummern.size()));
+    const int paare = std::max(static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return startet(m) && !nieGestartet(t, m.startnummer); })),
+                               gestartetePaare(t, t.runden.front()));
     if (paare <= kUeberPaare)
         l.push_back(satz("Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).", kUeberPaare, paare));
     if (ri == 0)

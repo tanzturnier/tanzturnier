@@ -176,6 +176,7 @@ class Wertung(
             } else {
                 // Kam nur ein Paar dazu, hat der Turnierrechner den Bogen schon angepasst; die Merkpunkte kennt nur dieses Gerät.
                 if (alt.offen || neu.bogen == null) hinweise[neu.freigabe] = "nichtUebertragen"
+                else if (!neu.gleicheTaenze(alt.abdruck)) hinweise[neu.freigabe] = "taenzeGeaendert" // neu zu bestätigen
                 if (alt.merk.isNotEmpty() && neu.gleicheTaenze(alt.abdruck)) {
                     val b = neu.leererBogen().apply { merk = alt.merk }
                     boegen[neu.freigabe] = b

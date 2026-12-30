@@ -137,6 +137,20 @@ private slots:
         QVERIFY(!zeile(e, 7).hinweis.empty());
     }
 
+    // Direkte Endrunde: Wer nicht angetreten ist, zählt nicht als Teilnehmer und bekommt keine Punkte (TAF-A9).
+    void nichtAngetretenInDirekterEndrunde()
+    {
+        Veranstaltung v;
+        finale(v, 1, 6, "GM", "A", "2027-03-06T12:00:00");
+        v.turniere[0].runden.back().ausfaelle.push_back({6, 0, Ausfallart::NichtAngetreten, {}, ""});
+        const Startbuchergebnis e = startbuchergebnis(v, v.turniere[0]);
+        QCOMPARE(e.teilnehmer, 5);
+        QCOMPARE(zeile(e, 1).geschlagen, 4);
+        QVERIFY(zeile(e, 2).platzierung);
+        QVERIFY(!zeile(e, 3).platzierung);
+        QVERIFY(std::none_of(e.zeilen.begin(), e.zeilen.end(), [](const Startbuchzeile &z) { return z.startnummer == 6 && z.punkte > 0; }));
+    }
+
     // 5 Platzierungen und 150 Punkte, oder 400 Punkte (auch mit 1 bis 4 Platzierungen, TAF-A11).
     void aufstieg()
     {

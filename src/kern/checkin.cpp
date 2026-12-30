@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <tuple>
 
 namespace tz {
@@ -50,6 +51,9 @@ std::string ohneLeer(const std::string &s)
 // „Muller“ gleich. Platzhalter und Satzzeichen trennen.
 std::vector<std::string> suchwoerter(std::string text)
 {
+    for (const char *apostroph : {"'", "’", "`"}) // „OBrien“ findet „O'Brien“
+        for (std::size_t p = 0; (p = text.find(apostroph, p)) != std::string::npos;)
+            text.erase(p, std::string_view(apostroph).size());
     for (char &c : text)
         if (static_cast<unsigned char>(c) < 0x80 && !std::isalnum(static_cast<unsigned char>(c)))
             c = ' ';

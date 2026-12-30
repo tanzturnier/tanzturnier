@@ -467,6 +467,15 @@ private slots:
                 for (const Zeile &z : x.zeilen)
                     QVERIFY2(!z.zellen.join(u'|').contains(QStringLiteral("TSC Probe")), qPrintable(z.zellen.join(u'|')));
         }
+        // Ergebnisliste: je Starter eine Klasse, keine Spalte „Platz“.
+        const Dokument liste = ergebnisliste(v, 0);
+        QVERIFY2(liste.fehler.isEmpty(), qPrintable(liste.fehler));
+        QCOMPARE(liste.abschnitte.size(), 1);
+        QCOMPARE(liste.abschnitte[0].spalten.back().titel, QStringLiteral("Klasse"));
+        QCOMPARE(liste.abschnitte[0].zeilen.size(), 8);
+        const std::map<int, std::string> klassen = sichtungsklassen(t);
+        for (const Zeile &z : liste.abschnitte[0].zeilen)
+            QCOMPARE(z.zellen.back(), QString::fromStdString(klassen.at(z.zellen.front().toInt())));
         // Webseite: Klasse statt Platz, kein Podest.
         v.titel = "Probe";
         v.datumVon = v.datumBis = v.turniere[0].datum = "2027-03-06";

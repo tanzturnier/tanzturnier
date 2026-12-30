@@ -98,7 +98,7 @@ class TstAuswertung : public QObject
     Q_OBJECT
 
 private slots:
-    // Angetreten ist nur, wer mindestens einen Tanz getanzt hat (Entscheidung des Nutzers 2026-12-30): Wer in der
+    // Angetreten ist, wer zum ersten Tanz die Fläche betritt (F I 6.5.1.5, Entscheidung des Nutzers 2026-12-30): Wer in der
     // direkten Endrunde ganz fehlt, ist nie gestartet. Nach dem ersten Tanz gilt F I 6.7.5 (schlechteste Wertung);
     // nur die Disqualifikation lässt den Platz unbesetzt (F4 „bleibt Letzter“, C 19.1).
     void endrundeGanzAusgefallenVsDisqualifiziert()
@@ -2025,7 +2025,7 @@ private slots:
         QVERIFY(qualifikationszeilen(t, 1, 3, regeln).empty()); // Endrunde
     }
 
-    // Direkte Endrunde: Wer keinen Tanz getanzt hat, hat keinen Platz; die übrigen stehen lückenlos ab 1.
+    // Direkte Endrunde: Wer die Fläche nie betreten hat, hat keinen Platz; die übrigen stehen lückenlos ab 1.
     void direkteEndrundeOhneAngetretene_data()
     {
         QTest::addColumn<QString>("form");
@@ -2039,7 +2039,12 @@ private slots:
         QTest::newRow("DTV Solo, zwei übrig") << "OT" << "SoloStdLat" << QList<int>{100, 101, 104} << 0 << false;
         QTest::newRow("WDSF, zwei fehlen") << "WDSF Open" << "" << QList<int>{100, 103} << 0 << false;
         QTest::newRow("nach einem Tanz") << "OT" << "" << QList<int>{104} << 1 << true;
-        QTest::newRow("Formation") << "BL" << "Formation" << QList<int>{104} << 0 << true;
+        QTest::newRow("DTV, im ersten Tanz abgebrochen") << "OT" << "" << QList<int>{-104} << 0 << true;
+        QTest::newRow("WDSF, im ersten Tanz abgebrochen") << "WDSF Open" << "" << QList<int>{-104} << 0 << true;
+        QTest::newRow("Formation, nicht angetreten") << "BL" << "Formation" << QList<int>{104} << 0 << false;
+        QTest::newRow("Formation, abgebrochen") << "BL" << "Formation" << QList<int>{-104} << 0 << true;
+        QTest::newRow("JMC Solo weiblich, nicht angetreten") << "OT" << "SoloWeiblich" << QList<int>{104} << 0 << false;
+        QTest::newRow("JMC Solo weiblich, abgebrochen") << "OT" << "SoloWeiblich" << QList<int>{-104} << 0 << true;
     }
     void direkteEndrundeOhneAngetretene()
     {
@@ -2053,10 +2058,14 @@ private slots:
         t.turnierform = form.toStdString();
         QVERIFY(legeErsteRundeAn(t, false));
         t.wettbewerbsart = art.toStdString();
+        if (art == "SoloWeiblich")
+            t.turnierart = "JMC";
         Runde &r = t.runden[0];
         plaetze(t, 0); // wie abgegeben, mit allen fünf
-        for (int nr : weg) // der Grund ist gleich
-            r.ausfaelle.push_back({nr, ab, nr % 2 ? Ausfallart::Verletzung : Ausfallart::NichtAngetreten, true, ""});
+        for (int &nr : weg) { // negativ: Verletzung auf der Fläche
+            r.ausfaelle.push_back({std::abs(nr), ab, nr < 0 ? Ausfallart::Verletzung : Ausfallart::NichtAngetreten, true, ""});
+            nr = std::abs(nr);
+        }
         const Regelwerk regeln = regelnDesTurniers(v, t);
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
         const size_t uebrig = bleibt ? 5 : 5 - static_cast<size_t>(weg.size());

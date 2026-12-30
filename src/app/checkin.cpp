@@ -297,7 +297,8 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     const bool gesperrt = gesperrter && gesperrter->gesperrt;
     m_sperrhinweis->setVisible(gesperrt);
     l->addWidget(m_sperrhinweis);
-    if (gesperrt) { // Die Eingabetaste soll keine Nummer drucken.
+    if (gesperrt) { // Weder Eingabetaste noch Klick sollen eine Nummer drucken.
+        drucken->setEnabled(false);
         drucken->setAutoDefault(false);
         nurSpeichern->setAutoDefault(false);
         m_schliessen->setDefault(true);
@@ -1761,6 +1762,13 @@ void CheckinFenster::bestaetigeEingabe()
                             "Eingabetaste öffnen.")
                              .arg(nummer)
                              .arg(m_treffer->rowCount()));
+        m_treffer->setCurrentCell(0, 0);
+        m_treffer->setFocus();
+        return;
+    }
+    // Mehrere Treffer (Verein, häufiger Name): erst wählen, sonst checkt die nächste Eingabetaste das falsche Paar ein.
+    if (m_treffer->rowCount() > 1 && m_treffer->currentRow() <= 0) {
+        melde(tr("<b>%1 Treffer.</b><br>Bitte mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.").arg(m_treffer->rowCount()));
         m_treffer->setCurrentCell(0, 0);
         m_treffer->setFocus();
         return;

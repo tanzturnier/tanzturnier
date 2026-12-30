@@ -4300,6 +4300,11 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(antretendePaare(*r), QStringLiteral(", "))));
     if (const std::string musik = musikangabe(*t, *r, regeln); !musik.empty())
         m_rundeInfo->setText(m_rundeInfo->text() + u'\n' + tr("Musik: %1").arg(kernText(musik)));
+    // Vor dem Auslosen sagen, nicht erst am Turnierende (kern/abschluss.cpp): Danach kostet das Ersetzen die Wertungen.
+    if (const int davor = t->ablauf.runde - 1; davor >= 0 && feldNachKorrekturOffen(*t, davor, regeln))
+        m_rundeInfo->setText(QStringLiteral("⚠ ") + kernText(satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden",
+                                                                  rundenName(*t, davor + 1), rundenName(*t, davor)))
+                             + u'\n' + m_rundeInfo->text());
     // Der weggelassene Tanz steht auf dem Knopf: So bleibt er auch nach der Auslosung im Blick.
     const std::vector<std::string> ohne = weggelasseneTaenze(*t, *r);
     m_tanzWeglassen->setText(ohne.empty()             ? tr("Tanz weglassen …")
@@ -5088,7 +5093,7 @@ void AblaufSeite::rueckzugDialog()
                     da = false;
                     nach->setText(nach->text() + QLatin1Char('\n') + tr("Achtung: in der Runde davor vermerkt: %1. Vorher fragen, ob es antritt.").arg(kernText(ausfallName(x.art))));
                 }
-        nach->setChecked(da);
+        nach->setChecked(da && verbandDesTurniers(*t) != Verband::TAF); // das TAF-Reglement kennt Nachrücker nur bei der Qualifikation
     }
     nach->setVisible(ruecktNach);
     auto *mehrere = new QLabel(tr("Zum Nachrücken stehen mehrere gleich platziert (Nr. %1). Danach „Sonderfall …“, „%2“ wählen.")
@@ -6401,6 +6406,10 @@ void AblaufSeite::ausfallDialog()
     form->addRow(tr("Art"), art);
     form->addRow(QString(), entsch);
     form->addRow(tr("Begründung"), grund);
+    auto *flaeche = new QLabel(tr("Hat das Paar die Fläche nicht betreten, bitte „nicht angetreten“ wählen: Dann zählt es nicht zum Feld. "
+                                  "Sonst bekommt es die schlechteste Wertung."), &d);
+    flaeche->setWordWrap(true);
+    form->addRow(flaeche);
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     k->button(QDialogButtonBox::Ok)->setText(tr("Vermerken"));
     form->addRow(k);

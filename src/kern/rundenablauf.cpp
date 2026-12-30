@@ -625,14 +625,6 @@ std::vector<int> qualifizierte(const Turnier &t, int ri, const Regelwerk &regeln
     return nummern;
 }
 
-// Paare, Solo und Duo in Standard/Latein bei DTV und WDSF: Angetreten ist nur, wer mindestens einen Tanz getanzt hat
-// (Entscheidung des Nutzers 2026-12-30). Formation, JMC, weitere Disziplinen und TAF haben eigene Regeln (z. B. G I 20.3).
-static bool angetretenErstNachEinemTanz(const Turnier &t)
-{
-    static const std::array<std::string, 6> arten{"", "Einzel", "SoloStdLat", "Synchro Duo", "SoloWeiblich", "SoloMaennlich"};
-    return verbandDesTurniers(t) != Verband::TAF && std::find(arten.begin(), arten.end(), t.wettbewerbsart) != arten.end();
-}
-
 bool nieGestartet(const Turnier &t, int nr)
 {
     const auto r = std::find_if(t.runden.begin(), t.runden.end(), [nr](const Runde &x) {
@@ -643,15 +635,13 @@ bool nieGestartet(const Turnier &t, int nr)
         const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
         return !t.runden.empty() && m != t.meldungen.end() && t.runden.size() >= static_cast<std::size_t>(std::max(1, m->gesetztFuerRunde));
     }
-    const bool grundEgal = angetretenErstNachEinemTanz(t);
-    const auto nichtGetanzt = [&](const Runde &x) {
-        return std::any_of(x.ausfaelle.begin(), x.ausfaelle.end(), [&](const Rundenausfall &a) {
-            return a.startnummer == nr && a.abTanz <= 0 && (grundEgal || a.art == Ausfallart::NichtAngetreten);
-        });
-    };
-    if (grundEgal ? std::any_of(r, t.runden.end(), [&](const Runde &x) {
-            return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end() && !nichtGetanzt(x);
-        }) : istPlatzierungsrunde(*r) || !nichtGetanzt(*r))
+    // Aufgabe oder Verletzung ab dem ersten Tanz ist ein Abbruch: Die Fläche war betreten, der Start erfolgt.
+    if (std::any_of(r, t.runden.end(), [&](const Runde &x) {
+            return std::find(x.startnummern.begin(), x.startnummern.end(), nr) != x.startnummern.end()
+                   && std::none_of(x.ausfaelle.begin(), x.ausfaelle.end(), [&](const Rundenausfall &a) {
+                          return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
+                      });
+        }))
         return false;
     const std::vector<int> dq = disqualifizierteBis(t, static_cast<int>(t.runden.size()) - 1);
     return !std::binary_search(dq.begin(), dq.end(), nr);

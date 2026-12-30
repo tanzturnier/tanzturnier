@@ -192,6 +192,9 @@ private slots:
         QVERIFY(ids("onas").empty());                         // Vorname nur am Anfang
         QVERIFY(ids("Keller Nirgends").empty());
         QVERIFY(ids("-").empty());
+        v.starter[0].partner.nachname = "O'Brien";
+        QCOMPARE(ids("OBrien"), (std::vector<int>{1}));
+        QCOMPARE(ids("O’Brien"), (std::vector<int>{1}));
     }
 
     // Nr. 5 als Solist und als Paar: beide gefunden, Paar zuerst, unabhängig von der Listenfolge.
