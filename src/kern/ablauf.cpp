@@ -2172,7 +2172,7 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     for (const std::string &x : kombinationshinweise(v, t))
         dazu(Thema::Kombination, x);
     // Rundenfolge, zu der die TSO schweigt oder sich widerspricht (F I 6.5.1.2, 6.5.4.6).
-    if (verbandDesTurniers(t) != Verband::WDSF && !istBreitensportwettbewerb(t))
+    if (verbandDesTurniers(t) == Verband::DTV && !istBreitensportwettbewerb(t))
         for (const std::string &x : rundenfolgeHinweise(t, static_cast<int>(nummernErsteRunde(t, false).size()), regelnDesTurniers(v, t)))
             dazu(Thema::Meldungen, x);
     // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.

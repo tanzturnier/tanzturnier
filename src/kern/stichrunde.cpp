@@ -1010,7 +1010,7 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
     if (b.zweck == Stichrundenzweck::Schnitt) {
         std::string x = satz("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3", rundenName(t, s.nachRunde), reihe,
                              (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
-        return x + (b.weiterGeteilt.empty() ? satz(".") : satz("; weiterhin gleich: %1.", nummernText(b.weiterGeteilt)));
+        return x + (b.weiterGeteilt.empty() ? std::string(".") : satz("; weiterhin gleich: %1.", nummernText(b.weiterGeteilt)));
     }
     if (b.zweck == Stichrundenzweck::Qualifikation) {
         std::string x = satz("Platzierungsrunde zur Qualifikation: Platz %1. Qualifiziert: %2", reihe,

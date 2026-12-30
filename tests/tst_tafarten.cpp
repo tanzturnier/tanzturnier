@@ -617,7 +617,7 @@ private slots:
     void nachtrag()
     {
         Veranstaltung v;
-        Turnier t = turnier("Breaking Solo Boy", 12, 5);
+        Turnier t = turnier("Discofox", 12, 5);
         for (Meldung &m : t.meldungen)
             m.anwesenheit = m.startnummer == 12 ? Anwesenheit::FehltEntschuldigt : Anwesenheit::Anwesend;
         std::string f;

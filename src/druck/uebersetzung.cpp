@@ -939,6 +939,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Moderation und Siegerehrung (moderationslisten.cpp) ---------------------
         {"Siegerehrungsliste", "Award ceremony list"},
         {"Vorstellungsliste", "Presentation list"},
+        {"Zugeloste Partner", "Drawn partners"},
         {"Medaillenspiegel", "Medal table"},
         {"Errechnete Kombination", "Calculated combined result"},
         {"Kombination|Std.", "Std."},

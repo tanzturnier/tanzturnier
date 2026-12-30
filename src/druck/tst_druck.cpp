@@ -738,7 +738,7 @@ private slots:
         // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
         // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
         QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 28); // dazu: Punkte und Aufstieg
-        QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
+        QCOMPARE(listenDerEbene(Ebene::Runde).size(), 10); // dazu: Zugeloste Partner
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 13);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan, errechnete Kombination
     }
 
@@ -991,7 +991,10 @@ private slots:
             QVERIFY(erzeuge(s, a).fehler.contains(QStringLiteral("nicht vollständig")));
         }
         for (Liste l : listenDerEbene(Ebene::Runde))
-            QVERIFY2(grund(l, 0).isEmpty(), qPrintable(listenName(l) + grund(l, 0)));
+            if (l == Liste::Partnerliste) // geprüft in tst_tafarten
+                QVERIFY(grund(l, 0).contains(QStringLiteral("keine Partner gelost")));
+            else
+                QVERIFY2(grund(l, 0).isEmpty(), qPrintable(listenName(l) + grund(l, 0)));
         for (Liste l : listenDerEbene(Ebene::Veranstaltung))
             if (l != Liste::Zeitplan // hier nichts eingeplant; geprüft in veranstaltungsweiteListen
                 && l != Liste::ErrechneteKombinationen) // hier keine angelegt; geprüft in tst_errechnetekombination
