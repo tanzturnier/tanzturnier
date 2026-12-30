@@ -2623,11 +2623,13 @@ std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)
     std::vector<int> k;
     if (ri < 1 || ri >= static_cast<int>(t.runden.size()))
         return k;
+    // F5: Beim DTV bleibt der Platz frei. Nur für Dateien von früher gibt es dort noch Nachgerückte.
+    if (verbandDesTurniers(t) == Verband::DTV)
+        return k;
     // TAF-A38: Fehlt in einer Begegnung ein Gegner, kommt der andere kampflos weiter; der Verlierer der vorigen kehrt nicht zurück.
     if (t.runden[static_cast<std::size_t>(ri)].begegnungen && verbandDesTurniers(t) == Verband::TAF)
         return k;
-    // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Die TSO-Hilfe F5
-    // bleibt für DTV und für WDSF-Fälle ohne Rückzug verfügbar.
+    // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach; ohne Rückzug entscheidet die Chairperson.
     if (verbandDesTurniers(t) == Verband::WDSF) {
         for (int i : {ri - 1, ri}) // „Paar zieht zurück“ vermerkt den Rückzug in der Runde selbst
             for (const Rundenausfall &a : t.runden[static_cast<std::size_t>(i)].ausfaelle)

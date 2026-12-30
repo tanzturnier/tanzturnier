@@ -1707,7 +1707,10 @@ private slots:
                 for (size_t w = 0; w < tanz[s].size(); ++w)
                     tanz[s][w] = s < 6 ? 1 : (w < 2 ? 1 : 0);
         QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QVERIFY(nachrueckKandidaten(t, 1).empty()); // DTV: Der Platz bleibt frei (F5)
+        const std::string form = std::exchange(t.turnierform, "WDSF World Open");
         QCOMPARE(nachrueckKandidaten(t, 1), (std::vector<int>{106, 107}));
+        t.turnierform = form;
         t.runden[1].wertungen[0][5][0] = 6; // vor dem Nachrücken eingetragen
         rueckeNach(t, 1, {107});
         QCOMPARE(t.runden[1].startnummern.size(), size_t(7));
@@ -1896,7 +1899,7 @@ private slots:
         folge.art = Rundenart::Endrunde;
         folge.startnummern = {100, 101};
         t.runden.push_back(folge);
-        QCOMPARE(nachrueckKandidaten(t, 1), (std::vector<int>{103}));
+        QVERIFY(nachrueckKandidaten(t, 1).empty()); // DTV: niemand rückt nach (F5)
         t.runden[0].ausfaelle.push_back({103, 0, Ausfallart::NichtAngetreten, false, "", {}});
         QVERIFY(nachrueckKandidaten(t, 1).empty());
     }

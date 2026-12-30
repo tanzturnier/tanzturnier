@@ -53,7 +53,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 34 | Paar tritt zu Runde/Tanz nicht an oder bricht ab (Kreuzrunde) | F I 6.7.4 | erfüllt im Kern und Ablauf; manuelle Dialogprüfung offen | `tst_sonderfaelle::ausfallKreuzrunde`, `tst_auswertung::ausfallLaesstTurnierAusfallen` |
 | 35 | Paar tritt zu Tanz nicht an oder bricht ab (Endrunde) | F I 6.7.5 | erfüllt (F3) | `tst_sonderfaelle::ausfallEndrundeEinPaar`, `::ausfallEndrundeZweiPaare`; Selbsttest Aufgabe ab drittem Endrundentanz |
 | 36 | Disqualifikation mit Begründung, Status D, ans Ende der Runde | C 19.1, 19.2 | erfüllt nach Festlegung F4; Anzeige seit 2026-12-19 in Druck, Ergebnisansicht und HTML hinter den platzierten Paaren (`tst_auswertung::endrundenAnzeigefolgeDisqualifiziertHinten`); Fund A1 (möglicher leerer 1. Platz) offen | `tst_gesamtergebnis::disqualifikationInEndrundeBleibtLetzter`, `::disqualifikationInVorrunde` |
-| 37 | Qualifiziertes Paar tritt zur nächsten Runde nicht an: Nachrücken? | – | erfüllt (Turnierleiter entscheidet, F5) | `tst_auswertung::nachrueckenBietetNaechstplatzierteAn` |
+| 37 | Qualifiziertes Paar tritt zur nächsten Runde nicht an: Nachrücken? | – | erfüllt (Platz bleibt frei, F5) | `tst_auswertung::nachrueckenBietetNaechstplatzierteAn` |
 | 38 | Stichrunde bei Meisterschaftsqualifikation (beim OT nicht einschlägig) | F I 6.5.6 | erfüllt (2026-12-19): Ansetzen im Ergebnis-Schritt („Stichrunde Meisterschaftsqualifikation …“, sichtbar bei eingetragenen Meisterschaftsplätzen), Erfassung, Skating, Berechtigung, geteilter Platz bleibt (6.5.6.4); Zettel und Wertung über die Vorschau; Abschnitt im Turnierbericht. Ebenso Stichrunde um Platz 1 (Anhang 2 Regel 11) | `tst_auswertung::stichrundenImTurnier`, `tst_gesamtergebnis::stichrundeEntscheidet`, `tst_druck::verfuegbarkeit`, Selbsttest „Ablauf: Stichrunde …“ |
 | 38a | Hoffnungsrunde und gesetzte Paare im Gesamtergebnis | – | teilweise: Kern-Test vorhanden | `tst_auswertung::hoffnungsrundeUndGesetztePaare` |
 | | **Ausdrucke und Unterlagen** | | | |
@@ -92,7 +92,7 @@ Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschie
 - **F2** WR fällt aus: Weiterwerten mit den übrigen; Ersatz nach Turnierbeginn durch die Chairperson (D 6.2, D 8.2), ohne sie mit Warnung und Angabe, wer entschieden hat, vor Beginn durch den TL (D 4.4); gilt für TSO 2026 und 2027 (geändert 2026-12-19 und 2026-12-29). → Zeile 18
 - **F3** Zwei Ausfälle im selben Endrundentanz: beide erhalten den letzten Platz. → Zeile 35
 - **F4** Disqualifiziert oder ganz ausgefallen in der Endrunde: „bleibt Letzter" – mit Vermerk am Ende, Plätze der übrigen wie gerechnet (kein Aufrücken, keine Neuauswertung). Offener Fund A1 in `docs/pruefung-regelkern.md`. → Zeilen 33, 36
-- **F5** Nachrücken: nächstplatziertes ausgeschiedenes Paar (bei Gleichstand alle) wird angeboten, der Turnierleiter entscheidet. → Zeile 37
+- **F5** Nachrücken: Beim DTV rückt niemand nach, der Platz bleibt frei (Rückmeldung Johannes Koch vom 2026-12-30). → Zeile 37
 - **F6** Lift rechnet nur in der Endrunde; Kreuze in Vor-/Zwischenrunden bleiben wie gegeben. → Zeile 28
 - **F7a** Gleichstand um Platz 1: geteilter Platz als Vorgabe; nach TSO 2027 entscheidet der Veranstalter über Stichrunde oder geteilten Platz (Anhang 2 Regel 11), unter TSO 2026 Text wie bisher (geändert 2026-12-19). → Zeilen 31, 38
 - **F10** Nur anwesende Paare gehen in die erste Runde. → Zeile 7 (`tst_auswertung::nurAnwesendeInErsteRunde`)

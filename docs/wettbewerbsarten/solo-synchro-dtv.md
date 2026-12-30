@@ -24,7 +24,7 @@ Klasse („Solo Jugend A Latein“), sonst hieße das Turnier wie das der Paare 
 | zusammen durchgeführt | „Kinder“ (Unter 8, Kinder I, II), Synchro Duo auch „Junioren I/II“; „B/A“ (nur Synchro Duo), „B/A/S“ | 70.6, 70.7, 71.6, 71.7 |
 | Tänze | E: ein Tanz nach Wahl; D ohne Wiener Walzer bzw. Paso Doble; ab C alle fünf | 72.2 |
 | Turnierformen | DM (nur Solo), RM, LM, OT, IT, EL, ET (nur E) | 73 |
-| DM Solo | Kinder I/II C; Junioren I/II B; Jugend A; Hauptgruppe, Senioren I–IV A/S; Senioren V S | 73.2 |
+| DM Solo, DM Synchro Duo | Kinder I/II C; Junioren I/II B; Jugend A; Hauptgruppe, Senioren I–IV A/S; Senioren V S | 73.2 |
 | Wertungsrichter | DM 7; RM, LM 7 (5); OT, IT 5; EL, ET 5 (3) | D 8.1.2 ff. |
 | Turnierrang | II. Ordnung: EL, ET; sonst I. Ordnung | 73 |
 | Doppelstart | wie Paare, dazu Unter 8 bis Junioren I; nicht in der E-Klasse | 74.3, 76.1.12 |
@@ -54,7 +54,7 @@ eine falsche Zahl von Tänzen in der E-Klasse.
   Hinweis. Vor dem ersten Upload mit dem DTV klären.
 - **SD-2** „Unter 8“ und die zusammengelegten Gruppen „Junioren I/II“, Klassen „B/A“, „B/A/S“, „A/S“ haben keinen
   ESV-Schlüssel. Übertragen wird die Einstufung laut Startbuch, sonst nichts, mit Hinweis.
-- **SD-3** Keine DM Synchro Duo: D 8.1.2.1 nennt sie noch, F III 73.2 und Beschluss 129 kennen keine.
+- **SD-3** DM Synchro Duo nach demselben Schema wie die DM Solo (Rückmeldung Johannes Koch vom 2026-12-30): D 8.1.2.1 nennt sie, in F III 73.2 fehlt sie.
 - **SD-4** 71.7 (B/A/S) steht ohne Einschränkung und gilt deshalb auch für Solisten.
 - **SD-5** Bei der DM gehen die Klassen aus 73.2 den Zusammenlegungen vor (Kinder I und II getrennt, A und S zusammen).
 - **SD-6** Senioren IV Latein ist zulässig (71.1, Beschluss 130), obwohl die Tabellen 73.3 und 73.4 dort leer sind. Dafür spricht auch die DM Solo: 73.2 führt Senioren IV Latein A/S, und 73.2.1 verlangt dafür die Landesmeisterschaft.

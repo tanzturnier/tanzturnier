@@ -53,10 +53,9 @@ struct Annahmen {
     // sein, erhält je Tanz die schlechteste Wertung und wird normal platziert
     // (F I 6.7.5; trageAusfallInEndrundeEin), mit Platz und ohne Status D.
     bool endrundeDisqualifiziertBleibtLetzter = true;
-    // F5: Tritt ein qualifiziertes Paar nicht an, bietet das Programm das
-    // nächstplatzierte ausgeschiedene Paar (bei Gleichstand alle
-    // Gleichplatzierten) zum Nachrücken an; der Turnierleiter entscheidet.
-    bool nachrueckenTurnierleiterEntscheidet = true;
+    // F5 (geändert 2026-12-30, Rückmeldung Johannes Koch): Tritt beim DTV ein
+    // qualifiziertes Paar nicht an, bleibt der Platz frei; niemand rückt nach.
+    bool dtvPlatzBleibtFrei = true;
     // F7a: Gleichstand um Platz 1 nach Skating: Vorgabe geteilter Platz (F I
     // 6.8.4). TSO 2027 (geändert 2026-12-19): der Veranstalter entscheidet über
     // Stichrunde oder geteilten Platz (Anhang 2 Regel 11); der Text sagt das.
@@ -133,8 +132,8 @@ struct Annahmen {
     // weil der LTV einen fehlenden Eintrag bestätigen kann (2027 ausdrücklich
     // F I 7.2.4.4), ein falscher Eintrag aber an die ESV ginge. Die Regel steht
     // fest in beschlussrahmen/beschlussUnzulaessig; die Schalter dokumentieren nur.
-    // AdB1: geteilter Platz über Platz 3 (LM A, DC) nicht erfassbar.
-    bool beschlussGeteilterPlatzUeberGrenzeGesperrt = true;
+    // AdB1 (geändert 2026-12-30): geteilter Platz über Platz 3 (LM A, DC) nur mit Rückfrage.
+    bool beschlussGeteilterPlatzMitRueckfrage = true;
     // AdB2: in der Endrunde disqualifizierte Paare nicht erfassbar.
     bool beschlussDisqualifizierteGesperrt = true;
     // AdB3: DC nur Hauptgruppe (nicht Hauptgruppe II).
@@ -175,13 +174,13 @@ struct Annahmen {
     // vorgeschlagen ist der Freitag vor Samstag und Sonntag, sonst der Vortag des
     // Turniers. Teilen sich Paare den Rang an der Grenze zu zwei Sternen, bekommen
     // sie alle einen (4.2.4.3 setzt Geteilte nur für die 1. Zwischenrunde).
-    // STERN-5: Sinkt die Kreuzvorgabe durch den Abzug auf die Endrundengröße
-    // oder darunter (z. B. 23 Paare, 6 Sterne bei geteilten Ranglistenplätzen:
-    // 12 − 6 = 6), wäre die Runde mit den Gesetzten keine Zwischenrunde; die
-    // TSO regelt das nicht. Das Programm legt die erste Runde dann nicht an
-    // und nennt den Grund. Ebenso, wenn ein Paar für eine Runde gesetzt ist,
-    // die nach der Rundenfolge keine Zwischenrunde ist, und solange Gesetzte
-    // ausstehen, wird keine Endrunde angelegt.
+    // STERN-5 (geändert 2026-12-30, Rückmeldung Johannes Koch): Sinkt die
+    // Kreuzvorgabe durch den Abzug auf die Endrundengröße oder darunter (z. B. 23
+    // Paare, 6 Sterne bei geteilten Ranglistenplätzen: 12 − 6 = 6), wird die
+    // Zwischenrunde mit den Gesetzten trotzdem getanzt. Nicht angelegt wird die
+    // erste Runde, wenn ein Paar für eine Runde gesetzt ist, die nach der
+    // Rundenfolge keine Zwischenrunde ist. Solange Gesetzte ausstehen, gibt es
+    // keine Endrunde.
     bool sternchenNurInZwischenrunden = true;
     // Weitere Festlegungen ohne eigenen Schalter: Tabelle 6.5.4.6 und die
     // Höchstzahl der Zwischenrunden (6.5.1.1) nach allen Paaren im Turnier;

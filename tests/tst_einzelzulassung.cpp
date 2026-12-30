@@ -258,17 +258,22 @@ private slots:
         QVERIFY(!passt("Latein", "Jive") && !passt("Standard", "Tango"));
     }
 
-    // F I 6.5.4.6, 6.5.4.1; ab 97 Paaren fünf Zwischenrunden (Annahme), ab 193 Paaren nach Auskunft vom 29.12.2026
+    // F I 6.5.4.6, 6.5.4.1; 97 bis 113 und ab 193 Paaren nach Rückmeldung vom 30.12.2026
     void verlaufOhneGleichstand()
     {
         const Turnier ot = turnier("OT", "Hauptgruppe", "S");
         QCOMPARE(verlauf(ot, 48), QStringLiteral("48 24 12 6"));
         QCOMPARE(verlauf(ot, 80), QStringLiteral("80 60 48 24 12 6"));
         QCOMPARE(verlauf(ot, 96), QStringLiteral("96 60 48 24 12 6"));
-        QCOMPARE(verlauf(ot, 97), QStringLiteral("97 80 60 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 97), QStringLiteral("97 80 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 113), QStringLiteral("113 80 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 114), QStringLiteral("114 96 60 48 24 12 6")); // gedruckt
         QCOMPARE(verlauf(ot, 192), QStringLiteral("192 120 80 48 24 12 6"));
         QCOMPARE(verlauf(ot, 143), QStringLiteral("143 96 60 48 24 12 6"));
         QCOMPARE(verlauf(ot, 193), QStringLiteral("193 144 96 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 241), QStringLiteral("241 144 96 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 242), QStringLiteral("242 192 96 48 24 12 6"));
+        QCOMPARE(verlauf(ot, 288), QStringLiteral("288 192 96 48 24 12 6"));
         QVERIFY(verlauf(ot, 289).startsWith(QLatin1String("289 145 73 37 19 "))); // über der Tabelle aufgerundet
         for (int n = 7; n <= 300; n += n < 200 ? 1 : 7)
             for (const char *f : {"OT", "DM", "LM"}) {
@@ -295,7 +300,8 @@ private slots:
         QVERIFY(hinweis(lm, 48).empty());
         QVERIFY(hinweis(lm, 49).find("höchstens 4 Runden (TSO F I 6.5.1.2)") != std::string::npos);
         QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 96).empty());
-        QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 97).empty());
+        QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 97).find("plant das Programm 97, 80, 48, 24, 12, 6.") != std::string::npos);
+        QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 114).empty());
         QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 193).find("plant das Programm 193, 144, 96, 48, 24, 12, 6.") != std::string::npos);
         QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 144).empty());
         QVERIFY(hinweis(turnier("LM", "Hauptgruppe", "S"), 289).find("mehr als 192 Paare") != std::string::npos);

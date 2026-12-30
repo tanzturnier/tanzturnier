@@ -188,7 +188,7 @@ private slots:
         QTest::newRow("79") << 79 << "V79/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("80") << 80 << "V80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("96") << 96 << "V96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
-        QTest::newRow("97") << 97 << "V97/80 Z80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("97") << 97 << "V97/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("114") << 114 << "V114/96 Z96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("144") << 144 << "V144/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
         QTest::newRow("192") << 192 << "V192/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
@@ -665,13 +665,26 @@ private slots:
     {
         std::string fehler;
         // 23 Paare, 6 Sterne (geteilte Ranglistenplätze, 4.2.4.3): 12 − 6 = 6 →
-        // die Runde mit den Gesetzten wäre keine Zwischenrunde (Annahme STERN-5).
+        // die Zwischenrunde wird trotzdem getanzt (STERN-5, Rückmeldung vom 30.12.2026).
         Turnier a = sternTurnier("DM", 23, 6);
-        QVERIFY(!legeErsteRundeAn(a, false, &fehler, "2027"));
-        QVERIFY2(fehler.find("keine Zwischenrunde") != std::string::npos, fehler.c_str());
-        QVERIFY(a.runden.empty());
-        const auto ha = sternchenHinweise(a, tso("2027"));
-        QVERIFY(std::any_of(ha.begin(), ha.end(), [](const std::string &s) { return s.find("nur 6") != std::string::npos; }));
+        QVERIFY2(legeErsteRundeAn(a, false, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(a.runden[0].startnummern.size(), std::size_t(17));
+        QCOMPARE(a.runden[0].zuQualifizieren, 6);
+        setzeKreuze(a.runden[0]);
+        const auto an = schnittanalyse(a, 0, "2027");
+        QVERIFY(an.vorschlag >= 0);
+        QCOMPARE(an.optionen[static_cast<std::size_t>(an.vorschlag)].paare, 6);
+        QCOMPARE(an.optionen[static_cast<std::size_t>(an.vorschlag)].ziel, Rundenziel::Zwischenrunde);
+        for (const auto &o : an.optionen)
+            QVERIFY(o.ziel == Rundenziel::Zwischenrunde || o.zulaessigkeit == Zulaessigkeit::Unzulaessig);
+        QCOMPARE(werteKreuzrunde(a, 0, tso("2027")).naechste.entscheidung, Entscheidung::Zwischenrunde);
+        QCOMPARE(zielFuerSchnitt(a, 0, 6, tso("2027")), Rundenart::Zwischenrunde);
+        QVERIFY(!legeNaechsteRundeAn(a, 0, 6, Rundenart::Endrunde, &fehler, "2027"));
+        QVERIFY2(legeNaechsteRundeAn(a, 0, 6, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(a.runden[1].startnummern.size(), std::size_t(12)); // 6 + 6 Gesetzte
+        QCOMPARE(a.runden[1].zuQualifizieren, 6);
+        setzeKreuze(a.runden[1]);
+        QVERIFY2(legeNaechsteRundeAn(a, 1, 6, Rundenart::Endrunde, &fehler, "2027"), fehler.c_str());
         // 20 Paare, ein Paar mit zwei Sternen: Runde 3 ist hier die Endrunde.
         Turnier b = sternTurnier("DM", 20, 4, 1);
         QVERIFY(!legeErsteRundeAn(b, false, &fehler, "2027"));
@@ -850,7 +863,7 @@ private slots:
         QCOMPARE(n.entscheidung, Entscheidung::Turnierleitung); // z. B. WDSF: die Chairperson entscheidet
         anders.regeln.runden.zwischenrundenHoechstens = {{0, 1}};
         QCOMPARE(hoechstzahlZwischenrunden(100, anders), 1);
-        QCOMPARE(hoechstzahlZwischenrunden(100, dtv), 5);
+        QCOMPARE(hoechstzahlZwischenrunden(100, dtv), 4);
         const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
         QVERIFY(wdsf);
         QCOMPARE(bestimmeNaechsteRunde(ergebnis(s), 6, lage(14, 1), *wdsf).entscheidung, Entscheidung::Turnierleitung);

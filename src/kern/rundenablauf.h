@@ -133,8 +133,7 @@ std::vector<int> offeneSternchenpaare(const Turnier &t, const Regelwerk &regeln,
 
 // Leer, wenn die erste Runde mit den Sternchen so angelegt werden kann; sonst
 // der Grund: ein Paar ist für eine Runde gesetzt, die nach der Rundenfolge
-// keine Zwischenrunde ist, oder die Kreuzvorgabe sinkt durch den Abzug auf
-// die Endrundengröße oder darunter (Annahme STERN-5).
+// keine Zwischenrunde ist.
 std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende);
 
 // Hinweise zu Sternchen im Schritt Prüfung (Schwelle, zwei Sterne, Tabelle
@@ -150,6 +149,9 @@ struct Rundenlage {
     // Platz hinweg, ist eine Stichrunde Pflicht. Welche Paare sie tanzen, sagt
     // der Text nicht; hier: die über den Platz hinweg gleichstehenden (Annahme).
     int meisterschaftsplaetze = 0;
+    // In die nächste Runde steigen Sternchenpaare ein: Sie ist immer eine Zwischenrunde, auch wenn die
+    // Kreuzvorgabe nach dem Abzug (6.5.4.7) schon bei der Endrundengröße liegt (STERN-5).
+    bool gesetzteSteigenEin = false;
 };
 
 enum class Entscheidung {

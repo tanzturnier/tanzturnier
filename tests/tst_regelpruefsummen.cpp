@@ -105,8 +105,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 13 (2026-12-29): Formation und JMC: Relegation (I 21.3), Kombination (I 12, I 57), Starterzahlen
     // (I 5, I 54.5.4), Vereinszugehörigkeit der Wertungsrichter (G I 11.13.2), andere Zahl bei der DM (G I 17.4),
     // Platzziffern nur in der Liga (G I 20.1); Einzel unverändert (tst_gruppenregeln).
-    {"dtv-tso-2027.json", 13, "6606a2a7a730a8bf43075af34d349d91e17026b6636593ed01f8c96633bafe1a",
-     "172650295d3189c701cd3523ba6083b02b21a3aae3fa6d8f42663dc9d23d4808"},
+    // Revision 13: 6606a2a7a730a8bf43075af34d349d91e17026b6636593ed01f8c96633bafe1a /
+    // Rechengrundlage 172650295d3189c701cd3523ba6083b02b21a3aae3fa6d8f42663dc9d23d4808.
+    // Revision 14 (2026-12-30): nach Rückmeldung zur TSO 97 bis 113 Paare 80, 48 statt der gedruckten 80, 60,
+    // 242 bis 288 Paare 192, Senioren I nicht in der Hauptgruppe (Anhang 6), DM Synchro Duo
+    // (tst_einzelzulassung, tst_doppelstart, tst_solosynchro).
+    {"dtv-tso-2027.json", 14, "76f169840b351f8700d97d5863390ad84c70930b9942baed379883a35034af00",
+     "d87acd32a26c4f6dee5435e7bf6c2316ef59ab67920c8082a3b3fc545690a78a"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

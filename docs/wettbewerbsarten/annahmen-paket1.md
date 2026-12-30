@@ -63,13 +63,13 @@ Stand: 2026-12-21. Was sich aus TSO 2027 und den Beschlüssen nicht eindeutig kl
 
 ### AP1.11 Senioren I in der Hauptgruppe: Widerspruch TSO/Anhang 6
 - Fundstelle: TSO 2027 F I 5.3.2 (Tabelle: Sen I startberechtigt in Hgr, Hgr II, Sen I) gegen Anhang 6 Tabelle 4 (Paare aus Deutschland: „Start in Hauptgruppe? Nein“, Hgr II: „Ja, Sen I in HGR II“).
-- Begründung: Die Tabelle in F I 5.3.2 ist die Regelung, Anhang 6 eine Übersicht. Eine Sperre wäre bei unklarer Lage falsch, ein stiller Durchlass auch.
-- Lösung: Die Matrix folgt dem Wortlaut von F I 5.3.2 (zulässig). Die strittige Zelle steht als Daten in `regeln.doppelstart.matrix[].strittig`. Bei Sen I → Hgr kommt ein Hinweis, der den Widerspruch nennt und auf den Sportwart verweist. Gesperrt wird nichts.
+- Begründung: Rückmeldung Johannes Koch vom 2026-12-30: Der Start ist nicht erlaubt, eine Meldung in der ESV ist nicht möglich. Bis dahin folgte das Programm F I 5.3.2 mit Hinweis.
+- Lösung: Sen I → Hgr meldet das Programm als nicht zulässig (Anhang 6 Tabelle 4), Hgr II bleibt zulässig. Die gleiche Tabelle für Solo und Synchro Duo (F III 74.3.2) ist ebenso geändert; danach war nicht ausdrücklich gefragt. Es bleibt ein Hinweis, gesperrt wird nichts.
 
 ### AP1.12 Spalten der Tabellen F I 5.3.1/5.3.2
 - Fundstelle: TSO 2027 F I 5.3.1 und 5.3.2. Der Textauszug hat keine Gitterlinien, die Kreuze stehen nur über Zeichenpositionen unter den Spaltenköpfen.
 - Begründung: Wer die Kreuze dem nächstgelegenen Spaltenkopf zuordnet, liest Sen IV und Sen V falsch. Aus den Spaltenpositionen ergibt sich das Muster „eigene Gruppe und eine jüngere“. Es deckt sich mit Anhang 6 Tabelle 4 („Doppelstart Sen II bei Sen I … Sen V bei Sen IV“).
-- Lösung: Kin I → Kin I, Kin II, Jun I; Kin II → Kin II, Jun I; Jun I → Jun I, Jun II; Jun II → Jun II, Jug; Jug → Jug, Hgr; Hgr → Hgr; Hgr II → Hgr, Hgr II; Sen I → Hgr, Hgr II, Sen I; Sen n → Sen n−1, Sen n (n = II–V). Jede Zeile ist in `tst_doppelstart::matrixWieTso` festgenagelt.
+- Lösung: Kin I → Kin I, Kin II, Jun I; Kin II → Kin II, Jun I; Jun I → Jun I, Jun II; Jun II → Jun II, Jug; Jug → Jug, Hgr; Hgr → Hgr; Hgr II → Hgr, Hgr II; Sen I → Hgr II, Sen I (gedruckt auch Hgr, AP1.11); Sen n → Sen n−1, Sen n (n = II–V). Jede Zeile ist in `tst_doppelstart::matrixWieTso` festgenagelt.
 
 ### AP1.13 Eigene Einstufung, Einstufung unbekannt
 - Fundstelle: TSO 2027 F I 5.3 („Doppelstart“ = Start in einer anderen als der eigenen Startgruppe); das Modell kennt die eigene Startgruppe nur aus dem Startbuch.

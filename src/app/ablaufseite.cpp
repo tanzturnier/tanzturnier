@@ -2695,7 +2695,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_sperren->setVisible(expertenmodus() && !std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     const Runde *jetzige = runde(); // TAF-A49: In einem Battle rückt niemand nach
-    m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung
+    m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && verbandDesTurniers(*t) != Verband::DTV && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung und nicht beim DTV (F5)
     m_ausfallPaar->setVisible(wertung);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
@@ -4462,6 +4462,8 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rueckzug->setText(starterText(*m_k.v, *t, tr("Paar zieht zurück …")));
     m_rueckzug->setToolTip(verbandDesTurniers(*t) == Verband::WDSF
                                ? tr("Tritt zu dieser Runde nicht an: als nicht angetreten vermerken. Bei der WDSF rückt niemand nach.")
+                           : verbandDesTurniers(*t) == Verband::DTV
+                               ? tr("Tritt zu dieser Runde nicht an: als nicht angetreten vermerken. Der Platz bleibt frei, niemand rückt nach.")
                                : tr("Tritt zu dieser Runde nicht an: als nicht angetreten vermerken und auf Wunsch gleich nachrücken lassen"));
     if (!rueckbar)
         m_nachruecken->setToolTip(verbandDesTurniers(*t) == Verband::WDSF
@@ -7071,9 +7073,43 @@ void AblaufSeite::beschlussDialog()
         return;
     QStringList fehler;
     bool geaendertJa = false;
+    // Geteilter Platz über Platz 3 hinaus: Die TSO sagt nicht, ob beide aufsteigen (AdB1).
+    const std::vector<int> geteilt = beschlussGeteilterGrenzplatz(*t, regeln, g, ohne);
+    bool geteilteUebernehmen = true;
+    {
+        QStringList alle, gewaehlt;
+        bool neu = false;
+        for (int r = 0; r < liste->count(); ++r) {
+            const QListWidgetItem *i = liste->item(r);
+            const int nr = i->data(Qt::UserRole).toInt();
+            if (std::find(geteilt.begin(), geteilt.end(), nr) == geteilt.end())
+                continue;
+            alle << QString::number(nr);
+            const bool soll = i->checkState() == Qt::Checked;
+            if (soll)
+                gewaehlt << QString::number(nr);
+            for (const Meldung &m : t->meldungen)
+                neu |= m.startnummer == nr && m.beschluss.erfasst != soll;
+        }
+        if (neu) {
+            const QString frageText = tr("Nr. %1 teilen einen Platz über Platz %2 hinaus. Ob sie alle aufsteigen, regelt die TSO nicht.")
+                                          .arg(alle.join(QStringLiteral(", "))).arg(rahmen.bisPlatz)
+                                      + QLatin1Char(' ')
+                                      + (rahmen.pflicht ? tr("Beim Deutschland-Cup sollten alle aufsteigen.") : tr("Darüber entscheidet der LTV."))
+                                      + QStringLiteral("\n\n")
+                                      + (gewaehlt.isEmpty() ? tr("Angekreuzt ist davon niemand. So übernehmen?")
+                                                            : tr("Angekreuzt sind davon: Nr. %1. So übernehmen?").arg(gewaehlt.join(QStringLiteral(", "))));
+            geteilteUebernehmen = frage(titel, frageText, tr("Übernehmen"));
+            t = turnier(); // ein Netzstand kann das Turnier neu angelegt haben
+            if (!t)
+                return;
+        }
+    }
     for (int r = 0; r < liste->count(); ++r) {
         const QListWidgetItem *i = liste->item(r);
         const int nr = i->data(Qt::UserRole).toInt();
+        if (!geteilteUebernehmen && std::find(geteilt.begin(), geteilt.end(), nr) != geteilt.end())
+            continue;
         bool erfasst = false;
         for (const Meldung &m : t->meldungen)
             erfasst |= m.startnummer == nr && m.beschluss.erfasst;

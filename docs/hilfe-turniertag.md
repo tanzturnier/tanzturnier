@@ -160,7 +160,7 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 ## Paar oder Wertungsrichter fällt aus
 
-Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“ und ab der zweiten Runde „Paar nachrücken lassen …“, während der Wertung „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“. Bei DTV-Turnieren bleibt der Platz dann frei, niemand rückt nach. Bei WDSF und TAF steht ab der zweiten Runde auch „Paar nachrücken lassen …“ dort. Während der Wertung finden Sie „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
 
 Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
 

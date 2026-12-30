@@ -18,8 +18,10 @@
 // für Paare, aufstiegDurchBeschlussSolo für Solo/Synchro Duo). Festlegungen,
 // wo die TSO schweigt (konservativ: im Zweifel gesperrt, weil der LTV einen
 // fehlenden Eintrag bestätigen kann, ein falscher Eintrag aber an die ESV ginge):
-//  AdB1 Geteilter Platz über die Grenze (z. B. 3.–4. bei LM A/DC): nicht
-//     erfassbar; unter TSO 2027 Hinweis auf die LTV-Bestätigung.
+//  AdB1 Geteilter Platz über die Grenze (z. B. 3.–4. bei LM A/DC): erfassbar,
+//     die Oberfläche fragt nach. Rückmeldung Johannes Koch vom 30.12.2026: Bei der
+//     LM entscheidet der LTV nach eigenen Regeln, beim DC sollten beide aufsteigen
+//     (sie zählen dort zu den Pflichtaufstiegen).
 //  AdB2 In der Endrunde disqualifizierte Paare (ohne Platz): nicht erfassbar.
 //  AdB3 Nur Hauptgruppe (nicht Hauptgruppe II) zählt als „Hauptgruppe“ beim DC.
 //  AdB4 Wettbewerbsarten: Einzel/Paar (leer = Einzel) nach F I; „Solo…“
@@ -64,6 +66,10 @@ std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, cons
 // Startnummern, für die ein Beschluss zulässig ist (Reihenfolge des Ergebnisses).
 std::vector<int> beschlussKandidaten(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
                                      const std::vector<int> &ohneAufstieg = {});
+// Die davon, die einen Platz über die Grenze hinaus teilen (3.–4. bei LM A und DC): vor dem Eintrag
+// nachfragen (AdB1). Leer ohne Grenze.
+std::vector<int> beschlussGeteilterGrenzplatz(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
+                                              const std::vector<int> &ohneAufstieg = {});
 
 enum class Beschlusssperre {
     Frei,
