@@ -2951,7 +2951,6 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
 {
     const Runde *r = &runde;
     const Endergebnis &e = a.ergebnis;
-    const int n = static_cast<int>(r->startnummern.size());
     const int nt = static_cast<int>(e.tanzplaetze.size());
     const int davor = plaetzeVorDerEndrunde(t, runde);
     const int ab = rowCount();
@@ -2968,6 +2967,7 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
     std::vector<int> folge;
     for (std::size_t i : endrundenAnzeigefolge(t, *r, e.plaetze))
         folge.push_back(static_cast<int>(i));
+    const int n = static_cast<int>(folge.size()); // ohne Paare, die nie auf der Fläche standen
     // Stichrunde um Platz 1 (kern/stichrunde.h): wo sie entschieden hat, gilt der Platz des
     // Gesamtergebnisses, wie in der gedruckten Ergebnisliste (druck/listen.cpp). Die
     // betroffenen Zeilen stehen danach geordnet, alle übrigen bleiben unverändert.

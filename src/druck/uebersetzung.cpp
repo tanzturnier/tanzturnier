@@ -524,6 +524,10 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Vereine", "Clubs"},
         {"%1 Vereine.", "%1 clubs."},
         {"LTV", "Regional association"},
+        {"Duelle: %1", "Duels: %1"},
+        {"Duell", "Duel"},
+        {"gegen", "versus"},
+        {"tanzt allein", "dances alone"},
         {"Club", "Club"},
         {"Startende Paare", "Starting couples"},
         {"Nicht startend", "Not starting"},
@@ -609,6 +613,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Art", "Type"},
         {"ab Tanz", "from dance"},
         {"Begründung", "Reason"},
+        {"Begründung der Chairperson: ", "Reason given by the Chairperson: "},
         {"Begründung des Turnierleiters: ", "Reason given by the Tournament Director: "},
         {"Mittanzende Sieger und Aufsteiger", "Winners dancing on and promoted couples"},
         {"Schrittbegrenzung (Kontrollkommission)", "Figure restrictions (invigilator)"},
@@ -636,6 +641,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Urkunden, Startnummern -------------------------------------------------
         {", den ", ", "},
         {"Nr. %1", "No. %1"},
+        {"Vorläufig gesperrt", "Provisionally blocked"},
         {"Urkunde", "Certificate"},
 
         // --- Veranstaltungslisten ------------------------------------------------------

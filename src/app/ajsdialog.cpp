@@ -1305,7 +1305,29 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
                                    : anzahl <= m_regeln.regeln.runden.endrundePaare;
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, zumFinale);
     int n = anzahl;
-    if (w.gleichstandAnGrenze && !w.wahl) {
+    // Hälfte und Höchstzahl gehen nicht zusammen: Die Chairperson entscheidet, das Programm wählt nicht.
+    const Punkteschnittabwaegung abwaegung = eigener ? punkteschnittWahl(m_t, m_ri, anzahl, m_regeln).abwaegung : Punkteschnittabwaegung{};
+    const std::string bisherigerGrund = runde().schnittBegruendung;
+    if (abwaegung.noetig()) {
+        std::string &grund = runde().schnittBegruendung;
+        if (alle >= 0) { // Testmodus
+            n = abwaegung.zuViele ? abwaegung.zuViele : abwaegung.zuWenige;
+            grund = "Testmodus: automatisch gewählt";
+        } else if (isVisible()) {
+            const Funktionaer *chair = m_t.rollen.chairmanId ? findeFunktionaer(m_v, m_t.rollen.chairmanId) : nullptr;
+            const auto antwort = frageAbwaegung(this, abwaegung, starterText(m_v, m_t, kernText(abwaegung.grund)),
+                                                chair ? qs(chair->name) : QString());
+            if (!antwort)
+                return nichts();
+            n = antwort->paare;
+            grund = antwort->begruendung;
+        } else {
+            return nichts();
+        }
+        vermerke(n < abwaegung.mindest
+                     ? satz("AJS: %1 kommen weiter, weniger als die Hälfte (%2), Höchstzahl %3: %4", n, abwaegung.mindest, abwaegung.hoechstens, grund)
+                     : satz("AJS: %1 kommen weiter, mehr als die Höchstzahl %2, die Hälfte wären %3: %4", n, abwaegung.hoechstens, abwaegung.mindest, grund));
+    } else if (w.gleichstandAnGrenze && !w.wahl) {
         // WDSF (HB 3.11, Rules E.8.1.2): alle Gleichstehenden kommen weiter.
         n = w.mitAllen;
         if (alle < 0 && isVisible())
@@ -1352,6 +1374,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (isVisible() && !f.empty())
             Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, kernText(f)));
+        runde().schnittBegruendung = bisherigerGrund;
         return nichts();
     }
     vermerke(satz("AJS: %1 Paare kommen weiter, Folgerunde angelegt", n));

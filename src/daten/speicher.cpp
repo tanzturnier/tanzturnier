@@ -1878,7 +1878,14 @@ QJsonObject nachJson(const Veranstaltung &v)
     });
     // Ebenso mit einem TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
     const bool taf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.verband.empty(); });
-    QJsonObject o{{"format", taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit einer Sperre oder einem Duell-Finale: Ein älterer Stand zeigte das gesperrte Paar öffentlich und verlöre beide Felder.
+    const bool neu = std::any_of(v.starter.begin(), v.starter.end(), [](const Starter &s) { return s.gesperrt; })
+                     || std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+                            return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) {
+                                return r.duell || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &x) { return x.sperre; });
+                            });
+                        });
+    QJsonObject o{{"format", neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},

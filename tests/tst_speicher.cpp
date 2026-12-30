@@ -476,6 +476,34 @@ private slots:
         QCOMPARE(nachJson(Veranstaltung{})["format"].toInt(), kFormatVersion);
     }
 
+    // Format 6 nur mit Sperre oder Duell-Finale; ein älterer Stand lehnt die Datei dann ab, statt die Felder zu verlieren.
+    void formatNurMitSperreOderDuell()
+    {
+        const auto pruefe = [](const Veranstaltung &v, int soll) {
+            const QJsonObject o = nachJson(v);
+            Veranstaltung w;
+            QString fehler;
+            return o["format"].toInt() == soll && ausJson(o, w, &fehler) && nachJson(w) == o;
+        };
+        Veranstaltung v = beispiel();
+        QVERIFY(!v.starter.empty() && !v.turniere.empty() && !v.turniere[0].runden.empty() && !v.turniere[0].runden[0].startnummern.empty());
+        const int vorher = nachJson(v)["format"].toInt();
+        QVERIFY(vorher < kFormatSperreDuell);
+        v.starter[0].gesperrt = true;
+        QVERIFY(pruefe(v, kFormatSperreDuell));
+        v.starter[0].gesperrt = false;
+        QVERIFY(pruefe(v, vorher));
+        Rundenausfall x;
+        x.startnummer = v.turniere[0].runden[0].startnummern[0];
+        x.art = Ausfallart::NichtAngetreten;
+        x.sperre = true;
+        v.turniere[0].runden[0].ausfaelle.push_back(x);
+        QVERIFY(pruefe(v, kFormatSperreDuell));
+        v.turniere[0].runden[0].ausfaelle.pop_back();
+        v.turniere[0].runden[0].duell = true;
+        QCOMPARE(nachJson(v)["format"].toInt(), kFormatSperreDuell);
+    }
+
     void leereVeranstaltung()
     {
         Veranstaltung w;

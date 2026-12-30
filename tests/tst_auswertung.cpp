@@ -98,9 +98,9 @@ class TstAuswertung : public QObject
     Q_OBJECT
 
 private slots:
-    // F I 6.7.5 (TSO 2027): Ganz ausgefallenes Paar in der Endrunde ohne
-    // Disqualifikation wird normal platziert; nur die Disqualifikation lässt
-    // den Platz unbesetzt (F4 „bleibt Letzter“, C 19.1).
+    // Angetreten ist nur, wer mindestens einen Tanz getanzt hat (Entscheidung des Nutzers 2026-12-30): Wer in der
+    // direkten Endrunde ganz fehlt, ist nie gestartet. Nach dem ersten Tanz gilt F I 6.7.5 (schlechteste Wertung);
+    // nur die Disqualifikation lässt den Platz unbesetzt (F4 „bleibt Letzter“, C 19.1).
     void endrundeGanzAusgefallenVsDisqualifiziert()
     {
         Veranstaltung v = veranstaltung(5);
@@ -121,9 +121,16 @@ private slots:
                     return z;
             return Ergebniszeile{};
         };
+        QCOMPARE(zeileVon(g, 102).startnummer, 0);
+        QCOMPARE(g.zeilen.size(), size_t(4));
+        QCOMPARE(zeileVon(g, 104).platz, (Platzbereich{4, 4}));
+        QCOMPARE(zeileVon(g, 100).geschlagen, 3);
+        r.ausfaelle.front().abTanz = 1; // den ersten Tanz hat es getanzt
+        g = gesamtergebnisImTurnier(t);
         QCOMPARE(zeileVon(g, 102).status, Ergebnisstatus::Platziert);
         QCOMPARE(zeileVon(g, 102).platz.von, 5);
         QCOMPARE(zeileVon(g, 100).geschlagen, 4);
+        r.ausfaelle.front().abTanz = 0;
         r.ausfaelle.front().art = Ausfallart::Disqualifikation;
         r.ausfaelle.front().begruendung = "erfunden";
         g = gesamtergebnisImTurnier(t);
@@ -1778,6 +1785,10 @@ private slots:
         Veranstaltung v = veranstaltung(4);
         Turnier &t = v.turniere[0];
         t.turnierform = "WDSF World Open";
+        Runde vorrunde; // alle vier haben hier getanzt, der Rückzug kommt danach
+        vorrunde.art = Rundenart::Vorrunde;
+        vorrunde.startnummern = {100, 101, 102, 103};
+        t.runden.push_back(vorrunde);
         Runde r;
         r.art = Rundenart::Zwischenrunde;
         r.zuQualifizieren = 2;
@@ -1790,7 +1801,7 @@ private slots:
         folge.art = Rundenart::Endrunde;
         folge.startnummern = {102, 103};
         t.runden.push_back(folge);
-        const auto aus = ausgeschiedenePaare(t, 0);
+        const auto aus = ausgeschiedenePaare(t, 1);
         QCOMPARE(aus.size(), std::size_t(2));
         QCOMPARE(aus[0].startnummer, 101);
         QCOMPARE(aus[0].platzVon, 3);
@@ -2012,6 +2023,127 @@ private slots:
                 return z.startnummer == p.startnummer && z.platz == (Platzbereich{p.platzVon, p.platzBis});
             }));
         QVERIFY(qualifikationszeilen(t, 1, 3, regeln).empty()); // Endrunde
+    }
+
+    // Direkte Endrunde: Wer keinen Tanz getanzt hat, hat keinen Platz; die übrigen stehen lückenlos ab 1.
+    void direkteEndrundeOhneAngetretene_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QList<int>>("weg");
+        QTest::addColumn<int>("ab");
+        QTest::addColumn<bool>("bleibt");
+        QTest::newRow("DTV, eines fehlt") << "OT" << "" << QList<int>{101} << 0 << false;
+        QTest::newRow("DTV, zwei fehlen") << "OT" << "" << QList<int>{100, 103} << 0 << false;
+        QTest::newRow("DTV, eines übrig") << "OT" << "" << QList<int>{100, 101, 102, 103} << 0 << false;
+        QTest::newRow("DTV Solo, zwei übrig") << "OT" << "SoloStdLat" << QList<int>{100, 101, 104} << 0 << false;
+        QTest::newRow("WDSF, zwei fehlen") << "WDSF Open" << "" << QList<int>{100, 103} << 0 << false;
+        QTest::newRow("nach einem Tanz") << "OT" << "" << QList<int>{104} << 1 << true;
+        QTest::newRow("Formation") << "BL" << "Formation" << QList<int>{104} << 0 << true;
+    }
+    void direkteEndrundeOhneAngetretene()
+    {
+        QFETCH(QString, form);
+        QFETCH(QString, art);
+        QFETCH(QList<int>, weg);
+        QFETCH(int, ab);
+        QFETCH(bool, bleibt);
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        t.turnierform = form.toStdString();
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.wettbewerbsart = art.toStdString();
+        Runde &r = t.runden[0];
+        plaetze(t, 0); // wie abgegeben, mit allen fünf
+        for (int nr : weg) // der Grund ist gleich
+            r.ausfaelle.push_back({nr, ab, nr % 2 ? Ausfallart::Verletzung : Ausfallart::NichtAngetreten, true, ""});
+        const Regelwerk regeln = regelnDesTurniers(v, t);
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        const size_t uebrig = bleibt ? 5 : 5 - static_cast<size_t>(weg.size());
+        QCOMPARE(g.zeilen.size(), uebrig);
+        for (size_t i = 0; i < uebrig; ++i) {
+            QCOMPARE(g.zeilen[i].platz, (Platzbereich{static_cast<int>(i) + 1, static_cast<int>(i) + 1}));
+            QCOMPARE(g.zeilen[i].geschlagen, static_cast<int>(uebrig - i) - 1);
+            QCOMPARE(weg.contains(g.zeilen[i].startnummer), bleibt && weg.contains(g.zeilen[i].startnummer));
+        }
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+        QVERIFY(e.auswertbar && e.ergebnis.plaetze.size() == 5 && e.wertungen[0].size() == 5);
+        QCOMPARE(endrundenAnzeigefolge(t, r, e.ergebnis.plaetze).size(), uebrig);
+        for (size_t i = 0; i < 5; ++i) {
+            const bool nie = !bleibt && weg.contains(r.startnummern[i]);
+            QCOMPARE(nieGestartet(t, r.startnummern[i]), nie);
+            QCOMPARE(e.ergebnis.plaetze[i].platz == 0, nie);
+            QCOMPARE(e.wertungen[0][i][0] == 0, nie);
+        }
+        if (!bleibt) { // eine Disqualifikation kommt dazu: Das Aufrücken rechnet ebenfalls ohne die Fehlenden
+            const int dq = g.zeilen.back().startnummer;
+            r.ausfaelle.push_back({dq, 1, Ausfallart::Disqualifikation, false, "erfunden"});
+            const Gesamtergebnis mit = gesamtergebnisImTurnier(t, regeln);
+            QCOMPARE(mit.zeilen.size(), uebrig);
+            QVERIFY(std::none_of(mit.zeilen.begin(), mit.zeilen.end(), [&](const Ergebniszeile &z) { return weg.contains(z.startnummer); }));
+            if (form.startsWith("WDSF"))
+                QCOMPARE(mit.zeilen.front().platz, (Platzbereich{1, 1}));
+        }
+    }
+
+    // Wer früher getanzt hat und zur Endrunde nicht antritt, behält seinen Platz (F I 6.7.5).
+    void spaeterAusgefallenBehaeltPlatz()
+    {
+        Veranstaltung v = veranstaltung(10);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        plaetze(t, 1);
+        for (auto &tanz : t.runden[1].wertungen) // die übrigen fünf bekommen die Plätze 1 bis 5
+            for (size_t s = 0; s < tanz.size(); ++s)
+                std::fill(tanz[s].begin(), tanz[s].end(), s == 0 ? 0 : static_cast<int>(s));
+        QCOMPARE(t.runden[1].startnummern.front(), 100);
+        t.runden[1].ausfaelle.push_back({100, 0, Ausfallart::NichtAngetreten, false, ""});
+        QVERIFY(!nieGestartet(t, 100));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen.size(), size_t(10));
+        const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [](const Ergebniszeile &x) { return x.startnummer == 100; });
+        QCOMPARE(z->platz, (Platzbereich{6, 6}));
+    }
+
+    // Erst nach der Kreuzerfassung bemerkt: Das Paar verschwindet ersatzlos, Kreuzvorgabe und Teiler bleiben.
+    void nachDerVorrundeErsatzlosGestrichen_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::newRow("DTV") << "OT";
+        QTest::newRow("WDSF") << "WDSF Open";
+    }
+    void nachDerVorrundeErsatzlosGestrichen()
+    {
+        QFETCH(QString, form);
+        Veranstaltung v = veranstaltung(14);
+        Turnier &t = v.turniere[0];
+        t.turnierform = form.toStdString();
+        const Regelwerk regeln = regelnDesTurniers(v, t);
+        QVERIFY(legeErsteRundeAn(t, false));
+        const int vorgabe = t.runden[0].zuQualifizieren;
+        kreuze(t, 0, vorgabe);
+        const auto vorher = t.runden[0].wertungen;
+        const int schnitt = schnittanalyse(t, 0, regeln).vorschlag;
+        QCOMPARE(gestartetePaare(t, t.runden[0]), 14);
+        QCOMPARE(trageNichtAngetreteneNach(t, 0, {113}, true), (std::vector<int>{113}));
+        QVERIFY(nieGestartet(t, 113) && t.runden[0].wertungen == vorher);
+        QCOMPARE(t.runden[0].zuQualifizieren, vorgabe);
+        QCOMPARE(schnittanalyse(t, 0, regeln).vorschlag, schnitt);
+        QCOMPARE(gestartetePaare(t, t.runden[0]), 13);
+        QVERIFY(legeNaechsteRundeAn(t, 0, vorgabe, Rundenart::Endrunde));
+        plaetze(t, 1);
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        QCOMPARE(g.zeilen.size(), size_t(13));
+        QCOMPARE(g.zeilen.back().platz.bis, 13);
+        QCOMPARE(g.zeilen.front().geschlagen, 12);
+        QVERIFY(std::none_of(g.zeilen.begin(), g.zeilen.end(), [](const Ergebniszeile &z) { return z.startnummer == 113; }));
+        // zurücknehmbar, solange die nächste Runde nicht angelegt ist
+        t.runden.pop_back();
+        QCOMPARE(trageNichtAngetreteneNach(t, 0, {}, true), (std::vector<int>{113}));
+        QVERIFY(!nieGestartet(t, 113) && t.runden[0].ausfaelle.empty());
+        QCOMPARE(gestartetePaare(t, t.runden[0]), 14);
     }
 
     // Am Ende der Runde bemerkt: Aufgestellte Paare haben nicht getanzt (Wunsch aus der Praxis, 2026-12-26).

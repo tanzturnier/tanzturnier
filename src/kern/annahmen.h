@@ -46,7 +46,8 @@ struct Annahmen {
     // Endrunde, die Plätze der übrigen bleiben wie gerechnet (kein Aufrücken,
     // keine Neuauswertung; deckt sich mit C 19.1 „Platz bleibt unbesetzt“).
     // Gilt seit dem TSO-2027-Abgleich NUR für Disqualifikation: ein Paar, das
-    // in der Endrunde ganz oder teilweise ausfällt, ohne disqualifiziert zu
+    // in der Endrunde ausfällt und vorher schon getanzt hat (sonst: nieGestartet
+    // in kern/rundenablauf.h, ohne Platz), ohne disqualifiziert zu
     // sein, erhält je Tanz die schlechteste Wertung und wird normal platziert
     // (F I 6.7.5; trageAusfallInEndrundeEin), mit Platz und ohne Status D.
     bool endrundeDisqualifiziertBleibtLetzter = true;

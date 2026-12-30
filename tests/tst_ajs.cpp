@@ -568,6 +568,54 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), effektiveWertungsrichter(t, t.runden[0]));
     }
 
+    // Direkte Endrunde: Wer keinen Tanz getanzt hat, ist nicht angetreten und bekommt keinen Platz (Entscheidung 30.12.2026).
+    void direkteEndrundeOhneAngetretene()
+    {
+        const QJsonObject v = vektoren()[0].toObject(); // 8 Paare, 12 WR
+        Turnier t;
+        t.id = 1;
+        t.turnierform = "WDSF World Open";
+        t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        for (int i = 1; i <= 12; ++i)
+            t.wertungsrichterIds.push_back(i);
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        std::vector<int> nr;
+        const AjsRunde daten = rundeAus(v, nr);
+        er.startnummern = nr;
+        for (int n : nr) {
+            Meldung m;
+            m.starterId = m.startnummer = n;
+            t.meldungen.push_back(m);
+        }
+        t.runden.push_back(er);
+        normalisiere(t);
+        std::string fehler;
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        t.runden[0].ajs = daten;
+        const auto fehlt = [&](int n, int abTanz) {
+            std::erase_if(t.runden[0].ajs.wertungen, [&](const AjsEintrag &e) { return e.startnummer == n && e.tanz >= abTanz; });
+            t.runden[0].ausfaelle.push_back({n, abTanz, Ausfallart::NichtAngetreten, true, "Verletzung"});
+        };
+        fehlt(nr[0], 0);
+        AjsAuswertung e = werteAjsRunde(t, t.runden[0]);
+        QVERIFY2(e.auswertbar, e.fehler.empty() ? "" : e.fehler.front().c_str());
+        QCOMPARE(e.paare.size(), nr.size()); // Reihenfolge der Startnummern bleibt
+        QCOMPARE(e.paare[0].startnummer, nr[0]);
+        QCOMPARE(e.paare[0].platz.von, 0);
+        QCOMPARE(e.rangfolge.size(), nr.size() - 1);
+        QCOMPARE(e.paare[e.rangfolge.front()].platz.von, 1);
+        QCOMPARE(e.paare[e.rangfolge.back()].platz.bis, 7); // sieben angetreten, kein achter Platz
+        for (const Ergebniszeile &z : gesamtergebnisImTurnier(t).zeilen)
+            QVERIFY(z.startnummer != nr[0] || z.platz.von == 0);
+        // Nach dem ersten Tanz verletzt: angetreten, letzter Platz (HB 1.22).
+        fehlt(nr[1], 1);
+        e = werteAjsRunde(t, t.runden[0]);
+        QVERIFY(e.auswertbar);
+        QCOMPARE(e.paare[1].platz.von, 7);
+        QCOMPARE(e.rangfolge.size(), nr.size() - 1);
+    }
+
     // Rundenablauf: AJS-Halbfinale nach Punkten, Finale mit Solotänzen,
     // Ausgeschiedene nach Gesamtpunkten platziert; Speichern und Laden.
     void rundenablaufUndSpeicher()

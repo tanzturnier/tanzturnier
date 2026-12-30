@@ -172,6 +172,34 @@ std::vector<int> weitereStarterDerPersonen(const Veranstaltung &v, int starterId
     return l;
 }
 
+void lasseGesperrteAus(const Veranstaltung &v, Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
+{
+    // Mehrmals: Mit weniger Paaren kann das Sternchen entfallen, dann beginnen die Gesetzten in der ersten Runde.
+    for (bool weiter = true; weiter;) {
+        weiter = false;
+        const std::vector<int> feld = starterfeldErsteRunde(t, nurAnwesende, regeln);
+        for (Meldung &m : t.meldungen)
+            if (istGesperrt(v, m.starterId) && enthaelt(feld, m.startnummer)) {
+                m.anwesenheit = Anwesenheit::FehltEntschuldigt;
+                weiter = true;
+            }
+    }
+}
+
+bool legeErsteRundeOhneGesperrteAn(const Veranstaltung &v, Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
+                                   std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
+{
+    if (!hatGesperrte(v))
+        return legeErsteRundeAn(t, nurAnwesende, regeln, fehler, manuelleKreuzvorgabe, option);
+    Turnier neu = t;
+    lasseGesperrteAus(v, neu, nurAnwesende, regeln);
+    if (!legeErsteRundeAn(neu, nurAnwesende, regeln, fehler, manuelleKreuzvorgabe, option))
+        return false;
+    neu.meldungen = t.meldungen;
+    t = std::move(neu);
+    return true;
+}
+
 Sperrabgleich gleicheSperrenAb(const Veranstaltung &v, Turnier &t, const std::string &jetzt)
 {
     Sperrabgleich e;
@@ -205,6 +233,11 @@ Sperrabgleich gleicheSperrenAb(const Veranstaltung &v, Turnier &t, const std::st
         }
     }
     return e;
+}
+
+void vermerkeSperre(Turnier &t, int nr, bool gesperrt, const std::string &jetzt)
+{
+    vermerke(t, jetzt, "Entscheidung", gesperrt ? satz("Nr. %1 vorläufig gesperrt.", nr) : satz("Vorläufige Sperre von Nr. %1 aufgehoben.", nr));
 }
 
 OeffentlicheFassung::OeffentlicheFassung(const Veranstaltung &v)

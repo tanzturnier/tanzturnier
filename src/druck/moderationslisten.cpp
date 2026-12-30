@@ -18,6 +18,7 @@
 #include "kern/gesamtergebnis.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/vorstellung.h"
@@ -254,6 +255,26 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
                                          : tx("Reihenfolge nach Startnummer."))
                       + u' ' + tx("%1 Paare.").arg(vor.startnummern.size()) + u' ' + tx("Ohne Wertungen und Plätze.");
     d.abschnitte << a;
+    // Duell-Finale: je Tanz, wer gegen wen antritt, mit Namen zum Ansagen.
+    const Runde &r = t.runden[static_cast<std::size_t>(rundenIndex)];
+    if (istDuellfinale(r) && duelleGelost(t, r)) {
+        const auto &taenze = effektiveTaenze(t, r);
+        const auto name = [&](int nr) {
+            const Starter *s = starterMitNummer(v, t, nr);
+            return QString::number(nr) + (s ? QStringLiteral("  ") + paar(*s) : QString());
+        };
+        for (std::size_t ti = 0; ti < taenze.size() && ti < r.auslosung.gruppen.size(); ++ti) {
+            Abschnitt x;
+            x.ueberschrift = tx("Duelle: %1").arg(tanzName(taenze[ti]));
+            x.zeilenFaktor = 1.4;
+            x.zusammenhalten = true;
+            x.spalten = {{tx("Duell"), 0.7, true}, {tx("Paar"), 5}, {tx("gegen"), 5}};
+            for (const auto &duell : r.auslosung.gruppen[ti])
+                if (!duell.empty())
+                    x.zeilen.append({{QString::number(x.zeilen.size() + 1), name(duell[0]), duell.size() > 1 ? name(duell[1]) : tx("tanzt allein")}});
+            d.abschnitte << x;
+        }
+    }
     return d;
 }
 

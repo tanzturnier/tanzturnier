@@ -148,7 +148,7 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 | Feld | Inhalt |
 |---|---|
 | `k` | Kennzeichen `TZNETZ` (fremde Pakete werden verworfen) |
-| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-29: 4 – Turnierteile mit `verband` und `direktWeiter`; 3 seit 2026-12-21 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen zählen nie für die Rollen; mit `pv` erscheinen sie in der Auswahlliste, sonst werden sie ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
+| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-30: 5 – Starter mit `gesperrt`, Ausfälle mit `sperre`, Runden mit `duell`; 4 seit 2026-12-29 – Turnierteile mit `verband` und `direktWeiter`; 3 seit 2026-12-21 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen zählen nie für die Rollen; mit `pv` erscheinen sie in der Auswahlliste, sonst werden sie ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
 | `v`, `vn`, `vd` | Veranstaltungskennung, Name, Datum |
 | `r`, `rn` | Rechnerkennung, Rechnername |
 | `a` | Amtszeit (> 0) |

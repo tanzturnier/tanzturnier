@@ -11,7 +11,7 @@
   angabe> Turnierart: Standard
   zusatz WR:A,B,C,D,E,F,G,H,I,J,K,L; TL:; BS:
   -- 
-    s Nr. | Paar | Club | LTV
+    s Nr. | Paar | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -33,7 +33,7 @@
   angabe> Discipline: Standard
   zusatz Adj.:A,B,C,D,E,F,G,H,I,J,K,L; TD:; Ass.:
   -- 
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -52,7 +52,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Startende Paare
-    s Nr. | Paar | Verein | LTV
+    s Nr. | Paar | Verein | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -71,7 +71,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Starting couples
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -136,69 +136,9 @@
 === turnier 0 en wertungstabelle
   fehler Die Endrunde wird absolut gewertet (AJS); dafür gibt es die Ergebnisliste AJS und die Einzelwertungen AJS.
 === runde 0/0 wr-zettel
-  kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
-  angabe< Turnier am: 01.01.2027
-  angabe< in: 
-  angabe> Form: WDSF Grand Slam
-  angabe> Startgruppe: Adult
-  angabe> Startklasse: 
-  angabe> Turnierart: Standard
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | A WR A | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | B WR B | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | C WR C | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | D WR D | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | E WR E | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | F WR F | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | G WR G | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | H WR H | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | I WR I | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | J WR J | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | K WR K | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Adult Standard | Vorrunde | S.1 | L WR L | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107 taenze LW paare 8 hinweis 
+  fehler Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS.
 === runde 0/1 wr-zettel
-  kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
-  angabe< Turnier am: 01.01.2027
-  angabe< in: 
-  angabe> Form: WDSF Grand Slam
-  angabe> Startgruppe: Adult
-  angabe> Startklasse: 
-  angabe> Turnierart: Standard
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | A WR A | pos 1 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | B WR B | pos 2 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | C WR C | pos 3 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | D WR D | pos 4 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | E WR E | pos 5 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | F WR F | pos 6 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | G WR G | pos 7 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | H WR H | pos 8 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | I WR I | pos 9 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | J WR J | pos 10 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | K WR K | pos 11 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
-  zettel  # F #  | 01.01.2027 | Adult Standard | Endrunde | S.1 | L WR L | pos 12 | 
-    nr 101,103,104,105,106,107 taenze LW paare 6 hinweis 
+  fehler Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS.
 === runde 0/0 auslosung-gruppen
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/1 auslosung-gruppen

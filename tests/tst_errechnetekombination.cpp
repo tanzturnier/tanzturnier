@@ -134,7 +134,7 @@ QString text(const Kombinationsergebnis &e)
 
 // Standardturnier 101–106 mit Vorrunde: `nummer` fällt dort aus und erreicht
 // die Endrunde nicht, die übrigen behalten ihre Reihenfolge.
-void falleAus(Turnier &t, int nummer, Ausfallart art, int geteiltAb = -1)
+void falleAus(Turnier &t, int nummer, Ausfallart art, int geteiltAb = -1, int abTanz = 0)
 {
     std::vector<int> folge{101, 102, 103, 104, 105, 106};
     Runde vr;
@@ -149,6 +149,7 @@ void falleAus(Turnier &t, int nummer, Ausfallart art, int geteiltAb = -1)
     Rundenausfall a;
     a.startnummer = nummer;
     a.art = art;
+    a.abTanz = abTanz;
     a.begruendung = "erfunden";
     vr.ausfaelle.push_back(a);
     std::erase(folge, nummer);
@@ -271,12 +272,19 @@ private slots:
     void aufgabeZaehltMit()
     {
         Veranstaltung v = beschluss95();
-        falleAus(v.turniere[0], 101, Ausfallart::Aufgabe);
+        falleAus(v.turniere[0], 101, Ausfallart::Aufgabe, -1, 1);
         const Kombinationsergebnis e = ergebnis(v);
         QCOMPARE(e.zeilen.size(), std::size_t(3));
         QVERIFY(e.ohnePlatz.empty());
         // A im Standard letzter: D 1+1 = 2, E 2+2 = 4, A 3+3 = 6.
         QCOMPARE(text(e), QStringLiteral("4:1. 5:2. 1:3."));
+        // Vor dem ersten Tanz aufgegeben: nicht angetreten, gleich mit welchem Grund.
+        Veranstaltung w = beschluss95();
+        falleAus(w.turniere[0], 101, Ausfallart::Aufgabe);
+        const Kombinationsergebnis ohne = ergebnis(w);
+        QCOMPARE(ohne.zeilen.size(), std::size_t(2));
+        QCOMPARE(ohne.ohnePlatz.size(), std::size_t(1));
+        QCOMPARE(ohne.ohnePlatz[0].starterId, 1);
     }
 
     // Derselbe Mensch zweimal in der Starterliste (zwei Einlesevorgänge).

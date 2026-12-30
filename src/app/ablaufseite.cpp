@@ -4066,8 +4066,8 @@ void AblaufSeite::waehleWeggelassenenTanz()
     QDialog d(this);
     d.setWindowTitle(tr("Tanz weglassen"));
     auto *l = new QVBoxLayout(&d);
-    auto *text = new QLabel(tr("Bei mehr als 60 Paaren sind bis vor der 48er-Runde vier Tänze vorgesehen (WDSF Rules E.8.1.1). Das Programm schlägt vor, "
-                               "welcher wegfällt, die Chairperson entscheidet. Die Wahl gilt nur für diese Runde und steht im Turnierbericht."),
+    auto *text = new QLabel(tr("Getanzt werden alle fünf Tänze, außer die Chairperson lässt einen weg. Bei mehr als 60 Paaren ist das bis vor der 48er-Runde "
+                               "vorgesehen, jede Runde ein anderer Tanz (WDSF Rules E.8.1.1). Die Wahl gilt nur für diese Runde und steht im Turnierbericht."),
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
@@ -4078,7 +4078,9 @@ void AblaufSeite::waehleWeggelassenenTanz()
     for (const std::string &tanz : t->taenze)
         wahl->addItem(tr("Ohne %1").arg(anzeigeTanz(tanz)), qs(tanz));
     const std::vector<std::string> bisher = weggelasseneTaenze(*t, *r);
-    wahl->setCurrentIndex(bisher.empty() ? 0 : std::max(0, wahl->findData(qs(bisher.front()))));
+    // Noch nichts entschieden: vorbelegt mit dem Tanz, der nach dem Wechsel je Runde an der Reihe ist.
+    const std::string vorwahl = bisher.empty() ? faelligerTanz(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)) : bisher.front();
+    wahl->setCurrentIndex(vorwahl.empty() ? 0 : std::max(0, wahl->findData(qs(vorwahl))));
     form->addRow(tr("Tänze"), wahl);
     auto *von = new QLineEdit(&d);
     von->setObjectName(QStringLiteral("tanzWeglassenVon"));
@@ -4101,7 +4103,7 @@ void AblaufSeite::waehleWeggelassenenTanz()
     const auto pruefe = [=, this, &d] {
         QStringList zeilen;
         if (const Turnier *jetzt = turnier())
-            for (const std::string &x : tanzWeglassenHinweise(*jetzt, jetzt->ablauf.runde, tanz()))
+            for (const std::string &x : tanzWeglassenHinweise(*jetzt, jetzt->ablauf.runde, tanz(), regelnDesTurniers(*m_k.v, *jetzt)))
                 zeilen << QStringLiteral("⚠ ") + kernText(x);
         hinweis->setText(zeilen.join(QLatin1Char('\n')));
         hinweis->setVisible(!zeilen.isEmpty());
@@ -4152,8 +4154,7 @@ bool AblaufSeite::lasseTanzDerRundeWeg(const std::string &tanz, const QString &e
     t = turnier(); // die Rückfrage lief dazwischen
     if (!t || !tz::lasseTanzWeg(*t, ri, tanz, von).empty())
         return false;
-    vermerke(*t, jetzt(), "Chairperson",
-             tanz.empty() ? satz("%1: wieder alle Tänze", rundenName(*t, ri)) : satz("%1 ohne %2, entschieden von %3", rundenName(*t, ri), tanz, von));
+    vermerkeTanzwahl(*t, ri, tanz, von, jetzt(), regelnDesTurniers(*m_k.v, *t));
     geaendert();
     aktualisiere();
     return true;
@@ -5006,10 +5007,26 @@ bool AblaufSeite::nimmNachtragAuf()
         text += QLatin1Char('\n') + tr("Die Kreuzvorgabe steigt nach der Rundentabelle von %1 auf %2.").arg(vorher).arg(kreuze);
     if (const std::string warnung = hoechstzahlWarnung(*m_k.v, *t, fehlen); !warnung.empty())
         text += QLatin1Char('\n') + regelsatz(warnung);
-    if (!frage(titel, text, tr("Aufnehmen")))
-        return false;
+    const int leiter = verbandDesTurniers(*t) == Verband::WDSF ? t->rollen.chairmanId : t->rollen.turnierleiterId;
+    const Funktionaer *f = leiter ? findeFunktionaer(*m_k.v, leiter) : nullptr;
+    QString von = f ? qs(f->name) : QString();
+    if (m_frage) { // Tests
+        if (!m_frage(titel, text))
+            return false;
+    } else {
+        QInputDialog d(this);
+        d.setWindowTitle(titel);
+        d.setLabelText(text + QStringLiteral("\n\n") + tr("Zugelassen von (steht im Turnierbericht):"));
+        d.setTextValue(von);
+        d.setOkButtonText(tr("Aufnehmen"));
+        if (!fuehreAus(d))
+            return false;
+        von = d.textValue().trimmed();
+    }
     t = turnier();
-    if (const std::string grund = trageInErsteRundeNach(*m_k.v, *t, fehlen, jetzt()); !grund.empty()) {
+    if (!t)
+        return false;
+    if (const std::string grund = trageInErsteRundeNach(*m_k.v, *t, fehlen, jetzt(), von.toStdString()); !grund.empty()) {
         meldung(titel, regelsatz(grund));
         return false;
     }
@@ -8244,21 +8261,26 @@ bool AblaufSeite::weiter()
             break;
         }
         const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde;
-        const auto nummern = nummernErsteRunde(*t, nurAnwesende);
+        Turnier ohne = *t; // Gesperrte tanzen nicht mit und zählen nicht für Rundenart und Kreuze
+        lasseGesperrteAus(*m_k.v, ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t));
+        const auto nummern = nummernErsteRunde(ohne, nurAnwesende), alle = nummernErsteRunde(*t, nurAnwesende);
         const bool neu = t->runden.empty();
-        const int starter = static_cast<int>(starterfeldErsteRunde(*t, nurAnwesende, regelnDesTurniers(*m_k.v, *t)).size());
+        // Nach der Auslosung gesperrt: Eine schon gewertete Runde bleibt, eine leere wird mit der richtigen Zahl neu angelegt.
+        const bool nurSperre = !neu && t->runden.front().startnummern == alle;
+        const int starter = static_cast<int>(starterfeldErsteRunde(ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t)).size());
         if (const int offen = nurAnwesende ? offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) : 0; neu && offen > 0
             && !frage(tr("Erste Runde"),
                       starterText(*m_k.v, *t, offen == 1 ? tr("1 Paar ist noch offen. Runde mit %1 Paaren anlegen?").arg(starter)
                                                          : tr("%1 Paare sind noch offen. Runde mit %2 Paaren anlegen?").arg(offen).arg(starter)),
                       tr("Runde anlegen")))
             return false;
-        if (neu || t->runden.front().startnummern != nummern) {
+        if (neu || (t->runden.front().startnummern != nummern && !(nurSperre && erfassteWertungen(t->runden.front()) > 0))) {
             // Wie im Reiter „Runden“: Zahl der Wertungen nennen, vorher sichern, Vorgabe „Nein“.
             if (!neu
                 && !bestaetigeRundenErsetzen(this, m_k, *t, 0, true, tr("Erste Runde"),
-                                             starterText(*m_k.v, *t, tr("Die Anwesenheit hat sich geändert. Die erste Runde "
-                                                                        "wird mit %1 Paaren neu angelegt."))
+                                             starterText(*m_k.v, *t, nurSperre ? tr("Gesperrte Paare tanzen nicht mit. Die erste Runde wird mit %1 Paaren neu angelegt.")
+                                                                               : tr("Die Anwesenheit hat sich geändert. Die erste Runde "
+                                                                                    "wird mit %1 Paaren neu angelegt."))
                                                  .arg(nummern.size()),
                                              m_frage, m_meldung))
                 return false;
@@ -8266,7 +8288,7 @@ bool AblaufSeite::weiter()
             if (!t)
                 return false;
             QString f;
-            if (!legeErsteRundeMitDialogAn(this, *t, nurAnwesende, regelnDesTurniers(*m_k.v, *t), f)) {
+            if (!legeErsteRundeMitDialogAn(this, *m_k.v, *t, nurAnwesende, regelnDesTurniers(*m_k.v, *t), f)) {
                 if (!f.isEmpty())
                     meldung(tr("Erste Runde"), f);
                 return false;
@@ -8365,13 +8387,21 @@ bool AblaufSeite::weiter()
             r->beendet = jetzt();
         schrittWeiter(*t);
         break;
-    case Ablaufschritt::Turnierende:
+    case Ablaufschritt::Turnierende: {
+        QStringList ohneRunde;
+        for (int nr : anwesendOhneRunde(*t))
+            if (const Starter *s = starterMitNummer(*m_k.v, *t, nr); !s || !s->gesperrt)
+                ohneRunde << QString::number(nr);
+        const QString gefehlt = ohneRunde.isEmpty() ? QString()
+                                                    : QStringLiteral("\n\n") + tr("Als anwesend eingecheckt, aber in keiner Runde: Nr. %1. Im Turnierbericht und in der Meldung an den Verband "
+                                                                                  "gilt das als „fehlt entschuldigt“. Stimmt das nicht, bitte erst die Anwesenheit ändern.").arg(ohneRunde.join(QStringLiteral(", ")));
         if (!frage(tr("Turnier abschließen"), tr("Das Turnier abschließen? Korrekturen sind danach nur über "
-                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + netzhinweis(), tr("Turnier abschließen")))
+                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + gefehlt + netzhinweis(), tr("Turnier abschließen")))
             return false;
         schliesseTurnierAb(*t, jetzt());
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
         break;
+    }
     }
     if (t->ablauf.schritt == Ablaufschritt::Rundenermittlung)
         gleicheSperrenAb(*m_k.v, *t, jetzt()); // neue Runde: Gesperrte treten nicht an

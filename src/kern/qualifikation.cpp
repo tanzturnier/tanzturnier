@@ -261,6 +261,18 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
             a.optionen.push_back(bewerteZwischenrunde(k, n, teiler, e, r, a.maxZwischenrunden, rr));
     }
 
+    // Lässt die Regel gar keine Zahl zu (Einladungsturnier mit freier Auswahl, Höchstzahl der Runden erreicht), entscheidet
+    // die Turnierleitung vor Ort über eine weitere Zwischenrunde, wie beim offenen Turnier oben. Sonst stünde das Turnier.
+    if ((teiler <= kEndrunde || r.auswahlDurchTurnierleiter) && !a.optionen.empty()
+        && std::all_of(a.optionen.begin(), a.optionen.end(), [](const Schnittoption &o) { return o.zulaessigkeit == Zulaessigkeit::Unzulaessig; }))
+        for (Schnittoption &o : a.optionen)
+            if (o.ziel == Rundenziel::Zwischenrunde) {
+                o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+                o.begruendung = satz("Nach der Regel ist wegen des Gleichstands keine Zahl möglich: weitere Zwischenrunde nach "
+                                     "Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)",
+                                     fundstelle(r.regeln, Fundstelle::Turnierbericht));
+            }
+
     // Vorschlag: der Regelfall aus rundenablauf, sofern er hier nicht unzulässig ist;
     // sonst die einzige Pflicht-Option.
     if (a.basis.entscheidung != Entscheidung::Turnierleitung) {

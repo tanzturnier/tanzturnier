@@ -101,10 +101,27 @@ Losart losartDesTurniers(const Turnier &t)
     return t.losart == Losart::FesteGruppen ? Losart::JeTanz : t.losart;
 }
 
+int planmaessigePaare(const Turnier &t, const Runde &r)
+{
+    const int feld = static_cast<int>(r.startnummern.size());
+    for (std::size_t i = 1; i < t.runden.size(); ++i) {
+        if (&t.runden[i] != &r)
+            continue;
+        const Runde &davor = t.runden[i - 1];
+        if (davor.zuQualifizieren <= 0)
+            return feld;
+        const auto neu = std::count_if(r.startnummern.begin(), r.startnummern.end(), [&](int nr) {
+            return std::find(davor.startnummern.begin(), davor.startnummern.end(), nr) == davor.startnummern.end();
+        });
+        return std::min(feld, davor.zuQualifizieren + static_cast<int>(neu));
+    }
+    return feld;
+}
+
 Losart losartDerRunde(const Turnier &t, const Runde &r, const Regelwerk &regeln)
 {
     const Rundenregeln &rr = regeln.regeln.runden;
-    if (t.losartGewaehlt || t.losart != Losart::JeTanz || rr.alleTaenzeGleichAb <= 0 || static_cast<int>(r.startnummern.size()) < rr.alleTaenzeGleichAb
+    if (t.losartGewaehlt || t.losart != Losart::JeTanz || rr.alleTaenzeGleichAb <= 0 || planmaessigePaare(t, r) < rr.alleTaenzeGleichAb
         || std::find(rr.alleTaenzeGleichNicht.begin(), rr.alleTaenzeGleichNicht.end(), t.turnierform) != rr.alleTaenzeGleichNicht.end())
         return losartDesTurniers(t);
     return Losart::AlleTaenzeGleich;

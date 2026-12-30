@@ -27,7 +27,7 @@ namespace tz {
 // Kreuzauswertung, werteKreuzrunde, letzteKreuzrunde, qualifizierte: kern/rundenablauf.h
 
 QString rundenName(Rundenart art);
-bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
+bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler);
 
 // Kreuzeingabe eines Tanzes: Zeilen = Paare, Spalten = Wertungsrichter.

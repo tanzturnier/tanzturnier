@@ -168,7 +168,7 @@ Welche Einträge das Menü sonst zeigt, hängt vom Schritt ab. Fehlt einer, sind
 
 ## Ein Paar ist vorläufig gesperrt
 
-Ein gesperrtes Paar ist mit dem Zusatz „gesperrt“ gekennzeichnet. Es fehlt in allen öffentlichen Ausgaben und tritt zu neuen Runden nicht an. Gelöscht ist nichts. Zum Aufheben wählen Sie „Sonderfall …“, „Sperre aufheben …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da. Nur wenn die nächste Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu.
+Ein gesperrtes Paar ist mit dem Zusatz „gesperrt“ gekennzeichnet. Es fehlt in allen öffentlichen Ausgaben und tritt zu neuen Runden nicht an. Gelöscht ist nichts. Zum Aufheben wählen Sie „Sonderfall …“, „Sperre aufheben …“. Denselben Knopf gibt es unter „Starter“ und in der Startliste des Turniers. Das Paar ist dann mit allen Wertungen und seinem Platz wieder da. Nur wenn die nächste Runde inzwischen begonnen hat, müssen Sie seinen Ausfall dort von Hand entfernen. Ist der automatische Webseiten-Export aus, exportieren Sie die Webseiten danach von Hand neu. In den Ausdrucken steht das Paar weiterhin; die Druckvorschau warnt dann: Diese Liste nicht aushängen. Auch die Ergebnismeldung an den Verband enthält es.
 
 ## Digis: PINs freigeben und Probleme lösen
 

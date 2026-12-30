@@ -570,6 +570,32 @@ private slots:
         QCOMPARE(lies(formation.filePath("index.html")), lies(einzel.filePath("index.html")));
     }
 
+    // Englischer Export: Tänze, Startgruppe und Turnierart englisch, Titel wie erfasst; WDSF mit Nation.
+    void englischeBegriffeUndNation()
+    {
+        Veranstaltung v = fixture();
+        Turnier &t = v.turniere[0];
+        t.titel.clear();
+        t.turnierart = "Latein";
+        HtmlExportOptionen en = festeZeit();
+        en.sprache = HtmlSprache::Englisch;
+        QTemporaryDir de, eng, wdsf;
+        QVERIFY(exportiereHtml(v, de.path(), festeZeit()).ok);
+        QVERIFY(exportiereHtml(v, eng.path(), en).ok);
+        const QString sd = lies(de.filePath("turnier-7.html")), se = lies(eng.filePath("turnier-7.html"));
+        QVERIFY(sd.contains(QStringLiteral("Hgr. C Latein")) && sd.contains(QStringLiteral("Langsamer Walzer")));
+        QVERIFY(se.contains(QStringLiteral("Adult C Latin")) && se.contains(QStringLiteral("Waltz")));
+        for (const QString &f : QDir(eng.path()).entryList({QStringLiteral("turnier-7*.html")}))
+            for (const QString &wort : {QStringLiteral("Langsamer Walzer"), QStringLiteral("Latein"), QStringLiteral("Hgr."), QStringLiteral(">LW<")})
+                QVERIFY2(!lies(eng.filePath(f)).contains(wort), qPrintable(f + u' ' + wort));
+        QVERIFY(!se.contains(QStringLiteral(", GER")));
+        for (Starter &s : v.starter)
+            s.verein.nation = "GER";
+        t.zulassung = "WDSF";
+        QVERIFY(exportiereHtml(v, wdsf.path(), en).ok);
+        QVERIFY(lies(wdsf.filePath("turnier-7.html")).contains(QStringLiteral(", GER</span>")));
+    }
+
     void dateienUndLinks()
     {
         QTemporaryDir dir;
@@ -928,14 +954,14 @@ private slots:
         // Disqualifiziert: ohne Platz, mit Vermerk; Paar 21 rückt deshalb auf Platz 7.
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("–"));
         QVERIFY(zeile(lauf, QStringLiteral("t9-nr-22")).contains(QStringLiteral("disqualifiziert")));
-        // Rückzug vor der Runde (Wertungen liegen trotzdem vor): Letzter der Runde.
+        // Rückzug vor der Runde (Wertungen liegen trotzdem vor): nicht angetreten, steht nicht im Zwischenstand.
         vr.ausfaelle = {{22, 0, Ausfallart::Aufgabe, false, {}}};
         QVERIFY(werteAjsRunde(*t, vr).auswertbar);
         QTemporaryDir dir2;
         QVERIFY(exportiereHtml(v, dir2.path(), festeZeit()).ok);
         const QString lauf2 = lies(dir2.filePath("turnier-9.html"));
         QCOMPARE(ersteZelle(lauf2, "t9-nr-21"), QStringLiteral("7."));
-        QCOMPARE(ersteZelle(lauf2, "t9-nr-22"), QStringLiteral("8."));
+        QCOMPARE(ersteZelle(lauf2, "t9-nr-22"), QStringLiteral("<fehlt>"));
     }
 
     void laufendUndAusgefallen()

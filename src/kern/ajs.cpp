@@ -1,6 +1,7 @@
 #include "kern/ajs.h"
 #include "kern/ajs24.h"
 #include "kern/satz.h"
+#include "kern/rundenablauf.h"
 
 #include "kern/ablauf.h"
 #include "kern/engine.h"
@@ -1250,6 +1251,21 @@ static AjsAuswertung ohneGesperrte(AjsAuswertung e, const Runde &r)
     return e;
 }
 
+// Wer nie auf der Fläche stand (nieGestartet), hat keinen Platz. Im Finale steht er auch nicht in der Rangfolge;
+// seine Zeile in `paare` bleibt, sie laufen wie die Startnummern.
+static void ohneNieGestartete(AjsAuswertung &e, const Turnier &t, const Runde &r)
+{
+    for (AjsPaarergebnis &p : e.paare) {
+        if (!p.letzter || p.gewertetBis != 0 || p.disqualifiziert || !nieGestartet(t, p.startnummer))
+            continue;
+        p.platz = {};
+        const std::string bisher = satz("Paar %1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).", p.startnummer);
+        std::replace(e.hinweise.begin(), e.hinweise.end(), bisher, satz("Paar %1: hat nicht getanzt, kein Platz.", p.startnummer));
+        if (istPlatzierungsrunde(r))
+            std::erase_if(e.rangfolge, [&](std::size_t i) { return &e.paare[i] == &p; });
+    }
+}
+
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)
 {
     if (r.voll)
@@ -1263,6 +1279,7 @@ AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)
                     p.redance = it->second;
             setzeRangfolge(e);
         }
+    ohneNieGestartete(e, t, r);
     return e;
 }
 
@@ -1280,6 +1297,7 @@ AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze)
         return {};
     AjsAuswertung e = werteAjs(r.ajs, fertig, n, r.ausfaelle, verlangteKreuze(r));
     e.vollstaendig = fertig.size() == r.startnummern.size();
+    ohneNieGestartete(e, t, r);
     return e;
 }
 
@@ -1306,7 +1324,7 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
         return a;
     }
     // Mehr verlangt, als Paare gewertet wurden: Alle Gewerteten kommen weiter, sonst niemand.
-    const int gewertet = n - static_cast<int>(std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &p) { return p.letzter; }));
+    const int gewertet = n - static_cast<int>(std::count_if(e.rangfolge.begin(), e.rangfolge.end(), [&](std::size_t i) { return e.paare[i].letzter; }));
     if (gewertet > 0 && anzahl > gewertet) {
         for (std::size_t i : e.rangfolge)
             if (!e.paare[i].letzter)
@@ -1389,9 +1407,16 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     std::stable_sort(ziele.begin(), ziele.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
     const Schrittziel &zielphase = ziele.back();
     const bool finale = zielphase.typ == Phasentyp::Platzierung;
+    bool abgewogen = false; // die Chairperson wählt zwischen „weniger als die Hälfte“ und „mehr als die Höchstzahl“
     if (rang)
-        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty())
-            return nicht(h);
+        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty()) {
+            const Punkteschnittabwaegung x = punkteschnittAbwaegung(*rang, e);
+            if (!x.noetig())
+                return nicht(h);
+            if ((anzahl != x.zuWenige && anzahl != x.zuViele) || alt.schnittBegruendung.empty())
+                return nicht(x.grund);
+            abgewogen = true;
+        }
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
     if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
         if (anzahl > w.mitAllen)
@@ -1447,6 +1472,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
                 neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung});
         }
     t.runden[static_cast<std::size_t>(ri)].schnitt = anzahl;
+    if (rang && !abgewogen) // Begründung einer früheren Wahl
+        t.runden[static_cast<std::size_t>(ri)].schnittBegruendung.clear();
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
     if (ri + 1 < static_cast<int>(t.runden.size()) && !phaseVomAblaufGesetzt(t, ri, regeln))

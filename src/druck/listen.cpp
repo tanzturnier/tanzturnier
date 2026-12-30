@@ -207,12 +207,15 @@ QStringList trickvermerkZeilen(const Turnier &t)
     return l;
 }
 
-QString vereinUndLtv(const Starter *s)
+QString landTitel(const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF ? tx("Nation") : tx("LTV"); }
+QString land(const Turnier &t, const Starter *s) { return !s ? QString() : q(verbandDesTurniers(t) == Verband::WDSF ? s->verein.nation : s->verein.ltv); }
+
+QString vereinUndLtv(const Turnier &t, const Starter *s)
 {
     if (!s)
         return {};
     QStringList l;
-    for (const std::string &x : {s->verein.name, s->verein.ltv})
+    for (const std::string &x : {s->verein.name, land(t, s).toStdString()})
         if (!x.empty())
             l << q(x);
     return l.join(QStringLiteral(", "));
@@ -711,6 +714,14 @@ void setzeFormationszettel(WrZettel &z, const Turnier &t, const Wrgruppe &g)
     z.turnierart = bezeichnung(q(t.turnierart));
 }
 
+// Leere Zettel: ohne Paare, die vor der Runde ausgefallen oder gesperrt sind; bliebe keins übrig, alle.
+void nurAntretende(std::vector<int> &nummern, const Runde &r)
+{
+    const std::vector<int> da = antretendePaare(r);
+    if (!da.empty())
+        std::erase_if(nummern, [&](int nr) { return std::find(da.begin(), da.end(), nr) == da.end(); });
+}
+
 // `ausgefuellt`: mit den erfassten Wertungen statt als Formular.
 Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuellt = false)
 {
@@ -734,6 +745,10 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     // Kreuzzettel für Auswahlrunden, Platzzettel für die Platzierungsrunde (nach der
     // Phase; AJS hat eigene Zettel, Liste::AjsZettel).
     const bool kreuzrunde = istAuswahlrunde(*r);
+    if (!ausgefuellt && istAjsRunde(*r)) {
+        d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS.");
+        return d;
+    }
     if (ausgefuellt) {
         if (istAjsRunde(*r))
             d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
@@ -771,6 +786,8 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
     if (nummern.empty())
         nummern = sortiert(r->startnummern);
+    if (!ausgefuellt)
+        nurAntretende(nummern, *r);
     QStringList namen;
     const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
     const int n = static_cast<int>(nummern.size());
@@ -1139,6 +1156,7 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
     if (nummern.empty())
         nummern = sortiert(r->startnummern);
+    nurAntretende(nummern, *r);
     d.querformat = true;
     for (int id : effektiveWertungsrichter(t, *r)) {
         const int g = ajsGruppeVon(aj, id);
@@ -1148,11 +1166,7 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         if (ajsMitSkating(aj.regeln)) {
             Wertungsrichter wer = w ? *w : Wertungsrichter{};
             wer.id = id;
-            std::vector<int> dabei = nummern; // wer vor der Runde zurückgezogen hat, wird nicht gewertet
-            std::erase_if(dabei, [&](int nr) {
-                return std::any_of(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr && x.abTanz == 0; });
-            });
-            ajsZettelMitSkating(d, v, t, *r, wer, dabei);
+            ajsZettelMitSkating(d, v, t, *r, wer, nummern);
             continue;
         }
         Abschnitt ab;
@@ -1538,7 +1552,7 @@ QString wrTlBsZeile(const Veranstaltung &v, const Turnier &t)
 // Angaben zur Runde im Kasten der Auslosung: Paare und Kreuzvorgabe.
 QList<QPair<QString, QString>> auslosungsAngaben(const Turnier &t, const Runde &r, const Regelwerk &regeln)
 {
-    QList<QPair<QString, QString>> l{{tx("Paare"), QString::number(r.startnummern.size())}};
+    QList<QPair<QString, QString>> l{{tx("Paare"), QString::number(antretendePaare(r).size())}};
     if (r.zuQualifizieren > 0)
         l << QPair<QString, QString>{tx("Kreuzvorgabe"), tx("%1 Kreuze").arg(r.zuQualifizieren)};
     if (const std::string m = musikangabe(t, r, regeln); !m.empty())
@@ -1618,7 +1632,7 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
     }
     if (!d.abschnitte.isEmpty())
         d.abschnitte.last().hinweise
-            << tx("%1 Paare · Auslosung: %2.").arg(r->startnummern.size()).arg(herkunftText(r->auslosung));
+            << tx("%1 Paare · Auslosung: %2.").arg(antretendePaare(*r).size()).arg(herkunftText(r->auslosung));
     return d;
 }
 
@@ -1661,7 +1675,8 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
     for (int nr : sortiert(r->startnummern)) {
         const Starter *st = starterMitNummer(v, t, nr);
         Zeile z;
-        z.zellen << QString::number(nr) << (st ? paar(*st) : QString()) << (st ? q(st->verein.name) : QString());
+        z.zellen << QString::number(nr) << (st ? paar(*st) : QString())
+                 << (verbandDesTurniers(t) == Verband::WDSF ? vereinUndLtv(t, st) : st ? q(st->verein.name) : QString());
         for (const auto &tanz : *los) {
             QString g;
             for (std::size_t gi = 0; gi < tanz.size(); ++gi)
@@ -1774,12 +1789,12 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
         const Starter *st = starterMitNummer(v, t, nr);
         if (const std::string wo = schrittverwarnungVorhanden(v, t, nr); !wo.empty())
             verwarnt << tx("Nr. %1 (%2): %3").arg(nr).arg(kernsatz(QString::fromStdString(wo)), tx("Verwarnung wegen Schrittbegrenzung"));
-        s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinUndLtv(st),
+        s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinUndLtv(t, st),
                           QString::number(kreuzeVon(t, *r, nr))}});
     }
     s.hinweise << (das ? tx("%1 von %2 Paaren erreichen das %3.") : tx("%1 von %2 Paaren erreichen die %3."))
                       .arg(weiter.size())
-                      .arg(r->startnummern.size())
+                      .arg(gestartetePaare(t, *r))
                       .arg(das ? gebeugt.mid(4) : ziel);
     const auto nummern = [](const std::vector<int> &l) {
         QStringList n;
@@ -1820,7 +1835,7 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
     for (const auto &p : aus) {
         const Starter *st = starterMitNummer(v, t, p.startnummer);
         s.zeilen.append({{platzBereich(p.platzVon, p.platzBis), QString::number(p.startnummer),
-                          st ? paar(*st) : QString(), vereinUndLtv(st),
+                          st ? paar(*st) : QString(), vereinUndLtv(t, st),
                           p.ohneKreuze                     ? QStringLiteral("–")
                           : istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? dezimal(ajsPunkteText(p.kreuze)) // AJS: Punkte
                                                            : QString::number(p.kreuze),
@@ -2065,7 +2080,7 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
     da.spalten = {{tx("Nr."), 0.7, true},
                   {tx("Paar"), 5},
                   {tx("Verein"), 4},
-                  {tx("LTV"), 0.9}};
+                  {landTitel(t), 0.9}};
     Abschnitt fehlt;
     fehlt.ueberschrift = tx("Nicht startend");
     fehlt.spalten = {{tx("Nr."), 0.7, true},
@@ -2077,7 +2092,7 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
         const QString p = s ? paar(*s) : QString();
         const QString verein = s ? q(s->verein.name) : QString();
         if (startet(*m)) {
-            da.zeilen.append({{QString::number(m->startnummer), p, verein, s ? q(s->verein.ltv) : QString()}});
+            da.zeilen.append({{QString::number(m->startnummer), p, verein, land(t, s)}});
             continue;
         }
         QString vermerk = m->status == Meldestatus::Abgemeldet                  ? tx("abgemeldet")
@@ -2314,7 +2329,7 @@ Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprac
     a.spalten = {{tx("Nr."), 0.7, true},
                  {tx("Paar"), 5},
                  {tx("Club"), 4},
-                 {tx("LTV"), 0.9}};
+                 {landTitel(t), 0.9}};
     int entschuldigt = 0;
     int abgemeldet = 0;
     for (const Meldung *m : meldungen) {
@@ -2331,8 +2346,7 @@ Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprac
             p += QStringLiteral(" (") + so + u')'; // F I 6.6, C 16.3.4
         if (m->gesetztFuerRunde == 2 || m->gesetztFuerRunde == 3) // Sternchen (F I 4.2.4, 4.4.4; Glossar)
             p += m->gesetztFuerRunde == 2 ? QStringLiteral(" *") : QStringLiteral(" **");
-        a.zeilen.append({{QString::number(m->startnummer), p, s ? q(s->verein.name) : QString(),
-                          s ? q(s->verein.ltv) : QString()}});
+        a.zeilen.append({{QString::number(m->startnummer), p, s ? q(s->verein.name) : QString(), land(t, s)}});
     }
     QStringList davon;
     if (entschuldigt)
@@ -2511,7 +2525,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
         }
         Zeile z;
         z.zellen << platzFeld << QString::number(nummer) << paarMitVermerk(nummer, s)
-                 << vereinUndLtv(s);
+                 << vereinUndLtv(t, s);
         wertungsZellen(z, *e.runde, e, i, regelZelle);
         z.zellen << geschlagenText(stand, nummer);
         a.zeilen << z;
@@ -2562,7 +2576,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
             weitereD |= st != stand.end() && st->second.disqualifiziert;
             Zeile z;
             z.zellen << platzAusGesamt(gBeschluss, nummer, k.ergebnis.plaetze, i)
-                     << QString::number(nummer) << paarMitVermerk(nummer, s) << vereinUndLtv(s);
+                     << QString::number(nummer) << paarMitVermerk(nummer, s) << vereinUndLtv(t, s);
             wertungsZellen(z, weitere, k, i, regelText(k.ergebnis.plaetze[i]));
             z.zellen << geschlagenText(stand, nummer);
             b.zeilen << z;
@@ -2593,7 +2607,7 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
             const bool dq = p.platzVon > 0 && st != stand.end() && st->second.disqualifiziert; // ohne Platz steht dort „disq.“
             ausD |= dq;
             aus.zeilen.append({{platzBereich(p.platzVon, p.platzBis) + (dq ? u' ' + txk("Platzzelle", "D") : QString()), QString::number(p.startnummer),
-                                paarMitVermerk(p.startnummer, s), vereinUndLtv(s),
+                                paarMitVermerk(p.startnummer, s), vereinUndLtv(t, s),
                                 rundeText(t, ri, regelnDesTurniers(v, t)), geschlagenText(stand, p.startnummer)}});
         }
     if (!aus.zeilen.isEmpty()) {
@@ -2696,6 +2710,53 @@ QString rundenTitel(const Veranstaltung &v, const Druckauftrag &a)
 }
 } // namespace
 
+QString sperrwarnung(const Veranstaltung &v, const Druckauftrag &a)
+{
+    switch (a.liste) { // bleiben bei Wertungsgericht, Turnierleitung und Verband oder nennen keine Paare
+    case Liste::Wertungsrichterzettel:
+    case Liste::AusgefuellteZettel:
+    case Liste::AjsZettel:
+    case Liste::StichrundenZettel:
+    case Liste::Turnierbericht:
+    case Liste::WdsfTurnierbericht:
+    case Liste::WdsfPruefsummen:
+    case Liste::DigiAbgleich:
+    case Liste::OffizielleDesTurniers:
+    case Liste::StartgeldAbrechnung:
+    case Liste::CheckinCodes:
+    case Liste::Wertungsrichterliste:
+    case Liste::WertungsrichterPanels:
+    case Liste::Offizielle:
+    case Liste::WertungsrichterEinsatzplan:
+    case Liste::EinsatzplanTurnierleitung:
+    case Liste::Programm:
+    case Liste::Zeitplan:
+    case Liste::BlankoEndrundentabelle:
+    case Liste::Medaillenspiegel: return {};
+    default: break;
+    }
+    const bool alle = eintrag(a.liste).ebene == Ebene::Veranstaltung;
+    std::set<int> nummern;
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        const Turnier &t = v.turniere[i];
+        if (!alle && static_cast<int>(i) != a.turnierIndex)
+            continue;
+        const Runde *r = eintrag(a.liste).ebene == Ebene::Runde && a.rundenIndex >= 0 && a.rundenIndex < static_cast<int>(t.runden.size())
+                             ? &t.runden[static_cast<std::size_t>(a.rundenIndex)] : nullptr;
+        for (const Meldung &m : t.meldungen) {
+            const Starter *s = findeStarter(v, m.starterId);
+            if (s && s->gesperrt && (!r || std::find(r->startnummern.begin(), r->startnummern.end(), m.startnummer) != r->startnummern.end()))
+                nummern.insert(m.startnummer);
+        }
+    }
+    if (nummern.empty())
+        return {};
+    QStringList l;
+    for (int nr : nummern)
+        l << QString::number(nr);
+    return mitBezeichnung(QSATZ("Diese Liste nennt gesperrte Paare (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.").arg(l.join(QStringLiteral(", "))));
+}
+
 Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)
 {
     const Sprachrahmen sprachrahmen(a.sprache);
@@ -2706,6 +2767,8 @@ Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)
     d.sprache = a.liste == Liste::WdsfTurnierbericht || a.liste == Liste::WdsfPruefsummen ? DruckSprache::Englisch : a.sprache;
     if (d.fehler.isEmpty() && d.titel.isEmpty())
         d.titel = rundenTitel(v, a);
+    if (d.fehler.isEmpty())
+        d.warnung = sperrwarnung(v, a);
     ergaenzeEqualityLegende(v, a.turnierIndex, a.sprache, d);
     return d;
 }

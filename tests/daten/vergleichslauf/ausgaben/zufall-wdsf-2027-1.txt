@@ -11,7 +11,7 @@
   angabe> Turnierart: Standard
   zusatz WR:A,B,C,D,E,F,G,H,I,J; TL:; BS:
   -- 
-    s Nr. | Paar | Club | LTV
+    s Nr. | Paar | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -35,7 +35,7 @@
   angabe> Discipline: Standard
   zusatz Adj.:A,B,C,D,E,F,G,H,I,J; TD:; Ass.:
   -- 
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -56,7 +56,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Startende Paare
-    s Nr. | Paar | Verein | LTV
+    s Nr. | Paar | Verein | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -77,7 +77,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- Starting couples
-    s No. | Couple | Club | Regional association
+    s No. | Couple | Club | Nation
        100 |  |  | 
        101 |  |  | 
        102 |  |  | 
@@ -206,25 +206,25 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | F WR F | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | G WR G | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | H WR H | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | I WR I | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | J WR J | pos 0 | 6 Kreuze
-    nr 100,101,102,103,104,105,106,107,108,109 taenze LW paare 10 hinweis 
+    nr 101,102,103,104,105,106,107,108,109 taenze LW paare 9 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -277,7 +277,7 @@
        106 |  |  | 9
        107 |  |  | 10
        108 |  |  | 9
-    h 6 von 10 Paaren erreichen die Endrunde.
+    h 6 von 9 Paaren erreichen die Endrunde.
 === runde 0/1 qualifizierte
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 ausgeschiedene
@@ -573,7 +573,7 @@
        J | WR J | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
-       Vorrunde | 10 | 6 | 6 | 
+       Vorrunde | 9 | 6 | 6 | 
        Endrunde | 6 | – | – | 
   -- Ausfälle und Disqualifikationen
     s Runde | Nr. | Paar | Art | ab Tanz | Begründung
@@ -625,7 +625,7 @@
        J | WR J | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
-       First round | 10 | 6 | 6 | 
+       First round | 9 | 6 | 6 | 
        Final | 6 | – | – | 
   -- Withdrawals and disqualifications
     s Round | No. | Couple | Type | from dance | Reason
@@ -747,7 +747,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Vorrunde → Endrunde
-    k 10 Paare, Kreuzvorgabe 6, weiter: 6 Paare
+    k 9 Paare, Kreuzvorgabe 6, weiter: 6 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  105 |  |  | 10 | weiter
     *  107 |  |  | 10 | weiter
@@ -768,7 +768,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- First round → Final
-    k 10 couples, marks required 6, qualified: 6 couples
+    k 9 couples, marks required 6, qualified: 6 couples
     s No. | Couple | Club | Marks | Result
     *  105 |  |  | 10 | qualified
     *  107 |  |  | 10 | qualified

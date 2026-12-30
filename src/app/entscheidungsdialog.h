@@ -11,6 +11,7 @@
 #pragma once
 
 #include "kern/ablauf.h"
+#include "kern/formation.h"
 
 #include <QString>
 
@@ -33,6 +34,13 @@ std::optional<Entscheidungsantwort> frageEntscheidung(QWidget *eltern, const Abl
 // Für Selbsttest und Tests: statt des Dialogs (leer = Dialog).
 using Entscheidungsersatz = std::function<std::optional<Entscheidungsantwort>(const Ablaufentscheidung &)>;
 void setzeEntscheidungsersatz(Entscheidungsersatz ersatz);
+
+// Hälfte und Höchstzahl schließen sich aus: Die Chairperson wählt die Zahl, mit Begründung und Namen (beides Pflicht).
+struct Abwaegungsantwort {
+    int paare = 0;
+    std::string begruendung; // samt „(entschieden von …)“, so steht sie im Turnierbericht
+};
+std::optional<Abwaegungsantwort> frageAbwaegung(QWidget *eltern, const Punkteschnittabwaegung &x, const QString &text, const QString &name);
 
 // Legt die nächste Runde nach Runde `ri` an und fragt vorher, falls der Ablauf
 // eine Entscheidung verlangt. Ohne Entscheidung: legeNaechsteRundeAn bzw. nach

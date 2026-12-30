@@ -11,6 +11,7 @@
 #include "entscheidungsdialog.h"
 #include "starterbezeichnung.h"
 
+#include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
@@ -97,10 +98,12 @@ int kreuzeVon(const Runde &r, size_t tanz, size_t wr)
 
 } // namespace
 
-bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
+bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler)
 {
-    const int paare = static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
+    Turnier ohne = t; // zum Zählen: Gesperrte tanzen nicht mit
+    lasseGesperrteAus(v, ohne, nurAnwesende, regeln);
+    const int paare = static_cast<int>(nummernErsteRunde(ohne, nurAnwesende).size());
     int kreuze = 0;
     if (brauchtManuelleKreuzvorgabe(regeln, t, paare)) {
         QDialog dialog(eltern);
@@ -136,11 +139,11 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
 
     // JMC bis sieben Starter: Vorrunde oder gleich die Endrunde (TSO I 17.9).
     std::optional<Entscheidungsantwort> antwort;
-    const Ablaufentscheidung e = entscheidungErsteRunde(t, nurAnwesende, regeln);
+    const Ablaufentscheidung e = entscheidungErsteRunde(ohne, nurAnwesende, regeln);
     if (e.noetig && !(antwort = frageEntscheidung(eltern, e, {})))
         return false;
     std::string f;
-    if (!legeErsteRundeAn(t, nurAnwesende, regeln, &f, kreuze, antwort ? antwort->option : std::string())) {
+    if (!legeErsteRundeOhneGesperrteAn(v, t, nurAnwesende, regeln, &f, kreuze, antwort ? antwort->option : std::string())) {
         fehler = kernText(f);
         return false;
     }
@@ -1280,7 +1283,7 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
     // vermerkt (freie Seiten ohne Check-in), alle startenden.
     const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde && nummernErsteRunde(*t, true).size() >= 2;
     QString f;
-    if (!legeErsteRundeMitDialogAn(this, *t, nurAnwesende, regelnDesTurniers(*m_k.v, *t), f)) {
+    if (!legeErsteRundeMitDialogAn(this, *m_k.v, *t, nurAnwesende, regelnDesTurniers(*m_k.v, *t), f)) {
         if (fehler)
             *fehler = f;
         return false;

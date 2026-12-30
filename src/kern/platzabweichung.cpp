@@ -6,6 +6,7 @@
 #include "kern/auswertung.h"
 #include "kern/formation.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -46,7 +47,8 @@ Platzabweichungen platzabweichungen(const Veranstaltung &v, const Turnier &t, co
     for (int ri : e.runden) {
         const Runde &r = t.runden[static_cast<std::size_t>(ri)];
         for (int nr : r.startnummern)
-            merke(nummern, nr);
+            if (!nieGestartet(t, nr))
+                merke(nummern, nr);
         for (int id : effektiveWertungsrichter(t, r))
             merke(ids, id);
     }

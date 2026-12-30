@@ -4,8 +4,11 @@
 #include "kern/auslosung.h"
 #include "kern/checkin.h"
 #include "kern/nachtrag.h"
+#include "kern/paarsperre.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
 #include <QtTest>
@@ -73,7 +76,7 @@ bool hinweis(const Veranstaltung &v, const char *text)
 {
     const auto l = startwarnungen(v, v.turniere[0], Ablaufkontext{});
     return std::any_of(l.begin(), l.end(), [&](const Startwarnung &w) {
-        return w.thema == Startwarnung::Thema::Nachtrag && w.text.find(text) != std::string::npos;
+        return (w.thema == Startwarnung::Thema::Nachtrag || w.thema == Startwarnung::Thema::Sperre) && w.text.find(text) != std::string::npos;
     });
 }
 
@@ -166,6 +169,68 @@ private slots:
         QVERIFY(nachtragHindernis(v, t, {nr}).empty());
         QCOMPARE(trageInErsteRundeNach(v, t, {nr}, kJetzt), std::string());
         QCOMPARE(t.runden[0].auslosung.gruppen[0].back().size(), std::size_t(8));
+        // Der Bericht nennt die Überschreitung und wer die Aufnahme zugelassen hat.
+        const int noch = meldeNach(v);
+        QCOMPARE(trageInErsteRundeNach(v, t, {noch}, kJetzt, "Kim Leitung"), std::string());
+        const auto vermerkt = [&](const char *text) {
+            return std::any_of(t.ablauf.vermerke.begin(), t.ablauf.vermerke.end(), [&](const Vermerk &x) { return x.text.find(text) != std::string::npos; });
+        };
+        QVERIFY(vermerkt("bis zu 9 Paare, vorgesehen sind höchstens 7"));
+        QVERIFY(vermerkt("zugelassen von Kim Leitung"));
+    }
+
+    // Vor dem Anlegen gesperrt: zählt für Rundenart und Kreuze nicht mit (F I 6.5.4.6). Danach gesperrt: Hinweis.
+    void gesperrtVorDerErstenRunde()
+    {
+        const auto mitSperre = [](int paare) {
+            Veranstaltung v = ausgelost(paare, 0);
+            v.starter[2].gesperrt = true;
+            return v;
+        };
+        const auto neu = [](Veranstaltung &v) {
+            Turnier &t = v.turniere[0];
+            t.runden.clear();
+            return legeErsteRundeOhneGesperrteAn(v, t, true, regelnDesTurniers(v, t));
+        };
+        for (const auto &[anwesend, kreuze] : {std::pair{13, 6}, {25, 12}}) {
+            Veranstaltung v = mitSperre(anwesend);
+            Turnier &t = v.turniere[0];
+            const int nr = t.meldungen[2].startnummer;
+            const Rundenart vorher = t.runden[0].art;
+            QVERIFY(t.runden[0].zuQualifizieren > kreuze);
+            QVERIFY(hinweis(v, "Ohne die gesperrten Paare"));
+            QVERIFY(neu(v));
+            QCOMPARE(t.runden[0].art, vorher);
+            QCOMPARE(t.runden[0].startnummern.size(), std::size_t(anwesend - 1));
+            QCOMPARE(t.runden[0].zuQualifizieren, kreuze);
+            QCOMPARE(t.meldungen[2].anwesenheit, Anwesenheit::Anwesend);
+            QVERIFY(!hinweis(v, "Ohne die gesperrten Paare") && fehltInErsterRunde(v, t).empty());
+            // Ein weiteres Paar kommt dazu: Die Vorgabe zählt die Gesperrten auch dann nicht mit.
+            const int spaet = meldeNach(v);
+            QCOMPARE(kreuzvorgabeMitNachtrag(v, t, {spaet}) > kreuze, true);
+            QCOMPARE(nachtragHindernis(v, t, {spaet}), std::string());
+            v.starter[2].gesperrt = false;
+            QCOMPARE(fehltInErsterRunde(v, t), (std::vector<int>{nr, spaet}));
+        }
+        Veranstaltung v = mitSperre(7); // sechs tanzen: gleich Endrunde
+        QCOMPARE(v.turniere[0].runden[0].art, Rundenart::Vorrunde);
+        QVERIFY(hinweis(v, "mit einer anderen Runde"));
+        QVERIFY(neu(v));
+        QVERIFY(istPlatzierungsrunde(v.turniere[0].runden[0]));
+    }
+
+    // Anwesend, aber in keiner Runde: nie gestartet; Freilose steigen erst später ein.
+    void nieAufgenommen()
+    {
+        Veranstaltung v = ausgelost(9, 0);
+        Turnier &t = v.turniere[0];
+        QVERIFY(anwesendOhneRunde(t).empty());
+        const int nr = meldeNach(v);
+        QCOMPARE(anwesendOhneRunde(t), std::vector<int>{nr});
+        bool entschuldigt = false;
+        QVERIFY(fehltTrotzCheckin(t, t.meldungen.back(), &entschuldigt) && entschuldigt);
+        t.meldungen.back().gesetztFuerRunde = 2;
+        QVERIFY(anwesendOhneRunde(t).empty());
     }
 
     void mehrereZugleich()

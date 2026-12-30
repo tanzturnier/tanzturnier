@@ -5,6 +5,7 @@
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 
 #include <algorithm>
@@ -105,7 +106,7 @@ AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const 
     std::vector<int> nummern;
     for (const AjsAuswertung &a : auswertungen)
         for (const AjsPaarergebnis &p : a.paare)
-            if (std::find(nummern.begin(), nummern.end(), p.startnummer) == nummern.end())
+            if (std::find(nummern.begin(), nummern.end(), p.startnummer) == nummern.end() && !nieGestartet(t, p.startnummer))
                 nummern.push_back(p.startnummer);
     std::sort(nummern.begin(), nummern.end(), [&](int x, int y) {
         const Platzbereich &a = plaetze[x], &b = plaetze[y];
