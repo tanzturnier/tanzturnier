@@ -117,7 +117,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsBekannt, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -131,6 +131,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     ajsOffen: (x) => f.ajsOffen(x.runde, x.bogen, f.heats(x.runde, 0)[x.heat]).map((o) => [o.nr, o.k + 1]),
     kreuz: (x) => { const b = f.wechsleKreuz(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
     lift: (x) => { const b = f.wechsleLift(x.runde, x.bogen, 0, x.nr); return [b.werte[0], b.lifts || []]; },
+    ajsBekannt: (x) => f.ajsBekannt(x.runde),
     ajsTeile: (x) => f.ajsTeile(x.runde.ajs),
     ajsUnklar: (x) => f.ajsUnklar(x.runde, x.bogen).map((u) => [u.k + 1, u.wert, u.nummern, u.waehlen]),
     ajsWaehle: (x) => { const b = f.ajsWaehle(x.runde, x.bogen, f.ajsUnklar(x.runde, x.bogen)[0], x.nummern); return [b.werte, b.werte2]; },

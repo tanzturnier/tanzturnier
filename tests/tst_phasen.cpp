@@ -142,7 +142,10 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
                 for (std::size_t k = i; k < j; ++k) {
                     Ergebniszeile z;
                     z.startnummer = r.startnummern[raus[k]];
-                    z.platz = {naechsterPlatz + static_cast<int>(i), naechsterPlatz + static_cast<int>(j) - 1};
+                    // Seit 2026-12-30 neu (C 19.1): Bessere Disqualifizierte halten ihren Platz frei.
+                    const int frei = !endrundeOhneAufruecken || dqMitPlatz ? 0
+                                         : static_cast<int>(std::count_if(dqHier.begin(), dqHier.end(), [&](std::size_t d) { return kreuzeVon(d) > kreuzeVon(raus[k]); }));
+                    z.platz = {naechsterPlatz + frei + static_cast<int>(i), naechsterPlatz + frei + static_cast<int>(j) - 1};
                     z.letzteRunde = ri;
                     z.kreuze = std::max(0, kreuzeVon(raus[k]));
                     g.zeilen.push_back(z);
@@ -151,7 +154,7 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
             }
         }
         naechsterPlatz += static_cast<int>(raus.size());
-        if (r.endrunde && endrundeOhneAufruecken && !dqMitPlatz)
+        if (endrundeOhneAufruecken && !dqMitPlatz)
             naechsterPlatz += static_cast<int>(dqHier.size());
 
         // C 19.1: ans Ende der zuletzt getanzten Runde, ohne Platz, Status D.
@@ -243,24 +246,16 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
             return a.kreuze > b.kreuze;
         return a.startnummer < b.startnummer;
     });
-    // Seit 2026-12-25 neu: Wer später in einer Auswahlrunde disqualifiziert wurde, hat im DTV keinen Platz; dahinter rückt auf.
-    int spaeterOhnePlatz = 0;
-    if (verbandDesTurniers(t) != Verband::WDSF) {
-        int letzteAuswahl = -1;
-        for (std::size_t j = 0; j < t.runden.size(); ++j)
-            if (!istPlatzierungsrundeAlt(t.runden[j]))
-                letzteAuswahl = static_cast<int>(j);
-        for (int nr : disqualifizierteBis(t, letzteAuswahl))
-            spaeterOhnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
-    }
-    const int erster = static_cast<int>(static_cast<std::ptrdiff_t>(spaeter.size()) - std::count_if(spaeter.begin(), spaeter.end(), [&](int n) { return nieGestartet(t, n); })) - spaeterOhnePlatz + 1;
+    // Seit 2026-12-30 neu (C 19.1): Die Plätze Disqualifizierter bleiben frei, hier wie in späteren Runden.
+    const int erster = static_cast<int>(static_cast<std::ptrdiff_t>(spaeter.size()) - std::count_if(spaeter.begin(), spaeter.end(), [&](int n) { return nieGestartet(t, n); })) + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
         while (j < aus.size() && aus[j].kreuze == aus[i].kreuze)
             ++j;
+        const int frei = static_cast<int>(std::count_if(ohnePlatz.begin(), ohnePlatz.end(), [&](const AusgeschiedenesPaar &d) { return d.kreuze > aus[i].kreuze; }));
         for (std::size_t k = i; k < j; ++k) {
-            aus[k].platzVon = erster + static_cast<int>(i);
-            aus[k].platzBis = erster + static_cast<int>(j) - 1;
+            aus[k].platzVon = erster + frei + static_cast<int>(i);
+            aus[k].platzBis = erster + frei + static_cast<int>(j) - 1;
         }
         i = j;
     }

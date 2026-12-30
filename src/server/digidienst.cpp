@@ -2290,7 +2290,7 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                        {"pruefsumme", b ? b->pruefsumme : QString()},
                        {"kurz", b ? kurzePruefsumme(b->pruefsumme) : QString()},
                        {"verworfen", b ? b->verworfen : 0}};
-        if (v.solo || v.skating)
+        if (v.werte > 1) // bei einem Wert je Paar nähme die Prüfung eine zweite Zeile nicht an
             bj["werte2"] = b ? alsJson(b->werte2) : QJsonArray{QJsonValue(QJsonArray())};
         QJsonObject tanz{{"name", name}, {"nameEn", tanzEnglisch(f.taenze[static_cast<std::size_t>(f.tanz)])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}};
         QJsonObject a{{"freigabe", f.id}, {"turnierId", f.turnierId}, {"runde", f.rundenIndex}, {"passt", f.passt}, {"rundeFertig", o["rundeFertig"]},

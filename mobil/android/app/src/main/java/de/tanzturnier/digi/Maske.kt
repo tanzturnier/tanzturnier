@@ -746,7 +746,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
         inhalt.setPadding(rand, s.e(if (quer) 0.25 else 0.5), rand, s.e(0.3))
         aussen.addView(begrenze(inhalt), LinearLayout.LayoutParams(MATCH, WRAP))
-        if (a.solo && (!a.skating || breit >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+        if (a.solo && ((anzahl <= 2 && !a.skating) || breit >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
             aussen.addView(begrenze(LinearLayout(context).apply {
                 setPadding(rand, 0, rand, s.e(if (quer) 0.2 else 0.4))
                 felder.forEachIndexed { i, f -> addView(saeule(r, a, true) { f }, LinearLayout.LayoutParams(0, MATCH, 1f).apply { if (i > 0) leftMargin = s.e(0.6) }) }
@@ -778,7 +778,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                         immer += {
                             val v = ajsWert(r, f)
                             val an = w.feld == f
-                            if (a.skating && anzahl > 1) k.beschrifte(ajsText(r, f), komponente(a, i)) else k.beschrifte(ajsText(r, f))
+                            if (anzahl > 1) k.beschrifte(ajsText(r, f), komponente(a, i)) else k.beschrifte(ajsText(r, f))
                             k.contentDescription = "${t("nr", nr)}, ${komponente(a, i)}: ${ajsText(r, f)}"
                             k.faerbe(if (an) s.marke else s.papier, s.linie, if (an) s.aufMarke else if (v < 0) s.leise else s.akzent, an)
                             if (an && !war) k.post { rolle?.zeige(kachel) } // das gewählte Feld darf nicht verdeckt sein

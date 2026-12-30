@@ -925,6 +925,8 @@ void DigiSeite::druckeBoegen(bool alleRunden)
     zeigeVorschau(blaetter, eltern);
 }
 
+bool browserwertungErlaubt() { return QSettings().value(QStringLiteral("digi/browserwertung"), false).toBool(); }
+
 void DigiSeite::zeigeBrowserweg()
 {
     const bool an = m_k.server->browserwertung();
@@ -935,9 +937,10 @@ void DigiSeite::zeigeBrowserweg()
     const bool nichts = !an && m_k.server->port() && !m_k.server->appPort();
     m_info->setText(nichts ? tr("Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet. Digital werten geht so nicht.")
                     : an   ? tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
-                                "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.")
+                                "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden. Achtung: Im Browser kann jeder im selben WLAN "
+                                "PINs und Wertungen mitlesen.")
                            : tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
-                                "freigegeben sind."));
+                                "freigegeben sind. Für Geräte ohne die App müssen Sie das Werten im Browser erst erlauben."));
     setzeTextrolle(m_info, nichts ? Farbrolle::Fehler : Farbrolle::Keine);
 }
 

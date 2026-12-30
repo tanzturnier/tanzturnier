@@ -47,6 +47,8 @@ struct Tanz: Equatable {
 
 struct AjsVorgabe {
     struct Komponente { let kuerzel: String; let name: String }
+    /// Noten einzeln, gleiche erlaubt: AJS 3.0 und die Notensumme im Team Match der WDSF (G.2).
+    static let einfache: Set<String> = ["ajs-3", "notensumme@1"]
     let verfahren: String
     let min: Int
     let max: Int
@@ -57,7 +59,7 @@ struct AjsVorgabe {
     let skating: Bool
     let finale: Bool
     let verlangt: Int
-    /// Werte je Paar: AJS 3.0 im Solotanz zwei, sonst einer; AJS 24 einer bis vier.
+    /// Werte je Paar, wie der Turnierrechner sie nennt: Team Match einer, AJS 24 einer bis vier, Vorträge bis fünf; ohne Angabe im Solotanz zwei.
     let spalten: Int
     /// Je Wert die Komponenten, die er umfasst.
     let komponenten: [[Komponente]]
@@ -65,7 +67,8 @@ struct AjsVorgabe {
         verfahren = wort(n["verfahren"]); min = zahl(n["min"]) ?? 0; max = zahl(n["max"]) ?? 0; schritt = zahl(n["schritt"]) ?? 0
         solo = wahr(n["solo"]); nurPraesentation = wahr(n["nurPraesentation"])
         skating = wahr(n["skating"]); finale = wahr(n["finale"]); verlangt = zahl(n["verlangt"]) ?? 0
-        spalten = wahr(n["skating"]) ? Swift.max(1, zahl(n["werte"]) ?? 1) : wahr(n["solo"]) ? 2 : 1
+        let werte = zahl(n["werte"]) ?? 0
+        spalten = werte > 0 ? werte : wahr(n["solo"]) && !wahr(n["skating"]) ? 2 : 1
         let k = liste(n["komponentenNamen"]).map { w in liste(w).compactMap { karte($0) }.map { Komponente(kuerzel: wort($0["kuerzel"]), name: wort($0["name"])) } }
         komponenten = k.isEmpty ? liste(n["komponenten"]).map { [Komponente(kuerzel: wort($0), name: "")] } : k
     }
@@ -118,7 +121,7 @@ final class Runde {
     /// false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht.
     var bekannt: Bool {
         guard !startnummern.isEmpty, !taenze.isEmpty else { return false }
-        if istAjs, let ajs { return (ajs.verfahren == "ajs-3" || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.count == 1 }
+        if istAjs, let ajs { return (AjsVorgabe.einfache.contains(ajs.verfahren) || (ajs.verfahren == "ajs-skating@1" && ajs.skating)) && ajs.max > ajs.min && taenze.count == 1 }
         return istKreuze || istPlaetze
     }
 
@@ -239,7 +242,7 @@ final class Bogen {
         func nimm() {
             let passt = neu.passtZu(r)
             werte = passt ? neu.werte : leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
-            werte2 = passt && !neu.werte2.isEmpty ? neu.werte2 : leer.werte2
+            werte2 = passt && !leer.werte2.isEmpty ? neu.werte2 : leer.werte2 // bei einem Wert je Paar bleibt sie leer, auch wenn der Rechner eine schickt
             lifts = passt ? neu.lifts : []
             revision = sRevision
             gesendet = sRevision

@@ -1078,7 +1078,16 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
         }
         return false;
     }
-    return !feldPasst(t.runden[static_cast<size_t>(ri) + 1], folgefeld(t, ri, anzahl, regeln));
+    // Seit einer Korrektur geht der Schnitt durch einen Gleichstand (F I 6.5.4.3): So darf niemand weiterkommen, auch
+    // wenn die ersten `anzahl` nach Startnummer zufällig die angelegte Runde ergeben.
+    const Runde &r = t.runden[static_cast<size_t>(ri)], &folge = t.runden[static_cast<size_t>(ri) + 1];
+    const std::vector<int> feld = folgefeld(t, ri, anzahl, regeln);
+    if (!r.begegnungen && istKreuzrunde(r) && anzahl > 0 && (folge.feldBehalten.empty() || folge.feldBehalten != feld)) {
+        const std::vector<int> grenzen = kreuzgrenzen(t, r);
+        if (!grenzen.empty() && anzahl < grenzen.back() && std::find(grenzen.begin(), grenzen.end(), anzahl) == grenzen.end())
+            return true;
+    }
+    return !feldPasst(folge, feld);
 }
 
 bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
@@ -1917,8 +1926,11 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return wartet(satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von));
         else
             for (const Stichrunde &s : t.stichrunden) {
-                if (s.zweck == Stichrundenzweck::Meisterschaft)
+                if (s.zweck == Stichrundenzweck::Meisterschaft) { // F I 6.5.6: Wer berechtigt ist, muss zum Ergebnis passen
+                    if (stichrundeUeberholt(t, s))
+                        return wartet(stichrundeUnvollstaendig(t, s, regelnDesTurniers(v, t)));
                     continue;
+                }
                 if (stichrundeUeberholt(t, s)) {
                     if (s.zweck == Stichrundenzweck::Relegation)
                         return wartet(stichrundeUnvollstaendig(t, s, regelnDesTurniers(v, t)));

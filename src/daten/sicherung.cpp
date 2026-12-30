@@ -180,6 +180,7 @@ QString anlassKennung(Sicherungsanlass a)
     case Sicherungsanlass::VorFassungswechsel: return QStringLiteral("vor-fassungswechsel");
     case Sicherungsanlass::VorRundenErsetzen: return QStringLiteral("vor-runden-ersetzen");
     case Sicherungsanlass::VorHerausnehmen: return QStringLiteral("vor-herausnehmen");
+    case Sicherungsanlass::VorUeberschreiben: return QStringLiteral("vor-ueberschreiben");
     case Sicherungsanlass::Unbekannt: break;
     }
     return QStringLiteral("unbekannt");
@@ -191,7 +192,7 @@ Sicherungsanlass anlassAusKennung(const QString &k)
                    Sicherungsanlass::Wertungszettel, Sicherungsanlass::Rundenende, Sicherungsanlass::Turnierabschluss,
                    Sicherungsanlass::VorImport, Sicherungsanlass::VorWiederherstellen,
                    Sicherungsanlass::VorFassungswechsel, Sicherungsanlass::VorRundenErsetzen,
-                   Sicherungsanlass::VorHerausnehmen})
+                   Sicherungsanlass::VorHerausnehmen, Sicherungsanlass::VorUeberschreiben})
         if (anlassKennung(a) == k)
             return a;
     return Sicherungsanlass::Unbekannt;
@@ -211,6 +212,7 @@ QString anlassText(Sicherungsanlass a)
     case Sicherungsanlass::VorFassungswechsel: return QSATZ("vor Fassungswechsel");
     case Sicherungsanlass::VorRundenErsetzen: return QSATZ("vor Ersetzen der Runden");
     case Sicherungsanlass::VorHerausnehmen: return QSATZ("vor Herausnehmen eines Paares");
+    case Sicherungsanlass::VorUeberschreiben: return QSATZ("vor Überschreiben");
     case Sicherungsanlass::Unbekannt: break;
     }
     return QStringLiteral("unbekannt");
@@ -220,7 +222,8 @@ bool anlassImmerBehalten(Sicherungsanlass a)
 {
     return a == Sicherungsanlass::Rundenende || a == Sicherungsanlass::Turnierabschluss
            || a == Sicherungsanlass::VorWiederherstellen || a == Sicherungsanlass::VorFassungswechsel
-           || a == Sicherungsanlass::VorRundenErsetzen || a == Sicherungsanlass::VorHerausnehmen;
+           || a == Sicherungsanlass::VorRundenErsetzen || a == Sicherungsanlass::VorHerausnehmen
+           || a == Sicherungsanlass::VorUeberschreiben;
 }
 
 Sicherungseinstellungen Sicherungseinstellungen::laden()

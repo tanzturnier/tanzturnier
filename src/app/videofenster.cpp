@@ -25,6 +25,7 @@
 #include "kern/auswertung.h"
 #include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -119,12 +120,14 @@ QString monitorrahmen(bool rot)
 // Alles, was Ergebnis, Wertung und Siegerehrung an Entscheidungen zeigen, als
 // Text zum Vergleichen; leer, solange das Ergebnis nicht steht. Namen gehören
 // nicht dazu: Eine Schreibkorrektur braucht keine neue Freigabe.
-QString ergebnisstand(const Turnier &t)
+QString ergebnisstand(const Veranstaltung &v, const Turnier &eigenes)
 {
-    if (!videoErgebnisSteht(t))
+    if (!videoErgebnisSteht(v, eigenes))
         return QString();
+    const Turnierendstand stand = endstandDesTurniers(v, eigenes);
+    const Turnier &t = *stand.getanzt; // gemeinsam getanzt: Runden und Meldungen des führenden
     QStringList aus;
-    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t).zeilen) {
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
         int starter = 0;
         for (const Meldung &m : t.meldungen)
             if (m.startnummer == z.startnummer)
@@ -1671,19 +1674,20 @@ void VideoSteuerung::fuelleAbhaengige()
                                                                          : QVariant();
     int platzVorgabe = 0;
     m_platz->clear();
-    if (t && videoErgebnisSteht(*t)) {
+    if (t && videoErgebnisSteht(m_v, *t)) {
         const OeffentlicheFassung fassung(m_v); // der Index muss zu baueVideoszene passen
-        const Gesamtergebnis g = gesamtergebnisImTurnier(fassung.turnier(*t));
+        const Turnierendstand stand = endstandDesTurniers(fassung.v(), fassung.turnier(*t));
+        const Gesamtergebnis &g = stand.ergebnis;
         bool gefunden = false;
         for (std::size_t i = g.zeilen.size(); i-- > 0;) {
             const Ergebniszeile &z = g.zeilen[i];
             if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
                 continue;
-            if (!gefunden && gehoertZurEndrunde(*t, z.letzteRunde)) {
+            if (!gefunden && gehoertZurSiegerehrung(stand, z)) {
                 platzVorgabe = m_platz->count();
                 gefunden = true;
             }
-            m_platz->addItem(tr("%1 – %2").arg(q(platzText(z.platz)), videoStarterName(m_v, *t, z.startnummer)),
+            m_platz->addItem(tr("%1 – %2").arg(q(platzText(z.platz)), videoStarterName(fassung.v(), *stand.getanzt, z.startnummer)),
                              static_cast<int>(i));
         }
     }
@@ -1892,7 +1896,7 @@ void VideoSteuerung::zeichneNeu()
     m_vorschau->zeige(vorschauszene(), vorschaugestaltung());
     {
         const Turnier *t = turnier();
-        const bool steht = t && videoErgebnisSteht(*t);
+        const bool steht = t && videoErgebnisSteht(m_v, *t);
         const QSignalBlocker sperre(m_freigabe);
         m_freigabe->setEnabled(steht);
         m_freigabe->setCurrentIndex(m_freigabe->findData(static_cast<int>(freigabe())));
@@ -2067,7 +2071,7 @@ VideoSteuerung::Freigabe VideoSteuerung::freigabe() const
 {
     const Turnier *t = turnier();
     const auto it = m_freigegeben.constFind(freigabeSchluessel(m_wahl.turnier));
-    return t && it != m_freigegeben.constEnd() && it->stand == ergebnisstand(*t) ? it->stufe : Freigabe::Gesperrt;
+    return t && it != m_freigegeben.constEnd() && it->stand == ergebnisstand(m_v, *t) ? it->stufe : Freigabe::Gesperrt;
 }
 
 bool VideoSteuerung::freigegeben(Videobild bild) const
@@ -2132,7 +2136,7 @@ bool VideoSteuerung::platzFrei(const Videowahl &w) const
         if (const QString stand = listenstand(Videobild::Wertung, w); !stand.isEmpty() && m_teilFrei.value(k) == stand)
             return true;
     const auto it = m_freigegeben.constFind(k);
-    return it != m_freigegeben.constEnd() && it->stufe != Freigabe::Gesperrt && it->stand == ergebnisstand(t);
+    return it != m_freigegeben.constEnd() && it->stufe != Freigabe::Gesperrt && it->stand == ergebnisstand(m_v, t);
 }
 
 QString VideoSteuerung::listenstand(Videobild bild, Videowahl w) const
@@ -2159,7 +2163,7 @@ void VideoSteuerung::pruefeFreigaben()
         const auto it = m_freigegeben.constFind(k);
         if (it == m_freigegeben.constEnd())
             continue;
-        if (it->stand == ergebnisstand(t))
+        if (it->stand == ergebnisstand(m_v, t))
             gueltig.insert(k, it.value());
         else
             m_erloschen.insert(k, tr("Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.")
@@ -2229,8 +2233,8 @@ void VideoSteuerung::setzeFreigabe(Freigabe f)
     const Turnier *t = turnier();
     const int k = freigabeSchluessel(m_wahl.turnier);
     m_freigabehinweis.clear();
-    if (f != Freigabe::Gesperrt && t && videoErgebnisSteht(*t)) {
-        m_freigegeben.insert(k, {ergebnisstand(*t), f});
+    if (f != Freigabe::Gesperrt && t && videoErgebnisSteht(m_v, *t)) {
+        m_freigegeben.insert(k, {ergebnisstand(m_v, *t), f});
         m_erloschen.remove(k);
     } else {
         m_freigegeben.remove(k);
@@ -3120,7 +3124,7 @@ QString VideoSteuerung::freigabestand(Videobild bild) const
 {
     return nurDieserTanz(bild) ? tanzstand()
         : nurNachrangig(bild) ? listenstand(Videobild::Wertung)
-        : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(*turnier());
+        : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(m_v, *turnier());
 }
 
 bool VideoSteuerung::gibFreiUndSende(const QString &marke)

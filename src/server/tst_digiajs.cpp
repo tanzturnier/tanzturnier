@@ -471,7 +471,18 @@ private slots:
         QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
         const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
         QCOMPARE(d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({125, 100}))}}, {"revision", 1}}).inhalt["fehler"].toString(), QStringLiteral("werte_ungueltig"));
-        const auto h = d.sendeAb(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({150, 150}))}}, {"revision", 1}});
+        // Entwurf mit einer Note; die Maske schickt beim nächsten Tippen zurück, was sie vom Server hat.
+        const auto entwurf = d.speichereEntwurf(s, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({100, -1}))}}, {"revision", 1}});
+        QVERIFY2(entwurf.status == 200, qPrintable(entwurf.inhalt["text"].toString()));
+        const QJsonObject bogen = d.auftrag(s, -1, -1).inhalt["runden"].toArray().at(0).toObject()["bogen"].toObject();
+        QCOMPARE(bogen["werte"].toArray(), (QJsonArray{QJsonValue(zeile({100, -1}))}));
+        QJsonObject weiter{{"werte", QJsonArray{QJsonValue(zeile({150, 150}))}}, {"revision", 2}};
+        if (bogen.contains("werte2"))
+            weiter["werte2"] = bogen["werte2"];
+        const auto zweiter = d.speichereEntwurf(s, freigabe, weiter);
+        QVERIFY2(zweiter.status == 200, qPrintable(zweiter.inhalt["text"].toString()));
+        weiter["revision"] = 3;
+        const auto h = d.sendeAb(s, freigabe, weiter);
         QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
         QVERIFY(d.wendeAn(v));
         QCOMPARE(ajsWertung(v.turniere[0].runden[0].ajs, 0, 12, 1)->wert1, 150);

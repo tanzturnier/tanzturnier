@@ -69,6 +69,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
         return g;
     const std::set<int> dq(disqualifiziert.begin(), disqualifiziert.end());
     const int anzahl = static_cast<int>(runden.size());
+    const bool platzBleibtFrei = endrundeOhneAufruecken && !dqMitPlatz && !letzterBleibtLeer;
 
     // 1. Je Runde: wer hier endet (ohne D), wer hier zuletzt getanzt hat und
     //    disqualifiziert ist, und wie viele Plätze die Runde belegt. Das hängt
@@ -97,8 +98,8 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             (dq.count(nr) ? b.dqHier : b.raus).push_back(i);
         }
         b.belegt = static_cast<int>(b.raus.size());
-        if (dqMitPlatz || letzterBleibtLeer || (r.endrunde && endrundeOhneAufruecken))
-            b.belegt += static_cast<int>(b.dqHier.size()); // „bleibt Letzter“; WDSF: letzter Platz der Runde
+        if (dqMitPlatz || letzterBleibtLeer || endrundeOhneAufruecken)
+            b.belegt += static_cast<int>(b.dqHier.size()); // „bleibt Letzter“, C 19.1: Platz bleibt frei; WDSF: letzter Platz der Runde
     }
 
     // 2. Erster Platz je Block. Ohne Vorgabe: nach allen späteren Runden (bisher).
@@ -171,7 +172,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             // Paare ohne Endplatz (Eingabe fehlt) bekommen keinen Platz und stehen hinten.
             std::vector<std::size_t> gueltig, fehlend;
             std::vector<std::size_t> mitDq = raus;
-            if (endrundeOhneAufruecken && !dqMitPlatz) // „bleibt Letzter“: D-Paare zählen bei der Platzvergabe mit
+            if (platzBleibtFrei) // „bleibt Letzter“: D-Paare zählen bei der Platzvergabe mit
                 mitDq.insert(mitDq.end(), dqHier.begin(), dqHier.end());
             for (std::size_t i : mitDq) {
                 const double w = i < r.endplaetze.size() ? r.endplaetze[i] : 0;
@@ -215,23 +216,32 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             const int hinten = r.richtung == Rangrichtung::HoeherBesser ? 0 : hintersterSchluessel(r.richtung); // fehlender Wert: 0 Kreuze
             auto schluesselVon = [&](std::size_t i) { return i < schluessel.size() ? schluessel[i] : hinten; };
             auto feinVon = [&](std::size_t i) { return i < r.feinrang.size() ? r.feinrang[i] : 0; };
-            std::stable_sort(raus.begin(), raus.end(), [&](std::size_t a, std::size_t c) {
-                if (schluesselVon(a) == schluesselVon(c) && feinVon(a) != feinVon(c))
-                    return feinVon(a) < feinVon(c);
+            // C 19.1: Der Platz eines Disqualifizierten bleibt frei, die dahinter behalten ihren. Unter
+            // Gleichstehenden ist es der letzte ihrer Plätze.
+            std::vector<std::size_t> alle = raus;
+            if (platzBleibtFrei)
+                alle.insert(alle.end(), dqHier.begin(), dqHier.end());
+            const auto istDq = [&](std::size_t i) { return dq.count(r.startnummern[i]) > 0; };
+            std::stable_sort(alle.begin(), alle.end(), [&](std::size_t a, std::size_t c) {
                 if (schluesselVon(a) != schluesselVon(c))
                     return schluesselBesser(schluesselVon(a), schluesselVon(c), r.richtung);
+                if (feinVon(a) != feinVon(c))
+                    return feinVon(a) < feinVon(c);
+                if (istDq(a) != istDq(c))
+                    return istDq(c);
                 return r.startnummern[a] < r.startnummern[c];
             });
-            for (std::size_t i = 0; i < raus.size();) {
+            for (std::size_t i = 0; i < alle.size();) {
                 std::size_t j = i;
-                while (j < raus.size() && schluesselVon(raus[j]) == schluesselVon(raus[i]) && feinVon(raus[j]) == feinVon(raus[i]))
+                while (j < alle.size() && schluesselVon(alle[j]) == schluesselVon(alle[i]) && feinVon(alle[j]) == feinVon(alle[i])
+                       && istDq(alle[j]) == istDq(alle[i]))
                     ++j;
-                for (std::size_t k = i; k < j; ++k) {
+                for (std::size_t k = i; k < j && !istDq(alle[i]); ++k) { // Disqualifizierte stehen unten mit Status D
                     Ergebniszeile z;
-                    z.startnummer = r.startnummern[raus[k]];
+                    z.startnummer = r.startnummern[alle[k]];
                     z.platz = {naechsterPlatz + static_cast<int>(i), naechsterPlatz + static_cast<int>(j) - 1};
                     z.letzteRunde = ri;
-                    z.kreuze = r.richtung == Rangrichtung::HoeherBesser ? std::max(0, schluesselVon(raus[k])) : schluesselVon(raus[k]);
+                    z.kreuze = r.richtung == Rangrichtung::HoeherBesser ? std::max(0, schluesselVon(alle[k])) : schluesselVon(alle[k]);
                     z.richtung = r.richtung;
                     g.zeilen.push_back(z);
                 }
@@ -239,7 +249,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             }
         }
         naechsterPlatz += static_cast<int>(raus.size());
-        if (r.endrunde && endrundeOhneAufruecken && !dqMitPlatz)
+        if (platzBleibtFrei)
             naechsterPlatz += static_cast<int>(dqHier.size());
 
         // C 19.1: ans Ende der zuletzt getanzten Runde, ohne Platz, Status D.

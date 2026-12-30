@@ -139,6 +139,39 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
                QStringLiteral("Demo Fläche B: World Open Standard im Halbfinale mit absoluter Wertung, %1 von %2 Werten erfasst")
                    .arg(hf.ajs.wertungen.size()).arg(voll));
     }
+    // Junioren II B / Jugend B Latein, gemeinsam getanzt und fertig: Urkunden und Video nennen je Turnier dessen Plätze.
+    for (int ti = 0; ti < static_cast<int>(v.turniere.size()); ++ti) {
+        const Turnier &t = turnier(ti);
+        const Turnier *fuehrend = t.kombination.gesetzt() ? &t : fuehrendesTurnier(v, t);
+        if (!fuehrend || fuehrend->ablauf.zustand != Ablaufzustand::Abgeschlossen)
+            continue;
+        const auto teile = teilergebnisse(v, *fuehrend);
+        const Teilergebnis *te = teilergebnisVon(teile, t.id);
+        QStringList soll, urkunde, video;
+        if (te)
+            for (const Teilzeile &z : te->zeilen) {
+                if (z.turnier.ohnePlatz())
+                    continue;
+                const QString nr = QString::number(z.startnummer) + u':';
+                soll << nr + QString::fromStdString(platzText(z.turnier));
+                urkunde << nr + urkundenWerte(v, ti, z.startnummer, 0, DruckSprache::Deutsch).value(QStringLiteral("platz"));
+            }
+        Videowahl w;
+        w.turnier = ti;
+        w.bild = Videobild::Ergebnis;
+        for (int seiten = 1; w.seite < seiten; ++w.seite) {
+            const Videoszene sz = baueVideoszene(v, w);
+            seiten = std::max(1, sz.seiten);
+            for (const Videozeile &z : sz.zeilen)
+                if (z.rang != kOhnePlatz)
+                    video << z.nummer + u':' + z.links;
+        }
+        for (QStringList *l : {&soll, &urkunde, &video})
+            l->sort();
+        pruefe(!soll.isEmpty() && urkunde == soll && video == soll,
+               QStringLiteral("Demo: %1 (gemeinsam getanzt) mit eigenen Plätzen auf Urkunden und Video: %2 | %3 | %4")
+                   .arg(videoTurnierName(t), soll.join(u' '), urkunde.join(u' '), video.join(u' ')));
+    }
     {
         const Zeitplanprognose prognose = berechnePrognose(v, v.datumVon, uhr);
         const auto laeuft = std::ranges::count(prognose.zeiten, Prognosezeit::Stand::Laeuft, &Prognosezeit::stand);

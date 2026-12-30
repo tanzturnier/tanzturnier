@@ -5,6 +5,7 @@
 #include "kern/aufstellung.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/testmodus.h"
 #include "kern/verfahren.h"
 
 #include <QHash>
@@ -515,7 +516,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     if (!was.startliste)
         return;
     // Bekannte Starter, auch die aus der ESV: an der Kennung der WDSF, an den MIN, nie am Namen.
-    const bool formation = turnier.wettbewerbsart == "Formation";
+    // Teams tanzen auch außerhalb der Formation: Synchro, Choreographic, Stage, Hip Hop, Disco, Team Match …
+    const bool teamturnier = turnier.wettbewerbsart == "Formation" || starterartDesTurniers(turnier, regelnDesTurniers(v, turnier)) == StarterArt::Team;
     const auto starterAus = [&](const WdsfTeilnehmer &p) {
         const auto person = [](const WdsfAthlet &a) {
             return Person{ss(a.vorname), ss(a.nachname), {}, a.min ? std::to_string(a.min) : std::string()};
@@ -768,9 +770,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         vorher.insert(m.starterId);
     QList<const WdsfTeilnehmer *> spaeter;
     for (const WdsfTeilnehmer &p : d.teilnehmer) {
-        // Teams nur ins Formationsturnier, Paare nur ins Paarturnier.
-        if ((p.art == WdsfTeilnehmerart::Team) != formation)
-            b.hinweise << (formation ? WdsfVeranstaltungslader::tr("%1: „%2“ ist kein Team und wurde nicht übernommen.") : WdsfVeranstaltungslader::tr("%1: Team „%2“ nicht übernommen."))
+        // Teams nur in Wettbewerbe für Teams, Paare und Einzelne nur in die übrigen.
+        if ((p.art == WdsfTeilnehmerart::Team) != teamturnier)
+            b.hinweise << (teamturnier ? WdsfVeranstaltungslader::tr("%1: „%2“ ist kein Team und wurde nicht übernommen.") : WdsfVeranstaltungslader::tr("%1: Team „%2“ nicht übernommen."))
                               .arg(kurz, p.name);
         else if (!uebernimm(p, false))
             spaeter << &p;

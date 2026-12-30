@@ -68,7 +68,9 @@ struct Ankuendigung {
     QString rechnerName;
     bool nimmtAn = true;        // false im Konflikt
     quint64 amtszeit = 0;       // Zähler der Ernennungen je Veranstaltung
-    quint16 port = 0;           // WebSocket-Port des Hauptrechners
+    // WebSocket-Port des Hauptrechners. 0 = Abschied: Er hat die Bereitstellung beendet
+    // (ältere Stände verwerfen das und warten wie bisher, bis er verstummt).
+    quint16 port = 0;
     QString fingerabdruck;      // SHA-256 des TLS-Zertifikats (hex); leer ohne TLS
     quint64 stand = 0;          // letzte vergebene Änderungsnummer
     // HMAC-SHA256 mit dem Kopplungsschlüssel K der Veranstaltung über alle
@@ -82,6 +84,7 @@ struct Ankuendigung {
     QString programm;
 
     QByteArray kodieren() const;
+    bool abschied() const { return port == 0; }
     // Kanonische Form ohne MAC (Grundlage des MAC).
     QByteArray kanonisch() const;
     void signieren(const QByteArray &schluessel) { mac = hmac(schluessel, kanonisch()); }

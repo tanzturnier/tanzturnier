@@ -24,6 +24,7 @@
 #include <QTemporaryDir>
 #include <QSslConfiguration>
 #include <QTcpServer>
+#include <QTcpSocket>
 #include <QTest>
 #include <QWebSocket>
 #include <QWebSocketServer>
@@ -75,6 +76,7 @@ struct Feld {
     netz::Speichernetz netz;
     std::vector<std::unique_ptr<Netzbetrieb>> betriebe;
     quint16 hauptPort = 0; // fester Port für „HR“, 0 = irgendeiner
+    netz::Zeiten zeiten = kurz();
 
     Netzbetrieb *neu(const QString &name, bool mitCode = false, const QString &kennung = {})
     {
@@ -88,7 +90,7 @@ struct Feld {
         auto *k = netz.neuerKanal(b.get());
         b->setzeKanal(k);
         b->setzeDienstAdresse(QHostAddress::LocalHost);
-        b->setzeZeiten(kurz());
+        b->setzeZeiten(zeiten);
         b->setzeNichtErreichbarNachMs(1500);
         b->setzeFluechtig(true);
         b->setzeProtokolldatei(dir.filePath(name + QStringLiteral(".log")));
@@ -98,6 +100,34 @@ struct Feld {
         return betriebe.back().get();
     }
     ~Feld() { betriebe.clear(); }
+};
+
+// Leitung mit Laufzeit: reicht alles weiter, in jeder Richtung um `ms` verzögert.
+class LangsameLeitung : public QTcpServer {
+public:
+    LangsameLeitung(quint16 ziel, int ms)
+    {
+        connect(this, &QTcpServer::newConnection, this, [this, ziel, ms] {
+            while (QTcpSocket *hier = nextPendingConnection()) {
+                auto *dort = new QTcpSocket(this);
+                dort->connectToHost(QHostAddress::LocalHost, ziel);
+                reicheWeiter(hier, dort, ms);
+                reicheWeiter(dort, hier, ms);
+            }
+        });
+        listen(QHostAddress::LocalHost);
+    }
+
+private:
+    void reicheWeiter(QTcpSocket *von, QTcpSocket *nach, int ms)
+    {
+        auto wartet = std::make_shared<QByteArrayList>(); // der Reihe nach, gleich welcher Zeitgeber zuerst feuert
+        connect(von, &QTcpSocket::readyRead, nach, [von, nach, ms, wartet] {
+            wartet->append(von->readAll());
+            QTimer::singleShot(ms, Qt::PreciseTimer, nach, [nach, wartet] { nach->write(wartet->takeFirst()); });
+        });
+        connect(von, &QTcpSocket::disconnected, nach, [nach, ms] { QTimer::singleShot(ms, nach, [nach] { nach->disconnectFromHost(); }); });
+    }
 };
 
 // Programmweiter Proxy, den niemand erreicht; zählt mit, wer nach ihm fragt.
@@ -1016,6 +1046,148 @@ private slots:
         QCOMPARE(e.stand.value(QStringLiteral("titel")).toString(), QStringLiteral("gewertet"));
     }
 
+    static bool allesBestaetigt(Platz &p)
+    {
+        return QTest::qWaitFor([&p] { return p.b->checkinsUnterwegs() == 0; }, 8000);
+    }
+    static Checkinbuchung::Eintrag setze(int turnier, Anwesenheit vorher, Anwesenheit neu)
+    {
+        return {turnier, vorher, neu, false, Sonderstart::Keine};
+    }
+
+    // Bestätigte Check-ins, danach öffnet der Hauptrechner einen älteren Stand: Prüfliste und Meldung, dort lassen sie
+    // sich nachtragen. Was der ältere Stand schon enthält, gehört nicht dazu.
+    void bestaetigteCheckinsUndAeltereFassung_data()
+    {
+        QTest::addColumn<bool>("neustart");
+        QTest::newRow("Neustart mit Sicherung") << true;
+        QTest::newRow("Stand am laufenden Hauptrechner ersetzt") << false;
+    }
+    void bestaetigteCheckinsUndAeltereFassung()
+    {
+        QFETCH(bool, neustart);
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        Veranstaltung v = probe2b("kennung-ci1", 2, 9);
+        v.checkin.nachmeldung = Nachmeldemodus::NurEintragen;
+        v.wertungsrichter.emplace_back();
+        v.wertungsrichter.back().id = 77;
+        v.wertungsrichter.back().kennung = "A";
+        std::erase_if(v.turniere[1].meldungen, [](const Meldung &m) { return m.starterId == 9; });
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QVERIFY(stelle(a1, checkin("ci-1", 1, {da(1)})));
+        QVERIFY(stelle(a1, checkin("ci-2", 2, {da(1)})));
+        QVERIFY(stelle(a2, checkin("ci-3", 3, {da(1)})));
+        QVERIFY(allesBestaetigt(a1) && allesBestaetigt(a2));
+        const Veranstaltung sicherung = hr.v;
+        QCOMPARE(sicherung.netz.checkins.size(), std::size_t(2));
+
+        for (int s = 4; s <= 8; ++s)
+            QVERIFY(stelle(a1, checkin(("ci-" + std::to_string(s)).c_str(), s, {da(1), da(2)})));
+        QVERIFY(stelle(a1, checkin("ci-1b", 1, {setze(1, Anwesenheit::Anwesend, Anwesenheit::FehltEntschuldigt)})));
+        QVERIFY(stelle(a1, checkin("ci-9", 9, {{2, Anwesenheit::Offen, Anwesenheit::Offen, true, Sonderstart::Keine}})));
+        Checkinbuchung wr;
+        wr.kennung = "ci-wr";
+        wr.zeitpunkt = "2027-03-14T09:30:00";
+        wr.wertungsrichterId = 77;
+        wr.tag = "2027-03-14";
+        QVERIFY(stelle(a1, wr));
+        QVERIFY(allesBestaetigt(a1));
+        QCOMPARE(wrAnwesenheit(hr.v, 77, wr.tag), WrAnwesenheit::Anwesend);
+        QCOMPARE(stand(hr, 1, 1), Anwesenheit::FehltEntschuldigt);
+        QVERIFY(meldungVon(hr.v.turniere[1], 9));
+
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::checkinsFehlen), fehltNicht(a2.b, &Netzbetrieb::checkinsFehlen);
+        Platz *haupt = &hr;
+        if (neustart) {
+            QVERIFY(startetNeu(f, hr, neu, a1, sicherung, [] {}));
+            haupt = &neu;
+        } else {
+            hr.v = sicherung;
+            hr.b->standErsetzt();
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(fehlt.size(), 1, 15000);
+        QCOMPARE(fehlt[0][0].toInt(), 8);
+        const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        QCOMPARE(liste.entryList(QDir::Files).size(), 1);
+        const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(liste.entryList(QDir::Files).first()));
+        QVERIFY2(e.lesbar(), qPrintable(e.fehler));
+        QCOMPARE(e.bereich, kPruefCheckin);
+        QVERIFY(prueflisteHindernis(a1.v, e).isEmpty());
+        QCOMPARE(vergleicheMitStand(a1.v, e).size(), 13); // 5 × 2, eine Änderung, eine Nachmeldung, ein Wertungsrichter
+        // Nichts trägt sich von selbst ein.
+        QCOMPARE(stand(*haupt, 1, 4), Anwesenheit::Offen);
+
+        // Die ID gehört inzwischen einem anderen Paar: Dessen Check-in bliebe falsch, also nicht buchen, aber nennen.
+        Veranstaltung anders = a1.v;
+        findeStarter(anders, 5)->partner = {"Max", "Muster", {}, {}};
+        findeStarter(anders, 5)->partnerin = {"Erika", "Muster", {}, {}};
+        QCOMPARE(offeneCheckins(anders, e).hindernisse.size(), 1);
+        QCOMPARE(offeneCheckins(anders, e).buchungen.size(), 11);
+
+        const Checkinnachtrag n = offeneCheckins(a1.v, e);
+        QVERIFY(n.hindernisse.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->checkinMoeglich(), 5000);
+        QSignalSpy erledigt(a1.b, &Netzbetrieb::pruefeintragErledigt);
+        QVERIFY(a1.b->checkinsNachtragen(e.pfad, n.buchungen, true));
+        QVERIFY(!a1.b->pruefeintragUnterwegs(e.pfad).isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(erledigt.size(), 1, 8000);
+        QVERIFY2(erledigt[0][1].toBool(), qPrintable(erledigt[0][2].toString()));
+        QVERIFY(liste.entryList(QDir::Files).isEmpty());
+        for (int s = 4; s <= 8; ++s)
+            for (int t : {1, 2})
+                QCOMPARE(stand(*haupt, t, s), Anwesenheit::Anwesend);
+        QCOMPARE(stand(*haupt, 1, 1), Anwesenheit::FehltEntschuldigt);
+        QCOMPARE(stand(*haupt, 1, 2), Anwesenheit::Anwesend);
+        QVERIFY(meldungVon(haupt->v.turniere[1], 9));
+        QCOMPARE(wrAnwesenheit(haupt->v, 77, wr.tag), WrAnwesenheit::Anwesend);
+        QCOMPARE(fehlt.size(), 1);
+        if (!neustart) // der zweite Rechner ist sicher wieder da
+            QCOMPARE(fehltNicht.size(), 0);
+    }
+
+    // Kein Fehlalarm: Derselbe Stand nach einem Neustart, auch wenn der Hauptrechner Check-ins inzwischen geändert hat.
+    void bestaetigteCheckinsOhneVerlust()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-ci2")));
+        for (int s = 1; s <= 4; ++s)
+            QVERIFY(stelle(a1, checkin(("ci-" + std::to_string(s)).c_str(), s, {da(1)})));
+        QVERIFY(allesBestaetigt(a1));
+        QVERIFY(QFile::exists(QDir(f.dir.filePath(QStringLiteral("AP1/bestaetigt"))).filePath(
+            QDir(f.dir.filePath(QStringLiteral("AP1/bestaetigt"))).entryList({QStringLiteral("*-checkin.jsonl")}).value(0))));
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::checkinsFehlen);
+        const auto anders = [&](int starter, Anwesenheit neu) {
+            const Checkinbuchung b = checkin(("hr-" + std::to_string(starter)).c_str(), starter, {setze(1, stand(hr, 1, starter), neu)});
+            return hr.b->checkinEinordnen(b) && bucheCheckin(hr.v, b).empty();
+        };
+        const auto neuBereit = [&] {
+            const quint64 vorher = a1.b->knoten()->verbindung()->amtszeitHauptrechner();
+            hr.b->standErsetzt(); // neue Bereitstellung mit dem Stand, den er jetzt hat
+            return QTest::qWaitFor([&] { return a1.b->kannBuchen() && a1.b->knoten()->verbindung()->amtszeitHauptrechner() > vorher; }, 15000);
+        };
+        QVERIFY(anders(1, Anwesenheit::Offen)); // am Hauptrechner zurückgenommen
+        hr.b->standGeaendert();
+        QVERIFY(neuBereit());
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Offen, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 2), Anwesenheit::Anwesend, 5000);
+        // Ein Stand ohne Vermerk, aber mit den Buchungen (z. B. mit einem älteren Programm gespeichert): Inhalt zählt. Dass
+        // die erste zurückgenommen ist, sieht man ihm nicht an; er stellt sie hier gleich wieder her.
+        QVERIFY(anders(1, Anwesenheit::Anwesend));
+        hr.v.netz.checkins.clear();
+        QVERIFY(neuBereit());
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 1), Anwesenheit::Anwesend, 5000);
+        // Einmal darin gesehen: Was danach geändert wird, ist Absicht, auch ohne Vermerk.
+        QVERIFY(anders(2, Anwesenheit::Offen));
+        QVERIFY(neuBereit());
+        QTRY_COMPARE_WITH_TIMEOUT(stand(a1, 1, 2), Anwesenheit::Offen, 5000);
+        QTest::qWait(500);
+        QCOMPARE(fehlt.size(), 0);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+    }
+
     // Die Sicherung ist älter als der Check-in am Hauptrechner: „offen“ von dort ist keine neuere Buchung.
     void aeltereFassungNimmtCheckinNichtZurueck()
     {
@@ -1253,6 +1425,110 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
     }
 
+    // Die Verbindung reißt, nachdem der Hauptrechner den Auftrag angenommen hat, aber vor der Bestätigung. Dort wird das
+    // Turnier übernommen und berichtigt; zurück am Netz wird hier gleich weitergearbeitet. Die Berichtigung bleibt.
+    // Je länger die Leitung braucht, desto später nach der Berichtigung kommt die Antwort auf den alten Auftrag.
+    void korrekturVorVerlorenerBestaetigungBleibt_data()
+    {
+        QTest::addColumn<int>("laufzeit");
+        QTest::addColumn<bool>("dialog");
+        for (int ms : {0, 5, 15, 30, 50, 100, 200})
+            QTest::addRow("%d ms", ms) << ms << false;
+        for (int ms : {0, 100})
+            QTest::addRow("%d ms, Dialog offen", ms) << ms << true;
+    }
+    void korrekturVorVerlorenerBestaetigungBleibt()
+    {
+        QFETCH(int, laufzeit);
+        QFETCH(bool, dialog);
+        Feld f, fern; // „fern“ hört keine Ankündigungen und kennt nur die langsame Leitung
+        for (Feld *x : {&f, &fern}) {
+            x->zeiten.hauptrechnerVerlorenMs = x->zeiten.rotAbMs = 5000;
+            x->zeiten.gelbAbMs = 2000;
+            x->zeiten.sperreHaengendAbMs = 4000;
+        }
+        Platz hr, a1, a2, mitleser;
+        QVERIFY(aufbau(f, hr, a2, mitleser, probe2b("kennung-vb")));
+        LangsameLeitung leitung(hr.b->knoten()->dienst()->port(), laufzeit);
+        a1.b = fern.neu(QStringLiteral("AP1"));
+        a1.alsArbeitsplatz();
+        Netzziel ziel = *finde(a2.b, QStringLiteral("kennung-vb"));
+        ziel.port = leitung.serverPort();
+        QCOMPARE(a1.b->verbinden(ziel), Netzbetrieb::Verbinden::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->empfangen().has_value() && a1.b->ampel() == netz::Ampelfarbe::Gruen, 10000);
+        QVERIFY(a1.sperre(1));
+        const auto kappen = connect(hr.b, &Netzbetrieb::turnierEmpfangen, a1.b, [&a1](const Turnier &, const QString &) {
+            a1.b->knoten()->setzeNetzUnterbrochen(true); // angenommen, die Antwort kommt nicht mehr an
+        });
+        a1.turnier(1)->titel = "eins";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("eins"), 5000);
+        disconnect(kappen);
+        QVERIFY(!a1.b->kannBuchen());
+        QCOMPARE(a1.b->nichtUebertragen(), 1); // unbestätigt
+        hr.b->sperreAufheben(1);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 3000);
+        hr.turnier(1)->titel = "berichtigt";
+        hr.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(a2.turnier(1)->titel, std::string("berichtigt"), 5000);
+        const quint64 nummer = hr.b->knoten()->protokoll()->position().nummer;
+
+        bool offen = dialog;
+        a1.b->setzeAufschub([&offen] { return offen; });
+        QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren), abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->knoten()->protokoll()->position().nummer >= nummer, 15000);
+        const bool eingegeben = a1.b->haeltSperre(1); // sonst zeigt das Fenster schon den Stand von dort
+        if (eingegeben) {
+            a1.turnier(1)->titel = "weiter";
+            a1.b->turnierBearbeitet(1);
+        }
+        if (dialog) {
+            QTest::qWait(700); // länger als der Sendetakt
+            offen = false;
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(verloren.size() + abgelehnt.size() == 1, 8000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        QTest::qWait(400);
+        QCOMPARE(hr.turnier(1)->titel, std::string("berichtigt"));
+        QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->titel, std::string("berichtigt"), 3000);
+        const QDir liste(fern.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        const QStringList dateien = liste.entryList(QDir::Files);
+        QCOMPARE(dateien.size(), eingegeben ? 1 : 0); // die weitere Eingabe liegt zum Vergleichen bereit
+        if (eingegeben)
+            QCOMPARE(leseGesicherteEingabe(liste.filePath(dateien.first())).stand.value(QStringLiteral("titel")).toString(), QStringLiteral("weiter"));
+        // Danach geht es normal weiter.
+        QVERIFY(a1.sperre(1));
+        a1.turnier(1)->titel = "danach";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("danach"), 5000);
+    }
+
+    // Wie oben, aber am Hauptrechner wurde nichts geändert: kein Fehlalarm, die Eingabe geht durch.
+    void verloreneBestaetigungOhneKorrektur()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-vo")));
+        QVERIFY(a1.sperre(1));
+        const auto kappen = connect(hr.b, &Netzbetrieb::turnierEmpfangen, a1.b, [&a1](const Turnier &, const QString &) {
+            a1.b->knoten()->setzeNetzUnterbrochen(true);
+        });
+        a1.turnier(1)->titel = "eins";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("eins"), 5000);
+        disconnect(kappen);
+        QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren), abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
+        a1.turnier(1)->titel = "zwei";
+        a1.b->turnierBearbeitet(1);
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("zwei"), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        QVERIFY(a1.b->haeltSperre(1));
+        QCOMPARE(verloren.size() + abgelehnt.size(), 0);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+    }
+
     // Der alte Hauptrechner kommt nach dem Ersatzrechner wieder ans Netz: Der später bereitgestellte bleibt es.
     void alterHauptrechnerVerdraengtErsatzNicht()
     {
@@ -1271,6 +1547,54 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(alt->rolle(), netz::Rolle::Konflikt, 5000);
         QCOMPARE(ersatz->rolle(), netz::Rolle::Hauptrechner);
         QVERIFY(alt->konfliktText().contains(QStringLiteral("Hier die Bereitstellung beenden")));
+    }
+
+    // Der abgelöste Hauptrechner hört den Ersatz eine Weile nicht (Funkloch, Switch aus): Er bleibt abgelöst.
+    void abgeloesterHauptrechnerBleibtEsBeiFunkstille()
+    {
+        Feld f;
+        Netzbetrieb *alt = f.neu(QStringLiteral("Alt")), *ersatz = f.neu(QStringLiteral("Ersatz"));
+        Veranstaltung v = probe("kennung-r2", "Ball"), w = v;
+        QCOMPARE(alt->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        alt->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!finde(ersatz, QStringLiteral("kennung-r2")), 5000);
+        QCOMPARE(ersatz->bereitstellen([&w] { return &w; }, true), Netzbetrieb::Bereitstellung::Ok);
+        const quint64 amtszeit = ersatz->knoten()->automat()->eigeneAmtszeit();
+        // Beide in derselben Sekunde bereitgestellt: noch einmal, damit die Amtszeit höher ist.
+        if (amtszeit <= alt->knoten()->automat()->eigeneAmtszeit()) {
+            ersatz->beenden();
+            QCOMPARE(ersatz->bereitstellen([&w] { return &w; }, true), Netzbetrieb::Bereitstellung::Ok);
+        }
+        const quint64 gilt = ersatz->knoten()->automat()->eigeneAmtszeit();
+        QVERIFY(gilt > alt->knoten()->automat()->eigeneAmtszeit());
+        alt->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(alt->rolle(), netz::Rolle::Konflikt, 5000);
+        const quint64 alte = alt->knoten()->automat()->eigeneAmtszeit();
+
+        ersatz->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(alt->knoten()->automat()->andereHauptrechner().isEmpty(), 5000);
+        QTest::qWait(1000); // mehrere Prüfungen des alten
+        QCOMPARE(alt->rolle(), netz::Rolle::Konflikt);
+        QCOMPARE(alt->knoten()->automat()->eigeneAmtszeit(), alte);
+        QVERIFY(alt->konfliktText().contains(QStringLiteral("Hier die Bereitstellung beenden")));
+
+        ersatz->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!alt->knoten()->automat()->andereHauptrechner().isEmpty(), 5000);
+        QCOMPARE(ersatz->rolle(), netz::Rolle::Hauptrechner);
+        QCOMPARE(ersatz->knoten()->automat()->eigeneAmtszeit(), gilt);
+
+        // Der Ersatz hat inzwischen einen neueren Stand und hört auf: Auch dann macht der alte nicht von selbst weiter.
+        w.titel = "Ball, geändert";
+        ersatz->standJetztSenden();
+        ersatz->beenden();
+        QTRY_VERIFY_WITH_TIMEOUT(alt->knoten()->automat()->andereHauptrechner().isEmpty(), 5000);
+        QTest::qWait(1000);
+        QCOMPARE(alt->rolle(), netz::Rolle::Konflikt);
+        // Von Hand geht es.
+        alt->beenden();
+        QCOMPARE(alt->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        QCOMPARE(alt->rolle(), netz::Rolle::Hauptrechner);
+        QVERIFY(alt->knoten()->automat()->eigeneAmtszeit() > gilt);
     }
 
     // Erteilte Sperre wartet auf einen offenen Dialog und wird inzwischen einem anderen gegeben.
@@ -2887,6 +3211,46 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(hr1->konfliktText().isEmpty(), 4000);
         QCOMPARE(hr1->modus(), Netzbetrieb::Modus::Hauptrechner);
         QTRY_COMPARE_WITH_TIMEOUT(hr1->rolle(), netz::Rolle::Hauptrechner, 3000);
+    }
+
+    // Mit Kopplungscode zählt der zweite Hauptrechner im Netzmodul nicht als Konflikt. Beide nehmen weiter an; die
+    // Statuszeile jedes Beteiligten sagt es trotzdem und nennt den anderen.
+    void zweiterHauptrechnerMitCodeStehtInDerStatuszeile()
+    {
+        Feld f;
+        Netzbetrieb *hr1 = f.neu(QStringLiteral("HR-1"), true), *hr2 = f.neu(QStringLiteral("HR-2"), true);
+        Netzbetrieb *ap = f.neu(QStringLiteral("AP"));
+        const QString kennung = QStringLiteral("kennung-code2");
+        Veranstaltung v = probe("kennung-code2", "Ball"), kopie = v;
+        QCOMPARE(hr1->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(ap, kennung).has_value(), 3000);
+        QCOMPARE(ap->verbinden(*finde(ap, kennung), hr1->kopplungscode()), Netzbetrieb::Verbinden::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(ap->ampel(), netz::Ampelfarbe::Gruen, 5000);
+        QCOMPARE(hr1->ampel(), netz::Ampelfarbe::Gruen);
+        QVERIFY(!hr1->statusText().contains(QStringLiteral("KONFLIKT")) && !ap->statusText().contains(QStringLiteral("KONFLIKT")));
+
+        QTest::qWait(400); // Zustand eingeschwungen
+        QSignalSpy zustand(hr1, &Netzbetrieb::zustandGeaendert);
+        QCOMPARE(hr2->bereitstellen([&kopie] { return &kopie; }), Netzbetrieb::Bereitstellung::Ok);
+        QVERIFY(hr1->kopplungscode() != hr2->kopplungscode());
+        QTRY_VERIFY_WITH_TIMEOUT(hr1->statusText().contains(QStringLiteral("KONFLIKT")) && hr1->statusText().contains(QStringLiteral("HR-2")), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(hr2->statusText().contains(QStringLiteral("KONFLIKT")) && hr2->statusText().contains(QStringLiteral("HR-1")), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(ap->statusText().contains(QStringLiteral("KONFLIKT")) && ap->statusText().contains(QStringLiteral("HR-2")), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(!zustand.isEmpty(), 3000); // die Oberfläche erfährt es
+        for (const Netzbetrieb *b : {hr1, hr2, ap}) {
+            QCOMPARE(b->ampel(), netz::Ampelfarbe::Gelb);
+            QVERIFY(!b->konfliktText().isEmpty());
+            const auto zeilen = b->rechnerliste();
+            QCOMPARE(std::count_if(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.rolle == QStringLiteral("weiterer Hauptrechner"); }), 1);
+        }
+        // Nichts wird angehalten: Wer den Code nicht kennt, darf den Betrieb nicht stören.
+        QCOMPARE(hr1->rolle(), netz::Rolle::Hauptrechner);
+        QCOMPARE(hr2->rolle(), netz::Rolle::Hauptrechner);
+
+        hr2->beenden();
+        QTRY_COMPARE_WITH_TIMEOUT(hr1->ampel(), netz::Ampelfarbe::Gruen, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(ap->ampel(), netz::Ampelfarbe::Gruen, 5000);
+        QVERIFY(!hr1->statusText().contains(QStringLiteral("KONFLIKT")) && !ap->statusText().contains(QStringLiteral("KONFLIKT")));
     }
 
     void fingerabdruckGeaendertUndVerwerfen()

@@ -331,9 +331,80 @@ void maskenTest(Hauptfenster &f, const QString &bildPfad, const std::function<vo
 
 } // namespace
 
+// Kreuzrunden verschiedener Größe Taste für Taste: Die Marke geht dieselben Felder ab wie der gedruckte Zettel,
+// beiderseits der Grenze, ab der jeder Tanz einen eigenen Zettel hat (druck.h, zettelaufteilung).
+static void papierfolgeTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
+{
+    const std::vector<std::string> alle{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+    for (const auto &[paare, tanzzahl] : {std::pair{16, 5}, {45, 5}, {46, 5}, {60, 5}, {30, 10}, {31, 10}, {76, 3}}) {
+        Veranstaltung v = demoVeranstaltung();
+        v.turniere.resize(1);
+        Turnier &neu = v.turniere.front();
+        neu.runden.clear();
+        neu.meldungen.clear();
+        neu.ablauf = {};
+        neu.taenze.assign(alle.begin(), alle.begin() + tanzzahl);
+        while (static_cast<int>(v.starter.size()) < paare) {
+            Starter s = v.starter.front();
+            s.id = naechsteId(v.starter);
+            s.globaleNummer = 100 + s.id;
+            s.partner.nachname = "Testpaar " + std::to_string(s.id);
+            v.starter.push_back(s);
+        }
+        for (int i = 0; i < paare; ++i) {
+            Meldung m;
+            m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+            m.startnummer = 100 + (i * 7) % paare; // nicht in Meldefolge
+            if (paare % 7 == 0)
+                m.startnummer = 100 + i;
+            neu.meldungen.push_back(m);
+        }
+        f.setzeVeranstaltung(v);
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        AblaufSeite *a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+        a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(4);
+        a->weiter();
+        ZettelTabelle *z = a->zettel();
+        const Turnier &t = f.veranstaltung().turniere.front();
+        QStringList papier, getippt;
+        const Dokument d = erzeuge(f.veranstaltung(), {Liste::Wertungsrichterzettel, 0, 0});
+        const QString erster = d.zettel.isEmpty() ? QString() : d.zettel.front().kuerzel;
+        int blaetter = 0;
+        for (const WrZettel &x : d.zettel) {
+            if (x.kuerzel != erster) // der Stapel des ersten Wertungsrichters
+                break;
+            ++blaetter;
+            for (int von = 0; von < x.nummern.size(); von += zettelFelder)
+                for (const QString &tanz : x.taenze)
+                    for (const QString &nr : x.nummern.mid(von, zettelFelder))
+                        papier << tanz + u' ' + nr;
+        }
+        if (t.ablauf.schritt == Ablaufschritt::Wertung && a->zettelLeiste()->index() == 0)
+            for (int i = 0; i < paare * tanzzahl && z->currentRow() >= 0; ++i) {
+                getippt << QString::fromStdString(t.taenze[static_cast<std::size_t>(z->currentColumn())]) + u' '
+                               + QString::number(t.runden.front().startnummern[static_cast<std::size_t>(z->currentRow())]);
+                ziffer(tf, 0);
+            }
+        int gleich = 0;
+        while (gleich < std::min(papier.size(), getippt.size()) && papier[gleich] == getippt[gleich])
+            ++gleich;
+        pruefe(papier.size() == paare * tanzzahl && papier == getippt,
+               QStringLiteral("Papierzettel: %1 Paare, %2 Tänze auf %3 Blatt, Eingabe in der Folge des Ausdrucks (%4 von %5 Feldern)")
+                   .arg(paare).arg(tanzzahl).arg(blaetter).arg(gleich).arg(papier.size()));
+        tf->close();
+    }
+}
+
 void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
 {
     maskenTest(f, bildPfad, pruefe);
+    papierfolgeTest(f, pruefe);
     constexpr int paare = 48;
     qInfo("Papierzettel tippen (%d Paare)", paare);
     Veranstaltung v = demoVeranstaltung();
@@ -385,11 +456,12 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     auto kreuz = [&](int d, int p) { return (p + 7 * d) % paare < soll; };
     int tasten = 0;
     qint64 langsamste = 0;
-    // Ein Zettel, wie er gedruckt ist: je Seite 15 Paare, darin Tanz für Tanz.
+    // Ein Zettel, wie er gedruckt ist: bei 48 Paaren und 5 Tänzen hat jeder Tanz seinen Zettel mit allen Paaren.
+    const int block = std::min(paare, zettelaufteilung(t, runde(0)).block());
     auto tippe = [&](const std::function<bool(int, int)> &wert) {
-        for (int von = 0; von < paare; von += zettelFelder)
+        for (int von = 0; von < paare; von += block)
             for (int d = 0; d < taenze; ++d)
-                for (int p = von; p < std::min(paare, von + zettelFelder); ++p) {
+                for (int p = von; p < std::min(paare, von + block); ++p) {
                     QElapsedTimer eine;
                     eine.start();
                     ziffer(fenster, wert(d, p) ? 1 : 0);
@@ -412,8 +484,8 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     tippe(kreuz);
     const double jeTaste = static_cast<double>(uhr.elapsed()) / tasten;
     qInfo("  %d Tasten je Zettel, %.1f ms je Taste, langsamste %.1f ms", tasten + 1, jeTaste, static_cast<double>(langsamste) / 1e6);
-    pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Papierseite 4 von 4"),
-           QStringLiteral("Papierzettel: %1 Paare in der Folge des Ausdrucks getippt (15 je Seite, Tanz für Tanz)").arg(paare));
+    pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Papierseite 5 von 5"),
+           QStringLiteral("Papierzettel: %1 Paare in der Folge des Ausdrucks getippt (%2 je Tanz)").arg(paare).arg(block));
     bild(QStringLiteral("zettel-getippt"));
     ziffer(fenster, kreuz(taenze - 1, paare - 1) ? 0 : 1); // eine Taste zu viel
     pruefe(stimmt(0) && a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt")),
@@ -432,18 +504,17 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     const bool nochmal = z->currentRow() == 0 && z->item(0, 0)->text().isEmpty();
     ziffer(fenster, 7); // bedeutungslose Taste: bleibt stehen (und piept)
     const bool steht = z->currentRow() == 0;
-    z->setCurrentCell(zettelFelder, 0);
-    z->setCurrentCell(zettelFelder - 1, 0);
+    z->setCurrentCell(block - 1, 0);
     ziffer(fenster, 1);
     const bool naechsterTanz = z->currentRow() == 0 && z->currentColumn() == 1;
     druecke(fenster, Qt::Key_Backspace);
-    pruefe(zurueckgenommen && nochmal && steht && naechsterTanz && z->currentRow() == zettelFelder - 1 && z->currentColumn() == 0,
+    pruefe(zurueckgenommen && nochmal && steht && naechsterTanz && z->currentRow() == block - 1 && z->currentColumn() == 0,
            QStringLiteral("Papierzettel: Rücktaste geht zur letzten Eingabe zurück, unbekannte Ziffern verschieben nichts"));
     // Mit den Pfeiltasten angesteuertes Feld: Rücktaste leert dieses, nicht das davor.
     ziffer(fenster, 1);
-    z->setCurrentCell(zettelFelder - 1, 0);
+    z->setCurrentCell(block - 1, 0);
     druecke(fenster, Qt::Key_Backspace);
-    pruefe(z->currentRow() == zettelFelder - 1 && z->item(zettelFelder - 1, 0)->text().isEmpty(),
+    pruefe(z->currentRow() == block - 1 && z->item(block - 1, 0)->text().isEmpty(),
            QStringLiteral("Papierzettel: Rücktaste leert ein angesteuertes Feld selbst"));
 
     // Anfang des Stapels: Bild auf lässt Zettel und Feld stehen.

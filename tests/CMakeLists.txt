@@ -19,6 +19,7 @@ target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
     TZ_REGELWERK_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
     TZ_REGELWERK_2026_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2026.json"
     TZ_AUFSTIEG_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-aufstieg.json")
+tz_test(tst_dateisperre daten)
 # Beschreibung der Veranstaltungsdatei für andere Programme: Schema, Beispiele, Protokoll (dateiformat/README.md).
 tz_test(tst_dateiformat daten)
 target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOURCE_DIR}/dateiformat" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")

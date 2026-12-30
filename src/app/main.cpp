@@ -12,6 +12,7 @@
 #include "demoturnier.h"
 #include "daten/speicher.h"
 #include "optikfotos.h"
+#include "radsperre.h"
 #include "tabellenoptik.h"
 #include "checkinplatz.h"
 #include "hauptfenster.h"
@@ -161,6 +162,7 @@ int main(int argc, char *argv[])
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
     tz::Farbschema::einrichten();
     tz::richteTabellenoptikEin();
+    tz::richteRadsperreEin();
     tz::richteFenstergroesseEin();
 #ifdef Q_OS_WIN
     {
@@ -244,6 +246,7 @@ int main(int argc, char *argv[])
         QTemporaryDir eigen;
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, eigen.path());
+        QSettings().setValue(QStringLiteral("digi/browserwertung"), true); // die Prüfschritte werten über http, ab Werk ist das aus
         qputenv("TANZTURNIER_REGELWERKE", eigen.filePath(QStringLiteral("regelwerke")).toLocal8Bit());
         qputenv("TANZTURNIER_VERANSTALTUNGEN", eigen.filePath(QStringLiteral("veranstaltungen")).toLocal8Bit());
         qputenv("TANZTURNIER_KEIN_NETZ", "1"); // nichts im Hallennetz ankündigen

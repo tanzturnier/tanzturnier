@@ -22,6 +22,9 @@
 
 #include "kern/modell.h"
 
+#include <algorithm>
+#include <vector>
+
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -90,6 +93,7 @@ struct Abschnitt {
     std::vector<std::vector<int>> unterschriftStriche;
     bool zusammenhalten = false;      // passt er noch auf eine Seite, nicht umbrechen
     bool neueSeite = false;           // beginnt immer auf einer neuen Seite
+    bool vollstaendig = false;        // Text der Tabelle nie kürzen: Zeilen beliebig hoch, notfalls über mehrere Seiten
     bool gitter = false;              // Zellen umrandet (Formular zum Ausfüllen)
     bool spaltenlinien = false;       // feine graue Linien zwischen den Spalten, unten abgeschlossen (Wertungstabellen)
     bool schnittlinie = false;        // danach gestrichelte Linie über das Blatt (Streifen zum Abschneiden)
@@ -151,6 +155,23 @@ struct FreieSeite {
 // fortlaufender Seite), je Tanz eine Zeile zum Eintragen.
 constexpr int zettelFelder = 15;
 constexpr int rjsFelder = 14; // Spalten des DTV-Zettels „Formationen Standard/Latein RJS“
+
+// Aufteilung der Wertungszettel einer Runde. Druck und Eingabe am Bildschirm (ablaufseite, ZettelTabelle) fragen beide hier,
+// sonst landet beim Abtippen ein Kreuz im falschen Tanz. Es zählt das ganze Feld der Runde, auch wer nicht antritt:
+// Ein Ausfall nach dem Druck darf die Eingabe nicht umstellen.
+struct Zettelaufteilung {
+    bool alleTaenze = false; // ein Zettel mit allen Tänzen, in Blöcken zu zettelFelder; sonst je Tanz ein Zettel mit allen Nummern
+    int jeZettel = 1;        // Startnummern je Zettel
+    int nummern = 0;         // Startnummern der Runde
+    int taenze = 0;
+    // So viele Startnummern stehen untereinander, bevor auf dem Papier der nächste Tanz kommt.
+    int block() const { return alleTaenze ? zettelFelder : std::max(nummern, 1); }
+};
+// `nachGruppen`: Druckeinstellung „erst nach Gruppe“; wechseln die Gruppen je Tanz, hat jeder Tanz seinen Zettel.
+Zettelaufteilung zettelaufteilung(const Turnier &t, const Runde &r, bool nachGruppen = false);
+// Startnummern in der gedruckten Folge: Startfolge, sobald sie gelost ist, sonst aufsteigend.
+std::vector<int> zettelfolge(const Turnier &t, const Runde &r);
+
 struct WrZettel {
     QString kennzeile;                // "<Turniernummer> # <Rundenkürzel> # <Verbands-ID>", fehlende Teile leer
     QString datum, ort, klasse, runde;

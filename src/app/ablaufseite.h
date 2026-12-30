@@ -8,6 +8,7 @@
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
 
+#include "druck/druck.h"
 #include "eingabetabelle.h"
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
@@ -57,9 +58,10 @@ const char *ausfallName(Ausfallart a); // Kernsatz, anzeigen mit kernText
 // Ziffern oder Eingabetaste), L = Lift, Entf löscht; einen Platz, den es
 // nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum nächsten Paar,
 // nach dem letzten Paar zum ersten des nächsten Tanzes. Der gedruckte Zettel
-// hat 15 Paare je Seite (druck.h, zettelFelder): Bei mehr Paaren läuft die
-// Eingabe Seite für Seite, erst alle Tänze der Seite, dann die nächste. Am
-// letzten Feld des Zettels bleibt die Auswahl stehen.
+// ist in druck.h aufgeteilt (zettelaufteilung): Stehen alle Tänze auf einem
+// Zettel, läuft die Eingabe in Blöcken zu 15 Paaren, erst alle Tänze des
+// Blocks, dann der nächste; hat jeder Tanz seinen Zettel, Tanz für Tanz über
+// das ganze Feld. Am letzten Feld bleibt die Auswahl stehen.
 // Rücktaste gleich nach einer Eingabe nimmt diese zurück und geht dorthin;
 // sonst leert sie das gewählte Feld. Tasten ohne Bedeutung piepen, damit beim
 // Abtippen mit Blick aufs Papier keine Eingabe unbemerkt fehlt.
@@ -73,6 +75,8 @@ public:
     void setzeModus(bool platz, int paare) { m_platz = platz; m_paare = paare; }
     // Zeilen in dieser Folge zeigen und durchlaufen (Startfolge bei Einzelvorträgen, wie gedruckt); leer: von oben.
     void setzeZeilenfolge(const std::vector<int> &zeilen);
+    void setzeAufteilung(const Zettelaufteilung &a) { m_aufteilung = a; } // ohne: Tanz für Tanz
+    const Zettelaufteilung &aufteilung() const { return m_aufteilung; }
     int zettelseite() const;  // Seite des gedruckten Zettels, auf der das gewählte Feld steht (ab 0)
     int zettelseiten() const;
     // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
@@ -110,8 +114,10 @@ private:
     void weiter();
     void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
     bool amLetztenFeld() const { return nachbar(1).first < 0; }
+    int block() const { return m_aufteilung.nummern > 0 ? m_aufteilung.block() : std::max(rowCount(), 1); }
     bool m_platz = false;
     int m_paare = 0;
+    Zettelaufteilung m_aufteilung;
     int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
     std::pair<int, int> m_pufferFeld{-1, -1};
     bool m_voll = false;     // letztes Feld getippt: eine Taste zu viel darf es nicht überschreiben

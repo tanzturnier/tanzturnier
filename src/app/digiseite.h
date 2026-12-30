@@ -25,6 +25,9 @@ void speichereTabletAnwesenheit(bool an);
 // Digitale Wertung der laufenden Runde: Stand je Wertungsrichter, Bogen, Tanzfreigabe, Countdown, Korrektur. Steht im
 // Schritt „Wertungen erfassen“ der AblaufSeite. Was für das ganze Turnier gilt (PINs, Zugang, Geräte), liegt im
 // Dialog „Digis einrichten“, den das Turnierfenster öffnet.
+// Darf im Browser gewertet werden? Unverschlüsselt, deshalb nur, wenn es jemand eingeschaltet hat (P1-7, 2026-12-30).
+bool browserwertungErlaubt();
+
 class DigiSeite : public Seite {
     Q_OBJECT
 public:

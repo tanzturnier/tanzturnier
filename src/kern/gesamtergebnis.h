@@ -114,12 +114,14 @@ struct Gesamtergebnis {
 // eine Runde an, die nicht in der Liste steht (noch nicht ausgewertet), oder
 // ist die Vorgabe ein Kreis: ihre Paare stehen ohne Platz da, mit Hinweis.
 // Auswahlrunden ordnen nach `rangschluessel` (leer: `kreuze`) in `richtung`. `disqualifiziert`: Startnummern
-// mit Disqualifikation (C 19.1); sie zählen bei keiner Platzvergabe mit.
+// mit Disqualifikation (C 19.1); sie bekommen keinen Platz.
 // Steht ein disqualifiziertes Paar in der Endrunde: mit
 // `endrundeOhneAufruecken` (Entscheidung des Nutzers 2026-12-19, „bleibt
 // Letzter“, kern/annahmen.h) bleiben die Plätze der übrigen wie gerechnet
 // und das Paar steht ohne Platz mit Status D am Ende der Endrunde; sonst
-// rücken die Paare dahinter auf. Neu ausgewertet wird die Endrunde nie.
+// rücken die Paare dahinter auf. Neu ausgewertet wird die Endrunde nie. Ebenso in
+// Vor- und Zwischenrunden (C 19.1, letzter Satz: der frei werdende Platz bleibt
+// unbesetzt): Die Paare dahinter behalten ihren Platz nach Kreuzen (seit 2026-12-30).
 // `dqMitPlatz` (WDSF, schalter.dqPlatzEndrunde = letzterDerRunde, 2026-12-20):
 // das disqualifizierte Paar erhält den letzten Platz der Runde (mehrere teilen
 // ihn) und behält Status D; in der Endrunde den Platz aus der Wertung, in der

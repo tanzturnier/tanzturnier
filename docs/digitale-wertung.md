@@ -1,6 +1,6 @@
 # Digitale Wertung („Digis“)
 
-Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
+Wertungsrichter werten auf dem eigenen Handy oder Tablet, in der Digi-App oder im Browser. Der Browserweg ist unverschlüsselt und deshalb ab Werk aus; er wird in „Digis einrichten …“ erlaubt. Der Turnierrechner nimmt die Bögen an.
 Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Sie bringt dafür eine eigene Maske mit.
 Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
@@ -220,7 +220,7 @@ Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderung
 
 ## Digi-App: Suche und Verbindung
 
-Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er lässt sich in „Digis einrichten …“ ausschalten; über http antwortet die Schnittstelle dann 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
+Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er ist seit 2026-12-30 ab Werk aus und lässt sich in „Digis einrichten …“ für den Rechner einschalten. Ist er aus, antwortet die Schnittstelle über http mit 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
 
 ### Suche
 
@@ -372,5 +372,5 @@ Ausführlich: `wdsf-ajs24.md`. Jeder Wertungsrichter wertet alles, ein bis vier 
 - **Bestätigen** heißt nur „gewertet“. Frühere Gruppen und Starter lassen sich wieder öffnen und ändern, bis der Tanz abgesendet ist.
 - **Ausreißer** stehen als Hinweis in der Übersicht.
 - **Auftrag:** `ajs` hat zusätzlich `skating: true`, `finale`, `verlangt` (Kreuze, 0 im Finale); `werte` nennt die Zahl der Werte, `schritt` ist 10.
-- **Bogen:** `werte` enthält die erste Zeile, `werte2` je weiterem Wert eine.
+- **Bogen:** `werte` enthält die erste Zeile, `werte2` je weiterem Wert eine. Bei einem Wert je Paar (Team Match) fehlt `werte2`. Browser und Apps werten jedes Verfahren mit `ajs-3` oder `notensumme@1`, gemeinsame Prüfdaten `tests/digi-regeln.json` und `tests/digi-ablauf.json`.
 - **Server:** 422 `unklar` bei Gleichstand an der Grenze oder doppeltem Wert im Finale, mit Klartext in `text` und `meldungen`. Eine App, die `ajs-skating@1` nicht kennt, zeigt die Runde nicht an.

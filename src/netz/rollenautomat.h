@@ -56,6 +56,9 @@ public:
     // oder Hinweis auf einen veralteten, der sich noch meldet).
     QList<HauptrechnerInfo> andereHauptrechner() const;
     bool abgeloest() const { return m_abgeloest; }
+    // Abgelöst, aber jeder, der diesen Rechner abgelöst hat, hat sich verabschiedet.
+    // Bloßes Verstummen zählt nicht: Der andere kann ohne Netz weiterarbeiten.
+    bool abloesendeVerabschiedet() const { return m_abgeloest && m_abloesende.isEmpty(); }
 
     // Ereignisse
     void ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse);
@@ -86,6 +89,7 @@ private:
     bool m_zwilling = false; // gleiche Amtszeit gesehen: Konflikt bis Auflösung von Hand
     quint64 m_eigeneAmtszeit = 0;
     quint64 m_hoechste = 0;
+    QHash<QString, quint64> m_abloesende; // Rechner mit höherer Amtszeit, die sich nicht verabschiedet haben
     mutable QHash<QString, HauptrechnerInfo> m_gesehen; // je Rechnerkennung
 };
 

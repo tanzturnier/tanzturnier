@@ -324,6 +324,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         const Regelwerk &regeln = regelnDesTurniers(v, t);
         const Beschlussrahmen rahmen = beschlussrahmen(t, regeln);
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        const std::vector<Teilergebnis> teile = teilergebnisse(v, t, g);
         Abschnitt beschluss;
         beschluss.ueberschrift = tx("Aufstieg durch Beschluss");
         beschluss.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Platz"), 1.1, true}, {tx("Bemerkung"), 3}};
@@ -335,6 +336,10 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             for (const Ergebniszeile &z : g.zeilen)
                 if (z.startnummer == m.startnummer)
                     platz = platzAusgabe(platzText(z.platz));
+            for (const Teilergebnis &te : teile) // gemeinsam getanzt: Platz im eigenen Turnier
+                for (const Teilzeile &z : te.zeilen)
+                    if (z.startnummer == m.startnummer)
+                        platz = platzAusgabe(platzText(z.turnier));
             QString bem = q(m.beschluss.bemerkung);
             if (const std::string f = beschlussUnzulaessig(t, regeln, g, m.startnummer, startnummernOhneAufstieg(v, t));
                 !f.empty())
@@ -418,6 +423,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
                                   !erg.isEmpty()                 ? erg
+                                      : stichrundeUeberholt(t, st) && st.zweck == Stichrundenzweck::Meisterschaft
+                                          ? tx("Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu")
                                       : stichrundeUeberholt(t, st) ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
                                                                    : tx("Wertung noch nicht vollständig")}});
         }
@@ -517,6 +524,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     setzeUnterschriften(schluss, v, t);
     schluss.zusammenhalten = true;
     d.abschnitte << schluss;
+    for (Abschnitt &a : d.abschnitte) // Entscheidungen mit Begründung, auch lange (TSO C 16.3.2)
+        a.vollstaendig = true;
     return d;
 }
 
@@ -529,18 +538,23 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
     Dokument d = kopf(v, ti, Liste::StartlisteMitErgebnis);
     if (!d.fehler.isEmpty())
         return d;
-    const Turnier &t = turnierVon(v, ti);
-    if (t.meldungen.empty()) {
+    // Gemeinsam getanzt: Meldungen und Runden im führenden Turnier, hier nur die eigenen Paare mit ihren Plätzen.
+    const Turnier &eigenes = turnierVon(v, ti);
+    const Turnierendstand stand = endstandDesTurniers(v, eigenes);
+    const Turnier &t = *stand.getanzt;
+    std::vector<const Meldung *> ms;
+    for (const auto &m : t.meldungen)
+        if (!stand.kombiniert || ursprungDerMeldung(t, m) == eigenes.id)
+            ms.push_back(&m);
+    if (ms.empty()) {
         d.fehler = QSATZ("Das Turnier hat keine Meldungen.");
         return d;
     }
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    const Gesamtergebnis &g = stand.ergebnis;
+    const Gesamtergebnis gemeinsam = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)); // Aufstiege wie bei der Erfassung
     std::map<int, const Ergebniszeile *> nachNummer;
     for (const auto &z : g.zeilen)
         nachNummer[z.startnummer] = &z;
-    std::vector<const Meldung *> ms;
-    for (const auto &m : t.meldungen)
-        ms.push_back(&m);
     std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
     Abschnitt a;
     a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4.2}, {tx("Verein"), 3.2},
@@ -560,11 +574,13 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         if (const QString so = sonderstartText(m->sonderstart); !so.isEmpty())
             p += QStringLiteral(" (") + so + u')';
         if (m->status != Meldestatus::Abgemeldet
-            && beschlussWirksam(t, regelnDesTurniers(v, t), g, m->startnummer, startnummernOhneAufstieg(v, t)))
+            && beschlussWirksam(t, regelnDesTurniers(v, t), gemeinsam, m->startnummer, startnummernOhneAufstieg(v, t)))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
         a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(t, s), startet(*m) && nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
                           platz, erreicht, geschlagen}});
     }
+    if (stand.kombiniert)
+        a.hinweise << tx("Kombiniertes Turnier: gemeinsam getanzt in „%1“, Plätze getrennt je Ursprungsturnier.").arg(bezeichnung(turnierBezeichnung(t)));
     if (g.zeilen.empty())
         a.hinweise << tx("Ergebnis liegt noch nicht vor.");
     else

@@ -142,7 +142,45 @@ private slots:
     }
 
     // C 19.1: Disqualifikation nach der Vorrunde – ohne Platz ans Ende der
-    // Vorrunde, die Paare dahinter rücken auf.
+    // Vorrunde. DTV: Der frei gewordene Platz bleibt unbesetzt, die Paare dahinter behalten ihren.
+    void disqualifikationInVorrundePlatzBleibtFrei()
+    {
+        const auto g = setzeGesamtergebnis(zweiRunden(), {8}, true);
+        QCOMPARE(zeile(g, 7)->platz, (P{7, 7}));
+        QCOMPARE(zeile(g, 9)->platz, (P{8, 8})); // 8 und 9 waren gleich: frei bleibt der zweite ihrer Plätze
+        QCOMPARE(zeile(g, 10)->platz, (P{10, 10}));
+        QVERIFY(zeile(g, 8)->platz.ohnePlatz());
+        QCOMPARE(zeile(g, 8)->status, Ergebnisstatus::Disqualifiziert);
+        QCOMPARE(reihenfolge(g).back(), 8);
+        const auto h = setzeGesamtergebnis(zweiRunden(), {7}, true);
+        QCOMPARE(zeile(h, 6)->platz, (P{6, 6}));
+        QCOMPARE(zeile(h, 8)->platz, (P{8, 9})); // Platz 7 bleibt frei
+        QCOMPARE(zeile(h, 10)->platz, (P{10, 10}));
+        QCOMPARE(reihenfolge(h).back(), 7);
+    }
+
+    // Ebenso in der Zwischenrunde: Vorn wie hinten ändert sich kein Platz.
+    void disqualifikationInZwischenrundePlatzBleibtFrei()
+    {
+        Rundenteilnahme v, z, e;
+        v.startnummern = {1, 2, 3, 4, 5, 6, 7};
+        v.kreuze = {9, 9, 9, 9, 9, 2, 1};
+        z.startnummern = {1, 2, 3, 4, 5};
+        z.kreuze = {9, 9, 7, 6, 5};
+        e.endrunde = true;
+        e.startnummern = {1, 2};
+        e.endplaetze = {1, 2};
+        const auto g = setzeGesamtergebnis({v, z, e}, {3}, true);
+        QCOMPARE(zeile(g, 2)->platz, (P{2, 2}));
+        QCOMPARE(zeile(g, 4)->platz, (P{4, 4}));
+        QCOMPARE(zeile(g, 5)->platz, (P{5, 5}));
+        QCOMPARE(zeile(g, 6)->platz, (P{6, 6}));
+        QCOMPARE(reihenfolge(g), (std::vector<int>{1, 2, 4, 5, 3, 6, 7}));
+        // Aufrücken (HB 1.4) bleibt wählbar.
+        QCOMPARE(zeile(setzeGesamtergebnis({v, z, e}, {3}), 4)->platz, (P{3, 3}));
+    }
+
+    // Ohne „bleibt frei“ (HB 1.4) rücken die Paare dahinter auf.
     void disqualifikationInVorrunde()
     {
         const auto g = setzeGesamtergebnis(zweiRunden(), {8});

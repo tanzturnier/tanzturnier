@@ -218,8 +218,8 @@ QString videoRundeTanz(const Turnier &t, int runde, int tanz);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
-// Stichrunde um Platz 1 steht noch aus.
-bool videoErgebnisSteht(const Turnier &t);
+// Stichrunde um Platz 1 steht noch aus. Gemeinsam getanzte Turniere (F I 6): das führende entscheidet für beide.
+bool videoErgebnisSteht(const Veranstaltung &v, const Turnier &t);
 // Kommt diese Endrunde nach Plätzen hinter einer anderen (Kleines Finale)?
 bool videoNachrangig(const Turnier &t, int runde);
 // Wie videoErgebnisSteht; das Kleine Finale steht schon, wenn es selbst gewertet ist.
@@ -229,7 +229,7 @@ bool videoOffenePlaetze(const Runde &r);
 // Zwischenstand nach dem letzten Auftritt? Dann zeigt er die Wertung und braucht deren Freigabe.
 bool videoIstEndstand(const Veranstaltung &v, const Videowahl &w);
 // Platz 1 ist geteilt und die angesetzte Stichrunde noch nicht ausgewertet?
-bool videoStichrundeOffen(const Turnier &t);
+bool videoStichrundeOffen(const Veranstaltung &v, const Turnier &t);
 
 enum class Videohintergrund { Schwarz, Keyfarbe, Bild, Durchsichtig };
 

@@ -44,6 +44,7 @@ final class WertungTests: XCTestCase {
                 ist = [b!.werte, b!.werte2]
             case "ajsBelegt": ist = Regeln.ajsBelegt(r!, b!, AjsFeld(nr: zahl(f["nr"])!, k: zahl(f["spalte"])! - 1), zahl(f["wert"])!)
             case "ajsAusreisser": ist = Regeln.ajsAusreisser(r!, b!).map { [$0.nr, $0.k + 1] }
+            case "ajsBekannt": ist = r!.bekannt
             case "ajsTeile": ist = Regeln.ajsTeile(r!.ajs!)
             case "unterschrift": ist = Regeln.unterschriftGueltig(tafel(f["striche"]))
             case "punktsummen": ist = Regeln.punktsummen(r!, b!)

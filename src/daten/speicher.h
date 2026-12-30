@@ -65,8 +65,8 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b);
 bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b);
 
 // Schreibt über eine temporäre Datei, damit ein Absturz mitten im Speichern
-// die vorhandene Datei nicht beschädigt.
-bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr);
+// die vorhandene Datei nicht beschädigt. `geschrieben`: Inhalt der Datei (für dateisperre.h).
+bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr, QByteArray *geschrieben = nullptr);
 bool lade(const QString &pfad, Veranstaltung &v, QString *fehler = nullptr);
 
 // Regeldateien: daten/regelwerkdatei.h

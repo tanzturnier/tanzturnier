@@ -37,6 +37,9 @@ public:
     // Ohne Dialoge nutzbar: `frage` bekommt den Rückfragetext und entscheidet.
     bool wiederherstellen(const QString &sicherungsPfad, const Rueckfrage &frage, QString *meldung = nullptr);
 
+    // Vor dem Überschreiben: Fehlertext, wenn die Datei nicht mehr der eigene Stand ist (sonst leer).
+    void setzeDateipruefung(std::function<QString()> f) { m_dateipruefung = std::move(f); }
+
 private:
     void uebernehmeEinstellungen();
     void wiederherstellenGewaehlt();
@@ -45,6 +48,7 @@ private:
     std::function<const Veranstaltung *()> m_stand;
     std::function<QString()> m_pfad;
     std::function<void(const Veranstaltung &)> m_uebernehmen;
+    std::function<QString()> m_dateipruefung;
 
     QLabel *m_ordner = nullptr;
     QLabel *m_meldung = nullptr;

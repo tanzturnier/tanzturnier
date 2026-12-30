@@ -291,6 +291,36 @@ private slots:
         QCOMPARE(r.gefolgterHauptrechner()->rechner, QStringLiteral("neu"));
     }
 
+    // Verstummt der spätere, bleibt der abgelöste abgelöst; nur ein ausdrücklicher Abschied zählt.
+    void rolle_abschiedDesSpaeteren()
+    {
+        Testuhr u;
+        Zeiten z;
+        Rollenautomat r(QStringLiteral("ich"), kV, u, z);
+        Netzuebersicht l(u, z);
+        r.ernennen();
+        Ankuendigung a = hr(QStringLiteral("spaeter"), 2);
+        r.ankuendigungEmpfangen(a, QStringLiteral("a"));
+        l.ankuendigungEmpfangen(a, QStringLiteral("a"));
+        QVERIFY(r.abgeloest() && !r.abloesendeVerabschiedet());
+        u.vor(z.hauptrechnerVerlorenMs * 10);
+        QVERIFY(r.andereHauptrechner().isEmpty());
+        QVERIFY(!r.abloesendeVerabschiedet());
+        r.ankuendigungEmpfangen(a, QStringLiteral("a"));
+        l.ankuendigungEmpfangen(a, QStringLiteral("a"));
+        QCOMPARE(l.veranstaltungen().size(), 1);
+        a.port = 0;
+        const auto gelesen = Ankuendigung::dekodieren(a.kodieren());
+        QVERIFY(gelesen && gelesen->abschied());
+        r.ankuendigungEmpfangen(*gelesen, QStringLiteral("a"));
+        l.ankuendigungEmpfangen(*gelesen, QStringLiteral("a"));
+        QVERIFY(r.abloesendeVerabschiedet() && r.andereHauptrechner().isEmpty());
+        QCOMPARE(r.rolle(), Rolle::Konflikt); // entscheidet, wer den Automaten benutzt
+        QVERIFY(l.veranstaltungen().isEmpty());
+        r.kenneAmtszeit(9); // aus der Datei: von wem, ist nicht bekannt
+        QVERIFY(!r.abloesendeVerabschiedet());
+    }
+
     void rolle_arbeitsplatzFolgtHoechsterNieAelterer()
     {
         Testuhr u;

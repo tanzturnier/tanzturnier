@@ -3177,6 +3177,105 @@ private slots:
             QCOMPARE(tanz.wertungen[k].komponenten, soll.wertungen[k].komponenten);
     }
 
+    // Jede Art für Teams nimmt sie mit WDSF-Kennung auf, nicht nur die Formation (Befund P1-4).
+    void teamsAllerArten_data()
+    {
+        QTest::addColumn<QString>("disziplin");
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("art");
+        const auto z = [](const char *disziplin, const char *name, const char *art) { QTest::newRow(name) << disziplin << name << art; };
+        z("HIP HOP CHOREOGRAPHY", "WDSF European Championship Hip Hop Choreography Small Team Adult", "Hip Hop Choreography Small Team");
+        z("SYNCHRO LATIN", "WDSF Open Synchro Latin Small Team Youth", "Synchro Small Team");
+        z("SYNCHRO STANDARD", "WDSF Open Synchro Standard Trio Mix Adult", "Synchro Trio mix");
+        z("CHOREOGRAPHIC STANDARD", "WDSF Open Choreographic Standard Big Team Adult", "Choreographic Big Team");
+        z("JAZZ", "WDSF Open Jazz Dance Small Team Juvenile", "Stage Small Team");
+        z("DISCO DANCE", "WDSF Open Disco Dance Small Team Adult", "Disco Dance Small Team");
+        z("TEAM MATCH LATIN", "WDSF Open Team Match Latin Adult", "Team Match");
+        z("FORMATION LATIN", "WDSF Open Formation Latin Adult", "Formation");
+    }
+    void teamsAllerArten()
+    {
+        meldeRegelwerkAn();
+        QFETCH(QString, disziplin);
+        QFETCH(QString, name);
+        QFETCH(QString, art);
+        WdsfWettbewerbsdaten d = ergebnisdaten(14, 5, disziplin);
+        d.wettbewerb.name = name + QStringLiteral(" in Wien - Austria on 06/03/2027");
+        for (int i = 0; i < d.teilnehmer.size(); ++i) {
+            WdsfTeilnehmer &p = d.teilnehmer[i];
+            p.art = WdsfTeilnehmerart::Team;
+            p.name = QStringLiteral("Team %1").arg(i);
+            p.paarId = QString::number(700 + i);
+        }
+        WdsfTeilnehmer paar = ergebnisdaten(1, 0).teilnehmer.first(); // gehört nicht hierher
+        paar.id = 999;
+        paar.startnummer = 77;
+        d.teilnehmer << paar;
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        WdsfImportbericht b;
+        const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("EM"), &b);
+        QCOMPARE(v.turniere.size(), std::size_t(1));
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(QString::fromStdString(t.wettbewerbsart), art);
+        QVERIFY2(b.hinweise.join('|').contains(QStringLiteral("ist kein Team")), qPrintable(b.hinweise.join('|')));
+        QCOMPARE(t.meldungen.size(), std::size_t(14));
+        for (int i = 0; i < 14; ++i) {
+            const Starter *s = starterMitNummer(v, t, 11 + i);
+            QVERIFY(s);
+            QVERIFY(s->art == StarterArt::Team);
+            QCOMPARE(QString::fromStdString(s->teamname), QStringLiteral("Team %1").arg(i));
+            QCOMPARE(QString::fromStdString(s->wdsfKennung), QString::number(700 + i));
+            QCOMPARE(std::find_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return m.starterId == s->id; })->wdsfTeilnehmer, 200 + i);
+        }
+        // Ein zweites Mal übernommen: dieselben Teams, keine doppelten.
+        Veranstaltung w = v;
+        WdsfImportbericht b2;
+        uebernimmWdsf(w, w.turniere[0], d, {}, b2, {}, {});
+        QCOMPARE(w.turniere[0].meldungen.size(), std::size_t(14));
+        QCOMPARE(w.starter.size(), v.starter.size());
+    }
+
+    // Ein Trio mit Tänzen, die die WDSF kennt, geht mit Teamkennung hinaus. Für „Vortrag“ nennt die Schnittstelle keinen
+    // Tanz: Dort hält das Hochladen mit diesem Grund an, nicht mehr mit fehlenden Kennungen.
+    void hochladenTeamsOhneFormation()
+    {
+        meldeRegelwerkAn();
+        for (const bool trio : {true, false}) {
+            WdsfWettbewerbsdaten d = ergebnisdaten(4, 5, QStringLiteral("SYNCHRO LATIN"));
+            d.wettbewerb.name = trio ? QStringLiteral("WDSF Open Synchro Latin Trio Mix Adult") : QStringLiteral("WDSF Open Synchro Latin Small Team Adult");
+            for (int i = 0; i < 4; ++i) {
+                d.teilnehmer[i].art = WdsfTeilnehmerart::Team;
+                d.teilnehmer[i].name = QStringLiteral("Team %1").arg(i);
+                d.teilnehmer[i].paarId = QString::number(700 + i);
+            }
+            Veranstaltung v = ausDaten(d);
+            Turnier &t = v.turniere[0];
+            QCOMPARE(t.meldungen.size(), std::size_t(4));
+            Runde r;
+            r.art = Rundenart::Endrunde;
+            r.startnummern = {11, 12, 13, 14};
+            t.runden = {r};
+            normalisiere(t);
+            for (auto &tanz : t.runden[0].wertungen)
+                for (std::size_t s = 0; s < tanz.size(); ++s)
+                    std::fill(tanz[s].begin(), tanz[s].end(), int(s) + 1);
+            const WdsfUploadplan plan = planeWdsfUpload(v, t);
+            if (!trio) {
+                QVERIFY(!plan.moeglich());
+                QVERIFY2(plan.hindernisse.join('|').contains(QStringLiteral("Vortrag")), qPrintable(plan.hindernisse.join('|')));
+                QVERIFY2(!plan.hindernisse.join('|').contains(QStringLiteral("keine Kennung")), qPrintable(plan.hindernisse.join('|')));
+                continue;
+            }
+            QVERIFY2(plan.moeglich(), qPrintable(plan.hindernisse.join('|')));
+            const WdsfTeilnehmeraenderung *x = zu(plan, 202);
+            QVERIFY(x);
+            QCOMPARE(x->art, WdsfTeilnehmerart::Team);
+            QCOMPARE(*x->platz, 3);
+            QCOMPARE(x->runden->first().taenze.size(), 5);
+        }
+    }
+
     void hochladenGesetzteUndRedance()
     {
         // Runde 1, Redance, Endrunde: Direkt Qualifizierte stehen in der Redance mit lauter „set“; Nr. 11 hat ein Freilos.

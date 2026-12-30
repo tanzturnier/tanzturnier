@@ -4,6 +4,7 @@
 
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
+#include "kern/kombiniert.h"
 #include "kern/paarsperre.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -161,8 +162,20 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
     int erstes = -1;
     QList<std::pair<QDateTime, int>> fertige;
     bool ohneAblauf = false;
+    // Nur wer „Turnier abschließen“ gewählt hat; eine fertig gewertete Endrunde genügt nicht.
+    const auto pruefeFertig = [&](const Turnier &getanzt, int i) {
+        const QDateTime e = abschlusszeit(getanzt);
+        if (e.isValid() && e <= jetzt && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && videoErgebnisSteht(v, getanzt))
+            fertige.emplaceBack(e, i);
+    };
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        // Gemeinsam getanzt: Das andere Turnier wird mit dem führenden fertig und zeigt sein eigenes Ergebnis.
+        if (const Turnier *f = fuehrendesTurnier(v, t)) {
+            if (gehoertDazu(*f))
+                pruefeFertig(*f, i);
+            continue;
+        }
         if (!gehoertDazu(t))
             continue;
         if (erstes < 0)
@@ -173,21 +186,23 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
         }
         else if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && turnierstand(t).zustand == Turnierzustand::Laeuft)
             ohneAblauf = true;
-        // Nur wer „Turnier abschließen“ gewählt hat; eine fertig gewertete Endrunde genügt nicht.
-        const QDateTime e = abschlusszeit(t);
-        if (e.isValid() && e <= jetzt && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && videoErgebnisSteht(t))
-            fertige.emplaceBack(e, i);
+        pruefeFertig(t, i);
     }
     p.laeuft = p.turnier >= 0 || ohneAblauf;
     // Das zuletzt abgeschlossene Turnier. Dahinter ältere Sichtungen: Ihre Seiten kommen in Blöcken und sind
     // vielleicht noch nicht alle gezeigt.
-    std::sort(fertige.begin(), fertige.end(), std::greater<>());
+    std::sort(fertige.begin(), fertige.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    const auto getanztIn = [&](int i) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        const Turnier *f = fuehrendesTurnier(v, t);
+        return f ? f->id : t.id;
+    };
     const int fertig = fertige.isEmpty() ? -1 : fertige.first().second;
     QList<Automatikschritt> ergebnis;
     for (const auto &[ende, i] : std::as_const(fertige)) {
         // Seite 1 ist die ganze Endrunde; eine Sichtung hat keine, dort braucht es alle Seiten (jede Klasse).
         const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(i)]);
-        if (i != fertig && !sichtung)
+        if (getanztIn(i) != getanztIn(fertig) && !sichtung)
             continue;
         Videowahl w;
         w.turnier = i;
@@ -208,8 +223,11 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
         w.turnier = p.turnier = fertig >= 0 ? fertig : erstes;
         w.jetzt = jetzt;
         if (!ergebnis.isEmpty()) { // Seite 1 kehrt wieder
-            p.schritte << ergebnis.first();
-            p.schritte.last().wiederholt = true;
+            for (const Automatikschritt &x : std::as_const(ergebnis))
+                if (x.wahl.seite == 0 && getanztIn(x.wahl.turnier) == getanztIn(fertig)) { // gemeinsam getanzt: jedes Turnier
+                    p.schritte << x;
+                    p.schritte.last().wiederholt = true;
+                }
         }
         w.bild = Videobild::AlsNaechstes;
         w.jetzt = QDateTime(); // auf Sendung rückt die Zeit nach

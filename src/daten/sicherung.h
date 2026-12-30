@@ -37,6 +37,7 @@ enum class Sicherungsanlass {
     VorFassungswechsel, // vor dem Wechsel der Regelwerksfassung
     VorRundenErsetzen,  // vor dem Ersetzen von Runden samt Wertungen (Runden neu anlegen)
     VorHerausnehmen,    // bevor ein Starter mit erfassten Runden aus Turnier oder Veranstaltung genommen wird
+    VorUeberschreiben,  // fremder Stand der Datei, bevor dieses Fenster ihn überschreibt (dateisperre.h)
     Unbekannt,
 };
 

@@ -422,6 +422,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertung noch nicht vollständig", "Marking not yet complete"},
         {"Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr",
          "Not counted: the result of the final was changed, the couples no longer share the place"},
+        {"Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu",
+         "Not counted: the result was changed, the dance-off no longer matches it"},
 
         // --- Auslosung, Runden ---------------------------------------------------------
         {"Alle Tänze", "All dances"},
@@ -985,7 +987,6 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Nach Nationen", "By nation"},
         {"(ohne Verein)", "(no club)"},
         {"Eingeflossene Turniere: ", "Competitions included: "},
-        {"Nicht eigens gezählt (kombiniert, gewertet im führenden Turnier): ", "Not counted separately (combined, judged in the leading competition): "},
         {"Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ", "Not included (result available, competition still to be completed): "},
         {"Nicht berücksichtigt (nicht abgeschlossen oder Endergebnis offen): ",
          "Not included (not completed or final result open): "},

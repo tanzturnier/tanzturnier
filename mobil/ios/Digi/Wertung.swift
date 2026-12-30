@@ -674,7 +674,7 @@ final class Wertung {
         aendere { r, b in
             setze(r, b, f, wert)
             let h = Regeln.heats(r, 0)[heat]
-            func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * 4 + x.k }
+            func ort(_ x: AjsFeld) -> Int { (h.firstIndex(of: x.nr) ?? -1) * (r.ajs?.spalten ?? 1) + x.k }
             let offen = Regeln.ajsOffen(r, b, h)
             if let n = offen.first(where: { ort($0) > ort(f) }) ?? offen.first { feld = n }
         }

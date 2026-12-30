@@ -350,6 +350,14 @@
        "type": "string"
       }
      }
+    },
+    "checkins": {
+     "type": "object",
+     "description": "Kennung des Rechners: letzte von dort übernommene Check-in-Buchung als Amtszeit, „/“ und Nummer des Auftrags",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "x-seit": "2026-12-30"
     }
    },
    "x-seit": "2026-12-30"
