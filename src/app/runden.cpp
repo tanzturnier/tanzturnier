@@ -312,6 +312,22 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     auto *info = new QHBoxLayout;
     m_rundenInfo = new QLabel(m_kreuzAnsicht);
     info->addWidget(m_rundenInfo, 1);
+    m_korrigieren = new QPushButton(tr("Korrigieren …"), m_kreuzAnsicht);
+    m_korrigieren->setObjectName(QStringLiteral("rundeKorrigieren"));
+    m_korrigieren->setAutoDefault(false);
+    m_korrigieren->setToolTip(tr("Die Runde ist beendet: Kreuze lassen sich erst nach dieser Freigabe ändern."));
+    connect(m_korrigieren, &QPushButton::clicked, this, [this] {
+        const Turnier *t = turnier();
+        if (!t || abgeschlossen())
+            return;
+        const std::pair<int, int> ziel{t->id, m_runde};
+        if (!(m_frage && m_frage(tr("Runde korrigieren"), tr("Diese Runde ist beendet. Jede Änderung wird als Korrektur im Turnierbericht vermerkt.\n\n"
+                                                           "Zum Ändern freigeben?"))))
+            return;
+        m_entsperrt = ziel;
+        waehleRunde(m_runde);
+    });
+    info->addWidget(m_korrigieren);
     info->addWidget(new QLabel(tr("Kreuze je Wertungsrichter und Tanz:"), m_kreuzAnsicht));
     m_vorgabe = new QSpinBox(m_kreuzAnsicht);
     m_vorgabe->setRange(1, 999);
@@ -605,6 +621,13 @@ void RundenSeite::fuelleAjs()
         m_ajsErgebnis->setCurrentCell(0, 0); // Aufschlüsselung des Ersten
 }
 
+bool RundenSeite::beendetGesperrt() const
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    return t && r && !r->beendet.empty() && m_entsperrt != std::pair<int, int>{t->id, m_runde};
+}
+
 void RundenSeite::waehleRunde(int index)
 {
     Turnier *t = turnier();
@@ -661,9 +684,14 @@ void RundenSeite::waehleRunde(int index)
                                   "Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um.")
                              : tr("Leertaste oder X setzt/löscht das Kreuz und springt zum nächsten Paar. "
                                   "Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um."));
+    if (beendetGesperrt() && !abgeschlossen(false))
+        m_bedienung->setText(tr("Die Runde ist beendet. Ändern erst über „Korrigieren …“."));
     m_vorgabe->setMaximum(std::max(1, static_cast<int>(r->startnummern.size())));
     m_vorgabe->setValue(std::max(1, r->zuQualifizieren));
-    m_vorgabe->setEnabled(!abgeschlossen(false));
+    if (m_entsperrt != std::pair<int, int>{t->id, m_runde})
+        m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
+    m_korrigieren->setVisible(beendetGesperrt() && !abgeschlossen(false));
+    m_vorgabe->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
     const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r) || istDuellfinale(*r); // Gruppen stehen fest
@@ -711,7 +739,7 @@ void RundenSeite::baueKreuzTabellen()
     }
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
         auto *tab = new KreuzTabelle;
-        tab->setzeNurLesen(abgeschlossen(false));
+        tab->setzeNurLesen(abgeschlossen(false) || beendetGesperrt());
         tab->setRowCount(n);
         tab->setColumnCount(nw);
         tab->setVerticalHeaderLabels(zeilen);
@@ -767,7 +795,7 @@ void RundenSeite::markiere(int tanz)
 void RundenSeite::kreuzGeaendert(int tanz, int starter, int wr, bool an)
 {
     Runde *r = runde();
-    if (!r || abgeschlossen(false))
+    if (!r || abgeschlossen(false) || beendetGesperrt())
         return;
     if (Turnier *t = turnier()) {
         if (!chairFreigabe(this, *m_k.v, *t, *r, effektiveWertungsrichter(*t, *r)[static_cast<size_t>(wr)])) {
@@ -790,7 +818,7 @@ void RundenSeite::leereKreuzTanz(int tanz)
     Runde *r = runde();
     if (!r || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
         return;
-    if (abgeschlossen())
+    if (abgeschlossen() || beendetGesperrt())
         return;
     if (Turnier *t = turnier()) {
         for (int id : effektiveWertungsrichter(*t, *r))

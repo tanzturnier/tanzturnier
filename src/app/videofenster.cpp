@@ -10,6 +10,7 @@
 #include "anzeigenamen.h"
 #include "seiten.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "videofernsteuerung.h"
 #include "videosaetze.h"
 #include "videogpu.h"
@@ -696,7 +697,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *reiter = new QTabWidget;
     auto *hg = new QWidget;
     auto *hgSpalte = new QVBoxLayout(hg);
-    auto *hgZeile = new QHBoxLayout;
+    auto *hgZeile = new Umbruchzeile;
     hgSpalte->addLayout(hgZeile);
     m_hintergrund = new QComboBox;
     m_hintergrund->addItem(tr("Key-Farbe"), static_cast<int>(Videohintergrund::Keyfarbe));
@@ -722,7 +723,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     hgZeile->addWidget(bewegung);
     hgZeile->addStretch(1);
     // Farben und Logo der Veranstaltung.
-    auto *farbZeile = new QHBoxLayout;
+    auto *farbZeile = new Umbruchzeile;
     auto farbknopf = [this, farbZeile](const QString &text, QColor Videogestaltung::*feld) {
         auto *k = new QPushButton(text);
         m_stilknoepfe << k;
@@ -764,7 +765,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     farbZeile->addWidget(vorgabe);
     farbZeile->addStretch(1);
     // Vorlage: eigene Gestaltung der Einblendungen, gehört zur Veranstaltung.
-    auto *vorlagenZeile = new QHBoxLayout;
+    auto *vorlagenZeile = new Umbruchzeile;
     auto *vorlagenText = new QLabel(tr("V&orlage:"));
     m_vorlagenwahl = new QComboBox;
     m_vorlagenwahl->setMinimumContentsLength(18);
@@ -789,7 +790,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     vorlagenZeile->addWidget(vorlagenLaden);
     vorlagenZeile->addStretch(1);
     hgSpalte->addLayout(vorlagenZeile);
-    auto *grundZeile = new QHBoxLayout;
+    auto *grundZeile = new Umbruchzeile;
     auto *grundText = new QLabel(tr("Hintergrund der Vorlage:"));
     m_grundwahl = new QComboBox;
     m_grundwahl->setObjectName(QStringLiteral("videovorlagengrund"));
@@ -824,7 +825,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     grundZeile->addWidget(m_videowahl);
     grundZeile->addStretch(1);
     hgSpalte->addLayout(grundZeile);
-    auto *turnierZeile = new QHBoxLayout;
+    auto *turnierZeile = new Umbruchzeile;
     auto *turnierText = new QLabel(tr("Nur dieses Turnier:"));
     m_turniervorlage = new QComboBox;
     m_turniervorlage->setObjectName(QStringLiteral("videoturniervorlage"));
@@ -843,7 +844,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     turnierZeile->addStretch(1);
     hgSpalte->addLayout(turnierZeile);
     hgSpalte->addLayout(farbZeile);
-    auto *autoZeile = new QHBoxLayout;
+    auto *autoZeile = new Umbruchzeile;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
     m_linien = linien;
     linien->setToolTip(tr("Weiß: 3,5 % Rand, gelb: 5 % Rand. Nur in der Vorschau, nie in der Ausgabe."));
@@ -870,7 +871,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     autoZeile->addWidget(m_autoSek);
     autoZeile->addStretch(1);
     hgSpalte->addLayout(autoZeile);
-    auto *blaetterZeile = new QHBoxLayout;
+    auto *blaetterZeile = new Umbruchzeile;
     auto *blaetterText = new QLabel(tr("Seiten von selbst &weiterblättern:"));
     m_blaetternWahl = new QComboBox;
     m_blaetternWahl->setObjectName(QStringLiteral("videoblaettern"));
@@ -889,7 +890,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     blaetterZeile->addWidget(m_blaetterSek);
     blaetterZeile->addStretch(1);
     hgSpalte->addLayout(blaetterZeile);
-    auto *weitere = new QHBoxLayout;
+    auto *weitere = new Umbruchzeile;
     weitere->addWidget(m_aufdeckAn);
     weitere->addWidget(m_aufdeckSek);
     weitere->addSpacing(16);
@@ -981,7 +982,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     signale->setAutoFillBackground(false);
     signalRolle->viewport()->setAutoFillBackground(false);
     reiter->addTab(signalRolle, tr("SDI, NDI, OMT, OBS/vMix"));
-    reiter->addTab(hg, tr("Darstellung"));
+    // Die Zeilen brechen um; wird es dabei zu hoch, rollt der Reiter (passt so auch mit breiter Schrift auf 1280).
+    reiter->addTab(rollbar(hg), tr("Darstellung"));
     connect(reiter, &QTabWidget::currentChanged, this, [this, reiter, signalRolle] {
         if (reiter->currentWidget() == signalRolle)
             for (VideoSignalzeile *z : m_signale)

@@ -408,6 +408,12 @@ private:
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
+    QString nameMitSperre(const Starter &s) const; // Paarname, bei vorläufiger Sperre mit Zusatz
+    QLabel *m_sperrHinweis = nullptr;
+    QLabel *m_paarungen = nullptr; // K.-o.: wer gegen wen, über der Erfassung
+    QStringList begegnungsZeilen(const Runde &r) const;
+    QString partnerHtml(const Turnier &t, const Turnier &anderes, const Runde &r) const;
+    QAction *m_nachmeldenSonder = nullptr;
     void passeOffeneAn(); // Zeilenhöhen der offenen Abschlusspunkte
     void fuelleEnde();
     void geaendert();

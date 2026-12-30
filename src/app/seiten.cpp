@@ -1283,7 +1283,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     taenze->addWidget(m_taenze, 1);
     spalten->addLayout(taenze, 2);
     // Mit Systemformular bleibt die Qt-Seite unsichtbar das Modell dahinter.
-    auto reiter = [this](QWidget *seite, const QString &titel, auto fuelle) {
+    auto reiter = [this, rollt = allgemein](QWidget *seite, const QString &titel, auto fuelle) {
         FormSpiegel *f = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
         if (f) {
             fuelle(*f);
@@ -1291,7 +1291,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             seite->setParent(this);
             seite->hide();
         }
-        m_reiter->addTab(f ? f->ansicht() : seite, titel);
+        // Eine lange Warnung (Startnummern) macht die Seite höher als das Fenster: rollen statt quetschen.
+        m_reiter->addTab(f ? f->ansicht() : seite == rollt ? rollbar(seite) : seite, titel);
     };
     reiter(allgemein, tr("Allgemein"), [this](FormSpiegel &f) {
         f.gruppe(QString());
@@ -2596,7 +2597,13 @@ int StartlisteSeite::meldeStarter(int starterId)
         m_hinweis->setText(kernText(grund));
         return -1;
     }
-    const Meldung &m = melde(*m_k.v, *t, starterId);
+    // Nach der Auslosung ist es eine Nachmeldung: so kennzeichnen wie „Paar nachmelden …“.
+    const bool nachgemeldet = !meldungVon(*t, starterId) && !t->runden.empty() && hatAuslosung(t->runden.front());
+    Meldung &m = melde(*m_k.v, *t, starterId);
+    if (nachgemeldet) {
+        m.status = Meldestatus::Nachgemeldet;
+        vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Nachmeldung", satz("Nr. %1 nachgemeldet.", m.startnummer));
+    }
     const int z = static_cast<int>(&m - t->meldungen.data());
     zeige(m_turnier);
     geaendert();
