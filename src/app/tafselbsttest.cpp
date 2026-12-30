@@ -256,6 +256,16 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                 ++wertungen;
                 bild(*tf, QStringLiteral("9-battle-%1").arg(wertungen));
                 const int ri = turnier(1).ablauf.runde;
+                if (turnier(1).runden[static_cast<std::size_t>(ri)].begegnungen) {
+                    Videowahl vw;
+                    vw.turnier = 1;
+                    vw.runde = ri;
+                    vw.bild = Videobild::Einteilung;
+                    const Videoszene b = baueVideoszene(f.veranstaltung(), vw);
+                    pruefe(sichtbarerText(*a).contains(QStringLiteral("Battle 1: ")) && b.titel.contains(QStringLiteral("Battle 1 "))
+                               && (b.untertitel.contains(QStringLiteral(" gegen ")) || b.untertitel.contains(QStringLiteral("Freilos"))),
+                           QStringLiteral("TAF Battle: wer gegen wen, am Pult und auf Sendung (%1 | %2)").arg(b.titel, b.untertitel));
+                }
                 for (unsigned saat = 5; saat < 200; ++saat) { // ohne Gleichstand in der Setzliste
                     fuelleRundeZufaellig(turnier(1), ri, saat);
                     if (ri > 0 || !redanceAmSchnitt(turnier(1), 0, 4, regelnDesTurniers(f.veranstaltung(), turnier(1))).moeglich)
@@ -310,8 +320,28 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                        && turnier(2).runden[0].partner.empty() && turnier(3).runden[0].partner.empty(),
                    QStringLiteral("TAF Jack & Jill: keine halbe Losung im Netz (%1)").arg(grund));
         }
+        const Hindernis ohne = weiterHindernis(f.veranstaltung(), turnier(2), {});
+        pruefe(ohne.art == Hindernisart::Wartet && ohne.text.find("Partner") != std::string::npos,
+               QStringLiteral("TAF Jack & Jill: ohne Losung kein „Weiter“ (%1)").arg(QString::fromStdString(ohne.text)));
         knopf->click();
         pruefe(!turnier(2).runden[0].partner.empty() && !turnier(3).runden[0].partner.empty(), QStringLiteral("TAF Jack & Jill: Partner in beiden Turnieren (%1)").arg(gemeldet));
+        pruefe(weiterHindernis(f.veranstaltung(), turnier(2), {}).art == Hindernisart::Keins && sichtbarerText(*l->ablauf()).contains(QStringLiteral(" + ")),
+               QStringLiteral("TAF Jack & Jill: Paarungen stehen am Bildschirm, „Weiter“ ist frei"));
+        {
+            Videowahl vw;
+            vw.turnier = 2;
+            vw.runde = 0;
+            vw.bild = Videobild::Einteilung;
+            const Videoszene liste = baueVideoszene(f.veranstaltung(), vw);
+            bool mit = !liste.zeilen.isEmpty();
+            for (const Videozeile &z : liste.zeilen)
+                mit = mit && z.rechts.startsWith(QStringLiteral("mit Nr. "));
+            vw.bild = Videobild::Paar;
+            vw.startnummer = turnier(2).runden[0].startnummern.front();
+            const Videoszene paar = baueVideoszene(f.veranstaltung(), vw);
+            pruefe(mit && paar.untertitel.startsWith(QStringLiteral("mit Nr. ")),
+                   QStringLiteral("TAF Video: Jack & Jill mit Partner (%1 | %2)").arg(paar.untertitel, liste.hinweis));
+        }
         bild(*l, QStringLiteral("11-partner"));
         l->close();
         p->close();

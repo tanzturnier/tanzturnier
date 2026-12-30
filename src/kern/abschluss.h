@@ -42,6 +42,7 @@ struct Abschlusslage {
     bool turnierberichtErstellt = false;  // C 16.3.2
     int berichtspflichtigeVorfaelleOhneVermerk = 0; // C 16.3.2, C 19.2, C 12.5, D 11.8
     std::vector<std::string> feldAbweichend; // Runden, deren Feld nach einer Korrektur nicht mehr zur Runde davor passt
+    std::vector<std::string> feldEntscheidet; // je Eintrag die Runde davor, in der entschieden wird
     bool entscheidungenBegruendet = true; // C 16.3.2: Entscheidungen des Turnierleiters mit Begründung
     bool ergebnislisteErstellt = false;
     bool aufstiegBerechnet = false;       // F I 7.1 (nur Turniere I. Ordnung relevant)

@@ -228,6 +228,24 @@ private slots:
     }
 
     // Aus einem Turnier genommen und am selben Tag im anderen gemeldet: Die Nummer bleibt.
+    // Wer aus dem Turnier genommen wird, verschwindet aus den Gruppen; die übrigen bleiben.
+    void herausnehmenStreichtAusDenGruppen()
+    {
+        Turnier t;
+        for (int nr = 1; nr <= 3; ++nr) {
+            Meldung m;
+            m.starterId = nr;
+            m.startnummer = nr;
+            t.meldungen.push_back(m);
+        }
+        Runde r;
+        r.startnummern = {1, 2, 3};
+        r.auslosung.gruppen = {{{1, 2}, {3}}, {{3}, {1, 2}}};
+        t.runden = {r};
+        entferneMeldung(t, 3);
+        QCOMPARE(t.runden[0].auslosung.gruppen, (std::vector<std::vector<std::vector<int>>>{{{1, 2}}, {{1, 2}}}));
+    }
+
     void startnummerBeimUmmelden()
     {
         Veranstaltung v = beispiel(StartnummernModus::JeTag);

@@ -240,13 +240,13 @@ In den Listen liegt ein Hintergrundbild über dem ganzen Bild, wie in den Beispi
 
 ### Hintergrundvideo
 
-„Video wählen …“ nimmt eine Videodatei. Das Programm spielt sie ohne Ton in Endlosschleife ab, in Vorschau und Sendebild, auf dem Ausgabebildschirm und über NDI, OMT, SDI sowie Key und Fill. Das Video läuft durch, wenn die Einblendung wechselt.
+„Video wählen …“ nimmt eine Videodatei. Hat die gewählte Vorlage kein vollflächiges Hintergrundbild, liegt das Video von selbst ganz hinten hinter Listen und Tafeln, nicht hinter Bauchbinden. Das Programm spielt sie ohne Ton in Endlosschleife ab, in Vorschau und Sendebild, auf dem Ausgabebildschirm und über NDI, OMT, SDI sowie Key und Fill. Das Video läuft durch, wenn die Einblendung wechselt.
 
 - **Format:** Am besten MP4 mit H.264, 1920 × 1080, 25 oder 50 Bilder je Sekunde. 4K nicht nehmen: 3840 × 2160 ruckelte auf einem Rechner mit vier Kernen (rund 20 Bilder je Sekunde). Unter Linux und Windows gehen auch HEVC, VP9 und ProRes, AV1 nicht. Unter macOS geht, was der QuickTime Player abspielt. Ein anderes Seitenverhältnis füllt das Bild, was übersteht, fällt weg.
 - **Schleife:** Damit der Übergang nicht auffällt, müssen erstes und letztes Bild zueinander passen.
 - **Browserquelle:** Sie zeigt weiter das Bild der Vorlage. Sie überträgt nur Unterschiede zum vorigen Bild, und bei einem vollflächigen Video ist jedes Bild ganz neu (etwa 8 MB). Für OBS und vMix mit Video NDI oder OMT nehmen, oder „ohne Bild“ wählen und das Video im Mischer unter die Einblendungen legen. Auch die Bedienseite im Browser zeigt das Bild.
 - **Störung:** Fehlt die Datei oder lässt sie sich nicht abspielen, steht das Bild der Vorlage, und das Steuerfenster meldet es rot.
-- **Rechenlast:** Auf einem Rechner mit vier Kernen zeichnete der Bildgeber in 1080p50 mit einem Video in 1080p50 im Mittel 7 ms je Bild, ohne Ausfall (2026-12-29, Linux, ohne echte SDI- oder NDI-Technik). Auf schwachen Rechnern vorher proben.
+- **Rechenlast:** Auf einem Rechner mit vier Kernen zeichnete der Bildgeber in 1080p50 mit einem Video in 1080p50 im Mittel 7 ms je Bild, ohne Ausfall (2026-12-29, Linux, ohne echte SDI- oder NDI-Technik). Entpacken und Umrechnen laufen auf dem Prozessor: Gemessen auf zwei Kernen kostete das Video rund 0,9 Kerne zusätzlich. **Nicht auf dem Turnierbüro-Laptop mit zwei Kernen** abspielen; dort „Bild zeigen“ oder „ohne Bild“ wählen, das Video macht besser der Streaming-Rechner oder der Mischer. Auf anderen schwachen Rechnern vorher proben.
 
 Alle Sätze haben weiche Ränder und Schatten und brauchen den Alphakanal. Was angezeigt wird und wann es gesperrt ist, ändern sie nicht.
 

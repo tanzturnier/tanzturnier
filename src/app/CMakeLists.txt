@@ -41,6 +41,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     seiten.h
     seiten.cpp
     paarsperre.h paarsperre.cpp
+    expertenmodus.h expertenmodus.cpp
     stammseiten.h
     stammseiten.cpp
     uebersicht.h

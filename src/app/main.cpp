@@ -286,6 +286,12 @@ int main(int argc, char *argv[])
     if (i >= 0 && i + 1 < argumente.size())
         bildPfad = argumente.at(i + 1);
 
+    // Er schaltet Einstellungen um (Expertenmodus, Fenstergrößen): nie in die echten des Benutzers.
+    QTemporaryDir selbsttestEinstellungen;
+    if (selbsttest) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, selbsttestEinstellungen.path());
+    }
     // Der Selbsttest spielt Regelwerke ein: nie in den echten Benutzerordner.
     QTemporaryDir selbsttestRegelwerke;
     if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))

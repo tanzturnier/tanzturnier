@@ -590,6 +590,9 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    static QString nurHierText(); // Warnung, wo Vorlagen nicht gespeichert werden
+    QLabel *m_nurHier = nullptr;
+
     // Tag- und Flächenfilter vor der Turnierliste. Es stehen nur Flächen zur
     // Wahl, auf denen am gewählten Tag getanzt wird: die Liste ist nie leer.
     void fuelleFilter();

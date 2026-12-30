@@ -57,9 +57,14 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
             neu((!tso ? satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt", name) : satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", name, fs(Fundstelle::ErgebnisAusgeschiedene))));
     }
 
-    for (const std::string &name : l.feldAbweichend)
-        neu((!tso ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zu dieser Runde gehen und entscheiden", name) : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ zur "
-                 "Qualifikation gehen und entscheiden (TSO %2)", name, fs(Fundstelle::Turnierbericht))));
+    for (std::size_t i = 0; i < l.feldAbweichend.size(); ++i) {
+        const std::string &name = l.feldAbweichend[i];
+        // Entschieden wird in der Runde davor, deren Ergebnis das Feld bestimmt.
+        const std::string davor = i < l.feldEntscheidet.size() ? l.feldEntscheidet[i] : std::string();
+        neu((!tso ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden", name, davor)
+                  : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden (TSO %3)",
+                         name, davor, fs(Fundstelle::Turnierbericht))));
+    }
     if (l.stichrundenOffen > 0)
         neu(anzahl(l.stichrundenOffen, (!tso ? satz("Stichrunde(n) offen") : satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht)))));
     if (l.stichrundenWeiterGeteilt > 0)

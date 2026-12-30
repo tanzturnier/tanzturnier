@@ -2,6 +2,7 @@
 #include "demo.h"
 #include "ordner.h"
 #include "daten/sicherung.h"
+#include "expertenmodus.h"
 #include "paarsperre.h"
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
@@ -3854,12 +3855,14 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                        QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
                                       "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
                 // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen lassen.
+                setzeExpertenmodus(true);
                 QStringList sonder;
                 for (const QAction *x : a->sonderfallKnopf()->menu()->actions())
                     if (x->isVisible() && !x->isSeparator())
                         sonder << x->objectName();
                 pruefe(sonder == QStringList{QStringLiteral("starterSperren")},
                        QStringLiteral("Turnierende: unter „Sonderfall …“ nur die vorläufige Sperre (%1)").arg(sonder.join(u' ')));
+                setzeExpertenmodus(false);
                 bild(QStringLiteral("abschluss-offen"));
                 auto alteVorschau = vorschauAbfangen();
                 QList<QList<Dokument>> gezeigt;
@@ -4177,6 +4180,31 @@ void sicherungTest(Hauptfenster &f)
         if (ti >= 0 && weg) {
             sl->zeige(ti);
             sl->tabelle()->setCurrentCell(zeile, 0);
+            {
+                // Expertenmodus: ohne ihn weder in der Startliste noch unter „Starter“ ein Sperrknopf.
+                auto *inListe = sl->findChild<QPushButton *>(QStringLiteral("starterSperren"));
+                auto *beiStartern = f.starterSeite()->findChild<QPushButton *>(QStringLiteral("starterSperren"));
+                const auto *aus = f.findChild<QAction *>(QStringLiteral("expertenmodusAus"));
+                const bool verborgen = inListe->isHidden() && beiStartern->isHidden() && !aus->isVisible();
+                // Siebenmal auf die Versionsnummer: Frage, dann an.
+                QString frage;
+                expertenfrageErsatz() = [&frage](const QString &q) { frage = q; return true; };
+                QTimer::singleShot(0, &f, [&f] {
+                    auto *d = f.findChild<QDialog *>(QStringLiteral("ueberFenster"));
+                    if (!d)
+                        return;
+                    auto *version = d->findChild<QLabel *>(QStringLiteral("versionsnummer"));
+                    for (int i = 0; i < 7; ++i) {
+                        QMouseEvent klick(QEvent::MouseButtonPress, QPointF(2, 2), QPointF(2, 2), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(version, &klick);
+                    }
+                    QTimer::singleShot(0, d, &QDialog::accept);
+                });
+                f.findChild<QAction *>(QStringLiteral("ueberAktion"))->trigger();
+                expertenfrageErsatz() = {};
+                pruefe(verborgen && !frage.isEmpty() && expertenmodus() && !inListe->isHidden() && !beiStartern->isHidden() && aus->isVisible(),
+                       QStringLiteral("Expertenmodus: Sperrknöpfe erst nach siebenmal Klicken auf die Versionsnummer"));
+            }
             QString rueckfrage;
             QTimer::singleShot(0, sl, [&rueckfrage] {
                 for (QWidget *w : QApplication::topLevelWidgets())
@@ -4197,6 +4225,9 @@ void sicherungTest(Hauptfenster &f)
             pruefe(gesichert && rueckfrage.contains(QStringLiteral("Vorläufig sperren")) && starterMitNummer(davor, davor.turniere[static_cast<std::size_t>(ti)], nr)
                        && f.veranstaltung().turniere[static_cast<std::size_t>(ti)].meldungen.size() + 1 == meldungen,
                    QStringLiteral("Startliste: vor dem Herausnehmen eines Paares mit Wertungen wird gesichert (Nr. %1)").arg(nr));
+            f.findChild<QAction *>(QStringLiteral("expertenmodusAus"))->trigger();
+            pruefe(!expertenmodus() && sl->findChild<QPushButton *>(QStringLiteral("starterSperren"))->isHidden(),
+                   QStringLiteral("Expertenmodus: über das Menü wieder aus, sofort wirksam"));
         }
     }
 
@@ -6005,6 +6036,14 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             return t.runden[0].wertungen == demoVorrunde.wertungen;
         };
         sperreChairFreigaben();
+        // Beendete Runde: erst nach „Korrigieren …“ beschreibbar.
+        rs->waehleRunde(0);
+        kreuze = rs->kreuzTabelle(kt);
+        const bool zuBeendet = rs->korrigierenKnopf()->isVisibleTo(rs) && druecke() && fragen.isEmpty();
+        rs->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        rs->korrigierenKnopf()->click();
+        kreuze = rs->kreuzTabelle(kt);
+        pruefe(zuBeendet && !rs->korrigierenKnopf()->isVisibleTo(rs), QStringLiteral("Beendete Runde: Kreuze erst nach „Korrigieren …“ änderbar"));
         const bool ohne = druecke() && fragen.size() == 1 && fragen[0].contains(QStringLiteral("noch kein Kennwort"));
         const bool gesetztK = !setzeChairKennwort(v, QStringLiteral("kurz")) && setzeChairKennwort(v, QStringLiteral("Beispiel 2026"));
         antworten = {QStringLiteral("falsch"), QStringLiteral("auch falsch"), QStringLiteral("nein")};
