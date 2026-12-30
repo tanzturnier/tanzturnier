@@ -32,6 +32,18 @@ private:
     QTimer m_puls;
 };
 
+// Bricht Qt schon beim Anlegen von QApplication ab (qFatal, etwa ohne Plattform-Plugin), gibt es
+// noch keinen Wächter. Dieses Objekt lebt nur so lange: Es legt erst im Abbruch den Lauf an und
+// startet einen losgelösten Wächter, der berichtet. Gilt auch für Prüfläufe. Die Namen von
+// Organisation und Programm müssen vorher gesetzt sein.
+class Startwache {
+public:
+    explicit Startwache(const QString &version);
+    ~Startwache();
+    Startwache(const Startwache &) = delete;
+    Startwache &operator=(const Startwache &) = delete;
+};
+
 // Der zweite Prozess: läuft bis zum Ende des Programms. `argumente` wie von Bewacht
 // übergeben. Rückgabe = Exit-Code.
 int waechterProzess(int argc, char *argv[], const QString &version);
