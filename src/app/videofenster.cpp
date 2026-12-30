@@ -1569,11 +1569,9 @@ void VideoSteuerung::fuelleAbhaengige()
     waehleNachDaten(m_tanz, altTanz, 0);
 
     // Gruppen der Auslosung.
-    int gruppen = 1;
-    if (r && !hatSolotaenze(*t, *r)) // Finale mit Solotänzen: eine Liste je Tanz
-        for (const auto &g : r->auslosung.gruppen)
-            gruppen = std::max(gruppen, static_cast<int>(g.size()));
-    m_gruppe->setRange(1, gruppen);
+    m_gruppe->setRange(1, r ? videoGruppen(*t, *r) : 1);
+    if (auto *schild = qobject_cast<QLabel *>(m_form->labelForField(m_gruppe)))
+        schild->setText(r && videoDurchgaenge(*r) ? tr("Durchgang:") : tr("Gruppe:"));
     if (neueRunde)
         m_gruppe->setValue(1);
 
@@ -3184,7 +3182,7 @@ QList<VideoSteuerung::Fernliste> VideoSteuerung::fernlisten() const
     liste("turnier", tr("Turnier"), m_turnier);
     liste("runde", tr("Runde"), m_runde);
     liste("tanz", tr("Tanz"), m_tanz);
-    zahl("gruppe", tr("Gruppe"), m_gruppe);
+    zahl("gruppe", runde() && videoDurchgaenge(*runde()) ? tr("Durchgang") : tr("Gruppe"), m_gruppe);
     liste("paar", tr("Paar"), m_paar);
     liste("offizieller", tr("Offizieller"), m_offizieller);
     liste("platz", tr("Platz"), m_platz);

@@ -532,6 +532,16 @@ final class Maske: UIView {
             }
             inhalt.dazu(leiste, s.e(0.5))
         }
+        let warnung = text("", Grad.text, s.tinte)
+        let hinweis = kasten(warnung, fehler: false)
+        hinweis.isHidden = true
+        immer.append { [unowned self] in
+            let neu = Regeln.kreuzhinweise(r, w.bogen(r), i).map { t($0) }.joined(separator: "\n")
+            if !neu.isEmpty && warnung.text != neu { sage(neu) }
+            schreibe(warnung, neu)
+            hinweis.isHidden = neu.isEmpty
+        }
+        inhalt.dazu(hinweis, s.e(0.4))
         for (n, gruppe) in alle.enumerated() where seiten == 1 || n == w.heat {
             if alle.count > 1 { inhalt.dazu(band(t("heatVon", n + 1, alle.count), t("paare", gruppe.filter { !aus.contains($0) }.count)), s.e(n > 0 && seiten == 1 ? 0.9 : 0.5)) }
             let raster = Raster(0, mindest: nummernbreite(r, text("", gross ? 2 : Grad.gross, s.tinte, true), gross ? 6 : r.startnummern.count <= 24 ? 4.4 : 3.4), luecke: -1) // große Felder, solange es nicht ums Rollen geht

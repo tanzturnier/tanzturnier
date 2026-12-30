@@ -656,7 +656,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         return nicht(satz("Nach dieser Runde ist eine Hoffnungsrunde angelegt. Erst zurücknehmen, dann ohne sie weiter."));
     if (folgtKleinesFinale(t, ri))
         return nicht(satz("Nach dieser Runde sind Kleines und Großes Finale angelegt. Erst zurücknehmen, dann ohne sie weiter."));
-    if (anzahl < mindestschnitt(t.runden[static_cast<size_t>(ri)]))
+    if (anzahl < mindestschnitt(t, t.runden[static_cast<size_t>(ri)]))
         return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
     const bool mehrheit = nachMehrheit(t, ri, regeln);
     const std::vector<int> ms = mehrheit ? schnittanalyse(t, ri, regeln).basis.moeglicheSchnitte
@@ -1106,7 +1106,7 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
         return istKreuzrunde(r) && !r.beendet.empty() && hoffnungsrundeWeichtAb(t, ri);
     // Eine nur aus den Starterfeldern erkannte Hoffnungsrunde (Import) nennt ihre Zahlen nicht.
     const bool erkannt = (istHoffnungsrunde(t, ri) && r.direktWeiter.empty()) || istHoffnungsrunde(t, ri + 1);
-    return istKreuzrunde(r) && r.schnitt >= mindestschnitt(r) && !r.beendet.empty() && !erkannt
+    return istKreuzrunde(r) && r.schnitt >= mindestschnitt(t, r) && !r.beendet.empty() && !erkannt
            && folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
@@ -1154,7 +1154,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
             z.lage = Qualifikationszeile::Lage::NichtAngetreten;
             z.platz = {};
         }
-    if (anzahl < mindestschnitt(r)) {
+    if (anzahl < mindestschnitt(t, r)) {
         haengeDisqualifizierteAn();
         return zeilen;
     }
@@ -1864,7 +1864,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                            t.runden[static_cast<size_t>(ri) + 1].startnummern.size());
             return h;
         }
-        if (r->schnitt < mindestschnitt(*r))
+        if (r->schnitt < mindestschnitt(t, *r))
             return wartet(r->direktWeiter.empty() ? satz("Die Paarzahl der nächsten Runde ist nicht gewählt.")
                                                   : satz("Die Zahl der Aufsteiger ist nicht gewählt."));
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
@@ -2364,7 +2364,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(
                 wdsfOpen ? satz("Die Chairperson entscheidet über den Finalschnitt und vermerkt ihre Begründung.")
                          : satz("Die TSO regelt diesen Fall nicht ausdrücklich: der Turnierleiter entscheidet mit Begründung."));
-        if (ri + 1 < static_cast<int>(t.runden.size()) && r->schnitt >= mindestschnitt(*r)
+        if (ri + 1 < static_cast<int>(t.runden.size()) && r->schnitt >= mindestschnitt(t, *r)
             && folgerundeWeichtAb(t, ri, r->schnitt, regelnDesTurniers(v, t)))
             h.push_back(satz("Die schon angelegte nächste Runde hat ein anderes Starterfeld und wird beim Weiter ersetzt."));
         break;
@@ -2600,6 +2600,9 @@ std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)
 {
     std::vector<int> k;
     if (ri < 1 || ri >= static_cast<int>(t.runden.size()))
+        return k;
+    // TAF-A38: Fehlt in einer Begegnung ein Gegner, kommt der andere kampflos weiter; der Verlierer der vorigen kehrt nicht zurück.
+    if (t.runden[static_cast<std::size_t>(ri)].begegnungen && verbandDesTurniers(t) == Verband::TAF)
         return k;
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Die TSO-Hilfe F5
     // bleibt für DTV und für WDSF-Fälle ohne Rückzug verfügbar.

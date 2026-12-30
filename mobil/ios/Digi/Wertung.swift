@@ -517,8 +517,8 @@ final class Wertung {
                 b.lifts = []
                 b.vergissPunkte()
             } else if a.fehler == "warnung" {
-                let selbst = Regeln.abweichungen(r, b)
-                self.frageAbweichung(r, selbst.isEmpty ? liste(a.json["warnungen"]).map { Satz("roh", .wort(wort($0))) } : selbst)
+                let frage = Regeln.absendefrage(r, b, liste(a.json["warnungen"]).map { wort($0) })
+                self.frageAbweichung(r, frage.pruefen, frage.zeilen)
             } else {
                 if a.fehler == "tanz_bestaetigt" { b.revision = 0; b.gesendet = 0 } // der bestätigte Stand am Turnierrechner gilt, der nächste Abgleich holt ihn
                 let selbst = Regeln.maengel(r, b)
@@ -837,18 +837,17 @@ final class Wertung {
             u.frage(Rueckfrage(Satz("absendenTitel"), (r.istPlaetze ? [Satz("plaetzeUnvollstaendig")] : r.istKreuze ? [Satz("kreuzzahlFest")] : []) + maengel, [.init(Satz("zurWertung"), .haupt)]))
             return
         }
-        // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt.
-        let bestaetigt = !Regeln.abweichungen(r, b).isEmpty
+        // Abweichende Kreuzzahlen sind beim Bestätigen des Tanzes schon ausdrücklich bestätigt, ein Kreuz für ein ausgefallenes Paar nicht.
+        let bestaetigt = !Regeln.abweichungen(r, b).isEmpty && Regeln.kreuzeOhnePaar(r, b).isEmpty
         if r.unterschrift { sendeAb(bestaetigt: bestaetigt); return } // die Unterschrift ist die Rückfrage
         u.frage(Rueckfrage(Satz("absendenTitel"), [Satz("absendenText")], [
             .init(Satz("absenden"), .haupt) { [weak self] in self?.sendeAb(bestaetigt: bestaetigt) },
             .init(Satz("abbrechen"), .normal),
         ]))
     }
-    private func frageAbweichung(_ r: Runde, _ liste: [Satz]) {
-        let zuPunkten = Regeln.punktmaengel(r, bogen(r)).isEmpty
+    private func frageAbweichung(_ r: Runde, _ pruefen: Bool, _ liste: [Satz]) {
         let zeilen = liste + [Satz("absendenText")]
-        u.frage(Rueckfrage(Satz(zuPunkten ? "abweichungTitel" : "wertungPruefen"), (zuPunkten ? [Satz("abweichungText")] : []) + zeilen, [
+        u.frage(Rueckfrage(Satz(pruefen ? "wertungPruefen" : "abweichungTitel"), (pruefen ? [] : [Satz("abweichungText")]) + zeilen, [
             // „Zurück“ unten: Dort lag eben „Wertung absenden“, ein zweiter Tipp darf nicht senden.
             .init(Satz("trotzdem"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.sendeAb(bestaetigt: true) } },
             .init(Satz("zurWertung"), .haupt),

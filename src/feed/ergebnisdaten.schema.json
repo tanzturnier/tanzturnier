@@ -526,6 +526,10 @@
                 },
                 "description": "Skating: place in each dance; ties share the mean."
               },
+              "class": {
+                "type": "string",
+                "description": "Classification events (scoring absolute): the class awarded. Such events have neither ranks nor points."
+              },
               "dancePoints": {
                 "type": "array",
                 "items": {
@@ -641,6 +645,10 @@
                 "type": "integer",
                 "minimum": 1,
                 "description": "Last place of a shared range; equal to rank if the place is not shared."
+              },
+              "class": {
+                "type": "string",
+                "description": "Classification events (scoring absolute): the class awarded. Such events have neither ranks nor points."
               },
               "competing": {
                 "const": true,

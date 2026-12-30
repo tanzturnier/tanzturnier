@@ -187,6 +187,10 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
                                 "nicht erreichbar)."));
         pruefeNetzsuche();
     });
+    connect(fenster, &Hauptfenster::standErsetzt, this, [this] {
+        if (m_betrieb)
+            m_betrieb->standErsetzt();
+    });
     connect(fenster, &Hauptfenster::standGeaendert, this, [this] {
         if (m_betrieb)
             m_betrieb->standGeaendert();

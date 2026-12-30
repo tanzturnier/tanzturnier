@@ -52,6 +52,8 @@ class WertungTest {
                 "punktvorschlag" -> Regeln.punktvorschlag(r!!, b!!).let { mapOf("werte" to it.werte, "gleich" to it.gleich) }
                 "punktmaengel" -> Regeln.punktmaengel(r!!, b!!).map { texte.text("de", it) }
                 "abweichungen" -> Regeln.abweichungen(r!!, b!!).map { texte.text("de", it) }
+                "kreuzhinweise" -> Regeln.kreuzhinweise(r!!, b!!, tanz).map { texte.text("de", it) }
+                "absendefrage" -> Regeln.absendefrage(r!!, b!!, liste(f["warnungen"]).map { wort(it) }).let { (pruefen, zeilen) -> mapOf("pruefen" to pruefen, "zeilen" to zeilen.map { texte.text("de", it) }) }
                 "maengel" -> Regeln.maengel(r!!, b!!).map { texte.text("de", it) }
                 "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
                 "merken" -> {

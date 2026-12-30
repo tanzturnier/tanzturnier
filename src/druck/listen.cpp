@@ -267,6 +267,20 @@ Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
     return d;
 }
 
+// Was „D“ in der Platzspalte heißt: je nach Regelwerk mit letztem Platz der Runde oder ohne Platz.
+QString disqualifikationsHinweis(const Regelwerk &regeln)
+{
+    const std::string &art = regeln.regeln.schalter.dqPlatzEndrunde;
+    if (art == "letzterDerRunde")
+        return tx("D = disqualifiziert, letzter Platz der Runde; die übrigen Paare rücken auf.");
+    if (art == "aufruecken")
+        return tx("D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf.");
+    if (art == "letzterBleibtLeer")
+        return tx("D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf, der letzte Platz der Runde wird nicht vergeben.");
+    return tx("D = disqualifiziert, ohne Platz; der frei gewordene Platz bleibt unbesetzt "
+              "(TSO C 19.1).");
+}
+
 } // namespace druckintern
 
 using namespace druckintern;
@@ -374,20 +388,6 @@ QStringList kriterienzeilen(const Turnier &t, const Runde &r, const Regelwerk &r
     for (const Wertungskriterium &k : wertungskriterien(t, r, regeln))
         l << tx("%1 (max. %2)").arg(tx(q(k.name))).arg(k.hoechstwert);
     return l;
-}
-
-// Was „D“ in der Platzspalte heißt: je nach Regelwerk mit letztem Platz der Runde oder ohne Platz.
-QString disqualifikationsHinweis(const Regelwerk &regeln)
-{
-    const std::string &art = regeln.regeln.schalter.dqPlatzEndrunde;
-    if (art == "letzterDerRunde")
-        return tx("D = disqualifiziert, letzter Platz der Runde; die übrigen Paare rücken auf.");
-    if (art == "aufruecken")
-        return tx("D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf.");
-    if (art == "letzterBleibtLeer")
-        return tx("D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf, der letzte Platz der Runde wird nicht vergeben.");
-    return tx("D = disqualifiziert, ohne Platz; der frei gewordene Platz bleibt unbesetzt "
-              "(TSO C 19.1).");
 }
 
 // Anzeigefolge aus dem Kern: disqualifizierte Paare hinter den platzierten (C 19.1).

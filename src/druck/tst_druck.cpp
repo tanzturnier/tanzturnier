@@ -2000,6 +2000,31 @@ private slots:
         QVERIFY(!nichtVerfuegbar(vor, {Liste::VorlaeufigeWertungstabelle, 0}).isEmpty());
     }
 
+    // Nach der Endrunde disqualifiziert: Die Skatingtabelle nennt die Plätze der Ergebnisliste.
+    void skatingTabelleNachDisqualifikation()
+    {
+        Veranstaltung w = v;
+        Runde &r = w.turniere[0].runden[0];
+        const Endergebnis e = werteEndrunde(r.wertungen);
+        std::size_t sieger = 0;
+        for (std::size_t i = 0; i < e.plaetze.size(); ++i)
+            if (e.plaetze[i].platz == 1)
+                sieger = i;
+        r.ausfaelle.push_back({r.startnummern[sieger], static_cast<int>(r.wertungen.size()), Ausfallart::Disqualifikation, false, "Test", {}});
+        const Dokument d = erzeuge(w, {Liste::WertungstabelleSkating, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        std::map<int, QString> soll, ist;
+        for (const Ergebniszeile &z : gesamtergebnisImTurnier(w.turniere[0], regelnDesTurniers(w, w.turniere[0])).zeilen)
+            soll[z.startnummer] = z.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D") : QString::fromStdString(platzText(z.platz));
+        for (const Abschnitt &a : d.abschnitte)
+            for (const Zeile &z : a.zeilen)
+                if (!z.zellen.last().isEmpty())
+                    ist[z.zellen[0].toInt()] = z.zellen.last();
+        QCOMPARE(ist, soll);
+        QCOMPARE(ist.at(r.startnummern[sieger]), QStringLiteral("D"));
+        QVERIFY(d.abschnitte.last().hinweise.join(u' ').contains(QStringLiteral("disqualifiziert")));
+    }
+
     // Jedes Paar hat seinen Platz genau einmal: bei der Summe, unter Regel 10 oder unter Regel 11.
     void skatingTabelle()
     {

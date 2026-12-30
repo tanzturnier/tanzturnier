@@ -285,6 +285,8 @@ public:
 signals:
     // Änderung oder neuer Stand (der Hauptrechner verteilt ihn im Netz).
     void standGeaendert();
+    // Sicherung wiederhergestellt oder Datei geöffnet: nicht weitergearbeitet, sondern ersetzt.
+    void standErsetzt();
 
 private:
     void zeigeLigatabelle();

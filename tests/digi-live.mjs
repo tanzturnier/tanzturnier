@@ -117,7 +117,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -143,6 +143,8 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     punktmaengel: (x) => f.punktmaengel(x.runde, x.bogen),
     abweichungen: (x) => f.abweichungen(x.runde, x.bogen),
     maengel: (x) => f.maengel(x.runde, x.bogen),
+    kreuzhinweise: (x) => f.kreuzhinweise(x.runde, x.bogen, x.tanz),
+    absendefrage: (x) => f.absendefrage(x.runde, x.bogen, x.warnungen),
     uebernimmPunkte: (x) => f.uebernimmPunkte(x.runde, x.bogen).werte,
     merken: ({ bogen: b, tanz, nr, mal }) => {
       const folge = [f.merkpunkte(b, tanz, nr)];
@@ -415,12 +417,13 @@ function seite(ablage = {}) {
     focus() {}
   }
   const teile = {}, lager = new Map(), gesendet = [];
+  let antwort = [200, { gemeldet: true }];
   const hole = (id) => (teile[id] ||= Object.assign(new Knoten(id), { fest: true }));
-  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, tanzangaben, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
+  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, frageAbsenden, sendeAb, tanzangaben, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
     window: { scrollTo() {} }, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
     localStorage: { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v), removeItem: (k) => lager.delete(k), get length() { return lager.size; }, key: (i) => [...lager.keys()][i] },
     document: { getElementById: hole, createElement: (t) => new Knoten(t) },
-    fetch: async (url, o) => { gesendet.push([url, o.body && JSON.parse(o.body)]); return { status: 200, json: async () => ({ gemeldet: true }) }; },
+    fetch: async (url, o) => { gesendet.push([url, o.body && JSON.parse(o.body)]); return { status: antwort[0], json: async () => antwort[1] }; },
   });
   const runde = { freigabe: "m1", passt: true, turnierId: 1, runde: 0, art: "kreuze", kreuzvorgabe: 3, merkpunkte: true, paarMelden: true, kreuzzahlFest: true, startnummern: [11, 12, 13, 14, 15],
                   taenze: [{ name: "Tango", nameEn: "Tango", gruppen: [[11, 13, 15], [12, 14]], ausgefallen: [] }] };
@@ -477,6 +480,26 @@ function seite(ablage = {}) {
   const battle = { ...weg, freigabe: "m8", begegnungen: true, taenze: [{ ...runde.taenze[0], gruppen: [[11, 13], [12, 14], [15]] }] };
   assert.match(hinweise(battle, [1, 0, 1, 1, 0]).join(), /11.*13/);
   assert.equal(hinweise(battle, [1, 0, 0, 1, 0]).length, 0);
+  // Kreuz für ein ausgefallenes Paar neben einer eigenen Abweichung: ohne „bestaetigt“ senden, dann nennt die Rückfrage beides.
+  const frage = { ...weg, freigabe: "m9", kreuzvorgabe: 2 };
+  const vorher = s.Z.auftrag;
+  s.Z.auftrag = { runden: [frage] };
+  for (const [werte, bestaetigt] of [[[0, 0, 1, 0, 0], false], [[1, 0, 0, 0, 0], true]]) {
+    s.speichereBogen(frage, { ...s.bogenVon(frage), werte: [werte], ausstehend: false });
+    s.frageAbsenden(frage);
+    await new Promise((f) => setTimeout(f, 700)); // Sperre gegen Doppeltipp
+    hole("dialogKnoepfe").kinder[0].loese("click");
+    assert.deepEqual([s.bogenVon(frage).ausstehend, s.bogenVon(frage).bestaetigt], [true, bestaetigt]);
+  }
+  for (const [werte, titel, texte] of [[[0, 0, 1, 0, 0], "wertungPruefen", [/1 of 2 marks/, /No\. 13 does not dance.*The mark for it/]], [[1, 0, 0, 0, 0], "abweichungTitel", [/1 of 2 marks/]]]) {
+    s.speichereBogen(frage, { ...s.bogenVon(frage), werte: [werte], ausstehend: false });
+    antwort = [409, { fehler: "warnung", warnungen: ["vom Rechner"] }];
+    await s.sendeAb(frage, s.bogenVon(frage));
+    antwort = [200, { gemeldet: true }];
+    assert.equal(hole("dialogTitel").textContent, TEXTE.en[titel]);
+    for (const x of texte) assert.match(hole("dialogInhalt").textContent, x);
+  }
+  s.Z.auftrag = vorher;
   // WDSF 7.21: fehlendes Paar melden.
   a = s.ansichtKreuze(neu, s.bogenVon(neu));
   a.alle("paar-fehlt")[0].loese("click");

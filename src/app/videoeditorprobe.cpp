@@ -8,12 +8,20 @@
 #include "grafikordnerdialog.h"
 #include "videosaetze.h"
 
+#include <QAbstractButton>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPainter>
 #include <QMouseEvent>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QUndoStack>
 
@@ -1511,6 +1519,83 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             teile.save(QDir(ordner).filePath(datei + QStringLiteral("-nachher.png")));
             pruefe(anders < 300, QStringLiteral("%1: Zerlegen verändert das Bild an %2 Punkten").arg(datei).arg(anders));
         }
+    }
+
+    // 5a-2. Kopie eines Satzes, deren Listen kein Hintergrundbild haben: Das Bild der offiziellen Blätter hält das Video nicht auf.
+    {
+        const Videovorlage kopie = ohneHintergrundbild(*videosatz(QStringLiteral("satz:dtv")));
+        const auto fest = [](const Videovorlage &v, Videobild b) {
+            const QList<Vorlagenelement> e = v.layouts.value(static_cast<int>(b)).elemente;
+            return std::any_of(e.begin(), e.end(), [](const Vorlagenelement &x) { return x.art == Elementart::Bild && x.feld.contains(QRectF(1, 1, 1918, 1078)); });
+        };
+        pruefe(fest(kopie, Videobild::Qualifizierte) && !fest(kopie, Videobild::Ergebnis) && !hatHintergrundbild(kopie),
+               QStringLiteral("Kopie des Satzes ohne Listenbild: Ausgangslage stimmt nicht"));
+        const auto v = std::make_shared<const Videovorlage>(mitHintergrundvideo(kopie));
+        for (const auto &[b, soll] : {std::pair(Videobild::Ergebnis, true), std::pair(Videobild::Einteilung, true), std::pair(Videobild::Wertungsgericht, true),
+                                      std::pair(Videobild::Qualifizierte, false), std::pair(Videobild::Tanzpunkte, false), std::pair(Videobild::Paar, false)}) {
+            Videoszene s;
+            s.bild = b;
+            s.form = videoformVon(b);
+            pruefe(zeigtHintergrundvideo(mitVorlage(s, v)) == soll,
+                   QStringLiteral("Kopie des Satzes ohne Listenbild: Hintergrundvideo hinter Einblendung %1 %2").arg(static_cast<int>(b)).arg(soll ? QStringLiteral("fehlt") : QStringLiteral("zu viel")));
+        }
+    }
+
+    // 5a-3. Kleiner Bildschirm (1280×720, oben die Titelleiste): Der Editor lässt sich so klein machen, und alles bleibt erreichbar;
+    // auch mit 15 % breiterer Schrift.
+    for (const double mal : {1.0, 1.15}) {
+        const QFont vorherSchrift = QApplication::font();
+        QFont schrift = vorherSchrift;
+        schrift.setPointSizeF(schrift.pointSizeF() * mal);
+        QApplication::setFont(schrift);
+        {
+            VideoEditor e({}, QString(), basis);
+            e.neueVorlage();
+            e.zeigeEinblendung(Videobild::Ergebnis);
+            e.beginneLayout(true);
+            e.waehle(1);
+            e.show();
+            QCoreApplication::processEvents();
+            const QSize platz(1280, 690);
+            e.resize(platz);
+            QCoreApplication::processEvents();
+            const QString wo = QStringLiteral("Editor auf 1280×720, Schrift %1 %: ").arg(qRound(mal * 100));
+            pruefe(e.width() <= platz.width() && e.height() <= platz.height(),
+                   wo + QStringLiteral("mindestens %1×%2").arg(e.minimumSizeHint().width()).arg(e.minimumSizeHint().height()));
+            const QRect bildschirm(QPoint(0, 0), platz);
+            for (QTabWidget *reiter : e.findChildren<QTabWidget *>())
+                for (int i = 0; i < reiter->count(); ++i) {
+                    reiter->setCurrentIndex(i);
+                    QCoreApplication::processEvents();
+                    e.grab().save(QDir(ordner).filePath(QStringLiteral("vorlageneditor-1280-%1-%2.png").arg(qRound(mal * 100)).arg(i)));
+                    const auto *rollt = qobject_cast<QScrollArea *>(reiter->currentWidget());
+                    pruefe(rollt && (mal > 1 || rollt->horizontalScrollBar()->maximum() == 0), wo + QStringLiteral("Reiter „%1“ ist seitlich abgeschnitten").arg(reiter->tabText(i)));
+                }
+            QList<QWidget *> bedienung;
+            for (QWidget *k : e.findChildren<QWidget *>())
+                if (k->isVisible() && (qobject_cast<QAbstractButton *>(k) || qobject_cast<QAbstractSpinBox *>(k) || qobject_cast<QComboBox *>(k) || qobject_cast<QAbstractSlider *>(k))) {
+                    bool inRollbereich = false; // dort holt der Rollbalken heran, was nicht zu sehen ist
+                    for (QWidget *p = k->parentWidget(); p; p = p->parentWidget())
+                        inRollbereich = inRollbereich || qobject_cast<QAbstractScrollArea *>(p) || qobject_cast<QTabBar *>(p) || qobject_cast<QAbstractSpinBox *>(p);
+                    if (!inRollbereich)
+                        bedienung << k;
+                }
+            pruefe(bedienung.size() > 20, wo + QStringLiteral("nur %1 Bedienelemente gefunden").arg(bedienung.size()));
+            for (qsizetype i = 0; i < bedienung.size(); ++i) {
+                const auto lage = [&](const QWidget *k) { return QRect(k->mapTo(&e, QPoint(0, 0)), k->size()); };
+                const auto *knopf = qobject_cast<const QAbstractButton *>(bedienung[i]);
+                const QString name = knopf ? knopf->text() : bedienung[i]->accessibleName();
+                pruefe(bildschirm.contains(lage(bedienung[i])) && bedienung[i]->width() >= std::min(bedienung[i]->minimumSizeHint().width(), bedienung[i]->sizeHint().width()),
+                       wo + QStringLiteral("„%1“ ist nicht ganz zu sehen").arg(name));
+                for (qsizetype j = i + 1; j < bedienung.size(); ++j)
+                    pruefe(!lage(bedienung[i]).intersects(lage(bedienung[j])), wo + QStringLiteral("„%1“ überdeckt anderes").arg(name));
+            }
+            const auto *flaeche = e.findChild<QWidget *>(QStringLiteral("zeichenflaeche"));
+            pruefe(flaeche && flaeche->width() >= 320 && flaeche->height() >= 180, wo + QStringLiteral("Zeichenfläche nur %1×%2").arg(flaeche ? flaeche->width() : 0).arg(flaeche ? flaeche->height() : 0));
+            for (const QListWidget *l : e.findChildren<QListWidget *>())
+                pruefe(l->viewport()->height() >= 2 * l->fontMetrics().height(), wo + QStringLiteral("eine Liste ist nur %1 hoch").arg(l->viewport()->height()));
+        }
+        QApplication::setFont(vorherSchrift);
     }
 
     // 5b. Programmende bei offenem Editor: Das Textfeld gibt beim Abbau den Fokus ab, seine Änderung darf nicht ins Leere gehen.

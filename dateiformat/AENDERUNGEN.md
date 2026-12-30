@@ -12,7 +12,10 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 ## 2026-12-30
 
 - Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung)
-- Runde: `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
+- Oben: `zaehlung` (vermerkt, dass von Anfang an nicht angetretene Starter nicht mitzählen)
+- Meldung: `nachmeldungOffen` (von Hand nachgemeldet, noch nicht bestätigt)
+- Turnier: `esvRanglistenId` (Rangliste für die Sternchenpaare)
+- Runde: `digitalAbgegeben` (am Gerät unterschriebene Bögen), `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
 
 ## Format 5
 

@@ -998,7 +998,30 @@ int verlangteStarter(const Turnier &t, int ri)
     return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
 }
 
-int mindestschnitt(const Runde &r) { return r.direktWeiter.empty() && !r.begegnungen ? 2 : 1; }
+int mindestschnitt(const Turnier &t, const Runde &r)
+{
+    if (r.direktWeiter.size() >= 2 && aktiveStarter(t, r).empty()) // Hoffnungsrunde ganz ausgefallen: Die direkt Qualifizierten tanzen allein weiter
+        return 0;
+    return r.direktWeiter.empty() && !r.begegnungen ? 2 : 1;
+}
+
+std::vector<std::pair<int, std::vector<int>>> andersGezaehlte(const Veranstaltung &v)
+{
+    std::vector<std::pair<int, std::vector<int>>> l;
+    for (const Turnier &t : v.turniere) {
+        if (!v.alteZaehlung || turnierstand(t).zustand != Turnierzustand::Abgeschlossen)
+            continue;
+        std::vector<int> nummern;
+        for (const Runde &r : t.runden)
+            for (const Rundenausfall &a : r.ausfaelle)
+                if (a.art == Ausfallart::NichtAngetreten && a.abTanz <= 0 && nieGestartet(t, a.startnummer)
+                    && std::find(nummern.begin(), nummern.end(), a.startnummer) == nummern.end())
+                    nummern.push_back(a.startnummer);
+        if (!nummern.empty())
+            l.emplace_back(t.id, std::move(nummern));
+    }
+    return l;
+}
 
 bool istHoffnungsrunde(const Turnier &t, int ri)
 {

@@ -1018,6 +1018,36 @@ private slots:
         }
     }
 
+    // Am laufenden Hauptrechner ist eine ältere Sicherung wiederhergestellt: Der Arbeitsplatz merkt, dass Bestätigtes fehlt.
+    void wiederhergestelltAmLaufendenHauptrechner()
+    {
+        for (const bool haelt : {false, true}) {
+            Feld f;
+            f.hauptPort = freierPort();
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s9")));
+            const Veranstaltung sicherung = hr.v;
+            QVERIFY(a1.sperre(1));
+            a1.turnier(1)->titel = "gewertet";
+            a1.b->turnierBearbeitet(1);
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("gewertet"), 5000);
+            QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+            if (!haelt) {
+                a1.b->sperreFreigeben(1);
+                QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+                QTRY_COMPARE_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/bestaetigt"))).entryList(QDir::Files).size(), 1, 5000);
+            }
+            hr.v = sicherung;
+            hr.b->standErsetzt();
+            QCOMPARE(hr.b->modus(), Netzbetrieb::Modus::Hauptrechner);
+            const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+            QTRY_COMPARE_WITH_TIMEOUT(liste.entryList(QDir::Files).size(), 1, 15000);
+            QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
+            QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(1)->titel, std::string("Turnier 1"), 8000);
+            QCOMPARE(hr.turnier(1)->titel, std::string("Turnier 1"));
+        }
+    }
+
     // Nach der älteren Sicherung hat ein anderes Paar dieselbe ID: Die gesicherte Wertung darf es nicht erben.
     void gesicherteEingabeFuerAnderenStarter()
     {

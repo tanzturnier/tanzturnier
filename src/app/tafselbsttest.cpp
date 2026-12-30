@@ -8,6 +8,7 @@
 #include "videoausgabe.h"
 #include "ajsdialog.h"
 #include "kern/ablauf.h"
+#include "kern/partnerlosung.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -28,6 +29,7 @@
 #include <QTimer>
 
 #include <functional>
+#include <set>
 
 namespace tz {
 
@@ -251,6 +253,7 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
         TurnierFenster *tf = oeffne(1);
         AblaufSeite *a = tf->ablauf();
         int wertungen = 0;
+        QStringList finals;
         for (int n = 0; n < 30 && turnier(1).ablauf.schritt != Ablaufschritt::Turnierende; ++n) {
             if (turnier(1).ablauf.schritt == Ablaufschritt::Wertung) {
                 ++wertungen;
@@ -265,6 +268,30 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                     pruefe(sichtbarerText(*a).contains(QStringLiteral("Battle 1: ")) && b.titel.contains(QStringLiteral("Battle 1 "))
                                && (b.untertitel.contains(QStringLiteral(" gegen ")) || b.untertitel.contains(QStringLiteral("Freilos"))),
                            QStringLiteral("TAF Battle: wer gegen wen, am Pult und auf Sendung (%1 | %2)").arg(b.titel, b.untertitel));
+                } else if (ri > 0) { // um Platz 3 und Platz 1: ohne Auslosung, die beiden Antretenden sind die Paarung
+                    const std::vector<int> &nr = turnier(1).runden[static_cast<std::size_t>(ri)].startnummern;
+                    const QString gegen = nr.size() != 2 ? QStringLiteral("?")
+                        : QStringLiteral("%1 gegen %2").arg(videoStarterName(f.veranstaltung(), turnier(1), nr[0]), videoStarterName(f.veranstaltung(), turnier(1), nr[1]));
+                    Videowahl vw;
+                    vw.turnier = 1;
+                    vw.runde = ri;
+                    vw.bild = Videobild::Einteilung;
+                    const Videoszene b = baueVideoszene(f.veranstaltung(), vw);
+                    vw.bild = Videobild::Tanz;
+                    const Videoszene tanz = baueVideoszene(f.veranstaltung(), vw);
+                    finals << b.titel.section(QStringLiteral(" · "), -1);
+                    pruefe(b.zeilen.size() == 2 && b.untertitel.startsWith(gegen) && tanz.untertitel.contains(gegen) && tanz.untertitelKurz.contains(gegen),
+                           QStringLiteral("TAF Battle um Platz 3 und 1: wer gegen wen auf Sendung (%1 | %2 | %3 | %4)").arg(b.titel, b.untertitel, b.hinweis, tanz.untertitel));
+                    // Gesperrt: weder der Name noch eine Paarung mit Lücke.
+                    Veranstaltung w = f.veranstaltung();
+                    for (Starter &s : w.starter)
+                        if (const Starter *x = starterMitNummer(w, w.turniere[1], nr.front()); x == &s)
+                            s.gesperrt = true;
+                    vw.bild = Videobild::Einteilung;
+                    const Videoszene einer = baueVideoszene(w, vw);
+                    vw.bild = Videobild::Tanz;
+                    pruefe(einer.form == Videoform::Leer && !baueVideoszene(w, vw).untertitel.contains(QStringLiteral(" gegen ")),
+                           QStringLiteral("TAF Battle um Platz 3 und 1: ohne den Gesperrten keine Paarung (%1)").arg(einer.untertitel));
                 }
                 for (unsigned saat = 5; saat < 200; ++saat) { // ohne Gleichstand in der Setzliste
                     fuelleRundeZufaellig(turnier(1), ri, saat);
@@ -285,6 +312,8 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
             schritt(a, 1);
             QApplication::processEvents();
         }
+        pruefe(finals == QStringList{QStringLiteral("Battle um Platz 3"), QStringLiteral("Battle um Platz 1")},
+               QStringLiteral("TAF Battle: Überschrift nennt den Platz (%1)").arg(finals.join(QStringLiteral(", "))));
         const Turnier &t = turnier(1);
         pruefe(t.ablauf.schritt == Ablaufschritt::Turnierende && t.runden.size() == 4 && t.runden[1].begegnungen && t.runden[1].auslosung.gruppen.front().size() == 2,
                QStringLiteral("TAF Battle: Vorrunde, Halbfinale, Platz 3 und Platz 1 (%1 Runden, Schritt %2; %3)")
@@ -336,11 +365,63 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
             bool mit = !liste.zeilen.isEmpty();
             for (const Videozeile &z : liste.zeilen)
                 mit = mit && z.rechts.startsWith(QStringLiteral("mit Nr. "));
+            pruefe(mit, QStringLiteral("TAF Video: Jack & Jill mit Partner (%1 | %2)").arg(liste.titel, liste.hinweis));
+            // Dieselben Felder in einer Vorrunde: Dort hat jeder je Tanz einen Partner, die Bauchbinde nennt ihn.
+            Veranstaltung w = f.veranstaltung();
+            for (std::size_t i : {2u, 3u}) {
+                Runde &r = w.turniere[i].runden.front();
+                r.art = Rundenart::Vorrunde;
+                r.phasentyp = Phasentyp::Auswahl;
+            }
+            const std::string grund = losePartner(w, 2, 0, 3, 7, "2027-05-01T10:30:00", regelnDesTurniers(w, w.turniere[2]));
             vw.bild = Videobild::Paar;
-            vw.startnummer = turnier(2).runden[0].startnummern.front();
-            const Videoszene paar = baueVideoszene(f.veranstaltung(), vw);
-            pruefe(mit && paar.untertitel.startsWith(QStringLiteral("mit Nr. ")),
-                   QStringLiteral("TAF Video: Jack & Jill mit Partner (%1 | %2)").arg(paar.untertitel, liste.hinweis));
+            for (int ti : {2, 3}) {
+                vw.turnier = ti;
+                vw.startnummer = w.turniere[static_cast<std::size_t>(ti)].runden[0].startnummern.front();
+                const Videoszene paar = baueVideoszene(w, vw);
+                pruefe(grund.empty() && paar.untertitel.startsWith(QStringLiteral("mit Nr. ")),
+                       QStringLiteral("TAF Video: Jack & Jill, Bauchbinde der Vorrunde mit Partner (%1; %2)").arg(paar.untertitel, QString::fromStdString(grund)));
+            }
+        }
+        { // Finale, 6 gegen 5: sechs Durchgänge mit je fünf Paaren, aus beiden Turnieren gesehen
+            const Veranstaltung &w = f.veranstaltung();
+            for (int ti : {2, 3}) {
+                Videowahl vw;
+                vw.turnier = ti;
+                vw.runde = 0;
+                vw.bild = Videobild::Einteilung;
+                QString lage;
+                std::set<QString> paarungen;
+                bool einzeln = true;
+                for (vw.gruppe = 0; vw.gruppe < 6; ++vw.gruppe) {
+                    const Videoszene d = baueVideoszene(w, vw);
+                    std::set<QString> nummern;
+                    for (const Videozeile &z : d.zeilen) {
+                        nummern.insert(z.links);
+                        paarungen.insert(z.links + z.rechts);
+                    }
+                    einzeln = einzeln && d.seiten == 1 && nummern.size() == 5 && d.zeilen.size() == 5
+                        && d.titel.endsWith(QStringLiteral("Durchgang %1 von 6").arg(vw.gruppe + 1));
+                    if (!einzeln)
+                        lage += QStringLiteral("%1, %2 Zeilen, %3 Seiten; ").arg(d.titel).arg(d.zeilen.size()).arg(d.seiten);
+                }
+                pruefe(einzeln && paarungen.size() == 30 && baueVideoszene(w, vw).form == Videoform::Leer,
+                       QStringLiteral("TAF Video: Jack-&-Jill-Finale je Durchgang, jeder mit jedem (Turnier %1: %2 Paarungen; %3)").arg(ti).arg(paarungen.size()).arg(lage));
+                vw.gruppe = 0;
+                vw.bild = Videobild::Paar;
+                vw.startnummer = w.turniere[static_cast<std::size_t>(ti)].runden[0].startnummern.front();
+                const Videoszene paar = baueVideoszene(w, vw);
+                pruefe(paar.form == Videoform::Bauchbinde && !paar.titel.isEmpty() && !paar.untertitel.contains(QStringLiteral("mit Nr. ")) && paar.untertitelKurz.isEmpty(),
+                       QStringLiteral("TAF Video: Bauchbinde im Jack-&-Jill-Finale ohne Partner (%1)").arg(paar.untertitel));
+            }
+            // Am Steuerfenster und an der Fernsteuerung lassen sich die Durchgänge wählen.
+            VideoSteuerung st(w);
+            st.setzeTurnier(2);
+            QString feld;
+            for (const VideoSteuerung::Fernliste &l : st.fernlisten())
+                if (l.feld == QLatin1String("gruppe"))
+                    feld = QStringLiteral("%1: %2").arg(l.name).arg(l.anzahl);
+            pruefe(feld == QStringLiteral("Durchgang: 6"), QStringLiteral("TAF Video: Steuerfenster bietet die Durchgänge an (%1)").arg(feld));
         }
         bild(*l, QStringLiteral("11-partner"));
         l->close();

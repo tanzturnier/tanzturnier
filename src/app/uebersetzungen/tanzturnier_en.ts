@@ -8056,6 +8056,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>%1: Die am Gerät unterschriebene Wertung von %2 wird durch einen neu unterschriebenen Papierzettel ersetzt. Begründung: %3</source>
         <translation>%1: The marks signed on the device by %2 are replaced by a newly signed paper sheet. Reason: %3</translation>
     </message>
+    <message>
+        <source>In der Hoffnungsrunde ist niemand mehr übrig: Die %1 direkt Qualifizierten tanzen allein weiter.</source>
+        <translation>Nobody is left in the re-dance: the %1 directly qualified dance on by themselves.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.</source>
+        <translation>No. %1 does not dance in this round. The mark for it does not count in the result.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10514,6 +10522,14 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen angleichen, sonst die Wertung von Hand übertragen.</source>
         <translation>The input belongs to “%1”; this entry is now “%2” here. If it is the same entrant, please correct the name first, otherwise transfer the marks by hand.</translation>
+    </message>
+    <message>
+        <source>Diesen Durchgang gibt es nicht.</source>
+        <translation>This run does not exist.</translation>
+    </message>
+    <message>
+        <source>Durchgang %1 von %2</source>
+        <translation>Run %1 of %2</translation>
     </message>
 </context>
 <context>
@@ -19959,6 +19975,20 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Sterne nach der DTV-Rangliste übernommen (%1 geändert).</source>
         <translation>Stars applied from the DTV ranking (%1 changed).</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2</source>
+        <translation>%1: No. %2</translation>
+    </message>
+    <message>
+        <source>Wer nicht angetreten ist, zählt nicht mehr zum Starterfeld. In diesen abgeschlossenen Turnieren hat sich dadurch die Zahl der geschlagenen Paare geändert, die Plätze der übrigen nicht:
+• %1
+
+Wurde das Ergebnis schon gemeldet oder ausgedruckt, bitte vergleichen, bevor es noch einmal hinausgeht.</source>
+        <translation>Couples that did not start no longer count towards the field. In these completed competitions this has changed the number of couples beaten, but not the places of the others:
+• %1
+
+If the result has already been reported or printed, please compare it before it goes out again.</translation>
     </message>
 </context>
 <context>
@@ -32032,6 +32062,14 @@ On air the change takes effect with the next graphic.</translation>
     <message>
         <source>Auf diesem Rechner werden Videovorlagen nicht gespeichert: Änderungen gelten nur, solange das Videofenster offen ist, und eine Änderung am Hauptrechner ersetzt sie. Dauerhafte Vorlagen am Hauptrechner anlegen.</source>
         <translation>Video templates are not saved on this computer: changes only apply while the video window is open, and a change at the main computer replaces them. Create permanent templates at the main computer.</translation>
+    </message>
+    <message>
+        <source>Durchgang:</source>
+        <translation>Run:</translation>
+    </message>
+    <message>
+        <source>Durchgang</source>
+        <translation>Run</translation>
     </message>
 </context>
 <context>

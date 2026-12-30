@@ -836,9 +836,11 @@ bool hintergrundbildFest(Videobild b)
 
 bool hatHintergrundbild(const Videovorlage &v)
 {
-    return std::any_of(v.layouts.cbegin(), v.layouts.cend(), [](const Vorlagenlayout &l) {
-        return std::any_of(l.elemente.begin(), l.elemente.end(), istHintergrundbild);
-    });
+    // Die offiziellen Blätter zählen nicht: Ihr Bild bleibt immer stehen und sagt nichts über die übrigen Tafeln.
+    for (auto it = v.layouts.cbegin(); it != v.layouts.cend(); ++it)
+        if (!hintergrundbildFest(static_cast<Videobild>(it.key())) && std::any_of(it->elemente.begin(), it->elemente.end(), istHintergrundbild))
+            return true;
+    return false;
 }
 
 Videovorlage ohneHintergrundbild(Videovorlage v)

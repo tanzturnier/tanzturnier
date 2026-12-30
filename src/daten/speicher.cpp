@@ -1727,6 +1727,15 @@ QJsonObject turnierNachJson(const Turnier &t)
     return json(t);
 }
 
+static bool mitNichtAngetretenen(const Veranstaltung &v)
+{
+    return std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) {
+            return std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &a) { return a.art == Ausfallart::NichtAngetreten && a.abTanz <= 0; });
+        });
+    });
+}
+
 QJsonObject nachJson(const Veranstaltung &v)
 {
     QJsonArray starter;
@@ -1963,6 +1972,8 @@ QJsonObject nachJson(const Veranstaltung &v)
         }
         o["netz"] = QJsonObject{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
     }
+    if (!v.alteZaehlung && mitNichtAngetretenen(v)) // additiv 2026-12-30: nicht Angetretene zählen hier schon nicht mehr mit
+        o["zaehlung"] = 1;
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
     if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
@@ -2230,6 +2241,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     }
     for (const auto &e : o["turniere"].toArray())
         v.turniere.push_back(turnier(e));
+    v.alteZaehlung = !o.contains("zaehlung") && mitNichtAngetretenen(v);
     v.errechneteKombinationen.clear();
     for (const auto &e : o["errechneteKombinationen"].toArray()) { // fehlt in alten Dateien: keine
         const auto j = e.toObject();

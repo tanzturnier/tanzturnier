@@ -461,6 +461,7 @@
     }
    ],
    "esvNachmeldung": true,
+   "esvRanglistenId": "4711",
    "flaeche": 1,
    "id": 1,
    "kombination": {
@@ -501,6 +502,7 @@
      },
      "ausEsv": true,
      "eingechecktUm": "2027-03-13T09:15:00",
+     "nachmeldungOffen": true,
      "gesetztFuerRunde": 0,
      "meldedatum": "2027-02-01",
      "sonderstart": "Aufsteiger",
@@ -611,6 +613,9 @@
        "tanz": "Tango",
        "wertungsrichter": 1
       }
+     ],
+     "digitalAbgegeben": [
+      2
      ],
      "erfassteZettel": [
       2
@@ -1113,6 +1118,7 @@
    }
   }
  ],
+ "zaehlung": 1,
  "zahlungen": [
   {
    "art": "bar",

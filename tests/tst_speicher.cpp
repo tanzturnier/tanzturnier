@@ -307,6 +307,39 @@ class TstSpeicher : public QObject
     Q_OBJECT
 
 private slots:
+    // Fehlt „zaehlung“, stammt die Datei aus einem Stand, der nicht Angetretene noch mitzählte: abgeschlossene Turniere nennen.
+    void zaehlungNichtAngetretener()
+    {
+        Veranstaltung v;
+        v.kennung = "z";
+        Turnier t;
+        t.id = 4;
+        for (int nr = 1; nr <= 3; ++nr) {
+            Meldung m;
+            m.starterId = m.startnummer = nr;
+            t.meldungen.push_back(m);
+        }
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {1, 2, 3};
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere = {t};
+        QVERIFY(!nachJson(v).contains("zaehlung")); // nur, wo es darauf ankommt
+        v.turniere[0].runden[0].ausfaelle.push_back({2, 0, Ausfallart::NichtAngetreten, false, {}, {}});
+        QJsonObject o = nachJson(v);
+        QVERIFY(o.contains("zaehlung"));
+        Veranstaltung w;
+        QVERIFY(ausJson(o, w));
+        QVERIFY(andersGezaehlte(w).empty());
+        o.remove("zaehlung");
+        QVERIFY(ausJson(o, w));
+        QCOMPARE(andersGezaehlte(w), (std::vector<std::pair<int, std::vector<int>>>{{4, {2}}}));
+        QVERIFY(!nachJson(w).contains("zaehlung")); // bis das Programm darauf hingewiesen hat
+        w.turniere[0].runden[0].ausfaelle[0].art = Ausfallart::Aufgabe; // Abbruch zählt weiter mit
+        QVERIFY(andersGezaehlte(w).empty());
+    }
+
     // WDSF-Zertifizierung 1.2 und 1.3: Kennwort der Chairperson nie im Klartext in der Datei.
     void kennwortDerChairperson()
     {

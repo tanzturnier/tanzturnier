@@ -123,7 +123,7 @@ Geprüft: `tst_netzbetrieb`, `tst_netzverbindung`, `tst_updatespiegel`; dazu am 
 
 - Alle Rechner einer Veranstaltung brauchen dieselbe Version (Netzprotokoll 5). Sonst lehnt der Hauptrechner die Verbindung ab und nennt beide Versionen.
 - Enthält eine Veranstaltung ein Duell-Finale oder ein gesperrtes Paar, speichert das Programm sie im Dateiformat 6. Ältere Versionen öffnen sie dann nicht mehr. Vor dem Update eine Kopie aufheben, wenn ein Rückweg möglich sein soll.
-- In schon abgeschlossenen Turnieren verliert ein Paar, das von Anfang an nicht angetreten ist, seinen Platz. Die übrigen haben dann ein geschlagenes Paar weniger, ihre Plätze bleiben gleich.
+- In schon abgeschlossenen Turnieren verliert ein Paar, das von Anfang an nicht angetreten ist, seinen Platz. Die übrigen haben dann ein geschlagenes Paar weniger, ihre Plätze bleiben gleich. Beim ersten Öffnen nennt das Programm die betroffenen Turniere und Startnummern einmal; das Feld `zaehlung` in der Datei hält fest, dass der Hinweis erledigt ist.
 
 ## Im lokalen Netz teilen
 

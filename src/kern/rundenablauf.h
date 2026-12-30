@@ -286,8 +286,13 @@ bool mehrAlsVerlangt(const Turnier &t, int rundenIndex);
 int verlangteStarter(const Turnier &t, int rundenIndex);
 // Kleinste Zahl für `Runde::schnitt`: 2, in einer angelegten Hoffnungsrunde 1
 // (die direkt Qualifizierten kommen dazu), ebenso nach Begegnungen: Fallen beide
-// einer Begegnung aus, bleibt im Halbfinale nur ein Sieger.
-int mindestschnitt(const Runde &r);
+// einer Begegnung aus, bleibt im Halbfinale nur ein Sieger. 0, wenn in der
+// Hoffnungsrunde alle ausgefallen sind.
+int mindestschnitt(const Turnier &t, const Runde &r);
+
+// Abgeschlossene Turniere, deren Zählung sich gegenüber der Datei geändert hat (Veranstaltung::alteZaehlung):
+// Turnier-ID und die Startnummern, die nicht angetreten sind und deshalb nicht mehr mitzählen.
+std::vector<std::pair<int, std::vector<int>>> andersGezaehlte(const Veranstaltung &v);
 
 // Fehlen in den Folgerunden der Kreuzrunde bisher die Besten? Dann ist erst
 // die Hoffnungsrunde (oder das Kleine Finale) angelegt, und „qualifiziert“ und

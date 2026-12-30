@@ -4,12 +4,14 @@
 // öffentlichen Dateien dürfen nichts verraten, auch nicht über die Version.
 #include "feed/feedstand.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
+#include "kern/testmodus.h"
 #include "testregelwerk.h"
 
 #include <QCryptographicHash>
@@ -293,6 +295,7 @@ private slots:
     void schreiben();
     void fremderOrdner();
     void schemaPruefung();
+    void sichtungMitKlassen();
 };
 
 void TstFeed::turnierdurchlauf()
@@ -1034,6 +1037,50 @@ void TstFeed::fremderOrdner()
     const qint64 groesse = w.size();
     if (QFile::link(w.fileName(), ziel + QStringLiteral("/t7.entries.json")) && QFileInfo(ziel + QStringLiteral("/t7.entries.json")).isSymLink())
         QVERIFY(!schreib(FeedZugang::Oeffentlich, "a").ok && QFileInfo(w.fileName()).size() == groesse);
+}
+
+// TAF F.2.8.10: Eine Sichtung nennt Klassen, keine Plätze und nicht die internen Stufenwerte.
+void TstFeed::sichtungMitKlassen()
+{
+    Veranstaltung v = veranstaltung(4);
+    v.regelwerk.taf = "2027";
+    Turnier &t = v.turniere[0];
+    const Regelwerk *taf = findeRegelwerk(Verband::TAF, "2027");
+    QVERIFY(taf);
+    const Wettbewerbsart *w = taf->wettbewerbsart("Discofox Sichtung");
+    QVERIFY(w);
+    t.zulassung = t.verband = "TAF";
+    t.wettbewerbsart = w->name;
+    t.turnierart = w->turnierarten.front().name;
+    t.turnierform = w->turnierformen.front().kuerzel;
+    t.startgruppe = w->startgruppen.empty() ? "" : w->startgruppen.back();
+    t.startklasse = w->startklassen.empty() ? "" : w->startklassen.back();
+    t.taenze = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+    std::string f;
+    QVERIFY2(legeErsteRundeAn(t, false, *taf, &f), f.c_str());
+    fuelleRundeZufaellig(t, 0, 5);
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    t.ablauf.schritt = Ablaufschritt::Turnierende;
+    t.ablauf.ende = "2027-03-13T12:00:00";
+    t.runden[0].beendet = "2027-03-13T11:00:00";
+    const auto klassen = sichtungsklassen(t);
+    QCOMPARE(klassen.size(), std::size_t(4));
+    int gesehen = 0;
+    for (const FeedDokument &d : feedDokumente(v)) {
+        if (d.art != u"round"_s && d.art != u"ranking"_s)
+            continue;
+        ++gesehen;
+        for (const auto &x : d.inhalt["results"].toArray()) {
+            const QJsonObject z = x.toObject();
+            QCOMPARE(z["class"].toString().toStdString(), klassen.at(z["number"].toInt()));
+            QVERIFY(!z.contains("total") && !z.contains("dancePoints") && !z.contains("rank"));
+        }
+    }
+    QCOMPARE(gesehen, 2);
+    const FeedPlan p = FeedStand::neu().fuehreFort(v, FeedZugang::Oeffentlich, feedDokumente(v), QDateTime::currentDateTime());
+    const Schema s;
+    for (const QString &name : {u"t7.r1.round.json"_s, u"t7.ranking.json"_s})
+        QCOMPARE(s.pruefe(QJsonDocument::fromJson(p.dateien.at(name)).object()), QString());
 }
 
 // Der Prüfer selbst: lässt er Falsches durch, sind die Tests oben wertlos.

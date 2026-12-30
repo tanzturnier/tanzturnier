@@ -150,6 +150,7 @@ QString zahl(double x);                 // 3 → "3", 2.5 → "2,5"
 QString tanzKuerzel(const std::string &tanz);
 QString platzBereich(int von, int bis); // "7." oder "7.–9."
 QString platzZelle(const Ergebniszeile &z); // auch "D" (ohne Platz) und "6. D" (Letzter der Runde, WDSF)
+QString disqualifikationsHinweis(const Regelwerk &regeln); // was „D“ in der Platzspalte heißt
 QString ausrechnungsTitel(int c);       // Skating-Ausrechnung: "1.", "1.–2.", …
 // Rechte Angaben im Kopf von Startliste und Wertungstabelle (Form,
 // Startgruppe, Startklasse, Turnierart); t == nullptr: leer zum Ausfüllen.

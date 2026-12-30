@@ -408,6 +408,12 @@
    },
    "x-seit": "2026-12-26"
   },
+  "zaehlung": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Nur mit einem von Anfang an nicht angetretenen Starter: Er zählt nicht zum Starterfeld. Fehlt das Feld, stammt die Datei aus einem Stand, der ihn noch mitzählte; Tanzturnier weist dann einmal darauf hin. Gerechnet wird in beiden Fällen gleich.",
+   "x-seit": "2026-12-30"
+  },
   "zeitplan": {
    "$ref": "#/$defs/zeitplan",
    "x-seit": "2026-12-24"
@@ -1795,6 +1801,11 @@
      "description": "TSO F I 6.6",
      "x-seit": "Format 2"
     },
+    "nachmeldungOffen": {
+     "type": "boolean",
+     "description": "Von Hand nachgemeldet und noch nicht bestätigt",
+     "x-seit": "2026-12-30"
+    },
     "eingechecktUm": {
      "type": "string",
      "description": "ISO 8601, z. B. 2026-12-19T14:03:00",
@@ -2315,6 +2326,14 @@
      },
      "x-seit": "Format 2"
     },
+    "digitalAbgegeben": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "IDs der Wertungsrichter, die ihren Bogen am Gerät unterschrieben und abgegeben haben. Bei DTV-Turnieren ist die Wertung damit gesperrt",
+     "x-seit": "2026-12-30"
+    },
     "erfassteZettel": {
      "type": "array",
      "description": "Wertungsrichter mit vollständigem Zettel",
@@ -2698,6 +2717,11 @@
      "type": "boolean",
      "description": "Aus der ESV angelegt",
      "x-seit": "2026-12-26"
+    },
+    "esvRanglistenId": {
+     "type": "string",
+     "description": "Kennung der Rangliste in der ESV, nach der die Sternchenpaare bestimmt werden",
+     "x-seit": "2026-12-30"
     },
     "esvNachmeldung": {
      "type": "boolean",
