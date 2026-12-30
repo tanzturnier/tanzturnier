@@ -40,7 +40,7 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 ## Check-in
 
-Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie mit „Paar nachmelden …“ auf.
+Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“.
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
@@ -52,7 +52,13 @@ Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier 
 
 Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
 
-Einchecken, Nachmelden, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Danach steht „Gespeichert:“ mit dem Namen unter dem Suchfeld. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
+Fragt Windows beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf, lassen Sie es zu. Sonst finden Check-in-Rechner, Tablets und Anzeigen den Hauptrechner nicht. Der Installer gibt das Programm für private Netze schon frei. Stuft Windows das Netz in der Halle als öffentlich ein, fragt es trotzdem.
+
+Einchecken, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt (abgemeldet)“.
+
+„Nachmelden“ im Fenster des Paares geht nur für Paare, die in der Veranstaltung schon erfasst sind, zum Beispiel für ein zweites Turnier. Findet die Suche jemanden nicht, startet jemand mit einem anderen Partner oder stimmen Name oder Verein nicht, schicken Sie das Paar zur Turnierleitung. Neue Paare nimmt sie im Turnierfenster mit „Paar nachmelden …“ auf, danach finden Sie das Paar auch am Check-in-Rechner. Steht bei einem Paar „gesperrt“, schicken Sie es ebenfalls zur Turnierleitung und geben keine Startnummer aus.
+
+Das Fenster eines Paares schließt sich, sobald der Hauptrechner den Check-in gespeichert hat. Danach steht „Gespeichert:“ mit dem Namen unter dem Suchfeld. Die Check-in-Einstellungen und den Abgleich mit der ESV gibt es nur am Hauptrechner.
 
 Steht oben „Keine Verbindung zum Hauptrechner“, lässt sich niemand einchecken. Schreiben Sie solange auf Papier mit und tragen Sie es nach, sobald oben „Verbunden“ steht.
 
@@ -70,7 +76,7 @@ Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am
 
 ## Ein Paar kommt zu spät
 
-Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie „Paar nachmelden …“.
+Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie im Turnierfenster „Paar nachmelden …“.
 
 Ist die erste Runde schon ausgelost, aber noch nicht gestartet, vermerken oder melden Sie das Paar genauso beim Check-in. Dort steht dann, dass es in keiner Gruppe ist, und im Ablauf des Turniers erscheint dieselbe Warnung mit der Startnummer. Klicken Sie neben der Warnung auf „In die Runde aufnehmen …“. Das Paar tanzt dann in jedem Tanz in der letzten Gruppe mit, alle anderen Paare behalten ihre Gruppen. Wird die letzte Gruppe damit größer, als für die Fläche vorgesehen ist, sagt das Programm es vorher und lässt es zu. Startlisten, Auslosungen und Wertungsrichterzettel drucken Sie danach neu und tauschen sie aus.
 

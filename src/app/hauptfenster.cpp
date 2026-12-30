@@ -1849,8 +1849,13 @@ void Hauptfenster::baueCheckin(QWidget *eltern)
     m_checkin->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
     // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
-    if (!arbeitsplatz)
+    if (!arbeitsplatz) {
         m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
+        m_checkin->setzeEinordnung([this](const Checkinbuchung &b) { // wie das Self-Service-Terminal
+            return m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b) ? tr("Der Check-in konnte im Netz nicht eingeordnet werden.")
+                                                                                             : QString();
+        });
+    }
     // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
     m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
                                 Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
@@ -3438,6 +3443,7 @@ bool Hauptfenster::speichernUnter()
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
     const std::string alteKennung = m_veranstaltung.kennung;
     m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
+    m_veranstaltung.netz = {};
     if (m_assistent)
         m_assistent->veranstaltungUmgezogen();
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
