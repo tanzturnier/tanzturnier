@@ -1,5 +1,7 @@
 #include "esvclient.h"
 
+#include "esvaufzeichnung.h"
+
 #include "esvjson.h"
 #include "kern/qsatz.h"
 
@@ -226,11 +228,31 @@ void EsvClient::beantworte(QNetworkReply *a, Auftrag auftrag)
     Roh roh;
     roh.fehler = fehlerAus(a, inhalt, auftrag.schreiben);
     roh.inhalt = inhalt;
+    zeichneAuf(a, auftrag, inhalt);
     emit wartendGeaendert();
     const QPointer<EsvClient> ich(this);
     auftrag.fertig(roh); // darf neue Anfragen stellen oder diesen Client löschen
     if (ich)
         weiter();
+}
+
+void EsvClient::zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const
+{
+    const int code = status(a);
+    if (m_aufzeichnung.isEmpty() || auftrag.schreiben || !esvAntwortAufzeichenbar(auftrag.pfad, code))
+        return;
+    // Zugangsdaten nie ablegen, falls eine Meldung sie wiederholt. Das Kennwort kann ein gewöhnliches Wort sein,
+    // deshalb nur in Fehlerantworten: Gelieferte Daten sollen im Wortlaut bleiben.
+    const auto verdecke = [&](const QByteArray &geheim) {
+        if (!geheim.isEmpty())
+            inhalt.replace(geheim, "***");
+    };
+    verdecke((m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
+    verdecke(m_zugang.token.toUtf8());
+    if (code >= 400)
+        verdecke(m_zugang.kennwort.toUtf8());
+    if (!schreibeEsvAntwort(m_aufzeichnung, auftrag.pfad, code, inhalt))
+        qWarning("ESV: Die Antwort ließ sich nicht aufzeichnen.");
 }
 
 EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const

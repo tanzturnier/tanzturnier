@@ -18149,6 +18149,26 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Bitte zuerst Benutzer und Kennwort eintragen.</source>
         <translation>Please enter user name and password first.</translation>
     </message>
+    <message>
+        <source>Fehlersuche</source>
+        <translation>Troubleshooting</translation>
+    </message>
+    <message>
+        <source>Antworten der ESV aufzeichnen</source>
+        <translation>Record responses from the ESV</translation>
+    </message>
+    <message>
+        <source>Ordner öffnen</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen werden die Dateien gelöscht. Nicht abgelegt werden Zugangsdaten und die Gesamtlisten der Lizenzträger und Starter.</source>
+        <translation>Saves each response as a file on this computer, including names and DTV numbers of the entrants. The files are deleted after seven days. Access data and the full lists of licence holders and starters are not saved.</translation>
+    </message>
+    <message>
+        <source>Der Ordner ließ sich nicht öffnen: %1</source>
+        <translation>The folder could not be opened: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::FeedAusgabe</name>

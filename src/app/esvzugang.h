@@ -27,6 +27,7 @@ namespace tz {
 // false: nie einen Dialog des Systems auslösen (Turnierablauf).
 EsvZugang ladeEsvZugang(bool rueckfrage);
 QString esvAdresse(); // wie eingetragen, leer = noch keine
+bool esvAufzeichnen(); // Antworten der ESV zur Fehlersuche ablegen (esv/esvaufzeichnung.h); Vorgabe: nein
 // Nur für Selbsttest und Prüfstand: so tun, als sei dieser Kennschlüssel eingebaut
 // (leer = keiner); nullopt = wieder der echte.
 void ersetzeEingebautenEsvToken(const std::optional<QString> &token);
@@ -56,6 +57,7 @@ public:
     QPushButton *pruefKnopf() const { return m_pruefen; }
     QPushButton *entfernKnopf() const { return m_entfernen; }
     QLabel *meldung() const { return m_meldung; }
+    QCheckBox *aufzeichnenWahl() const { return m_aufzeichnen; }
 
 private:
     EsvZugang eingabe(bool rueckfrage) const;
@@ -66,7 +68,7 @@ private:
     QLineEdit *m_adresse, *m_benutzer, *m_kennwort, *m_token, *m_kennung;
     QLabel *m_vorschau;
     QComboBox *m_system;
-    QCheckBox *m_merken;
+    QCheckBox *m_merken, *m_aufzeichnen;
     QPushButton *m_pruefen, *m_entfernen;
     QLabel *m_meldung;
     bool m_entfernt = false;

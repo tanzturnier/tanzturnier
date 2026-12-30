@@ -1,5 +1,6 @@
 #include "esvzugang.h"
 #include "anzeigenamen.h"
+#include "esv/esvaufzeichnung.h"
 #include "esv/esvtoken.h"
 
 #include "systemfarben.h"
@@ -8,8 +9,11 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDesktopServices>
+#include <QDir>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -26,6 +30,7 @@ namespace {
 const QString kKonto = QStringLiteral("esv-api|zugang");
 const QString kAdresse = QStringLiteral("esvNetz/adresse");
 const QString kKennung = QStringLiteral("esvNetz/userAgent");
+const QString kAufzeichnen = QStringLiteral("esvNetz/aufzeichnen");
 
 std::optional<QString> tokenErsatz;
 QString eingebaut() { return tokenErsatz ? *tokenErsatz : eingebauterEsvToken(); }
@@ -62,6 +67,8 @@ QString esvAdresse()
     return a.startsWith(kEsvTestsystemAlt, Qt::CaseInsensitive) ? kEsvTestsystem : a;
 }
 
+bool esvAufzeichnen() { return QSettings().value(kAufzeichnen, false).toBool(); }
+
 QString esvKennungVorgabe()
 {
     const QString v = QCoreApplication::applicationVersion();
@@ -92,6 +99,7 @@ bool richteEsvEin(EsvClient &client, bool rueckfrage, QString *grund)
     if (!zugang.vollstaendig())
         return nein(EsvZugangSeite::tr("Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → Zugangsdaten DTV/WDSF …)."));
     client.setzeKennung(esvKennung());
+    client.setzeAufzeichnung(esvAufzeichnen() ? esvAntwortOrdner() : QString());
     client.setzeZugang(zugang);
     return true;
 }
@@ -178,6 +186,29 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
     f->addRow(QString(), m_pruefen);
     f->addRow(QString(), m_entfernen);
     layout->addWidget(kasten);
+
+    auto *suche = new QGroupBox(tr("Fehlersuche"), this);
+    auto *s = new QVBoxLayout(suche);
+    auto *zeile = new QHBoxLayout;
+    m_aufzeichnen = new QCheckBox(tr("Antworten der ESV aufzeichnen"), suche);
+    m_aufzeichnen->setChecked(esvAufzeichnen());
+    auto *ordner = new QPushButton(tr("Ordner öffnen"), suche);
+    ordner->setAutoDefault(false);
+    zeile->addWidget(m_aufzeichnen, 1);
+    zeile->addWidget(ordner);
+    s->addLayout(zeile);
+    auto *dazu = new QLabel(tr("Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen "
+                               "werden die Dateien gelöscht. Nicht abgelegt werden Zugangsdaten und die Gesamtlisten der Lizenzträger und Starter."),
+                            suche);
+    dazu->setWordWrap(true);
+    setzeTextrolle(dazu, Farbrolle::Gedaempft);
+    s->addWidget(dazu);
+    layout->addWidget(suche);
+    connect(ordner, &QPushButton::clicked, this, [this] {
+        const QString o = esvAntwortOrdner();
+        if (!QDir().mkpath(o) || !QDesktopServices::openUrl(QUrl::fromLocalFile(o)))
+            zeigeMeldung(false, tr("Der Ordner ließ sich nicht öffnen: %1").arg(QDir::toNativeSeparators(o)));
+    });
     setFocusProxy(m_benutzer);
 
     m_meldung = new QLabel(this);
@@ -288,6 +319,7 @@ bool EsvZugangSeite::speichere()
             return false;
         }
     }
+    QSettings().setValue(kAufzeichnen, m_aufzeichnen->isChecked());
     const bool neu = !m_kennwort->text().isEmpty() || !m_token->text().trimmed().isEmpty()
                      || m_benutzer->text().trimmed() != ladeEsvZugang(false).benutzer;
     const QString kennung = m_kennung->text().trimmed().isEmpty() ? esvKennungVorgabe() : m_kennung->text().trimmed();

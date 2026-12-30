@@ -124,6 +124,8 @@ public:
     void setzeProgramm(const QString &name, const QString &version);
     // Kennung im Kopf User-Agent wörtlich vorgeben („Name/Version“); leer = wieder aus setzeProgramm.
     void setzeKennung(const QString &kennung);
+    // Antworten auf Abrufe im Wortlaut in diesen Ordner legen (esvaufzeichnung.h); leer = nicht aufzeichnen (Vorgabe).
+    void setzeAufzeichnung(const QString &ordner) { m_aufzeichnung = ordner; }
     bool bereit() const { return m_basis.isValid() && m_zugang.vollstaendig(); }
     // Verwirft alles Wartende und Laufende; deren Rückrufe kommen nicht mehr.
     void abbrechen();
@@ -193,6 +195,7 @@ private:
     void sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
+    void zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const;
     EsvFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const;
     template <typename T, typename L>
     Fertig lesend(EsvRueckruf<T> antwort, L lies);
@@ -200,7 +203,7 @@ private:
     QNetworkAccessManager m_netz;
     QUrl m_basis;
     EsvZugang m_zugang;
-    QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion, m_kennung;
+    QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion, m_kennung, m_aufzeichnung;
     std::deque<Auftrag> m_schlange;
     QPointer<QNetworkReply> m_laufend;
     int m_frist = 60000; // Startlisten großer Veranstaltungen brauchen Zeit
