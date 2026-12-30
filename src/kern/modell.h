@@ -890,6 +890,9 @@ inline std::string artzusatz(const Turnier &t, const char *danach = "")
 // „Breaking Solo Boy“); dort steht deshalb die Wettbewerbsart, die die Turnierart fast immer schon nennt.
 inline std::string artImNamen(const Turnier &t)
 {
+    // Klasse E: ein Turnier je Tanz (TSO F I 3.2). Ohne den Tanz hießen alle derselben Startgruppe gleich.
+    if (t.verband != "TAF" && t.startklasse == "E" && t.taenze.size() == 1)
+        return t.taenze.front();
     if (t.verband != "TAF" || t.wettbewerbsart.empty())
         return t.turnierart;
     return t.wettbewerbsart.find(t.turnierart) != std::string::npos ? t.wettbewerbsart : t.wettbewerbsart + " " + t.turnierart;
