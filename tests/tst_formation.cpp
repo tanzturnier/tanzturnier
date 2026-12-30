@@ -282,6 +282,27 @@ private slots:
     }
 
     // 8 Starter: fünf mit Mehrheit ins Große Finale, drei ins Kleine (G I 15.3.3).
+    // DM: Gleichstand nach Vor- und Zwischenrunde lässt keine Zahl nach der Regel zu, dann entscheidet die Turnierleitung.
+    void dmGleichstandNachZwischenrunde()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(8, 10, "DM");
+        t.startklasse = "1. Bundesliga";
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        kreuze(t.runden[0], {10, 9, 8, 8, 7, 5, 5, 3});
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 7, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        kreuze(t.runden[1], {10, 10, 9, 4, 4, 4, 4});
+        const Schnittanalyse a = schnittanalyse(t, 1, rw);
+        int frei = 0;
+        for (const Schnittoption &o : a.optionen)
+            if (o.zulaessigkeit != Zulaessigkeit::Unzulaessig)
+                frei = frei ? -1 : o.paare;
+        QCOMPARE(frei, 7);
+        QVERIFY(schnittBrauchtBegruendung(a, 7));
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 7, Rundenart::Endrunde, rw, &f), f.c_str());
+    }
+
     void grossesUndKleinesFinale()
     {
         const Regelwerk &rw = tso("2027");
@@ -1006,7 +1027,7 @@ private slots:
         QTest::newRow("6. und 7. gleich") << std::vector{900, 875, 850, 825, 800, 775, 775, 725} << 7 << 5;
         QTest::newRow("6. bis 8. gleich: acht sind zu viele") << std::vector{900, 875, 850, 825, 800, 775, 775, 775} << 0 << 5;
         QTest::newRow("4. bis 7. gleich: drei sind zu wenige") << std::vector{900, 875, 850, 800, 800, 800, 800, 725} << 7 << 0;
-        QTest::newRow("4. bis 8. gleich: beides unzulässig") << std::vector{900, 875, 850, 800, 800, 800, 800, 800} << 0 << 0;
+        QTest::newRow("4. bis 8. gleich: drei sind zu wenige, also alle") << std::vector{900, 875, 850, 800, 800, 800, 800, 800} << 8 << 0;
     }
     void wdsfGleichstandAnGrenze()
     {
@@ -1037,6 +1058,32 @@ private slots:
             else if (gleich)
                 QVERIFY(!geht);
         }
+    }
+
+    // Es geht immer weiter: Wo Höchstzahl und „mindestens die Hälfte“ sich ausschließen, gilt die Hälfte.
+    void wdsfSchnittBleibtMoeglich()
+    {
+        const Regelwerk &rw = wdsf();
+        const auto schnitte = [&](int n, int gleichBei) {
+            Turnier t = turnier(n, 10, "WDSF WM");
+            std::string f;
+            if (!legeErsteRundeAn(t, false, rw, &f))
+                return std::vector<int>{-1};
+            std::vector<int> werte;
+            for (int i = 0; i < n; ++i)
+                werte.push_back(950 - 25 * (i == gleichBei ? i - 1 : i));
+            punkte(t, 0, werte);
+            std::vector<int> l;
+            for (int k = 2; k <= n; ++k) {
+                Turnier u = t;
+                if (legeFolgerundeNachAjsAn(u, 0, k, Rundenart::Zwischenrunde, rw, &f))
+                    l.push_back(k);
+            }
+            return l;
+        };
+        QCOMPARE(schnitte(23, -1), (std::vector<int>{12}));
+        QCOMPARE(schnitte(23, 12), (std::vector<int>{13})); // 12. und 13. gleich
+        QCOMPARE(schnitte(25, -1), (std::vector<int>{13})); // die Hälfte sind schon 13
     }
 
     // Vor der zweiten Runde kommen bei Gleichstand immer alle weiter (E.8.1.2).

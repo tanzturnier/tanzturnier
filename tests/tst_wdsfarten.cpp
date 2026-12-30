@@ -730,6 +730,20 @@ private slots:
         QVERIFY2(weiter(2), f.c_str());
         QCOMPARE(t.runden[3].startnummern.size(), std::size_t(48));
         QVERIFY(t.runden[3].taenze.empty());
+        // Gleichstand auf Platz 48: 49 Paare, aber weiter die 48er-Runde mit allen fünf Tänzen (E.8.1.1, E.8.1.2).
+        Turnier gl = turnier("Einzel", 70, 9, "WDSF Open");
+        QVERIFY2(legeErsteRundeAn(gl, true, wdsf(), &f), f.c_str());
+        QCOMPARE(gl.runden[0].zuQualifizieren, 48);
+        for (auto &tanz : gl.runden[0].wertungen) {
+            for (std::size_t i = 0; i < 47; ++i)
+                std::fill(tanz[i].begin(), tanz[i].end(), 1);
+            for (std::size_t w = 0; w < 9; ++w)
+                tanz[47 + (w + std::size_t(&tanz - gl.runden[0].wertungen.data())) % 2][w] = 1;
+        }
+        gl.runden[0].erfassteZettel = gl.wertungsrichterIds;
+        QVERIFY2(legeNaechsteRundeAn(gl, 0, 49, Rundenart::Zwischenrunde, wdsf(), &f), f.c_str());
+        QCOMPARE(gl.runden[1].startnummern.size(), std::size_t(49));
+        QVERIFY(gl.runden[1].taenze.empty());
         // Der Zeitplan rechnet mit denselben Tänzen.
         Veranstaltung v;
         v.datumVon = "2027-05-01";

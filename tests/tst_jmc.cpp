@@ -275,8 +275,15 @@ private slots:
         kreuze(t.runden[2], summen(12, 0, {4, 4, 4, 4, 4, 4, 4, 4, 1}));
         Schnittanalyse a = schnittanalyse(t, 2, regeln());
         QVERIFY(!vorschlag(a)); // acht gleich an der Spitze: kein Schnitt bis sieben möglich
-        for (const Schnittoption &o : a.optionen)
-            QCOMPARE(o.zulaessigkeit, Zulaessigkeit::Unzulaessig);
+        for (const Schnittoption &o : a.optionen) { // J-A12: mit Begründung geht es weiter
+            QCOMPARE(o.zulaessigkeit, Zulaessigkeit::Turnierleitung);
+            QVERIFY(schnittBrauchtBegruendung(a, o.paare));
+        }
+        {
+            Turnier u = t;
+            QVERIFY2(weiter(u, 8, &f), f.c_str());
+            QCOMPARE(u.runden[3].phase, std::string("endrunde"));
+        }
         kreuze(t.runden[2], summen(12, 2, {3, 3, 3, 3, 3, 3}));
         a = schnittanalyse(t, 2, regeln());
         QCOMPARE(vorschlag(a)->paare, 2); // I 60.5.1: hier ohne die Hälfte

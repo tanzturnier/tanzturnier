@@ -738,8 +738,13 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         setzeRundenangaben(neu, t, regeln);
         if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
             neu.taenze = std::move(eigene);
-        else if (!platzierung)
-            neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, static_cast<int>(neu.startnummern.size()), regeln);
+        else if (!platzierung) {
+            // Maßgeblich ist die Zielzahl: Eine 48er-Runde bleibt bei Gleichstand (E.8.1.2) eine 48er-Runde (E.8.1.1).
+            int feld = static_cast<int>(neu.startnummern.size());
+            if (vorher.zuQualifizieren > 0)
+                feld = std::min(feld, vorher.zuQualifizieren + static_cast<int>(wdsfGesetzteInFolgerunde(t, ri, regeln).size()));
+            neu.taenze = wdsfTaenzeDerRunde(t, ri + 1, paareImTurnier, feld, regeln);
+        }
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
         if (verbandDesTurniers(t) == Verband::WDSF)
             for (const Rundenausfall &x : vorher.ausfaelle)

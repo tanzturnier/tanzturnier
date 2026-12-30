@@ -188,6 +188,20 @@ int starterMitMehrheit(const Turnier &t, const Runde &r)
     return n;
 }
 
+// Lässt die Regel bei Gleichstand gar keine Zahl zu (G I 15.3.1 gegen 15.3.5), entscheidet die Turnierleitung (D 4.5.3)
+// unter den Zahlen ab `mindest`, bei denen alle Gleichen zusammenbleiben. Sonst stünde das Turnier.
+static void oeffneBeiSackgasse(Schnittanalyse &a, int mindest, const std::string &fund)
+{
+    for (const Schnittoption &o : a.optionen)
+        if (o.zulaessigkeit != Zulaessigkeit::Unzulaessig)
+            return;
+    for (Schnittoption &o : a.optionen)
+        if (o.paare >= mindest) {
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung.", fund);
+        }
+}
+
 Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const Regelwerk &regeln)
 {
     Schnittanalyse a;
@@ -316,6 +330,7 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
     }
+    oeffneBeiSackgasse(a, mindest, fund);
     if (a.vorschlag >= 0) {
         const Schnittoption &o = a.optionen[static_cast<std::size_t>(a.vorschlag)];
         a.basis.entscheidung = o.ziel == Rundenziel::Endrunde ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
@@ -545,6 +560,7 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
             a.vorschlag = static_cast<int>(a.optionen.size());
         a.optionen.push_back(std::move(o));
     }
+    oeffneBeiSackgasse(a, 2, fund);
     if (a.vorschlag >= 0) {
         const Schnittoption &o = a.optionen[static_cast<std::size_t>(a.vorschlag)];
         a.basis.entscheidung = o.ziel == Rundenziel::Endrunde ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
@@ -744,10 +760,14 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
             return satz("Auf Platz %1 stehen Nr. %2 und Nr. %3 gleich: Vor der nächsten Runde entscheidet ein Redance%4.", x.platz.von, x.startnummer, y.startnummer, fund);
     }
     const int h = zahlParameter(b, "hoechstens");
-    if (h > 0 && anzahl > h) {
+    // Mindestens die Hälfte geht vor: Bei sehr großen Feldern läge die Höchstzahl darunter, und das Turnier stünde.
+    const int grenze = std::max(h, mindest);
+    if (h > 0 && anzahl > grenze) {
         const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
-        const AjsAuswahl w = ajsWeiterkommende(e, h, true);
-        if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && anzahl <= gleich))
+        const AjsAuswahl w = ajsWeiterkommende(e, grenze, true);
+        // Ohne die Gleichen wäre es weniger als die Hälfte: Dann kommen alle weiter, sonst ginge keine Zahl.
+        const bool nurAlle = w.ohne < mindest;
+        if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && (anzahl <= gleich || nurAlle)))
             return gleich > h ? satz("Höchstens %1 in der nächsten Runde, bei Gleichstand an der Grenze %2%3.", h, gleich, fund)
                               : satz("Höchstens %1 in der nächsten Runde%2.", h, fund);
     }
