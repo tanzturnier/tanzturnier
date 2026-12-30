@@ -53,6 +53,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `11-wdsf-formation` | Formations-WM mit absoluter Wertung: Kiss and Cry nach dem Auftritt, wer führt, Punkte nur im Finale |
 | `13-grafiksaetze` | Sätze von DTV und WDSF, Satz je Turnier, Vorschlag, Sperren und Aufdecken bleiben |
 | `14-automatik` | Betrieb ohne Bediener: was wann kommt, Wartezeit, Ergebnis erst nach dem Abschluss, von Hand geht vor |
+| `15-sendesprache` | WDSF-Turniere englisch, alle übrigen wie die Oberfläche, unabhängig vom Grafiksatz |
 | `09-nur-am-geraet` | nur am echten Gerät zu prüfen, wird immer übersprungen |
 
 ## Was die Szenarien nicht leisten

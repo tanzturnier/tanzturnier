@@ -13,20 +13,20 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
     Angenommen es ist Startnummer 3 gewählt
     Wenn ich „Paar“ in die Vorschau lege
     Dann lautet der Titel „TSC Beispielstadt 3 A“
-    Und die Zeile darüber enthält „Finale · Formation “
+    Und die Zeile darüber enthält „Final · Formation “
     Und die Flagge beginnt mit „land/“
     Und der Untertitel lautet „POL“
 
   Szenario: „Tanz“ nennt keine Zahl, bevor sie feststeht
     Angenommen es ist Runde 1 gewählt
     Wenn ich „Tanz“ in die Vorschau lege
-    Dann enthält der Untertitel „8 Formationen“
-    Und der Untertitel enthält kein „Ziel“
+    Dann enthält der Untertitel „8 formations“
+    Und der Untertitel enthält kein „Target“
 
   Szenario: Die Zeile darüber nennt, was zu schlagen ist
     Angenommen es ist die 1. Formation der Startfolge gewählt
     Wenn ich „Paar“ in die Vorschau lege
-    Dann enthält die Zeile darüber kein „Führung“
+    Dann enthält die Zeile darüber kein „Score to beat“
     Angenommen es ist die 4. Formation der Startfolge gewählt
     Wenn ich „Paar“ in die Vorschau lege
     Dann nennt die Zeile darüber die höchste Summe des Zwischenstands
@@ -35,11 +35,11 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
     Angenommen es ist die 3. Formation der Startfolge gewählt
     Wenn ich „Kiss and Cry“ in die Vorschau lege
     Dann ist kein Punktefeld aufgedeckt
-    Und die Zeile darüber enthält „Finale · Formation 3 von 6 · Bisherige Führung: “
+    Und die Zeile darüber enthält „Final · Formation 3 of 6 · Score to beat: “
     Wenn ich so oft sende, bis alle Felder offen sind
     Dann ist bei jedem Senden genau ein Feld dazugekommen
-    Und die Punktefelder heißen „TQ, MM, TS, CP“ und danach „Gesamt, Platz“
-    Und der Platz steht mit „von 3“
+    Und die Punktefelder heißen „TQ, MM, TS, CP“ und danach „Total, Place“
+    Und der Platz steht mit „of 3“
 
   Szenario: Bronze gibt es nicht, solange noch jemand tanzt
     Angenommen es ist die 3. Formation der Startfolge gewählt
@@ -68,8 +68,8 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
 
   Szenario: Nach jedem Auftritt steht, wer führt
     Wenn ich „Zwischenstand“ in die Vorschau lege
-    Dann lautet der Titel „Stand nach 3 von 6 Formationen“
-    Und heißen die Spalten „TQ, MM, TS, CP, Gesamt“
+    Dann lautet der Titel „Standings after 3 of 6 formations“
+    Und heißen die Spalten „TQ, MM, TS, CP, Total“
     Und stehen in der Liste die Plätze „1., 2., 3.“
     Und ist nur die 3. Formation der Startfolge hervorgehoben
     Und trägt kein Platz eine Medaillenfarbe
@@ -80,7 +80,7 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
     Angenommen die Lage ist „WDSF-Formation gewertet“
     Und die Ausgabe läuft
     Wenn ich „Zwischenstand“ in die Vorschau lege
-    Dann lautet der Titel „Wertung Finale“
+    Dann lautet der Titel „Final: marks“
     Und das Ergebnis ist gesperrt
     Wenn ich sende und die Rückfrage ablehne
     Dann ist die Sendung leer
@@ -90,7 +90,7 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
   Szenario: Alle dürfen in die zweite Runde
     Angenommen es ist Runde 1 gewählt
     Wenn ich „Qualifizierte“ in die Vorschau lege
-    Dann enthält der Untertitel „8 von 8 weiter“
+    Dann enthält der Untertitel „8 of 8 qualified“
     Und nennen alle Seiten zusammen 8 Formationen mit Namen
 
   Szenario: Vor dem letzten Auftritt gibt es kein Ergebnis
@@ -102,8 +102,8 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
   Szenario: Die Wertung zeigt die Kategorien, das Ergebnis alle acht Plätze
     Angenommen die Lage ist „WDSF-Formation gewertet“
     Wenn ich „Wertung“ in die Vorschau lege
-    Dann heißen die Spalten „TQ, MM, TS, CP, Gesamt“
-    Und der Untertitel enthält „Höchste Punktzahl gewinnt“
+    Dann heißen die Spalten „TQ, MM, TS, CP, Total“
+    Und der Untertitel enthält „Highest score wins“
     Und stehen in der Liste die Plätze „1., 2., 3., 4., 5., 6.“
     Und steht unter der Liste „TQ Technical Quality“
     Und nennt jede Zeile die Nation neben der Flagge

@@ -123,6 +123,7 @@ struct Videowahl {
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
     QDateTime jetzt;       // Zeitplan und Pause: Uhrzeit dazu, ungültig = jetzt
+    bool namen = false;    // Einteilung: Paare mit Namen statt Startnummern und nächster Gruppe
 };
 
 inline constexpr int kNeutralerPlatz = 99; // Platz ohne Medaillenfarbe (Zwischenstand)
@@ -178,6 +179,9 @@ struct Videoszene {
     bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
     QString herkunftHinweis;  // nicht erkannte Nation/LTV (nur für die Steuerung)
     QStringList nummern;      // Nummernraster
+    QString danachTitel;      // Nummernraster: wer als Nächstes tanzt („Danach: Tango, Gruppe 1 / 2“), leer = niemand
+    QStringList danach;       // … und die Startnummern dazu
+    bool kopfImLayout = false; // Nummernraster: Turnier und Runde zeigt das Layout, darunter nur Schrift ohne Kacheln (setzt das Zeichnen)
     int seiten = 1;           // Listen: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
     // Für eigene Vorlagen: welche Einblendung es ist, weitere Platzhalter
@@ -192,11 +196,15 @@ struct Videoszene {
 };
 
 inline constexpr int kVideoZeilenJeSeite = 8;
-// Bis zu so vielen Paaren erscheinen Einteilung und Qualifizierte mit Namen
-// (seitenweise), darüber als Nummernraster.
+// Bis zu so vielen Paaren erscheinen Qualifizierte, Battles und auf Wunsch die Einteilung
+// (Videowahl::namen) mit Namen (seitenweise), darüber als Nummernraster.
 inline constexpr int kVideoNamenHoechstens = 24;
 
+// Texte in der Sendesprache des gewählten Turniers (videoEnglisch), die Hinweise für den
+// Bediener (`hinweis`, `herkunftHinweis`) immer in der Sprache der Oberfläche.
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
+// Ist die Sendesprache dieses Turniers Englisch, egal wie die Oberfläche steht? Bei der WDSF.
+bool videoEnglisch(const Turnier &t);
 // Anzeigename des Starters mit der Startnummer im Turnier ("" wenn unbekannt).
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
 // Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
@@ -463,6 +471,8 @@ public:
     void setzeAutoAus(int sekunden);
     // Kiss and Cry: nächstes Feld nach `sekunden` von selbst aufdecken, 0 = von Hand.
     void setzeAufdecken(int sekunden);
+    // Einteilung mit Namen statt Startnummern; gilt ab dem nächsten „Auf Sendung“.
+    void setzeEinteilungNamen(bool an);
     // Mehrseitige Listen auf Sendung von selbst weiterblättern, im Kreis.
     enum class Blaettern { Nie, Wertungsgericht, Alle };
     void setzeBlaettern(Blaettern was, int sekunden);
@@ -787,7 +797,7 @@ private:
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_fernNetz, *m_fernFreigabe, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn;
+    QCheckBox *m_fernAn, *m_fernNetz, *m_fernFreigabe, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn, *m_namenAn;
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
     QSpinBox *m_autoSek, *m_aufdeckSek;

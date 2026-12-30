@@ -15,6 +15,28 @@ namespace {
 
 constexpr auto kSchluessel = "oberflaeche/sprache";
 Oberflaechensprache g_aktiv = Oberflaechensprache::Deutsch;
+thread_local bool t_englisch = false; // Englischbereich
+
+const QTranslator &englischeTexte()
+{
+    static const QTranslator *t = [] {
+        auto *neu = new QTranslator;
+        (void)neu->load(QStringLiteral(":/i18n/tanzturnier_en.qm"));
+        return neu;
+    }();
+    return *t;
+}
+
+// Steht vor allen anderen und antwortet nur in einem Englischbereich. So wechselt
+// die Sprache für einen Text, ohne dass Fenster ein LanguageChange bekommen.
+class Bereichsuebersetzer : public QTranslator {
+public:
+    bool isEmpty() const override { return false; }
+    QString translate(const char *kontext, const char *text, const char *zusatz, int n) const override
+    {
+        return t_englisch ? englischeTexte().translate(kontext, text, zusatz, n) : QString();
+    }
+};
 
 Oberflaechensprache ausKennung(const QString &k)
 {
@@ -42,11 +64,22 @@ void setzeGewaehlteSprache(Oberflaechensprache s)
 
 bool englischVerfuegbar() { return QFile::exists(QStringLiteral(":/i18n/tanzturnier_en.qm")); }
 
-Oberflaechensprache aktiveSprache() { return g_aktiv; }
+Oberflaechensprache aktiveSprache() { return t_englisch ? Oberflaechensprache::Englisch : g_aktiv; }
+
+Englischbereich::Englischbereich(bool an)
+    : m_vorher(t_englisch)
+{
+    if (an && !englischeTexte().isEmpty())
+        t_englisch = true;
+}
+
+Englischbereich::~Englischbereich() { t_englisch = m_vorher; }
 
 void richteSpracheEin(Oberflaechensprache s)
 {
     static QTranslator programm, qt;
+    static Bereichsuebersetzer bereich;
+    QCoreApplication::removeTranslator(&bereich);
     QCoreApplication::removeTranslator(&programm);
     QCoreApplication::removeTranslator(&qt);
     g_aktiv = s;
@@ -70,6 +103,7 @@ void richteSpracheEin(Oberflaechensprache s)
         else
             qWarning("Deutsche Qt-Übersetzung (qtbase_de.qm) nicht gefunden; Qt-Standardtexte bleiben englisch.");
     }
+    QCoreApplication::installTranslator(&bereich); // zuletzt: Der jüngste wird zuerst gefragt
     // Formate folgen der Sprache. Passt das System zur Sprache (z. B. de_AT,
     // en_US), gelten dessen Einstellungen.
     const QLocale system = QLocale::system();
@@ -78,13 +112,13 @@ void richteSpracheEin(Oberflaechensprache s)
 
 QLocale anzeigeLocale()
 {
-    return g_aktiv == Oberflaechensprache::Englisch ? QLocale(QLocale::English, QLocale::UnitedKingdom)
-                                                    : QLocale(QLocale::German, QLocale::Germany);
+    return aktiveSprache() == Oberflaechensprache::Englisch ? QLocale(QLocale::English, QLocale::UnitedKingdom)
+                                                            : QLocale(QLocale::German, QLocale::Germany);
 }
 
 QString datumsmuster(const QString &deutsch)
 {
-    if (g_aktiv == Oberflaechensprache::Deutsch)
+    if (aktiveSprache() == Oberflaechensprache::Deutsch)
         return deutsch;
     QString m = deutsch;
     m.replace(QStringLiteral("dd.MM.yyyy"), QStringLiteral("d MMM yyyy"));

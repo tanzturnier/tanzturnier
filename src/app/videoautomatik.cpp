@@ -1,5 +1,7 @@
 #include "videoautomatik.h"
 
+#include "sprache.h"
+
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/paarsperre.h"
@@ -92,12 +94,14 @@ int nachrang(Ablaufschritt s)
     return s == Ablaufschritt::Turnierende ? 3 : s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin ? 2 : s == Ablaufschritt::Endrundenergebnis ? 1 : 0;
 }
 
-void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t)
+void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t, bool einteilungNamen)
 {
     Videowahl w;
+    w.namen = einteilungNamen;
     w.turnier = p.turnier;
     const Turnierablauf &a = t.ablauf;
     if (a.schritt == Ablaufschritt::Pruefung || a.schritt == Ablaufschritt::Checkin) {
+        const Englischbereich bereich(videoEnglisch(t));
         p.schritte << bauchbinde(w, videoTurnierName(t), tr("Gleich geht es los"));
         return;
     }
@@ -132,6 +136,7 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t)
             tanz.bild = Videobild::Tanz;
             p.schritte << Automatikschritt{.wahl = tanz, .wiederholt = true};
         } else {
+            const Englischbereich bereich(videoEnglisch(t));
             p.schritte << bauchbinde(w, videoTurnierName(t), videoRundenName(t, a.runde));
         }
     } else {
@@ -146,7 +151,7 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t)
 
 } // namespace
 
-Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt)
+Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt, bool einteilungNamen)
 {
     const OeffentlicheFassung fassung(alle);
     const Veranstaltung &v = fassung.v();
@@ -189,7 +194,7 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
         p.abschlussVor = static_cast<int>(ende.secsTo(jetzt));
     }
     if (p.turnier >= 0) {
-        laufendes(p, v, v.turniere[static_cast<std::size_t>(p.turnier)]);
+        laufendes(p, v, v.turniere[static_cast<std::size_t>(p.turnier)], einteilungNamen);
     } else if (ohneAblauf) {
         p.hinweis = tr("das laufende Turnier ist nicht im geführten Ablauf");
     } else {

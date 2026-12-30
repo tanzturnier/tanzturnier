@@ -46,7 +46,7 @@ Zum Weitergeben schreibt der Editor eine Vorlage als Datei mit der Endung `.tzvi
 
 Alle Maße beziehen sich auf ein Raster von 1920×1080, gleich in welcher Auflösung gesendet wird. Farben stehen als `#rrggbb` oder mit Deckkraft als `#aarrggbb`. Beginnt der Wert mit `@`, verweist er auf eine Farbe des Stils und ändert sich mit ihm: `@balkenVon`, `@balkenBis`, `@akzent`, `@text`, `@dunkel`, `@blass` (Schrift, etwas zurückgenommen), `@zeileHell` und `@hervor` (jede zweite und die hervorgehobene Zeile einer Liste), `@logoplatte`, dazu in Zeilen `@platz` (Gold, Silber, Bronze, sonst die Balkenfarbe) und `@platztext` (dunkle Schrift auf heller Platzfarbe).
 
-Unter `einblendungen` steht je Einblendung höchstens ein Layout. Die Schlüssel sind `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`, `kissandcry` und `tanzpunkte`. Fehlt eine Einblendung, sieht sie aus wie im Auslieferungszustand, nur mit Farben, Schrift und Logo des Stils.
+Unter `einblendungen` steht je Einblendung höchstens ein Layout. Die Schlüssel sind `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`, `kissandcry`, `tanzpunkte` und `startnummern` (alles, was nur Startnummern zeigt: die Einteilung und große Felder). Fehlt eine Einblendung, sieht sie aus wie im Auslieferungszustand, nur mit Farben, Schrift und Logo des Stils.
 
 ## Elemente
 
@@ -67,7 +67,7 @@ Ein Layout mit Baustein zeigt die mitgelieferte Einblendung und davor oder dahin
 
 `jeZeile` wiederholt ein Element für jede Zeile der Einblendung (Paar, Startnummer, Feld), versetzt um `zeileDx` und `zeileDy`. Nach `umbruchNach` Zeilen beginnt eine neue Reihe, versetzt um `umbruchDx` und `umbruchDy`. `zeilentakt` verzögert den Auftritt je Zeile in Millisekunden (höchstens 500). Mit `zeilenVonHinten` tritt die letzte Zeile zuerst auf; das mitgelieferte Podest nutzt das, damit der Sieger zuletzt erscheint.
 
-Manche Einblendungen wechseln mit dem Inhalt ihre Form: Einteilung und Qualifizierte zeigen ab 25 Paaren Kacheln mit Startnummern statt Zeilen. Ein Layout ohne Baustein gilt nur für die Form, für die es gebaut ist; in der anderen zeichnet das Programm die mitgelieferte Fassung in den Farben des Stils.
+Manche Einblendungen wechseln mit dem Inhalt ihre Form: Die Einteilung zeigt Kacheln mit Startnummern und nur auf Wunsch Zeilen mit Namen, Qualifizierte zeigen ab 25 Paaren Kacheln. Für die Kacheln gilt das Layout `startnummern`, mit `{danachTitel}` und `{danach}` für die nächste Gruppe. Zeigt es `{turnier}` oder `{titel}` selbst und dazu den Baustein, zeichnet der Baustein nur Schrift ohne Kacheln. Ein Layout ohne Baustein gilt nur für die Form, für die es gebaut ist; in der anderen zeichnet das Programm die mitgelieferte Fassung in den Farben des Stils.
 
 ## Werte und Vorgaben
 
@@ -103,6 +103,8 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{oberzeile}` | kleine Zeile über der Bauchbinde |
 | `{hervorgehoben}` | hervorgehobene Zeile einer Tafel (etwa „Weiter um 15:30 Uhr“) |
 | `{legende}` | Fußzeile einer Liste |
+| `{danachTitel}`, `{danach}` | Startnummern: nächster Tanz und nächste Gruppe, und ihre Nummern nebeneinander |
+| `{disziplinRunde}` | Startnummern: Disziplin und Runde („Standard / Vorrunde“) |
 | `{veranstaltung}`, `{ort}`, `{turnier}` | Name der Veranstaltung, Ort, Turnier |
 | `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
 | `{rundeTanz}` | „Endrunde · Tanz 2 von 5“, bei „Tanz“ und in der Tafel oben links |

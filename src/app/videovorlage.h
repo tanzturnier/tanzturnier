@@ -226,8 +226,11 @@ Videogestaltung mitStil(Videogestaltung g, const Videovorlage *v);
 // Die stehenden Teile am Rand (Tafel mit Tanz und Runde oben links, kleine Uhr oben rechts)
 // sind keine Einblendungen zum Senden; ihre Layouts liegen unter diesen Schlüsseln.
 inline constexpr Videobild kRandTafel = static_cast<Videobild>(1000), kRandUhr = static_cast<Videobild>(1001);
+// Layout für alles, was nur Startnummern zeigt (Videoform::Nummern): die Einteilung ohne Namen und große Felder.
+// Geht dem Layout der Einblendung vor, das für Zeilen gebaut ist.
+inline constexpr Videobild kStartnummern = static_cast<Videobild>(1002);
 bool istRandstueck(Videobild b);
-// Alles, wofür eine Vorlage ein Layout haben kann: die Einblendungen und die Randstücke.
+// Alles, wofür eine Vorlage ein Layout haben kann: die Einblendungen, die Startnummern und die Randstücke.
 QList<Videobild> vorlagenEinblendungen();
 QString einblendungsname(Videobild b);
 // Szene, aus der ein Randstück seine Elemente füllt ({titel}, {untertitel} oder die Uhrzeit);

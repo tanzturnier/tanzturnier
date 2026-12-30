@@ -2398,6 +2398,131 @@
      "fett": false
     }
    ]
+  },
+  "startnummern": {
+   "elemente": [
+    {
+     "art": "bild",
+     "name": "mainbar",
+     "x": 195.0,
+     "y": 136.5,
+     "b": 1509.0,
+     "h": 131.5,
+     "bild": "70c8c382155b5a3728948906a3eb5e0ca59616157109015d25d811d74673d520",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450
+    },
+    {
+     "art": "bild",
+     "name": "ort",
+     "x": 1178.0,
+     "y": 206.0,
+     "b": 446.0,
+     "h": 48.0,
+     "bild": "9e5a39b10a0febbe5402dfb2b2edf3e909e9edc32d29e46be0a467afaba8518a",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450,
+     "nur": "gefuellt",
+     "nurFeld": "ort"
+    },
+    {
+     "art": "bild",
+     "name": "tanzpaar",
+     "x": 1505.0,
+     "y": 150.0,
+     "b": 64.0,
+     "h": 45.88679245283019,
+     "bild": "c91a33133c02bf7e291c1ec02e91a26869b84cb35f4361b294d62d8c55a21be0",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450
+    },
+    {
+     "art": "text",
+     "name": "Turnier",
+     "x": 480,
+     "y": 140,
+     "b": 960,
+     "h": 60,
+     "text": "{turnier}",
+     "groesse": 48,
+     "kleinste": 30,
+     "farbe": "#4a0c28",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Disziplin und Runde",
+     "x": 429,
+     "y": 206,
+     "b": 660,
+     "h": 50,
+     "text": "{disziplinRunde}",
+     "groesse": 44,
+     "kleinste": 27,
+     "farbe": "#ffffff",
+     "ausrichtung": "links",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Ort",
+     "x": 1224,
+     "y": 206,
+     "b": 190,
+     "h": 50,
+     "text": "{ort}",
+     "groesse": 42,
+     "kleinste": 26,
+     "farbe": "#ffffff",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Land",
+     "x": 1456,
+     "y": 204,
+     "b": 130,
+     "h": 50,
+     "text": "{ortNation}",
+     "groesse": 44,
+     "kleinste": 27,
+     "farbe": "#1c1c1c",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow Semi Condensed",
+     "fett": true
+    },
+    {
+     "art": "baustein",
+     "x": 0,
+     "y": 0,
+     "b": 1920,
+     "h": 1080,
+     "bewegung": "keine"
+    }
+   ]
   }
  },
  "bilder": [
@@ -2472,12 +2597,32 @@
    "y": 7,
    "breite": 1118,
    "hoehe": 194
+  },
+  {
+   "kennung": "9e5a39b10a0febbe5402dfb2b2edf3e909e9edc32d29e46be0a467afaba8518a",
+   "datei": "ort.png",
+   "x": 0,
+   "y": 0,
+   "breite": 892,
+   "hoehe": 96
+  },
+  {
+   "kennung": "c91a33133c02bf7e291c1ec02e91a26869b84cb35f4361b294d62d8c55a21be0",
+   "datei": "tanzpaar.png",
+   "x": 0,
+   "y": 0,
+   "breite": 159,
+   "hoehe": 114
   }
  ],
  "schriften": [
   {
    "name": "BarlowSemiCondensed-Regular.ttf",
    "datei": "BarlowSemiCondensed-Regular.ttf"
+  },
+  {
+   "name": "BarlowSemiCondensed-SemiBold.ttf",
+   "datei": "BarlowSemiCondensed-SemiBold.ttf"
   },
   {
    "name": "BarlowSemiCondensed-Bold.ttf",

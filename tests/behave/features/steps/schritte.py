@@ -555,12 +555,37 @@ def _(c, form):
     if m and m.group(2) == "Startnummern":
         gleich(s["form"], "nummern", "Form")
         gleich(len(s["nummern"]), int(m.group(1)), "Startnummern")
+    elif form == "Nummerntafel":
+        gleich(s["form"], "nummern", "Form")
     elif m:
         gleich(s["form"], "podest", "Form")
         gleich(len(s["zeilen"]), int(m.group(1)), "Paare")
         assert all(z["mitte"] for z in s["zeilen"])
     else:
         assert s["form"] == form.lower(), "erwartet %s, ist %s (%s)" % (form, s["form"], s["hinweis"])
+
+
+@schritt("die Einteilung zeigt Namen")
+def _(c):
+    c.stand.tu("einteilungnamen", an=True)
+
+
+@schritt("danach kommt „{titel}“ mit den Startnummern dieser Gruppe")
+def _(c, titel):
+    s = vorschau(c)
+    gleich(s["danachTitel"], titel, "nächste Gruppe")
+    assert s["danach"] and all(n.isdigit() for n in s["danach"]), s["danach"]
+    gleich("Gruppe 1 / 1" in titel, sorted(s["danach"]) == sorted(s["nummern"]), "dieselben Paare")
+
+
+@schritt("danach kommt nichts")
+def _(c):
+    gleich((vorschau(c)["danachTitel"], vorschau(c)["danach"]), ("", []), "nächste Gruppe")
+
+
+@schritt("der Hinweis enthält „{t}“")
+def _(c, t):
+    assert t in vorschau(c)["hinweis"], vorschau(c)["hinweis"]
 
 
 @schritt("ist die Vorschau leer")
@@ -1048,6 +1073,14 @@ def _(c):
     gleich(zeichne(c)[1], [], "gekürzte Texte")
 
 
+@schritt("hinter den Startnummern ist kein Hintergrundbild")
+def _(c):
+    b = zeichne(c)[0]
+    hoehe, breite = b.shape[:2]
+    for y, x in ((5, 5), (hoehe - 6, breite - 6), (hoehe // 2, 20)):
+        gleich(int(b[y, x].max()), 0, "Bildpunkt %d/%d" % (x, y))
+
+
 @schritt("ist im Bild höchstens der Verein gekürzt")
 def _(c):
     s = vorschau(c)
@@ -1297,7 +1330,7 @@ def _(c):
     oben = vorschau(c)["oberzeile"]
     c.stand.tu("waehle", "Zwischenstand")
     beste = alle_seiten(c)[0]["werte"][-1]
-    assert oben.endswith("Bisherige Führung: " + beste), (oben, beste)
+    assert oben.endswith("Score to beat: " + beste), (oben, beste)
 
 
 @schritt("ist nur die {n:d}. Formation der Startfolge hervorgehoben")
@@ -1633,7 +1666,7 @@ def _(c):
 
 @step("steht bei keinem Wertungsrichter ein Buchstabe")
 def _(c):
-    wr = [s["untertitel"] for s in c.offizielle if s["untertitel"].startswith("Wertungsgericht")]
+    wr = [s["untertitel"] for s in c.offizielle if s["untertitel"].startswith("Adjudicator")]
     assert wr, "kein Wertungsrichter dabei"
     assert not [x for x in wr if "(" in x], wr
 

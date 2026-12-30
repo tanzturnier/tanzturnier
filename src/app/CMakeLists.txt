@@ -506,6 +506,7 @@ qt_add_resources(tanzturnier "videoschrift"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt"
           # Schrift der mitgelieferten Grafiksätze
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Regular.ttf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-SemiBold.ttf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowSemiCondensed-Bold.ttf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/BarlowExtraCondensed-Regular.ttf"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL-Barlow.txt"

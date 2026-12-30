@@ -2370,6 +2370,103 @@
     }
    ]
   },
+  "startnummern": {
+   "elemente": [
+    {
+     "art": "bild",
+     "name": "Starting List Title Bar",
+     "x": 194.0,
+     "y": 133.0,
+     "b": 1504.0,
+     "h": 134.0,
+     "bild": "98af9cca273324e8a127a01622780399fdd907e0c6ee90ca5cbbeec16521cfcc",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450
+    },
+    {
+     "art": "text",
+     "name": "Turnier",
+     "x": 480,
+     "y": 140,
+     "b": 960,
+     "h": 60,
+     "text": "{turnier}",
+     "groesse": 48,
+     "kleinste": 30,
+     "farbe": "#4a0c28",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Disziplin und Runde",
+     "x": 429,
+     "y": 206,
+     "b": 660,
+     "h": 50,
+     "text": "{disziplinRunde}",
+     "groesse": 44,
+     "kleinste": 27,
+     "farbe": "#ffffff",
+     "ausrichtung": "links",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Ort",
+     "x": 1224,
+     "y": 206,
+     "b": 190,
+     "h": 50,
+     "text": "{ort}",
+     "groesse": 42,
+     "kleinste": 26,
+     "farbe": "#ffffff",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow ExtraCondensed",
+     "fett": true
+    },
+    {
+     "art": "text",
+     "name": "Land",
+     "x": 1456,
+     "y": 204,
+     "b": 130,
+     "h": 50,
+     "text": "{ortNation}",
+     "groesse": 44,
+     "kleinste": 27,
+     "farbe": "#000000",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "schrift": "Barlow Semi Condensed",
+     "fett": true
+    },
+    {
+     "art": "baustein",
+     "x": 0,
+     "y": 0,
+     "b": 1920,
+     "h": 1080,
+     "bewegung": "keine"
+    }
+   ]
+  },
   "randtafel": {
    "elemente": [
     {
@@ -2493,6 +2590,10 @@
   {
    "name": "BarlowSemiCondensed-Regular.ttf",
    "datei": "BarlowSemiCondensed-Regular.ttf"
+  },
+  {
+   "name": "BarlowSemiCondensed-SemiBold.ttf",
+   "datei": "BarlowSemiCondensed-SemiBold.ttf"
   },
   {
    "name": "BarlowSemiCondensed-Bold.ttf",

@@ -34,6 +34,7 @@ inline constexpr int kAutomatikErgebnisMinuten = 30; // so lange nach dem Abschl
 
 // `gehoertDazu`: Tag- und Flächenfilter des Steuerfensters. Laufen mehrere Turniere, geht das
 // vor, in dem getanzt wird, sonst das erste.
-Automatikplan videoAutomatik(const Veranstaltung &v, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt);
+Automatikplan videoAutomatik(const Veranstaltung &v, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt,
+                              bool einteilungNamen = false);
 
 } // namespace tz

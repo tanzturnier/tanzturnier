@@ -4,6 +4,7 @@
 #include "diagnoseanbindung.h"
 #include "videoausgabe.h"
 #include "videoautomatik.h"
+#include "sprache.h"
 #include "systemmeldung.h"
 #include "videoeditor.h"
 
@@ -899,6 +900,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     weitere->addWidget(m_aufdeckAn);
     weitere->addWidget(m_aufdeckSek);
     weitere->addSpacing(16);
+    m_namenAn = new QCheckBox(tr("Einteilung mit Namen"));
+    m_namenAn->setToolTip(tr("Zeigt zur Gruppe die Paare mit Namen, seitenweise.\n"
+                             "Ohne Haken stehen alle Startnummern der Gruppe auf einem Bild, darunter die nächste Gruppe."));
+    weitere->addWidget(m_namenAn);
+    weitere->addSpacing(16);
     weitere->addWidget(linien);
     weitere->addStretch();
     hgSpalte->addLayout(weitere);
@@ -1076,6 +1082,15 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         };
         connect(m_aufdeckAn, &QCheckBox::toggled, this, geaendert);
         connect(m_aufdeckSek, &QSpinBox::valueChanged, this, geaendert);
+    }
+    {
+        const QString schluessel = QStringLiteral("video/einteilungNamen");
+        m_namenAn->setChecked(QSettings().value(schluessel, false).toBool());
+        m_wahl.namen = m_namenAn->isChecked();
+        connect(m_namenAn, &QCheckBox::toggled, this, [this, schluessel](bool an) {
+            QSettings().setValue(schluessel, an);
+            setzeEinteilungNamen(an);
+        });
     }
     {
         QSettings s;
@@ -1637,6 +1652,8 @@ void VideoSteuerung::fuelleAbhaengige()
         const QSignalBlocker sperre(m_pauseMit);
         const QString alt = m_pauseMit->currentText();
         m_pauseMit->clear();
+        // Der Text geht auf Sendung, also in der Sprache der Pausentafel.
+        const Englischbereich bereich(t && videoEnglisch(*t));
         if (t)
             for (int i = static_cast<int>(t->runden.size()) - 1; i >= 0; --i)
                 m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(*t, i));
@@ -2344,7 +2361,7 @@ void VideoSteuerung::planeAutomatik()
     if (!m_automatik)
         return;
     m_automatikPlan = automatikzeit() + 30000;
-    Automatikplan neu = videoAutomatik(m_v, [this](const Turnier &t) { return passtZumFilter(t); }, QDateTime::currentDateTime());
+    Automatikplan neu = videoAutomatik(m_v, [this](const Turnier &t) { return passtZumFilter(t); }, QDateTime::currentDateTime(), m_wahl.namen);
     // Ist die Runde weg, steht der Ablauf davor oder ist das Turnier wieder offen, beginnt die Wartezeit neu.
     m_automatikGesehen.removeIf([this](const auto &x) {
         const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &t) { return t.id == static_cast<int>(x.key() >> 32); });
@@ -2465,6 +2482,7 @@ void VideoSteuerung::setzeEcke(bool an)
         return;
     m_eckeTurnierId = t->id;
     m_eckeRunde = m_wahl.runde;
+    const Englischbereich bereich(videoEnglisch(*t));
     m_ecke1 = anzeigeTanz(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
     m_ecke2 = videoRundeTanz(*t, m_wahl.runde, m_wahl.tanz);
 }
@@ -2711,6 +2729,7 @@ Videoszene VideoSteuerung::mitRand(Videoszene s) const
         s.randfelder.insert(QStringLiteral("rundeTanz"), m_ecke2);
         const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) { return t.id == m_eckeTurnierId; });
         if (it != m_v.turniere.end()) {
+            const Englischbereich bereich(videoEnglisch(*it));
             s.randfelder.insert(QStringLiteral("turnier"), videoTurnierName(*it));
             s.randfelder.insert(QStringLiteral("runde"), videoRundenName(*it, m_eckeRunde));
         }
@@ -2769,6 +2788,18 @@ void VideoSteuerung::setzeAufdecken(int sekunden)
         m_aufdecken->stop();
         starteAutoAus(); // es kommt nichts mehr dazu
     }
+}
+
+void VideoSteuerung::setzeEinteilungNamen(bool an)
+{
+    if (m_wahl.namen == an)
+        return;
+    m_wahl.namen = an;
+    if (m_wahl.bild == Videobild::Einteilung)
+        m_wahl.seite = 0;
+    if (m_automatik)
+        planeAutomatik();
+    aktualisiere();
 }
 
 void VideoSteuerung::setzeBlaettern(Blaettern was, int sekunden)
@@ -3275,8 +3306,12 @@ void VideoSteuerung::zeigeSendung()
 void VideoSteuerung::pruefeSendung()
 {
     switch (m_sendewahl.bild) {
+    case Videobild::Pause: // der Text bleibt, das Turnier bestimmt nur die Sprache
+        if (const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) { return t.id == m_sendeturnierId; });
+            m_sendeturnierId != 0 && it != m_v.turniere.end())
+            m_sendewahl.turnier = static_cast<int>(it - m_v.turniere.begin());
+        return;
     case Videobild::Nichts:
-    case Videobild::Pause:
     case Videobild::Infotext:
     case Videobild::Uhr:
         return; // unabhängig vom Turnier
