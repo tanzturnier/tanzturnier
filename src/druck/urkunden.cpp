@@ -10,6 +10,7 @@
 #include "kern/errechnetekombination.h"
 #include "kern/qsatz.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 #include "kern/regelfassung.h"
 #include "kern/stichrunde.h"
@@ -195,11 +196,20 @@ QString klasseText(const Turnier &t)
     return bezeichnung(teile.join(QLatin1Char(' ')));
 }
 
+// Turnierleiter des Turniers; hat ein gemeinsam getanztes keinen eigenen, der des führenden.
+const Funktionaer *turnierleiterVon(const Veranstaltung &v, const Turnier &t)
+{
+    if (const Funktionaer *tl = findeFunktionaer(v, t.rollen.turnierleiterId))
+        return tl;
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return f ? findeFunktionaer(v, f->rollen.turnierleiterId) : nullptr;
+}
+
 // Gemeinsame Werte einer Urkunde (im Sprachrahmen des Aufrufers).
 QHash<QString, QString> urkundenGrundwerte(const Veranstaltung &v, const Turnier &t)
 {
     QHash<QString, QString> w;
-    const Funktionaer *tl = findeFunktionaer(v, t.rollen.turnierleiterId);
+    const Funktionaer *tl = turnierleiterVon(v, t);
     const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
     QString ortDatum = q(v.turnierstaette.ort);
     if (!tag.isEmpty())
@@ -257,12 +267,13 @@ QHash<QString, QString> urkundenWerte(const Veranstaltung &v, int turnierIndex, 
         return beispielWerte(LayoutArt::Urkunde, sprache);
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     QHash<QString, QString> w = urkundenGrundwerte(v, t);
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    const Turnierendstand stand = endstandDesTurniers(v, t);
+    const Gesamtergebnis &g = stand.ergebnis;
     const Platzbereich *platz = nullptr;
     for (const auto &z : g.zeilen)
         if (z.startnummer == startnummer)
             platz = &z.platz;
-    const Starter *st = starterMitNummer(v, t, startnummer);
+    const Starter *st = starterMitNummer(v, *stand.getanzt, startnummer);
     urkundenPaarwerte(w, st, startnummer, platz, person);
     w[QStringLiteral("verein")] = vereinOderNation(t, st);
     return w;
@@ -605,12 +616,17 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         d.turnier = bezeichnung(q(kombi.turnier.titel));
     const Turnier &t = a.kombination > 0 ? kombi.turnier : v.turniere[static_cast<std::size_t>(a.turnierIndex)];
     const Urkundeneinstellung &e = a.eigeneDarstellung ? a.darstellung : v.urkunden;
-    const Gesamtergebnis g = a.kombination > 0 ? kombi.ergebnis : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
-    const int endrunde = indexDerPlatzierungsrunde(t);
+    // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen (TSO F I 7.1.10).
+    const Turnierendstand stand = a.kombination > 0 ? Turnierendstand{&t, false, kombi.ergebnis} : endstandDesTurniers(v, t);
+    const Gesamtergebnis &g = stand.ergebnis;
+    const Turnier &getanzt = *stand.getanzt;
+    const int endrunde = indexDerPlatzierungsrunde(getanzt);
     bool endrundeGewertet = a.kombination > 0; // steht fest, sonst gäbe es kein Ergebnis
     for (const auto &z : g.zeilen)
         endrundeGewertet = endrundeGewertet || (z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz());
-    if (a.kombination <= 0 && istSichtung(t)) {
+    if (stand.kombiniert) // die Endrunde kann ganz dem anderen Turnier gehören
+        endrundeGewertet = !g.zeilen.empty() && endrunde >= 0 && werteRunde(getanzt, getanzt.runden[static_cast<std::size_t>(endrunde)]).auswertbar;
+    if (a.kombination <= 0 && istSichtung(getanzt)) {
         d.fehler = QSATZ("Eine Sichtung vergibt keine Plätze, Urkunden mit Platz gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
         return d;
     }
@@ -618,11 +634,11 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
         return d;
     }
-    if (a.kombination <= 0 && stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)).siegerDisqualifiziert) {
+    if (a.kombination <= 0 && stichrundeUmPlatzEins(getanzt, regelnDesTurniers(v, getanzt)).siegerDisqualifiziert) {
         d.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
         return d;
     }
-    const Funktionaer *tl = findeFunktionaer(v, t.rollen.turnierleiterId);
+    const Funktionaer *tl = turnierleiterVon(v, t);
     QString ortDatum = q(v.turnierstaette.ort);
     const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
     if (!tag.isEmpty())
@@ -637,7 +653,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         switch (a.auswahl) {
         case Urkundenauftrag::Auswahl::Alle: break;
         case Urkundenauftrag::Auswahl::Endrunde:
-            if (z.letzteRunde != endrunde && !gehoertZurEndrunde(t, z.letzteRunde)) // errechnete Kombination: ohne Runden, alle
+            if (z.letzteRunde != endrunde && !gehoertZurSiegerehrung(stand, z)) // errechnete Kombination: ohne Runden, alle
                 continue;
             break;
         case Urkundenauftrag::Auswahl::Plaetze:
@@ -649,7 +665,7 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
                 continue;
             break;
         }
-        const Starter *st = starterMitNummer(v, t, z.startnummer);
+        const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
         // 2 je Paar (Nutzerentscheidung 2026-12-20): zweimal dasselbe Blatt mit beiden Namen,
         // eines für jede Person des Paares. Einzelstarter und Teams bekommen eines.
         const int stueck = a.jePaar == 2 && st && st->art == StarterArt::Paar ? 2 : 1;

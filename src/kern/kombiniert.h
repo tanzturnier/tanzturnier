@@ -103,6 +103,21 @@ const Teilergebnis *teilergebnisVon(const std::vector<Teilergebnis> &l, int turn
 // steht; `lautGesamt` übernimmt die Plätze, sonst neu durchnummeriert.
 std::vector<Teilzeile> teilzeilen(const Gesamtergebnis &g, const std::vector<int> &nummern, bool lautGesamt);
 
+// Endstand eines Turniers, wie ihn Urkunden, Siegerehrung, Medaillenspiegel, Video und Webseiten nennen: nur die eigenen
+// Paare, mit ihren Plätzen in diesem Turnier. Bei einem gemeinsam getanzten Turnier sind das die des Teilergebnisses
+// (F I 7.1.10), für das führende ebenso wie für den Partner. Wer Plätze eines Turniers ausgibt, nimmt sie von hier.
+struct Turnierendstand {
+    const Turnier *getanzt = nullptr; // hat Runden, Meldungen, Wertungen und Ablauf: das führende, sonst das Turnier selbst
+    bool kombiniert = false;
+    // Zeilen in der Reihenfolge des gemeinsamen Ergebnisses. `geschlagen` nach F I 7.1.10.x.3/4: laut Gesamtergebnis
+    // zählen nur die eigenen Paare, bei der anderen Liste die beider Turniere.
+    Gesamtergebnis ergebnis;
+};
+Turnierendstand endstandDesTurniers(const Veranstaltung &v, const Turnier &t);
+// Wird die Zeile bei der Siegerehrung aufgerufen? Die Paare der Endrunde; bei gemeinsam getanzten Turnieren auch, wer
+// ohne die gemeinsame Endrunde auf den Plätzen 1 bis 3 seines Turniers steht.
+bool gehoertZurSiegerehrung(const Turnierendstand &e, const Ergebniszeile &z);
+
 // Vermerk für den Turnierbericht unter „besondere Vorkommnisse“ (F I 6.2.7);
 // leer, wenn nicht kombiniert. `englisch`: englischer Text.
 std::string kombinationsvermerk(const Veranstaltung &v, const Turnier &t, bool englisch = false);

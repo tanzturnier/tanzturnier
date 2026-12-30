@@ -6,6 +6,7 @@
 #include "kern/solofinale.h"
 #include "kern/freigabe.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 
@@ -183,12 +184,17 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
     return s.toUtf8();
 }
 
-void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o,
+void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExportOptionen &o,
                   TvExportPlan &plan)
 {
-    const QString basis = QStringLiteral("turnier-%1/").arg(t.id);
+    const QString basis = QStringLiteral("turnier-%1/").arg(eigenes.id);
+    // Gemeinsam getanzt: Mit dem Endergebnis bekommt jedes Turnier seine Paare und Plätze (TSO F I 7.1.10). Bis dahin
+    // steht der gemeinsame Stand beim führenden, das andere hat noch nichts.
+    const Turnierendstand ende = endstandDesTurniers(v, eigenes);
+    const bool endstand = freigabestand(*ende.getanzt).ergebnisFertig;
+    const Turnier &t = endstand ? *ende.getanzt : eigenes;
     const Freigabestand stand = freigabestand(t);
-    const Gesamtergebnis g = freigegebenerStand(t, stand, regelnDesTurniers(v, t));
+    const Gesamtergebnis g = ende.kombiniert && endstand ? ende.ergebnis : freigegebenerStand(t, stand, regelnDesTurniers(v, t));
 
     // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
@@ -206,9 +212,9 @@ void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOption
                 plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
     }
 
-    plan.dateien[basis + QStringLiteral("starters.csv")] = starterDatei(v, t, o);
+    plan.dateien[basis + QStringLiteral("starters.csv")] = starterDatei(v, eigenes, o);
     if (o.xml)
-        plan.dateien[basis + QStringLiteral("data.xml")] = xmlDatei(v, t);
+        plan.dateien[basis + QStringLiteral("data.xml")] = xmlDatei(v, eigenes);
 
     // Nach „Zurück“ oder „Turnier wieder öffnen“ darf der alte Stand nicht liegen bleiben.
     for (const char *name : {"final/results.csv", "current/data.csv", "data.xml"})

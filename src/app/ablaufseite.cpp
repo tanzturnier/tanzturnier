@@ -2998,10 +2998,16 @@ void AblaufSeite::fuelleUnterlagen()
         liste(Liste::Startliste);
         liste(Liste::Deckblatt);
         // Partner eines kombinierten Turniers bleibt in „Prüfung“: Teilergebnis
-        // (Ergebnisliste) und Turnierbericht von hier, mit Vorschau.
-        if (fuehrendesTurnier(*m_k.v, *t)) {
+        // (Ergebnisliste) und Turnierbericht von hier, mit Vorschau. Steht das
+        // gemeinsame Ergebnis, auch Siegerehrung und Urkunden mit eigenen Plätzen.
+        if (const Turnier *f = fuehrendesTurnier(*m_k.v, *t)) {
             liste(Liste::Ergebnisliste);
             liste(Liste::Turnierbericht);
+            if (endergebnisSteht(*f)) {
+                liste(Liste::Siegerehrungsliste);
+                liste(Liste::StartlisteMitErgebnis);
+                add(tr("Urkunden …"), kUrkunden, -1);
+            }
         }
         break;
     case Ablaufschritt::Checkin:

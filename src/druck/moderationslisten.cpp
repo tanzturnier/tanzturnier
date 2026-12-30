@@ -1,8 +1,8 @@
 // Listen für Moderation und Siegerehrung: Siegerehrungsliste je
 // Turnier, Vorstellungsliste je Runde, Medaillenspiegel der Veranstaltung.
 //
-// Keine eigene Auswertung: Plätze kommen aus dem Gesamtergebnis des Kerns
-// (gesamtergebnisImTurnier, Stichrunden um Platz 1 eingearbeitet), die Prüfung
+// Keine eigene Auswertung: Plätze kommen aus dem Endstand des Kerns
+// (endstandDesTurniers: eigene Plätze auch bei gemeinsam getanzten Turnieren), die Prüfung
 // „Endergebnis steht fest“ ist die der Ergebnisliste (endrundeOffen) bzw. der
 // AJS-Ergebnisliste, die Auswahl der vorzustellenden Paare die der
 // Tablet-Seite (kern/vorstellung.h).
@@ -39,18 +39,22 @@ int endrundenIndex(const Turnier &t)
     return indexDerPlatzierungsrunde(t);
 }
 
-// Feststehendes Endergebnis der Endrunde: platzierte Paare (ohne
+// Feststehendes Endergebnis für die Siegerehrung: platzierte Paare (ohne
 // Disqualifizierte), bester Platz zuerst; sonst `fehler`.
 struct Endstand {
     QString fehler;
     int runde = -1;
     std::vector<Ergebniszeile> zeilen;
     bool mitDisqualifikation = false;
+    const Turnier *getanzt = nullptr; // wo Runden und Meldungen stehen (führendes Turnier einer Kombination)
 };
 
-Endstand endstand(const Veranstaltung &v, const Turnier &t)
+Endstand endstand(const Veranstaltung &v, const Turnier &eigenes)
 {
     Endstand e;
+    const Turnierendstand stand = endstandDesTurniers(v, eigenes);
+    const Turnier &t = *stand.getanzt;
+    e.getanzt = &t;
     if (istSichtung(t)) {
         e.fehler = QSATZ("Eine Sichtung vergibt keine Plätze, eine Siegerehrung gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
         return e;
@@ -86,8 +90,8 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
         e.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
         return e;
     }
-    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regeln).zeilen) {
-        if (!gehoertZurEndrunde(t, z.letzteRunde))
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
+        if (!gehoertZurSiegerehrung(stand, z))
             continue;
         if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
             e.mitDisqualifikation = true;
@@ -145,12 +149,12 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
     Dokument d = kopf(v, turnierIndex, Liste::Siegerehrungsliste);
     if (!d.fehler.isEmpty())
         return d;
-    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
-    Endstand e = endstand(v, t);
+    Endstand e = endstand(v, v.turniere[static_cast<std::size_t>(turnierIndex)]);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
         return d;
     }
+    const Turnier &t = *e.getanzt;
     d.runde = rundeText(t, e.runde);
     std::stable_sort(e.zeilen.begin(), e.zeilen.end(), [abPlatzEins](const Ergebniszeile &a, const Ergebniszeile &b) {
         if (a.platz.von != b.platz.von)
@@ -158,7 +162,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
         return a.startnummer < b.startnummer;
     });
     const Regelwerk &regeln = regelnDesTurniers(v, t);
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln); // Aufstiege wie bei der Erfassung (gemeinsames Ergebnis)
     std::vector<const Starter *> starter;
     QStringList vermerke;
     const std::vector<int> ohneAufstieg = startnummernOhneAufstieg(v, t); // Equality-Paare
@@ -292,18 +296,17 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         int gold = 0, silber = 0, bronze = 0;
     };
     std::map<QString, Zaehler> vereine, ltvs, nationen;
-    QStringList eingeflossen, offen, ohneEnde, kombiniert;
+    QStringList eingeflossen, offen, ohneEnde;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti) {
-        const Turnier &t = v.turniere[ti];
-        const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(t, static_cast<int>(ti)));
-        if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty() || istSichtung(t))
+        const Turnier &eigenes = v.turniere[ti];
+        const Turnier *fuehrend = fuehrendesTurnier(v, eigenes);
+        const Turnier &t = fuehrend ? *fuehrend : eigenes; // gemeinsam getanzt: Stand und Meldungen des führenden
+        const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(eigenes, static_cast<int>(ti)));
+        const bool gemeldet = std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return ursprungDerMeldung(t, m) == eigenes.id; });
+        if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || !gemeldet || istSichtung(t))
             continue;
-        if (fuehrendesTurnier(v, t)) { // ohne eigene Runden: gewertet wird im führenden Turnier
-            kombiniert << legende;
-            continue;
-        }
-        const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, t)
-                                                                                   : Endstand{QStringLiteral("offen"), -1, {}, false};
+        const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, eigenes)
+                                                                                   : Endstand{QStringLiteral("offen"), -1, {}, false, nullptr};
         if (!e.fehler.isEmpty()) {
             // Ergebnis da, aber nicht abgeschlossen: vor der Siegerehrung nicht in die Moderation.
             const Turnierzustand stand = turnierstand(t).zustand;
@@ -374,9 +377,6 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
     if (!ohneEnde.isEmpty())
         letzter.hinweise << tx("Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ")
                                 + ohneEnde.join(QStringLiteral("; "));
-    if (!kombiniert.isEmpty())
-        letzter.hinweise << tx("Nicht eigens gezählt (kombiniert, gewertet im führenden Turnier): ")
-                                + kombiniert.join(QStringLiteral("; "));
     return d;
 }
 

@@ -377,6 +377,13 @@ if(BUILD_TESTING)
     target_link_libraries(tst_feedausgabe PRIVATE kern daten feed sprache systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_feedausgabe COMMAND tst_feedausgabe)
     set_tests_properties(tst_feedausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Kombinierte Turniere: alle Ausgaben mit Plätzen gegeneinander, samt Texten der Videoausgabe.
+    add_executable(tst_endstand tst_endstand.cpp videoszene.cpp videoautomatik.cpp flaggen.cpp)
+    target_include_directories(tst_endstand PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_endstand PRIVATE kern daten druck esv feed htmlexport tvexport sprache Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_endstand PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_endstand COMMAND tst_endstand)
+    set_tests_properties(tst_endstand PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

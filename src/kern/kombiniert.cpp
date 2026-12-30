@@ -8,6 +8,7 @@
 #include "kern/regelfassung.h"
 #include "kern/regelwerk.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 
 #include <algorithm>
 #include <set>
@@ -622,6 +623,46 @@ const Teilergebnis *teilergebnisVon(const std::vector<Teilergebnis> &l, int turn
         if (t.turnierId == turnierId)
             return &t;
     return nullptr;
+}
+
+Turnierendstand endstandDesTurniers(const Veranstaltung &v, const Turnier &t)
+{
+    Turnierendstand e;
+    const Turnier *fuehrend = fuehrendesTurnier(v, t);
+    e.getanzt = fuehrend ? fuehrend : &t;
+    const Regelwerk &rw = regelnDesTurniers(v, *e.getanzt);
+    e.ergebnis = gesamtergebnisImTurnier(*e.getanzt, rw);
+    e.kombiniert = e.getanzt->kombination.gesetzt();
+    if (!e.kombiniert)
+        return e;
+    // Öffentliche Fassung: Gesperrte zählen bei Plätzen und geschlagenen Paaren mit, stehen aber nicht da.
+    const std::vector<Ergebniszeile> verborgen = e.ergebnis.verborgen;
+    const Gesamtergebnis g = e.getanzt->voll ? mitVerborgenen(e.ergebnis) : e.ergebnis;
+    const std::vector<Teilergebnis> teile = teilergebnisse(v, e.getanzt->voll ? *e.getanzt->voll : *e.getanzt, g);
+    const Teilergebnis *te = teilergebnisVon(teile, t.id);
+    e.ergebnis.zeilen.clear();
+    e.ergebnis.verborgen.clear();
+    if (!te)
+        return e;
+    Gesamtergebnis eigene;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (const auto x = std::find_if(te->zeilen.begin(), te->zeilen.end(), [&](const Teilzeile &y) { return y.startnummer == z.startnummer; });
+            x != te->zeilen.end()) {
+            eigene.zeilen.push_back(z);
+            eigene.zeilen.back().platz = x->turnier;
+        }
+    if (te->lautGesamt || !nachAnhang5(rw, t))
+        zaehleGeschlagene(eigene);
+    for (const Ergebniszeile &z : eigene.zeilen) {
+        const bool gesperrt = std::any_of(verborgen.begin(), verborgen.end(), [&](const Ergebniszeile &x) { return x.startnummer == z.startnummer; });
+        (gesperrt ? e.ergebnis.verborgen : e.ergebnis.zeilen).push_back(z);
+    }
+    return e;
+}
+
+bool gehoertZurSiegerehrung(const Turnierendstand &e, const Ergebniszeile &z)
+{
+    return (e.getanzt && gehoertZurEndrunde(*e.getanzt, z.letzteRunde)) || (e.kombiniert && z.platz.von >= 1 && z.platz.von <= 3);
 }
 
 std::string kombinationsvermerk(const Veranstaltung &v, const Turnier &t, bool englisch)

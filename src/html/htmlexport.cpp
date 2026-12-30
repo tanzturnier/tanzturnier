@@ -1334,19 +1334,24 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
             laeuft |= l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen;
             // Zweite Zeile: Zahl der Starter und, wenn freigegeben, der Sieger.
             QStringList info;
-            if (l.zustand != Turnierzustand::Ausgefallen && !fuehrendesTurnier(v_, t)) {
-                if (!t.runden.empty())
+            const Turnier *fuehrend = fuehrendesTurnier(v_, t);
+            if (l.zustand != Turnierzustand::Ausgefallen) {
+                if (fuehrend) {
+                    // gemeinsam getanzt: gestartet wird im führenden Turnier
+                } else if (!t.runden.empty())
                     info << T("%1 am Start", "%1 started").arg(gestartetePaare(t, t.runden.front()));
                 else if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(),
                                                       [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
                     info << T("%1 gemeldet", "%1 entered").arg(n);
                 if (l.ergebnisFertig && zeigt(l, o_.phasen.ergebnis)) {
                     QStringList sieger;
-                    for (const Ergebniszeile &z : rangliste(t, l).zeilen)
-                        if (z.platz.von == 1)
-                            sieger << paarName(t, z.startnummer)
-                                          + (o_.vereine && !vereinVon(t, z.startnummer).isEmpty() ? QStringLiteral(" (") + vereinVon(t, z.startnummer) + u')'
-                                                                                                  : QString());
+                    const Turnierendstand stand = endstandDesTurniers(v_, t); // auch gemeinsam getanzt: der Sieger dieses Turniers
+                    const Turnier &getanzt = *stand.getanzt;
+                    for (const Ergebniszeile &z : stand.ergebnis.zeilen)
+                        if (z.platz.von == 1) {
+                            const QString verein = o_.vereine ? vereinVon(getanzt, z.startnummer) : QString();
+                            sieger << paarName(getanzt, z.startnummer) + (verein.isEmpty() ? QString() : QStringLiteral(" (") + verein + u')');
+                        }
                     if (!sieger.isEmpty() && sieger.size() <= 2)
                         info << T("Platz 1:", "1st place:") + u' ' + sieger.join(T(" und ", " and "));
                 }
