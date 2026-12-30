@@ -2696,7 +2696,8 @@ void AblaufSeite::aktualisiereSonderfaelle()
     const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
     m_sperren->setVisible(expertenmodus() && !std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
-    m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0); // erst ab der zweiten Runde, nicht bei absoluter Wertung
+    const Runde *jetzige = runde(); // TAF-A49: In einem Battle rückt niemand nach
+    m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung
     m_ausfallPaar->setVisible(wertung);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
@@ -7795,7 +7796,8 @@ void AblaufSeite::fuelleQualifikation()
     const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
     const bool folgtFinale = folgtKleinesFinale(*t, ri), folgtHoffnung = folgtHoffnungsrunde(*t, ri);
     const int direkt = static_cast<int>(direktQualifizierte(*t, ri).size()); // nur in der Hoffnungsrunde
-    if (r->schnitt < mindestschnitt(*r) && a.vorschlag >= 0) {
+    const int mindest = mindestschnitt(*t, *r); // 0: In der Hoffnungsrunde ist niemand übrig, eine frühere Wahl gilt nicht mehr
+    if (a.vorschlag >= 0 && (r->schnitt < mindest || (mindest == 0 && r->schnitt > 0))) {
         r->schnitt = r->schnittVorschlag = a.optionen[static_cast<size_t>(a.vorschlag)].paare; // Vorschlag vorbelegen
         geaendert();
     }
@@ -8327,7 +8329,7 @@ bool AblaufSeite::weiter()
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
         // Korrigierte Wertungen: der alte Schnitt gilt nur, wenn ihn jemand bewusst abweichend gewählt hat.
-        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*r) && !folgtHoffnungsrunde(*t, ri))
+        if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*t, *r) && !folgtHoffnungsrunde(*t, ri))
             if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnittVorschlag) {
                 const int vorher = std::exchange(r->schnittVorschlag, neu);
                 vermerke(*t, jetzt(), "Schnitt", satz("%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.", rundenName(*t, ri), neu, vorher));

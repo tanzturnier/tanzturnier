@@ -8026,6 +8026,10 @@ Chairperson’s password:</translation>
         <source>%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4</source>
         <translation>%1: digital sheet of %2 opened for correction (%3). Reason: %4</translation>
     </message>
+    <message>
+        <source>In der Hoffnungsrunde ist niemand mehr übrig: Die %1 direkt Qualifizierten tanzen allein weiter.</source>
+        <translation>Nobody is left in the re-dance: the %1 directly qualified dance on by themselves.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -19710,6 +19714,20 @@ Add it to the round? All devices receive the couple, the existing marks are kept
     <message>
         <source>Expertenmodus</source>
         <translation>Expert mode</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2</source>
+        <translation>%1: No. %2</translation>
+    </message>
+    <message>
+        <source>Wer nicht angetreten ist, zählt nicht mehr zum Starterfeld. In diesen abgeschlossenen Turnieren hat sich dadurch die Zahl der geschlagenen Paare geändert, die Plätze der übrigen nicht:
+• %1
+
+Wurde das Ergebnis schon gemeldet oder ausgedruckt, bitte vergleichen, bevor es noch einmal hinausgeht.</source>
+        <translation>Couples that did not start no longer count towards the field. In these completed competitions this has changed the number of couples beaten, but not the places of the others:
+• %1
+
+If the result has already been reported or printed, please compare it before it goes out again.</translation>
     </message>
 </context>
 <context>

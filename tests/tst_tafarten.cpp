@@ -439,6 +439,23 @@ private slots:
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
     }
 
+    // TAF-A38, TAF-A49: In einem Battle rückt niemand nach, auch nicht der Verlierer der vorigen Runde.
+    void battleOhneNachruecken()
+    {
+        Turnier t = turnier("Breaking Solo Boy", 8, 5);
+        QCOMPARE(tanze(t, 4711), std::string());
+        int begegnungen = 0;
+        for (int ri = 1; ri < static_cast<int>(t.runden.size()); ++ri)
+            if (t.runden[static_cast<std::size_t>(ri)].begegnungen) {
+                ++begegnungen;
+                QVERIFY(nachrueckKandidaten(t, ri).empty());
+            }
+        QVERIFY(begegnungen > 0);
+        Turnier d = turnier("Discofox", 20, 5);
+        QCOMPARE(tanze(d, 4711), std::string());
+        QVERIFY(!nachrueckKandidaten(d, 1).empty());
+    }
+
     // Sichtung: keine Siegerehrung, keine Urkunden, keine Medaillen.
     void sichtungOhnePlaetze()
     {

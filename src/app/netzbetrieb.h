@@ -243,6 +243,9 @@ public:
     // Beendet eine laufende Bereitstellung, erzeugt einen neuen Code und
     // stellt erneut bereit (alle Arbeitsplätze müssen ihn neu eingeben).
     Bereitstellung neuerKopplungscode();
+    // Hauptrechner: Der Stand ist durch einen anderen ersetzt (Sicherung, Datei). Neu bereitgestellt vergleicht jeder
+    // Arbeitsplatz, ob ihm schon Bestätigtes jetzt fehlt.
+    void standErsetzt();
     // Hauptfenster meldet eine Änderung; der Stand geht entprellt hinaus.
     void standGeaendert();
     // Sofort senden (Tests/Selbsttest), liefert die neue Nummer oder 0.

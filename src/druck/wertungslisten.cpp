@@ -250,6 +250,16 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     std::sort(ordnung.begin(), ordnung.end(),
               [&](std::size_t a, std::size_t b) { return r.startnummern[a] < r.startnummern[b]; });
     const auto &plaetze = e.ergebnis.plaetze;
+    // Disqualifiziert nach der Endrunde: Die Rechnung bleibt, der Platz ist der des Endergebnisses.
+    std::map<int, QString> berichtigt;
+    if (const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+        std::any_of(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &z) { return z.status == Ergebnisstatus::Disqualifiziert && stelle(r, z.startnummer) >= 0; }))
+        for (const Ergebniszeile &z : g.zeilen)
+            berichtigt[z.startnummer] = platzZelle(z);
+    const auto platzText = [&](std::size_t i) {
+        const auto b = berichtigt.find(r.startnummern[i]);
+        return b == berichtigt.end() ? zahl(plaetze[i].platz) : b->second;
+    };
 
     Abschnitt s;
     s.ueberschrift = tx("Platz in Tanz");
@@ -267,7 +277,7 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
             z.zellen << zahlOderLeer(tanz[i]);
         // Platz nur, wo die Summe allein entschieden hat; sonst steht er unter Regel 10 oder 11.
         z.zellen << zahlOderLeer(plaetze[i].summe)
-                 << (plaetze[i].regel == 9 && !plaetze[i].geteilt ? zahl(plaetze[i].platz) : QString());
+                 << (plaetze[i].regel == 9 && !plaetze[i].geteilt ? platzText(i) : QString());
         s.zeilen << z;
     }
     d.abschnitte << s;
@@ -355,7 +365,7 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
             }
             const Endplatz &p = plaetze[i];
             const bool hier = letzte > 0 && (regel == 11 || (p.regel == 10 && !p.geteilt));
-            z.zellen << (hier ? zahl(p.platz) : QString());
+            z.zellen << (hier ? platzText(i) : QString());
             a.zeilen << z;
         }
         if (gebraucht)
@@ -363,6 +373,8 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     }
     if (std::any_of(plaetze.begin(), plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
         d.abschnitte.last().hinweise << tx("Geteilter Platz: auch Regel 11 trennt die Paare nicht.");
+    if (!berichtigt.empty())
+        d.abschnitte.last().hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
     if (d.abschnitte.size() == 1)
         d.abschnitte.last().hinweise << tx("Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.");
     for (const Stichrunde &sr : t.stichrunden)

@@ -1089,6 +1089,7 @@ struct Veranstaltung {
         int durchlaeufe = 0;
     } chairKennwort;
     Netzstand netz;                 // Mehrplatz (additiv 2026-12-30)
+    bool alteZaehlung = false;      // Laufzeit: Datei eines Programmstands, der nicht Angetretene noch mitzählte (Feld „zaehlung“ fehlt)
     Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
     const Veranstaltung *voll = nullptr; // Laufzeit, nicht gespeichert: wie Runde::voll
 };

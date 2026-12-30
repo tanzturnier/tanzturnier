@@ -367,7 +367,8 @@ Auswahl mehrheitAuswahl(const Auswahllage &l)
 Auswahl aufsteigerAuswahl(const Auswahllage &l)
 {
     Auswahl w = mehrheitAuswahl(l);
-    if (w.gewaehlte.empty())
+    const Turnier &t = *l.turnier;
+    if (w.gewaehlte.empty() && mindestschnitt(t, t.runden[static_cast<std::size_t>(l.runde)]) > 0)
         return w;
     const std::vector<int> direkt = direktQualifizierte(*l.turnier, l.runde);
     w.gewaehlte.insert(w.gewaehlte.end(), direkt.begin(), direkt.end());

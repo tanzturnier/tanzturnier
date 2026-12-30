@@ -685,6 +685,14 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
     if (mitMajoritaet >= 1 && direkt + mitMajoritaet >= 2)
         soll = std::min(soll, mitMajoritaet);
     a.basis.platzgleichheitAmTeiler = soll != std::min(n, r.zuQualifizieren);
+    if (n == 0 && direkt >= 2) { // alle Starter der Hoffnungsrunde ausgefallen
+        a.basis.moeglicheSchnitte = {0};
+        a.optionen.push_back({0, direkt <= finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde, Zulaessigkeit::Pflicht,
+                              satz("In der Hoffnungsrunde ist niemand mehr übrig: Die %1 direkt Qualifizierten tanzen allein weiter.", direkt)});
+        a.vorschlag = 0;
+        a.basis.entscheidung = direkt <= finale ? Entscheidung::Endrunde : Entscheidung::Zwischenrunde;
+        return a;
+    }
     for (int k : a.basis.moeglicheSchnitte) {
         if (direkt + k < 2)
             continue;

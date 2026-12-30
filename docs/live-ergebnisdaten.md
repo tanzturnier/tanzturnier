@@ -99,6 +99,8 @@ Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je P
 
 Jede Runde mit absoluter Wertung trägt `"scoring": "absolute"`, auch die Vorrunde; `advance` fehlt dort. `total` sind die Punkte mit drei Nachkommastellen nach Abzügen, mehr ist besser. In der Endrunde nennt `dancePoints` sie zusätzlich je Tanz, in Vor- und Zwischenrunden nicht. Wer vor der Runde zurückzieht oder disqualifiziert wird, hat keine Punkte. Einzeln getanzte Tänze sind in `dances` mit `solo` gekennzeichnet.
 
+Eine Sichtung (TAF) vergibt Klassen, keine Plätze: Runde und `ranking` nennen je Starter `class`, `rank`, `total` und `dancePoints` fehlen.
+
 Das gilt für AJS 3.0. AJS 24 rechnet mit Kreuzen und Plätzen und steht deshalb wie eine gewöhnliche Runde im Dokument: in Vor- und Zwischenrunden mit `advance` und der Kreuzsumme, in der Endrunde mit `"scoring": "skating"`, Platzsumme und Tanzplätzen.
 
 Noten der Wertungsrichter und Punkte je Komponente gehen in keinem Zugang hinaus, auch nicht an die Regie. Die WDSF erlaubt nur Platz und Punkte (Competition Rules E.8.6.3, Annahme AJS-A6). Die Punkte einer Vor- oder Zwischenrunde erscheinen mit der Folgerunde, wie auf den Webseiten. Die Videoausgabe ist strenger und zeigt sie nur im Finale.

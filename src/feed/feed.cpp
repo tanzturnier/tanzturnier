@@ -131,7 +131,8 @@ bool hatBegonnen(const Runde &r)
 class Schreiber {
 public:
     Schreiber(const Veranstaltung &v, const Turnier &t, const FeedOptionen &o)
-        : v_(v), t_(t), o_(o), regeln_(regelnDesTurniers(v, t)), regie_(o.zugang == FeedZugang::Regie), partner_(partnerturniere(v, t)), frei_(freigabestandNachAbschluss(t))
+        : v_(v), t_(t), o_(o), regeln_(regelnDesTurniers(v, t)), regie_(o.zugang == FeedZugang::Regie), partner_(partnerturniere(v, t)), frei_(freigabestandNachAbschluss(t)),
+          klassen_(sichtungsklassen(t))
     {
         // Der Regie steht das Ergebnis zu, sobald es feststeht, auch über eine Stichrunde hinaus.
         vorab_ = regie_ && !frei_.ergebnisFertig && !t.runden.empty() && endergebnisSteht(t);
@@ -355,7 +356,10 @@ private:
                     z["irm"] = irm;
                 if (ajs && i < punkte.paare.size() && punkte.paare[i].letzter)
                     ; // vor der Runde zurückgezogen oder disqualifiziert: kein Ergebnis
-                else if (punktwertung) {
+                else if (const auto k = klassen_.find(nr); finale && istSichtung(t_)) { // Klassen statt Punkten: Die Stufen dahinter sind Rechenwerte
+                    if (k != klassen_.end())
+                        z["class"] = q(k->second);
+                } else if (punktwertung) {
                     if (werte)
                         setzePunkte(z, punkte, i, finale);
                 } else if (finale)
@@ -502,6 +506,8 @@ private:
                 o["competing"] = true;
             } else {
                 setzePlatz(o, z.platz);
+                if (const auto k = klassen_.find(z.startnummer); k != klassen_.end() && (frei_.ergebnisFertig || vorab_))
+                    o["class"] = q(k->second);
                 if (const auto it = eigene.find(z.startnummer); it != eigene.end() && !it->second.ohnePlatz()) {
                     o["originRank"] = it->second.von;
                     o["originRankTo"] = it->second.bis;
@@ -529,6 +535,7 @@ private:
     const bool regie_;
     const std::vector<const Turnier *> partner_; // im führenden mitgetanzte Turniere
     const Freigabestand frei_; // was die Öffentlichkeit wissen darf
+    const std::map<int, std::string> klassen_; // Sichtung: Startnummer -> Klasse
     bool vorab_ = false;       // Endergebnis steht, ist aber noch nicht frei (nur Regie)
     int offen_ = -1;           // erste offene Runde in stand_
     Gesamtergebnis stand_;

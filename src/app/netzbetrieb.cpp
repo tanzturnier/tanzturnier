@@ -1465,6 +1465,17 @@ Netzbetrieb::Bereitstellung Netzbetrieb::neuerKopplungscode()
     return bereitstellen(quelle);
 }
 
+void Netzbetrieb::standErsetzt()
+{
+    const Veranstaltung *v = m_modus == Modus::Hauptrechner && m_quelle ? m_quelle() : nullptr;
+    if (!v || QString::fromStdString(v->kennung) != m_kennung)
+        return; // eine andere Veranstaltung: Das erledigt die automatische Bereitstellung
+    protokolliere(QStringLiteral("Stand ersetzt, wird neu bereitgestellt"));
+    auto quelle = m_quelle;
+    beenden();
+    bereitstellen(quelle);
+}
+
 void Netzbetrieb::standGeaendert()
 {
     if (m_modus != Modus::Hauptrechner)

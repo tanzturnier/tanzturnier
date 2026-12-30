@@ -1319,6 +1319,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 setzeVeranstaltung(v); // Datei ist schon geschrieben
                 m_geaendert = false;
                 aktualisiereTitel();
+                emit standErsetzt();
             },
             this);
         dlg->setAttribute(Qt::WA_DeleteOnClose);
@@ -3240,6 +3241,24 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             gewechselt = true; // berichtigte Prüfsumme bzw. Kennzeichen beim nächsten Speichern übernehmen
         }
     }
+    // Abgeschlossene Turniere aus einem Programmstand, der nicht Angetretene noch mitzählte.
+    QStringList anders;
+    for (const auto &[id, nummern] : andersGezaehlte(v)) {
+        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
+        QStringList l;
+        for (int nr : nummern)
+            l << QString::number(nr);
+        anders << tr("%1: Nr. %2").arg(QString::fromStdString(t->titel), l.join(QStringLiteral(", ")));
+    }
+    if (!anders.isEmpty()) {
+        melde(tr("Wer nicht angetreten ist, zählt nicht mehr zum Starterfeld. In diesen abgeschlossenen Turnieren hat sich dadurch die Zahl "
+                 "der geschlagenen Paare geändert, die Plätze der übrigen nicht:\n• %1\n\nWurde das Ergebnis schon gemeldet oder ausgedruckt, "
+                 "bitte vergleichen, bevor es noch einmal hinausgeht.")
+                  .arg(anders.join(QStringLiteral("\n• "))),
+              false);
+        gewechselt = true; // beim Speichern als gesehen vermerkt
+    }
+    v.alteZaehlung = false;
     m_regelwerkHinweis = hinweise.join(QStringLiteral("\n\n"));
     if (!m_regelwerkHinweis.isEmpty())
         statusBar()->showMessage(hinweise.constLast().section(u'\n', 0, 0), 15000);
@@ -3280,6 +3299,7 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));
     m_speicherFehlerGemeldet = false;
     aktualisiereTitel();
+    emit standErsetzt();
     // Erst nach dem Aufbau, sonst stünde die Rückfrage vor einem halb fertigen Fenster.
     if (esvMeldestandFehlt(m_veranstaltung, QDate::currentDate()))
         QTimer::singleShot(0, this, &Hauptfenster::pruefeEsvMeldestand);

@@ -265,6 +265,29 @@ private slots:
         QVERIFY2(gesamtergebnisImTurnier(t(), regeln()).hinweise.empty(), "Hinweise");
     }
 
+    // Fallen in der Hoffnungsrunde alle aus, tanzen die direkt Qualifizierten allein weiter.
+    void hoffnungsrundeGanzAusgefallen()
+    {
+        std::string f;
+        Turnier t = beginne(10);
+        auto k = alle(1, 5, 10);
+        k.merge(alle(6, 10, 3));
+        kreuze(t, k);
+        QVERIFY2(legeHoffnungsrundeAn(t, 0, 5, 1, regeln(), &f), f.c_str());
+        for (int nr = 6; nr <= 10; ++nr)
+            t.runden[1].ausfaelle.push_back({nr, 0, Ausfallart::Verletzung, true, {}, {}});
+        const Schnittanalyse a = schnittanalyse(t, 1, regeln());
+        QCOMPARE(a.optionen.size(), std::size_t(1));
+        QCOMPARE(a.optionen[0].paare, 0);
+        for (const Qualifikationszeile &z : qualifikationszeilen(t, 1, 0, regeln()))
+            QVERIFY(z.lage != Qualifikationszeile::Lage::Weiter);
+        QVERIFY(!weiter(t, 1, &f));
+        QVERIFY2(weiter(t, 0, &f), f.c_str());
+        QCOMPARE(t.runden.back().startnummern, (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(t.runden.back().art, Rundenart::Endrunde);
+        QVERIFY(!folgerundeWeichtAb(t, 1, 0, regeln()));
+    }
+
     // Zwischenrunden im Wechsel, zuerst Quick (F.2.5); eine Hoffnungsrunde dazwischen zählt nicht mit.
     void tanzwechsel()
     {
