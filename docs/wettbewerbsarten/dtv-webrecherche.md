@@ -1,6 +1,6 @@
 # DTV-Webrecherche zu offenen Fragen der Wettbewerbsarten
 
-Stand der Recherche: 20.12.2026. Nur Lesen, keine Codeänderung.
+**Zuerst lesen:** Recherche vom 20.12.2026, vor der Umsetzung. Die Fundstellen dienen weiter als Beleg. Formation, JMC, Doppelstart und Equality sind inzwischen gebaut; was gilt, steht in der Analyse der jeweiligen Art (Übersicht in `README.md`). Nicht umgesetzt sind die Mannschaft (DTV), die Ziffernwertung im Breitensport, New Vogue und Rollstuhltanz.
 
 Quellen in dieser Reihenfolge:
 - DTV-eigene Seiten und Downloads auf www.tanzsport.de
