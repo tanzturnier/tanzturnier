@@ -33,7 +33,7 @@ endif()
 tz_verdecke_hex("${_tz_hex}" _tz_bytes)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/esvtoken.inc" @ONLY CONTENT
      "// Von src/esv/CMakeLists.txt erzeugt. Nicht weitergeben.\nstatic const unsigned char kToken[] = {${_tz_bytes}0};\nstatic constexpr int kTokenLaenge = ${_tz_laenge};\n")
-add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvtoken.h esvtoken.cpp esvimport.h esvimport.cpp zweimport.h zweimport.cpp esvbestand.h esvbestand.cpp)
+add_library(esvnetz STATIC esvtypen.h esvjson.h esvjson.cpp esvclient.h esvclient.cpp esvtoken.h esvtoken.cpp esvimport.h esvimport.cpp zweimport.h zweimport.cpp esvbestand.h esvbestand.cpp esvaufzeichnung.h esvaufzeichnung.cpp)
 target_include_directories(esvnetz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_include_directories(esvnetz PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(esvnetz PUBLIC esv kern Qt6::Core Qt6::Network)

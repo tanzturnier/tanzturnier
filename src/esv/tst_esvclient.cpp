@@ -1,6 +1,7 @@
 // ESV-Schnittstelle im Netz: Leser der Antworten,
 // Schutz der Zugangsdaten, Fehlercodes, Uploads, Import.
 // Gegenstelle ist der Nachbau (esvattrappe). Daten erfunden.
+#include "esv/esvaufzeichnung.h"
 #include "esv/esvbestand.h"
 #include "esv/esvattrappe.h"
 #include "esv/esvclient.h"
@@ -10,7 +11,10 @@
 #include "kern/aufstellung.h"
 #include "kern/stammdaten.h"
 
+#include <QDir>
 #include <QFile>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QJsonValue>
 #include <QSignalSpy>
@@ -104,6 +108,84 @@ private slots:
         QCOMPARE(esvUserAgentAus(QString(), QStringLiteral("abc")), QByteArray("Tanzturnier/0; Token=abc"));
         QVERIFY(!esvUserAgentAus(QStringLiteral("A/1\r\nX-Fremd: 1"), QStringLiteral("t")).contains('\n'));
         QCOMPARE(esvMedientyp("ergebnis"), QByteArray("application/vnd.tanzsport.esv.v1.ergebnis.l2+json"));
+    }
+
+    void aufzeichnung()
+    {
+        QTemporaryDir tmp;
+        const QString ordner = tmp.filePath(QStringLiteral("antworten"));
+        Aufbau a;
+        (void)hole<EsvVeranstaltung>([&](auto r) { a.client.veranstaltung(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY(!QDir(ordner).exists()); // Vorgabe: aus
+        a.client.setzeAufzeichnung(ordner);
+        const auto v = hole<EsvVeranstaltung>([&](auto r) { a.client.veranstaltung(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY(v.ok());
+        QStringList l = QDir(ordner).entryList(QDir::Files);
+        QCOMPARE(l.size(), 1);
+        QVERIFY2(l[0].contains(QStringLiteral("_turniere-%1_200.json").arg(EsvAttrappe::kVeranstaltung)), qPrintable(l[0]));
+        QFile f(QDir(ordner).filePath(l[0]));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray inhalt = f.readAll();
+        QCOMPARE(liesEsvVeranstaltung(inhalt).turniere.size(), v.wert.turniere.size());
+#ifndef Q_OS_WIN
+        QVERIFY(!(f.permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther)));
+#endif
+        // Gesamtlisten nicht, Gesendetes nicht; eine Fehlerantwort schon.
+        QVERIFY(hole<QList<EsvLizenztraeger>>([&](auto r) { a.client.funktionaere(0, r); }).ok());
+        QVERIFY(hole<EsvStartliste>([&](auto r) { a.client.startlisteWettbewerbsart(QStringLiteral("Einzel"), r); }).ok());
+        (void)hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+        QCOMPARE(QDir(ordner).entryList(QDir::Files).size(), 1);
+        QVERIFY(!hole<EsvVeranstaltung>([&](auto r) { a.client.veranstaltung(999999, r); }).ok());
+        QCOMPARE(QDir(ordner).entryList({QStringLiteral("*_turniere-999999_4*")}, QDir::Files).size(), 1);
+        QVERIFY(esvAntwortAufzeichenbar(QStringLiteral("/funktionaere/2027"), 400));
+        QVERIFY(!esvAntwortAufzeichenbar(QStringLiteral("/funktionaere/2027"), 200));
+        QVERIFY(esvAntwortAufzeichenbar(QStringLiteral("/funktionaer/DE100"), 200));
+    }
+
+    void aufzeichnungLaeuftAb()
+    {
+        QTemporaryDir tmp;
+        const QDateTime da(QDate(2026, 12, 30), QTime(14, 15, 2, 123));
+        const QString pfad = QStringLiteral("/startliste/veranstaltung/4711");
+        QCOMPARE(esvAntwortDateiname(pfad, 200, "{}", da), QStringLiteral("2026-12-30_141502-123_startliste-veranstaltung-4711_200.json"));
+        QVERIFY(esvAntwortDateiname(QStringLiteral("/../x"), 500, "<html>", da).endsWith(QStringLiteral("123_x_500.txt")));
+        QVERIFY(schreibeEsvAntwort(tmp.path(), pfad, 200, "{}", da));
+        QFile fremd(tmp.filePath(QStringLiteral("notiz.json")));
+        QVERIFY(fremd.open(QIODevice::WriteOnly));
+        fremd.close();
+        QCOMPARE(loescheAbgelaufeneEsvAntworten(tmp.path(), da.addDays(7).addSecs(-1)), 0);
+        QVERIFY(schreibeEsvAntwort(tmp.path(), pfad, 200, "{}", da.addDays(6))); // der ältere Abruf bleibt daneben
+        QCOMPARE(QDir(tmp.path()).entryList(QDir::Files).size(), 3);
+        QCOMPARE(loescheAbgelaufeneEsvAntworten(tmp.path(), da.addDays(7)), 1);
+        QVERIFY(QFile::exists(fremd.fileName())); // Fremdes nie
+    }
+
+    void aufzeichnungOhneZugangsdaten()
+    {
+        // Ein Server, der die Anmeldung in der Fehlermeldung wiederholt.
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [s] {
+                s->readAll();
+                const QByteArray rumpf = "{\"fehler\":\"" + kKennwort + " " + kToken + " " + (kBenutzer + ":" + kKennwort).toBase64() + "\"}";
+                s->write("HTTP/1.1 400 Bad\r\nContent-Length: " + QByteArray::number(rumpf.size()) + "\r\nConnection: close\r\n\r\n" + rumpf);
+                s->disconnectFromHost();
+            });
+        });
+        QTemporaryDir tmp;
+        EsvClient c;
+        QVERIFY(c.setzeBasis(QUrl(QStringLiteral("http://localhost:%1").arg(server.serverPort()))));
+        c.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString::fromLatin1(kToken)});
+        c.setzeAufzeichnung(tmp.path());
+        QVERIFY(!hole<QList<EsvLizenztraeger>>([&](auto r) { c.funktionaere(2027, r); }).ok());
+        const QStringList l = QDir(tmp.path()).entryList(QDir::Files);
+        QCOMPARE(l.size(), 1);
+        QVERIFY2(l[0].endsWith(QStringLiteral("_funktionaere-2027_400.json")), qPrintable(l[0]));
+        QFile f(tmp.filePath(l[0]));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("{\"fehler\":\"*** *** ***\"}"));
     }
 
     void formWirdGeprueft()

@@ -1,3 +1,4 @@
+#include "esv/esvaufzeichnung.h"
 #include "esv/esvbestand.h"
 #include "demo.h"
 #include "diagnose/flugschreiber.h"
@@ -363,8 +364,10 @@ int main(int argc, char *argv[])
         QTimer::singleShot(300, &app, [&app, &fenster, ziel] { app.exit(tz::schreibeUebersichtFotos(fenster, ziel)); });
         return app.exec();
     }
-    if (!selbsttest) // Gesamtliste der Lizenzträger: nach sieben Tagen weg, auch ohne neuen Abruf
+    if (!selbsttest) { // Gesamtliste der Lizenzträger, aufgezeichnete Antworten: nach sieben Tagen weg, auch ohne neuen Abruf
         tz::loescheAbgelaufenenEsvBestand(tz::esvBestandDatei());
+        tz::loescheAbgelaufeneEsvAntworten(tz::esvAntwortOrdner());
+    }
     if (selbsttest) {
         QTimer::singleShot(300, &app, [&app, &fenster, serverOk, bildPfad] {
             app.exit(tz::selbsttest(fenster, serverOk, bildPfad));

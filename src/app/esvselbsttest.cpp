@@ -25,6 +25,7 @@
 
 #include <QComboBox>
 #include "daten/speicher.h"
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDate>
 #include <QTemporaryDir>
@@ -238,6 +239,13 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig,
                QStringLiteral("ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage; falsches Kennwort abgelehnt, richtiges angenommen"));
         d.speichere();
+        // Aufzeichnen: Vorgabe aus, wirksam erst mit OK
+        const bool vorgabeAus = !esvAufzeichnen() && !d.aufzeichnenWahl()->isChecked();
+        d.aufzeichnenWahl()->setChecked(true);
+        const bool erstMitOk = !esvAufzeichnen() && d.speichere() && esvAufzeichnen() && EsvZugangSeite().aufzeichnenWahl()->isChecked();
+        d.aufzeichnenWahl()->setChecked(false);
+        pruefe(vorgabeAus && erstMitOk && d.speichere() && !esvAufzeichnen(),
+               QStringLiteral("ESV-Zugang: Antworten aufzeichnen ist aus, gilt erst mit OK und lässt sich wieder abschalten"));
     }
     einst.sync();
     bool imKlartext = false;

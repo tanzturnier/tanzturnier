@@ -633,6 +633,15 @@ Das Programm liest und sendet selbst, seit 2026-12-29 nur noch in der Fassung 2.
 - „Verbindung prüfen“ ruft die Veranstaltungsliste ab.
 - Offen, Frage an die ESV: Darf der Kennschlüssel im Paket mitgeliefert werden, wie wird er bei Missbrauch getauscht, und gilt derselbe für das Testsystem?
 
+### 9.2a Antworten aufzeichnen (2026-12-30)
+
+Zur Fehlersuche, etwa wenn die ESV etwas anders liefert als dokumentiert. Schalter „Antworten der ESV aufzeichnen“ im Dialog „Zugangsdaten DTV/WDSF“, Reiter „DTV (ESV)“, wirksam mit OK; Vorgabe: aus. „Ordner öffnen“ daneben zeigt die Dateien (`src/esv/esvaufzeichnung.*`).
+
+- Je Abruf eine Datei mit dem Wortlaut der Antwort im Ordner `esv/antworten` der lokalen Programmdaten, z. B. `2026-12-30_141502-123_turniere-4711_200.json` (Ortszeit, Pfad, HTTP-Code). Frühere Abrufe bleiben daneben, zum Vergleichen. Fehlerantworten kommen mit, eine ausgebliebene Antwort hinterlässt keine Datei.
+- Die Dateien enthalten Namen und DTV-Nummern der Gemeldeten, unverschlüsselt und nur für den angemeldeten Benutzer lesbar. Wer sie weitergibt, gibt diese Daten weiter. In Problemberichte (`diagnose.md`) kommen sie nicht.
+- Nach sieben Tagen werden sie gelöscht: beim Programmstart, auch bei ausgeschaltetem Schalter, und bei jeder neuen Aufzeichnung. Es zählt der Zeitpunkt im Namen; andere Dateien im Ordner bleiben.
+- Nie abgelegt: Zugangsdaten (wiederholt die ESV sie in einer Meldung, steht dort `***`), Gesendetes und die Gesamtlisten `/funktionaere` und `/startliste/wettbewerbsart/…`, die das Programm sonst nur verschlüsselt hält. Von diesen beiden bleibt nur eine Fehlerantwort.
+
 ### 9.3 Fassung 2.0
 
 Seit 2026-12-29 kennt das Programm nur noch die Fassung 2.0 (Level 2); 1.6.2 nimmt die ESV nach Auskunft des Auftraggebers nicht mehr an. Eine Wahl gibt es weder im Zugangsdialog noch im ESV-Dialog.
