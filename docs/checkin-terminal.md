@@ -27,7 +27,7 @@ Im Kioskmodus läuft Edge immer als InPrivate-Sitzung. Die Kopplung überlebt do
 
 ## Ablauf am Terminal
 
-Suchen, Turniere bestätigen, fertig. Gesucht wird nach Nachname, Startnummer, ID-Nummer oder dem gedruckten Code (`docs/drucklisten.md`). Ein Handscanner funktioniert ohne Einrichtung, er tippt wie eine Tastatur. Umlaute sind egal: „Mueller“ findet „Müller“. Passen mehrere Paare, zeigt das Terminal bis zu sechs mit Name und Verein; bei mehr verlangt es eine genauere Eingabe. Tanzt ein Paar an diesem Tag mehrere Turniere, sind alle vorausgewählt.
+Suchen, Turniere bestätigen, fertig. Gesucht wird nach Nachname, Startnummer, ID-Nummer oder dem gedruckten Code (siehe „Gedruckter Code“). Ein Handscanner funktioniert ohne Einrichtung, er tippt wie eine Tastatur. Umlaute sind egal: „Mueller“ findet „Müller“. Passen mehrere Paare, zeigt das Terminal bis zu sechs mit Name und Verein; bei mehr verlangt es eine genauere Eingabe. Tanzt ein Paar an diesem Tag mehrere Turniere, sind alle vorausgewählt.
 
 Nach dem Check-in springt die Seite nach 12 s zurück, sonst nach 40 s ohne Bedienung. Der Knopf oben rechts schaltet auf Englisch um, bis zur nächsten Rückkehr.
 

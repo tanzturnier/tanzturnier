@@ -18177,8 +18177,8 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>The block is no longer in the timetable.</translation>
     </message>
     <message>
-        <source>Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.</source>
-        <translation>The competition is currently being edited on computer “%1”. Report “in progress” in the competition window there.</translation>
+        <source>Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.</source>
+        <translation>The competition is currently being edited on computer “%1”. Report or undo the start in the competition window there.</translation>
     </message>
     <message>
         <source>Der Beginn lässt sich nicht mehr ändern.</source>
@@ -34552,8 +34552,8 @@ Download from the WDSF anyway?</translation>
         <translation>Move</translation>
     </message>
     <message>
-        <source>Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.</source>
-        <translation>The competition is currently being edited on computer “%1”. Report “in progress” in the competition window there.</translation>
+        <source>Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.</source>
+        <translation>The competition is currently being edited on computer “%1”. Report or undo the start in the competition window there.</translation>
     </message>
     <message>
         <source>Begonnene Blöcke bleiben im Plan.</source>

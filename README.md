@@ -2,7 +2,7 @@
 
 Turniersoftware für den Tanzsport. Plattformübergreifend (macOS, Linux, Windows), C++20 mit Qt 6, gebaut mit CMake.
 
-Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Turnierfenster mit geführtem Ablauf sind eingebunden; Skating, Kreuzrunden, Druckvorschau und Speichern sind vorhanden. Digitale Wertung ist ein Prototyp; Details und Grenzen stehen in `docs/offene-punkte.md`.
+Stand: Veranstaltung, Check-in, geführter Turnierablauf, Auswertung, Druck, Exporte und Mehrplatzbetrieb sind gebaut. Digital gewertet wird im Browser oder in den Apps für Android und iOS. Was offen oder nicht erprobt ist, steht in `docs/offene-punkte.md`.
 
 ## Was das ist
 
@@ -33,7 +33,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
 | `src/lizenz` | Lizenzschlüssel prüfen (`docs/lizenzschluessel.md`); ausgestellt werden sie im Repository `lizenzgenerator` | Qt Core |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
-| `src/wdsf` | WDSF-API v2, nur lesend (`docs/schnittstelle-wdsf.md` Abschnitt 7), Nachbau `wdsf_testserver`, Abfragen `wdsf_abfrage` | Qt Network |
+| `src/wdsf` | WDSF-API v2, lesen und Ergebnisse hochladen (`docs/schnittstelle-wdsf.md` Abschnitt 7), Nachbau `wdsf_testserver`, Abfragen `wdsf_abfrage` | Qt Network |
 | `mobil` | Digi-App für Wertungsrichter, Android und iOS (`docs/digi-app.md`), eigener Bau ohne CMake | `src/server` (nur über HTTP) |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
 
@@ -53,7 +53,7 @@ ctest --preset mac
 Linux (Debian 13 / Ubuntu mit Qt ≥ 6.8, sonst Qt über den Qt-Installer):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-websockets-dev qt6-multimedia-dev libgl-dev libcups2-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-websockets-dev qt6-multimedia-dev libgl-dev libcups2-dev
 cmake --preset linux
 cmake --build --preset linux
 QT_QPA_PLATFORM=offscreen ctest --preset linux
@@ -70,8 +70,8 @@ ctest --preset windows
 
 - Voraussetzung: Qt ab 6.8 mit Core, Gui, Widgets, PrintSupport, Network, WebSockets, Test.
 - Build-Verzeichnis: `build/<preset>`.
-- Geprüft: macOS und Linux (Debian 13, Qt 6.8.2, im Container). Windows ist vorbereitet, aber nie gebaut.
-- Pakete (`.app`/DMG, Linux-Tarball, Windows-ZIP) und Einzelheiten: `docs/bauen.md`, Skripte in `paket/`.
+- `.github/workflows/paket.yml` baut macOS, Linux und Windows bei jedem Push auf `main`. Die ganze Testreihe läuft dort nur unter Linux.
+- Pakete (DMG, `.tar.gz`, `.deb`, `.rpm`, AppImage, Windows-ZIP und -Installer) und Einzelheiten: `docs/bauen.md`, Skripte in `paket/`.
 
 ## Tests
 
@@ -93,6 +93,8 @@ ctest --preset windows
 
 ## Dokumentation
 
+Übersicht über alle Dokumente: `docs/README.md`. Zum Einstieg:
+
 - `docs/offene-punkte.md`: offene Fragen und nächste Schritte
 - `docs/diagnose.md`: Fehlerberichte, Verbindungsprüfung und Fernwartung, einmalige Einrichtung
 - `docs/hilfe-turniertag.md`: ein Turnier Schritt für Schritt durchführen, was den nächsten Schritt sperrt
@@ -103,7 +105,7 @@ ctest --preset windows
 
 Tanzturnier steht unter der European Union Public Licence, Version 1.2 (EUPL-1.2), siehe `LICENSE`. Alle Sprachfassungen der EUPL sind gleichermaßen gültig, die deutsche steht unter https://eupl.eu/1.2/de/. Das Programm darf frei genutzt, verändert und weitergegeben werden. Turniere vorbereiten, Wertungen erfassen, auswerten, drucken und die ESV-Ergebnisdatei erzeugen geht ohne Lizenz, für Breitensport und jedes andere Turnier.
 
-Eine Lizenz braucht nur, wer Daten an einen Verband sendet: an die ESV (Modul DTV) und, in Vorbereitung, an die WDSF (Modul WDSF). Das Herunterladen von beiden geht ohne Lizenz. Eine Lizenz wird auf einen Namen oder Verein ausgestellt und hat eine feste Laufzeit. Eingetragen wird sie unter „Hilfe → Programmlizenz …“ mit dem Namen und einem Schlüssel aus 25 Zeichen, geprüft wird ohne Internet. Nur die offiziellen Pakete nehmen Lizenzen an, ein selbst gebautes Programm nicht. Aufbau, Generator und Bau: `docs/lizenzschluessel.md`.
+Eine Lizenz braucht nur, wer Daten an einen Verband sendet: an die ESV (Modul DTV) und an die WDSF (Modul WDSF). Das Herunterladen von beiden geht ohne Lizenz. Eine Lizenz wird auf einen Namen oder Verein ausgestellt und hat eine feste Laufzeit. Eingetragen wird sie unter „Hilfe → Programmlizenz …“ mit dem Namen und einem Schlüssel aus 25 Zeichen, geprüft wird ohne Internet. Nur die offiziellen Pakete nehmen Lizenzen an, ein selbst gebautes Programm nicht. Aufbau, Generator und Bau: `docs/lizenzschluessel.md`.
 
 Unterstützung gibt es für Inhaber einer gültigen Lizenz. Lizenzen und Unterstützung: Johannes Rudolph, johannes.rudolph@gmx.com.
 

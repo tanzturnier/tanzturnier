@@ -1,7 +1,7 @@
 # Regelanalyse: Mannschaftswettbewerbe (DTV TSO 2027, WDSF CR 2027)
 
 Stand: 2026-12-20. Grundlage: Textauszug der TSO, gültig ab 01.01.2027 (Stand Dezember 2026), und der WDSF Competition Rules 2027.
-Nur Analyse, keine Umsetzung. Was nicht in den Quellen steht, ist als **offen** markiert. Schlüsse, die nicht wörtlich dastehen, sind als **Ableitung** markiert.
+Die Mannschaft nach TSO ist nicht umgesetzt. Der WDSF Team Match ist es (`wdsf-weitere-disziplinen.md`). Was nicht in den Quellen steht, ist als **offen** markiert. Schlüsse, die nicht wörtlich dastehen, sind als **Ableitung** markiert.
 
 ## 1. Fundstellen
 

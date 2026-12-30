@@ -75,7 +75,7 @@ Freiwillig: 1.2.9 (zweiter Eintrag dieser Nummer) Startliste als Datei, 1.2.10 e
 | 1.6.2 | F, JF | Nach Stich- oder Relegationsrunde warnen, dass ein neuer Upload nötig ist | erfüllt (`erneuterUploadNoetig`); Relegationsrunden ohne Auswirkung auf das Ergebnis führt das Programm nicht | `tst_auswertung::stichrundenImTurnier` |
 | 1.6.3 | F, JE, JF | Startreihenfolge je Runde übertragen | erfüllt: Startnummern in der ausgelosten Folge, so auch die Beschreibung im Schema. Für Stichrunden null, das Programm lost dort keine Folge | `tst_kombiniert::nichtNachAnhang5`, `tst_esv::formationMitZweiFinals` |
 | 1.7.3 | F, JF | Kein Zwischenergebnis vor einer möglichen Stichrunde (`esv::uploadSperre`: nur Endergebnisse) | erfüllt | Selbsttest „ESV senden: gesperrt vor Hoffnungslauf oder B-Finale“ |
-| 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | erfüllt am Turnierrechner, auf der Webseite der Geräte und in den Digi-Apps (`kern/punktzettel.*`, Test `tst_digi::punkteJeWertungsgebiet`): Punkte je Gebiet, Summe, daraus Kreuze; Prüfung gegen Vorgabe und Summen beim Absenden. Android gebaut und geprüft; die iOS-App ist mit diesem Stand noch nicht mit Xcode gebaut. JMC: Präsentationsfähigkeit, Technik, Choreographie (`tst_jmc::wertungsgebieteFuerAlle`) | `tst_digi::punkteJeWertungsgebiet`, `tst_formation::punktzettelGegenSummen`, `tst_jmc::wertungsgebieteFuerAlle` |
+| 1.9.2 | F, JF | Digitale Wertung: Kreuze aus den Summen über alle Wertungsgebiete gegen die Vorgabe prüfen | erfüllt am Turnierrechner, auf der Webseite der Geräte und in den Digi-Apps (`kern/punktzettel.*`, Test `tst_digi::punkteJeWertungsgebiet`): Punkte je Gebiet, Summe, daraus Kreuze; Prüfung gegen Vorgabe und Summen beim Absenden. Beide Apps werden in der CI gebaut und getestet. JMC: Präsentationsfähigkeit, Technik, Choreographie (`tst_jmc::wertungsgebieteFuerAlle`) | `tst_digi::punkteJeWertungsgebiet`, `tst_formation::punktzettelGegenSummen`, `tst_jmc::wertungsgebieteFuerAlle` |
 | 2.1.2 | F, JF | Kombinierte Startgruppen, Ergebnis nicht nach Anhang 5 | erfüllt (`gemeinsamTanzbar`, eigene Platzierung je Turnier) | `tst_kombiniert::nichtNachAnhang5` |
 | 2.1.3 | JE | Solo männlich und weiblich kombinieren, Ergebnis nicht nach Anhang 5 | erfüllt | `tst_kombiniert::nichtNachAnhang5` |
 | 2.10–2.10.2 | F, JF | Aufstellung vor jeder Runde ändern, auf Mindest-, Höchst- und Ausländerzahl prüfen, in fester Form sortiert anzeigen | erfüllt („Aufstellungen …“ vor dem Turnier und vor jeder Runde, auf Wunsch aus der digitalen Startaufstellung der ESV, Warnung vor dem Start, auch bei fehlender Angabe und zu vielen Ersatzleuten; ohne ESV von Hand) | `tst_aufstellung::jeRunde`, `tst_aufstellung::angabePflicht`, `tst_aufstellung::ersatz`, `tst_aufstellung::vonHand`, `tst_aufstellung::grenzen`, `tst_aufstellung::staatsangehoerigkeit` (Anteil Deutscher, 1. Bundesliga), `tst_aufstellung::darstellung`, Selbsttest „Aufstellung: Aktive in der Form des Formblatts“ |
@@ -86,16 +86,6 @@ Den Ablauf für JMC (Formation, Small Group, Solo, Duo) führt das Regelwerk TSO
 
 - Ab 2027 ermittelt ausschließlich die ESV die Aufstiege (E 8.3.1, `tso-2027-abgleich.md`). Das Dokument von 2017 verlangt die Berechnung im Programm. Betroffen: 1.5, 2.2, 2.4, 2.6.1, 3.1–3.3, 4.1–4.3, 4.7, 4.8. Nicht bauen, bevor der DTV geantwortet hat.
 - Nachmeldungen: 5.1 lässt sie nur mit Kennzeichen der ESV zu. Die TSO 2027 (C 12.4) erlaubt sie in bestimmten Fällen. Ob die ESV das Kennzeichen dafür setzt, ist offen.
-
-## Vorschlag zur Reihenfolge
-
-Unabhängig von der Aufstiegsfrage:
-
-1. (gebaut 2026-12-26) Startliste in eine bestehende Veranstaltung laden, Status speichern und warnen, Startsperren entfernen, Vorrang von „entschuldigt“ (1.2 bis 1.2.4).
-2. (gebaut 2026-12-26) Verwarnungen wegen Schrittbegrenzung je Turnierart über die Veranstaltung führen und drucken (1.2.5, 2.5, 4.5).
-3. (gebaut 2026-12-26) Stammdaten aus der ESV sperren, Nachmeldung je Turnier nach dem Kennzeichen, Upload nur für importierte Turniere (1.1, 1.2.9, 5.1).
-4. (gebaut 2026-12-26) Lizenzträger gesamt laden, Turnierleiterlizenz prüfen (1.4 bis 1.4.2).
-5. (gebaut 2026-12-26) Klassenprüfung beim Turnierstart, Sammelmeldung ausgefallener Turniere, Warnung bei Nachbarveranstaltungen (1.8, 2.7, 2.8).
 
 ## Fragen an die DTV-Geschäftsstelle
 

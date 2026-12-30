@@ -1,4 +1,4 @@
-# Zeitplan (Konzept)
+# Zeitplan
 
 Stand: 2026-12-24. Gebaut sind die Schritte 1 bis 4 der Umsetzung: der Kern
 (`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`), die Seite „Zeitplan“
@@ -21,45 +21,6 @@ Weiterklicken von Hand im Online-Tool „eventtimetable“.
 Abgrenzung: „Ablaufplan“ ist im Programm schon der Rundenablauf einer
 Wettbewerbsart als Graph (`kern/ablaufplan.h`). Das hier heißt durchgehend
 „Zeitplan“.
-
-## Ausgangslage
-
-### Im Turnierprogramm vorhanden
-
-- Rundenfolge aus Meldungen bzw. Anwesenden: `rundenplanDesTurniers`
-  (`kern/rundenablauf.h`), einschließlich WDSF Open und Sternchenpaaren.
-- Tänze je Runde abweichend vom Turnier: `Runde::taenze` (WDSF Rules E.8.1.1,
-  4 statt 5 Tänze in großen Runden).
-- Gruppenzahl: `standardGruppenzahl` (eine Gruppe je angefangene 8 Paare).
-- Pause zwischen Runden aus dem Regelwerk: `pausenvorgabe`
-  (`kern/auswertung.h`).
-- Je Turnier Datum, Uhrzeit, Fläche; Ist-Zeiten nur für Turnierbeginn und
-  -ende, Auslosung (`Rundenauslosung::zeitpunkt`) und Rundenende
-  (`Runde::beendet`).
-- Grobe Verspätung je Fläche in der Übersicht (`kern/uebersicht.h`), gemessen
-  nur am Turnierbeginn.
-
-### Im Turnierprogramm fehlt
-
-- Dauer einer Runde, Zeitpunkt „Runde läuft“, Positionen außerhalb des
-  Sports (Pause, Ehrung).
-- Zeitplan im Saalmonitor, im HTML-Export und im Chairperson-Report
-  (`offene-punkte.md`, `saalmonitor.md`).
-- Ausdruck des Zeitplans mit Stand „Entwurf / endgültig“
-  (`wdsf-regeln-abgleich.md`, OV S. 1 f.).
-
-### Online-Tool (eventtimetable)
-
-- Programmblöcke je Saal mit Soll-, berechneten und Ist-Zeiten. Ein
-  Statuswechsel löst Neuberechnung und Verteilung an die Displays aus.
-  „Gestartet“ beendet den laufenden Block im selben Saal.
-- Verspätung gegen eine eingefrorene Referenzzeit je Block, plus Überziehung
-  des laufenden Blocks.
-- Planungsmodul nach der Excel-Vorlage (`resources/js/planningCalc.mjs`).
-  Die Überführung der Planung in Programmblöcke ist dort nicht gebaut.
-- Statuswechsel und Fortschritt sind über offene Aufrufe von außen setzbar
-  (`/api/eventItemState/{id}/{state}/{zeit?}`, `/api/setProgress/{id}/{wert}`).
-  Ein Aufruf zum Anlegen oder Ändern von Blöcken von außen fehlt.
 
 ## Grundsatz
 
@@ -173,8 +134,8 @@ Je Veranstaltung, je Turnier übersteuerbar.
   als Test noch offen, dafür fehlen die Zeilen der Excel-Vorlage.
 - WDSF-Turniere sind vor dem Turnier einplanbar, seit die Rundentabellen für
   alle Formen und Ten Dance im Regelwerk stehen (2026-12-24, Fassungen 2026
-  und 2027). Ohne Rundentabelle (WDSF 2025 außer Open, Open ab 193 Paaren,
-  andere Formen ab 281) hilft weiter nur ein freier Block.
+  und 2027). Ohne Rundentabelle (WDSF 2025 außer Open; 2026 Open ab 193,
+  andere Formen ab 281 Paaren; 2027 ab 385) hilft weiter nur ein freier Block.
 
 ### Zuschlag Vorstellung
 
@@ -302,14 +263,14 @@ zurücknehmen, der Vorgänger läuft dann weiter.
 | Runde mit digitaler Wertung | Freigabe der Runde an die Wertungsrichter |
 | AJS-Runde | Freigabe je Tanz; liefert auch den Fortschritt |
 | Runde auf Papier | Knopf „Start der Runde melden“, sonst geschätzt (siehe unten) |
-| Tanzblock einer aufgeteilten Runde | läuft nach seiner Dauer von selbst weiter; Knopf „nächster Tanz“ korrigiert |
+| Tanzblock einer aufgeteilten Runde | läuft nach seiner Dauer von selbst weiter; „Start melden“ am nächsten Tanzblock korrigiert |
 | freier Block | von Hand oder von selbst nach dem Vorgänger |
 | Siegerehrung | von Hand; „Turnier abgeschlossen“ beendet sie spätestens |
 
 Papier: Es gibt kein sauberes Signal. Die Auslosung liegt Minuten vor dem
 ersten Tanz, der erste erfasste Zettel danach. Deshalb gibt es den Knopf „Start der
-Runde melden“ im Turnierfenster und „Start melden“ auf der Seite „Zeitplan“; auf dem
-Tablet der Turnierleitung kommt er mit Schritt 4. Fehlt der Klick, wird der
+Runde melden“ im Turnierfenster und „Start melden“ auf der Seite „Zeitplan“ und auf dem
+Tablet der Turnierleitung. Fehlt der Klick, wird der
 Beginn geschätzt, sobald die Runde beendet ist: Rundenende minus geplante
 Dauer, nicht vor dem Ende des Blocks davor auf der Fläche und nicht vor dem
 Ende der Runde davor im Turnier. Die Schätzung wird gerechnet, nicht
@@ -351,8 +312,7 @@ Dauer.
 - Jetzt-Linie; Verspätung groß je Fläche.
 - Planung: Tabelle (wie die Excel) und Zeitachse nebeneinander; Blöcke per
   Ziehen und Ablegen verschiebbar (siehe „Grafische Planung“).
-- Dieselbe Zeichnung für: Seite „Zeitplan“, Druck (mit Stand „Entwurf /
-  endgültig“), Saalmonitor (neue Bildschirmart), Tablet der Turnierleitung,
+- Dieselbe Zeichnung für: Seite „Zeitplan“, Saalmonitor (neue Bildschirmart), Tablet der Turnierleitung,
   HTML-Export.
 
 ## Grafische Planung
@@ -475,8 +435,7 @@ So ist es gebaut, soweit das Konzept oben es offen lässt:
   derselben Vorgabe wie der Plan.
 - Im Netz plant der Hauptrechner, Arbeitsplätze sehen den Plan.
 
-Noch nicht gebaut: die Zeitachse im Druck (gedruckt wird die Tabelle) und
-Hinweise zu Zeitgrenzen (siehe „Offen“).
+Noch nicht gebaut: die Zeitachse im Druck (gedruckt wird die Tabelle).
 
 ### Umsetzung Schritt 3
 
@@ -539,20 +498,6 @@ Hinweise zu Zeitgrenzen (siehe „Offen“).
   mit.
 - Ist-Zeiten setzt der Rechner, an dem die Runde geführt wird.
 
-## Reihenfolge der Umsetzung
-
-1. Kern: Modell, Berechnung, Prognose, Verspätung, Tests gegen die Excel-Werte;
-   Speichern und Laden.
-2. Seite „Zeitplan“ mit Tabelle und Zeitachse; Druck.
-3. Ist-Zeiten aus dem geführten Ablauf und der digitalen Wertung; Jetzt-Linie;
-   Übersicht.
-4. Lokale Displays über den eingebauten Webserver; Saalmonitor, Tablet der
-   Turnierleitung, HTML-Export.
-
-Phase 2:
-
-5. Kopplung an das Online-Tool (beide Seiten). Gebaut: sendende Seite.
-
 ## Entscheidungen
 
 | Datum | Entscheidung |
@@ -570,7 +515,7 @@ Phase 2:
 | 2026-12-24 | Ist-Zeiten von Runde und Siegerehrung stehen am Turnier, die freier Blöcke an der Position |
 | 2026-12-24 | Entfallene Runde bleibt markiert stehen und zählt 0 Minuten, bis der Vorschlag übernommen ist |
 | 2026-12-24 | Höchstzahl Paare zugleich als Vorgabe je Fläche, übersteuerbar je Turnier und je Runde |
-| 2026-12-24 | Papier-Runden: Knopf „Runde läuft“; fehlt der Klick, wird der Beginn aus dem Rundenende geschätzt und gekennzeichnet |
+| 2026-12-24 | Papier-Runden: Knopf „Start der Runde melden“; fehlt der Klick, wird der Beginn aus dem Rundenende geschätzt und gekennzeichnet |
 | 2026-12-24 | Lokale Displays zeigen zusätzlich Hinweistexte, Logo und Sponsoren und gibt es auf Englisch |
 | 2026-12-24 | HTML-Export: veröffentlichte Zeit, am Turniertag daneben die voraussichtliche mit deutlichem Stand |
 | 2026-12-24 | Einblendungen zum Zeitplan in der Videoausgabe |

@@ -1,6 +1,6 @@
-# Mehrplatz Stufe 2a – Handprüfung Mac ↔ Windows (Parallels)
+# Mehrplatz – Handprüfung Mac ↔ Windows (Parallels)
 
-Stand: 2026-12-20. Geprüft wird **Finden und Verbinden**. Der Mac stellt eine Veranstaltung bereit (Hauptrechner), Windows in Parallels verbindet sich als Arbeitsplatz und zeigt sie **nur lesend**. Bearbeiten am Arbeitsplatz gibt es in 2a nicht, das kommt mit Stufe 2b.
+Geprüft werden Finden, Verbinden und das Führen eines Turniers am Arbeitsplatz. Der Mac stellt eine Veranstaltung bereit (Hauptrechner), Windows in Parallels verbindet sich als Arbeitsplatz. Was am Arbeitsplatz geht, steht in `hilfe-turniertag.md`.
 
 Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die Schritte bleiben gleich.
 
@@ -58,12 +58,11 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
 4. **Doppelklick** auf die Zeile oder **Verbinden**. Es gibt keine Rückfrage und keinen Code. Der Fingerabdruck wird still angeheftet und steht im Netzwerkstatus. Ist am Mac „Kopplungscode verlangen“ eingeschaltet, fragt Windows nach dem Code.
 5. Erwartet:
    - Die Veranstaltung des Mac erscheint.
-   - Oben ein gelber Balken: **„Arbeitsplatz – nur Ansicht (Stufe 2a) · Hauptrechner ‹Mac›“**.
+   - Oben ein gelber Balken: „Dieses Fenster zeigt nur an; geändert wird am Hauptrechner „‹Mac›“. Ein Turnier lässt sich hier im Turnierfenster führen.“
    - Im Fenstertitel steht „– Arbeitsplatz (nur Ansicht)“.
    - Die Statusleiste ist grün: „● Arbeitsplatz · … · Hauptrechner ‹Mac›“.
    - Am Mac steht „1 Arbeitsplatz/-plätze“.
-6. Nur-Ansicht prüfen:
-   - Klicks und Tippen in Felder bewirken nichts.
+6. Hauptfenster am Arbeitsplatz prüfen:
    - Menü „Turnier“ sowie „Speichern“ und „Speichern unter“ sind gesperrt.
    - Drucken (Vorschau) geht.
 7. Turnier am Arbeitsplatz führen:

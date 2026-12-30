@@ -97,7 +97,7 @@ Weder die Seite `/digi` noch die Verwaltungsseite öffnet einen WebSocket. Beide
 
 ## 4 Lösungsstrategie
 
-Im Browser kommt die Wertungsseite vom Turnierrechner, Oberfläche und Prüfregeln passen dort immer zusammen (ADR-04). Die Android-App bringt ihre Maske selbst mit und bekommt vom Rechner nur Daten (ADR-32). So läuft sie nach einem Neustart auch ohne erreichbaren Turnierrechner weiter. Was gilt, entscheidet in beiden Fällen der Server: Er prüft jede Abgabe erneut.
+Im Browser kommt die Wertungsseite vom Turnierrechner, Oberfläche und Prüfregeln passen dort immer zusammen (ADR-04). Die Apps bringen ihre Maske selbst mit und bekommen vom Rechner nur Daten (ADR-32). So laufen sie nach einem Neustart auch ohne erreichbaren Turnierrechner weiter. Was gilt, entscheidet in beiden Fällen der Server: Er prüft jede Abgabe erneut.
 
 Browser und App folgen denselben Regeln. Festgehalten sind sie in gemeinsamen Testfällen (`tests/digi-regeln.json`, `tests/digi-ablauf.json`), nicht in gemeinsamem Quelltext.
 
@@ -171,6 +171,7 @@ flowchart TB
 | Zentrale | `Zentrale.kt`, `Zentrale.swift` | Regeln der App: Bindung, PIN-Frage, Startseite, Wechsel zwischen Startseite und Wertung. Ohne Netz und Oberfläche, auf beiden Systemen mit gleichen Testfällen. |
 | Wertung (Android) | `Wertung.kt`, `Regeln.kt` | Anmeldung, Auftrag, Eingabe, Entwurf, Abgleich, Absenden, Korrektur, Ende der Runde. Ohne Netz und Oberfläche. |
 | Maske (Android) | `Maske.kt`, `Bausteine.kt`, `Texte.kt` | Anzeige und Tippflächen; Texte deutsch und englisch aus `mobil/gemeinsam/wertung.json` |
+| Wertung und Maske (iOS) | `Wertung.swift`, `Regeln.swift`, `Maske.swift` | Gegenstücke zu den beiden Zeilen darüber |
 | Dateiablage | `Dateiablage.kt`, `Altbestand.kt`; `Dateiablage.swift`, `Altbestand.swift`, `Altspeicher.swift` | Bögen, Auftrag und Sitzung als Dateien im Gerät; einmalige Übernahme aus dem Speicher der früheren WebView |
 | Netz | `Netz.kt`, `Netz.swift`, `Http.swift` | Suche, TLS mit Vergleich des Fingerabdrucks, WebSocket, WLAN-Daten, Aufrufe der Schnittstelle v1 |
 | Training | `Training.kt`, `Training.swift` | Übungen aus `mobil/gemeinsam/training.json` und ein nachgestellter Turnierrechner im Gerät, ohne Netz und Speicher |
@@ -325,7 +326,7 @@ Im Browser braucht die Seite nach einem Neustart den Turnierrechner. Die Eingabe
 
 Der Wertungsrichter meldet sich auf einem anderen Gerät mit seiner PIN an. Der Server antwortet mit 409 `bereits_angemeldet`, die Seite fragt nach und wiederholt die Anmeldung mit `ersetzen: true`. Das alte Gerät bekommt beim nächsten Abgleich 401 `verdraengt`. Das neue lädt den letzten Stand vom Turnierrechner und öffnet den ersten Tanz, der noch nicht fertig ist. Bis dieser Stand da ist, lässt die Seite keine Eingabe zu. Eingaben, die das alte Gerät ohne WLAN nicht mehr senden konnte, fehlen dort.
 
-Kommt das alte Gerät später wieder zum Einsatz, kann auf ihm noch Älteres ungesendet liegen, sogar mit höherer Revision. Der Auftrag nennt deshalb zu jedem Bogen, ob sein Stand von diesem Gerät stammt (`eigen`). Hat seit der letzten Quittung ein anderes weitergewertet, gilt dessen Stand, und das Gerät weist darauf hin. Seite und Android-App verhalten sich hier gleich.
+Kommt das alte Gerät später wieder zum Einsatz, kann auf ihm noch Älteres ungesendet liegen, sogar mit höherer Revision. Der Auftrag nennt deshalb zu jedem Bogen, ob sein Stand von diesem Gerät stammt (`eigen`). Hat seit der letzten Quittung ein anderes weitergewertet, gilt dessen Stand, und das Gerät weist darauf hin. Seite und Apps verhalten sich hier gleich.
 
 Ist der Wertungsrichter an ein bestimmtes Gerät gebunden, lehnt der Server ein anderes mit 409 `geraet_gebunden` ab. Die Turnierleitung ordnet den Wertungsrichter dann dem neuen Digi zu oder löst die Bindung.
 
@@ -534,8 +535,8 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 | DK-Q7 | Jemand probiert PINs durch | Pause nach 5 Fehlern bei der Anmeldung, nach 10 bei der PIN-Frage | [gebaut], `tst_digi`, `tst_digiverbindungen` |
 | DK-Q8 | Jemand liest im WLAN mit | PIN und Wertung bleiben geheim | App [gebaut]; Browser nicht erfüllt, aber abschaltbar [gebaut], `tst_digi`, `tst_digiverbindungen`, `digi_live` |
 | DK-Q10 | Turnierrechner kann nicht speichern | Keine Quittung, das Gerät sendet weiter | [gebaut], `tst_digiablage`, `digi_live` |
-| DK-Q11 | App startet neu, während der Turnierrechner weg ist | Maske erscheint mit allen Eingaben und bleibt bedienbar | Android [gebaut], `WertungTest`, `ProbelaufTest`; iOS [teilweise], `WertungTests`, in Xcode noch nicht gebaut |
-| DK-Q12 | App und Turnierrechner sprechen verschiedene Fassungen | Meldung, welche Seite zu alt ist, keine falsche Maske | Android [gebaut], `WertungTest`, `tst_digi`; iOS [teilweise], `WertungTests`, in Xcode noch nicht gebaut |
+| DK-Q11 | App startet neu, während der Turnierrechner weg ist | Maske erscheint mit allen Eingaben und bleibt bedienbar | Android [gebaut], `WertungTest`, `ProbelaufTest`; iOS [gebaut], `WertungTests` |
+| DK-Q12 | App und Turnierrechner sprechen verschiedene Fassungen | Meldung, welche Seite zu alt ist, keine falsche Maske | Android [gebaut], `WertungTest`, `tst_digi`; iOS [gebaut], `WertungTests` |
 | DK-Q9 | Viele Digis gleichzeitig | Bis zu 300 App-Verbindungen je Rechner sind zugelassen | [offen], kein Lasttest belegt |
 
 ---

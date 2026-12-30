@@ -1,6 +1,6 @@
 # Abgleich mit den WDSF-Regelwerken (Fassung 2027)
 
-Erstellt 2026-12-19. Nur Analyse; kein Code geändert.
+**Zuerst lesen:** Erstellt am 2026-12-19, vor der Umsetzung. Die Regelauszüge gelten, Aussagen wie „fehlt“ und der Vorschlag in (d) nicht mehr: Rundentabellen, Heatgröße, Finale mit Solotänzen, AJS am Digi und die eigene Regeldatei sind gebaut. Den Stand nennen `regelwerk/wdsf-2027.json` (`nichtUmgesetzt`, `offen`) und `wettbewerbsarten/wdsf-weitere-disziplinen.md`.
 
 - Quelle: elf PDFs der WDSF, vom Nutzer geliefert (Liste in b). Die PDFs liegen nicht im Projekt.
 - Text mit `pdftotext -layout` gewonnen. Bildseiten wurden angesehen: „Overview WDSF Judging Systems“ und die Tabelle B.3.5 (Rules S. 20).
@@ -201,7 +201,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 
 | Fundstelle | Verlangt | Unterschied TSO | Kern | Befund | Änderung |
 |---|---|---|---|---|---|
-| Rules E.2.1 (S. 30–32) | Juvenile I (bis 9), II (10–11), Junior I (12–13), II (14–15), Youth (16–18), U21 (16–20), Adult (ab 19), Senior I–V (35/30, 45/40, 55/50, 65/60, beide 70). Zwei Gruppen kombinierbar. Ein Partner darf jünger sein (nicht bei Senioren). Tabelle „wer darf wo starten“ | wie `regelwerk-quellen.md`; TSO hat Hgr II, kein U21 | `regelwerk/dtv-tso.json` (Startgruppen) | fehlt (WDSF-Daten) | Startgruppen der Fassung; Prüfung „darf starten“ nach Tabelle E.2.1 |
+| Rules E.2.1 (S. 30–32) | Juvenile I (bis 9), II (10–11), Junior I (12–13), II (14–15), Youth (16–18), U21 (16–20), Adult (ab 19), Senior I–V (35/30, 45/40, 55/50, 65/60, beide 70). Zwei Gruppen kombinierbar. Ein Partner darf jünger sein (nicht bei Senioren). Tabelle „wer darf wo starten“ | wie `regelwerk-quellen.md`; TSO hat Hgr II, kein U21 | `regelwerk/dtv-tso-2026.json` (Startgruppen) | fehlt (WDSF-Daten) | Startgruppen der Fassung; Prüfung „darf starten“ nach Tabelle E.2.1 |
 | Rules E.4.9 (S. 40 f.) | Open: Standard (W, T, WW, SF, Q), Latein (S, Ch, R, P, J), Ten Dance. Juvenile: Veranstalter darf 3 (Juv I) bzw. 4 (Juv II) von 5 vorgeben, vorher veröffentlicht. Rising Stars: Adult ohne WRL-Plätze 1–50 | TSO-Klassen D/E mit weniger Tänzen | `Turnierart::taenze`, `Klassentaenze` | fehlt (Daten) | Turnierarten Std/Lat/Ten; Juvenile-Tanzauswahl; Hinweis Rising Stars (WRL-Platz) |
 | Rules E.3.4 (S. 33) | Tanzfolge verbindlich, Abweichung nur mit vorheriger schriftlicher Zustimmung des Sports Director | TSO 3.3: DTV-Sportwart oder Chairperson | – | unklar | Hinweis bei abweichender Reihenfolge |
 | Rules E.8.1.1 (S. 43) | Über 60 Paare: erste Runden mit 4 Tänzen (Chairperson wählt, ausgelassener Tanz wechselt je Runde), ab 48er-Runde alle 5 | TSO: nicht vorhanden | `Runde::taenze` (leer = wie Turnier), `lasseTanzWeg`, `tanzWeglassenHinweise`, `faelligerTanz` | erfüllt (2026-12-30) | Vorgabe fünf Tänze, vier nur nach Entscheidung der Chairperson, mit Namen im Turnierbericht (b2); Hinweis bei höchstens 60 Paaren, ab der 48er-Runde und bei demselben Tanz wie in der Runde davor |
@@ -278,7 +278,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 
 ## (d) Vorschlag: WDSF als eigenes Regelwerk neben der TSO
 
-**Grundsatz:** Was sich mit dem Stand der WDSF-Dokumente ändert, gehört in **Regeldaten (JSON je Fassung)**. Rechenverfahren und Abläufe sind **Code**, der über diese Daten parametriert wird. Das passt zum laufenden Umbau „Regelwerksfassung je Veranstaltung“ (`regelwerk/dtv-tso.json` → zusätzlich `regelwerk/wdsf-2027.json`).
+**Grundsatz:** Was sich mit dem Stand der WDSF-Dokumente ändert, gehört in **Regeldaten (JSON je Fassung)**. Rechenverfahren und Abläufe sind **Code**, der über diese Daten parametriert wird. Das passt zum laufenden Umbau „Regelwerksfassung je Veranstaltung“ (`regelwerk/dtv-tso-2026.json` → zusätzlich `regelwerk/wdsf-2027.json`).
 
 - **In die JSON-Fassung (Daten):**
   - Startgruppen und Teilnahmetabelle (E.2.1); Turnierarten mit Tänzen und Juvenile-Auswahl; Turnierformen (Open, International Open, World Open, GrandSlam …) mit WR-Min/Max und Ländermindestzahl je Größe

@@ -16,7 +16,7 @@ The Android and iOS apps talk to the computer over TLS and remember its certific
 
 ## Electronic judging (7.13)
 
-The chairperson or scrutineer releases a round. The device of each adjudicator on the panel then shows the competition, the round, the dance, the number of couples and the number of marks required. Couples are listed by heat and by number within the heat. All heats of a dance are on one page. At WDSF competitions, where the number of marks is fixed, each heat has its own page and the adjudicator can go back to an earlier one until the dance is confirmed.
+The scrutineer releases the PINs once per competition. Each round then opens by itself when it is due. With the absolute system the first dance opens by itself and the scrutineer releases each following dance. The device of each adjudicator on the panel then shows the competition, the round, the dance, the number of couples and the number of marks required. Couples are listed by heat and by number within the heat. All heats of a dance are on one page. At WDSF competitions, where the number of marks is fixed, each heat has its own page and the adjudicator can go back to an earlier one until the dance is confirmed.
 
 One tap sets or removes a mark. In the final the adjudicator gives each couple a place, and the device refuses to confirm a dance with a missing or duplicate place. At WDSF competitions a dance can be confirmed only with exactly the required number of marks. The computer checks this again and rejects any other sheet. A confirmed dance can no longer be changed on the device.
 
@@ -28,4 +28,4 @@ After the last dance the adjudicator signs with a finger and submits. Device and
 
 ## Not included
 
-There is no qualified electronic signature. The checksums are stored encrypted on the scrutineer's computer (AES-256-GCM, key derived from the PIN of the adjudicator); that computer issues the PINs. The copy on the device itself is not encrypted. Upload to the WDSF interface has been built against a simulated server only and is switched off.
+There is no qualified electronic signature. The checksums are stored encrypted on the scrutineer's computer (AES-256-GCM, key derived from the PIN of the adjudicator); that computer issues the PINs. The copy on the device itself is not encrypted. Upload to the WDSF interface is available but has been tested against a simulated server only.

@@ -442,7 +442,9 @@ Damals erwogene Wege (Stand vor E3):
 6. **Kopplungscode** je Veranstaltung (in der Datei; nur am Hauptrechner anzeigen).
 7. **Nutzlast-Format**: Änderungen als fachliche Befehle je Bereich, z. B. „Meldung anwesend setzen" oder „Wertungsbogen der Runde R für WR A". Kein Datei-Diff. Dazu Anwenden im Kern als reine Funktion `Veranstaltung × Befehl → Veranstaltung`.
 
-## 12 Anbindung der Oberfläche (Stufe 2: 2a gebaut, Rest offen)
+## 12 Anbindung der Oberfläche (Stufe 2)
+
+Plan vor dem Bau. Gebaut sind 2a und 2b, der Stand steht am Anfang des Dokuments und in den Abschnitten 15 und 16.
 
 1. Modell und Speicher: Punkte 1–7 aus Abschnitt 11. Tests: alte Dateien bekommen eine Kennung, neue Kennung bei Speichern unter.
 2. Befehle im Kern: Die Bearbeitungen in `src/app` werden auf Befehle umgestellt, zuerst Check-in, Meldung und Stammdaten, dann Runden und Wertung. Einzelplatz läuft über denselben Weg (ein Knoten ohne Netz).
