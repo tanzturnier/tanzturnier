@@ -1799,3 +1799,4 @@ QT_TRANSLATE_NOOP("Kern", "Ohne die gesperrten Paare tanzen nur %1: Damit sind %
 QT_TRANSLATE_NOOP("Kern", ": vorläufig gesperrt. Die Meldung an die ESV enthält den Starter trotzdem mit Namen (Pflicht, TSO C 16.5.3). Soll sein Name vorerst nicht erscheinen, bitte vor dem Hochladen mit dem DTV sprechen."),
 QT_TRANSLATE_NOOP("Kern", ": anwesend, stand aber in keiner Runde; übertragen als „fehlt entschuldigt“. Stimmt das nicht, bitte die Anwesenheit ändern."),
 QT_TRANSLATE_NOOP("Kern", "Aufnahme von Nr. %1 in die %2 zugelassen von %3."),
+QT_TRANSLATE_NOOP("Kern", "Paar %1: hat nicht getanzt, kein Platz."),

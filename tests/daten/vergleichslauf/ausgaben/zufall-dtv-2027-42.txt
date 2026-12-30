@@ -549,7 +549,7 @@
        130 |  |  | 20
        131 |  |  | 13
        132 |  |  | 20
-    h 24 von 33 Paaren erreichen die 1. Zwischenrunde.
+    h 24 von 32 Paaren erreichen die 1. Zwischenrunde.
 === runde 0/1 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -1448,7 +1448,7 @@
        E | WR E | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
-       Vorrunde | 33 | 24 | 24 | 
+       Vorrunde | 32 | 24 | 24 | 
        1. Zwischenrunde | 24 | 12 | 12 | 
        2. Zwischenrunde | 12 | 6 | 7 | 
        Endrunde | 7 | – | – | 
@@ -1500,7 +1500,7 @@
        E | WR E | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
-       First round | 33 | 24 | 24 | 
+       First round | 32 | 24 | 24 | 
        Intermediate round 1 | 24 | 12 | 12 | 
        Semi-final | 12 | 6 | 7 | 
        Final | 7 | – | – | 
@@ -1799,7 +1799,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Vorrunde → 1. Zwischenrunde
-    k 33 Paare, Kreuzvorgabe 24, weiter: 24 Paare
+    k 32 Paare, Kreuzvorgabe 24, weiter: 24 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  102 |  |  | 20 | weiter
     *  103 |  |  | 20 | weiter
@@ -1885,7 +1885,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- First round → Intermediate round 1
-    k 33 couples, marks required 24, qualified: 24 couples
+    k 32 couples, marks required 24, qualified: 24 couples
     s No. | Couple | Club | Marks | Result
     *  102 |  |  | 20 | qualified
     *  103 |  |  | 20 | qualified

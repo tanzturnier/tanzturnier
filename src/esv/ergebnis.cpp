@@ -709,7 +709,7 @@ QJsonArray Erzeuger::nurEigeneZeilen(const QJsonArray &zeilen, const std::vector
         return zeilen;
     int eigene = 0;
     for (int nr : startnummern)
-        eigene += position_.count(nr) ? 1 : 0;
+        eigene += position_.count(nr) && !nieGestartet(t_, nr) ? 1 : 0;
     QJsonArray a;
     for (int i = 0; i < std::min<int>(eigene, static_cast<int>(zeilen.size())); ++i)
         a.append(zeilen[i]);
@@ -721,9 +721,10 @@ std::vector<int> Erzeuger::reihenfolge(const std::vector<int> &startnummern) con
     // Indizes der Runde in der Reihenfolge des Starter-Arrays (Doku 2.0.0:
     // Tabellenzeilen „in Reihenfolge der an der Runde teilnehmenden Starter aus
     // dem Starter-Array“).
-    std::vector<int> idx(startnummern.size());
-    for (size_t i = 0; i < idx.size(); ++i)
-        idx[i] = static_cast<int>(i);
+    std::vector<int> idx;
+    for (size_t i = 0; i < startnummern.size(); ++i)
+        if (!nieGestartet(t_, startnummern[i])) // stand nie auf der Fläche, nimmt also an der Runde nicht teil
+            idx.push_back(static_cast<int>(i));
     std::stable_sort(idx.begin(), idx.end(), [&](int a, int b) {
         const auto pa = position_.find(startnummern[a]), pb = position_.find(startnummern[b]);
         const int xa = pa == position_.end() ? 1 << 30 : pa->second;
@@ -907,8 +908,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
     if (nieDa && inRunde && status.value_or(1) == 1)
         for (const Runde &r : t_.runden)
             for (const Rundenausfall &a : r.ausfaelle)
-                if (a.startnummer == nr && a.art == Ausfallart::NichtAngetreten)
-                    status = a.entschuldigt ? 2 : 3;
+                if (a.startnummer == nr)
+                    status = a.art == Ausfallart::NichtAngetreten && !a.entschuldigt ? 3 : 2;
     if (nieDa && !inRunde && status == 1) {
         status = 2;
         if (!s->gesperrt)

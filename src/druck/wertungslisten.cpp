@@ -246,9 +246,7 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
     const auto &taenze = effektiveTaenze(t, r);
     const std::size_t n = r.startnummern.size();
-    std::vector<std::size_t> ordnung(n);
-    for (std::size_t i = 0; i < n; ++i)
-        ordnung[i] = i;
+    std::vector<std::size_t> ordnung = endrundenAnzeigefolge(t, r, e.ergebnis.plaetze); // ohne Paare, die nie auf der Fläche standen
     std::sort(ordnung.begin(), ordnung.end(),
               [&](std::size_t a, std::size_t b) { return r.startnummern[a] < r.startnummern[b]; });
     const auto &plaetze = e.ergebnis.plaetze;
@@ -281,7 +279,7 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     std::vector<Gruppe> gruppe(n);
     for (std::size_t i = 0; i < n; ++i) {
         gruppe[i].ab = 1;
-        for (std::size_t j = 0; j < n; ++j) {
+        for (std::size_t j : ordnung) {
             gruppe[i].ab += plaetze[j].summe < plaetze[i].summe;
             gruppe[i].groesse += plaetze[j].summe == plaetze[i].summe;
         }

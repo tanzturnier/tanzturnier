@@ -14,7 +14,7 @@ Neu nach TSO 2027 umgesetzt (2026-12-19):
 - F I 6.6, C 16.3.4: Meldung als mittanzender Sieger / Aufsteiger (ESV meldungsTyp 3/4)
 - F I 10.1.4, 10.2: Schrittvermerke (Verwarnung/Disqualifikation, ESV vd 1/2/3)
 - D 2.2: Prüfung Turnierleiter/Beisitzer nach Turnierbeginn geändert
-- F I 6.7.5: ganz ausgefallenes Paar in der Endrunde ohne Disqualifikation wird normal platziert
+- F I 6.7.5: ganz ausgefallenes Paar in der Endrunde ohne Disqualifikation wird normal platziert, wenn es in einer früheren Runde getanzt hat (Entscheidung des Nutzers 2026-12-30)
 
 Bisherige Quelle (Fassung 2026):
 - DTV TSO, Fassung "Turnier und Sportordnung 2026" (Titelzeile der Seite; ein Stichtag/Versionsdatum steht nicht auf der Seite)

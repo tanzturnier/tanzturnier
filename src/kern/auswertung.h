@@ -115,6 +115,7 @@ int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r);
 std::map<int, Platzbereich> plaetzeImGesamt(const Gesamtergebnis &g, int ri);
 // Platzfeld: "3.", "6. D" (disqualifiziert als Letzter der Runde, WDSF) oder "D" (ohne Platz, TSO C 19.1).
 std::string platzMitStatus(const Ergebniszeile &z);
+// Stellen der Paare in Anzeigefolge: nach Platz, Disqualifizierte hinten; wer nie auf der Fläche stand, fehlt.
 std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze);
 // Alle Ausfälle des Turniers mit Rundenindex (für Bericht und Abschluss).
 std::vector<Ausfall> alleAusfaelle(const Turnier &t);

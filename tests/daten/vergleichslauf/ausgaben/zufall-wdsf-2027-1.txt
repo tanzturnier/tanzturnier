@@ -277,7 +277,7 @@
        106 |  |  | 9
        107 |  |  | 10
        108 |  |  | 9
-    h 6 von 10 Paaren erreichen die Endrunde.
+    h 6 von 9 Paaren erreichen die Endrunde.
 === runde 0/1 qualifizierte
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 ausgeschiedene
@@ -573,7 +573,7 @@
        J | WR J | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
-       Vorrunde | 10 | 6 | 6 | 
+       Vorrunde | 9 | 6 | 6 | 
        Endrunde | 6 | – | – | 
   -- Ausfälle und Disqualifikationen
     s Runde | Nr. | Paar | Art | ab Tanz | Begründung
@@ -625,7 +625,7 @@
        J | WR J | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
-       First round | 10 | 6 | 6 | 
+       First round | 9 | 6 | 6 | 
        Final | 6 | – | – | 
   -- Withdrawals and disqualifications
     s Round | No. | Couple | Type | from dance | Reason
@@ -747,7 +747,7 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Vorrunde → Endrunde
-    k 10 Paare, Kreuzvorgabe 6, weiter: 6 Paare
+    k 9 Paare, Kreuzvorgabe 6, weiter: 6 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  105 |  |  | 10 | weiter
     *  107 |  |  | 10 | weiter
@@ -768,7 +768,7 @@
   angabe> Class: 
   angabe> Discipline: Standard
   -- First round → Final
-    k 10 couples, marks required 6, qualified: 6 couples
+    k 9 couples, marks required 6, qualified: 6 couples
     s No. | Couple | Club | Marks | Result
     *  105 |  |  | 10 | qualified
     *  107 |  |  | 10 | qualified

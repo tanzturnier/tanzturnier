@@ -981,9 +981,7 @@ Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r
         return leereSzene(w.tanz == 0 ? tr("%1 ist noch nicht für alle vollständig gewertet.").arg(tanz)
                                       : tr("%1 oder ein Tanz davor ist noch nicht für alle vollständig gewertet.").arg(tanz));
     const std::vector<double> &plaetze = e.ergebnis.tanzplaetze[ti];
-    std::vector<std::size_t> folge(r.startnummern.size());
-    for (std::size_t i = 0; i < folge.size(); ++i)
-        folge[i] = i;
+    std::vector<std::size_t> folge = endrundenAnzeigefolge(t, r, e.ergebnis.plaetze); // ohne Paare, die nie auf der Fläche standen
     std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) {
         return plaetze[a] != plaetze[b] ? plaetze[a] < plaetze[b] : r.startnummern[a] < r.startnummern[b];
     });
@@ -1504,9 +1502,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (!e.auswertbar)
                 continue;
             const Tanzteil spalten = setzeTanzspalten(s, teil.taenze, w.seite);
-            std::vector<std::size_t> folge(r.startnummern.size());
-            for (std::size_t i = 0; i < folge.size(); ++i)
-                folge[i] = i;
+            std::vector<std::size_t> folge = endrundenAnzeigefolge(t, r, e.ergebnis.plaetze);
             std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) {
                 return e.ergebnis.plaetze[a].summe != e.ergebnis.plaetze[b].summe
                     ? e.ergebnis.plaetze[a].summe < e.ergebnis.plaetze[b].summe

@@ -78,8 +78,12 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
             if (!e.auswertbar)
                 break;
             x.endrunde = true;
-            for (const Endplatz &p : e.ergebnis.plaetze)
-                x.endplaetze.push_back(p.platz);
+            x.startnummern.clear();
+            for (std::size_t s = 0; s < e.ergebnis.plaetze.size(); ++s)
+                if (!nieGestartet(t, r.startnummern[s])) {
+                    x.startnummern.push_back(r.startnummern[s]);
+                    x.endplaetze.push_back(e.ergebnis.plaetze[s].platz);
+                }
         } else {
             // Auswahlrunde: Rangschlüssel aus dem Baustein der Runde (kern/verfahren.h),
             // Kreuzsumme bzw. AJS-Gesamtpunkte statt Kreuze (Annahme AJS-A9).

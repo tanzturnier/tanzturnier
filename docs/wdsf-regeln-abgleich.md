@@ -217,7 +217,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 | Rules E.5.2.1/5.2.2 (S. 42) | Juvenile-Syllabus, Invigilator berichtet an die Chairperson. Verstoß in der ersten Runde → Verwarnung; in der nächsten Runde oder im Finale → DQ durch die Chairperson | TSO 10.2: Schrittbegrenzung E/D/C, je Runde ein Vermerk, zweite Verwarnung → DQ | `Runde::schrittvermerke`, `pruefeSchrittbegrenzung` | teilweise | Vermerk wiederverwenden; Prüfung je Fassung (WDSF: nur Juvenile, Verwarnung nur in Runde 1) |
 | Rules E.10.3, C.2.8.9 (S. 26, 47) | Kleidung: Chairperson prüft vor bzw. in der ersten Runde, weist an, sonst DQ in der nächsten Runde; Chairperson oder Sports Director kann disqualifizieren | – | Ausfallart Disqualifikation mit Begründung | stimmt (Mechanik) | Begründungsauswahl „Kleidung“, „Lift“, „Syllabus“ |
 | Platz nach Disqualifikation | **nicht gefunden** in Rules und Management (geklärt, aber widersprüchlich: Nachtrag 2026-12-20, N1) | TSO C 19.1: ohne Platz, Platz bleibt frei | `setzeGesamtergebnis` (C 19.1, F4) | unklar | API: Status `Disqualified` (`schnittstelle-wdsf.md`); Platzvergabe bei der WDSF erfragen (Frage e8) |
-| Nichtantreten / Abbruch in Vorrunde und Finale | **nicht gefunden** (geklärt: Nachtrag 2026-12-20, N1) | TSO 6.7.4/6.7.5 | `trageAusfallIn…` (TSO) | unklar | Zweitquelle Zertifizierung 7.20: im Finale mehrere Paare auf dem letzten Platz, wenn zwei oder mehr aufhören. Vorerst TSO-Mechanik, als „Annahme WDSF“ kennzeichnen |
+| Nichtantreten / Abbruch in Vorrunde und Finale | **nicht gefunden** (geklärt: Nachtrag 2026-12-20, N1) | TSO 6.7.4/6.7.5 | `trageAusfallIn…` (TSO) | unklar | Zweitquelle Zertifizierung 7.20: im Finale mehrere Paare auf dem letzten Platz, wenn zwei oder mehr aufhören. Vorerst TSO-Mechanik, als „Annahme WDSF“ kennzeichnen. Wer keinen Tanz getanzt hat, ist nicht angetreten und bekommt keinen Platz (Entscheidung des Nutzers 2026-12-30) |
 | Nichterschienen (missing/excused), Rückzug | **nicht gefunden** in den Rules; Zertifizierung 5.11; API `Noshow`/`Excused`/`Withdrawn` | TSO C 12.5 | `Anwesenheit` | stimmt | – |
 
 ### c9 Startnummern, Ergebnisse, Fristen, Weltrangliste, Software
@@ -359,7 +359,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
    - Wer tanzt sie (alle in Runde 1 Ausgeschiedenen)?
    - Wie werden die in der Redance Ausgeschiedenen gegen die übrigen Ausgeschiedenen platziert?
    - Richtest du Opens mit Redance aus?
-8. **Disqualifikation und Ausfall bei WDSF:** Platzvergabe nach DQ und bei Abbruch im Finale steht in keinem PDF. Vorerst TSO-Mechanik (C 19.1, 6.7.4/6.7.5) als gekennzeichnete Annahme übernehmen?
+8. **Disqualifikation und Ausfall bei WDSF:** Platzvergabe nach DQ und bei Abbruch im Finale steht in keinem PDF. Vorerst TSO-Mechanik (C 19.1, 6.7.4/6.7.5) als gekennzeichnete Annahme übernehmen? Entschieden ist seit 2026-12-30: Ohne einen getanzten Tanz gilt ein Paar als nicht angetreten, ohne Platz.
 9. **Weltrangliste:** Woher soll der WRL-Platz für die Freilose kommen (API `ranking` oder Eingabe von Hand)?
 10. **Zertifizierung:** Soll das Programm bei der WDSF zertifiziert werden? Für Ranglistenturniere ist das Pflicht (Management § 4). Ohne Zertifikat darf es dort nicht eingesetzt werden.
 
