@@ -74,9 +74,31 @@ QString esvStartgruppeLang(const QString &schluessel)
     return teile.join(QLatin1Char('/'));
 }
 
+QString esvEinzeltanz(const QString &schluessel, QString *turnierart)
+{
+    struct Tanz {
+        const char *kurz, *name, *art;
+    };
+    static const Tanz tabelle[] = {
+        {"LW", "Langsamer Walzer", "Standard"}, {"TG", "Tango", "Standard"},     {"WW", "Wiener Walzer", "Standard"},
+        {"SF", "Slowfox", "Standard"},          {"QU", "Quickstep", "Standard"}, {"QS", "Quickstep", "Standard"}, // QS: Kürzel der TSO
+        {"SB", "Samba", "Latein"},              {"CC", "Cha-Cha-Cha", "Latein"}, {"RB", "Rumba", "Latein"},
+        {"PD", "Paso Doble", "Latein"},         {"JV", "Jive", "Latein"}};
+    const QString s = schluessel.trimmed();
+    for (const Tanz &t : tabelle)
+        if (s.compare(QLatin1String(t.kurz), Qt::CaseInsensitive) == 0) {
+            if (turnierart)
+                *turnierart = QString::fromLatin1(t.art);
+            return QString::fromLatin1(t.name);
+        }
+    return {};
+}
+
 QString esvTurnierartLang(const QString &schluessel)
 {
     const QString s = schluessel.trimmed();
+    if (QString art; !esvEinzeltanz(s, &art).isEmpty())
+        return art;
     return s == QLatin1String("Std") ? QStringLiteral("Standard")
            : s == QLatin1String("Lat") ? QStringLiteral("Latein")
            : s == QLatin1String("Kmb") ? QStringLiteral("Kombination")
@@ -97,7 +119,7 @@ QString esvLigaLang(const QString &schluessel)
 bool esvIstSoloDuoStdLat(const QString &wettbewerbsart, const QString &turnierart)
 {
     return (wettbewerbsart == QLatin1String("Solo") || wettbewerbsart == QLatin1String("Duo"))
-           && (turnierart == QLatin1String("Std") || turnierart == QLatin1String("Lat"));
+           && (turnierart == QLatin1String("Std") || turnierart == QLatin1String("Lat") || !esvEinzeltanz(turnierart).isEmpty());
 }
 
 bool esvIstJmc(const QString &wettbewerbsart, const QString &turnierart)
@@ -152,9 +174,10 @@ QString esvTurnierformIntern(const EsvTurnier &t)
 
 QString esvTurnierKurz(const EsvTurnier &t)
 {
+    const QString tanz = esvEinzeltanz(t.turnierart); // Klasse E: „Hauptgruppe E Tango“
     const bool synchro = t.wettbewerbsart == QLatin1String("Duo") && esvIstSoloDuoStdLat(t.wettbewerbsart, t.turnierart);
     return QStringList{synchro ? QStringLiteral("Synchro Duo") : esvWettbewerbsartLang(t.wettbewerbsart), esvStartgruppeLang(t.startgruppe), esvLigaLang(t.startklasseLiga),
-                       esvTurnierartLang(t.turnierart)}
+                       tanz.isEmpty() ? esvTurnierartLang(t.turnierart) : tanz}
         .join(QLatin1Char(' '))
         .simplified();
 }
@@ -178,6 +201,8 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
         arten = {QStringLiteral("JMC"), QStringLiteral("Jazz")};
     else
         return nein(EsvVeranstaltungslader::tr("Wettbewerbsart „%1“ übernimmt das Programm aus der ESV noch nicht.").arg(t.wettbewerbsart));
+    if (art == QLatin1String("Einzel") && !esvEinzeltanz(t.turnierart).isEmpty()) // Klasse E
+        return true;
     if (!arten.contains(t.turnierart))
         return nein(EsvVeranstaltungslader::tr("Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.").arg(t.turnierart));
     return true;
@@ -310,7 +335,7 @@ void setzeWdsfNummer(Turnier &t, const EsvTurnier &et)
 QString turnierKurz(const Turnier &t)
 {
     return QStringLiteral("%1 %2 %3")
-        .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.startklasse), QString::fromStdString(t.turnierart))
+        .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.startklasse), QString::fromStdString(artImNamen(t)))
         .simplified();
 }
 
@@ -549,7 +574,10 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.flaecheId = flaechen.value(et.flaeche);
         t.ablauf.turnierrang = et.turnierrang == 1 ? "I" : et.turnierrang == 2 ? "II" : "";
         const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
-        if (w)
+        // Klasse E: Die ESV nennt den einen Tanz (TSO F I 3.2) als Turnierart, z. B. „TG“.
+        if (const QString tanz = einzel || soloDuo ? esvEinzeltanz(et.turnierart) : QString(); !tanz.isEmpty())
+            t.taenze = {ss(tanz)};
+        else if (w)
             t.taenze = w->vorbelegteTaenze(t.turnierart, t.startklasse, t.startgruppe);
         if (soloDuo && !w)
             merke(verbandDesTurniers(t) == Verband::WDSF ? wdsfSolo : dtvSolo);
@@ -563,7 +591,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
                 merke(ligen, QStringLiteral("„%1“").arg(QString::fromStdString(t.startklasse)));
         } else if (const int n = w ? w->tanzanzahl(t.turnierart, t.startklasse) : 0; n && t.taenze.empty()) {
-            // Klasse E: Die ESV nennt den Tanz nicht (nur Standard oder Latein), also ist er zu wählen.
+            // Klasse E nur mit Standard oder Latein statt eines Tanzes: Dann ist er zu wählen.
             merke(tanzWaehlen, EsvVeranstaltungslader::tr("Anzahl nach dem Regelwerk: %1").arg(n));
         } else if (t.taenze.empty()) {
             // Ohne Regelwerk alle Tänze der Turnierart; D- und C-Klassen tanzen weniger.

@@ -38,7 +38,9 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund = nullptr);
 
 // Schlüssel der ESV in die Begriffe des Programms (Regelwerksdatei dtv-tso-*.json).
 QString esvStartgruppeLang(const QString &schluessel); // „Hgr“ → „Hauptgruppe“, „Jug/Hgr“ → „Jugend/Hauptgruppe“
-QString esvTurnierartLang(const QString &schluessel);  // „Std“ → „Standard“; Unbekanntes bleibt
+QString esvTurnierartLang(const QString &schluessel);  // „Std“ → „Standard“, „TG“ → „Standard“; Unbekanntes bleibt
+// Ein Tanz als Turnierart (Klasse E): „TG“ → „Tango“, dazu die Turnierart „Standard“; leer = kein Tanz.
+QString esvEinzeltanz(const QString &schluessel, QString *turnierart = nullptr);
 QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bundesliga“; Klassen und Unbekanntes bleiben
 // Wettbewerbsart im Programm: „FormationStdLat“ → „Formation“ (Regelwerksdatei);
 // JMC behält den Schlüssel der ESV („FormationJMC“, „SmallGroup“, „Solo“, „Duo“ …).

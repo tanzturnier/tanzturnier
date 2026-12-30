@@ -570,6 +570,23 @@ private slots:
         QCOMPARE(esvStartgruppeLang(QStringLiteral("Neu")), QStringLiteral("Neu"));
         QCOMPARE(esvTurnierartLang(QStringLiteral("Kmb")), QStringLiteral("Kombination"));
         QCOMPARE(esvTurnierartLang(QStringLiteral("JMC")), QStringLiteral("JMC"));
+        // Klasse E: Die ESV nennt den Tanz als Turnierart (am echten System gesehen, 2026-12-30).
+        for (const auto &[kurz, name, art] : {std::tuple{"LW", "Langsamer Walzer", "Standard"}, std::tuple{"TG", "Tango", "Standard"},
+                                              std::tuple{"QU", "Quickstep", "Standard"}, std::tuple{"JV", "Jive", "Latein"}}) {
+            EsvTurnier e;
+            e.wettbewerbsart = QStringLiteral("Einzel");
+            e.startgruppe = QStringLiteral("Hgr");
+            e.startklasseLiga = QStringLiteral("E");
+            e.turnierart = QLatin1String(kurz);
+            QVERIFY2(esvTurnierUebernehmbar(e), kurz);
+            QCOMPARE(esvTurnierartLang(e.turnierart), QLatin1String(art));
+            QCOMPARE(esvTurnierKurz(e), QStringLiteral("Hauptgruppe E %1").arg(QLatin1String(name)));
+            e.wettbewerbsart = QStringLiteral("Solo");
+            QVERIFY2(esvTurnierUebernehmbar(e) && !esvIstJmc(e.wettbewerbsart, e.turnierart), kurz);
+            QCOMPARE(esvWettbewerbsartIntern(e.wettbewerbsart, e.turnierart), QStringLiteral("SoloStdLat"));
+            e.wettbewerbsart = QStringLiteral("FormationStdLat");
+            QVERIFY2(!esvTurnierUebernehmbar(e), kurz);
+        }
         EsvTurnier t;
         t.wettbewerbsart = QStringLiteral("Mannschaft");
         t.turnierart = QStringLiteral("Lat");

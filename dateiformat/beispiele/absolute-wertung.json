@@ -1,0 +1,640 @@
+{
+ "aufstiegBerechnen": false,
+ "ausrichter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "checkin": {
+  "codeSchluessel": "",
+  "entschuldigteEinchecken": false,
+  "nachmeldung": 1,
+  "wertungsrichter": []
+ },
+ "datumBis": "2027-03-13",
+ "datumVon": "2027-03-13",
+ "flaechen": [
+  {
+   "belag": "Parkett",
+   "breite": 14,
+   "halle": "Großer Saal",
+   "id": 1,
+   "kuerzel": "A",
+   "laenge": 20
+  }
+ ],
+ "format": 3,
+ "funktionaere": [
+  {
+   "club": {
+    "ltv": "",
+    "name": ""
+   },
+   "funktion": "Chairperson",
+   "id": 1,
+   "name": "Chris Chair",
+   "verbandsId": ""
+  }
+ ],
+ "kennung": "00000000-0000-4000-8000-000000000001",
+ "panels": [],
+ "regelwerk": {
+  "tso": "2027",
+  "wdsf": "2027"
+ },
+ "starter": [
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 1",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 1,
+   "partner": {
+    "nachname": "Ahorn",
+    "vorname": "Anton"
+   },
+   "partnerin": {
+    "nachname": "Birke",
+    "vorname": "Berta"
+   }
+  },
+  {
+   "art": "paar",
+   "club": {
+    "ltv": "TBW",
+    "name": "TSC Muster 2",
+    "nation": "GER"
+   },
+   "globaleNummer": 0,
+   "id": 2,
+   "partner": {
+    "nachname": "Ceder",
+    "vorname": "Carl"
+   },
+   "partnerin": {
+    "nachname": "Distel",
+    "vorname": "Dora"
+   }
+  }
+ ],
+ "startnummernModus": "jeTurnier",
+ "titel": "Internationales Tanzfest",
+ "turniere": [
+  {
+   "ablauf": {
+    "abweichungGenehmigt": false,
+    "beginn": "",
+    "berichtErstellt": false,
+    "bestaetigtePunkte": [],
+    "ende": "",
+    "ergebnislisteErstellt": false,
+    "esvErstellt": false,
+    "esvStichrunden": -1,
+    "genehmigungDurch": "",
+    "papierhaft": false,
+    "runde": -1,
+    "schritt": "pruefung",
+    "turnierrang": "",
+    "unterschrieben": false,
+    "vermerke": [],
+    "vorkommnisse": "",
+    "zettelZurEinsendung": false,
+    "zuschauer": 0,
+    "zustand": ""
+   },
+   "datum": "2027-03-13",
+   "flaeche": 1,
+   "id": 1,
+   "kuerzel": "",
+   "losart": 0,
+   "meisterschaftsplaetze": 0,
+   "meldungen": [
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 1,
+     "startnummer": 11,
+     "status": "regulaer",
+     "weltranglistenplatz": 17
+    },
+    {
+     "anwesenheit": "anwesend",
+     "gesetztFuerRunde": 0,
+     "starter": 2,
+     "startnummer": 12,
+     "status": "regulaer"
+    }
+   ],
+   "rollen": {
+    "beisitzer": [],
+    "chairman": 1,
+    "protokoll": 0,
+    "turnierleiter": 0
+   },
+   "runden": [
+    {
+     "ajs": {
+      "abzuege": [
+       {
+        "grund": "Zeitüberschreitung",
+        "startnummer": 12,
+        "tanz": 1,
+        "tausendstel": 500
+       }
+      ],
+      "ausgefallen": [],
+      "gruppen": [
+       [
+        1,
+        2,
+        3
+       ],
+       [
+        4,
+        5,
+        6
+       ]
+      ],
+      "regeln": {
+       "abzug": "tanz",
+       "fassung": "3.0",
+       "fehlendeWertung": "ausgefallenMarkieren",
+       "fenster": {
+        "grenzenEinschliessen": true,
+        "rueckfall": "mittelAlle"
+       },
+       "finaleTanzfolge": [
+        "gruppe",
+        "solo",
+        "gruppe",
+        "solo",
+        "gruppe"
+       ],
+       "geltung": [
+        {
+         "formen": [
+          "WDSF WM",
+          "WDSF KM"
+         ],
+         "kommentar": "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2",
+         "runden": [
+          "viertelfinale",
+          "halbfinale",
+          "finale"
+         ],
+         "toleranz": {
+          "finale": 100,
+          "halbfinale": 120,
+          "viertelfinale": 120
+         }
+        },
+        {
+         "formen": [
+          "WDSF Grand Slam"
+         ],
+         "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL, siehe solofinale.orte); Toleranz HB 4.2",
+         "runden": [
+          "viertelfinale",
+          "halbfinale",
+          "finale"
+         ],
+         "toleranz": {
+          "finale": 100,
+          "halbfinale": 120,
+          "viertelfinale": 120
+         }
+        },
+        {
+         "formen": [
+          "WDSF World Open"
+         ],
+         "kommentar": "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)",
+         "runden": [
+          "halbfinale",
+          "finale"
+         ],
+         "toleranz": {
+          "finale": 150,
+          "halbfinale": 150
+         }
+        },
+        {
+         "festlegung": "chairperson",
+         "formen": [
+          "WDSF Super Grand Prix"
+         ],
+         "kommentar": "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)",
+         "runden": [
+          "halbfinale",
+          "finale"
+         ]
+        },
+        {
+         "ermessen": true,
+         "formen": [
+          "WDSF World Cup",
+          "WDSF Continental Cup"
+         ],
+         "kommentar": "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)",
+         "runden": [
+          "viertelfinale",
+          "halbfinale",
+          "finale"
+         ],
+         "toleranz": {
+          "finale": 100,
+          "halbfinale": 120,
+          "viertelfinale": 120
+         }
+        },
+        {
+         "formen": [
+          "WDSF PD WM",
+          "WDSF PD KM"
+         ],
+         "kommentar": "PD WM und KM: Vorgabe wie bei den WDSF-Meisterschaften (Annahme).",
+         "runden": [
+          "viertelfinale",
+          "halbfinale",
+          "finale"
+         ],
+         "toleranz": {
+          "finale": 100,
+          "halbfinale": 120,
+          "viertelfinale": 120
+         }
+        },
+        {
+         "ermessen": true,
+         "festlegung": "chairperson",
+         "formen": [
+          "WDSF PD World Cup",
+          "WDSF PD Super Grand Prix",
+          "WDSF PD World Open"
+         ],
+         "kommentar": "PD WRL § 3: absolute Wertung ab Halbfinale nur nach Entscheidung oder auf Antrag.",
+         "runden": [
+          "halbfinale",
+          "finale"
+         ]
+        }
+       ],
+       "gleichstand": "geteilt",
+       "gruppen": [
+        "TQ+PS",
+        "MM+CP"
+       ],
+       "gruppenGleichGross": true,
+       "komponenten": [
+        {
+         "gewicht": 1000,
+         "gruppe": 0,
+         "kuerzel": "TQ",
+         "name": "Technical Qualities",
+         "wert": 0
+        },
+        {
+         "gewicht": 1000,
+         "gruppe": 1,
+         "kuerzel": "MM",
+         "name": "Movement to Music",
+         "wert": 0
+        },
+        {
+         "gewicht": 1000,
+         "gruppe": 0,
+         "kuerzel": "PS",
+         "name": "Partnering Skills",
+         "wert": 1
+        },
+        {
+         "gewicht": 1000,
+         "gruppe": 1,
+         "kuerzel": "CP",
+         "name": "Choreography and Presentation",
+         "wert": 1
+        }
+       ],
+       "quelle": "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)",
+       "rundung": {
+        "art": "halbVonNullWeg",
+        "nachkommastellen": 3,
+        "stelle": "komponente"
+       },
+       "startgruppen": [
+        "Adult",
+        "PD Adult"
+       ],
+       "toleranzVorgabe": 0,
+       "toleranzen": [
+        80,
+        100,
+        120,
+        130,
+        150,
+        180,
+        200
+       ],
+       "verfahren": "ajs-3",
+       "werte": {
+        "max": 1000,
+        "min": 100,
+        "schritt": 25
+       },
+       "werteJeWr": {
+        "gruppe": 1,
+        "solo": 2
+       },
+       "wertungsrichter": [
+        8,
+        10,
+        12
+       ],
+       "wettbewerbsarten": [
+        "Einzel"
+       ]
+      },
+      "regelwerk": "WDSF 2027",
+      "tanzarten": [
+       "gruppe",
+       "gruppe"
+      ],
+      "toleranz": 100,
+      "wertungen": [
+       [
+        0,
+        11,
+        1,
+        800
+       ],
+       [
+        0,
+        11,
+        2,
+        825
+       ],
+       [
+        0,
+        11,
+        3,
+        850
+       ],
+       [
+        0,
+        11,
+        4,
+        750
+       ],
+       [
+        0,
+        11,
+        5,
+        775
+       ],
+       [
+        0,
+        11,
+        6,
+        800
+       ],
+       [
+        0,
+        12,
+        1,
+        825
+       ],
+       [
+        0,
+        12,
+        2,
+        850
+       ],
+       [
+        0,
+        12,
+        3,
+        750
+       ],
+       [
+        0,
+        12,
+        4,
+        775
+       ],
+       [
+        0,
+        12,
+        5,
+        800
+       ],
+       [
+        0,
+        12,
+        6,
+        825
+       ],
+       [
+        1,
+        11,
+        1,
+        825
+       ],
+       [
+        1,
+        11,
+        2,
+        850
+       ],
+       [
+        1,
+        11,
+        3,
+        750
+       ],
+       [
+        1,
+        11,
+        4,
+        775
+       ],
+       [
+        1,
+        11,
+        5,
+        800
+       ],
+       [
+        1,
+        11,
+        6,
+        825
+       ],
+       [
+        1,
+        12,
+        1,
+        850
+       ],
+       [
+        1,
+        12,
+        2,
+        750
+       ],
+       [
+        1,
+        12,
+        3,
+        775
+       ],
+       [
+        1,
+        12,
+        4,
+        800
+       ],
+       [
+        1,
+        12,
+        5,
+        825
+       ],
+       [
+        1,
+        12,
+        6,
+        850
+       ]
+      ]
+     },
+     "art": "endrunde",
+     "eingabe": "digital",
+     "startnummern": [
+      11,
+      12
+     ],
+     "verfahren": "ajs",
+     "wertungen": [],
+     "zuQualifizieren": 0
+    }
+   ],
+   "startgruppe": "Adult",
+   "startklasse": "",
+   "stichrunden": [],
+   "taenze": [
+    "Langsamer Walzer",
+    "Tango"
+   ],
+   "titel": "World Open Adult Standard",
+   "turnierNummer": "",
+   "turnierart": "Standard",
+   "turnierform": "WDSF World Open",
+   "uhrzeit": "",
+   "wdsfNummer": "99999",
+   "weltranglisteStand": "2027-03-01",
+   "wertungsrichter": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "wettbewerbsart": "Einzel",
+   "zulassung": "WDSF"
+  }
+ ],
+ "turnierstaette": {
+  "anschrift": "Beispielweg 1",
+  "name": "Stadthalle",
+  "ort": "Musterstadt",
+  "plz": "12345"
+ },
+ "urkunden": {
+  "aufVordruck": false,
+  "bild": "",
+  "linksMm": 25,
+  "obenMm": 90,
+  "rechtsMm": 25
+ },
+ "veranstalter": {
+  "ltv": "TBW",
+  "name": "TSC Beispiel"
+ },
+ "wertungsrichter": [
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel A",
+    "nation": "GER"
+   },
+   "id": 1,
+   "kennung": "A",
+   "name": "Richter 1",
+   "verbandsId": "",
+   "wdsfId": "10099991"
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel B",
+    "nation": "GER"
+   },
+   "id": 2,
+   "kennung": "B",
+   "name": "Richter 2",
+   "verbandsId": "",
+   "wdsfId": "10099992"
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel C",
+    "nation": "GER"
+   },
+   "id": 3,
+   "kennung": "C",
+   "name": "Richter 3",
+   "verbandsId": "",
+   "wdsfId": "10099993"
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel D",
+    "nation": "GER"
+   },
+   "id": 4,
+   "kennung": "D",
+   "name": "Richter 4",
+   "verbandsId": "",
+   "wdsfId": "10099994"
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel E",
+    "nation": "GER"
+   },
+   "id": 5,
+   "kennung": "E",
+   "name": "Richter 5",
+   "verbandsId": "",
+   "wdsfId": "10099995"
+  },
+  {
+   "club": {
+    "ltv": "TBW",
+    "name": "TC Beispiel F",
+    "nation": "GER"
+   },
+   "id": 6,
+   "kennung": "F",
+   "name": "Richter 6",
+   "verbandsId": "",
+   "wdsfId": "10099996"
+  }
+ ]
+}

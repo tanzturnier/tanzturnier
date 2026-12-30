@@ -1,0 +1,3510 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Veranstaltungsdatei von Tanzturnier",
+ "$comment": "x-seit: Abschnitt in AENDERUNGEN.md, seit dem es das Feld gibt. Felder ohne x-seit stehen in jeder Datei ab Format 2.",
+ "type": "object",
+ "description": "Eine Veranstaltung mit allen Turnieren. IDs beginnen bei 1, ein Verweis 0 heißt „keiner“. Texte dürfen leer sein. Wer liest, übergeht unbekannte Felder; ein höheres „format“ als bekannt lehnt er ab.",
+ "required": [
+  "format",
+  "titel",
+  "datumVon",
+  "datumBis",
+  "turnierstaette",
+  "veranstalter",
+  "ausrichter",
+  "startnummernModus",
+  "starter",
+  "wertungsrichter",
+  "funktionaere",
+  "flaechen",
+  "panels",
+  "turniere"
+ ],
+ "properties": {
+  "format": {
+   "type": "integer",
+   "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
+   "minimum": 2,
+   "maximum": 6
+  },
+  "titel": {
+   "type": "string"
+  },
+  "datumVon": {
+   "type": "string",
+   "description": "ISO-Datum"
+  },
+  "datumBis": {
+   "type": "string",
+   "description": "ISO-Datum"
+  },
+  "turnierstaette": {
+   "type": "object",
+   "required": [
+    "name",
+    "anschrift",
+    "plz",
+    "ort"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "anschrift": {
+     "type": "string"
+    },
+    "plz": {
+     "type": "string"
+    },
+    "ort": {
+     "type": "string"
+    }
+   }
+  },
+  "veranstalter": {
+   "$ref": "#/$defs/verein"
+  },
+  "ausrichter": {
+   "$ref": "#/$defs/verein"
+  },
+  "startnummernModus": {
+   "type": "string",
+   "enum": [
+    "einheitlich",
+    "jeTurnier",
+    "jeTag"
+   ],
+   "description": "Reichweite einer Startnummer; jeTag seit 2026-12-25"
+  },
+  "starter": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/starter"
+   }
+  },
+  "wertungsrichter": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/wertungsrichter"
+   }
+  },
+  "funktionaere": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/funktionaer"
+   }
+  },
+  "flaechen": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/flaeche"
+   }
+  },
+  "panels": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/panel"
+   }
+  },
+  "turniere": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/turnier"
+   }
+  },
+  "kennung": {
+   "type": "string",
+   "description": "Stabile Kennung (UUID), leer = noch keine",
+   "x-seit": "2026-12-20"
+  },
+  "aufstiegBerechnen": {
+   "type": "boolean",
+   "description": "Aufstiegspunkte anzeigen",
+   "x-seit": "Format 2"
+  },
+  "regelwerk": {
+   "type": "object",
+   "description": "Maßgebliche Fassungen; fehlt = nach dem Datum",
+   "properties": {
+    "tso": {
+     "type": "string",
+     "description": "Fassung des Regelwerks (DTV), z. B. 2027",
+     "x-seit": "Format 2"
+    },
+    "tsoPruefsumme": {
+     "type": "string",
+     "description": "SHA-256 des kanonischen Regelwerks",
+     "x-seit": "Format 2"
+    },
+    "tsoPruefsummeRechengrundlage": {
+     "type": "string",
+     "description": "SHA-256 ohne reine Textfelder, nur zum Vergleich",
+     "x-seit": "2026-12-21"
+    },
+    "tsoInhalt": {
+     "type": "object",
+     "additionalProperties": true,
+     "description": "Das Regelwerk selbst (docs/regelwerk-format.md)",
+     "x-seit": "Format 2"
+    },
+    "tsoMitgeliefert": {
+     "type": "boolean",
+     "description": "Mit dem Programm ausgeliefert; fehlt = eigenes Regelwerk",
+     "x-seit": "2026-12-21"
+    },
+    "wdsf": {
+     "type": "string",
+     "description": "Fassung des Regelwerks (WDSF), z. B. 2027",
+     "x-seit": "Format 2"
+    },
+    "wdsfPruefsumme": {
+     "type": "string",
+     "description": "SHA-256 des kanonischen Regelwerks",
+     "x-seit": "Format 2"
+    },
+    "wdsfPruefsummeRechengrundlage": {
+     "type": "string",
+     "description": "SHA-256 ohne reine Textfelder, nur zum Vergleich",
+     "x-seit": "2026-12-21"
+    },
+    "wdsfInhalt": {
+     "type": "object",
+     "additionalProperties": true,
+     "description": "Das Regelwerk selbst (docs/regelwerk-format.md)",
+     "x-seit": "Format 2"
+    },
+    "wdsfMitgeliefert": {
+     "type": "boolean",
+     "description": "Mit dem Programm ausgeliefert; fehlt = eigenes Regelwerk",
+     "x-seit": "2026-12-21"
+    },
+    "taf": {
+     "type": "string",
+     "description": "Fassung des Regelwerks (TAF), z. B. 2027",
+     "x-seit": "Format 5"
+    },
+    "tafPruefsumme": {
+     "type": "string",
+     "description": "SHA-256 des kanonischen Regelwerks",
+     "x-seit": "Format 5"
+    },
+    "tafPruefsummeRechengrundlage": {
+     "type": "string",
+     "description": "SHA-256 ohne reine Textfelder, nur zum Vergleich",
+     "x-seit": "Format 5"
+    },
+    "tafInhalt": {
+     "type": "object",
+     "additionalProperties": true,
+     "description": "Das Regelwerk selbst (docs/regelwerk-format.md)",
+     "x-seit": "Format 5"
+    },
+    "tafMitgeliefert": {
+     "type": "boolean",
+     "description": "Mit dem Programm ausgeliefert; fehlt = eigenes Regelwerk",
+     "x-seit": "Format 5"
+    }
+   },
+   "x-seit": "2026-12-19"
+  },
+  "checkin": {
+   "type": "object",
+   "required": [
+    "nachmeldung",
+    "entschuldigteEinchecken"
+   ],
+   "properties": {
+    "nachmeldung": {
+     "type": "integer",
+     "description": "0 nicht erlauben, 1 direkt einchecken, 2 nur eintragen",
+     "minimum": 0,
+     "maximum": 2
+    },
+    "entschuldigteEinchecken": {
+     "type": "boolean"
+    },
+    "codeSchluessel": {
+     "type": "string",
+     "description": "Geheimnis für den Zusatz gedruckter Codes. Nicht weitergeben",
+     "x-seit": "2026-12-28"
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "Anwesenheit je Tag",
+     "items": {
+      "type": "object",
+      "required": [
+       "wertungsrichter",
+       "tag",
+       "zustand",
+       "seit"
+      ],
+      "properties": {
+       "wertungsrichter": {
+        "type": "integer",
+        "description": "ID"
+       },
+       "tag": {
+        "type": "string",
+        "description": "ISO-Datum"
+       },
+       "zustand": {
+        "type": "string",
+        "enum": [
+         "offen",
+         "anwesend",
+         "abgemeldet"
+        ]
+       },
+       "seit": {
+        "type": "string",
+        "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+       }
+      }
+     },
+     "x-seit": "2026-12-20"
+    }
+   },
+   "x-seit": "Format 2"
+  },
+  "urkunden": {
+   "type": "object",
+   "description": "Feste Urkundenausgabe",
+   "required": [
+    "aufVordruck",
+    "obenMm",
+    "linksMm",
+    "rechtsMm",
+    "bild"
+   ],
+   "properties": {
+    "aufVordruck": {
+     "type": "boolean"
+    },
+    "obenMm": {
+     "type": "number"
+    },
+    "linksMm": {
+     "type": "number"
+    },
+    "rechtsMm": {
+     "type": "number"
+    },
+    "bild": {
+     "type": "string",
+     "description": "Pfad auf dem Rechner, leer = keins"
+    }
+   },
+   "x-seit": "Format 2"
+  },
+  "chairKennwort": {
+   "type": "object",
+   "description": "Kennwort der Chairperson, PBKDF2-HMAC-SHA256",
+   "required": [
+    "salz",
+    "wert",
+    "durchlaeufe"
+   ],
+   "properties": {
+    "salz": {
+     "type": "string",
+     "description": "Hexadezimal"
+    },
+    "wert": {
+     "type": "string",
+     "description": "Hexadezimal"
+    },
+    "durchlaeufe": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "x-seit": "2026-12-26"
+  },
+  "zahlungen": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/zahlung"
+   },
+   "x-seit": "2026-12-20"
+  },
+  "netz": {
+   "type": "object",
+   "description": "Mehrplatzbetrieb: welche Stände der Hauptrechner angenommen oder vergeben hat",
+   "required": [
+    "amtszeit",
+    "staende"
+   ],
+   "properties": {
+    "amtszeit": {
+     "type": "string",
+     "description": "Zahl als Text, letzte Bereitstellung"
+    },
+    "staende": {
+     "type": "object",
+     "description": "Schlüssel: ID des Turniers als Text",
+     "additionalProperties": {
+      "type": "object",
+      "description": "Kennung des Rechners: Prüfsumme des letzten Stands",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "x-seit": "2026-12-30"
+  },
+  "errechneteKombinationen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "description": "Kombination aus zwei Turnieren, das Ergebnis wird gerechnet",
+    "required": [
+     "id",
+     "standard",
+     "latein"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "standard": {
+      "type": "integer",
+      "description": "ID des Turniers"
+     },
+     "latein": {
+      "type": "integer",
+      "description": "ID des Turniers"
+     },
+     "titel": {
+      "type": "string",
+      "description": "Fehlt = aus dem Standardturnier gebildet",
+      "x-seit": "2026-12-27"
+     }
+    }
+   },
+   "x-seit": "2026-12-27"
+  },
+  "esv": {
+   "type": "object",
+   "required": [
+    "veranstaltung",
+    "status",
+    "geladen"
+   ],
+   "properties": {
+    "veranstaltung": {
+     "type": "integer",
+     "description": "ID in der ESV"
+    },
+    "status": {
+     "type": "integer",
+     "description": "0 nicht begonnen, 1 nicht final, 2 final, -1 nicht geliefert"
+    },
+    "geladen": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    }
+   },
+   "x-seit": "2026-12-26"
+  },
+  "zeitplan": {
+   "$ref": "#/$defs/zeitplan",
+   "x-seit": "2026-12-24"
+  },
+  "startnummernWdsfZuerst": {
+   "type": "boolean",
+   "description": "Dreistellige Nummern nur für Starter der WDSF-Turniere",
+   "x-seit": "2026-12-25"
+  },
+  "startnummernUebrigeAb": {
+   "type": "integer",
+   "description": "Fehlt = 1000",
+   "minimum": 1,
+   "x-seit": "2026-12-25"
+  },
+  "startnummernDreistellig": {
+   "type": "boolean",
+   "description": "Zählung beginnt bei 100",
+   "x-seit": "2026-12-29"
+  },
+  "layouts": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/layout"
+   },
+   "x-seit": "2026-12-20"
+  },
+  "layoutBilder": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "kennung",
+     "typ",
+     "daten"
+    ],
+    "properties": {
+     "kennung": {
+      "type": "string",
+      "description": "SHA-256 der Bilddaten"
+     },
+     "typ": {
+      "type": "string",
+      "description": "png oder jpg"
+     },
+     "daten": {
+      "type": "string",
+      "description": "Base64"
+     }
+    }
+   },
+   "x-seit": "2026-12-20"
+  },
+  "layoutWahl": {
+   "type": "object",
+   "description": "Kennungen; leer = Vorgabe",
+   "required": [
+    "urkunde",
+    "startnummer"
+   ],
+   "properties": {
+    "urkunde": {
+     "type": "string"
+    },
+    "startnummer": {
+     "type": "string",
+     "description": "Kennung oder feste Vorlage wie vorlage:wdsf"
+    },
+    "werbebild": {
+     "type": "string",
+     "description": "Bild der Werbefläche",
+     "x-seit": "2026-12-25"
+    }
+   },
+   "x-seit": "2026-12-20"
+  },
+  "videovorlagen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "kennung",
+     "name",
+     "inhalt"
+    ],
+    "properties": {
+     "kennung": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "inhalt": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Vorlage (docs/videovorlagen.md)"
+     }
+    }
+   },
+   "x-seit": "2026-12-24"
+  },
+  "videovorlage": {
+   "type": "string",
+   "description": "Kennung; leer = Auslieferungszustand, „satz:…“ = mitgeliefert",
+   "x-seit": "2026-12-24"
+  },
+  "assistentProtokoll": {
+   "type": "array",
+   "description": "Übernommene und zurückgenommene Vorschläge des KI-Assistenten",
+   "items": {
+    "type": "object",
+    "required": [
+     "zeitpunkt",
+     "bereich",
+     "aktion",
+     "text",
+     "durch"
+    ],
+    "properties": {
+     "zeitpunkt": {
+      "type": "string",
+      "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+     },
+     "bereich": {
+      "type": "string"
+     },
+     "aktion": {
+      "type": "string",
+      "description": "übernommen, zurückgenommen"
+     },
+     "text": {
+      "type": "string"
+     },
+     "durch": {
+      "type": "string",
+      "description": "Immer „Assistent“"
+     }
+    }
+   },
+   "x-seit": "2026-12-27"
+  }
+ },
+ "$defs": {
+  "person": {
+   "type": "object",
+   "required": [
+    "vorname",
+    "nachname"
+   ],
+   "properties": {
+    "vorname": {
+     "type": "string"
+    },
+    "nachname": {
+     "type": "string"
+    },
+    "dtvId": {
+     "type": "string",
+     "description": "ID beim DTV",
+     "x-seit": "Format 2"
+    },
+    "wdsfId": {
+     "type": "string",
+     "description": "ID bei der WDSF",
+     "x-seit": "Format 2"
+    }
+   }
+  },
+  "verein": {
+   "type": "object",
+   "required": [
+    "name",
+    "ltv"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "ltv": {
+     "type": "string",
+     "description": "Landesverband, z. B. TBW"
+    },
+    "nation": {
+     "type": "string",
+     "description": "z. B. GER",
+     "x-seit": "Format 2"
+    }
+   }
+  },
+  "istzeit": {
+   "type": "object",
+   "description": "Tatsächliche Zeit eines Blocks",
+   "required": [
+    "start"
+   ],
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "ende": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00; fehlt = läuft noch oder endet mit dem Start des nächsten Blocks",
+     "x-seit": "2026-12-24"
+    },
+    "geschaetzt": {
+     "type": "boolean",
+     "description": "Start nachträglich geschätzt",
+     "x-seit": "2026-12-24"
+    }
+   }
+  },
+  "esvLizenzstand": {
+   "type": "object",
+   "description": "Was die ESV beim Abruf zur DTV-ID führte",
+   "required": [
+    "lizenzen",
+    "abgerufen",
+    "jahr"
+   ],
+   "properties": {
+    "lizenzen": {
+     "type": "array",
+     "description": "Kürzel der ESV",
+     "items": {
+      "type": "string"
+     }
+    },
+    "abgerufen": {
+     "type": "string",
+     "description": "ISO-Datum des Abrufs"
+    },
+    "jahr": {
+     "type": "integer",
+     "description": "Lizenzjahr"
+    },
+    "unbekannt": {
+     "type": "boolean",
+     "description": "Die ESV kennt die DTV-ID nicht",
+     "x-seit": "2026-12-24"
+    },
+    "quelle": {
+     "type": "string",
+     "description": "Fehlt = Abruf bei der ESV, sonst „ZWE“",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "wdsfLizenzstand": {
+   "type": "object",
+   "description": "Was die WDSF beim Abruf zur MIN führte",
+   "required": [
+    "min",
+    "lizenzen",
+    "abgerufen"
+   ],
+   "properties": {
+    "min": {
+     "type": "integer",
+     "description": "MIN, für die der Stand gilt"
+    },
+    "lizenzen": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/wdsfLizenz"
+     }
+    },
+    "abgerufen": {
+     "type": "string",
+     "description": "ISO-Datum des Abrufs"
+    },
+    "unbekannt": {
+     "type": "boolean",
+     "description": "Die WDSF kennt die MIN nicht",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "wdsfLizenz": {
+   "type": "object",
+   "description": "Werte in der Schreibweise der WDSF",
+   "required": [
+    "art"
+   ],
+   "properties": {
+    "art": {
+     "type": "string",
+     "description": "z. B. Adjudicator"
+    },
+    "status": {
+     "type": "string",
+     "description": "z. B. Active",
+     "x-seit": "2026-12-26"
+    },
+    "division": {
+     "type": "string",
+     "description": "z. B. General",
+     "x-seit": "2026-12-26"
+    },
+    "gueltigBis": {
+     "type": "string",
+     "description": "ISO-Datum",
+     "x-seit": "2026-12-26"
+    },
+    "ranglisteGesperrtBis": {
+     "type": "string",
+     "description": "ISO-Datum",
+     "x-seit": "2026-12-26"
+    },
+    "meisterschaftGesperrtBis": {
+     "type": "string",
+     "description": "ISO-Datum",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "verfuegbarkeit": {
+   "type": "object",
+   "required": [
+    "tag"
+   ],
+   "properties": {
+    "tag": {
+     "type": "string",
+     "description": "ISO-Datum"
+    },
+    "abwesend": {
+     "type": "boolean",
+     "description": "Kann an dem Tag nicht",
+     "x-seit": "2026-12-26"
+    },
+    "von": {
+     "type": "string",
+     "description": "HH:MM; fehlt = ab Beginn",
+     "x-seit": "2026-12-26"
+    },
+    "bis": {
+     "type": "string",
+     "description": "HH:MM; fehlt = bis zum Ende, vor „von“ = nach Mitternacht",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "startbuch": {
+   "type": "object",
+   "description": "Startbuchstand einer Turnierart, wie von der Quelle geliefert",
+   "required": [
+    "turnierart",
+    "startgruppe",
+    "startklasse",
+    "punkte",
+    "platzierungen",
+    "zielPunkte",
+    "zielPlatzierungen",
+    "platzierungBis",
+    "quelle",
+    "stand"
+   ],
+   "properties": {
+    "turnierart": {
+     "type": "string",
+     "description": "z. B. Standard"
+    },
+    "startgruppe": {
+     "type": "string"
+    },
+    "startklasse": {
+     "type": "string",
+     "description": "Leer = nicht geliefert"
+    },
+    "punkte": {
+     "type": "integer",
+     "description": "-1 = nicht geliefert"
+    },
+    "platzierungen": {
+     "type": "integer",
+     "description": "-1 = nicht geliefert"
+    },
+    "zielPunkte": {
+     "type": "integer",
+     "description": "Aufstiegsgrenze, -1 = nicht geliefert"
+    },
+    "zielPlatzierungen": {
+     "type": "integer",
+     "description": "Aufstiegsgrenze, -1 = nicht geliefert"
+    },
+    "platzierungBis": {
+     "type": "integer",
+     "description": "Platzierung zählt von Platz 1 bis hier, 0 = nicht geliefert"
+    },
+    "quelle": {
+     "type": "string"
+    },
+    "stand": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "verwarnungSchritt": {
+     "type": "boolean",
+     "description": "Verwarnung wegen Schrittbegrenzung aus einer früheren Veranstaltung",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "starter": {
+   "type": "object",
+   "description": "Paar, Einzelstarter oder Team",
+   "required": [
+    "id",
+    "art",
+    "partner",
+    "partnerin",
+    "club",
+    "globaleNummer"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "Eindeutig in der Veranstaltung",
+     "minimum": 1
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "paar",
+      "einzel",
+      "team"
+     ],
+     "description": "einzel: nur „partner“"
+    },
+    "partner": {
+     "$ref": "#/$defs/person"
+    },
+    "partnerin": {
+     "$ref": "#/$defs/person"
+    },
+    "club": {
+     "$ref": "#/$defs/verein"
+    },
+    "globaleNummer": {
+     "type": "integer",
+     "description": "Startnummer in der ganzen Veranstaltung, 0 = keine",
+     "minimum": 0
+    },
+    "teamname": {
+     "type": "string",
+     "x-seit": "Format 2"
+    },
+    "kurzname": {
+     "type": "string",
+     "description": "Steht statt der erzeugten Kurzformen",
+     "x-seit": "2026-12-29"
+    },
+    "gesperrt": {
+     "type": "boolean",
+     "description": "Vorläufig gesperrt: nirgends öffentlich zu zeigen",
+     "x-seit": "Format 6"
+    },
+    "trainer": {
+     "type": "string",
+     "description": "Nur Team",
+     "x-seit": "2026-12-24"
+    },
+    "musikthema": {
+     "type": "string",
+     "description": "Nur Team",
+     "x-seit": "2026-12-24"
+    },
+    "paarId": {
+     "type": "string",
+     "description": "ID des Paars oder Teams beim Verband (ESV)",
+     "x-seit": "Format 2"
+    },
+    "wdsfKennung": {
+     "type": "string",
+     "description": "Paarkennung oder Team-ID bei der WDSF",
+     "x-seit": "2026-12-28"
+    },
+    "zulassung": {
+     "type": "string",
+     "enum": [
+      "dvet-equality"
+     ],
+     "description": "Fehlt = gewöhnlicher Starter",
+     "x-seit": "2026-12-21"
+    },
+    "startbuch": {
+     "type": "array",
+     "description": "Je Turnierart ein Eintrag",
+     "items": {
+      "$ref": "#/$defs/startbuch"
+     },
+     "x-seit": "2026-12-20"
+    },
+    "ausEsv": {
+     "type": "boolean",
+     "description": "Stammdaten stammen aus der ESV",
+     "x-seit": "2026-12-26"
+    },
+    "aufstellung": {
+     "type": "object",
+     "description": "Aktive einer Formation oder Gruppe",
+     "required": [
+      "aktive",
+      "min",
+      "max",
+      "ausland"
+     ],
+     "properties": {
+      "aktive": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/aktiver"
+       }
+      },
+      "min": {
+       "type": "integer",
+       "description": "-1 = keine Grenze"
+      },
+      "max": {
+       "type": "integer",
+       "description": "-1 = keine Grenze"
+      },
+      "ausland": {
+       "type": "integer",
+       "description": "Höchstzahl, -1 = keine Grenze"
+      }
+     },
+     "x-seit": "2026-12-26"
+    },
+    "startkarte": {
+     "type": "integer",
+     "description": "Version der Startkarte beim ersten Laden, 0 = die ESV nennt keine",
+     "minimum": 0,
+     "x-seit": "2026-12-28"
+    },
+    "startkarteEsv": {
+     "type": "integer",
+     "description": "Version laut zuletzt geladener Startliste",
+     "minimum": 0,
+     "x-seit": "2026-12-28"
+    }
+   }
+  },
+  "aktiver": {
+   "type": "object",
+   "required": [
+    "person",
+    "geschlecht",
+    "nationalitaet",
+    "startet"
+   ],
+   "properties": {
+    "person": {
+     "$ref": "#/$defs/person"
+    },
+    "geschlecht": {
+     "type": "string",
+     "description": "m, w; leer = nicht geliefert"
+    },
+    "nationalitaet": {
+     "type": "string",
+     "description": "z. B. GER; leer = nicht geliefert"
+    },
+    "startet": {
+     "type": "boolean",
+     "description": "Gehört zur Startaufstellung"
+    },
+    "vonHand": {
+     "type": "boolean",
+     "description": "Nicht aus der ESV",
+     "x-seit": "2026-12-28"
+    }
+   }
+  },
+  "wertungsrichter": {
+   "type": "object",
+   "required": [
+    "id",
+    "kennung",
+    "name",
+    "club",
+    "verbandsId"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "Eindeutig unter den Wertungsrichtern",
+     "minimum": 1
+    },
+    "kennung": {
+     "type": "string",
+     "description": "A … Z, AA …"
+    },
+    "name": {
+     "type": "string"
+    },
+    "club": {
+     "$ref": "#/$defs/verein"
+    },
+    "verbandsId": {
+     "type": "string",
+     "description": "DTV-ID"
+    },
+    "sprache": {
+     "type": "string",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "description": "Am Wertungsgerät; fehlt = nach der Nation",
+     "x-seit": "2026-12-24"
+    },
+    "ausEsv": {
+     "type": "boolean",
+     "description": "Name und Verein stammen aus der ESV",
+     "x-seit": "2026-12-26"
+    },
+    "wdsfId": {
+     "type": "string",
+     "description": "MIN bei der WDSF",
+     "x-seit": "2026-12-24"
+    },
+    "esvLizenzen": {
+     "$ref": "#/$defs/esvLizenzstand",
+     "x-seit": "2026-12-24"
+    },
+    "wdsfLizenzen": {
+     "$ref": "#/$defs/wdsfLizenzstand",
+     "x-seit": "2026-12-26"
+    },
+    "verfuegbar": {
+     "type": "array",
+     "description": "Höchstens ein Eintrag je Tag; ohne Eintrag ist nichts angegeben",
+     "items": {
+      "$ref": "#/$defs/verfuegbarkeit"
+     },
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "funktionaer": {
+   "type": "object",
+   "description": "Turnierleitung und Offizielle",
+   "required": [
+    "id",
+    "funktion",
+    "name",
+    "club",
+    "verbandsId"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "Eindeutig unter den Funktionären",
+     "minimum": 1
+    },
+    "funktion": {
+     "type": "string",
+     "description": "Frei, z. B. Turnierleiter"
+    },
+    "name": {
+     "type": "string"
+    },
+    "club": {
+     "$ref": "#/$defs/verein"
+    },
+    "verbandsId": {
+     "type": "string",
+     "description": "DTV-ID"
+    },
+    "ausEsv": {
+     "type": "boolean",
+     "description": "Name und Verein stammen aus der ESV",
+     "x-seit": "2026-12-26"
+    },
+    "wdsfId": {
+     "type": "string",
+     "description": "MIN bei der WDSF",
+     "x-seit": "2026-12-24"
+    },
+    "esvLizenzen": {
+     "$ref": "#/$defs/esvLizenzstand",
+     "x-seit": "2026-12-24"
+    },
+    "wdsfLizenzen": {
+     "$ref": "#/$defs/wdsfLizenzstand",
+     "x-seit": "2026-12-26"
+    },
+    "verfuegbar": {
+     "type": "array",
+     "description": "Höchstens ein Eintrag je Tag; ohne Eintrag ist nichts angegeben",
+     "items": {
+      "$ref": "#/$defs/verfuegbarkeit"
+     },
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "flaeche": {
+   "type": "object",
+   "required": [
+    "id",
+    "kuerzel",
+    "belag",
+    "laenge",
+    "breite",
+    "halle"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "kuerzel": {
+     "type": "string"
+    },
+    "belag": {
+     "type": "string"
+    },
+    "laenge": {
+     "type": "number",
+     "description": "Meter"
+    },
+    "breite": {
+     "type": "number",
+     "description": "Meter"
+    },
+    "halle": {
+     "type": "string"
+    },
+    "maxPaare": {
+     "type": "integer",
+     "description": "Höchstens so viele Paare zugleich; fehlt = nicht festgelegt",
+     "minimum": 1,
+     "x-seit": "2026-12-24"
+    }
+   }
+  },
+  "panel": {
+   "type": "object",
+   "description": "Benanntes Wertungsgericht",
+   "required": [
+    "id",
+    "name",
+    "wertungsrichter"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "name": {
+     "type": "string"
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "IDs",
+     "items": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "zahlung": {
+   "type": "object",
+   "description": "Startgeld-Buchung. Wird nie geändert oder gelöscht, eine Rücknahme ist eine Gegenbuchung",
+   "required": [
+    "kennung",
+    "starter",
+    "betrag",
+    "art",
+    "zeitpunkt",
+    "rechner",
+    "benutzer"
+   ],
+   "properties": {
+    "kennung": {
+     "type": "string",
+     "description": "Eindeutig in der Veranstaltung"
+    },
+    "starter": {
+     "type": "integer",
+     "description": "ID des Starters",
+     "minimum": 1
+    },
+    "betrag": {
+     "type": "integer",
+     "description": "Cent, nie 0; negativ nur als Rücknahme"
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "bar",
+      "ueberweisung",
+      "sonstige"
+     ]
+    },
+    "zeitpunkt": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "rechner": {
+     "type": "string"
+    },
+    "benutzer": {
+     "type": "string"
+    },
+    "ruecknahmeVon": {
+     "type": "string",
+     "description": "Kennung der zurückgenommenen Buchung",
+     "x-seit": "2026-12-20"
+    },
+    "vermerk": {
+     "type": "string",
+     "x-seit": "2026-12-20"
+    }
+   }
+  },
+  "zeitplan": {
+   "type": "object",
+   "description": "Zeitplan je Tag und Fläche (docs/zeitplan.md)",
+   "required": [
+    "vorgaben",
+    "tage"
+   ],
+   "properties": {
+    "vorgaben": {
+     "type": "object",
+     "required": [
+      "faktorErsteRunde",
+      "faktorZwischenrunde",
+      "faktorEndrunde",
+      "faktorGeneralLook",
+      "paareJeGruppe",
+      "zuschlagVorstellung",
+      "siegerehrung",
+      "aufteilenAbGruppen",
+      "umziehpause"
+     ],
+     "properties": {
+      "faktorErsteRunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe in der ersten Runde",
+       "minimum": 0
+      },
+      "faktorZwischenrunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe in Zwischenrunden",
+       "minimum": 0
+      },
+      "faktorEndrunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz in der Endrunde",
+       "minimum": 0
+      },
+      "faktorGeneralLook": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe im General Look",
+       "minimum": 0
+      },
+      "paareJeGruppe": {
+       "type": "integer",
+       "description": "Paare je Gruppe, wenn die Fläche nichts festlegt",
+       "minimum": 1
+      },
+      "zuschlagVorstellung": {
+       "type": "integer",
+       "description": "Sekunden, nur in der ersten Runde",
+       "minimum": 0
+      },
+      "siegerehrung": {
+       "type": "integer",
+       "description": "Sekunden",
+       "minimum": 0
+      },
+      "aufteilenAbGruppen": {
+       "type": "integer",
+       "description": "Aufteilung je Tanz vorschlagen ab so vielen Gruppen, 0 = nie",
+       "minimum": 0
+      },
+      "umziehpause": {
+       "type": "integer",
+       "description": "Sekunden zwischen Standard und Latein einer Runde",
+       "minimum": 0
+      }
+     }
+    },
+    "tage": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/zeitplantag"
+     }
+    },
+    "hinweise": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "description": "Freie Zeile auf den Displays",
+      "required": [
+       "text"
+      ],
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "textEn": {
+        "type": "string",
+        "description": "Fehlt = „text“ auch auf Englisch",
+        "x-seit": "2026-12-24"
+       },
+       "bis": {
+        "type": "string",
+        "description": "ISO 8601, z. B. 2026-12-19T14:03:00, ab dann nicht mehr anzeigen",
+        "x-seit": "2026-12-24"
+       }
+      }
+     },
+     "x-seit": "2026-12-24"
+    },
+    "veroeffentlichtUm": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00; fehlt = Entwurf",
+     "x-seit": "2026-12-24"
+    }
+   }
+  },
+  "zeitplantag": {
+   "type": "object",
+   "description": "Plan einer Fläche an einem Tag",
+   "required": [
+    "tag",
+    "flaeche",
+    "beginn",
+    "positionen"
+   ],
+   "properties": {
+    "tag": {
+     "type": "string",
+     "description": "ISO-Datum"
+    },
+    "flaeche": {
+     "type": "integer",
+     "description": "ID, 0 = ohne Fläche",
+     "minimum": 0
+    },
+    "beginn": {
+     "type": "string",
+     "description": "HH:MM; leer = noch nicht festgelegt"
+    },
+    "positionen": {
+     "type": "array",
+     "description": "In Ablaufreihenfolge",
+     "items": {
+      "$ref": "#/$defs/zeitplanposition"
+     }
+    }
+   }
+  },
+  "zeitplanposition": {
+   "type": "object",
+   "description": "Nur was jemand festgelegt hat; Paare, Gruppen und Dauer werden gerechnet",
+   "required": [
+    "id",
+    "art"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "Eindeutig im Zeitplan"
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "runde",
+      "tanz",
+      "siegerehrung",
+      "frei"
+     ]
+    },
+    "turnier": {
+     "type": "integer",
+     "description": "ID; fehlt bei freien Blöcken",
+     "minimum": 1,
+     "x-seit": "2026-12-24"
+    },
+    "runde": {
+     "type": "string",
+     "description": "Kennung der geplanten Runde",
+     "x-seit": "2026-12-24"
+    },
+    "tanz": {
+     "type": "integer",
+     "description": "Index des Tanzes",
+     "minimum": 0,
+     "x-seit": "2026-12-24"
+    },
+    "titel": {
+     "type": "string",
+     "description": "Nur freier Block",
+     "x-seit": "2026-12-24"
+    },
+    "taenze": {
+     "type": "array",
+     "description": "Fehlt = Tänze des Turniers",
+     "items": {
+      "type": "string"
+     },
+     "x-seit": "2026-12-24"
+    },
+    "gruppen": {
+     "type": "integer",
+     "description": "Fehlt = berechnet",
+     "minimum": 1,
+     "x-seit": "2026-12-24"
+    },
+    "paareJeGruppe": {
+     "type": "integer",
+     "description": "Nur für diese Runde",
+     "minimum": 1,
+     "x-seit": "2026-12-24"
+    },
+    "dauer": {
+     "type": "integer",
+     "description": "Sekunden; fehlt = berechnet",
+     "minimum": 0,
+     "x-seit": "2026-12-24"
+    },
+    "nichtVor": {
+     "type": "string",
+     "description": "HH:MM",
+     "x-seit": "2026-12-24"
+    },
+    "veroeffentlicht": {
+     "type": "string",
+     "description": "Veröffentlichter Beginn, ISO 8601, z. B. 2026-12-19T14:03:00",
+     "x-seit": "2026-12-24"
+    },
+    "startetVonSelbst": {
+     "type": "boolean",
+     "description": "Freier Block beginnt nach dem Vorgänger",
+     "x-seit": "2026-12-24"
+    },
+    "endetVonSelbst": {
+     "type": "boolean",
+     "description": "Freier Block endet nach der Dauer",
+     "x-seit": "2026-12-24"
+    },
+    "mindestdauer": {
+     "type": "integer",
+     "description": "Sekunden; so weit darf die Prognose kürzen",
+     "minimum": 0,
+     "x-seit": "2026-12-24"
+    },
+    "ist": {
+     "$ref": "#/$defs/istzeit",
+     "description": "Nur freier Block",
+     "x-seit": "2026-12-24"
+    }
+   }
+  },
+  "layout": {
+   "type": "object",
+   "description": "Blatt des Designers für Urkunden und Startnummern, Maße in mm",
+   "required": [
+    "kennung",
+    "name",
+    "art",
+    "format",
+    "quer",
+    "objekte",
+    "hintergrund",
+    "hintergrundDrucken"
+   ],
+   "properties": {
+    "kennung": {
+     "type": "string",
+     "description": "Eindeutig in der Veranstaltung"
+    },
+    "name": {
+     "type": "string"
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "urkunde",
+      "startnummer"
+     ]
+    },
+    "format": {
+     "type": "string",
+     "enum": [
+      "A4",
+      "A5",
+      "eigen"
+     ]
+    },
+    "quer": {
+     "type": "boolean"
+    },
+    "objekte": {
+     "type": "array",
+     "description": "Reihenfolge = Ebene, hinten zuerst",
+     "items": {
+      "$ref": "#/$defs/layoutObjekt"
+     }
+    },
+    "hintergrund": {
+     "type": "string",
+     "description": "Kennung des Bildes, leer = keins"
+    },
+    "hintergrundDrucken": {
+     "type": "boolean",
+     "description": "false: nur Lagehilfe im Designer"
+    },
+    "breiteMm": {
+     "type": "number",
+     "description": "Nur bei „eigen“",
+     "x-seit": "2026-12-20"
+    },
+    "hoeheMm": {
+     "type": "number",
+     "description": "Nur bei „eigen“",
+     "x-seit": "2026-12-20"
+    }
+   }
+  },
+  "layoutObjekt": {
+   "type": "object",
+   "description": "Lage und Größe in mm ab der linken oberen Blattecke",
+   "required": [
+    "art",
+    "x",
+    "y",
+    "b",
+    "h"
+   ],
+   "properties": {
+    "art": {
+     "type": "string",
+     "enum": [
+      "text",
+      "bild",
+      "linie",
+      "rahmen"
+     ],
+     "description": "Text hat text bis farbe, Bild hat bild, Linie und Rahmen haben farbe und strichMm"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "b": {
+     "type": "number",
+     "description": "Breite"
+    },
+    "h": {
+     "type": "number",
+     "description": "Höhe"
+    },
+    "text": {
+     "type": "string",
+     "description": "Mit Platzhaltern wie {platz}",
+     "x-seit": "2026-12-20"
+    },
+    "uebersetzbar": {
+     "type": "boolean",
+     "description": "Folgt der Drucksprache",
+     "x-seit": "2026-12-20"
+    },
+    "schrift": {
+     "type": "string",
+     "x-seit": "2026-12-20"
+    },
+    "punkt": {
+     "type": "number",
+     "description": "Schriftgröße, 0 = so groß wie möglich",
+     "x-seit": "2026-12-20"
+    },
+    "fett": {
+     "type": "boolean",
+     "x-seit": "2026-12-20"
+    },
+    "kursiv": {
+     "type": "boolean",
+     "x-seit": "2026-12-20"
+    },
+    "ausrichtung": {
+     "type": "integer",
+     "description": "Bits: 1 links, 2 rechts, 4 Mitte, 32 oben, 64 unten, 128 senkrecht mittig",
+     "x-seit": "2026-12-20"
+    },
+    "farbe": {
+     "type": "string",
+     "description": "#rrggbb",
+     "x-seit": "2026-12-20"
+    },
+    "bild": {
+     "type": "string",
+     "description": "Kennung in layoutBilder",
+     "x-seit": "2026-12-20"
+    },
+    "strichMm": {
+     "type": "number",
+     "description": "0 = Vorgabe",
+     "x-seit": "2026-12-20"
+    }
+   }
+  },
+  "wrGruppe": {
+   "type": "object",
+   "description": "Gruppe von Wertungsrichtern",
+   "required": [
+    "name",
+    "gebiete",
+    "wertungsrichter"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "z. B. „untere“"
+    },
+    "gebiete": {
+     "type": "array",
+     "description": "Wertungsgebiete, z. B. TQ, MM",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "IDs; leer = noch nicht gelost",
+     "items": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "digitaleAufstellung": {
+   "type": "object",
+   "description": "Antwort der ESV auf den Abruf einer Startaufstellung",
+   "required": [
+    "starter",
+    "stand",
+    "kuerzel",
+    "startkarte",
+    "version",
+    "erstelltAm",
+    "abgerufen",
+    "meldung",
+    "einsatz",
+    "ersatz"
+   ],
+   "properties": {
+    "starter": {
+     "type": "integer",
+     "description": "ID"
+    },
+    "stand": {
+     "type": "string",
+     "enum": [
+      "vorschau",
+      "uebernommen",
+      "keine",
+      "konflikt",
+      "veraltet"
+     ]
+    },
+    "kuerzel": {
+     "type": "string",
+     "description": "Runde, wie der ESV gemeldet; leer = Vorschau"
+    },
+    "startkarte": {
+     "type": "integer",
+     "description": "-1 = nicht geliefert"
+    },
+    "version": {
+     "type": "integer",
+     "description": "0 = keine geliefert"
+    },
+    "erstelltAm": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "abgerufen": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "meldung": {
+     "type": "string",
+     "description": "Wortlaut der ESV"
+    },
+    "einsatz": {
+     "type": "array",
+     "description": "DTV-Nummern",
+     "items": {
+      "type": "string"
+     }
+    },
+    "ersatz": {
+     "type": "array",
+     "description": "DTV-Nummern",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "teamaktive": {
+   "type": "object",
+   "required": [
+    "starter",
+    "aktive"
+   ],
+   "properties": {
+    "starter": {
+     "type": "integer",
+     "description": "ID"
+    },
+    "aktive": {
+     "type": "array",
+     "description": "Schlüssel der Aktiven",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "meldung": {
+   "type": "object",
+   "description": "Starter in einem Turnier",
+   "required": [
+    "starter",
+    "startnummer",
+    "status",
+    "anwesenheit",
+    "gesetztFuerRunde"
+   ],
+   "properties": {
+    "starter": {
+     "type": "integer",
+     "description": "ID in „starter“ der Veranstaltung",
+     "minimum": 1
+    },
+    "startnummer": {
+     "type": "integer",
+     "description": "In diesem Turnier, 0 = keine",
+     "minimum": 0
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "regulaer",
+      "nachgemeldet",
+      "abgemeldet"
+     ]
+    },
+    "anwesenheit": {
+     "type": "string",
+     "enum": [
+      "offen",
+      "anwesend",
+      "fehltEntschuldigt",
+      "fehltUnentschuldigt"
+     ]
+    },
+    "gesetztFuerRunde": {
+     "type": "integer",
+     "description": "0 = ungesetzt, n = steigt in Runde n ein",
+     "minimum": 0
+    },
+    "meldedatum": {
+     "type": "string",
+     "description": "ISO 8601",
+     "x-seit": "Format 2"
+    },
+    "sonderstart": {
+     "type": "string",
+     "enum": [
+      "Aufsteiger",
+      "Sieger"
+     ],
+     "description": "TSO F I 6.6",
+     "x-seit": "Format 2"
+    },
+    "eingechecktUm": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00",
+     "x-seit": "2026-12-20"
+    },
+    "aufstiegDurchBeschluss": {
+     "type": "object",
+     "description": "TSO F I 7.2.4",
+     "required": [
+      "bemerkung",
+      "erfasstUm"
+     ],
+     "properties": {
+      "bemerkung": {
+       "type": "string"
+      },
+      "erfasstUm": {
+       "type": "string",
+       "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+      }
+     },
+     "x-seit": "2026-12-20"
+    },
+    "startgeld": {
+     "type": "object",
+     "description": "Abweichung vom Startgeld des Turniers",
+     "required": [
+      "art"
+     ],
+     "properties": {
+      "art": {
+       "type": "string",
+       "enum": [
+        "befreit",
+        "abweichend"
+       ]
+      },
+      "betrag": {
+       "type": "integer",
+       "description": "Cent, nur bei „abweichend“",
+       "minimum": 0,
+       "x-seit": "2026-12-20"
+      }
+     },
+     "x-seit": "2026-12-20"
+    },
+    "ursprung": {
+     "type": "integer",
+     "description": "Kombiniertes Turnier: ID des Turniers, zu dem die Meldung gehört",
+     "minimum": 1,
+     "x-seit": "2026-12-21"
+    },
+    "weltranglistenplatz": {
+     "type": "integer",
+     "description": "WDSF",
+     "minimum": 1,
+     "x-seit": "2026-12-24"
+    },
+    "wdsfTeilnehmer": {
+     "type": "integer",
+     "description": "Kennung bei der WDSF, gilt nur zum Wettbewerb in wdsfZuordnung",
+     "minimum": 1,
+     "x-seit": "2026-12-25"
+    },
+    "ausEsv": {
+     "type": "boolean",
+     "description": "Aus der Startliste der ESV",
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "rollen": {
+   "type": "object",
+   "description": "IDs in „funktionaere“, 0 = niemand",
+   "required": [
+    "turnierleiter",
+    "beisitzer",
+    "protokoll",
+    "chairman"
+   ],
+   "properties": {
+    "turnierleiter": {
+     "type": "integer"
+    },
+    "beisitzer": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "protokoll": {
+     "type": "integer",
+     "description": "Führt das Protokoll"
+    },
+    "chairman": {
+     "type": "integer",
+     "description": "Chairperson"
+    },
+    "protokollWeitere": {
+     "type": "array",
+     "description": "Weitere im Protokoll",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-26"
+    },
+    "musik": {
+     "type": "array",
+     "description": "Musik",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-26"
+    }
+   }
+  },
+  "ablauf": {
+   "type": "object",
+   "description": "Stand im geführten Ablauf und Angaben für den Turnierbericht",
+   "required": [
+    "zustand",
+    "schritt",
+    "runde",
+    "beginn",
+    "ende",
+    "zuschauer",
+    "vorkommnisse",
+    "turnierrang",
+    "abweichungGenehmigt",
+    "unterschrieben",
+    "zettelZurEinsendung",
+    "berichtErstellt",
+    "ergebnislisteErstellt",
+    "bestaetigtePunkte",
+    "vermerke"
+   ],
+   "properties": {
+    "zustand": {
+     "type": "string",
+     "enum": [
+      "",
+      "nichtBegonnen",
+      "laeuft",
+      "abgeschlossen",
+      "ausgefallen"
+     ],
+     "description": "Leer = aus den Runden abgeleitet"
+    },
+    "schritt": {
+     "type": "string",
+     "enum": [
+      "pruefung",
+      "checkin",
+      "rundenermittlung",
+      "wertung",
+      "qualifikation",
+      "endrundenergebnis",
+      "turnierende"
+     ]
+    },
+    "runde": {
+     "type": "integer",
+     "description": "Index der Runde, an der der Ablauf steht, -1 = keine",
+     "minimum": -1
+    },
+    "beginn": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "ende": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "zuschauer": {
+     "type": "integer"
+    },
+    "vorkommnisse": {
+     "type": "string"
+    },
+    "turnierrang": {
+     "type": "string",
+     "description": "I, II; leer = nach dem Regelwerk"
+    },
+    "abweichungGenehmigt": {
+     "type": "boolean",
+     "description": "Abweichende Zahl der Wertungsrichter genehmigt"
+    },
+    "unterschrieben": {
+     "type": "boolean",
+     "description": "Nur bei papierhaft"
+    },
+    "zettelZurEinsendung": {
+     "type": "boolean"
+    },
+    "berichtErstellt": {
+     "type": "boolean"
+    },
+    "ergebnislisteErstellt": {
+     "type": "boolean"
+    },
+    "bestaetigtePunkte": {
+     "type": "array",
+     "description": "Veraltet, ohne Wirkung",
+     "items": {
+      "type": "string"
+     }
+    },
+    "vermerke": {
+     "type": "array",
+     "description": "Für den Turnierbericht",
+     "items": {
+      "type": "object",
+      "required": [
+       "zeitpunkt",
+       "art",
+       "text"
+      ],
+      "properties": {
+       "zeitpunkt": {
+        "type": "string",
+        "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+       },
+       "art": {
+        "type": "string",
+        "description": "z. B. Schnitt"
+       },
+       "text": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "genehmigungDurch": {
+     "type": "string",
+     "description": "Wer die Zahl genehmigt hat",
+     "x-seit": "Format 2"
+    },
+    "papierhaft": {
+     "type": "boolean",
+     "description": "Unterlagen auf Papier unterschrieben",
+     "x-seit": "Format 2"
+    },
+    "esvErstellt": {
+     "type": "boolean",
+     "description": "Ergebnisdatei für die ESV gespeichert",
+     "x-seit": "Format 2"
+    },
+    "esvStichrunden": {
+     "type": "integer",
+     "description": "So viele Stichrunden waren beim Abgeben ausgewertet, -1 = noch nicht abgegeben",
+     "minimum": -1,
+     "x-seit": "2026-12-26"
+    },
+    "genehmigteZahl": {
+     "type": "integer",
+     "description": "Für so viele Wertungsrichter",
+     "minimum": 1,
+     "x-seit": "2026-12-29"
+    },
+    "platzGeteilt": {
+     "type": "array",
+     "description": "Startnummern, für die Platz 1 geteilt bleibt",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-25"
+    },
+    "ajsAusgefallen": {
+     "type": "array",
+     "description": "Absolute Wertung: für den Rest des Turniers ausgefallene Wertungsrichter",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-25"
+    },
+    "gerichtswechsel": {
+     "type": "array",
+     "description": "In Eingabereihenfolge, für die Rücknahme",
+     "items": {
+      "$ref": "#/$defs/gerichtswechsel"
+     },
+     "x-seit": "2026-12-25"
+    }
+   }
+  },
+  "gerichtswechsel": {
+   "type": "object",
+   "description": "Ausfall oder Ersatz eines Wertungsrichters",
+   "required": [
+    "alt",
+    "neu",
+    "abRunde",
+    "vorher",
+    "nachher",
+    "gruppen"
+   ],
+   "properties": {
+    "alt": {
+     "type": "integer",
+     "description": "ID"
+    },
+    "neu": {
+     "type": "integer",
+     "description": "ID, 0 = ohne Ersatz"
+    },
+    "abRunde": {
+     "type": "integer",
+     "description": "Index der ersten Runde",
+     "minimum": 0
+    },
+    "vorher": {
+     "type": "array",
+     "description": "Wertungsgericht des Turniers",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "nachher": {
+     "type": "array",
+     "description": "Wertungsgericht des Turniers",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "gruppen": {
+     "type": "array",
+     "description": "Gruppen der angelegten Runden vor dem Wechsel",
+     "items": {
+      "type": "object",
+      "required": [
+       "runde",
+       "ajs",
+       "wr"
+      ],
+      "properties": {
+       "runde": {
+        "type": "integer"
+       },
+       "ajs": {
+        "type": "array",
+        "description": "Gruppen der absoluten Wertung",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       },
+       "wr": {
+        "type": "array",
+        "description": "WR-Gruppen",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    },
+    "entschiedenVon": {
+     "type": "string",
+     "x-seit": "2026-12-25"
+    },
+    "gestrichen": {
+     "type": "object",
+     "description": "Gestrichene Wertungen der laufenden Runde",
+     "required": [
+      "runde",
+      "wertungsrichter",
+      "startnummern",
+      "werte",
+      "liftTanz",
+      "liftPaar",
+      "kreuzsummen",
+      "wrGruppen",
+      "erfasst",
+      "ajs"
+     ],
+     "properties": {
+      "runde": {
+       "type": "integer",
+       "description": "Index",
+       "minimum": 0
+      },
+      "wertungsrichter": {
+       "type": "array",
+       "description": "Gericht der Runde vorher",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "startnummern": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "werte": {
+       "type": "array",
+       "description": "[Tanz][Paar]",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "liftTanz": {
+       "type": "array",
+       "description": "Gleich lang wie liftPaar",
+       "items": {
+        "type": "string"
+       }
+      },
+      "liftPaar": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "kreuzsummen": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "wrGruppen": {
+       "type": "array",
+       "description": "Indizes der Gruppen",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "erfasst": {
+       "type": "boolean"
+      },
+      "ajs": {
+       "type": "boolean",
+       "description": "Nur als ausgefallen markiert"
+      }
+     },
+     "x-seit": "2026-12-25"
+    }
+   }
+  },
+  "stichrunde": {
+   "type": "object",
+   "description": "Stichrunde, Redance oder Relegation. Steht nicht in „runden“",
+   "required": [
+    "nachRunde",
+    "startnummern",
+    "freiePlaetze",
+    "wertungen"
+   ],
+   "properties": {
+    "nachRunde": {
+     "type": "integer",
+     "description": "Index der Runde, deren Gleichstand sie auflöst",
+     "minimum": 0
+    },
+    "startnummern": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "freiePlaetze": {
+     "type": "integer"
+    },
+    "wertungen": {
+     "type": "array",
+     "description": "[Tanz][Starter][Wertungsrichter], Plätze wie in der Endrunde",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "zweck": {
+     "type": "string",
+     "enum": [
+      "Meisterschaft",
+      "PlatzEins",
+      "Relegation",
+      "Qualifikation",
+      "Schnitt"
+     ],
+     "x-seit": "Format 2"
+    },
+    "platzVon": {
+     "type": "integer",
+     "description": "Umstrittener Platzbereich",
+     "x-seit": "Format 2"
+    },
+    "platzBis": {
+     "type": "integer",
+     "x-seit": "Format 2"
+    },
+    "taenze": {
+     "type": "array",
+     "description": "Leer = Tänze des Turniers",
+     "items": {
+      "type": "string"
+     },
+     "x-seit": "Format 2"
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "Leer = Wertungsgericht des Turniers",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "Format 2"
+    },
+    "erfassteZettel": {
+     "type": "array",
+     "description": "Wertungsrichter mit vollständigem Zettel",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "Format 2"
+    },
+    "angesetzt": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00",
+     "x-seit": "Format 2"
+    },
+    "angesetztDurch": {
+     "type": "string",
+     "x-seit": "Format 2"
+    },
+    "wrGruppen": {
+     "type": "array",
+     "description": "Für diese Stichrunde gelost",
+     "items": {
+      "$ref": "#/$defs/wrGruppe"
+     },
+     "x-seit": "2026-12-29"
+    },
+    "gleichstandGruppe": {
+     "type": "string",
+     "description": "Entscheidet bei Gleichstand, leer = geteilt",
+     "x-seit": "2026-12-29"
+    },
+    "siegerDisqualifiziert": {
+     "type": "boolean",
+     "description": "Redance nach Disqualifikation des Siegers",
+     "x-seit": "2026-12-29"
+    },
+    "wiederholung": {
+     "type": "integer",
+     "description": "1 = zweite Stichrunde",
+     "minimum": 1,
+     "x-seit": "2026-12-29"
+    }
+   }
+  },
+  "turnier": {
+   "type": "object",
+   "required": [
+    "id",
+    "titel",
+    "wettbewerbsart",
+    "turnierform",
+    "startgruppe",
+    "startklasse",
+    "turnierart",
+    "taenze",
+    "datum",
+    "uhrzeit",
+    "turnierNummer",
+    "kuerzel",
+    "zulassung",
+    "flaeche",
+    "meldungen",
+    "wertungsrichter",
+    "rollen",
+    "runden"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "Eindeutig in der Veranstaltung",
+     "minimum": 1
+    },
+    "titel": {
+     "type": "string"
+    },
+    "wettbewerbsart": {
+     "type": "string",
+     "description": "Kürzel des Regelwerks, z. B. Einzel; beim TAF die Disziplin"
+    },
+    "turnierform": {
+     "type": "string",
+     "description": "Kürzel des Regelwerks, z. B. OT"
+    },
+    "startgruppe": {
+     "type": "string",
+     "description": "z. B. Hgr."
+    },
+    "startklasse": {
+     "type": "string",
+     "description": "z. B. D"
+    },
+    "turnierart": {
+     "type": "string",
+     "description": "z. B. Standard"
+    },
+    "taenze": {
+     "type": "array",
+     "description": "Reihenfolge = Index der Tänze",
+     "items": {
+      "type": "string"
+     }
+    },
+    "datum": {
+     "type": "string",
+     "description": "ISO-Datum"
+    },
+    "uhrzeit": {
+     "type": "string",
+     "description": "HH:MM"
+    },
+    "turnierNummer": {
+     "type": "string",
+     "description": "Nummer beim DTV"
+    },
+    "kuerzel": {
+     "type": "string"
+    },
+    "zulassung": {
+     "type": "string",
+     "description": "z. B. DTV offen"
+    },
+    "flaeche": {
+     "type": "integer",
+     "description": "ID, 0 = keine",
+     "minimum": 0
+    },
+    "meldungen": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/meldung"
+     }
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "IDs; Reihenfolge = Spalten der Wertungen",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "rollen": {
+     "$ref": "#/$defs/rollen"
+    },
+    "runden": {
+     "type": "array",
+     "description": "In Tanzreihenfolge",
+     "items": {
+      "$ref": "#/$defs/runde"
+     }
+    },
+    "ablauf": {
+     "$ref": "#/$defs/ablauf",
+     "x-seit": "Format 2"
+    },
+    "stichrunden": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/stichrunde"
+     },
+     "x-seit": "Format 2"
+    },
+    "meisterschaftsplaetze": {
+     "type": "integer",
+     "description": "Zur Meisterschaft berechtigte Plätze, 0 = keine Qualifikation",
+     "minimum": 0,
+     "x-seit": "Format 2"
+    },
+    "losart": {
+     "type": "integer",
+     "description": "Nächste Auslosung: 0 je Tanz neu, 1 alle Tänze gleich, 2 feste Gruppen nach Startnummer",
+     "minimum": 0,
+     "maximum": 2,
+     "x-seit": "2026-12-26"
+    },
+    "losartGewaehlt": {
+     "type": "boolean",
+     "description": "Ausdrücklich gewählt, geht dem Regelwerk vor",
+     "x-seit": "2026-12-29"
+    },
+    "verband": {
+     "type": "string",
+     "enum": [
+      "TAF"
+     ],
+     "description": "Fehlt = DTV oder WDSF, je nach Turnierform und Zulassung",
+     "x-seit": "Format 5"
+    },
+    "relegation": {
+     "type": "array",
+     "description": "Startnummern der Relegation",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-29"
+    },
+    "wdsfNummer": {
+     "type": "string",
+     "description": "Nummer des Wettbewerbs bei der WDSF",
+     "x-seit": "2026-12-24"
+    },
+    "wdsfZuordnung": {
+     "type": "object",
+     "required": [
+      "wettbewerb",
+      "offizielle"
+     ],
+     "properties": {
+      "wettbewerb": {
+       "type": "integer",
+       "description": "Wettbewerb, zu dem die Kennungen gehören",
+       "minimum": 1
+      },
+      "offizielle": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "description": "Genau einer der beiden Verweise ist gesetzt",
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "type": "integer",
+          "description": "Kennung bei der WDSF"
+         },
+         "wertungsrichter": {
+          "type": "integer",
+          "description": "ID",
+          "minimum": 1,
+          "x-seit": "2026-12-25"
+         },
+         "funktionaer": {
+          "type": "integer",
+          "description": "ID",
+          "minimum": 1,
+          "x-seit": "2026-12-25"
+         }
+        }
+       }
+      }
+     },
+     "x-seit": "2026-12-25"
+    },
+    "weltranglisteStand": {
+     "type": "string",
+     "description": "ISO-Datum der Rangliste",
+     "x-seit": "2026-12-24"
+    },
+    "startgeld": {
+     "type": "object",
+     "description": "Cent",
+     "required": [
+      "gebuehr",
+      "nachmeldezuschlag"
+     ],
+     "properties": {
+      "gebuehr": {
+       "type": "integer",
+       "description": "Je Meldung",
+       "minimum": 0
+      },
+      "nachmeldezuschlag": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "x-seit": "2026-12-20"
+    },
+    "kombination": {
+     "type": "object",
+     "description": "Kombiniertes Turnier, nur am führenden. Unbekannte Felder lehnt das Programm hier ab",
+     "required": [
+      "mit"
+     ],
+     "properties": {
+      "mit": {
+       "type": "array",
+       "description": "IDs der Partnerturniere",
+       "items": {
+        "type": "integer"
+       },
+       "minItems": 1
+      },
+      "genehmigtVon": {
+       "type": "string",
+       "x-seit": "2026-12-21"
+      },
+      "genehmigtAm": {
+       "type": "string",
+       "description": "Frei",
+       "x-seit": "2026-12-21"
+      }
+     },
+     "additionalProperties": false,
+     "x-seit": "2026-12-21"
+    },
+    "trickProbe": {
+     "type": "array",
+     "description": "IDs der Starter mit Verwarnung aus der Probe",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-27"
+    },
+    "videovorlage": {
+     "type": "string",
+     "description": "Fehlt = die der Veranstaltung, „-“ = Auslieferungszustand",
+     "x-seit": "2026-12-29"
+    },
+    "zeitvorgaben": {
+     "type": "object",
+     "description": "Abweichungen von den Vorgaben des Zeitplans",
+     "properties": {
+      "faktorErsteRunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe in der ersten Runde",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "faktorZwischenrunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe in Zwischenrunden",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "faktorEndrunde": {
+       "type": "integer",
+       "description": "Sekunden je Tanz in der Endrunde",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "faktorGeneralLook": {
+       "type": "integer",
+       "description": "Sekunden je Tanz und Gruppe im General Look",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "paareJeGruppe": {
+       "type": "integer",
+       "description": "Paare je Gruppe, wenn die Fläche nichts festlegt",
+       "minimum": 1,
+       "x-seit": "2026-12-24"
+      },
+      "zuschlagVorstellung": {
+       "type": "integer",
+       "description": "Sekunden, nur in der ersten Runde",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "siegerehrung": {
+       "type": "integer",
+       "description": "Sekunden",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "aufteilenAbGruppen": {
+       "type": "integer",
+       "description": "Aufteilung je Tanz vorschlagen ab so vielen Gruppen, 0 = nie",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      },
+      "umziehpause": {
+       "type": "integer",
+       "description": "Sekunden zwischen Standard und Latein einer Runde",
+       "minimum": 0,
+       "x-seit": "2026-12-24"
+      }
+     },
+     "x-seit": "2026-12-24"
+    },
+    "erwartetePaare": {
+     "type": "integer",
+     "description": "Nur für den Zeitplan",
+     "minimum": 1,
+     "maximum": 999,
+     "x-seit": "2026-12-27"
+    },
+    "siegerehrungIst": {
+     "$ref": "#/$defs/istzeit",
+     "x-seit": "2026-12-24"
+    },
+    "ausEsv": {
+     "type": "boolean",
+     "description": "Aus der ESV angelegt",
+     "x-seit": "2026-12-26"
+    },
+    "esvNachmeldung": {
+     "type": "boolean",
+     "description": "Nachmeldungen laut ESV erlaubt",
+     "x-seit": "2026-12-26"
+    },
+    "esvGesperrt": {
+     "type": "array",
+     "description": "Nur WDSF-Turniere",
+     "items": {
+      "type": "object",
+      "description": "Starter mit Startsperre laut ESV, nicht gemeldet",
+      "required": [
+       "art",
+       "partner",
+       "partnerin",
+       "teamname",
+       "paarId"
+      ],
+      "properties": {
+       "art": {
+        "type": "string",
+        "enum": [
+         "paar",
+         "einzel",
+         "team"
+        ]
+       },
+       "partner": {
+        "$ref": "#/$defs/person"
+       },
+       "partnerin": {
+        "$ref": "#/$defs/person"
+       },
+       "teamname": {
+        "type": "string"
+       },
+       "paarId": {
+        "type": "string"
+       }
+      }
+     },
+     "x-seit": "2026-12-28"
+    },
+    "digitaleAufstellung": {
+     "type": "boolean",
+     "description": "Digitale Startaufstellung laut ESV möglich",
+     "x-seit": "2026-12-28"
+    },
+    "letzteAufstellungen": {
+     "type": "array",
+     "description": "Je Team die letzte",
+     "items": {
+      "$ref": "#/$defs/digitaleAufstellung"
+     },
+     "x-seit": "2026-12-28"
+    },
+    "startkarten": {
+     "type": "array",
+     "description": "Als geprüft bestätigte Startkarten",
+     "items": {
+      "type": "object",
+      "required": [
+       "starter",
+       "version"
+      ],
+      "properties": {
+       "starter": {
+        "type": "integer",
+        "description": "ID"
+       },
+       "version": {
+        "type": "integer"
+       }
+      }
+     },
+     "x-seit": "2026-12-28"
+    },
+    "ersatzleute": {
+     "type": "array",
+     "description": "Je Team der Ersatz für das ganze Turnier",
+     "items": {
+      "$ref": "#/$defs/teamaktive"
+     },
+     "x-seit": "2026-12-28"
+    }
+   }
+  },
+  "runde": {
+   "type": "object",
+   "description": "Teilnehmer stehen als Startnummern des Turniers",
+   "required": [
+    "art",
+    "startnummern",
+    "wertungen",
+    "zuQualifizieren",
+    "eingabe"
+   ],
+   "properties": {
+    "art": {
+     "type": "string",
+     "enum": [
+      "vorrunde",
+      "zwischenrunde",
+      "endrunde"
+     ]
+    },
+    "startnummern": {
+     "type": "array",
+     "description": "Reihenfolge = Zeilen der Wertungen",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "wertungen": {
+     "type": "array",
+     "description": "[Tanz][Starter][Wertungsrichter]. Vor- und Zwischenrunde: 1 Kreuz, 0 keins. Endrunde: Platz, 0 = offen",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "zuQualifizieren": {
+     "type": "integer",
+     "description": "Nur Vor- und Zwischenrunde",
+     "minimum": 0
+    },
+    "eingabe": {
+     "type": "string",
+     "enum": [
+      "papier",
+      "digital"
+     ]
+    },
+    "taenze": {
+     "type": "array",
+     "description": "Fehlt = Tänze des Turniers",
+     "items": {
+      "type": "string"
+     },
+     "x-seit": "Format 2"
+    },
+    "tanzwahlVon": {
+     "type": "string",
+     "description": "Wer entschieden hat, dass ein Tanz wegfällt",
+     "x-seit": "2026-12-29"
+    },
+    "wertungsrichter": {
+     "type": "array",
+     "description": "IDs; fehlt = Wertungsgericht des Turniers",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "Format 2"
+    },
+    "auslosung": {
+     "type": "object",
+     "required": [
+      "herkunft",
+      "gruppen",
+      "jeTanz",
+      "startwert",
+      "zeitpunkt"
+     ],
+     "properties": {
+      "herkunft": {
+       "type": "string",
+       "enum": [
+        "ausgelost",
+        "von-hand",
+        "extern"
+       ]
+      },
+      "gruppen": {
+       "type": "array",
+       "description": "[Tanz][Gruppe] = Startnummern",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       }
+      },
+      "jeTanz": {
+       "type": "boolean",
+       "description": "false = eine Einteilung für alle Tänze"
+      },
+      "startwert": {
+       "type": "integer",
+       "description": "Nur bei „ausgelost“"
+      },
+      "zeitpunkt": {
+       "type": "string",
+       "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+      }
+     },
+     "x-seit": "Format 2"
+    },
+    "eingabeart": {
+     "type": "string",
+     "enum": [
+      "kreuzsumme"
+     ],
+     "description": "Fehlt = Einzelkreuze",
+     "x-seit": "Format 2"
+    },
+    "kreuzsummen": {
+     "type": "array",
+     "description": "Je Starter wie „startnummern“, -1 = offen",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "Format 2"
+    },
+    "eingabemaske": {
+     "type": "string",
+     "enum": [
+      "tanz",
+      "tanz-offen",
+      "summenzettel"
+     ],
+     "description": "Fehlt = Zettel je Wertungsrichter",
+     "x-seit": "2026-12-25"
+    },
+    "erfassteTanzzettel": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "wertungsrichter",
+       "tanz"
+      ],
+      "properties": {
+       "wertungsrichter": {
+        "type": "integer",
+        "description": "ID"
+       },
+       "tanz": {
+        "type": "string"
+       }
+      }
+     },
+     "x-seit": "2026-12-25"
+    },
+    "zettelsummen": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "description": "[Wertungsrichter, Startnummer, Summe]",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "x-seit": "2026-12-25"
+    },
+    "erfassteZettel": {
+     "type": "array",
+     "description": "Wertungsrichter mit vollständigem Zettel",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "Format 2"
+    },
+    "zettelstandBekannt": {
+     "type": "boolean",
+     "description": "Unterscheidet „kein Zettel vollständig“ von „unbekannt“",
+     "x-seit": "Format 2"
+    },
+    "ausfaelle": {
+     "type": "array",
+     "description": "Wirken erst bei der Auswertung, die Wertungen bleiben",
+     "items": {
+      "$ref": "#/$defs/ausfall"
+     },
+     "x-seit": "Format 2"
+    },
+    "nachgerueckt": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "startnummer",
+       "fuer"
+      ],
+      "properties": {
+       "startnummer": {
+        "type": "integer"
+       },
+       "fuer": {
+        "type": "integer",
+        "description": "Dessen Platz in der Auslosung, 0 = keiner"
+       }
+      }
+     },
+     "x-seit": "2026-12-25"
+    },
+    "feldBehalten": {
+     "type": "array",
+     "description": "Feld, trotz dem die Runde so geblieben ist",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-25"
+    },
+    "lifts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "description": "Wertung „L“",
+      "required": [
+       "startnummer",
+       "tanz",
+       "wertungsrichter"
+      ],
+      "properties": {
+       "startnummer": {
+        "type": "integer"
+       },
+       "tanz": {
+        "type": "string"
+       },
+       "wertungsrichter": {
+        "type": "integer",
+        "description": "ID"
+       }
+      }
+     },
+     "x-seit": "Format 2"
+    },
+    "schrittvermerke": {
+     "type": "array",
+     "description": "TSO F I 10.2",
+     "items": {
+      "$ref": "#/$defs/vermerkVerwarnung"
+     },
+     "x-seit": "Format 2"
+    },
+    "verwarnungen": {
+     "type": "array",
+     "description": "TAF H.9",
+     "items": {
+      "type": "object",
+      "required": [
+       "startnummer",
+       "grund"
+      ],
+      "properties": {
+       "startnummer": {
+        "type": "integer"
+       },
+       "grund": {
+        "type": "string"
+       }
+      }
+     },
+     "x-seit": "2026-12-29"
+    },
+    "trickvermerke": {
+     "type": "array",
+     "description": "TSO G I 8.3.1",
+     "items": {
+      "$ref": "#/$defs/vermerkVerwarnung"
+     },
+     "x-seit": "2026-12-27"
+    },
+    "aufstellungen": {
+     "type": "array",
+     "description": "Geänderte Aufstellung dieser Runde",
+     "items": {
+      "$ref": "#/$defs/teamaktive"
+     },
+     "x-seit": "2026-12-26"
+    },
+    "digitaleAufstellungen": {
+     "type": "array",
+     "description": "Verbindliche Abrufe für diese Runde",
+     "items": {
+      "$ref": "#/$defs/digitaleAufstellung"
+     },
+     "x-seit": "2026-12-28"
+    },
+    "schnitt": {
+     "type": "integer",
+     "description": "Gewählte Paarzahl der nächsten Runde",
+     "minimum": 1,
+     "x-seit": "Format 2"
+    },
+    "schnittVorschlag": {
+     "type": "integer",
+     "description": "Vorschlag bei der Wahl",
+     "minimum": 1,
+     "x-seit": "2026-12-25"
+    },
+    "schnittBegruendung": {
+     "type": "string",
+     "x-seit": "Format 2"
+    },
+    "beendet": {
+     "type": "string",
+     "description": "ISO 8601, z. B. 2026-12-19T14:03:00",
+     "x-seit": "Format 2"
+    },
+    "verfahren": {
+     "type": "string",
+     "enum": [
+      "ajs"
+     ],
+     "description": "Fehlt = Kreuze und Skating. Unbekanntes lehnt das Programm ab",
+     "x-seit": "2026-12-20"
+    },
+    "ajs": {
+     "$ref": "#/$defs/ajs",
+     "x-seit": "2026-12-20"
+    },
+    "phase": {
+     "type": "string",
+     "description": "Kennung im Ablauf des Regelwerks",
+     "minLength": 1,
+     "x-seit": "Format 3"
+    },
+    "phasentyp": {
+     "type": "string",
+     "enum": [
+      "sichtung",
+      "auswahl",
+      "platzierung"
+     ],
+     "x-seit": "Format 3"
+    },
+    "plaetze": {
+     "type": "object",
+     "description": "Mindestens eines von beiden",
+     "properties": {
+      "ab": {
+       "type": "integer",
+       "description": "Erster Platz",
+       "minimum": 1,
+       "x-seit": "Format 3"
+      },
+      "anschliessendAn": {
+       "type": "string",
+       "description": "Kennung der Phase",
+       "minLength": 1,
+       "x-seit": "Format 3"
+      }
+     },
+     "minProperties": 1,
+     "x-seit": "Format 3"
+    },
+    "feldAus": {
+     "type": "object",
+     "description": "Herkunft des Starterfelds",
+     "required": [
+      "runde",
+      "liste"
+     ],
+     "properties": {
+      "runde": {
+       "type": "integer",
+       "description": "Index einer früheren Runde",
+       "minimum": 0
+      },
+      "liste": {
+       "type": "string",
+       "enum": [
+        "gewaehlte",
+        "uebrige"
+       ]
+      }
+     },
+     "x-seit": "Format 3"
+    },
+    "schnappschuss": {
+     "type": "object",
+     "description": "Womit die Runde gerechnet wird",
+     "required": [
+      "bausteine"
+     ],
+     "properties": {
+      "bausteine": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "facette",
+         "baustein"
+        ],
+        "properties": {
+         "facette": {
+          "type": "string",
+          "enum": [
+           "auswertung",
+           "planung",
+           "auswahl",
+           "platzierung",
+           "startfolge",
+           "gleichstand"
+          ]
+         },
+         "baustein": {
+          "type": "string",
+          "description": "Kennung mit Version, z. B. kreuzsumme@1"
+         },
+         "parameter": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Parameter des Bausteins (docs/regelwerk-format.md)",
+          "x-seit": "Format 3"
+         }
+        }
+       }
+      },
+      "ablauf": {
+       "type": "string",
+       "x-seit": "Format 3"
+      },
+      "wertung": {
+       "type": "string",
+       "x-seit": "Format 3"
+      },
+      "abgeleitet": {
+       "type": "boolean",
+       "description": "Beim Laden einer älteren Datei ergänzt",
+       "x-seit": "Format 3"
+      }
+     },
+     "x-seit": "Format 3"
+    },
+    "direktWeiter": {
+     "type": "array",
+     "description": "Nur Hoffnungsrunde: Startnummern, die an ihr vorbeigehen",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 1,
+     "x-seit": "Format 4"
+    },
+    "siegerWeiter": {
+     "type": "boolean",
+     "description": "Nur Kleines Finale: Der Sieger tanzt im Großen Finale mit",
+     "x-seit": "2026-12-29"
+    },
+    "bezeichnung": {
+     "type": "string",
+     "description": "Fehlt = nach der Rundenart",
+     "x-seit": "2026-12-24"
+    },
+    "auswertung": {
+     "type": "string",
+     "description": "Baustein, z. B. majoritaet@1",
+     "x-seit": "2026-12-24"
+    },
+    "einzelvortrag": {
+     "type": "boolean",
+     "description": "Ein Starter je Auftritt",
+     "x-seit": "2026-12-24"
+    },
+    "folgeNachNummer": {
+     "type": "boolean",
+     "description": "Startfolge nach Startnummern",
+     "x-seit": "2026-12-26"
+    },
+    "begegnungen": {
+     "type": "boolean",
+     "description": "K.-o.: Gruppen der Auslosung sind Paarungen",
+     "x-seit": "2026-12-30"
+    },
+    "partner": {
+     "type": "array",
+     "description": "Zugeloste Partner je Tanz",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "description": "[Startnummer, Partner, Gruppe, gewertet 0/1]",
+       "items": {
+        "type": "integer"
+       },
+       "minItems": 4,
+       "maxItems": 4
+      }
+     },
+     "x-seit": "2026-12-30"
+    },
+    "gebiete": {
+     "type": "array",
+     "description": "Wertungsgebiete aller Wertungsrichter",
+     "items": {
+      "type": "string"
+     },
+     "x-seit": "2026-12-26"
+    },
+    "solotaenze": {
+     "type": "array",
+     "description": "Solotänze der Endrunde",
+     "items": {
+      "type": "string"
+     },
+     "x-seit": "2026-12-26"
+    },
+    "duell": {
+     "type": "boolean",
+     "description": "Duell-Finale der absoluten Wertung",
+     "x-seit": "Format 6"
+    },
+    "wrGruppen": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/wrGruppe"
+     },
+     "x-seit": "2026-12-24"
+    },
+    "gleichstandGruppe": {
+     "type": "string",
+     "description": "Entscheidet bei Gleichstand",
+     "x-seit": "2026-12-24"
+    },
+    "istzeiten": {
+     "type": "array",
+     "description": "Ein Eintrag je Runde, bei je Tanz aufgeteilter Runde je Tanz",
+     "items": {
+      "$ref": "#/$defs/istzeit"
+     },
+     "x-seit": "2026-12-24"
+    }
+   }
+  },
+  "ausfall": {
+   "type": "object",
+   "required": [
+    "startnummer",
+    "abTanz",
+    "art",
+    "entschuldigt",
+    "begruendung"
+   ],
+   "properties": {
+    "startnummer": {
+     "type": "integer"
+    },
+    "abTanz": {
+     "type": "integer",
+     "description": "Index des ersten betroffenen Tanzes, 0 = ganze Runde",
+     "minimum": 0
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "nichtAngetreten",
+      "aufgabe",
+      "verletzung",
+      "disqualifikation"
+     ]
+    },
+    "entschuldigt": {
+     "type": "boolean"
+    },
+    "begruendung": {
+     "type": "string"
+    },
+    "gruppen": {
+     "type": "array",
+     "description": "Je Tanz die Gruppe, aus der das Paar genommen wurde, -1 = keine",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2026-12-25"
+    },
+    "sperre": {
+     "type": "boolean",
+     "description": "Wegen vorläufiger Sperre, endet mit ihr",
+     "x-seit": "Format 6"
+    }
+   }
+  },
+  "vermerkVerwarnung": {
+   "type": "object",
+   "required": [
+    "startnummer",
+    "art"
+   ],
+   "properties": {
+    "startnummer": {
+     "type": "integer"
+    },
+    "art": {
+     "type": "string",
+     "enum": [
+      "Verwarnung",
+      "Disqualifikation"
+     ]
+    }
+   }
+  },
+  "ajs": {
+   "type": "object",
+   "description": "Absolute Wertung (WDSF AJS) einer Runde",
+   "required": [
+    "regeln",
+    "regelwerk",
+    "toleranz",
+    "gruppen",
+    "tanzarten",
+    "ausgefallen",
+    "wertungen",
+    "abzuege"
+   ],
+   "properties": {
+    "regeln": {
+     "type": "object",
+     "additionalProperties": true,
+     "description": "Kopie von regeln.ajs des Regelwerks beim Ansetzen (docs/regelwerk-format.md)"
+    },
+    "regelwerk": {
+     "type": "string",
+     "description": "Anzeigename der Fassung"
+    },
+    "toleranz": {
+     "type": "integer",
+     "description": "Hundertstel, 0 = nicht gewählt"
+    },
+    "gruppen": {
+     "type": "array",
+     "description": "Je Gruppe die IDs der Wertungsrichter",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "tanzarten": {
+     "type": "array",
+     "description": "Je Tanz; leer = alles Gruppentänze",
+     "items": {
+      "type": "string",
+      "enum": [
+       "solo",
+       "gruppe"
+      ]
+     }
+    },
+    "ausgefallen": {
+     "type": "array",
+     "description": "IDs",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "wertungen": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "description": "[Index des Tanzes, Startnummer, Wertungsrichter, Wert 1 … Wert 5]; Werte in Hundertsteln, -1 = offen",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 4,
+      "maxItems": 8
+     }
+    },
+    "abzuege": {
+     "type": "array",
+     "description": "Abzüge der Chairperson",
+     "items": {
+      "type": "object",
+      "required": [
+       "tanz",
+       "startnummer",
+       "tausendstel",
+       "grund"
+      ],
+      "properties": {
+       "tanz": {
+        "type": "integer",
+        "description": "Index"
+       },
+       "startnummer": {
+        "type": "integer"
+       },
+       "tausendstel": {
+        "type": "integer",
+        "description": "Punkte in Tausendsteln"
+       },
+       "grund": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "kriterien": {
+     "type": "integer",
+     "description": "Nur AJS 24: Kriterien je Gruppentanz",
+     "minimum": 1,
+     "x-seit": "2026-12-29"
+    }
+   }
+  }
+ }
+}

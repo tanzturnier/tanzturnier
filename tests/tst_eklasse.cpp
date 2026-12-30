@@ -276,6 +276,42 @@ private slots:
         }
     }
 
+    // So kommt die Klasse E wirklich: ein Turnier je Tanz, der Tanz als Turnierart.
+    void esvImportEinzeltanz()
+    {
+        EsvVeranstaltungsdaten daten;
+        daten.veranstaltung.id = 1;
+        daten.veranstaltung.von = daten.veranstaltung.bis = QDate(2027, 1, 24);
+        for (const auto &[art, tanz] : {std::pair{"Einzel", "LW"}, std::pair{"Einzel", "TG"}, std::pair{"Einzel", "QU"}, std::pair{"Solo", "CC"}}) {
+            EsvTurnier e;
+            e.id = 145359 + static_cast<int>(daten.veranstaltung.turniere.size());
+            e.von = daten.veranstaltung.von.startOfDay();
+            e.wettbewerbsart = QLatin1String(art);
+            e.turnierform = QStringLiteral("OT");
+            e.startgruppe = QStringLiteral("Hgr");
+            e.startklasseLiga = QStringLiteral("E");
+            e.turnierart = QLatin1String(tanz);
+            daten.veranstaltung.turniere << e;
+        }
+        EsvImportbericht b;
+        const Veranstaltung v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.turniere.size(), std::size_t(4));
+        const std::pair<const char *, const char *> soll[] = {
+            {"Standard", "Langsamer Walzer"}, {"Standard", "Tango"}, {"Standard", "Quickstep"}, {"Latein", "Cha-Cha-Cha"}};
+        for (std::size_t i = 0; i < 4; ++i) {
+            const Turnier &t = v.turniere[i];
+            QCOMPARE(t.startklasse, std::string("E"));
+            QCOMPARE(t.turnierart, std::string(soll[i].first));
+            QCOMPARE(t.taenze, (L{soll[i].second}));
+            QCOMPARE(artImNamen(t), std::string(soll[i].second)); // sonst hießen alle gleich
+            const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+            QVERIFY(w && w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe));
+        }
+        QCOMPARE(v.turniere[3].wettbewerbsart, std::string("SoloStdLat"));
+        QVERIFY2(b.hinweise.filter(QStringLiteral("Tanz")).isEmpty() && b.hinweise.filter(QStringLiteral("Tänze")).isEmpty(),
+                 qPrintable(b.hinweise.join(QLatin1Char('\n'))));
+    }
+
     // Bestand: Eine Datei mit dem Regelstand vor dieser Änderung lädt, behält ihre
     // Tänze und ihren eingebetteten Stand und schreibt beides unverändert zurück.
     void bestandsdateiBleibt_data()
