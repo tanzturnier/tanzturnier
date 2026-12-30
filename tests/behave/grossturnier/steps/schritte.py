@@ -1174,6 +1174,52 @@ def s(context):
     assert "Runde" in gesagt or "Auslosung" in gesagt or "ausgelost" in gesagt, "Paar gemeldet: %s, gesagt: %r" % (m, gesagt)
 
 
+def ablaufwarnung(context):
+    """Der rote Kasten im Ablauf. Das Turnierfenster zieht eine Buchung vom Check-in erst nach 250 ms nach."""
+    ende = time.monotonic() + 5
+    while True:
+        a = hr(context).tu("ablauf", turnier=0)
+        if "Nächster Schritt" in a["warnung"] or time.monotonic() > ende:
+            return a["warnung"]
+        time.sleep(0.05)
+
+
+@then("Check-in und Ablauf nennen die Startnummer und den nächsten Schritt")
+def s(context):
+    nr = "Nr. %d" % neues(context)["startnummer"]
+    assert nr in context.antwort["meldung"] and "nächste Schritt" in context.antwort["meldung"], context.antwort
+    warnung = ablaufwarnung(context)
+    assert nr in warnung and "Nächster Schritt" in warnung, warnung
+
+
+@when("die Turnierleitung es in die ausgeloste Runde aufnimmt")
+def s(context):
+    p = hr(context)
+    ablaufwarnung(context)  # erst mit der Warnung ist der Knopf da
+    context.gruppen = p.stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
+    assert p.tu("nachtrag", turnier=0)["ok"], p.fragen
+
+
+@then("alle anderen Paare tanzen in ihren bisherigen Gruppen")
+def s(context):
+    nr = neues(context)["startnummer"]
+    jetzt = hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
+    assert [[[n for n in g if n != nr] for g in tanz] for tanz in jetzt] == context.gruppen, (context.gruppen, jetzt)
+
+
+@then("es tanzt in jedem Tanz in der letzten Gruppe")
+def s(context):
+    nr = neues(context)["startnummer"]
+    for tanz in hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]:
+        assert [nr in g for g in tanz] == [False] * (len(tanz) - 1) + [True], tanz
+
+
+@then("der Ablauf vermisst kein Paar mehr")
+def s(context):
+    a = hr(context).tu("ablauf", turnier=0)
+    assert "in keiner Gruppe" not in a["warnung"], a["warnung"]
+
+
 @when("die Turnierleitung zum Check-in zurückgeht und die Runde neu anlegt")
 def s(context):
     p = hr(context)

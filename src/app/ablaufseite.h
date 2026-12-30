@@ -300,6 +300,9 @@ public:
     QPushButton *druckeinstellungenKnopf() const { return m_druckeinstellungen; }
     QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne die festen Knöpfe darunter
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
+    // Anwesende, die in der ersten Runde fehlen, zulosen (mit Rückfrage); der Knopf steht am Warnkasten.
+    bool nimmNachtragAuf();
+    QPushButton *nachtragKnopf() const { return m_nachtragKnopf; }
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
     QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
@@ -498,7 +501,7 @@ private:
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);
     QLabel *m_warnung;
-    QPushButton *m_wrEinchecken, *m_wrPruefen;
+    QPushButton *m_wrEinchecken, *m_wrPruefen, *m_nachtragKnopf;
     QAction *m_wrWechselZurueck = nullptr; // Menü „Sonderfall …“
     QAction *m_wrAusfall = nullptr;
     QTimer *m_pulsUhr;

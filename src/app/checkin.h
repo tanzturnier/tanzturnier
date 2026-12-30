@@ -106,6 +106,8 @@ public:
     // Name des Rechners, der das Turnier (ID) gerade bearbeitet; leer = frei.
     void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
     QLabel *meldung() const { return m_meldung; }
+    // Turniere, deren erste Runde ohne das Paar schon angelegt ist; leer = keine.
+    QString rundenHinweis(const Veranstaltung &v) const;
     QComboBox *sonderstartWahl() const { return m_sonderart; }
     // Hinweis über der Knopfzeile (z. B. „keine Meldung im Arbeitsbereich“ nach einem Scan).
     void setzeHinweis(const QString &text);
@@ -148,6 +150,7 @@ private:
     std::function<bool(const QString &)> m_frage;
     std::function<QString(int)> m_bearbeitetVon;
     QString wdsfHinweis() const;
+    void zeigeHinweise();
     Checkinbereich m_bereich;
     int m_starter;
     std::vector<Checkinzeile> m_zeilen;
@@ -244,6 +247,7 @@ public:
     // `wer` nennt dann das Paar bzw. den Wertungsrichter der Buchung.
     bool checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund, QString *wer = nullptr);
     QLabel *bestaetigung() const { return m_bestaetigung; } // „Gespeichert: …“
+    QLabel *rundenhinweis() const { return m_rundenhinweis; } // erste Runde steht schon ohne das Paar
     // Übersicht „Startgeld“ öffnen (auch Knopf „Startgeld …“).
     StartgeldFenster *oeffneStartgeld();
     // Arbeitsplatz: der Hauptrechner hat eine Buchung abgelehnt oder nicht mehr
@@ -295,9 +299,9 @@ private:
     bool m_verbunden = true;
     QLabel *m_verbindung;
     QPointer<WrCheckinDialog> m_wrDialog;
-    QLabel *m_bestaetigung;
+    QLabel *m_bestaetigung, *m_rundenhinweis;
     QHash<QString, QString> m_gestellt; // Kennung -> wer, solange unbeantwortet
-    void bestaetige(const QString &wer);
+    void bestaetige(const QString &wer, const QString &rundenhinweis = {});
     Checkinweg wegFuer(const QString &wer);
     Zahlungsweg m_zahlungsweg;
     Kasse m_kasse;

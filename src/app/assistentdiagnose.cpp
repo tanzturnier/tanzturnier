@@ -70,6 +70,8 @@ constexpr Freigabe kErlaubt[] = {
     {"%1: Wertungen unvollständig", "r"},
     {"%1 Paare sind wegen Kreuzgleichheit nicht möglich.", "z"},
     {"%1 Paare kommen weiter", "z"},
+    {"Nächster Schritt: Die Turnierleitung entscheidet, denn die %1 läuft schon. War der Start ein Versehen, zuerst „Start zurücknehmen“ wählen.", "r"},
+    {"Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen. Aufnehmen geht hier nicht: %1", "s"},
     {"%1 %2 vor dem Abschluss offen", "zs"},
     {"%1, davon %2 Fehler – erst korrigieren.", "sz"},
     {"%1, davon %2 Fehler (nicht mehr korrigierbar).", "sz"},
@@ -185,6 +187,7 @@ constexpr const char *kErlaubtFest[] = {
     "Letzte Runde ist keine Endrunde",
     "Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)",
     "Stichrunde(n) offen",
+    "Nächster Schritt: „In die Runde aufnehmen …“. Aufgenommene tanzen in jedem Tanz in der letzten Gruppe mit, alle anderen behalten ihre Gruppen.",
     "Ergebnisliste nicht erstellt",
     "Ergebnisliste nicht erstellt (TSO D 5.5.5)",
     "Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)",
@@ -205,6 +208,8 @@ struct Ersatz {
     const char *text;
 };
 constexpr Ersatz kErsatz[] = {
+    {"Nr. %1 (%2) ist anwesend, steht aber in keiner Gruppe der %3 und auf keinem Wertungsrichterzettel.", "Ein Starter ist anwesend, steht aber in keiner Gruppe der ersten Runde."},
+    {"Nr. %1 (%2) ist anwesend, fehlt aber in der schon angelegten %3.", "Ein Starter ist anwesend, fehlt aber in der schon angelegten ersten Runde."},
     {"%1 %2 erst in der zweiten Runde ein (Startnummern %3).", "Gesetzte Paare steigen erst in einer späteren Runde ein."},
     {"%1 %2 nicht in der Vorrunde und %3 erst in der Zwischenrunde ein, für die sie gesetzt sind (Startnummern %4; TSO F I 4.2.4/4.4.4).", "Gesetzte Paare steigen erst in einer späteren Runde ein."},
     {"Mit „%1“ kombiniert: gemeinsam getanzt wird dort, die Plätze kommen aus dem Teilergebnis.", kKombi},

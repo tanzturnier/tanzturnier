@@ -303,14 +303,15 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt);
 // Auffälligkeiten beim Start des Turniers, die groß über dem Schritt stehen
-// (Schritte Prüfung und Check-in, dazu vor der ersten Runde die Zahl der Wertungsrichter; sonst leer). Keine Sperre: der Turnierleiter
+// (Schritte Prüfung und Check-in, dazu bis zur ersten Wertung die Zahl der Wertungsrichter und Paare,
+// die in der Runde fehlen; sonst leer). Keine Sperre: der Turnierleiter
 // entscheidet. Fehler = Regelverstoß im Wertungsgericht (z. B. zwei aus einem
 // Verein, TSO D 8.3.3) oder fehlende Wertungsrichter; Warnung = am Turniertag
 // ist noch gar kein Wertungsrichter eingecheckt. Was schon als Blocker
 // (weiterHindernis) in der Statuszeile steht, fehlt hier. Dieselben Texte stehen
 // auch in schrittHinweise; die Oberfläche zeigt sie nur einmal.
 struct Startwarnung {
-    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson };
+    enum class Thema { Wertungsgericht, Anwesenheit, Chairperson, Nachtrag }; // Nachtrag: anwesend, aber nicht in der ersten Runde (kern/nachtrag.h)
     Thema thema = Thema::Wertungsgericht;
     Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Fehler;
     std::string text;

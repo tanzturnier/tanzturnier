@@ -935,6 +935,11 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(findeStarter(hr.v, 5000001) && meldungVon(*hr.turnier(1), 5000001), 5000);
         QTRY_VERIFY_WITH_TIMEOUT(findeStarter(a2.v, 5000001) && meldungVon(*a2.turnier(1), 5000001), 5000);
         QVERIFY(meldungVon(*a1.turnier(1), 5000001)); // eigener Arbeitsstand unverändert
+        // Erst wenn der Starter im Kopf des Hauptrechners zurück ist, gilt er hier nicht mehr als neu.
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+            const auto v = a1.b->mitEmpfangenemKopf(Veranstaltung{});
+            return v && findeStarter(*v, 5000001);
+        }()), 5000);
         QSignalSpy abgelehnt(a1.b, &Netzbetrieb::eingabeAbgelehnt);
         nach(5000002, 201); // hat Starter 1 in Turnier 2
         QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);

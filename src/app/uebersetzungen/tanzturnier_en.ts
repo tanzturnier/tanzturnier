@@ -6815,6 +6815,78 @@ Chairperson’s password:</translation>
         <translation>%1 (and %2 more)</translation>
     </message>
     <message>
+        <source>Die %1 läuft schon.</source>
+        <translation>The %1 is already in progress.</translation>
+    </message>
+    <message>
+        <source>Die nächste Runde ist schon angelegt.</source>
+        <translation>The next round has already been created.</translation>
+    </message>
+    <message>
+        <source>Die %1 hat eine Startfolge, keine Gruppen.</source>
+        <translation>The %1 has a starting order, not heats.</translation>
+    </message>
+    <message>
+        <source>Achtung: Die letzte Gruppe hat damit bis zu %1 Paare, vorgesehen sind höchstens %2.</source>
+        <translation>Attention: the last heat then has up to %1 couples; the maximum planned is %2.</translation>
+    </message>
+    <message>
+        <source>Mit %1 Paaren beginnt das Turnier mit einer anderen Runde.</source>
+        <translation>With %1 couples the competition starts with a different round.</translation>
+    </message>
+    <message>
+        <source>Es fehlt niemand in der Runde.</source>
+        <translation>Nobody is missing from the round.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 nach der Auslosung in die %2 aufgenommen: %3. Die übrigen Gruppen sind unverändert.</source>
+        <translation>No. %1 added to the %2 after the draw: %3. The other heats are unchanged.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 nachträglich in die %2 aufgenommen.</source>
+        <translation>No. %1 added to the %2 afterwards.</translation>
+    </message>
+    <message>
+        <source>%1: Kreuzvorgabe %2 statt %3 nach Aufnahme von Nr. %4.</source>
+        <translation>%1: %2 marks required instead of %3 after adding no. %4.</translation>
+    </message>
+    <message>
+        <source>Gruppe %1 in allen Tänzen</source>
+        <translation>Heat %1 in all dances</translation>
+    </message>
+    <message>
+        <source>%1 Gruppe %2</source>
+        <translation>%1 heat %2</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (%2) ist anwesend, steht aber in keiner Gruppe der %3 und auf keinem Wertungsrichterzettel.</source>
+        <translation>No. %1 (%2) is present but is not in any heat of the %3 and not on any adjudicator sheet.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (%2) ist anwesend, fehlt aber in der schon angelegten %3.</source>
+        <translation>No. %1 (%2) is present but is missing from the %3, which has already been created.</translation>
+    </message>
+    <message>
+        <source>Nächster Schritt: Die Turnierleitung entscheidet, denn die %1 läuft schon. War der Start ein Versehen, zuerst „Start zurücknehmen“ wählen.</source>
+        <translation>Next step: the competition management decides, because the %1 is already in progress. If it was started by mistake, choose “Undo start” first.</translation>
+    </message>
+    <message>
+        <source>Nächster Schritt: „In die Runde aufnehmen …“. Aufgenommene tanzen in jedem Tanz in der letzten Gruppe mit, alle anderen behalten ihre Gruppen.</source>
+        <translation>Next step: “Add to round …”. Those added dance in the last heat in every dance; all the others keep their heats.</translation>
+    </message>
+    <message>
+        <source>Nächster Schritt: mit „‹ Zurück“ bis zum Check-in, dort mit dem Knopf unten rechts die erste Runde neu anlegen. Aufnehmen geht hier nicht: %1</source>
+        <translation>Next step: use “‹ Back” to return to check-in, then create the first round again with the button at the bottom right. Adding is not possible here: %1</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 ist schon ausgelost. Nr. %3 steht in keiner Gruppe und auf keinem Wertungsrichterzettel. Bitte gleich der Turnierleitung sagen; der nächste Schritt steht dort im Ablauf des Turniers.</source>
+        <translation>“%1”: the %2 has already been drawn. No. %3 is not in any heat and not on any adjudicator sheet. Please tell the competition management straight away; the next step is shown there in the competition’s workflow.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 ist schon angelegt, Nr. %3 fehlt darin. Bitte gleich der Turnierleitung sagen; der nächste Schritt steht dort im Ablauf des Turniers.</source>
+        <translation>“%1”: the %2 has already been created and no. %3 is missing from it. Please tell the competition management straight away; the next step is shown there in the competition’s workflow.</translation>
+    </message>
+    <message>
         <source>Vier Tänze sind erst bei mehr als %1 Paaren vorgesehen, hier sind es %2 (WDSF Rules E.8.1.1).</source>
         <translation>Four dances are only provided for with more than %1 couples; here there are %2 (WDSF Rules E.8.1.1).</translation>
     </message>
@@ -11975,6 +12047,38 @@ What does not exist yet is listed with the reason under “Print …”.</transl
         <translation>Preset are the solo dances for %1. The WDSF sets them anew every year: please compare; change them under “Solo dances …”.</translation>
     </message>
     <message>
+        <source>In die Runde aufnehmen …</source>
+        <translation>Add to round …</translation>
+    </message>
+    <message>
+        <source>In jedem Tanz in die letzte Gruppe; alle anderen behalten ihre Gruppen</source>
+        <translation>Into the last heat in every dance; all the others keep their heats</translation>
+    </message>
+    <message>
+        <source>In die Runde aufnehmen</source>
+        <translation>Add to round</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2</source>
+        <translation>No. %1 %2</translation>
+    </message>
+    <message>
+        <source>In die %1 aufnehmen?</source>
+        <translation>Add to the %1?</translation>
+    </message>
+    <message>
+        <source>Getanzt wird in jedem Tanz in der letzten Gruppe. Alle anderen behalten ihre Gruppen.</source>
+        <translation>They dance in the last heat in every dance. All the others keep their heats.</translation>
+    </message>
+    <message>
+        <source>Ausgelost wird danach wie gewohnt.</source>
+        <translation>The draw then follows as usual.</translation>
+    </message>
+    <message>
+        <source>Die Kreuzvorgabe steigt nach der Rundentabelle von %1 auf %2.</source>
+        <translation>According to the round table, the number of marks required rises from %1 to %2.</translation>
+    </message>
+    <message>
         <source>Tanz weglassen …</source>
         <translation>Omit a Dance …</translation>
     </message>
@@ -12097,6 +12201,18 @@ Really change?</translation>
     <message>
         <source>Nr. %1: %2</source>
         <translation>No. %1: %2</translation>
+    </message>
+    <message>
+        <source>Schon gedruckte Startlisten, Auslosungen und Wertungsrichterzettel gelten nicht mehr: bitte neu drucken und austauschen.</source>
+        <translation>Start lists, draws and adjudicator sheets already printed are no longer valid: please print them again and replace them.</translation>
+    </message>
+    <message>
+        <source>War die Runde schon für die Wertungsrichter freigegeben, geben Sie sie bitte neu frei.</source>
+        <translation>If the round had already been released to the adjudicators, please release it again.</translation>
+    </message>
+    <message>
+        <source>Größte Gruppe: %1 Paare.</source>
+        <translation>Largest heat: %1 couples.</translation>
     </message>
     <message>
         <source>Platzziffern: %1</source>
