@@ -350,6 +350,10 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     {
         const int id = v.starter[2].id;
         v.starter[2].gesperrt = true;
+        for (Turnier &t : v.turniere) // oben schon eingecheckt
+            for (Meldung &m : t.meldungen)
+                if (m.starterId == id)
+                    m.anwesenheit = Anwesenheit::Offen;
         bool band = false, offen = false, vorgabe = false;
         c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
             band = !d.sperrhinweis()->isHidden();
