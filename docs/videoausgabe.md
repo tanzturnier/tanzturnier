@@ -70,7 +70,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Bei mehr als fünf gewerteten Tänzen stehen auch die Zwischenstände auf zwei Seiten, jeweils mit Summe.
 - Endrunden der Übrigen heißen „Kleines Finale“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
-- **Wertung:** Endrunde mit Platz je Tanz und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei mehr als fünf Tänzen stehen die Tänze auf zwei Seiten, jeweils mit Namen und Summe. Bei AJS 3.0 stehen Punkte statt Plätzen, die höchste Summe gewinnt; bei AJS 24 Plätze wie im Skatingsystem. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
+- **Wertung:** Endrunde mit Platz je Tanz und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei mehr als fünf Tänzen stehen die Tänze auf zwei Seiten, jeweils mit Namen und Summe. Bei AJS 3.0 stehen Punkte statt Plätzen, die höchste Summe gewinnt; bei AJS 24 Plätze wie im Skatingsystem. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Ergebnis:** Seite 1 zeigt die ganze Endrunde, die übrigen Paare folgen ab Seite 2.
 - **Tanz stehen lassen** (Reiter „Darstellung“): kleine Tafel oben links mit Tanz, Runde und „Tanz 2 von 5“. Sie bleibt über „Ausblenden“ hinweg stehen, folgt jeder gesendeten Einblendung „Tanz“ und klappt weg, solange eine große Tafel steht. Läuft inzwischen eine andere Runde oder ein anderes Turnier auf der Fläche, warnt das Steuerfenster rot. Der Titel über dem Sendebild nennt sie („Auf Sendung: Paar + Tafel Tango“).
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
@@ -181,7 +181,7 @@ Im Mehrplatzbetrieb kann ein zweiter Rechner dieselbe Veranstaltung öffnen und 
 Im Steuerfenster unter „Bildschirm“: „Bewegung: normal / im Takt des Bildschirms“. Vorgabe ist normal; das ist hier der Weg „Prozessor“, der andere der Weg „Grafikkarte“. NDI, OMT und SDI haben ihren eigenen Takt, sie betrifft es nicht. Die Wahl wird gespeichert (`video/zeichnenMit`), gilt nur für das Ausgabefenster und wirkt sofort, auch während einer Einblendung oder mitten in ihrer Bewegung. Das Ausgabefenster bleibt dabei dasselbe, eine Fensteraufnahme in OBS muss also nicht neu gewählt werden.
 
 - **Was sich ändert:** Das Bild selbst zeichnet auf beiden Wegen der Prozessor, Bildpunkt für Bildpunkt gleich. „Grafikkarte“ zeigt es über Metal (Mac), Direct3D 11 (Windows) oder OpenGL (Linux) und richtet sich nach dem Bildwechsel des Bildschirms statt nach einem festen Zeitgeber von 16 ms. Das hilft gegen ungleichmäßige Bewegungen und zerrissene Bilder, besonders bei einer Ausgabe mit 50 Hz. Rechenzeit spart es nicht. Warum so: ADR-24 in `docs/architektur/arc42.md`.
-- **Rückfall:** Startet die Grafikkarte nicht, kann der Treiber nur auf dem Prozessor rechnen oder geht die Verbindung verloren, übernimmt der Prozessor dasselbe Bild und das Steuerfenster nennt den Grund. Auch bei stehendem Bild fällt ein Ausfall nach etwa einer Sekunde auf, ein hängender Treiber nach zwei bis drei Sekunden. Die Auswahl springt auf Prozessor und bleibt dort, bis sie wieder von Hand gestellt wird.
+- **Rückfall:** Startet die Grafikkarte nicht, kann der Treiber nur auf dem Prozessor rechnen oder geht die Verbindung verloren, übernimmt der Prozessor dasselbe Bild und das Steuerfenster nennt den Grund. Auch bei stehendem Bild fällt ein Ausfall nach etwa einer Sekunde auf, ein hängender Treiber nach zwei bis drei Sekunden. Die Auswahl springt auf „normal“ und bleibt dort, bis sie wieder von Hand gestellt wird.
 - **Prüfen am eigenen Rechner:** `tanzturnier --video-messen` öffnet etwa eine halbe Minute lang Ausgabefenster, prüft Umschalten und Rückfall und misst beide Wege in 1920×1080 und 3840×2160.
 
 Messung 2026-12-24, Linux-Cloud mit vier Kernen **ohne Grafikkarte** (OpenGL rechnet dort auf dem Prozessor, llvmpipe), 60 Hz, Folge aus Ergebnis, Wertung, Sieger und Ausblenden:
@@ -291,7 +291,7 @@ Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Autom
 
 ## Fernsteuerung mit dem Stream Deck
 
-1. Im Steuerfenster unter „Fernsteuerung (Stream Deck)“ einschalten. Sie läuft, solange das Steuerfenster offen ist.
+1. Im Steuerfenster im Reiter „Fernsteuerung“ „Einschalten“ ankreuzen. Sie läuft, solange das Steuerfenster offen ist.
 2. „Adressen für die Tasten …“ öffnen und die Adresse der gewünschten Funktion kopieren.
 3. In der Stream-Deck-Software je Taste die Aktion „System: Website“ anlegen, die Adresse einfügen und die GET-Anfrage im Hintergrund ankreuzen. Alternativ geht jede andere Software, die HTTP-GET aufruft.
 

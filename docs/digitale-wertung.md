@@ -1,6 +1,6 @@
-# Digitale Wertung („Digis“) – Machbarkeitsnachweis
+# Digitale Wertung („Digis“)
 
-Stand 2026-12-19. Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
+Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
 Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Sie bringt dafür eine eigene Maske mit.
 Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
@@ -111,7 +111,7 @@ Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt
 
 ## Verhalten des Geräts
 
-Gilt für die Seite im Browser. Die Android-App verhält sich gleich, soweit `digi-app.md` nichts anderes nennt.
+Gilt für die Seite im Browser. Die Apps verhalten sich gleich, soweit `digi-app.md` nichts anderes nennt.
 
 - Jede Eingabe liegt sofort im `localStorage` des Browsers, je Wertungsrichter und Freigabe-ID.
   - Bei verfügbarem Browserspeicher kann dieselbe Freigabe nach dem Neuladen fortgesetzt werden.
@@ -265,7 +265,7 @@ Rechner → App:
 - PINs verlassen den Rechner nie. Die App schickt die eingegebene PIN an alle verbundenen Rechner, der zuständige meldet sich mit einem Schein. Melden sich mehrere, wählt der Wertungsrichter den Saal.
 - Zuständig ist ein Rechner nur, wenn der Wertungsrichter zu einem Turnier mit freigegebenen PINs gehört.
 - Bremse: 10 Fehler je Adresse in 60 s, dann 30 s Pause. Sie zählt getrennt von der Anmeldung.
-- Schein: zufällig, 2 Minuten gültig, an das Digi gebunden, mit der Anmeldung verbraucht. Die App öffnet `https://<rechner>:<p>/digi#s=<Schein>`; die Seite meldet sich mit `{schein, geraet}` an.
+- Schein: zufällig, 2 Minuten gültig, an das Digi gebunden, mit der Anmeldung verbraucht. Die App meldet sich mit `{schein, geraet}` an.
 
 ### Feste Bindung an einen Rechner
 
@@ -310,7 +310,7 @@ Kreuzsummen-Runden (`Eingabeart::Kreuzsumme`) lassen sich nicht freigeben.
 
 ## Sicherheitsannahmen und was für den Echtbetrieb fehlt
 
-Annahmen des Machbarkeitsnachweises:
+Annahmen:
 - Geschlossenes lokales Netz (eigenes WLAN des Turniers). Browser: unverschlüsseltes HTTP, wer mitlauscht, sieht PINs, Sitzungen und Wertungen; der Weg ist abschaltbar. App: alles über TLS.
 - Die Antworten der Suche sind nicht unterschrieben. Wer im Netz einen falschen Turnierrechner ausgibt, bekäme eingegebene PINs zu sehen. Den Zugang zum Netz regelt der Veranstalter; fest gebundene Digis fragen nur ihren Rechner, erkannt am Fingerabdruck.
 - PIN: 6 Ziffern je Wertungsrichter, zufällig je Veranstaltung. Nach 5 Fehlversuchen je Adresse 30 s Sperre.
@@ -320,14 +320,14 @@ Annahmen des Machbarkeitsnachweises:
 
 Für den Echtbetrieb fehlt:
 - TLS für den Browserweg (eigenes Zertifikat bzw. lokale CA). Erst damit gibt es dort Wake Lock, Akkustand und `crypto.randomUUID`. In der App ist TLS gebaut.
-- Helpmarks (WDSF 7.6/7.7), Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
+- Eigene Helpmarks (WDSF 7.6/7.7); ob die Merkpunkte (7.17) dafür genügen, ist eine Frage an die WDSF. Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
 - Signatur oder externe Verankerung des Protokolls (die Hash-Kette erkennt Änderungen, verhindert aber kein vollständiges Neuschreiben beider Begleitdateien).
-- Vorsitzenden-/Chairman-Funktionen (Freigabe, Korrektur, Einsicht) und die Rechte dazu.
+- Eigener Zugang der Chairperson am Gerät (Einsicht, Korrektur). Am Turnierrechner gibt sie abgegebene Wertungen mit Kennwort frei.
 - Mehrere Säle/Server im Browser: je Rechner eine eigene Adresse. In der App gebaut.
 
 ## Abgrenzung Browser ↔ App
 
-- Die App (`mobil/`, `digi-app.md`) zeigt dieselbe Seite und nutzt dieselbe Schnittstelle v1. Die Seite erkennt sie an `TanzturnierDigi/` in der Browserkennung; den Akkustand meldet sie über `setzeAkku(stand, laedt)`.
+- Die App (`mobil/`, `digi-app.md`) hat eine eigene Maske und nutzt dieselbe Schnittstelle v1. Nur ältere Fassungen der App zeigen noch die Webseite; diese erkennt sie an `TanzturnierDigi/` in der Browserkennung.
 - Was die App zusätzlich kann: Turnierrechner selbst finden, mehrere Säle zugleich, TLS mit angeheftetem Zertifikat, feste Bindung und Zuordnung, Bildschirm wach halten, Akkustand, Sperre gegen Verlassen.
 - Die Weboberfläche bleibt als Rückfall für fremde Geräte.
 
@@ -355,8 +355,7 @@ Für den Echtbetrieb fehlt:
 ## Offene Punkte
 
 - Echte Geräte (Android-Chrome, iOS-Safari, ältere Tablets) ungeprüft; geprüft nur mit headless Chrome in Handy- und Tabletgröße über die LAN-Adresse.
-- Die automatische Weiterleitung zum Ergebnis ist offen. Der Ablauf bleibt zur Kontrolle bei der Wertung.
-- „Direkt zum Ergebnis“: automatisch weiter, sobald alle Bögen da sind. Noch nicht gebaut.
+- „Direkt zum Ergebnis“, sobald alle Bögen da sind, ist nicht gebaut. Der Ablauf bleibt zur Kontrolle bei der Wertung.
 
 ## AJS auf dem Gerät
 

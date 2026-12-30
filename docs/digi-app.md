@@ -154,7 +154,7 @@ Privates iPhone: Einstellungen → Bedienungshilfen → Geführter Zugriff einsc
 
 Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit den Programmpaketen (`bauen.md` „CI“). Für iOS:
 
-1. Job „iOS“: Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, geht für kein System etwas hinaus.
+1. Job „iOS“: Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, gehen die übrigen Pakete trotzdem hinaus, nur TestFlight entfällt.
 2. Job „TestFlight“: lädt die IPA zu Apple hoch, sobald die übrigen Pakete auf dem Download-Server liegen.
 3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, gibt den Build sofort intern frei, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
 
@@ -168,7 +168,7 @@ Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit de
 
 Workflow **mobil** nur von Hand (GitHub → Actions): baut beide Apps und legt sie als Artefakt ab, dazu Bildschirmbilder der iOS-App (`digi-ios-bilder`).
 
-Android am eigenen Rechner (JDK 17 oder 21, Android SDK 35): `cd mobil/android && ./gradlew testDebugUnitTest assembleRelease`. iOS auf dem Mac: `mobil/ios/bauen.sh`, Umgebungsvariablen stehen im Kopf der Datei.
+Android am eigenen Rechner (JDK 17 oder 21, Android SDK 37): `cd mobil/android && ./gradlew testDebugUnitTest assembleRelease`. iOS auf dem Mac: `mobil/ios/bauen.sh`, Umgebungsvariablen stehen im Kopf der Datei.
 
 ### Signierung Android
 
@@ -219,17 +219,6 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät, Startseite.
 - `AblaufTests.swift`: Startseite; mit `TEST_RUNNER_BILDER=<Ordner>` legt er Bildschirmbilder von Startseite, Kreuzen und Quittung ab.
 
-### Probelauf am 2026-12-25
-
-Bei beiden iOS-Läufen zeigte die App noch die Webseite. Für die eigene Maske steht der Lauf aus.
-
-Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator (iOS 26.5) und Pixel 10 Pro im Emulator (Android 17):
-
-- iOS: beide Rechner per Bonjour gefunden, PIN dem richtigen Saal zugeordnet, Endrunde gewertet und abgesendet, Rückkehr nach 10 s, feste Zuordnung ohne PIN, Abweisung des zweiten Rechners, Neustart der App mitten in der Runde ohne Verlust (fest zugeordnetes Digi), gleiche Digi-ID nach Neuinstallation, frei nach 60 s ohne Rechner, Bindung gilt nach dessen Rückkehr wieder. Ein Rechner mit falschem Zertifikats-Fingerabdruck wird nicht verbunden.
-- iOS, zweiter Lauf am Abend mit den Gerätevorgaben der WDSF (Commit `a3f1638`, ein Testserver über die Notadresse): Endrunde mit Bestätigung je Tanz, Unterschrift und Prüfsumme; Rechner während der Wertung angehalten, Abgabe danach von selbst nachgesendet; AJS mit Zifferntastatur und Countdown; Gerätetausch mit Rückfrage, der neuere Stand des anderen Geräts gilt.
-- Android: Verbindung über die Notadresse, PIN, Wertung über https, Abgabe, Rückkehr, Korrektur mit neuer PIN-Eingabe, Bildschirm angeheftet.
-- Die Rechner waren dabei über den Bonjour-Dienst des Mac nur auf dem Mac selbst angemeldet. Die eigene Antwort des Programms wurde mit `dig` geprüft; außerdem fand die App im Simulator ein gleichzeitig laufendes Turnierprogramm auf demselben Mac.
-
 ## Offen
 
 - Auf echten Geräten ist die neue Suche und Verbindung nicht geprüft: Bonjour im Hallen-WLAN (manche Access Points filtern Multicast oder trennen die Geräte voneinander), WLAN ohne Internet, Ausschalten des Bildschirms.
@@ -237,5 +226,5 @@ Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator 
 - Nur in Tests, nicht von Hand geprüft: Auswahl, wenn eine PIN zu mehreren Sälen passt, und das Lösen der Bindung.
 - iOS: WLAN-Name mit Apples Berechtigung ungeprüft.
 
-- iOS: mit Xcode auf dem Mac gebaut, eine Wertung von Hand durchgespielt (Rückmeldung vom Anwender, 2026-12-25), beides noch mit der Webseite. Offen: Bau in Xcode und Probelauf mit der eigenen Maske, Übernahme alter Bögen, Sperre auf einem betreuten iPhone, Workflow `mobil`.
+- iOS: mit Xcode auf dem Mac gebaut, eine Wertung von Hand durchgespielt (Rückmeldung vom Anwender, 2026-12-25), beides noch mit der Webseite. Bau und Simulatortests der eigenen Maske laufen in der CI. Offen: Probelauf von Hand mit der eigenen Maske, Übernahme alter Bögen, Sperre auf einem betreuten iPhone.
 - Android: Sperre als Vereinsgerät im Emulator geprüft (Android 9: Home, Übersicht, Zurück und fremde Apps blockiert, falsche und richtige PIN, Beenden, nach einem Neustart wieder gesperrt). Probe auf echten Geräten steht aus.

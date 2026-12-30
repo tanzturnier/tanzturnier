@@ -81,7 +81,7 @@ endif()
 #   update  – Updates prüfen, laden, einspielen (Qt Network, OpenSSL)
 #   assistent – KI-Assistent über MCP: Protokoll, Brücke, Zugang (Qt Network), ADR-37
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
-#   wdsf    – WDSF-API v2, nur lesend (Qt Network)
+#   wdsf    – WDSF-API v2, lesen und Ergebnisse hochladen (Qt Network)
 #   esv     – ESV-Dateien erzeugen (Qt Core); esvnetz: ESV-Schnittstelle 2.0 (Qt Network)
 #   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und

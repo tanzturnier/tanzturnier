@@ -278,7 +278,7 @@ QString hauptStil()
     auto fl = [](Farbrolle r) { return flaechenfarbe(r).name(); };
     auto rd = [](Farbrolle r) { return randfarbe(r).name(); };
     // Schriftgrößen relativ zur Systemschrift (macOS 13 pt, Windows 9 pt Segoe UI),
-    // damit Systemeinstellungen und Plattformgewohnheit greifen (docs/native-optik.md G1).
+    // damit Systemeinstellungen und Plattformgewohnheit greifen (ADR-23).
     const QString klein = schriftmass(Schriftstufe::Klein), titel = schriftmass(Schriftstufe::Titel);
     QString s;
     // Navigationsbäume und die Liste der offenen Fenster bekommen bewusst kein

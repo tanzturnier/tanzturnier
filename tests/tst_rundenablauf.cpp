@@ -310,7 +310,7 @@ private slots:
         QCOMPARE(fassungFuerDatum(Verband::DTV, "2027-01-01"), std::string("2027"));
         QCOMPARE(fassungFuerDatum(Verband::DTV, ""), neuesteFassung(Verband::DTV));
         // WDSF: seit 2026-12-20 liegen wdsf-2025/2026.json bei (Herkunft offen, siehe
-        // docs/uebergabe/wdsf-vorgaben.md); entfallen sie, gilt für 2026 wieder 2027.
+        // docs/offene-punkte.md, „WDSF-Fassungen 2025/2026“); entfallen sie, gilt für 2026 wieder 2027.
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2026-05-01"), std::string("2026"));
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2027-05-01"), std::string("2027"));
         QCOMPARE(fassungFuerDatum(Verband::WDSF, "2031-05-01"), std::string("2027")); // letzte vorhandene

@@ -6,7 +6,7 @@ Auftrag: Sind alle Wettbewerbsarten der WDSF in den Rundenabläufen abgebildet, 
 
 ## Umsetzung am 2026-12-29
 
-Der Bericht unten beschreibt den Stand vor der Umsetzung. Mit Revision 10 der Regeldatei gilt:
+**Das Urteil oben und die Befunde unten beschreiben den Stand vor der Umsetzung.** Mit Revision 10 der Regeldatei gilt:
 
 | Befund | Stand |
 |---|---|

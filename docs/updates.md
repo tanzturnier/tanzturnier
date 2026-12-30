@@ -17,12 +17,12 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 |---|---|---|
 | `mac` | DMG für Apple-Chip | [gebaut] |
 | `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
-| `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
+| `windows-x64`, `windows-arm64` | Installer | [gebaut], x64 in der CI; `windows-arm64` nur von Hand (`erstbau.ps1`) |
 | `linux-deb` | `.deb` für x86-64 (Debian 13, Ubuntu 26.04) | [gebaut] |
 | `linux-rpm` | `.rpm` für x86-64 (Fedora, openSUSE) | [gebaut 2026-12-26] |
 | `linux-appimage` | AppImage für x86-64 | [gebaut 2026-12-26] |
 | `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
-| `ios` | Digi-App | [geplant], Verteilweg offen |
+| `ios` | Digi-App | nicht über diesen Server, sondern über TestFlight (`docs/digi-app.md`) |
 
 Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand. Paket und `<version>.json` nur zusammen löschen, und nur, wenn keine Veranstaltung diese Version mehr benutzt.
 

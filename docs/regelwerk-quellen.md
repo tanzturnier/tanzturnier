@@ -180,12 +180,15 @@ WDSF: `regelwerk/wdsf-2027.json` enthält die belegten Werte aus `docs/wdsf-rege
 - Rundentabellen aus dem WDSF Competition Management 2025 V2a (seit 2026-12-24, Abschnitt N8 im Abgleich).
 
 Diese Punkte stehen in `nichtUmgesetzt` und meldet der Kern „für dieses Regelwerk noch nicht umgesetzt“:
-- Rundentabelle für Open ab 193 und andere Formen ab 281 Paaren;
+- Rundentabelle: 2026 für Open ab 193 und andere Formen ab 281 Paaren, 2027 ab 385 Paaren;
 - automatische Zuteilung von Freilosen nach der Weltrangliste.
 
 Unbelegtes steht in `offen`. Das gilt zum Beispiel für den Startnummernbereich: 10–999 ist nicht belegt, eingetragen ist 1–999.
 
 ## WDSF Competition Rules
+
+Gelesen wurde hier nur die Fassung 2026. Maßgeblich für 2027 ist `wdsf-regeln-abgleich.md`.
+
 - Fassung: Status 1. Januar 2026, Stand der gelesenen Datei
   - Gelesene Datei: https://srbijaples.rs/eng/wp-content/uploads/2026/02/WDSF-Competition-Rules-2026.pdf (Kopie eines Mitgliedsverbands)
   - Offizielle Übersicht: https://www.worlddancesport.org/Rules/Competition (listet "Competition Rules 2026 – gültig ab 1.1.2026" und "Competition Rules 2027 – gültig ab 1.1.2027")

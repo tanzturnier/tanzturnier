@@ -1,6 +1,6 @@
 # Tanzturnier Design System
 
-Status: Version 0.1 – Grundlage aus dem UI/UX-Review
+Gilt für die Desktop-Oberfläche. Maßgeblich sind die Werte in `src/app/gestaltung.h` und `src/app/systemfarben.cpp`.
 
 ## Zweck
 
@@ -36,13 +36,11 @@ Wichtige Informationen sind groß, kontrastreich und stabil. Sekundäre Informat
 
 ## Farbrollen
 
-Die Rollen sind wichtiger als einzelne Hex-Werte. Die Werte unten gelten für den hellen Standardmodus.
+Die Rollen sind wichtiger als einzelne Hex-Werte. Die Werte unten gelten für den hellen Modus, die für dunkel stehen in `src/app/systemfarben.cpp`. Flächen, Rahmen und Text kommen aus der Systempalette.
 
 | Rolle | Wert | Verwendung |
 |---|---|---|
 | `surface` | `#FFFFFF` | Arbeitsfläche, Tabellen |
-| `surface-subtle` | `#F5F7FA` | Nebenflächen, ruhige Bereiche |
-| `border` | `#D6DAE1` | Tabellen- und Komponentengrenzen |
 | `text` | `#1B1F24` | Primärer Text |
 | `text-muted` | `#5F6873` | Zusatzinformationen |
 | `brand` | `#1769AA` | Auswahl, Primäraktion, Fokus |
@@ -140,7 +138,7 @@ Zielgruppe des geführten Ablaufs (Reiter „Check-in“, laufende Runde, „Abs
 
 - Im Ablauf steht der Status als eine Zeile unten zwischen „‹ Zurück“ und der Hauptaktion (`#ablaufstatus`), das Zustandswort nur für Vorlesehilfen.
 - Die Erklärung nennt Zahlen, wenn sie die Entscheidung erleichtern.
-- Der Primärbutton beschreibt die Handlung, nicht nur das Ziel: `Wertung fortsetzen` statt `Weiter`.
+- Der Primärbutton beschreibt die Handlung, nicht nur das Ziel: `Auswertung anzeigen` statt `Weiter`.
 - Bei einem Blocker steht die Reparaturaktion direkt daneben.
 - `Weiter` darf nur verwendet werden, wenn der Schritt wirklich eindeutig ist.
 
@@ -149,7 +147,7 @@ Zielgruppe des geführten Ablaufs (Reiter „Check-in“, laufende Runde, „Abs
 ```text
 WARTET AUF EINGABE
 3 von 5 Wertungszetteln vollständig · 2 Zettel fehlen
-[Fehlende Zettel anzeigen] [Wertung fortsetzen]
+[Auswertung anzeigen]
 ```
 
 ```text
@@ -212,28 +210,3 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Nur offene Punkte zeigen; Erledigtes verschwindet aus der Liste.
 - Checkboxen nicht als Statusanzeige verwenden, wenn sie nicht vom Nutzer aktiv bearbeitet werden.
 - Offene Punkte werden nicht abgehakt. Je Zeile die passende Aktion (z. B. „Ergebnisliste erstellen …“); Abschluss trotz offener Punkte nur über „Trotzdem abschließen …“ mit Pflicht-Begründung, die mit den offenen Punkten als Vermerk in den Turnierbericht geht.
-
-## Prozessmuster für die Hauptabläufe
-
-| Ablauf | Primärer Status | Primäre Aktion |
-|---|---|---|
-| Check-in | „2 von 9 Paaren anwesend“ | „Paar einchecken“ |
-| Auslosung | „Auslosung fehlt“ | „Gruppen auslosen“ |
-| Wertung | „3 von 5 Zetteln vollständig“ | „Wertung fortsetzen“ |
-| Qualifikation | „6 Paare qualifiziert“ | „Endrunde anlegen“ |
-| Ergebnis | „Ergebnis vollständig“ | „Ergebnis prüfen“ |
-| Turnierende | „3 Punkte offen“ | „Offene Punkte bearbeiten“ |
-
-## Erste Umsetzungsreihenfolge
-
-1. Farbrollen und Zustandsbegriffe als zentrale Konstanten definieren.
-2. Die bestehende Ablauf-Kopfzone durch `Nächster Schritt / Blocker` ersetzen.
-3. Turnierende mit getrennten offenen und erledigten Punkten neu strukturieren.
-4. Buttons mit unklarer Beschriftung konkretisieren (`Weiter`, `Drucken`, `Vorschau`).
-5. Tabellenkürzel mit Tooltip/Legende ergänzen.
-
-## Offene Entscheidungen für die nächste Runde
-
-- Soll das Design System ausschließlich im hellen Modus starten?
-- Soll der Live-Turniermodus eine reduzierte Navigation erhalten?
-- Welche Statusinformationen müssen zusätzlich auf Tablet-Ansichten erscheinen?

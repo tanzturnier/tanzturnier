@@ -249,7 +249,7 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 
 ### 7.1 Fassungen: was Daten sind, was Code braucht
 
-- Der Block `regeln.ajs` der Regeldatei trägt eine **eigene Fassung** (`fassung`, heute „3.0“) und eine **Verfahrenskennung** (`verfahren`, heute „ajs-3“). Jede AJS-Runde speichert eine Kopie des Blocks; alte Runden rechnen nach ihrer gespeicherten Fassung weiter.
+- Der Block `regeln.ajs` der Regeldatei trägt eine **eigene Fassung** (`fassung`) und eine **Verfahrenskennung** (`verfahren`). Vorgabe für 2027 ist AJS 24 (`ajs-skating@1`), AJS 3.0 (`ajs-3`) steht unter `ajsWeitere` und bleibt wählbar. Jede AJS-Runde speichert eine Kopie des Blocks; alte Runden rechnen nach ihrer gespeicherten Fassung weiter.
 - **Nur Daten** (neue Fassung ohne Programmänderung): Komponenten (Kürzel, Name, Gewicht in Tausendsteln, Gruppe, Wertstelle im Solotanz), Gruppennamen, Wertebereich und Raster, Toleranzliste und Vorgabe, Geltung (Turnierform × Viertelfinale/Halbfinale/Finale), Startgruppen, Finaltanzfolge (Gruppe/Solo), zulässige WR-Zahlen und gleich große Gruppen, Werte je WR im Gruppen- und Solotanz, Abzug ja/nein (`tanz`/`keiner`).
 - **Neuer Code** (neue Kennung, z. B. `ajs-4`, als weiterer Zweig in `src/kern/ajs.cpp`, Eintrag in `ajsVerfahrenUmgesetzt`): andere Streich- oder Mittelungsregel (z. B. getrimmtes Mittel), andere Nachkommastellen oder Rundung, Gleichstandsbruch statt geteilter Plätze, Abzug je Komponente oder je Runde, andere Behandlung fehlender Werte. Der Lader lässt für diese Felder heute nur die Werte von `ajs-3` zu, damit eine Datei nichts verspricht, was der Kern nicht rechnet.
 - Unbekannte Kennung: Ladefehler „AJS-Verfahren „x“ ist in diesem Programm nicht umgesetzt … Es wird nicht mit einem anderen Verfahren gerechnet.“; in einer gespeicherten Runde: Runde nicht auswertbar mit derselben Meldung.
@@ -281,6 +281,6 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 - Wie „letzter im Tanz“ bei einem unterbrochenen AJS-Solo (HB 1.9) in Punkten auszudrücken ist; ein AJS-Tanzplatz wird nicht separat geführt.
 - Ob die AJS-Tanzfolge und die Rechenregeln als „AJS 3.0“ offiziell versioniert sind. Die Unterlagen nennen nur die Version 3.0 des Chairperson-Handbooks; die Kennung 3.0 der Rechentabellen ist nicht als WDSF-Fassung belegt.
 
-### 7.4 Digitale Wertung (nur Entwurf, nicht gebaut)
+### 7.4 Digitale Wertung (gebaut)
 
-Siehe `docs/digitale-wertung.md`, Abschnitt „AJS (Entwurf)“.
+Siehe `docs/digitale-wertung.md`, Abschnitt „AJS auf dem Gerät“.

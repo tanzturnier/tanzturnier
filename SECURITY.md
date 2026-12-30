@@ -6,6 +6,6 @@ Hilfreich sind die Versionsnummer (zum Beispiel 26.1220.1835), das Betriebssyste
 
 Korrekturen gibt es nur für die neueste Version, ältere werden nicht nachgebessert. Bitte veröffentliche Einzelheiten erst, wenn eine korrigierte Version bereitsteht.
 
-Gemeint sind das Turnierprogramm mit seinem Webserver und dem Mehrplatzbetrieb, die Updates und die Digi-App für Android und iOS. Eine Einschränkung ist bekannt: Bei der digitalen Wertung im Browser laufen PINs und Wertungen unverschlüsselt durchs Netz. Die Digi-App überträgt verschlüsselt. Der Browserweg lässt sich im Reiter „Digis“ ausschalten.
+Gemeint sind das Turnierprogramm mit seinem Webserver und dem Mehrplatzbetrieb, die Updates und die Digi-App für Android und iOS. Eine Einschränkung ist bekannt: Bei der digitalen Wertung im Browser laufen PINs und Wertungen unverschlüsselt durchs Netz. Die Digi-App überträgt verschlüsselt. Der Browserweg lässt sich unter „Digis einrichten …“ ausschalten.
 
 English: Please report vulnerabilities privately through the GitHub link above or by e-mail, in German or English. Only the latest version receives fixes.
