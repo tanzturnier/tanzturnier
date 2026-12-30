@@ -201,6 +201,10 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
 // Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
 QString videoRundenName(const Turnier &t, int runde);
+// Wie viele Gruppen, Battles oder Durchgänge (Jack & Jill, Finale) sich bei der Einteilung wählen lassen, mindestens 1.
+int videoGruppen(const Turnier &t, const Runde &r);
+// Finale mit zugelosten Partnern: Jeder tanzt mit jedem, statt Gruppen gibt es Durchgänge.
+bool videoDurchgaenge(const Runde &r);
 // Zweite Zeile der Tafel oben links: „Endrunde · Tanz 2 von 5“, bei nur einem Tanz die Runde.
 QString videoRundeTanz(const Turnier &t, int runde, int tanz);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.

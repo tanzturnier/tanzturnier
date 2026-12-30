@@ -246,7 +246,7 @@ Videoszene tanzAlsTafel(Videoszene s);
 QString ohneLand(const QString &untertitel, const Videoszene &s);
 // Vollflächiges Hintergrundbild: abschaltbar, außer auf den offiziellen Blättern (hintergrundbildFest).
 bool hintergrundbildFest(Videobild b);
-bool hatHintergrundbild(const Videovorlage &v);
+bool hatHintergrundbild(const Videovorlage &v); // ohne die offiziellen Blätter
 Videovorlage ohneHintergrundbild(Videovorlage v);
 // An seiner Stelle läuft Videogestaltung::videobild, solange es eins gibt (hintergrundvideo.h).
 Videovorlage mitHintergrundvideo(Videovorlage v);

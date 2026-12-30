@@ -10471,6 +10471,14 @@ The entrant is visible again at once with all marks and places and takes part ag
         <source>Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen angleichen, sonst die Wertung von Hand übertragen.</source>
         <translation>The input belongs to “%1”; this entry is now “%2” here. If it is the same entrant, please correct the name first, otherwise transfer the marks by hand.</translation>
     </message>
+    <message>
+        <source>Diesen Durchgang gibt es nicht.</source>
+        <translation>This run does not exist.</translation>
+    </message>
+    <message>
+        <source>Durchgang %1 von %2</source>
+        <translation>Run %1 of %2</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -31824,6 +31832,14 @@ On air the change takes effect with the next graphic.</translation>
     <message>
         <source>Auf diesem Rechner werden Videovorlagen nicht gespeichert: Änderungen gelten nur, solange das Videofenster offen ist, und eine Änderung am Hauptrechner ersetzt sie. Dauerhafte Vorlagen am Hauptrechner anlegen.</source>
         <translation>Video templates are not saved on this computer: changes only apply while the video window is open, and a change at the main computer replaces them. Create permanent templates at the main computer.</translation>
+    </message>
+    <message>
+        <source>Durchgang:</source>
+        <translation>Run:</translation>
+    </message>
+    <message>
+        <source>Durchgang</source>
+        <translation>Run</translation>
     </message>
 </context>
 <context>

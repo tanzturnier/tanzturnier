@@ -3,6 +3,7 @@
 
 #include "grafikordnerdialog.h"
 #include "systemmeldung.h"
+#include "umbruchzeile.h"
 #include "videosaetze.h"
 
 #include <QAction>
@@ -162,7 +163,7 @@ public:
         : QWidget(e)
         , m_e(e)
     {
-        setMinimumSize(640, 360);
+        setMinimumSize(400, 225); // größer passt der Editor nicht auf 1280 Punkte
         setFocusPolicy(Qt::StrongFocus);
         setMouseTracking(true);
         setAccessibleName(VideoEditor::tr("Zeichenfläche"));
@@ -609,11 +610,11 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     leiste->addWidget(m_abspielen);
     leiste->addWidget(m_zeit, 1);
     ml->addLayout(leiste);
-    leiste = new QHBoxLayout;
-    leiste->addWidget(new QLabel(tr("Hintergrund:")));
-    leiste->addWidget(m_hgWahl);
-    leiste->addWidget(m_linien);
-    leiste->addWidget(m_lang);
+    auto *ansicht = new Umbruchzeile;
+    ansicht->addWidget(new QLabel(tr("Hintergrund:")));
+    ansicht->addWidget(m_hgWahl);
+    ansicht->addWidget(m_linien);
+    ansicht->addWidget(m_lang);
     m_beispielzeilen = new QSpinBox;
     m_beispielzeilen->setRange(0, 40);
     m_beispielzeilen->setSpecialValueText(tr("Zeilen wie Demo"));
@@ -621,14 +622,13 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     m_beispielzeilen->setAccessibleName(tr("Zeilen der Beispieldaten"));
     m_beispielzeilen->setToolTip(tr("Beispieldaten mit so vielen Zeilen (Paare, Nummern, Felder): zeigt, ob eine volle oder eine knappe Tafel ins Bild passt"));
     connect(m_beispielzeilen, &QSpinBox::valueChanged, this, [this] { zustandGeaendert(); });
-    leiste->addWidget(m_beispielzeilen);
+    ansicht->addWidget(m_beispielzeilen);
     m_rand = new QCheckBox(tr("Tafel und Uhr"));
     m_rand->setToolTip(tr("Zeigt die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts dazu,\n"
                           "wo das Programm sie neben dieser Einblendung zeigt: So fällt auf, was ihnen im Weg steht."));
     connect(m_rand, &QCheckBox::toggled, this, [this] { zustandGeaendert(); });
-    leiste->addWidget(m_rand);
-    leiste->addStretch(1);
-    ml->addLayout(leiste);
+    ansicht->addWidget(m_rand);
+    ml->addLayout(ansicht);
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
     m_hinweis->setMinimumHeight(fontMetrics().lineSpacing() * 4); // Platz lassen, damit das Bild bei Hinweisen nicht springt
@@ -649,12 +649,12 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     m_reiter->addTab(rollbar(baueBewegungsseite()), tr("Bewegung"));
     m_reiter->addTab(rollbar(baueLayoutseite()), tr("Einblendung"));
     m_reiter->addTab(rollbar(baueStilseite()), tr("Stil"));
-    // So breit, dass nichts abgeschnitten ist: der breiteste Reiter samt Rollbalken.
+    // Anfangs so breit, dass nichts abgeschnitten ist: der breiteste Reiter samt Rollbalken. Als Mindestbreite
+    // passte der Editor nicht auf 1280 Punkte; schmaler rollen die Reiter.
     int breite = 460;
     for (int i = 0; i < m_reiter->count(); ++i)
         if (const auto *s = qobject_cast<QScrollArea *>(m_reiter->widget(i)))
             breite = std::max(breite, s->widget()->minimumSizeHint().width() + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 16);
-    m_reiter->setMinimumWidth(breite);
     teiler->addWidget(m_reiter);
     teiler->setStretchFactor(0, 0);
     teiler->setStretchFactor(1, 1);
@@ -689,6 +689,8 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
         k->setAutoDefault(false);
 
     resize(1500, 940);
+    const int linksBreite = links->minimumSizeHint().width() * 7 / 5; // nicht sizeHint(): alle Knöpfe in einer Zeile
+    teiler->setSizes({linksBreite, std::max(1, width() - linksBreite - breite), breite});
     zustandGeaendert();
 }
 
@@ -818,7 +820,7 @@ void VideoEditor::baueLinks(QWidget *w)
     });
     l->addWidget(eTitel);
     l->addWidget(m_elementliste, 2);
-    auto *ek = new QHBoxLayout;
+    auto *ek = new Umbruchzeile;
     auto *plus = new QToolButton;
     plus->setText(tr("Hinzufügen"));
     plus->setPopupMode(QToolButton::InstantPopup);
@@ -853,8 +855,6 @@ void VideoEditor::baueLinks(QWidget *w)
     ek->addWidget(loeschen);
     ek->addWidget(vor);
     ek->addWidget(hinter);
-    l->addLayout(ek);
-    auto *ek2 = new QHBoxLayout;
     auto *doppelt = knopf(tr("Duplizieren"), tr("Gewähltes Element noch einmal, leicht versetzt (%1)").arg(QKeySequence(Qt::CTRL | Qt::Key_D).toString(QKeySequence::NativeText)));
     auto *kopieren = knopf(tr("Kopieren"), tr("Gewähltes Element merken (%1), um es hier, in einer anderen Einblendung\n"
                                               "oder in einer anderen Vorlage einzufügen").arg(QKeySequence(QKeySequence::Copy).toString(QKeySequence::NativeText)));
@@ -862,10 +862,10 @@ void VideoEditor::baueLinks(QWidget *w)
     connect(doppelt, &QPushButton::clicked, this, [this] { dupliziere(); });
     connect(kopieren, &QPushButton::clicked, this, [this] { kopiere(); });
     connect(m_einfuegen, &QPushButton::clicked, this, [this] { fuegeKopieEin(); });
-    ek2->addWidget(doppelt);
-    ek2->addWidget(kopieren);
-    ek2->addWidget(m_einfuegen);
-    l->addLayout(ek2);
+    ek->addWidget(doppelt);
+    ek->addWidget(kopieren);
+    ek->addWidget(m_einfuegen);
+    l->addLayout(ek);
     m_nurEigene << plus;
     m_nurElement << loeschen << vor << hinter << doppelt << kopieren;
 }
