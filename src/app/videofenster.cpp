@@ -626,7 +626,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         QFont f = titel->font();
         f.setBold(true);
         titel->setFont(f);
-        bild->setMinimumSize(320, 180);
+        bild->setMinimumSize(224, 180); // zwei nebeneinander passen so auch mit großer Schrift auf 1280 Punkte
         bild->setFocusPolicy(Qt::NoFocus);
         auto *kasten = new QFrame;
         kasten->setObjectName(QStringLiteral("videomonitor"));
@@ -911,7 +911,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_bildschirm = new QComboBox;
     m_bildschirm->setObjectName(QStringLiteral("videobildschirm"));
     m_bildschirm->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_bildschirm->setMinimumContentsLength(30);
+    m_bildschirm->setMinimumContentsLength(16); // wächst mit dem Fenster
     fuelleBildschirme();
     // Vorgabe: zuletzt benutzter, sonst der zweite Bildschirm, sonst Fenster.
     {
@@ -2318,6 +2318,7 @@ void VideoSteuerung::setzeAutomatik(bool an)
     m_automatikVor = 0;
     m_automatikGesehen.clear();
     m_automatikErgebnisse.clear();
+    m_automatikBlock = 0;
     leereSendung();
     schalteEcke(false); // dem Tanz an der Tafel folgt niemand mehr
     planeAutomatik();
@@ -2354,7 +2355,7 @@ void VideoSteuerung::planeAutomatik()
     });
     for (const Automatikschritt &s : std::as_const(neu.schritte))
         if (s.wartetAuf >= 0 && !m_automatikGesehen.contains(warteschluessel(s)))
-            m_automatikGesehen.insert(warteschluessel(s), automatikzeit() - (s.wartetAuf == kAutomatikErgebnis ? neu.abschlussVor * 1000LL : 0));
+            m_automatikGesehen.insert(warteschluessel(s), automatikzeit() - (s.wartetAuf == kAutomatikErgebnis ? s.abschlussVor * 1000LL : 0));
     const bool andere = neu.lage != m_automatikplan->lage;
     *m_automatikplan = std::move(neu);
     if (!andere)
@@ -2394,8 +2395,12 @@ void VideoSteuerung::automatikTakt()
         }
         if (m_automatikGezeigt.contains(i) || (!s.merkmal.isEmpty() && m_automatikErgebnisse.contains(s.merkmal)))
             continue;
-        if (!s.merkmal.isEmpty())
+        if (!s.merkmal.isEmpty() && p.laeuft && m_automatikBlock >= kAutomatikTafeln)
+            continue; // erst wieder das laufende Turnier
+        if (!s.merkmal.isEmpty()) {
             m_automatikErgebnisse.insert(s.merkmal);
+            ++m_automatikBlock;
+        }
         m_automatikGezeigt << i;
         zeigeAutomatisch(s);
         return;
@@ -2405,7 +2410,10 @@ void VideoSteuerung::automatikTakt()
         m_automatikWieder = jetzt + 60000; // das Tanzen soll zu sehen sein
         return;
     }
-    if (!wieder.isEmpty() && jetzt >= m_automatikWieder)
+    if (jetzt < m_automatikWieder)
+        return;
+    m_automatikBlock = 0; // danach die nächsten Ergebnisseiten
+    if (!wieder.isEmpty())
         zeigeAutomatisch(p.schritte.at(wieder.at(m_automatikReihe++ % wieder.size())));
 }
 

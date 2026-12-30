@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QScreen>
+#include <QSplitter>
 #include <QVBoxLayout>
 #include <QtTest>
 
@@ -133,6 +134,32 @@ private slots:
                 QVERIFY(!knoepfe[i]->geometry().intersects(knoepfe[j]->geometry()));
         }
         QCOMPARE(knoepfe.last()->geometry().right(), platz.right()); // der Rest steht rechts
+    }
+
+    // In der Spalte eines Teilers bleibt umbrochener Text ganz lesbar, auch bei kleinster Fensterhöhe.
+    void umbruchtext()
+    {
+        QWidget w;
+        auto *teiler = new QSplitter(&w);
+        (new QVBoxLayout(&w))->addWidget(teiler);
+        auto *spalte = new QWidget(teiler);
+        auto *l = new QVBoxLayout(spalte);
+        auto *tabelle = new QWidget;
+        tabelle->setMinimumSize(50, 40);
+        auto *text = new tz::Umbruchtext;
+        text->setText(QStringLiteral("Ein Satz, der in einer schmalen Spalte mehrere Zeilen braucht. ").repeated(4));
+        l->addWidget(tabelle, 1);
+        l->addWidget(text);
+        w.resize(250, 100);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        for (int breite : {250, 400, 250}) {
+            w.resize(breite, 50);
+            QTRY_VERIFY(text->height() >= text->heightForWidth(text->width()));
+            w.resize(breite, w.minimumHeight());
+            QCoreApplication::processEvents();
+            QVERIFY(text->height() >= text->heightForWidth(text->width()));
+        }
     }
 };
 

@@ -395,15 +395,23 @@ std::vector<int> finalbattle(const Turnier &t, int ri)
     return da.size() == 2 ? da : std::vector<int>();
 }
 
-// „A gegen B“; allein in der Begegnung heißt Freilos.
-QString gegenText(const Veranstaltung &v, const Turnier &t, const std::vector<int> &gruppe)
+// „A gegen B“ für die beiden aus finalbattle().
+QString gegenText(const Veranstaltung &v, const Turnier &t, const std::vector<int> &paarung)
 {
     QStringList namen;
-    for (int nr : gruppe) {
+    for (int nr : paarung) {
         const Starter *x = starterMitNummer(v, t, nr);
         namen << (x ? q(anzeigename(*x)) : tr("Startnummer %1").arg(nr));
     }
-    return namen.size() > 1 ? tr("%1 gegen %2").arg(namen.at(0), namen.at(1)) : tr("Freilos: %1").arg(namen.value(0));
+    return tr("%1 gegen %2").arg(namen.at(0), namen.at(1));
+}
+
+// Hat die Setzliste `nr` keinen Gegner gegeben? Fällt er später aus oder ist er gesperrt, ist das kein Freilos.
+bool hatFreilos(const Runde &r, int nr)
+{
+    const auto &gruppen = (r.voll ? *r.voll : r).auslosung.gruppen; // die öffentliche Fassung streicht Gesperrte
+    return !gruppen.empty()
+        && std::find(gruppen.front().begin(), gruppen.front().end(), std::vector<int>{nr}) != gruppen.front().end();
 }
 
 // Ein Vortrag mit absoluter Wertung (WDSF-Formation)? Dann sind die Summen
@@ -1680,7 +1688,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Diese Seite gibt es nicht."));
             const QString tanz = gueltig(taenze, w.tanz) ? anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]) : QString();
             s.titel = verbinde(tanz, rname); // „Battle um Platz 1“
-            s.untertitel = verbinde(gegenText(v, t, battle), videoTurnierName(t));
+            s.untertitel = videoTurnierName(t); // wer gegen wen, sagen die beiden Zeilen
             return s;
         }
         if (a.herkunft == Losherkunft::Keine || a.gruppen.empty())
@@ -1743,8 +1751,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         const QString tanz = gueltig(taenze, w.tanz) ? anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]) : QString();
         s.titel = verbinde(tanz, (r.begegnungen ? tr("Battle %1 von %2") : tr("Gruppe %1 von %2")).arg(w.gruppe + 1).arg(static_cast<int>(gruppen.size())));
         s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
-        if (r.begegnungen)
-            s.untertitel = verbinde(gegenText(v, t, gruppe), s.untertitel);
+        if (r.begegnungen && gruppe.size() == 1 && hatFreilos(r, gruppe.front()))
+            s.untertitel = verbinde(tr("Freilos"), s.untertitel);
         return s;
     }
     case Videobild::Qualifizierte:

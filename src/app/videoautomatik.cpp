@@ -9,6 +9,8 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <functional>
+#include <utility>
 
 namespace tz {
 
@@ -151,8 +153,8 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
     const OeffentlicheFassung fassung(alle);
     const Veranstaltung &v = fassung.v();
     Automatikplan p;
-    int erstes = -1, fertig = -1;
-    QDateTime ende;
+    int erstes = -1;
+    QList<std::pair<QDateTime, int>> fertige;
     bool ohneAblauf = false;
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
@@ -168,25 +170,29 @@ Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool
             ohneAblauf = true;
         // Nur wer „Turnier abschließen“ gewählt hat; eine fertig gewertete Endrunde genügt nicht.
         const QDateTime e = abschlusszeit(t);
-        if (e.isValid() && e <= jetzt
-            && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && (fertig < 0 || e >= ende) && videoErgebnisSteht(t)) {
-            fertig = i;
-            ende = e;
-        }
+        if (e.isValid() && e <= jetzt && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && videoErgebnisSteht(t))
+            fertige.emplaceBack(e, i);
     }
+    p.laeuft = p.turnier >= 0 || ohneAblauf;
+    // Das zuletzt abgeschlossene Turnier. Dahinter ältere Sichtungen: Ihre Seiten kommen in Blöcken und sind
+    // vielleicht noch nicht alle gezeigt.
+    std::sort(fertige.begin(), fertige.end(), std::greater<>());
+    const int fertig = fertige.isEmpty() ? -1 : fertige.first().second;
     QList<Automatikschritt> ergebnis;
-    if (fertig >= 0) {
-        Videowahl w;
-        w.turnier = fertig;
-        w.bild = Videobild::Ergebnis;
+    for (const auto &[ende, i] : std::as_const(fertige)) {
         // Seite 1 ist die ganze Endrunde; eine Sichtung hat keine, dort braucht es alle Seiten (jede Klasse).
-        const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(fertig)]);
-        ergebnis = tafeln(v, w, 12, 99).mid(0, sichtung ? 99 : p.turnier >= 0 ? 1 : kAutomatikTafeln);
-        for (Automatikschritt &x : ergebnis) {
+        const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(i)]);
+        if (i != fertig && !sichtung)
+            continue;
+        Videowahl w;
+        w.turnier = i;
+        w.bild = Videobild::Ergebnis;
+        for (Automatikschritt x : tafeln(v, w, 12, 99).mid(0, sichtung ? 99 : p.turnier >= 0 ? 1 : kAutomatikTafeln)) {
             x.wartetAuf = kAutomatikErgebnis;
             x.merkmal = inhalt(v, x);
+            x.abschlussVor = static_cast<int>(ende.secsTo(jetzt));
+            ergebnis << x;
         }
-        p.abschlussVor = static_cast<int>(ende.secsTo(jetzt));
     }
     if (p.turnier >= 0) {
         laufendes(p, v, v.turniere[static_cast<std::size_t>(p.turnier)]);

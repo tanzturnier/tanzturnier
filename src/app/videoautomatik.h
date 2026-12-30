@@ -18,18 +18,19 @@ struct Automatikschritt {
     int wartetAuf = -1;      // Runde, deren Paare er nennt, oder kAutomatikErgebnis; -1 = darf sofort
     int turnierId = 0;       // zu wahl.turnier
     QString merkmal;         // Ergebnis: kommt mit diesem Inhalt nur einmal, auch wenn sich die Lage ändert
+    int abschlussVor = 0;    // Ergebnis: Sekunden seit „Turnier abschließen“
 };
 
 struct Automatikplan {
     QString lage;     // ändert sich mit allem, was die Einblendungen zeigen; dann von vorn
     int turnier = -1; // Index
-    int abschlussVor = 0; // Sekunden seit „Turnier abschließen“, wenn ein Ergebnis dabei ist
+    bool laeuft = false; // es wird getanzt: höchstens kAutomatikTafeln Ergebnisseiten am Stück
     QList<Automatikschritt> schritte;
     QString hinweis; // warum nichts zu zeigen ist (nur für die Steuerung)
 };
 
 inline constexpr int kAutomatikErgebnis = 1 << 20; // für wartetAuf
-inline constexpr int kAutomatikTafeln = 4;            // längere Einteilungen verdeckten zu lange das Tanzen
+inline constexpr int kAutomatikTafeln = 4;            // mehr am Stück verdeckte zu lange das Tanzen
 inline constexpr int kAutomatikErgebnisMinuten = 30; // so lange nach dem Abschluss
 
 // `gehoertDazu`: Tag- und Flächenfilter des Steuerfensters. Laufen mehrere Turniere, geht das

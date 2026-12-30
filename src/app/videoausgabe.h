@@ -632,6 +632,7 @@ private:
     qint64 m_automatikPlan = 0;     // nächster Blick auf Uhrzeit und Zeitplan
     QHash<qint64, qint64> m_automatikGesehen; // Turnier und Runde oder Ergebnis → seit wann bekannt
     QSet<QString> m_automatikErgebnisse; // schon gezeigte Ergebnisseiten
+    int m_automatikBlock = 0;       // Ergebnisseiten seit der letzten Pause
     QList<int> m_automatikGezeigt;  // Schritte, die einmal kommen und schon zu sehen waren
     int m_automatikReihe = 0;       // Stelle unter den wiederkehrenden
     int m_automatikWarten = 2;      // Minuten

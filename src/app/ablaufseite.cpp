@@ -1641,7 +1641,7 @@ QWidget *AblaufSeite::baueQualifikation()
     l->addWidget(m_quali, 1);
     l->addLayout(form);
     l->addWidget(m_schnittInfo);
-    auto *hoffnung = new QHBoxLayout;
+    auto *hoffnung = new Umbruchzeile; // beim ersten Anzeigen zählen noch alle fünf Knöpfe zur Fensterbreite
     m_hoffnung = knopf(tr("Hoffnungsrunde …"), w);
     m_hoffnungWeg = knopf(tr("Hoffnungsrunde zurücknehmen …"), w);
     hoffnung->addWidget(m_hoffnung);

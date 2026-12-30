@@ -30,6 +30,7 @@
 #include "chairfreigabe.h"
 #include "seiten.h"
 #include "systemmeldung.h"
+#include "umbruchzeile.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -406,9 +407,9 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_auswertung->verticalHeader()->setDefaultSectionSize(24);
     m_auswertung->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_auswertung->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_auswertung->setMinimumHeight(48); // wird es eng, gibt die Tabelle nach und nicht der Text darunter
     rl->addWidget(m_auswertung, 1);
-    m_entscheidung = new QLabel(rechts);
-    m_entscheidung->setWordWrap(true);
+    m_entscheidung = new Umbruchtext(rechts);
     m_entscheidung->setTextFormat(Qt::RichText);
     rl->addWidget(m_entscheidung);
     auto *weiter = new QHBoxLayout;
@@ -437,8 +438,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     auto *los = new QGroupBox(tr("Auslosung der Runde (gespeichert)"), m_kreuzAnsicht);
     auto *lo = new QVBoxLayout(los);
     auto *lz = new QHBoxLayout;
-    m_losInfo = new QLabel(los);
-    m_losInfo->setWordWrap(true);
+    m_losInfo = new Umbruchtext(los);
     lz->addWidget(m_losInfo, 1);
     lz->addWidget(new QLabel(tr("Gruppen:"), los));
     m_gruppenzahl = new QSpinBox(los);
@@ -501,6 +501,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_gruppen->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_gruppen->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     m_gruppen->verticalHeader()->setDefaultSectionSize(22);
+    m_gruppen->setMinimumHeight(48);
     m_gruppen->setMaximumHeight(150);
     lo->setContentsMargins(abstand::kKlein, abstand::kEng, abstand::kKlein, abstand::kKlein);
     lo->setSpacing(abstand::kEng);

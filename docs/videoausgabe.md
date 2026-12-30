@@ -275,7 +275,7 @@ Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Autom
 | nächste Runde angelegt | nach der Wartezeit einmal die Qualifizierten |
 | Folgerunde wird gewertet | nach der Wartezeit einmal die Einteilung, ohne Auslosung die Qualifizierten; dazu etwa jede Minute Turnier und Runde |
 | Qualifikation, Endrundenergebnis, Turnierende | nichts, bis die nächste Runde angelegt oder das Turnier abgeschlossen ist |
-| abgeschlossen, seit höchstens 30 Minuten | nach der Wartezeit einmal das Ergebnis, höchstens vier Seiten, danach Seite 1 im Wechsel mit „Als Nächstes“. Läuft schon das nächste Turnier, kommt nur Seite 1 und nur einmal |
+| abgeschlossen, seit höchstens 30 Minuten | nach der Wartezeit einmal das Ergebnis, höchstens vier Seiten, danach Seite 1 im Wechsel mit „Als Nächstes“. Läuft schon das nächste Turnier, kommt nur Seite 1 und nur einmal. Von einer Sichtung kommen immer alle Seiten |
 | kein Turnier läuft | „Als Nächstes“, wenn der Zeitplan veröffentlicht ist |
 
 - **Wartezeit:** „Entscheidungen nach“ 0 bis 15 Minuten, ab Werk 2, gezählt ab dem Augenblick, in dem die nächste Runde angelegt oder das Turnier abgeschlossen ist. Wird die Runde zurückgenommen, beginnt die Zeit neu. Der Moderator soll es vorher im Saal ansagen können.
@@ -286,6 +286,7 @@ Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Autom
 - Steht der Ablauf auf einer früheren Runde, weil dort etwas berichtigt wird, bleibt das Bild leer.
 - Sind in der Runde schon Wertungen erfasst, entfällt die Einteilung: Beim nächsten Tanz können die Gruppen andere sein.
 - **Erst nach der Siegerehrung abschließen.** Wer vorher „Turnier abschließen“ wählt, gibt das Ergebnis nach der Wartezeit für den Livestream frei.
+- **Große Sichtung:** Läuft schon das nächste Turnier, zeigt die Automatik höchstens vier Ergebnisseiten am Stück. Dann ist das laufende Turnier dran, danach kommen die nächsten vier. Bei 130 Startern dauert das rund acht Minuten. Wird inzwischen ein weiteres Turnier abgeschlossen, kommt dessen Ergebnis zuerst und danach der Rest der Sichtung.
 - Einteilungen mit mehr als vier Tafeln lässt sie weg, sonst wäre zu lange kein Tanzen zu sehen.
 - Welcher Tanz gerade läuft, weiß das Programm nicht. Bei mehreren Tänzen steht deshalb nur die Runde da. Einzelne Paare, Offizielle und die Siegerehrung zeigt die Automatik nicht.
 
