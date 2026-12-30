@@ -360,9 +360,13 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
     const int j = spalte(effektiveWertungsrichter(*t, r), wertungsrichterId);
     if (j < 0)
         return;
-    if (!r.beendet.empty()) { // nach dem Rundenende ist es eine Korrektur: sie steht mit Grund im Turnierbericht
-        const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
-        const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+    // Jede Öffnung steht mit Grund im Turnierbericht; die geänderten Werte erst nach dem Rundenende (vermerkeKorrektur).
+    const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
+    const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+    if (r.beendet.empty()) {
+        vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4",
+                                                   rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
+    } else {
         vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 nach dem Rundenende zur Korrektur geöffnet (%3). Begründung: %4",
                                                    rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
         unterlagenVeraltet(*t);

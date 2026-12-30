@@ -209,8 +209,9 @@ def s(context):
 @then("bleiben die Gruppen, wie sie für alle Tänze ausgelost sind")
 def s(context):
     vorher = context.auslosung["gruppen"]
-    assert len(vorher) == 4 and all(g == vorher[0] for g in vorher)  # über 96 Paare: eine Auslosung für alle Tänze
-    assert hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"] == vorher
+    assert len(vorher) == 5 and all(g == vorher[0] for g in vorher), len(vorher)  # über 96 Paare: eine Auslosung für alle Tänze
+    jetzt = hr(context).stand()["turniere"][0]["runden"][0]["auslosung"]["gruppen"]
+    assert jetzt == vorher[:4], len(jetzt)  # nur der gestrichene Tanz fehlt
 
 
 @when("die erste Runde ohne Entscheidung der Chairperson angelegt wird")

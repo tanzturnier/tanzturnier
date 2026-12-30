@@ -1812,3 +1812,4 @@ QT_TRANSLATE_NOOP("Kern", "Mindestens die Hälfte (%1) und höchstens %2 in der 
 QT_TRANSLATE_NOOP("Kern", "Mindestens die Hälfte (%1) und höchstens %2 in der nächsten Runde gehen hier nicht zusammen%3. Möglich sind %4 (weniger als die Hälfte) oder %5 (mehr als die Höchstzahl). Die Chairperson entscheidet mit Begründung."),
 QT_TRANSLATE_NOOP("Kern", "Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS."),
 QT_TRANSLATE_NOOP("Kern", "Diese Liste nennt gesperrte Paare (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen."),
+QT_TRANSLATE_NOOP("Kern", "%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4"),
