@@ -25,6 +25,7 @@ class QToolButton;
 namespace tz {
 
 class Hauptfenster;
+struct GesicherteEingabe;
 
 class NetzAnbindung final : public QObject {
     Q_OBJECT
@@ -73,6 +74,7 @@ public:
     // „Übernehmen …“ holt die Sperre des Bereichs und geht über den normalen
     // Auftragsweg, „Verwerfen …“ legt die Datei mit Vermerk beiseite.
     void prueflisteDialog();
+    void uebernehmeCheckins(const GesicherteEingabe &e);
     QDialog *offenePruefliste() const { return m_pruefDlg; }
     // Anzahl offener Einträge (für den Netzwerkstatus).
     int prueflisteAnzahl();

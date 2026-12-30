@@ -411,6 +411,15 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::checkinsFehlen, this,
+            [this](int anzahl) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist dort "
+                         "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Die Buchungen liegen hier unter „Nicht "
+                         "übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::laufenderStand, this,
             [this](const Turnier &t, const QList<Starter> &neu) { m_fenster->uebernehmeLaufenden(t, neu); });
     connect(m_betrieb, &Netzbetrieb::laufendErledigt, this,

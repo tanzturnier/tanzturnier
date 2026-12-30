@@ -1038,6 +1038,7 @@ struct EsvStand {
 struct Netzstand {
     std::uint64_t amtszeit = 0; // der letzten Bereitstellung
     std::map<int, std::map<std::string, std::string>> staende; // Turnier -> Rechnerkennung -> Prüfsumme des letzten Stands, von dort geschickt mit „/Auftragsnummer“
+    std::map<std::string, std::string> checkins; // Rechnerkennung -> „Amtszeit/Auftragsnummer“ der letzten von dort gebuchten Check-in-Buchung
     bool operator==(const Netzstand &) const = default;
 };
 

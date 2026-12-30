@@ -1970,7 +1970,14 @@ QJsonObject nachJson(const Veranstaltung &v)
                 r[q(kennung)] = q(summe);
             staende[QString::number(turnier)] = r;
         }
-        o["netz"] = QJsonObject{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
+        QJsonObject netz{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
+        if (!v.netz.checkins.empty()) {
+            QJsonObject checkins;
+            for (const auto &[kennung, auftrag] : v.netz.checkins)
+                checkins[q(kennung)] = q(auftrag);
+            netz["checkins"] = checkins;
+        }
+        o["netz"] = netz;
     }
     if (!v.alteZaehlung && mitNichtAngetretenen(v)) // additiv 2026-12-30: nicht Angetretene zählen hier schon nicht mehr mit
         o["zaehlung"] = 1;
@@ -2121,6 +2128,9 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             for (auto r = rechner.begin(); r != rechner.end(); ++r)
                 v.netz.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
         }
+        const auto checkins = n["checkins"].toObject(); // fehlt: keine, oder älterer Programmstand
+        for (auto c = checkins.begin(); c != checkins.end(); ++c)
+            v.netz.checkins[c.key().toStdString()] = s(c.value());
     }
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();

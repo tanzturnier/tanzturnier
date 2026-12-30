@@ -1,6 +1,7 @@
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
+#include "kern/startbuchpunkte.h"
 #include "kern/stammdaten.h"
 #include "netz/knoten.h"
 #include "netzbetrieb.h"
@@ -12,6 +13,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -247,6 +249,127 @@ std::optional<Turnier> gesichertesTurnier(const QJsonObject &stand, QString *feh
     return x.turniere.front();
 }
 
+QString anwesenheitText(Anwesenheit a)
+{
+    switch (a) {
+    case Anwesenheit::Offen: return tr("offen");
+    case Anwesenheit::Anwesend: return tr("anwesend");
+    case Anwesenheit::FehltEntschuldigt: return tr("fehlt entschuldigt");
+    case Anwesenheit::FehltUnentschuldigt: return tr("fehlt unentschuldigt");
+    }
+    return {};
+}
+
+QString anwesenheitText(WrAnwesenheit a)
+{
+    switch (a) {
+    case WrAnwesenheit::Offen: return tr("offen");
+    case WrAnwesenheit::Anwesend: return tr("anwesend");
+    case WrAnwesenheit::Abgemeldet: return tr("abgemeldet");
+    }
+    return {};
+}
+
+QString turnierTitel(const Turnier &t) { return QString::fromStdString(t.titel.empty() ? std::to_string(t.id) : t.titel); }
+
+// Nach einer älteren Sicherung kann hier ein anderes Paar dieselbe ID bekommen haben.
+bool andererStarter(const Starter &hier, const Starter &gesichert)
+{
+    const auto selbe = [](const Person &a, const Person &b) { return !(a.vorname + a.nachname).empty() && a.vorname == b.vorname && a.nachname == b.nachname; };
+    return anzeigename(hier) != anzeigename(gesichert) && !selbe(hier.partner, gesichert.partner) && !selbe(hier.partnerin, gesichert.partnerin)
+           && (gesichert.teamname.empty() || gesichert.teamname != hier.teamname);
+}
+
+struct Checkinabgleich {
+    QList<Pruefunterschied> zeilen;
+    Checkinnachtrag nachtrag;
+};
+
+// Gegen den aktuellen Stand, ohne ihn zu kopieren: Die Prüfliste zeigt das bei jeder Änderung neu an.
+Checkinabgleich gleicheCheckinsAb(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    Checkinabgleich r;
+    const QList<Starter> gesichert = starterAus(e.starter);
+    const auto gehtNicht = [&](const QString &was, const QString &soll, const QString &grund) {
+        r.zeilen.append({was, {}, soll, grund});
+        r.nachtrag.hindernisse << tr("%1: %2").arg(was, grund);
+    };
+    const auto dazu = [&](Checkinbuchung b) {
+        b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+        r.nachtrag.buchungen.append(b);
+    };
+    for (const QJsonValue &w : e.stand.value(QStringLiteral("buchungen")).toArray()) {
+        Checkinbuchung b;
+        if (!checkinbuchungAusJson(w.toObject(), b)) {
+            gehtNicht(tr("Check-in"), {}, tr("nicht lesbar"));
+            continue;
+        }
+        if (b.wertungsrichterId > 0) {
+            const Wertungsrichter *wr = findeWertungsrichter(v, b.wertungsrichterId);
+            const QString was = tr("Wertungsrichter %1").arg(wr ? QString::fromStdString(wr->kennung) : QString::number(b.wertungsrichterId));
+            const WrAnwesenheit ist = wrAnwesenheit(v, b.wertungsrichterId, b.tag);
+            if (!wr) {
+                gehtNicht(was, anwesenheitText(b.wrNeu), tr("gibt es hier nicht"));
+            } else if (ist != b.wrNeu) {
+                r.zeilen.append({was, anwesenheitText(ist), anwesenheitText(b.wrNeu), {}});
+                b.wrVorher = ist;
+                dazu(b);
+            }
+            continue;
+        }
+        const Starter *s = findeStarter(v, b.starterId);
+        const auto g = std::find_if(gesichert.begin(), gesichert.end(), [&](const Starter &x) { return x.id == b.starterId; });
+        const QString name = g != gesichert.end() ? QString::fromStdString(anzeigename(*g))
+                             : s                  ? QString::fromStdString(anzeigename(*s))
+                                                  : QStringLiteral("#%1").arg(b.starterId);
+        if (!s) {
+            gehtNicht(name, tr("vorhanden"), tr("gibt es hier nicht"));
+            continue;
+        }
+        if (g != gesichert.end() && andererStarter(*s, *g)) {
+            gehtNicht(name, tr("vorhanden"), tr("dieser Eintrag ist hier „%1“").arg(QString::fromStdString(anzeigename(*s))));
+            continue;
+        }
+        // Je Turnier eine Buchung: Scheitert eine, gehen die anderen trotzdem.
+        Checkinbuchung einzeln = b;
+        std::erase_if(einzeln.startbuch, [&](const Startbuchstand &x) { return startbuchUnveraendert(*s, x, x); });
+        einzeln.startbuchVorher.clear();
+        for (const Startbuchstand &x : einzeln.startbuch) {
+            Startbuchstand ist;
+            for (const Startbuchstand &y : s->startbuch)
+                if (y.turnierart == x.turnierart && y.startgruppe == x.startgruppe)
+                    ist = y;
+            r.zeilen.append({tr("%1 · Startbuch %2").arg(name, QString::fromStdString(x.turnierart)),
+                             ist.startklasse.empty() ? QString() : tr("%1 Punkte, %2 Platzierungen").arg(ist.punkte).arg(ist.platzierungen),
+                             x.startklasse.empty() ? QString() : tr("%1 Punkte, %2 Platzierungen").arg(x.punkte).arg(x.platzierungen), {}});
+            einzeln.startbuchVorher.push_back(ist);
+        }
+        for (const Checkinbuchung::Eintrag &x : b.eintraege) {
+            const Turnier *t = findeTurnier(v, x.turnierId);
+            const QString was = tr("%1 · %2").arg(name, t ? turnierTitel(*t) : tr("Turnier %1").arg(x.turnierId));
+            const QString soll = x.nachmeldung ? tr("nachgemeldet") : anwesenheitText(x.neu);
+            if (!t) {
+                gehtNicht(was, soll, tr("das Turnier gibt es hier nicht"));
+                continue;
+            }
+            const Meldung *m = meldungVon(*t, b.starterId);
+            const bool gemeldet = m && m->status != Meldestatus::Abgemeldet;
+            const bool erfuellt = gemeldet && (x.nachmeldung || m->anwesenheit == x.neu);
+            if (erfuellt && einzeln.startbuch.empty())
+                continue;
+            if (!erfuellt)
+                r.zeilen.append({was, gemeldet ? anwesenheitText(m->anwesenheit) : QString(), soll, {}});
+            einzeln.eintraege = {x};
+            if (gemeldet)
+                einzeln.eintraege.front().vorher = m->anwesenheit;
+            dazu(einzeln);
+            einzeln.startbuch.clear(); // nur einmal
+            einzeln.startbuchVorher.clear();
+        }
+    }
+    return r;
+}
+
 } // namespace
 
 QString nichtUebertragenOrdner(const QString &datenOrdner)
@@ -294,7 +417,7 @@ GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
     if (e.bereich.isEmpty())
         e.fehler = tr("Bereich fehlt in der Datei.");
     else if (e.bereich != kSperreVeranstaltung && e.bereich != kSperreFlaechen && e.bereich != kSperreTurniere
-             && !netz::turnierAusBereich(e.bereich))
+             && e.bereich != kPruefCheckin && !netz::turnierAusBereich(e.bereich))
         e.fehler = tr("Unbekannter Bereich „%1“.").arg(e.bereich);
     else if (e.stand.isEmpty())
         e.fehler = tr("Die Datei enthält keinen gesicherten Stand.");
@@ -328,9 +451,7 @@ QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e)
         // Nach einer älteren Sicherung kann hier ein anderes Paar dieselbe ID bekommen haben: Es erbte sonst fremde Wertungen.
         for (const Starter &s : starterAus(e.starter)) {
             const Starter *hier = findeStarter(v, s.id);
-            const auto selbe = [](const Person &a, const Person &b) { return !(a.vorname + a.nachname).empty() && a.vorname == b.vorname && a.nachname == b.nachname; };
-            if (!hier || !meldungVon(*t, s.id) || anzeigename(*hier) == anzeigename(s) || selbe(hier->partner, s.partner) || selbe(hier->partnerin, s.partnerin)
-                || (!s.teamname.empty() && s.teamname == hier->teamname))
+            if (!hier || !meldungVon(*t, s.id) || !andererStarter(*hier, s))
                 continue;
             return tr("Die Eingabe gehört zu „%1“; dieser Eintrag ist hier inzwischen „%2“. Ist es derselbe Starter, bitte zuerst den Namen "
                       "angleichen, sonst die Wertung von Hand übertragen.")
@@ -338,6 +459,11 @@ QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e)
         }
     }
     return {};
+}
+
+Checkinnachtrag offeneCheckins(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    return e.lesbar() && e.bereich == kPruefCheckin ? gleicheCheckinsAb(v, e).nachtrag : Checkinnachtrag();
 }
 
 QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const GesicherteEingabe &e)
@@ -354,6 +480,8 @@ QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const Gesiche
         vergleicheObjekte(turnierNachJson(*t), e.stand, aus, false);
         return aus;
     }
+    if (e.bereich == kPruefCheckin)
+        return gleicheCheckinsAb(v, e).zeilen;
     const QJsonObject jetzt = kopfteil(v, e.bereich);
     if (e.bereich == kSperreTurniere) {
         // Reihenfolge als Namen; neue Turniere der Sicherung einzeln.
@@ -418,6 +546,8 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
                 x = *t;
         return true;
     }
+    if (e.bereich == kPruefCheckin) // einzeln buchen, siehe offeneCheckins
+        return fehlschlag(tr("Check-ins werden einzeln gebucht."));
     QJsonObject teil = e.stand;
     if (e.bereich == kSperreTurniere) {
         // Keine Löschungen aus einer Sicherung: „bekannt“ ist genau die
