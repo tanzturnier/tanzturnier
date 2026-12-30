@@ -281,7 +281,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feed upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -374,7 +374,7 @@ if(BUILD_TESTING)
     # Ergebnisdaten: Zähler vor den Dateien, Kopie, belegter Ordner, Dialog.
     add_executable(tst_feedausgabe tst_feedausgabe.cpp feedausgabe.h feedausgabe.cpp feeddialog.h feeddialog.cpp)
     target_include_directories(tst_feedausgabe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_feedausgabe PRIVATE kern daten feed sprache systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_feedausgabe PRIVATE kern daten feedversand feedempfaenger upload sprache systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_feedausgabe COMMAND tst_feedausgabe)
     set_tests_properties(tst_feedausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
@@ -556,6 +556,7 @@ if(Qt6LinguistTools_FOUND)
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/feed/feedsender.h" "${PROJECT_SOURCE_DIR}/src/feed/feedsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/assistent/zugang.h" "${PROJECT_SOURCE_DIR}/src/assistent/zugang.cpp"
         "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.h" "${PROJECT_SOURCE_DIR}/src/diagnose/berichtsender.cpp"

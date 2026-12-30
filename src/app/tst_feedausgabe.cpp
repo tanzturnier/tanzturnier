@@ -1,7 +1,9 @@
 // Ergebnisdaten schreiben (src/app/feedausgabe.*, feeddialog.*): Zähler über einen
-// Neustart, Zähler nicht speicherbar, Kopie, belegter Ordner, Trennung der Zugänge.
+// Neustart, Zähler nicht speicherbar, Kopie, belegter Ordner, Trennung der Zugänge, Versand.
 #include "feeddialog.h"
+#include "feed/feedempfaenger.h"
 #include "fenstergroesse.h"
+#include "upload/zugangsdaten.h"
 
 #include <QCheckBox>
 #include <QDir>
@@ -9,9 +11,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QPushButton>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -55,6 +59,7 @@ private slots:
         QCoreApplication::setOrganizationName(QStringLiteral("tst-feedausgabe-%1").arg(QCoreApplication::applicationPid()));
         QCoreApplication::setApplicationName(QStringLiteral("tst"));
     }
+    void init() { setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>()); } // nie der Schlüsselbund des Rechners
     void cleanup() { QSettings().clear(); }
 
     void versionUeberNeustart()
@@ -161,6 +166,100 @@ private slots:
         QVERIFY(f.untaetig());
     }
 
+    // Nur senden, ohne Ordner: gleiche Fassungen wie in den Dateien, der Schlüssel steht nicht in den Einstellungen.
+    void versand()
+    {
+        QTemporaryDir d;
+        FeedEmpfaenger e("geheim-1");
+        QVERIFY(e.starte(0));
+        Veranstaltung v = veranstaltung();
+        FeedAusgabe a(v, FeedZugang::Oeffentlich), b(v, FeedZugang::Regie);
+        for (FeedAusgabe *f : {&a, &b}) {
+            f->setzeZaehlerOrdner(d.filePath(QStringLiteral("z")));
+            f->setzeRuhe(10);
+        }
+        {
+            FeedDialog dlg(v, QString(), a, b);
+            dlg.setzeEmpfaenger(FeedZugang::Oeffentlich, false, e.adresse(), QStringLiteral("geheim-1"), false);
+            dlg.show();
+            dlg.pruefKnopf(FeedZugang::Oeffentlich)->click();
+            QTRY_VERIFY(dlg.meldung()->isVisible() && dlg.pruefKnopf(FeedZugang::Oeffentlich)->isEnabled());
+            QCOMPARE(e.eingaenge.size(), 1u);
+            e.eingaenge.clear();
+            dlg.setzeEmpfaenger(FeedZugang::Oeffentlich, true, e.adresse(), QStringLiteral("geheim-1"), false);
+            dlg.accept();
+            QVERIFY(!dlg.isVisible());
+        }
+        QTRY_COMPARE(a.sender().stand(), FeedSender::Stand::Aktuell);
+        QCOMPARE(e.eingaenge.size(), 1u);
+        QCOMPARE(e.eingaenge[0].kennung, QStringLiteral("t7"));
+        QCOMPARE(e.eingaenge[0].version, 1);
+        for (const QString &k : QSettings().allKeys())
+            QVERIFY2(!QSettings().value(k).toString().contains(QStringLiteral("geheim")), qPrintable(k));
+        v.starter[0].partner.nachname = "Neu";
+        a.aenderung();
+        QTRY_COMPARE(e.eingaenge.size(), 2u);
+        QCOMPARE(e.eingaenge[1].version, 2);
+        // Dazu ein Ordner: derselbe Inhalt, keine neue Fassung.
+        FeedEinstellung x = ladeFeedEinstellung(v, FeedZugang::Oeffentlich);
+        x.an = true;
+        x.ordner = d.filePath(QStringLiteral("ziel"));
+        speichereFeedEinstellung(v, FeedZugang::Oeffentlich, x, QString());
+        QVERIFY(a.ausloesen());
+        QTRY_VERIFY(a.untaetig());
+        QFile f(x.ordner + QStringLiteral("/t7.entries.json"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), e.eingaenge[1].inhalt);
+        // Beim Schließen geht die letzte Änderung noch hinaus, danach nichts mehr.
+        v.starter[0].partner.nachname = "Zuletzt";
+        a.setzeRuhe(60000);
+        a.aenderung();
+        a.schliesseAb();
+        QCOMPARE(e.eingaenge.size(), 3u);
+        QCOMPARE(e.eingaenge[2].version, 3);
+        QCOMPARE(a.sender().stand(), FeedSender::Stand::Aus);
+        // Wieder geöffnet: der volle Satz.
+        a.setzeRuhe(10);
+        a.neueVeranstaltung(false);
+        QTRY_COMPARE(e.eingaenge.size(), 4u);
+        QCOMPARE(e.eingaenge[3].version, 3);
+        x.senden = false;
+        speichereFeedEinstellung(v, FeedZugang::Oeffentlich, x, QString());
+        a.aenderung();
+        QTRY_COMPARE(a.sender().stand(), FeedSender::Stand::Aus);
+        QVERIFY(!b.ausloesen());
+    }
+
+    void versandImDialog()
+    {
+        const Veranstaltung v = veranstaltung();
+        QTemporaryDir d;
+        FeedAusgabe a(v, FeedZugang::Oeffentlich), b(v, FeedZugang::Regie);
+        a.setzeZaehlerOrdner(d.path());
+        b.setzeZaehlerOrdner(d.path());
+        const auto versuche = [&](bool o, const QString &x, bool r, const QString &y, const QString &schluessel) {
+            FeedDialog dlg(v, QString(), a, b);
+            dlg.setzeEmpfaenger(FeedZugang::Oeffentlich, o, x, schluessel, false);
+            dlg.setzeEmpfaenger(FeedZugang::Regie, r, y, schluessel, false);
+            dlg.show();
+            dlg.accept();
+            return !dlg.isVisible();
+        };
+        const QString eins = QStringLiteral("https://localhost:1/a"), zwei = QStringLiteral("https://localhost:1/b"), k = QStringLiteral("k");
+        QVERIFY(!versuche(true, QString(), false, QString(), k));
+        QVERIFY(!versuche(true, QStringLiteral("http://grafik.example.org"), false, QString(), k));
+        QVERIFY(!versuche(true, eins, false, QString(), QString())); // ohne Schlüssel
+        QVERIFY(!versuche(true, eins, true, eins, k));
+        QVERIFY(!versuche(true, eins, false, eins, k)); // dort liegen vielleicht noch Vorabdaten
+        QVERIFY(!ladeFeedEinstellung(v, FeedZugang::Oeffentlich).senden);
+        QVERIFY(versuche(true, eins, true, zwei, k));
+        QVERIFY(ladeFeedEinstellung(v, FeedZugang::Regie).senden);
+        QVERIFY(versuche(true, eins, true, zwei, QString())); // der gespeicherte gilt weiter
+        QVERIFY(!versuche(true, eins + u'x', false, QString(), QString())); // aber nicht für eine andere Adresse
+        QVERIFY(versuche(false, QStringLiteral("https://ich:geheim@example.org"), false, QString(), QString()));
+        QVERIFY(ladeFeedEinstellung(v, FeedZugang::Oeffentlich).adresse.isEmpty());
+    }
+
     // Erscheint die Fehlermeldung, bleibt die Warnung zur Regie ganz lesbar.
     void dialogWaechstMitDerMeldung()
     {
@@ -172,8 +271,14 @@ private slots:
         d.setzeEingaben(FeedZugang::Regie, true, QDir::tempPath() + QStringLiteral("/daten/regie"));
         d.accept();
         QTRY_VERIFY(d.meldung()->isVisible());
-        for (const QLabel *l : d.findChildren<QLabel *>())
-            QTRY_VERIFY2(l->height() >= l->heightForWidth(l->width()), qPrintable(l->text()));
+        auto *reiter = d.findChild<QTabWidget *>();
+        QCOMPARE(reiter->currentIndex(), 1); // zeigt das Feld, um das es geht
+        for (int i = 0; i < reiter->count(); ++i) {
+            reiter->setCurrentIndex(i);
+            for (const QLabel *l : d.findChildren<QLabel *>())
+                if (l->isVisible())
+                    QTRY_VERIFY2(l->height() >= l->heightForWidth(l->width()), qPrintable(l->text()));
+        }
     }
 
     void dialogTrenntDieZugaenge()

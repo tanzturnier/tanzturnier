@@ -1,6 +1,6 @@
 # Live-Ergebnisdaten für Grafik und Medien
 
-Stand: 2026-12-29. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern), Stufe 1 (Dokumente als Dateien) und Stufe 2 (absolute Wertung, Formationen) sind umgesetzt. Der Versand per HTTPS fehlt noch.
+Stand: 2026-12-30. Stufe 0 (TV-Export repariert, Freigaberegeln im Kern), Stufe 1 (Dokumente als Dateien), Stufe 2 (absolute Wertung, Formationen) und Stufe 3 (Versand per HTTPS) sind umgesetzt.
 
 Fernsehgrafik, Livestream und Medien sollen Startlisten, Rundenergebnisse und Endergebnisse maschinenlesbar bekommen und dabei erkennen, ob ein Stand vorläufig ist, ob er freigegeben ist und ob er einen früheren ersetzt. Vorbild ist der Olympic Data Feed (ODF) des IOC. Das Programm schreibt dieselben Dokumente in einem eigenen JSON-Format und, wenn gewünscht, als XML-Nachrichten im Aufbau des ODF. Erster Abnehmer soll die Grafik eines Livestreams sein.
 
@@ -14,7 +14,7 @@ Beides hilft beim Entwurf, passt aber nicht unverändert. Kreuzrunden, Skating m
 
 ## Eigenes Format
 
-Das Programm schreibt ein eigenes, kleines JSON-Format mit englischen Feldnamen und legt es als Dateien ab. Die Übertragung per HTTPS kommt danach. Die XML-Nachrichten sind eine Umsetzung daraus.
+Das Programm schreibt ein eigenes, kleines JSON-Format mit englischen Feldnamen und legt es als Dateien ab oder schickt es an einen Empfänger. Die XML-Nachrichten sind eine Umsetzung daraus.
 
 JSON, weil das Programm es für ESV, WDSF und Online-Tool ohnehin schreibt. Englisch, weil die Empfänger bei internationalen Turnieren sitzen.
 
@@ -32,7 +32,7 @@ An einer echten Sendergrafik ist nichts davon erprobt, auch nicht, ob sie leere 
 
 ## Bedienung
 
-„Datei → Ergebnisdaten für Grafik und Medien …“ öffnet den Dialog. Er hat je einen Schalter und einen Ordner für die öffentlichen Daten und für die Regie, beides ab Werk aus. Die Einstellung gilt für die Veranstaltung auf diesem Rechner. Der Dialog lehnt es ab, wenn einer der beiden Ordner im anderen liegt oder wenn im Ordner die Daten einer anderen Veranstaltung oder fremde Dateien gleichen Namens stehen. Er sucht auch in den Ordnern darüber und darunter nach Daten des anderen Zugangs, gleich welcher Veranstaltung, damit alte Vorabdaten nicht unter einem freigegebenen Ordner liegen bleiben. Dokumente ohne `index.json` gelten dabei als Daten des anderen Zugangs, weil ihr Zugang nicht mehr zu erkennen ist. Beim Schreiben wird das noch einmal geprüft. Zwei verschiedene Freigabenamen für denselben Ordner erkennt das Programm nicht.
+„Datei → Ergebnisdaten für Grafik und Medien …“ öffnet den Dialog. Er hat zwei Reiter, einen für die öffentlichen Daten und einen für die Regie. Auf jedem stehen ein Ordner und ein Empfänger im Netz (Abschnitt „Versand“) mit eigenem Schalter, alles ab Werk aus. „Verbindung prüfen“ schickt ein Lebenszeichen an die eingetragene Adresse. Die Einstellung gilt für die Veranstaltung auf diesem Rechner. Der Dialog lehnt es ab, wenn einer der beiden Ordner im anderen liegt oder wenn im Ordner die Daten einer anderen Veranstaltung oder fremde Dateien gleichen Namens stehen. Er sucht auch in den Ordnern darüber und darunter nach Daten des anderen Zugangs, gleich welcher Veranstaltung, damit alte Vorabdaten nicht unter einem freigegebenen Ordner liegen bleiben. Dokumente ohne `index.json` gelten dabei als Daten des anderen Zugangs, weil ihr Zugang nicht mehr zu erkennen ist. Beim Schreiben wird das noch einmal geprüft. Zwei verschiedene Freigabenamen für denselben Ordner erkennt das Programm nicht.
 
 Geschrieben wird wie beim TV-Export etwa zwei Sekunden nach der letzten Änderung, in einem Arbeits-Thread, bei einem Fehler alle 30 Sekunden erneut. Eine geöffnete Kopie der Veranstaltungsdatei schreibt nicht, solange das Original noch da ist. Ausschalten hält das Schreiben an, die vorhandenen Dateien bleiben liegen, ebenso im alten Ordner, wenn ein anderer gewählt wird. Nach „Speichern unter“ schreibt die neue Datei nicht mehr, sie ist eine eigene Veranstaltung und braucht einen eigenen Ordner; das Programm weist darauf hin. Wer die Vorabdaten der Regie nicht mehr braucht, muss den Ordner selbst löschen.
 
@@ -169,11 +169,44 @@ Vor dem Schreiben bildet das Programm eine Prüfsumme über den freigegebenen In
 
 Der Zähler liegt auf dem schreibenden Rechner im Datenordner des Programms und wird gespeichert, bevor die Dateien entstehen. Nach einem Absturz kann so eine Nummer fehlen, aber nie zweimal mit verschiedenem Inhalt vorkommen. Übernimmt im Mehrplatzbetrieb ein anderer Rechner, kennt er ihn nicht. Dafür gibt es `stream`: eine zufällige Kennung, die mit dem Zähler entsteht. Sieht der Empfänger eine neue, verwirft er seinen Bestand dieser Veranstaltung und übernimmt den vollständigen Satz, den das Programm nach jedem Start zuerst schreibt. Dasselbe geschieht, wenn der Zähler verloren oder beschädigt ist. Es soll nur der Hauptrechner schreiben. Einen verspätet zurückkehrenden alten Hauptrechner erkennt der Empfänger daran nicht, das bleibt Aufgabe der Rollenvergabe in `src/netz`.
 
-## Übertragung
+## Dateien
 
 Das Programm schreibt Dateien in einen Ordner, je Dokument eine, zum Beispiel `t7.r1.round.json`. Jede wird atomar ersetzt. In einem neuen Ordner steht zuerst eine `index.json` ohne Dokumente, damit der Zugang auch nach einem Abbruch zu erkennen ist. Nach den Dokumenten folgt `index.json` mit Kennung, Version, Status und Prüfsumme aller Dokumente; wer nur diese Datei beobachtet, bekommt alles mit. Eine Grafik im selben Netz braucht nicht mehr. Liest jemand genau zwischen zwei Schreibvorgängen, passt die Prüfsumme nicht zur Datei; dann kommt gleich eine neue `index.json`.
 
-Der Versand per HTTPS ist noch nicht gebaut. Geplant: Das Programm schickt jedes geänderte Dokument mit `POST` an eine eingestellte Adresse, den Schlüssel im Kopf `Authorization`. Wiederholung mit wachsendem Abstand, keine Weiterleitungen, Schlüssel nur im Geheimspeicher: Das alles kann `OnlineSender` bereits und lässt sich übernehmen. Wartet ein Dokument noch, wenn eine neuere Fassung entsteht, geht nur die neuere hinaus. Alle 30 Sekunden meldet ein Lebenszeichen, dass die Verbindung steht. Der Turnierablauf wartet in keinem Fall auf den Empfänger.
+## Versand
+
+Seit 2026-12-30 schickt das Programm die Dokumente auf Wunsch auch an einen Empfänger, mit oder ohne Ordner. Der Empfänger betreibt den Server und nennt Adresse und Schlüssel, das Programm schickt von sich aus. Abzurufen gibt es am Turnierrechner nichts. So überträgt auch der ODF seine Nachrichten (Foundation Principles 8.2).
+
+Je Zugang gibt es eine Adresse. Das Format gilt für beide:
+
+| | JSON | XML-Nachrichten |
+|---|---|---|
+| Aufruf | `POST`, ein Dokument je Aufruf | ebenso |
+| `Content-Type` | `application/json; charset=utf-8` | `application/xml; charset=UTF-8` |
+| Schlüssel | `Authorization: Bearer <Schlüssel>` | `X-API-KEY: <Schlüssel>` |
+| Verpackung | keine | `Content-Encoding: gzip` |
+| Lebenszeichen | `"type": "alive"` | `DT_KA` |
+| Umfang | alle Dokumente | Runden und Gesamtstand in Standard und Latein |
+
+Der Inhalt ist derselbe wie in den Dateien, mit derselben Version. `index.json` geht nicht hinaus. Welcher Zugang sendet, steht im Lebenszeichen unter `access`, abweichende Dokumente der Regie tragen wie immer `embargo`. In den XML-Nachrichten fehlt beides, dort unterscheidet nur die Adresse.
+
+Die Antwort des Empfängers entscheidet, wie es weitergeht:
+
+| Antwort | Folge |
+|---|---|
+| 2xx | angenommen, das nächste Dokument folgt |
+| 400, 409, 413, 422 | dieses Dokument ist abgewiesen und kommt erst mit einer neuen Fassung wieder, die übrigen gehen weiter |
+| alles andere, auch 401, 404 und Weiterleitungen, oder zehn Sekunden keine Antwort | dasselbe noch einmal nach 5, 5, 15 und dann alle 30 Sekunden |
+
+Es ist immer nur ein Dokument unterwegs. Wartet eines noch, wenn eine neuere Fassung entsteht, geht nur die neuere hinaus. Nach dem Öffnen der Veranstaltung und nach „OK“ im Dialog kommt der volle Satz; was der Empfänger schon hat, erkennt er an `stream`, `code` und `version`. Ein Dokument kann doppelt ankommen, wenn nur die Antwort verloren ging. Geht 30 Sekunden nichts hinaus, folgt ein Lebenszeichen. Ein Empfänger, der es nicht kennt, darf es mit 400 abweisen.
+
+Verlangt wird `https`, Weiterleitungen befolgt das Programm nicht. `http` geht nur auf demselben Rechner. Der Schlüssel liegt im Schlüsselspeicher des Betriebssystems, abgelegt unter Adresse, Veranstaltung und Zugang, nie in den Einstellungen oder der Veranstaltungsdatei. Beide Zugänge an dieselbe Adresse lehnt der Dialog ab.
+
+Gesendet wird nur vom Hauptrechner und nicht aus einer Kopie. Beim Schließen wartet das Programm je Zugang höchstens fünf Sekunden auf offene Dokumente. Bei einer Störung wartet es nur den laufenden Versuch ab und holt den Rest nach, wenn die Veranstaltung wieder geöffnet wird. Der Turnierablauf wartet nie auf den Empfänger, und ein stockender Ordner hält den Versand nicht auf.
+
+Vom olympischen Weg fehlen die Nachrichten zu Beginn und Ende eines Wettkampftags (`DT_LOCAL_ON`, `DT_LOCAL_OFF`) und ein Dienst zum Nachfordern. Wer etwas verpasst hat, bekommt mit „OK“ im Dialog den vollen Satz.
+
+Ausprobieren lässt es sich ohne Empfänger: `feed_testserver` aus dem Bauordner nimmt unter `http://localhost:8096/ergebnisse` mit dem Schlüssel `test` alles an und schreibt je Eingang eine Zeile; mit einem Ordner als drittem Wert legt er die Inhalte dort ab. Mit einem echten Empfänger ist noch nichts erprobt.
 
 ## Datenschutz
 
@@ -189,9 +222,9 @@ Bis dahin gilt: Die Oberfläche nennt weder „ODF“ noch das IOC, und Texte, T
 
 ## Reihenfolge der Umsetzung
 
-Stufe 0 bis 2 sind erledigt. Der Code liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `src/app/feedausgabe.*` stößt beides an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch, dazu Formationen mit zwei Finals und die absolute Wertung, und prüft jedes Dokument gegen das Schema. `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
+Stufe 0 bis 3 sind erledigt. Der Code liegt in `src/feed`: `feed.*` liest als reine Funktion das Modell, `feedstand.*` führt die Versionen und schreibt die Dateien, `feedsender.*` verschickt sie, `src/app/feedausgabe.*` stößt alles an. `tst_feed` spielt ein Turnier mit Korrektur, Disqualifikation, geteiltem Platz, Stichrunde und Wiederöffnen durch, dazu Formationen mit zwei Finals und die absolute Wertung, und prüft jedes Dokument gegen das Schema. `tst_feedsender` prüft den Versand gegen den Nachbau eines Empfängers (`feedempfaenger.*`). `tst_feedausgabe` prüft Neustart, verlorenen Zähler, Kopie und die Trennung der Ordner im Dialog. `tests/behave/zertifizierung/ablauf/ergebnisdaten.feature` fährt ein Turnier im echten Hauptfenster und liest die Ordner wie eine Grafik.
 
-Der HTTPS-Versand mit einem Testempfänger nach dem Muster von `online_testserver` folgt als Stufe 3. `src/feed/odf.*` setzt die Dokumente in XML um. Eine Anpassung an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
+`src/feed/odf.*` setzt die Dokumente in XML um. Eine Anpassung an das Format des WDSF-Medienteams (Anforderung 44 in `anforderungen-wdsf.md`) käme zuletzt und nur auf Bestellung.
 
 ## Zu entscheiden
 

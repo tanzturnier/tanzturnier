@@ -788,6 +788,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
         connect(f, &FeedAusgabe::meldung, this,
                 [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+        f->sender().setzeErlaubnis([this] { return !m_nurAnsicht; });
         connect(this, &Hauptfenster::standGeaendert, f, [this, f] {
             if (m_nurAnsicht)
                 return;
@@ -1541,6 +1542,10 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     m_server.setzeVeranstaltung(m_veranstaltung);
     ladeAnzeigebilderNeu();
     m_online->setzeZugang(ladeOnlineZugang(m_veranstaltung));
+    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
+        f->setzeDatei(m_pfad);
+        f->neueVeranstaltung(m_nurAnsicht);
+    }
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Grundlage der Ereigniserkennung
         sicherung->neuerStand();
     // R4: Digi-Zustand der Veranstaltung laden (Neustart/Wechsel) und nach
@@ -3485,7 +3490,8 @@ bool Hauptfenster::speichernUnter()
     bool warFeed = false;
     for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
         f->schliesseAb();
-        warFeed |= ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie).an;
+        const FeedEinstellung e = ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie);
+        warFeed |= e.an || e.senden;
     }
     m_pfad = pfad;
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
@@ -3503,7 +3509,7 @@ bool Hauptfenster::speichernUnter()
         hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
                        "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.");
     if (warFeed)
-        hinweise << tr("Diese Kopie schreibt keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort mit einem eigenen Ordner einschalten.");
+        hinweise << tr("Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.");
     if (ok && !hinweise.isEmpty())
         statusBar()->showMessage(hinweise.join(u' '), 15000);
     return ok;

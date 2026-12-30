@@ -42,6 +42,16 @@ void attribut(QXmlStreamWriter &x, const char *name, const QString &wert)
         x.writeAttribute(QLatin1String(name), wert);
 }
 
+// Gemeinsamer Schluss jedes Nachrichtenkopfs.
+void schreibeHerkunft(QXmlStreamWriter &x, const OdfKopf &k)
+{
+    x.writeAttribute(QStringLiteral("FeedFlag"), k.test ? QStringLiteral("T") : QStringLiteral("P"));
+    x.writeAttribute(QStringLiteral("Date"), k.erstellt.toString(QStringLiteral("yyyy-MM-dd")));
+    x.writeAttribute(QStringLiteral("Time"), k.erstellt.toString(QStringLiteral("HHmmsszzz")));
+    x.writeAttribute(QStringLiteral("LogicalDate"), k.erstellt.addSecs(-3 * 3600).toString(QStringLiteral("yyyy-MM-dd"))); // der Tag endet um 3 Uhr
+    x.writeAttribute(QStringLiteral("Source"), QLatin1String(kQuelle));
+}
+
 void angabe(QXmlStreamWriter &x, const char *element, const char *code, const QString &pos, const QString &wert)
 {
     x.writeStartElement(QLatin1String(element));
@@ -256,11 +266,7 @@ QByteArray odfNachricht(const FeedDokument &d, const QString &code, const OdfKop
     x.writeAttribute(QStringLiteral("DocumentType"), d.art == QLatin1String("ranking") ? QStringLiteral("DT_RANKING") : QStringLiteral("DT_RESULT"));
     x.writeAttribute(QStringLiteral("Version"), QString::number(k.version));
     attribut(x, "ResultStatus", status(d));
-    x.writeAttribute(QStringLiteral("FeedFlag"), k.test ? QStringLiteral("T") : QStringLiteral("P"));
-    x.writeAttribute(QStringLiteral("Date"), k.erstellt.toString(QStringLiteral("yyyy-MM-dd")));
-    x.writeAttribute(QStringLiteral("Time"), k.erstellt.toString(QStringLiteral("HHmmsszzz")));
-    x.writeAttribute(QStringLiteral("LogicalDate"), k.erstellt.addSecs(-3 * 3600).toString(QStringLiteral("yyyy-MM-dd"))); // der Tag endet um 3 Uhr
-    x.writeAttribute(QStringLiteral("Source"), QLatin1String(kQuelle));
+    schreibeHerkunft(x, k);
     // Der Gesamtstand nennt nur, wer einen Platz oder Ausfall hat.
     QJsonArray zeilen;
     for (const auto &w : d.inhalt["results"].toArray())
@@ -277,6 +283,23 @@ QByteArray odfNachricht(const FeedDokument &d, const QString &code, const OdfKop
         if (k.berichtigt)
             x.writeTextElement(QStringLiteral("Note"), QStringLiteral("Changed after an official version had been sent."));
     }
+    x.writeEndElement();
+    x.writeEndDocument();
+    return aus;
+}
+
+QByteArray odfLebenszeichen(const OdfKopf &k)
+{
+    QByteArray aus;
+    QXmlStreamWriter x(&aus);
+    x.writeStartDocument();
+    x.writeStartElement(QStringLiteral("OdfBody"));
+    x.writeAttribute(QStringLiteral("CompetitionCode"), competitionCode(k.veranstaltung));
+    x.writeAttribute(QStringLiteral("DocumentCode"), QStringLiteral("GEN").leftJustified(34, u'-'));
+    x.writeAttribute(QStringLiteral("DocumentType"), QStringLiteral("DT_KA"));
+    // Steigt im Lauf des logischen Tages, auch über einen Neustart: Sekunden seit 3 Uhr.
+    x.writeAttribute(QStringLiteral("Version"), QString::number(1 + k.erstellt.addSecs(-3 * 3600).time().msecsSinceStartOfDay() / 1000));
+    schreibeHerkunft(x, k);
     x.writeEndElement();
     x.writeEndDocument();
     return aus;
