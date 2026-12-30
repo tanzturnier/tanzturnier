@@ -1827,7 +1827,14 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     pruefe(klick(tf, QStringLiteral("Erfassung")) && !seite->isVisible() && tf->ablauf()->zettel()->isVisible(),
            QStringLiteral("Von den Digis zur Erfassung umschalten"));
     tf->ablauf()->zettelLeiste()->waehle(0);
+    // DTV: Ein unterschriebener Bogen öffnet sich nur für einen neuen Papierzettel, mit Begründung.
+    chairKennwortErsatz() = [](const QString &) { return QString(); };
+    const int vorher = stand.wertungen[0][0][0];
     tf->ablauf()->zettel()->trageEin(0, 0, 0);
+    pruefe(stand.wertungen[0][0][0] == vorher && !stand.digitalAbgegeben.empty(), QStringLiteral("Unterschriebener Bogen: ohne Begründung keine Änderung"));
+    chairKennwortErsatz() = [](const QString &) { return QStringLiteral("Selbsttest"); };
+    tf->ablauf()->zettel()->trageEin(0, 0, 0);
+    chairKennwortErsatz() = {};
     pruefe(!d.entsperreBogen(t.id, 0, 1, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest")) && stand.wertungen[0][1][0] == 1,
            QStringLiteral("Digis überschreiben keine manuelle Korrektur"));
     tf->ablauf()->zettel()->trageEin(0, 0, 1);
