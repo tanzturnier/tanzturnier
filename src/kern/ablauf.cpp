@@ -15,6 +15,7 @@
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
+#include "kern/partnerlosung.h"
 #include "kern/fundstellen.h"
 #include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
@@ -1714,6 +1715,19 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Die Runde hat keine Tänze."));
         if (effektiveWertungsrichter(t, *r).empty())
             return blockiert(satz("Die Runde hat keine Wertungsrichter."));
+        // Zugeloste Partner: ohne passende Losung geht es nicht in die Wertung. Ist auf einer der Seiten schon
+        // gewertet, lässt sich nicht mehr neu losen; dann hält es nicht auf.
+        if (const Regelwerk &regeln = regelnDesTurniers(v, t); mitPartnerlosung(t, regeln)) {
+            const int ti = static_cast<int>(std::find_if(v.turniere.begin(), v.turniere.end(), [&t](const Turnier &x) { return x.id == t.id; }) - v.turniere.begin());
+            const int pi = partnerturnier(v, ti, regeln);
+            const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<size_t>(ri)]) > 0; };
+            if (!gewertet(t) && (pi < 0 || !gewertet(v.turniere[static_cast<size_t>(pi)]))) {
+                if (r->partner.empty())
+                    return wartet(satz("Die Partner sind noch nicht gelost."));
+                if (!partnerlosungPasst(v, ti, ri, regeln))
+                    return blockiert(satz("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen."));
+            }
+        }
         if (istKreuzrunde(*r)) {
             if (r->zuQualifizieren <= 0)
                 return wartet(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
@@ -2846,11 +2860,21 @@ std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std:
             const auto it = std::find(alt.begin(), alt.end(), x);
             stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
         }
-        const bool kommtDazu = std::find(stelle.begin(), stelle.end(), -1) != stelle.end();
-        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size() && !(kommtDazu && r.auslosung.jeTanz)) {
+        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size()) {
             Auslosung gruppen;
-            for (int s : stelle)
+            for (std::size_t i = 0; i < stelle.size(); ++i) {
+                const int s = stelle[i];
                 gruppen.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
+                if (s >= 0 || !r.auslosung.jeTanz)
+                    continue;
+                // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
+                std::vector<int> nummern;
+                for (const auto &g : gruppen.back())
+                    nummern.insert(nummern.end(), g.begin(), g.end());
+                std::sort(nummern.begin(), nummern.end());
+                const auto saat = static_cast<std::uint64_t>(r.auslosung.startwert) * 31 + i + 1;
+                gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
+            }
             r.auslosung.gruppen = std::move(gruppen);
             for (Rundenausfall &a : r.ausfaelle)
                 if (a.gruppen.size() == alt.size()) {

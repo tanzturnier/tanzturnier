@@ -941,12 +941,12 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
         if (istPlatzierungsrunde(r))
             continue; // Schnitt und Stichrunde nur nach Auswahlrunden
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
         if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
         if (an.basis.stichrundePflicht
             && std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))

@@ -166,6 +166,23 @@ protected:
     }
 };
 
+// Ruft `tun`, wenn sich die Breite des beobachteten Elements ändert.
+class Breitenwache final : public QObject {
+public:
+    Breitenwache(std::function<void()> tun, QObject *eltern) : QObject(eltern), m_tun(std::move(tun)) {}
+
+protected:
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() == QEvent::Resize && static_cast<QResizeEvent *>(e)->oldSize().width() != static_cast<QResizeEvent *>(e)->size().width())
+            m_tun();
+        return false;
+    }
+
+private:
+    std::function<void()> m_tun;
+};
+
 // Gehaltene Eingabetaste löst einen Knopf nicht mehrfach aus.
 class Wiederholsperre final : public QObject {
 public:
@@ -2111,6 +2128,8 @@ QWidget *AblaufSeite::baueEnde()
     // B20: kein inneres Scrollen; die Höhe folgt der Zahl der Punkte (fuelleEnde).
     m_offen->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_offen->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    m_offen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_offen->viewport()->installEventFilter(new Breitenwache([this] { passeOffeneAn(); }, m_offen));
     m_wiederOeffnen = knopf(tr("Korrektur: Turnier wieder öffnen …"), w);
     // B20: „Trotzdem abschließen …“ links neben dem (gesperrten) Hauptknopf; sichtbar nur
     // am Turnierende mit offenen Punkten. Ein normaler Knopf, damit der Weg zu finden ist,
@@ -4008,11 +4027,18 @@ bool AblaufSeite::lasseTanzDerRundeWeg(const std::string &tanz, const QString &e
         return false;
     }
     const Runde &neu = probe.runden[static_cast<std::size_t>(ri)];
-    if (hatAuslosung(*r) && effektiveTaenze(probe, neu) != effektiveTaenze(*t, *r)
-        && !frage(tr("Tanz weglassen"), hatAuslosung(neu) ? tr("Die Gruppen der übrigen Tänze bleiben. Bereits gedruckte Zettel und Listen dieser Runde werden "
-                                                              "ungültig.\n\nWirklich ändern?")
-                                                         : tr("Für den Tanz, der wieder dazukommt, gibt es keine Gruppen: Die Auslosung entfällt und muss neu gemacht "
-                                                              "werden. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig.\n\nWirklich ändern?"),
+    const auto &alteFolge = effektiveTaenze(*t, *r);
+    const bool neuGelost = r->auslosung.jeTanz && std::any_of(effektiveTaenze(probe, neu).begin(), effektiveTaenze(probe, neu).end(), [&](const std::string &x) {
+        return std::find(alteFolge.begin(), alteFolge.end(), x) == alteFolge.end();
+    });
+    if (hatAuslosung(*r) && effektiveTaenze(probe, neu) != alteFolge
+        && !frage(tr("Tanz weglassen"),
+                  !hatAuslosung(neu) ? tr("Die Auslosung passt nicht zu den Tänzen: Sie entfällt und muss neu gemacht werden. Bereits gedruckte Zettel und "
+                                          "Listen dieser Runde werden ungültig.\n\nWirklich ändern?")
+                  : neuGelost        ? tr("Die Gruppen der übrigen Tänze bleiben, nur für den Tanz, der wieder dazukommt, werden neue gelost. Zettel und "
+                                          "Listen dieser Runde bitte neu drucken.\n\nWirklich ändern?")
+                                     : tr("Die Gruppen der übrigen Tänze bleiben. Bereits gedruckte Zettel und Listen dieser Runde werden ungültig."
+                                          "\n\nWirklich ändern?"),
                   tr("Ändern")))
         return false;
     t = turnier(); // die Rückfrage lief dazwischen
@@ -7580,6 +7606,27 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
     return true;
 }
 
+// B20: Liste so hoch wie ihre Zeilen, ohne inneres Scrollen; jede Zeile bricht bei der jeweiligen Breite um.
+void AblaufSeite::passeOffeneAn()
+{
+    const int breite = m_offen->viewport()->width() > 100 ? m_offen->viewport()->width() : 800;
+    int hoehe = 2 * m_offen->frameWidth();
+    for (int i = 0; i < m_offen->count(); ++i) {
+        auto *eintrag = m_offen->item(i);
+        QWidget *zeile = m_offen->itemWidget(eintrag);
+        if (!zeile)
+            continue;
+        const auto *knopfDarin = zeile->findChild<QPushButton *>();
+        const int rest = std::max(200, breite - (knopfDarin ? knopfDarin->sizeHint().width() + 8 : 0) - 24);
+        const auto *text = zeile->findChild<QLabel *>();
+        const int textHoehe = text->fontMetrics().boundingRect(QRect(0, 0, rest, 1000), Qt::TextWordWrap, eintrag->text()).height();
+        const int h = std::max({knopfDarin ? knopfDarin->sizeHint().height() + 6 : 0, textHoehe + 8, 34});
+        eintrag->setSizeHint(QSize(0, h));
+        hoehe += h;
+    }
+    m_offen->setFixedHeight(std::max(hoehe, 2 * m_offen->frameWidth() + 8));
+}
+
 void AblaufSeite::fuelleQualifikation()
 {
     Turnier *t = turnier();
@@ -7691,7 +7738,8 @@ void AblaufSeite::fuelleQualifikation()
     m_begruendung->setText(qs(r->schnittBegruendung));
     m_begruendung->setPlaceholderText(regelsatz(tr("Begründung des Turnierleiters (für den Turnierbericht)")));
     // Nur, wo eine Begründung verlangt oder schon eingetragen ist.
-    const bool begruenden = schnittBrauchtBegruendung(a, r->schnitt) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
+    // Mit Hoffnungsrunde steht die Entscheidung dort; hier wird keine Begründung zum Schnitt verlangt.
+    const bool begruenden = (!folgtHoffnung && schnittBrauchtBegruendung(a, r->schnitt)) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
     m_begruendung->setVisible(begruenden);
     m_begruendungZeile->setVisible(begruenden);
     QString info;
@@ -7703,6 +7751,24 @@ void AblaufSeite::fuelleQualifikation()
     m_schnittWahl->setToolTip(info);
     m_schnittInfo->setText(info);
     m_schnittInfo->setVisible(!info.isEmpty() && !pflicht);
+    if (folgtHoffnung && hoffnungsrundeWeichtAb(*t, ri)) { // nach einer Korrektur: sagen, wo es hängt und wie weiter
+        QStringList gleich;
+        int kreuze = 0;
+        for (const Qualifikationszeile &q : zeilen)
+            if (std::any_of(zeilen.begin(), zeilen.end(), [&q](const Qualifikationszeile &x) {
+                    return x.kreuze == q.kreuze && (x.lage == Qualifikationszeile::Lage::Weiter) != (q.lage == Qualifikationszeile::Lage::Weiter)
+                           && x.lage != Qualifikationszeile::Lage::Disqualifiziert && q.lage != Qualifikationszeile::Lage::Disqualifiziert;
+                })) {
+                gleich << QString::number(q.startnummer);
+                kreuze = q.kreuze;
+            }
+        const QString wo = gleich.isEmpty() ? tr("Der Schnitt passt nicht mehr zum korrigierten Ergebnis.")
+                                            : tr("Der Schnitt passt nicht mehr: Nr. %1 stehen mit %2 Kreuzen gleichauf, sind aber getrennt.")
+                                                  .arg(gleich.join(QStringLiteral(", ")))
+                                                  .arg(kreuze);
+        m_schnittInfo->setText(wo + u' ' + tr("Entweder „Hoffnungsrunde ändern …“ oder „Nächste Runde anlegen“ und die Runde mit Begründung behalten."));
+        m_schnittInfo->setVisible(true);
+    }
     m_fuellt = false;
 }
 
@@ -7942,8 +8008,7 @@ void AblaufSeite::fuelleEnde()
             break;
         case Abschlussaktion::Keine: break;
         }
-        if (aktion.isEmpty() || (zu && p.aktion != Abschlussaktion::EsvDatei)) // die Datei lässt sich auch danach speichern
-            continue;
+        const bool mitKnopf = !aktion.isEmpty() && !(zu && p.aktion != Abschlussaktion::EsvDatei); // die Datei lässt sich auch danach speichern
         // Text und Knopf in einer deckenden Zeile: der Text bricht um, statt unter dem Knopf
         // zu verschwinden (der Eintrag behält seinen Text für Vorlesehilfen).
         auto *zeile = new QWidget(m_offen);
@@ -7955,15 +8020,16 @@ void AblaufSeite::fuelleEnde()
         text->setTextFormat(Qt::PlainText);
         text->setWordWrap(true);
         zl->addWidget(text, 1);
-        auto *b = knopf(aktion, zeile);
-        b->setAccessibleDescription(regelsatz(p.text));
-        setzeHauptaktion(b, zu); // nach dem Abschluss das Einzige, was noch fehlt
-        zl->addWidget(b);
-        const int breite = std::max(300, (m_offen->viewport()->width() > 100 ? m_offen->viewport()->width() : 800)
-                                             - b->sizeHint().width() - 24);
-        const int textHoehe = text->fontMetrics().boundingRect(QRect(0, 0, breite, 1000), Qt::TextWordWrap, i->text()).height();
-        i->setSizeHint(QSize(0, std::max({b->sizeHint().height() + 6, textHoehe + 8, 34})));
+        QPushButton *b = nullptr;
+        if (mitKnopf) {
+            b = knopf(aktion, zeile);
+            b->setAccessibleDescription(regelsatz(p.text));
+            setzeHauptaktion(b, zu); // nach dem Abschluss das Einzige, was noch fehlt
+            zl->addWidget(b);
+        }
         m_offen->setItemWidget(i, zeile);
+        if (!b)
+            continue;
         const Abschlussaktion art = p.aktion;
         const bool zuteilung = p.korrigierbar;
         connect(b, &QPushButton::clicked, this, [this, art, zuteilung] {
@@ -7986,13 +8052,7 @@ void AblaufSeite::fuelleEnde()
             }
         }, Qt::QueuedConnection); // die Aktion baut die Liste samt diesem Knopf neu auf
     }
-    // B20: Liste so hoch wie ihre Zeilen, ohne inneres Scrollen.
-    {
-        int hoehe = 2 * m_offen->frameWidth();
-        for (int i = 0; i < m_offen->count(); ++i)
-            hoehe += std::max(m_offen->sizeHintForRow(i), m_offen->item(i)->sizeHint().height());
-        m_offen->setFixedHeight(std::max(hoehe, 2 * m_offen->frameWidth() + 8));
-    }
+    passeOffeneAn();
     m_offen->setVisible(m_offen->count() > 0);
     m_wiederOeffnen->setVisible(zu);
     m_trotzdem->setVisible(!zu && !offen.empty());

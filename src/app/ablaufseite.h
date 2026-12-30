@@ -408,6 +408,7 @@ private:
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
+    void passeOffeneAn(); // Zeilenhöhen der offenen Abschlusspunkte
     void fuelleEnde();
     void geaendert();
 

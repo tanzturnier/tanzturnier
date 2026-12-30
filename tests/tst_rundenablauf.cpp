@@ -1198,11 +1198,15 @@ private slots:
         QCOMPARE(w.turniere[0].runden[0].tanzwahlVon, std::string("Kim"));
         QCOMPARE(w.turniere[0].runden[0].taenze, x.taenze);
         x.ausfaelle.clear(); // die Reihenfolge lässt sich nur ohne Ausfälle ändern
-        // Geänderte Reihenfolge bleibt; ein Tanz kommt dazu und ist je Tanz gelost: neu auslosen.
+        // Geänderte Reihenfolge bleibt; ein Tanz kommt dazu und ist je Tanz gelost: nur er bekommt neue Gruppen.
         QCOMPARE(setzeTanzfolge(t, 0, {"Jive", "Samba", "Cha-Cha-Cha", "Paso Doble"}), std::string());
+        const Auslosung vier = x.auslosung.gruppen;
         QCOMPARE(lasseTanzWeg(t, 0, "Samba", "Kim"), std::string());
         QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
-        QVERIFY(!hatAuslosung(x));
+        QVERIFY(hatAuslosung(x) && auslosungPasst(t, x));
+        QCOMPARE(x.auslosung.gruppen[0], vier[0]);
+        QCOMPARE(x.auslosung.gruppen[1], vier[2]);
+        QCOMPARE(x.auslosung.gruppen[3], vier[3]);
         QCOMPARE(lasseTanzWeg(t, 0, "", ""), std::string());
         QCOMPARE(effektiveTaenze(t, x), (L{"Jive", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"}));
         QVERIFY(x.tanzwahlVon.empty() && x.wertungen.size() == 5);
