@@ -99,6 +99,61 @@ int NetzAnbindung::prueflisteAnzahl()
                                 .size());
 }
 
+// Check-ins brauchen keine Sperre: am Arbeitsplatz als gewöhnliche Buchungen, sonst gleich hier.
+void NetzAnbindung::uebernehmeCheckins(const GesicherteEingabe &e)
+{
+    Netzbetrieb *b = betrieb();
+    const QString titel = tr("Eingabe übernehmen");
+    const Checkinnachtrag vorher = offeneCheckins(m_fenster->veranstaltung(), e);
+    if (vorher.buchungen.isEmpty() && !vorher.hindernisse.isEmpty()) {
+        melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
+        return;
+    }
+    if (!frage(titel, vorher.buchungen.isEmpty()
+                          ? tr("Alle Check-ins stehen schon im aktuellen Stand. Eintrag ablegen?")
+                          : tr("%n Check-in(s) nachtragen?", nullptr, static_cast<int>(vorher.buchungen.size())) + QStringLiteral("\n\n")
+                                + vergleichText(vergleicheMitStand(m_fenster->veranstaltung(), e))))
+        return;
+    const Checkinnachtrag n = offeneCheckins(m_fenster->veranstaltung(), e); // während der Rückfrage kann sich etwas geändert haben
+    QStringList offen = n.hindernisse;
+    if (b->modus() == Netzbetrieb::Modus::Arbeitsplatz && !n.buchungen.isEmpty()) {
+        QString grund;
+        if (!b->checkinsNachtragen(e.pfad, n.buchungen, offen.isEmpty(), &grund))
+            offen.prepend(kernText(grund));
+        else
+            m_fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Check-in")), 8000);
+        if (!offen.isEmpty())
+            melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        return;
+    }
+    for (const Checkinbuchung &x : n.buchungen) {
+        QString f;
+        // Wie jeder Check-in am Hauptrechner: zuerst einordnen, damit auch ein Rechner, der das Turnier führt, ihn einträgt.
+        Veranstaltung probe = m_fenster->veranstaltung();
+        if (const QString hindernis = QString::fromStdString(bucheCheckin(probe, x)); !hindernis.isEmpty())
+            offen << kernText(hindernis);
+        else if (const QStringList bei = b->nachmeldungGesperrtBei(x); !bei.isEmpty())
+            offen << bei;
+        else if (!b->checkinEinordnen(x))
+            offen << tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
+        else if (!m_fenster->bucheCheckin(x, &f))
+            offen << kernText(f);
+    }
+    if (!offen.isEmpty()) {
+        offen.removeDuplicates();
+        melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        return; // die Datei bleibt, Gebuchtes ist kein Unterschied mehr
+    }
+    QString ziel, fehler;
+    const bool ok = legeGesicherteEingabeAb(e.pfad, Pruefablage::Uebernommen, b->einstellungen().rechnerName,
+                                            b->modus() == Netzbetrieb::Modus::Aus ? tr("Ohne Netz übernommen.") : tr("Am Hauptrechner übernommen und verteilt."),
+                                            &ziel, &fehler);
+    b->pruefvermerk(ok ? QStringLiteral("Check-ins übernommen, abgelegt unter %1").arg(QDir::toNativeSeparators(ziel))
+                       : QStringLiteral("FEHLER Check-ins übernommen, Datei nicht abgelegt: %1").arg(fehler));
+    if (!ok)
+        melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
+}
+
 void NetzAnbindung::prueflisteDialog()
 {
     Netzbetrieb *b = betrieb();
@@ -259,6 +314,11 @@ void NetzAnbindung::prueflisteDialog()
         const Netzbetrieb::Modus modus = b->modus();
         if (modus == Netzbetrieb::Modus::Arbeitsplatz && !b->kannBuchen()) {
             melde(titel, tr("Warten auf Verbindung zum Hauptrechner – übernehmen geht erst wieder mit Verbindung."));
+            return;
+        }
+        if (e.bereich == kPruefCheckin) {
+            uebernehmeCheckins(e);
+            fuellen();
             return;
         }
         const bool imNetz = modus != Netzbetrieb::Modus::Aus;

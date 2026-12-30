@@ -11,7 +11,7 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 
 ## 2026-12-30
 
-- Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung)
+- Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung), darin wahlweise `checkins`
 - Oben: `zaehlung` (vermerkt, dass von Anfang an nicht angetretene Starter nicht mitzählen)
 - Meldung: `nachmeldungOffen` (von Hand nachgemeldet, noch nicht bestätigt)
 - Turnier: `esvRanglistenId` (Rangliste für die Sternchenpaare)

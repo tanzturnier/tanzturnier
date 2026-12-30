@@ -15,12 +15,16 @@
 //                    stand = kopfteil() (Turnierliste* mit „bekannt“)
 //   Turnier:         turnier (Zahl), bereich* („turnier:<id>“),
 //                    stand = Turnier wie in nachJson()["turniere"][i]
+//   Check-in:        bereich „checkin“ (kPruefCheckin, seit 2026-12-30),
+//                    stand = {buchungen: [checkinbuchungNachJson …]}, starter =
+//                    die Betroffenen. Ältere Stände zeigen „Unbekannter Bereich“.
 //   *rechner, *rechnerKennung, *hauptrechner
 // Erledigte Dateien wandern mit dem Feld „erledigt“ (aktion, zeit, rechner,
 // vermerk) nach `uebernommen/` bzw. `verworfen/`; nichts wird gelöscht oder
 // überschrieben.
 #pragma once
 
+#include "kern/checkin.h"
 #include "kern/modell.h"
 
 #include <QDateTime>
@@ -29,6 +33,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 namespace tz {
 
@@ -76,6 +81,13 @@ QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e);
 // ersetzt. `gesperrt`: Turniere, die ein anderer Rechner hält.
 bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, const QSet<int> &gesperrt = {},
                               QString *fehler = nullptr);
+// Bereich „checkin“: was dem aktuellen Stand davon noch fehlt, als Buchungen, die von ihm ausgehen (je Turnier eine, neue
+// Kennungen). `hindernisse`: was sich nicht buchen lässt, z. B. weil Starter oder Turnier hier fehlen.
+struct Checkinnachtrag {
+    QList<Checkinbuchung> buchungen;
+    QStringList hindernisse;
+};
+Checkinnachtrag offeneCheckins(const Veranstaltung &v, const GesicherteEingabe &e);
 enum class Pruefablage { Uebernommen, Verworfen };
 // Legt die Datei mit Vermerk im Unterordner ab (eindeutiger Name, nie
 // überschreiben) und entfernt das Original. false mit Grund; dann bleibt die

@@ -958,7 +958,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     // Angesetzte Stichrunden (kern/stichrunde.h): offen, solange die Wertung fehlt.
     for (const Stichrunde &st : t.stichrunden) {
         const Stichrundenauswertung sa = werteStichrundeImTurnier(t, st, regelnDesTurniers(v, t));
-        if (!sa.auswertbar)
+        if (!sa.auswertbar || (st.zweck == Stichrundenzweck::Meisterschaft && stichrundeUeberholt(t, st)))
             ++l.stichrundenOffen;
         else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
             ++l.stichrundenWeiterGeteilt;

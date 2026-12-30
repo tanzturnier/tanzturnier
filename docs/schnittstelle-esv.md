@@ -337,7 +337,7 @@ Pflicht laut Schema heißt: Das Feld muss vorhanden sein, oft mit `null` als Wer
 | `ch` | Funktionär[] | Pflicht | Pflicht | optional | `Rollen::chairmanId` |
 | `moderatoren` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | immer `[]` (Modellbedarf) |
 | `protokoll` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | `Rollen::protokollIds`; Musik/DJ kennt die ESV nicht |
-| `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse` |
+| `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse`, dazu Disqualifikationen und je Zeile die Entscheidungen und Vermerke des Turnierberichts (Schnitt, Entscheidung, Korrektur, Ausfall, Nachrücken, Wertungsgericht, Turnierleitung …; TSO C 16.3.2). Nicht dabei: Vermerke zur Bedienung (Testmodus, Regelstand, Assistent, Sterne, Aufstellung) und der gewöhnliche Abschluss |
 | `beginn`, `ende` | null/ISO 8601 (Sekunden Pflicht, Zone optional) | Pflicht | Pflicht | Beginn-/Endzeit | `Turnierablauf::beginn/ende` (`HH:MM` → `:00` ergänzt) |
 | `ablauf` | null/Rundenablauf[] | Pflicht | Pflicht | NULL nur bei reiner Startliste | `Turnier::runden` |
 | `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | Formation und Gruppen: PSR (8.12); sonst `null` (8.7) |

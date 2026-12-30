@@ -748,6 +748,55 @@ void nurAntretende(std::vector<int> &nummern, const Runde &r)
         std::erase_if(nummern, [&](int nr) { return std::find(da.begin(), da.end(), nr) == da.end(); });
 }
 
+} // namespace
+
+std::vector<int> zettelfolge(const Turnier &t, const Runde &r)
+{
+    // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
+    std::vector<int> nummern = r.einzelvortrag ? startfolge(t, r) : std::vector<int>{};
+    return nummern.empty() ? sortiert(r.startnummern) : nummern;
+}
+
+// Schnitt der Zettel:
+//  - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und einer
+//    Summenzeile, die Startnummern in Blöcken zu 15 untereinander. Passt
+//    das nicht auf ein Blatt (großes Feld), je Tanz ein Zettel ohne
+//    Summenzeile; mehr Blöcke, als ein Blatt fasst, laufen auf Seite 2 weiter.
+//  - Platzierungsrunde: je Wertungsrichter und Tanz ein Zettel (wird nach
+//    jedem Tanz eingesammelt), mit der Aufstellung im Wertungsgericht.
+Zettelaufteilung zettelaufteilung(const Turnier &t, const Runde &r, bool nachGruppen)
+{
+    Zettelaufteilung z;
+    z.nummern = static_cast<int>(r.startnummern.size());
+    z.taenze = static_cast<int>(effektiveTaenze(t, r).size());
+    const bool rjs = !istAjsRunde(r) && !r.wrGruppen.empty();
+    // Nach Gruppen sortiert steht jeder Tanz auf seinem Zettel, wenn die Gruppen je Tanz wechseln.
+    const auto wechseln = [&] {
+        const Auslosung &los = r.auslosung.gruppen;
+        if (los.empty() || los.front().size() <= 1)
+            return false;
+        const auto je = [](std::vector<std::vector<int>> tanz) {
+            for (auto &g : tanz)
+                std::sort(g.begin(), g.end());
+            return tanz;
+        };
+        return std::any_of(los.begin(), los.begin() + std::min(los.size(), static_cast<std::size_t>(z.taenze)),
+                           [&](const auto &tanz) { return je(tanz) != je(los.front()); });
+    };
+    z.alleTaenze = istAuswahlrunde(r) && !rjs && zettelmass::zettelHoehe(z.nummern, z.taenze, true, 2) <= zettelmass::blattHoehe
+                   && !(nachGruppen && wechseln());
+    int je = std::max(z.nummern, 1);
+    if (!z.alleTaenze)
+        while (je > zettelFelder && zettelmass::zettelHoehe(je, 1, false, 2) > zettelmass::blattHoehe)
+            je -= zettelFelder;
+    if (!z.alleTaenze && je < z.nummern)
+        je -= je % zettelFelder; // volle Blöcke, der Rest steht auf der letzten Seite
+    z.jeZettel = rjs ? rjsFelder : je;
+    return z;
+}
+
+namespace {
+
 // `ausgefuellt`: mit den erfassten Wertungen statt als Formular.
 Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuellt = false)
 {
@@ -808,10 +857,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         if (los->front().size() <= 1 || rjs)
             los = nullptr; // eine Gruppe oder Einzelvorträge: nichts zu sortieren
     }
-    // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
-    std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
-    if (nummern.empty())
-        nummern = sortiert(r->startnummern);
+    std::vector<int> nummern = zettelfolge(t, *r);
     if (ausgefuellt)
         ohneNieGestartete(nummern, t, *r);
     else
@@ -838,28 +884,12 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         vorgabe = r->zuQualifizieren > 0 ? tx("%1 Kreuze").arg(r->zuQualifizieren) : tx("___ Kreuze");
     QString hinweis;
 
-    // Schnitt der Zettel:
-    //  - Kreuzrunde: je Wertungsrichter ein Zettel mit allen Tänzen und einer
-    //    Summenzeile, die Startnummern in Blöcken zu 15 untereinander. Passt
-    //    das nicht auf ein Blatt (großes Feld), je Tanz ein Zettel ohne
-    //    Summenzeile; mehr Blöcke, als ein Blatt fasst, laufen auf Seite 2 weiter.
-    //  - Platzierungsrunde: je Wertungsrichter und Tanz ein Zettel (wird nach
-    //    jedem Tanz eingesammelt), mit der Aufstellung im Wertungsgericht.
     const int anzahlTaenze = static_cast<int>(taenze.size());
     if (ausgefuellt)
         hinweis = tx("Ausgefüllt aus den erfassten Wertungen");
-    const bool alleTaenze =
-        kreuzrunde && !rjs && zettelmass::zettelHoehe(n, anzahlTaenze, true, 2) <= zettelmass::blattHoehe
-        // Nach Gruppen sortiert steht jeder Tanz auf seinem Zettel, wenn die Gruppen je Tanz wechseln.
-        && !(a.nachGruppen && los && std::any_of(gruppeVon.begin(), gruppeVon.end(), [&](const auto &g) { return g != gruppeVon.front(); }));
-    int jeSeite = n; // Startnummern je Zettel
-    if (!alleTaenze)
-        while (jeSeite > zettelFelder && zettelmass::zettelHoehe(jeSeite, 1, false, 2) > zettelmass::blattHoehe)
-            jeSeite -= zettelFelder;
-    if (!alleTaenze && jeSeite < n)
-        jeSeite -= jeSeite % zettelFelder; // volle Blöcke, der Rest steht auf der letzten Seite
-    if (rjs)
-        jeSeite = rjsFelder;
+    const Zettelaufteilung schnitt = zettelaufteilung(t, *r, a.nachGruppen && los);
+    const bool alleTaenze = schnitt.alleTaenze;
+    const int jeSeite = schnitt.jeZettel;
 
     // Kriterien der Endrunde als Zeilen über dem Platz: Gedächtnisstütze, erfasst wird nur der Platz.
     const QStringList kriterien = kreuzrunde || rjs ? QStringList() : kriterienzeilen(t, *r, regelnDesTurniers(v, t));
@@ -1074,7 +1104,9 @@ Dokument stichrundenwertung(const Veranstaltung &v, const Druckauftrag &a)
     if (!s->gleichstandGruppe.empty())
         for (const std::string &h : e.ergebnis.hinweise) // Gleichstand über die unteren Wertungsrichter entschieden
             erg.hinweise << kernsatz(q(h));
-    erg.hinweise << (stichrundeUeberholt(t, *s)
+    erg.hinweise << (stichrundeUeberholt(t, *s) && s->zweck == Stichrundenzweck::Meisterschaft
+                         ? tx("Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu")
+                     : stichrundeUeberholt(t, *s)
                          ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
                          : stichrundenSatz(t, *s, regeln));
     if (!s->angesetztDurch.empty())

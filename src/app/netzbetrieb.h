@@ -90,6 +90,8 @@ class QWebSocket;
 namespace tz {
 
 // Sperrbereiche des Kopfs (2026-12-21). Turniere: netz::turnierSperrbereich(id).
+// Kein Sperrbereich, nur Bereich einer Datei der Prüfliste: Check-in-Buchungen (pruefliste.h).
+inline const QString kPruefCheckin = QStringLiteral("checkin");
 inline const QString kSperreVeranstaltung = QStringLiteral("veranstaltung");
 inline const QString kSperreFlaechen = QStringLiteral("flaechen");
 inline const QString kSperreTurniere = QStringLiteral("turniere");
@@ -382,6 +384,11 @@ public:
     // der das Turnier gerade hält. Danach ins Modell buchen. false: nicht eingeordnet.
     bool checkinEinordnen(const Checkinbuchung &b);
     bool checkinStellen(const Checkinbuchung &b, QString *grund = nullptr);
+    // Hauptrechner: Turniere mit einer Nachmeldung aus `b`, die gerade ein anderer Rechner führt (Text je Turnier).
+    QStringList nachmeldungGesperrtBei(const Checkinbuchung &b) const;
+    // Arbeitsplatz: Buchungen aus einer Datei der Prüfliste stellen. Sind alle bestätigt, wird die Datei abgelegt
+    // (pruefeintragErledigt); sonst bleibt sie offen. `vollstaendig` = false: Ein Teil ließ sich nicht buchen, sie bleibt immer.
+    bool checkinsNachtragen(const QString &pfad, const QList<Checkinbuchung> &buchungen, bool vollstaendig, QString *grund = nullptr);
     // Zuletzt gemessene Größen (Bericht/Test): Bytes der letzten Nutzlast.
     qint64 letzteNutzlastBytes() const { return m_letzteNutzlastBytes; }
     // --- Prüfliste (2026-12-21, pruefliste.h) --------------------------------
@@ -411,6 +418,9 @@ public:
     // Leer, wenn kein Konflikt. Auch: gleiche Kennung bei anderem Rechner mit
     // anderem Kopplungscode (zählt im Netzmodul nicht als Konflikt).
     QString konfliktText() const;
+    // Weitere Hauptrechner derselben Veranstaltung, die Änderungen annehmen, ohne dass es im Netzmodul als Konflikt zählt
+    // (anderer Kopplungscode, mehrplatz.md 15 Nr. 7). Ein abgelöster nimmt nichts an und gehört nicht dazu.
+    QList<netz::HauptrechnerInfo> weitereHauptrechner() const;
     struct Rechnerzeile {
         QString name;
         QString rolle;
@@ -460,6 +470,8 @@ signals:
     // Arbeitsplatz: Der neu bereitgestellte Hauptrechner kennt diese hier bearbeiteten, schon bestätigten Turnierstände
     // nicht (ältere Fassung geöffnet). Sie liegen jetzt in der Prüfliste.
     void bestaetigtesFehlt(const QList<int> &turniere);
+    // Ebenso für bestätigte Check-ins dieses Rechners; `anzahl` Buchungen liegen in einer Datei der Prüfliste.
+    void checkinsFehlen(int anzahl);
     // Hauptrechner: Netzstand geändert -> Veranstaltung::netz ersetzen und mit der nächsten Speicherung ablegen.
     // Kommt vor starterEmpfangen/turnierEmpfangen des Stands, den er nennt.
     void netzstandGeaendert(const tz::Netzstand &n);
@@ -519,7 +531,8 @@ private:
     void verteileTeile(const QJsonObject &doc, bool erzwingen);
     void apSenden();
     void fremdeAenderungAmHauptrechner(const netz::Aenderung &a);
-    void apErledigt(quint64 auftragNr);
+    void apErledigt(quint64 auftragNr, quint64 nummer);
+    bool fremdGeaendert(int turnierId) const;
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
@@ -537,6 +550,10 @@ private:
     QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
+    void pruefeBestaetigteCheckins();
+    QString checkinPfad() const;
+    void merkeCheckin(const Checkinbuchung &b, quint64 auftragNr);
+    void checkinBeantwortet(const QString &kennung, bool gebucht, const QString &grund);
     // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
     bool hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const; // auftrag 0: nicht bekannt
     void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
@@ -567,7 +584,6 @@ private:
     QString pruefeAuftrag(netz::Auftrag &a);
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
-    QStringList nachmeldungGesperrtBei(const Checkinbuchung &b) const;
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;
 
     Netzeinstellungen m_e;
@@ -636,6 +652,11 @@ private:
     QSet<int> m_neuAngefragt;                // AP: nach Wiederverbinden erneut angefragt
     QSet<int> m_freigebenNach;               // AP: freigeben, sobald alles bestätigt
     QHash<int, quint64> m_unterwegs;         // AP: Turnier -> Auftragsnummer
+    // AP: Bereichsstand, auf dem der Arbeitsstand eines gehaltenen Turniers beruht. Steht er beim Hauptrechner höher, kam von
+    // dort etwas, das hier noch fehlt: Dann nichts stellen, bis anwenden() es berücksichtigt hat.
+    QHash<int, quint64> m_grundlage;
+    QSet<int> m_nachpruefen;                 // AP: kam, während ein Auftrag unterwegs war; nach dessen Antwort vergleichen
+    bool m_wendetAn = false;
     QHash<int, QByteArray> m_gesendet;       // AP: zuletzt gestellter Teil je Turnier
     QSet<int> m_schmutzig;                   // AP: bearbeitet, noch nicht gestellt
     QTimer m_apTakt;
@@ -654,6 +675,7 @@ private:
     QHash<int, Bestaetigt> m_bestaetigt;     // AP: letzter bestätigter Stand der hier bearbeiteten Turniere
     QHash<int, QJsonObject> m_unterwegsTeil; // AP: Inhalt des Auftrags in m_unterwegs
     QString m_bestaetigtGeprueft;            // AP: Bereitstellung, gegen die `bestaetigt/` schon verglichen ist
+    quint64 m_beginnNummer = 0;              // HR: Stand gleich nach dem Bereitstellen
     QJsonObject m_netzHuelle;                // HR: Netzstand bei der Bereitstellung, geht mit jedem Kopf hinaus
     QSet<int> m_doppelteNummer;              // HR: Turnierauftrag mit anderweitig vergebener Nummer angenommen
     bool m_wechselt = false;
@@ -664,7 +686,7 @@ private:
     QHash<QString, QString> m_freigabeGefragt; // HR: Kennung -> Name, Antwort steht aus
     QSet<QString> m_freigabeVerneint;        // HR
     QHash<quint64, Zahlung> m_zahlungUnterwegs; // AP: Auftragsnummer -> Buchung
-    QHash<quint64, QString> m_checkinUnterwegs; // AP: Auftragsnummer -> Kennung der Buchung
+    QHash<quint64, Checkinbuchung> m_checkinUnterwegs; // AP: Auftragsnummer -> Buchung
     // HR: gebucht, aber noch nicht mit dem Turnier verteilt. AP: seit dem letzten
     // Stand des Turniers gesehen. Turnier-ID -> Buchungen in ihrer Reihenfolge.
     QHash<int, QList<Checkinbuchung>> m_checkinOffen;
@@ -679,6 +701,12 @@ private:
     QHash<QString, QByteArray> m_kopfGesendet; // AP: zuletzt gestellter Ausschnitt
     QSet<QString> m_kopfSchmutzig;           // AP: bearbeitet, noch nicht gestellt
     QHash<QString, QString> m_pruefOffen;    // AP: Sperrbereich -> Datei der Prüfliste in Übernahme
+    struct {
+        QString pfad;
+        QSet<QString> offen; // Kennungen ohne Antwort
+        QStringList fehler;
+        bool vollstaendig = true;
+    } m_pruefCheckins;                       // AP: Check-ins aus der Prüfliste in Übernahme
     QHash<QString, QByteArray> m_pruefStand; // AP: Sperrbereich -> übernommener Stand (kompakt)
 };
 

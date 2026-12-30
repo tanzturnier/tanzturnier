@@ -8064,6 +8064,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Diese Liste nennt gesperrte Starter (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen.</source>
         <translation>This list names hidden entrants (No. %1). Do not post or hand it out; the web page export shows the lists without them.</translation>
     </message>
+    <message>
+        <source>vor Überschreiben</source>
+        <translation>before overwriting</translation>
+    </message>
+    <message>
+        <source>%1: passt nicht mehr zum Ergebnis und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.</source>
+        <translation>%1: no longer matches the result and does not count. Please remove it and schedule a new one if necessary.</translation>
+    </message>
+    <message>
+        <source>Mehr als die Hälfte der %1 möglichen Kreuze haben %2%3: Sollen nicht alle weiterkommen, entscheidet die Turnierleitung mit Begründung.</source>
+        <translation>%2 have more than half of the %1 possible marks%3: if not all of them are to advance, the competition management decides with a reason.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8706,6 +8718,10 @@ Confirm the late entry? The confirmation appears in the competition report. With
     <message>
         <source>Bestätigen</source>
         <translation>Confirm</translation>
+    </message>
+    <message>
+        <source>„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.</source>
+        <translation>“%1” is still open in another window or on another computer.</translation>
     </message>
 </context>
 <context>
@@ -10580,6 +10596,70 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Disziplin und Runde</source>
         <translation>Discipline and round</translation>
+    </message>
+    <message>
+        <source>offen</source>
+        <translation>open</translation>
+    </message>
+    <message>
+        <source>anwesend</source>
+        <translation>present</translation>
+    </message>
+    <message>
+        <source>fehlt entschuldigt</source>
+        <translation>absent, excused</translation>
+    </message>
+    <message>
+        <source>fehlt unentschuldigt</source>
+        <translation>absent, unexcused</translation>
+    </message>
+    <message>
+        <source>abgemeldet</source>
+        <translation>signed off</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>nicht lesbar</source>
+        <translation>unreadable</translation>
+    </message>
+    <message>
+        <source>gibt es hier nicht</source>
+        <translation>does not exist here</translation>
+    </message>
+    <message>
+        <source>dieser Eintrag ist hier „%1“</source>
+        <translation>this entry is “%1” here</translation>
+    </message>
+    <message>
+        <source>%1 · Startbuch %2</source>
+        <translation>%1 · Start book %2</translation>
+    </message>
+    <message>
+        <source>%1 Punkte, %2 Platzierungen</source>
+        <translation>%1 points, %2 placings</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>nachgemeldet</source>
+        <translation>late entry</translation>
+    </message>
+    <message>
+        <source>das Turnier gibt es hier nicht</source>
+        <translation>this competition does not exist here</translation>
+    </message>
+    <message>
+        <source>Check-ins werden einzeln gebucht.</source>
+        <translation>Check-ins are recorded one by one.</translation>
     </message>
 </context>
 <context>
@@ -13617,6 +13697,10 @@ Really change?</translation>
         <translation>If the couple did not enter the floor, please choose “did not start”: it then does not count towards the field. Otherwise it is given the worst mark.</translation>
     </message>
     <message>
+        <source>Entfernen: „Sonderfall …“ › „Stichrunde entfernen …“.</source>
+        <translation>To remove it: “Special case …” › “Remove dance-off …”.</translation>
+    </message>
+    <message>
         <source>Tritt zu dieser Runde nicht an: als nicht angetreten vermerken. Der Platz bleibt frei, niemand rückt nach.</source>
         <translation>Does not start in this round: record as not started. The place stays empty, nobody moves up.</translation>
     </message>
@@ -16296,10 +16380,6 @@ No input from the device yet</translation>
         <translation>Dance:</translation>
     </message>
     <message>
-        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind.</source>
-        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself once the PINs are released.</translation>
-    </message>
-    <message>
         <source>Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet. Digital werten geht so nicht.</source>
         <translation>The Digi app is currently unavailable and judging in the browser is switched off. Digital judging is not possible like this.</translation>
     </message>
@@ -16318,10 +16398,6 @@ Werten im Browser jetzt ausschalten?</source>
         <translation>Devices signed in in the browser: %1. They will be signed out and can then only continue in the Digi app. Anything a device has not sent yet stays on it until you allow judging in the browser again and the adjudicator signs in there again.
 
 Switch off judging in the browser now?</translation>
-    </message>
-    <message>
-        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.</source>
-        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself once the PINs are released. In a browser: scan the QR code and sign in with the PIN.</translation>
     </message>
     <message>
         <source>Wert</source>
@@ -16474,6 +16550,14 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>%1 %, lädt</source>
         <translation>%1 %, charging</translation>
+    </message>
+    <message>
+        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden. Achtung: Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen.</source>
+        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself as soon as the PINs are released. In the browser: scan the QR code and sign in with the PIN. Caution: in the browser, anyone on the same Wi-Fi can read PINs and marks.</translation>
+    </message>
+    <message>
+        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Für Geräte ohne die App müssen Sie das Werten im Browser erst erlauben.</source>
+        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself as soon as the PINs are released. For devices without the app, you first have to allow judging in the browser.</translation>
     </message>
 </context>
 <context>
@@ -20064,6 +20148,54 @@ Wurde das Ergebnis schon gemeldet oder ausgedruckt, bitte vergleichen, bevor es 
 
 If the result has already been reported or printed, please compare it before it goes out again.</translation>
     </message>
+    <message>
+        <source>Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.</source>
+        <translation>Another program or computer has changed the file in the meantime.</translation>
+    </message>
+    <message>
+        <source>Auf anderem Rechner geöffnet</source>
+        <translation>Open on another computer</translation>
+    </message>
+    <message>
+        <source>„%1“ ist auf dem Rechner „%2“ geöffnet oder wurde dort nicht richtig beendet.
+
+Arbeiten zwei Rechner zugleich an derselben Datei, gehen Eingaben verloren. Trotzdem öffnen?</source>
+        <translation>“%1” is open on computer “%2” or was not closed properly there.
+
+If two computers work on the same file, entries will be lost. Open anyway?</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung ist auf dem Rechner „%1“ geöffnet.</source>
+        <translation>The event is open on computer “%1”.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist schon in einem anderen Fenster des Turnierprogramms geöffnet. Bitte dort weiterarbeiten oder die Veranstaltung dort zuerst schließen.</source>
+        <translation>“%1” is already open in another window of this program. Please continue there or close the event there first.</translation>
+    </message>
+    <message>
+        <source>Datei von anderer Seite geändert</source>
+        <translation>File changed elsewhere</translation>
+    </message>
+    <message>
+        <source>„%1“ wurde um %2 von einem anderen Programm oder Rechner geändert. Damit dort nichts verloren geht, speichert dieses Fenster nicht mehr darüber.
+
+„Speichern unter …“ legt den hier gezeigten Stand als eigene Veranstaltung ab. „Überschreiben“ ersetzt den fremden Stand; er wird vorher als Sicherung abgelegt.</source>
+        <translation>“%1” was changed at %2 by another program or computer. To avoid losing that work, this window no longer saves over it.
+
+“Save as …” stores the data shown here as a separate event. “Overwrite” replaces the other version; it is backed up first.</translation>
+    </message>
+    <message>
+        <source>Speichern unter …</source>
+        <translation>Save as …</translation>
+    </message>
+    <message>
+        <source>Überschreiben</source>
+        <translation>Overwrite</translation>
+    </message>
+    <message>
+        <source>Später</source>
+        <translation>Later</translation>
+    </message>
 </context>
 <context>
     <name>tz::Hintergrundvideo</name>
@@ -23154,6 +23286,38 @@ Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort
 
 An older version of the event is probably open there. Please check there. The latest state is kept here under “Input not transferred” (network status), where it can be compared and applied.</translation>
     </message>
+    <message numerus="yes">
+        <source>Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Die Buchungen liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.</source>
+        <translation>
+            <numerusform>%n check-in made and already confirmed on this computer is missing on the main computer.
+
+An older version of the event is probably open there. Please check there. The entry is kept here under “Input not transferred” (network status) and can be added from there.</numerusform>
+            <numerusform>%n check-ins made and already confirmed on this computer are missing on the main computer.
+
+An older version of the event is probably open there. Please check there. The entries are kept here under “Input not transferred” (network status) and can be added from there.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Alle Check-ins stehen schon im aktuellen Stand. Eintrag ablegen?</source>
+        <translation>All check-ins are already in the current version. File this entry?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Check-in(s) nachtragen?</source>
+        <translation>
+            <numerusform>Add %n check-in?</numerusform>
+            <numerusform>Add %n check-ins?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Der Check-in konnte im Netz nicht eingeordnet werden.</source>
+        <translation>The check-in could not be recorded on the network.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -23556,6 +23720,26 @@ Stop sharing here. If this computer is to be the main computer after all: stop s
     <message>
         <source>War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet</source>
         <translation>Was confirmed but is missing at the main computer: an older version is open there</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Es werden noch Check-ins aus der Prüfliste übertragen.</source>
+        <translation>Check-ins from the review list are still being transferred.</translation>
+    </message>
+    <message>
+        <source>Hauptrechner · %1 · KONFLIKT: auch „%2“ ist Hauptrechner</source>
+        <translation>Main computer · %1 · CONFLICT: “%2” is also a main computer</translation>
+    </message>
+    <message>
+        <source>Arbeitsplatz · %1 · Hauptrechner „%2“ · KONFLIKT: auch „%3“ ist Hauptrechner</source>
+        <translation>Workstation · %1 · main computer “%2” · CONFLICT: “%3” is also a main computer</translation>
+    </message>
+    <message>
+        <source>zweiter Hauptrechner im Netz</source>
+        <translation>second main computer on the network</translation>
     </message>
 </context>
 <context>

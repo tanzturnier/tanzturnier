@@ -98,7 +98,7 @@ std::optional<Ankuendigung> Ankuendigung::dekodieren(const QByteArray &daten)
     a.stand = o.value(QStringLiteral("s")).toString().toULongLong(&ok2);
     const int port = o.value(QStringLiteral("port")).toInt(-1);
     if (a.veranstaltung.isEmpty() || a.rechner.isEmpty() || !ok1 || !ok2
-        || a.amtszeit == 0 || port <= 0 || port > 65535)
+        || a.amtszeit == 0 || port < 0 || port > 65535)
         return std::nullopt;
     a.port = static_cast<quint16>(port);
     a.veranstaltungName = o.value(QStringLiteral("vn")).toString();

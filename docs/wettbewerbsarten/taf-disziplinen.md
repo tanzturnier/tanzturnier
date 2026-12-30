@@ -91,6 +91,7 @@ TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 20
 | TAF-A48 | Redance in der Setzliste eines Battles: Die Wertungsrichter vergeben Plätze, gerechnet nach Skating. | E.1.6 nennt Punkte wie in der Vorrunde und danach Buchstaben; beides führt zu einer Reihenfolge |
 | TAF-A49 | Nachrücken: Zieht in einem Battle jemand zurück, rückt niemand nach, es gilt TAF-A38. In den übrigen Disziplinen bietet das Programm es an, vorgewählt ist es nicht. | F.2.8.13.2 kennt Nachrücker nur bei der Qualifikation |
 | TAF-A50 | Fällt in einem Battle ein Halbfinale ganz aus, tanzen Sieger und Verlierer des anderen allein im „Battle um Platz 1“ und im „Battle um Platz 3“. Der Sieger wird Erster, der Verlierer Zweiter; dahinter steht niemand mehr. | keine Regel, folgt aus TAF-A38 |
+| TAF-A51 | Haben bei eigener Musik mehr Starter eine Majorität, als verlangt sind, aber nicht mehr, als die Tabelle zulässt, kommen alle mit Majorität weiter (20 Starter, 14 mit Majorität: 14 statt 12). Weniger zu nehmen, entscheidet die Turnierleitung mit Begründung. | L.3.2: „Bei Kreuzwertungen qualifizieren sich diejenigen Teilnehmer für die nächste Runde, die die Majorität der Kreuze auf sich vereinen“ |
 
 ## 6. Was nicht geht
 

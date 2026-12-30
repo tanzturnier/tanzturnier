@@ -259,6 +259,10 @@ bool SicherungsDialog::wiederherstellen(const QString &sicherungsPfad, const Rue
         melde(tr("Nicht wiederhergestellt."), false);
         return false;
     }
+    if (const QString grund = m_dateipruefung ? m_dateipruefung() : QString(); !grund.isEmpty()) {
+        melde(grund, true);
+        return false;
+    }
     Veranstaltung neu;
     QString vor;
     if (!stelleSicherungWiederHer(sicherungsPfad, pfad, *aktuell, m_dienst->einstellungen(), &neu, &vor, &f)) {

@@ -119,6 +119,7 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
 void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // assistentselbsttest.cpp
 void erfassungTest(Hauptfenster &f, const QString &bildPfad,
                    const std::function<void(bool, const QString &)> &pruefe); // erfassungsselbsttest.cpp
+void schutzTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // schutzselbsttest.cpp
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
 void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wdsfselbsttest.cpp
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
@@ -1287,6 +1288,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         // Rückfrage beim Öffnen (Schritt 0) als Vermerk im Turnierbericht
         // (Schritt 8): gespeicherter Stand der TSO 2026 mit anderer
         // Rechengrundlage, „beim gespeicherten Stand bleiben“.
+        f.schliesseDatei(); // die Datei wird hier von außen geändert
         QFile hf(zweite);
         QJsonObject ho;
         if (hf.open(QIODevice::ReadOnly))
@@ -1706,13 +1708,15 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
         // Browserweg: Schalter wirkt sofort am Server; die Adresse für Browser verschwindet.
         auto *browser = seite->findChild<QCheckBox *>(QStringLiteral("digiBrowser"));
         const QVariant gespeichert = QSettings().value(QStringLiteral("digi/browserwertung"));
+        QSettings().remove(QStringLiteral("digi/browserwertung"));
+        pruefe(!browserwertungErlaubt(), QStringLiteral("Werten im Browser ist ab Werk aus"));
         const bool erst = browser && browser->isChecked() && f.server().browserwertung();
         if (browser)
             browser->click();
         const bool aus = browser && !browser->isChecked() && !f.server().browserwertung();
         if (browser)
             browser->click();
-        pruefe(erst && aus && f.server().browserwertung(), QStringLiteral("Werten im Browser aus- und wieder einschalten"));
+        pruefe(erst && aus && f.server().browserwertung() && browserwertungErlaubt(), QStringLiteral("Werten im Browser aus- und wieder einschalten"));
         if (gespeichert.isValid())
             QSettings().setValue(QStringLiteral("digi/browserwertung"), gespeichert);
         else
@@ -5828,6 +5832,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         erfassungTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("schutz")) { // Doppelt geöffnet, Mausrad
+        schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("diagnose")) {
         diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -5870,6 +5878,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         return fehlerzahl ? 1 : 0;
     }
     fensterTest(f);
+    schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });

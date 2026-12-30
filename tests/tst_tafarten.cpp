@@ -372,6 +372,43 @@ private slots:
         }
     }
 
+    // L.3.2: Wer die Majorität hat, kommt weiter, solange die Rundenstärke reicht (TAF-A51): 14 statt 12 von 20.
+    void majoritaetUeberDemTeiler()
+    {
+        const auto analyse = [](int mit) {
+            Turnier t = turnier("Ballett Duo", 20, 5);
+            std::string f;
+            if (!legeErsteRundeAn(t, false, taf(), &f))
+                return Schnittanalyse{};
+            Runde &r = t.runden[0];
+            r.wertungen.assign(1, std::vector<std::vector<int>>(20, std::vector<int>(5, 0)));
+            for (int s = 0; s < 20; ++s)
+                for (int w = 0; w < (s < 6 ? 5 : s < 12 ? 4 : s < mit ? 3 : 1); ++w)
+                    r.wertungen[0][static_cast<std::size_t>(s)][static_cast<std::size_t>(w)] = 1;
+            r.erfassteZettel = t.wertungsrichterIds;
+            r.zettelstandBekannt = true;
+            return schnittanalyse(t, 0, taf());
+        };
+        const auto option = [](const Schnittanalyse &a, int k) {
+            const auto it = std::find_if(a.optionen.begin(), a.optionen.end(), [k](const Schnittoption &o) { return o.paare == k; });
+            return it == a.optionen.end() ? Schnittoption{} : *it;
+        };
+        const Schnittanalyse a = analyse(14);
+        QVERIFY(a.vorschlag >= 0);
+        QCOMPARE(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, 14);
+        QCOMPARE(a.basis.starter.size(), std::size_t(14));
+        QVERIFY(option(a, 14).zulaessigkeit == Zulaessigkeit::Zulaessig);
+        QVERIFY(!a.basis.platzgleichheitAmTeiler);
+        // Wer nur 12 nimmt, liest, dass 14 die Majorität haben, und braucht eine Begründung.
+        QVERIFY(option(a, 12).zulaessigkeit == Zulaessigkeit::Turnierleitung);
+        QVERIFY(option(a, 12).begruendung.find("14") != std::string::npos);
+        // Mehr, als die Tabelle zulässt: wie bisher nach Kreuzsumme, der Grund nennt die Zahl (TAF-A47).
+        const Schnittanalyse b = analyse(16);
+        QVERIFY(b.vorschlag >= 0);
+        QCOMPARE(b.optionen[static_cast<std::size_t>(b.vorschlag)].paare, 12);
+        QVERIFY(option(b, 12).begruendung.find("16") != std::string::npos);
+    }
+
     // Kampflos: Der Gegner kommt weiter, nicht der Verlierer mit den meisten Stimmen. Zwischenstand wie Gesamtergebnis.
     void kampflos()
     {

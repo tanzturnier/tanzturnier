@@ -258,7 +258,13 @@ void Knoten::takt()
     abgleichen();
 }
 
-void Knoten::ankuendigen()
+void Knoten::verabschieden()
+{
+    if (m_automat && m_automat->binHauptrechner() && !m_unterbrochen)
+        ankuendigen(true);
+}
+
+void Knoten::ankuendigen(bool abschied)
 {
     if (!m_kanal || !m_automat || !m_dienst || m_dienst->port() == 0)
         return;
@@ -270,7 +276,7 @@ void Knoten::ankuendigen()
     a.rechnerName = m_name;
     a.nimmtAn = m_automat->rolle() == Rolle::Hauptrechner;
     a.amtszeit = m_automat->eigeneAmtszeit();
-    a.port = m_dienst->port();
+    a.port = abschied ? 0 : m_dienst->port();
     a.stand = m_protokoll->position().nummer;
     a.fingerabdruck = m_dienst->fingerabdruck();
     a.programm = m_programm;

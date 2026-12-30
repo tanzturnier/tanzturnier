@@ -1,5 +1,6 @@
 #include "ordner.h"
 
+#include "daten/dateisperre.h"
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
@@ -228,6 +229,8 @@ Einordnung raeumeEin(const QString &ordner, int ruheSekunden)
                 return QFileInfo(dir.filePath(t)).lastModified() > grenze;
             }))
             continue;
+        if (Dateisperre::belegt(f.absoluteFilePath())) // ein anderes Programm hat sie offen
+            continue;
         Veranstaltung v;
         // Wer den Unterordner einer Veranstaltung selbst als Ordner wählt, bekommt keinen weiteren darin.
         if (name.isEmpty() || dir.dirName() == name || name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' '))
@@ -367,6 +370,12 @@ bool ordnerGehtMit(const QString &pfad)
 
 bool inPapierkorb(const QString &pfad, QString *fehler)
 {
+    if (Dateisperre::belegt(pfad)) {
+        if (fehler)
+            *fehler = QObject::tr("„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.")
+                          .arg(QFileInfo(pfad).completeBaseName());
+        return false;
+    }
     if (ordnerGehtMit(pfad)) {
         QFile eigener(QFileInfo(pfad).absolutePath());
         if (eigener.moveToTrash())

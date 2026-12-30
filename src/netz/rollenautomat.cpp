@@ -32,6 +32,15 @@ void Rollenautomat::ankuendigungEmpfangen(const Ankuendigung &a, const QString &
 {
     if (a.veranstaltung != m_veranstaltung || a.rechner == m_ich || a.amtszeit == 0)
         return;
+    if (a.abschied()) {
+        // Nur für den Konflikt: Ein Arbeitsplatz merkt es an der Verbindung.
+        if (m_binHauptrechner) {
+            m_gesehen.remove(a.rechner);
+            if (m_abloesende.value(a.rechner) <= a.amtszeit)
+                m_abloesende.remove(a.rechner);
+        }
+        return;
+    }
     HauptrechnerInfo h;
     h.rechner = a.rechner;
     h.name = a.rechnerName;
@@ -52,8 +61,10 @@ void Rollenautomat::lebenszeichen(const HauptrechnerInfo &info)
     h.zuletztMs = m_uhr.jetztMs();
     m_gesehen.insert(h.rechner, h);
     m_hoechste = std::max(m_hoechste, h.amtszeit);
-    if (m_binHauptrechner && h.amtszeit > m_eigeneAmtszeit)
+    if (m_binHauptrechner && h.amtszeit > m_eigeneAmtszeit) {
         m_abgeloest = true; // spätere Ernennung eines anderen Rechners
+        m_abloesende.insert(h.rechner, h.amtszeit);
+    }
     if (m_binHauptrechner && h.amtszeit == m_eigeneAmtszeit)
         m_zwilling = true; // doppelte Ernennung
 }
@@ -61,8 +72,10 @@ void Rollenautomat::lebenszeichen(const HauptrechnerInfo &info)
 void Rollenautomat::kenneAmtszeit(quint64 amtszeit)
 {
     m_hoechste = std::max(m_hoechste, amtszeit);
-    if (m_binHauptrechner && amtszeit > m_eigeneAmtszeit)
+    if (m_binHauptrechner && amtszeit > m_eigeneAmtszeit) {
         m_abgeloest = true;
+        m_abloesende.insert(QString(), amtszeit); // von wem, ist nicht bekannt
+    }
 }
 
 Rolle Rollenautomat::rolle() const
@@ -121,6 +134,7 @@ Rollenautomat::Ernennung Rollenautomat::ernennen(bool trotzAktivemHauptrechner)
     m_eigeneAmtszeit = m_hoechste;
     m_binHauptrechner = true;
     m_abgeloest = false;
+    m_abloesende.clear();
     m_zwilling = false;
     return Ernennung::Ernannt;
 }
@@ -129,14 +143,19 @@ void Rollenautomat::zuruecktreten()
 {
     m_binHauptrechner = false;
     m_abgeloest = false;
+    m_abloesende.clear();
     m_zwilling = false;
     m_eigeneAmtszeit = 0;
 }
 
 void Netzuebersicht::ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse)
 {
-    m_eintraege.insert(a.veranstaltung + QLatin1Char('|') + a.rechner,
-                       Eintrag{a, adresse, m_uhr.jetztMs()});
+    const QString schluessel = a.veranstaltung + QLatin1Char('|') + a.rechner;
+    if (a.abschied()) {
+        m_eintraege.remove(schluessel);
+        return;
+    }
+    m_eintraege.insert(schluessel, Eintrag{a, adresse, m_uhr.jetztMs()});
 }
 
 QList<GefundeneVeranstaltung> Netzuebersicht::veranstaltungen() const

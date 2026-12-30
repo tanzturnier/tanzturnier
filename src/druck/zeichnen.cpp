@@ -112,23 +112,36 @@ private:
         return QFontMetricsF(f, &geraet).horizontalAdvance(s);
     }
 
-    QStringList umbrechen(const QFont &f, const QString &s) const
+    // Bricht an Zeilenwechseln und Leerzeichen um, ein Wort nur, wenn es allein nicht in die Zeile passt.
+    QStringList umbrechen(const QFont &f, const QString &s, double platz) const
     {
         QStringList zeilen;
-        QString aktuell;
-        for (const QString &wort : s.split(u' ', Qt::SkipEmptyParts)) {
-            const QString probe = aktuell.isEmpty() ? wort : aktuell + u' ' + wort;
-            if (!aktuell.isEmpty() && textBreite(f, probe) > breite) {
-                zeilen << aktuell;
+        for (const QString &absatz : s.split(u'\n')) {
+            QString aktuell;
+            for (QString wort : absatz.simplified().split(u' ', Qt::SkipEmptyParts)) {
+                if (const QString probe = aktuell + u' ' + wort; !aktuell.isEmpty() && textBreite(f, probe) <= platz) {
+                    aktuell = probe;
+                    continue;
+                }
+                if (!aktuell.isEmpty())
+                    zeilen << aktuell;
+                while (wort.size() > 1 && textBreite(f, wort) > platz) {
+                    qsizetype n = wort.size() - 1;
+                    while (n > 1 && textBreite(f, wort.left(n)) > platz)
+                        --n;
+                    if (n > 1 && wort[n - 1].isHighSurrogate())
+                        --n;
+                    zeilen << wort.left(n);
+                    wort.remove(0, n);
+                }
                 aktuell = wort;
-            } else {
-                aktuell = probe;
             }
+            if (!aktuell.isEmpty())
+                zeilen << aktuell;
         }
-        if (!aktuell.isEmpty())
-            zeilen << aktuell;
         return zeilen;
     }
+    QStringList umbrechen(const QFont &f, const QString &s) const { return umbrechen(f, s, breite); }
 
     void text(const QFont &f, const QRectF &r, int ausrichtung, const QString &s, const QColor &farbe = Qt::black)
     {
@@ -278,14 +291,16 @@ private:
     double unten() const { return fussOben - 2 * mm; }
     double platzProSeite() const { return unten() - inhaltOben; }
     // Text einer Zelle: passt er nicht in die Spalte (lange Paar- und Vereinsnamen),
-    // bricht er um; erst was nicht in drei Zeilen passt, wird gekürzt.
+    // bricht er um; erst was nicht in drei Zeilen passt, wird gekürzt (Abschnitt::vollstaendig: nie).
     QStringList zellZeilen(const Abschnitt &a, const Zeile &z, int i) const
     {
         const QString s = z.zellen.value(i);
         const double platz = spaltenBreiten(a)[i] - 2.4 * mm;
         const QFont &f = z.hervorheben ? fettSchrift : zellSchrift;
-        if (a.gitter || zahlenspalte(a.spalten[i]) || textBreite(f, s) <= platz)
+        if (a.gitter || zahlenspalte(a.spalten[i]) || (textBreite(f, s) <= platz && !(a.vollstaendig && s.contains(u'\n'))))
             return {s};
+        if (a.vollstaendig)
+            return umbrechen(f, s, platz);
         QStringList l;
         for (const QString &wort : s.split(u' ', Qt::SkipEmptyParts)) {
             const bool passt = !l.isEmpty() && textBreite(f, l.last() + u' ' + wort) <= platz;
@@ -303,6 +318,40 @@ private:
             for (int i = 0; i < a.spalten.size(); ++i)
                 n = std::max(n, zellZeilen(a, z, i).size());
         return zeilenHoehe * a.zeilenFaktor + static_cast<double>(n - 1) * umbruchHoehe();
+    }
+    // Vollständige Zeile, die auch auf eine leere Seite nicht ganz passt: Sie wird über Seiten geteilt.
+    bool zuHoch(const Abschnitt &a, const Zeile &z) const
+    {
+        return a.vollstaendig && !z.trenner && zeilenH(a, z) > platzProSeite() - ueberH(a) - tabellenKopfH(a);
+    }
+    double mindestH(const Abschnitt &a, const Zeile &z) const
+    {
+        return zuHoch(a, z) ? zeilenHoehe * a.zeilenFaktor + 2 * umbruchHoehe() : zeilenH(a, z);
+    }
+    void geteilteZeile(const Abschnitt &a, const Zeile &z, int nr)
+    {
+        QList<QStringList> zellen;
+        qsizetype n = 1;
+        for (int i = 0; i < a.spalten.size(); ++i) {
+            zellen << zellZeilen(a, z, i);
+            n = std::max(n, zellen.last().size());
+        }
+        for (qsizetype ab = 0; ab < n;) {
+            if (y + zeilenHoehe * a.zeilenFaktor + (ab == 0 ? 2 * umbruchHoehe() : 0) > unten()) {
+                neueSeite();
+                ueberschrift(a, true);
+                tabellenKopf(a);
+            }
+            const auto k = 1 + static_cast<qsizetype>(std::max(0.0, unten() - y - zeilenHoehe * a.zeilenFaktor) / umbruchHoehe());
+            Zeile teil = z;
+            teil.linieDavor = z.linieDavor && ab == 0;
+            for (qsizetype i = 0; i < zellen.size() && i < teil.zellen.size(); ++i)
+                teil.zellen[i] = zellen[i].mid(ab, k).join(u'\n');
+            obenbuendig = true; // Zeit und Art neben die erste Zeile, nicht in die Blattmitte
+            zeile(a, teil, nr);
+            obenbuendig = false;
+            ab += k;
+        }
     }
     double umbruchHoehe() const { return zeilenHoehe * 0.78; }
     double zeilenSumme(const Abschnitt &a) const
@@ -362,6 +411,7 @@ private:
     }
     mutable QHash<const Abschnitt *, QList<double>> m_breiten;
     bool zahlenZelle = false;
+    bool obenbuendig = false;
 
     static int ausrichtung(const Spalte &s)
     {
@@ -484,7 +534,8 @@ private:
         const double pad = 1.2 * mm;
         for (int i = 0; i < a.spalten.size(); ++i) {
             const QStringList l = zellZeilen(a, z, i);
-            const double lh = umbruchHoehe(), oben = y + (h - static_cast<double>(l.size()) * lh) / 2;
+            const double lh = umbruchHoehe(), erste = zeilenHoehe * a.zeilenFaktor;
+            const double oben = y + (obenbuendig ? erste - lh : h - static_cast<double>(l.size()) * lh) / 2;
             zahlenZelle = zahlenspalte(a.spalten[i]);
             const Zellstil stil = z.stile.value(i);
             if (painter && stil.ton > 0)
@@ -493,7 +544,7 @@ private:
             f.setStrikeOut(stil.durchgestrichen);
             for (int k = 0; k < l.size(); ++k)
                 text(f,
-                     l.size() == 1 ? QRectF(x + pad, y, b[i] - 2 * pad, h)
+                     l.size() == 1 ? QRectF(x + pad, y, b[i] - 2 * pad, obenbuendig ? erste : h)
                                    : QRectF(x + pad, oben + k * lh, b[i] - 2 * pad, lh),
                      ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
             zahlenZelle = false;
@@ -510,9 +561,19 @@ private:
         return n;
     }
 
+    QStringList kopfText(const Abschnitt &a) const
+    {
+        QStringList l;
+        for (const QString &k : a.kopfzeilen) {
+            const QStringList teile = umbrechen(textSchrift, k);
+            l << (teile.size() > 1 ? teile : QStringList{k});
+        }
+        return l;
+    }
+
     double abschnittHoehe(const Abschnitt &a) const
     {
-        double h = ueberH(a) + a.kopfzeilen.size() * textHoehe;
+        double h = ueberH(a) + kopfText(a).size() * textHoehe;
         if (!a.spalten.isEmpty())
             h += tabellenKopfH(a) + zeilenSumme(a);
         if (!a.hinweise.isEmpty())
@@ -525,15 +586,22 @@ private:
     void setzeAbschnitt(const Abschnitt &a)
     {
         const double h = abschnittHoehe(a);
-        const double kopfMitZeile = ueberH(a) + a.kopfzeilen.size() * textHoehe
-                                    + (a.spalten.isEmpty() ? 0 : tabellenKopfH(a) + (a.zeilen.isEmpty() ? zeilenHoehe : zeilenH(a, a.zeilen.first())));
+        const QStringList kopfzeilen = kopfText(a);
+        const double kopfH = kopfzeilen.size() * textHoehe;
+        // Text über mehr als eine Seite beginnt hier und läuft weiter.
+        const double kopfMitZeile = ueberH(a) + (ueberH(a) + kopfH > platzProSeite() ? 3 * textHoehe : kopfH)
+                                    + (a.spalten.isEmpty() ? 0 : tabellenKopfH(a) + (a.zeilen.isEmpty() ? zeilenHoehe : mindestH(a, a.zeilen.first())));
         if (!amSeitenanfang()
             && (a.neueSeite || (a.zusammenhalten && y + h > unten() && h <= platzProSeite())
                 || y + kopfMitZeile > unten()))
             neueSeite();
 
         ueberschrift(a, false);
-        for (const QString &k : a.kopfzeilen) {
+        for (const QString &k : kopfzeilen) {
+            if (y + textHoehe > unten()) {
+                neueSeite();
+                ueberschrift(a, true);
+            }
             text(textSchrift, QRectF(0, y, breite, textHoehe), Qt::AlignLeft, k);
             y += textHoehe;
         }
@@ -545,12 +613,15 @@ private:
             tabellenKopf(a);
             int nr = 0;
             for (const Zeile &z : a.zeilen) {
-                if (y + zeilenH(a, z) > unten()) {
+                if (y + mindestH(a, z) > unten()) {
                     neueSeite();
                     ueberschrift(a, true);
                     tabellenKopf(a);
                 }
-                zeile(a, z, nr);
+                if (zuHoch(a, z))
+                    geteilteZeile(a, z, nr);
+                else
+                    zeile(a, z, nr);
                 nr = z.trenner ? 0 : nr + 1; // Streifen beginnen nach jeder Zwischenzeile neu
             }
             if (painter && (a.gitter || a.spaltenlinien)) {

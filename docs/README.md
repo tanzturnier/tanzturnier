@@ -73,6 +73,7 @@ Womit das Programm rechnet, steht in `regelwerk/*.json`, samt Lücken unter `nic
 | `pruefung-regelkern.md` | unabhängige Prüfung der Auswertung, Quelle der Testfälle |
 | `pruefer-personas.md` | die Prüfer unter `.claude/agents/` |
 | `pruefung-2026-12-30.md` | offene Funde des letzten Prüferlaufs |
+| `pruefung-unabhaengig-2026-12-30.md` | unabhängiger Prüferlauf vom selben Tag, mit offenen P2, P3 und Regelfragen |
 
 ## Offen
 

@@ -63,6 +63,8 @@ public:
     enum class Teilnahme { Ok, SchonInVeranstaltung, Ungueltig };
     Teilnahme teilnehmen(const Veranstaltungsangabe &v, const QString &kopplungscode);
     void verlassen();
+    // Vor verlassen(), nur am Hauptrechner: den anderen sagen, dass er aufhört und nichts Neueres hinterlässt.
+    void verabschieden();
     bool nimmtTeil() const { return m_automat != nullptr; }
     const Veranstaltungsangabe &veranstaltung() const { return m_veranstaltung; }
     const QString &rechner() const { return m_ich; }
@@ -144,7 +146,7 @@ signals:
 
 private:
     void takt();
-    void ankuendigen();
+    void ankuendigen(bool abschied = false);
     void ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse);
     void abgleichen();
     void dienstStarten();

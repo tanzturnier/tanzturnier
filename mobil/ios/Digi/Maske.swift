@@ -930,7 +930,7 @@ final class Maske: UIView {
         }
         inhalt.rand = UIEdgeInsets(top: s.e(quer ? 0.25 : 0.5), left: inhalt.rand.left, bottom: s.e(0.3), right: inhalt.rand.right)
         ebene.addSubview(inhalt)
-        if a.solo && (!a.skating || breit >= CGFloat(anzahl) * 150) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+        if a.solo && ((anzahl <= 2 && !a.skating) || breit >= CGFloat(anzahl) * 150) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
             let neu = Streifen(felder.map { f in (v: saeule(r, a, eigene: true) { f }, breite: nil) }, luecke: s.e(0.6))
             flaeche = neu
             ebene.addSubview(neu)
@@ -973,7 +973,7 @@ final class Maske: UIView {
             immer.append { [unowned self] in
                 let v = ajsWert(r, f)
                 let an = w.feld == f
-                k.beschrifte(ajsText(r, f), klein: a.skating && anzahl > 1 ? komponente(a, i) : "")
+                k.beschrifte(ajsText(r, f), klein: anzahl > 1 ? komponente(a, i) : "")
                 k.hilfe = "\(t("nr", nr)), \(komponente(a, i)): \(ajsText(r, f))"
                 k.faerbe(an ? s.marke : s.papier, s.linie, an ? s.aufMarke : v < 0 ? s.leise : s.akzent, an: an)
                 if an && !war { zeigen = k }

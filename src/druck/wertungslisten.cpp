@@ -13,6 +13,7 @@
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
 #include "kern/fundstellen.h"
+#include "kern/kombiniert.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -393,7 +394,10 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
     Dokument d = kopf(v, ti, Liste::IndividuelleWertungen);
     if (!d.fehler.isEmpty())
         return d;
-    const Turnier &t = turnierVon(v, ti);
+    // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen, die Wertungen stehen im führenden.
+    const Turnier &eigenes = turnierVon(v, ti);
+    const Turnierendstand stand = endstandDesTurniers(v, eigenes);
+    const Turnier &t = *stand.getanzt;
     auto gewertet = [](const Runde &r) {
         return istAuswahlrunde(r) ? istAjsRunde(r) || kreuzeLiegenVor(r) : !r.wertungen.empty() && !ohneWertungen(r);
     };
@@ -405,9 +409,14 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
     // Ergebnis nur, wenn es feststeht (dieselbe Prüfung wie die Ergebnisliste).
     std::map<int, Ergebniszeile> ergebnis;
     if (endrundeOffen(v, t).isEmpty())
-        for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen)
+        for (const Ergebniszeile &z : stand.ergebnis.zeilen)
             ergebnis[z.startnummer] = z;
-    const std::vector<int> nummern = alleNummern(t);
+    std::vector<int> nummern = alleNummern(t);
+    if (stand.kombiniert)
+        std::erase_if(nummern, [&](int nr) {
+            const Meldung *m = findeMeldung(t, nr);
+            return !m || ursprungDerMeldung(t, *m) != eigenes.id;
+        });
     const QString turnierZeile = d.turnier + QStringLiteral(" · ") + datum(t.datum.empty() ? v.datumVon : t.datum)
                                  + (v.turnierstaette.ort.empty() ? QString() : QStringLiteral(" · ") + q(v.turnierstaette.ort));
     int meisteWr = 0;
@@ -504,14 +513,16 @@ Dokument druckintern::ergebnisNachLtv(const Veranstaltung &v, int ti)
     Dokument d = kopf(v, ti, Liste::ErgebnisNachLtv);
     if (!d.fehler.isEmpty())
         return d;
-    const Turnier &t = turnierVon(v, ti);
+    // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen.
+    const Turnierendstand stand = endstandDesTurniers(v, turnierVon(v, ti));
+    const Turnier &t = *stand.getanzt;
     if (const QString offen = endrundeOffen(v, t); !offen.isEmpty()) {
         d.fehler = offen;
         return d;
     }
     // Gruppe: LTV, sonst Nation; Paare ohne beides zuerst wie Gäste.
     std::map<QString, std::vector<Ergebniszeile>> gruppen;
-    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen) {
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
         const Starter *s = starterMitNummer(v, t, z.startnummer);
         const QString g = !s ? QString() : q(s->verein.ltv.empty() ? s->verein.nation : s->verein.ltv);
         gruppen[g].push_back(z);
