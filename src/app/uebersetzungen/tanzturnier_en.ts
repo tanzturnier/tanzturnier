@@ -10547,6 +10547,46 @@ The entrant is visible again at once with all marks and places and takes part ag
         <source>Freilos</source>
         <translation>Bye</translation>
     </message>
+    <message>
+        <source>Danach: %1</source>
+        <translation>Next: %1</translation>
+    </message>
+    <message>
+        <source>Startnummern (Einteilung, große Felder)</source>
+        <translation>Start numbers (heats, large fields)</translation>
+    </message>
+    <message>
+        <source>Startnummern der nächsten Gruppe nebeneinander</source>
+        <translation>Start numbers of the next heat side by side</translation>
+    </message>
+    <message>
+        <source>Nächste Gruppe</source>
+        <translation>Next heat</translation>
+    </message>
+    <message>
+        <source>Nummern der nächsten Gruppe</source>
+        <translation>Next heat numbers</translation>
+    </message>
+    <message>
+        <source>Nächste Gruppe, Feld</source>
+        <translation>Next heat, box</translation>
+    </message>
+    <message>
+        <source>Gruppe %1 / %2</source>
+        <translation>Heat %1 / %2</translation>
+    </message>
+    <message>
+        <source>Startnummern: nächster Tanz und nächste Gruppe („Danach: Tango, Gruppe 1 / 2“)</source>
+        <translation>Start numbers: next dance and heat (“Next: Tango, Heat 1 / 2”)</translation>
+    </message>
+    <message>
+        <source>Startnummern: Disziplin und Runde („Standard / Vorrunde“)</source>
+        <translation>Start numbers: discipline and round (“Standard / First round”)</translation>
+    </message>
+    <message>
+        <source>Disziplin und Runde</source>
+        <translation>Discipline and round</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -32086,6 +32126,16 @@ On air the change takes effect with the next graphic.</translation>
     <message>
         <source>Durchgang</source>
         <translation>Run</translation>
+    </message>
+    <message>
+        <source>Einteilung mit Namen</source>
+        <translation>Heats with names</translation>
+    </message>
+    <message>
+        <source>Zeigt zur Gruppe die Paare mit Namen, seitenweise.
+Ohne Haken stehen alle Startnummern der Gruppe auf einem Bild, darunter die nächste Gruppe.</source>
+        <translation>Shows the couples of the heat with their names, page by page.
+When off, all start numbers of the heat are on one graphic, with the next heat below.</translation>
     </message>
 </context>
 <context>

@@ -219,7 +219,7 @@ void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const 
     const double k = p.deviceTransform().m11();
     const double rand = 4.0; // Überhang der Buchstaben
     const double breite = fm.horizontalAdvance(kurz);
-    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5|%6").arg(k).arg(f.pixelSize()).arg((f.bold() ? 1 : 0) + (istZiffernschrift(f) ? 2 : 0) + (f.italic() ? 4 : 0)).arg(farbe.rgba()).arg(f.families().value(0), kurz), [&] {
+    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5|%6").arg(k).arg(f.pixelSize()).arg(static_cast<int>(f.weight()) * 8 + (istZiffernschrift(f) ? 2 : 0) + (f.italic() ? 4 : 0)).arg(farbe.rgba()).arg(f.families().value(0) + QString::number(f.letterSpacing()), kurz), [&] {
         QImage b(static_cast<int>(std::ceil((breite + 2 * rand) * k)), static_cast<int>(std::ceil((fm.height() + 2 * rand) * k)),
                  QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
@@ -961,13 +961,118 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
     });
 }
 
-void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
+// Startnummern unter dem Kopf der Vorlage (Sätze der Verbände): nur Schrift, wie in TopTurnier Video.
+// Oben Tanz und Gruppe, in der Mitte die Nummern zu sechst je Reihe, unten kleiner die nächste Gruppe.
+void nummernSchrift(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
 {
-    const double oben = kopf(p, b, s, g, t) + 40.0;
-    const double unten = kHoehe - kRandUnten;
+    const auto halbfett = [](double pixel) {
+        QFont f = schrift(pixel, false);
+        if (stilschrift.isEmpty())
+            f.setFamilies(schriftfamilien(QStringLiteral("Barlow Semi Condensed")));
+        f.setWeight(QFont::DemiBold);
+        return f;
+    };
+    // Ziffern etwas enger als in der Schrift vorgesehen, sonst liefen lange Reihen breiter als dort.
+    const auto zahl = [&](double pixel) {
+        QFont f = halbfett(pixel);
+        f.setLetterSpacing(QFont::AbsoluteSpacing, -2.4);
+        return f;
+    };
+    constexpr double kSeite = 170.0; // so weit bleibt die Schrift vom Rand
+    const double breite = b - 2 * kSeite;
+    // Eine Zeile mittig auf der Grundlinie `basis`.
+    const auto zeile = [&](const QString &x, double basis, double pixel, double auf) {
+        const QFont f = passend(halbfett(pixel), x, breite, 30);
+        const QFontMetricsF fm(f);
+        const QRectF r(kSeite, basis - fm.ascent(), breite, fm.height());
+        begrenzt(p, QRectF(r.left(), r.top(), r.width(), r.height() * auf), [&] { text(p, r, x, f, g.text, Qt::AlignCenter); });
+    };
+    // Nummern in Reihen, zwei Leerzeichen dazwischen, höchstens `hoehe` hoch. `basis`: Grundlinie der ersten Reihe, daraus wird
+    // bei `mitte` > 0 die Mitte des Blocks. Erst mehr Nummern je Reihe, dann kleinere Schrift.
+    const auto block = [&](const QStringList &nr, double pixel, double takt, double hoehe, double basis, double mitte, const auto &auftritt) {
+        const int n = static_cast<int>(nr.size());
+        int jeReihe = 6;
+        double k = 1.0;
+        for (;; ++jeReihe) {
+            const QFontMetricsF fm(zahl(pixel));
+            double breiteste = 0.0;
+            for (const QString &x : nr)
+                breiteste = std::max(breiteste, fm.horizontalAdvance(x));
+            const double voll = std::min(jeReihe, n) * breiteste + (std::min(jeReihe, n) - 1) * (fm.horizontalAdvance(QStringLiteral("  ")) + 7.2);
+            const int reihen = (n + jeReihe - 1) / jeReihe;
+            const double passtHoch = hoehe / (reihen * takt), passtBreit = breite / voll;
+            k = std::min({1.0, passtHoch, passtBreit});
+            if (passtHoch >= 1.0 || passtBreit <= passtHoch || jeReihe >= n)
+                break;
+        }
+        const QFont f = zahl(std::floor(pixel * k));
+        const QFontMetricsF fm(f);
+        const double luecke = fm.horizontalAdvance(QStringLiteral("  ")) + 7.2; // ohne die Enge der Ziffern
+        const int reihen = (n + jeReihe - 1) / jeReihe;
+        if (mitte > 0.0)
+            basis = mitte + fm.capHeight() / 2.0 - (reihen - 1) * takt * k / 2.0;
+        for (int i = 0; i < n;) {
+            const int ende = std::min(n, i + jeReihe);
+            double gesamt = -luecke;
+            for (int j = i; j < ende; ++j)
+                gesamt += fm.horizontalAdvance(nr.at(j)) + luecke;
+            double x = (b - gesamt) / 2.0;
+            const double y = basis + (i / jeReihe) * takt * k;
+            for (; i < ende; ++i) {
+                const QRectF r(x, y - fm.ascent(), fm.horizontalAdvance(nr.at(i)), fm.height());
+                begrenzt(p, QRectF(r.left() - 4.0, r.top(), r.width() + 8.0, r.height() * auftritt(i)), [&] { text(p, r, nr.at(i), f, g.text, Qt::AlignCenter); });
+                x += r.width() + luecke;
+            }
+        }
+    };
     const int n = static_cast<int>(s.nummern.size());
     if (n == 0)
         return;
+    zeile(s.titel, 365.0, 80.0, weichAus((t - 200.0) / kKachelAuf));
+    const double takt = std::min(kZeileTakt, kKachelnGesamt / std::max(1, n - 1));
+    const bool folgt = !s.danach.isEmpty();
+    const double oben = 400.0, unten = folgt ? 790.0 : 1010.0; // zwischen Überschrift und nächster Gruppe
+    const double mitte = n <= 18 || folgt ? 594.0 : (oben + unten) / 2.0;
+    block(s.nummern, 94.0, 120.0, unten - oben, 0.0, mitte, [&](int i) { return weichAus((t - 200.0 - i * takt) / kKachelAuf); });
+    if (!folgt)
+        return;
+    const double auf = weichAus((t - 200.0 - kKachelnGesamt) / kKachelAuf);
+    zeile(s.danachTitel, 864.0, 55.0, auf);
+    block(s.danach, 58.0, 65.0, 130.0, 929.0, 0.0, [&](int) { return auf; });
+}
+
+void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
+{
+    if (s.kopfImLayout) {
+        nummernSchrift(p, b, s, g, t);
+        return;
+    }
+    const double oben = kopf(p, b, s, g, t) + 40.0;
+    double unten = kHoehe - kRandUnten;
+    const int n = static_cast<int>(s.nummern.size());
+    if (n == 0)
+        return;
+    if (!s.danach.isEmpty()) { // wer als Nächstes tanzt: Balken am unteren Rand, kleiner als die Kacheln
+        const int m = static_cast<int>(s.danach.size()), reihen = (m + 11) / 12, jeReihe = (m + reihen - 1) / reihen;
+        const double hoehe = 80.0 + reihen * 56.0;
+        const QRectF r(kRand, unten - hoehe, b - 2 * kRand, hoehe);
+        const double feld = std::min(140.0, std::floor((r.width() - 72.0) / jeReihe));
+        QFont f = ziffern(schrift(46, true));
+        for (const QString &nr : s.danach)
+            f = passend(f, nr, feld - 16.0, 20);
+        begrenzt(p, QRectF(r.left(), r.top(), r.width() * weichAus((t - 200.0 - kKachelnGesamt) / kKachelAuf), r.height()), [&] {
+            p.fillRect(r, mische(g.balkenVon, QColor(0, 0, 0), 0.35));
+            p.fillRect(QRectF(r.left(), r.top(), r.width(), 4.0), g.akzent);
+            const QRectF k(r.left() + 36.0, r.top() + 14.0, r.width() - 72.0, 48.0);
+            text(p, k, s.danachTitel, passend(schrift(36, false), s.danachTitel, k.width(), 26), mische(g.text, g.balkenBis, 0.18), Qt::AlignCenter);
+            for (int i = 0; i < m; ++i) {
+                const int reihe = i / jeReihe, inReihe = std::min(jeReihe, m - reihe * jeReihe);
+                const double x = std::round(r.center().x() - inReihe * feld / 2.0) + (i % jeReihe) * feld;
+                text(p, QRectF(x, r.top() + 66.0 + reihe * 56.0, feld, 56.0), s.danach.at(i), f, g.text, Qt::AlignCenter);
+            }
+        });
+        unten = r.top() - 28.0;
+    }
     const int spalten = n <= 6 ? n : n <= 12 ? 6 : n <= 24 ? 8 : 12;
     const int zeilen = (n + spalten - 1) / spalten;
     const double luecke = 28.0;
@@ -1830,12 +1935,16 @@ void anLage(QPainter &p, const Vorlagenelement &e, F &&zeichne)
     p.restore();
 }
 
-// Was der Baustein im Layout zeichnet: das Podest ohne Kopf, wenn das Layout die Überschrift selbst zeigt.
+// Was der Baustein im Layout zeichnet: Podest und Startnummern ohne Kopf, wenn das Layout ihn selbst zeigt.
 Videoszene bausteinszene(const Videoszene &s, const Vorlagenlayout &l)
 {
+    const auto zeigt = [&](const char *name) {
+        return std::any_of(l.elemente.begin(), l.elemente.end(), [&](const Vorlagenelement &e) { return e.art == Elementart::Text && nurPlatzhalter(e.text, name); });
+    };
     Videoszene b = s;
-    if (s.form == Videoform::Podest
-        && std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Text && nurPlatzhalter(e.text, "titel"); }))
+    if (s.form == Videoform::Nummern)
+        b.kopfImLayout = zeigt("titel") || zeigt("turnier");
+    if ((s.form == Videoform::Podest || s.form == Videoform::Nummern) && zeigt("titel"))
         b.titel.clear();
     return b;
 }

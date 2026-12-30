@@ -11,11 +11,11 @@ import hashlib, io, json, re, sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HIER = Path(__file__).parent
 SEMI, EXTRA = "Barlow Semi Condensed", "Barlow ExtraCondensed"
-SCHRIFTEN = [{"name": n, "datei": n} for n in ("BarlowSemiCondensed-Regular.ttf", "BarlowSemiCondensed-Bold.ttf", "BarlowExtraCondensed-Regular.ttf")]
+SCHRIFTEN = [{"name": n, "datei": n} for n in ("BarlowSemiCondensed-Regular.ttf", "BarlowSemiCondensed-SemiBold.ttf", "BarlowSemiCondensed-Bold.ttf", "BarlowExtraCondensed-Regular.ttf")]
 
 
 class Bilder:
@@ -28,11 +28,20 @@ class Bilder:
                 roh = (ziel / b["datei"]).read_bytes()
                 if hashlib.sha256(roh).hexdigest() != b["kennung"]:
                     sys.exit(f"{ziel / b['datei']} passt nicht zu ihrer Kennung in vorlage.json")
-                self.liste[b["original"]] = b | {"groesse": Image.open(io.BytesIO(roh)).size}
+                self.liste[b.get("original", b["datei"])] = b | {"groesse": Image.open(io.BytesIO(roh)).size}
             return
         ziel.mkdir(exist_ok=True)
         for alt in [*ziel.glob("*.png"), *ziel.glob("*.jpg")]:
             alt.unlink()
+
+    def gezeichnet(self, name, male):
+        """Ein Bild, das kein Original der Verbände ist: `male()` liefert es, wenn es noch fehlt."""
+        if name not in self.liste:
+            bild = male()
+            puffer = io.BytesIO()
+            bild.save(puffer, "PNG", optimize=True)
+            (self.ziel / name).write_bytes(puffer.getvalue())
+            self.liste[name] = {"kennung": hashlib.sha256(puffer.getvalue()).hexdigest(), "datei": name, "x": 0, "y": 0, "breite": bild.width, "hoehe": bild.height, "groesse": bild.size}
 
     def __call__(self, name, x=0, y=0, k=1.0, **mehr):
         if name not in self.liste:
@@ -71,8 +80,67 @@ def flaeche(name, x, y, b, h, farbe, **mehr):
                  "verzoegerung": 150, "dauer": 300}, **mehr)
 
 
-# Das Podest zeichnet das Programm; seinen Kopf lässt es weg, weil das Layout {titel} selbst zeigt.
-PODEST = {"art": "baustein", "x": 0, "y": 0, "b": 1920, "h": 1080, "bewegung": "keine"}
+# Podest und Startnummern zeichnet das Programm; ihren Kopf lässt es weg, weil das Layout {titel} oder {turnier} selbst zeigt.
+BAUSTEIN = {"art": "baustein", "x": 0, "y": 0, "b": 1920, "h": 1080, "bewegung": "keine"}
+
+
+def kopftexte(oben, unten, farbe, land, **schrift):
+    """Kopf der ganzen Bilder: Überschrift mittig, darunter links die Unterzeile und rechts Ort und Land."""
+    schmal = {"schrift": EXTRA, "fett": False}
+    return [text("Überschrift", 480, 140, 960, 60, oben, 50, farbe, "mitte", **schmal), text("Unterzeile", 429, 208, 740, 50, unten, 38, "#ffffff", **schmal),
+            text("Ort", 1220, 210, 190, 46, "{ort}", 34, "#ffffff", "mitte", **schrift), text("Land", 1450, 210, 130, 46, "{ortNation}", 34, land, "mitte", **schrift)]
+
+
+def startkopf(land):
+    """Kopf über den Startnummern: Turnier, darunter Disziplin und Runde, rechts Ort und Land. Schrift wie in TopTurnier Video."""
+    schmal = {"schrift": EXTRA, "fett": True}
+    return [text("Turnier", 480, 140, 960, 60, "{turnier}", 48, NAME, "mitte", **schmal), text("Disziplin und Runde", 429, 206, 660, 50, "{disziplinRunde}", 44, "#ffffff", **schmal),
+            text("Ort", 1224, 206, 190, 50, "{ort}", 42, "#ffffff", "mitte", **schmal), text("Land", 1456, 204, 130, 50, "{ortNation}", 44, land, "mitte", schrift="Barlow Semi Condensed", fett=True)]
+
+
+def ortsreiter():
+    """Reiter mit Ort und Land unter dem Balken des DTV, in den Farben des Satzes, doppelt so groß wie im Raster."""
+    k, b, h = 8, 892, 96
+    bild = Image.new("RGBA", (b * k // 2, h * k // 2))
+    stift = ImageDraw.Draw(bild)
+
+    def rund(ecke, von, nach, weit=18):
+        """Eckpunkt als Bogen (Bézier) zwischen den beiden Kanten."""
+        a, b = ((ecke[0] + (z[0] - ecke[0]) * weit / np.hypot(z[0] - ecke[0], z[1] - ecke[1]),
+                 ecke[1] + (z[1] - ecke[1]) * weit / np.hypot(z[0] - ecke[0], z[1] - ecke[1])) for z in (von, nach))
+        return [tuple((1 - t) ** 2 * a[n] + 2 * t * (1 - t) * ecke[n] + t * t * b[n] for n in (0, 1)) for t in np.linspace(0, 1, 16)]
+
+    def feld(links, rechts, farbe, rundLinks, rundRechts):
+        """Schräges Feld mit goldenem Rand, im Raster ab 0."""
+        for rand, f in ((0, "#a08a46"), (2, farbe)):
+            o, u = rand, 47 - rand
+            schraeg = lambda x, y: (x + 47 - y, y)  # 45 Grad
+            l, r = links + rand * 1.4, rechts - 47 - rand * 1.4
+            lo, ro, ru, lu = schraeg(l, o), schraeg(r, o), schraeg(r, u), schraeg(l, u)
+            ecken = [lo] + (rund(ro, lo, ru) if rundRechts else [ro]) + [ru] + (rund(lu, ru, lo) if rundLinks else [lu])
+            stift.polygon([(x * k, y * k) for x, y in ecken], fill=f)
+
+    feld(258, 453, "#cccccc", False, True)
+    feld(-7, 303, "#7a0b0b", True, False)
+    return bild.resize((b, h), Image.LANCZOS)
+
+
+def tanzpaar(ordner):
+    """Das farbige Zeichen des DTV: Umriss aus dem Reiter „dance“, Farben aus dem Hintergrund, wo es frei steht."""
+    a = np.array(Image.open(ordner / "dance.png").convert("RGBA")).astype(float)[22:146, 112:282]
+    deckt = np.clip((a[..., 2] - 11) / (204 - 11), 0, 1)
+    deckt[a[..., 0] - a[..., 2] > 112] = 0  # der rote Grund
+    y, x = np.indices(deckt.shape)
+    deckt[x + y > 278] = 0  # der goldene Rand unten rechts
+    ys, xs = np.where(deckt > .5)
+    umriss = Image.fromarray((deckt * 255).astype("uint8")).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    bunt = Image.open(ordner / "background.jpg").convert("RGB").crop(PAAR)
+    bild = bunt.resize(umriss.size, Image.LANCZOS).convert("RGBA")
+    bild.putalpha(umriss)
+    return bild
+
+
+PAAR = (1775, 437, 1913, 537)  # das Zeichen im Hintergrund
 
 
 def nur(element, feld):
@@ -113,11 +181,7 @@ def wdsf(quelle, ordner, name, f):
                 + [zeile(e) for e in [bild(balken)] + spalten]}
 
     def kopf():
-        return [bild("Starting List Title Bar.png"),
-                text("Überschrift", 480, 140, 960, 60, "{titel}", 50, NAME, "mitte", **schmal),
-                text("Unterzeile", 429, 208, 740, 50, "{untertitel}", 38, "#ffffff", **schmal),
-                text("Ort", 1220, 210, 190, 46, "{ort}", 34, "#ffffff", "mitte", fett=False),
-                text("Land", 1450, 210, 130, 46, "{ortNation}", 34, f["land"], "mitte", fett=False)]
+        return [bild("Starting List Title Bar.png")] + kopftexte("{titel}", "{untertitel}", NAME, f["land"], fett=False)
 
     y = 315
     platz = text("Platz", 210, y, 72, 56, "{platz}", 34, f["platz"], "mitte")
@@ -160,7 +224,8 @@ def wdsf(quelle, ordner, name, f):
         "siegerehrung": freiMitNation("{kennung} {titel}"), "offizielle": freiMitNation("{titel}"),
         "tanz": tafel, "infotext": frei("{titel}"), "naechstes": frei("{kennung}  {titel}"),
         "ergebnis": ohnePunkte, "ausgeschiedene": starter, "qualifizierte": starter, "einteilung": starter, "wertungsgericht": starter,
-        "wertung": mitPunkten, "zwischenstand": mitPunkten, "tanzpunkte": tanzpunkte, "podest": {"elemente": kopf() + [PODEST]}, "kissandcry": kiss,
+        "wertung": mitPunkten, "zwischenstand": mitPunkten, "tanzpunkte": tanzpunkte, "podest": {"elemente": kopf() + [BAUSTEIN]}, "kissandcry": kiss,
+        "startnummern": {"elemente": [bild("Starting List Title Bar.png")] + startkopf(f["land"]) + [BAUSTEIN]},
         "randtafel": tafel}
     stil = {"balkenVon": f["von"], "balkenBis": f["bis"], "akzent": "#e8b020", "text": "#ffffff", "silber": "#c8ced6", "bronze": "#cd8950",
             "schrift": "", "logo": "", "logoplatte": "#ffffff"}
@@ -178,6 +243,13 @@ def dtv(quelle):
     def kopf():
         return [bild("mainbar.png", 207, 118, .5), text("Überschrift", 420, 124, 1240, 60, "{titel}", 46, ROT, **s),
                 text("Unterzeile", 340, 186, 760, 52, "{untertitel}", 32, WEISS, **s)]
+
+    def startbild():
+        bild.gezeichnet("ort.png", ortsreiter)
+        bild.gezeichnet("tanzpaar.png", lambda: tanzpaar(HIER / "dtv"))
+        b = bild.liste["tanzpaar.png"]["groesse"]
+        return [bild("mainbar.png", 193, 133, .5), nur(bild("ort.png", 1178, 206, .5), "ort"), bild("tanzpaar.png", 1505, 150, 64 / b[0])] \
+            + startkopf("#1c1c1c")
 
     def liste(balken, ecke, spalten):
         return {"zeileDy": 72.4, "zeilentakt": 60, "elemente": [bild("background.jpg", bewegung="einblenden")] + kopf()
@@ -212,7 +284,8 @@ def dtv(quelle):
                               titel("{titel}", 420), unter(404)]},
         "siegerehrung": frei("{kennung} {titel}"), "offizielle": frei("{titel}"), "tanz": tafel, "infotext": frei("{titel}"),
         "naechstes": frei("{kennung}  {titel}"), "ergebnis": ergebnis, "qualifizierte": starter, "ausgeschiedene": starter, "einteilung": starter, "wertungsgericht": starter,
-        "wertung": tabelle, "zwischenstand": tabelle, "tanzpunkte": tabelle, "podest": {"elemente": kopf() + [PODEST]}, "randtafel": tafel}
+        "wertung": tabelle, "zwischenstand": tabelle, "tanzpunkte": tabelle, "podest": {"elemente": kopf() + [BAUSTEIN]}, "randtafel": tafel,
+        "startnummern": {"elemente": startbild() + [BAUSTEIN]}}
     stil = {"balkenVon": ROT, "balkenBis": "#a01818", "akzent": "#c0a256", "text": WEISS, "silber": "#c8ced6", "bronze": "#cd8950",
             "schrift": SEMI, "logo": "", "logoplatte": "#ffffff"}
     schreibe("dtv", "satz:dtv", "DTV", stil, einblendungen, bild)

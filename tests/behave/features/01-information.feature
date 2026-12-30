@@ -65,11 +65,40 @@ Funktionalität: Jede Einblendung beantwortet die Frage, die der Zuschauer gerad
     Wenn ich „Qualifizierte“ in die Vorschau lege
     Dann ist die Vorschau eine Tafel mit 30 Startnummern
 
-  Szenario: Die Einteilung nennt Tanz, Gruppe und Namen
+  Szenario: Die Einteilung nennt Tanz, Gruppe, alle Startnummern und wer danach tanzt
     Angenommen es ist Runde 1 gewählt
     Wenn ich „Einteilung“ in die Vorschau lege
+    Dann ist die Vorschau eine Nummerntafel
+    Und der Titel enthält „Gruppe 1 / 2“
+    Und danach kommt „Danach: Langsamer Walzer, Gruppe 2 / 2“ mit den Startnummern dieser Gruppe
+
+  Szenario: Nach der letzten Gruppe kommt die erste des nächsten Tanzes
+    Angenommen es ist Runde 1 gewählt
+    Wenn ich „Einteilung“ in die Vorschau lege
+    Und ich eine Gruppe weiterblättere
+    Dann enthält der Titel „Gruppe 2 / 2“
+    Und danach kommt „Danach: Tango, Gruppe 1 / 2“ mit den Startnummern dieser Gruppe
+
+  Szenario: In der Endrunde ohne Auslosung tanzen alle zusammen
+    Angenommen es ist Runde 2 gewählt
+    Wenn ich „Einteilung“ in die Vorschau lege
+    Dann ist die Vorschau eine Tafel mit 6 Startnummern
+    Und der Titel enthält „Gruppe 1 / 1“
+    Und danach kommt „Danach: Tango, Gruppe 1 / 1“ mit den Startnummern dieser Gruppe
+
+  Szenario: Nach dem letzten Tanz kommt nichts mehr
+    Angenommen es ist Runde 2 gewählt
+    Und es ist Tanz 5 gewählt
+    Wenn ich „Einteilung“ in die Vorschau lege
+    Dann ist die Vorschau eine Tafel mit 6 Startnummern
+    Und danach kommt nichts
+
+  Szenario: Auf Wunsch nennt die Einteilung Namen
+    Angenommen es ist Runde 1 gewählt
+    Und die Einteilung zeigt Namen
+    Wenn ich „Einteilung“ in die Vorschau lege
     Dann ist die Vorschau eine Liste
-    Und der Titel enthält „Gruppe 1 von 2“
+    Und der Titel enthält „Gruppe 1 / 2“
     Und jede Zeile nennt einen Namen
 
   Szenario: Ausgeschiedene Paare erfahren ihren Platz

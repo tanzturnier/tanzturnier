@@ -53,6 +53,7 @@ const QList<std::pair<QString, Videobild>> &kennungen()
     static const QList<std::pair<QString, Videobild>> k = {
         {QStringLiteral("randtafel"), kRandTafel},
         {QStringLiteral("randuhr"), kRandUhr},
+        {QStringLiteral("startnummern"), kStartnummern},
         {QStringLiteral("tanz"), Videobild::Tanz},
         {QStringLiteral("paar"), Videobild::Paar},
         {QStringLiteral("offizielle"), Videobild::Offizieller},
@@ -383,12 +384,12 @@ bool istRandstueck(Videobild b)
 
 QList<Videobild> vorlagenEinblendungen()
 {
-    return alleVideobilder() << kRandTafel << kRandUhr;
+    return alleVideobilder() << kStartnummern << kRandTafel << kRandUhr;
 }
 
 QString einblendungsname(Videobild b)
 {
-    return b == kRandTafel ? tr("Tafel am Rand (Tanz, Runde)") : b == kRandUhr ? tr("Kleine Uhr am Rand") : videobildName(b);
+    return b == kRandTafel ? tr("Tafel am Rand (Tanz, Runde)") : b == kRandUhr ? tr("Kleine Uhr am Rand") : b == kStartnummern ? tr("Startnummern (Einteilung, große Felder)") : videobildName(b);
 }
 
 Videoform videoformVon(Videobild b)
@@ -397,6 +398,8 @@ Videoform videoformVon(Videobild b)
         return Videoform::Bauchbinde;
     if (b == kRandUhr)
         return Videoform::Uhr;
+    if (b == kStartnummern)
+        return Videoform::Nummern;
     switch (b) {
     case Videobild::Nichts: return Videoform::Leer;
     case Videobild::Tanz:
@@ -866,6 +869,8 @@ Videovorlage mitHintergrundvideo(Videovorlage v)
             e.art = Elementart::Bild;
             e.feld = QRectF(0, 0, 1920, 1080);
             v.layouts[i].elemente.prepend(e);
+            if (b == Videobild::Einteilung && v.layouts.contains(static_cast<int>(kStartnummern)))
+                v.layouts[static_cast<int>(kStartnummern)].elemente.prepend(e);
         }
     }
     for (auto it = v.layouts.begin(); it != v.layouts.end(); ++it)
@@ -885,11 +890,14 @@ const Vorlagenlayout *layoutDer(const Videoszene &s)
 {
     if (!s.vorlage.p || s.form == Videoform::Leer)
         return nullptr;
+    if (s.form == Videoform::Nummern)
+        if (const auto n = s.vorlage.p->layouts.constFind(static_cast<int>(kStartnummern)); n != s.vorlage.p->layouts.constEnd())
+            return &n.value();
     const auto it = s.vorlage.p->layouts.constFind(static_cast<int>(s.bild));
     if (it == s.vorlage.p->layouts.constEnd())
         return nullptr;
-    // Dieselbe Einblendung kann eine andere Form annehmen (Einteilung ab 25 Paaren: Kacheln
-    // statt Zeilen). Eigene Elemente passen dann nicht; es zeichnet die mitgelieferte Fassung.
+    // Dieselbe Einblendung kann eine andere Form annehmen (Einteilung ohne Namen, Qualifizierte ab
+    // 25 Paaren: Kacheln statt Zeilen). Eigene Elemente passen dann nicht; es zeichnet die mitgelieferte Fassung.
     if (!it->hatBaustein() && s.form != videoformVon(s.bild))
         return nullptr;
     return &it.value();
@@ -907,8 +915,11 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("oberzeile"), tr("Zeile über dem Balken: Turnier und Runde")},
         {QStringLiteral("hervorgehoben"), tr("Tafel: hervorgehobene Zeile („Weiter um 15:30 Uhr“)")},
         {QStringLiteral("legende"), tr("Liste: Erklärung der Spalten")},
+        {QStringLiteral("danachTitel"), tr("Startnummern: nächster Tanz und nächste Gruppe („Danach: Tango, Gruppe 1 / 2“)")},
+        {QStringLiteral("danach"), tr("Startnummern der nächsten Gruppe nebeneinander")},
         {QStringLiteral("turnier"), tr("Name des Turniers")},
         {QStringLiteral("runde"), tr("Name der Runde (bei Einblendungen zu einer Runde)")},
+        {QStringLiteral("disziplinRunde"), tr("Startnummern: Disziplin und Runde („Standard / Vorrunde“)")},
         {QStringLiteral("tanz"), tr("Gewählter Tanz (bei Einblendungen zu einem Tanz)")},
         {QStringLiteral("rundeTanz"), tr("Tanz und Tafel oben links: Runde und Fortschritt („Endrunde · Tanz 2 von 5“)")},
         {QStringLiteral("startnummer"), tr("Startnummer des Paars")},
@@ -953,8 +964,11 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     if (name == QLatin1String("oberzeile")) return tr("Zeile darüber");
     if (name == QLatin1String("hervorgehoben")) return tr("Hervorgehobene Zeile");
     if (name == QLatin1String("legende")) return tr("Erklärung");
+    if (name == QLatin1String("danachTitel")) return tr("Nächste Gruppe");
+    if (name == QLatin1String("danach")) return tr("Nummern der nächsten Gruppe");
     if (name == QLatin1String("turnier")) return tr("Turnier");
     if (name == QLatin1String("runde")) return tr("Runde");
+    if (name == QLatin1String("disziplinRunde")) return tr("Disziplin und Runde");
     if (name == QLatin1String("tanz")) return tr("Tanz");
     if (name == QLatin1String("startnummer")) return b == Videobild::Paar || b == Videobild::KissAndCry ? tr("Startnummer (Ziffern)") : tr("Startnummer");
     if (name == QLatin1String("nation")) return tr("Ländercode");
@@ -1052,6 +1066,8 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
     if (name == QLatin1String("oberzeile")) return s.oberzeile;
     if (name == QLatin1String("hervorgehoben")) return s.hervorgehoben;
     if (name == QLatin1String("legende")) return s.legende;
+    if (name == QLatin1String("danachTitel")) return s.danachTitel;
+    if (name == QLatin1String("danach")) return s.danach.join(QStringLiteral("   "));
     if (name == QLatin1String("uhrzeit")) return QTime::currentTime().toString(QStringLiteral("HH:mm"));
     if (name == QLatin1String("datum")) return QLocale().toString(QDate::currentDate(), QLocale::ShortFormat);
     if (name == QLatin1String("spalten")) return s.spalten.join(QStringLiteral("   "));
@@ -1561,7 +1577,10 @@ Vorlagenlayout rohlayout(Videobild b)
         l.zeilentakt = 50;
         l.elemente << jeZeile(balken(tr("Kachel"), QRectF(168, 280, 240, 160), 200, Richtung::Oben))
                    << jeZeile(flaeche(tr("Kachel, Linie"), QRectF(168, 280, 240, 8), QStringLiteral("akzent"), 200, Richtung::Oben))
-                   << jeZeile(text(tr("Nummer"), QRectF(178, 288, 220, 152), QStringLiteral("{links}"), 96, 40, true, 1, QStringLiteral("text"), 260));
+                   << jeZeile(text(tr("Nummer"), QRectF(178, 288, 220, 152), QStringLiteral("{links}"), 96, 40, true, 1, QStringLiteral("text"), 260))
+                   << wennGefuellt(flaeche(tr("Nächste Gruppe, Feld"), QRectF(96, 880, 1728, 136), QStringLiteral("dunkel"), 500), QStringLiteral("danach"))
+                   << wennGefuellt(text(tr("Nächste Gruppe"), QRectF(132, 890, 1656, 48), QStringLiteral("{danachTitel}"), 36, 26, false, 1, QStringLiteral("blass"), 600), QStringLiteral("danach"))
+                   << wennGefuellt(text(tr("Nummern der nächsten Gruppe"), QRectF(132, 944, 1656, 60), QStringLiteral("{danach}"), 46, 24, true, 1, QStringLiteral("text"), 600), QStringLiteral("danach"));
         break;
     }
     case Videoform::Podest: {
@@ -1741,13 +1760,14 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen, int zeilen)
     if (!demo.turniere.empty() && !demo.turniere.front().runden.empty()) {
         const Turnier &t = demo.turniere.front();
         Videowahl w;
-        w.bild = b;
+        w.bild = b == kStartnummern ? Videobild::Einteilung : b;
+        w.namen = b == Videobild::Einteilung; // das Layout der Einteilung ist für Zeilen, das der Nummern liegt unter kStartnummern
         w.turnier = 0;
         w.runde = static_cast<int>(t.runden.size()) - 1;
         const Runde &er = t.runden.back();
         if (!er.startnummern.empty())
             w.startnummer = er.startnummern.front();
-        if (b == Videobild::Einteilung || b == Videobild::Qualifizierte || b == Videobild::Ausgeschiedene)
+        if (b == kStartnummern || b == Videobild::Einteilung || b == Videobild::Qualifizierte || b == Videobild::Ausgeschiedene)
             w.runde = 0;
         if (b == Videobild::Offizieller)
             w.offizieller = t.rollen.turnierleiterId > 0 ? t.rollen.turnierleiterId : demo.funktionaere.empty() ? 0 : demo.funktionaere.front().id;

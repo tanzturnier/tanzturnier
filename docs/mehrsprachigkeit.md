@@ -8,7 +8,7 @@ Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern 
 |---|---|---|---|
 | Programmoberfläche | Flagge oben rechts auf der Seite „Veranstaltung wählen“ oder Datei → Sprache / Language, je Rechner; dort sofort, bei geöffneter Veranstaltung ab dem nächsten Start | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
 | Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/texte/kernvorlagen.inc` und dieselbe `.ts` |
-| Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
+| Videoausgabe | wie die Programmoberfläche, WDSF-Turniere immer englisch | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |
 | Ausdrucke | Druckdialoge | vollständig | `src/druck/uebersetzung.cpp`, Sätze des Kerns wie oben |
 | HTML-Export | Exportdialog | vollständig | `T("de", "en")` in `src/html/htmlexport.cpp` |
@@ -28,7 +28,7 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
 - `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch; im Video-Prüfstand stellt der Befehl `sprache` die Einblendungen auf Englisch.
 - Datum anzeigen: `anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.")))`, nie `QLocale(QLocale::German)`.
-- Die Einblendungen der Videoausgabe folgen der Sprache der Oberfläche. Eine eigene Sendesprache gibt es nicht.
+- Die Einblendungen der Videoausgabe folgen der Sprache der Oberfläche, die eines WDSF-Turniers sind immer englisch (`videoEnglisch`). Dafür gibt es `Englischbereich` (`sprache.h`): Solange er lebt, liefern `tr()` und die Anzeigenamen in diesem Faden Englisch, ohne dass Fenster ihre Sprache wechseln. Eine einstellbare Sendesprache gibt es nicht.
 - Namen aus dem Kern (Turnier, Runde, Tanz, Zustand, Listenname, Planregel) für die Anzeige immer über `src/app/anzeigenamen.*` holen. Feste Texte stehen dort in `kKerntexte`, Kontext `Kern`.
 
 ### Texte übersetzen

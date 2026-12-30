@@ -236,7 +236,8 @@ QStringList saetzeMitDateinamen(const QList<Grafikdatei> &dateien)
     for (const Videosatz &s : videosaetze()) {
         const QJsonArray bilder = satzdatei(s.kennung)["bilder"].toArray();
         const auto da = std::count_if(bilder.begin(), bilder.end(), [&dateien](const QJsonValue &b) { return dateiNamens(dateien, b["original"].toString()); });
-        if (!bilder.isEmpty() && 2 * da >= bilder.size())
+        const auto originale = std::count_if(bilder.begin(), bilder.end(), [](const QJsonValue &b) { return !b["original"].toString().isEmpty(); });
+        if (originale > 0 && 2 * da >= originale)
             aus << s.kennung;
     }
     return aus;
@@ -250,6 +251,8 @@ bool vorlageWieSatz(const QString &satz, const QList<Grafikdatei> &dateien, Vide
     v = *muster;
     for (const QJsonValue &w : satzdatei(satz)["bilder"].toArray()) {
         const QString original = w["original"].toString(), alt = w["kennung"].toString();
+        if (original.isEmpty()) // vom Programm ergänzt, in den Grafiken der Verbände gibt es dieses Bild nicht
+            continue;
         const Grafikdatei *d = dateiNamens(dateien, original);
         if (!d) {
             if (uebernommen)
@@ -307,6 +310,8 @@ bool vorlageAusGrafiken(const QList<Grafikdatei> &dateien, Videovorlage &v, QStr
             for (const Videobild b : alleVideobilder())
                 if (videoformVon(b) == (d.ziel == Grafikziel::AlleListen ? Videoform::Liste : Videoform::Bauchbinde))
                     ziele << b;
+        if (d.ziel == Grafikziel::AlleListen && !d.jeZeile)
+            ziele << kStartnummern;
         // Im Seitenverhältnis des Bildes = ganzes Bild, die Lage stimmt schon. Sonst ein Einzelteil in seiner Größe.
         const bool ganz = std::abs(g.voll.width() * 9.0 - g.voll.height() * 16.0) < 16.0 && g.voll.width() >= 1280;
         const double k = ganz ? 1920.0 / g.voll.width() : std::min(1.0, 1728.0 / g.inhalt.width());

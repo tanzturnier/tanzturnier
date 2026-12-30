@@ -64,7 +64,7 @@ QJsonObject alsJson(const Videoszene &s)
     return {{"form", QLatin1String(formen[static_cast<int>(s.form)])}, {"kennung", s.kennung}, {"titel", s.titel},
             {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
             {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte}, {"legende", s.legende},
-            {"rang", s.rang}, {"sieger", s.sieger}, {"nummern", QJsonArray::fromStringList(s.nummern)}, {"seiten", s.seiten},
+            {"rang", s.rang}, {"sieger", s.sieger}, {"nummern", QJsonArray::fromStringList(s.nummern)}, {"danachTitel", s.danachTitel}, {"danach", QJsonArray::fromStringList(s.danach)}, {"seiten", s.seiten},
             {"ohneLand", ohneLand(s.untertitel, s)}, {"nation", s.felder.value(QStringLiteral("nation"))}, {"hinweis", s.hinweis}, {"herkunftHinweis", s.herkunftHinweis}, {"tafel1", s.ecke1}, {"tafel2", s.ecke2}};
 }
 
@@ -809,6 +809,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.setzeErgebnisFreigabe(o.value("an").toBool());
     } else if (was == QLatin1String("aufdecken")) {
         st.setzeAufdecken(o.value("sekunden").toInt());
+    } else if (was == QLatin1String("einteilungnamen")) {
+        st.setzeEinteilungNamen(o.value("an").toBool());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
     } else if (was == QLatin1String("blaettern")) {
@@ -945,6 +947,14 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         Videoszene s = szene(o.value("quelle").toString(QStringLiteral("vorschau")));
         if (o.contains("titel"))
             s.titel = o.value("titel").toString();
+        if (o.contains("danachTitel"))
+            s.danachTitel = o.value("danachTitel").toString();
+        for (const auto &[name, liste] : {std::pair{"nummern", &s.nummern}, std::pair{"danach", &s.danach}})
+            if (o.contains(QLatin1String(name)))
+                *liste = o.value(QLatin1String(name)).toVariant().toStringList();
+        const QJsonObject felder = o.value("felder").toObject();
+        for (auto it = felder.begin(); it != felder.end(); ++it)
+            s.felder.insert(it.key(), it.value().toString());
         m_gemerkt.insert(wert, s);
     } else if (was == QLatin1String("vorlage")) {
         st.waehleVorlage(wert);

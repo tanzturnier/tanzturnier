@@ -53,6 +53,38 @@ private slots:
         QCOMPARE(QCoreApplication::translate("tz::Hauptfenster", "gibt es nicht"), QStringLiteral("gibt es nicht"));
     }
 
+    // Einblendungen eines WDSF-Turniers: englisch, ohne dass die Oberfläche wechselt.
+    void englischbereich()
+    {
+        struct Zaehler : QObject {
+            int wechsel = 0;
+            bool eventFilter(QObject *, QEvent *e) override
+            {
+                wechsel += e->type() == QEvent::LanguageChange;
+                return false;
+            }
+        } zaehler;
+        const auto datei = [] { return QCoreApplication::translate("tz::Hauptfenster", "&Datei"); };
+        richteSpracheEin(Oberflaechensprache::Deutsch);
+        qApp->installEventFilter(&zaehler);
+        {
+            const Englischbereich bereich;
+            QCOMPARE(datei(), QStringLiteral("&File"));
+            QCOMPARE(aktiveSprache(), Oberflaechensprache::Englisch);
+            QCOMPARE(anzeigeTanz("Langsamer Walzer"), QStringLiteral("Waltz"));
+            QCOMPARE(datumsmuster(QStringLiteral("dd.MM.")), QStringLiteral("d MMM"));
+            {
+                const Englischbereich innen(false); // hebt den äußeren nicht auf
+                QCOMPARE(datei(), QStringLiteral("&File"));
+            }
+            QCOMPARE(datei(), QStringLiteral("&File"));
+        }
+        QCOMPARE(datei(), QStringLiteral("&Datei"));
+        QCOMPARE(aktiveSprache(), Oberflaechensprache::Deutsch);
+        QCOMPARE(anzeigeTanz("Langsamer Walzer"), QStringLiteral("Langsamer Walzer"));
+        QCOMPARE(zaehler.wechsel, 0);
+    }
+
     // Namen aus dem Kern: englisch nur in der Anzeige, auf Deutsch unverändert.
     void kernnamen()
     {
