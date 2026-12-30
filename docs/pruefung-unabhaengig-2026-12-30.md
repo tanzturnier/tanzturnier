@@ -1,6 +1,6 @@
 # Unabhängige Prüfung vom 30.12.2026
 
-Geprüft wurde der Stand `02ec91cac12d9b53e0221dc36e4a2d662557412f` (main) mit allen 22 Prüfern aus `.claude/agents`. Am Programm wurde nichts geändert. Was behoben wird, entscheidet der Nutzer.
+Geprüft wurde der Stand `02ec91cac12d9b53e0221dc36e4a2d662557412f` (main) mit allen 22 Prüfern aus `.claude/agents`. Bei der Prüfung wurde am Programm nichts geändert. Was danach behoben wurde, steht im Nachtrag zu Abschnitt 1.
 
 ## 1. Ergebnis
 
@@ -14,6 +14,10 @@ Geprüft wurde der Stand `02ec91cac12d9b53e0221dc36e4a2d662557412f` (main) mit a
 Die Rechnung selbst hält: Skating, absolute Wertung und Rundenpläne stimmen mit den Gegenrechnungen der Prüfer ohne Abweichung überein (Abschnitt 7). Die schweren Befunde liegen in den Ausgaben kombinierter Turniere, im Mehrplatzbetrieb bei Störungen und in Eingaben, die still verloren gehen.
 
 Der P0 und alle P1 sind selbst nachgestellt oder am Code belegt; die Zeile „Beleg“ sagt, was davon zutrifft. P2 und P3 stehen so, wie die Prüfer sie belegt haben, sie sind nicht noch einmal nachgestellt.
+
+### Nachtrag: Stand der Behebung (2026-12-30)
+
+Der P0 und die P1 sind behoben, jeder mit einem automatischen Test. Ausgenommen sind P1-5 und P1-6: Das Netz ohne Kopplungscode ist eine Entscheidung des Nutzers (`architektur/mehrplatz.md`). Zu P1-2 gilt bis zu einer anderen Auskunft: Der Platz des disqualifizierten Paares bleibt frei (Regelfrage 1). Zu P1-3 steht die Annahme TAF-A51 in `wettbewerbsarten/taf-disziplinen.md`. Zu P1-7 ist das Werten im Browser ab Werk aus; verschlüsselt ist es weiterhin nicht. Die iOS-Änderung zu P1-9 prüft erst die CI. P2 und P3 sind nicht bearbeitet.
 
 ## 2. P0
 

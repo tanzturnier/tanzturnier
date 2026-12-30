@@ -1859,7 +1859,7 @@ void AblaufSeite::stichrunde(bool platzEins)
     }
     // F I 6.5.6: Seit einer Korrektur geht es um andere Paare oder Plätze; ihre Wertung hilft nicht weiter.
     if (zweck == Stichrundenzweck::Meisterschaft && stichrundeUeberholt(*t, t->stichrunden[static_cast<std::size_t>(index)])) {
-        meldung(titel, regelsatz(a.grund) + QStringLiteral("\n\n") + tr("Entfernen: „Sonderfälle“ › „Stichrunde entfernen …“."));
+        meldung(titel, regelsatz(a.grund) + QStringLiteral("\n\n") + tr("Entfernen: „Sonderfall …“ › „Stichrunde entfernen …“."));
         return;
     }
     erfasseStichrunde(index, titel);
