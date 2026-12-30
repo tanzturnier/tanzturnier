@@ -292,7 +292,7 @@ tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 set_source_files_properties(main.cpp wachhalten.cpp videodecklink.cpp videosignal.cpp
     nativ/winui.cpp nativ/rahmen_win.cpp nativ/formular_win.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 if(APPLE)
-    target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
+    target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation" "-framework Foundation" objc) # wachhalten.cpp, DeckLink
     # Mit clang++ binden (swiftc versteht Schalter aus Qt/Homebrew nicht); die
     # Swift-Bibliotheken liegen im SDK, zur Laufzeit in /usr/lib/swift.
     set_target_properties(tanzturnier PROPERTIES LINKER_LANGUAGE CXX)

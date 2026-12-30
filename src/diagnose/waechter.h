@@ -1,6 +1,8 @@
 // Wächter (docs/diagnose.md): ein zweiter Prozess desselben Programms ohne Fenster.
 // Er bekommt jede Sekunde ein Lebenszeichen. Reißt die Verbindung ohne Abschied ab,
-// ist das Programm abgestürzt; bleibt das Lebenszeichen aus, hängt es. In beiden
+// ist das Programm abgestürzt; bleibt das Lebenszeichen aus, hängt es. Dabei zählt nur
+// Zeit, in der das Programm überhaupt lief: Ein Nebenfaden zählt in `puls.dat` hoch.
+// Steht auch er, hat das System das Programm angehalten oder gedrosselt. In beiden
 // Fällen stellt er den Bericht zusammen und schickt ihn, auch wenn niemand das
 // Programm noch einmal startet.
 #pragma once
@@ -9,8 +11,12 @@
 #include <QString>
 #include <QTimer>
 
+#include <condition_variable>
 #include <memory>
+#include <mutex>
+#include <thread>
 
+class QFile;
 class QProcess;
 
 namespace tz {
@@ -28,8 +34,15 @@ public:
 
 private:
     void sende(const char *zeile);
+    void starteNebenpuls();
+    void beendeNebenpuls();
     std::unique_ptr<QProcess> m_prozess;
     QTimer m_puls;
+    std::unique_ptr<QFile> m_pulsdatei;
+    std::thread m_nebenfaden;
+    std::mutex m_sperre;
+    std::condition_variable m_wecker;
+    bool m_schluss = false;
 };
 
 // Bricht Qt schon beim Anlegen von QApplication ab (qFatal, etwa ohne Plattform-Plugin), gibt es

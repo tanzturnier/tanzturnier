@@ -1351,7 +1351,7 @@ flowchart LR
 - **Kontext:** Beim Turnier sitzen Laien am Rechner, der Entwickler ist nicht da. „Es ging nicht“ am Telefon reicht für keine Fehlersuche, und viele Fehler liegen zwischen mehreren Geräten (Nutzerauftrag 2026-12-27).
 - **Entscheidung:**
   - Das Programm zeichnet immer auf und braucht dafür keine Einstellung. Beschrieben wird ein Fehler mit einem Satz, den Rest sammelt das Programm, auch von den verbundenen Rechnern und Digis. Am Telefon genügt eine kurze Nummer.
-  - Abstürze und Hänger meldet ein zweiter Prozess, dasselbe Programm mit `--waechter`. Im abgestürzten Prozess selbst ist nichts mehr verlässlich, dort entsteht nur der Stapel.
+  - Abstürze und Hänger meldet ein zweiter Prozess, dasselbe Programm mit `--waechter`. Im abgestürzten Prozess selbst ist nichts mehr verlässlich, dort entsteht nur der Stapel. Hält das System das ganze Programm an oder drosselt es, ist das kein Hänger (2026-12-30).
   - Berichte werden auf dem Rechner mit einem öffentlichen Schlüssel verschlossen. Damit dürfen sie über fremde Rechner, WLANs, USB-Sticks und einen einfachen Webserver gehen. Ohne hinterlegten Schlüssel sendet das Programm nichts.
   - Der Empfänger ist eine PHP-Datei ohne Datenbank auf dem vorhandenen Server.
 - **Folgen:**

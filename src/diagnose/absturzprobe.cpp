@@ -1,5 +1,5 @@
 // Testprogramm für den Wächter: führt den Flugschreiber wie Tanzturnier und endet auf die gewünschte Art.
-//   absturzprobe geordnet|absturz|abort|startabbruch|speicher|weg|haenger|term
+//   absturzprobe geordnet|absturz|abort|startabbruch|speicher|weg|haenger|angehalten|term
 #include "diagnose/bericht.h"
 #include "diagnose/flugschreiber.h"
 #include "diagnose/waechter.h"
@@ -13,6 +13,8 @@
 #include <optional>
 #ifdef Q_OS_WIN
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 #ifndef Q_OS_WIN
@@ -76,6 +78,15 @@ int main(int argc, char *argv[])
                 QThread::sleep(5);
                 QTimer::singleShot(2500, &app, &QCoreApplication::quit);
                 return;
+#ifndef Q_OS_WIN
+            } else if (art == QLatin1String("angehalten")) {
+                // Der ganze Prozess steht, wie bei App Nap; ein Helfer lässt ihn weiterlaufen.
+                const QByteArray weiter = "(sleep 6; kill -CONT " + QByteArray::number(qint64(::getpid())) + ") &";
+                if (std::system(weiter.constData()) == 0)
+                    ::raise(SIGSTOP);
+                QTimer::singleShot(2500, &app, &QCoreApplication::quit);
+                return;
+#endif
             }
             app.quit();
         });

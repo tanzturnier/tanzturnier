@@ -304,6 +304,7 @@ private slots:
 #else
         QTest::newRow("speicher") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("term") << QString() << QByteArray();
+        QTest::newRow("angehalten") << QString() << QByteArray();
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerText);
 #endif
     }
@@ -326,6 +327,13 @@ private slots:
             QTest::qWait(1500);
             QVERIFY(e.ruempfe.isEmpty());
             QVERIFY(ausgang(basis()).isEmpty());
+            const QString lauf = Flugschreiber::laeufe(basis()).constFirst();
+            if (qstrcmp(QTest::currentDataTag(), "angehalten") == 0) {
+                const QByteArray w = lies(lauf + QStringLiteral("/waechter.log"));
+                QVERIFY2(w.contains("ganz still") && !w.contains("kein Lebenszeichen"), w);
+            }
+            if (qstrcmp(QTest::currentDataTag(), "term") != 0)
+                QVERIFY(!QFile::exists(lauf + QStringLiteral("/puls.dat")));
             QVERIFY(Flugschreiber::starte(basis(), QStringLiteral("1")));
             QVERIFY(Flugschreiber::abbrueche().isEmpty());
             return;

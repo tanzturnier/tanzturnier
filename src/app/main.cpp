@@ -25,6 +25,7 @@
 #include "systemmeldung.h"
 #include "updateanbindung.h"
 #include "wdsflizenzen.h"
+#include "wachhalten.h"
 
 #include <QApplication>
 #include <QFile>
@@ -256,6 +257,7 @@ int main(int argc, char *argv[])
         std::unique_ptr<tz::Bewacht> bewacht;
         void beginne(QApplication &app)
         {
+            tz::verhindereDrosselung();
             if (!tz::Flugschreiber::starte(tz::Flugschreiber::standardBasis(), QCoreApplication::applicationVersion()))
                 return;
             bewacht = std::make_unique<tz::Bewacht>(QCoreApplication::applicationVersion());
