@@ -160,8 +160,8 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 12: 6e4a782072129033f714373f4e27e20731f767a372a61d6c20534ff1b54eb90a /
     // Rechengrundlage c77f443469977364bd0ca4d58f097a8926de81abc5297769988736a38204e89c.
     // Revision 13 (2026-12-30): Grand Slams losen auch ab 97 Paaren je Tanz (C.2.8.2, tst_wdsfarten).
-    {"wdsf-2027.json", 13, "6a5513222dd3dcb7db3eb64d1636c451e865749c7bf7af2e9a0654b687c366a0",
-     "OFFEN"},
+    {"wdsf-2027.json", 13, "5adacc286b51870a6844719c341e19169e5549dcabd50e1e9a91955aba378725",
+     "318e71ae01beb8abdd43969d4082fac9c59e78100edadc58cf7bc7e30abf90a1"},
     // TAF-Reglement 2027 (docs/wettbewerbsarten/taf-discofox.md).
     {"taf-2027.json", 1, "3c29d1d5059fea6d61361e42374ed149491198b34531586591d4857b78f7ab81",
      "6e703f7fcbdbb427975d1463eebcc7e421b432a718120c268e86754c87d98f21"},

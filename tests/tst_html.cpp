@@ -954,14 +954,19 @@ private slots:
         // Disqualifiziert: ohne Platz, mit Vermerk; Paar 21 rückt deshalb auf Platz 7.
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("–"));
         QVERIFY(zeile(lauf, QStringLiteral("t9-nr-22")).contains(QStringLiteral("disqualifiziert")));
-        // Rückzug vor der Runde (Wertungen liegen trotzdem vor): nicht angetreten, steht nicht im Zwischenstand.
-        vr.ausfaelle = {{22, 0, Ausfallart::Aufgabe, false, {}}};
+        // Nicht angetreten (Wertungen liegen trotzdem vor): steht nicht im Zwischenstand.
+        vr.ausfaelle = {{22, 0, Ausfallart::NichtAngetreten, false, {}}};
         QVERIFY(werteAjsRunde(*t, vr).auswertbar);
         QTemporaryDir dir2;
         QVERIFY(exportiereHtml(v, dir2.path(), festeZeit()).ok);
         const QString lauf2 = lies(dir2.filePath("turnier-9.html"));
         QCOMPARE(ersteZelle(lauf2, "t9-nr-21"), QStringLiteral("7."));
         QCOMPARE(ersteZelle(lauf2, "t9-nr-22"), QStringLiteral("<fehlt>"));
+        // Abbruch im ersten Tanz: Die Fläche war betreten, also letzter Platz.
+        vr.ausfaelle = {{22, 0, Ausfallart::Aufgabe, false, {}}};
+        QTemporaryDir dir3;
+        QVERIFY(exportiereHtml(v, dir3.path(), festeZeit()).ok);
+        QCOMPARE(ersteZelle(lies(dir3.filePath("turnier-9.html")), "t9-nr-22"), QStringLiteral("8."));
     }
 
     void laufendUndAusgefallen()

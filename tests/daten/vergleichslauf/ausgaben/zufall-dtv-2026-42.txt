@@ -1197,11 +1197,11 @@
   angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
-       – | 33
-    h 33 Paare aus 1 Nationen.
+       – | 32
+    h 32 Paare aus 1 Nationen.
   -- Vereine
     s Verein | LTV | Paare
-        |  | 33
+        |  | 32
     h 1 Vereine.
 === runde 0/1 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
@@ -4099,7 +4099,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Zwischenstand</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-runde-3.html">2. Zwischenrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>33</dd></div>
+<div><dt>Paare</dt><dd>32</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>24 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>24 Paare in die 1. Zwischenrunde (ab 11 Kreuzen)</dd></div>
 </dl>
@@ -4347,7 +4347,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 33
+Paare: 32
 Kreuzvorgabe: 24 je Wertungsrichter und Tanz
 Weiter: 24 Paare in die 1. Zwischenrunde (ab 11 Kreuzen)
 
@@ -6292,7 +6292,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 33,
+            "paare": 32,
             "stand": "Wertung läuft, 0 von 5 Wertungsrichtern erfasst"
         },
         {
@@ -10334,7 +10334,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-runde-3.html">2. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>33</dd></div>
+<div><dt>Paare</dt><dd>32</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>24 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>24 Paare in die 1. Zwischenrunde (ab 11 Kreuzen)</dd></div>
 </dl>
@@ -10582,7 +10582,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 33
+Paare: 32
 Kreuzvorgabe: 24 je Wertungsrichter und Tanz
 Weiter: 24 Paare in die 1. Zwischenrunde (ab 11 Kreuzen)
 
@@ -12565,7 +12565,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 33,
+            "paare": 32,
             "stand": "Wertung läuft, 0 von 5 Wertungsrichtern erfasst"
         },
         {

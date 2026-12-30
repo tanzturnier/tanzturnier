@@ -383,11 +383,11 @@
   angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
-       – | 10
-    h 10 Paare aus 1 Nationen.
+       – | 9
+    h 9 Paare aus 1 Nationen.
   -- Vereine
     s Verein | LTV | Paare
-        |  | 10
+        |  | 9
     h 1 Vereine.
 === runde 0/1 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
@@ -2551,7 +2551,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>10</dd></div>
+<div><dt>Paare</dt><dd>9</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>6 Paare in die Endrunde (ab 3 Kreuzen)</dd></div>
 </dl>
@@ -2621,7 +2621,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 10
+Paare: 9
 Kreuzvorgabe: 6 je Wertungsrichter und Tanz
 Weiter: 6 Paare in die Endrunde (ab 3 Kreuzen)
 
@@ -3207,7 +3207,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 10,
+            "paare": 9,
             "stand": "Wertung läuft, 0 von 10 Wertungsrichtern erfasst"
         },
         {
@@ -4732,7 +4732,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall – Vorrunde</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
-<div><dt>Paare</dt><dd>10</dd></div>
+<div><dt>Paare</dt><dd>9</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
 <div><dt>Weiter</dt><dd>6 Paare in die Endrunde (ab 3 Kreuzen)</dd></div>
 </dl>
@@ -4802,7 +4802,7 @@ Vergleichslauf
 
 Zufall – Vorrunde
 =================
-Paare: 10
+Paare: 9
 Kreuzvorgabe: 6 je Wertungsrichter und Tanz
 Weiter: 6 Paare in die Endrunde (ab 3 Kreuzen)
 
@@ -5388,7 +5388,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "index": 0,
             "laufend": false,
             "name": "Vorrunde",
-            "paare": 10,
+            "paare": 9,
             "stand": "Wertung läuft, 0 von 10 Wertungsrichtern erfasst"
         },
         {
