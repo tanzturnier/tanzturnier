@@ -1,6 +1,7 @@
 #include "kern/checkin.h"
 #include "kern/satz.h"
 
+#include "kern/kombiniert.h"
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuchpunkte.h"
@@ -292,8 +293,10 @@ std::string uhrzeitAus(const std::string &iso)
 }
 
 // Für eine Nachmeldung zu spät: Das Paar stünde sonst gemeldet, aber ohne Platz im Ergebnis und in der ESV-Meldung.
-static std::string nachmeldungZuSpaet(const Turnier &t)
+static std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &gemeldet)
 {
+    const Turnier *f = fuehrendesTurnier(v, gemeldet); // kombiniert: dort wird getanzt und gewertet
+    const Turnier &t = f ? *f : gemeldet;
     if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
         return satz("Das Turnier ist abgeschlossen. Eine Nachmeldung ist nicht mehr möglich.");
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
@@ -309,7 +312,7 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     for (int i : turniereImBereich(v, b)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
         const Meldung *m = meldungVon(t, starterId);
-        if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(t).empty())
+        if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty())
             r.push_back(i);
     }
     return r;
@@ -331,7 +334,7 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
         return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
     if (const std::string grund = nachmeldungGesperrt(t, art); !grund.empty())
         return fehlt(grund);
-    if (const std::string grund = nachmeldungZuSpaet(t); !grund.empty())
+    if (const std::string grund = nachmeldungZuSpaet(v, t); !grund.empty())
         return fehlt(grund);
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;

@@ -512,16 +512,18 @@ private:
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
-    void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund, bool auchBestaetigtes = false);
+    void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund);
     netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
     void merkeTurniersperren();
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
     QString laufendPfad(int turnierId) const;
-    void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter);
+    void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     void loescheLaufend(int turnierId);
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
+    static QString bereitstellung(quint64 amtszeit, const QString &rechner);
+    QString bereitstellungJetzt() const; // mit der verbunden ist
     void beendeTeilnahme(const QString &grund, bool wechsel);
     QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {});
     // 2026-12-21

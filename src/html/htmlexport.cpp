@@ -1585,9 +1585,10 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
     } else if (ranglisteVorhanden(t, l)) {
         const Gesamtergebnis g = rangliste(t, l);
         const std::vector<int> imTurnier = nochImTurnier(t, l);
+        const std::map<int, std::string> klassen = sichtungsklassen(t); // Sichtung: Klasse statt Platz
         // Gegliedert nach der erreichten Runde. Letzte Spalte C 16.2.2 (TSO
         // 2027): Zahl der geschlagenen Teilnehmenden je Paar.
-        const QString kopf = QStringLiteral("<tr>") + th(T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
+        const QString kopf = QStringLiteral("<tr>") + th(istSichtung(t) ? T("Klasse", "Class") : T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
                              + th(paarKopf(), QStringLiteral("paar")) + th(T("Paare geschlagen", "Couples beaten"), QStringLiteral("zahl umbruch"))
                              + QStringLiteral("</tr>\n");
         QString rumpf, gruppe;
@@ -1601,7 +1602,8 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             if (titel != gruppe)
                 rumpf += gruppenzeile(titel, 4);
             gruppe = titel;
-            const QString platz = noch ? QStringLiteral("–") : platzOderStrich(z.platz);
+            const auto klasse = klassen.find(z.startnummer);
+            const QString platz = noch ? QStringLiteral("–") : klasse != klassen.end() ? q(klasse->second) : platzOderStrich(z.platz);
             const QString geschlagen = noch || z.geschlagen < 0 ? QStringLiteral("–") : QString::number(z.geschlagen);
             const QString podest = !zwischenstand && !z.platz.ohnePlatz() && z.platz.von <= 3
                                        ? QStringLiteral(" class=\"platz%1\"").arg(z.platz.von)

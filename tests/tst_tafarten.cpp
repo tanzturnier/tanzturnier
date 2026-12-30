@@ -198,8 +198,15 @@ private slots:
                 QVERIFY2(f.empty(), (wo + f).c_str());
                 const Gesamtergebnis g = gesamtergebnisImTurnier(t);
                 QVERIFY2(g.zeilen.size() == static_cast<std::size_t>(n), (wo + "Gesamtergebnis mit " + std::to_string(g.zeilen.size())).c_str());
+                const bool sichtung = istSichtung(t);
+                if (sichtung) // eine Klasse je Starter, keine Plätze
+                    QCOMPARE(sichtungsklassen(t).size(), static_cast<std::size_t>(n));
                 std::vector<int> belegt(static_cast<std::size_t>(n), 0);
                 for (const Ergebniszeile &z : g.zeilen) {
+                    if (sichtung) {
+                        QVERIFY2(z.platz.ohnePlatz(), wo.c_str());
+                        continue;
+                    }
                     QVERIFY2(z.platz.von >= 1 && z.platz.bis <= n, (wo + "Nr. " + std::to_string(z.startnummer) + " Platz " + platzText(z.platz)).c_str());
                     ++belegt[static_cast<std::size_t>(z.platz.von) - 1];
                 }
@@ -430,6 +437,36 @@ private slots:
             tanz = {{2, 2, 2}, {1, 1, 1}};
         QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 2, zielFuerSchnitt(t, 0, 2, taf()), taf(), &f), f.c_str());
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
+    }
+
+    // Sichtung: keine Siegerehrung, keine Urkunden, keine Medaillen.
+    void sichtungOhnePlaetze()
+    {
+        Turnier t = turnier("Discofox Sichtung", 8, 5);
+        QCOMPARE(tanze(t, 4711), std::string());
+        QVERIFY(istSichtung(t));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        Veranstaltung v;
+        v.kennung = "s";
+        v.regelwerk.taf = "2027";
+        for (int i = 1; i <= 8; ++i) {
+            Starter s;
+            s.id = i;
+            s.verein.name = "TSC Probe";
+            v.starter.push_back(s);
+        }
+        v.turniere = {t};
+        for (const Liste l : {Liste::Siegerehrungsliste, Liste::Urkunden, Liste::Medaillenspiegel}) {
+            Druckauftrag a;
+            a.liste = l;
+            a.turnierIndex = l == Liste::Medaillenspiegel ? -1 : 0;
+            const Dokument d = erzeuge(v, a);
+            if (l != Liste::Medaillenspiegel)
+                QVERIFY2(!d.fehler.isEmpty(), qPrintable(QString::number(static_cast<int>(l))));
+            for (const Abschnitt &x : d.abschnitte)
+                for (const Zeile &z : x.zeilen)
+                    QVERIFY2(!z.zellen.join(u'|').contains(QStringLiteral("TSC Probe")), qPrintable(z.zellen.join(u'|')));
+        }
     }
 
     // Crews: Um Platz 1 tanzen genau zwei. Gleiche auf Platz 2 trennt ein Redance, drei sind nie zulässig.

@@ -190,6 +190,7 @@ public:
     Ampelfarbe ampel() const;
     quint64 standHauptrechner() const { return m_standHR; }
     quint64 amtszeitHauptrechner() const { return m_amtszeitHR; }
+    const QString &rechnerHauptrechner() const { return m_hrRechner; } // Rechnerkennung
     bool hauptrechnerNimmtAn() const { return m_hrNimmtAn; }
 
     // Stellt einen Auftrag in den Ausgang; wird gesendet, sobald verbunden.

@@ -378,7 +378,7 @@ Turnierstand anzeigestand(const Turnier &t)
         const bool ohneStichrunde = std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                                                  [](const Stichrunde &s) { return s.zweck == Stichrundenzweck::PlatzEins; });
         // Sichtung: Wer in dieselbe Klasse eingestuft ist, teilt keinen Platz.
-        const bool einstufung = !t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln);
+        const bool einstufung = istSichtung(t);
         const Gesamtergebnis g = ohneStichrunde && !einstufung ? gesamtergebnisImTurnier(t) : Gesamtergebnis{};
         const bool geteilt = std::any_of(g.zeilen.begin(), g.zeilen.end(),
                                          [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });

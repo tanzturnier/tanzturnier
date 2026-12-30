@@ -50,6 +50,10 @@ struct Endstand {
 Endstand endstand(const Veranstaltung &v, const Turnier &t)
 {
     Endstand e;
+    if (istSichtung(t)) {
+        e.fehler = QSATZ("Eine Sichtung vergibt keine Plätze, eine Siegerehrung gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
+        return e;
+    }
     e.runde = endrundenIndex(t);
     if (e.runde < 0 || t.runden[static_cast<std::size_t>(e.runde)].startnummern.empty()) {
         e.fehler = QSATZ("Das Turnier hat noch keine Endrunde.");
@@ -268,7 +272,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti) {
         const Turnier &t = v.turniere[ti];
         const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(t, static_cast<int>(ti)));
-        if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty())
+        if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty() || istSichtung(t))
             continue;
         if (fuehrendesTurnier(v, t)) { // ohne eigene Runden: gewertet wird im führenden Turnier
             kombiniert << legende;

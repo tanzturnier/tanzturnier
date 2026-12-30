@@ -1669,7 +1669,8 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         abw(B + ".erwartet.plaetze", "die Platzierung ist nicht auswertbar");
         return;
     }
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+    // Sichtung: Nach außen gibt es keine Plätze; das Beispiel prüft die Rangfolge der Klassen.
+    const Gesamtergebnis g = istSichtung(t) ? gesamtergebnisOhneStichrunden(t, &regeln) : gesamtergebnisImTurnier(t, regeln);
     for (std::size_t i = 0; i < b.erwartetePlaetze.size(); ++i) {
         const Beispielplatz &x = b.erwartetePlaetze[i];
         const std::string X = B + ".erwartet.plaetze[" + std::to_string(i) + "]";

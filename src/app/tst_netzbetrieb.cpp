@@ -821,12 +821,12 @@ private slots:
     }
 
     // Der Hauptrechner fällt aus, danach ist eine ältere Sicherung geöffnet, an ihm selbst oder an einem Ersatzrechner:
-    // Was dem Arbeitsplatz schon bestätigt war, geht nicht verloren. Neu verbunden trägt er es nach, wenn dort sein Ausgangsstand liegt;
-    // sonst (anderer Stand, oder derselbe Hauptrechner kommt von selbst wieder) liegt es in der Prüfliste.
+    // Was dem Arbeitsplatz schon bestätigt war, geht nicht verloren, es liegt in der Prüfliste. Auch wenn der neue das Turnier
+    // schon selbst geöffnet hat („offen“).
     void bestaetigtesUeberstehtAeltereSicherung()
     {
         for (const bool ersatz : {false, true})
-            for (const char *stand : {"aktuell", "älter", "anders"}) {
+            for (const char *stand : {"aktuell", "älter", "anders", "offen"}) {
                 qInfo("Fall: %s, Stand %s", ersatz ? "Ersatzrechner" : "derselbe Rechner", stand);
                 Feld f;
                 Platz hr, a1, a2, neu;
@@ -851,13 +851,18 @@ private slots:
                 QVERIFY(neu.b);
                 neu.alsHauptrechner();
                 QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, ersatz), Netzbetrieb::Bereitstellung::Ok);
+                if (std::string(stand) == "offen") {
+                    if (!ersatz) // derselbe Rechner kennt die Sperre des Arbeitsplatzes noch
+                        QVERIFY(neu.b->sperreAufheben(1));
+                    QVERIFY(neu.sperre(1));
+                }
                 if (ersatz) {
                     const QString kennung = QStringLiteral("kennung-s1");
                     QTRY_VERIFY_WITH_TIMEOUT(finde(a1.b, kennung).has_value() && finde(a1.b, kennung)->hauptrechner == neu.b->einstellungen().rechnerKennung, 8000);
                     QCOMPARE(a1.b->verbinden(*finde(a1.b, kennung)), Netzbetrieb::Verbinden::Ok);
                 }
                 QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
-                const bool pruefliste = anders || (!ersatz && std::string(stand) == "älter");
+                const bool pruefliste = std::string(stand) != "aktuell";
                 const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
                 QTRY_COMPARE_WITH_TIMEOUT(liste.entryList(QDir::Files).size(), pruefliste ? 1 : 0, 8000);
                 QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string(anders ? "anders" : pruefliste ? "Turnier 1" : "gewertet"), 8000);
@@ -865,6 +870,37 @@ private slots:
                 QTest::qWait(500); // auch danach kommt nichts dazu
                 QCOMPARE(liste.entryList(QDir::Files).size(), pruefliste ? 1 : 0);
             }
+    }
+
+    // Vom Arbeitsplatz getrennt, der Hauptrechner nimmt eine bestätigte Eingabe zurück: Beim Wiederverbinden bleibt es dabei.
+    void korrekturNachTrennungBleibt()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-s2")));
+        QVERIFY(a1.sperre(1));
+        for (const char *t : {"eins", "zwei"}) {
+            a1.turnier(1)->titel = t;
+            a1.b->turnierBearbeitet(1);
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string(t), 5000);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 15000);
+        a1.b->beenden();
+        hr.b->sperreAufheben(1);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 3000);
+        hr.turnier(1)->titel = "eins";
+        hr.b->standGeaendert();
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        const QString kennung = QStringLiteral("kennung-s2");
+        QTRY_VERIFY_WITH_TIMEOUT(finde(a1.b, kennung).has_value(), 8000);
+        QCOMPARE(a1.b->verbinden(*finde(a1.b, kennung)), Netzbetrieb::Verbinden::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty(), 8000);
+        QTest::qWait(1500);
+        QCOMPARE(hr.turnier(1)->titel, std::string("eins"));
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
     }
 
     // Der alte Hauptrechner kommt nach dem Ersatzrechner wieder ans Netz: Der später bereitgestellte bleibt es.

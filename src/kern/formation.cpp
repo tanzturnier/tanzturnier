@@ -766,8 +766,8 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
         const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
         const AjsAuswahl w = ajsWeiterkommende(e, grenze, true);
         // Ohne die Gleichen wäre es weniger als die Hälfte: Dann kommen alle weiter, sonst ginge keine Zahl.
-        // Nicht bei Battles der Crews: Um Platz 1 tanzen zwei, Gleiche trennt ein Redance (TAF E.1.6).
-        const bool nurAlle = w.ohne < mindest && zahlParameter(b, "uebrige") == 0;
+        // Nicht bei Battles: Gleiche trennt dort ein Redance (TAF E.1.6).
+        const bool nurAlle = w.ohne < mindest && zahlParameter(b, "uebrige") == 0 && !parameter(b, "turnierbaum");
         if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && (anzahl <= gleich || nurAlle)))
             return gleich > h ? satz("Höchstens %1 in der nächsten Runde, bei Gleichstand an der Grenze %2%3.", h, gleich, fund)
                               : satz("Höchstens %1 in der nächsten Runde%2.", h, fund);

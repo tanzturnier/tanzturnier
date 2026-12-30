@@ -70,6 +70,10 @@ bool ajsBuchstaben(const AjsRegeln &regeln);
 int ajsBuchstabenJeWr(const AjsRegeln &regeln, int starter);
 // Einstufung in Klassen (einstufung@1, TAF F.2.8.10): die höchste Klasse, für die mehr als die Hälfte der WR ist.
 bool ajsEinstufung(const AjsRegeln &regeln);
+// Sichtung (TAF F.2.8.10): Das Ergebnis ist je Starter eine Klasse. Es gibt keine Plätze, keinen Sieger und keine Medaillen.
+bool istSichtung(const Turnier &t);
+// Klasse je Startnummer; leer, solange nicht auswertbar.
+std::map<int, std::string> sichtungsklassen(const Turnier &t);
 // Ohne Toleranz, WR-Gruppen und Abzug: Notensumme, Buchstaben, Einstufung.
 bool ajsOhneToleranz(const AjsRegeln &regeln);
 // Absolute Wertung mit Punkten statt Kreuzen und Plätzen (AJS 3.0, nicht AJS 24)?

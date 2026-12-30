@@ -1077,7 +1077,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
     const bool abweichend = starterAbweichend(v, t);
 
     // Sichtung (TAF): Das Ergebnis ist die Klasse, es gibt weder Plätze noch Sieger. Die Stufenwerte sind intern.
-    if (!t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln)) {
+    if (istSichtung(t)) {
         if (w.bild == Videobild::Ergebnis) {
             const AjsAuswertung e = werteAjsRunde(t, t.runden.back());
             if (!videoErgebnisSteht(t) || !e.auswertbar)

@@ -445,6 +445,10 @@ void ZettelTabelle::keyPressEvent(QKeyEvent *e)
             return;
         }
         if (t.size() == 1 && t.at(0).isDigit()) {
+            if (ausgefallen(z, s)) { // mit Maus oder Pfeil gewählt
+                QApplication::beep();
+                return;
+            }
             const int platz = m_puffer * 10 + t.at(0).digitValue();
             if (platz < 1 || platz > m_paare) {
                 if (m_puffer != 0) // auch die erste Ziffer gilt nicht
@@ -1283,7 +1287,11 @@ QWidget *AblaufSeite::baueWertung()
     m_zettelStand = new QLabel(zw);
     m_zettelStand->setObjectName(QStringLiteral("hinweis"));
     m_zettelStand->setWordWrap(true);
+    m_zettelGruppen = new QLabel(tr("Achtung: Zettel sind nach Gruppen gedruckt, hier gilt die Reihenfolge der Startnummern"), zw);
+    m_zettelGruppen->setObjectName(QStringLiteral("warnung"));
+    m_zettelGruppen->setWordWrap(true); // eigene Zeile: in der Kopfzeile würde das Fenster zu breit
     zl->addLayout(kopf);
+    zl->addWidget(m_zettelGruppen);
     zl->addWidget(m_zettel, 1);
     zl->addWidget(m_zettelStand);
     // Kreuzsummen
@@ -5446,14 +5454,11 @@ void AblaufSeite::fuelleZettel()
 
 void AblaufSeite::zeigeZettelseite()
 {
-    QStringList l;
-    if (m_zettel->zettelseiten() > 1)
-        l << tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten());
+    m_zettelSeite->setVisible(m_zettel->zettelseiten() > 1);
+    m_zettelSeite->setText(tr("Papierseite %1 von %2").arg(m_zettel->zettelseite() + 1).arg(m_zettel->zettelseiten()));
     // Der Zettel hat dann je Tanz eine andere Reihenfolge, die Tabelle hat nur eine.
-    if (const Runde *r = runde(); r && !r->einzelvortrag && hatAuslosung(*r) && druckvorgaben().nachGruppen)
-        l << tr("Achtung: Zettel sind nach Gruppen gedruckt, hier gilt die Reihenfolge der Startnummern");
-    m_zettelSeite->setVisible(!l.isEmpty());
-    m_zettelSeite->setText(l.join(QStringLiteral(" · ")));
+    const Runde *r = runde();
+    m_zettelGruppen->setVisible(r && !r->einzelvortrag && hatAuslosung(*r) && druckvorgaben().nachGruppen);
 }
 
 void AblaufSeite::wertungGeaendert()

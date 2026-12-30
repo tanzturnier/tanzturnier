@@ -433,6 +433,25 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     const bool rollbar = z->isEnabled() && !leiste->isEnabled();
     a->setzeNurAnsicht(false);
     pruefe(nichts && rollbar && leiste->isEnabled(), QStringLiteral("Papierzettel: Nur Ansicht nimmt keine Wertung an, der Zettel lässt sich rollen"));
+    // Nach Gruppen gedruckt: Der Hinweis erscheint und macht das Fenster nicht breiter.
+    {
+        const Druckvorgaben alt = druckvorgaben();
+        const int breite = fenster->minimumSizeHint().width();
+        Druckvorgaben gruppen = alt;
+        gruppen.nachGruppen = true;
+        setzeDruckvorgaben(gruppen);
+        leiste->knopf(1)->click();
+        QApplication::processEvents();
+        bool hinweis = false;
+        for (const QLabel *l : a->findChildren<QLabel *>())
+            hinweis |= l->isVisible() && l->text().contains(QStringLiteral("nach Gruppen gedruckt"));
+        const int danach = fenster->minimumSizeHint().width();
+        setzeDruckvorgaben(alt);
+        leiste->knopf(0)->click();
+        QApplication::processEvents();
+        pruefe(hinweis == hatAuslosung(runde(0)) && hinweis && danach <= breite,
+               QStringLiteral("Papierzettel: Hinweis auf nach Gruppen gedruckte Zettel, Fenster bleibt so breit (%1, %2)").arg(breite).arg(danach));
+    }
     // Platzzettel: Wer nicht antritt, bekommt keinen Platz. In jedem Tanz überspringt die Marke seine Zeile.
     {
         ZettelTabelle p;

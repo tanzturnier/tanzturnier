@@ -1,5 +1,6 @@
 #include "monitorfolge.h"
 
+#include "kern/ajs.h"
 #include "kern/paarsperre.h"
 #include "kern/satz.h"
 #include "kern/auslosung.h"
@@ -373,10 +374,12 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     }
     if (!teile.empty())
         return;
+    const std::map<int, std::string> klassen = sichtungsklassen(t); // Sichtung: Klasse statt Platz
     std::vector<Monitorzeile> zeilen;
     for (const Ergebniszeile &e : g.zeilen) {
         Monitorzeile z = zeileFuer(v, t, e.startnummer);
-        z.platz = platzMitStatus(e);
+        const auto k = klassen.find(e.startnummer);
+        z.platz = k != klassen.end() ? k->second : platzMitStatus(e);
         zeilen.push_back(std::move(z));
     }
     Bildschirm b;

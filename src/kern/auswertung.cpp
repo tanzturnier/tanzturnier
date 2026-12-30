@@ -600,13 +600,24 @@ std::vector<Ausfall> alleAusfaelle(const Turnier &t)
     return l;
 }
 
+// Sichtung: eingestuft wird in Klassen, Plätze gibt es nicht (kern/ajs.h istSichtung).
+static Gesamtergebnis ohnePlaetzeDerSichtung(Gesamtergebnis g, const Turnier &t)
+{
+    if (istSichtung(t))
+        for (Ergebniszeile &z : g.zeilen) {
+            z.platz = {};
+            z.geschlagen = -1;
+        }
+    return g;
+}
+
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t)
 {
     if (t.voll)
         return ohneVerborgene(gesamtergebnisImTurnier(*t.voll), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
     wendeStichrundenAn(g, t);
-    return g;
+    return ohnePlaetzeDerSichtung(std::move(g), t);
 }
 
 Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln)
@@ -615,7 +626,7 @@ Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln
         return ohneVerborgene(gesamtergebnisImTurnier(*t.voll, regeln), t);
     Gesamtergebnis g = gesamtergebnisOhneStichrunden(t, &regeln);
     wendeStichrundenAn(g, t);
-    return g;
+    return ohnePlaetzeDerSichtung(std::move(g), t);
 }
 
 Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)

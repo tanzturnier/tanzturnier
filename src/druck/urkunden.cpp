@@ -3,6 +3,7 @@
 
 #include "druck.h"
 #include "intern.h"
+#include "kern/ajs.h"
 #include "kern/verfahren.h"
 
 #include "kern/auswertung.h"
@@ -607,6 +608,10 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
     bool endrundeGewertet = a.kombination > 0; // steht fest, sonst gäbe es kein Ergebnis
     for (const auto &z : g.zeilen)
         endrundeGewertet = endrundeGewertet || (z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz());
+    if (a.kombination <= 0 && istSichtung(t)) {
+        d.fehler = QSATZ("Eine Sichtung vergibt keine Plätze, Urkunden mit Platz gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
+        return d;
+    }
     if (!endrundeGewertet) {
         d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
         return d;

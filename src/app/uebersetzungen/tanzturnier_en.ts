@@ -7898,6 +7898,14 @@ Chairperson’s password:</translation>
         <source>In jeder Begegnung bekommt genau einer das Kreuz.</source>
         <translation>In each match exactly one gets the mark.</translation>
     </message>
+    <message>
+        <source>Eine Sichtung vergibt keine Plätze, eine Siegerehrung gibt es nicht. Die Klassen stehen in der Ergebnisliste.</source>
+        <translation>An assessment does not award places, so there is no prize-giving. The classes are shown in the result list.</translation>
+    </message>
+    <message>
+        <source>Eine Sichtung vergibt keine Plätze, Urkunden mit Platz gibt es nicht. Die Klassen stehen in der Ergebnisliste.</source>
+        <translation>An assessment does not award places, so there are no certificates with a place. The classes are shown in the result list.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -22877,6 +22885,10 @@ Stop sharing here. If this computer is to be the main computer after all: stop s
     <message>
         <source>Auch %1 kündigt „%2“ als Hauptrechner an. Vermutlich wurde die Veranstaltungsdatei kopiert und dort ebenfalls bereitgestellt. Zwei Hauptrechner derselben Veranstaltung dürfen nicht nebeneinander laufen: an dem Rechner die Bereitstellung beenden, der nicht mehr gebraucht wird.</source>
         <translation>%1 also announces “%2” as main computer. The event file was probably copied and shared there as well. Two main computers for the same event must not run side by side: stop sharing on the computer that is no longer needed.</translation>
+    </message>
+    <message>
+        <source>Stand bei der Trennung vom Hauptrechner</source>
+        <translation>State when the connection to the main computer was lost</translation>
     </message>
 </context>
 <context>

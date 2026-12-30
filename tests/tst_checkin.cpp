@@ -252,6 +252,19 @@ private slots:
             QCOMPARE(meldeNachImCheckin(v, 1, 2, &f) > 0, offen);
             QCOMPARE(f.empty(), offen);
         }
+        // Kombiniert: Getanzt wird im führenden Turnier, dessen Stand zählt auch für das andere.
+        for (const bool gewertet : {false, true}) {
+            Veranstaltung v = veranstaltung();
+            v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+            v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+            Turnier &fuehrend = v.turniere[0];
+            fuehrend.kombination.mitTurnierIds = {v.turniere[1].id};
+            fuehrend.runden.resize(1);
+            fuehrend.runden[0].startnummern = {1};
+            fuehrend.runden[0].wertungen = {{{gewertet ? 1 : 0}}};
+            const std::vector<int> l = nachmeldbareTurniere(v, sa, 2);
+            QCOMPARE(std::count(l.begin(), l.end(), 1) > 0, !gewertet);
+        }
     }
 
     // Startbuch mit anderer Klasse (docs/anforderungen-dtv.md 2.7)

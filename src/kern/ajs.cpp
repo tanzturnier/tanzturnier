@@ -229,6 +229,18 @@ bool ajsNotensumme(const AjsRegeln &g) { return g.verfahren == kNotensumme; }
 bool ajsBuchstaben(const AjsRegeln &g) { return g.verfahren == kBuchstaben; }
 int ajsBuchstabenJeWr(const AjsRegeln &g, int starter) { return std::min(g.buchstabenJeWr, starter >= 16 ? 4 : starter >= 10 ? 2 : 1); }
 bool ajsEinstufung(const AjsRegeln &g) { return g.verfahren == kEinstufung; }
+bool istSichtung(const Turnier &t) { return !t.runden.empty() && ajsEinstufung(t.runden.back().ajs.regeln); }
+std::map<int, std::string> sichtungsklassen(const Turnier &t)
+{
+    std::map<int, std::string> k;
+    if (!istSichtung(t))
+        return k;
+    if (const AjsAuswertung e = werteAjsRunde(t, t.runden.back()); e.auswertbar)
+        for (const AjsPaarergebnis &p : e.paare)
+            if (!p.letzter && !p.klasse.empty())
+                k[p.startnummer] = p.klasse;
+    return k;
+}
 bool ajsOhneToleranz(const AjsRegeln &g) { return ajsNotensumme(g) || ajsBuchstaben(g) || ajsEinstufung(g); }
 
 // Aus dem Bausteinkatalog (kern/verfahren.h): AJS-Verfahren = Bausteine mit AJS-Erfassung.

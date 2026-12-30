@@ -592,6 +592,7 @@ private:
     EingabeTabelle *m_summen;
     QLabel *m_summenStand = nullptr;
     QString m_zettelAbweichung; // für die Statuszeile, leer = keine
+    QLabel *m_zettelGruppen = nullptr;
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
