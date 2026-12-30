@@ -1,6 +1,6 @@
 # Digitale Wertung („Digis“)
 
-Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
+Wertungsrichter werten auf dem eigenen Handy oder Tablet, in der Digi-App oder im Browser. Der Browserweg ist unverschlüsselt und deshalb ab Werk aus; er wird in „Digis einrichten …“ erlaubt. Der Turnierrechner nimmt die Bögen an.
 Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Sie bringt dafür eine eigene Maske mit.
 Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
@@ -220,7 +220,7 @@ Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderung
 
 ## Digi-App: Suche und Verbindung
 
-Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er lässt sich in „Digis einrichten …“ ausschalten; über http antwortet die Schnittstelle dann 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
+Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt. Er ist seit 2026-12-30 ab Werk aus und lässt sich in „Digis einrichten …“ für den Rechner einschalten. Ist er aus, antwortet die Schnittstelle über http mit 403 `nur_app` (`architektur/digi-kommunikation.md`, 6.3).
 
 ### Suche
 

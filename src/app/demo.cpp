@@ -1706,13 +1706,15 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
         // Browserweg: Schalter wirkt sofort am Server; die Adresse für Browser verschwindet.
         auto *browser = seite->findChild<QCheckBox *>(QStringLiteral("digiBrowser"));
         const QVariant gespeichert = QSettings().value(QStringLiteral("digi/browserwertung"));
+        QSettings().remove(QStringLiteral("digi/browserwertung"));
+        pruefe(!browserwertungErlaubt(), QStringLiteral("Werten im Browser ist ab Werk aus"));
         const bool erst = browser && browser->isChecked() && f.server().browserwertung();
         if (browser)
             browser->click();
         const bool aus = browser && !browser->isChecked() && !f.server().browserwertung();
         if (browser)
             browser->click();
-        pruefe(erst && aus && f.server().browserwertung(), QStringLiteral("Werten im Browser aus- und wieder einschalten"));
+        pruefe(erst && aus && f.server().browserwertung() && browserwertungErlaubt(), QStringLiteral("Werten im Browser aus- und wieder einschalten"));
         if (gespeichert.isValid())
             QSettings().setValue(QStringLiteral("digi/browserwertung"), gespeichert);
         else
