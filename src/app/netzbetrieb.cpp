@@ -180,6 +180,29 @@ QJsonObject turnierTeil(const Turnier &t)
     return turnierNachJson(t);
 }
 
+// Was seit der Grundlage `basis` in `heute` ein- oder ausgecheckt wurde, als Buchungen für den Stand `neu`. nullopt, wenn dort
+// dieselbe Anwesenheit anders geändert ist: Das entscheidet ein Mensch.
+std::optional<QList<Checkinbuchung>> anwesenheitNachtragen(const Turnier &heute, const Turnier &neu, const QJsonObject &basis)
+{
+    const QJsonObject dort = anwesenheiten(turnierTeil(heute)), hier = anwesenheiten(turnierTeil(neu));
+    QList<Checkinbuchung> l;
+    for (const Meldung &m : heute.meldungen) {
+        const QString s = QString::number(m.starterId);
+        const Meldung *n = meldungVon(neu, m.starterId);
+        if (!n || n->anwesenheit == m.anwesenheit || dort.value(s) == basis.value(s))
+            continue;
+        if (hier.value(s) != basis.value(s))
+            return std::nullopt;
+        Checkinbuchung b;
+        b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+        b.zeitpunkt = m.eingechecktUm;
+        b.starterId = m.starterId;
+        b.eintraege.push_back({heute.id, n->anwesenheit, m.anwesenheit, false, Sonderstart::Keine});
+        l.append(b);
+    }
+    return l;
+}
+
 std::optional<Turnier> turnierAus(const QJsonObject &teil, QString *fehler = nullptr)
 {
     const QJsonObject doc{{QStringLiteral("format"), kFormatVersion},
@@ -2115,6 +2138,21 @@ void Netzbetrieb::anwenden()
         const QByteArray jetzt = m_teile.contains(id) ? kompakt(m_teile.value(id)) : QByteArray();
         if (!(voll || neu.contains(id)) || jetzt.isEmpty() || jetzt == m_gesendet.value(id))
             continue;
+        // Dort nur eingecheckt: zusammenführen, die Wertung von hier bleibt.
+        const QJsonObject basis = QJsonDocument::fromJson(m_gesendet.value(id)).object(), heute = m_teile.value(id);
+        if (!basis.isEmpty() && ohneAnwesenheit(basis) == ohneAnwesenheit(heute) && m_arbeit && m_arbeit()) {
+            const auto &ts = m_arbeit()->turniere;
+            const auto hier = std::find_if(ts.begin(), ts.end(), [id](const Turnier &x) { return x.id == id; });
+            const auto dort = turnierAus(heute);
+            if (const auto nach = hier != ts.end() && dort ? anwesenheitNachtragen(*dort, *hier, anwesenheiten(basis)) : std::nullopt) {
+                m_gesendet.insert(id, jetzt);
+                m_bestaetigt.insert(id, {heute, bereitstellungJetzt()});
+                m_checkinOffen[id] += *nach;
+                checkinTurniere.insert(id);
+                neu.removeAll(id); // hier gilt der eigene Stand
+                continue;
+            }
+        }
         verliereTurnier(id, tr("Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort."),
                         tr("Am Hauptrechner geändert"));
         if (!neu.contains(id))
@@ -2674,9 +2712,14 @@ QString Netzbetrieb::pruefeAuftrag(netz::Auftrag &a)
                     return tr("Die Startnummer %1 ist inzwischen anderweitig vergeben.").arg(m.startnummer);
             }
         }
-        if (eingecheckt)
-            ordneAnwesenheitEin(*std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; }), *t,
-                                huelle.value(QStringLiteral("basisAnwesenheit")).toObject());
+        if (eingecheckt) { // Der Hauptrechner und der Absender tragen es in den neuen Stand ein.
+            const auto x = std::find_if(v->turniere.begin(), v->turniere.end(), [&](const Turnier &y) { return y.id == *id; });
+            const auto nach = anwesenheitNachtragen(*x, *t, huelle.value(QStringLiteral("basisAnwesenheit")).toObject());
+            if (!nach)
+                return netz::anordnungText(netz::Anordnung::VersionVeraltet);
+            for (const Checkinbuchung &b : *nach)
+                checkinEinordnen(b);
+        }
         return {};
     }
     const QString b = a.bereich.mid(5);
@@ -2712,25 +2755,6 @@ QString Netzbetrieb::pruefeAuftrag(netz::Auftrag &a)
                     .arg(QString::fromStdString(t.titel), s.inhaberName);
     }
     return anwendbar ? QString() : fehler;
-}
-
-// Was am Hauptrechner seit der Grundlage `basis` des Absenders ein- oder ausgecheckt wurde, als Buchungen einordnen: So
-// tragen es der Hauptrechner (fremdeAenderungAmHauptrechner) und der Absender (checkinsEintragen) in den neuen Stand ein.
-void Netzbetrieb::ordneAnwesenheitEin(const Turnier &heute, const Turnier &neu, const QJsonObject &basis)
-{
-    const QJsonObject jetzt = anwesenheiten(turnierTeil(heute));
-    for (const Meldung &m : heute.meldungen) {
-        const QString s = QString::number(m.starterId);
-        const Meldung *n = meldungVon(neu, m.starterId);
-        if (!n || n->anwesenheit == m.anwesenheit || jetzt.value(s) == basis.value(s))
-            continue;
-        Checkinbuchung b;
-        b.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
-        b.zeitpunkt = m.eingechecktUm;
-        b.starterId = m.starterId;
-        b.eintraege.push_back({heute.id, n->anwesenheit, m.anwesenheit, false, Sonderstart::Keine});
-        checkinEinordnen(b);
-    }
 }
 
 void Netzbetrieb::turnierBearbeitet(int turnierId)

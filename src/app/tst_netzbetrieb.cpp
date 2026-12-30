@@ -1307,6 +1307,10 @@ private slots:
         QVERIFY(doppelt[0][1].toString().contains(QStringLiteral("201")));
         QVERIFY(findeStarter(hr.v, 5000002) && meldungVon(*hr.turnier(1), 5000002));
         QVERIFY(abgelehnt.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+            const auto v = a1.b->mitEmpfangenemKopf(Veranstaltung{});
+            return v && findeStarter(*v, 5000002);
+        }()), 5000);
         // Im selben Turnier bleibt die Nummer eindeutig.
         nach(5000003, meldungVon(*a1.turnier(1), 1)->startnummer);
         QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);

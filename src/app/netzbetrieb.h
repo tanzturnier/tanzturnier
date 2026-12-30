@@ -538,7 +538,6 @@ private:
     void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
     void vorErteilung(const QString &bereich, const QString &rechner);
     void merkeAmtszeiten();
-    void ordneAnwesenheitEin(const Turnier &heute, const Turnier &neu, const QJsonObject &basis);
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
