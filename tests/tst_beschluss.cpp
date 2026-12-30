@@ -198,11 +198,8 @@ private slots:
         Turnier &t = v.turniere[0];
         const Regelwerk &r = regelnDesTurniers(v, t);
         const Gesamtergebnis g = ergebnis(v);
-        QCOMPARE(beschlussKandidaten(t, r, g), (std::vector<int>{1, 2}));
-        // Geteilter Platz 3.–4.: kein Verweis auf die LTV-Ersatzbestätigung (erst 2027).
-        const QString grund = QString::fromStdString(beschlussUnzulaessig(t, r, g, 3));
-        QVERIFY(!grund.contains("7.2.4"));
-        QVERIFY(grund.contains("LTV"));
+        QCOMPARE(beschlussKandidaten(t, r, g), (std::vector<int>{1, 2, 3, 4}));
+        QCOMPARE(beschlussGeteilterGrenzplatz(t, r, g), (std::vector<int>{3, 4}));
         QCOMPARE(setzeAufstiegDurchBeschluss(t, r, g, 1, "", "2026-12-12T20:00"), std::string());
         QVERIFY(QString::fromStdString(t.ablauf.vermerke.back().text).contains("F I 7.2.3"));
         QCOMPARE(esvWert(v, 1), 2);
@@ -250,15 +247,20 @@ private slots:
         QCOMPARE(esvWert(v, 1), 0);
     }
 
-    // Annahme AdB1: geteilter Platz über die Grenze nicht erfassbar.
+    // AdB1: geteilter Platz über die Grenze erfassbar, die Oberfläche fragt nach.
     void geteilterPlatzUeberDieGrenze()
     {
         Veranstaltung v = turnier("LM", "A", true);
         const Turnier &t = v.turniere[0];
         const Regelwerk &r = regelnDesTurniers(v, t);
         const Gesamtergebnis g = ergebnis(v);
-        QCOMPARE(beschlussKandidaten(t, r, g), (std::vector<int>{1, 2}));
-        QVERIFY(QString::fromStdString(beschlussUnzulaessig(t, r, g, 3)).contains("7.2.4.4"));
+        QCOMPARE(beschlussKandidaten(t, r, g), (std::vector<int>{1, 2, 3, 4}));
+        QCOMPARE(beschlussGeteilterGrenzplatz(t, r, g), (std::vector<int>{3, 4}));
+        Veranstaltung ohne = turnier("LM", "A");
+        QVERIFY(beschlussGeteilterGrenzplatz(ohne.turniere[0], r, ergebnis(ohne)).empty());
+        Veranstaltung dc = turnier("DC", "A", true); // hier zählen beide zu den Pflichtaufstiegen
+        const Regelwerk &rd = regelnDesTurniers(dc, dc.turniere[0]);
+        QCOMPARE(fehlendePflichtaufstiege(dc.turniere[0], rd, ergebnis(dc)), (std::vector<int>{1, 2, 3, 4}));
     }
 
     void ohneEndrundenergebnisGesperrt()

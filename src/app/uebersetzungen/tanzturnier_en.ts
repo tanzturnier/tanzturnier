@@ -2321,18 +2321,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>No. %1 is in place %2; only places 1 to %3 are allowed.</translation>
     </message>
     <message>
-        <source>Nr. %1 teilt Platz %2 über Platz %3 hinaus; das Programm erfasst das nicht.%4</source>
-        <translation>No. %1 shares place %2 beyond place %3; the program does not cover that.%4</translation>
-    </message>
-    <message>
-        <source> Darüber entscheidet der LTV.</source>
-        <translation> The regional association decides on it.</translation>
-    </message>
-    <message>
-        <source> Es gilt die Bestätigung durch den LTV (%1).</source>
-        <translation> The confirmation by the regional association applies (%1).</translation>
-    </message>
-    <message>
         <source>Das Turnier ist abgeschlossen; Änderung nur nach „Turnier wieder öffnen“.</source>
         <translation>The competition is completed; changes only after “Reopen competition”.</translation>
     </message>
@@ -3201,10 +3189,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Seeded couples (%1) are seeded into a round that is not an intermediate round with %2 couples (TSO F I 4.2.4.1: one star = 1st, two stars = 2nd intermediate round). Please check the marking in the starting list.</translation>
     </message>
     <message>
-        <source>Kreuzvorgabe vor Runde %1 nach Abzug der %2 Sternchenpaare (TSO F I 6.5.4.7) nur %3; die Runde mit den Gesetzten wäre dann keine Zwischenrunde mehr. Die TSO regelt diesen Fall nicht; bitte mit der Turnierleitung/Chairperson klären und die Sternchen in der Startliste anpassen.</source>
-        <translation>After deducting the %2 seeded couples (TSO F I 6.5.4.7) the number of marks required before round %1 is only %3; the round with the seeded couples would then no longer be an intermediate round. The TSO does not cover this case; please clarify with the officials/Chairperson and adjust the stars in the starting list.</translation>
-    </message>
-    <message>
         <source>%1 Die gesetzten Paare tanzen deshalb ab der ersten Runde.</source>
         <translation>%1 The seeded couples therefore dance from the first round.</translation>
     </message>
@@ -3223,10 +3207,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Für Runde %1 gesetzte Paare: Bei %2 Paaren sieht die Rundenfolge diese Runde nicht als Zwischenrunde vor.</source>
         <translation>Couples seeded into round %1: with %2 couples the order of rounds does not provide for this round as an intermediate round.</translation>
-    </message>
-    <message>
-        <source>Kreuzvorgabe vor Runde %1 nach Abzug der %2 gesetzten Paare nur %3 (TSO F I 6.5.4.7); die Runde mit den Gesetzten wäre keine Zwischenrunde mehr. Die erste Runde lässt sich so nicht anlegen.</source>
-        <translation>After deducting the %2 seeded couples the number of marks required before round %1 is only %3 (TSO F I 6.5.4.7); the round with the seeded couples would no longer be an intermediate round. The first round cannot be created like this.</translation>
     </message>
     <message>
         <source>Tanz %1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)</source>
@@ -8063,6 +8043,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.</source>
         <translation>No. %1 does not dance in this round. The mark for it does not count in the result.</translation>
+    </message>
+    <message>
+        <source>In die nächste Runde steigen Sternchenpaare ein, sie ist eine Zwischenrunde (TSO F I 4.2.4.1)</source>
+        <translation>Seeded couples enter in the next round, so it is an intermediate round (TSO F I 4.2.4.1)</translation>
     </message>
 </context>
 <context>
@@ -13605,6 +13589,30 @@ Really change?</translation>
     <message>
         <source>Hat das Paar die Fläche nicht betreten, bitte „nicht angetreten“ wählen: Dann zählt es nicht zum Feld. Sonst bekommt es die schlechteste Wertung.</source>
         <translation>If the couple did not enter the floor, please choose “did not start”: it then does not count towards the field. Otherwise it is given the worst mark.</translation>
+    </message>
+    <message>
+        <source>Tritt zu dieser Runde nicht an: als nicht angetreten vermerken. Der Platz bleibt frei, niemand rückt nach.</source>
+        <translation>Does not start in this round: record as not started. The place stays empty, nobody moves up.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 teilen einen Platz über Platz %2 hinaus. Ob sie alle aufsteigen, regelt die TSO nicht.</source>
+        <translation>Nos. %1 share a place beyond place %2. The TSO does not say whether all of them are promoted.</translation>
+    </message>
+    <message>
+        <source>Beim Deutschland-Cup sollten alle aufsteigen.</source>
+        <translation>At the Deutschland-Cup all of them should be promoted.</translation>
+    </message>
+    <message>
+        <source>Darüber entscheidet der LTV.</source>
+        <translation>The regional association decides on it.</translation>
+    </message>
+    <message>
+        <source>Angekreuzt ist davon niemand. So übernehmen?</source>
+        <translation>None of them is ticked. Apply it like this?</translation>
+    </message>
+    <message>
+        <source>Angekreuzt sind davon: Nr. %1. So übernehmen?</source>
+        <translation>Ticked among them: No. %1. Apply it like this?</translation>
     </message>
 </context>
 <context>

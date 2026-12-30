@@ -81,7 +81,8 @@ private slots:
         QCOMPARE(hoechstzahlZwischenrunden(49), 3);
         QCOMPARE(hoechstzahlZwischenrunden(79), 3); // TSO 2027 F I 6.5.1.1: ab 80, bis 2026 ab 97
         QCOMPARE(hoechstzahlZwischenrunden(96), 4);
-        QCOMPARE(hoechstzahlZwischenrunden(97), 5); // Kreuzvorgaben 6.5.4.6 mit der Hälfte-Regel
+        QCOMPARE(hoechstzahlZwischenrunden(113), 4); // Rückmeldung vom 30.12.2026: 80, dann 48
+        QCOMPARE(hoechstzahlZwischenrunden(114), 5); // Kreuzvorgaben 6.5.4.6 mit der Hälfte-Regel
     }
 
     // 12 Paare, Gleichstand auf Platz 6/7: Endrunde mit 7 „kann", Zwischenrunde auch.

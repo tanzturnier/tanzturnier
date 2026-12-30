@@ -202,12 +202,20 @@ std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, cons
         return satz("Nr. %1 ist ohne Platz (disqualifiziert).", nr);
     if (r.bisPlatz > 0 && z->platz.von > r.bisPlatz)
         return satz("Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.", nr, platzText(z->platz), r.bisPlatz);
-    if (r.bisPlatz > 0 && z->platz.bis > r.bisPlatz)
-        return satz("Nr. %1 teilt Platz %2 über Platz %3 hinaus; das Programm erfasst das nicht.%4", nr, platzText(z->platz),
-                    r.bisPlatz,
-                    (r.ersatzbestaetigung.empty() ? satz(" Darüber entscheidet der LTV.")
-                                                  : satz(" Es gilt die Bestätigung durch den LTV (%1).", r.ersatzbestaetigung)));
     return {};
+}
+
+std::vector<int> beschlussGeteilterGrenzplatz(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
+                                              const std::vector<int> &ohneAufstieg)
+{
+    std::vector<int> l;
+    const int grenze = beschlussrahmen(t, regeln).bisPlatz;
+    if (grenze <= 0)
+        return l;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (z.platz.bis > grenze && beschlussUnzulaessig(t, regeln, g, z.startnummer, ohneAufstieg).empty())
+            l.push_back(z.startnummer);
+    return l;
 }
 
 std::vector<int> beschlussKandidaten(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,

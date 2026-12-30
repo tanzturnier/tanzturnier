@@ -2834,10 +2834,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(end ? weg && !gruppenliste && a->losText()->text().contains(anzeigeTanz(effektiveTaenze(t, r).back()))
                        : losbar && gruppenliste,
                    QStringLiteral("Rundenermittlung: Losen und Auslosungslisten nur, wo gelost wird; die Endrunde zeigt ihre Tänze"));
-            pruefe(a->nachrueckAktion()->isVisible() == (ri > 0)
+            pruefe(a->nachrueckAktion()->isVisible() == (ri > 0 && verbandDesTurniers(t) != Verband::DTV)
                        && a->rundenHinweise()->isVisibleTo(a) == (ri > 0)
                        && a->rundenHinweise()->text().contains(QStringLiteral("Pause")) == (ri > 0) && a->hinweise()->text().isEmpty(),
-                   QStringLiteral("Rundenermittlung: Nachrücken ab der zweiten Runde, Pausenhinweis oben"));
+                   QStringLiteral("Rundenermittlung: Nachrücken ab der zweiten Runde, nicht beim DTV; Pausenhinweis oben"));
         }
         bild(QStringLiteral("runde-%1-auslosung").arg(ri));
         {

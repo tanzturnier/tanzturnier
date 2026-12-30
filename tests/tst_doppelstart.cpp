@@ -1,5 +1,5 @@
 // Doppelstart nach TSO F I 5.3 / Anhang 6 (src/kern/doppelstart.*, Paket 1,
-// 2026-12-21): Startmatrix je Zeile, E-Klasse, Sen I → Hauptgruppe (strittig,
+// 2026-12-21): Startmatrix je Zeile, E-Klasse, Sen I → Hauptgruppe (nicht erlaubt,
 // Hinweis), Klassenabweichung (F I 7.1.12), ohne Startbuch, ohne Regelblock,
 // Hinweisliste, Ist-Einstufung im ESV-Export. Personen und Turniere ERFUNDEN.
 #include "testregelwerk.h"
@@ -102,7 +102,7 @@ private slots:
         QTest::newRow("Jug") << "Jugend" << QStringList{"Jugend", "Hauptgruppe"} << "F I 5.3.1";
         QTest::newRow("Hgr") << "Hauptgruppe" << QStringList{"Hauptgruppe"} << "F I 5.3.1, 5.3.2";
         QTest::newRow("Hgr II") << "Hauptgruppe II" << QStringList{"Hauptgruppe", "Hauptgruppe II"} << "F I 5.3.2";
-        QTest::newRow("Sen I") << "Senioren I" << QStringList{"Hauptgruppe", "Hauptgruppe II", "Senioren I"} << "F I 5.3.2";
+        QTest::newRow("Sen I") << "Senioren I" << QStringList{"Hauptgruppe II", "Senioren I"} << "Anhang 6 Tabelle 4";
         QTest::newRow("Sen II") << "Senioren II" << QStringList{"Senioren I", "Senioren II"} << "F I 5.3.2";
         QTest::newRow("Sen III") << "Senioren III" << QStringList{"Senioren II", "Senioren III"} << "F I 5.3.2";
         QTest::newRow("Sen IV") << "Senioren IV" << QStringList{"Senioren III", "Senioren IV"} << "F I 5.3.2";
@@ -175,15 +175,14 @@ private slots:
         QVERIFY2(b.satz.find("E-Klasse nicht gestattet (TSO F I 5.3)") != std::string::npos, b.satz.c_str());
     }
 
-    void seniorenIInHauptgruppeStrittig()
+    void seniorenIInHauptgruppeUnzulaessig()
     {
         const Doppelstartbefund b = befund(fall("Hgr.", "S", "Sen. I", "S"));
-        QCOMPARE(b.art, Doppelstartart::Zulaessig); // Wortlaut F I 5.3.2
-        QCOMPARE(b.zusatz.size(), std::size_t(1));
-        QVERIFY2(b.zusatz[0].find("Anhang 6") != std::string::npos && b.zusatz[0].find("strittig") != std::string::npos,
-                 b.zusatz[0].c_str());
+        // F I 5.3.2 druckt „Ja“, Anhang 6 „Nein“; Rückmeldung vom 30.12.2026: nicht erlaubt.
+        QCOMPARE(b.art, Doppelstartart::Unzulaessig);
+        QVERIFY2(b.satz.find("Anhang 6 Tabelle 4") != std::string::npos, b.satz.c_str());
         QVERIFY(b.auffaellig());
-        // Sen I in Hgr II: unstrittig
+        QCOMPARE(befund(fall("Hgr. II", "S", "Sen. I", "S")).art, Doppelstartart::Zulaessig);
         QVERIFY(befund(fall("Hgr. II", "S", "Sen. I", "S")).zusatz.empty());
     }
 

@@ -375,9 +375,9 @@ bool storniereRunde(Turnier &t, const std::string &jetzt);
 
 // --- Hilfen --------------------------------------------------------------------
 
-// Nachrücken (Entscheidung F5: Turnierleiter entscheidet): Startnummern der
-// bestplatzierten in Runde ri−1 ausgeschiedenen Paare (bei Gleichstand alle
-// Gleichplatzierten). Leer bei der ersten Runde oder ohne Ausgeschiedene.
+// Nachrücken (WDSF ohne Rückzug, TAF): Startnummern der bestplatzierten in
+// Runde ri−1 ausgeschiedenen Paare (bei Gleichstand alle Gleichplatzierten).
+// Leer bei der ersten Runde, ohne Ausgeschiedene und immer beim DTV: Dort bleibt der Platz frei (F5).
 std::vector<int> nachrueckKandidaten(const Turnier &t, int ri);
 // Nimmt die Paare in Runde ri auf (Wertungen werden nachgeführt).
 void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern);

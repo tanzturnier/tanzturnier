@@ -57,6 +57,10 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
         return o;
     }
     const bool haelfteAusgesetzt = nachZw(r) || r.gleichstandAmTeilerVorher;
+    if (r.gesetzteFuerNaechsteRunde > 0) {
+        o.begruendung = satz("In die nächste Runde steigen Sternchenpaare ein, sie ist eine Zwischenrunde (TSO F I 4.2.4.1)");
+        return o;
+    }
     if (!haelfteAusgesetzt && 2 * (k + r.gesetzteFuerNaechsteRunde) < n) {
         o.begruendung = satz("Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)", zahl(n));
         return o;
@@ -129,9 +133,11 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
         return g.groesstmoeglicheNachZwischenrunden > 0 && x.getanzteZwischenrunden >= g.groesstmoeglicheNachZwischenrunden;
     };
     const std::string sieben = zahl(kEndrunde + 1), grenze = zahl(g.erweiterungBeiVorrundeHoechstens);
+    // Mit Einsteigern (Sternchen) folgt immer eine Zwischenrunde, auch bei kleiner Kreuzvorgabe (STERN-5).
+    const bool zwGeplant = teiler > kEndrunde || r.gesetzteFuerNaechsteRunde > 0;
     Schnittoption o{k, Rundenziel::Zwischenrunde, Zulaessigkeit::Unzulaessig, {}};
     // Nach der zweiten Zwischenrunde lässt kein Schnitt eine Endrunde zu (6.5.4.4): Die TSO sagt nicht, wie es weitergeht.
-    if (!r.auswahlDurchTurnierleiter && teiler <= kEndrunde && nachZw(r) && ohneEndrunde(e, rr)) {
+    if (!r.auswahlDurchTurnierleiter && !zwGeplant && nachZw(r) && ohneEndrunde(e, rr)) {
         o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
         o.begruendung = satz("Der Gleichstand lässt keine Endrunde mit zwei bis sechs Paaren zu; das regelt TSO F I 6.5.4.4 nicht: weitere "
                              "Zwischenrunde nach Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)",
@@ -157,7 +163,7 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
         o.begruendung = satz("Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)", zahl(n));
         return o;
     }
-    if (teiler > kEndrunde) {
+    if (zwGeplant) {
         // Geplant ist eine Zwischenrunde: 6.5.4.3 – alle Gleichstehenden am Teiler weiter.
         int regel = n;
         for (int x : e.moeglicheSchnitte)
@@ -251,13 +257,14 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
     lage.paareDerVorrunde = r.paareDerVorrunde;
     lage.getanzteZwischenrunden = r.getanzteZwischenrunden;
     lage.meisterschaftsplaetze = r.meisterschaftsplaetze;
+    lage.gesetzteSteigenEin = r.gesetzteFuerNaechsteRunde > 0;
     a.basis = bestimmeNaechsteRunde(e, teiler, lage, regeln);
     a.maxZwischenrunden = hoechstzahlZwischenrunden(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde, regeln, r.turnierart);
     const int n = static_cast<int>(e.reihenfolge.size()) - e.abwesend;
     for (int k : e.moeglicheSchnitte) {
         if (k <= kEndrunde + 1)
             a.optionen.push_back(bewerteEndrunde(k, n, teiler, e, r, rr));
-        if (k > kEndrunde && n > kEndrunde)
+        if ((k > kEndrunde && n > kEndrunde) || r.gesetzteFuerNaechsteRunde > 0)
             a.optionen.push_back(bewerteZwischenrunde(k, n, teiler, e, r, a.maxZwischenrunden, rr));
     }
 

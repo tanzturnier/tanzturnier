@@ -175,7 +175,11 @@ private slots:
         QCOMPARE(s->sollWertungsrichter("LM"), 7);
         QCOMPARE(d->sollWertungsrichter("OT"), 5);
         // 73.2: Deutsche Meisterschaften nur Solo, nur in den genannten Klassen
-        QVERIFY(!d->turnierform("DM"));
+        // F III 73.2 nennt nur Solisten; Rückmeldung vom 30.12.2026: DM Synchro Duo nach demselben Schema.
+        QCOMPARE(d->sollWertungsrichter("DM"), 7);
+        QVERIFY(d->klasseInFormZulaessig("DM", "Kinder I", "C") && d->klasseInFormZulaessig("DM", "Junioren II", "B"));
+        QVERIFY(d->klasseInFormZulaessig("DM", "Senioren IV", "A/S") && d->klasseInFormZulaessig("DM", "Senioren V", "S"));
+        QVERIFY(!d->klasseInFormZulaessig("DM", "Junioren I/II", "B") && !d->klasseInFormZulaessig("DM", "Hauptgruppe II", "S"));
         QVERIFY(s->klasseInFormZulaessig("DM", "Kinder I", "C") && !s->klasseInFormZulaessig("DM", "Kinder I", "D"));
         QVERIFY(!s->klasseInFormZulaessig("DM", "Unter 8", "C") && !s->klasseInFormZulaessig("DM", "Hauptgruppe II", "S"));
         QVERIFY(s->klasseInFormZulaessig("DM", "Senioren IV", "A/S") && s->klasseInFormZulaessig("DM", "Senioren V", "S"));
@@ -220,6 +224,8 @@ private slots:
         QVERIFY(!drin(turnier(kSolo, "OT", "Kinder", "C"), "zusammen durchgeführt"));
         QVERIFY(!drin(turnier(kSolo, "OT", "Junioren I", "B"), "zusammen durchgeführt")); // nur Synchro Duo
         QVERIFY(drin(turnier(kDuo, "OT", "Junioren I", "B"), "Junioren I wird zusammen durchgeführt als „Junioren I/II“"));
+        QVERIFY(!drin(turnier(kDuo, "DM", "Junioren I", "B"), "zusammen durchgeführt"));
+        QVERIFY(!drin(turnier(kDuo, "DM", "Jugend", "A"), "zusammen durchgeführt"));
         QVERIFY(drin(turnier(kDuo, "OT", "Jugend", "A"), "Klasse A wird zusammen durchgeführt als „B/A“"));
         QVERIFY(!drin(turnier(kSolo, "OT", "Jugend", "A"), "zusammen durchgeführt"));
         QVERIFY(drin(turnier(kSolo, "OT", "Hauptgruppe", "A"), "Klasse A wird zusammen durchgeführt als „B/A/S“"));
@@ -301,9 +307,12 @@ private slots:
         // keine E-Klasse
         QVERIFY(doppelstart(kSolo, "Junioren I", "E", "Kinder II", "E").art == Doppelstartart::Unzulaessig);
         // eigene Klasse in B/A/S: keine Abweichung
-        const Doppelstartbefund sen = doppelstart(kSolo, "Hauptgruppe", "B/A/S", "Senioren I", "A");
+        const Doppelstartbefund sen = doppelstart(kSolo, "Hauptgruppe II", "B/A/S", "Senioren I", "A");
         QVERIFY(sen.art == Doppelstartart::Zulaessig && sen.klasse.empty());
-        QVERIFY(!doppelstart(kSolo, "Hauptgruppe", "B/A/S", "Senioren I", "C").klasse.empty());
+        QVERIFY(!doppelstart(kSolo, "Hauptgruppe II", "B/A/S", "Senioren I", "C").klasse.empty());
+        // Senioren I nicht in der Hauptgruppe, wie bei den Paaren (Rückmeldung vom 30.12.2026)
+        QVERIFY(doppelstart(kSolo, "Hauptgruppe", "S", "Senioren I", "S").art == Doppelstartart::Unzulaessig);
+        QVERIFY(doppelstart(kDuo, "Hauptgruppe", "S", "Senioren I", "S").art == Doppelstartart::Unzulaessig);
         // 76.1.12.5: Jugend A → Hauptgruppe S
         const Doppelstartbefund jug = doppelstart(kSolo, "Hauptgruppe", "S", "Jugend", "A");
         QVERIFY(jug.klasse.empty() && jug.zusatz.size() == 1);

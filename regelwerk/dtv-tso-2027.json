@@ -8,19 +8,27 @@
  "quelle": "DTV TSO Fassung ab 01.01.2027 (PDF, Stand Dezember 2026); Online-TSO https://tso.turnierprotokoll.de/",
  "basiertAuf": "",
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
- "stand": "2026-12-29",
- "revision": 13,
+ "stand": "2026-12-30",
+ "revision": 14,
  "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert. Einzel zusätzlich als Breitensportwettbewerb (BSW): Abläufe wie jedes Einzelturnier, nie aus der ESV. Revision 9 (2026-12-29): Formationen beginnen immer mit einer Vorrunde, nie mit einer Zwischenrunde; bei höchstens 5 (Liga, Breitensport) bzw. 6 Formationen (DM) kann die Turnierleitung darauf verzichten.",
  "regeln": {
   "runden": {
    "tabelle": [
     {
-     "von": 193,
+     "von": 242,
      "bis": 288,
+     "ersteRunde": 192,
+     "zweiteRunde": 96,
+     "annahme": true,
+     "kommentar": "Die TSO endet bei 192 Paaren. Rückmeldung Johannes Koch vom 30.12.2026: 242 bis 288 Paare 192 Kreuze. Die 96 danach ist Annahme."
+    },
+    {
+     "von": 193,
+     "bis": 241,
      "ersteRunde": 144,
      "zweiteRunde": 96,
      "annahme": true,
-     "kommentar": "Die TSO endet bei 192 Paaren. Auskunft vom 29.12.2026, nicht vom DTV bestätigt: 193, 144, 96."
+     "kommentar": "Die TSO endet bei 192 Paaren. Rückmeldung Johannes Koch vom 30.12.2026: 193 bis 241 Paare 144 Kreuze. Die 96 danach ist Annahme."
     },
     {
      "von": 144,
@@ -38,7 +46,9 @@
      "von": 97,
      "bis": 113,
      "ersteRunde": 80,
-     "zweiteRunde": 60
+     "zweiteRunde": 48,
+     "annahme": true,
+     "kommentar": "Gedruckt ist 60. Rückmeldung Johannes Koch vom 30.12.2026: richtig ist 97, 80, 48, 24, 12, 6. Für 114 bis 143 Paare gilt weiter die gedruckte 60."
     },
     {
      "von": 80,
@@ -97,10 +107,10 @@
     {"abPaare": 0, "hoechstens": 2},
     {"abPaare": 49, "hoechstens": 3},
     {"abPaare": 80, "hoechstens": 4},
-    {"abPaare": 97, "hoechstens": 5}
+    {"abPaare": 114, "hoechstens": 5}
    ],
    "rundenHoechstens": [{"turnierart": "Kombination", "runden": 4, "fundstelle": "F I 6.5.1.2"}],
-   "kommentar": "6.5.1.1 nennt ab 49 und ab 80 Paaren Mindestzahlen („muss“). Ab 97 Paaren führen die Kreuzvorgaben mit der Hälfte-Regel 6.5.4.1 auf fünf; Annahme: zulässig. Kombination: höchstens vier Runden (6.5.1.2) geht als Sonderregel vor; ab 49 Paaren folgt auf die zweite Zwischenrunde der Tabelle die Endrunde (6.5.4.1).",
+   "kommentar": "6.5.1.1 nennt ab 49 und ab 80 Paaren Mindestzahlen („muss“). Ab 114 Paaren führen die Kreuzvorgaben mit der Hälfte-Regel 6.5.4.1 auf fünf; Annahme: zulässig. Kombination: höchstens vier Runden (6.5.1.2) geht als Sonderregel vor; ab 49 Paaren folgt auf die zweite Zwischenrunde der Tabelle die Endrunde (6.5.4.1).",
    "gleichstand": {
     "erweiterungNachZwischenrunde": true,
     "erweiterungBeiVorrundeHoechstens": 12,
@@ -223,9 +233,9 @@
    "beschlussErsatzbestaetigungSolo": "F III 76.2.4.3"
   },
   "offen": [
-   "F I 6.5.4.6: Ab 97 Paaren ergeben sich fünf Zwischenrunden; die TSO nennt nur eine vierte.",
+   "F I 6.5.4.6: Ab 114 Paaren ergeben sich fünf Zwischenrunden; die TSO nennt nur eine vierte. Von 97 bis 113 Paaren folgt auf 80 nach Rückmeldung vom 30.12.2026 gleich 48 statt der gedruckten 60.",
    "F I 6.5.1.2 gegen 6.5.1.1: Kombination höchstens vier Runden, ab 49 Paaren aber eine dritte Zwischenrunde.",
-   "F I 6.5.4.6: Für mehr als 192 Paare fehlt die Kreuzvorgabe; bis 288 Paare Annahme 144, 96.",
+   "F I 6.5.4.6: Für mehr als 192 Paare fehlt die Kreuzvorgabe; nach Rückmeldung vom 30.12.2026 von 193 bis 241 Paaren 144, von 242 bis 288 Paaren 192, danach jeweils Annahme 96.",
    "F I 6.5.4.4: Gleichstand nach der zweiten Zwischenrunde, der keine Endrunde mit zwei bis sechs Paaren zulässt.",
    "D 8.1: Zahl der Wertungsrichter bei Senioren Gold und Diamond Cup.",
    "G I 15.3.4: Zwischenrunde, wenn weniger als acht Formationen die Mehrheit haben und damit das ganze Feld weiterkäme.",
@@ -267,7 +277,7 @@
    }
   },
   "doppelstart": {
-   "kommentar": "Startberechtigung und Doppelstartmöglichkeiten F I 5.3 (Tabellen 5.3.1 Jugend-/Hauptgruppen, 5.3.2 Hauptgruppe/Senioren, je in ihren jeweiligen Startklassen); Doppelstart in der E-Klasse nicht gestattet. Spalten aus den Positionen im TSO-Textauszug zugeordnet: Kinder/Junioren/Jugend eine Gruppe älter (Kin I bis Jun I), Senioren eine Gruppe jünger. Widerspruch Sen I → Hauptgruppe: F I 5.3.2 erlaubt ihn, Anhang 6 Tabelle 4 (Paare aus Deutschland, Turnier in Deutschland) verneint den Start in der Hauptgruppe; dem Wortlaut von F I 5.3.2 gefolgt, Hinweis statt Sperre. Klassenausnahmen nach Aufstieg in die Startklasse der höheren Altersgruppe F I 7.1.12.1/.3/.5. Nachmeldung von Doppelstartern bei Meisterschaften nach Meldeschluss zulässig (C 12.4.1).",
+   "kommentar": "Startberechtigung und Doppelstartmöglichkeiten F I 5.3 (Tabellen 5.3.1 Jugend-/Hauptgruppen, 5.3.2 Hauptgruppe/Senioren, je in ihren jeweiligen Startklassen); Doppelstart in der E-Klasse nicht gestattet. Spalten aus den Positionen im TSO-Textauszug zugeordnet: Kinder/Junioren/Jugend eine Gruppe älter (Kin I bis Jun I), Senioren eine Gruppe jünger. Widerspruch Sen I → Hauptgruppe: F I 5.3.2 erlaubt ihn, Anhang 6 Tabelle 4 (Paare aus Deutschland, Turnier in Deutschland) verneint den Start in der Hauptgruppe; nach Rückmeldung vom 30.12.2026 gilt Anhang 6. Klassenausnahmen nach Aufstieg in die Startklasse der höheren Altersgruppe F I 7.1.12.1/.3/.5. Nachmeldung von Doppelstartern bei Meisterschaften nach Meldeschluss zulässig (C 12.4.1).",
    "ausgeschlosseneKlassen": ["E"],
    "matrix": [
     {"einstufung": "Kinder I", "startberechtigt": ["Kinder I", "Kinder II", "Junioren I"], "fundstelle": "F I 5.3.1"},
@@ -277,8 +287,8 @@
     {"einstufung": "Jugend", "startberechtigt": ["Jugend", "Hauptgruppe"], "fundstelle": "F I 5.3.1"},
     {"einstufung": "Hauptgruppe", "startberechtigt": ["Hauptgruppe"], "fundstelle": "F I 5.3.1, 5.3.2"},
     {"einstufung": "Hauptgruppe II", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II"], "fundstelle": "F I 5.3.2"},
-    {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II", "Senioren I"], "fundstelle": "F I 5.3.2",
-     "strittig": [{"startgruppe": "Hauptgruppe", "hinweis": "strittig: F I 5.3.2 erlaubt Senioren I in der Hauptgruppe, Anhang 6 Tabelle 4 verneint den Start in der Hauptgruppe (nur Hauptgruppe II) – Startberechtigung mit dem Sportwart klären"}]},
+    {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe II", "Senioren I"], "fundstelle": "Anhang 6 Tabelle 4",
+     "kommentar": "F I 5.3.2 druckt auch bei der Hauptgruppe „Ja“. Rückmeldung Johannes Koch vom 30.12.2026: nicht erlaubt, Meldung in der ESV nicht möglich."},
     {"einstufung": "Senioren II", "startberechtigt": ["Senioren I", "Senioren II"], "fundstelle": "F I 5.3.2"},
     {"einstufung": "Senioren III", "startberechtigt": ["Senioren II", "Senioren III"], "fundstelle": "F I 5.3.2"},
     {"einstufung": "Senioren IV", "startberechtigt": ["Senioren III", "Senioren IV"], "fundstelle": "F I 5.3.2"},
@@ -1404,7 +1414,7 @@
    "regeln": {
     "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
     "runden": {
-     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 97, "hoechstens": 5}]
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 114, "hoechstens": 5}]
     },
     "pausen": {"pflichtFormen": ["DM"]},
     "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},
@@ -1433,7 +1443,7 @@
       {"einstufung": "Jugend", "startberechtigt": ["Jugend", "Hauptgruppe"], "fundstelle": "F III 74.3.1"},
       {"einstufung": "Hauptgruppe", "startberechtigt": ["Hauptgruppe"], "fundstelle": "F III 74.3.1, 74.3.2"},
       {"einstufung": "Hauptgruppe II", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II"], "fundstelle": "F III 74.3.2"},
-      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2", "kommentar": "Gedruckt ist auch bei der Hauptgruppe „Ja“; wie bei den Paaren (F I 5.3.2) nicht erlaubt."},
       {"einstufung": "Senioren II", "startberechtigt": ["Senioren I", "Senioren II"], "fundstelle": "F III 74.3.2"},
       {"einstufung": "Senioren III", "startberechtigt": ["Senioren II", "Senioren III"], "fundstelle": "F III 74.3.2"},
       {"einstufung": "Senioren IV", "startberechtigt": ["Senioren III", "Senioren IV"], "fundstelle": "F III 74.3.2"},
@@ -1537,12 +1547,28 @@
     "Senioren IV",
     "Senioren V"
    ],
-   "startklassen": ["E", "D", "C", "B", "A", "S", "B/A", "B/A/S"],
+   "startklassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A", "B/A/S"],
    "turnierarten": [
     {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
     {"name": "Latein", "taenze": ["Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"]}
    ],
    "turnierformen": [
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 7,
+     "wertungsrichterSoll": 7,
+     "wertungsrichterZulaessig": [7],
+     "wertungsrichterGenehmigungMoeglich": false,
+     "klassen": [
+      {"startgruppen": ["Kinder I", "Kinder II"], "klassen": ["C"]},
+      {"startgruppen": ["Junioren I", "Junioren II"], "klassen": ["B"]},
+      {"startgruppen": ["Jugend"], "klassen": ["A"]},
+      {"startgruppen": ["Hauptgruppe", "Senioren I", "Senioren II", "Senioren III", "Senioren IV"], "klassen": ["A/S"]},
+      {"startgruppen": ["Senioren V"], "klassen": ["S"]}
+     ],
+     "kommentar": "D 8.1.2.1; F III 73.2 nennt nur Solisten, nach Rückmeldung Johannes Koch vom 30.12.2026 gilt dasselbe Schema; I. Ordnung"
+    },
     {
      "kuerzel": "RM",
      "name": "Regionale Meisterschaft",
@@ -1618,22 +1644,23 @@
     {"startgruppe": "Junioren II", "klassen": ["E", "D", "C", "B"]},
     {"startgruppe": "Junioren I/II", "klassen": ["E", "D", "C", "B"]},
     {"startgruppe": "Jugend", "klassen": ["E", "D", "C", "B", "A", "B/A"]},
-    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Hauptgruppe", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
     {"startgruppe": "Hauptgruppe II", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
-    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
-    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
-    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
-    {"startgruppe": "Senioren IV", "klassen": ["E", "D", "C", "B", "A", "S", "B/A/S"]},
+    {"startgruppe": "Senioren I", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren II", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren III", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
+    {"startgruppe": "Senioren IV", "klassen": ["E", "D", "C", "B", "A", "S", "A/S", "B/A/S"]},
     {"startgruppe": "Senioren V", "klassen": ["E", "D", "C", "S"], "turnierart": "Standard"}
    ],
    "zusammenlegungen": {
     "startgruppen": [
-     {"name": "Kinder", "aus": ["Unter 8", "Kinder I", "Kinder II"], "fundstelle": "F III 70.7"},
-     {"name": "Junioren I/II", "aus": ["Junioren I", "Junioren II"], "fundstelle": "F III 70.7"}
+     {"name": "Kinder", "aus": ["Unter 8", "Kinder I", "Kinder II"], "fundstelle": "F III 70.7", "nichtBei": ["DM"]},
+     {"name": "Junioren I/II", "aus": ["Junioren I", "Junioren II"], "fundstelle": "F III 70.7", "nichtBei": ["DM"]}
     ],
     "startklassen": [
-     {"name": "B/A", "aus": ["B", "A"], "fundstelle": "F III 71.6"},
-     {"name": "B/A/S", "aus": ["B", "A", "S"], "fundstelle": "F III 71.7"}
+     {"name": "A/S", "aus": ["A", "S"], "kommentar": "Deutsche Meisterschaften Hauptgruppe und Senioren I bis IV, wie Solo (73.2)."},
+     {"name": "B/A", "aus": ["B", "A"], "fundstelle": "F III 71.6", "nichtBei": ["DM"]},
+     {"name": "B/A/S", "aus": ["B", "A", "S"], "fundstelle": "F III 71.7", "nichtBei": ["DM"]}
     ]
    },
    "teilnehmer": {"art": "duo"},
@@ -1653,9 +1680,9 @@
    "regeln": {
     "kommentar": "Nur, was TSO F Teil III anders regelt oder anders nummeriert; alles Übrige gilt wie in „regeln“. Vierte Zwischenrunde ab 80 (75.5.1.1). Keine Sternchenregel und kein Equality-Pilot für Solo und Synchro Duo.",
     "runden": {
-     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 97, "hoechstens": 5}]
+     "zwischenrundenHoechstens": [{"abPaare": 0, "hoechstens": 2}, {"abPaare": 49, "hoechstens": 3}, {"abPaare": 80, "hoechstens": 4}, {"abPaare": 114, "hoechstens": 5}]
     },
-    "pausen": {"pflichtFormen": []},
+    "pausen": {"pflichtFormen": ["DM"]},
     "sternchen": {"vorhanden": false, "formen": [], "tabelle": []},
     "equality": null,
     "fundstellen": {
@@ -1682,7 +1709,7 @@
       {"einstufung": "Jugend", "startberechtigt": ["Jugend", "Hauptgruppe"], "fundstelle": "F III 74.3.1"},
       {"einstufung": "Hauptgruppe", "startberechtigt": ["Hauptgruppe"], "fundstelle": "F III 74.3.1, 74.3.2"},
       {"einstufung": "Hauptgruppe II", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II"], "fundstelle": "F III 74.3.2"},
-      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe", "Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2"},
+      {"einstufung": "Senioren I", "startberechtigt": ["Hauptgruppe II", "Senioren I"], "fundstelle": "F III 74.3.2", "kommentar": "Gedruckt ist auch bei der Hauptgruppe „Ja“; wie bei den Paaren (F I 5.3.2) nicht erlaubt."},
       {"einstufung": "Senioren II", "startberechtigt": ["Senioren I", "Senioren II"], "fundstelle": "F III 74.3.2"},
       {"einstufung": "Senioren III", "startberechtigt": ["Senioren II", "Senioren III"], "fundstelle": "F III 74.3.2"},
       {"einstufung": "Senioren IV", "startberechtigt": ["Senioren III", "Senioren IV"], "fundstelle": "F III 74.3.2"},

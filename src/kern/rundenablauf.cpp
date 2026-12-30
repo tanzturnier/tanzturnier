@@ -479,7 +479,7 @@ NaechsteRunde bestimmeNaechsteRunde(const Vorrundenergebnis &e, int teiler, cons
     }
 
     int anzahl = schnitt;
-    if (teiler > endrunde) {
+    if (teiler > endrunde || lage.gesetzteSteigenEin) {
         x.entscheidung = Entscheidung::Zwischenrunde;
     } else if (schnitt <= endrunde) {
         x.entscheidung = Entscheidung::Endrunde;
@@ -595,6 +595,7 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
     for (int i = 0; i <= ri; ++i)
         if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++a.lage.getanzteZwischenrunden;
+    a.lage.gesetzteSteigenEin = sternchenWirksam(t, regeln) && !sternchenpaareFuerRunde(t, ri + 2, regeln).empty();
     a.ergebnis = vorrundenergebnis(t, ri);
     a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
     return a;
@@ -1324,7 +1325,6 @@ std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln,
         return {};
     const int paare = sternchenPaareImTurnier(t, nurAnwesende, true);
     const auto plan = schlageRundenfolgeVor(paare, false, regeln, t.turnierart);
-    const int endrunde = regeln.regeln.runden.endrundePaare;
     std::vector<std::string> ohneZr;
     for (const Meldung &m : t.meldungen) {
         if (!gesetzt(m))
@@ -1340,21 +1340,6 @@ std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln,
         return satz("Sternchenpaare (%1) sind für eine Runde gesetzt, die bei %2 Paaren keine Zwischenrunde ist (TSO F I "
                     "4.2.4.1: ein Stern = 1., zwei Sterne = 2. Zwischenrunde). Bitte die Markierung in der Startliste prüfen.",
                     nr, paare);
-    }
-    // Die Runde vor einer Einstiegsrunde muss nach Abzug noch eine Zwischenrunde
-    // ansteuern (Kreuzvorgabe über der Endrundengröße); sonst regelt die TSO den
-    // Fall nicht (Annahme STERN-5).
-    for (std::size_t i = 0; i + 1 < plan.size(); ++i) {
-        const int gesetzteDanach = static_cast<int>(sternchenpaareFuerRunde(t, static_cast<int>(i) + 2, regeln,
-                                                                            nurAnwesende, true).size());
-        if (gesetzteDanach == 0)
-            continue;
-        const int k = kreuzvorgabeOhneGesetzte(plan[i].kreuze, gesetzteDanach);
-        if (k <= endrunde)
-            return satz("Kreuzvorgabe vor Runde %1 nach Abzug der %2 Sternchenpaare (TSO F I 6.5.4.7) nur %3; die Runde mit den "
-                        "Gesetzten wäre dann keine Zwischenrunde mehr. Die TSO regelt diesen Fall nicht; bitte mit der "
-                        "Turnierleitung/Chairperson klären und die Sternchen in der Startliste anpassen.",
-                        i + 2, gesetzteDanach, k);
     }
     return {};
 }
@@ -1400,21 +1385,10 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
     if (alle > 0) {
         const auto plan = schlageRundenfolgeVor(paare, false, regeln, t.turnierart);
         const auto pruefe = [&](std::size_t runde, int gesetzteDort) {
-            // Runde `runde` (1-basiert) braucht eine Kreuzrunde davor mit Kreuzvorgabe > 1.
-            if (gesetzteDort == 0)
-                return;
-            if (plan.size() < runde || plan[runde - 1].art != Rundenart::Zwischenrunde) {
+            if (gesetzteDort > 0 && (plan.size() < runde || plan[runde - 1].art != Rundenart::Zwischenrunde))
                 h.push_back(satz(
                     "Für Runde %1 gesetzte Paare: Bei %2 Paaren sieht die Rundenfolge diese Runde nicht als Zwischenrunde vor.",
                     runde, paare));
-                return;
-            }
-            const int k = kreuzvorgabeOhneGesetzte(plan[runde - 2].kreuze, gesetzteDort);
-            if (k <= regeln.regeln.runden.endrundePaare)
-                h.push_back(
-                    satz("Kreuzvorgabe vor Runde %1 nach Abzug der %2 gesetzten Paare nur %3 (TSO F I 6.5.4.7); die Runde mit "
-                         "den Gesetzten wäre keine Zwischenrunde mehr. Die erste Runde lässt sich so nicht anlegen.",
-                         runde, gesetzteDort, k));
         };
         pruefe(2, einStern);
         pruefe(3, zweiSterne);
