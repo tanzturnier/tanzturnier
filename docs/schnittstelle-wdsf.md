@@ -438,7 +438,7 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
 
 ### Ergebnisse hochladen
 
-Stand 2026-12-28: freigeschaltet, Menü Turnier, „WDSF: Ergebnisse hochladen …“ (Entscheidung des Nutzers). Gesperrt ist das Senden nur ohne Programmlizenz mit dem Modul WDSF; dazu kommen Hindernisse, bei denen der Schnittstelle Angaben fehlen (unten).
+Stand 2026-12-28: freigeschaltet, Menü Turnier, „WDSF: Ergebnisse hochladen …“ (Entscheidung des Nutzers). Gesperrt ist das Senden ohne Programmlizenz mit dem Modul WDSF und in Testveranstaltungen (`testmodus.md`); dazu kommen Hindernisse, bei denen der Schnittstelle Angaben fehlen (unten).
 
 Gebaut 2026-12-25: `src/wdsf/wdsfupload.*` (`planeWdsfUpload`, `WdsfHochlader`), Dialog `src/app/wdsfhochladen.*`, Menü Turnier, „WDSF: Ergebnisse hochladen …“ für das gewählte Turnier. **Erprobt nur gegen den Nachbau (`wdsfattrappe`), noch nie gegen die echte API.**
 
@@ -495,7 +495,7 @@ Gebaut 2026-12-29: `src/wdsf/wdsfoffizielle.*` (`planeWdsfOffizielle`, `WdsfOffi
 - Erkannt wird an MIN und Aufgabe („Chairman“ gilt als „Chairperson“), ohne MIN an der Kennung vom letzten Abruf.
 - Nicht gesendet, mit Grund in der Vorschau: wer keine MIN hat, Wertungsrichter ohne Buchstabe, mit mehr als zwei Zeichen oder mit einem im Wettbewerb schon vergebenen Buchstaben. Die übrigen gehen trotzdem hinaus.
 - Es wird nur ergänzt. Abweichende Buchstaben und Personen, die nur bei der WDSF stehen, nennt der Dialog, ändert sie aber nicht. Die API kann beides (`PUT` und `DELETE official/{id}`); gebaut ist es nicht.
-- Gesperrt bei abgeschlossenem oder abgesagtem Wettbewerb. Bestätigung und Programmlizenz wie bei „Ergebnisse hochladen“.
+- Gesperrt bei abgeschlossenem oder abgesagtem Wettbewerb und in Testveranstaltungen. Bestätigung und Programmlizenz wie bei „Ergebnisse hochladen“.
 - Die Kennungen kommen nach dem Schließen ans Turnier (`uebernimmWdsfKennungen`), das Hochladen der Ergebnisse kann sie gleich verwenden.
 - Laut OpenAPI trägt die WDSF beim ersten `POST official` den Inhaber des Tokens selbst als Auswerter des Wettbewerbs ein. Steht dieselbe Person im Programm unter Protokoll, könnte sie doppelt erscheinen; das klärt erst ein Versuch.
 - Bei geheimer Nominierung zeigt die WDSF die Offiziellen erst einen Tag vorher. Ist die Liste früher leer, warnt der Dialog vor doppelten Meldungen.

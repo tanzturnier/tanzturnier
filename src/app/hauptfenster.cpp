@@ -3758,7 +3758,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         zeigeLizenzhinweis();
         // Am selben Tag Ausgefallenes nicht vergessen (docs/anforderungen-dtv.md 1.8)
         const std::string tag = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].datum;
-        if (const auto offen = ungemeldeteAusfaelle(m_veranstaltung, tag); !offen.empty()
+        if (const auto offen = ungemeldeteAusfaelle(m_veranstaltung, tag); !offen.empty() && esvTestsperre(m_veranstaltung).isEmpty()
             && Systemmeldung::question(this, tr("Ausgefallene Turniere"),
                                        tr("%n ausgefallene(s) Turnier(e) dieses Tages sind der ESV noch nicht gemeldet. Jetzt melden?", nullptr,
                                           static_cast<int>(offen.size())))

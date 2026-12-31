@@ -51,6 +51,8 @@ EsvAusfallDialog::EsvAusfallDialog(Veranstaltung &v, QWidget *eltern) : QDialog(
     l->addWidget(knoepfe);
     if (offen.empty())
         m_meldung->setText(tr("Es ist nichts zu melden."));
+    else
+        m_meldung->setText(esvTestsperre(v)); // sonst leer
     connect(m_senden, &QPushButton::clicked, this, &EsvAusfallDialog::sende);
     connect(m_liste, &QListWidget::itemChanged, this, &EsvAusfallDialog::aktualisiere);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &EsvAusfallDialog::reject);
@@ -68,7 +70,7 @@ void EsvAusfallDialog::aktualisiere()
     bool gewaehlt = false;
     for (int i = 0; i < m_liste->count(); ++i)
         gewaehlt = gewaehlt || m_liste->item(i)->checkState() == Qt::Checked;
-    m_senden->setEnabled(gewaehlt && !m_laeuft);
+    m_senden->setEnabled(gewaehlt && !m_laeuft && esvTestsperre(m_v).isEmpty());
     m_liste->setEnabled(!m_laeuft);
 }
 
@@ -80,6 +82,8 @@ void EsvAusfallDialog::sende()
         m_meldung->setText(text);
         setzeTextrolle(m_meldung, Farbrolle::Fehler);
     };
+    if (const QString sperre = esvTestsperre(m_v); !sperre.isEmpty())
+        return fehler(sperre);
     m_offen.clear();
     for (int i = 0; i < m_liste->count(); ++i)
         if (m_liste->item(i)->checkState() == Qt::Checked)

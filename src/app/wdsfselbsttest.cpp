@@ -952,6 +952,19 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             WdsfHochladenDialog d(QStringLiteral("nur-im-speicher"), v, 1); // Turnier ohne Nummer der WDSF
             zu = !d.plan().moeglich() && !d.bestaetigung()->isEnabled() && !d.sendeKnopf()->isEnabled();
         }
+        {
+            // Rückmeldung eines Anwenders (2026-12-31): Aus einer Testveranstaltung geht nichts an die WDSF.
+            Veranstaltung uebung = v;
+            uebung.titel = "Test: Übung";
+            WdsfHochladenDialog u(QStringLiteral("nur-im-speicher"), uebung, 0);
+            u.setzeBasis(basis);
+            u.bestaetigung()->setChecked(true);
+            u.sendeKnopf()->click();
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            pruefe(!u.bestaetigung()->isEnabled() && !u.sendeKnopf()->isEnabled() && !u.laeuft() && geaendert.isEmpty() && schreibend == 0
+                       && u.vorschau()->toPlainText().contains(QStringLiteral("Testveranstaltung")),
+                   QStringLiteral("WDSF-Hochladen: in Testveranstaltungen gesperrt, die Vorschau nennt den Grund"));
+        }
         WdsfHochladenDialog d(QStringLiteral("nur-im-speicher"), v, 0);
         d.setzeBasis(basis);
         d.client().setzeAbstaende(0, 0, 0, 0, 5000);

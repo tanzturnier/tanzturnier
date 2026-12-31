@@ -9,6 +9,7 @@
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/testmodus.h"
 #include "kern/verfahren.h"
 
 #include <QSet>
@@ -102,6 +103,8 @@ WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t)
         if (!plan.hinweise.contains(text))
             plan.hinweise << text;
     };
+    if (istTestveranstaltung(v)) // docs/testmodus.md: Üben ändert nichts beim Verband
+        halt(WdsfHochlader::tr("Testveranstaltung: Es wird nichts an die WDSF gesendet."));
     if (verbandDesTurniers(t) == Verband::TAF) {
         halt(WdsfHochlader::tr("TAF-Turnier: Es wird nicht an die WDSF gesendet."));
         return plan;

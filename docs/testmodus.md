@@ -5,7 +5,11 @@ Zum schnellen Durchspielen von Rundenabläufen, ohne Kreuze und Plätze von Hand
 - **Einschalten:** Der Name der Veranstaltung beginnt mit `Test:`, z. B. „Test: Herbstpokal“ (Groß-/Kleinschreibung egal). Name ohne `Test:` = kein Testmodus.
   - Vorhandene Veranstaltung: auf der Startseite wählen, „Umbenennen …“ (oder F2), Häkchen „Testveranstaltung“. Ist sie geöffnet, genügt das Feld „Titel“ auf der Seite „Veranstaltung“. Zurück geht es genauso.
   - Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen. Die Kopie hat eine eigene Kennung, ein eingeschalteter Webexport geht nicht auf sie über.
-  - Das Umbenennen sperrt nichts: Turniernummern der ESV und ein eingeschalteter Webexport bleiben bestehen, zufällige Ergebnisse können also nach außen gehen. Umgekehrt bleiben sie stehen, wenn `Test:` wieder entfernt wird.
+  - Ein eingeschalteter Webexport bleibt beim Umbenennen bestehen, zufällige Ergebnisse können also auf der Vereinsseite erscheinen.
+- **Kein Senden an ESV und WDSF** (seit 2026-12-31, Rückmeldung eines Anwenders: beim Üben soll bei den Verbänden nichts kaputtgehen): Ergebnisse, Ausfallmeldungen und Offizielle lassen sich aus einer Testveranstaltung nicht senden, der Dialog nennt den Grund. Das gilt auch für die Testsysteme der Verbände.
+  - Es geht weiter: herunterladen, Vorschau der digitalen Aufstellung, ESV-Datei speichern.
+  - Die Sperre hängt allein am Namen. Wird `Test:` entfernt, bleiben zufällige Ergebnisse und die Turniernummern stehen und lassen sich senden.
+  - Code: `esvTestsperre` (`src/app/exportdialoge.*`) für die ESV, `hindernisse` in `planeWdsfUpload` und `planeWdsfOffizielle` für die WDSF.
 - **Testpaare anlegen …:** Knopf in der Startliste. Fragt nach der Zahl (1 bis 500) und legt so viele erfundene Starter zusätzlich an („Test-<Nr.>“, mit Verein und Startnummer).
   - Je nach Turnier Paare, Teams (Formation, Mannschaft; Knopf „Testteams anlegen …“) oder Einzelstarter (Solo; „Teststarter anlegen …“). Maßgeblich ist `teilnehmer` der Wettbewerbsart in der Regeldatei, sonst ihr Name.
   - Sie stehen auch in der zentralen Starterliste. Anwesenheit bleibt offen; im Check-in setzt „Alle offenen anwesend“ sie auf einmal. Im Netzbetrieb nur am Hauptrechner.

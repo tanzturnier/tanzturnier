@@ -15876,20 +15876,20 @@ Choose another folder with “Change folder …” above.</translation>
         <translation>Test event (title starts with “Test:”)</translation>
     </message>
     <message>
-        <source>Eine Testveranstaltung bietet Testpaare und zufällige Wertungen an. Umbenannt wird diese Veranstaltung selbst. Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen.
-
-Turniernummern der ESV und ein eingeschalteter Export als Webseiten bleiben bestehen: Auch Testergebnisse können damit nach außen gehen.</source>
-        <translation>A test event offers test couples and random marks. The renaming applies to this event itself. To keep the original, use “Duplicate” first and rename the copy.
-
-ESV competition numbers and an active web page export remain in place, so test results can still go public.</translation>
-    </message>
-    <message>
         <source>Umbenennen</source>
         <translation>Rename</translation>
     </message>
     <message>
         <source>Umbenennen fehlgeschlagen</source>
         <translation>Renaming failed</translation>
+    </message>
+    <message>
+        <source>Eine Testveranstaltung bietet Testpaare und zufällige Wertungen an. Umbenannt wird diese Veranstaltung selbst. Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen.
+
+An ESV und WDSF sendet das Programm aus einer Testveranstaltung nichts. Ein eingeschalteter Export als Webseiten bleibt bestehen: Dort können auch Testergebnisse erscheinen.</source>
+        <translation>A test event offers test couples and random marks. The renaming applies to this event itself. To keep the original, use “Duplicate” first and rename the copy.
+
+The program sends nothing from a test event to the ESV or the WDSF. An active web page export remains in place: test results can still appear there.</translation>
     </message>
 </context>
 <context>
@@ -18113,6 +18113,14 @@ You can correct it and upload it again for up to four hours after the end of the
     <message>
         <source>Zwischenstand für ESV-Turnier %1 an %2 senden?</source>
         <translation>Send interim result for ESV competition %1 to %2?</translation>
+    </message>
+    <message>
+        <source>Testveranstaltung: Es wird nichts an die ESV gesendet.</source>
+        <translation>Test event: nothing is sent to the ESV.</translation>
+    </message>
+    <message>
+        <source>„Datei speichern“ geht wie sonst; bitte auch die Datei nicht im Portal hochladen.</source>
+        <translation>“Save file” works as usual; please do not upload the file in the portal either.</translation>
     </message>
 </context>
 <context>
@@ -34225,6 +34233,10 @@ Import the WDSF data anyway?</translation>
         <source>%1 ist vorläufig gesperrt und wird trotzdem mit Namen gemeldet. Soll der Name vorerst nicht erscheinen, bitte vor dem Hochladen mit der WDSF sprechen.</source>
         <translation>%1 is temporarily hidden and is still reported by name. If the name should not appear for now, please talk to the WDSF before uploading.</translation>
     </message>
+    <message>
+        <source>Testveranstaltung: Es wird nichts an die WDSF gesendet.</source>
+        <translation>Test event: nothing is sent to the WDSF.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -34668,6 +34680,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>TAF-Turnier: Es wird nicht an die WDSF gesendet.</source>
         <translation>TAF competition: nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Testveranstaltung: Es wird nichts an die WDSF gesendet.</source>
+        <translation>Test event: nothing is sent to the WDSF.</translation>
     </message>
 </context>
 <context>

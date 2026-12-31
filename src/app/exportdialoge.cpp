@@ -109,6 +109,11 @@ QDate lizenztag(const Veranstaltung &v, const Turnier &t)
     return QDate::currentDate();
 }
 
+QString esvTestsperre(const Veranstaltung &v)
+{
+    return istTestveranstaltung(v) ? EsvDialog::tr("Testveranstaltung: Es wird nichts an die ESV gesendet.") : QString();
+}
+
 bool esvVersandlizenzFehlt(const Veranstaltung &v)
 {
     if (istTestveranstaltung(v))
@@ -816,6 +821,8 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     nichtSenden->setObjectName(QStringLiteral("hinweis"));
     nichtSenden->setWordWrap(true);
     l->addWidget(nichtSenden);
+    if (const QString sperre = esvTestsperre(m_v); !sperre.isEmpty())
+        nichtSenden->setText(QStringLiteral("<b>%1</b> %2").arg(esc(sperre), esc(tr("„Datei speichern“ geht wie sonst; bitte auch die Datei nicht im Portal hochladen."))));
 
     m_zaehlung = new QLabel(this);
     l->addWidget(m_zaehlung);
@@ -920,7 +927,7 @@ void EsvDialog::aktualisiereKnopf()
 {
     const bool gueltig = m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size());
     m_speichern->setEnabled(gueltig && (!hatFehler() || m_trotzdem->isChecked()));
-    m_senden->setEnabled(m_speichern->isEnabled() && !m_sendet);
+    m_senden->setEnabled(m_speichern->isEnabled() && !m_sendet && esvTestsperre(m_v).isEmpty());
 }
 
 // Zerlegt einen Befundtext in Betroffenen und Art. Die ESV-Prüfung liefert nur
@@ -1271,6 +1278,9 @@ bool EsvDialog::sende()
         m_status->setText(fehlerSpan(esc(text)));
         return false;
     };
+    // Der Titel kann sich bei offenem Dialog ändern (Mehrplatzbetrieb), der Knopf allein genügt nicht.
+    if (const QString sperre = esvTestsperre(m_v); !sperre.isEmpty())
+        return fehler(sperre);
     if (!d.turnierId)
         return fehler(tr("Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer)."));
     if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
