@@ -170,7 +170,7 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     m_anzeige->hide();
     connect(m_anzeige, &QToolButton::clicked, this, &NetzAnbindung::statusDialog);
     fenster->statusBar()->addPermanentWidget(m_anzeige);
-    m_sperrenStatus = new QLabel;
+    m_sperrenStatus = new Kurztext;
     m_sperrenStatus->setObjectName(QStringLiteral("netzsperren"));
     setzeTextrolle(m_sperrenStatus, Farbrolle::Keine, true);
     m_sperrenStatus->setVisible(false);
@@ -793,7 +793,7 @@ void NetzAnbindung::zustandAnzeigen()
     if (!std::exchange(m_loesteAb, loesteAb) && loesteAb)
         melde(tr("Anderer Hauptrechner abgelöst"), m_betrieb->abloesungText(), false);
     if (m_sperrenStatus) {
-        m_sperrenStatus->setText(sperren);
+        m_sperrenStatus->setzeText(sperren, QString(sperren).replace(QStringLiteral(" · "), QStringLiteral("\n")));
         m_sperrenStatus->setVisible(!sperren.isEmpty());
     }
     // Beide Einstiege bleiben aktiv: Bereitstellen zeigt am Hauptrechner Code

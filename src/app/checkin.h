@@ -111,6 +111,7 @@ public:
     using Einordnung = std::function<QString(const Checkinbuchung &)>;
     void setzeEinordnung(Einordnung f) { m_einordnen = std::move(f); }
     // Gesperrter Starter (kern/paarsperre.h): Hinweis ohne Grund.
+    QLabel *nachmeldeGrund() const { return m_nachGrund; }
     QLabel *sperrhinweis() const { return m_sperrhinweis; }
     QLabel *meldung() const { return m_meldung; }
     // Turniere, deren erste Runde ohne das Paar schon angelegt ist; leer = keine.
@@ -182,6 +183,7 @@ private:
     QTableWidget *m_tabelle;
     QComboBox *m_nachTurnier;
     QPushButton *m_nachKnopf = nullptr;
+    QLabel *m_nachGrund = nullptr; // warum „Nachmelden“ gesperrt ist
     QComboBox *m_sonderart = nullptr;
     QSpinBox *m_kopien;
     QLabel *m_meldung;
@@ -321,6 +323,7 @@ private:
     QComboBox *m_bereichWahl, *m_nachmeldung;
     QCheckBox *m_entschuldigte;
     QDialog *m_einstellungen;
+    QLabel *m_einstellungenHinweis;
     QPushButton *m_einstellungenKnopf;
     QTabBar *m_modus;
     QLineEdit *m_suche;

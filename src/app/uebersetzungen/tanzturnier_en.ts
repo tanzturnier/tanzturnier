@@ -2365,10 +2365,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The couple is not entered in this competition.</translation>
     </message>
     <message>
-        <source>Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.</source>
-        <translation>The couple is recorded as excused; the check-in settings do not allow checking in.</translation>
-    </message>
-    <message>
         <source>Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.</source>
         <translation>The check-in settings do not allow late entries.</translation>
     </message>
@@ -8164,6 +8160,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.</source>
         <translation>This number of couples is not allowed under the rules. Allowed: %1.</translation>
     </message>
+    <message>
+        <source>Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.</source>
+        <translation>The couple is marked as excused and cannot be checked in directly. If that was a mistake, select “open” and save, then “present”.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8556,10 +8556,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>promoted couple</translation>
     </message>
     <message>
-        <source>gewöhnliche Meldung</source>
-        <translation>regular entry</translation>
-    </message>
-    <message>
         <source>Wechsel in der Turnierleitung</source>
         <translation>Change of officials</translation>
     </message>
@@ -8826,6 +8822,26 @@ Confirm the late entry? The confirmation appears in the competition report. With
     <message>
         <source>%1 (noch ohne Wertungen) werden gelöscht.</source>
         <translation>%1 (no marks yet) will be deleted.</translation>
+    </message>
+    <message>
+        <source>Das Laufwerk ist nicht erreichbar.</source>
+        <translation>The drive cannot be reached.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist eine Datei, kein Ordner.</source>
+        <translation>“%1” is a file, not a folder.</translation>
+    </message>
+    <message>
+        <source>In „%1“ fehlt das Recht zum Lesen oder Schreiben.</source>
+        <translation>There is no permission to read or write in “%1”.</translation>
+    </message>
+    <message>
+        <source>Mit „Ordner ändern …“ auf der Startseite einen anderen Ordner wählen.</source>
+        <translation>Choose another folder with “Change folder …” on the start page.</translation>
+    </message>
+    <message>
+        <source>ohne Besonderheit</source>
+        <translation>nothing special</translation>
     </message>
 </context>
 <context>
@@ -15781,6 +15797,16 @@ The damaged file is kept in the backup folder.</translation>
         <source>Wiederherstellen fehlgeschlagen</source>
         <translation>Restoring failed</translation>
     </message>
+    <message>
+        <source>Der Ordner für die Veranstaltungen lässt sich nicht nutzen.
+%1
+
+Mit „Ordner ändern …“ oben einen anderen Ordner wählen.</source>
+        <translation>The folder for the events cannot be used.
+%1
+
+Choose another folder with “Change folder …” above.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Berichtsender</name>
@@ -16073,6 +16099,10 @@ The damaged file is kept in the backup folder.</translation>
     <message>
         <source>Gebucht, aber am Hauptrechner nicht gespeichert: %1</source>
         <translation>Booked, but not saved on the main computer: %1</translation>
+    </message>
+    <message>
+        <source>in diesem Turnier</source>
+        <translation>in this competition</translation>
     </message>
 </context>
 <context>
@@ -16696,10 +16726,6 @@ Switch off judging in the browser now?</translation>
         <translation>%1 (withdrawn)</translation>
     </message>
     <message>
-        <source>Tablet koppeln …</source>
-        <translation>Pair tablet …</translation>
-    </message>
-    <message>
         <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
         <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
     </message>
@@ -16822,6 +16848,10 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Für Geräte ohne die App müssen Sie das Werten im Browser erst erlauben.</source>
         <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself as soon as the PINs are released. For devices without the app, you first have to allow judging in the browser.</translation>
+    </message>
+    <message>
+        <source>Tablet der Turnierleitung …</source>
+        <translation>Tablet for officials …</translation>
     </message>
 </context>
 <context>
@@ -24575,24 +24605,12 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <translation>Start book</translation>
     </message>
     <message>
-        <source>Sektion</source>
-        <translation>Section</translation>
-    </message>
-    <message>
-        <source>Klasse gemeldet / laut Buch</source>
-        <translation>Class entered / in the book</translation>
-    </message>
-    <message>
         <source>Punkte</source>
         <translation>Points</translation>
     </message>
     <message>
         <source>Platzierungen</source>
         <translation>Placings</translation>
-    </message>
-    <message>
-        <source>Aufstiegsgrenze</source>
-        <translation>Promotion limit</translation>
     </message>
     <message>
         <source>&amp;Nachmelden</source>
@@ -24809,6 +24827,18 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>bisher %1</source>
         <translation>previously %1</translation>
+    </message>
+    <message>
+        <source>Aufstieg ab</source>
+        <translation>Promotion from</translation>
+    </message>
+    <message>
+        <source>Die Klasse im Buch mit der gemeldeten vergleichen; weicht sie ab, die Turnierleitung fragen.</source>
+        <translation>Compare the class in the book with the one entered; if they differ, ask the officials.</translation>
+    </message>
+    <message>
+        <source>Als entschuldigt vermerkt und deshalb nicht geändert: %1. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.</source>
+        <translation>Marked as excused and therefore not changed: %1. If that was a mistake, select “open” and save, then “present”.</translation>
     </message>
 </context>
 <context>
@@ -28027,10 +28057,6 @@ The round is created once the previous round has been evaluated.</translation>
         <translation>Set up Digis …</translation>
     </message>
     <message>
-        <source>PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen</source>
-        <translation>Release PINs, pair devices and tablet, check the connection</translation>
-    </message>
-    <message>
         <source>Nur Ansicht: %1</source>
         <translation>View only: %1</translation>
     </message>
@@ -28053,6 +28079,10 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)</source>
         <translation>Print lists of this competition, with preview (shortcut %1P)</translation>
+    </message>
+    <message>
+        <source>PINs freigeben, Geräte und das Tablet der Turnierleitung koppeln, Verbindung prüfen</source>
+        <translation>Release PINs, pair devices and the tablet for officials, check the connection</translation>
     </message>
 </context>
 <context>

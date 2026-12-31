@@ -43,6 +43,25 @@ public:
     QSize minimumSizeHint() const override;
 };
 
+// Einzeiliger Text, der bei Platzmangel gekürzt wird; ganz steht er dann in der Sprechblase.
+class Kurztext final : public QLabel {
+public:
+    explicit Kurztext(const QString &text = {}, Qt::TextElideMode wo = Qt::ElideRight, QWidget *eltern = nullptr);
+    // `sprechblase`: anders gegliederter voller Text, z. B. eine Zeile je Eintrag; leer = `text`.
+    void setzeText(const QString &text, const QString &sprechblase = {});
+    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(m_voll) + 2, QLabel::sizeHint().height()}; }
+    QSize minimumSizeHint() const override { return {fontMetrics().averageCharWidth() * 6, QLabel::minimumSizeHint().height()}; }
+
+protected:
+    void resizeEvent(QResizeEvent *e) override;
+    void changeEvent(QEvent *e) override;
+
+private:
+    void kuerze();
+    QString m_voll, m_sprechblase;
+    Qt::TextElideMode m_wo;
+};
+
 // Umbrechender Text, der seine Höhe bei der jetzigen Breite verlangt. QLabel nennt sie nur auf Nachfrage; ein
 // QSplitter und die Mindesthöhe eines Fensters fragen nicht, dann fehlte unten eine Zeile.
 class Umbruchtext final : public QLabel {

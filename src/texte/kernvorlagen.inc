@@ -568,7 +568,7 @@ QT_TRANSLATE_NOOP("Kern", "Der Wertungsrichter ist an diesem Tag nicht eingesetz
 QT_TRANSLATE_NOOP("Kern", "Das Paar hat im gewählten Arbeitsbereich keine Meldung."),
 QT_TRANSLATE_NOOP("Kern", "Turnier nicht gefunden."),
 QT_TRANSLATE_NOOP("Kern", "Das Paar ist zu diesem Turnier nicht gemeldet."),
-QT_TRANSLATE_NOOP("Kern", "Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt."),
+QT_TRANSLATE_NOOP("Kern", "Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“."),
 QT_TRANSLATE_NOOP("Kern", "Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt."),
 QT_TRANSLATE_NOOP("Kern", "Turnier oder Starter nicht gefunden."),
 QT_TRANSLATE_NOOP("Kern", "Das Paar ist zu diesem Turnier schon gemeldet."),

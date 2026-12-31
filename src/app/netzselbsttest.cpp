@@ -266,6 +266,17 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         auto *hinweis = tf->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
         pruefe(warteBis([&] { return apb->haeltSperre(id); }, 5000) && hinweis && !hinweis->isVisibleTo(tf) && !hr->sperreBei(id).isEmpty(),
                QStringLiteral("Turnierfenster am Arbeitsplatz führt das Turnier"));
+        // Prüfrunde 2026-12-31, FL-9: Reicht der Platz in der Statuszeile nicht, steht der ganze Text in der Sprechblase.
+        if (auto *s = ap.findChild<QLabel *>(QStringLiteral("netzsperren"))) {
+            warteBis([s] { return s->isVisible(); }, 5000);
+            const QSize vorher = s->size();
+            s->resize(90, s->height());
+            pruefe(s->text().endsWith(QStringLiteral("…")) && s->toolTip().contains(QStringLiteral("wird an diesem Rechner bearbeitet")),
+                   QStringLiteral("Statuszeile: lange Bearbeitungshinweise gekürzt, ganz in der Sprechblase (%1 | %2)").arg(s->text(), s->toolTip()));
+            s->resize(vorher);
+        } else {
+            pruefe(false, QStringLiteral("Statuszeile: Bearbeitungshinweis vorhanden"));
+        }
         auto *digis = tf->findChild<QPushButton *>(QStringLiteral("digisEinrichten"));
         pruefe(digis && !digis->isEnabled(), QStringLiteral("Digis am Arbeitsplatz gesperrt"));
         if (QPointer<TurnierFenster> dort = f.oeffneTurnierfenster(0)) {

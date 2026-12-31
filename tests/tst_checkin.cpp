@@ -269,7 +269,11 @@ private slots:
         QCOMPARE(z[0].anwesenheit, Anwesenheit::Anwesend);
         QCOMPARE(z[1].anwesenheit, Anwesenheit::FehltEntschuldigt);
         // Entschuldigte einchecken nur mit Einstellung
-        QVERIFY(!checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+        // Prüfrunde 2026-12-31, CH-6: Die Meldung nennt den Weg über „offen“, und der geht.
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).find("„offen“ wählen und speichern") != std::string::npos);
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Offen).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::FehltEntschuldigt).empty());
         v.checkin.entschuldigteEinchecken = true;
         QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
         QVERIFY(!checkeEin(v, 2, 1, Anwesenheit::Anwesend).empty()); // nicht gemeldet

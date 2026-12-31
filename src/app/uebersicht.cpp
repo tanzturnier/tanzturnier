@@ -208,31 +208,6 @@ private:
     int m_unterMaus = -1;
 };
 
-// Einzeiliger Text, der bei Platzmangel gekürzt wird; ganz steht er dann im Tooltip.
-class Kurztext final : public QLabel {
-public:
-    explicit Kurztext(const QString &text) : QLabel(text), m_voll(text)
-    {
-        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-        setAccessibleName(text);
-    }
-    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(m_voll) + 2, QLabel::sizeHint().height()}; }
-    QSize minimumSizeHint() const override { return {fontMetrics().averageCharWidth() * 6, QLabel::minimumSizeHint().height()}; }
-
-protected:
-    void resizeEvent(QResizeEvent *e) override
-    {
-        QLabel::resizeEvent(e);
-        const QString kurz = fontMetrics().elidedText(m_voll, Qt::ElideRight, width());
-        if (kurz != text())
-            setText(kurz);
-        setToolTip(kurz == m_voll ? QString() : m_voll);
-    }
-
-private:
-    QString m_voll;
-};
-
 QLabel *beschriftung(const QString &text, Schriftstufe stufe, bool halbfett, bool gedaempft, bool kuerzen = false)
 {
     QLabel *l = kuerzen ? new Kurztext(text) : new QLabel(text);

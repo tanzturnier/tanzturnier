@@ -1161,7 +1161,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Verzögert, damit das Menü vorher zu ist.
     connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
 
-    m_zentral = new QStackedWidget;
+    m_zentral = new Seitenstapel; // die Startseite ist niedriger als die Arbeitsseiten
     m_zentral->addWidget(m_arbeit);
     m_zentral->addWidget(m_auswahl);
     auto *zentralRahmen = new QWidget;
@@ -2331,6 +2331,7 @@ void Hauptfenster::neuesTurnier()
     m_veranstaltung.turniere.push_back(vorlageTurnier(m_veranstaltung, &m_regelwerk));
     uebernimmVerband(m_veranstaltung, m_veranstaltung.turniere.back());
     m_kontext.struktur(static_cast<int>(m_veranstaltung.turniere.size()) - 1);
+    m_turnierSeite->beginneNeu();
 }
 
 void Hauptfenster::zeigeSeite(Seitenart art, int turnier)

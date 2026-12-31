@@ -186,13 +186,34 @@ QString ordnerVon(const QString &pfad)
     return imEigenenOrdner(pfad) ? QFileInfo(dort).absolutePath() : dort;
 }
 
+QString hindernis(const QString &ordner)
+{
+    QFileInfo f(QDir::cleanPath(QDir(ordner).absolutePath()));
+    while (!f.exists()) { // der Ordner entsteht erst mit der ersten Veranstaltung
+        const QString oben = f.absolutePath();
+        if (oben == f.absoluteFilePath())
+            return QObject::tr("Das Laufwerk ist nicht erreichbar.");
+        f.setFile(oben);
+    }
+    const QString pfad = QDir::toNativeSeparators(f.absoluteFilePath());
+    if (!f.isDir())
+        return QObject::tr("„%1“ ist eine Datei, kein Ordner.").arg(pfad);
+    if (!f.isReadable() || !f.isWritable())
+        return QObject::tr("In „%1“ fehlt das Recht zum Lesen oder Schreiben.").arg(pfad);
+    return {};
+}
+
 bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler)
 {
     const QString ordner = QFileInfo(pfad).absolutePath();
     const bool neu = !QFileInfo::exists(ordner);
     if (!QDir().mkpath(ordner)) {
-        if (fehler)
-            *fehler = QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner));
+        if (fehler) {
+            QStringList teile{QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner)), hindernis(ordner),
+                              QObject::tr("Mit „Ordner ändern …“ auf der Startseite einen anderen Ordner wählen.")};
+            teile.removeAll(QString());
+            *fehler = teile.join(QLatin1Char(' '));
+        }
         return false;
     }
     if (speichere(v, pfad, fehler))
