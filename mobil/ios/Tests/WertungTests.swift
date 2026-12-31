@@ -236,6 +236,7 @@ private final class Spiel: Wertungsumgebung {
         case "unterschreibe": w.unterschreibe(tafel(s[1]))
         case "absenden": w.frageAbsenden()
         case "fertig": w.kehreZurueck()
+        case "zurueck": w.geheZurueck()
         case "knopf":
             guard let k = dialog?.knoepfe.first(where: { $0.text.schluessel == wort(s[1]) }) else { XCTFail("\(wo): kein solcher Knopf"); return false }
             dialog = nil
@@ -284,6 +285,7 @@ private final class Spiel: Wertungsumgebung {
         case "wartetext": ist = w.wartetext.schluessel
         case "abgesendet": ist = b?.abgesendet
         case "rest": ist = w.restBisRueckkehr
+        case "kannZurueck": ist = w.kannZurueck
         case "summe": ist = r.flatMap { w.summe($0) } != nil
         case "uhr": ist = w.uhr?.text
         case "dialog": ist = dialog?.titel.schluessel

@@ -133,6 +133,33 @@
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": true, "verworfen": 0, "fest": []}, "rundeFertig": true}]]}],
     ["soll", {"ansicht": "abgesendet", "abgesendet": true, "rest": null}]
   ]},
+  {"name": "Rückmeldung aus der Erprobung: Wer sich nach dem Absenden noch einmal anmeldet, kommt wieder zur Startseite", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": true, "verworfen": 0, "fest": []}, "rundeFertig": true}]]}],
+    ["soll", {"ansicht": "abgesendet", "kannZurueck": true, "start": "-"}],
+    ["zurueck"],
+    ["soll", {"start": null}]
+  ]},
+  {"name": "Angemeldet, bevor eine Runde frei ist: zurück zur Startseite", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": []}],
+    ["soll", {"ansicht": "warten", "kannZurueck": true}],
+    ["zurueck"],
+    ["soll", {"start": null}]
+  ]},
+  {"name": "Solange noch gewertet wird, führt kein Knopf zur Startseite", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": ["k"]}],
+    ["soll", {"ansicht": "start", "kannZurueck": false}],
+    ["zurueck"],
+    ["soll", {"ansicht": "start", "start": "-"}],
+    ["zeit", 3000],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": true, "verworfen": 0, "fest": []}, "rundeFertig": false}]]}],
+    ["soll", {"ansicht": "abgesendet", "kannZurueck": false}]
+  ]},
   {"name": "Schnelle Tipper: eine Übertragung gleichzeitig, danach der jüngste Stand", "schritte": [
     ["start", "S1"],
     ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],

@@ -276,4 +276,6 @@ Qt Multimedia spielt unter Linux und Windows mit FFmpeg ab, unter macOS mit AVFo
 
 Weitere Workflows, nur von Hand: `optik.yml` (Bilder der Fenster), `mobil.yml` (Digi-App), `build.yml` (nur bauen und testen, mit Qt aus dem Installer; durch `paket.yml` überholt, noch kein erfolgreicher Lauf).
 
+`.github/workflows/quelltext.yml`: zeichnet jede Nacht und von Hand die Grafik „Quelltext im Verlauf“ der `README.md` neu (`werkzeuge/quelltextverlauf.py`). Grafik und Tabelle liegen auf dem Zweig `statistik`, der immer genau einen Commit hat; auf `main` entsteht kein Commit. Als einziger Job darf er dafür in das Repository schreiben; Secrets bekommt er keine.
+
 `.github/workflows/codeql.yml`: Code-Scanning mit CodeQL, montags und von Hand. Ersetzt die Standardeinrichtung von GitHub, deren Autobuild die Android-App unter `mobil/android` nicht findet. In den Einstellungen (Advanced Security → CodeQL analysis) muss dafür „Advanced“ statt „Default“ gewählt sein, sonst lehnt GitHub die Ergebnisse ab.

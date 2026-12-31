@@ -33,7 +33,7 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
 - Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet
 - „Paar fehlt“ (WDSF 7.21), wenn der Auftrag `paarMelden` nennt: Startnummer über eigene Ziffern eingeben und melden
-- Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem
+- Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem. Wer sich danach noch einmal anmeldet, geht mit „Zurück zur Startseite“ hinaus
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf
 - Verdrängung und Übernahme eines Geräts, Tausch: Der neuere Stand eines anderen Geräts gilt, mit Hinweis
 - Turnierrechner kann nicht speichern: Die Abgabe bleibt ausstehend, die Maske bittet, die Turnierleitung zu holen
