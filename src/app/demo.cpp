@@ -131,6 +131,7 @@ void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Ve
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
+void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // beschlussselbsttest.cpp
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
@@ -6057,6 +6058,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("checkin")) {
         checkinTest(f, bildPfad);
         checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
+        beschlussTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("hoffnungsrunde")) {

@@ -4,8 +4,10 @@
 #include "testregelwerk.h"
 
 #include "daten/speicher.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -289,6 +291,53 @@ private slots:
         QVERIFY(!ajsWertungsrichterHinweis(wdsf(), gerade.t).empty());
         runde(gerade, Rundenart::Zwischenrunde, 6);
         QVERIFY(pruefeAjsFestlegung(gerade.t, gerade.t.runden[0]).empty());
+    }
+
+    // Fehlermeldung vom 2026-12-31: Im Halbfinale der World Open verlangte die Eingabe Kreuze statt Werte. Bei Gleichstand am
+    // Schnitt kommen alle weiter; ab 15 Paaren galt die Runde als Viertelfinale, obwohl danach das Finale kommt.
+    void worldOpenHalbfinaleNachGleichstand_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<int>("gemeldet");
+        QTest::addColumn<int>("weiter");
+        QTest::addColumn<int>("vorgabe");
+        QTest::addColumn<bool>("absolut");
+        QTest::addColumn<QString>("name");
+        const QString wo = QStringLiteral("WDSF World Open"), hf = QStringLiteral("Halbfinale"), vf = QStringLiteral("Viertelfinale");
+        QTest::newRow("12 Paare") << wo << 18 << 12 << 6 << true << hf;
+        QTest::newRow("14 Paare") << wo << 18 << 14 << 6 << true << hf;
+        QTest::newRow("15 Paare") << wo << 18 << 15 << 6 << true << hf;
+        QTest::newRow("17 Paare") << wo << 18 << 17 << 6 << true << hf;
+        QTest::newRow("Super Grand Prix") << QStringLiteral("WDSF Super Grand Prix") << 18 << 15 << 6 << true << hf;
+        // Danach folgt erst das Halbfinale: weiter Kreuze.
+        QTest::newRow("Viertelfinale") << wo << 24 << 18 << 12 << false << vf;
+        QTest::newRow("ohne absolute Wertung") << QStringLiteral("WDSF World Cup") << 18 << 15 << 6 << false << hf;
+    }
+
+    void worldOpenHalbfinaleNachGleichstand()
+    {
+        QFETCH(QString, form);
+        QFETCH(int, gemeldet);
+        QFETCH(int, weiter);
+        QFETCH(int, vorgabe);
+        QFETCH(bool, absolut);
+        QFETCH(QString, name);
+        Aufbau a = aufbau(gemeldet, 9, form.toStdString());
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(a.t, false, wdsf(), &f), f.c_str());
+        Runde &r = a.t.runden[0];
+        QVERIFY(!istAjsRunde(r));
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.kreuzsummen.assign(r.startnummern.size(), 1);
+        std::fill_n(r.kreuzsummen.begin(), weiter, 9);
+        QVERIFY2(legeNaechsteRundeAn(a.t, 0, weiter, Rundenart::Zwischenrunde, wdsf(), &f), f.c_str());
+        const Runde &z = a.t.runden[1];
+        QCOMPARE(z.zuQualifizieren, vorgabe);
+        QCOMPARE(istAjsRunde(z), absolut);
+        QCOMPARE(QString::fromStdString(rundenName(a.t, 1)), name);
+        QCOMPARE(ajsVorgesehen(wdsf(), a.t, 1).vorgesehen, absolut);
+        if (absolut)
+            QCOMPARE(z.ajs.kriterien, 1); // Halbfinale: ein Kriterium je Gruppentanz
     }
 
     // Halbfinale mit Kreuzen, Finale mit Plätzen, Gesamtergebnis, Speichern und Laden.

@@ -1070,6 +1070,11 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     return bessere >= 2;
 }
 
+bool folgtFinaleNachVorgabe(const Runde &r)
+{
+    return istAuswahlrunde(r) && r.zuQualifizieren > 0 && ajsRundentyp(r.zuQualifizieren, false) == "finale";
+}
+
 // WDSF-Name der Auswahlrunde `ri` (Rules E.8.1.1) oder leer. Steht die nächste Runde, entscheidet sie;
 // sonst die Paarzahl wie bei der absoluten Wertung (ajsRundentyp, mit den Gleichständen nach HB 4.2).
 // Die Zielgrößen der Rundentabellen (12 bzw. 16 bis 24) ergeben dasselbe.
@@ -1085,7 +1090,7 @@ static std::string wdsfRundenname(const Turnier &t, int ri)
         return wdsfRundenname(t, j) == "Halbfinale" ? "Viertelfinale" : "";
     }
     const std::size_t paare = t.runden[static_cast<std::size_t>(ri)].startnummern.size();
-    return paare <= 14 ? "Halbfinale" : paare <= 28 ? "Viertelfinale" : "";
+    return paare <= 14 || (paare <= 24 && folgtFinaleNachVorgabe(t.runden[static_cast<std::size_t>(ri)])) ? "Halbfinale" : paare <= 28 ? "Viertelfinale" : "";
 }
 
 std::string rundenName(const Turnier &t, int ri)
@@ -1237,7 +1242,20 @@ bool sternchenWirksam(const Turnier &t, const Regelwerk &regeln, bool nurAnwesen
 {
     if (!sternchenFormGreift(t, regeln) || std::none_of(t.meldungen.begin(), t.meldungen.end(), gesetzt))
         return false;
-    return sternchenPaareImTurnier(t, nurAnwesende, vorErsterRunde) >= regeln.regeln.sternchen.mindestpaare;
+    const int paare = sternchenPaareImTurnier(t, nurAnwesende, vorErsterRunde);
+    if (paare >= regeln.regeln.sternchen.mindestpaare)
+        return true;
+    // STERN-2: Veröffentlichte Sterne gelten auch, wenn weniger starten – solange es ihre Zwischenrunde gibt.
+    const auto plan = schlageRundenfolgeVor(paare, false, regeln, t.turnierart);
+    const std::vector<int> *erste = t.runden.empty() || vorErsterRunde ? nullptr : &t.runden.front().startnummern;
+    return std::all_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
+        if (!gesetzt(m))
+            return true;
+        const auto r = static_cast<std::size_t>(m.gesetztFuerRunde);
+        return plan.size() >= r && plan[r - 1].art == Rundenart::Zwischenrunde
+               // Nach der früheren Regel begonnen: Die Gesetzten tanzten schon die erste Runde.
+               && !(erste && std::find(erste->begin(), erste->end(), m.startnummer) != erste->end());
+    });
 }
 
 std::vector<int> sternchenpaare(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende, bool vorErsterRunde)
@@ -1361,8 +1379,12 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
     const int alle = einStern + zweiSterne + weiter;
     const int paare = sternchenPaareImTurnier(t, false);
     if (alle > 0 && paare < s.mindestpaare) {
-        h.push_back(satz("%1 Die gesetzten Paare tanzen deshalb ab der ersten Runde.",
-                         pruefeSternchen(t.turnierform, paare, alle, regeln)));
+        h.push_back(pruefeSternchen(t.turnierform, paare, alle, regeln) + " "
+                    + (sternchenWirksam(t, regeln, false)
+                           ? satz("Veröffentlichte Sterne gelten trotzdem, die gesetzten Paare steigen in ihrer Zwischenrunde ein. Waren es "
+                                  "schon bei der Veröffentlichung weniger, die Markierung in der Startliste löschen.")
+                           : satz("Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten "
+                                  "Runde.")));
         return h;
     }
     if (const Sternchenregeln::Zeile *z = sternchenzeile(paare, regeln);

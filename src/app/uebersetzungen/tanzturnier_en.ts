@@ -2769,10 +2769,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>age groups not adjacent (%1)</translation>
     </message>
     <message>
-        <source>Startgruppen aus verschiedenen Altersbereichen (%1 / %2): beide Teillisten werden nach der Platzierung in der eigenen Startgruppe neu durchnummeriert (%3 %4.2 / %5.2; Annahme AP1.22).</source>
-        <translation>Age groups from different age ranges (%1 / %2): both partial lists are renumbered by placing in the own age group (%3 %4.2 / %5.2; assumption AP1.22).</translation>
-    </message>
-    <message>
         <source>Startklassen %1 und %2 aufeinanderfolgend mit gleicher Tanzzahl (%3)</source>
         <translation>classes %1 and %2 adjacent with the same number of dances (%3)</translation>
     </message>
@@ -3175,10 +3171,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Sternchenpaare (%1) sind für eine Runde gesetzt, die bei %2 Paaren keine Zwischenrunde ist (TSO F I 4.2.4.1: ein Stern = 1., zwei Sterne = 2. Zwischenrunde). Bitte die Markierung in der Startliste prüfen.</source>
         <translation>Seeded couples (%1) are seeded into a round that is not an intermediate round with %2 couples (TSO F I 4.2.4.1: one star = 1st, two stars = 2nd intermediate round). Please check the marking in the starting list.</translation>
-    </message>
-    <message>
-        <source>%1 Die gesetzten Paare tanzen deshalb ab der ersten Runde.</source>
-        <translation>%1 The seeded couples therefore dance from the first round.</translation>
     </message>
     <message>
         <source>Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei %1 Paaren %2 Paare mit einem Stern und %3 mit zwei Sternen vor; gesetzt sind %4 bzw. %5. Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); bei geteilten Ranglistenplätzen werden alle betroffenen Paare gesetzt (4.2.4.3).</source>
@@ -8203,6 +8195,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.</source>
         <translation>On %1, more than %2 in entry fees in total per competition day (%3), number affected: %4.</translation>
+    </message>
+    <message>
+        <source>Startgruppen aus verschiedenen Altersbereichen (%1 / %2): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (%3 %4; Annahme AP1.22).</source>
+        <translation>Age groups from different age ranges (%1 / %2): The older age group keeps the places from the overall result; the younger one is renumbered and gets points for beaten couples of both age groups (%3 %4; assumption AP1.22).</translation>
+    </message>
+    <message>
+        <source>Veröffentlichte Sterne gelten trotzdem, die gesetzten Paare steigen in ihrer Zwischenrunde ein. Waren es schon bei der Veröffentlichung weniger, die Markierung in der Startliste löschen.</source>
+        <translation>Published stars still apply; the seeded couples enter in their intermediate round. If there were already fewer at the time of publication, clear the mark in the start list.</translation>
+    </message>
+    <message>
+        <source>Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten Runde.</source>
+        <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
     </message>
 </context>
 <context>

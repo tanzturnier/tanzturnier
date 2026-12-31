@@ -104,8 +104,9 @@ const Sternchenregeln::Zeile *sternchenzeile(int paare, const Regelwerk &regeln)
 int sternchenPaareImTurnier(const Turnier &t, bool nurAnwesende, bool vorErsterRunde = false);
 
 // Greifen die Sternchenregeln? Regelwerk sieht sie vor, Turnierform in
-// regeln.sternchen.formen, mindestens regeln.sternchen.mindestpaare Paare im
-// Turnier, mindestens ein gesetztes Paar, kein WDSF-Open-Turnier.
+// regeln.sternchen.formen, mindestens ein gesetztes Paar, kein WDSF-Open-Turnier.
+// Unter regeln.sternchen.mindestpaare Paaren nur, wenn die Rundenfolge die
+// Zwischenrunde der Gesetzten vorsieht (STERN-2).
 bool sternchenWirksam(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende = true,
                       bool vorErsterRunde = false);
 
@@ -330,6 +331,8 @@ std::string rundeMitArtikel(const std::string &name, bool dativ = false);
 // WDSF-Turnier heißt die letzte Zwischenrunde vor der Endrunde „Halbfinale“, die davor
 // „Viertelfinale“. Nur zur Anzeige; Schlüssel ist der Rundenindex bzw. Planrunde::kennung.
 std::string rundenName(const Turnier &t, int rundenIndex);
+// Auswahlrunde, aus der nach ihrer Vorgabe (Runde::zuQualifizieren) das Finale hervorgeht.
+bool folgtFinaleNachVorgabe(const Runde &r);
 // Derselbe Name englisch (kern/begriffe.h); „Semi-final“ für die Zwischenrunde,
 // auf die laut Turnier oder Rundenplan die Endrunde folgt.
 std::string rundenNameEnglisch(const Turnier &t, int rundenIndex, const Regelwerk &regeln);

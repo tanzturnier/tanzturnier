@@ -176,6 +176,9 @@ bool behaeltGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, std:
         const int io = spanne(k.gruppenfolge, einzelgruppen(rw, o, go)).first, ix = spanne(k.gruppenfolge, einzelgruppen(rw, x, gx)).first;
         if (io < 0 || ix < 0)
             return setze(false);
+        // Jugend mit Hauptgruppe liegt in zwei Bereichen: Es gilt der der jüngeren Gruppe (AP1.22).
+        if (const Kombinationsbereich *bx = k.bereich(einzelgruppen(rw, x, gx).front()); bx && ix < io)
+            b = bx;
         return setze((io > ix) == b->aeltereBehaeltGesamt);
     }
     return setze(false);
@@ -341,9 +344,10 @@ Kombinationspruefung pruefeKombination(const Veranstaltung &v, const Turnier &a,
             const Kombinationsbereich *ba = k.bereich(einzelgruppen(rw, a, ga).front()), *bb = k.bereich(einzelgruppen(rw, b, gb).front());
             if (ba && bb && ba != bb)
                 p.zusatz.push_back(
-                    satz("Startgruppen aus verschiedenen Altersbereichen (%1 / %2): beide Teillisten werden nach der Platzierung "
-                         "in der eigenen Startgruppe neu durchnummeriert (%3 %4.2 / %5.2; Annahme AP1.22).",
-                         ba->name, bb->name, praefix(rw), ba->fundstelle, bb->fundstelle));
+                    satz("Startgruppen aus verschiedenen Altersbereichen (%1 / %2): Die ältere Startgruppe behält die Plätze laut "
+                         "Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider "
+                         "Startgruppen (%3 %4; Annahme AP1.22).",
+                         ba->name, bb->name, praefix(rw), std::min(ba, bb)->fundstelle)); // der Bereich der jüngeren
         }
     } else {
         p.art = "Startklassen";
