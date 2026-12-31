@@ -9,7 +9,7 @@
   angabe> Startgruppe: Adult
   angabe> Startklasse: 
   angabe> Turnierart: Standard
-  zusatz WR:A,B,C,D,E,F,G,H,I,J; TL:; BS:
+  zusatz WR:A,B,C,D,E,F,G,H,I,J
   -- 
     s Nr. | Paar | Club | Nation
        100 |  |  | 
@@ -36,7 +36,7 @@
   angabe> Age group: Adult
   angabe> Class: 
   angabe> Discipline: Standard
-  zusatz Adj.:A,B,C,D,E,F,G,H,I,J; TD:; Ass.:
+  zusatz Adj.:A,B,C,D,E,F,G,H,I,J
   -- 
     s No. | Couple | Club | Nation
        100 |  |  | 
@@ -506,7 +506,7 @@
        J | WR J |  |  |  | 1
     h 10 Wertungsrichter.
 === veranstaltung panels
-  fehler Es sind keine Wertungsrichter-Panels angelegt.
+  fehler Es sind keine Wertungsgerichte angelegt.
 === veranstaltung offizielle
   fehler Es sind keine Turnierleiter oder Offiziellen erfasst.
 === veranstaltung wr-einsatzplan
@@ -648,17 +648,17 @@
        Paare angetreten | 13
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
-    s WR | Name | Verein
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
+    s WR | Name | Verein | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Vorrunde | 13 | 10 | 10 | 
@@ -673,7 +673,6 @@
        Endrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1
   -- Besondere Vorkommnisse
     k Keine.
-    h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
     u Chairperson: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -699,17 +698,17 @@
        Couples started | 13
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
-    s Adj. | Name | Club
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
+    s Adj. | Name | Club | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
        First round | 13 | 10 | 10 | 
@@ -724,7 +723,6 @@
        Final | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1
   -- Special incidents
     k None.
-    h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
     u Chairperson: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -904,11 +902,11 @@
        Veranstalter: |  | 
        Ausrichter: |  | 
   -- 
-    s  | Nummer | Name | Verein | LTV
+    s  | Nummer | Name | Verein | Nation
        Turnierleiter: |  | – |  | 
        Beisitzer: |  | – |  | 
   -- Wertungsrichter: (10)
-    s Kürzel | Name | Verein | LTV
+    s Kürzel | Name | Verein | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -944,11 +942,11 @@
        Organiser: |  | 
        Host: |  | 
   -- 
-    s  | Number | Name | Club | Regional association
+    s  | Number | Name | Club | Nation
        Tournament Director: |  | – |  | 
        Assessor: |  | – |  | 
   -- Adjudicators: (10)
-    s Code | Name | Club | Regional association
+    s Code | Name | Club | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -7924,7 +7922,18 @@ Stand: 01.12.2026, 12:00 Uhr
                     "platz": "8.",
                     "startnummer": 110,
                     "verein": ""
-                },
+                }
+            ]
+        },
+        {
+            "art": "ergebnis",
+            "dauer": 15,
+            "teil": 2,
+            "teile": 2,
+            "turnier": "Zufall",
+            "ueberschrift": "Endergebnis",
+            "untertitel": "13 Starter",
+            "zeilen": [
                 {
                     "name": "",
                     "platz": "9.",
@@ -7948,18 +7957,7 @@ Stand: 01.12.2026, 12:00 Uhr
                     "platz": "12.",
                     "startnummer": 102,
                     "verein": ""
-                }
-            ]
-        },
-        {
-            "art": "ergebnis",
-            "dauer": 15,
-            "teil": 2,
-            "teile": 2,
-            "turnier": "Zufall",
-            "ueberschrift": "Endergebnis",
-            "untertitel": "13 Starter",
-            "zeilen": [
+                },
                 {
                     "name": "",
                     "platz": "13.",

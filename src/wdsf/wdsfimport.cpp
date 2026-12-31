@@ -24,16 +24,17 @@ std::string ss(const QString &s) { return s.toStdString(); }
 
 // „JUNIOR II“ → „Junior II“, „UNDER 21“ → „Under 21“: Wörter mit großem
 // Anfang, römische Zahlen bleiben groß.
-QString wortweise(const QString &gross)
+QString wortweise(const QString &text)
 {
-    QStringList teile = gross.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    QStringList teile = text.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     for (QString &t : teile) {
-        static const QStringList roemisch{QStringLiteral("I"), QStringLiteral("II"), QStringLiteral("III"), QStringLiteral("IV"),
-                                          QStringLiteral("V"), QStringLiteral("NS")};
-        if (!roemisch.contains(t.toUpper()))
-            t = t.left(1).toUpper() + t.mid(1).toLower();
-        else
+        static const QStringList gross{QStringLiteral("I"), QStringLiteral("II"), QStringLiteral("III"), QStringLiteral("IV"),
+                                       QStringLiteral("V"), QStringLiteral("NS"), QStringLiteral("PD")};
+        const QStringList stuecke = t.toUpper().split(QLatin1Char('/')); // zusammengelegte Gruppen: „JUVENILE I/II“
+        if (std::all_of(stuecke.begin(), stuecke.end(), [](const QString &s) { return gross.contains(s); }))
             t = t.toUpper();
+        else
+            t = t.left(1).toUpper() + t.mid(1).toLower();
     }
     return teile.join(QLatin1Char(' '));
 }
@@ -142,6 +143,7 @@ QString wdsfTurnierform(const QString &art)
         {"SUPER GRAND PRIX", "WDSF Super Grand Prix"},
         {"WORLD CHAMPIONSHIP", "WDSF WM"},
         {"WORLD CUP", "WDSF World Cup"},
+        {"OPEN WORLD CUP", "WDSF World Cup"}, // Caribbean Rules 1.56.1
         {"INTERNATIONAL INVITATIONAL", "WDSF International Invitational"},
     };
     for (const auto &[wdsf, form] : fest)
@@ -375,6 +377,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         if (!w.altersgruppe.isEmpty())
             turnier.startgruppe = std::move(gruppe);
     }
+    if (const Regelwerk &regeln = regelnDesTurniers(v, turnier); !begonnen && verbandDesTurniers(turnier) == Verband::WDSF) // nur WDSF
+        if (const Wettbewerbsart *a = regeln.wettbewerbsart(turnier.wettbewerbsart); a && !turnier.turnierform.empty() && !a->turnierform(turnier.turnierform)) {
+            const QString text = WdsfVeranstaltungslader::tr("Die Turnierform „%1“ führt das Regelwerk im Programm nicht. Die Zahl der Wertungsrichter wird dort nicht "
+                                                             "geprüft. Bitte die Turnierform in den Turnierdaten wählen.").arg(QString::fromStdString(turnier.turnierform));
+            if (!b.hinweise.contains(text)) // einmal je Form, nicht je Wettbewerb
+                b.hinweise << text;
+        }
     // Kennungen der WDSF am Turnier festhalten; das Hochladen braucht sie. Die eines anderen Wettbewerbs verfallen.
     if (d.wettbewerb.id > 0 && turnier.wdsfZuordnung.wettbewerb != d.wettbewerb.id) {
         turnier.wdsfZuordnung = {d.wettbewerb.id, {}};

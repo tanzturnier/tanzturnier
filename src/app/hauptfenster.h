@@ -134,6 +134,7 @@ public:
     bool geaendert() const { return m_geaendert; }
     // Sofort speichern (nur mit Dateipfad). Fehler erscheinen in der Statuszeile.
     bool speichereJetzt(QString *fehler = nullptr);
+    QString speicherfehler() const; // letzter Versuch gescheitert: warum; sonst leer
     void sichereCodeschluessel(); // Geheimnis der Check-in-Codes, falls die Datei noch keines hat
     // Rechner, an dem das Turnier gerade offen ist; leer = keiner.
     QString turnierBearbeitetVon(int turnierId) const { return m_kontext.turnierBearbeitetVon ? m_kontext.turnierBearbeitetVon(turnierId) : QString(); }
@@ -182,6 +183,8 @@ public:
     void fuelleOeffnenMenue(QMenu *menue);
     // Gleicht Fenster und Hauptfenster sofort ab (sonst entprellt).
     void abgleichen();
+    // Netzbetrieb::abgeloest() hat sich geändert: Menü und Hinweis nachziehen.
+    void abloesungGeaendert();
     CheckinFenster *oeffneCheckin(int turnier = -1, const QString &tag = {}); // tag: ISO, leer = alle Tage
     CheckinFenster *checkinFenster() const { return m_checkin; } // offenes Check-in-Fenster oder nullptr
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins

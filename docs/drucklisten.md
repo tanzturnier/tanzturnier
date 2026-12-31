@@ -16,13 +16,20 @@ werden sie in `src/druck/zeichnen.cpp`.
   `auslosung-paare` nennt je Paar die Position in den Solotänzen.
 - Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare
   („Geschl.“, TSO C 16.2.2).
+- Führendes Turnier einer Kombination: „Gesamtergebnis (gemeinsam mit …)“ über der gemeinsamen Liste
+- WDSF: Turnierbericht und Deckblatt nennen zu Offiziellen und Wertungsrichtern die Nation
 - Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
   Tanzplätze.
+  Gedruckt werden die Plätze, mit denen gerechnet wurde: Bei Lift, Aufgabe und
+  Disqualifikation weichen sie vom Wertungszettel ab (F I 6.7.2, 6.7.5).
 - Absolut gewertete Endrunde (AJS 3.0): Statt „Wertungstabelle Endrunde“ und „Wertungstabelle Skating“ gibt es
   „Ergebnisliste AJS“ (Punkte je Tanz und Komponente) und „Einzelwertungen AJS“ (nur für die Turnierleitung,
   nicht aushängen). Die Ergebnisliste nennt Punkte je Tanz statt Tanzplätzen. „Wertungen der Runde“ zeigt
   bei jeder dieser Runden die Punkte. AJS 24 vergibt Plätze: Tanzplätze, Regel und „Wertungstabelle
   Skating“ bleiben, nur „Wertungstabelle Endrunde“ entfällt.
+  Die „Ergebnisliste AJS“ hängt aus und nennt deshalb keinen Grund für Disqualifikation oder
+  Abzug; er steht in „Einzelwertungen AJS“ und im Turnierbericht.
+- Urkunden: Solange eine angesetzte Stichrunde offen ist, gibt es keine, wie bei der Siegerehrungsliste.
 - Wertungstabelle gesamt/vorläufig: Wertungsrichter × Startnummern, 15 je
   Seite. Die Kreuze je Tanz stehen in `individuelle-wertungen` und `wertungen`.
 - Wertungen der Runde: zuerst Paar × Wertungsrichter, danach die Aufstellung je
@@ -62,6 +69,8 @@ werden sie in `src/druck/zeichnen.cpp`.
     trennt eine dicke senkrechte Linie die Gruppen. Die Einteilung nennen die Rundenauslosungen.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
   Der AJS-Zettel nennt zu jedem Solotanz die Startposition (Spalte „Pos.“).
+- Ausgefüllte Zettel zeigen einen Lift als „L“: in der Endrunde statt des Platzes (F I 6.7.2), in der Kreuzrunde neben
+  dem Kreuz („X L“, „- L“), weil es dort weiter zählt.
 - Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
   Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
   (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN

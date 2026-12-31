@@ -4,6 +4,7 @@
 
 #include "kern/begriffe.h"
 #include "kern/programm.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/zeitplan.h"
 #include "texte/kernsaetze.h"
@@ -80,7 +81,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Wertungen der Runde"),
     QT_TRANSLATE_NOOP("Kern", "Nationen und Vereine"),
     QT_TRANSLATE_NOOP("Kern", "Wertungsrichter"),
-    QT_TRANSLATE_NOOP("Kern", "Wertungsrichter-Panels"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsgerichte"),
     QT_TRANSLATE_NOOP("Kern", "Turnierleitung und Offizielle"),
     QT_TRANSLATE_NOOP("Kern", "Wertungsrichter-Einsatzplan"),
     QT_TRANSLATE_NOOP("Kern", "Einsatzplan Turnierleitung"),
@@ -274,22 +275,37 @@ QString anzeigeTanzspalte(const std::string &tanz)
     return kurz.isEmpty() ? anzeigeTanz(tanz) : kurz;
 }
 
-QString anzeigeRundenname(const QString &deutsch)
+QString anzeigeRundenname(const QString &deutsch, bool vorEndrunde)
 {
-    return englisch() ? q(englischerRundenname(deutsch.toStdString())) : deutsch;
+    return englisch() ? q(englischerRundenname(deutsch.toStdString(), vorEndrunde)) : deutsch;
+}
+
+namespace {
+QString mitArtikel(const QString &englisch) { return !englisch.isEmpty() && englisch.back().isDigit() ? englisch : QStringLiteral("the ") + englisch; } // „Round 2“ ohne Artikel
 }
 
 QString anzeigeRundeMitArtikel(const std::string &name, bool dativ)
 {
     if (!englisch())
         return q(rundeMitArtikel(name, dativ));
-    const QString e = anzeigeRundenname(q(name));
-    return !e.isEmpty() && e.back().isDigit() ? e : QStringLiteral("the ") + e; // „Round 2“ ohne Artikel
+    return mitArtikel(anzeigeRundenname(q(name)));
 }
 
-QString anzeigeRunde(const Turnier &t, int runde)
+QString anzeigeRunde(const Turnier &t, int runde, const Regelwerk &regeln)
 {
-    return anzeigeRundenname(q(rundenName(t, runde)));
+    return q(englisch() ? rundenNameEnglisch(t, runde, regeln) : rundenName(t, runde));
+}
+
+QString anzeigeRunde(const Veranstaltung &v, const Turnier &t, int runde) { return anzeigeRunde(t, runde, regelnDesTurniers(v, t)); }
+
+QString anzeigeRundeMitArtikel(const Veranstaltung &v, const Turnier &t, int runde)
+{
+    return englisch() ? mitArtikel(anzeigeRunde(v, t, runde)) : q(rundeMitArtikel(rundenName(t, runde)));
+}
+
+QString anzeigePlanrundeMitArtikel(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool dativ)
+{
+    return englisch() ? mitArtikel(q(programmrundenName(v, t, kennung, false, true))) : q(rundeMitArtikel(planrundenName(v, t, kennung), dativ));
 }
 
 QString anzeigePlanrunde(const Veranstaltung &v, int turnierId, const std::string &kennung, bool generalLook)

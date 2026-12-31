@@ -170,7 +170,7 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     m_anzeige->hide();
     connect(m_anzeige, &QToolButton::clicked, this, &NetzAnbindung::statusDialog);
     fenster->statusBar()->addPermanentWidget(m_anzeige);
-    m_sperrenStatus = new QLabel;
+    m_sperrenStatus = new Kurztext;
     m_sperrenStatus->setObjectName(QStringLiteral("netzsperren"));
     setzeTextrolle(m_sperrenStatus, Farbrolle::Keine, true);
     m_sperrenStatus->setVisible(false);
@@ -379,6 +379,7 @@ void NetzAnbindung::verknuepfen()
     if (!m_betrieb)
         return;
     m_betrieb->setzeFreigabePflicht(true);
+    m_betrieb->setzeSpeicherpruefung([this] { return m_fenster->speicherfehler(); });
     connect(m_betrieb, &Netzbetrieb::freigabeErbeten, this, &NetzAnbindung::frageFreigabe, Qt::QueuedConnection);
     // Ein Dialog aus einem Turnierfenster arbeitet noch mit dem Turnier im alten Stand: erst danach übernehmen.
     m_betrieb->setzeAufschub([] {
@@ -420,6 +421,43 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::zahlungenFehlen, this,
+            [this](int anzahl) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist "
+                         "dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen "
+                         "hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
+                      false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::angelegteTurniereFehlen, this,
+            [this](const QStringList &titel) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:\n%1\n\nVermutlich ist dort eine "
+                         "ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ "
+                         "(Netzwerkstatus) und lassen sich dort wieder anlegen.").arg(titel.join(u'\n')),
+                      false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::kopfteileGesichert, this,
+            [this](const QStringList &bereiche) {
+                QStringList namen;
+                for (const QString &b : bereiche)
+                    namen << sperrbereichName(m_fenster->veranstaltung(), b);
+                melde(tr("Eingaben nicht übertragen"),
+                      tr("Das Programm wurde an diesem Rechner beendet, bevor der Hauptrechner diese Änderungen bestätigt hat:\n%1\n\nSie liegen unter "
+                         "„Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort vergleichen und übernehmen.").arg(namen.join(u'\n')),
+                      false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::prueflisteOffen, this,
+            [this](int anzahl) {
+                melde(tr("Nicht übertragene Eingaben"),
+                      tr("An diesem Rechner sind %n Eingabe(n) für diese Veranstaltung noch nicht übertragen. Sie liegen unter „Nicht übertragene "
+                         "Eingaben“ (Netzwerkstatus) und lassen sich dort vergleichen, übernehmen oder verwerfen.", nullptr, anzahl),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::laufenderStand, this,
             [this](const Turnier &t, const QList<Starter> &neu) { m_fenster->uebernehmeLaufenden(t, neu); });
     connect(m_betrieb, &Netzbetrieb::laufendErledigt, this,
@@ -445,6 +483,10 @@ void NetzAnbindung::verknuepfen()
                 const QString zusatz = gesichert.isEmpty()
                                            ? QString()
                                            : tr(" Die nicht übertragene Eingabe wurde gesichert unter: %1").arg(gesichert);
+                if (m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Aus) { // die ganze Teilnahme ist zu Ende
+                    melde(tr("Bearbeiten nicht mehr möglich"), turnierName(m_fenster->veranstaltung(), turnier) + QStringLiteral(": ") + kernText(grund) + zusatz, false);
+                    return;
+                }
                 melde(tr("Bearbeiten nicht mehr möglich"),
                       tr("Turnier %1 kann an diesem Rechner nicht mehr bearbeitet werden. %2%3\n\n"
                          "Das Turnier wird jetzt nur angezeigt. Zum Weiterarbeiten erneut in die Seite klicken, das Turnier erneut öffnen oder "
@@ -555,6 +597,7 @@ void NetzAnbindung::verknuepfen()
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
             c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"));
     }, Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::zahlungUngesichert, this, [this](const Zahlung &, const QString &grund) { meldeUngesichert(grund); }, Qt::QueuedConnection);
     // Check-in (2026-12-28), Wege wie beim Startgeld.
     connect(m_betrieb, &Netzbetrieb::checkinEmpfangen, this, [this](const Checkinbuchung &b, const QString &von) {
         if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
@@ -568,7 +611,10 @@ void NetzAnbindung::verknuepfen()
     connect(m_betrieb, &Netzbetrieb::checkinErgebnis, this, [this](const QString &kennung, bool gebucht, const QString &grund) {
         CheckinFenster *c = m_fenster->checkinFenster();
         QString wer;
-        if ((c && c->checkinErgebnis(kennung, gebucht, grund, &wer)) || gebucht)
+        const bool imFenster = c && c->checkinErgebnis(kennung, gebucht, grund, &wer);
+        if (gebucht)
+            meldeUngesichert(grund);
+        if (imFenster || gebucht)
             return;
         // Fenster des Paares inzwischen geschlossen: sagen, um wen es geht.
         melde(tr("Check-in nicht gespeichert"),
@@ -717,6 +763,7 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
     }
     if (modal) {
         Systemmeldung::information(eltern(), titel, text);
+        Systemmeldung::beendeOhneFenster();
         return;
     }
     auto *box = new QMessageBox(QMessageBox::Information, titel, text, QMessageBox::Ok, eltern());
@@ -724,6 +771,7 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
     box->setAttribute(Qt::WA_ShowWithoutActivating); // ein Enter beim Werten schlösse die Meldung ungelesen
     box->setWindowFlag(Qt::WindowStaysOnTopHint);
     box->setWindowModality(Qt::NonModal);
+    connect(box, &QDialog::finished, qApp, &Systemmeldung::beendeOhneFenster, Qt::QueuedConnection);
     box->show();
 }
 
@@ -735,8 +783,17 @@ void NetzAnbindung::zustandAnzeigen()
         c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()
                                                        && m_betrieb->checkinVeraltet().isEmpty()),
                           m_betrieb ? m_betrieb->checkinVeraltet() : QString());
+    // Zwei Rechner mit derselben Veranstaltung: an beiden einmal deutlich sagen, nicht nur in der Statuszeile.
+    const bool abgeloest = m_betrieb && m_betrieb->abgeloest(), loesteAb = m_betrieb && !m_betrieb->abgeloesteHauptrechner().isEmpty();
+    if (std::exchange(m_abgeloest, abgeloest) != abgeloest) {
+        m_fenster->abloesungGeaendert();
+        if (abgeloest)
+            melde(tr("Anderer Hauptrechner"), m_betrieb->konfliktText(), false);
+    }
+    if (!std::exchange(m_loesteAb, loesteAb) && loesteAb)
+        melde(tr("Anderer Hauptrechner abgelöst"), m_betrieb->abloesungText(), false);
     if (m_sperrenStatus) {
-        m_sperrenStatus->setText(sperren);
+        m_sperrenStatus->setzeText(sperren, QString(sperren).replace(QStringLiteral(" · "), QStringLiteral("\n")));
         m_sperrenStatus->setVisible(!sperren.isEmpty());
     }
     // Beide Einstiege bleiben aktiv: Bereitstellen zeigt am Hauptrechner Code
@@ -1201,9 +1258,21 @@ void NetzAnbindung::fehlerMelden(Netzbetrieb::Fehlerart art, const QString &meld
         }
         return;
     }
-    // Nicht erreichbar: ruhig, nicht modal (es wird weiter versucht).
-    melde(art == F::NichtErreichbar ? tr("Hauptrechner nicht erreichbar") : tr("Netzwerk"), text,
-          art != F::NichtErreichbar);
+    // Nicht erreichbar, anderer Rechner: ruhig, nicht modal (es wird weiter versucht und weiter gewertet).
+    melde(art == F::NichtErreichbar ? tr("Hauptrechner nicht erreichbar") : art == F::AndererHauptrechner ? tr("Anderer Hauptrechner") : tr("Netzwerk"), text,
+          art != F::NichtErreichbar && art != F::AndererHauptrechner);
+}
+
+// Einmal sagen, bis der Hauptrechner wieder speichert; das Check-in-Fenster zeigt es bei jedem Paar.
+void NetzAnbindung::meldeUngesichert(const QString &grund)
+{
+    if (std::exchange(m_ungesichert, !grund.isEmpty()) || grund.isEmpty())
+        return;
+    melde(tr("Am Hauptrechner nicht gespeichert"),
+          tr("Der Hauptrechner hat die Buchung angenommen, kann die Veranstaltung aber gerade nicht speichern: %1\n\nBitte dort Bescheid geben. "
+             "Fällt der Hauptrechner vorher aus, fehlen die Buchungen; dieser Rechner bietet sie nach dem nächsten Verbinden zum Nachtragen an.")
+              .arg(kernText(grund)),
+          false);
 }
 
 void NetzAnbindung::beenden(bool zurAuswahl)

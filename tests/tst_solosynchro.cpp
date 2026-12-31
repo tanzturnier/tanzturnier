@@ -188,6 +188,20 @@ private slots:
         QVERIFY(!s->klasseInFormZulaessig("LM", "Hauptgruppe", "E"));
     }
 
+    // C 12.4.1 gilt für Meisterschaften in Einzelwettbewerben (Paar, Solo, Synchro Duo): Jede Meisterschaft einer Art steht in
+    // deren meisterschaftsformen. Befund RW-3 vom 2026-12-31: Beim Synchro Duo fehlte die DM.
+    void meisterschaftsformenVollstaendig()
+    {
+        for (const char *art : {"Einzel", kSolo, kDuo}) {
+            const Veranstaltung v = veranstaltung(turnier(art, "DM", "Hauptgruppe", "S"), 6);
+            const Regelwerk &rw = regelnDesTurniers(v, v.turniere[0]);
+            const auto &l = rw.regeln.doppelstart.meisterschaftsformen;
+            for (const Turnierform &f : rw.wettbewerbsart(art)->turnierformen)
+                if (f.name.find("eisterschaft") != std::string::npos)
+                    QVERIFY2(std::find(l.begin(), l.end(), f.kuerzel) != l.end(), (std::string(art) + " " + f.kuerzel).c_str());
+        }
+    }
+
     // F III 72.2
     void taenze()
     {

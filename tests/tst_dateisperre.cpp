@@ -81,6 +81,24 @@ private slots:
         QCOMPARE(s.nimm(pfad), E::Gesperrt);
     }
 
+    // Voller Datenträger nach einem Absturz: QLockFile kann „.rmlock“ nicht anlegen und räumt den Eintrag des beendeten
+    // Programms nicht ab. Öffnen muss trotzdem gehen. Hier steht ein Ordner dieses Namens im Weg.
+    void beendetesProgrammOhneHilfsdatei()
+    {
+        const QString pfad = neueDatei();
+        QVERIFY(QDir().mkpath(Dateisperre::sperrdatei(pfad) + QStringLiteral(".rmlock/x")));
+        QProcess anderes;
+        anderes.start(QCoreApplication::applicationFilePath(), {QStringLiteral("halte"), pfad});
+        QVERIFY(anderes.waitForReadyRead(20000));
+        QCOMPARE(anderes.readLine().trimmed(), QByteArray("0"));
+        Dateisperre s;
+        QCOMPARE(s.nimm(pfad), E::HierOffen); // läuft noch
+        anderes.kill();
+        QVERIFY(anderes.waitForFinished(20000));
+        QVERIFY(QFile::exists(Dateisperre::sperrdatei(pfad)));
+        QCOMPARE(s.nimm(pfad), E::Gesperrt);
+    }
+
     void andererRechner()
     {
         const QString pfad = neueDatei();

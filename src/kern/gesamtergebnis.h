@@ -118,7 +118,8 @@ struct Gesamtergebnis {
 // Steht ein disqualifiziertes Paar in der Endrunde: mit
 // `endrundeOhneAufruecken` (Entscheidung des Nutzers 2026-12-19, „bleibt
 // Letzter“, kern/annahmen.h) bleiben die Plätze der übrigen wie gerechnet
-// und das Paar steht ohne Platz mit Status D am Ende der Endrunde; sonst
+// und das Paar steht ohne Platz mit Status D am Ende der Endrunde; stand es mit
+// anderen gleich, bleibt der letzte ihrer Plätze frei (seit 2026-12-31). Sonst
 // rücken die Paare dahinter auf. Neu ausgewertet wird die Endrunde nie. Ebenso in
 // Vor- und Zwischenrunden (C 19.1, letzter Satz: der frei werdende Platz bleibt
 // unbesetzt): Die Paare dahinter behalten ihren Platz nach Kreuzen (seit 2026-12-30).

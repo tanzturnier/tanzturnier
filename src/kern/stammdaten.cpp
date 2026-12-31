@@ -7,6 +7,7 @@
 #include "kern/errechnetekombination.h"
 
 #include "kern/kombiniert.h"
+#include "kern/personalplan.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
@@ -75,17 +76,31 @@ std::string grundsprache(const Veranstaltung &v)
         : "de";
 }
 
-std::string spracheDerNation(const std::string &nation)
+// Ohne Leerzeichen am Rand, nur ASCII klein.
+static std::string nationKlein(const std::string &nation)
 {
-    // Nur ASCII klein; „Ö“ steht in beiden Schreibweisen in der Liste.
     std::string n;
     for (char c : nation)
         n += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
     const auto anfang = n.find_first_not_of(" \t");
-    if (anfang == std::string::npos)
+    return anfang == std::string::npos ? std::string() : n.substr(anfang, n.find_last_not_of(" \t") - anfang + 1);
+}
+
+bool istDeutschland(const std::string &nation)
+{
+    const std::string n = nationKlein(nation);
+    return n == "ger" || n == "de" || n == "deu" || n == "deutschland" || n == "germany";
+}
+
+std::string spracheDerNation(const std::string &nation)
+{
+    const std::string n = nationKlein(nation);
+    if (n.empty())
         return {};
-    n = n.substr(anfang, n.find_last_not_of(" \t") - anfang + 1);
-    for (const char *x : {"ger", "de", "deu", "deutschland", "germany", "aut", "at", "österreich", "Österreich", "oesterreich",
+    if (istDeutschland(n))
+        return "de";
+    // „Ö“ steht in beiden Schreibweisen in der Liste.
+    for (const char *x : {"aut", "at", "österreich", "Österreich", "oesterreich",
                           "austria", "sui", "ch", "che", "schweiz", "switzerland", "lie", "li", "liechtenstein"})
         if (n == x)
             return "de";
@@ -169,12 +184,15 @@ bool startet(const Meldung &m)
            && m.anwesenheit != Anwesenheit::FehltUnentschuldigt;
 }
 
-void entferneStarter(Veranstaltung &v, int id)
+bool entferneStarter(Veranstaltung &v, int id)
 {
+    if (std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, id) && !aenderungGesperrt(v, t).empty(); }))
+        return false;
     for (Turnier &t : v.turniere)
         entferneMeldung(t, id);
     v.starter.erase(std::remove_if(v.starter.begin(), v.starter.end(), [id](const Starter &s) { return s.id == id; }),
                     v.starter.end());
+    return true;
 }
 
 void entferneFunktionaer(Veranstaltung &v, int id)
@@ -667,13 +685,88 @@ void uebernimmVerband(Veranstaltung &v, Turnier &neu)
         wechsleVerband(v, neu, true);
 }
 
-void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
+std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t)
 {
+    const Turnier *f = fuehrendesTurnier(v, t); // kombiniert: dort wird getanzt, gewertet und abgeschlossen
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || (f && f->ablauf.zustand == Ablaufzustand::Abgeschlossen))
+        return satz("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+    return {};
+}
+
+std::string fassungswechselGesperrt(const Veranstaltung &v, Verband verband)
+{
+    for (const Turnier &t : v.turniere)
+        if (verbandDesTurniers(t) == verband && !aenderungGesperrt(v, t).empty())
+            return satz("„%1“ ist abgeschlossen und bleibt bei seiner Regelwerksfassung. Turniere nach einer anderen Fassung bitte in einer eigenen "
+                        "Veranstaltung anlegen oder das Turnier vorher mit „Korrektur: Turnier wieder öffnen …“ öffnen.", titelOderArt(t));
+    return {};
+}
+
+bool wechsleFassung(Veranstaltung &v, Verband verband, const std::string &kennung, const std::string &jetzt)
+{
+    if (!fassungswechselGesperrt(v, verband).empty())
+        return false;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const std::string bisher = fassungsName(verband, fassungDerVeranstaltung(v, verband));
+    (v.regelwerk.*feld.pruefsumme).clear();
+    (v.regelwerk.*feld.inhalt).clear();
+    v.regelwerk.*feld.mitgeliefert = false;
+    v.regelwerk.*feld.kennung = kennung;
+    for (Turnier &t : v.turniere)
+        if (verbandDesTurniers(t) == verband && turnierHatBegonnen(t)) {
+            vermerke(t, jetzt, "Regelstand", satz("Regelwerksfassung nach Turnierbeginn umgestellt: „%1“ statt „%2“.", fassungsName(verband, kennung), bisher));
+            unterlagenVeraltet(t);
+        }
+    return true;
+}
+
+bool turnierGewertet(const Turnier &t)
+{
+    return std::any_of(t.runden.begin(), t.runden.end(), rundeGewertet)
+        || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), stichrundeGewertet);
+}
+
+std::string taenzeGesperrt(const Turnier &t, const std::vector<std::string> &neu)
+{
+    if (neu == t.taenze)
+        return {};
+    const auto bleibt = [&](const std::string &tanz) { return std::find(neu.begin(), neu.end(), tanz) != neu.end(); };
+    const std::string grund = satz("Für dieses Turnier sind schon Wertungen erfasst. Die Tänze lassen sich nicht mehr so ändern, sonst gingen Wertungen verloren.");
+    // Absolute Wertung und Abzüge stehen unter der Nummer des Tanzes: Dort darf nur hinten etwas dazukommen.
+    const bool nurAngehaengt = neu.size() >= t.taenze.size() && std::equal(t.taenze.begin(), t.taenze.end(), neu.begin());
+    for (const Runde &r : t.runden) {
+        if (!r.taenze.empty() || !rundeGewertet(r))
+            continue; // eigene Tänze der Runde bleiben, wie sie sind
+        if (!r.beendet.empty() || !r.erfassteZettel.empty() || (!nurAngehaengt && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())))
+            return grund;
+        for (std::size_t d = 0; d < t.taenze.size(); ++d) {
+            if (bleibt(t.taenze[d]))
+                continue;
+            const bool gewertet = d < r.wertungen.size()
+                && std::any_of(r.wertungen[d].begin(), r.wertungen[d].end(), [](const auto &zeile) {
+                       return std::any_of(zeile.begin(), zeile.end(), [](int w) { return w != 0; });
+                   });
+            if (gewertet || std::any_of(r.lifts.begin(), r.lifts.end(), [&](const Liftwertung &l) { return l.tanz == t.taenze[d]; })
+                || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int k) { return k > 0; }) || !r.erfassteTanzzettel.empty())
+                return grund;
+        }
+    }
+    for (const Stichrunde &s : t.stichrunden)
+        if (s.taenze.empty() && stichrundeGewertet(s))
+            return grund;
+    return {};
+}
+
+bool setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
+{
+    if (!taenzeGesperrt(t, neu).empty())
+        return false;
     for (Runde &r : t.runden)
         if (r.taenze.empty())
             r.wertungen = umordnen(r.wertungen, t.taenze, neu);
     t.taenze = neu;
     normalisiere(t);
+    return true;
 }
 
 void belegeTaenzeVor(Turnier &t, const Wettbewerbsart &w)

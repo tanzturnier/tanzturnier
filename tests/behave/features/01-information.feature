@@ -133,9 +133,15 @@ Funktionalität: Jede Einblendung beantwortet die Frage, die der Zuschauer gerad
   Szenario: Zehn Tänze stehen ausgeschrieben auf zwei Seiten
     Angenommen die Lage ist „zehn Tänze“
     Wenn ich „Wertung“ in die Vorschau lege
-    Dann heißen die Spalten „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Summe“
+    Dann heißen die Spalten „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Summe aus 10 Tänzen“
     Wenn ich eine Seite weiterblättere
-    Dann heißen die Spalten „Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive, Summe“
+    Dann heißen die Spalten „Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive, Summe aus 10 Tänzen“
+    Und im Bild ist kein Text gekürzt
+
+  Szenario: Die Punkte aus neun Tänzen heißen nicht wie die der fünf gezeigten
+    Angenommen die Lage ist „absolute Wertung über zehn Tänze“
+    Wenn ich „Zwischenstand“ in die Vorschau lege
+    Dann heißen die Spalten „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Gesamt aus 9 Tänzen“
 
   Szenario: Der Zwischenstand zeigt die schon gewerteten Tänze
     Angenommen die Lage ist „letzter Tanz offen“

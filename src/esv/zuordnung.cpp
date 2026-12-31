@@ -196,4 +196,6 @@ int verwarnungDisqualifikation(bool disqualifiziert)
     return disqualifiziert ? 3 : 0;
 }
 
+int sterneVon(const Meldung &m) { return m.gesetztFuerRunde >= 3 ? 2 : m.gesetztFuerRunde == 2 ? 1 : 0; }
+
 } // namespace tz::esv

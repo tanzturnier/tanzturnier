@@ -28,9 +28,16 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | Fernsehgrafik bei Sportübertragungen | `pruefer-tv-grafik` | die Videoausgabe mit dem Anspruch von Olympia und internationalen Meisterschaften: Informationsgehalt, Darstellung, Effekte und Fahren in der Livesendung |
 | Vereinsmitglied ohne Grafikkenntnisse | `pruefer-video-laie` | den Vorlageneditor der Videoausgabe am laufenden Programm: 16 feste Aufgaben, nur mit Maus und Tastatur, ohne Quelltext und Handbuch |
 | Fensterlayout bei wechselndem Inhalt | `pruefer-fensterlayout` | Fenster und Dialoge, deren Inhalt sich ändert: abgeschnittener Text, überlappende Felder, unerreichbare Knöpfe, auch bei langen Namen, großer Schrift, Englisch und kleinem Bildschirm |
+| ESV-Schnittstelle | `pruefer-esv-schnittstelle` | den Datenaustausch mit der ESV: Laden, Ergebnisdatei Feld für Feld, Senden und seine Fehlerfälle; nur gegen die Attrappe |
+| WDSF-Schnittstelle | `pruefer-wdsf-schnittstelle` | den Datenaustausch mit der WDSF: Laden, Statusfolge, Hochladen je Wertungssystem und die Fehlerfälle; nur gegen die Attrappe |
+| Informationen für Moderation und Turnierleitung | `pruefer-moderation-turnierleitung` | ob am Mikrofon und an der Fläche in jedem Moment alle Angaben da sind, auf Papier und auf dem Tablet, vollständig, rechtzeitig und ohne Widerspruch |
+| Kassenwart | `pruefer-kassenwart` | Startgeld, Zahlungen, Rücknahmen, Quittungen und Tagesabschluss auf den Cent, auch an mehreren Kassen |
+| Dauerbetrieb | `pruefer-dauerbetrieb` | drei Tage ohne Neustart: Speicher, Tempo, Festplatte, Verbindungen, Tageswechsel und Ruhezustand |
+| Testqualität | `pruefer-testqualitaet` | baut in einer Kopie Fehler ein und sieht nach, ob ein Test sie bemerkt |
 
 ## Pflege
 
 - Neue Persona: Datei nach demselben Muster anlegen und hier eintragen.
 - Ändert sich, was gebaut ist, die Prüfaufträge anpassen (vor allem Netzwerk, WDSF, digitale Wertung).
 - Befunde der Prüfer sind Hinweise, keine Tatsachen: vor einer Änderung nachprüfen.
+- Nach jeder Prüfrunde `pruefstatistik.md` fortschreiben. Kommen Prüfer dazu, ihre Befunde dort getrennt ausweisen, damit die Runden vergleichbar bleiben. Seit dem 31.12.2026 neu: ESV- und WDSF-Schnittstelle, Informationen für Moderation und Turnierleitung, Kassenwart, Dauerbetrieb, Testqualität.

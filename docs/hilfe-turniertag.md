@@ -20,6 +20,8 @@ Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startlist
 
 Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
 
+Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht und in der ESV-Datei steht erst der Moment, in dem die erste Runde in die Wertung geht („Wertungen erfassen“).
+
 ## Zwischen Turnier und Hauptfenster wechseln
 
 Das Turnier bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
@@ -40,7 +42,11 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 ## Check-in
 
-Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“.
+Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“. War das ein Versehen, wählen Sie „offen“ und speichern; danach lässt sich das Paar wieder als anwesend vermerken.
+
+Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
+
+Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.
 
 Haben Sie ein DTV-Turnier von Hand angelegt, gibt es für eine Nachmeldung keine Freigabe der ESV. Bevor das Turnier weitergeht, fragt das Programm deshalb, ob Sie die Nachmeldung bestätigen. Ihre Bestätigung steht im Turnierbericht. Ohne sie bleibt das Turnier im Schritt stehen; Paare, die nicht starten dürfen, melden Sie in der Startliste ab.
 
@@ -48,7 +54,7 @@ Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
-Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Fehlt einer, warnt das Programm nur.
+Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Das gilt für den ganzen Tag: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
 
 ## Check-in an einem eigenen Rechner
 
@@ -82,7 +88,7 @@ Steht am Terminal „Zurzeit keine Verbindung“, prüfen Sie das Netz und ob am
 
 Ob ein Paar noch starten darf, entscheidet der Turnierleiter. Ist die erste Runde noch nicht angelegt, vermerken Sie das Paar beim Check-in als anwesend. War es nicht gemeldet, nehmen Sie im Turnierfenster „Paar nachmelden …“.
 
-Ist die erste Runde schon ausgelost, aber noch nicht gestartet, vermerken oder melden Sie das Paar genauso beim Check-in. Dort steht dann, dass es in keiner Gruppe ist, und im Ablauf des Turniers erscheint dieselbe Warnung mit der Startnummer. Klicken Sie neben der Warnung auf „In die Runde aufnehmen …“. Das Paar tanzt dann in jedem Tanz in der letzten Gruppe mit, alle anderen Paare behalten ihre Gruppen. Wird die letzte Gruppe damit größer, als für die Fläche vorgesehen ist, sagt das Programm es vorher und lässt es zu. Startlisten, Auslosungen und Wertungsrichterzettel drucken Sie danach neu und tauschen sie aus.
+Ist die erste Runde schon ausgelost, aber noch nicht gestartet, vermerken oder melden Sie das Paar genauso beim Check-in. Dort steht dann, dass es in keiner Gruppe ist, und im Ablauf des Turniers erscheint dieselbe Warnung mit der Startnummer. Klicken Sie neben der Warnung auf „In die Runde aufnehmen …“. Das Paar tanzt dann in jedem Tanz in der letzten Gruppe mit, alle anderen Paare behalten ihre Gruppen. Wird die letzte Gruppe damit größer, als für die Fläche vorgesehen ist, sagt das Programm es vorher und lässt es zu. Startlisten, Auslosungen und Wertungsrichterzettel drucken Sie danach neu und tauschen sie aus. Digis übernehmen die geänderte Runde von selbst.
 
 Fehlt der Knopf, nennt die Warnung den Grund. Sechs Paare beginnen zum Beispiel mit einer anderen Runde als sieben. Dann gehen Sie im Reiter der laufenden Runde mit „‹ Zurück“ bis zum Check-in. Beim nächsten Klick auf den Knopf unten rechts meldet das Programm, dass sich die Anwesenheit geändert hat, und bietet an, die erste Runde neu anzulegen. Losen Sie danach neu aus. Alte Startlisten und Wertungszettel sammeln Sie ein und drucken neue.
 
@@ -90,7 +96,7 @@ Vorsicht, wenn in der Runde schon Wertungen erfasst sind: Mit der neuen Runde fa
 
 ## Warum kann ich die Runde nicht starten?
 
-Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“. Gelost wird je Tanz neu. Bei großen Feldern können Sie daneben „gleich für alle Tänze“ wählen, dann bleiben die Gruppen in allen Tänzen der Runde zusammen. Die Wahl bleibt für die nächsten Runden stehen, gelost wird trotzdem in jeder Runde neu.
+Im Schritt „Rundenermittlung“ legen Sie die Runde fest. Eine Vor- oder Zwischenrunde braucht eine Kreuzvorgabe und eine Auslosung. Die Kreuzvorgabe sagt, wie viele Paare jeder Wertungsrichter je Tanz ankreuzt. Es sind so viele, wie in die nächste Runde kommen sollen: Tanzen 12 Paare und sollen 6 weiterkommen, ist sie 6. Sie muss kleiner sein als die Zahl der Paare in dieser Runde. Unter „Auslosung der Gruppen“ stellen Sie die Zahl der Gruppen ein und klicken auf „Auslosen“. Gelost wird je Tanz neu. Bei großen Feldern können Sie daneben „gleich für alle Tänze“ wählen, dann bleiben die Gruppen in allen Tänzen der Runde zusammen. Die Wahl bleibt für die nächsten Runden stehen, gelost wird trotzdem in jeder Runde neu. Ändern Sie Gruppenzahl oder Losart nach dem Auslosen, gilt die vorhandene Auslosung weiter, bis Sie „Neu auslosen …“ klicken; ein Hinweis sagt das.
 
 Meldet das Programm, dass die Auslosung nicht zum Starterfeld passt, hat sich das Starterfeld der Runde seit dem Auslosen geändert. Klicken Sie auf „Neu auslosen …“. Schon gedruckte Listen und Zettel sind danach ungültig: einsammeln, über „Drucken …“ neu drucken und verteilen. Wurde anderswo gelost, geben Sie das Ergebnis über „Sonderfall …“ und „Auslosung eingeben …“ ein.
 
@@ -134,7 +140,7 @@ Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. 
 
 ## Nächste Runde und geteilte Plätze
 
-Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau.
+Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen.
 
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
 
@@ -150,6 +156,8 @@ Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für si
 
 War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Abschluss“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
 
+Solange ein Turnier abgeschlossen ist, sind auch die übrigen Wege gesperrt: der Check-in für dieses Turnier, seine Startliste, die Teilnahme auf der Seite „Starter“ und die Angaben auf der Turnierseite wie Form, Klasse und Tänze. Die Tänze liegen schon früher fest. Sobald für einen Tanz Wertungen da sind, lässt er sich nicht mehr abwählen, und die Turnierart lässt sich nicht mehr wechseln.
+
 ## Falsche Runde gewählt
 
 Haben Sie eine Runde angelegt, die Sie nicht wollten, klicken Sie beim Festlegen der Runde auf „Runde stornieren …“. Während der Wertung steht derselbe Befehl unter „Sonderfall …“. Das Programm löscht diese Runde und alle späteren und geht dorthin zurück, wo die Wahl fiel: nach der ersten Runde in den Check-in, sonst zur Qualifikation der Runde davor. Deren Wertungen bleiben. „‹ Zurück“ löscht dagegen nichts und behält auch die gewählte Runde.
@@ -162,7 +170,7 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“. Bei DTV-Turnieren bleibt der Platz dann frei, niemand rückt nach. Bei WDSF und TAF steht ab der zweiten Runde auch „Paar nachrücken lassen …“ dort. Während der Wertung finden Sie „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
 
-Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
+Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Kommt vom Ausgefallenen auch dort kein Zettel mehr, etwa in der Endrunde, kreuzen Sie „Auch in der laufenden Runde“ an. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
 
 Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben, denn die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl an. Von der WDSF bestätigt ist das nicht. Der Dialog schlägt deshalb zuerst einen Ersatz vor. Werten Sie ohne Ersatz weiter, bleibt der Ausgefallene ohne Wertung gemeldet. Kommt später doch jemand, wählen Sie im selben Dialog die Zeile „(ausgefallen, noch ohne Ersatz)“ und setzen den Ersatz ein.
 
@@ -202,7 +210,11 @@ Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-
 
 Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“.
 
+Steht eine Veranstaltung auf der Startseite als „nicht lesbar“, ist ihre Datei beschädigt. Wählen Sie sie aus und klicken Sie auf „Wiederherstellen …“. Das Programm nennt die neueste lesbare Sicherung und setzt sie nach Ihrer Bestätigung ein. Was danach eingegeben wurde, fehlt darin. Der Knopf erscheint nur, wenn es Sicherungen gibt.
+
 Den Titel einer Veranstaltung ändern Sie auf der Startseite mit „Umbenennen …“. Mit dem Häkchen „Testveranstaltung“ wird daraus eine Veranstaltung zum Üben, mit Testpaaren und zufälligen Wertungen. Soll das Original erhalten bleiben, klicken Sie vorher auf „Duplizieren“ und benennen die Kopie um.
+
+Die Sicherungen liegen neben der Datei, also auf derselben Festplatte. Tragen Sie unter „Sicherungen …“ bei „Zweites Ziel“ einen USB-Stick oder einen anderen Datenträger ein, dann geht jede Sicherung von selbst auch dorthin. Fehlt der Stick, meldet das Programm es. Ältere Sicherungen räumt es auf: Turnierenden und Stände vor einem Wiederherstellen bleiben immer, Rundenenden zwei Tage lang alle und danach je Stunde das letzte. Von den übrigen bleiben alle der letzten Stunde, danach eine je Stunde und nach einem Tag eine je Tag.
 
 Um eine Veranstaltung an jemand anderen zu schicken, wählen Sie sie auf der Startseite („Veranstaltung wählen“) aus und klicken auf „Exportieren …“. Es entsteht eine einzelne Datei, die Sie zum Beispiel per E-Mail verschicken. Der Empfänger klickt auf seiner Startseite auf „Importieren …“. Die Datei enthält alle Daten, auch Namen und Startgelder. PINs, noch nicht übernommene digitale Wertungen und Sicherungen gehen nicht mit. Liegt die Veranstaltung beim Empfänger schon, legt das Programm die importierte mit dem Zusatz „(importiert)“ daneben und ändert die vorhandene nicht.
 
@@ -220,11 +232,17 @@ Am Arbeitsplatz checken Sie Paare ein, nehmen dabei Nachmeldungen auf, kassieren
 
 „Nur Ansicht“ erscheint auch, wenn ein anderer Rechner gerade die Daten oder die Startliste des Turniers ändert. Verlassen Sie dort die Seite, dann lässt es sich übernehmen.
 
-Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. In einem Turnier, das er schon führt, werten Sie weiter. Das Turnierfenster zeigt „Ohne Verbindung zum Hauptrechner“ und überträgt alles, sobald die Verbindung steht. Auch nach einem Absturz ist es nach dem nächsten Verbinden wieder da. Der Check-in nimmt ohne Verbindung nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“.
+Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. In einem Turnier, das er schon führt, werten Sie weiter. Das Turnierfenster zeigt „Ohne Verbindung zum Hauptrechner“ und überträgt alles, sobald die Verbindung steht. Auch nach einem Absturz oder wenn Sie das Programm ohne Verbindung schließen, ist es nach dem nächsten Verbinden wieder da. Der Check-in nimmt ohne Verbindung nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“. Nach dem Verbinden weist das Programm auf offene Einträge hin.
+
+Steht beim Check-in am Arbeitsplatz „Gebucht, aber am Hauptrechner nicht gespeichert“, kann der Hauptrechner gerade nicht auf seinen Datenträger schreiben. Geben Sie dort Bescheid: Meist ist er voll. Die Buchung gilt und wird gespeichert, sobald wieder Platz ist.
+
+Steht am Hauptrechner „ACHTUNG: hat „…“ abgelöst, Stand prüfen“, haben zwei Rechner dieselbe Veranstaltung bereitgestellt. Die Arbeitsplätze folgen dem, der später begonnen hat. Prüfen Sie dort, ob die letzten Ergebnisse da sind. Fehlen sie, beenden Sie an diesem Rechner die Bereitstellung und stellen am anderen neu bereit. Sind sie da, beenden Sie die Bereitstellung am anderen; bis dahin zeigt er nur noch an.
+
+Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte Turniere fehlen, ist dort meist eine ältere Fassung geöffnet. Klären Sie das, bevor Sie noch einmal kassieren. Die Buchungen liegen am Arbeitsplatz unter „Nicht übertragene Eingaben …“ und lassen sich dort nachtragen.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 
-Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. Die Arbeitsplätze verbinden sich von selbst wieder. Ein Arbeitsplatz kann zurzeit nicht zum Hauptrechner werden. Damit ein Ersatzrechner einspringen kann, exportieren Sie die Veranstaltung in den Pausen auf einen USB-Stick. Importieren und öffnen Sie sie im Notfall am Ersatzrechner, und verbinden Sie jeden Arbeitsplatz über „Netzwerk → Veranstaltung im Netz suchen …“ neu. Was nach dem letzten Exportieren eingegeben wurde, fehlt dort, und PINs für Tablets geben Sie dort neu frei. Lassen Sie den alten Hauptrechner danach ausgeschaltet.
+Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. Die Arbeitsplätze verbinden sich von selbst wieder. Ein Arbeitsplatz kann zurzeit nicht zum Hauptrechner werden. Damit ein Ersatzrechner einspringen kann, stecken Sie am Hauptrechner einen USB-Stick ein und tragen ihn unter „Datei → Sicherungen …“ bei „Zweites Ziel“ ein. Jede Sicherung liegt dann auch auf dem Stick, im Ordner „….sicherungen“; die Uhrzeit steht am Anfang des Dateinamens. Von Hand geht es mit „Exportieren …“ in den Pausen. Im Notfall importieren und öffnen Sie die neueste Datei am Ersatzrechner. An jedem Arbeitsplatz wählen Sie zuerst „Netzwerk → Verbindung trennen“, denn solange er am ausgefallenen Hauptrechner hängt, nimmt er keinen anderen an. Danach verbinden Sie ihn über „Netzwerk → Veranstaltung im Netz suchen …“ neu. Was nach der letzten Sicherung eingegeben wurde, fehlt dort, und PINs für Tablets geben Sie dort neu frei. Haben Sie an einem Arbeitsplatz ohne Verbindung weitergewertet, gehen die Wertungen nach dem neuen Verbinden an den Ersatzrechner. Wurde das Turnier dort schon weitergeführt, liegen sie unter „Nicht übertragene Eingaben …“. Lassen Sie den alten Hauptrechner danach ausgeschaltet.
 
 ## Drucken und Ergebnisse veröffentlichen
 
@@ -232,7 +250,7 @@ Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuell
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 
-„Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+„Drucken …“ im Turnierfenster (Strg+P) zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
 
 Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
 

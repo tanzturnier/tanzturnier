@@ -4,6 +4,7 @@
 #include "ajsdialog.h"
 #include "kern/ajs.h"
 #include "kern/stammdaten.h"
+#include "kern/rundenablauf.h"
 #include "../../tests/testregelwerk.h"
 
 #include <QLabel>
@@ -48,6 +49,54 @@ class TstAjsDialog : public QObject {
     }
 
 private slots:
+    // Prüfrunde 2026-12-31, TAF-3: Ohne Redance und ohne Begründung legt der Dialog das Halbfinale nicht an.
+    void setzlisteMitGleichstand()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *taf = findeRegelwerk(Verband::TAF, "2027");
+        QVERIFY(taf);
+        const Wettbewerbsart *art = taf->wettbewerbsart("Breaking Solo Girl");
+        QVERIFY(art);
+        Veranstaltung v;
+        v.regelwerk.taf = "2027";
+        Turnier t;
+        t.id = 1;
+        t.wettbewerbsart = art->name;
+        t.turnierart = art->turnierarten.front().name;
+        t.turnierform = art->turnierformen.front().kuerzel;
+        t.startgruppe = art->startgruppen.empty() ? "" : art->startgruppen.back();
+        t.startklasse = art->startklassen.empty() ? "" : art->startklassen.back();
+        t.taenze = art->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+        for (int i = 1; i <= 3; ++i) {
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(i);
+        }
+        for (int i = 1; i <= 8; ++i) {
+            Meldung m;
+            m.starterId = m.startnummer = i;
+            m.anwesenheit = Anwesenheit::Anwesend;
+            t.meldungen.push_back(m);
+        }
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, *taf, &f), f.c_str());
+        for (int nr = 1; nr <= 8; ++nr)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {nr <= 2 ? 1000 : 1000 - 100 * nr, nr <= 2 ? 400 : nr == 3 ? 300 : nr == 4 ? 200 : 50});
+        v.turniere.push_back(t);
+        AjsRundenDialog d(v, v.turniere[0], 0, *taf);
+        QVERIFY(!d.legeFolgerundeAn(4));
+        QCOMPARE(d.turnier().runden.size(), std::size_t(1));
+        // Testmodus: geht weiter, aber mit Vermerk.
+        QVERIFY(d.legeFolgerundeAn(4, 1));
+        QCOMPARE(d.turnier().runden.size(), std::size_t(2));
+        QVERIFY(!d.turnier().runden[0].schnittBegruendung.empty());
+        const auto vermerke = d.vermerke();
+        QVERIFY(std::any_of(vermerke.begin(), vermerke.end(), [](const std::string &x) { return x.find("Ohne Redance") != std::string::npos; }));
+    }
+
     // Eine Disqualifikation verschwindet nur mit Begründung; der Vermerk nennt den alten und den neuen Stand.
     void disqualifikationNurMitBegruendung()
     {

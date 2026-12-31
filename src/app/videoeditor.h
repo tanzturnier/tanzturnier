@@ -103,6 +103,7 @@ public:
     QRectF rahmen() const;
     QRectF rahmenVon(int index) const;
     bool proportional() const; // Baustein und Gruppen behalten beim Größerziehen ihr Seitenverhältnis
+    bool istBild() const; // die Auswahl ist ein Bild
     bool istZuSehen(int index) const; // trifft seine Bedingung auf die Beispieldaten zu?
     void setzeRahmen(const QRectF &r);
     void verschiebe(const QPointF &d);

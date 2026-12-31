@@ -2,6 +2,9 @@
 // Alle Fälle sind SELBST KONSTRUIERT.
 
 #include "kern/stammdaten.h"
+#include "kern/startnummern.h"
+#include "kern/kombiniert.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/uebersicht.h"
 
@@ -720,9 +723,97 @@ private slots:
         QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{11, 12, 13}));
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{13, 14}));
         QCOMPARE(t.runden[1].wertungen[1][0], (std::vector<int>{0, 0}));
-        setzeTaenze(t, {"TG"});
-        QCOMPARE(t.runden[0].wertungen.size(), size_t(1));
-        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{11, 12, 13}));
+        // Ein gewerteter Tanz fällt nicht weg (Prüfrunde 2026-12-31, BC-01); anders gereiht wandern die Wertungen mit.
+        QVERIFY(!setzeTaenze(t, {"TG"}));
+        QCOMPARE(t.taenze, (std::vector<std::string>{"LW", "TG"}));
+        t.runden[0].wertungen[1][1] = {21, 22, 23};
+        QVERIFY(setzeTaenze(t, {"TG", "LW"}));
+        QCOMPARE(t.runden[0].wertungen.size(), size_t(2));
+        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{21, 22, 23}));
+        QCOMPARE(t.runden[0].wertungen[1][1], (std::vector<int>{11, 12, 13}));
+    }
+
+    // Prüfrunde 2026-12-31, BC-01: Ein Klick auf der Turnierseite löschte die Wertungen eines Tanzes ohne Rückfrage.
+    void taenzeNachDerWertungFest()
+    {
+        const auto neu = [](Turnier &t) {
+            t = {};
+            t.taenze = {"LW", "TG", "QU"};
+            t.wertungsrichterIds = {11, 12, 13};
+            Runde r;
+            r.startnummern = {1, 2};
+            t.runden.push_back(r);
+            normalisiere(t);
+        };
+        const auto fest = [](const Turnier &t, const std::vector<std::string> &taenze) {
+            Turnier k = t;
+            const bool gesperrt = !taenzeGesperrt(t, taenze).empty();
+            return !setzeTaenze(k, taenze) == gesperrt && gesperrt && k.taenze == t.taenze
+                   && k.runden[0].wertungen == t.runden[0].wertungen;
+        };
+        const std::vector<std::string> weniger = {"LW", "TG"}, umgestellt = {"QU", "TG", "LW"}, mehr = {"LW", "TG", "QU", "SF"};
+        Turnier t;
+        neu(t);
+        QVERIFY(!turnierGewertet(t));
+        QVERIFY(taenzeGesperrt(t, weniger).empty() && taenzeGesperrt(t, umgestellt).empty()); // angelegt, nichts gewertet
+        t.runden[0].wertungen[2][0][1] = 1;
+        QVERIFY(turnierGewertet(t));
+        QVERIFY(fest(t, weniger));
+        QVERIFY(taenzeGesperrt(t, umgestellt).empty() && taenzeGesperrt(t, mehr).empty()); // dabei geht nichts verloren
+        QVERIFY(taenzeGesperrt(t, {"LW", "QU"}).empty());                                    // Tango ist noch leer
+        t.runden[0].taenze = t.taenze; // eigene Tänze der Runde bleiben, wie sie sind
+        QVERIFY(taenzeGesperrt(t, weniger).empty());
+
+        neu(t); // Zettel abgeschlossen: Ein Tanz mehr ließe sie als unvollständig gelten
+        t.runden[0].wertungen[0][0][0] = 1;
+        t.runden[0].erfassteZettel = {11};
+        QVERIFY(fest(t, weniger) && fest(t, mehr) && fest(t, umgestellt));
+
+        neu(t); // Absolute Wertung steht unter der Nummer des Tanzes
+        setzeAjsWertung(t.runden[0].ajs, 0, 1, 11, 800);
+        QVERIFY(fest(t, umgestellt) && fest(t, {"TG", "QU"}));
+
+        neu(t);
+        t.runden[0].kreuzsummen = {3, 2};
+        t.runden[0].eingabeart = Eingabeart::Kreuzsumme;
+        QVERIFY(fest(t, weniger));
+    }
+
+    // Prüfrunde 2026-12-31, BC-02 und BC-03: Ein abgeschlossenes Turnier ließ sich von außerhalb des Turnierfensters ändern.
+    void abgeschlossenesTurnierGesperrt()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        const int starter = 1;
+        for (Turnier &x : v.turniere) {
+            Meldung m;
+            m.starterId = starter;
+            m.startnummer = 101;
+            x.meldungen.push_back(m);
+        }
+        const std::size_t paare = t.meldungen.size();
+        QVERIFY(aenderungGesperrt(v, t).empty());
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(!aenderungGesperrt(v, t).empty());
+        const Veranstaltung vorher = v;
+        QVERIFY(!meldeAb(v, t, starter));
+        QVERIFY(!entferneStarter(v, starter));
+        QCOMPARE(t.meldungen.size(), vorher.turniere[0].meldungen.size());
+        QCOMPARE(v.turniere[1].meldungen.size(), vorher.turniere[1].meldungen.size());
+        QCOMPARE(v.starter.size(), vorher.starter.size());
+        // Kombiniert zählt der Abschluss des führenden Turniers.
+        QVERIFY(v.turniere.size() > 1);
+        Turnier &partner = v.turniere[1];
+        QVERIFY(aenderungGesperrt(v, partner).empty());
+        t.kombination.mitTurnierIds = {partner.id};
+        QVERIFY(!aenderungGesperrt(v, partner).empty());
+        // Wieder geöffnet geht es wie bisher.
+        t.kombination.mitTurnierIds.clear();
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(meldeAb(v, t, starter));
+        QCOMPARE(t.meldungen.size(), paare - 1);
+        QVERIFY(entferneStarter(v, starter));
     }
 
     // Verein oder Name eines eingesetzten Wertungsrichters geändert: Vermerk in jedem begonnenen Turnier.
@@ -1241,6 +1332,47 @@ private slots:
         QCOMPARE(findePanel(v, 5)->wertungsrichterIds, (std::vector<int>{11, 99}));
         entfernePanel(v, 5);
         QVERIFY(!findePanel(v, 5));
+    }
+
+    // Andere Regelwerksfassung nach Turnierbeginn: Vermerk in jedem begonnenen Turnier des Verbands (C 16.3.2), Unterlagen
+    // neu; ein abgeschlossenes Turnier bleibt, wie es ist. Befund BC-04 vom 2026-12-31.
+    void fassungNachBeginn()
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-13";
+        v.regelwerk.tso = "2027";
+        v.regelwerk.tsoPruefsumme = "alt";
+        for (int id = 1; id <= 3; ++id) {
+            Turnier t;
+            t.id = id;
+            t.titel = "Turnier " + std::to_string(id);
+            t.ablauf.berichtErstellt = t.ablauf.esvErstellt = true;
+            if (id != 2) {
+                t.runden.emplace_back();
+                t.ablauf.zustand = Ablaufzustand::Laeuft;
+                t.ablauf.schritt = Ablaufschritt::Wertung;
+            }
+            v.turniere.push_back(t);
+        }
+        v.turniere[2].zulassung = "WDSF";
+        QCOMPARE(verbandDesTurniers(v.turniere[2]), Verband::WDSF);
+        QVERIFY(wechsleFassung(v, Verband::DTV, "2026", "2027-03-13T15:00:00"));
+        QCOMPARE(v.regelwerk.tso, std::string("2026"));
+        QVERIFY(v.regelwerk.tsoPruefsumme.empty());
+        QCOMPARE(v.turniere[0].ablauf.vermerke.size(), std::size_t(1));
+        QCOMPARE(v.turniere[0].ablauf.vermerke[0].art, std::string("Regelstand"));
+        QCOMPARE(v.turniere[0].ablauf.vermerke[0].text, "Regelwerksfassung nach Turnierbeginn umgestellt: „" + fassungsName(Verband::DTV, "2026") + "“ statt „"
+                                                               + fassungsName(Verband::DTV, "2027") + "“.");
+        QVERIFY(!v.turniere[0].ablauf.berichtErstellt && !v.turniere[0].ablauf.esvErstellt);
+        for (int i : {1, 2}) // nicht begonnen; anderer Verband
+            QVERIFY(v.turniere[static_cast<size_t>(i)].ablauf.vermerke.empty() && v.turniere[static_cast<size_t>(i)].ablauf.berichtErstellt);
+
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(fassungswechselGesperrt(v, Verband::DTV).find("„Turnier 1“ ist abgeschlossen") == 0);
+        QVERIFY(!wechsleFassung(v, Verband::DTV, "2027", "2027-03-13T16:00:00"));
+        QCOMPARE(v.regelwerk.tso, std::string("2026"));
+        QCOMPARE(v.turniere[0].ablauf.vermerke.size(), std::size_t(1));
+        QVERIFY(fassungswechselGesperrt(v, Verband::WDSF).empty());
     }
 };
 

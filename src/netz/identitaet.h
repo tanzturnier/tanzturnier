@@ -50,4 +50,7 @@ std::optional<Identitaet> identitaetLadenOderErzeugen(const QString &verzeichnis
                                                       const QString &rechnerName,
                                                       QString *fehler = nullptr);
 
+// Beide Dateien sind da, lassen sich aber nicht lesen. Dann hilft auch kein Neustart: Ersetzt werden sie nie von selbst.
+bool identitaetBeschaedigt(const QString &verzeichnis);
+
 } // namespace tz::netz

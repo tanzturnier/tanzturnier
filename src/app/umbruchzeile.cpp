@@ -119,6 +119,45 @@ QSize Seitenstapel::minimumSizeHint() const
     return w ? w->minimumSizeHint().expandedTo(w->minimumSize()) : QStackedWidget::minimumSizeHint();
 }
 
+Kurztext::Kurztext(const QString &text, Qt::TextElideMode wo, QWidget *eltern) : QLabel(text, eltern), m_voll(text), m_wo(wo)
+{
+    setTextFormat(Qt::PlainText);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    setAccessibleName(text);
+}
+
+void Kurztext::setzeText(const QString &text, const QString &sprechblase)
+{
+    m_sprechblase = sprechblase;
+    if (text != m_voll) {
+        m_voll = text;
+        setAccessibleName(text);
+        updateGeometry();
+    }
+    kuerze();
+}
+
+void Kurztext::kuerze()
+{
+    const QString kurz = fontMetrics().elidedText(m_voll, m_wo, contentsRect().width());
+    if (kurz != text())
+        setText(kurz);
+    setToolTip(kurz == m_voll ? QString() : m_sprechblase.isEmpty() ? m_voll : m_sprechblase);
+}
+
+void Kurztext::resizeEvent(QResizeEvent *e)
+{
+    QLabel::resizeEvent(e);
+    kuerze();
+}
+
+void Kurztext::changeEvent(QEvent *e)
+{
+    QLabel::changeEvent(e);
+    if (e->type() == QEvent::FontChange && testAttribute(Qt::WA_Resized))
+        kuerze();
+}
+
 QSize Umbruchtext::mitUmbruch(const QSize &s) const
 {
     return isVisible() ? QSize(s.width(), heightForWidth(width())) : s; // vorher steht die Breite noch nicht fest

@@ -32,6 +32,8 @@ struct Checkintreffer {
     bool perCode = false;
     int wertungsrichterId = 0;     // Code eines Wertungsrichters (starterId dann 0)
     std::string hinweis;           // z. B. „keine Meldung im gewählten Bereich“
+    // Name nur ähnlich (ein Tippfehler). Gibt es nur, wenn nichts genau passt, dann für alle Treffer: nie von selbst öffnen.
+    bool aehnlich = false;
 };
 
 // --- Codes für den Handscanner ----------------------------------------------
@@ -85,11 +87,12 @@ struct Checkinzeile {
     Meldestatus status = Meldestatus::Regulaer;
     bool rundenAngelegt = false; // erste Runde steht schon: Änderung wirkt erst nach Rückfrage im Ablauf
     std::string eingechecktUm;   // ISO 8601, leer = unbekannt/nie
+    bool abgeschlossen = false;  // Turnier abgeschlossen (aenderungGesperrt): nur noch anzeigen
 };
 std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Checkinbereich &b, int starterId);
 
-// Setzt die Anwesenheit; Fehlertext, wenn nicht erlaubt (Einchecken eines als
-// entschuldigt vermerkten Paars ohne die Einstellung), sonst leer.
+// Setzt die Anwesenheit; Fehlertext, wenn nicht erlaubt (Turnier abgeschlossen, Einchecken eines
+// als entschuldigt vermerkten Paars ohne die Einstellung), sonst leer.
 // Beim Wechsel auf anwesend wird `jetzt` als Zeitpunkt des Eincheckens vermerkt
 // (war das Paar schon anwesend, bleibt der alte Zeitpunkt); jeder andere
 // Zustand löscht ihn.
@@ -166,9 +169,10 @@ std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::stri
 struct WrZusammenfassung {
     int anwesend = 0;
     int abgemeldet = 0;
-    int gesamt = 0; // eingesetzte Wertungsrichter des Tages
+    int gesamt = 0; // eingesetzte Wertungsrichter des Tages oder des Turniers
 };
-WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag);
+// `turnier` >= 0: nur die Wertungsrichter dieses Turniers.
+WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag, int turnier = -1);
 
 // Schnellsuche im Wertungsrichter-Modus: Teil des Namens oder genau der
 // Kennbuchstabe (Groß-/Kleinschreibung egal); leere Eingabe = alle des Tages.

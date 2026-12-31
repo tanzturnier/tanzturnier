@@ -585,9 +585,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *tastenwahl = new QPushButton(tr("Tasten&kürzel …"));
     tastenwahl->setToolTip(tr("Eigene Tasten für die Einblendungen festlegen"));
     connect(tastenwahl, &QPushButton::clicked, this, [this] { waehleTasten(); });
-    auto *moduszeile = new QHBoxLayout;
+    auto *moduszeile = new Umbruchzeile;
     moduszeile->addWidget(modus);
-    moduszeile->addStretch(1);
+    moduszeile->addStretch();
     moduszeile->addWidget(tastenwahl);
     knopfspalte->addLayout(moduszeile);
     m_automatikAn = new QCheckBox(tr("A&utomatik ohne Bediener"));
@@ -609,9 +609,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     auto *wartetext = new QLabel(tr("Entscheidungen nach"));
     wartetext->setBuddy(warten);
-    auto *automatikzeile = new QHBoxLayout;
+    auto *automatikzeile = new Umbruchzeile;
     automatikzeile->addWidget(m_automatikAn);
-    automatikzeile->addStretch(1);
+    automatikzeile->addStretch();
     automatikzeile->addWidget(wartetext);
     automatikzeile->addWidget(warten);
     knopfspalte->addLayout(automatikzeile);
@@ -650,11 +650,14 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         return std::pair(kasten, zeile);
     };
     m_vorschau = new VideoAusgabe;
+    m_vorschau->setObjectName(QStringLiteral("videovorschau"));
     m_vorschau->setzeHilfslinien(QSettings().value(QStringLiteral("video/hilfslinien"), false).toBool());
     m_sendung = new VideoAusgabe;
+    m_sendung->setObjectName(QStringLiteral("videosendung"));
     m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
     m_sendetitel->setObjectName(QStringLiteral("videosendetitel"));
+    m_sendetitel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // ein langer Titel darf das Fenster nicht verbreitern
     m_senden = new QPushButton;
     m_senden->setObjectName(QStringLiteral("videosenden"));
     m_weg = new QPushButton(tr("Ausblenden"));
@@ -704,11 +707,18 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *hgZeile = new Umbruchzeile;
     hgSpalte->addLayout(hgZeile);
     m_hintergrund = new QComboBox;
+    m_hintergrund->setObjectName(QStringLiteral("videohintergrund"));
     m_hintergrund->addItem(tr("Key-Farbe"), static_cast<int>(Videohintergrund::Keyfarbe));
     m_hintergrund->addItem(tr("Schwarz"), static_cast<int>(Videohintergrund::Schwarz));
     m_hintergrund->addItem(tr("Bild"), static_cast<int>(Videohintergrund::Bild));
     m_hintergrund->setCurrentIndex(m_hintergrund->findData(static_cast<int>(m_gestaltung.hintergrund)));
+    m_hintergrund->setToolTip(tr("Was hinter den Einblendungen steht.\n"
+                                 "Key-Farbe: Das Videoprogramm macht diese Farbe durchsichtig, die Zuschauer sehen dort das Kamerabild.\n"
+                                 "Schwarz oder Bild: Der Hintergrund bleibt auch im Videoprogramm stehen."));
     m_farbe = new QPushButton(tr("&Farbe …"));
+    m_farbe->setObjectName(QStringLiteral("videokeyfarbe"));
+    m_farbe->setToolTip(tr("Key-Farbe wählen. Im Videoprogramm dieselbe Farbe einstellen, sonst bleibt sie sichtbar.\n"
+                           "Sie darf in Balken, Logos und Flaggen nicht vorkommen."));
     m_bildwahl = new QPushButton(tr("&Bild …"));
     auto *uhrZusatz = new QCheckBox(tr("&Uhr immer zeigen"));
     uhrZusatz->setChecked(m_gestaltung.uhrZusatz);
@@ -772,6 +782,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *vorlagenZeile = new Umbruchzeile;
     auto *vorlagenText = new QLabel(tr("V&orlage:"));
     m_vorlagenwahl = new QComboBox;
+    m_vorlagenwahl->setObjectName(QStringLiteral("videovorlagenwahl"));
     m_vorlagenwahl->setMinimumContentsLength(18);
     m_vorlagenwahl->setToolTip(tr("Aussehen der Einblendungen. Die Wahl gehört zur Veranstaltung und wandert mit ihrer Datei.\n"
                                   "Auf Sendung gilt sie erst mit dem nächsten Bild."));
@@ -920,7 +931,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_bildschirm = new QComboBox;
     m_bildschirm->setObjectName(QStringLiteral("videobildschirm"));
     m_bildschirm->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_bildschirm->setMinimumContentsLength(16); // wächst mit dem Fenster
+    m_bildschirm->setMinimumContentsLength(12); // wächst mit dem Fenster
     fuelleBildschirme();
     // Vorgabe: zuletzt benutzter, sonst der zweite Bildschirm, sonst Fenster.
     {
@@ -1296,7 +1307,7 @@ void VideoSteuerung::showEvent(QShowEvent *e)
 {
     // Breit genug für die Spalte samt Rollbalken: die Schrittknöpfe ▶ liegen am
     // rechten Rand. Erst hier stehen Stil und Schrift fest.
-    m_linkerBereich->setMinimumWidth(m_linkeSpalte->sizeHint().width()
+    m_linkerBereich->setMinimumWidth(m_linkeSpalte->minimumSizeHint().width()
                                      + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 12);
     layout()->activate(); // Fenster gleich auf die neue Mindestbreite bringen
     QDialog::showEvent(e);
@@ -1549,7 +1560,7 @@ void VideoSteuerung::fuelleRunden()
     int vorgabe = -1;
     if (const Turnier *t = turnier()) {
         for (std::size_t i = 0; i < t->runden.size(); ++i)
-            m_runde->addItem(videoRundenName(*t, static_cast<int>(i)), static_cast<int>(i));
+            m_runde->addItem(videoRundenName(m_v, *t, static_cast<int>(i)), static_cast<int>(i));
         // Vorgabe: Runde, an der der Ablauf steht, sonst die letzte.
         const int n = static_cast<int>(t->runden.size());
         vorgabe = t->ablauf.runde >= 0 && t->ablauf.runde < n ? t->ablauf.runde : n - 1;
@@ -1659,7 +1670,7 @@ void VideoSteuerung::fuelleAbhaengige()
         const Englischbereich bereich(t && videoEnglisch(*t));
         if (t)
             for (int i = static_cast<int>(t->runden.size()) - 1; i >= 0; --i)
-                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(*t, i));
+                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(m_v, *t, i));
         for (const Turnier &x : m_v.turniere)
             m_pauseMit->addItem(videoTurnierName(x));
         m_pauseMit->setCurrentIndex(-1);
@@ -1880,6 +1891,7 @@ void VideoSteuerung::zeichneNeu()
         if (m_wahl.bild == Videobild::KissAndCry)
             seiteZurueck();
     }
+    m_wahl.tanzspalten = zeigtTanzspalten(m_gestaltung.vorlage.get(), m_wahl.bild);
     // Seitenzahl der Liste ermitteln und die Seitenwahl begrenzen.
     {
         Videowahl erste = m_wahl;
@@ -1908,7 +1920,7 @@ void VideoSteuerung::zeichneNeu()
     const int laufend = andereLaufendeRunde();
     m_zurRunde->setVisible(laufend >= 0);
     if (laufend >= 0) {
-        const QString name = videoRundenName(*turnier(), laufend);
+        const QString name = videoRundenName(m_v, *turnier(), laufend);
         m_zurRunde->setText(tr("Zur %1").arg(name));
         m_zurRunde->setToolTip(tr("Im Turnier läuft jetzt: %1").arg(name));
     }
@@ -1917,6 +1929,10 @@ void VideoSteuerung::zeichneNeu()
     QPixmap muster(16, 16);
     muster.fill(m_gestaltung.keyfarbe);
     m_farbe->setIcon(QIcon(muster));
+    const QString zurFlaeche = m_gestaltung.hintergrund != Videohintergrund::Keyfarbe ? QString()
+        : tr("Die farbige Fläche ist die Key-Farbe. Das Videoprogramm macht sie durchsichtig, die Zuschauer sehen dort das Kamerabild.");
+    m_vorschau->setToolTip(zurFlaeche);
+    m_sendung->setToolTip(zurFlaeche);
     m_bildwahl->setToolTip(m_gestaltung.bildPfad);
     const bool taktNoetig =
         m_wahl.bild == Videobild::Uhr || m_sendewahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz
@@ -1977,7 +1993,7 @@ void VideoSteuerung::zeigeHinweise()
                             .arg(videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)]));
         else if (const int r = andereLaufendeRunde(); r >= 0)
             hinweise << tr("Gewählt ist: %1. Im Turnier läuft jetzt: %2.")
-                            .arg(m_runde->currentText(), videoRundenName(*turnier(), r));
+                            .arg(m_runde->currentText(), videoRundenName(m_v, *turnier(), r));
     }
     if (verraetErgebnis(m_wahl.bild) && m_szene.form != Videoform::Leer)
         if (const Turnier *t = turnier(); t && stichrundeUmPlatzEins(*t, regelnDesTurniers(m_v, *t)).moeglich)
@@ -2177,7 +2193,7 @@ QString VideoSteuerung::laeuftAnderes() const
     if (const int i = anderesLaufendesTurnier(); i >= 0)
         return videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)]);
     if (const int r = andereLaufendeRunde(); r >= 0)
-        return videoRundenName(*turnier(), r);
+        return videoRundenName(m_v, *turnier(), r);
     return {};
 }
 
@@ -2496,7 +2512,7 @@ void VideoSteuerung::setzeEcke(bool an)
     m_eckeRunde = m_wahl.runde;
     const Englischbereich bereich(videoEnglisch(*t));
     m_ecke1 = anzeigeTanz(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
-    m_ecke2 = videoRundeTanz(*t, m_wahl.runde, m_wahl.tanz);
+    m_ecke2 = videoRundeTanz(m_v, *t, m_wahl.runde, m_wahl.tanz);
 }
 
 Videogestaltung VideoSteuerung::vorschaugestaltung() const
@@ -2650,6 +2666,7 @@ bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
     if (!ladeVideovorlage(pfad, x, fehler))
         return false;
     x.kennung = neueVorlagenkennung(); // dieselbe Datei darf zweimal geladen werden
+    x.name = freierVorlagenname(x.name.isEmpty() ? tr("Ohne Namen") : x.name, m_vorlagen); // in der Liste unterscheidbar
     QList<Videovorlage> alle = m_vorlagen;
     alle << x;
     setzeVorlagen(alle, x.kennung);
@@ -2743,7 +2760,7 @@ Videoszene VideoSteuerung::mitRand(Videoszene s) const
         if (it != m_v.turniere.end()) {
             const Englischbereich bereich(videoEnglisch(*it));
             s.randfelder.insert(QStringLiteral("turnier"), videoTurnierName(*it));
-            s.randfelder.insert(QStringLiteral("runde"), videoRundenName(*it, m_eckeRunde));
+            s.randfelder.insert(QStringLiteral("runde"), videoRundenName(m_v, *it, m_eckeRunde));
         }
     }
     return s;
@@ -2759,7 +2776,7 @@ QString VideoSteuerung::eckeVeraltet() const
         jetzt = tr("Das Turnier gibt es nicht mehr.");
     } else if (turnierstand(*it).zustand == Turnierzustand::Laeuft) {
         if (const int r = laufendeRunde(*it); r >= 0 && r != m_eckeRunde)
-            jetzt = tr("Es läuft: %1.").arg(videoRundenName(*it, r));
+            jetzt = tr("Es läuft: %1.").arg(videoRundenName(m_v, *it, r));
     } else {
         for (const Turnier &x : m_v.turniere)
             if (x.flaecheId == it->flaecheId && turnierstand(x).zustand == Turnierzustand::Laeuft) {
@@ -2823,8 +2840,8 @@ void VideoSteuerung::setzeBlaettern(Blaettern was, int sekunden)
 
 void VideoSteuerung::starteBlaettern()
 {
-    // Die Automatik blättert nach ihrem eigenen Plan. Zeitplan und Tafeln haben nie Seiten.
-    const bool liste = m_sendeszene.form == Videoform::Liste && m_sendeszene.seiten > 1 && m_automatikBis < 0;
+    // Die Automatik blättert nach ihrem eigenen Plan. Beim Kiss and Cry sind die Seiten aufgedeckte Felder.
+    const bool liste = (m_sendeszene.form == Videoform::Liste || m_sendeszene.form == Videoform::Nummern) && m_sendeszene.seiten > 1 && m_automatikBis < 0;
     if (liste && (m_blaetternWas == Blaettern::Alle || (m_blaetternWas == Blaettern::Wertungsgericht && m_sendewahl.bild == Videobild::Wertungsgericht)))
         m_blaettern->start(m_blaetterSekunden * 1000);
     else
@@ -3106,7 +3123,7 @@ VideoSteuerung::Rueckfrage VideoSteuerung::rueckfrage() const
     f.titel = bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen");
     f.text = tanz ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(m_szene.titel, videoTurnierName(*t))
         : m_erloschen.contains(freigabeSchluessel(m_wahl.turnier)) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
-        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(*t, m_wahl.runde), videoTurnierName(*t))
+        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(m_v, *t, m_wahl.runde), videoTurnierName(*t))
         : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
                                            : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t));
     f.zusatz = tanz ? tr("Freigegeben werden nur die Plätze in diesem Tanz.")
@@ -3313,6 +3330,7 @@ void VideoSteuerung::zeigeSendung()
                      .arg(std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
                      .arg(std::lround(m_ausgabe->height() * m_ausgabe->devicePixelRatio()));
     m_sendetitel->setText(titel);
+    m_sendetitel->setToolTip(titel); // falls der Platz nicht reicht
 }
 
 void VideoSteuerung::pruefeSendung()

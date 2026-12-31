@@ -529,7 +529,8 @@ Dokument druckintern::ergebnisNachLtv(const Veranstaltung &v, int ti)
     }
     Abschnitt a;
     a.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4},
-                 {tx("Platz LTV"), 1.2, false, true}, {tx("Platz gesamt"), 1.4, false, true}};
+                 {tx("Platz LTV"), 1.2, false, true},
+                 {stand.kombiniert ? tx("Platz") : tx("Platz gesamt"), 1.4, false, true}}; // gemeinsam getanzt: Platz im eigenen Turnier
     for (const auto &[name, zeilen] : gruppen) {
         a.zeilen.append({{name.isEmpty() ? tx("Ohne LTV") : name}, false, true});
         for (const Ergebniszeile &z : zeilen) {

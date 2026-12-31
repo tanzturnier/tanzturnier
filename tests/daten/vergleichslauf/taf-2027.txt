@@ -1,4 +1,4 @@
-# Vergleichslauf TAF 2027 (Revision 1)
+# Vergleichslauf TAF 2027 (Revision 2)
 ## Rundenfolge (Paare: mit General Look | ohne | Kreuzvorgabe erste Runde)
 1: - | - | 0
 2: E2 | E2 | 0
@@ -947,122 +947,122 @@
     naechste Z starter=1,3,8,10,14,16,18,24,25,27,35,38,44,45,46,47,48,60,61,67,76,77,78,79,81,86,97,100,101,102,108,109,111,112,116,122,124,125,126,130,133,134,135,140,143,145,152,154,157,163,166,167,171,174,175,177,178,180,181,182,185,190,191,2,9,26,29,55,71,87,99,151,164,74,94,156,158,188,11,83,115,118,0,39,106,59,70,96,113,120,132,136,84,98,56,92,117,138,142 gleichAmTeiler=1 schnitte=63,73,78,82,85,92,94,99,101,103,107,111,113,119,120,192 stichPflicht=0 stich=
 ## Zufallsturniere (Startwert 1–60)
 # Zufallsturnier 1: paare=10 wr=11 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 2: paare=10 wr=5 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 3: paare=24 wr=5 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 4: paare=13 wr=11 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 5: paare=28 wr=11 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 6: paare=29 wr=9 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 7: paare=31 wr=11 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 8: paare=27 wr=7 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 9: paare=33 wr=5 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 10: paare=13 wr=11 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 11: paare=22 wr=3 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 12: paare=15 wr=7 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 13: paare=4 wr=5 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 14: paare=41 wr=11 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 15: paare=41 wr=5 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 16: paare=24 wr=9 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 17: paare=24 wr=9 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 18: paare=17 wr=9 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 19: paare=12 wr=3 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 20: paare=19 wr=7 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 21: paare=8 wr=11 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 22: paare=6 wr=5 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 23: paare=32 wr=11 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 24: paare=7 wr=3 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 25: paare=37 wr=3 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 26: paare=27 wr=7 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 27: paare=30 wr=11 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 28: paare=4 wr=5 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 29: paare=23 wr=5 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 30: paare=17 wr=9 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 31: paare=13 wr=3 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 32: paare=3 wr=7 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 33: paare=26 wr=9 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 34: paare=29 wr=9 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 35: paare=31 wr=11 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 36: paare=45 wr=9 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 37: paare=25 wr=7 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 38: paare=46 wr=5 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 39: paare=10 wr=3 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 40: paare=21 wr=5 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 41: paare=3 wr=3 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 42: paare=33 wr=5 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 43: paare=37 wr=9 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 44: paare=48 wr=3 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 45: paare=8 wr=9 taenze=2 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 46: paare=15 wr=9 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 47: paare=19 wr=5 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 48: paare=39 wr=11 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 49: paare=7 wr=5 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 50: paare=2 wr=7 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 51: paare=38 wr=5 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 52: paare=34 wr=9 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 53: paare=4 wr=7 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 54: paare=23 wr=5 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 55: paare=40 wr=5 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 56: paare=42 wr=7 taenze=1 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 57: paare=48 wr=11 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 58: paare=7 wr=3 taenze=3 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 59: paare=47 wr=9 taenze=5 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.
 # Zufallsturnier 60: paare=10 wr=3 taenze=4 form=OT
-    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 169 Arten, aber keine Art „Einzel“.
+    erste Runde abgelehnt: Das Turnier hat keinen ausführbaren Ablauf: Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat 170 Arten, aber keine Art „Einzel“.

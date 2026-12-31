@@ -75,6 +75,8 @@ struct Kontext {
     std::function<void()> startgelderFestlegen;
     // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
     std::function<void(int turnier)> wertungsrichterZuteilen;
+    // Ebenso mit dem Reiter „Turnierleitung“.
+    std::function<void(int turnier)> turnierleitungEintragen;
     // Zentrale Liste der Wertungsrichter (Name, Verein, Kennung).
     std::function<void(int turnier)> wertungsrichterStammdaten;
     // R13: Sicherung vor dem Ersetzen von Runden. kannSichern: Sicherung
@@ -122,6 +124,8 @@ QString anzeigeTitel(const Turnier &t, int index);
 // Dazu bei WDSF-Turnieren die Turnierform aus dem Regelwerk, wenn der Titel sie nicht
 // schon nennt: „Adult Standard (WDSF World Open)“.
 QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index);
+// Unterscheidet Turniere, die gleich heißen: „ (So. 20.12., 14:30)“, nur mit dem, was verschieden ist. Sonst leer.
+QString titelzusatz(const Veranstaltung &v, int index);
 // Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
 QString tagFilterText(const std::string &iso);
 QString flaechenFilterText(const Flaeche &f);
@@ -136,7 +140,7 @@ Person personAus(const QString &text);
 QPushButton *knopf(const QString &text, QWidget *eltern = nullptr);
 // Platz als Text: "3." bzw. "2.–3." bei geteilten Plätzen.
 QString platzText(double platz, int anzahlGleich);
-// Sonderstart (F I 6.6, C 16.3.4): Name („gewöhnliche Meldung“, „mittanzender
+// Sonderstart (F I 6.6, C 16.3.4): Name („ohne Besonderheit“, „mittanzender
 // Sieger“, „Aufsteiger“) und Zusatz für Paarnamen („ (Aufsteiger)“, sonst leer).
 QString sonderstartName(Sonderstart s);
 QString sonderstartZusatz(Sonderstart s);
@@ -159,17 +163,20 @@ QIcon zustandsSymbol(Turnierzustand z);
 // R13/B7: Rückfrage vor dem Ersetzen der Runden ab Index `ab` (Runden-Reiter,
 // geführter Ablauf). Text nennt die Zahl der erfassten Wertungen und ob vorher
 // gesichert wird; `anlass` (optional) steht vorne und ersetzt den Satz, wie neu
-// angelegt wird. Leer, wenn es ab `ab` keine Runde gibt.
-QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass = {});
+// angelegt wird. `ersatzlos`: die Runden fallen weg, neue entstehen nicht. Leer,
+// wenn es ab `ab` keine Runde gibt.
+QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass = {},
+                           bool ersatzlos = false);
 // Satz „Vorher wird automatisch eine Sicherung …“ bzw. „nicht möglich …“.
 QString sicherungVorErsetzenText(const Kontext &k);
 // Stellt die Rückfrage (Vorgabeknopf „Nein“; `frage` ersetzt den Dialog, z. B.
 // im Selbsttest) und legt bei vorhandenen Wertungen vorher eine Sicherung an,
-// wenn möglich; scheitert sie, Meldung und false. Ersetzt selbst nichts.
+// wenn möglich; scheitert sie, Meldung und false. Ersetzt selbst nichts. `verb`: Aufschrift
+// des Knopfs, wenn die Runden ersatzlos wegfallen („Runde stornieren“).
 bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &t, int ab, bool ersteRunde,
                               const QString &titel, const QString &anlass,
                               const std::function<bool(const QString &, const QString &)> &frage,
-                              const std::function<void(const QString &, const QString &)> &meldung = {});
+                              const std::function<void(const QString &, const QString &)> &meldung = {}, const QString &verb = {});
 
 // Turnier einer Seite: Position in der Liste, gemerkt mit der Kennung. Wird anderswo ein Turnier gelöscht oder
 // verschoben, zeigt die Seite weiter auf dasselbe Turnier; ist es weg, auf keines (-1).
@@ -242,6 +249,7 @@ public:
     QLineEdit *uebrigeAbFeld() const { return m_uebrigeAb; }
     QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
+    QString regelwerkExportstart() const; // Vorgabe des Speichern-Dialogs, immer mit Ordner
     bool exportiereRegelwerk(const QString &pfad);
     QLabel *fassungInfo() const { return m_fassungInfo; }
     void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }
@@ -301,6 +309,7 @@ public:
     QPushButton *musikKnopf() const { return m_musik; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
     void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
+    void beginneNeu(); // neues Turnier: Reiter „Allgemein“, Eingabe bei der Startgruppe
     void zeigeTurnierdaten() { m_reiter->setCurrentIndex(0); }
     void zeigeTurnierleitung() { m_reiter->setCurrentIndex(2); }
     void zeigeStartgeld() { m_reiter->setCurrentIndex(3); }
@@ -331,9 +340,11 @@ private:
     void panelMenue();
     void beginnUebernehmen();
     void zeigeNummernHinweis();
+    bool abgewiesen(const std::string &grund);
+    QLabel *m_sperre = nullptr; // warum eine Angabe nicht (mehr) änderbar ist
     QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
-    static QString startgeldHinweisText();
+    static QString startgeldHinweisText(const Turnier &t);
     const Regelwerk *regelwerk() const; // zur Auswahl: das des TAF, sonst das des DTV
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();
@@ -387,6 +398,7 @@ public:
     // Teams oder Einzelstarter, je nach Turnier; liefert ihre Zahl.
     int legeTeststarterAn(int anzahl);
     QPushButton *teststarterKnopf() const { return m_teststarter; }
+    void fuegeHinzu(); // Dialog „Starter hinzufügen“
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
@@ -395,7 +407,6 @@ public:
 private:
     void geaendert();
     void zelleGeaendert(QTableWidgetItem *item);
-    void fuegeHinzu();
     void entferne();
     void zeigeSperrknopf();
     void zeileFuellen(int zeile, const Meldung &m);

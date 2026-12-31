@@ -34,13 +34,19 @@
 //     über „Turnier wieder öffnen“.
 //  AdB6 DC-Pflicht (7.2.4.2): kein automatischer Eintrag; fehlende Einträge
 //     sind ein Hinweis (Maske, ESV-Prüfung), keine Abschlusssperre.
+//  AdB7 Gemeinsame LM (F I 4.7.6.3, F III 73.3.5.3; 2026-12-31): Es zählt der Platz
+//     im eigenen Landesverband. Gemeinsam ist eine LM, wenn Starter aus mehreren
+//     Landesverbänden gemeldet sind; ein Kennzeichen dafür gibt es nicht. Starter ohne
+//     Landesverband zählen bei jedem mit, für sie selbst gilt der Gesamtplatz.
 #pragma once
 
 #include "kern/gesamtergebnis.h"
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tz {
@@ -57,19 +63,27 @@ struct Beschlussrahmen {
 // (unabhängig vom Ergebnis).
 Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln);
 
+// Was die Prüfung aus der Veranstaltung braucht.
+struct Beschlussangaben {
+    std::vector<int> ohneAufstieg; // Equality-Paare (TSO 2027 Anhang 8; kern/equality.h startnummernOhneAufstieg): nie zulässig
+    std::map<int, std::string> ltv; // nur bei gemeinsamer LM (AdB7): Startnummer → Landesverband
+    Beschlussangaben(std::vector<int> ohne = {}) : ohneAufstieg(std::move(ohne)) {}
+};
+Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t);
+// Platz, der für die Grenze zählt: bei gemeinsamer LM der im eigenen Landesverband, sonst der des Ergebnisses.
+Platzbereich beschlussplatz(const Gesamtergebnis &g, int startnummer, const Beschlussangaben &a);
+
 // Grund, warum für das Paar kein Aufstieg durch Beschluss erfasst werden
 // kann; leer = zulässig. Verlangt eine auswertbare Endrunde.
-// `ohneAufstieg`: Startnummern ohne Aufstiegswertung (Equality-Paare, TSO 2027
-// Anhang 8; kern/equality.h startnummernOhneAufstieg) – für sie nie zulässig.
 std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                 int startnummer, const std::vector<int> &ohneAufstieg = {});
+                                 int startnummer, const Beschlussangaben &angaben = {});
 // Startnummern, für die ein Beschluss zulässig ist (Reihenfolge des Ergebnisses).
 std::vector<int> beschlussKandidaten(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                     const std::vector<int> &ohneAufstieg = {});
+                                     const Beschlussangaben &angaben = {});
 // Die davon, die einen Platz über die Grenze hinaus teilen (3.–4. bei LM A und DC): vor dem Eintrag
 // nachfragen (AdB1). Leer ohne Grenze.
 std::vector<int> beschlussGeteilterGrenzplatz(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                              const std::vector<int> &ohneAufstieg = {});
+                                              const Beschlussangaben &angaben = {});
 
 enum class Beschlusssperre {
     Frei,
@@ -82,23 +96,23 @@ Beschlusssperre beschlusssperre(const Turnier &t);
 // Turnierbericht). Fehlertext oder leer. Setzt `ablauf.esvErstellt` zurück.
 std::string setzeAufstiegDurchBeschluss(Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
                                         int startnummer, const std::string &bemerkung,
-                                        const std::string &zeitpunkt, const std::vector<int> &ohneAufstieg = {});
+                                        const std::string &zeitpunkt, const Beschlussangaben &angaben = {});
 // Nimmt den Beschluss zurück (Vermerk). Fehlertext oder leer.
 std::string nimmAufstiegDurchBeschlussZurueck(Turnier &t, int startnummer, const std::string &zeitpunkt);
 
 // DC Hgr A: Startnummern auf Platz 1–3 ohne erfassten Beschluss (7.2.4.2).
 std::vector<int> fehlendePflichtaufstiege(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                          const std::vector<int> &ohneAufstieg = {});
+                                          const Beschlussangaben &angaben = {});
 
 // ESV-Feld `aufstieg`: 2, wenn ein erfasster Beschluss weiterhin zulässig ist,
 // sonst 0. Ist ein erfasster Beschluss nicht (mehr) zulässig, steht der Grund
 // in `befund`.
 int esvAufstieg(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int startnummer,
-                std::string *befund = nullptr, const std::vector<int> &ohneAufstieg = {});
+                std::string *befund = nullptr, const Beschlussangaben &angaben = {});
 
 // Erfasst und weiterhin zulässig: nur dann steht der Vermerk in Ergebnisliste,
 // Startliste mit Ergebnis und HTML (gleich esvAufstieg == 2).
 bool beschlussWirksam(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int startnummer,
-                      const std::vector<int> &ohneAufstieg = {});
+                      const Beschlussangaben &angaben = {});
 
 } // namespace tz

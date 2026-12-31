@@ -35,11 +35,34 @@ namespace {
 
 constexpr int kZettelsperre = 400; // ms, so lange gilt ein zweiter Druck auf Eingabe nicht dem nächsten Zettel
 constexpr int kSpaltenbreite = 64;
-constexpr int kDoppelt = Qt::UserRole + 1; // Zelle mit doppeltem Platz
 
 const QString kKreuz = QStringLiteral("✕"), kStrich = QStringLiteral("–");
 
 bool istEingabe(const QKeyEvent *e) { return e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter; }
+
+} // namespace
+
+bool platzDoppelt(const Turnier &t, const Runde &r, int tanz, int starter, int spalte)
+{
+    if (tanz < 0 || tanz >= static_cast<int>(r.wertungen.size()))
+        return false;
+    const auto &zeilen = r.wertungen[static_cast<std::size_t>(tanz)];
+    const auto platz = [&](int s) { // 0: keiner, der zählt
+        const auto &z = zeilen[static_cast<std::size_t>(s)];
+        return spalte < static_cast<int>(z.size()) && !feldIstLift(t, r, tanz, s, spalte) && !feldDurchAusfall(r, tanz, s) ? z[static_cast<std::size_t>(spalte)] : 0;
+    };
+    const int x = starter < static_cast<int>(zeilen.size()) ? platz(starter) : 0;
+    for (int s = 0; x > 0 && s < static_cast<int>(zeilen.size()); ++s)
+        if (s != starter && platz(s) == x)
+            return true;
+    return false;
+}
+
+void markiereDoppeltenPlatz(QTableWidgetItem *zelle)
+{
+    zelle->setBackground(markierung(Farbrolle::Fehler, 70));
+    zelle->setData(kDoppelterPlatz, true);
+}
 
 bool istKreuztaste(const QKeyEvent *e)
 {
@@ -53,6 +76,8 @@ bool istStrichtaste(const QKeyEvent *e)
     const QString t = e->text();
     return t == QStringLiteral("-") || t == QStringLiteral("0") || t == QStringLiteral("/");
 }
+
+namespace {
 
 bool istZeichen(const QKeyEvent *e)
 {
@@ -174,7 +199,7 @@ void MaskenTabelle::paintEvent(QPaintEvent *e)
     p.setPen(QPen(farbe(Farbrolle::Fehler), 3));
     for (int z = 0; m_art == Art::Plaetze && z < rowCount(); ++z)
         for (int s = 0; s < m_richter; ++s)
-            if (const QTableWidgetItem *i = item(z, s); i && i->data(kDoppelt).toBool())
+            if (const QTableWidgetItem *i = item(z, s); i && i->data(kDoppelterPlatz).toBool())
                 p.drawRect(visualItemRect(i).adjusted(1, 1, -2, -2));
     p.setPen(QPen(palette().color(QPalette::Text), 2));
     if (m_richter > 0 && m_richter < columnCount()) // links tippen, rechts gerechnet
@@ -485,7 +510,6 @@ void Tanzmaske::zeige()
         }
     }
 
-    const QBrush falsch(markierung(Farbrolle::Fehler, 70));
     std::vector<bool> uebernommen;
     for (int w = 0; w < nw; ++w)
         uebernommen.push_back(was == Art::Kreuze && spalteFertig(w));
@@ -521,18 +545,14 @@ void Tanzmaske::zeige()
                     text = QStringLiteral("L");
                 } else if (x > 0) {
                     text = QString::number(x);
-                    for (int s = 0; s < n && !doppelt; ++s)
-                        doppelt = s != st && lies(s) == x && !feldIstLift(t, r, m_tanz, s, w) && !feldDurchAusfall(r, m_tanz, s);
-                    doppelt = doppelt && !feldDurchAusfall(r, m_tanz, st);
+                    doppelt = platzDoppelt(t, r, m_tanz, st, w);
                 }
             }
             if (feldDurchAusfall(r, was == Art::Summen ? 0 : m_tanz, st))
                 text += QStringLiteral(" (A)");
             auto *i = zelle(text);
-            if (doppelt) {
-                i->setBackground(falsch);
-                i->setData(kDoppelt, true);
-            }
+            if (doppelt)
+                markiereDoppeltenPlatz(i);
             m_tabelle->setItem(z, w, i);
         }
         if (was == Art::Kreuze) {
@@ -743,8 +763,33 @@ void Tanzmaske::beginne()
         for (int w = 0; w < nw; ++w)
             if (!spalteFertig(w)) {
                 waehleRichter(w);
+                if (art() == Art::Kreuze)
+                    setzeHinterLetztesKreuz();
                 break;
             }
+}
+
+// Angefangener Kreuzzettel, wie ZettelTabelle::setzeAnfang: Leere Felder sind von „kein Kreuz“ nicht zu unterscheiden.
+void Tanzmaske::setzeHinterLetztesKreuz()
+{
+    const Daten d = m_daten();
+    const int n = m_tabelle->rowCount(), sp = richter();
+    if (!d.r || m_tanz >= static_cast<int>(d.r->wertungen.size()))
+        return;
+    const auto &tanz = d.r->wertungen[static_cast<std::size_t>(m_tanz)];
+    for (int z = n; z-- > 0;) {
+        const auto &zeile = tanz[static_cast<std::size_t>(starter(z))];
+        if (sp >= static_cast<int>(zeile.size()) || zeile[static_cast<std::size_t>(sp)] == 0)
+            continue;
+        const int ziel = std::min(z + 1, n - 1);
+        m_tabelle->waehle(ziel, sp);
+        if (z + 1 == n)
+            m_tabelle->setzeVoll();
+        melde(z + 1 < n ? tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(starter(ziel))])
+                        : tr("Zettel ausgefüllt · Eingabe übernimmt"),
+              false);
+        return;
+    }
 }
 
 void Tanzmaske::waehleTanz(int tanz)

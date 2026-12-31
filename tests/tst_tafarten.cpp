@@ -32,6 +32,7 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -127,6 +128,8 @@ std::string tanze(Turnier &t, unsigned saat)
             return rundenName(t, i) + ": Auswahlrunde neben anderen Runden";
         const auto lege = istAjsRunde(t.runden[ri]) ? [](Turnier &x, int r, int k, std::string *g) { return legeFolgerundeNachAjsAn(x, r, k, zielFuerSchnitt(x, r, k, taf()), taf(), g); }
                                                     : [](Turnier &x, int r, int k, std::string *g) { return legeNaechsteRundeAn(x, r, k, zielFuerSchnitt(x, r, k, taf()), taf(), g); };
+        if (!redanceOffen(t, i, anzahl + 2, taf()).empty()) // Gleichstand in der Setzliste: begründet ohne Redance
+            t.runden[ri].schnittBegruendung = "Test";
         if (!lege(t, i, anzahl, &f))
             return rundenName(t, i) + ", " + std::to_string(anzahl) + " weiter: " + f;
     }
@@ -158,6 +161,33 @@ void gibAllesAus(Veranstaltung v, const std::string &wo)
     QTemporaryDir o;
     QVERIFY2(exportiereHtml(v, o.path(), {}).ok, wo.c_str());
     QVERIFY2(!feedDokumente(v, {}).empty(), wo.c_str());
+}
+
+// Webseiten des abgeschlossenen Turniers: Dateiname → Inhalt.
+std::map<QString, QString> webseite(Turnier t, const HtmlExportOptionen &o = {})
+{
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    t.datum = "2027-03-06";
+    Veranstaltung v;
+    v.titel = "Probe";
+    v.datumVon = v.datumBis = t.datum;
+    v.regelwerk.taf = "2027";
+    v.turniere = {t};
+    std::map<QString, QString> l;
+    QTemporaryDir dir;
+    for (const auto &[datei, inhalt] : planeHtmlExport(v, dir.path(), o).dateien)
+        if (datei.endsWith(QStringLiteral(".html")))
+            l[datei] = QString::fromUtf8(inhalt);
+    return l;
+}
+
+// Datenzeilen: alle Arten, die das Regelwerk freigibt.
+void offeneArten(const std::function<bool(const Wettbewerbsart &)> &wahl = {})
+{
+    QTest::addColumn<QString>("art");
+    for (const Wettbewerbsart &w : taf().wettbewerbsarten)
+        if (!kGesperrt.contains(w.name) && (!wahl || wahl(w)))
+            QTest::newRow(w.name.c_str()) << QString::fromStdString(w.name);
 }
 
 class TstTafarten : public QObject
@@ -476,6 +506,41 @@ private slots:
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
     }
 
+    // Prüfrunde 2026-12-31, TAF-3: Gleichstand auf Setzplatz 1 und 2 wurde still ausgelost. Der Setzplatz bestimmt den Gegner
+    // (TAF E.1.6 Nr. 3): Das Halbfinale gibt es erst nach dem Redance oder mit begründetem Verzicht.
+    void gleicheSetzplaetzeBrauchenRedance()
+    {
+        Turnier t = turnier("Breaking Solo Girl", 8, 3);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+        for (int nr = 1; nr <= 8; ++nr)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {nr <= 2 ? 1000 : 1000 - 100 * nr, nr <= 2 ? 400 : nr == 3 ? 300 : nr == 4 ? 200 : 50});
+        QCOMPARE(redanceAmSchnitt(t, 0, 4, taf()).startnummern, (std::vector<int>{1, 2}));
+        const auto lege = [&f](Turnier &x) { return legeFolgerundeNachAjsAn(x, 0, 4, zielFuerSchnitt(x, 0, 4, taf()), taf(), &f); };
+        QVERIFY(!lege(t));
+        QVERIFY2(f.find("Redance") != std::string::npos && f.find("1, 2") != std::string::npos, f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(1));
+        Turnier verzicht = t;
+        verzicht.runden[0].schnittBegruendung = "Zeitplan";
+        QVERIFY2(lege(verzicht), f.c_str());
+        QCOMPARE(verzicht.runden[0].schnittBegruendung, std::string("Zeitplan")); // für den Turnierbericht
+        // Angesetzt, aber noch nicht getanzt: weiter gesperrt.
+        QVERIFY2(legeStichrundeAn(t, redanceAmSchnitt(t, 0, 4, taf()), kJetzt, "Supervisor", taf(), &f), f.c_str());
+        QVERIFY(!lege(t));
+        for (auto &tanz : t.stichrunden.back().wertungen)
+            tanz = {{2, 2, 2}, {1, 1, 1}};
+        QVERIFY2(lege(t), f.c_str());
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{1, 2, 3, 4}));
+        // Setzplatz 1 (Nr. 2) trifft auf den Vierten, gleich mit welchem Los.
+        for (std::uint64_t los = 1; los <= 20; ++los) {
+            setzeBegegnungen(t, 1, los, kJetzt);
+            for (const std::vector<int> &p : t.runden[1].auslosung.gruppen.front())
+                if (std::count(p.begin(), p.end(), 2))
+                    QVERIFY(std::count(p.begin(), p.end(), 4));
+        }
+    }
+
     // TAF-A38, TAF-A49: In einem Battle rückt niemand nach, auch nicht der Verlierer der vorigen Runde.
     void battleOhneNachruecken()
     {
@@ -550,6 +615,95 @@ private slots:
             QVERIFY2(!m.hasMatch(), qPrintable(fi.fileName() + u' ' + html.mid(std::max<qsizetype>(0, m.capturedStart() - 150), 250)));
         }
         QVERIFY(klasse);
+    }
+
+    // Prüfrunde 2026-12-31, TAF-5: Die Ergebnisseiten erklärten DTV-Klassen, die der Battles Kreuze und Skating.
+    void webseiteErklaertTafRegeln_data() { offeneArten(); }
+    void webseiteErklaertTafRegeln()
+    {
+        QFETCH(QString, art);
+        const bool battle = art.startsWith(QStringLiteral("Breaking")) || art.contains(QStringLiteral("Battle"));
+        for (int starter : {2, 9}) {
+            Turnier t = turnier(art.toStdString(), starter, 5);
+            QCOMPARE(tanze(t, 4711), std::string());
+            HtmlExportOptionen o;
+            o.wertungenAuchGegenRegel = true; // auch die Seiten mit den Einzelwertungen
+            for (const auto &[datei, html] : webseite(t, o)) {
+                QVERIFY2(!html.contains(QStringLiteral("Hauptgruppe")) && !html.contains(QStringLiteral("von D über C")), qPrintable(datei));
+                QVERIFY2(!battle || (!html.contains(QStringLiteral("Kreuz")) && !html.contains(QStringLiteral("Endrunde setzt"))), qPrintable(datei));
+                if (datei == QStringLiteral("turnier-1.html") && !istSichtung(t))
+                    QVERIFY(html.contains(QStringLiteral("Mini Kids")) && html.contains(QStringLiteral("Mehrheit aller Wertungsrichter")) == battle);
+            }
+        }
+    }
+    void webseiteNenntTafKlassen()
+    {
+        for (const char *klasse : {"C", "S"}) {
+            Turnier t = turnier("Discofox", 9, 5);
+            t.startklasse = klasse;
+            QCOMPARE(tanze(t, 4711), std::string());
+            QVERIFY(webseite(t).at(QStringLiteral("turnier-1.html")).contains(QStringLiteral("von C über B und A bis S")));
+        }
+    }
+
+    // Prüfrunde 2026-12-31, TAF-1: Unter der Klassenliste standen Plätze, Punkte und ein Satz zur WDSF. Punkte und Platzierungen bleiben
+    // intern (TAF K.2, D.9.2), auch die Reihenfolge verrät sie nicht.
+    void webseiteDerSichtung_data()
+    {
+        offeneArten([](const Wettbewerbsart &w) { return QString::fromStdString(w.name).contains(QStringLiteral("Sichtung")); });
+    }
+    void webseiteDerSichtung()
+    {
+        QFETCH(QString, art);
+        Turnier t = turnier(art.toStdString(), 9, 5);
+        QCOMPARE(tanze(t, 4711), std::string());
+        QVERIFY(istSichtung(t));
+        const auto seiten = webseite(t);
+        for (const auto &[datei, html] : seiten)
+            for (const char *wort : {"Plätze je Tanz", "WDSF", "Punkte", "Summe"})
+                QVERIFY2(!html.contains(QString::fromUtf8(wort)), qPrintable(datei + u' ' + QString::fromUtf8(wort)));
+        const QString &html = seiten.at(QStringLiteral("turnier-1.html"));
+        std::map<std::string, int> letzte; // je Klasse die letzte Startnummer
+        static const QRegularExpression zeile(QStringLiteral("<tr id=\"t1-nr-(\\d+)\"><td class=\"f1\">([^<]*)</td>"));
+        int zeilen = 0;
+        for (auto it = zeile.globalMatch(html); it.hasNext(); ++zeilen) {
+            const auto m = it.next();
+            const int nr = m.captured(1).toInt();
+            const std::string klasse = m.captured(2).toStdString();
+            QCOMPARE(klasse, sichtungsklassen(t).at(nr));
+            QVERIFY2(letzte[klasse] < nr, qPrintable(art));
+            letzte[klasse] = nr;
+        }
+        QCOMPARE(zeilen, 9);
+    }
+
+    // Prüfrunde 2026-12-31, TAF-4: In den Zwischenrunden ist im Discofox nur ein Tanz vorgesehen (F.2.5). Der Bericht verlangte dafür die
+    // Entscheidung einer Chairperson, die es bei der TAF nicht gibt.
+    void discofoxBerichtOhneChairperson()
+    {
+        for (int starter : {16, 60}) {
+            Turnier t = turnier("Discofox", starter, 5);
+            QCOMPARE(tanze(t, 4711), std::string());
+            QVERIFY(std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) { return !weggelasseneTaenze(t, r).empty(); }));
+            Veranstaltung v;
+            v.regelwerk.taf = "2027";
+            v.datumVon = v.datumBis = t.datum = "2027-03-06";
+            v.turniere = {t};
+            const auto bericht = [&] {
+                QString x;
+                const Dokument d = erzeuge(v, {Liste::Turnierbericht, 0});
+                for (const Abschnitt &a : d.abschnitte)
+                    for (const Zeile &z : a.zeilen)
+                        x += z.zellen.join(u'|') + u'\n';
+                return d.fehler + x;
+            };
+            QVERIFY2(!bericht().contains(QStringLiteral("Chairperson")), qPrintable(bericht()));
+            // Weicht die Runde vom Ablauf ab, bleibt der Vermerk.
+            for (Runde &r : v.turniere[0].runden)
+                if (r.taenze == std::vector<std::string>{"Quick"})
+                    r.taenze = {"Slow"};
+            QVERIFY2(bericht().contains(QStringLiteral("Ohne Quick")), qPrintable(bericht()));
+        }
     }
 
     // Crews: Um Platz 1 tanzen genau zwei. Gleiche auf Platz 2 trennt ein Redance, drei sind nie zulässig.
@@ -790,6 +944,39 @@ private slots:
         }
     }
 
+    // Prüfrunde 2026-12-31, TAF-10: „hinter dem Crew“. Sätze mit „das Paar“ passen nicht zu jeder Starterbezeichnung.
+    void crewSeitenOhneFalschenArtikel()
+    {
+        Turnier t = turnier("House Battle Crew", 7, 3);
+        QCOMPARE(tanze(t, 11), std::string());
+        HtmlExportOptionen o;
+        o.wertungenAuchGegenRegel = true;
+        static const QRegularExpression falsch(QStringLiteral("\\b([Dd]as|[Dd]em|[Ee]in|[Ee]inem|[Kk]ein) Crew\\b|\\bPaare? geschlagen"));
+        bool erklaert = false;
+        for (const auto &[datei, html] : webseite(t, o)) {
+            const auto m = falsch.match(html);
+            QVERIFY2(!m.hasMatch(), qPrintable(datei + QStringLiteral(": ") + m.captured()));
+            erklaert |= html.contains(QStringLiteral("„Crews geschlagen“ sagt"));
+        }
+        QVERIFY(erklaert);
+    }
+
+    // Prüfrunde 2026-12-31, AA-5: Die Battles um Platz 1 und 3 blieben in englischen Ausgaben deutsch.
+    void battleRundenEnglisch()
+    {
+        Turnier t = turnier("House Battle Crew", 7, 3);
+        QCOMPARE(tanze(t, 11), std::string());
+        QStringList namen;
+        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+            namen << QString::fromStdString(rundenNameEnglisch(t, i, taf()));
+        QVERIFY2(namen.contains(QStringLiteral("Battle for place 1")) && namen.contains(QStringLiteral("Battle for place 3")), qPrintable(namen.join(u'|')));
+        HtmlExportOptionen o;
+        o.sprache = HtmlSprache::Englisch;
+        o.wertungenAuchGegenRegel = true;
+        for (const auto &[datei, html] : webseite(t, o))
+            QVERIFY2(!html.contains(QStringLiteral("Battle um")), qPrintable(datei));
+    }
+
     // F.2.8.10: höchste Klasse, für die mehr als die Hälfte ist. Fünf Richter: S, A, A, B, C → A.
     void sichtung()
     {
@@ -960,6 +1147,58 @@ private slots:
         }
     }
 
+    // Befund TAF-9: Mit 20 Leadern und 20 Followern in der Vorrunde und je zwölf in der Zwischenrunde bekam fast immer
+    // jemand einen Partner wieder. Gemieden wird es, wo es geht; derselbe Startwert ergibt dieselbe Losung.
+    void partnerNichtWieder()
+    {
+        for (const auto &[leader, follower] : {std::pair{12, 12}, {12, 9}, {8, 12}, {7, 7}})
+            for (std::uint64_t startwert = 1; startwert <= 40; ++startwert) {
+                Veranstaltung v;
+                v.regelwerk.taf = "2027";
+                for (const char *art : {"Discofox Jack & Jill Leader", "Discofox Jack & Jill Follower"}) {
+                    Turnier t = turnier(art, 20, 5);
+                    t.id = static_cast<int>(v.turniere.size()) + 1;
+                    QVERIFY(legeErsteRundeAn(t, false, taf(), nullptr));
+                    v.turniere.push_back(t);
+                }
+                QCOMPARE(losePartner(v, 0, 0, 6, startwert, kJetzt, taf()), std::string());
+                for (int ti = 0; ti < 2; ++ti) {
+                    Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+                    Runde r = t.runden[0];
+                    r.partner.clear();
+                    r.auslosung = {};
+                    r.startnummern.resize(static_cast<std::size_t>(ti == 0 ? leader : follower));
+                    t.runden.push_back(r);
+                }
+                Veranstaltung nochmal = v;
+                QCOMPARE(losePartner(v, 0, 1, 6, startwert + 1000, kJetzt, taf()), std::string());
+                QCOMPARE(losePartner(nochmal, 0, 1, 6, startwert + 1000, kJetzt, taf()), std::string());
+                std::set<std::pair<int, int>> da;
+                for (const Runde &r : v.turniere[0].runden)
+                    for (const auto &tanz : r.partner)
+                        for (const Partnerzuteilung &p : tanz)
+                            QVERIFY2(da.insert({p.startnummer, p.partner}).second,
+                                     qPrintable(QStringLiteral("%1/%2, Startwert %3: %4 mit %5 wieder").arg(leader).arg(follower).arg(startwert).arg(p.startnummer).arg(p.partner)));
+                for (std::size_t d = 0; d < v.turniere[0].runden[1].partner.size(); ++d)
+                    for (std::size_t i = 0; i < v.turniere[0].runden[1].partner[d].size(); ++i)
+                        QCOMPARE(v.turniere[0].runden[1].partner[d][i].partner, nochmal.turniere[0].runden[1].partner[d][i].partner);
+            }
+        // Zu wenige für lauter neue Partner: gelost wird trotzdem.
+        Veranstaltung v;
+        v.regelwerk.taf = "2027";
+        for (const char *art : {"Discofox Jack & Jill Leader", "Discofox Jack & Jill Follower"}) {
+            Turnier t = turnier(art, 9, 5);
+            t.id = static_cast<int>(v.turniere.size()) + 1;
+            QVERIFY(legeErsteRundeAn(t, false, taf(), nullptr));
+            t.runden[0].startnummern.resize(3);
+            t.runden.push_back(t.runden[0]);
+            v.turniere.push_back(t);
+        }
+        QCOMPARE(losePartner(v, 0, 0, 6, 1, kJetzt, taf()), std::string());
+        QCOMPARE(losePartner(v, 0, 1, 6, 2, kJetzt, taf()), std::string());
+        QVERIFY(partnerlosungPasst(v, 0, 1, taf()));
+    }
+
     void partnerSchonImFinale()
     {
         Veranstaltung v;
@@ -975,6 +1214,48 @@ private slots:
         QVERIFY(auslosungPasst(v.turniere[0], v.turniere[0].runden[0]));
         QVERIFY(partnerlosungPasst(v, 0, 0, taf()));
         QVERIFY(v.turniere[1].runden[0].partner.empty());
+
+        // Befund TAF-6: Die Zwischenrunde der Leader ist gewertet, ihr Finale steht. Das Finale der Follower ist deren
+        // erste Runde und noch nicht gelost: Es wartet, und losen geht.
+        Turnier &leader = v.turniere[0], &follower = v.turniere[1];
+        leader.runden[0].wertungen[0][0][0] = 1;
+        QVERIFY(partnerrundeGewertet(v, 0, 0, taf()));
+        Runde finale = follower.runden[0]; // Endrunde
+        finale.startnummern = {1, 2, 3, 4, 5};
+        QVERIFY(istPlatzierungsrunde(finale));
+        leader.runden.push_back(finale);
+        follower.ablauf.zustand = Ablaufzustand::Laeuft;
+        follower.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        follower.ablauf.runde = 0;
+        QVERIFY(!partnerrundeGewertet(v, 1, 0, taf()));
+        QCOMPARE(weiterGesperrt(v, follower, {}), std::string("Die Partner sind noch nicht gelost."));
+        QCOMPARE(losePartner(v, 1, 0, 6, 8, kJetzt, taf()), std::string());
+        QCOMPARE(weiterGesperrt(v, follower, {}), std::string());
+        // Wertet das gemeinsame Finale drüben schon, bleibt die Losung.
+        leader.runden[1].wertungen[0][0][0] = 1;
+        QVERIFY(partnerrundeGewertet(v, 1, 0, taf()));
+    }
+
+    // Befund TAF-7: Orientalischer Tanz in den Altersklassen nach B.3 (D.7.3); Duos der Mini Kids und Kinder höchstens 2:15 (D.7.4).
+    void altersklassenOrientalisch()
+    {
+        const std::vector<std::string> gross{"Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"};
+        for (const auto &[art, soll] : std::vector<std::pair<std::string, std::vector<std::string>>>{
+                 {"Orientalischer Tanz Duo", {"Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"}},
+                 {"Orientalischer Tanz Kinder Duo", {"Mini Kids", "Kinder"}},
+                 {"Orientalischer Tanz Gruppe", gross}, {"Orientalischer Tanz Formation", gross}}) {
+            const Wettbewerbsart *w = taf().wettbewerbsart(art);
+            QVERIFY2(w, art.c_str());
+            QCOMPARE(w->startgruppen, soll);
+        }
+        const auto dauer = [](const char *art) {
+            Turnier t = turnier(art, 5, 5);
+            if (!legeErsteRundeAn(t, false, taf(), nullptr))
+                return QStringLiteral("keine Runde");
+            return QString::fromStdString(musikangabe(t, t.runden.back(), taf()));
+        };
+        QVERIFY2(dauer("Orientalischer Tanz Kinder Duo").contains("bis 2:15"), qPrintable(dauer("Orientalischer Tanz Kinder Duo")));
+        QVERIFY2(!dauer("Orientalischer Tanz Duo").contains("bis 2:15"), qPrintable(dauer("Orientalischer Tanz Duo")));
     }
 };
 

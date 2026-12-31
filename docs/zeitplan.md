@@ -217,7 +217,7 @@ Geprüft werden immer die geplanten Zeiten, nicht die Prognose.
 - Für die Umziehpause der Amateure steht in keinem der beiden Regelwerke eine
   Minutenzahl. Die TSO nennt 20 Minuten Sektionswechsel nur für Teacher and
   Student (F II 39.2) und Professionals (O 8.2); daher der Vorgabewert.
-- Uhrzeiten und die 30 Minuten stehen im Kern (`planregeln.*`, `pauseZwischen`),
+- Uhrzeiten und die 30 Minuten stehen im Kern (`planregeln.*`, `pausenvorgabe`),
   nicht in den Regelwerksdateien. Sie ändern kein Ergebnis, und eine geänderte
   Datei gälte nur für neue Veranstaltungen.
 

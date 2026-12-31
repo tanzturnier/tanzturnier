@@ -7,6 +7,7 @@
 #include "demo.h"
 #include "grafikordnerdialog.h"
 #include "videosaetze.h"
+#include "videosignalzeile.h"
 
 #include <QAbstractButton>
 #include <QAbstractSlider>
@@ -1074,6 +1075,31 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 maus(QEvent::MouseButtonRelease, QPointF(860, 540), Qt::LeftButton, Qt::NoButton);
                 const QRectF gross = ed.layout()->elemente.at(index).feld;
                 pruefe(gross == QRectF(600, 400, 260, 140), QStringLiteral("Griff mit der Maus: Feld ist %1×%2 statt 260×140").arg(gross.width()).arg(gross.height()));
+                // Ein Bild behält an der Ecke sein Seitenverhältnis, auch frei gezogen; an der Seite nicht.
+                {
+                    const int vorBild = ed.verlauf()->index();
+                    const QString pfad = QDir(ordner).filePath(QStringLiteral("sponsor-9-4.png"));
+                    QImage sponsor(900, 400, QImage::Format_RGB32);
+                    sponsor.fill(Qt::red);
+                    QString grund;
+                    pruefe(sponsor.save(pfad) && ed.fuegeBildEin(pfad, &grund), QStringLiteral("Bild 900×400 nicht eingefügt: %1").arg(grund));
+                    const auto lage = [&] { return ed.layout()->elemente.at(ed.auswahl()).feld; };
+                    const QRectF ganz = lage();
+                    maus(QEvent::MouseButtonPress, ganz.bottomLeft(), Qt::LeftButton, Qt::LeftButton);
+                    maus(QEvent::MouseMove, ganz.bottomLeft() + QPointF(164, -92), Qt::NoButton, Qt::LeftButton);
+                    maus(QEvent::MouseButtonRelease, ganz.bottomLeft() + QPointF(164, -92), Qt::LeftButton, Qt::NoButton);
+                    const QRectF klein = lage();
+                    pruefe(klein.width() < ganz.width() - 100 && std::abs(klein.width() / klein.height() - 900.0 / 400.0) < 0.01 && klein.topRight() == ganz.topRight(),
+                           QStringLiteral("Bild an der Ecke gezogen: Rahmen %1×%2 statt im Verhältnis 9:4").arg(klein.width()).arg(klein.height()));
+                    const QPointF unten(klein.center().x(), klein.bottom());
+                    maus(QEvent::MouseButtonPress, unten, Qt::LeftButton, Qt::LeftButton);
+                    maus(QEvent::MouseMove, unten + QPointF(0, 60), Qt::NoButton, Qt::LeftButton);
+                    maus(QEvent::MouseButtonRelease, unten + QPointF(0, 60), Qt::LeftButton, Qt::NoButton);
+                    pruefe(lage().width() == klein.width() && lage().height() > klein.height() + 40, QStringLiteral("Bild an der Seite gezogen: Rahmen lässt sich nicht frei ändern"));
+                    while (ed.verlauf()->index() > vorBild)
+                        ed.verlauf()->undo();
+                    ed.waehle(index);
+                }
                 // Ein Klick ins Leere hebt die Auswahl auf.
                 maus(QEvent::MouseButtonPress, QPointF(1700, 1000), Qt::LeftButton, Qt::LeftButton);
                 maus(QEvent::MouseButtonRelease, QPointF(1700, 1000), Qt::LeftButton, Qt::NoButton);
@@ -1320,6 +1346,25 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         QString grund;
         pruefe(st.ladeVorlagendatei(datei, &grund) && st.vorlagen().size() == 2 && st.vorlagenkennung() == st.vorlagen().at(1).kennung,
                QStringLiteral("Steuerfenster lädt die Datei nicht: %1").arg(grund));
+        // Dieselbe Datei noch einmal: In der Liste heißt jede Vorlage anders, auch anders als die mitgelieferten Sätze.
+        {
+            const QList<Videovorlage> vorher = st.vorlagen();
+            Videovorlage wieSatz = glas;
+            wieSatz.name = videosaetze().first().name;
+            const QString satzdatei = QDir(ordner).filePath(QStringLiteral("wie-satz.tzvideo"));
+            pruefe(st.ladeVorlagendatei(datei, &grund) && speichereVideovorlage(wieSatz, satzdatei, &grund) && st.ladeVorlagendatei(satzdatei, &grund),
+                   QStringLiteral("Vorlage lässt sich nicht noch einmal laden: %1").arg(grund));
+            if (const auto *wahl = st.findChild<QComboBox *>(QStringLiteral("videovorlagenwahl"))) {
+                QStringList namen;
+                for (int i = 0; i < wahl->count(); ++i)
+                    namen << wahl->itemText(i);
+                pruefe(namen.size() == 1 + videosaetze().size() + vorher.size() + 2 && namen.removeDuplicates() == 0,
+                       QStringLiteral("Liste „Vorlage“ führt gleiche Namen: %1").arg(namen.join(QStringLiteral(", "))));
+            } else {
+                pruefe(false, QStringLiteral("Auswahl „Vorlage“ nicht gefunden"));
+            }
+            st.setzeVorlagen(vorher, vorher.last().kennung);
+        }
         pruefe(!st.ladeVorlagendatei(musterpfad, &grund) && !grund.isEmpty() && st.vorlagen().size() == 2, QStringLiteral("Bilddatei als Vorlage angenommen"));
         st.resize(1400, 900);
         for (QTabWidget *reiter : st.findChildren<QTabWidget *>())
@@ -1476,13 +1521,18 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         pruefe(fehlt.size() == 3 && fehlt.contains(QStringLiteral("background.jpg")), QStringLiteral("fehlende Dateien: %1").arg(fehlt.join(QLatin1Char(' '))));
         const Vorlagenlayout alt = videosatz(QStringLiteral("satz:dtv"))->layouts.value(static_cast<int>(Videobild::Paar));
         const Vorlagenlayout neu = v.layouts.value(static_cast<int>(Videobild::Paar));
-        pruefe(alt.elemente.size() == neu.elemente.size() && neu.elemente.first().bild != alt.elemente.first().bild
+        // Der Balken ist das erste Bild; darunter liegt nur der Streifen mit Turnier und Runde.
+        const auto balken = [](const Vorlagenlayout &l) {
+            const auto i = std::find_if(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Bild; });
+            return i == l.elemente.end() ? Vorlagenelement() : *i;
+        };
+        pruefe(alt.elemente.size() == neu.elemente.size() && !balken(neu).bild.isEmpty() && balken(neu).bild != balken(alt).bild
                    && neu.elemente.last().text == alt.elemente.last().text,
                QStringLiteral("Aufbau des Satzes nicht übernommen"));
         // mainbar.png: 3024 Punkte breit auf halbe Größe ab 207/836; das neue Bild füllt dieselbe Breite.
         const double k = 0.5 * 3024 / 400;
         const QRectF soll(207 + 40 * k, 836 + 20 * k, 200 * k, 100 * k);
-        const QRectF ist = neu.elemente.first().feld;
+        const QRectF ist = balken(neu).feld;
         pruefe(std::abs(ist.x() - soll.x()) < 1 && std::abs(ist.y() - soll.y()) < 1 && std::abs(ist.width() - soll.width()) < 1,
                QStringLiteral("neues Bild liegt bei %1/%2 statt %3/%4").arg(ist.x()).arg(ist.y()).arg(soll.x()).arg(soll.y()));
         Grafikordnerdialog d(pfad);
@@ -1539,6 +1589,41 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             pruefe(zeigtHintergrundvideo(mitVorlage(s, v)) == soll,
                    QStringLiteral("Kopie des Satzes ohne Listenbild: Hintergrundvideo hinter Einblendung %1 %2").arg(static_cast<int>(b)).arg(soll ? QStringLiteral("fehlt") : QStringLiteral("zu viel")));
         }
+    }
+
+    // 5a-2b. Steuerfenster auf 1280×720: Im Reiter der Signalwege ist jeder Knopf ohne Querrollen zu sehen.
+    for (const double mal : {1.0, 1.15}) {
+        const QFont vorherSchrift = QApplication::font();
+        QFont schrift = vorherSchrift;
+        schrift.setPointSizeF(schrift.pointSizeF() * mal);
+        QApplication::setFont(schrift);
+        {
+            Veranstaltung v = druckDemo();
+            VideoSteuerung st(v);
+            st.show();
+            st.resize(1280, 690);
+            QCoreApplication::processEvents();
+            const QString wo = QStringLiteral("Steuerfenster auf 1280×720, Schrift %1 %: ").arg(qRound(mal * 100));
+            const auto *zeile = st.findChild<VideoSignalzeile *>();
+            QScrollArea *rollt = nullptr;
+            for (QTabWidget *reiter : st.findChildren<QTabWidget *>())
+                for (int i = 0; i < reiter->count(); ++i)
+                    if (zeile && reiter->widget(i)->isAncestorOf(zeile)) {
+                        reiter->setCurrentIndex(i);
+                        rollt = qobject_cast<QScrollArea *>(reiter->widget(i));
+                    }
+            QCoreApplication::processEvents();
+            st.grab().save(QDir(ordner).filePath(QStringLiteral("steuerfenster-signale-%1.png").arg(qRound(mal * 100))));
+            pruefe(rollt && rollt->widget()->minimumSizeHint().width() <= rollt->viewport()->width() && rollt->horizontalScrollBar()->maximum() == 0,
+                   wo + QStringLiteral("Reiter der Signalwege braucht %1 Punkte Breite, sichtbar sind %2")
+                            .arg(rollt ? rollt->widget()->minimumSizeHint().width() : -1).arg(rollt ? rollt->viewport()->width() : -1));
+            for (const VideoSignalzeile *z : st.findChildren<VideoSignalzeile *>())
+                for (const QWidget *k : z->findChildren<QWidget *>())
+                    if (k->isVisible() && (qobject_cast<const QAbstractButton *>(k) || qobject_cast<const QComboBox *>(k)))
+                        pruefe(z->rect().contains(QRect(k->mapTo(z, QPoint(0, 0)), k->size())), wo + QStringLiteral("„%1“: ein Bedienelement ragt hinaus").arg(VideoSignalzeile::titel(z->art())));
+            st.close();
+        }
+        QApplication::setFont(vorherSchrift);
     }
 
     // 5a-3. Kleiner Bildschirm (1280×720, oben die Titelleiste): Der Editor lässt sich so klein machen, und alles bleibt erreichbar;

@@ -345,6 +345,29 @@ private slots:
         QCOMPARE(zahl(pruefeVeranstaltung(v), "Startgeld"), 0);
     }
 
+    // C 14.1: Kinder, Junioren und Jugend höchstens 15 € je Turnier und 30 € je Turniertag. Befund RW-7 vom 2026-12-31.
+    void startgeldobergrenze()
+    {
+        Veranstaltung v = sauber();
+        Turnier drittes = turnier(v, 3);
+        drittes.uhrzeit = "19:00";
+        v.turniere.push_back(drittes);
+        for (Turnier &t : v.turniere) {
+            t.startgruppe = "Jugend";
+            t.startgeld = 1500;
+        }
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+        v.turniere[1].startgeld = 1600;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "höchstens 15,00 € je Turnier (TSO C 14.1)"), 1);
+        v.turniere[1].startgeld = 1500;
+        // Ein Paar in allen drei Turnieren: 45 € am Tag; befreit im dritten: 30 €
+        for (Turnier *t : {&v.turniere[1], &v.turniere[2]})
+            t->meldungen[0].starterId = v.turniere[0].meldungen[0].starterId;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "mehr als 30,00 € Startgeld je Turniertag (TSO C 14.1), Zahl der Betroffenen: 1"), 1);
+        v.turniere[2].meldungen[0].gebuehr.art = Gebuehrart::Befreit;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+    }
+
     void ausgelassen()
     {
         // Begonnene und ausgefallene Turniere prüft niemand mehr.
@@ -483,6 +506,24 @@ private slots:
         v.wertungsrichter[1].verein.name = v.wertungsrichter[0].verein.name;
         const auto e = pruefeVeranstaltung(v);
         QVERIFY2(befund(e, "mindestens drei") && befund(e, "D 8.3.3") && zahl(e, "Gerade Zahl") == 0, qPrintable(alle(e)));
+    }
+
+    // Silvester: Die Veranstaltung rechnet nach der Fassung des ersten Tags, am 1.1. gilt schon die nächste.
+    // Befund V-6 vom 2026-12-31.
+    void fassungAmTurniertag()
+    {
+        Veranstaltung v = sauber();
+        v.datumVon = v.turniere[0].datum = "2026-12-31";
+        v.datumBis = v.turniere[1].datum = "2027-01-01";
+        v.regelwerk.tso = "2026";
+        const std::string text = "Am Turniertag gilt die TSO 2027, eingestellt ist die TSO 2026.";
+        const Veranstaltungspruefung e = pruefeVeranstaltung(v);
+        QVERIFY2(zahl(e, "Am Turniertag gilt") == 1 && befund(e, text), qPrintable(alle(e)));
+        QCOMPARE(befund(e, text)->turnierId, 2);
+        QVERIFY(befund(e, text)->schwere == H);
+        v.regelwerk.tso = "2027"; // dann fällt der erste Tag auf, nicht das Turnier am zweiten
+        const Veranstaltungspruefung n = pruefeVeranstaltung(v);
+        QVERIFY2(zahl(n, "Am Turniertag gilt") == 0 && zahl(n, "am 31.12.2026 gilt die TSO 2026") == 1, qPrintable(alle(n)));
     }
 
     void leitungInEinerPerson()

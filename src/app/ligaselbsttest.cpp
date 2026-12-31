@@ -5,9 +5,11 @@
 #include "hauptfenster.h"
 #include "ligafenster.h"
 #include "runden.h"
+#include "uebersicht.h"
 #include "daten/speicher.h"
 #include "druck/druck.h"
 #include "kern/ablauf.h"
+#include "kern/auswertung.h"
 #include "kern/engine.h"
 #include "kern/stichrunde.h"
 
@@ -106,6 +108,17 @@ void relegationSelbsttest(const std::function<void(bool, const QString &)> &prue
     seite.relegationAktion()->trigger();
     pruefe(sichtbar && abgelehnt && t.relegation == std::vector<int>{3, 7, 9, 12} && geaendert > 0,
            QStringLiteral("Relegation: fremde Nummer abgewiesen, Teilnehmer eingetragen"));
+    // Wer die Platzierungsrunde tanzt, entscheidet diese Liste: Änderung mit Vermerk (Befund BC-10 vom 2026-12-31).
+    const std::size_t vermerke = t.ablauf.vermerke.size();
+    seite.relegationAktion()->trigger(); // unverändert: kein Vermerk
+    const bool ohne = t.ablauf.vermerke.size() == vermerke;
+    eingabe = QStringLiteral("3, 7, 9, 11");
+    seite.relegationAktion()->trigger();
+    const std::string letzter = t.ablauf.vermerke.empty() ? std::string() : t.ablauf.vermerke.back().text;
+    eingabe = QStringLiteral("3, 7, 9, 12");
+    seite.relegationAktion()->trigger();
+    pruefe(ohne && letzter == "Teilnehmer der Relegation: Nr. 3, 7, 9, 11 (vorher 3, 7, 9, 12)" && t.ablauf.vermerke.size() == vermerke + 2,
+           QStringLiteral("Relegation: Änderung der Teilnehmer steht mit alten und neuen Nummern im Turnierbericht (%1)").arg(QString::fromStdString(letzter)));
 
     std::string fehler;
     bool ok = legeErsteRundeAn(t, true, rw, &fehler);
@@ -139,6 +152,31 @@ void relegationSelbsttest(const std::function<void(bool, const QString &)> &prue
     seite.zeige(0);
     pruefe(seite.stichrundenStand()->text().contains(AblaufSeite::tr("Nr. %1: %2").arg(5).arg(QStringLiteral("5"))) && !seite.relegationAktion()->isVisible(),
            QStringLiteral("Ligaturnier: Platzziffern auf der Ergebnisseite (%1)").arg(seite.stichrundenStand()->text()));
+
+    // Übersicht am Turniertag: „bereit zum Abschließen“ erst ohne offene Punkte (Befund UX-8 vom 2026-12-31).
+    Turnier &ende = v.turniere[0];
+    ende.ablauf.schritt = Ablaufschritt::Turnierende;
+    ende.ablauf.runde = 0;
+    const auto karte = [&k] {
+        UebersichtSeite u(k);
+        u.setzeJetzt(QDateTime(QDate(2027, 5, 8), QTime(20, 0)));
+        u.zeige(-1);
+        QStringList l;
+        for (const QLabel *x : u.findChildren<QLabel *>())
+            l << x->text();
+        return l.join(QLatin1Char('|'));
+    };
+    const auto offen = offenePunkteImTurnier(v, ende, AblaufSeite::kontextFuer(v, &ende, &regelnDesTurniers(v, ende)).abschluss).size();
+    const QString vorher = karte();
+    ende.rollen.turnierleiterId = 1;
+    ende.rollen.beisitzerIds = {2};
+    ende.ablauf.ergebnislisteErstellt = ende.ablauf.berichtErstellt = ende.ablauf.zettelZurEinsendung = ende.ablauf.esvErstellt = true;
+    const auto rest = offenePunkteImTurnier(v, ende, AblaufSeite::kontextFuer(v, &ende, &regelnDesTurniers(v, ende)).abschluss);
+    const QString nachher = karte();
+    pruefe(offen > 1 && vorher.contains(QStringLiteral("Abschluss: %1 Punkte offen").arg(offen)) && !vorher.contains(QStringLiteral("bereit zum Abschließen"))
+               && rest.empty() && nachher.contains(QStringLiteral("bereit zum Abschließen")),
+           QStringLiteral("Übersicht: offene Punkte vor dem Abschluss statt „bereit“ (%1 vorher, %2 nachher%3)").arg(offen).arg(rest.size())
+               .arg(rest.empty() ? QString() : QStringLiteral(": ") + QString::fromStdString(rest.front())));
 }
 
 } // namespace

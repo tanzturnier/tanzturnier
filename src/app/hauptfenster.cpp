@@ -220,6 +220,22 @@ private:
     std::function<bool(QWidget *, bool)> m_schlucken;
 };
 
+// Liste der Seitenleiste: so hoch wie ihr Inhalt; wird es eng, gibt sie bis auf `kZeilenMindestens` nach und rollt.
+template<typename Liste>
+class Inhaltsliste final : public Liste {
+public:
+    QSize sizeHint() const override { return {Liste::sizeHint().width(), this->maximumHeight()}; }
+    void setzeInhalt(int zeilen, int zeile, int rand)
+    {
+        constexpr int kZeilenMindestens = 3;
+        this->setMinimumHeight(std::min(zeilen, kZeilenMindestens) * zeile + rand);
+        this->setMaximumHeight(zeilen * zeile + rand);
+        this->updateGeometry();
+        if (this->parentWidget() && this->parentWidget()->layout())
+            this->parentWidget()->layout()->activate(); // gleich, sonst rollt die Liste erst kurz
+    }
+};
+
 // Zeilenhöhe der Navigation ohne Stylesheet: Der Systemstil zeichnet die Zeile,
 // nur die Höhe wächst um `zusatz` Pixel.
 class Zeilenabstand final : public QStyledItemDelegate {
@@ -456,7 +472,7 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     if (fuehrend) {
         hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
-        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(t, static_cast<int>(t.runden.size()) - 1))
+        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(v, t, static_cast<int>(t.runden.size()) - 1))
                        .arg(t.runden.back().startnummern.size());
     } else if (st.zustand == Turnierzustand::NichtBegonnen || st.zustand == Turnierzustand::Laeuft) {
         const Checkinstand da = checkinStand(t);
@@ -825,6 +841,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             m_turnierSeite->zeigeWertungsrichter();
         holeNachVorn(this);
     };
+    m_kontext.turnierleitungEintragen = [this](int turnier) {
+        zeigeSeite(Seitenart::Turnier, turnier);
+        if (m_turnierSeite)
+            m_turnierSeite->zeigeTurnierleitung();
+        holeNachVorn(this);
+    };
     m_kontext.wertungsrichterStammdaten = [this](int) {
         zeigeSeite(Seitenart::Wertungsrichter);
         holeNachVorn(this);
@@ -895,8 +917,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_marke->setTextFormat(Qt::PlainText);
     m_marke->setWordWrap(true);
     leisteLayout->addWidget(m_marke);
-    auto baum = [this](const QString &name) {
-        auto *b = new QTreeWidget;
+    auto baum = [this](const QString &name, QTreeWidget *b) {
         b->setObjectName(name);
         b->setHeaderHidden(true);
         // Ohne Stylesheet (Systemstil zeichnet): Rahmen und Zeilenhöhe im Code.
@@ -918,8 +939,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         });
         return b;
     };
-    m_navigation = baum(QStringLiteral("navigation"));
-    m_navigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_navigation = baum(QStringLiteral("navigation"), new Inhaltsliste<QTreeWidget>);
     m_navigation->setExpandsOnDoubleClick(false); // schon der einfache Klick klappt
     connect(m_navigation, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) {
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Video))
@@ -966,7 +986,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         filtereTurniere();
     });
     connect(m_flaechenFilter, &QComboBox::currentIndexChanged, this, &Hauptfenster::filtereTurniere);
-    m_turnierNav = baum(QStringLiteral("turniernavigation"));
+    m_turnierNav = baum(QStringLiteral("turniernavigation"), new QTreeWidget);
     m_turnierNav->setRootIsDecorated(true);
     // Spalte 0: Zustandszeichen und Turniername, Spalte 1: Kurzstand („VR: 36“).
     m_turnierNav->setColumnCount(2);
@@ -1000,7 +1020,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_offenKopf = new QLabel(tr("GEÖFFNETE TURNIERFENSTER"));
     m_offenKopf->setObjectName(QStringLiteral("abschnitt"));
     leisteLayout->addWidget(m_offenKopf);
-    m_offeneListe = new QListWidget;
+    m_offeneListe = new Inhaltsliste<QListWidget>;
     m_offeneListe->setObjectName(QStringLiteral("offene"));
     m_offeneListe->setFrameShape(QFrame::NoFrame);
     m_offeneListe->setItemDelegate(new Zeilenabstand(m_offeneListe, 6));
@@ -1141,7 +1161,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Verzögert, damit das Menü vorher zu ist.
     connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
 
-    m_zentral = new QStackedWidget;
+    m_zentral = new Seitenstapel; // die Startseite ist niedriger als die Arbeitsseiten
     m_zentral->addWidget(m_arbeit);
     m_zentral->addWidget(m_auswahl);
     auto *zentralRahmen = new QWidget;
@@ -1821,7 +1841,7 @@ bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
     meldeBearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
     zeigeStartlisteNeu();
     if (!m_pfad.isEmpty())
-        speichereJetzt(); // sofort; scheitert es, warnt der Hauptrechner und versucht es weiter
+        speichereJetzt(); // sofort; scheitert es, erfährt es der Arbeitsplatz mit der Bestätigung (speicherfehler)
     return true;
 }
 
@@ -2249,7 +2269,7 @@ void Hauptfenster::fuelleOffeneListe()
     for (TurnierFenster *f : alle) {
         const int index = f->turnierIndex();
         const QString titel = index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size())
-                                  ? turnierNavigationsTitel(m_veranstaltung.turniere[static_cast<size_t>(index)], index)
+                                  ? turnierNavigationsTitel(m_veranstaltung.turniere[static_cast<size_t>(index)], index) + titelzusatz(m_veranstaltung, index)
                                   : f->titel();
         auto *i = new QListWidgetItem(titel, m_offeneListe);
         i->setToolTip(f->standText());
@@ -2258,7 +2278,7 @@ void Hauptfenster::fuelleOffeneListe()
             i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
     }
     const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
-    m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
+    static_cast<Inhaltsliste<QListWidget> *>(m_offeneListe)->setzeInhalt(std::min<int>(static_cast<int>(alle.size()), 5), zeile, 6);
     m_offeneListe->setVisible(!alle.isEmpty());
     m_offenKopf->setVisible(!alle.isEmpty());
     spiegeleNavigation();
@@ -2311,6 +2331,7 @@ void Hauptfenster::neuesTurnier()
     m_veranstaltung.turniere.push_back(vorlageTurnier(m_veranstaltung, &m_regelwerk));
     uebernimmVerband(m_veranstaltung, m_veranstaltung.turniere.back());
     m_kontext.struktur(static_cast<int>(m_veranstaltung.turniere.size()) - 1);
+    m_turnierSeite->beginneNeu();
 }
 
 void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
@@ -2500,14 +2521,14 @@ bool Hauptfenster::gruppeOffen(const QString &schluessel) const
     return !istTurniertag(m_veranstaltung) && (m_gruppen.size() == 1 || m_veranstaltung.turniere.size() <= 40);
 }
 
-// Untere Liste ohne eigenen Rollbalken: so hoch wie ihr sichtbarer Inhalt.
+// Untere Liste: so hoch wie ihr sichtbarer Inhalt, gerollt wird nur in niedrigen Fenstern.
 void Hauptfenster::passeNavigationshoeheAn()
 {
     int zeilen = m_navigation->topLevelItemCount();
     if (m_stammdaten && m_stammdaten->isExpanded())
         zeilen += m_stammdaten->childCount();
     const int zeile = std::max(m_navigation->sizeHintForRow(0), 24);
-    m_navigation->setFixedHeight(zeilen * zeile + 2 * m_navigation->frameWidth() + 4);
+    static_cast<Inhaltsliste<QTreeWidget> *>(m_navigation)->setzeInhalt(zeilen, zeile, 2 * m_navigation->frameWidth() + 4);
 }
 
 // Füllt beide Bäume und wählt den Eintrag, ohne die Seite zu wechseln.
@@ -2562,7 +2583,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
                                                         {Seitenart::Flaechen, tr("Flächen")},
                                                         {Seitenart::Wertungsrichter, tr("Wertungsrichter")},
                                                         {Seitenart::Offizielle, tr("Turnierleitung")},
-                                                        {Seitenart::Panels, tr("WR-Panels")}};
+                                                        {Seitenart::Panels, tr("Wertungsgerichte")}};
     for (const auto &[ea, text] : stammdaten) {
         auto *e = eintrag(m_navigation, m_stammdaten, text, ea, -1);
         if (art == ea || (!auswahl && ea == Seitenart::Veranstaltung))
@@ -2999,6 +3020,11 @@ void Hauptfenster::zeigeNichtGespeichert(const QString &meldung)
     statusBar()->showMessage(tr("Speichern fehlgeschlagen: %1").arg(meldung), 10000);
 }
 
+QString Hauptfenster::speicherfehler() const
+{
+    return m_speicherStatus->objectName() == QStringLiteral("speicherfehler") ? (m_speicherStatus->toolTip().isEmpty() ? m_speicherStatus->text() : m_speicherStatus->toolTip()) : QString();
+}
+
 bool Hauptfenster::ueberschreibeFremdes(QString *meldung)
 {
     if (m_pfad.isEmpty())
@@ -3426,6 +3452,7 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     const bool regelwerkGewechselt = pruefeRegelwerksstand(v);
     setzeVeranstaltung(v);
     m_geaendert = regelwerkGewechselt;
+    m_speicherStatus->setObjectName(QString());
     m_speicherStatus->setText(tr("Geöffnet"));
     setzeTextrolle(m_speicherStatus, Farbrolle::Keine);
     m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));
@@ -4403,6 +4430,11 @@ bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
     }
     if (m_stapel && m_stapel->currentWidget() == m_uebersicht)
         return false; // nur Anzeige und Wege zu anderen Seiten
+    if (nb && nb->abgeloest()) { // Ein anderer Rechner ist jetzt Hauptrechner: zwei Fassungen liefen auseinander
+        if (anfordern)
+            statusBar()->showMessage(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."), 8000);
+        return true;
+    }
     if (b.isEmpty())
         return m_nurAnsicht;
     if (m_nurAnsicht && !apBearbeitbar(b))
@@ -4459,7 +4491,10 @@ void Hauptfenster::aktualisiereSeitenHinweis()
     const QString b = nb ? seitenBereich() : QString();
     QString text;
     bool fremd = false;
-    if (!b.isEmpty()) {
+    if (nb && nb->abgeloest()) {
+        text = tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner dieser Veranstaltung. Hier die Bereitstellung beenden (Menü Netzwerk).");
+        fremd = true;
+    } else if (!b.isEmpty()) {
         if (const QString bei = nb->bereichBei(b); !bei.isEmpty()) {
             text = tr("Wird gerade an Rechner „%1“ bearbeitet – nur Ansicht").arg(bei);
             fremd = true;
@@ -4476,6 +4511,12 @@ void Hauptfenster::aktualisiereSeitenHinweis()
     m_seitenHinweis->setText(text);
     setzeBandrolle(m_seitenHinweis, fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, fremd, 20);
     m_seitenHinweis->setVisible(!text.isEmpty());
+}
+
+void Hauptfenster::abloesungGeaendert()
+{
+    nurAnsichtAktionen();
+    aktualisiereSeitenHinweis();
 }
 
 bool Hauptfenster::uebernehmeKopfteil(const QString &bereich, const QJsonObject &teil, const QString &von,
@@ -4617,7 +4658,7 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.</li>"
         "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
         "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
-        "WR-Panels erfassen.</li>"
+        "Wertungsgerichte erfassen.</li>"
         "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
         "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
         "<p><b>Am Turniertag</b></p><ul>"
@@ -4788,9 +4829,11 @@ QString Hauptfenster::nurAnsichtText() const
 void Hauptfenster::nurAnsichtAktionen()
 {
     // Am Arbeitsplatz bleiben nur Drucken und der Webseiten-Export (lesen).
+    const Netzbetrieb *nb = aktiverNetzbetrieb();
+    const bool nurLesen = m_nurAnsicht || (nb && nb->abgeloest());
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(!zeigtAuswahl()
-                      && (!m_nurAnsicht || a->text() == tr("&Drucken")
+                      && (!nurLesen || a->text() == tr("&Drucken")
                           || a->text() == tr("Ergebnisse als &Webseiten exportieren …")));
     if (m_videoAktion)
         m_videoAktion->setEnabled(!zeigtAuswahl()); // rein lesend, auch „nur Ansicht“

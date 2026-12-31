@@ -110,7 +110,8 @@ QJsonObject ohne(QJsonObject o, const QStringList &felder)
 // Alles aus `a` steht unverändert in `n`; hinzukommen darf etwas. Listen behalten ihre Reihenfolge. Leer = in Ordnung.
 QString geaendert(const QJsonValue &a, const QJsonValue &n, const QString &pfad)
 {
-    static const QStringList texte{QStringLiteral("kommentar"), QStringLiteral("hinweis"), QStringLiteral("quelle"), QStringLiteral("bezeichnung"), QStringLiteral("revision"), QStringLiteral("stand"), QStringLiteral("offen")};
+    static const QStringList texte{QStringLiteral("kommentar"), QStringLiteral("hinweis"), QStringLiteral("quelle"), QStringLiteral("bezeichnung"), QStringLiteral("revision"), QStringLiteral("stand"), QStringLiteral("offen"),
+                                   QStringLiteral("pauseZwischenRunden")}; // Fundstelle, berichtigt mit Revision 15
     if (a.isObject() && n.isObject()) {
         QJsonObject ao = a.toObject();
         const QJsonObject no = n.toObject();

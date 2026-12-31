@@ -34,8 +34,8 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier 
                               const Regelwerk &regeln, QString &fehler);
 
 // Kreuzeingabe eines Tanzes: Zeilen = Paare, Spalten = Wertungsrichter.
-// Leertaste oder X setzt bzw. löscht das Kreuz und springt zum nächsten Paar,
-// Eingabetaste springt ohne Änderung weiter, Entf/Rück löscht.
+// Tasten wie beim Erfassen: Leertaste x 1 + * setzt das Kreuz, - 0 / Entf löscht es, beides springt zum
+// nächsten Paar. Eingabetaste springt ohne Änderung weiter, Rücktaste nimmt die letzte Eingabe zurück.
 class KreuzTabelle : public QTableWidget {
     Q_OBJECT
 public:
@@ -55,6 +55,7 @@ private:
     void schalte(int zeile, int spalte, bool an);
     void weiter();
     bool m_nurLesen = false;
+    std::pair<int, int> m_getippt{-1, -1}, m_nachEingabe{-1, -1}; // letzte Eingabe und Feld danach, für die Rücktaste
 };
 
 class RundenSeite : public Seite {

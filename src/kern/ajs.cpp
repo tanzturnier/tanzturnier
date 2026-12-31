@@ -1472,6 +1472,18 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     }
     if (!rang && anzahl >= static_cast<int>(alt.startnummern.size()))
         return nicht(satz("Es müssen Paare ausscheiden."));
+    bool redanceVerzicht = false;
+    if (rang) { // Setzliste der Battles: der Setzplatz bestimmt den Gegner
+        int grenze = anzahl;
+        for (const auto &[name, wert] : rang->auswahl->parameter)
+            if (name == "uebrige") // Crew-Battle: Platz 3 und 4 tanzen auch noch
+                grenze += std::atoi(wert.c_str());
+        if (const std::string h = redanceOffen(t, ri, grenze, regeln); !h.empty()) {
+            if (alt.schnittBegruendung.empty())
+                return nicht(h);
+            redanceVerzicht = true; // mit Begründung, sie bleibt für den Turnierbericht stehen
+        }
+    }
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         if (e.paare[e.rangfolge[i]].disqualifiziert)
             return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", e.paare[e.rangfolge[i]].startnummer));
@@ -1513,7 +1525,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
                 neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung});
         }
     t.runden[static_cast<std::size_t>(ri)].schnitt = anzahl;
-    if (rang && !abgewogen) // Begründung einer früheren Wahl
+    if (rang && !abgewogen && !redanceVerzicht) // Begründung einer früheren Wahl
         t.runden[static_cast<std::size_t>(ri)].schnittBegruendung.clear();
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
@@ -1560,7 +1572,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     return true;
 }
 
-std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std::vector<Wertungsrichter> &richter)
+std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std::vector<Wertungsrichter> &richter, bool begruendungen)
 {
     std::vector<std::string> l;
     if (!istAjsRunde(r))
@@ -1630,7 +1642,7 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
         const std::string nr = satz("Paar %1", x.startnummer);
         if (x.art == Ausfallart::Disqualifikation)
             l.push_back(satz("%1: disqualifiziert – letzter Platz der Runde%2", nr,
-                             (x.begruendung.empty() ? std::string() : " (" + x.begruendung + ")")));
+                             (x.begruendung.empty() || !begruendungen ? std::string() : " (" + x.begruendung + ")")));
         else if (x.abTanz <= 0)
             l.push_back(satz("%1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (HB 1.22)", nr));
         else
@@ -1644,7 +1656,7 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
         const std::string tanz = x.tanz < static_cast<int>(taenze.size()) ? taenze[static_cast<std::size_t>(x.tanz)]
                                                                           : satz("Tanz %1", x.tanz + 1);
         l.push_back(satz("Abzug der Chairperson: Paar %1, %2: −%3", x.startnummer, tanz,
-                         ajsPunkteText(x.tausendstel) + (x.grund.empty() ? std::string() : " (" + x.grund + ")")));
+                         ajsPunkteText(x.tausendstel) + (x.grund.empty() || !begruendungen ? std::string() : " (" + x.grund + ")")));
     }
     return l;
 }

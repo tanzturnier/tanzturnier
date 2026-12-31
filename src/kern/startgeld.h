@@ -113,6 +113,18 @@ struct Startgeldsatz {
 };
 Startgeldsatz startgeldsatz(const Turnier &t);
 
+// Obergrenze für „Unter 8“, Kinder, Junioren und Jugend (TSO C 14). Nur Hinweis: Das Programm rechnet mit jedem Betrag.
+// Der Nachmeldezuschlag zählt nicht mit (Annahme: C 14 spricht nur von Start- oder Meldegebühr). Landesmeisterschaften
+// regelt der LTV (C 14.1), dort und bei allen übrigen Turnieren: leer.
+struct Startgeldgrenze {
+    Cent jeTurnier = 0;
+    Cent jeTag = 0; // je Turniertag und Starter, 0 = keine
+    std::string fundstelle;
+};
+std::optional<Startgeldgrenze> startgeldgrenze(const Turnier &t);
+// Hinweis zum eingetragenen Startgeld, leer = innerhalb der Grenze.
+std::string startgeldHinweis(const Turnier &t);
+
 // Eine Änderung nennt immer den Stand, auf dem sie beruht. Weicht das Turnier inzwischen
 // davon ab, wird es nicht angefasst: So überschreibt weder das Zuweisen noch das
 // Zurücknehmen etwas, das niemand gesehen hat.

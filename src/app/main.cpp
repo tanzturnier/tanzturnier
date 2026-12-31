@@ -234,8 +234,8 @@ int main(int argc, char *argv[])
     }
 #endif
     const QStringList argumente = app.arguments();
-    // Selbsttest und Beispielausgaben prüfen deutsche Texte.
-    const bool festDeutsch = std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
+    // Selbsttest und Beispielausgaben prüfen deutsche Texte, nur der Teil „layout“ misst auch englische.
+    const bool festDeutsch = qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") != QLatin1String("layout") && std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
         return a == QLatin1String("--selbsttest") || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
     });
     tz::richteSpracheEin(festDeutsch ? tz::Oberflaechensprache::Deutsch : tz::gewaehlteSprache());

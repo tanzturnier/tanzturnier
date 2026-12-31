@@ -1,5 +1,6 @@
 #include "uebersicht.h"
 
+#include "ablaufseite.h"
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
@@ -7,7 +8,9 @@
 #include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 
+#include "kern/auswertung.h"
 #include "kern/stammdaten.h"
 #include "kern/rundenablauf.h"
 #include "kern/startgeld.h"
@@ -207,31 +210,6 @@ private:
     int m_unterMaus = -1;
 };
 
-// Einzeiliger Text, der bei Platzmangel gekürzt wird; ganz steht er dann im Tooltip.
-class Kurztext final : public QLabel {
-public:
-    explicit Kurztext(const QString &text) : QLabel(text), m_voll(text)
-    {
-        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-        setAccessibleName(text);
-    }
-    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(m_voll) + 2, QLabel::sizeHint().height()}; }
-    QSize minimumSizeHint() const override { return {fontMetrics().averageCharWidth() * 6, QLabel::minimumSizeHint().height()}; }
-
-protected:
-    void resizeEvent(QResizeEvent *e) override
-    {
-        QLabel::resizeEvent(e);
-        const QString kurz = fontMetrics().elidedText(m_voll, Qt::ElideRight, width());
-        if (kurz != text())
-            setText(kurz);
-        setToolTip(kurz == m_voll ? QString() : m_voll);
-    }
-
-private:
-    QString m_voll;
-};
-
 QLabel *beschriftung(const QString &text, Schriftstufe stufe, bool halbfett, bool gedaempft, bool kuerzen = false)
 {
     QLabel *l = kuerzen ? new Kurztext(text) : new QLabel(text);
@@ -292,9 +270,9 @@ QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz)
     QVBoxLayout *l = nullptr;
     QFrame *k = karte(QString(), &l);
     l->setSpacing(0);
-    l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true));
+    l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true, true));
     l->addWidget(beschriftung(wert, Schriftstufe::Zahl, true, false));
-    l->addWidget(beschriftung(zusatz, Schriftstufe::Klein, false, true));
+    l->addWidget(beschriftung(zusatz, Schriftstufe::Klein, false, true, true));
     k->setAccessibleName(name + QStringLiteral(": ") + wert + QLatin1Char(' ') + zusatz);
     return k;
 }
@@ -464,7 +442,6 @@ UebersichtSeite::UebersichtSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_rollen = new QScrollArea;
     m_rollen->setWidgetResizable(true);
     m_rollen->setFrameShape(QFrame::NoFrame);
-    m_rollen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_rollen->viewport()->setAutoFillBackground(false);
     l->addWidget(m_rollen, 1);
     m_takt = new QTimer(this);
@@ -794,7 +771,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     if (da.fehlen)
         anwesenheit << (da.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(da.fehlen));
     anwesenheit << (da.offen() ? tr("%1 noch offen").arg(da.offen()) : tr("alle geklärt"));
-    auto *rand = new QHBoxLayout;
+    auto *rand = new Umbruchzeile;
     rand->setSpacing(abstand::kWeit);
     rand->addWidget(randangabe(tr("Eingecheckt"), tr("%1 von %2").arg(da.fertig).arg(da.gesamt), anwesenheit.join(QStringLiteral(", ")),
                                [this] { emit checkinGewuenscht(QString::fromStdString(m_tag)); }, tr("Klick öffnet den Check-in")));
@@ -838,8 +815,11 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const bool ohneEnde = std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end();
         // Nächster Schritt, wenn die Wertungen da sind.
         const Ablaufschritt schritt = t.ablauf.schritt;
+        const std::size_t offen = schritt == Ablaufschritt::Turnierende && a.vollstaendig()
+                                      ? offenePunkteImTurnier(*m_k.v, t, AblaufSeite::kontextFuer(*m_k.v, &t, m_k.regelwerk).abschluss).size() : 0;
         if (a.vollstaendig() && a.art != Art::Stichrunde)
-            karteDaten.schritt = (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
+            karteDaten.schritt = (offen > 0 ? (offen == 1 ? tr("Abschluss: 1 Punkt offen") : tr("Abschluss: %1 Punkte offen").arg(offen))
+                       : schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
                        : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
                        : ohneEnde                                    ? tr("Turnierende offen")
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
@@ -851,7 +831,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         if (a.art == Art::Stichrunde)
             zusatz << tr("Stichrunde");
         else if (letzte >= 0)
-            zusatz << anzeigeRunde(t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
+            zusatz << anzeigeRunde(*m_k.v, t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
         karteDaten.ort = zusatz.join(QStringLiteral(" · "));

@@ -4,7 +4,7 @@ Die Szenarien der Zertifizierung bei DTV und WDSF stehen in [`zertifizierung/`](
 
 Die Störfälle einer großen Veranstaltung (über 1.000 Paare, drei Säle, mehrere Rechner, gestörtes Netz) stehen in [`grossturnier/`](grossturnier/README.md).
 
-Saalmonitor und Tablet der Turnierleitung stehen in `webseiten/`: Der Demo-Turniertag läuft im `monitor_testserver`, geprüft wird im echten Browser (Plätze kombinierter Turniere, nichts vor der Freigabe, keine abgeschnittenen Zeilen, Kopplung). In ctest heißen sie `behave_webseiten_*`. Lesbarkeit im Saal und Bedienung an echten Geräten prüft weiter ein Mensch.
+Saalmonitor und Tablet der Turnierleitung stehen in `webseiten/`: Der Demo-Turniertag läuft im `monitor_testserver`, geprüft wird im echten Browser (Plätze kombinierter Turniere, nichts vor der Freigabe, keine abgeschnittenen Zeilen, Kopplung). Die Wertungsseite im Browser (`digi.feature`: Größe der Zahlentasten, Hinweise ohne Verbindung) läuft gegen den `digi_testserver`. In ctest heißen sie `behave_webseiten_*`. Lesbarkeit im Saal und Bedienung an echten Geräten prüft weiter ein Mensch.
 
 Die Anforderungen des Prüfers für Fernsehgrafik (`.claude/agents/pruefer-tv-grafik.md`) als ausführbare Szenarien auf Deutsch. Sie steuern das gebaute Programm (`tanzturnier --video-pruefstand`): dieselbe Videosteuerung wie im Betrieb, mit Beispielturnieren. Farben, Kanten, Ränder und Bewegungen misst Python in den Bildern, unabhängig vom Zeichencode.
 
@@ -43,7 +43,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `01-information` | Jede Einblendung beantwortet die Frage des Zuschauers |
 | `02-absolute-wertung` | Einzelwertungen, Kiss and Cry, Ergebnis nach Tanz |
 | `03-nichts-zu-frueh` | Sperren, Freigabe, Korrekturen |
-| `04-darstellung` | Sicherheitsrand, Kanten bis 4K, Kontrast, Medaillenfarben, lange Namen |
+| `04-darstellung` | Sicherheitsrand, Kanten bis 4K, Kontrast, Medaillenfarben, lange Namen, große Felder auf Seiten, Erklärung der Key-Farbe |
 | `05-bewegung` | Dauer, stehender Balken, Aufbau, kein Schlitz beim Blättern |
 | `06-fahren` | Tasten, Vorschau-Modus, gesperrte Knöpfe, Ausblenden, Bildschirm abgezogen |
 | `07-fernsteuerung` | Stream Deck |
@@ -51,9 +51,9 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `08-signalweg` | Key und Fill, Bildtakt, Halbbilder, SDI gegen die nachgebaute Karte |
 | `10-formation` | Formationsturniere nach TSO 2027: Startfolge, Großes und Kleines Finale |
 | `11-wdsf-formation` | Formations-WM mit absoluter Wertung: Kiss and Cry nach dem Auftritt, wer führt, Punkte nur im Finale |
-| `13-grafiksaetze` | Sätze von DTV und WDSF, Satz je Turnier, Vorschlag, Sperren und Aufdecken bleiben |
+| `13-grafiksaetze` | Sätze von DTV und WDSF, Satz je Turnier, Vorschlag, Sperren und Aufdecken bleiben; Platz in Worten, Kontrast und Name wie ohne Satz |
 | `14-automatik` | Betrieb ohne Bediener: was wann kommt, Wartezeit, Ergebnis erst nach dem Abschluss, von Hand geht vor |
-| `15-sendesprache` | WDSF-Turniere englisch, alle übrigen wie die Oberfläche, unabhängig vom Grafiksatz |
+| `15-sendesprache` | WDSF-Turniere englisch, auch die Aufgaben der Offiziellen, alle übrigen wie die Oberfläche, unabhängig vom Grafiksatz |
 | `09-nur-am-geraet` | nur am echten Gerät zu prüfen, wird immer übersprungen |
 
 ## Was die Szenarien nicht leisten

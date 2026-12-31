@@ -22,7 +22,7 @@ target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_dateisperre daten)
 # Beschreibung der Veranstaltungsdatei für andere Programme: Schema, Beispiele, Protokoll (dateiformat/README.md).
 tz_test(tst_dateiformat daten)
-target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOURCE_DIR}/dateiformat" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOURCE_DIR}/dateiformat" TZ_NETZFELDER="${PROJECT_SOURCE_DIR}/tests/daten/netzfelder.txt" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
 tz_test(tst_rundenablauf kern)
 # Statische Prüfung: keine Fassungsvergleiche im Kern (ADR „Regelwerk als Daten“).
 target_compile_definitions(tst_rundenablauf PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
@@ -194,6 +194,16 @@ if(TANZTURNIER_NODE)
     add_test(NAME app_texte COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/app-texte.mjs")
 endif()
 
+# Windows-Installer: Verhalten bei laufendem Programm, wenn makensis und wine da sind. Sonst prüft es nur paket.yml.
+find_program(TANZTURNIER_MAKENSIS makensis)
+find_program(TANZTURNIER_WINE wine)
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(LINUX AND TANZTURNIER_MAKENSIS AND TANZTURNIER_WINE AND Python3_EXECUTABLE)
+    add_test(NAME windows_installer COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/windows-installer.py")
+    set_tests_properties(windows_installer PROPERTIES TIMEOUT 300
+        ENVIRONMENT "MAKENSIS=${TANZTURNIER_MAKENSIS};WINE=${TANZTURNIER_WINE};PYTHONDONTWRITEBYTECODE=1")
+endif()
+
 # Anforderungen an die Videoausgabe als Behave-Szenarien (tests/behave/README.md).
 # Braucht Python mit behave, Pillow und numpy; ein eigenes Python nennt man mit
 # -DTZ_BEHAVE_PYTHON=/pfad/python. Fehlt etwas, sagt CMake das und lässt sie weg.
@@ -264,6 +274,14 @@ if(LINUX AND TARGET tanzturnier)
                     set_tests_properties(behave_webseiten_${name} PROPERTIES TIMEOUT 300
                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;MONITOR_TESTSERVER=$<TARGET_FILE:monitor_testserver>")
                 endforeach()
+            endif()
+            # Wertung im Browser: Größe der Zahlentasten, Hinweise ohne Verbindung.
+            if(TARGET digi_testserver)
+                add_test(NAME behave_webseiten_digi
+                    COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "webseiten/digi.feature"
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                set_tests_properties(behave_webseiten_digi PROPERTIES TIMEOUT 300
+                    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;DIGI_TESTSERVER=$<TARGET_FILE:digi_testserver>")
             endif()
         endif()
     endif()

@@ -34,7 +34,7 @@ Die Seite reicht die Parameter ihrer Adresszeile an `/api/monitor` durch:
 | `turniere` | Turnier-IDs, durch Komma getrennt (höchstens 50) | leer = Automatik |
 | `flaeche` | Flächen-ID, wirkt nur in der Automatik | alle Flächen |
 | `listen` | erlaubte Arten: `titel`, `auslosung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `startliste`, `zeitplan` | alle außer `ausgeschiedene` und `zeitplan` |
-| `zeilen` | Zeilen je Bildschirm (4–30); das Startnummernraster hat Zeilen × 8 Felder | 12 |
+| `zeilen` | Zeilen je Bildschirm (4–30); das Startnummernraster hat Zeilen × 8 Felder | Listen mit Namen 8, Raster und Zeitplan 12 |
 | `sprache` | `de` oder `en` (`docs/mehrsprachigkeit.md`) | Wahl am Gerät, sonst Englisch bei WDSF-Turnieren, Deutsch bei DTV-Turnieren |
 
 Ungültige Werte fallen ohne Fehlermeldung auf die Vorgabe zurück, damit der

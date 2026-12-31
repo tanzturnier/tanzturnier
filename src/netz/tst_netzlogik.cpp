@@ -149,6 +149,8 @@ private slots:
         const auto b = identitaetLadenOderErzeugen(pfad, QStringLiteral("R"), &fehler);
         QVERIFY(b);
         QCOMPARE(b->fingerabdruck(), a->fingerabdruck()); // stabil über Neustarts
+        QVERIFY(!identitaetBeschaedigt(pfad));
+        QVERIFY(!identitaetBeschaedigt(dir.filePath(QStringLiteral("leer")))); // wird beim Start angelegt
         // Unlesbare Datei wird nicht still ersetzt.
         QFile f(key.filePath());
         QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
@@ -156,6 +158,12 @@ private slots:
         f.close();
         QVERIFY(!identitaetLadenOderErzeugen(pfad, QStringLiteral("R"), &fehler));
         QVERIFY(!fehler.isEmpty());
+        QVERIFY(identitaetBeschaedigt(pfad));
+        // Der Rat aus „Verbindung prüfen“: beide umbenennen und neu starten.
+        for (const char *n : {"netz-schluessel.pem", "netz-zertifikat.pem"})
+            QVERIFY(QFile::rename(QDir(pfad).filePath(QLatin1String(n)), QDir(pfad).filePath(QLatin1String(n) + QStringLiteral(".alt"))));
+        QVERIFY(!identitaetBeschaedigt(pfad));
+        QVERIFY(identitaetLadenOderErzeugen(pfad, QStringLiteral("R"), &fehler));
     }
 
     void kopplung_codeUndSchluessel()

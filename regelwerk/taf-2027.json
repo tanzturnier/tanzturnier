@@ -8,8 +8,8 @@
  "quelle": "TAF Germany e.V., Reglement 2027, Stand 27.08.2026 (B.3, D bis G, H.11, H.12, K, L). Abgleich: docs/wettbewerbsarten/taf-discofox.md",
  "basiertAuf": "",
  "bezeichnung": "TAF-Reglement 2027",
- "stand": "2026-12-29",
- "revision": 1,
+ "stand": "2026-12-31",
+ "revision": 2,
  "kommentar": "Alle Disziplinen mit eigenem Regeltext. Gesperrt sind Acrobatic Dance, Folklore, Song & Dance und Rueda de Casino: Dafür nennt das Reglement keinen Ablauf. Wo das Reglement nichts sagt, gelten die Annahmen TAF-A1 ff. in docs/wettbewerbsarten/taf-discofox.md.",
  "regeln": {
   "runden": {
@@ -8529,7 +8529,7 @@
   },
   {
    "name": "Orientalischer Tanz Duo",
-   "startgruppen": ["Erwachsene"],
+   "startgruppen": ["Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Klassisch", "taenze": ["Vortrag"]},
@@ -8596,8 +8596,76 @@
    "fundstellen": ["TAF D.7"]
   },
   {
+   "name": "Orientalischer Tanz Kinder Duo",
+   "startgruppen": ["Mini Kids", "Kinder"],
+   "startklassen": [],
+   "turnierarten": [
+    {"name": "Klassisch", "taenze": ["Vortrag"]},
+    {"name": "Tabla-Dance", "taenze": ["Vortrag"]},
+    {"name": "Contemporary", "taenze": ["Vortrag"]},
+    {"name": "Folklore", "taenze": ["Vortrag"]},
+    {"name": "Show/Fantasie", "taenze": ["Vortrag"]},
+    {"name": "Tribal Fusion", "taenze": ["Vortrag"]},
+    {"name": "Bollywood", "taenze": ["Vortrag"]}
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "RT",
+     "name": "Regionales Turnier",
+     "wertungsrichterMin": 3,
+     "wertungsrichterSoll": 3,
+     "wertungsrichterZulaessig": [3, 5],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "DM",
+     "name": "Deutsche Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "ODM",
+     "name": "Offene Deutsche Meisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "DC",
+     "name": "Deutschland Cup",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "GM",
+     "name": "German Masters",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5, 7],
+     "wertungsrichterGenehmigungMoeglich": true
+    },
+    {
+     "kuerzel": "GBM",
+     "name": "Gebietsmeisterschaft",
+     "wertungsrichterMin": 5,
+     "wertungsrichterSoll": 5,
+     "wertungsrichterZulaessig": [5],
+     "wertungsrichterGenehmigungMoeglich": true
+    }
+   ],
+   "teilnehmer": {"art": "duo"},
+   "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos"},
+   "ablauf": "orientalisch-kinder",
+   "fundstellen": ["TAF D.7"]
+  },
+  {
    "name": "Orientalischer Tanz Gruppe",
-   "startgruppen": ["Erwachsene"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Klassisch", "taenze": ["Vortrag"]},
@@ -8725,7 +8793,7 @@
   },
   {
    "name": "Orientalischer Tanz Formation",
-   "startgruppen": ["Erwachsene"],
+   "startgruppen": ["Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Klassisch", "taenze": ["Vortrag"]},

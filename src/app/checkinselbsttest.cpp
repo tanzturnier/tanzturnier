@@ -8,6 +8,7 @@
 #include "kern/startgeld.h"
 #include "startgeld.h"
 #include "demo.h"
+#include "ordner.h"
 #include "vorschau.h"
 #include "druckoptionen.h"
 
@@ -20,6 +21,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QGroupBox>
@@ -27,6 +29,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QTableWidget>
 
 #include <algorithm>
@@ -153,6 +156,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     pruefe(startbuch3.contains(QStringLiteral("Startbuch vorlegen")), QStringLiteral("Check-in+: Hinweis ohne Buchdaten"));
 
     // 2. Wertungsrichter-Modus: einchecken, auschecken.
+    c.setzeBereich({"2026-12-19", -1}); // der ganze Tag; mit einem Turnier zählt die Zahl nur dessen Wertungsrichter
     c.setzeWrModus(true);
     const int wrZeilen = c.treffer()->rowCount();
     const int wrId = wrZeilen ? c.treffer()->item(0, 0)->data(Qt::UserRole).toInt() : 0;
@@ -178,6 +182,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
 
     // 3. Zwei Scans hintereinander, ohne Mausklick: Paar-Code, dann WR-Code.
     c.setzeWrModus(false);
+    c.setzeBereich({"", 0});
     int paarDialoge = 0, wrDialoge = 0;
     c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
         ++paarDialoge;
@@ -377,6 +382,179 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     const bool leer = !c.leerhinweis()->isHidden() && c.treffer()->rowCount() == 0;
     c.suche(QString());
     pruefe(leer && c.leerhinweis()->isHidden(), QStringLiteral("Check-in: Suche ohne Treffer sagt, wie es weitergeht"));
+    // Anlass: Prüfrunde 2026-12-31, CH-2. Ein ähnlicher Name steht zur Wahl, geöffnet wird er nie von selbst.
+    {
+        Starter &s = v.starter[2];
+        const std::string vorher = s.partner.nachname;
+        s.partner.nachname = "Zwirnmacher";
+        int geoeffnet = 0;
+        c.setzeDialogErsatz([&](PaarCheckinDialog &) { ++geoeffnet; return false; });
+        c.show();
+        c.suchfeld()->clear();
+        scanne(c.suchfeld(), QStringLiteral("Zwirnmacer"));
+        const bool gezeigt = c.treffer()->rowCount() == 1 && c.treffer()->currentRow() < 0 && !c.stand()->isHidden() && c.leerhinweis()->isHidden();
+        QKeyEvent nochmal(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QCoreApplication::sendEvent(c.suchfeld(), &nochmal);
+        const bool markiert = c.suchfeld()->selectedText() == QStringLiteral("Zwirnmacer");
+        pruefe(gezeigt && geoeffnet == 0 && markiert,
+               QStringLiteral("Check-in: ähnlicher Name wird gezeigt, die Eingabetaste öffnet ihn nicht (%1/%2/%3)").arg(gezeigt).arg(geoeffnet).arg(markiert));
+        // Der nächste Scan ersetzt den markierten Text und öffnet genau sein Paar.
+        scanne(c.suchfeld(), QString::fromStdString(checkincodeStarter(v, v.starter[0].id)));
+        const int nachScan = geoeffnet;
+        // Bewusst gewählt: Pfeil runter, Eingabe in der Liste.
+        c.suchfeld()->setText(QStringLiteral("Zwirnmacer"));
+        QKeyEvent runter(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+        QCoreApplication::sendEvent(c.suchfeld(), &runter);
+        const bool gewaehlt = c.treffer()->currentRow() == 0;
+        emit c.treffer()->cellActivated(0, 0);
+        pruefe(nachScan == 1 && gewaehlt && geoeffnet == 2, QStringLiteral("Check-in: nach dem ähnlichen Namen gehen Scan und bewusste Wahl (%1/%2/%3)").arg(nachScan).arg(gewaehlt).arg(geoeffnet));
+        c.suchfeld()->setText(QStringLiteral("Zwirnmacher"));
+        pruefe(c.treffer()->currentRow() == 0 && c.stand()->isHidden(), QStringLiteral("Check-in: genauer Name ohne Hinweis „ähnlich“"));
+        s.partner.nachname = vorher;
+        c.suchfeld()->clear();
+        c.hide();
+    }
+    // CH-3: Fehlende im Kopf und je Turnier in der Bereichsauswahl. CH-5: Vorschlag und gespeicherter Stand im Paar-Dialog.
+    {
+        const Veranstaltung vorher = v;
+        Turnier &t = v.turniere.front();
+        for (Meldung &m : t.meldungen) {
+            m.anwesenheit = Anwesenheit::Anwesend;
+            m.eingechecktUm.clear();
+        }
+        t.meldungen[0].anwesenheit = t.meldungen[1].anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        t.meldungen[2].anwesenheit = Anwesenheit::Offen;
+        c.setzeBereich({"", 0});
+        c.aktualisiere();
+        const QString kopf = c.zahl()->text(), wahl = c.bereichWahl()->currentText();
+        t.meldungen[1].anwesenheit = Anwesenheit::Anwesend;
+        c.aktualisiere();
+        pruefe(kopf.contains(QStringLiteral("1 offen")) && kopf.contains(QStringLiteral("2 fehlen")) && wahl.endsWith(QStringLiteral("1 offen, 2 fehlen"))
+                   && c.zahl()->text().contains(QStringLiteral("1 fehlt")),
+               QStringLiteral("Check-in: Kopf und Bereichsauswahl nennen die Fehlenden: %1 | %2").arg(kopf, wahl));
+
+        PaarCheckinDialog offen(v, {"", 0}, t.meldungen[2].starterId), da(v, {"", 0}, t.meldungen[1].starterId);
+        const QString vorschlag = zelle(offen.tabelle(), 0, 3), gespeichert = zelle(da.tabelle(), 0, 3);
+        auto *box = qobject_cast<QComboBox *>(offen.tabelle()->cellWidget(0, 2));
+        const bool beideAnwesend = box && box->currentText() == QStringLiteral("anwesend");
+        offen.setzeZustand(0, Anwesenheit::Offen);
+        const QString zurueck = zelle(offen.tabelle(), 0, 3);
+        box->setCurrentIndex(box->findData(static_cast<int>(Anwesenheit::FehltUnentschuldigt)));
+        emit box->activated(box->currentIndex());
+        const QString vonHand = zelle(offen.tabelle(), 0, 3);
+        pruefe(beideAnwesend && vorschlag == QStringLiteral("bisher offen") && gespeichert == QStringLiteral("anwesend") && zurueck == QStringLiteral("offen")
+                   && vonHand == QStringLiteral("bisher offen"),
+               QStringLiteral("Check-in: Vorschlag „anwesend“ ist vom gespeicherten Stand zu unterscheiden: %1 | %2 | %3 | %4").arg(vorschlag, gespeichert, zurueck, vonHand));
+
+        // CH-4: Soll aus einem Turnier außerhalb des Arbeitsbereichs wird aufgeschlüsselt.
+        Turnier zweites = t;
+        zweites.id = 9002;
+        zweites.titel = "Zweiter Tag";
+        zweites.datum = "2026-12-20";
+        t.startgeld = zweites.startgeld = 1200;
+        const int starter = t.meldungen[2].starterId;
+        v.turniere.push_back(zweites);
+        PaarCheckinDialog einTurnier(v, {"", 0}, starter), alle(v, {}, starter);
+        const QLabel *anteile = einTurnier.startgeldBereich()->anteile();
+        pruefe(!anteile->isHidden() && anteile->text().contains(QStringLiteral("Zweiter Tag, So. 20.12.: Soll 12,00")) && anteile->text().count(QStringLiteral("Soll 12,00")) == 2
+                   && alle.startgeldBereich()->anteile()->isHidden(),
+               QStringLiteral("Check-in: Startgeld nennt je Turnier den Anteil, wenn es über den Arbeitsbereich hinausgeht: %1").arg(anteile->text()));
+        v = vorher;
+        c.aktualisiere();
+    }
+    // Prüfrunde 2026-12-31, CH-6 bis CH-8, UX-9 und VA-4.
+    {
+        Veranstaltung w = v;
+        w.checkin.entschuldigteEinchecken = false;
+        w.checkin.nachmeldung = Nachmeldemodus::NichtErlauben;
+        Turnier &t = w.turniere.front();
+        t.uhrzeit = "10:30";
+        t.wertungsrichterIds.resize(3);
+        Turnier zweites = t;
+        zweites.id = 9003;
+        zweites.datum = "2026-12-20";
+        zweites.uhrzeit = "14:00";
+        const int starter = t.meldungen[0].starterId;
+        w.turniere.push_back(zweites); // ab hier gilt `t` nicht mehr
+        for (Turnier &x : w.turniere)
+            for (Meldung &m : x.meldungen)
+                m.anwesenheit = Anwesenheit::Offen;
+        meldungVon(w.turniere.front(), starter)->anwesenheit = Anwesenheit::FehltEntschuldigt;
+
+        PaarCheckinDialog alle(w, {}, starter), einer(w, {"", 0}, starter);
+        QString zeilen;
+        for (int z = 0; z < alle.tabelle()->rowCount(); ++z)
+            zeilen += zelle(alle.tabelle(), z, 0) + QLatin1Char('|');
+        pruefe(zeilen.contains(QStringLiteral(", Sa. 19.12., 10:30")) && zeilen.contains(QStringLiteral(", So. 20.12., 14:00")),
+               QStringLiteral("Check-in: Paar-Dialog nennt je Turnier Tag und Uhrzeit: %1").arg(zeilen));
+
+        einer.alleAnwesend();
+        pruefe(einer.zeilen().front().anwesenheit == Anwesenheit::FehltEntschuldigt && einer.meldung()->text().contains(QStringLiteral("„offen“ wählen und speichern")),
+               QStringLiteral("Check-in: „In allen … anwesend“ sagt, warum ein entschuldigtes Paar bleibt: %1").arg(einer.meldung()->text()));
+
+        const bool ausgeblendet = einer.nachmeldeGrund()->isHidden();
+        const QString grund = einer.nachmeldeGrund()->text();
+        w.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        Turnier drittes = zweites;
+        drittes.id = 9004;
+        drittes.meldungen.clear();
+        drittes.runden.clear();
+        drittes.ablauf = {};
+        w.turniere.push_back(drittes);
+        PaarCheckinDialog frei(w, {}, starter);
+        pruefe(!ausgeblendet && grund.contains(QStringLiteral("nicht erlaubt")) && frei.nachmeldeGrund()->isHidden()
+                   && frei.sonderstartWahl()->itemText(0) == QStringLiteral("ohne Besonderheit"),
+               QStringLiteral("Check-in: gesperrtes Nachmelden nennt den Grund sichtbar: %1").arg(grund));
+
+        PaarCheckinDialog ohneBuch(w, {"", 0}, w.starter[2].id);
+        const auto *buch = ohneBuch.startbuchBereich()->findChild<QTableWidget *>();
+        pruefe(ohneBuch.startbuchHinweis()->text().contains(QStringLiteral("mit der gemeldeten vergleichen")) && buch
+                   && buch->horizontalHeaderItem(0)->text() == QStringLiteral("Disziplin") && buch->horizontalHeaderItem(2)->text() == QStringLiteral("Klasse laut Buch")
+                   && zelle(buch, 0, 2) == QStringLiteral("–"),
+               QStringLiteral("Check-in: Startbuch sagt, was mit dem vorgelegten Buch zu tun ist: %1").arg(ohneBuch.startbuchHinweis()->text()));
+
+        CheckinFenster fw(w, {}, {});
+        const auto text = [&fw] {
+            QStringList l;
+            for (const QLabel *x : fw.einstellungenDialog()->findChildren<QLabel *>())
+                l << x->text();
+            return l.join(QLatin1Char('|'));
+        };
+        const QString amHauptrechner = text();
+        fw.setzeCheckinweg([](const Checkinbuchung &, QString *) { return true; });
+        pruefe(amHauptrechner.contains(QStringLiteral("gelten sofort")) && !text().contains(QStringLiteral("gelten sofort"))
+                   && text().contains(QStringLiteral("geändert wird am Hauptrechner")),
+               QStringLiteral("Check-in-Platz: Einstellungen sagen, dass nur der Hauptrechner sie ändert: %1").arg(text()));
+
+        fw.setzeWrModus(true);
+        fw.setzeBereich({"2026-12-19", -1});
+        const int amTag = fw.treffer()->rowCount();
+        // Die drei letzten des Tages werten im gewählten Turnier: Ohne Umsortieren stünden sie unten.
+        std::vector<int> gericht;
+        for (int z = amTag - 3; z >= 0 && z < amTag; ++z)
+            gericht.push_back(fw.treffer()->item(z, 0)->data(Qt::UserRole).toInt());
+        for (Turnier &x : w.turniere)
+            if (&x != &w.turniere.front() && x.datum == w.turniere.front().datum) // alle anderen bleiben am Tag im Einsatz
+                for (const Wertungsrichter &r : w.wertungsrichter)
+                    if (std::find(x.wertungsrichterIds.begin(), x.wertungsrichterIds.end(), r.id) == x.wertungsrichterIds.end())
+                        x.wertungsrichterIds.push_back(r.id);
+        w.turniere.front().wertungsrichterIds = gericht;
+        fw.setzeBereich({"", 0});
+        fw.aktualisiere();
+        std::vector<int> oben;
+        for (int z = 0; z < 3 && z < fw.treffer()->rowCount(); ++z)
+            oben.push_back(fw.treffer()->item(z, 0)->data(Qt::UserRole).toInt());
+        pruefe(gericht.size() == 3 && fw.zahl()->text().contains(QStringLiteral("0 von 3<")) && fw.zahl()->text().contains(QStringLiteral("in diesem Turnier"))
+                   && fw.treffer()->rowCount() > 3 && oben == gericht,
+               QStringLiteral("Check-in: Wertungsrichter des gewählten Turniers zuerst, nur sie zählen (%1 von %2 am Tag): %3")
+                   .arg(oben == gericht).arg(fw.treffer()->rowCount()).arg(fw.zahl()->text()));
+
+        const Vorschau ohneOrdner({}, QStringLiteral("Quittung.pdf"), QString()), mitOrdner({}, QStringLiteral("Quittung.pdf"), QDir::tempPath());
+        const QString start = QFileInfo(ohneOrdner.pdfStart()).path();
+        pruefe(QDir::isAbsolutePath(ohneOrdner.pdfStart()) && (start == ordner::gemerkterOrdner() || start == QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+                   && mitOrdner.pdfStart() == QDir(QDir::tempPath()).filePath(QStringLiteral("Quittung.pdf")),
+               QStringLiteral("Vorschau: „Als PDF speichern“ beginnt nie im Arbeitsverzeichnis: %1").arg(ohneOrdner.pdfStart()));
+    }
     // Ein anderer Rechner bearbeitet das Turnier: Die Anwesenheit wird eingeordnet statt abgelehnt.
     {
         Meldung *m = nullptr;
@@ -413,6 +591,40 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
                QStringLiteral("Check-in: Anwesenheit im Turnier eines anderen Rechners geht über das Protokoll (%1)").arg(grund));
         c.setzeSperrpruefung({});
         c.setzeEinordnung({});
+    }
+    // Prüfrunde 2026-12-31, CH-1: „Alle anwesend“ und „Speichern“ lassen das abgeschlossene Turnier in Ruhe.
+    {
+        const int id = v.starter[0].id;
+        const auto t = [&v]() -> Turnier & { return v.turniere.front(); }; // Speichern tauscht die Turniere aus
+        const Ablaufzustand zustand = t().ablauf.zustand;
+        t().ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        Meldung *m = meldungVon(t(), id);
+        const Anwesenheit vorher = m ? m->anwesenheit : Anwesenheit::Offen;
+        const Anwesenheit probe = Anwesenheit::FehltUnentschuldigt;
+        if (m)
+            m->anwesenheit = probe;
+        bool gesperrt = false, beschriftet = false;
+        c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+            for (const QTableWidget *l : d.findChildren<QTableWidget *>())
+                for (int z = 0; z < l->rowCount(); ++z)
+                    for (int s = 0; s < l->columnCount(); ++s)
+                        beschriftet = beschriftet || zelle(l, z, s).contains(QStringLiteral("abgeschlossen"));
+            for (const QComboBox *b : d.findChildren<QComboBox *>())
+                gesperrt = gesperrt || (!b->isEnabled() && b->toolTip().contains(QStringLiteral("abgeschlossen")));
+            for (auto *b : d.findChildren<QPushButton *>())
+                if (b->isDefault() || b->text().contains(QStringLiteral("lle anwesend"))) {
+                    b->click();
+                    break;
+                }
+            return d.result() == QDialog::Accepted;
+        });
+        c.oeffnePaar(id);
+        m = meldungVon(t(), id);
+        pruefe(m && m->anwesenheit == probe && gesperrt && beschriftet,
+               QStringLiteral("Check-in: abgeschlossenes Turnier ist gesperrt und bleibt unverändert (%1/%2)").arg(gesperrt).arg(beschriftet));
+        if (m)
+            m->anwesenheit = vorher;
+        t().ablauf.zustand = zustand;
     }
     c.setzeDialogErsatz({});
     vorschauAbfangen() = vorschauVorher;

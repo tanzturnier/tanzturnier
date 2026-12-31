@@ -37,6 +37,12 @@ namespace tz {
 
 namespace {
 
+// Ereigniskanal der Anzeigen. Jede Verbindung kostet einen Deskriptor, gehen sie aus, stürzt das Programm ab.
+// Weniger als bei HTTP: Eine Anzeige hält hier nur eine. Hinter einer Adresse können viele Tablets stehen.
+constexpr int kEreigniskanaele = 256;
+constexpr int kEreigniskanaeleJeAdresse = 128;
+constexpr quint64 kEreignisBytes = 1024; // Anzeigen hören nur zu
+
 // Monitor, Tablet und Verwaltung fragen mit ?sprache=en (docs/mehrsprachigkeit.md).
 bool aufEnglisch(const HttpAnfrage &a)
 {
@@ -58,6 +64,8 @@ Webserver::Webserver(QObject *eltern)
     m_http.setParent(this);
     m_ws.setParent(this);
     m_ws.setProxy(QNetworkProxy::NoProxy); // wie HttpServer::oeffne
+    m_ws.setMaxPendingConnections(64);
+    m_ws.setHandshakeTimeout(3000);
 
     // Die Rückrufe halten nur `this`; die Veranstaltung wird bei jeder
     // Anfrage aus dem Mitglied gelesen, nicht als Zeiger gemerkt.
@@ -205,6 +213,14 @@ void Webserver::sendeAnAlle(const QString &nachricht)
 void Webserver::neueVerbindung()
 {
     while (QWebSocket *c = m_ws.nextPendingConnection()) {
+        const auto vonDort = std::count_if(m_clients.cbegin(), m_clients.cend(), [c](const QWebSocket *x) { return x->peerAddress() == c->peerAddress(); });
+        if (m_clients.size() >= kEreigniskanaele || vonDort >= kEreigniskanaeleJeAdresse) {
+            c->abort();
+            c->deleteLater();
+            continue;
+        }
+        c->setMaxAllowedIncomingFrameSize(kEreignisBytes);
+        c->setMaxAllowedIncomingMessageSize(kEreignisBytes);
         m_clients.append(c);
         connect(c, &QWebSocket::disconnected, this, [this, c] {
             m_clients.removeAll(c);
@@ -249,6 +265,8 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
     const std::size_t n = runde->startnummern.size();
     const bool ajs = erfassungsart(*runde) == Erfassungsart::AjsWerte;
     const AjsAuswertung punkte = ajs ? werteAjsRunde(t, *runde) : AjsAuswertung();
+    // AJS 24: Im Finale zählen Plätze nach dem Skatingsystem, Punkte gibt es dort nicht.
+    const bool ajsPlaetze = ajs && punkte.art == AjsErgebnisart::Plaetze;
     const Endergebnis erg = ajs ? Endergebnis() : werteEndrundeImTurnier(t, *runde).ergebnis;
     if ((ajs ? punkte.paare.size() : erg.plaetze.size()) != n)
         return o;
@@ -283,6 +301,15 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
             z["platz"] = (platz.von + platz.bis) / 2.0;
         if (ajs && e.status == Ergebnisstatus::Disqualifiziert) {
             // Ohne Punkte: Nullen ab einem Tanz verrieten, wann es geschah.
+        } else if (ajsPlaetze && punkte.paare[i].letzter) {
+            // Vor der Endrunde zurückgezogen: letzter Platz, keine Tanzplätze.
+        } else if (ajsPlaetze) {
+            QJsonArray je;
+            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
+                je.append(d.tanzplatz);
+            z["tanzplaetze"] = je;
+            z["summe"] = punkte.paare[i].skating.summe;
+            z["regel"] = punkte.paare[i].skating.regel;
         } else if (ajs) {
             QJsonArray je;
             for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
@@ -301,7 +328,7 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
     }
     if (starter.isEmpty())
         return o;
-    o["art"] = ajs ? QStringLiteral("absolut") : QStringLiteral("skating");
+    o["art"] = ajs && !ajsPlaetze ? QStringLiteral("absolut") : QStringLiteral("skating");
     if (!teile.empty())
         o["gemeinsam"] = true; // Tanzplätze und Summen gelten im gemeinsamen Feld
     o["starter"] = starter;
@@ -471,15 +498,17 @@ void Webserver::routenDigi()
     m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
         if (gesperrt(a))
             return jsonFehler(Status::Forbidden, "nur_app");
-        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kAdressen = 500;
+        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kJeZeileMs = 150, kAdressen = 500;
         if (a.body().size() > kBytes)
             return HttpAntwort(Status::PayloadTooLarge);
         m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
         const QString adresse = lesbareAdresse(a.remoteAddress());
         if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
             return jsonFehler(Status::TooManyRequests, "zu_oft");
-        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(kAbstandMs));
         const QJsonObject k = koerper(a);
+        // Wer viel schickt, wartet länger: höchstens 400 Zeilen je Minute wie ein Digi mit der App. Sonst verdrängte ein
+        // Gerät, das niemand angemeldet hat, die Protokolle der anderen.
+        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(std::max<qint64>(kAbstandMs, kJeZeileMs * std::min<qint64>(100, k["zeilen"].toArray().size()))));
         vermerkeGeraeteprotokoll(QStringLiteral("Browser %1 (%2)").arg(k["geraet"].toString().simplified().left(8), adresse), k["zeilen"].toArray());
         return HttpAntwort(QJsonObject{{"ok", true}});
     });

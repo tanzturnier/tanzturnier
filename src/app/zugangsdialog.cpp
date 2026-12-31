@@ -1,10 +1,14 @@
 #include "zugangsdialog.h"
 
 #include "esvzugang.h"
+#include "systemfarben.h"
 #include "wdsfdialog.h"
 
 #include <QDialogButtonBox>
+#include <QLabel>
+#include <QScrollArea>
 #include <QTabWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace tz {
@@ -18,7 +22,12 @@ ZugangsDialog::ZugangsDialog(Reiter reiter, QWidget *eltern) : QDialog(eltern)
     m_wdsf = new WdsfZugangSeite(m_reiter);
     m_reiter->addTab(m_esv, tr("DTV (ESV)"));
     m_reiter->addTab(m_wdsf, tr("WDSF"));
-    layout->addWidget(m_reiter);
+    auto *inhalt = new QWidget; // rollt auf kleinen Bildschirmen, die Knöpfe bleiben stehen
+    auto *il = new QVBoxLayout(inhalt);
+    il->setContentsMargins(0, 0, 0, 0);
+    il->addWidget(m_reiter);
+    m_rolle = rollbar(inhalt, true);
+    layout->addWidget(m_rolle, 1);
 
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(knoepfe, &QDialogButtonBox::accepted, this, &ZugangsDialog::accept);
@@ -29,16 +38,23 @@ ZugangsDialog::ZugangsDialog(Reiter reiter, QWidget *eltern) : QDialog(eltern)
     m_reiter->currentWidget()->setFocus();
 }
 
+// Auf kleinen Bildschirmen steht der Grund sonst außerhalb des Sichtfelds.
+void ZugangsDialog::zeigeGrund(QWidget *seite, QWidget *meldung)
+{
+    m_reiter->setCurrentWidget(seite);
+    QTimer::singleShot(0, m_rolle, [this, meldung] { m_rolle->ensureWidgetVisible(meldung); });
+}
+
 void ZugangsDialog::accept()
 {
     // Lässt sich ein Reiter nicht speichern, bleibt der Dialog dort stehen.
     // Die ESV zuerst: Eine unbrauchbare Adresse hält auf, bevor etwas gespeichert ist.
     if (!m_esv->speichere()) {
-        m_reiter->setCurrentWidget(m_esv);
+        zeigeGrund(m_esv, m_esv->meldung());
         return;
     }
     if (!m_wdsf->speichere()) {
-        m_reiter->setCurrentWidget(m_wdsf);
+        zeigeGrund(m_wdsf, m_wdsf->meldung());
         return;
     }
     QDialog::accept();

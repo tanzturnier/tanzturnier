@@ -29,6 +29,7 @@ struct Veranstaltungseintrag {
     QDateTime geaendert;
     bool lesbar = true;
     QString fehler; // bei !lesbar
+    bool neueresFormat = false; // bei !lesbar: nicht beschädigt, nur neuer als dieses Programm
     QString kennung; // Veranstaltungskennung (Mehrplatz), leer bei alten Dateien
 };
 
@@ -47,6 +48,13 @@ void merkeOrdner(const QString &pfad);
 // `dauertAn` wird einmal gerufen, wenn der Zugriff nach `geduldMs` noch aussteht. `zugriff` ersetzt ihn im Test.
 void warteAufZugriff(const QString &ordner, const std::function<void()> &dauertAn = {}, int geduldMs = 1000,
                      const std::function<void()> &zugriff = {});
+
+// Warum sich der Ordner nicht nutzen oder anlegen lässt, als Satz; leer = nichts zu sehen. Unter Windows sieht Qt nicht
+// jede Sperre, das Anlegen kann trotzdem scheitern.
+QString hindernis(const QString &ordner);
+
+// Vorgabe für einen Speichern-Dialog, immer mit Ordner: `ordner`, sonst der gemerkte, sonst „Dokumente“.
+QString speichervorgabe(const QString &name, const QString &ordner = {});
 
 // Alle Veranstaltungen im Ordner und seinen Unterordnern (eine Ebene), nach Datum absteigend (neueste zuerst),
 // ohne Datum am Ende. Unlesbare Dateien erscheinen mit lesbar = false.

@@ -308,6 +308,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
 
 // Vermerk für Ausdrucke und Turnierbericht: Fassung, Verfahren, Toleranz,
 // Gruppen, Ausfälle, Abzüge, Regelwerksfassung.
-std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std::vector<Wertungsrichter> &richter);
+// `begruendungen` false: ohne die Freitexte zu Disqualifikation und Abzug. So stehen sie in allem, was aushängt oder an
+// Wertungsrichter geht; die Gründe gehören in den Turnierbericht (additiv 2026-12-31).
+std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std::vector<Wertungsrichter> &richter, bool begruendungen = true);
 
 } // namespace tz

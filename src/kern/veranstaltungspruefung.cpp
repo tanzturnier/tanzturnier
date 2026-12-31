@@ -10,6 +10,7 @@
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuch.h"
+#include "kern/startgeld.h"
 #include "kern/testmodus.h"
 #include "kern/zeitplan.h"
 
@@ -359,7 +360,7 @@ private:
         if (wdsf && beide(t.rollen.protokollIds, t.rollen.chairmanId))
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Turnierleitung,
                  satz("Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5)."));
-        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId))
+        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId) && !nurTurnierleiterAlsBeisitzer(t)) // sonst unten
             dazu(t.id, Bereich::Gericht, Schwere::Hinweis, Stelle::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
         for (const Starthinweis &x : starthinweise(m_v, t, k)) {
             // Der Wertungsrichter-Check-in ist erst am Turniertag; ohne Tänze oder mit zu wenigen
@@ -368,7 +369,7 @@ private:
                 || (x.wrZahl && zuWenige) || inOrdnung.count(x.text))
                 continue;
             const auto [bereich, stelle] = wo(x.thema);
-            if (x.thema == Startthema::Turnierleitung)
+            if (x.thema == Startthema::Turnierleitung && t.rollen.beisitzerIds.empty())
                 m_fehlt[Fehlt::Beisitzer].push_back(m_e.befunde.size());
             const bool fehler = x.schwere == Pruefhinweis::Schwere::Fehler || verboten.count(x.text);
             dazu(t.id, bereich, fehler ? Schwere::Fehler : Schwere::Hinweis, stelle, x.text);
@@ -661,6 +662,25 @@ private:
 
     void startgeld()
     {
+        std::map<std::string, std::map<int, Cent>> jeTag; // Tag → Starter → Summe der Turniere mit Tagesgrenze (TSO C 14.1)
+        std::map<std::string, const Turnier *> erstes;
+        for (const Turnier *t : m_offen) {
+            if (std::string x = startgeldHinweis(*t); !x.empty())
+                dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, std::move(x));
+            if (const auto g = startgeldgrenze(*t); g && g->jeTag > 0)
+                for (const Meldung &m : t->meldungen)
+                    if (const std::string tag = tagVon(t->datum); (jeTag[tag][m.starterId] += sollDerMeldung(t->startgeld, 0, m)) > g->jeTag && !erstes[tag])
+                        erstes[tag] = t;
+        }
+        for (const auto &[tag, t] : erstes) {
+            if (!t)
+                continue;
+            const Startgeldgrenze g = *startgeldgrenze(*t);
+            const auto &summen = jeTag[tag];
+            dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld,
+                 satz("Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.", anzeigetag(tag), betragText(g.jeTag), g.fundstelle,
+                      static_cast<int>(std::count_if(summen.begin(), summen.end(), [&g](const auto &x) { return x.second > g.jeTag; }))));
+        }
         // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
         for (const Verband verband : kVerbaende) {
             std::vector<const Turnier *> ohne;

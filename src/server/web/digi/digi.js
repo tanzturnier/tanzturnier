@@ -12,6 +12,7 @@ const TEXTE = {
     uebertragung: "↻ sendet",
     gesichert: "✓ gesichert",
     getrennt: "keine Verbindung",
+    ohneVerbindung: "Keine Verbindung zum Turnierrechner. Weiter werten: Alles wird auf diesem Gerät gespeichert und von selbst nachgesendet.",
     nichtAngemeldet: "nicht angemeldet",
     ungesendet: "offline – {0} ungesendet",
     pinTitel: "Anmeldung",
@@ -77,6 +78,7 @@ const TEXTE = {
     pruefsummeAnders: "Der Turnierrechner meldet {0}. Bitte die Turnierleitung holen.",
     ajsUnbekannt: "Dieses AJS-Verfahren wird auf dem Gerät nicht unterstützt.",
     plaetzeVoll: "Alle Plätze vergeben",
+    geteilterLetzter: "Platz {0} für {1} Paare",
     plaetzeOffen: "{0} von {1} Plätzen",
     platzDoppelt: "Platz {0} doppelt",
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
@@ -111,6 +113,8 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Jeder Platz muss je Tanz genau einmal vergeben sein:",
     gesendet: "Wertung abgesendet",
     ausstehend: "Wird abgesendet, sobald die Verbindung steht …",
+    nochNichtUebertragen: "Noch nicht übertragen",
+    nochNichtUebertragenHinweis: "Keine Verbindung zum Turnierrechner. Bitte das Gerät eingeschaltet lassen und diese Seite nicht schließen: Die Wertung ist hier gespeichert und wird von selbst gesendet.",
     nichtGespeichert: "Der Turnierrechner kann die Wertung gerade nicht speichern. Bitte die Turnierleitung holen. Dieses Gerät sendet von selbst weiter.",
     nurApp: "Bitte die Digi-App benutzen",
     nurAppText: "Dieser Turnierrechner nimmt Wertungen nur noch aus der Digi-App an. Die PIN bleibt dieselbe.",
@@ -171,6 +175,7 @@ const TEXTE = {
     uebertragung: "↻ sending",
     gesichert: "✓ saved",
     getrennt: "no connection",
+    ohneVerbindung: "No connection to the competition computer. Keep judging: everything is stored on this device and sent automatically later.",
     nichtAngemeldet: "not signed in",
     ungesendet: "offline – {0} unsent",
     pinTitel: "Sign in",
@@ -236,6 +241,7 @@ const TEXTE = {
     pruefsummeAnders: "The competition computer reports {0}. Please call the chairperson.",
     ajsUnbekannt: "This AJS version is not supported on this device.",
     plaetzeVoll: "All places given",
+    geteilterLetzter: "Place {0} for {1} couples",
     plaetzeOffen: "{0} of {1} places",
     platzDoppelt: "Place {0} given twice",
     soloTanz: "solo first, then as a group: one mark",
@@ -270,6 +276,8 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Every place must be given exactly once in each dance:",
     gesendet: "Marks submitted",
     ausstehend: "Will be submitted as soon as the connection is back …",
+    nochNichtUebertragen: "Not yet transmitted",
+    nochNichtUebertragenHinweis: "No connection to the competition computer. Please keep the device switched on and this page open: your marks are stored here and will be sent automatically.",
     nichtGespeichert: "The competition computer cannot save your marks at the moment. Please call the organisers. This device keeps trying.",
     nurApp: "Please use the Digi app",
     nurAppText: "This competition computer now only accepts marks from the Digi app. Your PIN stays the same.",
@@ -613,7 +621,33 @@ function setzeOnline(an) {
   if (an) Z.letzterKontakt = Date.now();
   zeigeVerbindung();
 }
+// Länger ohne Kontakt: Ein einzelner Aussetzer beim Abfragen lässt die Maske in Ruhe.
+function ohneKontakt() {
+  const seit = Date.now() - Z.letzterKontakt;
+  return !Z.nurApp && (Z.netzFehler ? seit >= 5000 : Z.letzterKontakt > 0 && seit >= 9000);
+}
+// Wie in der App über Start, Eingabe und Abschluss; ein abgesendeter Bogen sagt es selbst.
+function zeigeOhneVerbindung() {
+  const kasten = $("ohneVerbindung"), r = Z.auftrag && aktiveRunde();
+  const b = r && r.passt && Z.wr ? bogenVon(r) : null;
+  const zeigen = !!Z.sitzung && ohneKontakt() && (!Z.auftrag || !!b && !b.abgesendet && !b.ausstehend);
+  if (zeigen) kasten.textContent = t("ohneVerbindung");
+  if (kasten.hidden === !zeigen) return;
+  kasten.hidden = !zeigen;
+  verschobenUm = performance.now(); // die Maske rückt: der Tipp, der schon unterwegs war, träfe das falsche Feld
+  passeSaeuleEin();
+}
+let verschobenUm = -1e9;
+function zeigeAusstehend() {
+  const titel = $("ausstehendTitel"), hinweis = $("ausstehendHinweis");
+  if (!titel || !hinweis) return;
+  const aus = Z.serverFehler || ohneKontakt();
+  titel.textContent = t(aus ? "nochNichtUebertragen" : "ausstehend");
+  hinweis.textContent = Z.serverFehler ? t("nichtGespeichert") : aus ? t("nochNichtUebertragenHinweis") : "";
+}
 function zeigeVerbindung() {
+  zeigeOhneVerbindung();
+  zeigeAusstehend();
   const v = $("verbindung");
   const an = Z.online && !Z.nurApp && Date.now() - Z.letzterKontakt < 9000;
   // Vor der Anmeldung neutral: rot nur, wenn eine Anfrage wirklich gescheitert ist.
@@ -712,9 +746,11 @@ async function anmelden(daten, ersetzen) {
     const inhalt = [el("p", "", t("uebernehmenText", (w.kennung || "") + " – " + (w.name || "")))];
     if (a.json.andererVerbunden) inhalt.push(el("p", "hinweis", t("uebernehmenAnderes")));
     Z.meldung = null;
+    // Wertet dort gerade jemand, ist eher die PIN vertippt: Dann ist „Abbrechen“ die Haupttaste.
+    const belegt = !!a.json.andererVerbunden;
     zeigeDialog(t("uebernehmenTitel"), inhalt, [
-      [t("uebernehmen"), "knopf haupt breit", () => anmelden(daten, true)],
-      [t("abbrechen"), "knopf breit", () => { Z.anmeldung = false; zeichne(); }],
+      [t("uebernehmen"), belegt ? "knopf gefahr breit" : "knopf haupt breit", () => anmelden(daten, true)],
+      [t("abbrechen"), belegt ? "knopf haupt breit" : "knopf breit", () => { Z.anmeldung = false; zeichne(); }],
     ]);
     zeichne();
     return;
@@ -1015,6 +1051,10 @@ function platzStand(runde, alle, i, b) {
   const letzte = runde.mehrereLetzte && k > 1 && k < n && doppelt.length === 1 && fehlt.length === k - 1 && fehlt.every((p) => p > n - k) ? k : 0;
   return { n, vergeben: werte.filter((p) => p > 0).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
            ok: !!letzte || (!doppelt.length && !fehlt.length) };
+}
+// Stand der Plätze für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“.
+function platzAussage(st) {
+  return st.letzte ? t("geteilterLetzter", st.n, st.letzte) : st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n);
 }
 function tanzOk(runde, b, i) {
   if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0 && !ajsUnklar(runde, b).length;
@@ -1595,8 +1635,8 @@ function passeSaeuleEin() {
   });
 }
 // Quer auf dem Tablet und im Solotanz hat jedes Feld seine eigene Säule, sonst gibt es Kacheln und eine Säule für die gewählte.
-// Zehntel brauchen je Feld zwei Tastenreihen und damit mehr Breite.
-function ajsNebeneinander(felder, breite) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * (breite || 76) + 300 <= window.innerWidth; }
+// Die Säulen haben zwei Spalten (Solotanz: Zahl und Bruchteil), jede Taste mindestens 60 px breit; Zehntel gibt es so nur im Solotanz.
+function ajsNebeneinander(felder, breite) { return window.innerWidth >= 900 && window.innerHeight >= 560 && felder * (breite || 130) + 300 <= window.innerWidth; }
 // AJS 24: die schon gewerteten Auftritte oder Heats, zum Ändern antippen.
 function ajsVerlauf(runde, b, h) {
   const alle = heats(runde, 0), aus = ajsAusgefallen(runde), solo = runde.ajs.solo;
@@ -1661,7 +1701,7 @@ function ansichtAjs(runde, b, h) {
   const felder = heat.filter((nr) => !aus.has(nr)).flatMap((nr) => Array.from({ length: anzahl }, (_, k) => ({ nr, k })));
   const verlauf = skating ? ajsVerlauf(runde, b, h) : null;
   const warnungen = auffaellig.map((x) => el("p", "meldung warn", t("ausreisser", x.nr, ajsZahl(runde, x.wert))));
-  if (ajsNebeneinander(felder.length, skating ? 104 : 76)) {
+  if (ajsNebeneinander(felder.length, skating ? 104 : 130)) {
     box.classList.add("nebeneinander");
     const seite = el("aside", "ajs-seite");
     seite.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen, zaehler, ok);
@@ -1674,7 +1714,7 @@ function ansichtAjs(runde, b, h) {
   }
 
   box.append(komponenten, angaben, uhr, ...(verlauf ? [verlauf] : []), ...warnungen);
-  if (solo && (anzahl <= 2 && !skating || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
+  if (solo && (skating ? window.innerHeight > 560 && window.innerWidth >= anzahl * 150 : anzahl <= 2 || window.innerWidth >= anzahl * 150)) { // einer nach dem anderen: beide Werte nebeneinander, ohne Auswahl
     box.classList.add("einzeln");
     const saeulen = el("div", "saeulen saeulenplatz solo");
     for (const feld of felder) saeulen.appendChild(ajsSaeule(runde, b, feld, () => zeichne()));
@@ -1985,8 +2025,9 @@ function ansichtPlaetze(runde, b) {
     if (summen) links.appendChild(el("small", "punktzahl", summen[s]));
     if (runde.merkpunkte) links.appendChild(merkfeld(runde, b, i, nr));
     const knoepfe = el("div", "platzknoepfe");
-    // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen (per CSSOM, CSP-verträglich).
-    knoepfe.style.gridTemplateColumns = "repeat(" + (n <= 8 ? n : Math.ceil(n / 2)) + ", minmax(0, 1fr))";
+    // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen; auf dem Handy höchstens 4 nebeneinander (per CSSOM, CSP-verträglich).
+    knoepfe.style.setProperty("--spalten", n <= 8 ? n : Math.ceil(n / 2));
+    knoepfe.style.setProperty("--schmal", Math.ceil(n / Math.ceil(n / 4)));
     for (let p = 1; p <= n; ++p) {
       const an = eigener === p, frei = an || (!eigener && !vergeben.has(p));
       const k = knopf(frei ? p : "", "platz" + (an ? " an" : ""), () => {
@@ -2006,8 +2047,8 @@ function ansichtPlaetze(runde, b) {
   if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
   const leiste = el("div", "zaehlleiste");
   leiste.setAttribute("role", "status");
-  const stand = el("div", st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
-  stand.appendChild(el("strong", "", st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n)));
+  const stand = el("div", st.letzte ? "warn" : st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
+  stand.appendChild(el("strong", "", platzAussage(st)));
   if (!st.ok && st.doppelt.length) stand.appendChild(el("span", "", st.doppelt.map((p) => t("platzDoppelt", p)).join(", ")));
   leiste.appendChild(stand);
   fussNavigation(runde, leiste, 1);
@@ -2097,8 +2138,8 @@ function tanzliste(runde, b, waehle) {
       const st = ajsStand(runde, b); klasse = st.fertig ? "gut" : "fehler"; stand = st.fertig ? "" : t("ajsFehlend", st.fehlend);
     } else if (runde.art === "plaetze") {
       const st = platzStand(runde, b.werte[i], i, b);
-      klasse = st.ok ? "gut" : st.vergeben ? "fehler" : "";
-      stand = st.ok ? "" : st.vergeben ? t("plaetzeOffen", st.vergeben, st.n) : t("offen");
+      klasse = st.letzte && !fest ? "warn" : st.ok ? "gut" : st.vergeben ? "fehler" : "";
+      stand = st.ok ? (st.letzte && !fest ? platzAussage(st) : "") : st.vergeben ? platzAussage(st) : t("offen");
     } else {
       const st = kreuzStand(runde, b.werte[i]);
       klasse = st.ok ? "gut" : st.n ? "warn" : "";
@@ -2304,7 +2345,13 @@ function ansichtAbgesendet(runde, b) {
   const box = el("div", "erledigt");
   fuss(null);
   box.appendChild(el("div", "zeichen", b.abgesendet ? "✓" : "…"));
-  box.appendChild(el("h1", "", b.abgesendet ? t("gesendet") : t(Z.serverFehler ? "nichtGespeichert" : "ausstehend")));
+  const titel = el("h1", "", b.abgesendet ? t("gesendet") : t("ausstehend"));
+  box.appendChild(titel);
+  if (!b.abgesendet) { // den Text setzt zeigeAusstehend, auch wenn die Verbindung wechselt
+    const hinweis = el("p", "meldung warn");
+    titel.id = "ausstehendTitel"; hinweis.id = "ausstehendHinweis";
+    box.appendChild(hinweis);
+  }
   const summe = wdsfSumme(runde, b);
   if (summe >= 0) {
     const p = el("p", "pruefsumme gross", summe);
@@ -2328,7 +2375,7 @@ function ansichtAbgesendet(runde, b) {
     const stapel = el("div", "stapel");
     stapel.appendChild(knopf(t("naechste"), "knopf haupt breit", () => waehleRunde(naechste.freigabe, true)));
     box.appendChild(stapel);
-  } else {
+  } else if (b.abgesendet) {
     box.appendChild(el("p", "hinweis", t("wartenHinweis")));
   }
   return box;
@@ -2447,6 +2494,11 @@ async function beobachteAkku() {
   } catch (e) { /* nicht verfügbar */ }
 }
 
+// Angemeldet bleibt die Zurück-Taste in der Wertung: Vor der Seite liegt ein zweiter Eintrag, der danach wieder angelegt wird.
+function bleibHier() {
+  if (Z.sitzung && !(history.state && history.state.wertung)) history.pushState({ wertung: true }, "");
+}
+
 function start() {
   vermerke("Seite geöffnet, " + navigator.userAgent);
   window.addEventListener("error", (e) => vermerke("Fehler: " + e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
@@ -2457,11 +2509,15 @@ function start() {
   document.addEventListener("dblclick", (e) => e.preventDefault());
   window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   document.addEventListener("contextmenu", (e) => e.preventDefault());
-  window.addEventListener("beforeunload", (e) => { if (Z.wr && ungesendet()) { e.preventDefault(); e.returnValue = ""; } });
+  // Ohne Verbindung käme die Seite nach dem Verlassen erst wieder, wenn der Turnierrechner antwortet.
+  window.addEventListener("beforeunload", (e) => { if (Z.wr && (ungesendet() || (Z.sitzung && ohneKontakt()))) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("popstate", bleibHier);
+  document.addEventListener("click", bleibHier, true); // Browser beachten den Eintrag erst nach einem Tipp
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { halteWach(); abgleich(); } });
   document.addEventListener("pointerdown", halteWach, { once: true });
   window.addEventListener("online", abgleich);
   // Gedreht: Die absolute Wertung ist quer anders aufgeteilt.
+  $("wurzel").addEventListener("click", (e) => { if (performance.now() - verschobenUm < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
   window.addEventListener("resize", () => { if (!Z.zeichnet && aktiveRunde() && aktiveRunde().art === "ajs") zeichne(); });
   beobachteAkku();
 

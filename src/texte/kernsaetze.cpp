@@ -181,6 +181,14 @@ void trenneNachbarn(const Vorlage &v, QHash<int, QString> &werte, int tiefe)
     }
 }
 
+// Angehängter Satz („. Ab dieser Runde …“, „ Ohne Ersatz …“): Die Grenze ist eindeutig, auch wenn davor
+// eine freie Begründung und mehrere Teilsätze stehen.
+bool angehaengterSatz(const Vorlage &v)
+{
+    return v.nummern.front() == kDavor && v.laenge > kSchwach
+           && (v.fest[1].startsWith(QLatin1String(". ")) || (v.fest[1].size() > 1 && v.fest[1][0] == u' ' && v.fest[1][1].isUpper()));
+}
+
 // `genau`: nur Vorlagen, die sicher passen. Der zweite Durchgang (nach dem
 // Zerlegen in Teile) nimmt auch die weiten.
 QString nachVorlage(const QString &text, int tiefe, bool genau)
@@ -190,7 +198,7 @@ QString nachVorlage(const QString &text, int tiefe, bool genau)
         if (!passt(v, text, werte))
             continue;
         const bool wertVorn = !v.nummern.isEmpty() && v.fest.front().isEmpty();
-        if (genau && wertVorn && (v.laenge <= kSchwach || mehrteilig(werte[v.nummern.front()])))
+        if (genau && wertVorn && !angehaengterSatz(v) && (v.laenge <= kSchwach || mehrteilig(werte[v.nummern.front()])))
             continue;
         // „Nr. %1 tragen %2“ trifft auch „Nr. 1 tragen … · Nr. 2 tragen …“: erst die Aufzählung zerlegen.
         if (genau && !v.nummern.isEmpty() && ((v.fest.back().isEmpty() && werte[v.nummern.back()].contains(QLatin1String(" · ")))
@@ -290,7 +298,9 @@ QString uebersetzeKernsatz(const QString &deutsch)
 {
     static QMutex sperre; // Druck und Server dürfen aus eigenen Fäden rufen
     const QMutexLocker halter(&sperre);
-    return uebersetze(deutsch, 0);
+    // Geteilte Plätze (platzText) ohne deutsche Ordnungspunkte: „3.–4.“ → „3–4“.
+    static const QRegularExpression platzbereich(QStringLiteral("\\b(\\d+)\\.–(\\d+)\\.(?!\\d)"));
+    return uebersetze(deutsch, 0).replace(platzbereich, QStringLiteral("\\1–\\2"));
 }
 
 QList<Kernzerlegung> zerlegeKernsatz(const QString &deutsch)

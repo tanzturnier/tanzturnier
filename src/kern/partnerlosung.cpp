@@ -60,6 +60,56 @@ Plan finalplan(const std::vector<int> &viele, const std::vector<int> &wenige, in
     return Plan(static_cast<std::size_t>(taenze), l);
 }
 
+// Wer schon zusammen getanzt hat: (größere Seite, kleinere Seite).
+using Paarungen = std::set<std::pair<int, int>>;
+
+int wiederholungen(const Plan &plan, const Paarungen &frueher)
+{
+    int n = 0;
+    for (const auto &tanz : plan)
+        for (const Partnerzuteilung &p : tanz)
+            n += static_cast<int>(frueher.count({p.startnummer, p.partner}));
+    return n;
+}
+
+void mische(std::vector<int> &l, Zufall &z)
+{
+    for (std::size_t i = l.size(); i > 1; --i)
+        std::swap(l[i - 1], l[z.unter(i)]);
+}
+
+// Tauscht in der gelosten Reihenfolge der kleineren Seite, bis sich möglichst kein Partner einer früheren Runde
+// wiederholt; hilft das nicht, wird neu gemischt. Alles aus demselben Zufall: gleicher Startwert, gleiche Losung.
+void meideFruehere(std::vector<int> &viele, std::vector<int> &wenige, int taenze, const Paarungen &frueher, Zufall &z)
+{
+    std::vector<int> x = viele, y = wenige;
+    const auto kosten = [&] { return wiederholungen(rundenplan(x, y, taenze, 1), frueher); };
+    int bestes = kosten();
+    for (int versuch = 0; versuch < 30 && bestes > 0; ++versuch) {
+        int k = kosten();
+        for (bool besser = true; besser && k > 0;) {
+            besser = false;
+            for (std::size_t i = 0; i < y.size() && k > 0; ++i)
+                for (std::size_t j = i + 1; j < y.size() && k > 0; ++j) {
+                    std::swap(y[i], y[j]);
+                    if (const int neu = kosten(); neu < k) {
+                        k = neu;
+                        besser = true;
+                    } else {
+                        std::swap(y[i], y[j]);
+                    }
+                }
+        }
+        if (k < bestes) {
+            bestes = k;
+            viele = x;
+            wenige = y;
+        }
+        mische(x, z);
+        mische(y, z);
+    }
+}
+
 Plan umgedreht(Plan plan)
 {
     for (auto &tanz : plan)
@@ -157,6 +207,24 @@ std::string partnerlosungHindernis(const Veranstaltung &v, int ti, int ri, const
     return {};
 }
 
+bool partnerrundeGewertet(const Veranstaltung &v, int ti, int ri, const Regelwerk &regeln)
+{
+    if (ti < 0 || ti >= static_cast<int>(v.turniere.size()))
+        return false;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return false;
+    if (erfassteWertungen(t.runden[static_cast<std::size_t>(ri)]) > 0)
+        return true;
+    const int pi = partnerturnier(v, ti, regeln);
+    if (pi < 0)
+        return false;
+    const Turnier &p = v.turniere[static_cast<std::size_t>(pi)];
+    bool nurPartner = false; // dort bleibt die Runde, wie sie ist
+    const int gi = gegenrunde(t, p, ri, &nurPartner);
+    return gi >= 0 && !nurPartner && erfassteWertungen(p.runden[static_cast<std::size_t>(gi)]) > 0;
+}
+
 std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uint64_t startwert, const std::string &zeitpunkt, const Regelwerk &regeln)
 {
     if (std::string h = partnerlosungHindernis(v, ti, ri, regeln); !h.empty())
@@ -172,13 +240,22 @@ std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uin
         std::swap(x, y);
     const int taenze = static_cast<int>(effektiveTaenze(t, a).size());
     Zufall z(startwert);
-    const auto mische = [&z](std::vector<int> &l) {
-        std::sort(l.begin(), l.end());
-        for (std::size_t i = l.size(); i > 1; --i)
-            std::swap(l[i - 1], l[z.unter(i)]);
-    };
-    mische(x);
-    mische(y);
+    std::sort(x.begin(), x.end());
+    std::sort(y.begin(), y.end());
+    mische(x, z);
+    mische(y, z);
+    if (!istPlatzierungsrunde(a)) { // im Finale tanzt ohnehin jeder mit jedem
+        Paarungen frueher;
+        const auto sammle = [&frueher](const Turnier &u, int bis, bool groesser) {
+            for (int i = 0; i < bis; ++i)
+                for (const auto &tanz : u.runden[static_cast<std::size_t>(i)].partner)
+                    for (const Partnerzuteilung &q : tanz)
+                        frueher.insert(groesser ? std::pair{q.startnummer, q.partner} : std::pair{q.partner, q.startnummer});
+        };
+        sammle(t, ri, aIstGroesser);
+        sammle(p, gi, !aIstGroesser); // die andere Seite kann eine Runde mehr haben
+        meideFruehere(x, y, taenze, frueher, z);
+    }
     Plan plan = istPlatzierungsrunde(a) ? finalplan(x, y, taenze) : rundenplan(x, y, taenze, jeGruppe);
     const Plan wenige = umgedreht(plan);
     for (auto &tanz : plan) // auf der größeren Seite tanzt jeder einmal je Tanz, das zählt immer

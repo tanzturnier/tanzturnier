@@ -124,6 +124,7 @@ struct Videowahl {
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
     QDateTime jetzt;       // Zeitplan und Pause: Uhrzeit dazu, ungültig = jetzt
     bool namen = false;    // Einteilung: Paare mit Namen statt Startnummern und nächster Gruppe
+    bool tanzspalten = true; // Wertung, Zwischenstand: Die Vorlage zeigt Zahlen je Tanz (videovorlage.h, zeigtTanzspalten)
 };
 
 inline constexpr int kNeutralerPlatz = 99; // Platz ohne Medaillenfarbe (Zwischenstand)
@@ -161,7 +162,7 @@ struct Videoszene {
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
     QString oberzeile;        // Bauchbinde: schmale Zeile über dem Balken (Turnier und Runde)
     QString untertitel;       // zweite Zeile
-    QStringList untertitelKurz; // Bauchbinde: Fassungen ohne ganze Teile, ausführlichste zuerst
+    QStringList untertitelKurz; // Fassungen ohne ganze Teile, ausführlichste zuerst (Bauchbinde, Kopf im Grafiksatz)
     bool untertitelOhneLogo = false; // `untertitel` nur ohne Logo; mit Logo gilt die erste kürzere Fassung
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
@@ -199,6 +200,9 @@ inline constexpr int kVideoZeilenJeSeite = 8;
 // Bis zu so vielen Paaren erscheinen Qualifizierte, Battles und auf Wunsch die Einteilung
 // (Videowahl::namen) mit Namen (seitenweise), darüber als Nummernraster.
 inline constexpr int kVideoNamenHoechstens = 24;
+// Startnummern je Seite, damit die Ziffern lesbar bleiben; neben der nächsten Gruppe („Danach“) so viele je Feld.
+inline constexpr int kVideoNummernJeSeite = 96;
+inline constexpr int kVideoNummernGeteilt = 48;
 
 // Texte in der Sendesprache des gewählten Turniers (videoEnglisch), die Hinweise für den
 // Bediener (`hinweis`, `herkunftHinweis`) immer in der Sprache der Oberfläche.
@@ -208,13 +212,13 @@ bool videoEnglisch(const Turnier &t);
 // Anzeigename des Starters mit der Startnummer im Turnier ("" wenn unbekannt).
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
 // Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
-QString videoRundenName(const Turnier &t, int runde);
+QString videoRundenName(const Veranstaltung &v, const Turnier &t, int runde);
 // Wie viele Gruppen, Battles oder Durchgänge (Jack & Jill, Finale) sich bei der Einteilung wählen lassen, mindestens 1.
 int videoGruppen(const Turnier &t, const Runde &r);
 // Finale mit zugelosten Partnern: Jeder tanzt mit jedem, statt Gruppen gibt es Durchgänge.
 bool videoDurchgaenge(const Runde &r);
 // Zweite Zeile der Tafel oben links: „Endrunde · Tanz 2 von 5“, bei nur einem Tanz die Runde.
-QString videoRundeTanz(const Turnier &t, int runde, int tanz);
+QString videoRundeTanz(const Veranstaltung &v, const Turnier &t, int runde, int tanz);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte

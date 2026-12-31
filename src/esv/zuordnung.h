@@ -63,4 +63,7 @@ int meldungstyp(const Meldung &m);
 // das auch 1/2 (Schrittbegrenzung, F I 10.2) liefert.
 int verwarnungDisqualifikation(bool disqualifiziert);
 
+// Eingetragene Sterne (Meldung::gesetztFuerRunde): 0, 1 (Einstieg in Runde 2) oder 2 (Runde 3).
+int sterneVon(const Meldung &m);
+
 } // namespace tz::esv

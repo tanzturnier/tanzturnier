@@ -512,7 +512,7 @@ void UpdateAnbindung::installiere()
     if (m_fortschritt)
         m_fortschritt->close();
     if (m_fuerVorgabe) {
-        // Als Arbeitsplatz ist nichts zu speichern. Noch nicht übertragene Eingaben sichert beenden() in die Prüfliste.
+        // Als Arbeitsplatz ist nichts zu speichern. Noch nicht übertragene Eingaben sichert beenden() auf diesem Rechner.
         NetzAnbindung *netz = m_fenster->netz();
         if (m_fenster->nurAnsicht() || netz->betrieb()->modus() == Netzbetrieb::Modus::Arbeitsplatz)
             netz->beenden(true);

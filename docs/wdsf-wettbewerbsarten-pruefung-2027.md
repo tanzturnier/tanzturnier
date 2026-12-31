@@ -13,7 +13,7 @@ Auftrag: Sind alle Wettbewerbsarten der WDSF in den Rundenabläufen abgebildet, 
 | W1 | behoben: ShowDance ist eine eigene Art nach Teil H; Disziplinen, die das Regelwerk nicht führt, beginnen nicht mehr |
 | W2 | behoben: Team Match mit Notensumme |
 | W3 | behoben: Turnierformen und Altersgruppen der PD, im Import getrennt von den Amateuren |
-| W4 | behoben: alle Altersgruppen nach E.2.1. Solo und Synchro unverändert, die Frage nach Senior V ist offen |
+| W4 | behoben: alle Altersgruppen nach E.2.1. Solo und Synchro Duo seit 2026-12-31 ebenso, auch Senior V (I.6.1 und Synchro Rules 6.1 verweisen auf E.2) |
 | W5 | behoben: Open-WM, Open-KM, Rising Stars |
 | W6 | behoben: Synchro und Choreographic werden zugeordnet; nicht gegen die echte API erprobt |
 | W7 | behoben: Halbfinale in zwei Heats, Heatgröße nach B.3.5 |

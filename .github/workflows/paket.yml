@@ -303,6 +303,11 @@ jobs:
           Start-Sleep 5
           $c = @(Get-CimInstance Win32_Process -Filter "Name='tanzturnier.exe'" | Where-Object CommandLine -match '--checkin')
           if ($c.Count -ne 1) { throw 'Check-in-Starter startet das Programm nicht' }
+          # Installer bei laufendem Programm: bricht ab und lässt alles stehen.
+          $vorher = (Get-ChildItem "$env:ProgramFiles\Tanzturnier" -Recurse -File).Count
+          $p = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if (-not $p.ExitCode) { throw 'Installer läuft trotz laufendem Programm durch' }
+          if ((Get-ChildItem "$env:ProgramFiles\Tanzturnier" -Recurse -File).Count -ne $vorher) { throw 'Installer hat trotz Abbruch Dateien gelöscht' }
           Stop-Process -Id $c[0].ProcessId -Force
           $p = Start-Process $exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos",'--protokoll',"$PWD\fotos.log" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Zeitüberschreitung' }

@@ -17,6 +17,8 @@
 
 class QWidget;
 
+class QScrollArea;
+
 class QAbstractButton;
 
 namespace tz {
@@ -80,7 +82,10 @@ void alsSheet(QWidget *dialog);
 
 // Rollbereich um lange Dialogseiten, damit die Knöpfe auch auf kleinen
 // Bildschirmen (1366 x 768 bei 125 %) erreichbar bleiben. Senkrecht nur bei Bedarf.
-QWidget *rollbar(QWidget *inhalt);
+// `ganzOeffnen`: Der Dialog darum öffnet so hoch wie der ganze Inhalt und wächst mit ihm, soweit der
+// Bildschirm reicht (fenstergroesse.cpp); gerollt wird erst, wenn er nicht reicht.
+inline constexpr char kGanzOeffnen[] = "ganzOeffnen";
+QScrollArea *rollbar(QWidget *inhalt, bool ganzOeffnen = false);
 
 // Verweise auf das Menü „Datei“: heißt auf dem Mac „Ablage“.
 QString mitMenuenamen(QString text);

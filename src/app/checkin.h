@@ -111,6 +111,7 @@ public:
     using Einordnung = std::function<QString(const Checkinbuchung &)>;
     void setzeEinordnung(Einordnung f) { m_einordnen = std::move(f); }
     // Gesperrter Starter (kern/paarsperre.h): Hinweis ohne Grund.
+    QLabel *nachmeldeGrund() const { return m_nachGrund; }
     QLabel *sperrhinweis() const { return m_sperrhinweis; }
     QLabel *meldung() const { return m_meldung; }
     // Turniere, deren erste Runde ohne das Paar schon angelegt ist; leer = keine.
@@ -146,6 +147,7 @@ public:
 
 private:
     void fuelle();
+    void zeigeStand(int zeile); // Spalte „Check-in“
     void nachmeldenFreigeben();
     void zeigeSonderart();
     void fuelleStartbuch();
@@ -181,6 +183,7 @@ private:
     QTableWidget *m_tabelle;
     QComboBox *m_nachTurnier;
     QPushButton *m_nachKnopf = nullptr;
+    QLabel *m_nachGrund = nullptr; // warum „Nachmelden“ gesperrt ist
     QComboBox *m_sonderart = nullptr;
     QSpinBox *m_kopien;
     QLabel *m_meldung;
@@ -303,6 +306,8 @@ private:
     void fuelleBereiche();
     void sucheWertungsrichter(const QString &text);
     void zeigeZahl();
+    void beschrifteBereiche();
+    void meldeAehnliche();
     void melde(const QString &text); // leer = verbergen
     void oeffneZeile(int zeile);
     Veranstaltung &m_v;
@@ -312,11 +317,13 @@ private:
     std::function<QString(int)> m_bearbeitetVon;
     PaarCheckinDialog::Einordnung m_einordnen;
     QLabel *m_leer = nullptr; // Suche ohne Treffer
+    bool m_aehnlich = false;  // die Liste zeigt nur ähnliche Namen: die Eingabetaste im Suchfeld öffnet nichts
     std::function<bool(WrCheckinDialog &)> m_wrErsatz;
     Checkinuhr m_uhr;
     QComboBox *m_bereichWahl, *m_nachmeldung;
     QCheckBox *m_entschuldigte;
     QDialog *m_einstellungen;
+    QLabel *m_einstellungenHinweis;
     QPushButton *m_einstellungenKnopf;
     QTabBar *m_modus;
     QLineEdit *m_suche;
@@ -328,6 +335,7 @@ private:
     QLabel *m_verbindung;
     QPointer<WrCheckinDialog> m_wrDialog;
     QLabel *m_bestaetigung, *m_rundenhinweis;
+    bool m_ungesichert = false; // letzte Bestätigung: Der Hauptrechner kann gerade nicht speichern
     QHash<QString, QString> m_gestellt; // Kennung -> wer, solange unbeantwortet
     void bestaetige(const QString &wer, const QString &rundenhinweis = {});
     Checkinweg wegFuer(const QString &wer);

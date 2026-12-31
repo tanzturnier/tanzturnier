@@ -1,6 +1,7 @@
 // Fenster passen auf den Bildschirm, Dialoge wachsen mit ihrem Inhalt (fenstergroesse.h): später eingeblendete, umbrechende Texte
 // dürfen Felder nicht übereinanderschieben.
 #include "fenstergroesse.h"
+#include "systemfarben.h"
 #include "umbruchzeile.h"
 
 #include <QDialog>
@@ -8,7 +9,10 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSplitter>
 #include <QVBoxLayout>
 #include <QtTest>
@@ -69,6 +73,70 @@ private slots:
         QCOMPARE(d.height(), hoch);
     }
 
+    // Anlass: Prüfrunde 2026-12-31, FL-6. Wächst der Dialog erst nach dem Anzeigen, liegt er unter X11 bei jedem Öffnen
+    // woanders: Mit dem Anzeigen steht die Höhe fest.
+    void oeffnetGleichInDerRichtigenHoehe()
+    {
+        struct Zaehler : QObject {
+            QList<QSize> groessen;
+            bool gezeigt = false;
+            bool eventFilter(QObject *, QEvent *e) override
+            {
+                gezeigt = gezeigt || e->type() == QEvent::Show;
+                if (gezeigt && e->type() == QEvent::Resize)
+                    groessen << static_cast<QResizeEvent *>(e)->size();
+                return false;
+            }
+        };
+        Probe d;
+        d.meldung->setText(QStringLiteral("Eine Meldung, die in diesem schmalen Fenster über mehrere Zeilen läuft. ").repeated(3));
+        d.meldung->show();
+        d.resize(260, 100);
+        Zaehler z;
+        d.installEventFilter(&z);
+        d.show();
+        const QSize angezeigt = d.size();
+        const bool verschoben = d.testAttribute(Qt::WA_Moved);
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        QTest::qWait(50);
+        QVERIFY(d.heil());
+        QCOMPARE(d.size(), angezeigt);
+        QVERIFY(!verschoben); // sonst wählt das System keinen Platz mehr
+    }
+
+    // FL-2, FL-5: Ein Rollbereich mit `ganzOeffnen` zeigt alles, solange der Bildschirm reicht; danach rollt er, die Knöpfe bleiben.
+    void oeffnetMitGanzemInhalt()
+    {
+        QDialog d;
+        auto *inhalt = new QWidget;
+        auto *l = new QVBoxLayout(inhalt);
+        auto *feld = new QWidget;
+        feld->setMinimumHeight(500);
+        l->addWidget(feld);
+        auto *aussen = new QVBoxLayout(&d);
+        QScrollArea *rolle = tz::rollbar(inhalt, true);
+        aussen->addWidget(rolle, 1);
+        auto *knopf = new QPushButton(QStringLiteral("Fertig"));
+        aussen->addWidget(knopf);
+        d.resize(300, 200);
+        d.show();
+        const QSize angezeigt = d.size();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        QCOMPARE(d.size(), angezeigt);
+        QCOMPARE(rolle->verticalScrollBar()->maximum(), 0);
+        // Von Hand kleiner gezogen: bleibt so, wächst aber um das, was dazukommt.
+        d.resize(300, 300);
+        feld->setMinimumHeight(540);
+        QTRY_COMPARE(d.height(), 340);
+        // Mehr, als der Bildschirm hat
+        feld->setMinimumHeight(5000);
+        const QRect platz = d.screen()->availableGeometry();
+        QTRY_VERIFY(d.height() > 340);
+        QVERIFY(d.frameGeometry().height() <= platz.height());
+        QVERIFY(rolle->verticalScrollBar()->maximum() > 0);
+        QVERIFY(d.rect().contains(knopf->geometry()));
+    }
+
     void bleibtAufDemBildschirm()
     {
         Probe d;
@@ -97,6 +165,26 @@ private slots:
         w.setGeometry(klein);
         tz::begrenzeAufBildschirm(&w);
         QCOMPARE(w.geometry(), klein);
+    }
+
+    // Prüfrunde 2026-12-31, FL-9 und FL-10: Zu langer Text endet mit „…“ und steht ganz in der Sprechblase.
+    void kurztext()
+    {
+        const QString lang = QStringLiteral("Veranstaltungen auf diesem Rechner in /ein/langer/Pfad/bis/zum/letzten/Ordner");
+        tz::Kurztext t({}, Qt::ElideMiddle);
+        t.setzeText(lang);
+        t.resize(t.sizeHint().width() + 10, 20);
+        t.show();
+        QCOMPARE(t.text(), lang);
+        QCOMPARE(t.toolTip(), QString());
+        t.resize(t.sizeHint().width() / 2, 20);
+        QVERIFY(t.text().contains(u'…') && t.text().endsWith("Ordner"));
+        QCOMPARE(t.toolTip(), lang);
+        QVERIFY(t.fontMetrics().horizontalAdvance(t.text()) <= t.width());
+        QVERIFY(t.sizeHint().width() > t.width()); // wird wieder breit, sobald Platz ist
+        t.setzeText(QStringLiteral("kurz"));
+        QCOMPARE(t.text(), QStringLiteral("kurz"));
+        QCOMPARE(t.toolTip(), QString());
     }
 
     // Eine breite, verdeckte Seite darf das Fenster nicht breit machen; Knöpfe brechen um.

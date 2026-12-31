@@ -37,6 +37,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include <QSaveFile>
+#include <QScrollArea>
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
@@ -1290,8 +1291,8 @@ bool EsvDialog::sende()
     if (!ergebnis)
         frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
     else if (d.endergebnis)
-        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden?\n\nEin angenommenes Endergebnis schließt die ESV ab; "
-                   "ein späteres Hochladen weist sie zurück.")
+        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden?\n\nBis vier Stunden nach Turnierende lässt es sich "
+                   "korrigieren und noch einmal hochladen, solange es in der ESV nicht bestätigt ist.")
                     .arg(*d.turnierId).arg(ziel);
     else
         frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);

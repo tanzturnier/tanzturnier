@@ -1,6 +1,7 @@
 #include "sicherung.h"
 #include "kern/qsatz.h"
 
+#include "kern/startgeld.h"
 #include "speicher.h"
 
 #include <QDir>
@@ -15,6 +16,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <functional>
 
 namespace tz {
 
@@ -63,7 +65,7 @@ bool pruefeInhalt(const QByteArray &daten, Veranstaltung *v, QString *fehler)
         return false;
     }
     Veranstaltung tmp;
-    if (!ausJson(doc.object(), v ? *v : tmp, fehler))
+    if (!ausDatei(doc.object(), v ? *v : tmp, fehler))
         return false;
     return true;
 }
@@ -162,6 +164,30 @@ int abgeschlosseneZahl(const Veranstaltung &v)
         v.turniere, [](const Turnier &t) { return t.ablauf.zustand == Ablaufzustand::Abgeschlossen; }));
 }
 
+int meldungenZahl(const Veranstaltung &v)
+{
+    int n = 0;
+    for (const Turnier &t : v.turniere)
+        n += static_cast<int>(t.meldungen.size());
+    return n;
+}
+
+int anwesendeZahl(const Veranstaltung &v)
+{
+    int n = 0;
+    for (const Turnier &t : v.turniere)
+        n += static_cast<int>(std::ranges::count_if(t.meldungen, [](const Meldung &m) { return m.anwesenheit == Anwesenheit::Anwesend; }));
+    return n;
+}
+
+Cent startgeldSumme(const Veranstaltung &v)
+{
+    Cent c = 0;
+    for (const Zahlung &z : v.zahlungen)
+        c += z.betrag;
+    return c;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -220,7 +246,7 @@ QString anlassText(Sicherungsanlass a)
 
 bool anlassImmerBehalten(Sicherungsanlass a)
 {
-    return a == Sicherungsanlass::Rundenende || a == Sicherungsanlass::Turnierabschluss
+    return a == Sicherungsanlass::Turnierabschluss
            || a == Sicherungsanlass::VorWiederherstellen || a == Sicherungsanlass::VorFassungswechsel
            || a == Sicherungsanlass::VorRundenErsetzen || a == Sicherungsanlass::VorHerausnehmen
            || a == Sicherungsanlass::VorUeberschreiben;
@@ -285,7 +311,8 @@ QString sicherungsordner(const QString &veranstaltungsPfad)
 Sicherungsergebnis legeSicherungAn(const Veranstaltung &v, const QString &veranstaltungsPfad, Sicherungsanlass anlass,
                                    const Sicherungseinstellungen &e, const QDateTime &zeit)
 {
-    const QByteArray daten = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented);
+    // Ohne Einrückung: derselbe Inhalt, aber ein Bruchteil der Größe (jede Wertung stünde sonst auf einer eigenen Zeile).
+    const QByteArray daten = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Compact);
     return schreibeSicherung(daten, veranstaltungsPfad, anlass, e, zeit);
 }
 
@@ -347,6 +374,21 @@ QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad)
     return liste;
 }
 
+Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad)
+{
+    QList<std::pair<QDateTime, QString>> l;
+    for (const QFileInfo &fi : QDir(sicherungsordner(veranstaltungsPfad)).entryInfoList({QStringLiteral("*.json")}, QDir::Files)) {
+        Name n;
+        if (zerlegeName(fi.fileName(), &n))
+            l.append({n.zeit, fi.absoluteFilePath()});
+    }
+    std::ranges::sort(l, std::greater());
+    for (const auto &[zeit, pfad] : std::as_const(l))
+        if (const Sicherungseintrag s = pruefeSicherung(pfad); s.lesbar)
+            return s;
+    return {};
+}
+
 QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &jetzt)
 {
     struct E {
@@ -364,11 +406,18 @@ QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &je
 
     QStringList weg;
     QList<E> duennbar; // behaltene, ausdünnbare (neueste zuerst)
-    QSet<QString> stunden, tage;
+    QSet<QString> stunden, tage, rundenstunden;
     for (const E &e : alle) {
         if (anlassImmerBehalten(e.n.anlass))
             continue;
         const qint64 alter = e.n.zeit.secsTo(jetzt);
+        if (e.n.anlass == Sicherungsanlass::Rundenende) { // zählt nicht zur Obergrenze
+            const QString stunde = e.n.zeit.toString(QStringLiteral("yyyyMMddHH"));
+            if (alter > kRundenendenAlleTage * 24 * 3600 && rundenstunden.contains(stunde))
+                weg << e.pfad;
+            rundenstunden.insert(stunde);
+            continue;
+        }
         const QString tag = e.n.zeit.date().toString(Qt::ISODate);
         const QString stunde = e.n.zeit.toString(QStringLiteral("yyyyMMddHH"));
         bool behalten = true;
@@ -406,6 +455,17 @@ QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung 
     zeile(QSATZ("Erfasste Wertungsrichterzettel"), zettelZahl(aktuell), zettelZahl(sicherung));
     zeile(QSATZ("Abgeschlossene Turniere"), abgeschlosseneZahl(aktuell), abgeschlosseneZahl(sicherung));
     zeile(QStringLiteral("Starter"), static_cast<int>(aktuell.starter.size()), static_cast<int>(sicherung.starter.size()));
+    zeile(QSATZ("Meldungen"), meldungenZahl(aktuell), meldungenZahl(sicherung));
+    zeile(QSATZ("Als anwesend erfasste Meldungen"), anwesendeZahl(aktuell), anwesendeZahl(sicherung));
+    zeile(QSATZ("Startgeldbuchungen"), static_cast<int>(aktuell.zahlungen.size()), static_cast<int>(sicherung.zahlungen.size()));
+    if (const Cent jetzt = startgeldSumme(aktuell), dort = startgeldSumme(sicherung); jetzt != dort)
+        z << QSATZ("Startgeld: jetzt %1, in der Sicherung %2")
+                 .arg(QString::fromStdString(betragText(jetzt)), QString::fromStdString(betragText(dort)));
+    if (aktuell.titel != sicherung.titel)
+        z << QSATZ("Titel: jetzt „%1“, in der Sicherung „%2“").arg(QString::fromStdString(aktuell.titel), QString::fromStdString(sicherung.titel));
+    for (const Turnier &t : aktuell.turniere)
+        if (const auto dort = std::ranges::find(sicherung.turniere, t.id, &Turnier::id); dort != sicherung.turniere.end() && dort->titel != t.titel)
+            z << QSATZ("Titel: jetzt „%1“, in der Sicherung „%2“").arg(QString::fromStdString(t.titel), QString::fromStdString(dort->titel));
     for (const Turnier &t : aktuell.turniere)
         if (std::ranges::find(sicherung.turniere, t.id, &Turnier::id) == sicherung.turniere.end())
             z << QSATZ("Nur jetzt vorhanden: %1").arg(QString::fromStdString(t.titel));
@@ -441,6 +501,32 @@ bool stelleSicherungWiederHer(const QString &sicherungsPfad, const QString &vera
         return scheitere(QSATZ("Die Veranstaltungsdatei ließ sich nicht schreiben: %1").arg(f));
     if (wiederhergestellt)
         *wiederhergestellt = std::move(v);
+    return true;
+}
+
+bool ersetzeBeschaedigteDatei(const QString &sicherungsPfad, const QString &veranstaltungsPfad, QString *aufgehoben, QString *fehler)
+{
+    const auto scheitere = [fehler](const QString &m) {
+        if (fehler)
+            *fehler = m;
+        return false;
+    };
+    QFile quelle(sicherungsPfad);
+    if (!quelle.open(QIODevice::ReadOnly))
+        return scheitere(QSATZ("Die Sicherung ist beschädigt oder nicht lesbar: %1").arg(quelle.errorString()));
+    const QByteArray daten = quelle.readAll();
+    QString f;
+    if (!pruefeInhalt(daten, nullptr, &f))
+        return scheitere(QSATZ("Die Sicherung ist beschädigt oder nicht lesbar: %1").arg(f));
+    // Nicht als *.json: Das wäre eine Sicherung.
+    const QString kopie = QStringLiteral("%1/%2-beschaedigt.bin")
+                              .arg(sicherungsordner(veranstaltungsPfad), QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")));
+    if (QFile alt(veranstaltungsPfad); !alt.copy(kopie))
+        return scheitere(QSATZ("Die beschädigte Datei ließ sich nicht aufheben, daher wurde nichts wiederhergestellt: %1").arg(alt.errorString()));
+    if (!schreibeGeprueft(veranstaltungsPfad, daten, &f))
+        return scheitere(QSATZ("Die Veranstaltungsdatei ließ sich nicht schreiben: %1").arg(f));
+    if (aufgehoben)
+        *aufgehoben = kopie;
     return true;
 }
 
@@ -507,7 +593,14 @@ std::vector<Sicherungsanlass> erkenneAnlaesse(const Sicherungsmerkmale &vorher, 
 Sicherungsdienst::Sicherungsdienst(QObject *parent)
     : QObject(parent)
     , m_takt(new QTimer(this))
+    , m_zettelTakt(new QTimer(this))
 {
+    m_zettelTakt->setSingleShot(true);
+    m_zettelTakt->setInterval(1000);
+    connect(m_zettelTakt, &QTimer::timeout, this, [this] {
+        if (m_geaendert && anlassAktiv(m_einst, Sicherungsanlass::Wertungszettel))
+            fuehreAus(Sicherungsanlass::Wertungszettel);
+    });
     connect(m_takt, &QTimer::timeout, this, &Sicherungsdienst::zeitpunktErreicht);
 }
 
@@ -529,6 +622,7 @@ void Sicherungsdienst::setzeEinstellungen(const Sicherungseinstellungen &e)
 void Sicherungsdienst::neuerStand()
 {
     m_geaendert = false;
+    m_zettelTakt->stop();
     const Veranstaltung *v = m_stand ? m_stand() : nullptr;
     m_merkmale = v ? sicherungsmerkmale(*v) : Sicherungsmerkmale{};
 }
@@ -552,6 +646,10 @@ void Sicherungsdienst::aenderung()
             // Die Änderung ist im Speicher schon geschehen, die Datei hat noch den alten Stand.
             if (QFileInfo::exists(pfad))
                 melde(sichereDateistand(pfad, a, m_einst), a);
+        } else if (a == Sicherungsanlass::Wertungszettel) {
+            // Digitale Bögen kommen oft im selben Moment. Eine Sicherung für alle statt je Bogen eine, sonst warten die Geräte.
+            if (!m_zettelTakt->isActive())
+                m_zettelTakt->start();
         } else {
             fuehreAus(a);
         }

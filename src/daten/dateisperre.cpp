@@ -9,6 +9,16 @@
 #include <QSet>
 #include <QSysInfo>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <csignal>
+#endif
+
 namespace tz {
 
 namespace {
@@ -17,6 +27,21 @@ QSet<QString> &eigene() // Sperren dieses Prozesses
 {
     static QSet<QString> s;
     return s;
+}
+
+// Sicher beendet? Im Zweifel nein.
+bool prozessBeendet(qint64 prozess)
+{
+#ifdef Q_OS_WIN
+    const HANDLE p = OpenProcess(SYNCHRONIZE, FALSE, DWORD(prozess));
+    if (!p)
+        return GetLastError() == ERROR_INVALID_PARAMETER; // so meldet Windows eine unbekannte Nummer
+    const bool beendet = WaitForSingleObject(p, 0) == WAIT_OBJECT_0;
+    CloseHandle(p);
+    return beendet;
+#else
+    return prozess > 0 && kill(pid_t(prozess), 0) != 0 && errno == ESRCH;
+#endif
 }
 
 QByteArray summe(const QByteArray &daten)
@@ -77,9 +102,10 @@ Dateisperre::Ergebnis Dateisperre::nimm(const QString &pfad, bool uebernehmen)
         const bool lesbar = sperre->getLockInfo(&prozess, &rechner, &programm);
         const bool hier = rechner.isEmpty() || rechner == QSysInfo::machineHostName();
         // Überbleibsel, die QLockFile nicht erkennt: leere Datei nach einem Stromausfall, oder das
-        // abgestürzte Programm hatte dieselbe Prozessnummer wie dieses. Hält doch noch jemand die
+        // abgestürzte Programm hatte dieselbe Prozessnummer wie dieses. Auch den Eintrag eines beendeten
+        // Programms räumt es nicht ab, wenn der Datenträger voll ist: Es braucht dafür eine Hilfsdatei. Hält doch noch jemand die
         // Datei, scheitert das Entfernen (flock, unter Windows das offene Handle).
-        const bool rest = !lesbar || (hier && prozess == QCoreApplication::applicationPid());
+        const bool rest = !lesbar || (hier && (prozess == QCoreApplication::applicationPid() || prozessBeendet(prozess)));
         if (!hier && lesbar && !uebernehmen) {
             m_rechner = rechner;
             return Ergebnis::AndererRechner;

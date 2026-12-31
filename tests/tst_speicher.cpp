@@ -537,6 +537,37 @@ private slots:
         QCOMPARE(nachJson(v)["format"].toInt(), kFormatSperreDuell);
     }
 
+    // Format 7 nur mit offener Nachmeldung, digital unterschriebenem Bogen oder Rangliste: Ein Stand bis Format 6 übergeht
+    // die Felder und löscht sie beim Speichern, er muss die Datei also ablehnen. Alle anderen Dateien bleiben unverändert.
+    void formatNurMitGeschuetztenFeldern()
+    {
+        const auto pruefe = [](const Veranstaltung &v, int soll) {
+            const QJsonObject o = nachJson(v);
+            Veranstaltung w;
+            QString fehler;
+            QCOMPARE(o["format"].toInt(), soll);
+            QVERIFY2(ausJson(o, w, &fehler), qPrintable(fehler));
+            QCOMPARE(nachJson(w), o);
+        };
+        Veranstaltung v = beispiel();
+        QVERIFY(!v.turniere.empty() && !v.turniere[0].runden.empty() && !v.turniere[0].meldungen.empty());
+        Turnier &t = v.turniere[0];
+        const QJsonObject vorher = nachJson(v);
+        QVERIFY(vorher["format"].toInt() <= 6);
+        t.meldungen[0].nachmeldungOffen = true;
+        pruefe(v, 7);
+        t.meldungen[0].nachmeldungOffen = false;
+        t.runden[0].digitalAbgegeben = {1};
+        pruefe(v, 7);
+        t.runden[0].digitalAbgegeben.clear();
+        t.esvRanglistenId = "Hgr-Std";
+        v.starter[0].gesperrt = true; // allein Format 6
+        pruefe(v, 7);
+        v.starter[0].gesperrt = false;
+        t.esvRanglistenId.clear();
+        QCOMPARE(nachJson(v), vorher);
+    }
+
     void leereVeranstaltung()
     {
         Veranstaltung w;
@@ -626,6 +657,101 @@ private slots:
         l[0] = 1;
         o["turniere"] = l;
         QVERIFY(fehlerBei(o).contains(QStringLiteral("turniere[0]")));
+    }
+    // V-5: Von Hand verfälschte Werte läsen sich als 0 oder leer, und das nächste Speichern schriebe das fest.
+    void verfaelschteWerteWerdenGemeldet_data()
+    {
+        QTest::addColumn<QString>("stelle"); // Schritte durch Punkte getrennt
+        QTest::addColumn<QJsonValue>("wert");
+        QTest::addColumn<QString>("genannt");
+        QTest::newRow("Startnummer als Text") << "turniere.0.meldungen.0.startnummer" << QJsonValue("12") << "turniere[0].meldungen[0].startnummer ist keine ganze Zahl, sondern „12“";
+        QTest::newRow("Startnummer mit Komma") << "turniere.0.meldungen.0.startnummer" << QJsonValue(12.5) << "turniere[0].meldungen[0].startnummer";
+        QTest::newRow("Starter der Meldung") << "turniere.0.meldungen.0.starter" << QJsonValue(true) << "turniere[0].meldungen[0].starter";
+        QTest::newRow("Meldung ist eine Zahl") << "turniere.0.meldungen.0" << QJsonValue(5) << "turniere[0].meldungen[0] ist kein Eintrag, sondern „[5]“";
+        QTest::newRow("Starter ist eine Zahl") << "starter.0" << QJsonValue(5) << "starter[0] ist kein Eintrag";
+        QTest::newRow("ID des Starters") << "starter.0.id" << QJsonValue("eins") << "starter[0].id";
+        QTest::newRow("Wertungsrichter ist null") << "wertungsrichter.0" << QJsonValue() << "wertungsrichter[0] ist kein Eintrag";
+        QTest::newRow("Runde ist Text") << "turniere.0.runden.0" << QJsonValue("x") << "turniere[0].runden[0] ist kein Eintrag";
+        QTest::newRow("Startnummer der Runde") << "turniere.0.runden.0.startnummern.0" << QJsonValue("7") << "turniere[0].runden[0].startnummern[0]";
+        QTest::newRow("Wertung") << "turniere.0.runden.0.wertungen.0.1.0" << QJsonValue("1") << "turniere[0].runden[0].wertungen[0][1][0]";
+    }
+    void verfaelschteWerteWerdenGemeldet()
+    {
+        QFETCH(QString, stelle);
+        QFETCH(QJsonValue, wert);
+        QFETCH(QString, genannt);
+        const auto setze = [&](const auto &selbst, const QJsonValue &v, QStringList weg) -> QJsonValue {
+            if (weg.isEmpty())
+                return wert;
+            const QString schritt = weg.takeFirst();
+            if (v.isArray()) {
+                QJsonArray l = v.toArray();
+                const int i = schritt.toInt();
+                if (i >= l.size())
+                    return QJsonValue(QJsonValue::Undefined);
+                l[i] = selbst(selbst, l[i], weg);
+                return l;
+            }
+            QJsonObject o = v.toObject();
+            o[schritt] = selbst(selbst, o[schritt], weg);
+            return o;
+        };
+        Veranstaltung v = beispiel();
+        if (v.turniere[0].runden[0].wertungen.empty() || v.turniere[0].runden[0].wertungen[0].size() < 2)
+            v.turniere[0].runden[0].wertungen = {{{1}, {0}}};
+        const QJsonObject o = nachJson(v);
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(o, w, &fehler), qPrintable(fehler));
+        const QJsonObject falsch = setze(setze, o, stelle.split(QLatin1Char('.'))).toObject();
+        QVERIFY(falsch != o);
+        QVERIFY(!ausJson(falsch, w, &fehler));
+        QVERIFY2(fehler.contains(genannt) && fehler.endsWith(QStringLiteral("Die Datei ist beschädigt.")), qPrintable(fehler));
+    }
+    // V-5: 24 Meldungen ohne Starterliste öffneten sich ohne ein einziges Paar. Einzelne Lücken und fehlende Felder
+    // hindern das Öffnen nicht, und im Netz geht ein Turnier ohne seine Starter auf den Weg.
+    void fehlendeStarterlisteWirdGemeldet()
+    {
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        const auto liest = [&](const QJsonObject &o) {
+            QFile f(pfad);
+            if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(o).toJson()) < 0)
+                return QStringLiteral("nicht geschrieben");
+            f.close();
+            Veranstaltung v;
+            Veranstaltungskopf k;
+            QString fehler, imKopf;
+            const bool ganz = lade(pfad, v, &fehler), kopf = ladeKopf(pfad, k, &imKopf);
+            if (ganz != kopf || fehler != imKopf)
+                return QStringLiteral("Liste und Öffnen verschieden: %1 / %2").arg(fehler, imKopf);
+            return ganz ? QString() : fehler;
+        };
+        Veranstaltung v = beispiel();
+        QVERIFY(!v.turniere[0].meldungen.empty() && !v.starter.empty());
+        const QJsonObject ganz = nachJson(v);
+        QCOMPARE(liest(ganz), QString());
+        for (const QJsonValue &leer : {QJsonValue(QJsonValue::Undefined), QJsonValue(), QJsonValue(QJsonArray{})}) {
+            QJsonObject o = ganz;
+            o["starter"] = leer;
+            QVERIFY2(liest(o).contains(QStringLiteral("aber keinen der gemeldeten Starter")), qPrintable(liest(o)));
+            Veranstaltung w;
+            QVERIFY(ausJson(o, w));
+        }
+        // Eine Meldung zeigt ins Leere, eine Zahl fehlt oder ist null: bleibt lesbar.
+        QJsonObject o = ganz;
+        QJsonArray turniere = o["turniere"].toArray();
+        QJsonObject t = turniere[0].toObject();
+        QJsonArray meldungen = t["meldungen"].toArray();
+        QJsonObject m = meldungen[0].toObject();
+        m.remove("gesetztFuerRunde");
+        m["startnummer"] = QJsonValue();
+        meldungen[0] = m;
+        meldungen.append(QJsonObject{{"starter", 9999}});
+        t["meldungen"] = meldungen;
+        turniere[0] = t;
+        o["turniere"] = turniere;
+        QCOMPARE(liest(o), QString());
     }
     void unbekannteFormatversionWirdAbgelehnt()
     {

@@ -3,10 +3,12 @@
 ## Vor dem Einsatz zu klären (nicht technisch)
 
 - Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv-2014.md` (Stufe 1), `anforderungen-esv-2015.md` (Stufe 2, Fassung 1.6) und `anforderungen-dtv.md` (Entwurf 2017); alles zusammen in `nachweise/pruefprotokoll-dtv.md`. Offen: Probe der App-Sperre auf echten Geräten (2014, 4.1), Schema der digitalen Wertungszettel (2015, 1.7), Antwort des DTV zu Nachmeldungen von Hand (2015, 5.1).
+- Zulassung durch die TAF: Nach L.1 des TAF-Reglements (Stand 27.08.2026) muss für TAF-Turniere „das lizensierte und von TAF genehmigte Ausrechenprogramm TopTurnier genutzt werden (über Ausnahmen entscheidet TAF)“. Frage an die TAF: Lässt sie dieses Programm zu, und welche Nachweise braucht sie? Bis zur Antwort nur mit einer Ausnahme der TAF einsetzen.
 - Eigener Zugang zum DTV-ESV-Portal. Abruf und Versand sind gebaut, aber nie gegen die echte ESV getestet.
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
+- Grafiksätze der Videoausgabe: DTV und WDSF haben genehmigt, dass das Programm ihre Grafiken mitliefert. Seit 2026-12-31 gibt es dazu abgeleitete Fassungen (`*-grau.png`), dunkle Flächen hinter Zahlen und im Satz `wdsf-pd` eine etwas dunklere Farbe. Ob die Genehmigung das einschließt, ist mit beiden zu klären. Daran hängt auch das leere Feld am Zeilenende ohne Nation oder Landesverband (TV-10): Es ist Teil der Balkengrafik und bräuchte eine Fassung ohne dieses Feld; im WDSF-Kopf ebenso das Feld für das Land. Dasselbe gilt für das dunkle Feld der Einblendung „Paar“ in den WDSF-Sätzen, das ohne Nation leer bleibt. Der Reiter `dtv/ort-ohne-land.png` ist selbst gezeichnet, aber den Farben des DTV-Satzes nachempfunden; bei der Frage mitnennen.
 - Endgültiger Programmname.
 - Live-Ergebnisdaten für Grafik und Medien (`live-ergebnisdaten.md`): Stufe 0 bis 3 umgesetzt, Dateien und Versand aber mit keinem echten Empfänger erprobt. Vor einer Veröffentlichung der XML-Nachrichten ist die Lizenz des ODF zu klären. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür dort ein Schalter.
 
@@ -28,12 +30,20 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
   - Annahmen (Anhang 2 Regel 11 sagt dazu nichts): alle auf Platz 1 gleichstehenden Paare, alle Turniertänze, bei erneutem Gleichstand bleibt der Platz geteilt.
   - WDSF: weder Competition Rules 2027 noch The Skating System kennen eine Stichrunde; der Platz bleibt geteilt (`verfahren.stichrunde = keine`).
   - Gleichstand über den letzten Meisterschaftsplatz in der Endrunde: die TSO sieht dort keine Stichrunde vor (F I 6.5.6.1 nur Vor-/Zwischenrunden) – Frage an den DTV.
+  - Freier Platz eines Disqualifizierten unter den zur Meisterschaft berechtigten Plätzen: Das Programm zählt ihn mit (Annahme F4, seit 2026-12-31 überall gleich), der nächste Ausgeschiedene rückt also nicht auf einen Startplatz nach. Frage an den DTV.
   - ESV: Einzel-Stichrunden sind laut Doku nicht übertragbar (PSR/RSR nur Gruppen/Formation). Nach einer Stichrunde um Platz 1 weichen übertragene Plätze und Endrundentabelle ab; der Export warnt. Klärung mit der Ergebnisstelle offen.
 - Noch nicht umgesetzt (R18, Stand 2026-12-19), mit fehlenden Unterlagen:
   - WDSF: Rundentabellen für alle Paarformen und Ten Dance sind gebaut (2026-12-24, `wdsf-regeln-abgleich.md` N8). Heats nach Fläche und Losart großer Felder seit 2026-12-29. Offen: automatische Freilose nach der Weltrangliste, Bestätigung der Ten-Dance-Ableitung ab 33 Paaren. Redance entfällt seit 2026.
   - WDSF, vier Tänze in frühen Runden über 60 Paaren: entschieden 2026-12-30: Vorgabe sind alle fünf Tänze, vier legt die Chairperson unter „Tanz weglassen …“ fest. Nicht erprobt: ob die Datenbank der WDSF eine Runde mit vier Tänzen annimmt und wie die ESV das `null` an der Stelle des Tanzes liest.
   - Formation: umgesetzt 2026-12-24 für DTV und WDSF; Annahmen F-A1 bis F-A20 und F-W1 bis F-W9 in `wettbewerbsarten/formation.md`. Aufstellung mit Ersatz je Runde seit 2026-12-28 auch bei der WDSF und von Hand (Abschnitt 12 dort). ESV-Ergebnis mit A- und B-Finale und Stichrunden (PSR) seit 2026-12-28 (`schnittstelle-esv.md` 8.12). Offen: Solo-Formation bei der ESV, Startfolge der Stichrunde, Schlüssel der Stichrunde zur Meisterschaft (JMC), schriftliche Vorgaben der WDSF zu Toleranz und Rundengrößen bei Formationen.
-  - Mannschaft: fehlen TSO-Abschnitte in prüfbarer Form samt ESV-Darstellung und Beispieldaten.
+  - Profi-Turniere (TSO Teil O): nicht umgesetzt, im Programm nicht anlegbar (`nichtUmgesetzt` in `regelwerk/dtv-tso-2027.json`).
+  - Gemeinsame Landesmeisterschaft (F I 4.7.6.3, F III 73.3.5.3): Seit 2026-12-31 zählt beim Aufstieg durch Beschluss der Platz im eigenen Landesverband. Annahme AdB7 (`src/kern/beschluss.h`): Gemeinsam ist sie, sobald Paare aus mehreren Landesverbänden gemeldet sind. Eine eigene Wertung und Siegerehrung je Landesverband gibt es nicht.
+  - Mannschaft (TSO Teil H): nicht umgesetzt (`nichtUmgesetzt` in `regelwerk/dtv-tso-2027.json`). Der Regeltext liegt vor und ist in `wettbewerbsarten/mannschaft.md` ausgewertet; es fehlen die Darstellung in der ESV, Beispieldaten und die Klärung des Bedarfs.
+  - Breaking (TSO Teil P): nicht umgesetzt (`nichtUmgesetzt`).
+  - Ligaranglisten Formation und Solo-Formation (G I 21, G II 71): nicht umgesetzt (`nichtUmgesetzt`). Die Ligatabelle rechnet nach I 23.1 (JMC): Summe der Platzziffern, dann Skating. G I 21.2 verlangt zuerst die absolute Mehrheit der Turnierplätze, danach Skating. Vor dem Bau beim DTV zu klären: Womit wird Regel 11 gerechnet (eine Umrechnung wie I 23.1.3 fehlt), wie zählen Plätze aus Großem und Kleinem Finale, und was entscheiden bei Solo-Formationen die unteren Wertungsrichter über mehrere Turniere? Bis dahin wird die Tabelle von Hand oder in der ESV geführt.
+  - Formation, Endrunde nach der Zwischenrunde bei Gleichstand (G I 15.3.1 gegen 15.3.5, G II 65.3.1 gegen 65.3.5): Lässt der Gleichstand nur weniger als die Hälfte oder mehr als sechs zu, entscheidet die Turnierleitung mit Begründung; das Programm schlägt nichts vor (Annahme F-A24). Frage an den DTV: Was geht vor, die Hälfte oder die Höchstzahl sechs?
+  - DM Synchro Duo: D 8.1.2.1 nennt sie, F III 73.2 nicht. Das Programm behandelt sie wie die DM Solo, auch bei den Doppelstartern (C 12.4.1; Annahme SD-3). Frage an den DTV: Fehlt sie in 73.2 nur versehentlich?
+  - Höchstes Startgeld für Kinder, Junioren und Jugend (C 14): nur Hinweis. Annahme: Der Nachmeldezuschlag zählt nicht mit, weil C 14 von der Start- oder Meldegebühr spricht. Grenzen der Landesverbände für Landesmeisterschaften kennt das Programm nicht.
   - Kombinierte Turniere: umgesetzt 2026-12-21 (TSO 2027 F I 6.1/6.2, 7.1.10; AP1.20–AP1.27). Offen: ein ESV-Beispiel für `kombiniertMit`, die Form ist angenommen (AP1.23).
   - Übrige WDSF-Disziplinen (ShowDance, Team Match, Professional Division, Caribbean, Stage, Hip Hop Choreography, Folklore, Street, Disco, Smooth): umgesetzt 2026-12-29, Annahmen V1 bis V9 in `wettbewerbsarten/wdsf-weitere-disziplinen.md`. Offen: Breaking, Hip Hop Freestyle, Flamenco Duo und Triple Dance, Hochladen dieser Arten zur WDSF, Rechenregel der absoluten Wertung außerhalb der Paare, Namen der Disziplinen in der API für 2027.
   - Solo, Synchro, Choreographic und Finale mit Solotänzen (WDSF): umgesetzt 2026-12-26, Annahmen W-S1 bis W-S7 in `wettbewerbsarten/wdsf-solo-synchro.md`. Offen: Liste der Solotänze und Overview für 2027, Auslosungsregel für die Solotänze (W-S7), Kennzeichen „kiss & cry“ je Solotanz, Dauer der Solos im Zeitplan (HB 4.2: 1:05 je Paar), Startfolge des Revised Format in den Apps für Android und iOS.
@@ -93,7 +103,6 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Modellbedarf (Liste in Abschnitt 8.9):
   - getrennte Vor-/Nachnamen der Offiziellen
   - ESV-IDs als Zahlen
-  - Sterne
   - Kreuzsumme je WR
   - Startgruppe/-klasse je Starter
 - Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Der Versand steht in `schnittstelle-esv.md` Abschnitt 9.
@@ -118,9 +127,12 @@ Details in `digitale-wertung.md`.
 - „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
 - WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: ob die Merkpunkte als Helpmarks genügen, zentrale Weiterschaltung der AJS-Gruppen.
 - Echte Geräte ungeprüft.
+- Digi-Apps (WT-7 der Prüfrunde 2026-12-31): Kreuz- und Platzfelder teilen sich dort noch eine Linie, auf der Webseite haben sie seit 2026-12-31 Abstand und auf dem Handy mindestens 70 Punkte Breite. Nötig in `Maske.kt` und `Maske.swift`: Abstand statt gemeinsamer Linie, Plätze auf dem Handy zweireihig, Größentest in `ProbelaufTest.kt`. iOS lässt sich nur auf einem Mac bauen und prüfen.
+- iOS-App: Die Änderungen vom 2026-12-31 (geteilter letzter Platz, Rückfrage beim Übernehmen) sind weder gebaut noch getestet.
 
 ## Antworten des Nutzers vom 2026-12-20
 
+- **TSO 2026, Sternchen und Pause nach dem General Look** (Befund RW-6, entschieden 2026-12-31): In `regelwerk/dtv-tso-2026.json` fehlen beide (F I 4.2.4.1, 4.4.4.1). Die Datei bleibt so. Die TSO 2026 gilt nur bis zum 31.12.2026, neue Turniere laufen nach der TSO 2027, die beides hat; eine neue Revision würde nur noch bei alten Veranstaltungen als Abweichung gemeldet.
 - **Turniere vor 2026:** werden nicht unterstützt. Die ältere TSO ist für das Programm ohne Belang; die TSO 2026 braucht deshalb kein Gültigkeitsdatum und keinen Ersatzhinweis für frühere Jahre.
 - **Redance (WDSF):** entfällt, laut Nutzer gibt es seit 2026 kein Redance mehr. Alte Dateien mit Hoffnungsrunden werden weiter nachgerechnet.
 - **Gleichstand am Meisterschaftsplatz in der Endrunde:** bleibt offen, Platz bleibt geteilt; Frage an den DTV.

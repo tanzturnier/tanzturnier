@@ -632,6 +632,7 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
                 break;
             }
     int gleicherVerein = 0, gleicherLtv = 0;
+    std::string aehnlich;
     std::map<std::string, int> jeVerein;
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = id == p.id || id == statt ? nullptr : findeWertungsrichter(m_v, id)) {
@@ -639,7 +640,11 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
                 ++jeVerein[w->verein.name];
             gleicherVerein += !p.verein.name.empty() && w->verein.name == p.verein.name;
             gleicherLtv += !p.verein.ltv.empty() && w->verein.ltv == p.verein.ltv;
+            if (vereinAehnlich(p.verein, w->verein))
+                aehnlich = w->verein.name;
         }
+    if (!aehnlich.empty() && !breitensport)
+        dazu(Stufe::Klaeren, Grund::Verein, satz("Aus dem Verein %1 wertet schon jemand, vermutlich derselbe Verein in anderer Schreibweise (TSO D 8.3.3)", aehnlich));
     if (gleicherLtv > 0 && vomPraesidiumAusgeschrieben(t, regelnDesTurniers(m_v, t)))
         dazu(Stufe::Nein, Grund::Landesverband, satz("Aus dem Landesverband %1 wertet schon jemand (TSO D 8.3.1)", p.verein.ltv));
     bool startetVerein = false;

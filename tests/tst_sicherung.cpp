@@ -6,9 +6,16 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
+
+static QByteArray lies(const QString &pfad)
+{
+    QFile f(pfad);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(fehlt)");
+}
 
 using namespace tz;
 
@@ -46,10 +53,14 @@ private slots:
     void zweitesZiel();
     void unerreichbaresZweitziel();
     void aufraeumen();
+    void rundenendenAusduennen();
     void obergrenze();
     void wiederherstellen();
+    void unterschiedeOhneNeueRunden();
+    void beschaedigteVeranstaltungsdatei();
     void beschaedigteSicherung();
     void ereignisse();
+    void vieleZettelEineSicherung();
     void dienstZeitUndEreignis();
 };
 
@@ -168,6 +179,57 @@ void TstSicherung::aufraeumen()
     QVERIFY(fremd.exists());
 }
 
+// GV-05: Bei einer Großveranstaltung blieben alle Rundenenden für immer, zusammen Gigabyte.
+void TstSicherung::rundenendenAusduennen()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const QString ordner = sicherungsordner(pfad);
+    QVERIFY(QDir().mkpath(ordner));
+    const auto lege = [&](const QDateTime &z, Sicherungsanlass a) {
+        QFile f(QDir(ordner).filePath(z.toString("yyyyMMdd-HHmmss-zzz") + '_' + anlassKennung(a) + ".json"));
+        return f.open(QIODevice::WriteOnly);
+    };
+    const auto namen = [&](const QString &muster) { return QDir(ordner).entryList({muster}, QDir::Files, QDir::Name); };
+    // Vier Tage, je 100 Rundenenden von 9:00 bis 17:15
+    for (int tag : {18, 19, 20, 21})
+        for (int i = 0; i < 100; ++i)
+            QVERIFY(lege(zeit(9, 0, tag).addSecs(i * 300), Sicherungsanlass::Rundenende));
+    QVERIFY(lege(zeit(9, 1, 18), Sicherungsanlass::VorWiederherstellen));
+    QVERIFY(lege(zeit(9, 2, 18), Sicherungsanlass::Turnierabschluss));
+    const QString neueste = namen("*.json").last();
+
+    raeumeAuf(ordner, 1, zeit(17, 20, 21));
+    QCOMPARE(namen("20261221-*_rundenende.json").size(), 100);
+    QCOMPARE(namen("20261220-*_rundenende.json").size(), 100);
+    // Älter als zwei Tage: je Stunde das letzte. Am 19. ist nur 17:20 und später jünger, da war schon Schluss.
+    for (const char *tag : {"20261218", "20261219"}) {
+        const QStringList l = namen(QLatin1String(tag) + "-*_rundenende.json");
+        QCOMPARE(l.size(), 9);
+        QVERIFY2(l.first().startsWith(QLatin1String(tag) + "-095500"), qPrintable(l.first()));
+        QVERIFY2(l.last().startsWith(QLatin1String(tag) + "-171500"), qPrintable(l.last()));
+    }
+    QCOMPARE(namen("*_vor-wiederherstellen.json").size(), 1);
+    QCOMPARE(namen("*_turnierende.json").size(), 1);
+    QCOMPARE(namen("*.json").last(), neueste);
+    QVERIFY(raeumeAuf(ordner, 1, zeit(17, 20, 21)).isEmpty()); // steht fest
+
+    // Auch Monate später und bei engster Obergrenze bleiben die neueste und die Stände „vor …“.
+    raeumeAuf(ordner, 1, zeit(12, 0, 21).addMonths(6));
+    QCOMPARE(namen("*_rundenende.json").size(), 4 * 9);
+    QCOMPARE(namen("*_vor-wiederherstellen.json").size(), 1);
+    QCOMPARE(namen("*.json").last(), neueste);
+
+    // Dieselben Daten ohne Einrückung: deutlich kleiner als die Veranstaltungsdatei.
+    Veranstaltung v = beispiel(1, 1);
+    v.turniere[0].runden[0].wertungen.assign(5, std::vector<std::vector<int>>(24, std::vector<int>(7, 1)));
+    QVERIFY(speichere(v, pfad));
+    const auto s = legeSicherungAn(v, pfad, Sicherungsanlass::VonHand, {}, zeit(18, 0, 21));
+    QVERIFY2(s.ok, qPrintable(s.fehler));
+    QVERIFY2(QFileInfo(s.pfad).size() * 3 < QFileInfo(pfad).size(), qPrintable(QString::number(QFileInfo(s.pfad).size())));
+    QCOMPARE(QJsonDocument::fromJson(lies(s.pfad)), QJsonDocument::fromJson(lies(pfad)));
+}
+
 void TstSicherung::obergrenze()
 {
     QTemporaryDir tmp;
@@ -217,6 +279,81 @@ void TstSicherung::wiederherstellen()
     QVERIFY(lade(vor, v2));
     QCOMPARE(v2.turniere.size(), std::size_t(2));
     QVERIFY(anlassImmerBehalten(Sicherungsanlass::VorWiederherstellen));
+}
+
+// Die Rückfrage nannte keinen Unterschied, wenn nach der Sicherung nur kassiert, eingecheckt, gemeldet oder umbenannt wurde.
+void TstSicherung::unterschiedeOhneNeueRunden()
+{
+    Veranstaltung alt = beispiel(1, 1);
+    alt.titel = "Probeball";
+    alt.turniere[0].meldungen.resize(2);
+    QVERIFY(standUnterschiede(alt, alt).isEmpty());
+    Veranstaltung neu = alt;
+    Zahlung z;
+    z.kennung = "z1";
+    z.starterId = 1;
+    z.betrag = 1250;
+    neu.zahlungen.push_back(z);
+    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Startgeldbuchungen: jetzt 1, in der Sicherung 0", "Startgeld: jetzt 12,50 €, in der Sicherung 0,00 €"}));
+    neu = alt;
+    neu.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+    QCOMPARE(standUnterschiede(neu, alt), QStringList{"Als anwesend erfasste Meldungen: jetzt 1, in der Sicherung 0"});
+    neu = alt;
+    neu.turniere[0].meldungen.resize(3);
+    QCOMPARE(standUnterschiede(neu, alt), QStringList{"Meldungen: jetzt 3, in der Sicherung 2"});
+    neu = alt;
+    neu.titel = "Winterball";
+    neu.turniere[0].titel = "Umbenannt";
+    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Titel: jetzt „Winterball“, in der Sicherung „Probeball“",
+                                                       QStringLiteral("Titel: jetzt „Umbenannt“, in der Sicherung „%1“").arg(QString::fromStdString(alt.turniere[0].titel))}));
+}
+
+// Abgeschnittene, leere und fremde Datei: Die Meldung nennt Datei und Sicherungsordner, nicht den englischen Text des Lesers.
+void TstSicherung::beschaedigteVeranstaltungsdatei()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    const Veranstaltung v = beispiel(2, 1);
+    QVERIFY(speichere(v, pfad));
+    const QByteArray ganz = lies(pfad);
+    const auto meldung = [&](const QByteArray &inhalt) {
+        QFile f(pfad);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(inhalt) != inhalt.size())
+            return QStringLiteral("nicht geschrieben");
+        f.close();
+        Veranstaltung w;
+        QString fehler;
+        return lade(pfad, w, &fehler) ? QStringLiteral("gelesen") : fehler;
+    };
+    const QByteArray kaputt = ganz.left(ganz.size() / 2);
+    for (const QByteArray &x : {kaputt, QByteArray(), QByteArray("[]")})
+        QCOMPARE(meldung(x), QStringLiteral("„Probeball.json“ ist leer oder beschädigt."));
+
+    QVERIFY(!letzteLesbareSicherung(pfad).lesbar);
+    const auto s = legeSicherungAn(beispiel(1, 1), pfad, Sicherungsanlass::Zeit, e, zeit(9));
+    const auto s2 = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(10));
+    QVERIFY(s.ok && s2.ok);
+    for (const QByteArray &x : {QByteArray(), QByteArray("[]"), kaputt})
+        QCOMPARE(meldung(x), QStringLiteral("„Probeball.json“ ist leer oder beschädigt. Sicherungen davon liegen im Ordner „%1“.").arg(QFileInfo(sicherungsordner(pfad)).fileName()));
+
+    // Die neueste ist ebenfalls beschädigt: Es gilt die davor. Die kaputte Datei bleibt erhalten.
+    {
+        QFile f(s2.pfad);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    }
+    const Sicherungseintrag letzte = letzteLesbareSicherung(pfad);
+    QVERIFY(letzte.lesbar);
+    QCOMPARE(letzte.pfad, s.pfad);
+    QString aufgehoben, fehler;
+    QVERIFY(!ersetzeBeschaedigteDatei(s2.pfad, pfad, &aufgehoben, &fehler));
+    QCOMPARE(lies(pfad), kaputt);
+    QVERIFY2(ersetzeBeschaedigteDatei(s.pfad, pfad, &aufgehoben, &fehler), qPrintable(fehler));
+    Veranstaltung w;
+    QVERIFY(lade(pfad, w));
+    QCOMPARE(w.turniere.size(), std::size_t(1));
+    QCOMPARE(lies(aufgehoben), kaputt);
+    QCOMPARE(sicherungen(pfad).size(), 2); // zählt nicht als Sicherung
 }
 
 void TstSicherung::beschaedigteSicherung()
@@ -274,6 +411,39 @@ void TstSicherung::ereignisse()
 
     v.regelwerk.tso = "2026";
     QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::VorFassungswechsel});
+}
+
+// Befund GV-06: Senden 20 Wertungsrichter im selben Moment ab, schrieb jeder Bogen eine eigene Sicherung, und die
+// Geräte warteten über 6 s.
+void TstSicherung::vieleZettelEineSicherung()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Veranstaltung v = beispiel(1, 1);
+    QVERIFY(speichere(v, pfad));
+    Sicherungsdienst d;
+    d.setzeQuelle([&v] { return &v; }, [&pfad] { return pfad; });
+    d.setzeEinstellungen({});
+    d.neuerStand();
+    QSignalSpy ok(&d, &Sicherungsdienst::gesichert);
+    for (int wr = 1; wr <= 20; ++wr) {
+        v.turniere[0].runden[0].erfassteZettel.push_back(wr);
+        d.aenderung();
+    }
+    QCOMPARE(ok.size(), 0);
+    QTRY_COMPARE(ok.size(), 1);
+    QCOMPARE(ok.last().at(1).value<Sicherungsanlass>(), Sicherungsanlass::Wertungszettel);
+    Veranstaltung s;
+    QVERIFY(lade(sicherungen(pfad).first().pfad, s));
+    QCOMPARE(s.turniere[0].runden[0].erfassteZettel, v.turniere[0].runden[0].erfassteZettel);
+    // Das Rundenende sichert sofort und schließt den letzten Zettel ein.
+    v.turniere[0].runden[0].erfassteZettel.push_back(21);
+    d.aenderung();
+    v.turniere[0].runden[0].beendet = "2026-12-19T15:00:00";
+    d.aenderung();
+    QCOMPARE(ok.size(), 2);
+    QTest::qWait(1300);
+    QCOMPARE(ok.size(), 2);
 }
 
 void TstSicherung::dienstZeitUndEreignis()

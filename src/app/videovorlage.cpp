@@ -25,6 +25,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
@@ -584,6 +585,18 @@ QString videovorlagenOrdner()
 
 QString neueVorlagenkennung() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
 
+QString freierVorlagenname(const QString &basis, const QList<Videovorlage> &vorlagen)
+{
+    const auto vergeben = [&](const QString &name) {
+        return std::any_of(vorlagen.begin(), vorlagen.end(), [&name](const Videovorlage &v) { return v.name == name; })
+            || std::any_of(videosaetze().begin(), videosaetze().end(), [&name](const Videosatz &s) { return s.name == name; });
+    };
+    QString name = basis;
+    for (int n = 2; vergeben(name); ++n)
+        name = QStringLiteral("%1 %2").arg(basis).arg(n);
+    return name;
+}
+
 // --- Veranstaltung ------------------------------------------------------------
 
 QList<Videovorlage> videovorlagenDer(const Veranstaltung &v)
@@ -886,6 +899,17 @@ bool zeigtHintergrundvideo(const Videoszene &s)
     return l && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
 }
 
+bool zeigtTanzspalten(const Videovorlage *v, Videobild b)
+{
+    if (!v)
+        return true;
+    const auto it = v->layouts.constFind(static_cast<int>(b));
+    if (it == v->layouts.constEnd() || it->hatBaustein())
+        return true;
+    static const QRegularExpression zahlen(QStringLiteral("\\{(werte|spalten|wert\\d+|spalte\\d+)\\}"));
+    return std::any_of(it->elemente.cbegin(), it->elemente.cend(), [](const Vorlagenelement &e) { return e.art == Elementart::Text && e.text.contains(zahlen); });
+}
+
 const Vorlagenlayout *layoutDer(const Videoszene &s)
 {
     if (!s.vorlage.p || s.form == Videoform::Leer)
@@ -945,6 +969,7 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
           << Platzhalter{QStringLiteral("mitte"), tr("Zeile: Name")}
           << Platzhalter{QStringLiteral("rechts"), tr("Zeile: Verein oder Wert")}
           << Platzhalter{QStringLiteral("rechtsUnten"), tr("Zeile: Bundesland oder Land")}
+          << Platzhalter{QStringLiteral("platzangabe"), tr("Zeile: Platz in Worten („Platz 31–48“, „ohne Platz“), sonst leer")}
           << Platzhalter{QStringLiteral("kuerzel"), tr("Zeile: Nation als Kürzel")}
           << Platzhalter{QStringLiteral("wert1"), tr("Zeile: Zahl der ersten Spalte (wert2 …)")}
           << Platzhalter{QStringLiteral("werte"), tr("Zeile: alle Zahlen nebeneinander")}
@@ -988,6 +1013,7 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     if (name == QLatin1String("mitte")) return tr("Zeile Mitte");
     if (name == QLatin1String("rechts")) return tr("Zeile rechts");
     if (name == QLatin1String("rechtsUnten")) return tr("Zeile rechts unten");
+    if (name == QLatin1String("platzangabe")) return tr("Platz in Worten");
     if (name == QLatin1String("kuerzel")) return tr("Nation");
     if (name == QLatin1String("werte")) return tr("Alle Zahlen");
     if (name == QLatin1String("nr")) return tr("Laufende Nummer");
@@ -1085,6 +1111,8 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
             if (name == QLatin1String("mitte")) return z.mitte;
             if (name == QLatin1String("rechts")) return z.rechts;
             if (name == QLatin1String("rechtsUnten")) return z.rechtsUnten;
+            if (name == QLatin1String("platzangabe")) // Zeilen mit Zahlen tragen „ohne Platz“ statt des Vereins
+                return s.bild == Videobild::Ausgeschiedene ? z.rechtsUnten : z.rang != kOhnePlatz ? QString() : z.rechtsUnten.isEmpty() ? z.rechts : z.rechtsUnten;
             if (name == QLatin1String("kuerzel")) return z.kuerzel;
             if (name == QLatin1String("startnummer")) return z.nummer;
             if (name == QLatin1String("nation")) return z.nation;
@@ -1104,6 +1132,8 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
     }
     if (name == QLatin1String("flaggen")) // nur für Bedingungen: Irgendeine Zeile hat eine Flagge, die Spalte bleibt dann für alle frei
         return std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); }) ? QStringLiteral("1") : QString();
+    if (name == QLatin1String("plaetze")) // nur für Bedingungen: Die Liste ist nach Plätzen gereiht, das Feld links trägt also einen Platz
+        return std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return z.rang > 0; }) ? QStringLiteral("1") : QString();
     if (name == QLatin1String("flagge")) // nur für Bedingungen
         return zeile >= 0 && zeile < s.zeilen.size() ? s.zeilen.at(zeile).flagge : s.flagge;
     return s.felder.value(name);

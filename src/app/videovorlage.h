@@ -194,6 +194,8 @@ QStringList vorlagenwoerter(const QString &schluessel);
 // Ordner der Vorlagendateien (Dokumente/Tanzturnier/Videovorlagen), wird angelegt.
 QString videovorlagenOrdner();
 QString neueVorlagenkennung();
+// `basis`, mit Zahl dahinter, wenn eine der Vorlagen oder ein mitgelieferter Satz schon so heißt.
+QString freierVorlagenname(const QString &basis, const QList<Videovorlage> &vorlagen);
 
 // --- Veranstaltung ------------------------------------------------------------
 QList<Videovorlage> videovorlagenDer(const Veranstaltung &v);
@@ -256,6 +258,8 @@ Videovorlage mitHintergrundvideo(Videovorlage v);
 bool zeigtHintergrundvideo(const Videoszene &s);
 // Eigenes Layout der Szene oder nullptr.
 const Vorlagenlayout *layoutDer(const Videoszene &s);
+// Zeigt die Vorlage bei dieser Einblendung Zahlen je Tanz? Ohne eigenes Layout tut es die mitgelieferte Tabelle.
+bool zeigtTanzspalten(const Videovorlage *v, Videobild b);
 
 // --- Platzhalter ---------------------------------------------------------------
 struct Platzhalter {

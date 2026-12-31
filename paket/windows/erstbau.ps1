@@ -354,6 +354,7 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     New-Item -ItemType Directory -Force $ProgOrdner | Out-Null
     Copy-Item $Exe $ProgOrdner -Force -ErrorAction SilentlyContinue
     Copy-Item (Join-Path (Split-Path $Exe) 'Tanzturnier Check-in.exe') $ProgOrdner -Force -ErrorAction SilentlyContinue # startet tanzturnier.exe --checkin
+    Copy-Item (Join-Path $PSScriptRoot 'LIESMICH.txt') $ProgOrdner -Force
     if ((Get-Item (Join-Path $ProgOrdner 'tanzturnier.exe')).LastWriteTime -lt (Get-Item $Exe).LastWriteTime) { Sag 'ACHTUNG: tanzturnier.exe im Projektordner ist ALT - das Programm laeuft noch von dort. Bitte schliessen und erstbau.ps1 erneut starten.' }
     $deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
     $Ergebnis.Kopie = Lauf 'windeployqt' $deploy @('--release', '--no-translations', '--no-system-d3d-compiler', '--no-opengl-sw', (Join-Path $ProgOrdner 'tanzturnier.exe'))

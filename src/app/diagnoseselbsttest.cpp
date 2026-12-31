@@ -103,6 +103,19 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
         seite->zeigeEinrichtung(0);
     warteAuf([] { return false; }, 100);
 
+    // VA-3: Ohne Zugang für die App (hier läuft er nie) versprach die Seite, die App finde das Turnier von selbst.
+    {
+        const bool vorher = f.server().browserwertung();
+        f.server().setzeBrowserwertung(true);
+        if (seite)
+            seite->zeigeEinrichtung(0);
+        auto *info = seite ? seite->einrichtung()->findChild<QLabel *>(QStringLiteral("digiInfo")) : nullptr;
+        pruefe(info && !f.server().appPort() && info->text().contains(QStringLiteral("Die Digi-App ist gerade nicht erreichbar"))
+                   && info->text().contains(QStringLiteral("QR-Code")) && !info->text().contains(QStringLiteral("von selbst")),
+               QStringLiteral("Diagnose: Digi-Seite nennt den fehlenden Zugang für die App (%1)").arg(info ? info->text() : QString()));
+        f.server().setzeBrowserwertung(vorher);
+    }
+
     for (QCheckBox *b : tf->findChildren<QCheckBox *>())
         if (b->text() == QStringLiteral("PINs anzeigen"))
             b->setChecked(true);

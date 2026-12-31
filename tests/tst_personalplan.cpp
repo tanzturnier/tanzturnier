@@ -315,6 +315,19 @@ private slots:
         QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 4, 1).stufe(), S::Passt);
     }
 
+    // Derselbe Verein in anderer Schreibweise: klären statt „passt“. Befund BC-08 vom 2026-12-31.
+    void vereinInAndererSchreibweise()
+    {
+        Veranstaltung v = veranstaltung({turnier(1)});
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = {1};
+        v.wertungsrichter.push_back(richter(4, "Dora Douglasie", {"WR-A-Std"}, "TSC Eins e.V.", v.wertungsrichter[0].verein.ltv.c_str()));
+        const Eignung e = Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 4);
+        QVERIFY2(e.stufe() == S::Klaeren && texte(e).contains(QStringLiteral("anderer Schreibweise")), qPrintable(texte(e)));
+        v.wertungsrichter[3].verein.ltv = "Anderer LTV";
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 4).stufe(), S::Passt);
+    }
+
     void vorschlaegeUndBesetzung()
     {
         Veranstaltung v = veranstaltung({turnier(1), turnier(2)});

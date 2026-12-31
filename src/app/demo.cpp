@@ -121,6 +121,7 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad,
                    const std::function<void(bool, const QString &)> &pruefe); // erfassungsselbsttest.cpp
 void schutzTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // schutzselbsttest.cpp
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
+void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // layoutselbsttest.cpp
 void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wdsfselbsttest.cpp
 void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
@@ -964,6 +965,45 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
         ok = ok && waehle("D") && t.taenze == std::vector<std::string>{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"};
         ok = ok && waehle("C") && t.taenze.size() == 5 && waehle("D") && t.taenze.size() == 4;
         pruefe(ok, QStringLiteral("Klasse E: kein Tanz vorbelegt, einer gewählt und behalten, zurück in Klasse D mit deren Tänzen, Wechsel zwischen D und C zieht mit"));
+
+        // Prüfrunde 2026-12-31, BC-01 und BC-02: Tänze eines gewerteten und Angaben eines abgeschlossenen Turniers sind fest.
+        Turnier &g = ve.turniere[0];
+        for (int nr = 1; nr <= 2; ++nr) {
+            Meldung m;
+            m.starterId = m.startnummer = nr;
+            g.meldungen.push_back(m);
+        }
+        g.wertungsrichterIds = {1, 2, 3};
+        Runde r1;
+        r1.startnummern = {1, 2};
+        g.runden = {r1};
+        normalisiere(g);
+        for (auto &tanz : g.runden[0].wertungen)
+            for (auto &z : tanz)
+                std::fill(z.begin(), z.end(), 1);
+        const auto wertungen = g.runden[0].wertungen;
+        const auto taenze = g.taenze;
+        seite.zeige(0);
+        const auto sperre = [&seite] { // sichtbarer Grund auf der Seite
+            for (const QLabel *l : seite.findChildren<QLabel *>(QStringLiteral("warnung")))
+                if (!l->isHidden() && (l->text().contains(QStringLiteral("Wertungen erfasst")) || l->text().contains(QStringLiteral("abgeschlossen"))))
+                    return l->text();
+            return QString();
+        };
+        bool fest = taenze.size() == 4 && sperre().isEmpty() && tanzliste();
+        if (fest)
+            tanzliste()->item(0)->setCheckState(Qt::Unchecked);
+        fest = fest && g.taenze == taenze && g.runden[0].wertungen == wertungen && tanzliste()->item(0)->checkState() == Qt::Checked
+               && sperre().contains(QStringLiteral("Wertungen erfasst"));
+        fest = fest && waehle("C") && g.taenze == taenze && g.runden[0].wertungen == wertungen; // die Klasse zieht keine Tänze mit
+        pruefe(fest, QStringLiteral("Turnierseite: Tänze eines gewerteten Turniers bleiben stehen, mit Grund (%1)").arg(sperre()));
+        const std::string klasse = g.startklasse;
+        g.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        seite.zeige(0);
+        bool zu = !tanzliste()->isEnabled() && sperre().contains(QStringLiteral("abgeschlossen"));
+        waehle("D");
+        zu = zu && g.startklasse == klasse && g.taenze == taenze;
+        pruefe(zu, QStringLiteral("Turnierseite: abgeschlossenes Turnier lässt sich dort nicht ändern (%1)").arg(sperre()));
     }
 
     // Speichern/Laden im Format 2 mit allen Listen.
@@ -1167,6 +1207,18 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
     AuswahlSeite *a = f.auswahlSeite();
     {
+        // Prüfrunde 2026-12-31, VA-5: Ein nicht nutzbarer Ordner sieht nicht aus wie ein leerer.
+        const QString leer = a->leertext()->text(), datei = QDir(tmp.path()).filePath(QStringLiteral("belegt"));
+        QFile d(datei);
+        const bool da = d.open(QIODevice::WriteOnly);
+        a->setzeOrdner(datei + QStringLiteral("/Veranstaltungen"), false);
+        const QString gesperrt = a->leertext()->text();
+        a->setzeOrdner(ordner, false);
+        pruefe(da && leer.contains(QStringLiteral("noch keine Veranstaltungen")) && !gesperrt.contains(QStringLiteral("noch keine Veranstaltungen"))
+                   && gesperrt.contains(QStringLiteral("„Ordner ändern …“")) && gesperrt.contains(QStringLiteral("ist eine Datei")),
+               QStringLiteral("Auswahl: nicht nutzbarer Veranstaltungsordner nennt Grund und Ausweg: %1").arg(gesperrt));
+    }
+    {
         const QComboBox *k = a->feldSprache();
         pruefe(k->count() == 2 && k->currentText() == QStringLiteral("Deutsch") && k->itemText(1) == QStringLiteral("English")
                    && !k->itemIcon(0).isNull() && !k->itemIcon(1).isNull(),
@@ -1195,6 +1247,43 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
                && a->tabelle()->rowCount() == 2,
            QStringLiteral("Neue Veranstaltung angelegt (%1), erscheint in der Liste, neueste zuerst %2")
                .arg(QFileInfo(pfad).fileName(), fehler));
+
+    // Beschädigte Datei mit Sicherung: Die Liste bietet das Wiederherstellen an und führt es aus.
+    {
+        const QString probe = a->neueVeranstaltung(QStringLiteral("Beschädigt"), QStringLiteral("2026-01-10"), {}, &fehler);
+        Veranstaltung v;
+        const bool gesichert = lade(probe, v) && legeSicherungAn(v, probe, Sicherungsanlass::VonHand, {}, QDateTime::currentDateTime()).ok;
+        const bool versteckt = !a->knopfWiederherstellen()->isVisibleTo(a);
+        QFile d(probe);
+        const bool gekuerzt = d.resize(200);
+        a->aktualisiere();
+        a->markiere(probe);
+        const bool angeboten = a->knopfWiederherstellen()->isVisibleTo(a) && !a->knopfOeffnen()->isEnabled();
+        // Über den Knopf: Die Rückfrage nennt den Stand der Sicherung, „Abbrechen“ lässt alles, wie es ist.
+        const auto klicke = [a](QMessageBox::StandardButton antwort) {
+            QString text;
+            QTimer::singleShot(0, a, [&text, antwort] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    text = box->text();
+                    box->done(antwort);
+                }
+            });
+            a->knopfWiederherstellen()->click();
+            return text;
+        };
+        const QString frage = klicke(QMessageBox::Cancel);
+        const bool gefragt = frage.contains(QStringLiteral("„Beschädigt“ vom")) && frage.contains(QStringLiteral("Was danach eingegeben wurde, fehlt darin."))
+                             && QFileInfo(probe).size() == 200;
+        const bool ok = klicke(QMessageBox::Yes) == frage && gefragt
+                        && QDir(sicherungsordner(probe)).entryList({QStringLiteral("*-beschaedigt.bin")}, QDir::Files).size() == 1;
+        Veranstaltung w;
+        pruefe(gesichert && versteckt && gekuerzt && angeboten && ok && lade(probe, w) && w.kennung == v.kennung && a->knopfOeffnen()->isEnabled()
+                   && !a->knopfWiederherstellen()->isVisibleTo(a),
+               QStringLiteral("Auswahl: beschädigte Datei lässt sich aus der letzten Sicherung wiederherstellen (%1/%2/%3/%4) %5")
+                   .arg(gesichert).arg(versteckt).arg(angeboten).arg(ok).arg(fehler));
+        QDir(QFileInfo(probe).absolutePath()).removeRecursively();
+        a->aktualisiere();
+    }
 
     // Regelwerksfassung (ADR 2026-12-19): Datum bestimmt die Vorgabe beim Anlegen.
     {
@@ -1254,6 +1343,9 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         vs->setzeMeldung([&](const QString &, const QString &text) { meldung = text; });
         vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2027")));
         const QString kopie = QDir(tmp.path()).filePath(QStringLiteral("tso-2027-kopie.json"));
+        // Ein bloßer Dateiname begänne im Arbeitsverzeichnis, unter Windows der Programmordner.
+        pruefe(QDir::isAbsolutePath(vs->regelwerkExportstart()) && vs->regelwerkExportstart().endsWith(QStringLiteral("/2027-kopie.json")),
+               QStringLiteral("Regelwerk: „Als Kopie exportieren“ beginnt nie im Arbeitsverzeichnis: %1").arg(vs->regelwerkExportstart()));
         const bool exportiert = vs->exportiereRegelwerk(kopie);
         QFile k(kopie);
         QJsonObject o;
@@ -1283,6 +1375,24 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
                    .arg(QString::fromStdString(vermerk)));
         vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2026")));
         vs->fassungGewaehlt();
+        {
+            // Ein abgeschlossenes Turnier behält seine Regeln: weder die Auswahl noch das Datum stellt um.
+            auto &ablauf = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0].ablauf;
+            const Ablaufzustand vorher = std::exchange(ablauf.zustand, Ablaufzustand::Abgeschlossen);
+            meldung.clear();
+            vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2027")));
+            vs->fassungGewaehlt();
+            const bool auswahl = f.veranstaltung().regelwerk.tso == "2026" && vs->tsoWahl()->currentData().toString() == QStringLiteral("2026")
+                                 && meldung.contains(QStringLiteral("ist abgeschlossen und bleibt bei seiner Regelwerksfassung"));
+            const QDate tag = vs->vonFeld()->date();
+            vs->vonFeld()->setDate(QDate(2026, 10, 3));
+            vs->vonFeld()->setDate(QDate(2027, 2, 2));
+            const bool datum = f.veranstaltung().regelwerk.tso == "2026";
+            vs->vonFeld()->setDate(tag);
+            ablauf.zustand = vorher;
+            pruefe(auswahl && datum, QStringLiteral("Regelwerk: mit abgeschlossenem Turnier nicht umstellbar, über Auswahl %1 und Datum %2")
+                                         .arg(auswahl).arg(datum));
+        }
         vs->setzeMeldung({});
         vs->setzeRueckfrage({});
 
@@ -1371,6 +1481,25 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(f.oeffneVeranstaltungsdatei(pfad, &fehler) && !f.zeigtAuswahl() && f.pfad() == pfad
                && f.veranstaltung().titel == "Frühjahrspokal 2027",
            QStringLiteral("Veranstaltung geöffnet %1").arg(fehler));
+
+    // Prüfrunde 2026-12-31, UX-10: „Neues Turnier“ beginnt bei „Allgemein“, auch wenn zuletzt ein anderer Reiter offen war.
+    {
+        const Veranstaltung vorher = f.veranstaltung();
+        QAction *neu = nullptr;
+        for (QAction *x : f.findChildren<QAction *>())
+            if (x->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_T))
+                neu = x;
+        if (neu)
+            neu->trigger();
+        f.turnierSeite()->reiter()->setCurrentIndex(2);
+        if (neu)
+            neu->trigger();
+        const QWidget *fokus = f.focusWidget();
+        pruefe(neu && f.veranstaltung().turniere.size() == vorher.turniere.size() + 2 && f.turnierSeite()->reiter()->currentIndex() == 0
+                   && fokus && f.turnierSeite()->isAncestorOf(fokus) && qobject_cast<const QComboBox *>(fokus),
+               QStringLiteral("Neues Turnier zeigt den Reiter „Allgemein“ (Reiter %1), Eingabe bei der Startgruppe").arg(f.turnierSeite()->reiter()->currentIndex()));
+        const_cast<Veranstaltung &>(f.veranstaltung()).turniere = vorher.turniere;
+    }
 
     // Automatisch speichern: über die Turniere-Seite anlegen, Entprellung abwarten.
     f.zeigeSeite(Seitenart::Turniere);
@@ -1501,7 +1630,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     const Panel *panel = findePanel(w, pid);
     pruefe(panel && panel->name == "Panel Samstag" && panel->wertungsrichterIds == (std::vector<int>{w1, w3})
                && ps->mitglieder()->rowCount() == 3 && ps->liste()->count() == 1,
-           QStringLiteral("Panel angelegt, Wertungsrichter A und C angekreuzt"));
+           QStringLiteral("Wertungsgericht angelegt, Wertungsrichter A und C angekreuzt"));
     f.zeigeSeite(Seitenart::Turnier, 1);
     warte();
     QMenu *menue = f.turnierSeite()->panelKnopf()->menu();
@@ -1510,7 +1639,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(menueOk && f.turnierSeite()->uebernehmePanel(pid) && w.turniere[1].wertungsrichterIds == (std::vector<int>{w1, w3})
                && f.turnierSeite()->wertungsrichterTabelle()->item(0, 0)->checkState() == Qt::Checked
                && f.turnierSeite()->wertungsrichterTabelle()->item(1, 0)->checkState() == Qt::Unchecked,
-           QStringLiteral("„Panel übernehmen …“ bietet das Panel an und setzt die Zuteilung des Turniers"));
+           QStringLiteral("„Wertungsgericht übernehmen …“ bietet das Gericht an und setzt die Zuteilung des Turniers"));
 
     // Starter-Seite: Ansicht nach Turnieren.
     f.zeigeSeite(Seitenart::Starter);
@@ -1685,7 +1814,8 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     if (seite) {
         if (!bildPfad.isEmpty())
             seite->einrichtung()->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis-einrichten.png")));
-        pruefe(klick(tf, QStringLiteral("Tablet koppeln …")),
+        // Prüfrunde 2026-12-31, UX-11: nicht das eines Wertungsrichters
+        pruefe(klick(tf, QStringLiteral("Tablet der Turnierleitung …")),
                QStringLiteral("Tablet-Dialog aus „Digis einrichten“ öffnen"));
         auto *dialog = tf->findChild<QDialog *>(QStringLiteral("leitungsDialog"));
         auto *adresse = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsAdresse")) : nullptr;
@@ -2771,6 +2901,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     }
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
+    const bool ohneBeginn = t.ablauf.beginn.empty();
     bild(QStringLiteral("checkin"));
     for (auto *b : a->findChildren<QPushButton *>())
         if (b->text() == QStringLiteral("Paare einchecken …"))
@@ -3034,8 +3165,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(text && gilt && imDialog == a->gerichtswechselText(),
                    QStringLiteral("Rundenermittlung: „Wertungsrichter: Ausfall / Tausch …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
         }
+        const bool nochOhne = t.ablauf.beginn.empty();
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
+        if (t.ablauf.runde == 0)
+            pruefe(ohneBeginn && nochOhne && !t.ablauf.beginn.empty(),
+                   QStringLiteral("Ablauf: Die Beginnzeit steht erst mit der ersten Runde fest (%1), nicht mit dem Check-in").arg(QString::fromStdString(t.ablauf.beginn)));
         {
             // Eintritt: erster Zettel, erstes Feld, Fokus in der Tabelle; Auffrischen lässt die Wahl stehen.
             ZettelTabelle *z = a->zettel();
@@ -3606,9 +3741,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         bild(QStringLiteral("runde-%1-wertung").arg(ri));
         if (paare == 14 && ri == 1)
             unterlagenWahlTest(f, a, bild);
-        pruefe(a->gerichtswechselText().contains(QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2")
+        // In der letzten Runde ist von keiner nächsten die Rede (Prüfrunde 31.12.2026).
+        const bool letzte = istPlatzierungsrunde(t.runden[static_cast<size_t>(ri)]) && ri + 1 == static_cast<int>(t.runden.size());
+        pruefe(a->gerichtswechselText().contains((letzte ? QStringLiteral("Die laufende Runde (%1) ist die letzte; sie wird mit %2")
+                                                         : QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2"))
                                                      .arg(kernText(rundenName(t, ri)), a->zettelLeiste()->eintraege().front().kennung)),
-               QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung ab der nächsten Runde (%1)")
+               QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung nicht für die laufende Runde (%1)")
                    .arg(a->gerichtswechselText()));
         if (kuerzelRunde) {
             // B5: „Weiter“ per Tastenkürzel, wenn freigegeben.
@@ -4466,6 +4604,23 @@ void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
             const std::size_t d = x.taenze.size();
             pruefe(e == 0 && d == 4 && x.startklasse == "D",
                    QStringLiteral("%1: Klasse E ohne Vorbelegung (ein Tanz zu wählen), D mit vier Tänzen").arg(QLatin1String(art)));
+        }
+        if (!solo) {
+            // Zwei Wertungsrichter eines Vereins: Die Warnung steht schon bei der Zuteilung, nicht erst vor dem Start.
+            Veranstaltung z = w;
+            z.wertungsrichter.clear();
+            for (int i = 1; i <= 3; ++i)
+                z.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "Richter " + std::to_string(i), {i < 3 ? "TSC Doppelt" : "TSC Einzeln", "TBW", "GER"}, ""});
+            z.turniere[0].wertungsrichterIds = {1, 2, 3};
+            Kontext kz = kw;
+            kz.v = &z;
+            TurnierSeite seite(kz);
+            seite.zeige(0);
+            const QString doppelt = seite.wertungsrichterWarnung();
+            z.wertungsrichter[1].verein.name = "TSC Anders";
+            seite.zeige(0);
+            pruefe(doppelt.contains(QStringLiteral("2 Wertungsrichter aus TSC Doppelt")) && !seite.wertungsrichterWarnung().contains(QStringLiteral("aus TSC")),
+                   QStringLiteral("Zuteilung: warnt vor zwei Wertungsrichtern eines Vereins (%1)").arg(doppelt));
         }
         legeTeststarterAn(w, 0, 13, solo ? StarterArt::Einzel : StarterArt::Paar);
         AblaufSeite s(kw, nullptr);
@@ -5871,6 +6026,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("netz")) { // nur Mehrplatz
+        netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("diagnose")) {
         diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -5886,6 +6045,19 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern
         fensterTest(f);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ordner")) { // Startseite, Speichern, Turniere anlegen
+        ordnerTest(f, [](const QString &) {}, {});
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("layout")) { // je Schriftgröße, siehe CMakeLists.txt
+        layoutTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("checkin")) {
+        checkinTest(f, bildPfad);
+        checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
@@ -6073,7 +6245,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     pruefe(rs->kreuzTaenze()->currentIndex() == kt + 1, QStringLiteral("Nach letzter Zelle nächster Tanz gewählt"));
     pruefe(rs->abweichung()->text().isEmpty() && auswertungStimmt(),
            QStringLiteral("Nach Tastatureingabe: keine Abweichung, Auswertung wieder gleich"));
-    // Ein Kreuz zu viel: Markierung; Leertaste auf derselben Zelle nimmt es zurück.
+    // Ein Kreuz zu viel: Markierung; Strich auf derselben Zelle nimmt es zurück.
     rs->kreuzTaenze()->setCurrentIndex(kt);
     const int frei = static_cast<int>(std::find_if(demoVorrunde.wertungen[kt].begin(), demoVorrunde.wertungen[kt].end(),
                                                    [](const std::vector<int> &z) { return z[0] == 0; })
@@ -6084,8 +6256,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                && rs->abweichung()->text().contains(QStringLiteral("7")),
            QStringLiteral("Zu viele Kreuze: „7/6“ und Hinweis auf Abweichung"));
     kreuze->setCurrentCell(frei, 0);
-    tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
-    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Leertaste wieder gelöscht"));
+    tasteCode(kreuze, Qt::Key_Minus, QStringLiteral("-"));
+    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Strich wieder gelöscht"));
     {
         // WDSF-Zertifizierung 1.1 bis 1.3: abgegebene Wertungen öffnet nur das Kennwort der Chairperson.
         Veranstaltung &v = const_cast<Veranstaltung &>(f.veranstaltung());
@@ -6101,8 +6273,9 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             return antworten.isEmpty() ? QString() : antworten.takeFirst();
         };
         const auto druecke = [&] {
+            const bool an = kreuze->kreuz(frei, 0);
             kreuze->setCurrentCell(frei, 0);
-            tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
+            tasteCode(kreuze, an ? Qt::Key_Minus : Qt::Key_Space, an ? QStringLiteral("-") : QStringLiteral(" "));
             return t.runden[0].wertungen == demoVorrunde.wertungen;
         };
         sperreChairFreigaben();

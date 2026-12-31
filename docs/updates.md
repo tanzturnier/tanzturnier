@@ -121,8 +121,8 @@ Geprüft: `tst_netzbetrieb`, `tst_netzverbindung`, `tst_updatespiegel`; dazu am 
 
 ## Was sich mit der Version ändert
 
-- Alle Rechner einer Veranstaltung brauchen dieselbe Version (Netzprotokoll 5). Sonst lehnt der Hauptrechner die Verbindung ab und nennt beide Versionen.
-- Enthält eine Veranstaltung ein Duell-Finale oder ein gesperrtes Paar, speichert das Programm sie im Dateiformat 6. Ältere Versionen öffnen sie dann nicht mehr. Vor dem Update eine Kopie aufheben, wenn ein Rückweg möglich sein soll.
+- Alle Rechner einer Veranstaltung brauchen dasselbe Netzprotokoll, seit dem 31.12.2026 Nummer 6. Sonst lehnt der Hauptrechner die Verbindung ab und nennt beide Versionen. Verschiedene Versionen mit gleicher Protokollnummer verbinden sich; am sichersten ist überall dieselbe.
+- Enthält eine Veranstaltung ein Duell-Finale oder ein gesperrtes Paar, speichert das Programm sie im Dateiformat 6. Mit einer noch nicht bestätigten Nachmeldung, am Gerät unterschriebenen Wertungsbögen oder einer ESV-Rangliste für die Sternchenpaare ist es Dateiformat 7. Ältere Versionen öffnen die Datei dann nicht mehr, sie würden diese Angaben sonst beim Speichern löschen. Vor dem Update eine Kopie aufheben, wenn ein Rückweg möglich sein soll.
 - In schon abgeschlossenen Turnieren verliert ein Paar, das von Anfang an nicht angetreten ist, seinen Platz. Die übrigen haben dann ein geschlagenes Paar weniger, ihre Plätze bleiben gleich. Beim ersten Öffnen nennt das Programm die betroffenen Turniere und Startnummern einmal; das Feld `zaehlung` in der Datei hält fest, dass der Hinweis erledigt ist.
 
 ## Im lokalen Netz teilen

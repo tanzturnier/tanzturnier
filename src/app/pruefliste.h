@@ -18,6 +18,8 @@
 //   Check-in:        bereich „checkin“ (kPruefCheckin, seit 2026-12-30),
 //                    stand = {buchungen: [checkinbuchungNachJson …]}, starter =
 //                    die Betroffenen. Ältere Stände zeigen „Unbekannter Bereich“.
+//   Startgeld:       bereich „startgeld“ (kPruefStartgeld, seit 2026-12-31),
+//                    stand = {zahlungen: [zahlungNachJson …]}, starter wie oben
 //   *rechner, *rechnerKennung, *hauptrechner
 // Erledigte Dateien wandern mit dem Feld „erledigt“ (aktion, zeit, rechner,
 // vermerk) nach `uebernommen/` bzw. `verworfen/`; nichts wird gelöscht oder
@@ -71,6 +73,14 @@ struct Pruefunterschied {
     QString hinweis;            // was beim Übernehmen damit passiert
 };
 QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const GesicherteEingabe &e);
+
+// Zahlungen eines Startgeld-Eintrags, die hier noch fehlen, und was sich nicht buchen lässt.
+struct Zahlungsnachtrag {
+    QList<Zahlung> zahlungen;
+    QStringList hindernisse;
+    QList<Pruefunterschied> zeilen;
+};
+Zahlungsnachtrag offeneZahlungen(const Veranstaltung &v, const GesicherteEingabe &e);
 
 // Kann die Eingabe auf diese Veranstaltung angewendet werden? Leer = ja.
 QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e);

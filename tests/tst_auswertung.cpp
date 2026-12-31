@@ -765,6 +765,134 @@ private slots:
         }
     }
 
+    // Auch was vor dem Start nur eine Warnung ist, steht im Turnierbericht: zu viele Wertungsrichter und zwei aus einem
+    // Landesverband, wo jeder aus einem anderen kommen muss (D 8.1.7, D 8.3.1). Befund BC-05 vom 2026-12-31.
+    void vermerkZuWarnungenBeimGericht()
+    {
+        for (const auto &[form, n, gleicherLtv, wort] :
+             {std::tuple{"OT", 7, false, "Erste Runde mit abweichender Zahl gewertet. Mehr Wertungsrichter (7)"}, std::tuple{"DM", 9, true, "D 8.3.1"},
+              std::tuple{"DM", 9, false, ""}, std::tuple{"OT", 5, true, ""}}) {
+            Veranstaltung v = mitGericht("2027", "Einzel", form, n);
+            for (Wertungsrichter &w : v.wertungsrichter)
+                w.verein.ltv = gleicherLtv && w.id == 2 ? "LTV 1" : "LTV " + std::to_string(w.id);
+            Turnier &t = v.turniere[0];
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            t.runden.emplace_back();
+            t.runden[0].erfassteZettel.push_back({});
+            t.runden[0].wertungsrichterIds = t.wertungsrichterIds;
+            for (int i = 0; i < 2; ++i)
+                vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:00:00");
+            const auto &l = t.ablauf.vermerke;
+            QCOMPARE(l.size(), std::size_t(*wort ? 1 : 0));
+            if (*wort)
+                QVERIFY2(l[0].art == "Wertungsgericht" && l[0].text.find(wort) != std::string::npos, l[0].text.c_str());
+        }
+    }
+
+    // Ein Verstoß gegen die Befangenheit in der ersten Runde bleibt im Turnierbericht, auch wenn der Wertungsrichter danach
+    // ersetzt wird und das heutige Gericht passt. Befund BC-09 vom 2026-12-31.
+    void befangenheitBleibtNachErsatzVermerkt()
+    {
+        for (const auto &[art, wort] : {std::pair{0, "Zwei Wertungsrichter aus Verein Gleich"}, std::pair{1, "tanzt am selben Tag aktiv"}, std::pair{2, ""}}) {
+            Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+            if (art == 0)
+                v.wertungsrichter[0].verein.name = v.wertungsrichter[1].verein.name = v.starter[0].verein.name = "Verein Gleich";
+            else if (art == 1)
+                v.starter[0].partner = {"WR", "B", "", ""};
+            Turnier &t = v.turniere[0];
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            t.ablauf.runde = 0;
+            t.runden.emplace_back();
+            t.runden[0].erfassteZettel.push_back({});
+            t.runden[0].wertungsrichterIds = t.wertungsrichterIds;
+            QCOMPARE(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.size(), std::size_t(*wort ? 1 : 0));
+            for (int i = 0; i < 2; ++i)
+                vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:00:00");
+            QVERIFY(setzeErsatzwertungsrichter(t, 2, 9));
+            QVERIFY(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.empty());
+            const auto &l = t.ablauf.vermerke;
+            QCOMPARE(l.size(), std::size_t(*wort ? 1 : 0));
+            if (*wort)
+                QVERIFY2(l[0].art == "Wertungsgericht" && l[0].text.find(wort) != std::string::npos, l[0].text.c_str());
+        }
+    }
+
+    // Weiterwerten nach einem Ausfall ist erlaubt: Die gerade Zahl ist am Turnierende ein Hinweis, der den Ausfall nennt, kein
+    // offener Punkt. War das Gericht von Anfang an falsch, bleibt es ein Fehler. Befund TL-3 vom 2026-12-31.
+    void vermerkterAusfallIstAmEndeKeinFehler()
+    {
+        for (const int n : {5, 6}) {
+            Veranstaltung v = mitGericht("2027", "Einzel", "OT", n);
+            Turnier &t = v.turniere[0];
+            QVERIFY(legeErsteRundeAn(t, false));
+            kreuze(t, 0, 6);
+            t.ablauf.runde = 0;
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            QVERIFY(nimmWertungsrichterHeraus(t, 3));
+            if (n == 6)
+                QVERIFY(nimmWertungsrichterHeraus(t, 4));
+            t.ablauf.schritt = Ablaufschritt::Turnierende;
+            const Abschlusslage l = abschlusslageImTurnier(v, t, kontextVon(v).abschluss);
+            const auto h = schrittHinweise(v, t, kontextVon(v), "2027-01-10T18:00:00");
+            QCOMPARE(l.wertungsgerichtFehler.size(), std::size_t(n == 6 ? 1 : 0));
+            QCOMPARE(l.wertungsgerichtHinweise.size(), std::size_t(n == 6 ? 0 : 1));
+            QCOMPARE(enthaelt(h, "Gerade Zahl von Wertungsrichtern (4)"), n == 5);
+            QCOMPARE(enthaelt(h, "Ausfall (Wertungsrichter C)"), n == 5);
+            for (const Abschlusspunkt &p : offeneAbschlusspunkte(l))
+                QVERIFY2(n == 6 || p.text.find("Gerade Zahl") == std::string::npos, p.text.c_str());
+        }
+    }
+
+    // D 8.1.4.1: beim Internationalen Turnier mindestens zwei ausländische Wertungsrichter. Befund BC-06 vom 2026-12-31.
+    void auslaendischeWertungsrichter()
+    {
+        for (const char *fassung : {"2026", "2027"})
+            for (const auto &[form, nationen, wort] :
+                 {std::tuple{"IT", std::vector<const char *>{"GER", "GER", "GER", "Deutschland", "deu"}, "Ausländische Wertungsrichter: 0, vorgeschrieben sind mindestens 2"},
+                  std::tuple{"IT", std::vector<const char *>{"GER", "GER", "GER", "GER", "AUT"}, "Ausländische Wertungsrichter: 1"},
+                  std::tuple{"IT", std::vector<const char *>{"GER", "GER", "GER", "ITA", "AUT"}, ""},
+                  std::tuple{"IT", std::vector<const char *>{"GER", "GER", "GER", "AUT", ""}, "Ohne Angabe der Nation: E."},
+                  std::tuple{"OT", std::vector<const char *>{"GER", "GER", "GER", "GER", "GER"}, ""}}) {
+                Veranstaltung v = mitGericht(fassung, "Einzel", form, 5);
+                for (std::size_t i = 0; i < nationen.size(); ++i)
+                    v.wertungsrichter[i].verein.nation = nationen[i];
+                const std::string h = hinweise(v);
+                QVERIFY2(*wort ? h.find(wort) != std::string::npos : h.find("Ausländische") == std::string::npos, h.c_str());
+                QVERIFY2(h.find("F Ausländische") == std::string::npos, h.c_str());
+            }
+        Veranstaltung v = mitGericht("2027", "Einzel", "IT", 5);
+        v.wertungsrichter[0].verein.ltv = "TBW"; // ein Landesverband ohne Nation ist im Inland
+        QVERIFY2(hinweise(v).find("Ohne Angabe der Nation: B, C, D, E.") != std::string::npos, hinweise(v).c_str());
+    }
+
+    // Turnierleiter und Beisitzer sind zwei Personen (D 2.1): sonst Hinweis vor dem Start und offener Punkt im Abschluss.
+    // Befund UX-1 vom 2026-12-31.
+    void leitungInEinerPerson()
+    {
+        Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+        Turnier &t = v.turniere[0];
+        const auto hinweis = [&] {
+            for (const Starthinweis &h : starthinweise(v, t, kontextVon(v)))
+                if (h.thema == Startthema::Turnierleitung && h.text == "Dieselbe Person als Turnierleiter und Beisitzer.")
+                    return true;
+            return false;
+        };
+        const auto offen = [&] {
+            for (const Abschlusspunkt &p : offeneAbschlusspunkte(abschlusslageImTurnier(v, t, {})))
+                if (p.text == "Dieselbe Person als Turnierleiter und Beisitzer")
+                    return true;
+            return false;
+        };
+        const auto erledigt = [&] { return enthaelt(erledigteAbschlusspunkte(abschlusslageImTurnier(v, t, {})), "Beisitzer benannt"); };
+        QVERIFY(!hinweis() && !offen() && erledigt());
+        t.rollen.beisitzerIds = {1};
+        QVERIFY(hinweis());
+        QVERIFY(offen() && !erledigt());
+        t.rollen.beisitzerIds = {1, 2}; // ein zweiter ist da
+        QVERIFY(!hinweis() && !offen() && erledigt());
+    }
+
     // Unter drei geht es auch nach dem Check-in nicht weiter, solange nichts gewertet ist.
     void unterDreiNachDemCheckin()
     {
@@ -913,6 +1041,67 @@ private slots:
 
     // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Fassung.
     // Stichrunde um Platz 1 (Anhang 2 Regel 11, F7a) und zur Meisterschaft (F I 6.5.6).
+    // Prüfrunde 2026-12-31, SK-1: Teilt sich ein Disqualifizierter seinen Platz mit anderen, behalten diese den besseren Platz.
+    // Sein Platz am Ende des geteilten Bereichs bleibt frei (TSO C 19.1), wie in den Kreuzrunden.
+    void gleichstandMitDisqualifiziertem()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        plaetze(t, 0);
+        const auto gleich = [&](std::size_t a, std::size_t b) { // Startnummern-Indizes, auch Regel 11 trennt sie nicht
+            Runde &r = t.runden[0];
+            const int p = static_cast<int>(std::min(a, b)) + 1;
+            for (std::size_t d = 0; d < 2; ++d)
+                for (std::size_t j = 0; j < 5; ++j) {
+                    const bool vorn = (d * 5 + j) % 2 == 0;
+                    r.wertungen[d][a][j] = vorn ? p : p + 1;
+                    r.wertungen[d][b][j] = vorn ? p + 1 : p;
+                }
+        };
+        const auto platz = [](const Gesamtergebnis &g, int nr) {
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer == nr)
+                    return z.platz;
+            return Platzbereich{-1, -1};
+        };
+        const auto disqualifiziert = [&](Turnier k, int nr) {
+            k.runden[0].ausfaelle.push_back({nr, 2, Ausfallart::Disqualifikation, {}, "erfunden"}); // nach dem letzten Tanz
+            return k;
+        };
+        // 100 und 101 auf 1.–2.: Wer übrig ist, ist Erster.
+        gleich(0, 1);
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 100), (Platzbereich{1, 2}));
+        Gesamtergebnis g = gesamtergebnisImTurnier(disqualifiziert(t, 100));
+        QVERIFY(platz(g, 100).ohnePlatz());
+        QCOMPARE(platz(g, 101), (Platzbereich{1, 1}));
+        QCOMPARE(platz(g, 102), (Platzbereich{3, 3}));
+
+        // Mit getanzter Stichrunde: 101 gewinnt.
+        std::string f;
+        QVERIFY(legeStichrundeAn(t, stichrundeUmPlatzEins(t, tso("2027")), "2027-03-01T20:00:00", "Veranstalter", tso("2027"), &f));
+        for (auto &tanz : t.stichrunden[0].wertungen) {
+            std::fill(tanz[0].begin(), tanz[0].end(), 2);
+            std::fill(tanz[1].begin(), tanz[1].end(), 1);
+        }
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 101), (Platzbereich{1, 1}));
+        const Turnier verlierer = disqualifiziert(t, 100), sieger = disqualifiziert(t, 101);
+        g = gesamtergebnisImTurnier(verlierer); // danach der Verlierer disqualifiziert: 101 bleibt Erster
+        QCOMPARE(platz(g, 101), (Platzbereich{1, 1}));
+        QVERIFY(!stichrundeUeberholt(verlierer, verlierer.stichrunden[0]));
+        g = gesamtergebnisImTurnier(sieger); // danach die Siegerin: 100 bleibt Zweiter, Platz 1 frei
+        QCOMPARE(platz(g, 100), (Platzbereich{2, 2}));
+
+        // Zwei auf 2.–3., einer disqualifiziert: Der andere ist Zweiter.
+        t.stichrunden.clear();
+        plaetze(t, 0);
+        gleich(1, 2);
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 102), (Platzbereich{2, 3}));
+        g = gesamtergebnisImTurnier(disqualifiziert(t, 101));
+        QCOMPARE(platz(g, 100), (Platzbereich{1, 1}));
+        QCOMPARE(platz(g, 102), (Platzbereich{2, 2}));
+    }
+
     void stichrundenImTurnier()
     {
         Veranstaltung v = veranstaltung(3);
@@ -1028,6 +1217,60 @@ private slots:
         QVERIFY(stichrundenText(t, s, tso("2027")).find("Berechtigt") != std::string::npos);
         QVERIFY(entferneStichrunde(t, 0, "2027-03-01T20:10:00", "Test"));
         QVERIFY(t.stichrunden.empty());
+    }
+
+    // F I 6.5.6.1: Pflicht ist die Stichrunde nur unter Paaren, die nicht weitertanzen, und nur bei Qualifikationen.
+    // Rundenseite, Hinweis nach der Runde, Anlass und Abschluss zählen gleich, auch nach einer Disqualifikation: Der
+    // freie Platz zählt mit (Annahme F4). Befunde SK-2, SK-3 vom 2026-12-31.
+    void stichrundeZurMeisterschaftZaehltGleich()
+    {
+        struct Fall {
+            const char *name;
+            std::vector<int> summen;
+            int plaetze, disqualifiziert;
+            std::vector<int> stichrunde;
+        };
+        const std::vector<Fall> faelle{
+            {"Gleiche tanzen beide weiter", {10, 9, 8, 8, 7, 6, 4, 3, 2, 1, 1, 1}, 3, 0, {}},
+            {"Gleiche ausgeschieden", {10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 1, 0}, 7, 0, {106, 107}},
+            {"Gleichstand nicht am letzten Platz", {10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 1, 0}, 9, 0, {}},
+            {"keine Qualifikation", {10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 1, 0}, 0, 0, {}},
+            {"Platz 7 frei, 9 und 10 gleich", {10, 9, 8, 8, 7, 6, 5, 4, 3, 3, 1, 0}, 8, 106, {}},
+            {"Platz 7 frei, 8 und 9 gleich", {10, 9, 8, 8, 7, 6, 5, 4, 4, 2, 1, 0}, 8, 106, {107, 108}},
+        };
+        for (const Fall &f : faelle) {
+            Veranstaltung v = veranstaltung(12);
+            Turnier &t = v.turniere[0];
+            const Regelwerk &rw = regelnDesTurniers(v, t);
+            QVERIFY(legeErsteRundeAn(t, false));
+            for (std::size_t s = 0; s < f.summen.size(); ++s)
+                for (int k = 0; k < 10; ++k)
+                    t.runden[0].wertungen[static_cast<size_t>(k / 5)][s][static_cast<size_t>(k % 5)] = k < f.summen[s] ? 1 : 0;
+            if (f.disqualifiziert)
+                t.runden[0].ausfaelle.push_back({f.disqualifiziert, 2, Ausfallart::Disqualifikation, false, "Grund"});
+            t.meisterschaftsplaetze = f.plaetze;
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            t.ablauf.schritt = Ablaufschritt::Qualifikation;
+            t.ablauf.runde = 0;
+            t.runden[0].schnitt = 6;
+            const bool noetig = !f.stichrunde.empty();
+            const auto stand = [&](const char *wann) {
+                const Stichrundenanlass a = stichrundeZurMeisterschaft(t, rw);
+                QVERIFY2(stichrundeNachRunde(t, 0, 6, rw) == f.stichrunde, qPrintable(QStringLiteral("%1, %2").arg(f.name, wann)));
+                QVERIFY2(a.moeglich == noetig && a.startnummern == f.stichrunde, qPrintable(QStringLiteral("%1, %2: Anlass").arg(f.name, wann)));
+                QVERIFY2(abschlusslageImTurnier(v, t, {}).stichrundenOffen == (noetig ? 1 : 0), qPrintable(QStringLiteral("%1, %2: Abschluss").arg(f.name, wann)));
+            };
+            stand("nach der Vorrunde");
+            QVERIFY2(enthaelt(schrittHinweise(v, t, {}, "2027-03-01T20:00:00"), "Stichrunde wegen Gleichstand") == noetig, f.name);
+            t.runden[0].schnitt = 0; // noch nicht gewählt: Es gilt der Vorschlag
+            QVERIFY2(stichrundeZurMeisterschaft(t, rw).moeglich == noetig, f.name);
+            t.runden[0].schnitt = 6;
+            QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+            plaetze(t, 1);
+            t.ablauf.runde = 1;
+            t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+            stand("nach der Endrunde");
+        }
     }
 
     // F I 6.5.6.1: Fällt nach der Stichrunde einer der Gleichen weg oder ändern sich die Kreuze, sagt sie nicht mehr,
@@ -1504,6 +1747,12 @@ private slots:
         nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
         for (const Abschlusspunkt &p : offeneAbschlusspunkte(nurUnterlagen))
             QVERIFY2(!p.fehler, p.text.c_str());
+        nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = false; // fehlende Rolle: immer mit Weg dorthin
+        const auto ohneRollen = offeneAbschlusspunkte(nurUnterlagen);
+        QCOMPARE(std::count_if(ohneRollen.begin(), ohneRollen.end(), [](const Abschlusspunkt &p) {
+            return p.text.find("nicht benannt") != std::string::npos && p.aktion == Abschlussaktion::Turnierleitung;
+        }), 2);
+        nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
         nurUnterlagen.wertungsgerichtFehler = {"Kennung A doppelt"};
         const auto mitFehler = offeneAbschlusspunkte(nurUnterlagen);
         QVERIFY(std::any_of(mitFehler.begin(), mitFehler.end(), [](const Abschlusspunkt &p) {
@@ -1965,6 +2214,11 @@ private slots:
         beginneTurnier(t, "2026-12-19T13:40:00");
         QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "angesetzten Zeit"));
         QVERIFY(!enthaelt(schrittHinweise(v, t, {}, "2026-12-19T14:01:00"), "angesetzten Zeit"));
+        // Prüfrunde 2026-12-31, WC-4: Bei der WDSF entscheidet die Chairperson.
+        QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung des Turnierleiters"));
+        t.zulassung = "WDSF";
+        QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung der Chairperson"));
+        QVERIFY(!enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung des Turnierleiters"));
     }
 
     void hoffnungsrundeUndGesetztePaare()
@@ -2277,6 +2531,34 @@ private slots:
         QVERIFY(turnierstand(t).zustand != Turnierzustand::Ausgefallen);
         QCOMPARE(t.ablauf.vermerke.size(), vermerkt + 1);
         QVERIFY(t.ablauf.vermerke.back().text.find("falsches Turnier") != std::string::npos);
+    }
+
+    // Der Check-in öffnet oft Stunden vor dem ersten Tanz: Beginn für Bericht und ESV ist die erste Runde.
+    // Befund UX-2 vom 2026-12-31.
+    void beginnMitDerErstenRunde()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        beginneTurnier(t, "2026-12-19T08:00:00");
+        QCOMPARE(t.ablauf.beginn, std::string());
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        QVERIFY(legeErsteRundeAn(t, false));
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Rundenermittlung);
+        QCOMPARE(t.ablauf.beginn, std::string());
+        beginneErsteRunde(t, "2026-12-19T14:30:00");
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.beginn, std::string("2026-12-19T14:30:00"));
+        schrittZurueck(t); // Auslosung ansehen: der Beginn bleibt
+        beginneErsteRunde(t, "2026-12-19T14:40:00");
+        QCOMPARE(t.ablauf.beginn, std::string("2026-12-19T14:30:00"));
+        Turnier spaeter = t; // spätere Runden setzen keinen Beginn
+        spaeter.ablauf.beginn.clear();
+        spaeter.ablauf.runde = 1;
+        beginneErsteRunde(spaeter, "2026-12-19T15:00:00");
+        QCOMPARE(spaeter.ablauf.beginn, std::string());
+        QVERIFY(storniereRunde(t, "2026-12-19T14:45:00")); // ohne Wertung storniert: noch nichts getanzt
+        QCOMPARE(t.ablauf.beginn, std::string());
     }
 
     void fehlstartZuruecknehmen()

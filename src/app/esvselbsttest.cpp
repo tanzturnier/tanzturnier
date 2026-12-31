@@ -576,9 +576,14 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                 d.setzeTrotzdem(true);
             const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(v, 0);
             int fragen = 0;
-            exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return false; };
+            QString frage;
+            exportErsatz().rueckfrage = [&](const QString &, const QString &x) { ++fragen; frage = x; return false; };
             const int vorher = schreibend;
             const bool nein = !d.sende() && fragen == 1 && schreibend == vorher;
+            // Prüfrunde 2026-12-31, DTV-4: Die Rückfrage behauptete, eine Korrektur sei danach nicht mehr möglich.
+            pruefe(soll.endergebnis && frage.contains(QStringLiteral("vier Stunden")) && frage.contains(QStringLiteral("noch einmal hochladen"))
+                       && !frage.contains(QStringLiteral("zurück")),
+                   QStringLiteral("ESV senden: Rückfrage zum Endergebnis nennt die Korrekturfrist"));
             exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return true; };
             gesendet.clear();
             const bool los = d.sende() && d.sendet() && !d.sendeKnopf()->isEnabled();

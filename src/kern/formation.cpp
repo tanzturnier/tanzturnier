@@ -339,6 +339,10 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         } else if ((freiAb < mindest || freiBis > 0) && (k < mindest || k > hoechstGleich)) {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = satz("Vorgesehen sind %1%2; eine andere Zahl entscheidet die Turnierleitung mit Begründung.", mal(hoechst), fund);
+        } else if (hoechstGleich > 0 && k > hoechstGleich) { // keine Zahl erfüllt Hälfte und Höchstzahl (G I 15.3.1 gegen 15.3.5)
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Mehr als %1 in der nächsten Runde%2. Wegen des Gleichstands ist keine Zahl nach der Regel möglich: Entscheidung der Turnierleitung mit Begründung.",
+                                 mal(hoechstGleich), fund);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = nachZahl ? satz("Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.", fund)
@@ -691,7 +695,11 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
     const int mitMajoritaet = !pflicht ? n : static_cast<int>(std::count_if(liste.begin(), liste.end(), [&](const auto &x) { return 2 * x.first > moeglich; }));
     if (mitMajoritaet >= 1 && direkt + mitMajoritaet >= 2)
         soll = std::min(soll, mitMajoritaet);
-    a.basis.platzgleichheitAmTeiler = soll != std::min(n, r.zuQualifizieren);
+    // Wer die Majorität hat, kommt weiter, solange die Rundenstärke reicht (Annahme TAF-A51, wie bei staerkeschnitte).
+    const bool alleMitMajoritaet = pflicht && band && mitMajoritaet >= 1 && direkt + mitMajoritaet >= 2 && direkt + mitMajoritaet <= band->hoechstens;
+    if (alleMitMajoritaet)
+        soll = std::max(soll, mitMajoritaet);
+    a.basis.platzgleichheitAmTeiler = soll != std::min(n, r.zuQualifizieren) && !(alleMitMajoritaet && soll == mitMajoritaet);
     if (n == 0 && direkt >= 2) { // alle Starter der Hoffnungsrunde ausgefallen
         a.basis.moeglicheSchnitte = {0};
         a.optionen.push_back({0, direkt <= finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde, Zulaessigkeit::Pflicht,
@@ -724,7 +732,10 @@ Schnittanalyse aufsteigerschnitte(const Turnier &t, int ri, const Phase &p)
         else if (k > mitMajoritaet) {
             o.zulaessigkeit = mitMajoritaet >= 1 ? Zulaessigkeit::Unzulaessig : Zulaessigkeit::Turnierleitung;
             o.begruendung = satz("Nur %1 haben mehr als die Hälfte der %2 möglichen Kreuze%3; ohne Majorität kommt niemand weiter.", mitMajoritaet, moeglich, std::string());
-        } else if (k == soll && k == mitMajoritaet && k < r.zuQualifizieren)
+        } else if (alleMitMajoritaet && k < mitMajoritaet) {
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Mehr als die Hälfte der %1 möglichen Kreuze haben %2%3: Sollen nicht alle weiterkommen, entscheidet die Turnierleitung mit Begründung.", moeglich, mitMajoritaet, std::string());
+        } else if (k == soll && k == mitMajoritaet && k != r.zuQualifizieren)
             o.begruendung = satz("Alle %1 mit mehr als der Hälfte der %2 möglichen Kreuze%3.", k, moeglich, std::string());
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());

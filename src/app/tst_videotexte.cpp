@@ -155,6 +155,9 @@ private slots:
             zeilen << z.links + QLatin1Char(' ') + z.nummer + QLatin1Char(' ') + z.werte.join(QLatin1Char('|'));
         QCOMPARE(zeilen, (QStringList{QStringLiteral("1. 3 34.000"), QStringLiteral("2. 2 33.000"), QStringLiteral("3. 1 32.000")}));
         QVERIFY(s.legende.isEmpty());
+        // Auch nach dem letzten Tanz sind es die Plätze dieses Tanzes, also keine Medaillen.
+        QCOMPARE(s.zeilen.at(0).rang, 1);
+        QCOMPARE(s.zeilen.at(1).rang, kNeutralerPlatz);
     }
 
     // Wer im Tanz nicht mehr dabei war, steht ohne Platz am Ende.
@@ -183,7 +186,7 @@ private slots:
         QTest::addColumn<QString>("eingetragen");
         QTest::addColumn<QString>("nation");
         QTest::addColumn<QString>("unten");
-        const QString nur = QStringLiteral("Adjudicator");
+        const QString nur = QStringLiteral("Wertungsgericht"); // englisch „Adjudicator“: 15-sendesprache.feature
         QTest::newRow("Land als Verein") << "Italy" << "" << "" << "ITA" << nur + " · ITA";
         QTest::newRow("Land als Verein, GER aus der ESV") << "Italy" << "" << "GER" << "ITA" << nur + " · ITA";
         QTest::newRow("Land als Verein, unbekannte Nation") << "Italien" << "" << "???" << "ITA" << nur + " · ITA";
@@ -201,7 +204,7 @@ private slots:
         QFETCH(QString, unten);
         const Videoszene s = richter(gedreht(), {name.toStdString(), ltv.toStdString(), eingetragen.toStdString()});
         QTEST(s.felder.value(QStringLiteral("nation")), "nation");
-        QCOMPARE(s.untertitel, unten); // auch: „Adjudicator“ ohne „panel“
+        QCOMPARE(s.untertitel, unten);
     }
 
     // Moderation trug als Funktion „Officials“, weil sie im Turnier als Leitung geführt war.
@@ -210,13 +213,13 @@ private slots:
         const Veranstaltung v = gedreht();
         QCOMPARE(funktion(v, "MC"), QStringLiteral("MC"));
         QCOMPARE(funktion(v, "Moderation"), QStringLiteral("MC"));
-        QCOMPARE(funktion(v, ""), QStringLiteral("Tournament Director"));
-        QCOMPARE(funktion(v, "Beisitzer"), QStringLiteral("Tournament Director")); // die Rolle im Turnier gilt
+        QCOMPARE(funktion(v, ""), QStringLiteral("Turnierleitung"));
+        QCOMPARE(funktion(v, "Beisitzer"), QStringLiteral("Turnierleitung")); // die Rolle im Turnier gilt
         Veranstaltung beisitz = v;
         beisitz.turniere[0].rollen.turnierleiterId = 0;
-        QCOMPARE(funktion(beisitz, "Protokoll"), QStringLiteral("Scrutineer"));
+        QCOMPARE(funktion(beisitz, "Protokoll"), QStringLiteral("Scrutineer")); // freies Feld, bekannter Begriff
         beisitz.turniere[0].rollen.beisitzerIds = {1};
-        QCOMPARE(funktion(beisitz, ""), QStringLiteral("Assessor"));
+        QCOMPARE(funktion(beisitz, ""), QStringLiteral("Beisitz"));
     }
 
     // Auf den großen Tafeln stand das Land hinter der Stadt statt im eigenen Feld daneben.

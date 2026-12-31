@@ -30,6 +30,8 @@ struct Verbindungslage {
     quint16 port = 0;                // Webserver, 0 = läuft nicht
     bool selbstErreichbar = false;   // über die eigene Netzadresse, nicht 127.0.0.1
     bool appZugang = false;          // verschlüsselter Zugang für die Digi-App
+    bool kennungBeschaedigt = false; // deshalb kein Zugang für die App, siehe netz/identitaet.h
+    QString kennungOrdner;
     bool browserweg = true;
     bool wertungLaeuft = false;      // es gibt freigegebene Runden
     QList<Digilage> digis;

@@ -935,9 +935,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         hinweis(wer + QSATZ(": abgemeldet, übertragen als „fehlt entschuldigt“ (Doku regelt Abmeldungen nicht)."));
     o.insert(QStringLiteral("status"), status.value_or(1));
     o.insert(QStringLiteral("meldungsTyp"), meldungstyp(m));
-    if (m.gesetztFuerRunde > 0)
-        hinweis(wer + QSATZ(": gesetzt – Anzahl Sterne ist im Programm nicht erfasst, übertragen als null."));
-    o.insert(QStringLiteral("sterne"), nullWert());
+    const int sterne = sterneVon(m);
+    o.insert(QStringLiteral("sterne"), sterne > 0 ? QJsonValue(sterne) : nullWert());
 
     // Ursprüngliche Startgruppe/Startklasse des Starters laut Startliste:
     // die eigene Einstufung laut Startbuch zur Turnierart (Ist-Einstufung,
@@ -1014,7 +1013,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
             {
                 std::string befund;
                 e.insert(QStringLiteral("aufstieg"), esvAufstieg(t_, regelnDesTurniers(v_, t_), gesamt_, nr, &befund,
-                                                                     startnummernOhneAufstieg(v_, t_)));
+                                                                     beschlussangaben(v_, t_)));
                 if (!befund.empty()) {
                     const QString text = wer + QStringLiteral(": ") + QString::fromStdString(befund)
                                          + QSATZ(" Übertragen mit aufstieg = 0.");
@@ -1324,7 +1323,7 @@ Ergebnisdatei Erzeuger::erzeuge()
               "null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false."));
     {
         const Regelwerk &regeln = regelnDesTurniers(v_, t_);
-        const std::vector<int> fehlend = fehlendePflichtaufstiege(t_, regeln, gesamt_, startnummernOhneAufstieg(v_, t_));
+        const std::vector<int> fehlend = fehlendePflichtaufstiege(t_, regeln, gesamt_, beschlussangaben(v_, t_));
         if (!fehlend.empty()) {
             QStringList nummern;
             for (int nr : fehlend)

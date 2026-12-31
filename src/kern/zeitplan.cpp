@@ -556,19 +556,8 @@ Rundenpause pauseZwischen(const Veranstaltung &v, const Turnier &t, const Planru
 {
     GeplanteRunde g;
     g.generalLook = vorher.generalLook;
-    const Pausenvorgabe p = pausenvorgabe(t, g, regelnDesTurniers(v, t));
-    Rundenpause r{p.minuten, p.pflicht};
-    const std::string form = wdsfGrundform(t.turnierform);
-    const bool caribbean = t.wettbewerbsart.starts_with("Caribbean") || t.wettbewerbsart.starts_with("Rueda");
-    if (r.minuten > 0 && t.wettbewerbsart == "ShowDance") // H.17.5: zwischen allen Runden
-        r.minuten = std::max(r.minuten, 30);
-    if (r.minuten > 0 && phasentypDerArt(naechste.art) == Phasentyp::Platzierung && caribbean // Regel 17: auch die Cups
-        && (form == "WDSF World Cup" || form == "WDSF Continental Cup"))
-        r.minuten = std::max(r.minuten, 30);
-    if (r.minuten > 0 && phasentypDerArt(naechste.art) == Phasentyp::Platzierung
-        && (form == "WDSF WM" || form == "WDSF KM" || form == "WDSF Grand Slam" || t.turnierform == "WDSF PD Super Grand Prix"))
-        r.minuten = std::max(r.minuten, 30);
-    return r;
+    const Pausenvorgabe p = pausenvorgabe(t, g, regelnDesTurniers(v, t), naechste.art);
+    return {p.minuten, p.pflicht};
 }
 
 // --- Berechnung ----------------------------------------------------------------

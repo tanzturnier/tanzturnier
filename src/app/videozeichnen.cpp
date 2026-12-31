@@ -446,6 +446,7 @@ constexpr double kSteht = 1e9;
 constexpr double kHinaus = 250.0;    // Abgang jeder Form
 constexpr double kRandAuf = 300.0;   // stehende Tafel und kleine Uhr klappen auf
 constexpr double kWechsel = 280.0;   // Textwechsel in stehender Bauchbinde
+constexpr double kBalkenVorlauf = 80.0; // so viel eher ist der Balken für einen längeren Namen breit genug
 constexpr double kZeileAuf = 250.0;  // eine Listenzeile
 constexpr double kZeileTakt = 80.0;  // Abstand der Listenzeilen
 constexpr double kKachelAuf = 200.0;
@@ -483,8 +484,8 @@ Feldfarbe feldfarbe(int rang, const Videogestaltung &g)
     case kOhnePlatz: return {QColor(90, 98, 112), g.text};
     case 0: return {mische(g.balkenVon, QColor(0, 0, 0), 0.35), g.text, true};
     case 1: return {g.akzent, mische(g.balkenVon, QColor(0, 0, 0), 0.35)};
-    case 2: return {g.silber, g.balkenVon};
-    case 3: return {g.bronze, g.balkenVon};
+    case 2: return {g.silber, mische(g.balkenVon, QColor(0, 0, 0), 0.35)};
+    case 3: return {g.bronze, mische(g.balkenVon, QColor(0, 0, 0), 0.35)};
     default: return {g.balkenBis, g.text};
     }
 }
@@ -630,7 +631,9 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
 {
     const Bindenmass neu = bindenmass(b, s, g);
     const Bindenmass alt = von ? bindenmass(b, *von, g) : neu;
-    const double w = von ? weichAus(t / kWechsel) : 1.0;
+    // Wird der Balken länger, wächst er vor dem Textwechsel; sonst wäre das Ende des neuen Namens erst abgeschnitten.
+    const double vorlauf = neu.rechts > alt.rechts ? kBalkenVorlauf : 0.0;
+    const double w = von ? weichAus((t - vorlauf) / (kWechsel - vorlauf)) : 1.0;
     Bindenmass m = neu;
     if (w < 1.0) {
         m.y = zwischen(alt.y, neu.y, w);
@@ -638,7 +641,7 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
         m.y = std::round(m.y);
         m.h = kHoehe - kRandUnten - m.y;
         m.kennungB = std::round(zwischen(alt.kennungB, neu.kennungB, w));
-        m.rechts = std::round(zwischen(alt.rechts, neu.rechts, w));
+        m.rechts = std::round(zwischen(alt.rechts, neu.rechts, vorlauf > 0 ? weichAus(t / vorlauf) : w));
     }
     // Auftritt: goldenes Feld wischt auf, Balken klappt nach rechts, Text schiebt sich hoch.
     const double balkenAb = m.kennungB > 0 ? 100.0 : 0.0;
@@ -961,7 +964,30 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
     });
 }
 
-// Startnummern unter dem Kopf der Vorlage (Sätze der Verbände): nur Schrift, wie in TopTurnier Video.
+// Umriss um Schrift, die ohne Fläche auf dem Kamerabild steht: Auf hellem Parkett wäre Weiß sonst nicht zu lesen.
+constexpr double kUmriss = 5.0;
+void umriss(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const QColor &schriftfarbe, const Videogestaltung &g)
+{
+    const QColor farbe = schriftfarbe.lightnessF() < 0.5 ? QColor(255, 255, 255) : mische(g.balkenVon, QColor(0, 0, 0), 0.6);
+    const QFontMetricsF fm(f);
+    const QString kurz = fm.elidedText(t, Qt::ElideRight, r.width() + 1.0); // wie text()
+    const double k = p.deviceTransform().m11(), rand = kUmriss + 4.0, breite = fm.horizontalAdvance(kurz);
+    const QImage bild = ausSpeicher(QStringLiteral("u|%1|%2|%3|%4|%5|%6").arg(k).arg(f.pixelSize()).arg(static_cast<int>(f.weight())).arg(farbe.rgba())
+                                        .arg(f.families().value(0) + QString::number(f.letterSpacing()), kurz), [&] {
+        QImage b(static_cast<int>(std::ceil((breite + 2 * rand) * k)), static_cast<int>(std::ceil((fm.height() + 2 * rand) * k)), QImage::Format_ARGB32_Premultiplied);
+        b.fill(Qt::transparent);
+        QPainter q(&b);
+        q.setRenderHint(QPainter::Antialiasing);
+        q.scale(k, k);
+        QPainterPath pfad;
+        pfad.addText(QPointF(rand, rand + fm.ascent()), f, kurz);
+        q.strokePath(pfad, QPen(farbe, 2 * kUmriss, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        return b;
+    });
+    setzeBild(p, QPointF(r.center().x() - breite / 2 - rand, r.top() + (r.height() - fm.height()) / 2 - rand), bild);
+}
+
+// Startnummern unter dem Kopf der Vorlage (Sätze der Verbände): nur Schrift mit dunklem Umriss, wie in TopTurnier Video.
 // Oben Tanz und Gruppe, in der Mitte die Nummern zu sechst je Reihe, unten kleiner die nächste Gruppe.
 void nummernSchrift(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
 {
@@ -985,7 +1011,10 @@ void nummernSchrift(QPainter &p, double b, const Videoszene &s, const Videogesta
         const QFont f = passend(halbfett(pixel), x, breite, 30);
         const QFontMetricsF fm(f);
         const QRectF r(kSeite, basis - fm.ascent(), breite, fm.height());
-        begrenzt(p, QRectF(r.left(), r.top(), r.width(), r.height() * auf), [&] { text(p, r, x, f, g.text, Qt::AlignCenter); });
+        begrenzt(p, QRectF(r.left() - kUmriss, r.top() - kUmriss, r.width() + 2 * kUmriss, (r.height() + 2 * kUmriss) * auf), [&] {
+            umriss(p, r, x, f, g.text, g);
+            text(p, r, x, f, g.text, Qt::AlignCenter);
+        });
     };
     // Nummern in Reihen, zwei Leerzeichen dazwischen, höchstens `hoehe` hoch. `basis`: Grundlinie der ersten Reihe, daraus wird
     // bei `mitte` > 0 die Mitte des Blocks. Erst mehr Nummern je Reihe, dann kleinere Schrift.
@@ -1020,7 +1049,10 @@ void nummernSchrift(QPainter &p, double b, const Videoszene &s, const Videogesta
             const double y = basis + (i / jeReihe) * takt * k;
             for (; i < ende; ++i) {
                 const QRectF r(x, y - fm.ascent(), fm.horizontalAdvance(nr.at(i)), fm.height());
-                begrenzt(p, QRectF(r.left() - 4.0, r.top(), r.width() + 8.0, r.height() * auftritt(i)), [&] { text(p, r, nr.at(i), f, g.text, Qt::AlignCenter); });
+                begrenzt(p, QRectF(r.left() - 4.0 - kUmriss, r.top() - kUmriss, r.width() + 8.0 + 2 * kUmriss, (r.height() + 2 * kUmriss) * auftritt(i)), [&] {
+                    umriss(p, r, nr.at(i), f, g.text, g);
+                    text(p, r, nr.at(i), f, g.text, Qt::AlignCenter);
+                });
                 x += r.width() + luecke;
             }
         }
@@ -1528,16 +1560,25 @@ void elementtext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
         || roh == QLatin1String("{nr}") || roh.startsWith(QLatin1String("{wert")) || s.form == Videoform::Uhr)
         f = ziffern(f);
     // Kürzere Fassungen des Namens, wie sie das Programm für diese Zeile kennt.
+    // Auch, wenn der Name nur ein Teil des Texts ist („{kennung} {titel}“).
     QStringList kurz;
-    if (nurPlatzhalter(e.text, "titel"))
-        kurz = s.titelKurz;
-    else if (nurPlatzhalter(e.text, "untertitel"))
-        kurz = s.untertitelKurz;
-    else if (nurPlatzhalter(e.text, "untertitelOhneLand"))
+    const auto fassungen = [&](const char *name, const QStringList &liste) {
+        const QString klammer = QLatin1Char('{') + QLatin1String(name) + QLatin1Char('}');
+        if (!kurz.isEmpty() || !e.text.contains(klammer))
+            return;
+        for (const QString &x : liste)
+            kurz << fuellePlatzhalter(QString(e.text).replace(klammer, x), s, zeile);
+    };
+    fassungen("titel", s.titelKurz);
+    fassungen("untertitel", s.untertitelKurz);
+    if (e.text.contains(QLatin1String("{untertitelOhneLand}"))) {
+        QStringList ohne;
         for (const QString &x : s.untertitelKurz)
-            kurz << ohneLand(x, s);
-    else if (nurPlatzhalter(e.text, "mitte") && zeile >= 0 && zeile < s.zeilen.size())
-        kurz = s.zeilen.at(zeile).mitteKurz;
+            ohne << ohneLand(x, s);
+        fassungen("untertitelOhneLand", ohne);
+    }
+    if (zeile >= 0 && zeile < s.zeilen.size())
+        fassungen("mitte", s.zeilen.at(zeile).mitteKurz);
     if (e.versalien)
         for (QString &k : kurz)
             k = k.toUpper();

@@ -198,6 +198,28 @@ private slots:
     }
 
     // Nr. 5 als Solist und als Paar: beide gefunden, Paar zuerst, unabhängig von der Listenfolge.
+    // Anlass: Prüfrunde 2026-12-31, CH-2. Ein Tippfehler im Namen findet das Paar trotzdem, aber nur als „ähnlich“.
+    void schnellsucheMitTippfehler()
+    {
+        Veranstaltung v = veranstaltung();
+        const auto suche = [&](const char *e) { return sucheZumCheckin(v, {"", -1}, e); };
+        for (const char *e : {"Mustrmann", "Mustermnan", "Musstermann", "Mustarmann", "mustrfrau", "Mustrmann Max", "TSC Mustrmann"}) {
+            const auto t = suche(e);
+            QVERIFY2(t.size() == 1 && t.front().starterId == 1 && t.front().aehnlich, e);
+        }
+        QCOMPARE(suche("Ubermtu").size(), std::size_t(1)); // Umlaut und Dreher
+        // Genaue Treffer bleiben unter sich und sind nicht „ähnlich“.
+        v.starter.push_back(paar(4, "Mustermahn", "Anders"));
+        melde(v, v.turniere[2], 4);
+        auto t = suche("Mustermann");
+        QCOMPARE(t.size(), std::size_t(1));
+        QVERIFY(t.front().starterId == 1 && !t.front().aehnlich);
+        QCOMPARE(suche("Mustermaxn").size(), std::size_t(2)); // beide ähnlich: beide zur Wahl
+        // Zwei Fehler, kurze Wörter und alles mit Ziffern: kein Treffer.
+        for (const char *e : {"Mstrmann", "Prb", "12346", "1234", "DE12345", "Mustrmann 1", "TZ-S-", "Gibtesnicht"})
+            QVERIFY2(suche(e).empty(), e);
+    }
+
     void schnellsucheNummerZweimal()
     {
         Veranstaltung v = veranstaltung();
@@ -218,6 +240,24 @@ private slots:
         QCOMPARE(t[1].starterId, 90);
     }
 
+    // Prüfrunde 2026-12-31, CH-1: Der Check-in machte aus einem Teilnehmer des abgeschlossenen Turniers „fehlt“, auch in
+    // Turnierbericht und ESV-Meldung.
+    void abgeschlossenesTurnierNichtUmbuchen()
+    {
+        Veranstaltung v = veranstaltung();
+        const Checkinbereich sa{"2026-12-19", -1};
+        QVERIFY(checkeEin(v, 0, 1, Anwesenheit::Anwesend).empty());
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const auto z = meldungenZumCheckin(v, sa, 1);
+        QVERIFY(z[0].abgeschlossen && !z[1].abgeschlossen);
+        QVERIFY(!checkeEin(v, 0, 1, Anwesenheit::FehltUnentschuldigt).empty());
+        QVERIFY(!checkeEin(v, 0, 1, Anwesenheit::Offen).empty());
+        QCOMPARE(meldungVon(v.turniere[0], 1)->anwesenheit, Anwesenheit::Anwesend);
+        // „Speichern“ schreibt alle Zeilen: Unverändert ist kein Fehler, das andere Turnier bleibt buchbar.
+        QVERIFY(checkeEin(v, 0, 1, Anwesenheit::Anwesend).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+    }
+
     void anwesenheitJeTurnier()
     {
         Veranstaltung v = veranstaltung();
@@ -229,7 +269,11 @@ private slots:
         QCOMPARE(z[0].anwesenheit, Anwesenheit::Anwesend);
         QCOMPARE(z[1].anwesenheit, Anwesenheit::FehltEntschuldigt);
         // Entschuldigte einchecken nur mit Einstellung
-        QVERIFY(!checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+        // Prüfrunde 2026-12-31, CH-6: Die Meldung nennt den Weg über „offen“, und der geht.
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).find("„offen“ wählen und speichern") != std::string::npos);
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Offen).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::FehltEntschuldigt).empty());
         v.checkin.entschuldigteEinchecken = true;
         QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
         QVERIFY(!checkeEin(v, 2, 1, Anwesenheit::Anwesend).empty()); // nicht gemeldet

@@ -84,7 +84,7 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
 {
     m_start = runde().ajs;
     m_startKreuze = runde().zuQualifizieren;
-    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(t, ri)));
+    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_v, t, ri)));
     resize(900, 620);
     auto *l = new QVBoxLayout(this);
     m_tabs = new QTabWidget(this);
@@ -1101,15 +1101,36 @@ void AjsRundenDialog::zeigeErfassungsstand()
                                 : tr("Zettel vollständig."));
 }
 
-int AjsRundenDialog::redanceGrenze() const
+int AjsRundenDialog::redanceGrenze(int n) const
 {
     // Crew-Battle: Platz 3 und 4 der Setzliste tanzen auch noch.
-    int n = m_weiter->value();
     if (const Phase *p = punkteschnittphase(m_t, m_ri, m_regeln); p && p->auswahl)
         for (const auto &[name, wert] : p->auswahl->parameter)
             if (name == "uebrige")
                 n += std::atoi(wert.c_str());
     return n;
+}
+
+// Gleichstand in der Setzliste: Redance ansetzen (nullopt, die Runde wird danach angelegt) oder begründet verzichten.
+std::optional<std::string> AjsRundenDialog::frageRedanceverzicht(const QString &text)
+{
+    QMessageBox m(QMessageBox::Question, tr("Redance"), text, QMessageBox::NoButton, this);
+    m.setObjectName(QStringLiteral("redanceOffen"));
+    const QAbstractButton *ja = m.addButton(tr("Redance …"), QMessageBox::AcceptRole);
+    const QAbstractButton *ohne = m.addButton(tr("Ohne Redance weiter …"), QMessageBox::DestructiveRole);
+    m.addButton(QMessageBox::Cancel);
+    alsSheet(&m);
+    Systemmeldung::zeige(m, tr("Redance"));
+    if (m.clickedButton() == ja)
+        redance();
+    if (m.clickedButton() != ohne)
+        return std::nullopt;
+    bool ok = false;
+    const std::string grund = QInputDialog::getText(this, tr("Ohne Redance weiter"), tr("Begründung (Pflicht, steht im Turnierbericht):"), QLineEdit::Normal, {}, &ok)
+                                  .trimmed().toStdString();
+    if (!ok || grund.empty())
+        return std::nullopt;
+    return grund;
 }
 
 void AjsRundenDialog::redance()
@@ -1122,7 +1143,7 @@ void AjsRundenDialog::redance()
             && (index < 0 || !werteStichrundeImTurnier(m_t, s, m_regeln).auswertbar))
             index = static_cast<int>(i);
     }
-    const Stichrundenanlass a = redanceAmSchnitt(m_t, m_ri, redanceGrenze(), m_regeln);
+    const Stichrundenanlass a = redanceAmSchnitt(m_t, m_ri, redanceGrenze(m_weiter->value()), m_regeln);
     if (a.moeglich && (index < 0 || werteStichrundeImTurnier(m_t, m_t.stichrunden[static_cast<std::size_t>(index)], m_regeln).auswertbar)) {
         QStringList nr;
         for (int n : a.startnummern)
@@ -1152,7 +1173,7 @@ void AjsRundenDialog::redance()
 void AjsRundenDialog::fuelleErgebnis()
 {
     m_redance->setVisible(ajsBuchstaben(runde().ajs.regeln)
-                          && (redanceAmSchnitt(m_t, m_ri, redanceGrenze(), m_regeln).moeglich
+                          && (redanceAmSchnitt(m_t, m_ri, redanceGrenze(m_weiter->value()), m_regeln).moeglich
                               || std::any_of(m_t.stichrunden.begin(), m_t.stichrunden.end(),
                                              [this](const Stichrunde &s) { return s.zweck == Stichrundenzweck::Schnitt && s.nachRunde == m_ri; })));
     m_detail->setPlainText(fuelleErgebnistabelle(m_ergebnis, m_v, m_t, runde()));
@@ -1285,6 +1306,7 @@ QString AjsRundenDialog::aufschluesselung(const Veranstaltung &v, const Turnier 
 bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
 {
     m_vorFolgerunde = m_vermerke.size();
+    const bool automatisch = alle >= 0; // Testmodus
     const auto nichts = [this] { // keine Folgerunde: auch die Antwort zum Gleichstand gilt nicht
         m_vermerke.resize(m_vorFolgerunde);
         return false;
@@ -1368,6 +1390,20 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
                                   || (zumFinale && w.wahl && n <= m_regeln.regeln.runden.endrundeHoechstens)
                               ? Rundenart::Endrunde
                               : Rundenart::Zwischenrunde;
+    if (const std::string offen = redanceOffen(m_t, m_ri, redanceGrenze(n), m_regeln); !offen.empty()) {
+        std::string &grund = runde().schnittBegruendung;
+        if (automatisch) {
+            grund = "Testmodus: ohne Redance";
+        } else if (isVisible()) {
+            const auto antwort = frageRedanceverzicht(starterText(m_v, m_t, kernText(offen)));
+            if (!antwort)
+                return nichts();
+            grund = *antwort;
+        } else {
+            return nichts();
+        }
+        vermerke(satz("Ohne Redance weiter, gleiche Setzplätze werden gelost: %1", grund));
+    }
     std::string f;
     // Verlangt der Ablauf (Schema 2) eine Entscheidung der Turnierleitung: Dialog (Schritt 8).
     if (!legeNaechsteRundeMitEntscheidungAn(this, m_t, m_ri, n, art, m_regeln,
@@ -1379,7 +1415,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     }
     vermerke(satz("AJS: %1 Paare kommen weiter, Folgerunde angelegt", n));
     m_ri = static_cast<int>(m_t.runden.size()) - 1;
-    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_t, m_ri)));
+    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_v, m_t, m_ri)));
     m_tabs->setCurrentIndex(0);
     fuelleFestlegung();
     return true;

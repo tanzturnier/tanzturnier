@@ -508,8 +508,6 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     Schnittrahmen rahmen = schnittrahmen(t, ri);
     rahmen.regeln = &regeln;
     rahmen.turnierart = t.turnierart;
-    if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "meisterschaft") // F I 6.5.6.1
-        rahmen.meisterschaftsplaetze = t.meisterschaftsplaetze;
     // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
     const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
     rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
@@ -885,10 +883,11 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
         if (const Turnierform *f = w->turnierform(t.turnierform)) {
             l.zulaessig = f->wertungsrichterZulaessig;
             l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
+            l.auslandMindestens = f->wertungsrichterAusland;
         }
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv});
+            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv, w->verein.nation});
     l.neutralFundstelle = vereinsneutral(t, regelnDesTurniers(v, t));
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
         for (const Meldung &m : t.meldungen)
@@ -898,10 +897,15 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                         l.trainer.push_back({r->kennung, anzeigename(*s), regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.trainerFundstelle});
     l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regelnDesTurniers(v, t));
     std::set<std::string> vereine;
+    std::set<std::pair<std::string, std::string>> mitLtv;
     for (const Meldung &m : t.meldungen)
         if (startet(m))
-            if (const Starter *s = findeStarter(v, m.starterId); s && !s->verein.name.empty())
+            if (const Starter *s = findeStarter(v, m.starterId); s && !s->verein.name.empty()) {
                 vereine.insert(s->verein.name);
+                mitLtv.insert({s->verein.name, s->verein.ltv});
+            }
+    for (const auto &[name, ltv] : mitLtv)
+        l.startervereine.push_back({name, ltv, {}});
     l.vereineDerStarter.assign(vereine.begin(), vereine.end());
     std::set<std::string> aktiv;
     for (const Turnier &x : v.turniere) {
@@ -922,6 +926,25 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                 }
     }
     l.personenAktivAmTag.assign(aktiv.begin(), aktiv.end());
+    return l;
+}
+
+// Ein vermerkter Ausfall ohne Ersatz, mit dem allein die Zahl der Wertungsrichter nicht mehr stimmt: ihre Kennungen.
+// Leer, wenn schon das Gericht davor nicht passte.
+static std::string ausfallErklaertZahl(const Veranstaltung &v, const Turnier &t, int soll)
+{
+    const std::vector<int> fehlen = ausgefalleneOhneErsatz(t);
+    if (fehlen.empty())
+        return {};
+    Turnier davor = t;
+    davor.wertungsrichterIds = t.ablauf.gerichtswechsel.front().vorher;
+    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, davor, soll)))
+        if (h.schwere == Pruefhinweis::Schwere::Fehler && h.abweichung)
+            return {};
+    std::string l;
+    for (int id : fehlen)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            l += (l.empty() ? "" : ", ") + w->kennung;
     return l;
 }
 
@@ -963,16 +986,21 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
             ++l.stichrundenWeiterGeteilt;
     }
-    if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
-        a.moeglich && a.zweck != Stichrundenzweck::Meisterschaft) // I 21.3: noch nicht angesetzt
+    if (stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t)).moeglich) // F I 6.5.6.1, I 21.3: noch nicht angesetzt
         ++l.stichrundenOffen;
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
+    l.beisitzerIstTurnierleiter = nurTurnierleiterAlsBeisitzer(t);
     l.chairpersonBenannt = t.rollen.chairmanId != 0;
-    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
-        if (h.schwere == Pruefhinweis::Schwere::Fehler)
-            l.wertungsgerichtFehler.push_back(h.text);
     l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
+    const std::string ausfall = l.wertungsgerichtFest ? ausfallErklaertZahl(v, t, a.sollAnzahlWertungsrichter) : std::string();
+    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
+        if (h.schwere == Pruefhinweis::Schwere::Fehler) {
+            if (h.abweichung && !ausfall.empty()) // Weiterwerten nach einem Ausfall ist erlaubt (kern/annahmen.h, F2)
+                l.wertungsgerichtHinweise.push_back(satz("%1. Grund ist der vermerkte Ausfall (Wertungsrichter %2).", h.text, ausfall));
+            else
+                l.wertungsgerichtFehler.push_back(h.text);
+        }
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
@@ -982,10 +1010,6 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
         if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
             l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
-        if (an.basis.stichrundePflicht
-            && std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
-                            [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))
-            ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
         if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) || folgtKleinesFinale(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
             const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];
@@ -1212,10 +1236,29 @@ Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     GeplanteRunde r;
     r.generalLook = ri >= 0 && ri < static_cast<int>(t.runden.size()) && istGeneralLook(t.runden[static_cast<std::size_t>(ri)]);
-    return pausenvorgabe(t, r, regeln);
+    const auto danach = static_cast<std::size_t>(ri + 1);
+    return pausenvorgabe(t, r, regeln, ri >= 0 && danach < t.runden.size() ? std::optional(t.runden[danach].art) : std::nullopt);
 }
 
-Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln)
+namespace {
+// Fundstelle, wenn die WDSF vor der nächsten Runde 30 statt 20 Minuten verlangt; sonst leer.
+std::string langePauseWdsf(const Turnier &t, std::optional<Rundenart> naechste)
+{
+    if (t.wettbewerbsart == "ShowDance") // zwischen allen Runden
+        return "WDSF CR H.17.5";
+    if (!naechste || phasentypDerArt(*naechste) != Phasentyp::Platzierung)
+        return {};
+    const std::string form = wdsfGrundform(t.turnierform);
+    if ((t.wettbewerbsart.starts_with("Caribbean") || t.wettbewerbsart.starts_with("Rueda")) // auch die Cups
+        && (form == "WDSF WM" || form == "WDSF KM" || form == "WDSF World Cup" || form == "WDSF Continental Cup"))
+        return "WDSF Caribbean Rules 1.77";
+    if (form != "WDSF WM" && form != "WDSF KM" && form != "WDSF Grand Slam" && t.turnierform != "WDSF PD Super Grand Prix")
+        return {};
+    return t.turnierform.starts_with("WDSF PD ") ? "WDSF PD Rules PD-E.7.1" : "WDSF CR E.9.1";
+}
+} // namespace
+
+Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln, std::optional<Rundenart> naechste)
 {
     const Pausenregeln &p = regeln.regeln.pausen;
     if (regeln.fehlt)
@@ -1224,6 +1267,9 @@ Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const 
         return {p.nachGeneralLook, true, true};
     const bool pflicht = p.pflicht == "alle"
                          || std::find(p.pflichtFormen.begin(), p.pflichtFormen.end(), t.turnierform) != p.pflichtFormen.end();
+    if (p.minuten > 0 && p.minuten < 30)
+        if (std::string f = langePauseWdsf(t, naechste); !f.empty())
+            return {30, pflicht, false, std::move(f)};
     return {p.minuten, pflicht};
 }
 

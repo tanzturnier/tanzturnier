@@ -83,6 +83,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Das WDSF Competition Management sieht bei %1 Paaren keine Freilose vor.", "z"},
     {"Das WDSF Competition Management sieht bei %1 Paaren höchstens %2 Freilose vor.", "zz"},
     {"Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.", "u"},
+    {"Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung der Chairperson, bitte vermerken.", "u"},
     {"Frühestens ab %1 Uhr (%2 %3 Minuten, %4).", "uszf"},
     {"Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).", "uzf"},
     {"Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", "z-"},
@@ -97,6 +98,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Kombination: nicht vermerkt, wer genehmigt hat – Entscheidung vor Turnierbeginn (%1), Vermerk im Turnierbericht mit Namen (%2).", "ff"},
     {"Kombiniertes Turnier: vermerken, wer genehmigt hat (%1; Entscheidung vor Turnierbeginn, %2) – im Kasten „Kombiniertes Turnier“ eintragen.", "ff"},
     {"Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.", "zs"},
+    {"Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.", "-"},
     // Vor dem Abschluss
     {"%1: Teilnehmer der nächsten Runde nicht festgelegt", "r"},
     {"%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)", "r"},

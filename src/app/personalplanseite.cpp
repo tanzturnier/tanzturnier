@@ -350,7 +350,7 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     m_suche->setAccessibleName(tr("Suchen"));
     m_suche->setClearButtonEnabled(true);
     wahl->addWidget(m_suche, 1);
-    m_nurGeeignete = new QCheckBox(tr("ohne ✕"), unten);
+    m_nurGeeignete = new QCheckBox(tr("nur Geeignete"), unten);
     m_nurGeeignete->setToolTip(tr("Alle ausblenden, die nicht dürfen oder nicht können"));
     m_nurGeeignete->setChecked(true);
     wahl->addWidget(m_nurGeeignete);

@@ -454,6 +454,8 @@ void StartgeldzuweisungDialog::fuelle()
             hinweise << tr("inzwischen geändert");
         if ((z.gesehen.startgeld > 0 && neu.startgeld != z.gesehen.startgeld) || (z.gesehen.zuschlag > 0 && neu.zuschlag != z.gesehen.zuschlag))
             hinweise << tr("ersetzt Betrag");
+        if (const auto g = startgeldgrenze(t); g && neu.startgeld > g->jeTurnier)
+            hinweise << tr("mehr als %1 (%2)").arg(betrag(g->jeTurnier), QString::fromStdString(g->fundstelle));
         if (const auto b = folgen.bezahlteMeldungen.find(t.id); b != folgen.bezahlteMeldungen.end())
             hinweise << tr("%n schon bezahlt", nullptr, b->second);
         auto *h = zelle(hinweise.join(QStringLiteral(" · ")));

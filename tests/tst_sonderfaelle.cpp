@@ -429,6 +429,56 @@ private slots:
         QCOMPARE(fehlerZahl(pruefeWertungsgericht(drei)), 1); // erst ab fünf zulässig
     }
 
+    // Derselbe Verein in anderer Schreibweise: Hinweis statt Fehler, denn ob es derselbe ist, weiß das Programm nicht.
+    // Befund BC-08 vom 2026-12-31.
+    void vereineInAehnlicherSchreibweise()
+    {
+        for (const auto &[a, b, aehnlich] :
+             {std::tuple{"TSC Beispiel", "TSC Beispiel e.V.", true}, std::tuple{"TSC Beispiel", "tsc  beispiel e. V.", true}, std::tuple{"TSC Blau-Gold", "TSC Blau Gold eV", true},
+              std::tuple{"TSC Grün-Weiß", "TSC Gruen-Weiss", true}, std::tuple{"TSC Beispiel", "TSC Beispiel", false}, std::tuple{"TSC Beispiel", "1. TSC Beispiel", false},
+              std::tuple{"TSC Beispiel", "TC Beispiel", false}, std::tuple{"TSC Beispiel", "TSC Beispielstadt", false}, std::tuple{"TSC Rot-Gold", "TSC Rot-Weiß", false}})
+            QVERIFY2(vereinAehnlich({a, "", ""}, {b, "", ""}) == aehnlich, b);
+        // Gleicher Name, anderer Landesverband: zwei Vereine
+        QVERIFY(!vereinAehnlich({"TSC Rot-Gold", "TBW", ""}, {"TSC Rot-Gold e.V.", "HTV", ""}));
+        QVERIFY(vereinAehnlich({"TSC Rot-Gold", "TBW", ""}, {"TSC Rot-Gold e.V.", "TBW", ""}));
+
+        Wertungsgerichtslage l;
+        l.sollAnzahl = 5;
+        l.wertungsrichter = {{"A", "TSC Beispiel", ""}, {"B", "TSC Beispiel e.V.", ""}, {"C", "V3", ""}, {"D", "V4", ""}, {"E", "V5", ""}};
+        QVERIFY(pruefeWertungsgericht(l).empty()); // zwei eines Vereins, niemand startet: erlaubt
+        for (const char *starter : {"TSC Beispiel", "TSC Beispiel e.V.", "TSC BEISPIEL"}) {
+            l.vereineDerStarter = {starter};
+            l.startervereine = {{starter, "", ""}};
+            const auto h = pruefeWertungsgericht(l);
+            QCOMPARE(h.size(), std::size_t(1));
+            QCOMPARE(h[0].schwere, Pruefhinweis::Schwere::Warnung);
+            QVERIFY2(h[0].text.find("„TSC Beispiel“, „TSC Beispiel e.V.“") != std::string::npos && h[0].text.find("D 8.3.3") != std::string::npos, h[0].text.c_str());
+        }
+        // Zwei gleich geschriebene, das startende Paar anders
+        l.wertungsrichter[1].verein = "TSC Beispiel";
+        QCOMPARE(pruefeWertungsgericht(l).size(), std::size_t(1));
+        l.startervereine = {{"TSC Beispiel", "", ""}, {"TSC BEISPIEL", "", ""}};
+        l.vereineDerStarter = {"TSC Beispiel", "TSC BEISPIEL"}; // schon ein Fehler: nicht noch ein Hinweis
+        QCOMPARE(pruefeWertungsgericht(l).size(), std::size_t(1));
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1);
+        // Zweites Doppel nur in anderer Schreibweise
+        l.vereineDerStarter.clear();
+        l.startervereine.clear();
+        l.wertungsrichter[3].verein = "V3 e.V.";
+        QCOMPARE(pruefeWertungsgericht(l).size(), std::size_t(1));
+        l.wdsf = true;
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.wdsf = false;
+        // Kein Wertungsrichter aus einem teilnehmenden Verein (G I 11.13.2)
+        l.wertungsrichter[1].verein = "V2";
+        l.wertungsrichter[3].verein = "V4";
+        l.startervereine = {{"TSC Beispiel e. V.", "", ""}};
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.neutralFundstelle = "TSO G I 11.13.2";
+        const auto h = pruefeWertungsgericht(l);
+        QVERIFY(h.size() == 1 && h[0].schwere == Pruefhinweis::Schwere::Warnung && h[0].text.find("G I 11.13.2") != std::string::npos);
+    }
+
     void wertungsrichterTanztSelbst()
     {
         Wertungsgerichtslage l;

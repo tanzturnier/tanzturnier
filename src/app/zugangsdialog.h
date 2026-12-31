@@ -6,6 +6,7 @@
 
 #include <QDialog>
 
+class QScrollArea;
 class QTabWidget;
 
 namespace tz {
@@ -26,6 +27,8 @@ public:
     WdsfZugangSeite *wdsf() const { return m_wdsf; }
 
 private:
+    void zeigeGrund(QWidget *seite, QWidget *meldung);
+    QScrollArea *m_rolle;
     QTabWidget *m_reiter;
     EsvZugangSeite *m_esv;
     WdsfZugangSeite *m_wdsf;

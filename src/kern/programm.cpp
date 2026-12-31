@@ -1,5 +1,10 @@
 #include "programm.h"
 #include "kern/begriffe.h"
+#include "kern/engine.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/verfahren.h"
+#include "kern/zeitplan.h"
 
 #include <algorithm>
 #include <chrono>
@@ -67,8 +72,19 @@ std::string programmrundenName(const std::string &kennung, bool generalLook, boo
 std::string programmrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook, bool englisch)
 {
     const std::string name = planrundenName(v, t, kennung, generalLook);
-    return englisch && name != planrundenName(kennung, generalLook) ? englischerRundenname(name)
-                                                                    : programmrundenName(kennung, generalLook, englisch);
+    if (!englisch)
+        return name;
+    if (name != planrundenName(kennung, generalLook))
+        return englischerRundenname(name);
+    if (!generalLook && kennung.starts_with("zwischenrunde-")) { // letzte vor der Endrunde: „Semi-final“ wie rundenNameEnglisch
+        const auto runden = planrunden(v, t);
+        const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.kennung == kennung; });
+        if (r != runden.end() && r->rundenIndex >= 0)
+            return rundenNameEnglisch(t, r->rundenIndex, regelnDesTurniers(v, t));
+        if (r != runden.end() && r + 1 != runden.end() && phasentypDerArt((r + 1)->art) == Phasentyp::Platzierung)
+            return englischerRundenname(name, true);
+    }
+    return programmrundenName(kennung, generalLook, true);
 }
 
 std::vector<std::string> programmtage(const Veranstaltung &v)

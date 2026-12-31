@@ -36,6 +36,7 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QScrollArea>
 #include <QShortcut>
@@ -328,15 +329,16 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         t().zulassung = "WDSF Open";
         for (Starter &s : v.starter)
             s.verein.nation = "XXX";
-    } else if (name == QLatin1String("30 von 48 Paaren weiter") || name == QLatin1String("24 von 48 Paaren weiter")) {
-        const std::size_t weiter = name.startsWith(QLatin1String("30")) ? 30 : 24;
+    } else if (static const QRegularExpression schnitt(QStringLiteral("^(\\d+) von (\\d+) Paaren weiter$")); schnitt.match(name).hasMatch()) {
+        const std::size_t weiter = schnitt.match(name).captured(1).toUInt();
+        const int alle = schnitt.match(name).captured(2).toInt();
         Runde vr = t().runden.front(), zr = vr;
         const Starter muster = v.starter.at(0);
         const Meldung vorlage = t().meldungen.at(0);
         v.starter.clear();
         t().meldungen.clear();
         vr.startnummern.clear();
-        for (int i = 0; i < 48; ++i) {
+        for (int i = 0; i < alle; ++i) {
             Starter s = muster;
             s.id = 500 + i;
             s.partner.nachname = "Muster" + std::to_string(i + 1);
@@ -349,7 +351,7 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         }
         for (TanzWertungen &tanz : vr.wertungen) {
             const std::size_t wr = tanz.at(0).size();
-            tanz.assign(48, std::vector<int>(wr, 0));
+            tanz.assign(static_cast<std::size_t>(alle), std::vector<int>(wr, 0));
             for (std::size_t i = 0; i < weiter; ++i)
                 std::fill(tanz[i].begin(), tanz[i].end(), 1);
         }
@@ -361,6 +363,24 @@ bool Pruefstand::lage(const QString &name, QString *grund)
         zr.erfassteZettel.clear();
         zr.auslosung = {};
         t().runden = {vr, zr};
+    } else if (name == QStringLiteral("Vorrunde in zwei Gruppen")) { // eine Einteilung für alle Tänze
+        Runde &vr = t().runden.front();
+        const auto mitte = vr.startnummern.begin() + static_cast<std::ptrdiff_t>(vr.startnummern.size() / 2);
+        vr.auslosung = {};
+        vr.auslosung.herkunft = Losherkunft::VonHand;
+        vr.auslosung.jeTanz = false;
+        vr.auslosung.gruppen = {{{vr.startnummern.begin(), mitte}, {mitte, vr.startnummern.end()}}};
+    } else if (name == QStringLiteral("alle Rollen besetzt")) { // auch Chairperson und Musik
+        const auto neu = [&](int id, const char *funktion, const char *person) {
+            Funktionaer f;
+            f.id = id;
+            f.funktion = funktion;
+            f.name = person;
+            v.funktionaere.push_back(f);
+            return id;
+        };
+        t().rollen.chairmanId = neu(9501, "", "Chris Beispiel");
+        t().rollen.musikIds = {neu(9502, "", "Robin Probe")};
     } else if (name == QStringLiteral("Turnier läuft in der Vorrunde") || name == QStringLiteral("Turnier läuft in der Endrunde")) {
         t().ablauf.zustand = Ablaufzustand::Laeuft;
         t().ablauf.runde = name.endsWith(QLatin1String("Vorrunde")) ? 0 : static_cast<int>(t().runden.size()) - 1;
@@ -652,7 +672,7 @@ QJsonObject Pruefstand::stand() const
             {"sendewahl", wahl(s)},
             {"vorschau", alsJson(m_st->szene())},
             {"sendung", alsJson(m_st->sendeszene())},
-            {"rundenname", w.turnier == 0 ? videoRundenName(m_v->turniere.at(0), w.runde) : QString()},
+            {"rundenname", w.turnier == 0 ? videoRundenName(*m_v, m_v->turniere.at(0), w.runde) : QString()},
             {"runden", static_cast<int>(m_v->turniere.at(0).runden.size())},
             {"endrundenfeld", feld},
             {"freigabe", stufe == 0 ? "gesperrt" : stufe == 1 ? "Siegerehrung" : "alles"},
@@ -956,6 +976,11 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         for (auto it = felder.begin(); it != felder.end(); ++it)
             s.felder.insert(it.key(), it.value().toString());
         m_gemerkt.insert(wert, s);
+    } else if (was == QLatin1String("sprechblase")) {
+        const auto *k = st.findChild<QWidget *>(wert);
+        if (!k)
+            return fehler(QStringLiteral("„%1“ gibt es im Steuerfenster nicht.").arg(wert));
+        return {{"ok", true}, {"text", k->toolTip()}};
     } else if (was == QLatin1String("vorlage")) {
         st.waehleVorlage(wert);
     } else if (was == QLatin1String("turniervorlage")) {
@@ -971,10 +996,21 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
             zeichneVideoszene(p, r, tanzAlsTafel(mitVorlage(szene(wert), st.sendegestaltung().vorlage)), g);
         });
         const Videobinde binde = videoBinde(szene(wert), st.sendegestaltung());
+        const QStringList gekuerzt = nimmGekuerzteTexte();
+        // Texte der Vorlage, wie sie im Bild stehen (Raster 1920 × 1080); die mitgelieferten Bausteine fehlen darin.
+        const Videoszene gezeichnet = tanzAlsTafel(mitVorlage(szene(wert), st.sendegestaltung().vorlage));
+        QJsonArray texte;
+        for (const Zeichenteil &x : zeichenliste(gezeichnet, st.sendegestaltung()))
+            if (x.text)
+                texte << QJsonObject{{"name", x.element->name}, {"inhalt", x.inhalt}, {"zeile", x.zeile}, {"groesse", x.groesse}, {"farbe", QJsonArray{x.farbe.red(), x.farbe.green(), x.farbe.blue()}},
+                                     {"feld", QJsonArray{x.feld.left(), x.feld.top(), x.feld.right(), x.feld.bottom()}}};
         return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},
-                {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
+                {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(gekuerzt)}, {"texte", texte}};
     } else if (was == QLatin1String("uebergang")) {
-        const Videoszene von = szene(o.value("von").toString()), nach = szene(o.value("nach").toString());
+        const auto gestaltet = [&](const char *was) { // wie im Ausgabefenster: mit dem Layout der gewählten Vorlage
+            return tanzAlsTafel(mitVorlage(szene(o.value(QLatin1String(was)).toString()), st.sendegestaltung().vorlage));
+        };
+        const Videoszene von = gestaltet("von"), nach = gestaltet("nach");
         const double dauer = videouebergangDauer(von, nach);
         if (o.contains("datei"))
             ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {

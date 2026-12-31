@@ -116,18 +116,19 @@ QList<Veranstaltungseintrag> liste(const QString &ordner)
         Veranstaltungseintrag e;
         e.pfad = f.absoluteFilePath();
         e.geaendert = f.lastModified();
-        Veranstaltung v;
-        if (lade(e.pfad, v, &e.fehler)) {
-            e.titel = QString::fromStdString(v.titel);
-            e.datumVon = QString::fromStdString(v.datumVon);
-            e.datumBis = QString::fromStdString(v.datumBis);
-            e.ort = QString::fromStdString(v.turnierstaette.ort);
-            e.turniere = static_cast<int>(v.turniere.size());
-            e.kennung = QString::fromStdString(v.kennung);
+        Veranstaltungskopf k; // nicht die ganze Veranstaltung: Die Liste entsteht bei jedem Start neu
+        if (ladeKopf(e.pfad, k, &e.fehler)) {
+            e.titel = k.titel;
+            e.datumVon = k.datumVon;
+            e.datumBis = k.datumBis;
+            e.ort = k.ort;
+            e.turniere = k.turniere;
+            e.kennung = k.kennung;
         } else if (f.absolutePath() != oben && !imEigenenOrdner(e.pfad)) {
             continue; // fremde JSON-Datei in einem Unterordner
         } else {
             e.lesbar = false;
+            e.neueresFormat = k.neueresFormat;
         }
         if (e.titel.isEmpty())
             e.titel = f.completeBaseName();
@@ -188,13 +189,43 @@ QString ordnerVon(const QString &pfad)
     return imEigenenOrdner(pfad) ? QFileInfo(dort).absolutePath() : dort;
 }
 
+QString hindernis(const QString &ordner)
+{
+    QFileInfo f(QDir::cleanPath(QDir(ordner).absolutePath()));
+    while (!f.exists()) { // der Ordner entsteht erst mit der ersten Veranstaltung
+        const QString oben = f.absolutePath();
+        if (oben == f.absoluteFilePath())
+            return QObject::tr("Das Laufwerk ist nicht erreichbar.");
+        f.setFile(oben);
+    }
+    const QString pfad = QDir::toNativeSeparators(f.absoluteFilePath());
+    if (!f.isDir())
+        return QObject::tr("„%1“ ist eine Datei, kein Ordner.").arg(pfad);
+    if (!f.isReadable() || !f.isWritable())
+        return QObject::tr("In „%1“ fehlt das Recht zum Lesen oder Schreiben.").arg(pfad);
+    return {};
+}
+
+// Ein bloßer Dateiname führte ins Arbeitsverzeichnis, unter Windows der Programmordner.
+QString speichervorgabe(const QString &name, const QString &ordner)
+{
+    QString o = ordner.isEmpty() ? gemerkterOrdner() : ordner;
+    if (!QFileInfo(o).isDir())
+        o = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    return QDir(o).filePath(name);
+}
+
 bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler)
 {
     const QString ordner = QFileInfo(pfad).absolutePath();
     const bool neu = !QFileInfo::exists(ordner);
     if (!QDir().mkpath(ordner)) {
-        if (fehler)
-            *fehler = QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner));
+        if (fehler) {
+            QStringList teile{QObject::tr("Der Ordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner)), hindernis(ordner),
+                              QObject::tr("Mit „Ordner ändern …“ auf der Startseite einen anderen Ordner wählen.")};
+            teile.removeAll(QString());
+            *fehler = teile.join(QLatin1Char(' '));
+        }
         return false;
     }
     if (speichere(v, pfad, fehler))

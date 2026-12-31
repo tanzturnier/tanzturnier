@@ -297,6 +297,7 @@ private slots:
     void fremderOrdner();
     void schemaPruefung();
     void sichtungMitKlassen();
+    void titelOhneTurnierform();
 };
 
 void TstFeed::turnierdurchlauf()
@@ -542,6 +543,23 @@ void TstFeed::vortragAllein()
     QCOMPARE(e.hole(v), (QStringList{"t7.entries", "t7.r1.round", "t7.ranking"}));
     QCOMPARE(e.zeilen("t7.ranking"), (QStringList{"1:1-1", "2:2-2", "3:3-3"}));
     QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+}
+
+// Prüfrunde 2026-12-31, AA-8: Ohne eigenen Titel heißt ein Turnier überall gleich, auch mit Zusatz der Wettbewerbsart; die Turnierform steht nicht im Namen.
+void TstFeed::titelOhneTurnierform()
+{
+    Veranstaltung v = veranstaltung(3);
+    Turnier &t = v.turniere[0];
+    t.titel.clear();
+    t.startgruppe = "Hgr.";
+    t.startklasse = "C";
+    t.turnierform = "OT";
+    Empfaenger e(FeedZugang::Oeffentlich);
+    e.hole(v);
+    QCOMPARE(e.dok("t7.entries")["competition"].toObject()["title"].toString(), QStringLiteral("Hgr. C Standard"));
+    t.wettbewerbsart = "SoloStdLat";
+    e.hole(v);
+    QCOMPARE(e.dok("t7.entries")["competition"].toObject()["title"].toString(), QStringLiteral("Solo Hgr. C Standard"));
 }
 
 // Zwei Turniere, eine Fläche: gemeinsame Plätze, dazu der Platz im eigenen Turnier.

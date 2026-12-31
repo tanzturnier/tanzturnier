@@ -36,3 +36,16 @@ Funktionalität: Saalmonitor im Browser
       | Gerät            |
       | Monitor          |
       | Monitor hochkant |
+
+  # Prüfrunde 2026-12-31, MP-5: Mit zwölf Zeilen schrumpften die Namen auf 36 von 1080 Bildpunkten.
+  Szenario: Namen sind aus dem Saal zu lesen
+    Dann sind die Namen in der Rotation am Monitor mindestens 42 Tausendstel der Bildhöhe groß
+
+  Szenariogrundriss: Neben einem WDSF-Turnier steht in der Rotation alles in einer Sprache
+    Wenn ich die Rotation mit dem Ergebnis des <Verband>-Turniers ohne Angabe einer Sprache öffne
+    Dann sind Überschrift, Zahl der Starter und Spaltenköpfe englisch
+
+    Beispiele:
+      | Verband |
+      | DTV     |
+      | WDSF    |

@@ -51,7 +51,7 @@ td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .rotation .nummer { background: #1b2330; border: 2px solid #3a4352; border-radius: .25em; text-align: center;
   font-size: calc(min(5.4vh, 4.6vw) * var(--groesse, 1)); font-weight: 700; font-variant-numeric: tabular-nums; padding: .12em 0; }
 .rotation .raster.gross .nummer { font-size: calc(min(7vh, 5.6vw) * var(--groesse, 1)); border-color: #e0b64a; }
-.rotation table.liste { font-size: calc(min(4.4vh, 3.4vw) * var(--groesse, 1)); }
+.rotation table.liste { font-size: calc(min(5.4vh, 4vw) * var(--groesse, 1)); }
 .rotation table.liste td { padding: .22em .5em; }
 .rotation td.platz { color: #e0b64a; font-weight: 700; }
 .rotation .fortschritt { text-align: right; font-size: min(2.4vh, 2.2vw); opacity: .55; padding-top: 1vh; }

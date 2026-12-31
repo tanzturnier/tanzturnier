@@ -81,3 +81,23 @@ def schriftzeilen(b, x0, x1, schwelle=0.55):
     teil = b[:, x0:x1]
     hell = (helligkeit(teil[:, :, :3]) > schwelle) & deckend(teil)
     return [(v, n) for v, n in abschnitte(hell.any(axis=1), 6)]
+
+def umrisskontrast(b, grund=(222, 184, 135)):
+    """Kontrast heller Schrift zu dem, was 3 bis 4 Bildpunkte neben ihr steht, über einem Kamerabild in `grund`."""
+    a = b[:, :, 3:] / 255
+    bild = b[:, :, :3] * a + np.array(grund) * (1 - a)
+    schrift = helligkeit(bild) > 0.85
+
+    def breiter(m, n):
+        for _ in range(n):
+            g = m.copy()
+            g[1:] |= m[:-1]
+            g[:-1] |= m[1:]
+            g[:, 1:] |= m[:, :-1]
+            g[:, :-1] |= m[:, 1:]
+            m = g
+        return m
+    ring = breiter(schrift, 4) & ~breiter(schrift, 2)
+    assert schrift.sum() > 500, "Keine helle Schrift im Bild."
+    neben = np.percentile(helligkeit(bild[ring]), 98)
+    return (np.median(helligkeit(bild[schrift])) + 0.05) / (neben + 0.05)

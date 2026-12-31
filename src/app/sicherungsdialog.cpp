@@ -119,8 +119,8 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
     m_obergrenze = new QSpinBox;
     m_obergrenze->setRange(0, 10000);
     m_obergrenze->setSpecialValueText(tr("unbegrenzt"));
-    m_obergrenze->setToolTip(tr("Höchstzahl ausdünnbarer Sicherungen; Rundenende, Turnierende und Stände vor "
-                                "Wiederherstellen/Fassungswechsel bleiben immer"));
+    m_obergrenze->setToolTip(tr("Höchstzahl ausdünnbarer Sicherungen. Turnierende und Stände vor Wiederherstellen oder Fassungswechsel bleiben immer, "
+                                "Rundenenden zwei Tage lang alle, danach je Stunde das letzte."));
     form->addRow(tr("Höchstens"), m_obergrenze);
     lay->addWidget(gruppe);
 

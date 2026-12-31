@@ -12,6 +12,8 @@
 
 namespace tz {
 
+enum class Verband; // kern/regelfassung.h
+
 // Nächste freie ID einer Liste mit Feld `id` (größte + 1, mindestens 1).
 template <typename T>
 int naechsteId(const std::vector<T> &liste)
@@ -49,7 +51,8 @@ std::string anzeigename(const Starter &s);
 bool startet(const Meldung &m);
 
 // --- Löschen aus den zentralen Listen (mit allen Verweisen) -----------------
-void entferneStarter(Veranstaltung &v, int id);
+// false und unverändert, wenn er zu einem abgeschlossenen Turnier gemeldet ist (aenderungGesperrt).
+bool entferneStarter(Veranstaltung &v, int id);
 void entferneFunktionaer(Veranstaltung &v, int id);
 void entferneFlaeche(Veranstaltung &v, int id);
 // Anzahl der Turniere, die auf der Fläche stattfinden.
@@ -176,9 +179,23 @@ std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t);
 bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf);
 // Ein neu eingefügtes Turnier gehört zum TAF, wenn alle anderen dazugehören.
 void uebernimmVerband(Veranstaltung &v, Turnier &neu);
+// Sperre abgeschlossener Turniere für alle Wege außerhalb des Turnierfensters (Turnierseite, Startliste,
+// Starterseite, Check-in): Leer = änderbar, sonst der Grund. Kombiniert gilt auch der Abschluss des führenden
+// Turniers. Korrigiert wird nur nach „Korrektur: Turnier wieder öffnen …“ mit Begründung (additiv 2026-12-31).
+std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t);
+// Andere Regelwerksfassung für die Turniere des Verbands: Leer = möglich, sonst der Grund. Ein abgeschlossenes Turnier
+// rechnete sonst nachträglich nach anderen Regeln (additiv 2026-12-31).
+std::string fassungswechselGesperrt(const Veranstaltung &v, Verband verband);
+// Stellt um; es gilt der angemeldete Stand. Begonnene Turniere bekommen einen Vermerk, ihre Unterlagen sind veraltet.
+// false und unverändert, wenn gesperrt.
+bool wechsleFassung(Veranstaltung &v, Verband verband, const std::string &kennung, const std::string &jetzt);
+// Ist in einer Runde oder Stichrunde schon etwas gewertet? Dann steht die Turnierart fest.
+bool turnierGewertet(const Turnier &t);
+// Leer = die Tänze lassen sich so ändern, ohne Wertungen zu löschen oder zu entwerten. Sonst der Grund.
+std::string taenzeGesperrt(const Turnier &t, const std::vector<std::string> &neu);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
-// Turnierliste erben, wandern mit ihrem Tanz mit.
-void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
+// Turnierliste erben, wandern mit ihrem Tanz mit. false und unverändert bei taenzeGesperrt.
+bool setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
 // Tänze nach Wahl der Turnierart vorbelegen. Tanzt die Klasse nur eine Auswahl
 // (E: ein Tanz), bleibt eine passende Wahl stehen, ebenso alles, sobald Runden
 // angelegt sind; sonst ist die Vorbelegung leer und der Tanz zu wählen.
@@ -245,6 +262,8 @@ std::string grundsprache(const Veranstaltung &v);
 // Aus der Nation (WDSF-/ISO-Code oder Name): Deutsch für Deutschland,
 // Österreich, die Schweiz und Liechtenstein, sonst Englisch; leer ohne Nation.
 std::string spracheDerNation(const std::string &nation);
+// Steht die Nation (Code oder Name) für Deutschland?
+bool istDeutschland(const std::string &nation);
 // Hinterlegte Sprache, sonst nach der Nation; ohne Nation Deutsch bei
 // eingetragenem Landesverband, sonst die Grundsprache der Veranstaltung.
 std::string spracheDesWertungsrichters(const Veranstaltung &v, const Wertungsrichter &w);

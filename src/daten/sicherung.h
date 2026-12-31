@@ -46,6 +46,8 @@ Sicherungsanlass anlassAusKennung(const QString &k);
 QString anlassText(Sicherungsanlass a);              // für die Oberfläche
 // Sicherungen dieser Anlässe entfernt das Aufräumen nie.
 bool anlassImmerBehalten(Sicherungsanlass a);
+// So viele Tage bleibt jedes Rundenende, danach je Stunde das letzte.
+inline constexpr int kRundenendenAlleTage = 2;
 
 struct Sicherungseinstellungen {
     bool aktiv = true;
@@ -104,15 +106,19 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
 // Alle Sicherungen der Datei, neueste zuerst, mit Kurzstand.
 QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad);
 Sicherungseintrag pruefeSicherung(const QString &pfad);
+// Neueste Sicherung, die sich lesen lässt; ohne eine: lesbar = false.
+Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad);
 
 // Aufräumregel: alle der letzten Stunde, danach je Stunde die neueste, älter als
-// 24 Stunden je Tag die neueste; Anlässe mit anlassImmerBehalten bleiben immer.
-// Danach höchstens `obergrenze` ausdünnbare Sicherungen (die ältesten fallen).
+// 24 Stunden je Tag die neueste. Danach höchstens `obergrenze` davon (die ältesten fallen).
+// Rundenenden bleiben kRundenendenAlleTage Tage lang alle, danach je Stunde das letzte; die
+// Obergrenze gilt für sie nicht. Anlässe mit anlassImmerBehalten bleiben immer. Damit
+// fällt die neueste Sicherung nie.
 // Gibt die gelöschten Pfade zurück. Löscht nur Dateien im Sicherungsnamensschema.
 QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &jetzt = QDateTime::currentDateTime());
 
 // Was sich zwischen aktuellem Stand und Sicherung unterscheidet (Turniere,
-// Runden, erfasste Zettel, Abschlüsse), lesbar für die Rückfrage.
+// Runden, erfasste Zettel, Abschlüsse, Meldungen, Check-in, Startgeld), lesbar für die Rückfrage.
 QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung &sicherung);
 
 // Stellt eine Sicherung wieder her: liest sie (beschädigt → Abbruch), legt
@@ -121,6 +127,10 @@ QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung 
 bool stelleSicherungWiederHer(const QString &sicherungsPfad, const QString &veranstaltungsPfad,
                               const Veranstaltung &aktuell, const Sicherungseinstellungen &e,
                               Veranstaltung *wiederhergestellt, QString *vorSicherung, QString *fehler);
+
+// Dasselbe für eine Veranstaltungsdatei, die sich nicht mehr lesen lässt: Sie kommt vorher unverändert in den
+// Sicherungsordner (`aufgehoben`), geht das nicht, bleibt alles, wie es war.
+bool ersetzeBeschaedigteDatei(const QString &sicherungsPfad, const QString &veranstaltungsPfad, QString *aufgehoben, QString *fehler);
 
 // --- Ereigniserkennung -----------------------------------------------------
 // Merkmale des Stands, aus deren Änderung die Ereignisse folgen. So muss der
@@ -152,7 +162,8 @@ public:
 
     // Neue Veranstaltung geladen: Grundlage der Ereigniserkennung neu setzen.
     void neuerStand();
-    // Nach jeder Änderung aufrufen: merkt „geändert“ und sichert bei erkannten Ereignissen.
+    // Nach jeder Änderung aufrufen: merkt „geändert“ und sichert bei erkannten Ereignissen, nach einem
+    // Wertungsrichterzettel spätestens eine Sekunde danach (mehrere gemeinsam).
     void aenderung();
     // Ausdrückliches Ereignis (z. B. VorImport). Gibt das Ergebnis zurück.
     Sicherungsergebnis ereignis(Sicherungsanlass a);
@@ -181,6 +192,7 @@ private:
     QDateTime m_letzte;
     QString m_fehler;
     QTimer *m_takt = nullptr;
+    QTimer *m_zettelTakt = nullptr;
 };
 
 } // namespace tz

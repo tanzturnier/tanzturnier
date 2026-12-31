@@ -25,6 +25,7 @@ class QToolButton;
 namespace tz {
 
 class Hauptfenster;
+class Kurztext;
 struct GesicherteEingabe;
 
 class NetzAnbindung final : public QObject {
@@ -75,6 +76,7 @@ public:
     // Auftragsweg, „Verwerfen …“ legt die Datei mit Vermerk beiseite.
     void prueflisteDialog();
     void uebernehmeCheckins(const GesicherteEingabe &e);
+    void uebernehmeZahlungen(const GesicherteEingabe &e);
     QDialog *offenePruefliste() const { return m_pruefDlg; }
     // Anzahl offener Einträge (für den Netzwerkstatus).
     int prueflisteAnzahl();
@@ -96,6 +98,7 @@ private:
     void freigabenDialog(QWidget *eltern);
     bool frage(const QString &titel, const QString &text);
     QString frageText(const QString &titel, const QString &text);
+    void meldeUngesichert(const QString &grund);
     void melde(const QString &titel, const QString &text, bool modal = true);
     void fuelleSuchliste();
     QString sperrenText() const;
@@ -117,7 +120,7 @@ private:
     QPointer<QDialog> m_bereit;
     QPointer<QLabel> m_bereitStatus;
     QPointer<QDialog> m_statusDlg;
-    QPointer<QLabel> m_sperrenStatus;
+    QPointer<Kurztext> m_sperrenStatus;
     QPointer<QDialog> m_pruefDlg;
     bool m_pruefAnfrage = false; // Prüfliste wartet auf die Sperre
     Netzziel m_letztesZiel;
@@ -128,6 +131,8 @@ private:
     bool m_fragtGerade = false;
     QString m_nichtVonSelbst;    // Kennung: von Hand beendet oder läuft schon woanders
     QString m_ruheText;
+    bool m_ungesichert = false; // schon gemeldet, dass der Hauptrechner nicht speichert
+    bool m_abgeloest = false, m_loesteAb = false; // schon gemeldet
     QString m_kennungGesichert;  // alte Datei ohne Kennung: einmal gespeichert (kein Wiederholen bei Fehler)          // Statusleiste ohne Teilnahme (z. B. „erst speichern“)
     QAction *m_vonSelbstAktion = nullptr;
     QAction *m_codeAktion = nullptr;

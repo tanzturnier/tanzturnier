@@ -347,6 +347,12 @@ std::string leiterbezeichnung(const Turnier &t)
     return verbandDesTurniers(t) == Verband::TAF ? SATZTEXT("Supervisor") : SATZTEXT("Turnierleiter");
 }
 
+bool nurTurnierleiterAlsBeisitzer(const Turnier &t)
+{
+    const std::vector<int> &b = t.rollen.beisitzerIds;
+    return beisitzerVorgesehen(t) && !b.empty() && std::all_of(b.begin(), b.end(), [&t](int id) { return id == t.rollen.turnierleiterId; });
+}
+
 bool beisitzerVorgesehen(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV; }
 
 TurnierRegelwerk regelwerkDesTurniers(const Veranstaltung &v, const Turnier &t)

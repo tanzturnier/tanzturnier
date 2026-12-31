@@ -200,6 +200,13 @@ void Knoten::setzeAuftragspruefung(std::function<QString(Auftrag &)> f)
         m_dienst->setzeAuftragspruefung(m_pruefung);
 }
 
+void Knoten::setzeSpeicherpruefung(std::function<QString()> f)
+{
+    m_speicherpruefung = std::move(f);
+    if (m_dienst)
+        m_dienst->setzeSpeicherpruefung(m_speicherpruefung);
+}
+
 void Knoten::setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f)
 {
     m_freigabe = std::move(f);
@@ -252,6 +259,8 @@ void Knoten::takt()
     if (m_automat && m_automat->binHauptrechner() && !m_unterbrochen
         && m_uhr.jetztMs() - m_letzteAnkuendigung >= m_zeiten.ankuendigungMs)
         ankuendigen();
+    if (m_dienst)
+        m_dienst->verstummtePruefen();
     // Stufe 2b: hängende Kopf-Sperren nach der Frist freigeben (0 = nie).
     if (m_dienst && m_zeiten.sperreVerfaelltAbMs > 0)
         m_dienst->sperrenVerfallenLassen();
@@ -332,6 +341,7 @@ void Knoten::dienstStarten()
     m_dienst = new HauptrechnerDienst(m_veranstaltung.kennung, m_ich, m_name, m_schluessel,
                                       m_identitaet, *m_protokoll, m_sperren, m_uhr, m_zeiten, this);
     m_dienst->setzeAuftragspruefung(m_pruefung);
+    m_dienst->setzeSpeicherpruefung(m_speicherpruefung);
     m_dienst->setzeFreigabepruefung(m_freigabe);
     m_dienst->setzeVorErteilung(m_vorErteilung);
     m_dienst->setzeProgramm(m_programm);
@@ -401,6 +411,7 @@ void Knoten::verbindungAnlegen()
             });
     connect(m_verbindung, &ArbeitsplatzVerbindung::fingerabdruckAbgelehnt, this,
             &Knoten::fingerabdruckAbgelehnt);
+    connect(m_verbindung, &ArbeitsplatzVerbindung::andererRechnerAntwortet, this, &Knoten::andererRechnerAntwortet);
 }
 
 void Knoten::verbindungBeenden()

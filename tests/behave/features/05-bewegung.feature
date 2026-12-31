@@ -26,6 +26,9 @@ Funktionalität: Bewegungen wie in einer Sportübertragung
     Dann dauert der Wechsel zum nächsten Paar zwischen 200 und 350 ms
     Und unterwegs verschwindet nirgends ein Stück, das vorher und nachher da ist
 
+  Szenario: Beim Wechsel zu einem längeren Namen ist der Balken breit genug, ehe der Name erscheint
+    Dann reicht der Balken beim Wechsel zu einem längeren Namen immer über das, was vom Namen zu sehen ist
+
   Szenario: Die Ergebnisliste baut sich Zeile für Zeile auf
     Dann wächst „Ergebnis“ beim Einblenden stetig
 

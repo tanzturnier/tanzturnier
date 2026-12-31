@@ -35,6 +35,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
@@ -1954,7 +1955,8 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
         return;
     }
     const Meldung *gemeldet = meldungVon(t, s->id);
-    if (const QString grund = item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(t))
+    if (const QString grund = !aenderungGesperrt(*m_k.v, t).empty() ? kernText(aenderungGesperrt(*m_k.v, t))
+                              : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(t))
                               : item->checkState() != Qt::Checked && gemeldet && gemeldet->ausEsv
                                   ? tr("Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.")
                                   : QString();
@@ -2018,6 +2020,13 @@ void StarterSeite::loesche()
                                        .arg(paarName(*s)));
         return;
     }
+    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i)
+        if (const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)]; meldungVon(t, s->id) && !aenderungGesperrt(*m_k.v, t).empty()) {
+            Systemmeldung::information(this, tr("Starter löschen"),
+                                       tr("„%1“ ist zu „%2“ gemeldet und kann nicht gelöscht werden.").arg(paarName(*s), anzeigeTitel(t, i))
+                                           + QLatin1Char(' ') + kernText(aenderungGesperrt(*m_k.v, t)));
+            return;
+        }
     QStringList turniere;
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i)
         if (meldungVon(m_k.v->turniere[static_cast<size_t>(i)], s->id))

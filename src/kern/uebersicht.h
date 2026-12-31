@@ -86,8 +86,7 @@ struct Uebersicht {
     std::vector<Standgruppe> jeTag;
     // Zeitplan: je Fläche die Verspätung des zuletzt begonnenen Turniers oder,
     // wenn größer, die des ältesten fälligen; hier der größte Wert aller Flächen.
-    // „Turnier beginnen“ steht vor dem Check-in: begonnen zählt erst mit der
-    // ersten Runde, ein früher Beginn ist kein Vorsprung (mindestens 0).
+    // Begonnen zählt erst mit der ersten Runde, ein früher Beginn ist kein Vorsprung (mindestens 0).
     bool zeitplanBekannt = false;
     int verspaetung = 0;
     int verspaetungFlaeche = 0;

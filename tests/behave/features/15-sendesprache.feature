@@ -22,6 +22,24 @@ Funktionalität: Sendesprache je Turnier
       | Ausgeschiedene | Eliminated               |
       | Pause          | Break                    |
 
+  Szenario: Offizielle tragen die englische Bezeichnung ihrer Aufgabe, nicht die eines Gremiums
+    Angenommen die Lage ist „alle Rollen besetzt“
+    Und die Turnierform ist „WDSF World Open“
+    Wenn ich „Offizielle“ in die Vorschau lege
+    Dann heißen die Aufgaben der Reihe nach „Tournament Director, Assessor, Chairperson, Scrutineer, Music/DJ, Adjudicator“
+
+  Szenario: Auf Deutsch bleiben die Aufgaben der Offiziellen, wie sie sind
+    Angenommen die Lage ist „alle Rollen besetzt“
+    Wenn ich „Offizielle“ in die Vorschau lege
+    Dann heißen die Aufgaben der Reihe nach „Turnierleitung, Beisitz, Chairperson, Protokoll, Musik/DJ, Wertungsgericht“
+
+  Szenario: Die Summe aus zehn Tänzen ist auch englisch eindeutig
+    Angenommen die Lage ist „zehn Tänze“
+    Und die Turnierform ist „WDSF World Open“
+    Wenn ich „Wertung“ in die Vorschau lege
+    Dann heißen die Spalten „Waltz, Tango, Viennese Waltz, Slow Foxtrot, Quickstep, Total of 10 dances“
+    Und im Bild ist kein Text gekürzt
+
   Szenario: Der Grafiksatz der WDSF ändert die Sprache nicht
     Wenn ich den Grafiksatz „wdsf-open“ wähle
     Und ich „Einteilung“ in die Vorschau lege

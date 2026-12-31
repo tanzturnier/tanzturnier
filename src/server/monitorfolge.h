@@ -49,9 +49,13 @@ struct Monitorauswahl {
     int dauerErgebnis = 15;
     int dauerStartliste = 12;
     int dauerZeitplan = 15;
-    int zeilen = 12;             // Zeilen je Bildschirm (Listen); Raster: zeilen × kNummernJeZeile
+    int zeilen = 0; // Zeilen je Bildschirm; Raster: zeilen × kNummernJeZeile. 0 = Vorgabe (kZeilenRaster, kZeilenNamen)
     int letzteAbgeschlossene = 3; // Automatik: höchstens so viele abgeschlossene Turniere
 };
+
+// Vorgaben: Startnummernraster und Zeitplan; Listen mit Namen in großer Schrift, sonst verkleinert sie der Browser.
+inline constexpr int kZeilenRaster = 12;
+inline constexpr int kZeilenNamen = 8;
 
 // Startnummern je Rasterzeile; begrenzt, wie viele Nummern ein Bildschirm trägt.
 inline constexpr int kNummernJeZeile = 8;

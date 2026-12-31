@@ -154,6 +154,52 @@ void NetzAnbindung::uebernehmeCheckins(const GesicherteEingabe &e)
         melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
 }
 
+// Startgeld wie die Check-ins: einzelne Buchungen, eine schon vorhandene zählt nicht noch einmal.
+void NetzAnbindung::uebernehmeZahlungen(const GesicherteEingabe &e)
+{
+    Netzbetrieb *b = betrieb();
+    const QString titel = tr("Eingabe übernehmen");
+    const Zahlungsnachtrag vorher = offeneZahlungen(m_fenster->veranstaltung(), e);
+    if (vorher.zahlungen.isEmpty() && !vorher.hindernisse.isEmpty()) {
+        melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
+        return;
+    }
+    if (!frage(titel, vorher.zahlungen.isEmpty()
+                          ? tr("Alle Startgeldbuchungen stehen schon im aktuellen Stand. Eintrag ablegen?")
+                          : tr("%n Startgeldbuchung(en) nachtragen?", nullptr, static_cast<int>(vorher.zahlungen.size())) + QStringLiteral("\n\n") + vergleichText(vorher.zeilen)))
+        return;
+    const Zahlungsnachtrag n = offeneZahlungen(m_fenster->veranstaltung(), e);
+    QStringList offen = n.hindernisse;
+    if (b->modus() == Netzbetrieb::Modus::Arbeitsplatz && !n.zahlungen.isEmpty()) {
+        QString grund;
+        if (!b->zahlungenNachtragen(e.pfad, n.zahlungen, offen.isEmpty(), &grund))
+            offen.prepend(kernText(grund));
+        else
+            m_fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Startgeld")), 8000);
+        if (!offen.isEmpty())
+            melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        return;
+    }
+    for (const Zahlung &z : n.zahlungen) {
+        QString f;
+        if (!m_fenster->bucheStartgeld(z, &f))
+            offen << kernText(f);
+    }
+    if (!offen.isEmpty()) {
+        offen.removeDuplicates();
+        melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        return; // die Datei bleibt, Gebuchtes ist kein Unterschied mehr
+    }
+    QString ziel, fehler;
+    const bool ok = legeGesicherteEingabeAb(e.pfad, Pruefablage::Uebernommen, b->einstellungen().rechnerName,
+                                            b->modus() == Netzbetrieb::Modus::Aus ? tr("Ohne Netz übernommen.") : tr("Am Hauptrechner übernommen und verteilt."),
+                                            &ziel, &fehler);
+    b->pruefvermerk(ok ? QStringLiteral("Zahlungen übernommen, abgelegt unter %1").arg(QDir::toNativeSeparators(ziel))
+                       : QStringLiteral("FEHLER Zahlungen übernommen, Datei nicht abgelegt: %1").arg(fehler));
+    if (!ok)
+        melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
+}
+
 void NetzAnbindung::prueflisteDialog()
 {
     Netzbetrieb *b = betrieb();
@@ -318,6 +364,11 @@ void NetzAnbindung::prueflisteDialog()
         }
         if (e.bereich == kPruefCheckin) {
             uebernehmeCheckins(e);
+            fuellen();
+            return;
+        }
+        if (e.bereich == kPruefStartgeld) {
+            uebernehmeZahlungen(e);
             fuellen();
             return;
         }

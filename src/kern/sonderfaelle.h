@@ -113,6 +113,7 @@ struct Pruefhinweis {
     std::string text;
     bool zahl = false; // betrifft die Zahl der Wertungsrichter (der Ablauf sperrt dafür eigens)
     bool abweichung = false; // andere Zahl als vorgesehen, auch eine gerade
+    bool vermerk = false; // in den Turnierbericht, wenn die erste Runde so gewertet ist (vermerkeAbweichendeWrZahl)
 };
 
 struct WrEintrag {
@@ -120,6 +121,7 @@ struct WrEintrag {
     std::string verein;
     std::string person; // Schlüssel zum Personenvergleich (z. B. Verbands-ID), optional
     std::string ltv = {}; // Landesverband, leer = nicht erfasst
+    std::string nation = {}; // leer = nicht erfasst
 };
 
 struct Wertungsgerichtslage {
@@ -137,6 +139,7 @@ struct Wertungsgerichtslage {
     // Breitensport (Anhang 8 I.1): nicht nach der TSO; statt ihrer Fehler neutrale Hinweise.
     bool breitensport = false;
     bool andereVerbaende = false;     // D 8.3.1: jeder aus einem anderen LTV
+    int auslandMindestens = 0;        // D 8.1.4.1: so viele ausländische (Regeldatei), 0 = keine Vorgabe
     std::string neutralFundstelle = {}; // gesetzt: kein Wertungsrichter aus einem teilnehmenden Verein (G I 11.13.2)
     struct Trainereinsatz {
         std::string kennung, team, fundstelle;
@@ -144,8 +147,13 @@ struct Wertungsgerichtslage {
     std::vector<Trainereinsatz> trainer = {}; // Wertungsrichter, die ein startendes Team trainieren
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
+    std::vector<Verein> startervereine = {}; // dieselben mit Landesverband, nur für ähnliche Schreibweisen
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)
 };
+
+// Vermutlich derselbe Verein, nur anders geschrieben („TSC Beispiel“, „TSC Beispiel e. V.“)? Gleiche Namen und
+// verschiedene Landesverbände: nein. Ob es derselbe ist, bleibt offen, deshalb folgt daraus nur ein Hinweis.
+bool vereinAehnlich(const Verein &a, const Verein &b);
 
 std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage);
 

@@ -434,12 +434,13 @@ private slots:
         v.turniere = {t};
         Monitorauswahl a;
         a.turnierIds = {1};
-        Monitorfolge f = monitorfolge(v, a, kHeute); // Startliste, Vorgabe 12 Zeilen
-        QCOMPARE(anzahl(f, Bildschirmart::Startliste), 3);
-        QCOMPARE(f.bildschirme[1].zeilen.size(), std::size_t(12));
-        QCOMPARE(f.bildschirme[3].zeilen.size(), std::size_t(6));
-        QCOMPARE(f.bildschirme[3].teil, 3);
-        QCOMPARE(f.bildschirme[3].teile, 3);
+        Monitorfolge f = monitorfolge(v, a, kHeute); // Startliste, Vorgabe 8 Zeilen
+        // Prüfrunde 2026-12-31, MP-5: Zwölf Namen je Bildschirm waren aus dem Saal nicht zu lesen.
+        QCOMPARE(anzahl(f, Bildschirmart::Startliste), 4);
+        QCOMPARE(f.bildschirme[1].zeilen.size(), std::size_t(8));
+        QCOMPARE(f.bildschirme[4].zeilen.size(), std::size_t(6));
+        QCOMPARE(f.bildschirme[4].teil, 4);
+        QCOMPARE(f.bildschirme[4].teile, 4);
         a.zeilen = 10;
         QCOMPARE(anzahl(monitorfolge(v, a, kHeute), Bildschirmart::Startliste), 3);
 

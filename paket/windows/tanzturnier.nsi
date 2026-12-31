@@ -64,6 +64,31 @@ Function OrdnerPruefen
   ${EndIf}
 FunctionEnd
 
+; Läuft das Programm in $0 noch? Dann ließe das Löschen gesperrte Dateien liegen, und es entstünde eine gemischte
+; Installation. Die Datei eines laufenden Programms lässt sich nicht zum Schreiben öffnen. Kurz warten, dann fragen;
+; still (/S) bricht es ab. Verändert $1 und $2.
+!macro ProgrammBeendet un
+Function ${un}ProgrammBeendet
+  StrCpy $1 0
+  ${DoWhile} ${FileExists} "$0\tanzturnier.exe"
+    ClearErrors
+    FileOpen $2 "$0\tanzturnier.exe" a
+    ${IfNot} ${Errors}
+      FileClose $2
+      ${ExitDo}
+    ${EndIf}
+    IntOp $1 $1 + 1
+    ${If} $1 >= 10
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Tanzturnier läuft noch, oder die Datei „$0\tanzturnier.exe“ ist gesperrt. Bitte alle Fenster von Tanzturnier schließen, auch den Check-in, und dann „Wiederholen“ wählen." /SD IDCANCEL IDRETRY +2
+      Abort "Abgebrochen, weil Tanzturnier noch läuft. Es wurde nichts geändert."
+    ${EndIf}
+    Sleep 500
+  ${Loop}
+FunctionEnd
+!macroend
+!insertmacro ProgrammBeendet ""
+!insertmacro ProgrammBeendet "un."
+
 Section "Tanzturnier" SEC_MAIN
   ; Verknüpfungen immer für alle Benutzer (öffentlicher Desktop/Startmenü), auch wenn
   ; der Installer mit einem anderen Administratorkonto angehoben wurde.
@@ -73,9 +98,12 @@ Section "Tanzturnier" SEC_MAIN
   ; Nur wenn dort wirklich ein Uninstall.exe von Tanzturnier liegt - nie blind
   ; einen Ordner löschen, den jemand als Installationsziel gewählt hat.
   Call EigenerOrdner ; auch ohne Ordnerseite (/S), vor dem Entfernen
+  StrCpy $0 "$INSTDIR"
+  Call ProgrammBeendet
   ReadRegStr $0 HKLM "Software\Tanzturnier" "InstallDir"
   StrCmp $0 "" +1 +2
     StrCpy $0 "$INSTDIR"
+  Call ProgrammBeendet
   IfFileExists "$0\Uninstall.exe" 0 alt_fertig
     ; Das löscht den ganzen Ordner. Unter „Programme“ legt niemand eigene Dateien ab, anderswo erst fragen.
     ; Ohne /SD, damit die Frage auch beim stillen Update aus dem Programm erscheint.
@@ -112,6 +140,8 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext all
+  StrCpy $0 "$INSTDIR"
+  Call un.ProgrammBeendet
   Delete "$DESKTOP\Tanzturnier.lnk"
   Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk"
   Delete "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk"

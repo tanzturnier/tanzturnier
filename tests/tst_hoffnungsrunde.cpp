@@ -297,6 +297,45 @@ private slots:
         QVERIFY(mehrAlsVerlangt(t, 2));
     }
 
+    // Prüfrunde 2026-12-31, TAF-2: Fünf haben die Majorität (TAF L.3.2 b), verlangt waren vier Aufsteiger. Dann steigen alle
+    // fünf auf, solange die Rundenstärke reicht; weniger nur mit Begründung.
+    void alleMitMajoritaetSteigenAuf()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *taf = findeRegelwerk(Verband::TAF, "2027");
+        QVERIFY(taf);
+        const Wettbewerbsart *art = taf->wettbewerbsart("Ballett Duo");
+        QVERIFY(art);
+        Turnier t = turnier(20);
+        t.wettbewerbsart = art->name;
+        t.turnierart = art->turnierarten.front().name;
+        t.turnierform = art->turnierformen.front().kuerzel;
+        t.startgruppe = art->startgruppen.empty() ? "" : art->startgruppen.back();
+        t.startklasse = art->startklassen.empty() ? "" : art->startklassen.back();
+        t.taenze = art->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+        QCOMPARE(t.taenze.size(), std::size_t(1));
+        t.runden.clear();
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, *taf, &f), f.c_str());
+        kreuze(t, 0, stufen({{8, 5}, {5, 3}, {7, 1}}));
+        QVERIFY2(legeHoffnungsrundeAn(t, 0, 8, 4, *taf, &f), f.c_str());
+        kreuze(t, 1, {{9, 5}, {10, 4}, {11, 4}, {12, 4}, {13, 3}, {14, 1}, {15, 1}});
+        const Schnittanalyse a = schnittanalyse(t, 1, *taf);
+        QVERIFY(a.vorschlag >= 0);
+        QCOMPARE(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, 5);
+        QVERIFY(!a.basis.platzgleichheitAmTeiler);
+        bool vier = false;
+        for (const Schnittoption &o : a.optionen) {
+            if (o.paare != 4)
+                continue;
+            vier = true;
+            QVERIFY(o.zulaessigkeit == Zulaessigkeit::Turnierleitung);
+            QVERIFY2(o.begruendung.find("5") != std::string::npos, o.begruendung.c_str());
+        }
+        QVERIFY(vier);
+        QVERIFY(schnittBrauchtBegruendung(a, 4) && !schnittBrauchtBegruendung(a, 5));
+    }
+
     // Ein einziger Aufsteiger; mit ihm sind sechs in der Endrunde.
     void einAufsteiger()
     {

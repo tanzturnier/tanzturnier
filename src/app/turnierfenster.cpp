@@ -98,6 +98,10 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_reiter->addTab(m_abschlussreiter, tr("Abschluss"));
     m_digis = new DigiSeite(m_k, m_id);
     m_ablauf->setzeDigis(m_digis);
+    connect(m_ablauf, &AblaufSeite::starterGewuenscht, this, [this] {
+        m_reiter->setCurrentWidget(m_startliste);
+        m_startliste->fuegeHinzu();
+    });
     m_reiter->setUsesScrollButtons(true); // viele Runden: blättern statt das Fenster zu verbreitern
     connect(m_runden, &RundenSeite::rundeGewaehlt, this, &TurnierFenster::folgeRunde);
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
@@ -122,12 +126,13 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     el->addStretch(1);
     m_digiKnopf = new QPushButton(tr("Digis einrichten …"), ecke);
     m_digiKnopf->setObjectName(QStringLiteral("digisEinrichten"));
-    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen"));
+    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und das Tablet der Turnierleitung koppeln, Verbindung prüfen"));
     el->addWidget(m_digiKnopf);
     connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
     setzeDrucksymbol(m_drucken);
-    m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
+    m_drucken->setToolTip(tr("Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)").arg(strgPlus()));
+    m_drucken->setShortcut(QKeySequence::Print); // das Kürzel im Menü gilt nur im Hauptfenster
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
     m_ohneVerbindung = new QLabel(this);
@@ -219,6 +224,8 @@ void TurnierFenster::verbindeNetz()
     connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, [this](int id, const QString &grund, const QString &) {
         if (id != m_id || m_schliesst)
             return;
+        // Nicht diese Sperre, sondern die ganze Teilnahme ist zu Ende: nach dem nächsten Verbinden neu anfordern.
+        m_wartetAufNetz |= amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz && (m_hatte || m_anfrageOffen);
         m_anfrageOffen = m_hatte = false;
         setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
         zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
@@ -240,6 +247,12 @@ void TurnierFenster::verbindeNetz()
         if (m_anfrageOffen)
             return;
         const auto modus = m_netzbetrieb->modus();
+        if (m_netzbetrieb->abgeloest()) { // nach „Bereitstellung beenden“ meldet sich das Fenster unten wieder an
+            if (m_bearbeiten)
+                fordereAn(); // nur Ansicht, mit Grund
+            m_hatte = false;
+            return;
+        }
         if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
             // War nur frei, weil das Netz kurz aus war: ohne Sperre wird am Hauptrechner nichts geändert.
             const QString inhaber = m_netzbetrieb->sperreBei(m_id);
@@ -292,6 +305,11 @@ void TurnierFenster::fordereAn()
         zeigeNurAnsicht(tr("Nur Ansicht: Dieser Rechner ist nicht mit dem Hauptrechner verbunden."));
         return;
     }
+    if (m_netzbetrieb->abgeloest()) {
+        setzeBearbeiten(false);
+        zeigeNurAnsicht(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."));
+        return;
+    }
     m_anfrageOffen = true; // die Antwort kann sofort kommen
     m_netzbetrieb->sperreAnfordern(m_id);
 }
@@ -334,7 +352,8 @@ void TurnierFenster::aktualisiereStand()
         return;
     const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
     const QString veranstaltung = QString::fromStdString(m_k.v->titel);
-    setWindowTitle(veranstaltung.isEmpty() ? titel() : tr("%1 – %2").arg(titel(), veranstaltung));
+    const QString name = titel() + titelzusatz(*m_k.v, i);
+    setWindowTitle(veranstaltung.isEmpty() ? name : tr("%1 – %2").arg(name, veranstaltung));
     aktualisiereRundenreiter();
     const Turnierstand st = anzeigestand(*m_k.v, t);
     const QString zeichen = zustandsZeichen(st.zustand); // dieselben Zeichen wie Turnierliste und Druckdialog
@@ -481,8 +500,7 @@ void TurnierFenster::aktualisiereRundenreiter()
     for (size_t k = 0; k < m_stationen.size(); ++k) {
         const Rundenstation &s = m_stationen[k];
         const bool geplant = s.rundenIndex < 0;
-        const QString name = anzeigeRundenname(geplant ? QString::fromStdString(planrundenName(*m_k.v, t, s.kennung, s.generalLook))
-                                                       : rundenBezeichnung(t, s.rundenIndex, regelnDesTurniers(*m_k.v, t)));
+        const QString name = geplant ? anzeigePlanrunde(*m_k.v, t.id, s.kennung, s.generalLook) : anzeigeRunde(*m_k.v, t, s.rundenIndex);
         const QString paare = starterText(*m_k.v, t, geplant ? tr("voraussichtlich %1 Paare") : tr("%1 Paare")).arg(s.paare);
         QString stand;
         switch (s.zustand) {

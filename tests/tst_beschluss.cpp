@@ -166,6 +166,42 @@ private slots:
         QVERIFY(altSolo.ersatzbestaetigung.empty());
     }
 
+    // Gemeinsame Landesmeisterschaft (F I 4.7.6.3): Platz 1 bis 3 zählt je Landesverband. Befund RW-1 vom 2026-12-31.
+    void gemeinsameLandesmeisterschaft()
+    {
+        Veranstaltung v = turnier("LM", "A");
+        Turnier &t = v.turniere[0];
+        const Regelwerk &r = regelnDesTurniers(v, t);
+        const Gesamtergebnis g = ergebnis(v);
+        const auto ltv = [&](std::vector<const char *> l) {
+            for (std::size_t i = 0; i < l.size(); ++i)
+                v.starter[i].verein.ltv = l[i];
+            return beschlussangaben(v, t);
+        };
+        // Platz 5 ist im eigenen Landesverband der zweite, Platz 6 der vierte.
+        const Beschlussangaben a = ltv({"Nord", "Süd", "Nord", "Nord", "Süd", "Nord", "Süd", "Nord"});
+        QCOMPARE(beschlussKandidaten(t, r, g, a), (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(beschlussplatz(g, 5, a), (Platzbereich{2, 2}));
+        const std::string grund = beschlussUnzulaessig(t, r, g, 6, a);
+        QVERIFY2(grund.find("im eigenen Landesverband auf Platz 4.") != std::string::npos, grund.c_str());
+        QCOMPARE(setzeAufstiegDurchBeschluss(t, r, g, 5, "", "2027-03-06T20:00", a), std::string());
+        QCOMPARE(esvAufstieg(t, r, g, 5, nullptr, a), 2);
+        // Ohne Landesverband zählt ein Paar überall mit; für das Paar selbst gilt der Gesamtplatz.
+        QCOMPARE(beschlussKandidaten(t, r, g, ltv({"", "Süd", "Nord", "Nord", "", "Nord", "Süd", "Nord"})), (std::vector<int>{1, 2, 3, 4}));
+        // Nur ein Landesverband: wie immer.
+        QCOMPARE(beschlussKandidaten(t, r, g, ltv({"Nord", "Nord", "Nord", "Nord", "Nord", "Nord", "Nord", ""})), (std::vector<int>{1, 2, 3}));
+        // Geteilter Platz 3.–4.: über die Grenze geht nur, wer im eigenen Landesverband teilt.
+        Veranstaltung w = turnier("LM", "A", true);
+        for (Starter &s : w.starter)
+            s.verein.ltv = s.id == 1 ? "Süd" : "Nord"; // im Norden: 2 auf 1, 3 und 4 auf 2 bis 3, 5 auf 4
+        QVERIFY(beschlussGeteilterGrenzplatz(w.turniere[0], r, ergebnis(w), beschlussangaben(w, w.turniere[0])).empty());
+        // Deutschland-Cup: Gesamtplatz, auch mit mehreren Landesverbänden.
+        Veranstaltung dc = turnier("DC", "A");
+        for (Starter &s : dc.starter)
+            s.verein.ltv = "LV " + std::to_string(s.id);
+        QVERIFY(beschlussangaben(dc, dc.turniere[0]).ltv.empty());
+    }
+
     void soloLmAUndDuoLmC()
     {
         Veranstaltung v = turnier("LM", "A");

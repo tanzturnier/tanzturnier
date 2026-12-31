@@ -4,6 +4,7 @@
 #include "diagnoseanbindung.h"
 #include "anzeigenamen.h"
 #include "druckoptionen.h"
+#include "ordner.h"
 
 #include "systemmeldung.h"
 
@@ -191,10 +192,11 @@ void Vorschau::drucken()
     m_widget->updatePreview();
 }
 
+QString Vorschau::pdfStart() const { return ordner::speichervorgabe(m_vorschlag, m_ordner); }
+
 void Vorschau::alsPdf()
 {
-    const QString start = m_ordner.isEmpty() ? m_vorschlag : QDir(m_ordner).filePath(m_vorschlag);
-    QString pfad = QFileDialog::getSaveFileName(this, tr("Als PDF speichern"), start, tr("PDF (*.pdf)"));
+    QString pfad = QFileDialog::getSaveFileName(this, tr("Als PDF speichern"), pdfStart(), tr("PDF (*.pdf)"));
     if (pfad.isEmpty())
         return;
     if (QFileInfo(pfad).suffix().isEmpty())

@@ -14,3 +14,10 @@ Wer Befunde aus einer Review-Runde behebt, schreibt immer automatisch Tests mit,
 
 - Der Test beschreibt das gewünschte Verhalten aus der Rückmeldung und schlägt mit dem alten Verhalten fehl.
 - Der Test nennt kurz den Anlass, damit später niemand das Verhalten unbemerkt zurückändert. Namen und andere persönliche Angaben der Personen gehören nicht hinein.
+
+## Statistik der Prüfrunden
+
+Nach jeder Review-Runde kommt ihre Zahl der Befunde in `docs/pruefstatistik.md`, ohne dass es eigens beauftragt wird (Vorgabe des Nutzers, 2026-12-31).
+
+- Je Runde eine Zeile: Datum, geprüfter Stand, Zahl der Prüfer, P0 bis P3, davon neu, Bericht.
+- Gezählt wird, bevor etwas behoben ist. Was nicht festgehalten wurde, bleibt offen und wird nicht geschätzt.

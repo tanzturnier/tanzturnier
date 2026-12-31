@@ -47,6 +47,12 @@ struct Annahmen {
     // keine Neuauswertung; deckt sich mit C 19.1 „Platz bleibt unbesetzt“).
     // Seit 2026-12-30 ebenso in Vor- und Zwischenrunden: Der Platz, den das
     // Paar nach Kreuzen hätte, bleibt frei.
+    // Seit 2026-12-31: Stand es in der Endrunde mit anderen gleich, bleibt der
+    // letzte der geteilten Plätze frei, die übrigen teilen die besseren.
+    // Ebenso bei den zur Meisterschaft berechtigten Plätzen: Der freie Platz zählt mit, bei acht berechtigten
+    // Plätzen und einem Disqualifizierten auf Platz 7 ist der Achte der letzte Berechtigte. C 19.1 sagt „als
+    // hätte es nicht teilgenommen“ und „Platz bleibt unbesetzt“; ob er einen Startplatz verbraucht, regelt die
+    // TSO nicht (Frage an den DTV, docs/offene-punkte.md; 2026-12-31).
     // Gilt seit dem TSO-2027-Abgleich NUR für Disqualifikation: ein Paar, das
     // in der Endrunde ausfällt und schon gestartet war (sonst: nieGestartet
     // in kern/rundenablauf.h, ohne Platz), ohne disqualifiziert zu
@@ -148,6 +154,8 @@ struct Annahmen {
     bool beschlussSperreNachUebermittlung = true;
     // AdB6: DC-Pflicht (F I 7.2.4.2) nur als Hinweis, kein automatischer Eintrag.
     bool beschlussDcPflichtNurHinweis = true;
+    // AdB7: Gemeinsame LM = Paare aus mehreren Landesverbänden gemeldet; dann zählt der Platz im eigenen.
+    bool beschlussGemeinsameLmJeLandesverband = true;
 
     // --- Sternchenpaare DM/RLT (TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7; 2026-12-20) ---
     // Belegt und umgesetzt: ab 18 Paaren; ein Stern = gesetzt für die erste,

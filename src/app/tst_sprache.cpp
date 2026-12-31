@@ -125,6 +125,57 @@ private slots:
         QCOMPARE(datumsmuster(QStringLiteral("dddd, d. MMMM yyyy")), QStringLiteral("dddd, d MMMM yyyy"));
     }
 
+    // Prüfrunde 2026-12-31, AA-4: letzte Zwischenrunde in der Oberfläche wie in Druck und Webseite.
+    void letzteZwischenrunde()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        for (const auto &[art, n] : {std::pair{Rundenart::Vorrunde, 24}, {Rundenart::Zwischenrunde, 12}, {Rundenart::Endrunde, 6}}) {
+            Runde r;
+            r.art = art;
+            for (int i = 1; i <= n; ++i)
+                r.startnummern.push_back(i);
+            t.runden.push_back(r);
+        }
+        v.turniere = {t};
+        QCOMPARE(anzeigeRunde(v, t, 1), QStringLiteral("1. Zwischenrunde"));
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        QCOMPARE(anzeigeRunde(v, t, 1), QStringLiteral("Semi-final"));
+        QCOMPARE(anzeigeRundeMitArtikel(v, t, 1), QStringLiteral("the Semi-final"));
+        QCOMPARE(anzeigePlanrunde(v, 1, "zwischenrunde-1"), QStringLiteral("Semi-final"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("1. Zwischenrunde"), true), QStringLiteral("Semi-final"));
+    }
+
+    // Prüfrunde 2026-12-31, WC-3: „Places 3.–4.“ mit deutschen Ordnungspunkten in englischen Sätzen.
+    void geteiltePlaetzeOhnePunkte()
+    {
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        const QString s = kernText(satz("Die Stichrunde um Platz %1 ist schon angesetzt.", "3.–4."));
+        QVERIFY2(s.contains(QStringLiteral("3–4")) && !s.contains(QStringLiteral(".–")), qPrintable(s));
+        QCOMPARE(uebersetzeKernsatz(QStringLiteral("12.–13.03.2027")), QStringLiteral("12.–13.03.2027")); // kein Platz, sondern Datum
+    }
+
+    // Prüfrunde 2026-12-31, UX-12: Wörter, die im Saal niemand sagt, oder die ohne Erklärung nicht zu verstehen sind.
+    void verstaendlicheWoerter()
+    {
+        QFile f(QStringLiteral(TZ_TS));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        static const QRegularExpression unklar(QStringLiteral("\\bPanels?\\b|ohne ✕|DTV oder WDSF$"));
+        QXmlStreamReader x(&f);
+        QStringList treffer;
+        int n = 0;
+        while (!x.atEnd())
+            if (x.readNext() == QXmlStreamReader::StartElement && x.name() == QLatin1String("source")) {
+                const QString s = x.readElementText();
+                ++n;
+                if (s.contains(unklar))
+                    treffer << s.left(80);
+            }
+        QVERIFY(n > 1000);
+        QVERIFY2(treffer.isEmpty(), qPrintable(treffer.join(u'\n')));
+    }
+
     // Jede fertige Übersetzung nennt dieselben Platzhalter (%1 …) wie das Original.
     // Ganze Meldungen: der Kern liefert deutsch, die Oberfläche setzt neu zusammen.
     void kernsaetze()
@@ -177,6 +228,25 @@ private slots:
                           + satz(". Begründung: %1", "krank")),
                  QStringLiteral("Decision of Chairperson Kim Muster (TSO D 8): Substitute adjudicator F Alex Probe for C Robin Test "
                                 "from the next round. Reason: krank"));
+        // Ausfall eines Wertungsrichters: Hinter der freien Begründung bleibt kein deutscher Satz stehen (Prüfrunde 31.12.2026).
+        const std::string ausfall = satz("Wertungsrichter %1 fällt aus (%2)", "E Alex Probe", "Endrunde") + ": taken ill; doctor called. Went home";
+        const QString kopf = QStringLiteral("Adjudicator E Alex Probe is unavailable (Final): taken ill; doctor called. Went home");
+        const std::string wdsf = satz(" Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.");
+        QCOMPARE(kernText(ausfall + satz(". Vorerst nur vermerkt.")), kopf + QStringLiteral(". Only recorded for now."));
+        const QString rest = QStringLiteral(" Without a substitute, the adjudicator stays registered with the WDSF, without scores.");
+        for (const std::string &x : {satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", 6),
+                                     satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", 6),
+                                     satz(". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet "
+                                          "(Entscheidung der Turnierleitung).", "Endrunde", 6)}) {
+            const QString allein = kernText(x);
+            QVERIFY2(allein.startsWith(QStringLiteral(". ")) && !allein.contains(QStringLiteral("Runde")), qPrintable(allein));
+            QCOMPARE(kernText(ausfall + x), kopf + allein);
+            QCOMPARE(kernText(ausfall + x + wdsf), kopf + allein + rest);
+        }
+        const std::string summen = satz(". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet "
+                                        "(Entscheidung der Turnierleitung).", "Endrunde", 6)
+                                   + satz(" Die Kreuzsummen dieser Runde wurden geleert und ohne seinen Zettel neu eingegeben.");
+        QVERIFY2(!kernText(ausfall + summen).contains(QStringLiteral("Runde")), qPrintable(kernText(ausfall + summen)));
         QCOMPARE(kernText(satz("Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4", "TSO D 8.2", "D 6.2", "Kim Muster",
                                satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", "F Alex Probe", "C Robin Test"))),
                  QStringLiteral("Appointment after the start of the competition (TSO D 8.2), no Chairperson named (D 6.2). Substitution decided by Kim Muster: "

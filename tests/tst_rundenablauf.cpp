@@ -106,12 +106,11 @@ Vorrundenergebnis ergebnis(const Liste &summen)
     return werteVorrunde({tanz}, 0);
 }
 
-Rundenlage lage(int vorrunde, int zwischenrunden, int meisterschaftsplaetze = 0)
+Rundenlage lage(int vorrunde, int zwischenrunden)
 {
     Rundenlage l;
     l.paareDerVorrunde = vorrunde;
     l.getanzteZwischenrunden = zwischenrunden;
-    l.meisterschaftsplaetze = meisterschaftsplaetze;
     return l;
 }
 
@@ -857,7 +856,6 @@ private slots:
         QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
         QCOMPARE(n.starter, (Liste{0, 1, 2, 3, 4, 5}));
         QVERIFY(!n.platzgleichheitAmTeiler);
-        QVERIFY(!n.stichrundePflicht);
     }
 
     void gleichheitAmTeilerAlleKommenWeiter()
@@ -869,7 +867,6 @@ private slots:
         QCOMPARE(n.entscheidung, Entscheidung::Zwischenrunde);
         QCOMPARE(static_cast<int>(n.starter.size()), 13);
         QVERIFY(n.platzgleichheitAmTeiler);
-        QVERIFY(!n.stichrundePflicht);
     }
 
     // Seit 2026-12-19 stehen Endrundengröße und 6.5.4.4-Regeln in der Regeldatei
@@ -972,32 +969,8 @@ private slots:
         QCOMPARE(static_cast<int>(n.starter.size()), 8);
     }
 
-    void stichrundeNurBeiMeisterschaftsqualifikation()
-    {
-        Liste s = verschieden(24);
-        s[12] = s[11];
-        s[13] = s[11];
-        const auto ohne = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 0));
-        QVERIFY(!ohne.stichrundePflicht);
-        QVERIFY(ohne.stichrundeStarter.empty());
-        const auto mit = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 12));
-        QVERIFY(mit.stichrundePflicht);
-        QCOMPARE(mit.stichrundeStarter, (Liste{11, 12, 13}));
-        // Gleichheit nur am Teiler, nicht am berechtigenden Platz 5 → keine Stichrunde
-        const auto anderer = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 5));
-        QVERIFY(!anderer.stichrundePflicht);
-    }
-
-    void stichrundeUnabhaengigVomTeiler()
-    {
-        // Gleichheit auf Platz 3/4, drei Plätze berechtigen, Schnitt bei 6 sauber
-        Liste s = verschieden(12);
-        s[3] = s[2];
-        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(12, 0, 3));
-        QVERIFY(!n.platzgleichheitAmTeiler);
-        QVERIFY(n.stichrundePflicht);
-        QCOMPARE(n.stichrundeStarter, (Liste{2, 3}));
-    }
+    // Stichrunde zur Meisterschaft (F I 6.5.6.1): tst_auswertung::stichrundeZurMeisterschaftZaehltGleich, seit 2026-12-31
+    // zählt allein das Gesamtergebnis (kern/stichrunde.h).
 
     void teilerGroesserAlsFeld()
     {

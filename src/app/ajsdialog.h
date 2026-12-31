@@ -11,6 +11,8 @@
 #include <QDialog>
 
 #include <functional>
+#include <optional>
+#include <string>
 
 class QComboBox;
 class QFormLayout;
@@ -109,7 +111,8 @@ private:
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
     void redance();            // Gleichstand in der Setzliste (buchstaben@1)
-    int redanceGrenze() const; // so viele der Setzliste tanzen weiter
+    std::optional<std::string> frageRedanceverzicht(const QString &text);
+    int redanceGrenze(int weiter) const; // so viele der Setzliste tanzen weiter
     void vermerke(const std::string &text);
     QString wrName(int id) const;
 

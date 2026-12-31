@@ -763,9 +763,35 @@ private slots:
             QCOMPARE(x.turniere[0].wettbewerbsart, std::string("Einzel"));
             QCOMPARE(x.turniere[0].turnierart, std::string("Pole Dance"));
             QVERIFY2(b.hinweise.join(' ').contains(QStringLiteral("Pole Dance")), qPrintable(b.hinweise.join(' ')));
+            // Befund WR-4: Eine Turnierform, die das Regelwerk nicht führt, steht einmal im Bericht und vor dem Start.
+            WdsfWettbewerbsdaten form = pd;
+            form.wettbewerb.disziplin = QStringLiteral("LATIN");
+            form.wettbewerb.name = QStringLiteral("WDSF Festival Latin Adult in Wien - Austria on 09/10/2027");
+            form.wettbewerb.art = QStringLiteral("FESTIVAL CUP");
+            WdsfWettbewerbsdaten form2 = form;
+            form2.wettbewerb.id = form.wettbewerb.id + 1;
+            alle.wettbewerbe = {form, form2};
+            const Veranstaltung y = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+            QCOMPARE(b.hinweise.filter(QStringLiteral("Die Turnierform „WDSF Festival Cup“")).size(), 1);
+            Ablaufkontext k;
+            k.wettbewerbsart = regelnDesTurniers(y, y.turniere[0]).wettbewerbsart(y.turniere[0].wettbewerbsart);
+            const auto genannt = [&k](const Veranstaltung &q) {
+                const auto l = starthinweise(q, q.turniere[0], k);
+                return std::any_of(l.begin(), l.end(), [](const Starthinweis &h) { return h.text.find("kennt das Regelwerk nicht") != std::string::npos; });
+            };
+            QVERIFY(genannt(y));
+            // Bekannte Formen bleiben ohne Hinweis.
+            form.wettbewerb.art = QStringLiteral("OPEN");
+            alle.wettbewerbe = {form};
+            const Veranstaltung z = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+            QVERIFY(b.hinweise.filter(QStringLiteral("Die Turnierform")).isEmpty() && !genannt(z));
         }
         QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR II")), QStringLiteral("Junior II"));
         QCOMPARE(wdsfStartgruppe(QStringLiteral("UNDER 21")), QStringLiteral("Under 21"));
+        // Zusammengelegte Gruppen wie in der Regeldatei, sonst gilt die Gruppe als nicht geführt.
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("JUVENILE I/II")), QStringLiteral("Juvenile I/II"));
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR I/II")), QStringLiteral("Junior I/II"));
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("PD MASTER CLASS I")), QStringLiteral("PD Master Class I"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("OPEN")), QStringLiteral("WDSF Open"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("WORLD OPEN NS")), QStringLiteral("WDSF World Open"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("International Open")), QStringLiteral("WDSF International Open"));
@@ -868,6 +894,9 @@ private slots:
         QCOMPARE(f("PD LATIN", "OPEN", "ADULT"), QStringLiteral("WDSF PD Open / PD Adult"));
         QCOMPARE(f("PD STANDARD", "OPEN", "MASTER CLASS I"), QStringLiteral("WDSF PD Open Master Class / PD Master Class I"));
         QCOMPARE(f("PD LATIN", "OPEN", "ADULT", "WDSF Open PD Rising Star Latin Adult"), QStringLiteral("WDSF PD Open Rising Star / PD Adult"));
+        // Befund WR-4: Caribbean Rules 1.56.1 nennen die Cups „Open World Cup“ und „Open Continental Cup“.
+        QCOMPARE(f("SALSA", "OPEN WORLD CUP", "ADULT"), QStringLiteral("WDSF World Cup / Adult"));
+        QCOMPARE(f("SALSA", "OPEN EUROPEAN CUP", "ADULT"), QStringLiteral("WDSF Continental Cup / Adult"));
         QCOMPARE(f("PD LATIN", "CUSTOM", "ADULT"), QStringLiteral("WDSF Custom / PD Adult"));
     }
 

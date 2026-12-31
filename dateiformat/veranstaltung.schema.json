@@ -25,7 +25,7 @@
    "type": "integer",
    "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
    "minimum": 2,
-   "maximum": 6
+   "maximum": 7
   },
   "titel": {
    "type": "string"
@@ -1812,7 +1812,7 @@
     "nachmeldungOffen": {
      "type": "boolean",
      "description": "Von Hand nachgemeldet und noch nicht bestätigt",
-     "x-seit": "2026-12-30"
+     "x-seit": "Format 7"
     },
     "eingechecktUm": {
      "type": "string",
@@ -2721,7 +2721,7 @@
     "esvRanglistenId": {
      "type": "string",
      "description": "Kennung der Rangliste in der ESV, nach der die Sternchenpaare bestimmt werden",
-     "x-seit": "2026-12-30"
+     "x-seit": "Format 7"
     },
     "esvNachmeldung": {
      "type": "boolean",
@@ -2993,7 +2993,7 @@
       "type": "integer"
      },
      "description": "IDs der Wertungsrichter, die ihren Bogen am Gerät unterschrieben und abgegeben haben. Bei DTV-Turnieren ist die Wertung damit gesperrt",
-     "x-seit": "2026-12-30"
+     "x-seit": "Format 7"
     },
     "erfassteZettel": {
      "type": "array",

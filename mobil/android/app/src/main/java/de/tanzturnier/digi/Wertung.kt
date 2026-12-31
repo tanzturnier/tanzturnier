@@ -253,11 +253,12 @@ class Wertung(
             if (a.fehler == "bereits_angemeldet") {
                 meldung = null
                 val w = listOf(neu?.kennung.orEmpty(), neu?.name.orEmpty()).filter { it.isNotEmpty() }.joinToString(" – ")
+                val belegt = a.json["andererVerbunden"] == true // dort wertet gerade jemand: eher ist die PIN vertippt
                 u.frage(Rueckfrage(
-                    Satz("uebernehmenTitel"), listOfNotNull(Satz("uebernehmenText", w), Satz("uebernehmenAnderes").takeIf { a.json["andererVerbunden"] == true }),
+                    Satz("uebernehmenTitel"), listOfNotNull(Satz("uebernehmenText", w), Satz("uebernehmenAnderes").takeIf { belegt }),
                     listOf(
-                        Rueckfrage.Knopf(Satz("uebernehmen"), Rueckfrage.Art.HAUPT) { melde(daten, true) },
-                        Rueckfrage.Knopf(Satz("abbrechen"), Rueckfrage.Art.NORMAL) { meldetAn = false; zeige() },
+                        Rueckfrage.Knopf(Satz("uebernehmen"), if (belegt) Rueckfrage.Art.GEFAHR else Rueckfrage.Art.HAUPT) { melde(daten, true) },
+                        Rueckfrage.Knopf(Satz("abbrechen"), if (belegt) Rueckfrage.Art.HAUPT else Rueckfrage.Art.NORMAL) { meldetAn = false; zeige() },
                     ),
                 ))
                 zeige()
