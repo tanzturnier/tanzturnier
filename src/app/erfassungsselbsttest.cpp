@@ -4,6 +4,7 @@
 // Reihenfolge am Bildschirm nicht zum gedruckten Zettel passt.
 #include "ablaufseite.h"
 #include "demo.h"
+#include "druckdialog.h"
 #include "druckoptionen.h"
 #include "expertenmodus.h"
 #include "druck/druck.h"
@@ -14,6 +15,8 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
+#include "kern/regelfassung.h"
+#include "runden.h"
 #include "tanzmaske.h"
 #include "turnierfenster.h"
 #include "zettelleiste.h"
@@ -29,13 +32,19 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QTabWidget>
 #include <QTableWidget>
+#include <QTimer>
+#include <qpa/qwindowsysteminterface.h>
 
 #include <algorithm>
 #include <functional>
+#include <tuple>
 
 namespace tz {
 
@@ -401,8 +410,294 @@ static void papierfolgeTest(Hauptfenster &f, const std::function<void(bool, cons
     }
 }
 
+// Befunde der Prüfrunde vom 31.12.2026 zu Runden, Schnitt und Turnierfenster.
+static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
+{
+    qInfo("Befunde zu Runden und Turnierfenster");
+    constexpr int paare = 9;
+    TurnierFenster *tf = nullptr;
+    AblaufSeite *a = nullptr;
+    auto turnier = [&f]() -> Turnier & { return const_cast<Turnier &>(f.veranstaltung().turniere.front()); };
+    auto richteEin = [&] {
+        a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+        a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+    };
+    auto zeigeFenster = [&] {
+        tf = f.oeffneTurnierfenster(0);
+        tf->activateWindow();
+        richteEin();
+        QApplication::processEvents();
+    };
+    auto lade = [&](int gemeldet) {
+        Veranstaltung v = demoVeranstaltung();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.meldungen.clear();
+        t.ablauf = {};
+        for (int i = 0; i < gemeldet; ++i) {
+            Meldung m;
+            m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+            m.startnummer = 101 + i;
+            t.meldungen.push_back(m);
+        }
+        f.setzeVeranstaltung(v);
+        zeigeFenster();
+    };
+    auto bisVorrunde = [&] {
+        lade(paare);
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(2);
+    };
+    auto tippe = [](int key, const QString &text) { // an das Feld mit der Tastatur, wie beim Tippen
+        if (QWidget *w = QApplication::focusWidget()) {
+            QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+            QApplication::sendEvent(w, &e);
+        }
+        QApplication::processEvents(); // Tabellenfelder übernehmen erst in der Ereignisschleife
+    };
+
+    // PF-1: Fenster mitten in der Eingabe geschlossen und neu geöffnet, sofort weitergetippt. Nichts geht verloren.
+    for (const auto &[art, maske, name] : {std::tuple{Eingabeart::Einzelkreuze, Eingabemaske::Zettel, QStringLiteral("Zettel")},
+                                           {Eingabeart::Einzelkreuze, Eingabemaske::Tanz, QStringLiteral("je Tanz")},
+                                           {Eingabeart::Kreuzsumme, Eingabemaske::Zettel, QStringLiteral("Kreuzsummen")}}) {
+        bisVorrunde();
+        const int i = a->eingabeIndex(art, maske);
+        a->eingabeart()->setCurrentIndex(i);
+        emit a->eingabeart()->activated(i);
+        a->weiter();
+        const Runde &r = turnier().runden.front();
+        const bool summen = art == Eingabeart::Kreuzsumme;
+        if (summen) {
+            tippe(Qt::Key_4, QStringLiteral("4"));
+            tippe(Qt::Key_Return, QStringLiteral("\r"));
+            tippe(Qt::Key_3, QStringLiteral("3")); // steht noch offen im Feld, ohne Eingabetaste
+        } else {
+            for (const QString &x : {QStringLiteral("x"), QStringLiteral("-"), QStringLiteral("x")})
+                tippe(x == QStringLiteral("x") ? Qt::Key_X : Qt::Key_Minus, x);
+        }
+        const auto wert = [&](int p) { return summen ? r.kreuzsummen[static_cast<std::size_t>(p)] : r.wertungen[0][static_cast<std::size_t>(p)][0]; };
+        tf->close();
+        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QApplication::processEvents();
+        const bool bewahrt = summen ? wert(0) == 4 && wert(1) == 3 : wert(0) == 1 && wert(1) == 0 && wert(2) == 1;
+        zeigeFenster();
+        tf->aktualisiere(); // verzögerter Abgleich des Hauptfensters nach den letzten Eingaben
+        const QLabel *hinweis = maske == Eingabemaske::Tanz ? a->tanzmaske()->stand() : a->zettelStand();
+        const bool stand = summen || (hinweis->isVisibleTo(a) && hinweis->text().contains(QStringLiteral("weiter bei Nr. 104")));
+        if (summen) {
+            tippe(Qt::Key_5, QStringLiteral("5"));
+            tf->aktualisiere(); // Abgleich mitten im Tippen
+            QApplication::processEvents();
+            tippe(Qt::Key_Return, QStringLiteral("\r"));
+        } else {
+            tippe(Qt::Key_X, QStringLiteral("x"));
+        }
+        const bool gelandet = summen ? wert(0) == 4 && wert(2) == 5 : wert(0) == 1 && wert(3) == 1;
+        const QString fokus = QApplication::focusWidget() ? QString::fromLatin1(QApplication::focusWidget()->metaObject()->className()) : QStringLiteral("keiner");
+        pruefe(bewahrt && stand && gelandet,
+               QStringLiteral("Turnierfenster neu geöffnet (%1): Eingaben erhalten (%2), Hinweis (%3), die nächste Taste landet im offenen Feld (%4, Fokus %5)")
+                   .arg(name).arg(bewahrt).arg(stand).arg(gelandet).arg(fokus));
+        tf->close();
+    }
+
+    // PF-2: „Korrigieren …“ tippt sich wie die Erfassung.
+    {
+        KreuzTabelle k;
+        k.setRowCount(4);
+        k.setColumnCount(2);
+        const auto taste = [&k](int key, const QString &text) {
+            QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+            QApplication::sendEvent(&k, &e);
+        };
+        const auto bild = [&k] {
+            QString s;
+            for (int z = 0; z < 4; ++z)
+                s += k.kreuz(z, 0) ? u'x' : u'-';
+            return s + QString::number(k.currentRow()) + QString::number(k.currentColumn());
+        };
+        for (int z = 0; z < 4; ++z)
+            k.setzeKreuz(z, 0, true);
+        k.setCurrentCell(0, 0);
+        for (const QString &x : {QStringLiteral("x"), QStringLiteral("x"), QStringLiteral("-"), QStringLiteral("x")})
+            taste(x == QStringLiteral("x") ? Qt::Key_X : Qt::Key_Minus, x);
+        const QString buchstaben = bild();
+        k.setCurrentCell(0, 0);
+        for (const QString &x : {QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("+"), QStringLiteral("/")})
+            taste(0, x);
+        const QString block = bild();
+        k.setCurrentCell(0, 0);
+        taste(Qt::Key_Space, QStringLiteral(" "));
+        taste(Qt::Key_Backspace, {}); // nimmt die letzte Eingabe zurück, nicht das Kreuz des nächsten Paars
+        pruefe(buchstaben == QStringLiteral("xx-x01") && block == QStringLiteral("-xx-01") && bild() == QStringLiteral("-xx-00"),
+               QStringLiteral("Korrigieren: Tasten setzen und löschen wie beim Erfassen, ohne umzuschalten (%1, %2, %3)").arg(buchstaben, block, bild()));
+    }
+
+    // TL-1, UX-5: Vorrunde mit lauter verschiedenen Kreuzzahlen, jeder Schnitt ist möglich.
+    bisVorrunde();
+    a->weiter();
+    const auto setzeKreuze = [&](const std::vector<int> &reihe) { // reihe[0] hat die meisten Kreuze
+        Runde &r = turnier().runden.front();
+        for (std::size_t i = 0; i < reihe.size(); ++i) {
+            int noch = 2 * static_cast<int>(reihe.size() - i);
+            for (auto &tanz : r.wertungen)
+                for (int &x : tanz[static_cast<std::size_t>(reihe[i])])
+                    x = noch-- > 0;
+        }
+        r.erfassteZettel = effektiveWertungsrichter(turnier(), r);
+    };
+    setzeKreuze({0, 1, 2, 3, 4, 5, 6, 7, 8});
+    a->zeige(0);
+    a->weiter();
+    {
+        const Schnittanalyse an = schnittanalyse(turnier(), 0, regelnDesTurniers(f.veranstaltung(), turnier()));
+        int verboten = 0;
+        QStringList erlaubt;
+        for (const Schnittoption &o : an.optionen) {
+            const bool nie = an.optionen[static_cast<std::size_t>(schnittoption(an, o.paare))].zulaessigkeit == Zulaessigkeit::Unzulaessig;
+            if (nie)
+                verboten = o.paare;
+            else if (!erlaubt.contains(QString::number(o.paare)))
+                erlaubt << QString::number(o.paare);
+        }
+        a->waehleSchnitt(verboten);
+        const QString status = a->statusZeile()->text();
+        pruefe(turnier().ablauf.schritt == Ablaufschritt::Qualifikation && verboten > 0 && !erlaubt.isEmpty() && !a->begruendung()->isVisibleTo(a)
+                   && !a->weiterKnopf()->isEnabled() && status.contains(QStringLiteral("Zulässig: %1.").arg(erlaubt.join(QStringLiteral(", ")))),
+               QStringLiteral("Qualifikation: unzulässige Paarzahl (%1) ohne Begründungsfeld, die zulässigen stehen dabei (%2)").arg(verboten).arg(status));
+        const auto berichtHat = [&](const QString &was) {
+            const Dokument d = erzeuge(f.veranstaltung(), {Liste::Turnierbericht, 0, 0});
+            for (const auto &x : d.abschnitte)
+                for (const auto &z : x.zeilen)
+                    if (z.zellen.join(u' ').contains(was))
+                        return true;
+            return false;
+        };
+        emit a->begruendung()->textEdited(QStringLiteral("Testgrund Halle"));
+        const bool vorher = berichtHat(QStringLiteral("Testgrund Halle"));
+        a->waehleSchnitt(verboten);
+        const bool bleibt = turnier().runden.front().schnittBegruendung == "Testgrund Halle"; // dieselbe Zahl: nichts verworfen
+        a->waehleSchnitt(6);
+        pruefe(vorher && bleibt && turnier().runden.front().schnittBegruendung.empty() && !berichtHat(QStringLiteral("Testgrund Halle"))
+                   && !a->begruendung()->isVisibleTo(a),
+               QStringLiteral("Qualifikation: Mit einer anderen Paarzahl verfällt die Begründung und steht nicht im Turnierbericht"));
+    }
+
+    // TL-2: Ausfall in der Endrunde.
+    a->weiter(); // Endrunde angelegt
+    a->weiter();
+    const auto endrunde = [&]() -> Runde & { return turnier().runden.back(); };
+    const int nw = static_cast<int>(effektiveWertungsrichter(turnier(), endrunde()).size());
+    const auto werte = [&](int von, int bis) {
+        for (auto &tanz : endrunde().wertungen)
+            for (std::size_t p = 0; p < tanz.size(); ++p)
+                for (int w = von; w < bis; ++w)
+                    tanz[p][static_cast<std::size_t>(w)] = static_cast<int>(p) + 1;
+    };
+    werte(0, 2);
+    a->zeige(0);
+    {
+        QString ohneHaken, mitHaken, leerer, voller;
+        QTimer::singleShot(0, a, [&] {
+            QWidget *d = QApplication::activeModalWidget();
+            if (!d)
+                return;
+            auto *wer = d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"));
+            auto *haken = d->findChild<QCheckBox *>(QStringLiteral("wrAusfallStreichen"));
+            auto *geltung = d->findChild<QLabel *>(QStringLiteral("ablaufstatus"));
+            d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"))->setChecked(true);
+            wer->setCurrentIndex(0);
+            voller = haken->text();
+            wer->setCurrentIndex(nw - 1);
+            leerer = haken->text();
+            ohneHaken = geltung->text();
+            haken->setChecked(true);
+            mitHaken = geltung->text();
+            d->close();
+        });
+        a->wrAusfallAktion()->trigger();
+        pruefe(ohneHaken.contains(QStringLiteral("ist die letzte")) && !ohneHaken.contains(QStringLiteral("nächsten Runde"))
+                   && ohneHaken.contains(QStringLiteral("„Auch in der laufenden Runde“ ankreuzen"))
+                   && mitHaken.contains(QStringLiteral("ohne den Ausgefallenen")) && !mitHaken.contains(QStringLiteral("nächsten Runde")),
+               QStringLiteral("Ausfall in der Endrunde: Hinweis nennt keine nächste Runde und folgt dem Haken (%1 | %2)").arg(ohneHaken, mitHaken));
+        pruefe(voller.contains(QStringLiteral("streichen")) && !leerer.isEmpty() && !leerer.contains(QStringLiteral("streichen")),
+               QStringLiteral("Ausfall in der Endrunde: Ohne erfasste Wertung ist vom Streichen keine Rede (%1)").arg(leerer));
+    }
+
+    // PF-3: Vorrunde nach der Endrunde korrigiert, ein anderes Paar käme weiter.
+    werte(0, nw);
+    a->zeige(0);
+    const QString passtNicht = QStringLiteral("Das Starterfeld passt nach einer Korrektur nicht mehr");
+    const bool vorherStill = !a->hinweise()->text().contains(passtNicht);
+    setzeKreuze({0, 1, 2, 3, 4, 6, 5, 7, 8});
+    a->zeige(0);
+    const bool beimWerten = turnier().ablauf.schritt == Ablaufschritt::Wertung && a->hinweise()->isVisibleTo(a) && a->hinweise()->text().contains(passtNicht);
+    a->weiter();
+    pruefe(vorherStill && beimWerten && turnier().ablauf.schritt == Ablaufschritt::Endrundenergebnis && a->hinweise()->isVisibleTo(a)
+               && a->hinweise()->text().contains(passtNicht),
+           QStringLiteral("Korrigierte Vorrunde: Endrunde und Ergebnis nennen das unpassende Starterfeld (%1)").arg(a->hinweise()->text()));
+
+    // UX-6: Strg+P im Turnierfenster.
+    if (f.druckDialog())
+        f.druckDialog()->close();
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    tf->activateWindow();
+    warte();
+    const bool ohneDialog = !f.druckDialog() && tf->isActiveWindow();
+    for (const QEvent::Type art : {QEvent::KeyPress, QEvent::KeyRelease})
+        QWindowSystemInterface::handleKeyEvent(tf->windowHandle(), art, Qt::Key_P, Qt::ControlModifier);
+    warte();
+    pruefe(ohneDialog && f.druckDialog() && f.druckDialog()->auswahl().turnier() == 0, QStringLiteral("Turnierfenster: Strg+P öffnet „Listen drucken“ mit diesem Turnier"));
+    if (f.druckDialog())
+        f.druckDialog()->close();
+
+    // UX-4: fehlende Rolle am Turnierende, zu wenige Meldungen vor dem Start: Abhilfe daneben.
+    turnier().rollen.beisitzerIds.clear();
+    a->weiter();
+    {
+        QPushButton *knopf = nullptr;
+        for (int i = 0; i < a->offenePunkte()->count(); ++i)
+            if (auto *z = a->offenePunkte()->item(i); z->text().startsWith(QStringLiteral("Beisitzer nicht benannt")))
+                knopf = a->offenePunkte()->itemWidget(z)->findChild<QPushButton *>();
+        if (knopf)
+            knopf->click();
+        warte();
+        auto *reiter = f.turnierSeite() ? f.turnierSeite()->findChild<QTabWidget *>() : nullptr;
+        pruefe(turnier().ablauf.schritt == Ablaufschritt::Turnierende && knopf && reiter && reiter->tabText(reiter->currentIndex()) == QStringLiteral("Turnierleitung"),
+               QStringLiteral("Turnierende: „Beisitzer nicht benannt“ führt per Knopf zur Turnierleitung"));
+    }
+    tf->close();
+    lade(1);
+    {
+        auto *knopf = a->findChild<QPushButton *>(QStringLiteral("starterHinzufuegen"));
+        const bool da = knopf && knopf->isVisibleTo(a) && a->statusZeile()->text().contains(QStringLiteral("Weniger als zwei"));
+        QString dialog;
+        if (da) {
+            QTimer::singleShot(0, [&dialog] {
+                if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                    dialog = d->windowTitle();
+                    d->reject();
+                }
+            });
+            knopf->click();
+        }
+        const QString reiter = tf->reiter()->tabText(tf->reiter()->currentIndex());
+        tf->close();
+        lade(paare);
+        knopf = a->findChild<QPushButton *>(QStringLiteral("starterHinzufuegen"));
+        pruefe(da && dialog == QStringLiteral("Starter hinzufügen") && reiter == QStringLiteral("Startliste") && knopf && !knopf->isVisibleTo(a),
+               QStringLiteral("Prüfung: „Weniger als zwei gemeldete Paare“ bietet „Starter hinzufügen …“ (%1, %2)").arg(dialog, reiter));
+    }
+    tf->close();
+}
+
 void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
 {
+    rundenBefundeTest(f, pruefe);
     maskenTest(f, bildPfad, pruefe);
     papierfolgeTest(f, pruefe);
     constexpr int paare = 48;

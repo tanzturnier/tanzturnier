@@ -6073,7 +6073,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     pruefe(rs->kreuzTaenze()->currentIndex() == kt + 1, QStringLiteral("Nach letzter Zelle nächster Tanz gewählt"));
     pruefe(rs->abweichung()->text().isEmpty() && auswertungStimmt(),
            QStringLiteral("Nach Tastatureingabe: keine Abweichung, Auswertung wieder gleich"));
-    // Ein Kreuz zu viel: Markierung; Leertaste auf derselben Zelle nimmt es zurück.
+    // Ein Kreuz zu viel: Markierung; Strich auf derselben Zelle nimmt es zurück.
     rs->kreuzTaenze()->setCurrentIndex(kt);
     const int frei = static_cast<int>(std::find_if(demoVorrunde.wertungen[kt].begin(), demoVorrunde.wertungen[kt].end(),
                                                    [](const std::vector<int> &z) { return z[0] == 0; })
@@ -6084,8 +6084,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                && rs->abweichung()->text().contains(QStringLiteral("7")),
            QStringLiteral("Zu viele Kreuze: „7/6“ und Hinweis auf Abweichung"));
     kreuze->setCurrentCell(frei, 0);
-    tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
-    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Leertaste wieder gelöscht"));
+    tasteCode(kreuze, Qt::Key_Minus, QStringLiteral("-"));
+    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Strich wieder gelöscht"));
     {
         // WDSF-Zertifizierung 1.1 bis 1.3: abgegebene Wertungen öffnet nur das Kennwort der Chairperson.
         Veranstaltung &v = const_cast<Veranstaltung &>(f.veranstaltung());
@@ -6101,8 +6101,9 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             return antworten.isEmpty() ? QString() : antworten.takeFirst();
         };
         const auto druecke = [&] {
+            const bool an = kreuze->kreuz(frei, 0);
             kreuze->setCurrentCell(frei, 0);
-            tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
+            tasteCode(kreuze, an ? Qt::Key_Minus : Qt::Key_Space, an ? QStringLiteral("-") : QStringLiteral(" "));
             return t.runden[0].wertungen == demoVorrunde.wertungen;
         };
         sperreChairFreigaben();

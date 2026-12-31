@@ -825,6 +825,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             m_turnierSeite->zeigeWertungsrichter();
         holeNachVorn(this);
     };
+    m_kontext.turnierleitungEintragen = [this](int turnier) {
+        zeigeSeite(Seitenart::Turnier, turnier);
+        if (m_turnierSeite)
+            m_turnierSeite->zeigeTurnierleitung();
+        holeNachVorn(this);
+    };
     m_kontext.wertungsrichterStammdaten = [this](int) {
         zeigeSeite(Seitenart::Wertungsrichter);
         holeNachVorn(this);

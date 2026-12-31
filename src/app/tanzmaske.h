@@ -27,6 +27,10 @@ namespace tz {
 
 class ZettelLeiste;
 
+// Tasten für „Kreuz“ und „kein Kreuz“, in allen Kreuzmasken gleich.
+bool istKreuztaste(const QKeyEvent *e);
+bool istStrichtaste(const QKeyEvent *e);
+
 // Tastatur wie auf dem Zettel (ablaufseite.h, ZettelTabelle), aber ein Feld je Wertungsrichter.
 class MaskenTabelle : public QTableWidget {
     Q_OBJECT
@@ -39,7 +43,8 @@ public:
     void setze(Art art, bool quer, int hoechstens, int richter, const std::vector<bool> &gesperrt);
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
     void setzeUeberallUebernehmen(bool an) { m_ueberall = an; } // Zettel stimmt: Eingabe gilt aus jedem Feld
-    void waehle(int zeile, int spalte); // Auswahl von außen, verwirft eine angefangene Zahl
+    void waehle(int zeile, int spalte);
+    void setzeVoll() { m_voll = true; } // letztes Feld schon ausgefüllt: weitere Werte nimmt der Zettel nicht an // Auswahl von außen, verwirft eine angefangene Zahl
     std::pair<int, int> nachbar(int richtung) const; // in Eingabefolge; {-1, -1}: keins
 
 signals:
@@ -117,7 +122,8 @@ private:
     void waehleKennung(QChar kennung);
     void zeigeStand();
     void setzeStand(const QString &text, bool warnung);
-    void aufAnfang(); // erstes Feld des gewählten Zettels bzw. erstes offenes des Tanzes
+    void aufAnfang();
+    void setzeHinterLetztesKreuz(); // erstes Feld des gewählten Zettels bzw. erstes offenes des Tanzes
     std::pair<int, int> offenesFeld() const;
 
     std::function<Daten()> m_daten;

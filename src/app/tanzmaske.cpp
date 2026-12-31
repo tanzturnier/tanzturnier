@@ -41,6 +41,8 @@ const QString kKreuz = QStringLiteral("✕"), kStrich = QStringLiteral("–");
 
 bool istEingabe(const QKeyEvent *e) { return e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter; }
 
+} // namespace
+
 bool istKreuztaste(const QKeyEvent *e)
 {
     const QString t = e->text();
@@ -53,6 +55,8 @@ bool istStrichtaste(const QKeyEvent *e)
     const QString t = e->text();
     return t == QStringLiteral("-") || t == QStringLiteral("0") || t == QStringLiteral("/");
 }
+
+namespace {
 
 bool istZeichen(const QKeyEvent *e)
 {
@@ -743,8 +747,33 @@ void Tanzmaske::beginne()
         for (int w = 0; w < nw; ++w)
             if (!spalteFertig(w)) {
                 waehleRichter(w);
+                if (art() == Art::Kreuze)
+                    setzeHinterLetztesKreuz();
                 break;
             }
+}
+
+// Angefangener Kreuzzettel, wie ZettelTabelle::setzeAnfang: Leere Felder sind von „kein Kreuz“ nicht zu unterscheiden.
+void Tanzmaske::setzeHinterLetztesKreuz()
+{
+    const Daten d = m_daten();
+    const int n = m_tabelle->rowCount(), sp = richter();
+    if (!d.r || m_tanz >= static_cast<int>(d.r->wertungen.size()))
+        return;
+    const auto &tanz = d.r->wertungen[static_cast<std::size_t>(m_tanz)];
+    for (int z = n; z-- > 0;) {
+        const auto &zeile = tanz[static_cast<std::size_t>(starter(z))];
+        if (sp >= static_cast<int>(zeile.size()) || zeile[static_cast<std::size_t>(sp)] == 0)
+            continue;
+        const int ziel = std::min(z + 1, n - 1);
+        m_tabelle->waehle(ziel, sp);
+        if (z + 1 == n)
+            m_tabelle->setzeVoll();
+        melde(z + 1 < n ? tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(starter(ziel))])
+                        : tr("Zettel ausgefüllt · Eingabe übernimmt"),
+              false);
+        return;
+    }
 }
 
 void Tanzmaske::waehleTanz(int tanz)

@@ -170,6 +170,9 @@ public:
     void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }
     void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); }
 
+signals:
+    void starterGewuenscht(); // es fehlen Meldungen: Startliste zeigen und Starter hinzufügen
+
 protected:
     void keyPressEvent(QKeyEvent *e) override;
 
@@ -178,6 +181,7 @@ public:
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
+    void uebernimmOffenesFeld(); // vor dem Schließen: getippte, noch nicht bestätigte Kreuzsumme
     bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).
@@ -223,7 +227,8 @@ public:
     // Der Wechsel gilt schon, der Ausgefallene wertet aber noch diese Runde: auch dort streichen.
     bool streicheWertungsrichter(int wrId, const QString &begruendung);
     // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter: Ausfall / Tausch“.
-    QString gerichtswechselText() const;
+    // `auchLaufende`: der Ausgefallene wird schon in der laufenden Runde gestrichen.
+    QString gerichtswechselText(bool auchLaufende = false) const;
     QAction *wrAusfallAktion() const { return m_wrAusfall; }
     QAction *nichtAngetretenAktion() const { return m_nichtAngetreten; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
@@ -395,6 +400,7 @@ private:
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
     void hideEvent(QHideEvent *e) override;
+    void showEvent(QShowEvent *e) override;
     void fuelleUnterlagen();
     void fuelleUnterlagenWahl(const Turnier &t); // nach einem Schrittwechsel wieder „Aktueller Schritt“
     void fuellePruefung();
@@ -411,6 +417,7 @@ private:
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     void fuelleWertung();
+    void holeBeginnNach();
     void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
@@ -461,6 +468,8 @@ private:
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
     bool gerichtswechselAbDieserRunde() const;
+    bool hatInDerRundeGewertet(int wrId) const; // von ihm ist in der laufenden Runde schon etwas erfasst
+    bool letzteRunde() const; // nach der laufenden Runde folgt keine mehr
     QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
     void nachrueckDialog();
     enum class Folgerunde { Ersetzen, Behalten, Abbruch };
@@ -513,6 +522,7 @@ private:
     QGridLayout *m_druckRaster = nullptr;
     QMenu *m_sonderMenue = nullptr;
     QAction *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
+    QPushButton *m_starterHinzu;
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
     QStackedWidget *m_stapel;
     QList<Unterlage> m_unterlagen;
@@ -601,7 +611,9 @@ private:
     QCheckBox *m_zettelFertig;
     QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
     std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
+    bool m_beginnOffen = false; // begonnen, als die Seite noch nicht zu sehen oder gesperrt war
     QLabel *m_zettelStand;
+    QString m_zettelAnfang; // zuletzt gezeigter Hinweis „Angefangener Zettel, weiter bei Nr. …“
     Tanzmaske *m_maske = nullptr;
     EingabeTabelle *m_summen;
     QLabel *m_summenStand = nullptr;

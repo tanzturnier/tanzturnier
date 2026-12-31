@@ -1898,8 +1898,15 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         for (const auto &opt : a.optionen)
             if (opt.paare == r->schnitt && opt.zulaessigkeit != Zulaessigkeit::Unzulaessig)
                 zulaessig = true;
-        if (o < 0 || !zulaessig)
-            return blockiert(satz("Diese Paarzahl ist nach dem Regelwerk nicht zulässig."));
+        if (o < 0 || !zulaessig) {
+            std::vector<std::string> erlaubt;
+            for (const auto &opt : a.optionen)
+                if (const std::string n = std::to_string(opt.paare); opt.zulaessigkeit != Zulaessigkeit::Unzulaessig
+                                                                    && std::find(erlaubt.begin(), erlaubt.end(), n) == erlaubt.end())
+                    erlaubt.push_back(n);
+            return blockiert(erlaubt.empty() ? satz("Diese Paarzahl ist nach dem Regelwerk nicht zulässig.")
+                                             : satz("Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.", verbinde(erlaubt, ", ")));
+        }
         // Regel-Engine Schritt 5: der Ablauf muss nach dieser Runde eine Phase vorsehen.
         {
             Schrittanfrage anfrage;
@@ -2232,6 +2239,12 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
     for (const Meldung &m : t.meldungen) // in jedem Schritt: Eine vergessene Sperre fehlte sonst im Ergebnis
         if (istGesperrt(v, m.starterId))
             h.push_back(satz("Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.", m.startnummer));
+    // Nach einer Korrektur schon beim Werten und beim Ergebnis sagen, nicht erst am Turnierende (kern/abschluss.cpp).
+    if (t.ablauf.schritt == Ablaufschritt::Wertung || t.ablauf.schritt == Ablaufschritt::Endrundenergebnis)
+        for (int davor = 0; davor < ri; ++davor)
+            if (feldNachKorrekturOffen(t, davor, regelnDesTurniers(v, t)))
+                h.push_back(satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden",
+                                 rundenName(t, davor + 1), rundenName(t, davor)));
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
         for (Starthinweis &x : starthinweise(v, t, k))

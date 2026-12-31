@@ -98,6 +98,10 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_reiter->addTab(m_abschlussreiter, tr("Abschluss"));
     m_digis = new DigiSeite(m_k, m_id);
     m_ablauf->setzeDigis(m_digis);
+    connect(m_ablauf, &AblaufSeite::starterGewuenscht, this, [this] {
+        m_reiter->setCurrentWidget(m_startliste);
+        m_startliste->fuegeHinzu();
+    });
     m_reiter->setUsesScrollButtons(true); // viele Runden: blättern statt das Fenster zu verbreitern
     connect(m_runden, &RundenSeite::rundeGewaehlt, this, &TurnierFenster::folgeRunde);
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
@@ -127,7 +131,8 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
     setzeDrucksymbol(m_drucken);
-    m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
+    m_drucken->setToolTip(tr("Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)").arg(strgPlus()));
+    m_drucken->setShortcut(QKeySequence::Print); // das Kürzel im Menü gilt nur im Hauptfenster
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
     m_ohneVerbindung = new QLabel(this);
@@ -629,6 +634,7 @@ void TurnierFenster::changeEvent(QEvent *e)
 
 void TurnierFenster::closeEvent(QCloseEvent *e)
 {
+    m_ablauf->uebernimmOffenesFeld();
     m_digis->einrichtung()->close(); // eigenes Fenster, bliebe sonst stehen
     m_schliesst = true;
     if (m_netzbetrieb)

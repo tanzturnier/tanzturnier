@@ -1,6 +1,7 @@
 #include "runden.h"
 
 #include "tabellenaufbau.h"
+#include "tanzmaske.h"
 #include "ablaufseite.h"
 #include "ajsdialog.h"
 
@@ -235,6 +236,8 @@ void KreuzTabelle::schalte(int zeile, int spalte, bool an)
         QApplication::beep();
         return;
     }
+    if (kreuz(zeile, spalte) == an)
+        return;
     setzeKreuz(zeile, spalte, an);
     emit kreuzGeaendert(zeile, spalte, an);
 }
@@ -257,16 +260,20 @@ void KreuzTabelle::keyPressEvent(QKeyEvent *e)
         QTableWidget::keyPressEvent(e);
         return;
     }
-    if (e->key() == Qt::Key_Space || e->key() == Qt::Key_X) {
-        schalte(z, s, !kreuz(z, s));
+    // Wie beim Erfassen (ZettelTabelle): setzen oder löschen, nie umschalten, und weiter.
+    if (istKreuztaste(e) || istStrichtaste(e) || e->key() == Qt::Key_Delete) {
+        schalte(z, s, istKreuztaste(e));
         weiter();
+        m_getippt = {z, s};
+        m_nachEingabe = {currentRow(), currentColumn()};
         return;
     }
     switch (e->key()) {
-    case Qt::Key_Backspace:
-    case Qt::Key_Delete:
-        if (kreuz(z, s))
-            schalte(z, s, false);
+    case Qt::Key_Backspace: // vertippt: zurück zur letzten Eingabe, sonst das gewählte Feld leeren
+        if (m_getippt.first >= 0 && m_nachEingabe == std::pair(z, s))
+            setCurrentCell(m_getippt.first, m_getippt.second);
+        m_getippt = {-1, -1};
+        schalte(currentRow(), currentColumn(), false);
         return;
     case Qt::Key_Return:
     case Qt::Key_Enter:

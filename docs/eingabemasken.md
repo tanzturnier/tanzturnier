@@ -30,6 +30,8 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 | Plätze | Ziffern, `L` = Lift; Ausrechnung, Platz und laufende Summe stehen daneben; doppelte Plätze sofort rot |
 | alle | Rücktaste = letzte Eingabe zurück; Bild auf/ab = voriger/nächster Zettel (Endrunde: Tanz); Alt + Kennung holt einen Wertungsrichter |
 
+„Korrigieren …“ auf dem Reiter einer beendeten Kreuzrunde nimmt dieselben Tasten wie die Maske „Kreuze“; keine Taste schaltet ein Kreuz um.
+
 ## Prüfungen und Anzeige
 
 - **Falsche Kreuzzahl:** Die Maske hält an und nennt Ist und Soll. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel.
@@ -38,6 +40,7 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 - **Leere Felder:** Die Kreuze reichen, leere Felder werden beim Übernehmen zu Strichen.
 - **Alle Wertungsrichter sichtbar:** Neben dem Zettel stehen die übrigen, getippt wird weiter ein Zettel nach dem anderen.
 - **Stand oben:** Bei Eingabe nach jedem Tanz zählt er fertige Tänze, sonst Zettel.
+- **Fenster geschlossen und neu geöffnet:** Alles Getippte bleibt, auch eine Kreuzsumme ohne Eingabetaste. Die Marke steht auf dem nächsten offenen Feld, bei Kreuzen hinter dem letzten Kreuz („Angefangener Zettel, weiter bei Nr. …“); es kann gleich weitergetippt werden. Nur eine halb getippte Nummer der Schnelleingabe entfällt.
 - **Doppelt gedrückte Eingabetaste** übernimmt nicht auch den nächsten Zettel.
 
 ## Umstellen während der Runde
