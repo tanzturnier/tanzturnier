@@ -4616,8 +4616,7 @@ bool AblaufSeite::losePartnerDerRunde()
     const int partnerId = m_k.v->turniere[static_cast<std::size_t>(pi)].id;
     if (anderswoBearbeitet({partnerId}, tr("Partner losen")))
         return false;
-    const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<std::size_t>(ri)]) > 0; };
-    if (gewertet(*t) || gewertet(m_k.v->turniere[static_cast<std::size_t>(pi)])) {
+    if (partnerrundeGewertet(*m_k.v, ti, ri, regeln)) {
         meldung(tr("Partner losen"), tr("Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind."));
         return false;
     }

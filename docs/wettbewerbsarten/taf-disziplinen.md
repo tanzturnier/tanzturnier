@@ -86,7 +86,7 @@ TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 20
 | TAF-A43 | Jack & Jill: In jeder Runde werden Slow und Quick getanzt, weiter geht es nach der Tabelle für Ausrichtermusik. | F.4.5 nennt zwei Tänze nur fürs Finale; der Verweis auf die S-Klasse (F.3.8) kann auch heißen: Hoffnungsrunde nur Slow, Zwischenrunden im Wechsel (F.2.5); nach L.3.2 gibt der Supervisor die Zahl vor, das bleibt möglich |
 | TAF-A44 | Bachata: Der gewertete Durchgang dauert 1:00. | F.1.7.4: „Eine weitere Minute“; F.1.4 nennt für Vorrunden 1:30 |
 | TAF-A45 | Discofox-Formation und Jack & Jill: bei der DM 5 oder 7 Wertungsrichter, vorbelegt 5. | F.2.7.1 nennt 7 für Discofox-Paare |
-| TAF-A46 | Formationen der Mini Kids tanzen so lange wie die übrigen Formationen; nur „Kinderformation“ ist kürzer. | D.2 bis D.12 |
+| TAF-A46 | Formationen der Mini Kids tanzen so lange wie die übrigen Formationen; nur „Kinderformation“ ist kürzer. Im Orientalischen Tanz gilt das auch für Gruppen und Formationen der Kinder (2:15 bis 3:00); nur Solo und Duo der Mini Kids und Kinder enden bei 2:15. | D.2 bis D.12; D.7.4 nennt „Mini Kids und Kinder“ mit höchstens 2:15, ohne die Größe zu nennen |
 | TAF-A47 | Haben bei eigener Musik mehr Starter eine Majorität, als die Tabelle zulässt, entscheidet die Kreuzsumme. Der Redance, getanzt oder auf dem Papier, kommt erst bei Gleichstand am Schnitt. | L.3.2 b verlangt einen „Paper-Redance“, ohne zu sagen, wer teilnimmt |
 | TAF-A48 | Redance in der Setzliste eines Battles: Die Wertungsrichter vergeben Plätze, gerechnet nach Skating. | E.1.6 nennt Punkte wie in der Vorrunde und danach Buchstaben; beides führt zu einer Reihenfolge |
 | TAF-A49 | Nachrücken: Zieht in einem Battle jemand zurück, rückt niemand nach, es gilt TAF-A38. In den übrigen Disziplinen bietet das Programm es an, vorgewählt ist es nicht. | F.2.8.13.2 kennt Nachrücker nur bei der Qualifikation |
@@ -113,6 +113,10 @@ Grenzen, die beim Einsatz wichtig sind:
 
 Startbuch mit Punkten gibt es nur beim Discofox (F.2.8). Andere Disziplinen steigen nach Platz auf, etwa DiscoDance (E.3.8.6), oder TAF gibt den Aufstieg am Saisonende bekannt, etwa Salsa (F.7.7.11). Beides rechnet das Programm nicht aus. Das Startbuch hängt an der Disziplin, nicht am Verband.
 
-## 8. Prüfung
+## 8. Zulassung des Programms
+
+L.1 schreibt für TAF-Turniere das Programm TopTurnier vor, über Ausnahmen entscheidet die TAF. Die Frage an die TAF steht in `../offene-punkte.md`.
+
+## 9. Prüfung
 
 `tst_tafarten` tanzt jede Disziplin mit 1 bis 110 Startern vom Anlegen bis zum Gesamtergebnis durch. Battles, Sichtung und Partnerlosung werden dort mit von Hand gerechneten Werten geprüft.

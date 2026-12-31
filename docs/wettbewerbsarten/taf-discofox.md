@@ -7,6 +7,7 @@ https://taf-germany.de/assets/downloads/downloads-2026/taf-reglement-2027-mit-de
 
 - „F.2.5“ ist die Ziffer im Reglement. „TAF-A3“ ist eine Annahme aus Abschnitt 3, auf die sich Code-Kommentare beziehen können.
 - Zum Vergleich gelesen, weil das TAF-Reglement an vielen Stellen dem der IDO gleicht: IDO Rule Book 2024 (https://www.ido-dance.com/files/ido/downloads/2024-IDO-Rule-Book.pdf) und IDO Official's Book (https://www.ido-dance.com/files/ido/downloads/IDO-DOC-OFFICIALS-BOOK.pdf). Sie gelten für TAF-Turniere nicht, stützen aber einzelne Annahmen.
+- L.1 verlangt für TAF-Turniere das Programm TopTurnier; über Ausnahmen entscheidet die TAF. Die Frage ist offen (`../offene-punkte.md`).
 - Umfang: Discofox-Paarturniere (F.2). Alle anderen Disziplinen des TAF und ihre Reihenfolge stehen in `taf-disziplinen.md`; der Plan hier ist dort Stufe 1.
 
 ## 1. Regeln

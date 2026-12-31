@@ -15,7 +15,7 @@ const app = JSON.parse(lies("mobil/gemeinsam/wertung.json"));
 const nurEnglisch = Object.keys(app.en).filter((k) => !(k in app.de));
 for (const k of nurEnglisch) assert.ok(k.startsWith("f_") && !(k in seite.de), "deutsch fehlt: " + k);
 for (const k of Object.keys(seite.en)) if (k.startsWith("f_")) assert.ok(k in app.en, "Ablehnung fehlt: " + k);
-const eigener = ["wartenHinweis"]; // „Anzeige“ statt „Seite“: Die App ist keine
+const eigener = ["wartenHinweis", "nochNichtUebertragenHinweis"]; // „Seite“ statt „Anzeige“ und „nicht schließen“: Die App ist keine
 const abweichend = [];
 let gemeinsam = 0;
 for (const [k, en] of Object.entries(app.en)) {

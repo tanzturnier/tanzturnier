@@ -157,6 +157,24 @@ std::string partnerlosungHindernis(const Veranstaltung &v, int ti, int ri, const
     return {};
 }
 
+bool partnerrundeGewertet(const Veranstaltung &v, int ti, int ri, const Regelwerk &regeln)
+{
+    if (ti < 0 || ti >= static_cast<int>(v.turniere.size()))
+        return false;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return false;
+    if (erfassteWertungen(t.runden[static_cast<std::size_t>(ri)]) > 0)
+        return true;
+    const int pi = partnerturnier(v, ti, regeln);
+    if (pi < 0)
+        return false;
+    const Turnier &p = v.turniere[static_cast<std::size_t>(pi)];
+    bool nurPartner = false; // dort bleibt die Runde, wie sie ist
+    const int gi = gegenrunde(t, p, ri, &nurPartner);
+    return gi >= 0 && !nurPartner && erfassteWertungen(p.runden[static_cast<std::size_t>(gi)]) > 0;
+}
+
 std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uint64_t startwert, const std::string &zeitpunkt, const Regelwerk &regeln)
 {
     if (std::string h = partnerlosungHindernis(v, ti, ri, regeln); !h.empty())

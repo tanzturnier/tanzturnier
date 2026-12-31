@@ -105,6 +105,9 @@ std::string wdsfGrundform(const std::string &form)
         {"WDSF PD Open", "WDSF Open"},
         {"WDSF PD Open Rising Star", "WDSF Open"},
         {"WDSF PD International Invitational", "WDSF International Invitational"},
+        {"WDSF PD Open World Championship Master Class", "WDSF WM"},
+        {"WDSF PD Open World Cup Master Class", "WDSF World Cup"},
+        {"WDSF PD Open Master Class", "WDSF Open"},
     };
     // „WDSF Open WM Skating“: dieselbe Form mit Kreuzen und Plätzen (Stage, Hip Hop, Disco).
     static const std::string skating = " Skating";

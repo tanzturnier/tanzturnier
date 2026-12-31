@@ -1129,6 +1129,48 @@ private slots:
         QVERIFY(auslosungPasst(v.turniere[0], v.turniere[0].runden[0]));
         QVERIFY(partnerlosungPasst(v, 0, 0, taf()));
         QVERIFY(v.turniere[1].runden[0].partner.empty());
+
+        // Befund TAF-6: Die Zwischenrunde der Leader ist gewertet, ihr Finale steht. Das Finale der Follower ist deren
+        // erste Runde und noch nicht gelost: Es wartet, und losen geht.
+        Turnier &leader = v.turniere[0], &follower = v.turniere[1];
+        leader.runden[0].wertungen[0][0][0] = 1;
+        QVERIFY(partnerrundeGewertet(v, 0, 0, taf()));
+        Runde finale = follower.runden[0]; // Endrunde
+        finale.startnummern = {1, 2, 3, 4, 5};
+        QVERIFY(istPlatzierungsrunde(finale));
+        leader.runden.push_back(finale);
+        follower.ablauf.zustand = Ablaufzustand::Laeuft;
+        follower.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        follower.ablauf.runde = 0;
+        QVERIFY(!partnerrundeGewertet(v, 1, 0, taf()));
+        QCOMPARE(weiterGesperrt(v, follower, {}), std::string("Die Partner sind noch nicht gelost."));
+        QCOMPARE(losePartner(v, 1, 0, 6, 8, kJetzt, taf()), std::string());
+        QCOMPARE(weiterGesperrt(v, follower, {}), std::string());
+        // Wertet das gemeinsame Finale drüben schon, bleibt die Losung.
+        leader.runden[1].wertungen[0][0][0] = 1;
+        QVERIFY(partnerrundeGewertet(v, 1, 0, taf()));
+    }
+
+    // Befund TAF-7: Orientalischer Tanz in den Altersklassen nach B.3 (D.7.3); Duos der Mini Kids und Kinder höchstens 2:15 (D.7.4).
+    void altersklassenOrientalisch()
+    {
+        const std::vector<std::string> gross{"Mini Kids", "Kinder", "Junioren", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"};
+        for (const auto &[art, soll] : std::vector<std::pair<std::string, std::vector<std::string>>>{
+                 {"Orientalischer Tanz Duo", {"Junioren 1", "Junioren 2", "Erwachsene", "Erwachsene 2", "Erwachsene 3", "Altersübergreifend"}},
+                 {"Orientalischer Tanz Kinder Duo", {"Mini Kids", "Kinder"}},
+                 {"Orientalischer Tanz Gruppe", gross}, {"Orientalischer Tanz Formation", gross}}) {
+            const Wettbewerbsart *w = taf().wettbewerbsart(art);
+            QVERIFY2(w, art.c_str());
+            QCOMPARE(w->startgruppen, soll);
+        }
+        const auto dauer = [](const char *art) {
+            Turnier t = turnier(art, 5, 5);
+            if (!legeErsteRundeAn(t, false, taf(), nullptr))
+                return QStringLiteral("keine Runde");
+            return QString::fromStdString(musikangabe(t, t.runden.back(), taf()));
+        };
+        QVERIFY2(dauer("Orientalischer Tanz Kinder Duo").contains("bis 2:15"), qPrintable(dauer("Orientalischer Tanz Kinder Duo")));
+        QVERIFY2(!dauer("Orientalischer Tanz Duo").contains("bis 2:15"), qPrintable(dauer("Orientalischer Tanz Duo")));
     }
 };
 

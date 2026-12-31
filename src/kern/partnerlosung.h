@@ -20,6 +20,9 @@ bool mitPartnerlosung(const Turnier &t, const Regelwerk &regeln);
 int partnerturnier(const Veranstaltung &v, int turnierIndex, const Regelwerk &regeln);
 // Leer = die Runde kann gelost werden; sonst der Grund.
 std::string partnerlosungHindernis(const Veranstaltung &v, int turnierIndex, int rundenIndex, const Regelwerk &regeln);
+// Liegen für die Runde oder die Runde, die drüben zugleich getanzt wird, schon Wertungen vor? Dann bleibt die Losung.
+// Die Nummern der beiden Runden können verschieden sein: Eine Seite hat mitunter eine Zwischenrunde mehr.
+bool partnerrundeGewertet(const Veranstaltung &v, int turnierIndex, int rundenIndex, const Regelwerk &regeln);
 // Lost die Partner der Runde für beide Turniere (Runde::partner) und bildet daraus deren Gruppen (höchstens `jeGruppe`
 // Paare gleichzeitig). Rückgabe wie partnerlosungHindernis.
 std::string losePartner(Veranstaltung &v, int turnierIndex, int rundenIndex, int jeGruppe, std::uint64_t startwert,

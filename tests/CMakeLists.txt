@@ -261,6 +261,14 @@ if(LINUX AND TARGET tanzturnier)
                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;MONITOR_TESTSERVER=$<TARGET_FILE:monitor_testserver>")
                 endforeach()
             endif()
+            # Wertung im Browser: Größe der Zahlentasten, Hinweise ohne Verbindung.
+            if(TARGET digi_testserver)
+                add_test(NAME behave_webseiten_digi
+                    COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "webseiten/digi.feature"
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+                set_tests_properties(behave_webseiten_digi PROPERTIES TIMEOUT 300
+                    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;DIGI_TESTSERVER=$<TARGET_FILE:digi_testserver>")
+            endif()
         endif()
     endif()
 endif()

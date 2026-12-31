@@ -3,6 +3,7 @@
 ## Vor dem Einsatz zu klären (nicht technisch)
 
 - Zertifizierung durch den DTV: Abgleich, Lücken und Fragen an die Geschäftsstelle in `anforderungen-dtv-2014.md` (Stufe 1), `anforderungen-esv-2015.md` (Stufe 2, Fassung 1.6) und `anforderungen-dtv.md` (Entwurf 2017); alles zusammen in `nachweise/pruefprotokoll-dtv.md`. Offen: Probe der App-Sperre auf echten Geräten (2014, 4.1), Schema der digitalen Wertungszettel (2015, 1.7), Antwort des DTV zu Nachmeldungen von Hand (2015, 5.1).
+- Zulassung durch die TAF: Nach L.1 des TAF-Reglements (Stand 27.08.2026) muss für TAF-Turniere „das lizensierte und von TAF genehmigte Ausrechenprogramm TopTurnier genutzt werden (über Ausnahmen entscheidet TAF)“. Frage an die TAF: Lässt sie dieses Programm zu, und welche Nachweise braucht sie? Bis zur Antwort nur mit einer Ausnahme der TAF einsetzen.
 - Eigener Zugang zum DTV-ESV-Portal. Abruf und Versand sind gebaut, aber nie gegen die echte ESV getestet.
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).

@@ -34610,6 +34610,10 @@ Download from the WDSF anyway?</translation>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
     <message>
+        <source>Die Turnierform „%1“ führt das Regelwerk im Programm nicht. Die Zahl der Wertungsrichter wird dort nicht geprüft. Bitte die Turnierform in den Turnierdaten wählen.</source>
+        <translation>The rules in the program do not contain the competition form “%1”. The number of adjudicators is not checked there. Please choose the competition form in the competition details.</translation>
+    </message>
+    <message>
         <source>es fehlen Runden oder Wertungen</source>
         <translation>rounds or marks are missing</translation>
     </message>
