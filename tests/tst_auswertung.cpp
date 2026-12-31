@@ -2175,6 +2175,33 @@ private slots:
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
     }
 
+    // Prüfrunde 2026-12-31, R2-UX-1: Im Reiter „Runden“ begonnen, gilt das Turnier nach der letzten Wertung nicht als abgeschlossen.
+    void rundeOhneTurnierBeginnenLaeuft()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {100, 101, 102, 103};
+        r.wertungen.assign(2, {{1, 1, 1, 1, 1}, {2, 2, 2, 2, 2}, {3, 3, 3, 3, 3}, {4, 4, 4, 4, 4}});
+        t.runden = {r};
+        const Turnier alt = t;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen); // ältere Datei ohne Angabe: bleibt, wie sie war
+        beginneMitRunde(t, 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Rundenermittlung);
+        QVERIFY(turnierstand(t).zustand != Turnierzustand::Abgeschlossen);
+        // Wird die ältere Datei im Ablauf weitergeführt, ist sie auch erst mit dem Turnierende fertig.
+        t = alt;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        schrittWeiter(t);
+        QVERIFY(turnierstand(t).zustand != Turnierzustand::Abgeschlossen);
+        // Ein Abschluss bleibt.
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        beginneMitRunde(t, 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+    }
+
     // Runden ohne „Turnier beginnen“ angelegt (Import, Reiter der Runden): „Zurück“ führt trotzdem bis zum Anfang.
     void zurueckBisZumAnfangOhneBegonnenenAblauf()
     {

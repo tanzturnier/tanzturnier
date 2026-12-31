@@ -125,6 +125,24 @@ bool nachmeldungenBestaetigen(QWidget *eltern, const Veranstaltung &v, Turnier &
     return true;
 }
 
+QString ersteRundeHindernis(const Kontext &k, const Turnier &t)
+{
+    const Ablaufkontext kontext = AblaufSeite::kontextFuer(*k.v, &t, k.regelwerk);
+    std::string grund;
+    if (t.ablauf.zustand == Ablaufzustand::Laeuft) { // ordentlich begonnen: nur, was „Erste Runde festlegen“ noch einmal prüft
+        if (const auto w = wrZahlHindernis(*k.v, t, kontext))
+            grund = w->text;
+    } else {
+        Turnier probe = t;
+        probe.ablauf.schritt = Ablaufschritt::Pruefung;
+        grund = weiterHindernis(*k.v, probe, kontext).text;
+    }
+    if (grund.empty())
+        return {};
+    return regelText(*k.v, t, kernText(grund)) + QStringLiteral("\n\n")
+           + QObject::tr("Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.");
+}
+
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler)
 {
@@ -362,6 +380,9 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
             return;
         m_entsperrt = ziel;
         waehleRunde(m_runde);
+        // Der Knopf verschwindet; ohne eigenes Ziel fiele der Fokus auf die Kreuzvorgabe, und Pfeiltasten verstellten sie.
+        if (auto *tab = qobject_cast<KreuzTabelle *>(m_tabs->currentWidget()))
+            tab->setFocus();
     });
     info->addWidget(m_korrigieren);
     info->addWidget(new QLabel(tr("Kreuze je Wertungsrichter und Tanz:"), m_kreuzAnsicht));
@@ -374,6 +395,11 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
         Runde *r = runde();
         if (m_fuellt || !r || abgeschlossen(false))
             return;
+        if (Turnier *t = turnier()) {
+            unterlagenVeraltet(*t);
+            vermerkeKorrektur(*t, m_runde, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), satz("Kreuzvorgabe"),
+                              std::to_string(r->zuQualifizieren), std::to_string(wert));
+        }
         r->zuQualifizieren = wert;
         gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
         for (int d = 0; d < m_tabs->count(); ++d)
@@ -1314,6 +1340,11 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
             *fehler = tr("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
         return false;
     }
+    if (const QString grund = t->runden.empty() ? ersteRundeHindernis(m_k, *t) : QString(); !grund.isEmpty()) {
+        if (fehler)
+            *fehler = grund;
+        return false;
+    }
     // Nur als anwesend vermerkte Paare (Annahme F10); ist noch niemand
     // vermerkt (freie Seiten ohne Check-in), alle startenden.
     const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde && nummernErsteRunde(*t, true).size() >= 2;
@@ -1325,6 +1356,7 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
             *fehler = f;
         return false;
     }
+    beginneMitRunde(*t, 0);
     m_k.geaendert();
     waehleRunde(0);
     return true;
@@ -1348,6 +1380,7 @@ bool RundenSeite::legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler
             *fehler = kernText(f);
         return false;
     }
+    beginneMitRunde(*t, m_runde + 1);
     m_k.geaendert();
     waehleRunde(m_runde + 1);
     return true;

@@ -422,9 +422,13 @@ QString PaarCheckinDialog::rundenHinweis(const Veranstaltung &v) const
 {
     QStringList l;
     for (const Checkinzeile &c : m_zeilen) {
-        if (c.anwesenheit != Anwesenheit::Anwesend || c.turnier >= static_cast<int>(v.turniere.size()))
+        if (c.turnier >= static_cast<int>(v.turniere.size()))
             continue;
         const Turnier &x = v.turniere[static_cast<size_t>(c.turnier)];
+        if (const std::string grund = anwesenheitGesperrt(v, x, m_starter, c.anwesenheit); !grund.empty()) // speichern geht so nicht
+            l << kernText(grund);
+        if (c.anwesenheit != Anwesenheit::Anwesend)
+            continue;
         if (x.runden.empty())
             continue;
         Turnier t = x; // mit der geplanten Anwesenheit
@@ -1017,7 +1021,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     for (const Checkinzeile &c : m_zeilen) {
         const std::string e = checkeEin(kandidat, c.turnier, m_starter, c.anwesenheit, jetzt);
         if (!e.empty())
-            f << anzeigeTitel(kandidat.turniere[static_cast<size_t>(c.turnier)], c.turnier) + QStringLiteral(": ") + qs(e);
+            f << anzeigeTitel(kandidat.turniere[static_cast<size_t>(c.turnier)], c.turnier) + QStringLiteral(": ") + kernText(e);
     }
     if (Starter *s = findeStarter(kandidat, m_starter)) {
         std::vector<Startbuchstand> vorher;

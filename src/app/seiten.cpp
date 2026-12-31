@@ -2499,8 +2499,17 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
             Turnier *t = turnier();
             if (!t || z >= static_cast<int>(t->meldungen.size()))
                 return;
-            if (!aenderungGesperrt(*m_k.v, *t).empty()) { // inzwischen abgeschlossen
+            const Meldung alt = t->meldungen[static_cast<size_t>(z)];
+            Meldung neu = alt;
+            setzen(neu, i);
+            std::string grund = aenderungGesperrt(*m_k.v, *t); // inzwischen abgeschlossen
+            if (grund.empty())
+                grund = anwesenheitGesperrt(*m_k.v, *t, alt.starterId, neu.anwesenheit);
+            if (grund.empty() && neu.status == Meldestatus::Abgemeldet && alt.status != neu.status)
+                grund = teilnahmeGesperrt(*m_k.v, *t, alt.starterId);
+            if (!grund.empty()) {
                 zeige(m_turnier);
+                m_hinweis->setText(kernText(grund));
                 return;
             }
             setzen(t->meldungen[static_cast<size_t>(z)], i);
@@ -2832,7 +2841,7 @@ void StartlisteSeite::entferne()
     if (!t || z < 0 || z >= static_cast<int>(t->meldungen.size()))
         return;
     const Meldung m = t->meldungen[static_cast<size_t>(z)];
-    if (const std::string grund = aenderungGesperrt(*m_k.v, *t); !grund.empty()) {
+    if (const std::string grund = teilnahmeGesperrt(*m_k.v, *t, m.starterId); !grund.empty()) {
         m_hinweis->setText(kernText(grund));
         return;
     }
@@ -2844,7 +2853,7 @@ void StartlisteSeite::entferne()
         return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
     });
     if (!Systemmeldung::bestaetige(this, tr("Aus dem Turnier nehmen"),
-                              inRunde ? tr("Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. "
+                              inRunde ? tr("Nr. %1 steht schon in einer Runde und wird dort gestrichen. "
                                            "Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen "
                                            "Liste.)")
                                                 .arg(m.startnummer) + QStringLiteral("\n\n") + herausnehmenText(m_k)
@@ -3187,6 +3196,8 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
             return;
         m_entsperrt = ziel;
         zeige(m_turnier);
+        if (auto *tab = qobject_cast<WertungsTabelle *>(m_taenzeTabs->currentWidget()))
+            tab->setFocus(); // der Knopf verschwindet, sonst läge der Fokus auf „Neu … anlegen“
     });
     m_anlegen = knopf(QString(), this);
     zeile->addWidget(m_anlegen);
@@ -3543,6 +3554,10 @@ void EndrundeSeite::legeAn()
         }
         nummern = qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t));
     } else {
+        if (const QString grund = t->runden.empty() ? ersteRundeHindernis(m_k, *t) : QString(); !grund.isEmpty()) {
+            Systemmeldung::information(this, tr("Endrunde anlegen"), grund);
+            return;
+        }
         for (const Meldung &m : t->meldungen)
             if (startet(m))
                 nummern.push_back(m.startnummer);
@@ -3597,6 +3612,7 @@ void EndrundeSeite::legeAn()
         t->runden.push_back(r);
     normalisiere(*t);
     belegeAjsVor(*t, ri, regelnDesTurniers(*m_k.v, *t));
+    beginneMitRunde(*t, ri);
     m_taenzeTabs->setCurrentIndex(0);
     zeige(m_turnier);
     m_k.geaendert();

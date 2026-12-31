@@ -24,4 +24,4 @@ Sperren Sie ein Paar vor der ersten Runde, zählt es für Rundenart und Kreuzzah
 
 Tanzt eine der Personen noch mit jemand anderem oder in einer Formation, nennt das Programm diese Einträge. Sperren Sie sie einzeln. Im Netz geht das Sperren nur am Hauptrechner.
 
-„Aus dem Turnier nehmen“ in der Startliste ist dafür der falsche Weg, denn damit sind die Wertungen des Paars gelöscht. Haben Sie es doch getan, finden Sie unter „Sicherungen …“ den Stand „vor Herausnehmen eines Paares“. Ihn legt das Programm von selbst an, sobald das Paar schon in einer Runde steht. Das Wiederherstellen setzt allerdings die ganze Veranstaltung auf diesen Zeitpunkt zurück.
+„Aus dem Turnier nehmen“ in der Startliste ist dafür der falsche Weg, denn damit ist seine Meldung gelöscht. Hat eine Runde mit dem Paar schon begonnen, lehnt das Programm es ab. Haben Sie es vorher getan, finden Sie unter „Sicherungen …“ den Stand „vor Herausnehmen eines Paares“. Ihn legt das Programm von selbst an, sobald das Paar schon in einer Runde steht. Das Wiederherstellen setzt allerdings die ganze Veranstaltung auf diesen Zeitpunkt zurück.

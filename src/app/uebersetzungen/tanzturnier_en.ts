@@ -8208,6 +8208,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten Runde.</source>
         <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
     </message>
+    <message>
+        <source>Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.</source>
+        <translation>No. %1 is in a round that has already started (%2) and therefore stays in the competition. The tournament director enters a withdrawal in the competition window: “Special case …”, “Withdrawal / disqualification …”.</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe</source>
+        <translation>Marks required</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8890,6 +8898,10 @@ Confirm the late entry? The confirmation appears in the competition report. With
     <message>
         <source>Der Titel darf nicht leer sein.</source>
         <translation>The title must not be empty.</translation>
+    </message>
+    <message>
+        <source>Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.</source>
+        <translation>Please settle this in the competition window on the “Check-in” tab; that is where the competition starts.</translation>
     </message>
 </context>
 <context>
@@ -13991,6 +14003,10 @@ Really change?</translation>
     <message>
         <source>Runden stornieren</source>
         <translation>Cancel rounds</translation>
+    </message>
+    <message>
+        <source>Check-in</source>
+        <translation>Check-in</translation>
     </message>
 </context>
 <context>
@@ -26506,10 +26522,6 @@ Differences:
         <translation>Withdraw participation</translation>
     </message>
     <message>
-        <source>Nr. %1 steht in „%2“ schon in einer Runde; seine Wertungen dort werden gelöscht. Trotzdem zurücknehmen?</source>
-        <translation>No. %1 is already in a round in “%2”; the marks there will be deleted. Withdraw anyway?</translation>
-    </message>
-    <message>
         <source>Starter löschen</source>
         <translation>Delete entrant</translation>
     </message>
@@ -26520,10 +26532,6 @@ Differences:
     <message>
         <source>„%1“ aus der Veranstaltung löschen?</source>
         <translation>Delete “%1” from the event?</translation>
-    </message>
-    <message>
-        <source>Gemeldet in: %1. Die Meldungen und Wertungen dort werden gelöscht.</source>
-        <translation>Entered in: %1. The entries and marks there will be deleted.</translation>
     </message>
     <message>
         <source> (Doppelstart)</source>
@@ -26712,6 +26720,14 @@ Differences:
     <message>
         <source>„%1“ ist zu „%2“ gemeldet und kann nicht gelöscht werden.</source>
         <translation>“%1” is entered in “%2” and cannot be deleted.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 steht in „%2“ schon in einer Runde und wird dort gestrichen. Trotzdem zurücknehmen?</source>
+        <translation>No. %1 is already in a round in “%2” and will be removed from it. Withdraw anyway?</translation>
+    </message>
+    <message>
+        <source>Gemeldet in: %1. Die Meldungen dort werden gelöscht.</source>
+        <translation>Entered in: %1. The entries there will be deleted.</translation>
     </message>
 </context>
 <context>
@@ -27489,10 +27505,6 @@ Differences:
         <translation>Create new entrant</translation>
     </message>
     <message>
-        <source>Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen Liste.)</source>
-        <translation>No. %1 is already in a round; the marks will be deleted. Remove from the competition anyway? (The entrant stays in the central list.)</translation>
-    </message>
-    <message>
         <source>Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen Liste.</source>
         <translation>Remove no. %1 from this competition? The entrant stays in the central list.</translation>
     </message>
@@ -27543,6 +27555,10 @@ Differences:
     <message>
         <source>Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
         <translation>No. %1 is temporarily hidden: not visible to the public, does not dance on.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 steht schon in einer Runde und wird dort gestrichen. Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen Liste.)</source>
+        <translation>No. %1 is already in a round and will be removed from it. Take out of the competition anyway? (The entrant stays in the central list.)</translation>
     </message>
 </context>
 <context>

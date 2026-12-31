@@ -258,6 +258,46 @@ private slots:
         QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
     }
 
+    // Prüfrunde 2026-12-31, R2-CH-1: Wer in einer begonnenen Runde steht, wird weder am Platz noch über das Netz auf „fehlt“ gesetzt.
+    void begonneneRundeNichtUmbuchen()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
+        QVERIFY(checkeEin(v, 0, 1, Anwesenheit::Anwesend).empty());
+        QVERIFY(checkeEin(v, 0, 2, Anwesenheit::Anwesend).empty());
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {meldungVon(v.turniere[0], 1)->startnummer, meldungVon(v.turniere[0], 2)->startnummer};
+        r.wertungen = {{{0}, {0}}};
+        v.turniere[0].runden.push_back(r);
+        const auto anwesenheit = [&v] { return meldungVon(v.turniere[0], 1)->anwesenheit; };
+        // Nur angelegt: Ein Irrtum lässt sich noch berichtigen.
+        QCOMPARE(checkeEin(v, 0, 1, Anwesenheit::FehltUnentschuldigt), std::string());
+        QCOMPARE(checkeEin(v, 0, 1, Anwesenheit::Anwesend), std::string());
+
+        v.turniere[0].runden[0].wertungen = {{{1}, {2}}};
+        for (Anwesenheit a : {Anwesenheit::FehltUnentschuldigt, Anwesenheit::FehltEntschuldigt, Anwesenheit::Offen}) {
+            QVERIFY(checkeEin(v, 0, 1, a).find("Ausfall / Disqualifikation") != std::string::npos);
+            QCOMPARE(anwesenheit(), Anwesenheit::Anwesend);
+        }
+        Checkinbuchung b;
+        b.kennung = "c-9";
+        b.zeitpunkt = "2026-12-19T11:00:00";
+        b.starterId = 1;
+        b.eintraege = {{11, Anwesenheit::Anwesend, Anwesenheit::FehltUnentschuldigt}};
+        QVERIFY(!bucheCheckin(v, b).empty());
+        QCOMPARE(anwesenheit(), Anwesenheit::Anwesend);
+        // Die Buchung war schon unterwegs, als die Runde begann.
+        QVERIFY(!trageCheckinEin(v.turniere[0], b));
+        QCOMPARE(anwesenheit(), Anwesenheit::Anwesend);
+        // Steht aus einer älteren Datei noch „fehlt“ da, geht es zurück auf „anwesend“.
+        const_cast<Meldung *>(meldungVon(v.turniere[0], 1))->anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        QCOMPARE(checkeEin(v, 0, 1, Anwesenheit::Anwesend), std::string());
+        QCOMPARE(anwesenheit(), Anwesenheit::Anwesend);
+        // Das andere Turnier des Paares bleibt frei.
+        QCOMPARE(checkeEin(v, 1, 1, Anwesenheit::FehltEntschuldigt), std::string());
+    }
+
     void anwesenheitJeTurnier()
     {
         Veranstaltung v = veranstaltung();

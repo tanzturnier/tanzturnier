@@ -51,7 +51,7 @@ std::string anzeigename(const Starter &s);
 bool startet(const Meldung &m);
 
 // --- Löschen aus den zentralen Listen (mit allen Verweisen) -----------------
-// false und unverändert, wenn er zu einem abgeschlossenen Turnier gemeldet ist (aenderungGesperrt).
+// false und unverändert, wenn ihn ein Turnier nicht mehr hergibt (teilnahmeGesperrt).
 bool entferneStarter(Veranstaltung &v, int id);
 void entferneFunktionaer(Veranstaltung &v, int id);
 void entferneFlaeche(Veranstaltung &v, int id);
@@ -183,6 +183,14 @@ void uebernimmVerband(Veranstaltung &v, Turnier &neu);
 // Starterseite, Check-in): Leer = änderbar, sonst der Grund. Kombiniert gilt auch der Abschluss des führenden
 // Turniers. Korrigiert wird nur nach „Korrektur: Turnier wieder öffnen …“ mit Begründung (additiv 2026-12-31).
 std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t);
+// Letzte Runde, in der der Starter steht und die begonnen hat (gestartet, gewertet, beendet oder eine spätere hat es);
+// -1 = keine. Eine nur angelegte oder ausgeloste Runde zählt nicht.
+int begonneneRundeMit(const Turnier &t, int starterId);
+// Darf der Starter noch aus dem Turnier genommen oder abgemeldet werden? Leer = ja. Gesperrt mit dem Abschluss und sobald
+// er in einer begonnenen Runde steht; dann bleibt „Ausfall / Disqualifikation“ mit Vermerk (additiv 2026-12-31).
+std::string teilnahmeGesperrt(const Veranstaltung &v, const Turnier &t, int starterId);
+// Ebenso für die Anwesenheit `neu`: „anwesend“ und die Rücknahme von „fehlt“ gehen auch nach Beginn der Runde.
+std::string anwesenheitGesperrt(const Veranstaltung &v, const Turnier &t, int starterId, Anwesenheit neu);
 // Andere Regelwerksfassung für die Turniere des Verbands: Leer = möglich, sonst der Grund. Ein abgeschlossenes Turnier
 // rechnete sonst nachträglich nach anderen Regeln (additiv 2026-12-31).
 std::string fassungswechselGesperrt(const Veranstaltung &v, Verband verband);

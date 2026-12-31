@@ -357,9 +357,9 @@ std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit 
     Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(turnier)], starterId);
     if (!m || m->status == Meldestatus::Abgemeldet)
         return satz("Das Paar ist zu diesem Turnier nicht gemeldet.");
-    if (a != m->anwesenheit) // sonst gälte ein Teilnehmer in Bericht und ESV-Meldung nachträglich als nicht angetreten
-        if (const std::string grund = aenderungGesperrt(v, v.turniere[static_cast<std::size_t>(turnier)]); !grund.empty())
-            return grund;
+    // Sonst gälte ein Teilnehmer in Bericht und ESV-Meldung nachträglich als nicht angetreten.
+    if (const std::string grund = anwesenheitGesperrt(v, v.turniere[static_cast<std::size_t>(turnier)], starterId, a); !grund.empty())
+        return grund;
     if (a == Anwesenheit::Anwesend && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !v.checkin.entschuldigteEinchecken)
         return satz("Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.");
     if (a != Anwesenheit::Anwesend)
@@ -480,6 +480,9 @@ bool trageCheckinEin(Turnier &t, const Checkinbuchung &b)
             continue;
         Meldung *m = meldungVon(t, b.starterId);
         if (!m || m->status == Meldestatus::Abgemeldet || m->anwesenheit == e.neu)
+            return false;
+        // Gebucht, bevor hier bekannt war, dass die Runde begonnen hat: Wer tanzt, fehlt nicht (wie anwesenheitGesperrt).
+        if (e.neu != Anwesenheit::Anwesend && startet(*m) && begonneneRundeMit(t, b.starterId) >= 0)
             return false;
         m->anwesenheit = e.neu;
         m->eingechecktUm = e.neu == Anwesenheit::Anwesend ? b.zeitpunkt : std::string();

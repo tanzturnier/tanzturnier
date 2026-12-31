@@ -405,7 +405,7 @@ void entferneMeldung(Turnier &t, int starterId)
 
 bool meldeAb(Veranstaltung &v, Turnier &t, int starterId)
 {
-    if (!aenderungGesperrt(v, t).empty())
+    if (!teilnahmeGesperrt(v, t, starterId).empty())
         return false;
     if (v.startnummernModus == StartnummernModus::JeTag)
         if (const Meldung *m = meldungVon(t, starterId); m && m->startnummer > 0)

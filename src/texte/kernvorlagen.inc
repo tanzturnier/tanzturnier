@@ -1858,3 +1858,5 @@ QT_TRANSLATE_NOOP("Kern", "Aus dem Verein %1 wertet schon jemand, vermutlich der
 QT_TRANSLATE_NOOP("Kern", "Vereine in ähnlicher Schreibweise: %1. Ist es derselbe Verein, passt das Wertungsgericht nicht zur Regel (%2)."),
 QT_TRANSLATE_NOOP("Kern", "Startgeld %1: in dieser Startgruppe höchstens %2 je Turnier (%3)."),
 QT_TRANSLATE_NOOP("Kern", "Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4."),
+QT_TRANSLATE_NOOP("Kern", "Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster ein: „Sonderfall …“, „Ausfall / Disqualifikation …“."),
+QT_TRANSLATE_NOOP("Kern", "Kreuzvorgabe"),

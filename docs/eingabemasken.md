@@ -30,7 +30,7 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 | Plätze | Ziffern, `L` = Lift; Ausrechnung, Platz und laufende Summe stehen daneben; doppelte Plätze sofort rot |
 | alle | Rücktaste = letzte Eingabe zurück; Bild auf/ab = voriger/nächster Zettel (Endrunde: Tanz); Alt + Kennung holt einen Wertungsrichter |
 
-„Korrigieren …“ auf dem Reiter einer beendeten Kreuzrunde nimmt dieselben Tasten wie die Maske „Kreuze“; keine Taste schaltet ein Kreuz um.
+„Korrigieren …“ auf dem Reiter einer beendeten Kreuzrunde nimmt dieselben Tasten wie die Maske „Kreuze“; keine Taste schaltet ein Kreuz um. Der Cursor steht danach gleich in den Kreuzen. Eine geänderte Kreuzvorgabe steht in einer beendeten Runde als Korrektur im Turnierbericht.
 
 ## Prüfungen und Anzeige
 

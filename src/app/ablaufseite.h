@@ -180,6 +180,7 @@ public:
 
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
+    QSpinBox *vorgabe() const { return m_vorgabe; } // Selbsttest
     void alleAnwesend();
     bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)

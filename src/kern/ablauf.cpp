@@ -259,6 +259,17 @@ void beginneErsteRunde(Turnier &t, const std::string &jetzt)
         t.ablauf.beginn = jetzt;
 }
 
+void beginneMitRunde(Turnier &t, int ri)
+{
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+        return;
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    if (t.ablauf.schritt >= Ablaufschritt::Rundenermittlung)
+        return;
+    t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+    t.ablauf.runde = ri;
+}
+
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
     t.ablauf.zustand = Ablaufzustand::Ausgefallen;
@@ -2536,6 +2547,9 @@ bool weitereplatzierung(const Turnier &t, int ri)
 void schrittWeiter(Turnier &t)
 {
     auto &a = t.ablauf;
+    // Runden ohne „Turnier beginnen“ (ältere Dateien): Wer im Ablauf weitergeht, führt das Turnier; fertig ist es erst mit dem Turnierende.
+    if (!t.runden.empty() && (a.zustand == Ablaufzustand::Unbestimmt || a.zustand == Ablaufzustand::NichtBegonnen))
+        a.zustand = Ablaufzustand::Laeuft;
     const int n = static_cast<int>(t.runden.size());
     const bool kreuz = a.runde >= 0 && a.runde < n && istKreuzrunde(t.runden[static_cast<size_t>(a.runde)]);
     switch (a.schritt) {

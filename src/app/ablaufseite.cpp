@@ -1182,6 +1182,10 @@ QWidget *AblaufSeite::baueRundenermittlung()
         if (m_fuellt)
             return;
         if (Runde *r = runde()) {
+            if (Turnier *t = turnier(); !r->beendet.empty()) { // mit „Zurück“ noch einmal hier: eine Korrektur
+                unterlagenVeraltet(*t);
+                vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), satz("Kreuzvorgabe"), std::to_string(r->zuQualifizieren), std::to_string(n));
+            }
             r->zuQualifizieren = n;
             gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
             geaendert();
@@ -3689,8 +3693,12 @@ void AblaufSeite::setzeAnwesenheit(int startnummer, Anwesenheit a)
     if (!t)
         return;
     if (Meldung *m = findeMeldung(*t, startnummer)) {
-        m->anwesenheit = a;
-        geaendert();
+        if (const std::string grund = anwesenheitGesperrt(*m_k.v, *t, m->starterId, a); !grund.empty()) {
+            meldung(tr("Check-in"), kernText(grund));
+        } else {
+            m->anwesenheit = a;
+            geaendert();
+        }
     }
     if (t->ablauf.schritt == Ablaufschritt::Checkin)
         fuelleCheckin();
