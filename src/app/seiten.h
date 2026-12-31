@@ -249,6 +249,7 @@ public:
     QLineEdit *uebrigeAbFeld() const { return m_uebrigeAb; }
     QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
+    QString regelwerkExportstart() const; // Vorgabe des Speichern-Dialogs, immer mit Ordner
     bool exportiereRegelwerk(const QString &pfad);
     QLabel *fassungInfo() const { return m_fassungInfo; }
     void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }

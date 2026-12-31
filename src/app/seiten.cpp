@@ -4,6 +4,7 @@
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
 #include "gestaltung.h"
+#include "ordner.h"
 #include "wdsflizenzen.h"
 #include "startnummerndialog.h"
 
@@ -626,8 +627,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
             spieleRegelwerkEin(pfad);
     });
     connect(exportieren, &QPushButton::clicked, this, [this] {
-        const QString name = QStringLiteral("%1-kopie.json").arg(m_tso->currentData().toString());
-        const QString pfad = QFileDialog::getSaveFileName(this, tr("Regelwerk als Kopie exportieren"), name, tr("Regeldatei (*.json)"));
+        const QString pfad = QFileDialog::getSaveFileName(this, tr("Regelwerk als Kopie exportieren"), regelwerkExportstart(), tr("Regeldatei (*.json)"));
         if (!pfad.isEmpty())
             exportiereRegelwerk(pfad);
     });
@@ -966,6 +966,11 @@ bool VeranstaltungSeite::spieleRegelwerkEin(const QString &pfad)
               .arg(qs(r.anzeigename), qs(r.fassung),
                    warnungen.isEmpty() ? QString() : tr("\n\nHinweise:\n%1").arg(warnungen.join(u'\n'))));
     return true;
+}
+
+QString VeranstaltungSeite::regelwerkExportstart() const
+{
+    return ordner::speichervorgabe(QStringLiteral("%1-kopie.json").arg(m_tso->currentData().toString()));
 }
 
 bool VeranstaltungSeite::exportiereRegelwerk(const QString &pfad)

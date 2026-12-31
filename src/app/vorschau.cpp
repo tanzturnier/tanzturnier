@@ -18,7 +18,6 @@
 #include <QPrintDialog>
 #include <QPrintPreviewWidget>
 #include <QPrinter>
-#include <QStandardPaths>
 #include <QToolBar>
 #include <QVBoxLayout>
 
@@ -193,14 +192,7 @@ void Vorschau::drucken()
     m_widget->updatePreview();
 }
 
-// Ein bloßer Dateiname führte ins Arbeitsverzeichnis, unter Windows der Programmordner.
-QString Vorschau::pdfStart() const
-{
-    QString ordner = m_ordner.isEmpty() ? ordner::gemerkterOrdner() : m_ordner;
-    if (!QFileInfo(ordner).isDir())
-        ordner = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    return QDir(ordner).filePath(m_vorschlag);
-}
+QString Vorschau::pdfStart() const { return ordner::speichervorgabe(m_vorschlag, m_ordner); }
 
 void Vorschau::alsPdf()
 {

@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QSemaphore>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QElapsedTimer>
@@ -364,6 +365,19 @@ private slots:
         QVERIFY(QFile::exists(d.filePath("Ball.json")) && QFile::exists(d.filePath("Ball.digi")));
         QVERIFY(QDir(d.filePath("Ball")).isEmpty());
 #endif
+    }
+
+    void speichervorgabeImmerMitOrdner()
+    {
+        QTemporaryDir t;
+        qputenv("TANZTURNIER_VERANSTALTUNGEN", t.path().toUtf8());
+        const QString gemerkt = ordner::speichervorgabe("a.pdf");
+        qputenv("TANZTURNIER_VERANSTALTUNGEN", QDir(t.path()).filePath("fehlt").toUtf8());
+        const QString fehlt = ordner::speichervorgabe("a.pdf");
+        qunsetenv("TANZTURNIER_VERANSTALTUNGEN");
+        QCOMPARE(gemerkt, QDir(t.path()).filePath("a.pdf"));
+        QCOMPARE(fehlt, QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("a.pdf"));
+        QCOMPARE(ordner::speichervorgabe("a.pdf", t.path()), QDir(t.path()).filePath("a.pdf"));
     }
 
     void papierkorbNurEigenerOrdner()

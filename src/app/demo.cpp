@@ -1326,6 +1326,9 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         vs->setzeMeldung([&](const QString &, const QString &text) { meldung = text; });
         vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2027")));
         const QString kopie = QDir(tmp.path()).filePath(QStringLiteral("tso-2027-kopie.json"));
+        // Ein bloßer Dateiname begänne im Arbeitsverzeichnis, unter Windows der Programmordner.
+        pruefe(QDir::isAbsolutePath(vs->regelwerkExportstart()) && vs->regelwerkExportstart().endsWith(QStringLiteral("/2027-kopie.json")),
+               QStringLiteral("Regelwerk: „Als Kopie exportieren“ beginnt nie im Arbeitsverzeichnis: %1").arg(vs->regelwerkExportstart()));
         const bool exportiert = vs->exportiereRegelwerk(kopie);
         QFile k(kopie);
         QJsonObject o;

@@ -203,6 +203,15 @@ QString hindernis(const QString &ordner)
     return {};
 }
 
+// Ein bloßer Dateiname führte ins Arbeitsverzeichnis, unter Windows der Programmordner.
+QString speichervorgabe(const QString &name, const QString &ordner)
+{
+    QString o = ordner.isEmpty() ? gemerkterOrdner() : ordner;
+    if (!QFileInfo(o).isDir())
+        o = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    return QDir(o).filePath(name);
+}
+
 bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler)
 {
     const QString ordner = QFileInfo(pfad).absolutePath();

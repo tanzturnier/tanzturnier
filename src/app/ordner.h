@@ -53,6 +53,9 @@ void warteAufZugriff(const QString &ordner, const std::function<void()> &dauertA
 // jede Sperre, das Anlegen kann trotzdem scheitern.
 QString hindernis(const QString &ordner);
 
+// Vorgabe für einen Speichern-Dialog, immer mit Ordner: `ordner`, sonst der gemerkte, sonst „Dokumente“.
+QString speichervorgabe(const QString &name, const QString &ordner = {});
+
 // Alle Veranstaltungen im Ordner und seinen Unterordnern (eine Ebene), nach Datum absteigend (neueste zuerst),
 // ohne Datum am Ende. Unlesbare Dateien erscheinen mit lesbar = false.
 QList<Veranstaltungseintrag> liste(const QString &ordner);
