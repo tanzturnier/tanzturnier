@@ -117,7 +117,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, istFest, offenerTanz, ajsHeat, ajsOffen, ajsBekannt, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, platzAussage, istFest, offenerTanz, ajsHeat, ajsOffen, ajsBekannt, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
@@ -125,6 +125,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     pruefsummeAjs: (x) => f.wdsfPruefsumme(x.runden.map((r, i) => [r.taenze[0].nameEn, f.wdsfText(r, x.boegen[i], 0)])),
     kreuzStand: (x) => { const { n, v, ok } = f.kreuzStand(x.runde, x.bogen.werte[x.tanz]); return { n, v, ok }; },
     platzStand: (x) => { const { letzte, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen); return stand; },
+    platzAussage: (x) => f.platzAussage(f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen)),
     fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
     ajsHeat: (x) => f.ajsHeat(x.runde, x.bogen),
@@ -402,7 +403,7 @@ function seite(ablage = {}) {
 // Ansichten mit einem kleinen Ersatz für das DOM: Heats, ein Tipp je Kreuz, Merkpunkte, fehlendes Paar.
 {
   class Knoten {
-    constructor(tag) { this.tag = tag; this.kinder = []; this.text = ""; this.className = ""; this.style = {}; this.hoerer = {}; this.attribute = {};
+    constructor(tag) { this.tag = tag; this.kinder = []; this.text = ""; this.className = ""; this.style = { setProperty() {} }; this.hoerer = {}; this.attribute = {};
       this.classList = { add: (k) => { this.className += " " + k; }, remove() {}, toggle() {} }; }
     set textContent(t) { this.text = t; this.kinder = []; }
     get textContent() { return this.text + this.kinder.map((k) => k.textContent).join(""); }
@@ -420,7 +421,7 @@ function seite(ablage = {}) {
   const teile = {}, lager = new Map(), gesendet = [];
   let antwort = [200, { gemeldet: true }];
   const hole = (id) => (teile[id] ||= Object.assign(new Knoten(id), { fest: true }));
-  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, frageAbsenden, sendeAb, tanzangaben, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
+  const s = runInNewContext(code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, bogenVon, speichereBogen, ansichtKreuze, ansichtPlaetze, frageAbsenden, sendeAb, tanzangaben, anmelden, bezeichne, uebernimmAlteBoegen, sprachwahlFest: (x) => { sprache = x; }, fuss: () => document.getElementById('fuss') });"), {
     window: { scrollTo() {} }, crypto: webcrypto, AbortController, setTimeout, clearTimeout, performance,
     localStorage: { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v), removeItem: (k) => lager.delete(k), get length() { return lager.size; }, key: (i) => [...lager.keys()][i] },
     document: { getElementById: hole, createElement: (t) => new Knoten(t) },
@@ -531,6 +532,20 @@ function seite(ablage = {}) {
   // WDSF 7.20: Den letzten Platz können sich mehrere teilen.
   a.alle("platz")[2].loese("click");
   assert.deepEqual(plaetze()[1], ["1", "2", ""]);
-  assert.deepEqual(plaetze({ ...ende, mehrereLetzte: true })[1], ["1", "2", "3"]);
+  const geteilt = { ...ende, mehrereLetzte: true };
+  assert.deepEqual(plaetze(geteilt)[1], ["1", "2", "3"]);
+  // Ist es ein Vertipper, sagt es schon die Leiste: Warnung statt grün „Alle Plätze vergeben“.
+  const platzleiste = () => s.fuss().alle("zaehlleiste")[0].kinder[0];
+  for (const [werte, klasse, text] of [[[1, 3, 3], "warn", "Place 3 for 2 couples"], [[1, 2, 3], "gut", "All places given"]]) {
+    s.speichereBogen(geteilt, { ...s.bogenVon(geteilt), werte: [werte] });
+    plaetze(geteilt);
+    assert.deepEqual([platzleiste().className, platzleiste().textContent], [klasse, text]);
+  }
+  // PIN schon auf einem anderen Gerät: Wertet dort gerade jemand, ist sie eher vertippt und „Abbrechen“ die Haupttaste.
+  for (const [andererVerbunden, haupt] of [[true, "Cancel"], [false, "Take over on this device"]]) {
+    antwort = [409, { fehler: "bereits_angemeldet", andererVerbunden, wertungsrichter: { kennung: "B" } }];
+    await s.anmelden({ pin: "1" });
+    assert.deepEqual(hole("dialogKnoepfe").alle("haupt").map((k) => k.textContent), [haupt]);
+  }
 }
 console.log("Ansichten: Heats, ein Tipp, Merkpunkte und Paarmeldung bestanden");

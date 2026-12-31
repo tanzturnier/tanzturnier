@@ -58,6 +58,7 @@ private slots:
     void beschaedigteVeranstaltungsdatei();
     void beschaedigteSicherung();
     void ereignisse();
+    void vieleZettelEineSicherung();
     void dienstZeitUndEreignis();
 };
 
@@ -357,6 +358,39 @@ void TstSicherung::ereignisse()
 
     v.regelwerk.tso = "2026";
     QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::VorFassungswechsel});
+}
+
+// Befund GV-06: Senden 20 Wertungsrichter im selben Moment ab, schrieb jeder Bogen eine eigene Sicherung, und die
+// Geräte warteten über 6 s.
+void TstSicherung::vieleZettelEineSicherung()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Veranstaltung v = beispiel(1, 1);
+    QVERIFY(speichere(v, pfad));
+    Sicherungsdienst d;
+    d.setzeQuelle([&v] { return &v; }, [&pfad] { return pfad; });
+    d.setzeEinstellungen({});
+    d.neuerStand();
+    QSignalSpy ok(&d, &Sicherungsdienst::gesichert);
+    for (int wr = 1; wr <= 20; ++wr) {
+        v.turniere[0].runden[0].erfassteZettel.push_back(wr);
+        d.aenderung();
+    }
+    QCOMPARE(ok.size(), 0);
+    QTRY_COMPARE(ok.size(), 1);
+    QCOMPARE(ok.last().at(1).value<Sicherungsanlass>(), Sicherungsanlass::Wertungszettel);
+    Veranstaltung s;
+    QVERIFY(lade(sicherungen(pfad).first().pfad, s));
+    QCOMPARE(s.turniere[0].runden[0].erfassteZettel, v.turniere[0].runden[0].erfassteZettel);
+    // Das Rundenende sichert sofort und schließt den letzten Zettel ein.
+    v.turniere[0].runden[0].erfassteZettel.push_back(21);
+    d.aenderung();
+    v.turniere[0].runden[0].beendet = "2026-12-19T15:00:00";
+    d.aenderung();
+    QCOMPARE(ok.size(), 2);
+    QTest::qWait(1300);
+    QCOMPARE(ok.size(), 2);
 }
 
 void TstSicherung::dienstZeitUndEreignis()

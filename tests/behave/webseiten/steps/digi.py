@@ -18,12 +18,13 @@ GERAETE = {"Tablet quer": (1280, 800), "Tablet hochkant": (800, 1280), "Handy": 
 
 class DigiServer:
     def __init__(self, fassung):
+        endrunde = fassung == "endrunde"  # nur die Endrunde ist frei
         pfad = os.environ.get("DIGI_TESTSERVER") or os.path.join(os.path.dirname(programm()), "..", "server", "digi_testserver")
         for _ in range(5):  # parallele Läufe können sich den Port wegnehmen
             with socket.socket() as s:
                 s.bind(("127.0.0.1", 0))
                 self.port = s.getsockname()[1]
-            self.lauf = subprocess.Popen([pfad, str(self.port), fassung], env=umgebung(), text=True, stdin=subprocess.PIPE,
+            self.lauf = subprocess.Popen([pfad, str(self.port), "zu" if endrunde else fassung], env=umgebung(), text=True, stdin=subprocess.PIPE,
                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             self.zeilen = queue.Queue()
             threading.Thread(target=self._lies, args=(self.lauf.stdout, self.zeilen), daemon=True).start()
@@ -32,12 +33,17 @@ class DigiServer:
                 if treffer := re.match(r"(\w) PIN (\d+)", zeile):
                     self.pin[treffer[1]] = treffer[2]
                 if zeile.startswith("App-Port"):
-                    self.lauf.stdin.write("browser an\n")
-                    self.lauf.stdin.flush()
-                    while self.zeilen.get(timeout=10) != "ok":
-                        pass
+                    self.befehl("browser an")
+                    if endrunde:
+                        self.befehl("frei 1")
                     return
         raise RuntimeError("digi_testserver startet nicht")
+
+    def befehl(self, text):
+        self.lauf.stdin.write(text + "\n")
+        self.lauf.stdin.flush()
+        while self.zeilen.get(timeout=10) != "ok":
+            pass
 
     @staticmethod
     def _lies(strom, zeilen):
@@ -158,3 +164,38 @@ def _(context, text):
 @then("ist die Wertung abgesendet")
 def _(context):
     context.seite.locator(".erledigt .zeichen", has_text="✓").wait_for(timeout=15000)
+
+
+@then("ist jedes Feld „{auswahl}“ mindestens {breite:d} px breit, {hoehe:d} px hoch und {abstand:d} px vom nächsten entfernt")
+def _(context, auswahl, breite, hoehe, abstand):
+    context.seite.wait_for_selector(auswahl)
+    felder = context.seite.evaluate("""(a) => [...document.querySelectorAll(a)].map(k => {
+        const r = k.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })""", auswahl)
+    assert len(felder) > 1
+    klein = [f for f in felder if f[2] - f[0] < breite or f[3] - f[1] < hoehe]
+    assert not klein, "zu klein: %s" % klein
+    for i, a in enumerate(felder):
+        for b in felder[i + 1:]:
+            weit = max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3])
+            assert weit >= abstand, "nur %.1f px zwischen %s und %s" % (weit, a, b)
+
+
+@when("er zweimal die Zurück-Taste drückt")
+def _(context):
+    for _ in range(2):
+        context.seite.evaluate("history.back()")
+        context.seite.wait_for_timeout(500)
+
+
+@when("er neu lädt und die Rückfrage des Browsers verneint")
+def _(context):
+    with context.seite.expect_event("dialog", timeout=5000) as frage:
+        context.seite.on("dialog", lambda d: d.dismiss())
+        context.seite.evaluate("setTimeout(() => location.reload(), 0)")
+    assert frage.value.type == "beforeunload", frage.value.type
+
+
+@then("steht die Wertung noch da")
+def _(context):
+    assert context.seite.url.endswith("/digi"), context.seite.url
+    assert context.seite.locator(".nummer").first.is_visible()

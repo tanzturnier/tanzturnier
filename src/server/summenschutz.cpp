@@ -1,8 +1,6 @@
 #include "summenschutz.h"
 
-#include <QCryptographicHash>
 #include <QJsonDocument>
-#include <QPasswordDigestor>
 
 #include <memory>
 #include <openssl/evp.h>
@@ -37,8 +35,14 @@ Summenschluessel summenschluessel(const QString &pin, const QByteArray &salz)
     Summenschluessel s;
     s.pin = pin;
     s.salz = salz.size() == kSalz ? salz : zufall(kSalz);
-    if (!pin.isEmpty() && s.salz.size() == kSalz)
-        s.schluessel = QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, pin.toUtf8(), s.salz, kRunden, kSchluessel);
+    if (!pin.isEmpty() && s.salz.size() == kSalz) {
+        // OpenSSL statt QPasswordDigestor: derselbe Schlüssel in einem Bruchteil der Zeit. Beim ersten Bogen jedes Wertungsrichters
+        // wartet der Turnierrechner darauf; senden drei Säle zugleich, summierte es sich auf Sekunden.
+        const QByteArray p = pin.toUtf8();
+        QByteArray k(kSchluessel, Qt::Uninitialized);
+        if (PKCS5_PBKDF2_HMAC(p.constData(), static_cast<int>(p.size()), u(s.salz), kSalz, kRunden, EVP_sha256(), kSchluessel, u(k)) == 1)
+            s.schluessel = k;
+    }
     return s;
 }
 

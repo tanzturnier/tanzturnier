@@ -307,10 +307,11 @@ final class Wertung {
             if a.fehler == "bereits_angemeldet" {
                 self.meldung = nil
                 let w = [neu?.kennung ?? "", neu?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " – ")
+                let belegt = wahr(a.json["andererVerbunden"]) // dort wertet gerade jemand: eher ist die PIN vertippt
                 self.u.frage(Rueckfrage(
-                    Satz("uebernehmenTitel"), [Satz("uebernehmenText", .wort(w))] + (wahr(a.json["andererVerbunden"]) ? [Satz("uebernehmenAnderes")] : []),
-                    [.init(Satz("uebernehmen"), .haupt) { [weak self] in self?.melde(daten, ersetzen: true) },
-                     .init(Satz("abbrechen"), .normal) { [weak self] in self?.meldetAn = false; self?.zeige() }]))
+                    Satz("uebernehmenTitel"), [Satz("uebernehmenText", .wort(w))] + (belegt ? [Satz("uebernehmenAnderes")] : []),
+                    [.init(Satz("uebernehmen"), belegt ? .gefahr : .haupt) { [weak self] in self?.melde(daten, ersetzen: true) },
+                     .init(Satz("abbrechen"), belegt ? .haupt : .normal) { [weak self] in self?.meldetAn = false; self?.zeige() }]))
                 self.zeige()
                 return
             }

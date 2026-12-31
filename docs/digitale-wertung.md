@@ -82,7 +82,7 @@ Die Liste „Abgleich der digitalen Wertung“ (`digi-abgleich`, „Listen druck
 3. Der Wertungsrichter scannt den QR-Code mit der normalen Kamera-App, die Seite `/digi` öffnet sich.
    - Persönlicher QR-Code: sofort angemeldet.
    - Adress-QR-Code oder Adresse von Hand eingetippt: PIN (6 Ziffern) auf der eigenen Zifferntastatur der Seite eingeben.
-4. Ist der Wertungsrichter schon auf einem anderen Gerät angemeldet, fragt die Seite nach. Erst nach „Dieses Gerät übernehmen“ wird das alte Gerät abgemeldet; es zeigt dann einen Hinweis.
+4. Ist der Wertungsrichter schon auf einem anderen Gerät angemeldet, fragt die Seite nach. Erst nach „Dieses Gerät übernehmen“ wird das alte Gerät abgemeldet; es zeigt dann einen Hinweis. Ist das andere Gerät gerade verbunden, ist „Abbrechen“ die Haupttaste: Dann ist eher die PIN vertippt.
 5. Mit „Wertungen erfassen“ im Ablauf öffnet der Turnierrechner die Runde, sofern die PINs des Turniers freigegeben sind. Das Gerät fragt alle 3 s nach und zeigt sie an.
    - Eine Auswahl gibt es auf dem Gerät nicht: Es zeigt immer genau die eine Runde, die der Turnierrechner vorgibt (`DigiDienst::vorgabe`).
    - Sind mehrere Runden freigegeben, gilt je Wertungsrichter: Eine begonnene Runde bleibt bis zum Absenden. Danach folgt eine zur Korrektur geöffnete, dann die am längsten freigegebene offene.
@@ -97,7 +97,8 @@ Die Liste „Abgleich der digitalen Wertung“ (`digi-abgleich`, „Listen druck
    - **Tanz bestätigen** macht den Tanz fest; er lässt sich dann nicht mehr ändern. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“), bei fester Kreuzzahl nur „Zurück zur Wertung“.
 7. Endrunde:
    - Platzraster: je Paar eine Zeile mit den Plätzen 1…n. Ein vergebener Platz verschwindet bei den anderen Paaren, ein zweiter Tipp auf den eigenen gibt ihn wieder frei,
-   - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz auch mehrfach, für Paare, die abgebrochen haben, mit Rückfrage; WDSF 7.20, TSO F I 6.7.5).
+   - die Leiste unten nennt die vergebenen Plätze; bestätigen geht erst, wenn jeder Platz genau einmal vergeben ist (letzter Platz auch mehrfach, für Paare, die abgebrochen haben, mit Rückfrage; WDSF 7.20, TSO F I 6.7.5). Teilen sich mehrere den letzten Platz, steht das als Warnung in der Leiste („Platz 6 für 2 Paare“),
+   - auf dem Handy sind Kreuz- und Platzfelder mindestens 70 px breit und liegen 4 px auseinander; im Hochformat stehen dafür höchstens vier Plätze nebeneinander.
 8. Erst wenn alle Tänze bestätigt sind, folgt die Übersicht. Der Wertungsrichter unterschreibt mit dem Finger und sendet ab. Die Quittung zeigt die WDSF-Prüfsumme der Runde; frühere stehen unter „Aa“.
    - AJS: je Tanz eine Abgabe. Die Komponente steht groß über den Paaren, vor dem Finale bei CP mit „nur Presentation“. Eingegeben wird an einer Säule: erst die ganze Zahl, dann der Bruchteil. Der Bruchteil ist nie vorbelegt: Bis er getippt ist, steht „7,–“ da und der Wert fehlt (nur die 10 ist gleich fertig). Quer auf dem Tablet hat jedes Paar seine eigene Säule, solange jede Taste 60 px breit bleibt (bei 1280 px bis sieben Säulen). Zehn Werte stehen in zwei Spalten, auf dem Handy quer in zwei Reihen; jede Taste ist mindestens 60 px hoch (`behave_webseiten_digi`). Im Solotanz erscheint ein Starter nach dem anderen mit seinen beiden Werten nebeneinander; „Nr. … bestätigen“ führt zum nächsten. Zu sehen ist nur die laufende Gruppe, ein Zurück gibt es nicht. Bestätigen geht erst mit einem Wert für jedes Paar. Unterschrieben wird mit dem letzten Tanz.
 9. Nach dem Absenden ist der Bogen gesperrt, bei DTV-Turnieren auch gegen Eingaben am Turnierrechner (`wertungGesperrt`). Nur der Turnierrechner kann ihn mit „Korrektur …“ und Begründung freigeben; der Wertungsrichter unterschreibt dann neu. Fällt sein Gerät aus, unterschreibt er einen neuen Papierzettel; beim Eintragen verlangt das Programm eine Begründung und vermerkt sie im Turnierbericht. Eine Runde ganz zu ersetzen, bleibt mit Rückfrage und Sicherung möglich.
@@ -122,6 +123,7 @@ Gilt für die Seite im Browser. Die Apps verhalten sich gleich, soweit `digi-app
   - Wiederholt wird nur bei Netzfehlern; Ablehnungen (gesperrt, verdrängt, Runde geändert) beenden den Versuch mit Hinweis.
 - Kopfzeile: Grün/Rot-Anzeige der Serververbindung (grün = Antwort in den letzten 9 s); offline mit Zahl ungesendeter Bögen.
 - Bricht die Verbindung länger als 5 s ab, steht wie in der App über der Maske, dass weiter gewertet werden kann. Nach dem Absenden ohne Verbindung steht „Noch nicht übertragen“ da und die Bitte, die Seite offen zu lassen.
+- Die Zurück-Taste bleibt in der Wertung. Wer die Seite ohne Verbindung neu lädt oder schließt, wird vom Browser gefragt: Sie kommt erst wieder, wenn der Turnierrechner antwortet. Die Eingaben bleiben gespeichert.
 - Ein neues Gerät desselben Wertungsrichters übernimmt den Entwurfsstand vom Server.
 - Kein Zoom und keine Textmarkierung beim schnellen Tippen.
 - Eigene PIN-Tastatur, kein Kontextmenü.
@@ -353,7 +355,7 @@ Für den Echtbetrieb fehlt:
 - Selbsttest „Digi-Ablage“: Öffnen → Freigabe/Entwurf/Abgabe → PIN-Liste und Protokoll über die Vorschau → Schließen/Öffnen mit gleichem Zustand → Absturzfall nachgeholt.
 - `tests/digi-regeln.json`: gemeinsame Fälle für die Wertungsregeln (Kreuzzahl, Plätze, Bestätigung, Gruppen, Unterschrift, Prüfsumme samt den Beispielen der WDSF). `tests/digi-live.mjs` prüft damit die Webseite, die Apps nutzen dieselbe Datei.
 - `tests/app-texte.mjs`: Die Texte der App (`mobil/gemeinsam/wertung.json`) stimmen mit denen der Seite überein, deutsch und englisch vollständig.
-- `digi_testserver [port] [wdsf] [ajs|ajs24|formation]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
+- `digi_testserver [port] [wdsf] [zu] [ajs|ajs24|formation]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
 
 ## Offene Punkte
 

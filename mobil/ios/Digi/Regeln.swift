@@ -275,6 +275,8 @@ struct Platzstand {
     /// So viele Paare teilen sich zulässig den letzten Platz (WDSF 7.20), sonst 0.
     var letzte = 0
     var ok: Bool { doppelt.isEmpty && fehlt.isEmpty }
+    /// Für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“.
+    var aussage: Satz { letzte > 0 ? Satz("geteilterLetzter", n, letzte) : ok ? Satz("plaetzeVoll") : Satz("plaetzeOffen", vergeben, n) }
 }
 /// Ein Eingabefeld der absoluten Wertung; `k` = der wievielte Wert des Paars, ab 0.
 struct AjsFeld: Equatable {

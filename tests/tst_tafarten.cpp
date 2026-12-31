@@ -1114,6 +1114,58 @@ private slots:
         }
     }
 
+    // Befund TAF-9: Mit 20 Leadern und 20 Followern in der Vorrunde und je zwölf in der Zwischenrunde bekam fast immer
+    // jemand einen Partner wieder. Gemieden wird es, wo es geht; derselbe Startwert ergibt dieselbe Losung.
+    void partnerNichtWieder()
+    {
+        for (const auto &[leader, follower] : {std::pair{12, 12}, {12, 9}, {8, 12}, {7, 7}})
+            for (std::uint64_t startwert = 1; startwert <= 40; ++startwert) {
+                Veranstaltung v;
+                v.regelwerk.taf = "2027";
+                for (const char *art : {"Discofox Jack & Jill Leader", "Discofox Jack & Jill Follower"}) {
+                    Turnier t = turnier(art, 20, 5);
+                    t.id = static_cast<int>(v.turniere.size()) + 1;
+                    QVERIFY(legeErsteRundeAn(t, false, taf(), nullptr));
+                    v.turniere.push_back(t);
+                }
+                QCOMPARE(losePartner(v, 0, 0, 6, startwert, kJetzt, taf()), std::string());
+                for (int ti = 0; ti < 2; ++ti) {
+                    Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+                    Runde r = t.runden[0];
+                    r.partner.clear();
+                    r.auslosung = {};
+                    r.startnummern.resize(static_cast<std::size_t>(ti == 0 ? leader : follower));
+                    t.runden.push_back(r);
+                }
+                Veranstaltung nochmal = v;
+                QCOMPARE(losePartner(v, 0, 1, 6, startwert + 1000, kJetzt, taf()), std::string());
+                QCOMPARE(losePartner(nochmal, 0, 1, 6, startwert + 1000, kJetzt, taf()), std::string());
+                std::set<std::pair<int, int>> da;
+                for (const Runde &r : v.turniere[0].runden)
+                    for (const auto &tanz : r.partner)
+                        for (const Partnerzuteilung &p : tanz)
+                            QVERIFY2(da.insert({p.startnummer, p.partner}).second,
+                                     qPrintable(QStringLiteral("%1/%2, Startwert %3: %4 mit %5 wieder").arg(leader).arg(follower).arg(startwert).arg(p.startnummer).arg(p.partner)));
+                for (std::size_t d = 0; d < v.turniere[0].runden[1].partner.size(); ++d)
+                    for (std::size_t i = 0; i < v.turniere[0].runden[1].partner[d].size(); ++i)
+                        QCOMPARE(v.turniere[0].runden[1].partner[d][i].partner, nochmal.turniere[0].runden[1].partner[d][i].partner);
+            }
+        // Zu wenige für lauter neue Partner: gelost wird trotzdem.
+        Veranstaltung v;
+        v.regelwerk.taf = "2027";
+        for (const char *art : {"Discofox Jack & Jill Leader", "Discofox Jack & Jill Follower"}) {
+            Turnier t = turnier(art, 9, 5);
+            t.id = static_cast<int>(v.turniere.size()) + 1;
+            QVERIFY(legeErsteRundeAn(t, false, taf(), nullptr));
+            t.runden[0].startnummern.resize(3);
+            t.runden.push_back(t.runden[0]);
+            v.turniere.push_back(t);
+        }
+        QCOMPARE(losePartner(v, 0, 0, 6, 1, kJetzt, taf()), std::string());
+        QCOMPARE(losePartner(v, 0, 1, 6, 2, kJetzt, taf()), std::string());
+        QVERIFY(partnerlosungPasst(v, 0, 1, taf()));
+    }
+
     void partnerSchonImFinale()
     {
         Veranstaltung v;

@@ -79,7 +79,7 @@ TAF-A1 bis A19 stehen in `taf-discofox.md`. „IDO“ meint das IDO Rule Book 20
 | TAF-A36 | Die Paarungen bei 8 und 4 folgen der Form des 16er-Baums: 1–8, 5–4, 3–6, 7–2 und 1–4, 3–2. | Schaubild in E.1; die IDO-Tabelle für 8 ist anders beschriftet |
 | TAF-A37 | Bei Solo und Duo tanzen die Verlierer der Halbfinals um Platz 3. | Schaubild in E.1 |
 | TAF-A38 | Fehlt ein Gegner, kommt der andere kampflos weiter. | keine Regel |
-| TAF-A39 | Jack & Jill: Leader und Follower sind zwei Turniere. Je Tanz lost das Programm neue Partner. Tanzt jemand mehrfach, zählt der erste Durchgang. | F.4 |
+| TAF-A39 | Jack & Jill: Leader und Follower sind zwei Turniere. Je Tanz lost das Programm neue Partner. Wer in einer früheren Runde schon zusammen getanzt hat, wird in Zwischenrunden gemieden, soweit das Feld es hergibt; eine Wiederholung sperrt nichts. Tanzt jemand mehrfach, zählt der erste Durchgang. | F.4 („bei Vor- und Zwischenrunden pro Tanz ein anderer Partner“) sagt nicht, ob das über Runden hinweg gilt |
 | TAF-A40 | Jack & Jill, Finale: Jeder tanzt mit jedem, die Wertungsrichter vergeben danach einen Platz je Person und Tanz. In beiden Finals sollten gleich viele stehen; das Programm erzwingt es nicht. | F.4 nennt keine Rechnung. IDO, Book 3, 3.15.2: gleich viele von beiden Seiten |
 | TAF-A41 | Klassen und Altersklassen, die nur im Turnierkalender stehen, gibt man auf der Turnierseite über „Andere …“ ein. | B.3, D bis F |
 | TAF-A42 | Musical, ShowOnly und Production haben ein Finale mit drei Startern. Fehlt dort jemandem die Majorität, steht nur ein Hinweis an der Auswahl. | L.3.2 b verlangt die Majorität, D.6.7.4, D.10.7.4 und G.2.7.2 nennen fest drei |

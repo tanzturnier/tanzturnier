@@ -260,6 +260,8 @@ data class Kreuzstand(val n: Int, val v: Int) {
 /** [letzte]: so viele Paare teilen sich zulässig den letzten Platz (sonst 0). */
 data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>, val letzte: Int = 0) {
     val ok get() = doppelt.isEmpty() && fehlt.isEmpty()
+    /** Für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“. */
+    val aussage get() = if (letzte > 0) Satz("geteilterLetzter", n, letzte) else if (ok) Satz("plaetzeVoll") else Satz("plaetzeOffen", vergeben, n)
 }
 /** Ein Eingabefeld der absoluten Wertung; [k] = der wievielte Wert des Paars, ab 0. */
 data class AjsFeld(val nr: Int, val k: Int = 0)

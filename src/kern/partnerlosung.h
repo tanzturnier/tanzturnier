@@ -1,6 +1,7 @@
 // Zugeloste Partner (Jack & Jill, TAF F.4): Leader und Follower sind zwei Turniere derselben Veranstaltung mit
 // getrennter Wertung und tanzen zusammen. Je Tanz bekommt jeder einen anderen Partner; sind auf einer Seite weniger,
 // tanzen dort einige mehrfach, gewertet wird ihr erster Durchgang. Im Finale tanzt jeder mit jedem.
+// Partner aus früheren Runden werden gemieden, soweit das Feld es hergibt (Annahme TAF-A39).
 // Welche Wettbewerbsart die andere Seite ist, steht in der Regeldatei („partner“).
 #pragma once
 

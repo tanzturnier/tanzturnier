@@ -231,7 +231,7 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .platzzeile.aus .nr { color: var(--leise); text-decoration: line-through; }
 .platzzeile.aus, .platzzeile.lift { align-items: center; }
 .platzzeile.lift { min-height: 3.6rem; }
-.platzknoepfe { flex: 1; display: grid; border-left: 1px solid var(--linie); border-right: 1px solid var(--linie); background: var(--linie); gap: 1px; }
+.platzknoepfe { flex: 1; display: grid; grid-template-columns: repeat(var(--spalten, 1), minmax(0, 1fr)); border-left: 1px solid var(--linie); border-right: 1px solid var(--linie); background: var(--linie); gap: 1px; }
 .platz { min-height: 3.6rem; padding: 0; border: 0; background: var(--flaeche); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .platz:disabled { background: var(--gesperrt); cursor: default; }
 .platz.an { background: var(--akzent); color: var(--auf-akzent); }
@@ -497,6 +497,19 @@ main:has(.nebeneinander) { max-width: none; padding-bottom: .5rem; }
   .ajs-verlauf .knopf { flex-direction: column; gap: 0; min-height: 2.6rem; padding: .1rem .2rem; line-height: 1.2; }
   .ajs.skating .komponenten span { display: none; } /* Platz für zehn Tasten je Säule; die Kürzel bleiben */
   main { padding-left: .5rem; padding-right: .5rem; }
+}
+/* Handy: Felder mindestens 70 px breit (12 mm) und mit Abstand, sonst trifft der Finger das Nachbarfeld. */
+@media (max-width: 480px), (max-height: 480px) {
+  .nummern { gap: .25rem; padding: 0; }
+  .kachel { margin: 0; }
+  .nummer { min-height: 3.9rem; }
+  .platzzeile { padding: .25rem 0; }
+  .platzknoepfe { gap: .25rem; border: 0; background: transparent; }
+  .platz { border: 1px solid var(--linie); }
+}
+@media (max-width: 480px) {
+  .nummern { grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); }
+  .platzknoepfe { grid-template-columns: repeat(var(--schmal, 1), minmax(0, 1fr)); }
 }
 @media (min-width: 700px) {
   .nummern { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }

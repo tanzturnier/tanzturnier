@@ -3,20 +3,26 @@
 // dem Neustart (älter/neuer), Protokollkette samt Manipulation, abgerissene
 // Zeile, defekte Zustandsdatei. Alle Namen sind erfunden.
 #include "server/digidienst.h"
+#include "server/summenschutz.h"
 
 #include "daten/regelwerkdatei.h"
 #include "kern/eingabemaske.h"
 #include "kern/regelfassung.h"
 #include "kern/ablauf.h"
 
+#include <QCryptographicHash>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QPasswordDigestor>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <limits>
 
 using namespace tz;
 
@@ -241,6 +247,25 @@ private slots:
         }
     }
 
+    // Befund GV-06: Der Schlüssel zur PIN hielt den Turnierrechner beim ersten Bogen jedes Wertungsrichters auf. Er bleibt
+    // derselbe (sonst wären alte Prüfsummen weg), nur schneller gerechnet; verglichen wird auf demselben Rechner.
+    void schluesselSchnellUndUnveraendert()
+    {
+        const QByteArray salz = QByteArray::fromHex("000102030405060708090a0b0c0d0e0f");
+        qint64 neu = std::numeric_limits<qint64>::max(), alt = neu;
+        for (int i = 0; i < 3; ++i) {
+            QElapsedTimer uhr;
+            uhr.start();
+            const Summenschluessel s = summenschluessel(QStringLiteral("123456"), salz);
+            neu = std::min(neu, uhr.nsecsElapsed());
+            uhr.start();
+            const QByteArray qt = QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, "123456", salz, 100'000, 32);
+            alt = std::min(alt, uhr.nsecsElapsed());
+            QCOMPARE(s.schluessel, qt);
+        }
+        qInfo("Schluessel: %.0f ms, mit Qt %.0f ms", double(neu) / 1e6, double(alt) / 1e6);
+        QVERIFY2(neu * 2 < alt, qPrintable(QStringLiteral("%1 ms gegen %2 ms").arg(double(neu) / 1e6).arg(double(alt) / 1e6)));
+    }
     void begleitdateien()
     {
         // begleitdatei() macht den Pfad absolut; unter Windows wird "/x" dabei
