@@ -495,6 +495,8 @@ signals:
     void checkinsFehlen(int anzahl);
     // Ebenso für bestätigte Zahlungen und für am Arbeitsplatz angelegte Turniere (additiv 2026-12-31).
     void zahlungenFehlen(int anzahl);
+    // Dasselbe für Zahlungen, die an einem anderen Rechner gebucht wurden und hier nur empfangen waren.
+    void empfangeneZahlungenFehlen(int anzahl);
     void angelegteTurniereFehlen(const QStringList &titel);
     // Hauptrechner: Netzstand geändert -> Veranstaltung::netz ersetzen und mit der nächsten Speicherung ablegen.
     // Kommt vor starterEmpfangen/turnierEmpfangen des Stands, den er nennt.
@@ -585,6 +587,7 @@ private:
     QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
+    void pruefeBestaetigtes(const QString &jetzt);
     // Empfangene Stände vormerken. Liefert nach einem Wechsel der Bereitstellung die Turniere, deren neuer Stand älter ist als
     // der zuletzt empfangene.
     struct Aelter {
@@ -593,12 +596,16 @@ private:
         QJsonArray starter;
         QStringList frueher; // Prüfsummen, die letzte ist die von `teil`
     };
+    QList<Aelter> vergleicheVerlauf();
+    void vergissVerlauf();
+    void pruefeEigenenStand();
     QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
     void sichereAeltere(const QList<Aelter> &l);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTurnierliste();
     QString merklistePfad(const QString &art) const;
+    bool hierBestaetigt(const QJsonObject &gemerkt) const;
     void merke(const QString &art, const QJsonObject &eintrag);
     QList<QJsonObject> gemerkte(const QString &art) const;
     bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
@@ -616,6 +623,7 @@ private:
     void nimmLaufendAuf(int turnierId, bool erteilt);
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
     QString bereitstellungJetzt() const; // mit der verbunden ist
+    quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
     void beendeTeilnahme(const QString &grund, bool wechsel);
     QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {});
     // 2026-12-21
@@ -707,7 +715,8 @@ private:
         QStringList verlauf; // ohne `teil`
     };
     QHash<int, Empfangen> m_verlauf;
-    QJsonArray m_verlaufStarter;
+    QJsonArray m_verlaufStarter, m_verlaufZahlungen;
+    QList<QJsonObject> m_zahlungenVermisst; // nach einem Wechsel nicht mehr dabei, noch nicht in der Prüfliste
     QString m_verlaufVeranstaltung;
     QString m_verlaufBereitstellung;
     bool m_letzteKopf = false;

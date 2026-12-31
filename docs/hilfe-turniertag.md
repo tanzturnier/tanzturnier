@@ -254,9 +254,13 @@ Steht beim Check-in am Arbeitsplatz „Gebucht, aber am Hauptrechner nicht gespe
 
 Steht am Hauptrechner „ACHTUNG: hat „…“ abgelöst, Stand prüfen“, haben zwei Rechner dieselbe Veranstaltung bereitgestellt. Die Arbeitsplätze folgen dem, der später begonnen hat. Prüfen Sie dort, ob die letzten Ergebnisse da sind. Fehlen sie, beenden Sie an diesem Rechner die Bereitstellung und stellen am anderen neu bereit. Sind sie da, beenden Sie die Bereitstellung am anderen; bis dahin zeigt er nur noch an.
 
-Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte Turniere fehlen, ist dort meist eine ältere Fassung geöffnet. Klären Sie das, bevor Sie noch einmal kassieren. Die Buchungen liegen am Arbeitsplatz unter „Nicht übertragene Eingaben …“ und lassen sich dort nachtragen.
+Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte Turniere fehlen, ist dort meist eine ältere Fassung geöffnet. Klären Sie das, bevor Sie noch einmal kassieren. Die Buchungen liegen am Arbeitsplatz unter „Nicht übertragene Eingaben …“ und lassen sich dort nachtragen. Das gilt auch für Zahlungen, die am Hauptrechner oder an einem anderen Platz gebucht wurden. Melden mehrere Plätze dieselben, genügt es, sie an einem nachzutragen; doppelt gebucht wird nichts.
+
+Check-ins, die am Hauptrechner selbst gemacht wurden, meldet dann niemand. Haben Sie dort eine ältere Fassung geöffnet, vergleichen Sie die Anwesenheit mit Ihrer Liste oder lassen Sie die Paare noch einmal einchecken.
 
 Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag.
+
+Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 

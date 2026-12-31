@@ -23984,6 +23984,43 @@ Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort
 
 An older version of the event is probably open there. Please check there before scoring continues. The newer state is kept here under “Input not transferred” (network status), where it can be compared and applied. If something was withdrawn at the main computer on purpose, discard it there.</translation>
     </message>
+    <message>
+        <source>Dieser Rechner ist jetzt selbst Hauptrechner. Die hier geöffnete Fassung der Veranstaltung ist älter als das, was er zuletzt hatte. Älter oder nicht vorhanden:
+%1
+
+Bitte prüfen, ob es eine neuere Datei oder Sicherung gibt, bevor weitergewertet oder kassiert wird. Was fehlt, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
+        <translation>This computer is now the main computer itself. The version of the event opened here is older than what it last had. Older or not present:
+%1
+
+Please check whether there is a newer file or backup before scoring or collecting money continues. What is missing is kept under “Input not transferred” (network status), where it can be compared and applied.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Check-in(s)</source>
+        <translation>
+            <numerusform>%n check-in</numerusform>
+            <numerusform>%n check-ins</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Startgeldbuchung(en)</source>
+        <translation>
+            <numerusform>%n entry fee booking</numerusform>
+            <numerusform>%n entry fee bookings</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Am Hauptrechner fehlen %n Startgeldbuchung(en), die an einem anderen Rechner gebucht wurden und die dieser Rechner schon empfangen hatte.
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen. Trägt sie ein anderer Rechner nach, werden sie nicht doppelt gebucht.</source>
+        <translation>
+            <numerusform>%n entry fee booking that was made on another computer and that this computer had already received is missing on the main computer.
+
+An older version of the event is probably open there. Please check there before collecting money again. The bookings are kept here under “Input not transferred” (network status) and can be added from there. If another computer adds them, they are not booked twice.</numerusform>
+            <numerusform>%n entry fee bookings that were made on another computer and that this computer had already received are missing on the main computer.
+
+An older version of the event is probably open there. Please check there before collecting money again. The bookings are kept here under “Input not transferred” (network status) and can be added from there. If another computer adds them, they are not booked twice.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
