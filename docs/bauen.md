@@ -162,6 +162,7 @@ Ein Ablauf führt ein Turnier von der Meldung bis zum Abschluss durch, mit Ausfa
 | Ablauf | `ctest` | `TANZTURNIER_SELBSTTEST_TEIL` | Datei |
 |---|---|---|---|
 | DTV-Einzel, Standard A, 15 Paare | `ablauf_dtv_einzel` | `ablauf-dtv-einzel` | `src/app/ablaufdtveinzelselbsttest.cpp` |
+| DTV-Formation, Regionalliga Latein, 9 Mannschaften, Kleines und Großes Finale; danach Aufstiegsturnier mit Stichrunde | `ablauf_dtv_formation` | `ablauf-dtv-formation` | `src/app/ablaufdtvformationselbsttest.cpp` |
 
 - Neuer Ablauf: eigene Datei mit Daten und Schritten, Aufrufe in `demo.cpp` (Teil und voller Selbsttest), Name in der Liste in `tests/CMakeLists.txt`. Benutzung des Werkzeugs: Kopf von `src/app/ablaufwerkzeugselbsttest.h`.
 - Weicht eine Ausgabe ab: erst den Rechenweg neben dem Sollwert prüfen, dann den Fehler im Programm suchen, nie den Sollwert anpassen. Eine bekannte Abweichung steht einzeln und mit Grund als `Ausnahme` im Schritt.
