@@ -403,13 +403,16 @@ void entferneMeldung(Turnier &t, int starterId)
     }
 }
 
-void meldeAb(Veranstaltung &v, Turnier &t, int starterId)
+bool meldeAb(Veranstaltung &v, Turnier &t, int starterId)
 {
+    if (!aenderungGesperrt(v, t).empty())
+        return false;
     if (v.startnummernModus == StartnummernModus::JeTag)
         if (const Meldung *m = meldungVon(t, starterId); m && m->startnummer > 0)
             if (Starter *s = findeStarter(v, starterId))
                 s->globaleNummer = m->startnummer;
     entferneMeldung(t, starterId);
+    return true;
 }
 
 void uebernimmStarternummern(Veranstaltung &v)

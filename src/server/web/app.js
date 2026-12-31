@@ -273,7 +273,7 @@ function ergebnisTabelle(erg, zeilen) {
     z.appendChild(el("td", "verein", s.verein));
     const je = (ajs ? s.tanzpunkte : s.tanzplaetze) || erg.taenzeKurz.map(() => "–"); // Disqualifizierte ohne Punkte
     je.forEach((p) => z.appendChild(el("td", "zahl tanz", ajs ? p : zahl(p))));
-    z.appendChild(el("td", "zahl summe", ajs ? s.punkte || "–" : zahl(s.summe)));
+    z.appendChild(el("td", "zahl summe", ajs ? s.punkte || "–" : s.summe === undefined ? "–" : zahl(s.summe)));
     t.appendChild(z);
   });
   return t;

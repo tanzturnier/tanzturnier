@@ -291,6 +291,8 @@ QString sperrbereichName(const Veranstaltung &v, const QString &bereich)
         return Netzbetrieb::tr("Turnierliste");
     if (bereich == kPruefCheckin)
         return Netzbetrieb::tr("Check-in");
+    if (bereich == kPruefStartgeld)
+        return Netzbetrieb::tr("Startgeld");
     if (const auto id = netz::turnierAusBereich(bereich)) {
         for (const Turnier &t : v.turniere)
             if (t.id == *id)
@@ -1164,6 +1166,147 @@ void Netzbetrieb::pruefeBestaetigte()
     if (!fehlt.isEmpty())
         emit bestaetigtesFehlt(fehlt);
     pruefeBestaetigteCheckins();
+    pruefeBestaetigteZahlungen();
+    pruefeBestaetigteTurnierliste();
+}
+
+// Bestätigte Zahlungen und am Arbeitsplatz angelegte Turniere, eine Zeile je Eintrag wie bei den Check-ins.
+// Alte Dateien räumt pruefeBestaetigteCheckins ab.
+QString Netzbetrieb::merklistePfad(const QString &art) const
+{
+    const QFileInfo muster(bestaetigtPfad(0));
+    return muster.dir().filePath(muster.fileName().chopped(6) + art + QStringLiteral(".jsonl"));
+}
+
+void Netzbetrieb::merke(const QString &art, const QJsonObject &eintrag)
+{
+    QJsonObject o = eintrag;
+    o.insert(QStringLiteral("zeit"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    const QString pfad = merklistePfad(art);
+    QDir().mkpath(QFileInfo(pfad).path());
+    QFile f(pfad);
+    const bool neu = !f.exists();
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Append) || (neu && !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
+        || f.write(kompakt(o) + '\n') < 0 || !f.flush())
+        protokolliere(QStringLiteral("FEHLER Bestätigtes (%1) nicht auf diesem Rechner gemerkt: %2").arg(art, f.errorString()));
+}
+
+QList<QJsonObject> Netzbetrieb::gemerkte(const QString &art) const
+{
+    QList<QJsonObject> l;
+    QFile f(merklistePfad(art));
+    if (!f.open(QIODevice::ReadOnly))
+        return l;
+    const QDateTime grenze = QDateTime::currentDateTimeUtc().addDays(-7);
+    while (!f.atEnd()) {
+        const QJsonObject o = QJsonDocument::fromJson(f.readLine()).object();
+        if (!o.isEmpty() && QDateTime::fromString(o.value(QStringLiteral("zeit")).toString(), Qt::ISODate) >= grenze)
+            l << o;
+    }
+    return l;
+}
+
+bool Netzbetrieb::schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege)
+{
+    QSaveFile f(merklistePfad(art));
+    QByteArray zeilen;
+    for (const QJsonObject &o : eintraege)
+        zeilen += kompakt(o) + '\n';
+    const bool ok = f.open(QIODevice::WriteOnly) && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) && f.write(zeilen) >= 0 && f.commit();
+    if (!ok)
+        protokolliere(QStringLiteral("FEHLER Liste des Bestätigten (%1) nicht geschrieben: %2").arg(art, f.errorString()));
+    return ok;
+}
+
+QJsonArray Netzbetrieb::starterFuerMerkliste(int starterId) const
+{
+    const Starter *s = m_empfangen && starterId > 0 ? findeStarter(*m_empfangen, starterId) : nullptr;
+    if (!s)
+        return {};
+    Veranstaltung nur;
+    nur.starter.push_back(*s);
+    return nachJson(nur).value(QStringLiteral("starter")).toArray();
+}
+
+// Zahlungen werden nie gelöscht, nur zurückgenommen (eigene Buchung): Fehlt eine Kennung, fehlt die Buchung.
+void Netzbetrieb::pruefeBestaetigteZahlungen()
+{
+    if (!m_empfangen)
+        return;
+    QList<QJsonObject> bleiben;
+    QJsonArray zahlungen, starter;
+    QSet<int> genannt;
+    QSet<QString> kennungen;
+    for (const QJsonObject &o : gemerkte(kPruefStartgeld)) {
+        Zahlung z;
+        if (!zahlungAusJson(o.value(QStringLiteral("zahlung")).toObject(), z) || kennungen.contains(QString::fromStdString(z.kennung)))
+            continue;
+        kennungen.insert(QString::fromStdString(z.kennung));
+        if (findeZahlung(*m_empfangen, z.kennung)) {
+            bleiben << o;
+            continue;
+        }
+        zahlungen.append(zahlungNachJson(z));
+        const QJsonArray s = o.value(QStringLiteral("starter")).toArray();
+        if (!s.isEmpty() && !genannt.contains(z.starterId)) {
+            genannt.insert(z.starterId);
+            starter.append(s.first());
+        }
+    }
+    if (zahlungen.isEmpty())
+        return;
+    if (sichereDatei(kPruefStartgeld, kPruefStartgeld, QJsonObject{{QStringLiteral("bereich"), kPruefStartgeld}, {QStringLiteral("starter"), starter}},
+                     QJsonObject{{QStringLiteral("zahlungen"), zahlungen}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
+            .isEmpty())
+        return; // Liste bleibt, das nächste Verbinden versucht es wieder
+    schreibeMerkliste(kPruefStartgeld, bleiben);
+    protokolliere(QStringLiteral("%1 bestätigte Zahlungen fehlen am Hauptrechner, liegen in der Prüfliste").arg(zahlungen.size()));
+    emit zahlungenFehlen(static_cast<int>(zahlungen.size()));
+}
+
+// Der Netzstand der Datei nennt je Turnier, von welchen Rechnern es kam, auch wenn es dort später gelöscht wurde. Fehlt dieser
+// Rechner, ist die Fassung älter als das Anlegen. Hauptrechner mit älterem Programm vermerken das nicht: Dann zählt, ob es da ist.
+void Netzbetrieb::pruefeBestaetigteTurnierliste()
+{
+    if (!m_empfangen)
+        return;
+    const QJsonObject staende = m_kopf.value(QLatin1String(kNetzstand)).toObject().value(QStringLiteral("staende")).toObject();
+    QList<QJsonObject> bleiben;
+    QJsonObject neu;
+    QJsonArray ids;
+    QStringList titel;
+    for (const QJsonObject &o : gemerkte(kSperreTurniere)) {
+        const QJsonObject t = o.value(QStringLiteral("turnier")).toObject();
+        const QString id = QString::number(t.value(QStringLiteral("id")).toInt());
+        const auto da = std::find_if(m_empfangen->turniere.begin(), m_empfangen->turniere.end(), [&](const Turnier &x) { return QString::number(x.id) == id; });
+        if (staende.value(id).toObject().contains(m_e.rechnerKennung)
+            || (da != m_empfangen->turniere.end() && QString::fromStdString(da->titel) == t.value(QStringLiteral("titel")).toString())) {
+            bleiben << o;
+            continue;
+        }
+        if (!neu.contains(id)) {
+            ids.append(id.toInt());
+            titel << t.value(QStringLiteral("titel")).toString();
+        }
+        neu.insert(id, t);
+    }
+    if (neu.isEmpty())
+        return;
+    // Wie ein gesicherter Ausschnitt der Turnierliste: hinter die heutigen Turniere, gelöscht wird nichts.
+    QJsonArray reihe;
+    for (const Turnier &t : m_empfangen->turniere)
+        if (!neu.contains(QString::number(t.id)))
+            reihe.append(t.id);
+    for (const QJsonValue &w : ids)
+        reihe.append(w);
+    if (sichereDatei(kSperreTurniere, kSperreTurniere, QJsonObject{{QStringLiteral("bereich"), kSperreTurniere}},
+                     QJsonObject{{QStringLiteral("turnierIds"), reihe}, {QStringLiteral("neu"), neu}},
+                     tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
+            .isEmpty())
+        return;
+    schreibeMerkliste(kSperreTurniere, bleiben);
+    protokolliere(QStringLiteral("%1 hier angelegte Turniere fehlen am Hauptrechner, liegen in der Prüfliste").arg(titel.size()));
+    emit angelegteTurniereFehlen(titel);
 }
 
 // Bestätigte Check-ins dieses Rechners, eine Zeile je Buchung. Anhängen genügt: So kostet eine Buchung auch nach
@@ -2843,7 +2986,7 @@ QString Netzbetrieb::pruefeintragUnterwegs(const QString &pfad) const
     for (auto it = m_pruefOffen.constBegin(); it != m_pruefOffen.constEnd(); ++it)
         if (it.value() == pfad)
             return it.key();
-    return !pfad.isEmpty() && pfad == m_pruefCheckins.pfad ? kPruefCheckin : QString();
+    return pfad.isEmpty() ? QString() : pfad == m_pruefCheckins.pfad ? kPruefCheckin : pfad == m_pruefZahlungen.pfad ? kPruefStartgeld : QString();
 }
 
 void Netzbetrieb::pruefvermerk(const QString &text)
@@ -3154,8 +3297,10 @@ void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer)
     if (const auto z = m_zahlungUnterwegs.constFind(auftragNr); z != m_zahlungUnterwegs.constEnd()) {
         const QString kennung = QString::fromStdString(z->kennung);
         protokolliere(QStringLiteral("Zahlung bestätigt: Auftrag %1 (%2)").arg(auftragNr).arg(kennung));
+        merke(kPruefStartgeld, {{QStringLiteral("zahlung"), zahlungNachJson(*z)}, {QStringLiteral("starter"), starterFuerMerkliste(z->starterId)}});
         m_zahlungUnterwegs.remove(auftragNr);
-        emit zahlungBestaetigt(kennung);
+        if (!zahlungBeantwortet(kennung, true, {}))
+            emit zahlungBestaetigt(kennung);
         emit uebertragungGeaendert();
         return;
     }
@@ -3173,6 +3318,9 @@ void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer)
         const QString b = it.key();
         m_kopfUnterwegs.erase(it);
         protokolliere(QStringLiteral("%1: Auftrag %2 bestätigt").arg(b).arg(auftragNr));
+        if (b == kSperreTurniere) // hier angelegt: fehlt es nach einem Wechsel auf eine ältere Fassung, fällt das auf
+            for (const QJsonValue t : QJsonDocument::fromJson(m_kopfGesendet.value(b)).object().value(QStringLiteral("neu")).toObject())
+                merke(kSperreTurniere, {{QStringLiteral("turnier"), t.toObject()}});
         if (!m_kopfSchmutzig.contains(b))
             pruefeintragFrei(b);
         if (m_kopfSchmutzig.contains(b) || m_kopfFreigebenNach.contains(b))
@@ -3223,7 +3371,8 @@ void Netzbetrieb::apAbgelehnt(const netz::Auftrag &a, const QString &grund)
         if (z.kennung.empty())
             zahlungAusJson(objektAus(a.nutzlast), z);
         protokolliere(QStringLiteral("FEHLER Zahlung abgelehnt: %1 (%2)").arg(zahlungKurz(z), grund));
-        emit zahlungAbgelehnt(z, grund);
+        if (!zahlungBeantwortet(QString::fromStdString(z.kennung), false, grund))
+            emit zahlungAbgelehnt(z, grund);
         emit uebertragungGeaendert();
         return;
     }
@@ -3365,7 +3514,7 @@ QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, c
 bool Netzbetrieb::kannBuchen() const
 {
     if (m_modus != Modus::Arbeitsplatz)
-        return true;
+        return !abgeloest();
     return m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet();
 }
 
@@ -3544,6 +3693,50 @@ void Netzbetrieb::checkinBeantwortet(const QString &kennung, bool gebucht, const
     pruefeintragFrei(kPruefCheckin);
 }
 
+bool Netzbetrieb::zahlungenNachtragen(const QString &pfad, const QList<Zahlung> &zahlungen, bool vollstaendig, QString *grund)
+{
+    if (!m_pruefZahlungen.pfad.isEmpty()) {
+        if (grund)
+            *grund = tr("Es werden noch Zahlungen aus der Prüfliste übertragen.");
+        return false;
+    }
+    m_pruefZahlungen = {pfad, {}, {}, vollstaendig};
+    for (const Zahlung &z : zahlungen) {
+        QString f;
+        if (!zahlungStellen(z, &f)) {
+            if (grund)
+                *grund = f;
+            m_pruefZahlungen.fehler << f;
+            break;
+        }
+        m_pruefZahlungen.offen.insert(QString::fromStdString(z.kennung));
+    }
+    protokolliere(QStringLiteral("Prüfliste: %1 von %2 Zahlungen aus %3 gestellt").arg(m_pruefZahlungen.offen.size()).arg(zahlungen.size()).arg(QDir::toNativeSeparators(pfad)));
+    if (!m_pruefZahlungen.offen.isEmpty())
+        return true;
+    m_pruefZahlungen = {};
+    return false;
+}
+
+bool Netzbetrieb::zahlungBeantwortet(const QString &kennung, bool gebucht, const QString &grund)
+{
+    if (!m_pruefZahlungen.offen.remove(kennung))
+        return false;
+    if (!gebucht && !m_pruefZahlungen.fehler.contains(grund))
+        m_pruefZahlungen.fehler << grund;
+    if (!m_pruefZahlungen.offen.isEmpty())
+        return true;
+    const auto p = std::exchange(m_pruefZahlungen, {});
+    if (!p.fehler.isEmpty() || !p.vollstaendig) {
+        protokolliere(QStringLiteral("Prüfliste: Zahlungen nur zum Teil übernommen, Datei bleibt offen (%1)").arg(p.fehler.join(QStringLiteral("; "))));
+        emit pruefeintragErledigt(p.pfad, false, p.fehler.join(u'\n'));
+        return true;
+    }
+    m_pruefOffen.insert(kPruefStartgeld, p.pfad);
+    pruefeintragFrei(kPruefStartgeld);
+    return true;
+}
+
 QStringList Netzbetrieb::nachmeldungGesperrtBei(const Checkinbuchung &b) const
 {
     QStringList l;
@@ -3623,6 +3816,13 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
             for (const Turnier &t : v->turniere)
                 vorher.insert(t.id);
         m_kopfVonAuftrag.insert(b, kopfAusschnitt(teil, b));
+        // Vor dem Anwenden, damit dieselbe Speicherung Turnier und Vermerk ablegt (pruefeBestaetigteTurnierliste).
+        if (b == kSperreTurniere) {
+            const QJsonObject neu = teil.value(QStringLiteral("neu")).toObject();
+            for (auto it = neu.begin(); it != neu.end(); ++it)
+                if (!vorher.contains(it.key().toInt()))
+                    merkeNetzstand(it.key().toInt(), a.urheber, kurzsumme(it.value().toObject()));
+        }
         emit kopfteilEmpfangen(b, teil, a.urheberName, a.urheber); // anwenden, speichern, Kopf verteilen
         // Gelöschte Turniere: ihre Sperren entfallen (sonst Geistersperre).
         if (const Veranstaltung *v = m_quelle ? m_quelle() : nullptr) {
@@ -3742,7 +3942,8 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     for (const Zahlung &z : unbestaetigt) {
         protokolliere(QStringLiteral("HINWEIS Zahlung bei Verbindungsende unbestätigt (am Hauptrechner prüfen): %1")
                           .arg(zahlungKurz(z)));
-        emit zahlungUnbestaetigt(z);
+        if (!zahlungBeantwortet(QString::fromStdString(z.kennung), false, tr("Die Verbindung wurde beendet, bevor der Hauptrechner bestätigt hat. Bitte dort prüfen.")))
+            emit zahlungUnbestaetigt(z);
     }
     const QList<Checkinbuchung> checkins = m_checkinUnterwegs.values();
     m_checkinUnterwegs.clear();
@@ -3812,7 +4013,7 @@ netz::Ampelfarbe Netzbetrieb::ampel() const
         return netz::Ampelfarbe::Rot;
     const netz::Ampelfarbe a = m_knoten->ampel();
     // Es wird weitergearbeitet, aber an zwei Stellen: nicht grün.
-    return a == netz::Ampelfarbe::Gruen && !weitereHauptrechner().isEmpty() ? netz::Ampelfarbe::Gelb : a;
+    return a == netz::Ampelfarbe::Gruen && (!weitereHauptrechner().isEmpty() || !abgeloesteHauptrechner().isEmpty()) ? netz::Ampelfarbe::Gelb : a;
 }
 
 QList<netz::HauptrechnerInfo> Netzbetrieb::weitereHauptrechner() const
@@ -3832,6 +4033,37 @@ QList<netz::HauptrechnerInfo> Netzbetrieb::weitereHauptrechner() const
                 if (h.nimmtAn && h.rechner != m_e.rechnerKennung && h.rechner != gefolgt)
                     l.append(h);
     return l;
+}
+
+QList<netz::HauptrechnerInfo> Netzbetrieb::abgeloesteHauptrechner() const
+{
+    QList<netz::HauptrechnerInfo> l;
+    if (m_modus != Modus::Hauptrechner || !m_knoten || !m_knoten->nimmtTeil() || m_knoten->rolle() != netz::Rolle::Hauptrechner || !m_knoten->automat())
+        return l;
+    for (const netz::GefundeneVeranstaltung &g : m_knoten->uebersicht().veranstaltungen())
+        if (g.kennung == m_kennung)
+            for (const netz::HauptrechnerInfo &h : g.hauptrechner)
+                if (!h.nimmtAn && h.rechner != m_e.rechnerKennung && h.amtszeit < m_knoten->automat()->eigeneAmtszeit())
+                    l.append(h);
+    return l;
+}
+
+bool Netzbetrieb::abgeloest() const
+{
+    return m_modus == Modus::Hauptrechner && m_knoten && m_knoten->automat() && m_knoten->automat()->abgeloest();
+}
+
+QString Netzbetrieb::abloesungText() const
+{
+    QStringList andere;
+    for (const netz::HauptrechnerInfo &h : abgeloesteHauptrechner())
+        andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
+    if (andere.isEmpty())
+        return {};
+    return tr("Dieser Rechner hat %1 als Hauptrechner für „%2“ abgelöst, weil die Veranstaltung hier später bereitgestellt wurde. Die Arbeitsplätze "
+              "folgen jetzt diesem Rechner.\n\nWurde hier eine ältere Kopie geöffnet, fehlen die neueren Eingaben: Dann hier die Bereitstellung beenden "
+              "und am anderen Rechner neu bereitstellen. Ist der Stand hier der richtige, am anderen Rechner die Bereitstellung beenden.")
+        .arg(andere.join(QStringLiteral(", ")), veranstaltungName());
 }
 
 QString Netzbetrieb::veranstaltungName() const
@@ -3865,6 +4097,12 @@ QString Netzbetrieb::statusText() const
             return tr("Hauptrechner · %1 · KONFLIKT: zweiter Hauptrechner").arg(veranstaltungName());
         if (!weitere.isEmpty())
             return tr("Hauptrechner · %1 · KONFLIKT: auch „%2“ ist Hauptrechner").arg(veranstaltungName(), weitere.join(QStringLiteral("“, „")));
+        if (const auto alte = abgeloesteHauptrechner(); !alte.isEmpty()) {
+            QStringList namen;
+            for (const netz::HauptrechnerInfo &h : alte)
+                namen << h.name;
+            return tr("Hauptrechner · %1 · ACHTUNG: hat „%2“ abgelöst, Stand prüfen").arg(veranstaltungName(), namen.join(QStringLiteral("“, „")));
+        }
     {
         int fremd = 0, fremdKopf = 0;
         for (const netz::Sperre &sp : sperren())
@@ -3924,6 +4162,8 @@ QString Netzbetrieb::konfliktText() const
                 && !(m_modus == Modus::Arbeitsplatz && h.rechner == m_ziel.hauptrechner))
                 andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
     }
+    if (const QString text = abloesungText(); !text.isEmpty())
+        return text;
     if (andere.isEmpty())
         return {};
     return tr("Auch %1 kündigt „%2“ als Hauptrechner an. Vermutlich wurde die "

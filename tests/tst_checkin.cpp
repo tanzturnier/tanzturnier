@@ -218,6 +218,24 @@ private slots:
         QCOMPARE(t[1].starterId, 90);
     }
 
+    // Prüfrunde 2026-12-31, CH-1: Der Check-in machte aus einem Teilnehmer des abgeschlossenen Turniers „fehlt“, auch in
+    // Turnierbericht und ESV-Meldung.
+    void abgeschlossenesTurnierNichtUmbuchen()
+    {
+        Veranstaltung v = veranstaltung();
+        const Checkinbereich sa{"2026-12-19", -1};
+        QVERIFY(checkeEin(v, 0, 1, Anwesenheit::Anwesend).empty());
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const auto z = meldungenZumCheckin(v, sa, 1);
+        QVERIFY(z[0].abgeschlossen && !z[1].abgeschlossen);
+        QVERIFY(!checkeEin(v, 0, 1, Anwesenheit::FehltUnentschuldigt).empty());
+        QVERIFY(!checkeEin(v, 0, 1, Anwesenheit::Offen).empty());
+        QCOMPARE(meldungVon(v.turniere[0], 1)->anwesenheit, Anwesenheit::Anwesend);
+        // „Speichern“ schreibt alle Zeilen: Unverändert ist kein Fehler, das andere Turnier bleibt buchbar.
+        QVERIFY(checkeEin(v, 0, 1, Anwesenheit::Anwesend).empty());
+        QVERIFY(checkeEin(v, 1, 1, Anwesenheit::Anwesend).empty());
+    }
+
     void anwesenheitJeTurnier()
     {
         Veranstaltung v = veranstaltung();

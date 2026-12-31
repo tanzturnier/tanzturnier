@@ -64,7 +64,7 @@ std::set<int> setzeStartnummern(Veranstaltung &v, Turnier &t, std::map<int, int>
 void entferneMeldung(Turnier &t, int starterId);
 // Wie entferneMeldung; je Turniertag bleibt die Nummer am Starter gemerkt, damit
 // er sie beim Ummelden behält, solange sie frei ist.
-void meldeAb(Veranstaltung &v, Turnier &t, int starterId);
+bool meldeAb(Veranstaltung &v, Turnier &t, int starterId);
 // Gleicht die Nummern der Starter an ihre Meldungen an (vor dem Umstellen auf
 // einheitlich). Nummern nicht gemeldeter Starter entfallen, wenn sie vergeben sind.
 void uebernimmStarternummern(Veranstaltung &v);

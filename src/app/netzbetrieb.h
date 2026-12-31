@@ -92,6 +92,7 @@ namespace tz {
 // Sperrbereiche des Kopfs (2026-12-21). Turniere: netz::turnierSperrbereich(id).
 // Kein Sperrbereich, nur Bereich einer Datei der Prüfliste: Check-in-Buchungen (pruefliste.h).
 inline const QString kPruefCheckin = QStringLiteral("checkin");
+inline const QString kPruefStartgeld = QStringLiteral("startgeld"); // additiv 2026-12-31
 inline const QString kSperreVeranstaltung = QStringLiteral("veranstaltung");
 inline const QString kSperreFlaechen = QStringLiteral("flaechen");
 inline const QString kSperreTurniere = QStringLiteral("turniere");
@@ -389,6 +390,8 @@ public:
     // Arbeitsplatz: Buchungen aus einer Datei der Prüfliste stellen. Sind alle bestätigt, wird die Datei abgelegt
     // (pruefeintragErledigt); sonst bleibt sie offen. `vollstaendig` = false: Ein Teil ließ sich nicht buchen, sie bleibt immer.
     bool checkinsNachtragen(const QString &pfad, const QList<Checkinbuchung> &buchungen, bool vollstaendig, QString *grund = nullptr);
+    // Ebenso für Zahlungen aus der Prüfliste; doppelt zählt eine Zahlung nie (gleiche Kennung).
+    bool zahlungenNachtragen(const QString &pfad, const QList<Zahlung> &zahlungen, bool vollstaendig, QString *grund = nullptr);
     // Zuletzt gemessene Größen (Bericht/Test): Bytes der letzten Nutzlast.
     qint64 letzteNutzlastBytes() const { return m_letzteNutzlastBytes; }
     // --- Prüfliste (2026-12-21, pruefliste.h) --------------------------------
@@ -421,6 +424,13 @@ public:
     // Weitere Hauptrechner derselben Veranstaltung, die Änderungen annehmen, ohne dass es im Netzmodul als Konflikt zählt
     // (anderer Kopplungscode, mehrplatz.md 15 Nr. 7). Ein abgelöster nimmt nichts an und gehört nicht dazu.
     QList<netz::HauptrechnerInfo> weitereHauptrechner() const;
+    // Hauptrechner, die durch einen später bereitgestellten abgelöst wurden und noch im Netz sind (additiv 2026-12-31): Dort
+    // kann ein anderer, neuerer Stand liegen, z. B. wenn hier eine alte Kopie geöffnet wurde.
+    QList<netz::HauptrechnerInfo> abgeloesteHauptrechner() const;
+    // Dieser Hauptrechner ist selbst abgelöst: Hier wird nichts mehr geändert.
+    bool abgeloest() const;
+    // Am Hauptrechner, der einen anderen abgelöst hat: was zu tun ist. Sonst leer.
+    QString abloesungText() const;
     struct Rechnerzeile {
         QString name;
         QString rolle;
@@ -472,6 +482,9 @@ signals:
     void bestaetigtesFehlt(const QList<int> &turniere);
     // Ebenso für bestätigte Check-ins dieses Rechners; `anzahl` Buchungen liegen in einer Datei der Prüfliste.
     void checkinsFehlen(int anzahl);
+    // Ebenso für bestätigte Zahlungen und für am Arbeitsplatz angelegte Turniere (additiv 2026-12-31).
+    void zahlungenFehlen(int anzahl);
+    void angelegteTurniereFehlen(const QStringList &titel);
     // Hauptrechner: Netzstand geändert -> Veranstaltung::netz ersetzen und mit der nächsten Speicherung ablegen.
     // Kommt vor starterEmpfangen/turnierEmpfangen des Stands, den er nennt.
     void netzstandGeaendert(const tz::Netzstand &n);
@@ -551,8 +564,16 @@ private:
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
     void pruefeBestaetigteCheckins();
+    void pruefeBestaetigteZahlungen();
+    void pruefeBestaetigteTurnierliste();
+    QString merklistePfad(const QString &art) const;
+    void merke(const QString &art, const QJsonObject &eintrag);
+    QList<QJsonObject> gemerkte(const QString &art) const;
+    bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
+    QJsonArray starterFuerMerkliste(int starterId) const;
     QString checkinPfad() const;
     void merkeCheckin(const Checkinbuchung &b, quint64 auftragNr);
+    bool zahlungBeantwortet(const QString &kennung, bool gebucht, const QString &grund); // true = gehörte zur Prüfliste
     void checkinBeantwortet(const QString &kennung, bool gebucht, const QString &grund);
     // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
     bool hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const; // auftrag 0: nicht bekannt
@@ -706,7 +727,7 @@ private:
         QSet<QString> offen; // Kennungen ohne Antwort
         QStringList fehler;
         bool vollstaendig = true;
-    } m_pruefCheckins;                       // AP: Check-ins aus der Prüfliste in Übernahme
+    } m_pruefCheckins, m_pruefZahlungen;     // AP: Check-ins bzw. Zahlungen aus der Prüfliste in Übernahme
     QHash<QString, QByteArray> m_pruefStand; // AP: Sperrbereich -> übernommener Stand (kompakt)
 };
 

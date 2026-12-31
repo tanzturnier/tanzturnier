@@ -50,7 +50,7 @@ Gruppen und Formationen aus C tanzen meist auf eigene Musik und laufen dann wie 
 5. **Battles.**
    - Vorrunde: 1 bis 10 Punkte; bei All Style Solo je Stil, höchstens 40.
    - Buchstaben: A = 4, B = 3, C = 2, D = 1, X = 0,5. Die Summe ergibt die Setzliste.
-   - Gleichstand: erst Zahl der Buchstaben, dann Punktsumme, dann Redance (E.1.6).
+   - Gleichstand: erst Zahl der Buchstaben, dann Punktsumme, dann Redance (E.1.6). Ohne ihn legt das Programm die K.-o.-Runde nur mit Begründung an, dann entscheidet das Los; die Begründung steht im Turnierbericht (seit 2026-12-31).
    - K.-o.-Baum mit 16 Startern (Solo, Duo) oder 4 Crews mit Battle um Platz 3.
    - Entscheidung: Mehrheit aller Wertungsrichter. Enthaltungen sind einmal erlaubt, dann folgt ein weiterer Durchgang mit Pflicht zur Entscheidung.
    - Setzliste und Paarungen stehen in den gewöhnlichen Listen, auf Saalmonitor und Webseite als Gruppen zu zweit. Ein gezeichneter Baum fehlt.

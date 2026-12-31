@@ -31,6 +31,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 using namespace tz;
@@ -1147,6 +1148,113 @@ private slots:
             QCOMPARE(fehltNicht.size(), 0);
     }
 
+    // Prüfrunde 2026-12-31, NP-2: Bestätigte Zahlungen und am Arbeitsplatz angelegte Turniere verschwanden ohne Meldung, wenn der
+    // Hauptrechner danach eine ältere Fassung öffnete.
+    void bestaetigteZahlungenUndTurniereUndAeltereFassung_data()
+    {
+        QTest::addColumn<bool>("neustart");
+        QTest::newRow("Neustart mit Sicherung") << true;
+        QTest::newRow("Stand am laufenden Hauptrechner ersetzt") << false;
+    }
+    void bestaetigteZahlungenUndTurniereUndAeltereFassung()
+    {
+        QFETCH(bool, neustart);
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        Veranstaltung v = probe2b("kennung-zt1");
+        v.turniere[0].startgeld = 1200;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-alt", 1, 1200)));
+        QTRY_VERIFY_WITH_TIMEOUT(hr.v.zahlungen.size() == 1 && a1.b->zahlungenUnterwegs() == 0, 5000);
+        const Veranstaltung sicherung = hr.v;
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-neu", 2, 1200)));
+        QTRY_VERIFY_WITH_TIMEOUT(hr.v.zahlungen.size() == 2 && a1.b->zahlungenUnterwegs() == 0, 5000);
+        QVERIFY(a1.bereich(kSperreTurniere));
+        Turnier t;
+        t.id = 77;
+        t.titel = "Zusatzturnier";
+        a1.v.turniere.push_back(t);
+        a1.b->kopfBearbeitet(kSperreTurniere);
+        a1.b->standJetztSenden();
+        QTRY_VERIFY_WITH_TIMEOUT(hr.turnier(77) && a1.b->nichtUebertragen() == 0, 5000);
+        a1.b->bereichFreigeben(kSperreTurniere);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->bereichBei(kSperreTurniere).isEmpty(), 5000);
+
+        QSignalSpy geld(a1.b, &Netzbetrieb::zahlungenFehlen), angelegt(a1.b, &Netzbetrieb::angelegteTurniereFehlen),
+            andere(a2.b, &Netzbetrieb::zahlungenFehlen);
+        Platz *haupt = &hr;
+        if (neustart) {
+            QVERIFY(startetNeu(f, hr, neu, a1, sicherung, [] {}));
+            haupt = &neu;
+        } else {
+            hr.v = sicherung;
+            hr.b->standErsetzt();
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(geld.size(), 1, 15000);
+        QCOMPARE(geld[0][0].toInt(), 1); // „z-alt“ ist ja da
+        QTRY_COMPARE_WITH_TIMEOUT(angelegt.size(), 1, 5000);
+        QCOMPARE(angelegt[0][0].toStringList(), QStringList{QStringLiteral("Zusatzturnier")});
+        QCOMPARE(andere.size(), 0);
+        QVERIFY(!haupt->turnier(77));
+        QCOMPARE(haupt->v.zahlungen.size(), std::size_t(1)); // nichts trägt sich von selbst ein
+        std::optional<GesicherteEingabe> ez, et;
+        for (const GesicherteEingabe &e : gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")))) {
+            QVERIFY2(e.lesbar(), qPrintable(e.fehler));
+            (e.bereich == kPruefStartgeld ? ez : et) = e;
+        }
+        QVERIFY(ez && et && et->bereich == kSperreTurniere);
+        // Das Turnier lässt sich aus der Prüfliste wieder anlegen, die übrigen bleiben.
+        Veranstaltung ziel = haupt->v;
+        QString grund;
+        QVERIFY(prueflisteHindernis(ziel, *et).isEmpty());
+        QVERIFY2(wendeGesicherteEingabeAn(ziel, *et, {}, &grund), qPrintable(grund));
+        QCOMPARE(ziel.turniere.size(), haupt->v.turniere.size() + 1);
+        QCOMPARE(ziel.turniere.back().titel, std::string("Zusatzturnier"));
+        // Die Zahlung nachtragen: einmal gebucht, Eintrag abgelegt.
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen() && a1.v.zahlungen.size() == 1, 8000);
+        QCOMPARE(vergleicheMitStand(a1.v, *ez).size(), 1);
+        const Zahlungsnachtrag n = offeneZahlungen(a1.v, *ez);
+        QVERIFY(n.hindernisse.isEmpty());
+        QCOMPARE(n.zahlungen.size(), 1);
+        QSignalSpy erledigt(a1.b, &Netzbetrieb::pruefeintragErledigt);
+        QVERIFY(a1.b->zahlungenNachtragen(ez->pfad, n.zahlungen, true));
+        QTRY_COMPARE_WITH_TIMEOUT(erledigt.size(), 1, 8000);
+        QVERIFY2(erledigt[0][1].toBool(), qPrintable(erledigt[0][2].toString()));
+        QVERIFY(!QFile::exists(ez->pfad));
+        QTRY_COMPARE_WITH_TIMEOUT(haupt->v.zahlungen.size(), std::size_t(2), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(2), 5000);
+        QVERIFY(offeneZahlungen(a1.v, *ez).zahlungen.isEmpty());
+    }
+
+    // Kein Fehlalarm: Am Hauptrechner wurde das am Arbeitsplatz angelegte Turnier absichtlich gelöscht, dann neu bereitgestellt.
+    void angelegtesTurnierAbsichtlichGeloescht()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-zt2")));
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-1", 1, 1200)));
+        QVERIFY(a1.bereich(kSperreTurniere));
+        Turnier t;
+        t.id = 77;
+        t.titel = "Zusatzturnier";
+        a1.v.turniere.push_back(t);
+        a1.b->kopfBearbeitet(kSperreTurniere);
+        a1.b->standJetztSenden();
+        QTRY_VERIFY_WITH_TIMEOUT(hr.turnier(77) && hr.v.zahlungen.size() == 1 && a1.b->nichtUebertragen() == 0, 5000);
+        a1.b->bereichFreigeben(kSperreTurniere);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->bereichBei(kSperreTurniere).isEmpty(), 5000);
+        std::erase_if(hr.v.turniere, [](const Turnier &x) { return x.id == 77; });
+        hr.b->standGeaendert();
+        QSignalSpy geld(a1.b, &Netzbetrieb::zahlungenFehlen), angelegt(a1.b, &Netzbetrieb::angelegteTurniereFehlen);
+        const quint64 vorher = a1.b->knoten()->verbindung()->amtszeitHauptrechner();
+        hr.b->standErsetzt();
+        QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen() && a1.b->knoten()->verbindung()->amtszeitHauptrechner() > vorher; }, 15000));
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.turnier(77), 5000);
+        QTest::qWait(1000);
+        QCOMPARE(geld.size() + angelegt.size(), 0);
+    }
+
     // Kein Fehlalarm: Derselbe Stand nach einem Neustart, auch wenn der Hauptrechner Check-ins inzwischen geändert hat.
     void bestaetigteCheckinsOhneVerlust()
     {
@@ -1547,6 +1655,18 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(alt->rolle(), netz::Rolle::Konflikt, 5000);
         QCOMPARE(ersatz->rolle(), netz::Rolle::Hauptrechner);
         QVERIFY(alt->konfliktText().contains(QStringLiteral("Hier die Bereitstellung beenden")));
+        // Prüfrunde 2026-12-31, NP-1: Der neue Hauptrechner blieb grün und sagte nichts, auch wenn er nur eine alte Kopie hatte.
+        QTRY_COMPARE_WITH_TIMEOUT(ersatz->abgeloesteHauptrechner().size(), 1, 5000);
+        QVERIFY(ersatz->ampel() != netz::Ampelfarbe::Gruen);
+        QVERIFY2(ersatz->statusText().contains(QStringLiteral("Alt")), qPrintable(ersatz->statusText()));
+        QVERIFY(ersatz->konfliktText().contains(QStringLiteral("Alt")) && !ersatz->abgeloest());
+        // Am abgelösten ist die Bearbeitung zu, auch das Kassieren.
+        QVERIFY(alt->abgeloest() && !alt->kannBuchen() && alt->abgeloesteHauptrechner().isEmpty());
+        // Dort beendet: wieder alles wie sonst.
+        alt->beenden();
+        QVERIFY(!alt->abgeloest() && alt->kannBuchen());
+        QTRY_COMPARE_WITH_TIMEOUT(ersatz->ampel(), netz::Ampelfarbe::Gruen, 10000);
+        QVERIFY(ersatz->konfliktText().isEmpty() && ersatz->abloesungText().isEmpty());
     }
 
     // Der abgelöste Hauptrechner hört den Ersatz eine Weile nicht (Funkloch, Switch aus): Er bleibt abgelöst.

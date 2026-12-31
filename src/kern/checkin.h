@@ -85,11 +85,12 @@ struct Checkinzeile {
     Meldestatus status = Meldestatus::Regulaer;
     bool rundenAngelegt = false; // erste Runde steht schon: Änderung wirkt erst nach Rückfrage im Ablauf
     std::string eingechecktUm;   // ISO 8601, leer = unbekannt/nie
+    bool abgeschlossen = false;  // Turnier abgeschlossen (aenderungGesperrt): nur noch anzeigen
 };
 std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Checkinbereich &b, int starterId);
 
-// Setzt die Anwesenheit; Fehlertext, wenn nicht erlaubt (Einchecken eines als
-// entschuldigt vermerkten Paars ohne die Einstellung), sonst leer.
+// Setzt die Anwesenheit; Fehlertext, wenn nicht erlaubt (Turnier abgeschlossen, Einchecken eines
+// als entschuldigt vermerkten Paars ohne die Einstellung), sonst leer.
 // Beim Wechsel auf anwesend wird `jetzt` als Zeitpunkt des Eincheckens vermerkt
 // (war das Paar schon anwesend, bleibt der alte Zeitpunkt); jeder andere
 // Zustand löscht ihn.

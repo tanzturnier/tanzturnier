@@ -315,7 +315,7 @@ std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Chec
         if (!m || m->status == Meldestatus::Abgemeldet)
             continue;
         r.push_back({i, m->startnummer, m->anwesenheit, m->status, !t.runden.empty(),
-                     m->anwesenheit == Anwesenheit::Anwesend ? m->eingechecktUm : std::string()});
+                     m->anwesenheit == Anwesenheit::Anwesend ? m->eingechecktUm : std::string(), !aenderungGesperrt(v, t).empty()});
     }
     return r;
 }
@@ -327,6 +327,9 @@ std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit 
     Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(turnier)], starterId);
     if (!m || m->status == Meldestatus::Abgemeldet)
         return satz("Das Paar ist zu diesem Turnier nicht gemeldet.");
+    if (a != m->anwesenheit) // sonst gälte ein Teilnehmer in Bericht und ESV-Meldung nachträglich als nicht angetreten
+        if (const std::string grund = aenderungGesperrt(v, v.turniere[static_cast<std::size_t>(turnier)]); !grund.empty())
+            return grund;
     if (a == Anwesenheit::Anwesend && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !v.checkin.entschuldigteEinchecken)
         return satz("Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.");
     if (a != Anwesenheit::Anwesend)

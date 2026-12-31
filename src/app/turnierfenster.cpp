@@ -240,6 +240,12 @@ void TurnierFenster::verbindeNetz()
         if (m_anfrageOffen)
             return;
         const auto modus = m_netzbetrieb->modus();
+        if (m_netzbetrieb->abgeloest()) { // nach „Bereitstellung beenden“ meldet sich das Fenster unten wieder an
+            if (m_bearbeiten)
+                fordereAn(); // nur Ansicht, mit Grund
+            m_hatte = false;
+            return;
+        }
         if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
             // War nur frei, weil das Netz kurz aus war: ohne Sperre wird am Hauptrechner nichts geändert.
             const QString inhaber = m_netzbetrieb->sperreBei(m_id);
@@ -290,6 +296,11 @@ void TurnierFenster::fordereAn()
     if (amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz) {
         m_wartetAufNetz = true;
         zeigeNurAnsicht(tr("Nur Ansicht: Dieser Rechner ist nicht mit dem Hauptrechner verbunden."));
+        return;
+    }
+    if (m_netzbetrieb->abgeloest()) {
+        setzeBearbeiten(false);
+        zeigeNurAnsicht(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."));
         return;
     }
     m_anfrageOffen = true; // die Antwort kann sofort kommen

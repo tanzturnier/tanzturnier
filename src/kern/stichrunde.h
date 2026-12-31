@@ -68,6 +68,10 @@ bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a);
 // Paare mit gleich vielen Kreuzen? Sie werden platziert, getanzt oder auf dem Papier; die Reihenfolge entscheidet, wer
 // weiterkommt, und die Plätze der anderen (reihungNachRedance). Kann, muss nicht.
 Stichrundenanlass redanceAmSchnitt(const Turnier &t, int ri, int grenze, const Regelwerk &regeln);
+// Battle: Vor der K.-o.-Runde aus der Setzliste entscheidet bei Gleichstand ein Redance (TAF E.1.6 Nr. 3), denn der Setzplatz
+// bestimmt den Gegner. Leer = nichts offen bis Platz `grenze`, sonst der Grund: noch nicht angesetzt oder nicht ausgewertet.
+// Verzichtet die Turnierleitung, braucht es Runde::schnittBegruendung (legeFolgerundeNachAjsAn, additiv 2026-12-31).
+std::string redanceOffen(const Turnier &t, int ri, int grenze, const Regelwerk &regeln);
 // Der Redance am Schnitt nach Runde `ri` in Turnier::stichrunden, -1 = keiner.
 int redanceIndex(const Turnier &t, int ri);
 // Rang je Startnummer aus den gewerteten Redances am Schnitt der Runde (`r` aus `t.runden`); leer = keine.

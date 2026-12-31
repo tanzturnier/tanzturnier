@@ -187,7 +187,13 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             for (std::size_t i : gueltig)
                 werte.push_back(r.endplaetze[i]);
             // Ohne disqualifizierte Paare neu durchzählen (C 19.1, Annahme: aufrücken).
-            const auto bereiche = plaetzeAusEndrunde(werte, naechsterPlatz);
+            auto bereiche = plaetzeAusEndrunde(werte, naechsterPlatz);
+            // Bleibt der Platz eines Disqualifizierten frei, ist es unter Gleichstehenden der letzte ihrer Plätze,
+            // wie in den Kreuzrunden: Die übrigen teilen nur noch die Plätze davor.
+            for (std::size_t k = 0; k < gueltig.size(); ++k)
+                bereiche[k].bis -= static_cast<int>(std::count_if(gueltig.begin(), gueltig.end(), [&](std::size_t i) {
+                    return r.endplaetze[i] == werte[k] && dq.count(r.startnummern[i]) > 0;
+                }));
             std::vector<std::size_t> reihenfolge(gueltig.size());
             for (std::size_t k = 0; k < gueltig.size(); ++k)
                 reihenfolge[k] = k;

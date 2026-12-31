@@ -127,6 +127,8 @@ std::string tanze(Turnier &t, unsigned saat)
             return rundenName(t, i) + ": Auswahlrunde neben anderen Runden";
         const auto lege = istAjsRunde(t.runden[ri]) ? [](Turnier &x, int r, int k, std::string *g) { return legeFolgerundeNachAjsAn(x, r, k, zielFuerSchnitt(x, r, k, taf()), taf(), g); }
                                                     : [](Turnier &x, int r, int k, std::string *g) { return legeNaechsteRundeAn(x, r, k, zielFuerSchnitt(x, r, k, taf()), taf(), g); };
+        if (!redanceOffen(t, i, anzahl + 2, taf()).empty()) // Gleichstand in der Setzliste: begründet ohne Redance
+            t.runden[ri].schnittBegruendung = "Test";
         if (!lege(t, i, anzahl, &f))
             return rundenName(t, i) + ", " + std::to_string(anzahl) + " weiter: " + f;
     }
@@ -474,6 +476,41 @@ private slots:
             tanz = {{2, 2, 2}, {1, 1, 1}};
         QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 2, zielFuerSchnitt(t, 0, 2, taf()), taf(), &f), f.c_str());
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{3, 5}));
+    }
+
+    // Prüfrunde 2026-12-31, TAF-3: Gleichstand auf Setzplatz 1 und 2 wurde still ausgelost. Der Setzplatz bestimmt den Gegner
+    // (TAF E.1.6 Nr. 3): Das Halbfinale gibt es erst nach dem Redance oder mit begründetem Verzicht.
+    void gleicheSetzplaetzeBrauchenRedance()
+    {
+        Turnier t = turnier("Breaking Solo Girl", 8, 3);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, taf(), &f), f.c_str());
+        for (int nr = 1; nr <= 8; ++nr)
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(t.runden[0].ajs, 0, nr, id, {nr <= 2 ? 1000 : 1000 - 100 * nr, nr <= 2 ? 400 : nr == 3 ? 300 : nr == 4 ? 200 : 50});
+        QCOMPARE(redanceAmSchnitt(t, 0, 4, taf()).startnummern, (std::vector<int>{1, 2}));
+        const auto lege = [&f](Turnier &x) { return legeFolgerundeNachAjsAn(x, 0, 4, zielFuerSchnitt(x, 0, 4, taf()), taf(), &f); };
+        QVERIFY(!lege(t));
+        QVERIFY2(f.find("Redance") != std::string::npos && f.find("1, 2") != std::string::npos, f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(1));
+        Turnier verzicht = t;
+        verzicht.runden[0].schnittBegruendung = "Zeitplan";
+        QVERIFY2(lege(verzicht), f.c_str());
+        QCOMPARE(verzicht.runden[0].schnittBegruendung, std::string("Zeitplan")); // für den Turnierbericht
+        // Angesetzt, aber noch nicht getanzt: weiter gesperrt.
+        QVERIFY2(legeStichrundeAn(t, redanceAmSchnitt(t, 0, 4, taf()), kJetzt, "Supervisor", taf(), &f), f.c_str());
+        QVERIFY(!lege(t));
+        for (auto &tanz : t.stichrunden.back().wertungen)
+            tanz = {{2, 2, 2}, {1, 1, 1}};
+        QVERIFY2(lege(t), f.c_str());
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{1, 2, 3, 4}));
+        // Setzplatz 1 (Nr. 2) trifft auf den Vierten, gleich mit welchem Los.
+        for (std::uint64_t los = 1; los <= 20; ++los) {
+            setzeBegegnungen(t, 1, los, kJetzt);
+            for (const std::vector<int> &p : t.runden[1].auslosung.gruppen.front())
+                if (std::count(p.begin(), p.end(), 2))
+                    QVERIFY(std::count(p.begin(), p.end(), 4));
+        }
     }
 
     // TAF-A38, TAF-A49: In einem Battle rückt niemand nach, auch nicht der Verlierer der vorigen Runde.

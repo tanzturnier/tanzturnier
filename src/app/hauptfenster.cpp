@@ -4403,6 +4403,11 @@ bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
     }
     if (m_stapel && m_stapel->currentWidget() == m_uebersicht)
         return false; // nur Anzeige und Wege zu anderen Seiten
+    if (nb && nb->abgeloest()) { // Ein anderer Rechner ist jetzt Hauptrechner: zwei Fassungen liefen auseinander
+        if (anfordern)
+            statusBar()->showMessage(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."), 8000);
+        return true;
+    }
     if (b.isEmpty())
         return m_nurAnsicht;
     if (m_nurAnsicht && !apBearbeitbar(b))
@@ -4459,7 +4464,10 @@ void Hauptfenster::aktualisiereSeitenHinweis()
     const QString b = nb ? seitenBereich() : QString();
     QString text;
     bool fremd = false;
-    if (!b.isEmpty()) {
+    if (nb && nb->abgeloest()) {
+        text = tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner dieser Veranstaltung. Hier die Bereitstellung beenden (Menü Netzwerk).");
+        fremd = true;
+    } else if (!b.isEmpty()) {
         if (const QString bei = nb->bereichBei(b); !bei.isEmpty()) {
             text = tr("Wird gerade an Rechner „%1“ bearbeitet – nur Ansicht").arg(bei);
             fremd = true;
@@ -4476,6 +4484,12 @@ void Hauptfenster::aktualisiereSeitenHinweis()
     m_seitenHinweis->setText(text);
     setzeBandrolle(m_seitenHinweis, fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, fremd, 20);
     m_seitenHinweis->setVisible(!text.isEmpty());
+}
+
+void Hauptfenster::abloesungGeaendert()
+{
+    nurAnsichtAktionen();
+    aktualisiereSeitenHinweis();
 }
 
 bool Hauptfenster::uebernehmeKopfteil(const QString &bereich, const QJsonObject &teil, const QString &von,
@@ -4788,9 +4802,11 @@ QString Hauptfenster::nurAnsichtText() const
 void Hauptfenster::nurAnsichtAktionen()
 {
     // Am Arbeitsplatz bleiben nur Drucken und der Webseiten-Export (lesen).
+    const Netzbetrieb *nb = aktiverNetzbetrieb();
+    const bool nurLesen = m_nurAnsicht || (nb && nb->abgeloest());
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(!zeigtAuswahl()
-                      && (!m_nurAnsicht || a->text() == tr("&Drucken")
+                      && (!nurLesen || a->text() == tr("&Drucken")
                           || a->text() == tr("Ergebnisse als &Webseiten exportieren …")));
     if (m_videoAktion)
         m_videoAktion->setEnabled(!zeigtAuswahl()); // rein lesend, auch „nur Ansicht“

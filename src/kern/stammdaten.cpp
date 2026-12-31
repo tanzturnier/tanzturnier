@@ -169,12 +169,15 @@ bool startet(const Meldung &m)
            && m.anwesenheit != Anwesenheit::FehltUnentschuldigt;
 }
 
-void entferneStarter(Veranstaltung &v, int id)
+bool entferneStarter(Veranstaltung &v, int id)
 {
+    if (std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, id) && !aenderungGesperrt(v, t).empty(); }))
+        return false;
     for (Turnier &t : v.turniere)
         entferneMeldung(t, id);
     v.starter.erase(std::remove_if(v.starter.begin(), v.starter.end(), [id](const Starter &s) { return s.id == id; }),
                     v.starter.end());
+    return true;
 }
 
 void entferneFunktionaer(Veranstaltung &v, int id)
@@ -667,13 +670,61 @@ void uebernimmVerband(Veranstaltung &v, Turnier &neu)
         wechsleVerband(v, neu, true);
 }
 
-void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
+std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t)
 {
+    const Turnier *f = fuehrendesTurnier(v, t); // kombiniert: dort wird getanzt, gewertet und abgeschlossen
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || (f && f->ablauf.zustand == Ablaufzustand::Abgeschlossen))
+        return satz("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+    return {};
+}
+
+bool turnierGewertet(const Turnier &t)
+{
+    return std::any_of(t.runden.begin(), t.runden.end(), rundeGewertet)
+        || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), stichrundeGewertet);
+}
+
+std::string taenzeGesperrt(const Turnier &t, const std::vector<std::string> &neu)
+{
+    if (neu == t.taenze)
+        return {};
+    const auto bleibt = [&](const std::string &tanz) { return std::find(neu.begin(), neu.end(), tanz) != neu.end(); };
+    const std::string grund = satz("Für dieses Turnier sind schon Wertungen erfasst. Die Tänze lassen sich nicht mehr so ändern, sonst gingen Wertungen verloren.");
+    // Absolute Wertung und Abzüge stehen unter der Nummer des Tanzes: Dort darf nur hinten etwas dazukommen.
+    const bool nurAngehaengt = neu.size() >= t.taenze.size() && std::equal(t.taenze.begin(), t.taenze.end(), neu.begin());
+    for (const Runde &r : t.runden) {
+        if (!r.taenze.empty() || !rundeGewertet(r))
+            continue; // eigene Tänze der Runde bleiben, wie sie sind
+        if (!r.beendet.empty() || !r.erfassteZettel.empty() || (!nurAngehaengt && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())))
+            return grund;
+        for (std::size_t d = 0; d < t.taenze.size(); ++d) {
+            if (bleibt(t.taenze[d]))
+                continue;
+            const bool gewertet = d < r.wertungen.size()
+                && std::any_of(r.wertungen[d].begin(), r.wertungen[d].end(), [](const auto &zeile) {
+                       return std::any_of(zeile.begin(), zeile.end(), [](int w) { return w != 0; });
+                   });
+            if (gewertet || std::any_of(r.lifts.begin(), r.lifts.end(), [&](const Liftwertung &l) { return l.tanz == t.taenze[d]; })
+                || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int k) { return k > 0; }) || !r.erfassteTanzzettel.empty())
+                return grund;
+        }
+    }
+    for (const Stichrunde &s : t.stichrunden)
+        if (s.taenze.empty() && stichrundeGewertet(s))
+            return grund;
+    return {};
+}
+
+bool setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
+{
+    if (!taenzeGesperrt(t, neu).empty())
+        return false;
     for (Runde &r : t.runden)
         if (r.taenze.empty())
             r.wertungen = umordnen(r.wertungen, t.taenze, neu);
     t.taenze = neu;
     normalisiere(t);
+    return true;
 }
 
 void belegeTaenzeVor(Turnier &t, const Wettbewerbsart &w)

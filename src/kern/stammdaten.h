@@ -49,7 +49,8 @@ std::string anzeigename(const Starter &s);
 bool startet(const Meldung &m);
 
 // --- Löschen aus den zentralen Listen (mit allen Verweisen) -----------------
-void entferneStarter(Veranstaltung &v, int id);
+// false und unverändert, wenn er zu einem abgeschlossenen Turnier gemeldet ist (aenderungGesperrt).
+bool entferneStarter(Veranstaltung &v, int id);
 void entferneFunktionaer(Veranstaltung &v, int id);
 void entferneFlaeche(Veranstaltung &v, int id);
 // Anzahl der Turniere, die auf der Fläche stattfinden.
@@ -176,9 +177,17 @@ std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t);
 bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf);
 // Ein neu eingefügtes Turnier gehört zum TAF, wenn alle anderen dazugehören.
 void uebernimmVerband(Veranstaltung &v, Turnier &neu);
+// Sperre abgeschlossener Turniere für alle Wege außerhalb des Turnierfensters (Turnierseite, Startliste,
+// Starterseite, Check-in): Leer = änderbar, sonst der Grund. Kombiniert gilt auch der Abschluss des führenden
+// Turniers. Korrigiert wird nur nach „Korrektur: Turnier wieder öffnen …“ mit Begründung (additiv 2026-12-31).
+std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t);
+// Ist in einer Runde oder Stichrunde schon etwas gewertet? Dann steht die Turnierart fest.
+bool turnierGewertet(const Turnier &t);
+// Leer = die Tänze lassen sich so ändern, ohne Wertungen zu löschen oder zu entwerten. Sonst der Grund.
+std::string taenzeGesperrt(const Turnier &t, const std::vector<std::string> &neu);
 // Setzt die Tänze des Turniers; vorhandene Wertungen der Runden, die die
-// Turnierliste erben, wandern mit ihrem Tanz mit.
-void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
+// Turnierliste erben, wandern mit ihrem Tanz mit. false und unverändert bei taenzeGesperrt.
+bool setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
 // Tänze nach Wahl der Turnierart vorbelegen. Tanzt die Klasse nur eine Auswahl
 // (E: ein Tanz), bleibt eine passende Wahl stehen, ebenso alles, sobald Runden
 // angelegt sind; sonst ist die Vorbelegung leer und der Tanz zu wählen.

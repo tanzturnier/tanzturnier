@@ -47,6 +47,8 @@ struct Annahmen {
     // keine Neuauswertung; deckt sich mit C 19.1 „Platz bleibt unbesetzt“).
     // Seit 2026-12-30 ebenso in Vor- und Zwischenrunden: Der Platz, den das
     // Paar nach Kreuzen hätte, bleibt frei.
+    // Seit 2026-12-31: Stand es in der Endrunde mit anderen gleich, bleibt der
+    // letzte der geteilten Plätze frei, die übrigen teilen die besseren.
     // Gilt seit dem TSO-2027-Abgleich NUR für Disqualifikation: ein Paar, das
     // in der Endrunde ausfällt und schon gestartet war (sonst: nieGestartet
     // in kern/rundenablauf.h, ohne Platz), ohne disqualifiziert zu

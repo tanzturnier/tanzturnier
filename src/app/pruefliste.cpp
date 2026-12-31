@@ -2,6 +2,7 @@
 
 #include "daten/speicher.h"
 #include "kern/startbuchpunkte.h"
+#include "kern/startgeld.h"
 #include "kern/stammdaten.h"
 #include "netz/knoten.h"
 #include "netzbetrieb.h"
@@ -417,7 +418,7 @@ GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
     if (e.bereich.isEmpty())
         e.fehler = tr("Bereich fehlt in der Datei.");
     else if (e.bereich != kSperreVeranstaltung && e.bereich != kSperreFlaechen && e.bereich != kSperreTurniere
-             && e.bereich != kPruefCheckin && !netz::turnierAusBereich(e.bereich))
+             && e.bereich != kPruefCheckin && e.bereich != kPruefStartgeld && !netz::turnierAusBereich(e.bereich))
         e.fehler = tr("Unbekannter Bereich „%1“.").arg(e.bereich);
     else if (e.stand.isEmpty())
         e.fehler = tr("Die Datei enthält keinen gesicherten Stand.");
@@ -466,6 +467,42 @@ Checkinnachtrag offeneCheckins(const Veranstaltung &v, const GesicherteEingabe &
     return e.lesbar() && e.bereich == kPruefCheckin ? gleicheCheckinsAb(v, e).nachtrag : Checkinnachtrag();
 }
 
+Zahlungsnachtrag offeneZahlungen(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    Zahlungsnachtrag n;
+    if (!e.lesbar() || e.bereich != kPruefStartgeld)
+        return n;
+    const QList<Starter> gesichert = starterAus(e.starter);
+    Veranstaltung probe = v; // eine Rücknahme braucht ihre Zahlung, die vielleicht auch erst nachgetragen wird
+    for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray()) {
+        Zahlung z;
+        if (!zahlungAusJson(w.toObject(), z)) {
+            n.hindernisse << tr("%1: %2").arg(tr("Startgeld"), tr("nicht lesbar"));
+            continue;
+        }
+        const Starter *s = findeStarter(v, z.starterId);
+        const auto g = std::find_if(gesichert.begin(), gesichert.end(), [&](const Starter &x) { return x.id == z.starterId; });
+        const QString name = g != gesichert.end() ? QString::fromStdString(anzeigename(*g))
+                             : s                  ? QString::fromStdString(anzeigename(*s))
+                                                  : QStringLiteral("#%1").arg(z.starterId);
+        const QString betrag = QString::fromStdString(betragText(z.betrag));
+        bool neu = false;
+        QString grund;
+        if (s && g != gesichert.end() && andererStarter(*s, *g))
+            grund = tr("dieser Eintrag ist hier „%1“").arg(QString::fromStdString(anzeigename(*s)));
+        else
+            grund = s ? QString::fromStdString(bucheZahlung(probe, z, &neu)) : tr("gibt es hier nicht");
+        if (!grund.isEmpty()) {
+            n.zeilen.append({tr("%1 · Startgeld").arg(name), {}, betrag, tr("nicht möglich: %1").arg(grund)});
+            n.hindernisse << tr("%1: %2").arg(name, grund);
+        } else if (neu) {
+            n.zeilen.append({tr("%1 · Startgeld").arg(name), {}, betrag, {}});
+            n.zahlungen.append(z);
+        }
+    }
+    return n;
+}
+
 QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const GesicherteEingabe &e)
 {
     QList<Pruefunterschied> aus;
@@ -482,6 +519,8 @@ QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const Gesiche
     }
     if (e.bereich == kPruefCheckin)
         return gleicheCheckinsAb(v, e).zeilen;
+    if (e.bereich == kPruefStartgeld)
+        return offeneZahlungen(v, e).zeilen;
     const QJsonObject jetzt = kopfteil(v, e.bereich);
     if (e.bereich == kSperreTurniere) {
         // Reihenfolge als Namen; neue Turniere der Sicherung einzeln.
@@ -548,6 +587,8 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
     }
     if (e.bereich == kPruefCheckin) // einzeln buchen, siehe offeneCheckins
         return fehlschlag(tr("Check-ins werden einzeln gebucht."));
+    if (e.bereich == kPruefStartgeld) // ebenso, siehe offeneZahlungen
+        return fehlschlag(tr("Zahlungen werden einzeln gebucht."));
     QJsonObject teil = e.stand;
     if (e.bereich == kSperreTurniere) {
         // Keine Löschungen aus einer Sicherung: „bekannt“ ist genau die

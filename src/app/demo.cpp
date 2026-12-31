@@ -963,6 +963,45 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
         ok = ok && waehle("D") && t.taenze == std::vector<std::string>{"Samba", "Cha-Cha-Cha", "Rumba", "Jive"};
         ok = ok && waehle("C") && t.taenze.size() == 5 && waehle("D") && t.taenze.size() == 4;
         pruefe(ok, QStringLiteral("Klasse E: kein Tanz vorbelegt, einer gewählt und behalten, zurück in Klasse D mit deren Tänzen, Wechsel zwischen D und C zieht mit"));
+
+        // Prüfrunde 2026-12-31, BC-01 und BC-02: Tänze eines gewerteten und Angaben eines abgeschlossenen Turniers sind fest.
+        Turnier &g = ve.turniere[0];
+        for (int nr = 1; nr <= 2; ++nr) {
+            Meldung m;
+            m.starterId = m.startnummer = nr;
+            g.meldungen.push_back(m);
+        }
+        g.wertungsrichterIds = {1, 2, 3};
+        Runde r1;
+        r1.startnummern = {1, 2};
+        g.runden = {r1};
+        normalisiere(g);
+        for (auto &tanz : g.runden[0].wertungen)
+            for (auto &z : tanz)
+                std::fill(z.begin(), z.end(), 1);
+        const auto wertungen = g.runden[0].wertungen;
+        const auto taenze = g.taenze;
+        seite.zeige(0);
+        const auto sperre = [&seite] { // sichtbarer Grund auf der Seite
+            for (const QLabel *l : seite.findChildren<QLabel *>(QStringLiteral("warnung")))
+                if (!l->isHidden() && (l->text().contains(QStringLiteral("Wertungen erfasst")) || l->text().contains(QStringLiteral("abgeschlossen"))))
+                    return l->text();
+            return QString();
+        };
+        bool fest = taenze.size() == 4 && sperre().isEmpty() && tanzliste();
+        if (fest)
+            tanzliste()->item(0)->setCheckState(Qt::Unchecked);
+        fest = fest && g.taenze == taenze && g.runden[0].wertungen == wertungen && tanzliste()->item(0)->checkState() == Qt::Checked
+               && sperre().contains(QStringLiteral("Wertungen erfasst"));
+        fest = fest && waehle("C") && g.taenze == taenze && g.runden[0].wertungen == wertungen; // die Klasse zieht keine Tänze mit
+        pruefe(fest, QStringLiteral("Turnierseite: Tänze eines gewerteten Turniers bleiben stehen, mit Grund (%1)").arg(sperre()));
+        const std::string klasse = g.startklasse;
+        g.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        seite.zeige(0);
+        bool zu = !tanzliste()->isEnabled() && sperre().contains(QStringLiteral("abgeschlossen"));
+        waehle("D");
+        zu = zu && g.startklasse == klasse && g.taenze == taenze;
+        pruefe(zu, QStringLiteral("Turnierseite: abgeschlossenes Turnier lässt sich dort nicht ändern (%1)").arg(sperre()));
     }
 
     // Speichern/Laden im Format 2 mit allen Listen.

@@ -838,6 +838,48 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                 liste->close();
         }
     }
+    // Ebenso eine bestätigte Zahlung, die am Hauptrechner fehlt (Prüfrunde 2026-12-31, NP-2).
+    {
+        Zahlung z;
+        z.kennung = "selbsttest-nachtrag";
+        z.starterId = f.veranstaltung().starter.empty() ? 0 : f.veranstaltung().starter.front().id;
+        z.betrag = 700;
+        z.zeitpunkt = "2026-12-31T12:00:00";
+        z.rechner = "Arbeitsplatz-Test";
+        z.benutzer = "kasse";
+        const QString ordner = apb->nichtUebertragenOrdner();
+        QDir().mkpath(ordner);
+        const QString pfad = QDir(ordner).filePath(QStringLiteral("20261231-120000-000-startgeld.json"));
+        QFile d(pfad);
+        const bool geschrieben = d.open(QIODevice::WriteOnly)
+                                 && d.write(QJsonDocument(QJsonObject{
+                                                {QStringLiteral("veranstaltung"), kennung},
+                                                {QStringLiteral("bereich"), kPruefStartgeld},
+                                                {QStringLiteral("grund"), QStringLiteral("Selbsttest")},
+                                                {QStringLiteral("rechner"), QStringLiteral("Arbeitsplatz-Test")},
+                                                {QStringLiteral("zeit"), QStringLiteral("2026-12-31T12:00:00")},
+                                                {QStringLiteral("stand"), QJsonObject{{QStringLiteral("zahlungen"), QJsonArray{zahlungNachJson(z)}}}}})
+                                                .toJson())
+                                        > 0;
+        d.close();
+        const auto da = [&z](Hauptfenster &x) {
+            const auto &l = x.veranstaltung().zahlungen;
+            return std::count_if(l.begin(), l.end(), [&z](const Zahlung &y) { return y.kennung == z.kennung; });
+        };
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        apNetz->prueflisteDialog();
+        QDialog *liste = apNetz->offenePruefliste();
+        auto *tab = liste ? liste->findChild<QTableWidget *>(QStringLiteral("prueflisteTabelle")) : nullptr;
+        auto *uebernehmen = liste ? liste->findChild<QPushButton *>(QStringLiteral("prueflisteUebernehmen")) : nullptr;
+        pruefe(geschrieben && z.starterId > 0 && tab && tab->rowCount() == 1 && uebernehmen && uebernehmen->isEnabled() && da(f) == 0,
+               QStringLiteral("Prüfliste Startgeld: steht zur Übernahme bereit, nichts bucht sich von selbst"));
+        if (uebernehmen && uebernehmen->isEnabled())
+            uebernehmen->click(); // Rückfrage (Selbsttest: ja)
+        pruefe(warteBis([&] { return da(f) == 1 && da(ap) == 1; }, 8000), QStringLiteral("Prüfliste Startgeld: einmal nachgetragen, an Hauptrechner und Arbeitsplatz"));
+        pruefe(warteBis([&] { return !QFile::exists(pfad) && tab && tab->rowCount() == 0; }, 8000), QStringLiteral("Prüfliste Startgeld: Eintrag danach abgelegt"));
+        if (liste)
+            liste->close();
+    }
     QTemporaryDir pdfDir;
     QString pdfFehler;
     pruefe(ap.schreibePdf(Liste::Startliste, 0, pdfDir.filePath(QStringLiteral("ap.pdf")), &pdfFehler) > 0,
@@ -914,6 +956,37 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000)
                    && !f.veranstaltung().kennung.empty(),
                QStringLiteral("Alte Datei ohne Kennung wird von selbst bereitgestellt"));
+    }
+
+    // Ein anderer Rechner stellt dieselbe Veranstaltung später bereit (Prüfrunde 2026-12-31, NP-1): Hier ist dann nur noch
+    // Ansicht, sonst liefen zwei Fassungen auseinander. Nach „Bereitstellung beenden“ geht es wie gewohnt weiter.
+    {
+        Veranstaltung kopie = f.veranstaltung();
+        Netzbetrieb *ersatz = testbetrieb(dir.filePath(QStringLiteral("ersatz")), QStringLiteral("Ersatz-Test"), netz, hrNetz);
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        QLineEdit *feld = nullptr;
+        for (QLineEdit *e : f.veranstaltungSeite()->findChildren<QLineEdit *>())
+            if (!feld && e->isVisibleTo(&f) && e->isEnabled() && !e->isReadOnly())
+                feld = e;
+        const auto tippe = [&feld] { // true = angekommen
+            const QString vorher = feld ? feld->text() : QString();
+            QKeyEvent k(QEvent::KeyPress, Qt::Key_X, Qt::NoModifier, QStringLiteral("x"));
+            if (feld)
+                QCoreApplication::sendEvent(feld, &k);
+            QApplication::processEvents();
+            return feld && feld->text() != vorher;
+        };
+        const bool vorherFrei = tippe();
+        warteBis([] { return false; }, 2200); // die Amtszeit zählt Sekunden
+        const bool bereit = ersatz->bereitstellen([&kopie] { return &kopie; }, true) == Netzbetrieb::Bereitstellung::Ok;
+        const bool abgeloest = warteBis([&] { return hr->abgeloest(); }, 8000);
+        const QString hinweis = f.seitenHinweis() ? f.seitenHinweis()->text() : QString();
+        pruefe(vorherFrei && bereit && abgeloest && !tippe() && hinweis.contains(QStringLiteral("Ein anderer Rechner ist jetzt Hauptrechner")),
+               QStringLiteral("Abgelöster Hauptrechner: nur Ansicht, mit Hinweis (%1/%2/%3, %4)").arg(vorherFrei).arg(bereit).arg(abgeloest).arg(hinweis));
+        hrNetz->beenden(false);
+        pruefe(warteBis([&] { return !hr->abgeloest() && tippe(); }, 5000), QStringLiteral("Bereitstellung dort beendet: wieder bearbeitbar"));
+        ersatz->beenden();
+        ersatz->deleteLater();
     }
 }
 

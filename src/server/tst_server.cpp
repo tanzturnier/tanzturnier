@@ -294,6 +294,45 @@ private slots:
         QVERIFY(!QJsonDocument(dq).toJson().contains("erfunden")); // Begründung bleibt intern
     }
 
+    // Prüfrunde 2026-12-31, MP-1: Im Finale nach AJS 24 zählen Plätze (Skating). Saalmonitor und Webseite zeigten überall
+    // „0“ Punkte.
+    void ergebnisAjs24ImFinale()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF Open";
+        t.wertungsrichterIds = {1, 2, 3};
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.startnummern = {11, 12, 13};
+        r.ajs.regeln = findeRegelwerk(Verband::WDSF, "2027")->regeln.ajs;
+        r.ajs.kriterien = 1;
+        r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+        r.ajs.gruppen = {t.wertungsrichterIds};
+        for (int id : t.wertungsrichterIds)
+            for (int tanz = 0; tanz < 2; ++tanz)
+                for (int nr : r.startnummern)
+                    setzeAjsWerte(r.ajs, tanz, nr, id, {600 + 50 * (nr - 10)});
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const QJsonObject o = oeffentlichesErgebnis(v, t);
+        QVERIFY(o["vollstaendig"].toBool());
+        QCOMPARE(o["art"].toString(), QString("skating"));
+        QCOMPARE(platztexte(o), (QJsonArray{QJsonArray{13, "1."}, QJsonArray{12, "2."}, QJsonArray{11, "3."}}));
+        const QJsonArray starter = o["starter"].toArray();
+        for (int i = 0; i < 3; ++i) {
+            const QJsonObject z = starter[i].toObject();
+            QVERIFY(!z.contains("punkte") && !z.contains("tanzpunkte"));
+            QCOMPARE(z["tanzplaetze"].toArray(), (QJsonArray{i + 1, i + 1}));
+            QCOMPARE(z["summe"].toDouble(), 2.0 * (i + 1));
+        }
+        // Disqualifiziert: ohne Tanzplätze, sonst sähe man den Tanz.
+        t.runden[0].ausfaelle.push_back({13, 1, Ausfallart::Disqualifikation, false, "erfunden"});
+        const QJsonObject dq = oeffentlichesErgebnis(v, t)["starter"].toArray()[2].toObject();
+        QVERIFY(dq["disqualifiziert"].toBool() && !dq.contains("tanzplaetze") && !dq.contains("summe"));
+    }
+
     // DTV: ohne Platz ans Ende, die Plätze der übrigen bleiben (C 19.1).
     void ergebnisMitDisqualifikation()
     {

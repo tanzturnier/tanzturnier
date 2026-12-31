@@ -1825,3 +1825,8 @@ QT_TRANSLATE_NOOP("Kern", "Mindestens die Hälfte (%1) und höchstens %2 in der 
 QT_TRANSLATE_NOOP("Kern", "Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS."),
 QT_TRANSLATE_NOOP("Kern", "Diese Liste nennt gesperrte Starter (Nr. %1). Nicht aushängen oder verteilen; ohne sie zeigt der Webseiten-Export die Listen."),
 QT_TRANSLATE_NOOP("Kern", "%1: Digi-Zettel von %2 zur Korrektur geöffnet (%3). Begründung: %4"),
+QT_TRANSLATE_NOOP("Kern", "Für dieses Turnier sind schon Wertungen erfasst. Die Tänze lassen sich nicht mehr so ändern, sonst gingen Wertungen verloren."),
+QT_TRANSLATE_NOOP("Kern", "Für dieses Turnier sind schon Wertungen erfasst. Die Turnierart lässt sich nicht mehr ändern."),
+QT_TRANSLATE_NOOP("Kern", "Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“."),
+QT_TRANSLATE_NOOP("Kern", "Nr. %1 stehen in der Setzliste gleich. Der Setzplatz bestimmt den Gegner: Erst den Redance tanzen und eintragen oder den Verzicht begründen."),
+QT_TRANSLATE_NOOP("Kern", "Ohne Redance weiter, gleiche Setzplätze werden gelost: %1"),

@@ -913,6 +913,67 @@ private slots:
 
     // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Fassung.
     // Stichrunde um Platz 1 (Anhang 2 Regel 11, F7a) und zur Meisterschaft (F I 6.5.6).
+    // Prüfrunde 2026-12-31, SK-1: Teilt sich ein Disqualifizierter seinen Platz mit anderen, behalten diese den besseren Platz.
+    // Sein Platz am Ende des geteilten Bereichs bleibt frei (TSO C 19.1), wie in den Kreuzrunden.
+    void gleichstandMitDisqualifiziertem()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        plaetze(t, 0);
+        const auto gleich = [&](std::size_t a, std::size_t b) { // Startnummern-Indizes, auch Regel 11 trennt sie nicht
+            Runde &r = t.runden[0];
+            const int p = static_cast<int>(std::min(a, b)) + 1;
+            for (std::size_t d = 0; d < 2; ++d)
+                for (std::size_t j = 0; j < 5; ++j) {
+                    const bool vorn = (d * 5 + j) % 2 == 0;
+                    r.wertungen[d][a][j] = vorn ? p : p + 1;
+                    r.wertungen[d][b][j] = vorn ? p + 1 : p;
+                }
+        };
+        const auto platz = [](const Gesamtergebnis &g, int nr) {
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer == nr)
+                    return z.platz;
+            return Platzbereich{-1, -1};
+        };
+        const auto disqualifiziert = [&](Turnier k, int nr) {
+            k.runden[0].ausfaelle.push_back({nr, 2, Ausfallart::Disqualifikation, {}, "erfunden"}); // nach dem letzten Tanz
+            return k;
+        };
+        // 100 und 101 auf 1.–2.: Wer übrig ist, ist Erster.
+        gleich(0, 1);
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 100), (Platzbereich{1, 2}));
+        Gesamtergebnis g = gesamtergebnisImTurnier(disqualifiziert(t, 100));
+        QVERIFY(platz(g, 100).ohnePlatz());
+        QCOMPARE(platz(g, 101), (Platzbereich{1, 1}));
+        QCOMPARE(platz(g, 102), (Platzbereich{3, 3}));
+
+        // Mit getanzter Stichrunde: 101 gewinnt.
+        std::string f;
+        QVERIFY(legeStichrundeAn(t, stichrundeUmPlatzEins(t, tso("2027")), "2027-03-01T20:00:00", "Veranstalter", tso("2027"), &f));
+        for (auto &tanz : t.stichrunden[0].wertungen) {
+            std::fill(tanz[0].begin(), tanz[0].end(), 2);
+            std::fill(tanz[1].begin(), tanz[1].end(), 1);
+        }
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 101), (Platzbereich{1, 1}));
+        const Turnier verlierer = disqualifiziert(t, 100), sieger = disqualifiziert(t, 101);
+        g = gesamtergebnisImTurnier(verlierer); // danach der Verlierer disqualifiziert: 101 bleibt Erster
+        QCOMPARE(platz(g, 101), (Platzbereich{1, 1}));
+        QVERIFY(!stichrundeUeberholt(verlierer, verlierer.stichrunden[0]));
+        g = gesamtergebnisImTurnier(sieger); // danach die Siegerin: 100 bleibt Zweiter, Platz 1 frei
+        QCOMPARE(platz(g, 100), (Platzbereich{2, 2}));
+
+        // Zwei auf 2.–3., einer disqualifiziert: Der andere ist Zweiter.
+        t.stichrunden.clear();
+        plaetze(t, 0);
+        gleich(1, 2);
+        QCOMPARE(platz(gesamtergebnisImTurnier(t), 102), (Platzbereich{2, 3}));
+        g = gesamtergebnisImTurnier(disqualifiziert(t, 101));
+        QCOMPARE(platz(g, 100), (Platzbereich{1, 1}));
+        QCOMPARE(platz(g, 102), (Platzbereich{2, 2}));
+    }
+
     void stichrundenImTurnier()
     {
         Veranstaltung v = veranstaltung(3);

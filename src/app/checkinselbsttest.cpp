@@ -20,6 +20,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QGroupBox>
@@ -413,6 +414,40 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
                QStringLiteral("Check-in: Anwesenheit im Turnier eines anderen Rechners geht über das Protokoll (%1)").arg(grund));
         c.setzeSperrpruefung({});
         c.setzeEinordnung({});
+    }
+    // Prüfrunde 2026-12-31, CH-1: „Alle anwesend“ und „Speichern“ lassen das abgeschlossene Turnier in Ruhe.
+    {
+        const int id = v.starter[0].id;
+        const auto t = [&v]() -> Turnier & { return v.turniere.front(); }; // Speichern tauscht die Turniere aus
+        const Ablaufzustand zustand = t().ablauf.zustand;
+        t().ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        Meldung *m = meldungVon(t(), id);
+        const Anwesenheit vorher = m ? m->anwesenheit : Anwesenheit::Offen;
+        const Anwesenheit probe = Anwesenheit::FehltUnentschuldigt;
+        if (m)
+            m->anwesenheit = probe;
+        bool gesperrt = false, beschriftet = false;
+        c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+            for (const QTableWidget *l : d.findChildren<QTableWidget *>())
+                for (int z = 0; z < l->rowCount(); ++z)
+                    for (int s = 0; s < l->columnCount(); ++s)
+                        beschriftet = beschriftet || zelle(l, z, s).contains(QStringLiteral("abgeschlossen"));
+            for (const QComboBox *b : d.findChildren<QComboBox *>())
+                gesperrt = gesperrt || (!b->isEnabled() && b->toolTip().contains(QStringLiteral("abgeschlossen")));
+            for (auto *b : d.findChildren<QPushButton *>())
+                if (b->isDefault() || b->text().contains(QStringLiteral("lle anwesend"))) {
+                    b->click();
+                    break;
+                }
+            return d.result() == QDialog::Accepted;
+        });
+        c.oeffnePaar(id);
+        m = meldungVon(t(), id);
+        pruefe(m && m->anwesenheit == probe && gesperrt && beschriftet,
+               QStringLiteral("Check-in: abgeschlossenes Turnier ist gesperrt und bleibt unverändert (%1/%2)").arg(gesperrt).arg(beschriftet));
+        if (m)
+            m->anwesenheit = vorher;
+        t().ablauf.zustand = zustand;
     }
     c.setzeDialogErsatz({});
     vorschauAbfangen() = vorschauVorher;

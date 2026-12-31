@@ -440,7 +440,9 @@ void PaarCheckinDialog::fuelle()
         for (const Meldung &m : t.meldungen)
             if (m.starterId == m_starter)
                 name += sonderstartZusatz(m.sonderstart);
-        if (c.rundenAngelegt)
+        if (c.abgeschlossen)
+            name += tr(" – abgeschlossen");
+        else if (c.rundenAngelegt)
             name += tr(" – Runden schon angelegt");
         if (const Starter *st = findeStarter(m_entwurf, m_starter))
             if (const Doppelstartbefund d = pruefeDoppelstart(m_entwurf, t, *st); d.doppelstart())
@@ -452,6 +454,10 @@ void PaarCheckinDialog::fuelle()
                               Anwesenheit::FehltUnentschuldigt})
             box->addItem(a == Anwesenheit::FehltEntschuldigt ? tr("fehlt entschuldigt (abgemeldet)") : zustandText(a), static_cast<int>(a));
         box->setCurrentIndex(box->findData(static_cast<int>(c.anwesenheit)));
+        if (c.abgeschlossen) {
+            box->setEnabled(false);
+            box->setToolTip(kernText(aenderungGesperrt(m_entwurf, t)));
+        }
         connect(box, &QComboBox::activated, this, [this, z, box] {
             m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt());
             zeigeHinweise();
@@ -854,6 +860,8 @@ void PaarCheckinDialog::setzeZustand(int zeile, Anwesenheit a)
         return;
     // Entschuldigte nur mit Einstellung (Vorschlag „anwesend“ dann nicht setzen).
     const Checkinzeile &c = m_zeilen[static_cast<size_t>(zeile)];
+    if (c.abgeschlossen)
+        return;
     const Meldung *m = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
     if (a == Anwesenheit::Anwesend && m && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !m_entwurf.checkin.entschuldigteEinchecken)
         return;

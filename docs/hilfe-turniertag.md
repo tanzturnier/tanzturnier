@@ -150,6 +150,8 @@ Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für si
 
 War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Abschluss“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.
 
+Solange ein Turnier abgeschlossen ist, sind auch die übrigen Wege gesperrt: der Check-in für dieses Turnier, seine Startliste, die Teilnahme auf der Seite „Starter“ und die Angaben auf der Turnierseite wie Form, Klasse und Tänze. Die Tänze liegen schon früher fest. Sobald für einen Tanz Wertungen da sind, lässt er sich nicht mehr abwählen, und die Turnierart lässt sich nicht mehr wechseln.
+
 ## Falsche Runde gewählt
 
 Haben Sie eine Runde angelegt, die Sie nicht wollten, klicken Sie beim Festlegen der Runde auf „Runde stornieren …“. Während der Wertung steht derselbe Befehl unter „Sonderfall …“. Das Programm löscht diese Runde und alle späteren und geht dorthin zurück, wo die Wahl fiel: nach der ersten Runde in den Check-in, sonst zur Qualifikation der Runde davor. Deren Wertungen bleiben. „‹ Zurück“ löscht dagegen nichts und behält auch die gewählte Runde.
@@ -219,6 +221,10 @@ Am Arbeitsplatz checken Sie Paare ein, nehmen dabei Nachmeldungen auf, kassieren
 „Nur Ansicht“ erscheint auch, wenn ein anderer Rechner gerade die Daten oder die Startliste des Turniers ändert. Verlassen Sie dort die Seite, dann lässt es sich übernehmen.
 
 Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. In einem Turnier, das er schon führt, werten Sie weiter. Das Turnierfenster zeigt „Ohne Verbindung zum Hauptrechner“ und überträgt alles, sobald die Verbindung steht. Auch nach einem Absturz ist es nach dem nächsten Verbinden wieder da. Der Check-in nimmt ohne Verbindung nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“.
+
+Steht am Hauptrechner „ACHTUNG: hat „…“ abgelöst, Stand prüfen“, haben zwei Rechner dieselbe Veranstaltung bereitgestellt. Die Arbeitsplätze folgen dem, der später begonnen hat. Prüfen Sie dort, ob die letzten Ergebnisse da sind. Fehlen sie, beenden Sie an diesem Rechner die Bereitstellung und stellen am anderen neu bereit. Sind sie da, beenden Sie die Bereitstellung am anderen; bis dahin zeigt er nur noch an.
+
+Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte Turniere fehlen, ist dort meist eine ältere Fassung geöffnet. Klären Sie das, bevor Sie noch einmal kassieren. Die Buchungen liegen am Arbeitsplatz unter „Nicht übertragene Eingaben …“ und lassen sich dort nachtragen.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 

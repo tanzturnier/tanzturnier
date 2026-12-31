@@ -182,6 +182,8 @@ public:
     void fuelleOeffnenMenue(QMenu *menue);
     // Gleicht Fenster und Hauptfenster sofort ab (sonst entprellt).
     void abgleichen();
+    // Netzbetrieb::abgeloest() hat sich geändert: Menü und Hinweis nachziehen.
+    void abloesungGeaendert();
     CheckinFenster *oeffneCheckin(int turnier = -1, const QString &tag = {}); // tag: ISO, leer = alle Tage
     CheckinFenster *checkinFenster() const { return m_checkin; } // offenes Check-in-Fenster oder nullptr
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins

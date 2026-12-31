@@ -444,9 +444,12 @@ QStringList kennungen(const Veranstaltung &v, const Turnier &t, const Runde &r, 
 void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t, const Endrunde &e)
 {
     const Runde &r = *e.runde;
+    // Die Plätze, mit denen gerechnet wurde: Lift, Aufgabe und Disqualifikation verschieben sie gegenüber den Zetteln.
+    // Sonst passten Majorität, Summe und Platz in der Tabelle nicht zusammen.
+    const auto wirksam = werteEndrundeImTurnier(t, r).wertungen;
     const auto &taenze = effektiveTaenze(t, r);
     const int n = static_cast<int>(r.startnummern.size());
-    const int wr = n ? static_cast<int>(r.wertungen[0][0].size()) : 0;
+    const int wr = n ? static_cast<int>(wirksam[0][0].size()) : 0;
     const int mehrheit = wr / 2 + 1;
     QStringList namen;
     const QStringList kennung = kennungen(v, t, r, wr, &namen);
@@ -461,8 +464,8 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
     std::sort(ordnung.begin(), ordnung.end(),
               [&](int a, int b) { return r.startnummern[static_cast<std::size_t>(a)] < r.startnummern[static_cast<std::size_t>(b)]; });
 
-    for (std::size_t ti = 0; ti < r.wertungen.size(); ++ti) {
-        const auto &w = r.wertungen[ti];
+    for (std::size_t ti = 0; ti < wirksam.size(); ++ti) {
+        const auto &w = wirksam[ti];
         const auto &plaetze = e.ergebnis.tanzplaetze[ti];
         Abschnitt a;
         a.ueberschrift = tanzName(taenze[ti]) + (istSolotanz(t, r, static_cast<int>(ti)) ? tx(" (Solo, Gruppe)") : QString());
@@ -1140,10 +1143,10 @@ QString ajsWrKennung(const Veranstaltung &v, int id)
     return w && !w->kennung.empty() ? q(w->kennung) : QString::number(id);
 }
 
-QStringList ajsVermerkZeilen(const Veranstaltung &v, const Turnier &t, const Runde &r)
+QStringList ajsVermerkZeilen(const Veranstaltung &v, const Turnier &t, const Runde &r, bool begruendungen = true)
 {
     QStringList l;
-    for (const auto &s : ajsVermerke(t, r, v.wertungsrichter))
+    for (const auto &s : ajsVermerke(t, r, v.wertungsrichter, begruendungen))
         l << kernsatz(q(s));
     return l;
 }
@@ -1369,7 +1372,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
             }
             erg.zeilen.append({z});
         }
-        erg.hinweise << ajsVermerkZeilen(v, t, *r);
+        erg.hinweise << ajsVermerkZeilen(v, t, *r, false); // hängt aus
         for (const auto &h : e.hinweise)
             erg.hinweise << kernsatz(q(h));
         d.abschnitte << erg;
@@ -1401,7 +1404,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
             z << dezimal(ajsErgebnisText(e, p));
         erg.zeilen.append({z});
     }
-    erg.hinweise << ajsVermerkZeilen(v, t, *r);
+    erg.hinweise << ajsVermerkZeilen(v, t, *r, false); // hängt aus
     for (const auto &h : e.hinweise)
         erg.hinweise << kernsatz(q(h));
     d.abschnitte << erg;

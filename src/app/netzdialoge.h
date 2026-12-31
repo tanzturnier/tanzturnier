@@ -75,6 +75,7 @@ public:
     // Auftragsweg, „Verwerfen …“ legt die Datei mit Vermerk beiseite.
     void prueflisteDialog();
     void uebernehmeCheckins(const GesicherteEingabe &e);
+    void uebernehmeZahlungen(const GesicherteEingabe &e);
     QDialog *offenePruefliste() const { return m_pruefDlg; }
     // Anzahl offener Einträge (für den Netzwerkstatus).
     int prueflisteAnzahl();
@@ -128,6 +129,7 @@ private:
     bool m_fragtGerade = false;
     QString m_nichtVonSelbst;    // Kennung: von Hand beendet oder läuft schon woanders
     QString m_ruheText;
+    bool m_abgeloest = false, m_loesteAb = false; // schon gemeldet
     QString m_kennungGesichert;  // alte Datei ohne Kennung: einmal gespeichert (kein Wiederholen bei Fehler)          // Statusleiste ohne Teilnahme (z. B. „erst speichern“)
     QAction *m_vonSelbstAktion = nullptr;
     QAction *m_codeAktion = nullptr;

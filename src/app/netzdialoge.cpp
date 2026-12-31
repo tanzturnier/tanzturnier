@@ -420,6 +420,24 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::zahlungenFehlen, this,
+            [this](int anzahl) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist "
+                         "dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen "
+                         "hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
+                      false);
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::angelegteTurniereFehlen, this,
+            [this](const QStringList &titel) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:\n%1\n\nVermutlich ist dort eine "
+                         "ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ "
+                         "(Netzwerkstatus) und lassen sich dort wieder anlegen.").arg(titel.join(u'\n')),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::laufenderStand, this,
             [this](const Turnier &t, const QList<Starter> &neu) { m_fenster->uebernehmeLaufenden(t, neu); });
     connect(m_betrieb, &Netzbetrieb::laufendErledigt, this,
@@ -735,6 +753,15 @@ void NetzAnbindung::zustandAnzeigen()
         c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()
                                                        && m_betrieb->checkinVeraltet().isEmpty()),
                           m_betrieb ? m_betrieb->checkinVeraltet() : QString());
+    // Zwei Rechner mit derselben Veranstaltung: an beiden einmal deutlich sagen, nicht nur in der Statuszeile.
+    const bool abgeloest = m_betrieb && m_betrieb->abgeloest(), loesteAb = m_betrieb && !m_betrieb->abgeloesteHauptrechner().isEmpty();
+    if (std::exchange(m_abgeloest, abgeloest) != abgeloest) {
+        m_fenster->abloesungGeaendert();
+        if (abgeloest)
+            melde(tr("Anderer Hauptrechner"), m_betrieb->konfliktText(), false);
+    }
+    if (!std::exchange(m_loesteAb, loesteAb) && loesteAb)
+        melde(tr("Anderer Hauptrechner abgelöst"), m_betrieb->abloesungText(), false);
     if (m_sperrenStatus) {
         m_sperrenStatus->setText(sperren);
         m_sperrenStatus->setVisible(!sperren.isEmpty());

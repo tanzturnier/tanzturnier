@@ -8076,6 +8076,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Mehr als die Hälfte der %1 möglichen Kreuze haben %2%3: Sollen nicht alle weiterkommen, entscheidet die Turnierleitung mit Begründung.</source>
         <translation>%2 have more than half of the %1 possible marks%3: if not all of them are to advance, the competition management decides with a reason.</translation>
     </message>
+    <message>
+        <source>Für dieses Turnier sind schon Wertungen erfasst. Die Tänze lassen sich nicht mehr so ändern, sonst gingen Wertungen verloren.</source>
+        <translation>Marks have already been entered for this competition. The dances can no longer be changed like this, or marks would be lost.</translation>
+    </message>
+    <message>
+        <source>Für dieses Turnier sind schon Wertungen erfasst. Die Turnierart lässt sich nicht mehr ändern.</source>
+        <translation>Marks have already been entered for this competition. The competition type can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.</source>
+        <translation>The competition is closed. Changes only after “Correction: reopen competition …”.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 stehen in der Setzliste gleich. Der Setzplatz bestimmt den Gegner: Erst den Redance tanzen und eintragen oder den Verzicht begründen.</source>
+        <translation>Nos. %1 are tied in the seeding list. The seeding decides the opponent: first dance and enter the redance, or give a reason for going without it.</translation>
+    </message>
+    <message>
+        <source>Ohne Redance weiter, gleiche Setzplätze werden gelost: %1</source>
+        <translation>Continued without a redance, tied seedings are drawn by lot: %1</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10660,6 +10680,22 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Check-ins werden einzeln gebucht.</source>
         <translation>Check-ins are recorded one by one.</translation>
+    </message>
+    <message>
+        <source>Startgeld</source>
+        <translation>Entry fee</translation>
+    </message>
+    <message>
+        <source>%1 · Startgeld</source>
+        <translation>%1 · Entry fee</translation>
+    </message>
+    <message>
+        <source>nicht möglich: %1</source>
+        <translation>not possible: %1</translation>
+    </message>
+    <message>
+        <source>Zahlungen werden einzeln gebucht.</source>
+        <translation>Payments are booked one by one.</translation>
     </message>
 </context>
 <context>
@@ -14362,6 +14398,18 @@ Really change?</translation>
     <message>
         <source>Platz %1 im Redance</source>
         <translation>Place %1 in the redance</translation>
+    </message>
+    <message>
+        <source>Ohne Redance weiter …</source>
+        <translation>Continue without redance …</translation>
+    </message>
+    <message>
+        <source>Ohne Redance weiter</source>
+        <translation>Continue without redance</translation>
+    </message>
+    <message>
+        <source>Begründung (Pflicht, steht im Turnierbericht):</source>
+        <translation>Reason (required, appears in the competition report):</translation>
     </message>
 </context>
 <context>
@@ -20343,6 +20391,14 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
         <source>Später</source>
         <translation>Later</translation>
     </message>
+    <message>
+        <source>Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner.</source>
+        <translation>View only: Another computer is now the main computer.</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner dieser Veranstaltung. Hier die Bereitstellung beenden (Menü Netzwerk).</source>
+        <translation>View only: Another computer is now the main computer of this event. Stop sharing here (Network menu).</translation>
+    </message>
 </context>
 <context>
     <name>tz::Hintergrundvideo</name>
@@ -23465,6 +23521,52 @@ An older version of the event is probably open there. Please check there. The en
         <source>Der Check-in konnte im Netz nicht eingeordnet werden.</source>
         <translation>The check-in could not be recorded on the network.</translation>
     </message>
+    <message numerus="yes">
+        <source>Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.</source>
+        <translation>
+            <numerusform>%n entry fee booking that was made on this computer and already confirmed is missing on the main computer.
+
+An older version of the event is probably open there. Please check there before collecting money again. The bookings are kept here under “Input not transferred” (network status) and can be added from there.</numerusform>
+            <numerusform>%n entry fee bookings that were made on this computer and already confirmed are missing on the main computer.
+
+An older version of the event is probably open there. Please check there before collecting money again. The bookings are kept here under “Input not transferred” (network status) and can be added from there.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:
+%1
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort wieder anlegen.</source>
+        <translation>Competitions that were created on this computer and already confirmed are missing on the main computer:
+%1
+
+An older version of the event is probably open there. Please check there. They are kept here under “Input not transferred” (network status) and can be created again from there.</translation>
+    </message>
+    <message>
+        <source>Anderer Hauptrechner</source>
+        <translation>Another main computer</translation>
+    </message>
+    <message>
+        <source>Anderer Hauptrechner abgelöst</source>
+        <translation>Another main computer replaced</translation>
+    </message>
+    <message>
+        <source>Alle Startgeldbuchungen stehen schon im aktuellen Stand. Eintrag ablegen?</source>
+        <translation>All entry fee bookings are already in the current state. File this entry away?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Startgeldbuchung(en) nachtragen?</source>
+        <translation>
+            <numerusform>Add %n entry fee booking?</numerusform>
+            <numerusform>Add %n entry fee bookings?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Startgeld</source>
+        <translation>Entry fee</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -23887,6 +23989,26 @@ Stop sharing here. If this computer is to be the main computer after all: stop s
     <message>
         <source>zweiter Hauptrechner im Netz</source>
         <translation>second main computer on the network</translation>
+    </message>
+    <message>
+        <source>Startgeld</source>
+        <translation>Entry fee</translation>
+    </message>
+    <message>
+        <source>Es werden noch Zahlungen aus der Prüfliste übertragen.</source>
+        <translation>Payments from the list are still being transferred.</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner hat %1 als Hauptrechner für „%2“ abgelöst, weil die Veranstaltung hier später bereitgestellt wurde. Die Arbeitsplätze folgen jetzt diesem Rechner.
+
+Wurde hier eine ältere Kopie geöffnet, fehlen die neueren Eingaben: Dann hier die Bereitstellung beenden und am anderen Rechner neu bereitstellen. Ist der Stand hier der richtige, am anderen Rechner die Bereitstellung beenden.</source>
+        <translation>This computer has replaced %1 as main computer for “%2”, because the event was shared here later. The workstations now follow this computer.
+
+If an older copy was opened here, the newer input is missing: then stop sharing here and share again on the other computer. If the state here is the right one, stop sharing on the other computer.</translation>
+    </message>
+    <message>
+        <source>Hauptrechner · %1 · ACHTUNG: hat „%2“ abgelöst, Stand prüfen</source>
+        <translation>Main computer · %1 · ATTENTION: replaced “%2”, check the state</translation>
     </message>
 </context>
 <context>
@@ -24410,6 +24532,10 @@ Stop sharing here. If this computer is to be the main computer after all: stop s
     <message>
         <source>fehlt entschuldigt (abgemeldet)</source>
         <translation>absent, excused (withdrawn)</translation>
+    </message>
+    <message>
+        <source> – abgeschlossen</source>
+        <translation> – closed</translation>
     </message>
 </context>
 <context>
@@ -26192,6 +26318,10 @@ Differences:
         <source>Startbuch %1, %2: %3-Klasse, %4 Punkte, %5 Platzierungen. Bei einem Partnerwechsel erlöschen Punkte und Platzierungen.</source>
         <translation>Start book %1, %2: class %3, %4 points, %5 placings. A change of partner cancels points and placings.</translation>
     </message>
+    <message>
+        <source>„%1“ ist zu „%2“ gemeldet und kann nicht gelöscht werden.</source>
+        <translation>“%1” is entered in “%2” and cannot be deleted.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -27626,6 +27756,10 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>Digital gewertet wird am Hauptrechner. An diesem Rechner werden die Wertungen von Papier eingegeben.</source>
         <translation>Digital scoring is done on the main computer. On this computer, marks are entered from paper.</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner.</source>
+        <translation>View only: Another computer is now the main computer.</translation>
     </message>
 </context>
 <context>

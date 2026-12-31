@@ -3,10 +3,12 @@
 
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/annahmen.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -205,6 +207,23 @@ Relegationslage relegationslage(const Turnier &t, int plaetze)
     return l;
 }
 
+// DTV (C 19.1): Wer nach einer ausgewerteten Stichrunde um einen Platz disqualifiziert wird, lässt seinen Platz
+// frei, die Stichrunde gilt für die übrigen weiter. WDSF und TAF rücken auf, dort zählt sie dann nicht mehr.
+std::vector<int> nachStichrundeDisqualifiziert(const Turnier &t, const Stichrunde &s)
+{
+    std::vector<int> l;
+    if (s.zweck != Stichrundenzweck::PlatzEins || s.siegerDisqualifiziert || verbandDesTurniers(t) != Verband::DTV
+        || !annahmen().endrundeDisqualifiziertBleibtLetzter)
+        return l;
+    const std::vector<int> dq = disqualifizierte(t);
+    for (int nr : s.startnummern)
+        if (std::find(dq.begin(), dq.end(), nr) != dq.end())
+            l.push_back(nr);
+    if (!l.empty() && !werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar)
+        l.clear(); // noch nicht getanzt: Die übrigen stehen neu gleich oder gar nicht mehr
+    return l;
+}
+
 // Trägt die Stichrunde noch zum Ergebnis? Teilt genau ihr Feld den Platzbereich, um den sie
 // ging, bzw. sind es noch dieselben Ausgeschiedenen (Qualifikation)?
 bool passtZumErgebnis(const Turnier &t, const Gesamtergebnis &g, const Stichrunde &s)
@@ -216,14 +235,17 @@ bool passtZumErgebnis(const Turnier &t, const Gesamtergebnis &g, const Stichrund
         std::sort(feld.begin(), feld.end());
         return b.runde == s.nachRunde && b.platz == platz && b.feld == feld;
     }
+    const std::vector<int> dq = nachStichrundeDisqualifiziert(t, s);
+    const Platzbereich geteilt{platz.von, platz.bis - static_cast<int>(dq.size())};
     std::vector<int> gleiche;
     for (const Ergebniszeile &z : g.zeilen)
-        if (z.status == Ergebnisstatus::Platziert && imUmstrittenen(s, z.platz, platz))
+        if (z.status == Ergebnisstatus::Platziert && imUmstrittenen(s, z.platz, geteilt))
             gleiche.push_back(z.startnummer);
     std::vector<int> feld = s.startnummern;
+    std::erase_if(feld, [&](int nr) { return std::find(dq.begin(), dq.end(), nr) != dq.end(); });
     std::sort(gleiche.begin(), gleiche.end());
     std::sort(feld.begin(), feld.end());
-    return gleiche == feld;
+    return !feld.empty() && gleiche == feld;
 }
 
 // Die Stichrunde als Runde, für die Gruppenlogik aus kern/formation.
@@ -527,6 +549,24 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
     }
     a.moeglich = true;
     return a;
+}
+
+std::string redanceOffen(const Turnier &t, int ri, int grenze, const Regelwerk &regeln)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !ajsBuchstaben(t.runden[static_cast<std::size_t>(ri)].ajs.regeln))
+        return {};
+    std::vector<int> gleich;
+    if (const Stichrundenanlass a = redanceAmSchnitt(t, ri, grenze, regeln); a.moeglich)
+        gleich = a.startnummern;
+    for (const Stichrunde &s : t.stichrunden)
+        if (gleich.empty() && s.zweck == Stichrundenzweck::Schnitt && s.nachRunde == ri && !werteStichrundeImTurnier(t, s, regeln).auswertbar)
+            gleich = s.startnummern;
+    if (gleich.empty())
+        return {};
+    std::string nr;
+    for (int n : gleich)
+        nr += (nr.empty() ? "" : ", ") + std::to_string(n);
+    return satz("Nr. %1 stehen in der Setzliste gleich. Der Setzplatz bestimmt den Gegner: Erst den Redance tanzen und eintragen oder den Verzicht begründen.", nr);
 }
 
 Stichrundenanlass redanceAmSchnitt(const Turnier &t, int ri, int grenze, const Regelwerk &regeln)
@@ -939,7 +979,10 @@ void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
         std::map<int, Platzbereich> rang;
         for (std::size_t i = 0; i < s.startnummern.size() && i < a.ergebnis.rang.size(); ++i)
             rang[s.startnummern[i]] = a.ergebnis.rang[i];
-        const Platzbereich vorher{s.platzVon, s.platzBis};
+        const std::vector<int> dq = nachStichrundeDisqualifiziert(t, s);
+        const Platzbereich vorher{s.platzVon, s.platzBis - static_cast<int>(dq.size())};
+        for (auto &[nr, p] : rang) // auch in der Stichrunde gleich: Der letzte ihrer Plätze bleibt frei
+            p.bis -= static_cast<int>(std::count_if(dq.begin(), dq.end(), [&, von = p.von](int x) { return x != nr && rang.at(x).von == von; }));
         const bool quali = s.zweck == Stichrundenzweck::Qualifikation;
         const std::vector<int> dahinter = quali ? grenzblock(t, g).ausgefallen : std::vector<int>{};
         std::vector<std::size_t> block;

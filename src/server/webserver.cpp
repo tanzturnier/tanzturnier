@@ -249,6 +249,8 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
     const std::size_t n = runde->startnummern.size();
     const bool ajs = erfassungsart(*runde) == Erfassungsart::AjsWerte;
     const AjsAuswertung punkte = ajs ? werteAjsRunde(t, *runde) : AjsAuswertung();
+    // AJS 24: Im Finale zählen Plätze nach dem Skatingsystem, Punkte gibt es dort nicht.
+    const bool ajsPlaetze = ajs && punkte.art == AjsErgebnisart::Plaetze;
     const Endergebnis erg = ajs ? Endergebnis() : werteEndrundeImTurnier(t, *runde).ergebnis;
     if ((ajs ? punkte.paare.size() : erg.plaetze.size()) != n)
         return o;
@@ -283,6 +285,15 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
             z["platz"] = (platz.von + platz.bis) / 2.0;
         if (ajs && e.status == Ergebnisstatus::Disqualifiziert) {
             // Ohne Punkte: Nullen ab einem Tanz verrieten, wann es geschah.
+        } else if (ajsPlaetze && punkte.paare[i].letzter) {
+            // Vor der Endrunde zurückgezogen: letzter Platz, keine Tanzplätze.
+        } else if (ajsPlaetze) {
+            QJsonArray je;
+            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
+                je.append(d.tanzplatz);
+            z["tanzplaetze"] = je;
+            z["summe"] = punkte.paare[i].skating.summe;
+            z["regel"] = punkte.paare[i].skating.regel;
         } else if (ajs) {
             QJsonArray je;
             for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
@@ -301,7 +312,7 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
     }
     if (starter.isEmpty())
         return o;
-    o["art"] = ajs ? QStringLiteral("absolut") : QStringLiteral("skating");
+    o["art"] = ajs && !ajsPlaetze ? QStringLiteral("absolut") : QStringLiteral("skating");
     if (!teile.empty())
         o["gemeinsam"] = true; // Tanzplätze und Summen gelten im gemeinsamen Feld
     o["starter"] = starter;

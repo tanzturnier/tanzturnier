@@ -331,6 +331,8 @@ private:
     void panelMenue();
     void beginnUebernehmen();
     void zeigeNummernHinweis();
+    bool abgewiesen(const std::string &grund);
+    QLabel *m_sperre = nullptr; // warum eine Angabe nicht (mehr) änderbar ist
     QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
     static QString startgeldHinweisText();

@@ -823,6 +823,107 @@ private slots:
         }
     }
 
+    // Prüfrunde 2026-12-31, DTV-1/AA-1: Die Tabelle zeigte die Plätze vom Zettel, gerechnet wird aber mit Lift und Ausfall. Majorität
+    // und Platz passten so nicht zu den Zahlen daneben.
+    void wertungstabelleMitLiftUndAusfall()
+    {
+        Veranstaltung w = mitRunden();
+        Turnier &t = w.turniere[0];
+        Runde &r = t.runden[1];
+        const auto nachruecken = [&r](std::size_t tanz, std::size_t wr, std::size_t ohne) { // „ohne“ hat keinen Platz auf dem Zettel
+            int platz = 0;
+            for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+                r.wertungen[tanz][i][wr] = i == ohne ? 0 : ++platz;
+        };
+        for (int id = 1; id <= 3; ++id) {
+            r.lifts.push_back({100, "Langsamer Walzer", id});
+            nachruecken(0, static_cast<std::size_t>(id - 1), 0);
+        }
+        r.ausfaelle.push_back({102, 2, Ausfallart::Aufgabe, {}, {}});
+        for (std::size_t tanz = 2; tanz < 5; ++tanz)
+            for (std::size_t wr = 0; wr < 5; ++wr)
+                nachruecken(tanz, wr, 2);
+        const auto wirksam = werteEndrundeImTurnier(t, r).wertungen;
+        QVERIFY(wirksam != r.wertungen);
+        const Dokument d = erzeuge(w, {Liste::Wertungstabelle, 0, 1});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        for (int tanz = 0; tanz < 5; ++tanz)
+            for (const Zeile &z : d.abschnitte[tanz].zeilen) {
+                const auto i = std::find(r.startnummern.begin(), r.startnummern.end(), z.zellen[0].toInt()) - r.startnummern.begin();
+                int einsen = 0;
+                for (int k = 0; k < 5; ++k) {
+                    QCOMPARE(z.zellen[1 + k].toInt(), wirksam[static_cast<std::size_t>(tanz)][static_cast<std::size_t>(i)][static_cast<std::size_t>(k)]);
+                    einsen += z.zellen[1 + k].toInt() <= 1;
+                }
+                // Spalte „1.“ zählt genau die Einsen, die in der Zeile stehen.
+                const QString eins = z.zellen[6].section(u' ', 0, 0);
+                QCOMPARE(eins == QStringLiteral("–") ? 0 : eins.toInt(), einsen);
+            }
+    }
+
+    // Prüfrunde 2026-12-31, AA-2: Der Grund einer Disqualifikation und eines Abzugs hing mit der Ergebnisliste aus.
+    void ajsErgebnisOhneBegruendungen()
+    {
+        Veranstaltung v;
+        v.datumVon = "2027-02-01";
+        v.regelwerk.wdsf = "2027";
+        Turnier t;
+        t.id = 1;
+        t.zulassung = "WDSF";
+        t.turnierform = "WDSF WM";
+        t.taenze = {"Samba"};
+        for (int i = 1; i <= 3; ++i) {
+            v.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "WR " + std::to_string(i), {}, {}});
+            t.wertungsrichterIds.push_back(i);
+        }
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs.regeln = ajs24Regeln();
+        r.ajs.regeln.abzug = "chairperson";
+        r.ajs.kriterien = 1;
+        r.ajs.gruppen = {{1, 2, 3}};
+        r.ajs.tanzarten = {AjsTanzart::Gruppe};
+        for (int nr = 11; nr <= 13; ++nr) {
+            meldePaar(v, t, nr, "Max", "Muster", "Erika", "Beispiel", "TSC Erfunden", "TBW", Anwesenheit::Anwesend);
+            r.startnummern.push_back(nr);
+            for (int id = 1; id <= 3; ++id)
+                setzeAjsWerte(r.ajs, 0, nr, id, {900 - 10 * nr});
+        }
+        r.ausfaelle.push_back({13, 0, Ausfallart::Disqualifikation, {}, "Beschimpfung erfunden"});
+        r.ajs.abzuege.push_back({});
+        r.ajs.abzuege.back().startnummer = 12;
+        r.ajs.abzuege.back().tausendstel = 500;
+        r.ajs.abzuege.back().grund = "Kostüm erfunden";
+        t.runden = {r};
+        v.turniere = {t};
+        const QString aushang = texte(erzeuge(v, {Liste::AjsErgebnis, 0, 0})).join(u'|');
+        QVERIFY2(aushang.contains(QStringLiteral("disqualifiziert")), qPrintable(aushang));
+        QVERIFY2(!aushang.contains(QStringLiteral("Beschimpfung")) && !aushang.contains(QStringLiteral("Kostüm")), qPrintable(aushang));
+        // Intern bleibt er stehen.
+        const auto intern = ajsVermerke(v.turniere[0], v.turniere[0].runden[0], v.wertungsrichter);
+        QVERIFY(std::any_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Beschimpfung") != std::string::npos; }));
+        QVERIFY(std::any_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Kostüm") != std::string::npos; }));
+    }
+
+    // Prüfrunde 2026-12-31, AA-3: Urkunden mit „1.–2. Platz“, obwohl die Stichrunde angesetzt, aber noch nicht getanzt war.
+    void urkundenErstNachDerStichrunde()
+    {
+        Veranstaltung w = mitRunden();
+        geteilterPlatz(w, 0);
+        Turnier &t = w.turniere[0];
+        Urkundenauftrag a;
+        QVERIFY(urkunden(w, a).fehler.isEmpty()); // geteilt und keine Stichrunde angesetzt
+        t.stichrunden = {stichrundeMit(t, Stichrundenzweck::PlatzEins, 100, 101, 1, 2, false)};
+        QVERIFY(urkunden(w, a).fehler.isEmpty());
+        for (auto &tanz : t.stichrunden[0].wertungen)
+            for (auto &z : tanz)
+                std::fill(z.begin(), z.end(), 0);
+        const Dokument d = urkunden(w, a);
+        QVERIFY2(d.fehler.contains(QStringLiteral("Stichrunde um Platz 1")), qPrintable(d.fehler));
+        QVERIFY(d.freieSeiten.isEmpty());
+    }
+
     // AJS 24: Zettel ohne Punktsumme, Ergebnis mit Kreuzen bzw. Plätzen, Einzelwertungen mit Wert und Kreuz oder Platz.
     void ajs24Listen()
     {
