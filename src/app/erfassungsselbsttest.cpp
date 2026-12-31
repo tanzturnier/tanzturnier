@@ -585,6 +585,11 @@ static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, co
         pruefe(vorher && bleibt && turnier().runden.front().schnittBegruendung.empty() && !berichtHat(QStringLiteral("Testgrund Halle"))
                    && !a->begruendung()->isVisibleTo(a),
                QStringLiteral("Qualifikation: Mit einer anderen Paarzahl verfällt die Begründung und steht nicht im Turnierbericht"));
+        turnier().runden.front().schnittBegruendung = "Testgrund Halle";
+        turnier().runden.front().schnitt = 0; // gilt nicht mehr: der Vorschlag tritt an die Stelle
+        a->zeige(0);
+        pruefe(turnier().runden.front().schnitt == 6 && turnier().runden.front().schnittBegruendung.empty(),
+               QStringLiteral("Qualifikation: Auch der Vorschlag anstelle einer ungültigen Zahl übernimmt deren Begründung nicht"));
     }
 
     // TL-2: Ausfall in der Endrunde.
