@@ -8176,6 +8176,34 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Es sind keine Wertungsgerichte angelegt.</source>
         <translation>No adjudicator panels have been created.</translation>
     </message>
+    <message>
+        <source>Teilnehmer der Relegation: Nr. %1 (vorher %2)</source>
+        <translation>Relegation participants: no. %1 (previously %2)</translation>
+    </message>
+    <message>
+        <source>%1. Grund ist der vermerkte Ausfall (Wertungsrichter %2).</source>
+        <translation>%1. The reason is the recorded absence (adjudicator %2).</translation>
+    </message>
+    <message>
+        <source>Mehr als %1 in der nächsten Runde%2. Wegen des Gleichstands ist keine Zahl nach der Regel möglich: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>More than %1 in the next round%2. Because of the tie, no number complies with the rule: decision by the officials with a reason.</translation>
+    </message>
+    <message>
+        <source>Aus dem Verein %1 wertet schon jemand, vermutlich derselbe Verein in anderer Schreibweise (TSO D 8.3.3)</source>
+        <translation>Club %1 already has an adjudicator here, probably the same club spelled differently (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>Vereine in ähnlicher Schreibweise: %1. Ist es derselbe Verein, passt das Wertungsgericht nicht zur Regel (%2).</source>
+        <translation>Clubs with similar spelling: %1. If they are the same club, the adjudicating panel does not comply with the rule (%2).</translation>
+    </message>
+    <message>
+        <source>Startgeld %1: in dieser Startgruppe höchstens %2 je Turnier (%3).</source>
+        <translation>Entry fee %1: in this age group no more than %2 per competition (%3).</translation>
+    </message>
+    <message>
+        <source>Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.</source>
+        <translation>On %1, more than %2 in entry fees in total per competition day (%3), number affected: %4.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -27313,6 +27341,10 @@ Differences:
         <source>Der eingetragene Betrag ist noch keinem Turnier zugewiesen. Trotzdem schließen?</source>
         <translation>The entered amount has not been assigned to any competition yet. Close anyway?</translation>
     </message>
+    <message>
+        <source>mehr als %1 (%2)</source>
+        <translation>more than %1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartlisteSeite</name>
@@ -29095,6 +29127,14 @@ Click opens “%2”</translation>
     <message>
         <source>Alle Turniere auf Unstimmigkeiten durchgehen: Starter, Klassen, Wertungsrichter, Zeitplan</source>
         <translation>Go through all competitions for inconsistencies: entrants, classes, adjudicators, timetable</translation>
+    </message>
+    <message>
+        <source>Abschluss: 1 Punkt offen</source>
+        <translation>Completion: 1 item open</translation>
+    </message>
+    <message>
+        <source>Abschluss: %1 Punkte offen</source>
+        <translation>Completion: %1 items open</translation>
     </message>
 </context>
 <context>

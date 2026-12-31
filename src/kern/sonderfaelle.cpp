@@ -1,12 +1,15 @@
 #include "sonderfaelle.h"
 #include "kern/satz.h"
 
+#include "kern/aufstellung.h"
 #include "kern/fundstellen.h"
 #include "kern/stammdaten.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <set>
+#include <sstream>
 
 namespace tz {
 
@@ -212,6 +215,96 @@ int ersetzeLiftInEndrunde(std::vector<TanzWertungen> &w)
     return ersetzt;
 }
 
+// Vereinsname ohne Groß/klein, Satzzeichen, Leerzeichen, Umlautschreibweise und „e. V.“ am Ende.
+static std::string vereinsform(const std::string &name)
+{
+    std::string text = name;
+    for (std::size_t p; (p = text.find("\u00a0")) != std::string::npos;) // geschütztes Leerzeichen
+        text.replace(p, 2, " ");
+    for (char &c : text)
+        if (static_cast<unsigned char>(c) < 0x80 && !std::isalnum(static_cast<unsigned char>(c)))
+            c = ' ';
+    text = din5007(text);
+    for (const char *umlaut : {"ae", "oe", "ue"})
+        for (std::size_t p = text.find(umlaut); p != std::string::npos; p = text.find(umlaut, p + 1))
+            text.erase(p + 1, 1);
+    std::vector<std::string> worte;
+    std::istringstream strom(text);
+    for (std::string w; strom >> w;)
+        worte.push_back(w);
+    if (worte.size() > 1 && worte.back() == "ev")
+        worte.pop_back();
+    else if (worte.size() > 2 && worte.back() == "v" && worte[worte.size() - 2] == "e")
+        worte.resize(worte.size() - 2);
+    std::string r;
+    for (const std::string &w : worte)
+        r += w;
+    return r;
+}
+
+bool vereinAehnlich(const Verein &a, const Verein &b)
+{
+    if (a.name == b.name || a.name.empty() || b.name.empty() || (!a.ltv.empty() && !b.ltv.empty() && a.ltv != b.ltv))
+        return false;
+    const std::string x = vereinsform(a.name);
+    return !x.empty() && x == vereinsform(b.name);
+}
+
+// Vereine, die sich nur in der Schreibweise unterscheiden und zusammengezählt gegen D 8.3.3 oder G I 11.13.2 verstießen,
+// je Verein eine Aufzählung. Was schon mit gleicher Schreibweise ein Verstoß ist, fehlt hier.
+static std::vector<std::string> aehnlicheVereine(const Wertungsgerichtslage &lage, bool mehrereDoppelt)
+{
+    struct Gruppe {
+        std::vector<Verein> vereine; // je Schreibweise einer
+        std::map<std::string, int> richter;
+        std::set<std::string> startet;
+        int anzahl = 0;
+    };
+    std::vector<Gruppe> gruppen;
+    const auto gruppe = [&gruppen](const Verein &v) -> Gruppe & {
+        for (Gruppe &g : gruppen)
+            for (const Verein &x : g.vereine)
+                if (x.name == v.name || vereinAehnlich(x, v)) {
+                    if (std::none_of(g.vereine.begin(), g.vereine.end(), [&](const Verein &y) { return y.name == v.name; }))
+                        g.vereine.push_back(v);
+                    return g;
+                }
+        gruppen.push_back({{v}, {}, {}, 0});
+        return gruppen.back();
+    };
+    for (const WrEintrag &w : lage.wertungsrichter)
+        if (!w.verein.empty()) {
+            Gruppe &g = gruppe({w.verein, w.ltv, {}});
+            ++g.richter[w.verein];
+            ++g.anzahl;
+        }
+    for (const Verein &v : lage.startervereine)
+        for (Gruppe &g : gruppen) // nur Vereine, aus denen jemand wertet
+            if (std::any_of(g.vereine.begin(), g.vereine.end(), [&](const Verein &x) { return x.name == v.name || vereinAehnlich(x, v); })) {
+                gruppe(v).startet.insert(v.name);
+                break;
+            }
+    const auto n = lage.wertungsrichter.size();
+    const bool neutral = !lage.neutralFundstelle.empty();
+    const auto verstoss = [&](int anzahl, bool startet) {
+        return (neutral && startet) || anzahl > 2 || (anzahl == 2 && (n < 5 || startet));
+    };
+    const auto doppelte = std::count_if(gruppen.begin(), gruppen.end(), [](const Gruppe &g) { return g.anzahl == 2; });
+    std::vector<std::string> l;
+    for (const Gruppe &g : gruppen) {
+        if (g.vereine.size() < 2
+            || std::any_of(g.richter.begin(), g.richter.end(), [&](const auto &x) { return verstoss(x.second, g.startet.contains(x.first)); }))
+            continue;
+        if (!verstoss(g.anzahl, !g.startet.empty()) && !(g.richter.size() > 1 && g.anzahl == 2 && doppelte > 1 && !mehrereDoppelt))
+            continue;
+        std::string namen;
+        for (const Verein &v : g.vereine)
+            namen += (namen.empty() ? "„" : ", „") + v.name + "“";
+        l.push_back(namen);
+    }
+    return l;
+}
+
 std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage)
 {
     std::vector<Pruefhinweis> h;
@@ -262,6 +355,11 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         h.back().vermerk = n % 2 != 0 || lage.geradeVorgesehen; // die gerade Zahl steht schon als Fehler da
     }
 
+    // Verstöße zur Befangenheit stehen auch dann im Turnierbericht, wenn später jemand ersetzt wird.
+    const auto verstoss = [&h](Pruefhinweis p) {
+        p.vermerk = true;
+        h.push_back(std::move(p));
+    };
     std::set<std::string> kennungen;
     std::map<std::string, int> jeVerein;
     for (const auto &w : lage.wertungsrichter) {
@@ -273,11 +371,13 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             ++jeVerein[w.verein];
         if (!w.person.empty()
             && std::find(lage.personenAktivAmTag.begin(), lage.personenAktivAmTag.end(), w.person)
-                   != lage.personenAktivAmTag.end())
+                   != lage.personenAktivAmTag.end()) {
             h.push_back(lage.wdsf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst: Befangenheit prüfen (WDSF Competition Rules C.4.5)",
                                                  w.kennung))
                         : lage.breitensport || lage.taf ? warnung(satz("Wertungsrichter %1 tanzt am selben Tag selbst.", w.kennung)) // TAF: H.1 lässt es zu
                                   : fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
+            h.back().vermerk = tso;
+        }
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
     // kein Paar dieses Vereins startet; sonst je Verein höchstens einer. Die WDSF
@@ -320,9 +420,9 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     if (!lage.neutralFundstelle.empty())
         for (const auto &w : lage.wertungsrichter)
             if (startet(w.verein))
-                h.push_back(fehler(satz("Wertungsrichter %1 hat die Lizenz für %2; dieser Verein nimmt teil (%3)", w.kennung, w.verein, lage.neutralFundstelle)));
+                verstoss(fehler(satz("Wertungsrichter %1 hat die Lizenz für %2; dieser Verein nimmt teil (%3)", w.kennung, w.verein, lage.neutralFundstelle)));
     for (const auto &x : lage.trainer)
-        h.push_back(warnung(satz("Wertungsrichter %1 ist in den Stammdaten Trainer von %2 und darf dort nicht werten (%3)", x.kennung, x.team, x.fundstelle)));
+        verstoss(warnung(satz("Wertungsrichter %1 ist in den Stammdaten Trainer von %2 und darf dort nicht werten (%3)", x.kennung, x.team, x.fundstelle)));
     int doppelte = 0;
     for (const auto &[verein, anzahl] : jeVerein) {
         if (anzahl < 2)
@@ -332,16 +432,20 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
             continue;
         }
         if (anzahl > 2 || n < 5) {
-            h.push_back(fehler(satz("%1 Wertungsrichter aus %2 (TSO D 8.3.3)", zahl(anzahl), verein)));
+            verstoss(fehler(satz("%1 Wertungsrichter aus %2 (TSO D 8.3.3)", zahl(anzahl), verein)));
             continue;
         }
         ++doppelte;
         if (lage.neutralFundstelle.empty() && startet(verein))
-            h.push_back(
+            verstoss(
                 fehler(satz("Zwei Wertungsrichter aus %1, obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)", verein)));
     }
     if (doppelte > 1)
-        h.push_back(fehler(satz("Mehr als einmal zwei Wertungsrichter eines Vereins (TSO D 8.3.3)")));
+        verstoss(fehler(satz("Mehr als einmal zwei Wertungsrichter eines Vereins (TSO D 8.3.3)")));
+    if (!lage.breitensport)
+        for (const std::string &namen : aehnlicheVereine(lage, doppelte > 1))
+            h.push_back(warnung(satz("Vereine in ähnlicher Schreibweise: %1. Ist es derselbe Verein, passt das Wertungsgericht nicht zur Regel (%2).", namen,
+                                     lage.neutralFundstelle.empty() ? std::string("TSO D 8.3.3") : lage.neutralFundstelle)));
     return h;
 }
 

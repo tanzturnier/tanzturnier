@@ -80,6 +80,35 @@ const StartgeldStarter *starterIn(const Startgeldabrechnung &a, int id)
 class TstStartgeld : public QObject {
     Q_OBJECT
 private slots:
+    // Obergrenze für Kinder, Junioren und Jugend (TSO C 14.1, 14.2), nur Hinweis. Befund RW-7 vom 2026-12-31.
+    void obergrenzeFuerKinderUndJugend()
+    {
+        for (const auto &[form, gruppe, grenze] :
+             {std::tuple{"OT", "Kinder II", 1500}, std::tuple{"OT", "Unter 8", 1500}, std::tuple{"OT", "Jugend", 1500}, std::tuple{"ET", "Junioren I/II", 1500},
+              std::tuple{"RLT", "Junioren II", 2000}, std::tuple{"RLT", "Jugend", 2000}, std::tuple{"WDSF Open", "Junior II", 6000}, std::tuple{"WDSF Open", "Youth", 6000},
+              std::tuple{"LM", "Jugend", 0}, std::tuple{"DM", "Jugend", 0}, std::tuple{"OT", "Hauptgruppe", 0}, std::tuple{"OT", "Unter 21", 0},
+              std::tuple{"WDSF Open", "Adult", 0}, std::tuple{"BSW", "Kinder I", 0}}) {
+            Turnier t;
+            t.turnierform = form;
+            t.startgruppe = gruppe;
+            t.startgeld = grenze ? grenze : 10000;
+            QVERIFY2(startgeldHinweis(t).empty(), startgeldHinweis(t).c_str());
+            t.startgeld += 100;
+            const std::string h = startgeldHinweis(t);
+            QVERIFY2(h.empty() == (grenze == 0), (std::string(form) + " " + gruppe).c_str());
+            if (grenze)
+                QVERIFY2(h.find(tz::betragText(grenze)) != std::string::npos && h.find(grenze == 1500 ? "TSO C 14.1" : "TSO C 14.2") != std::string::npos, h.c_str());
+        }
+        Turnier t; // Ranglistenturnier zugleich WDSF-Turnier: 60 €
+        t.turnierform = "RLT";
+        t.startgruppe = "Jugend";
+        t.wdsfNummer = "60001";
+        t.startgeld = 6000;
+        QVERIFY(startgeldHinweis(t).empty());
+        t.startgeld = 6100;
+        QVERIFY(!startgeldHinweis(t).empty());
+    }
+
     void sollDerMeldungNachRegeln()
     {
         Veranstaltung v = veranstaltung();

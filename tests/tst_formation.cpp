@@ -764,6 +764,33 @@ private slots:
         }
     }
 
+    // G I 15.3.1 gegen 15.3.5 (G II 65.3.1, 65.3.5): Sind wegen Gleichstands nur weniger als die Hälfte oder mehr als sechs
+    // möglich, nennt die Begründung die Höchstzahl. Befund RW-4 vom 2026-12-31: Dort stand „Abweichend von der Mehrheit“.
+    void mehrAlsSechsNachZwischenrunde()
+    {
+        for (const auto &[art, fundstelle] : {std::pair{"Formation", "G I 15.3.5"}, std::pair{"Solo-Formation", "G II 65.3.5"}}) {
+            const Regelwerk &rw = tso("2027");
+            Turnier t = turnier(11, 6);
+            t.wettbewerbsart = art;
+            QVERIFY(legeErsteRundeAn(t, true, rw));
+            kreuze(t.runden[0], {6, 6, 6, 6, 6, 6, 6, 6, 6, 1, 1});
+            std::string f;
+            QVERIFY2(legeNaechsteRundeAn(t, 0, 9, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+            kreuze(t.runden[1], {6, 6, 6, 6, 4, 4, 4, 4, 2});
+            const Schnittanalyse a = schnittanalyse(t, 1, rw);
+            QCOMPARE(a.vorschlag, -1);
+            int geprueft = 0;
+            for (const Schnittoption &o : a.optionen)
+                if (o.paare >= 8) {
+                    ++geprueft;
+                    QCOMPARE(o.zulaessigkeit, Zulaessigkeit::Turnierleitung);
+                    QVERIFY2(o.begruendung.starts_with("Mehr als 6") && o.begruendung.find(fundstelle) != std::string::npos
+                                 && o.begruendung.find("Abweichend") == std::string::npos, o.begruendung.c_str());
+                }
+            QCOMPARE(geprueft, 2);
+        }
+    }
+
     // G I 15.4, 18.1, 19.3: Auch zur Stichrunde wird gelost, und bei Gleichstand entscheiden die unteren.
     void stichrundeMitUnterenWertungsrichtern()
     {

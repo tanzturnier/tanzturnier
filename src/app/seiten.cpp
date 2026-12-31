@@ -1700,15 +1700,16 @@ void TurnierSeite::zeige(int index)
         auto text = [](Cent c) { return c ? betragFuerEingabe(betragText(c)) : QString(); };
         m_startgeld->setText(text(t->startgeld));
         m_nachmeldezuschlag->setText(text(t->nachmeldezuschlag));
-        m_startgeldHinweis->setText(startgeldHinweisText());
+        m_startgeldHinweis->setText(startgeldHinweisText(*t));
     }
     for (FormSpiegel *f : std::as_const(m_spiegel))
         f->spiegele();
 }
 
-QString TurnierSeite::startgeldHinweisText()
+QString TurnierSeite::startgeldHinweisText(const Turnier &t)
 {
-    return tr("Gilt für jede Meldung des Turniers; ein Paar mit mehreren Meldungen zahlt die Summe. Befreiung oder "
+    const QString grenze = kernText(startgeldHinweis(t));
+    return (grenze.isEmpty() ? QString() : grenze + QLatin1Char('\n')) + tr("Gilt für jede Meldung des Turniers; ein Paar mit mehreren Meldungen zahlt die Summe. Befreiung oder "
               "abweichender Betrag je Paar: Check-in → „Startgeld …“. Kassiert wird im Check-in.");
 }
 
@@ -1723,11 +1724,12 @@ void TurnierSeite::startgeldUebernehmen()
         m_startgeldHinweis->setText(tr("Bitte Beträge in Euro eingeben, z. B. 12,50 (höchstens zwei Nachkommastellen)."));
         return;
     }
-    m_startgeldHinweis->setText(startgeldHinweisText());
-    if (t->startgeld == *gebuehr && t->nachmeldezuschlag == *zuschlag)
-        return;
+    const bool gleich = t->startgeld == *gebuehr && t->nachmeldezuschlag == *zuschlag;
     t->startgeld = *gebuehr;
     t->nachmeldezuschlag = *zuschlag;
+    m_startgeldHinweis->setText(startgeldHinweisText(*t));
+    if (gleich)
+        return;
     m_k.geaendert();
 }
 

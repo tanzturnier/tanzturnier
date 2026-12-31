@@ -1784,6 +1784,13 @@ void AblaufSeite::relegationDialog()
     std::sort(nummern.begin(), nummern.end());
     if (nummern == t->relegation)
         return;
+    const auto liste = [](const std::vector<int> &l) {
+        std::string s;
+        for (int n : l)
+            s += (s.empty() ? "" : ", ") + std::to_string(n);
+        return s.empty() ? std::string("–") : s;
+    };
+    vermerke(*t, jetzt(), "Turnierleitung", satz("Teilnehmer der Relegation: Nr. %1 (vorher %2)", liste(nummern), liste(t->relegation)));
     t->relegation = nummern;
     unterlagenVeraltet(*t);
     geaendert();

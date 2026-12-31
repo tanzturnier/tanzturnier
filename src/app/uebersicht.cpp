@@ -1,5 +1,6 @@
 #include "uebersicht.h"
 
+#include "ablaufseite.h"
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
@@ -9,6 +10,7 @@
 #include "systemfarben.h"
 #include "umbruchzeile.h"
 
+#include "kern/auswertung.h"
 #include "kern/stammdaten.h"
 #include "kern/rundenablauf.h"
 #include "kern/startgeld.h"
@@ -813,8 +815,11 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const bool ohneEnde = std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end();
         // Nächster Schritt, wenn die Wertungen da sind.
         const Ablaufschritt schritt = t.ablauf.schritt;
+        const std::size_t offen = schritt == Ablaufschritt::Turnierende && a.vollstaendig()
+                                      ? offenePunkteImTurnier(*m_k.v, t, AblaufSeite::kontextFuer(*m_k.v, &t, m_k.regelwerk).abschluss).size() : 0;
         if (a.vollstaendig() && a.art != Art::Stichrunde)
-            karteDaten.schritt = (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
+            karteDaten.schritt = (offen > 0 ? (offen == 1 ? tr("Abschluss: 1 Punkt offen") : tr("Abschluss: %1 Punkte offen").arg(offen))
+                       : schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
                        : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
                        : ohneEnde                                    ? tr("Turnierende offen")
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")

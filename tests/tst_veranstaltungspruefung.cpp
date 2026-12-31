@@ -345,6 +345,29 @@ private slots:
         QCOMPARE(zahl(pruefeVeranstaltung(v), "Startgeld"), 0);
     }
 
+    // C 14.1: Kinder, Junioren und Jugend höchstens 15 € je Turnier und 30 € je Turniertag. Befund RW-7 vom 2026-12-31.
+    void startgeldobergrenze()
+    {
+        Veranstaltung v = sauber();
+        Turnier drittes = turnier(v, 3);
+        drittes.uhrzeit = "19:00";
+        v.turniere.push_back(drittes);
+        for (Turnier &t : v.turniere) {
+            t.startgruppe = "Jugend";
+            t.startgeld = 1500;
+        }
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+        v.turniere[1].startgeld = 1600;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "höchstens 15,00 € je Turnier (TSO C 14.1)"), 1);
+        v.turniere[1].startgeld = 1500;
+        // Ein Paar in allen drei Turnieren: 45 € am Tag; befreit im dritten: 30 €
+        for (Turnier *t : {&v.turniere[1], &v.turniere[2]})
+            t->meldungen[0].starterId = v.turniere[0].meldungen[0].starterId;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "mehr als 30,00 € Startgeld je Turniertag (TSO C 14.1), Zahl der Betroffenen: 1"), 1);
+        v.turniere[2].meldungen[0].gebuehr.art = Gebuehrart::Befreit;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+    }
+
     void ausgelassen()
     {
         // Begonnene und ausgefallene Turniere prüft niemand mehr.

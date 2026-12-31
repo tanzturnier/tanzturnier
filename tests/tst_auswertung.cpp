@@ -789,6 +789,61 @@ private slots:
         }
     }
 
+    // Ein Verstoß gegen die Befangenheit in der ersten Runde bleibt im Turnierbericht, auch wenn der Wertungsrichter danach
+    // ersetzt wird und das heutige Gericht passt. Befund BC-09 vom 2026-12-31.
+    void befangenheitBleibtNachErsatzVermerkt()
+    {
+        for (const auto &[art, wort] : {std::pair{0, "Zwei Wertungsrichter aus Verein Gleich"}, std::pair{1, "tanzt am selben Tag aktiv"}, std::pair{2, ""}}) {
+            Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+            if (art == 0)
+                v.wertungsrichter[0].verein.name = v.wertungsrichter[1].verein.name = v.starter[0].verein.name = "Verein Gleich";
+            else if (art == 1)
+                v.starter[0].partner = {"WR", "B", "", ""};
+            Turnier &t = v.turniere[0];
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            t.ablauf.runde = 0;
+            t.runden.emplace_back();
+            t.runden[0].erfassteZettel.push_back({});
+            t.runden[0].wertungsrichterIds = t.wertungsrichterIds;
+            QCOMPARE(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.size(), std::size_t(*wort ? 1 : 0));
+            for (int i = 0; i < 2; ++i)
+                vermerkeAbweichendeWrZahl(v, t, kontextVon(v), "2027-01-10T10:00:00");
+            QVERIFY(setzeErsatzwertungsrichter(t, 2, 9));
+            QVERIFY(abschlusslageImTurnier(v, t, {}).wertungsgerichtFehler.empty());
+            const auto &l = t.ablauf.vermerke;
+            QCOMPARE(l.size(), std::size_t(*wort ? 1 : 0));
+            if (*wort)
+                QVERIFY2(l[0].art == "Wertungsgericht" && l[0].text.find(wort) != std::string::npos, l[0].text.c_str());
+        }
+    }
+
+    // Weiterwerten nach einem Ausfall ist erlaubt: Die gerade Zahl ist am Turnierende ein Hinweis, der den Ausfall nennt, kein
+    // offener Punkt. War das Gericht von Anfang an falsch, bleibt es ein Fehler. Befund TL-3 vom 2026-12-31.
+    void vermerkterAusfallIstAmEndeKeinFehler()
+    {
+        for (const int n : {5, 6}) {
+            Veranstaltung v = mitGericht("2027", "Einzel", "OT", n);
+            Turnier &t = v.turniere[0];
+            QVERIFY(legeErsteRundeAn(t, false));
+            kreuze(t, 0, 6);
+            t.ablauf.runde = 0;
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            t.ablauf.schritt = Ablaufschritt::Wertung;
+            QVERIFY(nimmWertungsrichterHeraus(t, 3));
+            if (n == 6)
+                QVERIFY(nimmWertungsrichterHeraus(t, 4));
+            t.ablauf.schritt = Ablaufschritt::Turnierende;
+            const Abschlusslage l = abschlusslageImTurnier(v, t, kontextVon(v).abschluss);
+            const auto h = schrittHinweise(v, t, kontextVon(v), "2027-01-10T18:00:00");
+            QCOMPARE(l.wertungsgerichtFehler.size(), std::size_t(n == 6 ? 1 : 0));
+            QCOMPARE(l.wertungsgerichtHinweise.size(), std::size_t(n == 6 ? 0 : 1));
+            QCOMPARE(enthaelt(h, "Gerade Zahl von Wertungsrichtern (4)"), n == 5);
+            QCOMPARE(enthaelt(h, "Ausfall (Wertungsrichter C)"), n == 5);
+            for (const Abschlusspunkt &p : offeneAbschlusspunkte(l))
+                QVERIFY2(n == 6 || p.text.find("Gerade Zahl") == std::string::npos, p.text.c_str());
+        }
+    }
+
     // D 8.1.4.1: beim Internationalen Turnier mindestens zwei ausländische Wertungsrichter. Befund BC-06 vom 2026-12-31.
     void auslaendischeWertungsrichter()
     {

@@ -897,10 +897,15 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                         l.trainer.push_back({r->kennung, anzeigename(*s), regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.trainerFundstelle});
     l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regelnDesTurniers(v, t));
     std::set<std::string> vereine;
+    std::set<std::pair<std::string, std::string>> mitLtv;
     for (const Meldung &m : t.meldungen)
         if (startet(m))
-            if (const Starter *s = findeStarter(v, m.starterId); s && !s->verein.name.empty())
+            if (const Starter *s = findeStarter(v, m.starterId); s && !s->verein.name.empty()) {
                 vereine.insert(s->verein.name);
+                mitLtv.insert({s->verein.name, s->verein.ltv});
+            }
+    for (const auto &[name, ltv] : mitLtv)
+        l.startervereine.push_back({name, ltv, {}});
     l.vereineDerStarter.assign(vereine.begin(), vereine.end());
     std::set<std::string> aktiv;
     for (const Turnier &x : v.turniere) {
@@ -921,6 +926,25 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                 }
     }
     l.personenAktivAmTag.assign(aktiv.begin(), aktiv.end());
+    return l;
+}
+
+// Ein vermerkter Ausfall ohne Ersatz, mit dem allein die Zahl der Wertungsrichter nicht mehr stimmt: ihre Kennungen.
+// Leer, wenn schon das Gericht davor nicht passte.
+static std::string ausfallErklaertZahl(const Veranstaltung &v, const Turnier &t, int soll)
+{
+    const std::vector<int> fehlen = ausgefalleneOhneErsatz(t);
+    if (fehlen.empty())
+        return {};
+    Turnier davor = t;
+    davor.wertungsrichterIds = t.ablauf.gerichtswechsel.front().vorher;
+    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, davor, soll)))
+        if (h.schwere == Pruefhinweis::Schwere::Fehler && h.abweichung)
+            return {};
+    std::string l;
+    for (int id : fehlen)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            l += (l.empty() ? "" : ", ") + w->kennung;
     return l;
 }
 
@@ -968,10 +992,15 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
     l.beisitzerIstTurnierleiter = nurTurnierleiterAlsBeisitzer(t);
     l.chairpersonBenannt = t.rollen.chairmanId != 0;
-    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
-        if (h.schwere == Pruefhinweis::Schwere::Fehler)
-            l.wertungsgerichtFehler.push_back(h.text);
     l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
+    const std::string ausfall = l.wertungsgerichtFest ? ausfallErklaertZahl(v, t, a.sollAnzahlWertungsrichter) : std::string();
+    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
+        if (h.schwere == Pruefhinweis::Schwere::Fehler) {
+            if (h.abweichung && !ausfall.empty()) // Weiterwerten nach einem Ausfall ist erlaubt (kern/annahmen.h, F2)
+                l.wertungsgerichtHinweise.push_back(satz("%1. Grund ist der vermerkte Ausfall (Wertungsrichter %2).", h.text, ausfall));
+            else
+                l.wertungsgerichtFehler.push_back(h.text);
+        }
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))

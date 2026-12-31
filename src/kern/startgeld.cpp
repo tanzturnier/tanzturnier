@@ -1,4 +1,5 @@
 #include "kern/startgeld.h"
+#include "kern/regelfassung.h"
 #include "kern/satz.h"
 
 #include <algorithm>
@@ -57,6 +58,31 @@ StartgeldStarter rechneStarter(const Veranstaltung &v, int starterId, Cent bezah
 }
 
 } // namespace
+
+std::optional<Startgeldgrenze> startgeldgrenze(const Turnier &t)
+{
+    const auto gruppe = [&t](std::initializer_list<const char *> l) {
+        return std::any_of(l.begin(), l.end(), [&t](const char *x) { return t.startgruppe.starts_with(x); });
+    };
+    const Verband verband = verbandDesTurniers(t);
+    if (verband == Verband::WDSF && gruppe({"Juvenile", "Junior", "Youth"}))
+        return Startgeldgrenze{6000, 0, "TSO C 14.2"};
+    if (verband != Verband::DTV)
+        return std::nullopt;
+    if (t.turnierform == "RLT" && gruppe({"Junioren", "Jugend"}))
+        return Startgeldgrenze{t.wdsfNummer.empty() ? 2000 : 6000, 0, "TSO C 14.2"}; // zugleich WDSF-Turnier: dessen Grenze
+    // Einzeltanzwettbewerb und Einladungsturnier sind Turniere II. Ordnung (F I 4.9.3, Glossar „Turnierrang“).
+    if ((t.turnierform == "OT" || t.turnierform == "ET" || t.turnierform == "EL") && gruppe({"Unter 8", "Kinder", "Junioren", "Jugend"}))
+        return Startgeldgrenze{1500, 3000, "TSO C 14.1"};
+    return std::nullopt;
+}
+
+std::string startgeldHinweis(const Turnier &t)
+{
+    const auto g = startgeldgrenze(t);
+    return g && t.startgeld > g->jeTurnier ? satz("Startgeld %1: in dieser Startgruppe höchstens %2 je Turnier (%3).", betragText(t.startgeld), betragText(g->jeTurnier), g->fundstelle)
+                                           : std::string();
+}
 
 Cent sollDerMeldung(const Turnier &t, const Meldung &m)
 {

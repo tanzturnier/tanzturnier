@@ -113,6 +113,21 @@ private slots:
         QCOMPARE(a.uebernommen, 0);
     }
 
+    // TSO C 14.1: Der Hinweis steht schon beim Vormerken in der Liste. Befund RW-7 vom 2026-12-31.
+    void hinweisAufObergrenze()
+    {
+        Aufbau a;
+        a.v.turniere[0].startgruppe = "Kinder II";
+        a.oeffne();
+        a.weiseZu({1, 2}, "15");
+        QVERIFY(zelle(a, 0, StartgeldzuweisungDialog::SpHinweis).isEmpty());
+        a.weiseZu({1, 2}, "16");
+        QCOMPARE(zelle(a, 0, StartgeldzuweisungDialog::SpHinweis), QStringLiteral("mehr als 15,00 € (TSO C 14.1)"));
+        QVERIFY(zelle(a, 1, StartgeldzuweisungDialog::SpHinweis).isEmpty());
+        QVERIFY(a.d->uebernimm()); // keine Sperre
+        QCOMPARE(a.satz(1), (Startgeldsatz{1600, 0}));
+    }
+
     void ersetzenNurNachRueckfrage()
     {
         Aufbau a;

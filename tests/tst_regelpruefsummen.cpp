@@ -119,8 +119,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 15 (2026-12-31): Mindestzahl ausländischer Wertungsrichter beim Internationalen Turnier
     // (D 8.1.4.1), nur Hinweis; Profi-Turniere (Teil O) als Lücke genannt; rechnet gleich
     // (tst_vergleichslauf, tst_auswertung::auslaendischeWertungsrichter).
-    {"dtv-tso-2027.json", 15, "7ff3ce0dee1082c0706dc9235204048cb6f8c242b7f5fba446eeb0e6226a22e6",
-     "bc89453af36e88a1aea6212060ee1feed5bf1942128759715de6e541acc5dfc1"},
+    // Revision 15: 7ff3ce0dee1082c0706dc9235204048cb6f8c242b7f5fba446eeb0e6226a22e6 /
+    // Rechengrundlage bc89453af36e88a1aea6212060ee1feed5bf1942128759715de6e541acc5dfc1.
+    // Revision 16 (2026-12-31): DM Synchro Duo zählt bei den Doppelstartern als Meisterschaft (C 12.4.1,
+    // tst_solosynchro::meisterschaftsformenVollstaendig); Ligaranglisten, Teil H und Teil P als Lücken, zwei
+    // Regelfragen genannt; rechnet gleich (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 16, "5d8516caae6d875d3266a3441c4f4cb01e987e0ec37b03744670fe0de86d9f7b",
+     "ea5bb2500b4afec96f9f83678d3c52969da2ffeb3a317e67678ffa0a89c9ddf2"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
@@ -210,6 +215,28 @@ private slots:
         QVERIFY2(ladeRegelwerk(f.readAll(), r, &fehler, &warnungen), qPrintable(fehler));
         const auto &l = r.regeln.nichtUmgesetzt;
         QVERIFY(std::any_of(l.begin(), l.end(), [](const std::string &s) { return s.starts_with("O: ") && s.find("Profi") != std::string::npos; }));
+    }
+
+    // Jeder Teil der TSO 2027 mit Regeln für Wettbewerbe ist als Wettbewerbsart da oder steht in der Liste der Lücken.
+    // Befunde RW-5 und RW-8 vom 2026-12-31. (F Teil II, Teacher & Student, ist in der TSO leer.)
+    void teileDerTsoVorhandenOderGenannt()
+    {
+        QFile f(QDir(QStringLiteral(TZ_REGELWERK_ORDNER)).filePath(QStringLiteral("dtv-tso-2027.json")));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        Regelwerk r;
+        QVERIFY(ladeRegelwerk(f.readAll(), r, nullptr, nullptr));
+        const auto &l = r.regeln.nichtUmgesetzt;
+        for (const auto &[teil, art, luecke] :
+             {std::tuple{"F I", "Einzel", ""}, std::tuple{"F III", "SoloStdLat", ""}, std::tuple{"F III", "Synchro Duo", ""}, std::tuple{"G I", "Formation", ""},
+              std::tuple{"G II", "Solo-Formation", ""}, std::tuple{"H", "Mannschaft", "H: "}, std::tuple{"I Teil I", "FormationJMC", ""},
+              std::tuple{"I Teil II", "SmallGroup", ""}, std::tuple{"O", "Profi", "O: "}, std::tuple{"P", "Breaking", "P: "}})
+            QVERIFY2(r.wettbewerbsart(art) || (*luecke && std::any_of(l.begin(), l.end(), [&](const std::string &s) { return s.starts_with(luecke); })), teil);
+        // Ligarangliste: als Ablauf vorhanden oder genannt
+        for (const char *liga : {"formation-liga", "solo-formation-liga"}) {
+            const auto a = std::find_if(r.ablaeufe.ablaeufe.begin(), r.ablaeufe.ablaeufe.end(), [&](const auto &x) { return x.name == liga; });
+            QVERIFY2((a != r.ablaeufe.ablaeufe.end() && a->rangliste.vorhanden)
+                         || std::any_of(l.begin(), l.end(), [](const std::string &s) { return s.starts_with("G I 21, G II 71: "); }), liga);
+        }
     }
 
     void mitgelieferteDateienUnveraendert()
