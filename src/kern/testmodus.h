@@ -6,10 +6,17 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <string>
+#include <string_view>
+
 namespace tz {
 
 // Titel beginnt mit „Test:“ (Groß-/Kleinschreibung und Leerzeichen davor egal).
 bool istTestveranstaltung(const Veranstaltung &v);
+bool istTesttitel(std::string_view titel);
+// Titel mit bzw. ohne „Test:“ am Anfang, ohne Leerzeichen am Rand. Ein vorhandenes „Test:“ wird nicht verdoppelt.
+std::string titelMitTest(std::string_view titel);
+std::string titelOhneTest(std::string_view titel);
 
 // Füllt die offenen Wertungen der Runde `ri` regelkonform aus und vermerkt die
 // Zettel als vollständig. Vorhandene Eingaben, Lifts und als vollständig

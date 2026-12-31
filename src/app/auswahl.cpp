@@ -17,7 +17,9 @@
 
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
+#include "kern/testmodus.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDate>
@@ -43,6 +45,7 @@
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QStandardPaths>
@@ -188,6 +191,8 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auto *auswahlZeile = new QHBoxLayout;
     auto *knoepfe = new QHBoxLayout;
     auto *neu = knopf(tr("Neue Veranstaltung …"), spalte);
+    m_umbenennen = knopf(tr("Umbenennen …"), spalte);
+    m_umbenennen->setToolTip(tr("Ändert den Titel der gewählten Veranstaltung und macht sie auf Wunsch zur Testveranstaltung (F2)."));
     m_duplizieren = knopf(tr("Duplizieren"), spalte);
     m_export = knopf(tr("Exportieren …"), spalte);
     m_export->setToolTip(tr("Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. "
@@ -220,6 +225,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     connect(netz, &QPushButton::clicked, this, &AuswahlSeite::netzSuchen);
     knoepfe->addStretch();
     auswahlZeile->addStretch();
+    auswahlZeile->addWidget(m_umbenennen);
     auswahlZeile->addWidget(m_duplizieren);
     auswahlZeile->addWidget(m_export);
     auswahlZeile->addWidget(m_loeschen);
@@ -231,6 +237,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
     connect(neu, &QPushButton::clicked, this, &AuswahlSeite::neuDialog);
     connect(m_demo, &QPushButton::clicked, this, &AuswahlSeite::demoAnlegen);
+    connect(m_umbenennen, &QPushButton::clicked, this, &AuswahlSeite::umbenennenGewaehlt);
     connect(m_duplizieren, &QPushButton::clicked, this, &AuswahlSeite::duplizierenGewaehlt);
     connect(m_export, &QPushButton::clicked, this, &AuswahlSeite::exportierenGewaehlt);
     connect(m_import, &QPushButton::clicked, this, &AuswahlSeite::importDialog);
@@ -242,6 +249,9 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
         auto *k = new QShortcut(QKeySequence(taste), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
         connect(k, &QShortcut::activated, this, &AuswahlSeite::oeffnenGewaehlt);
     }
+
+    auto *f2 = new QShortcut(QKeySequence(Qt::Key_F2), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
+    connect(f2, &QShortcut::activated, m_umbenennen, &QPushButton::click); // gesperrter Knopf: ohne Wirkung
 
     m_fortschrittsfeld = new QFrame(this); // schwebt über der Liste, nicht im Layout
     m_fortschrittsfeld->setObjectName(QStringLiteral("fortschrittsfeld"));
@@ -472,8 +482,9 @@ void AuswahlSeite::auswahlGeaendert()
     const bool da = !gewaehlterPfad().isEmpty();
     const int z = m_tabelle->currentRow();
     const bool lesbar = da && z < m_eintraege.size() && m_eintraege[z].lesbar;
-    // Netzeinträge: nur Öffnen (= verbinden); Duplizieren/Exportieren/Papierkorb gesperrt.
+    // Netzeinträge: nur Öffnen (= verbinden); Umbenennen/Duplizieren/Exportieren/Papierkorb gesperrt.
     m_oeffnen->setEnabled(lesbar || !gewaehlterNetzschluessel().isEmpty());
+    m_umbenennen->setEnabled(lesbar);
     m_duplizieren->setEnabled(lesbar);
     m_export->setEnabled(lesbar);
     m_loeschen->setEnabled(da);
@@ -498,6 +509,15 @@ QString AuswahlSeite::dupliziere(const QString &pfad, QString *fehler)
         markiere(neu);
     }
     return neu;
+}
+
+bool AuswahlSeite::benenneUm(const QString &pfad, const QString &titel, QString *fehler)
+{
+    if (!ordner::benenneUm(pfad, titel, fehler))
+        return false;
+    aktualisiere();
+    markiere(pfad);
+    return true;
 }
 
 bool AuswahlSeite::exportiere(const QString &pfad, const QString &ziel, QString *fehler, QString *fremdesBild)
@@ -690,6 +710,58 @@ void AuswahlSeite::ordnerDialog()
         return;
     setzeOrdner(pfad, true);
     raeumeEin();
+}
+
+void AuswahlSeite::umbenennenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    const int z = m_tabelle->currentRow();
+    if (pfad.isEmpty() || z < 0 || z >= m_eintraege.size())
+        return;
+    const QString bisher = m_eintraege[z].titel;
+    QDialog dialog(this);
+    alsSheet(&dialog); // macOS: Sheet am Hauptfenster
+    dialog.setObjectName(QStringLiteral("umbenennen"));
+    dialog.setWindowTitle(tr("Veranstaltung umbenennen"));
+    auto *form = new QFormLayout(&dialog);
+    auto *titel = new QLineEdit(bisher, &dialog);
+    titel->setMinimumWidth(420);
+    titel->selectAll();
+    auto *test = new QCheckBox(tr("Testveranstaltung (Titel beginnt mit „Test:“)"), &dialog);
+    test->setChecked(istTesttitel(bisher.toStdString()));
+    auto *hinweis = new QLabel(tr("Eine Testveranstaltung bietet Testpaare und zufällige Wertungen an. Umbenannt wird diese Veranstaltung "
+                                  "selbst. Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen.\n\n"
+                                  "Turniernummern der ESV und ein eingeschalteter Export als Webseiten bleiben bestehen: Auch Testergebnisse "
+                                  "können damit nach außen gehen."),
+                               &dialog);
+    hinweis->setObjectName(QStringLiteral("hinweis"));
+    hinweis->setWordWrap(true);
+    form->addRow(tr("Titel"), titel);
+    form->addRow(QString(), test);
+    form->addRow(hinweis);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto *ok = knoepfe->button(QDialogButtonBox::Ok);
+    ok->setText(tr("Umbenennen"));
+    ok->setEnabled(false);
+    // Titel und Häkchen sagen dasselbe: Wer das eine ändert, sieht es am anderen.
+    connect(titel, &QLineEdit::textChanged, &dialog, [=](const QString &t) {
+        const QSignalBlocker still(test);
+        test->setChecked(istTesttitel(t.toStdString()));
+        ok->setEnabled(!titelOhneTest(t.toStdString()).empty() && t.trimmed() != bisher);
+    });
+    connect(test, &QCheckBox::toggled, &dialog, [titel](bool an) {
+        const std::string t = titel->text().toStdString();
+        titel->setText(QString::fromStdString(an ? titelMitTest(t) : titelOhneTest(t)));
+    });
+    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(knoepfe);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QString fehler;
+    if (!benenneUm(pfad, titel->text(), &fehler))
+        Systemmeldung::critical(this, tr("Umbenennen fehlgeschlagen"), kernText(fehler));
+    m_tabelle->setFocus();
 }
 
 void AuswahlSeite::duplizierenGewaehlt()

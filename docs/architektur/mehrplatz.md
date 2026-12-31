@@ -551,7 +551,7 @@ Entscheidungen [Entwurf]:
 
 - **Suche von selbst:** Solange die Startauswahl sichtbar ist, lauscht der Rechner auf Ankündigungen, ohne selbst bereitzustellen (`NetzAnbindung::pruefeNetzsuche`, Takt 500 ms).
 - **Darstellung:** Die Funde stehen in derselben Tabelle unter den lokalen Einträgen (`AuswahlSeite::setzeNetzeintraege`, Struktur `AuswahlNetzeintrag`; die Seite kennt kein Netzmodul). Sie sind blau, mit „⇄“ und „Im Netz · Hauptrechner ‹Name›“ und zeigen den Stand. Sie verschwinden mit der Ablaufzeit der Netzübersicht.
-- **Bedienung:** Öffnen (Doppelklick, Enter, Knopf) verbindet als Arbeitsplatz, auf demselben Weg wie das Suchfenster. Duplizieren und Papierkorb sind gesperrt.
+- **Bedienung:** Öffnen (Doppelklick, Enter, Knopf) verbindet als Arbeitsplatz, auf demselben Weg wie das Suchfenster. Umbenennen, Duplizieren und Papierkorb sind gesperrt.
 - **Gleiche Kennung lokal:** Der lokale Eintrag zeigt „läuft auf ‹Rechner›“ (`Veranstaltungseintrag::kennung`). Öffnen folgt der bestehenden Regel: nicht selbst bereitstellen, Verbinden anbieten.
 - **UDP-Port nicht belegbar:** ruhiger Hinweis unter der Liste.
 - **Aus** unter `--selbsttest` und mit `TANZTURNIER_KEIN_NETZ=1`.

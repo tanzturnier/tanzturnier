@@ -44,7 +44,7 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
 
 1. Programm starten. **Die Startauswahl zeigt Veranstaltungen anderer Rechner von selbst** (seit 2026-12-20).
    - Sie stehen unter den lokalen Einträgen, blau mit „⇄“ und in der Spalte Ort mit „Im Netz · Hauptrechner ‹Name›“. Dazu kommen Datum und Stand.
-   - **Doppelklick, Enter oder „Öffnen“** verbindet als Arbeitsplatz. Bei Netzeinträgen sind „Duplizieren“ und „Papierkorb“ gesperrt.
+   - **Doppelklick, Enter oder „Öffnen“** verbindet als Arbeitsplatz. Bei Netzeinträgen sind „Umbenennen …“, „Duplizieren“ und „Papierkorb“ gesperrt.
    - Endet die Bereitstellung, verschwindet der Eintrag nach wenigen Sekunden.
    - Liegt dieselbe Veranstaltung auch lokal, zeigt der lokale Eintrag „läuft auf ‹Rechner›“.
    - Die Firewall-Abfrage kommt deshalb schon beim **Programmstart**, weil die Startauswahl im Netz lauscht.
