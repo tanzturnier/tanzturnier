@@ -241,9 +241,9 @@ void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, cons
     b.digi("B", kreuzeOhne(feld1, {"207 208 210"}));
     b.digi("C", kreuzeOhne(feld1, {"205 207 208"}));
     b.papier("D", kreuzeOhne(feld1, {"205 206 210"}));
-    b.papier("E", kreuzeOhne(feld1, {"206 207 210"}));
+    b.digi("E", kreuzeOhne(feld1, {"206 207 210"}));
     b.digi("F", kreuzeOhne(feld1, {"205 206 208"}));
-    vergleicheWrGruppen(b, 0, {}, {"A", "B", "C", "F"});
+    vergleicheWrGruppen(b, 0, {}, {"A", "B", "C", "E", "F"});
     // 6 minus fehlende: 205 3× (C D F), 206 3× (D E F), 207 4× (A B C E), 208 4× (A B C F), 210 4× (A B D E). Probe: 6 × 6 = 36.
     const QString summen1("201=6 202=6 203=6 204=6 205=3 206=3 207=2 208=2 210=2");
     b.vergleiche({.name = "Vorrunde gewertet", .runde = 0, .soll = {{Starter, starter1}, {Summen, summen1}, {Ausgefallen, ""}, {Richter, "A B C D E F"}},
@@ -298,6 +298,7 @@ void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, cons
     b.digi("F", plaetze(klein, {"2134"}));
     b.digi("G", plaetze(klein, {"1234"}));
     vergleicheWrGruppen(b, 1, {}, {"A", "B", "F", "G"});
+    b.pruefe(b.digiAuftrag("E").isEmpty(), "Digi E hat nach dem Wechsel nichts mehr zu werten");
     // Mehrheit 4 von 6: 206 vier Einsen; 207 (2 2 1 3 1 2) fünfmal „2 und besser“; 208 (3 3 4 2 3 3) fünfmal „3 und besser“; 210 der Letzte.
     Bild soll2{{Starter, starter2}, {Richter, "A B C D F G"}, {Summen, "206=1 207=2 208=3 210=4"}, {Ausgefallen, ""}, {Disqualifiziert, ""}, {Plaetze, "206=6 207=7 208=8 210=9"}};
     const QMap<Quelle, QList<Feld>> laeuft{{Quelle::Ablauf, {Starter, Anzahl}}, {Quelle::Runden, {Summen, Plaetze}}, {Quelle::Druck, {Starter, Heats, Richter, Summen}},
