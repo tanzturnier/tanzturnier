@@ -244,8 +244,8 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     }
     start->markiereNetz(schluessel);
     pruefe(start->gewaehlterNetzschluessel() == schluessel && start->knopfOeffnen()->isEnabled()
-               && !start->knopfDuplizieren()->isEnabled() && !start->knopfExport()->isEnabled() && !start->knopfLoeschen()->isEnabled(),
-           QStringLiteral("Netzeintrag: Öffnen möglich, Duplizieren und Papierkorb gesperrt"));
+               && !start->knopfUmbenennen()->isEnabled() && !start->knopfDuplizieren()->isEnabled() && !start->knopfExport()->isEnabled() && !start->knopfLoeschen()->isEnabled(),
+           QStringLiteral("Netzeintrag: Öffnen möglich, Umbenennen, Duplizieren und Papierkorb gesperrt"));
     start->oeffnenGewaehlt(); // wie Doppelklick/Enter
     pruefe(apb->modus() == Netzbetrieb::Modus::Arbeitsplatz && fingerabdruckFragen == 0 && codeFragen == 0,
            QStringLiteral("Öffnen aus der Startauswahl verbindet ohne Rückfrage und ohne Kopplungscode"));
