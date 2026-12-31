@@ -161,6 +161,7 @@
     "zustand": "abgeschlossen"
    },
    "datum": "2027-03-13",
+   "dqPlatzFrei": true,
    "flaeche": 1,
    "id": 1,
    "kuerzel": "",
@@ -207,6 +208,15 @@
    "runden": [
     {
      "art": "vorrunde",
+     "ausfaelle": [
+      {
+       "abTanz": 2,
+       "art": "disqualifikation",
+       "begruendung": "Kleidung nach Ermahnung nicht geändert",
+       "entschuldigt": false,
+       "startnummer": 14
+      }
+     ],
      "auslosung": {
       "gruppen": [
        [

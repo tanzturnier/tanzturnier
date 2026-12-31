@@ -278,6 +278,8 @@ void nimmAusfallZurueck(Turnier &t, const std::string &jetzt, const std::string 
 
 void schliesseTurnierAb(Turnier &t, const std::string &jetzt)
 {
+    if (t.ablauf.zustand != Ablaufzustand::Abgeschlossen)
+        t.dqAufruecken = false;
     if (t.ablauf.ende.empty())
         t.ablauf.ende = jetzt;
     t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
@@ -369,6 +371,7 @@ void verwirfUnterlagenmerker(Turnier &t)
 
 void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
+    t.dqAufruecken = false; // ab jetzt gilt die heutige Zählung
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     t.ablauf.schritt = Ablaufschritt::Turnierende;
     verwirfUnterlagenmerker(t);

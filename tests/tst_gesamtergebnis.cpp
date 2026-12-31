@@ -159,6 +159,22 @@ private slots:
         QCOMPARE(reihenfolge(h).back(), 7);
     }
 
+    // R2-VW-1: Vor dem 30.12.2026 abgeschlossene Turniere behalten ihre Plätze: Dahinter rückte auf, nur in der
+    // Endrunde blieb der Platz frei, und ein Gleichstand mit dem Disqualifizierten blieb geteilt.
+    void alteDqPlaetzeRueckenAuf()
+    {
+        const auto g = setzeGesamtergebnis(zweiRunden(), {8}, true, false, false, true);
+        QCOMPARE(zeile(g, 9)->platz, (P{8, 8}));
+        QCOMPARE(zeile(g, 10)->platz, (P{9, 9}));
+        Rundenteilnahme e;
+        e.endrunde = true;
+        e.startnummern = {1, 2, 3};
+        e.endplaetze = {1.5, 1.5, 3};
+        QCOMPARE(zeile(setzeGesamtergebnis({e}, {2}, true, false, false, true), 1)->platz, (P{1, 2}));
+        QCOMPARE(zeile(setzeGesamtergebnis({e}, {2}, true, false, false, true), 3)->platz, (P{3, 3}));
+        QCOMPARE(zeile(setzeGesamtergebnis({e}, {2}, true), 1)->platz, (P{1, 1}));
+    }
+
     // Ebenso in der Zwischenrunde: Vorn wie hinten ändert sich kein Platz.
     void disqualifikationInZwischenrundePlatzBleibtFrei()
     {

@@ -763,7 +763,8 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
     const bool ohneAufruecken = dqArt == "letzterDerRunde" ? true
                                 : dqArt == "aufruecken" || dqArt == "letzterBleibtLeer" ? false
                                                           : annahmen().endrundeDisqualifiziertBleibtLetzter;
-    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer");
+    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer",
+                                           alteDqPlaetze(t));
     if (direktOffen) // zuletzt getanzt haben sie die Runde davor
         for (Ergebniszeile &z : g.zeilen)
             if (z.letzteRunde > hoffnung) {

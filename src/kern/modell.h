@@ -863,6 +863,10 @@ struct Turnier {
     bool ausEsv = false;
     bool esvNachmeldung = false; // Nachmeldungen laut Startliste der ESV erlaubt
     std::string esvRanglistenId; // Rangliste zum Turnier laut ESV, z. B. „Hgr-Std“ (additiv 2026-12-30)
+    // Abgeschlossen mit einem Programmstand vor dem 30.12.2026: Hinter einem in Vor- oder Zwischenrunde Disqualifizierten
+    // rückten die Paare auf. Das Ergebnis ist ausgehängt und gemeldet und bleibt so, bis das Turnier wieder geöffnet wird
+    // (Entscheidung vom 2026-12-31). In der Datei steht das Gegenteil: "dqPlatzFrei" fehlt.
+    bool dqAufruecken = false;
     std::vector<int> trickProbe; // Starter-Ids mit Verwarnung wegen Trickbegrenzung aus der Probe (G I 8.3.1, additiv 2026-12-27)
     // Nur WDSF-Turniere: Starter mit Startsperre laut ESV. Sie sind nicht gemeldet; die Liste verhindert, dass
     // die Startliste der WDSF sie wieder hereinbringt (additiv 2026-12-28).

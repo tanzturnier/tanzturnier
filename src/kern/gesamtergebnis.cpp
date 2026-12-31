@@ -62,14 +62,16 @@ bool schluesselBesser(int a, int b, Rangrichtung r)
 
 Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                    const std::vector<int> &disqualifiziert, bool endrundeOhneAufruecken, bool dqMitPlatz,
-                                   bool letzterBleibtLeer)
+                                   bool letzterBleibtLeer, bool alteDqPlaetze)
 {
     Gesamtergebnis g;
     if (runden.empty())
         return g;
     const std::set<int> dq(disqualifiziert.begin(), disqualifiziert.end());
     const int anzahl = static_cast<int>(runden.size());
-    const bool platzBleibtFrei = endrundeOhneAufruecken && !dqMitPlatz && !letzterBleibtLeer;
+    const auto bleibtFrei = [&](const Rundenteilnahme &r) {
+        return endrundeOhneAufruecken && !dqMitPlatz && !letzterBleibtLeer && (r.endrunde || !alteDqPlaetze);
+    };
 
     // 1. Je Runde: wer hier endet (ohne D), wer hier zuletzt getanzt hat und
     //    disqualifiziert ist, und wie viele Plätze die Runde belegt. Das hängt
@@ -98,7 +100,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             (dq.count(nr) ? b.dqHier : b.raus).push_back(i);
         }
         b.belegt = static_cast<int>(b.raus.size());
-        if (dqMitPlatz || letzterBleibtLeer || endrundeOhneAufruecken)
+        if (dqMitPlatz || letzterBleibtLeer || bleibtFrei(r))
             b.belegt += static_cast<int>(b.dqHier.size()); // „bleibt Letzter“, C 19.1: Platz bleibt frei; WDSF: letzter Platz der Runde
     }
 
@@ -162,6 +164,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
     for (int ri : folge) {
         const Rundenteilnahme &r = runden[static_cast<std::size_t>(ri)];
         Block &b = bloecke[static_cast<std::size_t>(ri)];
+        const bool platzBleibtFrei = bleibtFrei(r);
         std::vector<std::size_t> &raus = b.raus;
         std::vector<std::size_t> &dqHier = b.dqHier;
         const std::size_t zeilenVorher = g.zeilen.size();
@@ -190,7 +193,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             auto bereiche = plaetzeAusEndrunde(werte, naechsterPlatz);
             // Bleibt der Platz eines Disqualifizierten frei, ist es unter Gleichstehenden der letzte ihrer Plätze,
             // wie in den Kreuzrunden: Die übrigen teilen nur noch die Plätze davor.
-            for (std::size_t k = 0; k < gueltig.size(); ++k)
+            for (std::size_t k = 0; k < gueltig.size() && !alteDqPlaetze; ++k)
                 bereiche[k].bis -= static_cast<int>(std::count_if(gueltig.begin(), gueltig.end(), [&](std::size_t i) {
                     return r.endplaetze[i] == werte[k] && dq.count(r.startnummern[i]) > 0;
                 }));

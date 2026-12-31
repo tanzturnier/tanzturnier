@@ -779,7 +779,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     const std::map<int, int> redance = feinrangDerRunde(t, r);
     const auto fein = [&](int nr) { const auto it = redance.find(nr); return it == redance.end() ? 0 : it->second; };
     // DTV: Der Platz eines Disqualifizierten bleibt frei, die dahinter behalten ihren (C 19.1), wie in setzeGesamtergebnis.
-    const bool platzBleibtFrei = verbandDesTurniers(t) == Verband::DTV && annahmen().endrundeDisqualifiziertBleibtLetzter;
+    const bool platzBleibtFrei = verbandDesTurniers(t) == Verband::DTV && annahmen().endrundeDisqualifiziertBleibtLetzter && !alteDqPlaetze(t);
     std::sort(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
         if (platzBleibtFrei) {
             if (a.kreuze != b.kreuze)
@@ -1004,6 +1004,11 @@ int mindestschnitt(const Turnier &t, const Runde &r)
     if (r.direktWeiter.size() >= 2 && aktiveStarter(t, r).empty()) // Hoffnungsrunde ganz ausgefallen: Die direkt Qualifizierten tanzen allein weiter
         return 0;
     return r.direktWeiter.empty() && !r.begegnungen ? 2 : 1;
+}
+
+bool alteDqPlaetze(const Turnier &t)
+{
+    return t.dqAufruecken && t.ablauf.zustand == Ablaufzustand::Abgeschlossen;
 }
 
 std::vector<std::pair<int, std::vector<int>>> andersGezaehlte(const Veranstaltung &v)

@@ -185,6 +185,8 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int rundenIndex, const Regelwe
 // So viele Paare kamen über den Schnitt in die Runde; Nachgerückte zählen nicht.
 int paareOhneNachgerueckte(const Runde &r);
 std::vector<int> disqualifizierteBis(const Turnier &t, int rundenIndex);
+// Zählt das Turnier die Plätze hinter Disqualifizierten noch wie vor dem 30.12.2026? Nur, solange es abgeschlossen ist.
+bool alteDqPlaetze(const Turnier &t);
 // Kreuzsummen und Reihenfolge der Runde ohne die Disqualifizierten: Der Schnitt
 // wird ermittelt, als hätten sie nicht teilgenommen (C 19.1).
 Vorrundenergebnis vorrundenergebnis(const Turnier &t, int rundenIndex);

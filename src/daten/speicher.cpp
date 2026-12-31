@@ -15,6 +15,7 @@
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
 #include "daten/sicherung.h"
+#include "kern/auswertung.h"
 #include "kern/checkin.h"
 #include "kern/jmc.h"
 #include "kern/phasenstand.h"
@@ -997,6 +998,11 @@ Turnierablauf ablauf(const QJsonValue &v)
     return a;
 }
 
+bool abgeschlossenMitDisqualifikation(const Turnier &t)
+{
+    return t.ablauf.zustand == Ablaufzustand::Abgeschlossen && verbandDesTurniers(t) == Verband::DTV && !disqualifizierte(t).empty();
+}
+
 QJsonObject json(const Turnier &t)
 {
     QJsonArray meldungen;
@@ -1151,6 +1157,8 @@ QJsonObject json(const Turnier &t)
         o["esvNachmeldung"] = true;
     if (!t.esvRanglistenId.empty()) // additiv 2026-12-30
         o["esvRanglistenId"] = q(t.esvRanglistenId);
+    if (!t.dqAufruecken && abgeschlossenMitDisqualifikation(t)) // additiv 2026-12-31: Plätze nach heutiger Zählung (C 19.1)
+        o["dqPlatzFrei"] = true;
     if (!t.esvGesperrt.empty()) { // additiv 2026-12-28
         QJsonArray l;
         for (const Starter &x : t.esvGesperrt)
@@ -1308,6 +1316,7 @@ Turnier turnier(const QJsonValue &v)
     t.zeitvorgaben = zeitvorgabenTurnier(o["zeitvorgaben"].toObject()); // fehlt: Vorgaben der Veranstaltung
     t.erwartetePaare = std::clamp(o["erwartetePaare"].toInt(), 0, 999);
     t.siegerehrungIst = istzeit(o["siegerehrungIst"]);
+    t.dqAufruecken = !o["dqPlatzFrei"].toBool() && abgeschlossenMitDisqualifikation(t); // fehlt: abgeschlossen mit der alten Zählung
     return t;
 }
 

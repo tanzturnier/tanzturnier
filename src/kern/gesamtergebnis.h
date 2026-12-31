@@ -130,10 +130,12 @@ struct Gesamtergebnis {
 // `letzterBleibtLeer` (TAF L.3.5, schalter.dqPlatzEndrunde, 2026-12-29): in jeder
 // Runde rücken die Paare hinter dem disqualifizierten auf, es steht ohne Platz am
 // Ende, und der letzte Platz der Runde bleibt frei: Frühere Runden ändern sich nicht.
+// `alteDqPlaetze`: Plätze wie vor dem 30.12.2026 (Turnier::dqAufruecken). „Bleibt frei“ gilt dann nur in der Endrunde,
+// und wer dort mit dem Disqualifizierten gleichstand, behält den geteilten Platz.
 Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                    const std::vector<int> &disqualifiziert = {},
                                    bool endrundeOhneAufruecken = false, bool dqMitPlatz = false,
-                                   bool letzterBleibtLeer = false);
+                                   bool letzterBleibtLeer = false, bool alteDqPlaetze = false);
 
 // C 16.2.2: zählt die geschlagenen Teilnehmenden je platziertem Paar neu.
 void zaehleGeschlagene(Gesamtergebnis &g);

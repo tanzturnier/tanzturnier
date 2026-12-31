@@ -6,7 +6,7 @@ Tanzturnier speichert eine Veranstaltung mit allen Turnieren in einer JSON-Datei
 |---|---|
 | `veranstaltung.schema.json` | Alle Felder mit Typ, Bedeutung und erlaubten Werten (JSON Schema 2020-12) |
 | `AENDERUNGEN.md` | Neue Felder und Formatversionen, neueste oben |
-| `beispiele/einzelturnier.json` | Ein abgeschlossenes Turnier mit Vorrunde und Endrunde |
+| `beispiele/einzelturnier.json` | Ein abgeschlossenes Turnier mit Vorrunde und Endrunde, ein Paar nach der Vorrunde disqualifiziert |
 | `beispiele/absolute-wertung.json` | Endrunde mit absoluter Wertung (AJS) |
 | `beispiele/alle-felder.json` | Jedes Feld mindestens einmal. Nur zum Prüfen von Lesern, fachlich ohne Sinn |
 

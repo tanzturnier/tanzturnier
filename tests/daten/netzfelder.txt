@@ -1,4 +1,4 @@
-Protokoll 6
+Protokoll 7
 ablauf.abweichungGenehmigt
 ablauf.ajsAusgefallen
 ablauf.beginn
@@ -245,6 +245,7 @@ turnier.ablauf
 turnier.ausEsv
 turnier.datum
 turnier.digitaleAufstellung
+turnier.dqPlatzFrei
 turnier.ersatzleute
 turnier.erwartetePaare
 turnier.esvGesperrt

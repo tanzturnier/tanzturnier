@@ -340,6 +340,80 @@ private slots:
         QVERIFY(andersGezaehlte(w).empty());
     }
 
+    // R2-VW-1: Ein vor dem 30.12.2026 abgeschlossenes Turnier (Feld „dqPlatzFrei“ fehlt) zeigt dieselben Plätze wie damals,
+    // auch nach dem Speichern. Offene und neu abgeschlossene lassen den Platz des Disqualifizierten frei (TSO C 19.1).
+    void abgeschlosseneBehaltenPlaetzeNachDisqualifikation()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 4;
+        t.turnierform = "OT";
+        t.taenze = {"Langsamer Walzer"};
+        for (int nr = 1; nr <= 5; ++nr) {
+            v.starter.push_back({});
+            v.starter.back().id = nr;
+            Meldung m;
+            m.starterId = m.startnummer = nr;
+            m.anwesenheit = Anwesenheit::Anwesend;
+            t.meldungen.push_back(m);
+        }
+        Runde vor;
+        vor.art = Rundenart::Vorrunde;
+        vor.startnummern = {1, 2, 3, 4, 5};
+        vor.zuQualifizieren = 2;
+        vor.schnitt = 2;
+        vor.eingabeart = Eingabeart::Kreuzsumme;
+        vor.kreuzsummen = {5, 4, 3, 2, 1};
+        vor.ausfaelle.push_back({3, 1, Ausfallart::Disqualifikation, false, {}, {}});
+        Runde end;
+        end.art = Rundenart::Endrunde;
+        end.startnummern = {1, 2};
+        end.wertungen = {{{1}, {2}}};
+        t.wertungsrichterIds = {1};
+        t.runden = {vor, end};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere = {t};
+        const auto platz = [](const Veranstaltung &w, int nr) { // Gesamtergebnis und Liste der Ausgeschiedenen
+            int a = 0, b = 0;
+            for (const Ergebniszeile &z : gesamtergebnisImTurnier(w.turniere[0]).zeilen)
+                if (z.startnummer == nr)
+                    a = z.platz.von;
+            for (const AusgeschiedenesPaar &p : ausgeschiedenePaare(w.turniere[0], 0))
+                if (p.startnummer == nr)
+                    b = p.platzVon;
+            return a == b ? a : -1;
+        };
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(platz(w, 4), 4); // offen: der Platz bleibt frei
+        QVERIFY(!turnierNachJson(w.turniere[0]).contains("dqPlatzFrei"));
+
+        schliesseTurnierAb(v.turniere[0], "2026-12-31T18:00:00");
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(platz(w, 4), 4); // mit diesem Stand abgeschlossen
+        QCOMPARE(platz(w, 5), 5);
+
+        QJsonObject o = nachJson(v);
+        QJsonArray l = o["turniere"].toArray();
+        QJsonObject alt = l[0].toObject();
+        QVERIFY(alt.contains("dqPlatzFrei"));
+        alt.remove("dqPlatzFrei");
+        l[0] = alt;
+        o["turniere"] = l;
+        QVERIFY(ausJson(o, w));
+        QCOMPARE(platz(w, 4), 3); // wie damals ausgehängt
+        QCOMPARE(platz(w, 5), 4);
+        Veranstaltung x;
+        QVERIFY(ausJson(nachJson(w), x));
+        QCOMPARE(platz(x, 4), 3);
+
+        oeffneTurnierWieder(x.turniere[0], "2026-12-31T19:00:00", "Test");
+        QCOMPARE(platz(x, 4), 4); // Korrektur: heutige Zählung, auch nach dem Abschließen
+        schliesseTurnierAb(x.turniere[0], "2026-12-31T19:05:00");
+        QCOMPARE(platz(x, 4), 4);
+        QVERIFY(turnierNachJson(x.turniere[0]).contains("dqPlatzFrei"));
+    }
+
     // WDSF-Zertifizierung 1.2 und 1.3: Kennwort der Chairperson nie im Klartext in der Datei.
     void kennwortDerChairperson()
     {
