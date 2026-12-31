@@ -18,6 +18,7 @@
 #include "kern/sonderfaelle.h"
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -232,17 +233,19 @@ bool vomPraesidiumAusgeschrieben(const Turnier &t, const Regelwerk &regeln);
 bool istGeneralLook(const Runde &r);
 // Pause nach der Runde `ri` (F I 6.5.1.4, 6.5.5): nach General Look 5 Minuten
 // (Pflicht); sonst 10 Minuten, Pflicht nur bei vom DTV vergebenen Turnieren,
-// sonst Empfehlung.
+// sonst Empfehlung. WDSF: vor dem Finale der Titelturniere und Grand Slams 30 Minuten (CR E.9.1),
+// beim ShowDance zwischen allen Runden (H.17.5).
 struct Pausenvorgabe {
     int minuten = 0;
     bool pflicht = false;
     bool nachGeneralLook = false; // Pause nach einem General Look (eigene Fundstelle)
+    std::string fundstelle;       // eigene Fundstelle der längeren Pause; leer = die des Regelwerks
 };
 // Werte aus den Pausenregeln des Regelwerks (Minuten, nach General Look,
-// Pflicht für alle oder nur die vergebenen Turnierformen).
+// Pflicht für alle oder nur die vergebenen Turnierformen). Die Runde danach entscheidet mit, wenn sie angelegt ist.
 Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln);
-// Dasselbe vor dem Turnier, wenn die Runde erst geplant ist (Zeitplan).
+// Dasselbe vor dem Turnier, wenn die Runde erst geplant ist (Zeitplan); `naechste`: Art der Runde danach.
 struct GeplanteRunde; // kern/rundenablauf.h
-Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln);
+Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln, std::optional<Rundenart> naechste = {});
 
 } // namespace tz

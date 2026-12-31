@@ -169,11 +169,18 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 318e71ae01beb8abdd43969d4082fac9c59e78100edadc58cf7bc7e30abf90a1.
     // Revision 14 (2026-12-30): PD Super Grand Prix ab Halbfinale absolut statt nach Ermessen (Entscheidung des
     // Nutzers, tst_ajs24::geltung).
-    {"wdsf-2027.json", 14, "4e08fa92e6318c060c83e2439df8d2ed1576bf6d2adaf97ee7b413297b949e06",
-     "6b20f01de4e37b1fede43471b3d677db48900ce5c2691f657f0376f9d224f3bd"},
+    // Revision 14: 4e08fa92e6318c060c83e2439df8d2ed1576bf6d2adaf97ee7b413297b949e06 /
+    // Rechengrundlage 6b20f01de4e37b1fede43471b3d677db48900ce5c2691f657f0376f9d224f3bd.
+    // Revision 15 (2026-12-31): weitere Altersgruppen bei Solo, Synchro Duo, Caribbean, Stage und Disco; Losart der
+    // PD Master Class; Fundstelle der Pause (tst_wdsfarten::altersgruppenVollstaendig, masterClassTitelturniere).
+    {"wdsf-2027.json", 15, "8f8bf6a7863fae1c6b4eb8dbf7b0c97333fbd6197c02fdbf7b51e0be7dab688b",
+     "5a534275711e200654431ad58a6e2cf672344414c0cf07931724f3d16a5635a1"},
     // TAF-Reglement 2027 (docs/wettbewerbsarten/taf-discofox.md).
-    {"taf-2027.json", 1, "3c29d1d5059fea6d61361e42374ed149491198b34531586591d4857b78f7ab81",
-     "6e703f7fcbdbb427975d1463eebcc7e421b432a718120c268e86754c87d98f21"},
+    // Revision 1: 3c29d1d5059fea6d61361e42374ed149491198b34531586591d4857b78f7ab81 /
+    // Rechengrundlage 6e703f7fcbdbb427975d1463eebcc7e421b432a718120c268e86754c87d98f21.
+    // Revision 2 (2026-12-31): Orientalischer Tanz Duo, Gruppe und Formation in allen Altersklassen (tst_tafarten::altersklassenOrientalisch).
+    {"taf-2027.json", 2, "a97f826ef31be4e2d5646533d2fdca2eab5cda4a11f9100ee5382af085d25d2b",
+     "be68823db94df45255211c9bc32e374617b6ce5728e64fffa39349352b5698c7"},
 };
 
 } // namespace

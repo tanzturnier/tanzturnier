@@ -142,6 +142,7 @@ QString wdsfTurnierform(const QString &art)
         {"SUPER GRAND PRIX", "WDSF Super Grand Prix"},
         {"WORLD CHAMPIONSHIP", "WDSF WM"},
         {"WORLD CUP", "WDSF World Cup"},
+        {"OPEN WORLD CUP", "WDSF World Cup"}, // Caribbean Rules 1.56.1
         {"INTERNATIONAL INVITATIONAL", "WDSF International Invitational"},
     };
     for (const auto &[wdsf, form] : fest)
@@ -375,6 +376,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         if (!w.altersgruppe.isEmpty())
             turnier.startgruppe = std::move(gruppe);
     }
+    if (const Regelwerk &regeln = regelnDesTurniers(v, turnier); !begonnen && verbandDesTurniers(turnier) == Verband::WDSF) // nur WDSF
+        if (const Wettbewerbsart *a = regeln.wettbewerbsart(turnier.wettbewerbsart); a && !turnier.turnierform.empty() && !a->turnierform(turnier.turnierform)) {
+            const QString text = WdsfVeranstaltungslader::tr("Die Turnierform „%1“ führt das Regelwerk im Programm nicht. Die Zahl der Wertungsrichter wird dort nicht "
+                                                             "geprüft. Bitte die Turnierform in den Turnierdaten wählen.").arg(QString::fromStdString(turnier.turnierform));
+            if (!b.hinweise.contains(text)) // einmal je Form, nicht je Wettbewerb
+                b.hinweise << text;
+        }
     // Kennungen der WDSF am Turnier festhalten; das Hochladen braucht sie. Die eines anderen Wettbewerbs verfallen.
     if (d.wettbewerb.id > 0 && turnier.wdsfZuordnung.wettbewerb != d.wettbewerb.id) {
         turnier.wdsfZuordnung = {d.wettbewerb.id, {}};

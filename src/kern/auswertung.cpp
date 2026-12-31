@@ -1212,10 +1212,29 @@ Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     GeplanteRunde r;
     r.generalLook = ri >= 0 && ri < static_cast<int>(t.runden.size()) && istGeneralLook(t.runden[static_cast<std::size_t>(ri)]);
-    return pausenvorgabe(t, r, regeln);
+    const auto danach = static_cast<std::size_t>(ri + 1);
+    return pausenvorgabe(t, r, regeln, ri >= 0 && danach < t.runden.size() ? std::optional(t.runden[danach].art) : std::nullopt);
 }
 
-Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln)
+namespace {
+// Fundstelle, wenn die WDSF vor der nächsten Runde 30 statt 20 Minuten verlangt; sonst leer.
+std::string langePauseWdsf(const Turnier &t, std::optional<Rundenart> naechste)
+{
+    if (t.wettbewerbsart == "ShowDance") // zwischen allen Runden
+        return "WDSF CR H.17.5";
+    if (!naechste || phasentypDerArt(*naechste) != Phasentyp::Platzierung)
+        return {};
+    const std::string form = wdsfGrundform(t.turnierform);
+    if ((t.wettbewerbsart.starts_with("Caribbean") || t.wettbewerbsart.starts_with("Rueda")) // auch die Cups
+        && (form == "WDSF WM" || form == "WDSF KM" || form == "WDSF World Cup" || form == "WDSF Continental Cup"))
+        return "WDSF Caribbean Rules 1.77";
+    if (form != "WDSF WM" && form != "WDSF KM" && form != "WDSF Grand Slam" && t.turnierform != "WDSF PD Super Grand Prix")
+        return {};
+    return t.turnierform.starts_with("WDSF PD ") ? "WDSF PD Rules PD-E.7.1" : "WDSF CR E.9.1";
+}
+} // namespace
+
+Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln, std::optional<Rundenart> naechste)
 {
     const Pausenregeln &p = regeln.regeln.pausen;
     if (regeln.fehlt)
@@ -1224,6 +1243,9 @@ Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const 
         return {p.nachGeneralLook, true, true};
     const bool pflicht = p.pflicht == "alle"
                          || std::find(p.pflichtFormen.begin(), p.pflichtFormen.end(), t.turnierform) != p.pflichtFormen.end();
+    if (p.minuten > 0 && p.minuten < 30)
+        if (std::string f = langePauseWdsf(t, naechste); !f.empty())
+            return {30, pflicht, false, std::move(f)};
     return {p.minuten, pflicht};
 }
 

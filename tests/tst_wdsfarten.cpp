@@ -775,6 +775,102 @@ private slots:
         QCOMPARE(minuten("Caribbean Dances", 8, "WDSF World Cup"), (I{30}));
     }
 
+    // Befund WR-1: In der laufenden Veranstaltung gilt dieselbe Pause wie im Zeitplan, mit der Fundstelle des Verbands.
+    void pauseVorDemFinale_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<int>("minuten");
+        QTest::addColumn<QString>("fundstelle");
+        QTest::newRow("WM") << "Einzel" << "WDSF WM" << 30 << "WDSF CR E.9.1";
+        QTest::newRow("Open KM") << "Einzel" << "WDSF Open KM" << 30 << "WDSF CR E.9.1";
+        QTest::newRow("Grand Slam") << "Einzel" << "WDSF Grand Slam" << 30 << "WDSF CR E.9.1";
+        QTest::newRow("Open") << "Einzel" << "WDSF Open" << 20 << "WDSF CR E.9.1";
+        QTest::newRow("World Cup") << "Einzel" << "WDSF World Cup" << 20 << "WDSF CR E.9.1";
+        QTest::newRow("PD Super Grand Prix") << "Einzel" << "WDSF PD Super Grand Prix" << 30 << "WDSF PD Rules PD-E.7.1";
+        QTest::newRow("PD WM") << "Einzel" << "WDSF PD WM" << 30 << "WDSF PD Rules PD-E.7.1";
+        QTest::newRow("Caribbean World Cup") << "Caribbean Dances" << "WDSF World Cup" << 30 << "WDSF Caribbean Rules 1.77";
+        QTest::newRow("ShowDance") << "ShowDance" << "WDSF PD Open" << 30 << "WDSF CR H.17.5";
+    }
+    void pauseVorDemFinale()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, form);
+        QFETCH(int, minuten);
+        QFETCH(QString, fundstelle);
+        Veranstaltung v;
+        v.datumVon = "2027-05-01";
+        v.turniere.push_back(turnier(art.toStdString(), 12, 11, form.toStdString()));
+        Turnier &t = v.turniere[0];
+        t.id = 1;
+        if (art == QStringLiteral("Caribbean Dances"))
+            t.turnierart = "Caribbean Dances";
+        t.taenze = wdsf().wettbewerbsart(t.wettbewerbsart)->taenzeFuer(t.turnierart, "", "Adult");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        const Runde semi = t.runden[0];
+        t.runden[0].beendet = "2027-05-01T14:00:00";
+        t.runden.push_back(semi);
+        t.runden[1].art = Rundenart::Endrunde;
+        t.runden[1].beendet.clear();
+        QCOMPARE(pausenvorgabe(t, 0, wdsf()).minuten, minuten);
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        const auto hinweis = [&](const char *jetzt) {
+            for (const std::string &x : schrittHinweise(v, t, {}, jetzt))
+                if (x.find("Frühestens ab") != std::string::npos || x.find("Empfohlen ab") != std::string::npos)
+                    return QString::fromStdString(x);
+            return QString();
+        };
+        const QString h = hinweis("2027-05-01T14:19:00");
+        QVERIFY2(h.contains(QStringLiteral("14:%1 Uhr").arg(minuten)) && h.contains(fundstelle), qPrintable(h));
+        QCOMPARE(hinweis("2027-05-01T14:25:00").isEmpty(), minuten == 20);
+        QVERIFY(hinweis("2027-05-01T14:30:00").isEmpty());
+    }
+
+    // Befund WR-2: Die Titelturniere der PD Master Class laufen wie WM und World Cup (PD-E.3.5.2, PD-E.3.5.3).
+    void masterClassTitelturniere()
+    {
+        for (const auto &[form, wie] : {std::pair("WDSF PD Open World Championship Master Class", "WDSF PD WM"), std::pair("WDSF PD Open World Cup Master Class", "WDSF PD World Cup"),
+                                        std::pair("WDSF PD Open Master Class", "WDSF PD Open")}) {
+            QVERIFY2(wdsf().wettbewerbsart("Einzel")->turnierform(form), form);
+            QCOMPARE(istWdsfMeisterschaftOderCup(turnier("Einzel", 30, 9, form)), istWdsfMeisterschaftOderCup(turnier("Einzel", 30, 9, wie)));
+            for (int n : {6, 7, 13, 25, 30, 50, 97})
+                QCOMPARE(plan(turnier("Einzel", n, 9, form, "PD Master Class I")), plan(turnier("Einzel", n, 9, wie, "PD Master Class I")));
+            Turnier a = turnier("Einzel", 30, 9, form, "PD Master Class I"), b = turnier("Einzel", 30, 9, wie, "PD Master Class I");
+            QVERIFY(legeErsteRundeAn(a, true, wdsf(), nullptr) && legeErsteRundeAn(b, true, wdsf(), nullptr));
+            QCOMPARE(zielgroesseFolgerunde(a, 0, 25, wdsf()), zielgroesseFolgerunde(b, 0, 25, wdsf())); // Gleichstand
+            Turnier gross = turnier("Einzel", 120, 9, form, "PD Master Class I"), wieGross = turnier("Einzel", 120, 9, wie, "PD Master Class I");
+            QVERIFY(legeErsteRundeAn(gross, true, wdsf(), nullptr) && legeErsteRundeAn(wieGross, true, wdsf(), nullptr));
+            QCOMPARE(int(losartDerRunde(gross, gross.runden[0], wdsf())), int(losartDerRunde(wieGross, wieGross.runden[0], wdsf()))); // E.8.1.5
+            const GeplanteRunde semi{Rundenart::Zwischenrunde, 12};
+            QCOMPARE(pausenvorgabe(a, semi, wdsf(), Rundenart::Endrunde).minuten, pausenvorgabe(b, semi, wdsf(), Rundenart::Endrunde).minuten);
+        }
+    }
+
+    // Befund WR-3: Altersgruppen nach E.2, Caribbean 1.31, Stage L.5.6 und Disco O.5.5; der Ablauf ändert sich durch sie nicht.
+    void altersgruppenVollstaendig()
+    {
+        const auto fehlt = [](const std::string &art, const L &soll) {
+            const Wettbewerbsart *w = wdsf().wettbewerbsart(art);
+            QString aus;
+            for (const std::string &g : soll)
+                if (!w || std::count(w->startgruppen.begin(), w->startgruppen.end(), g) != 1)
+                    aus += QString::fromStdString(art + ": " + g + "; ");
+            return aus;
+        };
+        for (const char *art : {"SoloWeiblich", "SoloMaennlich", "Synchro Duo weiblich", "Synchro Duo männlich"}) {
+            QCOMPARE(fehlt(art, {"Juvenile I/II", "Junior I/II", "Senior V"}), QString());
+            QCOMPARE(plan(turnier(art, 20, 7, "WDSF Open", "Senior V")), plan(turnier(art, 20, 7, "WDSF Open", "Adult")));
+            QCOMPARE(turnier(art, 20, 7, "WDSF Open", "Juvenile I/II").taenze.size(), std::size_t(5)); // wie Juvenile II und wie beim Trio
+        }
+        for (const char *art : {"Caribbean Dances", "Caribbean Einzeltanz", "Caribbean Shine Solo weiblich", "Caribbean Shine Duo männlich", "Caribbean Show Dance", "Caribbean Show Dance Duo"})
+            QCOMPARE(fehlt(art, {"Juvenile I/II", "Junior I/II"}), QString());
+        for (const char *art : {"Stage Solo weiblich", "Stage Duo", "Stage Trio", "Stage Show Dance Duo", "Disco Dance Solo", "Disco Dance Duo", "Acrobatic Disco Dance Solo", "Disco Slow Duo"})
+            QCOMPARE(fehlt(art, {"Junior I/II"}), QString());
+    }
+
     // W8: Vorgabe sind in jeder Runde alle fünf Tänze (Entscheidung des Nutzers 2026-12-30). Vier legt die Chairperson
     // fest, der Tanz wechselt je Runde (E.8.1.1); der Zeitplan rechnet dann für diese Runde mit vier.
     void vierTaenze()

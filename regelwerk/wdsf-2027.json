@@ -8,9 +8,9 @@
  "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF Solo Competition Rules; WDSF Synchro Competition Rules; WDSF Choreographic Competition Rules; WDSF PD Competition Rules und PD World Ranking List; WDSF Caribbean Dances Competition Rules; WDSF Stage DanceSport Rules; WDSF Hip Hop Choreography Rules; WDSF Disco DanceSport Rules; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
  "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Standard, Latein, Ten Dance, ShowDance, Team Match, Formation, Solo, Synchro, Choreographic, Caribbean, Stage, Hip Hop, Folklore, Street, Disco",
- "stand": "2026-12-30",
- "revision": 14,
- "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher. Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel (docs/wdsf-ajs24.md); AJS 3.0 bleibt unverändert in ajsWeitere und ist je Runde wählbar. Revision 10 (2026-12-29): ShowDance (H), Team Match (G), Caribbean, Stage, Hip Hop Choreography, Folklore, Street und Disco als eigene Arten; Professional Division, Open-Meisterschaften, Rising Stars und alle Altersgruppen im Einzel; Heats nach B.3.5, vier Tänze ab 61 Paaren, Losart und Solotänze der Grand Slams als Vorgabe. Breaking, Hip Hop Freestyle, Flamenco Duo und Flamenco Triple Dance sind genannt, aber nicht startbar. Annahmen: docs/wettbewerbsarten/wdsf-weitere-disziplinen.md. Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, wählbar; alles andere unverändert.",
+ "stand": "2026-12-31",
+ "revision": 15,
+ "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen. Revision 3 (2026-12-24): Formation (Teil F) mit absoluter Wertung oder mit Kreuzen und Plätzen; Einzel unverändert. Annahmen: docs/wettbewerbsarten/formation.md Abschnitt 11. Revision 4 (2026-12-26): Solo, Synchro und Choreographic, Finale mit Solotänzen, Rundenfolge für sehr große Felder als Vorschlag; Paare und Formation rechnen wie bisher. Annahmen: docs/wettbewerbsarten/wdsf-solo-synchro.md. Revision 6 (2026-12-28): Formation mit Mindestzahl eigener Staatsangehöriger (F.1.2) und Start in nur einem Team (F.1.1). Revision 7 (2026-12-29): Synchro- und Choreographic-Teams beginnen mit der Vorrunde, auch wenn danach gleich das Finale kommt; gerechnet wird wie bisher. Revision 8 (2026-12-29): World Open als eigener Ablauf mit absoluter Wertung als Vorgabe der Endrunde; Jahr der Solotanzliste; gerechnet wird wie bisher. Revision 9 (2026-12-29): AJS 24 als Vorgabe der absoluten Wertung im Einzel (docs/wdsf-ajs24.md); AJS 3.0 bleibt unverändert in ajsWeitere und ist je Runde wählbar. Revision 10 (2026-12-29): ShowDance (H), Team Match (G), Caribbean, Stage, Hip Hop Choreography, Folklore, Street und Disco als eigene Arten; Professional Division, Open-Meisterschaften, Rising Stars und alle Altersgruppen im Einzel; Heats nach B.3.5, vier Tänze ab 61 Paaren, Losart und Solotänze der Grand Slams als Vorgabe. Breaking, Hip Hop Freestyle, Flamenco Duo und Flamenco Triple Dance sind genannt, aber nicht startbar. Annahmen: docs/wettbewerbsarten/wdsf-weitere-disziplinen.md. Revision 11 (2026-12-29): Duell-Finale für den Grand Slam in Schanghai, wählbar; alles andere unverändert. Revision 15 (2026-12-31): weitere Altersgruppen bei Solo und Synchro Duo (E.2), Caribbean (1.31), Stage (L.5.6) und Disco (O.5.5); Auslosung je Tanz auch bei den Titelturnieren der PD Master Class (E.8.1.5); Fundstelle der Pause berichtigt.",
  "regeln": {
   "runden": {
    "tabelle": [],
@@ -76,7 +76,7 @@
     {"wettbewerbsarten": ["Disco Slow Solo", "Disco Slow Duo"], "hoechstens": 8, "halbfinale": 1, "fundstelle": "Disco Rules O.19.7"}
    ],
    "vierTaenze": {"abPaare": 61, "alleTaenzeAb": 48},
-   "losart": {"alleTaenzeGleichAb": 97, "nichtFormen": ["WDSF WM", "WDSF KM", "WDSF SubKM", "WDSF Open WM", "WDSF Open KM", "WDSF World Cup", "WDSF Continental Cup", "WDSF PD WM", "WDSF PD KM", "WDSF PD World Cup", "WDSF PD Continental Cup", "WDSF Grand Slam"]},
+   "losart": {"alleTaenzeGleichAb": 97, "nichtFormen": ["WDSF WM", "WDSF KM", "WDSF SubKM", "WDSF Open WM", "WDSF Open KM", "WDSF World Cup", "WDSF Continental Cup", "WDSF PD WM", "WDSF PD KM", "WDSF PD World Cup", "WDSF PD Continental Cup", "WDSF PD Open World Championship Master Class", "WDSF PD Open World Cup Master Class", "WDSF Grand Slam"]},
    "fortsetzung": "halbieren",
    "teiler": [],
    "mindestpaare": 2,
@@ -106,7 +106,7 @@
    "nachGeneralLook": 0,
    "pflicht": "alle",
    "pflichtFormen": [],
-   "kommentar": "Rules: mindestens 20 Minuten zwischen den Runden."
+   "kommentar": "Rules E.9.1: mindestens 20 Minuten zwischen den Runden. 30 Minuten vor dem Finale bei Welt- und Kontinentalmeisterschaften, Grand Slams, PD Super Grand Prix (PD-E.7.1) und Titelturnieren Caribbean (1.77), beim ShowDance zwischen allen Runden (H.17.5): fest im Kern (pausenvorgabe)."
   },
   "sternchen": {
    "vorhanden": false,
@@ -162,7 +162,7 @@
    "stichrundeAlleTaenze": "",
    "stichrundeGeteilt": "",
    "generalLookPause": "",
-   "pauseZwischenRunden": "E.8 (20 Minuten)",
+   "pauseZwischenRunden": "E.9.1",
    "gleichstandPlatzEins": "",
    "verwarnungSchrittbegrenzung": "",
    "disqualifikationSchritt": "",
@@ -875,7 +875,7 @@
    "ablauf": "einzel-skating",
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Senior V"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
@@ -899,7 +899,7 @@
    "ablauf": "einzel-skating",
    "teilnehmer": {"art": "einzel"},
    "bezeichnungen": {"starter": "Einzelstarter", "starterMehrzahl": "Einzelstarter", "starterEnglisch": "Athlete", "starterMehrzahlEnglisch": "Athletes"},
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Senior V"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
@@ -923,7 +923,7 @@
    "ablauf": "einzel-skating",
    "teilnehmer": {"art": "duo"},
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Senior V"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
@@ -946,7 +946,7 @@
    "ablauf": "einzel-skating",
    "teilnehmer": {"art": "duo"},
    "bezeichnungen": {"starter": "Duo", "starterMehrzahl": "Duos", "starterEnglisch": "Duo", "starterMehrzahlEnglisch": "Duos"},
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Under 21", "Adult", "Senior I", "Senior II", "Senior III", "Senior IV", "Senior V"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Standard", "taenze": ["Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"]},
@@ -1253,7 +1253,7 @@
   },
   {
    "name": "Caribbean Dances",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Caribbean Dances", "taenze": ["Salsa on 2", "Bachata", "Merengue", "Salsa on 1"]}],
    "turnierformen": [
@@ -1272,7 +1272,7 @@
   },
   {
    "name": "Caribbean Einzeltanz",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Salsa on 2", "taenze": ["Salsa on 2"]},
@@ -1296,7 +1296,7 @@
   },
   {
    "name": "Caribbean Shine Solo weiblich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Salsa Shine", "taenze": ["Salsa Shine"]},
@@ -1319,7 +1319,7 @@
   },
   {
    "name": "Caribbean Shine Solo männlich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Salsa Shine", "taenze": ["Salsa Shine"]},
@@ -1342,7 +1342,7 @@
   },
   {
    "name": "Caribbean Shine Duo weiblich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Salsa Shine", "taenze": ["Salsa Shine"]},
@@ -1366,7 +1366,7 @@
   },
   {
    "name": "Caribbean Shine Duo männlich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Salsa Shine", "taenze": ["Salsa Shine"]},
@@ -1476,7 +1476,7 @@
   },
   {
    "name": "Caribbean Show Dance",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Caribbean Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1495,7 +1495,7 @@
   },
   {
    "name": "Caribbean Show Dance Solo weiblich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Caribbean Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1515,7 +1515,7 @@
   },
   {
    "name": "Caribbean Show Dance Solo männlich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Caribbean Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1535,7 +1535,7 @@
   },
   {
    "name": "Caribbean Show Dance Duo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Juvenile I/II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Caribbean Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1595,7 +1595,7 @@
   },
   {
    "name": "Stage Solo weiblich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Jazz", "taenze": ["Vortrag"]},
@@ -1622,7 +1622,7 @@
   },
   {
    "name": "Stage Solo männlich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Jazz", "taenze": ["Vortrag"]},
@@ -1649,7 +1649,7 @@
   },
   {
    "name": "Stage Duo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [
     {"name": "Jazz", "taenze": ["Vortrag"]},
@@ -1676,7 +1676,7 @@
   },
   {
    "name": "Stage Trio",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Tap", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1780,7 +1780,7 @@
   },
   {
    "name": "Stage Show Dance Solo weiblich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1803,7 +1803,7 @@
   },
   {
    "name": "Stage Show Dance Solo männlich",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -1826,7 +1826,7 @@
   },
   {
    "name": "Stage Show Dance Duo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult", "Senior"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult", "Senior"],
    "startklassen": [],
    "turnierarten": [{"name": "Show Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -2363,7 +2363,7 @@
   },
   {
    "name": "Disco Dance Solo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult"],
    "startklassen": [],
    "turnierarten": [{"name": "Disco Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -2387,7 +2387,7 @@
   },
   {
    "name": "Disco Dance Duo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult"],
    "startklassen": [],
    "turnierarten": [{"name": "Disco Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -2459,7 +2459,7 @@
   },
   {
    "name": "Acrobatic Disco Dance Solo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult"],
    "startklassen": [],
    "turnierarten": [{"name": "Acrobatic Disco Dance", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -2483,7 +2483,7 @@
   },
   {
    "name": "Disco Slow Solo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult"],
    "startklassen": [],
    "turnierarten": [{"name": "Disco Slow", "taenze": ["Vortrag"]}],
    "turnierformen": [
@@ -2507,7 +2507,7 @@
   },
   {
    "name": "Disco Slow Duo",
-   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Youth", "Adult"],
+   "startgruppen": ["Juvenile I", "Juvenile II", "Junior I", "Junior II", "Junior I/II", "Youth", "Adult"],
    "startklassen": [],
    "turnierarten": [{"name": "Disco Slow", "taenze": ["Vortrag"]}],
    "turnierformen": [

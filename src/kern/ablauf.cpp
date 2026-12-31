@@ -1727,9 +1727,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         // gewertet, lässt sich nicht mehr neu losen; dann hält es nicht auf.
         if (const Regelwerk &regeln = regelnDesTurniers(v, t); mitPartnerlosung(t, regeln)) {
             const int ti = static_cast<int>(std::find_if(v.turniere.begin(), v.turniere.end(), [&t](const Turnier &x) { return x.id == t.id; }) - v.turniere.begin());
-            const int pi = partnerturnier(v, ti, regeln);
-            const auto gewertet = [ri](const Turnier &x) { return ri < static_cast<int>(x.runden.size()) && erfassteWertungen(x.runden[static_cast<size_t>(ri)]) > 0; };
-            if (!gewertet(t) && (pi < 0 || !gewertet(v.turniere[static_cast<size_t>(pi)]))) {
+            if (!partnerrundeGewertet(v, ti, ri, regeln)) {
                 if (r->partner.empty())
                     return wartet(satz("Die Partner sind noch nicht gelost."));
                 if (!partnerlosungPasst(v, ti, ri, regeln))
@@ -2168,6 +2166,9 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
                                                    t.startklasse, t.startgruppe, t.turnierform, t.turnierart)
                                             : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
                                                    t.startklasse, t.startgruppe, t.turnierform));
+        // Aus dem Import kann eine Form kommen, die das Regelwerk nicht führt: keine Mindestzahl, Rundenfolge und Pausen wie im Regelfall.
+        if (verbandDesTurniers(t) == Verband::WDSF && !t.turnierform.empty() && !w->turnierform(t.turnierform)) // nur WDSF
+            dazu(Thema::Turnierdaten, satz("Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.", t.turnierform));
         // Andere Form, weil dort eine andere Zahl der Wertungsrichter gilt (Formation, D 8.1.9).
         const std::string praefix = regelnDesTurniers(v, t).regeln.fundstellenPraefix + " ";
         const Turnierform *f = w->turnierform(t.turnierform);
@@ -2312,7 +2313,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             if (m >= 0 && m < p.minuten)
             {
                 const std::string uhr = uhrzeitAus(minutenAus(t.runden[static_cast<size_t>(ri) - 1].beendet) + p.minuten);
-                const std::string fs = tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause
+                const std::string fs = !p.fundstelle.empty() ? p.fundstelle
+                                       : tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause
                                                                                                 : Fundstelle::PauseZwischenRunden);
                 h.push_back(p.pflicht ? satz("Frühestens ab %1 Uhr (%2 %3 Minuten, %4).",
                                              uhr, satz("Pause mindestens"), p.minuten, fs)
