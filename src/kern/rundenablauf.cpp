@@ -1081,6 +1081,11 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     return bessere >= 2;
 }
 
+bool folgtFinaleNachVorgabe(const Runde &r)
+{
+    return istAuswahlrunde(r) && r.zuQualifizieren > 0 && ajsRundentyp(r.zuQualifizieren, false) == "finale";
+}
+
 // WDSF-Name der Auswahlrunde `ri` (Rules E.8.1.1) oder leer. Steht die nächste Runde, entscheidet sie;
 // sonst die Paarzahl wie bei der absoluten Wertung (ajsRundentyp, mit den Gleichständen nach HB 4.2).
 // Die Zielgrößen der Rundentabellen (12 bzw. 16 bis 24) ergeben dasselbe.
@@ -1096,7 +1101,7 @@ static std::string wdsfRundenname(const Turnier &t, int ri)
         return wdsfRundenname(t, j) == "Halbfinale" ? "Viertelfinale" : "";
     }
     const std::size_t paare = t.runden[static_cast<std::size_t>(ri)].startnummern.size();
-    return paare <= 14 ? "Halbfinale" : paare <= 28 ? "Viertelfinale" : "";
+    return paare <= 14 || (paare <= 24 && folgtFinaleNachVorgabe(t.runden[static_cast<std::size_t>(ri)])) ? "Halbfinale" : paare <= 28 ? "Viertelfinale" : "";
 }
 
 std::string rundenName(const Turnier &t, int ri)

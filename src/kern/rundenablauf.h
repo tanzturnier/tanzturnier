@@ -337,6 +337,8 @@ std::string rundeMitArtikel(const std::string &name, bool dativ = false);
 // WDSF-Turnier heißt die letzte Zwischenrunde vor der Endrunde „Halbfinale“, die davor
 // „Viertelfinale“. Nur zur Anzeige; Schlüssel ist der Rundenindex bzw. Planrunde::kennung.
 std::string rundenName(const Turnier &t, int rundenIndex);
+// Auswahlrunde, aus der nach ihrer Vorgabe (Runde::zuQualifizieren) das Finale hervorgeht.
+bool folgtFinaleNachVorgabe(const Runde &r);
 // Derselbe Name englisch (kern/begriffe.h); „Semi-final“ für die Zwischenrunde,
 // auf die laut Turnier oder Rundenplan die Endrunde folgt.
 std::string rundenNameEnglisch(const Turnier &t, int rundenIndex, const Regelwerk &regeln);

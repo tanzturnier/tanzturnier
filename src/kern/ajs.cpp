@@ -420,6 +420,10 @@ std::string ajsRundentypImTurnier(const AjsRegeln &g, const Turnier &t, int ri)
         if (!geltungKennt(g, t.turnierform, "viertelfinale") || vorher <= 28)
             return "halbfinale";
     }
+    // Noch mehr Gleichstehende: Folgt das Finale, ist es das Halbfinale, auch mit 15 und mehr Paaren.
+    if (typ == "viertelfinale" && folgtFinaleNachVorgabe(r) && geltungKennt(g, t.turnierform, "halbfinale")
+        && !geltungKennt(g, t.turnierform, "viertelfinale"))
+        return "halbfinale";
     return typ;
 }
 

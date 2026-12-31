@@ -265,7 +265,7 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 | AJS-A5 | Fehlende Wertung zählt nicht als 0; Runde erst auswertbar, wenn alles da ist oder der WR für die Runde als ausgefallen markiert ist (dann über die vorhandenen Werte, mit Vermerk). Fällt er ohne Ersatz aus, gilt das auch für die folgenden Runden; die Gruppen bleiben | `werteAjs`, `nimmWertungsrichterHeraus` |
 | AJS-A6 | HTML-Export zeigt nur Platz und Punkte, keine Einzelwertungen | `htmlexport.cpp` |
 | AJS-A7 | Tastatureingabe ohne Komma („875“ = 8,75; „9“ = 9,00; „85“ = 8,50) | `ajsWertAusEingabe` |
-| AJS-A8 | Rundentyp aus Paarzahl und Runde; zusätzlich 25–28 Paare als Viertelfinale bzw. 13–14 als Halbfinale nach Gleichstand an der Grenze | `ajsRundentypImTurnier`, `ajsVorgesehen` |
+| AJS-A8 | Rundentyp aus Paarzahl und Runde; zusätzlich 25–28 Paare als Viertelfinale bzw. 13–14 als Halbfinale nach Gleichstand an der Grenze; ohne AJS im Viertelfinale (World Open, Super Grand Prix) auch 15–24 Paare als Halbfinale, wenn nach der Vorgabe das Finale folgt (Fehlermeldung vom 2026-12-31) | `ajsRundentypImTurnier`, `ajsVorgesehen` |
 | AJS-A9 | Im Halbfinale/Viertelfinale Ausgeschiedene werden nach Gesamtpunkten platziert | `gesamtergebnisOhneStichrunden` |
 | AJS-A10 | Bericht der Wertungsabweichungen: Hinterlegung ab 0,25, 0,50 und 1,00; keine Vorgabe der WDSF bekannt (`docs/wertungsabweichung.md`) | `AjsAbweichungsschwellen` |
 
