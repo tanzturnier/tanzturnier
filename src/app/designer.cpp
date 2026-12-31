@@ -2,6 +2,7 @@
 
 #include "anzeigenamen.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 
 #include "daten/layoutdatei.h"
 #include "druckoptionen.h"
@@ -388,28 +389,34 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     QToolButton *groesser = knopf(tr("+"), tr("Vergrößern"), [this] { zoome(1.25); });
     QToolButton *ganz = knopf(tr("Ganze Seite"), tr("Ganze Seite zeigen"), [this] { passeEin(); });
 
-    auto *datenZeile = new QHBoxLayout;
+    auto *datenZeile = new Umbruchzeile; // bricht um, statt das Fenster breiter als kleine Bildschirme zu machen
     m_daten = new QComboBox(this);
     m_daten->addItem(tr("Platzhalter zeigen"), -2);
     m_daten->addItem(tr("Beispieldaten"), -1);
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
         m_daten->addItem(tr("Daten: %1").arg(anzeigeBezeichnung(turnierBezeichnung(v.turniere[static_cast<std::size_t>(i)]))), i);
     m_daten->setCurrentIndex(1);
+    m_daten->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // Turniertitel können lang sein
+    m_daten->setMinimumContentsLength(28);
     m_sprache = new QComboBox(this);
     m_sprache->addItem(QStringLiteral("Deutsch"), static_cast<int>(DruckSprache::Deutsch));
     m_sprache->addItem(QStringLiteral("English"), static_cast<int>(DruckSprache::Englisch));
     m_sprache->setCurrentIndex(m_sprache->findData(static_cast<int>(druckSprache())));
     m_sprache->setToolTip(tr("Drucksprache der Vorschau: feste Texte und Platzhalter wie {datum} folgen ihr, "
                              "eigener Text bleibt, wie er geschrieben ist."));
-    datenZeile->addWidget(new QLabel(tr("Vorschau mit"), this));
-    datenZeile->addWidget(m_daten, 1);
-    datenZeile->addWidget(new QLabel(tr("Sprache"), this));
-    datenZeile->addWidget(m_sprache);
+    const auto zusammen = [this](const QList<QWidget *> &teile) { // bleibt beim Umbruch in einer Zeile
+        auto *w = new QWidget(this);
+        auto *wl = new QHBoxLayout(w);
+        wl->setContentsMargins(0, 0, 0, 0);
+        for (QWidget *t : teile)
+            wl->addWidget(t);
+        return w;
+    };
+    datenZeile->addWidget(zusammen({new QLabel(tr("Vorschau mit"), this), m_daten}));
+    datenZeile->addWidget(zusammen({new QLabel(tr("Sprache"), this), m_sprache}));
     datenZeile->addSpacing(8);
     datenZeile->addWidget(m_rasterWahl);
-    datenZeile->addWidget(kleiner);
-    datenZeile->addWidget(groesser);
-    datenZeile->addWidget(ganz);
+    datenZeile->addWidget(zusammen({kleiner, groesser, ganz}));
 
     // --- Seite (rechts oben) ---
     auto *seite = new QGroupBox(tr("Blatt"), this);
@@ -567,11 +574,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     rl->setContentsMargins(0, 0, 0, 0);
     rl->addWidget(seite);
     rl->addWidget(objektKasten, 1);
-    auto *rechtsRollen = new QScrollArea(this);
-    rechtsRollen->setWidget(rechts);
-    rechtsRollen->setWidgetResizable(true);
-    rechtsRollen->setMinimumWidth(400);
-    rechtsRollen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    QScrollArea *rechtsRollen = rollbar(rechts); // so breit wie die Felder, auch mit größerer Schrift
 
     auto *mitte = new QWidget(this);
     auto *ml = new QVBoxLayout(mitte);

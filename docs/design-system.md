@@ -84,7 +84,7 @@ Zählt ein Schritt etwas, steht die Zahl groß rechts neben der Überschrift: �
 
 ## Kopfband in Check-in und Übersicht
 
-Das Check-in-Fenster und „Tanzturnier Check-in“ tragen oben ein randloses Band in Marineblau und Petrol (`Kopfband`), den Farben der Digi-App. Darauf stehen Veranstaltung, Verbindung und die Zahl des Arbeitsbereichs. Die Zahl gilt immer für den ganzen Arbeitsbereich, auch während einer Suche. Meldungen, die eine Handlung verlangen (unbekannter Code, doppelte Startnummer), stehen in einem Kasten unter der Liste, der sonst fehlt.
+Das Check-in-Fenster und „Tanzturnier Check-in“ tragen oben ein randloses Band in Marineblau und Petrol (`Kopfband`), den Farben der Digi-App. Darauf stehen Veranstaltung, Verbindung und die Zahl des Arbeitsbereichs. Die Zahl gilt immer für den ganzen Arbeitsbereich, auch während einer Suche. Meldungen, die eine Handlung verlangen (unbekannter Code, doppelte Startnummer, nur ähnliche Namen), stehen in einem Kasten unter der Liste, der sonst fehlt.
 
 Die Übersicht trägt dasselbe Band: Veranstaltung und Zeit, darunter am Turniertag die erledigten Turniere und die Verspätung, vorher die Tage bis zum Beginn.
 
@@ -195,8 +195,8 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 ### Fenster und Dialoge
 
-- Nach jeder Änderung des Inhalts ist alles lesbar, ohne dass jemand am Fenster zieht. Dialoge (`QDialog`) wachsen dafür von selbst (`src/app/fenstergroesse.h`), bis zur Höhe des Bildschirms. Lange Dialoge und andere Fenster brauchen `rollbar()` (`src/app/systemfarben.h`). Prüfen lassen: `pruefer-fensterlayout`.
-- Jedes Fenster passt auf 1280 x 720 Punkte (1920 x 1080 bei 150 %). Lange Knopfreihen brechen um (`Umbruchzeile`), gestapelte Seiten liegen in einem `Seitenstapel` (`src/app/umbruchzeile.h`), damit eine verdeckte Seite das Fenster nicht verbreitert.
+- Nach jeder Änderung des Inhalts ist alles lesbar, ohne dass jemand am Fenster zieht. Dialoge (`QDialog`) wachsen dafür von selbst (`src/app/fenstergroesse.h`), bis zur Höhe des Bildschirms. Lange Dialoge und andere Fenster brauchen `rollbar()` (`src/app/systemfarben.h`); mit `ganzOeffnen` öffnet ein Dialog so hoch wie sein Inhalt und rollt erst, wenn der Bildschirm nicht reicht. Meldung und Knöpfe bleiben außerhalb des Rollbereichs. Prüfen lassen: `pruefer-fensterlayout`.
+- Jedes Fenster passt auf 1280 x 720 Punkte (1920 x 1080 bei 150 %). Lange Knopfreihen brechen um (`Umbruchzeile`), gestapelte Seiten liegen in einem `Seitenstapel` (`src/app/umbruchzeile.h`), damit eine verdeckte Seite das Fenster nicht verbreitert. Unter Linux messen `app_layout_96`, `_110` und `_144` (`src/app/layoutselbsttest.cpp`) die größeren Fenster bei drei Schriftgrößen, 144 mit englischen Texten; ein neues großes Fenster gehört dort hinein.
 - Fenster, in denen länger gearbeitet wird, verdecken das Hauptfenster nicht dauerhaft: vor dem ersten `show()` `machFrei` aufrufen (`src/app/freiesfenster.h`) und mit `holeNachVorn` zeigen. Rückfragen und kurze Dialoge bleiben an ihrem Fenster.
 
 ### Hinweise und TSO-Begründungen

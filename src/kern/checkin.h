@@ -32,6 +32,8 @@ struct Checkintreffer {
     bool perCode = false;
     int wertungsrichterId = 0;     // Code eines Wertungsrichters (starterId dann 0)
     std::string hinweis;           // z. B. „keine Meldung im gewählten Bereich“
+    // Name nur ähnlich (ein Tippfehler). Gibt es nur, wenn nichts genau passt, dann für alle Treffer: nie von selbst öffnen.
+    bool aehnlich = false;
 };
 
 // --- Codes für den Handscanner ----------------------------------------------

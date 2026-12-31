@@ -7,6 +7,7 @@
 #include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 
 #include "kern/stammdaten.h"
 #include "kern/rundenablauf.h"
@@ -292,9 +293,9 @@ QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz)
     QVBoxLayout *l = nullptr;
     QFrame *k = karte(QString(), &l);
     l->setSpacing(0);
-    l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true));
+    l->addWidget(beschriftung(name, Schriftstufe::Klein, false, true, true));
     l->addWidget(beschriftung(wert, Schriftstufe::Zahl, true, false));
-    l->addWidget(beschriftung(zusatz, Schriftstufe::Klein, false, true));
+    l->addWidget(beschriftung(zusatz, Schriftstufe::Klein, false, true, true));
     k->setAccessibleName(name + QStringLiteral(": ") + wert + QLatin1Char(' ') + zusatz);
     return k;
 }
@@ -464,7 +465,6 @@ UebersichtSeite::UebersichtSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_rollen = new QScrollArea;
     m_rollen->setWidgetResizable(true);
     m_rollen->setFrameShape(QFrame::NoFrame);
-    m_rollen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_rollen->viewport()->setAutoFillBackground(false);
     l->addWidget(m_rollen, 1);
     m_takt = new QTimer(this);
@@ -794,7 +794,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     if (da.fehlen)
         anwesenheit << (da.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(da.fehlen));
     anwesenheit << (da.offen() ? tr("%1 noch offen").arg(da.offen()) : tr("alle geklärt"));
-    auto *rand = new QHBoxLayout;
+    auto *rand = new Umbruchzeile;
     rand->setSpacing(abstand::kWeit);
     rand->addWidget(randangabe(tr("Eingecheckt"), tr("%1 von %2").arg(da.fertig).arg(da.gesamt), anwesenheit.join(QStringLiteral(", ")),
                                [this] { emit checkinGewuenscht(QString::fromStdString(m_tag)); }, tr("Klick öffnet den Check-in")));

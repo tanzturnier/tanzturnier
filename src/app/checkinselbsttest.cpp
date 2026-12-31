@@ -378,6 +378,86 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     const bool leer = !c.leerhinweis()->isHidden() && c.treffer()->rowCount() == 0;
     c.suche(QString());
     pruefe(leer && c.leerhinweis()->isHidden(), QStringLiteral("Check-in: Suche ohne Treffer sagt, wie es weitergeht"));
+    // Anlass: Prüfrunde 2026-12-31, CH-2. Ein ähnlicher Name steht zur Wahl, geöffnet wird er nie von selbst.
+    {
+        Starter &s = v.starter[2];
+        const std::string vorher = s.partner.nachname;
+        s.partner.nachname = "Zwirnmacher";
+        int geoeffnet = 0;
+        c.setzeDialogErsatz([&](PaarCheckinDialog &) { ++geoeffnet; return false; });
+        c.show();
+        c.suchfeld()->clear();
+        scanne(c.suchfeld(), QStringLiteral("Zwirnmacer"));
+        const bool gezeigt = c.treffer()->rowCount() == 1 && c.treffer()->currentRow() < 0 && !c.stand()->isHidden() && c.leerhinweis()->isHidden();
+        QKeyEvent nochmal(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QCoreApplication::sendEvent(c.suchfeld(), &nochmal);
+        const bool markiert = c.suchfeld()->selectedText() == QStringLiteral("Zwirnmacer");
+        pruefe(gezeigt && geoeffnet == 0 && markiert,
+               QStringLiteral("Check-in: ähnlicher Name wird gezeigt, die Eingabetaste öffnet ihn nicht (%1/%2/%3)").arg(gezeigt).arg(geoeffnet).arg(markiert));
+        // Der nächste Scan ersetzt den markierten Text und öffnet genau sein Paar.
+        scanne(c.suchfeld(), QString::fromStdString(checkincodeStarter(v, v.starter[0].id)));
+        const int nachScan = geoeffnet;
+        // Bewusst gewählt: Pfeil runter, Eingabe in der Liste.
+        c.suchfeld()->setText(QStringLiteral("Zwirnmacer"));
+        QKeyEvent runter(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+        QCoreApplication::sendEvent(c.suchfeld(), &runter);
+        const bool gewaehlt = c.treffer()->currentRow() == 0;
+        emit c.treffer()->cellActivated(0, 0);
+        pruefe(nachScan == 1 && gewaehlt && geoeffnet == 2, QStringLiteral("Check-in: nach dem ähnlichen Namen gehen Scan und bewusste Wahl (%1/%2/%3)").arg(nachScan).arg(gewaehlt).arg(geoeffnet));
+        c.suchfeld()->setText(QStringLiteral("Zwirnmacher"));
+        pruefe(c.treffer()->currentRow() == 0 && c.stand()->isHidden(), QStringLiteral("Check-in: genauer Name ohne Hinweis „ähnlich“"));
+        s.partner.nachname = vorher;
+        c.suchfeld()->clear();
+        c.hide();
+    }
+    // CH-3: Fehlende im Kopf und je Turnier in der Bereichsauswahl. CH-5: Vorschlag und gespeicherter Stand im Paar-Dialog.
+    {
+        const Veranstaltung vorher = v;
+        Turnier &t = v.turniere.front();
+        for (Meldung &m : t.meldungen) {
+            m.anwesenheit = Anwesenheit::Anwesend;
+            m.eingechecktUm.clear();
+        }
+        t.meldungen[0].anwesenheit = t.meldungen[1].anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        t.meldungen[2].anwesenheit = Anwesenheit::Offen;
+        c.setzeBereich({"", 0});
+        c.aktualisiere();
+        const QString kopf = c.zahl()->text(), wahl = c.bereichWahl()->currentText();
+        t.meldungen[1].anwesenheit = Anwesenheit::Anwesend;
+        c.aktualisiere();
+        pruefe(kopf.contains(QStringLiteral("1 offen")) && kopf.contains(QStringLiteral("2 fehlen")) && wahl.endsWith(QStringLiteral("1 offen, 2 fehlen"))
+                   && c.zahl()->text().contains(QStringLiteral("1 fehlt")),
+               QStringLiteral("Check-in: Kopf und Bereichsauswahl nennen die Fehlenden: %1 | %2").arg(kopf, wahl));
+
+        PaarCheckinDialog offen(v, {"", 0}, t.meldungen[2].starterId), da(v, {"", 0}, t.meldungen[1].starterId);
+        const QString vorschlag = zelle(offen.tabelle(), 0, 3), gespeichert = zelle(da.tabelle(), 0, 3);
+        auto *box = qobject_cast<QComboBox *>(offen.tabelle()->cellWidget(0, 2));
+        const bool beideAnwesend = box && box->currentText() == QStringLiteral("anwesend");
+        offen.setzeZustand(0, Anwesenheit::Offen);
+        const QString zurueck = zelle(offen.tabelle(), 0, 3);
+        box->setCurrentIndex(box->findData(static_cast<int>(Anwesenheit::FehltUnentschuldigt)));
+        emit box->activated(box->currentIndex());
+        const QString vonHand = zelle(offen.tabelle(), 0, 3);
+        pruefe(beideAnwesend && vorschlag == QStringLiteral("bisher offen") && gespeichert == QStringLiteral("anwesend") && zurueck == QStringLiteral("offen")
+                   && vonHand == QStringLiteral("bisher offen"),
+               QStringLiteral("Check-in: Vorschlag „anwesend“ ist vom gespeicherten Stand zu unterscheiden: %1 | %2 | %3 | %4").arg(vorschlag, gespeichert, zurueck, vonHand));
+
+        // CH-4: Soll aus einem Turnier außerhalb des Arbeitsbereichs wird aufgeschlüsselt.
+        Turnier zweites = t;
+        zweites.id = 9002;
+        zweites.titel = "Zweiter Tag";
+        zweites.datum = "2026-12-20";
+        t.startgeld = zweites.startgeld = 1200;
+        const int starter = t.meldungen[2].starterId;
+        v.turniere.push_back(zweites);
+        PaarCheckinDialog einTurnier(v, {"", 0}, starter), alle(v, {}, starter);
+        const QLabel *anteile = einTurnier.startgeldBereich()->anteile();
+        pruefe(!anteile->isHidden() && anteile->text().contains(QStringLiteral("Zweiter Tag, So. 20.12.: Soll 12,00")) && anteile->text().count(QStringLiteral("Soll 12,00")) == 2
+                   && alle.startgeldBereich()->anteile()->isHidden(),
+               QStringLiteral("Check-in: Startgeld nennt je Turnier den Anteil, wenn es über den Arbeitsbereich hinausgeht: %1").arg(anteile->text()));
+        v = vorher;
+        c.aktualisiere();
+    }
     // Ein anderer Rechner bearbeitet das Turnier: Die Anwesenheit wird eingeordnet statt abgelehnt.
     {
         Meldung *m = nullptr;

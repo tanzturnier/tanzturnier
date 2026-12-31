@@ -42,6 +42,10 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“.
 
+Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
+
+Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.
+
 Haben Sie ein DTV-Turnier von Hand angelegt, gibt es für eine Nachmeldung keine Freigabe der ESV. Bevor das Turnier weitergeht, fragt das Programm deshalb, ob Sie die Nachmeldung bestätigen. Ihre Bestätigung steht im Turnierbericht. Ohne sie bleibt das Turnier im Schritt stehen; Paare, die nicht starten dürfen, melden Sie in der Startliste ab.
 
 Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die gesetzten Paare mit „Turnier → ESV: Rangliste und Sternchenpaare …“. Das Programm schlägt die Sterne nach der DTV-Rangliste vor, Sie können jeden ändern und übernehmen sie vor der ersten Runde.

@@ -8743,6 +8743,14 @@ Confirm the late entry? The confirmation appears in the competition report. With
         <source>„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.</source>
         <translation>“%1” is still open in another window or on another computer.</translation>
     </message>
+    <message>
+        <source>1 fehlt</source>
+        <translation>1 missing</translation>
+    </message>
+    <message>
+        <source>%1 fehlen</source>
+        <translation>%1 missing</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -15857,6 +15865,14 @@ The file is added next to it as a separate event marked “(imported)”. The ex
     <message>
         <source>(gesperrt) %1</source>
         <translation>(hidden) %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Kein genauer Treffer.&lt;/b&gt;&lt;br&gt;Die Liste zeigt ähnliche Namen. Bitte den Namen vergleichen, mit Pfeil runter wählen und mit der Eingabetaste öffnen.</source>
+        <translation>&lt;b&gt;No exact match.&lt;/b&gt;&lt;br&gt;The list shows similar names. Please compare the name, choose with arrow down and open with Enter.</translation>
+    </message>
+    <message>
+        <source>alle anwesend</source>
+        <translation>all present</translation>
     </message>
 </context>
 <context>
@@ -24537,6 +24553,14 @@ If an older copy was opened here, the newer input is missing: then stop sharing 
         <source> – abgeschlossen</source>
         <translation> – closed</translation>
     </message>
+    <message>
+        <source>nicht gespeichert</source>
+        <translation>not saved</translation>
+    </message>
+    <message>
+        <source>bisher %1</source>
+        <translation>previously %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -26448,6 +26472,18 @@ Differences:
     <message>
         <source>Buchung zurückgenommen.</source>
         <translation>Payment reversed.</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1: Soll %2, offen %3</source>
+        <translation>%1: due %2, outstanding %3</translation>
+    </message>
+    <message>
+        <source>Enthält auch Turniere außerhalb des Arbeitsbereichs:</source>
+        <translation>Includes competitions outside the scope:</translation>
     </message>
 </context>
 <context>

@@ -146,6 +146,7 @@ public:
 
 private:
     void fuelle();
+    void zeigeStand(int zeile); // Spalte „Check-in“
     void nachmeldenFreigeben();
     void zeigeSonderart();
     void fuelleStartbuch();
@@ -303,6 +304,8 @@ private:
     void fuelleBereiche();
     void sucheWertungsrichter(const QString &text);
     void zeigeZahl();
+    void beschrifteBereiche();
+    void meldeAehnliche();
     void melde(const QString &text); // leer = verbergen
     void oeffneZeile(int zeile);
     Veranstaltung &m_v;
@@ -312,6 +315,7 @@ private:
     std::function<QString(int)> m_bearbeitetVon;
     PaarCheckinDialog::Einordnung m_einordnen;
     QLabel *m_leer = nullptr; // Suche ohne Treffer
+    bool m_aehnlich = false;  // die Liste zeigt nur ähnliche Namen: die Eingabetaste im Suchfeld öffnet nichts
     std::function<bool(WrCheckinDialog &)> m_wrErsatz;
     Checkinuhr m_uhr;
     QComboBox *m_bereichWahl, *m_nachmeldung;

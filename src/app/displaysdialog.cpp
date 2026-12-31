@@ -18,6 +18,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
 #include <QVBoxLayout>
 
@@ -76,7 +77,9 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
     : QDialog(eltern)
 {
     setWindowTitle(tr("Displays im Saal"));
-    auto *layout = new QVBoxLayout(this);
+    auto *inhalt = new QWidget; // rollt auf kleinen Bildschirmen, Meldung und Knöpfe bleiben stehen
+    auto *layout = new QVBoxLayout(inhalt);
+    layout->setContentsMargins(0, 0, 0, 0);
 
     // Adressen: im Browser des Displays aufrufen.
     auto *adressen = new QGroupBox(tr("Adressen"), this);
@@ -198,11 +201,13 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
     m_fehler = new QLabel(this);
     m_fehler->setWordWrap(true);
     setzeTextrolle(m_fehler, Farbrolle::Fehler);
-    layout->addWidget(m_fehler);
+    auto *aussen = new QVBoxLayout(this);
+    aussen->addWidget(rollbar(inhalt, true), 1);
+    aussen->addWidget(m_fehler);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(knoepfe);
+    aussen->addWidget(knoepfe);
     pruefe();
 }
 

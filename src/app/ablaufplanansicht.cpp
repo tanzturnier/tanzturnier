@@ -146,6 +146,10 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
         m_fassung->setAccessibleName(tr("Regelwerksfassung"));
         m_art = new QComboBox(this);
         m_art->setAccessibleName(tr("Wettbewerbsart und Ablauf"));
+        for (QComboBox *box : {m_fassung, m_art}) { // die längsten Einträge machten das Fenster breiter als kleine Bildschirme
+            box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            box->setMinimumContentsLength(16);
+        }
         zeile->addWidget(new QLabel(tr("Fassung"), this));
         zeile->addWidget(m_fassung, 1);
         zeile->addWidget(new QLabel(tr("Wettbewerbsart"), this));
