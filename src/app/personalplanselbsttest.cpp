@@ -119,7 +119,7 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
     pruefe(s->isVisible() && s->turniere()->rowCount() == 24 && spalte(s->turniere(), 1, 0) == QStringLiteral("10:00") && s->turniere()->item(0, 6)->text() == QStringLiteral("offen"),
            QStringLiteral("Personalplanung: 24 Turniere mit Zeiten aus dem Zeitplan, alle offen (%1 ms)").arg(dauer));
 
-    // S-Standard (17): nur die 30 mit WR-S-Std; ohne „ohne ✕“ alle 60.
+    // S-Standard (17): nur die 30 mit WR-S-Std; ohne „nur Geeignete“ alle 60.
     s->waehleTurnier(17);
     const int geeignet = s->kandidaten()->rowCount();
     s->nurGeeignete()->setChecked(false);

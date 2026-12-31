@@ -868,7 +868,7 @@ void VeranstaltungSeite::zeige(int)
         v.turniere.empty()
             ? tr("Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.")
             : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
-                 "%5 Fläche(n) · %6 Panel(s)")
+                 "%5 Fläche(n) · %6 Wertungsgericht(e)")
                   .arg(v.turniere.size())
                   .arg(v.starter.size())
                   .arg(meldungen)
@@ -1239,7 +1239,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_verband = new QComboBox(allgemein);
     m_verband->setObjectName(QStringLiteral("turnierVerband"));
     m_verband->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    m_verband->addItem(tr("DTV oder WDSF"), false);
+    m_verband->addItem(tr("nach Turnierform (DTV/WDSF)"), false);
     m_verband->addItem(tr("TAF"), true);
     connect(m_verband, &QComboBox::activated, this, &TurnierSeite::verbandGewaehlt);
     form->addRow(tr("Verband"), m_verband);
@@ -1338,8 +1338,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *wrKopf = new QHBoxLayout;
     m_wrZaehler = new QLabel(wrSeite);
     wrKopf->addWidget(m_wrZaehler, 1);
-    m_panelKnopf = knopf(tr("Panel übernehmen …"), wrSeite);
-    m_panelKnopf->setToolTip(tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
+    m_panelKnopf = knopf(tr("Wertungsgericht übernehmen …"), wrSeite);
+    m_panelKnopf->setToolTip(tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
     m_panelKnopf->setMenu(new QMenu(m_panelKnopf));
     connect(m_panelKnopf->menu(), &QMenu::aboutToShow, this, &TurnierSeite::panelMenue);
     wrKopf->addWidget(m_panelKnopf);
@@ -1521,7 +1521,7 @@ void TurnierSeite::zeigeVerband()
         m_verband->setCurrentIndex(m_verband->findData(taf));
     }
     m_verband->setEnabled(hindernis.empty() && (geladen || taf));
-    m_verband->setToolTip(hindernis.empty() ? tr("Bei „DTV oder WDSF“ entscheidet die Turnierform bzw. die Zulassung. TAF-Turniere werden nie an die ESV oder "
+    m_verband->setToolTip(hindernis.empty() ? tr("Bei „nach Turnierform“ entscheidet die Turnierform bzw. die Zulassung. TAF-Turniere werden nie an die ESV oder "
                                                  "die WDSF gemeldet.")
                                             : kernText(hindernis));
     const auto beschrifte = [](QFormLayout *form, QWidget *feld, const QString &text) {
@@ -2016,7 +2016,7 @@ void TurnierSeite::panelMenue()
     QMenu *menue = m_panelKnopf->menu();
     menue->clear();
     if (m_k.v->panels.empty()) {
-        menue->addAction(tr("Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen"))->setEnabled(false);
+        menue->addAction(tr("Noch keine Wertungsgerichte – unter „Stammdaten → Wertungsgerichte“ anlegen"))->setEnabled(false);
         return;
     }
     // Nach Turnierbeginn kein Tausch des ganzen Wertungsgerichts (TSO D 8.2); der Kern lehnt ihn ebenfalls ab.
@@ -2031,7 +2031,7 @@ void TurnierSeite::panelMenue()
             ->setEnabled(!begonnen);
     }
     m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.")
-                                      : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
+                                      : tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
 }
 
 void TurnierSeite::setzeFlaeche(int flaecheId)
@@ -3265,7 +3265,7 @@ void EndrundeSeite::zeige(int index)
 
     const int kreuzrunde = letzteKreuzrunde(*t);
     if (kreuzrunde >= 0) {
-        const QString quelle = anzeigeRundenname(rundenBezeichnung(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t)));
+        const QString quelle = anzeigeRunde(*m_k.v, *t, kreuzrunde);
         const int paare = static_cast<int>(qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t)).size());
         m_anlegen->setText(r ? tr("Neu aus %1 anlegen …").arg(quelle)
                              : starterText(*m_k.v, *t, tr("Endrunde aus %1 anlegen (%2 Paare)")).arg(quelle).arg(paare));

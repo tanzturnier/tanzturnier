@@ -1026,7 +1026,8 @@ QString ZeitplanSeite::verstossText(const Planverstoss &x) const
     // Mit Artikel: „die Endrunde“, „das Halbfinale“.
     const auto name = [&](const std::string &runde, bool dativ) {
         return runde.empty() ? (dativ ? tr("der Siegerehrung") : tr("die Siegerehrung"))
-                             : anzeigeRundeMitArtikel(t == ts.end() ? planrundenName(runde) : planrundenName(*m_k.v, *t, runde), dativ);
+                             : t == ts.end() ? anzeigeRundeMitArtikel(planrundenName(runde), dativ)
+                                             : anzeigePlanrundeMitArtikel(*m_k.v, *t, runde, dativ);
     };
     if (x.art == Planverstoss::Art::Pause)
         return tr("%1: Vor %2 liegen nur %3 von %4 Minuten Pflichtpause.")

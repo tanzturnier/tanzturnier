@@ -2550,7 +2550,7 @@ void AblaufSeite::aktualisiereStatus()
     const Ablaufkontext k = kontext();
     QString kopf = anzeigeTitelMitForm(*m_k.v, *t, m_turnier);
     if (const Runde *r = runde(); r && t->ablauf.schritt >= Ablaufschritt::Rundenermittlung)
-        kopf += starterText(*m_k.v, *t, tr(" – %1 (%2 Paare)")).arg(anzeigeRunde(*t, t->ablauf.runde)).arg(antretendePaare(*r).size());
+        kopf += starterText(*m_k.v, *t, tr(" – %1 (%2 Paare)")).arg(anzeigeRunde(*m_k.v, *t, t->ablauf.runde)).arg(antretendePaare(*r).size());
     else
         kopf += starterText(*m_k.v, *t, tr(" (%1 Paare gemeldet)")).arg(nummernErsteRunde(*t, false).size());
     m_kopf->setText(kopf);
@@ -2615,7 +2615,7 @@ void AblaufSeite::aktualisiereStatus()
         Turnier folge = *t;
         schrittWeiter(folge);
         m_weiter->setText(folge.ablauf.runde > t->ablauf.runde
-                              ? tr("Weiter zu: %1 ›").arg(anzeigeRunde(*t, folge.ablauf.runde))
+                              ? tr("Weiter zu: %1 ›").arg(anzeigeRunde(*m_k.v, *t, folge.ablauf.runde))
                               : tr("Turnierende vorbereiten ›"));
         break;
     }
@@ -2638,7 +2638,7 @@ void AblaufSeite::aktualisiereStatus()
     QString statusZustand;
     // Die Überschrift nennt die Runde schon („Vorrunde: 3 von 50 Zetteln …“ → „3 von 50 Zetteln …“).
     QString grundText = regelsatz(grund);
-    if (const QString vorn = anzeigeRunde(*t, t->ablauf.runde) + QStringLiteral(": "); runde() && grundText.startsWith(vorn))
+    if (const QString vorn = anzeigeRundenname(qs(rundenName(*t, t->ablauf.runde))) + QStringLiteral(": "); runde() && grundText.startsWith(vorn))
         grundText = grundText.mid(vorn.size());
     if (t->ablauf.zustand == Ablaufzustand::Abgeschlossen) {
         statusZustand = QStringLiteral("erledigt");
@@ -2785,12 +2785,12 @@ QString AblaufSeite::folgerundenText(const Turnier &t) const
     const int ri = t.ablauf.runde;
     const int schnitt = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<size_t>(ri)].schnitt : 0;
     if ((folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri)) || (folgtKleinesFinale(t, ri) && !folgerundeWeichtAb(t, ri, schnitt, regeln)))
-        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1));
+        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(*m_k.v, t, ri + 1));
     // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
     if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
         return tr("Nächste Runde anlegen ›");
     if (ri + 1 < static_cast<int>(t.runden.size()) && !folgerundeWeichtAb(t, ri, schnitt, regeln))
-        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1)); // schon angelegt
+        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(*m_k.v, t, ri + 1)); // schon angelegt
     // Ziel wie in der Auswahl daneben: beste Einstufung dieser Paarzahl.
     const Schnittanalyse a = schnittanalyse(t, ri, regeln);
     const Schnittoption *beste = nullptr;
@@ -2957,7 +2957,7 @@ void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
     for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
         // Mit „Zurück“ verlassene Runden gelten gerade nicht: Ihr Feld kann sich noch ändern.
         if (t.ablauf.zustand != Ablaufzustand::Laeuft || i <= t.ablauf.runde || i == spaeter)
-            neu.emplace_back(anzeigeRunde(t, i), i);
+            neu.emplace_back(anzeigeRunde(*m_k.v, t, i), i);
     bool gleich = neu.size() == m_unterlagenWahl->count();
     for (int i = 0; gleich && i < neu.size(); ++i)
         gleich = m_unterlagenWahl->itemText(i) == neu.at(i).first;
@@ -3055,7 +3055,7 @@ void AblaufSeite::fuelleUnterlagen()
         // Schon vor dem Kleinen Finale gelost: auch das Große gleich drucken.
         if (const int s = spaetereVortragsrunde(); s >= 0 && hatAuslosung(t->runden[static_cast<std::size_t>(s)])) {
             const Liste zettel = istAjsRunde(t->runden[static_cast<std::size_t>(s)]) ? Liste::AjsZettel : Liste::Wertungsrichterzettel;
-            const QString name = anzeigeRunde(*t, s);
+            const QString name = anzeigeRunde(*m_k.v, *t, s);
             add(tr("Startfolge: %1").arg(name), static_cast<int>(Liste::AuslosungGruppen), s);
             add(QStringLiteral("%1: %2").arg(kernText(listenName(zettel)), name), static_cast<int>(zettel), s);
         }
@@ -4054,8 +4054,8 @@ void AblaufSeite::fuelleSpaetereLosung()
         return;
     const Turnier &t = *turnier();
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    m_losGruppe->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(t, t.ablauf.runde)));
-    m_losSpaeter->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(t, ri)));
+    m_losGruppe->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(*m_k.v, t, t.ablauf.runde)));
+    m_losSpaeter->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(*m_k.v, t, ri)));
     m_losenSpaeter->setText(r.folgeNachNummer ? tr("Startfolge neu bilden") : hatAuslosung(r) ? tr("Neu auslosen …") : tr("Auslosen"));
     m_losTextSpaeter->setText(hatAuslosung(r) ? vortragLosHtml(t, r)
                                               : QStringLiteral("<p style='color:%1'>%2</p>")
@@ -4687,7 +4687,7 @@ bool AblaufSeite::lose(int gruppen, int ri)
         return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
-        && !frage(tr("Neu auslosen: %1").arg(anzeigeRunde(*t, ri)), tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
+        && !frage(tr("Neu auslosen: %1").arg(anzeigeRunde(*m_k.v, *t, ri)), tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
                                          "gedruckte Zettel und Listen werden ungültig.\n\nWirklich neu auslosen?"), tr("Neu auslosen")))
         return false;
     const auto startwert = m_losung ? std::uint64_t{(*m_losung)()} : static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
@@ -4725,7 +4725,7 @@ bool AblaufSeite::legeStartfolgeFest(const std::vector<int> &folge, int ri)
     if (startfolge(*t, *r) == folge && !folge.empty())
         return true; // nichts geändert: Herkunft und Zettel bleiben gültig
     if (hatAuslosung(*r)
-        && !frage(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, ri)), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
+        && !frage(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*m_k.v, *t, ri)), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
                                                  "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ersetzen?"), tr("Ersetzen")))
         return false;
     if (!setzeStartfolge(*t, ri, folge, jetzt()))
@@ -4754,7 +4754,7 @@ bool AblaufSeite::legeSolofolgenFest(const std::vector<std::vector<int>> &folgen
     if (bisher == folgen && solofolgenGelost(*t, *r))
         return true; // nichts geändert: Herkunft und Zettel bleiben gültig
     if (hatAuslosung(*r)
-        && !frage(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, t->ablauf.runde)), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
+        && !frage(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*m_k.v, *t, t->ablauf.runde)), tr("Für diese Runde liegt bereits eine Startfolge vor. Sie wird ersetzt; bereits "
                                                  "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ersetzen?"), tr("Ersetzen")))
         return false;
     if (!setzeSolofolgen(*t, *r, folgen, jetzt()))
@@ -4777,7 +4777,7 @@ void AblaufSeite::solofolgenDialog()
     std::vector<int> nummern = antretendePaare(*r);
     std::sort(nummern.begin(), nummern.end());
     QDialog d(this);
-    d.setWindowTitle(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, t->ablauf.runde)));
+    d.setWindowTitle(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*m_k.v, *t, t->ablauf.runde)));
     auto *l = new QVBoxLayout(&d);
     auto *text = new QLabel(tr("Startnummern in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:"), &d);
     text->setWordWrap(true);
@@ -4851,7 +4851,7 @@ void AblaufSeite::startfolgeDialog(int ri)
     std::vector<int> nummern = antretendePaare(*r);
     std::sort(nummern.begin(), nummern.end());
     QDialog d(this);
-    d.setWindowTitle(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*t, ri)));
+    d.setWindowTitle(tr("Startfolge festlegen: %1").arg(anzeigeRunde(*m_k.v, *t, ri)));
     auto *l = new QVBoxLayout(&d);
     auto *text = new QLabel(tr("Startnummern in die gewünschte Reihenfolge ziehen oder mit den Knöpfen verschieben:"), &d);
     text->setWordWrap(true);
@@ -4883,7 +4883,7 @@ void AblaufSeite::startfolgeDialog(int ri)
     int aus = r->feldAus.runde >= 0 && r->feldAus.runde < ri ? r->feldAus.runde : ri - 1;
     if (folgtHoffnungsrunde(*t, aus - 1))
         --aus;
-    um->setText(aus >= 0 ? tr("Umgekehrt zu: %1").arg(anzeigeRunde(*t, aus)) : tr("Umgekehrt zur vorigen Runde"));
+    um->setText(aus >= 0 ? tr("Umgekehrt zu: %1").arg(anzeigeRunde(*m_k.v, *t, aus)) : tr("Umgekehrt zur vorigen Runde"));
     const std::vector<int> umgekehrt = umgekehrteStartfolge(*t, ri);
     um->setObjectName(QStringLiteral("umgekehrt"));
     um->setEnabled(!umgekehrt.empty());
@@ -5056,7 +5056,7 @@ bool AblaufSeite::nimmNachtragAuf()
         const Starter *s = starterMitNummer(*m_k.v, *t, nr);
         namen << tr("Nr. %1 %2").arg(nr).arg(s ? paarName(*s) : QString());
     }
-    QString text = tr("In die %1 aufnehmen?").arg(anzeigeRunde(*t, 0)) + QStringLiteral("\n\n") + namen.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+    QString text = tr("In die %1 aufnehmen?").arg(anzeigeRunde(*m_k.v, *t, 0)) + QStringLiteral("\n\n") + namen.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
                    + (gelost ? tr("Getanzt wird in jedem Tanz in der letzten Gruppe. Alle anderen behalten ihre Gruppen.")
                              : tr("Ausgelost wird danach wie gewohnt."));
     if (kreuze != vorher)
@@ -6517,7 +6517,7 @@ void AblaufSeite::nichtAngetretenDialog()
     const std::vector<int> verdacht = ohneJedesKreuz(*r);
     QDialog d(this);
     d.setObjectName(QStringLiteral("nichtAngetretenDialog"));
-    d.setWindowTitle(tr("Nicht angetreten: %1").arg(anzeigeRunde(*t, t->ablauf.runde)));
+    d.setWindowTitle(tr("Nicht angetreten: %1").arg(anzeigeRunde(*m_k.v, *t, t->ablauf.runde)));
     d.resize(620, 560);
     auto *l = new QVBoxLayout(&d);
     auto *text = new QLabel(starterText(*m_k.v, *t, tr("Paare ankreuzen, die in dieser Runde nicht getanzt haben. Haben sie im ganzen Turnier nicht getanzt, "
@@ -6820,12 +6820,12 @@ void AblaufSeite::verwarnungDialog()
     Runde *r = runde();
     if (!t || !r)
         return;
-    const auto frueher = [t](int nr) {
+    const auto frueher = [this, t](int nr) {
         QStringList l;
         for (int i = 0; i < static_cast<int>(t->runden.size()); ++i)
             for (const Verwarnung &x : t->runden[static_cast<std::size_t>(i)].verwarnungen)
                 if (x.startnummer == nr)
-                    l << QStringLiteral("%1: %2").arg(anzeigeRunde(*t, i), qs(x.grund));
+                    l << QStringLiteral("%1: %2").arg(anzeigeRunde(*m_k.v, *t, i), qs(x.grund));
         return l;
     };
     QDialog d(this);
@@ -8673,9 +8673,9 @@ bool AblaufSeite::storniere()
         return false;
     QStringList namen;
     for (int i = ab; i < static_cast<int>(t->runden.size()); ++i)
-        namen << anzeigeRunde(*t, i);
+        namen << anzeigeRunde(*m_k.v, *t, i);
     const QString danach = ab == 0 ? tr("Danach stehen Sie wieder im Check-in und legen die erste Runde neu fest.")
-                                   : tr("Danach stehen Sie wieder nach der Runde „%1“ und wählen neu.").arg(anzeigeRunde(*t, ab - 1));
+                                   : tr("Danach stehen Sie wieder nach der Runde „%1“ und wählen neu.").arg(anzeigeRunde(*m_k.v, *t, ab - 1));
     if (!bestaetigeRundenErsetzen(this, m_k, *t, ab, ab == 0, tr("Runde stornieren"),
                                   tr("Storniert wird: %1.").arg(namen.join(QStringLiteral(", "))) + QLatin1Char(' ') + danach, m_frage, m_meldung))
         return false;

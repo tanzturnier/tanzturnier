@@ -52,7 +52,7 @@ Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const 
 std::string blockTitel(const std::string &titel, bool englisch);
 // Rundenname zur Kennung, deutsch wie planrundenName.
 std::string programmrundenName(const std::string &kennung, bool generalLook, bool englisch);
-// Dasselbe im Turnier (WDSF: „Halbfinale“, englisch „Semi-final“).
+// Dasselbe im Turnier (WDSF: „Halbfinale“; englisch heißt die letzte Zwischenrunde überall „Semi-final“).
 std::string programmrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook, bool englisch);
 
 // Hinweise, die jetzt gelten, in der Sprache; ohne englische Fassung der deutsche Text.

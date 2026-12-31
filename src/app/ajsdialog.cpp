@@ -84,7 +84,7 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
 {
     m_start = runde().ajs;
     m_startKreuze = runde().zuQualifizieren;
-    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(t, ri)));
+    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_v, t, ri)));
     resize(900, 620);
     auto *l = new QVBoxLayout(this);
     m_tabs = new QTabWidget(this);
@@ -1415,7 +1415,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     }
     vermerke(satz("AJS: %1 Paare kommen weiter, Folgerunde angelegt", n));
     m_ri = static_cast<int>(m_t.runden.size()) - 1;
-    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_t, m_ri)));
+    setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(anzeigeRunde(m_v, m_t, m_ri)));
     m_tabs->setCurrentIndex(0);
     fuelleFestlegung();
     return true;

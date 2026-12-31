@@ -107,14 +107,23 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
 {
     Abschnitt a;
     a.ueberschrift = tx("Wertungsgericht");
+    // WDSF: Auf das Land kommt es an (Rules C.3.6), oft gibt es keinen Verein.
+    const bool wdsf = verbandDesTurniers(t) == Verband::WDSF;
     a.spalten = {{tx("WR"), 0.5, false, true}, {tx("Name"), 3}, {tx("Verein"), 3}};
+    if (wdsf)
+        a.spalten.append({landTitel(t), 0.9});
+    const auto zeile = [&](const Wertungsrichter &w, const QString &name) {
+        a.zeilen.append({{q(w.kennung), name, q(w.verein.name)}});
+        if (wdsf)
+            a.zeilen.last().zellen << q(w.verein.nation);
+    };
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            a.zeilen.append({{q(w->kennung), istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name)}});
+            zeile(*w, istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name));
     // Ersetzte und ausgefallene Wertungsrichter: ihre Kennung steht noch in den früheren Runden.
     for (int id : ehemaligeWertungsrichter(t))
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            a.zeilen.append({{q(w->kennung), (wertungsrichterErsetzt(t, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)), q(w->verein.name)}});
+            zeile(*w, (wertungsrichterErsetzt(t, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)));
     a.zusammenhalten = true;
     return a;
 }
@@ -726,11 +735,12 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
     Abschnitt leitung;
     leitung.zusammenhalten = true;
     leitung.spalten = {{QString(), 1.3}, {tx("Nummer"), 1.3}, {tx("Name"), 2.6},
-                       {tx("Verein"), 2.6}, {tx("LTV"), 0.9}};
+                       {tx("Verein"), 2.6}, {landTitel(t), 0.9}};
+    const auto landVon = [&](const Verein &x) { return q(verbandDesTurniers(t) == Verband::WDSF ? x.nation : x.ltv); };
     auto funktionaer = [&](const QString &rolle, int id) {
         const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
         leitung.zeilen.append({{rolle, f ? q(verbandsnummer(*f, t)) : QString(), f ? q(f->name) : QStringLiteral("–"),
-                                f ? q(f->verein.name) : QString(), f ? q(f->verein.ltv) : QString()}});
+                                f ? q(f->verein.name) : QString(), f ? landVon(f->verein) : QString()}});
     };
     funktionaer(verbandDesTurniers(t) == Verband::TAF ? tx("Supervisor:") : tx("Turnierleiter:"), t.rollen.turnierleiterId);
     if (t.rollen.beisitzerIds.empty() && verbandDesTurniers(t) != Verband::TAF)
@@ -745,13 +755,13 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
     gericht.zusammenhalten = true;
     gericht.ueberschrift = tx("Wertungsrichter: (%1)").arg(aktiveWertungsrichter(t));
     gericht.spalten = {{tx("Kürzel"), 0.8, false, true}, {tx("Name"), 3},
-                       {tx("Verein"), 3}, {tx("LTV"), 0.9}};
+                       {tx("Verein"), 3}, {landTitel(t), 0.9}};
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            gericht.zeilen.append({{q(w->kennung) + u':', istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+            gericht.zeilen.append({{q(w->kennung) + u':', istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name), landVon(w->verein)}});
     for (int id : ehemaligeWertungsrichter(t))
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            gericht.zeilen.append({{q(w->kennung) + u':', (wertungsrichterErsetzt(t, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)), q(w->verein.name), q(w->verein.ltv)}});
+            gericht.zeilen.append({{q(w->kennung) + u':', (wertungsrichterErsetzt(t, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)), q(w->verein.name), landVon(w->verein)}});
     d.abschnitte << gericht;
     Abschnitt inhalt;
     inhalt.ueberschrift = tx("Inhalt der Unterlagen");

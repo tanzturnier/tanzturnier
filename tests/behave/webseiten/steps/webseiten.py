@@ -111,7 +111,7 @@ def _(context):
 
 @then("ist in der Rotation am {groesse} jede Zeile jedes Ergebnisses zu sehen")
 def _(context, groesse):
-    folge = hole(context, "/api/monitor?listen=ergebnis,zeitplan")
+    folge = hole(context, "/api/monitor?listen=ergebnis,zeitplan&zeilen=12")
     assert max(len(b.get("zeilen", [])) for b in folge["bildschirme"]) >= 12, "keine lange Liste zum Prüfen"
     for i in range(len(folge["bildschirme"])):
         oeffne(context, "/api/info", groesse)  # nur für die Herkunft; die Seite folgt nach dem Umlenken
@@ -121,6 +121,19 @@ def _(context, groesse):
         context.seite.wait_for_selector(".inhalt table")
         ueber = context.seite.evaluate("() => { const i = document.querySelector('.inhalt'); return i.scrollHeight - i.clientHeight; }")
         assert ueber <= 1, "Bildschirm %d: %d px abgeschnitten" % (i, ueber)
+
+
+@then("sind die Namen in der Rotation am Monitor mindestens {anteil:d} Tausendstel der Bildhöhe groß")
+def _(context, anteil):
+    folge = hole(context, "/api/monitor?listen=ergebnis,ausgeschiedene,startliste")
+    assert max(len(b["zeilen"]) for b in folge["bildschirme"]) >= 8, "keine volle Liste zum Messen"
+    for i, b in enumerate(folge["bildschirme"]):
+        oeffne(context, "/api/info", "Monitor")
+        context.seite.route("**/api/monitor*", lambda r, _, antwort={**folge, "bildschirme": [b]}: r.fulfill(json=antwort))
+        context.seite.goto(server(context).basis + "/monitor")
+        context.seite.wait_for_selector("table.liste")
+        px = context.seite.evaluate("() => parseFloat(getComputedStyle(document.querySelector('table.liste')).fontSize)")
+        assert px * 1000 >= anteil * GROESSEN["Monitor"][1], "Bildschirm %d: %.1f px" % (i, px)
 
 
 @when("ich die Rotation mit dem Ergebnis des {verband}-Turniers ohne Angabe einer Sprache öffne")

@@ -39,7 +39,7 @@ Knopf „Demo-Veranstaltung anlegen“ auf der Startseite („Veranstaltung wäh
   - World Open Adult Standard: Halbfinale mit absoluter Wertung läuft, die ersten Tänze erfasst; „bis zur Endrunde durchlaufen“ führt ins Finale mit Tango und Slowfox solo
   - Open Youth Latein, Open Adult Ten Dance, Weltmeisterschaft Formation Latein (absolute Wertung), International Open Junior II Standard: noch nicht begonnen
 - **Zeitplan:** veröffentlicht, mit Ist-Zeiten; beide Flächen liegen etwa zehn Minuten hinter dem Plan. Der Tag beginnt so, dass die Uhrzeit des Anlegens in den beiden laufenden Runden liegt (Fläche A gut fünf Stunden, Fläche B knapp vier Stunden vorher), aber nie vor Mitternacht. Wer die Demo vor etwa 5:30 Uhr anlegt, bekommt deshalb weniger getanzte Turniere.
-- **Dazu:** Check-in der kommenden Turniere je nach Nähe zum Beginn, Abmeldungen, Nachmeldungen, fehlende Paare, Startgeld mit Buchungen (einige offen), Wertungsrichter-Check-in, Panels, Turnierleitung.
+- **Dazu:** Check-in der kommenden Turniere je nach Nähe zum Beginn, Abmeldungen, Nachmeldungen, fehlende Paare, Startgeld mit Buchungen (einige offen), Wertungsrichter-Check-in, Wertungsgerichte, Turnierleitung.
 - Die Regelwerksfassungen sind fest TSO 2027 und WDSF 2027, unabhängig vom Datum: kombinierte Turniere und alle Arten der Formation gibt es erst dort.
 - Gleiche Uhrzeit ergibt dieselbe Veranstaltung; nur die Veranstaltungskennung ist jedes Mal neu. Ein zweiter Klick legt eine zweite Datei daneben.
 - Kommandozeile: `tanzturnier --demo-turniertag [HH:MM]` öffnet die Demo ohne Datei, auf Wunsch für eine andere Uhrzeit; mit `--speichern DATEI` wird nur die Datei geschrieben.

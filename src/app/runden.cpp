@@ -578,10 +578,12 @@ QString RundenSeite::planText(const Turnier &t) const
                       : nachWdsfPlan(t, rw)                        ? rundenplanDesTurniers(t, false, rw)
                                                                    : schlageRundenfolgeVor(paare, true, rw, t.turnierart);
     QStringList teile;
-    for (const GeplanteRunde &g : plan) {
+    for (std::size_t i = 0; i < plan.size(); ++i) {
+        const GeplanteRunde &g = plan[i];
+        const bool vorEndrunde = i + 1 < plan.size() && phasentypDerArt(plan[i + 1].art) == Phasentyp::Platzierung;
         if (eigenerAblauf)
-            teile << starterText(*m_k.v, t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare).arg(g.kreuze)
-                                                         : tr("%1 (%2 Paare)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare));
+            teile << starterText(*m_k.v, t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(anzeigeRundenname(qs(g.name), vorEndrunde)).arg(g.paare).arg(g.kreuze)
+                                                         : tr("%1 (%2 Paare)").arg(anzeigeRundenname(qs(g.name), vorEndrunde)).arg(g.paare));
         else if (g.generalLook)
             teile << starterText(*m_k.v, t, tr("General Look (%1 Paare, ohne Kreuze)")).arg(g.paare);
         else if (phasentypDerArt(g.art) == Phasentyp::Platzierung)
@@ -672,7 +674,7 @@ void RundenSeite::waehleRunde(int index)
     m_runde = index >= 0 && index < static_cast<int>(t->runden.size()) ? index : -1;
     emit rundeGewaehlt(m_runde);
     m_kopf->setText(m_runde < 0 ? tr("Runden – %1").arg(anzeigeTitel(*t, m_turnier))
-                                : tr("%1 – %2").arg(anzeigeRundenname(rundenBezeichnung(*t, m_runde, regelnDesTurniers(*m_k.v, *t))),
+                                : tr("%1 – %2").arg(anzeigeRunde(*m_k.v, *t, m_runde),
                                                     anzeigeTitel(*t, m_turnier)));
     zeigePlan();
     Runde *r = runde();

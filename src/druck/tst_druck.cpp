@@ -470,7 +470,7 @@ private slots:
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
         QCOMPARE(d.liste, QStringLiteral("Ergebnisliste"));
         QCOMPARE(d.datum, QStringLiteral("19.12.2026"));
-        QCOMPARE(d.turnier, QStringLiteral("Hgr. C Standard (OT)"));
+        QCOMPARE(d.turnier, QStringLiteral("Hgr. C Standard"));
         QCOMPARE(d.abschnitte.size(), 1);
 
         const Runde &r = v.turniere[0].runden[0];
@@ -900,6 +900,15 @@ private slots:
         const QString aushang = texte(erzeuge(v, {Liste::AjsErgebnis, 0, 0})).join(u'|');
         QVERIFY2(aushang.contains(QStringLiteral("disqualifiziert")), qPrintable(aushang));
         QVERIFY2(!aushang.contains(QStringLiteral("Beschimpfung")) && !aushang.contains(QStringLiteral("Kostüm")), qPrintable(aushang));
+        // Prüfrunde 2026-12-31, AA-6: Platz wie in der Ergebnisliste, „3. D“ statt „–“.
+        for (const auto &[sprache, soll] : {std::pair{DruckSprache::Deutsch, QStringLiteral("3. D")}, {DruckSprache::Englisch, QStringLiteral("3 DQ")}}) {
+            Druckauftrag a{Liste::AjsErgebnis, 0, 0};
+            a.sprache = sprache;
+            const Dokument d = erzeuge(v, a);
+            QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+            QCOMPARE(d.abschnitte[0].zeilen.last().zellen[1], QStringLiteral("13"));
+            QCOMPARE(d.abschnitte[0].zeilen.last().zellen[0], soll);
+        }
         // Intern bleibt er stehen.
         const auto intern = ajsVermerke(v.turniere[0], v.turniere[0].runden[0], v.wertungsrichter);
         QVERIFY(std::any_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Beschimpfung") != std::string::npos; }));
@@ -1392,6 +1401,21 @@ private slots:
         QCOMPARE(erzeuge(w, {Liste::KorrigierteStartliste, 0, -1}).abschnitte[0].zeilen[3].zellen.last(), QStringLiteral("SUI"));
         const QString q = texte(erzeuge(w, {Liste::QualifiziertePaare, 0, 0})).join(u'|');
         QVERIFY2(q.contains(QStringLiteral("Verein 2, AUT")), qPrintable(q));
+        // Prüfrunde 2026-12-31, WC-2: Bericht und Deckblatt nannten zu den Wertungsrichtern kein Land, das Deckblatt den LTV.
+        w.wertungsrichter[1].verein = {"", "", "AUT"};
+        const auto landDerRichterin = [&](Liste l, const QString &spalte) {
+            for (const Abschnitt &a : erzeuge(w, {l, 0, -1}).abschnitte)
+                for (const Zeile &z : a.zeilen)
+                    if (z.zellen.join(u'|').contains(QStringLiteral("Richterin B")))
+                        return a.spalten.last().titel == spalte ? z.zellen.last() : QStringLiteral("Spalte ") + a.spalten.last().titel;
+            return QStringLiteral("fehlt");
+        };
+        for (const Liste l : {Liste::Turnierbericht, Liste::Deckblatt})
+            QCOMPARE(landDerRichterin(l, QStringLiteral("Nation")), QStringLiteral("AUT"));
+        w.turniere[0].zulassung.clear();
+        w.wertungsrichter[1].verein = {"TSC Beispiel", "HTV", "GER"};
+        QCOMPARE(landDerRichterin(Liste::Deckblatt, QStringLiteral("LTV")), QStringLiteral("HTV"));
+        QCOMPARE(landDerRichterin(Liste::Turnierbericht, QStringLiteral("Verein")), QStringLiteral("TSC Beispiel"));
     }
 
     // Eine absolut gewertete Runde hat ihren eigenen Zettel.
@@ -1807,6 +1831,18 @@ private slots:
         QVERIFY(x.abschnitte[0].hinweise.join(u' ').contains(QStringLiteral("extern übernommen")));
         QVERIFY(erzeuge(w, {Liste::AuslosungPaare, 0, 0}).abschnitte[0].hinweise.join(u' ').contains(
             QStringLiteral("Startposition")));
+    }
+
+    // Prüfrunde 2026-12-31, UX-12: „WR:A,B; TL:; BS:“, wenn die Nummern des Verbands fehlen.
+    void kurzzeileDerOffiziellenOhneLuecken()
+    {
+        Veranstaltung w = mitRunden();
+        const auto text = [&] { return ::textabzug(erzeuge(w, {Liste::AuslosungGruppen, 0, 0}), false); };
+        QVERIFY2(text().contains(QStringLiteral("WR:A,B,C,D,E; TL:Tom Leiter; BS:Bea Sitzer")), qPrintable(text()));
+        w.funktionaere[0].verbandsId = "4711";
+        QVERIFY2(text().contains(QStringLiteral("; TL:4711; BS:Bea Sitzer")), qPrintable(text()));
+        w.turniere[0].rollen = {};
+        QVERIFY2(text().contains(QStringLiteral("WR:A,B,C,D,E")) && !text().contains(QStringLiteral("TL:")) && !text().contains(QStringLiteral("BS:")), qPrintable(text()));
     }
 
     // Finale mit Solotänzen: Startfolge je Solotanz, auf den Listen und auf dem Zettel.
@@ -2508,6 +2544,14 @@ private slots:
         QCOMPARE(d.abschnitte.size(), 3);
         QCOMPARE(d.abschnitte[1].zeilen.size(), 6);
         QCOMPARE(d.abschnitte[2].zeilen[0].zellen, QStringList({"No. of couples danced", "14", "6"}));
+        // Prüfrunde 2026-12-31, WC-4: Der Bericht nannte bei Disqualifikation eine Entscheidung des Veranstalters.
+        Veranstaltung w = mitRunden();
+        w.turniere[0].zulassung = "WDSF";
+        w.turniere[0].runden[1].ausfaelle.push_back({102, 2, Ausfallart::Disqualifikation, {}, "Grund"});
+        Druckauftrag a{Liste::Turnierbericht, 0};
+        a.sprache = DruckSprache::Englisch;
+        const QString text = ::textabzug(erzeuge(w, a), false);
+        QVERIFY2(text.contains(QStringLiteral("DQ = disqualified")) && !text.contains(QStringLiteral("rganiser's")), qPrintable(text));
     }
 
     // WDSF-Zertifizierung 3.10: alle Offiziellen eines Turniers mit Funktion, Buchstabe, Name und Land.
@@ -3570,6 +3614,18 @@ private slots:
         QVERIFY(textP.contains(QStringLiteral("Teilergebnis Hgr II D Standard")));
         QVERIFY(!textP.contains(QStringLiteral("Teilergebnis Hgr D Standard")));
         // Partnerliste: Plätze 1, 2, 3 … lückenlos (neu durchnummeriert)
+        // Prüfrunde 2026-12-31, MP-2: Die gemeinsame Liste sagt, wessen Paare darin stehen; die des Partners und Teillisten nicht.
+        const QString gemeinsam = QStringLiteral("Gesamtergebnis (gemeinsam mit „Hgr II D Standard“)");
+        QVERIFY2(deF.abschnitte.front().kopfzeilen.join(u'|').contains(gemeinsam), qPrintable(textF.left(600)));
+        QCOMPARE(textF.count(gemeinsam), 1);
+        QVERIFY(!textP.contains(QStringLiteral("Gesamtergebnis (gemeinsam")));
+        // Prüfrunde 2026-12-31, AA-7: Die Spalte „Platz gesamt“ zeigte den Platz im eigenen Turnier.
+        for (int ti : {0, pi}) {
+            const Dokument ltv = erzeuge(v, {Liste::ErgebnisNachLtv, ti});
+            QVERIFY2(ltv.fehler.isEmpty(), qPrintable(ltv.fehler));
+            QCOMPARE(ltv.abschnitte[0].spalten.last().titel, QStringLiteral("Platz"));
+        }
+        QCOMPARE(erzeuge(mitRunden(), {Liste::ErgebnisNachLtv, 0}).abschnitte[0].spalten.last().titel, QStringLiteral("Platz gesamt"));
         const Abschnitt &a = deP.abschnitte.front();
         QVERIFY(!a.zeilen.isEmpty());
         QCOMPARE(a.zeilen.front().zellen.front(), QStringLiteral("1."));
@@ -3590,6 +3646,7 @@ private slots:
         QVERIFY2(fehlendeDruckuebersetzungen().isEmpty(),
                  qPrintable(fehlendeDruckuebersetzungen().join(QStringLiteral(" | "))));
         QVERIFY(en.contains(QStringLiteral("Partial result")));
+        QVERIFY(en.contains(QStringLiteral("Overall result (together with “Hgr II D Standard”)")));
         QVERIFY(en.contains(QStringLiteral("Approved by LTV-Sportwart")));
         static const QRegularExpression deutsch(QStringLiteral(
             "\\b(Teilergebnis|Gesamt|Gesamtergebnis|Plätze|Platz|kombiniert|Kombiniertes|Turnier|gemeinsam|getanzt|"
@@ -3823,7 +3880,7 @@ private slots:
         QCOMPARE(e.liste, QStringLiteral("Result list"));
         QCOMPARE(de.datum, QStringLiteral("19.12.2026"));
         QCOMPARE(e.datum, QStringLiteral("19 Dec 2026"));
-        QCOMPARE(e.turnier, QStringLiteral("Adult C Standard (OT)"));
+        QCOMPARE(e.turnier, QStringLiteral("Adult C Standard"));
         QCOMPARE(e.abschnitte.size(), de.abschnitte.size());
         QStringList titelDe, titelEn;
         for (const Spalte &s : de.abschnitte.front().spalten)

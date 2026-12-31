@@ -1559,7 +1559,7 @@ void VideoSteuerung::fuelleRunden()
     int vorgabe = -1;
     if (const Turnier *t = turnier()) {
         for (std::size_t i = 0; i < t->runden.size(); ++i)
-            m_runde->addItem(videoRundenName(*t, static_cast<int>(i)), static_cast<int>(i));
+            m_runde->addItem(videoRundenName(m_v, *t, static_cast<int>(i)), static_cast<int>(i));
         // Vorgabe: Runde, an der der Ablauf steht, sonst die letzte.
         const int n = static_cast<int>(t->runden.size());
         vorgabe = t->ablauf.runde >= 0 && t->ablauf.runde < n ? t->ablauf.runde : n - 1;
@@ -1669,7 +1669,7 @@ void VideoSteuerung::fuelleAbhaengige()
         const Englischbereich bereich(t && videoEnglisch(*t));
         if (t)
             for (int i = static_cast<int>(t->runden.size()) - 1; i >= 0; --i)
-                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(*t, i));
+                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(m_v, *t, i));
         for (const Turnier &x : m_v.turniere)
             m_pauseMit->addItem(videoTurnierName(x));
         m_pauseMit->setCurrentIndex(-1);
@@ -1919,7 +1919,7 @@ void VideoSteuerung::zeichneNeu()
     const int laufend = andereLaufendeRunde();
     m_zurRunde->setVisible(laufend >= 0);
     if (laufend >= 0) {
-        const QString name = videoRundenName(*turnier(), laufend);
+        const QString name = videoRundenName(m_v, *turnier(), laufend);
         m_zurRunde->setText(tr("Zur %1").arg(name));
         m_zurRunde->setToolTip(tr("Im Turnier läuft jetzt: %1").arg(name));
     }
@@ -1992,7 +1992,7 @@ void VideoSteuerung::zeigeHinweise()
                             .arg(videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)]));
         else if (const int r = andereLaufendeRunde(); r >= 0)
             hinweise << tr("Gewählt ist: %1. Im Turnier läuft jetzt: %2.")
-                            .arg(m_runde->currentText(), videoRundenName(*turnier(), r));
+                            .arg(m_runde->currentText(), videoRundenName(m_v, *turnier(), r));
     }
     if (verraetErgebnis(m_wahl.bild) && m_szene.form != Videoform::Leer)
         if (const Turnier *t = turnier(); t && stichrundeUmPlatzEins(*t, regelnDesTurniers(m_v, *t)).moeglich)
@@ -2192,7 +2192,7 @@ QString VideoSteuerung::laeuftAnderes() const
     if (const int i = anderesLaufendesTurnier(); i >= 0)
         return videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)]);
     if (const int r = andereLaufendeRunde(); r >= 0)
-        return videoRundenName(*turnier(), r);
+        return videoRundenName(m_v, *turnier(), r);
     return {};
 }
 
@@ -2511,7 +2511,7 @@ void VideoSteuerung::setzeEcke(bool an)
     m_eckeRunde = m_wahl.runde;
     const Englischbereich bereich(videoEnglisch(*t));
     m_ecke1 = anzeigeTanz(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
-    m_ecke2 = videoRundeTanz(*t, m_wahl.runde, m_wahl.tanz);
+    m_ecke2 = videoRundeTanz(m_v, *t, m_wahl.runde, m_wahl.tanz);
 }
 
 Videogestaltung VideoSteuerung::vorschaugestaltung() const
@@ -2758,7 +2758,7 @@ Videoszene VideoSteuerung::mitRand(Videoszene s) const
         if (it != m_v.turniere.end()) {
             const Englischbereich bereich(videoEnglisch(*it));
             s.randfelder.insert(QStringLiteral("turnier"), videoTurnierName(*it));
-            s.randfelder.insert(QStringLiteral("runde"), videoRundenName(*it, m_eckeRunde));
+            s.randfelder.insert(QStringLiteral("runde"), videoRundenName(m_v, *it, m_eckeRunde));
         }
     }
     return s;
@@ -2774,7 +2774,7 @@ QString VideoSteuerung::eckeVeraltet() const
         jetzt = tr("Das Turnier gibt es nicht mehr.");
     } else if (turnierstand(*it).zustand == Turnierzustand::Laeuft) {
         if (const int r = laufendeRunde(*it); r >= 0 && r != m_eckeRunde)
-            jetzt = tr("Es läuft: %1.").arg(videoRundenName(*it, r));
+            jetzt = tr("Es läuft: %1.").arg(videoRundenName(m_v, *it, r));
     } else {
         for (const Turnier &x : m_v.turniere)
             if (x.flaecheId == it->flaecheId && turnierstand(x).zustand == Turnierzustand::Laeuft) {
@@ -3121,7 +3121,7 @@ VideoSteuerung::Rueckfrage VideoSteuerung::rueckfrage() const
     f.titel = bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen");
     f.text = tanz ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(m_szene.titel, videoTurnierName(*t))
         : m_erloschen.contains(freigabeSchluessel(m_wahl.turnier)) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
-        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(*t, m_wahl.runde), videoTurnierName(*t))
+        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(m_v, *t, m_wahl.runde), videoTurnierName(*t))
         : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
                                            : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t));
     f.zusatz = tanz ? tr("Freigegeben werden nur die Plätze in diesem Tanz.")

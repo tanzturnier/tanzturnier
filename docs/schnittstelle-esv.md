@@ -220,7 +220,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | startbuch (Klasse, Punkte, Platzierungen, Regeln, Flags, nächste Klasse, Liga) | – | ✘ |
 | ergebnis.status (1/2/3) | `Meldung::anwesenheit` | ✔ |
 | meldungsTyp (1–4) | `Meldestatus` (Regulaer/Nachgemeldet) | ~ (Sieger/Aufsteiger fehlen) |
-| sterne | `gesetztFuerRunde` | ~ (andere Semantik, klären) |
+| sterne | `gesetztFuerRunde` | ✔ (Runde 2 = 1 Stern, Runde 3 = 2 Sterne) |
 
 ### Ergebnis / Runden
 | ESV-Feld | Unser Feld | Status |
@@ -268,7 +268,7 @@ Aus dem Gesehenen ableitbarer Bedarf: eigene Felder für Portal-IDs (Veranstaltu
 - Fehlende Schemata/Quellen: `common.json`, Level-1-Schemata und weitere Level-2-Schemata (Funktionäre, Ranglisten, Aufstiegstabelle, Ausfall, WR-Zettel) nicht gelesen; Datentypen fehlen in 1.6.2 weitgehend.
 - Widersprüche in der Doku (Namen in Gesamtstartliste, Trainer bei Gruppen, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`) → bei Umsetzung gegen Schema/Praxis prüfen.
 - Dokument nennt Stand 2015–2020; aktuelle ESV-Praxis (z. B. Authentifizierungsverfahren, neue Turnierformen) ungeprüft.
-- Zuordnung `Fläche.id` (ESV: String) und `Meldung.gesetztFuerRunde` ↔ `sterne` fachlich klären.
+- Zuordnung `Fläche.id` (ESV: String) fachlich klären.
 - Wie verhalten sich Rundenschlüssel (1A/1B/FA/FB, Redance, Stichrunden) zu unseren Rundenarten?
 - WDSF-Turniere: eigene Anforderungen (Wiki des Nutzers, siehe separate Analyse), `wdsfTurnierId` nur Verweis.
 - Datenschutz: Namen/Titel/Geschlecht nur im Einzelabruf bzw. je nach Doku-Stand; lokale Speicherung und Löschfristen (Funktionärsliste 7 Tage) klären.
@@ -385,7 +385,7 @@ Starter (`ergebnis-starter-l1/-l2`), alle Felder Pflicht:
 | `staat` | string, genau 3 Zeichen | | `Verein::nation` |
 | `status` | 1 T / 2 FE / 3 FU | | `Meldung::anwesenheit`; offen + in einer Runde → 1; abgemeldet → 2 (Annahme) |
 | `meldungsTyp` | 1 R / 2 NM / 3 NMS / 4 NMA | | `Meldestatus` (nur 1/2) |
-| `sterne` | null/int | gesetzte Paare | `null` (Modellbedarf) |
+| `sterne` | null/int | gesetzte Paare | `Meldung::gesetztFuerRunde`: Runde 2 → 1, Runde 3 → 2, sonst `null` |
 | `startgruppe`, `startklasse` (L2) | Enum/null | ursprüngliche Werte des **Starters** laut Startliste | eigene Einstufung laut Startbuch zur Turnierart (z. B. Doppelstart, seit 2026-12-21), je Wert nur, wenn ESV-Schlüssel; sonst vom Turnier übernommen, wenn eindeutig (Senioren V: Hinweis) |
 | `wettbewerbsart` (L2) | Enum/null | nur JMC-Einzel | nur bei Solo*/Duo |
 | `ergebnis` | null/Objekt | NULL bei Status 2/3 oder reiner Startliste | `gesamtergebnisImTurnier()` |
@@ -515,7 +515,7 @@ Belegt durch [D200-E] (Änderungshistorie und Text) und [S-COMMON]:
 
 - `Funktionaer`/`Wertungsrichter`: Vorname, Nachname, Titel getrennt; Kürzel für Offizielle.
 - `Starter`: ESV-Starter-ID als Zahl; ursprüngliche Startgruppe/Startklasse/Wettbewerbsart laut Startliste (Startbuch).
-- `Meldung`: Anzahl Sterne; Meldungstyp Nachmeldung Sieger/Aufsteiger.
+- `Meldung`: Meldungstyp Nachmeldung Sieger/Aufsteiger.
 - `Turnier`: ESV-Turnier-ID als eigenes Feld (heute `turnierNummer` als Text); Moderatoren. (`kombiniertMit` erledigt 2026-12-21: `Turnier::kombination`, AP1.20/AP1.23.)
 - `Runde`: Kreuzsumme je Wertungsrichter bei Eingabeart Kreuzsumme; Redance (`R`).
 - Kreuzvorgabe:

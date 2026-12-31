@@ -18,7 +18,6 @@ namespace {
 struct L {
     Q_DECLARE_TR_FUNCTIONS(tz::EsvRangliste)
 };
-int sterneVon(const Meldung &m) { return m.gesetztFuerRunde >= 3 ? 2 : m.gesetztFuerRunde == 2 ? 1 : 0; }
 } // namespace
 
 QString esvRanglisteZumTurnier(const Turnier &t, const Regelwerk &regeln, QString *grund)
@@ -78,7 +77,7 @@ EsvSternvorschlag esvSternvorschlag(const Veranstaltung &v, const Turnier &t, co
             z.starterId = s->id;
             z.startnummer = m.startnummer;
             z.startet = startet(m);
-            z.sterne = sterneVon(m);
+            z.sterne = esv::sterneVon(m);
             e.inRangliste += z.startet;
             break;
         }

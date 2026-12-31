@@ -672,7 +672,7 @@ QJsonObject Pruefstand::stand() const
             {"sendewahl", wahl(s)},
             {"vorschau", alsJson(m_st->szene())},
             {"sendung", alsJson(m_st->sendeszene())},
-            {"rundenname", w.turnier == 0 ? videoRundenName(m_v->turniere.at(0), w.runde) : QString()},
+            {"rundenname", w.turnier == 0 ? videoRundenName(*m_v, m_v->turniere.at(0), w.runde) : QString()},
             {"runden", static_cast<int>(m_v->turniere.at(0).runden.size())},
             {"endrundenfeld", feld},
             {"freigabe", stufe == 0 ? "gesperrt" : stufe == 1 ? "Siegerehrung" : "alles"},

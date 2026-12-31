@@ -472,7 +472,7 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     if (fuehrend) {
         hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
-        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(t, static_cast<int>(t.runden.size()) - 1))
+        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(v, t, static_cast<int>(t.runden.size()) - 1))
                        .arg(t.runden.back().startnummern.size());
     } else if (st.zustand == Turnierzustand::NichtBegonnen || st.zustand == Turnierzustand::Laeuft) {
         const Checkinstand da = checkinStand(t);
@@ -2582,7 +2582,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
                                                         {Seitenart::Flaechen, tr("Flächen")},
                                                         {Seitenart::Wertungsrichter, tr("Wertungsrichter")},
                                                         {Seitenart::Offizielle, tr("Turnierleitung")},
-                                                        {Seitenart::Panels, tr("WR-Panels")}};
+                                                        {Seitenart::Panels, tr("Wertungsgerichte")}};
     for (const auto &[ea, text] : stammdaten) {
         auto *e = eintrag(m_navigation, m_stammdaten, text, ea, -1);
         if (art == ea || (!auswahl && ea == Seitenart::Veranstaltung))
@@ -4657,7 +4657,7 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.</li>"
         "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
         "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
-        "WR-Panels erfassen.</li>"
+        "Wertungsgerichte erfassen.</li>"
         "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
         "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
         "<p><b>Am Turniertag</b></p><ul>"

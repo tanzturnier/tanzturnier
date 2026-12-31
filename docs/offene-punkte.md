@@ -98,7 +98,6 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Modellbedarf (Liste in Abschnitt 8.9):
   - getrennte Vor-/Nachnamen der Offiziellen
   - ESV-IDs als Zahlen
-  - Sterne
   - Kreuzsumme je WR
   - Startgruppe/-klasse je Starter
 - Oberfläche: „Turnier → ESV-Ergebnisdatei speichern …“ und „ESV-Ausfallmeldung speichern …“ sowie Knopf im Ablauf-Schritt Turnierende (`src/app/exportdialoge.*`). Der Versand steht in `schnittstelle-esv.md` Abschnitt 9.

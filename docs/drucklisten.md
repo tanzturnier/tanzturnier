@@ -16,6 +16,8 @@ werden sie in `src/druck/zeichnen.cpp`.
   `auslosung-paare` nennt je Paar die Position in den Solotänzen.
 - Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare
   („Geschl.“, TSO C 16.2.2).
+- Führendes Turnier einer Kombination: „Gesamtergebnis (gemeinsam mit …)“ über der gemeinsamen Liste
+- WDSF: Turnierbericht und Deckblatt nennen zu Offiziellen und Wertungsrichtern die Nation
 - Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
   Tanzplätze.
   Gedruckt werden die Plätze, mit denen gerechnet wurde: Bei Lift, Aufgabe und
