@@ -38,10 +38,12 @@ target_include_directories(esvnetz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_include_directories(esvnetz PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(esvnetz PUBLIC esv kern Qt6::Core Qt6::Network)
 
+# Nachbau der Schnittstelle; auch der Selbsttest des Programms meldet dorthin (Abläufe).
+add_library(esvattrappe STATIC esvattrappe.h esvattrappe.cpp)
+target_link_libraries(esvattrappe PUBLIC http)
+
 if(BUILD_TESTING)
-    # Nachbau der Schnittstelle und Abfragen von der Kommandozeile; werden nicht installiert.
-    add_library(esvattrappe STATIC esvattrappe.h esvattrappe.cpp)
-    target_link_libraries(esvattrappe PUBLIC http)
+    # Nachbau und Abfragen von der Kommandozeile; werden nicht installiert.
     add_executable(esv_testserver esv_testserver.cpp)
     target_link_libraries(esv_testserver PRIVATE esvattrappe)
     add_executable(esv_abfrage esv_abfrage.cpp)

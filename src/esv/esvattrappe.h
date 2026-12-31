@@ -31,13 +31,17 @@ public:
     // JMC (Formation, Solo, Duo) und ein Mannschaftswettbewerb, den der Import nicht übernimmt.
     static constexpr int kTurnierJmcFormation = 9004, kTurnierJmcSolo = 9005, kTurnierJmcDuo = 9006, kTurnierMannschaft = 9007;
 
+    // Vorlagen für `ersatz`: die erfundenen Antworten, zum Ändern
+    static QJsonObject vorlageVeranstaltung();
+    static QJsonObject vorlageStartliste();
+
     // Stellschrauben
     QString fehlertextFuer403;  // nicht leer: Wortlaut bei 403 (das Arbeitssystem: „Kein gültiges API-Token“)
     int antworteMit = 0;        // > 0: jede Anfrage mit diesem Code (z. B. 602, 610, 500)
     bool leiteWeiter = false;   // 307 auf /api/v1/fremd
     bool fehlerImRumpf = false; // Schreibzugriffe: HTTP 200, der Code 604 steht nur im Antwortobjekt
     std::optional<QByteArray> schreibantwort; // Schreibzugriffe: HTTP 200 mit genau diesem Rumpf
-    QMap<QByteArray, QByteArray> ersatz; // Medienname („startliste“, „veranstaltung“ …) → JSON statt der erfundenen Daten
+    QMap<QByteArray, QByteArray> ersatz; // Medienname („startliste“, „veranstaltung“ …; „starterliste“: Liste für Nachmeldungen) → JSON statt der erfundenen Daten
 
     // Startaufstellung (docs/schnittstelle-esv.md 9.5c): Team kTeamFormation, Turnier kTurnierFormation.
     static constexpr int kTeamFormation = 80001;

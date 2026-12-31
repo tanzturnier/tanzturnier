@@ -218,6 +218,9 @@ bool bekanntesTurnier(int id)
 
 } // namespace
 
+QJsonObject EsvAttrappe::vorlageVeranstaltung() { return veranstaltung(); }
+QJsonObject EsvAttrappe::vorlageStartliste() { return startliste(true, false); }
+
 EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort, const QByteArray &token)
     : m_anmeldung("Basic " + (benutzer + ':' + kennwort).toBase64()), m_token(token)
 {
@@ -291,6 +294,8 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
         const bool formation = art == QLatin1String("FormationStdLat");
         if (art != QLatin1String("Einzel") && !formation)
             return meldung(404, fehlertext(404));
+        if (ersatz.contains("starterliste")) // Medientyp derselbe, Inhalt ein anderer als der Startliste
+            return HttpAntwort("application/vnd.tanzsport.esv.v1.startliste.l2+json", ersatz.value("starterliste"));
         return daten("startliste", json(startliste(false, formation)));
     });
 
