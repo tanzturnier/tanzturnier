@@ -445,6 +445,7 @@ private:
     QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
+    void zeigeLoshinweis();
     void zeigeSummenstand(); // Kontrolle: alle Kreuze gegen Wertungsrichter × Tänze × Vorgabe
     bool summenWeichenAb() const; // alles eingegeben, die Summe aller Kreuze stimmt aber nicht
     void summeWeiter(int zeile); // Kreuzsummen: nächstes Paar, nach dem letzten das erste offene oder „Weiter“
@@ -583,6 +584,7 @@ private:
     QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText;
     QSpinBox *m_vorgabe, *m_gruppen;
     QComboBox *m_losart; // Turniere von WDSF und DTV: auch feste Gruppen
+    QLabel *m_losHinweis = nullptr;
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;

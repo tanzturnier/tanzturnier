@@ -17,6 +17,8 @@
 #include "kern/verfahren.h"
 #include "kern/regelfassung.h"
 #include "runden.h"
+#include "server/webserver.h"
+#include "systemfarben.h"
 #include "tanzmaske.h"
 #include "turnierfenster.h"
 #include "zettelleiste.h"
@@ -33,6 +35,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
@@ -40,6 +43,7 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
+#include <QToolTip>
 #include <qpa/qwindowsysteminterface.h>
 
 #include <algorithm>
@@ -700,9 +704,245 @@ static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, co
     tf->close();
 }
 
+// Kleinere Befunde der Prüfrunde vom 31.12.2026: TL-5 bis TL-7, PF-4, PF-5, UX-13, GV-07.
+static void rundenKleinigkeitenTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
+{
+    qInfo("Kleinere Befunde zu Runden und Erfassung");
+    TurnierFenster *tf = nullptr;
+    AblaufSeite *a = nullptr;
+    QString gemeldet;
+    auto turnier = [&f](std::size_t i = 0) -> Turnier & { return const_cast<Turnier &>(f.veranstaltung().turniere[i]); };
+    auto frageJa = [&] { a->setzeRueckfrage([](const QString &, const QString &) { return true; }); };
+    auto lade = [&](int paare) { // zwei gleiche Turniere, das erste offen und in der Rundenermittlung
+        Veranstaltung v = demoVeranstaltung();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.meldungen.clear();
+        t.ablauf = {};
+        for (int i = 0; i < paare; ++i) {
+            Meldung m;
+            m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+            m.startnummer = 101 + i;
+            t.meldungen.push_back(m);
+        }
+        v.turniere.push_back(t);
+        v.turniere.back().id = t.id + 1;
+        f.setzeVeranstaltung(v);
+        tf = f.oeffneTurnierfenster(0);
+        tf->activateWindow();
+        a = tf->ablauf();
+        frageJa();
+        a->setzeMeldung([&](const QString &, const QString &text) { gemeldet = text; });
+        a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        QApplication::processEvents();
+    };
+
+    // TL-6: gleichnamige Turniere.
+    lade(9);
+    {
+        TurnierFenster *zweites = f.oeffneTurnierfenster(1);
+        const auto titel = [&] {
+            tf->aktualisiere();
+            zweites->aktualisiere();
+            return std::pair(tf->windowTitle(), zweites->windowTitle());
+        };
+        turnier(0).uhrzeit = "10:00";
+        turnier(1).uhrzeit = "14:30";
+        const auto zeit = titel();
+        turnier(1).uhrzeit = "10:00";
+        const auto gleich = titel();
+        turnier(1).datum = "2026-12-20";
+        const auto tag = titel();
+        turnier(1).titel = "Anderes Turnier";
+        const auto verschieden = titel();
+        pruefe(zeit.first.contains(QStringLiteral("(10:00)")) && zeit.second.contains(QStringLiteral("(14:30)")) && gleich.first != gleich.second
+                   && tag.first != tag.second && tag.second.contains(QStringLiteral("20.12.")) && !verschieden.first.contains(QStringLiteral("(10:00)"))
+                   && verschieden.first.startsWith(tf->titel() + QStringLiteral(" –")),
+               QStringLiteral("Gleichnamige Turniere: Fenstertitel unterscheiden sich (%1 | %2 | %3)").arg(zeit.second, gleich.second, tag.second));
+        zweites->close();
+        tf->activateWindow();
+    }
+
+    // TL-5: Gruppenzahl und Losart über einer Auslosung, zu der sie nicht passen.
+    {
+        auto *hinweis = a->findChild<QLabel *>(QStringLiteral("losHinweis"));
+        auto *losart = a->findChild<QComboBox *>(QStringLiteral("losart"));
+        const auto zeigt = [&] { return hinweis && hinweis->isVisibleTo(a) && hinweis->text().contains(QStringLiteral("Neu auslosen")); };
+        const auto waehle = [&](int i) {
+            losart->setCurrentIndex(i);
+            emit losart->activated(i);
+        };
+        waehle(0);
+        const bool ohneLos = !zeigt();
+        a->lose(2);
+        const bool frisch = !zeigt();
+        a->gruppenFeld()->setValue(3);
+        const bool zahl = zeigt();
+        a->gruppenFeld()->setValue(2);
+        const bool zurueck = !zeigt();
+        waehle(1);
+        const bool art = zeigt();
+        a->zurueck();
+        a->weiter();
+        const bool wieder = turnier().ablauf.schritt == Ablaufschritt::Rundenermittlung && turnier().runden.front().auslosung.jeTanz && zeigt();
+        a->lose(2);
+        const bool neuGelost = !turnier().runden.front().auslosung.jeTanz && !zeigt();
+        waehle(2);
+        const bool fest = zeigt();
+        a->lose(2);
+        pruefe(ohneLos && frisch && zahl && zurueck && art && wieder && neuGelost && fest && !zeigt(),
+               QStringLiteral("Auslosung: Hinweis, wenn Gruppenzahl oder Losart nicht zur vorhandenen passen (%1%2%3%4%5%6%7%8)")
+                   .arg(ohneLos).arg(frisch).arg(zahl).arg(zurueck).arg(art).arg(wieder).arg(neuGelost).arg(fest));
+    }
+
+    // GV-07: Paar in die auf den Digis offene Runde aufgenommen.
+    a->weiter();
+    {
+        DigiDienst &digi = f.server().digi();
+        const int id = turnier().id;
+        warte();
+        digi.setzePinFreigabe(id, true, QStringLiteral("Test"));
+        const auto offen = [&] { // Paare der gültigen Freigabe
+            for (const DigiFreigabe &x : digi.freigaben())
+                if (x.turnierId == id && x.passt)
+                    return static_cast<int>(x.startnummern.size());
+            return 0;
+        };
+        const int vorher = offen();
+        Meldung m;
+        m.starterId = f.veranstaltung().starter[9].id;
+        m.startnummer = 110;
+        m.anwesenheit = Anwesenheit::Anwesend;
+        turnier().meldungen.push_back(m);
+        gemeldet.clear();
+        const bool aufgenommen = a->nimmNachtragAuf();
+        warte();
+        pruefe(vorher == 9 && aufgenommen && offen() == 10 && gemeldet.contains(QStringLiteral("übernehmen die geänderte Runde von selbst"))
+                   && !gemeldet.contains(QStringLiteral("neu frei")),
+               QStringLiteral("Paar in die offene Runde aufgenommen: Digis bekommen sie von selbst (%1, %2), die Meldung verlangt keine Freigabe (%3)")
+                   .arg(vorher).arg(offen()).arg(gemeldet.section(u'\n', -2)));
+        digi.setzePinFreigabe(id, false, QStringLiteral("Test"));
+        warte();
+    }
+
+    // UX-13: Die Tastenhilfe verschwindet beim Tippen.
+    ZettelTabelle *z = a->zettel();
+    ZettelLeiste *leiste = a->zettelLeiste();
+    leiste->knopf(0)->click();
+    {
+        auto *hilfe = a->findChild<QPushButton *>(QStringLiteral("tastenhilfe"));
+        hilfe->click();
+        QApplication::processEvents();
+        const bool da = QToolTip::isVisible();
+        warte();
+        const bool bleibt = QToolTip::isVisible();
+        druecke(tf, Qt::Key_X, QStringLiteral("x"));
+        warte(); // blendet kurz verzögert aus
+        pruefe(da && bleibt && !QToolTip::isVisible() && turnier().runden.front().wertungen[0][0][0] == 1,
+               QStringLiteral("Zettel: Tastenhilfe verschwindet mit der ersten Taste (%1%2)").arg(da).arg(bleibt));
+        QToolTip::hideText();
+        druecke(tf, Qt::Key_Backspace);
+    }
+
+    // PF-4: Abweichung am letzten Feld gemeldet und ohne Eingabetaste berichtigt.
+    {
+        const Runde &r = turnier().runden.front();
+        const int soll = r.zuQualifizieren;
+        const auto tippe = [&] { // im ersten Tanz ein Kreuz zu viel
+            z->setCurrentCell(0, 0);
+            for (int d = 0; d < z->columnCount(); ++d)
+                for (int p = 0; p < z->rowCount(); ++p)
+                    ziffer(tf, p < soll + (d == 0 ? 1 : 0) ? 1 : 0);
+        };
+        const auto erfasst = [&](int i) { return zettelErfasst(turnier(), r, leiste->id(i)); };
+        tippe();
+        const bool genannt = a->statusZeile()->text().contains(QStringLiteral("%1 statt %2").arg(soll + 1).arg(soll));
+        z->setCurrentCell(soll, 0);
+        ziffer(tf, 0);
+        const bool stimmt = a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt"));
+        eingabe(tf);
+        pruefe(genannt && stimmt && erfasst(0) && leiste->index() == 1,
+               QStringLiteral("Papierzettel: am letzten Feld gemeldete Abweichung berichtigt, eine Eingabetaste übernimmt (%1%2)").arg(genannt).arg(stimmt));
+        leiste->knopf(1)->click();
+        warte();
+        tippe();
+        eingabe(tf, Qt::ControlModifier);
+        const bool zeigtStelle = !erfasst(1) && leiste->index() == 1 && z->currentRow() == 0 && z->currentColumn() == 0;
+        eingabe(tf, Qt::ControlModifier);
+        pruefe(zeigtStelle && erfasst(1), QStringLiteral("Papierzettel: Strg+Eingabe am letzten Feld zeigt erst die Stelle, dann übernimmt sie"));
+    }
+
+    // TL-7: Der Knopf sagt, was geschieht.
+    {
+        const auto frage = [&](const std::function<void()> &aktion) {
+            std::pair<QString, QString> gezeigt;
+            QTimer::singleShot(0, a, [&gezeigt] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    gezeigt = {box->button(QMessageBox::Yes)->text().remove(u'&'), box->text()};
+                    box->button(QMessageBox::Cancel)->click();
+                }
+            });
+            a->setzeRueckfrage({});
+            aktion();
+            frageJa();
+            return gezeigt;
+        };
+        const auto [knopf, text] = frage([&] { a->storniere(); });
+        for (auto &tanz : turnier().runden.front().wertungen)
+            for (auto &zeile : tanz)
+                std::fill(zeile.begin(), zeile.end(), 0);
+        turnier().runden.front().erfassteZettel.clear();
+        const auto [knopf2, ohneWertung] = frage([&] { a->storniere(); });
+        pruefe(knopf == QStringLiteral("Runde stornieren") && knopf2 == knopf && text.contains(QStringLiteral("gelöscht")) && turnier().runden.size() == 1
+                   && ohneWertung.contains(QStringLiteral("(noch ohne Wertungen) wird gelöscht")) && !ohneWertung.contains(QStringLiteral("ersetzt")),
+               QStringLiteral("„Runde stornieren“ wird mit „%1“ bestätigt, von Ersetzen ist keine Rede (%2)").arg(knopf, ohneWertung.section(u'\n', 2, 2)));
+    }
+    tf->close();
+
+    // PF-5: doppelter Platz im Endrundenzettel.
+    lade(6);
+    for (int i = 0; i < 3 && turnier().ablauf.schritt != Ablaufschritt::Wertung; ++i) {
+        if (turnier().ablauf.schritt == Ablaufschritt::Rundenermittlung && !hatAuslosung(turnier().runden.front()))
+            a->lose(1);
+        a->weiter();
+    }
+    z = a->zettel();
+    leiste = a->zettelLeiste();
+    warte();
+    {
+        for (int d = 0; d < z->columnCount(); ++d)
+            for (int p = 0; p < z->rowCount(); ++p)
+                ziffer(tf, d == 1 && p == 3 ? 3 : p + 1); // im zweiten Tanz 1 2 3 3 5 6
+        const auto markiert = [&] {
+            QStringList l;
+            for (int d = 0; d < z->columnCount(); ++d)
+                for (int p = 0; p < z->rowCount(); ++p)
+                    if (z->item(p, d)->background().color() == markierung(Farbrolle::Fehler, 70) && z->item(p, d)->data(kDoppelterPlatz).toBool())
+                        l << QStringLiteral("%1/%2").arg(p).arg(d);
+            return l.join(u' ');
+        };
+        const QString doppelt = markiert();
+        eingabe(tf);
+        const bool dort = leiste->index() == 0 && z->currentRow() == 2 && z->currentColumn() == 1;
+        z->setCurrentCell(3, 1);
+        ziffer(tf, 4);
+        const QString danach = markiert();
+        eingabe(tf);
+        pruefe(doppelt == QStringLiteral("2/1 3/1") && dort && danach.isEmpty() && zettelErfasst(turnier(), turnier().runden.front(), leiste->id(0))
+                   && leiste->index() == 1,
+               QStringLiteral("Endrundenzettel: beide Felder mit doppeltem Platz markiert (%1), Eingabe springt zum ersten (%2)").arg(doppelt).arg(dort));
+    }
+    tf->close();
+}
+
 void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
 {
     rundenBefundeTest(f, pruefe);
+    rundenKleinigkeitenTest(f, pruefe);
     maskenTest(f, bildPfad, pruefe);
     papierfolgeTest(f, pruefe);
     constexpr int paare = 48;

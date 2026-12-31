@@ -352,7 +352,8 @@ void TurnierFenster::aktualisiereStand()
         return;
     const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
     const QString veranstaltung = QString::fromStdString(m_k.v->titel);
-    setWindowTitle(veranstaltung.isEmpty() ? titel() : tr("%1 – %2").arg(titel(), veranstaltung));
+    const QString name = titel() + titelzusatz(*m_k.v, i);
+    setWindowTitle(veranstaltung.isEmpty() ? name : tr("%1 – %2").arg(name, veranstaltung));
     aktualisiereRundenreiter();
     const Turnierstand st = anzeigestand(*m_k.v, t);
     const QString zeichen = zustandsZeichen(st.zustand); // dieselben Zeichen wie Turnierliste und Druckdialog

@@ -2269,7 +2269,7 @@ void Hauptfenster::fuelleOffeneListe()
     for (TurnierFenster *f : alle) {
         const int index = f->turnierIndex();
         const QString titel = index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size())
-                                  ? turnierNavigationsTitel(m_veranstaltung.turniere[static_cast<size_t>(index)], index)
+                                  ? turnierNavigationsTitel(m_veranstaltung.turniere[static_cast<size_t>(index)], index) + titelzusatz(m_veranstaltung, index)
                                   : f->titel();
         auto *i = new QListWidgetItem(titel, m_offeneListe);
         i->setToolTip(f->standText());

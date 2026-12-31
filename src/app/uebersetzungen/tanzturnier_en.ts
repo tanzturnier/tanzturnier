@@ -8819,6 +8819,14 @@ Confirm the late entry? The confirmation appears in the competition report. With
         <source>%1 fehlen</source>
         <translation>%1 missing</translation>
     </message>
+    <message>
+        <source>%1 (noch ohne Wertungen) wird gelöscht.</source>
+        <translation>%1 (no marks yet) will be deleted.</translation>
+    </message>
+    <message>
+        <source>%1 (noch ohne Wertungen) werden gelöscht.</source>
+        <translation>%1 (no marks yet) will be deleted.</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -13445,10 +13453,6 @@ Really change?</translation>
         <translation>Start lists, draws and adjudicator sheets already printed are no longer valid: please print them again and replace them.</translation>
     </message>
     <message>
-        <source>War die Runde schon für die Wertungsrichter freigegeben, geben Sie sie bitte neu frei.</source>
-        <translation>If the round had already been released to the adjudicators, please release it again.</translation>
-    </message>
-    <message>
         <source>Größte Gruppe: %1 Paare.</source>
         <translation>Largest heat: %1 couples.</translation>
     </message>
@@ -13903,6 +13907,22 @@ Really change?</translation>
     <message>
         <source>Turnierleitung eintragen …</source>
         <translation>Enter competition management …</translation>
+    </message>
+    <message>
+        <source>Die Auslosung unten gilt weiter. Gruppenzahl und Losart wirken erst mit „Neu auslosen …“.</source>
+        <translation>The draw below still applies. The number of heats and the type of draw only take effect with “Draw again …”.</translation>
+    </message>
+    <message>
+        <source>Die Digis übernehmen die geänderte Runde von selbst. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.</source>
+        <translation>The Digis pick up the changed round automatically. Adjudicators confirm dances they have already confirmed once more.</translation>
+    </message>
+    <message>
+        <source>Finale zurücknehmen</source>
+        <translation>Undo finals</translation>
+    </message>
+    <message>
+        <source>Runden stornieren</source>
+        <translation>Cancel rounds</translation>
     </message>
 </context>
 <context>

@@ -179,6 +179,29 @@ QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
     return genannt ? titel : titel + QStringLiteral(" (%1)").arg(form);
 }
 
+QString titelzusatz(const Veranstaltung &v, int index)
+{
+    if (index < 0 || index >= static_cast<int>(v.turniere.size()))
+        return {};
+    const Turnier &t = v.turniere[static_cast<std::size_t>(index)];
+    const QString titel = anzeigeTitel(t, index);
+    bool tag = false, zeit = false, nummer = false;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &x = v.turniere[static_cast<std::size_t>(i)];
+        if (i == index || anzeigeTitel(x, i) != titel || anzeigeTitelMitForm(v, x, i) != anzeigeTitelMitForm(v, t, index))
+            continue;
+        (x.datum != t.datum ? tag : x.uhrzeit != t.uhrzeit ? zeit : nummer) = true;
+    }
+    QStringList teile;
+    if (tag && !t.datum.empty())
+        teile << tagFilterText(t.datum);
+    if (zeit && !t.uhrzeit.empty())
+        teile << qs(t.uhrzeit);
+    if (nummer)
+        teile << QObject::tr("Turnier %1").arg(index + 1);
+    return teile.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(teile.join(QStringLiteral(", ")));
+}
+
 QString paarName(const Starter &s)
 {
     const QString name = qs(anzeigename(s));
@@ -261,7 +284,7 @@ QString sicherungVorErsetzenText(const Kontext &k)
                                  "oder Sicherung ausgeschaltet). Das Löschen lässt sich nicht rückgängig machen.");
 }
 
-QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass)
+QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass, bool ersatzlos)
 {
     if (ab < 0 || ab >= static_cast<int>(t.runden.size()))
         return {};
@@ -279,6 +302,10 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
                     .arg(wieviel)
                     .arg(wertungen)
                     .arg(wertungen == 1 ? QObject::tr("Wertung") : QObject::tr("Wertungen"));
+    else if (ersatzlos)
+        text += (runden == 1 ? QObject::tr("%1 (noch ohne Wertungen) wird gelöscht.")
+                             : QObject::tr("%1 (noch ohne Wertungen) werden gelöscht."))
+                    .arg(wieviel);
     else
         text += (runden == 1 ? QObject::tr("%1 (noch ohne Wertungen) wird ersetzt.")
                              : QObject::tr("%1 (noch ohne Wertungen) werden ersetzt."))
@@ -297,9 +324,9 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
 bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &t, int ab, bool ersteRunde,
                               const QString &titel, const QString &anlass,
                               const std::function<bool(const QString &, const QString &)> &frage,
-                              const std::function<void(const QString &, const QString &)> &meldung)
+                              const std::function<void(const QString &, const QString &)> &meldung, const QString &verb)
 {
-    const QString text = rundenErsetzenText(k, t, ab, ersteRunde, anlass);
+    const QString text = rundenErsetzenText(k, t, ab, ersteRunde, anlass, !verb.isEmpty());
     if (text.isEmpty())
         return true;
     if (k.v) // abgegebene Wertungen löscht bei WDSF-Turnieren nur die Chairperson (Zertifizierung 1.1)
@@ -310,8 +337,9 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
                         return false;
     const bool ja = frage ? frage(titel, text)
                           : Systemmeldung::bestaetige(eltern, titel, text,
-                                                      static_cast<int>(t.runden.size()) - ab == 1 ? QObject::tr("Runde ersetzen")
-                                                                                                  : QObject::tr("Runden ersetzen"),
+                                                      !verb.isEmpty()                               ? verb
+                                                      : static_cast<int>(t.runden.size()) - ab == 1 ? QObject::tr("Runde ersetzen")
+                                                                                                    : QObject::tr("Runden ersetzen"),
                                                       QMessageBox::Warning);
     if (!ja)
         return false;

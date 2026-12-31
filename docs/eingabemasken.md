@@ -36,7 +36,7 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 
 - **Falsche Kreuzzahl:** Die Maske hält an und nennt Ist und Soll. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel.
 - **Falsche Summe** bei Kreuzsummen je Wertungsrichter (Soll = Kreuzvorgabe × Tänze): ebenso.
-- **Doppelter Platz:** Beide Felder werden rot gefärbt und umrandet. Die Eingabetaste hält am Ende des Tanzes an und springt zur falschen Spalte.
+- **Doppelter Platz:** Beide Felder werden rot gefärbt und umrandet. Die Eingabetaste hält am Ende des Tanzes an und springt zur falschen Spalte. Auf dem Zettel mit allen Tänzen hält sie am Ende des Zettels an und springt zum ersten der beiden Felder.
 - **Leere Felder:** Die Kreuze reichen, leere Felder werden beim Übernehmen zu Strichen.
 - **Alle Wertungsrichter sichtbar:** Neben dem Zettel stehen die übrigen, getippt wird weiter ein Zettel nach dem anderen.
 - **Stand oben:** Bei Eingabe nach jedem Tanz zählt er fertige Tänze, sonst Zettel.

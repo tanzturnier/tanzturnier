@@ -31,6 +31,12 @@ class ZettelLeiste;
 bool istKreuztaste(const QKeyEvent *e);
 bool istStrichtaste(const QKeyEvent *e);
 
+// Datenrolle der Zellen, deren Platz im Tanz beim selben Wertungsrichter noch einmal vorkommt (rot, umrandet).
+constexpr int kDoppelterPlatz = Qt::UserRole + 1;
+// Ohne Lifts und Ausfälle. `starter` und `spalte` (Wertungsrichter) wie in Runde::wertungen.
+bool platzDoppelt(const Turnier &t, const Runde &r, int tanz, int starter, int spalte);
+void markiereDoppeltenPlatz(QTableWidgetItem *zelle);
+
 // Tastatur wie auf dem Zettel (ablaufseite.h, ZettelTabelle), aber ein Feld je Wertungsrichter.
 class MaskenTabelle : public QTableWidget {
     Q_OBJECT

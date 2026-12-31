@@ -124,6 +124,8 @@ QString anzeigeTitel(const Turnier &t, int index);
 // Dazu bei WDSF-Turnieren die Turnierform aus dem Regelwerk, wenn der Titel sie nicht
 // schon nennt: „Adult Standard (WDSF World Open)“.
 QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index);
+// Unterscheidet Turniere, die gleich heißen: „ (So. 20.12., 14:30)“, nur mit dem, was verschieden ist. Sonst leer.
+QString titelzusatz(const Veranstaltung &v, int index);
 // Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
 QString tagFilterText(const std::string &iso);
 QString flaechenFilterText(const Flaeche &f);
@@ -161,17 +163,20 @@ QIcon zustandsSymbol(Turnierzustand z);
 // R13/B7: Rückfrage vor dem Ersetzen der Runden ab Index `ab` (Runden-Reiter,
 // geführter Ablauf). Text nennt die Zahl der erfassten Wertungen und ob vorher
 // gesichert wird; `anlass` (optional) steht vorne und ersetzt den Satz, wie neu
-// angelegt wird. Leer, wenn es ab `ab` keine Runde gibt.
-QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass = {});
+// angelegt wird. `ersatzlos`: die Runden fallen weg, neue entstehen nicht. Leer,
+// wenn es ab `ab` keine Runde gibt.
+QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass = {},
+                           bool ersatzlos = false);
 // Satz „Vorher wird automatisch eine Sicherung …“ bzw. „nicht möglich …“.
 QString sicherungVorErsetzenText(const Kontext &k);
 // Stellt die Rückfrage (Vorgabeknopf „Nein“; `frage` ersetzt den Dialog, z. B.
 // im Selbsttest) und legt bei vorhandenen Wertungen vorher eine Sicherung an,
-// wenn möglich; scheitert sie, Meldung und false. Ersetzt selbst nichts.
+// wenn möglich; scheitert sie, Meldung und false. Ersetzt selbst nichts. `verb`: Aufschrift
+// des Knopfs, wenn die Runden ersatzlos wegfallen („Runde stornieren“).
 bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &t, int ab, bool ersteRunde,
                               const QString &titel, const QString &anlass,
                               const std::function<bool(const QString &, const QString &)> &frage,
-                              const std::function<void(const QString &, const QString &)> &meldung = {});
+                              const std::function<void(const QString &, const QString &)> &meldung = {}, const QString &verb = {});
 
 // Turnier einer Seite: Position in der Liste, gemerkt mit der Kennung. Wird anderswo ein Turnier gelöscht oder
 // verschoben, zeigt die Seite weiter auf dasselbe Turnier; ist es weg, auf keines (-1).
