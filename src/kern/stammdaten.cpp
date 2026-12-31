@@ -186,7 +186,7 @@ bool startet(const Meldung &m)
 
 bool entferneStarter(Veranstaltung &v, int id)
 {
-    if (std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, id) && !aenderungGesperrt(v, t).empty(); }))
+    if (std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, id) && !teilnahmeGesperrt(v, t, id).empty(); }))
         return false;
     for (Turnier &t : v.turniere)
         entferneMeldung(t, id);
@@ -904,6 +904,43 @@ static bool hatStreichung(const Turnier &t, int ri)
 {
     return std::any_of(t.ablauf.gerichtswechsel.begin(), t.ablauf.gerichtswechsel.end(),
                        [ri](const Gerichtswechsel &w) { return w.gestrichen.runde == ri; });
+}
+
+int begonneneRundeMit(const Turnier &t, int starterId)
+{
+    const Meldung *m = meldungVon(t, starterId);
+    if (!m || m->startnummer <= 0)
+        return -1;
+    bool begonnen = false; // von hinten: Hat eine spätere Runde begonnen, ist die davor getanzt
+    for (int i = static_cast<int>(t.runden.size()) - 1; i >= 0; --i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        begonnen = begonnen || rundeGewertet(r) || hatStreichung(t, i)
+                   || std::any_of(r.istzeiten.begin(), r.istzeiten.end(), [](const Istzeit &z) { return !z.start.empty(); });
+        if (begonnen && std::find(r.startnummern.begin(), r.startnummern.end(), m->startnummer) != r.startnummern.end())
+            return i;
+    }
+    return -1;
+}
+
+std::string teilnahmeGesperrt(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    if (std::string grund = aenderungGesperrt(v, t); !grund.empty())
+        return grund;
+    const int ri = begonneneRundeMit(t, starterId);
+    if (ri < 0)
+        return {};
+    return satz("Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im "
+                "Turnierfenster im Schritt „Wertungen erfassen“ ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.",
+                meldungVon(t, starterId)->startnummer, rundenName(t, ri));
+}
+
+std::string anwesenheitGesperrt(const Veranstaltung &v, const Turnier &t, int starterId, Anwesenheit neu)
+{
+    const Meldung *m = meldungVon(t, starterId);
+    if (!m || m->anwesenheit == neu)
+        return {};
+    const bool nimmtTeil = neu == Anwesenheit::Anwesend || (neu == Anwesenheit::Offen && m->anwesenheit != Anwesenheit::Anwesend);
+    return nimmtTeil ? aenderungGesperrt(v, t) : teilnahmeGesperrt(v, t, starterId);
 }
 
 bool wertungsgerichtGesperrt(const Turnier &t)

@@ -125,6 +125,14 @@ bool nachmeldungenBestaetigen(QWidget *eltern, const Veranstaltung &v, Turnier &
     return true;
 }
 
+bool beginneMitErsterRunde(Kontext &k, int turnier, const std::function<bool(const QString &, const QString &)> &frage, QString *grund, QWidget *eltern)
+{
+    AblaufSeite ablauf(k, nullptr, eltern); // bleibt unsichtbar; so gibt es für den Turnierbeginn nur einen Weg
+    if (frage)
+        ablauf.setzeRueckfrage(frage);
+    return ablauf.beginneMitErsterRunde(turnier, grund);
+}
+
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler)
 {
@@ -362,6 +370,9 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
             return;
         m_entsperrt = ziel;
         waehleRunde(m_runde);
+        // Der Knopf verschwindet; ohne eigenes Ziel fiele der Fokus auf die Kreuzvorgabe, und Pfeiltasten verstellten sie.
+        if (auto *tab = qobject_cast<KreuzTabelle *>(m_tabs->currentWidget()))
+            tab->setFocus();
     });
     info->addWidget(m_korrigieren);
     info->addWidget(new QLabel(tr("Kreuze je Wertungsrichter und Tanz:"), m_kreuzAnsicht));
@@ -374,6 +385,11 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
         Runde *r = runde();
         if (m_fuellt || !r || abgeschlossen(false))
             return;
+        if (Turnier *t = turnier()) {
+            unterlagenVeraltet(*t);
+            vermerkeKorrektur(*t, m_runde, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), satz("Kreuzvorgabe"),
+                              std::to_string(r->zuQualifizieren), std::to_string(wert));
+        }
         r->zuQualifizieren = wert;
         gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
         for (int d = 0; d < m_tabs->count(); ++d)
@@ -1314,6 +1330,11 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
             *fehler = tr("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
         return false;
     }
+    if (t->runden.empty()) {
+        const bool ok = beginneMitErsterRunde(m_k, m_turnier, m_frage, fehler, this);
+        waehleRunde(ok ? 0 : -1);
+        return ok;
+    }
     // Nur als anwesend vermerkte Paare (Annahme F10); ist noch niemand
     // vermerkt (freie Seiten ohne Check-in), alle startenden.
     const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde && nummernErsteRunde(*t, true).size() >= 2;
@@ -1325,6 +1346,7 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
             *fehler = f;
         return false;
     }
+    beginneMitRunde(*t, 0);
     m_k.geaendert();
     waehleRunde(0);
     return true;
@@ -1348,8 +1370,10 @@ bool RundenSeite::legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler
             *fehler = kernText(f);
         return false;
     }
+    const int neu = m_runde + 1; // geaendert() kann die Seite schon auf die neue Runde stellen
+    beginneMitRunde(*t, neu);
     m_k.geaendert();
-    waehleRunde(m_runde + 1);
+    waehleRunde(neu);
     return true;
 }
 

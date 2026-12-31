@@ -3,12 +3,14 @@
 
 #include "testregelwerk.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/checkin.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
+#include "kern/verfahren.h"
 
 #include <QtTest>
 
@@ -2173,6 +2175,176 @@ private slots:
         t.ablauf.schritt = Ablaufschritt::Qualifikation;
         QVERIFY(begrenzeSchritt(t));
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
+    }
+
+    // Prüfrunde 2026-12-31, R2-UX-1: Im Reiter „Runden“ begonnen, gilt das Turnier nach der letzten Wertung nicht als abgeschlossen.
+    void rundeOhneTurnierBeginnenLaeuft()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {100, 101, 102, 103};
+        r.wertungen.assign(2, {{1, 1, 1, 1, 1}, {2, 2, 2, 2, 2}, {3, 3, 3, 3, 3}, {4, 4, 4, 4, 4}});
+        t.runden = {r};
+        const Turnier alt = t;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen); // ältere Datei ohne Angabe: bleibt, wie sie war
+        beginneMitRunde(t, 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Rundenermittlung);
+        QVERIFY(turnierstand(t).zustand != Turnierzustand::Abgeschlossen);
+        // Wird die ältere Datei im Ablauf weitergeführt, ist sie auch erst mit dem Turnierende fertig.
+        t = alt;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        schrittWeiter(t);
+        QVERIFY(turnierstand(t).zustand != Turnierzustand::Abgeschlossen);
+        // Ein Abschluss bleibt.
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        beginneMitRunde(t, 0);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+    }
+
+    // Prüfrunde 2026-12-31, R2-UX-1: Ein getanztes Turnier, auf den freien Seiten nachgetragen (kein Check-in, keine Auslosung,
+    // kein bestätigter Zettel), kommt im geführten Ablauf bis zum Turnierende, vor und zurück.
+    void nachtragBisZumTurnierende_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<int>("paare");
+        QTest::addColumn<int>("wr");
+        QTest::addColumn<bool>("ajs");
+        QTest::newRow("DTV Einzel") << "Einzel" << "OT" << 9 << 5 << false;
+        QTest::newRow("DTV Formation") << "Formation" << "LT" << 8 << 5 << false;
+        QTest::newRow("WDSF Einzel") << "Einzel" << "WDSF Open" << 9 << 7 << false;
+        QTest::newRow("WDSF Einzel AJS") << "Einzel" << "WDSF World Open" << 9 << 12 << true;
+        QTest::newRow("WDSF Formation") << "Formation" << "WDSF WM" << 8 << 10 << true;
+    }
+    void nachtragBisZumTurnierende()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, form);
+        QFETCH(int, paare);
+        QFETCH(int, wr);
+        QFETCH(bool, ajs);
+        Veranstaltung v = veranstaltung(paare);
+        v.datumVon = v.datumBis = "2027-02-06";
+        Turnier &t = v.turniere[0];
+        t.datum = "2027-02-06";
+        t.wettbewerbsart = art.toStdString();
+        t.turnierform = form.toStdString();
+        const bool formation = art == "Formation";
+        t.startgruppe = form.startsWith("WDSF") && !formation ? "Adult" : "Hauptgruppe";
+        t.startklasse = formation ? "Regionalliga" : "B";
+        t.turnierart = "Latein";
+        t.taenze = formation ? std::vector<std::string>{"Vortrag"} : std::vector<std::string>{"Samba", "Rumba"};
+        t.wertungsrichterIds.clear();
+        v.wertungsrichter.clear();
+        for (int i = 1; i <= wr; ++i) {
+            v.wertungsrichter.push_back({i, wrKennung(i - 1), "WR " + wrKennung(i - 1)});
+            t.wertungsrichterIds.push_back(i);
+        }
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+        const Regelwerk &rw = regelnDesTurniers(v, t);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        beginneMitRunde(t, 0);
+        QCOMPARE(istAjsRunde(t.runden[0]), ajs);
+        for (int ri = 0;; ++ri) {
+            QVERIFY(ri < 4);
+            Runde &r = t.runden.at(static_cast<std::size_t>(ri));
+            normalisiere(t);
+            const bool ende = istPlatzierungsrunde(r);
+            if (istAjsRunde(r)) {
+                r.ajs.toleranz = 100;
+                for (int d = 0; d < static_cast<int>(effektiveTaenze(t, r).size()); ++d)
+                    for (std::size_t p = 0; p < r.startnummern.size(); ++p)
+                        for (int id : effektiveWertungsrichter(t, r)) {
+                            const int wert = 900 - 50 * static_cast<int>(p);
+                            setzeAjsWerte(r.ajs, d, r.startnummern[p], id, std::vector<int>(ajsSpalten(r.ajs, d).size(), wert));
+                        }
+            } else {
+                for (auto &tanz : r.wertungen)
+                    for (std::size_t p = 0; p < tanz.size(); ++p)
+                        tanz[p].assign(tanz[p].size(), ende ? static_cast<int>(p) + 1 : static_cast<int>(p) < r.zuQualifizieren);
+            }
+            if (ajs)
+                for (const std::string &x : werteAjsRunde(t, r).fehler)
+                    QFAIL(x.c_str());
+            if (ri + 1 < static_cast<int>(t.runden.size()))
+                continue; // Kleines und Großes Finale entstehen zusammen
+            if (ende)
+                break;
+            const int weiter = !ajs ? r.zuQualifizieren : formation && ri == 0 ? 8 : 6; // WDSF-Formation: alle acht in die zweite Runde
+            const Rundenart ziel = zielFuerSchnitt(t, ri, weiter, rw);
+            QVERIFY2(ajs ? legeFolgerundeNachAjsAn(t, ri, weiter, ziel, rw, &f) : legeNaechsteRundeAn(t, ri, weiter, ziel, rw, &f), f.c_str());
+            beginneMitRunde(t, ri + 1);
+            QCOMPARE(t.ablauf.runde, ri + 1); // vorher blieb der Ablauf an der ersten Runde stehen
+        }
+        QVERIFY(t.runden.size() > 1);
+        const auto bisZumEnde = [&](const char *lauf) {
+            for (int i = 0; i < 20 && t.ablauf.schritt != Ablaufschritt::Turnierende; ++i) {
+                const std::string h = weiterGesperrt(v, t, {});
+                QVERIFY2(h.empty(), qPrintable(QStringLiteral("%1, Schritt %2, Runde %3: %4").arg(QLatin1String(lauf)).arg(int(t.ablauf.schritt)).arg(t.ablauf.runde).arg(QString::fromStdString(h))));
+                schrittWeiter(t);
+                begrenzeSchritt(t);
+            }
+            QCOMPARE(t.ablauf.schritt, Ablaufschritt::Turnierende);
+            QVERIFY(endergebnisFuerUnterlagen(t));
+        };
+        bisZumEnde("vorwärts");
+        if (QTest::currentTestFailed() || ajs) // AJS-Auswahlrunden führt der Dialog der Runde weiter
+            return;
+        while (t.ablauf.schritt != Ablaufschritt::Checkin) {
+            schrittZurueck(t);
+            begrenzeSchritt(t);
+        }
+        bisZumEnde("nach „Zurück“");
+    }
+
+    // Ältere Datei ohne Ablaufangabe: „Weiter“ macht aus „unbestimmt“ „läuft“. Auf dem Rückweg gelten ihre Kreuze trotzdem.
+    void altdateiNachWeiterUndZurueck()
+    {
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        const auto weiterFrei = [&] { return weiterGesperrt(v, t, {}); };
+        for (auto &tanz : r.wertungen)
+            for (std::size_t p = 0; p < tanz.size(); ++p)
+                tanz[p].assign(tanz[p].size(), static_cast<int>(p) < r.zuQualifizieren);
+        QVERIFY(begrenzeSchritt(t));
+        QCOMPARE(weiterFrei(), std::string());
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Wertung);
+        QCOMPARE(weiterFrei(), std::string());
+        // Abweichende Kreuzzahl: im alten Zustand angenommen und beendet, also auch hier.
+        r.wertungen[0][0][0] = 0;
+        r.beendet = "2026-12-19T12:00:00";
+        QCOMPARE(weiterFrei(), std::string());
+        // In einer neuen Runde fehlen Zettel wirklich: angefangen, einer bestätigt, alle zurückgenommen.
+        r.beendet.clear();
+        QVERIFY(weiterFrei().find("Zetteln erfasst") != std::string::npos);
+        r.wertungen[0][0][0] = 1;
+        r.erfassteZettel = {1};
+        QVERIFY(weiterFrei().find("1 von 5 Zetteln erfasst") != std::string::npos);
+        r.erfassteZettel.clear();
+        r.zettelstandBekannt = true;
+        QVERIFY(weiterFrei().find("0 von 5 Zetteln erfasst") != std::string::npos);
+    }
+
+    // Vor dem Tanzen bleibt die Auslosung Pflicht, sobald jemand eingecheckt ist.
+    void auslosungBleibtPflicht()
+    {
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        QVERIFY(legeErsteRundeAn(t, true));
+        beginneMitRunde(t, 0);
+        QVERIFY(weiterGesperrt(v, t, {}).find("keine Auslosung") != std::string::npos);
     }
 
     // Runden ohne „Turnier beginnen“ angelegt (Import, Reiter der Runden): „Zurück“ führt trotzdem bis zum Anfang.

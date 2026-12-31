@@ -816,6 +816,55 @@ private slots:
         QVERIFY(entferneStarter(v, starter));
     }
 
+    // Prüfrunde 2026-12-31, R2-BC-1: Aus einer begonnenen Runde nimmt nur noch „Ausfall / Disqualifikation“ ein Paar.
+    void paarAusBegonnenerRundeNichtHerausnehmen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {11};
+        for (int id : {1, 2, 3})
+            melde(v, t, id);
+        const auto nr = [&t](int id) { return meldungVon(t, id)->startnummer; };
+        Runde vor, end;
+        vor.art = Rundenart::Vorrunde;
+        vor.zuQualifizieren = 2;
+        vor.startnummern = {nr(1), nr(2), nr(3)};
+        end.art = Rundenart::Endrunde;
+        end.startnummern = {nr(1), nr(2)};
+        t.runden = {vor};
+        normalisiere(t);
+        const Veranstaltung angelegt = v;
+        // Nur angelegt: Der Irrtum lässt sich berichtigen.
+        QCOMPARE(teilnahmeGesperrt(v, t, 3), std::string());
+        QVERIFY(meldeAb(v, t, 3));
+        QCOMPARE(t.runden[0].startnummern.size(), size_t(2));
+
+        // Gestartet, noch ohne Wertung.
+        v = angelegt;
+        t.runden[0].istzeiten = {{"2026-12-19T10:00:00", {}, false}};
+        QVERIFY(!meldeAb(v, t, 3));
+        // Gewertet: Paar, Kreuze und die der anderen bleiben, auch beim Löschen des Starters.
+        v = angelegt;
+        t.runden[0].wertungen[0][2][0] = 1;
+        const auto wertungen = t.runden[0].wertungen;
+        QVERIFY(teilnahmeGesperrt(v, t, 3).find("Ausfall / Disqualifikation") != std::string::npos);
+        QVERIFY(teilnahmeGesperrt(v, t, 3).find("im Schritt „Wertungen erfassen“") != std::string::npos); // das Menü gibt es nur dort
+        QVERIFY(!meldeAb(v, t, 3));
+        QVERIFY(!entferneStarter(v, 3));
+        QCOMPARE(t.meldungen.size(), size_t(3));
+        QVERIFY(t.runden[0].wertungen == wertungen);
+        QCOMPARE(v.starter.size(), size_t(3));
+        // Ausgeschieden und nicht in der Folgerunde: getanzt hat es trotzdem. Das andere Turnier bleibt frei.
+        t.runden.push_back(end);
+        normalisiere(t);
+        QCOMPARE(begonneneRundeMit(t, 3), 0);
+        QCOMPARE(begonneneRundeMit(t, 1), 0);
+        t.runden[1].wertungen[0][0][0] = 1;
+        QCOMPARE(begonneneRundeMit(t, 1), 1);
+        QCOMPARE(teilnahmeGesperrt(v, v.turniere[1], 3), std::string());
+    }
+
     // Verein oder Name eines eingesetzten Wertungsrichters geändert: Vermerk in jedem begonnenen Turnier.
     void angabenDerWertungsrichterVermerkt()
     {

@@ -1958,6 +1958,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     }
     const Meldung *gemeldet = meldungVon(t, s->id);
     if (const QString grund = !aenderungGesperrt(*m_k.v, t).empty() ? kernText(aenderungGesperrt(*m_k.v, t))
+                              : item->checkState() != Qt::Checked && !teilnahmeGesperrt(*m_k.v, t, s->id).empty() ? kernText(teilnahmeGesperrt(*m_k.v, t, s->id))
                               : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(t))
                               : item->checkState() != Qt::Checked && gemeldet && gemeldet->ausEsv
                                   ? tr("Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.")
@@ -1981,8 +1982,8 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
         });
         if (inRunde
             && (Systemmeldung::question(this, tr("Teilnahme zurücknehmen"),
-                                     tr("Nr. %1 steht in „%2“ schon in einer Runde; seine Wertungen dort werden "
-                                        "gelöscht. Trotzdem zurücknehmen?")
+                                     tr("Nr. %1 steht in „%2“ schon in einer Runde und wird dort gestrichen. "
+                                        "Trotzdem zurücknehmen?")
                                          .arg(nr)
                                          .arg(anzeigeTitel(t, ti)) + QStringLiteral("\n\n") + herausnehmenText(m_k))
                     != QMessageBox::Yes
@@ -2023,10 +2024,10 @@ void StarterSeite::loesche()
         return;
     }
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i)
-        if (const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)]; meldungVon(t, s->id) && !aenderungGesperrt(*m_k.v, t).empty()) {
+        if (const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)]; meldungVon(t, s->id) && !teilnahmeGesperrt(*m_k.v, t, s->id).empty()) {
             Systemmeldung::information(this, tr("Starter löschen"),
                                        tr("„%1“ ist zu „%2“ gemeldet und kann nicht gelöscht werden.").arg(paarName(*s), anzeigeTitel(t, i))
-                                           + QLatin1Char(' ') + kernText(aenderungGesperrt(*m_k.v, t)));
+                                           + QLatin1Char(' ') + kernText(teilnahmeGesperrt(*m_k.v, t, s->id)));
             return;
         }
     QStringList turniere;
@@ -2036,7 +2037,7 @@ void StarterSeite::loesche()
     QString frage = tr("„%1“ aus der Veranstaltung löschen?").arg(paarName(*s));
     if (!turniere.isEmpty())
         frage += QLatin1Char('\n')
-                 + tr("Gemeldet in: %1. Die Meldungen und Wertungen dort werden gelöscht.")
+                 + tr("Gemeldet in: %1. Die Meldungen dort werden gelöscht.")
                        .arg(turniere.join(QStringLiteral(", ")));
     const bool inRunde = std::any_of(m_k.v->turniere.begin(), m_k.v->turniere.end(), [&](const Turnier &t) { return stehtInRunde(t, s->id); });
     if (inRunde)

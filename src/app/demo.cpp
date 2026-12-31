@@ -54,6 +54,7 @@
 #include "kern/errechnetekombination.h"
 #include "esv/esv.h"
 #include "kern/stichrunde.h"
+#include "kern/kombiniert.h"
 #include "kern/verfahren.h"
 #include "druck/druck.h"
 #include "gestaltung.h"
@@ -136,6 +137,7 @@ void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
+void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe); // rundenselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
                         const std::function<void(bool, const QString &)> &pruefe); // demoturnierselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
@@ -3789,7 +3791,17 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             a->zurueck();
             const bool imCheckin = t.ablauf.schritt == Ablaufschritt::Checkin;
             const int nr = r.startnummern.back();
+            // In dieser Runde ist gewertet: Der Check-in nimmt das Paar nicht mehr heraus (Prüfrunde 2026-12-31, CH-1).
+            QString verweigert;
+            a->setzeMeldung([&verweigert](const QString &, const QString &text) { verweigert = text; });
             a->setzeAnwesenheit(nr, Anwesenheit::FehltEntschuldigt);
+            a->setzeMeldung([](const QString &, const QString &x) { qInfo("Ablauf: %s", qPrintable(x)); });
+            Meldung *gemeldet = const_cast<Meldung *>(findeMeldung(t, nr));
+            pruefe(gemeldet && gemeldet->anwesenheit == Anwesenheit::Anwesend && verweigert.contains(QStringLiteral("Ausfall / Disqualifikation")),
+                   QStringLiteral("Ablauf Check-in: Paar mit Wertungen lässt sich nicht auf „fehlt“ setzen (%1)").arg(verweigert));
+            // So kann es aber in älteren Dateien stehen; „anwesend“ stellt es dann richtig.
+            if (gemeldet)
+                gemeldet->anwesenheit = Anwesenheit::FehltEntschuldigt;
             QString gefragt;
             a->setzeRueckfrage([&gefragt](const QString &, const QString &text) {
                 gefragt = text;
@@ -4423,13 +4435,28 @@ void sicherungTest(Hauptfenster &f)
                QStringLiteral("Runden: Rückfrage kündigt Sicherung an, Sicherung „vor Ersetzen der Runden“ angelegt"));
     }
     {
-        // Ein Paar mit Wertungen aus dem Turnier nehmen: Der Stand davor liegt als Sicherung bereit.
+        // Ein Paar aus einer angelegten, noch nicht begonnenen Runde nehmen: Der Stand davor liegt als Sicherung bereit.
+        // Mit Wertungen geht es nicht mehr (rundenSelbsttest).
         StartlisteSeite *sl = f.startlisteSeite();
         const auto &turniere = f.veranstaltung().turniere;
         int ti = -1, zeile = -1, nr = 0;
+        Turnier *mitRunde = nullptr;
+        for (Turnier &t : const_cast<Veranstaltung &>(f.veranstaltung()).turniere)
+            if (!mitRunde && t.meldungen.size() > 2 && !t.meldungen.front().ausEsv && !fuehrendesTurnier(f.veranstaltung(), t))
+                mitRunde = &t;
+        const Turnier vorher = mitRunde ? *mitRunde : Turnier{};
+        if (mitRunde) {
+            Runde neu;
+            neu.art = Rundenart::Endrunde;
+            for (const Meldung &m : mitRunde->meldungen)
+                neu.startnummern.push_back(m.startnummer);
+            mitRunde->runden = {neu};
+            mitRunde->ablauf = {};
+            normalisiere(*mitRunde);
+        }
         for (std::size_t i = 0; i < turniere.size() && ti < 0; ++i)
             for (std::size_t m = 0; m < turniere[i].meldungen.size() && ti < 0; ++m)
-                if (!turniere[i].meldungen[m].ausEsv && stehtInRunde(turniere[i], turniere[i].meldungen[m].starterId))
+                if (&turniere[i] == mitRunde && stehtInRunde(turniere[i], turniere[i].meldungen[m].starterId))
                     ti = static_cast<int>(i), zeile = static_cast<int>(m), nr = turniere[i].meldungen[m].startnummer;
         QPushButton *weg = nullptr;
         for (QPushButton *b : sl->findChildren<QPushButton *>())
@@ -4483,11 +4510,13 @@ void sicherungTest(Hauptfenster &f)
             const bool gesichert = !danach.isEmpty() && danach.first().anlass == Sicherungsanlass::VorHerausnehmen && lade(danach.first().pfad, davor);
             pruefe(gesichert && rueckfrage.contains(QStringLiteral("Vorläufig sperren")) && starterMitNummer(davor, davor.turniere[static_cast<std::size_t>(ti)], nr)
                        && f.veranstaltung().turniere[static_cast<std::size_t>(ti)].meldungen.size() + 1 == meldungen,
-                   QStringLiteral("Startliste: vor dem Herausnehmen eines Paares mit Wertungen wird gesichert (Nr. %1)").arg(nr));
+                   QStringLiteral("Startliste: vor dem Herausnehmen eines Paares aus einer Runde wird gesichert (Nr. %1)").arg(nr));
             f.findChild<QAction *>(QStringLiteral("expertenmodusAus"))->trigger();
             pruefe(!expertenmodus() && sl->findChild<QPushButton *>(QStringLiteral("starterSperren"))->isHidden(),
                    QStringLiteral("Expertenmodus: über das Menü wieder aus, sofort wirksam"));
         }
+        if (mitRunde)
+            *mitRunde = vorher;
     }
 
     // Hauptziel nicht beschreibbar: sichtbare Warnung statt stillem Scheitern.
@@ -6146,6 +6175,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         esvNetzTest(demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("runden")) { // nur Schutz begonnener Runden, Start und Korrektur, in Sekunden
+        rundenSelbsttest(f, demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
         beschlussTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -6607,6 +6640,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                             },
                        [](bool ok, const QString &text) { pruefe(ok, text); });
 
+    rundenSelbsttest(f, demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
     ligaSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                          : [&](const QString &name) {
                                                if (auto *l = f.findChild<QDialog *>(QStringLiteral("ligafenster")))

@@ -394,6 +394,9 @@ void hilfeUndDiagnoseTest(Hauptfenster &f, Assistentwerkzeuge &w, const std::fun
             i->ablauf.schritt = Ablaufschritt::Rundenermittlung;
             i->ablauf.runde = 0;
             i->runden[0].auslosung = {};
+            for (auto &tanz : i->runden[0].wertungen) // noch nicht getanzt: Danach hält die fehlende Auslosung nicht mehr auf
+                for (auto &paar : tanz)
+                    std::fill(paar.begin(), paar.end(), 0);
             quelle = &v;
             const QJsonObject d = json(probe.rufe(r, QStringLiteral("diagnose_turnier"), {{"nummer", static_cast<int>(i - v.turniere.begin()) + 1}}));
             sage(d["weiter"]["stand"].toString() != QLatin1String("frei") && d["weiter"]["grund"].toString().contains(QStringLiteral("losung")) && d["weiter"]["knopf"].toString().contains(QStringLiteral("Wertungen erfassen")),

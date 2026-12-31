@@ -88,6 +88,10 @@ std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Ru
 // Runde als erfasst markiert; Kreuzsumme: jede Summe eingegeben (≥ 0).
 // Leer = vollständig, sonst der Grund.
 std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r);
+// Kreuze der Runde `ri` ohne Zettelstand, die als vollständig gelten: aus der Zeit vor dem geführten Ablauf oder auf der Seite
+// „Runden“ eingegeben. Nur wenn die Runde beendet ist, eine weitere folgt oder beim Nachtrag ohne Check-in
+// jeder in jedem Tanz genau die Vorgabe gegeben hat.
+bool kreuzeOhneZettelstand(const Turnier &t, int ri);
 
 // Rahmen für analysiereSchnitte, inklusive gleichstandAmTeilerVorher
 // (6.5.4.3: die Runde hat mehr Paare als der Teiler der Runde davor).

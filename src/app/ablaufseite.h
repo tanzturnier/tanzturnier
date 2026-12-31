@@ -138,6 +138,10 @@ public:
     // „Weiter“ mit allen Übergängen (Turnier beginnen, Runden anlegen,
     // abschließen); false, wenn gesperrt oder abgelehnt.
     bool weiter();
+    // Von der Seite „Runden“ aus, solange es keine Runde gibt: Turnier beginnen und die erste Runde anlegen, mit denselben Prüfungen
+    // und Rückfragen wie Schritt für Schritt. Ist niemand eingecheckt, tanzen alle Gemeldeten (Nachtrag eines getanzten Turniers).
+    // false: `grund` nennt das Hindernis; leer = in einer Rückfrage abgebrochen.
+    bool beginneMitErsterRunde(int turnier, QString *grund);
     void zurueck();
 
     // Ersatz für Dialoge (Selbsttest): Rückfrage Ja/Nein, Texteingabe, Meldung, Uhr.
@@ -180,6 +184,7 @@ public:
 
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
+    QSpinBox *vorgabe() const { return m_vorgabe; } // Selbsttest
     void alleAnwesend();
     bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)

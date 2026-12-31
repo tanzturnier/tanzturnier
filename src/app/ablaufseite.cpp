@@ -1182,6 +1182,10 @@ QWidget *AblaufSeite::baueRundenermittlung()
         if (m_fuellt)
             return;
         if (Runde *r = runde()) {
+            if (Turnier *t = turnier(); !r->beendet.empty()) { // mit „Zurück“ noch einmal hier: eine Korrektur
+                unterlagenVeraltet(*t);
+                vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), satz("Kreuzvorgabe"), std::to_string(r->zuQualifizieren), std::to_string(n));
+            }
             r->zuQualifizieren = n;
             gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
             geaendert();
@@ -3689,8 +3693,12 @@ void AblaufSeite::setzeAnwesenheit(int startnummer, Anwesenheit a)
     if (!t)
         return;
     if (Meldung *m = findeMeldung(*t, startnummer)) {
-        m->anwesenheit = a;
-        geaendert();
+        if (const std::string grund = anwesenheitGesperrt(*m_k.v, *t, m->starterId, a); !grund.empty()) {
+            meldung(tr("Check-in"), kernText(grund));
+        } else {
+            m->anwesenheit = a;
+            geaendert();
+        }
     }
     if (t->ablauf.schritt == Ablaufschritt::Checkin)
         fuelleCheckin();
@@ -8559,6 +8567,8 @@ bool AblaufSeite::weiter()
             return ajsDialog(AjsDialogSeite::Ergebnis);
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
+        if (Runde *r = runde(); r && !r->erfassteZettel.empty())
+            r->zettelstandBekannt = true; // später zurückgenommene Zettel fehlen dann wirklich (kreuzeOhneZettelstand)
         // Korrigierte Wertungen: der alte Schnitt gilt nur, wenn ihn jemand bewusst abweichend gewählt hat.
         if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*t, *r) && !folgtHoffnungsrunde(*t, ri))
             if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnittVorschlag) {
@@ -8651,6 +8661,38 @@ bool AblaufSeite::weiter()
     if (veroeffentlichen && m_k.rundeAbgeschlossen)
         m_k.rundeAbgeschlossen(id);
     return true;
+}
+
+bool AblaufSeite::beginneMitErsterRunde(int index, QString *grund)
+{
+    m_turnier = index;
+    const auto gesperrt = [this, grund] {
+        const std::string s = weiterGesperrt(*m_k.v, *turnier(), kontext());
+        if (!s.empty() && grund)
+            *grund = regelsatz(s) + QStringLiteral("\n\n") + tr("Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.");
+        return !s.empty();
+    };
+    Turnier *t = turnier();
+    if (!t || !t->runden.empty())
+        return false;
+    if (t->ablauf.zustand != Ablaufzustand::Laeuft)
+        t->ablauf.schritt = Ablaufschritt::Pruefung;
+    if (t->ablauf.schritt == Ablaufschritt::Pruefung && (gesperrt() || !weiter()))
+        return false;
+    t = turnier();
+    if (!t)
+        return false;
+    if (std::none_of(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m) && m.anwesenheit != Anwesenheit::Offen; })) {
+        QString f;
+        if (!legeErsteRundeMitDialogAn(this, *m_k.v, *t, false, regelnDesTurniers(*m_k.v, *t), f)) {
+            if (grund)
+                *grund = f;
+            return false;
+        }
+        for (Runde &x : t->runden)
+            x.maske = maskeWieZuletzt(*m_k.v, *t, x);
+    }
+    return !gesperrt() && weiter();
 }
 
 // Absatz für die Rückfrage am Turnierende: wer anwesend war und nie in eine Runde kam. Leer, wenn es niemanden gibt.

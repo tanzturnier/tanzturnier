@@ -427,6 +427,26 @@ std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Ru
 
 // --- Kreuzrunde ---------------------------------------------------------------
 
+bool kreuzeOhneZettelstand(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return false;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (r.zettelstandBekannt || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.digitalAbgegeben.empty()
+        || r.eingabeart != Eingabeart::Einzelkreuze || !kreuzeLiegenVor(r))
+        return false;
+    if (t.ablauf.zustand == Ablaufzustand::Unbestimmt || !r.beendet.empty() || ri + 1 < static_cast<int>(t.runden.size()))
+        return true;
+    if (!rundenOhneCheckin(t)) // live zählt der bestätigte Zettel
+        return false;
+    const std::size_t nw = effektiveWertungsrichter(t, r).size();
+    for (const auto &tanz : r.wertungen)
+        for (std::size_t w = 0; w < nw; ++w)
+            if (std::count_if(tanz.begin(), tanz.end(), [w](const auto &zeile) { return w < zeile.size() && zeile[w] != 0; }) != r.zuQualifizieren)
+                return false;
+    return true;
+}
+
 std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)
 {
     if (r.startnummern.empty())

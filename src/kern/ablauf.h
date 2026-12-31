@@ -34,6 +34,9 @@ std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string 
 void beginneTurnier(Turnier &t, const std::string &jetzt);
 // Die erste Runde geht in die Wertung (turnierHatBegonnen): Beginn für Turnierbericht und ESV, falls noch leer.
 void beginneErsteRunde(Turnier &t, const std::string &jetzt);
+// Auf den freien Seiten (Reiter „Runden“) angelegte Runde `ri`: Das Turnier läuft und der Ablauf steht bei dieser Runde.
+// Sonst bliebe er an der Runde davor hängen, oder das Turnier gälte mit der letzten Wertung als abgeschlossen.
+void beginneMitRunde(Turnier &t, int ri);
 // „Turnier ausfallen lassen": Zustand ausgefallen, Vermerk mit Grund.
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund);
 // Ausfall zurücknehmen: wieder „läuft“ bzw. „noch nicht begonnen“, mit Vermerk.
