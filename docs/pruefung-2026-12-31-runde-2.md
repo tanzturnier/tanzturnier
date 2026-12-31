@@ -1,6 +1,6 @@
 # Prüfrunde 2 vom 31.12.2026
 
-**Nachtrag vom selben Tag:** Der Nutzer hat die Fragen 1 und 2 aus Abschnitt 7 beantwortet. R2-VW-1 ist behoben, R2-KW-3 ist danach kein Fehler. Alles andere ist offen. Die Zahlen unten zeigen den Stand vor jeder Behebung.
+**Nachtrag vom selben Tag:** Der Nutzer hat die Fragen 1 und 2 aus Abschnitt 7 beantwortet. R2-VW-1 ist behoben, R2-KW-3 ist danach kein Fehler. Danach wurden auch die übrigen 25 P1 behoben, je mit Test und Gegenprobe, und von einem zweiten Prüfer unabhängig nachgeprüft. Was dabei offen blieb, steht in `offene-punkte.md` unter „Aus den Gegenprüfungen zur Prüfrunde 2“. P2 und P3 sind bis auf einzelne nebenbei behobene offen. Die Zahlen unten zeigen den Stand vor jeder Behebung.
 
 Geprüft wurde der Stand `e245890` mit 28 Prüfern: den 22 der vorigen Runden und sechs neuen (Kassenwart, ESV-Schnittstelle, WDSF-Schnittstelle, Moderation und Turnierleitung, Dauerbetrieb, Testqualität). In diesem Stand sind der P0, die P1, die P2 und 60 von 65 P3 der vorigen Runde behoben. Während der Prüfung wurde am geprüften Stand nichts geändert.
 

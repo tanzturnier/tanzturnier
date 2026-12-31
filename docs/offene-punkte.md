@@ -62,6 +62,33 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Meldeportal: Paare und Vereine melden online, das Programm übernimmt die Meldungen in die Startliste. Vor dem Bau zu klären: Betrieb und Datenschutz des Servers, Abgrenzung zu den Meldungen aus ESV und WDSF, Bezahlung des Startgelds.
 - Self-Check-in: Paare melden sich mit einem Code (Bordkarte auf dem Handy oder Papier) selbst an und bekommen ihre Startnummer. Vorhanden sind die Check-in-Liste mit Codes und der Check-in-Platz (`tanzturnier --checkin`). Offen: Weg des Codes zum Paar, Gerät am Eingang, Ausgabe der Startnummer, offenes Startgeld, Nachmeldung.
 
+## Vorgehen bis zur Freigabe (mit dem Nutzer am 2026-12-31 vereinbart)
+
+- Erst vier feste Turnierabläufe als automatische Tests: DTV-Einzel, DTV-Formation, WDSF-Einzel, WDSF-Formation. Jeder geht vom Check-in bis zu Abschluss und Meldung, mit Ausfall, Disqualifikation, Gleichstand, Korrektur und Wechsel eines Wertungsrichters. Nach jedem Schritt müssen Fenster, Ausdruck, Tablet, Saalmonitor, Webseite und Meldung dasselbe zeigen; die Sollwerte sind von Hand gerechnet.
+- Danach Prüfrunden mit denselben Prüfern. Nach jeder Runde werden P0 und P1 behoben und unabhängig gegengeprüft, P2 und P3 gesammelt. Bekannte Befunde bekommen die Prüfer als Liste mit.
+- Fertig ist das, wenn zwei Runden hintereinander weder P0 noch P1 finden. Dann kommen die P2.
+- TAF und JMC sind zurückgestellt: Auffälliges wird festgehalten, nicht behoben. Ihre Tests laufen weiter mit.
+
+## Aus den Gegenprüfungen zur Prüfrunde 2 (2026-12-31)
+
+- P2 Webseite, Saalmonitor, Feed, Video: nach Wertungskorrektur altes Feld mit neuen Kreuzen ohne Hinweis (htmlexport.cpp kreuzrundenseite, monitorfolge.cpp qualifikationsBildschirme, feed.cpp, videoszene.cpp); Druck und Tablet warnen (folgefeldWarnung). Webseite ausgeführt, Rest gelesen.
+- P3 DQ wegen Schritt-/Trickbegrenzung nimmt das Paar nicht aus Vorstellung/Auslosung derselben Runde (antretendePaare liest nur ausfaelle); mit R2-MT-10 lösen.
+- P3 Feed (feed.cpp:324) und TV-Export (tvexport.cpp:170): Gruppeneinteilung mit vor der Runde Ausgefallenen.
+- P3 „Offizielle des Turniers“ beim Partnerturnier nimmt dessen eigene Besetzung (wertungslisten.cpp:630).
+- Kasse: zwei Kassen buchen im selben Augenblick → beides wird gebucht, Arbeitsplatz meldet die Überzahlung; verhindern nur mit neuem Protokollfeld.
+- WDSF: `WdsfClient::geaendert` (PUT) nimmt jede 2xx-Antwort ohne lesbaren Inhalt als Erfolg; Zusage der WDSF ungeklärt.
+- Kombiniert: fällt das führende Turnier aus, wird der Partner nicht mitgemeldet (gelesen). `beschlusssperre` fragt nur nach der eigenen ESV-Datei (gelesen).
+- Digi-PIN: keine Grenze über alle Adressen mit Warnung am Turnierrechner (R2-DS-1, zweiter Teil); Sperre könnte alle aussperren, deshalb eigene Aufgabe.
+- GV-1 Grenzen: nach Neustart des Arbeitsplatzes kein Vergleich; am Hauptrechner selbst Eingechecktes meldet niemand; Übernehmen scheitert, wenn in der alten Kopie auch die Starter fehlen.
+- Nicht geprüft: kombinierte Formationsturniere und Kombinationen WDSF/DTV bei ESV-2; Export am Hauptrechner, während ein Arbeitsplatz das führende Turnier hält.
+- P3 Netz: Ampel zeitweise grün, obwohl der Platz bei großem Stand hinterherhinkt; Buchung im Test erst nach 41 s bestätigt (Layout-Bilder im Kopf, bekannt).
+- P3 Netz: absichtliches Wiederherstellen einer alten Sicherung legt an jedem Platz einen eigenen Eintrag in die Prüfliste.
+- P3 GV-1: alte Kopie mit gleichem Fortschritt, die der Platz nie sah, wird nicht erkannt.
+- Prüfliste: Merker für Turnierbericht, Ergebnisliste und Unterschriften kommen bei der Übernahme ungeprüft aus dem gesicherten Stand.
+- P3 Kasse am Arbeitsplatz: Kommt eine „unbestätigte“ Buchung doch an, sagt Enter im leeren Feld weiter „offen, ob gebucht“ (startgeld.cpp, m_unbestaetigt erst bei nächster Buchung gelöscht); gebucht wird nichts falsch. Vorschlag: Kennung merken, in aktualisiereStand löschen.
+- P3 Netz, Startgeld: Bleibt ein Eintrag „fehlende Zahlung“ liegen, wird die Zahlung danach storniert und die alte Kopie ein zweites Mal geöffnet, trägt „Nachtragen“ die Zahlung ohne ihr Storno ein (pruefeBestaetigteZahlungen, Zweig zurueckgenommen beachtet inPruefliste nicht). Vorschlag: Eintrag erledigen, sobald der Hauptrechner die Zahlung wieder hat.
+- P3 HTML-Ergebnisseite nennt den Ausfall in einer Stichrunde nicht (Plätze stimmen).
+
 ## Technisch offen
 
 - Fehlerberichte (`docs/diagnose.md`), vor dem ersten Einsatz:
