@@ -1,5 +1,5 @@
 // Startseite: Auswahl der Veranstaltungen im Veranstaltungsordner dieses
-// Rechners. Öffnen, neu anlegen, duplizieren, in den
+// Rechners. Öffnen, neu anlegen, umbenennen, duplizieren, in den
 // Papierkorb legen; Ordner änderbar (wird gemerkt).
 #pragma once
 
@@ -52,6 +52,7 @@ public:
     QString neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
                               QString *fehler = nullptr);
     QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+    bool benenneUm(const QString &pfad, const QString &titel, QString *fehler = nullptr); // ordner::benenneUm
     // Weitergeben als einzelne Datei (ordner::exportiere, ordner::importiere).
     bool exportiere(const QString &pfad, const QString &ziel, QString *fehler = nullptr, QString *fremdesBild = nullptr);
     QString importiere(const QString &quelle, bool alsKopie, QString *fehler = nullptr);
@@ -82,6 +83,7 @@ public:
     void verbergeFortschritt();                 // solange eine Meldung offen ist; der Stand bleibt
     void beendeFortschritt();
     QFrame *fortschrittsfeld() const { return m_fortschrittsfeld; }
+    QPushButton *knopfUmbenennen() const { return m_umbenennen; }
     QPushButton *knopfDuplizieren() const { return m_duplizieren; }
     QPushButton *knopfExport() const { return m_export; }
     QPushButton *knopfImport() const { return m_import; }
@@ -115,6 +117,7 @@ private:
     void warneNachbartage(const QString &pfad); // andere Veranstaltung am Vor- oder Folgetag
     void esvAnlegen();  // „Aus der ESV …“
     void ordnerDialog();
+    void umbenennenGewaehlt();
     void duplizierenGewaehlt();
     void exportierenGewaehlt();
     void importDialog();
@@ -131,7 +134,7 @@ private:
     QLabel *m_leer;
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
-    QPushButton *m_oeffnen, *m_duplizieren, *m_export, *m_import, *m_loeschen, *m_demo, *m_zugang, *m_wiederherstellen;
+    QPushButton *m_oeffnen, *m_umbenennen, *m_duplizieren, *m_export, *m_import, *m_loeschen, *m_demo, *m_zugang, *m_wiederherstellen;
     QComboBox *m_sprache;
     QFrame *m_fortschrittsfeld;
     QLabel *m_fortschrittstext;

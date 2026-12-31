@@ -8,6 +8,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSemaphore>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -185,6 +187,52 @@ private slots:
         // Eine noch einzeln liegende Datei belegt den Namen.
         altbestand(d, "Alt");
         QCOMPARE(ordner::freierPfad(t.path(), "Alt", ""), d.filePath("Alt (2)/Alt (2).json"));
+    }
+
+    void umbenennen()
+    {
+        QTemporaryDir t;
+        const QString a = ordner::neu(t.path(), "Ball", "2026-05-01", "Ort");
+        const QString b = ordner::neu(t.path(), "Gala", "2026-05-02", "Ort");
+        // Ein Feld, das dieser Programmstand nicht kennt, übersteht das Umbenennen.
+        QJsonObject vorher = QJsonDocument::fromJson(lies(a)).object();
+        vorher["kuenftig"] = 7;
+        schreibe(a, QJsonDocument(vorher).toJson());
+        QCOMPARE(ordner::anNachbartagen(ordner::liste(t.path()), QDate(2026, 5, 2), {}, b), QStringList({"Ball"}));
+
+        QString fehler;
+        QVERIFY2(ordner::benenneUm(a, " test: Ball ", &fehler), qPrintable(fehler));
+        QJsonObject nachher = QJsonDocument::fromJson(lies(a)).object(); // gleicher Pfad
+        QCOMPARE(nachher["titel"].toString(), QString("test: Ball"));
+        nachher["titel"] = vorher["titel"];
+        QCOMPARE(nachher, vorher); // sonst nichts geändert, auch nicht die Kennung
+        QVERIFY(!QFile::exists(Dateisperre::sperrdatei(a)));
+        // Als Testveranstaltung zählt sie nicht mehr als Nachbar.
+        QVERIFY(ordner::anNachbartagen(ordner::liste(t.path()), QDate(2026, 5, 2), {}, b).isEmpty());
+    }
+
+    void umbenennenLehntAb()
+    {
+        QTemporaryDir t;
+        const QString a = ordner::neu(t.path(), "Ball", "2026-05-01", "Ort");
+        const QByteArray vorher = lies(a);
+        QString fehler;
+        QVERIFY(!ordner::benenneUm(a, "  ", &fehler) && !fehler.isEmpty());
+        QCOMPARE(lies(a), vorher);
+        { // anderswo geöffnet: Dort überschriebe das nächste Speichern den neuen Titel
+            Dateisperre offen;
+            QCOMPARE(offen.nimm(a), Dateisperre::Ergebnis::Gesperrt);
+            fehler.clear();
+            QVERIFY(!ordner::benenneUm(a, "Test: Ball", &fehler) && !fehler.isEmpty());
+            QCOMPARE(lies(a), vorher);
+        }
+        QVERIFY(ordner::benenneUm(a, "Test: Ball"));
+        for (const QByteArray &inhalt : {QByteArray("kaputt"), QByteArray("{\"format\":99,\"titel\":\"Ball\"}")}) {
+            schreibe(a, inhalt);
+            fehler.clear();
+            QVERIFY(!ordner::benenneUm(a, "Test: Ball", &fehler) && !fehler.isEmpty());
+            QCOMPARE(lies(a), inhalt);
+        }
     }
 
     void exportUndImport()

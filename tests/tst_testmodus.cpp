@@ -59,6 +59,16 @@ private slots:
         }
     }
 
+    void titelUmstellen()
+    {
+        QCOMPARE(titelMitTest(" Herbstpokal "), std::string("Test: Herbstpokal"));
+        QCOMPARE(titelMitTest("test:Herbstpokal"), std::string("test:Herbstpokal")); // nicht doppelt
+        QCOMPARE(titelOhneTest("Test: Herbstpokal"), std::string("Herbstpokal"));
+        QCOMPARE(titelOhneTest("  TEST:test: Ball Test: A "), std::string("Ball Test: A"));
+        QCOMPARE(titelOhneTest("Testball"), std::string("Testball"));
+        QCOMPARE(titelOhneTest("Test:"), std::string());
+    }
+
     void grosseKreuzrunde()
     {
         Turnier t = turnierMit(96, Rundenart::Vorrunde, 48);

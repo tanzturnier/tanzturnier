@@ -42,13 +42,13 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
-
-#include <cstdio>
 
 namespace {
 // true, wenn der Aufrufer den Kanal in eine Datei oder Pipe umgeleitet hat
@@ -130,30 +130,62 @@ void warteAufVeranstaltungsordner()
 }
 } // namespace
 
-// Aufruf:
-//   tanzturnier                      Auswahl der Veranstaltungen im Veranstaltungsordner
-//   tanzturnier --checkin            nur Check-in: verbindet sich mit einer Veranstaltung im Netz (checkinplatz.h)
-//   tanzturnier --demo               mit Beispielveranstaltung
-//   tanzturnier --demo-turniertag [HH:MM] [--speichern DATEI]
-//                                    Demo mitten im Turniertag (wie der Knopf der Startseite), auf Wunsch
-//                                    für eine andere Uhrzeit; mit --speichern nur die Datei schreiben
-//   tanzturnier --selbsttest [--bildschirmfoto PFAD.png]
-//                                    Oberfläche durchspielen, Exit-Code 0 = bestanden
-//   tanzturnier --druck-beispiele ORDNER
-//                                    alle Druckstücke der Demo als PDF in ORDNER, ohne Fenster
-//   tanzturnier --demo --optikfotos ORDNER
-//   tanzturnier --demo --uebersichtfotos ORDNER
-//                                    Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
-//   tanzturnier --video-beispiele ORDNER
-//                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
-//   tanzturnier --video-bedienen SOCKEL  Steuerfenster mit Demodaten, von außen bedient (werkzeuge/video-bedienen.py)
-//   tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
-//                                    öffnet dafür für etwa eine halbe Minute Ausgabefenster
-//   tanzturnier --video-signale [bild|takt|video|ndi|omt|browser|sdi]
-//                                    Bildgeber für NDI, OMT, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
-//                                    ein Testbild an NDI, OMT und die erste DeckLink-Karte, wenn vorhanden
-//   tanzturnier --messlauf           große Veranstaltung bedienen und messen, wie lange die Oberfläche steht (etwa 30 s)
-//   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
+namespace {
+constexpr auto kAufruf = R"hilfe(Aufruf:
+  tanzturnier                      Auswahl der Veranstaltungen im Veranstaltungsordner
+  tanzturnier --help, --version    diese Übersicht oder die Versionsnummer ausgeben, ohne Fenster
+  tanzturnier --checkin            nur Check-in: verbindet sich mit einer Veranstaltung im Netz
+  tanzturnier --demo               mit Beispielveranstaltung
+  tanzturnier --demo-turniertag [HH:MM] [--speichern DATEI]
+                                   Demo mitten im Turniertag (wie der Knopf der Startseite), auf Wunsch
+                                   für eine andere Uhrzeit; mit --speichern nur die Datei schreiben
+  tanzturnier --selbsttest [--bildschirmfoto PFAD.png]
+                                   Oberfläche durchspielen, Exit-Code 0 = bestanden
+  tanzturnier --druck-beispiele ORDNER
+                                   alle Druckstücke der Demo als PDF in ORDNER, ohne Fenster
+  tanzturnier --demo --optikfotos ORDNER
+  tanzturnier --demo --uebersichtfotos ORDNER
+                                   Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
+  tanzturnier --video-beispiele ORDNER
+                                   alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
+  tanzturnier --video-bedienen SOCKEL  Steuerfenster mit Demodaten, von außen bedient (werkzeuge/video-bedienen.py)
+  tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
+                                   öffnet dafür für etwa eine halbe Minute Ausgabefenster
+  tanzturnier --video-signale [bild|takt|video|ndi|omt|browser|sdi]
+                                   Bildgeber für NDI, OMT, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
+                                   ein Testbild an NDI, OMT und die erste DeckLink-Karte, wenn vorhanden
+  tanzturnier --messlauf           große Veranstaltung bedienen und messen, wie lange die Oberfläche steht (etwa 30 s)
+  zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
+)hilfe";
+
+// Antwortet vor QApplication: Ohne Bildschirm (Server, Container) bräche Qt dort ab, und der
+// Abbruch ginge als Absturzbericht hinaus (Berichte EXX-696 und FZS-749).
+bool beantworteAuskunft(int argc, char *argv[])
+{
+    const auto gefragt = [&](std::initializer_list<const char *> schalter) {
+        return std::any_of(argv + (argc > 0), argv + argc, [&](const char *a) {
+            return std::any_of(schalter.begin(), schalter.end(), [a](const char *s) { return qstrcmp(a, s) == 0; });
+        });
+    };
+    const bool hilfe = gefragt({"--help", "-h"});
+    if (!hilfe && !gefragt({"--version"}))
+        return false;
+#ifdef Q_OS_WIN
+    anKonsoleHaengen();
+    const UINT vorher = GetConsoleOutputCP(); // 0 ohne Konsole
+    if (vorher)
+        SetConsoleOutputCP(CP_UTF8);
+#endif
+    std::fputs(hilfe ? kAufruf : "Tanzturnier " TANZTURNIER_VERSION "\n", stdout);
+    std::fflush(stdout);
+#ifdef Q_OS_WIN
+    if (vorher)
+        SetConsoleOutputCP(vorher);
+#endif
+    return true;
+}
+} // namespace
+
 namespace tz {
 int assistentPruefstand(Hauptfenster &f, const QString &ordner); // assistentselbsttest.cpp
 }
@@ -166,6 +198,8 @@ int main(int argc, char *argv[])
     // Vom KI-Programm gestartet: MCP über Standardein- und -ausgabe, ohne Fenster (ADR-37).
     if (argc > 1 && qstrcmp(argv[1], tz::assistent::kSchalter) == 0)
         return tz::assistent::assistentProzess(argc, argv, QStringLiteral(TANZTURNIER_VERSION));
+    if (beantworteAuskunft(argc, argv))
+        return 0;
 #ifdef Q_OS_WIN
     // Ohne Konsole schreibt Qt Meldungen sonst nur in den Debugger-Kanal
     // (OutputDebugString) – auch wenn stderr in eine Datei umgeleitet ist.

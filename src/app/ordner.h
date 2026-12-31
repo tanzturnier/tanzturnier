@@ -103,6 +103,11 @@ QString neu(const QString &ordner, const QString &titel, const QString &datumIso
             QString *fehler = nullptr);
 // Kopie mit Titel „… (Kopie)“ in eigenem Unterordner daneben; liefert den neuen Pfad.
 QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+// Neuer Titel für eine nicht geöffnete Veranstaltung. Nur der Titel in der Datei ändert sich, alles andere bleibt,
+// auch Felder, die dieser Programmstand nicht kennt, und die Kennung. Datei und Unterordner behalten ihren Namen wie bei
+// einer Änderung im Feld „Titel“: Sicherungen, Digi-Zustand und gemerkte Pfade hängen daran.
+// Lehnt ab, solange ein anderes Fenster oder ein anderer Rechner die Datei offen hat.
+bool benenneUm(const QString &pfad, const QString &titel, QString *fehler = nullptr);
 // Weitergeben als einzelne Datei: Die Veranstaltungsdatei wird unverändert nach `ziel` kopiert. Digi-Zustand (PINs),
 // Protokoll und Sicherungen bleiben hier. `ziel` darf nicht im Veranstaltungsordner `ordner` liegen, sonst
 // stünde die Kopie als zweite Veranstaltung in der Liste. `fremdesBild`: Hintergrundbild der Urkunden, das nur
