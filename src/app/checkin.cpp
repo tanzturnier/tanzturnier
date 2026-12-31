@@ -1565,6 +1565,8 @@ void CheckinFenster::zahlungNichtGebucht(const std::string &kennung, const QStri
 {
     if (m_paarDialog && m_paarDialog->startgeldBereich())
         m_paarDialog->startgeldBereich()->zahlungAbgelehnt(kennung, grund);
+    if (m_startgeldFenster)
+        m_startgeldFenster->zahlungAbgelehnt(kennung, grund);
 }
 
 void CheckinFenster::suche(const QString &text)

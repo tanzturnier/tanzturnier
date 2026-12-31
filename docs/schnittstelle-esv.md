@@ -673,6 +673,8 @@ Seit 2026-12-29 kennt das Programm nur noch die Fassung 2.0 (Level 2); 1.6.2 nim
 
 Gesendet werden genau die Bytes, die `esv::erzeugeErgebnis` bzw. `erzeugeAusfallmeldung` liefern. Fehler kommen als `EsvFehler` mit Art, Code und einem Satz für die Oberfläche; das Feld `detail` der ESV wird mit angezeigt. Antwortet die ESV mit HTTP 200 und einem Fehlercode im Rumpf, gilt der Code im Rumpf.
 
+Beim Senden gilt nur ein lesbares Antwortobjekt mit `code` 200 bis 299 als Annahme (seit 2026-12-31). HTTP 200 mit einer Wartungsseite, leerem, abgeschnittenem oder zu großem Rumpf ist ein `EsvFehler` der Art `Antwort`: Ob die Daten ankamen, ist offen. **Annahme** nach Abschnitt 1 (Antwortobjekt bei allen Schreibzugriffen); an der echten ESV nicht erprobt. Lesende Aufrufe sind davon nicht betroffen.
+
 In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Startaufstellung, Funktionäre (9.8), Ergebnis und Ausfallmeldung. Ranglisten, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
 
 ### 9.5 Veranstaltung laden
@@ -765,7 +767,9 @@ Nicht gegen die echte ESV erprobt, nur gegen den Nachbau (`esvattrappe`).
 
 ### 9.6 Senden
 
-Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Er verlangt eine Programmlizenz mit dem Modul DTV für den Tag des Turniers (`lizenzschluessel.md`); ohne sie bleibt nur das Speichern der Datei. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID und Adresse; beim Endergebnis mit dem Hinweis, dass es sich bis vier Stunden nach Turnierende korrigieren und noch einmal hochladen lässt, solange es in der ESV nicht bestätigt ist. Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
+Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Er verlangt eine Programmlizenz mit dem Modul DTV für den Tag des Turniers (`lizenzschluessel.md`); ohne sie bleibt nur das Speichern der Datei. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID und Adresse; beim Endergebnis mit dem Hinweis, dass es sich bis vier Stunden nach Turnierende korrigieren und noch einmal hochladen lässt, solange es in der ESV nicht bestätigt ist. Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus oder ist sie nicht lesbar, sagt die Meldung, dass offen ist, ob die Daten ankamen. Der Punkt am Turnierende und die Liste der ausgefallenen Turniere bleiben dann offen, und es lässt sich noch einmal senden. Bestätigt die ESV auf Dauer nicht lesbar, erledigt „Datei speichern …“ den Punkt.
+
+Kombiniertes Turnier: Jedes Turnier hat seine eigene Datei. Die Abschlussliste des führenden Turniers nennt auch die der mitgetanzten DTV-Turniere (seit 2026-12-31). Ändert sich im führenden Turnier etwas, das die Unterlagen ungültig macht, gelten auch deren Dateien als nicht erstellt (`setzePartnermerkerZurueck`). Kommt die Änderung von einem Arbeitsplatz, vergleicht der Hauptrechner die Dateien vorher und nachher (`esv::partnerdateiVeraltet`), weil der Arbeitsplatz nur das führende Turnier überträgt.
 
 ### 9.8 Lizenzen und Stammdaten der Wertungsrichter und der Turnierleitung
 

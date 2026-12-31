@@ -782,6 +782,9 @@ struct Turnierablauf {
     // Endergebnis zuletzt abgegeben, als so viele Stichrunden ausgewertet waren; -1 = noch keins (additiv 2026-12-26).
     int esvStichrunden = -1;
     bool esvErstellt = false;      // ESV-Ergebnisdatei gespeichert (Upload, digitale Signatur TL/BS in der ESV, D 7.2)
+    // Nur im Speicher: Das Ergebnis hat sich geändert, die ESV-Dateien der mitgetanzten Turniere gelten nicht mehr
+    // (setzePartnermerkerZurueck, kern/kombiniert.h).
+    bool partnerVeraltet = false;
     bool ergebnislisteErstellt = false;
     std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr
     std::vector<Vermerk> vermerke;

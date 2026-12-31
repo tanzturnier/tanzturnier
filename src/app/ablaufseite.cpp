@@ -2667,7 +2667,7 @@ void AblaufSeite::aktualisiereStatus()
         wort = tr("Erledigt");
         // Die gespeicherte Datei ist noch nicht übermittelt; das sagt sonst nichts mehr.
         const Abschlusslage lage = abschlusslageImTurnier(*m_k.v, *t, kontext().abschluss);
-        if (lage.esvNoetig && !lage.esvErstellt) {
+        if ((lage.esvNoetig && !lage.esvErstellt) || !lage.esvPartnerOffen.empty()) {
             statusZustand = QStringLiteral("wartet");
             wort = tr("Wartet");
             status = tr("Abgeschlossen · ESV-Ergebnisdatei noch nicht gespeichert");
@@ -8354,7 +8354,7 @@ void AblaufSeite::fuelleEnde()
     // Die ESV-Datei steht als offener Punkt mit Knopf in der Liste; der Knopf unten kommt
     // erst danach (erneut speichern), sonst stünde er doppelt da.
     const bool esvOffen = std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) {
-        return p.aktion == Abschlussaktion::EsvDatei;
+        return p.aktion == Abschlussaktion::EsvDatei && p.turnierId == 0;
     });
     m_esvDatei->setVisible(!esvOffen && !ohneEsv);
     // Nur was offen ist, je mit passender Aktion.
@@ -8404,15 +8404,16 @@ void AblaufSeite::fuelleEnde()
             continue;
         const Abschlussaktion art = p.aktion;
         const bool zuteilung = p.korrigierbar;
-        connect(b, &QPushButton::clicked, this, [this, art, zuteilung] {
+        const int fuer = p.turnierId ? p.turnierId : t->id;
+        connect(b, &QPushButton::clicked, this, [this, art, zuteilung, fuer] {
             switch (art) {
             case Abschlussaktion::Ergebnisliste: zeigeListe(Liste::Ergebnisliste); return;
             case Abschlussaktion::Turnierbericht: zeigeListe(Liste::Turnierbericht); return;
             case Abschlussaktion::Unterschriften: m_unterschrieben->setChecked(true); return;
             case Abschlussaktion::Wertungszettel: m_eingesandt->setChecked(true); return;
             case Abschlussaktion::EsvDatei:
-                if (m_k.esvDatei) {
-                    m_k.esvDatei(m_turnier, false);
+                if (const auto i = std::ranges::find(m_k.v->turniere, fuer, &Turnier::id); m_k.esvDatei && i != m_k.v->turniere.end()) {
+                    m_k.esvDatei(static_cast<int>(i - m_k.v->turniere.begin()), false);
                     auffrischen();
                 }
                 return;

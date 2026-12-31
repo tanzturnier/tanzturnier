@@ -588,6 +588,45 @@ private slots:
         QCOMPARE(e.fehler.detail, QStringLiteral("starter[0].ergebnis fehlt"));
     }
 
+    // Prüfrunde 2026-12-31, R2-ESV-1: HTTP 200 ohne Antwortobjekt galt als angenommen.
+    void schreibenOhneAntwortobjekt_data()
+    {
+        QTest::addColumn<QByteArray>("rumpf");
+        QTest::newRow("html") << QByteArray("<!DOCTYPE html><html><body>Wartungsarbeiten</body></html>");
+        QTest::newRow("leer") << QByteArray();
+        QTest::newRow("abgeschnitten") << QByteArray("{\"code\":604,\"fehler\":\"Erg");
+        QTest::newRow("abgeschnittener Erfolg") << QByteArray("{\"code\":200,\"fehler\":\"O");
+        QTest::newRow("ohne code") << QByteArray(R"({"fehler":"OK","detail":null})");
+        QTest::newRow("Liste") << QByteArray("[]");
+        QTest::newRow("code 302") << QByteArray(R"({"code":302,"fehler":""})");
+    }
+    void schreibenOhneAntwortobjekt()
+    {
+        QFETCH(QByteArray, rumpf);
+        Aufbau a;
+        const QByteArray zettel = "[null]";
+        const auto alle = [&] {
+            return QList<EsvErgebnis<EsvAntwort>>{
+                hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); }),
+                hole<EsvAntwort>([&](auto r) { a.client.sendeAusfall(EsvAttrappe::kTurnierStandard, "{}", r); }),
+                hole<EsvAntwort>([&](auto r) { a.client.sendeWrZettelPdf(EsvAttrappe::kTurnierStandard, {{QStringLiteral("a.pdf"), "%PDF-1.4"}}, r); }),
+                hole<EsvAntwort>([&](auto r) { a.client.sendeWrZettelDigital(EsvAttrappe::kTurnierStandard, QStringLiteral("1"), zettel, r); })};
+        };
+        a.api.schreibantwort = rumpf;
+        for (const auto &e : alle()) {
+            QVERIFY(!e.ok());
+            QCOMPARE(e.fehler.art, EsvFehler::Art::Antwort);
+            QCOMPARE(e.fehler.code, 200);
+            QVERIFY2(e.fehler.text.contains(QStringLiteral("ist offen")), qPrintable(e.fehler.text));
+        }
+        // Noch einmal senden geht, und mit Antwortobjekt gilt es als angenommen.
+        a.api.schreibantwort.reset();
+        for (const auto &e : alle()) {
+            QVERIFY2(e.ok(), qPrintable(e.fehler.text));
+            QCOMPARE(e.wert.code, 200);
+        }
+    }
+
     void zugangsdaten()
     {
         Aufbau a;

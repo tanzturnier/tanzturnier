@@ -18,6 +18,7 @@
 
 #include <QDialog>
 #include <QGroupBox>
+#include <QPointer>
 
 #include <functional>
 #include <optional>
@@ -64,18 +65,23 @@ public:
     // Turniere (IDs), die der Check-in gerade zeigt. Abgerechnet wird je Starter über alle: Steckt im Soll mehr, steht dabei,
     // woraus es sich zusammensetzt.
     void setzeArbeitsbereich(std::vector<int> turnierIds);
+    // Über den offenen Betrag hinaus zu buchen geht nur nach dieser Rückfrage (Vorgabe: Meldungsfenster); true = buchen.
+    void setzeRueckfrage(std::function<bool(const QString &text)> f) { m_rueckfrage = std::move(f); }
     // Stand, Buchungen und Betragsfeld (vorbelegt mit dem offenen Betrag).
     void aktualisiere();
-    // Nach Änderungen von außen (Netz, anderes Fenster): Stand und Buchungen,
-    // das Betragsfeld bleibt, wie es ist. Am Arbeitsplatz endet hier das Warten
-    // auf die Bestätigung, sobald die Buchung im Stand des Hauptrechners steht.
+    // Nach Änderungen von außen (Netz, anderes Fenster): Stand und Buchungen.
+    // Hat sich der offene Betrag geändert, steht es in der Meldung; ein
+    // unberührtes Betragsfeld folgt ihm, ein eingetragener Betrag bleibt. Am
+    // Arbeitsplatz endet hier das Warten auf die Bestätigung, sobald die Buchung
+    // im Stand des Hauptrechners steht.
     void aktualisiereStand();
     // Arbeitsplatz: der Hauptrechner hat die gestellte Buchung abgelehnt.
     void zahlungAbgelehnt(const std::string &kennung, const QString &grund);
     // Arbeitsplatz: eine gestellte Buchung ist noch nicht zurück (Buchen gesperrt).
     bool wartet() const { return !m_wartetAuf.empty(); }
 
-    // Bucht den Betrag aus dem Feld mit der gewählten Zahlart.
+    // Bucht den Betrag aus dem Feld mit der gewählten Zahlart. Danach bleibt das
+    // Feld leer: Ein zweites Enter bucht nicht den Rest.
     bool buche(QString *fehler = nullptr);
     // Nimmt die Buchung zurück (Gegenbuchung).
     bool nimmZurueck(const std::string &kennung, QString *fehler = nullptr);
@@ -102,7 +108,14 @@ protected:
 private:
     std::string jetzt() const;
     void sperreBisBestaetigt(const std::string &kennung);
+    void belegeVor(Cent offen);
+    bool betragUnberuehrt() const;
     std::string m_wartetAuf;
+    QString m_vorbelegt;          // was das Programm ins Betragsfeld gesetzt hat
+    std::optional<Cent> m_offen;  // zuletzt gezeigt; leer = noch nichts zu vergleichen
+    Cent m_ueberzahltErwartet = 0; // nach der gestellten Buchung (Arbeitsplatz)
+    bool m_leerNachBuchung = false, m_bucht = false;
+    std::function<bool(const QString &)> m_rueckfrage;
     const Veranstaltung &m_v;
     int m_starter;
     Zahlungsweg m_weg;
@@ -156,7 +169,8 @@ public:
     void setzeKasse(const Kasse &k) { m_kasse = k; }
     // Arbeitsplatz: Gebühren nur ansehen, kassieren über das Netz.
     void setzeNurKasse(bool an) { m_nurKasse = an; }
-    void aktualisiere();
+    void aktualisiere(); // auch die Kasse eines daraus geöffneten Paares
+    void zahlungAbgelehnt(const std::string &kennung, const QString &grund);
     void oeffneStarter(int starterId);
     // Belege in die Vorschau: Quittung des gewählten Starters, Abrechnung der
     // Veranstaltung (mit Journal nach dem Häkchen). false mit Grund.
@@ -179,6 +193,7 @@ private:
     Zahlungsweg m_weg;
     Kasse m_kasse;
     bool m_nurKasse = false;
+    QPointer<StartgeldStarterDialog> m_starterDialog;
     std::function<void(StartgeldStarterDialog &)> m_ersatz;
     QLineEdit *m_suche;
     QCheckBox *m_nurOffene;

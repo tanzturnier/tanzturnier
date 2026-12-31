@@ -344,6 +344,128 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     c.oeffnePaar(v.starter[1].id);
     pruefe(offenNachEingabe && v.zahlungen.size() == vorher + 1 && v.zahlungen.back().betrag == 300,
            QStringLiteral("Startgeld: Eingabetaste im Betragsfeld bucht und lässt den Dialog offen"));
+    // Prüfrunde 2026-12-31, R2-KW-1 und R2-KW-2: zweites Enter nach einer Teilzahlung, zwei Kassen am selben Paar.
+    {
+        const std::vector<Zahlung> zahlungenVorher = v.zahlungen;
+        const std::vector<Turnier> turniereVorher = v.turniere;
+        const int wen = v.starter[1].id;
+        std::erase_if(v.zahlungen, [wen](const Zahlung &z) { return z.starterId == wen; });
+        Turnier *mit = nullptr;
+        for (Turnier &t : v.turniere)
+            if (Meldung *m = meldungVon(t, wen)) {
+                m->gebuehr = mit ? Meldungsgebuehr{Gebuehrart::Befreit, 0} : Meldungsgebuehr{Gebuehrart::Abweichend, 2250};
+                m->status = Meldestatus::Regulaer;
+                mit = &t;
+            }
+        const auto bezahlt = [&] { return startgeldDesStarters(v, wen).bezahlt; };
+        const auto enter = [](StartgeldBereich &g) {
+            QKeyEvent taste(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+            QApplication::sendEvent(g.betragFeld(), &taste);
+        };
+        const auto tippe = [](StartgeldBereich &g, const QString &text) {
+            g.betragFeld()->selectAll();
+            for (const QChar z : text) {
+                QKeyEvent taste(QEvent::KeyPress, 0, Qt::NoModifier, QString(z));
+                QApplication::sendEvent(g.betragFeld(), &taste);
+            }
+        };
+        StartgeldBereich a(v, wen), b(v, wen);
+        QStringList fragen;
+        bool ja = false;
+        for (StartgeldBereich *g : {&a, &b}) {
+            g->setzeZahlungsweg([&](const Zahlung &z, QString *) {
+                const bool ok = bucheZahlung(v, z).empty();
+                a.aktualisiereStand(); // wie Hauptfenster::bearbeitet noch während des Buchens
+                b.aktualisiereStand();
+                return ok;
+            });
+            g->setzeRueckfrage([&](const QString &t) { fragen << t; return ja; });
+        }
+        const QString voll = b.betragFeld()->text();
+        tippe(a, QStringLiteral("10"));
+        enter(a);
+        const bool leer = a.betragFeld()->text().isEmpty();
+        enter(a);
+        a.buchenKnopf()->click();
+        a.aktualisiereStand(); // der nachgezogene Stand belegt es auch nicht wieder vor
+        enter(a);
+        pruefe(leer && bezahlt() == 1000 && a.betragFeld()->text().isEmpty() && fragen.isEmpty(),
+               QStringLiteral("Startgeld: zweites Enter nach einer Teilzahlung bucht den Rest nicht (%1)").arg(bezahlt()));
+        // Kasse B hat nichts eingetragen: Ihr Feld folgt dem offenen Betrag, und es steht dabei.
+        const bool folgt = voll == QStringLiteral("22,50") && b.betragFeld()->text() == QStringLiteral("12,50")
+                           && b.meldung()->text().contains(QStringLiteral("12,50")) && b.meldung()->text().contains(QStringLiteral("22,50"));
+        tippe(a, QStringLiteral("12,5"));
+        enter(a);
+        const bool nichts = b.betragFeld()->text().isEmpty();
+        enter(b);
+        b.buchenKnopf()->click();
+        pruefe(folgt && nichts && bezahlt() == 2250 && fragen.isEmpty(),
+               QStringLiteral("Startgeld: zweite Kasse bietet Bezahltes nicht mehr an (%1, %2)").arg(b.meldung()->text()).arg(bezahlt()));
+        // Eingetragenes bleibt stehen; mehr als offen geht nur nach der Rückfrage.
+        v.zahlungen.clear();
+        a.aktualisiere();
+        b.aktualisiere();
+        tippe(b, QStringLiteral("22,50"));
+        enter(a);
+        const bool bleibt = b.betragFeld()->text() == QStringLiteral("22,50") && b.meldung()->text().contains(QStringLiteral("bleibt stehen"));
+        enter(b);
+        const bool nein = fragen.size() == 1 && bezahlt() == 2250 && b.betragFeld()->text() == QStringLiteral("22,50");
+        ja = true;
+        enter(b);
+        pruefe(bleibt && nein && fragen.size() == 2 && bezahlt() == 4500 && startgeldDesStarters(v, wen).ueberzahlt == 2250,
+               QStringLiteral("Startgeld: über den offenen Betrag hinaus nur nach Rückfrage (%1)").arg(fragen.value(0)));
+        // Arbeitsplatz: Bucht der Hauptrechner im selben Augenblick selbst, steht es bei der Bestätigung.
+        v.zahlungen.clear();
+        StartgeldBereich n(v, wen);
+        std::optional<Zahlung> unterwegs;
+        n.setzeUeberNetz(true);
+        n.setzeZahlungsweg([&](const Zahlung &z, QString *) { unterwegs = z; return true; });
+        enter(n);
+        const bool wartet = n.wartet() && unterwegs;
+        bucheZahlung(v, neueZahlung(wen, 2250, Zahlart::Bar, {}));
+        n.aktualisiereStand();
+        const bool leerBeimWarten = n.betragFeld()->text().isEmpty() && n.wartet();
+        if (unterwegs)
+            bucheZahlung(v, *unterwegs);
+        n.aktualisiereStand();
+        const bool gewarnt = n.meldung()->text().contains(QStringLiteral("überzahlt")) && n.meldung()->objectName() == QStringLiteral("warnung");
+        v.zahlungen.clear();
+        n.aktualisiere();
+        enter(n);
+        if (unterwegs)
+            bucheZahlung(v, *unterwegs);
+        n.aktualisiereStand();
+        pruefe(wartet && leerBeimWarten && gewarnt && !n.wartet() && n.betragFeld()->text().isEmpty()
+                   && n.meldung()->text() == QStringLiteral("Vom Hauptrechner gebucht."),
+               QStringLiteral("Startgeld am Arbeitsplatz: gleichzeitig kassiert wird gemeldet, sonst nur die Bestätigung"));
+        // Aus der Übersicht geöffnetes Paar: Auch dort kommt der neue Stand an.
+        v.zahlungen.clear();
+        StartgeldFenster *offen = nullptr;
+        StartgeldFenster u(v, [&offen] {
+            if (offen)
+                offen->aktualisiere(); // wie über Hauptfenster::bearbeitet
+        });
+        offen = &u;
+        QString feld;
+        bool eigeneStill = false;
+        u.setzeDialogErsatz([&](StartgeldStarterDialog &d) {
+            const StartgeldStarter s = startgeldDesStarters(v, wen);
+            for (int i = 0; i < static_cast<int>(s.meldungen.size()); ++i)
+                if (s.meldungen[static_cast<std::size_t>(i)].soll == 2250) {
+                    d.setzeGebuehr(i, Gebuehrart::Abweichend, 3000);
+                    eigeneStill = d.kasse()->betragFeld()->text() == QStringLiteral("30,00") && d.kasse()->meldung()->text().isEmpty();
+                    d.setzeGebuehr(i, Gebuehrart::Abweichend, 2250);
+                }
+            bucheZahlung(v, neueZahlung(wen, 1000, Zahlart::Bar, {}));
+            u.aktualisiere();
+            feld = d.kasse()->betragFeld()->text();
+        });
+        u.oeffneStarter(wen);
+        pruefe(eigeneStill, QStringLiteral("Startgeld: eigene Änderung der Gebühr gilt nicht als Änderung von außen"));
+        pruefe(feld == QStringLiteral("12,50"), QStringLiteral("Startgeld: Kasse aus der Übersicht folgt dem Stand (%1)").arg(feld));
+        v.zahlungen = zahlungenVorher;
+        v.turniere = turniereVorher;
+    }
     // Startnummern aus dem Check-in in der gespeicherten Drucksprache.
     const DruckSprache spracheVorher = druckSprache();
     setzeDruckSprache(DruckSprache::Englisch);

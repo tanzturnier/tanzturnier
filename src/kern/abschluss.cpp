@@ -98,6 +98,10 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     if (l.esvNoetig && !l.esvErstellt)
         neu(satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)"),
             Abschlussaktion::EsvDatei);
+    for (const Abschlusslage::EsvPartner &p : l.esvPartnerOffen) {
+        neu(satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", p.titel), Abschlussaktion::EsvDatei);
+        o.back().turnierId = p.turnierId;
+    }
     if (!l.breitensport && !taf && !l.wertungszettelZurEinsendung) // TAF: Einsenden verlangt das Reglement nicht
         neu((!tso ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
                  fs(Fundstelle::WertungszettelEinsenden))),

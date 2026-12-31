@@ -66,7 +66,7 @@ struct EsvFehler {
         Sandbox,              // 610: Turnier-ID des Arbeitssystems in der Sandbox
         Abgewiesen,           // andere 4xx und 6xx
         Server,               // 5xx
-        Antwort,              // 2xx, aber nicht lesbar
+        Antwort,              // 2xx, aber nicht lesbar; nach dem Senden ist offen, ob die Daten ankamen
     };
     Art art = Art::Keiner;
     int code = 0;   // HTTP-Code, bei Schreibzugriffen ersatzweise der Code aus der Antwort

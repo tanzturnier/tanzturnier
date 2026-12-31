@@ -8208,6 +8208,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Veraltet: Nach einer Korrektur ergeben die Wertungen von „%1“ ein anderes Starterfeld als das der angelegten nächsten Runde. Nicht aushängen oder ansagen. Im Ablauf zu dieser Runde zurückgehen und mit „Weiter“ die nächste Runde neu anlegen oder ihr Feld mit Begründung behalten.</source>
         <translation>Out of date: after a correction the marks of “%1” give a different field than that of the next round already created. Do not post or announce. In the workflow, go back to this round and use “Next” to create the next round again or keep its field with a reason.</translation>
     </message>
+    <message>
+        <source>ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)</source>
+        <translation>ESV result file for “%1” not created (danced together, TSO D 7.2)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -17893,6 +17897,10 @@ Unlock for changes?</translation>
         <source>Die ESV unterstützt die Fassung 2.0 der Schnittstelle hier nicht (406).</source>
         <translation>The ESV does not support version 2.0 of the interface here (406).</translation>
     </message>
+    <message>
+        <source>Die Antwort der ESV ist nicht lesbar. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen oder noch einmal senden.</source>
+        <translation>The ESV's response is not readable. It is unclear whether the data arrived; please check in the club portal or send again.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvDialog</name>
@@ -18121,6 +18129,10 @@ You can correct it and upload it again for up to four hours after the end of the
     <message>
         <source>Zwischenstand für ESV-Turnier %1 an %2 senden?</source>
         <translation>Send interim result for ESV competition %1 to %2?</translation>
+    </message>
+    <message>
+        <source>Keine Bestätigung: %1</source>
+        <translation>No confirmation: %1</translation>
     </message>
 </context>
 <context>
@@ -26859,6 +26871,42 @@ Differences:
     <message>
         <source>Enthält auch Turniere außerhalb des Arbeitsbereichs:</source>
         <translation>Includes competitions outside the scope:</translation>
+    </message>
+    <message>
+        <source>Vom Hauptrechner gebucht. Inzwischen hat auch ein anderer Rechner kassiert: %1 überzahlt. Bitte die Buchungen prüfen.</source>
+        <translation>Booked by the main computer. Meanwhile another computer has also taken payment: %1 overpaid. Please check the bookings.</translation>
+    </message>
+    <message>
+        <source>Der offene Betrag hat sich inzwischen geändert: %1 statt %2.</source>
+        <translation>The outstanding amount has changed in the meantime: %1 instead of %2.</translation>
+    </message>
+    <message>
+        <source>Der eingetragene Betrag bleibt stehen, bitte prüfen.</source>
+        <translation>The amount entered is kept, please check it.</translation>
+    </message>
+    <message>
+        <source>Die Zahlung ist schon gebucht. Für eine weitere bitte den Betrag eingeben.</source>
+        <translation>The payment is already booked. For another one, please enter the amount.</translation>
+    </message>
+    <message>
+        <source>Offen sind %1. Trotzdem %2 buchen? Danach sind %3 überzahlt.</source>
+        <translation>%1 is outstanding. Book %2 anyway? This will be an overpayment of %3.</translation>
+    </message>
+    <message>
+        <source>Mehr als offen</source>
+        <translation>More than outstanding</translation>
+    </message>
+    <message>
+        <source>Trotzdem buchen</source>
+        <translation>Book anyway</translation>
+    </message>
+    <message>
+        <source>Nicht gebucht: Der Betrag ist höher als der offene.</source>
+        <translation>Not booked: the amount is higher than the outstanding one.</translation>
+    </message>
+    <message>
+        <source>Nicht gebucht: Während der Rückfrage hat sich der Stand geändert. Bitte den Betrag prüfen.</source>
+        <translation>Not booked: the balance changed while you were being asked. Please check the amount.</translation>
     </message>
 </context>
 <context>

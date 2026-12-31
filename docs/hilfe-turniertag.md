@@ -48,6 +48,8 @@ Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Diesel
 
 Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.
 
+Das Betragsfeld ist mit dem offenen Betrag vorbelegt. Nach dem Buchen bleibt es leer; für eine weitere Zahlung tragen Sie den Betrag ein. Kassiert inzwischen ein anderer Rechner bei demselben Paar, steht das unter dem Feld. Einen höheren Betrag als den offenen bucht das Programm erst nach einer Rückfrage.
+
 Haben Sie ein DTV-Turnier von Hand angelegt, gibt es für eine Nachmeldung keine Freigabe der ESV. Bevor das Turnier weitergeht, fragt das Programm deshalb, ob Sie die Nachmeldung bestätigen. Ihre Bestätigung steht im Turnierbericht. Ohne sie bleibt das Turnier im Schritt stehen; Paare, die nicht starten dürfen, melden Sie in der Startliste ab.
 
 Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die gesetzten Paare mit „Turnier → ESV: Rangliste und Sternchenpaare …“. Das Programm schlägt die Sterne nach der DTV-Rangliste vor, Sie können jeden ändern und übernehmen sie vor der ersten Runde.
@@ -152,7 +154,9 @@ Im Schritt „Turnierende“ führt das Programm auf, was noch offen ist, etwa E
 
 Lässt sich ein Punkt nicht mehr beheben, hilft „Trotzdem abschließen …“. Das Programm verlangt dafür eine Begründung, sie steht mit den offenen Punkten im Turnierbericht.
 
-Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für sie erzeugen Sie im Schritt „Turnierende“ mit „ESV-Ergebnisdatei speichern …“.
+Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für sie erzeugen Sie im Schritt „Turnierende“ mit „ESV-Ergebnisdatei speichern …“. Tanzen zwei Turniere gemeinsam, braucht jedes seine eigene Datei; beide stehen in der Liste. Ändern Sie danach etwas am Ergebnis, sind beide neu zu erstellen.
+
+Meldet das Programm beim Senden „Keine Bestätigung“, ist offen, ob die Daten angekommen sind. Sehen Sie im Vereinsportal nach oder senden Sie noch einmal.
 
 ## Abgeschlossenes Turnier korrigieren
 

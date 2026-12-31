@@ -58,6 +58,12 @@ struct Abschlusslage {
     // Beisitzer digital. Nicht bei WDSF-Turnieren und nicht bei papierhafter Durchführung.
     bool esvNoetig = false;
     bool esvErstellt = false;
+    // Mitgetanzte Turniere (kern/kombiniert.h), deren eigene ESV-Datei noch fehlt.
+    struct EsvPartner {
+        int turnierId = 0;
+        std::string titel;
+    };
+    std::vector<EsvPartner> esvPartnerOffen;
     bool wertungszettelZurEinsendung = false;  // C 16.6.1 (Einsendung binnen 3 Tagen)
     bool breitensport = false;            // nichts geht an die ESV oder den Verband
     bool datensicherung = false;          // keine TSO-Pflicht, Betriebsanforderung
@@ -86,6 +92,7 @@ struct Abschlusspunkt {
     // false: im Programm nicht mehr zu beheben (Wertungsgericht nach gewerteten
     // Runden); bleibt nur der Abschluss mit Begründung, wenn die Eingabe stimmt.
     bool korrigierbar = true;
+    int turnierId = 0; // EsvDatei: ein mitgetanztes Turnier; 0 = dieses
 };
 
 // Offene Punkte, je ein Satz mit Fundstelle und passender Aktion. Leer = abschlussfähig.

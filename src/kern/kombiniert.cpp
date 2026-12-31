@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <set>
+#include <utility>
 
 namespace tz {
 
@@ -546,6 +547,17 @@ std::string loeseKombination(Veranstaltung &v, int fuehrendId)
     f->meldungen = std::move(bleiben);
     f->kombination = {};
     return {};
+}
+
+bool setzePartnermerkerZurueck(Veranstaltung &v)
+{
+    bool geaendert = false;
+    for (Turnier &t : v.turniere)
+        if (std::exchange(t.ablauf.partnerVeraltet, false))
+            for (int id : t.kombination.mitTurnierIds)
+                if (Turnier *p = turnierMitId(v, id))
+                    geaendert = std::exchange(p->ablauf.esvErstellt, false) || geaendert;
+    return geaendert;
 }
 
 std::vector<Teilzeile> teilzeilen(const Gesamtergebnis &g, const std::vector<int> &nummern, bool lautGesamt)

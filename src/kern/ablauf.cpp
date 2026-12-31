@@ -289,6 +289,7 @@ void schliesseTurnierAb(Turnier &t, const std::string &jetzt)
 void unterlagenVeraltet(Turnier &t)
 {
     t.ablauf.ergebnislisteErstellt = t.ablauf.berichtErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
+    t.ablauf.partnerVeraltet = true; // die übrigen Turniere kennt nur setzePartnermerkerZurueck
 }
 
 bool ausdruckZaehlt(const Turnier &t)
@@ -361,20 +362,12 @@ bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std:
     return true;
 }
 
-namespace {
-// Es geht zurück an die Wertungen: Was aus dem bisherigen Ergebnis erstellt ist, gilt nicht mehr.
-void verwirfUnterlagenmerker(Turnier &t)
-{
-    t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
-}
-} // namespace
-
 void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
     t.dqAufruecken = false; // ab jetzt gilt die heutige Zählung
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     t.ablauf.schritt = Ablaufschritt::Turnierende;
-    verwirfUnterlagenmerker(t);
+    unterlagenVeraltet(t);
     vermerke(t, jetzt, "Korrektur", grund.empty() ? satz("Turnier zur Korrektur wieder geöffnet.")
                                                   : satz("Turnier zur Korrektur wieder geöffnet: %1", grund));
 }
@@ -2609,7 +2602,7 @@ void schrittZurueck(Turnier &t)
     case Ablaufschritt::Qualifikation: a.schritt = Ablaufschritt::Wertung; break;
     case Ablaufschritt::Endrundenergebnis:
         a.schritt = Ablaufschritt::Wertung;
-        verwirfUnterlagenmerker(t);
+        unterlagenVeraltet(t);
         break;
     case Ablaufschritt::Turnierende: a.schritt = Ablaufschritt::Endrundenergebnis; break;
     }
@@ -2646,7 +2639,7 @@ static void loescheRundenAb(Turnier &t, int ab, const std::string &jetzt)
         t.runden[static_cast<std::size_t>(ab) - 1].schnittBegruendung.clear();
     }
     t.runden.erase(t.runden.begin() + ab, t.runden.end());
-    verwirfUnterlagenmerker(t);
+    unterlagenVeraltet(t);
     if (ab == 0) {
         if (wertungen == 0)
             t.ablauf.beginn.clear(); // nichts getanzt: Beginn mit der neuen ersten Runde
