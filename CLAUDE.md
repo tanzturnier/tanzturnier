@@ -21,3 +21,13 @@ Nach jeder Review-Runde kommt ihre Zahl der Befunde in `docs/pruefstatistik.md`,
 
 - Je Runde eine Zeile: Datum, geprüfter Stand, Zahl der Prüfer, P0 bis P3, davon neu, Bericht.
 - Gezählt wird, bevor etwas behoben ist. Was nicht festgehalten wurde, bleibt offen und wird nicht geschätzt.
+
+## Nach main pushen
+
+Mehrere Sitzungen arbeiten gleichzeitig. Ist `main` weitergelaufen, fängt die Testreihe deshalb nicht wieder von vorn an (Vorgabe des Nutzers, 2026-12-31).
+
+- Alle Tests und der Selbsttest laufen einmal, wenn die Änderung auf dem eigenen Zweig fertig ist, mit `ctest … -j` gleichzeitig.
+- Soll die Änderung nach `main`, dann mit `werkzeuge/nach-main.sh`. Es holt `main`, baut, lässt die schnellen Tests und die zu gemeinsam geänderten Dateien laufen und pusht. Danach nicht noch einmal alles prüfen.
+- Bei einem Konflikt: auflösen, committen, das Skript noch einmal starten.
+- Alle Tests laufen nach dem Push auf GitHub (Workflow `paket`, Job „Tests“). Ist er rot, wird nichts an die Anwender hochgeladen. Wer gepusht hat, sieht nach und behebt das vor allem anderen. Fehlende Mac-Rechner bei GitHub zählen nicht.
+- Das Skript ersetzt keine Freigabe: Ob eine Sitzung nach `main` pushen darf, entscheidet weiter der Nutzer.
