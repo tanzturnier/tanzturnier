@@ -14,6 +14,8 @@ import XCTest
     private func raeumeAuf() { e.wertung = nil; e.besitzer = nil; e.geloest = []; e.name = ""; e.vonHand = nil; e.schema = "auto" }
 
     private func warte(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
+    /// Wartet, bis es so weit ist, höchstens 10 s: Die Maske schließt erst nach der Wertung, und Rechner bei GitHub sind oft langsam.
+    private func bis(_ x: () -> Bool) { let ende = ProcessInfo.processInfo.systemUptime + 10; while !x() && ProcessInfo.processInfo.systemUptime < ende { warte(0.05) } }
     private func alle(_ v: UIView) -> [UIView] { v.isHidden ? [] : [v] + v.subviews.flatMap(alle) }
     private func texte() -> [String] { alle(fenster!).compactMap { ($0 as? UILabel)?.text } }
     private func taste(_ x: String) -> UIButton? {
@@ -112,7 +114,7 @@ import XCTest
         for (nr, x) in uebungen.enumerated() {
             uebersichtDa()
             tippe(name(x))
-            warte(0.5)
+            bis { h.wertung?.gezeigteRunde != nil }
             guard let w = h.wertung else { XCTFail("\(x.name): keine Wertung"); return }
             XCTAssertTrue(w.training)
             XCTAssertFalse(w.kannAbmelden, "kein Ausweg über Abmelden")
@@ -126,7 +128,7 @@ import XCTest
                 warte(0.8) // länger als die Sperre gegen Doppeltipp
             }
             w.kehreZurueck()
-            warte(0.2) // die Maske schließt erst nach der Wertung
+            bis { h.wertung == nil } // die Maske schließt erst nach der Wertung
             XCTAssertNil(h.wertung)
             XCTAssertNil(h.zentrale.wertung)
         }
@@ -140,7 +142,7 @@ import XCTest
         let h = oeffneUebersicht()
         for x in uebungen {
             tippe(name(x))
-            warte(0.5)
+            bis { h.wertung?.gezeigteRunde != nil }
             let w = h.wertung
             XCTAssertNotNil(w)
             tippe("✕")
@@ -151,7 +153,7 @@ import XCTest
             tippe("✕")
             warte(1)
             tippe(maske("trainingBeenden"))
-            warte(0.5)
+            bis { h.wertung == nil }
             XCTAssertNil(h.wertung)
             uebersichtDa()
         }

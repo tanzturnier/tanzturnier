@@ -28,6 +28,8 @@ import XCTest
     }
     private func ordne() { fenster?.setNeedsLayout(); fenster?.layoutIfNeeded() }
     private func warte(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
+    /// Wartet, bis es so weit ist, höchstens 10 s: Die Maske schließt erst nach der Wertung, und Rechner bei GitHub sind oft langsam.
+    private func bis(_ x: () -> Bool) { let ende = jetzt + 10; while !x() && jetzt < ende { warte(0.05) } }
     private func alle(_ v: UIView) -> [UIView] { v.isHidden ? [] : [v] + v.subviews.flatMap(alle) }
     private func texte() -> [String] { alle(fenster!).compactMap { ($0 as? UILabel)?.text } }
     private func sagt(_ s: String..., zeile: UInt = #line) { for x in s { XCTAssertTrue(texte().contains(text(x)), "\(x) fehlt: \(texte())", line: zeile) } }
@@ -124,7 +126,7 @@ import XCTest
         h.maske?.zeichne()
         ordne()
         try XCTUnwrap(taste("Zurück zur Startseite")).sendActions(for: .touchUpInside)
-        ordne()
+        bis { h.wertung == nil }
         XCTAssertNil(h.wertung)
     }
 
