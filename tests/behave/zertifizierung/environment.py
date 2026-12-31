@@ -22,6 +22,9 @@ def before_scenario(context, scenario):
         scenario.skip("offen: " + (" ".join(scenario.description) or "nicht umgesetzt"))
         return
     context.programm = Programm(context.ordner)
+    # Sonst hält jedes Szenario seine Ports, und zwei Läufe nebeneinander finden keinen freien mehr. Zuerst angemeldet,
+    # also zuletzt ausgeführt: Manche Schritte stellen beim Aufräumen noch Einstellungen im Programm zurück.
+    context.add_cleanup(context.programm.beende)
     context.programm.tu("antworten", antworten=[], vorgabe=False)
     context.programm.tu("entscheide", wahl="")  # Regelfall, wenn der Ablauf eine Wahl lässt
     # Zeitweilige, echt geprüfte Programmlizenz; Szenarien zur Sperre stellen eine andere aus.
@@ -40,9 +43,6 @@ def after_scenario(context, scenario):
     for g in getattr(context, "geraete", {}).values():
         if isinstance(g, Geraet):
             g.schliesse()
-    # Sonst hält jedes Szenario seine Ports, und zwei Läufe nebeneinander finden keinen freien mehr.
-    if context.programm is not None:
-        context.programm.beende()
 
 
 def after_feature(context, feature):
