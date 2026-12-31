@@ -1,0 +1,44 @@
+# Grafik "Quelltext im Verlauf" (werkzeuge/quelltextverlauf.py) neu zeichnen und
+# auf dem Zweig "statistik" ablegen. Die README bindet sie von dort ein, so
+# entstehen auf main keine automatischen Commits.
+name: quelltext
+
+# Anders als die Bau-Läufe auch nach Zeitplan: ein kurzer Linux-Lauf am Tag.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quelltext
+
+jobs:
+  zeichnen:
+    name: Zeichnen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # nur für den Zweig statistik
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # ganze Historie, sonst gibt es nur einen Punkt
+      - run: python3 werkzeuge/quelltextverlauf.py "$RUNNER_TEMP/statistik"
+      - name: Auf dem Zweig "statistik" ablegen
+        run: |
+          # Der Zweig hat immer genau einen Commit; ohne Änderung bleibt er stehen.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git --work-tree="$RUNNER_TEMP/statistik" add -A
+          baum=$(git write-tree)
+          if [ "$baum" = "$(git rev-parse -q --verify 'origin/statistik^{tree}')" ]; then
+            echo "Unverändert"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$baum" -m "Quelltext im Verlauf, Stand ${GITHUB_SHA::7}")
+          git push --force origin "$commit:refs/heads/statistik"
