@@ -956,11 +956,18 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             // Rückmeldung eines Anwenders (2026-12-31): Aus einer Testveranstaltung geht nichts an die WDSF.
             Veranstaltung uebung = v;
             uebung.titel = "Test: Übung";
+            // Mit gültiger Lizenz: Die Sperre darf nicht an ihr hängen, und ohne Sperre soll der Test scheitern statt zu fragen.
+            const auto lizenzVorher = exportErsatz().lizenz;
+            const auto zurueck = qScopeGuard([&] { exportErsatz().lizenz = lizenzVorher; });
+            exportErsatz().lizenz = [](const QDate &) {
+                return Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), {QStringLiteral("wdsf")}, QDate(2026, 1, 1), {}}};
+            };
             WdsfHochladenDialog u(QStringLiteral("nur-im-speicher"), uebung, 0);
             u.setzeBasis(basis);
             u.bestaetigung()->setChecked(true);
             u.sendeKnopf()->click();
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            warte([&] { return !u.laeuft(); });
             pruefe(!u.bestaetigung()->isEnabled() && !u.sendeKnopf()->isEnabled() && !u.laeuft() && geaendert.isEmpty() && schreibend == 0
                        && u.vorschau()->toPlainText().contains(QStringLiteral("Testveranstaltung")),
                    QStringLiteral("WDSF-Hochladen: in Testveranstaltungen gesperrt, die Vorschau nennt den Grund"));
