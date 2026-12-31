@@ -782,6 +782,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *vorlagenZeile = new Umbruchzeile;
     auto *vorlagenText = new QLabel(tr("V&orlage:"));
     m_vorlagenwahl = new QComboBox;
+    m_vorlagenwahl->setObjectName(QStringLiteral("videovorlagenwahl"));
     m_vorlagenwahl->setMinimumContentsLength(18);
     m_vorlagenwahl->setToolTip(tr("Aussehen der Einblendungen. Die Wahl gehört zur Veranstaltung und wandert mit ihrer Datei.\n"
                                   "Auf Sendung gilt sie erst mit dem nächsten Bild."));
@@ -2665,6 +2666,7 @@ bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
     if (!ladeVideovorlage(pfad, x, fehler))
         return false;
     x.kennung = neueVorlagenkennung(); // dieselbe Datei darf zweimal geladen werden
+    x.name = freierVorlagenname(x.name.isEmpty() ? tr("Ohne Namen") : x.name, m_vorlagen); // in der Liste unterscheidbar
     QList<Videovorlage> alle = m_vorlagen;
     alle << x;
     setzeVorlagen(alle, x.kennung);

@@ -1752,7 +1752,7 @@
      "h": 52,
      "text": "{untertitel}",
      "groesse": 32,
-     "kleinste": 20,
+     "kleinste": 24,
      "farbe": "#ffffff",
      "ausrichtung": "links",
      "bewegung": "einblenden",
@@ -3214,7 +3214,22 @@
      "richtung": "links",
      "dauer": 450,
      "nur": "gefuellt",
-     "nurFeld": "ort"
+     "nurFeld": "ort,ortNation"
+    },
+    {
+     "art": "bild",
+     "name": "ort-ohne-land",
+     "x": 1178.0,
+     "y": 206.0,
+     "b": 446.0,
+     "h": 48.0,
+     "bild": "ee4c9ff121a3be76a1baabfabd002d4116a3fc9cb438ddb240a66fe407686e72",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450,
+     "nur": "gefuellt",
+     "nurFeld": "ort,!ortNation"
     },
     {
      "art": "bild",
@@ -3416,6 +3431,14 @@
    "y": 0,
    "breite": 222,
    "hoehe": 110
+  },
+  {
+   "kennung": "ee4c9ff121a3be76a1baabfabd002d4116a3fc9cb438ddb240a66fe407686e72",
+   "datei": "ort-ohne-land.png",
+   "x": 0,
+   "y": 0,
+   "breite": 892,
+   "hoehe": 96
   }
  ],
  "schriften": [

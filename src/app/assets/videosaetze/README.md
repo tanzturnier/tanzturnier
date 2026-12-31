@@ -16,7 +16,7 @@ Die Grafiken und die Zeichen darin gehören den Verbänden und stehen nicht unte
 
 `vorlage.json` und Bilder nicht von Hand ändern, `erzeugen.py ORDNER` schreibt beides neu. ORDNER enthält die Originale der Verbände in Unterordnern mit den Namen aus der Tabelle; das Skript braucht Pillow und numpy. Ohne ORDNER bleiben die Bilder, wie sie sind, und nur die Layouts entstehen neu; das reicht, wenn Texte und Lagen sich ändern. Mit ORDNER macht es fast Durchsichtiges (Alpha bis 2 von 255) ganz durchsichtig und schneidet den leeren Rand ab. In den Originalen der WDSF hat sonst jeder Bildpunkt des ganzen Bildes einen Wert.
 
-Zwei Bilder im Satz `dtv` sind keine Originale: `ort.png` (Reiter mit Ort und Land) zeichnet das Skript in den Farben des Satzes, `tanzpaar.png` setzt es aus dem Umriss in `dance.png` und den Farben in `background.jpg` zusammen. In `vorlage.json` fehlt ihnen deshalb `original`; beim Einlesen eigener Grafiken bleiben sie, wie sie sind.
+Drei Bilder im Satz `dtv` sind keine Originale: `ort.png` (Reiter mit Ort und Land) und `ort-ohne-land.png` (nur der Ort, wenn das Land fehlt) zeichnet das Skript in den Farben des Satzes, `tanzpaar.png` setzt es aus dem Umriss in `dance.png` und den Farben in `background.jpg` zusammen. In `vorlage.json` fehlt ihnen deshalb `original`; beim Einlesen eigener Grafiken bleiben sie, wie sie sind.
 
 Die Bilder mit `-grau` im Namen sind ebenfalls keine Originale: Das Skript nimmt dem Feld links in einem Listenbalken die Farbe, für Zeilen ohne Platz. Mit ORDNER entstehen sie neu.
 

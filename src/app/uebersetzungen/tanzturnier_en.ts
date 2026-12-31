@@ -31550,6 +31550,10 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Das ist ein mitgelieferter Satz; er bleibt, wie er ist. Zum Ändern legen Sie eine eigene Kopie an.</source>
         <translation>This is an included set; it stays as it is. Create your own copy to change it.</translation>
     </message>
+    <message>
+        <source>Plätze in der Liste</source>
+        <translation>Places in the list</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>

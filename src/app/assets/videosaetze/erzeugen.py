@@ -98,8 +98,8 @@ def startkopf(land):
             text("Ort", 1224, 206, 190, 50, "{ort}", 42, "#ffffff", "mitte", **schmal), text("Land", 1456, 204, 130, 50, "{ortNation}", 44, land, "mitte", schrift="Barlow Semi Condensed", fett=True)]
 
 
-def ortsreiter():
-    """Reiter mit Ort und Land unter dem Balken des DTV, in den Farben des Satzes, doppelt so groß wie im Raster."""
+def ortsreiter(mitLand=True):
+    """Reiter mit Ort und, wenn bekannt, Land unter dem Balken des DTV, in den Farben des Satzes, doppelt so groß wie im Raster."""
     k, b, h = 8, 892, 96
     bild = Image.new("RGBA", (b * k // 2, h * k // 2))
     stift = ImageDraw.Draw(bild)
@@ -120,8 +120,9 @@ def ortsreiter():
             ecken = [lo] + (rund(ro, lo, ru) if rundRechts else [ro]) + [ru] + (rund(lu, ru, lo) if rundLinks else [lu])
             stift.polygon([(x * k, y * k) for x, y in ecken], fill=f)
 
-    feld(258, 453, "#cccccc", False, True)
-    feld(-7, 303, "#7a0b0b", True, False)
+    if mitLand:
+        feld(258, 453, "#cccccc", False, True)
+    feld(-7, 303, "#7a0b0b", True, not mitLand)
     return bild.resize((b, h), Image.LANCZOS)
 
 
@@ -177,6 +178,11 @@ def nur(element, feld):
     return dict(element, nur="gefuellt", nurFeld=feld)
 
 
+def wenn(feld, elemente):
+    """Dieselben Elemente, aber nur, wenn zusätzlich `feld` gilt."""
+    return [nur(e, ",".join(filter(None, (feld, e.get("nurFeld"))))) for e in elemente]
+
+
 def zeile(element):
     return dict(element, jeZeile=True)
 
@@ -230,6 +236,12 @@ def wdsf(quelle, ordner, name, f):
     ohnePunkte = liste("Starting List Bar.png", [platz, *namen(372, 1510), rechts])
     starter = liste("Starting List Bar.png", [text("Startnummer", 210, y, 72, 56, "{links}", 34, f["platz"], "mitte"),
                                               *namen(372, 1510), rechts])
+    # Zwischenstand nach dem Skatingsystem: noch keine Plätze, also der Balken mit nur einem Feld links, darin die Startnummer.
+    ohnePlaetze = liste("Starting List Bar.png", [text("Startnummer", 210, y, 72, 56, "{startnummer}", 34, f["platz"], "mitte"), *namen(372, 1372),
+        text("Nation", 1384, y, 126, 56, "{nation}", 36, NAME, "rechts", fett=False), text("Punkte", 1546, y, 126, 56, "{gesamt}", 34, f["wert"], "mitte")])
+    jeZeile = lambda l: [e for e in l["elemente"] if e.get("jeZeile")]
+    zwischenstand = dict(mitPunkten, elemente=[e for e in mitPunkten["elemente"] if not e.get("jeZeile")]
+                         + wenn("plaetze", jeZeile(mitPunkten)) + wenn("!plaetze", jeZeile(ohnePlaetze)))
     # Ergebnis nach Tanz: mit absoluter Wertung stehen Kategorien und Summe zwischen Name und Nation.
     spalten = {"spaltenbreite": 104, "kleinste": 18}
     tanzpunkte = liste("Starting List Bar.png", [
@@ -265,7 +277,7 @@ def wdsf(quelle, ordner, name, f):
         "siegerehrung": {"elemente": darueber(210, 796, 1470, "@platz", "@platztext") + freiMitNation("{kennung} {titel}")["elemente"]}, "offizielle": freiMitNation("{titel}"),
         "tanz": tafel, "infotext": frei("{titel}"), "naechstes": frei("{kennung}  {titel}"),
         "ergebnis": ohnePunkte, "ausgeschiedene": starter, "qualifizierte": starter, "einteilung": starter, "wertungsgericht": starter,
-        "wertung": mitPunkten, "zwischenstand": mitPunkten, "tanzpunkte": tanzpunkte, "podest": {"elemente": kopf() + [BAUSTEIN]}, "kissandcry": kiss,
+        "wertung": mitPunkten, "zwischenstand": zwischenstand, "tanzpunkte": tanzpunkte, "podest": {"elemente": kopf() + [BAUSTEIN]}, "kissandcry": kiss,
         "startnummern": {"elemente": [bild("Starting List Title Bar.png")] + startkopf(f["land"]) + [BAUSTEIN]},
         "randtafel": tafel}
     stil = {"balkenVon": f["von"], "balkenBis": f["bis"], "akzent": "#e8b020", "text": "#ffffff", "silber": "#c8ced6", "bronze": "#cd8950",
@@ -285,11 +297,16 @@ def dtv(quelle):
         return [bild("mainbar.png", 207, 118, .5), text("Überschrift", 420, 124, 1240, 60, "{titel}", 46, ROT, **s),
                 text("Unterzeile", 340, 186, 760, 52, "{untertitel}", 32, WEISS, **s)]
 
+    def mitErklaerung(layout):
+        """Unterzeile mit der Zählweise: Unter 24 kürzt das Programm die Erklärung, statt sie noch kleiner zu setzen."""
+        return dict(layout, elemente=[e | {"kleinste": 24} if e["name"] == "Unterzeile" else e for e in layout["elemente"]])
+
     def startbild():
         bild.gezeichnet("ort.png", ortsreiter)
+        bild.gezeichnet("ort-ohne-land.png", lambda: ortsreiter(False))
         bild.gezeichnet("tanzpaar.png", lambda: tanzpaar(HIER / "dtv"))
         b = bild.liste["tanzpaar.png"]["groesse"]
-        return [bild("mainbar.png", 193, 133, .5), nur(bild("ort.png", 1178, 206, .5), "ort"), bild("tanzpaar.png", 1505, 150, 64 / b[0])] \
+        return [bild("mainbar.png", 193, 133, .5), nur(bild("ort.png", 1178, 206, .5), "ort,ortNation"), nur(bild("ort-ohne-land.png", 1178, 206, .5), "ort,!ortNation"), bild("tanzpaar.png", 1505, 150, 64 / b[0])] \
             + startkopf("#1c1c1c")
 
     def liste(balken, ecke, spalten):
@@ -335,7 +352,7 @@ def dtv(quelle):
                               titel("{titel}", 420), unter(404)]},
         "siegerehrung": {"elemente": darueber(420, 796, 1270, "@platz", "@platztext", **s) + frei("{kennung} {titel}")["elemente"]}, "offizielle": frei("{titel}"), "tanz": tafel, "infotext": frei("{titel}"),
         "naechstes": frei("{kennung}  {titel}"), "ergebnis": ergebnis, "qualifizierte": starter, "ausgeschiedene": starter, "einteilung": starter, "wertungsgericht": starter,
-        "wertung": tabelle, "zwischenstand": tabelle, "tanzpunkte": tabelle, "podest": {"elemente": kopf() + [BAUSTEIN]}, "randtafel": tafel,
+        "wertung": mitErklaerung(tabelle), "zwischenstand": tabelle, "tanzpunkte": tabelle, "podest": {"elemente": kopf() + [BAUSTEIN]}, "randtafel": tafel,
         "startnummern": {"elemente": startbild() + [BAUSTEIN]}}
     stil = {"balkenVon": ROT, "balkenBis": "#a01818", "akzent": "#c0a256", "text": WEISS, "silber": "#c8ced6", "bronze": "#cd8950",
             "schrift": SEMI, "logo": "", "logoplatte": "#ffffff"}

@@ -585,6 +585,18 @@ QString videovorlagenOrdner()
 
 QString neueVorlagenkennung() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
 
+QString freierVorlagenname(const QString &basis, const QList<Videovorlage> &vorlagen)
+{
+    const auto vergeben = [&](const QString &name) {
+        return std::any_of(vorlagen.begin(), vorlagen.end(), [&name](const Videovorlage &v) { return v.name == name; })
+            || std::any_of(videosaetze().begin(), videosaetze().end(), [&name](const Videosatz &s) { return s.name == name; });
+    };
+    QString name = basis;
+    for (int n = 2; vergeben(name); ++n)
+        name = QStringLiteral("%1 %2").arg(basis).arg(n);
+    return name;
+}
+
 // --- Veranstaltung ------------------------------------------------------------
 
 QList<Videovorlage> videovorlagenDer(const Veranstaltung &v)
@@ -1120,6 +1132,8 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
     }
     if (name == QLatin1String("flaggen")) // nur für Bedingungen: Irgendeine Zeile hat eine Flagge, die Spalte bleibt dann für alle frei
         return std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); }) ? QStringLiteral("1") : QString();
+    if (name == QLatin1String("plaetze")) // nur für Bedingungen: Die Liste ist nach Plätzen gereiht, das Feld links trägt also einen Platz
+        return std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return z.rang > 0; }) ? QStringLiteral("1") : QString();
     if (name == QLatin1String("flagge")) // nur für Bedingungen
         return zeile >= 0 && zeile < s.zeilen.size() ? s.zeilen.at(zeile).flagge : s.flagge;
     return s.felder.value(name);

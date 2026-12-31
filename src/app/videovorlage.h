@@ -194,6 +194,8 @@ QStringList vorlagenwoerter(const QString &schluessel);
 // Ordner der Vorlagendateien (Dokumente/Tanzturnier/Videovorlagen), wird angelegt.
 QString videovorlagenOrdner();
 QString neueVorlagenkennung();
+// `basis`, mit Zahl dahinter, wenn eine der Vorlagen oder ein mitgelieferter Satz schon so heißt.
+QString freierVorlagenname(const QString &basis, const QList<Videovorlage> &vorlagen);
 
 // --- Veranstaltung ------------------------------------------------------------
 QList<Videovorlage> videovorlagenDer(const Veranstaltung &v);

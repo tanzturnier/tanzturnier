@@ -1990,7 +1990,9 @@
      "bewegung": "wischen",
      "richtung": "links",
      "dauer": 450,
-     "jeZeile": true
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "plaetze"
     },
     {
      "art": "bild",
@@ -2005,7 +2007,7 @@
      "richtung": "links",
      "dauer": 450,
      "nur": "gefuellt",
-     "nurFeld": "platz,platzangabe",
+     "nurFeld": "plaetze,platz,platzangabe",
      "jeZeile": true
     },
     {
@@ -2023,7 +2025,9 @@
      "bewegung": "einblenden",
      "verzoegerung": 300,
      "dauer": 250,
-     "jeZeile": true
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "plaetze"
     },
     {
      "art": "text",
@@ -2040,7 +2044,9 @@
      "bewegung": "einblenden",
      "verzoegerung": 300,
      "dauer": 250,
-     "jeZeile": true
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "plaetze"
     },
     {
      "art": "text",
@@ -2058,7 +2064,7 @@
      "verzoegerung": 300,
      "dauer": 250,
      "nur": "gefuellt",
-     "nurFeld": "!platzangabe",
+     "nurFeld": "plaetze,!platzangabe",
      "jeZeile": true
     },
     {
@@ -2077,7 +2083,7 @@
      "verzoegerung": 300,
      "dauer": 250,
      "nur": "gefuellt",
-     "nurFeld": "platzangabe",
+     "nurFeld": "plaetze,platzangabe",
      "jeZeile": true
     },
     {
@@ -2097,7 +2103,7 @@
      "dauer": 250,
      "fett": false,
      "nur": "gefuellt",
-     "nurFeld": "platzangabe",
+     "nurFeld": "plaetze,platzangabe",
      "jeZeile": true
     },
     {
@@ -2116,7 +2122,9 @@
      "verzoegerung": 300,
      "dauer": 250,
      "fett": false,
-     "jeZeile": true
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "plaetze"
     },
     {
      "art": "text",
@@ -2133,7 +2141,157 @@
      "bewegung": "einblenden",
      "verzoegerung": 300,
      "dauer": 250,
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "plaetze"
+    },
+    {
+     "art": "bild",
+     "name": "Starting List Bar",
+     "x": 204.0,
+     "y": 311.0,
+     "b": 1482.0,
+     "h": 67.0,
+     "bild": "dc67c2c2a553a21b42c22d9c64285f6f84d65ed0ccee10418cd4c1a39ced3e55",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450,
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze"
+    },
+    {
+     "art": "bild",
+     "name": "starting-list-bar-grau",
+     "x": 204.0,
+     "y": 311.0,
+     "b": 103.0,
+     "h": 67.0,
+     "bild": "8fe74dd993d8f2cfedaa29f81729513d441b8f648026aeb9206edb23052ccc55",
+     "einpassen": "strecken",
+     "bewegung": "wischen",
+     "richtung": "links",
+     "dauer": 450,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze,platz,platzangabe",
      "jeZeile": true
+    },
+    {
+     "art": "text",
+     "name": "Startnummer",
+     "x": 210,
+     "y": 315,
+     "b": 72,
+     "h": 56,
+     "text": "{startnummer}",
+     "groesse": 34,
+     "kleinste": 21,
+     "farbe": "#000000",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze"
+    },
+    {
+     "art": "text",
+     "name": "Name",
+     "x": 372,
+     "y": 315,
+     "b": 1000,
+     "h": 56,
+     "text": "{mitte}",
+     "groesse": 36,
+     "kleinste": 27,
+     "farbe": "#4a0c28",
+     "ausrichtung": "links",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze,!platzangabe",
+     "jeZeile": true
+    },
+    {
+     "art": "text",
+     "name": "Name neben dem Platz",
+     "x": 372,
+     "y": 315,
+     "b": 730,
+     "h": 56,
+     "text": "{mitte}",
+     "groesse": 36,
+     "kleinste": 22,
+     "farbe": "#4a0c28",
+     "ausrichtung": "links",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze,platzangabe",
+     "jeZeile": true
+    },
+    {
+     "art": "text",
+     "name": "Platz in Worten",
+     "x": 1122,
+     "y": 315,
+     "b": 250,
+     "h": 56,
+     "text": "{platzangabe}",
+     "groesse": 32,
+     "kleinste": 20,
+     "farbe": "#4a0c28",
+     "ausrichtung": "rechts",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "fett": false,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze,platzangabe",
+     "jeZeile": true
+    },
+    {
+     "art": "text",
+     "name": "Nation",
+     "x": 1384,
+     "y": 315,
+     "b": 126,
+     "h": 56,
+     "text": "{nation}",
+     "groesse": 36,
+     "kleinste": 22,
+     "farbe": "#4a0c28",
+     "ausrichtung": "rechts",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "fett": false,
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze"
+    },
+    {
+     "art": "text",
+     "name": "Punkte",
+     "x": 1546,
+     "y": 315,
+     "b": 126,
+     "h": 56,
+     "text": "{gesamt}",
+     "groesse": 34,
+     "kleinste": 21,
+     "farbe": "#000000",
+     "ausrichtung": "mitte",
+     "bewegung": "einblenden",
+     "verzoegerung": 300,
+     "dauer": 250,
+     "jeZeile": true,
+     "nur": "gefuellt",
+     "nurFeld": "!plaetze"
     }
    ]
   },
