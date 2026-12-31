@@ -10,6 +10,7 @@
 #include "exportdialoge.h"
 #include "hauptfenster.h"
 #include "liveexport.h"
+#include "starterbezeichnung.h"
 #include "stichrundendialog.h"
 #include "tanzmaske.h"
 #include "turnierfenster.h"
@@ -180,8 +181,10 @@ void Buehne::richteEin(int turnier)
 {
     m_turnier = turnier;
     m_tf = m_f.oeffneTurnierfenster(turnier);
-    a()->setzeRueckfrage([this](const QString &titel, const QString &) {
+    a()->setzeRueckfrage([this](const QString &titel, const QString &text) {
         fragen << titel;
+        if (m_zeige)
+            printf("    Frage: %s: %s\n", qPrintable(titel), qPrintable(text));
         return true;
     });
     a()->setzeMeldung([this](const QString &, const QString &text) { meldungen << text; });
@@ -289,7 +292,7 @@ void Buehne::anwesend(int nr, bool da)
 
 void Buehne::nachmeldung(const QString &partner, const QString &partnerin, const QString &verein, const QString &nummer)
 {
-    imDialog([this] { klick(a(), QStringLiteral("Paar nachmelden")); }, [&](QWidget *d) {
+    imDialog([this] { klick(a(), starterText(m_f.veranstaltung(), t(), QStringLiteral("Paar nachmelden"))); }, [&](QWidget *d) {
         const auto felder = d->findChildren<QLineEdit *>();
         const QStringList texte{partner, partnerin, verein};
         for (qsizetype i = 0; i < texte.size() && i < felder.size(); ++i)
@@ -379,6 +382,11 @@ void Buehne::papier(const QString &wr, const Zettel &z)
 
 const Veranstaltung &Buehne::veranstaltung() const { return m_f.veranstaltung(); }
 
+QJsonArray Buehne::digiAuftrag(const QString &wr)
+{
+    return http("GET", QStringLiteral("/api/digi/v1/auftrag"), {}, m_digis.value(wr))["runden"].toArray();
+}
+
 QString Buehne::digiSitzung(const QString &wr)
 {
     if (!m_digis.contains(wr)) {
@@ -397,7 +405,7 @@ void Buehne::digi(const QString &wr, const Zettel &z)
     // Das Gerät fragt laufend nach; der Server bekommt eine neue Runde erst mit dem nächsten Takt.
     QJsonArray runden;
     for (int i = 0; i < 20 && runden.isEmpty(); ++i) {
-        runden = http("GET", QStringLiteral("/api/digi/v1/auftrag"), {}, m_digis[wr])["runden"].toArray();
+        runden = digiAuftrag(wr);
         if (runden.isEmpty())
             warte(50);
     }
@@ -411,11 +419,26 @@ void Buehne::digi(const QString &wr, const Zettel &z)
             w.append(tanz.value(nr.toInt()));
         werte.append(w);
     }
+    QJsonObject zettel{{"werte", werte}};
+    if (r.contains("punkteMax")) { // Formation: Punkte je Wertungsgebiet, aus denen das Gerät Kreuze bzw. Plätze vorschlägt
+        QJsonArray gebiete, punkte;
+        for (const QJsonValue &g : r["gebiete"].toArray()) {
+            QJsonArray zeile;
+            for (const QJsonValue &wert : werte.first().toArray())
+                zeile.append(r["art"].toString() == QStringLiteral("plaetze") ? (wert.toInt() ? 10 - wert.toInt() : 1) : wert.toInt() ? 8 : 5);
+            gebiete.append(g["kuerzel"]);
+            punkte.append(zeile);
+        }
+        zettel["gebiete"] = gebiete;
+        zettel["punkte"] = punkte;
+    }
     const QString pfad = QStringLiteral("/api/digi/v1/runde/%1/").arg(r["freigabe"].toString());
     int entwurf = 0;
-    http("PUT", pfad + QStringLiteral("entwurf"), {{"werte", werte}, {"revision", ++m_revision}}, m_digis[wr], &entwurf);
-    const QJsonObject o = http("POST", pfad + QStringLiteral("absenden"), {{"werte", werte}, {"revision", ++m_revision}}, m_digis[wr], &status);
-    pruefe(entwurf == 200 && status == 200, QStringLiteral("Digi %1 abgesendet %2").arg(wr, o["text"].toString()));
+    zettel["revision"] = ++m_revision;
+    http("PUT", pfad + QStringLiteral("entwurf"), zettel, m_digis[wr], &entwurf);
+    zettel["revision"] = ++m_revision;
+    const QJsonObject o = http("POST", pfad + QStringLiteral("absenden"), zettel, m_digis[wr], &status);
+    pruefe(entwurf == 200 && status == 200, QStringLiteral("Digi %1 abgesendet %2").arg(wr, (QStringList(o["text"].toString()) + o["meldungen"].toVariant().toStringList()).join(u' ').trimmed()));
 }
 
 void Buehne::stichrunde(const QList<Zettel> &jeRichter)

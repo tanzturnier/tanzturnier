@@ -82,6 +82,14 @@ struct Sammler {
             g << liste(x);
         heats << QStringLiteral("%1: %2").arg(tanz, g.join(QStringLiteral(" | ")));
     }
+    // Tabellen mit Großem und Kleinem Finale: für die Runde zählen nur die Zeilen ohne die Starter des anderen.
+    void ohne(const std::set<int> &andere)
+    {
+        for (QList<int> *l : {&starter, &disq})
+            l->removeIf([&](int nr) { return andere.contains(nr); });
+        for (QMap<int, QString> *m : {&summen, &plaetze})
+            m->removeIf([&](const auto &x) { return andere.contains(x.key()); });
+    }
     Bild bild() const
     {
         Bild b;
@@ -182,7 +190,7 @@ void ergebniszeilen(Sammler &s, const Tafel &t)
         for (const QString &x : {QStringLiteral("Summe"), QStringLiteral("Summe der Plätze"), QStringLiteral("Kreuze")})
             if (t.spalte(x) >= 0)
                 s.summen[nr] = t.feld(z, x).section(QStringLiteral(" ("), 0, 0); // „7,5 (Regel 11)“
-        if (platz == QStringLiteral("disq.") || lage == QStringLiteral("disqualifiziert"))
+        if (platz == QStringLiteral("disq.") || platz == QStringLiteral("D") || lage == QStringLiteral("disqualifiziert"))
             s.disq << nr;
     }
 }
@@ -302,6 +310,7 @@ QList<Ausgabe> Buehne::liesFenster(int runde)
         if (const Tafel t = tafel(seite->ergebnis(), seite); !t.zeilen.isEmpty()) {
             Sammler s;
             ergebniszeilen(s, t);
+            s.ohne(anderesFinale(runde));
             fertig(Quelle::Ablauf, QStringLiteral("Endrundenergebnis"), s);
         }
     }
@@ -340,6 +349,7 @@ QList<Ausgabe> Buehne::liesFenster(int runde)
         m_tf->ergebnis()->zeige(m_turnier);
         Sammler s;
         ergebniszeilen(s, tafel(m_tf->ergebnis()->ergebnis(), m_tf->ergebnis()));
+        s.ohne(anderesFinale(runde));
         fertig(Quelle::Ergebnis, QStringLiteral("Endrunde"), s);
     }
     return aus;
@@ -481,9 +491,12 @@ QList<Ausgabe> Buehne::liesDruck(int runde) const
         fertig("Vorstellungsliste", vor);
         for (const Tafel &t : tafeln(druck(Liste::Siegerehrungsliste, runde)))
             ergebniszeilen(ehrung, t);
+        ehrung.ohne(anderesFinale(runde));
         fertig("Siegerehrungsliste", ehrung);
-        if (const QList<Tafel> l = tafeln(druck(Liste::Ergebnisliste, runde)); !l.isEmpty())
-            ergebniszeilen(erg, l.first());
+        for (const Tafel &t : tafeln(druck(Liste::Ergebnisliste, runde)))
+            if (t.spalte(QStringLiteral("Summe")) >= 0) // je Finale eine
+                ergebniszeilen(erg, t);
+        erg.ohne(anderesFinale(runde));
         fertig("Ergebnisliste", erg);
     }
     return aus;
@@ -496,7 +509,7 @@ Ausgabe Buehne::liesBericht(int runde) const
     for (const Tafel &x : tafeln(druck(Liste::Turnierbericht, std::max(0, runde)))) {
         if (runde == kGesamt && x.ueberschrift == QStringLiteral("Allgemeine Angaben"))
             for (const QStringList &z : x.zeilen)
-                if (z.first() == QStringLiteral("Paare gemeldet"))
+                if (z.first().endsWith(QStringLiteral(" gemeldet"))) // Paare, Formationen …
                     s.anzahl = ersteZahl(z.value(1));
         if (x.ueberschrift == QStringLiteral("Runden")) {
             for (const QStringList &z : x.zeilen)
@@ -511,6 +524,12 @@ Ausgabe Buehne::liesBericht(int runde) const
                     (z.value(3) == QStringLiteral("Disqualifikation") ? s.disq : s.ausgefallen) << z.value(1).toInt();
         }
     }
+    for (const Abschnitt &x : druck(Liste::Turnierbericht, std::max(0, runde)).abschnitte)
+        if (x.ueberschrift.startsWith(QStringLiteral("Trickbegrenzung"))) // „Nr. 208 (Kleines Finale): Disqualifikation …“
+            for (const QStringList &l : {x.kopfzeilen, x.hinweise})
+                for (const QString &h : l)
+                    if (runde != kGesamt && h.contains(QStringLiteral("(%1): Disqualifikation").arg(name)))
+                        s.disq << ersteZahl(h);
     return {Quelle::Bericht, QString(), s.bild()};
 }
 
@@ -560,6 +579,11 @@ QList<Ausgabe> Buehne::liesTablet(int runde)
         }
         for (const QJsonValue &z : o["kreuzsummen"].toArray()) // noch nicht entschieden
             zwischen.summen[z["startnummer"].toInt()] = zahlText(z["kreuze"].toDouble());
+        for (const QJsonValue &x : o["zweiteRunden"].toArray()) // Kleines Finale
+            for (const QJsonValue &z : x["zeilen"].toArray()) {
+                zwischen.raus << z["startnummer"].toInt();
+                zwischen.summen[zwischen.raus.last()] = zahlText(z["kreuze"].toDouble());
+            }
         fertig("Zwischenstand", zwischen);
     }
     const QJsonObject w = teil("wertung");
@@ -590,7 +614,9 @@ QList<Ausgabe> Buehne::liesDigis(int runde)
             const QJsonArray taenze = r["taenze"].toArray();
             const bool alle = taenze.size() == static_cast<int>(effektiveTaenze(t(), t().runden[static_cast<std::size_t>(runde)]).size());
             for (const QJsonValue &x : taenze) {
-                if (const auto g = gruppenAus(x["gruppen"].toArray()); !g.isEmpty() && alle) // absolute Wertung: nur der offene Tanz (digiAjs)
+                auto g = einzeln(gruppenAus(x["gruppen"].toArray()), runde);
+                g.removeIf([&](const QList<int> &e) { return e.size() == 1 && nummernAus(x["ausgefallen"].toArray()).contains(e.first()); }); // steht durchgestrichen da
+                if (!g.isEmpty() && alle) // absolute Wertung: nur der offene Tanz (digiAjs)
                     s.heat(tanzkurz(x["name"].toString(), runde), g);
                 s.ausgefallen << nummernAus(x["ausgefallen"].toArray());
             }
@@ -620,7 +646,7 @@ Ausgabe Buehne::liesMonitor(int runde)
                 for (int nr : folge)
                     gruppen << QList<int>{nr};
             }
-            s.heat(tanzkurz(unter, runde), gruppen);
+            s.heat(tanzkurz(unter, runde), einzeln(gruppen, runde));
         } else if (runde != kGesamt && art == QStringLiteral("qualifizierte") && (unter.startsWith(QStringLiteral("nach der %1 ").arg(name)) || unter.startsWith(QStringLiteral("nach dem %1 ").arg(name)))) {
             s.weiter << nummernAus(b["nummern"].toArray());
             s.anzahlWeiter = ersteZahl(unter.section(u'·', -1));
@@ -661,12 +687,19 @@ QList<Ausgabe> Buehne::liesWebseite(int runde) const
     const QString kennung = QStringLiteral("r%1").arg(runde + 1);
     if (!html.isEmpty()) {
         Sammler s;
-        s.anzahl = webangabe(html, QStringLiteral("Paare"));
+        s.anzahl = webangabe(html, QStringLiteral("(?:Paare|Formationen)"));
         s.anzahlWeiter = webangabe(html, QStringLiteral("Weiter"));
-        for (const Webzeile &z : webzeilen(html, t().id, kennung)) {
+        const QList<Webzeile> zeilen = webzeilen(html, t().id, kennung);
+        const bool entschieden = std::any_of(zeilen.begin(), zeilen.end(), [](const Webzeile &z) { return !z.klasse.isEmpty(); });
+        for (const Webzeile &z : zeilen) {
             s.starter << z.nr;
-            if (z.klasse.isEmpty()) // noch nicht entschieden: nur wer tanzt
+            if (!entschieden) // nur wer tanzt
                 continue;
+            if (z.klasse.isEmpty()) { // tanzt im Kleinen Finale weiter
+                s.raus << z.nr;
+                s.summen[z.nr] = z.zellen.value(2);
+                continue;
+            }
             s.auchLeer = {Feld::Ausgefallen, Feld::Disqualifiziert};
             (z.klasse == QStringLiteral("weiter") ? s.weiter : s.raus) << z.nr;
             s.summen[z.nr] = z.zellen.value(2);
@@ -683,12 +716,14 @@ QList<Ausgabe> Buehne::liesWebseite(int runde) const
             kurz.platz(z.nr, z.zellen.value(0));
             kurz.summen[z.nr] = z.zellen.value(3);
         }
+        kurz.ohne(anderesFinale(runde));
         fertig(QStringLiteral("Endrunde"), kurz);
         for (const Webzeile &z : webzeilen(seite(QStringLiteral("-endrunde")), t().id, QStringLiteral("g"))) {
             tabelle.starter << z.nr;
             tabelle.platz(z.nr, z.zellen.value(1));
             tabelle.summen[z.nr] = z.zellen.value(2);
         }
+        tabelle.ohne(anderesFinale(runde));
         fertig(QStringLiteral("Wertungstabelle"), tabelle);
     }
     return aus;
@@ -765,6 +800,8 @@ Ausgabe Buehne::liesEsv(int runde) const
         if ((runde == kGesamt || (istEndrunde(runde) && runde < wertung.size())) && e["platzGesamtVon"].toInt() > 0)
             s.platz(nr, e["platzGesamtVon"].toInt(), e["platzGesamtBis"].toInt());
     }
+    if (istEndrunde(runde))
+        s.ohne(anderesFinale(runde));
     return {Quelle::Meldung, QStringLiteral("ESV"), s.bild()};
 }
 
@@ -831,6 +868,29 @@ Ausgabe Buehne::liesWdsf(int runde) const
 // --- Vergleichen ---------------------------------------------------------------------------
 
 bool Buehne::istEndrunde(int runde) const { return runde >= 0 && t().runden[static_cast<std::size_t>(runde)].art == Rundenart::Endrunde; }
+
+// Starter des Kleinen Finales, wenn `runde` das Große ist, und umgekehrt; sonst leer
+std::set<int> Buehne::anderesFinale(int runde) const
+{
+    std::set<int> l;
+    for (int i = 0; i < static_cast<int>(t().runden.size()); ++i)
+        if (i != runde && istEndrunde(i) && istEndrunde(runde))
+            for (int nr : t().runden[static_cast<std::size_t>(i)].startnummern)
+                l.insert(nr);
+    return l;
+}
+
+// Tanzt jeder allein (Formation), nennen Digi und Saalmonitor eine Liste in Startfolge statt Gruppen zu je einem.
+QList<QList<int>> Buehne::einzeln(const QList<QList<int>> &gruppen, int runde) const
+{
+    if (!t().runden[static_cast<std::size_t>(runde)].einzelvortrag)
+        return gruppen;
+    QList<QList<int>> l;
+    for (const QList<int> &g : gruppen)
+        for (int nr : g)
+            l << QList<int>{nr};
+    return l;
+}
 
 // Kürzel zu jeder Schreibweise des Tanzes („Tango“, „TG“, „T“); leer, wenn es kein Tanz der Runde ist
 QString Buehne::tanzkurz(const QString &name, int runde) const

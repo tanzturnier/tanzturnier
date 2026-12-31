@@ -30,6 +30,7 @@
 #include "kern/modell.h"
 #include "server/digidienst.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QMap>
 #include <QNetworkAccessManager>
@@ -38,6 +39,7 @@
 #include <QTemporaryDir>
 
 #include <functional>
+#include <set>
 
 class QDialog;
 class QTableWidget;
@@ -61,7 +63,7 @@ enum class Feld {
     Summen,          // Kreuze, in der Endrunde die Platzsummen
     Weiter,          // wer in die nächste Runde kommt
     AnzahlWeiter,    // so viele; der Sollwert folgt aus `Weiter`
-    Raus,            // wer hier ausscheidet, auch Disqualifizierte
+    Raus,            // wer hier ausscheidet, auch Disqualifizierte; folgt ein Kleines Finale: wer dort tanzt
     Ausgefallen,     // wer in der Runde nicht (zu Ende) getanzt hat; im Ganzen: wer nicht am Start war
     Disqualifiziert,
     Plaetze,         // „110=13 101=10-11“; nach einer Kreuzrunde nur die der Ausgeschiedenen
@@ -155,6 +157,7 @@ public:
     QStringList liesAlles();        // zu allen Runden und im Ganzen, je Aussage eine Zeile
     void vergleiche(const Erwartung &e);
     QJsonObject http(const char *methode, const QString &pfad, const QJsonObject &rumpf = {}, const QString &sitzung = {}, int *status = nullptr);
+    QJsonArray digiAuftrag(const QString &wr); // was das angemeldete Gerät gerade zu werten hat, je Runde ein Eintrag
     Dokument druck(Liste liste, int runde) const; // was der Druck und die Vorschau setzen, vor dem PDF
     void warte(int ms = 0) const;
     bool warteBis(const std::function<bool()> &fertig, int ms = 10000) const;
@@ -177,6 +180,8 @@ private:
     void koppleTablet();
     void warteAufAusgaben() const;
     bool istEndrunde(int runde) const;
+    std::set<int> anderesFinale(int runde) const;
+    QList<QList<int>> einzeln(const QList<QList<int>> &gruppen, int runde) const;
     QString tanzkurz(const QString &text, int runde) const;
     QList<Ausgabe> liesFenster(int runde);
     QList<Ausgabe> liesDruck(int runde) const;
