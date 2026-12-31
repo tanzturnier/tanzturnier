@@ -6,6 +6,7 @@
 #include "flaggen.h"
 #include "wdsflizenzen.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "esv/esvimport.h"
 #include "esv/zweimport.h"
 #include "anzeigenamen.h"
@@ -1030,7 +1031,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     : Seite(k, eltern)
 {
     auto *layout = new QVBoxLayout(this);
-    auto *kopf = new QHBoxLayout;
+    auto *kopf = new Umbruchzeile;
     kopf->addWidget(ueberschrift(tr("Starter der Veranstaltung")));
     kopf->addStretch();
     m_knopfAlle = knopf(tr("Alle Starter"), this);
@@ -1099,7 +1100,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_filterleiste = new QWidget(links);
     auto *fl = new QVBoxLayout(m_filterleiste);
     fl->setContentsMargins(0, 0, 0, 0);
-    auto *arten = new QHBoxLayout;
+    auto *arten = new Umbruchzeile; // bricht um, statt das Hauptfenster breiter als kleine Bildschirme zu machen
     arten->setSpacing(4);
     m_artFilter = new QButtonGroup(this);
     for (int i = 0; i < 4; ++i) { // Beschriftung mit Anzahl: zaehleArten()
@@ -1116,6 +1117,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_suche = new QLineEdit(m_filterleiste);
     m_suche->setPlaceholderText(tr("Suchen nach Name, Verein oder Nummer"));
     m_suche->setClearButtonEnabled(true);
+    m_suche->setMinimumWidth(fontMetrics().averageCharWidth() * 20); // ein Name bleibt lesbar
     m_disziplin = new QComboBox(m_filterleiste);
     m_disziplin->setToolTip(tr("Nur Starter zeigen, die in einem Turnier dieser Disziplin gemeldet sind"));
     m_disziplin->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -1130,7 +1132,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_liste->setSelectionMode(QAbstractItemView::SingleSelection);
     m_liste->setSortingEnabled(false);
     ll->addWidget(m_liste, 1);
-    auto *knoepfe = new QHBoxLayout;
+    auto *knoepfe = new Umbruchzeile;
     auto *plus = knopf(tr("Neuer Starter"), links);
     auto *minus = knopf(tr("Löschen …"), links);
     knoepfe->addWidget(plus);

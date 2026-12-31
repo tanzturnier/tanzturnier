@@ -1307,9 +1307,20 @@ void VideoSteuerung::showEvent(QShowEvent *e)
 {
     // Breit genug für die Spalte samt Rollbalken: die Schrittknöpfe ▶ liegen am
     // rechten Rand. Erst hier stehen Stil und Schrift fest.
-    m_linkerBereich->setMinimumWidth(m_linkeSpalte->minimumSizeHint().width()
-                                     + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 12);
-    layout()->activate(); // Fenster gleich auf die neue Mindestbreite bringen
+    const auto misst = [this] {
+        m_knopfkasten->layout()->activate(); // von innen nach außen, sonst gälte noch das alte Maß
+        m_linkeSpalte->layout()->activate();
+        m_linkerBereich->setMinimumWidth(m_linkeSpalte->minimumSizeHint().width()
+                                         + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 12);
+        layout()->activate(); // Fenster gleich auf die neue Mindestbreite bringen
+    };
+    misst();
+    // Große Schrift auf kleinem Bildschirm: Einblendungsknöpfe in normaler Größe, sonst ragt das Fenster hinaus.
+    if (layout()->totalMinimumSize().width() > screen()->availableGeometry().width()) {
+        for (QAbstractButton *b : m_bilder->buttons())
+            b->setFont(font());
+        misst();
+    }
     QDialog::showEvent(e);
 }
 

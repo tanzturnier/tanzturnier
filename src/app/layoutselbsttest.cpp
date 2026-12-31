@@ -24,6 +24,8 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QDir>
+#include <QFontInfo>
+#include <QFontMetricsF>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -46,6 +48,7 @@ QStringList gequetscht(const QWidget &fenster, bool grob); // lizenzselbsttest.c
 namespace {
 
 constexpr QSize kPlatz(1280, 680); // 720 ohne Titelleiste
+constexpr qreal kZielbreite = 19.4; // Probetext in Vielfachen der Schrifthöhe
 
 void beruhige()
 {
@@ -60,6 +63,25 @@ QSize mindest(QWidget &w)
     return w.layout() ? s.expandedTo(w.layout()->totalMinimumSize()) : s;
 }
 
+// Dieselbe Schrift läuft je Rechner verschieden breit, im Debian-Abbild auf GitHub rund 5 % breiter als mit dem Qt von
+// qt.io. Solange es dieses Objekt gibt, stehen alle Texte so weit.
+class BreiteSchrift {
+public:
+    BreiteSchrift() : m_vorher(QApplication::font())
+    {
+        QFont f = m_vorher;
+        // Nur bis zu dieser Breite: Wo die Schrift schon so weit läuft, kommt nichts dazu.
+        const QFontMetricsF m(f);
+        const qreal ist = m.horizontalAdvance(QStringLiteral("Startnummern vergeben und drucken")) / QFontInfo(f).pixelSize();
+        f.setLetterSpacing(QFont::PercentageSpacing, std::max(100.0, 100 * kZielbreite / ist));
+        QApplication::setFont(f);
+    }
+    ~BreiteSchrift() { QApplication::setFont(m_vorher); }
+
+private:
+    QFont m_vorher;
+};
+
 QString text(const QSize &s) { return QStringLiteral("%1 x %2").arg(s.width()).arg(s.height()); }
 
 const QAbstractScrollArea *rollbereich(const QWidget *w, const QWidget *bis)
@@ -70,12 +92,13 @@ const QAbstractScrollArea *rollbereich(const QWidget *w, const QWidget *bis)
     return nullptr;
 }
 
-// Knöpfe außerhalb des Fensters und Rollbereiche, deren Inhalt seitlich unerreichbar abgeschnitten ist.
+// Knöpfe außerhalb des Fensters (Turnierfenster sind eigene Fenster und zählen nicht mit) und Rollbereiche, deren
+// Inhalt seitlich unerreichbar abgeschnitten ist.
 QStringList unerreichbar(const QWidget &fenster)
 {
     QStringList fund;
     for (const QAbstractButton *b : fenster.findChildren<QAbstractButton *>())
-        if (b->isVisible() && !b->text().isEmpty() && !rollbereich(b, &fenster) && !fenster.rect().contains(QRect(b->mapTo(&fenster, QPoint()), b->size())))
+        if (b->isVisible() && b->window() == &fenster && !b->text().isEmpty() && !rollbereich(b, &fenster) && !fenster.rect().contains(QRect(b->mapTo(&fenster, QPoint()), b->size())))
             fund << QStringLiteral("Knopf „%1“ außerhalb").arg(b->text());
     for (const QScrollArea *r : fenster.findChildren<QScrollArea *>())
         if (r->isVisible() && r->widget() && r->horizontalScrollBarPolicy() == Qt::ScrollBarAlwaysOff
@@ -106,9 +129,10 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         passt(d, name);
         d.fuegeEin(LayoutObjektArt::Text); // Eigenschaften rechts
         passt(d, name + QStringLiteral(" mit gewähltem Text"));
-        // Schriften laufen je Rechner verschieden breit (GitHub: 1309 statt 1260 Punkte), deshalb mit Reserve.
-        const int breite = mindest(d).width();
-        pruefe(breite <= kPlatz.width() - 40, QStringLiteral("Layout: %1 lässt Platz für breitere Schriften (mindestens %2 breit)").arg(name).arg(breite));
+        const BreiteSchrift breit;
+        LayoutDesigner b(demo, art, {});
+        b.fuegeEin(LayoutObjektArt::Text);
+        passt(b, name + QStringLiteral(", breitere Schrift"));
     }
 
     // FL-2: Doppelstart und eine Buchung, dazu Startbuch und Startgeld
@@ -173,6 +197,10 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         VideoSteuerung d(demo);
         d.setzeVorschaumodus(true);
         passt(d, QStringLiteral("Videosteuerung im Vorschau-Modus"));
+        const BreiteSchrift breit;
+        VideoSteuerung b(demo);
+        b.setzeVorschaumodus(true);
+        passt(b, QStringLiteral("Videosteuerung im Vorschau-Modus, breitere Schrift"));
     }
 
     // FL-8 und FL-10: Startseite, auch mit langem Ordnerpfad
@@ -207,6 +235,17 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
                                     {Seitenart::Panels, "Wertungsgerichte"}}) {
         f.zeigeSeite(art);
         passt(f, QStringLiteral("Hauptfenster, Seite „%1“").arg(QString::fromUtf8(name)));
+    }
+    {
+        const BreiteSchrift breit;
+        Hauptfenster b; // offene Fenster behalten ihre Schrift
+        b.setzeVeranstaltung(f.veranstaltung());
+        b.zeigeSeite(Seitenart::Starter);
+        auto *seite = b.findChild<StarterSeite *>();
+        for (const bool nachTurnieren : {false, true}) {
+            nachTurnieren ? seite->zeigeNachTurnieren(0) : seite->zeigeAlle();
+            passt(b, QStringLiteral("Starter %1, breitere Schrift").arg(nachTurnieren ? QStringLiteral("nach Turnieren") : QStringLiteral("alle")));
+        }
     }
 
     // FL-3

@@ -11,6 +11,7 @@
 #include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "ablaufplanansicht.h"
 #include "starterbezeichnung.h"
 #include <QIntValidator>
@@ -2362,7 +2363,7 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     m_kopf = ueberschrift(QString());
     layout->addWidget(m_kopf);
 
-    auto *knoepfe = new QHBoxLayout;
+    auto *knoepfe = new Umbruchzeile; // bricht um, statt das Hauptfenster breiter als kleine Bildschirme zu machen
     auto *plus = knopf(tr("Starter hinzufügen …"), this);
     auto *minus = knopf(tr("Aus dem Turnier nehmen …"), this);
     minus->setToolTip(tr("Streicht die Meldung aus diesem Turnier, samt schon erfassten Wertungen (mit Rückfrage). "
@@ -2413,6 +2414,7 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
                                      "Turnieren, in denen er startet."),
                                   this);
     erklaerung->setObjectName(QStringLiteral("hinweis"));
+    erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);
 
     connect(m_tabelle, &QTableWidget::itemChanged, this, &StartlisteSeite::zelleGeaendert);
