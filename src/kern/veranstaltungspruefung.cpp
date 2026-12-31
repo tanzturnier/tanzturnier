@@ -10,6 +10,7 @@
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuch.h"
+#include "kern/startgeld.h"
 #include "kern/testmodus.h"
 #include "kern/zeitplan.h"
 
@@ -661,6 +662,25 @@ private:
 
     void startgeld()
     {
+        std::map<std::string, std::map<int, Cent>> jeTag; // Tag → Starter → Summe der Turniere mit Tagesgrenze (TSO C 14.1)
+        std::map<std::string, const Turnier *> erstes;
+        for (const Turnier *t : m_offen) {
+            if (std::string x = startgeldHinweis(*t); !x.empty())
+                dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, std::move(x));
+            if (const auto g = startgeldgrenze(*t); g && g->jeTag > 0)
+                for (const Meldung &m : t->meldungen)
+                    if (const std::string tag = tagVon(t->datum); (jeTag[tag][m.starterId] += sollDerMeldung(t->startgeld, 0, m)) > g->jeTag && !erstes[tag])
+                        erstes[tag] = t;
+        }
+        for (const auto &[tag, t] : erstes) {
+            if (!t)
+                continue;
+            const Startgeldgrenze g = *startgeldgrenze(*t);
+            const auto &summen = jeTag[tag];
+            dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld,
+                 satz("Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.", anzeigetag(tag), betragText(g.jeTag), g.fundstelle,
+                      static_cast<int>(std::count_if(summen.begin(), summen.end(), [&g](const auto &x) { return x.second > g.jeTag; }))));
+        }
         // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
         for (const Verband verband : kVerbaende) {
             std::vector<const Turnier *> ohne;

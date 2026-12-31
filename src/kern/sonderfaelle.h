@@ -113,7 +113,7 @@ struct Pruefhinweis {
     std::string text;
     bool zahl = false; // betrifft die Zahl der Wertungsrichter (der Ablauf sperrt dafür eigens)
     bool abweichung = false; // andere Zahl als vorgesehen, auch eine gerade
-    bool vermerk = false; // auch als Warnung in den Turnierbericht (vermerkeAbweichendeWrZahl)
+    bool vermerk = false; // in den Turnierbericht, wenn die erste Runde so gewertet ist (vermerkeAbweichendeWrZahl)
 };
 
 struct WrEintrag {
@@ -147,8 +147,13 @@ struct Wertungsgerichtslage {
     std::vector<Trainereinsatz> trainer = {}; // Wertungsrichter, die ein startendes Team trainieren
     std::vector<WrEintrag> wertungsrichter;
     std::vector<std::string> vereineDerStarter;
+    std::vector<Verein> startervereine = {}; // dieselben mit Landesverband, nur für ähnliche Schreibweisen
     std::vector<std::string> personenAktivAmTag; // Personenschlüssel aller Tanzenden des Tages (11.10)
 };
+
+// Vermutlich derselbe Verein, nur anders geschrieben („TSC Beispiel“, „TSC Beispiel e. V.“)? Gleiche Namen und
+// verschiedene Landesverbände: nein. Ob es derselbe ist, bleibt offen, deshalb folgt daraus nur ein Hinweis.
+bool vereinAehnlich(const Verein &a, const Verein &b);
 
 std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage);
 

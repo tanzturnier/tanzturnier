@@ -2469,6 +2469,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         break;
     }
     case Ablaufschritt::Turnierende:
+        for (std::string &x : abschlusslageImTurnier(v, t, k.abschluss).wertungsgerichtHinweise)
+            h.push_back(std::move(x));
         break; // die offenen Punkte stehen in der Liste der Seite, nicht noch einmal als Hinweis
     }
     return h;

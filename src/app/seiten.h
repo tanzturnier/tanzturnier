@@ -337,7 +337,7 @@ private:
     QLabel *m_sperre = nullptr; // warum eine Angabe nicht (mehr) änderbar ist
     QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
-    static QString startgeldHinweisText();
+    static QString startgeldHinweisText(const Turnier &t);
     const Regelwerk *regelwerk() const; // zur Auswahl: das des TAF, sonst das des DTV
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();

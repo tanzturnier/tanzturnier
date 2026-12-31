@@ -339,6 +339,10 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         } else if ((freiAb < mindest || freiBis > 0) && (k < mindest || k > hoechstGleich)) {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = satz("Vorgesehen sind %1%2; eine andere Zahl entscheidet die Turnierleitung mit Begründung.", mal(hoechst), fund);
+        } else if (hoechstGleich > 0 && k > hoechstGleich) { // keine Zahl erfüllt Hälfte und Höchstzahl (G I 15.3.1 gegen 15.3.5)
+            o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
+            o.begruendung = satz("Mehr als %1 in der nächsten Runde%2. Wegen des Gleichstands ist keine Zahl nach der Regel möglich: Entscheidung der Turnierleitung mit Begründung.",
+                                 mal(hoechstGleich), fund);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
             o.begruendung = nachZahl ? satz("Abweichend von der verlangten Zahl%1: Entscheidung der Turnierleitung mit Begründung.", fund)

@@ -54,7 +54,7 @@ eine falsche Zahl von Tänzen in der E-Klasse.
   Hinweis. Vor dem ersten Upload mit dem DTV klären.
 - **SD-2** „Unter 8“ und die zusammengelegten Gruppen „Junioren I/II“, Klassen „B/A“, „B/A/S“, „A/S“ haben keinen
   ESV-Schlüssel. Übertragen wird die Einstufung laut Startbuch, sonst nichts, mit Hinweis.
-- **SD-3** DM Synchro Duo nach demselben Schema wie die DM Solo (Rückmeldung Johannes Koch vom 2026-12-30): D 8.1.2.1 nennt sie, in F III 73.2 fehlt sie.
+- **SD-3** DM Synchro Duo nach demselben Schema wie die DM Solo (Rückmeldung Johannes Koch vom 2026-12-30): D 8.1.2.1 nennt sie, in F III 73.2 fehlt sie. Sie zählt deshalb auch bei den Doppelstartern als Meisterschaft (C 12.4.1), nur als Hinweis. Frage an den DTV in `offene-punkte.md`.
 - **SD-4** 71.7 (B/A/S) steht ohne Einschränkung und gilt deshalb auch für Solisten.
 - **SD-5** Bei der DM gehen die Klassen aus 73.2 den Zusammenlegungen vor (Kinder I und II getrennt, A und S zusammen).
 - **SD-6** Senioren IV Latein ist zulässig (71.1, Beschluss 130), obwohl die Tabellen 73.3 und 73.4 dort leer sind. Dafür spricht auch die DM Solo: 73.2 führt Senioren IV Latein A/S, und 73.2.1 verlangt dafür die Landesmeisterschaft.
