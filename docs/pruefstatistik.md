@@ -12,26 +12,46 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 | 30.12.2026, Runden 2 und 3 | ? | ? | ? | ? | ? | ? | ? | ? | `pruefung-2026-12-30.md` |
 | 30.12.2026, unabhängig | `02ec91ca` | 22 | 1 | 19 | 90 | 48 | 158 | ? | `pruefung-unabhaengig-2026-12-30.md` |
 | 31.12.2026 | `0d46d65` | 22 | 1 | 12 | 75 | 65 | 153 | 87 | `pruefung-2026-12-31.md` |
+| 31.12.2026, Runde 2, dieselben Prüfer | `e245890` | 22 | 1 | 16 | 57 | 81 | 155 | 117 | `pruefung-2026-12-31-runde-2.md` |
+| 31.12.2026, Runde 2, neue Prüfer | `e245890` | 6 | 0 | 10 | 44 | 15 | 69 | 69 | `pruefung-2026-12-31-runde-2.md` |
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
 
-Vergleichbar sind bisher nur die beiden letzten Zeilen. P0 und P1 sanken zusammen von 20 auf 13, alle 13 waren neu, zwei davon Lücken in Korrekturen vom Vortag. Bei den P2 waren 33 neu und 42 ganz oder teilweise bekannt, bei den P3 41 neu und 24 bekannt. Zwischen den beiden Ständen kamen in `src`, `mobil` und `regelwerk` 5.490 Zeilen dazu, 525 entfielen.
+Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusammen sind es deshalb 222 statt 224. Als neu gilt, was in keinem früheren Bericht steht.
 
-P2 und P3 nach Bereich, 31.12.2026:
+## Verlauf
 
-| Bereich | P2 | P3 |
+Vergleichbar sind die drei Zeilen mit 22 Prüfern: 158, 153 und 155 Befunde. P0 und P1 zusammen gingen von 20 auf 13 zurück und liegen jetzt bei 17. Ein sinkender Trend ist das nicht.
+
+| Herkunft, Runde 2 vom 31.12. | 22 bisherige | 6 neue |
 |---|---|---|
-| DTV-Regeln und Turnierablauf | 12 | 13 |
-| Erfassung von Papierzetteln | 3 | 2 |
-| Ausdrucke, Web, Saalmonitor, ESV | 7 | 7 |
-| WDSF | 5 | 4 |
-| TAF | 6 | 2 |
-| Videoausgabe | 9 | 7 |
-| Digitale Wertung | 3 | 4 |
-| Check-in | 4 | 3 |
-| Fenster und Bedienung | 11 | 10 |
-| Mehrplatzbetrieb und Großveranstaltung | 9 | 5 |
-| Dateien, Versionen, Installation, Sicherheit | 6 | 8 |
+| lag schon im vorigen Stand, nie gemeldet | 89 | 67 |
+| schon in einem früheren Bericht | 38 | 0 |
+| aus Korrekturen vom 30. und 31.12. (Folge oder Lücke) | 28 | 2 |
+
+Mehr als die Hälfte der Befunde der 22 Prüfer war schon einen Stand früher zu finden. Jeder Prüfer nimmt sich in einem Durchgang andere Fälle vor und bringt ungefähr gleich viele Befunde mit. Die Summe einer Runde misst deshalb vor allem die Zahl der Prüfer. Aussagekräftiger sind die P0 und P1 und der Anteil aus Korrekturen.
+
+In der ersten Runde vom 31.12. waren alle 13 P0 und P1 neu, zwei davon Lücken in Korrekturen vom Vortag. In der zweiten stammen 6 von 17 aus Korrekturen, 1 war bekannt, 10 waren übersehen.
+
+P2 und P3 nach Bereich, 31.12.2026 (22 Prüfer in Runde 1, alle 28 in Runde 2):
+
+| Bereich | P2, Runde 1 | P3, Runde 1 | P2, Runde 2 | P3, Runde 2 |
+|---|---|---|---|---|
+| DTV-Regeln und Turnierablauf | 12 | 13 | 8 | 13 |
+| Erfassung von Papierzetteln | 3 | 2 | 1 | 2 |
+| Ausdrucke, Web, Saalmonitor, ESV | 7 | 7 | 28 | 17 |
+| WDSF | 5 | 4 | 12 | 14 |
+| TAF | 6 | 2 | 4 | 2 |
+| Videoausgabe | 9 | 7 | 2 | 11 |
+| Digitale Wertung | 3 | 4 | 2 | 4 |
+| Check-in | 4 | 3 | 4 | 6 |
+| Startgeld | – | – | 8 | 3 |
+| Fenster und Bedienung | 11 | 10 | 9 | 8 |
+| Mehrplatzbetrieb und Großveranstaltung | 9 | 5 | 2 | 4 |
+| Dateien, Versionen, Installation, Sicherheit | 6 | 8 | 9 | 9 |
+| Tests | – | – | 10 | 3 |
+
+„Startgeld“ und „Tests“ sind seit Runde 2 eigene Bereiche.
 
 ## Frühere Runden mit anderer Skala
 
