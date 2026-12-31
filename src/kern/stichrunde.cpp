@@ -10,6 +10,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/sonderfaelle.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -937,6 +938,65 @@ void entscheideMitGruppe(Stichrundenergebnis &e, const Turnier &t, const Stichru
 
 } // namespace
 
+std::vector<int> ausgefallenImTanz(const Stichrunde &s, std::size_t tanz)
+{
+    std::vector<int> aus;
+    for (std::size_t i = 0; i < s.startnummern.size(); ++i)
+        if (std::any_of(s.ausfaelle.begin(), s.ausfaelle.end(),
+                        [&](const Rundenausfall &a) { return a.startnummer == s.startnummern[i] && a.abTanz <= static_cast<int>(tanz); }))
+            aus.push_back(static_cast<int>(i));
+    return aus;
+}
+
+void setzeAusgefalleneAnsEnde(TanzWertungen &tanz, std::size_t richter, const std::vector<int> &aus)
+{
+    const int n = static_cast<int>(tanz.size());
+    std::vector<int> frei, rest; // bisherige Plätze der Ausgefallenen und der übrigen
+    for (int i = 0; i < n; ++i)
+        if (const int p = tanz[static_cast<std::size_t>(i)][richter]; p > 0)
+            (std::binary_search(aus.begin(), aus.end(), i) ? frei : rest).push_back(p);
+    // Alle übrigen da und verschieden: Ihre Reihenfolge steht fest, auch wenn das Feld des ausgefallenen Paares leer ist.
+    std::sort(rest.begin(), rest.end());
+    const bool eindeutig = rest.size() + aus.size() == tanz.size() && std::adjacent_find(rest.begin(), rest.end()) == rest.end();
+    for (int i = 0; i < n; ++i) {
+        int &p = tanz[static_cast<std::size_t>(i)][richter];
+        if (std::binary_search(aus.begin(), aus.end(), i))
+            p = n;
+        else if (eindeutig)
+            p = static_cast<int>(std::lower_bound(rest.begin(), rest.end(), p) - rest.begin()) + 1;
+        else if (p > 0) // doppelte Plätze bleiben doppelt und fallen weiter auf
+            p -= static_cast<int>(std::count_if(frei.begin(), frei.end(), [p](int f) { return f < p; }));
+    }
+}
+
+bool stichrundenplaetzeStimmen(const Stichrunde &s, std::size_t tanz, std::size_t richter)
+{
+    const TanzWertungen &w = s.wertungen[tanz];
+    const std::vector<int> aus = ausgefallenImTanz(s, tanz);
+    std::vector<int> plaetze;
+    for (std::size_t i = 0; i < w.size(); ++i) {
+        const int p = richter < w[i].size() ? w[i][richter] : 0;
+        if (!std::binary_search(aus.begin(), aus.end(), static_cast<int>(i)))
+            plaetze.push_back(p);
+        else if (p != static_cast<int>(w.size()))
+            return false;
+    }
+    return pruefePlaetze(plaetze).leer();
+}
+
+std::vector<std::string> stichrundenausfallSaetze(const Turnier &t, const Stichrunde &s)
+{
+    std::vector<std::string> l;
+    const auto &taenze = taenzeDerStichrunde(t, s);
+    for (int nr : s.startnummern)
+        for (const Rundenausfall &a : s.ausfaelle)
+            if (a.startnummer == nr)
+                l.push_back(a.abTanz <= 0 || a.abTanz >= static_cast<int>(taenze.size())
+                                ? satz("Nr. %1 ist zur Stichrunde nicht angetreten: letzter Platz in allen Tänzen.", nr)
+                                : satz("Nr. %1 hat die Stichrunde abgebrochen: letzter Platz ab %2.", nr, taenze[static_cast<std::size_t>(a.abTanz)]));
+    return l;
+}
+
 Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
     Stichrundenauswertung a;
@@ -958,25 +1018,20 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
     }
     if (!a.vollstaendig)
         return a;
-    // Je Tanz und Wertungsrichter jeder Platz genau einmal (Skating System Regel 4).
+    // Je Tanz und Wertungsrichter jeder Platz genau einmal (Skating System Regel 4), ohne die ausgefallenen Paare.
     for (std::size_t d = 0; d < taenze; ++d)
-        for (std::size_t w = 0; w < wr; ++w) {
-            std::vector<int> plaetze;
-            for (std::size_t i = 0; i < n; ++i)
-                plaetze.push_back(s.wertungen[d][i][w]);
-            std::sort(plaetze.begin(), plaetze.end());
-            for (std::size_t i = 0; i < n; ++i)
-                if (plaetze[i] != static_cast<int>(i) + 1) {
-                    a.fehler.push_back(satz("Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.",
-                                            taenzeDerStichrunde(t, s)[d], w + 1, n));
-                    break;
-                }
-        }
+        for (std::size_t w = 0; w < wr; ++w)
+            if (!stichrundenplaetzeStimmen(s, d, w))
+                a.fehler.push_back(satz("Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.", taenzeDerStichrunde(t, s)[d], w + 1,
+                                        n - ausgefallenImTanz(s, d).size()));
     if (!a.fehler.empty())
         return a;
     a.auswertbar = true;
     a.ergebnis = werteStichrunde(s.wertungen, s.startnummern, std::max(1, s.freiePlaetze),
                                  static_cast<int>(s.zweck == Stichrundenzweck::Schnitt ? taenze : t.taenze.size()), regeln);
+    // Der gemeinsame letzte Platz ist oben geprüft und kein Eingabefehler.
+    for (const std::string &h : pruefeEndrunde(s.wertungen))
+        std::erase(a.ergebnis.hinweise, h);
     if (!s.gleichstandGruppe.empty())
         entscheideMitGruppe(a.ergebnis, t, s);
     return a;

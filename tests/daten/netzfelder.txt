@@ -1,4 +1,4 @@
-Protokoll 7
+Protokoll 8
 ablauf.abweichungGenehmigt
 ablauf.ajsAusgefallen
 ablauf.beginn
@@ -225,6 +225,7 @@ starter.wdsfKennung
 starter.zulassung
 stichrunde.angesetzt
 stichrunde.angesetztDurch
+stichrunde.ausfaelle
 stichrunde.erfassteZettel
 stichrunde.freiePlaetze
 stichrunde.gleichstandGruppe

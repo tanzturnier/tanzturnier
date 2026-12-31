@@ -16,6 +16,8 @@ Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer s
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
 
+Beginnt der Eintrag im Feld „Zulassung“ mit „WDSF“, gilt für das Turnier das Regelwerk der WDSF. Turnierformen, Startgruppen und Tänze stehen dann aus diesem Regelwerk zur Wahl. Sind schon Angaben eingetragen, die sich dadurch ändern, fragt das Programm vorher.
+
 Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startliste“, „Check-in“, dann ein Reiter je Runde, „Ergebnis“ und zuletzt „Abschluss“. Das Fenster öffnet sich dort, wo das Turnier gerade steht, und geht mit jedem Schritt von selbst weiter. ● ist die aktuelle Runde, ✓ eine abgeschlossene, ○ eine, die noch kommt. „Check-in“ verschwindet mit der ersten Runde, „Abschluss“ erscheint nach der Endrunde.
 
 Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
@@ -144,11 +146,13 @@ Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. 
 
 ## Nächste Runde und geteilte Plätze
 
-Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen.
+Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen. Bleibt bei einem WDSF-Turnier wegen des Gleichstands gar keine Zahl für das Finale, bietet das Programm eine weitere Runde mit allen Gleichstehenden an; die Chairperson entscheidet mit Begründung.
 
 Korrigieren Sie nach der Qualifikation noch eine Wertung und ergibt sich dadurch ein anderes Feld, tragen die Listen „Qualifizierte Paare“ und „Ausgeschiedene Paare“ und die Qualifikationsübersicht einen Warnsatz, in der Vorschau und auf dem Papier. Hängen Sie solche Blätter nicht aus. Gehen Sie zur Runde zurück und legen Sie mit „Weiter“ die nächste Runde neu an, oder behalten Sie deren Feld mit einer Begründung. Danach drucken Sie die Listen neu.
 
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
+
+Tritt ein Paar zur Stichrunde nicht an oder bricht es ab, klicken Sie auf dem Zettel auf „Paar fällt aus“ und wählen das Paar. Es bekommt dann von allen Wertungsrichtern den letzten Platz, bei einem Abbruch ab dem Tanz, in dem die Marke steht. Die übrigen Paare rücken auf dem Zettel auf, ihre Reihenfolge bleibt. Fallen mehrere Paare aus, teilen sie sich den letzten Platz. Über denselben Knopf nehmen Sie den Ausfall zurück. Haben Sie danach schon weitere Plätze eingetragen oder den Dialog neu geöffnet, geben Sie die Plätze der betroffenen Tänze neu ein.
 
 ## Turnier abschließen
 

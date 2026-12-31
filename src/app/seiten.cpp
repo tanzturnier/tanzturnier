@@ -21,6 +21,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "abgleich/personenabgleich.h"
 #include "kern/auslosung.h"
 #include "kern/nachtrag.h"
 #include "kern/satz.h"
@@ -1247,6 +1248,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         auto *e = new QLineEdit(allgemein);
         connect(e, &QLineEdit::textEdited, this, [this, feld](const QString &text) {
             if (Turnier *t = turnier()) {
+                if (feld == &Turnier::zulassung && !m_zulassungVorher)
+                    m_zulassungVorher = t->zulassung;
                 t->*feld = ss(text);
                 m_k.geaendert();
             }
@@ -1263,6 +1266,9 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_kuerzel = textfeld(tr("Kürzel"), &Turnier::kuerzel);
     m_zulassung = textfeld(tr("Zulassung"), &Turnier::zulassung);
     m_zulassung->setPlaceholderText(tr("z. B. offen, nur Landesverband"));
+    m_zulassung->setToolTip(tr("Beginnt der Eintrag mit „WDSF“, gelten die Regeln der WDSF: Wettbewerbsarten, Turnierformen, Startgruppen und Tänze kommen dann "
+                               "aus ihrem Regelwerk."));
+    connect(m_zulassung, &QLineEdit::editingFinished, this, &TurnierSeite::zulassungGeaendert);
 
     auto auswahl = [this, allgemein, form](const QString &beschriftung) {
         auto *b = new QComboBox(allgemein);
@@ -1532,7 +1538,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
 const Regelwerk *TurnierSeite::regelwerk() const
 {
     const Turnier *t = turnier();
-    return t && verbandDesTurniers(*t) == Verband::TAF ? &regelnDerVeranstaltung(*m_k.v, Verband::TAF) : m_k.regelwerk;
+    const Verband verband = t ? verbandDesTurniers(*t) : Verband::DTV;
+    return verband != Verband::DTV ? &regelnDerVeranstaltung(*m_k.v, verband) : m_k.regelwerk;
 }
 
 const Wettbewerbsart *TurnierSeite::wettbewerbsart() const
@@ -1578,6 +1585,110 @@ void TurnierSeite::zeigeVerband()
     m_beisitzer->setEnabled(beisitzer);
 }
 
+// Fragt nach, wenn beim Umstellen auf `ziel` eingetragene Angaben wechseln. Ein noch unbearbeitetes Turnier wechselt ohne Frage.
+bool TurnierSeite::bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel)
+{
+    QStringList verlust;
+    const auto feld = [&](const QString &name, const std::string &a, const std::string &b) {
+        if (a != b && !a.empty())
+            verlust << tr("%1: %2 → %3").arg(name, qs(a), b.empty() ? tr("leer") : qs(b));
+    };
+    feld(tr("Wettbewerbsart"), alt.wettbewerbsart, neu.wettbewerbsart);
+    feld(tr("Turnierform"), alt.turnierform, neu.turnierform);
+    feld(tr("Startgruppe"), alt.startgruppe, neu.startgruppe);
+    feld(tr("Startklasse"), alt.startklasse, neu.startklasse);
+    feld(tr("Turnierart"), alt.turnierart, neu.turnierart);
+    const auto taenze = [](const Turnier &x) {
+        QStringList l;
+        for (const std::string &tanz : x.taenze)
+            l << anzeigeTanz(tanz);
+        return l.join(QStringLiteral(", ")).toStdString();
+    };
+    feld(tr("Tänze"), taenze(alt), taenze(neu));
+    if (alt.meisterschaftsplaetze != neu.meisterschaftsplaetze && alt.meisterschaftsplaetze > 0)
+        verlust << tr("Meisterschaftsplätze: %1 → %2").arg(alt.meisterschaftsplaetze).arg(neu.meisterschaftsplaetze);
+    if (alt.rollen.beisitzerIds.size() != neu.rollen.beisitzerIds.size())
+        verlust << tr("Beisitzer: entfällt");
+    const Turnier leer = vorlageTurnier(*m_k.v, m_k.regelwerk);
+    const bool unbearbeitet = ziel != Verband::DTV && alt.meldungen.empty() && alt.rollen.beisitzerIds.empty() && alt.wettbewerbsart == leer.wettbewerbsart
+                              && alt.turnierform == leer.turnierform && alt.startgruppe == leer.startgruppe
+                              && alt.startklasse == leer.startklasse && alt.turnierart == leer.turnierart && alt.taenze == leer.taenze
+                              && alt.meisterschaftsplaetze == leer.meisterschaftsplaetze;
+    if (verlust.isEmpty() || unbearbeitet)
+        return true;
+    const QString text = (ziel == Verband::TAF    ? tr("Das Turnier auf TAF umstellen? Diese Angaben ändern sich:")
+                          : ziel == Verband::WDSF ? tr("Das Turnier auf WDSF umstellen? Diese Angaben ändern sich:")
+                                                  : tr("Das Turnier auf DTV umstellen? Diese Angaben ändern sich:"))
+                         + QStringLiteral("\n\n") + verlust.join(u'\n');
+    return m_verbandsfrage ? m_verbandsfrage(text) : Systemmeldung::bestaetige(this, tr("Verband"), text, tr("Umstellen"));
+}
+
+// Stand vor dem Umstellen auf einen anderen Verband, für den Weg zurück nach einem Fehlgriff.
+std::string TurnierSeite::wechselschluessel(const Turnier &t) const
+{
+    return m_k.v->kennung + '|' + std::to_string(t.id) + '|' + t.datum + '|' + t.titel;
+}
+
+static void uebernimmAngaben(Turnier &t, const Turnier &a)
+{
+    t.wettbewerbsart = a.wettbewerbsart;
+    t.turnierform = a.turnierform;
+    t.startgruppe = a.startgruppe;
+    t.startklasse = a.startklasse;
+    t.turnierart = a.turnierart;
+    t.taenze = a.taenze;
+    t.meisterschaftsplaetze = a.meisterschaftsplaetze;
+}
+
+static bool gleicheAngaben(const Turnier &a, const Turnier &b)
+{
+    return a.wettbewerbsart == b.wettbewerbsart && a.turnierform == b.turnierform && a.startgruppe == b.startgruppe && a.startklasse == b.startklasse
+           && a.turnierart == b.turnierart && a.taenze == b.taenze && a.meisterschaftsplaetze == b.meisterschaftsplaetze;
+}
+
+// „WDSF“ am Anfang der Zulassung kam dazu oder fiel weg: Die Listen folgen dem Regelwerk des Verbands, die Angaben auf
+// Wunsch auch. Ohne Umstellen bleiben sie stehen und lassen sich einzeln ändern.
+void TurnierSeite::zulassungGeaendert()
+{
+    Turnier *t = turnier();
+    if (m_fuellt || !t || !m_zulassungVorher)
+        return;
+    const auto istWdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
+    const bool vorher = istWdsf(*m_zulassungVorher), wdsf = istWdsf(t->zulassung);
+    m_zulassungVorher.reset(); // vor der Frage: Sie nimmt dem Feld den Fokus und meldet noch einmal
+    if (vorher == wdsf || verbandDesTurniers(*t) == Verband::TAF)
+        return;
+    Turnier neu = *t;
+    const std::string schluessel = wechselschluessel(*t);
+    const auto gemerkt = m_vorWechsel.find(schluessel);
+    if (wdsf)
+        if (const QString g = wdsfGruppeZurDtvGruppe(qs(neu.startgruppe)); !g.isEmpty())
+            neu.startgruppe = ss(g);
+    if (passeAnZulassung(*m_k.v, neu)) {
+        // Zurück nach einem Fehlgriff: der Stand von vorher. Ohne Frage nur, wenn die Angaben noch die Vorgaben vom Umstellen sind.
+        const bool zurueck = gemerkt != m_vorWechsel.end() && istWdsf(gemerkt->second.vorher.turnierform) == wdsf;
+        if (zurueck)
+            uebernimmAngaben(neu, gemerkt->second.vorher);
+        if (!meisterschaftsplaetzeMoeglich(neu, regelnDesTurniers(*m_k.v, neu)))
+            neu.meisterschaftsplaetze = 0;
+        const bool still = zurueck && gemerkt->second.vorgaben && gleicheAngaben(*t, gemerkt->second.nachher);
+        const bool umstellen = still || bestaetigeUmstellung(*t, neu, wdsf ? Verband::WDSF : Verband::DTV);
+        t = turnier();
+        if (!t)
+            return;
+        if (umstellen) {
+            Verbandswechsel &w = m_vorWechsel[schluessel] = {*t, neu, !zurueck};
+            uebernimmAngaben(*t, neu);
+            m_k.geaendert();
+            zeige(m_turnier); // ergänzt Vorgaben
+            if ((t = turnier()))
+                w.nachher = *t;
+            return;
+        }
+    }
+    zeige(m_turnier);
+}
+
 void TurnierSeite::verbandGewaehlt()
 {
     Turnier *t = turnier();
@@ -1595,34 +1706,16 @@ void TurnierSeite::verbandGewaehlt()
     probe.funktionaere = m_k.v->funktionaere;
     probe.turniere.push_back(*t);
     const Turnier vorher = *t;
-    const std::string schluessel = m_k.v->kennung + '|' + std::to_string(t->id) + '|' + t->datum + '|' + t->titel;
+    const std::string schluessel = wechselschluessel(*t);
     const auto gemerkt = m_vorWechsel.find(schluessel);
     const bool zurueck = !taf && gemerkt != m_vorWechsel.end();
-    if (!zurueck && wechsleVerband(probe, probe.turniere.front(), taf)) {
-        const Turnier &n = probe.turniere.front();
-        QStringList verlust;
-        const auto feld = [&](const QString &name, const std::string &a, const std::string &b) {
-            if (a != b && !a.empty())
-                verlust << tr("%1: %2 → %3").arg(name, qs(a), b.empty() ? tr("leer") : qs(b));
-        };
-        feld(tr("Wettbewerbsart"), t->wettbewerbsart, n.wettbewerbsart);
-        feld(tr("Turnierform"), t->turnierform, n.turnierform);
-        feld(tr("Startgruppe"), t->startgruppe, n.startgruppe);
-        feld(tr("Startklasse"), t->startklasse, n.startklasse);
-        feld(tr("Turnierart"), t->turnierart, n.turnierart);
-        if (t->rollen.beisitzerIds.size() != n.rollen.beisitzerIds.size())
-            verlust << tr("Beisitzer: entfällt");
-        const Turnier leer = vorlageTurnier(*m_k.v, m_k.regelwerk);
-        const bool unbearbeitet = taf && t->meldungen.empty() && t->rollen.beisitzerIds.empty() && t->wettbewerbsart == leer.wettbewerbsart
-                                  && t->turnierform == leer.turnierform && t->startgruppe == leer.startgruppe
-                                  && t->startklasse == leer.startklasse && t->turnierart == leer.turnierart;
-        if (!verlust.isEmpty() && !unbearbeitet) {
-            const QString text = (taf ? tr("Das Turnier auf TAF umstellen? Diese Angaben ändern sich:") : tr("Das Turnier auf DTV umstellen? Diese Angaben ändern sich:"))
-                                 + QStringLiteral("\n\n") + verlust.join(u'\n');
-            if (!(m_verbandsfrage ? m_verbandsfrage(text) : Systemmeldung::bestaetige(this, tr("Verband"), text, tr("Umstellen")))) {
-                zeigeVerband();
-                return;
-            }
+    const bool still = zurueck && gleicheAngaben(*t, gemerkt->second.nachher);
+    if (!still && wechsleVerband(probe, probe.turniere.front(), taf)) {
+        if (zurueck)
+            uebernimmAngaben(probe.turniere.front(), gemerkt->second.vorher);
+        if (!bestaetigeUmstellung(*t, probe.turniere.front(), taf ? Verband::TAF : Verband::DTV)) {
+            zeigeVerband();
+            return;
         }
     }
     if (!wechsleVerband(*m_k.v, *t, taf)) {
@@ -1632,15 +1725,10 @@ void TurnierSeite::verbandGewaehlt()
         return;
     }
     if (taf) {
-        m_vorWechsel[schluessel] = vorher;
+        m_vorWechsel[schluessel] = {vorher, *t, true};
     } else if (zurueck) { // Fehlgriff: alles wieder wie vor dem Umstellen
-        const Turnier &a = gemerkt->second;
-        t->wettbewerbsart = a.wettbewerbsart;
-        t->turnierform = a.turnierform;
-        t->startgruppe = a.startgruppe;
-        t->startklasse = a.startklasse;
-        t->turnierart = a.turnierart;
-        t->taenze = a.taenze;
+        const Turnier &a = gemerkt->second.vorher;
+        uebernimmAngaben(*t, a);
         t->rollen.beisitzerIds = a.rollen.beisitzerIds;
         std::erase_if(t->rollen.beisitzerIds, [&](int id) { return !findeFunktionaer(*m_k.v, id); }); // inzwischen gelöscht
         m_vorWechsel.erase(gemerkt);
@@ -1653,6 +1741,8 @@ QString TurnierSeite::wertungsrichterWarnung() const { return m_wrWarnung->text(
 
 void TurnierSeite::zeige(int index)
 {
+    if (index != m_turnier)
+        m_zulassungVorher.reset();
     m_turnier = index;
     Turnier *t = turnier();
     if (!t)

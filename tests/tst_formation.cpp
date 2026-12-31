@@ -740,6 +740,29 @@ private slots:
         QCOMPARE(platz(t, 1), (Platzbereich{1, 1}));
     }
 
+    // Prüfrunde 2, SK-2: Nr. 3 tritt zur Stichrunde nicht an. Nr. 4 rückt vor sie, bleibt aber hinter Nr. 2.
+    void stichrundeMitAusfall()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(4, 6, "AT");
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        kreuze(t.runden[0], {6, 5, 4, 3});
+        QVERIFY(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw));
+        t.runden[1].wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        t.runden[1].wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        t.runden[1].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 3, 4, 2, 3, 4}, {4, 2, 3, 4, 2, 3}, {3, 4, 2, 3, 4, 2}}};
+        QVERIFY(legeStichrundeAn(t, stichrundeUmPlatzEins(t, rw), "2027-03-06T21:00:00", "TL", rw));
+        Stichrunde &s = t.stichrunden[0];
+        s.wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 2, 2, 2, 2, 2}, {3, 3, 3, 3, 3, 3}}};
+        s.ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, false, {}, {}});
+        for (std::size_t w = 0; w < 6; ++w)
+            setzeAusgefalleneAnsEnde(s.wertungen[0], w, ausgefallenImTanz(s, 0));
+        QCOMPARE(platz(t, 2), (Platzbereich{2, 2}));
+        QCOMPARE(platz(t, 4), (Platzbereich{3, 3}));
+        QCOMPARE(platz(t, 3), (Platzbereich{4, 4}));
+        QVERIFY(stichrundenausfallSaetze(t, s).front().find("F I") == std::string::npos); // gilt nur für Paare
+    }
+
     // G I 15.3.1: An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil.
     void endrundeMindestensDieHaelfte()
     {

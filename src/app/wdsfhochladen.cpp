@@ -44,22 +44,7 @@ WdsfHochladenDialog::WdsfHochladenDialog(const QString &token, const Veranstaltu
     m_vorschau->setReadOnly(true);
     m_vorschau->setMinimumSize(680, 340);
     m_vorschau->setAccessibleName(tr("Vorschau"));
-    QStringList text;
-    const auto abschnitt = [&](const QString &titel, const QStringList &zeilen) {
-        if (zeilen.isEmpty())
-            return;
-        if (!text.isEmpty())
-            text << QString();
-        text << titel;
-        for (const QString &z : zeilen)
-            text << QStringLiteral("  ") + z;
-    };
-    abschnitt(tr("Das Hochladen ist noch nicht möglich:"), m_plan.hindernisse);
-    abschnitt(tr("Bitte beachten:"), m_plan.hinweise);
-    abschnitt(tr("Das wird gesendet (Runden %1):").arg(m_plan.runden.join(QStringLiteral(", "))), m_plan.schritte);
-    if (text.isEmpty())
-        text << tr("Es gibt nichts zu senden.");
-    m_vorschau->setPlainText(text.join(QLatin1Char('\n')));
+    zeigeVorschau();
     layout->addWidget(m_vorschau, 1);
 
     m_bestaetigung = new QCheckBox(tr("Ich habe die Vorschau geprüft; diese Angaben sollen zur WDSF."), this);
@@ -97,6 +82,30 @@ void WdsfHochladenDialog::setzeBasis(const QUrl &basis)
     zeigeZiel();
 }
 
+void WdsfHochladenDialog::zeigeVorschau()
+{
+    QStringList text;
+    const auto abschnitt = [&](const QString &titel, const QStringList &zeilen) {
+        if (zeilen.isEmpty())
+            return;
+        if (!text.isEmpty())
+            text << QString();
+        text << titel;
+        for (const QString &z : zeilen)
+            text << QStringLiteral("  ") + z;
+    };
+    abschnitt(tr("Das Hochladen ist noch nicht möglich:"), m_plan.hindernisse);
+    QStringList vergeben;
+    for (const WdsfNummernkonflikt &k : m_konflikte)
+        vergeben << k.text;
+    abschnitt(tr("Wird nicht gesendet, die Startnummer ist bei der WDSF vergeben:"), vergeben);
+    abschnitt(tr("Bitte beachten:"), m_plan.hinweise);
+    abschnitt(tr("Das wird gesendet (Runden %1):").arg(m_plan.runden.join(QStringLiteral(", "))), m_plan.schritte);
+    if (text.isEmpty())
+        text << tr("Es gibt nichts zu senden.");
+    m_vorschau->setPlainText(text.join(QLatin1Char('\n')));
+}
+
 void WdsfHochladenDialog::zeigeZiel()
 {
     m_ziel->setText(tr("Ziel: %1, Wettbewerb %2").arg(m_client.basis().toString()).arg(m_plan.wettbewerb));
@@ -130,19 +139,42 @@ void WdsfHochladenDialog::fertig(const WdsfUploadergebnis &e)
     m_schliessen->setEnabled(true);
     // Ein zweiter Lauf braucht eine neue Bestätigung.
     m_bestaetigung->setChecked(false);
+    if (!e.nummernkonflikte.isEmpty()) {
+        m_konflikte = e.nummernkonflikte;
+        m_plan = ohneKonflikte(m_plan, m_konflikte);
+        zeigeVorschau();
+    }
     m_bestaetigung->setEnabled(m_plan.moeglich());
+    QStringList nummern;
+    for (const WdsfNummernkonflikt &k : std::as_const(m_konflikte))
+        nummern << QString::number(k.startnummer);
+    const QString weg = tr("Bitte die Startnummern hier und bei der WDSF in Übereinstimmung bringen und danach diesen Dialog neu öffnen.");
     QStringList text;
-    const int gesamt = static_cast<int>(m_plan.teilnehmer.size());
-    text << (e.ganz() ? tr("Fertig: Die WDSF hat alle %1 Einträge angenommen.").arg(gesamt)
-                      : tr("Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.")
-                            .arg(e.gesendet).arg(gesamt));
-    if (!e.abbruch.isEmpty())
-        text << e.abbruch;
-    text += e.fehler.mid(0, 8);
-    if (e.fehler.size() > 8)
-        text << tr("… und %1 weitere").arg(e.fehler.size() - 8);
+    if (!e.nummernkonflikte.isEmpty()) {
+        text << tr("Nichts gesendet: Bei der WDSF tragen andere Teilnehmer die Startnummern %1.").arg(nummern.join(QStringLiteral(", "))) << weg;
+        if (m_plan.moeglich())
+            text << tr("Die übrigen %1 Einträge gehen nach neuer Bestätigung hinaus.").arg(m_plan.teilnehmer.size());
+    } else {
+        const int gesamt = static_cast<int>(m_plan.teilnehmer.size());
+        if (e.ganz())
+            text << tr("Fertig: Die WDSF hat alle %1 Einträge angenommen.").arg(gesamt);
+        else if (e.nummerVergeben)
+            text << tr("Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Startnummern sind dort schon vergeben, erneutes Senden hilft nicht.")
+                        .arg(e.gesendet).arg(gesamt)
+                 << weg;
+        else
+            text << tr("Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.")
+                        .arg(e.gesendet).arg(gesamt);
+        if (!nummern.isEmpty())
+            text << tr("Nicht gesendet wegen der Startnummer: %1.").arg(nummern.join(QStringLiteral(", "))) << weg;
+        if (!e.abbruch.isEmpty())
+            text << e.abbruch;
+        text += e.fehler.mid(0, 8);
+        if (e.fehler.size() > 8)
+            text << tr("… und %1 weitere").arg(e.fehler.size() - 8);
+    }
     m_meldung->setText(text.join(QLatin1Char('\n')));
-    setzeTextrolle(m_meldung, e.ganz() ? Farbrolle::Keine : Farbrolle::Fehler);
+    setzeTextrolle(m_meldung, e.ganz() && m_konflikte.isEmpty() ? Farbrolle::Keine : Farbrolle::Fehler);
 }
 
 void WdsfHochladenDialog::reject()

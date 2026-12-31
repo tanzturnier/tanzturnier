@@ -177,6 +177,9 @@ std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t);
 // ersten TAF-Turnier der Veranstaltung die Fassung fest. false, wenn es nicht geht
 // oder kein Regelwerk des TAF geladen ist; dann bleibt alles unverändert.
 bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf);
+// Die Zulassung nennt die WDSF, die Turnierform nicht (oder umgekehrt): stellt die Angaben auf das Regelwerk des Verbands
+// um, den die Zulassung nennt. false, wenn nichts anzupassen ist oder es nicht mehr geht; dann bleibt alles unverändert.
+bool passeAnZulassung(const Veranstaltung &v, Turnier &t);
 // Ein neu eingefügtes Turnier gehört zum TAF, wenn alle anderen dazugehören.
 void uebernimmVerband(Veranstaltung &v, Turnier &neu);
 // Sperre abgeschlossener Turniere für alle Wege außerhalb des Turnierfensters (Turnierseite, Startliste,

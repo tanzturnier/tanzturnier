@@ -41,12 +41,14 @@ public:
 
 private:
     void zeigeZiel();
+    void zeigeVorschau();
     void sende();
     void fertig(const WdsfUploadergebnis &e);
 
     WdsfClient m_client;
     WdsfHochlader m_hochlader;
     WdsfUploadplan m_plan;
+    QList<WdsfNummernkonflikt> m_konflikte; // beim Senden gefunden, nicht mehr in m_plan
     QDate m_lizenztag;
     WdsfUploadergebnis m_ergebnis;
     QLabel *m_ziel, *m_meldung;

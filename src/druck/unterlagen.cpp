@@ -458,7 +458,10 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             QStringList nr;
             for (int n : st.startnummern)
                 nr << QString::number(n);
-            const QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
+            QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
+            for (const std::string &x : stichrundenausfallSaetze(t, st))
+                if (!erg.isEmpty())
+                    erg += QLatin1Char(' ') + kernsatz(q(x));
             stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins
                                       ? (st.platzVon > 1 ? tx("Stichrunde um Platz %1").arg(st.platzVon) : tx("Platz 1 (Gleichstand nach Skating)"))
                                   : st.zweck == Stichrundenzweck::Qualifikation ? tx("Platzierungsrunde zur Qualifikation")

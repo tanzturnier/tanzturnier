@@ -277,6 +277,10 @@ private slots:
             for (int id : {1, 2, 3})
                 melde(v, t, id);
             melde(v, v.turniere[1], 1);
+            Stichrunde st; // Prüfrunde 2, SK-2: Der Ausfall in der Stichrunde bleibt beim selben Paar.
+            st.startnummern = {1, 2};
+            st.ausfaelle.push_back({1, 0, Ausfallart::NichtAngetreten, false, {}, {}});
+            t.stichrunden.push_back(st);
             const auto nummern = [&] {
                 return std::vector<int>{meldungVon(t, 1)->startnummer, meldungVon(t, 2)->startnummer, meldungVon(t, 3)->startnummer};
             };
@@ -284,6 +288,8 @@ private slots:
             // Ringtausch
             QCOMPARE(setzeStartnummern(v, t, {{1, 2}, {2, 3}, {3, 1}}), (std::set<int>{1, 2, 3}));
             QCOMPARE(nummern(), (std::vector<int>{2, 3, 1}));
+            QCOMPARE(t.stichrunden[0].startnummern, (std::vector<int>{2, 3}));
+            QCOMPARE(t.stichrunden[0].ausfaelle[0].startnummer, 2);
             QCOMPARE(meldungVon(v.turniere[1], 1)->startnummer, modus == StartnummernModus::Einheitlich ? 2 : 1);
             // Kette, an deren Ende ein Unbeteiligter steht (Nr. 1 bleibt): niemand rückt nach.
             QCOMPARE(setzeStartnummern(v, t, {{1, 3}, {2, 1}}), std::set<int>());

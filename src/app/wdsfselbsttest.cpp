@@ -4,9 +4,11 @@
 #include "esvlizenzen.h"
 #include "exportdialoge.h"
 #include "hauptfenster.h"
+#include "ablaufseite.h"
 #include "auswahl.h"
 #include "personalplanseite.h"
 #include "seiten.h"
+#include "stichrundendialog.h"
 #include "stammseiten.h"
 #include "wdsfdialog.h"
 #include "wdsfhochladen.h"
@@ -19,6 +21,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include "http/httpserver.h"
@@ -27,7 +30,9 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QScopeGuard>
 #include <QTimer>
@@ -156,7 +161,11 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                                          n ? QStringLiteral("\"%1\"").arg(QChar('A' + n - 1)) : QStringLiteral("null"))
                                     .arg(10090000 + n).toUtf8());
     });
+    bool nummernGetauscht = false; // die beiden Paare tragen bei der WDSF die Nummer des anderen
     http.route(QStringLiteral("/api/2/participant"), HttpMethode::Get, [&] {
+        if (nummernGetauscht)
+            return json("participants.couple", "[{\"id\":501,\"number\":14,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
+                                               "{\"id\":502,\"number\":12,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
         return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                            "{\"id\":502,\"number\":14,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
     });
@@ -623,6 +632,254 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                QStringLiteral("Turnierleitung: mehrere Personen für Protokoll und Musik/DJ, Warnung ohne DJ-Lizenz nur bei der WDSF (%1%2%3%4%5)")
                    .arg(protokoll).arg(abgebrochen).arg(musik).arg(lizenz).arg(dtv));
     }
+    // Prüfrunde 2, WC-1: „WDSF“ in der Zulassung bringt Formen, Gruppen und Klassen aus dem Regelwerk der WDSF.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Kontext k;
+        k.v = &v;
+        k.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+        k.geaendert = [] {};
+        Turnier t = vorlageTurnier(v, k.regelwerk);
+        t.id = 1;
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        const Turnier urstand = t;
+        TurnierSeite seite(k);
+        QString frage;
+        bool antwort = true;
+        seite.setzeVerbandsfrage([&](const QString &x) { frage = x; return antwort; });
+        seite.zeige(0);
+        const Turnier &u = v.turniere[0];
+        const auto liste = [](const QComboBox *b) {
+            QStringList l;
+            for (int i = 0; i < b->count(); ++i)
+                l << b->itemText(i) + u'|' + b->itemData(i).toString();
+            return l.join(u'\n');
+        };
+        const auto zulassung = [&](const QString &x) {
+            seite.zulassungFeld()->setText(x);
+            emit seite.zulassungFeld()->textEdited(x);
+            emit seite.zulassungFeld()->editingFinished();
+        };
+        const auto fremd = [&] {
+            return (liste(seite.turnierformWahl()) + liste(seite.startgruppenWahl()) + liste(seite.startklassenWahl())).contains(QStringLiteral("nicht im Regelwerk"));
+        };
+        const QString dtvFormen = liste(seite.turnierformWahl());
+        zulassung(QStringLiteral("offen"));
+        const bool dtv = liste(seite.turnierformWahl()) == dtvFormen && !dtvFormen.contains(QStringLiteral("WDSF")) && u.turnierform == urstand.turnierform && frage.isEmpty();
+        zulassung(QStringLiteral("WDSF"));
+        const QString formen = liste(seite.turnierformWahl());
+        const bool wdsf = u.turnierform == "WDSF Open" && formen.contains(QStringLiteral("WDSF Open")) && formen.contains(QStringLiteral("WDSF WM"))
+                          && !formen.contains(QStringLiteral("|OT")) && !fremd() && liste(seite.startgruppenWahl()).contains(QStringLiteral("Adult"))
+                          && !u.taenze.empty() && frage.isEmpty(); // unbearbeitet: keine Rückfrage
+        zulassung(QString());
+        const bool zurueck = u.turnierform == urstand.turnierform && u.startgruppe == urstand.startgruppe && u.startklasse == urstand.startklasse
+                             && u.taenze == urstand.taenze && liste(seite.turnierformWahl()) == dtvFormen;
+        // Mit Meldungen: erst fragen; bei „Nein“ bleiben die Angaben, die Listen sind trotzdem die der WDSF.
+        v.turniere[0].meldungen.push_back({});
+        antwort = false;
+        zulassung(QStringLiteral("WDSF"));
+        const bool gefragt = frage.contains(QStringLiteral("WDSF umstellen")) && u.turnierform == urstand.turnierform
+                             && liste(seite.turnierformWahl()).contains(QStringLiteral("WDSF WM"));
+        pruefe(dtv && wdsf && zurueck && gefragt,
+               QStringLiteral("Turnierdaten: Zulassung WDSF bietet die Formen, Gruppen und Klassen der WDSF an, der Weg zurück stellt alles her (%1%2%3%4)")
+                   .arg(dtv).arg(wdsf).arg(zurueck).arg(gefragt));
+        // Der Ablauf rechnet mit demselben Regelwerk.
+        v.turniere[0].zulassung = "WDSF";
+        v.turniere[0].turnierform = "WDSF Open";
+        const Ablaufkontext ak = AblaufSeite::kontextFuer(v, &v.turniere[0], k.regelwerk);
+        pruefe(ak.wettbewerbsart && ak.wettbewerbsart->turnierform("WDSF Open"),
+               QStringLiteral("Ablauf: WDSF-Turnier wird mit dem Regelwerk der WDSF geprüft"));
+    }
+    // Prüfrunde 2, WC-1: Ein Tippfehler in der Zulassung wirft die gewählten Angaben nicht still weg.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Kontext k;
+        k.v = &v;
+        k.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+        k.geaendert = [] {};
+        Turnier t = vorlageTurnier(v, k.regelwerk);
+        t.id = 1;
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        TurnierSeite seite(k);
+        QStringList fragen;
+        bool antwort = true;
+        seite.setzeVerbandsfrage([&](const QString &x) { fragen << x; return antwort; });
+        seite.zeige(0);
+        Turnier &u = v.turniere[0];
+        const auto zulassung = [&](const QString &x) {
+            seite.zulassungFeld()->setText(x);
+            emit seite.zulassungFeld()->textEdited(x);
+            emit seite.zulassungFeld()->editingFinished();
+        };
+        const std::vector<std::string> eigene{"Samba", "Jive"};
+        const auto gewaehlt = [&] {
+            return u.turnierform == "WDSF WM" && u.startgruppe == "Senior II" && u.turnierart == "Latein" && u.taenze == eigene;
+        };
+        zulassung(QStringLiteral("WDSF"));
+        u.turnierform = "WDSF WM";
+        u.startgruppe = "Senior II";
+        u.turnierart = "Latein";
+        u.taenze = eigene;
+        const Turnier stand = u;
+        QStringList stimmt;
+        for (const int meldungen : {0, 20}) {
+            u = stand;
+            u.meldungen.resize(static_cast<std::size_t>(meldungen));
+            fragen.clear();
+            antwort = false; // Nein: alles bleibt
+            zulassung(QStringLiteral("WSDF"));
+            const bool nein = fragen.size() == 1 && fragen[0].contains(QStringLiteral("DTV umstellen")) && fragen[0].contains(QStringLiteral("Senior II"))
+                              && fragen[0].contains(QStringLiteral("Samba")) && gewaehlt();
+            zulassung(QStringLiteral("WDSF"));
+            const bool berichtigt = fragen.size() == 1 && gewaehlt();
+            antwort = true; // Ja: umgestellt, nach der Berichtigung ist der Stand wieder da (mit Meldungen fragt jedes Umstellen)
+            zulassung(QStringLiteral("WSDF"));
+            const bool ja = fragen.size() == 2 && u.turnierform == "OT" && u.turnierart == "Standard";
+            zulassung(QStringLiteral("WDSF"));
+            const bool wieder = fragen.size() == (meldungen > 0 ? 3 : 2) && gewaehlt() && u.meldungen.size() == static_cast<std::size_t>(meldungen);
+            stimmt << QStringLiteral("%1%2%3%4").arg(nein).arg(berichtigt).arg(ja).arg(wieder);
+        }
+        // Seit dem Umstellen auf den DTV geändert: Auch der Weg zur WDSF fragt.
+        zulassung(QStringLiteral("WSDF"));
+        u.turnierart = "Latein";
+        fragen.clear();
+        antwort = false;
+        zulassung(QStringLiteral("WDSF"));
+        const bool auchHin = fragen.size() == 1 && u.turnierform == "OT" && u.turnierart == "Latein";
+        pruefe(stimmt == QStringList{QStringLiteral("1111"), QStringLiteral("1111")} && auchHin,
+               QStringLiteral("Turnierdaten: Tippfehler in der Zulassung fragt vor dem Umstellen, die Angaben der WDSF kommen zurück (%1, %2)")
+                   .arg(stimmt.join(u'/')).arg(auchHin));
+    }
+    // Prüfrunde 2, SK-2: Ausfall in der Stichrunde. Nur wer als ausgefallen vermerkt ist, steht hinten; die übrigen rücken auf.
+    for (const bool wdsf : {false, true}) {
+        const Regelwerk &regeln = *findeRegelwerk(wdsf ? Verband::WDSF : Verband::DTV, "2027");
+        for (const bool formation : {false, true}) {
+            if (wdsf && formation)
+                continue; // dort gibt es keine Stichrunde
+            Veranstaltung v;
+            Turnier t;
+            t.id = 1;
+            t.wettbewerbsart = formation ? "Formation" : "Einzel";
+            t.turnierform = wdsf ? "WDSF Open" : formation ? "AT" : "OT";
+            t.zulassung = wdsf ? "WDSF" : "";
+            t.taenze = formation ? std::vector<std::string>{"Vortrag"} : std::vector<std::string>{"LW", "TG"};
+            for (int i = 1; i <= 3; ++i) {
+                Wertungsrichter w;
+                w.id = i;
+                v.wertungsrichter.push_back(w);
+                t.wertungsrichterIds.push_back(i);
+            }
+            const int taenze = static_cast<int>(t.taenze.size());
+            const auto neu = [&](int n) { // jeder Wertungsrichter setzt 1, 2, 3 … von oben
+                Stichrunde s;
+                s.zweck = wdsf ? Stichrundenzweck::Schnitt : Stichrundenzweck::PlatzEins; // WDSF Einzel: nur die Redance am Schnitt
+                s.taenze = t.taenze;
+                for (int i = 0; i < n; ++i)
+                    s.startnummern.push_back(11 + i);
+                auto d = std::make_unique<StichrundenDialog>(v, t, s, regeln);
+                for (int w = 0; w < 3; ++w)
+                    for (int tanz = 0; tanz < taenze; ++tanz)
+                        for (int i = 0; i < n; ++i)
+                            d->setzePlatz(w, tanz, i, i + 1);
+                return d;
+            };
+            const auto ok = [](const StichrundenDialog &d) { return d.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->isEnabled(); };
+            // „11:1 12:2-3 …“, leer = nicht gewertet
+            const auto rang = [&](const Stichrunde &s) {
+                const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
+                QStringList l;
+                for (std::size_t i = 0; a.auswertbar && i < s.startnummern.size(); ++i) {
+                    const Platzbereich p = a.ergebnis.rang[i];
+                    l << QString::number(s.startnummern[i]) + u':' + QString::number(p.von) + (p.bis > p.von ? u'-' + QString::number(p.bis) : QString());
+                }
+                return l.join(u' ');
+            };
+            QStringList falsch;
+            const auto soll = [&](const char *was, const StichrundenDialog &d, const char *erwartet) {
+                const QString ist = rang(d.stichrunde());
+                if (ist != QLatin1String(erwartet) || !ok(d))
+                    falsch << QStringLiteral("%1: %2 statt %3").arg(QLatin1String(was), ist, QLatin1String(erwartet));
+            };
+            const auto muss = [&](bool x, const char *was) {
+                if (!x)
+                    falsch << QLatin1String(was);
+            };
+            // Ein einziger Vermerk
+            auto d = neu(2);
+            d->setzeAusfall(0, 0);
+            soll("zwei Paare, 11 tritt nicht an", *d, "11:2 12:1");
+            muss(stichrundenausfallSaetze(t, d->stichrunde()).size() == 1, "nur Nr. 11 ist ausgefallen");
+            if (!formation) {
+                d = neu(2); // Tanz 1: 11 vor 12. Tanz 2: 12 Erste. Tanzplätze 3 : 3, je Paar drei erste und drei zweite Plätze: geteilt.
+                d->setzeAusfall(0, 1);
+                soll("zwei Paare, 11 bricht im zweiten Tanz ab", *d, "11:1-2 12:1-2");
+                muss(d->stichrunde().wertungen[0][0] == std::vector<int>{1, 1, 1} && d->stichrunde().wertungen[1][1] == std::vector<int>{1, 1, 1}
+                         && stichrundenausfallSaetze(t, d->stichrunde()).front().find("Nr. 11 hat die Stichrunde abgebrochen") == 0,
+                     "Abbruch ab dem zweiten Tanz");
+            }
+            d = neu(3);
+            d->setzeAusfall(1, 0);
+            soll("drei Paare, 12 tritt nicht an", *d, "11:1 12:3 13:2");
+            d->setzePlatz(0, 0, 2, 1); // Tippfehler neben dem Ausfall
+            muss(!ok(*d), "ein falscher Zettel sperrt auch neben einem Ausfall");
+            d->setzePlatz(0, 0, 1, 1);
+            muss(d->stichrunde().wertungen[0][1][0] == 3, "der Platz des ausgefallenen Paares steht fest");
+            d = neu(4);
+            d->setzeAusfall(2, 0);
+            soll("vier Paare, 13 tritt nicht an", *d, "11:1 12:2 13:4 14:3");
+            // Falsches Paar zuerst: vor oder nach dem richtigen zurückgenommen
+            d = neu(3);
+            d->setzeAusfall(0, 0);
+            d->nimmAusfallZurueck(0);
+            soll("zurückgenommen", *d, "11:1 12:2 13:3");
+            d->setzeAusfall(1, 0);
+            soll("falsches Paar zurückgenommen, dann das richtige", *d, "11:1 12:3 13:2");
+            d = neu(3);
+            d->setzeAusfall(0, 0);
+            d->setzeAusfall(1, 0);
+            soll("zwei Ausfälle", *d, "11:2-3 12:2-3 13:1");
+            muss(d->stichrunde().erfassteZettel.size() == 3, "Zettel gelten als erfasst");
+            d->nimmAusfallZurueck(0);
+            soll("das falsche danach zurückgenommen", *d, "11:1 12:3 13:2");
+            // Speichern, laden, wieder öffnen: Der eine Ausfall ist noch da und lässt sich zurücknehmen.
+            {
+                Veranstaltung x = v;
+                x.turniere.push_back(t);
+                x.turniere[0].stichrunden.push_back(d->stichrunde());
+                Veranstaltung geladen;
+                QString fehler;
+                muss(ausJson(nachJson(x), geladen, &fehler) && geladen.turniere.size() == 1 && geladen.turniere[0].stichrunden.size() == 1, "gespeichert und geladen");
+                StichrundenDialog e(v, t, geladen.turniere[0].stichrunden.at(0), regeln);
+                soll("wieder geöffnet", e, "11:1 12:3 13:2");
+                emit e.ausfallKnopf()->menu()->aboutToShow();
+                muss(std::ranges::any_of(e.ausfallKnopf()->menu()->actions(), [](const QAction *a) { return a->text().contains(QStringLiteral("Nr. 12: Ausfall zurücknehmen")); }),
+                     "Ausfall nach dem Öffnen zurücknehmbar");
+                muss(e.zettel()->item(1, 0)->text() == QStringLiteral("3 (A)"), "die Marke überspringt das ausgefallene Paar");
+                e.nimmAusfallZurueck(1); // Platz von Nr. 12 unter den anderen unbekannt: neu eingeben
+                muss(!ok(e) && e.stichrunde().ausfaelle.empty() && e.stichrunde().wertungen[0] == std::vector<std::vector<int>>(3, {0, 0, 0}), "neu einzugeben");
+                for (int w = 0; w < 3; ++w)
+                    for (int tanz = 0; tanz < taenze; ++tanz)
+                        for (int i = 0; i < 3; ++i)
+                            e.setzePlatz(w, tanz, i, 3 - i);
+                soll("neu eingegeben", e, "11:3 12:2 13:1");
+                e.setzeAusfall(2, 0);
+                soll("und der nächste Ausfall", e, "11:2 12:1 13:3");
+            }
+            // Gleiche letzte Plätze ohne Vermerk bleiben ein Fehler.
+            d = neu(3);
+            for (int w = 0; w < 3; ++w)
+                for (int tanz = 0; tanz < taenze; ++tanz)
+                    d->setzePlatz(w, tanz, 1, 3);
+            muss(!ok(*d), "gleiche Plätze ohne Vermerk");
+            pruefe(falsch.isEmpty(), QStringLiteral("Stichrunde (%1): Ausfall trifft nur das vermerkte Paar, die übrigen rücken auf %2")
+                                         .arg(wdsf ? QStringLiteral("WDSF Einzel") : formation ? QStringLiteral("DTV Formation") : QStringLiteral("DTV Einzel"),
+                                              falsch.join(QStringLiteral("; "))));
+        }
+    }
     // Stammdaten: Lizenzen der WDSF beim Eintragen der MIN und für die ganze Liste
     {
         const WdsfPrueferErsatz vorher = wdsfPrueferErsatz();
@@ -989,6 +1246,21 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(zu && vorschau && gesperrt == 2 && durch && danach && inhalt && schreibend == 0,
                QStringLiteral("WDSF-Hochladen: Vorschau mit Zieladresse, ohne Bestätigung nichts gesendet, danach beide Paare mit Platz und "
                               "Wertungen (%1%2%3%4%5%6)").arg(zu).arg(vorschau).arg(gesperrt).arg(durch).arg(danach).arg(inhalt));
+        // Prüfrunde 2, WS-1: Startnummern bei der WDSF getauscht. Nichts geht hinaus, der Dialog nennt Nummern und Weg.
+        geaendert.clear();
+        nummernGetauscht = true;
+        WdsfHochladenDialog g(QStringLiteral("nur-im-speicher"), v, 0);
+        g.setzeBasis(basis);
+        g.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        g.bestaetigung()->setChecked(true);
+        g.sendeKnopf()->click();
+        const bool ruht = warte([&] { return !g.laeuft(); }) && geaendert.isEmpty() && schreibend == 0;
+        const bool genannt = g.meldung()->text().contains(QStringLiteral("12, 14")) && g.vorschau()->toPlainText().contains(QStringLiteral("Startnummer 12 trägt bei der WDSF"));
+        const bool satzWeg = !g.meldung()->text().contains(QStringLiteral("gefahrlos"));
+        pruefe(ruht && genannt && satzWeg && !g.sendeKnopf()->isEnabled() && !g.bestaetigung()->isEnabled(),
+               QStringLiteral("WDSF-Hochladen: getauschte Startnummern fallen vor dem Senden auf, ohne „gefahrlos möglich“ (%1%2%3): %4")
+                   .arg(ruht).arg(genannt).arg(satzWeg).arg(g.meldung()->text()));
+        nummernGetauscht = false;
     }
 }
 

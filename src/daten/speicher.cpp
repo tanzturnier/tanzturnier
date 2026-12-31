@@ -393,6 +393,36 @@ std::vector<DigitaleAufstellung> digitaleAufstellungen(const QJsonValue &v)
     }
     return l;
 }
+QJsonArray ausfaelleJson(const std::vector<Rundenausfall> &l)
+{
+    QJsonArray a;
+    for (const auto &x : l) {
+        QJsonObject j{{"startnummer", x.startnummer},
+                      {"abTanz", x.abTanz},
+                      {"art", kAusfallart[static_cast<int>(x.art)]},
+                      {"entschuldigt", x.entschuldigt},
+                      {"begruendung", q(x.begruendung)}};
+        if (!x.gruppen.empty())
+            j["gruppen"] = json(x.gruppen);
+        if (x.sperre) // additiv 2026-12-29
+            j["sperre"] = true;
+        a.append(j);
+    }
+    return a;
+}
+
+std::vector<Rundenausfall> ausfaelleAus(const QJsonValue &w)
+{
+    std::vector<Rundenausfall> l;
+    for (const auto &e : w.toArray()) {
+        const auto j = e.toObject();
+        l.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
+                     static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
+                     j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"]), j["sperre"].toBool()});
+    }
+    return l;
+}
+
 QJsonObject json(const Runde &r)
 {
     QJsonArray taenze;
@@ -453,22 +483,8 @@ QJsonObject json(const Runde &r)
         o["digitalAbgegeben"] = json(r.digitalAbgegeben);
     if (r.zettelstandBekannt)
         o["zettelstandBekannt"] = true;
-    if (!r.ausfaelle.empty()) {
-        QJsonArray a;
-        for (const auto &x : r.ausfaelle) {
-            QJsonObject j{{"startnummer", x.startnummer},
-                          {"abTanz", x.abTanz},
-                          {"art", kAusfallart[static_cast<int>(x.art)]},
-                          {"entschuldigt", x.entschuldigt},
-                          {"begruendung", q(x.begruendung)}};
-            if (!x.gruppen.empty())
-                j["gruppen"] = json(x.gruppen);
-            if (x.sperre) // additiv 2026-12-29
-                j["sperre"] = true;
-            a.append(j);
-        }
-        o["ausfaelle"] = a;
-    }
+    if (!r.ausfaelle.empty())
+        o["ausfaelle"] = ausfaelleJson(r.ausfaelle);
     if (!r.nachgerueckt.empty()) {
         QJsonArray a;
         for (const auto &x : r.nachgerueckt)
@@ -666,12 +682,7 @@ Runde runde(const QJsonValue &v, int format)
     r.erfassteZettel = zahlen(o["erfassteZettel"]);
     r.digitalAbgegeben = zahlen(o["digitalAbgegeben"]);
     r.zettelstandBekannt = o["zettelstandBekannt"].toBool();
-    for (const auto &e : o["ausfaelle"].toArray()) {
-        const auto j = e.toObject();
-        r.ausfaelle.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
-                               static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
-                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"]), j["sperre"].toBool()});
-    }
+    r.ausfaelle = ausfaelleAus(o["ausfaelle"]);
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
     r.feldBehalten = zahlen(o["feldBehalten"]);
@@ -1103,6 +1114,8 @@ QJsonObject json(const Turnier &t)
                          j["siegerDisqualifiziert"] = true;
                      if (x.wiederholung > 0)
                          j["wiederholung"] = x.wiederholung;
+                     if (!x.ausfaelle.empty())
+                         j["ausfaelle"] = ausfaelleJson(x.ausfaelle);
                      a.append(j);
                  }
                  return a;
@@ -1299,6 +1312,7 @@ Turnier turnier(const QJsonValue &v)
             x.wrGruppen.push_back({s(g["name"]), texte(g["gebiete"]), zahlen(g["wertungsrichter"])});
         }
         x.gleichstandGruppe = s(j["gleichstandGruppe"]);
+        x.ausfaelle = ausfaelleAus(j["ausfaelle"]); // fehlt vor 2026-12-31
         t.stichrunden.push_back(std::move(x));
     }
     t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
@@ -1921,7 +1935,12 @@ QJsonObject nachJson(const Veranstaltung &v)
                || std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.nachmeldungOffen; })
                || std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.digitalAbgegeben.empty(); });
     });
-    QJsonObject o{{"format", geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit einem Ausfall in der Stichrunde: Ein älterer Stand hielte die gemeinsamen letzten Plätze für Eingabefehler, ließe
+    // die Stichrunde nicht gelten und löschte den Vermerk beim Speichern.
+    const bool stichausfall = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
+    });
+    QJsonObject o{{"format", stichausfall ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},

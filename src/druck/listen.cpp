@@ -1113,6 +1113,8 @@ Dokument stichrundenwertung(const Veranstaltung &v, const Druckauftrag &a)
     if (!s->gleichstandGruppe.empty())
         for (const std::string &h : e.ergebnis.hinweise) // Gleichstand über die unteren Wertungsrichter entschieden
             erg.hinweise << kernsatz(q(h));
+    for (const std::string &x : stichrundenausfallSaetze(t, *s))
+        erg.hinweise << kernsatz(q(x));
     erg.hinweise << (stichrundeUeberholt(t, *s) && s->zweck == Stichrundenzweck::Meisterschaft
                          ? tx("Zählt nicht: Das Ergebnis wurde geändert, die Stichrunde passt nicht mehr dazu")
                      : stichrundeUeberholt(t, *s)

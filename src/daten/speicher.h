@@ -42,13 +42,16 @@ struct Checkinbuchung; // kern/checkin.h
 // Version 7 (2026-12-31): für "nachmeldungOffen" an der Meldung, "digitalAbgegeben" an der Runde und "esvRanglistenId" am
 // Turnier. Geschrieben wird sie nur, wenn eines davon vorkommt: Ein älterer Stand löschte sie beim Speichern still, damit
 // hielte eine unbestätigte Nachmeldung nichts mehr auf und unterschriebene Bögen wären wieder von Hand änderbar.
+// Version 8 (2026-12-31): für "ausfaelle" an der Stichrunde. Geschrieben wird sie nur, wenn dort eines steht: Ein älterer Stand
+// hielte gemeinsame letzte Plätze für Eingabefehler, ließe die Stichrunde nicht gelten und löschte den Vermerk beim Speichern.
 // Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
 constexpr int kFormatTaf = 5;
 constexpr int kFormatSperreDuell = 6;
 constexpr int kFormatNachmeldungUnterschrift = 7;
-constexpr int kFormatHoechstens = kFormatNachmeldungUnterschrift; // bis hierher liest dieser Stand
+constexpr int kFormatStichrundenausfall = 8;
+constexpr int kFormatHoechstens = kFormatStichrundenausfall; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
 // Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens

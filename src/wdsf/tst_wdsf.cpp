@@ -2803,6 +2803,65 @@ private slots:
         QVERIFY(a.api.geschrieben.size() <= 1);
     }
 
+    // Prüfrunde 2, WS-1: Startnummern, die bei der WDSF ein anderer trägt, fallen vor dem ersten Senden auf.
+    void hochladenMitVergebenenNummern()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        Aufbau a;
+        legeAb(a.api, d);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        const Veranstaltung v = ausDaten(d);
+        const WdsfUploadplan plan = planeWdsfUpload(v, v.turniere[0]);
+        QCOMPARE(plan.teilnehmer.size(), 9);
+        a.client.setzeSchreibenErlaubt(true);
+        const auto nummer = [&](int i) { return plan.teilnehmer.at(i).startnummer; };
+        const auto dort = [&](int i, int nr) { a.api.teilnehmer[plan.teilnehmer.at(i).id]["number"] = nr; };
+
+        // Zwei Nummern getauscht: nichts geht hinaus, beide sind genannt.
+        dort(0, nummer(1));
+        dort(1, nummer(0));
+        WdsfUploadergebnis e = ladeHoch(a.client, plan);
+        QVERIFY2(a.api.geschrieben.isEmpty(), "vor der Prüfung der Nummern gesendet");
+        QCOMPARE(e.gesendet, 0);
+        QVERIFY(!e.ganz() && !e.abbruch.isEmpty());
+        QCOMPARE(e.nummernkonflikte.size(), 2);
+        QCOMPARE(e.nummernkonflikte[0].startnummer, nummer(0));
+        QCOMPARE(e.nummernkonflikte[1].startnummer, nummer(1));
+        QVERIFY2(e.nummernkonflikte[0].text.contains(QString::number(nummer(0))), qPrintable(e.nummernkonflikte[0].text));
+        // Die anderen sieben gehen ohne die beiden hinaus.
+        const WdsfUploadplan rest = ohneKonflikte(plan, e.nummernkonflikte);
+        QVERIFY(rest.teilnehmer.size() == 7 && rest.schritte.size() == 7);
+        e = ladeHoch(a.client, rest);
+        QVERIFY2(e.ganz() && e.gesendet == 7, qPrintable(e.fehler.join('\n') + e.abbruch));
+        QCOMPARE(a.api.geschrieben.size(), 7);
+
+        // Alle um eins verschoben: Nur die Reihenfolge zählt, ein Lauf genügt, keine Zwischennummern.
+        a.api.geschrieben.clear();
+        for (int i = 0; i < 9; ++i)
+            dort(i, nummer(i) + 1);
+        QVERIFY(ladeHoch(a.client, plan).ganz());
+        for (int i = 0; i < 9; ++i)
+            dort(i, nummer(i) - 1);
+        a.api.geschrieben.clear();
+        e = ladeHoch(a.client, plan);
+        QVERIFY2(e.ganz() && e.gesendet == 9, qPrintable(e.fehler.join('\n') + e.abbruch));
+        QCOMPARE(a.api.geschrieben.size(), 9);
+        for (const auto &g : std::as_const(a.api.geschrieben))
+            QVERIFY(std::ranges::any_of(plan.teilnehmer, [&](const auto &x) { return g.inhalt["number"].toInt() == x.startnummer; }));
+
+        // Ein Teilnehmer, den der Plan nicht kennt, hält die Nummer.
+        a.api.geschrieben.clear();
+        dort(2, 900);
+        QJsonObject fremd = a.api.teilnehmer.first();
+        fremd["id"] = 999;
+        fremd["number"] = nummer(2);
+        a.api.teilnehmer[999] = fremd;
+        e = ladeHoch(a.client, plan);
+        QVERIFY(e.nummernkonflikte.size() == 1 && e.nummernkonflikte[0].startnummer == nummer(2) && a.api.geschrieben.isEmpty());
+    }
+
     void hochladenHinUndZurueck()
     {
         meldeRegelwerkAn();

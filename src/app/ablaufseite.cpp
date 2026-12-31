@@ -1904,6 +1904,7 @@ void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
         return;
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const std::string vorher = stichrundenText(*t, t->stichrunden[static_cast<std::size_t>(index)], regeln);
+    const auto ausVorher = vorher.empty() ? std::vector<std::string>() : stichrundenausfallSaetze(*t, t->stichrunden[static_cast<std::size_t>(index)]);
     StichrundenDialog d(*m_k.v, *t, t->stichrunden[static_cast<std::size_t>(index)], regeln, this);
     // Jeder Platz ist sofort gespeichert, auch eine halbe Stichrunde; sie gilt erst als offen, bis alles da ist.
     const int turnierId = t->id;
@@ -1923,8 +1924,11 @@ void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
         if (!t)
             return;
         const std::string erg = stichrundeUnvollstaendig(*t, d.stichrunde(), regeln).empty() ? stichrundenText(*t, d.stichrunde(), regeln) : std::string();
-        if (!erg.empty() && erg != vorher) { // nur ansehen gibt keinen zweiten Vermerk
+        const auto aus = stichrundenausfallSaetze(*t, d.stichrunde());
+        if (!erg.empty() && (erg != vorher || aus != ausVorher)) { // nur ansehen gibt keinen zweiten Vermerk
             vermerke(*t, jetzt(), "Stichrunde", erg);
+            for (const std::string &x : aus)
+                vermerke(*t, jetzt(), "Stichrunde", x);
             geaendert();
         }
         if (erneuterUploadNoetig(*t, regeln)) {
@@ -2294,8 +2298,8 @@ Ablaufkontext AblaufSeite::kontext() const { return kontextFuer(*m_k.v, turnier(
 Ablaufkontext AblaufSeite::kontextFuer(const Veranstaltung &v, const Turnier *t, const Regelwerk *regelwerk)
 {
     Ablaufkontext k;
-    if (t && verbandDesTurniers(*t) == Verband::TAF)
-        regelwerk = &regelnDerVeranstaltung(v, Verband::TAF); // `regelwerk` ist das des DTV
+    if (t && verbandDesTurniers(*t) != Verband::DTV)
+        regelwerk = &regelnDerVeranstaltung(v, verbandDesTurniers(*t)); // `regelwerk` ist das des DTV
     if (t && regelwerk)
         if (const Wettbewerbsart *w = regelwerk->wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)) {
             k.wettbewerbsart = w;

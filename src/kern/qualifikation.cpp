@@ -322,7 +322,10 @@ std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &a, int paare, R
         for (const auto &o : a.optionen)
             schnittMoeglich = schnittMoeglich || o.paare == paare;
         gruende.push_back(
-            schnittMoeglich
+            // Die Zahl trennt niemanden, das Regelwerk lässt sie nur nicht zu (WDSF: mehr als in die Endrunde passen).
+            !schnittMoeglich && std::find(a.basis.moeglicheSchnitte.begin(), a.basis.moeglicheSchnitte.end(), paare) != a.basis.moeglicheSchnitte.end()
+                ? satz("Diese Paarzahl ist nach dem Regelwerk nicht zulässig.")
+            : schnittMoeglich
                 ? satz("Diese Rundenart ist bei %1 Paaren nicht vorgesehen", zahl(paare))
                 : satz("Bei %1 Paaren trennt der Schnitt Paare mit gleicher Kreuzzahl (TSO F I 6.5.4.3)", zahl(paare)));
         return gruende;

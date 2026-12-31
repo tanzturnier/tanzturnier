@@ -122,6 +122,18 @@ bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const s
 const std::vector<std::string> &taenzeDerStichrunde(const Turnier &t, const Stichrunde &s);
 const std::vector<int> &richterDerStichrunde(const Turnier &t, const Stichrunde &s);
 
+// Ausgefallene Paare (F I 6.7.5) stehen in Stichrunde::ausfaelle. Jeder Wertungsrichter gibt ihnen die schlechteste
+// Wertung n, mehreren gemeinsam (wie in der Endrunde, Annahme F3); die übrigen haben die Plätze 1..m je einmal.
+// Indizes der im Tanz ausgefallenen Paare, aufsteigend.
+std::vector<int> ausgefallenImTanz(const Stichrunde &s, std::size_t tanz);
+// Setzt `aus` beim Wertungsrichter (Spalte) auf den letzten Platz. Die übrigen rücken in der Reihenfolge auf, in der er sie
+// gesetzt hat: Der Ausfall ändert nichts daran, wen er vor wem sah. Leere Felder bleiben leer.
+void setzeAusgefalleneAnsEnde(std::vector<std::vector<int>> &tanz, std::size_t richter, const std::vector<int> &aus);
+// Stimmt der Zettel dieses Wertungsrichters (Spalte) in diesem Tanz?
+bool stichrundenplaetzeStimmen(const Stichrunde &s, std::size_t tanz, std::size_t richter);
+// Je ausgefallenem Paar ein Satz für Turnierbericht, Druck und Dialog.
+std::vector<std::string> stichrundenausfallSaetze(const Turnier &t, const Stichrunde &s);
+
 struct Stichrundenauswertung {
     bool vollstaendig = false;          // jedes Feld eingegeben
     std::vector<std::string> fehler;    // blockierend (doppelte/fehlende Plätze)

@@ -504,6 +504,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
         if (ziel < 2)
             return a;
         a.basis = bestimmeNaechsteRunde(e, ziel, {}, regeln);
+        a.basis.moeglicheSchnitte = e.moeglicheSchnitte;
         const bool finale = ziel <= rr.endrundePaare;
         const auto art = finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
         const auto &schnitte = e.moeglicheSchnitte;
@@ -524,6 +525,13 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
                 a.optionen.push_back({*std::prev(abZiel), art, Zulaessigkeit::Turnierleitung, grund});
             if (*abZiel <= rr.endrundeHoechstens)
                 a.optionen.push_back({*abZiel, art, Zulaessigkeit::Turnierleitung, grund});
+            // Darunter bliebe höchstens ein Paar, darüber wären es zu viele für die Endrunde: Ohne diese Option stünde das
+            // Turnier. Annahme: weitere Runde mit allen Gleichstehenden, wie E.8.1.2 es vor den anderen Runden verlangt.
+            if (a.optionen.empty())
+                a.optionen.push_back({*abZiel, Rundenziel::Zwischenrunde, Zulaessigkeit::Turnierleitung,
+                                      satz("Wegen des Gleichstands ist keine Zahl für die Endrunde möglich (höchstens %1): weitere Runde mit allen "
+                                           "Gleichstehenden nach Entscheidung der Chairperson mit Begründung.",
+                                           rr.endrundeHoechstens)});
         }
         return a;
     }

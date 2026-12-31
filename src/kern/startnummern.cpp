@@ -52,8 +52,11 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
         for (auto &a : r.ajs.abzuege)
             a.startnummer = a.startnummer == alt ? neu : a.startnummer;
     }
-    for (Stichrunde &s : t.stichrunden)
+    for (Stichrunde &s : t.stichrunden) {
         std::replace(s.startnummern.begin(), s.startnummern.end(), alt, neu);
+        for (Rundenausfall &a : s.ausfaelle)
+            a.startnummer = a.startnummer == alt ? neu : a.startnummer;
+    }
 }
 
 bool imWdsfBereich(int nummer) { return nummer >= kWdsfStartnummerVon && nummer <= kWdsfStartnummerBis; }
