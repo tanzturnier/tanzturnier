@@ -29,7 +29,12 @@ namespace {
 
 // Länger darf die Oberfläche bei keinem Schritt stehen. Großzügig, damit ein beschäftigter Rechner
 // nicht stört; auf einem ruhigen liegen die Werte weit darunter.
+#if defined(__GNUC__) && !defined(__OPTIMIZE__)
+// Die Prüfung auf GitHub baut ohne Optimierung (paket/linux/pruefen.sh); die Personalplanung braucht dort 1,5 statt 0,3 s.
+constexpr int kErlaubtMs = 4500;
+#else
 constexpr int kErlaubtMs = 1500;
+#endif
 
 // Längste Pause der Ereignisschleife seit beginne(): So lange nahm das Programm keinen Klick an.
 class Herzschlag : public QObject {
