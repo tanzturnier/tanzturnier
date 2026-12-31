@@ -46,6 +46,7 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <utility>
 
 namespace tz::ablauf {
 
@@ -109,12 +110,14 @@ Buehne::Buehne(Hauptfenster &f, Pruefer pruefe, const QString &name) : m_f(f), m
     m_netz.setProxy(QNetworkProxy::NoProxy);
     m_f.server().setzeBrowserwertung(true); // die Geräte hier sprechen http, ab Werk ist das aus
     m_zeige = qEnvironmentVariableIntValue("TANZTURNIER_ABLAUF_AUSGABEN") > 0;
+    m_dialogErsatz = std::exchange(druckoptionenAbfangen(), {}); // im vollen Selbsttest nimmt er sonst jeden Dialog unbedient an
 }
 
 Buehne::~Buehne()
 {
     warteBis([this] { return m_f.liveExport()->untaetig(); }, 30000); // schreibt noch in den Ordner
     m_f.server().setzeBrowserwertung(browserwertungErlaubt());
+    druckoptionenAbfangen() = m_dialogErsatz;
 }
 
 const Turnier &Buehne::t() const { return m_f.veranstaltung().turniere.at(static_cast<std::size_t>(m_turnier)); }
@@ -146,11 +149,19 @@ bool Buehne::warteBis(const std::function<bool()> &fertig, int ms) const
     return fertig();
 }
 
-void Buehne::oeffne(const QString &pfad, int turnier)
+void Buehne::oeffneDatei(const QString &pfad)
 {
     QString fehler;
+    const bool ok = m_f.oeffneVeranstaltungsdatei(pfad, &fehler);
+    pruefe(ok, QStringLiteral("Veranstaltung geöffnet %1").arg(fehler));
+    if (!ok)
+        qFatal("Ablauf %s: ohne Veranstaltung geht es nicht weiter", qPrintable(m_name)); // jeder weitere Schritt griffe ins Leere
+}
+
+void Buehne::oeffne(const QString &pfad, int turnier)
+{
     if (m_f.pfad() != pfad)
-        pruefe(m_f.oeffneVeranstaltungsdatei(pfad, &fehler), QStringLiteral("Veranstaltung geöffnet %1").arg(fehler));
+        oeffneDatei(pfad);
     ExportEinstellungen e;
     e.ordner = m_web.path();
     e.live = true;
@@ -187,7 +198,7 @@ void Buehne::oeffneNeu()
     QString fehler;
     const bool zu = m_f.speichereJetzt(&fehler) && m_f.zeigeAuswahl();
     pruefe(zu && m_f.zeigtAuswahl(), QStringLiteral("gespeichert und geschlossen %1").arg(fehler));
-    pruefe(m_f.oeffneVeranstaltungsdatei(pfad, &fehler), QStringLiteral("wieder geöffnet %1").arg(fehler));
+    oeffneDatei(pfad);
     richteEin(m_turnier);
     warte(400);
     koppleTablet(); // docs/tablet-turnierleitung.md: endet mit der Veranstaltung; die Digis bleiben angemeldet
