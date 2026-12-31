@@ -204,6 +204,12 @@ if(LINUX AND TANZTURNIER_MAKENSIS AND TANZTURNIER_WINE AND Python3_EXECUTABLE)
         ENVIRONMENT "MAKENSIS=${TANZTURNIER_MAKENSIS};WINE=${TANZTURNIER_WINE};PYTHONDONTWRITEBYTECODE=1")
 endif()
 
+# Pushen nach main bei mehreren Sitzungen (werkzeuge/nach-main.sh), an einem eigenen kleinen Repository.
+if(UNIX)
+    add_test(NAME nach_main COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/nach-main.sh")
+    set_tests_properties(nach_main PROPERTIES TIMEOUT 120)
+endif()
+
 # Anforderungen an die Videoausgabe als Behave-Szenarien (tests/behave/README.md).
 # Braucht Python mit behave, Pillow und numpy; ein eigenes Python nennt man mit
 # -DTZ_BEHAVE_PYTHON=/pfad/python. Fehlt etwas, sagt CMake das und lässt sie weg.
