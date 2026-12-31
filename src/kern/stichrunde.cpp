@@ -422,6 +422,31 @@ bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
         && !passtZumErgebnis(t, vorDerStichrunde(t, s), s);
 }
 
+// F I 6.5.6.1: Gleichstand über den letzten berechtigten Platz unter Paaren, deren Platz aus einer Vor- oder
+// Zwischenrunde stammt. Wer von ihnen weitertanzt, bekommt seinen Platz erst dort. Gezählt wird immer im
+// Gesamtergebnis: Der frei bleibende Platz eines Disqualifizierten zählt mit (Annahme F4, kern/annahmen.h).
+static Stichrundenbedarf meisterschaftsbedarf(const Turnier &t, const Regelwerk &regeln)
+{
+    const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
+    const Stichrundenbedarf b = pruefeStichrunde(g, t.meisterschaftsplaetze);
+    if (!b.noetig)
+        return b;
+    const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &x) { return x.startnummer == b.startnummern.front(); });
+    const int ri = z->letzteRunde;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return b;
+    std::vector<int> feld;
+    if (ri + 1 < static_cast<int>(t.runden.size())) {
+        feld = t.runden[static_cast<std::size_t>(ri) + 1].startnummern;
+    } else if (istAuswahlrunde(t.runden.back())) {
+        const int schnitt = t.runden.back().schnitt;
+        feld = feldDerFolgerunde(t, ri, schnitt > 0 ? schnitt : static_cast<int>(schnittanalyse(t, ri, regeln).basis.starter.size()), regeln);
+    }
+    const bool weiter = std::any_of(b.startnummern.begin(), b.startnummern.end(),
+                                    [&](int nr) { return std::find(feld.begin(), feld.end(), nr) != feld.end(); });
+    return weiter ? Stichrundenbedarf{} : b;
+}
+
 // Zweck „siegerDisqualifiziert“ im Ablauf: Hatte die ausgewertete Endrunde nur Disqualifizierte auf Platz 1, tanzen
 // die dann Ersten und Zweiten um den Sieg. Annahme TAF-A13: bei geteiltem Zweiten alle Zweiten.
 static Stichrundenanlass redanceNachDisqualifikation(const Turnier &t, const Regelwerk &regeln)
@@ -759,7 +784,7 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
                       : satz("Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.");
         return a;
     }
-    const Stichrundenbedarf b = pruefeStichrunde(gesamtergebnisOhneStichrunden(t), t.meisterschaftsplaetze);
+    const Stichrundenbedarf b = meisterschaftsbedarf(t, regeln);
     if (b.gleichstandInEndrunde) {
         a.grund = satz("Der Gleichstand über den letzten berechtigten Platz liegt in der Endrunde: dort gilt der geteilte Platz, "
                        "eine Stichrunde ist nur für Vor- und Zwischenrunden vorgesehen (%1).",
@@ -780,6 +805,21 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
             a.nachRunde = z.letzteRunde;
     a.moeglich = true;
     return a;
+}
+
+std::vector<int> stichrundeNachRunde(const Turnier &t, int ri, int weiter, const Regelwerk &regeln)
+{
+    const Stichrundenregel *q = qualifikationsregel(t, regeln);
+    if (!q || q->zweck != "meisterschaft" || t.meisterschaftsplaetze <= 0 || ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    if (t.voll) // öffentliche Fassung (kern/paarsperre.h)
+        return stichrundeNachRunde(*t.voll, ri, weiter, regeln);
+    Turnier bisher = t; // die schon angelegte nächste Runde kann ein anderes Feld haben
+    bisher.runden.resize(static_cast<std::size_t>(ri) + 1);
+    bisher.runden.back().schnitt = weiter;
+    std::vector<int> l = meisterschaftsbedarf(bisher, regeln).startnummern;
+    std::sort(l.begin(), l.end());
+    return l;
 }
 
 bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string &jetzt, const std::string &durch,

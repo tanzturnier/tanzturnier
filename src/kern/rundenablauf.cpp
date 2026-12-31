@@ -468,20 +468,6 @@ NaechsteRunde bestimmeNaechsteRunde(const Vorrundenergebnis &e, int teiler, cons
         }
     x.platzgleichheitAmTeiler = schnitt > t;
 
-    // 6.5.6.1: Platzgleichheit über den letzten zur Meisterschaft
-    // berechtigenden Platz → Stichrunde Pflicht (in allen Turniertänzen,
-    // 6.5.6.2). Unabhängig vom Teiler der nächsten Runde.
-    const int m = lage.meisterschaftsplaetze;
-    if (m > 0 && m < n) {
-        const int kreuzeAmPlatz = e.kreuze[e.reihenfolge[m - 1]];
-        if (e.kreuze[e.reihenfolge[m]] == kreuzeAmPlatz) {
-            x.stichrundePflicht = true;
-            for (int s : e.reihenfolge)
-                if (e.kreuze[s] == kreuzeAmPlatz)
-                    x.stichrundeStarter.push_back(s);
-        }
-    }
-
     int anzahl = schnitt;
     if (teiler > endrunde || lage.gesetzteSteigenEin) {
         x.entscheidung = Entscheidung::Zwischenrunde;

@@ -344,12 +344,12 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                     if (z.startnummer == m.startnummer)
                         platz = platzAusgabe(platzText(z.turnier));
             QString bem = q(m.beschluss.bemerkung);
-            if (const std::string f = beschlussUnzulaessig(t, regeln, g, m.startnummer, startnummernOhneAufstieg(v, t));
+            if (const std::string f = beschlussUnzulaessig(t, regeln, g, m.startnummer, beschlussangaben(v, t));
                 !f.empty())
                 bem += (bem.isEmpty() ? QString() : QStringLiteral("; ")) + tx("nicht zulässig: ") + q(f);
             beschluss.zeilen.append({{QString::number(m.startnummer), s ? paar(*s) : QString(), platz, bem}});
         }
-        const std::vector<int> fehlend = fehlendePflichtaufstiege(t, regeln, g, startnummernOhneAufstieg(v, t));
+        const std::vector<int> fehlend = fehlendePflichtaufstiege(t, regeln, g, beschlussangaben(v, t));
         if (!fehlend.empty()) {
             QStringList nummern;
             for (int nr : fehlend)
@@ -574,7 +574,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         if (const QString so = sonderstartText(m->sonderstart); !so.isEmpty())
             p += QStringLiteral(" (") + so + u')';
         if (m->status != Meldestatus::Abgemeldet
-            && beschlussWirksam(t, regelnDesTurniers(v, t), gemeinsam, m->startnummer, startnummernOhneAufstieg(v, t)))
+            && beschlussWirksam(t, regelnDesTurniers(v, t), gemeinsam, m->startnummer, beschlussangaben(v, t)))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
         a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(t, s), startet(*m) && nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
                           platz, erreicht, geschlagen}});

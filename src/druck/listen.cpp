@@ -2554,13 +2554,13 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
     // durch Beschluss (F I 7.2.4; nur wenn weiterhin zulässig, wie in der ESV-Datei).
     const Regelwerk &regelnBeschluss = regelnDesTurniers(v, t);
     const Gesamtergebnis gBeschluss = gesamtergebnisImTurnier(t, regelnBeschluss);
-    const std::vector<int> ohneAufstiegNr = startnummernOhneAufstieg(v, t); // Equality-Paare
+    const Beschlussangaben angabenBeschluss = beschlussangaben(v, t);
     auto paarMitVermerk = [&](int nummer, const Starter *s) {
         QString p = s ? paar(*s) : QString();
         for (const Meldung &m : t.meldungen)
             if (m.startnummer == nummer && m.sonderstart != Sonderstart::Keine)
                 p += QStringLiteral(" (") + sonderstartText(m.sonderstart) + u')';
-        if (beschlussWirksam(t, regelnBeschluss, gBeschluss, nummer, ohneAufstiegNr))
+        if (beschlussWirksam(t, regelnBeschluss, gBeschluss, nummer, angabenBeschluss))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')';
         return p;
     };

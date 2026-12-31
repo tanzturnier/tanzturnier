@@ -416,6 +416,8 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 
 Turnierformen kennen seit 2026-12-29 `praesidium` (vom DTV-Präsidium ausgeschrieben, C 5.1) und `praesidiumKlassen` (nur in diesen Startklassen, z. B. Bundesligen). Daran hängt allein die Prüfung, dass jeder Wertungsrichter aus einem anderen Landesverband kommt (D 8.3.1).
 
+Seit 2026-12-31: `wertungsrichterAusland` ist die Mindestzahl ausländischer Wertungsrichter (D 8.1.4.1, Internationales Turnier: 2). Fehlt sie, gibt es keine Vorgabe. Sind es weniger, steht ein Hinweis in der Prüfung vor dem Start; der Start bleibt frei.
+
 Ebenfalls seit 2026-12-29:
 
 - `andereForm` an der Turnierform: `{turnierform, startklassen, fundstelle}`. In diesen Startklassen weist das Programm auf die andere Form hin (D 8.1.9).

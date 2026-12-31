@@ -966,14 +966,6 @@ bool gespeicherterStandFaelltWeg(const Veranstaltung &v, Verband verband)
     return !installiert || installiert->pruefsumme != summe;
 }
 
-void vergesseGespeichertenStand(Veranstaltung &v, Verband verband)
-{
-    const Fassungsfelder &feld = fassungsfelder(verband);
-    (v.regelwerk.*feld.pruefsumme).clear();
-    (v.regelwerk.*feld.inhalt).clear();
-    v.regelwerk.*feld.mitgeliefert = false;
-}
-
 QString standFaelltWegText(const Veranstaltung &v, Verband verband)
 {
     const std::string kennung = fassungDerVeranstaltung(v, verband);
@@ -993,6 +985,12 @@ void VeranstaltungSeite::fassungGewaehlt()
             neu.emplace_back(verband, k);
     if (neu.empty())
         return;
+    for (const auto &[verband, kennung] : neu)
+        if (const std::string grund = fassungswechselGesperrt(v, verband); !grund.empty()) {
+            melde(tr("Regelwerksfassung umstellen"), kernText(grund));
+            zeige(-1);
+            return;
+        }
     bool begonnen = false;
     for (const Turnier &t : v.turniere)
         begonnen = begonnen || turnierHatBegonnen(t);
@@ -1000,7 +998,7 @@ void VeranstaltungSeite::fassungGewaehlt()
     if (begonnen)
         gruende << tr("In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können "
                       "Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, "
-                      "wie sie sind.");
+                      "wie sie sind. Der Turnierbericht vermerkt die Umstellung.");
     for (const auto &[verband, kennung] : neu)
         if (gespeicherterStandFaelltWeg(v, verband))
             gruende << standFaelltWegText(v, verband);
@@ -1010,10 +1008,9 @@ void VeranstaltungSeite::fassungGewaehlt()
         return;
     }
     // Neue Wahl: es gilt der angemeldete Stand (Prüfsumme/Inhalt beim Speichern neu).
-    for (const auto &[verband, kennung] : neu) {
-        vergesseGespeichertenStand(v, verband);
-        v.regelwerk.*fassungsfelder(verband).kennung = kennung;
-    }
+    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    for (const auto &[verband, kennung] : neu)
+        wechsleFassung(v, verband, kennung, jetzt);
     if (m_k.regelwerkGewechselt)
         m_k.regelwerkGewechselt();
     m_k.geaendert();
@@ -1042,16 +1039,15 @@ void VeranstaltungSeite::uebernehme()
         // (eigene oder abweichende Fassung) fiele weg – dann bleibt sie.
         const bool betroffen = std::any_of(v.turniere.begin(), v.turniere.end(),
                                            [verband](const Turnier &t) { return verbandDesTurniers(t) == verband; });
-        if (!betroffen && gespeicherterStandFaelltWeg(v, verband))
-            continue;
+        if ((!betroffen && gespeicherterStandFaelltWeg(v, verband)) || !fassungswechselGesperrt(v, verband).empty())
+            continue; // ein abgeschlossenes Turnier behält seine Fassung
         QString text = tr("Das neue Datum fällt unter %1. Soll die Veranstaltung nach %1 statt nach %2 laufen?")
                            .arg(qs(fassungsName(verband, neu)), qs(fassungsName(verband, bisher)));
         if (gespeicherterStandFaelltWeg(v, verband))
             text += QStringLiteral("\n\n") + standFaelltWegText(v, verband);
         if (betroffen && !frage(tr("Regelwerksfassung"), text))
             continue;
-        v.regelwerk.*fassungsfelder(verband).kennung = neu;
-        vergesseGespeichertenStand(v, verband); // neue Fassung: Stand beim Speichern neu
+        wechsleFassung(v, verband, neu, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         if (m_k.regelwerkGewechselt)
             m_k.regelwerkGewechselt();
         QComboBox *auswahl = fassungswahl(verband);
@@ -2122,6 +2118,9 @@ void TurnierSeite::pruefeWertungsrichter()
         && std::find(zulaessig.begin(), zulaessig.end(), n) == zulaessig.end())
         w << tr("Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine "
                 "ungerade Zahl von Wertungsrichtern.");
+    for (const Pruefhinweis &p : pruefeWertungsgericht(wertungsgerichtslage(*m_k.v, *t, 0))) // Vereine, Doppelrollen wie vor dem Start
+        if (!p.zahl && !p.abweichung)
+            w << kernText(p.text);
     m_wrWarnung->setText(w.join(QLatin1Char('\n')));
 }
 

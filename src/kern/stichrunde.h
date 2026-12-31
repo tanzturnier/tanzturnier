@@ -79,6 +79,9 @@ std::map<int, int> reihungNachRedance(const Turnier &t, const Runde &r);
 // Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
 // Je nach Regelwerk eine Stichrunde (F I 6.5.6) oder die Platzierungsrunde nach I 21.3 (`zweck`).
 Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
+// Wer nach Runde `ri` eine Stichrunde nach F I 6.5.6.1 tanzen muss, wenn `weiter` Paare in die nächste Runde
+// kommen; leer = niemand. Dieselbe Zählung wie stichrundeZurMeisterschaft und der Abschluss.
+std::vector<int> stichrundeNachRunde(const Turnier &t, int ri, int weiter, const Regelwerk &regeln);
 // Regel des Ablaufs für Qualifikationsturniere, „meisterschaft“ oder „qualifikation“;
 // nullptr = in dieser Turnierform keine.
 const Stichrundenregel *qualifikationsregel(const Turnier &t, const Regelwerk &regeln);

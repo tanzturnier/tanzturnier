@@ -359,7 +359,7 @@ private:
         if (wdsf && beide(t.rollen.protokollIds, t.rollen.chairmanId))
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Turnierleitung,
                  satz("Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5)."));
-        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId))
+        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId) && !nurTurnierleiterAlsBeisitzer(t)) // sonst unten
             dazu(t.id, Bereich::Gericht, Schwere::Hinweis, Stelle::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
         for (const Starthinweis &x : starthinweise(m_v, t, k)) {
             // Der Wertungsrichter-Check-in ist erst am Turniertag; ohne Tänze oder mit zu wenigen
@@ -368,7 +368,7 @@ private:
                 || (x.wrZahl && zuWenige) || inOrdnung.count(x.text))
                 continue;
             const auto [bereich, stelle] = wo(x.thema);
-            if (x.thema == Startthema::Turnierleitung)
+            if (x.thema == Startthema::Turnierleitung && t.rollen.beisitzerIds.empty())
                 m_fehlt[Fehlt::Beisitzer].push_back(m_e.befunde.size());
             const bool fehler = x.schwere == Pruefhinweis::Schwere::Fehler || verboten.count(x.text);
             dazu(t.id, bereich, fehler ? Schwere::Fehler : Schwere::Hinweis, stelle, x.text);

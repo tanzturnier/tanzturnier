@@ -485,6 +485,24 @@ private slots:
         QVERIFY2(befund(e, "mindestens drei") && befund(e, "D 8.3.3") && zahl(e, "Gerade Zahl") == 0, qPrintable(alle(e)));
     }
 
+    // Silvester: Die Veranstaltung rechnet nach der Fassung des ersten Tags, am 1.1. gilt schon die nächste.
+    // Befund V-6 vom 2026-12-31.
+    void fassungAmTurniertag()
+    {
+        Veranstaltung v = sauber();
+        v.datumVon = v.turniere[0].datum = "2026-12-31";
+        v.datumBis = v.turniere[1].datum = "2027-01-01";
+        v.regelwerk.tso = "2026";
+        const std::string text = "Am Turniertag gilt die TSO 2027, eingestellt ist die TSO 2026.";
+        const Veranstaltungspruefung e = pruefeVeranstaltung(v);
+        QVERIFY2(zahl(e, "Am Turniertag gilt") == 1 && befund(e, text), qPrintable(alle(e)));
+        QCOMPARE(befund(e, text)->turnierId, 2);
+        QVERIFY(befund(e, text)->schwere == H);
+        v.regelwerk.tso = "2027"; // dann fällt der erste Tag auf, nicht das Turnier am zweiten
+        const Veranstaltungspruefung n = pruefeVeranstaltung(v);
+        QVERIFY2(zahl(n, "Am Turniertag gilt") == 0 && zahl(n, "am 31.12.2026 gilt die TSO 2026") == 1, qPrintable(alle(n)));
+    }
+
     void leitungInEinerPerson()
     {
         Veranstaltung v = sauber();

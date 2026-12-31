@@ -1343,6 +1343,24 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
                    .arg(QString::fromStdString(vermerk)));
         vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2026")));
         vs->fassungGewaehlt();
+        {
+            // Ein abgeschlossenes Turnier behält seine Regeln: weder die Auswahl noch das Datum stellt um.
+            auto &ablauf = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0].ablauf;
+            const Ablaufzustand vorher = std::exchange(ablauf.zustand, Ablaufzustand::Abgeschlossen);
+            meldung.clear();
+            vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2027")));
+            vs->fassungGewaehlt();
+            const bool auswahl = f.veranstaltung().regelwerk.tso == "2026" && vs->tsoWahl()->currentData().toString() == QStringLiteral("2026")
+                                 && meldung.contains(QStringLiteral("ist abgeschlossen und bleibt bei seiner Regelwerksfassung"));
+            const QDate tag = vs->vonFeld()->date();
+            vs->vonFeld()->setDate(QDate(2026, 10, 3));
+            vs->vonFeld()->setDate(QDate(2027, 2, 2));
+            const bool datum = f.veranstaltung().regelwerk.tso == "2026";
+            vs->vonFeld()->setDate(tag);
+            ablauf.zustand = vorher;
+            pruefe(auswahl && datum, QStringLiteral("Regelwerk: mit abgeschlossenem Turnier nicht umstellbar, über Auswahl %1 und Datum %2")
+                                         .arg(auswahl).arg(datum));
+        }
         vs->setzeMeldung({});
         vs->setzeRueckfrage({});
 
@@ -2797,6 +2815,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     }
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
+    const bool ohneBeginn = t.ablauf.beginn.empty();
     bild(QStringLiteral("checkin"));
     for (auto *b : a->findChildren<QPushButton *>())
         if (b->text() == QStringLiteral("Paare einchecken …"))
@@ -3060,8 +3079,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(text && gilt && imDialog == a->gerichtswechselText(),
                    QStringLiteral("Rundenermittlung: „Wertungsrichter: Ausfall / Tausch …“ gilt ab der angelegten, noch leeren Runde (%1)").arg(imDialog));
         }
+        const bool nochOhne = t.ablauf.beginn.empty();
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
+        if (t.ablauf.runde == 0)
+            pruefe(ohneBeginn && nochOhne && !t.ablauf.beginn.empty(),
+                   QStringLiteral("Ablauf: Die Beginnzeit steht erst mit der ersten Runde fest (%1), nicht mit dem Check-in").arg(QString::fromStdString(t.ablauf.beginn)));
         {
             // Eintritt: erster Zettel, erstes Feld, Fokus in der Tabelle; Auffrischen lässt die Wahl stehen.
             ZettelTabelle *z = a->zettel();
@@ -4492,6 +4515,23 @@ void soloTestlauf(const Veranstaltung &vorlage, const QString &bildPfad)
             const std::size_t d = x.taenze.size();
             pruefe(e == 0 && d == 4 && x.startklasse == "D",
                    QStringLiteral("%1: Klasse E ohne Vorbelegung (ein Tanz zu wählen), D mit vier Tänzen").arg(QLatin1String(art)));
+        }
+        if (!solo) {
+            // Zwei Wertungsrichter eines Vereins: Die Warnung steht schon bei der Zuteilung, nicht erst vor dem Start.
+            Veranstaltung z = w;
+            z.wertungsrichter.clear();
+            for (int i = 1; i <= 3; ++i)
+                z.wertungsrichter.push_back({i, std::string(1, static_cast<char>('A' + i - 1)), "Richter " + std::to_string(i), {i < 3 ? "TSC Doppelt" : "TSC Einzeln", "TBW", "GER"}, ""});
+            z.turniere[0].wertungsrichterIds = {1, 2, 3};
+            Kontext kz = kw;
+            kz.v = &z;
+            TurnierSeite seite(kz);
+            seite.zeige(0);
+            const QString doppelt = seite.wertungsrichterWarnung();
+            z.wertungsrichter[1].verein.name = "TSC Anders";
+            seite.zeige(0);
+            pruefe(doppelt.contains(QStringLiteral("2 Wertungsrichter aus TSC Doppelt")) && !seite.wertungsrichterWarnung().contains(QStringLiteral("aus TSC")),
+                   QStringLiteral("Zuteilung: warnt vor zwei Wertungsrichtern eines Vereins (%1)").arg(doppelt));
         }
         legeTeststarterAn(w, 0, 13, solo ? StarterArt::Einzel : StarterArt::Paar);
         AblaufSeite s(kw, nullptr);

@@ -144,11 +144,6 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
 struct Rundenlage {
     int paareDerVorrunde = 0;          // Paare in der ersten Runde des Turniers
     int getanzteZwischenrunden = 0;    // inklusive der gerade ausgewerteten, falls sie eine ist
-    // 6.5.6.1: Zahl der Plätze, die zur Meisterschaft berechtigen (0 = keine
-    // Meisterschaftsqualifikation). Steht eine Platzgleichheit über diesen
-    // Platz hinweg, ist eine Stichrunde Pflicht. Welche Paare sie tanzen, sagt
-    // der Text nicht; hier: die über den Platz hinweg gleichstehenden (Annahme).
-    int meisterschaftsplaetze = 0;
     // In die nächste Runde steigen Sternchenpaare ein: Sie ist immer eine Zwischenrunde, auch wenn die
     // Kreuzvorgabe nach dem Abzug (6.5.4.7) schon bei der Endrundengröße liegt (STERN-5).
     bool gesetzteSteigenEin = false;
@@ -165,8 +160,6 @@ struct NaechsteRunde {
     std::vector<int> starter;        // Starter-Indizes (wie in Vorrundenergebnis), meiste Kreuze zuerst
     bool platzgleichheitAmTeiler = false; // mehr Paare als der Teiler kommen weiter (6.5.4.3)
     std::vector<int> moeglicheSchnitte;   // zur Entscheidung durch die Turnierleitung
-    bool stichrundePflicht = false;  // 6.5.6.1, unabhängig vom Teiler
-    std::vector<int> stichrundeStarter; // gleichstehende Paare über den letzten berechtigenden Platz
 };
 
 // Wer kommt weiter? `teiler` ist die geplante Zielgröße der nächsten Runde aus

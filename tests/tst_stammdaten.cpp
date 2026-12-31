@@ -1333,6 +1333,47 @@ private slots:
         entfernePanel(v, 5);
         QVERIFY(!findePanel(v, 5));
     }
+
+    // Andere Regelwerksfassung nach Turnierbeginn: Vermerk in jedem begonnenen Turnier des Verbands (C 16.3.2), Unterlagen
+    // neu; ein abgeschlossenes Turnier bleibt, wie es ist. Befund BC-04 vom 2026-12-31.
+    void fassungNachBeginn()
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-13";
+        v.regelwerk.tso = "2027";
+        v.regelwerk.tsoPruefsumme = "alt";
+        for (int id = 1; id <= 3; ++id) {
+            Turnier t;
+            t.id = id;
+            t.titel = "Turnier " + std::to_string(id);
+            t.ablauf.berichtErstellt = t.ablauf.esvErstellt = true;
+            if (id != 2) {
+                t.runden.emplace_back();
+                t.ablauf.zustand = Ablaufzustand::Laeuft;
+                t.ablauf.schritt = Ablaufschritt::Wertung;
+            }
+            v.turniere.push_back(t);
+        }
+        v.turniere[2].zulassung = "WDSF";
+        QCOMPARE(verbandDesTurniers(v.turniere[2]), Verband::WDSF);
+        QVERIFY(wechsleFassung(v, Verband::DTV, "2026", "2027-03-13T15:00:00"));
+        QCOMPARE(v.regelwerk.tso, std::string("2026"));
+        QVERIFY(v.regelwerk.tsoPruefsumme.empty());
+        QCOMPARE(v.turniere[0].ablauf.vermerke.size(), std::size_t(1));
+        QCOMPARE(v.turniere[0].ablauf.vermerke[0].art, std::string("Regelstand"));
+        QCOMPARE(v.turniere[0].ablauf.vermerke[0].text, "Regelwerksfassung nach Turnierbeginn umgestellt: „" + fassungsName(Verband::DTV, "2026") + "“ statt „"
+                                                               + fassungsName(Verband::DTV, "2027") + "“.");
+        QVERIFY(!v.turniere[0].ablauf.berichtErstellt && !v.turniere[0].ablauf.esvErstellt);
+        for (int i : {1, 2}) // nicht begonnen; anderer Verband
+            QVERIFY(v.turniere[static_cast<size_t>(i)].ablauf.vermerke.empty() && v.turniere[static_cast<size_t>(i)].ablauf.berichtErstellt);
+
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(fassungswechselGesperrt(v, Verband::DTV).find("„Turnier 1“ ist abgeschlossen") == 0);
+        QVERIFY(!wechsleFassung(v, Verband::DTV, "2027", "2027-03-13T16:00:00"));
+        QCOMPARE(v.regelwerk.tso, std::string("2026"));
+        QCOMPARE(v.turniere[0].ablauf.vermerke.size(), std::size_t(1));
+        QVERIFY(fassungswechselGesperrt(v, Verband::WDSF).empty());
+    }
 };
 
 QTEST_APPLESS_MAIN(TstStammdaten)

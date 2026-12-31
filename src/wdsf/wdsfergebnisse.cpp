@@ -545,6 +545,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     // Der Ablauf steht an der letzten Runde bei der Wertung, mit Endergebnis beim Ergebnis: von dort geht es im Programm weiter.
     const std::string beginnVorher = t.ablauf.beginn;
     beginneTurnier(t, jetzt);
+    beginneErsteRunde(t, jetzt); // geht gleich in die Wertung
     t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
     t.ablauf.schritt = Ablaufschritt::Wertung;
     begrenzeSchritt(t);

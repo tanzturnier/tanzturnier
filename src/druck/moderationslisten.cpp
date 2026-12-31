@@ -127,13 +127,13 @@ void landSpalten(const Turnier &t, const std::vector<const Starter *> &starter, 
 // C 16.3.4) und wirksamer Aufstieg durch Beschluss (F I 7.2.4). Aus dem Platz
 // allein wird nie ein Aufstieg abgeleitet.
 QString vermerk(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nummer,
-                const std::vector<int> &ohneAufstieg)
+                const Beschlussangaben &angaben)
 {
     QStringList l;
     if (const Meldung *m = findeMeldung(t, nummer))
         if (const QString s = sonderstartText(m->sonderstart); !s.isEmpty())
             l << s;
-    if (beschlussWirksam(t, regeln, g, nummer, ohneAufstieg))
+    if (beschlussWirksam(t, regeln, g, nummer, angaben))
         l << tx("Aufstieg durch Beschluss");
     return l.join(QStringLiteral(", "));
 }
@@ -165,10 +165,10 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
     const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln); // Aufstiege wie bei der Erfassung (gemeinsames Ergebnis)
     std::vector<const Starter *> starter;
     QStringList vermerke;
-    const std::vector<int> ohneAufstieg = startnummernOhneAufstieg(v, t); // Equality-Paare
+    const Beschlussangaben angaben = beschlussangaben(v, t);
     for (const Ergebniszeile &z : e.zeilen) {
         starter.push_back(starterMitNummer(v, t, z.startnummer));
-        vermerke << vermerk(t, regeln, g, z.startnummer, ohneAufstieg);
+        vermerke << vermerk(t, regeln, g, z.startnummer, angaben);
     }
     bool ltv = false, nation = false;
     landSpalten(t, starter, ltv, nation);

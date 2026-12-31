@@ -1439,9 +1439,10 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
             }
             const QJsonObject fo = tf[k].toObject();
             p.nurBekannte(fo, T, {"kuerzel", "name", "wertungsrichterMin", "wertungsrichterSoll", "wertungsrichterZulaessig",
-                                  "wertungsrichterGenehmigungMoeglich", "klassen", "praesidium", "praesidiumKlassen", "weitereStarter", "andereForm", "kommentar"});
+                                  "wertungsrichterGenehmigungMoeglich", "wertungsrichterAusland", "klassen", "praesidium", "praesidiumKlassen", "weitereStarter", "andereForm", "kommentar"});
             Turnierform f{p.text(fo, T, "kuerzel"), p.text(fo, T, "name"), p.zahl(fo, T, "wertungsrichterMin", 1, 3),
-                          p.zahl(fo, T, "wertungsrichterSoll", 0, 0, false), {}, false, {}};
+                          p.zahl(fo, T, "wertungsrichterSoll", 0, 0, false), {}, false, 0, {}};
+            f.wertungsrichterAusland = p.zahl(fo, T, "wertungsrichterAusland", 1, 0, false);
             f.wertungsrichterZulaessig = p.zahlen(fo, T, "wertungsrichterZulaessig", false);
             f.wertungsrichterGenehmigungMoeglich = p.janein(fo, T, "wertungsrichterGenehmigungMoeglich", false, false);
             f.praesidium = p.janein(fo, T, "praesidium", false, false);

@@ -7,6 +7,7 @@
 #include "kern/errechnetekombination.h"
 
 #include "kern/kombiniert.h"
+#include "kern/personalplan.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
@@ -75,17 +76,31 @@ std::string grundsprache(const Veranstaltung &v)
         : "de";
 }
 
-std::string spracheDerNation(const std::string &nation)
+// Ohne Leerzeichen am Rand, nur ASCII klein.
+static std::string nationKlein(const std::string &nation)
 {
-    // Nur ASCII klein; „Ö“ steht in beiden Schreibweisen in der Liste.
     std::string n;
     for (char c : nation)
         n += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
     const auto anfang = n.find_first_not_of(" \t");
-    if (anfang == std::string::npos)
+    return anfang == std::string::npos ? std::string() : n.substr(anfang, n.find_last_not_of(" \t") - anfang + 1);
+}
+
+bool istDeutschland(const std::string &nation)
+{
+    const std::string n = nationKlein(nation);
+    return n == "ger" || n == "de" || n == "deu" || n == "deutschland" || n == "germany";
+}
+
+std::string spracheDerNation(const std::string &nation)
+{
+    const std::string n = nationKlein(nation);
+    if (n.empty())
         return {};
-    n = n.substr(anfang, n.find_last_not_of(" \t") - anfang + 1);
-    for (const char *x : {"ger", "de", "deu", "deutschland", "germany", "aut", "at", "österreich", "Österreich", "oesterreich",
+    if (istDeutschland(n))
+        return "de";
+    // „Ö“ steht in beiden Schreibweisen in der Liste.
+    for (const char *x : {"aut", "at", "österreich", "Österreich", "oesterreich",
                           "austria", "sui", "ch", "che", "schweiz", "switzerland", "lie", "li", "liechtenstein"})
         if (n == x)
             return "de";
@@ -676,6 +691,33 @@ std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t)
     if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || (f && f->ablauf.zustand == Ablaufzustand::Abgeschlossen))
         return satz("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
     return {};
+}
+
+std::string fassungswechselGesperrt(const Veranstaltung &v, Verband verband)
+{
+    for (const Turnier &t : v.turniere)
+        if (verbandDesTurniers(t) == verband && !aenderungGesperrt(v, t).empty())
+            return satz("„%1“ ist abgeschlossen und bleibt bei seiner Regelwerksfassung. Turniere nach einer anderen Fassung bitte in einer eigenen "
+                        "Veranstaltung anlegen oder das Turnier vorher mit „Korrektur: Turnier wieder öffnen …“ öffnen.", titelOderArt(t));
+    return {};
+}
+
+bool wechsleFassung(Veranstaltung &v, Verband verband, const std::string &kennung, const std::string &jetzt)
+{
+    if (!fassungswechselGesperrt(v, verband).empty())
+        return false;
+    const Fassungsfelder &feld = fassungsfelder(verband);
+    const std::string bisher = fassungsName(verband, fassungDerVeranstaltung(v, verband));
+    (v.regelwerk.*feld.pruefsumme).clear();
+    (v.regelwerk.*feld.inhalt).clear();
+    v.regelwerk.*feld.mitgeliefert = false;
+    v.regelwerk.*feld.kennung = kennung;
+    for (Turnier &t : v.turniere)
+        if (verbandDesTurniers(t) == verband && turnierHatBegonnen(t)) {
+            vermerke(t, jetzt, "Regelstand", satz("Regelwerksfassung nach Turnierbeginn umgestellt: „%1“ statt „%2“.", fassungsName(verband, kennung), bisher));
+            unterlagenVeraltet(t);
+        }
+    return true;
 }
 
 bool turnierGewertet(const Turnier &t)

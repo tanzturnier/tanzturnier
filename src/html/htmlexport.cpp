@@ -842,7 +842,7 @@ private:
             const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
             for (const Meldung &me : t.meldungen)
                 if (me.status != Meldestatus::Abgemeldet
-                    && beschlussWirksam(t, regeln, g, me.startnummer, startnummernOhneAufstieg(v_, t)))
+                    && beschlussWirksam(t, regeln, g, me.startnummer, beschlussangaben(v_, t)))
                     m[me.startnummer] << T("Aufstieg durch Beschluss", "Promoted by decision");
         }
         return m;

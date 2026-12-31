@@ -7004,8 +7004,8 @@ void AblaufSeite::beschlussDialog()
     case Beschlusssperre::Frei: break;
     }
     const Gesamtergebnis g = gesamtergebnisImTurnier(*t, regeln);
-    const std::vector<int> ohne = startnummernOhneAufstieg(*m_k.v, *t); // Equality-Paare (TSO Anhang 8)
-    std::vector<int> nummern = beschlussKandidaten(*t, regeln, g, ohne);
+    const Beschlussangaben angaben = beschlussangaben(*m_k.v, *t); // Equality-Paare (TSO Anhang 8), Landesverbände (AdB7)
+    std::vector<int> nummern = beschlussKandidaten(*t, regeln, g, angaben);
     for (const Meldung &m : t->meldungen) // erfasst, aber nicht mehr zulässig: zur Rücknahme anbieten
         if (m.beschluss.erfasst && std::find(nummern.begin(), nummern.end(), m.startnummer) == nummern.end())
             nummern.push_back(m.startnummer);
@@ -7028,6 +7028,8 @@ void AblaufSeite::beschlussDialog()
                                        : tr(" Wirksam mit der Verkündung; die Eintragung beaufsichtigt der Beisitzer "
                                             "(TSO D 5.5.6).")),
                             &d);
+    if (!angaben.ltv.empty())
+        info->setText(info->text() + QLatin1Char('\n') + tr("Gemeinsame Landesmeisterschaft: Es zählt der Platz im eigenen Landesverband."));
     info->setWordWrap(true);
     l->addWidget(info);
     auto *liste = new QListWidget(&d);
@@ -7037,12 +7039,14 @@ void AblaufSeite::beschlussDialog()
         for (const Ergebniszeile &z : g.zeilen)
             if (z.startnummer == nr)
                 platz = qs(platzText(z.platz));
+        if (!platz.isEmpty() && !angaben.ltv.empty() && !angaben.ltv.at(nr).empty())
+            platz = tr("%1 (im Landesverband %2: %3)").arg(platz, qs(angaben.ltv.at(nr)), qs(platzText(beschlussplatz(g, nr, angaben))));
         const Starter *s = starterMitNummer(*m_k.v, *t, nr);
         bool erfasst = false;
         for (const Meldung &m : t->meldungen)
             erfasst |= m.startnummer == nr && m.beschluss.erfasst;
         QString text = tr("Platz %1   Nr. %2   %3").arg(platz).arg(nr).arg(s ? paarName(*s) : QString());
-        const std::string grund = beschlussUnzulaessig(*t, regeln, g, nr, ohne);
+        const std::string grund = beschlussUnzulaessig(*t, regeln, g, nr, angaben);
         if (!grund.empty())
             text += tr("   – nicht mehr zulässig: %1").arg(regelsatz(grund));
         auto *i = new QListWidgetItem(text, liste);
@@ -7073,7 +7077,7 @@ void AblaufSeite::beschlussDialog()
     QStringList fehler;
     bool geaendertJa = false;
     // Geteilter Platz über Platz 3 hinaus: Die TSO sagt nicht, ob beide aufsteigen (AdB1).
-    const std::vector<int> geteilt = beschlussGeteilterGrenzplatz(*t, regeln, g, ohne);
+    const std::vector<int> geteilt = beschlussGeteilterGrenzplatz(*t, regeln, g, angaben);
     bool geteilteUebernehmen = true;
     {
         QStringList alle, gewaehlt;
@@ -7115,7 +7119,7 @@ void AblaufSeite::beschlussDialog()
         const bool soll = i->checkState() == Qt::Checked;
         if (soll == erfasst)
             continue;
-        const std::string f = soll ? setzeAufstiegDurchBeschluss(*t, regeln, g, nr, bemerkung->text().trimmed().toStdString(), jetzt(), ohne)
+        const std::string f = soll ? setzeAufstiegDurchBeschluss(*t, regeln, g, nr, bemerkung->text().trimmed().toStdString(), jetzt(), angaben)
                                    : nimmAufstiegDurchBeschlussZurueck(*t, nr, jetzt());
         if (f.empty())
             geaendertJa = true;
@@ -8382,6 +8386,7 @@ bool AblaufSeite::weiter()
     case Ablaufschritt::Rundenermittlung:
         if (!aufstellungGeprueft(ri))
             return false;
+        beginneErsteRunde(*t, jetzt());
         schrittWeiter(*t);
         break;
     case Ablaufschritt::Wertung:
