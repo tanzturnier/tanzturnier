@@ -155,6 +155,19 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
 - Geprüft: in einem frischen `debian:trixie-slim` (nur diese Laufzeitpakete, ohne Qt-Entwicklung) entpackt; `ldd` ohne „not found“, Qt-Bibliotheken kommen aus dem Paket, `--selbsttest` offscreen bestanden.
 - Nicht geprüft: Start auf echtem Bildschirm, Wayland (ohne Wayland-Plugin, also über XWayland), Druck über CUPS. Die Bibliotheken stammen aus Debian 13; auf Systemen mit älterer glibc läuft das Paket nicht.
 
+### Ganze Turnierabläufe
+
+Ein Ablauf führt ein Turnier von der Meldung bis zum Abschluss durch, mit Ausfall, Disqualifikation, Gleichständen, Wertungskorrektur und Wechsel eines Wertungsrichters. Nach jedem Schritt liest er denselben Sachverhalt aus allen Ausgaben (Turnierfenster, Druck, Tablet, Digi, Saalmonitor, Webseite, Feed, Turnierbericht, Meldung) und vergleicht ihn mit einem von Hand gerechneten Sollwert und untereinander.
+
+| Ablauf | `ctest` | `TANZTURNIER_SELBSTTEST_TEIL` | Datei |
+|---|---|---|---|
+| DTV-Einzel, Standard A, 15 Paare | `ablauf_dtv_einzel` | `ablauf-dtv-einzel` | `src/app/ablaufdtveinzelselbsttest.cpp` |
+
+- Neuer Ablauf: eigene Datei mit Daten und Schritten, Aufrufe in `demo.cpp` (Teil und voller Selbsttest), Name in der Liste in `tests/CMakeLists.txt`. Benutzung des Werkzeugs: Kopf von `src/app/ablaufwerkzeugselbsttest.h`.
+- Weicht eine Ausgabe ab: erst den Rechenweg neben dem Sollwert prüfen, dann den Fehler im Programm suchen, nie den Sollwert anpassen. Eine bekannte Abweichung steht einzeln und mit Grund als `Ausnahme` im Schritt.
+- Was jede Ausgabe gerade sagt, zeigt `TANZTURNIER_ABLAUF_AUSGABEN=1`.
+- Nicht erfasst: Der Druck wird als Text der Seiten gelesen, nicht aus dem PDF; der Feed aus den fertigen Dokumenten vor dem Hochladen.
+
 ## Windows
 
 Voraussetzungen:

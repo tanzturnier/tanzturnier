@@ -60,6 +60,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <map>
 
 namespace tz {
 
@@ -967,8 +968,12 @@ void RundenSeite::aktualisiereAuswertung()
     m_naechsteArt->setCurrentIndex(m_naechsteArt->findData(static_cast<int>(art)));
     m_naechste->setEnabled(schnitt > 0 && schnitt < static_cast<int>(r->startnummern.size()) + 1);
 
-    // Tabelle
+    // Tabelle. Plätze der Ausgeschiedenen wie im Ablauf und im Aushang: Der Platz eines Disqualifizierten bleibt frei (C 19.1).
     const int n = static_cast<int>(e.reihenfolge.size());
+    std::map<int, Platzbereich> frei;
+    if (!e.ausgeschlossen.empty())
+        for (const Qualifikationszeile &q : qualifikationszeilen(*t, m_runde, schnitt, regelnDesTurniers(*m_k.v, *t)))
+            frei[q.startnummer] = q.platz;
     const Tabellenaufbau aufbau(m_auswertung);
     m_auswertung->setRowCount(n);
     m_auswertung->horizontalHeaderItem(2)->setText(starterText(*m_k.v, *t, tr("Paar")));
@@ -983,7 +988,8 @@ void RundenSeite::aktualisiereAuswertung()
         const int nr = r->startnummern[static_cast<size_t>(s)];
         const Starter *st = starterMitNummer(*m_k.v, *t, nr);
         const bool weiter = z < schnitt;
-        auto *platz = festesItem(platzText((erster + letzter) / 2.0 + 1, letzter - erster + 1), Qt::AlignCenter);
+        const auto f = frei.find(nr);
+        auto *platz = festesItem(f != frei.end() ? QString::fromStdString(platzText(f->second)) : platzText((erster + letzter) / 2.0 + 1, letzter - erster + 1), Qt::AlignCenter);
         m_auswertung->setItem(z, 0, platz);
         m_auswertung->setItem(z, 1, festesItem(QString::number(nr), Qt::AlignCenter));
         m_auswertung->setItem(z, 2, festesItem(st ? paarName(*st) : tr("(nicht in der Startliste)")));
