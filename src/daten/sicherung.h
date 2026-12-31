@@ -158,7 +158,8 @@ public:
 
     // Neue Veranstaltung geladen: Grundlage der Ereigniserkennung neu setzen.
     void neuerStand();
-    // Nach jeder Änderung aufrufen: merkt „geändert“ und sichert bei erkannten Ereignissen.
+    // Nach jeder Änderung aufrufen: merkt „geändert“ und sichert bei erkannten Ereignissen, nach einem
+    // Wertungsrichterzettel spätestens eine Sekunde danach (mehrere gemeinsam).
     void aenderung();
     // Ausdrückliches Ereignis (z. B. VorImport). Gibt das Ergebnis zurück.
     Sicherungsergebnis ereignis(Sicherungsanlass a);
@@ -187,6 +188,7 @@ private:
     QDateTime m_letzte;
     QString m_fehler;
     QTimer *m_takt = nullptr;
+    QTimer *m_zettelTakt = nullptr;
 };
 
 } // namespace tz

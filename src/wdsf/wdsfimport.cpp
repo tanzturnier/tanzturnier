@@ -24,16 +24,17 @@ std::string ss(const QString &s) { return s.toStdString(); }
 
 // „JUNIOR II“ → „Junior II“, „UNDER 21“ → „Under 21“: Wörter mit großem
 // Anfang, römische Zahlen bleiben groß.
-QString wortweise(const QString &gross)
+QString wortweise(const QString &text)
 {
-    QStringList teile = gross.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    QStringList teile = text.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     for (QString &t : teile) {
-        static const QStringList roemisch{QStringLiteral("I"), QStringLiteral("II"), QStringLiteral("III"), QStringLiteral("IV"),
-                                          QStringLiteral("V"), QStringLiteral("NS")};
-        if (!roemisch.contains(t.toUpper()))
-            t = t.left(1).toUpper() + t.mid(1).toLower();
-        else
+        static const QStringList gross{QStringLiteral("I"), QStringLiteral("II"), QStringLiteral("III"), QStringLiteral("IV"),
+                                       QStringLiteral("V"), QStringLiteral("NS"), QStringLiteral("PD")};
+        const QStringList stuecke = t.toUpper().split(QLatin1Char('/')); // zusammengelegte Gruppen: „JUVENILE I/II“
+        if (std::all_of(stuecke.begin(), stuecke.end(), [](const QString &s) { return gross.contains(s); }))
             t = t.toUpper();
+        else
+            t = t.left(1).toUpper() + t.mid(1).toLower();
     }
     return teile.join(QLatin1Char(' '));
 }

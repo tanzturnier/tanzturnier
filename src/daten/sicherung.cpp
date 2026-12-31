@@ -585,7 +585,14 @@ std::vector<Sicherungsanlass> erkenneAnlaesse(const Sicherungsmerkmale &vorher, 
 Sicherungsdienst::Sicherungsdienst(QObject *parent)
     : QObject(parent)
     , m_takt(new QTimer(this))
+    , m_zettelTakt(new QTimer(this))
 {
+    m_zettelTakt->setSingleShot(true);
+    m_zettelTakt->setInterval(1000);
+    connect(m_zettelTakt, &QTimer::timeout, this, [this] {
+        if (m_geaendert && anlassAktiv(m_einst, Sicherungsanlass::Wertungszettel))
+            fuehreAus(Sicherungsanlass::Wertungszettel);
+    });
     connect(m_takt, &QTimer::timeout, this, &Sicherungsdienst::zeitpunktErreicht);
 }
 
@@ -607,6 +614,7 @@ void Sicherungsdienst::setzeEinstellungen(const Sicherungseinstellungen &e)
 void Sicherungsdienst::neuerStand()
 {
     m_geaendert = false;
+    m_zettelTakt->stop();
     const Veranstaltung *v = m_stand ? m_stand() : nullptr;
     m_merkmale = v ? sicherungsmerkmale(*v) : Sicherungsmerkmale{};
 }
@@ -630,6 +638,10 @@ void Sicherungsdienst::aenderung()
             // Die Änderung ist im Speicher schon geschehen, die Datei hat noch den alten Stand.
             if (QFileInfo::exists(pfad))
                 melde(sichereDateistand(pfad, a, m_einst), a);
+        } else if (a == Sicherungsanlass::Wertungszettel) {
+            // Digitale Bögen kommen oft im selben Moment. Eine Sicherung für alle statt je Bogen eine, sonst warten die Geräte.
+            if (!m_zettelTakt->isActive())
+                m_zettelTakt->start();
         } else {
             fuehreAus(a);
         }

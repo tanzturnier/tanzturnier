@@ -35,6 +35,7 @@ class WertungTest {
                 }
                 "kreuzStand" -> Regeln.kreuzStand(r!!, b!!, tanz).let { mapOf("n" to it.n, "v" to it.v, "ok" to it.ok) }
                 "platzStand" -> Regeln.platzStand(r!!, b!!, tanz).let { mapOf("n" to it.n, "vergeben" to it.vergeben, "doppelt" to it.doppelt, "fehlt" to it.fehlt, "ok" to it.ok) }
+                "platzAussage" -> texte.text("de", Regeln.platzStand(r!!, b!!, tanz).aussage)
                 "fest" -> r!!.taenze.indices.map { Regeln.istFest(r, b!!, it) }
                 "offenerTanz" -> Regeln.offenerTanz(r!!, b!!, zahl(f["ab"])!!)
                 "ajsHeat" -> Regeln.ajsHeat(r!!, b!!)
@@ -262,6 +263,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "summe" -> r?.let { w.summe(it) } != null
             "uhr" -> w.uhr?.text
             "dialog" -> dialog?.titel?.schluessel
+            "hauptknopf" -> dialog?.knoepfe?.firstOrNull { it.art == Rueckfrage.Art.HAUPT }?.text?.schluessel
             "dialogzeilen" -> dialog?.zeilen?.map { it.schluessel }
             "dialogtexte" -> dialog?.zeilen?.map { TEXTE.text("de", it) }
             "hinweis" -> r?.let { w.hinweis(it) }?.schluessel

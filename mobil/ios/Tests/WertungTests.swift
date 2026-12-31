@@ -32,6 +32,7 @@ final class WertungTests: XCTestCase {
             case "platzStand":
                 let s = Regeln.platzStand(r!, b!, tanz)
                 ist = ["n": s.n, "vergeben": s.vergeben, "doppelt": s.doppelt, "fehlt": s.fehlt, "ok": s.ok] as Nachricht
+            case "platzAussage": ist = texte.text("de", Regeln.platzStand(r!, b!, tanz).aussage)
             case "fest": ist = r!.taenze.indices.map { Regeln.istFest(r!, b!, $0) }
             case "offenerTanz": ist = Regeln.offenerTanz(r!, b!, zahl(f["ab"])!)
             case "ajsHeat": ist = Regeln.ajsHeat(r!, b!)
@@ -286,6 +287,7 @@ private final class Spiel: Wertungsumgebung {
         case "summe": ist = r.flatMap { w.summe($0) } != nil
         case "uhr": ist = w.uhr?.text
         case "dialog": ist = dialog?.titel.schluessel
+        case "hauptknopf": ist = dialog?.knoepfe.first { $0.art == .haupt }?.text.schluessel
         case "dialogzeilen": ist = dialog?.zeilen.map(\.schluessel)
         case "dialogtexte": ist = dialog?.zeilen.map { texte.text("de", $0) }
         case "hinweis": ist = r.flatMap { w.hinweis($0) }?.schluessel

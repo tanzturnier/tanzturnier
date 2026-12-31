@@ -445,7 +445,8 @@ final class Maske: UIView {
         if r.istAjs { return Regeln.maengel(r, b).first.map { (t($0), s.fehler) } ?? ("", s.gut) }
         if r.istPlaetze {
             let st = Regeln.platzStand(r, b, i)
-            return st.ok ? ("", s.gut) : st.vergeben > 0 ? (t("plaetzeOffen", st.vergeben, st.n), s.fehler) : (t("offen"), s.leise)
+            if st.letzte > 0 && !fest { return (t(st.aussage), s.warn) }
+            return st.ok ? ("", s.gut) : st.vergeben > 0 ? (t(st.aussage), s.fehler) : (t("offen"), s.leise)
         }
         let st = Regeln.kreuzStand(r, b, i)
         return (st.n == 0 && !fest ? t("offen") : t(Regeln.kreuzsatz(st)), st.ok ? s.gut : st.n > 0 ? s.warn : s.leise)
@@ -692,7 +693,7 @@ final class Maske: UIView {
         if r.merkpunkte { leise(t("merkpunkte")) }
         let zaehler = Zeile([.init(v: zaehler { [unowned self] in
             let st = stand()
-            return Zaehler(text: st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n), farbe: st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: st.doppelt.map { t("platzDoppelt", $0) }.joined(separator: ", "))
+            return Zaehler(text: t(st.aussage), farbe: st.letzte > 0 ? s.warn : st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: st.doppelt.map { t("platzDoppelt", $0) }.joined(separator: ", "))
         }, breite: .teil(1))])
         zaehler.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
         navigation(r, zaehler, 1)

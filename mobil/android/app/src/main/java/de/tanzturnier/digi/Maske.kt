@@ -348,7 +348,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val fest = if (r.istAjs) Regeln.allesBestaetigt(r, b) else Regeln.istFest(r, b, i)
             val (stand, farbe) = when {
                 r.istAjs -> Regeln.maengel(r, b).let { m -> if (m.isEmpty()) "" to s.gut else t(m[0]) to s.fehler }
-                r.istPlaetze -> Regeln.platzStand(r, b, i).let { st -> if (st.ok) "" to s.gut else if (st.vergeben > 0) t("plaetzeOffen", st.vergeben, st.n) to s.fehler else t("offen") to s.leise }
+                r.istPlaetze -> Regeln.platzStand(r, b, i).let { st -> if (st.letzte > 0 && !fest) t(st.aussage) to s.warn else if (st.ok) "" to s.gut else if (st.vergeben > 0) t(st.aussage) to s.fehler else t("offen") to s.leise }
                 else -> Regeln.kreuzStand(r, b, i).let { st ->
                     (if (st.n == 0 && !fest) t("offen") else if (st.v > 0) t("kreuze", st.n, st.v) else t("kreuzeOhneVorgabe", st.n)) to if (st.ok) s.gut else if (st.n > 0) s.warn else s.leise
                 }
@@ -537,7 +537,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (r.merkpunkte) leise(t("merkpunkte"))
         val zaehler = zaehler {
             val st = stand()
-            Zaehler(if (st.ok) t("plaetzeVoll") else t("plaetzeOffen", st.vergeben, st.n), if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
+            Zaehler(t(st.aussage), if (st.letzte > 0) s.warn else if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
         }
         zaehler.setPadding(s.r(2.0), s.r(1.0), s.r(2.0), 0)
         navigation(r, zaehler, 1)

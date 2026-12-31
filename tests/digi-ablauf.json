@@ -310,12 +310,17 @@
     ["soll", {"ansicht": "anmeldung", "meldung": "pinFalsch"}],
     ["pin", "222222"],
     ["antwort", "anmelden", 409, {"fehler": "bereits_angemeldet", "andererVerbunden": true, "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
-    ["soll", {"dialog": "uebernehmenTitel"}],
+    ["soll", {"dialog": "uebernehmenTitel", "hauptknopf": "abbrechen"}],
     ["knopf", "uebernehmen"],
     ["soll", {"koerper": {"pin": "222222", "ersetzen": true}}],
     ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": ["k"]}],
     ["soll", {"werte": [[0, 1, 0], [0, 0, 0]], "koerper": {"revision": 1}}]
+  ]},
+  {"name": "Schon angemeldet, das andere Gerät ist nicht mehr verbunden: Übernehmen ist die Haupttaste", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 409, {"fehler": "bereits_angemeldet", "andererVerbunden": false, "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["soll", {"dialog": "uebernehmenTitel", "hauptknopf": "uebernehmen"}]
   ]},
   {"name": "Sitzung am Turnierrechner beendet, nichts Ungesendetes: Startseite", "schritte": [
     ["start", "S1"],

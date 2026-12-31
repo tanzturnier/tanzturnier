@@ -788,6 +788,10 @@ private slots:
         }
         QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR II")), QStringLiteral("Junior II"));
         QCOMPARE(wdsfStartgruppe(QStringLiteral("UNDER 21")), QStringLiteral("Under 21"));
+        // Zusammengelegte Gruppen wie in der Regeldatei, sonst gilt die Gruppe als nicht geführt.
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("JUVENILE I/II")), QStringLiteral("Juvenile I/II"));
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR I/II")), QStringLiteral("Junior I/II"));
+        QCOMPARE(wdsfStartgruppe(QStringLiteral("PD MASTER CLASS I")), QStringLiteral("PD Master Class I"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("OPEN")), QStringLiteral("WDSF Open"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("WORLD OPEN NS")), QStringLiteral("WDSF World Open"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("International Open")), QStringLiteral("WDSF International Open"));
