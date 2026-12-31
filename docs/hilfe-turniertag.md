@@ -208,6 +208,8 @@ Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-
 
 Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“.
 
+Steht eine Veranstaltung auf der Startseite als „nicht lesbar“, ist ihre Datei beschädigt. Wählen Sie sie aus und klicken Sie auf „Wiederherstellen …“. Das Programm nennt die neueste lesbare Sicherung und setzt sie nach Ihrer Bestätigung ein. Was danach eingegeben wurde, fehlt darin. Der Knopf erscheint nur, wenn es Sicherungen gibt.
+
 Um eine Veranstaltung an jemand anderen zu schicken, wählen Sie sie auf der Startseite („Veranstaltung wählen“) aus und klicken auf „Exportieren …“. Es entsteht eine einzelne Datei, die Sie zum Beispiel per E-Mail verschicken. Der Empfänger klickt auf seiner Startseite auf „Importieren …“. Die Datei enthält alle Daten, auch Namen und Startgelder. PINs, noch nicht übernommene digitale Wertungen und Sicherungen gehen nicht mit. Liegt die Veranstaltung beim Empfänger schon, legt das Programm die importierte mit dem Zusatz „(importiert)“ daneben und ändert die vorhandene nicht.
 
 ## Mehrere Rechner
@@ -224,7 +226,9 @@ Am Arbeitsplatz checken Sie Paare ein, nehmen dabei Nachmeldungen auf, kassieren
 
 „Nur Ansicht“ erscheint auch, wenn ein anderer Rechner gerade die Daten oder die Startliste des Turniers ändert. Verlassen Sie dort die Seite, dann lässt es sich übernehmen.
 
-Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. In einem Turnier, das er schon führt, werten Sie weiter. Das Turnierfenster zeigt „Ohne Verbindung zum Hauptrechner“ und überträgt alles, sobald die Verbindung steht. Auch nach einem Absturz ist es nach dem nächsten Verbinden wieder da. Der Check-in nimmt ohne Verbindung nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“.
+Verliert ein Arbeitsplatz die Verbindung, zeigt er weiter den letzten Stand und verbindet sich von selbst wieder. In einem Turnier, das er schon führt, werten Sie weiter. Das Turnierfenster zeigt „Ohne Verbindung zum Hauptrechner“ und überträgt alles, sobald die Verbindung steht. Auch nach einem Absturz oder wenn Sie das Programm ohne Verbindung schließen, ist es nach dem nächsten Verbinden wieder da. Der Check-in nimmt ohne Verbindung nichts an. Prüfen Sie in der Zwischenzeit Netzwerkkabel und WLAN an beiden Rechnern. Konnte eine andere Änderung nicht übertragen werden, finden Sie sie am Arbeitsplatz mit einem Klick auf die Netzanzeige unten im Fenster unter „Nicht übertragene Eingaben …“. Nach dem Verbinden weist das Programm auf offene Einträge hin.
+
+Steht beim Check-in am Arbeitsplatz „Gebucht, aber am Hauptrechner nicht gespeichert“, kann der Hauptrechner gerade nicht auf seinen Datenträger schreiben. Geben Sie dort Bescheid: Meist ist er voll. Die Buchung gilt und wird gespeichert, sobald wieder Platz ist.
 
 Steht am Hauptrechner „ACHTUNG: hat „…“ abgelöst, Stand prüfen“, haben zwei Rechner dieselbe Veranstaltung bereitgestellt. Die Arbeitsplätze folgen dem, der später begonnen hat. Prüfen Sie dort, ob die letzten Ergebnisse da sind. Fehlen sie, beenden Sie an diesem Rechner die Bereitstellung und stellen am anderen neu bereit. Sind sie da, beenden Sie die Bereitstellung am anderen; bis dahin zeigt er nur noch an.
 
@@ -232,7 +236,7 @@ Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte 
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 
-Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. Die Arbeitsplätze verbinden sich von selbst wieder. Ein Arbeitsplatz kann zurzeit nicht zum Hauptrechner werden. Damit ein Ersatzrechner einspringen kann, exportieren Sie die Veranstaltung in den Pausen auf einen USB-Stick. Importieren und öffnen Sie sie im Notfall am Ersatzrechner, und verbinden Sie jeden Arbeitsplatz über „Netzwerk → Veranstaltung im Netz suchen …“ neu. Was nach dem letzten Exportieren eingegeben wurde, fehlt dort, und PINs für Tablets geben Sie dort neu frei. Lassen Sie den alten Hauptrechner danach ausgeschaltet.
+Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. Die Arbeitsplätze verbinden sich von selbst wieder. Ein Arbeitsplatz kann zurzeit nicht zum Hauptrechner werden. Damit ein Ersatzrechner einspringen kann, exportieren Sie die Veranstaltung in den Pausen auf einen USB-Stick. Importieren und öffnen Sie sie im Notfall am Ersatzrechner, und verbinden Sie jeden Arbeitsplatz über „Netzwerk → Veranstaltung im Netz suchen …“ neu. Was nach dem letzten Exportieren eingegeben wurde, fehlt dort, und PINs für Tablets geben Sie dort neu frei. Haben Sie an einem Arbeitsplatz ohne Verbindung weitergewertet, trennen Sie dort die Verbindung und verbinden Sie sich mit dem Ersatzrechner: Die Wertungen gehen dann an ihn. Wurde das Turnier dort schon weitergeführt, liegen sie unter „Nicht übertragene Eingaben …“. Lassen Sie den alten Hauptrechner danach ausgeschaltet.
 
 ## Drucken und Ergebnisse veröffentlichen
 

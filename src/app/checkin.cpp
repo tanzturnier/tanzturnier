@@ -1486,6 +1486,8 @@ bool CheckinFenster::checkinErgebnis(const QString &kennung, bool gebucht, const
     const QString name = m_gestellt.take(kennung);
     if (wer)
         *wer = name;
+    if (gebucht)
+        m_ungesichert = !grund.isEmpty(); // vor ergebnis(): Das schließt den Dialog und bestätigt
     if ((m_paarDialog && m_paarDialog->warten()->ergebnis(kennung, gebucht, grund))
         || (m_wrDialog && m_wrDialog->warten()->ergebnis(kennung, gebucht, grund)))
         return true;
@@ -1506,7 +1508,8 @@ Checkinweg CheckinFenster::wegFuer(const QString &wer)
 
 void CheckinFenster::bestaetige(const QString &wer, const QString &rundenhinweis)
 {
-    m_bestaetigung->setText(tr("Gespeichert: %1").arg(wer));
+    m_bestaetigung->setText(m_ungesichert ? tr("Gebucht, aber am Hauptrechner nicht gespeichert: %1").arg(wer) : tr("Gespeichert: %1").arg(wer));
+    setzeTextrolle(m_bestaetigung, m_ungesichert ? Farbrolle::Fehler : Farbrolle::Erfolg, true);
     m_bestaetigung->show();
     m_rundenhinweis->setText(rundenhinweis);
     m_rundenhinweis->setVisible(!rundenhinweis.isEmpty());

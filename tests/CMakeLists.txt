@@ -22,7 +22,7 @@ target_compile_definitions(tst_speicher PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_dateisperre daten)
 # Beschreibung der Veranstaltungsdatei für andere Programme: Schema, Beispiele, Protokoll (dateiformat/README.md).
 tz_test(tst_dateiformat daten)
-target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOURCE_DIR}/dateiformat" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(tst_dateiformat PRIVATE TZ_DATEIFORMAT="${PROJECT_SOURCE_DIR}/dateiformat" TZ_NETZFELDER="${PROJECT_SOURCE_DIR}/tests/daten/netzfelder.txt" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
 tz_test(tst_rundenablauf kern)
 # Statische Prüfung: keine Fassungsvergleiche im Kern (ADR „Regelwerk als Daten“).
 target_compile_definitions(tst_rundenablauf PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")

@@ -219,6 +219,8 @@ void TurnierFenster::verbindeNetz()
     connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, [this](int id, const QString &grund, const QString &) {
         if (id != m_id || m_schliesst)
             return;
+        // Nicht diese Sperre, sondern die ganze Teilnahme ist zu Ende: nach dem nächsten Verbinden neu anfordern.
+        m_wartetAufNetz |= amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz && (m_hatte || m_anfrageOffen);
         m_anfrageOffen = m_hatte = false;
         setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
         zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));

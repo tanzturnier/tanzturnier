@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <QFileInfo>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -13,6 +14,7 @@
 
 #include "daten/layoutdatei.h"
 #include "daten/regelwerkdatei.h"
+#include "daten/sicherung.h"
 #include "kern/checkin.h"
 #include "kern/jmc.h"
 #include "kern/phasenstand.h"
@@ -20,6 +22,7 @@
 #include "kern/stammdaten.h"
 
 #include <map>
+#include <optional>
 #include <set>
 
 namespace tz {
@@ -1903,7 +1906,13 @@ QJsonObject nachJson(const Veranstaltung &v)
                                 return r.duell || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &x) { return x.sperre; });
                             });
                         });
-    QJsonObject o{{"format", neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit offener Nachmeldung, digital unterschriebenen Bögen oder Rangliste: Ein älterer Stand löschte die Felder beim Speichern.
+    const bool geschuetzt = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return !t.esvRanglistenId.empty()
+               || std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.nachmeldungOffen; })
+               || std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.digitalAbgegeben.empty(); });
+    });
+    QJsonObject o{{"format", geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -2008,7 +2017,8 @@ QJsonObject nachJson(const Veranstaltung &v)
     return o;
 }
 
-static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+// Alles, woran ausJson eine Datei ablehnt.
+static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
 {
     const int format = o["format"].toInt();
     if (format > kFormatHoechstens) {
@@ -2098,6 +2108,14 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             return false;
         }
     }
+    return true;
+}
+
+static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+{
+    if (!pruefeAufbau(o, fehler))
+        return false;
+    const int format = o["format"].toInt();
     v = {};
     v.kennung = s(o["kennung"]); // fehlt in alten Dateien: leer
     v.titel = s(o["titel"]);
@@ -2365,20 +2383,44 @@ bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler, QBy
     return true;
 }
 
-bool lade(const QString &pfad, Veranstaltung &v, QString *fehler)
+static std::optional<QJsonObject> liesObjekt(const QString &pfad, QString *fehler)
 {
     QFile datei(pfad);
     if (!datei.open(QIODevice::ReadOnly)) {
         setzeFehler(fehler, datei.errorString());
-        return false;
+        return {};
     }
-    QJsonParseError pe;
-    const auto doc = QJsonDocument::fromJson(datei.readAll(), &pe);
-    if (!doc.isObject()) {
-        setzeFehler(fehler, pe.errorString());
-        return false;
+    const auto doc = QJsonDocument::fromJson(datei.readAll());
+    if (!doc.isObject()) { // leer, abgeschnitten oder etwas anderes
+        const QString name = QFileInfo(pfad).fileName(), ordner = sicherungsordner(pfad);
+        setzeFehler(fehler, QFileInfo::exists(ordner) ? QSATZ("„%1“ ist leer oder beschädigt. Sicherungen davon liegen im Ordner „%2“.").arg(name, QFileInfo(ordner).fileName())
+                                                      : QSATZ("„%1“ ist leer oder beschädigt.").arg(name));
+        return {};
     }
-    return ausJson(doc.object(), v, fehler);
+    return doc.object();
+}
+
+bool lade(const QString &pfad, Veranstaltung &v, QString *fehler)
+{
+    const auto o = liesObjekt(pfad, fehler);
+    return o && ausJson(*o, v, fehler);
+}
+
+bool ladeKopf(const QString &pfad, Veranstaltungskopf &k, QString *fehler)
+{
+    const auto o = liesObjekt(pfad, fehler);
+    if (!o)
+        return false;
+    k.neueresFormat = (*o)["format"].toInt() > kFormatHoechstens;
+    if (!pruefeAufbau(*o, fehler))
+        return false;
+    k.kennung = (*o)["kennung"].toString();
+    k.titel = (*o)["titel"].toString();
+    k.datumVon = (*o)["datumVon"].toString();
+    k.datumBis = (*o)["datumBis"].toString();
+    k.ort = (*o)["turnierstaette"]["ort"].toString();
+    k.turniere = static_cast<int>((*o)["turniere"].toArray().size());
+    return true;
 }
 
 bool ladeAufstiegstabelle(const QByteArray &daten, Aufstiegstabelle &t, QString *fehler)

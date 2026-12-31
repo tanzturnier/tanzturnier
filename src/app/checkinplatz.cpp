@@ -96,7 +96,7 @@ CheckinPlatz::CheckinPlatz(Hauptfenster &haupt)
     connect(m_adresse, &QPushButton::clicked, netz, &NetzAnbindung::adresseVonHand);
     // Abgelehnt (Kopplungscode, anderer Programmstand …): nicht von selbst wieder anklopfen.
     connect(netz->betrieb(), &Netzbetrieb::fehler, this, [this](Netzbetrieb::Fehlerart art, const QString &) {
-        if (art != Netzbetrieb::Fehlerart::NichtErreichbar)
+        if (art != Netzbetrieb::Fehlerart::NichtErreichbar && art != Netzbetrieb::Fehlerart::AndererHauptrechner)
             m_vonSelbst = false;
     });
     connect(netz->betrieb(), &Netzbetrieb::zustandGeaendert, this, &CheckinPlatz::pruefe, Qt::QueuedConnection);

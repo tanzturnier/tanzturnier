@@ -8096,6 +8096,38 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Ohne Redance weiter, gleiche Setzplätze werden gelost: %1</source>
         <translation>Continued without a redance, tied seedings are drawn by lot: %1</translation>
     </message>
+    <message>
+        <source>Meldungen</source>
+        <translation>Entries</translation>
+    </message>
+    <message>
+        <source>Als anwesend erfasste Meldungen</source>
+        <translation>Entries recorded as present</translation>
+    </message>
+    <message>
+        <source>Startgeldbuchungen</source>
+        <translation>Entry fee bookings</translation>
+    </message>
+    <message>
+        <source>Startgeld: jetzt %1, in der Sicherung %2</source>
+        <translation>Entry fees: now %1, in the backup %2</translation>
+    </message>
+    <message>
+        <source>Titel: jetzt „%1“, in der Sicherung „%2“</source>
+        <translation>Title: now “%1”, in the backup “%2”</translation>
+    </message>
+    <message>
+        <source>Die beschädigte Datei ließ sich nicht aufheben, daher wurde nichts wiederhergestellt: %1</source>
+        <translation>The damaged file could not be kept, so nothing was restored: %1</translation>
+    </message>
+    <message>
+        <source>„%1“ ist leer oder beschädigt.</source>
+        <translation>“%1” is empty or damaged.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist leer oder beschädigt. Sicherungen davon liegen im Ordner „%2“.</source>
+        <translation>“%1” is empty or damaged. Backups of it are in the folder “%2”.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -15609,6 +15641,46 @@ The file is added next to it as a separate event marked “(imported)”. The ex
         <source>Importieren</source>
         <translation>Import</translation>
     </message>
+    <message>
+        <source>Wiederherstellen …</source>
+        <translation>Restore …</translation>
+    </message>
+    <message>
+        <source>Ersetzt die beschädigte Datei durch ihre neueste lesbare Sicherung.</source>
+        <translation>Replaces the damaged file with its most recent readable backup.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.</source>
+        <translation>“%1” is still open in another window or on another computer.</translation>
+    </message>
+    <message>
+        <source>Keine der Sicherungen lässt sich lesen.</source>
+        <translation>None of the backups can be read.</translation>
+    </message>
+    <message>
+        <source>Aus Sicherung wiederherstellen</source>
+        <translation>Restore from backup</translation>
+    </message>
+    <message>
+        <source>%1
+
+Neueste lesbare Sicherung: „%2“ vom %3 (%4), %5 Turniere. Was danach eingegeben wurde, fehlt darin.
+
+Die beschädigte Datei bleibt im Ordner der Sicherungen erhalten.</source>
+        <translation>%1
+
+Most recent readable backup: “%2” from %3 (%4), %5 competitions. Anything entered after that is missing from it.
+
+The damaged file is kept in the backup folder.</translation>
+    </message>
+    <message>
+        <source>Wiederherstellen</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>Wiederherstellen fehlgeschlagen</source>
+        <translation>Restoring failed</translation>
+    </message>
 </context>
 <context>
     <name>tz::Berichtsender</name>
@@ -15897,6 +15969,10 @@ The file is added next to it as a separate event marked “(imported)”. The ex
     <message>
         <source>alle anwesend</source>
         <translation>all present</translation>
+    </message>
+    <message>
+        <source>Gebucht, aber am Hauptrechner nicht gespeichert: %1</source>
+        <translation>Booked, but not saved on the main computer: %1</translation>
     </message>
 </context>
 <context>
@@ -23607,6 +23683,35 @@ An older version of the event is probably open there. Please check there. They a
         <source>Startgeld</source>
         <translation>Entry fee</translation>
     </message>
+    <message>
+        <source>Das Programm wurde an diesem Rechner beendet, bevor der Hauptrechner diese Änderungen bestätigt hat:
+%1
+
+Sie liegen unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort vergleichen und übernehmen.</source>
+        <translation>The program was closed on this computer before the main computer had confirmed these changes:
+%1
+
+They are under “Input not transferred” (network status), where you can compare and apply them.</translation>
+    </message>
+    <message numerus="yes">
+        <source>An diesem Rechner sind %n Eingabe(n) für diese Veranstaltung noch nicht übertragen. Sie liegen unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort vergleichen, übernehmen oder verwerfen.</source>
+        <translation>
+            <numerusform>%n input for this event has not yet been transferred from this computer. It is under “Input not transferred” (network status), where you can compare, apply or discard it.</numerusform>
+            <numerusform>%n inputs for this event have not yet been transferred from this computer. They are under “Input not transferred” (network status), where you can compare, apply or discard them.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Am Hauptrechner nicht gespeichert</source>
+        <translation>Not saved on the main computer</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner hat die Buchung angenommen, kann die Veranstaltung aber gerade nicht speichern: %1
+
+Bitte dort Bescheid geben. Fällt der Hauptrechner vorher aus, fehlen die Buchungen; dieser Rechner bietet sie nach dem nächsten Verbinden zum Nachtragen an.</source>
+        <translation>The main computer accepted the booking but currently cannot save the event: %1
+
+Please tell someone there. If the main computer fails before it can save, the bookings are lost there; this computer then offers to add them again after the next connection.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -24049,6 +24154,26 @@ If an older copy was opened here, the newer input is missing: then stop sharing 
     <message>
         <source>Hauptrechner · %1 · ACHTUNG: hat „%2“ abgelöst, Stand prüfen</source>
         <translation>Main computer · %1 · ATTENTION: replaced “%2”, check the state</translation>
+    </message>
+    <message>
+        <source>Unter der Adresse des Hauptrechners „%1“ antwortet jetzt ein anderer Rechner: „%2“. Hier geöffnete Turniere lassen sich weiter bearbeiten, übertragen wird vorerst nichts.
+
+Ersetzt „%2“ den Hauptrechner: Netzwerk → Verbindung trennen, dann neu suchen und mit „%2“ verbinden. Noch nicht übertragene Eingaben gehen danach dorthin. Passen sie nicht zum Stand dort, liegen sie unter „Nicht übertragene Eingaben“ (Netzwerkstatus).</source>
+        <translation>A different computer now answers at the address of the main computer “%1”: “%2”. Competitions open here can still be edited, but nothing is transferred for now.
+
+If “%2” replaces the main computer: Network → Disconnect, then search again and connect to “%2”. Input not yet transferred then goes there. If it does not match the state there, it is under “Input not transferred” (network status).</translation>
+    </message>
+    <message>
+        <source>unbekannt</source>
+        <translation>unknown</translation>
+    </message>
+    <message>
+        <source>Dieser Rechner ist jetzt selbst Hauptrechner</source>
+        <translation>This computer is now the main computer itself</translation>
+    </message>
+    <message>
+        <source>Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ist an diesem Rechner gesichert und wird beim nächsten Verbinden mit der Veranstaltung übertragen.</source>
+        <translation>The connection to the main computer was closed. Anything not yet transferred is saved on this computer and will be transferred the next time you connect to the event.</translation>
     </message>
 </context>
 <context>

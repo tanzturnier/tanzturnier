@@ -61,6 +61,8 @@ public:
     // unter neuer Kennung im Ordner; liefert den Pfad, leer bei Fehler.
     QString uebernimmVeranstaltung(Veranstaltung v, QString *fehler = nullptr);
     const QList<Veranstaltungseintrag> &eintraege() const { return m_eintraege; }
+    // Unlesbare Veranstaltungsdatei durch ihre neueste lesbare Sicherung ersetzen; `aufgehoben`: Ort der alten Datei.
+    bool stelleWiederHer(const QString &pfad, QString *fehler = nullptr, QString *aufgehoben = nullptr);
     QTableWidget *tabelle() const { return m_tabelle; }
     QString gewaehlterPfad() const;
     // Mehrplatz: Netzeinträge unter den lokalen (live), ruhiger Hinweis.
@@ -84,6 +86,7 @@ public:
     QPushButton *knopfImport() const { return m_import; }
     QPushButton *knopfLoeschen() const { return m_loeschen; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
+    QPushButton *knopfWiederherstellen() const { return m_wiederherstellen; }
     QPushButton *knopfDemo() const { return m_demo; }
     QPushButton *knopfZugang() const { return m_zugang; }
     QComboBox *feldSprache() const { return m_sprache; }
@@ -113,6 +116,7 @@ private:
     void exportierenGewaehlt();
     void importDialog();
     void loeschenGewaehlt();
+    void wiederherstellenGewaehlt();
     void auswahlGeaendert();
     void fuelleTabelle();
 
@@ -124,7 +128,7 @@ private:
     QLabel *m_leer;
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
-    QPushButton *m_oeffnen, *m_duplizieren, *m_export, *m_import, *m_loeschen, *m_demo, *m_zugang;
+    QPushButton *m_oeffnen, *m_duplizieren, *m_export, *m_import, *m_loeschen, *m_demo, *m_zugang, *m_wiederherstellen;
     QComboBox *m_sprache;
     QFrame *m_fortschrittsfeld;
     QLabel *m_fortschrittstext;

@@ -9,6 +9,8 @@
 #include <QLabel>
 #include <QLayout>
 
+#include <algorithm>
+
 namespace tz {
 
 namespace {
@@ -98,6 +100,15 @@ int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
         box.layout()->setContentsMargins(abstand::kEng, abstand::kMittel, abstand::kWeit, abstand::kGruppe); // links kommt die leere Symbolspalte dazu
 #endif
     return box.exec();
+}
+
+void Systemmeldung::beendeOhneFenster()
+{
+    if (!QGuiApplication::quitOnLastWindowClosed())
+        return;
+    const QWidgetList fenster = QApplication::topLevelWidgets();
+    if (std::none_of(fenster.begin(), fenster.end(), [](const QWidget *w) { return w->isVisible(); }))
+        QCoreApplication::quit();
 }
 
 } // namespace tz

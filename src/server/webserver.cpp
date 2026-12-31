@@ -37,6 +37,12 @@ namespace tz {
 
 namespace {
 
+// Ereigniskanal der Anzeigen. Jede Verbindung kostet einen Deskriptor, gehen sie aus, stürzt das Programm ab.
+// Weniger als bei HTTP: Eine Anzeige hält hier nur eine. Hinter einer Adresse können viele Tablets stehen.
+constexpr int kEreigniskanaele = 256;
+constexpr int kEreigniskanaeleJeAdresse = 128;
+constexpr quint64 kEreignisBytes = 1024; // Anzeigen hören nur zu
+
 // Monitor, Tablet und Verwaltung fragen mit ?sprache=en (docs/mehrsprachigkeit.md).
 bool aufEnglisch(const HttpAnfrage &a)
 {
@@ -58,6 +64,8 @@ Webserver::Webserver(QObject *eltern)
     m_http.setParent(this);
     m_ws.setParent(this);
     m_ws.setProxy(QNetworkProxy::NoProxy); // wie HttpServer::oeffne
+    m_ws.setMaxPendingConnections(64);
+    m_ws.setHandshakeTimeout(3000);
 
     // Die Rückrufe halten nur `this`; die Veranstaltung wird bei jeder
     // Anfrage aus dem Mitglied gelesen, nicht als Zeiger gemerkt.
@@ -205,6 +213,14 @@ void Webserver::sendeAnAlle(const QString &nachricht)
 void Webserver::neueVerbindung()
 {
     while (QWebSocket *c = m_ws.nextPendingConnection()) {
+        const auto vonDort = std::count_if(m_clients.cbegin(), m_clients.cend(), [c](const QWebSocket *x) { return x->peerAddress() == c->peerAddress(); });
+        if (m_clients.size() >= kEreigniskanaele || vonDort >= kEreigniskanaeleJeAdresse) {
+            c->abort();
+            c->deleteLater();
+            continue;
+        }
+        c->setMaxAllowedIncomingFrameSize(kEreignisBytes);
+        c->setMaxAllowedIncomingMessageSize(kEreignisBytes);
         m_clients.append(c);
         connect(c, &QWebSocket::disconnected, this, [this, c] {
             m_clients.removeAll(c);

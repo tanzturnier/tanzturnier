@@ -681,7 +681,8 @@ def s(context):
     def sieh():
         a = p.tu("netz")
         gesehen[:] = [*dict.fromkeys(gesehen + a["meldungen"] + [a["status"]])]
-        return "ingerabdruck" in " ".join(gesehen)
+        text = " ".join(gesehen)  # der andere Rechner und der nächste Schritt, nicht ein Fingerabdruck (GV-01)
+        return "antwortet jetzt ein anderer Rechner: „Ersatzrechner“" in text and "Verbindung trennen, dann neu suchen" in text
     try:
         bis(sieh, 25, "Grund")
     finally:
@@ -691,6 +692,7 @@ def s(context):
 @then("nach dem erneuten Verbinden von Hand wird dort ein Check-in bestätigt")
 def s(context):
     name = context.plaetze[0]
+    netz(context, name, tun="trennen")  # so steht es in der Meldung
     netz(context, name, tun="verbinden", text=context.verbindung, port=context.strecken[0].port)
     x = nimm(context, 1)
     a = buche(context.rechner[name], x)[0]

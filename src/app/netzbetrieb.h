@@ -176,6 +176,7 @@ public:
         NichtErreichbar,
         SchonInVeranstaltung,
         AndereVeranstaltung,
+        AndererHauptrechner,      // unter der Adresse antwortet ein anderer Rechner; die Teilnahme läuft weiter
         Sonstiges,
     };
     Q_ENUM(Fehlerart)
@@ -365,8 +366,11 @@ public:
     // nicht angemeldet (warten auf Verbindung) oder nicht Arbeitsplatz.
     bool zahlungStellen(const Zahlung &z, QString *grund = nullptr);
     // Darf dieser Rechner jetzt buchen? Einzelplatz und Hauptrechner immer,
-    // Arbeitsplatz nur angemeldet beim Hauptrechner.
+    // Arbeitsplatz nur angemeldet beim Hauptrechner und Ampel nicht rot: Ein eingefrorener oder unerreichbarer
+    // Hauptrechner hält die Verbindung offen, antwortet aber nicht.
     bool kannBuchen() const;
+    // Hauptrechner: Lässt sich gerade nicht speichern? Text oder leer. Arbeitsplätze erfahren es mit jeder Bestätigung.
+    void setzeSpeicherpruefung(std::function<QString()> f) { m_speicherpruefung = std::move(f); }
     // Arbeitsplatz: gestellte, noch nicht bestätigte Buchungen.
     int zahlungenUnterwegs() const { return static_cast<int>(m_zahlungUnterwegs.size()); }
     // Hauptrechner/Einzelplatz: eigene Buchung ins Netzprotokoll schreiben.
@@ -374,9 +378,7 @@ public:
     // --- Check-in (2026-12-28) -----------------------------------------------
     // Arbeitsplatz: Buchung an den Hauptrechner stellen; Antwort über
     // checkinErgebnis. false mit Grund, wenn nichts gestellt wurde.
-    // Angemeldet und Ampel nicht rot: Ein eingefrorener Hauptrechner hält die
-    // Verbindung offen, antwortet aber nicht.
-    bool checkinMoeglich() const { return kannBuchen() && (m_modus != Modus::Arbeitsplatz || ampel() != netz::Ampelfarbe::Rot); }
+    bool checkinMoeglich() const { return kannBuchen(); }
     // Der Hauptrechner kennt Check-in-Buchungen nicht: Text, sonst leer.
     QString checkinVeraltet() const;
     int checkinsUnterwegs() const { return static_cast<int>(m_checkinUnterwegs.size()); }
@@ -477,6 +479,12 @@ signals:
     void laufenderStand(const tz::Turnier &t, const QList<tz::Starter> &neueStarter);
     // Arbeitsplatz: was aus so einem Stand geworden ist; `gesichert`: Datei der Prüfliste oder leer.
     void laufendErledigt(int turnierId, const QString &gesichert);
+    // Ebenso für Stammdaten, Flächen und Turnierliste: Was vor einem Absturz noch nicht bestätigt war und am Hauptrechner
+    // fehlt, liegt jetzt in der Prüfliste.
+    void kopfteileGesichert(const QStringList &bereiche);
+    // Arbeitsplatz, einmal je Programmlauf nach dem ersten Verbinden: So viele Einträge der Prüfliste für diese Veranstaltung
+    // sind noch offen, z. B. weil ihre Meldung beim Beenden niemand gesehen hat.
+    void prueflisteOffen(int anzahl);
     // Arbeitsplatz: Der neu bereitgestellte Hauptrechner kennt diese hier bearbeiteten, schon bestätigten Turnierstände
     // nicht (ältere Fassung geöffnet). Sie liegen jetzt in der Prüfliste.
     void bestaetigtesFehlt(const QList<int> &turniere);
@@ -514,6 +522,8 @@ signals:
     // speichern, standGeaendert(). Arbeitsplatz: Auftrag bestätigt/abgelehnt.
     void zahlungEmpfangen(const tz::Zahlung &z, const QString &vonRechner);
     void zahlungBestaetigt(const QString &kennung);
+    // Gebucht, aber der Hauptrechner kann gerade nicht speichern; kommt nach zahlungBestaetigt.
+    void zahlungUngesichert(const tz::Zahlung &z, const QString &grund);
     void zahlungAbgelehnt(const tz::Zahlung &z, const QString &grund);
     // Arbeitsplatz: Verbindung beendet, bevor der Hauptrechner bestätigt hat
     // (ob gebucht wurde, zeigt der Hauptrechner).
@@ -524,7 +534,8 @@ signals:
     // Arbeitsplatz, der das Turnier hält: Buchung in den Arbeitsstand eintragen
     // (trageCheckinEin). Gesendet wird danach von selbst.
     void checkinEintragen(int turnierId, const tz::Checkinbuchung &b);
-    // Arbeitsplatz: gestellte Buchung bestätigt (`grund` leer) oder nicht.
+    // Arbeitsplatz: gestellte Buchung bestätigt oder nicht (`grund`). Bestätigt mit `grund`: gebucht, aber der
+    // Hauptrechner kann gerade nicht speichern.
     void checkinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
     // Prüfliste: Übernahme abgeschlossen (übernommen = bestätigt und abgelegt;
     // sonst bleibt die Datei offen, `text` sagt warum).
@@ -544,7 +555,7 @@ private:
     void verteileTeile(const QJsonObject &doc, bool erzwingen);
     void apSenden();
     void fremdeAenderungAmHauptrechner(const netz::Aenderung &a);
-    void apErledigt(quint64 auftragNr, quint64 nummer);
+    void apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
     bool fremdGeaendert(int turnierId) const;
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
@@ -555,7 +566,15 @@ private:
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
     QString laufendPfad(int turnierId) const;
-    void schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
+    bool schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
+    // Dasselbe für die Kopf-Ausschnitte. Sie werden nie von selbst eingetragen, nur in die Prüfliste gelegt.
+    QString kopfLaufendPfad(const QString &bereich) const;
+    void schreibeKopfLaufend(const QString &bereich, const QByteArray &teil);
+    void loescheKopfLaufend(const QString &bereich);
+    void pruefeKopfLaufende();
+    QString kopfLaufendInPruefliste(const QString &bereich, const QString &grund);
+    void laufendeInPruefliste(const QString &grund);
+    void meldeOffenePruefliste();
     void loescheLaufend(int turnierId);
     void nenneBasis(QJsonObject &o, int turnierId) const;
     bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei, quint64 auftrag = 0);
@@ -619,6 +638,9 @@ private:
     std::unique_ptr<netz::Knoten> m_knoten;
     QFile m_protokoll;
     std::function<QByteArray()> m_diagnosequelle;
+    std::function<QString()> m_speicherpruefung;
+    int m_andererGemeldet = 0;           // AP: so oft hat unter der Adresse ein fremder Rechner geantwortet
+    QSet<QString> m_prueflisteGemeldet;  // Veranstaltungen, deren offene Einträge schon gemeldet sind
 
     Modus m_modus = Modus::Aus;
     QString m_code;
@@ -687,6 +709,7 @@ private:
     QHash<int, bool> m_freigabeWartet;       // AP: true = verneint, false = wird gefragt
     QSet<int> m_laufend;                     // AP: Stände auf der Platte, die auf ihre Sperre warten
     QHash<int, QByteArray> m_laufendStand;   // AP: zuletzt geschriebener Stand
+    QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
     struct Bestaetigt {
         QJsonObject teil;

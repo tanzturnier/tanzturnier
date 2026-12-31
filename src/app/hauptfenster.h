@@ -134,6 +134,7 @@ public:
     bool geaendert() const { return m_geaendert; }
     // Sofort speichern (nur mit Dateipfad). Fehler erscheinen in der Statuszeile.
     bool speichereJetzt(QString *fehler = nullptr);
+    QString speicherfehler() const; // letzter Versuch gescheitert: warum; sonst leer
     void sichereCodeschluessel(); // Geheimnis der Check-in-Codes, falls die Datei noch keines hat
     // Rechner, an dem das Turnier gerade offen ist; leer = keiner.
     QString turnierBearbeitetVon(int turnierId) const { return m_kontext.turnierBearbeitetVon ? m_kontext.turnierBearbeitetVon(turnierId) : QString(); }

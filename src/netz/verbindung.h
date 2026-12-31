@@ -81,6 +81,8 @@ public:
     // anderen Rechner gesperrt ist.
     // Darf erwarteterBereichsstand auf -1 setzen, wenn sie die Grundlage selbst geprüft hat.
     void setzeAuftragspruefung(std::function<QString(Auftrag &)> f) { m_pruefung = std::move(f); }
+    // Kann der Hauptrechner gerade nicht speichern? Text oder leer; geht mit jeder Bestätigung hinaus.
+    void setzeSpeicherpruefung(std::function<QString()> f) { m_speicherpruefung = std::move(f); }
     // Darf dieser Rechner Turniere führen? Gefragt vor jeder Turniersperre und
     // jedem Turnier-Auftrag eines Arbeitsplatzes; ohne Prüfung darf es jeder.
     // „Offen“: Die Turnierleitung wird gerade gefragt. Der Arbeitsplatz erfährt
@@ -157,6 +159,7 @@ private:
     quint64 m_amtszeit = 0;
     bool m_annahme = true;
     std::function<QString(Auftrag &)> m_pruefung;
+    std::function<QString()> m_speicherpruefung;
     Freigabepruefung m_freigabe;
     VorErteilung m_vorErteilung;
     std::function<QByteArray()> m_diagnose;
@@ -222,7 +225,8 @@ signals:
     void ampelGeaendert(tz::netz::Ampelfarbe f);
     void aenderungEmpfangen(const tz::netz::Aenderung &a);
     void abzugEmpfangen(const QList<tz::netz::Aenderung> &verwaist);
-    void auftragErledigt(quint64 auftragNr, quint64 nummer);
+    // `ungesichert`: Der Hauptrechner hat ihn eingeordnet, kann aber gerade nicht speichern (Grund); sonst leer.
+    void auftragErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
     void auftragAbgelehnt(const tz::netz::Auftrag &a, const QString &grund);
     void sperreBeantwortet(const QString &bereich, bool erteilt, const QString &inhaberName);
     // Vor einer Antwort: Am Hauptrechner wird gefragt, ob dieser Rechner Turniere führen darf
@@ -239,6 +243,9 @@ signals:
     void fingerabdruckAngeheftet(const QString &hauptrechner, const QString &fingerabdruck);
     void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
                                 const QString &gesehen);
+    // Schon angemeldet gewesen, und jetzt antwortet unter der Adresse ein anderer Rechner (Ersatzrechner). Es wird
+    // nicht verbunden, aber alle rotAbMs weiter versucht; das Signal kommt jedes Mal.
+    void andererRechnerAntwortet(const QString &rechner, const QString &name);
     // TLS-/Verbindungsfehler (Text mit Backend); zusätzlich im Protokoll (qWarning).
     void tlsFehler(const QString &text);
 
@@ -276,6 +283,8 @@ private:
     QHash<QString, QString> m_angeheftet;
     bool m_manuellGetrennt = true;
     bool m_kopplungGescheitert = false;
+    bool m_andererRechner = false; // unter der Adresse antwortet ein fremder: seltener anklopfen
+    QString m_angemeldetBei;       // Rechnerkennung der letzten Anmeldung
     QWebSocket *m_ws = nullptr;
     qint64 m_letzterVersuch = -1000000;
     bool m_angemeldet = false;

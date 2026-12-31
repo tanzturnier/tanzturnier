@@ -39,12 +39,16 @@ struct Checkinbuchung; // kern/checkin.h
 // Version 6 (2026-12-30): dazu "gesperrt" am Starter und "sperre" am Ausfall (vorläufige Sperre) oder "duell" an einer
 // Runde (Duell-Finale). Geschrieben wird sie nur, wenn eines davon vorkommt: Ein älterer Stand überginge es, zeigte ein
 // gesperrtes Paar öffentlich und verlöre das Feld beim Speichern. Alle anderen Dateien bleiben bei 3 bis 5 und bytegleich.
+// Version 7 (2026-12-31): für "nachmeldungOffen" an der Meldung, "digitalAbgegeben" an der Runde und "esvRanglistenId" am
+// Turnier. Geschrieben wird sie nur, wenn eines davon vorkommt: Ein älterer Stand löschte sie beim Speichern still, damit
+// hielte eine unbestätigte Nachmeldung nichts mehr auf und unterschriebene Bögen wären wieder von Hand änderbar.
 // Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
 constexpr int kFormatTaf = 5;
 constexpr int kFormatSperreDuell = 6;
-constexpr int kFormatHoechstens = kFormatSperreDuell; // bis hierher liest dieser Stand
+constexpr int kFormatNachmeldungUnterschrift = 7;
+constexpr int kFormatHoechstens = kFormatNachmeldungUnterschrift; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
 // Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens
@@ -68,6 +72,13 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b);
 // die vorhandene Datei nicht beschädigt. `geschrieben`: Inhalt der Datei (für dateisperre.h).
 bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr, QByteArray *geschrieben = nullptr);
 bool lade(const QString &pfad, Veranstaltung &v, QString *fehler = nullptr);
+// Nur die Angaben für die Liste der Veranstaltungen, ein Bruchteil der Zeit von lade(). Lehnt dieselben Dateien ab.
+struct Veranstaltungskopf {
+    QString kennung, titel, datumVon, datumBis, ort;
+    int turniere = 0;
+    bool neueresFormat = false; // auch bei Ablehnung gesetzt
+};
+bool ladeKopf(const QString &pfad, Veranstaltungskopf &k, QString *fehler = nullptr);
 
 // Regeldateien: daten/regelwerkdatei.h
 

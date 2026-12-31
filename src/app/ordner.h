@@ -29,6 +29,7 @@ struct Veranstaltungseintrag {
     QDateTime geaendert;
     bool lesbar = true;
     QString fehler; // bei !lesbar
+    bool neueresFormat = false; // bei !lesbar: nicht beschädigt, nur neuer als dieses Programm
     QString kennung; // Veranstaltungskennung (Mehrplatz), leer bei alten Dateien
 };
 

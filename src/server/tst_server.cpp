@@ -19,6 +19,9 @@
 #include <QTest>
 #include <QWebSocket>
 
+#include <memory>
+#include <vector>
+
 using namespace tz;
 
 namespace {
@@ -398,6 +401,40 @@ private slots:
         m_server.setzeVeranstaltung(erfunden());
         QVERIFY(nachricht.wait(5000));
         QCOMPARE(nachricht.first().first().toString(), QString("{\"ereignis\":\"geaendert\"}"));
+    }
+
+    // Anzeigen sind ungekoppelt, jeder im Netz kann den Ereigniskanal öffnen. Ein Gerät darf nicht alle Deskriptoren belegen.
+    void ereigniskanalHatGrenzen()
+    {
+        const QUrl url(QStringLiteral("ws://127.0.0.1:%1").arg(m_server.websocketPort()));
+        std::vector<std::unique_ptr<QWebSocket>> offen;
+        const auto oeffne = [&] { offen.emplace_back(std::make_unique<QWebSocket>())->open(url); };
+        // Abgewiesene sind je nach Zeitpunkt kurz verbunden oder gar nicht: gezählt wird, was bleibt.
+        const auto verbunden = [&] {
+            return std::count_if(offen.cbegin(), offen.cend(), [](const auto &ws) { return ws->state() == QAbstractSocket::ConnectedState; });
+        };
+        for (int i = 1; i <= 128; ++i) {
+            oeffne();
+            QTRY_COMPARE_WITH_TIMEOUT(offen.back()->state(), QAbstractSocket::ConnectedState, 5000);
+        }
+        for (int i = 0; i < 20; ++i) {
+            oeffne();
+            QTRY_COMPARE_WITH_TIMEOUT(offen.back()->state(), QAbstractSocket::UnconnectedState, 5000);
+        }
+        QCOMPARE(verbunden(), 128); // je Adresse
+        QSignalSpy nachricht(offen.front().get(), &QWebSocket::textMessageReceived);
+        m_server.setzeVeranstaltung(erfunden());
+        QVERIFY(nachricht.wait(5000)); // wer schon da war, bleibt
+        // Eine frei gewordene Stelle ist wieder zu haben.
+        offen.front()->close();
+        QTRY_COMPARE_WITH_TIMEOUT(verbunden(), 127, 5000);
+        QTest::qWait(200);
+        oeffne();
+        QTest::qWait(500);
+        QCOMPARE(verbunden(), 128);
+        // Mehr als ein paar Bytes nimmt der Server nicht an.
+        offen.back()->sendTextMessage(QString(100000, u'x'));
+        QTRY_COMPARE_WITH_TIMEOUT(verbunden(), 127, 5000);
     }
 
     void cleanupTestCase() { m_server.stoppe(); }
