@@ -875,6 +875,7 @@ private slots:
     {
         WdsfVeranstaltungsdaten d;
         d.gruppe.ort = QStringLiteral("Musterstadt");
+        d.gruppe.land = QStringLiteral("Germany");
         d.gruppe.von = QDate(2027, 3, 13);
         const auto paar = [](int nr, const QString &id, int min) {
             WdsfTeilnehmer t;
@@ -930,6 +931,7 @@ private slots:
         QCOMPARE(v.datumVon, std::string("2027-03-13"));
         QCOMPARE(v.datumBis, std::string("2027-03-14"));
         QCOMPARE(v.turnierstaette.ort, std::string("Musterstadt"));
+        QCOMPARE(v.ausrichter.nation, std::string("GER")); // Rückmeldung vom 2026-12-31: Das Land steht in den Einblendungen neben dem Ort
         QCOMPARE(v.startnummernModus, StartnummernModus::JeTurnier);
         QCOMPARE(v.turniere.size(), size_t(2));
         const Turnier &st = v.turniere[0], &la = v.turniere[1]; // nach Datum

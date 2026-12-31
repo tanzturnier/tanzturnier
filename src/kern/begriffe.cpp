@@ -73,6 +73,9 @@ const std::map<std::string, std::string> &tabelle()
         {"Protokollführer", "Scrutineer"},
         {"Auswerter", "Scrutineer"},
         {"Kontrollkommission", "Invigilator"},
+        {"Moderator", "MC"},
+        {"Moderatorin", "MC"},
+        {"Moderation", "MC"},
     };
     return t;
 }

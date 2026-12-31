@@ -1310,6 +1310,38 @@ AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze)
     return e;
 }
 
+std::map<int, Platzbereich> ajsPlaetzeImTanz(const Turnier &t, const Runde &r, int tanz)
+{
+    if (r.voll) // gesperrte Paare behalten ihren Platz, er wird nur nicht genannt
+        return ajsPlaetzeImTanz(t.voll ? *t.voll : t, *r.voll, tanz);
+    const auto anzahl = static_cast<int>(effektiveTaenze(t, r).size());
+    if (tanz < 0 || tanz >= anzahl)
+        return {};
+    const AjsAuswertung e = ajsZwischenstand(t, r, tanz + 1);
+    if (!e.auswertbar || e.art != AjsErgebnisart::Punkte)
+        return {};
+    std::vector<const AjsPaarergebnis *> da;
+    for (const AjsPaarergebnis &p : e.paare)
+        if (!p.letzter && !p.disqualifiziert && !p.taenze[static_cast<std::size_t>(tanz)].komponenten.empty())
+            da.push_back(&p);
+    std::map<int, Platzbereich> plaetze;
+    for (const AjsPaarergebnis *p : da) {
+        if (anzahl == 1) {
+            plaetze[p->startnummer] = p->platz;
+            continue;
+        }
+        const int summe = p->taenze[static_cast<std::size_t>(tanz)].summe;
+        int besser = 0, gleich = 0;
+        for (const AjsPaarergebnis *x : da) {
+            const int andere = x->taenze[static_cast<std::size_t>(tanz)].summe;
+            gleich += andere == summe;
+            besser += e.niedrigerBesser ? andere < summe : andere > summe;
+        }
+        plaetze[p->startnummer] = Platzbereich{besser + 1, besser + gleich};
+    }
+    return plaetze;
+}
+
 std::map<int, int> feinrangDerRunde(const Turnier &t, const Runde &r)
 {
     if (!istAjsRunde(r) || !ajsBuchstaben(r.ajs.regeln))

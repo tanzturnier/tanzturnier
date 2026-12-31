@@ -95,6 +95,41 @@ Funktionalität: Grafiksätze der Verbände
       | dtv       |
       | wdsf-open |
 
+  # Rückmeldung vom 2026-12-31: Namen und Funktionen sprangen zwischen den Bauchbinden, Flaggen fehlten in den
+  # Tabellen der WDSF oder standen beim DTV hinter dem Verein, und die Flaggen auf dem Podest waren zu klein.
+  Szenariogrundriss: Im Satz „<Satz>“ hat alles seinen festen Platz
+    Dann beginnen im Satz „<Satz>“ Name und zweite Zeile jeder Bauchbinde an derselben Stelle
+    Und steht im Satz „<Satz>“ in jeder Liste die Flagge direkt vor dem Namen
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Im Satz „<Satz>“ stehen Nation und Punkte im Ergebnis nach Tanz wie im Zwischenstand
+    Dann liegen im Satz „<Satz>“ Nation und Punkte bei „tanzpunkte“ und „zwischenstand“ an derselben Stelle
+
+    Beispiele:
+      | Satz                |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Die Flagge auf dem Podest ist aus der Ferne zu erkennen (<Satz>)
+    Angenommen die Lage ist „WDSF-Turnier“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Podest“ in die Vorschau lege
+    Dann ist die Flagge des Siegers im Bild mindestens 200 breit und 140 hoch
+
+    Beispiele:
+      | Satz      |
+      | dtv       |
+      | wdsf-open |
+
   Szenario: Offizielle nennen das Land einmal und keinen Buchstaben
     Angenommen die Turnierform ist „WDSF World Open“
     Wenn ich den Grafiksatz „wdsf-open“ wähle

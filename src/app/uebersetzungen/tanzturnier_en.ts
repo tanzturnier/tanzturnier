@@ -9332,6 +9332,10 @@ If the system asks for permission, please allow it.</translation>
         <translation>Points in %1</translation>
     </message>
     <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
         <source>Punkte je Tanz</source>
         <translation>Points per dance</translation>
     </message>

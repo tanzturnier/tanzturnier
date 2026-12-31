@@ -1,6 +1,6 @@
 # language: de
 Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
-  Nach jedem Tanz erscheinen die Kategorien nacheinander, am Ende Summe und Platz.
+  Nach jedem Tanz erscheinen die Kategorien nacheinander, am Ende Summe und Platz dieses Tanzes.
 
   Grundlage:
     Angenommen ein Turnier mit neun Paaren, Vorrunde und gewerteter Endrunde
@@ -17,9 +17,9 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Wenn ich „Kiss and Cry“ in die Vorschau lege
     Und ich so oft sende, bis alle Felder offen sind
     Dann ist bei jedem Senden genau ein Feld dazugekommen
-    Und die letzten Felder heißen „Tango, Gesamt, Platz“
+    Und die letzten Felder heißen „Abzug, Gesamt, Platz“
     Und der Platz steht mit „von 3“
-    Und die Kategorien und der Abzug ergeben die Punkte des Tanzes
+    Und die Kategorien und der Abzug ergeben die Gesamtpunkte
 
   Szenario: Ohne Vorschau deckt ▶ neben „Seite“ genau ein Feld auf, das nächste Paar beginnt verdeckt
     Angenommen der Vorschau-Modus ist aus
@@ -49,6 +49,12 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Angenommen es ist Tanz 1 gewählt
     Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
     Dann ist die Vorschau eine Liste
+
+  # Rückmeldung vom 2026-12-31: Die Einzelwertungen gehören nicht auf diese Tafel.
+  Szenario: „Ergebnis nach Tanz“ nennt je Paar nur Platz und Punkte
+    Angenommen es ist Tanz 1 gewählt
+    Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
+    Dann heißen die Spalten „Punkte“
 
   Szenario: Nach dem letzten Tanz stehen die Punkte je Tanz und gesamt
     Angenommen die Lage ist „absolute Wertung vollständig“

@@ -273,6 +273,10 @@ std::map<int, int> feinrangDerRunde(const Turnier &t, const Runde &r);
 // gewerteten). `vollstaendig` = alle Paare der Runde sind dabei. Nicht
 // `auswertbar`, solange kein Paar fertig ist oder die Festlegung Mängel hat.
 AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze);
+// Plätze nach den Punkten im Tanz `tanz` allein, je Startnummer, unter den Paaren aus ajsZwischenstand. Wer in dem
+// Tanz keine Wertung hat oder als Letzter geführt wird, fehlt. Hat die Runde nur einen Tanz, gilt ihr Platz.
+// Leer, wenn die Runde keine Punkte vergibt (Skating).
+std::map<int, Platzbereich> ajsPlaetzeImTanz(const Turnier &t, const Runde &r, int tanz);
 
 // Auswahl der Weiterkommenden: `anzahl` vom Turnierleiter vorgegeben. Stehen
 // an der Grenze mehrere Paare gleich, kommen nach WDSF alle weiter (HB 3.11,

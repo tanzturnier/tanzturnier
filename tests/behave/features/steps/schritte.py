@@ -1,4 +1,5 @@
 """Schritte zu den Anforderungen an die Fernsehgrafik."""
+import json
 import os
 import re
 import subprocess
@@ -794,9 +795,9 @@ def _(c, t):
     gleich(stand(c)["sendung"]["zeilen"][-1]["rechtsUnten"], t, "Zusatz am Platz")
 
 
-@schritt("die Kategorien und der Abzug ergeben die Punkte des Tanzes")
+@schritt("die Kategorien und der Abzug ergeben die Gesamtpunkte")
 def _(c):
-    z = [zahl(x["rechts"].replace("−", "-")) for x in stand(c)["sendung"]["zeilen"][:-2]]
+    z = [zahl(x["rechts"].replace("−", "-")) for x in stand(c)["sendung"]["zeilen"][:-1]]
     assert abs(sum(z[:-1]) - z[-1]) < 0.0005, z
 
 
@@ -1636,6 +1637,65 @@ def _(c, tanz):
     gleich(s["form"], "leer", "Einblendung neben der Tafel")
     gleich(s["tafel1"], tanz, "Tafel oben links")
     assert "Tanz 2 von 5" in s["tafel2"], s["tafel2"]
+
+
+def _satz(name):
+    pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "src", "app", "assets", "videosaetze", name, "vorlage.json")
+    with open(pfad, encoding="utf-8") as d:
+        return json.load(d)["einblendungen"]
+
+
+def _bedingungen(e):
+    return set(e.get("nurFeld", "").split(",")) - {""}
+
+
+@step("beginnen im Satz „{satz}“ Name und zweite Zeile jeder Bauchbinde an derselben Stelle")
+def _(c, satz):
+    links = {}
+    for bild in ("paar", "offizielle", "siegerehrung", "infotext", "naechstes") + (("kissandcry",) if satz != "dtv" else ()):
+        texte = [e for e in _satz(satz)[bild]["elemente"] if e["art"] == "text"]
+        namen = [e["x"] for e in texte if "{titel}" in e["text"]]
+        unten = [e["x"] for e in texte if "{untertitel" in e["text"]]
+        assert namen and unten, bild
+        assert all(e["text"] == "{titel}" for e in texte if "{titel}" in e["text"]), "%s: vor dem Namen steht noch etwas" % bild
+        links[bild] = set(namen + unten)
+    assert len(set().union(*links.values())) == 1, links
+
+
+@step("steht im Satz „{satz}“ in jeder Liste die Flagge direkt vor dem Namen")
+def _(c, satz):
+    for bild, layout in _satz(satz).items():
+        namen = [e for e in layout["elemente"] if e.get("jeZeile") and e.get("text") == "{mitte}"]
+        flaggen = [e for e in layout["elemente"] if e.get("jeZeile") and e["art"] == "flagge"]
+        mit = [e for e in namen if "!flaggen" not in _bedingungen(e)]
+        assert not namen or mit, "%s: kein Name für Listen mit Flaggen" % bild
+        for n in mit:
+            da = [f for f in flaggen if _bedingungen(f) == _bedingungen(n) and 0 <= n["x"] - f["x"] - f["b"] <= 24]
+            gleich(len(da), 1, "%s: Flaggen direkt vor dem Namen bei x=%s" % (bild, n["x"]))
+        gleich(len(flaggen), len(mit), "%s: Flaggen je Liste" % bild)
+
+
+@step("liegen im Satz „{satz}“ Nation und Punkte bei „{a}“ und „{b}“ an derselben Stelle")
+def _(c, satz, a, b):
+    def stellen(bild):
+        return sorted((e["text"], e["x"], e["b"], e["farbe"]) for e in _satz(satz)[bild]["elemente"]
+                      if e.get("text") in ("{nation}", "{gesamt}") and e.get("jeZeile") and "!spalte1" not in _bedingungen(e))
+    gleich(len(stellen(b)), 2, "Nation und Punkte")
+    gleich(stellen(a), stellen(b), a)
+
+
+@step("ist die Flagge des Siegers im Bild mindestens {breite:d} breit und {hoehe:d} hoch")
+def _(c, breite, hoehe):
+    sieger = vorschau(c)["zeilen"][0]
+    gleich(sieger["flagge"], "land/ITA", "Flagge des Siegers")
+    b = zeichne(c)[0][:, 680:1240, :3].astype(int)  # die Säule des Siegers steht in der Mitte
+    gruen = (b[..., 1] > b[..., 0] + 60) & (b[..., 1] > b[..., 2] + 30)
+    rot = (b[..., 0] > b[..., 1] + 120) & (b[..., 0] > b[..., 2] + 100)
+    ys, xs = np.where(gruen)  # nur der linke Streifen ist grün, das rechte Ende ist rot
+    assert len(ys), "keine Flagge gefunden"
+    rechts = np.where(rot[(ys.min() + ys.max()) // 2])[0].max()
+    ist = (rechts - xs.min() + 1, ys.max() - ys.min() + 1)
+    assert ist[0] >= breite and ist[1] >= hoehe, "Flagge %d x %d" % ist
 
 
 def _offizielle(c):

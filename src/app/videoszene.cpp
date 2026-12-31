@@ -36,6 +36,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QTime>
@@ -43,6 +44,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <map>
 #include <set>
 #include <vector>
 
@@ -108,14 +110,26 @@ QString nationVon(const QString &flagge)
 // Wer neben dem Verein weder Nation noch Landesverband eingetragen hat (Turnierleitung und Protokoll
 // oft): das Land aus dem Vereinsfeld selbst („Germany“), sonst die Angaben desselben Vereins an
 // anderer Stelle der Veranstaltung. Widersprechen die sich, bleibt es leer.
+// Ein Land im Feld für Verein oder Landesverband geht auch vor, wenn unter Nation nur „GER“ steht: Das
+// trägt die Übernahme aus der ESV ein, wenn dort keine Nation vermerkt ist.
 Verein mitHerkunft(const Veranstaltung &v, Verein verein)
 {
+    const QString nation = laenderkennung(verein.nation);
+    const bool inDeutschland = !bundeslandkennung(verein.ltv).isEmpty();
+    if (!inDeutschland && (nation.isEmpty() || nation == QLatin1String("GER"))) {
+        for (const auto feld : {&Verein::name, &Verein::ltv}) {
+            if ((verein.*feld).size() < 3) // „SC“ im Vereinsfeld meint nicht die Seychellen
+                continue;
+            if (const QString land = laenderkennung(verein.*feld); !land.isEmpty()) {
+                verein.nation = land.toStdString();
+                if (feld == &Verein::ltv)
+                    verein.ltv.clear();
+                return verein;
+            }
+        }
+    }
     if (verein.name.empty() || !verein.nation.empty() || !verein.ltv.empty())
         return verein;
-    if (const QString land = laenderkennung(verein.name); !land.isEmpty()) {
-        verein.nation = land.toStdString();
-        return verein;
-    }
     Verein gefunden = verein;
     bool einig = true;
     const auto pruefe = [&](const Verein &x) {
@@ -182,21 +196,51 @@ QString partnerText(const Veranstaltung &v, int turnier, int nr)
     return s ? tr("mit Nr. %1 %2").arg(nr).arg(q(anzeigename(*s))) : QString(); // gesperrt: auch keine Nummer
 }
 
-// Rolle eines Funktionärs im Turnier; sonst sein freies Feld `funktion`.
+// Aufgabe einer einzelnen Person. Die deutschen Wörter nennen die Aufgabe („Turnierleitung“), ihre
+// Übersetzung wäre die ganze Gruppe („Officials“, „Adjudicator panel“); auf Englisch steht darum `person`.
+QString aufgabe(const QString &deutsch, const std::string &person)
+{
+    const std::string englisch = aktiveSprache() == Oberflaechensprache::Englisch ? englischerBegriff(person) : std::string();
+    return englisch.empty() ? deutsch : q(englisch);
+}
+
+// Das freie Feld `funktion`; bekannte Begriffe auf Englisch, alles andere wie eingetragen.
+QString freieFunktion(const Funktionaer &f)
+{
+    const QString text = q(f.funktion).trimmed();
+    return aufgabe(text, text.toStdString());
+}
+
+// Nennt das freie Feld nur eine der Rollen, die das Turnier selbst vergibt?
+bool istTurnierrolle(const std::string &funktion)
+{
+    static const QStringList rollen{
+        QStringLiteral("Turnierleiter"), QStringLiteral("Turnierleiterin"), QStringLiteral("Turnierleitung"), QStringLiteral("Beisitzer"),
+        QStringLiteral("Beisitzerin"), QStringLiteral("Beisitz"), QStringLiteral("Chairperson"), QStringLiteral("Chairman"),
+        QStringLiteral("Protokoll"), QStringLiteral("Protokollführer"), QStringLiteral("Protokollführerin"), QStringLiteral("Auswerter"),
+        QStringLiteral("Auswertung"), QStringLiteral("Musik/DJ"), QStringLiteral("Musik"), QStringLiteral("DJ"), QStringLiteral("Supervisor"),
+        QStringLiteral("Tournament Director"), QStringLiteral("Assessor"), QStringLiteral("Scrutineer"), QStringLiteral("Music/DJ")};
+    return rollen.contains(q(funktion).trimmed(), Qt::CaseInsensitive);
+}
+
+// Wer eine eigene Funktion eingetragen hat („MC“), wird damit genannt, auch wenn er im Turnier zugleich als
+// Leitung geführt ist; sonst seine Rolle im Turnier.
 QString rolleVon(const Turnier &t, const Funktionaer &f)
 {
+    if (!q(f.funktion).trimmed().isEmpty() && !istTurnierrolle(f.funktion))
+        return freieFunktion(f);
     const Rollen &r = t.rollen;
     if (r.turnierleiterId == f.id)
-        return tr("Turnierleitung");
+        return aufgabe(tr("Turnierleitung"), "Turnierleiter");
     if (std::find(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id) != r.beisitzerIds.end())
-        return tr("Beisitz");
+        return aufgabe(tr("Beisitz"), "Beisitzer");
     if (r.chairmanId == f.id)
         return tr("Chairperson");
     if (std::find(r.protokollIds.begin(), r.protokollIds.end(), f.id) != r.protokollIds.end())
-        return tr("Protokoll");
+        return aufgabe(tr("Protokoll"), "Protokoll");
     if (std::find(r.musikIds.begin(), r.musikIds.end(), f.id) != r.musikIds.end())
         return tr("Musik/DJ");
-    return q(f.funktion);
+    return freieFunktion(f);
 }
 
 QString verbinde(const QString &a, const QString &b)
@@ -339,7 +383,7 @@ int ajsGewichtet(int tausendstel, int gewicht)
     return gewicht == 1000 ? tausendstel : static_cast<int>((static_cast<long long>(tausendstel) * gewicht + 500) / 1000);
 }
 
-// Kiss and Cry: die Kategorien eines Tanzes, dann Tanz, Gesamt und Platz; die ersten
+// Kiss and Cry: die Kategorien eines Tanzes, dann Gesamt und Platz in diesem Tanz; die ersten
 // `w.seite` Felder sind aufgedeckt. Noten einzelner Wertungsrichter stehen nie
 // darin, und Punkte gibt es nur im Finale (WDSF Rules E.8.6).
 // Finale, das die Mehrheit der Kreuze öffnet („Großes Finale“). Leer, wenn nach
@@ -619,15 +663,17 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     const qsizetype kategorien = s.zeilen.size();
     if (te.abzug > 0)
         feld(QString(), tr("Abzug"), QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)));
-    if (w.tanz > 0)
-        feld(QString(), tanz, anzeigeZahl(ajsPunkteText(te.summe)));
-    feld(QString(), tr("Gesamt"), anzeigeZahl(ajsPunkteText(p->gesamt)));
-    feld(QString(), tr("Platz"), q(platzText(p->platz)));
-    const auto im = std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &x) { return !x.letzter; });
+    // Summe und Platz gelten für diesen Tanz allein; den Stand über alle Tänze zeigt der Zwischenstand.
+    const std::map<int, Platzbereich> plaetze = ajsPlaetzeImTanz(t, r, w.tanz);
+    const auto hier = plaetze.find(w.startnummer);
+    const Platzbereich platz = hier == plaetze.end() ? p->platz : hier->second;
+    feld(QString(), tr("Gesamt"), anzeigeZahl(ajsPunkteText(te.summe)));
+    feld(QString(), tr("Platz"), q(platzText(platz)));
+    const auto im = std::count_if(e.paare.begin(), e.paare.end(), [&plaetze](const AjsPaarergebnis &x) { return plaetze.contains(x.startnummer); });
     s.zeilen.last().rechtsUnten = tr("von %1").arg(im);
-    // Bis zum letzten Auftritt nur die Führung in Gold, Medaillen gibt es erst am Ende.
-    const bool ende = e.vollstaendig && w.tanz + 1 >= static_cast<int>(taenze.size());
-    s.zeilen.last().rang = ende || p->platz.von == 1 ? p->platz.von : kNeutralerPlatz;
+    // Nur der erste Platz in Gold: Medaillen gibt es erst am Ende, und mit mehreren Tänzen nicht für einen davon.
+    const bool ende = e.vollstaendig && taenze.size() == 1;
+    s.zeilen.last().rang = ende || platz.von == 1 ? platz.von : kNeutralerPlatz;
     s = mitEinzelwerten(verdecke(s, w), kategorien);
     if (te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
         s.felder.insert(QStringLiteral("abzugWort"), s.zeilen.at(kategorien).mitte);
@@ -702,6 +748,52 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
         }
         if (r.einzelvortrag && z.flagge.startsWith(QLatin1String("land/")))
             z.kuerzel = flaggentext(z.flagge);
+        alle << z;
+    }
+    return alle;
+}
+
+// Je Startendem der Platz und die Punkte in einem einzelnen Tanz, ohne die Kategorien dahinter.
+// AJS 24 kennt je Tanz nur den Platz, dort bleibt die Liste ohne Zahlen.
+QList<Videozeile> tanzpunkteListe(Videoszene &s, const Veranstaltung &v, const Turnier &t, const Runde &r, const AjsAuswertung &e, int tanz)
+{
+    if (e.art == AjsErgebnisart::Plaetze) {
+        QList<Videozeile> alle = kategorienListe(s, v, t, r, e, tanz);
+        s.spalten.clear();
+        for (Videozeile &z : alle)
+            z.werte.clear();
+        return alle;
+    }
+    s.spalten << tr("Punkte");
+    s.summenspalte = false;
+    const std::map<int, Platzbereich> plaetze = ajsPlaetzeImTanz(t, r, tanz);
+    std::vector<const AjsPaarergebnis *> folge;
+    for (std::size_t i : e.rangfolge)
+        folge.push_back(&e.paare[i]);
+    const auto von = [&](const AjsPaarergebnis *p) {
+        const auto it = plaetze.find(p->startnummer);
+        return it == plaetze.end() ? kOhnePlatz : it->second.von;
+    };
+    std::stable_sort(folge.begin(), folge.end(), [&](const AjsPaarergebnis *a, const AjsPaarergebnis *b) {
+        if ((von(a) == kOhnePlatz) != (von(b) == kOhnePlatz))
+            return von(b) == kOhnePlatz;
+        return von(a) != von(b) ? von(a) < von(b) : a->startnummer < b->startnummer;
+    });
+    QList<Videozeile> alle;
+    for (const AjsPaarergebnis *p : folge) {
+        Videozeile z = zeileFuer(v, t, p->startnummer, s);
+        if (z.mitte.isEmpty())
+            z.mitte = tr("Startnummer %1").arg(p->startnummer);
+        if (const auto it = plaetze.find(p->startnummer); it != plaetze.end()) {
+            z.links = q(platzText(it->second));
+            z.rang = it->second.von;
+            z.werte << anzeigeZahl(ajsPunkteText(p->taenze[static_cast<std::size_t>(tanz)].summe));
+        } else { // disqualifiziert oder nicht mehr am Start
+            z.links = QStringLiteral("–");
+            z.rang = kOhnePlatz;
+            z.rechts = p->disqualifiziert ? tr("ohne Platz") : tr("ohne Wertung");
+            z.rechtsUnten.clear();
+        }
         alle << z;
     }
     return alle;
@@ -972,6 +1064,23 @@ bool videoEnglisch(const Turnier &t) { return verbandDesTurniers(t) == Verband::
 
 namespace {
 
+// Land am Ende der Ortsangabe: „Stuttgart, Germany“, „Stuttgart (GER)“, „Stuttgart GER“.
+struct Ortsangabe {
+    QString ort, land; // Kürzel; leer, wenn keins dabeisteht
+};
+
+Ortsangabe zerlegeOrt(const QString &text)
+{
+    static const QRegularExpression mitZeichen(QStringLiteral("^(.*\\S)\\s*(?:[,/|(]|\\s[-–])\\s*([^,/|()]+?)\\s*\\)?$"));
+    static const QRegularExpression mitKuerzel(QStringLiteral("^(.*\\S)\\s+([A-Z]{3})$"));
+    const QString ganz = text.trimmed();
+    for (const QRegularExpression *muster : {&mitZeichen, &mitKuerzel})
+        if (const QRegularExpressionMatch m = muster->match(ganz); m.hasMatch() && m.capturedView(2).size() > 2)
+            if (const QString land = laenderkennung(m.captured(2).toStdString()); !land.isEmpty())
+                return {m.captured(1), land};
+    return {ganz, ganz.size() > 3 ? laenderkennung(ganz.toStdString()) : QString()}; // „Luxemburg“ ist beides
+}
+
 Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
 {
     Videoszene s = baueSzene(v, w);
@@ -979,7 +1088,9 @@ Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
         return s;
     s.bild = videoIstEndstand(v, w) ? Videobild::Wertung : w.bild; // dort steht dann die Wertung
     s.felder.insert(QStringLiteral("veranstaltung"), q(v.titel));
-    s.felder.insert(QStringLiteral("ort"), q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort));
+    // Das Land hat neben dem Ort ein eigenes Feld und steht darum nicht auch noch hinter der Stadt.
+    const Ortsangabe wo = v.turnierstaette.ort.empty() ? Ortsangabe{q(v.turnierstaette.name), QString()} : zerlegeOrt(q(v.turnierstaette.ort));
+    s.felder.insert(QStringLiteral("ort"), wo.ort);
     if (const QString nation = nationVon(s.flagge); !nation.isEmpty())
         s.felder.insert(QStringLiteral("nation"), nation);
     if (w.startnummer > 0 && (s.bild == Videobild::Paar || s.bild == Videobild::KissAndCry))
@@ -987,8 +1098,12 @@ Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
     if (w.turnier >= 0 && static_cast<std::size_t>(w.turnier) < v.turniere.size()) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
         s.felder.insert(QStringLiteral("turnier"), videoTurnierName(t));
-        // Land des Austragungsorts: das des Ausrichters.
-        if (const QString land = nationVon(flaggeFuer(v.ausrichter, t)); !land.isEmpty())
+        // Land des Austragungsorts: das der Ortsangabe, sonst das des Ausrichters oder Veranstalters.
+        QString land = wo.land;
+        for (const Verein *x : {&v.ausrichter, &v.veranstalter})
+            if (land.isEmpty())
+                land = nationVon(flaggeFuer(*x, t));
+        if (!land.isEmpty())
             s.felder.insert(QStringLiteral("ortNation"), land);
         // Runde und Tanz nur, wo die Einblendung selbst davon abhängt: Sonst gälte ein
         // Bild als neu, bloß weil im Steuerfenster eine andere Runde gewählt ist.
@@ -1274,7 +1389,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             const Verein verein = mitHerkunft(v, wr->verein);
             setzeHerkunft(s, verein, t);
             // Ohne den Buchstaben: Der sagt nur in der Liste des Wertungsgerichts etwas.
-            setzeUntertitel(s, tr("Wertungsgericht"), vereinsname(verein, s.flagge));
+            setzeUntertitel(s, aufgabe(tr("Wertungsgericht"), "Wertungsrichter"), vereinsname(verein, s.flagge));
             return s;
         }
         return leereSzene(tr("Kein Offizieller gewählt."));
@@ -1534,12 +1649,14 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         const AjsAuswertung e = ajsZwischenstand(t, r, w.tanz + 1);
         if (!e.auswertbar || !e.vollstaendig)
             return leereSzene(tr("%1 ist noch nicht für alle vollständig gewertet.").arg(anzeigeTanz(taenze[ti])));
-        QList<Videozeile> alle = kategorienListe(s, v, t, r, e, w.tanz);
+        QList<Videozeile> alle = tanzpunkteListe(s, v, t, r, e, w.tanz);
         ohnePlatzNachUnten(alle);
         s.form = Videoform::Liste;
         if (!setzeSeite(s, alle, w.seite))
             return leereSzene(tr("Diese Seite gibt es nicht."));
         s.titel = r.einzelvortrag ? tr("Punkte %1").arg(rname)
+            : e.art == AjsErgebnisart::Plaetze && taenze.size() > 1
+                ? tr("Ergebnis %1, Tanz %2 von %3").arg(anzeigeTanz(taenze[ti])).arg(w.tanz + 1).arg(taenze.size())
             : taenze.size() > 1 ? tr("Punkte %1, Tanz %2 von %3").arg(anzeigeTanz(taenze[ti])).arg(w.tanz + 1).arg(taenze.size())
                                     : tr("Punkte %1").arg(anzeigeTanz(taenze[ti]));
         s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));

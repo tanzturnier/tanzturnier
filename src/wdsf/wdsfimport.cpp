@@ -975,6 +975,9 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
     v.datumVon = ss(von.toString(Qt::ISODate));
     v.datumBis = ss(bis.toString(Qt::ISODate));
     v.turnierstaette.ort = ss(daten.gruppe.ort);
+    // Den Ausrichter nennt die WDSF nicht, wohl aber das Land; die Videoausgabe zeigt es neben dem Ort.
+    if (const QString kuerzel = nation ? nation(daten.gruppe.land) : QString(); !kuerzel.isEmpty())
+        v.ausrichter.nation = ss(kuerzel);
     // Die WDSF vergibt Startnummern je Wettbewerb; dieselbe Nummer kann in zwei
     // Wettbewerben verschiedene Paare meinen.
     v.startnummernModus = StartnummernModus::JeTurnier;

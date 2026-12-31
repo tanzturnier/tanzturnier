@@ -1588,17 +1588,17 @@ Vorlagenlayout rohlayout(Videobild b)
         l.zeileDx = 580;
         l.zeileDy = 0;
         l.zeilentakt = 400;
-        Vorlagenelement karte = jeZeile(balken(tr("Karte"), QRectF(96, 420, 560, 596), 250, Richtung::Unten));
+        Vorlagenelement karte = jeZeile(balken(tr("Karte"), QRectF(96, 340, 560, 676), 250, Richtung::Unten));
         karte.dauer = 500;
         Vorlagenelement fl = neuesElement(Elementart::Flagge);
-        fl.feld = QRectF(316, 640, 120, 70);
+        fl.feld = QRectF(256, 546, 240, 150);
         fl.jeZeile = true;
         fl.bewegung = Bewegungsart::Wischen;
         fl.verzoegerung = 600;
-        l.elemente << karte << jeZeile(flaeche(tr("Karte, Platzfarbe"), QRectF(96, 420, 560, 190), QStringLiteral("platz"), 250, Richtung::Unten))
-                   << jeZeile(text(tr("Platz"), QRectF(110, 430, 532, 170), QStringLiteral("{links}"), 140, 60, true, 1, QStringLiteral("platztext"), 500))
+        l.elemente << karte << jeZeile(flaeche(tr("Karte, Platzfarbe"), QRectF(96, 340, 560, 190), QStringLiteral("platz"), 250, Richtung::Unten))
+                   << jeZeile(text(tr("Platz"), QRectF(110, 350, 532, 170), QStringLiteral("{links}"), 140, 60, true, 1, QStringLiteral("platztext"), 500))
                    << fl;
-        Vorlagenelement n = jeZeile(text(tr("Name"), QRectF(120, 730, 512, 130), QStringLiteral("{mitte}"), 46, 28, true, 1, QStringLiteral("text"), 600));
+        Vorlagenelement n = jeZeile(text(tr("Name"), QRectF(120, 720, 512, 140), QStringLiteral("{mitte}"), 46, 28, true, 1, QStringLiteral("text"), 600));
         n.zweizeilig = true;
         l.elemente << n << jeZeile(text(tr("Verein"), QRectF(120, 880, 512, 50), QStringLiteral("{rechts}"), 30, 22, false, 1, QStringLiteral("text"), 650));
         break;
@@ -1661,7 +1661,13 @@ Videoszene handszene(Videobild b)
         for (int i = 0; i < 6; ++i) {
             Videozeile z = zeile(QString::number(i + 1), namen.at(i), QString(), i + 1, laender[i]);
             z.werte = {QString::number(i + 1), QString::number((i + 1) % 6 + 1), QString::number(i + 1), QString::number(3 * i + 4)};
+            if (b == Videobild::Tanzpunkte)
+                z.werte = {QStringLiteral("%1,250").arg(38 - i)};
             s.zeilen << z;
+        }
+        if (b == Videobild::Tanzpunkte) { // je Paar nur die Punkte in diesem Tanz
+            s.spalten = {tr("Punkte")};
+            s.summenspalte = false;
         }
         break;
     case Videobild::Zeitplan:
@@ -1685,8 +1691,8 @@ Videoszene handszene(Videobild b)
                                       std::tuple(QStringLiteral("MM"), tr("Movement to Music"), QStringLiteral("9,00")),
                                       std::tuple(QStringLiteral("PS"), tr("Partnering Skill"), QStringLiteral("9,25")),
                                       std::tuple(QStringLiteral("CP"), tr("Choreography"), QStringLiteral("9,50")),
-                                      std::tuple(QString(), tr("Tango"), QStringLiteral("37,00")),
-                                      std::tuple(QString(), tr("Gesamt"), QStringLiteral("74,25"))}) {
+                                      std::tuple(QString(), tr("Gesamt"), QStringLiteral("37,00")),
+                                      std::tuple(QString(), tr("Platz"), QStringLiteral("1."))}) {
             Videozeile z = zeile(k, n, w, 0);
             s.zeilen << z;
         }

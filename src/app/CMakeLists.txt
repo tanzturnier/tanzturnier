@@ -398,6 +398,13 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_endstand PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_endstand COMMAND tst_endstand)
     set_tests_properties(tst_endstand PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Texte der Einblendungen: Herkunft, Funktion, Ort und die Punkte eines Tanzes.
+    add_executable(tst_videotexte tst_videotexte.cpp videoszene.cpp flaggen.cpp)
+    target_include_directories(tst_videotexte PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videotexte PRIVATE kern daten esv sprache Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_videotexte PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videotexte COMMAND tst_videotexte)
+    set_tests_properties(tst_videotexte PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

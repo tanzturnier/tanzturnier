@@ -1147,6 +1147,7 @@ void tafel(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
 
 constexpr double kPodestTakt = 450.0; // Dritter, Zweiter, Sieger nacheinander
 constexpr double kPodestAuf = 500.0;
+constexpr QSizeF kPodestFlagge(240.0, 150.0);
 
 // Die ersten drei nebeneinander, der Sieger in der Mitte und am höchsten.
 void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
@@ -1161,7 +1162,9 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     const double breite = std::floor(std::min(560.0, (b - 2 * kRand) / n));
     const double x0 = std::round((b - n * breite) / 2);
     const double unten = kHoehe - kRandUnten;
-    const double karteH = 264.0;
+    // Die Flagge ist das, was man aus der Ferne erkennt; ohne Flaggen bleibt die Karte niedrig.
+    const bool mitFlaggen = std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); });
+    const double karteH = mitFlaggen ? 264.0 + kPodestFlagge.height() - 60.0 : 264.0;
     for (int spalte = 0; spalte < n; ++spalte) {
         const int i = folge.at(spalte);
         const Videozeile &z = s.zeilen.at(i);
@@ -1191,8 +1194,8 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             else
                 teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
-            flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);
-            y += z.flagge.isEmpty() ? 30.0 : 66.0;
+            flagge(p, QRectF(QPointF(innen.center().x() - kPodestFlagge.width() / 2, y), kPodestFlagge), z.flagge);
+            y += z.flagge.isEmpty() ? (karteH - 264.0) / 2 + 30.0 : kPodestFlagge.height() + 6.0;
             QFont nf = schrift(z.rang == 1 ? 50 : 46, true);
             for (const QString &x : teile)
                 nf = passend(nf, x, innen.width(), 26);
@@ -3187,12 +3190,12 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             const Videoszene letzte = baueVideoszene(a, w);
             probe(letzte.zeilen.last().rechtsUnten == QStringLiteral("von 3") && letzte.zeilen.last().rang > 0,
                   QStringLiteral("der Platz zählt nur die schon gewerteten Paare (%1 %2)").arg(letzte.zeilen.last().rechts, letzte.zeilen.last().rechtsUnten));
-            // Die Felder ergeben zusammen die Tanzsumme.
+            // Die Felder ergeben zusammen die Tanzsumme; der erste Tanz zählt nicht mit.
             auto zahl = [](QString x) { return x.replace(QLatin1Char(','), QString()).replace(QStringLiteral("−"), QStringLiteral("-")).toInt(); };
             int summe = 0;
-            for (qsizetype i = 0; i < letzte.zeilen.size() - 3; ++i)
+            for (qsizetype i = 0; i < letzte.zeilen.size() - 2; ++i)
                 summe += zahl(letzte.zeilen.at(i).rechts);
-            probe(letzte.zeilen.size() == 8 && summe == zahl(letzte.zeilen.at(5).rechts),
+            probe(letzte.zeilen.size() == 7 && summe == zahl(letzte.zeilen.at(5).rechts),
                   QStringLiteral("Kategorien und Abzug ergeben die Punkte des Tanzes"));
             {
                 QImage bogen(1920, 4 * 270, QImage::Format_RGB32);
