@@ -181,26 +181,41 @@ std::optional<Identitaet> identitaetErzeugen(const QString &rechnerName, QString
     return id;
 }
 
+static std::optional<Identitaet> liesIdentitaet(const QDir &d)
+{
+    QFile fs(d.filePath(QString::fromLatin1(kSchluesselDatei))), fz(d.filePath(QString::fromLatin1(kZertifikatDatei)));
+    if (!fs.open(QIODevice::ReadOnly) || !fz.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    Identitaet id;
+    id.schluessel = leseSchluessel(fs.readAll());
+    id.zertifikat = QSslCertificate(fz.readAll(), QSsl::Pem);
+    return id.gueltig() ? std::optional(id) : std::nullopt;
+}
+
+static bool identitaetVorhanden(const QDir &d)
+{
+    return d.exists(QString::fromLatin1(kSchluesselDatei)) && d.exists(QString::fromLatin1(kZertifikatDatei));
+}
+
+bool identitaetBeschaedigt(const QString &verzeichnis)
+{
+    return identitaetVorhanden(QDir(verzeichnis)) && !liesIdentitaet(QDir(verzeichnis));
+}
+
 std::optional<Identitaet> identitaetLadenOderErzeugen(const QString &verzeichnis,
                                                       const QString &rechnerName, QString *fehler)
 {
     const QDir d(verzeichnis);
     const QString ps = d.filePath(QString::fromLatin1(kSchluesselDatei));
     const QString pz = d.filePath(QString::fromLatin1(kZertifikatDatei));
-    QFile fs(ps), fz(pz);
-    if (fs.exists() && fz.exists()) {
-        if (fs.open(QIODevice::ReadOnly) && fz.open(QIODevice::ReadOnly)) {
-            Identitaet id;
-            id.schluessel = leseSchluessel(fs.readAll());
-            id.zertifikat = QSslCertificate(fz.readAll(), QSsl::Pem);
-            if (id.gueltig()) {
-                // Zu offene Rechte am Schlüssel nachträglich einschränken.
-                const auto r = QFileInfo(ps).permissions();
-                if (r & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup
-                         | QFileDevice::WriteOther))
-                    QFile::setPermissions(ps, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-                return id;
-            }
+    if (identitaetVorhanden(d)) {
+        if (const auto id = liesIdentitaet(d)) {
+            // Zu offene Rechte am Schlüssel nachträglich einschränken.
+            const auto r = QFileInfo(ps).permissions();
+            if (r & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup
+                     | QFileDevice::WriteOther))
+                QFile::setPermissions(ps, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+            return id;
         }
         setze(fehler, QSATZ("Gespeicherte Netz-Identität ist unlesbar: %1").arg(verzeichnis));
         return std::nullopt; // nicht still überschreiben: Fingerabdruck würde wechseln

@@ -8164,6 +8164,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.</source>
         <translation>The couple is marked as excused and cannot be checked in directly. If that was a mistake, select “open” and save, then “present”.</translation>
     </message>
+    <message>
+        <source>Feld %1 ist kein Eintrag, sondern „%2“. Die Datei ist beschädigt.</source>
+        <translation>Field %1 is not an entry but “%2”. The file is damaged.</translation>
+    </message>
+    <message>
+        <source>Feld %1 ist keine ganze Zahl, sondern „%2“. Die Datei ist beschädigt.</source>
+        <translation>Field %1 is not a whole number but “%2”. The file is damaged.</translation>
+    </message>
+    <message>
+        <source>Die Datei enthält %1 Meldungen, aber keinen der gemeldeten Starter. Sie ist beschädigt.</source>
+        <translation>The file contains %1 entries, but none of the entered competitors. It is damaged.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -16888,6 +16900,10 @@ Switch off judging in the browser now?</translation>
     <message>
         <source>Tablet der Turnierleitung …</source>
         <translation>Tablet for officials …</translation>
+    </message>
+    <message>
+        <source>Die Digi-App ist gerade nicht erreichbar. Woran es liegt, sagt „Verbindung prüfen …“. Im Browser: Gerät mit dem Turnier-WLAN verbinden, QR-Code scannen und mit PIN anmelden. Achtung: Im Browser kann jeder im selben WLAN PINs und Wertungen mitlesen.</source>
+        <translation>The Digi app cannot be reached at the moment. “Check Connection …” tells you why. In the browser: connect the device to the competition Wi-Fi, scan the QR code and sign in with the PIN. Caution: in the browser, anyone on the same Wi-Fi can read PINs and marks.</translation>
     </message>
 </context>
 <context>
@@ -26173,10 +26189,6 @@ Unlock for changes?</translation>
         <translation>unlimited</translation>
     </message>
     <message>
-        <source>Höchstzahl ausdünnbarer Sicherungen; Rundenende, Turnierende und Stände vor Wiederherstellen/Fassungswechsel bleiben immer</source>
-        <translation>Maximum number of backups that may be thinned out; end of round, end of competition and states before restoring/changing the version are always kept</translation>
-    </message>
-    <message>
         <source>Höchstens</source>
         <translation>At most</translation>
     </message>
@@ -26257,6 +26269,10 @@ Differences:
     <message>
         <source>Sicherung wiederherstellen</source>
         <translation>Restore backup</translation>
+    </message>
+    <message>
+        <source>Höchstzahl ausdünnbarer Sicherungen. Turnierende und Stände vor Wiederherstellen oder Fassungswechsel bleiben immer, Rundenenden zwei Tage lang alle, danach je Stunde das letzte.</source>
+        <translation>Maximum number of backups that may be thinned out. Backups at the end of a competition and before restoring or changing the rules version are always kept. End-of-round backups are all kept for two days, then the last one of each hour.</translation>
     </message>
 </context>
 <context>
@@ -30235,6 +30251,18 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Ein weiterer Rechner tritt als Hauptrechner derselben Veranstaltung auf.</source>
         <translation>Another computer is acting as the main computer for the same event.</translation>
+    </message>
+    <message>
+        <source>Der Zugang für die Digi-App ist nicht offen: Die Netzkennung dieses Rechners ist beschädigt.</source>
+        <translation>Access for the Digi app is not open: the network identity of this computer is damaged.</translation>
+    </message>
+    <message>
+        <source>Neu starten allein hilft nicht. Das Programm beenden, im Ordner „%1“ die Dateien „netz-schluessel.pem“ und „netz-zertifikat.pem“ umbenennen und wieder starten. Es legt dann neue an. Arbeitsplätze, die diesen Rechner schon kennen, fragen einmal, ob sie ihm noch vertrauen sollen, und Digis unter Umständen noch einmal nach der PIN.</source>
+        <translation>Restarting alone does not help. Quit the program, rename the files “netz-schluessel.pem” and “netz-zertifikat.pem” in the folder “%1” and start it again. It then creates new ones. Workstations that already know this computer ask once whether to keep trusting it, and Digis may ask for the PIN again.</translation>
+    </message>
+    <message>
+        <source>Programmdaten</source>
+        <translation>program data</translation>
     </message>
 </context>
 <context>

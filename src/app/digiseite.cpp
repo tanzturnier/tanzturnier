@@ -646,6 +646,7 @@ void DigiSeite::baueEinrichtung()
     oben->addWidget(m_qr);
     auto *info = new QVBoxLayout;
     m_info = new QLabel;
+    m_info->setObjectName(QStringLiteral("digiInfo"));
     m_info->setWordWrap(true);
     info->addWidget(m_info);
     m_adresse = new QComboBox;
@@ -934,8 +935,11 @@ void DigiSeite::zeigeBrowserweg()
     m_qr->setVisible(an);
     m_adresse->setVisible(an);
     // Beides aus: digital wertet niemand mehr, das muss auffallen.
-    const bool nichts = !an && m_k.server->port() && !m_k.server->appPort();
+    const bool ohneApp = m_k.server->port() && !m_k.server->appPort(), nichts = !an && ohneApp;
     m_info->setText(nichts ? tr("Die Digi-App ist gerade nicht erreichbar, und Werten im Browser ist ausgeschaltet. Digital werten geht so nicht.")
+                    : ohneApp ? tr("Die Digi-App ist gerade nicht erreichbar. Woran es liegt, sagt „Verbindung prüfen …“. Im Browser: Gerät mit dem "
+                                   "Turnier-WLAN verbinden, QR-Code scannen und mit PIN anmelden. Achtung: Im Browser kann jeder im selben WLAN "
+                                   "PINs und Wertungen mitlesen.")
                     : an   ? tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
                                 "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden. Achtung: Im Browser kann jeder im selben WLAN "
                                 "PINs und Wertungen mitlesen.")

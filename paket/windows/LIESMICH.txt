@@ -1,0 +1,28 @@
+﻿Tanzturnier für Windows
+
+Voraussetzungen
+  Windows 10 ab Version 1809 oder Windows 11, 64 Bit.
+  Administratorrechte zum Installieren und für jedes Update, nicht für den Betrieb.
+
+Installieren
+  Den Installer starten und die Frage nach Administratorrechten bestätigen.
+  Meldet Windows „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann auf
+  „Trotzdem ausführen“ klicken. Nur tun, wenn die Datei von download.tanzturnier.app stammt.
+  Vor einem Update alle Fenster von Tanzturnier schließen.
+  Der Installationsordner wird bei jedem Update ganz gelöscht. Dort keine eigenen Dateien ablegen.
+
+Ohne Installer (ZIP)
+  Die ZIP-Datei vollständig entpacken und tanzturnier.exe starten. Von selbst aktualisieren kann sich das
+  Programm dann nicht.
+
+Netzwerk
+  Fragt Windows beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf, zulassen. Sonst finden
+  Tablets, Anzeigen und andere Rechner diesen Rechner nicht.
+
+Wo die Daten liegen
+  Veranstaltungen: Dokumente\Tanzturnier\Veranstaltungen, je Veranstaltung ein Ordner.
+  Sicherungen: daneben im Ordner „<Name>.sicherungen“, also auf derselben Festplatte. Fällt sie aus, sind
+  beide weg. Unter „Datei“, „Sicherungen …“ lässt sich ein zweites Ziel wählen, zum Beispiel ein USB-Stick.
+  Beim Deinstallieren bleiben Veranstaltungen und Sicherungen erhalten.
+
+Lizenzen der enthaltenen Bibliotheken: Ordner „Lizenzen“.

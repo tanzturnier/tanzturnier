@@ -417,6 +417,20 @@ private slots:
         b = Verbindungsbefund::werteAus(l);
         QCOMPARE(arten(b, A::Fehler), QString());
         QCOMPARE(arten(b, A::Hinweis), QStringLiteral("Bisher hat sich kein Digi gemeldet."));
+        // VA-3: Bei beschädigter Netzkennung half der Rat „neu starten“ nie.
+        l.appZugang = false;
+        QVERIFY(Verbindungsbefund::alsText(Verbindungsbefund::werteAus(l)).contains(QStringLiteral("    → Das Programm neu starten.")));
+        l.kennungBeschaedigt = true;
+        l.kennungOrdner = QStringLiteral("/daten/tz");
+        b = Verbindungsbefund::werteAus(l);
+        QVERIFY(arten(b, A::Fehler).contains(QStringLiteral("Netzkennung dieses Rechners ist beschädigt")));
+        const QString rat = Verbindungsbefund::alsText(b);
+        QVERIFY(rat.contains(QStringLiteral("/daten/tz")) && rat.contains(QStringLiteral("netz-schluessel.pem")) && rat.contains(QStringLiteral("netz-zertifikat.pem")));
+        QVERIFY(!rat.contains(QStringLiteral("Das Programm neu starten")));
+        const QString ohne = Verbindungsbefund::alsText(Verbindungsbefund::werteAus(Verbindungsbefund::ohneNamen(l)));
+        QVERIFY(ohne.contains(QStringLiteral("netz-schluessel.pem")) && !ohne.contains(QStringLiteral("/daten/tz")));
+        l.appZugang = true;
+        l.kennungBeschaedigt = false;
         l.selbstErreichbar = false;
         QVERIFY(arten(Verbindungsbefund::werteAus(l), A::Fehler).contains(QStringLiteral("nicht erreichbar")));
         l.arbeitsplatz = true;

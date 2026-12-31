@@ -498,15 +498,17 @@ void Webserver::routenDigi()
     m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
         if (gesperrt(a))
             return jsonFehler(Status::Forbidden, "nur_app");
-        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kAdressen = 500;
+        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kJeZeileMs = 150, kAdressen = 500;
         if (a.body().size() > kBytes)
             return HttpAntwort(Status::PayloadTooLarge);
         m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
         const QString adresse = lesbareAdresse(a.remoteAddress());
         if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
             return jsonFehler(Status::TooManyRequests, "zu_oft");
-        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(kAbstandMs));
         const QJsonObject k = koerper(a);
+        // Wer viel schickt, wartet länger: höchstens 400 Zeilen je Minute wie ein Digi mit der App. Sonst verdrängte ein
+        // Gerät, das niemand angemeldet hat, die Protokolle der anderen.
+        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(std::max<qint64>(kAbstandMs, kJeZeileMs * std::min<qint64>(100, k["zeilen"].toArray().size()))));
         vermerkeGeraeteprotokoll(QStringLiteral("Browser %1 (%2)").arg(k["geraet"].toString().simplified().left(8), adresse), k["zeilen"].toArray());
         return HttpAntwort(QJsonObject{{"ok", true}});
     });

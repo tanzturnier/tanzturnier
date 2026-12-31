@@ -1258,7 +1258,23 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         a->aktualisiere();
         a->markiere(probe);
         const bool angeboten = a->knopfWiederherstellen()->isVisibleTo(a) && !a->knopfOeffnen()->isEnabled();
-        const bool ok = a->stelleWiederHer(probe, &fehler);
+        // Über den Knopf: Die Rückfrage nennt den Stand der Sicherung, „Abbrechen“ lässt alles, wie es ist.
+        const auto klicke = [a](QMessageBox::StandardButton antwort) {
+            QString text;
+            QTimer::singleShot(0, a, [&text, antwort] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    text = box->text();
+                    box->done(antwort);
+                }
+            });
+            a->knopfWiederherstellen()->click();
+            return text;
+        };
+        const QString frage = klicke(QMessageBox::Cancel);
+        const bool gefragt = frage.contains(QStringLiteral("„Beschädigt“ vom")) && frage.contains(QStringLiteral("Was danach eingegeben wurde, fehlt darin."))
+                             && QFileInfo(probe).size() == 200;
+        const bool ok = klicke(QMessageBox::Yes) == frage && gefragt
+                        && QDir(sicherungsordner(probe)).entryList({QStringLiteral("*-beschaedigt.bin")}, QDir::Files).size() == 1;
         Veranstaltung w;
         pruefe(gesichert && versteckt && gekuerzt && angeboten && ok && lade(probe, w) && w.kennung == v.kennung && a->knopfOeffnen()->isEnabled()
                    && !a->knopfWiederherstellen()->isVisibleTo(a),

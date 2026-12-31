@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -52,6 +53,7 @@ private slots:
     void zweitesZiel();
     void unerreichbaresZweitziel();
     void aufraeumen();
+    void rundenendenAusduennen();
     void obergrenze();
     void wiederherstellen();
     void unterschiedeOhneNeueRunden();
@@ -175,6 +177,57 @@ void TstSicherung::aufraeumen()
     fremd.close();
     raeumeAuf(sicherungsordner(pfad), 1, zeit(12, 35));
     QVERIFY(fremd.exists());
+}
+
+// GV-05: Bei einer Großveranstaltung blieben alle Rundenenden für immer, zusammen Gigabyte.
+void TstSicherung::rundenendenAusduennen()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const QString ordner = sicherungsordner(pfad);
+    QVERIFY(QDir().mkpath(ordner));
+    const auto lege = [&](const QDateTime &z, Sicherungsanlass a) {
+        QFile f(QDir(ordner).filePath(z.toString("yyyyMMdd-HHmmss-zzz") + '_' + anlassKennung(a) + ".json"));
+        return f.open(QIODevice::WriteOnly);
+    };
+    const auto namen = [&](const QString &muster) { return QDir(ordner).entryList({muster}, QDir::Files, QDir::Name); };
+    // Vier Tage, je 100 Rundenenden von 9:00 bis 17:15
+    for (int tag : {18, 19, 20, 21})
+        for (int i = 0; i < 100; ++i)
+            QVERIFY(lege(zeit(9, 0, tag).addSecs(i * 300), Sicherungsanlass::Rundenende));
+    QVERIFY(lege(zeit(9, 1, 18), Sicherungsanlass::VorWiederherstellen));
+    QVERIFY(lege(zeit(9, 2, 18), Sicherungsanlass::Turnierabschluss));
+    const QString neueste = namen("*.json").last();
+
+    raeumeAuf(ordner, 1, zeit(17, 20, 21));
+    QCOMPARE(namen("20261221-*_rundenende.json").size(), 100);
+    QCOMPARE(namen("20261220-*_rundenende.json").size(), 100);
+    // Älter als zwei Tage: je Stunde das letzte. Am 19. ist nur 17:20 und später jünger, da war schon Schluss.
+    for (const char *tag : {"20261218", "20261219"}) {
+        const QStringList l = namen(QLatin1String(tag) + "-*_rundenende.json");
+        QCOMPARE(l.size(), 9);
+        QVERIFY2(l.first().startsWith(QLatin1String(tag) + "-095500"), qPrintable(l.first()));
+        QVERIFY2(l.last().startsWith(QLatin1String(tag) + "-171500"), qPrintable(l.last()));
+    }
+    QCOMPARE(namen("*_vor-wiederherstellen.json").size(), 1);
+    QCOMPARE(namen("*_turnierende.json").size(), 1);
+    QCOMPARE(namen("*.json").last(), neueste);
+    QVERIFY(raeumeAuf(ordner, 1, zeit(17, 20, 21)).isEmpty()); // steht fest
+
+    // Auch Monate später und bei engster Obergrenze bleiben die neueste und die Stände „vor …“.
+    raeumeAuf(ordner, 1, zeit(12, 0, 21).addMonths(6));
+    QCOMPARE(namen("*_rundenende.json").size(), 4 * 9);
+    QCOMPARE(namen("*_vor-wiederherstellen.json").size(), 1);
+    QCOMPARE(namen("*.json").last(), neueste);
+
+    // Dieselben Daten ohne Einrückung: deutlich kleiner als die Veranstaltungsdatei.
+    Veranstaltung v = beispiel(1, 1);
+    v.turniere[0].runden[0].wertungen.assign(5, std::vector<std::vector<int>>(24, std::vector<int>(7, 1)));
+    QVERIFY(speichere(v, pfad));
+    const auto s = legeSicherungAn(v, pfad, Sicherungsanlass::VonHand, {}, zeit(18, 0, 21));
+    QVERIFY2(s.ok, qPrintable(s.fehler));
+    QVERIFY2(QFileInfo(s.pfad).size() * 3 < QFileInfo(pfad).size(), qPrintable(QString::number(QFileInfo(s.pfad).size())));
+    QCOMPARE(QJsonDocument::fromJson(lies(s.pfad)), QJsonDocument::fromJson(lies(pfad)));
 }
 
 void TstSicherung::obergrenze()

@@ -136,6 +136,29 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(w2->sperren().isEmpty(), 3000);
     }
 
+    // NP-8: Ein stromloser Arbeitsplatz zählte weiter mit, bis TCP ihn nach einer Minute abmeldete.
+    void verstummterArbeitsplatzZaehltNicht()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        f.z.herzschlagMs = 600'000; // meldet sich an und schweigt dann, die Verbindung bleibt offen
+        Knoten *w = f.neu(QStringLiteral("W"));
+        for (Knoten *k : {m, w})
+            QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::Ok);
+        QCOMPARE(m->ernennen(), Rollenautomat::Ernennung::Ernannt);
+        QSignalSpy da(m->dienst(), &HauptrechnerDienst::arbeitsplatzVerbunden), weg(m->dienst(), &HauptrechnerDienst::arbeitsplatzGetrennt);
+        QTRY_COMPARE_WITH_TIMEOUT(da.count(), 1, 5000);
+        QCOMPARE(m->dienst()->arbeitsplaetze(), QStringList{QStringLiteral("W")});
+        QTRY_COMPARE_WITH_TIMEOUT(weg.count(), 1, 3000);
+        QVERIFY(m->dienst()->arbeitsplaetze().isEmpty());
+        QVERIFY(w->verbindung()->angemeldet());
+        // Er meldet sich wieder: Die Eingabe kommt an, und er zählt ohne neue Anmeldung.
+        w->auftrag(QStringLiteral("starter:1"), "{}");
+        QTRY_COMPARE_WITH_TIMEOUT(da.count(), 2, 3000);
+        QCOMPARE(m->dienst()->arbeitsplaetze(), QStringList{QStringLiteral("W")});
+        QCOMPARE(stand(m), quint64(1));
+    }
+
     void protokolleDerAnderenRechner()
     {
         Feld f;

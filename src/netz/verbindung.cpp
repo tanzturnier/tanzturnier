@@ -209,7 +209,7 @@ void HauptrechnerDienst::stoppe()
         s.ws->disconnect(this);
         s.ws->abort();
         s.ws->deleteLater();
-        if (s.angemeldet)
+        if (s.angemeldet && !s.verstummt)
             emit arbeitsplatzGetrennt(s.rechner);
     }
 }
@@ -218,10 +218,22 @@ QStringList HauptrechnerDienst::arbeitsplaetze() const
 {
     QStringList l;
     for (const Sitzung &s : m_sitzungen)
-        if (s.angemeldet)
+        if (s.angemeldet && !s.verstummt)
             l.append(s.rechner);
     l.sort();
     return l;
+}
+
+void HauptrechnerDienst::verstummtePruefen()
+{
+    QStringList weg;
+    for (Sitzung &s : m_sitzungen)
+        if (s.angemeldet && !s.verstummt && m_uhr.jetztMs() - s.letzteNachricht >= m_zeiten.rotAbMs) {
+            s.verstummt = true;
+            weg << s.rechner;
+        }
+    for (const QString &r : std::as_const(weg))
+        emit arbeitsplatzGetrennt(r);
 }
 
 QString HauptrechnerDienst::programmVon(const QString &rechner) const
@@ -269,7 +281,7 @@ void HauptrechnerDienst::getrennt(QWebSocket *ws)
 {
     const auto it = m_sitzungen.find(ws);
     if (it != m_sitzungen.end()) {
-        const bool war = it->angemeldet;
+        const bool war = it->angemeldet && !it->verstummt;
         const QString rechner = it->rechner;
         m_sitzungen.erase(it);
         if (war)
@@ -320,6 +332,9 @@ void HauptrechnerDienst::textEmpfangen(QWebSocket *ws, const QString &text)
         return;
     }
     m_sperren.herzschlag(it->rechner);
+    it->letzteNachricht = m_uhr.jetztMs();
+    if (std::exchange(it->verstummt, false))
+        emit arbeitsplatzVerbunden(it->rechner, it->name);
     nachricht(ws, *o);
 }
 
@@ -355,6 +370,7 @@ void HauptrechnerDienst::hallo(QWebSocket *ws, const QJsonObject &o)
     }
     s.schutz = Rahmenschutz(sitzungsschluessel(m_schluessel, s.nonce, nonceC, m_fingerabdruck));
     s.angemeldet = true;
+    s.letzteNachricht = m_uhr.jetztMs();
     s.rechner = rechner;
     s.name = o.value(QStringLiteral("name")).toString().simplified().left(64); // steht in Fragen und im Protokoll
     s.programm = o.value(QStringLiteral("programm")).toString().left(32);
