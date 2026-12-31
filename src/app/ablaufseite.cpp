@@ -2680,7 +2680,7 @@ void AblaufSeite::aktualisiereStatus()
             wort = tr("Wartet");
             status = tr("Abgeschlossen · ESV-Ergebnisdatei noch nicht gespeichert");
         } else {
-            status = lage.esvNoetig ? tr("Abgeschlossen · ESV-Datei hochladen und in der ESV signieren")
+            status = lage.esvNoetig && !istTestveranstaltung(*m_k.v) ? tr("Abgeschlossen · ESV-Datei hochladen und in der ESV signieren")
                                     : tr("Das Turnier ist abgeschlossen.");
         }
     } else if (t->ablauf.zustand == Ablaufzustand::Ausgefallen) {

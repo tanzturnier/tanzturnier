@@ -5,6 +5,7 @@
 
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/testmodus.h"
 
 #include <QPointer>
 #include <QSet>
@@ -39,6 +40,8 @@ WdsfOffiziellenplan planeWdsfOffizielle(const Veranstaltung &v, const Turnier &t
 {
     WdsfOffiziellenplan plan;
     plan.wettbewerb = wdsfWettbewerbsnummer(t);
+    if (istTestveranstaltung(v)) // docs/testmodus.md: Üben ändert nichts beim Verband
+        plan.hindernisse << WdsfOffiziellenmelder::tr("Testveranstaltung: Es wird nichts an die WDSF gesendet.");
     if (verbandDesTurniers(t) == Verband::TAF) {
         plan.hindernisse << WdsfOffiziellenmelder::tr("TAF-Turnier: Es wird nicht an die WDSF gesendet.");
         return plan;

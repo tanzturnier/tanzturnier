@@ -68,6 +68,9 @@ Lizenzpruefung programmlizenzAm(const QDate &tag);
 // Sonst nennt ein Dialog den Mangel; darin lässt sie sich eintragen, mit `dateiSpeichern`
 // auch die Datei ablegen. Falsch = nicht senden.
 bool lizenzZumSenden(QWidget *eltern, const QDate &tag, Lizenzmodul modul, const std::function<void()> &dateiSpeichern = {});
+// Sperre für alles, was an die ESV gesendet wird: In einer Testveranstaltung der Grund, sonst leer.
+// Für die WDSF steht dieselbe Sperre in den Plänen (wdsf/wdsfupload.h, wdsf/wdsfoffizielle.h).
+QString esvTestsperre(const Veranstaltung &v);
 // Hat die Veranstaltung ein Turnier mit ESV-Nummer, dessen Ergebnis sich mangels
 // Programmlizenz nicht senden lässt? Testveranstaltungen und Turniere mit schon
 // gespeicherter ESV-Datei zählen nicht.

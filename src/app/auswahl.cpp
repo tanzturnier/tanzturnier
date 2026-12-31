@@ -787,8 +787,8 @@ void AuswahlSeite::umbenennenGewaehlt()
     test->setChecked(istTesttitel(bisher.toStdString()));
     auto *hinweis = new QLabel(tr("Eine Testveranstaltung bietet Testpaare und zufällige Wertungen an. Umbenannt wird diese Veranstaltung "
                                   "selbst. Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen.\n\n"
-                                  "Turniernummern der ESV und ein eingeschalteter Export als Webseiten bleiben bestehen: Auch Testergebnisse "
-                                  "können damit nach außen gehen."),
+                                  "An ESV und WDSF sendet das Programm aus einer Testveranstaltung nichts. Ein eingeschalteter Export als "
+                                  "Webseiten bleibt bestehen: Dort können auch Testergebnisse erscheinen."),
                                &dialog);
     hinweis->setObjectName(QStringLiteral("hinweis"));
     hinweis->setWordWrap(true);

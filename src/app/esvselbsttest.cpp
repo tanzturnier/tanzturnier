@@ -655,6 +655,24 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                 w.turniere.push_back(t);
             }
             const bool tage = ungemeldeteAusfaelle(w) == std::vector<int>{0, 1, 2} && ungemeldeteAusfaelle(w, "2027-03-14") == std::vector<int>{1};
+            {
+                // Rückmeldung eines Anwenders (2026-12-31): Aus einer Testveranstaltung geht nichts an die ESV.
+                Veranstaltung uebung = w;
+                uebung.titel = "Test: Übung";
+                int fragen = 0;
+                exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return true; };
+                EsvAusfallDialog u(uebung);
+                const bool knopf = u.sendeKnopf()->isEnabled();
+                u.sendeKnopf()->click();
+                uebung.titel = "Übung"; // Titel ändert sich bei offenem Dialog: Der Klick selbst prüft noch einmal
+                EsvAusfallDialog o(uebung);
+                const bool sonst = o.sendeKnopf()->isEnabled();
+                uebung.titel = "Test: Übung";
+                o.sendeKnopf()->click();
+                warte([&] { return !u.laeuft() && !o.laeuft(); });
+                pruefe(!knopf && sonst && fragen == 0 && ausfaelle.isEmpty() && !u.geaendert() && !o.geaendert(),
+                       QStringLiteral("ESV: Testveranstaltung meldet keine ausgefallenen Turniere"));
+            }
             EsvAusfallDialog d(w);
             exportErsatz().rueckfrage = [](const QString &, const QString &) { return false; };
             d.sendeKnopf()->click();
@@ -903,6 +921,31 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             druckoptionenAbfangen() = abfangen;
             pruefe(los && warte([&] { return !e.sendet(); }) && e.gesendet() && schreibend == vorher + 1,
                    QStringLiteral("ESV senden: Lizenz aus dem Hinweis eingetragen, danach Rückfrage und Versand"));
+
+            {
+                // Rückmeldung eines Anwenders (2026-12-31): Aus einer Testveranstaltung geht nichts an die ESV, auch mit Lizenz.
+                Veranstaltung uebung = v;
+                uebung.titel = "Test: Übung";
+                const int schreibendVorher = schreibend;
+                fragen = 0;
+                bool zu = true;
+                for (const auto art : {EsvDialog::Art::Ergebnis, EsvDialog::Art::Ausfall}) {
+                    EsvDialog u(uebung, 0, art);
+                    u.setzeTrotzdem(true);
+                    zu = zu && !u.sendeKnopf()->isEnabled() && !u.sende();
+                }
+                EsvDialog speichern(uebung, 0, EsvDialog::Art::Ergebnis);
+                speichern.setzeTrotzdem(true);
+                const bool dateiGeht = speichern.speichere(ordner.filePath(QStringLiteral("uebung.json")));
+                uebung.titel = "Übung"; // Titel ändert sich bei offenem Dialog: Das Senden prüft noch einmal
+                EsvDialog o(uebung, 0, EsvDialog::Art::Ergebnis);
+                o.setzeTrotzdem(true);
+                const bool sonst = o.sendeKnopf()->isEnabled();
+                uebung.titel = "Test: Übung";
+                const bool nachher = !o.sende() && o.statusText().contains(QStringLiteral("Testveranstaltung"));
+                pruefe(zu && dateiGeht && sonst && nachher && fragen == 0 && schreibend == schreibendVorher,
+                       QStringLiteral("ESV senden: in Testveranstaltungen gesperrt, die Datei lässt sich speichern"));
+            }
 
             // Hinweis vor dem Turnier: nur mit ESV-Nummer, nicht im Testmodus, nicht nach gespeicherter Datei
             const bool mit = !esvVersandlizenzFehlt(v) && esvHerunterladenHinweis().isEmpty();

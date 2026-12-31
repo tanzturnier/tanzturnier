@@ -2784,6 +2784,20 @@ private slots:
         QCOMPARE(k.meldungen[0].wdsfTeilnehmer, 0);
     }
 
+    // Rückmeldung eines Anwenders (2026-12-31): Wer mit einer Testveranstaltung übt, darf bei der WDSF nichts ändern.
+    void offizielleInTestveranstaltungGesperrt()
+    {
+        Veranstaltung v = mitOffiziellen();
+        WdsfWettbewerb w;
+        w.id = 4711;
+        const QDate tag(2027, 3, 13);
+        QVERIFY(planeWdsfOffizielle(v, v.turniere[0], w, {}, tag).moeglich());
+        v.titel = "Test: Übung";
+        const WdsfOffiziellenplan plan = planeWdsfOffizielle(v, v.turniere[0], w, {}, tag);
+        QVERIFY(!plan.moeglich());
+        QVERIFY(plan.hindernisse.join('\n').contains(QStringLiteral("Testveranstaltung")));
+    }
+
     void offizielleAbgelehnt()
     {
         Aufbau a;
@@ -3499,6 +3513,12 @@ private slots:
         x = v;
         x.turniere[0].wdsfNummer.clear();
         QVERIFY(hindernis(x, "WDSF-Nummer"));
+        // Rückmeldung eines Anwenders (2026-12-31): Wer mit einer Testveranstaltung übt, darf bei der WDSF nichts ändern.
+        x = v;
+        x.titel = "Test: Übung";
+        QVERIFY(hindernis(x, "Testveranstaltung"));
+        x.titel = "Übung";
+        QVERIFY(planeWdsfUpload(x, x.turniere[0]).moeglich());
 
         // Einen lehnt die WDSF ab, die übrigen gehen durch.
         Aufbau a;

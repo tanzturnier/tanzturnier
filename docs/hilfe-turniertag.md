@@ -232,7 +232,7 @@ Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Je
 
 Steht eine Veranstaltung auf der Startseite als „nicht lesbar“, ist ihre Datei beschädigt. Wählen Sie sie aus und klicken Sie auf „Wiederherstellen …“. Das Programm nennt die neueste lesbare Sicherung und setzt sie nach Ihrer Bestätigung ein. Was danach eingegeben wurde, fehlt darin. Der Knopf erscheint nur, wenn es Sicherungen gibt.
 
-Den Titel einer Veranstaltung ändern Sie auf der Startseite mit „Umbenennen …“. Mit dem Häkchen „Testveranstaltung“ wird daraus eine Veranstaltung zum Üben, mit Testpaaren und zufälligen Wertungen. Soll das Original erhalten bleiben, klicken Sie vorher auf „Duplizieren“ und benennen die Kopie um.
+Den Titel einer Veranstaltung ändern Sie auf der Startseite mit „Umbenennen …“. Mit dem Häkchen „Testveranstaltung“ wird daraus eine Veranstaltung zum Üben, mit Testpaaren und zufälligen Wertungen. An die ESV und die WDSF lässt sich daraus nichts senden, Sie können beim Üben dort also nichts verändern. Soll das Original erhalten bleiben, klicken Sie vorher auf „Duplizieren“ und benennen die Kopie um.
 
 Die Sicherungen liegen neben der Datei, also auf derselben Festplatte. Tragen Sie unter „Sicherungen …“ bei „Zweites Ziel“ einen USB-Stick oder einen anderen Datenträger ein, dann geht jede Sicherung von selbst auch dorthin. Fehlt der Stick, meldet das Programm es. Ältere Sicherungen räumt es auf: Turnierenden und Stände vor einem Wiederherstellen bleiben immer, Rundenenden zwei Tage lang alle und danach je Stunde das letzte. Von den übrigen bleiben alle der letzten Stunde, danach eine je Stunde und nach einem Tag eine je Tag.
 
