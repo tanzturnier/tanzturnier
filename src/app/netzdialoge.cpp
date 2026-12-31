@@ -399,55 +399,71 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+    // Fehlt etwas, das dieser Rechner schon hatte. `was` nennt es, wenn er inzwischen selbst Hauptrechner ist: Dann ist nicht
+    // „dort“, sondern hier die ältere Fassung geöffnet.
+    const auto meldeAelter = [this](const QString &text, const QString &was) {
+        melde(tr("Hauptrechner mit älterem Stand"),
+              m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner
+                  ? tr("Dieser Rechner ist jetzt selbst Hauptrechner. Die hier geöffnete Fassung der Veranstaltung ist älter als das, was er "
+                       "zuletzt hatte. Älter oder nicht vorhanden:\n%1\n\nBitte prüfen, ob es eine neuere Datei oder Sicherung gibt, bevor weitergewertet oder "
+                       "kassiert wird. Was fehlt, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
+                       "übernehmen.").arg(was)
+                  : text,
+              false);
+    };
     connect(m_betrieb, &Netzbetrieb::bestaetigtesFehlt, this,
-            [this](const QList<int> &turniere) {
+            [this, meldeAelter](const QList<int> &turniere) {
                 QStringList namen;
                 for (int id : turniere)
                     namen << turnierName(m_fenster->veranstaltung(), id);
-                melde(tr("Hauptrechner mit älterem Stand"),
-                      tr("Am Hauptrechner fehlen Eingaben, die an diesem Rechner gemacht und schon bestätigt waren:\n%1\n\nVermutlich ist dort "
-                         "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der letzte Stand liegt hier unter „Nicht "
-                         "übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.")
-                          .arg(namen.join(u'\n')),
-                      false);
+                meldeAelter(tr("Am Hauptrechner fehlen Eingaben, die an diesem Rechner gemacht und schon bestätigt waren:\n%1\n\nVermutlich ist dort "
+                               "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der letzte Stand liegt hier unter „Nicht "
+                               "übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.")
+                                .arg(namen.join(u'\n')),
+                            namen.join(u'\n'));
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::aeltererStandEmpfangen, this,
-            [this](const QStringList &titel) {
-                melde(tr("Hauptrechner mit älterem Stand"),
-                      tr("Der Hauptrechner zeigt diese Turniere in einem älteren Stand, als dieser Rechner sie zuletzt empfangen hatte:\n%1\n\n"
-                         "Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor weitergewertet wird. Der "
-                         "neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
-                         "übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.")
-                          .arg(titel.join(u'\n')),
-                      false);
+            [this, meldeAelter](const QStringList &titel) {
+                meldeAelter(tr("Der Hauptrechner zeigt diese Turniere in einem älteren Stand, als dieser Rechner sie zuletzt empfangen hatte:\n%1\n\n"
+                               "Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor weitergewertet wird. Der "
+                               "neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
+                               "übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.")
+                                .arg(titel.join(u'\n')),
+                            titel.join(u'\n'));
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::checkinsFehlen, this,
-            [this](int anzahl) {
-                melde(tr("Hauptrechner mit älterem Stand"),
-                      tr("Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist dort "
-                         "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Die Buchungen liegen hier unter „Nicht "
-                         "übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
-                      false);
+            [this, meldeAelter](int anzahl) {
+                meldeAelter(tr("Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist dort "
+                               "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Die Buchungen liegen hier unter „Nicht "
+                               "übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
+                            tr("%n Check-in(s)", nullptr, anzahl));
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::zahlungenFehlen, this,
-            [this](int anzahl) {
-                melde(tr("Hauptrechner mit älterem Stand"),
-                      tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist "
-                         "dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen "
-                         "hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
-                      false);
+            [this, meldeAelter](int anzahl) {
+                meldeAelter(tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist "
+                               "dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen "
+                               "hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
+                            tr("%n Startgeldbuchung(en)", nullptr, anzahl));
+            },
+            Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::empfangeneZahlungenFehlen, this,
+            [this, meldeAelter](int anzahl) {
+                meldeAelter(tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an einem anderen Rechner gebucht wurden und die dieser Rechner "
+                               "schon empfangen hatte.\n\nVermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor "
+                               "noch einmal kassiert wird. Die Buchungen liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen "
+                               "sich dort nachtragen. Trägt sie ein anderer Rechner nach, werden sie nicht doppelt gebucht.", nullptr, anzahl),
+                            tr("%n Startgeldbuchung(en)", nullptr, anzahl));
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::angelegteTurniereFehlen, this,
-            [this](const QStringList &titel) {
-                melde(tr("Hauptrechner mit älterem Stand"),
-                      tr("Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:\n%1\n\nVermutlich ist dort eine "
-                         "ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ "
-                         "(Netzwerkstatus) und lassen sich dort wieder anlegen.").arg(titel.join(u'\n')),
-                      false);
+            [this, meldeAelter](const QStringList &titel) {
+                meldeAelter(tr("Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:\n%1\n\nVermutlich ist dort eine "
+                               "ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ "
+                               "(Netzwerkstatus) und lassen sich dort wieder anlegen.").arg(titel.join(u'\n')),
+                            titel.join(u'\n'));
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::kopfteileGesichert, this,

@@ -1134,6 +1134,259 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
     }
 
+    // Was ein älterer Stand ist: weniger Zettel, nicht mehr abgeschlossen, oder gleich weit in einer früheren Fassung.
+    void aeltererStandOhneWenigerRunden_data()
+    {
+        QTest::addColumn<int>("art");
+        QTest::newRow("weniger Zettel") << 0;
+        QTest::newRow("nicht mehr abgeschlossen") << 1;
+        QTest::newRow("gleich weit, frühere Fassung") << 2;
+    }
+    void aeltererStandOhneWenigerRunden()
+    {
+        QFETCH(int, art);
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1d")));
+        neueRunde(hr, 1, Rundenart::Vorrunde);
+        QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(1), 5000);
+        Veranstaltung kopie = hr.v;
+        if (art < 2) // so hat sie der Arbeitsplatz nie gesehen, es zählt allein, wie weit sie ist
+            kopie.turniere[0].titel = "Turnier 1 (Kopie)";
+        if (art == 0)
+            hr.turnier(1)->runden[0].erfassteZettel = {5};
+        else if (art == 1)
+            hr.turnier(1)->ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        else
+            hr.turnier(1)->runden[0].startnummern.pop_back();
+        const Veranstaltung neuer = hr.v;
+        hr.b->standGeaendert();
+        const auto da = [&](const Veranstaltung &v) {
+            return QTest::qWaitFor([&] { return a1.turnier(1) && turnierNachJson(*a1.turnier(1)) == turnierNachJson(v.turniere[0]) && a1.b->kannBuchen(); }, 15000);
+        };
+        QVERIFY(da(neuer));
+        QSignalSpy s(a1.b, &Netzbetrieb::aeltererStandEmpfangen);
+        hr.v = kopie;
+        hr.b->standErsetzt();
+        QVERIFY(da(kopie));
+        QTRY_COMPARE_WITH_TIMEOUT(s.size(), 1, 5000);
+        const auto l = gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")));
+        QCOMPARE(l.size(), 1);
+        QCOMPARE(l.first().stand, turnierNachJson(neuer.turniere[0]));
+    }
+
+    // Der Hauptrechner fällt aus, ein Arbeitsplatz wird im selben Programmlauf selbst Hauptrechner und öffnet eine alte Kopie:
+    // Was er schon hatte, kommt in seine Prüfliste, gleich wer es eingegeben hat. Mit dem neueren Stand gibt es nichts zu melden.
+    void arbeitsplatzWirdErsatzrechner_data()
+    {
+        QTest::addColumn<bool>("alt");
+        QTest::newRow("alte Kopie") << true;
+        QTest::newRow("neuer Stand") << false;
+    }
+    void arbeitsplatzWirdErsatzrechner()
+    {
+        QFETCH(bool, alt);
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1e", 3)));
+        const Veranstaltung kopie = hr.v;
+        neueRunde(hr, 1, Rundenart::Vorrunde);
+        QVERIFY(bucheZahlung(hr.v, zahlung("z-hr", 2, 1500)).empty());
+        hr.b->standGeaendert();
+        QVERIFY(a1.sperre(2));
+        a1.turnier(2)->titel = "hier geführt";
+        a1.b->turnierBearbeitet(2);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(2)->titel, std::string("hier geführt"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        a1.b->sperreFreigeben(2);
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-ap", 1, 1200)));
+        QVERIFY(stelle(a1, checkin("ci-ap", 1, {da(3)})));
+        QTRY_VERIFY_WITH_TIMEOUT(hr.v.zahlungen.size() == 2 && a1.v.zahlungen.size() == 2 && runden(a1, 1) == 1 && stand(hr, 3, 1) == Anwesenheit::Anwesend
+                                     && stand(a1, 3, 1) == Anwesenheit::Anwesend && a1.b->zahlungenUnterwegs() == 0 && a1.b->checkinsUnterwegs() == 0,
+                                 8000);
+        const Veranstaltung neuer = hr.v;
+
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+        a1.b->beenden();
+        QSignalSpy aelter(a1.b, &Netzbetrieb::aeltererStandEmpfangen), eigene(a1.b, &Netzbetrieb::bestaetigtesFehlt),
+            geld(a1.b, &Netzbetrieb::zahlungenFehlen), fremdesGeld(a1.b, &Netzbetrieb::empfangeneZahlungenFehlen),
+            checkins(a1.b, &Netzbetrieb::checkinsFehlen);
+        Platz neu;
+        neu.b = a1.b;
+        neu.v = alt ? kopie : neuer;
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, true), Netzbetrieb::Bereitstellung::Ok);
+        const auto l = gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")));
+        if (!alt) {
+            QCOMPARE(l.size(), 0);
+            QCOMPARE(aelter.size() + eigene.size() + geld.size() + fremdesGeld.size() + checkins.size(), 0);
+            return;
+        }
+        QCOMPARE(aelter.size(), 1);
+        QCOMPARE(aelter[0][0].toStringList(), QStringList{QStringLiteral("Turnier 1")});
+        QCOMPARE(eigene.size(), 1);
+        QCOMPARE(eigene[0][0].value<QList<int>>(), QList<int>{2});
+        QCOMPARE(geld.size(), 1);
+        QCOMPARE(fremdesGeld.size(), 1);
+        QCOMPARE(checkins.size(), 1);
+        QMap<QString, GesicherteEingabe> je;
+        for (const GesicherteEingabe &e : l) {
+            QVERIFY2(e.lesbar(), qPrintable(e.fehler));
+            QCOMPARE(prueflisteHindernis(neu.v, e), QString());
+            je.insert(e.bereich, e);
+        }
+        QCOMPARE(l.size(), 4);
+        QCOMPARE(je.size(), 4);
+        QVERIFY(wendeGesicherteEingabeAn(neu.v, je.value(netz::turnierSperrbereich(1))));
+        QVERIFY(wendeGesicherteEingabeAn(neu.v, je.value(netz::turnierSperrbereich(2))));
+        QCOMPARE(runden(neu, 1), std::size_t(1));
+        QCOMPARE(neu.turnier(2)->titel, std::string("hier geführt"));
+        QCOMPARE(offeneZahlungen(neu.v, je.value(kPruefStartgeld)).zahlungen.size(), 2);
+        QCOMPARE(offeneCheckins(neu.v, je.value(kPruefCheckin)).buchungen.size(), 1);
+
+        // Einmal gesagt genügt: neu bereitgestellt, etwa nach dem absichtlichen Wiederherstellen einer Sicherung.
+        neu.v = kopie;
+        neu.b->standErsetzt();
+        QCOMPARE(neu.b->modus(), Netzbetrieb::Modus::Hauptrechner);
+        QCOMPARE(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).size(), 4);
+        QCOMPARE(aelter.size() + geld.size() + fremdesGeld.size(), 3);
+    }
+
+    // Der Vergleich gilt nur derselben Veranstaltung, auch wenn der Rechner zwischendurch eine andere bereitgestellt hat.
+    void ersatzrechnerNachAndererVeranstaltung()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1f")));
+        const Veranstaltung kopie = hr.v;
+        neueRunde(hr, 1, Rundenart::Vorrunde);
+        QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(1), 5000);
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+        a1.b->beenden();
+        QSignalSpy aelter(a1.b, &Netzbetrieb::aeltererStandEmpfangen);
+        Platz neu;
+        neu.b = a1.b;
+        neu.v = probe2b("kennung-andere");
+        neu.alsHauptrechner();
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, true), Netzbetrieb::Bereitstellung::Ok);
+        QCOMPARE(aelter.size(), 0);
+        neu.b->beenden();
+        neu.v = kopie;
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, true), Netzbetrieb::Bereitstellung::Ok);
+        QCOMPARE(aelter.size(), 1);
+    }
+
+    // Am Hauptrechner kassiert, dann dort eine alte Kopie geöffnet: Jeder Arbeitsplatz hatte die Buchungen empfangen und legt die
+    // fehlenden in die Prüfliste. Zahlung und Rücknahme, die beide fehlen, heben sich auf.
+    void amHauptrechnerGebuchteZahlungenUndAlteKopie()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1g")));
+        const auto buche = [&](const Zahlung &z) { return bucheZahlung(hr.v, z).empty(); };
+        const auto zurueck = [&](const char *kennung, const char *neu) {
+            return ruecknahmeVon(*findeZahlung(hr.v, kennung), neu, "2027-03-14T09:40:00", "HR", "kasse");
+        };
+        QVERIFY(buche(zahlung("z-alt", 1, 1200)) && buche(zahlung("z-alt2", 2, 1200)));
+        hr.b->standGeaendert();
+        const Veranstaltung kopie = hr.v;
+        QVERIFY(buche(zahlung("z-neu", 3, 1500)) && buche(zahlung("z-storniert", 4, 1500)));
+        QVERIFY(buche(zurueck("z-storniert", "r-storniert")) && buche(zurueck("z-alt2", "r-alt2")));
+        hr.b->standGeaendert();
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(6), 5000);
+        QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen(); }, 5000));
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-ap", 5, 1500))); // hier kassiert, am Hauptrechner storniert
+        QTRY_COMPARE_WITH_TIMEOUT(hr.v.zahlungen.size(), std::size_t(7), 5000);
+        QVERIFY(buche(zurueck("z-ap", "r-ap")));
+        hr.b->standGeaendert();
+        QTRY_VERIFY_WITH_TIMEOUT(a1.v.zahlungen.size() == 8 && a2.v.zahlungen.size() == 8, 5000);
+        const Veranstaltung neuer = hr.v;
+
+        QSignalSpy eigene(a1.b, &Netzbetrieb::zahlungenFehlen), s1(a1.b, &Netzbetrieb::empfangeneZahlungenFehlen),
+            s2(a2.b, &Netzbetrieb::empfangeneZahlungenFehlen);
+        hr.v = kopie;
+        hr.b->standErsetzt();
+        QTRY_VERIFY_WITH_TIMEOUT(s1.size() == 1 && s2.size() == 1, 15000);
+        QCOMPARE(s1[0][0].toInt(), 2);
+        QCOMPARE(eigene.size(), 0);
+        for (const char *name : {"AP1", "AP2"}) {
+            const auto l = gesicherteEingaben(f.dir.filePath(QString::fromLatin1(name)));
+            QCOMPARE(l.size(), 1);
+            QCOMPARE(l.first().bereich, kPruefStartgeld);
+            const Zahlungsnachtrag n = offeneZahlungen(hr.v, l.first());
+            QVERIFY(n.hindernisse.isEmpty());
+            QStringList kennungen;
+            for (const Zahlung &z : n.zahlungen)
+                kennungen << QString::fromStdString(z.kennung);
+            kennungen.sort();
+            QCOMPARE(kennungen, (QStringList{QStringLiteral("r-alt2"), QStringLiteral("z-neu")}));
+        }
+        // Zurück zum neueren Stand und noch einmal zur Kopie: Der Eintrag liegt schon da, kein zweiter.
+        hr.v = neuer;
+        hr.b->standErsetzt();
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(8), 15000);
+        hr.v = kopie;
+        hr.b->standErsetzt();
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(2), 15000);
+        QTest::qWait(300);
+        QCOMPARE(s1.size(), 1);
+        QCOMPARE(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).size(), 1);
+    }
+
+    // Der Platz folgt dem neu gestarteten Hauptrechner und bucht im selben Augenblick: Er hat noch den Stand des alten. Abgelehnt
+    // mit Grund, danach geht es, und nichts davon gilt als „fehlt am Hauptrechner“.
+    void buchungGleichNachDemWiederanmelden()
+    {
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1h")));
+        QSignalSpy geld(a1.b, &Netzbetrieb::zahlungenFehlen), fremd(a1.b, &Netzbetrieb::empfangeneZahlungenFehlen), checkins(a1.b, &Netzbetrieb::checkinsFehlen);
+        std::optional<bool> gezahlt, eingecheckt;
+        QString grundZahlung, grundCheckin;
+        QVERIFY(startetNeu(f, hr, neu, a1, hr.v, [&] {
+            connect(a1.b->knoten()->verbindung(), &netz::ArbeitsplatzVerbindung::angemeldetGeaendert, a1.b, [&](bool da) {
+                if (!da || gezahlt)
+                    return;
+                gezahlt = a1.b->zahlungStellen(zahlung("z-sofort", 1, 1200), &grundZahlung);
+                eingecheckt = a1.b->checkinStellen(checkin("ci-sofort", 2, {TestNetzbetrieb::da(1)}), &grundCheckin);
+            });
+        }));
+        QVERIFY(gezahlt && eingecheckt);
+        QVERIFY(!*gezahlt && grundZahlung.contains(QStringLiteral("nicht gebucht")));
+        QVERIFY(!*eingecheckt && grundCheckin.contains(QStringLiteral("nichts gespeichert")));
+        QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen(); }, 5000));
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-sofort", 1, 1200)));
+        QVERIFY(stelle(a1, checkin("ci-sofort", 2, {da(1)})));
+        QTRY_VERIFY_WITH_TIMEOUT(neu.v.zahlungen.size() == 1 && stand(neu, 1, 2) == Anwesenheit::Anwesend && a1.v.zahlungen.size() == 1, 8000);
+        QTest::qWait(300);
+        QCOMPARE(geld.size() + fremd.size() + checkins.size(), 0);
+        QVERIFY(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).isEmpty());
+    }
+
+    // Vom neuen Hauptrechner bestätigt, bevor sein erster Stand hier angewandt ist (ein Dialog hält die Übernahme auf): Die
+    // Buchung fehlt in diesem Stand, ist dort aber gebucht.
+    void bestaetigtVorDemErstenStandIstKeinVerlust()
+    {
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1i")));
+        bool dialog = false;
+        a1.b->setzeAufschub([&] { return dialog; });
+        QSignalSpy geld(a1.b, &Netzbetrieb::zahlungenFehlen), gebucht(a1.b, &Netzbetrieb::zahlungBestaetigt);
+        QVERIFY(startetNeu(f, hr, neu, a1, hr.v, [&] { dialog = true; }));
+        disconnect(neu.b, &Netzbetrieb::zahlungEmpfangen, nullptr, nullptr); // der nächste Stand mit der Buchung lässt auf sich warten
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-dialog", 1, 1200)));
+        QTRY_COMPARE_WITH_TIMEOUT(gebucht.size(), 1, 5000);
+        dialog = false;
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->zahlungenUnterwegs(), 0, 5000);
+        QTest::qWait(800);
+        QCOMPARE(geld.size(), 0);
+    }
+
     // A, B, wieder A: Die Sicherung dazwischen kennt von AP1 denselben Inhalt, aber einen früheren Auftrag. Das Zurückgehen
     // auf B fällt trotzdem auf.
     void rueckkehrZuFruehererFassungFaelltAuf()

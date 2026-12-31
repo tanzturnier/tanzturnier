@@ -338,6 +338,26 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     c.oeffnePaar(v.starter[1].id);
     pruefe(offenNachEingabe && v.zahlungen.size() == vorher + 1 && v.zahlungen.back().betrag == 300,
            QStringLiteral("Startgeld: Eingabetaste im Betragsfeld bucht und lässt den Dialog offen"));
+    // Arbeitsplatz, der Hauptrechner nimmt gerade nichts an: Der Grund steht da, die Eingaben bleiben stehen.
+    {
+        PaarCheckinDialog d(v, {"", -1}, v.starter[1].id);
+        const auto ablehnen = [](QString *f) {
+            *f = QStringLiteral("Warten auf Verbindung");
+            return false;
+        };
+        d.setzeZahlungsweg([&](const Zahlung &, QString *f) { return ablehnen(f); }, Kasse{QStringLiteral("Selbsttest"), QStringLiteral("kasse")}, true);
+        d.setzeCheckinweg([&](const Checkinbuchung &, QString *f) { return ablehnen(f); });
+        StartgeldBereich *g = d.startgeldBereich();
+        g->betragFeld()->setText(QStringLiteral("7,50"));
+        g->buchenKnopf()->click();
+        const bool geld = g->meldung()->text() == QStringLiteral("Warten auf Verbindung") && g->betragFeld()->text() == QStringLiteral("7,50") && g->buchenKnopf()->isEnabled();
+        const Anwesenheit neu = d.zeilen().front().anwesenheit == Anwesenheit::FehltUnentschuldigt ? Anwesenheit::Anwesend : Anwesenheit::FehltUnentschuldigt;
+        d.setzeZustand(0, neu);
+        d.schliesseAb(false);
+        const bool checkin = d.meldung()->text() == QStringLiteral("Warten auf Verbindung") && d.result() != QDialog::Accepted && d.zeilen().front().anwesenheit == neu
+                             && d.tabelle()->isEnabled() && !d.warten()->wartet();
+        pruefe(geld && checkin, QStringLiteral("Check-in-Platz: abgelehnte Buchung nennt den Grund, Betrag und Auswahl bleiben stehen (%1, %2)").arg(geld).arg(checkin));
+    }
     // Startnummern aus dem Check-in in der gespeicherten Drucksprache.
     const DruckSprache spracheVorher = druckSprache();
     setzeDruckSprache(DruckSprache::Englisch);
