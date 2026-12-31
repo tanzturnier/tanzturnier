@@ -628,10 +628,6 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Zeit", "Time"},
         {"Text", "Text"},
         {"Besondere Vorkommnisse", "Special incidents"},
-        {"Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie "
-         "gerechnet (Festlegung des Veranstalters).",
-         "Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as "
-         "calculated (organiser's decision)."},
         {"am %1, dem %2", "on %1, %2"},
         {"in %1.", "in %1."},
         {"Nummer", "Number"},

@@ -17771,10 +17771,10 @@ Click to show the names.</translation>
     <message>
         <source>Endergebnis für ESV-Turnier %1 an %2 senden?
 
-Ein angenommenes Endergebnis schließt die ESV ab; ein späteres Hochladen weist sie zurück.</source>
+Bis vier Stunden nach Turnierende lässt es sich korrigieren und noch einmal hochladen, solange es in der ESV nicht bestätigt ist.</source>
         <translation>Send final result for ESV competition %1 to %2?
 
-The ESV closes an accepted final result; it rejects a later upload.</translation>
+You can correct it and upload it again for up to four hours after the end of the competition, as long as it has not been confirmed in the ESV.</translation>
     </message>
     <message>
         <source>Zwischenstand für ESV-Turnier %1 an %2 senden?</source>

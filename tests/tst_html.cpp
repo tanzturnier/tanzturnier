@@ -596,6 +596,22 @@ private slots:
         QVERIFY(lies(wdsf.filePath("turnier-7.html")).contains(QStringLiteral(", GER</span>")));
     }
 
+    // Prüfrunde 2026-12-31, AA-4: Dieselbe Runde hieß auf der Webseite „Intermediate round 1“, in Druck und Feed „Semi-final“.
+    void englischerNameDerLetztenZwischenrunde()
+    {
+        const Veranstaltung v = fixture();
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(rundenName(t, 1), std::string("1. Zwischenrunde"));
+        QCOMPARE(rundenNameEnglisch(t, 1, regelnDesTurniers(v, t)), std::string("Semi-final"));
+        HtmlExportOptionen en = festeZeit();
+        en.sprache = HtmlSprache::Englisch;
+        QTemporaryDir o;
+        QVERIFY(exportiereHtml(v, o.path(), en).ok);
+        QVERIFY(lies(o.filePath("turnier-7-runde-2.html")).contains(QStringLiteral("Semi-final")));
+        for (const QString &f : QDir(o.path()).entryList({QStringLiteral("turnier-7*.html")}))
+            QVERIFY2(!lies(o.filePath(f)).contains(QStringLiteral("Intermediate round")), qPrintable(f));
+    }
+
     void dateienUndLinks()
     {
         QTemporaryDir dir;
@@ -838,6 +854,11 @@ private slots:
         QVERIFY(sp.contains(QStringLiteral("gemeinsam getanzt in „Hgr. C Standard“")));
         const QString ef = lies(en.filePath("turnier-7.html"));
         QVERIFY(ef.contains(QStringLiteral("Partial results (combined competition)")));
+        // Prüfrunde 2026-12-31, MP-2: Unter „Ergebnis“ stand auf Platz 1 ungekennzeichnet ein Paar der anderen Startgruppe.
+        const QString kopf = sf.left(sf.indexOf(QStringLiteral("id=\"rangliste\"")));
+        QVERIFY2(kopf.contains(QStringLiteral("gemeinsam getanzt mit „Hgr. II C Standard“")) && kopf.contains(QStringLiteral("href=\"turnier-7.html#teilergebnis\"")), qPrintable(kopf));
+        QVERIFY(sf.contains(QStringLiteral("<h2 id=\"rangliste\">Gesamtergebnis (gemeinsam mit „Hgr. II C Standard“)</h2>")));
+        QVERIFY(ef.contains(QStringLiteral("<h2 id=\"rangliste\">Overall result (together with “Hgr. II C Standard”)</h2>")));
         QVERIFY(!ef.contains(QStringLiteral("Teilergebnis")) && !ef.contains(QStringLiteral("Gesamtergebnis")));
         // Paarliste: eigenes Turnier und Platz darin, nicht der gemeinsame.
         const QString pl = lies(de.filePath("paare.html"));
@@ -858,6 +879,7 @@ private slots:
         QTemporaryDir ohne;
         QVERIFY(exportiereHtml(fixture(), ohne.path(), festeZeit()).ok);
         QVERIFY(!lies(ohne.filePath("turnier-7.html")).contains(QStringLiteral("Teilergebnis")));
+        QVERIFY(!lies(ohne.filePath("turnier-7.html")).contains(QStringLiteral("Gesamtergebnis")));
         // Automatischer Export des führenden Turniers schreibt die mitgeführten mit.
         QTemporaryDir live;
         const HtmlExportErgebnis le = LokalerOrdner().uebernimm(planeHtmlExport(v, live.path(), liveExportOptionen({}, 7)));

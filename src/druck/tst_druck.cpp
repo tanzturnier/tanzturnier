@@ -2442,6 +2442,62 @@ private slots:
         QVERIFY(!nichtVerfuegbar(leer, {Liste::AusgefuellteZettel, 0, 0}).isEmpty());
     }
 
+    // Prüfrunde 2026-12-31, DTV-2: Bei einem Lift blieb das Feld leer und sah aus wie eine vergessene Wertung (TSO F I 6.7.2).
+    void ausgefuellteZettelMitLift()
+    {
+        Veranstaltung w = mitRunden();
+        Turnier &t = w.turniere[0];
+        Runde &kreuz = t.runden[0], &ende = t.runden[1];
+        const auto feld = [](const Dokument &d, int zettel, int tanz, int nr) {
+            const WrZettel &z = d.zettel[zettel];
+            return z.eintraege[tanz][z.nummern.indexOf(QString::number(nr))];
+        };
+        // Endrunde: B gibt Nr. 100 im Tango „L“, ein Platz steht nicht auf dem Zettel.
+        const int b = effektiveWertungsrichter(t, ende)[1], nr = ende.startnummern[0];
+        ende.lifts.push_back({nr, effektiveTaenze(t, ende)[1], b});
+        ende.wertungen[1][0][1] = 0;
+        const Dokument e = erzeuge(w, {Liste::AusgefuellteZettel, 0, 1}); // je Wertungsrichter fünf Zettel, einer je Tanz
+        QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
+        QCOMPARE(feld(e, 5 + 1, 0, nr), QStringLiteral("L"));
+        for (int zettel = 0; zettel < e.zettel.size(); ++zettel)
+            QCOMPARE(e.zettel[zettel].eintraege[0].count(QStringLiteral("L")), zettel == 6 ? 1 : 0);
+        // Kreuzrunde (nur vom Digi): Das Kreuz bleibt, wie gegeben, und zählt weiter.
+        const Dokument vorher = erzeuge(w, {Liste::AusgefuellteZettel, 0, 0});
+        const int mit = kreuz.startnummern[0], ohne = kreuz.startnummern[1];
+        kreuz.wertungen[0][0][0] = 1;
+        kreuz.wertungen[0][1][0] = 0;
+        for (int n : {mit, ohne})
+            kreuz.lifts.push_back({n, effektiveTaenze(t, kreuz)[0], effektiveWertungsrichter(t, kreuz)[0]});
+        const Dokument k = erzeuge(w, {Liste::AusgefuellteZettel, 0, 0});
+        QCOMPARE(feld(k, 0, 0, mit), QStringLiteral("X L"));
+        QCOMPARE(feld(k, 0, 0, ohne), QStringLiteral("- L"));
+        QCOMPARE(k.zettel[1].eintraege, vorher.zettel[1].eintraege);
+    }
+
+    // Prüfrunde 2026-12-31, DTV-3/BC-07: Jeder Bericht nannte ausgefallene und disqualifizierte Paare der Endrunde „Letzte“, auch ohne
+    // Vorfall. Wer aufgibt, wird normal platziert (F I 6.7.5), wer disqualifiziert ist, hat keinen Platz (C 19.1).
+    void berichtNenntDisqualifikationNurMitAnlass()
+    {
+        const auto hinweise = [](const Veranstaltung &v, DruckSprache s = DruckSprache::Deutsch) {
+            Druckauftrag a{Liste::Turnierbericht, 0};
+            a.sprache = s;
+            const Dokument d = erzeuge(v, a);
+            return d.fehler + d.abschnitte.last().hinweise.join(u'|');
+        };
+        Veranstaltung w = mitRunden();
+        QVERIFY2(!hinweise(w).contains(QStringLiteral("isqualifiziert")) && !hinweise(w).contains(QStringLiteral("Letzte")), qPrintable(hinweise(w)));
+        Veranstaltung aufgabe = w;
+        aufgabe.turniere[0].runden[1].ausfaelle.push_back({102, 2, Ausfallart::Aufgabe, {}, {}});
+        QVERIFY2(!hinweise(aufgabe).contains(QStringLiteral("isqualifiziert")) && !hinweise(aufgabe).contains(QStringLiteral("Letzte")),
+                 qPrintable(hinweise(aufgabe)));
+        Veranstaltung dq = w;
+        dq.turniere[0].runden[1].ausfaelle.push_back({102, 2, Ausfallart::Disqualifikation, {}, "Grund"});
+        QVERIFY2(hinweise(dq).contains(QStringLiteral("D = disqualifiziert, ohne Platz")) && hinweise(dq).contains(QStringLiteral("TSO C 19.1"))
+                     && !hinweise(dq).contains(QStringLiteral("Veranstalter")),
+                 qPrintable(hinweise(dq)));
+        QVERIFY2(hinweise(dq, DruckSprache::Englisch).contains(QStringLiteral("DQ = disqualified, without place")), qPrintable(hinweise(dq, DruckSprache::Englisch)));
+    }
+
     // Immer englisch, auch bei deutscher Druckoption.
     void wdsfTurnierbericht()
     {

@@ -945,7 +945,10 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                                     wertung = tanz[s][static_cast<std::size_t>(k)];
                             }
                             summen[static_cast<std::size_t>(i - von)] += wertung ? 1 : 0;
-                            l << (kreuzrunde ? (wertung ? QStringLiteral("X") : QStringLiteral("-"))
+                            // „L“ statt des Platzes (F I 6.7.2). In Kreuzrunden bleibt das Kreuz daneben, dort zählt es weiter (annahmen.h, F6).
+                            const bool lift = feldIstLift(t, *r, tj, static_cast<int>(s), k);
+                            l << (kreuzrunde ? (wertung ? QStringLiteral("X") : QStringLiteral("-")) + (lift ? QStringLiteral(" L") : QString())
+                                  : lift     ? QStringLiteral("L")
                                              : wertung > 0 ? QString::number(wertung) : QString());
                         }
                         z.eintraege << l;

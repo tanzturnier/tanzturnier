@@ -67,8 +67,9 @@ std::string programmrundenName(const std::string &kennung, bool generalLook, boo
 std::string programmrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook, bool englisch)
 {
     const std::string name = planrundenName(v, t, kennung, generalLook);
-    return englisch && name != planrundenName(kennung, generalLook) ? englischerRundenname(name)
-                                                                    : programmrundenName(kennung, generalLook, englisch);
+    if (!englisch)
+        return name;
+    return name != planrundenName(kennung, generalLook) ? englischerRundenname(name) : programmrundenName(kennung, generalLook, true);
 }
 
 std::vector<std::string> programmtage(const Veranstaltung &v)

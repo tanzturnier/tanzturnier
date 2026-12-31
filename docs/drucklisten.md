@@ -67,6 +67,8 @@ werden sie in `src/druck/zeichnen.cpp`.
     trennt eine dicke senkrechte Linie die Gruppen. Die Einteilung nennen die Rundenauslosungen.
 - Endrunde: je Wertungsrichter und Tanz ein Zettel, bis zu fünf desselben Wertungsrichters je Blatt.
   Der AJS-Zettel nennt zu jedem Solotanz die Startposition (Spalte „Pos.“).
+- Ausgefüllte Zettel zeigen einen Lift als „L“: in der Endrunde statt des Platzes (F I 6.7.2), in der Kreuzrunde neben
+  dem Kreuz („X L“, „- L“), weil es dort weiter zählt.
 - Formation und Solo-Formation (RJS, TSO G I 17.5, D 12.2; seit 2026-12-27): Zettel in der
   Form des DTV-Formulars „Formationen Standard/Latein RJS“ vom 01.01.2026
   (`wr_a4_form_stdlat-rjs.pdf`), ohne Logo. Erst UNTEN (TQ, MM), dann OBEN

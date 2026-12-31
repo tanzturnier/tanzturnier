@@ -10,6 +10,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/uebersicht.h"
+#include "kern/programm.h"
 #include "kern/zeitplan.h"
 
 #include <QJsonArray>
@@ -658,6 +659,10 @@ private slots:
         QCOMPARE(planrundenName(v, v.turniere[0], "zwischenrunde-1"), std::string("Viertelfinale"));
         QCOMPARE(planrundenName(v, v.turniere[0], "zwischenrunde-2"), std::string("Halbfinale"));
         QCOMPARE(planrundenName(v, v.turniere[0], "endrunde"), std::string("Endrunde"));
+        // Prüfrunde 2026-12-31, UX-3: Zeitplan und Saalanzeige sagten auf Deutsch „2. Zwischenrunde“.
+        QCOMPARE(programmrundenName(v, v.turniere[0], "zwischenrunde-1", false, false), std::string("Viertelfinale"));
+        QCOMPARE(programmrundenName(v, v.turniere[0], "zwischenrunde-2", false, false), std::string("Halbfinale"));
+        QCOMPARE(programmrundenName(v, v.turniere[0], "zwischenrunde-2", false, true), std::string("Semi-final"));
         const auto e = berechneZeitplan(v);
         QCOMPARE(e.zeit(idVon(v, "1:endrunde"))->dauer, 10 * 150 + 1200);
         QCOMPARE(zaehleBefunde(pruefePlanregeln(v)).verstoesse, 0);

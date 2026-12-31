@@ -101,7 +101,7 @@ Grenzen, die beim Einsatz wichtig sind:
 
 - Punkte und Buchstaben der Battle-Vorrunde sowie Klassen der Sichtung gehen nur auf Papier und werden von Hand erfasst. Das Wertungsrichter-Tablet zeigt dafür einen Hinweis.
 - Das Ergebnis einer Sichtung überträgt die Turnierleitung selbst in die Turniere der Klassen und ins Startbuch.
-- Punkte und Plätze der Sichtung im Show Dance werden nicht öffentlich bekannt gegeben (D.9.2). Das Programm sperrt die Ausgabe nicht: Die Turnierleitung gibt dieses Ergebnis weder für den Saalmonitor noch für den Webseiten-Export frei.
+- Punkte und Plätze der Sichtung im Show Dance werden nicht öffentlich bekannt gegeben (D.9.2). Die Webseite zeigt nach dem Abschluss nur die Klassen, je Klasse nach Startnummer. Andere Ausgaben sperrt das Programm nicht: Die Turnierleitung gibt dieses Ergebnis nicht für den Saalmonitor frei.
 - Die deutsche Rangliste rechnet über mehrere Turniere (B.12) und gehört nicht in dieses Programm. Deshalb prüft es auch nicht, ob in einem direkten Finale 50 % der möglichen Punkte erreicht sind (D.2.7.8, D.9.7.8).
 - DiscoDance: Rising Stars auf den vorderen Plätzen steigen beim Deutschland Cup und bei der DM noch am selben Tag zu den Super Stars auf; wer dort nicht antritt, scheidet aus allen Turnieren des Tages aus (E.3.8.6). Die Turnierleitung meldet sie selbst nach und plant die Super Stars später ein. Bei der DM gibt es keine New-Star-Turniere, das Programm weist nicht darauf hin.
 - Probe-Wertungsrichter (H.2) führt das Programm nicht. Ihre Bögen bleiben auf Papier.

@@ -951,7 +951,6 @@
        Endrunde | Auswertung: skating@1; Planung: einzel-tso-runden@1
   -- Besondere Vorkommnisse
     k Keine.
-    h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
@@ -1001,7 +1000,6 @@
        Final | Scoring: skating@1; Planning: einzel-tso-runden@1
   -- Special incidents
     k None.
-    h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch

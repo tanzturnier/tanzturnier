@@ -123,6 +123,20 @@ def _(context, groesse):
         assert ueber <= 1, "Bildschirm %d: %d px abgeschnitten" % (i, ueber)
 
 
+@when("ich die Rotation mit dem Ergebnis des {verband}-Turniers ohne Angabe einer Sprache öffne")
+def _(context, verband):
+    t = turnier(context, "absolut" if verband == "WDSF" else "führend")
+    assert (t.get("zulassung") == "WDSF") == (verband == "WDSF"), t.get("zulassung")
+    oeffne(context, "/monitor?listen=ergebnis&turniere=%d" % t["id"], "Monitor")
+    context.seite.wait_for_selector("td.platz")
+
+
+@then("sind Überschrift, Zahl der Starter und Spaltenköpfe englisch")
+def _(context):
+    texte = [context.seite.locator(x).first.inner_text() for x in (".art", ".untertitel", "th >> nth=0", "th >> nth=2")]
+    assert texte[0] == "Final result" and re.fullmatch(r"\d+ (couples|entrants|starters)", texte[1]) and texte[2:] == ["Place", "Entrants"], texte
+
+
 @then("steht das disqualifizierte Paar mit D ohne Punkte am Ende")
 def _(context):
     platz, nr = tabelle(context)[-1]

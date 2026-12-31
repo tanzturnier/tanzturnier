@@ -471,8 +471,7 @@ private:
     // Rundenname des Kerns („Vorrunde“, „Halbfinale“, „Kleines Finale“).
     QString rundenName(const Turnier &t, int index) const
     {
-        const std::string name = tz::rundenName(t, index);
-        return q(en_ ? englischerRundenname(name) : name);
+        return q(en_ ? rundenNameEnglisch(t, index, regelnDesTurniers(v_, t)) : tz::rundenName(t, index)); // letzte vor der Endrunde: „Semi-final“
     }
     // „in der Vorrunde“, „im Halbfinale“, „im Großen Finale“.
     QString inRunde(const Turnier &t, int index) const
@@ -592,6 +591,44 @@ private:
                  "In the final each adjudicator ranks the couples 1, 2, 3 and so on in every dance. The majority of adjudicators "
                  "decides the place in the dance; 4.5 means that two couples share places 4 and 5. The places of all dances are "
                  "added up, the lowest total wins.");
+    }
+    // Battle (TAF E.1.6, E.1.7.4): Setzliste nach Buchstaben, danach Stimmen statt Kreuzen und Plätzen.
+    bool istBattle(const Turnier &t) const // am Ablauf: Crews und zwei Starter tanzen ohne K.-o.-Runden
+    {
+        const Ablaufbezug a = ablaufDesTurniers(t, regelnDesTurniers(v_, t), false);
+        return a.ablauf && std::any_of(a.ablauf->phasen.begin(), a.ablauf->phasen.end(), [&](const Phase &p) {
+            const Wertungsschema *w = a.daten->wertung(p.wertung);
+            return w && w->auswertung && w->auswertung->kennung == kBuchstaben;
+        });
+    }
+    QString erklaerungSetzliste() const
+    {
+        return T("In der Vorrunde gibt jeder Wertungsrichter Punkte und den Besten einen Buchstaben von A bis D. Es zählt zuerst die Summe "
+                 "der Buchstaben, dann ihre Zahl, dann die Punkte. Daraus entsteht die Setzliste, die Besten kommen in die Battles.",
+                 "In the first round each adjudicator gives points and awards the letters A to D to the best. The sum of the letters counts "
+                 "first, then their number, then the points. This gives the seeding list, and the best go on to the battles.");
+    }
+    QString erklaerungBattle() const
+    {
+        return T("Im Battle treten zwei Paare gegeneinander an. Jeder Wertungsrichter hat eine Stimme, es entscheidet die Mehrheit "
+                 "aller Wertungsrichter.",
+                 "In a battle two couples compete against each other. Each adjudicator votes for one of them, and the majority of all "
+                 "adjudicators decides.");
+    }
+    QString erklaerungKlassen(const Turnier &t) const
+    {
+        if (verbandDesTurniers(t) != Verband::TAF)
+            return T("Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und "
+                     "A bis S.",
+                     "Adults, Masters or Youth describes the age of the couples. The classes rise from D through C, B and A to "
+                     "S.");
+        // TAF B.3, F.2.2; andere Klassen (New Star, Level 1, Kür …) haben eigene Namen.
+        const QString alter = T("Mini Kids, Kinder, Junioren oder Erwachsene bezeichnet das Alter der Paare.",
+                                "Mini Kids, Kinder (children), Junioren (juniors) or Erwachsene (adults) describes the age of the couples.");
+        const std::string &k = t.startklasse;
+        return k == "C" || k == "B" || k == "A" || k == "S"
+                   ? alter + u' ' + T("Die Klassen steigen von C über B und A bis S.", "The classes rise from C through B and A to S.")
+                   : alter;
     }
     QString tanzLegende(const std::vector<std::string> &taenze) const
     {
@@ -1583,6 +1620,20 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         return seite(name, brot(nullptr, name), s + regelwerkZeile(t), htmlTurnierDatei(t), laeuft);
     }
 
+    // Führendes Turnier: Die Rangliste enthält auch die Paare der anderen Startgruppe oder -klasse.
+    QStringList partner;
+    for (const Turnier &u : v_.turniere)
+        if (std::find(t.kombination.mitTurnierIds.begin(), t.kombination.mitTurnierIds.end(), u.id) != t.kombination.mitTurnierIds.end())
+            partner << turnierName(u);
+    const QString gemeinsamMit = partner.join(QStringLiteral(" / "));
+    if (!partner.isEmpty()) {
+        QString x = h(T("Kombiniertes Turnier: gemeinsam getanzt mit „%1“.", "Combined competition: danced together with “%1”.").arg(gemeinsamMit));
+        if (zeigt(l, o_.phasen.ergebnis) && l.ergebnisFertig)
+            x += u' ' + h(T("Das Gesamtergebnis führt alle Paare; die Plätze dieses Turniers:", "The overall result lists all couples; the places of this competition:"))
+                 + QStringLiteral(" <a href=\"") + htmlTurnierDatei(t) + QStringLiteral("#teilergebnis\">") + T("Teilergebnisse", "Partial results") + QStringLiteral("</a>");
+        s += hinweis(x);
+    }
+
     const auto vm = vermerke(t, l);
     const bool mitWertungen = html_ && wertungenZeigen(t, l);
     auto zuDenWertungen = [&](int nr) {
@@ -1603,9 +1654,20 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                      .arg(T("Das Turnier hat noch nicht begonnen.", "The competition has not started yet."), startlisteDatei(t),
                           T("Zur Startliste", "Go to the start list"));
     } else if (ranglisteVorhanden(t, l)) {
-        const Gesamtergebnis g = rangliste(t, l);
+        Gesamtergebnis g = rangliste(t, l);
         const std::vector<int> imTurnier = nochImTurnier(t, l);
         const std::map<int, std::string> klassen = sichtungsklassen(t); // Sichtung: Klasse statt Platz
+        if (istSichtung(t)) { // in der Klasse nach Startnummer: Die Reihenfolge verriete sonst die Platzierung (TAF D.9.2)
+            std::map<int, std::size_t> klasse; // je Startnummer die Stelle, an der ihre Klasse zuerst vorkommt
+            std::map<std::string, std::size_t> zuerst;
+            for (std::size_t i = 0; i < g.zeilen.size(); ++i) {
+                const auto k = klassen.find(g.zeilen[i].startnummer);
+                klasse[g.zeilen[i].startnummer] = k == klassen.end() ? g.zeilen.size() : zuerst.try_emplace(k->second, i).first->second;
+            }
+            std::stable_sort(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &a, const Ergebniszeile &b) {
+                return std::pair(klasse[a.startnummer], a.startnummer) < std::pair(klasse[b.startnummer], b.startnummer);
+            });
+        }
         // Gegliedert nach der erreichten Runde. Letzte Spalte C 16.2.2 (TSO
         // 2027): Zahl der geschlagenen Teilnehmenden je Paar.
         const QString kopf = QStringLiteral("<tr>") + th(istSichtung(t) ? T("Klasse", "Class") : T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
@@ -1634,7 +1696,8 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                      + td(geschlagen, QStringLiteral("zahl")) + QStringLiteral("</tr>\n");
         }
         s += QStringLiteral("<section aria-labelledby=\"rangliste\">\n<h2 id=\"rangliste\">%1</h2>\n")
-                 .arg(!zwischenstand ? T("Ergebnis", "Result")
+                 .arg(!zwischenstand ? (partner.isEmpty() ? T("Ergebnis", "Result")
+                                                          : h(T("Gesamtergebnis (gemeinsam mit „%1“)", "Overall result (together with “%1”)").arg(gemeinsamMit)))
                       : beendet      ? T("Ergebnis (unvollständig)", "Result (incomplete)")
                                      : T("Zwischenstand nach %1", "Standings after %1").arg(h(rundenName(t, l.laufend - 1))));
         s += tabelle(T("Rangliste", "Ranking"), kopf, rumpf);
@@ -1650,6 +1713,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri)
             if (istAuswahlrunde(t.runden[static_cast<std::size_t>(ri)]) && ri + 1 < static_cast<int>(t.runden.size())
                 && !(istAjsRunde(t.runden[static_cast<std::size_t>(ri)]) && ajsMitSkating(t.runden[static_cast<std::size_t>(ri)].ajs.regeln))
+                && !(istAjsRunde(t.runden[static_cast<std::size_t>(ri)]) && ajsBuchstaben(t.runden[static_cast<std::size_t>(ri)].ajs.regeln)) // einzelne Plätze
                 && !kreuzeLiegenVor(t.runden[static_cast<std::size_t>(ri)]))
                 ohneKreuze << rundenName(t, ri);
         if (!ohneKreuze.isEmpty())
@@ -1675,6 +1739,8 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         const Runde &r = t.runden[static_cast<std::size_t>(ri)];
         if (!istPlatzierungsrunde(r))
             continue;
+        if (istSichtung(t) && l.ergebnisFertig)
+            continue; // Plätze und Punkte bleiben intern (TAF K.2, D.9.2), die Klassen stehen oben
         const QString anker = ri + 1 == static_cast<int>(t.runden.size()) ? QStringLiteral("endrunde") : QStringLiteral("endrunde-%1").arg(ri + 1);
         s += QStringLiteral("<section aria-labelledby=\"%1\">\n<h2 id=\"%1\">").arg(anker)
              + h(l.ergebnisFertig ? rundenName(t, ri) : laufendeRunde(t, l)) + QStringLiteral("</h2>\n");
@@ -1754,14 +1820,12 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("</section>\n");
     }
 
+    const bool battle = istBattle(t);
     if (ergebnisZeigen && !t.runden.empty() && !istAjsRunde(t.runden.back()))
-        s += erklaerung({erklaerungKreuze(), erklaerungEndrunde(),
+        s += erklaerung({battle ? erklaerungSetzliste() : erklaerungKreuze(), battle ? erklaerungBattle() : erklaerungEndrunde(),
                          T("„Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.",
                            "“Couples beaten” is the number of couples in this competition ranked behind the couple."),
-                         T("Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und "
-                           "A bis S.",
-                           "Adults, Masters or Youth describes the age of the couples. The classes rise from D through C, B and A to "
-                           "S.")});
+                         erklaerungKlassen(t)});
     if (zeigt(l, o_.phasen.deckblatt))
         s += offizielle(t);
     return seite(name, brot(nullptr, name), s + regelwerkZeile(t), htmlTurnierDatei(t), laeuft);
@@ -1822,6 +1886,8 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     const bool ajs = istAjsRunde(r);
     std::vector<int> summen = kreuzsummenDerRunde(r);
     const bool punkte = ajs && !ajsMitSkating(r.ajs.regeln); // AJS 24 zählt Kreuze
+    const bool battle = r.begegnungen; // K.-o.: Stimmen je Paarung (TAF E.1.7.4)
+    const auto kreuzwort = [&] { return battle ? T("Stimmen", "Votes") : T("Kreuze", "Marks"); };
     std::vector<bool> hinten(r.startnummern.size(), false); // AJS: Rückzug/DQ, ohne Punkte
     bool liegenVor = kreuzeLiegenVor(r);
     if (ajs) {
@@ -1839,7 +1905,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
 
     QString dl = QStringLiteral("<dl class=\"angaben\">\n");
     dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Paare", "Couples")).arg(gestartetePaare(t, r));
-    if (r.zuQualifizieren > 0)
+    if (r.zuQualifizieren > 0 && !battle && !(ajs && ajsBuchstaben(r.ajs.regeln)))
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
                   .arg(T("Kreuzvorgabe", "Marks required"), (ajs && !punkte ? T("%1 je Wertungsrichter, Tanz und Kriterium", "%1 per adjudicator, dance and criterion")
                                       : T("%1 je Wertungsrichter und Tanz", "%1 per adjudicator and dance")).arg(r.zuQualifizieren));
@@ -1850,7 +1916,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         });
         if (von < static_cast<std::ptrdiff_t>(naechste.size())) // gesetzte Paare, Nachrücker
             weiter += T(", davon %1 aus dieser Runde", ", %1 of them from this round").arg(von);
-        if (kreuze && !punkte) {
+        if (kreuze && !punkte && !battle) {
             int grenze = -1;
             for (std::size_t i = 0; i < r.startnummern.size() && i < summen.size(); ++i)
                 if (kommtWeiter(r.startnummern[i]) && (grenze < 0 || summen[i] < grenze))
@@ -1898,7 +1964,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     const bool platzSpalte = weiterBekannt && !plaetze.empty();
     QString kopf = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 zahl")) + th(paarKopf(), QStringLiteral("paar"));
     if (kreuze)
-        kopf += th(punkte ? T("Punkte", "Points") : T("Kreuze", "Marks"), QStringLiteral("zahl"));
+        kopf += th(punkte ? T("Punkte", "Points") : kreuzwort(), QStringLiteral("zahl"));
     if (platzSpalte)
         kopf += th(T("Platz", "Rank"), QStringLiteral("ausgang"));
     if (jeTanz)
@@ -1942,29 +2008,30 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         rumpf += z + QStringLiteral("</tr>\n");
     }
     s += QStringLiteral("<section aria-labelledby=\"kreuze\">\n<h2 id=\"kreuze\">%1</h2>\n")
-             .arg(!kreuze ? T("Teilnehmer", "Couples") : punkte ? T("Punkte", "Points") : T("Kreuze", "Marks"));
+             .arg(!kreuze ? T("Teilnehmer", "Couples") : punkte ? T("Punkte", "Points") : kreuzwort());
     if (offen)
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                  .arg(T("Die Wertungen stehen hier, sobald die nächste Runde feststeht.",
                         "The marks will be shown here once the next round has been decided."));
     else if (!kreuze)
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(T("Die Wertungen dieser Runde liegen nicht vor.", "The marks of this round are not available."));
-    s += tabelle(kreuze ? punkte ? T("Punkte je Paar", "Points per couple") : T("Kreuze je Paar", "Marks per couple") : T("Paare der Runde", "Couples of the round"), kopf, rumpf, QStringLiteral("eng"));
+    s += tabelle(kreuze ? punkte ? T("Punkte je Paar", "Points per couple") : battle ? T("Stimmen je Paar", "Votes per couple") : T("Kreuze je Paar", "Marks per couple") : T("Paare der Runde", "Couples of the round"), kopf, rumpf, QStringLiteral("eng"));
     if (weiterBekannt && !liegenVor)
         s += hinweis(T("Die ausgeschiedenen Paare teilen sich den Platzbereich der Runde.",
                        "The eliminated couples share the range of places of the round."));
     if (jeTanz)
         s += tanzLegende(taenze);
     if (kreuze && !ajs)
-        s += erklaerung({erklaerungKreuze()});
+        s += erklaerung({battle ? erklaerungBattle() : erklaerungKreuze()});
     if (kreuze && nurSummen && !ajs)
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                  .arg(T("Erfasst wurde nur die Kreuzsumme je Paar; Einzelkreuze liegen nicht vor.",
                         "Only the total per couple was recorded; individual marks are not available."));
     if (!r.ausfaelle.empty())
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                 .arg(T("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.",
-                        "Couples who dropped out receive no marks from the affected dance on."));
+                 .arg(battle ? T("Ausgefallene Paare erhalten keine Stimme.", "Couples who dropped out receive no votes.")
+                             : T("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.",
+                                 "Couples who dropped out receive no marks from the affected dance on."));
     s += QStringLiteral("</section>\n");
 
     // Einzelkreuze je Wertungsrichter.
@@ -1977,7 +2044,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
             nachNr[i] = i;
         std::sort(nachNr.begin(), nachNr.end(), [&](std::size_t a, std::size_t b) { return r.startnummern[a] < r.startnummern[b]; });
         s += QStringLiteral("<section aria-labelledby=\"einzel\">\n<h2 id=\"einzel\">%1</h2>\n")
-                 .arg(T("Kreuze je Wertungsrichter", "Marks per adjudicator"));
+                 .arg(battle ? T("Stimmen je Wertungsrichter", "Votes per adjudicator") : T("Kreuze je Wertungsrichter", "Marks per adjudicator"));
         for (std::size_t d = 0; d < ew.size() && d < taenze.size(); ++d) {
             QString k = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr"));
             for (int w = 0; w < wr; ++w)
@@ -2090,6 +2157,8 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         if (x.endrunde || x.ri + 1 >= static_cast<int>(t.runden.size()))
             return -1;
         const Runde &r = t.runden[static_cast<std::size_t>(x.ri)];
+        if (r.begegnungen)
+            return -1; // je Paarung, keine gemeinsame Grenze
         const std::vector<int> weiter = feldDerGewaehlten(t, x.ri);
         int grenze = -1;
         for (std::size_t i = 0; i < r.startnummern.size() && i < x.summen.size(); ++i)
@@ -2097,7 +2166,12 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                 grenze = x.summen[i];
         return grenze;
     };
-    s += hinweis(T("Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). "
+    const bool battle = istBattle(t);
+    s += hinweis(battle ? T("K.-o.-Runden: Zahl der Stimmen, darunter die Wertungsrichter, von denen sie kommen („alle“ = jeder). "
+                            "Battle um Platz 1 oder 3: Platz, darunter die Wertungsrichter und ihre Plätze.",
+                            "Knock-out rounds: number of votes, below the adjudicators who voted for the couple (“all” = every one). "
+                            "Battle for place 1 or 3: place, below the adjudicators and the places they gave.")
+                        : T("Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). "
                    "Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.",
                    "Preliminary rounds: number of marks, below the adjudicators who marked the couple (“all” = every one). Final: place in the dance, below "
                    "the adjudicators and the places they gave. Marks: more is better. Places: a lower total is better."));
@@ -2164,7 +2238,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                             QStringLiteral("mitte"));
             }
             zeile += td((x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
-                            + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : T("Kreuze", "marks")) + QStringLiteral("</span>"),
+                            + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : battle ? T("Stimmen", "votes") : T("Kreuze", "marks")) + QStringLiteral("</span>"),
                         QStringLiteral("zahl"));
             rumpf += zeile + QStringLiteral("</tr>\n");
             const int summe = i < x.summen.size() ? x.summen[i] : 0;
@@ -2193,7 +2267,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         }
         s += QStringLiteral("<tbody>\n") + rumpf + QStringLiteral("</tbody>\n</table>\n");
     }
-    s += erklaerung({erklaerungKreuze(), erklaerungEndrunde()});
+    s += erklaerung(battle ? QStringList{erklaerungBattle()} : QStringList{erklaerungKreuze(), erklaerungEndrunde()});
     return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel), s, wertungenDatei(t), !l.ergebnisFertig);
 }
 
@@ -2382,7 +2456,7 @@ QString Exporter::endrundenseite(const Turnier &t, const Lage &l, int ri) const
         liste << (namen[x].isEmpty() ? kennung[x] : kennung[x] + u' ' + namen[x]);
     s += QStringLiteral("<p class=\"hinweis\">%1 %2</p>\n").arg(T("Wertungsrichter:", "Adjudicators:"), h(liste.join(QStringLiteral("; "))));
     s += erklaerung(
-        {erklaerungEndrunde(),
+        {istBattle(t) ? erklaerungBattle() : erklaerungEndrunde(),
          T("Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz "
            "gesetzt haben. Wer zuerst die Mehrheit (%1) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die "
            "Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein "

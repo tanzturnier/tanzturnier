@@ -36,3 +36,12 @@ Funktionalität: Saalmonitor im Browser
       | Gerät            |
       | Monitor          |
       | Monitor hochkant |
+
+  Szenariogrundriss: Neben einem WDSF-Turnier steht in der Rotation alles in einer Sprache
+    Wenn ich die Rotation mit dem Ergebnis des <Verband>-Turniers ohne Angabe einer Sprache öffne
+    Dann sind Überschrift, Zahl der Starter und Spaltenköpfe englisch
+
+    Beispiele:
+      | Verband |
+      | DTV     |
+      | WDSF    |

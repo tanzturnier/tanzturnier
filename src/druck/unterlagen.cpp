@@ -268,7 +268,10 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             grund << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[i + 1].startnummern.size());
         else if (direkt > 0)
             grund << tx("dazu %1 direkt Qualifizierte").arg(direkt);
-        if (kreuz && t.taenze.size() > 1)
+        // Tänze, die der Ablauf für diese Phase vorsieht (Discofox, TAF F.2.5), hat niemand weggelassen.
+        const bool nachAblauf = r.tanzwahlVon.empty() && !r.taenze.empty()
+                                && r.taenze == taenzeImAblauf(t, static_cast<int>(i), phaseDerRunde(t, static_cast<int>(i)), regelnDesTurniers(v, t));
+        if (kreuz && t.taenze.size() > 1 && !nachAblauf)
             if (const std::vector<std::string> ohne = weggelasseneTaenze(t, r); !ohne.empty()) {
                 QStringList namen;
                 for (const std::string &tanz : ohne)
@@ -489,12 +492,9 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
                                                                                   : tx("Keine weiteren als die oben genannten."));
     if (!kombiVermerk.empty())
         schluss.kopfzeilen << q(kombiVermerk);
-    const Annahmen &an = annahmen();
-    if (const std::string &dq = regelnDesTurniers(v, t).regeln.schalter.dqPlatzEndrunde;
-        an.endrundeDisqualifiziertBleibtLetzter && dq != "aufruecken" && dq != "letzterBleibtLeer")
-        schluss.hinweise << tx("Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der "
-                                           "übrigen bleiben wie gerechnet (Festlegung des Veranstalters).");
-    if (an.falscheKreuzzahlNurWarnung) {
+    if (!disqualifizierte(t).empty())
+        schluss.hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
+    if (annahmen().falscheKreuzzahlNurWarnung) {
         // Welche Zettel es waren, gehört in den Bericht; ohne Abweichung auch kein allgemeiner Satz.
         QStringList zettel;
         for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
