@@ -3554,8 +3554,11 @@ void EndrundeSeite::legeAn()
         }
         nummern = qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t));
     } else {
-        if (const QString grund = t->runden.empty() ? ersteRundeHindernis(m_k, *t) : QString(); !grund.isEmpty()) {
-            Systemmeldung::information(this, tr("Endrunde anlegen"), grund);
+        if (t->runden.empty()) {
+            QString grund;
+            if (!beginneMitErsterRunde(m_k, m_turnier, m_frage, &grund, this) && !grund.isEmpty())
+                Systemmeldung::information(this, tr("Endrunde anlegen"), grund);
+            zeige(m_turnier);
             return;
         }
         for (const Meldung &m : t->meldungen)

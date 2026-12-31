@@ -2,9 +2,11 @@
 // R2-CH-1), der Reiter „Runden“ prüft den Turnierstart (R2-UX-1), „Korrigieren …“ verstellt die Kreuzvorgabe nicht (R2-PF-1).
 #include "ablaufseite.h"
 #include "checkin.h"
+#include "hauptfenster.h"
 #include "runden.h"
 #include "seiten.h"
 #include "stammseiten.h"
+#include "turnierfenster.h"
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
@@ -14,12 +16,14 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDate>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
 
@@ -62,7 +66,7 @@ QPushButton *knopfMit(QWidget &w, const QString &text)
 
 } // namespace
 
-void rundenSelbsttest(const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe)
+void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe)
 {
     Veranstaltung v = demo;
     Kontext k;
@@ -185,6 +189,87 @@ void rundenSelbsttest(const Veranstaltung &demo, const std::function<void(bool, 
         }
         v = demo;
     }
+
+    // --- Turnierfenster: im Reiter „Runden“ begonnen, live oder als Nachtrag ohne Check-in, bis zum Reiter „Abschluss“
+    const Veranstaltung vorher = f.veranstaltung();
+    for (const bool nachtrag : {false, true}) {
+        const QString fall = nachtrag ? QStringLiteral("Nachtrag") : QStringLiteral("eingecheckt");
+        Turnier &neu = v.turniere[0];
+        neu.runden.clear();
+        neu.stichrunden.clear();
+        neu.ablauf = {};
+        for (Meldung &m : neu.meldungen)
+            m.anwesenheit = nachtrag ? Anwesenheit::Offen : Anwesenheit::Anwesend;
+        Startbuchstand buch; // abweichende Klasse: Rückfrage nach docs/anforderungen-dtv.md 2.7
+        buch.turnierart = neu.turnierart;
+        buch.startgruppe = neu.startgruppe;
+        buch.startklasse = "D";
+        for (Starter &s : v.starter)
+            if (s.id == neu.meldungen[0].starterId)
+                s.startbuch = {buch};
+        v.datumVon = v.datumBis = QDate::currentDate().toString(Qt::ISODate).toStdString();
+        v.esv.veranstaltung = 1;
+        v.esv.status = 1; // nicht final
+
+        f.setzeVeranstaltung(v);
+        Turnier &t = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0]; // Test greift direkt ins Modell
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        tf->waehleReiter(2);
+        QStringList fragen;
+        QString ablehnen;
+        const auto frage = [&](const QString &titel, const QString &) {
+            fragen << titel;
+            return titel != ablehnen;
+        };
+        tf->runden()->setzeRueckfrage(frage);
+        tf->ablauf()->setzeRueckfrage(frage);
+        for (const QString &nein : {QStringLiteral("Finaler Meldestand fehlt"), QStringLiteral("Startberechtigung prüfen")}) {
+            fragen.clear();
+            ablehnen = nein;
+            const QString text = meldungenBei([&] { tf->runden()->ersteRundeKnopf(); });
+            pruefe(fragen.contains(nein) && t.runden.empty() && t.ablauf.zustand != Ablaufzustand::Laeuft && text.isEmpty(),
+                   QStringLiteral("Runden (%1): Rückfrage „%2“ wie bei „Turnier beginnen“, „Nein“ legt nichts an (%3)").arg(fall, nein, fragen.join(QStringLiteral(", ")) + text));
+        }
+        ablehnen.clear();
+        const QString text = meldungenBei([&] { tf->runden()->ersteRundeKnopf(); });
+        QApplication::processEvents();
+        pruefe(t.runden.size() == 1 && t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.schritt == Ablaufschritt::Rundenermittlung
+                   && t.ablauf.runde == 0 && tf->ablauf()->isVisible() && !tf->runden()->isVisible(),
+               QStringLiteral("Runden (%1): erste Runde angelegt, der geführte Ablauf übernimmt im selben Reiter (%2)").arg(fall, text));
+        const auto werte = [&t](std::size_t ri) {
+            Runde &r = t.runden[ri];
+            for (auto &tanz : r.wertungen)
+                for (std::size_t s = 0; s < tanz.size(); ++s)
+                    std::fill(tanz[s].begin(), tanz[s].end(), istPlatzierungsrunde(r) ? static_cast<int>(s) + 1 : static_cast<int>(s) < r.zuQualifizieren);
+        };
+        // Auf der freien Seite weiter: Kreuze ohne Zettelvermerk, dort die Endrunde.
+        QString grund;
+        if (t.runden.size() == 1) {
+            werte(0);
+            tf->runden()->legeNaechsteRundeAn(t.runden[0].zuQualifizieren, Rundenart::Endrunde, &grund);
+            QApplication::processEvents();
+        }
+        const bool zwei = t.runden.size() == 2;
+        pruefe(zwei && t.ablauf.runde == 1 && t.ablauf.schritt == Ablaufschritt::Rundenermittlung && tf->runden()->aktuelleRunde() == 1,
+               QStringLiteral("Runden (%1): Der Ablauf folgt der dort angelegten Endrunde (%2)").arg(fall, grund));
+        if (zwei) {
+            werte(1);
+            tf->aktualisiere();
+            const QString meldungen = meldungenBei([&] {
+                for (int i = 0; i < 6 && t.ablauf.schritt != Ablaufschritt::Turnierende && tf->ablauf()->weiter(); ++i)
+                    QApplication::processEvents();
+            });
+            bool abschluss = false;
+            for (int i = 0; i < tf->reiter()->count(); ++i)
+                abschluss = abschluss || (tf->reiter()->isTabVisible(i) && tf->reiter()->tabText(i).endsWith(QStringLiteral("Abschluss")));
+            pruefe(t.ablauf.schritt == Ablaufschritt::Turnierende && abschluss && endergebnisFuerUnterlagen(t),
+                   QStringLiteral("Runden (%1): mit „Weiter“ bis zum Reiter „Abschluss“ (%2)")
+                       .arg(fall, QString::fromStdString(weiterGesperrt(f.veranstaltung(), t, AblaufSeite::kontextFuer(f.veranstaltung(), &t, &regelnDesTurniers(f.veranstaltung(), t)))) + meldungen));
+        }
+        f.schliesseTurnierfenster();
+        v = demo;
+    }
+    f.setzeVeranstaltung(vorher);
 
     // --- „Korrigieren …“ in einer beendeten Runde
     {

@@ -264,8 +264,6 @@ void beginneMitRunde(Turnier &t, int ri)
     if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
         return;
     t.ablauf.zustand = Ablaufzustand::Laeuft;
-    if (t.ablauf.schritt >= Ablaufschritt::Rundenermittlung)
-        return;
     t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
     t.ablauf.runde = ri;
 }
@@ -1666,6 +1664,19 @@ std::vector<Starthindernis> starthindernisse(const Veranstaltung &v, const Turni
     return l;
 }
 
+// Nur, solange noch getanzt wird: Ist die Runde gewertet oder ohne Check-in nachgetragen, lässt sich die Losung nicht mehr nachholen.
+static bool losungFehlt(const Turnier &t, const Runde &r)
+{
+    return !hatAuslosung(r) && !rundeGewertet(r) && !rundenOhneCheckin(t);
+}
+
+// Nachgetragen ohne Check-in: Ungeloste WR-Gruppen halten nicht auf; bei Gleichstand nennt das Ergebnis sie als Hinweis.
+static bool gruppenEntbehrlich(const Turnier &t, const Runde &r)
+{
+    return rundenOhneCheckin(t)
+           && std::all_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &g) { return g.wertungsrichterIds.empty(); });
+}
+
 Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     Hindernis h;
@@ -1759,29 +1770,29 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return wartet(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
             if (r->zuQualifizieren >= static_cast<int>(r->startnummern.size()))
                 return blockiert(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
-            if (!hatAuslosung(*r))
+            if (losungFehlt(t, *r))
                 return wartet(satz("Es liegt keine Auslosung vor."));
-            if (!auslosungPasst(t, *r))
+            if (hatAuslosung(*r) && !auslosungPasst(t, *r))
                 return blockiert(satz("Die Auslosung passt nicht zum Starterfeld."));
         } else if (r->einzelvortrag) {
             // Vorträge: die Startfolge wird auch in Platzierungsrunden gelost.
-            if (!hatAuslosung(*r))
+            if (losungFehlt(t, *r))
                 return wartet(satz("Die Startfolge ist noch nicht gelost."));
-            if (!auslosungPasst(t, *r))
+            if (hatAuslosung(*r) && !auslosungPasst(t, *r))
                 return blockiert(satz("Die Startfolge passt nicht zum Starterfeld."));
         } else if (hatSolotaenze(t, *r)) {
             // Finale mit Solotänzen: je Solotanz eine geloste Startfolge.
-            if (!hatAuslosung(*r))
+            if (losungFehlt(t, *r))
                 return wartet(satz("Die Startfolge der Solotänze ist noch nicht gelost."));
-            if (!solofolgenGelost(t, *r))
+            if (hatAuslosung(*r) && !solofolgenGelost(t, *r))
                 return blockiert(satz("Die Startfolge der Solotänze passt nicht zum Starterfeld."));
         } else if (istDuellfinale(*r)) {
-            if (!hatAuslosung(*r))
+            if (losungFehlt(t, *r))
                 return wartet(satz("Die Duelle sind noch nicht gelost."));
-            if (!duelleGelost(t, *r))
+            if (hatAuslosung(*r) && !duelleGelost(t, *r))
                 return blockiert(satz("Die Auslosung der Duelle passt nicht zum Starterfeld."));
         }
-        if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
+        if (const std::string m = wrGruppenHindernis(t, *r); !m.empty() && !gruppenEntbehrlich(t, *r))
             return wartet(m);
         h.stand = hatAuslosung(*r)       ? (r->einzelvortrag         ? satz("Startfolge liegt vor")
                                             : hatSolotaenze(t, *r) ? satz("Startfolge der Solotänze liegt vor")
@@ -1815,9 +1826,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                         (soll - ist == 1 ? satz("fehlt") : satz("fehlen")));
         };
         if (istKreuzrunde(*r)) {
-            // Datei aus der Zeit vor dem geführten Ablauf: vorhandene Kreuze gelten als vollständig.
-            if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && !r->zettelstandBekannt && r->erfassteZettel.empty()
-                && r->eingabeart == Eingabeart::Einzelkreuze && kreuzeLiegenVor(*r)) {
+            if (kreuzeOhneZettelstand(t, ri)) {
                 h.stand.clear();
                 h.soll = 0;
                 return h;

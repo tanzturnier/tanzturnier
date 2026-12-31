@@ -136,7 +136,7 @@ void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
-void rundenSelbsttest(const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe); // rundenselbsttest.cpp
+void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe); // rundenselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
                         const std::function<void(bool, const QString &)> &pruefe); // demoturnierselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
@@ -6090,7 +6090,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("runden")) { // nur Schutz begonnener Runden, Start und Korrektur, in Sekunden
-        rundenSelbsttest(demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
+        rundenSelbsttest(f, demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
@@ -6554,7 +6554,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                             },
                        [](bool ok, const QString &text) { pruefe(ok, text); });
 
-    rundenSelbsttest(demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
+    rundenSelbsttest(f, demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
     ligaSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                          : [&](const QString &name) {
                                                if (auto *l = f.findChild<QDialog *>(QStringLiteral("ligafenster")))

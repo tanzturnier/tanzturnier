@@ -849,6 +849,7 @@ private slots:
         t.runden[0].wertungen[0][2][0] = 1;
         const auto wertungen = t.runden[0].wertungen;
         QVERIFY(teilnahmeGesperrt(v, t, 3).find("Ausfall / Disqualifikation") != std::string::npos);
+        QVERIFY(teilnahmeGesperrt(v, t, 3).find("im Schritt „Wertungen erfassen“") != std::string::npos); // das Menü gibt es nur dort
         QVERIFY(!meldeAb(v, t, 3));
         QVERIFY(!entferneStarter(v, 3));
         QCOMPARE(t.meldungen.size(), size_t(3));

@@ -8209,8 +8209,8 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
     </message>
     <message>
-        <source>Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.</source>
-        <translation>No. %1 is in a round that has already started (%2) and therefore stays in the competition. The tournament director enters a withdrawal in the competition window: “Special case …”, “Withdrawal / disqualification …”.</translation>
+        <source>Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster im Schritt „Wertungen erfassen“ ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.</source>
+        <translation>No. %1 is in a round that has already started (%2) and therefore stays in the competition. The tournament director enters a withdrawal in the competition window at the step “Enter marks”: “Special case …”, “Withdrawal / disqualification …”.</translation>
     </message>
     <message>
         <source>Kreuzvorgabe</source>
@@ -8898,10 +8898,6 @@ Confirm the late entry? The confirmation appears in the competition report. With
     <message>
         <source>Der Titel darf nicht leer sein.</source>
         <translation>The title must not be empty.</translation>
-    </message>
-    <message>
-        <source>Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.</source>
-        <translation>Please settle this in the competition window on the “Check-in” tab; that is where the competition starts.</translation>
     </message>
 </context>
 <context>
@@ -14007,6 +14003,10 @@ Really change?</translation>
     <message>
         <source>Check-in</source>
         <translation>Check-in</translation>
+    </message>
+    <message>
+        <source>Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.</source>
+        <translation>Please settle this in the competition window on the “Check-in” tab; that is where the competition starts.</translation>
     </message>
 </context>
 <context>

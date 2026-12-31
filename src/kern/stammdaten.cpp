@@ -930,7 +930,7 @@ std::string teilnahmeGesperrt(const Veranstaltung &v, const Turnier &t, int star
     if (ri < 0)
         return {};
     return satz("Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im "
-                "Turnierfenster ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.",
+                "Turnierfenster im Schritt „Wertungen erfassen“ ein: „Sonderfall …“, „Ausfall / Disqualifikation …“.",
                 meldungVon(t, starterId)->startnummer, rundenName(t, ri));
 }
 

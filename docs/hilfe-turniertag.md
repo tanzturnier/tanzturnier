@@ -32,7 +32,7 @@ Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über da
 
 Im Schritt „Prüfung vor dem Start“ braucht das Turnier mindestens drei Wertungsrichter, festgelegte Tänze, zwei gemeldete Paare und einen Turnierleiter. Den Turnierleiter und den Beisitzer wählen Sie direkt in diesem Schritt aus. Ist eine Chairperson eingesetzt, tragen Sie sie dort ebenfalls ein; ohne sie beginnt das Turnier genauso. Bei WDSF-Turnieren muss stattdessen die Chairperson benannt sein; Turnierleiter und Beisitzer sind dort freiwillig. Wertungsrichter teilen Sie über „Wertungsrichter zuteilen …“ zu.
 
-Dasselbe gilt im Reiter „Runden“: Solange etwas davon fehlt, legt er keine erste Runde an und nennt den Grund.
+Dasselbe gilt im Reiter „Runden“: Der Knopf für die erste Runde beginnt das Turnier mit denselben Prüfungen und Rückfragen, legt die Runde an und führt dort weiter. Ist noch niemand eingecheckt, nimmt er alle gemeldeten Paare. So lässt sich auch ein schon getanztes Turnier nachtragen; eine Auslosung ist dann nicht nötig.
 
 Sind es weniger Wertungsrichter, als das Regelwerk für die Turnierform vorsieht, verlangt das Programm eine Genehmigung. Tragen Sie unter „Genehmigt durch, am“ ein, wer sie wann erteilt hat, und klicken Sie auf „Genehmigung liegt vor“. Nach der TSO des DTV genehmigt das der Sportwart des Landestanzsportverbands oder die Chairperson (D 8.1.8). Tragen Sie die Genehmigung erst ein, wenn sie wirklich vorliegt. Sie gilt für die Zahl, die gerade eingeteilt ist.
 
@@ -160,7 +160,7 @@ War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im 
 
 Solange ein Turnier abgeschlossen ist, sind auch die übrigen Wege gesperrt: der Check-in für dieses Turnier, seine Startliste, die Teilnahme auf der Seite „Starter“ und die Angaben auf der Turnierseite wie Form, Klasse und Tänze. Die Tänze liegen schon früher fest. Sobald für einen Tanz Wertungen da sind, lässt er sich nicht mehr abwählen, und die Turnierart lässt sich nicht mehr wechseln.
 
-Auch vor dem Abschluss bleibt ein Paar im Turnier, sobald es in einer Runde steht, die begonnen hat. Startliste, Check-in und die Seite „Starter“ nehmen es dann nicht mehr heraus und setzen es nicht mehr auf „fehlt“. Tanzt es nicht weiter, tragen Sie das unter „Sonderfall …“, „Ausfall / Disqualifikation …“ ein; so bleiben seine Wertungen erhalten, und der Ausfall steht im Turnierbericht. Ist die Runde nur angelegt und noch nicht begonnen, lässt sich ein Irrtum wie bisher berichtigen.
+Auch vor dem Abschluss bleibt ein Paar im Turnier, sobald es in einer Runde steht, die begonnen hat. Startliste, Check-in und die Seite „Starter“ nehmen es dann nicht mehr heraus und setzen es nicht mehr auf „fehlt“. Tanzt es nicht weiter, tragen Sie das im Schritt „Wertungen erfassen“ unter „Sonderfall …“, „Ausfall / Disqualifikation …“ ein; so bleiben seine Wertungen erhalten, und der Ausfall steht im Turnierbericht. Ist die Runde nur angelegt und noch nicht begonnen, lässt sich ein Irrtum wie bisher berichtigen.
 
 ## Falsche Runde gewählt
 

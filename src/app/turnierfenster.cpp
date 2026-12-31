@@ -549,6 +549,10 @@ void TurnierFenster::aktualisiereRundenreiter()
 
 void TurnierFenster::folgeRunde(int runde)
 {
+    if (runde >= 0 && runde == m_ablaufrunde && rundenreiter() == runde && m_runden->parentWidget() == m_reiter->currentWidget() && !m_runden->isHidden()) {
+        QTimer::singleShot(0, this, &TurnierFenster::zeigeReiter); // eben hier angelegt: Weiter geht es im Ablauf
+        return;
+    }
     if (const int gewaehlt = rundenreiter(); gewaehlt < 0 || gewaehlt == std::max(0, runde)
                                              || m_runden->parentWidget() != m_reiter->currentWidget() || m_runden->isHidden())
         return; // auch: Der Ablauf bedient die RundenSeite im Hintergrund

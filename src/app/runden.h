@@ -30,9 +30,9 @@ QString rundenName(Rundenart art);
 // Von Hand Nachgemeldete zu bestätigen (kern/nachtrag.h)? true: keine offen oder eben bestätigt und vermerkt.
 bool nachmeldungenBestaetigen(QWidget *eltern, const Veranstaltung &v, Turnier &t, const std::string &jetzt,
                               const std::function<bool(const QString &, const QString &)> &frage = {});
-// Was die erste Runde außerhalb des geführten Ablaufs aufhält: dieselben Punkte wie „Turnier beginnen“, mit Verweis dorthin.
-// Leer = nichts.
-QString ersteRundeHindernis(const Kontext &k, const Turnier &t);
+// Beginnt das Turnier ohne Runden wie „Turnier beginnen“ im geführten Ablauf und legt die erste Runde an (AblaufSeite::beginneMitErsterRunde).
+// false = nicht möglich (`grund`) oder in einer Rückfrage abgebrochen (`grund` leer).
+bool beginneMitErsterRunde(Kontext &k, int turnier, const std::function<bool(const QString &, const QString &)> &frage, QString *grund, QWidget *eltern);
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler);
 
