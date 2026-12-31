@@ -72,6 +72,7 @@ Womit das Programm rechnet, steht in `regelwerk/*.json`, samt Lücken unter `nic
 | `grossturnier-szenario.md` | Drehbuch der Tests für ein Großturnier |
 | `pruefung-regelkern.md` | unabhängige Prüfung der Auswertung, Quelle der Testfälle |
 | `pruefer-personas.md` | die Prüfer unter `.claude/agents/` |
+| `pruefstatistik.md` | Zahl der Befunde je Prüfrunde, nach jeder Runde fortschreiben |
 | `pruefung-2026-12-31.md` | letzter Prüferlauf mit allen 22 Prüfern; P0 und P1 behoben, P2 und P3 offen |
 | `pruefung-2026-12-30.md` | offene Funde des Prüferlaufs vom 30.12. |
 | `pruefung-unabhaengig-2026-12-30.md` | unabhängiger Prüferlauf vom selben Tag, mit offenen P2, P3 und Regelfragen |

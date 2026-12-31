@@ -34,3 +34,4 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 - Neue Persona: Datei nach demselben Muster anlegen und hier eintragen.
 - Ändert sich, was gebaut ist, die Prüfaufträge anpassen (vor allem Netzwerk, WDSF, digitale Wertung).
 - Befunde der Prüfer sind Hinweise, keine Tatsachen: vor einer Änderung nachprüfen.
+- Nach jeder Prüfrunde `pruefstatistik.md` fortschreiben.
