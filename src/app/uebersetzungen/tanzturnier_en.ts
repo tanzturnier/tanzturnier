@@ -17891,7 +17891,7 @@ Unlock for changes?</translation>
     </message>
     <message>
         <source>Die Antwort der ESV ist nicht lesbar. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen oder noch einmal senden.</source>
-        <translation>The ESV's response is not readable. It is unclear whether the data arrived; please check in the club portal or send again.</translation>
+        <translation>The ESV&apos;s response is not readable. It is unclear whether the data arrived; please check in the club portal or send again.</translation>
     </message>
 </context>
 <context>
@@ -26899,6 +26899,10 @@ Differences:
     <message>
         <source>Nicht gebucht: Während der Rückfrage hat sich der Stand geändert. Bitte den Betrag prüfen.</source>
         <translation>Not booked: the balance changed while you were being asked. Please check the amount.</translation>
+    </message>
+    <message>
+        <source>Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.</source>
+        <translation>It is unclear whether the last payment was booked. Please check on the main computer; for another one, enter the amount.</translation>
     </message>
 </context>
 <context>

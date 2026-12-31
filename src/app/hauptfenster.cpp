@@ -3729,10 +3729,11 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     };
     Turnier *t = turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
                      ? &m_veranstaltung.turniere[static_cast<std::size_t>(turnier)] : nullptr;
-    if (t)
+    const bool ausgefallen = t && t->ablauf.zustand == Ablaufzustand::Ausgefallen; // auch neben einem gewerteten führenden Turnier
+    if (t && !ausfall) // den Ausfall meldet jedes Turnier für sich
         if (const Turnier *f = fuehrendesTurnier(m_veranstaltung, *t))
             t = zuId(f->id);
-    const bool endergebnis = t && !ausfall && endergebnisFuerUnterlagen(*t);
+    const bool endergebnis = t && !ausfall && !ausgefallen && endergebnisFuerUnterlagen(*t);
     const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
     if (endeId)
         t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
@@ -4297,13 +4298,7 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
             break;
         }
     const auto vorher = it->ablauf;
-    const bool partnerdatei = esv::partnerdateiVeraltet(m_veranstaltung, t);
-    *it = t;
-    it->ablauf.partnerVeraltet = partnerdatei;
-    setzePartnermerkerZurueck(m_veranstaltung);
-    // Abgegeben wird nur hier; ein älterer Stand des Partners vom Arbeitsplatz setzt den Merker nicht wieder.
-    if (!vorher.esvErstellt && fuehrendesTurnier(m_veranstaltung, *it))
-        it->ablauf.esvErstellt = false;
+    esv::ersetzeTurnier(m_veranstaltung, t);
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     // Mehrere Arbeitsplätze schreiben im Sekundentakt: Nachgeladen wird nur, was dieses Turnier zeigt,
     // sonst verlöre die Eingabe hier ständig ihre Stelle.

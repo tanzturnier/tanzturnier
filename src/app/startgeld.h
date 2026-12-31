@@ -75,8 +75,9 @@ public:
     // Arbeitsplatz endet hier das Warten auf die Bestätigung, sobald die Buchung
     // im Stand des Hauptrechners steht.
     void aktualisiereStand();
-    // Arbeitsplatz: der Hauptrechner hat die gestellte Buchung abgelehnt.
-    void zahlungAbgelehnt(const std::string &kennung, const QString &grund);
+    // Arbeitsplatz: der Hauptrechner hat die gestellte Buchung abgelehnt; der eingegebene Betrag steht wieder im Feld.
+    // `unbestaetigt`: Es ist offen, ob gebucht ist, das Feld bleibt leer.
+    void zahlungAbgelehnt(const std::string &kennung, const QString &grund, bool unbestaetigt = false);
     // Arbeitsplatz: eine gestellte Buchung ist noch nicht zurück (Buchen gesperrt).
     bool wartet() const { return !m_wartetAuf.empty(); }
 
@@ -113,8 +114,9 @@ private:
     std::string m_wartetAuf;
     QString m_vorbelegt;          // was das Programm ins Betragsfeld gesetzt hat
     std::optional<Cent> m_offen;  // zuletzt gezeigt; leer = noch nichts zu vergleichen
-    Cent m_ueberzahltErwartet = 0; // nach der gestellten Buchung (Arbeitsplatz)
-    bool m_leerNachBuchung = false, m_bucht = false;
+    Cent m_bezahltErwartet = 0;   // nach der gestellten Buchung (Arbeitsplatz)
+    QString m_gestellt;           // Betrag der gestellten Buchung, wie eingegeben; leer bei einer Rücknahme
+    bool m_leerNachBuchung = false, m_unbestaetigt = false, m_bucht = false;
     std::function<bool(const QString &)> m_rueckfrage;
     const Veranstaltung &m_v;
     int m_starter;
@@ -170,7 +172,7 @@ public:
     // Arbeitsplatz: Gebühren nur ansehen, kassieren über das Netz.
     void setzeNurKasse(bool an) { m_nurKasse = an; }
     void aktualisiere(); // auch die Kasse eines daraus geöffneten Paares
-    void zahlungAbgelehnt(const std::string &kennung, const QString &grund);
+    void zahlungAbgelehnt(const std::string &kennung, const QString &grund, bool unbestaetigt = false);
     void oeffneStarter(int starterId);
     // Belege in die Vorschau: Quittung des gewählten Starters, Abrechnung der
     // Veranstaltung (mit Journal nach dem Häkchen). false mit Grund.

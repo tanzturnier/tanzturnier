@@ -281,7 +281,7 @@ public:
     StartgeldFenster *oeffneStartgeld();
     // Arbeitsplatz: der Hauptrechner hat eine Buchung abgelehnt oder nicht mehr
     // bestätigt; der offene Paar-Dialog gibt „Bezahlt buchen“ wieder frei.
-    void zahlungNichtGebucht(const std::string &kennung, const QString &grund);
+    void zahlungNichtGebucht(const std::string &kennung, const QString &grund, bool unbestaetigt = false);
     QPushButton *startgeldKnopf() const { return m_startgeldKnopf; }
 
     QLineEdit *suchfeld() const { return m_suche; }

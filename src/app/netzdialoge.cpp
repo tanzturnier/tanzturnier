@@ -595,7 +595,7 @@ void NetzAnbindung::verknuepfen()
                   .arg(anzeigeZahl(betragText(z.betrag))),
               false);
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
-            c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"));
+            c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"), true);
     }, Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::zahlungUngesichert, this, [this](const Zahlung &, const QString &grund) { meldeUngesichert(grund); }, Qt::QueuedConnection);
     // Check-in (2026-12-28), Wege wie beim Startgeld.

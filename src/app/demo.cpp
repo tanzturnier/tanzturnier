@@ -1,4 +1,6 @@
 #include "anzeigenamen.h"
+#include "pruefliste.h"
+#include "netz/sperrverwaltung.h"
 #include "demo.h"
 #include "ordner.h"
 #include "daten/sicherung.h"
@@ -658,6 +660,52 @@ void kombiniertTest(Hauptfenster &f)
         const bool verworfen = !partner();
         f.uebernehmeTurnier(am.turniere[1], QStringLiteral("Prüfung")); // älterer Stand des Partners
         pruefe(verworfen && !partner(), QStringLiteral("Kombiniertes Turnier: Änderung vom Arbeitsplatz verwirft auch die ESV-Datei des Partners"));
+        // Gegenprüfung: dasselbe aus „Nicht übertragene Eingaben“, wo der gesicherte Stand noch „abgegeben“ sagt.
+        {
+            Veranstaltung mitKennung = am;
+            mitKennung.kennung = "kombiniert-pruefung";
+            f.setzeVeranstaltung(mitKennung);
+            const auto uebernimm = [&](const Turnier &t) {
+                GesicherteEingabe e;
+                e.veranstaltung = QString::fromStdString(f.veranstaltung().kennung);
+                e.bereich = netz::turnierSperrbereich(t.id);
+                e.stand = turnierNachJson(t);
+                QString grund;
+                const bool ok = f.uebernehmeGesicherteEingabe(e, &grund);
+                pruefe(ok, QStringLiteral("Kombiniertes Turnier: gesicherte Eingabe übernommen %1").arg(grund));
+            };
+            const auto fuehrend = [&f] { return f.veranstaltung().turniere[0].ablauf.esvErstellt; };
+            uebernimm(am.turniere[0]);
+            const bool gleichBleibt = partner() && fuehrend();
+            Turnier gesichert = am.turniere[0];
+            for (auto &tanz : gesichert.runden.back().wertungen)
+                std::swap(tanz.front(), tanz.back());
+            uebernimm(gesichert);
+            pruefe(gleichBleibt && !partner() && !fuehrend(),
+                   QStringLiteral("Kombiniertes Turnier: geänderter Stand aus der Prüfliste verwirft die ESV-Dateien beider Turniere"));
+        }
+        // Gegenprüfung: Die Ausfallmeldung des Partners erledigt seinen Merker, nicht den des führenden Turniers.
+        {
+            Veranstaltung aus = am;
+            aus.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
+            aus.turniere[1].ablauf.esvErstellt = aus.turniere[0].ablauf.esvErstellt = false;
+            f.setzeVeranstaltung(aus);
+            const auto alteWahl = exportErsatz().dateiwahl;
+            const QTemporaryDir ziel;
+            exportErsatz().dateiwahl = [&](const QString &) { return ziel.filePath(QStringLiteral("ausfall.json")); };
+            druckoptionenAbfangen() = [](QDialog &d) {
+                if (auto *e = qobject_cast<EsvDialog *>(&d)) {
+                    e->setzeTrotzdem(true);
+                    e->speichere();
+                }
+                return true;
+            };
+            f.oeffneEsvDatei(1, true);
+            druckoptionenAbfangen() = abfangen;
+            exportErsatz().dateiwahl = alteWahl;
+            pruefe(partner() && !f.veranstaltung().turniere[0].ablauf.esvErstellt,
+                   QStringLiteral("Kombiniertes Turnier: Ausfallmeldung des Partners gilt für den Partner"));
+        }
         f.setzeVeranstaltung(ohneMerker);
     }
     // Partner: eigene Ablaufseite zeigt die Verknüpfung, „Weiter“ gesperrt.

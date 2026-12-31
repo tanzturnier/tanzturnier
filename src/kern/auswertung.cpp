@@ -1044,7 +1044,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.esvErstellt = t.ablauf.esvErstellt;
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))
-            if (!p->ablauf.esvErstellt && !istBreitensportwettbewerb(*p) && regelnDesTurniers(v, *p).verband == "DTV")
+            if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && !istBreitensportwettbewerb(*p) && regelnDesTurniers(v, *p).verband == "DTV")
                 l.esvPartnerOffen.push_back({p->id, titelOderArt(*p)});
     l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
     l.datensicherung = a.datensicherung;

@@ -1432,7 +1432,7 @@ bool partnerdateiVeraltet(const Veranstaltung &v, const Turnier &neu)
         return false;
     std::vector<int> abgegeben;
     for (const Turnier *p : partnerturniere(v, *alt))
-        if (p->ablauf.esvErstellt)
+        if (p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen) // dort steht er für die Ausfallmeldung
             abgegeben.push_back(static_cast<int>(p - v.turniere.data()));
     if (abgegeben.empty())
         return false;
@@ -1442,6 +1442,21 @@ bool partnerdateiVeraltet(const Veranstaltung &v, const Turnier &neu)
     danach.turniere[static_cast<std::size_t>(alt - v.turniere.begin())] = neu;
     return std::any_of(abgegeben.begin(), abgegeben.end(),
                        [&](int i) { return erzeugeErgebnis(v, i).daten != erzeugeErgebnis(danach, i).daten; });
+}
+
+bool ersetzeTurnier(Veranstaltung &v, const Turnier &t)
+{
+    const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == t.id; });
+    if (it == v.turniere.end())
+        return false;
+    const bool abgegeben = it->ablauf.esvErstellt, partnerdatei = partnerdateiVeraltet(v, t);
+    *it = t;
+    it->ablauf.partnerVeraltet = partnerdatei;
+    setzePartnermerkerZurueck(v);
+    // Abgegeben wird nur am Hauptrechner; ein älterer Stand des Partners setzt den Merker nicht wieder.
+    if (!abgegeben && fuehrendesTurnier(v, *it))
+        it->ablauf.esvErstellt = false;
+    return true;
 }
 
 QString uploadSperre(const Turnier &t, bool endergebnis)

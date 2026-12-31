@@ -432,6 +432,40 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         pruefe(wartet && leerBeimWarten && gewarnt && !n.wartet() && n.betragFeld()->text().isEmpty()
                    && n.meldung()->text() == QStringLiteral("Vom Hauptrechner gebucht."),
                QStringLiteral("Startgeld am Arbeitsplatz: gleichzeitig kassiert wird gemeldet, sonst nur die Bestätigung"));
+        // Gegenprüfung zu R2-KW-1: abgelehnt → der eingegebene Betrag steht wieder da, nicht der ganze offene;
+        // unbestätigt → leer, denn er kann gebucht sein.
+        v.zahlungen.clear();
+        n.aktualisiere();
+        tippe(n, QStringLiteral("10"));
+        enter(n);
+        n.zahlungAbgelehnt(unterwegs->kennung, QStringLiteral("Probe"));
+        const bool wieder = !n.wartet() && n.betragFeld()->text() == QStringLiteral("10") && n.meldung()->text().contains(QStringLiteral("Nicht gebucht"));
+        n.aktualisiereStand();
+        const bool bleibtStehen = n.betragFeld()->text() == QStringLiteral("10");
+        enter(n);
+        const Zahlung offeneZahlung = *unterwegs;
+        n.zahlungAbgelehnt(offeneZahlung.kennung, QStringLiteral("Probe"), true);
+        const bool leerOffen = n.betragFeld()->text().isEmpty() && n.meldung()->text() == QStringLiteral("Probe");
+        enter(n);
+        bucheZahlung(v, offeneZahlung); // war doch angekommen
+        n.aktualisiereStand();
+        pruefe(wieder && bleibtStehen && leerOffen && unterwegs->kennung == offeneZahlung.kennung && n.betragFeld()->text().isEmpty(),
+               QStringLiteral("Startgeld am Arbeitsplatz: abgelehnt steht der eingegebene Betrag wieder da, unbestätigt bleibt das Feld leer"));
+        // Gegenprüfung: Sinkt inzwischen nur die Gebühr, hat niemand sonst kassiert.
+        v.zahlungen.clear();
+        n.aktualisiere();
+        enter(n);
+        const auto gebuehr = [&](Cent c) {
+            for (Turnier &t : v.turniere)
+                if (Meldung *m = meldungVon(t, wen); m && m->gebuehr.art == Gebuehrart::Abweichend)
+                    m->gebuehr.betrag = c;
+        };
+        gebuehr(2000);
+        bucheZahlung(v, *unterwegs);
+        n.aktualisiereStand();
+        pruefe(startgeldDesStarters(v, wen).ueberzahlt == 250 && n.meldung()->text() == QStringLiteral("Vom Hauptrechner gebucht."),
+               QStringLiteral("Startgeld am Arbeitsplatz: gesunkene Gebühr ist keine zweite Kasse (%1)").arg(n.meldung()->text()));
+        gebuehr(2250);
         // Aus der Übersicht geöffnetes Paar: Auch dort kommt der neue Stand an.
         v.zahlungen.clear();
         StartgeldFenster *offen = nullptr;
@@ -441,7 +475,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         });
         offen = &u;
         QString feld;
-        bool eigeneStill = false;
+        bool eigeneStill = false, restBleibtWeg = false;
         u.setzeDialogErsatz([&](StartgeldStarterDialog &d) {
             const StartgeldStarter s = startgeldDesStarters(v, wen);
             for (int i = 0; i < static_cast<int>(s.meldungen.size()); ++i)
@@ -449,6 +483,15 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
                     d.setzeGebuehr(i, Gebuehrart::Abweichend, 3000);
                     eigeneStill = d.kasse()->betragFeld()->text() == QStringLiteral("30,00") && d.kasse()->meldung()->text().isEmpty();
                     d.setzeGebuehr(i, Gebuehrart::Abweichend, 2250);
+                    // Gegenprüfung: Das Gebührenfeld meldet sich auch beim bloßen Verlassen.
+                    d.kasse()->setzeZahlungsweg([&](const Zahlung &z, QString *) { return bucheZahlung(v, z).empty(); });
+                    tippe(*d.kasse(), QStringLiteral("5"));
+                    enter(*d.kasse());
+                    d.setzeGebuehr(i, Gebuehrart::Abweichend, 2250);
+                    enter(*d.kasse());
+                    restBleibtWeg = d.kasse()->betragFeld()->text().isEmpty() && bezahlt() == 500;
+                    v.zahlungen.clear();
+                    d.kasse()->aktualisiere();
                 }
             bucheZahlung(v, neueZahlung(wen, 1000, Zahlart::Bar, {}));
             u.aktualisiere();
@@ -456,6 +499,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         });
         u.oeffneStarter(wen);
         pruefe(eigeneStill, QStringLiteral("Startgeld: eigene Änderung der Gebühr gilt nicht als Änderung von außen"));
+        pruefe(restBleibtWeg, QStringLiteral("Startgeld: unverändertes Gebührenfeld bietet nach einer Teilzahlung den Rest nicht wieder an"));
         pruefe(feld == QStringLiteral("12,50"), QStringLiteral("Startgeld: Kasse aus der Übersicht folgt dem Stand (%1)").arg(feld));
         v.zahlungen = zahlungenVorher;
         v.turniere = turniereVorher;
