@@ -286,12 +286,14 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
     const std::size_t anzahl = r.auslosung.jeTanz ? r.auslosung.gruppen.size() : std::min<std::size_t>(1, r.auslosung.gruppen.size());
     for (std::size_t d = 0; d < anzahl; ++d) {
         QJsonArray gruppen;
-        for (const auto &g : r.auslosung.gruppen[d]) {
+        const auto &los = r.auslosung.gruppen[d];
+        const bool startfolge = std::all_of(los.begin(), los.end(), [](const auto &g) { return g.size() <= 1; });
+        for (const auto &g : los) {
             QJsonArray n;
             for (int nr : g)
                 if (std::find(da.begin(), da.end(), nr) != da.end())
                     n.append(nr);
-            if (!n.isEmpty() || g.size() > 1) // eine Startfolge rückt auf, Gruppen behalten ihre Nummer
+            if (!n.isEmpty() || !startfolge) // eine Startfolge rückt auf, Gruppen behalten ihre Nummer
                 gruppen.append(n);
         }
         const QString name = !r.auslosung.jeTanz ? QSATZ("alle Tänze")

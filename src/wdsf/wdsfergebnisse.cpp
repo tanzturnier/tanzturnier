@@ -255,6 +255,8 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             } else if (r.startnummern != q.feld) {
                 hinweis(WdsfVeranstaltungslader::tr("Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.")
                             .arg(q.name).arg(q.feld.size()).arg(r.startnummern.size()));
+                r.feldBehalten = r.startnummern; // so entschieden: Es hat niemand nachträglich korrigiert (kern/ablauf.h, folgefeldWarnung)
+                std::sort(r.feldBehalten.begin(), r.feldBehalten.end());
                 r.startnummern = q.feld;
                 r.wertungen.clear();
                 normalisiere(t);

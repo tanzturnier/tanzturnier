@@ -1551,6 +1551,25 @@ private slots:
             QCOMPARE(m.anwesenheit, Anwesenheit::Anwesend);
     }
 
+    // Gegenprüfung zu R2-TL-1: Weicht das Feld der WDSF vom errechneten ab, gilt das der WDSF. Eine Korrektur gab es nicht,
+    // die Listen dürfen also keine behaupten.
+    void abweichendesFeldOhneKorrekturhinweis()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 6}); // die WDSF führt Nr. 17 statt Nr. 16
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        WdsfImportbericht b;
+        const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+        const Turnier &t = v.turniere.at(0);
+        QCOMPARE(t.runden.size(), size_t(2));
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{11, 12, 13, 14, 15, 17}));
+        QVERIFY2(b.hinweise.join(u'\n').contains(QStringLiteral("weicht von dem ab")), qPrintable(b.hinweise.join(u'\n')));
+        QCOMPARE(folgefeldWarnung(t, 0, regelnDesTurniers(v, t)), std::string());
+    }
+
     void ergebnisseZwischendurch()
     {
         // Softwarewechsel: erst der Stand nach Runde 1, später derselbe Wettbewerb mit Endrunde.

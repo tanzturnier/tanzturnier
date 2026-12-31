@@ -1133,7 +1133,8 @@ std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return {};
     bool offen = feldNachKorrekturOffen(t, ri, regeln);
-    if (!offen && t.runden[static_cast<std::size_t>(ri)].beendet.empty()) { // nach „Zurück“: dieselbe Prüfung wie beim Weiter
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (!offen && r.beendet.empty() && !r.siegerWeiter) { // nach „Zurück“: dieselbe Prüfung wie beim Weiter; der Sieger des Kleinen Finales kommt erst mit „Weiter“ dazu
         Turnier x = t;
         x.runden[static_cast<std::size_t>(ri)].beendet = "-";
         offen = feldNachKorrekturOffen(x, ri, regeln);

@@ -339,6 +339,21 @@ private slots:
             QCOMPARE(z.zellen.back().toInt(), QList<int>({1, 4, 9}).contains(z.zellen[0].toInt()) ? 1 : 2);
     }
 
+    // Gegenprüfung zu R2-MT-1: Fiel das einzige Paar einer Gruppe aus, rückten am Tablet die Gruppen dahinter auf, auf dem Papier nicht.
+    void gruppennummerBleibtNachAusfall()
+    {
+        Turnier t = turnier("Einzel", "B", 9, 5);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, regeln(), &f), f.c_str());
+        Runde &r = t.runden[0];
+        r.auslosung.gruppen = {{{7}, {1, 2, 3, 4}, {5, 6, 8, 9}}};
+        r.auslosung.herkunft = Losherkunft::Ausgelost;
+        r.auslosung.jeTanz = true;
+        faelltAus(r, 7, Ausfallart::NichtAngetreten);
+        const QJsonArray g = leitungTeil(mit(t), t, QStringLiteral("auslosung"), 0)["taenze"][0]["gruppen"].toArray();
+        QCOMPARE(g, (QJsonArray{QJsonArray{}, QJsonArray{1, 2, 3, 4}, QJsonArray{5, 6, 8, 9}}));
+    }
+
     // R2-MT-2: Der Reiter „Vorstellung“ nannte immer die Endrunde oder alle Starter, auch wenn eine andere Runde lief.
     void vorstellungJeRunde()
     {

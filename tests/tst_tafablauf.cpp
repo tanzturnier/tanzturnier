@@ -569,6 +569,11 @@ private slots:
         };
         werte(1, {8, 6, 7, 9, 10});
         QVERIFY(siegerFehltImGrossenFinale(t, 1));
+        // Gegenprüfung zu R2-TL-1: Bis zum „Weiter“ fehlt der Sieger im Großen Finale; das ist keine Korrektur, also keine Warnung.
+        t.runden[1].beendet.clear();
+        QCOMPARE(folgefeldWarnung(t, 1, regeln()), std::string());
+        t.runden[1].beendet = kJetzt;
+        QVERIFY(!folgefeldWarnung(t, 1, regeln()).empty());
         trageSiegerInsGrosseFinale(t, 1, kJetzt);
         QVERIFY(!siegerFehltImGrossenFinale(t, 1));
         QCOMPARE(t.runden[2].startnummern, (std::vector<int>{1, 2, 3, 4, 5, 8}));
