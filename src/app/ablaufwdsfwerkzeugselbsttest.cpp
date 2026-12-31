@@ -324,7 +324,8 @@ void papierAjs(Buehne &b, const QMap<QString, QList<AjsTanz>> &jeRichter)
             for (int tanz = 0; tanz < i.value().size(); ++tanz) {
                 d->waehleZettel(b.wrId(i.key()), tanz);
                 for (int z = 0; z < d->erfassung()->rowCount(); ++z) {
-                    const int nr = QRegularExpression(QStringLiteral("\\d+")).match(d->erfassung()->item(z, 0)->text()).captured().toInt();
+                    const QString kopf = d->erfassung()->item(z, 0)->text();
+                    const int nr = QRegularExpression(QStringLiteral("\\d+")).match(kopf).captured().toInt();
                     const QList<int> werte = i.value()[tanz][nr];
                     if (werte.size() != d->erfassung()->columnCount() - 1)
                         rot << QStringLiteral("%1 Nr. %2: %3 Spalten").arg(i.key()).arg(nr).arg(d->erfassung()->columnCount() - 1);
@@ -401,7 +402,7 @@ void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen, c
                     nochDeutsch.removeAll(*k);
             }
         for (const QString &s : stellen)
-            if (s.section(u'|', 0, 0) == de.kennung && s.section(u'|', 1, 1).toInt() == runde + 1 && texte.contains(s.section(u'|', 2)))
+            if (const int stelle = s.section(u'|', 1, 1).toInt(); stelle == runde + 1 && s.section(u'|', 0, 0) == de.kennung && texte.contains(s.section(u'|', 2)))
                 offen.removeAll(s);
     };
     for (Liste l : listenDerEbene(Ebene::Turnier))

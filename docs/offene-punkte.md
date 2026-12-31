@@ -89,6 +89,16 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - P3 Netz, Startgeld: Bleibt ein Eintrag „fehlende Zahlung“ liegen, wird die Zahlung danach storniert und die alte Kopie ein zweites Mal geöffnet, trägt „Nachtragen“ die Zahlung ohne ihr Storno ein (pruefeBestaetigteZahlungen, Zweig zurueckgenommen beachtet inPruefliste nicht). Vorschlag: Eintrag erledigen, sobald der Hauptrechner die Zahlung wieder hat.
 - P3 HTML-Ergebnisseite nennt den Ausfall in einer Stichrunde nicht (Plätze stimmen).
 
+## Aus den festen Turnierabläufen (2026-12-31)
+
+- P3 Turnierbericht: Bei angesetzter Stichrunde um Platz 1 steht „Entscheidung: Veranstalter, Veranstalter“ (stichrunde.cpp um Z. 886 setzt Zuständigen und `durch` ein, die Ablaufseite übergibt denselben Namen).
+- P2 Regionalliga Formation nach „Finals anlegen“: Aushang „Weiter in das Große Finale“ (`qualifiziertePaare`, listen.cpp) und Saalmonitor (monitorfolge.cpp) nennen das Kleine Finale nicht; der Hinweis im Druck hängt an `folgtKleinesFinale` und fehlt bei der Liga. Im Ablauf dtv-formation als Ausnahme vermerkt.
+- P3 Ergebnisliste Formation: Entscheidet die untere WR-Gruppe (19.3), steht dort als Begründung „R11: … alle Wertungen wie ein Tanz“; Plätze stimmen.
+- P3 Formationen: „ist kein Formation ausgeschieden“ (Aushang), „5 Paare weiter in die Endrunde“ und „auf Platz 2.–4..“ (Vorkommnisse in der ESV-Datei, ablaufseite.cpp um Z. 8659).
+- P3 Kein Fenster für die WDSF-Statusfolge (InProgress, Processing, Closed) gefunden; der Ablauf ruft sie über WdsfClient. Klären, ob gewollt.
+- P2 Reiter „Runden“ kennt die Entscheidung der Chairperson am Finalschnitt nicht (runden.cpp um Z. 935–950): Halbfinale mit Gleichstand auf 6–7, 5 gewählt, Finale angelegt; dort stehen 7 statt 5 weiter. Im Ablauf wdsf-einzel als Ausnahme vermerkt.
+- Ergänzung R2-AG-5: Auch der Zwischenstand auf dem Tablet nennt die Disqualifikation nicht; der geführte Ablauf zeigt das Paar ohne Platz.
+
 ## Technisch offen
 
 - Fehlerberichte (`docs/diagnose.md`), vor dem ersten Einsatz:

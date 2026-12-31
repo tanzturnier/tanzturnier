@@ -868,7 +868,7 @@ Ausgabe Buehne::liesWdsf(int runde) const
 
 // --- Vergleichen ---------------------------------------------------------------------------
 
-bool Buehne::istEndrunde(int runde) const { return runde >= 0 && t().runden[static_cast<std::size_t>(runde)].art == Rundenart::Endrunde; }
+bool Buehne::istEndrunde(int runde) const { return runde >= 0 && istPlatzierungsrunde(t().runden[static_cast<std::size_t>(runde)]); }
 
 // Starter des Kleinen Finales, wenn `runde` das Große ist, und umgekehrt; sonst leer
 std::set<int> Buehne::anderesFinale(int runde) const
