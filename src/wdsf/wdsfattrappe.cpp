@@ -376,6 +376,8 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
     get(QStringLiteral("/team/<arg>"), [this](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/team/%1").arg(id), a))
             return *v;
+        if (teams.contains(id))
+            return antwort("team", json(teams.value(id)));
         return antwort("team", json(QJsonObject{{"id", id}, {"name", "TSC Beispiel A"}, {"country", "GER"}, {"status", "Active"},
                                                 {"kind", "Formation"}, {"kindHipHop", ""}, {"size", "Large"}, {"division", "General"},
                                                 {"age", "Adult"}, {"retireOn", QJsonValue()},

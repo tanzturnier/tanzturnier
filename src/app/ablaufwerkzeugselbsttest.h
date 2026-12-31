@@ -153,7 +153,7 @@ public:
     void unterlagen();
 
     // --- Lesen und Vergleichen --------------------------------------------------
-    QList<Ausgabe> lies(int runde); // alles, was gerade dasteht
+    virtual QList<Ausgabe> lies(int runde); // alles, was gerade dasteht; andere Wertung, eigene Leser: ablaufformationselbsttest.h
     QStringList liesAlles();        // zu allen Runden und im Ganzen, je Aussage eine Zeile
     void vergleiche(const Erwartung &e);
     QJsonObject http(const char *methode, const QString &pfad, const QJsonObject &rumpf = {}, const QString &sitzung = {}, int *status = nullptr);
@@ -174,7 +174,7 @@ public:
     QStringList fragen;    // Titel der Rückfragen seit dem letzten Schritt
     QStringList meldungen; // Texte der Meldungen seit dem letzten Schritt
 
-private:
+protected:
     void richteEin(int turnier);
     void oeffneDatei(const QString &pfad);
     void koppleTablet();

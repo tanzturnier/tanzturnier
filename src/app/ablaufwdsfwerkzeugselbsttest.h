@@ -61,6 +61,7 @@ void papierAjs(Buehne &b, const QMap<QString, QList<AjsTanz>> &jeRichter);
 // --- Englischer Druck ----------------------------------------------------------------------------------
 // Jede Liste des Turniers und seiner Runden, die sich deutsch drucken lässt, auch englisch: gleicher Aufbau, gleiche Zahlen,
 // keine deutschen Titel, Rundennamen oder Vermerke. `stellen`: „Liste|Runde|Text“, der dort stehen muss.
-void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen);
+// `bekannt`: offener Befund, Anfang des Textes, der noch deutsch ist; ist er weg, schlägt die Prüfung fehl.
+void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen, const QStringList &bekannt = {});
 
 } // namespace tz::ablauf

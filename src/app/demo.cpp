@@ -139,6 +139,7 @@ void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString
 void ablaufDtvEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtveinzelselbsttest.cpp
 void ablaufWdsfEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfeinzelselbsttest.cpp
 void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtvformationselbsttest.cpp
+void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfformationselbsttest.cpp
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
@@ -6352,6 +6353,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufDtvFormationTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf-wdsf-formation")) {
+        ablaufWdsfFormationTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("hoffnungsrunde")) {
         hoffnungsrundenTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -7460,6 +7465,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     ablaufDtvEinzelTest(f, [](bool ok, const QString &was) { pruefe(ok, was); }); // ganze Turnierabläufe
     ablaufWdsfEinzelTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
     ablaufDtvFormationTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+    ablaufWdsfFormationTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
 
     qInfo("Selbsttest: %s", fehlerzahl ? "FEHLGESCHLAGEN" : "bestanden");
     if (druckSpracheVorher.isValid())

@@ -335,7 +335,7 @@ void papierAjs(Buehne &b, const QMap<QString, QList<AjsTanz>> &jeRichter)
     b.pruefe(rot.isEmpty(), QStringLiteral("Papierzettel %1 erfasst %2").arg(QStringList(jeRichter.keys()).join(u' '), rot.mid(0, 5).join(QStringLiteral("; "))));
 }
 
-void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen)
+void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen, const QStringList &bekannt)
 {
     static const QRegularExpression deutsch(QStringLiteral(
         "[äöüÄÖÜß]|\\b(Platz|Paare?|Kreuze?|Vorrunde|Halbfinale|Endrunde|Zwischenrunde|weiter|disqualifiziert|disq\\.|Summe|ausgeschieden|Wertungsrichter|"
@@ -349,7 +349,7 @@ void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen)
     };
     const Veranstaltung &v = b.veranstaltung();
     const int turnier = static_cast<int>(&b.t() - v.turniere.data());
-    QStringList fehler, offen = stellen;
+    QStringList fehler, offen = stellen, nochDeutsch = bekannt;
     int listen = 0;
     const auto einer = [&](Liste liste, int runde) {
         Druckauftrag auftrag{liste, turnier, runde};
@@ -387,8 +387,13 @@ void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen)
                 melde(QStringLiteral("Zettel %1 mit anderen Nummern").arg(de.zettel[i].kuerzel));
         }
         for (const QString &x : texte)
-            if (const auto m = deutsch.match(x); m.hasMatch())
-                melde(QStringLiteral("deutsch: „%1“").arg(x));
+            if (const auto m = deutsch.match(x); m.hasMatch()) {
+                const auto k = std::find_if(bekannt.begin(), bekannt.end(), [&](const QString &anfang) { return x.startsWith(anfang); });
+                if (k == bekannt.end())
+                    melde(QStringLiteral("deutsch: „%1“").arg(x));
+                else
+                    nochDeutsch.removeAll(*k);
+            }
         for (const QString &s : stellen)
             if (s.section(u'|', 0, 0) == de.kennung && s.section(u'|', 1, 1).toInt() == runde + 1 && texte.contains(s.section(u'|', 2)))
                 offen.removeAll(s);
@@ -404,6 +409,8 @@ void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen)
     }
     for (const QString &s : offen)
         fehler << QStringLiteral("fehlt: ") + s;
+    for (const QString &s : nochDeutsch)
+        fehler << QStringLiteral("nicht mehr deutsch, bitte streichen: ") + s;
     fehler.removeDuplicates();
     b.pruefe(fehler.isEmpty(), QStringLiteral("%1: %2 Listen englisch wie deutsch%3").arg(was).arg(listen).arg(fehler.isEmpty() ? QString() : QStringLiteral("\n            ") + fehler.join(QStringLiteral("\n            "))));
 }

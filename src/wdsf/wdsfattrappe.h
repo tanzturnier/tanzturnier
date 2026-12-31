@@ -48,6 +48,7 @@ public:
     // Teilnehmer tragen dazu „art“: couple, team oder single.
     QMap<int, QJsonObject> teilnehmer;
     QMap<int, QJsonObject> offizielle;
+    QMap<int, QJsonObject> teams; // Antworten auf /team/<id>; ohne Eintrag ein erfundenes Team mit einem Mitglied
     QMap<int, QString> wettbewerbsstatus; // Wettbewerb → Status
 
     // Beobachtet
