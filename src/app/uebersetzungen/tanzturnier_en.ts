@@ -8727,6 +8727,10 @@ Confirm the late entry? The confirmation appears in the competition report. With
         <source>„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.</source>
         <translation>“%1” is still open in another window or on another computer.</translation>
     </message>
+    <message>
+        <source>Der Titel darf nicht leer sein.</source>
+        <translation>The title must not be empty.</translation>
+    </message>
 </context>
 <context>
     <name>Zugang</name>
@@ -15532,6 +15536,38 @@ The file is added next to it as a separate event marked “(imported)”. The ex
     <message>
         <source>Importieren</source>
         <translation>Import</translation>
+    </message>
+    <message>
+        <source>Umbenennen …</source>
+        <translation>Rename …</translation>
+    </message>
+    <message>
+        <source>Ändert den Titel der gewählten Veranstaltung und macht sie auf Wunsch zur Testveranstaltung (F2).</source>
+        <translation>Changes the title of the selected event and, if you wish, turns it into a test event (F2).</translation>
+    </message>
+    <message>
+        <source>Veranstaltung umbenennen</source>
+        <translation>Rename event</translation>
+    </message>
+    <message>
+        <source>Testveranstaltung (Titel beginnt mit „Test:“)</source>
+        <translation>Test event (title starts with “Test:”)</translation>
+    </message>
+    <message>
+        <source>Eine Testveranstaltung bietet Testpaare und zufällige Wertungen an. Umbenannt wird diese Veranstaltung selbst. Soll das Original erhalten bleiben, vorher „Duplizieren“ und die Kopie umbenennen.
+
+Turniernummern der ESV und ein eingeschalteter Export als Webseiten bleiben bestehen: Auch Testergebnisse können damit nach außen gehen.</source>
+        <translation>A test event offers test couples and random marks. The renaming applies to this event itself. To keep the original, use “Duplicate” first and rename the copy.
+
+ESV competition numbers and an active web page export remain in place, so test results can still go public.</translation>
+    </message>
+    <message>
+        <source>Umbenennen</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>Umbenennen fehlgeschlagen</source>
+        <translation>Renaming failed</translation>
     </message>
 </context>
 <context>

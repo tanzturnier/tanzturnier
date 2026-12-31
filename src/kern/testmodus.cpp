@@ -20,14 +20,40 @@
 
 namespace tz {
 
-bool istTestveranstaltung(const Veranstaltung &v)
+namespace {
+
+constexpr std::string_view kTestvorsatz = "test:";
+
+std::string_view ohneRand(std::string_view s)
 {
-    constexpr std::string_view praefix = "test:";
-    const auto anfang = v.titel.find_first_not_of(" \t");
-    if (anfang == std::string::npos || v.titel.size() - anfang < praefix.size())
-        return false;
-    return std::equal(praefix.begin(), praefix.end(), v.titel.begin() + static_cast<std::ptrdiff_t>(anfang),
-                      [](char p, char c) { return p == std::tolower(static_cast<unsigned char>(c)); });
+    const auto a = s.find_first_not_of(" \t");
+    return a == std::string_view::npos ? std::string_view{} : s.substr(a, s.find_last_not_of(" \t") - a + 1);
+}
+
+} // namespace
+
+bool istTesttitel(std::string_view titel)
+{
+    titel = ohneRand(titel);
+    return titel.size() >= kTestvorsatz.size()
+           && std::equal(kTestvorsatz.begin(), kTestvorsatz.end(), titel.begin(),
+                         [](char p, char c) { return p == std::tolower(static_cast<unsigned char>(c)); });
+}
+
+bool istTestveranstaltung(const Veranstaltung &v) { return istTesttitel(v.titel); }
+
+std::string titelMitTest(std::string_view titel)
+{
+    titel = ohneRand(titel);
+    return istTesttitel(titel) ? std::string(titel) : "Test: " + std::string(titel);
+}
+
+std::string titelOhneTest(std::string_view titel)
+{
+    titel = ohneRand(titel);
+    while (istTesttitel(titel))
+        titel = ohneRand(titel.substr(kTestvorsatz.size()));
+    return std::string(titel);
 }
 
 namespace {

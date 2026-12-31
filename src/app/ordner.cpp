@@ -3,12 +3,15 @@
 #include "daten/dateisperre.h"
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
+#include "kern/testmodus.h"
 
 #include "daten/sicherung.h"
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
@@ -148,7 +151,7 @@ QStringList anNachbartagen(const QList<Veranstaltungseintrag> &liste, const QDat
         return r;
     for (const Veranstaltungseintrag &e : liste) {
         const QDate a = QDate::fromString(e.datumVon, Qt::ISODate), b = QDate::fromString(e.datumBis, Qt::ISODate);
-        if ((!ausser.isEmpty() && e.pfad == ausser) || !e.lesbar || !a.isValid() || e.titel.startsWith(QStringLiteral("Test:")))
+        if ((!ausser.isEmpty() && e.pfad == ausser) || !e.lesbar || !a.isValid() || istTesttitel(e.titel.toStdString()))
             continue;
         if ((b.isValid() ? b : a).addDays(1) == von || ende.addDays(1) == a)
             r << e.titel;
@@ -307,6 +310,36 @@ QString dupliziere(const QString &pfad, QString *fehler)
     if (!speichereNeu(v, ziel, fehler))
         return {};
     return ziel;
+}
+
+bool benenneUm(const QString &pfad, const QString &titel, QString *fehler)
+{
+    const auto scheitert = [fehler](const QString &grund) {
+        if (fehler)
+            *fehler = grund;
+        return false;
+    };
+    if (titel.trimmed().isEmpty())
+        return scheitert(QObject::tr("Der Titel darf nicht leer sein."));
+    Dateisperre sperre; // bis nach dem Schreiben: Niemand darf die Datei dazwischen öffnen
+    if (const auto e = sperre.nimm(pfad); e == Dateisperre::Ergebnis::HierOffen || e == Dateisperre::Ergebnis::AndererRechner)
+        return scheitert(QObject::tr("„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.")
+                             .arg(QFileInfo(pfad).completeBaseName()));
+    QFile quelle(pfad);
+    if (!quelle.open(QIODevice::ReadOnly))
+        return scheitert(quelle.errorString());
+    QJsonObject o = QJsonDocument::fromJson(quelle.readAll()).object();
+    quelle.close(); // Windows ersetzt keine geöffnete Datei
+    Veranstaltung v;
+    if (!ausJson(o, v, fehler)) // Beschädigtes und Dateien neuerer Programmstände nicht anfassen
+        return false;
+    // Nicht über speichere(): Das schriebe die ganze Datei im heutigen Stand und überginge die Hinweise beim Öffnen.
+    o[QLatin1String("titel")] = titel.trimmed();
+    const QByteArray inhalt = QJsonDocument(o).toJson(QJsonDocument::Indented);
+    QSaveFile datei(pfad);
+    if (!datei.open(QIODevice::WriteOnly) || datei.write(inhalt) != inhalt.size() || !datei.commit())
+        return scheitert(datei.errorString());
+    return true;
 }
 
 bool exportiere(const QString &ordner, const QString &pfad, const QString &ziel, QString *fehler, QString *fremdesBild)

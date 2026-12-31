@@ -120,7 +120,9 @@ struct Annahmen {
     // AJS-A8 (Frage A7/A9): Rundentyp aus Paarzahl und Runde: Endrunde =
     // Finale, bis 12 Paare Halbfinale, bis 24 Paare Viertelfinale. Die
     // Gleichstands-Ausnahmen 25–28 (Viertelfinale) und 13–14 (Halbfinale)
-    // werden anhand der vorherigen Runde berücksichtigt.
+    // werden anhand der vorherigen Runde berücksichtigt. Wo es keine absolute
+    // Wertung im Viertelfinale gibt (World Open), sind auch 15–24 Paare ein
+    // Halbfinale, wenn nach der Vorgabe das Finale folgt.
     bool ajsRundentypAusPaarzahl = true;
     // AJS-A9 (Frage A8): Ausgeschiedene einer AJS-Runde werden nach Gesamtpunkten
     // platziert, Gleichstand = geteilter Platz („13.–14.“).

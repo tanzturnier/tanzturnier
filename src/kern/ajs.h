@@ -117,7 +117,9 @@ std::string ajsRundentyp(int paare, bool endrunde);
 // ausnahmsweise 7): in einer Folgerunde (ri > 0) gelten 25–28 Paare als
 // Viertelfinale und 13–14 als Halbfinale, wenn die Geltung der Turnierform
 // diesen Rundentyp enthält (Halbfinale nur, wenn sie kein Viertelfinale
-// kennt oder die Runde davor höchstens 28 Paare hatte).
+// kennt oder die Runde davor höchstens 28 Paare hatte). Kennt die Geltung kein
+// Viertelfinale (World Open), gelten auch 15–24 Paare als Halbfinale, wenn nach
+// der Vorgabe das Finale folgt (Fehlermeldung vom 2026-12-31).
 std::string ajsRundentypImTurnier(const AjsRegeln &g, const Turnier &t, int ri);
 // Toleranz nach der Geltung (HB 4.2): Vorgabe in Hundertsteln (0 = keine),
 // `chairperson` = legt die Chairperson fest, `ermessen` = AJS nach Ermessen.

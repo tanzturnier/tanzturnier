@@ -1144,7 +1144,7 @@ void starterauswahlTest()
 // automatisch speichern über die Seiten, Turniere duplizieren/umsortieren,
 // Flächen, Panels, Wechsel und Wiederöffnen, Duplizieren der Veranstaltung,
 // Speicherfehler.
-void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fotoVon)
+void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fotoVon, const QString &dialogbild)
 {
     auto anzahlTurniereInNavigation = [](QTreeWidget *nav) {
         int n = 0;
@@ -1601,6 +1601,40 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(!kopie.isEmpty() && kopie != pfad && lade(kopie, kv) && kv.titel == "Frühjahrspokal 2027 (Kopie)"
                && kv.turniere.size() == 3 && a->eintraege().size() == 3 && a->gewaehlterPfad() == kopie,
            QStringLiteral("Veranstaltung dupliziert: %1 %2").arg(QFileInfo(kopie).fileName(), fehler));
+
+    // Kopie über den Dialog zur Testveranstaltung machen: Häkchen und Titel folgen einander.
+    {
+        bool dialogOk = false, hinweisGanz = false;
+        QTimer::singleShot(0, a, [&] {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!d)
+                return;
+            auto *titel = d->findChild<QLineEdit *>();
+            auto *test = d->findChild<QCheckBox *>();
+            auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+            const bool anfang = !test->isChecked() && !ok->isEnabled();
+            test->setChecked(true);
+            const bool an = titel->text() == QStringLiteral("Test: Frühjahrspokal 2027 (Kopie)") && ok->isEnabled();
+            titel->setText(QStringLiteral("Probe"));
+            const bool aus = !test->isChecked();
+            titel->setText(QStringLiteral("Test:"));
+            const bool leer = test->isChecked() && !ok->isEnabled();
+            titel->setText(QStringLiteral("Test: Probe"));
+            dialogOk = anfang && an && aus && leer && ok->isEnabled();
+            warte(); // das Fenster darf noch mit dem Inhalt wachsen
+            const auto *hinweis = d->findChild<QLabel *>(QStringLiteral("hinweis"));
+            hinweisGanz = hinweis->height() >= hinweis->heightForWidth(hinweis->width());
+            if (!dialogbild.isEmpty())
+                d->grab().save(dialogbild);
+            d->accept();
+        });
+        a->knopfUmbenennen()->click();
+        pruefe(hinweisGanz, QStringLiteral("Umbenennen: Hinweistext im Dialog nicht abgeschnitten"));
+        Veranstaltung tv;
+        pruefe(dialogOk && lade(kopie, tv) && tv.titel == "Test: Probe" && tv.kennung == kv.kennung && istTestveranstaltung(tv)
+                   && a->gewaehlterPfad() == kopie && a->tabelle()->item(a->tabelle()->currentRow(), 0)->text() == QStringLiteral("Test: Probe"),
+               QStringLiteral("Veranstaltung umbenannt und damit Testveranstaltung, Zeile bleibt gewählt"));
+    }
 
     // Weitergeben als einzelne Datei und zurück.
     const QString weitergabe = QDir(tmp.path()).filePath(QStringLiteral("weitergabe.json"));
@@ -6292,7 +6326,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         return bildInfo.dir().filePath(bildInfo.completeBaseName() + QLatin1Char('-') + name + QStringLiteral(".png"));
     };
     ordnerTest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
-                                     : [&](const QString &name) { foto(f, variante(name)); });
+                                     : [&](const QString &name) { foto(f, variante(name)); },
+               bildPfad.isEmpty() ? QString() : variante(QStringLiteral("umbenennen")));
     pruefe(f.pfad().isEmpty() && !f.speicherTaktLaeuft(), QStringLiteral("Nach dem Ordnertest keine Datei mehr am Fenster"));
     demoturniertagTest(f, bildPfad.isEmpty() ? std::function<QString(const QString &)>() : variante,
                        [](bool ok, const QString &text) { pruefe(ok, text); });
