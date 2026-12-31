@@ -43,6 +43,8 @@ final class Maske: UIView {
         self.e = e
         super.init(frame: .zero)
         addSubview(ebene)
+        addGestureRecognizer(finger)
+        finger.los = { [weak self] in if let self, self.nachholen { self.zeichne() } }
     }
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
@@ -59,6 +61,8 @@ final class Maske: UIView {
     private var quer: Bool { hoch <= 560 && breit >= 560 } // Handy quer: wenig Höhe
     private var weit: Bool { breit >= 700 }
     private var enger: Bool { breit < 480 }
+    let finger = Fingerwache()
+    private var nachholen = false // so lange aufgeschobener Umbau
     private var schriftmass: CGFloat { min(1.3, max(1, UIFontMetrics.default.scaledValue(for: 100, compatibleWith: traitCollection) / 100)) }
 
     override func didMoveToWindow() {
@@ -98,6 +102,9 @@ final class Maske: UIView {
         if breit <= 0 || hoch <= 0 { return }
         let r = w.gezeigteRunde
         let neu = bauplan(r)
+        // Unter dem Finger nicht umbauen, sonst geht der Tipp verloren; ist inzwischen etwas anderes dran, gilt er nicht mehr.
+        if neu != bau && finger.liegt && ort(r) == stelle { nachholen = true; return }
+        nachholen = false
         if neu != bau { bau = neu; baue(r) }
         immer.forEach { $0() }
         zeiten.forEach { $0() }
@@ -108,7 +115,7 @@ final class Maske: UIView {
         let b = r.flatMap { $0.passt && $0.bekannt ? w.bogen($0) : nil }
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
         x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
-        x += [w.restBisRueckkehr != nil, w.hatNaechste, w.meldung.map(t), w.pin.isEmpty]
+        x += [w.restBisRueckkehr != nil, w.hatNaechste, w.kannZurueck, w.meldung.map(t), w.pin.isEmpty]
         x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn]
         if r?.istPlaetze == true { x.append(b?.lifts) }
         if let r, let b, r.ajs?.skating == true {
@@ -122,8 +129,9 @@ final class Maske: UIView {
     private var seitlich: Bool { breit > hoch && breit >= 560 }
     var dunkel: Bool { e.schema == "auto" ? traitCollection.userInterfaceStyle == .dark : e.schema == "dunkel" }
 
+    private func ort(_ r: Runde?) -> String { "\(w.ansicht) \(r?.freigabe ?? "") \(w.tanz) \(w.heat)" }
     private func baue(_ r: Runde?) {
-        let ort = "\(w.ansicht) \(r?.freigabe ?? "") \(w.tanz) \(w.heat)"
+        let ort = self.ort(r)
         let bleibt = ort == stelle
         let y = bleibt ? rolle?.contentOffset.y ?? 0 : 0
         stelle = ort
@@ -170,8 +178,8 @@ final class Maske: UIView {
             meldung(Satz("verdraengt"), "warn")
             inhalt.dazu(knopf(t("neuAnmelden"), .haupt) { [w] in w.neuAnmelden() }, s.e(0.6))
         case .version: if let x = w.versionstext { meldung(x, "fehler") }
-        case .warten: gross(t("warten")); leise(t("wartenHinweis"))
-        case .geaendert: break // steht schon als Hinweis da
+        case .warten: gross(t("warten")); leise(t("wartenHinweis")); ausgang()
+        case .geaendert: ausgang() // der Hinweis steht schon da
         case .unbekannt: meldung(Satz("rundeUnbekannt"), "fehler")
         case .start: if let r { start(r) }
         case .punkte: if let r { punkte(r) }
@@ -399,7 +407,10 @@ final class Maske: UIView {
             inhalt.dazu(rest, s.r(1))
             zeiten.append { [unowned self] in if let n = w.restBisRueckkehr { schreibe(rest, t(w.training ? "zurueckInTraining" : "zurueckIn", n)) } }
         } else if w.hatNaechste { inhalt.dazu(knopf(t("naechste"), .haupt) { [w] in w.naechsteRunde() }, s.r(2)) }
-        else if b.abgesendet { leise(t("wartenHinweis")) }
+        else if b.abgesendet { leise(t("wartenHinweis")); ausgang() }
+    }
+    private func ausgang() {
+        if w.kannZurueck { inhalt.dazu(knopf(t("zurStartseite"), .normal) { [w] in w.geheZurueck() }, s.r(2)) }
     }
 
     // MARK: Startseite der Runde

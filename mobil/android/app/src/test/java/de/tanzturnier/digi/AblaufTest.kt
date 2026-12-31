@@ -248,6 +248,35 @@ class AblaufTest {
         platz(21, 1).performClick()
         assertTrue("wieder frei", platz(22, 1).isEnabled && platz(21, 2).isEnabled)
     }
+    /** Rückmeldung aus der Erprobung: Ein Finalplatz musste mehrmals getippt werden. Baut sich die Maske unter dem Finger neu auf, zählt der Tipp trotzdem. */
+    @Test fun umbauUnterDemFingerVerschlucktKeinenTipp() {
+        val a = maskeMit("p", emptyMap())
+        taste(a, "Tango ›").performClick()
+        laeuft()
+        val vorher = taste(a, "Nr. 21, Platz 1")
+        val ort = IntArray(2).also { vorher.getLocationInWindow(it) }
+        assertTrue("die Taste liegt im Fenster", vorher.width > 0 && vorher.height > 0)
+        fun finger(art: Int) {
+            val t = SystemClock.uptimeMillis()
+            a.dispatchTouchEvent(MotionEvent.obtain(t, t, art, ort[0] + vorher.width / 2f, ort[1] + vorher.height / 2f, 0))
+        }
+        finger(MotionEvent.ACTION_DOWN)
+        a.wertung!!.sprache = "en" // steht für alles, was den Aufbau ändert, etwa den Hinweis auf fehlende Verbindung
+        a.maske!!.zeichne()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)) // Android wartet im Rollbereich, ob gerollt wird
+        assertSame("unter dem Finger bleibt die Taste", vorher, taste(a, "Nr. 21, Platz 1"))
+        finger(MotionEvent.ACTION_UP)
+        laeuft()
+        assertTrue("der Platz ist gesetzt", knoepfe(a.window.decorView).first { it.contentDescription?.startsWith("No. 21") == true && it.contentDescription.endsWith(" 1") }.isSelected)
+    }
+    /** Rückmeldung aus der Erprobung: Nach erneuter Anmeldung bei einer abgeschlossenen Runde kam niemand mehr hinaus. */
+    @Test fun nachErneuterAnmeldungZurueckZurStartseite() {
+        val a = maskeMit("k", mapOf("rundeFertig" to true, "bogen" to mapOf("revision" to 6, "werte" to listOf(listOf(1, 1, 0), listOf(0, 1, 1)), "abgesendet" to true, "verworfen" to 0, "fest" to emptyList<Int>())))
+        taste(a, "Zurück zur Startseite").performClick()
+        laeuft()
+        assertNull(a.wertung)
+        assertTrue(texte(a).contains(a.zentrale.digi))
+    }
     /** WDSF 7.20: Den letzten Platz können sich mehrere teilen. */
     @Test fun letzterPlatzBleibtFrei() {
         val a = maskeMit("p", mapOf("mehrereLetzte" to true))

@@ -18,6 +18,7 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
@@ -67,6 +68,16 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     override fun onDetachedFromWindow() { removeCallbacks(ticker); super.onDetachedFromWindow() }
     override fun onSizeChanged(b: Int, h: Int, vb: Int, vh: Int) { super.onSizeChanged(b, h, vb, vh); post { zeichne() } }
 
+    private var finger = false      // liegt gerade auf
+    private var nachholen = false   // so lange aufgeschobener Umbau
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        val ende = e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) finger = true else if (ende) finger = false
+        val genommen = super.dispatchTouchEvent(e)
+        if (ende && nachholen) post { zeichne() } // Android stellt den Tipp selbst in die Schlange: erst er, dann der Umbau
+        return genommen
+    }
+
     // --- Aufbau -------------------------------------------------------------------------------
     fun zeichne() {
         if (width == 0 || height == 0) return
@@ -76,9 +87,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
             r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
-            w.restBisRueckkehr != null, w.hatNaechste, w.meldung, w.pin.isEmpty(),
+            w.restBisRueckkehr != null, w.hatNaechste, w.kannZurueck, w.meldung, w.pin.isEmpty(),
             if (r?.ajs?.skating == true && b != null) listOf(w.geoeffnet, Regeln.ajsAusreisser(r, b), Regeln.ajsUnklar(r, b).map { it to w.grenzwahl(it) }, if (w.ansicht == Ansicht.UEBERSICHT) b.werte + b.werte2 else null).toString() else null,
         )
+        // Unter dem Finger nicht umbauen, sonst geht der Tipp verloren; ist inzwischen etwas anderes dran, gilt er nicht mehr.
+        if (neu != bau && finger && ort(r) == stelle) { nachholen = true; return }
+        nachholen = false
         if (neu != bau) { bau = neu; baue(r) }
         immer.forEach { it() }
         zeiten.forEach { it() }
@@ -99,8 +113,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         else -> Build.VERSION.SDK_INT >= 29 && resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     }
 
+    private fun ort(r: Runde?): List<Any?> = listOf(w.ansicht, r?.freigabe, w.tanz, w.heat)
     private fun baue(r: Runde?) {
-        val ort = listOf(w.ansicht, r?.freigabe, w.tanz, w.heat)
+        val ort = ort(r)
         val y = if (ort == stelle) rolle?.scrollY ?: 0 else 0
         stelle = ort
         immer.clear()
@@ -134,8 +149,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             Ansicht.ANMELDUNG -> anmeldung()
             Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }, 0.6) }
             Ansicht.VERSION -> w.versionstext?.let { meldung(it, "fehler") }
-            Ansicht.WARTEN -> { gross(t("warten")); leise(t("wartenHinweis")) }
-            Ansicht.GEAENDERT -> Unit // steht schon als Hinweis da
+            Ansicht.WARTEN -> { gross(t("warten")); leise(t("wartenHinweis")); ausgang() }
+            Ansicht.GEAENDERT -> ausgang() // der Hinweis steht schon da
             Ansicht.UNBEKANNT -> meldung(Satz("rundeUnbekannt"), "fehler")
             Ansicht.START -> start(r!!)
             Ansicht.PUNKTE -> punkte(r!!)
@@ -315,8 +330,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             val rest = text("", GRAD_KLEIN, s.leise).also { dazu(it, R8) }
             zeiten += { w.restBisRueckkehr?.let { n -> t(if (w.training) "zurueckInTraining" else "zurueckIn", n).let { if (rest.text.toString() != it) rest.text = it } } }
         } else if (w.hatNaechste) dazu(knopf(t("naechste"), HAUPT) { w.naechsteRunde() }, 2 * R8)
-        else if (b.abgesendet) leise(t("wartenHinweis"))
+        else if (b.abgesendet) { leise(t("wartenHinweis")); ausgang() }
     }
+    private fun ausgang() { if (w.kannZurueck) dazu(knopf(t("zurStartseite"), NORMAL) { w.geheZurueck() }, 2 * R8) }
 
     // --- Startseite der Runde -----------------------------------------------------------------------------
     /** Was zu werten ist, für wen, und die Tänze mit ihrem Stand. */

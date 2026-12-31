@@ -803,6 +803,19 @@ class Wertung(
     val restBisRueckkehr: Int? get() = if (rueckkehr == 0L) null else maxOf(0, (rueckkehr - u.jetzt() + 999) / 1000).toInt()
     fun kehreZurueck() {
         if (fertigeRunde() == null) return
+        verlasse()
+    }
+    /**
+     * Hier gibt es nichts (mehr) zu werten, und keine Rückkehr läuft von selbst: angemeldet, bevor eine Runde frei ist,
+     * oder noch einmal, nachdem alles abgesendet war. Dann steht der Weg zur Startseite gleich da und nicht nur unter „Aa“.
+     */
+    val kannZurueck: Boolean get() = kannAbmelden && !haeltFest && rueckkehr == 0L && !hatNaechste && when (ansicht) {
+        Ansicht.WARTEN, Ansicht.GEAENDERT -> true
+        Ansicht.ABGESENDET -> gezeigteRunde?.fertig == true // bei absoluter Wertung kommt sonst noch ein Tanz
+        else -> false
+    }
+    fun geheZurueck() { if (kannZurueck) verlasse() }
+    private fun verlasse() {
         gesendet = null
         aktiv = null
         abmelden()

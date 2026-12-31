@@ -190,7 +190,13 @@ Mit der Freigabe erscheint im Reiter der laufenden Runde bei „Wertungen erfass
 
 Öffnet sich eine Runde nicht, steht der Grund oben in „Digis einrichten …“ und in der Ansicht „Digis“ der Runde. Oft ist der Ablauf noch nicht bei „Wertungen erfassen“, oder die PINs sind nicht freigegeben. Es kann auch daran liegen, dass für die Runde Kreuzsummen als Eingabe gewählt sind, also nur die Summe der Kreuze. Digis senden jedes Kreuz einzeln. Gehen Sie dann zur „Rundenermittlung“ zurück und wählen Sie unter „Eingabe“ eine Art mit „Einzelkreuze“. „PINs freigeben“ ist grau, wenn der Webserver nicht läuft oder das Turnier abgeschlossen ist. Mit „PIN-Freigabe zurücknehmen“ schließen Sie die Geräte wieder; abgegebene Bögen bleiben erhalten.
 
-Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht. Muss ein abgegebener Bogen geändert werden, öffnen Sie ihn in der Ansicht „Digis“ der Runde mit „Bogen korrigieren …“.
+Findet ein Gerät keine Verbindung, klicken Sie in „Digis einrichten …“ auf „Verbindung prüfen …“. Das Fenster nennt Fehler zuerst und darunter, was zu tun ist. Eingaben bleiben auf dem Gerät gespeichert, bis die Verbindung wieder steht.
+
+## Digis: einem Wertungsrichter die Runde erneut freigeben
+
+Hat ein Wertungsrichter schon abgesendet und will noch etwas ändern, gehen Sie im Reiter der laufenden Runde auf „Digis“, klicken seine Zeile an und wählen „Erneut freigeben …“. Tragen Sie Ihren Namen und eine Begründung ein, beides steht danach im Protokoll. Seine bisherige Wertung zählt nicht mehr, bis er neu absendet. Zehn Sekunden nach dem Absenden kehrt die Digi-App zur Startseite zurück; dann gibt er dort seine PIN noch einmal ein und findet seine Eingaben wieder.
+
+Der Knopf ist grau, solange keine Zeile gewählt ist, der Wertungsrichter noch nicht abgesendet hat oder die Runde nicht mehr bei „Wertungen erfassen“ steht. Im letzten Fall gehen Sie im Ablauf erst mit „‹ Zurück“ dorthin. Ein abgeschlossenes Turnier öffnen Sie vorher im Reiter „Abschluss“ mit „Korrektur: Turnier wieder öffnen …“.
 
 ## Absolute Wertung der WDSF (AJS)
 
