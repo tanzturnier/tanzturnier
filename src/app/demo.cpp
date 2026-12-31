@@ -1603,7 +1603,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
 
     // Kopie über den Dialog zur Testveranstaltung machen: Häkchen und Titel folgen einander.
     {
-        bool dialogOk = false;
+        bool dialogOk = false, hinweisGanz = false;
         QTimer::singleShot(0, a, [&] {
             auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             if (!d)
@@ -1620,11 +1620,15 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
             const bool leer = test->isChecked() && !ok->isEnabled();
             titel->setText(QStringLiteral("Test: Probe"));
             dialogOk = anfang && an && aus && leer && ok->isEnabled();
+            warte(); // das Fenster darf noch mit dem Inhalt wachsen
+            const auto *hinweis = d->findChild<QLabel *>(QStringLiteral("hinweis"));
+            hinweisGanz = hinweis->height() >= hinweis->heightForWidth(hinweis->width());
             if (!dialogbild.isEmpty())
                 d->grab().save(dialogbild);
             d->accept();
         });
         a->knopfUmbenennen()->click();
+        pruefe(hinweisGanz, QStringLiteral("Umbenennen: Hinweistext im Dialog nicht abgeschnitten"));
         Veranstaltung tv;
         pruefe(dialogOk && lade(kopie, tv) && tv.titel == "Test: Probe" && tv.kennung == kv.kennung && istTestveranstaltung(tv)
                    && a->gewaehlterPfad() == kopie && a->tabelle()->item(a->tabelle()->currentRow(), 0)->text() == QStringLiteral("Test: Probe"),
