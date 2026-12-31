@@ -123,6 +123,8 @@ Details in `digitale-wertung.md`.
 - „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
 - WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: ob die Merkpunkte als Helpmarks genügen, zentrale Weiterschaltung der AJS-Gruppen.
 - Echte Geräte ungeprüft.
+- Digi-Apps (WT-7 der Prüfrunde 2026-12-31): Kreuz- und Platzfelder teilen sich dort noch eine Linie, auf der Webseite haben sie seit 2026-12-31 Abstand und auf dem Handy mindestens 70 Punkte Breite. Nötig in `Maske.kt` und `Maske.swift`: Abstand statt gemeinsamer Linie, Plätze auf dem Handy zweireihig, Größentest in `ProbelaufTest.kt`. iOS lässt sich nur auf einem Mac bauen und prüfen.
+- iOS-App: Die Änderungen vom 2026-12-31 (geteilter letzter Platz, Rückfrage beim Übernehmen) sind weder gebaut noch getestet.
 
 ## Antworten des Nutzers vom 2026-12-20
 
