@@ -318,6 +318,12 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
+    add_executable(tst_aufruf tst_aufruf.cpp)
+    target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)
+    target_compile_definitions(tst_aufruf PRIVATE TZ_PROGRAMM="$<TARGET_FILE:tanzturnier>" TZ_VERSION="${PROJECT_VERSION}")
+    add_dependencies(tst_aufruf tanzturnier)
+    add_test(NAME tst_aufruf COMMAND tst_aufruf)
     # Große Veranstaltung: Kein Schritt darf die Oberfläche lange anhalten (misst Zeiten, deshalb allein).
     add_test(NAME messlauf COMMAND tanzturnier --messlauf)
     set_tests_properties(messlauf PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RUN_SERIAL TRUE TIMEOUT 240)
