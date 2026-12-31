@@ -163,6 +163,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME fensterwechsel COMMAND tanzturnier --selbsttest)
     set_tests_properties(fensterwechsel PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=fenster;TANZTURNIER_KEIN_NETZ=1")
+    # Aufstieg durch Beschluss: Rückfrage bei geteiltem Platz über die Grenze.
+    add_test(NAME beschluss_rueckfrage COMMAND tanzturnier --selbsttest)
+    set_tests_properties(beschluss_rueckfrage PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=beschluss;TANZTURNIER_KEIN_NETZ=1")
     # Hoffnungsrunde im geführten Ablauf: Dialog, Zurücknehmen, Korrektur, Zusammenführen.
     add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120

@@ -247,7 +247,7 @@ private slots:
         QCOMPARE(esvWert(v, 1), 0);
     }
 
-    // AdB1: geteilter Platz über die Grenze erfassbar, die Oberfläche fragt nach.
+    // AdB1: geteilter Platz über die Grenze erfassbar, die Oberfläche fragt nach (Rückmeldung vom 30.12.2026; Dialog: beschlussselbsttest.cpp).
     void geteilterPlatzUeberDieGrenze()
     {
         Veranstaltung v = turnier("LM", "A", true);

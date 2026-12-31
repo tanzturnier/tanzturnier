@@ -775,7 +775,7 @@ private slots:
         QCOMPARE(ot.runden[1].startnummern.size(), std::size_t(24));
         QCOMPARE(ot.runden[1].zuQualifizieren, 12);
 
-        // DM unter 18 Paaren: Veröffentlichte Sterne gelten trotzdem (STERN-2), mit Hinweis.
+        // DM unter 18 Paaren: Veröffentlichte Sterne gelten trotzdem (STERN-2, Rückmeldung vom 31.12.2026), mit Hinweis.
         Turnier dm = sternTurnier("DM", 17, 4);
         QVERIFY(sternchenWirksam(dm, w, false));
         const auto h = sternchenHinweise(dm, w);

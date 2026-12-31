@@ -196,7 +196,7 @@ private slots:
     }
 
     // Jugend + Hauptgruppe: zulässig benachbart, aber verschiedene Altersbereiche
-    // (Zusatzhinweis). Die Jugend bekommt Punkte für die Hauptgruppe, nicht umgekehrt: 7.1.10.1 (AP1.22).
+    // (Zusatzhinweis). Rückmeldung vom 31.12.2026: Die Jugend bekommt Punkte für die Hauptgruppe, nicht umgekehrt: 7.1.10.1 (AP1.22).
     void altersbereicheUebergreifend()
     {
         Veranstaltung v = fall("Jug.", "A", "Hgr.", "A");
