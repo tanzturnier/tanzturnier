@@ -104,8 +104,9 @@ const Sternchenregeln::Zeile *sternchenzeile(int paare, const Regelwerk &regeln)
 int sternchenPaareImTurnier(const Turnier &t, bool nurAnwesende, bool vorErsterRunde = false);
 
 // Greifen die Sternchenregeln? Regelwerk sieht sie vor, Turnierform in
-// regeln.sternchen.formen, mindestens regeln.sternchen.mindestpaare Paare im
-// Turnier, mindestens ein gesetztes Paar, kein WDSF-Open-Turnier.
+// regeln.sternchen.formen, mindestens ein gesetztes Paar, kein WDSF-Open-Turnier.
+// Unter regeln.sternchen.mindestpaare Paaren nur, wenn die Rundenfolge die
+// Zwischenrunde der Gesetzten vorsieht (STERN-2).
 bool sternchenWirksam(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende = true,
                       bool vorErsterRunde = false);
 

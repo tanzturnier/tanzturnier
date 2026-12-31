@@ -126,8 +126,8 @@ Stand: 2026-12-21. Was sich aus TSO 2027 und den Beschlüssen nicht eindeutig kl
 
 ### AP1.22 Kombination über die Altersbereiche hinweg
 - Fundstelle: F I 6.2.4 (benachbarte Startgruppen) gegen F I 7.1.10.1/7.1.10.2 (Regel je Bereich).
-- Begründung: Jugend und Hauptgruppe sind benachbart, liegen aber in verschiedenen Bereichen. Dafür nennt 7.1.10 keine Regel: die ältere Gruppe (Hgr) behalten zu lassen widerspräche 7.1.10.2 und umgekehrt.
-- Lösung: Beide Listen werden neu durchnummeriert, mit Hinweis auf diese Annahme.
+- Begründung: Jugend und Hauptgruppe sind benachbart, liegen aber in verschiedenen Bereichen. Dafür nennt 7.1.10 keine Regel. Rückmeldung Johannes Koch vom 2026-12-31: Die Jugend bekommt Punkte für die Hauptgruppe, nicht umgekehrt. In beiden Regeln bekommt die Gruppe Punkte für beide, deren Liste neu durchnummeriert wird, also gilt 7.1.10.1.
+- Lösung: Die Hauptgruppe behält die Plätze laut Gesamtergebnis und zählt nur eigene geschlagene Paare. Die Jugend wird neu durchnummeriert und zählt beide. Dass die Hauptgruppe die Gesamtplätze behält, ist aus der Antwort zu den Punkten abgeleitet. F III 76.1.10 (Solo, Synchro Duo) ebenso.
 
 ### AP1.23 ESV: ein Upload je Ursprungsturnier
 - Fundstelle: ESV-Schnittstelle, Ergebnis Level 2: `kombiniertMit` (null/int), `ergebnis.platzTurnierVon/Bis`. Die Doku hat kein Beispiel für ein kombiniertes Turnier.

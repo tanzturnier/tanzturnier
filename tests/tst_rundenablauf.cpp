@@ -775,15 +775,40 @@ private slots:
         QCOMPARE(ot.runden[1].startnummern.size(), std::size_t(24));
         QCOMPARE(ot.runden[1].zuQualifizieren, 12);
 
-        // DM unter 18 Paaren: Sterne wirken nicht, Hinweis.
+        // DM unter 18 Paaren: Veröffentlichte Sterne gelten trotzdem (STERN-2), mit Hinweis.
         Turnier dm = sternTurnier("DM", 17, 4);
-        QVERIFY(!sternchenWirksam(dm, w, false));
+        QVERIFY(sternchenWirksam(dm, w, false));
         const auto h = sternchenHinweise(dm, w);
         QCOMPARE(h.size(), std::size_t(1));
-        QVERIFY(h.front().find("erst ab 18") != std::string::npos);
+        QVERIFY(h.front().find("erst ab 18") != std::string::npos && h.front().find("gelten trotzdem") != std::string::npos);
         QVERIFY2(legeErsteRundeAn(dm, false, &fehler, "2027"), fehler.c_str());
-        QCOMPARE(dm.runden[0].startnummern.size(), std::size_t(17));
-        QCOMPARE(dm.runden[0].zuQualifizieren, 12);
+        QCOMPARE(dm.runden[0].startnummern.size(), std::size_t(13));
+        QCOMPARE(dm.runden[0].zuQualifizieren, 8);
+        setzeKreuze(dm.runden[0]);
+        QVERIFY2(legeNaechsteRundeAn(dm, 0, 8, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(dm.runden[1].startnummern.size(), std::size_t(12));
+        QCOMPARE(dm.runden[1].zuQualifizieren, 6);
+
+        // Jede Paarzahl von 13 bis 17 lässt sich mit vier Sternen anlegen.
+        for (int n = 13; n < 18; ++n) {
+            Turnier x = sternTurnier("DM", n, 4);
+            QVERIFY(sternchenWirksam(x, w, false));
+            QVERIFY2(legeErsteRundeAn(x, false, &fehler, "2027"), qPrintable(QString::number(n) + QString::fromStdString(fehler)));
+            QCOMPARE(x.runden[0].startnummern.size(), std::size_t(n - 4));
+        }
+
+        // Bis 12 Paare gibt es keine Zwischenrunde zum Einsteigen: alle tanzen ab der ersten Runde.
+        Turnier klein = sternTurnier("DM", 12, 4);
+        QVERIFY(!sternchenWirksam(klein, w, false));
+        QVERIFY(sternchenHinweise(klein, w).front().find("ab der ersten Runde") != std::string::npos);
+        QVERIFY2(legeErsteRundeAn(klein, false, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(klein.runden[0].startnummern.size(), std::size_t(12));
+
+        // Nach der früheren Regel begonnen (Gesetzte schon in der ersten Runde): nichts ändert sich mehr.
+        Turnier begonnen = sternTurnier("OT", 17, 4);
+        QVERIFY2(legeErsteRundeAn(begonnen, false, &fehler, "2027"), fehler.c_str());
+        begonnen.turnierform = "DM";
+        QVERIFY(!sternchenWirksam(begonnen, w, false));
 
         // TSO 2026: keine Sternchenregeln → unverändert.
         Turnier alt = sternTurnier("DM", 48, 10);

@@ -157,11 +157,12 @@ struct Annahmen {
     // Betrieb nur die eingecheckten (wie WDSF-Freilose); fehlt eines, hat die
     // Runde ein Paar weniger.
     bool sternchenZaehlenOhneCheckin = true;
-    // STERN-2: Liegt die Paarzahl unter der Schwelle (4.2.4.1/4.4.4.1), wirken
-    // Markierungen nicht; die Paare tanzen ab der ersten Runde, Hinweis im
-    // Schritt Prüfung. Tabelle 4.2.4.5 (Zahl der Sterne) nur als Hinweis, weil
+    // STERN-2 (geändert 2026-12-31, Rückmeldung Johannes Koch): Starten weniger
+    // Paare als die Schwelle (4.2.4.1/4.4.4.1), gelten veröffentlichte Sterne
+    // trotzdem, Hinweis im Schritt Prüfung. Gibt es bei der Paarzahl keine
+    // Zwischenrunde (bis 12 Paare), tanzen alle ab der ersten Runde. Tabelle 4.2.4.5 (Zahl der Sterne) nur als Hinweis, weil
     // die Meldezahl bei Veröffentlichung verbindlich ist (4.2.4.4).
-    bool sternchenUnterSchwelleUnwirksam = true;
+    bool sternchenGeltenUnterSchwelle = true;
     // STERN-3: Scheidet ein Sternchenpaar in seiner Einstiegsrunde aus, wird es
     // nach seinen Kreuzen dieser Runde zusammen mit den dort Ausgeschiedenen
     // platziert (wie jedes Paar dieser Runde); die TSO sagt dazu nichts Eigenes.

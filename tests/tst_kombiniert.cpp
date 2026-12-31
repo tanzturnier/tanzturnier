@@ -196,7 +196,7 @@ private slots:
     }
 
     // Jugend + Hauptgruppe: zulässig benachbart, aber verschiedene Altersbereiche
-    // (Zusatzhinweis; beide Teillisten neu durchnummeriert, AP1.22).
+    // (Zusatzhinweis). Die Jugend bekommt Punkte für die Hauptgruppe, nicht umgekehrt: 7.1.10.1 (AP1.22).
     void altersbereicheUebergreifend()
     {
         Veranstaltung v = fall("Jug.", "A", "Hgr.", "A");
@@ -205,9 +205,18 @@ private slots:
         QVERIFY2(alle(p.zusatz).contains(QStringLiteral("verschiedenen Altersbereichen")), alle(p.zusatz).toUtf8());
         const auto te = teilergebnisse(v, v.turniere[0]);
         QCOMPARE(te.size(), std::size_t(2));
-        QVERIFY(!te[0].lautGesamt && !te[1].lautGesamt);
+        QVERIFY(!te[0].lautGesamt && te[1].lautGesamt);
         QCOMPARE(QString::fromStdString(te[0].fundstelle), QStringLiteral("TSO F I 7.1.10.1.2"));
-        QCOMPARE(QString::fromStdString(te[1].fundstelle), QStringLiteral("TSO F I 7.1.10.2.2"));
+        QCOMPARE(QString::fromStdString(te[1].fundstelle), QStringLiteral("TSO F I 7.1.10.1.1"));
+        QCOMPARE(plaetze(te[0]), QStringLiteral("1:1. 3:2. 4:3. 7:4. 9:5."));
+        QCOMPARE(plaetze(te[1]), QStringLiteral("2:2. 5:5.–6. 6:5.–6. 8:8.–9."));
+        // Sieger der Jugend schlägt alle acht anderen, der beste der Hauptgruppe nur die drei eigenen.
+        QCOMPARE(endstandDesTurniers(v, v.turniere[0]).ergebnis.zeilen.front().geschlagen, 8);
+        QCOMPARE(endstandDesTurniers(v, v.turniere[1]).ergebnis.zeilen.front().geschlagen, 3);
+        // Umgekehrt angelegt dasselbe.
+        Veranstaltung u = fall("Hgr.", "A", "Jug.", "A");
+        const auto tu = teilergebnisse(u, u.turniere[0]);
+        QVERIFY(tu[0].lautGesamt && !tu[1].lautGesamt);
     }
 
     // Ohne Regelblock (TSO 2026): nicht prüfbar, Teillisten neu durchnummeriert.
