@@ -10,6 +10,12 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+static QByteArray lies(const QString &pfad)
+{
+    QFile f(pfad);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(fehlt)");
+}
+
 using namespace tz;
 
 namespace {
@@ -48,6 +54,8 @@ private slots:
     void aufraeumen();
     void obergrenze();
     void wiederherstellen();
+    void unterschiedeOhneNeueRunden();
+    void beschaedigteVeranstaltungsdatei();
     void beschaedigteSicherung();
     void ereignisse();
     void dienstZeitUndEreignis();
@@ -217,6 +225,81 @@ void TstSicherung::wiederherstellen()
     QVERIFY(lade(vor, v2));
     QCOMPARE(v2.turniere.size(), std::size_t(2));
     QVERIFY(anlassImmerBehalten(Sicherungsanlass::VorWiederherstellen));
+}
+
+// Die Rückfrage nannte keinen Unterschied, wenn nach der Sicherung nur kassiert, eingecheckt, gemeldet oder umbenannt wurde.
+void TstSicherung::unterschiedeOhneNeueRunden()
+{
+    Veranstaltung alt = beispiel(1, 1);
+    alt.titel = "Probeball";
+    alt.turniere[0].meldungen.resize(2);
+    QVERIFY(standUnterschiede(alt, alt).isEmpty());
+    Veranstaltung neu = alt;
+    Zahlung z;
+    z.kennung = "z1";
+    z.starterId = 1;
+    z.betrag = 1250;
+    neu.zahlungen.push_back(z);
+    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Startgeldbuchungen: jetzt 1, in der Sicherung 0", "Startgeld: jetzt 12,50 €, in der Sicherung 0,00 €"}));
+    neu = alt;
+    neu.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+    QCOMPARE(standUnterschiede(neu, alt), QStringList{"Als anwesend erfasste Meldungen: jetzt 1, in der Sicherung 0"});
+    neu = alt;
+    neu.turniere[0].meldungen.resize(3);
+    QCOMPARE(standUnterschiede(neu, alt), QStringList{"Meldungen: jetzt 3, in der Sicherung 2"});
+    neu = alt;
+    neu.titel = "Winterball";
+    neu.turniere[0].titel = "Umbenannt";
+    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Titel: jetzt „Winterball“, in der Sicherung „Probeball“",
+                                                       QStringLiteral("Titel: jetzt „Umbenannt“, in der Sicherung „%1“").arg(QString::fromStdString(alt.turniere[0].titel))}));
+}
+
+// Abgeschnittene, leere und fremde Datei: Die Meldung nennt Datei und Sicherungsordner, nicht den englischen Text des Lesers.
+void TstSicherung::beschaedigteVeranstaltungsdatei()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    const Veranstaltung v = beispiel(2, 1);
+    QVERIFY(speichere(v, pfad));
+    const QByteArray ganz = lies(pfad);
+    const auto meldung = [&](const QByteArray &inhalt) {
+        QFile f(pfad);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(inhalt) != inhalt.size())
+            return QStringLiteral("nicht geschrieben");
+        f.close();
+        Veranstaltung w;
+        QString fehler;
+        return lade(pfad, w, &fehler) ? QStringLiteral("gelesen") : fehler;
+    };
+    const QByteArray kaputt = ganz.left(ganz.size() / 2);
+    for (const QByteArray &x : {kaputt, QByteArray(), QByteArray("[]")})
+        QCOMPARE(meldung(x), QStringLiteral("„Probeball.json“ ist leer oder beschädigt."));
+
+    QVERIFY(!letzteLesbareSicherung(pfad).lesbar);
+    const auto s = legeSicherungAn(beispiel(1, 1), pfad, Sicherungsanlass::Zeit, e, zeit(9));
+    const auto s2 = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(10));
+    QVERIFY(s.ok && s2.ok);
+    for (const QByteArray &x : {QByteArray(), QByteArray("[]"), kaputt})
+        QCOMPARE(meldung(x), QStringLiteral("„Probeball.json“ ist leer oder beschädigt. Sicherungen davon liegen im Ordner „%1“.").arg(QFileInfo(sicherungsordner(pfad)).fileName()));
+
+    // Die neueste ist ebenfalls beschädigt: Es gilt die davor. Die kaputte Datei bleibt erhalten.
+    {
+        QFile f(s2.pfad);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    }
+    const Sicherungseintrag letzte = letzteLesbareSicherung(pfad);
+    QVERIFY(letzte.lesbar);
+    QCOMPARE(letzte.pfad, s.pfad);
+    QString aufgehoben, fehler;
+    QVERIFY(!ersetzeBeschaedigteDatei(s2.pfad, pfad, &aufgehoben, &fehler));
+    QCOMPARE(lies(pfad), kaputt);
+    QVERIFY2(ersetzeBeschaedigteDatei(s.pfad, pfad, &aufgehoben, &fehler), qPrintable(fehler));
+    Veranstaltung w;
+    QVERIFY(lade(pfad, w));
+    QCOMPARE(w.turniere.size(), std::size_t(1));
+    QCOMPARE(lies(aufgehoben), kaputt);
+    QCOMPARE(sicherungen(pfad).size(), 2); // zählt nicht als Sicherung
 }
 
 void TstSicherung::beschaedigteSicherung()

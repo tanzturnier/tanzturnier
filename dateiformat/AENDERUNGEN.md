@@ -2,6 +2,14 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
+## Format 7
+
+2026-12-31. Nur mit einem dieser Felder. Ein älteres Programm löschte sie beim Speichern: Eine unbestätigte Nachmeldung hielte das Turnier nicht mehr auf, unterschriebene Bögen wären wieder von Hand änderbar. Die Felder gibt es seit 2026-12-30, bis dahin ohne eigene Version.
+
+- Meldung: `nachmeldungOffen` (von Hand nachgemeldet, noch nicht bestätigt)
+- Turnier: `esvRanglistenId` (Rangliste für die Sternchenpaare)
+- Runde: `digitalAbgegeben` (am Gerät unterschriebene Bögen)
+
 ## Format 6
 
 2026-12-30. Nur mit einer vorläufigen Sperre oder einem Duell-Finale. Ein älteres Programm zeigte das gesperrte Paar öffentlich und verlöre die Felder beim Speichern. Die Felder gibt es seit 2026-12-29, bis dahin ohne eigene Version.
@@ -13,9 +21,7 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 
 - Oben: `netz` (Stände im Mehrplatzbetrieb, für andere Programme ohne Bedeutung), darin wahlweise `checkins`
 - Oben: `zaehlung` (vermerkt, dass von Anfang an nicht angetretene Starter nicht mitzählen)
-- Meldung: `nachmeldungOffen` (von Hand nachgemeldet, noch nicht bestätigt)
-- Turnier: `esvRanglistenId` (Rangliste für die Sternchenpaare)
-- Runde: `digitalAbgegeben` (am Gerät unterschriebene Bögen), `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
+- Runde: `begegnungen` (K.-o., die Gruppen der Auslosung sind Paarungen), `partner` (zugeloste Partner je Tanz)
 
 ## Format 5
 

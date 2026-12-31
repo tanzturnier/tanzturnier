@@ -113,18 +113,19 @@ QList<Veranstaltungseintrag> liste(const QString &ordner)
         Veranstaltungseintrag e;
         e.pfad = f.absoluteFilePath();
         e.geaendert = f.lastModified();
-        Veranstaltung v;
-        if (lade(e.pfad, v, &e.fehler)) {
-            e.titel = QString::fromStdString(v.titel);
-            e.datumVon = QString::fromStdString(v.datumVon);
-            e.datumBis = QString::fromStdString(v.datumBis);
-            e.ort = QString::fromStdString(v.turnierstaette.ort);
-            e.turniere = static_cast<int>(v.turniere.size());
-            e.kennung = QString::fromStdString(v.kennung);
+        Veranstaltungskopf k; // nicht die ganze Veranstaltung: Die Liste entsteht bei jedem Start neu
+        if (ladeKopf(e.pfad, k, &e.fehler)) {
+            e.titel = k.titel;
+            e.datumVon = k.datumVon;
+            e.datumBis = k.datumBis;
+            e.ort = k.ort;
+            e.turniere = k.turniere;
+            e.kennung = k.kennung;
         } else if (f.absolutePath() != oben && !imEigenenOrdner(e.pfad)) {
             continue; // fremde JSON-Datei in einem Unterordner
         } else {
             e.lesbar = false;
+            e.neueresFormat = k.neueresFormat;
         }
         if (e.titel.isEmpty())
             e.titel = f.completeBaseName();

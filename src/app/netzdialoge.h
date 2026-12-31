@@ -97,6 +97,7 @@ private:
     void freigabenDialog(QWidget *eltern);
     bool frage(const QString &titel, const QString &text);
     QString frageText(const QString &titel, const QString &text);
+    void meldeUngesichert(const QString &grund);
     void melde(const QString &titel, const QString &text, bool modal = true);
     void fuelleSuchliste();
     QString sperrenText() const;
@@ -129,6 +130,7 @@ private:
     bool m_fragtGerade = false;
     QString m_nichtVonSelbst;    // Kennung: von Hand beendet oder läuft schon woanders
     QString m_ruheText;
+    bool m_ungesichert = false; // schon gemeldet, dass der Hauptrechner nicht speichert
     bool m_abgeloest = false, m_loesteAb = false; // schon gemeldet
     QString m_kennungGesichert;  // alte Datei ohne Kennung: einmal gespeichert (kein Wiederholen bei Fehler)          // Statusleiste ohne Teilnahme (z. B. „erst speichern“)
     QAction *m_vonSelbstAktion = nullptr;

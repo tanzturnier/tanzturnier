@@ -1821,7 +1821,7 @@ bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
     meldeBearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
     zeigeStartlisteNeu();
     if (!m_pfad.isEmpty())
-        speichereJetzt(); // sofort; scheitert es, warnt der Hauptrechner und versucht es weiter
+        speichereJetzt(); // sofort; scheitert es, erfährt es der Arbeitsplatz mit der Bestätigung (speicherfehler)
     return true;
 }
 
@@ -2999,6 +2999,11 @@ void Hauptfenster::zeigeNichtGespeichert(const QString &meldung)
     statusBar()->showMessage(tr("Speichern fehlgeschlagen: %1").arg(meldung), 10000);
 }
 
+QString Hauptfenster::speicherfehler() const
+{
+    return m_speicherStatus->objectName() == QStringLiteral("speicherfehler") ? (m_speicherStatus->toolTip().isEmpty() ? m_speicherStatus->text() : m_speicherStatus->toolTip()) : QString();
+}
+
 bool Hauptfenster::ueberschreibeFremdes(QString *meldung)
 {
     if (m_pfad.isEmpty())
@@ -3426,6 +3431,7 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     const bool regelwerkGewechselt = pruefeRegelwerksstand(v);
     setzeVeranstaltung(v);
     m_geaendert = regelwerkGewechselt;
+    m_speicherStatus->setObjectName(QString());
     m_speicherStatus->setText(tr("Geöffnet"));
     setzeTextrolle(m_speicherStatus, Farbrolle::Keine);
     m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));

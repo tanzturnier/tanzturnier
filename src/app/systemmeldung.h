@@ -32,6 +32,10 @@ struct Systemmeldung {
     // Fertig zusammengestellte Box (eigene Knöpfe) statt box.exec().
     // Titel gesondert: QMessageBox verwirft ihn auf dem Mac.
     static int zeige(QMessageBox &box, const QString &titel);
+
+    // Kam die Meldung erst, als das Hauptfenster schon zu war, endet das Programm sonst nie: Qt zählt ein Fenster mit
+    // Besitzer nicht als letztes. Danach aufrufen; ohne sichtbares Fenster beendet es das Programm.
+    static void beendeOhneFenster();
 };
 
 } // namespace tz

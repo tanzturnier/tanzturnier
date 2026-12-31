@@ -537,6 +537,37 @@ private slots:
         QCOMPARE(nachJson(v)["format"].toInt(), kFormatSperreDuell);
     }
 
+    // Format 7 nur mit offener Nachmeldung, digital unterschriebenem Bogen oder Rangliste: Ein Stand bis Format 6 übergeht
+    // die Felder und löscht sie beim Speichern, er muss die Datei also ablehnen. Alle anderen Dateien bleiben unverändert.
+    void formatNurMitGeschuetztenFeldern()
+    {
+        const auto pruefe = [](const Veranstaltung &v, int soll) {
+            const QJsonObject o = nachJson(v);
+            Veranstaltung w;
+            QString fehler;
+            QCOMPARE(o["format"].toInt(), soll);
+            QVERIFY2(ausJson(o, w, &fehler), qPrintable(fehler));
+            QCOMPARE(nachJson(w), o);
+        };
+        Veranstaltung v = beispiel();
+        QVERIFY(!v.turniere.empty() && !v.turniere[0].runden.empty() && !v.turniere[0].meldungen.empty());
+        Turnier &t = v.turniere[0];
+        const QJsonObject vorher = nachJson(v);
+        QVERIFY(vorher["format"].toInt() <= 6);
+        t.meldungen[0].nachmeldungOffen = true;
+        pruefe(v, 7);
+        t.meldungen[0].nachmeldungOffen = false;
+        t.runden[0].digitalAbgegeben = {1};
+        pruefe(v, 7);
+        t.runden[0].digitalAbgegeben.clear();
+        t.esvRanglistenId = "Hgr-Std";
+        v.starter[0].gesperrt = true; // allein Format 6
+        pruefe(v, 7);
+        v.starter[0].gesperrt = false;
+        t.esvRanglistenId.clear();
+        QCOMPARE(nachJson(v), vorher);
+    }
+
     void leereVeranstaltung()
     {
         Veranstaltung w;

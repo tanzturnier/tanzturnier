@@ -433,6 +433,9 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
         r[QStringLiteral("art")] = static_cast<int>(e.art);
         r[QStringLiteral("nummer")] = zahl(e.nummer);
         r[QStringLiteral("grund")] = e.grund;
+        if (m_speicherpruefung && (e.art == Anordnung::Angenommen || e.art == Anordnung::Doppelt))
+            if (const QString g = m_speicherpruefung(); !g.isEmpty())
+                r[QStringLiteral("ungesichert")] = g;
         senden(ws, r);
     } else if (typ == QLatin1String("nachholen")) {
         abgleichen(ws, {zahlAus(o.value(QStringLiteral("stand"))),
@@ -624,6 +627,7 @@ void ArbeitsplatzVerbindung::verbindeMit(const QString &adresse, quint16 port,
     m_erwartet = fingerabdruck;
     m_manuellGetrennt = false;
     m_kopplungGescheitert = false;
+    m_andererRechner = false;
     if (!m_takt.isActive())
         m_takt.start();
     if (!gleichesZiel || !m_ws)
@@ -716,7 +720,11 @@ void ArbeitsplatzVerbindung::neuVerbinden()
 void ArbeitsplatzVerbindung::takt()
 {
     const qint64 jetzt = m_uhr.jetztMs();
-    if (m_angemeldet) {
+    if (m_angemeldet && m_ampel == Ampelfarbe::Rot && ampel() == Ampelfarbe::Rot && jetzt - m_letzterVersuch >= m_zeiten.rotAbMs) {
+        // Seit mindestens einem Takt rot: Nach längerer Funkstille wartet TCP mit der Wiederholung immer länger, im
+        // schlechtesten Fall Minuten. Eine neue Verbindung steht sofort, sobald die Strecke wieder da ist.
+        neuVerbinden();
+    } else if (m_angemeldet) {
         QJsonObject o;
         o[QStringLiteral("typ")] = QStringLiteral("herzschlag");
         o[QStringLiteral("stand")] = zahl(m_kopie.position().nummer);
@@ -724,7 +732,7 @@ void ArbeitsplatzVerbindung::takt()
     } else if (!m_manuellGetrennt && !m_kopplungGescheitert && !m_adresse.isEmpty()) {
         const qint64 seit = jetzt - m_letzterVersuch;
         // Hängender Aufbau (z. B. WLAN weg) wird nach rotAbMs neu versucht.
-        if (seit >= m_zeiten.wiederverbindenMs && (!m_ws || seit >= m_zeiten.rotAbMs))
+        if (seit >= (m_andererRechner ? m_zeiten.rotAbMs : m_zeiten.wiederverbindenMs) && (!m_ws || seit >= m_zeiten.rotAbMs))
             neuVerbinden();
     }
     ampelPruefen();
@@ -791,22 +799,29 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
                 schliessen(); // veralteter Hauptrechner: nicht folgen
                 return;
             }
-            m_amtszeitHR = amtszeit;
-            m_hrRechner = o->value(QStringLiteral("rechner")).toString();
-            m_hrName = o->value(QStringLiteral("name")).toString();
+            const QString rechner = o->value(QStringLiteral("rechner")).toString();
+            const QString name = o->value(QStringLiteral("name")).toString().left(64);
             // Zertifikat prüfen: angehefteter oder angekündigter Fingerabdruck.
             const QString fp = fingerabdruck(m_ws->sslConfiguration().peerCertificate());
-            const QString angeheftet = m_angeheftet.value(m_hrRechner);
+            const QString angeheftet = m_angeheftet.value(rechner);
             const QString soll = !angeheftet.isEmpty() ? angeheftet : m_erwartet;
             if (fp.isEmpty())
                 emit tlsFehler(tlsText("Arbeitsplatz", QSATZ("kein Zertifikat des Hauptrechners verfügbar")));
             if (fp.isEmpty() || (!soll.isEmpty() && soll != fp)) {
-                const QString rechner = m_hrRechner;
+                if (angeheftet.isEmpty() && !m_angemeldetBei.isEmpty() && rechner != m_angemeldetBei) {
+                    m_andererRechner = true;
+                    emit andererRechnerAntwortet(rechner, name);
+                    schliessen();
+                    return;
+                }
                 emit fingerabdruckAbgelehnt(rechner, soll, fp);
                 ablehnungBehandeln(QStringLiteral("fingerabdruck"));
                 return;
             }
             m_fpAktuell = fp;
+            m_amtszeitHR = amtszeit;
+            m_hrRechner = rechner;
+            m_hrName = name;
             // Erst jetzt, damit die Programmversion vom richtigen Rechner stammt. Bis hierher
             // muss die Herausforderung in jeder Protokollversion gleich bleiben.
             if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
@@ -842,6 +857,8 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
             return;
         }
         m_angemeldet = true;
+        m_andererRechner = false;
+        m_angemeldetBei = m_hrRechner;
         m_letzteAntwort = m_uhr.jetztMs();
         if (!m_angeheftet.contains(m_hrRechner)) {
             // Kopplung bestätigt diesen Fingerabdruck (Kanalbindung): anheften.
@@ -940,7 +957,7 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
                 m_hrNimmtAn = false;
             } else if (art == Anordnung::Angenommen || art == Anordnung::Doppelt) {
                 m_ausgang.removeAt(i);
-                emit auftragErledigt(nr, zahlAus(o.value(QStringLiteral("nummer"))));
+                emit auftragErledigt(nr, zahlAus(o.value(QStringLiteral("nummer"))), o.value(QStringLiteral("ungesichert")).toString());
             } else {
                 const Auftrag a = m_ausgang.takeAt(i).a;
                 const QString grund = o.value(QStringLiteral("grund")).toString();

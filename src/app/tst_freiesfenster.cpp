@@ -3,7 +3,10 @@
 // steht, was Qt ihm beim Anzeigen als Besitzer nennt.
 #include "freiesfenster.h"
 
+#include "systemmeldung.h"
+
 #include <QDialog>
+#include <QMessageBox>
 #include <QSignalSpy>
 #include <QWindow>
 #include <QtTest>
@@ -49,6 +52,33 @@ private slots:
         QCOMPARE(tz::freieFenster(&haupt), (QList<QWidget *>{&turnier, &checkin}));
         turnier.hide();
         QCOMPARE(tz::freieFenster(&haupt), QList<QWidget *>{&checkin});
+    }
+
+    // Meldung nach dem Schließen des Hauptfensters („Eingabe gesichert“ am Arbeitsplatz ohne Netz): Ist sie bestätigt,
+    // endet das Programm. Es lief unsichtbar weiter und hielt den Webserver-Port.
+    void meldungNachDemHauptfensterHaeltNichtFest()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        QTimer::singleShot(0, &haupt, [&haupt] {
+            QMetaObject::invokeMethod(&haupt, [&haupt] { // eingereiht wie die Meldung des Netzbetriebs
+                auto *box = new QMessageBox(QMessageBox::Information, QStringLiteral("Netzwerk"), QStringLiteral("Gesichert"), QMessageBox::Ok, &haupt);
+                box->setAttribute(Qt::WA_DeleteOnClose);
+                box->setWindowModality(Qt::NonModal);
+                connect(box, &QDialog::finished, qApp, &tz::Systemmeldung::beendeOhneFenster, Qt::QueuedConnection);
+                box->show();
+                QTimer::singleShot(300, box, &QDialog::accept);
+            }, Qt::QueuedConnection);
+            haupt.close();
+        });
+        QTimer frist;
+        frist.setSingleShot(true);
+        connect(&frist, &QTimer::timeout, qApp, [] { QCoreApplication::exit(3); });
+        frist.start(5000);
+        QElapsedTimer uhr;
+        uhr.start();
+        QCOMPARE(qApp->exec(), 0);
+        QVERIFY(uhr.elapsed() >= 250); // die Meldung war zu sehen
     }
 
     void hauptfensterRaeumtAb()

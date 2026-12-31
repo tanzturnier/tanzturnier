@@ -328,6 +328,7 @@ private:
     QLabel *m_verbindung;
     QPointer<WrCheckinDialog> m_wrDialog;
     QLabel *m_bestaetigung, *m_rundenhinweis;
+    bool m_ungesichert = false; // letzte Bestätigung: Der Hauptrechner kann gerade nicht speichern
     QHash<QString, QString> m_gestellt; // Kennung -> wer, solange unbeantwortet
     void bestaetige(const QString &wer, const QString &rundenhinweis = {});
     Checkinweg wegFuer(const QString &wer);

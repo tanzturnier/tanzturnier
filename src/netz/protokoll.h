@@ -25,7 +25,12 @@ namespace tz::netz {
 // 5 (2026-12-30): Starter tragen `gesperrt`, Ausfälle `sperre`, Runden `duell`
 // (Veranstaltungsdatei Format 6). Ein Stand mit Version 4 überginge sie,
 // zeigte ein gesperrtes Paar öffentlich und schickte das Turnier ohne sie zurück.
-constexpr int kProtokollVersion = 5;
+// 6 (2026-12-31): Turnierteile tragen `nachmeldungOffen`, `digitalAbgegeben` und
+// `esvRanglistenId`, der Netzstand die an Arbeitsplätzen angelegten Turniere.
+// Ein Stand mit Version 5 überginge sie und schickte das Turnier ohne sie zurück.
+// Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
+// (tst_dateiformat, netzfelderJeProtokoll).
+constexpr int kProtokollVersion = 6;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;

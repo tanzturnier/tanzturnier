@@ -15,6 +15,7 @@
 
 #include "seiten.h" // knopf()
 
+#include "daten/dateisperre.h"
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
@@ -193,6 +194,9 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_export->setToolTip(tr("Speichert die gewählte Veranstaltung als einzelne Datei, zum Beispiel zum Verschicken per E-Mail. "
                             "Auf dem anderen Rechner übernimmt „Importieren …“ sie."));
     m_loeschen = knopf(tr("In den Papierkorb …"), spalte);
+    m_wiederherstellen = knopf(tr("Wiederherstellen …"), spalte); // nur bei einer unlesbaren Datei mit Sicherungen
+    m_wiederherstellen->setToolTip(tr("Ersetzt die beschädigte Datei durch ihre neueste lesbare Sicherung."));
+    m_wiederherstellen->hide();
     m_oeffnen = knopf(tr("Öffnen"), spalte);
     m_oeffnen->setDefault(true);
     knoepfe->addWidget(neu);
@@ -224,6 +228,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auswahlZeile->addWidget(m_export);
     auswahlZeile->addWidget(m_loeschen);
     auswahlZeile->addSpacing(12);
+    auswahlZeile->addWidget(m_wiederherstellen);
     auswahlZeile->addWidget(m_oeffnen);
     layout->addLayout(auswahlZeile);
     layout->addLayout(knoepfe);
@@ -235,6 +240,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     connect(m_export, &QPushButton::clicked, this, &AuswahlSeite::exportierenGewaehlt);
     connect(m_import, &QPushButton::clicked, this, &AuswahlSeite::importDialog);
     connect(m_loeschen, &QPushButton::clicked, this, &AuswahlSeite::loeschenGewaehlt);
+    connect(m_wiederherstellen, &QPushButton::clicked, this, &AuswahlSeite::wiederherstellenGewaehlt);
     connect(m_oeffnen, &QPushButton::clicked, this, &AuswahlSeite::oeffnenGewaehlt);
     connect(m_tabelle, &QTableWidget::cellDoubleClicked, this, &AuswahlSeite::oeffnenGewaehlt);
     connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, &AuswahlSeite::auswahlGeaendert);
@@ -477,6 +483,8 @@ void AuswahlSeite::auswahlGeaendert()
     m_duplizieren->setEnabled(lesbar);
     m_export->setEnabled(lesbar);
     m_loeschen->setEnabled(da);
+    m_wiederherstellen->setVisible(da && !lesbar && z < m_eintraege.size() && !m_eintraege[z].neueresFormat
+                                   && !QDir(sicherungsordner(m_eintraege[z].pfad)).entryList({QStringLiteral("*.json")}, QDir::Files).isEmpty());
 }
 
 QString AuswahlSeite::neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
@@ -645,6 +653,51 @@ void AuswahlSeite::oeffnenGewaehlt()
         emit oeffnen(pfad);
     else if (const QString n = gewaehlterNetzschluessel(); !n.isEmpty())
         emit netzOeffnen(n);
+    else if (m_wiederherstellen->isVisibleTo(this))
+        wiederherstellenGewaehlt();
+}
+
+bool AuswahlSeite::stelleWiederHer(const QString &pfad, QString *fehler, QString *aufgehoben)
+{
+    const auto scheitere = [fehler](const QString &grund) {
+        if (fehler)
+            *fehler = grund;
+        return false;
+    };
+    if (Dateisperre::belegt(pfad))
+        return scheitere(tr("„%1“ ist noch in einem anderen Programmfenster oder auf einem anderen Rechner geöffnet.").arg(QFileInfo(pfad).completeBaseName()));
+    const Sicherungseintrag s = letzteLesbareSicherung(pfad);
+    if (!s.lesbar)
+        return scheitere(tr("Keine der Sicherungen lässt sich lesen."));
+    if (!ersetzeBeschaedigteDatei(s.pfad, pfad, aufgehoben, fehler))
+        return false;
+    aktualisiere();
+    markiere(pfad);
+    return true;
+}
+
+void AuswahlSeite::wiederherstellenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    const int z = m_tabelle->currentRow();
+    if (pfad.isEmpty() || z < 0 || z >= m_eintraege.size())
+        return;
+    const QString titel = tr("Aus Sicherung wiederherstellen");
+    const Sicherungseintrag s = letzteLesbareSicherung(pfad);
+    if (!s.lesbar) {
+        Systemmeldung::warning(this, titel, tr("Keine der Sicherungen lässt sich lesen."));
+        return;
+    }
+    const QString frage = tr("%1\n\nNeueste lesbare Sicherung: „%2“ vom %3 (%4), %5 Turniere. Was danach eingegeben wurde, fehlt darin.\n\n"
+                             "Die beschädigte Datei bleibt im Ordner der Sicherungen erhalten.")
+                              .arg(kernText(m_eintraege[z].fehler), s.titel, anzeigeLocale().toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))),
+                                   kernText(anlassText(s.anlass)))
+                              .arg(s.turniere);
+    if (!Systemmeldung::bestaetige(this, titel, frage, tr("Wiederherstellen")))
+        return;
+    QString fehler;
+    if (!stelleWiederHer(pfad, &fehler))
+        Systemmeldung::critical(this, tr("Wiederherstellen fehlgeschlagen"), kernText(fehler));
 }
 
 void AuswahlSeite::neuDialog()

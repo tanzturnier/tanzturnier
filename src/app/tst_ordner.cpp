@@ -11,7 +11,10 @@
 #include <QSemaphore>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QtTest>
+
+#include <limits>
 
 using namespace tz;
 
@@ -65,6 +68,90 @@ private slots:
         ordner::warteAufZugriff(d.path(), [&] { ++hinweise; }, 5000);
         ordner::warteAufZugriff(d.filePath("fehlt"), [&] { ++hinweise; }, 5000);
         QCOMPARE(hinweise, 1);
+    }
+
+    // Die Startseite liest bei jedem Start alle Dateien. Vollständig geladen dauerten 30 große Veranstaltungen Sekunden.
+    void listeLaedtNichtJedeVeranstaltungGanz()
+    {
+        QTemporaryDir t;
+        const QDir d(t.path());
+        Veranstaltung v;
+        v.titel = "Großer Ball";
+        v.kennung = "k-1";
+        v.datumVon = "2026-05-01";
+        v.datumBis = "2026-05-02";
+        v.turnierstaette.ort = "Musterstadt";
+        for (int i = 1; i <= 15; ++i) {
+            Turnier x;
+            x.id = i;
+            x.titel = "Turnier";
+            for (int m = 1; m <= 60; ++m) {
+                Meldung e;
+                e.starterId = e.startnummer = m;
+                x.meldungen.push_back(e);
+            }
+            for (int r = 0; r < 4; ++r) {
+                Runde runde;
+                for (int n = 1; n <= 60; ++n)
+                    runde.startnummern.push_back(n);
+                x.runden.push_back(runde);
+            }
+            v.turniere.push_back(x);
+        }
+        for (int i = 1; i <= 900; ++i) {
+            Starter s;
+            s.id = i;
+            s.partner.nachname = "Muster";
+            v.starter.push_back(s);
+        }
+        QStringList pfade;
+        for (int i = 0; i < 30; ++i) {
+            pfade << d.filePath(QStringLiteral("Ball %1/Ball %1.json").arg(i));
+            QVERIFY(ordner::speichereNeu(v, pfade.last()));
+        }
+        // Gegen dieselbe Arbeit gemessen statt gegen eine feste Zeit: der bessere von je drei Läufen.
+        qint64 ganz = std::numeric_limits<qint64>::max(), nurListe = ganz;
+        QList<Veranstaltungseintrag> l;
+        for (int lauf = 0; lauf < 3; ++lauf) {
+            QElapsedTimer uhr;
+            uhr.start();
+            for (const QString &p : std::as_const(pfade)) {
+                Veranstaltung x;
+                QVERIFY(lade(p, x));
+            }
+            ganz = std::min(ganz, uhr.nsecsElapsed());
+            uhr.start();
+            l = ordner::liste(t.path());
+            nurListe = std::min(nurListe, uhr.nsecsElapsed());
+        }
+        QCOMPARE(l.size(), 30);
+        QCOMPARE(l.first().titel, QStringLiteral("Großer Ball"));
+        QCOMPARE(l.first().kennung, QStringLiteral("k-1"));
+        QCOMPARE(l.first().datumVon, QStringLiteral("2026-05-01"));
+        QCOMPARE(l.first().datumBis, QStringLiteral("2026-05-02"));
+        QCOMPARE(l.first().ort, QStringLiteral("Musterstadt"));
+        QCOMPARE(l.first().turniere, 15);
+        qInfo("30 Dateien: ganz %lld ms, Liste %lld ms", ganz / 1000000, nurListe / 1000000);
+        QVERIFY2(nurListe * 10 < ganz * 7, qPrintable(QStringLiteral("Liste %1 ms, vollständig %2 ms").arg(nurListe / 1000000).arg(ganz / 1000000)));
+    }
+
+    // Die Liste lehnt ab, was auch das Öffnen ablehnt, und unterscheidet beschädigt von neuer.
+    void unlesbareInDerListe()
+    {
+        QTemporaryDir t;
+        const QDir d(t.path());
+        schreibe(d.filePath("a/a.json"), "{\"format\": 3, \"titel\": \"Ba");
+        schreibe(d.filePath("b/b.json"), "{\"format\": 3, \"turniere\": 5}");
+        schreibe(d.filePath("c/c.json"), QStringLiteral("{\"format\": %1}").arg(kFormatHoechstens + 1).toUtf8());
+        const auto l = ordner::liste(t.path());
+        QCOMPARE(l.size(), 3);
+        for (const Veranstaltungseintrag &e : l) {
+            Veranstaltung v;
+            QString fehler;
+            QVERIFY(!e.lesbar && !lade(e.pfad, v, &fehler));
+            QCOMPARE(e.fehler, fehler);
+            QCOMPARE(e.neueresFormat, e.pfad.endsWith(QLatin1String("c.json")));
+        }
     }
 
     void neuUndDuplizieren()

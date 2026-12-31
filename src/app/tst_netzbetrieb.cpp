@@ -131,6 +131,33 @@ private:
     }
 };
 
+// Leitung, die auf Wunsch verstummt: Beide Seiten bleiben verbunden, hören aber nichts mehr. Was in dieser Zeit gesendet wird,
+// ist verloren, und die Verbindung bleibt danach stumm, wie eine, deren Wiederholungen erst nach Minuten kämen.
+class Schluckleitung : public QTcpServer {
+public:
+    explicit Schluckleitung(quint16 ziel)
+    {
+        connect(this, &QTcpServer::newConnection, this, [this, ziel] {
+            while (QTcpSocket *hier = nextPendingConnection()) {
+                auto *dort = new QTcpSocket(this);
+                auto tot = std::make_shared<bool>(stumm);
+                dort->connectToHost(QHostAddress::LocalHost, ziel);
+                for (const auto &[von, nach] : {std::pair(hier, dort), std::pair(dort, hier)}) {
+                    connect(von, &QTcpSocket::readyRead, nach, [this, von, nach, tot] {
+                        const QByteArray d = von->readAll();
+                        *tot = *tot || stumm;
+                        if (!*tot)
+                            nach->write(d);
+                    });
+                    connect(von, &QTcpSocket::disconnected, nach, [nach] { nach->disconnectFromHost(); });
+                }
+            }
+        });
+        listen(QHostAddress::LocalHost);
+    }
+    bool stumm = false;
+};
+
 // Programmweiter Proxy, den niemand erreicht; zählt mit, wer nach ihm fragt.
 struct ToterProxy : QNetworkProxyFactory {
     explicit ToterProxy(int *n) : fragen(n) {}
@@ -3052,6 +3079,301 @@ private slots:
     }
 
     // Größenordnung der realen Veranstaltung: 87 Turniere, ~1400 Starter.
+    // ------------------------------------------ Prüfrunde 31.12.2026, P2
+
+    static bool verbinde(Platz &p, const QString &kennung, std::optional<Netzziel> ziel = {})
+    {
+        if (!ziel && !QTest::qWaitFor([&] { return finde(p.b, kennung).has_value(); }, 3000))
+            return false;
+        return p.b->verbinden(ziel ? *ziel : *finde(p.b, kennung)) == Netzbetrieb::Verbinden::Ok
+               && QTest::qWaitFor([&] { return p.b->empfangen().has_value() && p.b->ampel() == netz::Ampelfarbe::Gruen; }, 5000);
+    }
+
+    // NP-3: Stammdaten, Flächen und Turnierliste ohne Verbindung geändert, dann stürzt das Programm ab: Nach dem nächsten
+    // Verbinden liegt die Änderung in der Prüfliste. Steht sie schon am Hauptrechner, wird nichts gemeldet.
+    void kopfaenderungNachAbsturz_data()
+    {
+        QTest::addColumn<QString>("bereich");
+        QTest::addColumn<bool>("dortSchonDa");
+        for (const bool da : {false, true})
+            for (const QString &b : {kSperreVeranstaltung, kSperreFlaechen, kSperreTurniere})
+                QTest::addRow("%s%s", qPrintable(b), da ? ", schon da" : "") << b << da;
+    }
+    void kopfaenderungNachAbsturz()
+    {
+        QFETCH(QString, bereich);
+        QFETCH(bool, dortSchonDa);
+        Feld f;
+        Platz hr, a1, a2, neu;
+        const QString kennung = QStringLiteral("kennung-np3");
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-np3")));
+        const QString id = a1.b->einstellungen().rechnerKennung;
+        QVERIFY(a1.bereich(bereich));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        const auto aendere = [&bereich](Veranstaltung &v) {
+            if (bereich == kSperreVeranstaltung) {
+                v.titel = "Winterpokal";
+            } else if (bereich == kSperreFlaechen) {
+                v.flaechen.push_back({1, "A", "Parkett", 20, 14, "Halle 1"});
+            } else {
+                Turnier t = v.turniere.front();
+                t.id = 9;
+                t.titel = "Neu angelegt";
+                v.turniere.push_back(t);
+            }
+        };
+        aendere(a1.v);
+        a1.b->kopfBearbeitet(bereich);
+        a1.b->standJetztSenden();
+        const QDir laufend(f.dir.filePath(QStringLiteral("AP1/laufend"))), liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        QCOMPARE(laufend.entryList(QDir::Files).size(), 1);
+        const QString datei = laufend.filePath(laufend.entryList(QDir::Files).first());
+        QCOMPARE(QFile::permissions(datei) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+        // Absturz: Die Datei bleibt, wie sie ist; beenden() liefe beim ordentlichen Ende.
+        QVERIFY(QFile::copy(datei, f.dir.filePath(QStringLiteral("absturz.json"))));
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+        QDir(liste.path()).removeRecursively();
+        QFile::remove(datei);
+        QVERIFY(QFile::copy(f.dir.filePath(QStringLiteral("absturz.json")), datei));
+        if (dortSchonDa) {
+            aendere(hr.v);
+            hr.b->standJetztSenden();
+        }
+        neu.b = f.neu(QStringLiteral("AP1"), false, id);
+        QVERIFY(neu.b);
+        neu.alsArbeitsplatz();
+        QSignalSpy gesichert(neu.b, &Netzbetrieb::kopfteileGesichert);
+        QVERIFY(verbinde(neu, kennung));
+        QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(datei), 3000);
+        QCOMPARE(gesichert.size(), dortSchonDa ? 0 : 1);
+        const QStringList dateien = liste.entryList(QDir::Files);
+        QCOMPARE(dateien.size(), dortSchonDa ? 0 : 1);
+        if (dortSchonDa)
+            return;
+        QCOMPARE(gesichert.first().first().toStringList(), QStringList{bereich});
+        const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(dateien.first()));
+        QVERIFY2(e.lesbar(), qPrintable(e.fehler));
+        QCOMPARE(e.bereich, bereich);
+        Veranstaltung ziel = hr.v, soll = hr.v;
+        QVERIFY(ziel.titel != "Winterpokal" && ziel.flaechen.empty() && ziel.turniere.size() == 2); // nichts von selbst eingetragen
+        aendere(soll);
+        QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+        QCOMPARE(nachJson(ziel), nachJson(soll));
+    }
+
+    // Ist die Änderung bestätigt oder zurückgenommen, bleibt nichts auf der Platte.
+    void kopfaenderungBestaetigtRaeumtAuf()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-np3b")));
+        QVERIFY(a1.bereich(kSperreVeranstaltung));
+        a1.v.titel = "Winterpokal";
+        a1.b->kopfBearbeitet(kSperreVeranstaltung);
+        a1.b->standJetztSenden();
+        QCOMPARE(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.v.titel, std::string("Winterpokal"), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty(), 3000);
+    }
+
+    // NP-6: Ohne Verbindung gewertet und das Programm geschlossen: Der nächste Start überträgt die Eingaben. Passen sie nicht
+    // mehr, liegen sie mit Meldung in der Prüfliste.
+    void beendenOhneVerbindungBehaeltEingaben_data()
+    {
+        QTest::addColumn<bool>("dortGeaendert");
+        QTest::newRow("unverändert") << false;
+        QTest::newRow("dort geändert") << true;
+    }
+    void beendenOhneVerbindungBehaeltEingaben()
+    {
+        QFETCH(bool, dortGeaendert);
+        Feld f;
+        Platz hr, a1, a2, neu;
+        const QString kennung = QStringLiteral("kennung-np6");
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-np6")));
+        const QString id = a1.b->einstellungen().rechnerKennung;
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        a1.turnier(1)->titel = "ohne Netz";
+        a1.b->turnierBearbeitet(1);
+        QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
+        auto modus = Netzbetrieb::Modus::Arbeitsplatz;
+        connect(a1.b, &Netzbetrieb::sperreVerloren, a1.b, [&] { modus = a1.b->modus(); });
+        a1.b->beenden();
+        QCOMPARE(verloren.size(), 1);
+        QCOMPARE(modus, Netzbetrieb::Modus::Aus); // die ganze Teilnahme, nicht nur diese Sperre
+        QVERIFY(verloren.first().at(1).toString().contains(QStringLiteral("nächsten Verbinden")));
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+        if (dortGeaendert) {
+            hr.b->sperreAufheben(1);
+            hr.turnier(1)->titel = "am Hauptrechner";
+            hr.b->standJetztSenden();
+        }
+        neu.b = f.neu(QStringLiteral("AP1"), false, id);
+        QVERIFY(neu.b);
+        neu.alsArbeitsplatz();
+        QSignalSpy erledigt(neu.b, &Netzbetrieb::laufendErledigt);
+        QVERIFY(verbinde(neu, kennung));
+        QTRY_COMPARE_WITH_TIMEOUT(erledigt.size(), 1, 8000);
+        QCOMPARE(erledigt.first().at(1).toString().isEmpty(), !dortGeaendert);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string(dortGeaendert ? "am Hauptrechner" : "ohne Netz"), 5000);
+        if (dortGeaendert)
+            QCOMPARE(leseGesicherteEingabe(erledigt.first().at(1).toString()).stand.value(QStringLiteral("titel")).toString(), QStringLiteral("ohne Netz"));
+    }
+
+    // Offene Einträge der Prüfliste nennt der nächste Programmlauf einmal, auch wenn ihre Meldung niemand gesehen hat.
+    void offenePrueflisteWirdGenannt()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        const QString kennung = QStringLiteral("kennung-np6b");
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-np6b")));
+        const QString id = a1.b->einstellungen().rechnerKennung;
+        QVERIFY(a1.bereich(kSperreVeranstaltung));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        a1.v.titel = "Winterpokal";
+        a1.b->kopfBearbeitet(kSperreVeranstaltung);
+        a1.b->beenden();
+        QCOMPARE(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).size(), 1);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty()); // nicht doppelt
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+        neu.b = f.neu(QStringLiteral("AP1"), false, id);
+        QVERIFY(neu.b);
+        neu.alsArbeitsplatz();
+        QSignalSpy offen(neu.b, &Netzbetrieb::prueflisteOffen);
+        QVERIFY(verbinde(neu, kennung));
+        QTRY_COMPARE_WITH_TIMEOUT(offen.size(), 1, 3000);
+        QCOMPARE(offen.first().first().toInt(), 1);
+        neu.b->beenden();
+        QVERIFY(verbinde(neu, kennung));
+        QTest::qWait(200);
+        QCOMPARE(offen.size(), 1);
+    }
+
+    // Wird der Arbeitsplatz danach selbst Hauptrechner, liegt der nicht übertragene Stand in seiner Prüfliste.
+    void nichtUebertragenesAmNeuenHauptrechner()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-np6c")));
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        a1.turnier(1)->titel = "ohne Netz";
+        a1.b->turnierBearbeitet(1);
+        a1.b->beenden();
+        hr.b->beenden();
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        Veranstaltung datei = probe2b("kennung-np6c");
+        QSignalSpy offen(a1.b, &Netzbetrieb::prueflisteOffen);
+        QCOMPARE(a1.b->bereitstellen([&datei] { return &datei; }), Netzbetrieb::Bereitstellung::Ok);
+        const QList<GesicherteEingabe> l = gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")));
+        QCOMPARE(l.size(), 1);
+        QCOMPARE(l.first().stand.value(QStringLiteral("titel")).toString(), QStringLiteral("ohne Netz"));
+        QCOMPARE(offen.size(), 1);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
+    }
+
+    // GV-01: Ein Ersatzrechner antwortet unter der Adresse des ausgefallenen Hauptrechners. Das Team wertet weiter, die Meldung
+    // nennt den nächsten Schritt, und nach dem Neuverbinden gehen die Wertungen an den Ersatzrechner.
+    void ersatzrechnerUnterAlterAdresse()
+    {
+        Feld f, dort; // „dort“: kein gemeinsames Suchen, nur die Adresse
+        Platz hr, a1, a2, ersatz;
+        const QString kennung = QStringLiteral("kennung-gv1");
+        f.hauptPort = dort.hauptPort = freierPort();
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-gv1")));
+        QVERIFY(a1.sperre(1));
+        ersatz.v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 3000);
+        a1.turnier(1)->titel = "ohne Netz";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        QSignalSpy fehler(a1.b, &Netzbetrieb::fehler), verloren(a1.b, &Netzbetrieb::sperreVerloren);
+        ersatz.b = dort.neu(QStringLiteral("HR"));
+        QVERIFY(ersatz.b);
+        ersatz.alsHauptrechner();
+        QCOMPARE(ersatz.b->bereitstellen([&ersatz] { return &ersatz.v; }), Netzbetrieb::Bereitstellung::Ok);
+        QCOMPARE(ersatz.b->knoten()->dienst()->port(), f.hauptPort);
+        QTRY_COMPARE_WITH_TIMEOUT(fehler.size(), 1, 5000);
+        QCOMPARE(fehler.first().at(0).value<Netzbetrieb::Fehlerart>(), Netzbetrieb::Fehlerart::AndererHauptrechner);
+        QVERIFY(fehler.first().at(1).toString().contains(QStringLiteral("Verbindung trennen")));
+        QVERIFY(!fehler.first().at(1).toString().contains(ersatz.b->eigenerFingerabdruck().left(8)));
+        QTest::qWait(1500);
+        QCOMPARE(fehler.size(), 1); // einmal, nicht bei jedem Versuch
+        QCOMPARE(verloren.size(), 0);
+        QCOMPARE(a1.b->modus(), Netzbetrieb::Modus::Arbeitsplatz);
+        QVERIFY(a1.b->haeltSperre(1));
+        a1.turnier(1)->titel = "weiter ohne Netz";
+        a1.b->turnierBearbeitet(1);
+        QCOMPARE(a1.b->offeneAenderungen(1), 2);
+        // Wie in der Meldung: trennen, mit dem Ersatzrechner verbinden.
+        Netzziel ziel;
+        ziel.kennung = kennung;
+        ziel.name = QStringLiteral("Herbstpokal");
+        ziel.adresse = QStringLiteral("127.0.0.1");
+        ziel.port = ersatz.b->knoten()->dienst()->port();
+        ziel.hauptrechner = ersatz.b->einstellungen().rechnerKennung;
+        ziel.fingerabdruck = ersatz.b->eigenerFingerabdruck();
+        a1.b->beenden();
+        QVERIFY(verbinde(a1, kennung, ziel));
+        QTRY_COMPARE_WITH_TIMEOUT(ersatz.turnier(1)->titel, std::string("weiter ohne Netz"), 8000);
+        QVERIFY(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).isEmpty());
+    }
+
+    // NP-4, NP-5: Der Hauptrechner verstummt, ohne dass die Verbindung abbricht (Kabel, Funkloch, eingefroren). Bei Rot gilt
+    // der Platz als nicht verbunden, und sobald die Strecke wieder trägt, verbindet er sich neu, statt auf TCP zu warten.
+    void verstummteLeitung()
+    {
+        Feld f, fern;
+        Platz hr, a1, a2, a3;
+        QVERIFY(aufbau(f, hr, a2, a3, probe2b("kennung-np4")));
+        Schluckleitung leitung(hr.b->knoten()->dienst()->port());
+        a1.b = fern.neu(QStringLiteral("AP1"));
+        a1.alsArbeitsplatz();
+        Netzziel ziel = *finde(a2.b, QStringLiteral("kennung-np4"));
+        ziel.port = leitung.serverPort();
+        QVERIFY(verbinde(a1, ziel.kennung, ziel));
+        QVERIFY(a1.sperre(1));
+        QVERIFY(a1.b->kannBuchen());
+        leitung.stumm = true;
+        a1.turnier(1)->titel = "während der Stille";
+        a1.b->turnierBearbeitet(1);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->ampel(), netz::Ampelfarbe::Rot, 3000);
+        QVERIFY(!a1.b->kannBuchen());
+        QVERIFY(!a1.b->checkinMoeglich());
+        QString grund;
+        QVERIFY(!a1.b->zahlungStellen(zahlung("z-np4", 1, 100), &grund));
+        QVERIFY(a1.b->haeltSperre(1)); // weiterwerten geht
+        QTest::qWait(1200);
+        leitung.stumm = false; // was unterwegs verloren ging, bleibt für die alte Verbindung verloren
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->ampel(), netz::Ampelfarbe::Gruen, 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("während der Stille"), 5000);
+        QVERIFY(a1.b->haeltSperre(1));
+    }
+
+    // GV-04: Kann der Hauptrechner nicht speichern, ist die Antwort keine uneingeschränkte Bestätigung.
+    void ungespeicherteBuchungIstKeineBestaetigung()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-gv4")));
+        QString voll = QStringLiteral("Kein Platz auf dem Datenträger");
+        hr.b->setzeSpeicherpruefung([&voll] { return voll; });
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis), geld(a1.b, &Netzbetrieb::zahlungUngesichert);
+        QVERIFY(stelle(a1, checkin("c-gv4", 1, {da(1)})));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QVERIFY(ergebnis[0][1].toBool());
+        QCOMPARE(ergebnis[0][2].toString(), voll);
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-gv4", 1, 1200)));
+        QTRY_COMPARE_WITH_TIMEOUT(geld.size(), 1, 5000);
+        QCOMPARE(geld[0][1].toString(), voll);
+        voll.clear();
+        QVERIFY(stelle(a1, checkin("c-gv4b", 2, {da(1)})));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 2, 5000);
+        QVERIFY(ergebnis[1][1].toBool() && ergebnis[1][2].toString().isEmpty());
+    }
+
     void messungGrosseVeranstaltung()
     {
         Feld f;

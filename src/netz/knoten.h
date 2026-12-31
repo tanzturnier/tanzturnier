@@ -103,6 +103,7 @@ public:
     // setzeAuftragspruefung); gilt auch für einen später gestarteten Dienst.
     void setzeAuftragspruefung(std::function<QString(Auftrag &)> f);
     // Wie HauptrechnerDienst; gilt auch für einen später gestarteten Dienst.
+    void setzeSpeicherpruefung(std::function<QString()> f);
     void setzeFreigabepruefung(HauptrechnerDienst::Freigabepruefung f);
     void setzeVorErteilung(HauptrechnerDienst::VorErteilung f);
     // Zwischen teilnehmen() und ernennen(): Sperren von vor einem Neustart des
@@ -141,6 +142,7 @@ signals:
     void auftragAbgelehnt(const tz::netz::Auftrag &a, const QString &grund);
     void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
                                 const QString &gesehen);
+    void andererRechnerAntwortet(const QString &rechner, const QString &name); // wie ArbeitsplatzVerbindung
     void angehefteteGeaendert();
     void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
 
@@ -174,6 +176,7 @@ private:
     QJsonArray m_sperrenKopie; // letzter vom Hauptrechner verteilter Stand
     HauptrechnerDienst *m_dienst = nullptr;
     std::function<QString(Auftrag &)> m_pruefung;
+    std::function<QString()> m_speicherpruefung;
     HauptrechnerDienst::Freigabepruefung m_freigabe;
     HauptrechnerDienst::VorErteilung m_vorErteilung;
     ArbeitsplatzVerbindung *m_verbindung = nullptr;

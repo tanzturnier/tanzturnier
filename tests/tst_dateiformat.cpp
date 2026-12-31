@@ -4,6 +4,7 @@
 // sieht hier, was nachzuziehen ist (dateiformat/README.md).
 #include "daten/regelwerkdatei.h"
 #include "daten/speicher.h"
+#include "netz/protokoll.h"
 
 #include <QDir>
 #include <QFile>
@@ -13,6 +14,8 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTest>
+
+#include <functional>
 
 using namespace tz;
 using namespace Qt::StringLiterals;
@@ -216,6 +219,49 @@ private slots:
                 fehlt << feld + " ("_L1 + seit + u')';
         });
         QVERIFY2(fehlt.isEmpty(), qPrintable("Nicht im Protokoll: "_L1 + fehlt.join(", "_L1)));
+    }
+    // Turniere und Starter gehen im Mehrplatzbetrieb hin und zurück. Ein Stand, der ein Feld nicht kennt, schickt sie ohne
+    // zurück, der Hauptrechner verliert es still. Deshalb bekommt jedes neue Feld eine neue Protokollnummer (netz/protokoll.h).
+    void netzfelderJeProtokoll()
+    {
+        const Pruefer p;
+        const QJsonObject defs = p.wurzel["$defs"].toObject();
+        QSet<QString> felder, besucht;
+        const std::function<void(const QJsonObject &, const QString &)> gehe = [&](const QJsonObject &s, const QString &stelle) {
+            if (const QString r = s["$ref"].toString().section(u'/', -1); !r.isEmpty()) {
+                if (!besucht.contains(r)) {
+                    besucht.insert(r);
+                    gehe(defs[r].toObject(), r);
+                }
+                return;
+            }
+            const QJsonObject e = s["properties"].toObject();
+            for (auto it = e.begin(); it != e.end(); ++it) {
+                const QString feld = stelle + u'.' + it.key();
+                felder.insert(feld);
+                gehe(it.value().toObject(), feld);
+            }
+            for (const char *k : {"items", "additionalProperties"})
+                if (s[QLatin1String(k)].isObject())
+                    gehe(s[QLatin1String(k)].toObject(), stelle + "[]"_L1);
+        };
+        for (const char *k : {"turniere", "starter"})
+            gehe(p.wurzel["properties"][QLatin1String(k)].toObject(), QLatin1String(k));
+        QVERIFY(felder.size() > 100);
+        QStringList soll = felder.values();
+        soll.sort();
+        soll.prepend(u"Protokoll %1"_s.arg(netz::kProtokollVersion));
+        const QString datei = QStringLiteral(TZ_NETZFELDER);
+        const QStringList ist = QString::fromUtf8(lies(datei)).split(u'\n', Qt::SkipEmptyParts);
+        QStringList neu, weg;
+        for (const QString &z : soll)
+            if (!ist.contains(z))
+                neu << z;
+        for (const QString &z : ist)
+            if (!soll.contains(z))
+                weg << z;
+        QVERIFY2(neu.isEmpty() && weg.isEmpty(),
+                 qPrintable("kProtokollVersion erhöhen, dann "_L1 + datei + " nachziehen. Neu: "_L1 + neu.join(", "_L1) + ". Weg: "_L1 + weg.join(", "_L1)));
     }
     void hoechstesFormat()
     {

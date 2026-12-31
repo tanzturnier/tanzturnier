@@ -1234,6 +1234,27 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Neue Veranstaltung angelegt (%1), erscheint in der Liste, neueste zuerst %2")
                .arg(QFileInfo(pfad).fileName(), fehler));
 
+    // Beschädigte Datei mit Sicherung: Die Liste bietet das Wiederherstellen an und führt es aus.
+    {
+        const QString probe = a->neueVeranstaltung(QStringLiteral("Beschädigt"), QStringLiteral("2026-01-10"), {}, &fehler);
+        Veranstaltung v;
+        const bool gesichert = lade(probe, v) && legeSicherungAn(v, probe, Sicherungsanlass::VonHand, {}, QDateTime::currentDateTime()).ok;
+        const bool versteckt = !a->knopfWiederherstellen()->isVisibleTo(a);
+        QFile d(probe);
+        const bool gekuerzt = d.resize(200);
+        a->aktualisiere();
+        a->markiere(probe);
+        const bool angeboten = a->knopfWiederherstellen()->isVisibleTo(a) && !a->knopfOeffnen()->isEnabled();
+        const bool ok = a->stelleWiederHer(probe, &fehler);
+        Veranstaltung w;
+        pruefe(gesichert && versteckt && gekuerzt && angeboten && ok && lade(probe, w) && w.kennung == v.kennung && a->knopfOeffnen()->isEnabled()
+                   && !a->knopfWiederherstellen()->isVisibleTo(a),
+               QStringLiteral("Auswahl: beschädigte Datei lässt sich aus der letzten Sicherung wiederherstellen (%1/%2/%3/%4) %5")
+                   .arg(gesichert).arg(versteckt).arg(angeboten).arg(ok).arg(fehler));
+        QDir(QFileInfo(probe).absolutePath()).removeRecursively();
+        a->aktualisiere();
+    }
+
     // Regelwerksfassung (ADR 2026-12-19): Datum bestimmt die Vorgabe beim Anlegen.
     {
         Veranstaltung a27, a26;
@@ -5873,6 +5894,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("schutz")) { // Doppelt geöffnet, Mausrad
         schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("netz")) { // nur Mehrplatz
+        netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("diagnose")) {

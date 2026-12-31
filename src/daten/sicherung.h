@@ -104,6 +104,8 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
 // Alle Sicherungen der Datei, neueste zuerst, mit Kurzstand.
 QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad);
 Sicherungseintrag pruefeSicherung(const QString &pfad);
+// Neueste Sicherung, die sich lesen lässt; ohne eine: lesbar = false.
+Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad);
 
 // Aufräumregel: alle der letzten Stunde, danach je Stunde die neueste, älter als
 // 24 Stunden je Tag die neueste; Anlässe mit anlassImmerBehalten bleiben immer.
@@ -112,7 +114,7 @@ Sicherungseintrag pruefeSicherung(const QString &pfad);
 QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &jetzt = QDateTime::currentDateTime());
 
 // Was sich zwischen aktuellem Stand und Sicherung unterscheidet (Turniere,
-// Runden, erfasste Zettel, Abschlüsse), lesbar für die Rückfrage.
+// Runden, erfasste Zettel, Abschlüsse, Meldungen, Check-in, Startgeld), lesbar für die Rückfrage.
 QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung &sicherung);
 
 // Stellt eine Sicherung wieder her: liest sie (beschädigt → Abbruch), legt
@@ -121,6 +123,10 @@ QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung 
 bool stelleSicherungWiederHer(const QString &sicherungsPfad, const QString &veranstaltungsPfad,
                               const Veranstaltung &aktuell, const Sicherungseinstellungen &e,
                               Veranstaltung *wiederhergestellt, QString *vorSicherung, QString *fehler);
+
+// Dasselbe für eine Veranstaltungsdatei, die sich nicht mehr lesen lässt: Sie kommt vorher unverändert in den
+// Sicherungsordner (`aufgehoben`), geht das nicht, bleibt alles, wie es war.
+bool ersetzeBeschaedigteDatei(const QString &sicherungsPfad, const QString &veranstaltungsPfad, QString *aufgehoben, QString *fehler);
 
 // --- Ereigniserkennung -----------------------------------------------------
 // Merkmale des Stands, aus deren Änderung die Ereignisse folgen. So muss der
