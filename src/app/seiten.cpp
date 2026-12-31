@@ -13,6 +13,7 @@
 #include "ablaufplanansicht.h"
 #include "starterbezeichnung.h"
 #include <QIntValidator>
+#include <QScrollArea>
 #include <QScopeGuard>
 #include <QFileDialog>
 #include "daten/regelwerkdatei.h"
@@ -609,20 +610,25 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     auto *rahmen = new QWidget(this);
     rahmen->setLayout(form);
     rahmen->setMaximumWidth(760);
-    layout->addWidget(rahmen);
+    auto *inhalt = new QWidget;
+    auto *il = new QVBoxLayout(inhalt);
+    il->setContentsMargins(0, 0, 0, 0);
+    il->addWidget(rahmen);
 
     m_zusammenfassung = new QLabel(this);
     m_zusammenfassung->setObjectName(QStringLiteral("hinweis"));
     m_zusammenfassung->setWordWrap(true);
-    layout->addSpacing(abstand::kMittel);
-    layout->addWidget(m_zusammenfassung);
-    layout->addStretch();
+    il->addSpacing(abstand::kMittel);
+    il->addWidget(m_zusammenfassung);
+    il->addStretch();
+    QScrollArea *rolle = rollbar(inhalt); // aufgeklappt höher als kleine Bildschirme
+    layout->addWidget(rolle, 1);
     m_spiegel = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
     if (!m_spiegel)
         return;
-    rahmen->hide();
+    rolle->hide();
     m_zusammenfassung->hide();
-    layout->insertWidget(1, m_spiegel->ansicht(), 1000); // vor dem Dehnraum am Ende
+    layout->insertWidget(1, m_spiegel->ansicht(), 1000);
     m_spiegel->ueberschrift(kopf);
     m_spiegel->gruppe(QString(), [this] { return m_zusammenfassung->text(); });
     m_spiegel->feld(tr("Titel"), m_titel);

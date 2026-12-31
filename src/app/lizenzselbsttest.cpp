@@ -6,7 +6,9 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 
+#include <QAbstractSpinBox>
 #include <QApplication>
+#include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -15,21 +17,23 @@
 
 namespace tz {
 
-// Beschriftungen, Felder und Knöpfe, die niedriger sind als ihr Inhalt oder ein anderes überdecken.
-static QStringList gequetscht(const QWidget &fenster)
+// Beschriftungen, Felder und Knöpfe, die niedriger sind als ihr Inhalt oder ein anderes überdecken (auch layoutselbsttest.cpp;
+// dort mit `grob`: ein Punkt Spiel für Tabellenzeilen, ohne Überdeckung, weil Inhalt hinter die Knopfreihe rollt).
+QStringList gequetscht(const QWidget &fenster, bool grob)
 {
     QStringList fund;
     QList<QWidget *> teile;
     for (QWidget *w : fenster.findChildren<QWidget *>())
-        if (w->isVisible() && (qobject_cast<QLabel *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QPushButton *>(w)))
+        if (w->isVisible() && !qobject_cast<QAbstractSpinBox *>(w->parentWidget()) && !qobject_cast<QComboBox *>(w->parentWidget()) // deren Innenleben
+            && (qobject_cast<QLabel *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QPushButton *>(w)))
             teile << w;
     const auto lage = [&](const QWidget *w) { return QRect(w->mapTo(&fenster, QPoint()), w->size()); };
     for (qsizetype i = 0; i < teile.size(); ++i) {
         const QWidget *w = teile.at(i);
         const int noetig = w->hasHeightForWidth() ? w->heightForWidth(w->width()) : w->minimumSizeHint().height();
-        if (w->height() < noetig)
+        if (w->height() + (grob ? 1 : 0) < noetig)
             fund << QStringLiteral("%1 %2 < %3").arg(QLatin1String(w->metaObject()->className())).arg(w->height()).arg(noetig);
-        for (qsizetype j = i + 1; j < teile.size(); ++j)
+        for (qsizetype j = i + 1; !grob && j < teile.size(); ++j)
             if (lage(w).intersects(lage(teile.at(j))))
                 fund << QStringLiteral("%1 und %2 überdecken sich").arg(QLatin1String(w->metaObject()->className()), QLatin1String(teile.at(j)->metaObject()->className()));
     }
@@ -84,7 +88,7 @@ void lizenzTest(const std::function<void(bool, const QString &)> &pruefe)
         const auto schritt = [&](const QString &was) {
             for (int i = 0; i < 3; ++i) // Qt reicht eine Änderung Layout für Layout nach außen
                 QApplication::processEvents();
-            for (const QString &f : gequetscht(d))
+            for (const QString &f : gequetscht(d, false))
                 fund << was + QStringLiteral(": ") + f;
         };
         schritt(QStringLiteral("leer"));

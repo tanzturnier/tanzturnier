@@ -184,6 +184,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     lizenzdialog.h
     lizenzdialog.cpp
     lizenzselbsttest.cpp
+    layoutselbsttest.cpp
     liveexport.h
     liveexport.cpp
     tvliveexport.h
@@ -322,6 +323,21 @@ if(BUILD_TESTING)
     add_test(NAME messlauf COMMAND tanzturnier --messlauf)
     set_tests_properties(messlauf PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RUN_SERIAL TRUE TIMEOUT 240)
     # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
+    # Alle größeren Fenster auf 1280 x 720 Punkten, je Schriftgröße und Sprache (layoutselbsttest.cpp). Maße gelten für den Qt-Stil.
+    if(UNIX AND NOT APPLE)
+        foreach(_fall "96 de" "110 de" "144 en")
+            separate_arguments(_fall)
+            list(GET _fall 0 _dpi)
+            list(GET _fall 1 _sprache)
+            # Ersatzbildschirm mit dieser Schriftgröße; QT_FONT_DPI wirkt auf „offscreen“ nicht.
+            set(_schirm "${CMAKE_CURRENT_BINARY_DIR}/bildschirm-${_dpi}.json")
+            file(WRITE "${_schirm}" "{\"screens\": [{\"name\": \"Probe\", \"x\": 0, \"y\": 0, \"width\": 1280, \"height\": 720, \"logicalDpi\": ${_dpi}}]}\n")
+            add_test(NAME app_layout_${_dpi} COMMAND tanzturnier --selbsttest)
+            set_tests_properties(app_layout_${_dpi} PROPERTIES ENVIRONMENT
+                "QT_QPA_PLATFORM=offscreen:configfile=${_schirm};QT_ENABLE_HIGHDPI_SCALING=0;TANZTURNIER_SELBSTTEST_TEIL=layout;TANZTURNIER_SPRACHE=${_sprache}")
+        endforeach()
+    endif()
+
     add_executable(tst_fenstergroesse tst_fenstergroesse.cpp)
     target_link_libraries(tst_fenstergroesse PRIVATE systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_fenstergroesse COMMAND tst_fenstergroesse)

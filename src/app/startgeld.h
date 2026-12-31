@@ -20,7 +20,9 @@
 #include <QGroupBox>
 
 #include <functional>
+#include <optional>
 #include <string>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
@@ -59,6 +61,9 @@ public:
     void setzeUhr(std::function<std::string()> uhr) { m_uhr = std::move(uhr); }
     // Arbeitsplatz: Buchungen erscheinen erst nach der Bestätigung des Hauptrechners.
     void setzeUeberNetz(bool an) { m_ueberNetz = an; }
+    // Turniere (IDs), die der Check-in gerade zeigt. Abgerechnet wird je Starter über alle: Steckt im Soll mehr, steht dabei,
+    // woraus es sich zusammensetzt.
+    void setzeArbeitsbereich(std::vector<int> turnierIds);
     // Stand, Buchungen und Betragsfeld (vorbelegt mit dem offenen Betrag).
     void aktualisiere();
     // Nach Änderungen von außen (Netz, anderes Fenster): Stand und Buchungen,
@@ -79,6 +84,7 @@ public:
     bool zeigeQuittung(QString *fehler = nullptr);
 
     QLabel *stand() const { return m_stand; }
+    QLabel *anteile() const { return m_anteile; }
     QLineEdit *betragFeld() const { return m_betrag; }
     QComboBox *zahlartWahl() const { return m_zahlart; }
     QPushButton *buchenKnopf() const { return m_buchen; }
@@ -103,7 +109,9 @@ private:
     Kasse m_kasse;
     std::function<std::string()> m_uhr;
     bool m_ueberNetz = false;
+    std::optional<std::vector<int>> m_arbeitsbereich; // leer: nicht im Check-in
     QLabel *m_stand;
+    QLabel *m_anteile;
     QLineEdit *m_betrag;
     QComboBox *m_zahlart;
     QPushButton *m_buchen;

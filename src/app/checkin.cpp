@@ -18,6 +18,7 @@
 
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
+#include "kern/uebersicht.h"
 #include "kern/startbuchpunkte.h"
 #include "systemmeldung.h"
 #include "umbruchzeile.h"
@@ -37,6 +38,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -114,6 +116,8 @@ const Aufstiegstabelle *aufstiegstabelleAusRessource(const std::string &datei)
     }
     return (geladen[datei] = std::move(t)).get();
 }
+
+QString fehlenText(int n) { return n == 1 ? QObject::tr("1 fehlt") : QObject::tr("%1 fehlen").arg(n); }
 
 QString zahlOderStrich(int n) { return n >= 0 ? QString::number(n) : QStringLiteral("–"); }
 
@@ -210,7 +214,10 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     if (s)
         m_buchBeimOeffnen = s->startbuch;
     setWindowTitle(tr("Check-in – %1").arg(s ? paarName(*s) : QString()));
-    auto *l = new QVBoxLayout(this);
+    // Alles außer Meldung und Knöpfen rollt: Doppelstart, Startbuch und Startgeld zusammen sind höher als kleine Bildschirme.
+    auto *inhalt = new QWidget;
+    auto *l = new QVBoxLayout(inhalt);
+    l->setContentsMargins(0, 0, 0, 0);
     auto *kopf = new QLabel(this);
     kopf->setTextFormat(Qt::RichText);
     if (s)
@@ -317,11 +324,17 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     l->addWidget(m_esvAbgleich, 0, Qt::AlignLeft);
     m_startgeld = new StartgeldBereich(v, starterId, this);
     m_startgeld->setVisible(startgeldGenutzt(v));
+    std::vector<int> gezeigte;
+    for (int i : turniereImBereich(v, b))
+        gezeigte.push_back(v.turniere[static_cast<size_t>(i)].id);
+    m_startgeld->setzeArbeitsbereich(std::move(gezeigte));
     l->addWidget(m_startgeld);
     l->addLayout(nachZeile);
     l->addLayout(kz);
-    l->addWidget(m_meldung);
-    l->addWidget(knoepfe);
+    auto *aussen = new QVBoxLayout(this);
+    aussen->addWidget(rollbar(inhalt, true), 1);
+    aussen->addWidget(m_meldung);
+    aussen->addWidget(knoepfe);
     resize(640, 460);
 
     m_checkinBedienung = {alle, m_nachTurnier, nach, m_sonderart, m_kopien, drucken, nurSpeichern};
@@ -460,16 +473,35 @@ void PaarCheckinDialog::fuelle()
         }
         connect(box, &QComboBox::activated, this, [this, z, box] {
             m_zeilen[static_cast<size_t>(z)].anwesenheit = static_cast<Anwesenheit>(box->currentData().toInt());
+            zeigeStand(z);
             zeigeHinweise();
         });
         m_tabelle->setCellWidget(z, 2, box);
-        // gespeicherter Stand: „anwesend 09:42“
-        m_tabelle->setItem(z, 3, fest(c.anwesenheit == Anwesenheit::Anwesend ? seitText(c.eingechecktUm) : QString()));
+        m_tabelle->setItem(z, 3, fest(QString()));
+        zeigeStand(z);
     }
     m_nachTurnier->clear();
     for (int i : nachmeldbareTurniere(m_entwurf, m_bereich, m_starter))
         m_nachTurnier->addItem(anzeigeTitel(m_entwurf.turniere[static_cast<size_t>(i)], i), i);
     nachmeldenFreigeben();
+}
+
+// Letzte Spalte: der gespeicherte Stand, „anwesend 09:42“. Weicht die Auswahl davon ab (auch der Vorschlag „anwesend“
+// beim Öffnen), steht „bisher offen“ da: So ist zu sehen, was erst mit dem Speichern gilt.
+void PaarCheckinDialog::zeigeStand(int zeile)
+{
+    QTableWidgetItem *i = m_tabelle->item(zeile, 3);
+    if (!i || zeile >= static_cast<int>(m_zeilen.size()))
+        return;
+    const Checkinzeile &c = m_zeilen[static_cast<size_t>(zeile)];
+    const Meldung *m = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
+    if (!m || std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) != m_nachmeldungen.end()) {
+        i->setText(tr("nicht gespeichert"));
+        return;
+    }
+    const QString seit = m->anwesenheit == Anwesenheit::Anwesend ? seitText(m->eingechecktUm) : QString();
+    const QString stand = seit.isEmpty() ? zustandText(m->anwesenheit) : seit;
+    i->setText(m->anwesenheit == c.anwesenheit ? stand : tr("bisher %1").arg(stand));
 }
 
 void PaarCheckinDialog::nachmeldenFreigeben()
@@ -868,6 +900,7 @@ void PaarCheckinDialog::setzeZustand(int zeile, Anwesenheit a)
     m_zeilen[static_cast<size_t>(zeile)].anwesenheit = a;
     if (auto *box = qobject_cast<QComboBox *>(m_tabelle->cellWidget(zeile, 2)))
         box->setCurrentIndex(box->findData(static_cast<int>(a)));
+    zeigeStand(zeile);
 }
 
 void PaarCheckinDialog::alleAnwesend()
@@ -986,6 +1019,8 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     m_sonderstarts.clear();
     m_umnummern.clear();
     m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
+    for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
+        zeigeStand(z);
     return true;
 }
 
@@ -1218,6 +1253,8 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     rahmen->addLayout(l, 1);
     auto *form = new QFormLayout;
     m_bereichWahl = new QComboBox(this);
+    m_bereichWahl->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // Titel und Stand können lang sein
+    m_bereichWahl->setMinimumContentsLength(24);
     m_bereichWahl->setAccessibleName(tr("Arbeitsbereich für den Check-in"));
     // Seltene Einstellungen treten zurück (UX-Prüfung B13): eigener kleiner Dialog
     // hinter „Einstellungen …“ neben dem Arbeitsbereich. B25: gewöhnlicher Knopf wie die
@@ -1496,7 +1533,9 @@ void CheckinFenster::suche(const QString &text)
     m_modus->setTabText(0, starterImBereich(tr("&Paare"))); // Starterbezeichnung des Bereichs
     melde(QString());
     m_leer->hide();
+    m_aehnlich = false;
     zeigeZahl();
+    beschrifteBereiche();
     if (wrModus() && !leseCheckincode(text.toStdString()).art) {
         sucheWertungsrichter(text);
         return;
@@ -1533,6 +1572,7 @@ void CheckinFenster::suche(const QString &text)
         sortiereTreffer(m_v, treffer);
     } else {
         treffer = sucheZumCheckin(m_v, b, text.toStdString());
+        m_aehnlich = !treffer.empty() && treffer.front().aehnlich;
     }
     const Tabellenaufbau aufbau(m_treffer);
     m_treffer->setRowCount(static_cast<int>(treffer.size()));
@@ -1636,8 +1676,12 @@ void CheckinFenster::suche(const QString &text)
         m_treffer->setColumnHidden(3, !idsDa);
     }
     m_leer->setVisible(treffer.empty() && !text.trimmed().isEmpty());
-    if (m_treffer->rowCount())
+    if (m_aehnlich) {
+        m_treffer->setCurrentCell(-1, -1); // nichts vorgewählt
+        meldeAehnliche();
+    } else if (m_treffer->rowCount()) {
         m_treffer->setCurrentCell(0, 0);
+    }
 }
 
 // Zahl im Kopfband. Sie gilt für den ganzen Arbeitsbereich, nicht für die gerade gesuchten Zeilen.
@@ -1658,7 +1702,7 @@ void CheckinFenster::zeigeZahl()
         if (s.abgemeldet)
             rest << tr("%1 abgemeldet").arg(s.abgemeldet);
     } else {
-        int offen = 0;
+        int offen = 0, fehlen = 0;
         std::set<int> starter;
         for (int i : turniereImBereich(m_v, bereich()))
             for (const Meldung &m : m_v.turniere[static_cast<size_t>(i)].meldungen) {
@@ -1667,6 +1711,7 @@ void CheckinFenster::zeigeZahl()
                 ++alle;
                 da += m.anwesenheit == Anwesenheit::Anwesend;
                 offen += m.anwesenheit == Anwesenheit::Offen;
+                fehlen += m.anwesenheit == Anwesenheit::FehltEntschuldigt || m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
                 starter.insert(m.starterId);
             }
         // Tanzt jemand mehrere Turniere, zählen die Meldungen; sonst sind es Paare.
@@ -1675,10 +1720,40 @@ void CheckinFenster::zeigeZahl()
         else
             rest << tr("Meldungen anwesend") << starterImBereich(tr("%1 Paare")).arg(starter.size());
         rest << (offen ? tr("%1 offen").arg(offen) : tr("keine offen"));
+        if (fehlen)
+            rest << fehlenText(fehlen);
     }
     m_zahl->setText(QStringLiteral("<span style='font-size:%1; font-weight:600'>%2</span>&nbsp; %3")
                         .arg(schriftmass(Schriftstufe::Zahl), tr("%1 von %2").arg(da).arg(alle).toHtmlEscaped(),
                              rest.join(QStringLiteral(" · ")).toHtmlEscaped()));
+}
+
+void CheckinFenster::meldeAehnliche()
+{
+    melde(tr("<b>Kein genauer Treffer.</b><br>Die Liste zeigt ähnliche Namen. Bitte den Namen vergleichen, mit Pfeil runter wählen und mit der "
+             "Eingabetaste öffnen."));
+}
+
+// Je Turnier, was noch aussteht: in der Auswahl stehen alle Turniere untereinander.
+void CheckinFenster::beschrifteBereiche()
+{
+    for (int n = 0; n < m_bereichWahl->count(); ++n) {
+        const int i = m_bereichWahl->itemData(n).toStringList().value(1).toInt();
+        if (i < 0 || i >= static_cast<int>(m_v.turniere.size()))
+            continue;
+        const Turnier &t = m_v.turniere[static_cast<size_t>(i)];
+        const Checkinstand s = checkinStand(t);
+        QStringList rest;
+        if (s.offen())
+            rest << tr("%1 offen").arg(s.offen());
+        if (s.fehlen)
+            rest << fehlenText(s.fehlen);
+        QString text = tr("Turnier: %1").arg(anzeigeTitel(t, i));
+        if (s.gesamt > 0)
+            text += QStringLiteral(" · ") + (rest.isEmpty() ? tr("alle anwesend") : rest.join(QStringLiteral(", ")));
+        if (m_bereichWahl->itemText(n) != text)
+            m_bereichWahl->setItemText(n, text);
+    }
 }
 
 void CheckinFenster::melde(const QString &text)
@@ -1760,6 +1835,13 @@ void CheckinFenster::bestaetigeEingabe()
         else
             oeffnePaar(t.front().starterId, kernText(t.front().hinweis));
         m_suche->clear();
+        m_suche->setFocus();
+        return;
+    }
+    // Nur ähnlich: Auch ein einziger Treffer kann jemand anders sein. Das Feld bleibt markiert, der nächste Scan überschreibt es.
+    if (m_aehnlich) {
+        meldeAehnliche();
+        m_suche->selectAll();
         m_suche->setFocus();
         return;
     }

@@ -585,9 +585,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *tastenwahl = new QPushButton(tr("Tasten&kürzel …"));
     tastenwahl->setToolTip(tr("Eigene Tasten für die Einblendungen festlegen"));
     connect(tastenwahl, &QPushButton::clicked, this, [this] { waehleTasten(); });
-    auto *moduszeile = new QHBoxLayout;
+    auto *moduszeile = new Umbruchzeile;
     moduszeile->addWidget(modus);
-    moduszeile->addStretch(1);
+    moduszeile->addStretch();
     moduszeile->addWidget(tastenwahl);
     knopfspalte->addLayout(moduszeile);
     m_automatikAn = new QCheckBox(tr("A&utomatik ohne Bediener"));
@@ -609,9 +609,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     auto *wartetext = new QLabel(tr("Entscheidungen nach"));
     wartetext->setBuddy(warten);
-    auto *automatikzeile = new QHBoxLayout;
+    auto *automatikzeile = new Umbruchzeile;
     automatikzeile->addWidget(m_automatikAn);
-    automatikzeile->addStretch(1);
+    automatikzeile->addStretch();
     automatikzeile->addWidget(wartetext);
     automatikzeile->addWidget(warten);
     knopfspalte->addLayout(automatikzeile);
@@ -655,6 +655,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
     m_sendetitel->setObjectName(QStringLiteral("videosendetitel"));
+    m_sendetitel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // ein langer Titel darf das Fenster nicht verbreitern
     m_senden = new QPushButton;
     m_senden->setObjectName(QStringLiteral("videosenden"));
     m_weg = new QPushButton(tr("Ausblenden"));
@@ -920,7 +921,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_bildschirm = new QComboBox;
     m_bildschirm->setObjectName(QStringLiteral("videobildschirm"));
     m_bildschirm->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_bildschirm->setMinimumContentsLength(16); // wächst mit dem Fenster
+    m_bildschirm->setMinimumContentsLength(12); // wächst mit dem Fenster
     fuelleBildschirme();
     // Vorgabe: zuletzt benutzter, sonst der zweite Bildschirm, sonst Fenster.
     {
@@ -1296,7 +1297,7 @@ void VideoSteuerung::showEvent(QShowEvent *e)
 {
     // Breit genug für die Spalte samt Rollbalken: die Schrittknöpfe ▶ liegen am
     // rechten Rand. Erst hier stehen Stil und Schrift fest.
-    m_linkerBereich->setMinimumWidth(m_linkeSpalte->sizeHint().width()
+    m_linkerBereich->setMinimumWidth(m_linkeSpalte->minimumSizeHint().width()
                                      + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 12);
     layout()->activate(); // Fenster gleich auf die neue Mindestbreite bringen
     QDialog::showEvent(e);
@@ -3313,6 +3314,7 @@ void VideoSteuerung::zeigeSendung()
                      .arg(std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
                      .arg(std::lround(m_ausgabe->height() * m_ausgabe->devicePixelRatio()));
     m_sendetitel->setText(titel);
+    m_sendetitel->setToolTip(titel); // falls der Platz nicht reicht
 }
 
 void VideoSteuerung::pruefeSendung()

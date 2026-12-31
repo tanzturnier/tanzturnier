@@ -198,6 +198,28 @@ private slots:
     }
 
     // Nr. 5 als Solist und als Paar: beide gefunden, Paar zuerst, unabhängig von der Listenfolge.
+    // Anlass: Prüfrunde 2026-12-31, CH-2. Ein Tippfehler im Namen findet das Paar trotzdem, aber nur als „ähnlich“.
+    void schnellsucheMitTippfehler()
+    {
+        Veranstaltung v = veranstaltung();
+        const auto suche = [&](const char *e) { return sucheZumCheckin(v, {"", -1}, e); };
+        for (const char *e : {"Mustrmann", "Mustermnan", "Musstermann", "Mustarmann", "mustrfrau", "Mustrmann Max", "TSC Mustrmann"}) {
+            const auto t = suche(e);
+            QVERIFY2(t.size() == 1 && t.front().starterId == 1 && t.front().aehnlich, e);
+        }
+        QCOMPARE(suche("Ubermtu").size(), std::size_t(1)); // Umlaut und Dreher
+        // Genaue Treffer bleiben unter sich und sind nicht „ähnlich“.
+        v.starter.push_back(paar(4, "Mustermahn", "Anders"));
+        melde(v, v.turniere[2], 4);
+        auto t = suche("Mustermann");
+        QCOMPARE(t.size(), std::size_t(1));
+        QVERIFY(t.front().starterId == 1 && !t.front().aehnlich);
+        QCOMPARE(suche("Mustermaxn").size(), std::size_t(2)); // beide ähnlich: beide zur Wahl
+        // Zwei Fehler, kurze Wörter und alles mit Ziffern: kein Treffer.
+        for (const char *e : {"Mstrmann", "Prb", "12346", "1234", "DE12345", "Mustrmann 1", "TZ-S-", "Gibtesnicht"})
+            QVERIFY2(suche(e).empty(), e);
+    }
+
     void schnellsucheNummerZweimal()
     {
         Veranstaltung v = veranstaltung();

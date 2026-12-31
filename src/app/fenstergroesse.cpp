@@ -1,17 +1,22 @@
 #include "fenstergroesse.h"
 
+#include "systemfarben.h"
+
 #include <QApplication>
 #include <QDialog>
 #include <QEvent>
 #include <QLayout>
 #include <QMainWindow>
 #include <QScreen>
+#include <QScrollArea>
 
 #include <algorithm>
 
 namespace tz {
 
 namespace {
+
+constexpr int kTitelleiste = 40; // Vor dem Anzeigen ist der Rahmen noch unbekannt.
 
 class Groessenfilter final : public QObject {
 public:
@@ -22,7 +27,12 @@ protected:
     {
         if (e->type() == QEvent::LayoutRequest)
             if (auto *d = qobject_cast<QDialog *>(o))
-                wachse(d);
+                wachse(d, false);
+        // Gleich in der richtigen Höhe: Wächst das Fenster erst nach dem Anzeigen, hat das System den Platz schon für die
+        // alte Höhe gewählt; unter X11 lag es dann bei jedem Öffnen woanders.
+        if (e->type() == QEvent::Show && !e->spontaneous())
+            if (auto *d = qobject_cast<QDialog *>(o))
+                wachse(d, true);
         // Der Selbsttest läuft auf einem kleinen Ersatzbildschirm und braucht die vollen Größen.
         if (e->type() == QEvent::Show && !e->spontaneous() && QGuiApplication::platformName() != QLatin1String("offscreen"))
             if (qobject_cast<QDialog *>(o) || qobject_cast<QMainWindow *>(o))
@@ -31,21 +41,43 @@ protected:
     }
 
 private:
-    static void wachse(QDialog *d)
+    // Um wie viel rollbare Inhalte (rollbar mit `ganzOeffnen`) höher sind als ihr Platz. Nach dem Öffnen zählt nur, was
+    // dazugekommen ist: Ein von Hand kleiner gezogenes Fenster bleibt klein.
+    static int verdeckt(QDialog *d, bool oeffnen)
+    {
+        static constexpr char kGemerkt[] = "ganzeHoehe";
+        int summe = 0;
+        for (QScrollArea *r : d->findChildren<QScrollArea *>()) {
+            QWidget *w = r->widget();
+            if (!r->property(kGanzOeffnen).toBool() || !w || !w->layout() || !w->isVisible())
+                continue;
+            w->layout()->activate();
+            const int ganz = w->layout()->hasHeightForWidth() ? w->layout()->totalHeightForWidth(r->viewport()->width()) : w->sizeHint().height();
+            const int vorher = oeffnen ? 0 : r->property(kGemerkt).toInt();
+            r->setProperty(kGemerkt, ganz);
+            summe += std::clamp(ganz - r->viewport()->height(), 0, std::max(0, ganz - vorher));
+        }
+        return summe;
+    }
+
+    static void wachse(QDialog *d, bool oeffnen)
     {
         QLayout *l = d->layout();
         if (!l || !d->isWindow() || !d->isVisible() || d->isMaximized() || d->isFullScreen())
             return;
-        // Ohne umbrechenden Text hält Qt die Mindesthöhe selbst ein.
-        if (!l->hasHeightForWidth())
-            return;
         l->activate(); // sonst gelten noch die alten Maße der inneren Layouts
+        // Ohne umbrechenden Text hält Qt die Mindesthöhe selbst ein.
+        const int mindestens = l->hasHeightForWidth() ? std::max(d->height(), l->totalMinimumHeightForWidth(d->width())) : d->height();
+        const int bedarf = mindestens + verdeckt(d, oeffnen);
         const QRect platz = d->screen()->availableGeometry();
-        const int rahmen = d->frameGeometry().height() - d->height();
-        const int hoehe = std::min({l->totalMinimumHeightForWidth(d->width()), d->maximumHeight(), platz.height() - rahmen});
+        // Beim Öffnen ist der Rahmen noch unbekannt.
+        const int rahmen = oeffnen ? std::max(kTitelleiste, d->frameGeometry().height() - d->height()) : d->frameGeometry().height() - d->height();
+        const int hoehe = std::min({bedarf, d->maximumHeight(), platz.height() - rahmen});
         if (hoehe <= d->height())
             return;
         d->resize(d->width(), hoehe);
+        if (oeffnen)
+            return; // den Platz wählen danach QDialog und das System
         // Die Knöpfe unten müssen erreichbar bleiben.
         const int ueber = d->frameGeometry().bottom() - platz.bottom();
         if (ueber > 0)
@@ -59,7 +91,6 @@ void begrenzeAufBildschirm(QWidget *fenster)
 {
     if (!fenster->isWindow() || fenster->isMaximized() || fenster->isFullScreen())
         return;
-    constexpr int kTitelleiste = 40; // Vor dem Anzeigen ist der Rahmen noch unbekannt.
     const QRect platz = fenster->screen()->availableGeometry().adjusted(0, 0, 0, -kTitelleiste);
     if (fenster->width() > platz.width() || fenster->height() > platz.height())
         fenster->resize(fenster->size().boundedTo(platz.size()));

@@ -16,6 +16,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTabWidget>
 #include <QVBoxLayout>
 
@@ -47,7 +48,9 @@ FeedDialog::FeedDialog(const Veranstaltung &v, const QString &datei, FeedAusgabe
       m_regie{FeedZugang::Regie, &regie}
 {
     setWindowTitle(tr("Ergebnisdaten für Grafik und Medien"));
-    auto *layout = new QVBoxLayout(this);
+    auto *inhalt = new QWidget; // rollt auf kleinen Bildschirmen, Meldung und Knöpfe bleiben stehen
+    auto *layout = new QVBoxLayout(inhalt);
+    layout->setContentsMargins(0, 0, 0, 0);
     auto *was = new QLabel(tr("Gibt Startlisten, Runden und Ergebnisse laufend weiter, als Dateien in einem Ordner oder an einen Empfänger im Netz, "
                               "zum Beispiel für die Grafik eines Livestreams. Enthalten sind Namen, Verein, Nation, Startnummer und Ausfälle ohne Grund."),
                            this);
@@ -88,13 +91,15 @@ FeedDialog::FeedDialog(const Veranstaltung &v, const QString &datei, FeedAusgabe
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     m_meldung->hide();
-    layout->addWidget(m_meldung);
     layout->addStretch(1);
+    auto *aussen = new QVBoxLayout(this);
+    aussen->addWidget(rollbar(inhalt, true), 1);
+    aussen->addWidget(m_meldung);
 
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(knoepfe, &QDialogButtonBox::accepted, this, &FeedDialog::accept);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(knoepfe);
+    aussen->addWidget(knoepfe);
     for (const Teil *t : {&m_oeffentlich, &m_regie})
         connect(t->ausgabe, &FeedAusgabe::standGeaendert, this, &FeedDialog::zeigeStand);
     zeigeStand();

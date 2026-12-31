@@ -91,6 +91,30 @@ int namePasst(const Starter &s, const std::vector<std::string> &eingabe)
     return guete;
 }
 
+// Höchstens ein Tippfehler: ein Buchstabe fehlt, ist zu viel, falsch oder mit dem nächsten vertauscht.
+bool fastGleich(const std::string &a, const std::string &b)
+{
+    const std::string &kurz = a.size() <= b.size() ? a : b, &lang = a.size() <= b.size() ? b : a;
+    if (lang.size() - kurz.size() > 1)
+        return false;
+    const std::size_t i = static_cast<std::size_t>(std::mismatch(kurz.begin(), kurz.end(), lang.begin()).first - kurz.begin());
+    if (kurz.size() < lang.size())
+        return kurz.compare(i, std::string::npos, lang, i + 1, std::string::npos) == 0;
+    if (i == kurz.size() || kurz.compare(i + 1, std::string::npos, lang, i + 1, std::string::npos) == 0)
+        return true;
+    return i + 1 < kurz.size() && kurz[i] == lang[i + 1] && kurz[i + 1] == lang[i] && kurz.compare(i + 2, std::string::npos, lang, i + 2, std::string::npos) == 0;
+}
+
+// Wie namePasst, aber mit je einem Tippfehler in den Nach- und Teamnamen; kurze Wörter wären zu vielem ähnlich.
+bool nameAehnlich(const Starter &s, const std::vector<std::string> &eingabe)
+{
+    constexpr std::size_t kBuchstabenMindestens = 4;
+    const auto nach = suchwoerter(s.partner.nachname + " " + s.partnerin.nachname + " " + s.teamname);
+    return std::all_of(eingabe.begin(), eingabe.end(), [&](const std::string &e) {
+        return namePasst(s, {e}) || (e.size() >= kBuchstabenMindestens && std::any_of(nach.begin(), nach.end(), [&](const std::string &w) { return fastGleich(e, w); }));
+    });
+}
+
 // Turnier-Indizes und Wertungsrichter des Tages: Wertungsgericht des Turniers
 // und abweichende Besetzungen von Runden und Stichrunden.
 std::vector<int> wrDesTurniers(const Turnier &t)
@@ -273,6 +297,9 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
         return treffer;
     const auto worte = suchwoerter(eingabe);
     std::set<int> nebenbei; // nur über Vorname oder Verein gefunden
+    // Nummern, Verbands-IDs und verstümmelte Codes nie ungefähr nehmen.
+    const bool tolerant = !worte.empty() && std::none_of(e.begin(), e.end(), [](unsigned char c) { return std::isdigit(c); });
+    std::vector<Checkintreffer> aehnliche;
     const auto turniere = turniereImBereich(v, b);
     for (const Starter &s : v.starter) {
         Checkintreffer tr;
@@ -294,12 +321,15 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
                 if (guete > 1)
                     nebenbei.insert(s.id);
             }
-        if (!passt)
+        tr.aehnlich = !passt && tolerant && nameAehnlich(s, worte);
+        if (!passt && !tr.aehnlich)
             continue;
         std::sort(tr.startnummern.begin(), tr.startnummern.end());
         tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
-        treffer.push_back(tr);
+        (passt ? treffer : aehnliche).push_back(tr);
     }
+    if (treffer.empty())
+        treffer = std::move(aehnliche);
     sortiereTreffer(v, treffer);
     // Die Eingabetaste öffnet den ersten Treffer: „Berg“ soll vor dem „TC Bergheim“ stehen.
     std::stable_partition(treffer.begin(), treffer.end(), [&](const Checkintreffer &t) { return !nebenbei.count(t.starterId); });

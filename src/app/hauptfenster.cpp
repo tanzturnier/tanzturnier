@@ -220,6 +220,22 @@ private:
     std::function<bool(QWidget *, bool)> m_schlucken;
 };
 
+// Liste der Seitenleiste: so hoch wie ihr Inhalt; wird es eng, gibt sie bis auf `kZeilenMindestens` nach und rollt.
+template<typename Liste>
+class Inhaltsliste final : public Liste {
+public:
+    QSize sizeHint() const override { return {Liste::sizeHint().width(), this->maximumHeight()}; }
+    void setzeInhalt(int zeilen, int zeile, int rand)
+    {
+        constexpr int kZeilenMindestens = 3;
+        this->setMinimumHeight(std::min(zeilen, kZeilenMindestens) * zeile + rand);
+        this->setMaximumHeight(zeilen * zeile + rand);
+        this->updateGeometry();
+        if (this->parentWidget() && this->parentWidget()->layout())
+            this->parentWidget()->layout()->activate(); // gleich, sonst rollt die Liste erst kurz
+    }
+};
+
 // Zeilenhöhe der Navigation ohne Stylesheet: Der Systemstil zeichnet die Zeile,
 // nur die Höhe wächst um `zusatz` Pixel.
 class Zeilenabstand final : public QStyledItemDelegate {
@@ -895,8 +911,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_marke->setTextFormat(Qt::PlainText);
     m_marke->setWordWrap(true);
     leisteLayout->addWidget(m_marke);
-    auto baum = [this](const QString &name) {
-        auto *b = new QTreeWidget;
+    auto baum = [this](const QString &name, QTreeWidget *b) {
         b->setObjectName(name);
         b->setHeaderHidden(true);
         // Ohne Stylesheet (Systemstil zeichnet): Rahmen und Zeilenhöhe im Code.
@@ -918,8 +933,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         });
         return b;
     };
-    m_navigation = baum(QStringLiteral("navigation"));
-    m_navigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_navigation = baum(QStringLiteral("navigation"), new Inhaltsliste<QTreeWidget>);
     m_navigation->setExpandsOnDoubleClick(false); // schon der einfache Klick klappt
     connect(m_navigation, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) {
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Video))
@@ -966,7 +980,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         filtereTurniere();
     });
     connect(m_flaechenFilter, &QComboBox::currentIndexChanged, this, &Hauptfenster::filtereTurniere);
-    m_turnierNav = baum(QStringLiteral("turniernavigation"));
+    m_turnierNav = baum(QStringLiteral("turniernavigation"), new QTreeWidget);
     m_turnierNav->setRootIsDecorated(true);
     // Spalte 0: Zustandszeichen und Turniername, Spalte 1: Kurzstand („VR: 36“).
     m_turnierNav->setColumnCount(2);
@@ -1000,7 +1014,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_offenKopf = new QLabel(tr("GEÖFFNETE TURNIERFENSTER"));
     m_offenKopf->setObjectName(QStringLiteral("abschnitt"));
     leisteLayout->addWidget(m_offenKopf);
-    m_offeneListe = new QListWidget;
+    m_offeneListe = new Inhaltsliste<QListWidget>;
     m_offeneListe->setObjectName(QStringLiteral("offene"));
     m_offeneListe->setFrameShape(QFrame::NoFrame);
     m_offeneListe->setItemDelegate(new Zeilenabstand(m_offeneListe, 6));
@@ -2258,7 +2272,7 @@ void Hauptfenster::fuelleOffeneListe()
             i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
     }
     const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
-    m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
+    static_cast<Inhaltsliste<QListWidget> *>(m_offeneListe)->setzeInhalt(std::min<int>(static_cast<int>(alle.size()), 5), zeile, 6);
     m_offeneListe->setVisible(!alle.isEmpty());
     m_offenKopf->setVisible(!alle.isEmpty());
     spiegeleNavigation();
@@ -2500,14 +2514,14 @@ bool Hauptfenster::gruppeOffen(const QString &schluessel) const
     return !istTurniertag(m_veranstaltung) && (m_gruppen.size() == 1 || m_veranstaltung.turniere.size() <= 40);
 }
 
-// Untere Liste ohne eigenen Rollbalken: so hoch wie ihr sichtbarer Inhalt.
+// Untere Liste: so hoch wie ihr sichtbarer Inhalt, gerollt wird nur in niedrigen Fenstern.
 void Hauptfenster::passeNavigationshoeheAn()
 {
     int zeilen = m_navigation->topLevelItemCount();
     if (m_stammdaten && m_stammdaten->isExpanded())
         zeilen += m_stammdaten->childCount();
     const int zeile = std::max(m_navigation->sizeHintForRow(0), 24);
-    m_navigation->setFixedHeight(zeilen * zeile + 2 * m_navigation->frameWidth() + 4);
+    static_cast<Inhaltsliste<QTreeWidget> *>(m_navigation)->setzeInhalt(zeilen, zeile, 2 * m_navigation->frameWidth() + 4);
 }
 
 // Füllt beide Bäume und wählt den Eintrag, ohne die Seite zu wechseln.

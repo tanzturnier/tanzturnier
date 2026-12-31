@@ -320,7 +320,7 @@ protected:
 };
 } // namespace
 
-QWidget *rollbar(QWidget *inhalt)
+QScrollArea *rollbar(QWidget *inhalt, bool ganzOeffnen)
 {
     auto *r = new Rollbereich;
     r->setFrameShape(QFrame::NoFrame);
@@ -328,6 +328,8 @@ QWidget *rollbar(QWidget *inhalt)
     r->setWidget(inhalt);
     inhalt->setAutoFillBackground(false); // setWidget() schaltet das ein
     r->viewport()->setAutoFillBackground(false);
+    if (ganzOeffnen)
+        r->setProperty(kGanzOeffnen, true);
     return r;
 }
 

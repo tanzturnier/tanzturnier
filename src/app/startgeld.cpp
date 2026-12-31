@@ -27,6 +27,8 @@
 #include <QUuid>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace tz {
 
 namespace {
@@ -128,6 +130,10 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
     m_stand = new QLabel(this);
     m_stand->setTextFormat(Qt::RichText);
     m_stand->setObjectName(QStringLiteral("startgeldstand"));
+    m_anteile = new QLabel(this);
+    m_anteile->setTextFormat(Qt::PlainText);
+    m_anteile->setWordWrap(true);
+    m_anteile->hide();
     auto *zeile = new QHBoxLayout;
     m_betrag = new QLineEdit(this);
     m_betrag->setAccessibleName(tr("Betrag in Euro"));
@@ -168,6 +174,7 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
     unten->addWidget(m_zurueck);
     unten->addWidget(m_quittung);
     l->addWidget(m_stand);
+    l->addWidget(m_anteile);
     l->addLayout(zeile);
     l->addWidget(m_tabelle);
     l->addLayout(unten);
@@ -251,6 +258,12 @@ void StartgeldBereich::aktualisiere()
     m_betrag->setText(s.offen > 0 && !wartet() ? betragFuerEingabe(betragText(s.offen)) : QString());
 }
 
+void StartgeldBereich::setzeArbeitsbereich(std::vector<int> turnierIds)
+{
+    m_arbeitsbereich = std::move(turnierIds);
+    aktualisiereStand();
+}
+
 void StartgeldBereich::aktualisiereStand()
 {
     if (wartet() && findeZahlung(m_v, m_wartetAuf)) {
@@ -265,6 +278,20 @@ void StartgeldBereich::aktualisiereStand()
     if (wartet())
         text += tr("<br>Buchung übertragen – wartet auf Bestätigung des Hauptrechners …");
     m_stand->setText(text);
+    QStringList anteile;
+    bool auchAndere = false;
+    for (const StartgeldMeldung &m : s.meldungen) {
+        if (m.soll <= 0 || !m_arbeitsbereich)
+            continue;
+        const Turnier &t = m_v.turniere[static_cast<std::size_t>(m.turnier)];
+        auchAndere = auchAndere || std::find(m_arbeitsbereich->begin(), m_arbeitsbereich->end(), t.id) == m_arbeitsbereich->end();
+        const QDate tag = QDate::fromString(qs(t.datum).left(10), Qt::ISODate);
+        const QString name = tag.isValid() ? tr("%1, %2").arg(anzeigeTitel(t, m.turnier), anzeigeLocale().toString(tag, datumsmuster(QStringLiteral("ddd dd.MM."))))
+                                           : anzeigeTitel(t, m.turnier);
+        anteile << tr("%1: Soll %2, offen %3").arg(name, euro(m.soll), euro(m.offen));
+    }
+    m_anteile->setText(auchAndere ? tr("Enthält auch Turniere außerhalb des Arbeitsbereichs:") + QLatin1Char('\n') + anteile.join(QLatin1Char('\n')) : QString());
+    m_anteile->setVisible(auchAndere);
     m_stand->setProperty("zustand", s.offen > 0 ? QStringLiteral("wartet") : QStringLiteral("erledigt"));
     const auto liste = zahlungenDesStarters(m_v, m_starter);
     const Tabellenaufbau aufbau(m_tabelle);
