@@ -31,6 +31,8 @@
 #include <QTableWidget>
 #include <QTreeWidget>
 
+#include <algorithm>
+
 namespace tz::ablauf {
 
 WdsfGegenstelle::WdsfGegenstelle(Buehne &b) : m_b(b)
@@ -233,7 +235,11 @@ QString digiAjs(Buehne &b, const QString &wr, const AjsTanz &werte, const QStrin
     b.warteBis([&] {
         const QJsonArray runden = b.http("GET", QStringLiteral("/api/digi/v1/auftrag"), {}, sitzung)["runden"].toArray();
         r = runden.isEmpty() ? QJsonObject() : runden.last().toObject();
-        return r["art"] == QJsonValue("ajs") && !r["bogen"].toObject()["abgesendet"].toBool();
+        if (r["art"] != QJsonValue("ajs") || r["bogen"].toObject()["abgesendet"].toBool())
+            return false;
+        // Fehlt ein Paar auf dem Zettel, muss das Gerät wissen, dass es ausgefallen ist (erfährt es mit dem nächsten Takt).
+        const QJsonArray aus = r["taenze"].toArray().at(0)["ausgefallen"].toArray(), alle = r["startnummern"].toArray();
+        return std::all_of(alle.begin(), alle.end(), [&](const QJsonValue &nr) { return werte.contains(nr.toInt()) || aus.contains(nr); });
     }, 2000);
     QList<QJsonArray> zeilen(werte.isEmpty() ? 0 : werte.first().size());
     for (const QJsonValue &nr : r["startnummern"].toArray())

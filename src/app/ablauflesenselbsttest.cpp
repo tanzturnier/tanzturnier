@@ -609,7 +609,8 @@ QList<Ausgabe> Buehne::liesDigis(int runde)
             if (r["runde"].toInt(-1) != runde)
                 continue;
             Sammler s;
-            s.auchLeer = {Feld::Ausgefallen};
+            if (r["art"] != QJsonValue("ajs")) // absolute Wertung: je Tanz ein Auftrag, erst ab dem Ausfall genannt
+                s.auchLeer = {Feld::Ausgefallen};
             s.starter = nummernAus(r["startnummern"].toArray());
             const QJsonArray taenze = r["taenze"].toArray();
             const bool alle = taenze.size() == static_cast<int>(effektiveTaenze(t(), t().runden[static_cast<std::size_t>(runde)]).size());

@@ -369,8 +369,11 @@ void worldOpen(Hauptfenster &f, Buehne &b, WdsfGegenstelle &wdsf, const QString 
         }
         if (tanz == 4)
             rueckzugAjs(b, 206, "Jive"); // tanzt den Jive nicht mehr: dort Letzter (docs/wdsf-ajs24.md, Auswerten)
+        AjsTanz bogen = abc[tanz];
+        if (tanz == 4)
+            bogen.remove(206); // das Gerät verlangt für das Paar keinen Wert mehr
         for (const QString &x : {QString("A"), QString("B"), QString("C")})
-            digiAjs(b, x, abc[tanz]);
+            digiAjs(b, x, bogen);
         // D hat 206 im Jive noch auf dem Bogen, und zwar vorn: zählt nicht.
         digiAjs(b, "D", tanz == 4 ? gruppe("206 201 202 203 204 205") : d[tanz]);
     }
