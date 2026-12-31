@@ -14,6 +14,8 @@
 #include <QMap>
 #include <QStringList>
 
+#include <optional>
+
 namespace tz {
 
 class EsvAttrappe {
@@ -34,6 +36,7 @@ public:
     int antworteMit = 0;        // > 0: jede Anfrage mit diesem Code (z. B. 602, 610, 500)
     bool leiteWeiter = false;   // 307 auf /api/v1/fremd
     bool fehlerImRumpf = false; // Schreibzugriffe: HTTP 200, der Code 604 steht nur im Antwortobjekt
+    std::optional<QByteArray> schreibantwort; // Schreibzugriffe: HTTP 200 mit genau diesem Rumpf
     QMap<QByteArray, QByteArray> ersatz; // Medienname („startliste“, „veranstaltung“ …) → JSON statt der erfundenen Daten
 
     // Startaufstellung (docs/schnittstelle-esv.md 9.5c): Team kTeamFormation, Turnier kTurnierFormation.

@@ -105,6 +105,7 @@
 #include <QTextBrowser>
 
 #include <algorithm>
+#include <numeric>
 #include <map>
 #include <functional>
 #include <memory>
@@ -585,6 +586,80 @@ void kombiniertTest(Hauptfenster &f)
             vermerk = vermerk || (z.contains(QStringLiteral("Kombiniertes Turnier")) && z.contains(QStringLiteral("LTV-Sportwart")));
     pruefe(vermerk || !d.fehler.isEmpty(),
            QStringLiteral("Kombiniertes Turnier: Vermerk der Genehmigung im Turnierbericht %1").arg(d.fehler));
+    {
+        // Prüfrunde 2026-12-31, R2-ESV-2: Die ESV-Datei des Partners steht im führenden Turnier als offen und gilt nach
+        // einer Änderung dort nicht mehr, hier wie vom Arbeitsplatz.
+        const Veranstaltung ohneMerker = f.veranstaltung();
+        Veranstaltung am = ohneMerker;
+        am.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        am.turniere[0].ablauf.schritt = Ablaufschritt::Turnierende;
+        am.turniere[0].ablauf.esvErstellt = true;
+        Runde er; // ohne Endrunde setzt die Seite den Schritt zurück
+        er.art = Rundenart::Endrunde;
+        for (const Meldung &m : am.turniere[0].meldungen)
+            er.startnummern.push_back(m.startnummer);
+        std::vector<int> plaetze(er.startnummern.size());
+        std::iota(plaetze.begin(), plaetze.end(), 1);
+        er.wertungen.resize(am.turniere[0].taenze.size());
+        for (auto &tanz : er.wertungen)
+            for (int platz : plaetze)
+                tanz.push_back(std::vector<int>(am.turniere[0].wertungsrichterIds.size(), platz));
+        am.turniere[0].runden = {er};
+        f.setzeVeranstaltung(am);
+        const auto partner = [&f] { return f.veranstaltung().turniere[1].ablauf.esvErstellt; };
+        TurnierFenster *fenster = f.oeffneTurnierfenster(0);
+        AblaufSeite *s = fenster->ablauf();
+        s->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        s->setzeMeldung([](const QString &, const QString &) {});
+        fenster->waehleReiter(0);
+        warte();
+        QList<QPushButton *> knoepfe;
+        for (int i = 0; i < s->offenePunkte()->count(); ++i)
+            if (QWidget *w = s->offenePunkte()->itemWidget(s->offenePunkte()->item(i)))
+                for (QPushButton *b : w->findChildren<QPushButton *>())
+                    if (b->text() == QStringLiteral("ESV-Ergebnisdatei speichern …"))
+                        knoepfe << b;
+        QStringList punkte;
+        for (int i = 0; i < s->offenePunkte()->count(); ++i)
+            punkte << s->offenePunkte()->item(i)->text();
+        QString datei;
+        const auto abfangen = druckoptionenAbfangen();
+        druckoptionenAbfangen() = [&datei](QDialog &d) {
+            if (auto *e = qobject_cast<EsvDialog *>(&d))
+                datei = e->dateiname();
+            return true;
+        };
+        const bool genauEiner = knoepfe.size() == 1;
+        if (genauEiner)
+            knoepfe.first()->click();
+        warte();
+        druckoptionenAbfangen() = abfangen;
+        const QString soll = EsvDialog(f.veranstaltung(), 1, EsvDialog::Art::Ergebnis).dateiname();
+        pruefe(genauEiner && !datei.isEmpty() && datei == soll && datei != EsvDialog(f.veranstaltung(), 0, EsvDialog::Art::Ergebnis).dateiname(),
+               QStringLiteral("Kombiniertes Turnier: Abschlussliste nennt die ESV-Datei des Partners, der Knopf öffnet sie (%1; %2)").arg(datei, punkte.join(QStringLiteral(" | "))));
+        f.schliesseTurnierfenster();
+        am.turniere[1].ablauf.esvErstellt = true;
+        f.setzeVeranstaltung(am);
+        fenster = f.oeffneTurnierfenster(0);
+        s = fenster->ablauf();
+        s->setzeMeldung([](const QString &, const QString &) {});
+        fenster->waehleReiter(0);
+        warte();
+        const bool vorDerAenderung = partner();
+        s->zuschauer()->setValue(s->zuschauer()->value() + 1);
+        warte();
+        pruefe(vorDerAenderung && !partner() && !f.veranstaltung().turniere[0].ablauf.esvErstellt,
+               QStringLiteral("Kombiniertes Turnier: Änderung im führenden Turnier verwirft auch die ESV-Datei des Partners"));
+        f.schliesseTurnierfenster();
+        f.setzeVeranstaltung(am);
+        Turnier neu = am.turniere[0];
+        neu.ablauf.esvErstellt = false; // am Arbeitsplatz korrigiert
+        f.uebernehmeTurnier(neu, QStringLiteral("Prüfung"));
+        const bool verworfen = !partner();
+        f.uebernehmeTurnier(am.turniere[1], QStringLiteral("Prüfung")); // älterer Stand des Partners
+        pruefe(verworfen && !partner(), QStringLiteral("Kombiniertes Turnier: Änderung vom Arbeitsplatz verwirft auch die ESV-Datei des Partners"));
+        f.setzeVeranstaltung(ohneMerker);
+    }
     // Partner: eigene Ablaufseite zeigt die Verknüpfung, „Weiter“ gesperrt.
     TurnierFenster *tp = f.oeffneTurnierfenster(1);
     AblaufSeite *p = tp->ablauf();
@@ -6058,6 +6133,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("checkin")) {
         checkinTest(f, bildPfad);
         checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("kombiniert")) {
+        f.setzeVeranstaltung(demoVeranstaltung());
+        kombiniertTest(f);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("esv")) { // nur Zugang, Abrufe und Senden
+        esvNetzTest(demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {

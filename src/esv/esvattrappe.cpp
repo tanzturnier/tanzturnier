@@ -364,6 +364,8 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
         inhaltstyp = a.value("Content-Type");
         if (!bekanntesTurnier(turnier))
             return meldung(404, fehlertext(404));
+        if (schreibantwort)
+            return HttpAntwort("text/html", *schreibantwort);
         if (fehlerImRumpf)
             return meldung(604, fehlertext(604), QStringLiteral("starter[0].ergebnis fehlt"), true);
         if (auto v = pruefe())

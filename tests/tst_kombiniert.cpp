@@ -564,6 +564,74 @@ private slots:
         QVERIFY(dn.value(QStringLiteral("kombiniertMit")).isNull());
         QVERIFY(starterMitNr(dn, 5).value(QStringLiteral("ergebnis")).toObject().value(QStringLiteral("platzTurnierVon")).isNull());
     }
+
+    // Prüfrunde 2026-12-31, R2-ESV-2 (a): War nur das führende Turnier abgegeben, fehlte in dessen Abschlussliste der Partner.
+    void esvDateiDesPartnersInDerAbschlussliste()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D");
+        const auto offen = [&] {
+            std::vector<int> l;
+            for (const Abschlusspunkt &p : offeneAbschlusspunkte(abschlusslageImTurnier(v, v.turniere[0], {})))
+                if (p.aktion == Abschlussaktion::EsvDatei) {
+                    l.push_back(p.turnierId);
+                    if (p.turnierId != 0 && p.text.find(v.turniere[1].titel) == std::string::npos)
+                        l.push_back(-1); // der Punkt muss sagen, um welches Turnier es geht
+                }
+            return l;
+        };
+        QCOMPARE(offen(), (std::vector<int>{0, 2}));
+        v.turniere[0].ablauf.esvErstellt = true;
+        QCOMPARE(offen(), std::vector<int>{2});
+        v.turniere[1].ablauf.esvErstellt = true;
+        QVERIFY(offen().empty());
+        v.turniere[1].ablauf.esvErstellt = false;
+        v.turniere[0].ablauf.papierhaft = true;
+        QVERIFY(offen().empty());
+    }
+
+    // R2-ESV-2 (b): Nach einer Korrektur blieb beim Verband das alte Ergebnis des Partners stehen.
+    void korrekturVerwirftAuchDieEsvDateiDesPartners()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D");
+        v.turniere.push_back(leeresTurnier(3, "Hgr.", "D")); // unbeteiligt
+        Turnier &f = v.turniere[0];
+        bool &partner = v.turniere[1].ablauf.esvErstellt;
+        const auto abgeben = [&](bool fuehrend) {
+            f.ablauf.esvErstellt = fuehrend;
+            partner = v.turniere[2].ablauf.esvErstellt = true;
+            QVERIFY(!setzePartnermerkerZurueck(v)); // ohne Änderung bleibt alles
+            QVERIFY(partner);
+        };
+        for (const bool fuehrend : {true, false}) { // auch wenn erst der Partner abgegeben ist
+            abgeben(fuehrend);
+            unterlagenVeraltet(f);
+            QVERIFY(setzePartnermerkerZurueck(v));
+            QVERIFY(!f.ablauf.esvErstellt && !partner && v.turniere[2].ablauf.esvErstellt);
+            abgeben(fuehrend); // neu abgegeben: gilt wieder
+        }
+        oeffneTurnierWieder(f, "2027-03-13T18:00:00", "Platz berichtigt");
+        QVERIFY(setzePartnermerkerZurueck(v));
+        QVERIFY(!partner);
+    }
+
+    // R2-ESV-2 (b) über das Netz: Der Arbeitsplatz überträgt nur das führende Turnier.
+    void korrekturAmArbeitsplatzTrifftDenPartner()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D");
+        Turnier neu = v.turniere[0];
+        neu.runden.back().wertungen[0][0] = {2, 2, 2};
+        neu.runden.back().wertungen[0][1] = {1, 1, 1};
+        QVERIFY(!esv::partnerdateiVeraltet(v, neu)); // noch nichts abgegeben
+        v.turniere[1].ablauf.esvErstellt = true;
+        QVERIFY(esv::partnerdateiVeraltet(v, neu)); // auch wenn das führende selbst noch nicht abgegeben war
+        Turnier gleich = v.turniere[0];
+        gleich.ablauf.zettelZurEinsendung = true; // steht nicht in der Datei
+        QVERIFY(!esv::partnerdateiVeraltet(v, gleich));
+        v.turniere[0].ablauf.esvErstellt = true;
+        QVERIFY(esv::partnerdateiVeraltet(v, gleich)); // dort zurückgesetzt
+        v.turniere[0].kombination = {};
+        QVERIFY(!esv::partnerdateiVeraltet(v, neu));
+    }
 };
 
 QTEST_GUILESS_MAIN(TstKombiniert)

@@ -188,7 +188,8 @@ std::string nimmNachrueckenZurueck(Turnier &t, int rundenIndex, int startnummer,
 // Gestrichene für die Rücknahme. false: nicht im Gericht oder zu wenige übrig.
 bool streicheAusLaufenderRunde(Turnier &t, int rundenIndex, int wertungsrichterId);
 // Ergebnis nachträglich geändert (Wertung, Ausfall, Schrittvermerk): Ergebnisliste, Turnierbericht,
-// ESV-Datei und Unterschriften gelten nicht mehr.
+// ESV-Datei und Unterschriften gelten nicht mehr. In einem kombinierten Turnier gilt das auch für die ESV-Datei des
+// Partners: Den Merker dafür löst setzePartnermerkerZurueck (kern/kombiniert.h) nach jeder Änderung ein.
 void unterlagenVeraltet(Turnier &t);
 // Ein Ausdruck von Turnierbericht oder Ergebnisliste gilt als „erstellt“. false: Mitten in den Runden ist er nur ein Zwischenstand.
 bool ausdruckZaehlt(const Turnier &t);

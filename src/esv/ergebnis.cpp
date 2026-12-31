@@ -1425,6 +1425,25 @@ Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex)
     return d;
 }
 
+bool partnerdateiVeraltet(const Veranstaltung &v, const Turnier &neu)
+{
+    const auto alt = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return t.id == neu.id; });
+    if (alt == v.turniere.end())
+        return false;
+    std::vector<int> abgegeben;
+    for (const Turnier *p : partnerturniere(v, *alt))
+        if (p->ablauf.esvErstellt)
+            abgegeben.push_back(static_cast<int>(p - v.turniere.data()));
+    if (abgegeben.empty())
+        return false;
+    if (alt->ablauf.esvErstellt && !neu.ablauf.esvErstellt)
+        return true;
+    Veranstaltung danach = v;
+    danach.turniere[static_cast<std::size_t>(alt - v.turniere.begin())] = neu;
+    return std::any_of(abgegeben.begin(), abgegeben.end(),
+                       [&](int i) { return erzeugeErgebnis(v, i).daten != erzeugeErgebnis(danach, i).daten; });
+}
+
 QString uploadSperre(const Turnier &t, bool endergebnis)
 {
     if (istTaf(t))

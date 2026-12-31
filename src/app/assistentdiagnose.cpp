@@ -225,6 +225,7 @@ constexpr Ersatz kErsatz[] = {
     {"Disqualifikation(en) ohne Begründung (TSO %1)", kBericht},
     {"Ausfall-Vermerk(e) unvollständig", kBericht},
     {"Vorkommnis(se) nicht im Turnierbericht (TSO %1)", kBericht},
+    {"ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", "Die ESV-Ergebnisdatei des mitgetanzten Turniers ist nicht erstellt."},
 };
 
 QString q(const std::string &s) { return QString::fromStdString(s); }

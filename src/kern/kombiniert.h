@@ -76,6 +76,10 @@ std::string loeseKombination(Veranstaltung &v, int fuehrendId);
 // Meldungen, die nach dem Verknüpfen noch im Partnerturnier stehen.
 int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend);
 
+// Nach unterlagenVeraltet am führenden Turnier: Auch die ESV-Dateien der Partner nennen das alte Ergebnis und gelten als
+// nicht erstellt. Läuft nach jeder Änderung am maßgeblichen Stand. true: mindestens ein Partner geändert.
+bool setzePartnermerkerZurueck(Veranstaltung &v);
+
 // Teilergebnis je Ursprungsturnier (F I 7.1.10).
 struct Teilzeile {
     int startnummer = 0;

@@ -168,10 +168,14 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                    ? HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Keine Startaufstellung vorhanden\"}", HttpStatus::NotFound)
                    : HttpAntwort("application/json", da->second, da->first);
     });
+    bool ohneAntwortobjekt = false; // Schreibzugriffe: HTTP 200 mit einer Wartungsseite
+    const auto wartungsseite = [] { return HttpAntwort("text/html", "<html><body>Wartungsarbeiten</body></html>"); };
     QList<int> ausfaelle;
     http.route(QStringLiteral("/api/v1/ausgefallen/<arg>"), HttpMethode::Post, [&](int id, const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
+        if (ohneAntwortobjekt)
+            return wartungsseite();
         ausfaelle << id;
         if (id == 9003)
             return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Ressource existiert nicht\"}", HttpStatus::NotFound);
@@ -183,6 +187,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         ++schreibend;
         gesendet = a.body();
         inhaltstyp = a.value("Content-Type");
+        if (ohneAntwortobjekt)
+            return wartungsseite();
         if (id != 9001)
             return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Ressource existiert nicht\"}", HttpStatus::NotFound);
         return HttpAntwort("application/json", "{\"code\":200,\"fehler\":null}");
@@ -606,6 +612,35 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const int vorher = schreibend;
             pruefe(fehler && !ohne.sende() && schreibend == vorher && ohne.statusText().contains(QStringLiteral("Turniernummer")),
                    QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
+        }
+        // Prüfrunde 2026-12-31, R2-ESV-1: HTTP 200 ohne Antwortobjekt ist keine Annahme; danach geht es noch einmal.
+        {
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return true; };
+            v.turniere[0].turnierNummer = "9001";
+            EsvDialog d(v, 0, EsvDialog::Art::Ergebnis);
+            d.setzeTrotzdem(true);
+            ohneAntwortobjekt = true;
+            const bool los = d.sende() && warte([&] { return !d.sendet(); });
+            const QString text = d.statusText();
+            const bool offen = !d.gesendet() && !d.angenommen() && text.contains(QStringLiteral("Keine Bestätigung")) && text.contains(QStringLiteral("offen"));
+            Veranstaltung w;
+            Turnier t;
+            t.id = 1;
+            t.datum = "2027-03-13";
+            t.turnierNummer = "9001";
+            t.ausEsv = true;
+            lasseTurnierAusfallen(t, "2027-03-13T10:00:00", "");
+            w.turniere.push_back(t);
+            EsvAusfallDialog a(w);
+            a.sendeKnopf()->click();
+            const bool ausfallOffen = warte([&] { return !a.laeuft(); }) && !a.geaendert() && a.liste()->count() == 1 && !w.turniere[0].ablauf.esvErstellt;
+            ohneAntwortobjekt = false;
+            a.sendeKnopf()->click();
+            const bool ausfallDann = warte([&] { return !a.laeuft(); }) && w.turniere[0].ablauf.esvErstellt;
+            const bool dann = d.sende() && warte([&] { return !d.sendet(); }) && d.angenommen();
+            ausfaelle.clear();
+            pruefe(los && offen && ausfallOffen && ausfallDann && dann,
+                   QStringLiteral("ESV senden: ohne lesbare Bestätigung bleiben Ergebnis und Ausfallmeldung offen und lassen sich noch einmal senden (%1)").arg(text));
         }
         // Ausgefallene Turniere gesammelt melden
         {

@@ -257,7 +257,7 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     using Art = EsvFehler::Art;
     const int s = status(a);
     const EsvAntwort antwort = liesEsvAntwort(inhalt.left(256 * 1024));
-    if (a->property(kZuGross).toBool())
+    if (a->property(kZuGross).toBool() && !schreiben)
         return {Art::Antwort, s, tr("Die Antwort der ESV ist zu groß."), {}};
     if (s == 0) {
         if (a->error() == QNetworkReply::SslHandshakeFailedError)
@@ -274,6 +274,13 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     // Maßgeblich ist der HTTP-Code. Meldet die ESV bei 2xx im Rumpf einen Fehlercode, gilt der.
     int code = s;
     if (s >= 200 && s < 300) {
+        // Beim Schreiben verspricht die Doku immer ein Antwortobjekt. Fehlt es (Wartungsseite, Zwischenrechner,
+        // abgebrochene Antwort), hat die ESV nichts angenommen, was wir wüssten.
+        if (schreiben && antwort.code < 400 && (antwort.code < 200 || antwort.code >= 300))
+            return {Art::Antwort, s,
+                    tr("Die Antwort der ESV ist nicht lesbar. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen "
+                       "oder noch einmal senden."),
+                    {}};
         if (antwort.code < 400)
             return {};
         code = antwort.code;
@@ -377,7 +384,7 @@ void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const Q
         e.fehler = r.fehler;
         e.wert = liesEsvAntwort(r.inhalt.left(256 * 1024));
         if (e.wert.code == 0)
-            e.wert.code = r.fehler ? r.fehler.code : 200;
+            e.wert.code = r.fehler.code;
         antwort(e);
     };
     stelle(std::move(a));

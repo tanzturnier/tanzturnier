@@ -1317,7 +1317,9 @@ bool EsvDialog::sende()
         if (e.ok()) {
             m_status->setText(esc(tr("Von der ESV angenommen (%1 Bytes, Code %2).").arg(bytes).arg(e.wert.code)));
         } else {
-            QString text = tr("Nicht angenommen: %1").arg(e.fehler.text);
+            // Mit HTTP 2xx, aber ohne Antwortobjekt der ESV ist offen, ob sie angenommen hat; der Text sagt es.
+            const bool offen = e.fehler.art == EsvFehler::Art::Antwort && e.fehler.code >= 200 && e.fehler.code < 300;
+            QString text = offen ? tr("Keine Bestätigung: %1").arg(e.fehler.text) : tr("Nicht angenommen: %1").arg(e.fehler.text);
             if (!e.fehler.detail.isEmpty())
                 text += QLatin1Char(' ') + tr("Angabe der ESV: %1").arg(e.fehler.detail);
             // Bei einem Netzfehler ist offen, ob die Daten ankamen.

@@ -27,6 +27,7 @@
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
+#include "esv/esv.h"
 #include "kern/rundenablauf.h"
 #include "designer.h"
 #include "druckoptionen.h"
@@ -1622,6 +1623,7 @@ void Hauptfenster::bearbeitet()
         statusBar()->showMessage(tr("Änderung nicht übernommen. %1").arg(nurAnsichtText()), 5000);
         return;
     }
+    setzePartnermerkerZurueck(m_veranstaltung); // kombiniert: auch die ESV-Datei des Partners gilt nicht mehr
     emit standGeaendert();
     m_geaendert = true;
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Sicherung bei Auslosung, Zettel, Rundenende …
@@ -4295,7 +4297,13 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
             break;
         }
     const auto vorher = it->ablauf;
+    const bool partnerdatei = esv::partnerdateiVeraltet(m_veranstaltung, t);
     *it = t;
+    it->ablauf.partnerVeraltet = partnerdatei;
+    setzePartnermerkerZurueck(m_veranstaltung);
+    // Abgegeben wird nur hier; ein älterer Stand des Partners vom Arbeitsplatz setzt den Merker nicht wieder.
+    if (!vorher.esvErstellt && fuehrendesTurnier(m_veranstaltung, *it))
+        it->ablauf.esvErstellt = false;
     m_server.digi().pruefeHandaenderungen(m_veranstaltung, QStringLiteral("Rechner „%1“").arg(von)); // Protokoll: geändert hat es der andere
     // Mehrere Arbeitsplätze schreiben im Sekundentakt: Nachgeladen wird nur, was dieses Turnier zeigt,
     // sonst verlöre die Eingabe hier ständig ihre Stelle.

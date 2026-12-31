@@ -1,4 +1,6 @@
 #include "auswertung.h"
+#include "kern/personalplan.h"
+#include "kern/kombiniert.h"
 #include "kern/satz.h"
 
 #include "kern/ablauf.h"
@@ -1040,6 +1042,10 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
     l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
+    if (!t.ablauf.papierhaft)
+        for (const Turnier *p : partnerturniere(v, t))
+            if (!p->ablauf.esvErstellt && !istBreitensportwettbewerb(*p) && regelnDesTurniers(v, *p).verband == "DTV")
+                l.esvPartnerOffen.push_back({p->id, titelOderArt(*p)});
     l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
     l.datensicherung = a.datensicherung;
     return l;
