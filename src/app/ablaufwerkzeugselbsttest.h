@@ -164,7 +164,8 @@ public:
     TurnierFenster *fenster() const { return m_tf; }
     void pruefe(bool ok, const QString &was) const { m_pruefe(ok, m_name + QStringLiteral(": ") + was); }
 
-    QByteArray meldung;    // zuletzt an den Verband gesendete Datei (Quelle::Meldung)
+    // Quelle::Meldung: die zuletzt an die ESV gesendete Datei bzw. {"wdsf": Teilnehmer, "offizielle": …}, wie sie nach dem Hochladen bei der WDSF stehen
+    QByteArray meldung;
     QStringList fragen;    // Titel der Rückfragen seit dem letzten Schritt
     QStringList meldungen; // Texte der Meldungen seit dem letzten Schritt
 
@@ -183,6 +184,7 @@ private:
     QList<Ausgabe> liesWebseite(int runde) const;
     QList<Ausgabe> liesFeed(int runde) const;
     Ausgabe liesEsv(int runde) const;
+    Ausgabe liesWdsf(int runde) const;
     Hauptfenster &m_f;
     Pruefer m_pruefe;
     QString m_name;

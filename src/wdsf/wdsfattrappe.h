@@ -37,6 +37,8 @@ public:
     bool leiteWeiter = false; // 307 auf /api/2/fremd
 
     QJsonObject wettbewerbsangaben; // überschreibt Felder jedes Wettbewerbs, z. B. „country“
+    QMap<int, QJsonObject> wettbewerbeDerGruppe; // Kennung → Felder darüber; gesetzt: genau diese führen Kalender und Suche, ohne Seiten
+    QJsonObject gruppenangaben;     // überschreibt Felder der Veranstaltung, z. B. „location“, „country“
     QMap<QByteArray, QJsonArray> listen; // Medienname („ranking“) → Einträge statt der erfundenen
 
     bool erfundeneOffizielle = true; // ohne eigene in `offizielle` vier erfundene statt einer leeren Liste

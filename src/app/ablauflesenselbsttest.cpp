@@ -726,6 +726,66 @@ Ausgabe Buehne::liesEsv(int runde) const
     return {Quelle::Meldung, QStringLiteral("ESV"), s.bild()};
 }
 
+// --- Meldung an die WDSF ----------------------------------------------------------------------
+
+// Was nach dem Hochladen bei der WDSF steht (WdsfGegenstelle::melde). Den Rang führt sie als eine Zahl: Wer ihn teilt, trägt
+// den besten Platz; das „bis“ folgt aus der Zahl der Paare mit demselben Rang. Disqualifizierte stehen dort ohne Runden.
+Ausgabe Buehne::liesWdsf(int runde) const
+{
+    Sammler s;
+    const QJsonObject o = QJsonDocument::fromJson(meldung).object();
+    const QJsonArray teilnehmer = o["wdsf"].toArray();
+    const auto hat = [](const QJsonValue &p, const QString &name) {
+        for (const QJsonValue &r : p["rounds"].toArray())
+            if (r["name"].toString() == name)
+                return r.toObject();
+        return QJsonObject();
+    };
+    const auto runden = [&](int i) { return istEndrunde(i) ? QStringLiteral("F") : QString::number(i + 1); };
+    const bool folgt = runde != kGesamt && std::any_of(teilnehmer.begin(), teilnehmer.end(), [&](const QJsonValue &p) {
+        return runde + 1 < static_cast<int>(t().runden.size()) && !hat(p, runden(runde + 1)).isEmpty();
+    });
+    for (const QJsonValue &p : teilnehmer) {
+        const int nr = p["number"].toInt(), rang = p["rank"].toString().toInt();
+        const QString status = p["status"].toString();
+        const auto platz = [&] {
+            if (rang > 0)
+                s.platz(nr, rang, rang - 1 + static_cast<int>(std::count_if(teilnehmer.begin(), teilnehmer.end(), [&](const QJsonValue &x) { return x["rank"] == p["rank"]; })));
+        };
+        if (runde == kGesamt) {
+            s.auchLeer = {Feld::Ausgefallen, Feld::Disqualifiziert};
+            s.starter << nr;
+            if (status == QStringLiteral("Disqualified"))
+                s.disq << nr;
+            else if (status != QStringLiteral("Present"))
+                s.ausgefallen << nr;
+            platz();
+            continue;
+        }
+        const QJsonObject r = hat(p, runden(runde));
+        if (r.isEmpty())
+            continue;
+        s.starter << nr;
+        const bool weiter = folgt && !hat(p, runden(runde + 1)).isEmpty();
+        if (folgt)
+            (weiter ? s.weiter : s.raus) << nr;
+        if (!weiter)
+            platz();
+        int kreuze = 0;
+        bool nurKreuze = !istEndrunde(runde); // Werte der absoluten Wertung rechnet die WDSF selbst um
+        for (const QJsonValue &tanz : r["dances"].toArray())
+            for (const QJsonValue &w : tanz["scores"].toArray()) {
+                ++kreuze;
+                nurKreuze &= w["kind"] == QStringLiteral("mark");
+                if (const QString wer = o["offizielle"][QString::number(w["adjudicator"].toInt())].toString(); !s.richter.contains(wer))
+                    s.richter << wer;
+            }
+        if (nurKreuze)
+            s.summen[nr] = QString::number(kreuze);
+    }
+    return {Quelle::Meldung, QStringLiteral("WDSF"), s.bild()};
+}
+
 // --- Vergleichen ---------------------------------------------------------------------------
 
 bool Buehne::istEndrunde(int runde) const { return runde >= 0 && t().runden[static_cast<std::size_t>(runde)].art == Rundenart::Endrunde; }
@@ -798,7 +858,7 @@ QList<Ausgabe> Buehne::lies(int runde)
     QList<Ausgabe> l = liesFenster(runde);
     l << liesDruck(runde) << liesBericht(runde) << liesTablet(runde) << liesDigis(runde) << liesMonitor(runde) << liesWebseite(runde) << liesFeed(runde);
     if (!meldung.isEmpty())
-        l << liesEsv(runde);
+        l << (meldung.startsWith("{\"offizielle\"") ? liesWdsf(runde) : liesEsv(runde));
     return l;
 }
 
