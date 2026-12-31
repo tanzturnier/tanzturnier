@@ -677,6 +677,24 @@ bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)
     return true;
 }
 
+bool passeAnZulassung(const Veranstaltung &v, Turnier &t)
+{
+    const auto wdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
+    if (verbandDesTurniers(t) == Verband::TAF || wdsf(t.zulassung) == wdsf(t.turnierform) || !verbandswechselHindernis(v, t).empty())
+        return false;
+    const bool ziel = wdsf(t.zulassung);
+    const Regelwerk &r = regelnDerVeranstaltung(v, ziel ? Verband::WDSF : Verband::DTV);
+    if (r.wettbewerbsarten.empty())
+        return false; // Fassung nicht geladen
+    if (!r.wettbewerbsart(t.wettbewerbsart))
+        t.wettbewerbsart = r.wettbewerbsarten.front().name;
+    const Wettbewerbsart &art = *r.wettbewerbsart(t.wettbewerbsart);
+    if (const char *offen = ziel ? "WDSF Open" : "OT"; art.turnierform(offen)) // sonst die erste, bei der WDSF die WM
+        t.turnierform = offen;
+    passeAnWettbewerbsart(t, art);
+    return true;
+}
+
 void uebernimmVerband(Veranstaltung &v, Turnier &neu)
 {
     const bool alleTaf = v.turniere.size() > 1 && std::all_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) {

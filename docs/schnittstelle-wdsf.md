@@ -464,6 +464,11 @@ Was gesendet wird: je gemeldetem Teilnehmer eine Änderung mit Startnummer, Stat
 - Status: in einer Runde oder mit Freilos → Present; disqualifiziert → Disqualified; vor dem ersten Tanz der ersten Runde nicht angetreten oder als fehlend vermerkt → Excused bzw. Noshow; abgemeldet → Withdrawn. Außer bei Present gehen weder Platz noch Runden mit, weil die WDSF sie bei jedem anderen Status löscht.
 - Hindernisse sperren den ganzen Lauf, damit kein halber Stand entsteht: keine WDSF-Nummer, fehlende oder fremde Kennungen, kombiniertes Turnier, nur Kreuzsummen erfasst, Tanz ohne Namen bei der WDSF, mehr als eine Endrunde, mehr als neun Runden davor, Abzüge ohne zugeordnete Chairperson, noch keine fertige Runde.
 - Gesendet wird ein Teilnehmer nach dem anderen. Lehnt die WDSF einen ab, geht es mit dem nächsten weiter, und der Bericht nennt ihn. Bei Token, Rechten, Netz, Serverfehler, abgeschlossenem Wettbewerb (3002, 3003) und fehlender Auswerterlizenz (9500 bis 9503) endet der Lauf.
+- Startnummern (seit 2026-12-31): Vor dem ersten Senden holt das Programm die Startliste der WDSF (`GET participant`) und vergleicht die Nummern (`pruefeStartnummern`), denn eine vergebene Nummer lehnt sie ab (1014).
+  - Sind Nummern nur verschoben, sendet es in einer Reihenfolge, in der jede Nummer schon frei ist.
+  - Bei getauschten Nummern oder solchen fremder Teilnehmer geht nichts hinaus. Der Dialog nennt die Nummern und den Weg: hier und bei der WDSF in Übereinstimmung bringen, Dialog neu öffnen. Die übrigen Einträge gehen nach neuer Bestätigung hinaus.
+  - Zwischennummern setzt das Programm nicht. Ob die echte WDSF einen Tausch anders behandelt als der Nachbau, ist ungeklärt.
+  - Lässt sich die Startliste nicht holen, wird nichts gesendet.
 - Der Wettbewerb selbst wird nicht verändert, insbesondere nicht abgeschlossen: „Closed“ ist bei der WDSF endgültig.
 - Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Ohne Programmlizenz mit dem Modul WDSF am Turniertag geht nichts hinaus (seit 2026-12-28, `docs/lizenzschluessel.md`). Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
 

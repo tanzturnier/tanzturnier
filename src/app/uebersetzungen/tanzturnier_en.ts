@@ -8208,6 +8208,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten Runde.</source>
         <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
     </message>
+    <message>
+        <source>Wegen des Gleichstands ist keine Zahl für die Endrunde möglich (höchstens %1): weitere Runde mit allen Gleichstehenden nach Entscheidung der Chairperson mit Begründung.</source>
+        <translation>Because of the tie, no number is possible for the final (at most %1): another round with all tied couples if the chairperson so decides, giving a reason.</translation>
+    </message>
+    <message>
+        <source>Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz (TSO F I 6.7.5).</source>
+        <translation>Did not start or withdrew: %1, jointly in last place there (TSO F I 6.7.5).</translation>
+    </message>
+    <message>
+        <source>Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz.</source>
+        <translation>Did not start or withdrew: %1, jointly in last place there.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -27897,6 +27909,26 @@ Change to the free No. %5?</translation>
         <source>Redance am Schnitt</source>
         <translation>Redance at the cut</translation>
     </message>
+    <message>
+        <source>Paar fällt aus</source>
+        <translation>Couple drops out</translation>
+    </message>
+    <message>
+        <source>Tritt ein Paar nicht an oder bricht es ab, bekommt es ab diesem Tanz von allen Wertungsrichtern den letzten Platz. Fallen mehrere aus, stehen sie gemeinsam dort.</source>
+        <translation>If a couple does not start or withdraws, all adjudicators give it last place from this dance on. If several drop out, they share that place.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Ausfall zurücknehmen</source>
+        <translation>No. %1: undo dropping out</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt nicht an</source>
+        <translation>No. %1 does not start</translation>
+    </message>
+    <message>
+        <source>Nr. %1 bricht ab, letzter Platz ab %2</source>
+        <translation>No. %1 withdraws, last place from %2</translation>
+    </message>
 </context>
 <context>
     <name>tz::Systemmeldung</name>
@@ -28582,6 +28614,14 @@ Reason for the competition report:</translation>
     <message>
         <source>Noch keine Wertungsgerichte – unter „Stammdaten → Wertungsgerichte“ anlegen</source>
         <translation>No panels yet – create them under “Master data → Adjudicator panels”</translation>
+    </message>
+    <message>
+        <source>Beginnt der Eintrag mit „WDSF“, gelten die Regeln der WDSF: Wettbewerbsarten, Turnierformen, Startgruppen und Tänze kommen dann aus ihrem Regelwerk.</source>
+        <translation>If the entry begins with “WDSF”, the WDSF rules apply: disciplines, competition types, age groups and dances then come from its rule set.</translation>
+    </message>
+    <message>
+        <source>Das Turnier auf WDSF umstellen? Diese Angaben ändern sich:</source>
+        <translation>Change the competition to WDSF? These entries will change:</translation>
     </message>
 </context>
 <context>
@@ -34070,6 +34110,30 @@ Import the WDSF data anyway?</translation>
         <source>Hält nach der laufenden Anfrage an …</source>
         <translation>Stopping after the current request …</translation>
     </message>
+    <message>
+        <source>Wird nicht gesendet, die Startnummer ist bei der WDSF vergeben:</source>
+        <translation>Will not be sent, the start number is already taken at the WDSF:</translation>
+    </message>
+    <message>
+        <source>Bitte die Startnummern hier und bei der WDSF in Übereinstimmung bringen und danach diesen Dialog neu öffnen.</source>
+        <translation>Please make the start numbers here and at the WDSF match, then reopen this dialog.</translation>
+    </message>
+    <message>
+        <source>Nichts gesendet: Bei der WDSF tragen andere Teilnehmer die Startnummern %1.</source>
+        <translation>Nothing sent: at the WDSF, other participants have the start numbers %1.</translation>
+    </message>
+    <message>
+        <source>Die übrigen %1 Einträge gehen nach neuer Bestätigung hinaus.</source>
+        <translation>The remaining %1 entries will be sent once you confirm again.</translation>
+    </message>
+    <message>
+        <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Startnummern sind dort schon vergeben, erneutes Senden hilft nicht.</source>
+        <translation>Incomplete: the WDSF accepted %1 of %2 entries. Start numbers are already taken there; sending again will not help.</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet wegen der Startnummer: %1.</source>
+        <translation>Not sent because of the start number: %1.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfHochlader</name>
@@ -34224,6 +34288,18 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>%1 ist vorläufig gesperrt und wird trotzdem mit Namen gemeldet. Soll der Name vorerst nicht erscheinen, bitte vor dem Hochladen mit der WDSF sprechen.</source>
         <translation>%1 is temporarily hidden and is still reported by name. If the name should not appear for now, please talk to the WDSF before uploading.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 trägt bei der WDSF: %2. Nicht gesendet: %3</source>
+        <translation>Start number %1 belongs to %2 at the WDSF. Not sent: %3</translation>
+    </message>
+    <message>
+        <source>Die Startnummern bei der WDSF lassen sich nicht prüfen, es wurde nichts gesendet. %1</source>
+        <translation>The start numbers at the WDSF cannot be checked; nothing was sent. %1</translation>
+    </message>
+    <message>
+        <source>Startnummern sind bei der WDSF an andere Teilnehmer vergeben, es wurde nichts gesendet.</source>
+        <translation>Start numbers are assigned to other participants at the WDSF; nothing was sent.</translation>
     </message>
 </context>
 <context>

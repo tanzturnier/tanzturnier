@@ -118,6 +118,16 @@ bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const s
 const std::vector<std::string> &taenzeDerStichrunde(const Turnier &t, const Stichrunde &s);
 const std::vector<int> &richterDerStichrunde(const Turnier &t, const Stichrunde &s);
 
+// Ausgefallene Paare (F I 6.7.5): Treten zwei oder mehr nicht an, gibt ihnen jeder Wertungsrichter die schlechteste
+// Wertung n (wie in der Endrunde, Annahme F3); die übrigen tragen 1..m je einmal. Kenntlich nur daran, dass alle
+// Wertungsrichter denselben Paaren n geben; doppelte Plätze auf einem einzelnen Zettel bleiben ein Fehler.
+// Indizes in der Stichrunde, aufsteigend; leer = höchstens eines.
+std::vector<int> gemeinsamLetzte(const std::vector<std::vector<int>> &tanz);
+// Stimmt der Zettel dieses Wertungsrichters (Spalte) in diesem Tanz?
+bool stichrundenplaetzeStimmen(const std::vector<std::vector<int>> &tanz, std::size_t richter);
+// Satz für Turnierbericht, Druck und Dialog, wer gemeinsam auf dem letzten Platz steht; leer = niemand.
+std::string stichrundenausfallText(const Turnier &t, const Stichrunde &s);
+
 struct Stichrundenauswertung {
     bool vollstaendig = false;          // jedes Feld eingegeben
     std::vector<std::string> fehler;    // blockierend (doppelte/fehlende Plätze)

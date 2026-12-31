@@ -2019,6 +2019,129 @@ private slots:
         QVERIFY(g.zeilen[2].platz.ohnePlatz());
     }
 
+    // Prüfrunde 2, SK-1: Der Gleichstand am Finalschnitt umfasst alle neun Paare. Finale mit 0 geht nicht, mit 9 lässt das
+    // Regelwerk nicht zu; ohne weitere Runde stünde das Turnier.
+    void wdsfGleichstandOhneMoeglichesFinale()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        for (const char *form : {"WDSF Open", "WDSF WM"}) {
+            const auto mitKreuzen = [&](const std::vector<std::vector<int>> &gewaehlt, int paare) {
+                Veranstaltung v = veranstaltung(paare);
+                Turnier t = v.turniere[0];
+                t.turnierform = form;
+                t.zulassung = "WDSF";
+                t.taenze = {"LW"};
+                t.wertungsrichterIds = {1, 2, 3};
+                Runde r;
+                r.art = Rundenart::Vorrunde;
+                r.zuQualifizieren = 6;
+                for (int i = 0; i < paare; ++i)
+                    r.startnummern.push_back(100 + i);
+                r.wertungen.assign(1, TanzWertungen(static_cast<std::size_t>(paare), std::vector<int>(3)));
+                for (std::size_t w = 0; w < 3; ++w)
+                    for (int i : gewaehlt[w])
+                        r.wertungen[0][static_cast<std::size_t>(i - 1)][w] = 1;
+                t.runden.push_back(r);
+                return t;
+            };
+            Turnier t = mitKreuzen({{1, 2, 3, 4, 5, 6}, {4, 5, 6, 7, 8, 9}, {1, 2, 3, 7, 8, 9}}, 9);
+            const Schnittanalyse a = schnittanalyse(t, 0, *wdsf);
+            QCOMPARE(a.optionen.size(), std::size_t(1));
+            QCOMPARE(a.optionen[0].paare, 9);
+            QVERIFY(a.optionen[0].ziel == Rundenziel::Zwischenrunde);
+            QVERIFY(a.optionen[0].zulaessigkeit == Zulaessigkeit::Turnierleitung);
+            QCOMPARE(a.vorschlag, -1); // keine stille Wahl
+            std::string fehler;
+            QVERIFY(!legeNaechsteRundeAn(t, 0, 9, Rundenart::Endrunde, *wdsf, &fehler));
+            QVERIFY2(fehler.find("TSO") == std::string::npos && fehler.find("trennt") == std::string::npos, fehler.c_str());
+            fehler.clear();
+            QVERIFY2(legeNaechsteRundeAn(t, 0, 9, Rundenart::Zwischenrunde, *wdsf, &fehler), fehler.c_str());
+            QCOMPARE(t.runden.size(), std::size_t(2));
+            QCOMPARE(t.runden[1].startnummern.size(), std::size_t(9));
+            QCOMPARE(t.runden[1].zuQualifizieren, 6);
+
+            // Bleibt eine Zahl fürs Finale, gibt es den Ausweg nicht: fünf klar vorn, vier gleich dahinter.
+            const Turnier u = mitKreuzen({{1, 2, 3, 4, 5, 6}, {1, 2, 3, 4, 5, 7}, {1, 2, 3, 4, 5, 8}}, 9);
+            const Schnittanalyse b = schnittanalyse(u, 0, *wdsf);
+            QCOMPARE(b.optionen.size(), std::size_t(2));
+            for (const Schnittoption &o : b.optionen)
+                QVERIFY(o.ziel == Rundenziel::Endrunde && (o.paare == 5 || o.paare == 8));
+        }
+        // Auch wo es andere Optionen gibt, nennt eine zu große Zahl keine Regel der TSO.
+        Schnittanalyse zuGross;
+        zuGross.basis.moeglicheSchnitte = {5, 9};
+        zuGross.optionen.push_back({5, Rundenziel::Endrunde, Zulaessigkeit::Turnierleitung, {}});
+        const auto gruende = pruefeSchnittwahl(zuGross, 9, Rundenziel::Endrunde);
+        QVERIFY(gruende.size() == 1 && gruende[0].find("TSO") == std::string::npos);
+    }
+
+    // Prüfrunde 2, SK-2 (TSO F I 6.7.5): Zwei von drei Paaren treten zur Stichrunde nicht an und stehen gemeinsam auf dem
+    // letzten Platz. Ein Zettel mit doppelten Plätzen, den nur ein Wertungsrichter so ausgefüllt hat, bleibt ein Fehler.
+    void stichrundeMitZweiAusfaellen()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "OT";
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {1, 2, 3};
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.runden[0].wertungen = {{{1, 3, 2}, {2, 1, 3}, {3, 2, 1}}};
+        const Regelwerk &r = tso("2027");
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, r);
+        QVERIFY(a.moeglich);
+        QCOMPARE(a.startnummern.size(), std::size_t(3));
+        QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", r));
+        Stichrunde &s = t.stichrunden[0];
+
+        s.wertungen = {{{1, 1, 1}, {3, 2, 2}, {3, 3, 3}}}; // nur der erste hat zweimal die 3
+        QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
+        QVERIFY(stichrundenausfallText(t, s).empty());
+        s.wertungen = {{{1, 1, 2}, {3, 3, 3}, {3, 3, 3}}}; // Ausfall steht fest, der dritte Zettel hat keinen Platz 1
+        QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
+
+        s.wertungen = {{{1, 1, 1}, {3, 3, 3}, {3, 3, 3}}};
+        const Stichrundenauswertung w = werteStichrundeImTurnier(t, s, r);
+        QVERIFY2(w.fehler.empty(), w.fehler.empty() ? "" : w.fehler.front().c_str());
+        for (const std::string &h : w.ergebnis.hinweise)
+            QVERIFY2(h.find("mehrfach") == std::string::npos, h.c_str());
+        QVERIFY(stichrundeUnvollstaendig(t, s, r).empty());
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen[0].startnummer, 100);
+        QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));
+        QCOMPARE(g.zeilen[1].platz, (Platzbereich{2, 3}));
+        QCOMPARE(g.zeilen[2].platz, (Platzbereich{2, 3}));
+        const std::string text = stichrundenausfallText(t, s);
+        QVERIFY2(text.find("Nr. 101, 102") != std::string::npos && text.find("F I 6.7.5") != std::string::npos, text.c_str());
+    }
+
+    // Prüfrunde 2, WC-1: „WDSF“ in der Zulassung stellt Form, Art und Tänze auf das Regelwerk der WDSF um und zurück.
+    void zulassungBestimmtRegelwerk()
+    {
+        Veranstaltung v;
+        Turnier t = vorlageTurnier(v, &tso("2027"));
+        const Turnier vorher = t;
+        QVERIFY(!passeAnZulassung(v, t)); // DTV bleibt DTV
+        QCOMPARE(t.turnierform, vorher.turnierform);
+        t.zulassung = "offen, nur WDSF-Paare"; // nur am Anfang zählt es
+        QVERIFY(!passeAnZulassung(v, t));
+        t.zulassung = "WDSF";
+        QVERIFY(passeAnZulassung(v, t));
+        QCOMPARE(t.turnierform, std::string("WDSF Open"));
+        const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+        QVERIFY(w && w->turnierform(t.turnierform));
+        QVERIFY(std::find(w->startgruppen.begin(), w->startgruppen.end(), t.startgruppe) != w->startgruppen.end());
+        QVERIFY(!passeAnZulassung(v, t)); // passt schon
+        t.zulassung.clear();
+        QVERIFY(passeAnZulassung(v, t));
+        QCOMPARE(t.turnierform, std::string("OT"));
+        QVERIFY(verbandDesTurniers(t) == Verband::DTV);
+        t.zulassung = "WDSF";
+        t.runden.push_back({});
+        QVERIFY(!passeAnZulassung(v, t)); // begonnen
+        QCOMPARE(t.turnierform, std::string("OT"));
+    }
+
     // Weniger Paare angetreten, als weiterkommen sollen: Die Runde lässt sich trotzdem abschließen, alle Anwesenden kommen weiter.
     void wdsfSchnittMitAbwesenden()
     {

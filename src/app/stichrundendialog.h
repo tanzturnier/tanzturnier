@@ -1,6 +1,7 @@
 // Erfassung einer Stichrunde (kern/stichrunde.h): je Wertungsrichter die
 // Plätze je Tanz und Paar, getippt wie ein Zettel der Endrunde (ZettelTabelle): Ziffer springt weiter,
-// Eingabe am Ende geht zum nächsten Wertungsrichter. Arbeitet auf einer Kopie, bis „Übernehmen“.
+// Eingabe am Ende geht zum nächsten Wertungsrichter. Tritt ein Paar nicht an oder bricht ab, trägt „Paar fällt aus“
+// ihm bei allen Wertungsrichtern den letzten Platz ein (F I 6.7.5). Arbeitet auf einer Kopie, bis „Übernehmen“.
 // Geöffnet über fuehreAus() (druckoptionen.h), damit der Selbsttest ersetzen kann.
 #pragma once
 
@@ -9,6 +10,7 @@
 #include <QDialog>
 
 #include <functional>
+#include <map>
 
 class QComboBox;
 class QLabel;
@@ -28,6 +30,10 @@ public:
     const Stichrunde &stichrunde() const { return m_s; }
     // Selbsttest und Tastatur: Platz für Wertungsrichter (Index), Tanz, Paar (Index); 0 löscht.
     void setzePlatz(int richter, int tanz, int paar, int platz);
+    // Ausfall ab Tanz `abTanz`: bei allen Wertungsrichtern der letzte Platz. Zurücknehmen leert diese Felder.
+    void setzeAusfall(int paar, int abTanz);
+    void nimmAusfallZurueck(int paar);
+    QPushButton *ausfallKnopf() const { return m_ausfall; }
     int richterZahl() const;
     ZettelTabelle *zettel() const { return m_tabelle; }
     QComboBox *richterwahl() const { return m_wr; }
@@ -38,6 +44,9 @@ public:
 private:
     void fuelle();
     void zeigeStand();
+    void fuelleAusfallmenue();
+    void ausfallGeaendert();
+    void zaehleZettel();
     void zettelEnde();            // vollständig und ohne doppelte Plätze: nächster offener Zettel, sonst zum Fehler
     bool zettelStimmt(int richter, int *tanz = nullptr) const; // je Tanz jeder Platz genau einmal
 
@@ -48,6 +57,8 @@ private:
     QComboBox *m_wr = nullptr;
     ZettelTabelle *m_tabelle = nullptr;
     QPushButton *m_ok = nullptr;
+    QPushButton *m_ausfall = nullptr;
+    std::map<int, int> m_aus; // Paar (Index) → erster Tanz, ab dem es ausgefallen ist
     QLabel *m_stand = nullptr;
     bool m_fuellt = false;
     bool m_geaendert = false;

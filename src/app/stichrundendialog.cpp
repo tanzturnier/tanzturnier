@@ -4,6 +4,7 @@
 #include "anzeigenamen.h"
 
 #include "kern/formation.h"
+#include "kern/sonderfaelle.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 
@@ -13,6 +14,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -42,6 +44,13 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     m_wr = new QComboBox(this);
     kopf->addWidget(new QLabel(tr("Zettel von"), this));
     kopf->addWidget(m_wr, 1);
+    m_ausfall = new QPushButton(tr("Paar fällt aus"), this);
+    m_ausfall->setAutoDefault(false);
+    m_ausfall->setToolTip(tr("Tritt ein Paar nicht an oder bricht es ab, bekommt es ab diesem Tanz von allen Wertungsrichtern den letzten Platz. "
+                             "Fallen mehrere aus, stehen sie gemeinsam dort."));
+    m_ausfall->setMenu(new QMenu(m_ausfall));
+    connect(m_ausfall->menu(), &QMenu::aboutToShow, this, &StichrundenDialog::fuelleAusfallmenue);
+    kopf->addWidget(m_ausfall);
     l->addLayout(kopf);
     m_tabelle = new ZettelTabelle(this);
     m_tabelle->setAccessibleName(tr("Wertungszettel des ausgewählten Wertungsrichters"));
@@ -69,6 +78,9 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
         for (auto &zeile : tanz)
             zeile.resize(ids.size(), 0);
     }
+    for (std::size_t d = 0; d < m_s.wertungen.size(); ++d)
+        for (int i : gemeinsamLetzte(m_s.wertungen[d]))
+            m_aus.try_emplace(i, static_cast<int>(d));
     for (std::size_t i = 0; i < ids.size(); ++i) {
         const Wertungsrichter *w = findeWertungsrichter(m_v, ids[i]);
         const QString kennung = w && !w->kennung.empty() ? qs(w->kennung) : qs(wrKennung(static_cast<int>(i)));
@@ -113,18 +125,12 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
 
 bool StichrundenDialog::zettelStimmt(int richter, int *tanz) const
 {
-    for (std::size_t d = 0; d < m_s.wertungen.size(); ++d) {
-        std::vector<int> p;
-        for (const auto &zeile : m_s.wertungen[d])
-            p.push_back(zeile[static_cast<std::size_t>(richter)]);
-        std::sort(p.begin(), p.end());
-        for (std::size_t i = 0; i < p.size(); ++i)
-            if (p[i] != static_cast<int>(i) + 1) {
-                if (tanz)
-                    *tanz = static_cast<int>(d);
-                return false;
-            }
-    }
+    for (std::size_t d = 0; d < m_s.wertungen.size(); ++d)
+        if (!stichrundenplaetzeStimmen(m_s.wertungen[d], static_cast<std::size_t>(richter))) {
+            if (tanz)
+                *tanz = static_cast<int>(d);
+            return false;
+        }
     return true;
 }
 
@@ -140,7 +146,8 @@ void StichrundenDialog::zettelEnde()
                 zeile = z;
         m_tabelle->setCurrentCell(zeile, tanz);
         m_stand->setText(tr("⚠ %1: Jeder Platz von 1 bis %2 muss genau einmal vorkommen.")
-                             .arg(m_tabelle->horizontalHeaderItem(tanz)->toolTip()).arg(m_tabelle->rowCount()));
+                             .arg(m_tabelle->horizontalHeaderItem(tanz)->toolTip())
+                             .arg(m_tabelle->rowCount() - static_cast<int>(gemeinsamLetzte(m_s.wertungen[static_cast<std::size_t>(tanz)]).size())));
         return;
     }
     for (int i = 1; i < m_wr->count(); ++i)
@@ -150,6 +157,71 @@ void StichrundenDialog::zettelEnde()
             return;
         }
     m_ok->setFocus(); // alle Zettel da
+}
+
+void StichrundenDialog::fuelleAusfallmenue()
+{
+    QMenu *menue = m_ausfall->menu();
+    menue->clear();
+    const auto &taenze = taenzeDerStichrunde(m_t, m_s);
+    const int spalte = m_tabelle->currentColumn(); // Abbruch: ab dem Tanz, in dem die Marke steht
+    for (int i = 0; i < static_cast<int>(m_s.startnummern.size()); ++i) {
+        const int nr = m_s.startnummern[static_cast<std::size_t>(i)];
+        if (m_aus.contains(i)) {
+            menue->addAction(tr("Nr. %1: Ausfall zurücknehmen").arg(nr), this, [this, i] { nimmAusfallZurueck(i); });
+            continue;
+        }
+        menue->addAction(tr("Nr. %1 tritt nicht an").arg(nr), this, [this, i] { setzeAusfall(i, 0); });
+        if (spalte > 0 && spalte < static_cast<int>(taenze.size()))
+            menue->addAction(tr("Nr. %1 bricht ab, letzter Platz ab %2").arg(nr).arg(anzeigeTanz(taenze[static_cast<std::size_t>(spalte)])), this,
+                             [this, i, spalte] { setzeAusfall(i, spalte); });
+    }
+}
+
+void StichrundenDialog::setzeAusfall(int paar, int abTanz)
+{
+    if (paar < 0 || paar >= static_cast<int>(m_s.startnummern.size()) || abTanz < 0 || abTanz >= static_cast<int>(m_s.wertungen.size()))
+        return;
+    trageAusfallInEndrundeEin(m_s.wertungen, paar, abTanz);
+    m_aus[paar] = abTanz;
+    ausfallGeaendert();
+}
+
+void StichrundenDialog::nimmAusfallZurueck(int paar)
+{
+    const auto it = m_aus.find(paar);
+    if (it == m_aus.end())
+        return;
+    for (std::size_t d = static_cast<std::size_t>(it->second); d < m_s.wertungen.size(); ++d)
+        for (int &p : m_s.wertungen[d][static_cast<std::size_t>(paar)])
+            p = 0;
+    m_aus.erase(it);
+    ausfallGeaendert();
+}
+
+void StichrundenDialog::ausfallGeaendert()
+{
+    m_geaendert = true;
+    zaehleZettel();
+    fuelle();
+    if (m_speichere)
+        m_speichere(m_s);
+    m_tabelle->setzeAnfang();
+}
+
+// Ein Zettel gilt als erfasst, sobald er vollständig ist.
+void StichrundenDialog::zaehleZettel()
+{
+    m_s.erfassteZettel.clear();
+    const auto &ids = richterDerStichrunde(m_t, m_s);
+    for (std::size_t w = 0; w < ids.size(); ++w) {
+        bool voll = true;
+        for (const auto &t : m_s.wertungen)
+            for (const auto &z : t)
+                voll = voll && z[w] > 0;
+        if (voll)
+            m_s.erfassteZettel.push_back(ids[w]);
+    }
 }
 
 int StichrundenDialog::richterZahl() const { return static_cast<int>(richterDerStichrunde(m_t, m_s).size()); }
@@ -162,16 +234,7 @@ void StichrundenDialog::setzePlatz(int richter, int tanz, int paar, int platz)
     const int n = static_cast<int>(m_s.startnummern.size());
     m_s.wertungen[static_cast<std::size_t>(tanz)][static_cast<std::size_t>(paar)][static_cast<std::size_t>(richter)] =
         platz >= 1 && platz <= n ? platz : 0;
-    // Zettel gilt als erfasst, sobald er vollständig ist.
-    const int wrId = richterDerStichrunde(m_t, m_s)[static_cast<std::size_t>(richter)];
-    bool voll = true;
-    for (const auto &t : m_s.wertungen)
-        for (const auto &z : t)
-            voll = voll && z[static_cast<std::size_t>(richter)] > 0;
-    auto &e = m_s.erfassteZettel;
-    e.erase(std::remove(e.begin(), e.end(), wrId), e.end());
-    if (voll)
-        e.push_back(wrId);
+    zaehleZettel();
     if (richter == m_wr->currentIndex())
         fuelle();
     else
@@ -217,7 +280,8 @@ void StichrundenDialog::zeigeStand()
     }
     m_ok->setEnabled(fertig == m_wr->count()); // eine halbe Stichrunde entscheidet nichts
     const std::string fehlt = stichrundeUnvollstaendig(m_t, m_s, m_regeln);
-    m_stand->setText(fehlt.empty() ? kernText(stichrundenText(m_t, m_s, m_regeln))
+    const std::string aus = stichrundenausfallText(m_t, m_s);
+    m_stand->setText(fehlt.empty() ? kernText(stichrundenText(m_t, m_s, m_regeln)) + (aus.empty() ? QString() : QLatin1Char(' ') + kernText(aus))
                                    : tr("Plätze 1 bis %1 je Tanz und Wertungsrichter. %2")
                                          .arg(m_s.startnummern.size())
                                          .arg(qs(fehlt)));

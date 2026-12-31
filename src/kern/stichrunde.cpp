@@ -10,6 +10,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/sonderfaelle.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -937,6 +938,45 @@ void entscheideMitGruppe(Stichrundenergebnis &e, const Turnier &t, const Stichru
 
 } // namespace
 
+std::vector<int> gemeinsamLetzte(const TanzWertungen &tanz)
+{
+    std::vector<int> l;
+    const int n = static_cast<int>(tanz.size());
+    for (int i = 0; i < n; ++i) {
+        const auto &zeile = tanz[static_cast<std::size_t>(i)];
+        // Bei nur einem Wertungsrichter wäre ein Tippfehler nicht zu erkennen.
+        if (zeile.size() >= 2 && std::all_of(zeile.begin(), zeile.end(), [n](int p) { return p == n; }))
+            l.push_back(i);
+    }
+    return l.size() >= 2 ? l : std::vector<int>{};
+}
+
+bool stichrundenplaetzeStimmen(const TanzWertungen &tanz, std::size_t richter)
+{
+    const std::vector<int> aus = gemeinsamLetzte(tanz);
+    std::vector<int> plaetze;
+    for (std::size_t i = 0; i < tanz.size(); ++i)
+        if (!std::binary_search(aus.begin(), aus.end(), static_cast<int>(i)))
+            plaetze.push_back(richter < tanz[i].size() ? tanz[i][richter] : 0);
+    return pruefePlaetze(plaetze).leer();
+}
+
+std::string stichrundenausfallText(const Turnier &t, const Stichrunde &s)
+{
+    std::vector<int> nummern;
+    for (const TanzWertungen &tanz : s.wertungen)
+        for (int i : gemeinsamLetzte(tanz))
+            if (i < static_cast<int>(s.startnummern.size()))
+                nummern.push_back(s.startnummern[static_cast<std::size_t>(i)]);
+    std::sort(nummern.begin(), nummern.end());
+    nummern.erase(std::unique(nummern.begin(), nummern.end()), nummern.end());
+    if (nummern.empty())
+        return {};
+    return verbandDesTurniers(t) == Verband::DTV
+               ? satz("Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz (TSO F I 6.7.5).", nummernText(nummern))
+               : satz("Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz.", nummernText(nummern));
+}
+
 Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
     Stichrundenauswertung a;
@@ -958,25 +998,20 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
     }
     if (!a.vollstaendig)
         return a;
-    // Je Tanz und Wertungsrichter jeder Platz genau einmal (Skating System Regel 4).
+    // Je Tanz und Wertungsrichter jeder Platz genau einmal (Skating System Regel 4), ohne die ausgefallenen Paare.
     for (std::size_t d = 0; d < taenze; ++d)
-        for (std::size_t w = 0; w < wr; ++w) {
-            std::vector<int> plaetze;
-            for (std::size_t i = 0; i < n; ++i)
-                plaetze.push_back(s.wertungen[d][i][w]);
-            std::sort(plaetze.begin(), plaetze.end());
-            for (std::size_t i = 0; i < n; ++i)
-                if (plaetze[i] != static_cast<int>(i) + 1) {
-                    a.fehler.push_back(satz("Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.",
-                                            taenzeDerStichrunde(t, s)[d], w + 1, n));
-                    break;
-                }
-        }
+        for (std::size_t w = 0; w < wr; ++w)
+            if (!stichrundenplaetzeStimmen(s.wertungen[d], w))
+                a.fehler.push_back(satz("Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.", taenzeDerStichrunde(t, s)[d], w + 1,
+                                        n - gemeinsamLetzte(s.wertungen[d]).size()));
     if (!a.fehler.empty())
         return a;
     a.auswertbar = true;
     a.ergebnis = werteStichrunde(s.wertungen, s.startnummern, std::max(1, s.freiePlaetze),
                                  static_cast<int>(s.zweck == Stichrundenzweck::Schnitt ? taenze : t.taenze.size()), regeln);
+    // Der gemeinsame letzte Platz ist oben geprüft und kein Eingabefehler.
+    for (const std::string &h : pruefeEndrunde(s.wertungen))
+        std::erase(a.ergebnis.hinweise, h);
     if (!s.gleichstandGruppe.empty())
         entscheideMitGruppe(a.ergebnis, t, s);
     return a;

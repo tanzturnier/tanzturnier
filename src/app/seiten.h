@@ -18,6 +18,8 @@
 
 #include <functional>
 #include <map>
+#include <optional>
+#include <string>
 #include <vector>
 
 class QCheckBox;
@@ -319,6 +321,10 @@ public:
     void setzeVerbandsfrage(std::function<bool(const QString &)> f) { m_verbandsfrage = std::move(f); } // für Tests, statt des Dialogs
     QComboBox *verbandWahl() const { return m_verband; } // Daten: false = DTV/WDSF, true = TAF
     QComboBox *wettbewerbsartWahl() const { return m_wettbewerbsart; }
+    QComboBox *turnierformWahl() const { return m_turnierform; }
+    QComboBox *startgruppenWahl() const { return m_startgruppe; }
+    QComboBox *startklassenWahl() const { return m_startklasse; }
+    QLineEdit *zulassungFeld() const { return m_zulassung; }
     QComboBox *beisitzerWahl() const { return m_beisitzer; }
     QString wertungsrichterWarnung() const;
     QLineEdit *nachmeldezuschlagFeld() const { return m_nachmeldezuschlag; }
@@ -345,10 +351,14 @@ private:
     QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
     static QString startgeldHinweisText(const Turnier &t);
-    const Regelwerk *regelwerk() const; // zur Auswahl: das des TAF, sonst das des DTV
+    const Regelwerk *regelwerk() const; // zur Auswahl: das des Verbands, nach dem das Turnier läuft
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();
-    std::map<std::string, Turnier> m_vorWechsel; // Stand vor dem Umstellen auf den TAF, für den Weg zurück
+    void zulassungGeaendert();
+    bool bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel);
+    std::string wechselschluessel(const Turnier &t) const;
+    std::optional<std::string> m_zulassungVorher; // vor der laufenden Eingabe
+    std::map<std::string, Turnier> m_vorWechsel; // Stand vor dem Umstellen auf TAF oder WDSF, für den Weg zurück
     std::function<bool(const QString &)> m_verbandsfrage;
     void zeigeVerband();
 

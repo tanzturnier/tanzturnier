@@ -28,7 +28,9 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 - Gleichstand nach Regel 11 (Stand 2026-12-19):
   - Stichrunde um Platz 1 wird angesetzt, erfasst und mit Skating gewertet; wer entscheidet, steht in der Regeldatei (TSO 2027: Veranstalter, TSO 2026: Turnierleiter, Annahme F7a).
   - Annahmen (Anhang 2 Regel 11 sagt dazu nichts): alle auf Platz 1 gleichstehenden Paare, alle Turniertänze, bei erneutem Gleichstand bleibt der Platz geteilt.
+  - Annahme (2026-12-31): Fallen in der Stichrunde mehrere Paare aus, stehen sie wie in der Endrunde (F3, F I 6.7.5) gemeinsam auf dem letzten Platz. Gespeichert wird das nur als Platz; erkannt wird es daran, dass alle Wertungsrichter denselben Paaren den letzten Platz geben (`gemeinsamLetzte` in `kern/stichrunde.cpp`).
   - WDSF: weder Competition Rules 2027 noch The Skating System kennen eine Stichrunde; der Platz bleibt geteilt (`verfahren.stichrunde = keine`).
+  - WDSF, Gleichstand am Finalschnitt ohne mögliche Zahl (etwa alle neun Paare gleich): Die Rules sagen nur, dass die Chairperson entscheidet. Annahme (2026-12-31): weitere Runde mit allen Gleichstehenden, mit Begründung. Nur angeboten, wenn sonst keine Zahl bleibt. Frage an die WDSF.
   - Gleichstand über den letzten Meisterschaftsplatz in der Endrunde: die TSO sieht dort keine Stichrunde vor (F I 6.5.6.1 nur Vor-/Zwischenrunden) – Frage an den DTV.
   - Freier Platz eines Disqualifizierten unter den zur Meisterschaft berechtigten Plätzen: Das Programm zählt ihn mit (Annahme F4, seit 2026-12-31 überall gleich), der nächste Ausgeschiedene rückt also nicht auf einen Startplatz nach. Frage an den DTV.
   - ESV: Einzel-Stichrunden sind laut Doku nicht übertragbar (PSR/RSR nur Gruppen/Formation). Nach einer Stichrunde um Platz 1 weichen übertragene Plätze und Endrundentabelle ab; der Export warnt. Klärung mit der Ergebnisstelle offen.

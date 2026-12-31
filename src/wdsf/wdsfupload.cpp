@@ -450,6 +450,63 @@ bool wdsfFehlerNurEintrag(const WdsfFehler &f)
            || f.art == WdsfFehler::Art::NichtGefunden;
 }
 
+WdsfNummernpruefung pruefeStartnummern(const WdsfUploadplan &plan, const QList<WdsfTeilnehmer> &beiDerWdsf)
+{
+    WdsfNummernpruefung p;
+    QHash<int, WdsfTeilnehmer> dort;
+    for (const WdsfTeilnehmer &t : beiDerWdsf)
+        dort.insert(t.id, t);
+    const auto halter = [&](const WdsfTeilnehmeraenderung &a) -> const WdsfTeilnehmer * {
+        if (a.startnummer > 0)
+            for (auto it = dort.cbegin(); it != dort.cend(); ++it)
+                if (it->startnummer == a.startnummer && it->id != a.id)
+                    return &*it;
+        return nullptr;
+    };
+    QList<int> offen;
+    for (int i = 0; i < plan.teilnehmer.size(); ++i)
+        offen << i;
+    for (bool weiter = true; weiter;) {
+        weiter = false;
+        QList<int> spaeter;
+        for (int i : std::as_const(offen)) {
+            const WdsfTeilnehmeraenderung &a = plan.teilnehmer.at(i);
+            if (halter(a)) {
+                spaeter << i;
+                continue;
+            }
+            WdsfTeilnehmer &t = dort[a.id];
+            t.id = a.id;
+            if (a.startnummer > 0)
+                t.startnummer = a.startnummer;
+            p.reihenfolge << i;
+            weiter = true;
+        }
+        offen = spaeter;
+    }
+    for (int i : std::as_const(offen)) {
+        const WdsfTeilnehmeraenderung &a = plan.teilnehmer.at(i);
+        const WdsfTeilnehmer *h = halter(a);
+        p.konflikte << WdsfNummernkonflikt{a.id, a.startnummer,
+                                           WdsfHochlader::tr("Startnummer %1 trägt bei der WDSF: %2. Nicht gesendet: %3")
+                                               .arg(QString::number(a.startnummer), h->name.isEmpty() ? QString::number(h->id) : h->name,
+                                                    plan.schritte.value(i))};
+    }
+    return p;
+}
+
+WdsfUploadplan ohneKonflikte(const WdsfUploadplan &plan, const QList<WdsfNummernkonflikt> &konflikte)
+{
+    WdsfUploadplan p = plan;
+    for (qsizetype i = p.teilnehmer.size(); i-- > 0;)
+        if (std::ranges::any_of(konflikte, [&](const WdsfNummernkonflikt &k) { return k.teilnehmer == p.teilnehmer.at(i).id; })) {
+            p.teilnehmer.removeAt(i);
+            if (i < p.schritte.size())
+                p.schritte.removeAt(i);
+        }
+    return p;
+}
+
 WdsfHochlader::WdsfHochlader(WdsfClient &client, QObject *eltern) : QObject(eltern), m_client(client) {}
 
 void WdsfHochlader::starte(const WdsfUploadplan &plan)
@@ -467,6 +524,32 @@ void WdsfHochlader::starte(const WdsfUploadplan &plan)
         return;
     }
     emit fortschritt(0, static_cast<int>(m_plan.teilnehmer.size()));
+    if (!m_client.schreibenErlaubt())
+        return naechster(); // meldet den Grund, ohne etwas abzurufen
+    const QPointer<WdsfHochlader> ich(this);
+    m_client.teilnehmerliste(m_plan.wettbewerb, [ich, this](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) {
+        if (!ich)
+            return;
+        if (!e.ok())
+            return beende(tr("Die Startnummern bei der WDSF lassen sich nicht prüfen, es wurde nichts gesendet. %1").arg(e.fehler.text));
+        ordne(pruefeStartnummern(m_plan, e.wert));
+    });
+}
+
+void WdsfHochlader::ordne(const WdsfNummernpruefung &pruefung)
+{
+    if (!pruefung.konflikte.isEmpty()) {
+        m_ergebnis.nummernkonflikte = pruefung.konflikte;
+        return beende(tr("Startnummern sind bei der WDSF an andere Teilnehmer vergeben, es wurde nichts gesendet."));
+    }
+    WdsfUploadplan geordnet = m_plan;
+    geordnet.teilnehmer.clear();
+    geordnet.schritte.clear();
+    for (int i : pruefung.reihenfolge) {
+        geordnet.teilnehmer << m_plan.teilnehmer.at(i);
+        geordnet.schritte << m_plan.schritte.value(i);
+    }
+    m_plan = geordnet;
     naechster();
 }
 
@@ -490,6 +573,7 @@ void WdsfHochlader::naechster()
         } else {
             if (!wdsfFehlerNurEintrag(e.fehler))
                 return beende(e.fehler.text);
+            m_ergebnis.nummerVergeben = m_ergebnis.nummerVergeben || e.fehler.nummer == 1014;
             m_ergebnis.fehler << QStringLiteral("%1 – %2").arg(m_plan.schritte.value(m_stelle), e.fehler.text);
         }
         ++m_stelle;
