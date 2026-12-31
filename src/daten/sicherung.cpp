@@ -65,7 +65,7 @@ bool pruefeInhalt(const QByteArray &daten, Veranstaltung *v, QString *fehler)
         return false;
     }
     Veranstaltung tmp;
-    if (!ausJson(doc.object(), v ? *v : tmp, fehler))
+    if (!ausDatei(doc.object(), v ? *v : tmp, fehler))
         return false;
     return true;
 }
@@ -246,7 +246,7 @@ QString anlassText(Sicherungsanlass a)
 
 bool anlassImmerBehalten(Sicherungsanlass a)
 {
-    return a == Sicherungsanlass::Rundenende || a == Sicherungsanlass::Turnierabschluss
+    return a == Sicherungsanlass::Turnierabschluss
            || a == Sicherungsanlass::VorWiederherstellen || a == Sicherungsanlass::VorFassungswechsel
            || a == Sicherungsanlass::VorRundenErsetzen || a == Sicherungsanlass::VorHerausnehmen
            || a == Sicherungsanlass::VorUeberschreiben;
@@ -311,7 +311,8 @@ QString sicherungsordner(const QString &veranstaltungsPfad)
 Sicherungsergebnis legeSicherungAn(const Veranstaltung &v, const QString &veranstaltungsPfad, Sicherungsanlass anlass,
                                    const Sicherungseinstellungen &e, const QDateTime &zeit)
 {
-    const QByteArray daten = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented);
+    // Ohne Einrückung: derselbe Inhalt, aber ein Bruchteil der Größe (jede Wertung stünde sonst auf einer eigenen Zeile).
+    const QByteArray daten = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Compact);
     return schreibeSicherung(daten, veranstaltungsPfad, anlass, e, zeit);
 }
 
@@ -405,11 +406,18 @@ QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &je
 
     QStringList weg;
     QList<E> duennbar; // behaltene, ausdünnbare (neueste zuerst)
-    QSet<QString> stunden, tage;
+    QSet<QString> stunden, tage, rundenstunden;
     for (const E &e : alle) {
         if (anlassImmerBehalten(e.n.anlass))
             continue;
         const qint64 alter = e.n.zeit.secsTo(jetzt);
+        if (e.n.anlass == Sicherungsanlass::Rundenende) { // zählt nicht zur Obergrenze
+            const QString stunde = e.n.zeit.toString(QStringLiteral("yyyyMMddHH"));
+            if (alter > kRundenendenAlleTage * 24 * 3600 && rundenstunden.contains(stunde))
+                weg << e.pfad;
+            rundenstunden.insert(stunde);
+            continue;
+        }
         const QString tag = e.n.zeit.date().toString(Qt::ISODate);
         const QString stunde = e.n.zeit.toString(QStringLiteral("yyyyMMddHH"));
         bool behalten = true;

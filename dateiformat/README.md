@@ -24,7 +24,7 @@ Alle Namen und Nummern in den Beispielen sind erfunden.
 
 - Die niedrigste Version schreiben, die für den Inhalt reicht: 3, mit `direktWeiter` 4, mit einem Turnier des TAF 5, mit einer vorläufigen Sperre oder einem Duell-Finale 6. Kommt mehreres vor, gilt die höchste.
 - Wer eine fremde Datei ändert und zurückschreibt, erhält auch die Felder, die er nicht kennt.
-- Das Schema prüft nur die Form. Tanzturnier prüft beim Laden mehr, zum Beispiel ob `feldAus.runde` auf eine frühere Runde zeigt. Maßgeblich ist `ausJson` in `src/daten/speicher.cpp`.
+- Das Schema prüft nur die Form. Tanzturnier prüft beim Laden mehr, zum Beispiel ob `feldAus.runde` auf eine frühere Runde zeigt. Steht bei Startern, Meldungen oder Runden statt einer ganzen Zahl etwas anderes, zum Beispiel `"12"`, lehnt es die Datei ab und nennt das Feld, ebenso bei Meldungen ganz ohne ihre Starter. Maßgeblich ist `ausJson` in `src/daten/speicher.cpp`.
 
 ## Was hier nicht steht
 

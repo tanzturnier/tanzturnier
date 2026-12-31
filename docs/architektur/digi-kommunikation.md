@@ -403,7 +403,7 @@ Jeder Turnierrechner hat eigene PINs, Sitzungen und Freigaben. Wie Digis mit dem
 | `PUT /api/digi/v1/runde/<freigabe>/entwurf` | Zwischenstand sichern |
 | `POST /api/digi/v1/runde/<freigabe>/absenden` | Bogen verbindlich abgeben |
 | `POST /api/digi/v1/abmelden` | Sitzung beenden |
-| `POST /api/digi/v1/geraeteprotokoll` | Protokoll der Browserseite für die Fehlersuche, höchstens 16 KB und alle 2 s je Adresse |
+| `POST /api/digi/v1/geraeteprotokoll` | Protokoll der Browserseite für die Fehlersuche, höchstens 16 KB und alle 2 s je Adresse, nach vielen Zeilen seltener (höchstens 400 je Minute). Ohne Anmeldung, deshalb steht vor jeder Zeile „Browser“ mit Gerät und Adresse |
 
 Die Aufrufe unter `/api/digi/v1/verwaltung/…` nimmt der Server nur vom Turnierrechner selbst an.
 

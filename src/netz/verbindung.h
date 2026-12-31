@@ -99,7 +99,11 @@ public:
     // Stufe 2b: Kopf-Sperren ohne Herzschlag seit Zeiten::sperreVerfaelltAbMs
     // entfernen und verteilen (Takt des Knotens). Liefert die Anzahl.
     int sperrenVerfallenLassen();
+    // Angemeldet und in den letzten Zeiten::rotAbMs gehört. Einen stromlosen Rechner meldet TCP erst nach etwa einer Minute ab.
     QStringList arbeitsplaetze() const;
+    // Meldet verstummte Arbeitsplätze als getrennt (Takt des Knotens). Die Verbindung bleibt offen: Kommt wieder etwas,
+    // gilt er ohne neue Anmeldung als verbunden.
+    void verstummtePruefen();
     // Programmversion (ADR-34): die eigene, vor der ersten Verbindung setzen, und die eines
     // angemeldeten Arbeitsplatzes (leer: Stand vor ADR-34).
     void setzeProgramm(const QString &version) { m_programm = version; }
@@ -125,6 +129,8 @@ private:
         QWebSocket *ws = nullptr;
         QByteArray nonce;
         bool angemeldet = false;
+        bool verstummt = false;
+        qint64 letzteNachricht = 0;
         Rahmenschutz schutz;
         QString rechner;
         QString name;

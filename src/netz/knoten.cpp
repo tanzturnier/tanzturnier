@@ -259,6 +259,8 @@ void Knoten::takt()
     if (m_automat && m_automat->binHauptrechner() && !m_unterbrochen
         && m_uhr.jetztMs() - m_letzteAnkuendigung >= m_zeiten.ankuendigungMs)
         ankuendigen();
+    if (m_dienst)
+        m_dienst->verstummtePruefen();
     // Stufe 2b: hängende Kopf-Sperren nach der Frist freigeben (0 = nie).
     if (m_dienst && m_zeiten.sperreVerfaelltAbMs > 0)
         m_dienst->sperrenVerfallenLassen();

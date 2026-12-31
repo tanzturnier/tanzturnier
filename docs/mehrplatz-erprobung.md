@@ -10,7 +10,7 @@ Die Rollen lassen sich auch tauschen: Windows stellt bereit, der Mac sucht. Die 
 - Verbunden wird **ohne Kopplungscode**. Der Fingerabdruck wird beim ersten Mal still angeheftet. Nur ein **geänderter** Fingerabdruck wird gemeldet und muss bewusst bestätigt werden.
 - Abschalten lässt sich beides im Menü „Netzwerk“: „Veranstaltungen von selbst im Netz bereitstellen“ und „Kopplungscode verlangen“.
 
-> **Sicherheit:** Ohne Kopplungscode kann jedes Gerät im selben Netz mit diesem Programm die Veranstaltung mitlesen, darunter Namen und Geburtsdaten der Sportler. Die Verbindung bleibt verschlüsselt, ist aber nicht zugangsbeschränkt. In einem offenen Hallen-WLAN deshalb ein eigenes Turniernetz nutzen oder „Netzwerk → Kopplungscode verlangen“ einschalten.
+> **Sicherheit:** Ohne Kopplungscode kann jedes Gerät im selben Netz mit diesem Programm die Veranstaltung mitlesen, darunter Namen, Vereine und Lizenznummern (DTV-ID, WDSF-ID) der Sportler. Die Verbindung bleibt verschlüsselt, ist aber nicht zugangsbeschränkt. In einem offenen Hallen-WLAN deshalb ein eigenes Turniernetz nutzen oder „Netzwerk → Kopplungscode verlangen“ einschalten.
 
 ## 1 Vorbereitung
 

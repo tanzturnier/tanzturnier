@@ -2,6 +2,7 @@
 
 #include "diagnose/flugschreiber.h"
 #include "hauptfenster.h"
+#include "netz/identitaet.h"
 #include "netzbetrieb.h"
 #include "problemdialog.h"
 #include "server/webserver.h"
@@ -504,6 +505,11 @@ Verbindungslage DiagnoseAnbindung::lage() const
     l.port = s.port();
     l.selbstErreichbar = l.port != 0;
     l.appZugang = s.appPort() != 0;
+    if (!l.appZugang) {
+        const QString ordner = Netzeinstellungen::standardOrdner();
+        l.kennungBeschaedigt = netz::identitaetBeschaedigt(ordner);
+        l.kennungOrdner = QDir::toNativeSeparators(ordner);
+    }
     l.browserweg = s.browserwertung();
     for (const QJsonValue &r : s.digi().rundenUebersicht())
         l.wertungLaeuft = l.wertungLaeuft || !r[QStringLiteral("freigabe")].isNull();

@@ -46,7 +46,13 @@ QList<Befund> Verbindungsbefund::werteAus(const Verbindungslage &l)
     if (!l.selbstErreichbar)
         dazu(A::Fehler, tr("Dieser Rechner ist über seine Netzwerkadresse nicht erreichbar."),
              tr("Wahrscheinlich blockiert ihn die Firewall oder ein Virenschutz. Tanzturnier dort zulassen."));
-    if (!l.appZugang)
+    if (!l.appZugang && l.kennungBeschaedigt)
+        dazu(A::Fehler, tr("Der Zugang für die Digi-App ist nicht offen: Die Netzkennung dieses Rechners ist beschädigt."),
+             tr("Neu starten allein hilft nicht. Das Programm beenden, im Ordner „%1“ die Dateien „netz-schluessel.pem“ und "
+                "„netz-zertifikat.pem“ umbenennen und wieder starten. Es legt dann neue an. Arbeitsplätze, die diesen Rechner "
+                "schon kennen, fragen einmal, ob sie ihm noch vertrauen sollen, und Digis unter Umständen noch einmal nach der PIN.")
+                 .arg(l.kennungOrdner.isEmpty() ? tr("Programmdaten") : l.kennungOrdner));
+    else if (!l.appZugang)
         dazu(A::Hinweis, tr("Der Zugang für die Digi-App ist nicht offen."),
              tr("Das Programm neu starten. Bis dahin geht das Werten nur im Browser."));
 
@@ -106,6 +112,7 @@ Verbindungslage Verbindungsbefund::ohneNamen(const Verbindungslage &l)
     o.port = l.port;
     o.selbstErreichbar = l.selbstErreichbar;
     o.appZugang = l.appZugang;
+    o.kennungBeschaedigt = l.kennungBeschaedigt; // ohne Ordner: Darin steht der Benutzername
     o.browserweg = l.browserweg;
     o.wertungLaeuft = l.wertungLaeuft;
     o.windows = l.windows;

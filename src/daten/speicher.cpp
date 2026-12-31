@@ -2017,6 +2017,52 @@ QJsonObject nachJson(const Veranstaltung &v)
     return o;
 }
 
+static QString alsText(const QJsonValue &w)
+{
+    return w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact)).left(40);
+}
+
+static bool zahlOderLeer(const QJsonValue &w)
+{
+    return w.isUndefined() || w.isNull() || w.toInteger(1) == w.toInteger(2); // die Vorgabe kommt nur zurück, wenn es keine ganze Zahl ist
+}
+
+// Erster falscher Wert einer `tiefe`-fach geschachtelten Zahlenliste (Wertungen je Tanz, Paar und Wertungsrichter) mit
+// seiner Stelle, z. B. „[0][3][1]“. Die Stelle entsteht erst im Fehlerfall: Das läuft beim Start über alle Dateien.
+static std::optional<std::pair<QJsonValue, QString>> falscheZahl(const QJsonValue &w, int tiefe)
+{
+    if (tiefe == 0)
+        return zahlOderLeer(w) ? std::nullopt : std::optional(std::pair(w, QString()));
+    const QJsonArray l = w.toArray();
+    for (qsizetype i = 0; i < l.size(); ++i)
+        if (auto f = falscheZahl(l[i], tiefe - 1)) {
+            f->second.prepend(QStringLiteral("[%1]").arg(i));
+            return f;
+        }
+    return std::nullopt;
+}
+
+// Meldungen, aber kein einziger der gemeldeten Starter: Die Starterliste fehlt. Nur für ganze Dateien; im Netz geht ein
+// Turnier ohne seine Starter auf den Weg. Ein einzelner fehlender Starter hindert das Öffnen nicht.
+static bool starterlisteFehlt(const QJsonObject &o, QString *fehler)
+{
+    if (o["format"].toInt() < 2)
+        return false;
+    QSet<int> da;
+    for (const QJsonValue s : o["starter"].toArray())
+        da.insert(s["id"].toInt());
+    qsizetype meldungen = 0;
+    for (const QJsonValue t : o["turniere"].toArray())
+        for (const QJsonValue m : t["meldungen"].toArray()) {
+            if (da.contains(m["starter"].toInt()))
+                return false;
+            ++meldungen;
+        }
+    if (meldungen)
+        setzeFehler(fehler, QSATZ("Die Datei enthält %1 Meldungen, aber keinen der gemeldeten Starter. Sie ist beschädigt.").arg(meldungen));
+    return meldungen > 0;
+}
+
 // Alles, woran ausJson eine Datei ablehnt.
 static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
 {
@@ -2043,8 +2089,45 @@ static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
             }
         return false;
     };
+    // Ebenso ein Eintrag, der kein Objekt ist, und eine Zahl, die keine ist: Sie läsen sich als leer und 0. Fehlt ein
+    // Feld oder ist es null, gilt es wie bisher als 0. Format 1 kennt andere Felder und bleibt, wie es ist.
+    const auto keineEintraege = [fehler](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
+        for (const char *feld : felder) {
+            const QJsonArray l = x[QLatin1String(feld)].toArray();
+            for (qsizetype i = 0; i < l.size(); ++i)
+                if (!l[i].isObject()) {
+                    setzeFehler(fehler, QSATZ("Feld %1 ist kein Eintrag, sondern „%2“. Die Datei ist beschädigt.")
+                                            .arg(QStringLiteral("%1%2[%3]").arg(pfad, QLatin1String(feld)).arg(i), alsText(l[i])));
+                    return true;
+                }
+        }
+        return false;
+    };
+    const auto keineZahl = [fehler](const QJsonValue &w, const QString &pfad) {
+        if (zahlOderLeer(w))
+            return false;
+        setzeFehler(fehler, QSATZ("Feld %1 ist keine ganze Zahl, sondern „%2“. Die Datei ist beschädigt.").arg(pfad, alsText(w)));
+        return true;
+    };
+    const auto keineZahlen = [&keineZahl](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
+        return std::any_of(felder.begin(), felder.end(), [&](const char *feld) { return keineZahl(x[QLatin1String(feld)], pfad + QLatin1String(feld)); });
+    };
+    const auto keineZahlenliste = [&keineZahl](const QJsonObject &x, const QString &pfad, const char *feld, int tiefe = 1) {
+        const auto f = falscheZahl(x[QLatin1String(feld)], tiefe);
+        return f && keineZahl(f->first, pfad + QLatin1String(feld) + f->second);
+    };
     if (keineListe(o, {}, {"turniere", "starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "errechneteKombinationen", "zahlungen", "videovorlagen", "assistentProtokoll"}))
         return false;
+    if (format >= 2) {
+        if (keineEintraege(o, {}, {"starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "zahlungen"}))
+            return false;
+        for (const char *feld : {"starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "zahlungen"}) {
+            const QJsonArray l = o[QLatin1String(feld)].toArray();
+            for (qsizetype i = 0; i < l.size(); ++i)
+                if (keineZahlen(l[i].toObject(), QStringLiteral("%1[%2].").arg(QLatin1String(feld)).arg(i), {"id", "globaleNummer", "starter", "betrag"}))
+                    return false;
+        }
+    }
     {
         const QJsonArray l = o["turniere"].toArray();
         for (qsizetype i = 0; i < l.size(); ++i) {
@@ -2056,11 +2139,27 @@ static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
             const QJsonObject t = l[i].toObject();
             if (keineListe(t, pfad, {"taenze", "wertungsrichter", "meldungen", "runden"}))
                 return false;
-            const QJsonArray runden = t["runden"].toArray();
-            for (qsizetype j = 0; j < runden.size(); ++j)
-                if (keineListe(runden[j].toObject(), pfad + QStringLiteral("runden[%1].").arg(j),
-                               {"startnummern", "wertungen", "ausfaelle", "kreuzsummen", "wertungsrichter", "taenze"}))
+            if (format >= 2) {
+                if (keineEintraege(t, pfad, {"meldungen", "runden"}) || keineZahlen(t, pfad, {"id", "flaeche"})
+                    || keineZahlenliste(t, pfad, "wertungsrichter"))
                     return false;
+                const QJsonArray meldungen = t["meldungen"].toArray();
+                for (qsizetype j = 0; j < meldungen.size(); ++j)
+                    if (keineZahlen(meldungen[j].toObject(), pfad + QStringLiteral("meldungen[%1].").arg(j), {"starter", "startnummer", "gesetztFuerRunde"}))
+                        return false;
+            }
+            const QJsonArray runden = t["runden"].toArray();
+            for (qsizetype j = 0; j < runden.size(); ++j) {
+                const QJsonObject r = runden[j].toObject();
+                const QString rundenpfad = pfad + QStringLiteral("runden[%1].").arg(j);
+                if (keineListe(r, rundenpfad, {"startnummern", "wertungen", "ausfaelle", "kreuzsummen", "wertungsrichter", "taenze"}))
+                    return false;
+                if (format >= 2 && (keineZahlen(r, rundenpfad, {"zuQualifizieren"})
+                                    || keineZahlenliste(r, rundenpfad, "startnummern")
+                                    || keineZahlenliste(r, rundenpfad, "wertungsrichter")
+                                    || keineZahlenliste(r, rundenpfad, "wertungen", 3)))
+                    return false;
+            }
         }
     }
     // Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
@@ -2400,10 +2499,15 @@ static std::optional<QJsonObject> liesObjekt(const QString &pfad, QString *fehle
     return doc.object();
 }
 
+bool ausDatei(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+{
+    return pruefeAufbau(o, fehler) && !starterlisteFehlt(o, fehler) && ausJson(o, v, fehler);
+}
+
 bool lade(const QString &pfad, Veranstaltung &v, QString *fehler)
 {
     const auto o = liesObjekt(pfad, fehler);
-    return o && ausJson(*o, v, fehler);
+    return o && ausDatei(*o, v, fehler);
 }
 
 bool ladeKopf(const QString &pfad, Veranstaltungskopf &k, QString *fehler)
@@ -2412,7 +2516,7 @@ bool ladeKopf(const QString &pfad, Veranstaltungskopf &k, QString *fehler)
     if (!o)
         return false;
     k.neueresFormat = (*o)["format"].toInt() > kFormatHoechstens;
-    if (!pruefeAufbau(*o, fehler))
+    if (!pruefeAufbau(*o, fehler) || starterlisteFehlt(*o, fehler))
         return false;
     k.kennung = (*o)["kennung"].toString();
     k.titel = (*o)["titel"].toString();

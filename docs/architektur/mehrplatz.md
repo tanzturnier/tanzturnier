@@ -228,7 +228,7 @@ sequenceDiagram
 | **gelb** | Verbunden, aber lokaler Stand < Stand des Hauptrechners (holt nach), **oder** letzte Antwort 2,5 s bis unter 6 s alt (Wackler, typisch im WLAN), **oder** ein zweiter Hauptrechner derselben Veranstaltung mit anderem Kopplungscode (Abschnitt 15 Nr. 7) |
 | **rot** | Nicht verbunden, **oder** letzte Antwort 6 s oder älter, **oder** Konflikt (an allen Plätzen) |
 
-Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufbau wird nach 6 s abgebrochen und neu versucht. Verstummt eine angemeldete Verbindung und wird rot, baut der Arbeitsplatz sie alle 6 s neu auf, statt auf die nächste Wiederholung von TCP zu warten (nach 60 s Ausfall waren das bis zu 48 s).
+Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufbau wird nach 6 s abgebrochen und neu versucht. Verstummt eine angemeldete Verbindung und wird rot, baut der Arbeitsplatz sie alle 6 s neu auf, statt auf die nächste Wiederholung von TCP zu warten (nach 60 s Ausfall waren das bis zu 48 s). Umgekehrt zählt der Hauptrechner einen Arbeitsplatz, von dem er 6 s nichts gehört hat, nicht mehr als verbunden (`verstummtePruefen`). Die Verbindung selbst bleibt offen, bis TCP oder der Arbeitsplatz sie beendet; kommt darüber wieder etwas, zählt er ohne neue Anmeldung.
 
 ### 5.3 „Warten auf Verbindung" am Check-in [bestätigt V11]
 
@@ -543,7 +543,7 @@ Entscheidungen [Entwurf]:
   - Während der Prüfung steht im Suchfenster „Prüfe … höchstens 6 Sekunden“.
 - **Firewall:** Die Abfrage kommt jetzt beim ersten Öffnen einer gespeicherten Veranstaltung, nicht erst beim Menüaufruf.
 - **Sicherheit (ehrlich):**
-  - Ohne Code kann **jedes Gerät im selben Netz** mit diesem Programm die Veranstaltung mitlesen, mit Namen und Geburtsdaten der Sportler.
+  - Ohne Code kann **jedes Gerät im selben Netz** mit diesem Programm die Veranstaltung mitlesen, mit Namen, Vereinen und Lizenznummern (DTV-ID, WDSF-ID) der Sportler.
   - Die Verbindung bleibt verschlüsselt (TLS, angehefteter Fingerabdruck), ist aber **nicht zugangsbeschränkt**. Wer im Netz ist, kann außerdem Rollen stören (Ankündigungs-HMAC ohne Geheimnis).
   - Empfehlung: eigenes Turniernetz, oder bei offenem Hallen-WLAN „Kopplungscode verlangen“ einschalten.
   - **Offener Punkt für Stufe 2b:** Sobald Arbeitsplätze bearbeiten dürfen, muss die Zugangsfrage neu entschieden werden. Ohne Geheimnis könnte dann jedes Gerät im Netz Änderungen einspielen. Entschieden mit E7 (16.6): Turniere führt ein Rechner erst nach Freigabe am Hauptrechner.

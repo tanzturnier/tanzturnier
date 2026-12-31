@@ -282,6 +282,32 @@ private slots:
         Flugschreiber::beende();
     }
 
+    // DS-2: Wer im WLAN hängt, darf ohne Anmeldung schreiben. Was er schickt, bleibt ihm zugeordnet und begrenzt.
+    void protokollVonFremdenBleibtBegrenzt()
+    {
+        QTemporaryDir ordner;
+        QVERIFY(Flugschreiber::starte(ordner.path(), QStringLiteral("1")));
+        {
+            Rechner r("Saal 1");
+            QJsonArray zeilen{QStringLiteral("a\n2026-12-31 10:00:00.000 Programmende\r\nzwei"), QString(1000, QLatin1Char('x'))};
+            for (int i = 0; i < 148; ++i)
+                zeilen.append(QStringLiteral("z%1").arg(i));
+            QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", {{"geraet", "ab\n12) | Saal 1"}, {"zeilen", zeilen}}).status, 200);
+            QFile f(Flugschreiber::lauf() + QStringLiteral("/digi-geraete.log"));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QList<QByteArray> l = f.readAll().trimmed().split('\n');
+            QCOMPARE(l.size(), 100);
+            for (const QByteArray &z : l)
+                QVERIFY2(z.contains(" Browser ab 12) |  (127.0.0.1) | ") || z.contains(" Browser ab 12) | (127.0.0.1) | "), z.constData());
+            QVERIFY2(l[0].endsWith("| a 2026-12-31 10:00:00.000 Programmende zwei"), l[0].constData());
+            QCOMPARE(l[1].count('x'), 300);
+            // 100 vermerkte Zeilen kosten 15 s Pause, nicht 2: sonst verdrängte er die Protokolle der anderen Geräte.
+            QTest::qWait(2300);
+            QCOMPARE(https(r, "POST", "/api/digi/v1/geraeteprotokoll", {{"zeilen", QJsonArray{"mehr"}}}).status, 429);
+        }
+        Flugschreiber::beende();
+    }
+
     void meldetSichUndWirdGezeigt()
     {
         Rechner r("Saal 1");

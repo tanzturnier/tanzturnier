@@ -190,6 +190,16 @@ if(TANZTURNIER_NODE)
     add_test(NAME app_texte COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/app-texte.mjs")
 endif()
 
+# Windows-Installer: Verhalten bei laufendem Programm, wenn makensis und wine da sind. Sonst prüft es nur paket.yml.
+find_program(TANZTURNIER_MAKENSIS makensis)
+find_program(TANZTURNIER_WINE wine)
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(LINUX AND TANZTURNIER_MAKENSIS AND TANZTURNIER_WINE AND Python3_EXECUTABLE)
+    add_test(NAME windows_installer COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/windows-installer.py")
+    set_tests_properties(windows_installer PROPERTIES TIMEOUT 300
+        ENVIRONMENT "MAKENSIS=${TANZTURNIER_MAKENSIS};WINE=${TANZTURNIER_WINE};PYTHONDONTWRITEBYTECODE=1")
+endif()
+
 # Anforderungen an die Videoausgabe als Behave-Szenarien (tests/behave/README.md).
 # Braucht Python mit behave, Pillow und numpy; ein eigenes Python nennt man mit
 # -DTZ_BEHAVE_PYTHON=/pfad/python. Fehlt etwas, sagt CMake das und lässt sie weg.

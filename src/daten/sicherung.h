@@ -46,6 +46,8 @@ Sicherungsanlass anlassAusKennung(const QString &k);
 QString anlassText(Sicherungsanlass a);              // für die Oberfläche
 // Sicherungen dieser Anlässe entfernt das Aufräumen nie.
 bool anlassImmerBehalten(Sicherungsanlass a);
+// So viele Tage bleibt jedes Rundenende, danach je Stunde das letzte.
+inline constexpr int kRundenendenAlleTage = 2;
 
 struct Sicherungseinstellungen {
     bool aktiv = true;
@@ -108,8 +110,10 @@ Sicherungseintrag pruefeSicherung(const QString &pfad);
 Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad);
 
 // Aufräumregel: alle der letzten Stunde, danach je Stunde die neueste, älter als
-// 24 Stunden je Tag die neueste; Anlässe mit anlassImmerBehalten bleiben immer.
-// Danach höchstens `obergrenze` ausdünnbare Sicherungen (die ältesten fallen).
+// 24 Stunden je Tag die neueste. Danach höchstens `obergrenze` davon (die ältesten fallen).
+// Rundenenden bleiben kRundenendenAlleTage Tage lang alle, danach je Stunde das letzte; die
+// Obergrenze gilt für sie nicht. Anlässe mit anlassImmerBehalten bleiben immer. Damit
+// fällt die neueste Sicherung nie.
 // Gibt die gelöschten Pfade zurück. Löscht nur Dateien im Sicherungsnamensschema.
 QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &jetzt = QDateTime::currentDateTime());
 

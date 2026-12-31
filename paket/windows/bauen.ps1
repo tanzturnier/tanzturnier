@@ -101,7 +101,7 @@ foreach ($m in 'multimedia\ffmpegmediaplugin.dll', 'avcodec-*.dll', 'avformat-*.
 foreach ($w in Get-ChildItem (Join-Path $BinDir 'winui') -Directory -Filter 'laufzeit-*' -ErrorAction SilentlyContinue) {
     Copy-Item (Join-Path $w.FullName '*') $Stage -Recurse -Force
 }
-Copy-Item (Join-Path $Wurzel 'README.md') $Stage
+Copy-Item (Join-Path $PSScriptRoot 'LIESMICH.txt') $Stage # fuer Anwender
 # Lizenztexte fremder Bestandteile (vom Bau neben das Programm gelegt, docs/lizenzen-dritter.md)
 Copy-Item (Join-Path (Split-Path $Exe) 'Lizenzen') $Stage -Recurse -Force
 # libcurl und Abhaengigkeiten aus vcpkg (Hochladen per SFTP/FTPES); NSIS packt den ganzen Ordner.

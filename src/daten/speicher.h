@@ -72,6 +72,9 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b);
 // die vorhandene Datei nicht beschädigt. `geschrieben`: Inhalt der Datei (für dateisperre.h).
 bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr, QByteArray *geschrieben = nullptr);
 bool lade(const QString &pfad, Veranstaltung &v, QString *fehler = nullptr);
+// Wie ausJson, für eine ganze Datei: lehnt auch Meldungen ab, zu denen die Starterliste fehlt. Im Netz geht dagegen ein
+// Turnier ohne seine Starter auf den Weg.
+bool ausDatei(const QJsonObject &json, Veranstaltung &v, QString *fehler = nullptr);
 // Nur die Angaben für die Liste der Veranstaltungen, ein Bruchteil der Zeit von lade(). Lehnt dieselben Dateien ab.
 struct Veranstaltungskopf {
     QString kennung, titel, datumVon, datumBis, ort;
