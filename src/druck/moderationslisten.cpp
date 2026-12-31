@@ -75,19 +75,9 @@ Endstand endstand(const Veranstaltung &v, const Turnier &eigenes)
         return e;
     }
     const Regelwerk &regeln = regelnDesTurniers(v, t);
-    // Eine angesetzte Stichrunde um Platz 1 entscheidet das Endergebnis mit.
-    for (const Stichrunde &s : t.stichrunden)
-        if (aendertPlaetze(s) && !werteStichrundeImTurnier(t, s, regeln).auswertbar) {
-            if (s.zweck == Stichrundenzweck::Qualifikation) {
-                e.fehler = QSATZ("Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.");
-                return e;
-            }
-            e.fehler = QSATZ("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht "
-                                      "noch nicht fest.").arg(std::max(1, s.platzVon));
-            return e;
-        }
-    if (stichrundeUmPlatzEins(t, regeln).siegerDisqualifiziert) {
-        e.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
+    // Eine angesetzte Stichrunde entscheidet das Endergebnis mit.
+    if (const std::string f = stichrundeHaeltErgebnisAuf(t, regeln); !f.empty()) {
+        e.fehler = q(f);
         return e;
     }
     for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
@@ -276,9 +266,11 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
             x.zeilenFaktor = 1.4;
             x.zusammenhalten = true;
             x.spalten = {{tx("Duell"), 0.7, true}, {tx("Paar"), 5}, {tx("gegen"), 5}};
-            for (const auto &duell : r.auslosung.gruppen[ti])
+            for (std::vector<int> duell : r.auslosung.gruppen[ti]) {
+                std::erase_if(duell, [&](int nr) { return std::find(vor.startnummern.begin(), vor.startnummern.end(), nr) == vor.startnummern.end(); });
                 if (!duell.empty())
                     x.zeilen.append({{QString::number(x.zeilen.size() + 1), name(duell[0]), duell.size() > 1 ? name(duell[1]) : tx("tanzt allein")}});
+            }
             d.abschnitte << x;
         }
     }

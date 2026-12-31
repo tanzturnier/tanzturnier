@@ -1128,6 +1128,22 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
            && folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
+std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
+        return {};
+    bool offen = feldNachKorrekturOffen(t, ri, regeln);
+    if (!offen && t.runden[static_cast<std::size_t>(ri)].beendet.empty()) { // nach „Zurück“: dieselbe Prüfung wie beim Weiter
+        Turnier x = t;
+        x.runden[static_cast<std::size_t>(ri)].beendet = "-";
+        offen = feldNachKorrekturOffen(x, ri, regeln);
+    }
+    return offen ? satz("Veraltet: Nach einer Korrektur ergeben die Wertungen von „%1“ ein anderes Starterfeld als das der angelegten nächsten Runde. "
+                        "Nicht aushängen oder ansagen. Im Ablauf zu dieser Runde zurückgehen und mit „Weiter“ die nächste Runde neu anlegen oder ihr Feld mit Begründung behalten.",
+                        rundenName(t, ri))
+                 : std::string();
+}
+
 std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
     std::vector<Qualifikationszeile> zeilen;

@@ -1159,6 +1159,19 @@ bool stichrundeUmPlatzEinsOffen(const Turnier &t)
     });
 }
 
+std::string stichrundeHaeltErgebnisAuf(const Turnier &t, const Regelwerk &regeln)
+{
+    for (const Stichrunde &s : t.stichrunden)
+        if (aendertPlaetze(s) && !werteStichrundeImTurnier(t, s, regeln).auswertbar)
+            return s.zweck == Stichrundenzweck::Qualifikation
+                       ? satz("Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.")
+                       : satz("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.",
+                              std::max(1, s.platzVon));
+    if (stichrundeUmPlatzEins(t, regeln).siegerDisqualifiziert)
+        return satz("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
+    return {};
+}
+
 int ausgewerteteStichrunden(const Turnier &t, const Regelwerk &regeln)
 {
     return static_cast<int>(std::count_if(t.stichrunden.begin(), t.stichrunden.end(),

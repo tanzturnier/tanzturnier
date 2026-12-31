@@ -142,6 +142,8 @@ Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. 
 
 Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen.
 
+Korrigieren Sie nach der Qualifikation noch eine Wertung und ergibt sich dadurch ein anderes Feld, tragen die Listen „Qualifizierte Paare“ und „Ausgeschiedene Paare“ und die Qualifikationsübersicht einen Warnsatz, in der Vorschau und auf dem Papier. Hängen Sie solche Blätter nicht aus. Gehen Sie zur Runde zurück und legen Sie mit „Weiter“ die nächste Runde neu an, oder behalten Sie deren Feld mit einer Begründung. Danach drucken Sie die Listen neu.
+
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
 
 ## Turnier abschließen

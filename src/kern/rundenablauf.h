@@ -317,6 +317,9 @@ std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
 // Die direkt Qualifizierten tanzen erst nach der Hoffnungsrunde weiter.
 // -1, solange keine Folgerunde angelegt ist.
 int rundeDerGewaehlten(const Turnier &t, int rundenIndex);
+// Runden, die die Übrigen dieser Runde tanzen: Hoffnungsrunde, Kleines Finale, Platzierungsrunde. Sie sind nicht
+// „ausgeschieden“, solange sie dort noch tanzen. Leer = die Übrigen sind ausgeschieden (additiv 2026-12-31).
+std::vector<int> rundenDerUebrigen(const Turnier &t, int rundenIndex);
 // Startnummern, die nach der Runde weitertanzen: das Feld von rundeDerGewaehlten,
 // vor einer angelegten Hoffnungsrunde die direkt Qualifizierten (auch solange
 // deren nächste Runde noch fehlt), nach ihr nur die Aufsteiger.

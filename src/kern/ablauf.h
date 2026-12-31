@@ -212,6 +212,10 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
 // Passt das Feld der schon angelegten Runde zu `soll` (Nachgerückte und eine begründet behaltene Abweichung zählen mit)?
 bool feldPasst(const Runde &r, std::vector<int> soll);
 bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln);
+// Warnung für Listen und Tablet, die Weitergekommene oder Ausgeschiedene der Runde nennen: Die Wertungen ergeben ein
+// anderes Feld als das der angelegten Folgerunde. Anders als feldNachKorrekturOffen auch, solange die Runde nach
+// „Zurück“ noch offen ist. Leer = passt oder mit Begründung behalten (additiv 2026-12-31).
+std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln);
 
 // Paare, deren Anwesenheit vor der ersten Runde noch offen ist (ohne Sternchenpaare
 // und Freilose, die erst in einer späteren Runde einsteigen).

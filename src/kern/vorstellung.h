@@ -17,7 +17,8 @@ struct Vorstellung {
     std::vector<int> startnummern;
 };
 
-// `rundenIndex` >= 0: die Paare dieser angelegten Runde (ungültig: leer).
+// `rundenIndex` >= 0: die antretenden Paare dieser angelegten Runde (ohne vorher Ausgefallene und
+// Disqualifizierte; ungültig: leer).
 // `rundenIndex` < 0: die Paare der Endrunde, wenn eine mit Paaren angelegt ist, sonst
 // alle startenden Meldungen (nicht abgemeldet, nicht als fehlend vermerkt).
 // Reihenfolge: nach Startnummer; ist für die Runde eine passende

@@ -2383,7 +2383,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -2415,7 +2417,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3308,7 +3312,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3340,7 +3346,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {

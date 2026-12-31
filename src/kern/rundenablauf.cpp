@@ -872,6 +872,18 @@ int rundeDerGewaehlten(const Turnier &t, int ri)
     return ri + 1;
 }
 
+std::vector<int> rundenDerUebrigen(const Turnier &t, int ri)
+{
+    if (folgtHoffnungsrunde(t, ri) || folgtKleinesFinale(t, ri))
+        return {ri + 1};
+    std::vector<int> n;
+    for (int j = std::max(ri, -1) + 1; ri >= 0 && j < static_cast<int>(t.runden.size()); ++j)
+        if (const Feldherkunft &f = t.runden[static_cast<std::size_t>(j)].feldAus;
+            f.runde >= 0 && f.liste == Feldliste::Uebrige && feldquelle(t, j) == ri)
+            n.push_back(j);
+    return n;
+}
+
 std::vector<int> feldDerGewaehlten(const Turnier &t, int ri)
 {
     const int folge = rundeDerGewaehlten(t, ri);

@@ -74,6 +74,9 @@ bool ajsEinstufung(const AjsRegeln &regeln);
 bool istSichtung(const Turnier &t);
 // Klasse je Startnummer; leer, solange nicht auswertbar.
 std::map<int, std::string> sichtungsklassen(const Turnier &t);
+// Zeilen einer Sichtung für die Ausgabe: beste Klasse zuerst, darin nach Startnummer. Die Reihenfolge des Rechenwerts
+// verriete sonst eine Platzierung (TAF D.9.2). Andere Turniere bleiben, wie sie sind.
+Gesamtergebnis nachKlassen(const Turnier &t, Gesamtergebnis g);
 // Ohne Toleranz, WR-Gruppen und Abzug: Notensumme, Buchstaben, Einstufung.
 bool ajsOhneToleranz(const AjsRegeln &regeln);
 // Absolute Wertung mit Punkten statt Kreuzen und Plätzen (AJS 3.0, nicht AJS 24)?

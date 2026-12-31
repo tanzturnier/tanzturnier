@@ -112,6 +112,10 @@ bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s);
 // Eine angesetzte Stichrunde, die Plätze ändert, ist noch nicht entschieden, und der
 // Gleichstand besteht noch: das Endergebnis liegt nicht vor.
 bool stichrundeUmPlatzEinsOffen(const Turnier &t);
+// Warum das Endergebnis wegen einer Stichrunde noch nicht feststeht: angesetzt und nicht ausgewertet, oder der Sieger
+// ist disqualifiziert und die beiden Nächsten tanzen noch. Leer = nichts offen. Ein Grund für Siegerehrungsliste und
+// Tablet (additiv 2026-12-31).
+std::string stichrundeHaeltErgebnisAuf(const Turnier &t, const Regelwerk &regeln);
 // Entfernt die Stichrunde `index` (Vermerk mit Grund).
 bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const std::string &grund);
 

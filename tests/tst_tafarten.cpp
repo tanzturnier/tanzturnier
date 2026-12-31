@@ -23,6 +23,7 @@
 #include "server/leitungsdaten.h"
 #include "server/monitorfolge.h"
 #include "server/webserver.h"
+#include "tvexport/tvexport.h"
 #include "testregelwerk.h"
 
 #include <QGuiApplication>
@@ -675,6 +676,145 @@ private slots:
             letzte[klasse] = nr;
         }
         QCOMPARE(zeilen, 9);
+    }
+
+    // Prüfrunde 2, R2-AG-3: Web-JSON, TV-Export und Tablet nannten Punkte und Plätze der Sichtung, Monitor, Ergebnisdaten und
+    // Ergebnisliste ordneten nach dem Rechenwert.
+    void sichtungNennNurKlassen()
+    {
+        Turnier t;
+        std::vector<int> soll; // beste Klasse zuerst, darin nach Startnummer
+        for (unsigned saat = 4711; saat < 4760; ++saat) { // Einstufung nach der Punktsumme: ein Feld, in dem deren Reihenfolge eine andere ist
+            t = turnier("Show Dance Formation Sichtung", 9, 5);
+            QCOMPARE(tanze(t, saat), std::string());
+            const Gesamtergebnis roh = gesamtergebnisImTurnier(t, taf()), klassen = nachKlassen(t, roh);
+            soll.clear();
+            for (const Ergebniszeile &z : klassen.zeilen)
+                soll.push_back(z.startnummer);
+            std::vector<int> rang;
+            for (const Ergebniszeile &z : roh.zeilen)
+                rang.push_back(z.startnummer);
+            if (rang != soll)
+                break;
+            soll.clear();
+        }
+        QCOMPARE(soll.size(), std::size_t(9));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        t.datum = "2027-03-06";
+        t.runden[0].beendet = "2027-03-06T11:00:00";
+        const std::map<int, std::string> klassen = sichtungsklassen(t);
+        Veranstaltung v;
+        v.titel = "Probe";
+        v.datumVon = v.datumBis = t.datum;
+        v.regelwerk.taf = "2027";
+        for (int i = 1; i <= 9; ++i) {
+            Starter s;
+            s.id = i;
+            s.partner.nachname = "Probe" + std::to_string(i);
+            v.starter.push_back(s);
+        }
+        v.turniere = {t};
+        const auto pruefe = [&](const QJsonArray &zeilen, const char *nummer, const char *klasse) {
+            std::vector<int> n;
+            for (const QJsonValue &x : zeilen) {
+                n.push_back(x[QLatin1String(nummer)].toInt());
+                QCOMPARE(x[QLatin1String(klasse)].toString().toStdString(), klassen.at(n.back()));
+                for (const char *intern : {"platz", "platzText", "punkte", "tanzpunkte", "summe", "geteilt", "rank", "total", "dancePoints"})
+                    QVERIFY2(!x.toObject().contains(QLatin1String(intern)), intern);
+            }
+            QCOMPARE(n, soll);
+        };
+        const QJsonObject web = oeffentlichesErgebnis(v, v.turniere[0]);
+        QCOMPARE(web["art"].toString(), QStringLiteral("sichtung"));
+        pruefe(web["starter"].toArray(), "startnummer", "klasse");
+        const QJsonObject tablet = leitungTeil(v, v.turniere[0], QStringLiteral("ergebnis"), -1);
+        QVERIFY(tablet["sichtung"].toBool());
+        pruefe(tablet["zeilen"].toArray(), "startnummer", "klasse");
+        for (const QJsonValue &x : leitungTeil(v, v.turniere[0], QStringLiteral("wertung"), 0)["zeilen"].toArray())
+            QVERIFY(!x.toObject().contains("platz") && x.toObject().contains("klasse"));
+        int doku = 0;
+        for (const FeedDokument &d : feedDokumente(v))
+            if (d.art == QStringLiteral("round") || d.art == QStringLiteral("ranking")) {
+                ++doku;
+                pruefe(d.inhalt["results"].toArray(), "number", "class");
+            }
+        QCOMPARE(doku, 2);
+        const TvExportPlan tv = planeTvExport(v, QStringLiteral("/nirgends"));
+        for (const char *datei : {"turnier-1/current/data.csv", "turnier-1/overall/data.csv", "turnier-1/final/results.csv"}) {
+            QVERIFY2(tv.dateien.contains(QLatin1String(datei)), datei);
+            std::vector<int> n;
+            for (const QByteArray &z : tv.dateien.at(QLatin1String(datei)).split('\n').mid(1))
+                if (const QList<QByteArray> f = z.split(','); f.size() > 4) {
+                    n.push_back(f[0].toInt());
+                    QCOMPARE(f[1].toStdString(), klassen.at(n.back()));
+                    QVERIFY2(f[4].isEmpty(), z.constData()); // keine Punkte
+                }
+            QCOMPARE(n, soll);
+        }
+        const Dokument liste = erzeuge(v, {Liste::Ergebnisliste, 0});
+        std::vector<int> n;
+        for (const Zeile &z : liste.abschnitte[0].zeilen)
+            n.push_back(z.zellen[0].toInt());
+        QCOMPARE(n, soll);
+        n.clear();
+        for (const Bildschirm &b : monitorfolge(v, {}, "2027-03-06T12:30:00").bildschirme)
+            if (b.art == Bildschirmart::Ergebnis)
+                for (const Monitorzeile &z : b.zeilen)
+                    n.push_back(z.startnummer);
+        QCOMPARE(n, soll);
+        // Vor dem Abschluss verrät der TV-Export weder Klasse noch Reihenfolge.
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[0].runden[0].beendet.clear();
+        n.clear();
+        for (const QByteArray &z : planeTvExport(v, QStringLiteral("/nirgends")).dateien.at(QStringLiteral("turnier-1/overall/data.csv")).split('\n').mid(1))
+            if (const QList<QByteArray> f = z.split(','); f.size() > 4) {
+                n.push_back(f[0].toInt());
+                QVERIFY2(f[1].isEmpty() && f[4].isEmpty(), z.constData());
+            }
+        QCOMPARE(n, (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8, 9}));
+    }
+
+    // R2-AG-1, R2-AG-2 bei der K.-o.-Runde: Wer das Halbfinale verliert, tanzt noch um Platz 3 und ist nicht ausgeschieden.
+    void battleUmPlatzDrei()
+    {
+        int gefunden = 0;
+        for (const char *art : {"Breaking Solo Boy", "Breaking Crew"}) {
+            Turnier t = turnier(art, 9, 5);
+            QCOMPARE(tanze(t, 4711), std::string());
+            for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+                const std::vector<int> zweite = rundenDerUebrigen(t, ri);
+                if (zweite.empty())
+                    continue;
+                ++gefunden;
+                const std::vector<int> &feld = t.runden[static_cast<std::size_t>(zweite.front())].startnummern;
+                int geprueft = 0;
+                for (const auto &[datei, html] : webseite(t))
+                    for (int nr : feld) {
+                        const qsizetype p = html.indexOf(QStringLiteral("<tr id=\"t1-r%1-%2\"").arg(ri + 1).arg(nr));
+                        if (p < 0)
+                            continue;
+                        ++geprueft;
+                        QVERIFY2(!html.mid(p, 60).contains(QStringLiteral("class=\"aus\"")), qPrintable(datei));
+                    }
+                QCOMPARE(geprueft, static_cast<int>(feld.size()));
+                Veranstaltung v;
+                v.regelwerk.taf = "2027";
+                v.turniere = {t};
+                const Dokument d = erzeuge(v, {Liste::Qualifikationsuebersicht, 0});
+                const QString zweiteName = QString::fromStdString(rundenName(t, zweite.front())), diese = QString::fromStdString(rundenName(t, ri));
+                bool da = false;
+                for (const Abschnitt &a : d.abschnitte)
+                    if (a.ueberschrift.startsWith(diese + QStringLiteral(" → "))) {
+                        da = true;
+                        QCOMPARE(a.ueberschrift, diese + QStringLiteral(" → ") + QString::fromStdString(rundenName(t, rundeDerGewaehlten(t, ri))));
+                        QVERIFY2(!a.ueberschrift.endsWith(zweiteName), qPrintable(a.ueberschrift));
+                        for (const Zeile &z : a.zeilen)
+                            QCOMPARE(z.zellen[4] == zweiteName, std::find(feld.begin(), feld.end(), z.zellen[0].toInt()) != feld.end());
+                    }
+                QVERIFY(da);
+            }
+        }
+        QVERIFY(gefunden >= 1);
     }
 
     // Prüfrunde 2026-12-31, TAF-4: In den Zwischenrunden ist im Discofox nur ein Tanz vorgesehen (F.2.5). Der Bericht verlangte dafür die

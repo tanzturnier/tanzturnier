@@ -162,6 +162,9 @@ def _(context):
 @when("ich das {geraet} der Turnierleitung mit dem Code „{code}“ kopple")
 def _(context, geraet, code):
     oeffne(context, "/tablet?sprache=de", geraet)
+    if getattr(context, "ersatz", None):
+        reiter, daten = context.ersatz
+        context.seite.route(re.compile(r"/api/leitung/turnier/\d+/" + reiter), lambda r: r.fulfill(json=daten))
     context.seite.fill(".codefeld", code)
     context.seite.click(".haupt")
 
@@ -267,3 +270,66 @@ def _(context):
 def _(context):
     assert context.seite.locator(".anwknopf").count() == 0
     assert context.seite.locator("p.hinweis", has_text="erste Runde").count() == 1
+
+
+NUMMERN = [{"startnummer": n, "name": "Probe %d" % n, "verein": "Verein %d" % n, "kreuze": k} for n, k in ((11, 5), (12, 4), (13, 1))]
+
+
+@given("der Reiter „zwischenstand“ bekommt eine zweite Runde der Übrigen")
+def _(context):
+    context.ersatz = ("zwischenstand", {
+        "runde": 0, "rundenname": "Vorrunde", "naechste": "Großes Finale", "ziel": "das Große Finale", "qualifiziert": NUMMERN[:2],
+        "zweiteRunden": [{"rundenname": "Kleines Finale", "ziel": "das Kleine Finale", "zeilen": NUMMERN[2:]}], "ausgeschieden": []})
+
+
+@given("der Reiter „ergebnis“ bekommt eine offene Stichrunde")
+def _(context):
+    context.ersatz = ("ergebnis", {
+        "abgeschlossen": False, "warnung": "Erst die Stichrunde auswerten.",
+        "stichrunden": [{"rundenname": "Stichrunde um Platz 1", "taenze": ["Langsamer Walzer", "Tango"], "zeilen": NUMMERN[:2]}],
+        "zeilen": [dict(z, platz="1.–2.", geteilt=True) for z in NUMMERN[:2]]})
+
+
+@when("ich von einem abgeschlossenen Turnier den Reiter „{reiter}“ öffne")
+def _(context, reiter):
+    t = next(t for t in context.veranstaltung["turniere"] if len(t["runden"]) > 1 and t["ablauf"]["ende"] and not t.get("kombination"))
+    context.seite.wait_for_selector(".turnierkachel")
+    context.seite.evaluate("([t, r]) => { location.hash = '#a=turnier&r=' + r + '&t=' + t; location.reload(); }", [t["id"], reiter])
+    context.seite.wait_for_selector(".vorstellungszeile, table")
+
+
+@then("steht als Überschrift „{text}“")
+def _(context, text):
+    ueberschriften = context.seite.locator("h2").all_inner_texts()
+    assert text in ueberschriften, ueberschriften
+
+
+@then("steht keine Überschrift mit „{text}“")
+def _(context, text):
+    assert context.seite.locator("h2", has_text=text).count() == 0
+
+
+@then("steht als Warnung „{text}“")
+def _(context, text):
+    assert text in context.seite.locator("p.fehlerhinweis").all_inner_texts()
+
+
+@when("ich dort die erste Runde wähle und den ersten Starter abhake")
+def _(context):
+    context.runden = context.seite.locator(".rundenwahl .knopf")
+    assert context.runden.count() > 1, "keine Wahl der Runde"
+    context.runden.first.click()
+    context.seite.wait_for_timeout(500)
+    context.seite.locator(".vorstellungszeile").first.click()
+
+
+@then("ist in der ersten Runde ein Starter abgehakt und in der letzten keiner")
+def _(context):
+    erledigt = context.seite.locator(".vorstellungszeile.erledigt")
+    assert erledigt.count() == 1
+    context.runden.last.click()
+    context.seite.wait_for_timeout(500)
+    assert erledigt.count() == 0
+    context.runden.first.click()
+    context.seite.wait_for_timeout(500)
+    assert erledigt.count() == 1

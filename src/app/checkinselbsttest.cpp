@@ -8,11 +8,17 @@
 #include "kern/startgeld.h"
 #include "startgeld.h"
 #include "demo.h"
+#include "demoturnier.h"
 #include "ordner.h"
 #include "vorschau.h"
 #include "druckoptionen.h"
 
+#include "kern/ablauf.h"
 #include "kern/ablaufdefinition.h"
+#include "kern/ajs.h"
+#include "kern/kombiniert.h"
+#include "kern/rundenablauf.h"
+#include "kern/testmodus.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "seiten.h"
@@ -774,6 +780,74 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
                    QStringLiteral("Ergebnistabelle: Spaltenkopf Formation → Paar → Formation (%1 %2 %3)")
                        .arg(f1).arg(e1).arg(f2));
             pruefe(starterAbweichend(fe, tf), QStringLiteral("Ergebnistabelle: Turnier mit Formation-Bezeichnung"));
+        }
+        // Prüfrunde 2 vom 31.12.2026, R2-AG-4: Beim Partner eines kombinierten Turniers stand „Noch keine Endrunde angelegt.“
+        {
+            const Veranstaltung demo = laufendeDemoVeranstaltung(QDateTime(QDate(2027, 3, 6), QTime(14, 0)));
+            bool offen = false; // das führende Turnier läuft noch
+            int partner = 0, richtig = 0;
+            for (const Turnier &t : demo.turniere) {
+                const Turnier *f = fuehrendesTurnier(demo, t);
+                ErgebnisTabelle tab;
+                if (!f)
+                    continue;
+                if (!tab.zeige(demo, *f)) {
+                    QString grund;
+                    offen |= !tab.zeige(demo, t, &grund) && grund.contains(QStringLiteral("Gemeinsam getanzt mit"));
+                    continue;
+                }
+                ++partner;
+                const auto soll = endstandDesTurniers(demo, t).ergebnis.zeilen;
+                const bool da = tab.zeige(demo, t) && !soll.empty() && tab.rowCount() == static_cast<int>(soll.size()) && tab.columnCount() == 4;
+                bool gleich = da;
+                for (int i = 0; gleich && i < tab.rowCount(); ++i) {
+                    const Ergebniszeile &z = soll[static_cast<std::size_t>(i)];
+                    gleich = zelle(&tab, i, 1).toInt() == z.startnummer && (z.platz.von < 1 || zelle(&tab, i, 0).startsWith(QString::number(z.platz.von)));
+                }
+                richtig += gleich;
+            }
+            pruefe(offen, QStringLiteral("Ergebnistabelle: Partnerturnier nennt vor dem Ergebnis das führende Turnier"));
+            pruefe(partner > 0 && richtig == partner, QStringLiteral("Ergebnistabelle: Partnerturnier zeigt seine eigenen Plätze (%1 von %2)").arg(richtig).arg(partner));
+        }
+        // R2-AG-3: Bei einer Sichtung standen hier Punkte und Plätze.
+        if (const Regelwerk *taf = findeRegelwerk(Verband::TAF, "2027")) {
+            Veranstaltung v;
+            v.regelwerk.taf = "2027";
+            Turnier t;
+            t.zulassung = t.verband = "TAF";
+            const Wettbewerbsart *art = taf->wettbewerbsart("Discofox Sichtung");
+            t.wettbewerbsart = art ? art->name : std::string();
+            if (art) {
+                t.turnierart = art->turnierarten.front().name;
+                t.turnierform = art->turnierformen.front().kuerzel;
+                t.startgruppe = art->startgruppen.empty() ? "" : art->startgruppen.back();
+                t.startklasse = art->startklassen.empty() ? "" : art->startklassen.back();
+                t.taenze = art->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+            }
+            t.datum = "2027-03-06";
+            t.wertungsrichterIds = {1, 2, 3, 4, 5};
+            for (int i = 1; i <= 8; ++i) {
+                Meldung m;
+                m.starterId = m.startnummer = i;
+                m.anwesenheit = Anwesenheit::Anwesend;
+                t.meldungen.push_back(m);
+            }
+            std::string fehler;
+            const bool angelegt = legeErsteRundeAn(t, false, *taf, &fehler);
+            if (angelegt)
+                fuelleRundeZufaellig(t, 0, 5);
+            v.turniere = {t};
+            ErgebnisTabelle tab;
+            const std::map<int, std::string> klassen = sichtungsklassen(t);
+            bool gleich = angelegt && tab.zeige(v, v.turniere.front()) && tab.rowCount() == 8 && tab.columnCount() == 3
+                && tab.horizontalHeaderItem(0)->text() == QStringLiteral("Klasse");
+            for (int i = 0; gleich && i < tab.rowCount(); ++i) {
+                const auto k = klassen.find(zelle(&tab, i, 1).toInt());
+                gleich = k != klassen.end() && zelle(&tab, i, 0) == QString::fromStdString(k->second);
+            }
+            pruefe(gleich, QStringLiteral("Ergebnistabelle: Sichtung nennt nur Klassen %1").arg(QString::fromStdString(fehler)));
+        } else {
+            pruefe(false, QStringLiteral("Ergebnistabelle: TAF-Regelwerk für die Sichtung fehlt"));
         }
         pruefe(starterTextGemeinsam(w, {&w.turniere.front()}, QStringLiteral("%1 Paare")) == QStringLiteral("%1 Formationen"),
                QStringLiteral("Starterbezeichnung: gemeinsamer Text eines Formation-Turniers"));

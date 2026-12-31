@@ -343,6 +343,72 @@ private slots:
         QCOMPARE(b2, bronze);
     }
 
+    // Prüfrunde 2 vom 31.12.2026, R2-AG-4: Der Turnierbericht des Partnerturniers meldete 0 Paare und keine Runde, seine Startliste
+    // war leer und nannte gesperrte Paare ohne Warnung.
+    void berichtDesPartners()
+    {
+        Veranstaltung v = abend({{"Junioren II", {3, 5, 6, 8}}, {"Jugend", {1, 2, 4, 7, 9}}});
+        Turnier &f = v.turniere[0];
+        const auto faelltAus = [&f](std::size_t ri, int nr, int abTanz, const char *grund) {
+            Rundenausfall a;
+            a.startnummer = nr;
+            a.abTanz = abTanz;
+            a.art = Ausfallart::Verletzung;
+            a.begruendung = grund;
+            f.runden[ri].ausfaelle.push_back(a);
+        };
+        faelltAus(0, 9, 1, "Grund neun");
+        faelltAus(0, 8, 1, "Grund acht");
+        f.meldungen[1].sonderstart = Sonderstart::Aufsteiger; // Nr. 5, führendes
+        f.meldungen[5].sonderstart = Sonderstart::Aufsteiger; // Nr. 2, Partner
+        const auto zeile = [](const Dokument &d, const QString &abschnitt, const QString &erste) {
+            for (const Abschnitt &a : d.abschnitte)
+                for (const Zeile &z : a.zeilen)
+                    if (a.ueberschrift == abschnitt && z.zellen.value(0) == erste)
+                        return z.zellen;
+            return QStringList();
+        };
+        const auto alle = [](const Dokument &d) {
+            QString s;
+            for (const Abschnitt &a : d.abschnitte)
+                for (const Zeile &z : a.zeilen)
+                    s += z.zellen.join(u'|') + u'\n';
+            return s;
+        };
+        const Dokument partner = erzeuge(v, {Liste::Turnierbericht, 1}), fuehrend = erzeuge(v, {Liste::Turnierbericht, 0});
+        const QString allg = QStringLiteral("Allgemeine Angaben"), runden = QStringLiteral("Runden");
+        QVERIFY(zeile(partner, allg, QStringLiteral("Paare gemeldet")).value(1).startsWith(QStringLiteral("5 ")));
+        QCOMPARE(zeile(partner, allg, QStringLiteral("Paare angetreten")).value(1), QStringLiteral("5"));
+        QCOMPARE(zeile(partner, allg, QStringLiteral("Turniernummer")).value(1), QStringLiteral("5102"));
+        QVERIFY(zeile(partner, allg, QStringLiteral("Beginn / Ende")).value(1).contains(QStringLiteral("14:00")));
+        // Vorrunde: 5 eigene (1, 2, 4, 7, 9), weiter 4; Zwischenrunde: 4, weiter 3; Endrunde: 3.
+        QCOMPARE(zeile(partner, runden, QStringLiteral("Vorrunde")).mid(1, 3), (QStringList{"5", "7", "4"}));
+        QCOMPARE(zeile(partner, runden, QStringLiteral("1. Zwischenrunde")).mid(1, 3), (QStringList{"4", "6", "3"}));
+        QCOMPARE(zeile(partner, runden, QStringLiteral("Endrunde")).value(1), QStringLiteral("3"));
+        QVERIFY(alle(partner).contains(QStringLiteral("Grund neun")) && !alle(partner).contains(QStringLiteral("Grund acht")));
+        QVERIFY(alle(partner).contains(QStringLiteral("Probe2")) && !alle(partner).contains(QStringLiteral("Probe5")));
+        QVERIFY(alle(partner).contains(QStringLiteral("Richter 1")));
+        // Der Bericht des führenden Turniers nennt weiter das ganze Feld.
+        QVERIFY(zeile(fuehrend, allg, QStringLiteral("Paare gemeldet")).value(1).startsWith(QStringLiteral("9 ")));
+        QCOMPARE(zeile(fuehrend, runden, QStringLiteral("Vorrunde")).mid(1, 3), (QStringList{"9", "7", "7"}));
+        QVERIFY(alle(fuehrend).contains(QStringLiteral("Grund neun")) && alle(fuehrend).contains(QStringLiteral("Grund acht")));
+
+        for (Liste l : {Liste::Startliste, Liste::KorrigierteStartliste}) {
+            const Dokument d = erzeuge(v, {l, 1});
+            QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+            QStringList nr;
+            for (const Zeile &z : d.abschnitte[0].zeilen)
+                nr << z.zellen[0];
+            QCOMPARE(nr, (QStringList{"1", "2", "4", "7", "9"}));
+            QCOMPARE(erzeuge(v, {l, 0}).abschnitte[0].zeilen.size(), 9);
+        }
+        findeStarter(v, 4)->gesperrt = true;
+        QVERIFY(erzeuge(v, {Liste::Startliste, 1}).warnung.contains(QStringLiteral("Nr. 4")));
+        findeStarter(v, 4)->gesperrt = false;
+        findeStarter(v, 5)->gesperrt = true;
+        QCOMPARE(erzeuge(v, {Liste::Startliste, 1}).warnung, QString()); // Paar des anderen Turniers
+    }
+
     // Vor dem Endergebnis nennt keine Ausgabe Plätze, weder beim führenden noch beim anderen Turnier.
     void nichtAbgeschlossen()
     {

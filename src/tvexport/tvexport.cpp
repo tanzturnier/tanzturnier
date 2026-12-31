@@ -84,16 +84,20 @@ QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
                       const std::vector<Ergebniszeile> &zeilen, const TvExportOptionen &o,
                       bool mitQual)
 {
+    // Sichtung (TAF F.2.8.10): in „rank“ die Klasse, nie Punkte; vor dem Abschluss nichts von beidem.
+    const bool sichtung = istSichtung(t);
+    const std::map<int, std::string> klassen = sichtung && freigabestand(t).ergebnisFertig ? sichtungsklassen(t) : std::map<int, std::string>();
     QString s = mitQual ? QStringLiteral("start number,rank,name,country,score,qual\n")
                         : QStringLiteral("start number,rank,name,country,score\n");
     for (const Ergebniszeile &z : zeilen) {
-        const bool platziert = z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
+        const auto klasse = klassen.find(z.startnummer);
+        const bool platziert = sichtung ? klasse != klassen.end() : z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
         QStringList f;
         f << QString::number(z.startnummer)
-          << rangText(z.platz)
+          << (!sichtung ? rangText(z.platz) : platziert ? q(klasse->second) : QString())
           << name(v, t, z.startnummer)
           << land(v, t, z.startnummer, o.land)
-          << score(scoreWert(t, z), z.kreuze >= 0);
+          << score(scoreWert(t, z), z.kreuze >= 0 && !sichtung);
         if (mitQual)
             f << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
         s += zeile(f);
@@ -194,7 +198,9 @@ void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExport
     const bool endstand = freigabestand(*ende.getanzt).ergebnisFertig;
     const Turnier &t = endstand ? *ende.getanzt : eigenes;
     const Freigabestand stand = freigabestand(t);
-    const Gesamtergebnis g = ende.kombiniert && endstand ? ende.ergebnis : freigegebenerStand(t, stand, regelnDesTurniers(v, t));
+    Gesamtergebnis g = ende.kombiniert && endstand ? ende.ergebnis : freigegebenerStand(t, stand, regelnDesTurniers(v, t));
+    if (stand.ergebnisFertig)
+        g = nachKlassen(t, std::move(g));
 
     // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
@@ -207,7 +213,9 @@ void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExport
                 aktuell.push_back(z);
         plan.dateien[basis + QStringLiteral("current/data.csv")] = standDatei(v, t, aktuell, o, false);
 
-        if (stand.ergebnisFertig)
+        if (stand.ergebnisFertig && istSichtung(t))
+            plan.dateien[basis + QStringLiteral("final/results.csv")] = standDatei(v, t, aktuell, o, true);
+        else if (stand.ergebnisFertig)
             if (const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte); e.auswertbar)
                 plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
     }

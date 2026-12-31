@@ -242,6 +242,22 @@ std::map<int, std::string> sichtungsklassen(const Turnier &t)
                 k[p.startnummer] = p.klasse;
     return k;
 }
+Gesamtergebnis nachKlassen(const Turnier &t, Gesamtergebnis g)
+{
+    if (!istSichtung(t))
+        return g;
+    const std::map<int, std::string> klassen = sichtungsklassen(t);
+    std::map<std::string, std::size_t> zuerst; // je Klasse die Stelle, an der sie zuerst vorkommt
+    std::map<int, std::size_t> stelle;
+    for (std::size_t i = 0; i < g.zeilen.size(); ++i) {
+        const auto k = klassen.find(g.zeilen[i].startnummer);
+        stelle[g.zeilen[i].startnummer] = k == klassen.end() ? g.zeilen.size() : zuerst.try_emplace(k->second, i).first->second;
+    }
+    std::stable_sort(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &a, const Ergebniszeile &b) {
+        return std::pair(stelle[a.startnummer], a.startnummer) < std::pair(stelle[b.startnummer], b.startnummer);
+    });
+    return g;
+}
 bool ajsOhneToleranz(const AjsRegeln &g) { return ajsNotensumme(g) || ajsBuchstaben(g) || ajsEinstufung(g); }
 
 // Aus dem Bausteinkatalog (kern/verfahren.h): AJS-Verfahren = Bausteine mit AJS-Erfassung.

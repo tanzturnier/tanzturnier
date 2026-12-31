@@ -1676,20 +1676,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                      .arg(T("Das Turnier hat noch nicht begonnen.", "The competition has not started yet."), startlisteDatei(t),
                           T("Zur Startliste", "Go to the start list"));
     } else if (ranglisteVorhanden(t, l)) {
-        Gesamtergebnis g = rangliste(t, l);
+        const Gesamtergebnis g = zwischenstand ? rangliste(t, l) : nachKlassen(t, rangliste(t, l)); // Sichtung: nicht nach dem Rechenwert
         const std::vector<int> imTurnier = nochImTurnier(t, l);
         const std::map<int, std::string> klassen = sichtungsklassen(t); // Sichtung: Klasse statt Platz
-        if (istSichtung(t)) { // in der Klasse nach Startnummer: Die Reihenfolge verriete sonst die Platzierung (TAF D.9.2)
-            std::map<int, std::size_t> klasse; // je Startnummer die Stelle, an der ihre Klasse zuerst vorkommt
-            std::map<std::string, std::size_t> zuerst;
-            for (std::size_t i = 0; i < g.zeilen.size(); ++i) {
-                const auto k = klassen.find(g.zeilen[i].startnummer);
-                klasse[g.zeilen[i].startnummer] = k == klassen.end() ? g.zeilen.size() : zuerst.try_emplace(k->second, i).first->second;
-            }
-            std::stable_sort(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &a, const Ergebniszeile &b) {
-                return std::pair(klasse[a.startnummer], a.startnummer) < std::pair(klasse[b.startnummer], b.startnummer);
-            });
-        }
         // Gegliedert nach der erreichten Runde. Letzte Spalte C 16.2.2 (TSO
         // 2027): Zahl der geschlagenen Teilnehmenden je Paar.
         const QString kopf = QStringLiteral("<tr>") + th(istSichtung(t) ? T("Klasse", "Class") : T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
@@ -1896,14 +1885,25 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
 
     const bool weiterBekannt = ri + 1 < static_cast<int>(t.runden.size());
     const std::vector<int> naechste = weiterBekannt ? feldDerGewaehlten(t, ri) : std::vector<int>{};
-    // Folgt eine Hoffnungsrunde, sind die Übrigen nicht ausgeschieden, und die Runde der direkt Qualifizierten fehlt noch.
+    // Folgt eine Hoffnungsrunde, ein Kleines Finale oder eine Platzierungsrunde, tanzen die Übrigen dort noch.
     const bool hoffnung = folgtHoffnungsrunde(t, ri);
-    const auto zielname = [&] {
-        const int folge = rundeDerGewaehlten(t, ri);
+    const std::vector<int> zweite = rundenDerUebrigen(t, ri);
+    const auto rundeImSatz = [&](int folge) {
         const QString name = folge >= 0 ? rundenName(t, folge) : T("nächste Runde", "next round");
         return en_ ? name : QString::fromStdString(rundeMitArtikel(name.toStdString()));
     };
+    const auto zielname = [&] { return rundeImSatz(rundeDerGewaehlten(t, ri)); };
     auto kommtWeiter = [&](int nr) { return std::find(naechste.begin(), naechste.end(), nr) != naechste.end(); };
+    // Gruppe in der Tabelle: 0 weiter, dann je Runde der Übrigen eine, zuletzt die Ausgeschiedenen.
+    const int gruppeAus = static_cast<int>(zweite.size()) + 1;
+    auto gruppeVon = [&](int nr) {
+        if (kommtWeiter(nr))
+            return 0;
+        for (std::size_t g = 0; g < zweite.size(); ++g)
+            if (const auto &feld = t.runden[static_cast<std::size_t>(zweite[g])].startnummern; std::find(feld.begin(), feld.end(), nr) != feld.end())
+                return static_cast<int>(g) + 1;
+        return gruppeAus;
+    };
     // Bis die nächste Runde feststeht, keine Kreuze und keine Teilsummen –
     // auch dann nicht, wenn schon alle Zettel eingegeben sind.
     const bool ajs = istAjsRunde(r);
@@ -1951,6 +1951,9 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
             weiter += T(", dazu %1 direkt qualifiziert", ", plus %1 qualified directly").arg(direkt);
         if (hoffnung)
             weiter += T(", %1 in die Hoffnungsrunde", ", %1 to the redance").arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
+        else
+            for (int j : zweite)
+                weiter += T(", %1 in %2", ", %1 to the %2").arg(t.runden[static_cast<std::size_t>(j)].startnummern.size()).arg(rundeImSatz(j));
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(T("Weiter", "Qualified"), h(weiter));
     } else {
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
@@ -1963,8 +1966,8 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         ordnung[i] = i;
     auto summeVon = [&](std::size_t i) { return i < summen.size() ? summen[i] : 0; };
     std::stable_sort(ordnung.begin(), ordnung.end(), [&](std::size_t a, std::size_t b) {
-        if (weiterBekannt && kommtWeiter(r.startnummern[a]) != kommtWeiter(r.startnummern[b]))
-            return kommtWeiter(r.startnummern[a]);
+        if (const int x = gruppeVon(r.startnummern[a]), y = gruppeVon(r.startnummern[b]); weiterBekannt && x != y)
+            return x < y;
         if (kreuze && summeVon(a) != summeVon(b))
             return summeVon(a) > summeVon(b);
         return r.startnummern[a] < r.startnummern[b];
@@ -2000,24 +2003,27 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     for (std::size_t i : ordnung) {
         const int nr = r.startnummern[i];
         const bool weiter = weiterBekannt && kommtWeiter(nr);
-        if (weiterBekannt && letzteGruppe != (weiter ? 1 : 0)) {
-            letzteGruppe = weiter ? 1 : 0;
-            rumpf += gruppenzeile(weiter     ? T("weiter in %1", "advanced to the %1").arg(zielname())
-                                  : hoffnung ? T("in der Hoffnungsrunde", "in the redance")
-                                             : T("ausgeschieden", "eliminated"),
+        const int gruppe = gruppeVon(nr);
+        const int zweiteRunde = gruppe > 0 && gruppe < gruppeAus ? zweite[static_cast<std::size_t>(gruppe) - 1] : -1;
+        if (weiterBekannt && letzteGruppe != gruppe) {
+            letzteGruppe = gruppe;
+            rumpf += gruppenzeile(weiter               ? T("weiter in %1", "advanced to the %1").arg(zielname())
+                                  : zweiteRunde < 0    ? T("ausgeschieden", "eliminated")
+                                  : hoffnung           ? T("in der Hoffnungsrunde", "in the redance")
+                                                       : T("weiter in %1", "advanced to the %1").arg(rundeImSatz(zweiteRunde)),
                                   spalten);
         }
         QString z = QStringLiteral("<tr id=\"t%1-r%2-%3\"%4><th scope=\"row\" class=\"f1 zahl\">%3</th>")
                         .arg(t.id)
                         .arg(ri + 1)
                         .arg(nr)
-                        .arg(!weiterBekannt ? QString() : weiter ? QStringLiteral(" class=\"weiter\"") : QStringLiteral(" class=\"aus\""));
+                        .arg(!weiterBekannt || zweiteRunde >= 0 ? QString() : weiter ? QStringLiteral(" class=\"weiter\"") : QStringLiteral(" class=\"aus\""));
         z += paarZelle(t, nr, weiter ? QString() : vermerkVon(vm, nr));
         if (kreuze)
             z += td(ajs ? (hinten[i] ? QStringLiteral("–") : punkte ? h(ajsPunkteText(summeVon(i))) : QString::number(summeVon(i))) : QString::number(summeVon(i)), QStringLiteral("zahl"));
         if (platzSpalte) {
             const auto p = plaetze.find(nr);
-            z += td(weiter ? T("weiter", "advanced") : p == plaetze.end() ? QStringLiteral("–") : h(platzOderStrich(p->second)),
+            z += td(weiter ? T("weiter", "advanced") : zweiteRunde >= 0 ? h(rundenName(t, zweiteRunde)) : p == plaetze.end() ? QStringLiteral("–") : h(platzOderStrich(p->second)),
                     QStringLiteral("ausgang"));
         }
         if (jeTanz)
@@ -2039,7 +2045,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     else if (!kreuze)
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(T("Die Wertungen dieser Runde liegen nicht vor.", "The marks of this round are not available."));
     s += tabelle(kreuze ? punkte ? T("Punkte je Paar", "Points per couple") : battle ? T("Stimmen je Paar", "Votes per couple") : T("Kreuze je Paar", "Marks per couple") : T("Paare der Runde", "Couples of the round"), kopf, rumpf, QStringLiteral("eng"));
-    if (weiterBekannt && !liegenVor)
+    if (weiterBekannt && !liegenVor && letzteGruppe == gruppeAus)
         s += hinweis(T("Die ausgeschiedenen Paare teilen sich den Platzbereich der Runde.",
                        "The eliminated couples share the range of places of the round."));
     if (jeTanz)

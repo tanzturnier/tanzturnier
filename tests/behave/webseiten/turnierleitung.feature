@@ -35,3 +35,26 @@ Funktionalität: Tablet der Turnierleitung
     Wenn ich das Tablet der Turnierleitung mit dem Code „TESTCODE“ kopple
     Und ich ein laufendes Turnier öffne
     Dann zeigt der Reiter Starter keine Knöpfe zum Setzen und nennt den Grund
+
+  # Prüfrunde 2 vom 31.12.2026. Die Antworten des Servers prüft tests/tst_ausgaben.cpp, hier zählt, was das Tablet daraus zeigt.
+  Szenario: Die Übrigen tanzen im Kleinen Finale weiter
+    Angenommen der Reiter „zwischenstand“ bekommt eine zweite Runde der Übrigen
+    Wenn ich das Handy der Turnierleitung mit dem Code „TESTCODE“ kopple
+    Und ich von einem abgeschlossenen Turnier den Reiter „zwischenstand“ öffne
+    Dann steht als Überschrift „Qualifiziert für das Große Finale (2)“
+    Und steht als Überschrift „Weiter in das Kleine Finale (1)“
+    Und steht keine Überschrift mit „Ausgeschieden“
+
+  Szenario: Eine offene Stichrunde steht über dem vorläufigen Ergebnis
+    Angenommen der Reiter „ergebnis“ bekommt eine offene Stichrunde
+    Wenn ich das Handy der Turnierleitung mit dem Code „TESTCODE“ kopple
+    Und ich von einem abgeschlossenen Turnier den Reiter „ergebnis“ öffne
+    Dann steht als Warnung „Erst die Stichrunde auswerten.“
+    Und steht als Überschrift „Stichrunde um Platz 1“
+    Und steht als Überschrift „Vorläufiger Stand“
+
+  Szenario: Die Vorstellung folgt der gewählten Runde, Häkchen gelten je Runde
+    Wenn ich das Tablet der Turnierleitung mit dem Code „TESTCODE“ kopple
+    Und ich von einem abgeschlossenen Turnier den Reiter „vorstellung“ öffne
+    Und ich dort die erste Runde wähle und den ersten Starter abhake
+    Dann ist in der ersten Runde ein Starter abgehakt und in der letzten keiner

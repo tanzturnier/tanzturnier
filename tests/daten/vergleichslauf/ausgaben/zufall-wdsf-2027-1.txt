@@ -3427,7 +3427,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3459,9 +3461,19 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "Vorrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
+        {
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "startnummer": 102,
+            "verein": ""
+        },
         {
             "startnummer": 103,
             "verein": ""
@@ -3485,13 +3497,19 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "startnummer": 108,
             "verein": ""
+        },
+        {
+            "startnummer": 109,
+            "verein": ""
         }
     ]
 }
 
 === leitung 0 vorstellung runde 1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3607,7 +3625,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 0
@@ -3672,7 +3691,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 1
@@ -3737,7 +3757,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 wertung runde -1
@@ -5619,7 +5640,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5651,9 +5674,19 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "Vorrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
+        {
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
+            "startnummer": 102,
+            "verein": ""
+        },
         {
             "startnummer": 103,
             "verein": ""
@@ -5677,13 +5710,19 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "startnummer": 108,
             "verein": ""
+        },
+        {
+            "startnummer": 109,
+            "verein": ""
         }
     ]
 }
 
 === leitung 0 vorstellung runde 1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5799,7 +5838,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 0
@@ -5864,7 +5904,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 1
@@ -5929,7 +5970,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 wertung runde -1

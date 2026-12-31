@@ -37,6 +37,10 @@ inline int ursprungDerMeldung(const Turnier &t, const Meldung &m)
     return m.ursprungTurnierId != 0 ? m.ursprungTurnierId : t.id;
 }
 
+// Meldungen, die ein Bericht dieses Turniers nennt: beim Partnerturnier seine Paare im führenden (und noch nicht
+// übernommene), sonst alle des Turniers, beim führenden also auch die der Partner (additiv 2026-12-31).
+std::vector<const Meldung *> meldungenDesTurniers(const Veranstaltung &v, const Turnier &t);
+
 // Gleiche Wettbewerbsart oder Solo männlich mit Solo weiblich (docs/anforderungen-dtv.md 2.1.3).
 bool gemeinsamTanzbar(const Turnier &a, const Turnier &b);
 

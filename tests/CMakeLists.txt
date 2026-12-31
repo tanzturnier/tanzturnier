@@ -118,7 +118,9 @@ tz_test(tst_hoffnungsrunde druck htmlexport server)
 target_compile_definitions(tst_hoffnungsrunde PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Verband TAF: Zuordnung, Dateiformat, Sendesperre ESV/WDSF, Texte ohne TSO; dazu die Schreibweise „nicht WDSF“
 tz_test(tst_tafablauf druck htmlexport feed)
-tz_test(tst_tafarten daten druck htmlexport feed server)
+tz_test(tst_tafarten daten druck htmlexport feed server tvexport)
+# Druck, Webseite und Tablet sagen über dieselbe Runde dasselbe (Prüfrunde 2 vom 31.12.2026).
+tz_test(tst_ausgaben daten druck htmlexport server)
 tz_test(tst_startbuchpunkte)
 tz_test(tst_taf druck htmlexport server esv wdsf)
 target_compile_definitions(tst_taf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")

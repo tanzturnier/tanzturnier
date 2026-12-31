@@ -70,11 +70,11 @@ der Anwesenheit. Alles andere bleibt am Turnierrechner.
 | Reiter | Inhalt |
 |---|---|
 | Starter | Nummer, Name, Verein, Anwesenheit (anwesend, offen, fehlt, abgemeldet) |
-| Vorstellung | Endrundenteilnehmer (sonst alle Startenden) nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge): Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
-| Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt |
-| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. AJS 3.0: Punkte statt Kreuze |
+| Vorstellung | die Startenden der gewählten Runde, vor der ersten Runde alle, nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge); wer vor der Runde ausgefallen oder disqualifiziert ist, fehlt ohne Vermerk. Häkchen gelten je Runde: Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
+| Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt; ohne vor der Runde Ausgefallene |
+| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen. Tanzen die Übrigen weiter (Kleines Finale, Platzierungsrunde, Hoffnungsrunde), stehen sie unter „Weiter in …“ und nicht unter „Ausgeschieden“. Warnung, wenn das Feld der Folgerunde nach einer Korrektur nicht mehr passt. AJS 3.0: Punkte statt Kreuze |
 | Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz; AJS 24 mit Kreuzen bzw. Tanzplätzen und Summe |
-| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“. Kombinierte Turniere: erst je Turnier, dann gemeinsam |
+| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“. Ist eine angesetzte Stichrunde offen, steht derselbe Grund wie bei der Siegerehrungsliste oben, dazu die Stichrunde mit Paaren und Tänzen; die Plätze darunter heißen „Vorläufiger Stand“. Sichtung (TAF): Klassen statt Plätzen und Punkten. Kombinierte Turniere: erst je Turnier, dann gemeinsam |
 
 Bei kombinierten Turnieren zeigt die Übersicht an beiden Kacheln, mit wem
 zusammen getanzt wird. Die Kachel des Partnerturniers führt zum führenden
@@ -125,7 +125,8 @@ Wertung und nach einer Disqualifikation:
 
 | Feld | Inhalt |
 |---|---|
-| `art` | `skating` oder `absolut` |
+| `art` | `skating`, `absolut` oder `sichtung` |
+| `klasse` | nur `sichtung`: Klasse je Starter; Plätze und Punkte fehlen, geordnet nach Klasse und Startnummer |
 | `taenze`, `taenzeKurz` | Namen und Kurzzeichen der Tänze |
 | je Starter `platzText`, `disqualifiziert`, `geteilt` | Platz wie auf dem Saalmonitor („2.“, „1.–2.“, „D“, „6. D“), mit Stichrunden; Begründungen stehen nie dabei |
 | `platz` | als Zahl, geteilte Plätze gemittelt; fehlt bei Disqualifikation ohne Platz |

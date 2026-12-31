@@ -138,6 +138,8 @@ public:
         vorab_ = regie_ && !frei_.ergebnisFertig && !t.runden.empty() && endergebnisSteht(t);
         if (!t.runden.empty())
             stand_ = freigegebenerStand(t, vorab_ ? freigabestand(t, false) : frei_, regeln_, &offen_);
+        if (frei_.ergebnisFertig || vorab_) // Sichtung: auch die Reihenfolge verrät keine Plätze
+            stand_ = nachKlassen(t, stand_);
         for (const Ergebniszeile &z : stand_.zeilen)
             platz_[z.startnummer] = &z;
     }
@@ -399,6 +401,13 @@ private:
     template <typename F>
     std::vector<std::size_t> reihenfolge(const Runde &r, int ri, bool zeigen, const Endrundenauswertung &e, const std::vector<int> &summen, const F &qualifiziert) const
     {
+        if (zeigen && istPlatzierungsrunde(r) && istSichtung(t_)) {
+            std::vector<std::size_t> l;
+            for (const Ergebniszeile &z : stand_.zeilen)
+                if (const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer); it != r.startnummern.end())
+                    l.push_back(static_cast<std::size_t>(it - r.startnummern.begin()));
+            return l;
+        }
         if (zeigen && istPlatzierungsrunde(r))
             return endrundenAnzeigefolge(t_, r, e.ergebnis.plaetze);
         std::vector<std::size_t> l(r.startnummern.size());

@@ -7677,7 +7677,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 3,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7713,7 +7715,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "Vorrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7721,7 +7725,27 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "startnummer": 106,
             "verein": ""
         },
         {
@@ -7733,7 +7757,67 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "startnummer": 111,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 114,
+            "verein": ""
+        },
+        {
+            "startnummer": 115,
+            "verein": ""
+        },
+        {
+            "startnummer": 117,
+            "verein": ""
+        },
+        {
+            "startnummer": 118,
+            "verein": ""
+        },
+        {
+            "startnummer": 119,
+            "verein": ""
+        },
+        {
+            "startnummer": 120,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 122,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
+            "verein": ""
+        },
+        {
+            "startnummer": 124,
+            "verein": ""
+        },
+        {
+            "startnummer": 125,
             "verein": ""
         },
         {
@@ -7741,7 +7825,27 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 127,
+            "verein": ""
+        },
+        {
+            "startnummer": 128,
+            "verein": ""
+        },
+        {
+            "startnummer": 129,
+            "verein": ""
+        },
+        {
             "startnummer": 130,
+            "verein": ""
+        },
+        {
+            "startnummer": 131,
+            "verein": ""
+        },
+        {
+            "startnummer": 132,
             "verein": ""
         }
     ]
@@ -7749,7 +7853,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 1
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "1. Zwischenrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7761,6 +7867,18 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
             "startnummer": 107,
             "verein": ""
         },
@@ -7769,7 +7887,51 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 117,
+            "verein": ""
+        },
+        {
+            "startnummer": 118,
+            "verein": ""
+        },
+        {
+            "startnummer": 119,
+            "verein": ""
+        },
+        {
+            "startnummer": 120,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 122,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
+            "verein": ""
+        },
+        {
+            "startnummer": 124,
             "verein": ""
         },
         {
@@ -7777,7 +7939,19 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 127,
+            "verein": ""
+        },
+        {
             "startnummer": 130,
+            "verein": ""
+        },
+        {
+            "startnummer": 131,
+            "verein": ""
+        },
+        {
+            "startnummer": 132,
             "verein": ""
         }
     ]
@@ -7785,7 +7959,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 2
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "2. Zwischenrunde",
+    "runde": 2,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7805,7 +7981,23 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
             "verein": ""
         },
         {
@@ -7821,7 +8013,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 3
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 3,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7976,7 +8170,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 0
@@ -8166,7 +8361,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die 1. Zwischenrunde"
 }
 
 === leitung 0 zwischenstand runde 1
@@ -8324,7 +8520,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die 2. Zwischenrunde"
 }
 
 === leitung 0 zwischenstand runde 2
@@ -8408,7 +8605,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 3
@@ -8492,7 +8690,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 wertung runde -1
@@ -14445,7 +14644,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde -1
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 3,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14481,7 +14682,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 0
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "Vorrunde",
+    "runde": 0,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14489,7 +14692,27 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 101,
+            "verein": ""
+        },
+        {
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "startnummer": 104,
+            "verein": ""
+        },
+        {
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "startnummer": 106,
             "verein": ""
         },
         {
@@ -14501,7 +14724,67 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "startnummer": 111,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 114,
+            "verein": ""
+        },
+        {
+            "startnummer": 115,
+            "verein": ""
+        },
+        {
+            "startnummer": 117,
+            "verein": ""
+        },
+        {
+            "startnummer": 118,
+            "verein": ""
+        },
+        {
+            "startnummer": 119,
+            "verein": ""
+        },
+        {
+            "startnummer": 120,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 122,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
+            "verein": ""
+        },
+        {
+            "startnummer": 124,
+            "verein": ""
+        },
+        {
+            "startnummer": 125,
             "verein": ""
         },
         {
@@ -14509,7 +14792,27 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 127,
+            "verein": ""
+        },
+        {
+            "startnummer": 128,
+            "verein": ""
+        },
+        {
+            "startnummer": 129,
+            "verein": ""
+        },
+        {
             "startnummer": 130,
+            "verein": ""
+        },
+        {
+            "startnummer": 131,
+            "verein": ""
+        },
+        {
+            "startnummer": 132,
             "verein": ""
         }
     ]
@@ -14517,7 +14820,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 1
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "1. Zwischenrunde",
+    "runde": 1,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14529,6 +14834,18 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 103,
+            "verein": ""
+        },
+        {
+            "startnummer": 105,
+            "verein": ""
+        },
+        {
+            "startnummer": 106,
+            "verein": ""
+        },
+        {
             "startnummer": 107,
             "verein": ""
         },
@@ -14537,7 +14854,51 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 110,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 117,
+            "verein": ""
+        },
+        {
+            "startnummer": 118,
+            "verein": ""
+        },
+        {
+            "startnummer": 119,
+            "verein": ""
+        },
+        {
+            "startnummer": 120,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 122,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
+            "verein": ""
+        },
+        {
+            "startnummer": 124,
             "verein": ""
         },
         {
@@ -14545,7 +14906,19 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 127,
+            "verein": ""
+        },
+        {
             "startnummer": 130,
+            "verein": ""
+        },
+        {
+            "startnummer": 131,
+            "verein": ""
+        },
+        {
+            "startnummer": 132,
             "verein": ""
         }
     ]
@@ -14553,7 +14926,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 2
 {
-    "grundlage": "Endrunde",
+    "ausgelost": false,
+    "grundlage": "2. Zwischenrunde",
+    "runde": 2,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14573,7 +14948,23 @@ Stand: 01.12.2026, 12:00 Uhr
             "verein": ""
         },
         {
+            "startnummer": 109,
+            "verein": ""
+        },
+        {
+            "startnummer": 112,
+            "verein": ""
+        },
+        {
             "startnummer": 113,
+            "verein": ""
+        },
+        {
+            "startnummer": 121,
+            "verein": ""
+        },
+        {
+            "startnummer": 123,
             "verein": ""
         },
         {
@@ -14589,7 +14980,9 @@ Stand: 01.12.2026, 12:00 Uhr
 
 === leitung 0 vorstellung runde 3
 {
+    "ausgelost": false,
     "grundlage": "Endrunde",
+    "runde": 3,
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14744,7 +15137,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 0
@@ -14934,7 +15328,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 0,
     "rundenname": "Vorrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die 1. Zwischenrunde"
 }
 
 === leitung 0 zwischenstand runde 1
@@ -15092,7 +15487,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die 2. Zwischenrunde"
 }
 
 === leitung 0 zwischenstand runde 2
@@ -15176,7 +15572,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 zwischenstand runde 3
@@ -15260,7 +15657,8 @@ Stand: 01.12.2026, 12:00 Uhr
     ],
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "teil": "zwischenstand"
+    "teil": "zwischenstand",
+    "ziel": "die Endrunde"
 }
 
 === leitung 0 wertung runde -1

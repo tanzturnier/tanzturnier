@@ -19,6 +19,7 @@
 //   data.csv     : start number,rank,name,country,score
 //   results.csv  : start number,rank,name,country,score,qual
 //   starters.csv : start number,name,country
+//   Sichtung (TAF F.2.8.10): rank nennt die Klasse, score bleibt leer, Reihenfolge nach Klasse und Startnummer.
 //   score als %1.2f; country als voller Ländername (Nation-Code → Name).
 //
 // ACHTUNG – nachzuprüfen an einer echten Beispieldatei der Sendergrafik: Die genaue

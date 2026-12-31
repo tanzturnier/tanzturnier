@@ -12,6 +12,8 @@
 #include "kern/rundenablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/ablauf.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/vorstellung.h"
 #include "server/monitorfolge.h"
@@ -228,12 +230,12 @@ QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
     return o;
 }
 
-QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
+QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
 {
-    // Endrunde angelegt: ihre Teilnehmer; sonst alle startenden Starter.
+    // Die antretenden Paare der gewählten Runde, vor der ersten Runde alle startenden.
     // Dieselbe Herleitung wie die gedruckte Vorstellungsliste (kern/vorstellung.h).
-    const Vorstellung vor = vorstellung(t);
-    const QString grundlage = vor.endrunde ? QSATZ("Endrunde") : QSATZ("alle Starter");
+    const Vorstellung vor = vorstellung(t, ri);
+    const QString grundlage = vor.rundenIndex >= 0 ? q(rundenName(t, vor.rundenIndex)) : QSATZ("alle Starter");
     QJsonArray zeilen;
     for (int nr : vor.startnummern) {
         QJsonObject o{{"startnummer", nr}};
@@ -249,7 +251,7 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t)
         }
         zeilen.append(o);
     }
-    return QJsonObject{{"teil", "vorstellung"}, {"grundlage", grundlage}, {"zeilen", zeilen}};
+    return QJsonObject{{"teil", "vorstellung"}, {"runde", vor.rundenIndex}, {"grundlage", grundlage}, {"ausgelost", vor.aufrufreihenfolge}, {"zeilen", zeilen}};
 }
 
 QJsonObject teilAuslosung(const Turnier &t, int ri)
@@ -280,14 +282,17 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
         o["taenze"] = taenze;
         return o;
     }
+    const std::vector<int> da = antretendePaare(r); // Ausgefallene behalten nur ihren Platz für die Rücknahme
     const std::size_t anzahl = r.auslosung.jeTanz ? r.auslosung.gruppen.size() : std::min<std::size_t>(1, r.auslosung.gruppen.size());
     for (std::size_t d = 0; d < anzahl; ++d) {
         QJsonArray gruppen;
         for (const auto &g : r.auslosung.gruppen[d]) {
             QJsonArray n;
             for (int nr : g)
-                n.append(nr);
-            gruppen.append(n);
+                if (std::find(da.begin(), da.end(), nr) != da.end())
+                    n.append(nr);
+            if (!n.isEmpty() || g.size() > 1) // eine Startfolge rückt auf, Gruppen behalten ihre Nummer
+                gruppen.append(n);
         }
         const QString name = !r.auslosung.jeTanz ? QSATZ("alle Tänze")
                              : d < namen.size()  ? q(namen[d])
@@ -371,6 +376,25 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
     }
     const int folge = rundeDerGewaehlten(t, k);
     o["naechste"] = folge >= 0 ? q(rundenName(t, folge)) : QSATZ("nächste Runde");
+    o["ziel"] = q(zielDerGewaehlten(t, k)); // „das Große Finale“, nur für den deutschen Satz
+    // Kleines Finale, Platzierungsrunde, Hoffnungsrunde: Diese Paare tanzen noch und sind nicht ausgeschieden.
+    QJsonArray weitere;
+    for (int j : rundenDerUebrigen(t, k)) {
+        std::vector<int> feld = t.runden[static_cast<std::size_t>(j)].startnummern;
+        std::sort(feld.begin(), feld.end());
+        QJsonArray zeilen;
+        for (int nr : feld) {
+            QJsonObject z = starterJson(v, t, nr);
+            if (kreuzeVon.count(nr))
+                z["kreuze"] = wert(kreuzeVon[nr]);
+            zeilen.append(z);
+        }
+        weitere.append(QJsonObject{{"rundenname", q(rundenName(t, j))}, {"ziel", q(rundeMitArtikel(rundenName(t, j)))}, {"zeilen", zeilen}});
+    }
+    if (!weitere.isEmpty())
+        o["zweiteRunden"] = weitere;
+    if (const std::string w = folgefeldWarnung(t, k, regelnDesTurniers(v, t)); !w.empty())
+        o["warnung"] = q(w);
     if (folgtHoffnungsrunde(t, k))
         o["hinweis"] = QSATZ("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter.size())
                            .arg(t.runden[static_cast<std::size_t>(k) + 1].startnummern.size());
@@ -439,7 +463,10 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
             // AJS 24: Kreuze, im Finale die Summe der Tanzplätze.
             z["punkte"] = a.art != AjsErgebnisart::Plaetze ? q(ajsErgebnisText(a, p))
                           : p.letzter ? QString() : QString::number(p.skating.summe).replace(QLatin1Char('.'), QLatin1Char(','));
-            z["platz"] = q(platzText(p.platz));
+            if (ajsEinstufung(r.ajs.regeln)) // Sichtung: Klasse statt Platz
+                z["klasse"] = p.klasse.empty() ? QStringLiteral("–") : q(p.klasse);
+            else
+                z["platz"] = q(platzText(p.platz));
             zeilen.append(z);
         }
         o["zeilen"] = zeilen;
@@ -542,7 +569,20 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
     }
     o["abgeschlossen"] = ergebnisFreigegeben(t);
     QJsonArray zeilen;
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    const Gesamtergebnis g = nachKlassen(t, gesamtergebnisImTurnier(t, regeln));
+    if (istSichtung(t)) { // Klassen statt Plätzen (TAF F.2.8.10)
+        const std::map<int, std::string> klassen = sichtungsklassen(t);
+        for (const Ergebniszeile &e : g.zeilen) {
+            QJsonObject z = starterJson(v, t, e.startnummer);
+            const auto k = klassen.find(e.startnummer);
+            z["klasse"] = k == klassen.end() ? QStringLiteral("–") : q(k->second);
+            zeilen.append(z);
+        }
+        o["sichtung"] = true;
+        o["zeilen"] = zeilen;
+        return o;
+    }
     for (const Ergebniszeile &e : g.zeilen) {
         QJsonObject z = starterJson(v, t, e.startnummer);
         z["platz"] = q(platzMitStatus(e));
@@ -550,6 +590,23 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
         zeilen.append(z);
     }
     o["zeilen"] = zeilen;
+    // Derselbe Grund wie auf der Siegerehrungsliste: Die Plätze gelten noch nicht. Dazu, wer die offene Stichrunde tanzt.
+    if (const std::string w = stichrundeHaeltErgebnisAuf(t, regeln); !w.empty()) {
+        o["warnung"] = q(w);
+        QJsonArray offen;
+        for (const Stichrunde &s : t.stichrunden) {
+            if (!aendertPlaetze(s) || werteStichrundeImTurnier(t, s, regeln).auswertbar)
+                continue;
+            QJsonArray paare, taenze;
+            for (int nr : s.startnummern)
+                paare.append(starterJson(v, t, nr));
+            for (const std::string &tanz : taenzeDerStichrunde(t, s))
+                taenze.append(q(tanz));
+            offen.append(QJsonObject{{"rundenname", q(stichrundenName(s))}, {"taenze", taenze}, {"zeilen", paare}});
+        }
+        if (!offen.isEmpty())
+            o["stichrunden"] = offen;
+    }
     // Kombiniertes Turnier: Plätze je Turnier für die Siegerehrung.
     QJsonArray teile;
     for (const Teilergebnis &te : teilergebnisse(v, t, g)) {
@@ -721,7 +778,7 @@ QJsonObject leitungTeil(const Veranstaltung &v, const Turnier &t, const QString 
 {
     const int ri = rundeOderLaufende(t, runde);
     if (teil == QLatin1String("vorstellung"))
-        return teilVorstellung(v, t);
+        return teilVorstellung(v, t, ri);
     if (teil == QLatin1String("auslosung"))
         return teilAuslosung(t, ri);
     if (teil == QLatin1String("zwischenstand"))

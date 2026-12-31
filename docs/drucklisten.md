@@ -17,6 +17,14 @@ werden sie in `src/druck/zeichnen.cpp`.
 - Ergebnislisten: Platz, Nr., Paar, Verein mit LTV, geschlagene Paare
   („Geschl.“, TSO C 16.2.2).
 - Führendes Turnier einer Kombination: „Gesamtergebnis (gemeinsam mit …)“ über der gemeinsamen Liste
+- Partnerturnier einer Kombination: Startliste, korrigierte Startliste und Turnierbericht nennen nur dessen Paare, gezählt
+  auch je Runde. Runden, Leitung und Wertungsgericht kommen aus dem führenden Turnier, dessen Bericht nennt das ganze Feld.
+- Kleines Finale, Platzierungsrunde, Hoffnungsrunde: Die Qualifikationsübersicht nennt als Ziel die Runde der Gewählten und
+  bei den übrigen die Runde, in der sie weitertanzen.
+- Qualifizierte, Ausgeschiedene und Qualifikationsübersicht warnen in der Vorschau und auf dem Blatt, wenn die Wertungen nach
+  einer Korrektur ein anderes Feld ergeben als das der angelegten nächsten Runde.
+- Vorstellungsliste und Auslosungen: ohne Paare, die vor der Runde ausgefallen oder disqualifiziert sind, und ohne den Grund.
+- Sichtung (TAF): Die Ergebnisliste ordnet nach Klasse, darin nach Startnummer. Die Folge der Punkte ist intern (D.9.2).
 - WDSF: Turnierbericht und Deckblatt nennen zu Offiziellen und Wertungsrichtern die Nation
 - Wertungstabelle Endrunde: Majorität; „Summe“ ist die laufende Summe der
   Tanzplätze.

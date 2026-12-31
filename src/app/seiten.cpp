@@ -31,11 +31,13 @@
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
 #include "kern/fundstellen.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/skating.h"
 #include "kern/startgeld.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
+#include "server/monitorfolge.h"
 #include "runden.h"
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
@@ -2989,6 +2991,43 @@ ErgebnisTabelle::ErgebnisTabelle(QWidget *eltern)
     setAlternatingRowColors(true);
 }
 
+namespace {
+// Ergebnis ohne Tanzplätze: Klassen einer Sichtung oder die Plätze eines Partnerturniers.
+struct Kurzzeile {
+    QString vorn;
+    int startnummer = 0;
+    int geschlagen = -2; // -2: Spalte entfällt
+};
+void zeigeKurz(QTableWidget *tab, const Veranstaltung &v, const Turnier &getanzt, const QString &spalte, const std::vector<Kurzzeile> &zeilen)
+{
+    QStringList kopf{spalte, ErgebnisTabelle::tr("Nr."), starterText(v, getanzt, ErgebnisTabelle::tr("Paar"))};
+    if (!zeilen.empty() && zeilen.front().geschlagen > -2)
+        kopf << ErgebnisTabelle::tr("Geschlagen");
+    for (int i = 0; i < tab->columnCount(); ++i)
+        tab->setColumnHidden(i, false); // vom vorigen Turnier
+    tab->setColumnCount(static_cast<int>(kopf.size()));
+    for (int i = 0; i < static_cast<int>(kopf.size()); ++i)
+        tab->setColumnHidden(i, false);
+    tab->setHorizontalHeaderLabels(kopf);
+    tab->setRowCount(static_cast<int>(zeilen.size()));
+    for (int i = 0; i < static_cast<int>(zeilen.size()); ++i) {
+        const Kurzzeile &z = zeilen[static_cast<std::size_t>(i)];
+        const Starter *s = starterMitNummer(v, getanzt, z.startnummer);
+        auto *vorn = festesItem(z.vorn, Qt::AlignCenter);
+        QFont fett = vorn->font();
+        fett.setBold(true);
+        vorn->setFont(fett);
+        tab->setItem(i, 0, vorn);
+        tab->setItem(i, 1, festesItem(QString::number(z.startnummer), Qt::AlignCenter));
+        tab->setItem(i, 2, festesItem(s ? paarName(*s) : ErgebnisTabelle::tr("(nicht in der Startliste)")));
+        if (kopf.size() > 3)
+            tab->setItem(i, 3, festesItem(z.geschlagen < 0 ? ErgebnisTabelle::tr("–") : QString::number(z.geschlagen), Qt::AlignCenter));
+    }
+    tab->resizeColumnsToContents();
+    tab->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+}
+} // namespace
+
 bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *grund, const Runde *nur)
 {
     clear();
@@ -3000,6 +3039,16 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
             *grund = text;
         return false;
     };
+    if (const Turnier *f = nur ? nullptr : fuehrendesTurnier(v, t)) { // Partner: getanzt wird im führenden, hier die eigenen Plätze (F I 7.1.10)
+        if (!endrundeAuswertbar(*f))
+            return nicht(tr("Gemeinsam getanzt mit „%1“. Das Ergebnis folgt, sobald dort die Endrunde ausgewertet ist.")
+                             .arg(anzeigeBezeichnung(QString::fromStdString(turnierTitel(*f)))));
+        std::vector<Kurzzeile> zeilen;
+        for (const Ergebniszeile &z : endstandDesTurniers(v, t).ergebnis.zeilen)
+            zeilen.push_back({QString::fromStdString(platzMitStatus(z)).remove(u'.'), z.startnummer, std::max(-1, z.geschlagen)});
+        zeigeKurz(this, v, *f, tr("Platz"), zeilen);
+        return true;
+    }
     const Runde *r = nur ? nur : endrunde(t);
     if (!r)
         return nicht(tr("Noch keine Endrunde angelegt."));
@@ -3012,6 +3061,14 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
                                          "(%1 offene Hinweise).")
                                           .arg(a.fehler.size())
                                     : tr("Ergebnis folgt, sobald alle Wertungen vollständig sind."));
+    if (!nur && istSichtung(t)) { // TAF F.2.8.10: Klassen statt Plätzen und Punkten
+        const std::map<int, std::string> klassen = sichtungsklassen(t);
+        std::vector<Kurzzeile> zeilen;
+        for (const Ergebniszeile &z : nachKlassen(t, gesamtergebnisImTurnier(t, regelnDesTurniers(v, t))).zeilen)
+            zeilen.push_back({klassen.count(z.startnummer) ? anzeigeBezeichnung(QString::fromStdString(klassen.at(z.startnummer))) : tr("–"), z.startnummer});
+        zeigeKurz(this, v, t, tr("Klasse"), zeilen);
+        return true;
+    }
     const int nt = static_cast<int>(taenze.size());
     QStringList kopf{tr("Platz"), tr("Nr."), starterText(v, t, tr("Paar"))};
     for (const auto &tanz : taenze)

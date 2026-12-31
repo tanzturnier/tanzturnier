@@ -278,6 +278,23 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dies
     QJsonArray starter;
     const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
     std::vector<Teilzeile> eigene;
+    if (istSichtung(t)) { // Nur Klassen: Punkte und Plätze sind Rechenwerte und bleiben intern (TAF F.2.8.10, D.9.2)
+        const std::map<int, std::string> klassen = sichtungsklassen(t);
+        for (const Ergebniszeile &e : nachKlassen(t, gesamt).zeilen) {
+            const auto k = klassen.find(e.startnummer);
+            QJsonObject z{{"startnummer", e.startnummer}, {"klasse", k == klassen.end() ? QStringLiteral("–") : q(k->second)}};
+            if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
+                z["namen"] = q(anzeigename(*s));
+                z["verein"] = q(s->verein.name);
+            }
+            starter.append(z);
+        }
+        o["art"] = QStringLiteral("sichtung");
+        o["taenze"] = o["taenzeKurz"] = QJsonArray();
+        o["starter"] = starter;
+        o["vollstaendig"] = !starter.isEmpty();
+        return o;
+    }
     const std::vector<Teilergebnis> teile = vollstaendigeTeilergebnisse(v, t, gesamt);
     for (const Teilergebnis &te : teile)
         if (te.turnierId == gefragt.id)

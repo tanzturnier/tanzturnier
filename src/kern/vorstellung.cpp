@@ -22,7 +22,8 @@ bool reihenfolgeAusAuslosung(const Turnier &t, const Runde &r, std::vector<int> 
     for (const auto &g : ersterTanz) {
         if (g.size() != 1)
             return false;
-        folge.push_back(g.front());
+        if (std::find(nummern.begin(), nummern.end(), g.front()) != nummern.end()) // Ausgefallene fehlen, die Folge bleibt
+            folge.push_back(g.front());
     }
     if (folge.size() != nummern.size())
         return false;
@@ -50,10 +51,7 @@ Vorstellung vorstellung(const Turnier &t, int rundenIndex)
     }
     if (r) {
         v.endrunde = istPlatzierungsrunde(*r);
-        v.startnummern = r->startnummern;
-        for (const Rundenausfall &a : r->ausfaelle) // tritt nicht an: nicht ansagen
-            if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation)
-                std::erase(v.startnummern, a.startnummer);
+        v.startnummern = antretendePaare(*r); // wer nicht antritt, wird nicht angesagt
     } else {
         for (const Meldung &m : t.meldungen)
             if (startet(m))

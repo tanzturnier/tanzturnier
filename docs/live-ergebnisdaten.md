@@ -99,7 +99,7 @@ Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je P
 
 Jede Runde mit absoluter Wertung trägt `"scoring": "absolute"`, auch die Vorrunde; `advance` fehlt dort. `total` sind die Punkte mit drei Nachkommastellen nach Abzügen, mehr ist besser. In der Endrunde nennt `dancePoints` sie zusätzlich je Tanz, in Vor- und Zwischenrunden nicht. Wer vor der Runde zurückzieht oder disqualifiziert wird, hat keine Punkte. Einzeln getanzte Tänze sind in `dances` mit `solo` gekennzeichnet.
 
-Eine Sichtung (TAF) vergibt Klassen, keine Plätze: Runde und `ranking` nennen je Starter `class`, `rank`, `total` und `dancePoints` fehlen.
+Eine Sichtung (TAF) vergibt Klassen, keine Plätze: Runde und `ranking` nennen je Starter `class`, `rank`, `total` und `dancePoints` fehlen. Geordnet sind sie nach Klasse und Startnummer, denn die Folge der Punkte ist intern. Im TV-Export steht die Klasse in der Spalte `rank`, `score` bleibt leer.
 
 Das gilt für AJS 3.0. AJS 24 rechnet mit Kreuzen und Plätzen und steht deshalb wie eine gewöhnliche Runde im Dokument: in Vor- und Zwischenrunden mit `advance` und der Kreuzsumme, in der Endrunde mit `"scoring": "skating"`, Platzsumme und Tanzplätzen.
 

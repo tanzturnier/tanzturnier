@@ -210,6 +210,18 @@ bool istKombiniert(const Veranstaltung &v, const Turnier &t)
     return t.kombination.gesetzt() || fuehrendesTurnier(v, t);
 }
 
+std::vector<const Meldung *> meldungenDesTurniers(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<const Meldung *> l;
+    for (const Meldung &m : t.meldungen)
+        l.push_back(&m);
+    if (const Turnier *f = fuehrendesTurnier(v, t))
+        for (const Meldung &m : f->meldungen)
+            if (ursprungDerMeldung(*f, m) == t.id)
+                l.push_back(&m);
+    return l;
+}
+
 bool gemeinsamTanzbar(const Turnier &a, const Turnier &b)
 {
     const auto solo = [](const Turnier &t) { return t.wettbewerbsart == "SoloMaennlich" || t.wettbewerbsart == "SoloWeiblich"; };

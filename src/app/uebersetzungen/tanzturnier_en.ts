@@ -4585,10 +4585,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Judging in progress, %1 of %2 sheets entered</translation>
     </message>
     <message>
-        <source>Endrunde</source>
-        <translation>Final</translation>
-    </message>
-    <message>
         <source>alle Starter</source>
         <translation>all entrants</translation>
     </message>
@@ -8207,6 +8203,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten Runde.</source>
         <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
+    </message>
+    <message>
+        <source>Veraltet: Nach einer Korrektur ergeben die Wertungen von „%1“ ein anderes Starterfeld als das der angelegten nächsten Runde. Nicht aushängen oder ansagen. Im Ablauf zu dieser Runde zurückgehen und mit „Weiter“ die nächste Runde neu anlegen oder ihr Feld mit Begründung behalten.</source>
+        <translation>Out of date: after a correction the marks of “%1” give a different field than that of the next round already created. Do not post or announce. In the workflow, go back to this round and use “Next” to create the next round again or keep its field with a reason.</translation>
     </message>
 </context>
 <context>
@@ -17693,6 +17693,14 @@ Unlock for changes?</translation>
     <message>
         <source>Geschlagen</source>
         <translation>Beaten</translation>
+    </message>
+    <message>
+        <source>Gemeinsam getanzt mit „%1“. Das Ergebnis folgt, sobald dort die Endrunde ausgewertet ist.</source>
+        <translation>Danced together with “%1”. The result follows once the final there has been evaluated.</translation>
+    </message>
+    <message>
+        <source>Klasse</source>
+        <translation>Class</translation>
     </message>
 </context>
 <context>

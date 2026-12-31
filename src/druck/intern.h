@@ -11,6 +11,7 @@
 #include <QString>
 
 #include <map>
+#include <set>
 #include <string>
 
 namespace tz::druckintern {
@@ -187,7 +188,8 @@ Dokument individuelleWertungen(const Veranstaltung &v, int turnierIndex);
 Dokument ergebnisNachLtv(const Veranstaltung &v, int turnierIndex);
 Dokument startbuchpunkte(const Veranstaltung &v, int turnierIndex);
 // Formation, Gruppe: je Team, wer in welchen Runden getanzt hat (TSO G I 11.11, D 7.1.1); sonst leer
-QList<Abschnitt> eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t);
+// `nur`: nur diese Startnummern (Bericht eines Partnerturniers); nullptr = alle.
+QList<Abschnitt> eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t, const std::set<int> *nur = nullptr);
 Dokument wdsfTurnierbericht(const Veranstaltung &v, int turnierIndex); // immer englisch
 Dokument ajsAbweichungsliste(const Veranstaltung &v, int turnierIndex); // vertraulich, nur Chairperson
 Dokument platzabweichungsliste(const Veranstaltung &v, int turnierIndex); // ebenso
@@ -223,8 +225,8 @@ QString geschlagenText(const std::map<int, Ergebnisstand> &m, int startnummer);
 QString sonderstartText(Sonderstart s);
 // Vermerke der Kontrollkommission (F I 10.2) je Runde, Wortlaut der TSO:
 // „Nr. 12 (Vorrunde): Verwarnung wegen Schrittbegrenzung“.
-QStringList schrittvermerkZeilen(const Turnier &t);
+QStringList schrittvermerkZeilen(const Turnier &t, const std::set<int> *nur = nullptr);
 // Vermerke der Turnierleitung wegen Trickbegrenzung (Formation, TSO G I 8.3.1), die Probe zuerst.
-QStringList trickvermerkZeilen(const Turnier &t);
+QStringList trickvermerkZeilen(const Turnier &t, const std::set<int> *nur = nullptr);
 
 } // namespace tz::druckintern
