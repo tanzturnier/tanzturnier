@@ -8213,12 +8213,12 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Because of the tie, no number is possible for the final (at most %1): another round with all tied couples if the chairperson so decides, giving a reason.</translation>
     </message>
     <message>
-        <source>Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz (TSO F I 6.7.5).</source>
-        <translation>Did not start or withdrew: %1, jointly in last place there (TSO F I 6.7.5).</translation>
+        <source>Nr. %1 ist zur Stichrunde nicht angetreten: letzter Platz in allen Tänzen.</source>
+        <translation>No. %1 did not start in the dance-off: last place in all dances.</translation>
     </message>
     <message>
-        <source>Nicht angetreten oder abgebrochen: %1, dort gemeinsam auf dem letzten Platz.</source>
-        <translation>Did not start or withdrew: %1, jointly in last place there.</translation>
+        <source>Nr. %1 hat die Stichrunde abgebrochen: letzter Platz ab %2.</source>
+        <translation>No. %1 withdrew from the dance-off: last place from %2.</translation>
     </message>
 </context>
 <context>
@@ -27914,10 +27914,6 @@ Change to the free No. %5?</translation>
         <translation>Couple drops out</translation>
     </message>
     <message>
-        <source>Tritt ein Paar nicht an oder bricht es ab, bekommt es ab diesem Tanz von allen Wertungsrichtern den letzten Platz. Fallen mehrere aus, stehen sie gemeinsam dort.</source>
-        <translation>If a couple does not start or withdraws, all adjudicators give it last place from this dance on. If several drop out, they share that place.</translation>
-    </message>
-    <message>
         <source>Nr. %1: Ausfall zurücknehmen</source>
         <translation>No. %1: undo dropping out</translation>
     </message>
@@ -27928,6 +27924,10 @@ Change to the free No. %5?</translation>
     <message>
         <source>Nr. %1 bricht ab, letzter Platz ab %2</source>
         <translation>No. %1 withdraws, last place from %2</translation>
+    </message>
+    <message>
+        <source>Tritt ein Paar nicht an oder bricht es ab, bekommt es ab diesem Tanz von allen Wertungsrichtern den letzten Platz. Die übrigen rücken auf. Fallen mehrere aus, stehen sie gemeinsam dort.</source>
+        <translation>If a couple does not start or withdraws, all adjudicators give it last place from this dance on. The others move up. If several drop out, they share that place.</translation>
     </message>
 </context>
 <context>
@@ -28622,6 +28622,10 @@ Reason for the competition report:</translation>
     <message>
         <source>Das Turnier auf WDSF umstellen? Diese Angaben ändern sich:</source>
         <translation>Change the competition to WDSF? These entries will change:</translation>
+    </message>
+    <message>
+        <source>Meisterschaftsplätze: %1 → %2</source>
+        <translation>Championship places: %1 → %2</translation>
     </message>
 </context>
 <context>

@@ -25,7 +25,7 @@
    "type": "integer",
    "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
    "minimum": 2,
-   "maximum": 7
+   "maximum": 8
   },
   "titel": {
    "type": "string"
@@ -2297,6 +2297,14 @@
        }
       }
      }
+    },
+    "ausfaelle": {
+     "type": "array",
+     "description": "Nicht angetreten oder abgebrochen. Ab abTanz steht das Paar in „wertungen“ bei allen Wertungsrichtern auf dem letzten Platz, mehrere gemeinsam; die übrigen haben die Plätze ab 1 je einmal",
+     "items": {
+      "$ref": "#/$defs/ausfall"
+     },
+     "x-seit": "Format 8"
     },
     "zweck": {
      "type": "string",

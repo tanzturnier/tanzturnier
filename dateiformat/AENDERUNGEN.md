@@ -2,6 +2,12 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
+## Format 8
+
+2026-12-31. Nur mit einem Ausfall in einer Stichrunde. Ein älteres Programm hielte gemeinsame letzte Plätze für Eingabefehler und ließe die Stichrunde nicht gelten.
+
+- Stichrunde: `ausfaelle` (nicht angetreten oder abgebrochen, wie an der Runde)
+
 ## 2026-12-31
 
 - Turnier: `dqPlatzFrei` (abgeschlossen mit freiem Platz für Disqualifizierte in jeder Runde). Fehlt es bei einem abgeschlossenen DTV-Turnier mit Disqualifikation, sind die Paare hinter einem in Vor- oder Zwischenrunde Disqualifizierten aufgerückt.

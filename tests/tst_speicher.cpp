@@ -1236,6 +1236,7 @@ private slots:
         QCOMPARE(u.stichrunden[1].platzBis, 2);
         QCOMPARE(u.stichrunden[1].angesetztDurch, std::string("Veranstalter"));
         QCOMPARE(u.stichrunden[1].erfassteZettel, (std::vector<int>{1}));
+        QVERIFY(u.stichrunden[1].ausfaelle.empty());
         QCOMPARE(u.runden.front().ausfaelle.front().art, Ausfallart::Disqualifikation);
         QCOMPARE(u.runden.front().lifts.front().tanz, std::string("Tango"));
         QCOMPARE(u.runden.front().eingabeart, Eingabeart::Kreuzsumme);
@@ -2408,6 +2409,33 @@ private:
         QVERIFY(x.wrGruppen == s.wrGruppen);
         QCOMPARE(x.gleichstandGruppe, s.gleichstandGruppe);
     }
+    // Prüfrunde 2, SK-2: Der Ausfall in der Stichrunde bleibt erhalten und hebt nur dann die Formatversion.
+    void ausfallInStichrunde()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.startnummern = {11, 12};
+        s.wertungen = {{{1}, {2}}, {{2}, {1}}};
+        t.stichrunden.push_back(s);
+        v.turniere.push_back(t);
+        const QJsonObject ohne = nachJson(v);
+        QCOMPARE(ohne["format"].toInt(), kFormatVersion);
+        QVERIFY(!ohne["turniere"][0]["stichrunden"][0].toObject().contains("ausfaelle"));
+        v.turniere[0].stichrunden[0].ausfaelle.push_back({11, 1, Ausfallart::Aufgabe, false, {}, {}});
+        const QJsonObject mit = nachJson(v);
+        QCOMPARE(mit["format"].toInt(), 8);
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(mit, w, &fehler), qPrintable(fehler));
+        const auto &a = w.turniere[0].stichrunden[0].ausfaelle;
+        QVERIFY(a.size() == 1 && a[0].startnummer == 11 && a[0].abTanz == 1 && a[0].art == Ausfallart::Aufgabe);
+        QCOMPARE(nachJson(w), mit);
+        QVERIFY(ausJson(ohne, w, &fehler) && w.turniere[0].stichrunden[0].ausfaelle.empty());
+    }
+
 };
 
 QTEST_APPLESS_MAIN(TstSpeicher)

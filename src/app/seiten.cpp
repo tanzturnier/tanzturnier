@@ -1596,12 +1596,22 @@ bool TurnierSeite::bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, 
     feld(tr("Startgruppe"), alt.startgruppe, neu.startgruppe);
     feld(tr("Startklasse"), alt.startklasse, neu.startklasse);
     feld(tr("Turnierart"), alt.turnierart, neu.turnierart);
+    const auto taenze = [](const Turnier &x) {
+        QStringList l;
+        for (const std::string &tanz : x.taenze)
+            l << anzeigeTanz(tanz);
+        return l.join(QStringLiteral(", ")).toStdString();
+    };
+    feld(tr("Tänze"), taenze(alt), taenze(neu));
+    if (alt.meisterschaftsplaetze != neu.meisterschaftsplaetze && alt.meisterschaftsplaetze > 0)
+        verlust << tr("Meisterschaftsplätze: %1 → %2").arg(alt.meisterschaftsplaetze).arg(neu.meisterschaftsplaetze);
     if (alt.rollen.beisitzerIds.size() != neu.rollen.beisitzerIds.size())
         verlust << tr("Beisitzer: entfällt");
     const Turnier leer = vorlageTurnier(*m_k.v, m_k.regelwerk);
     const bool unbearbeitet = ziel != Verband::DTV && alt.meldungen.empty() && alt.rollen.beisitzerIds.empty() && alt.wettbewerbsart == leer.wettbewerbsart
                               && alt.turnierform == leer.turnierform && alt.startgruppe == leer.startgruppe
-                              && alt.startklasse == leer.startklasse && alt.turnierart == leer.turnierart;
+                              && alt.startklasse == leer.startklasse && alt.turnierart == leer.turnierart && alt.taenze == leer.taenze
+                              && alt.meisterschaftsplaetze == leer.meisterschaftsplaetze;
     if (verlust.isEmpty() || unbearbeitet)
         return true;
     const QString text = (ziel == Verband::TAF    ? tr("Das Turnier auf TAF umstellen? Diese Angaben ändern sich:")
@@ -1625,6 +1635,13 @@ static void uebernimmAngaben(Turnier &t, const Turnier &a)
     t.startklasse = a.startklasse;
     t.turnierart = a.turnierart;
     t.taenze = a.taenze;
+    t.meisterschaftsplaetze = a.meisterschaftsplaetze;
+}
+
+static bool gleicheAngaben(const Turnier &a, const Turnier &b)
+{
+    return a.wettbewerbsart == b.wettbewerbsart && a.turnierform == b.turnierform && a.startgruppe == b.startgruppe && a.startklasse == b.startklasse
+           && a.turnierart == b.turnierart && a.taenze == b.taenze && a.meisterschaftsplaetze == b.meisterschaftsplaetze;
 }
 
 // „WDSF“ am Anfang der Zulassung kam dazu oder fiel weg: Die Listen folgen dem Regelwerk des Verbands, die Angaben auf
@@ -1645,23 +1662,27 @@ void TurnierSeite::zulassungGeaendert()
     if (wdsf)
         if (const QString g = wdsfGruppeZurDtvGruppe(qs(neu.startgruppe)); !g.isEmpty())
             neu.startgruppe = ss(g);
-    bool angepasst = passeAnZulassung(*m_k.v, neu);
-    if (angepasst && !wdsf && gemerkt != m_vorWechsel.end() && !istWdsf(gemerkt->second.turnierform)) {
-        uebernimmAngaben(neu, gemerkt->second);
-        m_vorWechsel.erase(gemerkt);
-    } else if (angepasst) {
-        angepasst = bestaetigeUmstellung(*t, neu, wdsf ? Verband::WDSF : Verband::DTV);
+    if (passeAnZulassung(*m_k.v, neu)) {
+        // Zurück nach einem Fehlgriff: der Stand von vorher. Ohne Frage nur, wenn die Angaben noch die Vorgaben vom Umstellen sind.
+        const bool zurueck = gemerkt != m_vorWechsel.end() && istWdsf(gemerkt->second.vorher.turnierform) == wdsf;
+        if (zurueck)
+            uebernimmAngaben(neu, gemerkt->second.vorher);
+        if (!meisterschaftsplaetzeMoeglich(neu, regelnDesTurniers(*m_k.v, neu)))
+            neu.meisterschaftsplaetze = 0;
+        const bool still = zurueck && gemerkt->second.vorgaben && gleicheAngaben(*t, gemerkt->second.nachher);
+        const bool umstellen = still || bestaetigeUmstellung(*t, neu, wdsf ? Verband::WDSF : Verband::DTV);
         t = turnier();
         if (!t)
             return;
-        if (angepasst && wdsf)
-            m_vorWechsel[schluessel] = *t;
-    }
-    if (angepasst) {
-        uebernimmAngaben(*t, neu);
-        if (const Regelwerk *r = regelwerk(); r && !meisterschaftsplaetzeMoeglich(*t, *r))
-            t->meisterschaftsplaetze = 0;
-        m_k.geaendert();
+        if (umstellen) {
+            Verbandswechsel &w = m_vorWechsel[schluessel] = {*t, neu, !zurueck};
+            uebernimmAngaben(*t, neu);
+            m_k.geaendert();
+            zeige(m_turnier); // ergänzt Vorgaben
+            if ((t = turnier()))
+                w.nachher = *t;
+            return;
+        }
     }
     zeige(m_turnier);
 }
@@ -1686,7 +1707,10 @@ void TurnierSeite::verbandGewaehlt()
     const std::string schluessel = wechselschluessel(*t);
     const auto gemerkt = m_vorWechsel.find(schluessel);
     const bool zurueck = !taf && gemerkt != m_vorWechsel.end();
-    if (!zurueck && wechsleVerband(probe, probe.turniere.front(), taf)) {
+    const bool still = zurueck && gleicheAngaben(*t, gemerkt->second.nachher);
+    if (!still && wechsleVerband(probe, probe.turniere.front(), taf)) {
+        if (zurueck)
+            uebernimmAngaben(probe.turniere.front(), gemerkt->second.vorher);
         if (!bestaetigeUmstellung(*t, probe.turniere.front(), taf ? Verband::TAF : Verband::DTV)) {
             zeigeVerband();
             return;
@@ -1699,9 +1723,9 @@ void TurnierSeite::verbandGewaehlt()
         return;
     }
     if (taf) {
-        m_vorWechsel[schluessel] = vorher;
+        m_vorWechsel[schluessel] = {vorher, *t, true};
     } else if (zurueck) { // Fehlgriff: alles wieder wie vor dem Umstellen
-        const Turnier &a = gemerkt->second;
+        const Turnier &a = gemerkt->second.vorher;
         uebernimmAngaben(*t, a);
         t->rollen.beisitzerIds = a.rollen.beisitzerIds;
         std::erase_if(t->rollen.beisitzerIds, [&](int id) { return !findeFunktionaer(*m_k.v, id); }); // inzwischen gelöscht

@@ -30,9 +30,11 @@ namespace tz::netz {
 // Ein Stand mit Version 5 überginge sie und schickte das Turnier ohne sie zurück.
 // 7 (2026-12-31): Turnierteile tragen `dqPlatzFrei`. Ein Stand mit Version 6 überginge es, und
 // dieselben Turniere hätten je nach Rechner verschiedene Plätze.
+// 8 (2026-12-31): Stichrunden tragen `ausfaelle` (Veranstaltungsdatei Format 8). Ein Stand mit Version 7 überginge sie,
+// hielte die gemeinsamen letzten Plätze für Eingabefehler und schickte das Turnier ohne sie zurück.
 // Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
 // (tst_dateiformat, netzfelderJeProtokoll).
-constexpr int kProtokollVersion = 7;
+constexpr int kProtokollVersion = 8;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;

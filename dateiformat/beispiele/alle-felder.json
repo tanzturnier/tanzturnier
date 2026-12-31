@@ -57,7 +57,7 @@
    "maxPaare": 10
   }
  ],
- "format": 7,
+ "format": 8,
  "funktionaere": [
   {
    "ausEsv": true,
@@ -867,6 +867,15 @@
     {
      "angesetzt": "2027-03-13T12:00:00",
      "angesetztDurch": "Turnierleiter",
+     "ausfaelle": [
+      {
+       "abTanz": 0,
+       "art": "nichtAngetreten",
+       "begruendung": "",
+       "entschuldigt": false,
+       "startnummer": 12
+      }
+     ],
      "erfassteZettel": [
       1,
       2

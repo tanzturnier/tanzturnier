@@ -146,7 +146,7 @@ Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paar
 
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
 
-Tritt ein Paar zur Stichrunde nicht an oder bricht es ab, klicken Sie auf dem Zettel auf „Paar fällt aus“ und wählen das Paar. Es bekommt dann von allen Wertungsrichtern den letzten Platz, bei einem Abbruch ab dem Tanz, in dem die Marke steht. Fallen mehrere Paare aus, teilen sie sich den letzten Platz. Über denselben Knopf nehmen Sie den Ausfall zurück.
+Tritt ein Paar zur Stichrunde nicht an oder bricht es ab, klicken Sie auf dem Zettel auf „Paar fällt aus“ und wählen das Paar. Es bekommt dann von allen Wertungsrichtern den letzten Platz, bei einem Abbruch ab dem Tanz, in dem die Marke steht. Die übrigen Paare rücken auf dem Zettel auf, ihre Reihenfolge bleibt. Fallen mehrere Paare aus, teilen sie sich den letzten Platz. Über denselben Knopf nehmen Sie den Ausfall zurück. Haben Sie danach schon weitere Plätze eingetragen oder den Dialog neu geöffnet, geben Sie die Plätze der betroffenen Tänze neu ein.
 
 ## Turnier abschließen
 

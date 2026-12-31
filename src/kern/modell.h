@@ -692,6 +692,9 @@ struct Stichrunde {
     std::string gleichstandGruppe;       // entscheidet bei Gleichstand; leer = geteilt
     bool siegerDisqualifiziert = false;  // PlatzEins ohne Gleichstand: Redance nach Disqualifikation des Siegers (additiv 2026-12-29)
     int wiederholung = 0;                // PlatzEins: 1 = zweite Stichrunde, weil die erste gleich endete (additiv 2026-12-29)
+    // Nicht angetreten oder abgebrochen: ab `abTanz` in `wertungen` von allen Wertungsrichtern der letzte Platz, mehrere
+    // gemeinsam (F I 6.7.5). Benutzt werden startnummer, abTanz und art (additiv 2026-12-31).
+    std::vector<Rundenausfall> ausfaelle;
 };
 // Ändert die Stichrunde Plätze im Ergebnis? Die nach F I 6.5.6 (6.5.6.4) und die Relegation (I 21.3) tun es nicht.
 inline bool aendertPlaetze(const Stichrunde &s)

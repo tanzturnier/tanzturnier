@@ -2077,7 +2077,7 @@ private slots:
     }
 
     // Prüfrunde 2, SK-2 (TSO F I 6.7.5): Zwei von drei Paaren treten zur Stichrunde nicht an und stehen gemeinsam auf dem
-    // letzten Platz. Ein Zettel mit doppelten Plätzen, den nur ein Wertungsrichter so ausgefüllt hat, bleibt ein Fehler.
+    // letzten Platz, aber nur, wenn ihr Ausfall vermerkt ist. Gleiche Plätze ohne Vermerk bleiben ein Eingabefehler.
     void stichrundeMitZweiAusfaellen()
     {
         Veranstaltung v = veranstaltung(3);
@@ -2094,13 +2094,15 @@ private slots:
         QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", r));
         Stichrunde &s = t.stichrunden[0];
 
-        s.wertungen = {{{1, 1, 1}, {3, 2, 2}, {3, 3, 3}}}; // nur der erste hat zweimal die 3
+        s.wertungen = {{{1, 1, 1}, {3, 2, 2}, {3, 3, 3}}}; // ein Zettel mit zweimal der 3
         QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
-        QVERIFY(stichrundenausfallText(t, s).empty());
-        s.wertungen = {{{1, 1, 2}, {3, 3, 3}, {3, 3, 3}}}; // Ausfall steht fest, der dritte Zettel hat keinen Platz 1
+        s.wertungen = {{{1, 1, 1}, {3, 3, 3}, {3, 3, 3}}}; // alle Zettel, aber niemand ist als ausgefallen vermerkt
+        QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
+        QVERIFY(stichrundenausfallSaetze(t, s).empty());
+        s.ausfaelle = {{102, 0, Ausfallart::NichtAngetreten, false, {}, {}}}; // nur einer vermerkt: Nr. 101 braucht Platz 2
         QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
 
-        s.wertungen = {{{1, 1, 1}, {3, 3, 3}, {3, 3, 3}}};
+        s.ausfaelle.push_back({101, 0, Ausfallart::NichtAngetreten, false, {}, {}});
         const Stichrundenauswertung w = werteStichrundeImTurnier(t, s, r);
         QVERIFY2(w.fehler.empty(), w.fehler.empty() ? "" : w.fehler.front().c_str());
         for (const std::string &h : w.ergebnis.hinweise)
@@ -2111,8 +2113,35 @@ private slots:
         QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));
         QCOMPARE(g.zeilen[1].platz, (Platzbereich{2, 3}));
         QCOMPARE(g.zeilen[2].platz, (Platzbereich{2, 3}));
-        const std::string text = stichrundenausfallText(t, s);
-        QVERIFY2(text.find("Nr. 101, 102") != std::string::npos && text.find("F I 6.7.5") != std::string::npos, text.c_str());
+        QCOMPARE(stichrundenausfallSaetze(t, s).size(), std::size_t(2));
+        s.wertungen[0][0][2] = 2; // Ausfall steht fest, der dritte Zettel hat keinen Platz 1
+        QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
+        s.wertungen[0] = {{1, 1, 1}, {2, 3, 3}, {3, 3, 3}}; // ein Ausgefallener steht nicht auf dem letzten Platz
+        QVERIFY(!werteStichrundeImTurnier(t, s, r).fehler.empty());
+    }
+
+    // Prüfrunde 2, SK-2: Wer nicht ausfiel, rückt in der Reihenfolge des Wertungsrichters auf.
+    void ausfallInStichrundeRuecktAuf()
+    {
+        // Spalten: vollständig; die Reihenfolge andersherum; halb eingegeben; ein doppelter Platz.
+        TanzWertungen w = {{1, 4, 0, 2}, {2, 3, 1, 1}, {3, 2, 3, 2}, {4, 1, 0, 4}};
+        for (std::size_t j = 0; j < 4; ++j)
+            setzeAusgefalleneAnsEnde(w, j, {1});
+        QCOMPARE(w, (TanzWertungen{{1, 3, 0, 1}, {4, 4, 4, 4}, {2, 2, 2, 1}, {3, 1, 0, 3}}));
+        for (std::size_t j = 0; j < 4; ++j)
+            setzeAusgefalleneAnsEnde(w, j, {0, 1}); // danach fällt auch das erste Paar aus
+        QCOMPARE(w[0], (std::vector<int>{4, 4, 4, 4}));
+        QCOMPARE(w[2], (std::vector<int>{1, 2, 2, 1}));
+        QCOMPARE(w[3], (std::vector<int>{2, 1, 0, 2}));
+    }
+
+    // Prüfrunde 2, SK-2: Der Wertungsrichter hat das fehlende Paar leer gelassen und den Platz freigehalten.
+    void ausfallInStichrundeLeeresFeld()
+    {
+        TanzWertungen w = {{1, 1}, {0, 0}, {3, 2}};
+        for (std::size_t j = 0; j < 2; ++j)
+            setzeAusgefalleneAnsEnde(w, j, {1});
+        QCOMPARE(w, (TanzWertungen{{1, 1}, {3, 3}, {2, 2}}));
     }
 
     // Prüfrunde 2, WC-1: „WDSF“ in der Zulassung stellt Form, Art und Tänze auf das Regelwerk der WDSF um und zurück.

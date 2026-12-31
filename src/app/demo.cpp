@@ -3905,6 +3905,30 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                            && a->stichrundenStand()->text().contains(QStringLiteral("Stichrunde um Platz 1")),
                        QStringLiteral("Ablauf: Stichrunde – Zettel, Wertung und Turnierbericht über die Vorschau verfügbar"));
                 bild(QStringLiteral("stichrunde"));
+                // Prüfrunde 2, SK-2: Der Ausfall steht im Turnierbericht und auf der Wertungstabelle, das andere Paar gewinnt.
+                druckoptionenAbfangen() = [](QDialog &d) {
+                    auto *sd = qobject_cast<StichrundenDialog *>(&d);
+                    if (sd)
+                        sd->setzeAusfall(1, 0);
+                    return sd != nullptr;
+                };
+                a->stichrundenKnopf()->click();
+                druckoptionenAbfangen() = alterErsatz;
+                {
+                    const QString satz = QStringLiteral("Nr. %1 ist zur Stichrunde nicht angetreten").arg(er.startnummern[1]);
+                    const auto steht = [&](const Dokument &x) {
+                        return std::any_of(x.abschnitte.begin(), x.abschnitte.end(), [&](const Abschnitt &y) {
+                            return y.hinweise.join(u' ').contains(satz)
+                                   || std::any_of(y.zeilen.begin(), y.zeilen.end(), [&](const Zeile &z) { return z.zellen.join(u' ').contains(satz); });
+                        });
+                    };
+                    const bool vermerk = std::any_of(tm.ablauf.vermerke.begin(), tm.ablauf.vermerke.end(),
+                                                     [&](const Vermerk &x) { return QString::fromStdString(x.text).contains(satz); });
+                    const bool gedruckt = steht(erzeuge(f.veranstaltung(), {Liste::Stichrundenwertung, ti, 0})) && steht(turnierbericht(f.veranstaltung(), ti));
+                    const Gesamtergebnis e = gesamtergebnisImTurnier(tm);
+                    pruefe(vermerk && gedruckt && e.zeilen[0].startnummer == er.startnummern[0] && e.zeilen[1].platz == (Platzbereich{2, 2}),
+                           QStringLiteral("Ablauf: Ausfall in der Stichrunde steht im Bericht und auf dem Druck, das andere Paar gewinnt (%1%2)").arg(vermerk).arg(gedruckt));
+                }
                 tm = vorher;
                 a->zeige(ti);
             }

@@ -692,42 +692,193 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(ak.wettbewerbsart && ak.wettbewerbsart->turnierform("WDSF Open"),
                QStringLiteral("Ablauf: WDSF-Turnier wird mit dem Regelwerk der WDSF geprüft"));
     }
-    // Prüfrunde 2, SK-2: Zwei Paare treten zur Stichrunde nicht an und stehen gemeinsam auf dem letzten Platz.
+    // Prüfrunde 2, WC-1: Ein Tippfehler in der Zulassung wirft die gewählten Angaben nicht still weg.
     {
         Veranstaltung v;
-        Turnier t;
-        t.turnierform = "OT";
-        t.taenze = {"LW", "TG"};
-        for (int i = 1; i <= 3; ++i) {
-            Wertungsrichter w;
-            w.id = i;
-            v.wertungsrichter.push_back(w);
-            t.wertungsrichterIds.push_back(i);
+        v.datumVon = v.datumBis = "2027-03-14";
+        Kontext k;
+        k.v = &v;
+        k.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+        k.geaendert = [] {};
+        Turnier t = vorlageTurnier(v, k.regelwerk);
+        t.id = 1;
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        TurnierSeite seite(k);
+        QStringList fragen;
+        bool antwort = true;
+        seite.setzeVerbandsfrage([&](const QString &x) { fragen << x; return antwort; });
+        seite.zeige(0);
+        Turnier &u = v.turniere[0];
+        const auto zulassung = [&](const QString &x) {
+            seite.zulassungFeld()->setText(x);
+            emit seite.zulassungFeld()->textEdited(x);
+            emit seite.zulassungFeld()->editingFinished();
+        };
+        const std::vector<std::string> eigene{"Samba", "Jive"};
+        const auto gewaehlt = [&] {
+            return u.turnierform == "WDSF WM" && u.startgruppe == "Senior II" && u.turnierart == "Latein" && u.taenze == eigene;
+        };
+        zulassung(QStringLiteral("WDSF"));
+        u.turnierform = "WDSF WM";
+        u.startgruppe = "Senior II";
+        u.turnierart = "Latein";
+        u.taenze = eigene;
+        const Turnier stand = u;
+        QStringList stimmt;
+        for (const int meldungen : {0, 20}) {
+            u = stand;
+            u.meldungen.resize(static_cast<std::size_t>(meldungen));
+            fragen.clear();
+            antwort = false; // Nein: alles bleibt
+            zulassung(QStringLiteral("WSDF"));
+            const bool nein = fragen.size() == 1 && fragen[0].contains(QStringLiteral("DTV umstellen")) && fragen[0].contains(QStringLiteral("Senior II"))
+                              && fragen[0].contains(QStringLiteral("Samba")) && gewaehlt();
+            zulassung(QStringLiteral("WDSF"));
+            const bool berichtigt = fragen.size() == 1 && gewaehlt();
+            antwort = true; // Ja: umgestellt, nach der Berichtigung ist der Stand wieder da (mit Meldungen fragt jedes Umstellen)
+            zulassung(QStringLiteral("WSDF"));
+            const bool ja = fragen.size() == 2 && u.turnierform == "OT" && u.turnierart == "Standard";
+            zulassung(QStringLiteral("WDSF"));
+            const bool wieder = fragen.size() == (meldungen > 0 ? 3 : 2) && gewaehlt() && u.meldungen.size() == static_cast<std::size_t>(meldungen);
+            stimmt << QStringLiteral("%1%2%3%4").arg(nein).arg(berichtigt).arg(ja).arg(wieder);
         }
-        Stichrunde s;
-        s.startnummern = {11, 12, 13};
-        s.taenze = t.taenze;
-        StichrundenDialog d(v, t, s, *findeRegelwerk(Verband::DTV, "2027"));
-        const auto ok = [&] { return d.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->isEnabled(); };
-        for (int w = 0; w < 3; ++w)
-            for (int tanz = 0; tanz < 2; ++tanz) {
-                d.setzePlatz(w, tanz, 0, 1);
-                d.setzePlatz(w, tanz, 1, 2);
-                d.setzePlatz(w, tanz, 2, 3);
+        // Seit dem Umstellen auf den DTV geändert: Auch der Weg zur WDSF fragt.
+        zulassung(QStringLiteral("WSDF"));
+        u.turnierart = "Latein";
+        fragen.clear();
+        antwort = false;
+        zulassung(QStringLiteral("WDSF"));
+        const bool auchHin = fragen.size() == 1 && u.turnierform == "OT" && u.turnierart == "Latein";
+        pruefe(stimmt == QStringList{QStringLiteral("1111"), QStringLiteral("1111")} && auchHin,
+               QStringLiteral("Turnierdaten: Tippfehler in der Zulassung fragt vor dem Umstellen, die Angaben der WDSF kommen zurück (%1, %2)")
+                   .arg(stimmt.join(u'/')).arg(auchHin));
+    }
+    // Prüfrunde 2, SK-2: Ausfall in der Stichrunde. Nur wer als ausgefallen vermerkt ist, steht hinten; die übrigen rücken auf.
+    for (const bool wdsf : {false, true}) {
+        const Regelwerk &regeln = *findeRegelwerk(wdsf ? Verband::WDSF : Verband::DTV, "2027");
+        for (const bool formation : {false, true}) {
+            if (wdsf && formation)
+                continue; // dort gibt es keine Stichrunde
+            Veranstaltung v;
+            Turnier t;
+            t.id = 1;
+            t.wettbewerbsart = formation ? "Formation" : "Einzel";
+            t.turnierform = wdsf ? "WDSF Open" : formation ? "AT" : "OT";
+            t.zulassung = wdsf ? "WDSF" : "";
+            t.taenze = formation ? std::vector<std::string>{"Vortrag"} : std::vector<std::string>{"LW", "TG"};
+            for (int i = 1; i <= 3; ++i) {
+                Wertungsrichter w;
+                w.id = i;
+                v.wertungsrichter.push_back(w);
+                t.wertungsrichterIds.push_back(i);
             }
-        d.setzePlatz(0, 0, 1, 3); // ein einzelner Zettel mit zwei dritten Plätzen
-        const bool tippfehler = !ok();
-        d.setzeAusfall(1, 0);
-        d.setzeAusfall(2, 0);
-        const bool beide = ok() && d.stichrunde().wertungen[1][1] == std::vector<int>{3, 3, 3} && d.stichrunde().erfassteZettel.size() == 3
-                           && stichrundenausfallText(t, d.stichrunde()).find("Nr. 12, 13") != std::string::npos;
-        emit d.ausfallKnopf()->menu()->aboutToShow();
-        const bool menue = std::ranges::any_of(d.ausfallKnopf()->menu()->actions(), [](const QAction *x) { return x->text().contains(QStringLiteral("Nr. 12: Ausfall zurücknehmen")); });
-        d.nimmAusfallZurueck(1);
-        const bool zurueck = !ok() && d.stichrunde().wertungen[0][1] == std::vector<int>{0, 0, 0};
-        pruefe(tippfehler && beide && menue && zurueck,
-               QStringLiteral("Stichrunde: zwei ausgefallene Paare gemeinsam auf dem letzten Platz, ein einzelner falscher Zettel sperrt weiter (%1%2%3%4)")
-                   .arg(tippfehler).arg(beide).arg(menue).arg(zurueck));
+            const int taenze = static_cast<int>(t.taenze.size());
+            const auto neu = [&](int n) { // jeder Wertungsrichter setzt 1, 2, 3 … von oben
+                Stichrunde s;
+                s.zweck = wdsf ? Stichrundenzweck::Schnitt : Stichrundenzweck::PlatzEins; // WDSF Einzel: nur die Redance am Schnitt
+                s.taenze = t.taenze;
+                for (int i = 0; i < n; ++i)
+                    s.startnummern.push_back(11 + i);
+                auto d = std::make_unique<StichrundenDialog>(v, t, s, regeln);
+                for (int w = 0; w < 3; ++w)
+                    for (int tanz = 0; tanz < taenze; ++tanz)
+                        for (int i = 0; i < n; ++i)
+                            d->setzePlatz(w, tanz, i, i + 1);
+                return d;
+            };
+            const auto ok = [](const StichrundenDialog &d) { return d.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->isEnabled(); };
+            // „11:1 12:2-3 …“, leer = nicht gewertet
+            const auto rang = [&](const Stichrunde &s) {
+                const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
+                QStringList l;
+                for (std::size_t i = 0; a.auswertbar && i < s.startnummern.size(); ++i) {
+                    const Platzbereich p = a.ergebnis.rang[i];
+                    l << QString::number(s.startnummern[i]) + u':' + QString::number(p.von) + (p.bis > p.von ? u'-' + QString::number(p.bis) : QString());
+                }
+                return l.join(u' ');
+            };
+            QStringList falsch;
+            const auto soll = [&](const char *was, const StichrundenDialog &d, const char *erwartet) {
+                const QString ist = rang(d.stichrunde());
+                if (ist != QLatin1String(erwartet) || !ok(d))
+                    falsch << QStringLiteral("%1: %2 statt %3").arg(QLatin1String(was), ist, QLatin1String(erwartet));
+            };
+            const auto muss = [&](bool x, const char *was) {
+                if (!x)
+                    falsch << QLatin1String(was);
+            };
+            // Ein einziger Vermerk
+            auto d = neu(2);
+            d->setzeAusfall(0, 0);
+            soll("zwei Paare, 11 tritt nicht an", *d, "11:2 12:1");
+            muss(stichrundenausfallSaetze(t, d->stichrunde()).size() == 1, "nur Nr. 11 ist ausgefallen");
+            if (!formation) {
+                d = neu(2); // Tanz 1: 11 vor 12. Tanz 2: 12 Erste. Tanzplätze 3 : 3, je Paar drei erste und drei zweite Plätze: geteilt.
+                d->setzeAusfall(0, 1);
+                soll("zwei Paare, 11 bricht im zweiten Tanz ab", *d, "11:1-2 12:1-2");
+                muss(d->stichrunde().wertungen[0][0] == std::vector<int>{1, 1, 1} && d->stichrunde().wertungen[1][1] == std::vector<int>{1, 1, 1}
+                         && stichrundenausfallSaetze(t, d->stichrunde()).front().find("Nr. 11 hat die Stichrunde abgebrochen") == 0,
+                     "Abbruch ab dem zweiten Tanz");
+            }
+            d = neu(3);
+            d->setzeAusfall(1, 0);
+            soll("drei Paare, 12 tritt nicht an", *d, "11:1 12:3 13:2");
+            d->setzePlatz(0, 0, 2, 1); // Tippfehler neben dem Ausfall
+            muss(!ok(*d), "ein falscher Zettel sperrt auch neben einem Ausfall");
+            d->setzePlatz(0, 0, 1, 1);
+            muss(d->stichrunde().wertungen[0][1][0] == 3, "der Platz des ausgefallenen Paares steht fest");
+            d = neu(4);
+            d->setzeAusfall(2, 0);
+            soll("vier Paare, 13 tritt nicht an", *d, "11:1 12:2 13:4 14:3");
+            // Falsches Paar zuerst: vor oder nach dem richtigen zurückgenommen
+            d = neu(3);
+            d->setzeAusfall(0, 0);
+            d->nimmAusfallZurueck(0);
+            soll("zurückgenommen", *d, "11:1 12:2 13:3");
+            d->setzeAusfall(1, 0);
+            soll("falsches Paar zurückgenommen, dann das richtige", *d, "11:1 12:3 13:2");
+            d = neu(3);
+            d->setzeAusfall(0, 0);
+            d->setzeAusfall(1, 0);
+            soll("zwei Ausfälle", *d, "11:2-3 12:2-3 13:1");
+            muss(d->stichrunde().erfassteZettel.size() == 3, "Zettel gelten als erfasst");
+            d->nimmAusfallZurueck(0);
+            soll("das falsche danach zurückgenommen", *d, "11:1 12:3 13:2");
+            // Speichern, laden, wieder öffnen: Der eine Ausfall ist noch da und lässt sich zurücknehmen.
+            {
+                Veranstaltung x = v;
+                x.turniere.push_back(t);
+                x.turniere[0].stichrunden.push_back(d->stichrunde());
+                Veranstaltung geladen;
+                QString fehler;
+                muss(ausJson(nachJson(x), geladen, &fehler) && geladen.turniere.size() == 1 && geladen.turniere[0].stichrunden.size() == 1, "gespeichert und geladen");
+                StichrundenDialog e(v, t, geladen.turniere[0].stichrunden.at(0), regeln);
+                soll("wieder geöffnet", e, "11:1 12:3 13:2");
+                emit e.ausfallKnopf()->menu()->aboutToShow();
+                muss(std::ranges::any_of(e.ausfallKnopf()->menu()->actions(), [](const QAction *a) { return a->text().contains(QStringLiteral("Nr. 12: Ausfall zurücknehmen")); }),
+                     "Ausfall nach dem Öffnen zurücknehmbar");
+                muss(e.zettel()->item(1, 0)->text() == QStringLiteral("3 (A)"), "die Marke überspringt das ausgefallene Paar");
+                e.nimmAusfallZurueck(1); // Platz von Nr. 12 unter den anderen unbekannt: neu eingeben
+                muss(!ok(e) && e.stichrunde().ausfaelle.empty() && e.stichrunde().wertungen[0] == std::vector<std::vector<int>>(3, {0, 0, 0}), "neu einzugeben");
+                for (int w = 0; w < 3; ++w)
+                    for (int tanz = 0; tanz < taenze; ++tanz)
+                        for (int i = 0; i < 3; ++i)
+                            e.setzePlatz(w, tanz, i, 3 - i);
+                soll("neu eingegeben", e, "11:3 12:2 13:1");
+                e.setzeAusfall(2, 0);
+                soll("und der nächste Ausfall", e, "11:2 12:1 13:3");
+            }
+            // Gleiche letzte Plätze ohne Vermerk bleiben ein Fehler.
+            d = neu(3);
+            for (int w = 0; w < 3; ++w)
+                for (int tanz = 0; tanz < taenze; ++tanz)
+                    d->setzePlatz(w, tanz, 1, 3);
+            muss(!ok(*d), "gleiche Plätze ohne Vermerk");
+            pruefe(falsch.isEmpty(), QStringLiteral("Stichrunde (%1): Ausfall trifft nur das vermerkte Paar, die übrigen rücken auf %2")
+                                         .arg(wdsf ? QStringLiteral("WDSF Einzel") : formation ? QStringLiteral("DTV Formation") : QStringLiteral("DTV Einzel"),
+                                              falsch.join(QStringLiteral("; "))));
+        }
     }
     // Stammdaten: Lizenzen der WDSF beim Eintragen der MIN und für die ganze Liste
     {

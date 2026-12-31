@@ -358,7 +358,11 @@ private:
     bool bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel);
     std::string wechselschluessel(const Turnier &t) const;
     std::optional<std::string> m_zulassungVorher; // vor der laufenden Eingabe
-    std::map<std::string, Turnier> m_vorWechsel; // Stand vor dem Umstellen auf TAF oder WDSF, für den Weg zurück
+    struct Verbandswechsel {
+        Turnier vorher, nachher; // unmittelbar vor und nach dem Umstellen
+        bool vorgaben = false;   // `nachher` sind die Vorgaben des Verbands, nicht ein früherer Stand
+    };
+    std::map<std::string, Verbandswechsel> m_vorWechsel; // letzter Wechsel des Verbands, für den Weg zurück
     std::function<bool(const QString &)> m_verbandsfrage;
     void zeigeVerband();
 
