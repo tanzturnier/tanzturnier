@@ -3,6 +3,7 @@
 #include "aufzeichnungskasten.h"
 
 #include "systemfarben.h"
+#include "wdsflizenzen.h" // wdsfPrueferErsatz()
 #include "upload/zugangsdaten.h"
 #include "wdsf/wdsfaufzeichnung.h"
 
@@ -33,6 +34,10 @@ void richteWdsfEin(WdsfClient &client, const QString &token)
 {
     client.setzeAufzeichnung(wdsfAufzeichnen() ? wdsfAntwortOrdner() : QString());
     client.setzeToken(token);
+    if (const QUrl basis = wdsfPrueferErsatz().basis; !basis.isEmpty()) { // Selbsttest: nie die echte WDSF
+        client.setzeBasis(basis);
+        client.setzeAbstaende(0, 0, 0, 0, 5000);
+    }
 }
 
 WdsfZugangSeite::WdsfZugangSeite(QWidget *eltern) : QWidget(eltern)

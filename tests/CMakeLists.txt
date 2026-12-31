@@ -179,7 +179,7 @@ if(LINUX AND TARGET tanzturnier)
     set_tests_properties(taf_ablauf PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=taf;TANZTURNIER_KEIN_NETZ=1")
     # Ganze Turnierabläufe: ein Turnier von der Meldung bis zum Abschluss, nach jedem Schritt alle Ausgaben verglichen (docs/bauen.md).
-    foreach(ablauf dtv-einzel dtv-formation)
+    foreach(ablauf dtv-einzel wdsf-einzel dtv-formation wdsf-formation)
         string(REPLACE "-" "_" name ${ablauf})
         add_test(NAME ablauf_${name} COMMAND tanzturnier --selbsttest)
         set_tests_properties(ablauf_${name} PROPERTIES TIMEOUT 120

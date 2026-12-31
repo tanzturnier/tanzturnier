@@ -182,25 +182,41 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
         return antwort("age.verifications", json(l));
     });
 
-    const QJsonObject gruppe{{"id", 5}, {"location", "Musterstadt"}, {"country", "Germany"}, {"startDate", "2027-03-13"}, {"endDate", "2027-03-14"}};
+    const auto mit = [](QJsonObject o, const QJsonObject &angaben) {
+        for (auto e = angaben.begin(); e != angaben.end(); ++e)
+            o[e.key()] = e.value();
+        return o;
+    };
+    const auto gruppe = [this, mit] {
+        return mit({{"id", 5}, {"location", "Musterstadt"}, {"country", "Germany"}, {"startDate", "2027-03-13"}, {"endDate", "2027-03-14"}}, gruppenangaben);
+    };
     get(QStringLiteral("/group"), [this, gruppe](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/group"), a))
             return *v;
         const QString ort = a.query().queryItemValue("Location", QUrl::FullyDecoded);
-        return antwort("groups", json(ort.isEmpty() || ort == QLatin1String("Musterstadt") ? QJsonArray{gruppe} : QJsonArray{}));
+        return antwort("groups", json(ort.isEmpty() || ort == gruppe()["location"].toString() ? QJsonArray{gruppe()} : QJsonArray{}));
     });
     get(QStringLiteral("/group/<arg>"), [this, gruppe](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/group/%1").arg(id), a))
             return *v;
-        QJsonObject g = gruppe;
+        QJsonObject g = gruppe();
         g["id"] = id;
-        g["competitions"] = QJsonArray{QJsonObject{{"id", 1000}}, QJsonObject{{"id", "1001"}}};
+        QJsonArray l;
+        for (int w : wettbewerbeDerGruppe.keys())
+            l << QJsonObject{{"id", w}};
+        g["competitions"] = l.isEmpty() ? QJsonArray{QJsonObject{{"id", 1000}}, QJsonObject{{"id", "1001"}}} : l;
         return antwort("group", json(g));
     });
 
-    get(QStringLiteral("/competition"), [this](const HttpAnfrage &a) {
+    get(QStringLiteral("/competition"), [this, mit](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/competition"), a))
             return *v;
+        if (!wettbewerbeDerGruppe.isEmpty()) {
+            QJsonArray l;
+            for (auto w = wettbewerbeDerGruppe.cbegin(); w != wettbewerbeDerGruppe.cend(); ++w)
+                l << mit(wettbewerb(w.key(), false), w.value());
+            return antwort("competitions", json(l));
+        }
         const QUrlQuery q = a.query();
         bool ok1 = true, ok2 = true;
         int seite = q.hasQueryItem("Page") ? q.queryItemValue("Page").toInt(&ok1) : (seiten == Seiten::AbNull ? 0 : 1);
@@ -223,11 +239,11 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
             l << wettbewerb(1000 + i, false);
         return antwort("competitions", json(l));
     });
-    get(QStringLiteral("/competition/<arg>"), [this](int id, const HttpAnfrage &a) {
+    get(QStringLiteral("/competition/<arg>"), [this, mit](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/competition/%1").arg(id), a))
             return *v;
         if (wettbewerbsstatus.contains(id)) {
-            QJsonObject w = wettbewerb(id, true);
+            QJsonObject w = mit(wettbewerb(id, true), wettbewerbeDerGruppe.value(id));
             w["status"] = wettbewerbsstatus.value(id);
             return antwort("competition", json(w));
         }
@@ -360,6 +376,8 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
     get(QStringLiteral("/team/<arg>"), [this](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/team/%1").arg(id), a))
             return *v;
+        if (teams.contains(id))
+            return antwort("team", json(teams.value(id)));
         return antwort("team", json(QJsonObject{{"id", id}, {"name", "TSC Beispiel A"}, {"country", "GER"}, {"status", "Active"},
                                                 {"kind", "Formation"}, {"kindHipHop", ""}, {"size", "Large"}, {"division", "General"},
                                                 {"age", "Adult"}, {"retireOn", QJsonValue()},

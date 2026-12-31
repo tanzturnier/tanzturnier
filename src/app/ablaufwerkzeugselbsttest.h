@@ -146,13 +146,14 @@ public:
     void wechsleWertungsrichter(const QString &alt, const QString &neu, const QString &grund, const QString &entschieden);
     void papier(const QString &wr, const Zettel &z);
     void digi(const QString &wr, const Zettel &z);
+    QString digiSitzung(const QString &wr); // meldet das Digi an, wenn es das noch nicht ist
     // Stichrunde um Platz 1 ansetzen und erfassen: je Wertungsrichter (Kennung in Folge des Gerichts) ein Zettel.
     void stichrunde(const QList<Zettel> &jeRichter);
     // Offene Punkte am Turnierende über ihre Zeilenknöpfe: Ergebnisliste und Turnierbericht erstellen, Zettel eingesandt.
     void unterlagen();
 
     // --- Lesen und Vergleichen --------------------------------------------------
-    QList<Ausgabe> lies(int runde); // alles, was gerade dasteht
+    virtual QList<Ausgabe> lies(int runde); // alles, was gerade dasteht; andere Wertung, eigene Leser: ablaufformationselbsttest.h
     QStringList liesAlles();        // zu allen Runden und im Ganzen, je Aussage eine Zeile
     void vergleiche(const Erwartung &e);
     QJsonObject http(const char *methode, const QString &pfad, const QJsonObject &rumpf = {}, const QString &sitzung = {}, int *status = nullptr);
@@ -162,16 +163,18 @@ public:
     bool warteBis(const std::function<bool()> &fertig, int ms = 10000) const;
 
     const Turnier &t() const;
+    const Veranstaltung &veranstaltung() const;
     int wrId(const QString &kennung) const;
     AblaufSeite *a() const;
     TurnierFenster *fenster() const { return m_tf; }
     void pruefe(bool ok, const QString &was) const { m_pruefe(ok, m_name + QStringLiteral(": ") + was); }
 
-    QByteArray meldung;    // zuletzt an den Verband gesendete Datei (Quelle::Meldung)
+    // Quelle::Meldung: die zuletzt an die ESV gesendete Datei bzw. {"wdsf": Teilnehmer, "offizielle": …}, wie sie nach dem Hochladen bei der WDSF stehen
+    QByteArray meldung;
     QStringList fragen;    // Titel der Rückfragen seit dem letzten Schritt
     QStringList meldungen; // Texte der Meldungen seit dem letzten Schritt
 
-private:
+protected:
     void richteEin(int turnier);
     void oeffneDatei(const QString &pfad);
     void koppleTablet();
@@ -189,6 +192,7 @@ private:
     QList<Ausgabe> liesWebseite(int runde) const;
     QList<Ausgabe> liesFeed(int runde) const;
     Ausgabe liesEsv(int runde) const;
+    Ausgabe liesWdsf(int runde) const;
     Hauptfenster &m_f;
     Pruefer m_pruefe;
     QString m_name;

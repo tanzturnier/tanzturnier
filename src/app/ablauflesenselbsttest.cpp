@@ -10,7 +10,9 @@
 
 #include "feed/feed.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/begriffe.h"
+#include "kern/solofinale.h"
 #include "kern/rundenablauf.h"
 
 #include <QComboBox>
@@ -62,12 +64,15 @@ struct Sammler {
             t << QStringLiteral("%1=%2").arg(i.key()).arg(i.value());
         return t.join(u' ');
     }
-    // „10.–11.“, „14.“; „–“, „D“, „disq.“ und „weiter“ sind kein Platz
+    // „10.–11.“, „14.“; „12. D“: disqualifiziert mit Platz (WDSF). „–“, „D“, „disq.“ und „weiter“ sind kein Platz.
     void platz(int nr, QString text)
     {
-        static const QRegularExpression form(QStringLiteral("^(\\d+)\\.(?:–(\\d+)\\.)?$"));
-        if (const auto m = form.match(text.simplified()); m.hasMatch())
+        static const QRegularExpression form(QStringLiteral("^(\\d+)\\.(?:–(\\d+)\\.)?( D| \\(D\\))?(?: \\(Rückzug\\))?$"));
+        if (const auto m = form.match(text.simplified()); m.hasMatch()) {
             platz(nr, m.captured(1).toInt(), m.captured(2).toInt());
+            if (!m.captured(3).isEmpty())
+                disq << nr;
+        }
     }
     void platz(int nr, int von, int bis) { plaetze[nr] = bis > von ? QStringLiteral("%1-%2").arg(von).arg(bis) : QString::number(von); }
     void heat(const QString &tanz, const QList<QList<int>> &gruppen)
@@ -182,9 +187,9 @@ void ergebniszeilen(Sammler &s, const Tafel &t)
         const int nr = t.feld(z, QStringLiteral("Nr.")).toInt();
         const QString platz = t.feld(z, QStringLiteral("Platz")), lage = t.feld(z, QStringLiteral("Ergebnis"));
         s.platz(nr, platz);
-        for (const QString &x : {QStringLiteral("Summe"), QStringLiteral("Kreuze")})
+        for (const QString &x : {QStringLiteral("Summe"), QStringLiteral("Summe der Plätze"), QStringLiteral("Kreuze")})
             if (t.spalte(x) >= 0)
-                s.summen[nr] = t.feld(z, x);
+                s.summen[nr] = t.feld(z, x).section(QStringLiteral(" ("), 0, 0); // „7,5 (Regel 11)“
         if (platz == QStringLiteral("disq.") || platz == QStringLiteral("D") || lage == QStringLiteral("disqualifiziert"))
             s.disq << nr;
     }
@@ -327,6 +332,14 @@ QList<Ausgabe> Buehne::liesFenster(int runde)
         kreuzzeilen(s, t, [&](const QStringList &z) { return !t.feld(z, QStringLiteral("Weiter")).isEmpty(); });
         fertig(Quelle::Runden, QStringLiteral("Auswertung"), s);
     }
+    if (const Tafel t = tafel(runden->ajsErgebnis(), runden); !t.zeilen.isEmpty()) { // absolute Wertung
+        Sammler s;
+        if (istEndrunde(runde))
+            ergebniszeilen(s, t);
+        else
+            kreuzzeilen(s, t, [&](const QStringList &z) { return t.feld(z, QStringLiteral("Weiter")) == QStringLiteral("✓"); });
+        fertig(Quelle::Runden, QStringLiteral("Absolute Wertung"), s);
+    }
     if (const Tafel t = tafel(runden->endrundeSeite()->ergebnis(), runden); !t.zeilen.isEmpty()) {
         Sammler s;
         ergebniszeilen(s, t);
@@ -371,9 +384,10 @@ QList<Ausgabe> Buehne::liesDruck(int runde) const
             const QStringList von = zeile(QStringLiteral("Platz von")), bis = zeile(QStringLiteral("Platz bis"));
             if (!zeile(QStringLiteral("Ergebnis der Endrunde")).isEmpty()) // davor vorläufige Plätze auch der noch Tanzenden
                 for (int s = 1; s < t.kopf.size(); ++s) {
-                    if (von.value(s).toInt() > 0)
-                        wrt.platz(t.kopf[s].toInt(), von.value(s).toInt(), bis.value(s).toInt());
-                    else if (von.value(s) == QStringLiteral("D"))
+                    const int platz = von.value(s).section(u' ', 0, 0).toInt(); // „12 D“: disqualifiziert mit Platz (WDSF)
+                    if (platz > 0)
+                        wrt.platz(t.kopf[s].toInt(), platz, bis.value(s).section(u' ', 0, 0).toInt());
+                    if (von.value(s).endsWith(u'D'))
                         wrt.disq << t.kopf[s].toInt();
                 }
         }
@@ -390,12 +404,30 @@ QList<Ausgabe> Buehne::liesDruck(int runde) const
         aus << Ausgabe{Quelle::Druck, QStringLiteral("Zettel ") + z.kuerzel, s.bild()};
     }
     fertig("Zettel", gericht);
+    if (istAjsRunde(t().runden[static_cast<std::size_t>(runde)])) { // absolute Wertung: eigener Zettel, eigene Ergebnisliste
+        Sammler zettel, erg;
+        static const QRegularExpression wr(QStringLiteral("^Wertungsrichter (\\S+)"));
+        for (const Tafel &t : tafeln(druck(Liste::AjsZettel, runde))) {
+            if (const QString k = wr.match(t.ueberschrift).captured(1); !k.isEmpty() && !zettel.richter.contains(k))
+                zettel.richter << k;
+            for (const QStringList &z : t.zeilen)
+                if (const int nr = t.feld(z, QStringLiteral("Nr.")).toInt(); nr > 0)
+                    zettel.starter << nr;
+        }
+        fertig("Zettel (absolute Wertung)", zettel);
+        if (const QList<Tafel> l = tafeln(druck(Liste::AjsErgebnis, runde)); !l.isEmpty()) {
+            ergebniszeilen(erg, l.first());
+            if (!istEndrunde(runde))
+                erg.plaetze.clear(); // dort auch die der Weitergekommenen
+        }
+        fertig("Ergebnis (absolute Wertung)", erg);
+    }
     {
         Sammler s;
         for (const Tafel &t : tafeln(druck(Liste::AuslosungGruppen, runde))) {
             QList<QList<int>> gruppen;
-            for (const QStringList &z : t.zeilen)
-                gruppen << zahlen(t.feld(z, t.spalte(QStringLiteral("Startnummern")) < 0 ? QStringLiteral("Nr.") : QStringLiteral("Startnummern"))); // Startfolge: eine Zeile je Auftritt
+            for (const QStringList &z : t.zeilen) // Solotanz: je Paar eine Zeile
+                gruppen << zahlen(t.feld(z, t.spalte(QStringLiteral("Startnummern")) >= 0 ? QStringLiteral("Startnummern") : QStringLiteral("Nr.")));
             s.heat(tanzkurz(t.ueberschrift, runde), gruppen);
         }
         fertig("Auslosung nach Gruppen", s);
@@ -577,12 +609,15 @@ QList<Ausgabe> Buehne::liesDigis(int runde)
             if (r["runde"].toInt(-1) != runde)
                 continue;
             Sammler s;
-            s.auchLeer = {Feld::Ausgefallen};
             s.starter = nummernAus(r["startnummern"].toArray());
-            for (const QJsonValue &x : r["taenze"].toArray()) {
+            const QJsonArray taenze = r["taenze"].toArray();
+            const bool alle = taenze.size() == static_cast<int>(effektiveTaenze(t(), t().runden[static_cast<std::size_t>(runde)]).size());
+            if (alle || r["art"] != QJsonValue("ajs")) // absolute Wertung: je Tanz ein Auftrag, der sagt ohne Ausfall nichts über die ganze Runde
+                s.auchLeer = {Feld::Ausgefallen};
+            for (const QJsonValue &x : taenze) {
                 auto g = einzeln(gruppenAus(x["gruppen"].toArray()), runde);
                 g.removeIf([&](const QList<int> &e) { return e.size() == 1 && nummernAus(x["ausgefallen"].toArray()).contains(e.first()); }); // steht durchgestrichen da
-                if (!g.isEmpty())
+                if (!g.isEmpty() && alle) // absolute Wertung: nur der offene Tanz (digiAjs)
                     s.heat(tanzkurz(x["name"].toString(), runde), g);
                 s.ausgefallen << nummernAus(x["ausgefallen"].toArray());
             }
@@ -607,11 +642,16 @@ Ausgabe Buehne::liesMonitor(int runde)
             QList<QList<int>> gruppen;
             for (const QJsonValue &g : b["gruppen"].toArray())
                 gruppen << nummernAus(g["nummern"].toArray());
+            if (unter.contains(QStringLiteral("(Solo)")) && gruppen.size() == 1) { // in der Folge, in der sie tanzen
+                const QList<int> folge = gruppen.takeFirst();
+                for (int nr : folge)
+                    gruppen << QList<int>{nr};
+            }
             s.heat(tanzkurz(unter, runde), einzeln(gruppen, runde));
-        } else if (runde != kGesamt && art == QStringLiteral("qualifizierte") && unter.startsWith(QStringLiteral("nach der %1 ").arg(name))) {
+        } else if (runde != kGesamt && art == QStringLiteral("qualifizierte") && (unter.startsWith(QStringLiteral("nach der %1 ").arg(name)) || unter.startsWith(QStringLiteral("nach dem %1 ").arg(name)))) {
             s.weiter << nummernAus(b["nummern"].toArray());
             s.anzahlWeiter = ersteZahl(unter.section(u'·', -1));
-        } else if (runde != kGesamt && art == QStringLiteral("ausgeschiedene") && kopf.endsWith(QStringLiteral(" der ") + name)) {
+        } else if (runde != kGesamt && art == QStringLiteral("ausgeschiedene") && (kopf.endsWith(QStringLiteral(" der ") + name) || kopf.endsWith(QStringLiteral(" im ") + name))) {
             s.raus << nummernAus(b["zeilen"].toArray());
         }
     }
@@ -706,8 +746,11 @@ QList<Ausgabe> Buehne::liesFeed(int runde) const
         const QJsonArray taenze = d.inhalt["dances"].toArray(), heats = d.inhalt["heats"].toArray();
         for (const QJsonValue &x : d.inhalt["judges"].toArray())
             s.richter << x.toString();
+        // Mit Solotänzen nennen die übrigen Ausgaben nur deren Folge; in den Gruppentänzen tanzen alle zusammen.
+        const bool solo = runde != kGesamt && hatSolotaenze(t(), t().runden[static_cast<std::size_t>(runde)]);
         for (qsizetype i = 0; i < heats.size(); ++i)
-            s.heat(tanzkurz(taenze.at(i)["code"].toString(), runde), gruppenAus(heats[i].toArray()));
+            if (!solo || heats[i].toArray().size() > 1)
+                s.heat(tanzkurz(taenze.at(i)["code"].toString(), runde), gruppenAus(heats[i].toArray()));
         for (const QJsonValue &z : d.inhalt[meldungen ? QStringLiteral("entries") : QStringLiteral("results")].toArray()) {
             const int nr = z["number"].toInt();
             const QString irm = z["irm"].toString();
@@ -763,6 +806,66 @@ Ausgabe Buehne::liesEsv(int runde) const
     return {Quelle::Meldung, QStringLiteral("ESV"), s.bild()};
 }
 
+// --- Meldung an die WDSF ----------------------------------------------------------------------
+
+// Was nach dem Hochladen bei der WDSF steht (WdsfGegenstelle::melde). Den Rang führt sie als eine Zahl: Wer ihn teilt, trägt
+// den besten Platz; das „bis“ folgt aus der Zahl der Paare mit demselben Rang. Disqualifizierte stehen dort ohne Runden.
+Ausgabe Buehne::liesWdsf(int runde) const
+{
+    Sammler s;
+    const QJsonObject o = QJsonDocument::fromJson(meldung).object();
+    const QJsonArray teilnehmer = o["wdsf"].toArray();
+    const auto hat = [](const QJsonValue &p, const QString &name) {
+        for (const QJsonValue &r : p["rounds"].toArray())
+            if (r["name"].toString() == name)
+                return r.toObject();
+        return QJsonObject();
+    };
+    const auto runden = [&](int i) { return istEndrunde(i) ? QStringLiteral("F") : QString::number(i + 1); };
+    const bool folgt = runde != kGesamt && std::any_of(teilnehmer.begin(), teilnehmer.end(), [&](const QJsonValue &p) {
+        return runde + 1 < static_cast<int>(t().runden.size()) && !hat(p, runden(runde + 1)).isEmpty();
+    });
+    for (const QJsonValue &p : teilnehmer) {
+        const int nr = p["number"].toInt(), rang = p["rank"].toString().toInt();
+        const QString status = p["status"].toString();
+        const auto platz = [&] {
+            if (rang > 0)
+                s.platz(nr, rang, rang - 1 + static_cast<int>(std::count_if(teilnehmer.begin(), teilnehmer.end(), [&](const QJsonValue &x) { return x["rank"] == p["rank"]; })));
+        };
+        if (runde == kGesamt) {
+            s.auchLeer = {Feld::Ausgefallen, Feld::Disqualifiziert};
+            s.starter << nr;
+            if (status == QStringLiteral("Disqualified"))
+                s.disq << nr;
+            else if (status != QStringLiteral("Present"))
+                s.ausgefallen << nr;
+            platz();
+            continue;
+        }
+        const QJsonObject r = hat(p, runden(runde));
+        if (r.isEmpty())
+            continue;
+        s.starter << nr;
+        const bool weiter = folgt && !hat(p, runden(runde + 1)).isEmpty();
+        if (folgt)
+            (weiter ? s.weiter : s.raus) << nr;
+        if (!weiter)
+            platz();
+        int kreuze = 0;
+        bool nurKreuze = !istEndrunde(runde); // Werte der absoluten Wertung rechnet die WDSF selbst um
+        for (const QJsonValue &tanz : r["dances"].toArray())
+            for (const QJsonValue &w : tanz["scores"].toArray()) {
+                ++kreuze;
+                nurKreuze &= w["kind"] == QStringLiteral("mark");
+                if (const QString wer = o["offizielle"][QString::number(w["adjudicator"].toInt())].toString(); !s.richter.contains(wer))
+                    s.richter << wer;
+            }
+        if (nurKreuze)
+            s.summen[nr] = QString::number(kreuze);
+    }
+    return {Quelle::Meldung, QStringLiteral("WDSF"), s.bild()};
+}
+
 // --- Vergleichen ---------------------------------------------------------------------------
 
 bool Buehne::istEndrunde(int runde) const { return runde >= 0 && t().runden[static_cast<std::size_t>(runde)].art == Rundenart::Endrunde; }
@@ -791,8 +894,9 @@ QList<QList<int>> Buehne::einzeln(const QList<QList<int>> &gruppen, int runde) c
 }
 
 // Kürzel zu jeder Schreibweise des Tanzes („Tango“, „TG“, „T“); leer, wenn es kein Tanz der Runde ist
-QString Buehne::tanzkurz(const QString &text, int runde) const
+QString Buehne::tanzkurz(const QString &name, int runde) const
 {
+    const QString text = QString(name).remove(QStringLiteral(" (solo)"), Qt::CaseInsensitive);
     const auto taenze = effektiveTaenze(t(), t().runden[static_cast<std::size_t>(runde)]);
     for (const auto &x : taenze) // zuerst Name und Kürzel: „T“ ist Tango, aber auch der Anfang anderer Namen
         if (text == q(x) || text == q(tanzkuerzel(x)))
@@ -858,7 +962,7 @@ QList<Ausgabe> Buehne::lies(int runde)
     QList<Ausgabe> l = liesFenster(runde);
     l << liesDruck(runde) << liesBericht(runde) << liesTablet(runde) << liesDigis(runde) << liesMonitor(runde) << liesWebseite(runde) << liesFeed(runde);
     if (!meldung.isEmpty())
-        l << liesEsv(runde);
+        l << (meldung.startsWith("{\"offizielle\"") ? liesWdsf(runde) : liesEsv(runde));
     return l;
 }
 

@@ -162,7 +162,9 @@ Ein Ablauf führt ein Turnier von der Meldung bis zum Abschluss durch, mit Ausfa
 | Ablauf | `ctest` | `TANZTURNIER_SELBSTTEST_TEIL` | Datei |
 |---|---|---|---|
 | DTV-Einzel, Standard A, 15 Paare | `ablauf_dtv_einzel` | `ablauf-dtv-einzel` | `src/app/ablaufdtveinzelselbsttest.cpp` |
+| WDSF-Einzel: Open Standard, 15 Paare (Kreuze und Skating, alle Störungen), und World Open Latein, 14 Paare (absolute Wertung, AJS 24); geladen von einem Nachbau der WDSF und dorthin gemeldet, dazu die englischen Ausdrucke | `ablauf_wdsf_einzel` | `ablauf-wdsf-einzel` | `src/app/ablaufwdsfeinzelselbsttest.cpp`, WDSF-Teil des Werkzeugs: `src/app/ablaufwdsfwerkzeugselbsttest.h` |
 | DTV-Formation, Regionalliga Latein, 9 Mannschaften, Kleines und Großes Finale; danach Aufstiegsturnier mit Stichrunde | `ablauf_dtv_formation` | `ablauf-dtv-formation` | `src/app/ablaufdtvformationselbsttest.cpp` |
+| WDSF-Formation, World Championship Latein, 13 Teams, drei Runden mit absoluter Wertung (AJS 3.0); geladen von einem Nachbau der WDSF und dorthin gemeldet, jede Liste und der Turnierbericht deutsch und englisch | `ablauf_wdsf_formation` | `ablauf-wdsf-formation` | `src/app/ablaufwdsfformationselbsttest.cpp`, Formations-Teil des Werkzeugs: `src/app/ablaufformationselbsttest.h` |
 
 - Neuer Ablauf: eigene Datei mit Daten und Schritten, Aufrufe in `demo.cpp` (Teil und voller Selbsttest), Name in der Liste in `tests/CMakeLists.txt`. Benutzung des Werkzeugs: Kopf von `src/app/ablaufwerkzeugselbsttest.h`.
 - Weicht eine Ausgabe ab: erst den Rechenweg neben dem Sollwert prüfen, dann den Fehler im Programm suchen, nie den Sollwert anpassen. Eine bekannte Abweichung steht einzeln und mit Grund als `Ausnahme` im Schritt.
