@@ -30,7 +30,7 @@ foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_ch
     tz_test(${t} kern Qt6::Core)
 endforeach()
 tz_test(tst_nachtrag daten kern Qt6::Core)
-tz_test(tst_esv esv)
+tz_test(tst_esv esv druck)
 target_compile_definitions(tst_esv PRIVATE TZ_ESV_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/esv")
 # HTML-Ergebnisexport; TZ_HTML_BEISPIEL: Ordner für den Beispielexport.
 tz_test(tst_html htmlexport)

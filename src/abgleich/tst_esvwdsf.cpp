@@ -301,6 +301,39 @@ private slots:
         QVERIFY(!wdsfWettbewerbUebernehmbar(fremd.wettbewerb));
     }
 
+    // Prüfrunde 2: Ein angelegtes DTV-Turnier wechselt beim erneuten Laden nicht wortlos zur WDSF, auch nicht als Teil einer Kombination.
+    void verbandBleibtBeimNeuLaden()
+    {
+        const WdsfWettbewerbsdaten w = wdsfDaten({});
+        for (const bool kombiniert : {false, true}) {
+            Veranstaltung v = veranstaltungAusEsv(esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101)}, 0));
+            Turnier &t = v.turniere[0];
+            if (kombiniert) {
+                Turnier u = t;
+                u.id = 2;
+                u.turnierNummer = "9999";
+                v.turniere.push_back(u);
+                v.turniere[0].kombination.mitTurnierIds = {2};
+            } else {
+                t.runden.emplace_back(); // angelegt, noch nichts gewertet
+            }
+            Turnier &x = v.turniere[0];
+            QCOMPARE(verbandDesTurniers(x), Verband::DTV);
+            const std::string gruppe = x.startgruppe;
+            const EsvAbgleichbericht a = aktualisiereAusEsv(v, esvDaten({esvPaar(501, "Muster", 100, "Beispiel", 101)}));
+            QVERIFY2(a.fehler.isEmpty(), qPrintable(a.fehler));
+            QCOMPARE(verbandDesTurniers(x), Verband::DTV);
+            QCOMPARE(x.wdsfNummer, std::string("65310"));
+            QCOMPARE(x.startgruppe, gruppe);
+            QVERIFY2(a.hinweise.join(' ').contains(QStringLiteral("nach den Regeln des DTV")), qPrintable(a.hinweise.join('\n')));
+            WdsfImportbericht b;
+            uebernimmWdsf(v, x, w, {}, b, ger, "2027-03-01T10:00:00");
+            QCOMPARE(verbandDesTurniers(x), Verband::DTV);
+            QCOMPARE(x.turnierform, std::string("OT"));
+            QVERIFY2(b.hinweise.join(' ').contains(QStringLiteral("nach den Regeln des DTV")), qPrintable(b.hinweise.join('\n')));
+        }
+    }
+
     // Ein Paar steht zuerst nur bei der WDSF und kommt mit der nächsten Startliste der ESV: ergänzt, nicht doppelt.
     void spaeterAuchBeiDerEsv()
     {

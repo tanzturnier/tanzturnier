@@ -318,18 +318,22 @@ void ergaenzeStarter(Veranstaltung &v, Starter &s, const Starter &neu, const Esv
 
 bool istWdsfTurnier(const Turnier &t) { return !t.wdsfNummer.empty() || verbandDesTurniers(t) == Verband::WDSF; }
 
-// WDSF-Nummer der ESV am Turnier. Es gilt dann als WDSF-Turnier, mit der Startgruppe in deren Schreibweise.
-void setzeWdsfNummer(Turnier &t, const EsvTurnier &et)
+// WDSF-Nummer der ESV am Turnier. Es gilt dann als WDSF-Turnier, mit der Startgruppe in deren Schreibweise. Geht das nicht
+// mehr, bleibt es beim DTV: false.
+bool setzeWdsfNummer(const Veranstaltung &v, Turnier &t, const EsvTurnier &et)
 {
     if (et.wdsfTurnierId <= 0)
-        return;
+        return true;
     t.wdsfNummer = std::to_string(et.wdsfTurnierId);
+    if (verbandDesTurniers(t) != Verband::WDSF && !verbandswechselHindernis(v, t, true).empty()) // nur WDSF
+        return false;
     if (turnierHatBegonnen(t))
-        return;
+        return true;
     if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
         t.zulassung = t.zulassung.empty() ? "WDSF" : "WDSF, " + t.zulassung;
     if (const QString g = wdsfGruppeZurDtvGruppe(QString::fromStdString(t.startgruppe)); !g.isEmpty())
         t.startgruppe = ss(g);
+    return true;
 }
 
 QString turnierKurz(const Turnier &t)
@@ -569,7 +573,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.turnierNummer = std::to_string(et.id); // ESV-Turnier-ID, Schlüssel für den Ergebnis-Upload
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
         t.esvRanglistenId = ss(et.ranglistenId);
-        setzeWdsfNummer(t, et);
+        setzeWdsfNummer(v, t, et);
         if (!t.wdsfNummer.empty())
             merke(wdsf);
         t.flaecheId = flaechen.value(et.flaeche);
@@ -811,8 +815,10 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
         for (const EsvTurnier &et : daten.veranstaltung.turniere)
             if (t.ausEsv && t.turnierNummer == std::to_string(et.id) && et.wdsfTurnierId > 0) {
                 if (t.wdsfNummer.empty()) {
-                    setzeWdsfNummer(t, et);
+                    const bool passt = setzeWdsfNummer(v, t, et);
                     b.hinweise << EsvVeranstaltungslader::tr("%1: WDSF-Nummer %2 aus der ESV übernommen.").arg(turnierKurz(t)).arg(et.wdsfTurnierId);
+                    if (!passt)
+                        b.hinweise << EsvVeranstaltungslader::tr("%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.").arg(turnierKurz(t));
                 } else if (t.wdsfNummer != std::to_string(et.wdsfTurnierId)) {
                     b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV nennt die WDSF-Nummer %2, eingetragen ist %3; bitte prüfen.")
                                       .arg(turnierKurz(t)).arg(et.wdsfTurnierId).arg(QString::fromStdString(t.wdsfNummer));

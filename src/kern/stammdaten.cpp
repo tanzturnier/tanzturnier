@@ -641,15 +641,25 @@ void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w)
         belegeTaenzeVor(t, w);
 }
 
-std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t)
+std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t, bool vonAussen)
 {
     if (!t.runden.empty())
-        return satz("Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.");
-    if (t.ausEsv)
+        return satz("Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt. Dafür zuerst „Alle Runden löschen und neu beginnen …“ wählen.");
+    if (t.ausEsv && !vonAussen)
         return satz("Das Turnier kommt aus der ESV des DTV; der Verband steht fest.");
     if (t.kombination.gesetzt() || fuehrendesTurnier(v, t))
         return satz("Das Turnier ist mit einem anderen kombiniert. Bitte zuerst die Kombination aufheben.");
     return {};
+}
+
+std::string zulassungHindernis(const Veranstaltung &v, const Turnier &t, const std::string &neu)
+{
+    const auto wdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
+    if (verbandDesTurniers(t) == Verband::TAF || wdsf(neu) == wdsf(t.zulassung) || (wdsf(neu) && wdsf(t.turnierform)))
+        return {}; // der Verband bleibt
+    if (t.ausEsv && t.runden.empty() && wdsf(neu))
+        return satz("Das Turnier kommt aus der ESV. Gehört es zur WDSF, bitte die WDSF-Nummer eintragen und „WDSF aktualisieren“ wählen.");
+    return verbandswechselHindernis(v, t);
 }
 
 bool wechsleVerband(Veranstaltung &v, Turnier &t, bool taf)

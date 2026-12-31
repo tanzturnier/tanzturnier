@@ -5,6 +5,9 @@
 
 #include "esv/esv.h"
 #include "esv/zuordnung.h"
+#include "druck/druck.h"
+#include "kern/auswertung.h"
+#include "kern/stichrunde.h"
 #include "kern/ajs.h"
 #include "kern/stammdaten.h"
 
@@ -875,6 +878,80 @@ private slots:
         QCOMPARE(doc["endrundentabellen"][0][0].toArray().size(), 2); // Kleines Finale zuerst, wie im Ablauf
         QCOMPARE(doc["endrundentabellen"][1][0].toArray().size(), 4);
         QVERIFY(doc["skatingtabellen"].toArray().isEmpty()); // nur bei Typ P
+    }
+
+    // Prüfrunde 2, SK-2: Ausfall in der Stichrunde einer Formation. ESV, Gesamtergebnis und Siegerehrung nennen dieselben Plätze.
+    void formationStichrundeMitAusfall_data()
+    {
+        QTest::addColumn<QList<int>>("aus");
+        QTest::addColumn<QStringList>("plaetze"); // Nr. 1, 2, 3
+        QTest::newRow("einer") << QList<int>{2} << QStringList{"1", "3", "2"};
+        QTest::newRow("zwei") << QList<int>{1, 2} << QStringList{"2-3", "2-3", "1"};
+    }
+    void formationStichrundeMitAusfall()
+    {
+        QFETCH(QList<int>, aus);
+        QFETCH(QStringList, plaetze);
+        Veranstaltung v = formation("Formation", "Latein", false);
+        Turnier &t = v.turniere[0];
+        for (int id : {5, 6}) {
+            v.wertungsrichter.push_back({v.wertungsrichter[0]});
+            v.wertungsrichter.back().id = id;
+            v.wertungsrichter.back().kennung = id == 5 ? "E" : "F";
+        }
+        t.wertungsrichterIds = {1, 2, 3, 4, 5, 6};
+        t.runden[0].wertungen = {std::vector<std::vector<int>>(6, std::vector<int>(6, 1))};
+        t.runden[0].wertungen[0][4] = t.runden[0].wertungen[0][5] = std::vector<int>(6, 0);
+        t.runden[1].wertungen = {{{2, 2, 2, 1, 2, 2}, {1, 1, 1, 2, 1, 1}}};
+        t.runden[2].wertungen = {{{1, 2, 3, 1, 2, 3}, {2, 3, 1, 2, 3, 1}, {3, 1, 2, 3, 1, 2}, {4, 4, 4, 4, 4, 4}}}; // Nr. 1 bis 3 gleich
+        for (Runde &r : t.runden) {
+            r.erfassteZettel = t.wertungsrichterIds;
+            r.wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+            r.wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        }
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.nachRunde = 2;
+        s.startnummern = {1, 2, 3};
+        s.platzVon = 1;
+        s.platzBis = 3;
+        s.taenze = t.taenze;
+        s.wertungsrichterIds = t.wertungsrichterIds;
+        s.wertungen = {{std::vector<int>(6, 1), std::vector<int>(6, 2), std::vector<int>(6, 3)}};
+        for (int nr : aus)
+            s.ausfaelle.push_back({nr, 0, Ausfallart::NichtAngetreten, false, {}, {}});
+        for (std::size_t w = 0; w < 6; ++w)
+            setzeAusgefalleneAnsEnde(s.wertungen[0], w, ausgefallenImTanz(s, 0));
+        t.stichrunden.push_back(s);
+
+        const auto d = esv::erzeugeErgebnis(v, 0, {true});
+        QVERIFY2(d.fehlerfrei(), fehlertexte(d.befunde).join(QLatin1Char('\n')).toUtf8());
+        const QJsonObject doc = d.dokument.object();
+        Schemapruefer p = pruefer();
+        const QStringList f = p.pruefe(doc, p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(f.isEmpty(), f.join(QLatin1Char('\n')).toUtf8());
+        const auto text = [](int von, int bis) { return von == bis ? QString::number(von) : QStringLiteral("%1-%2").arg(von).arg(bis); };
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        const Dokument ehrung = erzeuge(v, {Liste::Siegerehrungsliste, 0});
+        QVERIFY2(ehrung.fehler.isEmpty(), qPrintable(ehrung.fehler));
+        QCOMPARE(ehrung.abschnitte.size(), 1);
+        for (int nr = 1; nr <= 3; ++nr) {
+            const QString soll = plaetze[nr - 1];
+            const QJsonObject x = starterMitNr(doc, nr)["ergebnis"].toObject();
+            QCOMPARE(text(x["platzGesamtVon"].toInt(), x["platzGesamtBis"].toInt()), soll);
+            const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [nr](const Ergebniszeile &e) { return e.startnummer == nr; });
+            QVERIFY(z != g.zeilen.end());
+            QCOMPARE(text(z->platz.von, z->platz.bis), soll);
+            QString geehrt;
+            for (const Zeile &e : ehrung.abschnitte[0].zeilen)
+                if (e.zellen.value(1) == QString::number(nr))
+                    geehrt = e.zellen[0];
+            QCOMPARE(geehrt.remove('.').replace(QChar(0x2013), QLatin1Char('-')), soll);
+            // Wer ausfiel, hat in der Stichrunde von allen sechs die 3.
+            const QJsonArray w = starterMitNr(doc, nr)["stichrundenwertung"].toObject()["wertung"][0].toArray();
+            QCOMPARE(std::all_of(w.begin(), w.begin() + 6, [](const QJsonValue &y) { return y.toInt() == 3; }), aus.contains(nr));
+        }
+        QCOMPARE(starterMitNr(doc, 4)["ergebnis"].toObject()["platzGesamtVon"].toInt(), 4);
     }
 
     void formationMitStichrunde()

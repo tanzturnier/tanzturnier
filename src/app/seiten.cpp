@@ -1250,6 +1250,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             if (Turnier *t = turnier()) {
                 if (feld == &Turnier::zulassung && !m_zulassungVorher)
                     m_zulassungVorher = t->zulassung;
+                if (feld == &Turnier::zulassung && !zulassungHindernis(*m_k.v, *t, ss(text)).empty())
+                    return; // bleibt nur im Feld; zulassungGeaendert stellt es zurück
                 t->*feld = ss(text);
                 m_k.geaendert();
             }
@@ -1626,7 +1628,14 @@ bool TurnierSeite::bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, 
 // Stand vor dem Umstellen auf einen anderen Verband, für den Weg zurück nach einem Fehlgriff.
 std::string TurnierSeite::wechselschluessel(const Turnier &t) const
 {
-    return m_k.v->kennung + '|' + std::to_string(t.id) + '|' + t.datum + '|' + t.titel;
+    return m_k.v->kennung + '|' + std::to_string(t.id);
+}
+
+void TurnierSeite::vergissGeloeschte()
+{
+    std::erase_if(m_vorWechsel, [this](const auto &x) {
+        return std::none_of(m_k.v->turniere.begin(), m_k.v->turniere.end(), [&](const Turnier &t) { return wechselschluessel(t) == x.first; });
+    });
 }
 
 static void uebernimmAngaben(Turnier &t, const Turnier &a)
@@ -1655,6 +1664,17 @@ void TurnierSeite::zulassungGeaendert()
         return;
     const auto istWdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
     const bool vorher = istWdsf(*m_zulassungVorher), wdsf = istWdsf(t->zulassung);
+    if (const std::string grund = zulassungHindernis(*m_k.v, *t, ss(m_zulassung->text())); !grund.empty()) {
+        if (t->zulassung != *m_zulassungVorher) { // unterwegs getippt
+            t->zulassung = *m_zulassungVorher;
+            m_k.geaendert();
+        }
+        m_zulassungVorher.reset();
+        zeige(m_turnier);
+        const QString text = tr("Die Zulassung bleibt „%1“. %2").arg(t->zulassung.empty() ? tr("leer") : qs(t->zulassung), kernText(grund));
+        m_verbandshinweis ? m_verbandshinweis(text) : void(Systemmeldung::information(this, tr("Zulassung"), text));
+        return;
+    }
     m_zulassungVorher.reset(); // vor der Frage: Sie nimmt dem Feld den Fokus und meldet noch einmal
     if (vorher == wdsf || verbandDesTurniers(*t) == Verband::TAF)
         return;

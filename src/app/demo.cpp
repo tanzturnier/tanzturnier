@@ -1681,6 +1681,47 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Nach Beginn sortiert (stabil): Samstag 14:00 vor Sonntag 10:00"));
     ts->loesche(3);
     pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
+    {
+        // Prüfrunde 2: Ein neues Turnier mit der Nummer eines gelöschten erbt nicht dessen Angaben von vor dem Verbandswechsel.
+        TurnierSeite *seite = f.turnierSeite();
+        seite->setzeVerbandsfrage([](const QString &) { return true; });
+        const auto zulassung = [&](const QString &x) {
+            seite->zulassungFeld()->setText(x);
+            emit seite->zulassungFeld()->textEdited(x);
+            emit seite->zulassungFeld()->editingFinished();
+        };
+        auto &alle = const_cast<Veranstaltung &>(w).turniere;
+        const int platz = ts->neuesTurnier();
+        const std::size_t i = static_cast<std::size_t>(platz);
+        const int nummer = alle[i].id;
+        alle[i].startgruppe = "Sen. II";
+        f.zeigeSeite(Seitenart::Turnier, platz);
+        zulassung(QStringLiteral("WDSF"));
+        const bool umgestellt = alle[i].turnierform == "WDSF Open";
+        ts->loesche(platz);
+        ts->neuesTurnier();
+        f.zeigeSeite(Seitenart::Turnier, platz);
+        zulassung(QStringLiteral("WDSF"));
+        zulassung(QString());
+        const bool eigene = alle[i].id == nummer && alle[i].turnierform == "OT" && alle[i].startgruppe != "Sen. II";
+        // Noch einmal, jetzt ist das neue schon vor dem Löschen ein WDSF-Turnier: „DTV“ stellte sonst das alte wieder her.
+        alle[i].startgruppe = "Sen. II";
+        zulassung(QStringLiteral("WDSF"));
+        const Turnier wdsf = alle[i];
+        ts->loesche(platz);
+        ts->neuesTurnier();
+        alle[i].zulassung = wdsf.zulassung;
+        alle[i].turnierform = wdsf.turnierform;
+        f.zeigeSeite(Seitenart::Turnier, platz);
+        zulassung(QString());
+        const bool fremd = alle[i].startgruppe == "Sen. II";
+        ts->loesche(platz);
+        seite->setzeVerbandsfrage({});
+        f.zeigeSeite(Seitenart::Turniere);
+        warte();
+        pruefe(umgestellt && eigene && !fremd && w.turniere.size() == 3,
+               QStringLiteral("Turnier mit wiederverwendeter Nummer bekommt keine Angaben des gelöschten (%1%2%3)").arg(umgestellt).arg(eigene).arg(!fremd));
+    }
 
     // Startgelder für alle Turniere festlegen, von der Turnierseite aus: Die Seite zeigt den neuen Betrag.
     f.zeigeSeite(Seitenart::Turnier, 0);
@@ -4066,6 +4107,44 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     const Gesamtergebnis e = gesamtergebnisImTurnier(tm);
                     pruefe(vermerk && gedruckt && berichtet && e.zeilen[0].startnummer == er.startnummern[0] && e.zeilen[1].platz == (Platzbereich{2, 2}),
                            QStringLiteral("Ablauf: Ausfall in der Stichrunde steht im Bericht und auf dem Druck, das andere Paar gewinnt (%1%2%3)").arg(vermerk).arg(gedruckt).arg(berichtet));
+                    // Dialog neu geöffnet und zurückgenommen: Der Verlauf nennt auch das, einmal. Danach noch einmal ausgefallen.
+                    const std::string nr = std::to_string(er.startnummern[1]);
+                    const auto zahl = [&](const std::string &teil) {
+                        return std::count_if(tm.ablauf.vermerke.begin(), tm.ablauf.vermerke.end(), [&](const Vermerk &x) { return x.text.find(teil) != std::string::npos; });
+                    };
+                    const std::string ausfall = "Nr. " + nr + " ist zur Stichrunde nicht angetreten", rueck = "Nr. " + nr + ": Ausfall in der Stichrunde zurückgenommen";
+                    const auto oeffne = [&](const std::function<void(StichrundenDialog &)> &tu) {
+                        druckoptionenAbfangen() = [tu](QDialog &dlg) {
+                            auto *sd = qobject_cast<StichrundenDialog *>(&dlg);
+                            if (sd)
+                                tu(*sd);
+                            return sd != nullptr;
+                        };
+                        a->stichrundenKnopf()->click();
+                        druckoptionenAbfangen() = alterErsatz;
+                    };
+                    QString stand;
+                    const auto merke = [&] { stand += QStringLiteral("%1/%2 ").arg(zahl(ausfall)).arg(zahl(rueck)); };
+                    merke();
+                    oeffne([](StichrundenDialog &sd) { sd.nimmAusfallZurueck(1); });
+                    merke();
+                    oeffne([](StichrundenDialog &sd) { // falsch angeklickt und gleich zurück: nichts zu vermerken
+                        sd.setzeAusfall(1, 0);
+                        sd.nimmAusfallZurueck(1);
+                    });
+                    merke();
+                    const auto werte = [](StichrundenDialog &sd) {
+                        for (int j = 0; j < sd.richterZahl(); ++j)
+                            for (int d2 = 0; d2 < static_cast<int>(sd.stichrunde().wertungen.size()); ++d2) {
+                                sd.setzePlatz(j, d2, 0, 1);
+                                sd.setzePlatz(j, d2, 1, 2);
+                            }
+                    };
+                    oeffne([&](StichrundenDialog &sd) { werte(sd); sd.setzeAusfall(1, 0); });
+                    merke();
+                    oeffne([&](StichrundenDialog &sd) { sd.nimmAusfallZurueck(1); werte(sd); sd.setzeAusfall(1, 0); }); // im selben Dialog
+                    merke();
+                    pruefe(stand == QStringLiteral("1/0 1/1 1/1 2/1 3/2 "), QStringLiteral("Ablauf: Rücknahme des Ausfalls in der Stichrunde steht im Verlauf (%1)").arg(stand));
                 }
                 tm = vorher;
                 a->zeige(ti);
