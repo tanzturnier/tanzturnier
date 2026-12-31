@@ -21,6 +21,7 @@
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/annahmen.h"
 
 #include "kern/auslosung.h"
@@ -1007,10 +1008,10 @@ void RundenSeite::aktualisiereAuswertung()
     for (int k : e.moeglicheSchnitte)
         schnitte << QString::number(k);
     zeilen << tr("Mögliche Schnitte: %1").arg(schnitte.isEmpty() ? tr("–") : schnitte.join(QStringLiteral(", ")));
-    if (x.stichrundePflicht) {
+    if (const std::vector<int> stich = stichrundeNachRunde(*t, m_runde, schnitt, regelnDesTurniers(*m_k.v, *t)); !stich.empty()) {
         QStringList nr;
-        for (int s : x.stichrundeStarter)
-            nr << QString::number(r->startnummern[static_cast<size_t>(s)]);
+        for (int s : stich)
+            nr << QString::number(s);
         zeilen << tr("<b>Stichrunde Pflicht</b> (%1): Nr. %2")
                       .arg(QString::fromStdString(tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::StichrundePflicht)),
                            nr.join(QStringLiteral(", ")));

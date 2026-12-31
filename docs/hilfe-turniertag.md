@@ -20,6 +20,8 @@ Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startlist
 
 Oben steht, in welchem Schritt das Turnier ist. Der Knopf unten rechts führt zum nächsten Schritt und heißt jedes Mal anders, etwa „Turnier beginnen“ oder „Wertungen erfassen“. Ist er grau, steht links daneben der Grund. „‹ Zurück“ geht einen Schritt zurück, Auslosung und Wertungen bleiben dabei erhalten.
 
+Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht und in der ESV-Datei steht erst der Moment, in dem die erste Runde in die Wertung geht („Wertungen erfassen“).
+
 ## Zwischen Turnier und Hauptfenster wechseln
 
 Das Turnier bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.

@@ -125,13 +125,11 @@ QString artText(Rundenart a)
 
 void naechsteRunde(QStringList &o, const NaechsteRunde &n)
 {
-    o << QStringLiteral("    naechste %1 starter=%2 gleichAmTeiler=%3 schnitte=%4 stichPflicht=%5 stich=%6")
+    o << QStringLiteral("    naechste %1 starter=%2 gleichAmTeiler=%3 schnitte=%4 stichPflicht=0 stich=")
              .arg(entscheidung(n.entscheidung))
              .arg(liste(n.starter))
              .arg(n.platzgleichheitAmTeiler)
-             .arg(liste(n.moeglicheSchnitte))
-             .arg(n.stichrundePflicht)
-             .arg(liste(n.stichrundeStarter));
+             .arg(liste(n.moeglicheSchnitte)); // stichPflicht, stich: bis 2026-12-31 Felder, in den Dateien immer leer
 }
 
 void gesamt(QStringList &o, const Gesamtergebnis &g)

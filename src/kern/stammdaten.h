@@ -12,6 +12,8 @@
 
 namespace tz {
 
+enum class Verband; // kern/regelfassung.h
+
 // Nächste freie ID einer Liste mit Feld `id` (größte + 1, mindestens 1).
 template <typename T>
 int naechsteId(const std::vector<T> &liste)
@@ -181,6 +183,12 @@ void uebernimmVerband(Veranstaltung &v, Turnier &neu);
 // Starterseite, Check-in): Leer = änderbar, sonst der Grund. Kombiniert gilt auch der Abschluss des führenden
 // Turniers. Korrigiert wird nur nach „Korrektur: Turnier wieder öffnen …“ mit Begründung (additiv 2026-12-31).
 std::string aenderungGesperrt(const Veranstaltung &v, const Turnier &t);
+// Andere Regelwerksfassung für die Turniere des Verbands: Leer = möglich, sonst der Grund. Ein abgeschlossenes Turnier
+// rechnete sonst nachträglich nach anderen Regeln (additiv 2026-12-31).
+std::string fassungswechselGesperrt(const Veranstaltung &v, Verband verband);
+// Stellt um; es gilt der angemeldete Stand. Begonnene Turniere bekommen einen Vermerk, ihre Unterlagen sind veraltet.
+// false und unverändert, wenn gesperrt.
+bool wechsleFassung(Veranstaltung &v, Verband verband, const std::string &kennung, const std::string &jetzt);
 // Ist in einer Runde oder Stichrunde schon etwas gewertet? Dann steht die Turnierart fest.
 bool turnierGewertet(const Turnier &t);
 // Leer = die Tänze lassen sich so ändern, ohne Wertungen zu löschen oder zu entwerten. Sonst der Grund.
@@ -254,6 +262,8 @@ std::string grundsprache(const Veranstaltung &v);
 // Aus der Nation (WDSF-/ISO-Code oder Name): Deutsch für Deutschland,
 // Österreich, die Schweiz und Liechtenstein, sonst Englisch; leer ohne Nation.
 std::string spracheDerNation(const std::string &nation);
+// Steht die Nation (Code oder Name) für Deutschland?
+bool istDeutschland(const std::string &nation);
 // Hinterlegte Sprache, sonst nach der Nation; ohne Nation Deutsch bei
 // eingetragenem Landesverband, sonst die Grundsprache der Veranstaltung.
 std::string spracheDesWertungsrichters(const Veranstaltung &v, const Wertungsrichter &w);

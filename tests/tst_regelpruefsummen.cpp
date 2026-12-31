@@ -49,8 +49,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 8c9c2b44c7a0b4900e3d10365d7a1a7524c95a22b0ce3f2653ee539322191c1a.
     // Revision 5 (2026-12-29): An der Endrunde nimmt mindestens die Hälfte der Zwischenrunde teil
     // (G I 15.3.1), vom Präsidium ausgeschriebene Turniere (D 8.3.1); Einzel unverändert (tst_formation).
-    {"dtv-tso-2026.json", 5, "d01c463619cf39c7701448bd5b6faa60c31922e73b230f749468015680548710",
-     "fb24c170e445a15684b82d3fc3fda5e660bc6df8befaebebb398864756e96725"},
+    // Revision 5: d01c463619cf39c7701448bd5b6faa60c31922e73b230f749468015680548710 /
+    // Rechengrundlage fb24c170e445a15684b82d3fc3fda5e660bc6df8befaebebb398864756e96725.
+    // Revision 6 (2026-12-31): Mindestzahl ausländischer Wertungsrichter beim Internationalen Turnier
+    // (D 8.1.4.1), nur Hinweis; rechnet gleich (tst_vergleichslauf, tst_auswertung::auslaendischeWertungsrichter).
+    {"dtv-tso-2026.json", 6, "8eb2d205725383a00193b431951d1bd94bca236a5998aaf218821b2f872daf89",
+     "b56b28fb256f91edd6385d1e911563d82d04c4a350018745619cb096182a7c16"},
     // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
     // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
     // alles vor Auslieferung, daher eine Revision.
@@ -110,8 +114,13 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 14 (2026-12-30): nach Rückmeldung zur TSO 97 bis 113 Paare 80, 48 statt der gedruckten 80, 60,
     // 242 bis 288 Paare 192, Senioren I nicht in der Hauptgruppe (Anhang 6), DM Synchro Duo
     // (tst_einzelzulassung, tst_doppelstart, tst_solosynchro).
-    {"dtv-tso-2027.json", 14, "76f169840b351f8700d97d5863390ad84c70930b9942baed379883a35034af00",
-     "d87acd32a26c4f6dee5435e7bf6c2316ef59ab67920c8082a3b3fc545690a78a"},
+    // Revision 14: 76f169840b351f8700d97d5863390ad84c70930b9942baed379883a35034af00 /
+    // Rechengrundlage d87acd32a26c4f6dee5435e7bf6c2316ef59ab67920c8082a3b3fc545690a78a.
+    // Revision 15 (2026-12-31): Mindestzahl ausländischer Wertungsrichter beim Internationalen Turnier
+    // (D 8.1.4.1), nur Hinweis; Profi-Turniere (Teil O) als Lücke genannt; rechnet gleich
+    // (tst_vergleichslauf, tst_auswertung::auslaendischeWertungsrichter).
+    {"dtv-tso-2027.json", 15, "7ff3ce0dee1082c0706dc9235204048cb6f8c242b7f5fba446eeb0e6226a22e6",
+     "bc89453af36e88a1aea6212060ee1feed5bf1942128759715de6e541acc5dfc1"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
@@ -183,6 +192,19 @@ class TstRegelpruefsummen : public QObject
     Q_OBJECT
 
 private slots:
+    // Turnierarten der TSO, die das Programm nicht kennt, stehen in der Liste der Lücken. Befund RW-2 vom 2026-12-31.
+    void profiturniereAlsLueckeGenannt()
+    {
+        QFile f(QDir(QStringLiteral(TZ_REGELWERK_ORDNER)).filePath(QStringLiteral("dtv-tso-2027.json")));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        Regelwerk r;
+        QString fehler;
+        QStringList warnungen;
+        QVERIFY2(ladeRegelwerk(f.readAll(), r, &fehler, &warnungen), qPrintable(fehler));
+        const auto &l = r.regeln.nichtUmgesetzt;
+        QVERIFY(std::any_of(l.begin(), l.end(), [](const std::string &s) { return s.starts_with("O: ") && s.find("Profi") != std::string::npos; }));
+    }
+
     void mitgelieferteDateienUnveraendert()
     {
         const QDir d(QStringLiteral(TZ_REGELWERK_ORDNER));

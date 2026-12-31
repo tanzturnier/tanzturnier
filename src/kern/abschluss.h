@@ -30,6 +30,7 @@ struct Abschlusslage {
     // Turnierleitung (D 2.1) und Wertungsgericht (D 8)
     bool turnierleiterBenannt = false;
     bool beisitzerBenannt = false;
+    bool beisitzerIstTurnierleiter = false; // nurTurnierleiterAlsBeisitzer
     bool chairpersonBenannt = false; // nur WDSF: dort statt Turnierleiter und Beisitzer
     std::vector<std::string> wertungsgerichtFehler; // Fehler aus pruefeWertungsgericht, Klartext
     bool wertungsgerichtFest = false;     // Runden sind gewertet, das Gericht ist nicht mehr änderbar

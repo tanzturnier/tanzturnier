@@ -261,7 +261,6 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
     Rundenlage lage;
     lage.paareDerVorrunde = r.paareDerVorrunde;
     lage.getanzteZwischenrunden = r.getanzteZwischenrunden;
-    lage.meisterschaftsplaetze = r.meisterschaftsplaetze;
     lage.gesetzteSteigenEin = r.gesetzteFuerNaechsteRunde > 0;
     a.basis = bestimmeNaechsteRunde(e, teiler, lage, regeln);
     a.maxZwischenrunden = hoechstzahlZwischenrunden(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde, regeln, r.turnierart);

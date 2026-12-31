@@ -508,8 +508,6 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     Schnittrahmen rahmen = schnittrahmen(t, ri);
     rahmen.regeln = &regeln;
     rahmen.turnierart = t.turnierart;
-    if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "meisterschaft") // F I 6.5.6.1
-        rahmen.meisterschaftsplaetze = t.meisterschaftsplaetze;
     // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
     const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
     rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
@@ -885,10 +883,11 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
         if (const Turnierform *f = w->turnierform(t.turnierform)) {
             l.zulaessig = f->wertungsrichterZulaessig;
             l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
+            l.auslandMindestens = f->wertungsrichterAusland;
         }
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv});
+            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv, w->verein.nation});
     l.neutralFundstelle = vereinsneutral(t, regelnDesTurniers(v, t));
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
         for (const Meldung &m : t.meldungen)
@@ -963,11 +962,11 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
             ++l.stichrundenWeiterGeteilt;
     }
-    if (const Stichrundenanlass a = stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t));
-        a.moeglich && a.zweck != Stichrundenzweck::Meisterschaft) // I 21.3: noch nicht angesetzt
+    if (stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t)).moeglich) // F I 6.5.6.1, I 21.3: noch nicht angesetzt
         ++l.stichrundenOffen;
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
+    l.beisitzerIstTurnierleiter = nurTurnierleiterAlsBeisitzer(t);
     l.chairpersonBenannt = t.rollen.chairmanId != 0;
     for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
         if (h.schwere == Pruefhinweis::Schwere::Fehler)
@@ -982,10 +981,6 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
         if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
             l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
-        if (an.basis.stichrundePflicht
-            && std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
-                            [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))
-            ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
         if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) || folgtKleinesFinale(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
             const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];

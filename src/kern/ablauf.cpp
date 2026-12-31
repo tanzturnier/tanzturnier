@@ -248,9 +248,15 @@ std::vector<int> ungemeldeteAusfaelle(const Veranstaltung &v, const std::string 
 void beginneTurnier(Turnier &t, const std::string &jetzt)
 {
     t.ablauf.zustand = Ablaufzustand::Laeuft;
-    if (t.ablauf.beginn.empty())
+    if (t.ablauf.beginn.empty() && turnierGewertet(t))
         t.ablauf.beginn = jetzt;
     t.ablauf.schritt = Ablaufschritt::Checkin;
+}
+
+void beginneErsteRunde(Turnier &t, const std::string &jetzt)
+{
+    if (t.ablauf.runde == 0 && t.ablauf.beginn.empty())
+        t.ablauf.beginn = jetzt;
 }
 
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund)
@@ -2028,9 +2034,10 @@ void vermerkeAbweichendeWrZahl(const Veranstaltung &v, Turnier &t, const Ablaufk
     const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, damals, k);
     const bool ohneGenehmigung = z.status == WrZahl::Unzulaessig || z.status == WrZahl::GenehmigungNoetig;
     for (const Pruefhinweis &p : gerichtshinweise(v, damals, k)) {
-        if (!p.abweichung || p.schwere != Pruefhinweis::Schwere::Fehler)
+        if (!p.vermerk && !(p.abweichung && p.schwere == Pruefhinweis::Schwere::Fehler))
             continue;
-        const std::string text = ohneGenehmigung ? satz("Ohne Genehmigung mit abweichender Zahl gewertet. %1", p.text)
+        const std::string text = !p.abweichung ? satz("Erste Runde so gewertet. %1", p.text)
+                                 : ohneGenehmigung ? satz("Ohne Genehmigung mit abweichender Zahl gewertet. %1", p.text)
                                                  : satz("Erste Runde mit abweichender Zahl gewertet. %1", p.text);
         if (std::none_of(t.ablauf.vermerke.begin(), t.ablauf.vermerke.end(), [&text](const auto &x) { return x.text == text; }))
             vermerke(t, jetzt, "Wertungsgericht", text);
@@ -2149,6 +2156,16 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     if (relegationsregel(t, regelnDesTurniers(v, t)) && t.relegation.empty()) // TSO I 24.5, 25.5
         dazu(Thema::Turnierdaten, satz("Bei dieser Meisterschaft tanzen die Plätze 7 und 8 der 1. Bundesliga und die Plätze 2 und 3 der beiden "
                                        "2. Bundesligen die Relegation. Ihre Startnummern fehlen noch („Sonderfall …“, „Relegation …“)."));
+    // Veranstaltung über einen Fassungswechsel (Silvester): Die Fassung gilt je Veranstaltung, bestimmt aus dem ersten Tag.
+    if (const Verband verband = verbandDesTurniers(t); t.datum.size() >= 10) {
+        const std::string gewaehlt = fassungDerVeranstaltung(v, verband);
+        const Fassungswahl tag = waehleFassungFuerDatum(verband, t.datum);
+        if (!tag.ersatz && !tag.kennung.empty() && tag.kennung != gewaehlt && tag.kennung != fassungFuerDatum(verband, bezugsdatum(v))
+            && mitgelieferteFassung(v, t))
+            dazu(Thema::Turnierdaten, satz("Am Turniertag gilt die %1, eingestellt ist die %2. Die Fassung gilt für die ganze Veranstaltung; für eine andere "
+                                           "das Turnier in einer eigenen Veranstaltung anlegen.",
+                                           fassungsName(verband, tag.kennung), fassungsName(verband, gewaehlt)));
+    }
     // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
     // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
@@ -2199,6 +2216,8 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     }
     if (t.rollen.beisitzerIds.empty() && beisitzerVorgesehen(t))
         dazu(Thema::Turnierleitung, satz("Kein Beisitzer benannt."));
+    if (nurTurnierleiterAlsBeisitzer(t))
+        dazu(Thema::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
     for (const std::string &x : sonderstartDoppelmeldungen(v, t))
         dazu(Thema::Meldungen, x);
     for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
@@ -2379,7 +2398,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 : !r->direktWeiter.empty()
                     ? satz("Platzgleichheit am Schnitt der Hoffnungsrunde.")
                     : satz("Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3)."));
-        if (a.basis.stichrundePflicht)
+        if (!stichrundeNachRunde(t, ri, r->schnitt > 0 ? r->schnitt : static_cast<int>(a.basis.starter.size()), regelnDesTurniers(v, t)).empty())
             h.push_back(satz("Stichrunde wegen Gleichstand über einen Meisterschaftsplatz ist Pflicht (%1).",
                              fundstelle(regelnDesTurniers(v, t), Fundstelle::StichrundePflicht)));
         if (a.vorschlag < 0)
@@ -2590,6 +2609,8 @@ static void loescheRundenAb(Turnier &t, int ab, const std::string &jetzt)
     t.runden.erase(t.runden.begin() + ab, t.runden.end());
     verwirfUnterlagenmerker(t);
     if (ab == 0) {
+        if (wertungen == 0)
+            t.ablauf.beginn.clear(); // nichts getanzt: Beginn mit der neuen ersten Runde
         t.ablauf.runde = 0;
         t.ablauf.schritt = Ablaufschritt::Checkin;
         return;

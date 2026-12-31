@@ -4,12 +4,14 @@
 #include "kern/ablauf.h"
 #include "kern/aufstieg.h"
 #include "kern/auswertung.h"
+#include "kern/equality.h"
 #include "kern/fundstellen.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>
 #include <cctype>
+#include <set>
 
 namespace tz {
 
@@ -178,15 +180,62 @@ Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
     return r;
 }
 
+Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t)
+{
+    Beschlussangaben a(startnummernOhneAufstieg(v, t));
+    if (form(t.turnierform) != Form::LM)
+        return a;
+    std::set<std::string> verbaende;
+    for (const Meldung &m : t.meldungen)
+        if (const Starter *s = startet(m) && m.startnummer > 0 ? findeStarter(v, m.starterId) : nullptr) {
+            a.ltv[m.startnummer] = s->verein.ltv;
+            if (!s->verein.ltv.empty())
+                verbaende.insert(s->verein.ltv);
+        }
+    if (verbaende.size() < 2)
+        a.ltv.clear();
+    return a;
+}
+
+Platzbereich beschlussplatz(const Gesamtergebnis &g, int nr, const Beschlussangaben &a)
+{
+    const Ergebniszeile *z = zeile(g, nr);
+    if (!z)
+        return {};
+    const auto ltv = [&a](int x) {
+        const auto i = a.ltv.find(x);
+        return i == a.ltv.end() ? std::string() : i->second;
+    };
+    const std::string eigen = ltv(nr);
+    if (z->platz.ohnePlatz() || eigen.empty())
+        return z->platz;
+    int besser = 0, eigeneBesser = 0, eigeneGleich = 0, eigeneOhnePlatz = 0;
+    for (const Ergebniszeile &x : g.zeilen) {
+        const std::string l = ltv(x.startnummer);
+        const bool dabei = l.empty() || l == eigen;
+        if (x.platz.ohnePlatz()) {
+            eigeneOhnePlatz += dabei;
+        } else if (x.platz.von < z->platz.von) {
+            ++besser;
+            eigeneBesser += dabei;
+        } else if (x.platz.von == z->platz.von) {
+            eigeneGleich += dabei;
+        }
+    }
+    // Der Platz eines Disqualifizierten bleibt frei (C 19.1), auch im eigenen Landesverband.
+    eigeneBesser += std::min(std::max(0, z->platz.von - 1 - besser), eigeneOhnePlatz);
+    return {eigeneBesser + 1, eigeneBesser + eigeneGleich};
+}
+
 std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
-                                 const std::vector<int> &ohneAufstieg)
+                                 const Beschlussangaben &angaben)
 {
     const Beschlussrahmen r = beschlussrahmen(t, regeln);
     if (!r.erlaubt)
         return r.text;
     if (!meldungMitNummer(t, nr))
         return satz("Nr. %1 ist im Turnier nicht gemeldet.", nr);
-    if (std::find(ohneAufstieg.begin(), ohneAufstieg.end(), nr) != ohneAufstieg.end()) {
+    if (std::find(angaben.ohneAufstieg.begin(), angaben.ohneAufstieg.end(), nr) != angaben.ohneAufstieg.end()) {
         const std::string f = regeln.regeln.equality.fundstelle("aufstieg");
         return satz("Nr. %1 ist ein Equality-Paar ohne Aufstiegswertung; kein Aufstieg durch Beschluss (%2 %3, Pilot DVET).", nr,
                     (regeln.regeln.fundstellenPraefix.empty() ? std::string("TSO") : regeln.regeln.fundstellenPraefix),
@@ -200,30 +249,33 @@ std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, cons
         return satz("Nr. %1 hat die Endrunde nicht erreicht.", nr);
     if (z->status != Ergebnisstatus::Platziert || z->platz.ohnePlatz())
         return satz("Nr. %1 ist ohne Platz (disqualifiziert).", nr);
-    if (r.bisPlatz > 0 && z->platz.von > r.bisPlatz)
-        return satz("Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.", nr, platzText(z->platz), r.bisPlatz);
+    if (const Platzbereich p = beschlussplatz(g, nr, angaben); r.bisPlatz > 0 && p.von > r.bisPlatz)
+        return !angaben.ltv.empty()
+                   ? satz("Nr. %1 ist auf Platz %2, im eigenen Landesverband auf Platz %3; zulässig sind dort nur die Plätze 1 bis %4.", nr,
+                          platzText(z->platz), platzText(p), r.bisPlatz)
+                   : satz("Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.", nr, platzText(z->platz), r.bisPlatz);
     return {};
 }
 
 std::vector<int> beschlussGeteilterGrenzplatz(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                              const std::vector<int> &ohneAufstieg)
+                                              const Beschlussangaben &angaben)
 {
     std::vector<int> l;
     const int grenze = beschlussrahmen(t, regeln).bisPlatz;
     if (grenze <= 0)
         return l;
     for (const Ergebniszeile &z : g.zeilen)
-        if (z.platz.bis > grenze && beschlussUnzulaessig(t, regeln, g, z.startnummer, ohneAufstieg).empty())
+        if (beschlussplatz(g, z.startnummer, angaben).bis > grenze && beschlussUnzulaessig(t, regeln, g, z.startnummer, angaben).empty())
             l.push_back(z.startnummer);
     return l;
 }
 
 std::vector<int> beschlussKandidaten(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                     const std::vector<int> &ohneAufstieg)
+                                     const Beschlussangaben &angaben)
 {
     std::vector<int> l;
     for (const Ergebniszeile &z : g.zeilen)
-        if (beschlussUnzulaessig(t, regeln, g, z.startnummer, ohneAufstieg).empty())
+        if (beschlussUnzulaessig(t, regeln, g, z.startnummer, angaben).empty())
             l.push_back(z.startnummer);
     return l;
 }
@@ -239,11 +291,11 @@ Beschlusssperre beschlusssperre(const Turnier &t)
 
 std::string setzeAufstiegDurchBeschluss(Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
                                         const std::string &bemerkung, const std::string &zeitpunkt,
-                                        const std::vector<int> &ohneAufstieg)
+                                        const Beschlussangaben &angaben)
 {
     if (beschlusssperre(t) == Beschlusssperre::Abgeschlossen)
         return satz("Das Turnier ist abgeschlossen; Änderung nur nach „Turnier wieder öffnen“.");
-    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, ohneAufstieg); !f.empty())
+    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, angaben); !f.empty())
         return f;
     Meldung *m = meldungMitNummer(t, nr);
     m->beschluss.erfasst = true;
@@ -272,24 +324,24 @@ std::string nimmAufstiegDurchBeschlussZurueck(Turnier &t, int nr, const std::str
 }
 
 std::vector<int> fehlendePflichtaufstiege(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
-                                          const std::vector<int> &ohneAufstieg)
+                                          const Beschlussangaben &angaben)
 {
     std::vector<int> l;
     if (!beschlussrahmen(t, regeln).pflicht)
         return l;
-    for (int nr : beschlussKandidaten(t, regeln, g, ohneAufstieg))
+    for (int nr : beschlussKandidaten(t, regeln, g, angaben))
         if (const Meldung *m = meldungMitNummer(t, nr); m && !m->beschluss.erfasst)
             l.push_back(nr);
     return l;
 }
 
 int esvAufstieg(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr, std::string *befund,
-                const std::vector<int> &ohneAufstieg)
+                const Beschlussangaben &angaben)
 {
     const Meldung *m = meldungMitNummer(t, nr);
     if (!m || !m->beschluss.erfasst)
         return 0;
-    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, ohneAufstieg); !f.empty()) {
+    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, angaben); !f.empty()) {
         if (befund)
             *befund = satz("Aufstieg durch Beschluss erfasst, aber nicht (mehr) zulässig: %1", f);
         return 0;
@@ -298,9 +350,9 @@ int esvAufstieg(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis 
 }
 
 bool beschlussWirksam(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
-                      const std::vector<int> &ohneAufstieg)
+                      const Beschlussangaben &angaben)
 {
-    return esvAufstieg(t, regeln, g, nr, nullptr, ohneAufstieg) == 2;
+    return esvAufstieg(t, regeln, g, nr, nullptr, angaben) == 2;
 }
 
 } // namespace tz

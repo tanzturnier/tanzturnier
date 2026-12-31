@@ -8096,6 +8096,38 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Ohne Redance weiter, gleiche Setzplätze werden gelost: %1</source>
         <translation>Continued without a redance, tied seedings are drawn by lot: %1</translation>
     </message>
+    <message>
+        <source>Nr. %1 ist auf Platz %2, im eigenen Landesverband auf Platz %3; zulässig sind dort nur die Plätze 1 bis %4.</source>
+        <translation>No. %1 is in place %2, in its own regional association in place %3; there only places 1 to %4 are allowed.</translation>
+    </message>
+    <message>
+        <source>Dieselbe Person als Turnierleiter und Beisitzer</source>
+        <translation>The same person as Tournament Director and Assessor</translation>
+    </message>
+    <message>
+        <source>Am Turniertag gilt die %1, eingestellt ist die %2. Die Fassung gilt für die ganze Veranstaltung; für eine andere das Turnier in einer eigenen Veranstaltung anlegen.</source>
+        <translation>On the day of the competition %1 applies; %2 is set. The rules version applies to the whole event; for a different one, create the competition in an event of its own.</translation>
+    </message>
+    <message>
+        <source>Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1).</source>
+        <translation>Adjudicators from abroad: %1; at least %2 are required (TSO D 8.1.4.1).</translation>
+    </message>
+    <message>
+        <source>Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1). Ohne Angabe der Nation: %3.</source>
+        <translation>Adjudicators from abroad: %1; at least %2 are required (TSO D 8.1.4.1). Nation not given: %3.</translation>
+    </message>
+    <message>
+        <source>Erste Runde so gewertet. %1</source>
+        <translation>First round judged like this. %1</translation>
+    </message>
+    <message>
+        <source>„%1“ ist abgeschlossen und bleibt bei seiner Regelwerksfassung. Turniere nach einer anderen Fassung bitte in einer eigenen Veranstaltung anlegen oder das Turnier vorher mit „Korrektur: Turnier wieder öffnen …“ öffnen.</source>
+        <translation>“%1” is closed and keeps its rules version. Please create competitions under a different version in an event of their own, or first reopen the competition with “Correction: reopen competition …”.</translation>
+    </message>
+    <message>
+        <source>Regelwerksfassung nach Turnierbeginn umgestellt: „%1“ statt „%2“.</source>
+        <translation>Rules version changed after the start of the competition: “%1” instead of “%2”.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -13759,6 +13791,14 @@ Really change?</translation>
     <message>
         <source>Angekreuzt sind davon: Nr. %1. So übernehmen?</source>
         <translation>Ticked among them: No. %1. Apply it like this?</translation>
+    </message>
+    <message>
+        <source>Gemeinsame Landesmeisterschaft: Es zählt der Platz im eigenen Landesverband.</source>
+        <translation>Joint regional championship: the place within the couple’s own regional association counts.</translation>
+    </message>
+    <message>
+        <source>%1 (im Landesverband %2: %3)</source>
+        <translation>%1 (in regional association %2: %3)</translation>
     </message>
 </context>
 <context>
@@ -29567,10 +29607,6 @@ Notices:
         <translation>The state of “%1” saved in the file differs from the installed version or is not installed. It is dropped when changing and can no longer be selected afterwards.</translation>
     </message>
     <message>
-        <source>In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, wie sie sind.</source>
-        <translation>Rounds have already been judged in this event. Under another version the sequence of rounds, the marks required and the notices may differ; existing marks stay as they are.</translation>
-    </message>
-    <message>
         <source>Regelwerksfassung umstellen</source>
         <translation>Change rules version</translation>
     </message>
@@ -29701,6 +29737,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung</source>
         <translation>Version of the TAF rules for the TAF competitions of this event</translation>
+    </message>
+    <message>
+        <source>In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, wie sie sind. Der Turnierbericht vermerkt die Umstellung.</source>
+        <translation>Rounds have already been judged in this event. Under another version the sequence of rounds, the marks required and the notices may differ; existing marks stay as they are. The change is noted in the competition report.</translation>
     </message>
 </context>
 <context>

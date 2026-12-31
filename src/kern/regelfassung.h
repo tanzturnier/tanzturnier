@@ -146,6 +146,8 @@ bool meldetAnEsv(const Turnier &t);
 std::string leiterbezeichnung(const Turnier &t);
 // Gehört zur Leitung ein Beisitzer? Nur nach der TSO.
 bool beisitzerVorgesehen(const Turnier &t);
+// Ist als Beisitzer nur der Turnierleiter eingetragen? Dann ist die Leitung in einer Hand.
+bool nurTurnierleiterAlsBeisitzer(const Turnier &t);
 // Nummer der Person beim Verband des Turniers: bei einem WDSF-Turnier die MIN,
 // bei einem TAF-Turnier keine, sonst die DTV-ID. Fehlt sie, die jeweils andere (ältere Dateien führen nur
 // ein Feld; ausländische Wertungsrichter haben oft nur die MIN).

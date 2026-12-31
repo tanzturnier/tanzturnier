@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/fundstellen.h"
+#include "kern/stammdaten.h"
 
 #include <algorithm>
 #include <map>
@@ -258,6 +259,7 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                          : satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8",
                                 zahl(n), zahl(lage.sollAnzahl))));
         h.back().abweichung = true;
+        h.back().vermerk = n % 2 != 0 || lage.geradeVorgesehen; // die gerade Zahl steht schon als Fehler da
     }
 
     std::set<std::string> kennungen;
@@ -291,9 +293,26 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                 ++anzahl[w.ltv];
             }
         for (const auto &[ltv, wer] : jeLtv)
-            if (anzahl[ltv] > 1)
+            if (anzahl[ltv] > 1) {
                 h.push_back(warnung(satz("Wertungsrichter %1 kommen alle aus dem Landesverband %2; hier muss jeder aus einem anderen kommen "
                                          "(TSO D 8.3.1)", wer, ltv)));
+                h.back().vermerk = true;
+            }
+    }
+    if (lage.auslandMindestens > 0 && n > 0) {
+        int ausland = 0;
+        std::string unbekannt;
+        for (const auto &w : lage.wertungsrichter)
+            if (w.nation.empty() && w.ltv.empty())
+                unbekannt += (unbekannt.empty() ? "" : ", ") + w.kennung;
+            else
+                ausland += !w.nation.empty() && !istDeutschland(w.nation);
+        if (ausland < lage.auslandMindestens)
+            h.push_back(warnung(
+                unbekannt.empty()
+                    ? satz("Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1).", ausland, lage.auslandMindestens)
+                    : satz("Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1). Ohne Angabe der Nation: %3.",
+                           ausland, lage.auslandMindestens, unbekannt)));
     }
     const auto startet = [&](const std::string &verein) {
         return std::find(lage.vereineDerStarter.begin(), lage.vereineDerStarter.end(), verein) != lage.vereineDerStarter.end();

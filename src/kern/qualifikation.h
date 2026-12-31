@@ -31,7 +31,6 @@ struct Schnittrahmen {
     // 6.5.4.5: Internationale Turniere, Einladungsturniere (auch mit
     // internationaler Beteiligung): der Turnierleiter wählt frei, Endrunde 3–7.
     bool auswahlDurchTurnierleiter = false;
-    int meisterschaftsplaetze = 0;   // durchgereicht an bestimmeNaechsteRunde (6.5.6.1)
     // Sternchen (F I 4.2.4, 4.4.4): Paare im Turnier einschließlich der
     // gesetzten (für die Höchstzahl der Zwischenrunden, 6.5.1.1; 0 = wie
     // paareDerVorrunde) und Zahl der in die nächste Runde gesetzten Paare
