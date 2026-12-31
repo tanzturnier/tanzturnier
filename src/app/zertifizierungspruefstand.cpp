@@ -903,7 +903,7 @@ private:
             verlange(mangel.isEmpty(), mangel);
             return antwort;
         };
-        // Leertaste auf einem Feld der Wertungstabelle, wie sie der Auswerter drückt.
+        // Kreuz auf einem Feld der Wertungstabelle umkehren, mit der Taste, die der Auswerter dafür drückt.
         m_befehle["tippe"] = [this](const QJsonObject &o) {
             const int r = runde(o), tanz = o["tanz"].toInt();
             TurnierFenster &f = fenster(o);
@@ -917,7 +917,8 @@ private:
                 k = f.runden()->kreuzTabelle(tanz);
             }
             k->setCurrentCell(o["zeile"].toInt(), o["wr"].toInt());
-            QKeyEvent e(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+            const bool an = k->kreuz(o["zeile"].toInt(), o["wr"].toInt());
+            QKeyEvent e(QEvent::KeyPress, an ? Qt::Key_Minus : Qt::Key_Space, Qt::NoModifier, an ? QStringLiteral("-") : QStringLiteral(" "));
             QCoreApplication::sendEvent(k, &e);
             return QJsonObject{};
         };

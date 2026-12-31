@@ -72,6 +72,7 @@ enum class Abschlussaktion {
     Unterschriften,  // außerhalb erledigt: als unterschrieben vermerken (nur papierhaft)
     Wertungszettel,  // außerhalb erledigt: als bereitgelegt vermerken
     Wertungsgericht, // zur Zuteilung der Wertungsrichter (Fehler im Wertungsgericht)
+    Turnierleitung,  // zu den Rollen des Turniers (Turnierleiter, Beisitzer, Chairperson, Supervisor)
     EsvDatei,        // ESV-Ergebnisdatei speichern (Dialog)
 };
 

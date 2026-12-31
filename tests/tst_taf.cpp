@@ -386,6 +386,7 @@ private slots:
         QVERIFY2(s.contains(QStringLiteral("Supervisor benannt")) && !s.contains(QStringLiteral("Einsendung")), qPrintable(s));
         t.rollen.turnierleiterId = 0;
         QVERIFY(QString::fromStdString(offeneAbschlusspunkte(abschlusslageImTurnier(v, t, {})).front().text).contains(QStringLiteral("Supervisor nicht benannt")));
+        QCOMPARE(offeneAbschlusspunkte(abschlusslageImTurnier(v, t, {})).front().aktion, Abschlussaktion::Turnierleitung);
     }
 
     void personalplanUndPruefung()

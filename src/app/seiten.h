@@ -75,6 +75,8 @@ struct Kontext {
     std::function<void()> startgelderFestlegen;
     // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
     std::function<void(int turnier)> wertungsrichterZuteilen;
+    // Ebenso mit dem Reiter „Turnierleitung“.
+    std::function<void(int turnier)> turnierleitungEintragen;
     // Zentrale Liste der Wertungsrichter (Name, Verein, Kennung).
     std::function<void(int turnier)> wertungsrichterStammdaten;
     // R13: Sicherung vor dem Ersetzen von Runden. kannSichern: Sicherung
@@ -389,6 +391,7 @@ public:
     // Teams oder Einzelstarter, je nach Turnier; liefert ihre Zahl.
     int legeTeststarterAn(int anzahl);
     QPushButton *teststarterKnopf() const { return m_teststarter; }
+    void fuegeHinzu(); // Dialog „Starter hinzufügen“
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
@@ -397,7 +400,6 @@ public:
 private:
     void geaendert();
     void zelleGeaendert(QTableWidgetItem *item);
-    void fuegeHinzu();
     void entferne();
     void zeigeSperrknopf();
     void zeileFuellen(int zeile, const Meldung &m);

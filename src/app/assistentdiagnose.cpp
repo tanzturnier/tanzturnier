@@ -97,6 +97,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Kombination: nicht vermerkt, wer genehmigt hat – Entscheidung vor Turnierbeginn (%1), Vermerk im Turnierbericht mit Namen (%2).", "ff"},
     {"Kombiniertes Turnier: vermerken, wer genehmigt hat (%1; Entscheidung vor Turnierbeginn, %2) – im Kasten „Kombiniertes Turnier“ eintragen.", "ff"},
     {"Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.", "zs"},
+    {"Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.", "-"},
     // Vor dem Abschluss
     {"%1: Teilnehmer der nächsten Runde nicht festgelegt", "r"},
     {"%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)", "r"},

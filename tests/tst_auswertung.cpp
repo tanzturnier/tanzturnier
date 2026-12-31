@@ -1692,6 +1692,12 @@ private slots:
         nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
         for (const Abschlusspunkt &p : offeneAbschlusspunkte(nurUnterlagen))
             QVERIFY2(!p.fehler, p.text.c_str());
+        nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = false; // fehlende Rolle: immer mit Weg dorthin
+        const auto ohneRollen = offeneAbschlusspunkte(nurUnterlagen);
+        QCOMPARE(std::count_if(ohneRollen.begin(), ohneRollen.end(), [](const Abschlusspunkt &p) {
+            return p.text.find("nicht benannt") != std::string::npos && p.aktion == Abschlussaktion::Turnierleitung;
+        }), 2);
+        nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
         nurUnterlagen.wertungsgerichtFehler = {"Kennung A doppelt"};
         const auto mitFehler = offeneAbschlusspunkte(nurUnterlagen);
         QVERIFY(std::any_of(mitFehler.begin(), mitFehler.end(), [](const Abschlusspunkt &p) {

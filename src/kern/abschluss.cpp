@@ -22,15 +22,15 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     const bool wdsf = l.regeln && l.regeln->verband == "WDSF", taf = l.regeln && l.regeln->verband == "TAF";
 
     if (wdsf && !l.chairpersonBenannt) // Turnierleiter und Beisitzer kennt die WDSF nicht
-        neu(satz("Chairperson nicht benannt"));
+        neu(satz("Chairperson nicht benannt"), Abschlussaktion::Turnierleitung);
     if (taf && !l.turnierleiterBenannt)
-        neu(satz("Supervisor nicht benannt"));
+        neu(satz("Supervisor nicht benannt"), Abschlussaktion::Turnierleitung);
     if (tso && !l.turnierleiterBenannt)
-        neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"));
+        neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"), Abschlussaktion::Turnierleitung);
     if (tso && !l.beisitzerBenannt)
-        neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"));
+        neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"), Abschlussaktion::Turnierleitung);
     if (l.beisitzerIstTurnierleiter)
-        neu(satz("Dieselbe Person als Turnierleiter und Beisitzer"));
+        neu(satz("Dieselbe Person als Turnierleiter und Beisitzer"), Abschlussaktion::Turnierleitung);
     for (const std::string &f : l.wertungsgerichtFehler) {
         fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
         o.back().korrigierbar = !l.wertungsgerichtFest;

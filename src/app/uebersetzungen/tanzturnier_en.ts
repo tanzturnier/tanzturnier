@@ -8160,6 +8160,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Regelwerksfassung nach Turnierbeginn umgestellt: „%1“ statt „%2“.</source>
         <translation>Rules version changed after the start of the competition: “%1” instead of “%2”.</translation>
     </message>
+    <message>
+        <source>Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.</source>
+        <translation>This number of couples is not allowed under the rules. Allowed: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -13863,6 +13867,42 @@ Really change?</translation>
     <message>
         <source>%1 (im Landesverband %2: %3)</source>
         <translation>%1 (in regional association %2: %3)</translation>
+    </message>
+    <message>
+        <source>Starter hinzufügen …</source>
+        <translation>Add entrant …</translation>
+    </message>
+    <message>
+        <source>Öffnet die Startliste dieses Turniers</source>
+        <translation>Opens the start list of this competition</translation>
+    </message>
+    <message>
+        <source>Der Wechsel gilt schon in der laufenden Runde (%1): Sie wird ohne den Ausgefallenen zu Ende gewertet.</source>
+        <translation>The change already applies in the current round (%1): it will be completed without the unavailable adjudicator.</translation>
+    </message>
+    <message>
+        <source>Die laufende Runde (%1) ist die letzte; sie wird mit %2 zu Ende gewertet.</source>
+        <translation>The current round (%1) is the last one; it will be completed with %2.</translation>
+    </message>
+    <message>
+        <source>Auch in der laufenden Runde: ohne den Ausgefallenen zu Ende werten</source>
+        <translation>Also in the current round: complete it without the unavailable adjudicator</translation>
+    </message>
+    <message>
+        <source>Kommt vom Ausgefallenen kein Zettel mehr, unten „Auch in der laufenden Runde“ ankreuzen.</source>
+        <translation>If no more sheets will come from the unavailable adjudicator, tick “Also in the current round” below.</translation>
+    </message>
+    <message>
+        <source>Die laufende Runde wird ohne ihn zu Ende gewertet; erfasst ist von ihm dort noch nichts. Digis der übrigen werten weiter.</source>
+        <translation>The current round is completed without them; nothing of theirs has been entered there yet. The tablets of the others keep judging.</translation>
+    </message>
+    <message>
+        <source>Das ist die letzte Runde, der Ersatz wertet nur noch, falls eine Stichrunde folgt.</source>
+        <translation>This is the last round; the substitute will only judge if a dance-off follows.</translation>
+    </message>
+    <message>
+        <source>Turnierleitung eintragen …</source>
+        <translation>Enter competition management …</translation>
     </message>
 </context>
 <context>
@@ -27855,6 +27895,14 @@ Change to the free No. %5?</translation>
         <source>⚠ Noch nicht übernommen: Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.</source>
         <translation>⚠ Not yet accepted: mark for No. %1, not dancing in this round. It does not count in the result.</translation>
     </message>
+    <message>
+        <source>Angefangener Zettel, weiter bei Nr. %1</source>
+        <translation>Sheet in progress, continue at No. %1</translation>
+    </message>
+    <message>
+        <source>Zettel ausgefüllt · Eingabe übernimmt</source>
+        <translation>Sheet filled in · Enter accepts</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurnierFenster</name>
@@ -27885,10 +27933,6 @@ Change to the free No. %5?</translation>
     <message>
         <source>Drucken …</source>
         <translation>Print …</translation>
-    </message>
-    <message>
-        <source>Listen dieses Turniers drucken (mit Vorschau)</source>
-        <translation>Print lists of this competition (with preview)</translation>
     </message>
     <message>
         <source>Bearbeiten wird beim Hauptrechner angefragt …</source>
@@ -27985,6 +28029,10 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner.</source>
         <translation>View only: Another computer is now the main computer.</translation>
+    </message>
+    <message>
+        <source>Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)</source>
+        <translation>Print lists of this competition, with preview (shortcut %1P)</translation>
     </message>
 </context>
 <context>

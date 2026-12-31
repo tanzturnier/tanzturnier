@@ -332,6 +332,7 @@ QT_TRANSLATE_NOOP("Kern", "Es sind nur noch %1 Paare da, F I 6.5.4.5 nennt minde
 QT_TRANSLATE_NOOP("Kern", "Feld %1 ist keine Liste. Die Datei ist beschädigt."),
 QT_TRANSLATE_NOOP("Kern", "Feld %1 ist kein Turnier. Die Datei ist beschädigt."),
 QT_TRANSLATE_NOOP("Kern", "Diese Paarzahl ist nach dem Regelwerk nicht zulässig."),
+QT_TRANSLATE_NOOP("Kern", "Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1."),
 QT_TRANSLATE_NOOP("Kern", "Die Entscheidung braucht eine Begründung für den Turnierbericht."),
 QT_TRANSLATE_NOOP("Kern", "Keine Endrunde."),
 QT_TRANSLATE_NOOP("Kern", "Das Turnier ist abgeschlossen."),

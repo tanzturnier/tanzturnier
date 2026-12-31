@@ -140,7 +140,7 @@ Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. 
 
 ## Nächste Runde und geteilte Plätze
 
-Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau.
+Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen.
 
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.
 
@@ -170,7 +170,7 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“. Bei DTV-Turnieren bleibt der Platz dann frei, niemand rückt nach. Bei WDSF und TAF steht ab der zweiten Runde auch „Paar nachrücken lassen …“ dort. Während der Wertung finden Sie „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
 
-Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
+Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Kommt vom Ausgefallenen auch dort kein Zettel mehr, etwa in der Endrunde, kreuzen Sie „Auch in der laufenden Runde“ an. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
 
 Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben, denn die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl an. Von der WDSF bestätigt ist das nicht. Der Dialog schlägt deshalb zuerst einen Ersatz vor. Werten Sie ohne Ersatz weiter, bleibt der Ausgefallene ohne Wertung gemeldet. Kommt später doch jemand, wählen Sie im selben Dialog die Zeile „(ausgefallen, noch ohne Ersatz)“ und setzen den Ersatz ein.
 
@@ -246,7 +246,7 @@ Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuell
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 
-„Drucken …“ im Turnierfenster zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
+„Drucken …“ im Turnierfenster (Strg+P) zeigt die Listen dieses Turniers, jede zuerst als Vorschau. Alle Listen der Veranstaltung stehen unter „Drucken → Listen drucken …“.
 
 Ob digital abgegebene Wertungen später am Turnierrechner geändert wurden, zeigt „Abgleich der digitalen Wertung“. Das Blatt nennt je Runde die verglichenen Bögen und jede Änderung mit altem und neuem Wert. Drucken Sie es am Hauptrechner. Es ist vertraulich und nur für Chairperson und Turnierleitung gedacht.
 

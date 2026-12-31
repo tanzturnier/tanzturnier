@@ -177,6 +177,25 @@ private slots:
                           + satz(". Begründung: %1", "krank")),
                  QStringLiteral("Decision of Chairperson Kim Muster (TSO D 8): Substitute adjudicator F Alex Probe for C Robin Test "
                                 "from the next round. Reason: krank"));
+        // Ausfall eines Wertungsrichters: Hinter der freien Begründung bleibt kein deutscher Satz stehen (Prüfrunde 31.12.2026).
+        const std::string ausfall = satz("Wertungsrichter %1 fällt aus (%2)", "E Alex Probe", "Endrunde") + ": taken ill; doctor called. Went home";
+        const QString kopf = QStringLiteral("Adjudicator E Alex Probe is unavailable (Final): taken ill; doctor called. Went home");
+        const std::string wdsf = satz(" Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.");
+        QCOMPARE(kernText(ausfall + satz(". Vorerst nur vermerkt.")), kopf + QStringLiteral(". Only recorded for now."));
+        const QString rest = QStringLiteral(" Without a substitute, the adjudicator stays registered with the WDSF, without scores.");
+        for (const std::string &x : {satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", 6),
+                                     satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", 6),
+                                     satz(". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet "
+                                          "(Entscheidung der Turnierleitung).", "Endrunde", 6)}) {
+            const QString allein = kernText(x);
+            QVERIFY2(allein.startsWith(QStringLiteral(". ")) && !allein.contains(QStringLiteral("Runde")), qPrintable(allein));
+            QCOMPARE(kernText(ausfall + x), kopf + allein);
+            QCOMPARE(kernText(ausfall + x + wdsf), kopf + allein + rest);
+        }
+        const std::string summen = satz(". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet "
+                                        "(Entscheidung der Turnierleitung).", "Endrunde", 6)
+                                   + satz(" Die Kreuzsummen dieser Runde wurden geleert und ohne seinen Zettel neu eingegeben.");
+        QVERIFY2(!kernText(ausfall + summen).contains(QStringLiteral("Runde")), qPrintable(kernText(ausfall + summen)));
         QCOMPARE(kernText(satz("Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4", "TSO D 8.2", "D 6.2", "Kim Muster",
                                satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", "F Alex Probe", "C Robin Test"))),
                  QStringLiteral("Appointment after the start of the competition (TSO D 8.2), no Chairperson named (D 6.2). Substitution decided by Kim Muster: "
