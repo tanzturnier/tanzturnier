@@ -171,6 +171,7 @@ public:
 
 private:
     void richteEin(int turnier);
+    void oeffneDatei(const QString &pfad);
     void koppleTablet();
     void warteAufAusgaben() const;
     bool istEndrunde(int runde) const;
@@ -196,6 +197,7 @@ private:
     QMap<QString, QString> m_digis;  // Kennung → Sitzung
     int m_revision = 0;
     bool m_zeige = false;
+    std::function<bool(QDialog &)> m_dialogErsatz; // der des vollen Selbsttests, hier außer Kraft
 };
 
 // Die ESV als Nachbau auf diesem Rechner (esv/esvattrappe.h); nie die echte. Zugang eingerichtet, solange das Objekt lebt.
