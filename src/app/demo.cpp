@@ -3918,16 +3918,19 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     const QString satz = QStringLiteral("Nr. %1 ist zur Stichrunde nicht angetreten").arg(er.startnummern[1]);
                     const auto steht = [&](const Dokument &x) {
                         return std::any_of(x.abschnitte.begin(), x.abschnitte.end(), [&](const Abschnitt &y) {
+                            if (y.ueberschrift == QStringLiteral("Entscheidungen und Vermerke")) // dort steht der Satz ohnehin
+                                return false;
                             return y.hinweise.join(u' ').contains(satz)
                                    || std::any_of(y.zeilen.begin(), y.zeilen.end(), [&](const Zeile &z) { return z.zellen.join(u' ').contains(satz); });
                         });
                     };
                     const bool vermerk = std::any_of(tm.ablauf.vermerke.begin(), tm.ablauf.vermerke.end(),
                                                      [&](const Vermerk &x) { return QString::fromStdString(x.text).contains(satz); });
-                    const bool gedruckt = steht(erzeuge(f.veranstaltung(), {Liste::Stichrundenwertung, ti, 0})) && steht(turnierbericht(f.veranstaltung(), ti));
+                    const bool gedruckt = steht(erzeuge(f.veranstaltung(), {Liste::Stichrundenwertung, ti, 0}));
+                    const bool berichtet = steht(turnierbericht(f.veranstaltung(), ti));
                     const Gesamtergebnis e = gesamtergebnisImTurnier(tm);
-                    pruefe(vermerk && gedruckt && e.zeilen[0].startnummer == er.startnummern[0] && e.zeilen[1].platz == (Platzbereich{2, 2}),
-                           QStringLiteral("Ablauf: Ausfall in der Stichrunde steht im Bericht und auf dem Druck, das andere Paar gewinnt (%1%2)").arg(vermerk).arg(gedruckt));
+                    pruefe(vermerk && gedruckt && berichtet && e.zeilen[0].startnummer == er.startnummern[0] && e.zeilen[1].platz == (Platzbereich{2, 2}),
+                           QStringLiteral("Ablauf: Ausfall in der Stichrunde steht im Bericht und auf dem Druck, das andere Paar gewinnt (%1%2%3)").arg(vermerk).arg(gedruckt).arg(berichtet));
                 }
                 tm = vorher;
                 a->zeige(ti);
