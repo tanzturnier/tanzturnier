@@ -555,7 +555,7 @@ bool setzePartnermerkerZurueck(Veranstaltung &v)
     for (Turnier &t : v.turniere)
         if (std::exchange(t.ablauf.partnerVeraltet, false))
             for (int id : t.kombination.mitTurnierIds)
-                if (Turnier *p = turnierMitId(v, id))
+                if (Turnier *p = turnierMitId(v, id); p && p->ablauf.zustand != Ablaufzustand::Ausgefallen) // dessen Ausfallmeldung gilt weiter
                     geaendert = std::exchange(p->ablauf.esvErstellt, false) || geaendert;
     return geaendert;
 }

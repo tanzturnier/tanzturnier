@@ -238,14 +238,21 @@ void StartgeldBereich::sperreBisBestaetigt(const std::string &kennung)
     m_zurueck->setEnabled(false);
 }
 
-void StartgeldBereich::zahlungAbgelehnt(const std::string &kennung, const QString &grund)
+void StartgeldBereich::zahlungAbgelehnt(const std::string &kennung, const QString &grund, bool unbestaetigt)
 {
     if (m_wartetAuf.empty() || kennung != m_wartetAuf)
         return;
     m_wartetAuf.clear();
     m_buchen->setEnabled(true);
-    melde(tr("Nicht gebucht: %1").arg(kernText(grund)));
+    melde(unbestaetigt ? kernText(grund) : tr("Nicht gebucht: %1").arg(kernText(grund)));
     aktualisiere();
+    if (unbestaetigt) { // nichts anbieten, was schon gebucht sein kann
+        belegeVor(0);
+        m_leerNachBuchung = m_unbestaetigt = true;
+    } else if (!m_gestellt.isEmpty()) {
+        m_betrag->setText(m_gestellt);
+        m_betrag->setModified(true); // Eingabe, keine Vorbelegung
+    }
 }
 
 std::string StartgeldBereich::jetzt() const
@@ -256,7 +263,7 @@ std::string StartgeldBereich::jetzt() const
 void StartgeldBereich::aktualisiere()
 {
     m_offen.reset(); // eigener Anlass, keine Änderung von außen
-    m_leerNachBuchung = false;
+    m_leerNachBuchung = m_unbestaetigt = false;
     aktualisiereStand();
     belegeVor(startgeldDesStarters(m_v, m_starter).offen);
 }
@@ -285,7 +292,7 @@ void StartgeldBereich::aktualisiereStand()
         m_wartetAuf.clear();
         m_buchen->setEnabled(true);
         // Kassiert ein anderer Rechner im selben Augenblick, bucht der Hauptrechner beides.
-        if (s.ueberzahlt > m_ueberzahltErwartet)
+        if (s.ueberzahlt > 0 && s.bezahlt > m_bezahltErwartet) // nicht, wenn nur die Gebühr gesunken ist
             melde(tr("Vom Hauptrechner gebucht. Inzwischen hat auch ein anderer Rechner kassiert: %1 überzahlt. Bitte die Buchungen prüfen.").arg(euro(s.ueberzahlt)));
         else
             melde(tr("Vom Hauptrechner gebucht."), "erfolg");
@@ -358,7 +365,8 @@ bool StartgeldBereich::buche(QString *fehler)
     const auto betrag = leseBetrag(m_betrag->text().toStdString());
     QString f;
     if (m_leerNachBuchung && m_betrag->text().trimmed().isEmpty())
-        f = tr("Die Zahlung ist schon gebucht. Für eine weitere bitte den Betrag eingeben.");
+        f = m_unbestaetigt ? tr("Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.")
+                           : tr("Die Zahlung ist schon gebucht. Für eine weitere bitte den Betrag eingeben.");
     else if (!betrag || *betrag <= 0)
         f = tr("Bitte einen Betrag größer als 0 eingeben (z. B. 12,50).");
     else if (!m_weg)
@@ -379,12 +387,14 @@ bool StartgeldBereich::buche(QString *fehler)
         if (m_weg(z, &f)) {
             melde(m_ueberNetz ? tr("%1 an den Hauptrechner übertragen.").arg(euro(z.betrag)) : tr("%1 gebucht.").arg(euro(z.betrag)),
                   m_ueberNetz ? "hinweis" : "erfolg");
-            m_ueberzahltErwartet = davor.ueberzahlt + std::max<Cent>(0, z.betrag - davor.offen);
+            m_bezahltErwartet = davor.bezahlt + z.betrag;
+            m_gestellt = m_betrag->text();
             if (m_ueberNetz)
                 sperreBisBestaetigt(z.kennung); // kein zweites Kassieren, bevor der Stand zurück ist
             aktualisiereStand();
             belegeVor(0);
             m_leerNachBuchung = true;
+            m_unbestaetigt = false;
             emit gebucht();
             return true;
         }
@@ -430,7 +440,8 @@ bool StartgeldBereich::nimmZurueck(const std::string &kennung, QString *fehler)
         if (m_weg(r, &f)) {
             melde(m_ueberNetz ? tr("Rücknahme an den Hauptrechner übertragen.") : tr("Buchung zurückgenommen."),
                   m_ueberNetz ? "hinweis" : "erfolg");
-            m_ueberzahltErwartet = std::max<Cent>(0, davor.bezahlt + r.betrag - davor.soll);
+            m_bezahltErwartet = davor.bezahlt + r.betrag;
+            m_gestellt.clear();
             if (m_ueberNetz)
                 sperreBisBestaetigt(r.kennung);
             aktualisiere();
@@ -573,7 +584,6 @@ bool StartgeldStarterDialog::setzeGebuehr(int zeile, Gebuehrart art, Cent betrag
         m_tabelle->item(z, 4)->setText(euro(neuStand.meldungen[static_cast<std::size_t>(z)].soll));
         m_tabelle->item(z, 5)->setText(euro(neuStand.meldungen[static_cast<std::size_t>(z)].bezahlt));
     }
-    m_kasse->aktualisiere();
     return true;
 }
 
@@ -649,10 +659,10 @@ StartgeldFenster::StartgeldFenster(Veranstaltung &v, std::function<void()> geaen
     aktualisiere();
 }
 
-void StartgeldFenster::zahlungAbgelehnt(const std::string &kennung, const QString &grund)
+void StartgeldFenster::zahlungAbgelehnt(const std::string &kennung, const QString &grund, bool unbestaetigt)
 {
     if (m_starterDialog)
-        m_starterDialog->kasse()->zahlungAbgelehnt(kennung, grund);
+        m_starterDialog->kasse()->zahlungAbgelehnt(kennung, grund, unbestaetigt);
 }
 
 void StartgeldFenster::aktualisiere()

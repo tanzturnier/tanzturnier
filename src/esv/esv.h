@@ -65,6 +65,9 @@ Ergebnisdatei erzeugeErgebnis(const Veranstaltung &v, int turnierIndex, const Op
 // Kombiniertes Turnier, geändert an einem Arbeitsplatz: `neu` ersetzt gleich das führende Turnier in `v`. Passt eine schon
 // abgegebene ESV-Datei eines Partners danach nicht mehr? Der Arbeitsplatz überträgt nur das führende Turnier.
 bool partnerdateiVeraltet(const Veranstaltung &v, const Turnier &neu);
+// Ersetzt das Turnier mit der ID von `t` als Ganzes (vom Arbeitsplatz, aus „Nicht übertragene Eingaben“) und zieht die
+// ESV-Merker der gemeinsam getanzten Turniere nach. false: gibt es nicht.
+bool ersetzeTurnier(Veranstaltung &v, const Turnier &t);
 
 // Ausfallmeldung eines Turniers: Rumpf für POST /api/v1/ausgefallen/{turnierId}
 // (Doku 2.0.0-wip „Ausgefallenes Turnier (schreibend)“): einziges Feld

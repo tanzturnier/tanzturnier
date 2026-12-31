@@ -632,6 +632,25 @@ private slots:
         v.turniere[0].kombination = {};
         QVERIFY(!esv::partnerdateiVeraltet(v, neu));
     }
+
+    // Gegenprüfung zu R2-ESV-2: Beim ausgefallenen Partner steht der Merker für die Ausfallmeldung. Er braucht keine
+    // Ergebnisdatei, und eine Korrektur am führenden Turnier nimmt die Meldung nicht zurück.
+    void ausgefallenerPartnerBehaeltAusfallmeldung()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D");
+        Turnier &p = v.turniere[1];
+        lasseTurnierAusfallen(p, "2027-03-13T10:00:00", "");
+        QVERIFY(abschlusslageImTurnier(v, v.turniere[0], {}).esvPartnerOffen.empty());
+        p.ablauf.esvErstellt = true; // Ausfall gemeldet
+        unterlagenVeraltet(v.turniere[0]);
+        QVERIFY(!setzePartnermerkerZurueck(v));
+        QVERIFY(p.ablauf.esvErstellt);
+        v.turniere[0].ablauf.esvErstellt = true;
+        Turnier neu = v.turniere[0];
+        neu.ablauf.esvErstellt = false;
+        QVERIFY(esv::ersetzeTurnier(v, neu));
+        QVERIFY(p.ablauf.esvErstellt);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstKombiniert)

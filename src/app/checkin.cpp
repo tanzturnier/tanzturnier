@@ -1565,12 +1565,12 @@ void CheckinFenster::reject()
     m_suche->setFocus();
 }
 
-void CheckinFenster::zahlungNichtGebucht(const std::string &kennung, const QString &grund)
+void CheckinFenster::zahlungNichtGebucht(const std::string &kennung, const QString &grund, bool unbestaetigt)
 {
     if (m_paarDialog && m_paarDialog->startgeldBereich())
-        m_paarDialog->startgeldBereich()->zahlungAbgelehnt(kennung, grund);
+        m_paarDialog->startgeldBereich()->zahlungAbgelehnt(kennung, grund, unbestaetigt);
     if (m_startgeldFenster)
-        m_startgeldFenster->zahlungAbgelehnt(kennung, grund);
+        m_startgeldFenster->zahlungAbgelehnt(kennung, grund, unbestaetigt);
 }
 
 void CheckinFenster::suche(const QString &text)

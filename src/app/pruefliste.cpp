@@ -1,6 +1,7 @@
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
+#include "esv/esv.h"
 #include "kern/startbuchpunkte.h"
 #include "kern/startgeld.h"
 #include "kern/stammdaten.h"
@@ -580,9 +581,15 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
         for (const Starter &s : starterAus(e.starter))
             if (!findeStarter(v, s.id))
                 v.starter.push_back(s);
-        for (Turnier &x : v.turniere)
-            if (x.id == *id)
-                x = *t;
+        Turnier neu = *t;
+        const auto i = std::ranges::find(v.turniere, *id, &Turnier::id);
+        if (i != v.turniere.end() && i->ablauf.esvErstellt && neu.ablauf.esvErstellt) { // abgegeben ist womöglich ein anderer Stand
+            Veranstaltung danach = v;
+            const int index = static_cast<int>(i - v.turniere.begin());
+            danach.turniere[static_cast<std::size_t>(index)] = neu;
+            neu.ablauf.esvErstellt = esv::erzeugeErgebnis(v, index).daten == esv::erzeugeErgebnis(danach, index).daten;
+        }
+        esv::ersetzeTurnier(v, neu);
         return true;
     }
     if (e.bereich == kPruefCheckin) // einzeln buchen, siehe offeneCheckins
