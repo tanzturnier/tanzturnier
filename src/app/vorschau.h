@@ -32,6 +32,7 @@ public:
     // Ohne Dialoge (Selbsttest): Ausrichtung umstellen, als PDF schreiben.
     void setzeQuer(bool quer);
     bool quer() const { return m_quer; }
+    QString pdfStart() const; // Vorgabe für „Als PDF speichern“, immer mit Ordner
     int speichereAls(const QString &pfad, QString *fehler = nullptr) const;
     const QList<Dokument> &dokumente() const { return m_dok; }
     QPageLayout seitenlayout() const;   // Blatt des Druckers (Selbsttest: eigene Blattgröße)

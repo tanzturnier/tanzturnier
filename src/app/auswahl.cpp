@@ -140,7 +140,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     layout->addLayout(kopfZeile);
 
     auto *ordnerZeile = new QHBoxLayout;
-    m_ordnerText = new QLabel(spalte);
+    m_ordnerText = new Kurztext({}, Qt::ElideMiddle, spalte);
     m_ordnerText->setObjectName(QStringLiteral("hinweis"));
     m_ordnerText->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *ordnerKnopf = knopf(tr("Ordner ändern …"), spalte);
@@ -336,7 +336,7 @@ void AuswahlSeite::setzeOrdner(const QString &pfad, bool merken)
 void AuswahlSeite::aktualisiere()
 {
     const QString vorher = gewaehlterPfad();
-    m_ordnerText->setText(tr("Veranstaltungen auf diesem Rechner in %1").arg(QDir::toNativeSeparators(m_ordner)));
+    m_ordnerText->setzeText(tr("Veranstaltungen auf diesem Rechner in %1").arg(QDir::toNativeSeparators(m_ordner)));
     m_eintraege = ordner::liste(m_ordner);
     fuelleTabelle();
     markiere(vorher);
@@ -400,7 +400,10 @@ void AuswahlSeite::fuelleTabelle()
         m_tabelle->setItem(z, 3, zelle(QString()));
         m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
     }
-    m_leer->setText(tr("In diesem Ordner liegen noch keine Veranstaltungen.\n\n"
+    const QString hindernis = m_tabelle->rowCount() ? QString() : ordner::hindernis(m_ordner);
+    m_leer->setText(!hindernis.isEmpty()
+                        ? tr("Der Ordner für die Veranstaltungen lässt sich nicht nutzen.\n%1\n\nMit „Ordner ändern …“ oben einen anderen Ordner wählen.").arg(hindernis)
+                        : tr("In diesem Ordner liegen noch keine Veranstaltungen.\n\n"
                        "„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im "
                        "Turniertag zum Ausprobieren, „Importieren …“ übernimmt eine zugeschickte Datei. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst."));
     m_inhalt->setCurrentWidget(m_tabelle->rowCount() == 0 ? static_cast<QWidget *>(m_leer) : m_tabelle);

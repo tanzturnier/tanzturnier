@@ -126,7 +126,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     el->addStretch(1);
     m_digiKnopf = new QPushButton(tr("Digis einrichten …"), ecke);
     m_digiKnopf->setObjectName(QStringLiteral("digisEinrichten"));
-    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und Tablet koppeln, Verbindung prüfen"));
+    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und das Tablet der Turnierleitung koppeln, Verbindung prüfen"));
     el->addWidget(m_digiKnopf);
     connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);

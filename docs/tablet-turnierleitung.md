@@ -10,7 +10,7 @@ der Anwesenheit. Alles andere bleibt am Turnierrechner.
 ## Koppeln
 
 - Am Turnierrechner: im Turnierfenster in „Digis einrichten …“ unten
-  „Tablet koppeln …“.
+  „Tablet der Turnierleitung …“.
   Der Dialog zeigt die Adresse (`http://<rechner>:<port>/tablet`) und einen
   Kopplungscode mit 8 Zeichen.
 - Am Tablet die Adresse öffnen und den Code einmal eingeben (Groß-/Klein-
@@ -52,7 +52,7 @@ der Anwesenheit. Alles andere bleibt am Turnierrechner.
   Markierung bleibt im Gerät je Turnier und Runde. „Alle Markierungen dieser
   Runde löschen“ mit Rückfrage.
 - Anwesenheit (seit 2026-12-29, Vorgabe aus): am Turnierrechner unter „Digis
-  einrichten → Tablet koppeln“ einschalten. Im Reiter Starter setzt ein Tippen
+  einrichten → Tablet der Turnierleitung“ einschalten. Im Reiter Starter setzt ein Tippen
   auf „anwesend melden“ den Stand; „…“ bietet auch „fehlt entschuldigt“ und „fehlt“. Zum
   Zurücknehmen den Vermerk antippen und „offen“ wählen. Das geht bis zur ersten
   Runde, danach nur am Turnierrechner. Gebucht wird nur das geöffnete Turnier;

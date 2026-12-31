@@ -1206,6 +1206,18 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
            QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
     AuswahlSeite *a = f.auswahlSeite();
     {
+        // Prüfrunde 2026-12-31, VA-5: Ein nicht nutzbarer Ordner sieht nicht aus wie ein leerer.
+        const QString leer = a->leertext()->text(), datei = QDir(tmp.path()).filePath(QStringLiteral("belegt"));
+        QFile d(datei);
+        const bool da = d.open(QIODevice::WriteOnly);
+        a->setzeOrdner(datei + QStringLiteral("/Veranstaltungen"), false);
+        const QString gesperrt = a->leertext()->text();
+        a->setzeOrdner(ordner, false);
+        pruefe(da && leer.contains(QStringLiteral("noch keine Veranstaltungen")) && !gesperrt.contains(QStringLiteral("noch keine Veranstaltungen"))
+                   && gesperrt.contains(QStringLiteral("„Ordner ändern …“")) && gesperrt.contains(QStringLiteral("ist eine Datei")),
+               QStringLiteral("Auswahl: nicht nutzbarer Veranstaltungsordner nennt Grund und Ausweg: %1").arg(gesperrt));
+    }
+    {
         const QComboBox *k = a->feldSprache();
         pruefe(k->count() == 2 && k->currentText() == QStringLiteral("Deutsch") && k->itemText(1) == QStringLiteral("English")
                    && !k->itemIcon(0).isNull() && !k->itemIcon(1).isNull(),
@@ -1449,6 +1461,25 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(f.oeffneVeranstaltungsdatei(pfad, &fehler) && !f.zeigtAuswahl() && f.pfad() == pfad
                && f.veranstaltung().titel == "Frühjahrspokal 2027",
            QStringLiteral("Veranstaltung geöffnet %1").arg(fehler));
+
+    // Prüfrunde 2026-12-31, UX-10: „Neues Turnier“ beginnt bei „Allgemein“, auch wenn zuletzt ein anderer Reiter offen war.
+    {
+        const Veranstaltung vorher = f.veranstaltung();
+        QAction *neu = nullptr;
+        for (QAction *x : f.findChildren<QAction *>())
+            if (x->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_T))
+                neu = x;
+        if (neu)
+            neu->trigger();
+        f.turnierSeite()->reiter()->setCurrentIndex(2);
+        if (neu)
+            neu->trigger();
+        const QWidget *fokus = f.focusWidget();
+        pruefe(neu && f.veranstaltung().turniere.size() == vorher.turniere.size() + 2 && f.turnierSeite()->reiter()->currentIndex() == 0
+                   && fokus && f.turnierSeite()->isAncestorOf(fokus) && qobject_cast<const QComboBox *>(fokus),
+               QStringLiteral("Neues Turnier zeigt den Reiter „Allgemein“ (Reiter %1), Eingabe bei der Startgruppe").arg(f.turnierSeite()->reiter()->currentIndex()));
+        const_cast<Veranstaltung &>(f.veranstaltung()).turniere = vorher.turniere;
+    }
 
     // Automatisch speichern: über die Turniere-Seite anlegen, Entprellung abwarten.
     f.zeigeSeite(Seitenart::Turniere);
@@ -1729,7 +1760,8 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
     if (seite) {
         if (!bildPfad.isEmpty())
             seite->einrichtung()->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis-einrichten.png")));
-        pruefe(klick(tf, QStringLiteral("Tablet koppeln …")),
+        // Prüfrunde 2026-12-31, UX-11: nicht das eines Wertungsrichters
+        pruefe(klick(tf, QStringLiteral("Tablet der Turnierleitung …")),
                QStringLiteral("Tablet-Dialog aus „Digis einrichten“ öffnen"));
         auto *dialog = tf->findChild<QDialog *>(QStringLiteral("leitungsDialog"));
         auto *adresse = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsAdresse")) : nullptr;
@@ -5959,6 +5991,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern
         fensterTest(f);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ordner")) { // Startseite, Speichern, Turniere anlegen
+        ordnerTest(f, [](const QString &) {});
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("layout")) { // je Schriftgröße, siehe CMakeLists.txt

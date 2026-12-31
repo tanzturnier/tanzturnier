@@ -4,6 +4,7 @@
 #include "diagnoseanbindung.h"
 #include "anzeigenamen.h"
 #include "druckoptionen.h"
+#include "ordner.h"
 
 #include "systemmeldung.h"
 
@@ -17,6 +18,7 @@
 #include <QPrintDialog>
 #include <QPrintPreviewWidget>
 #include <QPrinter>
+#include <QStandardPaths>
 #include <QToolBar>
 #include <QVBoxLayout>
 
@@ -191,10 +193,18 @@ void Vorschau::drucken()
     m_widget->updatePreview();
 }
 
+// Ein bloßer Dateiname führte ins Arbeitsverzeichnis, unter Windows der Programmordner.
+QString Vorschau::pdfStart() const
+{
+    QString ordner = m_ordner.isEmpty() ? ordner::gemerkterOrdner() : m_ordner;
+    if (!QFileInfo(ordner).isDir())
+        ordner = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    return QDir(ordner).filePath(m_vorschlag);
+}
+
 void Vorschau::alsPdf()
 {
-    const QString start = m_ordner.isEmpty() ? m_vorschlag : QDir(m_ordner).filePath(m_vorschlag);
-    QString pfad = QFileDialog::getSaveFileName(this, tr("Als PDF speichern"), start, tr("PDF (*.pdf)"));
+    QString pfad = QFileDialog::getSaveFileName(this, tr("Als PDF speichern"), pdfStart(), tr("PDF (*.pdf)"));
     if (pfad.isEmpty())
         return;
     if (QFileInfo(pfad).suffix().isEmpty())

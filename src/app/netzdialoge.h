@@ -25,6 +25,7 @@ class QToolButton;
 namespace tz {
 
 class Hauptfenster;
+class Kurztext;
 struct GesicherteEingabe;
 
 class NetzAnbindung final : public QObject {
@@ -119,7 +120,7 @@ private:
     QPointer<QDialog> m_bereit;
     QPointer<QLabel> m_bereitStatus;
     QPointer<QDialog> m_statusDlg;
-    QPointer<QLabel> m_sperrenStatus;
+    QPointer<Kurztext> m_sperrenStatus;
     QPointer<QDialog> m_pruefDlg;
     bool m_pruefAnfrage = false; // Prüfliste wartet auf die Sperre
     Netzziel m_letztesZiel;

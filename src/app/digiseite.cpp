@@ -692,8 +692,8 @@ void DigiSeite::baueEinrichtung()
     m_zugang->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     l->addWidget(m_zugang, 1);
     auto *unten = new QHBoxLayout;
-    // Kopplung des Tablets der Turnierleitung; auch bei Papierwertung gebraucht.
-    auto *tablet = new QPushButton(tr("Tablet koppeln …"));
+    // Auch bei Papierwertung gebraucht. Der Name grenzt es von den Tablets der Wertungsrichter ab.
+    auto *tablet = new QPushButton(tr("Tablet der Turnierleitung …"));
     tablet->setObjectName(QStringLiteral("tabletKnopf"));
     tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
                           "gekoppelte Geräte widerrufen"));

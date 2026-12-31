@@ -47,6 +47,20 @@ void altbestand(const QDir &d, const QString &name)
 class TstOrdner : public QObject {
     Q_OBJECT
 private slots:
+    // Prüfrunde 2026-12-31, VA-5: Lässt sich der Ordner nicht nutzen, nennt die Meldung Grund und Ausweg.
+    void gesperrterOrdnerNenntDenAusweg()
+    {
+        QTemporaryDir tmp;
+        const QDir d(tmp.path());
+        const QString neu = d.filePath("Tanzturnier/Veranstaltungen");
+        QCOMPARE(ordner::hindernis(neu), QString()); // entsteht erst mit der ersten Veranstaltung
+        schreibe(d.filePath("Tanzturnier"), "Datei statt Ordner");
+        QVERIFY2(ordner::hindernis(neu).contains("ist eine Datei, kein Ordner"), qPrintable(ordner::hindernis(neu)));
+        QString fehler;
+        QVERIFY(!ordner::speichereNeu(Veranstaltung(), neu + "/Ball/Ball.json", &fehler));
+        QVERIFY2(fehler.contains("ist eine Datei, kein Ordner") && fehler.contains("„Ordner ändern …“"), qPrintable(fehler));
+    }
+
     void wartenHaeltDieOberflaecheNichtAn()
     {
         // Der Zugriff steht wie bei der Rückfrage von macOS, bis die Oberfläche etwas getan hat.

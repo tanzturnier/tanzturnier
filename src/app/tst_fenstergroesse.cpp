@@ -167,6 +167,26 @@ private slots:
         QCOMPARE(w.geometry(), klein);
     }
 
+    // Prüfrunde 2026-12-31, FL-9 und FL-10: Zu langer Text endet mit „…“ und steht ganz in der Sprechblase.
+    void kurztext()
+    {
+        const QString lang = QStringLiteral("Veranstaltungen auf diesem Rechner in /ein/langer/Pfad/bis/zum/letzten/Ordner");
+        tz::Kurztext t({}, Qt::ElideMiddle);
+        t.setzeText(lang);
+        t.resize(t.sizeHint().width() + 10, 20);
+        t.show();
+        QCOMPARE(t.text(), lang);
+        QCOMPARE(t.toolTip(), QString());
+        t.resize(t.sizeHint().width() / 2, 20);
+        QVERIFY(t.text().contains(u'…') && t.text().endsWith("Ordner"));
+        QCOMPARE(t.toolTip(), lang);
+        QVERIFY(t.fontMetrics().horizontalAdvance(t.text()) <= t.width());
+        QVERIFY(t.sizeHint().width() > t.width()); // wird wieder breit, sobald Platz ist
+        t.setzeText(QStringLiteral("kurz"));
+        QCOMPARE(t.text(), QStringLiteral("kurz"));
+        QCOMPARE(t.toolTip(), QString());
+    }
+
     // Eine breite, verdeckte Seite darf das Fenster nicht breit machen; Knöpfe brechen um.
     void seitenstapelUndUmbruch()
     {

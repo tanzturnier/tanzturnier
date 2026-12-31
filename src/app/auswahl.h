@@ -5,6 +5,7 @@
 
 #include "kern/modell.h"
 #include "ordner.h"
+#include "umbruchzeile.h"
 
 #include <QDateTime>
 #include <QWidget>
@@ -85,6 +86,8 @@ public:
     QPushButton *knopfExport() const { return m_export; }
     QPushButton *knopfImport() const { return m_import; }
     QPushButton *knopfLoeschen() const { return m_loeschen; }
+    Kurztext *ordnerText() const { return m_ordnerText; }
+    QLabel *leertext() const { return m_leer; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfWiederherstellen() const { return m_wiederherstellen; }
     QPushButton *knopfDemo() const { return m_demo; }
@@ -122,7 +125,7 @@ private:
 
     QString m_ordner;
     QList<Veranstaltungseintrag> m_eintraege;
-    QLabel *m_ordnerText;
+    Kurztext *m_ordnerText;
     QStackedWidget *m_inhalt;
     QTableWidget *m_tabelle;
     QLabel *m_leer;

@@ -42,7 +42,7 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 ## Check-in
 
-Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“.
+Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“. War das ein Versehen, wählen Sie „offen“ und speichern; danach lässt sich das Paar wieder als anwesend vermerken.
 
 Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
 
@@ -54,7 +54,7 @@ Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
-Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Fehlt einer, warnt das Programm nur.
+Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Das gilt für den ganzen Tag: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
 
 ## Check-in an einem eigenen Rechner
 

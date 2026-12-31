@@ -361,7 +361,7 @@ std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit 
         if (const std::string grund = aenderungGesperrt(v, v.turniere[static_cast<std::size_t>(turnier)]); !grund.empty())
             return grund;
     if (a == Anwesenheit::Anwesend && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !v.checkin.entschuldigteEinchecken)
-        return satz("Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.");
+        return satz("Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.");
     if (a != Anwesenheit::Anwesend)
         m->eingechecktUm.clear();
     else if (m->anwesenheit != Anwesenheit::Anwesend)
@@ -566,10 +566,12 @@ std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::stri
     return {};
 }
 
-WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag)
+WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag, int turnier)
 {
     WrZusammenfassung s;
     for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag)) {
+        if (turnier >= 0 && std::find(z.turniere.begin(), z.turniere.end(), turnier) == z.turniere.end())
+            continue;
         ++s.gesamt;
         s.anwesend += z.zustand == WrAnwesenheit::Anwesend;
         s.abgemeldet += z.zustand == WrAnwesenheit::Abgemeldet;

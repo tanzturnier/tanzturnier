@@ -2211,6 +2211,12 @@ void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen:
     warneDjLizenz(this, *m_k.v, *t, vorher);
 }
 
+void TurnierSeite::beginneNeu()
+{
+    zeigeTurnierdaten();
+    m_startgruppe->setFocus();
+}
+
 QString sonderstartName(Sonderstart s)
 {
     switch (s) {
@@ -2218,7 +2224,7 @@ QString sonderstartName(Sonderstart s)
     case Sonderstart::MittanzenderSieger: return QObject::tr("mittanzender Sieger");
     case Sonderstart::Aufsteiger: return QObject::tr("Aufsteiger");
     }
-    return QObject::tr("gewöhnliche Meldung");
+    return QObject::tr("ohne Besonderheit");
 }
 
 QString sonderstartZusatz(Sonderstart s)

@@ -138,7 +138,7 @@ Person personAus(const QString &text);
 QPushButton *knopf(const QString &text, QWidget *eltern = nullptr);
 // Platz als Text: "3." bzw. "2.–3." bei geteilten Plätzen.
 QString platzText(double platz, int anzahlGleich);
-// Sonderstart (F I 6.6, C 16.3.4): Name („gewöhnliche Meldung“, „mittanzender
+// Sonderstart (F I 6.6, C 16.3.4): Name („ohne Besonderheit“, „mittanzender
 // Sieger“, „Aufsteiger“) und Zusatz für Paarnamen („ (Aufsteiger)“, sonst leer).
 QString sonderstartName(Sonderstart s);
 QString sonderstartZusatz(Sonderstart s);
@@ -303,6 +303,7 @@ public:
     QPushButton *musikKnopf() const { return m_musik; }
     // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
     void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
+    void beginneNeu(); // neues Turnier: Reiter „Allgemein“, Eingabe bei der Startgruppe
     void zeigeTurnierdaten() { m_reiter->setCurrentIndex(0); }
     void zeigeTurnierleitung() { m_reiter->setCurrentIndex(2); }
     void zeigeStartgeld() { m_reiter->setCurrentIndex(3); }

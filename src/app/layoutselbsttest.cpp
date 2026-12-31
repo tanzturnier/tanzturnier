@@ -2,12 +2,13 @@
 // (1920 x 1080 bei 150 %), auch nicht mit größerer Schrift und englischen Texten. Läuft allein, die Schriftgröße gilt fürs
 // ganze Programm: TANZTURNIER_SELBSTTEST_TEIL=layout, der Bildschirm steht in einer Datei der Qt-Plattform
 // „offscreen“ (ctest app_layout_96, _110, _144).
-// Anlass: Prüfrunde 2026-12-31, FL-1 bis FL-5 und FL-7.
+// Anlass: Prüfrunde 2026-12-31, FL-1 bis FL-5, FL-7, FL-8 und FL-10.
 #include "ablaufplanansicht.h"
 #include "checkin.h"
 #include "demo.h"
 #include "demoturnier.h"
 #include "designer.h"
+#include "auswahl.h"
 #include "displaysdialog.h"
 #include "esvzugang.h"
 #include "feedausgabe.h"
@@ -22,6 +23,7 @@
 
 #include <QAbstractScrollArea>
 #include <QApplication>
+#include <QDir>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -168,6 +170,20 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         VideoSteuerung d(demo);
         d.setzeVorschaumodus(true);
         passt(d, QStringLiteral("Videosteuerung im Vorschau-Modus"));
+    }
+
+    // FL-8 und FL-10: Startseite, auch mit langem Ordnerpfad
+    {
+        Hauptfenster start;
+        start.auswahlSeite()->setzeOrdner(QDir::tempPath() + QStringLiteral("/Tanzsportabteilung") + QStringLiteral("/Unterordner mit langem Namen").repeated(6) + QStringLiteral("/Letzter"), false);
+        start.zeigeAuswahl();
+        passt(start, QStringLiteral("Startseite"));
+        // Nur die Startseite selbst, dazu Menü und Statuszeile; verdeckte Seiten zählen nicht.
+        const int seite = start.auswahlSeite()->minimumSizeHint().height(), zentral = start.centralWidget()->minimumSizeHint().height();
+        pruefe(start.zeigtAuswahl() && zentral <= seite + 4, QStringLiteral("Layout: Startseite ist nicht höher als ihr Inhalt (%1, Inhalt %2)").arg(zentral).arg(seite));
+        const QLabel *o = start.auswahlSeite()->ordnerText();
+        pruefe(o->text().contains(QStringLiteral("…")) && o->text().endsWith(QStringLiteral("Letzter")) && o->toolTip().contains(QStringLiteral("Tanzsportabteilung/Unterordner")),
+               QStringLiteral("Layout: langer Ordnerpfad in der Mitte gekürzt, ganz in der Sprechblase: %1").arg(o->text()));
     }
 
     // Hauptfenster

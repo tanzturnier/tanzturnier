@@ -169,9 +169,10 @@ std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::stri
 struct WrZusammenfassung {
     int anwesend = 0;
     int abgemeldet = 0;
-    int gesamt = 0; // eingesetzte Wertungsrichter des Tages
+    int gesamt = 0; // eingesetzte Wertungsrichter des Tages oder des Turniers
 };
-WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag);
+// `turnier` >= 0: nur die Wertungsrichter dieses Turniers.
+WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag, int turnier = -1);
 
 // Schnellsuche im Wertungsrichter-Modus: Teil des Namens oder genau der
 // Kennbuchstabe (Groß-/Kleinschreibung egal); leere Eingabe = alle des Tages.
