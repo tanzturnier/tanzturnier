@@ -8,6 +8,7 @@
 - Digitale Startaufstellung (`schnittstelle-esv.md` 9.5c): am Testsystem der ESV mit einem echten Turnier erproben, dabei auch den Kopf `X-Token`.
 - Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
+- Grafiksätze der Videoausgabe: DTV und WDSF haben genehmigt, dass das Programm ihre Grafiken mitliefert. Seit 2026-12-31 gibt es dazu abgeleitete Fassungen (`*-grau.png`), dunkle Flächen hinter Zahlen und im Satz `wdsf-pd` eine etwas dunklere Farbe. Ob die Genehmigung das einschließt, ist mit beiden zu klären.
 - Endgültiger Programmname.
 - Live-Ergebnisdaten für Grafik und Medien (`live-ergebnisdaten.md`): Stufe 0 bis 3 umgesetzt, Dateien und Versand aber mit keinem echten Empfänger erprobt. Vor einer Veröffentlichung der XML-Nachrichten ist die Lizenz des ODF zu klären. Der TV-Export (`src/tvexport`) hält das Endergebnis seit 2026-12-29 bis „Turnier abschließen“ zurück; braucht eine Sendergrafik es schon zur Siegerehrung, fehlt dafür dort ein Schalter.
 
