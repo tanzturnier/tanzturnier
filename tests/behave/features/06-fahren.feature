@@ -275,6 +275,14 @@ Funktionalität: Eine Person fährt die Einblendungen sicher durch die Livesendu
       | nie             | 1     |
       | alle            | 2     |
 
+  Szenario: Auch Startnummern auf mehreren Seiten blättern von selbst
+    Angenommen die Lage ist „140 von 240 Paaren weiter“
+    Und es ist Runde 1 gewählt
+    Wenn ich Listen „alle“ alle 1 Sekunden blättern lasse
+    Und ich „Qualifizierte“ sende
+    Und 1500 ms vergehen
+    Dann steht auf Sendung Seite 2 von 2
+
   Szenario: Eine andere Vorschau bleibt beim Blättern auf Sendung stehen
     Wenn ich Listen „alle“ alle 1 Sekunden blättern lasse
     Und ich „Ergebnis“ sende

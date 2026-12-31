@@ -1476,13 +1476,18 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         pruefe(fehlt.size() == 3 && fehlt.contains(QStringLiteral("background.jpg")), QStringLiteral("fehlende Dateien: %1").arg(fehlt.join(QLatin1Char(' '))));
         const Vorlagenlayout alt = videosatz(QStringLiteral("satz:dtv"))->layouts.value(static_cast<int>(Videobild::Paar));
         const Vorlagenlayout neu = v.layouts.value(static_cast<int>(Videobild::Paar));
-        pruefe(alt.elemente.size() == neu.elemente.size() && neu.elemente.first().bild != alt.elemente.first().bild
+        // Der Balken ist das erste Bild; darunter liegt nur der Streifen mit Turnier und Runde.
+        const auto balken = [](const Vorlagenlayout &l) {
+            const auto i = std::find_if(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Bild; });
+            return i == l.elemente.end() ? Vorlagenelement() : *i;
+        };
+        pruefe(alt.elemente.size() == neu.elemente.size() && !balken(neu).bild.isEmpty() && balken(neu).bild != balken(alt).bild
                    && neu.elemente.last().text == alt.elemente.last().text,
                QStringLiteral("Aufbau des Satzes nicht übernommen"));
         // mainbar.png: 3024 Punkte breit auf halbe Größe ab 207/836; das neue Bild füllt dieselbe Breite.
         const double k = 0.5 * 3024 / 400;
         const QRectF soll(207 + 40 * k, 836 + 20 * k, 200 * k, 100 * k);
-        const QRectF ist = neu.elemente.first().feld;
+        const QRectF ist = balken(neu).feld;
         pruefe(std::abs(ist.x() - soll.x()) < 1 && std::abs(ist.y() - soll.y()) < 1 && std::abs(ist.width() - soll.width()) < 1,
                QStringLiteral("neues Bild liegt bei %1/%2 statt %3/%4").arg(ist.x()).arg(ist.y()).arg(soll.x()).arg(soll.y()));
         Grafikordnerdialog d(pfad);

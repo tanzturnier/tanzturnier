@@ -165,3 +165,45 @@ Funktionalität: Die Einblendungen sind lesbar und sauber freigestellt
     Dann ist der Balken auf Sendung noch „#701020“
     Wenn ich sende
     Dann ist der Balken auf Sendung nicht mehr „#701020“
+
+  Szenariogrundriss: Auch große Felder bleiben lesbar, jede Nummer steht genau einmal (<Weiter> weiter, Satz „<Satz>“)
+    Angenommen die Lage ist „<Weiter> von 240 Paaren weiter“
+    Und es ist Runde 1 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Qualifizierte“ in die Vorschau lege
+    Dann stehen <Weiter> Startnummern auf <Seiten> Seiten, die Ziffern mindestens 20 Bildpunkte hoch
+
+    Beispiele:
+      | Weiter | Seiten | Satz      |
+      | 96     | 1      |           |
+      | 97     | 2      |           |
+      | 140    | 2      |           |
+      | 200    | 3      |           |
+      | 200    | 3      | dtv       |
+      | 200    | 3      | wdsf-open |
+
+  Szenariogrundriss: In großen Gruppen teilen sich beide Gruppen das Bild nur, wenn sie lesbar bleiben (<Paare> Paare)
+    Angenommen die Lage ist „30 von <Paare> Paaren weiter“
+    Und die Lage ist „Vorrunde in zwei Gruppen“
+    Und es ist Runde 1 gewählt
+    Wenn ich „Einteilung“ in die Vorschau lege
+    Dann stehen <Gruppe> Startnummern auf <Seiten> Seiten, die Ziffern mindestens 20 Bildpunkte hoch
+    Und nennt das Bild <Danach> Startnummern der nächsten Gruppe
+
+    Beispiele:
+      | Paare | Gruppe | Seiten | Danach |
+      | 96    | 48     | 1      | 48     |
+      | 98    | 49     | 1      | 0      |
+      | 240   | 120    | 2      | 0      |
+
+  Szenariogrundriss: Das Steuerfenster erklärt die Key-Farbe (<Stelle>)
+    Dann sagt die Sprechblase von „<Stelle>“, dass das Videoprogramm die Farbe durchsichtig macht
+
+    Beispiele:
+      | Stelle           |
+      | videohintergrund |
+      | videovorschau    |
+      | videosendung     |
+
+  Szenario: Der Farbknopf sagt, wozu die Farbe da ist
+    Dann nennt die Sprechblase von „videokeyfarbe“ das Videoprogramm
