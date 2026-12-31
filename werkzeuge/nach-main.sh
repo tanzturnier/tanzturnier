@@ -70,10 +70,12 @@ tests_zu() {
 }
 
 # Dauer aus früheren Läufen in diesem Bauordner; ein Test ohne Messung gilt als schnell.
+# Für gescheiterte Tests merkt sich ctest keine Dauer, deshalb stehen die zwei längsten fest da.
 langsame() {
     local messung=$BAU/Testing/Temporary/CTestCostData.txt
     if [ -f "$messung" ]; then
-        awk -v g="$GRENZE" '/^---/ { exit } $3 >= g { print $1 }' "$messung"
+        { printf '%s\n' tst_netzbetrieb tst_tafarten
+          awk -v g="$GRENZE" '/^---/ { exit } $3 >= g { print $1 }' "$messung"; } | sort -u
     fi
 }
 

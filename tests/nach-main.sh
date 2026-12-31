@@ -63,7 +63,8 @@ aufbau() {
     git switch -qc zweig
     mkdir -p build/Testing/Temporary
     touch build/CMakeCache.txt
-    printf 'tst_schnell 3 0.2\ntst_vergleichslauf 3 48\ntst_tafarten 3 169\n---\ntst_alt\n' >build/Testing/Temporary/CTestCostData.txt
+    # tst_netzbetrieb: zuletzt gescheitert, ctest kennt keine Dauer
+    printf 'tst_netzbetrieb 0 0\ntst_schnell 3 0.2\ntst_vergleichslauf 3 48\ntst_tafarten 3 169\n---\ntst_alt\n' >build/Testing/Temporary/CTestCostData.txt
 }
 eigene() { sed -i.bak "$1" src/kern/ablauf.cpp && rm src/kern/ablauf.cpp.bak && git commit -qam eigene; }
 andere() { (cd "$T/andere" && sed -i.bak "$1" src/kern/ablauf.cpp && rm src/kern/ablauf.cpp.bak && git commit -qam andere && git push -q); }
@@ -71,7 +72,7 @@ andere() { (cd "$T/andere" && sed -i.bak "$1" src/kern/ablauf.cpp && rm src/kern
 aufbau; eigene '1s/.*/eins/'
 pruefe "main unverändert: Ausgang 0" start 0
 pruefe "  gepusht" auf_main
-pruefe "  schnelle Tests ohne die langsamen" lief '-E \^\(tst_vergleichslauf\|tst_tafarten\)\$'
+pruefe "  schnelle Tests ohne die langsamen" lief '-E \^\(tst_netzbetrieb\|tst_tafarten\|tst_vergleichslauf\)\$'
 pruefe "  keine langsamen Tests" lief_nicht ' -R '
 
 aufbau; eigene '1s/.*/eins/'; andere '20s/.*/zwanzig/'
