@@ -163,3 +163,132 @@ Funktionalität: Grafiksätze der Verbände
     Und ich „Ergebnis“ sende
     Dann steht auf Sendung das Hintergrundbild der Vorlage
     Und meldet das Steuerfenster „läuft nicht, es steht das Bild der Vorlage“
+
+  Szenariogrundriss: Zehn Tänze ohne Tanzspalten stehen nur einmal da (<Satz>)
+    Angenommen die Lage ist „zehn Tänze“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Wertung“ in die Vorschau lege
+    Dann hat die Vorschau <Seiten> Seiten
+    Und nennt der Titel <Teil> „Tanz 1 bis 5“
+
+    Beispiele:
+      | Satz                | Seiten | Teil |
+      | dtv                 | 2      | auch |
+      | wdsf-world-european | 1      | kein |
+      | wdsf-grandslam      | 1      | kein |
+      | wdsf-open           | 1      | kein |
+      | wdsf-pd             | 1      | kein |
+
+  Szenariogrundriss: Sehr lange Namen kürzt die Siegerehrung wie im Auslieferungszustand (<Satz>)
+    Angenommen die Lagen sind „sehr lange Namen, WDSF-Turnier“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Siegerehrung“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Startnummern ohne Fläche heben sich auch von hellem Parkett ab (<Satz>)
+    Angenommen es ist Runde 1 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Einteilung“ in die Vorschau lege
+    Dann hat die Schrift über hellem Parkett ringsum mindestens den Kontrast 4,5
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Ausgeschiedene tragen auch im Satz ihren erreichten Platz (<Satz>)
+    Angenommen die Lage ist „30 von 48 Paaren weiter“
+    Und es ist Runde 1 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Ausgeschiedene“ in die Vorschau lege
+    Dann steht in jeder Zeile des Satzes genau einmal „Platz 31–48“
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: „ohne Platz“ steht im Satz „<Satz>“ in Worten, das Feld davor ist grau („<Einblendung>“)
+    Angenommen die Lage ist „Disqualifikation in der Endrunde“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „<Einblendung>“ in die Vorschau lege
+    Dann steht nur in der letzten Zeile des Satzes genau einmal „ohne Platz“
+    Und ist das Feld links nur in der letzten Zeile grau
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Satz                | Einblendung        |
+      | dtv                 | Ergebnis           |
+      | dtv                 | Wertung            |
+      | dtv                 | Ergebnis nach Tanz |
+      | wdsf-world-european | Ergebnis           |
+      | wdsf-world-european | Wertung            |
+      | wdsf-world-european | Ergebnis nach Tanz |
+      | wdsf-grandslam      | Ergebnis           |
+      | wdsf-open           | Wertung            |
+      | wdsf-pd             | Ergebnis nach Tanz |
+
+  Szenariogrundriss: Über Paar und Siegerehrung steht im Satz, worum es geht, der Sieger in Gold (<Satz>)
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Paar“ in die Vorschau lege
+    Dann steht über dem Balken lesbar „Hauptgruppe C Standard · Endrunde“
+    Wenn ich „Siegerehrung“ in die Vorschau lege
+    Und ich Platz 6 der Siegerehrung wähle
+    Dann steht über dem Balken lesbar „Hauptgruppe C Standard“
+    Und ist der Streifen darüber nicht in der Farbe des Siegers
+    Wenn ich Platz 1 der Siegerehrung wähle
+    Dann steht über dem Balken lesbar „Sieger · Hauptgruppe C Standard“
+    Und ist der Streifen darüber in der Farbe des Siegers
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Die Tafel „Tanz“ nennt im Satz auch Runde und Fortschritt (<Satz>)
+    Angenommen es ist Tanz 2 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Tanz“ in die Vorschau lege
+    Dann stehen im Bild lesbar die Texte „Tango, Endrunde · Tanz 2 von 5“
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Kürzel und Punkte im Kiss and Cry haben genug Kontrast (<Satz>)
+    Angenommen die Lage ist „absolute Wertung“
+    Und es ist Tanz 2 gewählt
+    Und es ist das 2. Paar der Endrunde gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Kiss and Cry“ in die Vorschau lege
+    Und ich bis zur letzten Seite blättere
+    Dann stehen im Bild lesbar die Texte „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, GESAMT, 73,100“
+
+    Beispiele:
+      | Satz                |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |

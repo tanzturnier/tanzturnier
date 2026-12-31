@@ -111,6 +111,7 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{uhrzeit}`, `{datum}` | Uhrzeit und Datum des Rechners |
 | `{spalte1}` …, `{spalten}` | Spaltenköpfe einer Tabelle, einzeln oder alle |
 | `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` …, `{werte}` | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile`. `{nr}` ist die laufende Nummer der Zeile, nicht die Startnummer; Platz oder Startnummer stehen in `{links}` |
+| `{platzangabe}` je Zeile | Platz in Worten: bei „Ausgeschiedene“ der erreichte („Platz 31–48“), sonst nur „ohne Platz“, leer bei allen übrigen |
 | `{startnummer}`, `{nation}` | Startnummer und Nation (`GER`) des Paars, in Bauchbinde, Kiss and Cry und je Zeile. In einer Ergebnisliste steht so neben dem Platz auch die Startnummer |
 | `{platz}`, `{gesamt}` je Zeile | Platz und letzte Zahl der Zeile (Summe oder Punkte), leer, wenn die Einblendung sie nicht zeigt |
 | `{ortNation}` | Land des Ausrichters als Kürzel |

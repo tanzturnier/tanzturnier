@@ -9024,14 +9024,6 @@ If the system asks for permission, please allow it.</translation>
         <translation>%1 and %2 are missing (free: github.com/openmediatransport). Put both into: %3</translation>
     </message>
     <message>
-        <source>Turnierleitung</source>
-        <translation>Officials</translation>
-    </message>
-    <message>
-        <source>Beisitz</source>
-        <translation>Assessors</translation>
-    </message>
-    <message>
         <source>Chairperson</source>
         <translation>Chairperson</translation>
     </message>
@@ -10696,6 +10688,38 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>Zahlungen werden einzeln gebucht.</source>
         <translation>Payments are booked one by one.</translation>
+    </message>
+    <message>
+        <source>Turnierleitung</source>
+        <comment>Aufgabe einer Person</comment>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitz</source>
+        <comment>Aufgabe einer Person</comment>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Protokoll</source>
+        <comment>Aufgabe einer Person</comment>
+        <translation>Scrutineer</translation>
+    </message>
+    <message>
+        <source>%1 aus %2 Tänzen</source>
+        <translation>%1 of %2 dances</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht</source>
+        <comment>Aufgabe einer Person</comment>
+        <translation>Adjudicator</translation>
+    </message>
+    <message>
+        <source>Zeile: Platz in Worten („Platz 31–48“, „ohne Platz“), sonst leer</source>
+        <translation>Row: place in words (“Place 31–48”, “no place”), otherwise empty</translation>
+    </message>
+    <message>
+        <source>Platz in Worten</source>
+        <translation>Place in words</translation>
     </message>
 </context>
 <context>
@@ -32619,6 +32643,24 @@ On air the change takes effect with the next graphic.</translation>
 Ohne Haken stehen alle Startnummern der Gruppe auf einem Bild, darunter die nächste Gruppe.</source>
         <translation>Shows the couples of the heat with their names, page by page.
 When off, all start numbers of the heat are on one graphic, with the next heat below.</translation>
+    </message>
+    <message>
+        <source>Was hinter den Einblendungen steht.
+Key-Farbe: Das Videoprogramm macht diese Farbe durchsichtig, die Zuschauer sehen dort das Kamerabild.
+Schwarz oder Bild: Der Hintergrund bleibt auch im Videoprogramm stehen.</source>
+        <translation>What appears behind the graphics.
+Key colour: The video software makes this colour transparent, viewers see the camera picture there.
+Black or image: The background also stays in the video software.</translation>
+    </message>
+    <message>
+        <source>Key-Farbe wählen. Im Videoprogramm dieselbe Farbe einstellen, sonst bleibt sie sichtbar.
+Sie darf in Balken, Logos und Flaggen nicht vorkommen.</source>
+        <translation>Choose the key colour. Set the same colour in the video software, otherwise it stays visible.
+It must not appear in bars, logos or flags.</translation>
+    </message>
+    <message>
+        <source>Die farbige Fläche ist die Key-Farbe. Das Videoprogramm macht sie durchsichtig, die Zuschauer sehen dort das Kamerabild.</source>
+        <translation>The coloured area is the key colour. The video software makes it transparent, viewers see the camera picture there.</translation>
     </message>
 </context>
 <context>

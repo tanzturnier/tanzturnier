@@ -738,7 +738,7 @@ def _(c, t):
 
 @schritt("heißen die Spalten „{t}“")
 def _(c, t):
-    gleich(", ".join(vorschau(c)["spalten"]), t, "Spalten")
+    gleich(", ".join(vorschau(c)["spalten"]).replace("\u00a0", " "), t, "Spalten")
 
 
 @schritt("in jeder Zeile ergeben die Tänze die Summe")
@@ -1484,6 +1484,11 @@ def _(c, satz):
     c.stand.tu("vorlage", "satz:" + satz)
 
 
+@step("ich den Grafiksatz „“ wähle")
+def _(c):
+    c.stand.tu("vorlage", "")
+
+
 @step("ich für dieses Turnier den Grafiksatz „{satz}“ wähle")
 def _(c, satz):
     c.stand.tu("turniervorlage", "satz:" + satz)
@@ -1554,6 +1559,154 @@ def _(c):
     assert nummern and all(n.isdigit() for n in nummern), "Startnummern: %s" % nummern
     feld = {str(n) for n in stand(c)["endrundenfeld"]}
     assert set(nummern) & feld, "Keine Startnummer der Endrunde: %s" % nummern
+
+
+def bildtexte(c):
+    """Bild und Texte des Satzes darin: je Text Name, Inhalt, Zeile, Größe, Farbe und Feld."""
+    pfad = c.stand.datei()
+    antwort = c.stand.tu("bild", "vorschau", datei=pfad)
+    return messe.lade(pfad), antwort["texte"]
+
+
+def lesbar(b, t):
+    """Schlechtester Kontrast des Texts zu dem Streifen gleich links neben ihm (Verläufe gehen von oben nach unten)."""
+    l, o, _, u = t["feld"]
+    mitte, halb = (o + u) / 2, t["groesse"] * 0.4
+    grund = b[int(mitte - halb):int(mitte + halb), int(l) - 6:int(l) - 2]
+    assert (grund[:, :, 3] == 255).all(), "Hinter „%s“ ist keine Fläche." % t["inhalt"]
+    return min(messe.kontrast(t["farbe"], f) for f in grund[:, :, :3].reshape(-1, 3))
+
+
+def pruefe_lesbar(b, texte, inhalt):
+    treffer = [t for t in texte if t["inhalt"] == inhalt]
+    gleich(len(treffer), 1, "„%s“ in %s" % (inhalt, [t["inhalt"] for t in texte]))
+    k = lesbar(b, treffer[0])
+    assert k >= 4.5, "Kontrast von „%s“ nur %.1f" % (inhalt, k)
+    return treffer[0]
+
+
+@step("stehen im Bild lesbar die Texte „{liste}“")
+def _(c, liste):
+    b, texte = bildtexte(c)
+    for inhalt in liste.split(", "):
+        pruefe_lesbar(b, texte, inhalt)
+
+
+@step("steht über dem Balken lesbar „{inhalt}“")
+def _(c, inhalt):
+    b, texte = bildtexte(c)
+    t = pruefe_lesbar(b, texte, inhalt)
+    assert t["groesse"] >= 28 and t["feld"][3] <= 845, t
+
+
+def streifenfarbe(c):
+    b, texte = bildtexte(c)
+    t = [x for x in texte if x["name"] == "Zeile darüber"][0]
+    return b[int(t["feld"][1]) + 8, int(t["feld"][0]) - 10, :3]
+
+
+# Akzent der Sätze (Gold) für den ersten Platz.
+GOLD = {"dtv": (192, 162, 86)}
+
+
+@step("ist der Streifen darüber in der Farbe des Siegers")
+def _(c):
+    satz = stand(c)["vorlage"].split(":")[1]
+    abstand = np.abs(streifenfarbe(c) - np.array(GOLD.get(satz, (232, 176, 32)))).max()
+    assert abstand <= 3, streifenfarbe(c)
+
+
+@step("ist der Streifen darüber nicht in der Farbe des Siegers")
+def _(c):
+    satz = stand(c)["vorlage"].split(":")[1]
+    abstand = np.abs(streifenfarbe(c) - np.array(GOLD.get(satz, (232, 176, 32)))).max()
+    assert abstand > 40, streifenfarbe(c)
+
+
+@step("ich Platz {n:d} der Siegerehrung wähle")
+def _(c, n):
+    blaettere_bis(c, "platz", lambda s: s["vorschau"]["rang"] == n)
+
+
+@step("nennt der Titel {wie} „{t}“")
+def _(c, wie, t):
+    assert (t in vorschau(c)["titel"]) == (wie == "auch"), vorschau(c)["titel"]
+
+
+def zeilentexte(c, inhalt):
+    """Zeilen, in denen der Satz diesen Text zeichnet."""
+    return sorted(t["zeile"] for t in bildtexte(c)[1] if t["inhalt"] == inhalt)
+
+
+@step("steht in jeder Zeile des Satzes genau einmal „{t}“")
+def _(c, t):
+    gleich(zeilentexte(c, t), list(range(len(vorschau(c)["zeilen"]))), "Zeilen mit „%s“" % t)
+
+
+@step("steht nur in der letzten Zeile des Satzes genau einmal „{t}“")
+def _(c, t):
+    while stand(c)["wahl"]["seite"] + 1 < vorschau(c)["seiten"]:
+        c.stand.tu("blaettere", "seite")
+    if not any(t in (z["rechts"], z["rechtsUnten"]) for z in vorschau(c)["zeilen"]):  # Ergebnis: Ende der Endrunde
+        c.stand.tu("blaettere", "seite", um=-1)
+    gleich(zeilentexte(c, t), [len(vorschau(c)["zeilen"]) - 1], "Zeilen mit „%s“" % t)
+
+
+@step("ist das Feld links nur in der letzten Zeile grau")
+def _(c):
+    b = zeichne(c)[0]
+    bunt = []
+    for i in range(len(vorschau(c)["zeilen"])):
+        y = int(312 + 72.4 * i)
+        feld = b[y + 8:y + 40, 226:280, :3]
+        bunt.append(float(np.median(feld.max(axis=2) - feld.min(axis=2))))
+    assert bunt[-1] <= 6 and min(bunt[:-1]) >= 25, bunt
+
+
+@step("hat die Schrift über hellem Parkett ringsum mindestens den Kontrast 4,5")
+def _(c):
+    b = zeichne(c)[0]
+    k = messe.umrisskontrast(b[265:])  # unter dem Kopf des Satzes
+    assert k >= 4.5, "Kontrast nur %.1f" % k
+
+
+@step("stehen {n:d} Startnummern auf {seiten:d} Seiten, die Ziffern mindestens {hoehe:d} Bildpunkte hoch")
+def _(c, n, seiten, hoehe):
+    gleich(vorschau(c)["seiten"], seiten, "Seiten")
+    nummern = []
+    for i in range(seiten):
+        if i:
+            c.stand.tu("blaettere", "seite")
+        s, (b, gekuerzt) = vorschau(c), zeichne(c)
+        gleich(gekuerzt, [], "gekürzte Texte")
+        nummern += s["nummern"]
+        zeilen = [u - o for o, u in messe.schriftzeilen(b[265:], 96, 1824)]
+        assert zeilen and min(zeilen) >= hoehe, "Seite %d: Zeilenhöhen %s" % (i + 1, zeilen)
+    gleich((len(nummern), len(set(nummern))), (n, n), "Startnummern")
+
+
+@step("nennt das Bild {n:d} Startnummern der nächsten Gruppe")
+def _(c, n):
+    s = vorschau(c)
+    gleich((len(s["danach"]), bool(s["danachTitel"])), (n, n > 0), "nächste Gruppe")
+
+
+@step("heißen die Aufgaben der Reihe nach „{liste}“")
+def _(c, liste):
+    aufgaben = [s["untertitel"].split(" · ")[0] for s in _offizielle(c)]
+    gleich(", ".join(dict.fromkeys(aufgaben)), liste, "Aufgaben")
+
+
+@step("sagt die Sprechblase von „{stelle}“, dass das Videoprogramm die Farbe durchsichtig macht")
+def _(c, stelle):
+    t = c.stand.tu("sprechblase", stelle)["text"]
+    assert "Videoprogramm macht" in t and "durchsichtig" in t and "Zuschauer" in t, t
+
+
+@step("nennt die Sprechblase von „{stelle}“ das Videoprogramm")
+def _(c, stelle):
+    t = c.stand.tu("sprechblase", stelle)["text"]
+    assert "Key-Farbe" in t and "Videoprogramm" in t, t
 
 
 # --- Automatik ohne Bediener ------------------------------------------------

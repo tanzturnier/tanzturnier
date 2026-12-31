@@ -18,6 +18,8 @@ Die Grafiken und die Zeichen darin gehören den Verbänden und stehen nicht unte
 
 Zwei Bilder im Satz `dtv` sind keine Originale: `ort.png` (Reiter mit Ort und Land) zeichnet das Skript in den Farben des Satzes, `tanzpaar.png` setzt es aus dem Umriss in `dance.png` und den Farben in `background.jpg` zusammen. In `vorlage.json` fehlt ihnen deshalb `original`; beim Einlesen eigener Grafiken bleiben sie, wie sie sind.
 
+Die Bilder mit `-grau` im Namen sind ebenfalls keine Originale: Das Skript nimmt dem Feld links in einem Listenbalken die Farbe, für Zeilen ohne Platz. Mit ORDNER entstehen sie neu.
+
 Neben Kennung und Datei steht je Bild sein Originalname und die Lage des Ausschnitts im Original. Damit lässt sich ein neuer Satz mit denselben Dateinamen im Vorlageneditor über „Grafiken aus Ordner …“ einlesen.
 
 Ein neuer Satz braucht einen Ordner, einen Eintrag in `videosaetze()` und, wenn er vorgeschlagen werden soll, einen in `vorgeschlagenerVideosatz()`. Die Kennung (`satz:…`) steht in Veranstaltungsdateien und bleibt fest.

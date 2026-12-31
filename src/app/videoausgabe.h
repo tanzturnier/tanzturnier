@@ -124,6 +124,7 @@ struct Videowahl {
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
     QDateTime jetzt;       // Zeitplan und Pause: Uhrzeit dazu, ungültig = jetzt
     bool namen = false;    // Einteilung: Paare mit Namen statt Startnummern und nächster Gruppe
+    bool tanzspalten = true; // Wertung, Zwischenstand: Die Vorlage zeigt Zahlen je Tanz (videovorlage.h, zeigtTanzspalten)
 };
 
 inline constexpr int kNeutralerPlatz = 99; // Platz ohne Medaillenfarbe (Zwischenstand)
@@ -199,6 +200,9 @@ inline constexpr int kVideoZeilenJeSeite = 8;
 // Bis zu so vielen Paaren erscheinen Qualifizierte, Battles und auf Wunsch die Einteilung
 // (Videowahl::namen) mit Namen (seitenweise), darüber als Nummernraster.
 inline constexpr int kVideoNamenHoechstens = 24;
+// Startnummern je Seite, damit die Ziffern lesbar bleiben; neben der nächsten Gruppe („Danach“) so viele je Feld.
+inline constexpr int kVideoNummernJeSeite = 96;
+inline constexpr int kVideoNummernGeteilt = 48;
 
 // Texte in der Sendesprache des gewählten Turniers (videoEnglisch), die Hinweise für den
 // Bediener (`hinweis`, `herkunftHinweis`) immer in der Sprache der Oberfläche.

@@ -650,8 +650,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         return std::pair(kasten, zeile);
     };
     m_vorschau = new VideoAusgabe;
+    m_vorschau->setObjectName(QStringLiteral("videovorschau"));
     m_vorschau->setzeHilfslinien(QSettings().value(QStringLiteral("video/hilfslinien"), false).toBool());
     m_sendung = new VideoAusgabe;
+    m_sendung->setObjectName(QStringLiteral("videosendung"));
     m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
     m_sendetitel->setObjectName(QStringLiteral("videosendetitel"));
@@ -704,11 +706,18 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *hgZeile = new Umbruchzeile;
     hgSpalte->addLayout(hgZeile);
     m_hintergrund = new QComboBox;
+    m_hintergrund->setObjectName(QStringLiteral("videohintergrund"));
     m_hintergrund->addItem(tr("Key-Farbe"), static_cast<int>(Videohintergrund::Keyfarbe));
     m_hintergrund->addItem(tr("Schwarz"), static_cast<int>(Videohintergrund::Schwarz));
     m_hintergrund->addItem(tr("Bild"), static_cast<int>(Videohintergrund::Bild));
     m_hintergrund->setCurrentIndex(m_hintergrund->findData(static_cast<int>(m_gestaltung.hintergrund)));
+    m_hintergrund->setToolTip(tr("Was hinter den Einblendungen steht.\n"
+                                 "Key-Farbe: Das Videoprogramm macht diese Farbe durchsichtig, die Zuschauer sehen dort das Kamerabild.\n"
+                                 "Schwarz oder Bild: Der Hintergrund bleibt auch im Videoprogramm stehen."));
     m_farbe = new QPushButton(tr("&Farbe …"));
+    m_farbe->setObjectName(QStringLiteral("videokeyfarbe"));
+    m_farbe->setToolTip(tr("Key-Farbe wählen. Im Videoprogramm dieselbe Farbe einstellen, sonst bleibt sie sichtbar.\n"
+                           "Sie darf in Balken, Logos und Flaggen nicht vorkommen."));
     m_bildwahl = new QPushButton(tr("&Bild …"));
     auto *uhrZusatz = new QCheckBox(tr("&Uhr immer zeigen"));
     uhrZusatz->setChecked(m_gestaltung.uhrZusatz);
@@ -1880,6 +1889,7 @@ void VideoSteuerung::zeichneNeu()
         if (m_wahl.bild == Videobild::KissAndCry)
             seiteZurueck();
     }
+    m_wahl.tanzspalten = zeigtTanzspalten(m_gestaltung.vorlage.get(), m_wahl.bild);
     // Seitenzahl der Liste ermitteln und die Seitenwahl begrenzen.
     {
         Videowahl erste = m_wahl;
@@ -1917,6 +1927,10 @@ void VideoSteuerung::zeichneNeu()
     QPixmap muster(16, 16);
     muster.fill(m_gestaltung.keyfarbe);
     m_farbe->setIcon(QIcon(muster));
+    const QString zurFlaeche = m_gestaltung.hintergrund != Videohintergrund::Keyfarbe ? QString()
+        : tr("Die farbige Fläche ist die Key-Farbe. Das Videoprogramm macht sie durchsichtig, die Zuschauer sehen dort das Kamerabild.");
+    m_vorschau->setToolTip(zurFlaeche);
+    m_sendung->setToolTip(zurFlaeche);
     m_bildwahl->setToolTip(m_gestaltung.bildPfad);
     const bool taktNoetig =
         m_wahl.bild == Videobild::Uhr || m_sendewahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz
@@ -2823,8 +2837,8 @@ void VideoSteuerung::setzeBlaettern(Blaettern was, int sekunden)
 
 void VideoSteuerung::starteBlaettern()
 {
-    // Die Automatik blättert nach ihrem eigenen Plan. Zeitplan und Tafeln haben nie Seiten.
-    const bool liste = m_sendeszene.form == Videoform::Liste && m_sendeszene.seiten > 1 && m_automatikBis < 0;
+    // Die Automatik blättert nach ihrem eigenen Plan. Beim Kiss and Cry sind die Seiten aufgedeckte Felder.
+    const bool liste = (m_sendeszene.form == Videoform::Liste || m_sendeszene.form == Videoform::Nummern) && m_sendeszene.seiten > 1 && m_automatikBis < 0;
     if (liste && (m_blaetternWas == Blaettern::Alle || (m_blaetternWas == Blaettern::Wertungsgericht && m_sendewahl.bild == Videobild::Wertungsgericht)))
         m_blaettern->start(m_blaetterSekunden * 1000);
     else

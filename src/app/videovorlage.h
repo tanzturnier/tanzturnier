@@ -256,6 +256,8 @@ Videovorlage mitHintergrundvideo(Videovorlage v);
 bool zeigtHintergrundvideo(const Videoszene &s);
 // Eigenes Layout der Szene oder nullptr.
 const Vorlagenlayout *layoutDer(const Videoszene &s);
+// Zeigt die Vorlage bei dieser Einblendung Zahlen je Tanz? Ohne eigenes Layout tut es die mitgelieferte Tabelle.
+bool zeigtTanzspalten(const Videovorlage *v, Videobild b);
 
 // --- Platzhalter ---------------------------------------------------------------
 struct Platzhalter {
