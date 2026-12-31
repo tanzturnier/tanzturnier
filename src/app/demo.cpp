@@ -6047,7 +6047,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ordner")) { // Startseite, Speichern, Turniere anlegen
-        ordnerTest(f, [](const QString &) {});
+        ordnerTest(f, [](const QString &) {}, {});
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("layout")) { // je Schriftgröße, siehe CMakeLists.txt
