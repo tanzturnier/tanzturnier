@@ -181,7 +181,6 @@ public:
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
-    void uebernimmOffenesFeld(); // vor dem Schließen: getippte, noch nicht bestätigte Kreuzsumme
     bool losePartnerDerRunde(); // Jack & Jill (kern/partnerlosung.h)
     bool lose(int gruppen, int ri = -1); // -1: laufende Runde; sonst eine spätere mit Vorträgen (spaetereVortragsrunde)
     // Startfolge eines Vortragswettbewerbs selbst bestimmen (ohne Dialog; Rückfrage, wenn schon eine vorliegt).

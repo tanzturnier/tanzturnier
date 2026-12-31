@@ -3610,9 +3610,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         bild(QStringLiteral("runde-%1-wertung").arg(ri));
         if (paare == 14 && ri == 1)
             unterlagenWahlTest(f, a, bild);
-        pruefe(a->gerichtswechselText().contains(QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2")
+        // In der letzten Runde ist von keiner nächsten die Rede (Prüfrunde 31.12.2026).
+        const bool letzte = istPlatzierungsrunde(t.runden[static_cast<size_t>(ri)]) && ri + 1 == static_cast<int>(t.runden.size());
+        pruefe(a->gerichtswechselText().contains((letzte ? QStringLiteral("Die laufende Runde (%1) ist die letzte; sie wird mit %2")
+                                                         : QStringLiteral("ab der nächsten Runde; die laufende Runde (%1) wird mit %2"))
                                                      .arg(kernText(rundenName(t, ri)), a->zettelLeiste()->eintraege().front().kennung)),
-               QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung ab der nächsten Runde (%1)")
+               QStringLiteral("Wertungen erfassen: Wechsel im Wertungsgericht gilt nach der ersten Wertung nicht für die laufende Runde (%1)")
                    .arg(a->gerichtswechselText()));
         if (kuerzelRunde) {
             // B5: „Weiter“ per Tastenkürzel, wenn freigegeben.

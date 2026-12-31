@@ -13793,8 +13793,8 @@ Really change?</translation>
         <translation>The current round is completed without them; nothing of theirs has been entered there yet. The tablets of the others keep judging.</translation>
     </message>
     <message>
-        <source>Das ist die letzte Runde, der Ersatz wertet nicht mehr.</source>
-        <translation>This is the last round; the substitute will not judge any more.</translation>
+        <source>Das ist die letzte Runde, der Ersatz wertet nur noch, falls eine Stichrunde folgt.</source>
+        <translation>This is the last round; the substitute will only judge if a dance-off follows.</translation>
     </message>
     <message>
         <source>Turnierleitung eintragen …</source>

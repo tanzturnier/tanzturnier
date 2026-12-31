@@ -2409,12 +2409,6 @@ void AblaufSeite::holeBeginnNach()
     beginneErfassung();
 }
 
-void AblaufSeite::uebernimmOffenesFeld()
-{
-    if (m_summen->currentRow() >= 0)
-        m_summen->setCurrentCell(-1, -1); // die Tabelle übernimmt dabei den offenen Text
-}
-
 void AblaufSeite::beginneErfassung()
 {
     const Turnier *t = turnier();
@@ -7734,7 +7728,7 @@ void AblaufSeite::wrAusfallDialog()
                                                                     : tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?"))
                                                           .arg(einruecken() ? wrName(wer) : wr->currentText(), ersatzName,
                                                                jetztSchon.isEmpty() ? gerichtswechselText()
-                                                               : letzteRunde() ? tr("Das ist die letzte Runde, der Ersatz wertet nicht mehr.") + QLatin1Char(' ') + jetztSchon
+                                                               : letzteRunde() ? tr("Das ist die letzte Runde, der Ersatz wertet nur noch, falls eine Stichrunde folgt.") + QLatin1Char(' ') + jetztSchon
                                                                                     : tr("Der Ersatz wertet ab der nächsten Runde.") + QLatin1Char(' ') + jetztSchon),
                          tr("Ersatz einsetzen"))) {
         return;
