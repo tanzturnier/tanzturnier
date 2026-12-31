@@ -144,6 +144,7 @@ public:
     void wechsleWertungsrichter(const QString &alt, const QString &neu, const QString &grund, const QString &entschieden);
     void papier(const QString &wr, const Zettel &z);
     void digi(const QString &wr, const Zettel &z);
+    QString digiSitzung(const QString &wr); // meldet das Digi an, wenn es das noch nicht ist
     // Stichrunde um Platz 1 ansetzen und erfassen: je Wertungsrichter (Kennung in Folge des Gerichts) ein Zettel.
     void stichrunde(const QList<Zettel> &jeRichter);
     // Offene Punkte am Turnierende über ihre Zeilenknöpfe: Ergebnisliste und Turnierbericht erstellen, Zettel eingesandt.
@@ -159,6 +160,7 @@ public:
     bool warteBis(const std::function<bool()> &fertig, int ms = 10000) const;
 
     const Turnier &t() const;
+    const Veranstaltung &veranstaltung() const;
     int wrId(const QString &kennung) const;
     AblaufSeite *a() const;
     TurnierFenster *fenster() const { return m_tf; }
