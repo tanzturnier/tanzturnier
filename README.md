@@ -102,6 +102,15 @@ ctest --preset windows
 - `docs/assistent.md`: KI-Assistent einrichten, Fragen stellen, Turniere und Zeitplan aus einer Ausschreibung vorschlagen lassen, Videovorlagen, Datenschutz, Prüfstand
 - `docs/videoausgabe.md`: Einblendungen für Livestream und Saalbild (linke Leiste „Videoausgabe“ oder Menü „Turnier → Videoausgabe …“)
 
+## Quelltext im Verlauf
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tanzturnier/tanzturnier/statistik/verlauf-dunkel.svg">
+  <img alt="Zeilen Quelltext im Verlauf, nach Bereichen" src="https://raw.githubusercontent.com/tanzturnier/tanzturnier/statistik/verlauf-hell.svg">
+</picture>
+
+Wird täglich neu gezeichnet (`.github/workflows/quelltext.yml`), Zahlen als Tabelle auf dem [Zweig `statistik`](https://github.com/tanzturnier/tanzturnier/tree/statistik). Selbst erzeugen: `python3 werkzeuge/quelltextverlauf.py`, Ausgabe in `build/quelltext`.
+
 ## Lizenz und Support
 
 Tanzturnier steht unter der European Union Public Licence, Version 1.2 (EUPL-1.2), siehe `LICENSE`. Alle Sprachfassungen der EUPL sind gleichermaßen gültig, die deutsche steht unter https://eupl.eu/1.2/de/. Das Programm darf frei genutzt, verändert und weitergegeben werden. Turniere vorbereiten, Wertungen erfassen, auswerten, drucken und die ESV-Ergebnisdatei erzeugen geht ohne Lizenz, für Breitensport und jedes andere Turnier.
