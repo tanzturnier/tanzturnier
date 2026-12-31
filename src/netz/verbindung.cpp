@@ -21,6 +21,9 @@ namespace tz::netz {
 namespace {
 constexpr qint64 kMaxNachricht = 64 * 1024 * 1024; // vollständiger Abzug großer Veranstaltungen
 constexpr int kAnmeldefristMs = 5000;
+// Große Nachrichten gehen in kleinen Rahmen hinaus (für WebSocket eine Nachricht wie zuvor). Jeder angekommene Rahmen ist ein
+// Lebenszeichen: Ein ganzer Stand kann auf einer langsamen Leitung länger dauern als rotAbMs.
+constexpr quint64 kRahmenBytes = 16 * 1024;
 
 // Sperrbereich in Nachrichten (2026-12-21): „bereich“, bei Turnieren zusätzlich
 // „turnier“ (int) für ältere Programmstände; gelesen wird ersatzweise „turnier“.
@@ -252,12 +255,17 @@ void HauptrechnerDienst::neueVerbindung()
             break;
         ws->setParent(this);
         ws->setMaxAllowedIncomingMessageSize(kMaxNachricht);
+        ws->setOutgoingFrameSize(kRahmenBytes);
         Sitzung s;
         s.ws = ws;
         s.nonce = zufall(16).toHex();
         m_sitzungen.insert(ws, s);
         connect(ws, &QWebSocket::textMessageReceived, this,
                 [this, ws](const QString &t) { textEmpfangen(ws, t); });
+        connect(ws, &QWebSocket::textFrameReceived, this, [this, ws](const QString &, bool letzter) {
+            if (!letzter)
+                teilEmpfangen(ws);
+        });
         connect(ws, &QWebSocket::disconnected, this, [this, ws] { getrennt(ws); });
         QJsonObject h;
         h[QStringLiteral("typ")] = QStringLiteral("herausforderung");
@@ -313,6 +321,27 @@ void HauptrechnerDienst::anAlle(const QJsonObject &o)
             it->ws->sendTextMessage(it->schutz.verpacken(o));
 }
 
+void HauptrechnerDienst::lebenszeichen(Sitzung &s)
+{
+    m_sperren.herzschlag(s.rechner);
+    s.letzteNachricht = m_uhr.jetztMs();
+    if (std::exchange(s.verstummt, false))
+        emit arbeitsplatzVerbunden(s.rechner, s.name);
+}
+
+// Der Arbeitsplatz sendet etwas Großes. Seine Herzschläge stehen dahinter an, ohne Antwort hielte er die Verbindung für tot.
+void HauptrechnerDienst::teilEmpfangen(QWebSocket *ws)
+{
+    const auto it = m_sitzungen.find(ws);
+    if (it == m_sitzungen.end() || !it->angemeldet)
+        return;
+    lebenszeichen(*it);
+    if (const qint64 jetzt = m_uhr.jetztMs(); jetzt - it->letzterTeilpuls >= m_zeiten.herzschlagMs) {
+        it->letzterTeilpuls = jetzt;
+        senden(ws, puls());
+    }
+}
+
 void HauptrechnerDienst::textEmpfangen(QWebSocket *ws, const QString &text)
 {
     auto it = m_sitzungen.find(ws);
@@ -331,10 +360,7 @@ void HauptrechnerDienst::textEmpfangen(QWebSocket *ws, const QString &text)
         ws->close(QWebSocketProtocol::CloseCodePolicyViolated, QSATZ("Rahmen ungültig"));
         return;
     }
-    m_sperren.herzschlag(it->rechner);
-    it->letzteNachricht = m_uhr.jetztMs();
-    if (std::exchange(it->verstummt, false))
-        emit arbeitsplatzVerbunden(it->rechner, it->name);
+    lebenszeichen(*it);
     nachricht(ws, *o);
 }
 
@@ -702,9 +728,14 @@ void ArbeitsplatzVerbindung::neuVerbinden()
     m_ws = new QWebSocket(QString(), QWebSocketProtocol::VersionLatest, this);
     m_ws->setProxy(QNetworkProxy::NoProxy); // Saalnetz: nie über den Internet-Proxy des Rechners
     m_ws->setMaxAllowedIncomingMessageSize(kMaxNachricht);
+    m_ws->setOutgoingFrameSize(kRahmenBytes);
     m_ws->setSslConfiguration(tlsGrundlage());
     m_fpAktuell.clear();
     connect(m_ws, &QWebSocket::textMessageReceived, this, &ArbeitsplatzVerbindung::textEmpfangen);
+    connect(m_ws, &QWebSocket::textFrameReceived, this, [this](const QString &, bool letzter) {
+        if (!letzter)
+            teilEmpfangen();
+    });
     connect(m_ws, &QWebSocket::disconnected, this, [this] {
         schliessen();
         ampelPruefen();
@@ -758,10 +789,12 @@ Ampelfarbe ArbeitsplatzVerbindung::ampel() const
 {
     AmpelEingabe e;
     e.verbunden = m_angemeldet;
-    e.msSeitLetzterAntwort = m_uhr.jetztMs() - m_letzteAntwort;
+    e.msSeitLetzterAntwort = msSeitLebenszeichen();
     e.lokalerStand = m_kopie.position().nummer;
     e.standHauptrechner = m_standHR;
-    return tz::netz::ampel(e, m_zeiten);
+    const Ampelfarbe f = tz::netz::ampel(e, m_zeiten);
+    // Es kommt etwas Großes: verbunden, aber der Stand hier ist noch nicht der neueste.
+    return f == Ampelfarbe::Gruen && m_uhr.jetztMs() - m_letzteAntwort >= m_zeiten.gelbAbMs ? Ampelfarbe::Gelb : f;
 }
 
 void ArbeitsplatzVerbindung::ampelPruefen()
@@ -875,7 +908,7 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
         m_angemeldet = true;
         m_andererRechner = false;
         m_angemeldetBei = m_hrRechner;
-        m_letzteAntwort = m_uhr.jetztMs();
+        m_letzteAntwort = m_letztesLebenszeichen = m_uhr.jetztMs();
         if (!m_angeheftet.contains(m_hrRechner)) {
             // Kopplung bestätigt diesen Fingerabdruck (Kanalbindung): anheften.
             m_angeheftet.insert(m_hrRechner, m_fpAktuell);
@@ -906,9 +939,35 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
         schliessen();
         return;
     }
-    m_letzteAntwort = m_uhr.jetztMs();
+    m_letzteAntwort = m_letztesLebenszeichen = m_uhr.jetztMs();
     nachricht(*o);
     ampelPruefen();
+}
+
+void ArbeitsplatzVerbindung::teilEmpfangen()
+{
+    if (!m_angemeldet)
+        return;
+    const qint64 jetzt = m_letztesLebenszeichen = m_uhr.jetztMs();
+    if (jetzt - m_letzterTeilpuls >= m_zeiten.herzschlagMs) { // auch der Rollenautomat soll ihn nicht für verloren halten
+        m_letzterTeilpuls = jetzt;
+        emit puls(hauptrechner());
+    }
+    ampelPruefen();
+}
+
+HauptrechnerInfo ArbeitsplatzVerbindung::hauptrechner() const
+{
+    HauptrechnerInfo h;
+    h.rechner = m_hrRechner;
+    h.name = m_hrName;
+    h.adresse = m_adresse;
+    h.port = m_port;
+    h.amtszeit = m_amtszeitHR;
+    h.stand = m_standHR;
+    h.nimmtAn = m_hrNimmtAn;
+    h.fingerabdruck = m_fpAktuell;
+    return h;
 }
 
 int ArbeitsplatzVerbindung::frageDiagnose(quint64 nr)
@@ -935,15 +994,9 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
             emit sperrenGeaendert();
             geisterFreigeben();
         }
-        HauptrechnerInfo h;
+        HauptrechnerInfo h = hauptrechner();
         h.rechner = o.value(QStringLiteral("rechner")).toString();
         h.name = o.value(QStringLiteral("name")).toString();
-        h.adresse = m_adresse;
-        h.port = m_port;
-        h.amtszeit = m_amtszeitHR;
-        h.stand = m_standHR;
-        h.nimmtAn = m_hrNimmtAn;
-        h.fingerabdruck = m_fpAktuell;
         emit puls(h);
         if (m_hrNimmtAn && !vorher)
             ausgangSenden();

@@ -857,6 +857,66 @@ private slots:
         QCOMPARE(d.anmelden({{"pin", d.pin(1)}, {"geraet", "x"}, {"ersetzen", true}}, von).status, 200);
     }
 
+    // R2-DS-1: Jede gültige PIN löschte die Fehlversuche der Adresse. Wer eine eigene hatte, konnte fremde ohne Ende
+    // durchprobieren, wenn er sich zwischendurch anmeldete.
+    void gueltigePinLoeschtFehlversucheNicht()
+    {
+        DigiDienst d;
+        qint64 uhr = 5'000'000;
+        d.setzeUhr([&uhr] { return uhr; });
+        d.setzeVeranstaltung(erfunden());
+        d.setzePinFreigabe(7, true, "Test");
+        const QHostAddress von("192.168.1.99");
+        // Vier falsche, die eigene, vier falsche, die eigene …: spätestens in der zweiten Folge ist Schluss.
+        const auto probiere = [&](int grenze, const auto &falsch, const auto &eigene) {
+            int versuche = 0;
+            for (int folge = 0; folge < 5; ++folge) {
+                for (int i = 0; i < grenze - 1; ++i, ++versuche)
+                    if (falsch())
+                        return versuche;
+                if (!eigene())
+                    return versuche;
+            }
+            return versuche;
+        };
+        const auto anmelden = [&](const QString &pin) {
+            return d.anmelden({{"pin", pin}, {"geraet", "x"}, {"ersetzen", true}}, von).status;
+        };
+        QCOMPARE(probiere(5, [&] { return anmelden("999999x") == 429; }, [&] { return anmelden(d.pin(1)) == 200; }), 6);
+        const auto fragen = [&](const QString &pin) { return d.fragePin(pin, "g", von); };
+        QCOMPARE(probiere(10, [&] { return fragen("999999x").contains("sekunden"); }, [&] { return fragen(d.pin(1))["gefunden"].toBool(); }), 11);
+        // Mit der Zeit vergehen sie: Wer sich ab und zu vertippt, wird nicht gesperrt.
+        uhr += 31'000;
+        for (int i = 0; i < 20; ++i, uhr += 16'000)
+            QCOMPARE(anmelden("999999x"), 401);
+        QCOMPARE(anmelden(d.pin(1)), 200);
+    }
+
+    // Mehrere Wertungsrichter hinter einer Adresse (NAT, gemeinsamer Zugangspunkt): Jeder vertippt sich einmal und kommt dann hinein.
+    void vieleWertungsrichterHinterEinerAdresse()
+    {
+        DigiDienst d;
+        qint64 uhr = 5'000'000;
+        d.setzeUhr([&uhr] { return uhr; });
+        Veranstaltung v = erfunden();
+        for (int id = 101; id <= 112; ++id) {
+            Wertungsrichter w = v.wertungsrichter.front();
+            w.id = id;
+            v.wertungsrichter.push_back(w);
+            v.turniere[0].wertungsrichterIds.push_back(id);
+        }
+        d.setzeVeranstaltung(v);
+        d.setzePinFreigabe(7, true, "Test");
+        const QHostAddress von("192.168.1.99");
+        for (int id = 101; id <= 112; ++id, uhr += 1'000) {
+            const QString geraet = QString::number(id);
+            QCOMPARE(d.anmelden({{"pin", "999999x"}, {"geraet", geraet}}, von).status, 401);
+            QCOMPARE(d.anmelden({{"pin", d.pin(id)}, {"geraet", geraet}}, von).status, 200);
+            QVERIFY(!d.fragePin("999999x", geraet, von).contains("sekunden"));
+            QCOMPARE(d.fragePin(d.pin(id), geraet, von)["gefunden"].toBool(), true);
+        }
+    }
+
     void neuePinsBeendenSitzungen()
     {
         DigiDienst d;

@@ -269,7 +269,7 @@ Rechner → App:
 
 - PINs verlassen den Rechner nie. Die App schickt die eingegebene PIN an alle verbundenen Rechner, der zuständige meldet sich mit einem Schein. Melden sich mehrere, wählt der Wertungsrichter den Saal.
 - Zuständig ist ein Rechner nur, wenn der Wertungsrichter zu einem Turnier mit freigegebenen PINs gehört.
-- Bremse: 10 Fehler je Adresse in 60 s, dann 30 s Pause. Sie zählt getrennt von der Anmeldung.
+- Bremse: 10 Fehler je Adresse in 60 s, dann 30 s Pause. Sie zählt getrennt von der Anmeldung, Fehler verfallen nach denselben Regeln.
 - Schein: zufällig, 2 Minuten gültig, an das Digi gebunden, mit der Anmeldung verbraucht. Die App meldet sich mit `{schein, geraet}` an.
 
 ### Feste Bindung an einen Rechner
@@ -318,7 +318,7 @@ Kreuzsummen-Runden (`Eingabeart::Kreuzsumme`) lassen sich nicht freigeben.
 Annahmen:
 - Geschlossenes lokales Netz (eigenes WLAN des Turniers). Browser: unverschlüsseltes HTTP, wer mitlauscht, sieht PINs, Sitzungen und Wertungen; der Weg ist abschaltbar. App: alles über TLS.
 - Die Antworten der Suche sind nicht unterschrieben. Wer im Netz einen falschen Turnierrechner ausgibt, bekäme eingegebene PINs zu sehen. Den Zugang zum Netz regelt der Veranstalter; fest gebundene Digis fragen nur ihren Rechner, erkannt am Fingerabdruck.
-- PIN: 6 Ziffern je Wertungsrichter, zufällig je Veranstaltung. Nach 5 Fehlversuchen je Adresse 30 s Sperre.
+- PIN: 6 Ziffern je Wertungsrichter, zufällig je Veranstaltung. Nach 5 Fehlversuchen je Adresse in 60 s 30 s Sperre. Eine gültige PIN löscht die Fehlversuche nicht, sonst probierte jemand mit eigener PIN fremde durch. Sitzen mehrere Wertungsrichter hinter einer Adresse, darf sie je Person, die sich dort in den letzten 10 Minuten mit gültiger PIN gemeldet hat, einen Fehler mehr machen.
 - QR-Token: einmal gültig, steht im Adressteil hinter `#` und wird deshalb nicht in Server-Anfragen mitgeschickt. Die Seite entfernt es nach dem Lesen.
 - PIN-Liste, Verwaltung und QR-Erzeugung nur vom Turnierrechner selbst (Loopback-Prüfung `istLokaleAdresse`, auch `::ffff:127.0.0.1`).
 - Zustand (PINs, Tokens, Sitzungen, Freigaben, Bögen) dauerhaft in `<name>.digi`, PINs im Klartext mit Rechten nur für den Besitzer (siehe oben). Ohne gespeicherte Veranstaltungsdatei nur im Speicher.

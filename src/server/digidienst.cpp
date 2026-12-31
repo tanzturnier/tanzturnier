@@ -582,7 +582,6 @@ void DigiDienst::zuruecksetzen()
     m_protokoll.leere();
     m_fehlversuche.clear();
     m_pinFragen.clear();
-    m_pinFrageSeit.clear();
     m_scheine.clear();
     m_digis.clear();
     m_pinTurniere.clear();
@@ -1150,28 +1149,35 @@ QJsonObject DigiDienst::stelleScheinAus(int wertungsrichterId, const QString &ge
             {"wr", QJsonObject{{"kennung", wr["kennung"]}, {"name", wr["name"]}}}};
 }
 
+int DigiDienst::Pinbremse::fehlversuch(qint64 nun, int grenze)
+{
+    fehler.removeIf([nun](qint64 t) { return nun - t > 60'000; });
+    gueltig.removeIf([nun](const QHash<int, qint64>::iterator &x) { return nun - x.value() > 600'000; });
+    fehler.append(nun);
+    const int n = static_cast<int>(fehler.size());
+    if (n >= grenze + gueltig.size()) {
+        fehler.clear();
+        gesperrtBis = nun + 30'000;
+    }
+    return n;
+}
+
 QJsonObject DigiDienst::fragePin(const QString &pin, const QString &geraet, const QHostAddress &von)
 {
     const qint64 nun = jetzt();
     const QString adresse = von.toString();
-    auto &versuche = m_pinFragen[adresse];
-    if (versuche.second > nun)
-        return {{"gefunden", false}, {"sekunden", int((versuche.second - nun + 999) / 1000)}};
+    Pinbremse &bremse = m_pinFragen[adresse];
+    if (bremse.gesperrtBis > nun)
+        return {{"gefunden", false}, {"sekunden", int((bremse.gesperrtBis - nun + 999) / 1000)}};
     const QString p = pin.trimmed();
     const int wrId = p.isEmpty() || geraet.isEmpty() ? 0 : m_pins.key(p, 0);
     if (wrId && findeWertungsrichter(m_veranstaltung, wrId) && !pinfreieTurniere(wrId).empty()) {
-        versuche = {0, 0};
+        bremse.gueltig.insert(wrId, nun);
         return stelleScheinAus(wrId, geraet);
     }
     // Eine PIN für den anderen Saal ist kein Angriff: mehr Spielraum als bei der
     // Anmeldung, aber zu wenig zum Durchprobieren von einer Million PINs.
-    qint64 &seit = m_pinFrageSeit[adresse];
-    if (!versuche.first || nun - seit > 60000) {
-        seit = nun;
-        versuche.first = 0;
-    }
-    if (++versuche.first >= 10)
-        versuche = {0, nun + 30000};
+    bremse.fehlversuch(nun, 10);
     return {{"gefunden", false}};
 }
 
@@ -1913,10 +1919,10 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
 {
     const qint64 nun = jetzt();
     const QString adresse = von.toString();
-    auto &versuche = m_fehlversuche[adresse];
-    if (versuche.second > nun) {
+    Pinbremse &bremse = m_fehlversuche[adresse];
+    if (bremse.gesperrtBis > nun) {
         Antwort a = fehlerAntwort(429, "zu_viele_versuche", QSATZ("Zu viele falsche Eingaben. Bitte kurz warten."));
-        a.inhalt["sekunden"] = int((versuche.second - nun + 999) / 1000);
+        a.inhalt["sekunden"] = int((bremse.gesperrtBis - nun + 999) / 1000);
         protokolliere(QStringLiteral("anmeldung_abgewiesen"),
                       QSATZ("Anmeldeversuch von %1 während der Sperre abgewiesen").arg(adresse),
                       QJsonObject{{"adresse", adresse}, {"geraet", anfrage["geraet"].toString().left(64)}});
@@ -1946,7 +1952,7 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
     if (!wrId || !findeWertungsrichter(m_veranstaltung, wrId)) {
         const QString grund = perToken || !token.isEmpty() ? QStringLiteral("token_ungueltig")
                                                             : QStringLiteral("pin_falsch");
-        const int versuch = ++versuche.first;
+        const int versuch = bremse.fehlversuch(nun, 5);
         // Eingegebene PINs und Tokens nie ins Protokoll.
         protokolliere(QStringLiteral("anmeldung_fehlgeschlagen"),
                       QSATZ("Anmeldung abgelehnt (%1, %2. Fehlversuch) von %3, Gerät %4")
@@ -1954,17 +1960,16 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
                           .arg(versuch)
                           .arg(adresse, geraet),
                       QJsonObject{{"grund", grund}, {"versuch", versuch}, {"geraet", geraet}, {"adresse", adresse}});
-        if (versuch >= 5) {
-            versuche = {0, nun + 30000};
+        if (bremse.gesperrtBis > nun) {
             protokolliere(QStringLiteral("anmeldung_gesperrt"),
-                          QSATZ("Adresse %1 nach 5 Fehlversuchen für 30 s gesperrt").arg(adresse),
+                          QSATZ("Adresse %1 nach %2 Fehlversuchen für 30 s gesperrt").arg(adresse).arg(versuch),
                           QJsonObject{{"adresse", adresse}, {"geraet", geraet}, {"sekunden", 30}});
         }
         return perToken || !token.isEmpty()
                    ? fehlerAntwort(401, "token_ungueltig", QSATZ("Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben."))
                    : fehlerAntwort(401, "pin_falsch", QSATZ("PIN unbekannt."));
     }
-    versuche = {0, 0};
+    bremse.gueltig.insert(wrId, nun);
 
     if (const auto gebunden = m_bindungen.constFind(wrId); gebunden != m_bindungen.cend()
         && gebunden->geraet != geraet) {

@@ -15,6 +15,7 @@
 #include <QString>
 
 #include <optional>
+#include <utility>
 
 namespace tz::netz {
 
@@ -74,6 +75,9 @@ struct AnordnungsErgebnis {
     QString grund;
 };
 
+// Auftragsnummern eines Urhebers, die unter seiner höchsten liegen und nie angenommen wurden: Bereiche (von, bis).
+using Nummernluecken = QList<std::pair<quint64, quint64>>;
+
 // Vollständiger Abzug für neue oder zurückkehrende Rechner: optionale
 // verdichtete Basis (undurchsichtig) plus alle Änderungen danach.
 struct Abzug {
@@ -85,6 +89,8 @@ struct Abzug {
     // Versionsprüfung und Doppelterkennung über das Verdichten hinweg gültig.
     QHash<QString, quint64> basisBereiche;
     QHash<QString, quint64> basisAuftraege;
+    // Nur geschrieben, wenn es Lücken gibt (additiv; ältere Stände überlesen das Feld).
+    QHash<QString, Nummernluecken> basisLuecken;
     QList<Aenderung> aenderungen;
 
     QJsonObject alsJson() const;
@@ -127,7 +133,8 @@ public:
     // wenn das Datenmodell einen Schnappschuss liefern kann). Bereichsstände
     // und höchste Auftragsnummern der verdichteten Änderungen bleiben
     // erhalten (Stufe 2b); ein Auftrag mit auftragNr <= der verdichteten
-    // höchsten Nummer seines Urhebers gilt als doppelt.
+    // höchsten Nummer seines Urhebers gilt als doppelt, außer er liegt in einer
+    // Lücke: Dann war er zurückgestellt oder abgelehnt, und spätere kamen vorher an.
     void setzeBasis(const Position &basis, const QByteArray &nutzlast);
 
 private:
@@ -140,6 +147,7 @@ private:
     QByteArray m_basisNutzlast;
     QHash<QString, quint64> m_basisBereiche;  // Indizes der verdichteten Änderungen
     QHash<QString, quint64> m_basisAuftraege;
+    QHash<QString, Nummernluecken> m_basisLuecken;
     QList<Aenderung> m_aenderungen;
     QHash<QString, quint64> m_bereichsstand;
     QHash<QString, quint64> m_nachIdentitaet;  // urheber|nr -> nummer

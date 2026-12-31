@@ -6,6 +6,7 @@
 #include "daten/sicherung.h"
 
 #include <QDialog>
+#include <QHash>
 
 #include <functional>
 
@@ -15,6 +16,7 @@ class QLineEdit;
 class QPushButton;
 class QSpinBox;
 class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace tz {
 
@@ -28,6 +30,7 @@ public:
                      std::function<QString()> pfad, std::function<void(const Veranstaltung &)> uebernehmen,
                      QWidget *parent = nullptr);
 
+    // Füllt die Liste, ohne die Dateien zu lesen. Den Inhalt prüft erst die Auswahl einer Zeile.
     void aktualisiere();
     QTreeWidget *liste() const { return m_liste; }
     // „Jetzt sichern“: gesperrt, solange die Veranstaltung noch nicht gespeichert ist
@@ -41,6 +44,8 @@ public:
     void setzeDateipruefung(std::function<QString()> f) { m_dateipruefung = std::move(f); }
 
 private:
+    void zeige(QTreeWidgetItem *it, const Sicherungseintrag &s);
+    void auswahlGeaendert();
     void uebernehmeEinstellungen();
     void wiederherstellenGewaehlt();
 
@@ -65,6 +70,7 @@ private:
     QLineEdit *m_zweitesZiel = nullptr;
     QSpinBox *m_obergrenze = nullptr;
     bool m_fuelle = false;
+    QHash<QString, std::pair<QDateTime, Sicherungseintrag>> m_geprueft; // Pfad → Änderungszeit, Ergebnis
 };
 
 } // namespace tz

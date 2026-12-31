@@ -10,7 +10,7 @@ At WDSF competitions, marks are locked as soon as the round has ended. A sheet s
 
 Electronic judging keeps its own log. Each entry contains the hash of the entry before it, so a changed, removed or inserted entry is found when the log is checked. The log cannot prevent someone with full access to the computer from rewriting all files. It is not signed by a third party.
 
-Adjudicators sign in with a six-digit PIN that is created at random for each event. After five wrong attempts the address is blocked for 30 seconds. PINs are kept in readable form in a separate file next to the event file because the PIN list must be printable at any time. The administration pages answer only on the scrutineer's computer itself.
+Adjudicators sign in with a six-digit PIN that is created at random for each event. After five wrong attempts within a minute the address is blocked for 30 seconds; a correct PIN does not reset the count, but each adjudicator who has signed in from that address allows one more attempt. PINs are kept in readable form in a separate file next to the event file because the PIN list must be printable at any time. The administration pages answer only on the scrutineer's computer itself.
 
 The Android and iOS apps talk to the computer over TLS and remember its certificate. The browser page uses plain HTTP inside the closed network of the event. Anyone who can listen in that network could read it. This way can be switched off, then only the apps are accepted.
 

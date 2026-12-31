@@ -390,6 +390,12 @@ if(BUILD_TESTING)
     target_link_libraries(tst_startgeldzuweisung PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_startgeldzuweisung COMMAND tst_startgeldzuweisung)
     set_tests_properties(tst_startgeldzuweisung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Dialog „Sicherungen“: liest nur die gewählte Datei.
+    add_executable(tst_sicherungsdialog tst_sicherungsdialog.cpp sicherungsdialog.h sicherungsdialog.cpp)
+    target_include_directories(tst_sicherungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_sicherungsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_sicherungsdialog COMMAND tst_sicherungsdialog)
+    set_tests_properties(tst_sicherungsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Automatischer Webseiten-Export: zurückgenommenes Ergebnis, geöffnete Kopie.
     add_executable(tst_liveexport tst_liveexport.cpp liveexport.h liveexport.cpp)
     target_include_directories(tst_liveexport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

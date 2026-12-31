@@ -4,6 +4,8 @@
 #include "netz/knoten.h"
 
 #include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTest>
 
 #include <memory>
@@ -47,6 +49,54 @@ struct Feld {
         return knoten.back().get();
     }
     ~Feld() { knoten.clear(); }
+};
+
+// Leitung, deren beide Richtungen sich anhalten und Stück für Stück freigeben lassen: ein sehr langsames WLAN ohne Warten.
+class Drosselleitung : public QTcpServer {
+public:
+    struct Richtung {
+        QTcpSocket *nach = nullptr;
+        QByteArray wartet;
+        bool offen = true;
+        void weiter(qsizetype n)
+        {
+            if (nach && !wartet.isEmpty()) {
+                nach->write(wartet.first(std::min(n, wartet.size())));
+                wartet.remove(0, std::min(n, wartet.size()));
+            }
+        }
+    };
+    explicit Drosselleitung(quint16 ziel)
+    {
+        connect(this, &QTcpServer::newConnection, this, [this, ziel] {
+            while (QTcpSocket *hier = nextPendingConnection()) {
+                ++verbindungen;
+                auto *dort = new QTcpSocket(this);
+                dort->connectToHost(QHostAddress::LocalHost, ziel);
+                verbinde(hier, dort, hin);
+                verbinde(dort, hier, her);
+            }
+        });
+        listen(QHostAddress::LocalHost);
+    }
+    int verbindungen = 0;
+    Richtung hin, her; // zum Hauptrechner, zum Arbeitsplatz
+
+private:
+    void verbinde(QTcpSocket *von, QTcpSocket *nach, Richtung &r)
+    {
+        r.nach = nach;
+        r.wartet.clear();
+        connect(von, &QTcpSocket::readyRead, nach, [von, nach, &r] {
+            const QByteArray d = von->readAll();
+            if (r.nach != nach)
+                return;
+            r.wartet += d;
+            if (r.offen)
+                r.weiter(r.wartet.size());
+        });
+        connect(von, &QTcpSocket::disconnected, nach, [nach] { nach->disconnectFromHost(); });
+    }
 };
 
 quint64 stand(const Knoten *k) { return k->protokoll()->position().nummer; }
@@ -580,6 +630,84 @@ private slots:
         const auto l = w->uebersicht().veranstaltungen();
         QCOMPARE(l.size(), 1);
         QCOMPARE(l.first().hauptrechner.first().programm, a.programm);
+    }
+
+    void grosseNachrichtUeberLangsameLeitung_data()
+    {
+        QTest::addColumn<bool>("senden");
+        QTest::newRow("Arbeitsplatz empfängt") << false;
+        QTest::newRow("Arbeitsplatz sendet") << true;
+    }
+    // R2-NP-02: Dauert eine große Nachricht länger als rotAbMs, brach der Arbeitsplatz die Verbindung ab und begann von vorn,
+    // ohne Ende. Was gerade ankommt, ist ein Lebenszeichen; bleibt es aus, gilt weiter rotAbMs.
+    void grosseNachrichtUeberLangsameLeitung()
+    {
+        QFETCH(bool, senden);
+        Testuhr uhr;
+        const Zeiten z = kurz();
+        const QByteArray schluessel = kopplungsschluessel(kCodeA, kA.kennung);
+        Aenderungsprotokoll beiM(kA.kennung), beiW(kA.kennung);
+        Sperrverwaltung sperren(uhr, z);
+        HauptrechnerDienst m(kA.kennung, QStringLiteral("M"), QStringLiteral("M"), schluessel, *identitaetErzeugen(QStringLiteral("M")),
+                             beiM, sperren, uhr, z);
+        m.setzeAmtszeit(1);
+        QVERIFY(m.starte(QHostAddress::LocalHost, 0));
+        Drosselleitung leitung(m.port());
+        ArbeitsplatzVerbindung w(kA.kennung, QStringLiteral("W"), QStringLiteral("W"), schluessel, beiW, uhr, z);
+        w.verbindeMit(QStringLiteral("127.0.0.1"), leitung.serverPort());
+        QTRY_VERIFY_WITH_TIMEOUT(w.ampel() == Ampelfarbe::Gruen, 5000);
+
+        const QByteArray bild(700'000, 'x');
+        Drosselleitung::Richtung &enge = senden ? leitung.hin : leitung.her;
+        const auto stelle = [&] {
+            if (senden) {
+                w.auftrag(QStringLiteral("veranstaltung"), bild);
+                return;
+            }
+            Auftrag a;
+            a.urheber = QStringLiteral("M");
+            a.auftragNr = beiM.position().nummer + 1;
+            a.bereich = QStringLiteral("veranstaltung");
+            a.nutzlast = bild;
+            QCOMPARE(m.auftragAusfuehren(a).art, Anordnung::Angenommen);
+        };
+        const auto stueck = [&] {
+            enge.weiter(50'000);
+            QTest::qWait(60); // ankommen lassen; die Schwellen laufen über die Testuhr
+            uhr.vor(z.rotAbMs / 4);
+            m.verstummtePruefen();
+        };
+        const Aenderungsprotokoll &ziel = senden ? beiM : beiW;
+
+        enge.offen = false;
+        stelle();
+        QTRY_VERIFY_WITH_TIMEOUT(enge.wartet.size() > 600'000, 5000);
+        int stuecke = 0;
+        for (; ziel.position().nummer == 0 && stuecke < 40; ++stuecke) {
+            stueck();
+            QVERIFY2(w.ampel() != Ampelfarbe::Rot, qPrintable(QStringLiteral("rot nach %1 Stücken").arg(stuecke + 1)));
+            QCOMPARE(m.arbeitsplaetze(), QStringList{QStringLiteral("W")});
+        }
+        QVERIFY(ziel.position().nummer == 1 && stuecke > 8); // also über mehr als zweimal rotAbMs
+        QCOMPARE(leitung.verbindungen, 1);
+        enge.offen = true;
+        enge.weiter(enge.wartet.size());
+        QTRY_VERIFY_WITH_TIMEOUT(w.ampel() == Ampelfarbe::Gruen, 5000);
+
+        // Mitten in der nächsten reißt die Strecke wirklich ab: rot nach rotAbMs, wie bei jeder Stille.
+        enge.offen = false;
+        stelle();
+        QTRY_VERIFY_WITH_TIMEOUT(enge.wartet.size() > 600'000, 5000);
+        for (int i = 0; i < 6; ++i)
+            stueck();
+        QVERIFY(w.ampel() != Ampelfarbe::Rot);
+        leitung.hin.offen = leitung.her.offen = false;
+        QTest::qWait(100);
+        uhr.vor(z.rotAbMs + 1);
+        QCOMPARE(w.ampel(), Ampelfarbe::Rot);
+        m.verstummtePruefen();
+        QVERIFY(m.arbeitsplaetze().isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(leitung.verbindungen, 2, 5000);
     }
 
     void manuelleAdresseOhneAnkuendigung()

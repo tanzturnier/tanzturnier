@@ -4333,10 +4333,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>QR code invalid</translation>
     </message>
     <message>
-        <source>Adresse %1 nach 5 Fehlversuchen für 30 s gesperrt</source>
-        <translation>Address %1 locked for 30 s after 5 failed attempts</translation>
-    </message>
-    <message>
         <source>Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben.</source>
         <translation>The QR code is no longer valid. Please enter the PIN.</translation>
     </message>
@@ -8207,6 +8203,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Eine Zwischenrunde für die gesetzten Paare gibt es bei dieser Paarzahl nicht, sie tanzen ab der ersten Runde.</source>
         <translation>With this number of couples there is no intermediate round for the seeded couples; they dance from the first round.</translation>
+    </message>
+    <message>
+        <source>Adresse %1 nach %2 Fehlversuchen für 30 s gesperrt</source>
+        <translation>Address %1 blocked for 30 s after %2 failed attempts</translation>
     </message>
 </context>
 <context>
@@ -23930,6 +23930,16 @@ Bitte dort Bescheid geben. Fällt der Hauptrechner vorher aus, fehlen die Buchun
 
 Please tell someone there. If the main computer fails before it can save, the bookings are lost there; this computer then offers to add them again after the next connection.</translation>
     </message>
+    <message>
+        <source>Der Hauptrechner zeigt diese Turniere in einem älteren Stand, als dieser Rechner sie zuletzt empfangen hatte:
+%1
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor weitergewertet wird. Der neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.</source>
+        <translation>The main computer shows these competitions in an older state than this computer had last received:
+%1
+
+An older version of the event is probably open there. Please check there before scoring continues. The newer state is kept here under “Input not transferred” (network status), where it can be compared and applied. If something was withdrawn at the main computer on purpose, discard it there.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -24392,6 +24402,10 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ist an diesem Rechner gesichert und wird beim nächsten Verbinden mit der Veranstaltung übertragen.</source>
         <translation>The connection to the main computer was closed. Anything not yet transferred is saved on this computer and will be transferred the next time you connect to the event.</translation>
+    </message>
+    <message>
+        <source>Hier zuletzt empfangen; am Hauptrechner ist jetzt ein älterer Stand geöffnet</source>
+        <translation>Last received here; an older state is now open at the main computer</translation>
     </message>
 </context>
 <context>
@@ -26309,6 +26323,10 @@ Differences:
     <message>
         <source>Höchstzahl ausdünnbarer Sicherungen. Turnierende und Stände vor Wiederherstellen oder Fassungswechsel bleiben immer, Rundenenden zwei Tage lang alle, danach je Stunde das letzte.</source>
         <translation>Maximum number of backups that may be thinned out. Backups at the end of a competition and before restoring or changing the rules version are always kept. End-of-round backups are all kept for two days, then the last one of each hour.</translation>
+    </message>
+    <message>
+        <source>wird beim Auswählen geprüft</source>
+        <translation>checked when selected</translation>
     </message>
 </context>
 <context>
