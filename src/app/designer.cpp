@@ -574,6 +574,9 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     rl->setContentsMargins(0, 0, 0, 0);
     rl->addWidget(seite);
     rl->addWidget(objektKasten, 1);
+    // Mit großer Schrift rückt ein Feld unter seine Beschriftung, statt das Fenster zu verbreitern.
+    for (QFormLayout *f : {sf, of, tf, stf})
+        f->setRowWrapPolicy(QFormLayout::WrapLongRows);
     QScrollArea *rechtsRollen = rollbar(rechts); // so breit wie die Felder, auch mit größerer Schrift
 
     auto *mitte = new QWidget(this);

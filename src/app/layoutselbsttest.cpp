@@ -106,6 +106,9 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         passt(d, name);
         d.fuegeEin(LayoutObjektArt::Text); // Eigenschaften rechts
         passt(d, name + QStringLiteral(" mit gewähltem Text"));
+        // Schriften laufen je Rechner verschieden breit (GitHub: 1309 statt 1260 Punkte), deshalb mit Reserve.
+        const int breite = mindest(d).width();
+        pruefe(breite <= kPlatz.width() - 40, QStringLiteral("Layout: %1 lässt Platz für breitere Schriften (mindestens %2 breit)").arg(name).arg(breite));
     }
 
     // FL-2: Doppelstart und eine Buchung, dazu Startbuch und Startgeld
