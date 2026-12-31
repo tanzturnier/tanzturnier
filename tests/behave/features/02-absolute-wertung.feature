@@ -77,3 +77,25 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Dann ist bei jedem Senden genau ein Feld dazugekommen
     Und die letzten Felder heißen „Technical Qualities, Movement to Music, Partnering Skills, Choreography and Presentation, Platz“
     Und der Platz steht mit „von 3“
+
+  Szenariogrundriss: Medaillenfarben gibt es erst nach dem letzten Tanz (<Einblendung>)
+    Angenommen die Lage ist „absolute Wertung“
+    Und es ist Tanz 1 gewählt
+    Wenn ich „<Einblendung>“ in die Vorschau lege
+    Dann trägt nur Platz 1 eine Medaillenfarbe
+
+    Beispiele:
+      | Einblendung        |
+      | Zwischenstand      |
+      | Ergebnis nach Tanz |
+
+  Szenario: Nach dem letzten Tanz trägt „Ergebnis nach Tanz“ alle Medaillenfarben
+    Angenommen die Lage ist „absolute Wertung vollständig“
+    Und es ist der letzte Tanz gewählt
+    Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
+    Dann tragen die Plätze 1, 2 und 3 ihre Medaillenfarben
+
+  Szenario: Auch im Skatingsystem zeigt ein einzelner Tanz keine Medaillen
+    Angenommen es ist Tanz 1 gewählt
+    Wenn ich „Ergebnis nach Tanz“ in die Vorschau lege
+    Dann trägt nur Platz 1 eine Medaillenfarbe

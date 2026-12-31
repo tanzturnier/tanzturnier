@@ -162,7 +162,7 @@ struct Videoszene {
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
     QString oberzeile;        // Bauchbinde: schmale Zeile über dem Balken (Turnier und Runde)
     QString untertitel;       // zweite Zeile
-    QStringList untertitelKurz; // Bauchbinde: Fassungen ohne ganze Teile, ausführlichste zuerst
+    QStringList untertitelKurz; // Fassungen ohne ganze Teile, ausführlichste zuerst (Bauchbinde, Kopf im Grafiksatz)
     bool untertitelOhneLogo = false; // `untertitel` nur ohne Logo; mit Logo gilt die erste kürzere Fassung
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine

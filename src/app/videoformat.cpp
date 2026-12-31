@@ -52,7 +52,7 @@ const Schluessel kElement[] = {
     {"bild", Wert::Bild, kBi, 0, 0, "", "Kennung eines Bilds, das schon in der Vorlage steckt"},
     {"einpassen", Wert::Wort, kBi, 0, 0, "ganz", ""},
     {"nur", Wert::Wort, kOhneBaustein, 0, 0, "immer", "zeigen, wenn nurFeld gefüllt beziehungsweise leer ist"},
-    {"nurFeld", Wert::Bedingung, kOhneBaustein, 0, 0, "", "Platzhalter ohne Klammern, mehrere mit Komma, ! davor kehrt um; dazu flagge, flaggen, logo, hervor, gerade"},
+    {"nurFeld", Wert::Bedingung, kOhneBaustein, 0, 0, "", "Platzhalter ohne Klammern, mehrere mit Komma, ! davor kehrt um; dazu flagge, flaggen, plaetze, logo, hervor, gerade"},
     {"gruppe", Wert::Text, kOhneBaustein, 0, 60, "", "gleiche Kennung = im Editor gemeinsam gewählt"},
     {"fassung", Wert::Text, kOhneBaustein, 0, 60, "", "gleiche Kennung = dasselbe Teil für zwei Fälle (mit und ohne Flagge)"},
     {"folgt", Wert::Text, kOhneBaustein, 0, 60, "", "gleiche Kennung wie eine Fläche mit mindestbreite = rückt mit ihr"},
@@ -124,7 +124,7 @@ bool istZeilenplatzhalter(const QString &n)
 
 const QStringList &bedingungszusatz()
 {
-    static const QStringList z = {QStringLiteral("flagge"), QStringLiteral("flaggen"), QStringLiteral("logo"), QStringLiteral("hervor"), QStringLiteral("gerade")};
+    static const QStringList z = {QStringLiteral("flagge"), QStringLiteral("flaggen"), QStringLiteral("plaetze"), QStringLiteral("logo"), QStringLiteral("hervor"), QStringLiteral("gerade")};
     return z;
 }
 

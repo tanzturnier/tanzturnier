@@ -1007,7 +1007,10 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},
                 {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(gekuerzt)}, {"texte", texte}};
     } else if (was == QLatin1String("uebergang")) {
-        const Videoszene von = szene(o.value("von").toString()), nach = szene(o.value("nach").toString());
+        const auto gestaltet = [&](const char *was) { // wie im Ausgabefenster: mit dem Layout der gewählten Vorlage
+            return tanzAlsTafel(mitVorlage(szene(o.value(QLatin1String(was)).toString()), st.sendegestaltung().vorlage));
+        };
+        const Videoszene von = gestaltet("von"), nach = gestaltet("nach");
         const double dauer = videouebergangDauer(von, nach);
         if (o.contains("datei"))
             ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {

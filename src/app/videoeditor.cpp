@@ -347,7 +347,9 @@ protected:
                 r.setTop(std::min(kante(m_feld.top() + d.y()), r.bottom() - 8));
             if (unten)
                 r.setBottom(std::max(kante(m_feld.bottom() + d.y()), r.top() + 8));
-            if (m_e->proportional()) { // die Breite bestimmt, an den Griffen oben und unten die Höhe
+            // Ein Bild behält sein Verhältnis nur an den Ecken; die Griffe an den Seiten ändern das Feld frei.
+            const bool ecke = (links || rechts) && (oben || unten);
+            if (m_e->proportional() || (ecke && m_e->istBild())) { // die Breite bestimmt, an den Griffen oben und unten die Höhe
                 const double v = m_feld.height() / std::max(1.0, m_feld.width());
                 if (!links && !rechts)
                     r.setWidth(r.height() / v);
@@ -1717,6 +1719,7 @@ void VideoEditor::ladeEigenschaften()
     }
     m_bedingungFeld->addItem(tr("Flagge"), QStringLiteral("flagge"));
     m_bedingungFeld->addItem(tr("Flaggen in der Liste"), QStringLiteral("flaggen"));
+    m_bedingungFeld->addItem(tr("Plätze in der Liste"), QStringLiteral("plaetze"));
     m_bedingungFeld->addItem(tr("Zeile hervorgehoben"), QStringLiteral("hervor"));
     m_bedingungFeld->addItem(tr("jede zweite Zeile"), QStringLiteral("gerade"));
     m_bedingungFeld->addItem(tr("Logo vorhanden"), QStringLiteral("logo"));
@@ -1872,10 +1875,7 @@ void VideoEditor::zeigeVorlage(const QString &kennung)
 
 QString VideoEditor::eindeutigerName(const QString &basis) const
 {
-    QString name = basis;
-    for (int n = 2; std::any_of(m_z.vorlagen.begin(), m_z.vorlagen.end(), [&name](const Videovorlage &v) { return v.name == name; }); ++n)
-        name = QStringLiteral("%1 %2").arg(basis).arg(n);
-    return name;
+    return freierVorlagenname(basis, m_z.vorlagen);
 }
 
 void VideoEditor::neueVorlage(const QString &name)
@@ -2278,6 +2278,12 @@ bool VideoEditor::proportional() const
 {
     const Vorlagenlayout *l = layout();
     return l && m_z.auswahl >= 0 && (!m_z.mit.isEmpty() || l->elemente.at(m_z.auswahl).art == Elementart::Baustein);
+}
+
+bool VideoEditor::istBild() const
+{
+    const Vorlagenlayout *l = layout();
+    return l && m_z.auswahl >= 0 && l->elemente.at(m_z.auswahl).art == Elementart::Bild;
 }
 
 QRectF VideoEditor::bausteinInhalt() const

@@ -658,6 +658,12 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     return s;
 }
 
+// Bis zum letzten Tanz sind Medaillenfarben zu früh: nur die Führung in Gold.
+int rangBisher(int platz, bool ende)
+{
+    return ende || platz == 1 ? platz : kNeutralerPlatz;
+}
+
 // Je Startendem die Kategorien eines Tanzes, dann Gesamt; Spalten in `s`.
 QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const Turnier &t, const Runde &r, const AjsAuswertung &e, int tanz)
 {
@@ -702,13 +708,14 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
         s.spalten << tr("Tanz");
     s.spalten << tr("Gesamt");
     s.summenspalte = true;
+    const bool ende = e.vollstaendig && ti + 1 >= effektiveTaenze(t, r).size();
     for (std::size_t i : e.rangfolge) {
         const AjsPaarergebnis &p = e.paare[i];
         Videozeile z = zeileFuer(v, t, p.startnummer, s);
         if (z.mitte.isEmpty())
             z.mitte = tr("Startnummer %1").arg(p.startnummer);
         z.links = p.disqualifiziert ? QStringLiteral("–") : q(platzText(p.platz));
-        z.rang = p.disqualifiziert ? kOhnePlatz : p.platz.von;
+        z.rang = p.disqualifiziert ? kOhnePlatz : rangBisher(p.platz.von, ende);
         const AjsTanzergebnis &te = p.taenze[ti];
         if (te.komponenten.empty()) { // nicht mehr am Start
             z.rechts = p.disqualifiziert ? tr("ohne Platz") : tr("ohne Wertung");
@@ -1137,7 +1144,7 @@ Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r
             platz.bis = platz.von + static_cast<int>(gleich) - 1;
         }
         z.links = platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(platz));
-        z.rang = platz.ohnePlatz() ? kOhnePlatz : platz.von;
+        z.rang = platz.ohnePlatz() ? kOhnePlatz : rangBisher(platz.von, false); // Platz in einem Tanz, nie das Endergebnis
         if (platz.ohnePlatz())
             z.rechtsUnten = tr("ohne Platz");
         alle << z;
@@ -1542,7 +1549,13 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             : stichrunde                           ? tr("Niedrigste Summe gewinnt, Platz 1 nach Stichrunde")
             : gleichstand                          ? tr("Niedrigste Summe gewinnt, bei Gleichstand die Skatingregel")
                                                    : tr("Niedrigste Summe gewinnt");
-        s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), umPlaetze(getanzt, ri)), erklaerung), seitenText(s, w.seite));
+        const QString worum = verbinde(videoTurnierName(t), umPlaetze(getanzt, ri));
+        s.untertitel = verbinde(verbinde(worum, erklaerung), seitenText(s, w.seite));
+        // Im schmalen Feld eines Satzes erst die Erklärung kürzen, dann weglassen; die Seitenzahl bleibt.
+        if (stichrunde || gleichstand)
+            s.untertitelKurz << verbinde(verbinde(worum, tr("Niedrigste Summe gewinnt")), seitenText(s, w.seite));
+        if (!erklaerung.isEmpty())
+            s.untertitelKurz << verbinde(worum, seitenText(s, w.seite));
         if (kategorien)
             setzeLegende(s, r);
         return s;
@@ -1628,7 +1641,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                     if (z.mitte.isEmpty())
                         z.mitte = tr("Startnummer %1").arg(p.startnummer);
                     z.links = p.disqualifiziert ? QStringLiteral("–") : q(platzText(p.platz));
-                    z.rang = p.disqualifiziert ? kOhnePlatz : p.platz.von;
+                    z.rang = p.disqualifiziert ? kOhnePlatz : rangBisher(p.platz.von, false);
                     if (p.disqualifiziert) {
                         z.rechts = tr("ohne Platz");
                         z.rechtsUnten.clear();

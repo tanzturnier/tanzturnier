@@ -1927,3 +1927,78 @@ def _(c):
             return
         c.stand.tu("warte", ms=200)
     raise AssertionError("Das letzte Feld kam nicht.")
+
+
+@step("trägt nur Platz 1 eine Medaillenfarbe")
+def _(c):
+    zeilen = vorschau(c)["zeilen"]
+    assert len(zeilen) > 3, vorschau(c)
+    farbig = {z["links"] for z in zeilen if z["rang"] in (1, 2, 3)}
+    gleich(farbig, {"1."}, "Plätze mit Medaillenfarbe")
+
+
+@step("tragen die Plätze 1, 2 und 3 ihre Medaillenfarben")
+def _(c):
+    gleich([z["rang"] for z in vorschau(c)["zeilen"]][:3], [1, 2, 3], "Medaillenfarben")
+
+
+@step("es ist der letzte Tanz gewählt")
+def _(c):
+    c.stand.tu("blaettere", "tanz", um=99)
+
+
+@step("reicht der Balken beim Wechsel zu einem längeren Namen immer über das, was vom Namen zu sehen ist")
+def _(c):
+    c.stand.tu("waehle", "Paar")
+    c.stand.tu("merke", "kurz", titel="Jo Au / Li Bo")
+    c.stand.tu("merke", "lang", titel="Maximilian Hohenstein / Annemarie Schwarzenberg")
+    alt, neu = zeichne(c, "kurz")[0], zeichne(c, "lang")[0]
+    balken = slice(messe.rahmen(messe.deckend(neu))[3] - 156, messe.rahmen(messe.deckend(neu))[3] - 8)
+
+    def schrift(b):
+        """Rechtes Ende der hellen Schrift im Balken."""
+        teil = b[balken]
+        spalten = np.where(((messe.helligkeit(teil[:, :, :3]) > 0.55) & messe.deckend(teil)).any(axis=0))[0]
+        return int(spalten.max())
+    ende_alt, ende_neu = schrift(alt), schrift(neu)
+    assert ende_neu > ende_alt + 200, (ende_alt, ende_neu)
+    gesehen = 0
+    for i in range(1, 57):
+        b = uebergang(c, "kurz", "lang", i / 56)
+        if schrift(b) > ende_alt + 4:  # der neue Name ist im Bild
+            gesehen += 1
+            breite = messe.rahmen(messe.deckend(b[balken]))[2]
+            assert breite > ende_neu, "Bild %d von 56: Balken bis %d, Name bis %d" % (i, breite, ende_neu)
+    assert gesehen > 10, "der neue Name kam nicht ins Bild"
+
+
+@step("steht im Feld links jeder Zeile ihre Startnummer")
+def _(c):
+    s = vorschau(c)
+    texte = c.stand.tu("bild", "vorschau", datei=c.stand.datei())["texte"]
+    for i, z in enumerate(s["zeilen"]):
+        links = [t["inhalt"] for t in texte if t["zeile"] == i and t["feld"][0] < 285]
+        gleich(links, [z["nummer"]], "Feld links in Zeile %d" % (i + 1))
+
+
+@step("steht neben dem Ort {was} Feld für das Land")
+def _(c, was):
+    # Der Reiter liegt unter dem Kopfbalken; rechts vom Ort (ab x 1480) beginnt das Feld für das Land.
+    b = zeichne(c)[0]
+    assert messe.deckend(b[215:240, 1300:1340]).all(), "der Reiter mit dem Ort fehlt"
+    feld = messe.deckend(b[230:248, 1500:1560])
+    assert feld.all() if was == "ein" else not feld.any(), "Feld für das Land: %s" % feld.mean()
+
+
+@step("die Unterzeile endet mit „{ende}“ und ist mindestens {groesse:d} hoch")
+def _(c, ende, groesse):
+    texte = c.stand.tu("bild", "vorschau", datei=c.stand.datei())["texte"]
+    zeile = next(t for t in texte if t["name"] == "Unterzeile")
+    assert zeile["inhalt"].endswith(ende) and zeile["groesse"] >= groesse, zeile
+
+
+@step("beginnt ihr Auftritt leer und endet beim Standbild des Satzes")
+def _(c):
+    c.stand.tu("merke", "satzbild")
+    assert not messe.deckend(uebergang(c, "leer", "satzbild", 0)).any(), "der Auftritt beginnt nicht leer"
+    assert (uebergang(c, "leer", "satzbild", 1) == zeichne(c, "satzbild")[0]).all(), "das letzte Bild ist nicht das des Satzes"

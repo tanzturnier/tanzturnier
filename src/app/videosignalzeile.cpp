@@ -1,12 +1,13 @@
 #include "videosignalzeile.h"
 #include "anzeigenamen.h"
 #include "systemfarben.h"
+#include "umbruchzeile.h"
 #include "videobrowser.h"
 #include "videofernsteuerung.h"
 
 #include <QClipboard>
 #include <QComboBox>
-#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QGuiApplication>
 #include <QHash>
 #include <QLabel>
@@ -17,6 +18,7 @@
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QTimer>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -84,22 +86,26 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     , m_art(art)
 {
     const QSettings s;
-    auto *l = new QGridLayout(this);
-    l->setContentsMargins(0, 0, 0, 0);
+    auto *spalte = new QVBoxLayout(this);
+    spalte->setContentsMargins(0, 0, 0, 0);
+    auto *oben = new QHBoxLayout;
+    spalte->addLayout(oben);
+    auto *l = new Umbruchzeile; // bricht um, statt den Reiter breiter als das Fenster zu machen
+    spalte->addLayout(l);
     auto *kopf = new QLabel(titel(art));
     QFont f = kopf->font();
     f.setBold(true);
     kopf->setFont(f);
     m_text = new QLabel;
     m_text->setWordWrap(true);
-    l->addWidget(kopf, 0, 0, 1, 2);
-    l->addWidget(m_text, 0, 2, 1, 3);
+    oben->addWidget(kopf, 0, Qt::AlignTop);
+    oben->addWidget(m_text, 1);
 
     if (art == Art::Ndi || art == Art::Omt) {
         m_name = new QLineEdit(s.value(schluessel(art, "name"), QStringLiteral("Tanzturnier")).toString());
         m_name->setToolTip(tr("Unter diesem Namen erscheint das Signal am Bildmischer."));
         m_name->setAccessibleName(art == Art::Ndi ? tr("NDI-Name") : tr("OMT-Name"));
-        l->addWidget(m_name, 1, 0, 1, 2);
+        l->addWidget(m_name);
     } else if (art == Art::Browser) {
         m_reichweite = new QComboBox;
         m_reichweite->setAccessibleName(tr("Erreichbar"));
@@ -112,8 +118,8 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
         kopieren->setAutoDefault(false);
         kopieren->setToolTip(tr("Diese Adresse in OBS als „Browser“ oder in vMix als „Web Browser“ einfügen, Größe wie das Bildformat."));
         connect(kopieren, &QPushButton::clicked, this, [this] { kopiereAdresse(); });
-        l->addWidget(m_reichweite, 1, 0);
-        l->addWidget(kopieren, 1, 1);
+        l->addWidget(m_reichweite);
+        l->addWidget(kopieren);
     } else {
         auto auswahl = [this](const QString &name) {
             auto *b = new QComboBox;
@@ -127,14 +133,14 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
         m_geraet = auswahl(art == Art::Sdi ? tr("Gerät") : tr("Bildschirm für das Bild (Fill)"));
         if (art == Art::Schirme) {
             m_zweiter = auswahl(tr("Bildschirm für die Maske (Key)"));
-            l->addWidget(m_geraet, 1, 0);
-            l->addWidget(m_zweiter, 1, 1);
+            l->addWidget(m_geraet);
+            l->addWidget(m_zweiter);
         } else {
             auto *suchen = new QPushButton(tr("Neu suchen"));
             suchen->setAutoDefault(false);
             connect(suchen, &QPushButton::clicked, this, [this] { sucheGeraete(); });
-            l->addWidget(m_geraet, 1, 0);
-            l->addWidget(suchen, 1, 1);
+            l->addWidget(m_geraet);
+            l->addWidget(suchen);
         }
     }
     m_format = new QComboBox;
@@ -144,7 +150,7 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
             m_format->addItem(x.name);
     m_format->setCurrentText(s.value(schluessel(art, "format"), QStringLiteral("1080p50")).toString());
     m_format->setToolTip(tr("Muss zum Format der Produktion passen."));
-    l->addWidget(m_format, 1, 2);
+    l->addWidget(m_format);
     m_inhalt = new QComboBox;
     m_inhalt->setAccessibleName(tr("Transparenz"));
     if (art == Art::Sdi) {
@@ -157,14 +163,10 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
             m_inhalt->addItem(tr("mit Hintergrund"), false);
     }
     m_inhalt->setCurrentIndex(std::max(0, m_inhalt->findData(s.value(schluessel(art, "durchsichtig"), true).toBool())));
-    l->addWidget(m_inhalt, 1, 3);
+    l->addWidget(m_inhalt);
     m_knopf = new QPushButton;
     m_knopf->setAutoDefault(false);
-    l->addWidget(m_knopf, 1, 4);
-    l->setColumnStretch(0, 2);
-    l->setColumnStretch(1, art == Art::Schirme ? 2 : 0);
-    l->setColumnStretch(2, 1);
-    l->setColumnStretch(3, 1);
+    l->addWidget(m_knopf);
 
     connect(m_knopf, &QPushButton::clicked, this, [this] {
         if (m_soll)

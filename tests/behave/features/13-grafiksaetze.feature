@@ -292,3 +292,53 @@ Funktionalität: Grafiksätze der Verbände
       | wdsf-grandslam      |
       | wdsf-open           |
       | wdsf-pd             |
+
+  Szenariogrundriss: Der Zwischenstand im Skatingsystem hat kein leeres Platzfeld (<Satz>)
+    Angenommen die Lage ist „letzter Tanz offen“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Zwischenstand“ in die Vorschau lege
+    Dann steht im Feld links jeder Zeile ihre Startnummer
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Satz                |
+      | dtv                 |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenario: Ohne Land steht am Kopf des DTV nur der Ort, kein leeres Feld daneben
+    Angenommen es ist Runde 1 gewählt
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich „Einteilung“ in die Vorschau lege
+    Dann steht neben dem Ort kein Feld für das Land
+    Angenommen die Turnierform ist „WDSF World Open“
+    Und bei den Offiziellen fehlt die Nation, der Ausrichter kommt aus „GER“
+    Dann steht neben dem Ort ein Feld für das Land
+
+  Szenariogrundriss: Die Kopfzeile der Wertung nennt die Seite ganz und lesbar (<Lage>, <Satz>)
+    Angenommen die Lage ist „<Lage>“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Wertung“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+    Und die Unterzeile endet mit „<Ende>“ und ist mindestens <Groesse> hoch
+
+    Beispiele:
+      | Lage                   | Satz                | Ende                         | Groesse |
+      | zehn Tänze             | dtv                 | Seite 1 von 2                | 24      |
+      | Vereinsname korrigiert | dtv                 | Niedrigste Summe gewinnt     | 24      |
+      | zehn Tänze             | wdsf-world-european | Gleichstand die Skatingregel | 24      |
+      | zehn Tänze             | wdsf-grandslam      | Gleichstand die Skatingregel | 24      |
+      | zehn Tänze             | wdsf-open           | Gleichstand die Skatingregel | 24      |
+      | zehn Tänze             | wdsf-pd             | Gleichstand die Skatingregel | 24      |
+
+  Szenariogrundriss: Der Prüfstand zeichnet Übergänge mit dem gewählten Satz (<Einblendung>)
+    Wenn ich den Grafiksatz „dtv“ wähle
+    Und ich „<Einblendung>“ in die Vorschau lege
+    Dann beginnt ihr Auftritt leer und endet beim Standbild des Satzes
+
+    Beispiele:
+      | Einblendung |
+      | Paar        |
+      | Ergebnis    |

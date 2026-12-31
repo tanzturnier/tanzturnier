@@ -446,6 +446,7 @@ constexpr double kSteht = 1e9;
 constexpr double kHinaus = 250.0;    // Abgang jeder Form
 constexpr double kRandAuf = 300.0;   // stehende Tafel und kleine Uhr klappen auf
 constexpr double kWechsel = 280.0;   // Textwechsel in stehender Bauchbinde
+constexpr double kBalkenVorlauf = 80.0; // so viel eher ist der Balken für einen längeren Namen breit genug
 constexpr double kZeileAuf = 250.0;  // eine Listenzeile
 constexpr double kZeileTakt = 80.0;  // Abstand der Listenzeilen
 constexpr double kKachelAuf = 200.0;
@@ -630,7 +631,9 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
 {
     const Bindenmass neu = bindenmass(b, s, g);
     const Bindenmass alt = von ? bindenmass(b, *von, g) : neu;
-    const double w = von ? weichAus(t / kWechsel) : 1.0;
+    // Wird der Balken länger, wächst er vor dem Textwechsel; sonst wäre das Ende des neuen Namens erst abgeschnitten.
+    const double vorlauf = neu.rechts > alt.rechts ? kBalkenVorlauf : 0.0;
+    const double w = von ? weichAus((t - vorlauf) / (kWechsel - vorlauf)) : 1.0;
     Bindenmass m = neu;
     if (w < 1.0) {
         m.y = zwischen(alt.y, neu.y, w);
@@ -638,7 +641,7 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
         m.y = std::round(m.y);
         m.h = kHoehe - kRandUnten - m.y;
         m.kennungB = std::round(zwischen(alt.kennungB, neu.kennungB, w));
-        m.rechts = std::round(zwischen(alt.rechts, neu.rechts, w));
+        m.rechts = std::round(zwischen(alt.rechts, neu.rechts, vorlauf > 0 ? weichAus(t / vorlauf) : w));
     }
     // Auftritt: goldenes Feld wischt auf, Balken klappt nach rechts, Text schiebt sich hoch.
     const double balkenAb = m.kennungB > 0 ? 100.0 : 0.0;
