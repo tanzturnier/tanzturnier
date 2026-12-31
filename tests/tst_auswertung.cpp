@@ -2335,6 +2335,58 @@ private slots:
         QVERIFY(weiterFrei().find("0 von 5 Zetteln erfasst") != std::string::npos);
     }
 
+    // Zurückgenommene Zettel fehlen auch in einer beendeten Runde, deren Zettelstand noch nicht vermerkt war (älterer Stand).
+    void zurueckgenommeneZettelFehlen()
+    {
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        QVERIFY(legeErsteRundeAn(t, true));
+        beginneMitRunde(t, 0);
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        Runde &r = t.runden[0];
+        for (auto &tanz : r.wertungen)
+            for (std::size_t p = 0; p < tanz.size(); ++p)
+                tanz[p].assign(tanz[p].size(), static_cast<int>(p) < r.zuQualifizieren);
+        r.erfassteZettel = t.wertungsrichterIds;
+        r.beendet = "2026-12-19T12:00:00";
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string());
+        for (int id : t.wertungsrichterIds)
+            setzeZettelErfasst(r, id, false);
+        QVERIFY(weiterGesperrt(v, t, {}).find("0 von 5 Zetteln erfasst") != std::string::npos);
+    }
+
+    // Ohne benutzten Check-in sperrt die fehlende Losung nicht, die Oberfläche fragt aber nach: bis zur ersten Wertung.
+    void losungOhneCheckinWirdGenannt()
+    {
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+        t.meldungen.back().anwesenheit = Anwesenheit::FehltEntschuldigt; // nur Fehlende vermerkt: ebenso
+        QVERIFY(legeErsteRundeAn(t, false));
+        beginneMitRunde(t, 0);
+        Runde &r = t.runden[0];
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string());
+        QCOMPARE(losungOhneCheckinOffen(t, r), std::string("Es liegt keine Auslosung vor."));
+        Runde vortrag; // DTV-Formation
+        vortrag.art = Rundenart::Endrunde;
+        vortrag.startnummern = r.startnummern;
+        vortrag.einzelvortrag = true;
+        QCOMPARE(losungOhneCheckinOffen(t, vortrag), std::string("Die Startfolge ist noch nicht gelost."));
+        auslosen(r, 2);
+        QCOMPARE(losungOhneCheckinOffen(t, r), std::string());
+        r.wrGruppen.resize(2);
+        QCOMPARE(losungOhneCheckinOffen(t, r), std::string("Die WR-Gruppen sind noch nicht gelost."));
+        r.wertungen[0][0][0] = 1; // gewertet, also getanzt
+        QCOMPARE(losungOhneCheckinOffen(t, r), std::string());
+        r.wertungen[0][0][0] = 0;
+        t.meldungen[0].anwesenheit = Anwesenheit::Anwesend; // mit Check-in sperrt es
+        QCOMPARE(losungOhneCheckinOffen(t, r), std::string());
+        QVERIFY(!weiterGesperrt(v, t, {}).empty());
+    }
+
     // Vor dem Tanzen bleibt die Auslosung Pflicht, sobald jemand eingecheckt ist.
     void auslosungBleibtPflicht()
     {

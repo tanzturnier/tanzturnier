@@ -27,6 +27,7 @@
 #include <QTableWidget>
 #include <QTimer>
 
+#include <algorithm>
 #include <functional>
 
 namespace tz {
@@ -230,12 +231,51 @@ void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::fun
             pruefe(fragen.contains(nein) && t.runden.empty() && t.ablauf.zustand != Ablaufzustand::Laeuft && text.isEmpty(),
                    QStringLiteral("Runden (%1): Rückfrage „%2“ wie bei „Turnier beginnen“, „Nein“ legt nichts an (%3)").arg(fall, nein, fragen.join(QStringLiteral(", ")) + text));
         }
+        int raus = 0; // nachgemeldet, beim Bestätigen abgelehnt und dann abgemeldet: darf nicht in die Runde
+        if (nachtrag) {
+            // „Turnier beginnen“ ist schon gedrückt, die Nachmeldung kommt danach.
+            beginneTurnier(t, "2026-12-19T10:00:00");
+            Meldung &m = t.meldungen.back();
+            raus = m.startnummer;
+            m.status = Meldestatus::Nachgemeldet;
+            m.nachmeldungOffen = true;
+            fragen.clear();
+            ablehnen = QStringLiteral("Nachmeldung bestätigen");
+            meldungenBei([&] { tf->runden()->ersteRundeKnopf(); });
+            pruefe(fragen == QStringList{ablehnen} && t.runden.empty() && t.meldungen.back().nachmeldungOffen,
+                   QStringLiteral("Runden: Nachmeldung nicht bestätigt, keine Runde angelegt (%1)").arg(t.runden.size()));
+            t.meldungen.back().status = Meldestatus::Abgemeldet;
+        }
         ablehnen.clear();
         const QString text = meldungenBei([&] { tf->runden()->ersteRundeKnopf(); });
         QApplication::processEvents();
         pruefe(t.runden.size() == 1 && t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.schritt == Ablaufschritt::Rundenermittlung
                    && t.ablauf.runde == 0 && tf->ablauf()->isVisible() && !tf->runden()->isVisible(),
                QStringLiteral("Runden (%1): erste Runde angelegt, der geführte Ablauf übernimmt im selben Reiter (%2)").arg(fall, text));
+        if (nachtrag && t.runden.size() == 1) {
+            const auto &nummern = t.runden[0].startnummern;
+            pruefe(!nummern.empty() && std::find(nummern.begin(), nummern.end(), raus) == nummern.end(),
+                   QStringLiteral("Runden: abgemeldete Nachmeldung steht nicht in der Runde (Nr. %1)").arg(raus));
+            // Nicht ausgelost: einmal fragen, ob schon getanzt.
+            AblaufSeite *a = tf->ablauf();
+            fragen.clear();
+            ablehnen = QStringLiteral("Noch nicht ausgelost");
+            const bool zeile = a->statusZeile()->isVisible() && a->statusZeile()->text().contains(ablehnen);
+            const bool geht = a->weiter();
+            pruefe(zeile && !geht && fragen == QStringList{ablehnen} && t.ablauf.schritt == Ablaufschritt::Rundenermittlung,
+                   QStringLiteral("Ohne Check-in, nicht ausgelost: Statuszeile sagt es, „Nein“ bleibt bei der Auslosung (%1)").arg(a->statusZeile()->text()));
+            ablehnen.clear();
+            fragen.clear();
+            const bool ja = a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung && fragen == QStringList{QStringLiteral("Noch nicht ausgelost")};
+            t.runden[0].wertungen[0][0][0] = 1;
+            schrittZurueck(t);
+            a->zeige(0);
+            fragen.clear();
+            const bool wieder = a->weiter() && fragen.isEmpty();
+            pruefe(ja && wieder, QStringLiteral("Ohne Check-in, schon getanzt: „Ja“ führt zu den Wertungen, danach keine Frage mehr (%1)").arg(fragen.join(QStringLiteral(", "))));
+            t.runden[0].wertungen[0][0][0] = 0;
+            tf->runden()->waehleRunde(0);
+        }
         const auto werte = [&t](std::size_t ri) {
             Runde &r = t.runden[ri];
             for (auto &tanz : r.wertungen)
@@ -270,6 +310,40 @@ void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::fun
         v = demo;
     }
     f.setzeVeranstaltung(vorher);
+
+    // --- Beendete Runde mit Kreuzsummen, auf Einzelkreuze umgestellt: Die Zettel sind neu zu erfassen
+    {
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.zettelstandBekannt = false;
+        r.erfassteZettel.clear();
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.kreuzsummen.assign(r.startnummern.size(), 10);
+        r.beendet = "2026-12-19T12:00:00";
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.runde = 0;
+        AblaufSeite seite(k, nullptr);
+        seite.setzeRueckfrage([](const QString &, const QString &) { return true; });
+        seite.zeige(0);
+        QComboBox *art = seite.eingabeart();
+        for (int i = 0; i < art->count(); ++i)
+            if (art->itemData(i).toInt() / 10 == static_cast<int>(Eingabeart::Einzelkreuze)) {
+                art->setCurrentIndex(i);
+                emit art->activated(i);
+                break;
+            }
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        r.wertungen[0][0][0] = 1;
+        const std::string grund = weiterGesperrt(v, t, {});
+        pruefe(r.eingabeart == Eingabeart::Einzelkreuze && grund.find("Zetteln erfasst") != std::string::npos,
+               QStringLiteral("Kreuzsummen verworfen: ein Kreuz ohne bestätigten Zettel reicht nicht für „Weiter“ (%1)").arg(QString::fromStdString(grund)));
+        v = demo;
+    }
 
     // --- „Korrigieren …“ in einer beendeten Runde
     {
