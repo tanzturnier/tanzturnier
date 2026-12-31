@@ -364,6 +364,8 @@ private slots:
         // Die Angaben überstehen Speichern und Laden.
         Veranstaltung v;
         v.turniere.push_back(turnier("Duo", "OT", 8));
+        for (int i = 1; i <= 8; ++i) // ohne Starterliste gälte die Datei als beschädigt
+            v.starter.emplace_back().id = i;
         QVERIFY(legeErsteRundeAn(v.turniere[0], true, regeln(), &f));
         QTemporaryDir ordner;
         const QString pfad = ordner.filePath("jmc.json");

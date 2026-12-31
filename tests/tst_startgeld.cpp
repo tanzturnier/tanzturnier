@@ -369,12 +369,16 @@ private slots:
         o[QStringLiteral("zahlungen")] = QJsonArray{
             QJsonObject{{"kennung", "ok"}, {"starter", 1}, {"betrag", 500}, {"art", "bar"}},
             QJsonObject{{"starter", 1}, {"betrag", 500}},                      // ohne Kennung
-            QJsonObject{{"kennung", "x"}, {"starter", 1}, {"betrag", 12.5}}, // keine ganzen Cent
             QJsonObject{{"kennung", "y"}, {"starter", 1}, {"betrag", 100}, {"art", "gold"}}}; // unbekannte Art → bar
         Veranstaltung v;
         QVERIFY(ausJson(o, v));
         QCOMPARE(v.zahlungen.size(), size_t(2));
         QCOMPARE(v.zahlungen[1].art, Zahlart::Bar);
+        // V-5: Ein Betrag, der keine ganze Zahl ist, fiele sonst still aus der Kasse. Die Datei nennt die Stelle.
+        o[QStringLiteral("zahlungen")] = QJsonArray{QJsonObject{{"kennung", "x"}, {"starter", 1}, {"betrag", 12.5}}};
+        QString fehler;
+        QVERIFY(!ausJson(o, v, &fehler));
+        QVERIFY2(fehler.contains(QStringLiteral("zahlungen[0].betrag")), qPrintable(fehler));
     }
 
     void zahlungJsonRundreise()

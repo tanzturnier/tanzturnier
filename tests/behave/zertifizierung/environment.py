@@ -1,4 +1,4 @@
-"""Je Funktionalität ein Programm; ESV, WDSF und Browser nur, wenn ein Szenario sie braucht."""
+"""Je Szenario ein Programm; ESV, WDSF und Browser nur, wenn ein Szenario sie braucht."""
 import os
 import shutil
 import tempfile
@@ -21,8 +21,7 @@ def before_scenario(context, scenario):
         # Wird nie als bestanden gezählt: Die Anforderung ist nicht (ganz) umgesetzt.
         scenario.skip("offen: " + (" ".join(scenario.description) or "nicht umgesetzt"))
         return
-    if context.programm is None:
-        context._root["programm"] = context.programm = Programm(context.ordner)
+    context.programm = Programm(context.ordner)
     context.programm.tu("antworten", antworten=[], vorgabe=False)
     context.programm.tu("entscheide", wahl="")  # Regelfall, wenn der Ablauf eine Wahl lässt
     # Zeitweilige, echt geprüfte Programmlizenz; Szenarien zur Sperre stellen eine andere aus.
@@ -41,11 +40,12 @@ def after_scenario(context, scenario):
     for g in getattr(context, "geraete", {}).values():
         if isinstance(g, Geraet):
             g.schliesse()
+    # Sonst hält jedes Szenario seine Ports, und zwei Läufe nebeneinander finden keinen freien mehr.
+    if context.programm is not None:
+        context.programm.beende()
 
 
 def after_feature(context, feature):
-    if context.programm is not None:
-        context.programm.beende()
     if os.environ.get("TZ_BILDER_BEHALTEN") != "1":
         shutil.rmtree(context.ordner, ignore_errors=True)
 
