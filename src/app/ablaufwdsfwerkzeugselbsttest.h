@@ -37,10 +37,30 @@ public:
     int setzeStatus(int wettbewerb, const QString &status);
     WdsfAttrappe api{"nur-im-speicher"};
 
-private:
+    // Eintrag der Menüleiste (Anfang des Textes ohne „&“) für das Turnier auslösen; `bediene` wie Buehne::imDialog.
     void menue(Hauptfenster &f, int turnier, const QString &text, const std::function<bool(QWidget *)> &bediene);
+
+private:
     Buehne &m_b;
     QTemporaryDir m_ordner;
 };
+
+// --- Absolute Wertung (AJS 24) -------------------------------------------------------------------
+// Ein Tanz auf einem Zettel: Startnummer → Werte je Kriterium, in Hundertsteln wie bei den Digis.
+using AjsTanz = QMap<int, QList<int>>;
+// Aus der Reihenfolge der Paare, je Kriterium eine („201 202 203“): der Beste 9,5, jeder weitere 0,2 weniger.
+AjsTanz ajsTanz(const QStringList &jeKriterium);
+// Gerät: der freigegebene Tanz. abgelehnt: Anfang der Meldung, wenn der Bogen so nicht abzusenden ist.
+// Liefert die Heats, die das Gerät zu diesem Tanz zeigt: „201 203 | 202 204“.
+QString digiAjs(Buehne &b, const QString &wr, const AjsTanz &werte, const QString &abgelehnt = {});
+void naechsterTanz(Buehne &b); // „Tanz freigeben“ in der Ansicht „Digis“; der erste Tanz öffnet sich von selbst
+void rueckzugAjs(Buehne &b, int nr, const QString &abTanz); // im Dialog der absoluten Wertung, „Rückzug / Disqualifikation …“
+// Papier: alle Tänze im Dialog „Wertungen erfassen …“, Feld für Feld getippt.
+void papierAjs(Buehne &b, const QMap<QString, QList<AjsTanz>> &jeRichter);
+
+// --- Englischer Druck ----------------------------------------------------------------------------------
+// Jede Liste des Turniers und seiner Runden, die sich deutsch drucken lässt, auch englisch: gleicher Aufbau, gleiche Zahlen,
+// keine deutschen Titel, Rundennamen oder Vermerke. `stellen`: „Liste|Runde|Text“, der dort stehen muss.
+void pruefeEnglisch(Buehne &b, const QString &was, const QStringList &stellen);
 
 } // namespace tz::ablauf

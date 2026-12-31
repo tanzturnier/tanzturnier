@@ -1047,7 +1047,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
             int paare = paareOhneNachgerueckte(naechste);
             for (int nr : r.direktWeiter) // gezählt werden die Aufsteiger
                 paare -= std::find(naechste.startnummern.begin(), naechste.startnummern.end(), nr) != naechste.startnummern.end();
-            if (schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
+            // Absolute Wertung: Die Analyse kennt nur erfasste Kreuze; den Schnitt entscheidet dort der AJS-Dialog.
+            if (!istAjsRunde(r) && schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
                 l.entscheidungenBegruendet = false;
         }
     }

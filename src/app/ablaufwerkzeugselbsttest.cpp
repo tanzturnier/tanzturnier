@@ -334,6 +334,9 @@ void Buehne::wechsleWertungsrichter(const QString &alt, const QString &neu, cons
         d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(grund);
         if (auto *l = d->findChild<QLineEdit *>(QStringLiteral("wrAusfallEntschieden")))
             l->setText(entschieden);
+        for (QCheckBox *k : d->findChildren<QCheckBox *>()) // WDSF: Pflichtangabe
+            if (k->isVisibleTo(d) && k->isEnabled() && k->text().startsWith(QStringLiteral("Die Chairperson")))
+                k->setChecked(true);
         d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
         return true;
     });
@@ -374,14 +377,23 @@ void Buehne::papier(const QString &wr, const Zettel &z)
     pruefe(a()->zettelFertig()->isChecked(), QStringLiteral("Papierzettel %1 erfasst").arg(wr));
 }
 
-void Buehne::digi(const QString &wr, const Zettel &z)
+const Veranstaltung &Buehne::veranstaltung() const { return m_f.veranstaltung(); }
+
+QString Buehne::digiSitzung(const QString &wr)
 {
-    const int id = wrId(wr);
-    int status = 0;
     if (!m_digis.contains(wr)) {
+        const int id = wrId(wr);
+        int status = 0;
         m_digis[wr] = http("POST", QStringLiteral("/api/digi/v1/anmelden"), {{"pin", m_f.server().digi().pin(id)}, {"geraet", QStringLiteral("Digi %1").arg(wr)}}, {}, &status)["sitzung"].toString();
         pruefe(status == 200, QStringLiteral("Digi %1 angemeldet").arg(wr));
     }
+    return m_digis[wr];
+}
+
+void Buehne::digi(const QString &wr, const Zettel &z)
+{
+    int status = 0;
+    digiSitzung(wr);
     // Das Gerät fragt laufend nach; der Server bekommt eine neue Runde erst mit dem nächsten Takt.
     QJsonArray runden;
     for (int i = 0; i < 20 && runden.isEmpty(); ++i) {
