@@ -271,7 +271,10 @@ class AblaufTest {
     }
     /** Rückmeldung aus der Erprobung: Nach erneuter Anmeldung bei einer abgeschlossenen Runde kam niemand mehr hinaus. */
     @Test fun nachErneuterAnmeldungZurueckZurStartseite() {
-        val a = maskeMit("k", mapOf("rundeFertig" to true, "bogen" to mapOf("revision" to 6, "werte" to listOf(listOf(1, 1, 0), listOf(0, 1, 1)), "abgesendet" to true, "verworfen" to 0, "fest" to emptyList<Int>())))
+        val a = maskeMit("k", mapOf("rundeFertig" to true))
+        val w = a.wertung!!
+        w.bogen(w.gezeigteRunde!!).abgesendet = true
+        a.maske!!.zeichne()
         taste(a, "Zurück zur Startseite").performClick()
         laeuft()
         assertNull(a.wertung)

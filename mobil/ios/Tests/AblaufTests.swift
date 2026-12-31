@@ -118,7 +118,11 @@ import XCTest
 
     /// Rückmeldung aus der Erprobung: Nach erneuter Anmeldung bei einer abgeschlossenen Runde kam niemand mehr hinaus.
     func testNachErneuterAnmeldungZurueckZurStartseite() throws {
-        let h = maske(["rundeFertig": true, "bogen": ["revision": 6, "werte": [[1, 1, 0]], "abgesendet": true, "verworfen": 0, "fest": [Int]()] as Nachricht])
+        let h = maske(["rundeFertig": true])
+        let w = try XCTUnwrap(h.wertung)
+        w.bogen(try XCTUnwrap(w.gezeigteRunde)).abgesendet = true
+        h.maske?.zeichne()
+        ordne()
         try XCTUnwrap(taste("Zurück zur Startseite")).sendActions(for: .touchUpInside)
         ordne()
         XCTAssertNil(h.wertung)

@@ -227,7 +227,8 @@ def _(context):
 
 @then("holt die Seite den aufgeschobenen Aufbau nach")
 def _(context):
-    context.seite.wait_for_function("!window.alt.isConnected && finger.size === 0 && !nachholen", timeout=2000)
+    context.seite.wait_for_timeout(300)
+    assert context.seite.evaluate("!window.alt.isConnected && finger.size === 0 && !nachholen")
 
 
 @when("die Turnierleitung die Runde sperrt, während sein Finger auf einem Platz liegt")
@@ -259,6 +260,7 @@ def _(context):
         const r = aktiveRunde();
         const plaetze = r.startnummern.map((_, i) => i + 1);
         const x = await api("POST", "/api/digi/v1/runde/" + encodeURIComponent(r.freigabe) + "/absenden", {revision: 99, werte: r.taenze.map(() => plaetze), fest: [], unterschrift: [[10, 10, 400, 200, 10, 200]]});
+        await api("POST", "/api/digi/v1/abmelden");
         return JSON.stringify([x.status, x.json]); }""")
     assert antwort.startswith("[200"), antwort
     context.kontext.close()
