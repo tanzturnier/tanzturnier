@@ -739,6 +739,9 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             antwort = true; // Ja: umgestellt, nach der Berichtigung ist der Stand wieder da (mit Meldungen fragt jedes Umstellen)
             zulassung(QStringLiteral("WSDF"));
             const bool ja = fragen.size() == 2 && u.turnierform == "OT" && u.turnierart == "Standard";
+            u.titel = "Anderer Titel " + std::to_string(meldungen); // der Weg zurück überlebt Titel und Datum
+            u.datum = "2027-03-15";
+            seite.zeige(0);
             zulassung(QStringLiteral("WDSF"));
             const bool wieder = fragen.size() == (meldungen > 0 ? 3 : 2) && gewaehlt() && u.meldungen.size() == static_cast<std::size_t>(meldungen);
             stimmt << QStringLiteral("%1%2%3%4").arg(nein).arg(berichtigt).arg(ja).arg(wieder);
@@ -753,6 +756,61 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(stimmt == QStringList{QStringLiteral("1111"), QStringLiteral("1111")} && auchHin,
                QStringLiteral("Turnierdaten: Tippfehler in der Zulassung fragt vor dem Umstellen, die Angaben der WDSF kommen zurück (%1, %2)")
                    .arg(stimmt.join(u'/')).arg(auchHin));
+    }
+    // Prüfrunde 2: Mit angelegten Runden stellt die Zulassung den Verband nicht mehr wortlos um, in keiner Richtung.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Kontext k;
+        k.v = &v;
+        k.regelwerk = findeRegelwerk(Verband::DTV, "2027");
+        k.geaendert = [] {};
+        QStringList falsch;
+        for (const QString art : {QStringLiteral("Runde"), QStringLiteral("ESV"), QStringLiteral("Kombination")})
+            for (const char *form : {"OT", "WDSF Open", "WDSF ohne Form"}) {
+                const bool wdsf = QLatin1String(form) != QLatin1String("OT");
+                v.turniere.clear();
+                Turnier t = vorlageTurnier(v, k.regelwerk);
+                t.id = 1;
+                t.turnierform = QLatin1String(form) == QLatin1String("WDSF Open") ? "WDSF Open" : "OT";
+                t.zulassung = wdsf ? "WDSF" : "Hgr. S";
+                v.turniere.push_back(t);
+                t.id = 2;
+                v.turniere.push_back(t);
+                Turnier &u = v.turniere[0];
+                if (art == QStringLiteral("Runde"))
+                    u.runden.emplace_back();
+                else if (art == QStringLiteral("ESV"))
+                    u.ausEsv = true;
+                else
+                    u.kombination.mitTurnierIds = {2};
+                TurnierSeite seite(k);
+                QStringList fragen, hinweise;
+                seite.setzeVerbandsfrage([&](const QString &x) { fragen << x; return true; });
+                seite.setzeVerbandshinweis([&](const QString &x) { hinweise << x; });
+                seite.zeige(0);
+                const auto tippe = [&](const QString &x) { // Zeichen für Zeichen
+                    for (int i = 1; i <= x.size(); ++i) {
+                        seite.zulassungFeld()->setText(x.left(i));
+                        emit seite.zulassungFeld()->textEdited(x.left(i));
+                    }
+                    emit seite.zulassungFeld()->editingFinished();
+                    emit seite.zulassungFeld()->editingFinished(); // Eingabetaste, dann Fokus weg
+                };
+                const auto muss = [&](bool x, const char *was) {
+                    if (!x)
+                        falsch << QStringLiteral("%1/%2: %3").arg(art, QLatin1String(form), QLatin1String(was));
+                };
+                const Verband verband = verbandDesTurniers(u);
+                const std::string alt = u.zulassung, formAlt = u.turnierform;
+                tippe(wdsf ? QStringLiteral("offen") : QStringLiteral("WDSF"));
+                muss(u.zulassung == alt && seite.zulassungFeld()->text().toStdString() == alt, "Zulassung zurückgestellt");
+                muss(verbandDesTurniers(u) == verband && u.turnierform == formAlt && meldetAnEsv(u) == !wdsf, "Verband unverändert");
+                muss(fragen.isEmpty() && hinweise.size() == 1 && hinweise[0].contains(QString::fromStdString(alt)), "Grund einmal genannt");
+                tippe(wdsf ? QStringLiteral("WDSF, offen") : QStringLiteral("offen")); // derselbe Verband
+                muss(u.zulassung == (wdsf ? "WDSF, offen" : "offen") && hinweise.size() == 1, "gleicher Verband bleibt erlaubt");
+            }
+        pruefe(falsch.isEmpty(), QStringLiteral("Turnierdaten: Zulassung stellt den Verband nach angelegten Runden nicht um und nennt den Grund %1").arg(falsch.join(QStringLiteral("; "))));
     }
     // Prüfrunde 2, SK-2: Ausfall in der Stichrunde. Nur wer als ausgefallen vermerkt ist, steht hinten; die übrigen rücken auf.
     for (const bool wdsf : {false, true}) {

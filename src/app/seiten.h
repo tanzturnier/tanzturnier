@@ -319,6 +319,10 @@ public:
     QLineEdit *startgeldFeld() const { return m_startgeld; }
     QLineEdit *turnierNummer() const { return m_nummer; }
     void setzeVerbandsfrage(std::function<bool(const QString &)> f) { m_verbandsfrage = std::move(f); } // für Tests, statt des Dialogs
+    void setzeVerbandshinweis(std::function<void(const QString &)> f) { m_verbandshinweis = std::move(f); } // ebenso
+    // Nach dem Löschen: Ein neues Turnier bekommt dieselbe Nummer und darf die Angaben des alten nicht erben.
+    void vergissGeloeschte();
+    void vergissWechsel() { m_vorWechsel.clear(); } // andere Veranstaltung
     QComboBox *verbandWahl() const { return m_verband; } // Daten: false = DTV/WDSF, true = TAF
     QComboBox *wettbewerbsartWahl() const { return m_wettbewerbsart; }
     QComboBox *turnierformWahl() const { return m_turnierform; }
@@ -364,6 +368,7 @@ private:
     };
     std::map<std::string, Verbandswechsel> m_vorWechsel; // letzter Wechsel des Verbands, für den Weg zurück
     std::function<bool(const QString &)> m_verbandsfrage;
+    std::function<void(const QString &)> m_verbandshinweis;
     void zeigeVerband();
 
     QLabel *m_kopf;

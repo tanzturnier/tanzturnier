@@ -171,8 +171,12 @@ Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
 // Was es in der Wettbewerbsart nicht gibt, bekommt den ersten Wert ihrer Listen
 // (Formation: Liga statt Startklasse). Nur vor der ersten Runde aufrufen.
 void passeAnWettbewerbsart(Turnier &t, const Wettbewerbsart &w);
-// Kann das Turnier zum TAF gehören bzw. von dort zurück? Leer = ja, sonst der Grund.
-std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t);
+// Kann das Turnier den Verband wechseln? Leer = ja, sonst der Grund. `vonAussen`: ESV oder WDSF nennen den Verband selbst,
+// dann hindert die Herkunft aus der ESV nicht.
+std::string verbandswechselHindernis(const Veranstaltung &v, const Turnier &t, bool vonAussen = false);
+// Darf die Zulassung `neu` lauten? Leer = ja. Stünde „WDSF“ neu am Anfang oder fiele weg, wechselte der Verband: sonst der Grund,
+// warum das nicht mehr geht.
+std::string zulassungHindernis(const Veranstaltung &v, const Turnier &t, const std::string &neu);
 // Stellt das Turnier auf den TAF um (`taf`) oder zurück auf DTV/WDSF und legt beim
 // ersten TAF-Turnier der Veranstaltung die Fassung fest. false, wenn es nicht geht
 // oder kein Regelwerk des TAF geladen ist; dann bleibt alles unverändert.

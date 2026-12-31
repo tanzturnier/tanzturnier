@@ -1902,14 +1902,31 @@ void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
     const std::string vorher = stichrundenText(*t, t->stichrunden[static_cast<std::size_t>(index)], regeln);
     const auto ausVorher = vorher.empty() ? std::vector<std::string>() : stichrundenausfallSaetze(*t, t->stichrunden[static_cast<std::size_t>(index)]);
     StichrundenDialog d(*m_k.v, *t, t->stichrunden[static_cast<std::size_t>(index)], regeln, this);
+    // Steht der Ausfall im Verlauf und ist dort nicht wieder zurückgenommen?
+    const auto vermerkt = [](const Turnier &x, const std::string &satz, const std::string &zurueck) {
+        const auto &l = x.ablauf.vermerke;
+        const auto letzter = std::find_if(l.rbegin(), l.rend(), [&](const Vermerk &e) { return e.text == satz || e.text == zurueck; });
+        return letzter != l.rend() && letzter->text == satz;
+    };
+    const auto zurueckgenommen = [](int nr) { return satz("Nr. %1: Ausfall in der Stichrunde zurückgenommen.", nr); };
+    const auto ausfallSatz = [](const Turnier &x, Stichrunde s, const Rundenausfall &a) {
+        s.ausfaelle = {a};
+        const auto l = stichrundenausfallSaetze(x, s);
+        return l.empty() ? std::string() : l.front();
+    };
     // Jeder Platz ist sofort gespeichert, auch eine halbe Stichrunde; sie gilt erst als offen, bis alles da ist.
     const int turnierId = t->id;
-    const auto speichere = [this, turnierId, index](const Stichrunde &s) {
-        Turnier *jetzt = turnier();
-        if (!jetzt || jetzt->id != turnierId || index >= static_cast<int>(jetzt->stichrunden.size()))
+    const auto speichere = [&, this](const Stichrunde &s) {
+        Turnier *x = turnier();
+        if (!x || x->id != turnierId || index >= static_cast<int>(x->stichrunden.size()))
             return;
-        jetzt->stichrunden[static_cast<std::size_t>(index)] = s;
-        unterlagenVeraltet(*jetzt);
+        const Stichrunde bisher = std::exchange(x->stichrunden[static_cast<std::size_t>(index)], s);
+        // Die Rücknahme gleich vermerken: Danach fehlen Plätze, und ein Ergebnis zum Vermerken kommt vielleicht erst später.
+        for (const Rundenausfall &a : bisher.ausfaelle)
+            if (std::none_of(s.ausfaelle.begin(), s.ausfaelle.end(), [&](const Rundenausfall &b) { return b.startnummer == a.startnummer; })
+                && vermerkt(*x, ausfallSatz(*x, bisher, a), zurueckgenommen(a.startnummer)))
+                vermerke(*x, jetzt(), "Stichrunde", zurueckgenommen(a.startnummer));
+        unterlagenVeraltet(*x);
         geaendert();
     };
     d.setzeSofortspeicher(speichere);
@@ -1921,7 +1938,10 @@ void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
             return;
         const std::string erg = stichrundeUnvollstaendig(*t, d.stichrunde(), regeln).empty() ? stichrundenText(*t, d.stichrunde(), regeln) : std::string();
         const auto aus = stichrundenausfallSaetze(*t, d.stichrunde());
-        if (!erg.empty() && (erg != vorher || aus != ausVorher)) { // nur ansehen gibt keinen zweiten Vermerk
+        const bool neuerAusfall = std::ranges::any_of(d.stichrunde().ausfaelle, [&](const Rundenausfall &a) {
+            return !vermerkt(*t, ausfallSatz(*t, d.stichrunde(), a), zurueckgenommen(a.startnummer));
+        });
+        if (!erg.empty() && (erg != vorher || aus != ausVorher || neuerAusfall)) { // nur ansehen gibt keinen zweiten Vermerk
             vermerke(*t, jetzt(), "Stichrunde", erg);
             for (const std::string &x : aus)
                 vermerke(*t, jetzt(), "Stichrunde", x);

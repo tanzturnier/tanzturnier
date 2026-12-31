@@ -368,6 +368,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     if (turnier.ausEsv && !w.disziplin.isEmpty() && wdsfDisziplinBekannt(w.disziplin)
         && ss(wdsfTurnierart(w.disziplin)) != turnier.turnierart)
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Der Wettbewerb %2 der WDSF ist „%3“. Bitte die WDSF-Nummer prüfen.").arg(kurz).arg(w.id).arg(w.name);
+    else if (turnier.ausEsv && !w.art.isEmpty() && verbandDesTurniers(turnier) == Verband::DTV && !verbandswechselHindernis(v, turnier, true).empty())
+        b.hinweise << WdsfVeranstaltungslader::tr("%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.").arg(kurz);
     else if (turnier.ausEsv && !begonnen && !w.art.isEmpty() && !turnier.turnierform.starts_with("WDSF")) {
         turnier.turnierform = ss(wdsfTurnierform(w.art));
         if (verbandDesTurniers(turnier) != Verband::WDSF) // nur WDSF

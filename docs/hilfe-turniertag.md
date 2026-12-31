@@ -16,7 +16,7 @@ Entscheidungen nach der Turnierordnung trifft der Turnierleiter. Der Beisitzer s
 
 Ein Doppelklick auf das Turnier in der Liste links öffnet das Turnierfenster. Ein einfacher Klick zeigt nur die Turnierdaten. Das Zeichen vor dem Namen nennt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.
 
-Beginnt der Eintrag im Feld „Zulassung“ mit „WDSF“, gilt für das Turnier das Regelwerk der WDSF. Turnierformen, Startgruppen und Tänze stehen dann aus diesem Regelwerk zur Wahl. Sind schon Angaben eingetragen, die sich dadurch ändern, fragt das Programm vorher.
+Beginnt der Eintrag im Feld „Zulassung“ mit „WDSF“, gilt für das Turnier das Regelwerk der WDSF. Turnierformen, Startgruppen und Tänze stehen dann aus diesem Regelwerk zur Wahl. Sind schon Angaben eingetragen, die sich dadurch ändern, fragt das Programm vorher. Sind schon Runden angelegt, ist das Turnier kombiniert oder kommt es aus der ESV, lässt sich der Verband so nicht mehr wechseln: Das Feld springt auf den alten Eintrag zurück, und eine Meldung nennt den Grund.
 
 Im Turnierfenster gehen Sie die Reiter von links nach rechts durch: „Startliste“, „Check-in“, dann ein Reiter je Runde, „Ergebnis“ und zuletzt „Abschluss“. Das Fenster öffnet sich dort, wo das Turnier gerade steht, und geht mit jedem Schritt von selbst weiter. ● ist die aktuelle Runde, ✓ eine abgeschlossene, ○ eine, die noch kommt. „Check-in“ verschwindet mit der ersten Runde, „Abschluss“ erscheint nach der Endrunde.
 

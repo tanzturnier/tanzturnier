@@ -1554,6 +1554,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
         m_druckDialog->close();
     m_server.digi().zuruecksetzen();
     m_veranstaltung = v;
+    m_turnierSeite->vergissWechsel();
     m_startgeldVerlauf.clear();
     normalisiere(m_veranstaltung);
     ergaenzeTurniertageAusTiteln(m_veranstaltung);
@@ -2428,6 +2429,7 @@ void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
         m_pruefung->nachziehen();
     zeigeWdsfKnopf();
     zeigeLizenzhinweis();
+    m_turnierSeite->vergissGeloeschte();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
         hebeTurnierFilterAuf();
         fuelleNavigation(art, turnier);

@@ -7453,10 +7453,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Supervisor named</translation>
     </message>
     <message>
-        <source>Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt.</source>
-        <translation>The association can no longer be changed: rounds have already been set up.</translation>
-    </message>
-    <message>
         <source>Entscheidungen des Supervisors ohne Begründung im Turnierbericht</source>
         <translation>Decisions of the supervisor without a reason in the competition report</translation>
     </message>
@@ -8219,6 +8215,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Nr. %1 hat die Stichrunde abgebrochen: letzter Platz ab %2.</source>
         <translation>No. %1 withdrew from the dance-off: last place from %2.</translation>
+    </message>
+    <message>
+        <source>Das Turnier kommt aus der ESV. Gehört es zur WDSF, bitte die WDSF-Nummer eintragen und „WDSF aktualisieren“ wählen.</source>
+        <translation>The competition comes from the ESV. If it belongs to the WDSF, please enter the WDSF number and choose “Update WDSF”.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Ausfall in der Stichrunde zurückgenommen.</source>
+        <translation>No. %1: dropping out of the dance-off undone.</translation>
+    </message>
+    <message>
+        <source>Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt. Dafür zuerst „Alle Runden löschen und neu beginnen …“ wählen.</source>
+        <translation>The association can no longer be changed: rounds have already been set up. To do so, first choose “Delete all rounds and start over …”.</translation>
     </message>
 </context>
 <context>
@@ -18816,6 +18824,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <source>Lade die Starterliste „%1“ für Nachmeldungen …</source>
         <translation>Loading the list of competitors “%1” for late entries …</translation>
     </message>
+    <message>
+        <source>%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.</source>
+        <translation>%1: The competition continues under the DTV rules because rounds have already been set up or it is combined with another one.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvWartebalken</name>
@@ -28627,6 +28639,10 @@ Reason for the competition report:</translation>
         <source>Meisterschaftsplätze: %1 → %2</source>
         <translation>Championship places: %1 → %2</translation>
     </message>
+    <message>
+        <source>Die Zulassung bleibt „%1“. %2</source>
+        <translation>Eligibility stays “%1”. %2</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>
@@ -35388,6 +35404,10 @@ Download from the WDSF anyway?</translation>
             <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The data do not say whether it is female or male; please choose the competition type in the competition details.</numerusform>
             <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The data do not say whether they are female or male; please choose the competition type in the competition details.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.</source>
+        <translation>%1: The competition continues under the DTV rules because rounds have already been set up or it is combined with another one.</translation>
     </message>
 </context>
 <context>
