@@ -222,6 +222,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "unterschreibe" -> w.unterschreibe(tafel(s[1]))
             "absenden" -> w.frageAbsenden()
             "fertig" -> w.kehreZurueck()
+            "zurueck" -> w.geheZurueck()
             "knopf" -> { val d = dialog!!; dialog = null; d.knoepfe.first { it.text.schluessel == s[1] }.tu() }
             "pin" -> (s[1] as String).forEach { w.ziffer(it.digitToInt()) }
             "neuAnmelden" -> w.neuAnmelden()
@@ -260,6 +261,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "gesendet" -> b?.gesendet
             "abgesendet" -> b?.abgesendet
             "rest" -> w.restBisRueckkehr
+            "kannZurueck" -> w.kannZurueck
             "summe" -> r?.let { w.summe(it) } != null
             "uhr" -> w.uhr?.text
             "dialog" -> dialog?.titel?.schluessel

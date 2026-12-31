@@ -886,6 +886,20 @@ final class Wertung {
     var restBisRueckkehr: Int? { rueckkehr.map { aufgerundet($0 - u.jetzt) } }
     func kehreZurueck() {
         if fertigeRunde() == nil { return }
+        verlasse()
+    }
+    /// Hier gibt es nichts (mehr) zu werten, und keine Rückkehr läuft von selbst: angemeldet, bevor eine Runde frei ist,
+    /// oder noch einmal, nachdem alles abgesendet war. Dann steht der Weg zur Startseite gleich da und nicht nur unter „Aa“.
+    var kannZurueck: Bool {
+        guard kannAbmelden, !haeltFest, rueckkehr == nil, !hatNaechste else { return false }
+        switch ansicht {
+        case .warten, .geaendert: return true
+        case .abgesendet: return gezeigteRunde?.fertig == true // bei absoluter Wertung kommt sonst noch ein Tanz
+        default: return false
+        }
+    }
+    func geheZurueck() { if kannZurueck { verlasse() } }
+    private func verlasse() {
         gesendet = nil
         aktiv = nil
         abmelden()

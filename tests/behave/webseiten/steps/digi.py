@@ -199,3 +199,82 @@ def _(context):
 def _(context):
     assert context.seite.url.endswith("/digi"), context.seite.url
     assert context.seite.locator(".nummer").first.is_visible()
+
+
+def lege_finger_auf(context):
+    platz = context.seite.locator(".platz:enabled").first
+    platz.wait_for()
+    context.platz = platz.get_attribute("aria-label")
+    r = platz.bounding_box()
+    context.seite.evaluate("window.alt = document.querySelector('.platz:enabled')")
+    context.seite.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+    context.seite.mouse.down()
+
+
+@when("er den Finger auf einen Platz legt und erst nach der nächsten Abfrage hebt")
+def _(context):
+    lege_finger_auf(context)
+    context.seite.evaluate("abgleich()")
+    context.seite.mouse.up()
+
+
+@then("ist der Platz gesetzt")
+def _(context):
+    gesetzt = context.seite.locator(".platz[aria-pressed=true]")
+    gesetzt.wait_for(timeout=2000)
+    assert gesetzt.get_attribute("aria-label") == context.platz, gesetzt.get_attribute("aria-label")
+
+
+@then("holt die Seite den aufgeschobenen Aufbau nach")
+def _(context):
+    context.seite.wait_for_timeout(300)
+    assert context.seite.evaluate("!window.alt.isConnected && finger.size === 0 && !nachholen")
+
+
+@when("die Turnierleitung die Runde sperrt, während sein Finger auf einem Platz liegt")
+def _(context):
+    lege_finger_auf(context)
+    context.server.befehl("sperre 1")
+    context.seite.evaluate("abgleich()")
+
+
+@then("steht kein Platz mehr da")
+def _(context):
+    assert context.seite.locator(".platz").count() == 0
+    context.seite.mouse.up()
+
+
+def melde_an(context):
+    context.kontext = context.browser.new_context(viewport={"width": 1280, "height": 800}, has_touch=True, locale="de-DE")
+    context.seite = context.kontext.new_page()
+    context.seite.goto("http://localhost:%d/digi" % context.server.port)
+    for ziffer in context.server.pin["A"]:
+        context.seite.get_by_role("button", name=ziffer, exact=True).click()
+
+
+@given("der Wertungsrichter hat die Endrunde schon abgesendet")
+def _(context):
+    melde_an(context)
+    context.seite.locator(".start").wait_for()
+    antwort = context.seite.evaluate("""async () => {
+        const r = aktiveRunde();
+        const plaetze = r.startnummern.map((_, i) => i + 1);
+        const x = await api("POST", "/api/digi/v1/runde/" + encodeURIComponent(r.freigabe) + "/absenden", {revision: 99, werte: r.taenze.map(() => plaetze), fest: [], unterschrift: [[10, 10, 400, 200, 10, 200]]});
+        await api("POST", "/api/digi/v1/abmelden");
+        return JSON.stringify([x.status, x.json]); }""")
+    assert antwort.startswith("[200"), antwort
+    context.kontext.close()
+
+
+@when("er sich noch einmal anmeldet")
+def _(context):
+    melde_an(context)
+
+
+@then("führt „Abmelden“ zurück zur PIN")
+def _(context):
+    context.seite.locator("#wurzel").get_by_role("button", name="Abmelden").click()
+    context.seite.wait_for_timeout(700)  # Sperre gegen Doppeltipp
+    context.seite.locator("#dialog").get_by_role("button", name="Abmelden").click()
+    context.seite.get_by_role("button", name=context.server.pin["A"][0], exact=True).wait_for(timeout=5000)
+    assert context.seite.evaluate("Z.sitzung === null")

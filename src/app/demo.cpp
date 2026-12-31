@@ -5716,10 +5716,12 @@ void ajsTest()
                 emit wahl->activated(0);
             }
             auto *live = seite.findChild<QTableWidget *>(QStringLiteral("digiLive"));
-            auto *korrektur = knopf(QStringLiteral("Bogen korrigieren"));
+            // Rückmeldung aus der Erprobung: Unter „Bogen korrigieren“ fand niemand, wie man eine Runde noch einmal freigibt.
+            auto *korrektur = knopf(QStringLiteral("Erneut freigeben"));
             pruefe(ab && live && live->rowCount() == 8 && live->columnCount() == 1 && live->item(1, 0)
-                       && live->item(1, 0)->text() == QStringLiteral("6,25") && korrektur && korrektur->isEnabled(),
-                   QStringLiteral("Digis (AJS): abgesendeter Bogen des ersten Tanzes sichtbar und korrigierbar"));
+                       && live->item(1, 0)->text() == QStringLiteral("6,25") && korrektur && korrektur->isEnabled()
+                       && korrektur->toolTip().contains(QStringLiteral("Wertungen erfassen")),
+                   QStringLiteral("Digis (AJS): abgesendeter Bogen des ersten Tanzes sichtbar und erneut freizugeben"));
             dd.sperre(1, 0);
         } else {
             pruefe(false, QStringLiteral("Digis (AJS): Webserver für die Prüfung gestartet"));

@@ -851,7 +851,7 @@ async function abgleich() {
     folgeVorgabe();
     if (!Z.ansicht) Z.ansicht = unberuehrt(aktiveRunde()) ? "start" : "wertung"; // neu geladen
     pruefeRueckkehr();
-    if (!Z.zeichnet) zeichne();
+    zeichneNachAbgleich();
   } finally {
     abgleichLaeuft = false;
     zeigeVerbindung();
@@ -1350,6 +1350,32 @@ function fuss(inhalt, darueber) {
   f.hidden = false;
 }
 
+// Liegt gerade ein Finger auf, baut der Abgleich die Maske erst danach neu: Sonst verschwindet
+// das Feld unter dem Finger, und der Browser meldet den Tipp nie. Zeigt die Maske inzwischen
+// etwas anderes (Runde, Tanz, Quittung), gilt der Tipp nicht mehr, dann gleich.
+const KLICK_MS = 100;      // so lange nach dem Loslassen kann der Klick noch kommen
+const FINGER_MS = 3000;    // danach gilt ein Finger als vergessen (Loslassen nie gemeldet)
+const finger = new Map();  // pointerId → Beginn
+let gezeigt = "", nachholen = false;
+function stelle() {
+  const r = aktiveRunde(), b = r && r.passt && Z.wr ? bogenVon(r) : null;
+  return JSON.stringify([!!Z.sitzung, Z.nurApp, Z.aktiv, !!r && r.passt, Z.tanz, Z.heat, Z.ansicht, Z.punkte, !!Z.rueckkehr, b && [b.abgesendet, b.ausstehend, b.fest]]);
+}
+function fingerLiegt() { return [...finger.values()].some((seit) => performance.now() - seit < FINGER_MS); }
+function fingerDrauf(e) { finger.set(e.pointerId, performance.now()); }
+function fingerWeg(e) {
+  const seit = finger.get(e.pointerId);
+  setTimeout(() => {
+    if (finger.get(e.pointerId) === seit) finger.delete(e.pointerId); // sonst schon der nächste Tipp
+    if (nachholen && !fingerLiegt()) zeichne();
+  }, KLICK_MS);
+}
+function zeichneNachAbgleich() {
+  if (Z.zeichnet) return;
+  if (fingerLiegt() && stelle() === gezeigt) { nachholen = true; return; }
+  zeichne();
+}
+
 function zeichne() {
   bestimmeSprache();
   const zurApp = !Z.sitzung && !Z.verdraengt && !Z.anmeldung && !haeltFest() && appBruecke();
@@ -1380,6 +1406,8 @@ function zeichne() {
     }
   }
   w.replaceChildren(...teile);
+  gezeigt = stelle();
+  nachholen = false;
   zeigeUhr();
   passeSaeuleEin();
   // Platz für die Fußleiste, die mit der Tastatur höher ist.
@@ -1426,11 +1454,19 @@ function ansichtVerdraengt() {
   return box;
 }
 
+// Wo nichts mehr zu werten ist, steht der Weg hinaus gleich da und nicht nur unter „Aa“.
+function ausgang() {
+  const stapel = el("div", "stapel");
+  if (!ungesendet()) stapel.appendChild(knopf(t("abmelden"), "knopf breit abmelden", frageAbmelden));
+  return stapel;
+}
+
 function ansichtWarten() {
   const box = el("section");
   const e = el("div", "erledigt");
   e.appendChild(el("h1", "", t("warten")));
   e.appendChild(el("p", "hinweis", t("wartenHinweis")));
+  e.appendChild(ausgang());
   box.appendChild(e);
   return box;
 }
@@ -1482,7 +1518,7 @@ function ansichtRunde(runde) {
   const zeigeKopf = (tanz) => kopf({ turnier: bezeichne(runde, "turnier"), runde: bezeichne(runde, "rundenName"), tanz });
   const tanzname = () => bezeichne(runde.taenze[Z.tanz] || {}, "name");
   if (Z.hinweise[runde.freigabe]) box.appendChild(el("div", "meldung warn", t(Z.hinweise[runde.freigabe])));
-  if (!runde.passt) { zeigeKopf(""); fuss(null); return box; }
+  if (!runde.passt) { zeigeKopf(""); fuss(null); box.appendChild(ausgang()); return box; }
   const b = bogenVon(runde);
   if (b.abgesendet || b.ausstehend) { zeigeKopf(runde.art === "ajs" ? bezeichne(runde.taenze[0], "name") : ""); box.appendChild(ansichtAbgesendet(runde, b)); return box; }
   // Alles bestätigt: nur noch unterschreiben und absenden.
@@ -2377,6 +2413,7 @@ function ansichtAbgesendet(runde, b) {
     box.appendChild(stapel);
   } else if (b.abgesendet) {
     box.appendChild(el("p", "hinweis", t("wartenHinweis")));
+    if (runde.rundeFertig) box.appendChild(ausgang()); // bei absoluter Wertung kommt sonst noch ein Tanz
   }
   return box;
 }
@@ -2434,6 +2471,16 @@ function sprachwahl(danach) {
   return zeile;
 }
 
+function frageAbmelden() {
+  zeigeDialog(t("abmelden"), [el("p", "", t("abmeldenFrage"))], [
+    [t("abmelden"), "knopf gefahr breit", async () => {
+      await api("POST", "/api/digi/v1/abmelden");
+      Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; setzeSprachwahl(null); zeichne();
+    }],
+    [t("abbrechen"), "knopf haupt breit", () => {}],
+  ]);
+}
+
 function zeigeEinstellungen() {
   const inhalt = [el("div", "hinweis", t("sprache")), sprachwahl(() => { zeichne(); zeigeEinstellungen(); })];
   const wahl = (titel, schluessel, vorgabe, optionen) => {
@@ -2461,13 +2508,7 @@ function zeigeEinstellungen() {
   if (!("wakeLock" in navigator) && !IN_APP) inhalt.push(el("p", "hinweis", t("wachHinweis")));
   if (Z.akku !== null) inhalt.push(el("p", "hinweis", t("akku", Math.round(Z.akku * 100))));
   const knoepfe = [[t("schliessen"), "knopf haupt breit", () => {}]];
-  if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", () => zeigeDialog(t("abmelden"), [el("p", "", t("abmeldenFrage"))], [
-    [t("abmelden"), "knopf gefahr breit", async () => {
-      await api("POST", "/api/digi/v1/abmelden");
-      Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; setzeSprachwahl(null); zeichne();
-    }],
-    [t("abbrechen"), "knopf haupt breit", () => {}],
-  ])]);
+  if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", frageAbmelden]);
   zeigeDialog(t("einstellungen"), inhalt, knoepfe);
 }
 
@@ -2515,6 +2556,8 @@ function start() {
   document.addEventListener("click", bleibHier, true); // Browser beachten den Eintrag erst nach einem Tipp
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { halteWach(); abgleich(); } });
   document.addEventListener("pointerdown", halteWach, { once: true });
+  document.addEventListener("pointerdown", fingerDrauf, true);
+  for (const ende of ["pointerup", "pointercancel"]) document.addEventListener(ende, fingerWeg, true);
   window.addEventListener("online", abgleich);
   // Gedreht: Die absolute Wertung ist quer anders aufgeteilt.
   $("wurzel").addEventListener("click", (e) => { if (performance.now() - verschobenUm < 350) { e.preventDefault(); e.stopPropagation(); } }, true);

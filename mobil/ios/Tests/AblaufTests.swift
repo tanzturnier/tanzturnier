@@ -87,6 +87,47 @@ import XCTest
         XCTAssertGreaterThan(hoehe("pin_unbekannt"), 10)
     }
 
+    /// Maske mit einer gespeicherten Runde, ohne Turnierrechner.
+    private func maske(_ mehr: Nachricht) -> HauptController {
+        let runde: Nachricht = ["turnier": "Hgr S Standard", "passt": true, "rundeFertig": false, "freigabe": "k", "turnierId": 7, "runde": 0, "rundenName": "Vorrunde", "art": "kreuze",
+                                "kreuzvorgabe": 2, "startnummern": [11, 12, 13], "unterschrift": false, "taenze": [["name": "Tango", "gruppen": [[11, 12, 13]]] as Nachricht]]
+        e.wertung = r
+        _ = ablage.schreib("\(r.k)/sitzung", ["sitzung": "s", "wr": ["id": 4, "kennung": "C", "name": "Erika Muster", "sprache": "de"] as Nachricht, "aktiv": "k"])
+        _ = ablage.schreib("\(r.k)/4/auftrag", ["version": 1, "veranstaltungskennung": "v", "runden": [runde.merging(mehr) { $1 }]])
+        let h = starte()
+        warte(0.5)
+        return h
+    }
+    private func taste(_ x: String) -> UIControl? { alle(fenster!).compactMap { $0 as? UIControl }.first { $0.accessibilityLabel == x || ($0 as? UIButton)?.configuration?.title == x } }
+
+    /// Rückmeldung aus der Erprobung: Ein Finalplatz musste mehrmals getippt werden. Unter dem Finger baut sich die Maske nicht um, danach schon.
+    func testUmbauWartetAufDenFinger() throws {
+        let h = maske([:])
+        let w = try XCTUnwrap(h.wertung), m = try XCTUnwrap(h.maske)
+        w.waehleTanz(0)
+        ordne()
+        let vorher = alle(m).compactMap { $0 as? UIControl }
+        m.finger.liegt = true
+        w.sprache = "en" // steht für alles, was den Aufbau ändert, etwa den Hinweis auf fehlende Verbindung
+        m.zeichne()
+        XCTAssertTrue(vorher.allSatisfy { $0.window != nil }, "unter dem Finger bleiben die Tasten")
+        m.finger.liegt = false
+        m.finger.los()
+        XCTAssertFalse(vorher.allSatisfy { $0.window != nil }, "danach neu aufgebaut")
+    }
+
+    /// Rückmeldung aus der Erprobung: Nach erneuter Anmeldung bei einer abgeschlossenen Runde kam niemand mehr hinaus.
+    func testNachErneuterAnmeldungZurueckZurStartseite() throws {
+        let h = maske(["rundeFertig": true])
+        let w = try XCTUnwrap(h.wertung)
+        w.bogen(try XCTUnwrap(w.gezeigteRunde)).abgesendet = true
+        h.maske?.zeichne()
+        ordne()
+        try XCTUnwrap(taste("Zurück zur Startseite")).sendActions(for: .touchUpInside)
+        ordne()
+        XCTAssertNil(h.wertung)
+    }
+
     func testBilder() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["BILDER"] == nil, "nur mit BILDER")
         let turniere: [Nachricht] = [["name": "Hauptgruppe S Standard", "flaeche": "Fläche 1"], ["name": "Senioren II B Latein", "flaeche": "Fläche 2"]]

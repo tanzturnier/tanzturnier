@@ -520,7 +520,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     teilung->setChildrenCollapsible(false);
     l->addWidget(teilung, 1);
     auto *unten = new QHBoxLayout;
-    m_korrektur = new QPushButton(tr("Bogen korrigieren …"));
+    m_korrektur = new QPushButton(tr("Erneut freigeben …"));
+    m_korrektur->setObjectName(QStringLiteral("digiErneutFrei"));
+    m_korrektur->setToolTip(tr("Öffnet den abgesendeten Bogen des gewählten Wertungsrichters noch einmal, damit er ihn am Digi ändern kann. "
+                               "Geht, solange die Runde bei „Wertungen erfassen“ steht."));
     unten->addWidget(m_korrektur);
     auto *boegen = new QPushButton(tr("Wertungsbögen drucken …"));
     boegen->setObjectName(QStringLiteral("digiBoegen"));
@@ -603,7 +606,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
             return;
         // Wer und warum: beides steht im Protokoll, die Begründung ist Pflicht.
         QDialog frage(this);
-        frage.setWindowTitle(tr("Korrektur"));
+        frage.setWindowTitle(tr("Erneut freigeben"));
         auto *form = new QFormLayout(&frage);
         auto *text = new QLabel((tanz < 0 ? tr("Bogen von %1 wieder öffnen? Die bisherige Wertung wird aus der "
                                                "Auswertung entfernt, bis das Gerät erneut absendet.").arg(i->text())
@@ -612,13 +615,16 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
                                                "erneut absendet.").arg(i->text(), m_tanz->currentData(Qt::UserRole + 1).toString())));
         text->setWordWrap(true);
         form->addRow(text);
+        auto *pin = new QLabel(tr("Ist das Digi schon wieder auf der Startseite, gibt der Wertungsrichter dort seine PIN noch einmal ein."));
+        pin->setWordWrap(true);
+        form->addRow(pin);
         auto *wer = new QLineEdit(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
         auto *grund = new QPlainTextEdit;
         grund->setPlaceholderText(tr("Pflichtfeld, steht im Protokoll der digitalen Wertung"));
         form->addRow(tr("Name am Turnierrechner:"), wer);
         form->addRow(tr("Begründung:"), grund);
         auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-        knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Zur Korrektur öffnen"));
+        knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Erneut freigeben"));
         knoepfe->button(QDialogButtonBox::Ok)->setEnabled(false);
         connect(grund, &QPlainTextEdit::textChanged, &frage, [grund, knoepfe] {
             knoepfe->button(QDialogButtonBox::Ok)->setEnabled(!grund->toPlainText().trimmed().isEmpty());

@@ -16584,10 +16584,6 @@ File: %1</translation>
         <translation>Reason:</translation>
     </message>
     <message>
-        <source>Zur Korrektur öffnen</source>
-        <translation>Open for correction</translation>
-    </message>
-    <message>
         <source>Runde oder Bogen wurde inzwischen geändert.</source>
         <translation>The round or sheet has been changed in the meantime.</translation>
     </message>
@@ -16802,8 +16798,20 @@ Switch off judging in the browser now?</translation>
         <translation>complete</translation>
     </message>
     <message>
-        <source>Bogen korrigieren …</source>
-        <translation>Correct sheet …</translation>
+        <source>Erneut freigeben …</source>
+        <translation>Release again …</translation>
+    </message>
+    <message>
+        <source>Erneut freigeben</source>
+        <translation>Release again</translation>
+    </message>
+    <message>
+        <source>Öffnet den abgesendeten Bogen des gewählten Wertungsrichters noch einmal, damit er ihn am Digi ändern kann. Geht, solange die Runde bei „Wertungen erfassen“ steht.</source>
+        <translation>Reopens the submitted sheet of the selected adjudicator so that it can be changed on the device. Possible while the round is at “Enter marks”.</translation>
+    </message>
+    <message>
+        <source>Ist das Digi schon wieder auf der Startseite, gibt der Wertungsrichter dort seine PIN noch einmal ein.</source>
+        <translation>If the device is already back on the start screen, the adjudicator enters the PIN there once more.</translation>
     </message>
     <message>
         <source>%1 (ausgefallen)</source>

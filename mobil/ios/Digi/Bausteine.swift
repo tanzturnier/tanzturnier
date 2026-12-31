@@ -2,6 +2,7 @@
 // Angeordnet wird von Hand: Jeder Baustein sagt über sizeThatFits, wie hoch er bei gegebener Breite ist.
 // Gegenstück: mobil/android/…/Bausteine.kt.
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// Die drei Schriftgrade in em. Nur Zahlen, die getippt werden, dürfen davon abweichen.
 enum Grad {
@@ -199,6 +200,36 @@ final class Raster: UIView {
             }
             y += h + luecke
         }
+    }
+}
+
+/// Weiß, ob gerade ein Finger aufliegt. Erkennt selbst nie etwas und hält keine Taste auf.
+final class Fingerwache: UIGestureRecognizer {
+    var liegt = false
+    /// Nach dem Loslassen, wenn die getroffene Taste ihren Tipp schon hat.
+    var los: () -> Void = {}
+    private var aktive: Set<UITouch> = []
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesEnded = false
+    }
+    override func canPrevent(_ andere: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by andere: UIGestureRecognizer) -> Bool { false }
+    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent) { aktive.formUnion(t); liegt = true }
+    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent) { hebe(t) }
+    override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent) { hebe(t) }
+    /// Erkenner bekommen das Loslassen vor den Tasten: Was der Tipp auslöst, zeichnet schon wieder sofort.
+    private func hebe(_ t: Set<UITouch>) {
+        aktive.subtract(t)
+        if aktive.isEmpty { liegt = false; state = .failed }
+    }
+    override func reset() {
+        super.reset()
+        aktive = []
+        liegt = false
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.los() } }
     }
 }
 

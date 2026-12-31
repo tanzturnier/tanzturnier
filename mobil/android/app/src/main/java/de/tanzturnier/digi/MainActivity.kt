@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private lateinit var buehne: Buehne        // hinter allem, bis unter die Leisten
     private var decke: View? = null            // die Startseite
     internal var wertung: Wertung? = null; private set
-    private var maske: Maske? = null
+    internal var maske: Maske? = null; private set
     private lateinit var ablage: Dateiablage
     private lateinit var texte: Texte
     private var dialog: AlertDialog? = null

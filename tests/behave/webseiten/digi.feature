@@ -49,6 +49,33 @@ Funktionalität: Digitale Wertung im Browser
     Dann ist jedes Feld „.platz“ mindestens 70 px breit, 60 px hoch und 4 px vom nächsten entfernt
     Und passt die Wertungsseite in der Breite
 
+  # Rückmeldung aus der Erprobung: Ein Finalplatz musste bis zu dreimal getippt werden. Die Seite baute sich alle 3 s neu auf, auch unter dem Finger.
+  Szenario: Ein Tipp zählt auch, wenn die Seite währenddessen den Turnierrechner abfragt
+    Angenommen der Testserver der digitalen Wertung mit „endrunde“
+    Wenn der Wertungsrichter auf dem Tablet quer wertet
+    Und er den Finger auf einen Platz legt und erst nach der nächsten Abfrage hebt
+    Dann ist der Platz gesetzt
+    Und holt die Seite den aufgeschobenen Aufbau nach
+
+  Szenario: Ist die Runde inzwischen gesperrt, gilt ein Tipp nicht mehr
+    Angenommen der Testserver der digitalen Wertung mit „endrunde“
+    Wenn der Wertungsrichter auf dem Tablet quer wertet
+    Und die Turnierleitung die Runde sperrt, während sein Finger auf einem Platz liegt
+    Dann steht kein Platz mehr da
+
+  # Rückmeldung aus der Erprobung: Nach erneuter Anmeldung bei einer abgeschlossenen Runde kam niemand mehr hinaus.
+  Szenario: Wer sich nach dem Absenden noch einmal anmeldet, kommt wieder hinaus
+    Angenommen der Testserver der digitalen Wertung mit „endrunde“
+    Und der Wertungsrichter hat die Endrunde schon abgesendet
+    Wenn er sich noch einmal anmeldet
+    Dann ist die Wertung abgesendet
+    Und führt „Abmelden“ zurück zur PIN
+
+  Szenario: Wer sich anmeldet, bevor eine Runde frei ist, kommt wieder hinaus
+    Angenommen der Testserver der digitalen Wertung mit „zu“
+    Wenn er sich noch einmal anmeldet
+    Dann führt „Abmelden“ zurück zur PIN
+
   # Befund WT-5: Die Zurück-Taste verließ die Wertung ohne Rückfrage.
   Szenario: Die Zurück-Taste bleibt in der Wertung
     Angenommen der Testserver der digitalen Wertung mit „kreuze“
