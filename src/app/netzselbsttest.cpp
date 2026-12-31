@@ -197,6 +197,8 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         apNetz->setzeNetzsuche(false);
         hrNetz->hinweis = nullptr;
         hrNetz->rueckfrage = nullptr;
+        for (QLabel *l : f.findChildren<QLabel *>(QStringLiteral("eigeneadressen")))
+            delete l->window(); // Netzwerkstatus: sein Zeitgeber fragt sonst den gelöschten Betrieb
         hrNetz->setzeBetrieb(nullptr);
         delete hr;
     });
