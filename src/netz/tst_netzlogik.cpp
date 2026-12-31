@@ -694,6 +694,37 @@ private slots:
         QCOMPARE(kopie.anordnen(a3, 1, 0).art, Anordnung::Doppelt);
     }
 
+    // R2-NP-01: Ein zurückgestellter Auftrag (Freigabe offen) wird von späteren überholt. Nach dem Verdichten galt er als
+    // doppelt, also als bestätigt, und stand nirgends.
+    void protokoll_ueberholterAuftragIstNachVerdichtenNeu()
+    {
+        const QString ap = QStringLiteral("ap");
+        Aenderungsprotokoll p(kV);
+        for (const quint64 nr : {2, 3, 7}) {
+            QCOMPARE(p.anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Angenommen);
+            p.setzeBasis(p.position(), QByteArray("STAND"));
+        }
+        for (const quint64 nr : {2, 3, 7})
+            QCOMPARE(p.anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Doppelt);
+        // Auch über den Abzug: Wer daraus Hauptrechner wird, weiß dasselbe.
+        const auto z = Abzug::ausJson(QJsonDocument::fromJson(QJsonDocument(p.abzug().alsJson()).toJson()).object());
+        QVERIFY(z);
+        Aenderungsprotokoll kopie(kV);
+        kopie.uebernehmeAbzug(*z);
+        for (Aenderungsprotokoll *x : {&p, &kopie}) {
+            for (const quint64 nr : {5, 1, 4, 6}) { // 5 teilt die Lücke 4 bis 6
+                QCOMPARE(x->anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Angenommen);
+                QCOMPARE(x->anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Doppelt); // vor dem Verdichten …
+                x->setzeBasis(x->position(), QByteArray("STAND"));
+                QCOMPARE(x->anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Doppelt); // … und danach
+            }
+            for (quint64 nr = 1; nr <= 7; ++nr)
+                QCOMPARE(x->anordnen(auftrag(ap, nr), 1, 0).art, Anordnung::Doppelt);
+            QCOMPARE(x->position().nummer, quint64(7));
+            QCOMPARE(x->hoechsterAuftrag(ap), quint64(7));
+        }
+    }
+
     void protokoll_turnierbereich()
     {
         QCOMPARE(turnierAusBereich(QStringLiteral("turnier:12")), std::optional<int>(12));

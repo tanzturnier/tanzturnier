@@ -11,6 +11,33 @@ namespace tz::netz {
 namespace {
 QString zahl(quint64 v) { return QString::number(v); }
 quint64 zahlAus(const QJsonValue &v, bool *ok) { return v.toString().toULongLong(ok); }
+
+bool inLuecke(const Nummernluecken &l, quint64 nr)
+{
+    return std::any_of(l.begin(), l.end(), [nr](const auto &x) { return x.first <= nr && nr <= x.second; });
+}
+
+// Angenommene Nummer in den Bestand (höchste, Lücken) eines Urhebers aufnehmen.
+void vermerke(quint64 &hoechste, Nummernluecken &luecken, quint64 nr)
+{
+    if (nr > hoechste) {
+        if (nr > hoechste + 1)
+            luecken.append({hoechste + 1, nr - 1});
+        hoechste = nr;
+        return;
+    }
+    for (qsizetype i = 0; i < luecken.size(); ++i) {
+        const auto [von, bis] = luecken.at(i);
+        if (nr < von || nr > bis)
+            continue;
+        luecken.removeAt(i);
+        if (nr < bis)
+            luecken.insert(i, {nr + 1, bis});
+        if (von < nr)
+            luecken.insert(i, {von, nr - 1});
+        return;
+    }
+}
 } // namespace
 
 QString anordnungText(Anordnung a)
@@ -101,6 +128,16 @@ QJsonObject Abzug::alsJson() const
         ba.insert(it.key(), zahl(it.value()));
     o[QStringLiteral("basisBereiche")] = bb;
     o[QStringLiteral("basisAuftraege")] = ba;
+    QJsonObject bl;
+    for (auto it = basisLuecken.constBegin(); it != basisLuecken.constEnd(); ++it) {
+        QStringList l;
+        for (const auto &[von, bis] : it.value())
+            l << zahl(von) + QLatin1Char('-') + zahl(bis);
+        if (!l.isEmpty())
+            bl.insert(it.key(), l.join(QLatin1Char(',')));
+    }
+    if (!bl.isEmpty())
+        o[QStringLiteral("basisLuecken")] = bl;
     QJsonArray l;
     for (const Aenderung &a : aenderungen)
         l.append(a.alsJson());
@@ -126,6 +163,13 @@ std::optional<Abzug> Abzug::ausJson(const QJsonObject &o)
     const QJsonObject ba = o.value(QStringLiteral("basisAuftraege")).toObject();
     for (auto it = ba.constBegin(); it != ba.constEnd(); ++it)
         z.basisAuftraege.insert(it.key(), it.value().toString().toULongLong());
+    const QJsonObject bl = o.value(QStringLiteral("basisLuecken")).toObject();
+    for (auto it = bl.constBegin(); it != bl.constEnd(); ++it)
+        for (const QString &x : it.value().toString().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            const quint64 von = x.section(QLatin1Char('-'), 0, 0).toULongLong(), bis = x.section(QLatin1Char('-'), 1, 1).toULongLong();
+            if (von > 0 && von <= bis)
+                z.basisLuecken[it.key()].append({von, bis});
+        }
     quint64 erwartet = z.basis.nummer + 1;
     for (const QJsonValue &v : o.value(QStringLiteral("aenderungen")).toArray()) {
         auto a = Aenderung::ausJson(v.toObject());
@@ -193,8 +237,9 @@ AnordnungsErgebnis Aenderungsprotokoll::anordnen(const Auftrag &a, quint64 amtsz
     if (alt != m_nachIdentitaet.constEnd())
         return {Anordnung::Doppelt, alt.value(), anordnungText(Anordnung::Doppelt)};
     // Verdichtet: Einzelzuordnung weg, aber die höchste Nummer des Urhebers
-    // in der Basis ist bekannt. Aufträge eines Urhebers kommen der Reihe nach.
-    if (a.auftragNr <= m_basisAuftraege.value(a.urheber))
+    // in der Basis ist bekannt, ebenso die Lücken darunter: Ein zurückgestellter
+    // Auftrag (Freigabe offen) wird von späteren überholt und ist noch nicht da.
+    if (a.auftragNr <= m_basisAuftraege.value(a.urheber) && !inLuecke(m_basisLuecken.value(a.urheber), a.auftragNr))
         return {Anordnung::Doppelt, m_basis.nummer, anordnungText(Anordnung::Doppelt)};
     if (a.erwarteterBereichsstand >= 0
         && static_cast<quint64>(a.erwarteterBereichsstand) != bereichsstand(a.bereich))
@@ -252,7 +297,7 @@ QList<Aenderung> Aenderungsprotokoll::ab(quint64 ab) const
 
 Abzug Aenderungsprotokoll::abzug() const
 {
-    return {m_veranstaltung, m_basis, m_basisNutzlast, m_basisBereiche, m_basisAuftraege, m_aenderungen};
+    return {m_veranstaltung, m_basis, m_basisNutzlast, m_basisBereiche, m_basisAuftraege, m_basisLuecken, m_aenderungen};
 }
 
 QList<Aenderung> Aenderungsprotokoll::uebernehmeAbzug(const Abzug &abzug)
@@ -270,6 +315,7 @@ QList<Aenderung> Aenderungsprotokoll::uebernehmeAbzug(const Abzug &abzug)
     m_basisNutzlast = abzug.basisNutzlast;
     m_basisBereiche = abzug.basisBereiche;
     m_basisAuftraege = abzug.basisAuftraege;
+    m_basisLuecken = abzug.basisLuecken;
     m_aenderungen = abzug.aenderungen;
     neuIndizieren();
     return verwaist;
@@ -285,8 +331,7 @@ void Aenderungsprotokoll::setzeBasis(const Position &basis, const QByteArray &nu
         }
         // Stufe 2b: Indizes der verdichteten Änderung in die Basis übernehmen.
         m_basisBereiche[a.bereich] = a.nummer;
-        quint64 &h = m_basisAuftraege[a.urheber];
-        h = std::max(h, a.auftragNr);
+        vermerke(m_basisAuftraege[a.urheber], m_basisLuecken[a.urheber], a.auftragNr);
     }
     m_basis = basis;
     m_basisNutzlast = nutzlast;

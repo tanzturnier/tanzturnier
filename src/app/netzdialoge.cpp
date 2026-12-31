@@ -412,6 +412,17 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::aeltererStandEmpfangen, this,
+            [this](const QStringList &titel) {
+                melde(tr("Hauptrechner mit älterem Stand"),
+                      tr("Der Hauptrechner zeigt diese Turniere in einem älteren Stand, als dieser Rechner sie zuletzt empfangen hatte:\n%1\n\n"
+                         "Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor weitergewertet wird. Der "
+                         "neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
+                         "übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.")
+                          .arg(titel.join(u'\n')),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::checkinsFehlen, this,
             [this](int anzahl) {
                 melde(tr("Hauptrechner mit älterem Stand"),

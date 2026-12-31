@@ -488,6 +488,9 @@ signals:
     // Arbeitsplatz: Der neu bereitgestellte Hauptrechner kennt diese hier bearbeiteten, schon bestätigten Turnierstände
     // nicht (ältere Fassung geöffnet). Sie liegen jetzt in der Prüfliste.
     void bestaetigtesFehlt(const QList<int> &turniere);
+    // Ebenso für Turniere, die an einem anderen Rechner geführt wurden: Dieser Arbeitsplatz hatte schon einen neueren Stand
+    // empfangen. Er liegt jetzt je Turnier in der Prüfliste.
+    void aeltererStandEmpfangen(const QStringList &titel);
     // Ebenso für bestätigte Check-ins dieses Rechners; `anzahl` Buchungen liegen in einer Datei der Prüfliste.
     void checkinsFehlen(int anzahl);
     // Ebenso für bestätigte Zahlungen und für am Arbeitsplatz angelegte Turniere (additiv 2026-12-31).
@@ -582,6 +585,16 @@ private:
     QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
+    // Empfangene Stände vormerken. Liefert nach einem Wechsel der Bereitstellung die Turniere, deren neuer Stand älter ist als
+    // der zuletzt empfangene.
+    struct Aelter {
+        int turnier = 0;
+        QJsonObject teil; // zuletzt empfangen
+        QJsonArray starter;
+        QStringList frueher; // Prüfsummen, die letzte ist die von `teil`
+    };
+    QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
+    void sichereAeltere(const QList<Aelter> &l);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTurnierliste();
@@ -687,6 +700,16 @@ private:
     QSet<int> m_hinweisGegeben;              // HR: fremd gesperrt, schon gemeldet
     QJsonObject m_kopf;                      // AP: empfangener Kopf
     QMap<int, QJsonObject> m_teile;          // AP: empfangene Turniere
+    // AP: je Turnier der zuletzt empfangene Stand und die Prüfsummen der früheren. Bleibt beim Trennen im Speicher: Zu einem
+    // Ersatzrechner verbindet man sich von Hand neu.
+    struct Empfangen {
+        QJsonObject teil;
+        QStringList verlauf; // ohne `teil`
+    };
+    QHash<int, Empfangen> m_verlauf;
+    QJsonArray m_verlaufStarter;
+    QString m_verlaufVeranstaltung;
+    QString m_verlaufBereitstellung;
     bool m_letzteKopf = false;
     QList<int> m_letzteTurniere;
     QJsonObject m_kopfBasis;                 // AP: Kopf des Arbeitsstands nach der Übernahme

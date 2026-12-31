@@ -443,8 +443,8 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | 9 s / 10 s | Gerät zeigt „getrennt“ / Rechner zeigt das Gerät als getrennt | `digi.js`, `KONTAKT_MS`; `m_frist` |
 | 30 Tage | so lange bleiben übertragene Bögen auf dem Gerät, Ungesendetes ohne Frist (Android) | `Dateiablage.raeumeAuf` |
 | 10 s | Rückkehr zur Startseite nach der Quittung | `RUECKKEHR_MS` |
-| 5 Fehler, 30 s | Sperre der Anmeldung je Adresse | `DigiDienst::anmelden` |
-| 10 Fehler in 60 s, 30 s | Sperre der PIN-Fragen je Adresse | `DigiDienst::fragePin` |
+| 5 Fehler in 60 s, 30 s | Sperre der Anmeldung je Adresse; je Wertungsrichter mit gültiger PIN von dort (10 min) ein Fehler mehr | `DigiDienst::anmelden` |
+| 10 Fehler in 60 s, 30 s | Sperre der PIN-Fragen je Adresse, ebenso | `DigiDienst::fragePin` |
 | 250 ms / 2 s | späteste Ablage eines Entwurfs / neuer Versuch nach einem Schreibfehler | `kEntprelltMs`, `kNochmalMs` |
 | 300 ms | Übergabe von Modelländerungen an den Server | `m_serverTakt` |
 | 10 s / 1 s / 120 s | mDNS: eigene Meldung / Mindestabstand der Antworten / Gültigkeit | `digisuche.cpp` |

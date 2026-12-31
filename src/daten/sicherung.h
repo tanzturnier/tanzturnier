@@ -73,6 +73,7 @@ struct Sicherungseintrag {
     QDateTime zeit;
     Sicherungsanlass anlass = Sicherungsanlass::Unbekannt;
     qint64 groesse = 0;
+    bool geprueft = false; // Inhalt gelesen; vorher sagen `lesbar` und die Zahlen nichts
     bool lesbar = false;   // vollständig einlesbar
     QString fehler;        // wenn nicht lesbar
     QString titel;
@@ -105,6 +106,8 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
 
 // Alle Sicherungen der Datei, neueste zuerst, mit Kurzstand.
 QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad);
+// Dasselbe ohne den Inhalt (`geprueft` = false): Bei einer großen Veranstaltung dauert das Lesen je Datei über 100 ms.
+QList<Sicherungseintrag> sicherungsliste(const QString &veranstaltungsPfad);
 Sicherungseintrag pruefeSicherung(const QString &pfad);
 // Neueste Sicherung, die sich lesen lässt; ohne eine: lesbar = false.
 Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad);

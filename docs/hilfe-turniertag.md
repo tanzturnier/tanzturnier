@@ -214,7 +214,7 @@ Welches Paar eine Startnummer hat, steht in der Startliste des Turniers. Der KI-
 
 ## Speichern und Sicherungen
 
-Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“.
+Tanzturnier speichert von selbst, sobald die Veranstaltung eine Datei hat. „Jetzt speichern“ im Menü „Datei“ (am Mac „Ablage“) ist nur nötig, wenn Sie sofort sicher sein wollen. Frühere Stände finden Sie im selben Menü unter „Sicherungen …“. Ob eine Sicherung in Ordnung ist, steht dort, sobald Sie sie auswählen.
 
 Steht eine Veranstaltung auf der Startseite als „nicht lesbar“, ist ihre Datei beschädigt. Wählen Sie sie aus und klicken Sie auf „Wiederherstellen …“. Das Programm nennt die neueste lesbare Sicherung und setzt sie nach Ihrer Bestätigung ein. Was danach eingegeben wurde, fehlt darin. Der Knopf erscheint nur, wenn es Sicherungen gibt.
 
@@ -245,6 +245,8 @@ Steht beim Check-in am Arbeitsplatz „Gebucht, aber am Hauptrechner nicht gespe
 Steht am Hauptrechner „ACHTUNG: hat „…“ abgelöst, Stand prüfen“, haben zwei Rechner dieselbe Veranstaltung bereitgestellt. Die Arbeitsplätze folgen dem, der später begonnen hat. Prüfen Sie dort, ob die letzten Ergebnisse da sind. Fehlen sie, beenden Sie an diesem Rechner die Bereitstellung und stellen am anderen neu bereit. Sind sie da, beenden Sie die Bereitstellung am anderen; bis dahin zeigt er nur noch an.
 
 Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte Turniere fehlen, ist dort meist eine ältere Fassung geöffnet. Klären Sie das, bevor Sie noch einmal kassieren. Die Buchungen liegen am Arbeitsplatz unter „Nicht übertragene Eingaben …“ und lassen sich dort nachtragen.
+
+Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 

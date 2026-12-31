@@ -130,7 +130,8 @@ private:
         QByteArray nonce;
         bool angemeldet = false;
         bool verstummt = false;
-        qint64 letzteNachricht = 0;
+        qint64 letzteNachricht = 0; // auch ein Teil einer großen Nachricht
+        qint64 letzterTeilpuls = 0;
         Rahmenschutz schutz;
         QString rechner;
         QString name;
@@ -140,6 +141,8 @@ private:
     };
     void neueVerbindung();
     void textEmpfangen(QWebSocket *ws, const QString &text);
+    void teilEmpfangen(QWebSocket *ws);
+    void lebenszeichen(Sitzung &s);
     void getrennt(QWebSocket *ws);
     void hallo(QWebSocket *ws, const QJsonObject &o);
     void nachricht(QWebSocket *ws, const QJsonObject &o);
@@ -202,6 +205,8 @@ public:
 
     bool angemeldet() const { return m_angemeldet; }
     Ampelfarbe ampel() const;
+    // Seit zuletzt etwas vom Hauptrechner kam, auch nur ein Teil einer großen Nachricht.
+    qint64 msSeitLebenszeichen() const { return m_uhr.jetztMs() - m_letztesLebenszeichen; }
     quint64 standHauptrechner() const { return m_standHR; }
     quint64 amtszeitHauptrechner() const { return m_amtszeitHR; }
     const QString &rechnerHauptrechner() const { return m_hrRechner; } // Rechnerkennung
@@ -264,6 +269,8 @@ private:
     void neuVerbinden();
     void schliessen();
     void textEmpfangen(const QString &text);
+    void teilEmpfangen();
+    HauptrechnerInfo hauptrechner() const;
     void nachricht(const QJsonObject &o);
     void uebernehmeEine(const Aenderung &a);
     void ausgangSenden();
@@ -301,7 +308,9 @@ private:
     quint64 m_amtszeitHR = 0;
     quint64 m_standHR = 0;
     bool m_hrNimmtAn = true;
-    qint64 m_letzteAntwort = 0;
+    qint64 m_letzteAntwort = 0;        // letzte vollständige Nachricht
+    qint64 m_letztesLebenszeichen = 0; // oder ein Teil davon
+    qint64 m_letzterTeilpuls = 0;
     Ampelfarbe m_ampel = Ampelfarbe::Rot;
 
     QList<Eintrag> m_ausgang;

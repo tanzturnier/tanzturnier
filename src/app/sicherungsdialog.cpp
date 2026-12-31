@@ -84,10 +84,7 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
         if (!m_pfad().isEmpty() && (QDir(o).exists() || QDir().mkpath(o)))
             QDesktopServices::openUrl(QUrl::fromLocalFile(o));
     });
-    connect(m_liste, &QTreeWidget::itemSelectionChanged, this, [this] {
-        const auto *it = m_liste->currentItem();
-        m_wiederherstellen->setEnabled(it && it->data(Zeit, Qt::UserRole + 1).toBool());
-    });
+    connect(m_liste, &QTreeWidget::itemSelectionChanged, this, &SicherungsDialog::auswahlGeaendert);
 
     // Einstellungen (programmweit)
     auto *gruppe = new QGroupBox(tr("Automatische Sicherung"));
@@ -176,10 +173,40 @@ void SicherungsDialog::uebernehmeEinstellungen()
     e.speichern();
 }
 
+void SicherungsDialog::zeige(QTreeWidgetItem *it, const Sicherungseintrag &s)
+{
+    it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
+    it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
+    it->setText(Zustand, !s.geprueft ? tr("wird beim Auswählen geprüft") : s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(kernText(s.fehler)));
+    it->setData(Zustand, Qt::ForegroundRole, s.geprueft && !s.lesbar ? QVariant(QBrush(farbe(Farbrolle::Fehler))) : QVariant());
+    it->setData(Zeit, Qt::UserRole + 1, s.lesbar);
+}
+
+void SicherungsDialog::auswahlGeaendert()
+{
+    if (m_fuelle)
+        return;
+    const QList<QTreeWidgetItem *> gewaehlt = m_liste->selectedItems();
+    QTreeWidgetItem *it = gewaehlt.value(0);
+    if (it) {
+        const QString pfad = it->data(Zeit, Qt::UserRole).toString();
+        const QFileInfo fi(pfad);
+        auto g = m_geprueft.find(pfad);
+        if (g == m_geprueft.end() || g->first != fi.lastModified() || g->second.groesse != fi.size())
+            g = m_geprueft.insert(pfad, {fi.lastModified(), pruefeSicherung(pfad)});
+        zeige(it, g->second);
+    }
+    m_wiederherstellen->setEnabled(it && it->data(Zeit, Qt::UserRole + 1).toBool());
+}
+
 void SicherungsDialog::aktualisiere()
 {
     const QString pfad = m_pfad();
+    // Läuft auch nach jeder neuen Sicherung: Die gewählte Zeile bleibt gewählt.
+    const QString gewaehlt = m_liste->selectedItems().isEmpty() ? QString() : m_liste->selectedItems().first()->data(Zeit, Qt::UserRole).toString();
+    m_fuelle = true;
     m_liste->clear();
+    m_fuelle = false;
     const bool gespeichert = !pfad.isEmpty();
     m_jetzt->setEnabled(gespeichert);
     const QString grund = gespeichert ? QString() : mitMenuenamen(tr("Erst möglich, wenn die Veranstaltung gespeichert ist (Datei → Jetzt speichern)."));
@@ -193,21 +220,24 @@ void SicherungsDialog::aktualisiere()
     }
     m_ordner->setText(tr("Sicherungsordner: %1").arg(QDir::toNativeSeparators(sicherungsordner(pfad))));
     const QLocale gebiet = anzeigeLocale();
-    for (const Sicherungseintrag &s : sicherungen(pfad)) {
+    QTreeWidgetItem *wieder = nullptr;
+    for (const Sicherungseintrag &s : sicherungsliste(pfad)) {
         auto *it = new QTreeWidgetItem(m_liste);
         it->setText(Zeit, gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))));
         it->setText(Anlass, kernText(anlassText(s.anlass)));
         it->setText(Groesse, gebiet.formattedDataSize(s.groesse));
-        it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
-        it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
-        it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(kernText(s.fehler)));
-        if (!s.lesbar)
-            it->setForeground(Zustand, farbe(Farbrolle::Fehler));
         it->setData(Zeit, Qt::UserRole, s.pfad);
-        it->setData(Zeit, Qt::UserRole + 1, s.lesbar);
         it->setToolTip(Zeit, QDir::toNativeSeparators(s.pfad));
+        const auto g = m_geprueft.constFind(s.pfad);
+        const bool bekannt = g != m_geprueft.cend() && g->second.groesse == s.groesse && g->first == QFileInfo(s.pfad).lastModified();
+        zeige(it, bekannt ? g->second : s);
+        if (s.pfad == gewaehlt)
+            wieder = it;
     }
-    m_wiederherstellen->setEnabled(false);
+    if (wieder)
+        m_liste->setCurrentItem(wieder); // prüft und schaltet den Knopf
+    else
+        m_wiederherstellen->setEnabled(false);
 }
 
 Sicherungsergebnis SicherungsDialog::jetztSichern()

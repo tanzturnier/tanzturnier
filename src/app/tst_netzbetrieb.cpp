@@ -1001,6 +1001,139 @@ private slots:
             }
     }
 
+    static void neueRunde(Platz &hr, int turnier, Rundenart art = Rundenart::Zwischenrunde)
+    {
+        Runde r;
+        r.art = art;
+        for (const Meldung &m : hr.turnier(turnier)->meldungen)
+            r.startnummern.push_back(m.startnummer);
+        hr.turnier(turnier)->runden.push_back(r);
+        hr.b->standGeaendert();
+    }
+    static std::size_t runden(Platz &p, int turnier) { return p.turnier(turnier) ? p.turnier(turnier)->runden.size() : 0; }
+
+    // R2-GV-1: Ein Turnier wird am Hauptrechner geführt, kein Arbeitsplatz hat es bearbeitet. Der Ersatzrechner öffnet eine alte
+    // Kopie: Jeder Arbeitsplatz hatte schon mehr und sagt es. Danach zurück zum neueren Stand: nichts zu melden.
+    void amHauptrechnerGefuehrtesTurnierUndAlteKopie()
+    {
+        for (const bool vonHand : {true, false})
+            for (const bool mitVorrunde : {true, false}) { // Stand der Kopie: schon einmal gesehen, oder von vor dem Verbinden
+                qInfo("Fall: %s, Kopie %s", vonHand ? "von Hand neu verbunden" : "folgt von selbst", mitVorrunde ? "gesehen" : "unbekannt");
+                Feld f;
+                Platz hr, a1, a2, neu, wieder;
+                Veranstaltung v = probe2b("kennung-r2gv1");
+                Veranstaltung kopie = v;
+                kopie.turniere[0].titel = "Turnier 1 (früher)";
+                QVERIFY(aufbau(f, hr, a1, a2, v));
+                neueRunde(hr, 1, Rundenart::Vorrunde);
+                QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(1), 5000);
+                if (mitVorrunde)
+                    kopie = hr.v;
+                for (std::size_t n = 2; n <= 3; ++n) {
+                    neueRunde(hr, 1);
+                    QTRY_VERIFY_WITH_TIMEOUT(runden(a1, 1) == n && runden(a2, 1) == n, 5000);
+                }
+                const Veranstaltung neuer = hr.v;
+                QSignalSpy s1(a1.b, &Netzbetrieb::aeltererStandEmpfangen), s2(a2.b, &Netzbetrieb::aeltererStandEmpfangen);
+                const auto wechsle = [&](Platz &alt, Platz &zu, const Veranstaltung &stand, const char *name) {
+                    zu.v = stand;
+                    std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == alt.b; });
+                    if (!QTest::qWaitFor([&] { return !a1.b->kannBuchen(); }, 10000))
+                        return false;
+                    if (vonHand)
+                        a1.b->beenden();
+                    zu.b = f.neu(QString::fromLatin1(name));
+                    zu.alsHauptrechner();
+                    if (zu.b->bereitstellen([&zu] { return &zu.v; }, true) != Netzbetrieb::Bereitstellung::Ok)
+                        return false;
+                    const QString kennung = QString::fromStdString(stand.kennung), ich = zu.b->einstellungen().rechnerKennung;
+                    if (vonHand
+                        && (!QTest::qWaitFor([&] { return finde(a1.b, kennung) && finde(a1.b, kennung)->hauptrechner == ich; }, 8000)
+                            || a1.b->verbinden(*finde(a1.b, kennung)) != Netzbetrieb::Verbinden::Ok))
+                        return false;
+                    return QTest::qWaitFor([&] {
+                        return a1.b->kannBuchen() && a2.b->kannBuchen() && a1.b->empfangen() && a1.b->knoten()->verbindung()->rechnerHauptrechner() == ich;
+                    }, 15000);
+                };
+                QVERIFY(wechsle(hr, neu, kopie, "Ersatz"));
+                QTRY_COMPARE_WITH_TIMEOUT(s1.size(), 1, 8000);
+                QTRY_COMPARE_WITH_TIMEOUT(s2.size(), 1, 8000);
+                QCOMPARE(s1.first().first().toStringList(), QStringList{QStringLiteral("Turnier 1")}); // Turnier 2 ist gleich
+                QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), kopie.turniere[0].runden.size(), 5000);
+                const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+                QCOMPARE(liste.entryList(QDir::Files).size(), 1);
+                const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(liste.entryList(QDir::Files).first()));
+                QCOMPARE(e.stand.value(QStringLiteral("runden")).toArray().size(), 3);
+                QCOMPARE(e.starter.size(), 6);
+                QCOMPARE(prueflisteHindernis(neu.v, e), QString());
+                Veranstaltung probe = neu.v;
+                QVERIFY(wendeGesicherteEingabeAn(probe, e));
+                QCOMPARE(probe.turniere[0].runden.size(), std::size_t(3));
+
+                QVERIFY(wechsle(neu, wieder, neuer, "Zweiter"));
+                QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(3), 8000);
+                QTest::qWait(500);
+                QCOMPARE(s1.size(), 1);
+                QCOMPARE(liste.entryList(QDir::Files).size(), 1);
+            }
+    }
+
+    // Zwei Turniere gibt es in der alten Kopie noch gar nicht: Sie liegen so in der Prüfliste, dass sie sich wieder anlegen lassen.
+    void inAlterKopieFehlendeTurniere()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1b", 3)));
+        Veranstaltung kopie = hr.v;
+        kopie.turniere.resize(1);
+        for (int id : {2, 3}) {
+            neueRunde(hr, id, Rundenart::Vorrunde);
+            QTRY_COMPARE_WITH_TIMEOUT(runden(a1, id), std::size_t(1), 5000);
+        }
+        QSignalSpy s(a1.b, &Netzbetrieb::aeltererStandEmpfangen);
+        QVERIFY(startetNeu(f, hr, neu, a1, kopie, [] {}));
+        QTRY_COMPARE_WITH_TIMEOUT(s.size(), 1, 8000);
+        QCOMPARE(s.first().first().toStringList(), (QStringList{QStringLiteral("Turnier 2"), QStringLiteral("Turnier 3")}));
+        const QDir liste(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen")));
+        QCOMPARE(liste.entryList(QDir::Files).size(), 1);
+        const GesicherteEingabe e = leseGesicherteEingabe(liste.filePath(liste.entryList(QDir::Files).first()));
+        QCOMPARE(e.bereich, kSperreTurniere);
+        QVERIFY(wendeGesicherteEingabeAn(kopie, e));
+        QCOMPARE(kopie.turniere.size(), std::size_t(3));
+        QVERIFY(kopie.turniere[1].runden.size() == 1 && kopie.turniere[2].runden.size() == 1);
+    }
+
+    // Kein Fehlalarm: neue Bereitstellung mit demselben oder weiterem Stand, und eine Runde, die der Hauptrechner vor den Augen
+    // der Arbeitsplätze zurückgenommen hat.
+    void neueBereitstellungOhneAelterenStand()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2gv1c")));
+        for (std::size_t n = 1; n <= 2; ++n) {
+            neueRunde(hr, 1);
+            QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), n, 5000);
+        }
+        QSignalSpy s(a1.b, &Netzbetrieb::aeltererStandEmpfangen);
+        const auto neuBereit = [&] {
+            const quint64 vorher = a1.b->knoten()->verbindung()->amtszeitHauptrechner();
+            hr.b->standErsetzt();
+            return QTest::qWaitFor([&] { return a1.b->kannBuchen() && a1.b->knoten()->verbindung()->amtszeitHauptrechner() > vorher; }, 15000);
+        };
+        QVERIFY(neuBereit());
+        hr.turnier(1)->runden.pop_back();
+        hr.b->standGeaendert();
+        QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(1), 5000);
+        QVERIFY(neuBereit());
+        Veranstaltung weiter = hr.v;
+        weiter.turniere[0].runden.push_back(weiter.turniere[0].runden[0]);
+        QVERIFY(startetNeu(f, hr, neu, a1, weiter, [] {}));
+        QTRY_COMPARE_WITH_TIMEOUT(runden(a1, 1), std::size_t(2), 8000);
+        QTest::qWait(500);
+        QCOMPARE(s.size(), 0);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
+    }
+
     // A, B, wieder A: Die Sicherung dazwischen kennt von AP1 denselben Inhalt, aber einen früheren Auftrag. Das Zurückgehen
     // auf B fällt trotzdem auf.
     void rueckkehrZuFruehererFassungFaelltAuf()
@@ -1909,6 +2042,74 @@ private slots:
         hr.b->entscheideFreigabe(frage[1][0].toString(), false);
         QTRY_COMPARE_WITH_TIMEOUT(ergebnis2.size(), 1, 3000);
         QVERIFY(!ergebnis2[0][1].toBool());
+    }
+
+    // R2-NP-01: Ohne Netz gewertet, am Ersatzrechner steht die Frage nach der Freigabe noch offen, inzwischen kassiert der
+    // Arbeitsplatz weiter und das Protokoll wird verdichtet. Nach dem „Ja“ galt die Wertung als bestätigt und stand nirgends.
+    void zurueckgestellteWertungUeberstehtVerdichten()
+    {
+        Feld f;
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2np1")));
+        QVERIFY(a1.sperre(1));
+        neu.v = hr.v;
+        std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == hr.b; });
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 10000);
+        a1.turnier(1)->titel = "ohne Netz gewertet";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        QCOMPARE(a1.b->knoten()->verbindung()->ausgang().size(), 1); // wartet mit der kleineren Auftragsnummer
+        neu.b = f.neu(QStringLiteral("Ersatz"));
+        neu.alsHauptrechner();
+        neu.b->setzeFreigabePflicht(true);
+        neu.b->setzeVerdichtenAb(4);
+        QSignalSpy frage(neu.b, &Netzbetrieb::freigabeErbeten), bezahlt(a1.b, &Netzbetrieb::zahlungBestaetigt);
+        QCOMPARE(neu.b->bereitstellen([&neu] { return &neu.v; }, true), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_COMPARE_WITH_TIMEOUT(frage.size(), 1, 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen() && a1.b->empfangen().has_value(), 15000);
+        QVERIFY(a1.b->nichtUebertragen() > 0);
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-r2np1", 1, 1200)));
+        QTRY_COMPARE_WITH_TIMEOUT(bezahlt.size(), 1, 5000);
+        for (int i = 0; i < 6; ++i) {
+            const std::string titel = "Turnier 2, Stand " + std::to_string(i);
+            neu.turnier(2)->titel = titel;
+            neu.b->standGeaendert();
+            QTRY_COMPARE_WITH_TIMEOUT(a1.turnier(2)->titel, titel, 5000);
+        }
+        QVERIFY(neu.b->knoten()->protokoll()->aenderungen().size() < 6); // verdichtet
+        QCOMPARE(neu.turnier(1)->titel, std::string("Turnier 1"));
+        neu.b->entscheideFreigabe(frage[0][0].toString(), true);
+        QTRY_COMPARE_WITH_TIMEOUT(neu.turnier(1)->titel, std::string("ohne Netz gewertet"), 8000);
+        QCOMPARE(a1.turnier(1)->titel, std::string("ohne Netz gewertet"));
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        QCOMPARE(neu.v.zahlungen.size(), std::size_t(1));
+    }
+
+    // Gleich nach dem Verbinden, bevor der erste Stand da ist, kennt der Arbeitsplatz seine früheren Auftragsnummern nicht.
+    // Eine Buchung bekam wieder die Nummer 1, galt als doppelt, also als bestätigt, und stand nirgends.
+    void buchungVorDemErstenStandGiltNieFaelschlich()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2np1b")));
+        QVERIFY(a1.b->zahlungStellen(zahlung("z-frueher", 1, 1200)));
+        QTRY_COMPARE_WITH_TIMEOUT(hr.v.zahlungen.size(), std::size_t(1), 5000);
+        a1.b->beenden();
+        const QString kennung = QStringLiteral("kennung-r2np1b");
+        QTRY_VERIFY_WITH_TIMEOUT(finde(a1.b, kennung).has_value(), 5000);
+        QCOMPARE(a1.b->verbinden(*finde(a1.b, kennung)), Netzbetrieb::Verbinden::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->knoten() && a1.b->knoten()->verbindung(), 5000);
+        QVERIFY(!a1.b->knoten()->verbindung()->angemeldet());
+        std::optional<bool> gestellt;
+        connect(a1.b->knoten()->verbindung(), &netz::ArbeitsplatzVerbindung::angemeldetGeaendert, a1.b, [&](bool da) {
+            if (da && !gestellt)
+                gestellt = a1.b->zahlungStellen(zahlung("z-sofort", 2, 1500));
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(gestellt.has_value(), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->empfangen().has_value() && a1.b->kannBuchen(), 5000);
+        if (!*gestellt) // abgelehnt und so gemeldet: Danach geht es
+            QVERIFY(a1.b->zahlungStellen(zahlung("z-sofort", 2, 1500)));
+        QTRY_COMPARE_WITH_TIMEOUT(hr.v.zahlungen.size(), std::size_t(2), 5000);
     }
 
     // Nachmeldung am Arbeitsplatz im selbst geführten Turnier: Der Starter kommt mit, eine inzwischen

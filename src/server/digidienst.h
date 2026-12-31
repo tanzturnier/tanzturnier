@@ -506,14 +506,21 @@ private:
     QHash<QString, int> m_verdraengt; // ehemalige Sitzung → WR-ID
     QHash<QString, int> m_beendet;    // vom Turnierrechner beendete Sitzung → WR-ID
     QHash<int, Bindung> m_bindungen;  // WR-ID → gebundenes Gerät
-    QHash<QString, std::pair<int, qint64>> m_fehlversuche; // Adresse → Anzahl, Sperre bis
+    // Falsche PINs einer Adresse in den letzten 60 s. Eine gültige löscht sie nicht: Sonst probierte jemand mit eigener PIN
+    // unbegrenzt fremde durch. Dafür darf eine Adresse, hinter der mehrere Wertungsrichter sitzen, je Person einen mehr.
+    struct Pinbremse {
+        QList<qint64> fehler;
+        QHash<int, qint64> gueltig; // WR-ID → letzte gültige PIN von dieser Adresse
+        qint64 gesperrtBis = 0;
+        int fehlversuch(qint64 nun, int grenze); // Fehler im Zeitraum; sperrt ab der Grenze
+    };
+    QHash<QString, Pinbremse> m_fehlversuche; // Adresse → Bremse der Anmeldung
     struct Countdown {
         qint64 ende = 0;
         qint64 dauer = 0;
     };
     std::map<std::tuple<int, int, int>, Countdown> m_countdowns; // Turnier, Runde, Tanz
-    QHash<QString, std::pair<int, qint64>> m_pinFragen;    // ebenso für fragePin (Anzahl seit m_pinFrageSeit)
-    QHash<QString, qint64> m_pinFrageSeit;                 // Adresse → Beginn der Zählung
+    QHash<QString, Pinbremse> m_pinFragen;                 // ebenso für fragePin
     QHash<QString, Schein> m_scheine;                      // nur im Speicher
     QHash<QString, Digi> m_digis;
     QSet<int> m_pinTurniere;                               // Turniere mit freigegebenen PINs

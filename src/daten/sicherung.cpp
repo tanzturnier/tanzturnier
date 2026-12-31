@@ -329,11 +329,10 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
     return schreibeSicherung(f.readAll(), veranstaltungsPfad, anlass, e, zeit);
 }
 
-Sicherungseintrag pruefeSicherung(const QString &pfad)
+static Sicherungseintrag eintragAus(const QFileInfo &fi)
 {
     Sicherungseintrag s;
-    s.pfad = pfad;
-    const QFileInfo fi(pfad);
+    s.pfad = fi.filePath();
     s.groesse = fi.size();
     Name n;
     if (zerlegeName(fi.fileName(), &n)) {
@@ -342,6 +341,13 @@ Sicherungseintrag pruefeSicherung(const QString &pfad)
     } else {
         s.zeit = fi.lastModified();
     }
+    return s;
+}
+
+Sicherungseintrag pruefeSicherung(const QString &pfad)
+{
+    Sicherungseintrag s = eintragAus(QFileInfo(pfad));
+    s.geprueft = true;
     QFile f(pfad);
     if (!f.open(QIODevice::ReadOnly)) {
         s.fehler = f.errorString();
@@ -357,7 +363,7 @@ Sicherungseintrag pruefeSicherung(const QString &pfad)
     return s;
 }
 
-QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad)
+QList<Sicherungseintrag> sicherungsliste(const QString &veranstaltungsPfad)
 {
     QList<Sicherungseintrag> liste;
     const QDir dir(sicherungsordner(veranstaltungsPfad));
@@ -366,11 +372,19 @@ QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad)
     for (const QFileInfo &fi : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files)) {
         Name n;
         if (zerlegeName(fi.fileName(), &n))
-            liste << pruefeSicherung(fi.absoluteFilePath());
+            liste << eintragAus(QFileInfo(fi.absoluteFilePath()));
     }
     std::ranges::sort(liste, [](const Sicherungseintrag &a, const Sicherungseintrag &b) {
         return a.zeit != b.zeit ? a.zeit > b.zeit : a.pfad > b.pfad;
     });
+    return liste;
+}
+
+QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad)
+{
+    QList<Sicherungseintrag> liste = sicherungsliste(veranstaltungsPfad);
+    for (Sicherungseintrag &s : liste)
+        s = pruefeSicherung(s.pfad);
     return liste;
 }
 
