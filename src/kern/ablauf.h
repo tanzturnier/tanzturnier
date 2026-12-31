@@ -374,6 +374,9 @@ bool begrenzeSchritt(Turnier &t);
 // Runden liegen vor, im Check-in ist aber niemand vermerkt (Import, freie Seiten, alte Datei):
 // Aus dem Check-in geht es dann mit den vorhandenen Runden weiter.
 bool rundenOhneCheckin(const Turnier &t);
+// Ohne Check-in hält eine ausstehende Losung (Auslosung, Startfolge, WR-Gruppen) nicht auf: Die Runde kann schon getanzt sein.
+// Solange sie keine Wertung hat, nennt dieser Satz, was fehlt; die Oberfläche fragt dann einmal nach. Sonst leer.
+std::string losungOhneCheckinOffen(const Turnier &t, const Runde &r);
 // Schritt vorwärts/zurück (reine Navigation; das Anlegen von Runden macht die
 // Oberfläche vor `weiter` mit den Funktionen oben).
 void schrittWeiter(Turnier &t);

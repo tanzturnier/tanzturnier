@@ -14024,6 +14024,18 @@ Really change?</translation>
         <source>Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.</source>
         <translation>Please settle this in the competition window on the “Check-in” tab; that is where the competition starts.</translation>
     </message>
+    <message>
+        <source>Noch nicht ausgelost</source>
+        <translation>Not drawn yet</translation>
+    </message>
+    <message>
+        <source>%1
+
+Wurde diese Runde schon getanzt? Dann geht es ohne Auslosung zu den Wertungen. Bei „Nein“ losen Sie die Runde zuerst aus.</source>
+        <translation>%1
+
+Has this round already been danced? If so, you go on to the marks without a draw. With “No”, draw the round first.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>

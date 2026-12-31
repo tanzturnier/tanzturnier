@@ -2702,6 +2702,11 @@ void AblaufSeite::aktualisiereStatus()
         if (t->ablauf.schritt == Ablaufschritt::Checkin || t->ablauf.schritt == Ablaufschritt::Wertung
             || t->ablauf.schritt == Ablaufschritt::Turnierende)
             status = regelsatz(hindernis.stand);
+        if (runde() && t->ablauf.schritt == Ablaufschritt::Rundenermittlung && !losungOhneCheckinOffen(*t, *runde()).empty()) { // „Weiter“ fragt nach
+            statusZustand = QStringLiteral("wartet");
+            wort = tr("Wartet");
+            status = tr("Noch nicht ausgelost");
+        }
         if (paareOffen || summenFalsch) { // geht weiter, ist aber noch nicht fertig
             statusZustand = QStringLiteral("wartet");
             wort = tr("Wartet");
@@ -4619,6 +4624,8 @@ void AblaufSeite::waehleEingabe(int index)
     r->eingabeart = art;
     r->maske = maske;
     if (verwerfen) {
+        if (erfassteWertungen(*r) > 0)
+            r->zettelstandBekannt = true; // neu zu erfassen, auch wenn die Runde schon beendet war (kreuzeOhneZettelstand)
         for (auto &tanz : r->wertungen)
             for (auto &zeile : tanz)
                 std::fill(zeile.begin(), zeile.end(), 0);
@@ -8559,6 +8566,13 @@ bool AblaufSeite::weiter()
         break;
     }
     case Ablaufschritt::Rundenermittlung:
+        if (const std::string offen = losungOhneCheckinOffen(*t, t->runden[static_cast<std::size_t>(ri)]); !offen.empty()
+            && !frage(tr("Noch nicht ausgelost"), tr("%1\n\nWurde diese Runde schon getanzt? Dann geht es ohne Auslosung zu den Wertungen. "
+                                                     "Bei „Nein“ losen Sie die Runde zuerst aus.").arg(regelsatz(offen)))) {
+            if (m_losen->isVisible() && m_losen->isEnabled())
+                m_losen->setFocus();
+            return false;
+        }
         if (!aufstellungGeprueft(ri))
             return false;
         beginneErsteRunde(*t, jetzt());
@@ -8571,8 +8585,6 @@ bool AblaufSeite::weiter()
             return ajsDialog(AjsDialogSeite::Ergebnis);
         if (Runde *r = runde(); r && r->beendet.empty())
             r->beendet = jetzt();
-        if (Runde *r = runde(); r && !r->erfassteZettel.empty())
-            r->zettelstandBekannt = true; // später zurückgenommene Zettel fehlen dann wirklich (kreuzeOhneZettelstand)
         // Korrigierte Wertungen: der alte Schnitt gilt nur, wenn ihn jemand bewusst abweichend gewählt hat.
         if (Runde *r = runde(); r && r->schnittVorschlag > 0 && r->schnitt >= mindestschnitt(*t, *r) && !folgtHoffnungsrunde(*t, ri))
             if (const int neu = schnittvorschlag(); neu > 0 && neu != r->schnittVorschlag) {
@@ -8670,8 +8682,8 @@ bool AblaufSeite::weiter()
 bool AblaufSeite::beginneMitErsterRunde(int index, QString *grund)
 {
     m_turnier = index;
-    const auto gesperrt = [this, grund] {
-        const std::string s = weiterGesperrt(*m_k.v, *turnier(), kontext());
+    const auto gesperrt = [this, grund](const Turnier &x) {
+        const std::string s = weiterGesperrt(*m_k.v, x, kontext());
         if (!s.empty() && grund)
             *grund = regelsatz(s) + QStringLiteral("\n\n") + tr("Bitte im Turnierfenster im Reiter „Check-in“ erledigen; dort beginnt das Turnier.");
         return !s.empty();
@@ -8681,12 +8693,25 @@ bool AblaufSeite::beginneMitErsterRunde(int index, QString *grund)
         return false;
     if (t->ablauf.zustand != Ablaufzustand::Laeuft)
         t->ablauf.schritt = Ablaufschritt::Pruefung;
-    if (t->ablauf.schritt == Ablaufschritt::Pruefung && (gesperrt() || !weiter()))
+    if (t->ablauf.schritt == Ablaufschritt::Pruefung && (gesperrt(*t) || !weiter()))
         return false;
     t = turnier();
     if (!t)
         return false;
     if (std::none_of(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m) && m.anwesenheit != Anwesenheit::Offen; })) {
+        // Alles, was `weiter` noch fragt oder sperrt, vor dem Anlegen: Danach stünde die Runde schon da.
+        Turnier probe = *t;
+        probe.runden.emplace_back();
+        if (gesperrt(probe))
+            return false;
+        if (!offeneNachmeldungen(*t).empty()) {
+            if (!nachmeldungenBestaetigen(this, *m_k.v, *t, jetzt(), m_frage))
+                return false;
+            geaendert();
+            t = turnier();
+            if (!t)
+                return false;
+        }
         QString f;
         if (!legeErsteRundeMitDialogAn(this, *m_k.v, *t, false, regelnDesTurniers(*m_k.v, *t), f)) {
             if (grund)
@@ -8696,7 +8721,8 @@ bool AblaufSeite::beginneMitErsterRunde(int index, QString *grund)
         for (Runde &x : t->runden)
             x.maske = maskeWieZuletzt(*m_k.v, *t, x);
     }
-    return !gesperrt() && weiter();
+    t = turnier();
+    return t && !gesperrt(*t) && weiter();
 }
 
 // Absatz für die Rückfrage am Turnierende: wer anwesend war und nie in eine Runde kam. Leer, wenn es niemanden gibt.

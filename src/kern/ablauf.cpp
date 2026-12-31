@@ -1680,11 +1680,31 @@ static bool losungFehlt(const Turnier &t, const Runde &r)
     return !hatAuslosung(r) && !rundeGewertet(r) && !rundenOhneCheckin(t);
 }
 
-// Nachgetragen ohne Check-in: Ungeloste WR-Gruppen halten nicht auf; bei Gleichstand nennt das Ergebnis sie als Hinweis.
-static bool gruppenEntbehrlich(const Turnier &t, const Runde &r)
+static bool gruppenUngelost(const Runde &r)
 {
-    return rundenOhneCheckin(t)
+    return !r.wrGruppen.empty()
            && std::all_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &g) { return g.wertungsrichterIds.empty(); });
+}
+
+// Welche Losung der Runde aussteht, als Satz; leer = keine nötig oder alles gelost.
+static std::string ausstehendeLosung(const Turnier &t, const Runde &r)
+{
+    if (!hatAuslosung(r)) {
+        if (istKreuzrunde(r))
+            return satz("Es liegt keine Auslosung vor.");
+        if (r.einzelvortrag)
+            return satz("Die Startfolge ist noch nicht gelost.");
+        if (hatSolotaenze(t, r))
+            return satz("Die Startfolge der Solotänze ist noch nicht gelost.");
+        if (istDuellfinale(r))
+            return satz("Die Duelle sind noch nicht gelost.");
+    }
+    return gruppenUngelost(r) ? satz("Die WR-Gruppen sind noch nicht gelost.") : std::string();
+}
+
+std::string losungOhneCheckinOffen(const Turnier &t, const Runde &r)
+{
+    return rundenOhneCheckin(t) && !rundeGewertet(r) ? ausstehendeLosung(t, r) : std::string();
 }
 
 Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
@@ -1781,33 +1801,33 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (r->zuQualifizieren >= static_cast<int>(r->startnummern.size()))
                 return blockiert(satz("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht."));
             if (losungFehlt(t, *r))
-                return wartet(satz("Es liegt keine Auslosung vor."));
+                return wartet(ausstehendeLosung(t, *r));
             if (hatAuslosung(*r) && !auslosungPasst(t, *r))
                 return blockiert(satz("Die Auslosung passt nicht zum Starterfeld."));
         } else if (r->einzelvortrag) {
             // Vorträge: die Startfolge wird auch in Platzierungsrunden gelost.
             if (losungFehlt(t, *r))
-                return wartet(satz("Die Startfolge ist noch nicht gelost."));
+                return wartet(ausstehendeLosung(t, *r));
             if (hatAuslosung(*r) && !auslosungPasst(t, *r))
                 return blockiert(satz("Die Startfolge passt nicht zum Starterfeld."));
         } else if (hatSolotaenze(t, *r)) {
             // Finale mit Solotänzen: je Solotanz eine geloste Startfolge.
             if (losungFehlt(t, *r))
-                return wartet(satz("Die Startfolge der Solotänze ist noch nicht gelost."));
+                return wartet(ausstehendeLosung(t, *r));
             if (hatAuslosung(*r) && !solofolgenGelost(t, *r))
                 return blockiert(satz("Die Startfolge der Solotänze passt nicht zum Starterfeld."));
         } else if (istDuellfinale(*r)) {
             if (losungFehlt(t, *r))
-                return wartet(satz("Die Duelle sind noch nicht gelost."));
+                return wartet(ausstehendeLosung(t, *r));
             if (hatAuslosung(*r) && !duelleGelost(t, *r))
                 return blockiert(satz("Die Auslosung der Duelle passt nicht zum Starterfeld."));
         }
-        if (const std::string m = wrGruppenHindernis(t, *r); !m.empty() && !gruppenEntbehrlich(t, *r))
+        if (const std::string m = wrGruppenHindernis(t, *r); !m.empty() && !(gruppenUngelost(*r) && rundenOhneCheckin(t))) // bei Gleichstand nennt das Ergebnis sie als Hinweis
             return wartet(m);
         h.stand = hatAuslosung(*r)       ? (r->einzelvortrag         ? satz("Startfolge liegt vor")
                                             : hatSolotaenze(t, *r) ? satz("Startfolge der Solotänze liegt vor")
                                                                    : satz("Auslosung liegt vor"))
-                  : istAuswahlrunde(*r) ? satz("Noch nicht ausgelost")
+                  : istAuswahlrunde(*r) || !ausstehendeLosung(t, *r).empty() ? satz("Noch nicht ausgelost")
                                         : satz("Keine Auslosung nötig");
         return h;
     case Ablaufschritt::Wertung: {
@@ -3282,6 +3302,8 @@ void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst)
     std::erase(r.digitalAbgegeben, wertungsrichterId); // setzt nur trageBogenEin
     auto &z = r.erfassteZettel;
     const auto it = std::find(z.begin(), z.end(), wertungsrichterId);
+    if (erfasst || it != z.end())
+        r.zettelstandBekannt = true; // zurückgenommene Zettel fehlen dann wirklich (kreuzeOhneZettelstand)
     if (erfasst && it == z.end())
         z.push_back(wertungsrichterId);
     else if (!erfasst && it != z.end())
