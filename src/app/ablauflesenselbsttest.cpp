@@ -14,6 +14,7 @@
 #include "kern/begriffe.h"
 #include "kern/solofinale.h"
 #include "kern/rundenablauf.h"
+#include "kern/verfahren.h"
 
 #include <QComboBox>
 #include <QDir>

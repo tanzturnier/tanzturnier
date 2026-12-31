@@ -98,6 +98,12 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - P3 Kein Fenster für die WDSF-Statusfolge (InProgress, Processing, Closed) gefunden; der Ablauf ruft sie über WdsfClient. Klären, ob gewollt.
 - P2 Reiter „Runden“ kennt die Entscheidung der Chairperson am Finalschnitt nicht (runden.cpp um Z. 935–950): Halbfinale mit Gleichstand auf 6–7, 5 gewählt, Finale angelegt; dort stehen 7 statt 5 weiter. Im Ablauf wdsf-einzel als Ausnahme vermerkt.
 - Ergänzung R2-AG-5: Auch der Zwischenstand auf dem Tablet nennt die Disqualifikation nicht; der geführte Ablauf zeigt das Paar ohne Platz.
+- P2 WDSF-Formation (AJS): „Qualifizierte Formationen“ druckt bei allen 0 in der Spalte Kreuze, „Wertungstabelle gesamt“ für die 1. und 2. Runde bei allen 0,000.
+- P2 WDSF-Formation: Rückzug und Disqualifikation in derselben Runde stehen in Rundenergebnis und Tablet-Wertung auf 8.–9., in allen Endergebnissen auf 8 und 9. Welche Regel gilt, ist offen.
+- P2 Webseite: Die Finaltabelle rundet AJS-Punkte auf eine Stelle (34,063 → 34,1).
+- P3 AJS: Feed lässt Zurückgezogene und Disqualifizierte in der Startfolge; Vermerke stehen im englischen Turnierbericht deutsch; Texte zu Kreuzen („Kreuzvorgabe“, „kein Kreuz“, „Regel 11“) auf Webseite, Qualifikationsübersicht und Turnierbericht; „Rückzug ab einem Tanz“ wird bei nur einem Tanz angeboten und tut nichts; „Paar 17“ statt „Formation 17“ im Dialog.
+- P3 Drucke: Deutsche Startliste nennt die Spalte „Club“ statt „Verein“ (listen.cpp); Fehlertexte nicht verfügbarer Listen sind im englischen Druck deutsch.
+- Verdacht, nicht nachgestellt: Ein von Hand nachgemeldetes Team könnte beim nächsten Laden von der WDSF doppelt erscheinen.
 
 ## Technisch offen
 
