@@ -826,7 +826,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         if (a.art == Art::Stichrunde)
             zusatz << tr("Stichrunde");
         else if (letzte >= 0)
-            zusatz << anzeigeRunde(t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
+            zusatz << anzeigeRunde(*m_k.v, t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
         karteDaten.ort = zusatz.join(QStringLiteral(" · "));

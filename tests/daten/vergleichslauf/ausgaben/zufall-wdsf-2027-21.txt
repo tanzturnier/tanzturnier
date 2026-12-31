@@ -9,7 +9,7 @@
   angabe> Startgruppe: Adult
   angabe> Startklasse: 
   angabe> Turnierart: Standard
-  zusatz WR:A,B,C,D,E,F,G,H,I,J,K,L; TL:; BS:
+  zusatz WR:A,B,C,D,E,F,G,H,I,J,K,L
   -- 
     s Nr. | Paar | Club | Nation
        100 |  |  | 
@@ -31,7 +31,7 @@
   angabe> Age group: Adult
   angabe> Class: 
   angabe> Discipline: Standard
-  zusatz Adj.:A,B,C,D,E,F,G,H,I,J,K,L; TD:; Ass.:
+  zusatz Adj.:A,B,C,D,E,F,G,H,I,J,K,L
   -- 
     s No. | Couple | Club | Nation
        100 |  |  | 
@@ -295,7 +295,7 @@
        L | WR L |  |  |  | 1
     h 12 Wertungsrichter.
 === veranstaltung panels
-  fehler Es sind keine Wertungsrichter-Panels angelegt.
+  fehler Es sind keine Wertungsgerichte angelegt.
 === veranstaltung offizielle
   fehler Es sind keine Turnierleiter oder Offiziellen erfasst.
 === veranstaltung wr-einsatzplan
@@ -434,19 +434,19 @@
        Paare angetreten | 8
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
-    s WR | Name | Verein
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
-       K | WR K | 
-       L | WR L | 
+    s WR | Name | Verein | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
+       K | WR K |  | 
+       L | WR L |  | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Vorrunde | 8 | 6 | 6 | 
@@ -484,19 +484,19 @@
        Couples started | 8
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
-    s Adj. | Name | Club
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
-       K | WR K | 
-       L | WR L | 
+    s Adj. | Name | Club | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
+       K | WR K |  | 
+       L | WR L |  | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
        First round | 8 | 6 | 6 | 
@@ -638,11 +638,11 @@
        Veranstalter: |  | 
        Ausrichter: |  | 
   -- 
-    s  | Nummer | Name | Verein | LTV
+    s  | Nummer | Name | Verein | Nation
        Turnierleiter: |  | – |  | 
        Beisitzer: |  | – |  | 
   -- Wertungsrichter: (12)
-    s Kürzel | Name | Verein | LTV
+    s Kürzel | Name | Verein | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -680,11 +680,11 @@
        Organiser: |  | 
        Host: |  | 
   -- 
-    s  | Number | Name | Club | Regional association
+    s  | Number | Name | Club | Nation
        Tournament Director: |  | – |  | 
        Assessor: |  | – |  | 
   -- Adjudicators: (12)
-    s Code | Name | Club | Regional association
+    s Code | Name | Club | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 

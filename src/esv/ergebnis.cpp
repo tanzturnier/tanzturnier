@@ -935,9 +935,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
         hinweis(wer + QSATZ(": abgemeldet, übertragen als „fehlt entschuldigt“ (Doku regelt Abmeldungen nicht)."));
     o.insert(QStringLiteral("status"), status.value_or(1));
     o.insert(QStringLiteral("meldungsTyp"), meldungstyp(m));
-    if (m.gesetztFuerRunde > 0)
-        hinweis(wer + QSATZ(": gesetzt – Anzahl Sterne ist im Programm nicht erfasst, übertragen als null."));
-    o.insert(QStringLiteral("sterne"), nullWert());
+    const int sterne = sterneVon(m);
+    o.insert(QStringLiteral("sterne"), sterne > 0 ? QJsonValue(sterne) : nullWert());
 
     // Ursprüngliche Startgruppe/Startklasse des Starters laut Startliste:
     // die eigene Einstufung laut Startbuch zur Turnierart (Ist-Einstufung,

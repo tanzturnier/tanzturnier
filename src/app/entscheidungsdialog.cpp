@@ -141,7 +141,7 @@ bool legeNaechsteRundeMitEntscheidungAn(QWidget *eltern, Turnier &t, int ri, int
         return ri >= 0 && ri < static_cast<int>(t.runden.size()) && istAjsRunde(t.runden[static_cast<std::size_t>(ri)])
                    ? legeFolgerundeNachAjsAn(t, ri, anzahl, art, regeln, fehler)
                    : legeNaechsteRundeAn(t, ri, anzahl, art, regeln, fehler);
-    const auto antwort = frageEntscheidung(eltern, e, anzeigeRunde(t, ri));
+    const auto antwort = frageEntscheidung(eltern, e, anzeigeRunde(t, ri, regeln));
     if (!antwort) {
         if (fehler)
             fehler->clear();

@@ -201,7 +201,7 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
     for (const auto &[art, name] : {std::pair{Seitenart::Uebersicht, "Übersicht"}, {Seitenart::Zeitplan, "Zeitplan"}, {Seitenart::Personalplan, "Personalplanung"},
                                     {Seitenart::Starter, "Starter"}, {Seitenart::Veranstaltung, "Veranstaltung"}, {Seitenart::Turniere, "Turniere"},
                                     {Seitenart::Flaechen, "Flächen"}, {Seitenart::Wertungsrichter, "Wertungsrichter"}, {Seitenart::Offizielle, "Turnierleitung"},
-                                    {Seitenart::Panels, "WR-Panels"}}) {
+                                    {Seitenart::Panels, "Wertungsgerichte"}}) {
         f.zeigeSeite(art);
         passt(f, QStringLiteral("Hauptfenster, Seite „%1“").arg(QString::fromUtf8(name)));
     }

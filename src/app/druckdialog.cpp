@@ -326,11 +326,15 @@ void DruckDialog::fuelleRunden()
         auto *gesamt = new QListWidgetItem(tr("Turnier gesamt"), m_runden);
         gesamt->setData(Qt::UserRole, -1);
         int zeile = 0;
-        for (const Rundeneintrag &e : rundenEintraege(t, regelnDesTurniers(m_v, t))) {
+        const auto eintraege = rundenEintraege(t, regelnDesTurniers(m_v, t));
+        for (std::size_t i = 0; i < eintraege.size(); ++i) {
+            const Rundeneintrag &e = eintraege[i];
+            const QString name = e.geplant ? anzeigeRundenname(e.name, i + 1 < eintraege.size() && eintraege[i + 1].name == QStringLiteral("Endrunde"))
+                                           : anzeigeRunde(m_v, t, e.index);
             // Starterbezeichnung der Wettbewerbsart (Schritt 8) im festen Text vor .arg().
             auto *item = new QListWidgetItem(
-                e.geplant ? starterText(m_v, t, tr("%1 (geplant, %2 Paare)")).arg(anzeigeRundenname(e.name)).arg(e.paare)
-                          : starterText(m_v, t, tr("%1 (%2 Paare)")).arg(anzeigeRundenname(e.name)).arg(e.paare),
+                e.geplant ? starterText(m_v, t, tr("%1 (geplant, %2 Paare)")).arg(name).arg(e.paare)
+                          : starterText(m_v, t, tr("%1 (%2 Paare)")).arg(name).arg(e.paare),
                 m_runden);
             item->setData(Qt::UserRole, e.index);
             if (e.geplant) {

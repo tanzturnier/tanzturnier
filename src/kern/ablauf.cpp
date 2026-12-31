@@ -2328,7 +2328,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             const long long angesetzt = minutenAus(t.datum + "T" + t.uhrzeit);
             const long long nun = minutenAus(jetzt);
             if (angesetzt >= 0 && nun >= 0 && nun < angesetzt)
-                h.push_back(satz("Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.", t.uhrzeit));
+                h.push_back(verbandDesTurniers(t) == Verband::WDSF
+                                ? satz("Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung der Chairperson, bitte vermerken.", t.uhrzeit)
+                                : satz("Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.", t.uhrzeit));
         }
         // WR-Check-in: nur Hinweis, nur wenn am Tag schon jemand eingecheckt ist.
         if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())

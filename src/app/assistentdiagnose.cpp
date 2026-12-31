@@ -83,6 +83,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Das WDSF Competition Management sieht bei %1 Paaren keine Freilose vor.", "z"},
     {"Das WDSF Competition Management sieht bei %1 Paaren höchstens %2 Freilose vor.", "zz"},
     {"Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.", "u"},
+    {"Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung der Chairperson, bitte vermerken.", "u"},
     {"Frühestens ab %1 Uhr (%2 %3 Minuten, %4).", "uszf"},
     {"Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).", "uzf"},
     {"Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", "z-"},

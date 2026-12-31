@@ -89,7 +89,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertungen der Runde", "Marks of the round"},
         {"Nationen und Vereine", "Nations and clubs"},
         {"Wertungsrichter", "Adjudicators"},
-        {"Wertungsrichter-Panels", "Adjudicator panels"},
+        {"Wertungsgerichte", "Adjudicator panels"},
         {"Turnierleitung und Offizielle", "Officials"},
         {"Wertungsrichter-Einsatzplan", "Adjudicator schedule"},
         {"Einsatzplan Turnierleitung", "Officials schedule"},
@@ -490,6 +490,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Vor- und Zwischenrunden", "First and intermediate rounds"},
         // --- Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10) --------------------
         {"Teilergebnis %1", "Partial result %1"},
+        {"Gesamtergebnis (gemeinsam mit „%1“)", "Overall result (together with “%1”)"},
+        {"Die Plätze dieses Turniers stehen unter „%1“.", "The places of this competition are listed under “%1”."},
         {"Plätze laut Gesamtergebnis (%1).", "Places as in the overall result (%1)."},
         {"Plätze nach der Platzierung in der eigenen Startgruppe bzw. Startklasse, neu durchnummeriert; geteilte Plätze "
          "bleiben geteilt (%1).",
@@ -543,7 +545,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Ausrichter", "Host"},
         {"Veranstalter:", "Organiser:"},
         {"Ausrichter:", "Host:"},
-        {"WR:%1; TL:%2; BS:%3", "Adj.:%1; TD:%2; Ass.:%3"},
+        {"TL:%1", "TD:%1"},
+        {"BS:%1", "Ass.:%1"},
         {"Aufstieg durch Beschluss", "Promotion by decision"},
         {"%1: Equality-Paar, ohne Aufstiegswertung (Pilot DVET, %2)",
          "%1: equality couple, no promotion points or placings (DVET pilot, %2)"},
@@ -646,7 +649,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Veranstaltungslisten ------------------------------------------------------
         {"Kennung", "Code"},
         {"%1 Wertungsrichter.", "%1 adjudicators."},
-        {"Panel %1", "Panel %1"},
+        {"Wertungsgericht %1", "Panel %1"},
         {"Funktion", "Role"},
         {"Es sind keine Wertungsrichter erfasst.", "No adjudicators have been entered."},
         {" (Nr. %1)", " (No. %1)"},

@@ -140,7 +140,7 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t, bool 
             p.schritte << Automatikschritt{.wahl = tanz, .wiederholt = true};
         } else {
             const Englischbereich bereich(videoEnglisch(t));
-            p.schritte << bauchbinde(w, videoTurnierName(t), videoRundenName(t, a.runde));
+            p.schritte << bauchbinde(w, videoTurnierName(t), videoRundenName(v, t, a.runde));
         }
     } else {
         // Qualifikation: Die Entscheidung fällt gerade. Danach steht die Siegerehrung aus.

@@ -784,6 +784,44 @@ private slots:
         QVERIFY(!se.contains(QStringLiteral("Stichrunde um Platz 1")));
     }
 
+    // Prüfrunde 2026-12-31, WC-3: Englische Seiten zeigten geteilte Plätze mit deutschen Ordnungspunkten („1.–2.“).
+    void englischePlaetzeOhnePunkt()
+    {
+        const Veranstaltung v = fixture();
+        HtmlExportOptionen o = festeZeit();
+        o.sprache = HtmlSprache::Englisch;
+        QTemporaryDir de, en;
+        QVERIFY(exportiereHtml(v, de.path(), festeZeit()).ok);
+        QVERIFY(exportiereHtml(v, en.path(), o).ok);
+        QCOMPARE(ersteZelle(lies(de.filePath("turnier-7.html")), "t7-nr-1234"), QStringLiteral("1.–2."));
+        QCOMPARE(ersteZelle(lies(en.filePath("turnier-7.html")), "t7-nr-1234"), QStringLiteral("1–2"));
+        static const QRegularExpression ordnung(QStringLiteral("\\d\\.–\\d|<td[^>]*>\\d+\\.</td>|(Rank|rank) \\d+\\."));
+        for (const QString &f : QDir(en.path()).entryList({QStringLiteral("*.html")}))
+            if (const auto m = ordnung.match(lies(en.filePath(f))); m.hasMatch())
+                QFAIL(qPrintable(f + QStringLiteral(": ") + m.captured()));
+    }
+
+    // Prüfrunde 2026-12-31, AA-6 und AA-8: Platz des disqualifizierten Paares und Turniername wie im Druck.
+    void disqualifiziertUndNameWieImDruck()
+    {
+        Veranstaltung v = fixture();
+        Turnier &t = v.turniere[0];
+        t.titel.clear();
+        t.zulassung = "WDSF";
+        t.turnierform = "WDSF World Open";
+        Runde &er = t.runden.back();
+        const int nr = er.startnummern.front();
+        er.ausfaelle.push_back({nr, static_cast<int>(er.wertungen.size()), Ausfallart::Disqualifikation, false, "Test", {}});
+        const QString soll = QStringLiteral("%1. D").arg(er.startnummern.size());
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        const QString s = lies(dir.filePath("turnier-7.html"));
+        QCOMPARE(ersteZelle(s, QStringLiteral("t7-nr-%1").arg(nr)), soll);
+        QCOMPARE(ersteZelle(s, QStringLiteral("t7-er-%1").arg(nr)), soll);
+        QVERIFY(s.contains(QStringLiteral("Hgr. C Standard</h1>")));
+        QVERIFY(!s.contains(QStringLiteral("(WDSF World Open)")));
+    }
+
     // Equality-Paare (TSO 2027 Anhang 8, Paket 1): Kennzeichen am Paar und
     // Legende auf allen Seiten des Turniers, nur mit gekennzeichnetem Paar;
     // englisch ohne deutsche Wörter.
@@ -884,6 +922,19 @@ private slots:
         QTemporaryDir live;
         const HtmlExportErgebnis le = LokalerOrdner().uebernimm(planeHtmlExport(v, live.path(), liveExportOptionen({}, 7)));
         QVERIFY(le.ok && le.dateien.contains(QStringLiteral("turnier-77.html")) && !le.dateien.contains(QStringLiteral("turnier-9.html")));
+        // Prüfrunde 2026-12-31, MP-4: Wer nicht angetreten ist, steht in keinem Teilergebnis; paare.html verwies trotzdem dorthin.
+        for (const int gehoertZu : {0, 77}) {
+            Veranstaltung w = v;
+            w.starter.push_back(paar(99, "Nie", "Da", "Club 1"));
+            melde(w.turniere[0], 99, 999);
+            w.turniere[0].meldungen.back().anwesenheit = Anwesenheit::FehltEntschuldigt;
+            w.turniere[0].meldungen.back().ursprungTurnierId = gehoertZu;
+            QTemporaryDir fehlt;
+            QVERIFY(exportiereHtml(w, fehlt.path(), festeZeit()).ok);
+            QVERIFY(lies(fehlt.filePath("paare.html")).contains(QStringLiteral("Muster, Nie")));
+            const QStringList tot = pruefeVerweise(fehlt.path());
+            QVERIFY2(tot.isEmpty(), qPrintable(tot.join(u'\n')));
+        }
         // Partnerseite: alle Verweise zeigen auf vorhandene Dateien.
         static const QRegularExpression href(QStringLiteral("href=\"([^\"#]+)"));
         for (auto it = href.globalMatch(sp); it.hasNext();) {

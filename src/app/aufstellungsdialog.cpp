@@ -48,7 +48,7 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
         auto *zeile = new QFormLayout;
         m_rundenwahl = new QComboBox(this);
         for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
-            m_rundenwahl->addItem(anzeigeRunde(t, i));
+            m_rundenwahl->addItem(anzeigeRunde(m_v, t, i));
         m_rundenwahl->setCurrentIndex(m_runde);
         m_rundenwahl->setToolTip(tr("Eine frühere Runde berichtigen. Die Runden danach behalten ihre Aufstellung."));
         zeile->addRow(tr("Runde"), m_rundenwahl);
@@ -615,7 +615,7 @@ void AufstellungsDialog::rufeAb(const QList<int> &starter, bool verbindlich)
         return beendeAbruf(grund);
     if (verbindlich
         && !frage(tr("%1: Aufstellung von %n Team(s) bei der ESV abrufen und übernehmen? Was für diese Runde angekreuzt ist, wird ersetzt.", nullptr,
-                     static_cast<int>(starter.size())).arg(anzeigeRunde(*turnier(), m_runde))
+                     static_cast<int>(starter.size())).arg(anzeigeRunde(m_v, *turnier(), m_runde))
                       + QStringLiteral("\n\n")
                       + tr("Die ESV vermerkt die Aufstellung als gelesen. Ab dem ersten Mal darf das Team in diesem Turnier nur noch zwischen den Personen "
                            "wechseln, die dann im Einsatz oder als Ersatz stehen. Das lässt sich nicht zurücknehmen."),

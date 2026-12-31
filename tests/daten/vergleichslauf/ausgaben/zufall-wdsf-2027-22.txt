@@ -9,7 +9,7 @@
   angabe> Startgruppe: Adult
   angabe> Startklasse: 
   angabe> Turnierart: Standard
-  zusatz WR:A,B,C,D,E,F,G,H; TL:; BS:
+  zusatz WR:A,B,C,D,E,F,G,H
   -- 
     s Nr. | Paar | Club | Nation
        100 |  |  | 
@@ -29,7 +29,7 @@
   angabe> Age group: Adult
   angabe> Class: 
   angabe> Discipline: Standard
-  zusatz Adj.:A,B,C,D,E,F,G,H; TD:; Ass.:
+  zusatz Adj.:A,B,C,D,E,F,G,H
   -- 
     s No. | Couple | Club | Nation
        100 |  |  | 
@@ -214,7 +214,7 @@
        H | WR H |  |  |  | 1
     h 8 Wertungsrichter.
 === veranstaltung panels
-  fehler Es sind keine Wertungsrichter-Panels angelegt.
+  fehler Es sind keine Wertungsgerichte angelegt.
 === veranstaltung offizielle
   fehler Es sind keine Turnierleiter oder Offiziellen erfasst.
 === veranstaltung wr-einsatzplan
@@ -347,15 +347,15 @@
        Paare angetreten | 6
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
-    s WR | Name | Verein
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
+    s WR | Name | Verein | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Endrunde | 6 | – | – | 
@@ -391,15 +391,15 @@
        Couples started | 6
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
-    s Adj. | Name | Club
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
+    s Adj. | Name | Club | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
        Final | 6 | – | – | 
@@ -497,11 +497,11 @@
        Veranstalter: |  | 
        Ausrichter: |  | 
   -- 
-    s  | Nummer | Name | Verein | LTV
+    s  | Nummer | Name | Verein | Nation
        Turnierleiter: |  | – |  | 
        Beisitzer: |  | – |  | 
   -- Wertungsrichter: (8)
-    s Kürzel | Name | Verein | LTV
+    s Kürzel | Name | Verein | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -535,11 +535,11 @@
        Organiser: |  | 
        Host: |  | 
   -- 
-    s  | Number | Name | Club | Regional association
+    s  | Number | Name | Club | Nation
        Tournament Director: |  | – |  | 
        Assessor: |  | – |  | 
   -- Adjudicators: (8)
-    s Code | Name | Club | Regional association
+    s Code | Name | Club | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 

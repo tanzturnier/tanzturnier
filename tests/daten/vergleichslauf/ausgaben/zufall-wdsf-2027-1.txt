@@ -9,7 +9,7 @@
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
-  zusatz WR:A,B,C,D,E,F,G,H,I,J; TL:; BS:
+  zusatz WR:A,B,C,D,E,F,G,H,I,J
   -- 
     s Nr. | Paar | Club | Nation
        100 |  |  | 
@@ -33,7 +33,7 @@
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
-  zusatz Adj.:A,B,C,D,E,F,G,H,I,J; TD:; Ass.:
+  zusatz Adj.:A,B,C,D,E,F,G,H,I,J
   -- 
     s No. | Couple | Club | Nation
        100 |  |  | 
@@ -425,7 +425,7 @@
        J | WR J |  |  |  | 1
     h 10 Wertungsrichter.
 === veranstaltung panels
-  fehler Es sind keine Wertungsrichter-Panels angelegt.
+  fehler Es sind keine Wertungsgerichte angelegt.
 === veranstaltung offizielle
   fehler Es sind keine Turnierleiter oder Offiziellen erfasst.
 === veranstaltung wr-einsatzplan
@@ -564,17 +564,17 @@
        Paare angetreten | 9
        Nicht angetreten | 0 entschuldigt, 0 unentschuldigt
   -- Wertungsgericht
-    s WR | Name | Verein
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
+    s WR | Name | Verein | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Vorrunde | 9 | 6 | 6 | 
@@ -615,17 +615,17 @@
        Couples started | 9
        Did not start | 0 excused, 0 not excused
   -- Adjudicators
-    s Adj. | Name | Club
-       A | WR A | 
-       B | WR B | 
-       C | WR C | 
-       D | WR D | 
-       E | WR E | 
-       F | WR F | 
-       G | WR G | 
-       H | WR H | 
-       I | WR I | 
-       J | WR J | 
+    s Adj. | Name | Club | Nation
+       A | WR A |  | 
+       B | WR B |  | 
+       C | WR C |  | 
+       D | WR D |  | 
+       E | WR E |  | 
+       F | WR F |  | 
+       G | WR G |  | 
+       H | WR H |  | 
+       I | WR I |  | 
+       J | WR J |  | 
   -- Rounds
     s Round | Couples | Marks | Qualified | Decision / reason
        First round | 9 | 6 | 6 | 
@@ -798,11 +798,11 @@
        Veranstalter: |  | 
        Ausrichter: |  | 
   -- 
-    s  | Nummer | Name | Verein | LTV
+    s  | Nummer | Name | Verein | Nation
        Turnierleiter: |  | – |  | 
        Beisitzer: |  | – |  | 
   -- Wertungsrichter: (10)
-    s Kürzel | Name | Verein | LTV
+    s Kürzel | Name | Verein | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -838,11 +838,11 @@
        Organiser: |  | 
        Host: |  | 
   -- 
-    s  | Number | Name | Club | Regional association
+    s  | Number | Name | Club | Nation
        Tournament Director: |  | – |  | 
        Assessor: |  | – |  | 
   -- Adjudicators: (10)
-    s Code | Name | Club | Regional association
+    s Code | Name | Club | Nation
        A: | WR A |  | 
        B: | WR B |  | 
        C: | WR C |  | 
@@ -2479,7 +2479,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <p class="hinweis">Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J</p>
 <details class="erklaerung"><summary>So liest man diese Seite</summary>
 <p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
-<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.</p>
+<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.</p>
 <p>R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.</p>
 </details>
 </main>
@@ -2517,7 +2517,7 @@ Nr.  Platz  Summe  LW  Regel
 LW = LW
 Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J
 In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
-Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.
+Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.
 R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.
 
 Stand: 01.12.2026, 12:00 Uhr
@@ -2753,7 +2753,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, von denen sie kommen („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 <p class="hinweis">VR = Vorrunde, ER = Endrunde</p>
 <p class="hinweis">LW = LW</p>
@@ -2862,7 +2862,7 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, von denen sie kommen („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 VR = Vorrunde, ER = Endrunde
 LW = LW
@@ -2976,7 +2976,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </tbody>
 </table>
 </div>
-<p class="hinweis">Ein Klick auf das Paar zeigt alle seine Wertungen.</p>
+<p class="hinweis">Ein Klick auf den Namen zeigt alle Wertungen dazu.</p>
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
@@ -3001,7 +3001,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <details class="erklaerung"><summary>So liest man diese Seite</summary>
 <p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
 <p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
-<p>„Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.</p>
+<p>„Paare geschlagen“ sagt, wie viele Paare dieses Turniers schlechter platziert sind.</p>
 <p>Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und A bis S.</p>
 </details>
 <section aria-labelledby="offizielle">
@@ -3063,7 +3063,7 @@ Platz  Nr.  Paar / Verein  Paare geschlagen
 8.–9.  101                                0
 8.–9.  102                                0
 
-Ein Klick auf das Paar zeigt alle seine Wertungen.
+Ein Klick auf den Namen zeigt alle Wertungen dazu.
 
 Endrunde
 --------
@@ -3081,7 +3081,7 @@ Platz  Nr.  Paar  Summe  LW
 LW = LW
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
 In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
-„Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.
+„Paare geschlagen“ sagt, wie viele Paare dieses Turniers schlechter platziert sind.
 Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und A bis S.
 
 Turnierleitung und Wertungsrichter
@@ -4326,7 +4326,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "art": "ergebnis",
             "dauer": 15,
             "teil": 1,
-            "teile": 1,
+            "teile": 2,
             "turnier": "Zufall",
             "ueberschrift": "Endergebnis",
             "untertitel": "9 Starter",
@@ -4378,7 +4378,18 @@ Stand: 01.12.2026, 12:00 Uhr
                     "platz": "8.–9.",
                     "startnummer": 101,
                     "verein": ""
-                },
+                }
+            ]
+        },
+        {
+            "art": "ergebnis",
+            "dauer": 15,
+            "teil": 2,
+            "teile": 2,
+            "turnier": "Zufall",
+            "ueberschrift": "Endergebnis",
+            "untertitel": "9 Starter",
+            "zeilen": [
                 {
                     "name": "",
                     "platz": "8.–9.",
@@ -4660,7 +4671,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <p class="hinweis">Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J</p>
 <details class="erklaerung"><summary>So liest man diese Seite</summary>
 <p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
-<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.</p>
+<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.</p>
 <p>R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.</p>
 </details>
 </main>
@@ -4698,7 +4709,7 @@ Nr.  Platz  Summe  LW  Regel
 LW = LW
 Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J
 In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
-Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.
+Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein Wertungsrichter, ein Punkt: schon entschieden.
 R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.
 
 Stand: 01.12.2026, 12:00 Uhr
@@ -4934,7 +4945,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, von denen sie kommen („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 <p class="hinweis">VR = Vorrunde, ER = Endrunde</p>
 <p class="hinweis">LW = LW</p>
@@ -5043,7 +5054,7 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, von denen sie kommen („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 VR = Vorrunde, ER = Endrunde
 LW = LW
@@ -5157,7 +5168,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </tbody>
 </table>
 </div>
-<p class="hinweis">Ein Klick auf das Paar zeigt alle seine Wertungen.</p>
+<p class="hinweis">Ein Klick auf den Namen zeigt alle Wertungen dazu.</p>
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
@@ -5182,7 +5193,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <details class="erklaerung"><summary>So liest man diese Seite</summary>
 <p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
 <p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
-<p>„Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.</p>
+<p>„Paare geschlagen“ sagt, wie viele Paare dieses Turniers schlechter platziert sind.</p>
 <p>Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und A bis S.</p>
 </details>
 <section aria-labelledby="offizielle">
@@ -5244,7 +5255,7 @@ Platz  Nr.  Paar / Verein  Paare geschlagen
 8.–9.  101                                0
 8.–9.  102                                0
 
-Ein Klick auf das Paar zeigt alle seine Wertungen.
+Ein Klick auf den Namen zeigt alle Wertungen dazu.
 
 Endrunde
 --------
@@ -5262,7 +5273,7 @@ Platz  Nr.  Paar  Summe  LW
 LW = LW
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
 In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
-„Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.
+„Paare geschlagen“ sagt, wie viele Paare dieses Turniers schlechter platziert sind.
 Hauptgruppe, Masters oder Jugend bezeichnet das Alter der Paare. Die Klassen steigen von D über C, B und A bis S.
 
 Turnierleitung und Wertungsrichter
@@ -6507,7 +6518,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "art": "ergebnis",
             "dauer": 15,
             "teil": 1,
-            "teile": 1,
+            "teile": 2,
             "turnier": "Zufall",
             "ueberschrift": "Endergebnis",
             "untertitel": "9 Starter",
@@ -6559,7 +6570,18 @@ Stand: 01.12.2026, 12:00 Uhr
                     "platz": "8.–9.",
                     "startnummer": 101,
                     "verein": ""
-                },
+                }
+            ]
+        },
+        {
+            "art": "ergebnis",
+            "dauer": 15,
+            "teil": 2,
+            "teile": 2,
+            "turnier": "Zufall",
+            "ueberschrift": "Endergebnis",
+            "untertitel": "9 Starter",
+            "zeilen": [
                 {
                     "name": "",
                     "platz": "8.–9.",

@@ -944,6 +944,39 @@ private slots:
         }
     }
 
+    // Prüfrunde 2026-12-31, TAF-10: „hinter dem Crew“. Sätze mit „das Paar“ passen nicht zu jeder Starterbezeichnung.
+    void crewSeitenOhneFalschenArtikel()
+    {
+        Turnier t = turnier("House Battle Crew", 7, 3);
+        QCOMPARE(tanze(t, 11), std::string());
+        HtmlExportOptionen o;
+        o.wertungenAuchGegenRegel = true;
+        static const QRegularExpression falsch(QStringLiteral("\\b([Dd]as|[Dd]em|[Ee]in|[Ee]inem|[Kk]ein) Crew\\b|\\bPaare? geschlagen"));
+        bool erklaert = false;
+        for (const auto &[datei, html] : webseite(t, o)) {
+            const auto m = falsch.match(html);
+            QVERIFY2(!m.hasMatch(), qPrintable(datei + QStringLiteral(": ") + m.captured()));
+            erklaert |= html.contains(QStringLiteral("„Crews geschlagen“ sagt"));
+        }
+        QVERIFY(erklaert);
+    }
+
+    // Prüfrunde 2026-12-31, AA-5: Die Battles um Platz 1 und 3 blieben in englischen Ausgaben deutsch.
+    void battleRundenEnglisch()
+    {
+        Turnier t = turnier("House Battle Crew", 7, 3);
+        QCOMPARE(tanze(t, 11), std::string());
+        QStringList namen;
+        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+            namen << QString::fromStdString(rundenNameEnglisch(t, i, taf()));
+        QVERIFY2(namen.contains(QStringLiteral("Battle for place 1")) && namen.contains(QStringLiteral("Battle for place 3")), qPrintable(namen.join(u'|')));
+        HtmlExportOptionen o;
+        o.sprache = HtmlSprache::Englisch;
+        o.wertungenAuchGegenRegel = true;
+        for (const auto &[datei, html] : webseite(t, o))
+            QVERIFY2(!html.contains(QStringLiteral("Battle um")), qPrintable(datei));
+    }
+
     // F.2.8.10: höchste Klasse, für die mehr als die Hälfte ist. Fünf Richter: S, A, A, B, C → A.
     void sichtung()
     {

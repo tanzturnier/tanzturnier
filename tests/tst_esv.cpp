@@ -393,6 +393,30 @@ private slots:
         QCOMPARE(d.mediaType, QStringLiteral("application/vnd.tanzsport.esv.v1.ergebnis.l2+json"));
     }
 
+    // Prüfrunde 2026-12-31, DTV-5: `sterne` war immer null, dazu der Hinweis, das Programm erfasse keine Sterne.
+    void sterneDerGesetztenPaare()
+    {
+        Veranstaltung v = testturnier(false);
+        std::vector<Meldung> &m = v.turniere[0].meldungen;
+        m[0].gesetztFuerRunde = 3;
+        m[1].gesetztFuerRunde = 2;
+        esv::Optionen o;
+        o.endergebnis = true;
+        const auto d = esv::erzeugeErgebnis(v, 0, o);
+        Schemapruefer p = pruefer();
+        const QStringList f = p.pruefe(d.dokument.object(), p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(f.isEmpty(), qPrintable(f.join(QLatin1Char('\n'))));
+        std::map<int, QJsonValue> sterne;
+        for (const QJsonValue &s : d.dokument.object().value("starter").toArray())
+            sterne[s.toObject().value("startNr").toInt()] = s.toObject().value("sterne");
+        QCOMPARE(sterne.at(m[0].startnummer), QJsonValue(2));
+        QCOMPARE(sterne.at(m[1].startnummer), QJsonValue(1));
+        QVERIFY(sterne.at(m[2].startnummer).isNull());
+        QVERIFY(!fehlertexte(d.befunde).join(u' ').contains(QStringLiteral("Sterne")));
+        for (const auto &b : d.befunde)
+            QVERIFY2(!b.text.contains(QStringLiteral("Sterne")), qPrintable(b.text));
+    }
+
     // TSO 2027: vd 1/2/3 (F I 10.2, C 19) und meldungsTyp 3/4 (F I 6.6, C 16.3.4).
     void tso2027VdUndMeldungstyp()
     {

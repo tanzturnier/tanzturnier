@@ -61,6 +61,8 @@ const std::map<std::string, std::string> &tabelle()
         {"Stichrunde", "Dance-off"},
         {"Halbfinale", "Semi-final"},
         {"Viertelfinale", "Quarter-final"},
+        {"Battle um Platz 1", "Battle for place 1"}, // TAF E.1.7.4, Namen aus der Regeldatei
+        {"Battle um Platz 3", "Battle for place 3"},
         // Rollen
         {"Wertungsrichter", "Adjudicator"},
         {"Turnierleiter", "Tournament Director"},

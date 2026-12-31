@@ -131,6 +131,8 @@ std::string gemeinsamerTitel(const Veranstaltung &v, const Turnier &t)
     return s;
 }
 
+int rasterzeilen(const Monitorauswahl &a) { return a.zeilen > 0 ? a.zeilen : kZeilenRaster; }
+
 // Teilt Zeilenlisten in Bildschirme zu höchstens `je` Zeilen.
 void haengeZeilenAn(std::vector<Bildschirm> &aus, const Bildschirm &vorlage, const std::vector<Monitorzeile> &zeilen,
                     int je)
@@ -227,7 +229,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
             b.turnier = turnierTitel(t);
             b.ueberschrift = satz("%1 – Startreihenfolge", rundenName(t, ri));
             b.untertitel = satz("%1 (solo)", taenze[d]);
-            haengeGruppenAn(aus, b, {std::move(g)}, a.zeilen);
+            haengeGruppenAn(aus, b, {std::move(g)}, rasterzeilen(a));
         }
         return;
     }
@@ -263,7 +265,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
             b.untertitel = los.size() > 1 || taenze.size() > 1 ? satz("für alle Tänze") : (taenze.empty() ? std::string() : taenze.front());
         else
             b.untertitel = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
-        haengeGruppenAn(aus, b, gruppen, a.zeilen);
+        haengeGruppenAn(aus, b, gruppen, rasterzeilen(a));
     }
 }
 
@@ -297,13 +299,13 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
                               : satz("nach der %1 · %2", diese, paareText(weiter.size()));
         if (const std::size_t direkt = direktQualifizierte(t, k).size(); direkt > 0)
             b.untertitel += satz(" · dazu %1 direkt qualifiziert", direkt);
-        haengeNummernAn(aus, b, weiter, a.zeilen * kNummernJeZeile);
+        haengeNummernAn(aus, b, weiter, rasterzeilen(a) * kNummernJeZeile);
         if (hoffnung) { // die Übrigen sind nicht ausgeschieden
             std::vector<int> uebrige = t.runden[static_cast<std::size_t>(k) + 1].startnummern;
             std::sort(uebrige.begin(), uebrige.end());
             b.ueberschrift = satz("In der Hoffnungsrunde");
             b.untertitel = paareText(uebrige.size());
-            haengeNummernAn(aus, b, uebrige, a.zeilen * kNummernJeZeile);
+            haengeNummernAn(aus, b, uebrige, rasterzeilen(a) * kNummernJeZeile);
         }
     }
     if (a.ausgeschiedene) {
@@ -322,7 +324,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         b.turnier = gemeinsamerTitel(v, t);
         b.ueberschrift = finale ? satz("Ausgeschieden im %1", diese) : satz("Ausgeschieden in der %1", diese);
         b.untertitel = paareText(zeilen.size());
-        haengeZeilenAn(aus, b, zeilen, a.zeilen);
+        haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
     }
 }
 
@@ -375,7 +377,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(*u);
         b.ueberschrift = satz("Endergebnis");
         b.untertitel = paareText(zeilen.size());
-        haengeZeilenAn(aus, b, zeilen, a.zeilen);
+        haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
     }
     if (!teile.empty())
         return;
@@ -393,7 +395,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     b.turnier = gemeinsamerTitel(v, t);
     b.ueberschrift = satz("Endergebnis");
     b.untertitel = paareText(zeilen.size());
-    haengeZeilenAn(aus, b, zeilen, a.zeilen);
+    haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
 }
 
 void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Turnier &t,
@@ -414,7 +416,7 @@ void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v
     b.ueberschrift = satz("Startliste");
     b.untertitel = t.uhrzeit.empty() ? paareText(zeilen.size())
                                        : satz("Beginn %1 Uhr · %2", t.uhrzeit, paareText(zeilen.size()));
-    haengeZeilenAn(aus, b, zeilen, a.zeilen);
+    haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
 }
 
 // Je Fläche der laufende und die nächsten Blöcke, so viele wie auf einen Bildschirm passen.
@@ -430,7 +432,7 @@ void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         for (const Programmpunkt &x : f.punkte) {
             if (x.stand == Prognosezeit::Stand::Beendet)
                 continue;
-            if (b.bloecke.size() >= static_cast<std::size_t>(a.zeilen))
+            if (b.bloecke.size() >= static_cast<std::size_t>(rasterzeilen(a)))
                 break;
             const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
             b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(*t),
@@ -458,7 +460,8 @@ bool istHeute(const Veranstaltung &v, const Turnier &t, const std::string &heute
 
 Monitorauswahl begrenzt(Monitorauswahl a)
 {
-    a.zeilen = std::clamp(a.zeilen, 4, 30);
+    if (a.zeilen != 0)
+        a.zeilen = std::clamp(a.zeilen, 4, 30);
     a.letzteAbgeschlossene = std::clamp(a.letzteAbgeschlossene, 0, 20);
     for (int *d : {&a.dauerTitel, &a.dauerAuslosung, &a.dauerQualifizierte, &a.dauerAusgeschiedene, &a.dauerErgebnis,
                    &a.dauerStartliste, &a.dauerZeitplan})

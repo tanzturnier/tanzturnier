@@ -298,7 +298,9 @@ QString uebersetzeKernsatz(const QString &deutsch)
 {
     static QMutex sperre; // Druck und Server dürfen aus eigenen Fäden rufen
     const QMutexLocker halter(&sperre);
-    return uebersetze(deutsch, 0);
+    // Geteilte Plätze (platzText) ohne deutsche Ordnungspunkte: „3.–4.“ → „3–4“.
+    static const QRegularExpression platzbereich(QStringLiteral("\\b(\\d+)\\.–(\\d+)\\.(?!\\d)"));
+    return uebersetze(deutsch, 0).replace(platzbereich, QStringLiteral("\\1–\\2"));
 }
 
 QList<Kernzerlegung> zerlegeKernsatz(const QString &deutsch)

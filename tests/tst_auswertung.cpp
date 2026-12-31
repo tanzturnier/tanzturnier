@@ -2159,6 +2159,11 @@ private slots:
         beginneTurnier(t, "2026-12-19T13:40:00");
         QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "angesetzten Zeit"));
         QVERIFY(!enthaelt(schrittHinweise(v, t, {}, "2026-12-19T14:01:00"), "angesetzten Zeit"));
+        // Prüfrunde 2026-12-31, WC-4: Bei der WDSF entscheidet die Chairperson.
+        QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung des Turnierleiters"));
+        t.zulassung = "WDSF";
+        QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung der Chairperson"));
+        QVERIFY(!enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "Entscheidung des Turnierleiters"));
     }
 
     void hoffnungsrundeUndGesetztePaare()

@@ -500,8 +500,7 @@ void TurnierFenster::aktualisiereRundenreiter()
     for (size_t k = 0; k < m_stationen.size(); ++k) {
         const Rundenstation &s = m_stationen[k];
         const bool geplant = s.rundenIndex < 0;
-        const QString name = anzeigeRundenname(geplant ? QString::fromStdString(planrundenName(*m_k.v, t, s.kennung, s.generalLook))
-                                                       : rundenBezeichnung(t, s.rundenIndex, regelnDesTurniers(*m_k.v, t)));
+        const QString name = geplant ? anzeigePlanrunde(*m_k.v, t.id, s.kennung, s.generalLook) : anzeigeRunde(*m_k.v, t, s.rundenIndex);
         const QString paare = starterText(*m_k.v, t, geplant ? tr("voraussichtlich %1 Paare") : tr("%1 Paare")).arg(s.paare);
         QString stand;
         switch (s.zustand) {

@@ -671,6 +671,25 @@ private slots:
         QCOMPARE(l[l.size() - 3].dauer, 30 * 60);
     }
 
+    // Prüfrunde 2026-12-31, AA-4: Zeitplan und „Als Nächstes“ nannten die letzte Zwischenrunde beim DTV „Intermediate round“, Druck und Feed „Semi-final“.
+    void letzteZwischenrundeEnglisch()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 40, "OT")});
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(kennungen(planrunden(v, t)), (std::vector<std::string>{"vorrunde", "zwischenrunde-1", "zwischenrunde-2", "endrunde"}));
+        const auto name = [&](const char *kennung, bool englisch = true) { return programmrundenName(v, t, kennung, false, englisch); };
+        QCOMPARE(name("zwischenrunde-1"), std::string("Intermediate round 1"));
+        QCOMPARE(name("zwischenrunde-2"), std::string("Semi-final"));
+        QCOMPARE(name("zwischenrunde-2", false), std::string("2. Zwischenrunde"));
+        QCOMPARE(name("endrunde"), std::string("Final"));
+        // Getanzte Runden: wie Druck und Webseite.
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 40, 12);
+        legeRundeAn(v.turniere[0], Rundenart::Zwischenrunde, 12, 6);
+        legeRundeAn(v.turniere[0], Rundenart::Endrunde, 6, 0);
+        QCOMPARE(name("zwischenrunde-1"), rundenNameEnglisch(t, 1, regelnDesTurniers(v, t)));
+        QCOMPARE(name("zwischenrunde-1"), std::string("Semi-final"));
+    }
+
     void optimieren()
     {
         // Vier Turniere hintereinander, jedes wartet seine eigenen Pausen ab.
