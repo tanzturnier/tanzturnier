@@ -244,7 +244,7 @@ Check-ins, die am Hauptrechner selbst gemacht wurden, meldet dann niemand. Haben
 
 Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag.
 
-Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das nicht mehr vergleichen.
+Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 
