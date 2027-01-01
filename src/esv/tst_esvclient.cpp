@@ -11,6 +11,7 @@
 #include "esv/esvrangliste.h"
 #include "esv/esvjson.h"
 #include "kern/aufstellung.h"
+#include "kern/auswertung.h"
 #include "kern/stammdaten.h"
 
 #include <QDir>
@@ -20,6 +21,7 @@
 #include <QTemporaryDir>
 #include <QJsonDocument>
 #include <QJsonValue>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -57,6 +59,38 @@ EsvErgebnis<T> hole(F aufruf)
 
 const QByteArray kErgebnis = R"({"endergebnis":true,"taenze":["LW","TG","QU"],"starter":[]})";
 const QByteArray kErgebnisOhneFeld = R"({"taenze":["LW","TG","QU"],"starter":[]})";
+
+// Gegenstelle, die Abfragen beantwortet (Verbindung bleibt offen) und nach jeder Meldung ohne Antwort schließt.
+struct Abbrecher : QTcpServer {
+    int meldungen = 0;
+    QByteArray antwort = "[]", typ = "application/json";
+    Abbrecher()
+    {
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            while (QTcpSocket *s = nextPendingConnection()) {
+                auto puffer = std::make_shared<QByteArray>();
+                connect(s, &QTcpSocket::readyRead, this, [this, s, puffer] {
+                    *puffer += s->readAll();
+                    const qsizetype ende = puffer->indexOf("\r\n\r\n");
+                    if (ende < 0)
+                        return;
+                    const auto m = QRegularExpression(QStringLiteral("content-length: *(\\d+)"), QRegularExpression::CaseInsensitiveOption)
+                                       .match(QString::fromLatin1(puffer->left(ende)));
+                    if (puffer->size() < ende + 4 + m.captured(1).toInt())
+                        return;
+                    const bool get = puffer->startsWith("GET ");
+                    puffer->clear();
+                    if (!get) {
+                        ++meldungen;
+                        s->disconnectFromHost();
+                        return;
+                    }
+                    s->write("HTTP/1.1 200 OK\r\nContent-Type: " + typ + "\r\nContent-Length: " + QByteArray::number(antwort.size()) + "\r\n\r\n" + antwort);
+                });
+            }
+        });
+    }
+};
 
 } // namespace
 
@@ -691,6 +725,51 @@ private slots:
         const auto l = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
         QCOMPARE(int(l.fehler.art), art);
         QVERIFY(l.wert.isEmpty());
+    }
+
+    // R2-ESV-6: Lehnt die ESV eine Meldung ab, steht ihr Grund in der Meldung des Programms.
+    void ablehnungNenntGrund_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<QString>("grund");
+        QTest::newRow("405") << 405 << "Turnierbeginn";
+        QTest::newRow("602") << 602 << "geschlossen";
+        QTest::newRow("603") << 603 << "nächsten Woche";
+        QTest::newRow("604") << 604 << "Ergebnisdatensatz";
+        QTest::newRow("605") << 605 << "angefragter Turnierart";
+        QTest::newRow("606") << 606 << "Datenempfang";
+    }
+    void ablehnungNenntGrund()
+    {
+        QFETCH(int, code);
+        QFETCH(QString, grund);
+        Aufbau a;
+        a.api.antworteMit = code;
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("Grund laut ESV: ")) && e.fehler.text.contains(grund), qPrintable(e.fehler.text));
+    }
+
+    // R2-ESV-7: Bricht die Verbindung nach dem Empfang ab, geht die Meldung kein zweites Mal hinaus.
+    void meldungNurEinmal_data()
+    {
+        QTest::addColumn<bool>("verbindungSchonOffen");
+        QTest::newRow("neu") << false;
+        QTest::newRow("wiederverwendet") << true;
+    }
+    void meldungNurEinmal()
+    {
+        QFETCH(bool, verbindungSchonOffen);
+        Abbrecher server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        Aufbau a;
+        QVERIFY(a.client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))));
+        a.client.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString::fromLatin1(kToken)});
+        if (verbindungSchonOffen)
+            (void)hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+        QVERIFY(!e.ok());
+        QTest::qWait(300);
+        QCOMPARE(server.meldungen, 1);
     }
 
     void tokenFehlerMit403()
@@ -1358,6 +1437,82 @@ private slots:
         bool ok = false;
         const EsvStartliste l = liesEsvStartliste(R"({"starter":[{"id":1,"team":{"name":"A","aufstellungVersion":null}},{"id":2,"team":{"name":"B"}}]})", &ok);
         QVERIFY(ok && l.digitaleStartaufstellung.isEmpty() && l.starter.at(0).aufstellungVersion == 0 && l.starter.at(1).aufstellungVersion == -1);
+    }
+
+    // ESV-1: Eine in der ESV zurückgenommene Abmeldung kommt an; eine im Programm eingetragene bleibt.
+    void abmeldungDerEsvZurueckgenommen()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        const auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        EsvVeranstaltungsdaten ab = daten;
+        for (EsvMeldung &x : ab.startliste.starter[0].meldungen)
+            x.meldung = false;
+        for (const bool ersterAbruf : {true, false}) { // schon so geladen, oder erst beim erneuten Laden abgemeldet
+            Veranstaltung v = veranstaltungAusEsv(ersterAbruf ? ab : daten);
+            const int muster = v.starter[0].id;
+            if (!ersterAbruf)
+                QVERIFY(aktualisiereAusEsv(v, ab).fehler.isEmpty());
+            QCOMPARE(meldungVon(v.turniere[0], muster)->status, Meldestatus::Abgemeldet);
+            const EsvAbgleichbericht b = aktualisiereAusEsv(v, daten);
+            QCOMPARE(meldungVon(v.turniere[0], muster)->status, Meldestatus::Regulaer);
+            QVERIFY(b.neu >= 1);
+            meldungVon(v.turniere[0], muster)->status = Meldestatus::Abgemeldet; // jetzt im Programm
+            aktualisiereAusEsv(v, daten);
+            QCOMPARE(meldungVon(v.turniere[0], muster)->status, Meldestatus::Abgemeldet);
+        }
+    }
+
+    // R2-ESV-8: Eine nur gespeicherte ESV-Datei steht in der Abschlussliste anders da als ein angenommenes Ergebnis.
+    void angenommenStehtInDerAbschlussliste()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.ablauf.esvErstellt = true;
+        v.turniere.push_back(t);
+        Abschlusslage l = abschlusslageImTurnier(v, v.turniere[0], {});
+        l.esvNoetig = true;
+        const auto hat = [](const Abschlusslage &x, const char *wort) {
+            return std::ranges::any_of(erledigteAbschlusspunkte(x), [&](const std::string &p) { return p.find(wort) != std::string::npos; });
+        };
+        QVERIFY(hat(l, "ESV-Ergebnisdatei erstellt") && !hat(l, "angenommen"));
+        v.turniere[0].ablauf.esvAngenommen = true;
+        l = abschlusslageImTurnier(v, v.turniere[0], {});
+        l.esvNoetig = true;
+        QVERIFY(hat(l, "angenommen"));
+    }
+
+    // R2-ESV-9: Erneutes Laden nennt geänderte Startzeit, Klasse, Wertungsrichter und Turnierleitung.
+    void geaenderteTurnierangabenGenannt()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        const auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        const auto abgleich = [&](const EsvVeranstaltungsdaten &d) { return aktualisiereAusEsv(v, d).hinweise.join(u'\n'); };
+        const QStringList worte{QStringLiteral("Startzeit"), QStringLiteral("Startklasse"), QStringLiteral("Wertungsrichter"), QStringLiteral("Turnierleiter")};
+        const QString ohne = abgleich(daten);
+        QVERIFY2(!ohne.contains(QStringLiteral("laut ESV jetzt")), qPrintable(ohne));
+        for (const QString &w : worte)
+            QVERIFY2(!ohne.contains(w), qPrintable(ohne));
+        EsvVeranstaltungsdaten neu = daten;
+        EsvTurnier &t = neu.veranstaltung.turniere[0];
+        QVERIFY(!t.wertungsrichter.isEmpty());
+        t.startzeit = t.startzeitKorrigiert = QStringLiteral("23:45");
+        t.startklasseLiga = QStringLiteral("S");
+        t.wertungsrichter.removeLast();
+        t.turnierleiter = QStringLiteral("DE999999999");
+        const QString text = abgleich(neu);
+        for (const QString &w : worte)
+            QVERIFY2(text.contains(w), qPrintable(w + u": " + text));
+        QVERIFY(text.contains(QStringLiteral("23:45")));
     }
 
     // Die ESV vergibt Startnummern je Turnier: Nr. 1 gibt es in jedem, innerhalb eines Turniers nur einmal

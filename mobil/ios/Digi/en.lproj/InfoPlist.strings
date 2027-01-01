@@ -1,3 +1,4 @@
 CFBundleDisplayName = "Digi Judging";
+NSCameraUsageDescription = "Only to read the marks of another device without a connection as a QR code. No pictures are stored or sent.";
 NSLocationWhenInUseUsageDescription = "Only to show the name of the Wi-Fi network. Your location is neither stored nor sent.";
 NSLocalNetworkUsageDescription = "To connect to the competition computer on the event's Wi-Fi.";

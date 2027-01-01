@@ -474,6 +474,71 @@ private:
     QHash<QString, EsvLizenztraeger> m_personen;
 };
 
+// Was die ESV an einem Turnier anders führt als hier: nur nennen, eingetragen bleibt der hiesige Stand. Bei
+// WDSF-Turnieren kommen Klasse und Wertungsgericht von der WDSF.
+void nenneGeaendert(Veranstaltung &v, const EsvVeranstaltung &e, QStringList &hinweise)
+{
+    QHash<QString, EsvLizenztraeger> personen;
+    for (const auto &l : e.wertungsrichter)
+        personen.insert(l.id, l);
+    for (const auto &l : e.funktionaere)
+        personen.insert(l.id, l);
+    const auto name = [&](const QString &pid) {
+        const EsvLizenztraeger l = personen.value(pid);
+        const QString n = ganzerName(l.titel, l.vorname, l.nachname);
+        return n.isEmpty() ? pid : n;
+    };
+    const auto hier = [&](auto &liste, const QString &pid) {
+        const auto *p = findeOffiziellen(liste, ss(pid), ss(personen.value(pid).wdsfMin));
+        return p ? p->id : -1;
+    };
+    for (const Turnier &t : v.turniere)
+        for (const EsvTurnier &et : e.turniere) {
+            if (!t.ausEsv || t.turnierNummer != std::to_string(et.id))
+                continue;
+            const auto nenne = [&](const QString &was, const QString &dort, const QString &da) {
+                hinweise << EsvVeranstaltungslader::tr("%1: %2 laut ESV jetzt „%3“, eingetragen ist „%4“; bitte prüfen.")
+                                .arg(turnierKurz(t), was, dort, da);
+            };
+            const auto vergleiche = [&](const QString &was, const QString &dort, const std::string &da) {
+                if (!dort.isEmpty() && dort != QString::fromStdString(da))
+                    nenne(was, dort, QString::fromStdString(da));
+            };
+            vergleiche(EsvVeranstaltungslader::tr("Startzeit"), uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert), t.uhrzeit);
+            if (et.von.isValid())
+                vergleiche(EsvVeranstaltungslader::tr("Datum"), et.von.date().toString(Qt::ISODate), t.datum);
+            if (!istWdsfTurnier(t)) {
+                vergleiche(EsvVeranstaltungslader::tr("Startgruppe"), esvStartgruppeLang(et.startgruppe), t.startgruppe);
+                vergleiche(EsvVeranstaltungslader::tr("Startklasse"), esvLigaLang(et.startklasseLiga), t.startklasse);
+                std::set<int> dort;
+                QStringList namen;
+                for (const QString &pid : et.wertungsrichter) {
+                    dort.insert(hier(v.wertungsrichter, pid));
+                    namen << name(pid);
+                }
+                if (!namen.isEmpty() && dort != std::set<int>(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end())) {
+                    QStringList da;
+                    for (const Wertungsrichter &w : v.wertungsrichter)
+                        if (std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id) != t.wertungsrichterIds.end())
+                            da << QString::fromStdString(w.name);
+                    nenne(EsvVeranstaltungslader::tr("Wertungsrichter"), namen.join(QStringLiteral(", ")), da.join(QStringLiteral(", ")));
+                }
+            }
+            const auto rolle = [&](const QString &was, const QString &pid, const std::vector<int> &ids) {
+                if (pid.isEmpty() || std::find(ids.begin(), ids.end(), hier(v.funktionaere, pid)) != ids.end())
+                    return;
+                QStringList da;
+                for (const Funktionaer &f : v.funktionaere)
+                    if (std::find(ids.begin(), ids.end(), f.id) != ids.end())
+                        da << QString::fromStdString(f.name);
+                nenne(was, name(pid), da.join(QStringLiteral(", ")));
+            };
+            rolle(EsvVeranstaltungslader::tr("Turnierleiter"), et.turnierleiter, {t.rollen.turnierleiterId});
+            rolle(EsvVeranstaltungslader::tr("Beisitzer"), et.beisitzer, t.rollen.beisitzerIds);
+            rolle(EsvVeranstaltungslader::tr("Chairperson"), et.chairman, {t.rollen.chairmanId});
+        }
+}
+
 struct EsvZuordnung {
     const EsvMeldung *meldung = nullptr;
     int starterId = 0;
@@ -681,8 +746,10 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         Meldung &m = melde(v, t, z.starterId);
         m.ausEsv = true;
         m.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
-        if (!em.meldung)
+        if (!em.meldung) {
             m.status = Meldestatus::Abgemeldet;
+            m.abmeldungAusEsv = true;
+        }
         else
             ++b.meldungen;
         if (em.startNr > 0 && !setzeStartnummer(v, t, z.starterId, em.startNr))
@@ -823,6 +890,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                                       .arg(turnierKurz(t)).arg(et.wdsfTurnierId).arg(QString::fromStdString(t.wdsfNummer));
                 }
             }
+    nenneGeaendert(v, daten.veranstaltung, b.hinweise);
     QHash<int, int> turniere; // ESV-Turnier-ID → Index
     for (std::size_t i = 0; i < v.turniere.size(); ++i) {
         Turnier &t = v.turniere[i];
@@ -932,14 +1000,20 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                         b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
                     } else {
                         m->status = Meldestatus::Abgemeldet;
+                        m->abmeldungAusEsv = true;
                         ++b.abgemeldet;
                     }
+                } else if (em.meldung && m->status == Meldestatus::Abgemeldet && m->abmeldungAusEsv) {
+                    m->status = Meldestatus::Regulaer;
+                    ++b.neu;
                 } else if (em.meldung && m->status == Meldestatus::Abgemeldet) {
                     // Entschuldigt im Programm geht vor (1.2.3, 1.2.10).
                     b.hinweise << EsvVeranstaltungslader::tr("%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.").arg(name, turnierKurz(t));
                 }
                 m->ausEsv = true;
                 m->meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+                if (m->status != Meldestatus::Abgemeldet)
+                    m->abmeldungAusEsv = false;
                 continue;
             }
             if (!id) {
@@ -957,6 +1031,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             dazu.ausEsv = true;
             dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
             dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
+            dazu.abmeldungAusEsv = !em.meldung;
             genannt.insert({t.id, id});
             ++(em.meldung ? b.neu : b.abgemeldet);
             if (em.startNr > 0 && !setzeStartnummer(v, *ort.turnier, id, em.startNr))

@@ -86,9 +86,13 @@ QString startklasse(const std::string &s)
     return suche(s, liste);
 }
 
-bool istSoloDuoStdLat(const std::string &wettbewerbsart)
+// Auch die Arten der WDSF (regelwerk/wdsf-2027.json). „SoloWeiblich“ und „SoloMaennlich“ sind beim DTV eigene
+// Schlüssel; nur bei WDSF-Turnieren in Standard/Latein reicht der Aufrufer die Turnierart mit.
+bool istSoloDuoStdLat(const std::string &wettbewerbsart, const std::string &turnierart)
 {
-    return wettbewerbsart == "SoloStdLat" || wettbewerbsart == "Synchro Duo";
+    if (wettbewerbsart == "SoloStdLat" || wettbewerbsart.starts_with("Synchro Duo"))
+        return true;
+    return (turnierart == "Standard" || turnierart == "Latein") && (wettbewerbsart == "SoloWeiblich" || wettbewerbsart == "SoloMaennlich");
 }
 
 // Enum `wettbewerbsart`. Nur eindeutige Zuordnungen; "Formation" allein ist
@@ -97,8 +101,8 @@ QString wettbewerbsart(const std::string &s)
 {
     if (normiert(s).isEmpty())
         return QStringLiteral("Einzel");
-    if (istSoloDuoStdLat(s)) // Annahme, docs/wettbewerbsarten/solo-synchro-dtv.md
-        return s == "Synchro Duo" ? QStringLiteral("Duo") : QStringLiteral("Solo");
+    if (istSoloDuoStdLat(s, {})) // Annahme, docs/wettbewerbsarten/solo-synchro-dtv.md
+        return s == "SoloStdLat" ? QStringLiteral("Solo") : QStringLiteral("Duo");
     static const QStringList liste = {"Einzel", "FormationStdLat", "Mannschaft", "Solo", "SoloMaennlich",
                                       "SoloWeiblich", "Duo", "SmallGroup", "FormationJMC"};
     const QString k = suche(s, liste);
@@ -109,8 +113,10 @@ QString wettbewerbsart(const std::string &s)
     return {};
 }
 
-QString wettbewerbsart(const std::string &s, const std::string &turnierart)
+QString wettbewerbsart(const std::string &s, const std::string &turnierart, bool wdsf)
 {
+    if (wdsf && istSoloDuoStdLat(s, turnierart) && s.starts_with("Solo")) // Annahme: WDSF-Solo wie das DTV-Solo (SD-1)
+        return QStringLiteral("Solo");
     if (s == "Formation" && (turnierart == "Standard" || turnierart == "Latein"))
         return QStringLiteral("FormationStdLat");
     return wettbewerbsart(s);

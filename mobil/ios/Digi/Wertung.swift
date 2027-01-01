@@ -114,6 +114,7 @@ final class Wertung {
     let training: Bool
 
     private var sitzung: String?
+    private var filmsitzung: String?            // Schlüssel des QR-Films: die letzte Sitzung, auch wenn sie nicht mehr gilt
     private(set) var wr: Wertungsrichter?
     private(set) var veranstaltung = ""
     private var kennung = ""                    // der Veranstaltung; trennt gleiche Nummern verschiedener Turniere
@@ -168,6 +169,7 @@ final class Wertung {
         let s = ablage.lies("\(rechner)/sitzung") ?? [:]
         func nichtLeer(_ k: String) -> String? { let w = wort(s[k]); return w.isEmpty ? nil : w }
         sitzung = nichtLeer("sitzung")
+        filmsitzung = nichtLeer("filmsitzung") ?? sitzung // ältere Fassungen merken sie nicht getrennt
         wr = karte(s["wr"]).map { Wertungsrichter($0) }
         aktiv = nichtLeer("aktiv")
         gesendet = karte(s["gesendet"]).map { (zahl($0["turnierId"]) ?? 0, zahl($0["runde"]) ?? 0, wort($0["freigabe"])) }
@@ -185,6 +187,7 @@ final class Wertung {
     private func merkeSitzung() {
         var n: Nachricht = ["verdraengt": verdraengt]
         if let sitzung { n["sitzung"] = sitzung }
+        if let filmsitzung { n["filmsitzung"] = filmsitzung }
         if let wr { n["wr"] = wr.alsJson }
         if let aktiv { n["aktiv"] = aktiv }
         if let g = gesendet { n["gesendet"] = ["turnierId": g.turnierId, "runde": g.runde, "freigabe": g.freigabe] as Nachricht }
@@ -297,7 +300,9 @@ final class Wertung {
                 }
                 self.wr = neu
                 self.holtStand = true
+                self.geholt = false
                 self.sitzung = wort(a.json["sitzung"])
+                self.filmsitzung = self.sitzung
                 self.gesendet = nil
                 self.sprachwahl = nil
                 self.merkeSitzung()
@@ -347,6 +352,8 @@ final class Wertung {
         guard let s = sitzung else { return }
         u.anfrage("POST", "abmelden", nil, s) { _ in } // kommt es nicht an, beendet die Meldung der App die Sitzung
         sitzung = nil
+        filmsitzung = nil
+        filminhalt = nil
         sprachwahl = nil
         rueckkehr = nil
         merkeSitzung()
@@ -355,6 +362,7 @@ final class Wertung {
 
     private func sitzungVerloren(_ a: Antwort) {
         sitzung = nil
+        filminhalt = nil
         verdraengt = a.fehler == "verdraengt"
         merkeSitzung()
         zeige()
@@ -380,6 +388,7 @@ final class Wertung {
     private var laeuft = false
     private var nochmal = false
     private var holtStand = false     // frisch angemeldet: erst den Stand des Turnierrechners holen, dann weiterwerten
+    private var geholt = false        // seit Start und Anmeldung kam ein Auftrag: Erst dann sagt Runde.bogen, was der Turnierrechner hat
     private var rechnerfehler = false
 
     /// Holt den Auftrag und sendet Entwürfe und Abgaben nach. Läuft alle drei Sekunden und bei jeder Meldung über den WebSocket.
@@ -389,6 +398,7 @@ final class Wertung {
         guard let s = sitzung else { return }
         if laeuft { nochmal = true; return }
         laeuft = true
+        let film = filminhalt // kam vor dieser Anfrage: Ihre Antwort ist damit frisch genug
         let stand = akku.map { "?akku=\($0.prozent)&laedt=\($0.laedt ? 1 : 0)" } ?? ""
         u.anfrage("GET", "auftrag\(stand)", nil, s) { [weak self] a in
             guard let self, !self.zu else { return }
@@ -396,9 +406,14 @@ final class Wertung {
             if s == self.sitzung { self.holtStand = false }
             if s != self.sitzung { self.fertig() }
             else if a.status == 401 { self.sitzungVerloren(a); self.fertig() }
-            else if self.pruefeVersion(a) || a.status != 200 { self.zeige(); self.fertig() }
-            else {
+            else if self.pruefeVersion(a) || a.status != 200 {
+                if film != nil { self.filminhalt = nil; self.sageFilm([Satz("filmKeinNetz")]) }
+                self.zeige()
+                self.fertig()
+            } else {
                 self.uebernimm(a.json)
+                self.geholt = true
+                if let film { self.filminhalt = nil; self.pruefeFilm(film) }
                 self.sendeNach(self.wertbar.filter { self.bogen($0).offen }[...], s) { [weak self] in self?.pruefeRueckkehr(); self?.fertig() }
             }
         }
@@ -564,6 +579,93 @@ final class Wertung {
             }
             self.zeige()
         }
+    }
+
+    // MARK: QR-Film: Ungesendetes auf ein anderes Digi (digi-kommunikation.md 6.6a)
+
+    /// Alles, was nur dieses Gerät hat, nicht nur die gezeigte Runde.
+    var filmboegen: [(runde: Runde, bogen: Bogen)] { training || wr == nil ? [] : wertbar.map { ($0, bogen($0)) }.filter { $0.1.offen } }
+    /// Auch ohne Sitzung: Ein verdrängtes Gerät hat vielleicht noch Ungesendetes.
+    var kannFilmZeigen: Bool { filmsitzung != nil && !filmboegen.isEmpty }
+    private var filmbilder: (sitzung: String, inhalt: Data, bilder: [String])?
+    /// Die Bilder des Films, leer = nichts offen. Gewürfelt wird nur einmal je Stand, sonst wechselte der Film beim Zeigen.
+    func film() -> [String] {
+        guard let s = filmsitzung, let wr, kannFilmZeigen, let inhalt = jsonDaten(Film.inhalt(kennung, wr.id, filmboegen.map { ($0.runde.freigabe, $0.bogen) })) else { return [] }
+        if let f = filmbilder, f.sitzung == s, f.inhalt == inhalt { return f.bilder }
+        guard let film = Film.packe(inhalt).flatMap({ Film.verschluessle($0, s, Film.nonce()) }) else { return [] }
+        let bilder = Film.bilder(film)
+        filmbilder = (s, inhalt, bilder)
+        return bilder
+    }
+
+    var kannFilmHolen: Bool { sitzung != nil && !training && versionsfehler == nil }
+    private var filminhalt: Nachricht? // geöffnet, wartet auf den frischen Stand des Turnierrechners
+    /// Lässt den gelesenen Film vom Turnierrechner öffnen und übernimmt ihn. Das Ergebnis kommt immer als Rückfrage oder Meldung.
+    func holeFilm(_ film: String) {
+        guard let s = sitzung, kannFilmHolen else { return }
+        if holtStand || !geholt { sageFilm([Satz("filmKeinNetz")]); gleicheAb(); return }
+        u.anfrage("POST", "film", ["film": film], s) { [weak self] a in
+            guard let self, !self.zu else { return }
+            self.netz(a)
+            if self.sitzung != s { return }
+            if a.status == 401 { self.sitzungVerloren(a); return }
+            if a.status == 0 { self.sageFilm([Satz("filmKeinNetz")]) }
+            else if a.status == 200, let inhalt = karte(a.json["inhalt"]) { self.filminhalt = inhalt; self.gleicheAb() } // der Auftrag kann älter sein als das zuletzt Gesendete
+            else if a.fehler.hasPrefix("film_") { self.sageFilm([self.ablehnung(a)]) }
+            else { self.sageFilm([Satz("fehlerAllgemein", .satz(self.ablehnung(a)))]) } // etwa ein Turnierrechner, der den Film nicht kennt
+            self.zeige()
+        }
+    }
+    private func sageFilm(_ zeilen: [Satz]) { u.frage(Rueckfrage(Satz("filmHolen"), zeilen, [.init(Satz("zurWertung"), .haupt)])) }
+
+    private func pruefeFilm(_ n: Nachricht) {
+        guard wort(n["v"]) == kennung, let id = zahl(n["wr"]), id == wr?.id else { sageFilm([Satz("filmPasstNicht")]); return }
+        uebernimmFilm(liste(n["boegen"]).compactMap { karte($0) }.map { (wort($0["freigabe"]), Film.bogen($0)) }, behalten: nil)
+    }
+    /// `behalten`: Antwort auf die Rückfrage, diese Freigaben bleiben, wie sie sind; nil = noch nicht gefragt. Bis dahin ändert sich nichts.
+    private func uebernimmFilm(_ boegen: [(String, Bogen)], behalten: Set<String>?) {
+        let staende = boegen.map { freigabe, film -> (runde: Runde?, film: Bogen, stand: Filmstand) in
+            let r = runden.first { $0.freigabe == freigabe }
+            return (r, film, Regeln.filmstand(r, r.flatMap { $0.passt && $0.bekannt ? bogen($0) : nil }, film))
+        }
+        let fraglich = Set(staende.filter { $0.stand == .frage }.compactMap { $0.runde?.freigabe })
+        if behalten == nil && !fraglich.isEmpty {
+            let s = sitzung
+            // Der Stand wird danach neu geprüft, er kann sich inzwischen geändert haben.
+            func antwort(_ behalten: Set<String>) -> () -> Void {
+                { [weak self] in if let self, !self.zu, self.sitzung == s { self.uebernimmFilm(boegen, behalten: behalten); self.gleicheAb() } }
+            }
+            u.frage(Rueckfrage(Satz("filmFrageTitel"), [Satz("filmFrageText")], [.init(Satz("filmErsetzen"), .gefahr, antwort([])), .init(Satz("filmBehalten"), .haupt, antwort(fraglich))]))
+            return
+        }
+        var uebernommen = false
+        for x in staende where x.stand == .neu || x.stand == .frage {
+            guard let r = x.runde, behalten?.contains(r.freigabe) != true else { continue }
+            let b = bogen(r)
+            Regeln.uebernimmFilm(r, b, x.film)
+            speichere(r, b)
+            if r.freigabe == aktiv { zeigeVonVorn() }
+            uebernommen = true
+        }
+        var zeilen = uebernommen ? [Satz("filmFertig")] : []
+        for x in staende { if let h = x.stand.satz, !zeilen.contains(Satz(h)) { zeilen.append(Satz(h)) } }
+        if !zeilen.isEmpty { sageFilm(zeilen) } else if staende.allSatisfy({ $0.stand == .gleich }) { sageFilm([Satz("filmGleich")]) }
+        zeige()
+    }
+    /// Der gezeigte Bogen ist ein anderer geworden: Nichts Angefangenes gilt mehr.
+    private func zeigeVonVorn() {
+        tanz = 0
+        heat = 0
+        startseite = false
+        striche = []
+        liftFuer = nil
+        feld = nil
+        ganze = [:]
+        blatt = nil
+        gewaehlt = nil
+        grenzruecken = [:]
+        punkteingabe = nil
+        punktfeld = nil
     }
 
     // MARK: Eingaben

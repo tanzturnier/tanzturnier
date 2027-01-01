@@ -16,6 +16,7 @@
 	<key>DigiFassung</key><string>$(DIGI_SOFTWARE)</string>
 	<key>DigiWlanName</key><string>$(DIGI_WLANNAME)</string>
 	<key>NSBonjourServices</key><array><string>_tanzdigi._tcp</string></array>
+	<key>NSCameraUsageDescription</key><string>Nur um die Wertung eines anderen Digis ohne Verbindung als QR-Code zu lesen. Es werden keine Bilder gespeichert oder gesendet.</string>
 	<key>NSLocationWhenInUseUsageDescription</key><string>Nur um den Namen des WLANs anzuzeigen. Der Standort wird nicht gespeichert oder gesendet.</string>
 	<key>NSLocalNetworkUsageDescription</key><string>Für die Verbindung mit dem Turnierrechner im WLAN der Veranstaltung.</string>
 	<key>UIApplicationSceneManifest</key>

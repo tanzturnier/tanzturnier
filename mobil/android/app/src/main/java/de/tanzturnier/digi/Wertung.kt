@@ -3,6 +3,8 @@
 // Gegenstück: mobil/ios/Digi/Wertung.swift, gleiche Regeln; gemeinsame Testfälle: tests/digi-ablauf.json.
 package de.tanzturnier.digi
 
+import java.security.SecureRandom
+
 /** Schnittstelle /api/digi/v<N>, die diese App spricht. Meldet der Turnierrechner eine andere, ist eine Seite zu alt. */
 const val SCHNITTSTELLE = 1
 const val ABGLEICH_MS = 3_000L
@@ -77,6 +79,7 @@ class Wertung(
     val training: Boolean = false,
 ) {
     private var sitzung: String? = null
+    private var filmsitzung: String? = null    // Schlüssel des QR-Films: die letzte Sitzung, auch wenn sie nicht mehr gilt
     var wr: Wertungsrichter? = null; private set
     var veranstaltung = ""; private set
     private var kennung = ""                    // der Veranstaltung; trennt gleiche Nummern verschiedener Turniere
@@ -124,6 +127,7 @@ class Wertung(
         if (schein != null) { melde(mapOf("schein" to schein), false); return }
         val s = ablage.lies("$rechner/sitzung")
         sitzung = wort(s?.get("sitzung")).ifEmpty { null }
+        filmsitzung = wort(s?.get("filmsitzung")).ifEmpty { null } ?: sitzung // ältere Fassungen merken sie nicht getrennt
         wr = karte(s?.get("wr"))?.let { Wertungsrichter(it) }
         aktiv = wort(s?.get("aktiv")).ifEmpty { null }
         gesendet = karte(s?.get("gesendet"))?.let { Triple(zahl(it["turnierId"]) ?: 0, zahl(it["runde"]) ?: 0, wort(it["freigabe"])) }
@@ -139,7 +143,7 @@ class Wertung(
     fun schliesse() { zu = true }
 
     private fun merkeSitzung() = schreib("$rechner/sitzung", mapOf(
-        "sitzung" to sitzung, "wr" to wr?.alsJson(), "aktiv" to aktiv, "verdraengt" to verdraengt,
+        "sitzung" to sitzung, "filmsitzung" to filmsitzung, "wr" to wr?.alsJson(), "aktiv" to aktiv, "verdraengt" to verdraengt,
         "gesendet" to gesendet?.let { mapOf("turnierId" to it.first, "runde" to it.second, "freigabe" to it.third) },
         "sprachwahl" to sprachwahl?.let { mapOf("fuer" to it.first, "sprache" to it.second) },
     ))
@@ -243,7 +247,9 @@ class Wertung(
                 }
                 wr = neu
                 holtStand = true
+                geholt = false
                 sitzung = wort(a.json["sitzung"])
+                filmsitzung = sitzung
                 gesendet = null
                 sprachwahl = null
                 merkeSitzung()
@@ -295,6 +301,8 @@ class Wertung(
     fun abmelden() {
         u.anfrage("POST", "abmelden", null, sitzung ?: return) {} // kommt es nicht an, beendet die Meldung der App die Sitzung
         sitzung = null
+        filmsitzung = null
+        filminhalt = null
         sprachwahl = null
         rueckkehr = 0
         merkeSitzung()
@@ -303,6 +311,7 @@ class Wertung(
 
     private fun sitzungVerloren(a: Antwort) {
         sitzung = null
+        filminhalt = null
         verdraengt = a.fehler == "verdraengt"
         merkeSitzung()
         zeige()
@@ -326,6 +335,7 @@ class Wertung(
 
     private var laeuft = false
     private var holtStand = false     // frisch angemeldet: erst den Stand des Turnierrechners holen, dann weiterwerten
+    private var geholt = false        // seit Start und Anmeldung kam ein Auftrag: Erst dann sagt Runde.bogen, was der Turnierrechner hat
     private var rechnerfehler = false
     private var nochmal = false
 
@@ -336,6 +346,7 @@ class Wertung(
         val s = sitzung ?: return
         if (laeuft) { nochmal = true; return }
         laeuft = true
+        val film = filminhalt // kam vor dieser Anfrage: Ihre Antwort ist damit frisch genug
         val stand = akku?.let { "?akku=${it.first}&laedt=${if (it.second) 1 else 0}" }.orEmpty()
         u.anfrage("GET", "auftrag$stand", null, s) { a ->
             if (zu) return@anfrage
@@ -344,9 +355,15 @@ class Wertung(
             when {
                 s != sitzung -> fertig()
                 a.status == 401 -> { sitzungVerloren(a); fertig() }
-                pruefeVersion(a) || a.status != 200 -> { zeige(); fertig() }
+                pruefeVersion(a) || a.status != 200 -> {
+                    if (film != null) { filminhalt = null; sageFilm(listOf(Satz("filmKeinNetz"))) }
+                    zeige()
+                    fertig()
+                }
                 else -> {
                     uebernimm(a.json)
+                    geholt = true
+                    if (film != null) { filminhalt = null; pruefeFilm(film) }
                     sendeNach(wertbar.filter { bogen(it).offen }, s) { pruefeRueckkehr(); fertig() }
                 }
             }
@@ -503,6 +520,93 @@ class Wertung(
             }
             zeige()
         }
+    }
+
+    // --- QR-Film: Ungesendetes auf ein anderes Digi (digi-kommunikation.md 6.6a) -------------------------
+    /** Alles, was nur dieses Gerät hat, nicht nur die gezeigte Runde. */
+    val filmboegen: List<Pair<Runde, Bogen>> get() = if (training || wr == null) emptyList() else wertbar.map { it to bogen(it) }.filter { it.second.offen }
+    /** Auch ohne Sitzung: Ein verdrängtes Gerät hat vielleicht noch Ungesendetes. */
+    val kannFilmZeigen get() = filmsitzung != null && filmboegen.isNotEmpty()
+    private var filmbilder: Pair<List<String>, List<String>>? = null // Sitzung und Inhalt, Bilder dazu
+    /** Die Bilder des Films, leer = nichts offen. Gewürfelt wird nur einmal je Stand, sonst wechselte der Film beim Zeigen. */
+    fun film(): List<String> {
+        val s = filmsitzung
+        val w = wr
+        if (s == null || w == null || !kannFilmZeigen) return emptyList()
+        val fuer = listOf(s, Film.text(Film.inhalt(kennung, w.id, filmboegen.map { it.first.freigabe to it.second })))
+        filmbilder?.takeIf { it.first == fuer }?.let { return it.second }
+        val nonce = ByteArray(Film.NONCE).also { SecureRandom().nextBytes(it) }
+        return Film.bilder(Film.verschluessle(Film.packe(fuer[1]), s, nonce)).also { filmbilder = fuer to it }
+    }
+
+    val kannFilmHolen get() = sitzung != null && !training && versionsfehler == null
+    private var filminhalt: Nachricht? = null // geöffnet, wartet auf den frischen Stand des Turnierrechners
+    /** Lässt den gelesenen Film vom Turnierrechner öffnen und übernimmt ihn. Das Ergebnis kommt immer als Rückfrage oder Meldung. */
+    fun holeFilm(film: String) {
+        val s = sitzung ?: return
+        if (!kannFilmHolen) return
+        if (holtStand || !geholt) { sageFilm(listOf(Satz("filmKeinNetz"))); gleicheAb(); return }
+        u.anfrage("POST", "film", mapOf("film" to film), s) { a ->
+            if (zu) return@anfrage
+            netz(a)
+            if (sitzung != s) return@anfrage
+            if (a.status == 401) return@anfrage sitzungVerloren(a)
+            val inhalt = karte(a.json["inhalt"])
+            when {
+                a.status == 0 -> sageFilm(listOf(Satz("filmKeinNetz")))
+                a.status == 200 && inhalt != null -> { filminhalt = inhalt; gleicheAb() } // der Auftrag kann älter sein als das zuletzt Gesendete
+                a.fehler.startsWith("film_") -> sageFilm(listOf(ablehnung(a)))
+                else -> sageFilm(listOf(Satz("fehlerAllgemein", ablehnung(a)))) // etwa ein Turnierrechner, der den Film nicht kennt
+            }
+            zeige()
+        }
+    }
+    private fun sageFilm(zeilen: List<Satz>) = u.frage(Rueckfrage(Satz("filmHolen"), zeilen, listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {})))
+
+    private fun pruefeFilm(n: Nachricht) {
+        if (wort(n["v"]) != kennung || zahl(n["wr"]) != wr?.id) return sageFilm(listOf(Satz("filmPasstNicht")))
+        uebernimmFilm(liste(n["boegen"]).mapNotNull { karte(it) }.map { wort(it["freigabe"]) to Film.bogen(it) })
+    }
+    /** [behalten]: Antwort auf die Rückfrage, diese Freigaben bleiben, wie sie sind; null = noch nicht gefragt. Bis dahin ändert sich nichts. */
+    private fun uebernimmFilm(boegen: List<Pair<String, Bogen>>, behalten: Set<String>? = null) {
+        val staende = boegen.map { (freigabe, x) ->
+            val r = runden.find { it.freigabe == freigabe }
+            Triple(r, x, Regeln.filmstand(r, r?.takeIf { it.passt && it.bekannt }?.let { bogen(it) }, x))
+        }
+        val fraglich = staende.filter { it.third == Filmstand.FRAGE }.mapNotNull { it.first?.freigabe }.toSet()
+        if (behalten == null && fraglich.isNotEmpty()) {
+            val s = sitzung
+            // Der Stand wird danach neu geprüft, er kann sich inzwischen geändert haben.
+            fun antwort(behalten: Set<String>) = { if (!zu && sitzung == s) { uebernimmFilm(boegen, behalten); gleicheAb() } }
+            return u.frage(Rueckfrage(Satz("filmFrageTitel"), listOf(Satz("filmFrageText")), listOf(
+                Rueckfrage.Knopf(Satz("filmErsetzen"), Rueckfrage.Art.GEFAHR, antwort(emptySet())), Rueckfrage.Knopf(Satz("filmBehalten"), Rueckfrage.Art.HAUPT, antwort(fraglich)),
+            )))
+        }
+        val neu = staende.filter { (it.third == Filmstand.NEU || it.third == Filmstand.FRAGE) && it.first?.freigabe !in behalten.orEmpty() }
+        for ((r, x, _) in neu) {
+            val b = bogen(r!!)
+            Regeln.uebernimmFilm(r, b, x)
+            speichere(r, b)
+            if (r.freigabe == aktiv) zeigeVonVorn()
+        }
+        val zeilen = (if (neu.isEmpty()) emptyList() else listOf(Satz("filmFertig"))) + staende.mapNotNull { it.third.satz }.distinct().map { Satz(it) }
+        if (zeilen.isNotEmpty()) sageFilm(zeilen) else if (staende.all { it.third == Filmstand.GLEICH }) sageFilm(listOf(Satz("filmGleich")))
+        zeige()
+    }
+    /** Der gezeigte Bogen ist ein anderer geworden: Nichts Angefangenes gilt mehr. */
+    private fun zeigeVonVorn() {
+        tanz = 0
+        heat = 0
+        startseite = false
+        striche = emptyList()
+        liftFuer = null
+        feld = null
+        ganze.clear()
+        blatt = null
+        grenzwahl = null
+        grenzrueck.clear()
+        punkteingabe = null
+        punktfeld = null
     }
 
     // --- Eingaben ------------------------------------------------------------------------------------

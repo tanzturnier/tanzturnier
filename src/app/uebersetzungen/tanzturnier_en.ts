@@ -3697,6 +3697,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The main computer does not know the pairing code</translation>
     </message>
     <message>
+        <source>Der QR-Film ist beschädigt. Bitte noch einmal scannen.</source>
+        <translation>The QR film is damaged. Please scan it again.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört nicht zu diesem Turnierrechner.</source>
+        <translation>The QR film does not belong to this competition computer.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört einem anderen Wertungsrichter.</source>
+        <translation>The QR film belongs to another adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film von %2 abgewiesen</source>
+        <translation>%1: QR film from %2 rejected</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film mit %2 Bögen auf Gerät %3 gelesen</source>
+        <translation>%1: QR film with %2 sheets read on device %3</translation>
+    </message>
+    <message>
         <source>Hochladen abgebrochen.</source>
         <translation>Upload cancelled.</translation>
     </message>
@@ -3851,6 +3871,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Digi %1 fest an diesen Turnierrechner gebunden von %2</source>
         <translation>Digi %1 assigned to this competition computer by %2</translation>
+    </message>
+    <message>
+        <source>: Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine.</source>
+        <translation>: age group “%1” has no ESV key, none is transmitted.</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnis von der ESV angenommen</source>
+        <translation>ESV result accepted by the ESV</translation>
+    </message>
+    <message>
+        <source>Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen</source>
+        <translation>Result uploaded to the WDSF incompletely or before a change</translation>
     </message>
     <message>
         <source>Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.</source>
@@ -18219,6 +18251,10 @@ Unlock for changes?</translation>
         <translation>The ESV does not release the licences for %1. The status for %2 is loaded; whether the licences are also valid in %1 has not been checked.</translation>
     </message>
     <message>
+        <source>Grund laut ESV: %1</source>
+        <translation>Reason given by the ESV: %1</translation>
+    </message>
+    <message>
         <source>Die ESV kennt diesen Eintrag nicht.</source>
         <translation>The ESV does not know this entry.</translation>
     </message>
@@ -19135,6 +19171,30 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Wertungsrichter %1</source>
         <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 laut ESV jetzt „%3“, eingetragen ist „%4“; bitte prüfen.</source>
+        <translation>%1: %2 is now “%3” according to the ESV, entered here is “%4”; please check.</translation>
+    </message>
+    <message>
+        <source>Startzeit</source>
+        <translation>Start time</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Startgruppe</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Startklasse</source>
+        <translation>Class</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>Adjudicators</translation>
     </message>
     <message>
         <source>Anzahl nach dem Regelwerk: %1</source>
@@ -36033,6 +36093,14 @@ Download from the WDSF anyway?</translation>
         <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
     </message>
     <message>
+        <source>%1: %2 ist laut WDSF zurückgezogen; die Meldung bleibt, bitte prüfen.</source>
+        <translation>%1: %2 has withdrawn according to the WDSF; the entry stays, please check.</translation>
+    </message>
+    <message>
+        <source>%1: %2 ist laut WDSF disqualifiziert; bitte prüfen.</source>
+        <translation>%1: %2 is disqualified according to the WDSF; please check.</translation>
+    </message>
+    <message>
         <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
         <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
     </message>
@@ -36067,6 +36135,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>%1: Diese Starter haben im Programm keine MIN (Teams: keine WDSF-Kennung) und lassen sich nicht mit der Startliste der WDSF abgleichen: %2. Stehen sie dort auch, sind sie danach doppelt: vorher MIN oder WDSF-Kennung eintragen.</source>
         <translation>%1: These starters have no MIN in the program (teams: no WDSF ID) and cannot be matched with the WDSF starting list: %2. If they are also listed there, they will then exist twice: first enter the MIN or WDSF ID.</translation>
+    </message>
+    <message>
+        <source>%1: Laut Name ist „%2“ ein Teacher-and-Student- oder Pro-Am-Wettbewerb. Er läuft als gewöhnliches Paarturnier; bitte prüfen.</source>
+        <translation>%1: According to its name, “%2” is a Teacher-and-Student or Pro-Am competition. It runs as an ordinary couple competition; please check.</translation>
     </message>
     <message>
         <source>%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.</source>
