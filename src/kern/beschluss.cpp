@@ -262,7 +262,7 @@ Platzbereich beschlussplatz(const Gesamtergebnis &g, int nr, const Beschlussanga
     const std::string eigen = ltv(nr);
     if (meiner.ohnePlatz() || eigen.empty())
         return meiner;
-    int besser = 0, eigeneBesser = 0, eigeneGleich = 0, eigeneOhnePlatz = 0;
+    int eigeneBesser = 0, eigeneGleich = 0;
     for (const Ergebniszeile &x : g.zeilen) {
         if (fremd(x.startnummer))
             continue;
@@ -270,16 +270,15 @@ Platzbereich beschlussplatz(const Gesamtergebnis &g, int nr, const Beschlussanga
         const std::string l = ltv(x.startnummer);
         const bool dabei = l.empty() || l == eigen;
         if (platz.ohnePlatz()) {
-            eigeneOhnePlatz += dabei;
+            // Der Platz eines Disqualifizierten bleibt frei (C 19.1), auch im eigenen Landesverband; er zählt nur,
+            // wenn er vor dem Paar liegt. Befund R4-SE-1.
+            eigeneBesser += dabei && x.freierPlatz > 0 && x.freierPlatz < z->platz.von;
         } else if (platz.von < meiner.von) {
-            ++besser;
             eigeneBesser += dabei;
         } else if (platz.von == meiner.von) {
             eigeneGleich += dabei;
         }
     }
-    // Der Platz eines Disqualifizierten bleibt frei (C 19.1), auch im eigenen Landesverband.
-    eigeneBesser += std::min(std::max(0, meiner.von - 1 - besser), eigeneOhnePlatz);
     return {eigeneBesser + 1, eigeneBesser + eigeneGleich};
 }
 
