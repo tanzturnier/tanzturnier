@@ -14,8 +14,11 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 | 31.12.2026 | `0d46d65` | 22 | 1 | 12 | 75 | 65 | 153 | 87 | `pruefung-2026-12-31.md` |
 | 31.12.2026, Runde 2, dieselben Prüfer | `e245890` | 22 | 1 | 16 | 57 | 81 | 155 | 117 | `pruefung-2026-12-31-runde-2.md` |
 | 31.12.2026, Runde 2, neue Prüfer | `e245890` | 6 | 0 | 10 | 44 | 15 | 69 | 69 | `pruefung-2026-12-31-runde-2.md` |
+| 1.1.2027, Runde 3, ohne TAF-Prüfer | `3df265a` | 26 von 27 | 0 | 14 | 31 | 37 | 82 | 82 | `pruefung-2027-01-01.md` |
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
+
+In Runde 3 kannten die Prüfer die offenen P2 und P3 der Runde 2 und meldeten sie nicht noch einmal; P2, P3 und Summe sind deshalb nicht mit den Zeilen davor vergleichbar. Der Prüfer für die Testqualität brach ab, seine Funde fehlen. Zwei P1 sind von P2 hochgestuft, Doppelte zählen einmal. Nicht mitgezählt sind die Funde aus dem festen Ablauf für kombinierte Turniere und aus den Gegenprüfungen.
 
 Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusammen sind es deshalb 222 statt 224. Als neu gilt, was in keinem früheren Bericht steht.
 
