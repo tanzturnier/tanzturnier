@@ -75,7 +75,7 @@ if(BUILD_TESTING)
 
     # Dauerhafte Digi-Ablage, Neustart-Rundgang und Protokollkette (R4, R17).
     add_executable(tst_digiablage tst_digiablage.cpp)
-    target_link_libraries(tst_digiablage PRIVATE server Qt6::Test)
+    target_link_libraries(tst_digiablage PRIVATE server Qt6::Test OpenSSL::Crypto)
     add_test(NAME tst_digiablage COMMAND tst_digiablage)
 
     # Kleiner Testserver mit erfundener Veranstaltung für Browser-Prüfungen
