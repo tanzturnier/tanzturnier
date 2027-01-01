@@ -30,6 +30,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 
 namespace tz {
 
@@ -367,7 +368,12 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, Papierstand &papier, QWidget 
             m_papier.zeileGetippt(*d.t, *d.r, effektiveWertungsrichter(*d.t, *d.r)[static_cast<std::size_t>(s)], spaltenschluessel());
         eingabe(z, s, x);
     });
-    connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] { m_zuviel = true; });
+    connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] {
+        if (std::exchange(m_zuviel, true) || zuvielText().isEmpty())
+            return;
+        m_gemeldet = false; // ein neuer Zweifel: die Meldung von vorher deckt ihn nicht
+        m_meldung.clear();
+    });
     connect(m_tabelle, &MaskenTabelle::letztesFeld, this, [this] {
         m_bisEnde = true;
         const Daten d = m_daten();
@@ -693,11 +699,25 @@ QString Tanzmaske::endeOffen() const
     const Daten d = m_daten();
     const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
     const int sp = richter();
-    if (m_bisEnde || art() == Art::Plaetze || sp >= static_cast<int>(ids.size()) || m_papier.zeilenEgal(*d.t, ids[static_cast<std::size_t>(sp)], spaltenschluessel()))
+    if (art() == Art::Plaetze || sp >= static_cast<int>(ids.size()) || m_papier.zeilenEgal(*d.t, ids[static_cast<std::size_t>(sp)], spaltenschluessel()))
         return {};
     QStringList l;
     for (int nr : Zettelausdrucke::hier().verschieden(*d.t, *d.r))
         l << QString::number(nr);
+    if (m_bisEnde && !l.isEmpty()) {
+        // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
+        // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
+        int z = m_tabelle->rowCount() - 1;
+        while (z > 0 && gesperrt(z)) // stehen am Ende
+            --z;
+        const auto st = static_cast<std::size_t>(std::max(0, starter(z)));
+        const int nr = d.r->startnummern[st];
+        const bool kreuz = art() == Art::Summen ? zettelsumme(*d.r, ids[static_cast<std::size_t>(sp)], nr) > 0
+                                                : d.r->wertungen[static_cast<std::size_t>(m_tanz)][st][static_cast<std::size_t>(sp)] != 0;
+        if (!(kreuz || (z + 1) % zettelFelder == 0) || !Zettelausdrucke::hier().zeileFehlt(*d.t, *d.r, m_papier))
+            return {};
+        return tr("Steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2, F8 fragt neu.").arg(nr).arg(l.join(QStringLiteral(", ")));
+    }
     return l.isEmpty() ? QString() : tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
 }
 

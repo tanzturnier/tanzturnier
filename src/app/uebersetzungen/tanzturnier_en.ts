@@ -13845,6 +13845,10 @@ Really draw again?</translation>
         <translation>Selection round: the result is the class</translation>
     </message>
     <message>
+        <source>steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)</source>
+        <translation>is No. %1 on the line of the paper typed last? There are sheets with and without No. %2 (F8 asks again)</translation>
+    </message>
+    <message>
         <source>z. B. Hebefigur</source>
         <translation>e.g. lift</translation>
     </message>
@@ -28391,6 +28395,10 @@ Change to the free No. %5?</translation>
 %2 von %3</source>
         <translation>%1
 %2 of %3</translation>
+    </message>
+    <message>
+        <source>Steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2, F8 fragt neu.</source>
+        <translation>Is No. %1 on the line of the paper typed last? There are sheets with and without No. %2, F8 asks again.</translation>
     </message>
     <message>
         <source>Nr. %1 %2</source>

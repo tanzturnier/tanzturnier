@@ -802,6 +802,73 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         tf->close();
     }
 
+    // Umgekehrt (Zufallslauf auf dem Mac, 1.1.2027): Das Programm kennt den kürzeren Zettel, getippt wird der längere und nach dem letzten
+    // Kreuz aufgehört. Das trifft genau das letzte Feld, und die Kreuzzahl stimmt. Dieselben Tasten wie beim kürzeren: nachsehen lassen.
+    for (const bool summenzettel : {false, true}) {
+        a = summenzettel ? oeffne(Eingabemaske::Summenzettel, Eingabeart::Kreuzsumme) : oeffne(Eingabemaske::Tanz);
+        gedruckt();
+        a->zieheZurueck(105, false, 0);
+        gedruckt();
+        a->weiter();
+        m = a->tanzmaske();
+        m->tabelle()->setFocus();
+        nein();
+        const auto reihe = [&](const QString &zeichen) {
+            for (const QChar c : zeichen)
+                ziffer(tf, c == u'x' ? (summenzettel ? taenze : 1) : 0);
+            warte();
+        };
+        reihe(QStringLiteral("xxxx..xx"));
+        eingabe(tf);
+        const bool haelt = m->richter() == 0 && m->stand()->text().contains(QStringLiteral("Steht Nr. 109 auf dem Papier in der zuletzt getippten Zeile"));
+        foto(QStringLiteral("letztezeile"));
+        reihe(QStringLiteral(".")); // die Zeile, die das Papier mehr hat
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        const bool zuviel = m->richter() == 0 && m->stand()->text().contains(QStringLiteral("Eine Taste zu viel"));
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        const bool strg = m->richter() == 1;
+        m->tabelle()->setFocus();
+        reihe(neuerDruck); // letzte Zeile leer: ohne Nachfrage
+        eingabe(tf);
+        pruefe(haelt && zuviel && strg && m->richter() == 2,
+               QStringLiteral("Gemischter Stapel, %1: Kreuz im letzten Feld der kürzeren Fassung hält an (%2/%3/%4/%5)")
+                   .arg(summenzettel ? QStringLiteral("Summen") : QStringLiteral("Kreuze je Tanz")).arg(haelt).arg(zuviel).arg(strg).arg(m->richter()));
+        tf->close();
+    }
+    // Derselbe Fall auf dem Zettel mit allen Tänzen; mit 16 Paaren endet die kürzere Fassung mit dem vollen Blatt, auch ohne Kreuz.
+    for (const int anzahl : {9, 16}) {
+        a = oeffne(Eingabemaske::Zettel, Eingabeart::Einzelkreuze, anzahl);
+        gedruckt();
+        a->zieheZurueck(105, false, 0);
+        gedruckt();
+        a->weiter();
+        a->zettel()->setFocus();
+        nein();
+        const int zeilen = anzahl - 1, kreuzzahl = runde().zuQualifizieren;
+        const auto tippeZettel = [&](bool kreuzUnten) {
+            for (int d = 0; d < a->zettel()->columnCount(); ++d)
+                for (int z = 0; z < zeilen; ++z)
+                    ziffer(tf, kreuzUnten ? z >= zeilen - kreuzzahl : z < kreuzzahl);
+            warte();
+            eingabe(tf);
+        };
+        tippeZettel(anzahl == 9);
+        const QString letzte = QString::number(100 + anzahl);
+        const bool haelt = a->zettelLeiste()->index() == 0
+                           && a->statusZeile()->text().contains(QStringLiteral("steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile").arg(letzte));
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        const bool strg = a->zettelLeiste()->index() == 1;
+        bool ohneFrage = true;
+        if (anzahl == 9) {
+            a->zettel()->setFocus();
+            tippeZettel(false);
+            ohneFrage = a->zettelLeiste()->index() == 2;
+        }
+        pruefe(haelt && strg && ohneFrage, QStringLiteral("Gemischter Stapel, Zettel mit %1 Paaren: letztes Feld der kürzeren Fassung (%2/%3/%4, %5)")
+                                                .arg(anzahl).arg(haelt).arg(strg).arg(ohneFrage).arg(a->statusZeile()->text()));
+        tf->close();
+    }
+
     // Endrunde: Fällt das Paar aus, auf dem die Marke steht, geht sie gleich weiter; die nächste Ziffer gilt dem nächsten Paar.
     for (const Eingabemaske maske : {Eingabemaske::Zettel, Eingabemaske::Tanz, Eingabemaske::TanzOffen}) {
         a = oeffne(maske, Eingabeart::Einzelkreuze, 6);
@@ -842,6 +909,10 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
     for (unsigned lauf = 0; lauf < 66; ++lauf) {
         std::mt19937 zufall(4711 + lauf);
         const auto unter = [&](int n) { return static_cast<int>(zufall() % static_cast<unsigned>(n)); };
+        const auto mische = [&](auto &l) { // std::shuffle mischt je Standardbibliothek anders: Mac und Linux prüften verschiedene Fälle
+            for (int i = static_cast<int>(l.size()); i > 1; --i)
+                std::swap(l[static_cast<std::size_t>(i - 1)], l[static_cast<std::size_t>(unter(i))]);
+        };
         const bool formation = lauf % 5 == 0, jeTanz = lauf % 3 == 1, summen = lauf % 3 == 2, tabelle = jeTanz || summen;
         const int n = formation ? 7 : 9 + unter(4);
         a = oeffne(summen ? Eingabemaske::Summenzettel : jeTanz ? Eingabemaske::Tanz : Eingabemaske::Zettel, summen ? Eingabeart::Kreuzsumme : Eingabeart::Einzelkreuze, n);
@@ -850,7 +921,7 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
             std::vector<std::vector<int>> folge;
             for (int nr : runde().startnummern)
                 folge.push_back({nr});
-            std::shuffle(folge.begin(), folge.end(), zufall);
+            mische(folge);
             runde().einzelvortrag = true;
             runde().auslosung.gruppen.assign(runde().auslosung.gruppen.size(), folge);
         }
@@ -900,7 +971,10 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         if (unter(3) == 0)
             neuesFenster();
         const auto marke = [&] { tabelle ? a->tanzmaske()->tabelle()->setFocus() : a->zettel()->setFocus(); };
+        std::vector<int> bekannt; // dieses Papier kennt das Programm aus den Antworten
         const auto antworte = [&](const std::vector<int> &blatt) {
+            if (frage(a) > 0)
+                bekannt = blatt;
             for (int nr = frage(a); nr > 0; nr = frage(a)) {
                 ++nachfragen;
                 std::find(blatt.begin(), blatt.end(), nr) != blatt.end() ? ja() : nein();
@@ -934,7 +1008,7 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                 bool daneben = false;
                 for (int d = 0; d < (jeTanz ? 1 : taenze); ++d) {
                     std::vector<int> l = papier;
-                    std::shuffle(l.begin(), l.end(), zufall);
+                    mische(l);
                     if (unter(8) != 0)
                         std::stable_partition(l.begin(), l.end(), [&](int nr) { return std::find(weg.begin(), weg.end(), nr) == weg.end(); });
                     l.resize(static_cast<std::size_t>(soll));
@@ -1006,7 +1080,9 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                     eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
                 ++zettelZahl;
                 const bool gleich = uebernommen(), stimmt = wieAufDemPapier();
-                if (!gleich && !daneben && stimmt && !(gemischt && frueh)) // dort wird vor dem letzten Feld immer gefragt
+                // Gemischter Stapel: Vor dem letzten Feld wird immer gefragt, und wenn eine Zeile fehlt, auch bei einem Kreuz in der letzten.
+                const bool mitFrage = gemischt && (frueh || (!bekannt.empty() && bekannt != papier) || (tasten.back() != 0 && static_cast<int>(papier.size()) < n));
+                if (!gleich && !daneben && stimmt && !mitFrage)
                     ++unnoetig;
                 if (!gleich && !stimmt && ohneF8) { // angehalten: jetzt F8, neu antworten, noch einmal von vorn
                     ++verrutscht;

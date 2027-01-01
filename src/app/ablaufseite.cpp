@@ -304,6 +304,14 @@ int ZettelTabelle::ersteZeile() const
     return verticalHeader()->logicalIndex(0);
 }
 
+int ZettelTabelle::letzteZeile() const
+{
+    for (int v = rowCount(); v-- > 0;)
+        if (const int z = verticalHeader()->logicalIndex(v); !ohneZeile(z))
+            return z;
+    return -1;
+}
+
 std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
 {
     const int n = rowCount(), taenze = columnCount();
@@ -5925,11 +5933,25 @@ QString AblaufSeite::zettelEndeOffen() const
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || m_bisEnde || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
+    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
         return {};
     QStringList l;
     for (int nr : Zettelausdrucke::hier().verschieden(*t, *r))
         l << QString::number(nr);
+    if (m_bisEnde && !l.isEmpty()) {
+        // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
+        // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
+        const int z = m_zettel->letzteZeile();
+        const auto &ids = effektiveWertungsrichter(*t, *r);
+        const auto w = static_cast<std::size_t>(std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin());
+        if (z < 0 || w >= ids.size() || r->wertungen.empty()
+            || (r->wertungen.back()[static_cast<std::size_t>(z)][w] == 0 && !m_zettel->blattVoll())
+            || !Zettelausdrucke::hier().zeileFehlt(*t, *r, m_papier))
+            return {};
+        return tr("steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)")
+            .arg(r->startnummern[static_cast<std::size_t>(z)])
+            .arg(l.join(QStringLiteral(", ")));
+    }
     return l.isEmpty() ? QString() : tr("nicht bis zum letzten Feld getippt, es gibt Zettel mit und ohne Nr. %1 (F8 fragt neu)").arg(l.join(QStringLiteral(", ")));
 }
 

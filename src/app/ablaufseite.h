@@ -98,6 +98,8 @@ public:
     void verlasseAusfall(); // Platzzettel: von einem ausgefallenen Feld zum nächsten
     int papierzeilen() const; // ohne die fehlenden
     int ersteZeile() const; // erste Zeile, die auf dem Papier steht
+    int letzteZeile() const; // -1: keine
+    bool blattVoll() const { return papierzeilen() % block() == 0; } // eine Zeile mehr stünde auf dem nächsten Blatt
 
 signals:
     void wertGeaendert(int zeile, int spalte, int wert);

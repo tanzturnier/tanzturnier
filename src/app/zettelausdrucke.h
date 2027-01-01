@@ -5,6 +5,7 @@
 
 #include "druck/druck.h"
 #include "kern/modell.h"
+#include "papierstand.h"
 
 #include <QObject>
 
@@ -23,6 +24,8 @@ public:
     void vergiss(); // andere Veranstaltung
     // Startnummern der laufenden Runde, die nur auf einem Teil der Ausdrucke stehen; leer: alle Zettel haben dieselben Zeilen.
     std::vector<int> verschieden(const Turnier &t, const Runde &r) const;
+    // Eine davon hat nach der letzten Antwort gerade keine Zeile: Andere Zettel des Stapels können länger sein.
+    bool zeileFehlt(const Turnier &t, const Runde &r, const Papierstand &papier) const;
 
 signals:
     void gedruckt(int turnierId, int runde);
