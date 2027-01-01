@@ -3251,9 +3251,13 @@ private slots:
         legeAb(a.api, d);
         kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
         endrunde(d, {3, 0, 1, 2, 4, 5});
-        const Veranstaltung v = ausDaten(d);
-        const Turnier &t = v.turniere[0];
+        Veranstaltung v = ausDaten(d);
+        Turnier &t = v.turniere[0];
         QCOMPARE(t.runden.size(), size_t(2));
+        // Wertungsrichter 102 setzt den Fünften und den Sechsten andersherum: So fällt auf, wenn Plätze beim falschen landen.
+        for (auto &tanz : t.runden[1].wertungen)
+            for (auto &zeile : tanz)
+                zeile[2] = zeile[2] == 5 ? 6 : zeile[2] == 6 ? 5 : zeile[2];
 
         const WdsfUploadplan plan = planeWdsfUpload(v, t);
         QVERIFY2(plan.moeglich(), qPrintable(plan.hindernisse.join('\n')));

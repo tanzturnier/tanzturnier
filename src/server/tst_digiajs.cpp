@@ -114,6 +114,29 @@ private slots:
         s = d.rundenstand(7, 0);
         QCOMPARE(s.da, 1);
         QVERIFY(!s.alleDa);
+        // Testqualität Runde 3: Der erste von zwei Tänzen ist ganz da, die Runde damit noch nicht.
+        {
+            DigiDienst z;
+            z.setzeUhr([] { return qint64(1'800'000'000'000); });
+            Veranstaltung zwei = ajsVeranstaltung();
+            zwei.turniere[0].taenze = {"Samba", "Rumba"};
+            Runde &r = zwei.turniere[0].runden[0];
+            r.taenze.clear();
+            r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe};
+            z.setzeVeranstaltung(zwei);
+            for (int tanz = 0; tanz < 2; ++tanz) {
+                const QString f = z.gibTanzFrei(7, 0, tanz, &fehler);
+                QVERIFY2(!f.isEmpty(), qPrintable(fehler));
+                for (int wr : {1, 2}) {
+                    const QString wer = z.anmelden({{"pin", z.pin(wr)}, {"geraet", QStringLiteral("g%1").arg(wr)}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+                    const auto a = z.sendeAb(wer, f, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}});
+                    QVERIFY2(a.status == 200, qPrintable(a.inhalt["fehler"].toString() + ": " + a.inhalt["text"].toString()));
+                    z.meldeUebernahme(7, 0, wr, true, tanz);
+                }
+                QCOMPARE(z.rundenstand(7, 0).da, 2 * (tanz + 1));
+                QCOMPARE(z.rundenstand(7, 0).alleDa, tanz == 1);
+            }
+        }
 
         const auto aktion = d.verwaltungsAktion({{"aktion", "sitzung_beenden"}, {"wertungsrichterId", 1}, {"wer", "Leitung"}});
         QCOMPARE(aktion.status, 200);

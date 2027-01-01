@@ -261,6 +261,11 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         standNachher = g->stand()->text();
         pruefe(fehlerRot && g->meldung()->text().endsWith(QStringLiteral("gebucht.")) && g->meldung()->objectName() == QStringLiteral("erfolg"),
                QStringLiteral("Startgeld: „… gebucht.“ als Erfolg, nur Fehler rot"));
+        const size_t einmal = v.zahlungen.size();
+        g->betragFeld()->clear();
+        g->buchenKnopf()->click(); // Doppelklick: Das Feld ist nach dem Buchen leer
+        pruefe(v.zahlungen.size() == einmal && g->meldung()->text().contains(QStringLiteral("schon gebucht")),
+               QStringLiteral("Startgeld: Zweiter Klick nach dem Buchen sagt, dass schon gebucht ist (%1)").arg(g->meldung()->text()));
         if (g->quittungKnopf()->isEnabled())
             g->quittungKnopf()->click();
         foto(d, "checkin-startgeld.png");

@@ -829,6 +829,23 @@ private slots:
         QVERIFY(hinweis("2027-05-01T14:30:00").isEmpty());
     }
 
+    // Testqualität Runde 3: Sind durch Gleichstand mehr Paare in der Runde als geplant, kommt mindestens die Hälfte weiter (Rules E.8.1.2).
+    void mindestensDieHaelfteWeiter()
+    {
+        for (const char *form : {"WDSF WM", "WDSF World Open"}) {
+            Turnier t = turnier("Einzel", 30, 9, form);
+            QVERIFY(legeErsteRundeAn(t, true, wdsf(), nullptr));
+            const auto folge = rundenplanDesTurniers(t, false, wdsf());
+            QVERIFY(folge.size() > 2 && folge[1].art == Rundenart::Zwischenrunde);
+            const int k = folge[1].kreuze;
+            QVERIFY(k > 6);
+            QCOMPARE(zielgroesseFolgerunde(t, 0, 2 * k, wdsf()), k);
+            const bool titel = istWdsfMeisterschaftOderCup(t);
+            QCOMPARE(zielgroesseFolgerunde(t, 0, 2 * k + 1, wdsf()), titel ? k + 1 : k);
+            QCOMPARE(zielgroesseFolgerunde(t, 0, 2 * k + 3, wdsf()), titel ? k + 2 : k);
+        }
+    }
+
     // Befund WR-2: Die Titelturniere der PD Master Class laufen wie WM und World Cup (PD-E.3.5.2, PD-E.3.5.3).
     void masterClassTitelturniere()
     {

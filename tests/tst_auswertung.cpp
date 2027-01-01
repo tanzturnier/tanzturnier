@@ -2233,6 +2233,95 @@ private slots:
         }
     }
 
+    // Testqualität Runde 3: Ein Paar, das mitten im Feld nachrückt, verschiebt die schon eingetragenen Kreuze der anderen nicht.
+    void nachrueckenMittenImFeld()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.zuQualifizieren = 2;
+        r.startnummern = {100, 102, 103};
+        t.runden = {r};
+        normalisiere(t);
+        for (auto &tanz : t.runden[0].wertungen)
+            for (std::size_t i = 0; i < 3; ++i)
+                tanz[i][i] = 1; // 100 von A, 102 von B, 103 von C
+        Turnier s = t;
+        s.runden[0].eingabeart = Eingabeart::Kreuzsumme;
+        s.runden[0].kreuzsummen = {3, 7, 5};
+        rueckeNach(t, 0, {101});
+        QCOMPARE(t.runden[0].startnummern, (std::vector<int>{100, 101, 102, 103}));
+        for (const auto &tanz : t.runden[0].wertungen)
+            QCOMPARE(tanz, (std::vector<std::vector<int>>{{1, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, {0, 1, 0, 0, 0}, {0, 0, 1, 0, 0}}));
+        rueckeNach(s, 0, {101});
+        QCOMPARE(s.runden[0].kreuzsummen, (std::vector<int>{3, -1, 7, 5}));
+    }
+
+    // Ebenso: Kreuze ohne Zettelstand (Import) gelten nur als fertig, wenn jeder Wertungsrichter in jedem Tanz genau die Vorgabe hat.
+    void kreuzeOhneZettelstandGenau()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        r.zuQualifizieren = 2;
+        r.startnummern = {100, 101, 102, 103};
+        t.runden = {r};
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+        normalisiere(t);
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        for (auto &tanz : t.runden[0].wertungen)
+            tanz = {std::vector<int>(5, 1), std::vector<int>(5, 1), std::vector<int>(5, 0), std::vector<int>(5, 0)};
+        Runde &x = t.runden[0];
+        x.zettelstandBekannt = false;
+        QVERIFY(kreuzeOhneZettelstand(t, 0));
+        QVERIFY(kreuzabweichungen(t, x, 1).empty());
+        x.wertungen[1][2][0] = 1; // ein Kreuz zu viel
+        QVERIFY(!kreuzeOhneZettelstand(t, 0));
+        QCOMPARE(kreuzabweichungen(t, x, 1).size(), std::size_t(1));
+        x.wertungen[1][2][0] = x.wertungen[1][0][0] = 0; // eins zu wenig
+        QVERIFY(!kreuzeOhneZettelstand(t, 0));
+        QCOMPARE(kreuzabweichungen(t, x, 1).size(), std::size_t(1));
+    }
+
+    // Ebenso: Wer sich trotz Rückzug während der Runde qualifiziert, steht in der nächsten als zurückgezogen (WDSF HB 1.22).
+    void wdsfRueckzugGehtInDieFolgerunde()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        for (const auto &[form, art, uebernommen] : {std::tuple{"WDSF World Open", Ausfallart::Verletzung, true}, std::tuple{"WDSF World Open", Ausfallart::Aufgabe, true},
+                                                     std::tuple{"OT", Ausfallart::Verletzung, false}}) {
+            Veranstaltung v = veranstaltung(9);
+            Turnier &t = v.turniere[0];
+            t.turnierform = form;
+            Runde r;
+            r.art = Rundenart::Vorrunde;
+            r.zuQualifizieren = 6;
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            for (int nr = 100; nr < 109; ++nr)
+                r.startnummern.push_back(nr);
+            r.kreuzsummen = {10, 10, 10, 10, 10, 9, 1, 0, 0};
+            r.ausfaelle.push_back({105, 1, art, true, "erfunden", {}});
+            t.runden = {r};
+            normalisiere(t);
+            std::string f;
+            QVERIFY2(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde, uebernommen ? *wdsf : regelnDesTurniers(v, t), &f), f.c_str());
+            const Runde &folge = t.runden[1];
+            if (!uebernommen) {
+                QVERIFY(folge.ausfaelle.empty());
+                continue;
+            }
+            QVERIFY(std::count(folge.startnummern.begin(), folge.startnummern.end(), 105) == 1);
+            QCOMPARE(folge.ausfaelle.size(), std::size_t(1));
+            QCOMPARE(folge.ausfaelle[0].startnummer, 105);
+            QCOMPARE(folge.ausfaelle[0].abTanz, 0);
+            QCOMPARE(int(folge.ausfaelle[0].art), int(art));
+            QVERIFY(folge.ausfaelle[0].entschuldigt);
+        }
+    }
+
     // WDSF HB 1.22: Der Zurückgezogene steht hinter einem Paar, das mit null Kreuzen getanzt hat.
     void wdsfRueckzugHinterNullKreuzen()
     {
