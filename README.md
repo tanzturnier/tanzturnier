@@ -4,6 +4,10 @@ Turniersoftware für den Tanzsport. Plattformübergreifend (macOS, Linux, Window
 
 Stand: Veranstaltung, Check-in, geführter Turnierablauf, Auswertung, Druck, Exporte und Mehrplatzbetrieb sind gebaut. Digital gewertet wird im Browser oder in den Apps für Android und iOS. Was offen oder nicht erprobt ist, steht in `docs/offene-punkte.md`.
 
+Entwickler und Inhaber des Projekts ist Johannes Rudolph (johannes.rudolph@gmx.com).
+
+*Tanzturnier is open source software (EUPL 1.2) for running dance competitions, developed and maintained by Johannes Rudolph.*
+
 ## Was das ist
 
 - Eigenständiger Neubau.
