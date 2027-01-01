@@ -748,7 +748,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         m.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
         if (!em.meldung) {
             m.status = Meldestatus::Abgemeldet;
-            v.esv.abgemeldet.insert({t.id, z.starterId});
+            m.abmeldungAusEsv = true;
         }
         else
             ++b.meldungen;
@@ -1000,10 +1000,10 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                         b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
                     } else {
                         m->status = Meldestatus::Abgemeldet;
-                        v.esv.abgemeldet.insert({t.id, id});
+                        m->abmeldungAusEsv = true;
                         ++b.abgemeldet;
                     }
-                } else if (em.meldung && m->status == Meldestatus::Abgemeldet && v.esv.abgemeldet.contains({t.id, id})) {
+                } else if (em.meldung && m->status == Meldestatus::Abgemeldet && m->abmeldungAusEsv) {
                     m->status = Meldestatus::Regulaer;
                     ++b.neu;
                 } else if (em.meldung && m->status == Meldestatus::Abgemeldet) {
@@ -1013,7 +1013,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                 m->ausEsv = true;
                 m->meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
                 if (m->status != Meldestatus::Abgemeldet)
-                    v.esv.abgemeldet.erase({t.id, id});
+                    m->abmeldungAusEsv = false;
                 continue;
             }
             if (!id) {
@@ -1031,10 +1031,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             dazu.ausEsv = true;
             dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
             dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
-            if (em.meldung)
-                v.esv.abgemeldet.erase({t.id, id});
-            else
-                v.esv.abgemeldet.insert({t.id, id});
+            dazu.abmeldungAusEsv = !em.meldung;
             genannt.insert({t.id, id});
             ++(em.meldung ? b.neu : b.abgemeldet);
             if (em.startNr > 0 && !setzeStartnummer(v, *ort.turnier, id, em.startNr))

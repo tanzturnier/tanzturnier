@@ -4,8 +4,8 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 
 ## 2027-01-01
 
-- Oben: `wdsfHochgeladen` (Stand des Hochladens zur WDSF je Turnier, mit `turnier` und `stand`)
-- `esv`: `abgemeldet` (Abmeldungen aus der ESV, die sie zurücknehmen darf), `angenommen` (von der ESV angenommene Turniere)
+- `ablauf`: `esvAngenommen` (die ESV hat das Ergebnis angenommen), `wdsfHochgeladen` (Stand des Hochladens zur WDSF)
+- Meldung: `abmeldungAusEsv` (die Abmeldung kam aus der ESV und wird von dort auch zurückgenommen)
 
 ## Format 8
 

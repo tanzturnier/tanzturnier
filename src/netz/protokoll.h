@@ -35,6 +35,8 @@ namespace tz::netz {
 // 9 (2027-01-01): keine neuen Felder, aber Startgeld und Plätze gemeinsam getanzter Turniere rechnet dieser Stand anders
 // (Startgeld des eigenen Turniers, freier Platz eines Disqualifizierten in der Teilliste). Ein Rechner mit Version 8
 // zeigte und druckte daneben andere Beträge und Plätze.
+// Ausnahme ohne neue Nummer (2027-01-01): `abmeldungAusEsv`, `esvAngenommen`, `wdsfHochgeladen`. Ein Stand, der sie
+// nicht kennt, schickt das Turnier ohne sie zurück; verloren gehen nur Erinnerung und Herkunft, keine Ergebnisse.
 // Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
 // (tst_dateiformat, netzfelderJeProtokoll).
 constexpr int kProtokollVersion = 9;

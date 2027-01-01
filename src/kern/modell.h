@@ -20,7 +20,6 @@
 #include <cstdint>
 #include <map>
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -171,6 +170,8 @@ struct Meldung {
     // Nachmeldung ohne Freigabe der ESV (additiv 2026-12-30, kern/nachtrag.h): Die Turnierleitung muss sie noch
     // bestätigen, vorher geht das Turnier nicht weiter. Die Bestätigung steht im Turnierbericht.
     bool nachmeldungOffen = false;
+    // Die Abmeldung kam aus der ESV und darf von dort zurückgenommen werden (additiv 2027-01-01).
+    bool abmeldungAusEsv = false;
 };
 
 // Offizieller eines Wettbewerbs bei der WDSF: Die Wertungen nennen seine Kennung,
@@ -786,6 +787,9 @@ struct Turnierablauf {
     // Endergebnis zuletzt abgegeben, als so viele Stichrunden ausgewertet waren; -1 = noch keins (additiv 2026-12-26).
     int esvStichrunden = -1;
     bool esvErstellt = false;      // ESV-Ergebnisdatei gespeichert (Upload, digitale Signatur TL/BS in der ESV, D 7.2)
+    // Beide additiv 2027-01-01. Angenommen: die ESV hat das Ergebnis angenommen, gilt nur mit esvErstellt.
+    bool esvAngenommen = false;
+    std::string wdsfHochgeladen; // Abdruck des zur WDSF hochgeladenen Ergebnisses, „offen“ = unvollständig
     // Nur im Speicher: Das Ergebnis hat sich geändert, die ESV-Dateien der mitgetanzten Turniere gelten nicht mehr
     // (setzePartnermerkerZurueck, kern/kombiniert.h).
     bool partnerVeraltet = false;
@@ -1041,9 +1045,6 @@ struct EsvStand {
     int veranstaltung = 0; // ID der Veranstaltung in der ESV; 0 = nicht aus der ESV
     int status = -1;       // Meldestand: 0 nicht begonnen, 1 nicht final, 2 final; -1 = nicht geliefert
     std::string geladen;   // ISO 8601, letzter Abruf der Startliste
-    // Beide additiv 2027-01-01 und hier statt am Turnier, damit sie kein Netzprotokoll-Feld sind.
-    std::set<std::pair<int, int>> abgemeldet; // (Turnier, Starter): Abmeldung kam aus der ESV, sie darf sie zurücknehmen
-    std::set<int> angenommen;                 // Turniere, deren ESV-Ergebnis die ESV angenommen hat; gilt mit ablauf.esvErstellt
     bool operator==(const EsvStand &) const = default;
 };
 
@@ -1107,8 +1108,6 @@ struct Veranstaltung {
     std::vector<ErrechneteKombination> errechneteKombinationen; // additiv 2026-12-27
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
     EsvStand esv;                   // additiv 2026-12-26
-    // Turnier -> Abdruck des zur WDSF hochgeladenen Ergebnisses (kern/auswertung.h), „offen“ = unvollständig (additiv 2027-01-01)
-    std::map<int, std::string> wdsfHochgeladen;
     // Kennwort der Chairperson, nur gesalzen und gestreckt (daten/chairkennwort.h; WDSF-Zertifizierung
     // 1.1 bis 1.3): Bei WDSF-Turnieren öffnet nur es abgeschlossene Wertungen. Additiv 2026-12-26.
     struct ChairKennwort {

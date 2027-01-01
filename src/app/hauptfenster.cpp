@@ -3804,9 +3804,11 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     }
     // Ob die ESV den zuletzt abgegebenen Stand angenommen hat; eine nur gespeicherte Datei gilt nicht als angenommen.
     if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())) {
-        const int id = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id;
-        if (angenommen ? m_veranstaltung.esv.angenommen.insert(id).second : m_veranstaltung.esv.angenommen.erase(id) > 0)
+        bool &merker = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvAngenommen;
+        if (merker != angenommen) {
+            merker = angenommen;
             bearbeitet();
+        }
     }
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
     // Ein Zwischenstand erledigt den Punkt nicht.
@@ -3971,7 +3973,7 @@ void Hauptfenster::wdsfHochladen()
     // Gesendet oder begonnen: für die Abschlussliste merken, ob alles angekommen ist.
     const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
     if (d.versucht() && t != m_veranstaltung.turniere.end()) {
-        merkeWdsfUpload(m_veranstaltung, *t, d.vollstaendig());
+        merkeWdsfUpload(*t, d.vollstaendig());
         bearbeitet();
     }
 }

@@ -919,6 +919,10 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (a.esvAngenommen) // additiv 2027-01-01
+        o["esvAngenommen"] = true;
+    if (!a.wdsfHochgeladen.empty()) // additiv 2027-01-01
+        o["wdsfHochgeladen"] = q(a.wdsfHochgeladen);
     if (a.genehmigteZahl > 0) // additiv 2026-12-29
         o["genehmigteZahl"] = a.genehmigteZahl;
     if (!a.platzGeteilt.empty()) // Entscheidung bei Gleichstand (additiv 2026-12-25)
@@ -983,6 +987,8 @@ Turnierablauf ablauf(const QJsonValue &v)
     a.berichtErstellt = o["berichtErstellt"].toBool();
     a.esvStichrunden = o["esvStichrunden"].toInt(-1);
     a.esvErstellt = o["esvErstellt"].toBool(); // fehlt in älteren Dateien: noch nicht erstellt
+    a.esvAngenommen = o["esvAngenommen"].toBool();
+    a.wdsfHochgeladen = s(o["wdsfHochgeladen"]);
     a.ergebnislisteErstellt = o["ergebnislisteErstellt"].toBool();
     a.bestaetigtePunkte = texte(o["bestaetigtePunkte"]);
     for (const auto &e : o["vermerke"].toArray()) {
@@ -1052,6 +1058,8 @@ QJsonObject json(const Turnier &t)
             o["ausEsv"] = true;
         if (m.nachmeldungOffen) // noch zu bestätigen (additiv 2026-12-30)
             o["nachmeldungOffen"] = true;
+        if (m.abmeldungAusEsv) // additiv 2027-01-01
+            o["abmeldungAusEsv"] = true;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -1259,6 +1267,7 @@ Turnier turnier(const QJsonValue &v)
         m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
         m.ausEsv = j["ausEsv"].toBool();
         m.nachmeldungOffen = j["nachmeldungOffen"].toBool();
+        m.abmeldungAusEsv = j["abmeldungAusEsv"].toBool();
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
@@ -2001,25 +2010,8 @@ QJsonObject nachJson(const Veranstaltung &v)
         }
         o["errechneteKombinationen"] = l;
     }
-    if (v.esv != EsvStand{}) { // additiv 2026-12-26
-        QJsonObject e{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
-        QJsonArray ab, an;
-        for (const auto &[turnier, starter] : v.esv.abgemeldet)
-            ab.append(QJsonArray{turnier, starter});
-        for (int turnier : v.esv.angenommen)
-            an.append(turnier);
-        if (!ab.isEmpty())
-            e["abgemeldet"] = ab;
-        if (!an.isEmpty())
-            e["angenommen"] = an;
-        o["esv"] = e;
-    }
-    if (!v.wdsfHochgeladen.empty()) {
-        QJsonArray l;
-        for (const auto &[turnier, abdruck] : v.wdsfHochgeladen)
-            l.append(QJsonObject{{"turnier", turnier}, {"stand", q(abdruck)}});
-        o["wdsfHochgeladen"] = l;
-    }
+    if (v.esv != EsvStand{}) // additiv 2026-12-26
+        o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
     if (v.netz != Netzstand{}) { // Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll
         QJsonObject staende;
         for (const auto &[turnier, rechner] : v.netz.staende) {
@@ -2284,15 +2276,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
     if (const auto k = o["chairKennwort"].toObject(); !k.isEmpty())
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
-    if (const auto e = o["esv"].toObject(); !e.isEmpty()) { // fehlt: nicht aus der ESV
-        v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"]), {}, {}};
-        for (const auto &x : e["abgemeldet"].toArray())
-            v.esv.abgemeldet.insert({x.toArray().at(0).toInt(), x.toArray().at(1).toInt()});
-        for (const auto &x : e["angenommen"].toArray())
-            v.esv.angenommen.insert(x.toInt());
-    }
-    for (const auto &x : o["wdsfHochgeladen"].toArray())
-        v.wdsfHochgeladen[x.toObject()["turnier"].toInt()] = s(x.toObject()["stand"]);
+    if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
+        v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
     if (const auto n = o["netz"].toObject(); !n.isEmpty()) { // fehlt: nie bereitgestellt oder älterer Programmstand
         v.netz.amtszeit = n["amtszeit"].toString().toULongLong();
         const auto staende = n["staende"].toObject();

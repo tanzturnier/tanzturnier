@@ -28,6 +28,8 @@
 #include "upload/zugangsdaten.h"
 
 #include <QApplication>
+#include <QMenuBar>
+#include <QTreeWidgetItemIterator>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -1361,6 +1363,55 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                QStringLiteral("WDSF-Hochladen: eine strittige Startnummer bleibt offen (%1 %2 %3)").arg(ok).arg(h.ergebnis().gesendet).arg(h.vollstaendig()));
         eineNummerFremd = false;
         geaendert.clear();
+        // R2-WS-3: Das Hauptfenster merkt am Turnier, was hochgeladen wurde.
+        {
+            const WdsfPrueferErsatz vorher = wdsfPrueferErsatz();
+            const auto ersatzZurueck = qScopeGuard([&] { wdsfPrueferErsatz() = vorher; });
+            wdsfPrueferErsatz() = {basis, QString()}; // nie die echte WDSF
+            setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>()); // nie der Schlüsselbund
+            {
+                WdsfZugangSeite z;
+                z.setzeEingabe(QStringLiteral("nur-im-speicher"));
+                z.speichere();
+            }
+            Hauptfenster h;
+            h.setzeVeranstaltung(v);
+            for (QTreeWidgetItemIterator i(h.turnierNavigation()); *i; ++i)
+                if ((*i)->data(0, Qt::UserRole + 1).isValid() && (*i)->data(0, Qt::UserRole + 1).toInt() == 0) {
+                    h.turnierNavigation()->setCurrentItem(*i);
+                    break;
+                }
+            bool darin = false, gesendet = false;
+            QTimer takt;
+            QObject::connect(&takt, &QTimer::timeout, &takt, [&] {
+                auto *x = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!x || darin)
+                    return;
+                darin = true;
+                if (auto *d = qobject_cast<WdsfHochladenDialog *>(x)) {
+                    d->bestaetigung()->setChecked(true);
+                    d->sendeKnopf()->click();
+                    gesendet = warte([d] { return !d->laeuft(); }) && d->vollstaendig();
+                }
+                x->reject();
+                darin = false;
+            });
+            takt.start(20);
+            QAction *hochladen = nullptr;
+            for (QAction *m : h.menuBar()->actions())
+                if (m->menu())
+                    for (QAction *a : m->menu()->actions())
+                        if (a->text().remove(u'&').startsWith(QStringLiteral("WDSF: Ergebnisse hochladen")))
+                            hochladen = a;
+            if (hochladen)
+                hochladen->trigger();
+            const std::string merker = h.veranstaltung().turniere[0].ablauf.wdsfHochgeladen;
+            pruefe(gesendet && !merker.empty() && merker != "offen",
+                   QStringLiteral("WDSF-Hochladen aus dem Hauptfenster steht am Turnier (%1 %2 %3)")
+                       .arg(hochladen != nullptr).arg(gesendet).arg(QString::fromStdString(merker)));
+            geaendert.clear();
+            setzeGeheimspeicher(nullptr);
+        }
     }
 }
 

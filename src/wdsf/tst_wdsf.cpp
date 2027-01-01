@@ -3484,12 +3484,19 @@ private slots:
             return std::ranges::any_of(l, [](const std::string &p) { return p.find("zur WDSF hochgeladen") != std::string::npos; });
         };
         QVERIFY(!erinnert()); // nie hochgeladen: nichts zu erinnern
-        merkeWdsfUpload(v, t, false);
+        merkeWdsfUpload(t, false);
         QVERIFY(erinnert());
-        merkeWdsfUpload(v, t, true);
+        merkeWdsfUpload(t, true);
         QVERIFY(!erinnert());
         t.runden[1].wertungen[0][0][0] += 1;
         QVERIFY(erinnert());
+        t.ablauf.esvAngenommen = true;
+        t.meldungen.front().abmeldungAusEsv = true;
+        const std::string abdruck = ergebnisAbdruck(t);
+        t.ablauf.wdsfHochgeladen = abdruck;
+        QCOMPARE(ergebnisAbdruck(t), abdruck);
+        const Turnier &kopie = v.turniere[static_cast<std::size_t>(dupliziereTurnier(v, 0, true))];
+        QVERIFY(!kopie.ablauf.esvAngenommen && kopie.ablauf.wdsfHochgeladen.empty() && !kopie.meldungen.front().abmeldungAusEsv);
     }
 
     void hochladenHinUndZurueck()

@@ -1480,7 +1480,7 @@ private slots:
             return std::ranges::any_of(erledigteAbschlusspunkte(x), [&](const std::string &p) { return p.find(wort) != std::string::npos; });
         };
         QVERIFY(hat(l, "ESV-Ergebnisdatei erstellt") && !hat(l, "angenommen"));
-        v.esv.angenommen.insert(1);
+        v.turniere[0].ablauf.esvAngenommen = true;
         l = abschlusslageImTurnier(v, v.turniere[0], {});
         l.esvNoetig = true;
         QVERIFY(hat(l, "angenommen"));

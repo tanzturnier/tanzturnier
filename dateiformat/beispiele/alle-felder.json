@@ -42,15 +42,6 @@
   }
  ],
  "esv": {
-  "abgemeldet": [
-   [
-    1,
-    2
-   ]
-  ],
-  "angenommen": [
-   1
-  ],
   "geladen": "2027-03-12T20:00:00",
   "status": 1,
   "veranstaltung": 815
@@ -352,6 +343,8 @@
     "bestaetigtePunkte": [],
     "ende": "",
     "ergebnislisteErstellt": false,
+    "esvAngenommen": true,
+    "wdsfHochgeladen": "offen",
     "esvErstellt": false,
     "esvStichrunden": -1,
     "genehmigteZahl": 2,
@@ -514,6 +507,7 @@
      },
      "ausEsv": true,
      "eingechecktUm": "2027-03-13T09:15:00",
+     "abmeldungAusEsv": true,
      "nachmeldungOffen": true,
      "gesetztFuerRunde": 0,
      "meldedatum": "2027-02-01",
@@ -1137,12 +1131,6 @@
     "min": 10099992,
     "unbekannt": true
    }
-  }
- ],
- "wdsfHochgeladen": [
-  {
-   "stand": "offen",
-   "turnier": 1
   }
  ],
  "zaehlung": 1,

@@ -1046,9 +1046,9 @@ std::string ergebnisAbdruck(const Turnier &t)
     return std::to_string(h);
 }
 
-void merkeWdsfUpload(Veranstaltung &v, const Turnier &t, bool vollstaendig)
+void merkeWdsfUpload(Turnier &t, bool vollstaendig)
 {
-    v.wdsfHochgeladen[t.id] = vollstaendig ? ergebnisAbdruck(t) : std::string("offen");
+    t.ablauf.wdsfHochgeladen = vollstaendig ? ergebnisAbdruck(t) : std::string("offen");
 }
 
 Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
@@ -1149,9 +1149,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
     l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
-    l.esvAngenommen = v.esv.angenommen.contains(t.id);
-    const auto hoch = v.wdsfHochgeladen.find(t.id);
-    l.wdsfUploadVeraltet = hoch != v.wdsfHochgeladen.end() && hoch->second != ergebnisAbdruck(t);
+    l.esvAngenommen = t.ablauf.esvAngenommen;
+    l.wdsfUploadVeraltet = !t.ablauf.wdsfHochgeladen.empty() && t.ablauf.wdsfHochgeladen != ergebnisAbdruck(t);
     l.partnermeldungen = partnermeldungenHinweis(v, t);
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))
