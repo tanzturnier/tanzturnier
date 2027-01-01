@@ -631,14 +631,11 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             w.turniere[0].ablauf.esvErstellt = false;
             Hauptfenster h;
             h.setzeVeranstaltung(w);
-            bool senden = false, darin = false;
-            QTimer takt;
-            QObject::connect(&takt, &QTimer::timeout, &takt, [&] {
-                auto *x = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-                if (!x || darin)
-                    return;
-                darin = true;
-                if (auto *d = qobject_cast<EsvDialog *>(x)) {
+            bool senden = false;
+            // Ein früherer Abschnitt kann Dialoge noch abfangen; hier danach wieder wie vorgefunden.
+            const auto alterAbfang = druckoptionenAbfangen();
+            druckoptionenAbfangen() = [&](QDialog &x) {
+                if (auto *d = qobject_cast<EsvDialog *>(&x)) {
                     if (d->hatFehler())
                         d->setzeTrotzdem(true);
                     if (senden && d->sende())
@@ -646,10 +643,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                     else if (!senden)
                         d->speichere();
                 }
-                x->reject();
-                darin = false;
-            });
-            takt.start(20);
+                return false;
+            };
             const auto merker = [&] { return h.veranstaltung().turniere[0].ablauf; };
             h.oeffneEsvDatei(0, false);
             const bool gespeichert = merker().esvErstellt && !merker().esvAngenommen;
@@ -661,6 +656,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             pruefe(gespeichert && angenommen && !merker().esvAngenommen,
                    QStringLiteral("ESV: nur gespeichert, angenommen, neu gespeichert steht so am Turnier (%1 %2 %3)")
                        .arg(gespeichert).arg(angenommen).arg(merker().esvAngenommen));
+            druckoptionenAbfangen() = alterAbfang;
             exportErsatz().dateiwahl = alteWahlDatei;
         }
         // ESV-1: Wer den Meldestatus von Hand ändert, dem nimmt die ESV die Abmeldung nicht mehr zurück.
