@@ -18,6 +18,7 @@ Quellen: TSO 2027 F I 4.12.3 (Qualifikation) und 4.13.1.3 (Abschluss), Ausschrei
 - Plätze ab 15: nach der Summe beider Runden, bei Gleichstand geteilt.
 - Ausgeschiedene der 2. Zwischenrunde: nach den Kreuzen dieser Runde.
 - Der Gold Cup tanzt die gewöhnlichen Runden der TSO.
+- Die Übersicht der Abläufe nennt beide Cups mit Namen (`Ablaufvariante::cup`). Erkannt werden sie an den Turnierformen, die nur ihre Startgruppen zulassen (SQ, SA).
 
 ## Wo er gilt
 

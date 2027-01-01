@@ -1043,6 +1043,22 @@ std::string rundentypName(const std::string &typ)
 }
 } // namespace
 
+// Turnierformen, die es nur für zusätzliche Startgruppen wie diese gibt (SQ und SA für Senioren Gold und Diamond).
+static std::vector<std::string> cupformen(const Wettbewerbsart &w, const std::string &gruppe)
+{
+    std::vector<std::string> l;
+    for (const Turnierform &f : w.turnierformen) {
+        const bool nurZusatz = !f.klassen.empty() && std::all_of(f.klassen.begin(), f.klassen.end(), [&](const Formklassen &k) {
+            return !k.startgruppen.empty() && std::all_of(k.startgruppen.begin(), k.startgruppen.end(), [&](const std::string &g) { return w.istZusatzgruppe(g); });
+        });
+        if (nurZusatz && std::any_of(f.klassen.begin(), f.klassen.end(), [&](const Formklassen &k) {
+                return std::find(k.startgruppen.begin(), k.startgruppen.end(), gruppe) != k.startgruppen.end();
+            }))
+            l.push_back(f.kuerzel);
+    }
+    return l;
+}
+
 std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
 {
     const auto d = datenVon(r);
@@ -1053,7 +1069,7 @@ std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
             for (auto &x : eigene)
                 if (x.ablauf == ablauf)
                     return x;
-            eigene.push_back({art.art, ablauf, {}, {}});
+            eigene.push_back({art.art, ablauf, {}, {}, false});
             return eigene.back();
         };
         if (!art.ablauf.empty())
@@ -1061,13 +1077,23 @@ std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
         for (const auto &[form, ablauf] : art.ablaufJeForm)
             if (ablauf != art.ablauf)
                 eintrag(ablauf).turnierformen.push_back(form);
+        const Wettbewerbsart *w = r.wettbewerbsart(art.art);
+        std::vector<Ablaufvariante> cups; // Cups mit dem gewöhnlichen Ablauf der Art
+        if (w && !art.ablauf.empty())
+            for (const std::string &gruppe : w->zusatzgruppen)
+                if (auto formen = cupformen(*w, gruppe); !formen.empty()
+                    && std::none_of(art.ablaufJeStartgruppe.begin(), art.ablaufJeStartgruppe.end(), [&](const Gruppenablauf &g) { return g.startgruppe == gruppe; }))
+                    cups.push_back({art.art, art.ablauf, std::move(formen), {gruppe}, true});
         for (const Gruppenablauf &g : art.ablaufJeStartgruppe) {
             Ablaufvariante &x = eintrag(g.ablauf);
             x.startgruppen.push_back(g.startgruppe);
             for (const auto &f : g.turnierformen)
                 if (std::find(x.turnierformen.begin(), x.turnierformen.end(), f) == x.turnierformen.end())
                     x.turnierformen.push_back(f);
+            x.cup = w && !cupformen(*w, g.startgruppe).empty();
         }
+        if (!eigene.empty()) // gleich hinter dem gewöhnlichen Ablauf
+            eigene.insert(eigene.begin() + 1, cups.begin(), cups.end());
         v.insert(v.end(), eigene.begin(), eigene.end());
     }
     return v;
