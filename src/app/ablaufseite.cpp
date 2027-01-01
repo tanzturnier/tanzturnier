@@ -3008,7 +3008,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_vorkommnis->setVisible(s != Ablaufschritt::Turnierende && t->ablauf.zustand != Ablaufzustand::Abgeschlossen); // dort steht das Feld
     m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || istDuellfinale(*r)) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
-    m_rueckzug->setVisible(ermittlung);
+    m_rueckzug->setVisible(ermittlung || (s == Ablaufschritt::Qualifikation && r && !ajs));
     m_nachmeldenSonder->setVisible(ermittlung && t->ablauf.runde == 0);
     m_nachmeldenSonder->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
     const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
@@ -3016,7 +3016,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     const Runde *jetzige = runde(); // TAF-A49: In einem Battle rückt niemand nach
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && verbandDesTurniers(*t) != Verband::DTV && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung und nicht beim DTV (F5)
-    m_ausfallPaar->setVisible(wertung);
+    // R2-UX-3: Auch beim Blick auf die Qualifikation wird disqualifiziert oder zurückgezogen.
+    const bool quali = s == Ablaufschritt::Qualifikation && r && !ajs;
+    m_ausfallPaar->setVisible(wertung || quali);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
@@ -5496,6 +5498,12 @@ void AblaufSeite::rueckzugDialog()
     Runde *r = runde();
     if (!t || !r)
         return;
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation) { // die gewertete Runde bleibt, wie sie ist
+        meldung(starterText(*m_k.v, *t, tr("Paar zieht zurück")),
+                tr("Diese Runde ist schon gewertet. Der Rückzug wird in der nächsten Runde eingetragen: erst die nächste "
+                   "Runde anlegen, dann dort „Sonderfall …“ › „Paar zieht zurück …“."));
+        return;
+    }
     const auto kandidaten = nachrueckKandidaten(*t, t->ablauf.runde);
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Mehrere Gleichplatzierte entscheidet „Nachrücken“.
     const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF; // nur WDSF
@@ -7123,6 +7131,10 @@ void AblaufSeite::ausfallDialog()
     art->addItems({tr("nicht angetreten"), tr("Aufgabe"), tr("Verletzung"), tr("Disqualifikation")});
     art->setPlaceholderText(tr("bitte wählen"));
     art->setCurrentIndex(-1);
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation) { // nach der Wertung: in der Regel eine Disqualifikation
+        ab->setCurrentIndex(danach);
+        art->setCurrentIndex(static_cast<int>(Ausfallart::Disqualifikation));
+    }
     auto *entsch = new QCheckBox(tr("entschuldigt"), &d);
     auto *grund = new QLineEdit(&d);
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
@@ -7349,6 +7361,8 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
     r->ausfaelle.push_back(a);
     geaendert();
     fuelleWertung();
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation)
+        fuelleQualifikation();
     if (istPlatzierungsrunde(*r)) // wer nicht mehr tanzt, bekommt keinen Platz: weiter zum nächsten Feld
         maskeOffen() ? m_maske->tabelle()->verlasseGesperrtes() : m_zettel->verlasseAusfall();
     aktualisiereStatus();

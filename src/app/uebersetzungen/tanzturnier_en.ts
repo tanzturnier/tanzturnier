@@ -13997,6 +13997,10 @@ Really draw again?</translation>
         <translation>Qualified directly and therefore not in the list: No. %1. Record their withdrawal after the next round has been created.</translation>
     </message>
     <message>
+        <source>Diese Runde ist schon gewertet. Der Rückzug wird in der nächsten Runde eingetragen: erst die nächste Runde anlegen, dann dort „Sonderfall …“ › „Paar zieht zurück …“.</source>
+        <translation>This round has already been scored. Record the withdrawal in the next round: create the next round first, then choose “Special case …” › “Couple withdraws …” there.</translation>
+    </message>
+    <message>
         <source>Nr. %1: Verwarnung – %2</source>
         <translation>No. %1: warning – %2</translation>
     </message>

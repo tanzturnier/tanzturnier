@@ -290,6 +290,26 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-2: Vorkommnis im Schritt „Wertung“ eintragen"));
     }
 
+    // R2-UX-3: Disqualifikation und Rückzug auch im Schritt „Qualifikation“
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Qualifikation;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        QAction *dq = aktion(s, "ausfallPaar"), *zurueck = aktion(s, "rueckzug");
+        const auto vorher = t.runden[0].ausfaelle.size();
+        if (zurueck && zurueck->isVisible())
+            fensterBei([&] { zurueck->trigger(); });
+        pruefe(dq && dq->isVisible() && zurueck && zurueck->isVisible() && t.runden[0].ausfaelle.size() == vorher
+                   && gemeldet.join(u' ').contains(QStringLiteral("nächste Runde"), Qt::CaseInsensitive),
+               QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
+    }
+
 }
 
 } // namespace tz
