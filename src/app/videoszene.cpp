@@ -1,5 +1,5 @@
 // Videoausgabe, erste Schicht: aus Modell und Auswahl die Texte der
-// Einblendung (siehe videoausgabe.h). Kein Zeichnen, keine Fenster.
+// Einblendung (siehe videoszene.h). Kein Zeichnen, keine Fenster.
 //
 // Schutz vor vorzeitiger Veröffentlichung: Qualifizierte und Ausgeschiedene
 // nur, wenn die nächste Runde angelegt ist (der Schnitt allein genügt nicht: die
@@ -10,7 +10,7 @@
 
 #include "anzeigenamen.h"
 #include "sprache.h"
-#include "videoausgabe.h"
+#include "videoszene.h"
 #include "starterbezeichnung.h"
 
 #include "kern/ablauf.h"
