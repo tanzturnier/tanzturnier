@@ -62,6 +62,7 @@
 #include "chairfreigabe.h"
 #include "radsperre.h"
 #include "systemmeldung.h"
+#include "checkin.h"
 #include "tanzmaske.h"
 #include "kern/eingabemaske.h"
 #include "zettelleiste.h"
@@ -886,6 +887,8 @@ QWidget *AblaufSeite::bauePruefung()
     connect(m_kombiKnopf, &QPushButton::clicked, this, [this] { kombinieren(); });
     connect(m_kombiLoesen, &QPushButton::clicked, this, [this] { kombinationLoesen(); });
     l->addWidget(m_pruefInfo);
+    m_wrPruefliste = baueWrListe(1, w);
+    l->addWidget(m_wrPruefliste);
     l->addSpacing(m_pruefInfo->fontMetrics().lineSpacing()); // Leerzeile nach dem Wertungsgericht
     l->addLayout(form);
     l->addWidget(m_genehmigungBox);
@@ -945,6 +948,83 @@ QWidget *AblaufSeite::bauePruefung()
     return w;
 }
 
+namespace {
+// Kennung, Name und Herkunft: Verein und LTV, bei WDSF das Land.
+QStringList gerichtsspalten(const Wertungsrichter &w, bool wdsf)
+{
+    const Verein &v = w.verein;
+    // Manche Quellen liefern das Land nur als Vereinsnamen („Belgium“).
+    QString land = laenderkennung(v.nation.empty() ? v.name : v.nation);
+    if (land.isEmpty() && v.nation.empty() && !v.ltv.empty())
+        land = QStringLiteral("GER");
+    QStringList spalten{qs(w.kennung), qs(w.name)};
+    if (wdsf)
+        return spalten << (!land.isEmpty() ? laendername(land) : qs(v.nation.empty() ? v.name : v.nation));
+    const bool nurLand = !land.isEmpty() && laenderkennung(v.name) == land;
+    const bool ausland = !land.isEmpty() && land != QLatin1String("GER");
+    return spalten << (nurLand ? laendername(land) : qs(v.name))
+                   << (!v.ltv.empty() ? qs(v.ltv) : ausland && !nurLand ? laendername(land) : QString());
+}
+
+} // namespace
+
+// Rückmeldung aus der Praxis (2027-01-01): Wertungsrichter beim Turnierstart einchecken wie die Paare, ohne
+// eigenes Fenster. Gebucht wird wie dort (kern/checkin), das Fenster bleibt für den ganzen Tag erreichbar.
+WrAnwesenheitsliste *AblaufSeite::baueWrListe(int nebeneinander, QWidget *eltern)
+{
+    auto *l = new WrAnwesenheitsliste(nebeneinander, eltern);
+    l->setzeUhr([this] { return jetzt(); });
+    connect(l, &WrAnwesenheitsliste::gebucht, this, [this] {
+        geaendert();
+        if (m_k.verteile)
+            m_k.verteile();
+        aktualisiereStatus(); // die Warnung oben gilt nicht mehr
+    });
+    connect(l, &WrAnwesenheitsliste::uebertragen, this, [this] { aktualisiereStatus(); });
+    return l;
+}
+
+void AblaufSeite::fuelleWrListe()
+{
+    Turnier *t = turnier();
+    if (!t)
+        return;
+    const bool checkin = t->ablauf.schritt == Ablaufschritt::Checkin;
+    if (!checkin)
+        m_wrFeldFuer = 0;
+    if (!checkin && t->ablauf.schritt != Ablaufschritt::Pruefung)
+        return;
+    QList<WrAnwesenheitsliste::Zeile> zeilen;
+    for (int id : t->wertungsrichterIds)
+        if (const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id)) {
+            const QStringList spalten = gerichtsspalten(*w, verbandDesTurniers(*t) == Verband::WDSF);
+            zeilen.append({id, checkin ? spalten.mid(0, 2) : spalten});
+        }
+    // Ohne Datum kein Tag; gemeinsam getanzt wird im führenden Turnier, dort steht auch die Warnung.
+    const std::string tag = fuehrendesTurnier(*m_k.v, *t) ? std::string() : checkintag(*m_k.v, {{}, m_turnier});
+    WrAnwesenheitsliste *l = wrListe(t->ablauf.schritt);
+    l->setzeCheckinweg(m_k.arbeitsplatz && m_k.arbeitsplatz() ? m_k.checkinStellen : Checkinweg());
+    l->zeige(*m_k.v, tag, zeilen);
+    if (!checkin)
+        return;
+    // Sind alle da, braucht der Check-in der Paare den Platz. Wer hier gerade wählt, behält die Liste.
+    if (!tag.empty() && !zeilen.isEmpty() && !l->allesAnwesend())
+        m_wrFeldFuer = t->id;
+    m_wrCheckinfeld->setVisible(!tag.empty() && !zeilen.isEmpty() && m_wrFeldFuer == t->id);
+}
+
+bool AblaufSeite::wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    return m_wrPruefliste->ergebnis(kennung, gebucht, grund) || m_wrCheckinliste->ergebnis(kennung, gebucht, grund);
+}
+
+void AblaufSeite::wrStandNeu()
+{
+    m_wrPruefliste->standNeu();
+    m_wrCheckinliste->standNeu();
+    aktualisiereStatus();
+}
+
 QWidget *AblaufSeite::baueCheckin()
 {
     auto *w = new QWidget(this);
@@ -968,6 +1048,14 @@ QWidget *AblaufSeite::baueCheckin()
     knoepfe->addWidget(nach);
     knoepfe->addWidget(suchen);
     knoepfe->addStretch();
+    m_wrCheckinfeld = new QWidget(w);
+    auto *wl = new QVBoxLayout(m_wrCheckinfeld);
+    wl->setContentsMargins(0, 0, 0, abstand::kMittel);
+    wl->addWidget(new QLabel(tr("<b>Wertungsrichter</b>"), m_wrCheckinfeld));
+    m_wrCheckinliste = baueWrListe(2, m_wrCheckinfeld);
+    wl->addWidget(m_wrCheckinliste);
+    l->addWidget(m_wrCheckinfeld);
+    m_checkin->setMinimumHeight(180); // neben den Wertungsrichtern; die Seite rollt dann
     l->addWidget(m_checkin, 1);
     l->addLayout(knoepfe);
     connect(alle, &QPushButton::clicked, this, [this] {
@@ -2625,6 +2713,8 @@ void AblaufSeite::auffrischen()
         if (frei && !m_genehmigungDurch->isReadOnly())
             m_genehmigungDurch->setText(durch);
     }
+    if (t->ablauf.schritt == Ablaufschritt::Checkin)
+        fuelleWrListe();
     if (t->ablauf.schritt == Ablaufschritt::Wertung)
         fuelleAjsStand();
     aktualisiereStatus();
@@ -3032,6 +3122,8 @@ void AblaufSeite::fuelleSchritt()
         return;
     if (t->ablauf.schritt != Ablaufschritt::Wertung)
         m_papier.vergissAntworten(*t); // bis zur nächsten Erfassung kann neu gedruckt werden
+    if (t->ablauf.schritt != Ablaufschritt::Checkin)
+        m_wrFeldFuer = 0; // beim nächsten Betreten neu entscheiden
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung: fuellePruefung(); break;
     case Ablaufschritt::Checkin: fuelleCheckin(); break;
@@ -3438,38 +3530,6 @@ bool AblaufSeite::aufstellungGeprueft(int runde)
                  tr("Trotzdem fortfahren"));
 }
 
-namespace {
-
-// Wertungsgericht untereinander, Spalten ohne Rahmen: Kennung, Name und beim
-// WDSF-Turnier das Land, sonst Verein und Landesverband (Ausland: Nation).
-QString gerichtstabelle(const std::vector<const Wertungsrichter *> &gericht, bool wdsf)
-{
-    QString html = QStringLiteral("<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">");
-    for (const Wertungsrichter *w : gericht) {
-        const Verein &v = w->verein;
-        // Manche Quellen liefern das Land nur als Vereinsnamen („Belgium“).
-        QString land = laenderkennung(v.nation.empty() ? v.name : v.nation);
-        if (land.isEmpty() && v.nation.empty() && !v.ltv.empty())
-            land = QStringLiteral("GER");
-        QStringList spalten{qs(w->kennung), qs(w->name)};
-        if (wdsf) {
-            spalten << (!land.isEmpty() ? laendername(land) : qs(v.nation.empty() ? v.name : v.nation));
-        } else {
-            const bool nurLand = !land.isEmpty() && laenderkennung(v.name) == land;
-            const bool ausland = !land.isEmpty() && land != QLatin1String("GER");
-            spalten << (nurLand ? laendername(land) : qs(v.name))
-                    << (!v.ltv.empty() ? qs(v.ltv) : ausland && !nurLand ? laendername(land) : QString());
-        }
-        html += QStringLiteral("<tr>");
-        for (const QString &s : std::as_const(spalten))
-            html += QStringLiteral("<td style=\"padding-right:18px\">%1</td>").arg(s.toHtmlEscaped());
-        html += QStringLiteral("</tr>");
-    }
-    return html + QStringLiteral("</table>");
-}
-
-} // namespace
-
 void AblaufSeite::fuellePruefung()
 {
     Turnier *t = turnier();
@@ -3500,18 +3560,14 @@ void AblaufSeite::fuellePruefung()
     } else {
         info += tr("<b>Tänze:</b> %1").arg(t->taenze.empty() ? tr("–") : anzeigeTanz(t->taenze.front()).toHtmlEscaped());
     }
-    // Leerzeile auch vor dem Wertungsgericht (dahinter: bauePruefung). Die Zahl der gemeldeten Paare steht in der Überschrift.
+    // Dürfen Equality-Paare starten (TSO 2027 Anhang 8)? Nur, wenn eines gemeldet ist.
+    if (equalityImTurnierGemeldet(v, *t))
+        info += QStringLiteral("<br><br>") + kernText(equalityImTurnier(v, *t).zeile()).toHtmlEscaped();
+    // Leerzeile auch vor dem Wertungsgericht, seine Liste steht darunter (fuelleWrListe). Die Zahl der gemeldeten Paare steht in der Überschrift.
     info += QStringLiteral("<br><br>")
             + tr("<b>Wertungsgericht (%1):</b> %2").arg(gericht.size()).arg(gericht.empty() ? tr("–") : QString());
-    m_pruefInfo->setText(QStringLiteral("<p>%1</p>").arg(info)
-                         + (gericht.empty() ? QString() : gerichtstabelle(gericht, verbandDesTurniers(*t) == Verband::WDSF)));
-    // Dürfen Equality-Paare starten (TSO 2027 Anhang 8)? Nur, wenn eines gemeldet ist.
-    {
-        const Equalitystatus eq = equalityImTurnier(v, *t);
-        if (equalityImTurnierGemeldet(v, *t))
-            m_pruefInfo->setText(m_pruefInfo->text()
-                                 + QStringLiteral("<p>%1</p>").arg(kernText(eq.zeile()).toHtmlEscaped()));
-    }
+    m_pruefInfo->setText(QStringLiteral("<p>%1</p>").arg(info));
+    fuelleWrListe();
     {
         const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, *t, kontext());
         const bool noetig = z.status == WrZahl::GenehmigungNoetig;
@@ -3833,6 +3889,7 @@ QString AblaufSeite::nameMitSperre(const Starter &s) const
 void AblaufSeite::fuelleCheckin()
 {
     Turnier *t = turnier();
+    fuelleWrListe();
     m_fuellt = true;
     std::vector<Meldung *> ms;
     for (auto &m : t->meldungen)

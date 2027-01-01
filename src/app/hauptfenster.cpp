@@ -777,6 +777,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
     m_kontext.druckvorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner(), false, Vorschauweg::Drucken); };
     m_kontext.checkin = [this](int turnier) { oeffneCheckin(turnier); };
+    m_kontext.checkinStellen = [this](const Checkinbuchung &b, QString *f) {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb())
+            return nb->checkinStellen(b, f);
+        if (f)
+            *f = tr("Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.");
+        return false;
+    };
     m_kontext.wrCheckin = [this](int turnier) {
         if (CheckinFenster *c = oeffneCheckin(turnier))
             c->setzeWrModus(true);
@@ -1837,6 +1844,14 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
             speichereJetzt(); // Geld: nicht erst mit dem Speichertakt
     }
     return true;
+}
+
+bool Hauptfenster::wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    for (TurnierFenster *f : turnierfenster())
+        if (f->ablauf()->wrCheckinErgebnis(kennung, gebucht, grund))
+            return true;
+    return false;
 }
 
 bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
@@ -5008,6 +5023,8 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
         for (TurnierFenster *f : turnierfenster())
             if ((jetzt.indexOf(f->turnierId()) != vorher.indexOf(f->turnierId()) || !nb || !nb->haeltSperre(f->turnierId())) && !f->aktualisiere())
                 f->close(); // Turnier gelöscht
+            else
+                f->ablauf()->wrStandNeu(); // gilt je Tag, kommt also auch beim hier geführten Turnier vom Hauptrechner
         if (m_druckDialog && verschoben)
             m_druckDialog->close(); // gehört zum bisherigen Stand
         else if (m_druckDialog)

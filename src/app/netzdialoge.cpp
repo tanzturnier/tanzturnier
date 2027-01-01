@@ -655,7 +655,7 @@ void NetzAnbindung::verknuepfen()
     connect(m_betrieb, &Netzbetrieb::checkinErgebnis, this, [this](const QString &kennung, bool gebucht, const QString &grund) {
         CheckinFenster *c = m_fenster->checkinFenster();
         QString wer;
-        const bool imFenster = c && c->checkinErgebnis(kennung, gebucht, grund, &wer);
+        const bool imFenster = m_fenster->wrCheckinErgebnis(kennung, gebucht, grund) || (c && c->checkinErgebnis(kennung, gebucht, grund, &wer));
         if (gebucht)
             meldeUngesichert(grund);
         if (imFenster || gebucht)

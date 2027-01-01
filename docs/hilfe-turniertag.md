@@ -70,7 +70,7 @@ Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
-Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Das gilt für den ganzen Tag: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
+Wertungsrichter checken Sie direkt im Turnierfenster ein: In „Prüfung vor dem Start“ steht hinter jedem Namen des Wertungsgerichts eine Auswahl „offen“, „anwesend“ oder „abgemeldet“, darunter „Alle offenen anwesend“. Fehlt beim Check-in der Paare noch jemand, steht die Liste auch dort. Alle Wertungsrichter des Tages auf einmal finden Sie mit „Wertungsrichter einchecken …“ im Check-in-Fenster. Der Vermerk gilt für den ganzen Tag und alle Turniere dieses Tages: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
 
 ## Check-in an einem eigenen Rechner
 

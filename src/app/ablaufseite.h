@@ -50,6 +50,7 @@ class DigiSeite;
 class RundenSeite;
 class Tanzmaske;
 class ZettelLeiste;
+class WrAnwesenheitsliste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
@@ -347,6 +348,10 @@ public:
     bool nimmNachtragAuf();
     QPushButton *nachtragKnopf() const { return m_nachtragKnopf; }
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
+    // Wertungsrichter mit Auswahl der Anwesenheit im Schritt „Prüfung“ bzw. „Check-in“.
+    WrAnwesenheitsliste *wrListe(Ablaufschritt s) const { return s == Ablaufschritt::Checkin ? m_wrCheckinliste : m_wrPruefliste; }
+    bool wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund); // Arbeitsplatz
+    void wrStandNeu();
     QTableWidget *checkinTabelle() const { return m_checkin; }
     QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
     QTableWidget *ajsStand() const { return m_ajsStand; }
@@ -586,6 +591,11 @@ private:
     int m_planposition = 0; // Block im Zeitplan, zu dem die drei gehören
     // Prüfung
     QLabel *m_pruefInfo;
+    WrAnwesenheitsliste *m_wrPruefliste = nullptr, *m_wrCheckinliste = nullptr;
+    QWidget *m_wrCheckinfeld = nullptr; // im Check-in: nur, wenn beim Betreten jemand fehlte
+    int m_wrFeldFuer = 0;               // Turnier-ID dazu
+    WrAnwesenheitsliste *baueWrListe(int nebeneinander, QWidget *eltern);
+    void fuelleWrListe();
     QComboBox *m_tl, *m_beisitzer, *m_chair;
     QFormLayout *m_pruefForm = nullptr;
     QGroupBox *m_genehmigungBox;

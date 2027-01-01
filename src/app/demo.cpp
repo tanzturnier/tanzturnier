@@ -30,6 +30,8 @@
 #include "druckdialog.h"
 #include "freiesfenster.h"
 #include "vorschau.h"
+#include "ablaufseite.h"
+#include "checkin.h"
 #include "displaysdialog.h"
 #include "startnummerndialog.h"
 #include "zeitplanseite.h"
@@ -2725,6 +2727,54 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
     a->auffrischen();
     pruefe(!a->startwarnung()->isVisibleTo(a) && !a->wrEincheckenKnopf()->isVisibleTo(a),
            QStringLiteral("Startwarnung: alles in Ordnung → Kasten weg (%1)").arg(text()));
+    // Rückmeldung aus der Praxis (2027-01-01): Wertungsrichter beim Turnierstart einchecken wie die Paare, per
+    // Auswahl auf der Seite. Die Warnung ist sofort weg, das Check-in-Fenster zeigt denselben Stand.
+    {
+        v.wrCheckin.clear();
+        a->auffrischen();
+        WrAnwesenheitsliste *l = a->wrListe(Ablaufschritt::Pruefung);
+        const auto stand = [&](std::size_t i) { return wrAnwesenheit(v, t.wertungsrichterIds[i], t.datum); };
+        const auto waehle = [&](std::size_t i, WrAnwesenheit z) {
+            QComboBox *c = l->auswahl(t.wertungsrichterIds[i]);
+            c->setCurrentIndex(c->findData(static_cast<int>(z)));
+            emit c->activated(c->currentIndex());
+        };
+        const bool liste = l->isVisibleTo(a) && std::all_of(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), [&](int id) {
+            return l->auswahl(id) && l->auswahl(id)->isEnabled() && l->auswahl(id)->currentData().toInt() == static_cast<int>(WrAnwesenheit::Offen);
+        });
+        bild(QStringLiteral("wr-auswahl-offen"));
+        QComboBox *feld = l->auswahl(t.wertungsrichterIds[0]);
+        waehle(0, WrAnwesenheit::Abgemeldet);
+        const bool ab = stand(0) == WrAnwesenheit::Abgemeldet && text().contains(QStringLiteral("Noch nicht als anwesend eingecheckt"));
+        l->alleKnopf()->click(); // nur die offenen, der abgemeldete bleibt
+        const bool rest = stand(0) == WrAnwesenheit::Abgemeldet && stand(1) == WrAnwesenheit::Anwesend && a->startwarnung()->isVisibleTo(a)
+                          && !l->alleKnopf()->isEnabled();
+        waehle(0, WrAnwesenheit::Anwesend);
+        pruefe(liste && ab && rest && stand(0) == WrAnwesenheit::Anwesend && !a->startwarnung()->isVisibleTo(a)
+                   && feld == l->auswahl(t.wertungsrichterIds[0]),
+               QStringLiteral("Prüfung: Wertungsrichter per Auswahl eingecheckt, Warnung sofort weg (%1/%2/%3)").arg(liste).arg(ab).arg(rest));
+        a->setzeNurAnsicht(true);
+        const bool gesperrt = !l->auswahl(t.wertungsrichterIds[0])->isEnabled() && !l->alleKnopf()->isEnabled();
+        a->setzeNurAnsicht(false);
+        pruefe(gesperrt && l->auswahl(t.wertungsrichterIds[0])->isEnabled(), QStringLiteral("Prüfung: Nur Ansicht sperrt die Auswahl der Wertungsrichter"));
+        // Im Check-in der Paare nur, wenn noch jemand fehlt; danach bleibt die Liste stehen, ein Fehlgriff lässt sich berichtigen.
+        auto &ablauf = v.turniere.front().ablauf;
+        const Ablaufschritt schritt = ablauf.schritt;
+        ablauf.schritt = Ablaufschritt::Checkin;
+        a->zeige(0);
+        WrAnwesenheitsliste *c = a->wrListe(Ablaufschritt::Checkin);
+        const bool weg = !c->isVisibleTo(a);
+        v.wrCheckin.clear();
+        a->zeige(0);
+        const bool da = c->isVisibleTo(a);
+        bild(QStringLiteral("wr-auswahl-checkin"));
+        c->alleKnopf()->click();
+        warte();
+        pruefe(weg && da && c->isVisibleTo(a) && stand(0) == WrAnwesenheit::Anwesend && !a->startwarnung()->isVisibleTo(a),
+               QStringLiteral("Check-in: Auswahl der Wertungsrichter nur, wenn jemand fehlt (%1/%2)").arg(weg).arg(da));
+        ablauf.schritt = schritt;
+        a->zeige(0);
+    }
     v.wrCheckin = alterCheckin;
     a->auffrischen();
     // Je Unterlage ein Knopf, ein Klick öffnet die Vorschau

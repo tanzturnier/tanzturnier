@@ -13745,6 +13745,10 @@ Really change?</translation>
         <translation>Draw partners</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Wertungsrichter&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Adjudicators&lt;/b&gt;</translation>
+    </message>
+    <message>
         <source>Lost die Partner für diese Runde in beiden Turnieren zugleich, Leader und Follower, und bildet daraus die Gruppen</source>
         <translation>Draws the partners for this round in both competitions at once, leaders and followers, and forms the heats from them</translation>
     </message>
@@ -20143,6 +20147,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
         <translation>Absolute judging: “Yes” continues with AJS %1, “No” uses AJS %2 for new rounds. Rounds already created keep their version.
 
 </translation>
+    </message>
+    <message>
+        <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
+        <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
     </message>
     <message>
         <source>Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)</source>
@@ -36248,6 +36256,33 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Lade die Liste der Lizenzträger aus der ESV …</source>
         <translation>Loading the list of licence holders from the ESV …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WrAnwesenheitsliste</name>
+    <message>
+        <source>Gilt für den ganzen Turniertag, auch für die anderen Turniere dieser Wertungsrichter.</source>
+        <translation>Applies to the whole competition day, including the other competitions of these adjudicators.</translation>
+    </message>
+    <message>
+        <source>Alle offenen anwesend</source>
+        <translation>Mark all open as present</translation>
+    </message>
+    <message>
+        <source>Alle offenen Wertungsrichter als anwesend vermerken</source>
+        <translation>Mark all open adjudicators as present</translation>
+    </message>
+    <message>
+        <source>Nicht gespeichert: %1</source>
+        <translation>Not saved: %1</translation>
+    </message>
+    <message>
+        <source>Anwesenheit: %1</source>
+        <translation>Attendance: %1</translation>
+    </message>
+    <message>
+        <source>Wird an den Hauptrechner übertragen …</source>
+        <translation>Sending to the main computer …</translation>
     </message>
 </context>
 <context>
