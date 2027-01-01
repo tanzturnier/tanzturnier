@@ -349,6 +349,7 @@ public:
     QLineEdit *suchfeld() const { return m_suche; }
     QTableWidget *treffer() const { return m_treffer; }
     QComboBox *bereichWahl() const { return m_bereichWahl; }
+    QCheckBox *nurOffene() const { return m_nurOffene; }
     Checkinbereich bereich() const;
     QLabel *zahl() const { return m_zahl; }   // Stand im Kopfband: „2 von 9 Paare anwesend · 7 offen“
     QLabel *stand() const { return m_stand; } // Meldung unter der Liste, sonst verborgen
@@ -372,6 +373,7 @@ private:
     void meldeAehnliche();
     void melde(const QString &text); // leer = verbergen
     void oeffneZeile(int zeile);
+    QCheckBox *m_nurOffene = nullptr;
     Veranstaltung &m_v;
     std::function<void()> m_geaendert;
     std::function<void(const QList<Dokument> &)> m_vorschau;

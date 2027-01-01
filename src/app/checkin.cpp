@@ -1542,6 +1542,11 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_einstellungenKnopf->setAccessibleName(tr("Check-in-Einstellungen"));
     auto *bereichZeile = new QHBoxLayout;
     bereichZeile->addWidget(m_bereichWahl, 1);
+    // Wer noch fehlt (R2-UX-8). Ohne Eingabetaste und Tab-Fokus wie die Knöpfe daneben.
+    m_nurOffene = new QCheckBox(tr("Nur &offene"), this);
+    m_nurOffene->setFocusPolicy(Qt::ClickFocus);
+    m_nurOffene->setToolTip(tr("Nur wer im Arbeitsbereich noch eine offene Meldung hat"));
+    bereichZeile->addWidget(m_nurOffene);
     bereichZeile->addWidget(m_einstellungenKnopf);
     // Übersicht Startgeld (Soll/bezahlt/offen je Starter); wie „Einstellungen …“
     // nie von der Eingabetaste des Scanners ausgelöst.
@@ -1629,6 +1634,7 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_nachmeldung->setCurrentIndex(static_cast<int>(v.checkin.nachmeldung));
     m_entschuldigte->setChecked(v.checkin.entschuldigteEinchecken);
     connect(m_bereichWahl, &QComboBox::currentIndexChanged, this, [this] { suche(m_suche->text()); });
+    connect(m_nurOffene, &QCheckBox::toggled, this, [this] { suche(m_suche->text()); });
     connect(m_modus, &QTabBar::currentChanged, this, [this] {
         suche(m_suche->text());
         m_suche->setFocus();
@@ -1668,7 +1674,7 @@ void CheckinFenster::fuelleBereiche()
     for (const std::string &tag : turniertage(m_v))
         m_bereichWahl->addItem(tr("Tag %1").arg(datumText(tag)), QStringList{qs(tag), QStringLiteral("-1")});
     for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
-        m_bereichWahl->addItem(tr("Turnier: %1").arg(anzeigeTitel(m_v.turniere[static_cast<size_t>(i)], i)),
+        m_bereichWahl->addItem(tr("Turnier: %1").arg(titelMitTermin(m_v, i)),
                                QStringList{QString(), QString::number(i), QString::number(m_v.turniere[static_cast<size_t>(i)].id)});
 }
 
@@ -1818,6 +1824,7 @@ void CheckinFenster::suche(const QString &text)
     m_aehnlich = false;
     zeigeZahl();
     beschrifteBereiche();
+    m_nurOffene->setVisible(!wrModus()); // die Wertungsrichter haben ihren eigenen Stand je Zeile
     if (wrModus() && !leseCheckincode(text.toStdString()).art) {
         sucheWertungsrichter(text);
         return;
@@ -1856,6 +1863,14 @@ void CheckinFenster::suche(const QString &text)
         treffer = sucheZumCheckin(m_v, b, text.toStdString());
         m_aehnlich = !treffer.empty() && treffer.front().aehnlich;
     }
+    // Ein gescannter Code öffnet immer, auch wenn das Paar schon da ist.
+    if (m_nurOffene->isChecked())
+        std::erase_if(treffer, [&](const Checkintreffer &t) {
+            if (t.perCode || t.wertungsrichterId)
+                return false;
+            const auto zeilen = meldungenZumCheckin(m_v, b, t.starterId);
+            return std::none_of(zeilen.begin(), zeilen.end(), [](const Checkinzeile &z) { return z.anwesenheit == Anwesenheit::Offen; });
+        });
     const Tabellenaufbau aufbau(m_treffer);
     m_treffer->setRowCount(static_cast<int>(treffer.size()));
     for (int z = 0; z < static_cast<int>(treffer.size()); ++z) {
@@ -2034,7 +2049,7 @@ void CheckinFenster::beschrifteBereiche()
             rest << tr("%1 offen").arg(s.offen());
         if (s.fehlen)
             rest << fehlenText(s.fehlen);
-        QString text = tr("Turnier: %1").arg(anzeigeTitel(t, i));
+        QString text = tr("Turnier: %1").arg(titelMitTermin(m_v, i));
         if (s.gesamt > 0)
             text += QStringLiteral(" · ") + (rest.isEmpty() ? tr("alle anwesend") : rest.join(QStringLiteral(", ")));
         if (m_bereichWahl->itemText(n) != text)

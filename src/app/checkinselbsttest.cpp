@@ -146,6 +146,24 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
                    && s.tabelle()->item(0, 2)->text() == QStringLiteral("AUT"),
                QStringLiteral("R2-WC-4: ohne Verein steht die Nation in der Spalte"));
     }
+    { // R2-UX-8
+        Veranstaltung v = kleineVeranstaltung(3);
+        v.turniere[0].uhrzeit = "10:00";
+        v.turniere.push_back(v.turniere[0]);
+        v.turniere[1].id = 2;
+        v.turniere[1].uhrzeit = "14:00";
+        v.turniere[1].meldungen.clear();
+        v.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        CheckinFenster c(v, [] {}, {});
+        c.setzeBereich({"", -1});
+        c.suche(QString());
+        const int alle = c.treffer()->rowCount();
+        c.nurOffene()->setChecked(true);
+        const QString erstes = c.bereichWahl()->itemText(c.bereichWahl()->count() - 2), zweites = c.bereichWahl()->itemText(c.bereichWahl()->count() - 1);
+        pruefe(alle == 3 && c.treffer()->rowCount() == 2, QStringLiteral("R2-UX-8: „Nur offene“ zeigt, wer noch fehlt"));
+        pruefe(erstes.contains(QStringLiteral("10:00")) && zweites.contains(QStringLiteral("14:00")),
+               QStringLiteral("R2-UX-8: gleichnamige Turniere mit Uhrzeit (%1 | %2)").arg(erstes, zweites));
+    }
     { // CH3-2
         Veranstaltung v = kleineVeranstaltung(8);
         for (Meldung &m : v.turniere[0].meldungen)

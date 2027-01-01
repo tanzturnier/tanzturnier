@@ -16556,6 +16556,14 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
         <source>in diesem Turnier</source>
         <translation>in this competition</translation>
     </message>
+    <message>
+        <source>Nur &amp;offene</source>
+        <translation>&amp;Open only</translation>
+    </message>
+    <message>
+        <source>Nur wer im Arbeitsbereich noch eine offene Meldung hat</source>
+        <translation>Only those who still have an open entry in the work area</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinPlatz</name>
