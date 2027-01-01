@@ -422,29 +422,27 @@ std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln)
                  : std::string();
 }
 
-std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+namespace {
+
+// Die Paare in der Folge ihrer Kreuze, ohne die Disqualifizierten; die Lage steht noch offen.
+std::vector<Qualifikationszeile> kreuzzeilen(const Runde &r, const Vorrundenergebnis &e, bool nurMehrheit)
 {
     std::vector<Qualifikationszeile> zeilen;
-    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
-        return zeilen;
-    const Runde &r = t.runden[static_cast<size_t>(ri)];
-    const Vorrundenergebnis e = vorrundenergebnis(t, ri);
     std::vector<double> rang; // weniger ist besser, wie die Endplätze einer Endrunde
     for (int k : e.kreuze)
         rang.push_back(-k);
     for (int i : e.ausgeschlossen)
         rang[static_cast<size_t>(i)] = 1; // hinter allen Kreuzsummen
     const std::vector<Platzbereich> plaetze = plaetzeAusEndrunde(rang);
-    const bool nurMehrheit = mehrheitsphase(t, ri, regeln) != nullptr;
     const std::vector<int> da = antretendePaare(r);
+    // Wer nicht angetreten ist, zählt beim Gleichstand nicht mit.
+    const auto tanzte = [&](int nr) { return std::find(da.begin(), da.end(), nr) != da.end(); };
     for (int i : e.reihenfolge) {
         const Platzbereich &p = plaetze[static_cast<size_t>(i)];
         Qualifikationszeile z;
         z.startnummer = r.startnummern[static_cast<size_t>(i)];
         z.kreuze = e.kreuze[static_cast<size_t>(i)];
         z.platz = p;
-        // Wer nicht angetreten ist, zählt beim Gleichstand nicht mit.
-        const auto tanzte = [&](int nr) { return std::find(da.begin(), da.end(), nr) != da.end(); };
         int gleich = 0;
         for (std::size_t k = 0; k < plaetze.size(); ++k)
             gleich += plaetze[k] == p && tanzte(r.startnummern[k]) ? 1 : 0;
@@ -452,26 +450,23 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         z.gleichstandAmSchnitt = !nurMehrheit && tanzte(z.startnummer) && p.von <= zielDerRunde(r) && zielDerRunde(r) < p.von + gleich - 1;
         zeilen.push_back(z);
     }
-    auto haengeDisqualifizierteAn = [&] {
-        for (int i : e.ausgeschlossen) {
-            Qualifikationszeile z;
-            z.startnummer = r.startnummern[static_cast<size_t>(i)];
-            z.kreuze = e.kreuze[static_cast<size_t>(i)];
-            z.lage = Qualifikationszeile::Lage::Disqualifiziert;
-            zeilen.push_back(z);
-        }
-    };
-    for (Qualifikationszeile &z : zeilen)
-        if (nieGestartet(t, z.startnummer)) { // steht hinter allen, die getanzt haben
-            z.lage = Qualifikationszeile::Lage::NichtAngetreten;
-            z.platz = {};
-        }
-    if (anzahl < mindestschnitt(t, r)) {
-        haengeDisqualifizierteAn();
-        return zeilen;
-    }
+    return zeilen;
+}
 
-    // Felder der Folgerunden: eigener Ablauf aus der Engine (parallele Phasen), sonst wie beim Anlegen.
+void haengeDisqualifizierteAn(std::vector<Qualifikationszeile> &zeilen, const Runde &r, const Vorrundenergebnis &e)
+{
+    for (int i : e.ausgeschlossen) {
+        Qualifikationszeile z;
+        z.startnummer = r.startnummern[static_cast<size_t>(i)];
+        z.kreuze = e.kreuze[static_cast<size_t>(i)];
+        z.lage = Qualifikationszeile::Lage::Disqualifiziert;
+        zeilen.push_back(z);
+    }
+}
+
+// Felder der Folgerunden: eigener Ablauf aus der Engine (parallele Phasen), sonst wie beim Anlegen.
+std::vector<Schrittziel> zieleDerFolgerunden(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
     std::vector<Schrittziel> ziele;
     if (folgtHoffnungsrunde(t, ri)) { // schon festgelegt
         const Runde &h = t.runden[static_cast<size_t>(ri) + 1];
@@ -500,7 +495,12 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         z.starter = folgefeld(t, ri, anzahl, regeln);
         ziele.push_back(std::move(z));
     }
-    // Plätze der Ausgeschiedenen, als wären diese Runden schon angelegt.
+    return ziele;
+}
+
+// Plätze der Ausgeschiedenen, als wären diese Runden schon angelegt.
+std::vector<AusgeschiedenesPaar> ausgeschiedeneBei(const Turnier &t, int ri, const std::vector<Schrittziel> &ziele)
+{
     Turnier danach = t;
     danach.runden.resize(static_cast<size_t>(ri) + 1);
     for (const Schrittziel &z : ziele) {
@@ -509,24 +509,48 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         neu.startnummern = z.starter;
         danach.runden.push_back(std::move(neu));
     }
-    const std::vector<AusgeschiedenesPaar> aus = ausgeschiedenePaare(danach, ri);
-    for (Qualifikationszeile &z : zeilen) {
-        if (z.lage == Qualifikationszeile::Lage::NichtAngetreten)
-            continue;
-        const auto p = std::find_if(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &x) { return x.startnummer == z.startnummer; });
-        if (p != aus.end()) {
-            z.lage = Qualifikationszeile::Lage::Ausgeschieden;
-            z.platz = {p->platzVon, p->platzBis};
-            continue;
-        }
-        z.lage = Qualifikationszeile::Lage::Weiter;
-        for (const Schrittziel &x : ziele)
-            if (x.feld == "uebrige" && std::find(x.starter.begin(), x.starter.end(), z.startnummer) != x.starter.end()) {
-                z.lage = Qualifikationszeile::Lage::AndereRunde;
-                z.runde = x.name;
-            }
+    return ausgeschiedenePaare(danach, ri);
+}
+
+void setzeLage(Qualifikationszeile &z, const std::vector<AusgeschiedenesPaar> &aus, const std::vector<Schrittziel> &ziele)
+{
+    if (z.lage == Qualifikationszeile::Lage::NichtAngetreten)
+        return;
+    const auto p = std::find_if(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &x) { return x.startnummer == z.startnummer; });
+    if (p != aus.end()) {
+        z.lage = Qualifikationszeile::Lage::Ausgeschieden;
+        z.platz = {p->platzVon, p->platzBis};
+        return;
     }
-    haengeDisqualifizierteAn();
+    z.lage = Qualifikationszeile::Lage::Weiter;
+    for (const Schrittziel &x : ziele)
+        if (x.feld == "uebrige" && std::find(x.starter.begin(), x.starter.end(), z.startnummer) != x.starter.end()) {
+            z.lage = Qualifikationszeile::Lage::AndereRunde;
+            z.runde = x.name;
+        }
+}
+
+} // namespace
+
+std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
+        return {};
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    const Vorrundenergebnis e = vorrundenergebnis(t, ri);
+    std::vector<Qualifikationszeile> zeilen = kreuzzeilen(r, e, mehrheitsphase(t, ri, regeln) != nullptr);
+    for (Qualifikationszeile &z : zeilen)
+        if (nieGestartet(t, z.startnummer)) { // steht hinter allen, die getanzt haben
+            z.lage = Qualifikationszeile::Lage::NichtAngetreten;
+            z.platz = {};
+        }
+    if (anzahl >= mindestschnitt(t, r)) {
+        const std::vector<Schrittziel> ziele = zieleDerFolgerunden(t, ri, anzahl, regeln);
+        const std::vector<AusgeschiedenesPaar> aus = ausgeschiedeneBei(t, ri, ziele);
+        for (Qualifikationszeile &z : zeilen)
+            setzeLage(z, aus, ziele);
+    }
+    haengeDisqualifizierteAn(zeilen, r, e);
     return zeilen;
 }
 
