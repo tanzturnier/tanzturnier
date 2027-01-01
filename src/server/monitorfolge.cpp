@@ -561,13 +561,13 @@ Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswa
             break;
         case Monitorlage::Nichts: break;
         }
-        if (verbandDesTurniers(t) != Verband::WDSF)
-            return;
-        for (std::size_t i = vorher; i < laufend.size(); ++i)
-            laufend[i].englisch = true;
-        for (std::size_t i = vorherFertig; i < fertig.size(); ++i)
-            for (Bildschirm &b : fertig[i].second)
-                b.englisch = true;
+        if (verbandDesTurniers(t) == Verband::WDSF) {
+            for (std::size_t i = vorher; i < laufend.size(); ++i)
+                laufend[i].englisch = true;
+            for (std::size_t i = vorherFertig; i < fertig.size(); ++i)
+                for (Bildschirm &b : fertig[i].second)
+                    b.englisch = true;
+        }
     };
 
     if (!a.turnierIds.empty()) {

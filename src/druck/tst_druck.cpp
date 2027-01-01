@@ -1444,6 +1444,9 @@ private slots:
         QVERIFY(!linien().contains(QStringLiteral("Chairperson")));
         w.turniere[0].rollen.chairmanId = w.wertungsrichter[0].id;
         QVERIFY2(linien().contains(QStringLiteral("Chairperson: ")), qPrintable(linien()));
+        w.turniere[0].ablauf.papierhaft = false; // digital (ESV): kein Hinweis auf eine Chairperson-Signatur
+        const QString hinweise = erzeuge(w, {Liste::Turnierbericht, 0}).abschnitte.last().hinweise.join(u'|');
+        QVERIFY2(!hinweise.contains(QStringLiteral("Chairperson")), qPrintable(hinweise));
     }
 
     // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
@@ -2047,10 +2050,21 @@ private slots:
         for (const Zeile &x : a2.abschnitte[0].zeilen) {
             if (x.zellen[1].toInt() == dqNr) {
                 QCOMPARE(x.zellen[5], QStringLiteral("–"));
-                QCOMPARE(x.zellen[0], QStringLiteral("D")); // R2-AG-5
             }
             else if (x.zellen[0] == QStringLiteral("7.–10."))
                 QCOMPARE(x.zellen[5], QStringLiteral("3"));
+        }
+        // R2-AG-5: WDSF, Letzter der Runde mit Platz: „D“ steht dahinter.
+        {
+            Veranstaltung wd = dq;
+            wd.turniere[0].zulassung = "WDSF";
+            int mitD = 0;
+            const Dokument d9 = erzeuge(wd, {Liste::AusgeschiedenePaare, 0, 0});
+            const QList<Zeile> z9 = d9.abschnitte.value(0).zeilen;
+            for (const Zeile &x : z9)
+                if (x.zellen[1].toInt() == dqNr)
+                    mitD += x.zellen[0].endsWith(QStringLiteral(" D"));
+            QCOMPARE(mitD, 1);
         }
         const Dokument e2 = ergebnisliste(dq, 0);
         QCOMPARE(e2.abschnitte.size(), 3);

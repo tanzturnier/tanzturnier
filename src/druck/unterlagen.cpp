@@ -179,7 +179,7 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
         u << tx("Chairperson: ") + person(v, t.rollen.chairmanId);
         if (t.rollen.beisitzerIds.empty())
             return u; // international ist kein Beisitzer vorgesehen
-    } else if (t.rollen.chairmanId)
+    } else if (t.rollen.chairmanId && t.ablauf.papierhaft)
         u << tx("Chairperson: ") + person(v, t.rollen.chairmanId); // R2-DTV-Z-03: auch beim DTV (nur Papierweg)
     u << tx("Beisitzer: ")
              + (t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front()));

@@ -80,6 +80,7 @@ private slots:
         // R2-MOD-3: Ein einzelnes WDSF-Turnier stellt die Veranstaltung nicht um.
         v.turniere[1].turnierform = "WDSF Open";
         QCOMPARE(grundsprache(v), std::string("de"));
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("en")); // ohne Nation, ein WDSF-Turnier dabei
         for (Turnier &t : v.turniere)
             t.turnierform = "WDSF Open";
         QCOMPARE(grundsprache(v), std::string("en"));

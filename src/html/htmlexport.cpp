@@ -435,12 +435,22 @@ private:
         return en_ ? QLocale(QLocale::English).toString(d, QStringLiteral("d MMM yyyy"))
                    : d.toString(QStringLiteral("dd.MM.yyyy"));
     }
+    // OP-6: Punkte der absoluten Wertung mit drei Stellen wie im Druck, sonst Platzziffern.
+    QString endrundenzahl(const Runde &r, double x) const
+    {
+        if (!istAjsRunde(r) || ajsMitSkating(r.ajs.regeln))
+            return zahl(x);
+        const QString s = q(ajsPunkteText(static_cast<int>(std::lround(x * 1000))));
+        return en_ ? QString(s).replace(u',', u'.') : s;
+    }
     QString zahl(double x) const
     {
         if (x == std::floor(x))
             return QString::number(static_cast<long long>(x));
         QString s = QString::number(x, 'f', 3); // OP-6: AJS-Punkte haben bis zu drei Stellen
         while (s.endsWith(u'0'))
+            s.chop(1);
+        if (s.endsWith(u'.'))
             s.chop(1);
         return en_ ? s : s.replace(u'.', u',');
     }
@@ -2282,7 +2292,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                     }
                 }
                 const bool alle = !x.endrunde && kreuze > 1 && kreuze == static_cast<int>(x.w[d][i].size());
-                zeile += td(QStringLiteral("<strong>") + (x.endrunde ? h(zahl(x.e.ergebnis.tanzplaetze[d][i])) : QString::number(kreuze))
+                zeile += td(QStringLiteral("<strong>") + (x.endrunde ? h(endrundenzahl(t.runden[static_cast<std::size_t>(x.ri)], x.e.ergebnis.tanzplaetze[d][i])) : QString::number(kreuze))
                                 + QStringLiteral("</strong><br>")
                                 + (x.endrunde && !lang && einKennzeichen ? QStringLiteral("<span class=\"einzeln wr\">") + h(x.kennung.join(QString()))
                                                                                + QStringLiteral("</span><br>")
@@ -2291,7 +2301,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                                 + QStringLiteral("</span>"),
                             QStringLiteral("mitte"));
             }
-            zeile += td((x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
+            zeile += td((x.endrunde ? h(endrundenzahl(t.runden[static_cast<std::size_t>(x.ri)], x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
                             + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : battle ? T("Stimmen", "votes") : T("Kreuze", "marks"))
                             + (!x.endrunde && !r.kreuzeAusRunden.empty() && i < x.rang.size() ? QStringLiteral("<br>") + T("zusammen %1", "total %1").arg(x.rang[i]) : QString()) + QStringLiteral("</span>"),
                         QStringLiteral("zahl"));

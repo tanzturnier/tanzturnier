@@ -175,6 +175,15 @@ private slots:
         t.ablauf.runde = 0;
         v.turniere = {t};
         QVERIFY(anzahl(monitorfolge(v, {}, "2026-12-21T00:10:00"), Bildschirmart::Auslosung) > 0);
+        // Nach Mitternacht beendet: Das Turnier bleibt ebenfalls stehen.
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere[0].ablauf.ende = "2026-12-21T00:05:00";
+        v.turniere[0].runden = {endrunde({101, 102, 103})};
+        QVERIFY(!monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.empty());
+        // R2-MOD-3: Bildschirme eines WDSF-Turniers sind als englisch gekennzeichnet, andere nicht.
+        QVERIFY(!monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.back().englisch);
+        v.turniere[0].zulassung = "WDSF";
+        QVERIFY(monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.back().englisch);
     }
 
     // OP-2: Das Kleine Finale steht mit seinem Namen auf dem Saalmonitor.

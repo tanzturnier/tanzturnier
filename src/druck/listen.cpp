@@ -1805,7 +1805,7 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
                 if (std::find(tanz[gi].begin(), tanz[gi].end(), nr) != tanz[gi].end())
                     g = QString::number(pos);
             }
-            z.zellen << (ausgefallenIm(*r, nr, ti) ? QStringLiteral("–") : g);
+            z.zellen << (ausgefallenIm(*r, nr, ti) ? tx("%1 (ausgefallen)").arg(g) : g);
         }
         s.zeilen << z;
     }
@@ -1973,8 +1973,8 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
     for (const auto &p : aus) {
         const Starter *st = starterMitNummer(v, t, p.startnummer);
         const QString d5 = txk("Platzzelle", "D"); // R2-AG-5: WDSF-Disqualifikation am Platz
-        s.zeilen.append({{!p.disqualifiziert ? platzBereich(p.platzVon, p.platzBis)
-                          : p.platzVon > 0 ? platzBereich(p.platzVon, p.platzBis) + u' ' + d5 : d5,
+        s.zeilen.append({{p.disqualifiziert && p.platzVon > 0 ? platzBereich(p.platzVon, p.platzBis) + u' ' + d5
+                                                               : platzBereich(p.platzVon, p.platzBis),
                           QString::number(p.startnummer), st ? paar(*st) : QString(), vereinUndLtv(t, st),
                           p.ohneKreuze                     ? QStringLiteral("–")
                           : istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? dezimal(ajsPunkteText(p.kreuze)) // AJS: Punkte

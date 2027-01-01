@@ -213,7 +213,7 @@ struct Annahmen {
     // OP-1: Ein widersprüchliches Feld wird öffentlich zurückgehalten („Ergebnis wird geprüft“).
     // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste fehlen vor dem Start nur die
     // Startnummern auf den Webseiten; die Namen bleiben.
-    // R2-AG-5: Die TV-Datei führt „D“ in einem eigenen Feld „disqualified“, nur wenn jemand disqualifiziert ist.
+    // R2-AG-5: Die TV-Datei führt „D“ in einem eigenen Feld „disqualified“ am Ende der Ergebnisdateien.
     // R2-DTV-Z-03: Beim DTV-Papierweg eine Chairperson-Linie, wenn eine eingetragen ist.
 };
 

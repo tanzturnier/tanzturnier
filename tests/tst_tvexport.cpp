@@ -153,7 +153,7 @@ void TstTvExport::dateienUndKoepfe()
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/starters.csv"))),
              QStringLiteral("start number,name,country"));
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/overall/data.csv"))),
-             QStringLiteral("start number,rank,name,country,score"));
+             QStringLiteral("start number,rank,name,country,score,disqualified"));
 }
 
 // R2-AG-5: Disqualifikation als eigenes Feld, nicht nur am fehlenden Platz.

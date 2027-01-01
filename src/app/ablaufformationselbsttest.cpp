@@ -489,7 +489,7 @@ QList<Ausgabe> Formationsbuehne::liesListen(int runde, bool englisch) const
         for (const Tabelle &t : listen(Liste::QualifiziertePaare))
             for (const QStringList &z : t.zeilen) {
                 weiter.weiter << t.nr(z);
-                kreuze.summen[t.nr(z)] = t.feld(z, QStringLiteral("Kreuze"));
+                kreuze.summen[t.nr(z)] = t.feld(z, t.kopf.contains(QStringLiteral("Punkte")) ? QStringLiteral("Punkte") : QStringLiteral("Kreuze"));
             }
         fertig("Qualifizierte", weiter);
         fertig("Kreuze der Qualifizierten", kreuze);
@@ -810,7 +810,7 @@ void Formationsbuehne::pruefeWerte(int runde, const Wertungsbogen &w, const QStr
 void Formationsbuehne::pruefeOeffentlich(int offeneRunde)
 {
     warteAufAusgaben();
-    QMap<QString, QString> texte{{QStringLiteral("Saalmonitor"), QString::fromUtf8(QJsonDocument(http("GET", QStringLiteral("/api/monitor?turniere=%1&zeilen=30").arg(t().id))).toJson())}};
+    QMap<QString, QString> texte{{QStringLiteral("Saalmonitor"), QString::fromUtf8(QJsonDocument(http("GET", QStringLiteral("/api/monitor?sprache=de&turniere=%1&zeilen=30").arg(t().id))).toJson())}};
     for (const QString &x : QDir(m_web.path()).entryList({QStringLiteral("*.html")}))
         texte[x] = datei(m_web.filePath(x));
     QStringList fehler;

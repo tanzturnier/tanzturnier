@@ -269,7 +269,7 @@ bool nationZeigen(const Turnier &t, const std::vector<const Verein *> &vereine)
 QString land(const Turnier &t, const Verein &v, bool nationen)
 {
     QStringList l;
-    if (verbandDesTurniers(t) != Verband::WDSF && !v.ltv.empty())
+    if (verbandDesTurniers(t) == Verband::DTV && !v.ltv.empty())
         l << q(v.ltv);
     if (nationen && !v.nation.empty())
         l << q(v.nation);
