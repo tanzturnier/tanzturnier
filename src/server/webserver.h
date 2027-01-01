@@ -18,6 +18,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
+#include <QTimer>
 #include <QWebSocketServer>
 
 #include <functional>
@@ -55,6 +56,9 @@ public:
 
     // Hält eine Kopie und benachrichtigt alle verbundenen WebSocket-Clients.
     void setzeVeranstaltung(const Veranstaltung &v);
+
+    // Lebenszeichen an alle WebSocket-Clients, damit ein lautlos abgerissenes WLAN auffällt (MT3-2).
+    void setzePulsMs(int ms) { m_puls.start(ms); }
 
     // Digitale Wertung (Geräte der Wertungsrichter, /digi und /api/digi/v1/…).
     DigiDienst &digi() { return m_digi; }
@@ -126,6 +130,7 @@ private:
     HttpServer m_http;
     QWebSocketServer m_ws;
     QList<QWebSocket *> m_clients;
+    QTimer m_puls;
     QByteArray m_logo;
     QList<QByteArray> m_sponsoren;
     std::function<QDateTime()> m_uhr;

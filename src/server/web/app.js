@@ -228,20 +228,31 @@ function zahl(x) { return Number.isInteger(x) || englisch() ? String(x) : String
 
 // Verbindet sich mit dem WebSocket und ruft bei "geaendert" `beiAenderung`.
 // Bei Verbindungsverlust wird alle 2 s neu verbunden.
-async function halteVerbindung(beiAenderung) {
+async function halteVerbindung(beiAenderung, beiVerlust) {
   const status = document.getElementById("status");
-  const zeige = (an) => { status.hidden = !an; };
+  const zeige = (an) => { status.hidden = !an; if (an && beiVerlust) beiVerlust(); };
   let port = 0;
+  // MT3-2: Reißt das WLAN lautlos ab, meldet der Browser nichts. Der Rechner sendet alle 5 s „puls“.
+  let aktuell = null, zuletzt = 0;
+  setInterval(() => {
+    if (!zuletzt || Date.now() - zuletzt < 13000) return;
+    zuletzt = 0;
+    aktuell.onclose = aktuell.onmessage = null;
+    aktuell.close();
+    zeige(true);
+    verbinde();
+  }, 2000);
   const verbinde = async () => {
     try {
       if (!port) port = (await holeJson("/api/info")).websocketPort;
       const ws = new WebSocket("ws://" + location.hostname + ":" + port);
+      aktuell = ws;
       ws.onopen = () => { zeige(false); holeSprache().then(beiAenderung); };
       ws.onmessage = (m) => {
         // "leitung": Sitzungen der Turnierleitung geändert (z. B. widerrufen).
-        try { const e = JSON.parse(m.data).ereignis; if (e === "geaendert" || e === "leitung") holeSprache().then(beiAenderung); } catch (e) { /* ignorieren */ }
+        try { const e = JSON.parse(m.data).ereignis; if (e === "puls") zuletzt = Date.now(); if (e === "geaendert" || e === "leitung") holeSprache().then(beiAenderung); } catch (e) { /* ignorieren */ }
       };
-      ws.onclose = () => { zeige(true); setTimeout(verbinde, 2000); };
+      ws.onclose = () => { zuletzt = 0; zeige(true); setTimeout(verbinde, 2000); };
       ws.onerror = () => ws.close();
     } catch (e) {
       zeige(true);

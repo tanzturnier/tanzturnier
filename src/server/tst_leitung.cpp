@@ -20,6 +20,7 @@
 #include <QTcpServer>
 #include <QTest>
 #include <QTime>
+#include <QWebSocket>
 
 #include <string>
 #include <vector>
@@ -606,6 +607,20 @@ private slots:
             QCOMPARE(a[0].toObject()["zeilen"].toArray().size(), 3);
             QVERIFY(!a[0].toObject()["taenze"].toArray().isEmpty());
         }
+    }
+
+    // MT3-2: Der Rechner gibt über den Ereigniskanal ein Lebenszeichen.
+    void lebenszeichen()
+    {
+        Webserver server;
+        const quint16 port = starte(server);
+        QVERIFY(port != 0);
+        server.setzePulsMs(50);
+        QWebSocket ws;
+        QSignalSpy spy(&ws, &QWebSocket::textMessageReceived);
+        ws.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(port + 1)));
+        QTRY_VERIFY_WITH_TIMEOUT(!spy.isEmpty(), 3000);
+        QCOMPARE(spy.first().first().toString(), QStringLiteral("{\"ereignis\":\"puls\"}"));
     }
 
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.

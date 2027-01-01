@@ -117,6 +117,8 @@ Webserver::Webserver(QObject *eltern)
     });
 
     connect(&m_ws, &QWebSocketServer::newConnection, this, &Webserver::neueVerbindung);
+    connect(&m_puls, &QTimer::timeout, this, [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"puls\"}")); });
+    m_puls.start(5000);
 
     routenDigi();
     routenLeitung();
