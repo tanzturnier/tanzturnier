@@ -1588,7 +1588,7 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 - **Kontext:** Die App suchte keine Updates. Digis haben in der Halle oft kein Internet, und ein Wertungsrichter soll nie einen Update-Hinweis sehen.
 - **Entscheidung:**
   - Die APK gehört zum Vorrat aus ADR-33. Der Turnierrechner liefert sie in Stücken über den TLS-Zugang der Digis (`/api/digi/v1/app`), nie neuer als er selbst.
-  - Laden und Anbieten sind getrennt: geladen wird still bei bestehender Verbindung ohne freigegebenes Turnier, angeboten erst 12 Stunden nach dem letzten Kontakt oder im Menü der Turnierleitung.
+  - Laden und Anbieten sind getrennt: geladen wird still bei bestehender Verbindung ohne freigegebenes Turnier, angeboten erst 36 Stunden nach dem letzten Kontakt oder im Menü der Turnierleitung.
   - Vertraut wird der Unterschrift der APK, nicht dem Turnierrechner (R5). Android nimmt ein Update nur mit demselben Schlüssel an; die App prüft das vorher selbst. Das unterschriebene Verzeichnis aus ADR-30 prüft schon der Turnierrechner.
 - **Verworfen:** die App selbst im Internet suchen lassen (fehlt in der Halle), Hinweis bei jeder fehlenden Verbindung (erschiene im Funkloch), die Ablage aus ADR-33 direkt benutzen (unverschlüsselt, die App lässt nur TLS zu).
 - **Folgen:** iOS bleibt bei TestFlight. Die App braucht das Recht, Pakete zu installieren. Android beendet sie beim Update; auf dem Vereinsgerät öffnet sie sich danach selbst und sperrt wieder (`NachUpdate`).

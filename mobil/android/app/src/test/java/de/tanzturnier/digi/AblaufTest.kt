@@ -386,7 +386,7 @@ class AblaufTest {
 
     /** Rückmeldung aus der Praxis: Ein Wertungsrichter darf keinen Hinweis auf ein Update bekommen, auch nicht im Funkloch oder in einer Pause. */
     @Test fun updateErscheintNieWaehrendDerVeranstaltung() {
-        e.letzterKontakt = System.currentTimeMillis() - 11 * 3_600_000L // Mittagspause, Abend
+        e.letzterKontakt = System.currentTimeMillis() - 16 * 3_600_000L // zweiter Turniertag, der Turnierrechner ist noch aus
         val a = starteMit(mitUpdate())
         assertNotNull(a.updates.bereit)
         warte(120)
@@ -417,7 +417,7 @@ class AblaufTest {
 
     @Test fun updateErscheintNachDerVeranstaltung() {
         e.eingerichtet = true
-        e.letzterKontakt = System.currentTimeMillis() - 13 * 3_600_000L
+        e.letzterKontakt = System.currentTimeMillis() - 37 * 3_600_000L
         val eingespielt = mitUpdate()
         val a = starteMit(eingespielt)
         warte(30)

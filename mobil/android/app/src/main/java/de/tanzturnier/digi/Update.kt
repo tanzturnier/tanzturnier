@@ -20,7 +20,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.abs
 
-const val UPDATE_RUHE_MS = 12 * 3_600_000L   // so lange war kein Turnierrechner mehr da: Funkloch, Pause und Aufbau zählen nicht
+const val UPDATE_RUHE_MS = 36 * 3_600_000L   // so lange war kein Turnierrechner mehr da: auch die Nacht zwischen zwei Turniertagen zählt nicht
 const val UPDATE_SUCHE_MS = 60_000L          // und auch diese Suche blieb ohne Erfolg
 const val UPDATE_NOCHMAL_MS = 600_000L
 

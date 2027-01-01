@@ -124,7 +124,7 @@ Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN
 
 1. Tanzturnier lädt die neue App mit seinem Paketvorrat (`updates.md` „Im lokalen Netz teilen“) und gibt sie nie neuer weiter, als es selbst ist.
 2. Das verbundene Digi lädt sie still, 128 KB je Sekunde, und nur solange auf keinem Rechner ein Turnier freigegeben ist. Eine laufende Wertung hält den Download an.
-3. Den Knopf „Update auf … installieren“ zeigt die Startseite erst, wenn seit **12 Stunden** kein Turnierrechner verbunden war, auch eine Minute Suche keinen findet und keine Wertung ungesendet ist. Funklöcher und Pausen zählen also nicht. Die 12 Stunden sind eine Annahme (`UPDATE_RUHE_MS` in `Update.kt`).
+3. Den Knopf „Update auf … installieren“ zeigt die Startseite erst, wenn seit **36 Stunden** kein Turnierrechner verbunden war, auch eine Minute Suche keinen findet und keine Wertung ungesendet ist. Funklöcher, Pausen und die Nacht zwischen zwei Turniertagen zählen also nicht. Die 36 Stunden sind eine Annahme (`UPDATE_RUHE_MS` in `Update.kt`).
 4. Die Turnierleitung kann jederzeit: Menü (fünfmal in die Ecke, Freigabe-PIN) → „Update installieren“, auch verbunden, nur nicht in einer Wertung.
 
 - Vereinsgerät: installiert ohne Rückfrage, startet danach von selbst und ist wieder gesperrt.
