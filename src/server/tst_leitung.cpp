@@ -582,6 +582,14 @@ private slots:
         QCOMPARE(r["fehlen"].toString(), QString("B, C"));
     }
 
+    // R2-MT-12: Zeit der Auslosung.
+    void zeitDerAuslosung()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        v.turniere[1].runden[0].auslosung.zeitpunkt = "2026-12-20T14:03:00";
+        QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

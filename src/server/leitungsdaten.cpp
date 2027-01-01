@@ -333,6 +333,8 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
         return o;
     }
     o["passt"] = auslosungPasst(t, r);
+    if (!r.auslosung.zeitpunkt.empty())
+        o["zeitpunkt"] = q(r.auslosung.zeitpunkt); // R2-MT-12: überholte Zettel erkennen
     o["jeTanz"] = r.auslosung.jeTanz;
     const auto &namen = effektiveTaenze(t, r);
     QJsonArray taenze;

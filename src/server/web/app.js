@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Ausgelost am {0} um {1} Uhr": "Drawn on {0} at {1}",
   "Es fehlen die Wertungsrichter: {0}": "Missing adjudicators: {0}",
   "ausgefallen": "withdrawn",
   "Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.": "The result is final, the competition is not yet closed – publish only after the award ceremony.",
@@ -954,6 +955,8 @@ function seiteTablet() {
   const teilAuslosung = (d, z) => {
     if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     if (grund(d)) return;
+    const zp = d.zeitpunkt || "";
+    if (zp) wurzel.appendChild(el("p", "hinweis", T("Ausgelost am {0} um {1} Uhr", zp.slice(8, 10) + "." + zp.slice(5, 7) + ".", zp.slice(11, 16))));
     if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", T("Die Auslosung passt nicht mehr zum Starterfeld der Runde.")));
     const bereich = z.turnier + "|" + d.runde + "|auslosung";
     wurzel.appendChild(el("p", "hinweis", (d.taenze || []).some((x) => x.solo) ? T("Antippen = Paar aufgerufen.") : T("Antippen = Gruppe aufgerufen.")));
