@@ -1,8 +1,9 @@
 // Festlegungen bei Regelfragen, die die TSO nicht eindeutig beantwortet. Alle
 // an EINER Stelle als benannte Einstellungen; vom Nutzer am 2026-12-19
 // entschieden (docs/abnahme-kleines-turnier.md, Abschnitt „Vom Nutzer entschieden"). Wo der Kern die Annahme schon fest umsetzt (z. B.
-// trageAusfallInEndrundeEin), dokumentiert der Schalter sie nur und wird im
-// Turnierbericht genannt.
+// trageAusfallInEndrundeEin), dokumentiert der Schalter sie nur: Umstellen
+// ändert dann nichts. Der Turnierbericht listet die Festlegungen nicht auf, er
+// nennt nur einzelne Anwendungsfälle (Vermerke, abweichende Kreuzzahl).
 #pragma once
 
 namespace tz {
