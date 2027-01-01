@@ -830,6 +830,10 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             t.ausEsv = ausEsv;
             t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
             t.ablauf.schritt = Ablaufschritt::Turnierende;
+            t.ablauf.runde = 0;
+            Runde endrunde; // ohne Runde stünde die Seite vor dem Turnierende
+            endrunde.art = Rundenart::Endrunde;
+            t.runden = {endrunde};
             v.turniere.push_back(t);
             const auto lage = [&] {
                 AblaufSeite seite(k, nullptr);
