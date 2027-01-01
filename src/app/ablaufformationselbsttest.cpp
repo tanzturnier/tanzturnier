@@ -489,9 +489,10 @@ QList<Ausgabe> Formationsbuehne::liesListen(int runde, bool englisch) const
         for (const Tabelle &t : listen(Liste::QualifiziertePaare))
             for (const QStringList &z : t.zeilen) {
                 weiter.weiter << t.nr(z);
-                kreuze.summen[t.nr(z)] = t.feld(z, t.kopf.contains(QStringLiteral("Punkte")) ? QStringLiteral("Punkte") : QStringLiteral("Kreuze"));
+                kreuze.summen[t.nr(z)] = t.feld(z, t.kopf.contains(QStringLiteral("Punkte")) ? QStringLiteral("Punkte") : QStringLiteral("Kreuze")).replace(u'.', u',');
             }
         fertig("Qualifizierte", weiter);
+        kreuze.summen.removeIf([&](auto i) { return wertungen.summen.value(i.key()) == i.value(); }); // nur die Qualifizierten: hier verglichen
         fertig("Kreuze der Qualifizierten", kreuze);
         for (const Tabelle &t : listen(Liste::AusgeschiedenePaare))
             raus.zeilen(t);

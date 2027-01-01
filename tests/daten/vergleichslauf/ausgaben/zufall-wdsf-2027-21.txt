@@ -4414,7 +4414,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tbody>
 <tr id="t1-er-104"><td class="f1">1.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">33,126</td><td class="zahl">1</td></tr>
 <tr id="t1-er-106"><td class="f1">2.</td><th scope="row" class="f2 zahl">106</th><td class="kurz"></td><td class="zahl">33,084</td><td class="zahl">2</td></tr>
-<tr id="t1-er-103"><td class="f1">3.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">32,5</td><td class="zahl">3</td></tr>
+<tr id="t1-er-103"><td class="f1">3.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">32,500</td><td class="zahl">3</td></tr>
 <tr id="t1-er-107"><td class="f1">4.</td><th scope="row" class="f2 zahl">107</th><td class="kurz"></td><td class="zahl">30,916</td><td class="zahl">4</td></tr>
 <tr id="t1-er-105"><td class="f1">5.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">30,326</td><td class="zahl">5</td></tr>
 <tr id="t1-er-101"><td class="f1">6.</td><th scope="row" class="f2 zahl">101</th><td class="kurz"></td><td class="zahl">28,376</td><td class="zahl">6</td></tr>
@@ -4494,7 +4494,7 @@ Platz  Nr.  Paar   Summe  LW
 -----  ---  ----  ------  --
 1.     104        33,126   1
 2.     106        33,084   2
-3.     103          32,5   3
+3.     103        32,500   3
 4.     107        30,916   4
 5.     105        30,326   5
 6.     101        28,376   6

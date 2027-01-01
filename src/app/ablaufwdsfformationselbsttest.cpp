@@ -64,11 +64,6 @@ QString ohne(const QString &text, int nr) // „VO: 13 | 17 | 14“, „17 18“
 }
 
 // Offene Befunde, je Ausgabe einzeln: Ist einer behoben, schlägt der Schritt fehl und die Ausnahme muss weg.
-Ausnahme kreuzeStattPunkte(const QString &weiter)
-{
-    return {Quelle::Druck, Summen, QString(weiter).replace(' ', "=0 ") + "=0",
-            "P2: „Qualifizierte Formationen“ hat nach absoluter Wertung die Spalte „Kreuze“ mit lauter Nullen statt der Punkte"};
-}
 QList<Ausnahme> beiDerWdsfOhne18(const Bild &soll, const QList<Feld> &felder)
 {
     QList<Ausnahme> l;
@@ -167,7 +162,7 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
                  QStringLiteral("weder Stichrunde noch Redance noch Hoffnungsrunde angeboten (%1)").arg(b.angebot.join(", ")));
     };
     nichtAngeboten();
-    b.vergleiche({.name = "1. Runde entschieden", .runde = 0, .soll = soll1, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor), .ausnahmen = {kreuzeStattPunkte(soll1[Weiter])}});
+    b.vergleiche({.name = "1. Runde entschieden", .runde = 0, .soll = soll1, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor)});
     b.pruefeWerte(0, w1, feld1, gericht1, "I 11 TQ, J 14 TS");
     b.pruefeOeffentlich();
 
@@ -183,7 +178,7 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
     soll1[Weiter] = "11 12 13 14 15 16 17 18 19";
     soll1[Raus] = "20 21 22 24";
     soll1[Plaetze] = "20=10 21=11 22=12 24=13";
-    b.vergleiche({.name = "1. Runde nach der Korrektur", .runde = 0, .soll = soll1, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor), .ausnahmen = {kreuzeStattPunkte(soll1[Weiter])}});
+    b.vergleiche({.name = "1. Runde nach der Korrektur", .runde = 0, .soll = soll1, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor)});
     b.pruefeWerte(0, w1, feld1, gericht1, "I 11 TQ, J 14 TS");
 
     // --- 2. Runde: K für E, 17 zieht zurück, 18 wird disqualifiziert --------------------------------------------------
@@ -225,7 +220,7 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
     const QStringList wahl = b.folgerunde("Finale anlegen", "Alle 7 weiter");
     b.pruefe(wahl.size() == 3 && wahl.contains("Nur 5 weiter"), QStringLiteral("Gleichstand vor dem Finale: Die Chairperson wählt (%1)").arg(wahl.join(", ")));
     nichtAngeboten();
-    const QList<Ausnahme> offen2{feedFolge, kreuzeStattPunkte(soll2[Weiter])};
+    const QList<Ausnahme> offen2{feedFolge};
     b.vergleiche({.name = "2. Runde entschieden", .runde = 1, .soll = soll2, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor), .ausnahmen = offen2});
     b.pruefeWerte(1, w2, soll2[Weiter], gericht2, "J 14 TQ");
     b.pruefeOeffentlich();
@@ -268,12 +263,11 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
     wdsf.melde(f, 0);
     b.weiter("Turnier abschließen", {"Turnier abschließen"});
     b.vergleiche({.name = "abgeschlossen: 1. Runde", .runde = 0, .soll = soll1, .zeigt = mit(entschieden(), Quelle::Meldung, kBeiDerWdsf),
-                  .ausnahmen = beiDerWdsfOhne18(soll1, {Starter, Weiter}) + QList{kreuzeStattPunkte(soll1[Weiter])}});
+                  .ausnahmen = beiDerWdsfOhne18(soll1, {Starter, Weiter})});
     b.vergleiche({.name = "abgeschlossen: 2. Runde", .runde = 1, .soll = soll2, .zeigt = mit(entschieden(), Quelle::Meldung, kBeiDerWdsf),
                   .ausnahmen = beiDerWdsfOhne18(soll2, {Starter, Raus, Plaetze}) + offen2});
     b.vergleiche({.name = "abgeschlossen: Finale", .runde = 2, .soll = soll3,
-                  .zeigt = mit(mit(mit(finale, Quelle::Feed, {Summen, Plaetze}), Quelle::Webseite, {Summen, Plaetze}), Quelle::Meldung, {Starter, Richter, Plaetze}),
-                  .ausnahmen = {{Quelle::Webseite, Summen, "11=37 12=37 13=36 14=35,5 15=34,1 16=33 19=32", "P2: Die Webseite rundet die Punkte des Finales auf eine Stelle"}}});
+                  .zeigt = mit(mit(mit(finale, Quelle::Feed, {Summen, Plaetze}), Quelle::Webseite, {Summen, Plaetze}), Quelle::Meldung, {Starter, Richter, Plaetze})});
     b.vergleiche({.name = "abgeschlossen", .runde = kGesamt, .soll = ganz,
                   .zeigt = {{Quelle::Druck, {Starter, Ausgefallen, Plaetze, Disqualifiziert}}, {Quelle::Bericht, {Anzahl}}, {Quelle::Tablet, {Starter, Anzahl, Ausgefallen, Plaetze}},
                             {Quelle::Monitor, {Plaetze}}, {Quelle::Webseite, {Starter, Ausgefallen, Plaetze}}, {Quelle::Feed, {Starter, Ausgefallen, Plaetze}},

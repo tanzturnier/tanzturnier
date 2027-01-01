@@ -4305,7 +4305,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const int linienNormal = linien();
                 a->papierhaft()->setChecked(true);
                 const int linienPapier = linien();
-                pruefe(linienNormal == 0 && linienPapier == 2,
+                pruefe(linienNormal == 0 && linienPapier == (t.rollen.chairmanId ? 3 : 2), // R2-DTV-Z-03: Chairperson unterschreibt mit
                        QStringLiteral("Turnierbericht: Unterschriftslinien nur bei papierhafter Durchführung"));
                 bool unterschriftDa = false;
                 for (int i = 0; i < a->offenePunkte()->count(); ++i)

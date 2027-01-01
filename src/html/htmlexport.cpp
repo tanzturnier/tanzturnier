@@ -1804,7 +1804,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             zeile += QStringLiteral("<th scope=\"row\" class=\"f2 zahl\">%1</th>").arg(z.startnummer);
             zeile += td(h(kurzName(t, z.startnummer)), QStringLiteral("kurz"));
             const auto oderLeer = [this](double x) { return x > 0 ? zahl(x) : QString(); }; // vor der Runde zurückgezogen
-            zeile += td(h(oderLeer(e.ergebnis.plaetze[i].summe)), QStringLiteral("zahl"));
+            zeile += td(h(e.ergebnis.plaetze[i].summe > 0 ? endrundenzahl(r, e.ergebnis.plaetze[i].summe) : QString()), QStringLiteral("zahl"));
             for (std::size_t d = 0; d < taenze.size(); ++d)
                 zeile += td(h(oderLeer(e.ergebnis.tanzplaetze[d][i])), QStringLiteral("zahl"));
             zeile += QStringLiteral("</tr>\n");
@@ -2292,7 +2292,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                     }
                 }
                 const bool alle = !x.endrunde && kreuze > 1 && kreuze == static_cast<int>(x.w[d][i].size());
-                zeile += td(QStringLiteral("<strong>") + (x.endrunde ? h(endrundenzahl(t.runden[static_cast<std::size_t>(x.ri)], x.e.ergebnis.tanzplaetze[d][i])) : QString::number(kreuze))
+                zeile += td(QStringLiteral("<strong>") + (x.endrunde ? h(zahl(x.e.ergebnis.tanzplaetze[d][i])) : QString::number(kreuze))
                                 + QStringLiteral("</strong><br>")
                                 + (x.endrunde && !lang && einKennzeichen ? QStringLiteral("<span class=\"einzeln wr\">") + h(x.kennung.join(QString()))
                                                                                + QStringLiteral("</span><br>")
