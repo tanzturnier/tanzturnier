@@ -467,6 +467,7 @@
    ],
    "esvNachmeldung": true,
    "esvRanglistenId": "4711",
+   "esvWettbewerbsart": "SoloWeiblich",
    "flaeche": 1,
    "id": 1,
    "kombination": {

@@ -139,7 +139,8 @@ bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu);
 // Verband eines Turniers: TAF, wenn es so gekennzeichnet ist (Turnier::verband);
 // WDSF, wenn Turnierform oder Zulassung mit „WDSF“ beginnen; sonst DTV.
 Verband verbandDesTurniers(const Turnier &t);
-// Geht das Ergebnis an die ESV des DTV? Nur DTV-Turniere, nicht der Breitensport.
+// Geht das Ergebnis an die ESV des DTV? DTV-Turniere und aus der ESV geladene WDSF-Turniere (dann an beide
+// Verbände), nicht der Breitensport. Sagt nichts über die TSO: Die gilt nur beim DTV.
 bool meldetAnEsv(const Turnier &t);
 // Wie der Verband die Leitung nennt: „Turnierleiter“, beim TAF „Supervisor“ (J.1).
 // Beide stehen in Rollen::turnierleiterId.

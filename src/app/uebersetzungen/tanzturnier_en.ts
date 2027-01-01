@@ -2145,6 +2145,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Total marks no. %1 on sheet %2</translation>
     </message>
     <message>
+        <source>ESV-Ergebnisdatei nicht erstellt</source>
+        <translation>ESV results file not created</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt)</source>
+        <translation>ESV results file for “%1” not created (danced together)</translation>
+    </message>
+    <message>
         <source>Solotänze: %1</source>
         <translation>Solo dances: %1</translation>
     </message>
@@ -8674,6 +8682,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Bitte zuerst links ein Turnier auswählen.</source>
         <translation>Please select a competition on the left first.</translation>
+    </message>
+    <message>
+        <source>Dieses WDSF-Turnier kommt nicht aus der ESV. Es gibt nichts an die ESV zu melden.</source>
+        <translation>This WDSF competition does not come from the ESV. There is nothing to report to the ESV.</translation>
     </message>
     <message>
         <source> – tanzt gemeinsam mit „%1“</source>

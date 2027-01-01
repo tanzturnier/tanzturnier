@@ -1,4 +1,5 @@
 #include "esvimport.h"
+#include "zuordnung.h"
 
 #include <QSet>
 
@@ -118,7 +119,8 @@ QString esvLigaLang(const QString &schluessel)
 
 bool esvIstSoloDuoStdLat(const QString &wettbewerbsart, const QString &turnierart)
 {
-    return (wettbewerbsart == QLatin1String("Solo") || wettbewerbsart == QLatin1String("Duo"))
+    return (wettbewerbsart == QLatin1String("Solo") || wettbewerbsart == QLatin1String("SoloMaennlich")
+            || wettbewerbsart == QLatin1String("SoloWeiblich") || wettbewerbsart == QLatin1String("Duo"))
            && (turnierart == QLatin1String("Std") || turnierart == QLatin1String("Lat") || !esvEinzeltanz(turnierart).isEmpty());
 }
 
@@ -632,6 +634,8 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.startgruppe = ss(esvStartgruppeLang(et.startgruppe));
         t.startklasse = ss(esvLigaLang(et.startklasseLiga));
         t.turnierart = ss(esvTurnierartLang(et.turnierart));
+        if (soloDuo)
+            t.esvWettbewerbsart = ss(art); // die Kennung gibt die ESV vor, sie geht so zurück
         t.datum = ss((et.von.isValid() ? et.von.date() : e.von).toString(Qt::ISODate));
         t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
         t.ausEsv = true;
@@ -1096,6 +1100,14 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
 
 QString esvWettbewerbsartSchluessel(const Turnier &t)
 {
+    if (t.ausEsv && esv::istSoloDuoStdLat(t.wettbewerbsart, t.turnierart)) {
+        if (!t.esvWettbewerbsart.empty())
+            return QString::fromStdString(t.esvWettbewerbsart);
+        // Vor dem Feld geladen: Damals kamen nur „Solo“ und „Duo“; die WDSF kann die Art seitdem umbenannt haben.
+        return t.wettbewerbsart.starts_with("Synchro Duo") ? QStringLiteral("Duo") : QStringLiteral("Solo");
+    }
+    if (!t.esvWettbewerbsart.empty() && esv::istSoloDuoStdLat(t.wettbewerbsart, t.turnierart))
+        return QString::fromStdString(t.esvWettbewerbsart);
     return t.wettbewerbsart == "SoloStdLat" ? QStringLiteral("Solo")
            : t.wettbewerbsart == "Synchro Duo" ? QStringLiteral("Duo")
            : t.wettbewerbsart.empty() ? QStringLiteral("Einzel")

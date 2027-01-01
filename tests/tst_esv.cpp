@@ -933,6 +933,99 @@ private slots:
         }));
     }
 
+    // Rückmeldung aus der Praxis, 2027-01-01: Bei einem Turnier aus der ESV ist die Kennung vorgegeben. Nichts ist mehr
+    // „angenommen“, Wertungstyp K/P, je Starter keine Wettbewerbsart.
+    void soloAusDerEsv_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("kennung");
+        QTest::addColumn<QString>("form");
+        QTest::newRow("DTV m") << "SoloStdLat" << "SoloMaennlich" << "OT";
+        QTest::newRow("DTV Duo") << "Synchro Duo" << "Duo" << "OT";
+        QTest::newRow("frueher geladen") << "SoloMaennlich" << "" << "OT";
+        QTest::newRow("mit WDSF") << "SoloWeiblich" << "SoloWeiblich" << "WDSF Open";
+    }
+
+    void soloAusDerEsv()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, kennung);
+        QFETCH(QString, form);
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].ausEsv = true;
+        v.turniere[0].wettbewerbsart = art.toStdString();
+        v.turniere[0].esvWettbewerbsart = kennung.toStdString();
+        v.turniere[0].turnierart = "Latein";
+        v.turniere[0].turnierform = form.toStdString();
+        v.turniere[0].taenze = {"Samba", "Rumba"};
+        esv::Optionen o;
+        o.endergebnis = true;
+        const auto d = esv::erzeugeErgebnis(v, 0, o);
+        const QJsonObject doc = d.dokument.object();
+        QCOMPARE(doc.value("ablauf").toArray()[0].toObject().value("typ").toString(), QStringLiteral("K"));
+        QCOMPARE(doc.value("ablauf").toArray()[2].toObject().value("typ").toString(), QStringLiteral("P"));
+        QVERIFY(starterMitNr(doc, 1).value("wettbewerbsart").isNull());
+        for (const esv::Befund &b : d.befunde)
+            QVERIFY2(!b.text.contains(QStringLiteral("angenommen")), qPrintable(b.text));
+    }
+
+    // Entscheidung 2027-01-01 (Rückmeldung aus der Praxis): Kommt ein Turnier aus der ESV, gehen die Ergebnisse auch mit
+    // WDSF-Angaben an beide Verbände; nur von der WDSF: nicht an die ESV. TSO-Fundstellen nur beim DTV.
+    void ergebnisseAnBeide_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<bool>("ausEsv");
+        QTest::addColumn<bool>("anEsv");
+        QTest::addColumn<bool>("tso");
+        QTest::newRow("DTV") << "OT" << true << true << true;
+        QTest::newRow("DTV von Hand") << "OT" << false << true << true;
+        QTest::newRow("aus der ESV mit WDSF") << "WDSF Open" << true << true << false;
+        QTest::newRow("nur WDSF") << "WDSF Open" << false << false << false;
+    }
+
+    void ergebnisseAnBeide()
+    {
+        QFETCH(QString, form);
+        QFETCH(bool, ausEsv);
+        QFETCH(bool, anEsv);
+        QFETCH(bool, tso);
+        Veranstaltung v = testturnier(false);
+        Turnier partner = v.turniere[0];
+        partner.id = v.turniere[0].id + 1;
+        partner.titel = "Partnerturnier";
+        v.turniere.push_back(partner);
+        for (Turnier &t : v.turniere) {
+            t.turnierform = form.toStdString();
+            t.ausEsv = ausEsv;
+        }
+        v.turniere[0].kombination.mitTurnierIds = {partner.id};
+        Turnier &t = v.turniere[0];
+        const auto punkt = [&](const char *teil) {
+            for (const std::string &p : offenePunkteImTurnier(v, t, {}))
+                if (const QString q = QString::fromStdString(p); q.contains(QString::fromUtf8(teil)))
+                    return q;
+            return QString();
+        };
+        const char *eigen = "ESV-Ergebnisdatei nicht erstellt", *anderes = "ESV-Ergebnisdatei für", *wdsf = "zur WDSF";
+        t.ablauf.wdsfHochgeladen = "veraltet";
+        QCOMPARE(meldetAnEsv(t), anEsv);
+        QCOMPARE(!punkt(eigen).isEmpty(), anEsv);
+        QCOMPARE(!punkt(anderes).isEmpty(), anEsv);
+        if (anEsv) {
+            QCOMPARE(punkt(eigen).contains(QStringLiteral("TSO")), tso);
+            QCOMPARE(punkt(anderes).contains(QStringLiteral("TSO")), tso);
+        }
+        QVERIFY(!punkt(wdsf).isEmpty());
+        t.ablauf.esvErstellt = true; // ESV erledigt: WDSF bleibt offen
+        QVERIFY(punkt(eigen).isEmpty() && !punkt(wdsf).isEmpty());
+        t.ablauf.esvErstellt = false;
+        t.ablauf.wdsfHochgeladen = ergebnisAbdruck(t); // WDSF erledigt: ESV bleibt offen
+        QCOMPARE(!punkt(eigen).isEmpty(), anEsv);
+        QVERIFY(punkt(wdsf).isEmpty());
+        t.ablauf.papierhaft = true;
+        QVERIFY(punkt(eigen).isEmpty() && punkt(anderes).isEmpty());
+    }
+
     // Gegenstück: Solo männlich/weiblich des DTV (JMC und Latein) behält seinen eigenen Schlüssel.
     void jmcSoloBleibt()
     {

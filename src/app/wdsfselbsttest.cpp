@@ -5,6 +5,8 @@
 #include "exportdialoge.h"
 #include "hauptfenster.h"
 #include "ablaufseite.h"
+#include <QAction>
+#include "kern/ablauf.h"
 #include "auswahl.h"
 #include "personalplanseite.h"
 #include "seiten.h"
@@ -812,11 +814,42 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                 const std::string alt = u.zulassung, formAlt = u.turnierform;
                 tippe(wdsf ? QStringLiteral("offen") : QStringLiteral("WDSF"));
                 muss(u.zulassung == alt && seite.zulassungFeld()->text().toStdString() == alt, "Zulassung zurückgestellt");
-                muss(verbandDesTurniers(u) == verband && u.turnierform == formAlt && meldetAnEsv(u) == !wdsf, "Verband unverändert");
+                muss(verbandDesTurniers(u) == verband && u.turnierform == formAlt && meldetAnEsv(u) == (!wdsf || u.ausEsv), "Verband unverändert");
                 muss(fragen.isEmpty() && hinweise.size() == 1 && hinweise[0].contains(QString::fromStdString(alt)), "Grund einmal genannt");
                 tippe(wdsf ? QStringLiteral("WDSF, offen") : QStringLiteral("offen")); // derselbe Verband
                 muss(u.zulassung == (wdsf ? "WDSF, offen" : "offen") && hinweise.size() == 1, "gleicher Verband bleibt erlaubt");
             }
+        // Entscheidung 2027-01-01: Ergebnisse aus der ESV gehen an beide. Knöpfe für Datei und Ausfallmeldung wie bei
+        // der ESV-Pflicht; „papierhaft“ (TSO D 7.2) bleibt Sache des DTV.
+        QStringList knoepfe;
+        for (const auto &[form, ausEsv] : {std::pair{"OT", false}, std::pair{"WDSF Open", true}, std::pair{"WDSF Open", false}}) {
+            v.turniere.clear();
+            Turnier t = vorlageTurnier(v, k.regelwerk);
+            t.id = 1;
+            t.turnierform = form;
+            t.ausEsv = ausEsv;
+            t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+            t.ablauf.schritt = Ablaufschritt::Turnierende;
+            t.ablauf.runde = 0;
+            Runde endrunde; // ohne Runde stünde die Seite vor dem Turnierende
+            endrunde.art = Rundenart::Endrunde;
+            t.runden = {endrunde};
+            v.turniere.push_back(t);
+            const auto lage = [&] {
+                AblaufSeite seite(k, nullptr);
+                seite.zeige(0);
+                bool ausfall = false;
+                for (const QAction *a : seite.findChildren<QAction *>())
+                    if (a->text().contains(QStringLiteral("Ausfallmeldung")))
+                        ausfall = a->isVisible();
+                return QStringLiteral("%1%2").arg(!seite.papierhaft()->isHidden()).arg(ausfall);
+            };
+            knoepfe << lage();
+            lasseTurnierAusfallen(v.turniere[0], "2027-03-13T10:00:00", "");
+            knoepfe << lage().right(1);
+        }
+        pruefe(knoepfe == QStringList{QStringLiteral("10"), QStringLiteral("1"), QStringLiteral("00"), QStringLiteral("1"), QStringLiteral("00"), QStringLiteral("0")},
+               QStringLiteral("ESV: Ausfallmeldung auch bei WDSF-Turnieren aus der ESV, „papierhaft“ nur beim DTV (%1)").arg(knoepfe.join(u' ')));
         pruefe(falsch.isEmpty(), QStringLiteral("Turnierdaten: Zulassung stellt den Verband nach angelegten Runden nicht um und nennt den Grund %1").arg(falsch.join(QStringLiteral("; "))));
     }
     // Prüfrunde 2, SK-2: Ausfall in der Stichrunde. Nur wer als ausgefallen vermerkt ist, steht hinten; die übrigen rücken auf.

@@ -340,7 +340,11 @@ Verband verbandDesTurniers(const Turnier &t)
     return wdsf(t.turnierform) || wdsf(t.zulassung) ? Verband::WDSF : Verband::DTV;
 }
 
-bool meldetAnEsv(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV && !istBreitensportwettbewerb(t); }
+bool meldetAnEsv(const Turnier &t)
+{
+    const Verband verband = verbandDesTurniers(t);
+    return (verband == Verband::DTV || (t.ausEsv && verband == Verband::WDSF)) && !istBreitensportwettbewerb(t);
+}
 
 std::string leiterbezeichnung(const Turnier &t)
 {

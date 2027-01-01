@@ -49,9 +49,11 @@ eine falsche Zahl von Tänzen in der E-Klasse.
 
 ## Annahmen
 
-- **SD-1** ESV: Wettbewerbsart `Solo` bzw. `Duo` mit Turnierart `Std`/`Lat`, Wertungstyp K/P, Feld `wettbewerbsart` je Starter leer
-  (es ist nur für JMC belegt). Nichts davon ist dokumentiert. Import und Ergebnisdatei nutzen es; die Datei trägt einen
-  Hinweis. Vor dem ersten Upload mit dem DTV klären.
+- **SD-1** (entschieden 2027-01-01) ESV: Das Turnier kommt aus dem Download der ESV, die Kennung (`Solo`, `SoloMaennlich`,
+  `SoloWeiblich`, `Duo` mit Turnierart `Std`/`Lat`) ist damit vorgegeben und geht unverändert zurück. Die WDSF ergänzt nur
+  Angaben, die Ergebnisse gehen an beide. Ein Turnier nur von der WDSF hat keinen ESV-Upload. Wertungstyp K/P, Feld
+  `wettbewerbsart` je Starter leer (nur für JMC belegt). Nur bei einem von Hand angelegten DTV-Turnier ist die Kennung
+  angenommen (`Solo`/`Duo`); die Datei trägt dann weiter den Hinweis.
 - **SD-2** „Unter 8“ und die zusammengelegten Gruppen „Junioren I/II“, Klassen „B/A“, „B/A/S“, „A/S“ haben keinen
   ESV-Schlüssel. Übertragen wird die Einstufung laut Startbuch, sonst nichts, mit Hinweis.
 - **SD-3** DM Synchro Duo nach demselben Schema wie die DM Solo (Rückmeldung Johannes Koch vom 2026-12-30): D 8.1.2.1 nennt sie, in F III 73.2 fehlt sie. Sie zählt deshalb auch bei den Doppelstartern als Meisterschaft (C 12.4.1), nur als Hinweis. Frage an den DTV in `offene-punkte.md`.

@@ -466,12 +466,14 @@ private slots:
         a1.turnier(1)->ablauf.esvErstellt = a1.turnier(1)->ablauf.esvAngenommen = true;
         a1.turnier(1)->ablauf.wdsfHochgeladen = "offen";
         a1.turnier(1)->meldungen.front().abmeldungAusEsv = true;
+        a1.turnier(1)->esvWettbewerbsart = "SoloMaennlich"; // Kennung der ESV (SD-1, 2027-01-01)
         a1.b->turnierBearbeitet(1);
         a1.b->standJetztSenden();
         for (Platz *p : {&hr, &a2}) {
             QTRY_VERIFY_WITH_TIMEOUT(p->turnier(1)->ablauf.esvAngenommen, 5000);
             QCOMPARE(p->turnier(1)->ablauf.wdsfHochgeladen, std::string("offen"));
             QVERIFY(p->turnier(1)->meldungen.front().abmeldungAusEsv);
+            QCOMPARE(p->turnier(1)->esvWettbewerbsart, std::string("SoloMaennlich"));
         }
         QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 3000);
         QCOMPARE(verworfen.size(), 0);
@@ -479,6 +481,7 @@ private slots:
         QVERIFY(lade(hr.datei, geladen));
         QVERIFY(geladen.turniere.front().ablauf.esvAngenommen && geladen.turniere.front().meldungen.front().abmeldungAusEsv);
         QCOMPARE(geladen.turniere.front().ablauf.wdsfHochgeladen, std::string("offen"));
+        QCOMPARE(geladen.turniere.front().esvWettbewerbsart, std::string("SoloMaennlich"));
     }
 
     // Hoffnungsrunde vom Arbeitsplatz: Alle Rechner kennen die direkt Qualifizierten, die Datei bekommt Format 4.

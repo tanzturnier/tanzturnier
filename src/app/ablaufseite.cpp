@@ -8996,8 +8996,9 @@ void AblaufSeite::fuelleEnde()
     // „Wertungszettel bereitgelegt“: offen steht der Punkt mit Knopf in der Liste; der Haken
     // erscheint erst gesetzt (zum Zurücknehmen), sonst stünde dasselbe zweimal da.
     m_eingesandt->setVisible(t->ablauf.zettelZurEinsendung);
-    const bool ohneEsv = !meldetAnEsv(*t); // auch keine TSO D 7.2
-    m_papierhaft->setVisible(!ohneEsv || t->ablauf.papierhaft);
+    const bool ohneEsv = !meldetAnEsv(*t);
+    // „papierhaft“ ist TSO D 7.2, also nur beim DTV, auch wenn die Datei an die ESV geht.
+    m_papierhaft->setVisible((!ohneEsv && verbandDesTurniers(*t) == Verband::DTV) || t->ablauf.papierhaft);
     m_eingesandt->setChecked(t->ablauf.zettelZurEinsendung);
     m_genehmigt->setChecked(t->ablauf.abweichungGenehmigt);
     // B14: Nachweis nur, wenn eine Genehmigung nötig war (oder schon vermerkt ist);

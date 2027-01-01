@@ -1149,14 +1149,14 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.ersterOrdnung = a.aufstiegBerechnen && !l.breitensport;
     l.papierhaft = t.ablauf.papierhaft;
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
-    l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
+    l.esvNoetig = !t.ablauf.papierhaft && l.regeln && meldetAnEsv(t);
     l.esvErstellt = t.ablauf.esvErstellt;
     l.esvAngenommen = t.ablauf.esvAngenommen;
     l.wdsfUploadVeraltet = !t.ablauf.wdsfHochgeladen.empty() && t.ablauf.wdsfHochgeladen != ergebnisAbdruck(t);
     l.partnermeldungen = partnermeldungenHinweis(v, t);
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))
-            if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && !istBreitensportwettbewerb(*p) && regelnDesTurniers(v, *p).verband == "DTV")
+            if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && meldetAnEsv(*p))
                 l.esvPartnerOffen.push_back({p->id, titelOderArt(*p)});
     l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
     l.datensicherung = a.datensicherung;
