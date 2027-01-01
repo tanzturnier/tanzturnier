@@ -33,6 +33,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QKeyEvent>
+#include <QPrinter>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -739,6 +740,13 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
             wege << QStringLiteral("nur angesehen");
         v.speichereAls(ordner.filePath(QStringLiteral("x.pdf")));
     });
+    gefragt(QStringLiteral("Drucker"), [&] {
+        QTemporaryDir ordner;
+        QPrinter drucker;
+        drucker.setOutputFormat(QPrinter::PdfFormat);
+        drucker.setOutputFileName(ordner.filePath(QStringLiteral("x.pdf")));
+        Vorschau({erzeuge(f.veranstaltung(), druckauftrag(Liste::Wertungsrichterzettel, 0, 0))}, QStringLiteral("x.pdf"), ordner.path()).druckeAuf(drucker);
+    });
     pruefe(wege.isEmpty(), QStringLiteral("Nicht angetreten: Nach jedem Druck der Zettel wird neu gefragt (%1)").arg(wege.join(QStringLiteral(", "))));
     ja();
     pruefe(a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text() == QStringLiteral("Weiter bei Nr. 101"),
@@ -835,6 +843,82 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                    .arg(summenzettel ? QStringLiteral("Summen") : QStringLiteral("Kreuze je Tanz")).arg(haelt).arg(zuviel).arg(strg).arg(m->richter()));
         tf->close();
     }
+    // Eingabe je Tanz: ein volles Blatt der kürzeren Fassung; falsche Kreuzzahl und offenes Ende stehen in einer Meldung.
+    a = oeffne(Eingabemaske::Tanz, Eingabeart::Einzelkreuze, 16);
+    gedruckt();
+    a->zieheZurueck(105, false, 0);
+    gedruckt();
+    a->weiter();
+    m = a->tanzmaske();
+    m->tabelle()->setFocus();
+    nein();
+    ziffer(tf, 1);
+    warte();
+    eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+    const bool beides = m->stand()->text().contains(QStringLiteral("1 Kreuze statt")) && m->stand()->text().contains(QStringLiteral("Nicht bis zum letzten Feld"));
+    m->waehleRichter(0);
+    for (int z = 0; z < 15; ++z)
+        ziffer(tf, z < runde().zuQualifizieren);
+    warte();
+    eingabe(tf);
+    pruefe(beides && m->richter() == 0 && m->stand()->text().contains(QStringLiteral("Steht Nr. 116 auf dem Papier")),
+           QStringLiteral("Gemischter Stapel, Kreuze je Tanz: volles Blatt und falsche Kreuzzahl (%1, %2)").arg(beides).arg(m->stand()->text()));
+    tf->close();
+    // Der ganze Zettel ist getippt, mit Kreuz im letzten Feld; dieselbe Antwort noch einmal: kein Zweifel. Dazu der Knopf „Zettel fertig“.
+    for (const Eingabemaske maske : {Eingabemaske::Tanz, Eingabemaske::Zettel}) {
+        a = oeffne(maske);
+        gedruckt();
+        a->zieheZurueck(105, false, 0);
+        gedruckt();
+        a->weiter();
+        const bool zettel = maske == Eingabemaske::Zettel;
+        zettel ? a->zettel()->setFocus() : a->tanzmaske()->tabelle()->setFocus();
+        ja();
+        const auto reihe = [&](const QString &zeichen) {
+            for (const QChar c : zeichen)
+                ziffer(tf, c == u'x');
+        };
+        const auto richter = [&] { return zettel ? a->zettelLeiste()->index() : a->tanzmaske()->richter(); };
+        for (int d = 0; d < (zettel ? taenze : 1); ++d)
+            reihe(QStringLiteral("xx...xxxx"));
+        druecke(tf, Qt::Key_F8);
+        ja();
+        warte();
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        pruefe(richter() == 1, QStringLiteral("Gemischter Stapel, Maske %1: voller Zettel nach neuer Antwort ohne Nachfrage (%2)").arg(static_cast<int>(maske)).arg(a->statusZeile()->text()));
+        if (zettel) {
+            a->zettel()->setFocus();
+            for (int d = 0; d < taenze; ++d)
+                reihe(d + 1 < taenze ? alterDruck : QStringLiteral("xxxx.xx"));
+            a->zettelFertig()->click();
+            const bool haelt = richter() == 1 && a->statusZeile()->text().contains(QStringLiteral("nicht bis zum letzten Feld"));
+            pruefe(haelt, QStringLiteral("Gemischter Stapel: „Zettel fertig“ fragt wie die Eingabetaste (%1)").arg(a->statusZeile()->text()));
+        }
+        tf->close();
+    }
+    // Ein übernommener Summenzettel wird berichtigt: Eine andere Antwort danach verwirft ihn nicht.
+    a = oeffne(Eingabemaske::Summenzettel, Eingabeart::Kreuzsumme);
+    a->weiter();
+    a->trageAusfallEin(fehlt);
+    m = a->tanzmaske();
+    m->tabelle()->setFocus();
+    ja();
+    for (const QChar c : alterDruck)
+        ziffer(tf, c == u'x' ? taenze : 0);
+    warte();
+    eingabe(tf);
+    const bool uebernommen = m->richter() == 1;
+    m->waehleRichter(0);
+    m->tabelle()->setCurrentCell(0, 0);
+    ziffer(tf, taenze - 1);
+    druecke(tf, Qt::Key_F8);
+    nein();
+    const QString danach = m->stand()->text();
+    m->tabelle()->setCurrentCell(0, 0);
+    ziffer(tf, taenze);
+    pruefe(uebernommen && !danach.contains(QStringLiteral("von vorn")) && summen(0) == QStringLiteral("%1,%1,%1,%1,0,%1,%1,0,0").arg(taenze),
+           QStringLiteral("Summenzettel: Berichtigen und anders antworten verwirft den übernommenen nicht (%1, %2)").arg(danach, summen(0)));
+    tf->close();
     // Derselbe Fall auf dem Zettel mit allen Tänzen; mit 16 Paaren endet die kürzere Fassung mit dem vollen Blatt, auch ohne Kreuz.
     for (const int anzahl : {9, 16}) {
         a = oeffne(Eingabemaske::Zettel, Eingabeart::Einzelkreuze, anzahl);

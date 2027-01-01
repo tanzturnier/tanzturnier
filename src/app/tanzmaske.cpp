@@ -704,21 +704,23 @@ QString Tanzmaske::endeOffen() const
     QStringList l;
     for (int nr : Zettelausdrucke::hier().verschieden(*d.t, *d.r))
         l << QString::number(nr);
-    if (m_bisEnde && !l.isEmpty()) {
+    if (l.isEmpty())
+        return {};
+    int z = m_tabelle->rowCount() - 1;
+    while (z > 0 && gesperrt(z)) // stehen am Ende
+        --z;
+    const auto st = static_cast<std::size_t>(std::max(0, starter(z)));
+    const int nr = d.r->startnummern[st];
+    const bool kreuz = art() == Art::Summen ? zettelsumme(*d.r, ids[static_cast<std::size_t>(sp)], nr) > 0
+                                            : d.r->wertungen[static_cast<std::size_t>(m_tanz)][st][static_cast<std::size_t>(sp)] != 0;
+    if (m_bisEnde || kreuz) { // ein Kreuz im letzten Feld: so weit ist getippt, auch vor einer neuen Antwort
         // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
         // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
-        int z = m_tabelle->rowCount() - 1;
-        while (z > 0 && gesperrt(z)) // stehen am Ende
-            --z;
-        const auto st = static_cast<std::size_t>(std::max(0, starter(z)));
-        const int nr = d.r->startnummern[st];
-        const bool kreuz = art() == Art::Summen ? zettelsumme(*d.r, ids[static_cast<std::size_t>(sp)], nr) > 0
-                                                : d.r->wertungen[static_cast<std::size_t>(m_tanz)][st][static_cast<std::size_t>(sp)] != 0;
         if (!(kreuz || (z + 1) % zettelFelder == 0) || !Zettelausdrucke::hier().zeileFehlt(*d.t, *d.r, m_papier))
             return {};
         return tr("Steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2, F8 fragt neu.").arg(nr).arg(l.join(QStringLiteral(", ")));
     }
-    return l.isEmpty() ? QString() : tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
+    return tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
 }
 
 int Tanzmaske::spaltenschluessel() const { return art() == Art::Summen ? Papierstand::kSummen : m_tanz; }
@@ -973,7 +975,6 @@ void Tanzmaske::setzeHinterLetztesKreuz()
         const int ziel = std::min(z + 1, n - 1);
         m_tabelle->waehle(ziel, sp);
         if (z + 1 == n) {
-            m_bisEnde = true;
             m_tabelle->setzeVoll();
         }
         melde(z + 1 < n ? tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(starter(ziel))])
