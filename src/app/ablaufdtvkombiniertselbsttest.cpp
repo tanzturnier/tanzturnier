@@ -670,7 +670,7 @@ QList<Teilaussage> Kombibuehne::liesTurnier(int ti)
         raus.bild = Videobild::Ausgeschiedene;
         Platzliste ausgeschieden;
         for (const Videozeile &z : baueVideoszene(v, raus).zeilen)
-            ausgeschieden.nimm(z.links.toInt(), QString(z.rechtsUnten).remove(QStringLiteral("Platz ")));
+            ausgeschieden.nimm(z.links.toInt(), QString(z.rechtsUnten).remove(QStringLiteral("gemeinsam ")).remove(QStringLiteral("Platz ")));
         sagt(QStringLiteral("Video Ausgeschiedene"), Raus, ausgeschieden.text());
         Platzliste ehrung;
         Videowahl w;
@@ -929,7 +929,7 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
         {partner, "Druck Offizielle", alt, "MT3-3, P2: Der Wechsel E → F kommt im Partner nicht an"},
         {partner, "Tablet Besetzung", alt, "MT3-3, P2"},
         {partner, "Webseite Offizielle", alt, "MT3-3, P2"},
-        {fuehrt, "Video Ausgeschiedene", alleRaus, "TV3-1, P2: gemeinsame Plätze unter dem Namen nur eines Turniers"},
+        {fuehrt, "Video Ausgeschiedene", alleRaus, "TV3-1: gemeinsame Plätze, als „gemeinsam“ bezeichnet und unter beiden Klassen"},
         {partner, "Video Ausgeschiedene", "", "TV3-1, P2: Bilder der Runden bleiben im Partner leer"},
     };
     b.vergleicheTurniere(QStringLiteral("Endrunde ausgewertet"), {endstandA, endstandB}, false, bekannt);

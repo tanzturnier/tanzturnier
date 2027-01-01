@@ -348,7 +348,7 @@ enum Regeln {
             return Platzstand(n: n, vergeben: n, doppelt: [], fehlt: [], letzte: k)
         }
         let alle = Array(1...max(1, r.startnummern.count))
-        return Platzstand(n: werte.count, vergeben: werte.filter { $0 > 0 }.count, doppelt: alle.filter { p in werte.filter { $0 == p }.count > 1 },
+        return Platzstand(n: werte.count, vergeben: werte.filter { $0 > 0 && $0 <= werte.count }.count, doppelt: alle.filter { p in werte.filter { $0 == p }.count > 1 },
                           fehlt: alle.filter { $0 <= werte.count && !werte.contains($0) })
     }
 

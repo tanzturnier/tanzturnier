@@ -318,7 +318,7 @@ object Regeln {
         val n = werte.size
         val k = werte.count { it == n }
         if (r.mehrereLetzte && k in 2 until n && werte.filter { it != n }.sorted() == (1..n - k).toList()) return Platzstand(n, n, emptyList(), emptyList(), k)
-        return Platzstand(n, werte.count { it > 0 }, alle.filter { p -> werte.count { it == p } > 1 }, (1..n).filter { it !in werte })
+        return Platzstand(n, werte.count { it in 1..n }, alle.filter { p -> werte.count { it == p } > 1 }, (1..n).filter { it !in werte })
     }
 
     /** Bestätigte Tänze sind fest. Ändert sich der Stand des Tanzes am Rechner (Ausfall, andere Kreuzzahl), ist er wieder offen. */

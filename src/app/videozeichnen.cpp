@@ -773,18 +773,13 @@ void zahlen(QPainter &p, const QRectF &r, const QStringList &werte, const Videos
                                                                         : mische(g.text, g.balkenBis, 0.18);
         if (kopf && s.spalten.size() <= 6) {
             // „Langsamer Walzer“ in zwei Zeilen; eine Schriftgröße für alle Köpfe.
-            const auto geteilt = [](const QString &t) {
-                const qsizetype strich = t.lastIndexOf(QLatin1Char('-'));
-                return t.size() > 10 && strich > 0 ? QStringList{t.first(strich + 1), t.sliced(strich + 1)} // „Cha-Cha-“ „Cha“
-                                                   : t.split(QLatin1Char(' '));
-            };
             QStringList alle;
             for (const QString &x : s.spalten)
-                alle << geteilt(x);
+                alle << spaltenkopfZeilen(x);
             QFont f = schrift(28, true);
             for (const QString &x : alle)
                 f = passend(f, x, feld.width() - 8.0, 22);
-            const QStringList teile = geteilt(w);
+            const QStringList teile = spaltenkopfZeilen(w);
             const double zeile = feld.height() / 2 - 6.0;
             double y = feld.center().y() - zeile * static_cast<double>(teile.size()) / 2;
             for (const QString &x : teile) {
@@ -2916,6 +2911,27 @@ QStringList messeVideowege(int *fehler)
                            .arg(gewechselt ? QStringLiteral(" – FEHLER: unterwegs auf den Prozessor zurückgefallen") : QString());
         }
     return bericht;
+}
+
+QStringList spaltenkopfZeilen(const QString &t)
+{
+    const qsizetype strich = t.lastIndexOf(QLatin1Char('-'));
+    if (t.size() > 10 && strich > 0)
+        return {t.first(strich + 1), t.sliced(strich + 1)}; // „Cha-Cha-“ „Cha“
+    const QStringList worte = t.split(QLatin1Char(' '));
+    if (worte.size() <= 2)
+        return worte;
+    // Mehr als zwei Zeilen passen nicht in den Kopf („Cha Cha Cha“): dort teilen, wo die längere Zeile am kürzesten wird.
+    QStringList beste;
+    qsizetype laenge = t.size() + 1;
+    for (qsizetype i = 1; i < worte.size(); ++i) {
+        const QStringList zeilen{worte.first(i).join(u' '), worte.sliced(i).join(u' ')};
+        if (const qsizetype n = std::max(zeilen[0].size(), zeilen[1].size()); n < laenge) {
+            laenge = n;
+            beste = zeilen;
+        }
+    }
+    return beste;
 }
 
 QList<Zeichenteil> zeichenliste(const Videoszene &s, const Videogestaltung &g)
