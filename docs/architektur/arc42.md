@@ -587,6 +587,8 @@ flowchart TB
 
 ---
 
+- Seit 2027-01-01: Begrenzt sind die Verbindungen am Hauptrechner (200 Rechner, 40 unangemeldete je Adresse) und die Digi-Verbindungen ohne Anmeldung (100 je Adresse, 300 zusammen). Doppelte Rechnerkennungen (kopiertes Rechnerabbild) erkennt `netz::Knoten` am Laufwert der Ankündigung; der Rechner zieht eine neue Kennung.
+
 ## 8 Querschnittliche Konzepte
 
 ### 8.1 Datenmodell und Dateiformat [gebaut]
@@ -677,6 +679,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
   - Einstellungen programmweit (`QSettings`, Gruppe `sicherung`). Tests: `tst_sicherung`, Selbsttest `sicherungTest`.
 - **Digi-Zustand dauerhaft [gebaut 2026-12-19]** (`src/server/digiablage.cpp`, ADR-15): `<name>.digi` neben der Veranstaltungsdatei mit PINs, PIN-Freigaben, Digis samt Name, Bindung und Zuordnung, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfen (Revision, Gerät) und abgesendeten Bögen (Zeit, Gerät). Schreiben über `QSaveFile`, entprellt höchstens 250 ms nach einer Änderung, Absenden/Freigabe/Sperre/Entsperren/neue PINs sofort, Ausstehendes beim Beenden und Veranstaltungswechsel. Neustart/Öffnen lädt den Zustand (gleiche Freigabe-IDs, Geräte arbeiten ohne neue Anmeldung weiter), fehlende abgesendete Bögen werden ins Modell nachgeholt (`meldeAbgesendeteNach`). „Speichern unter“ nimmt Zustand und Protokoll mit. Unlesbare `.digi` → `*.defekt-<zeit>`. Ohne Veranstaltungsdatei nur im Speicher. Das Hauptfenster ruft nur `setzeAblage(m_pfad)` in `setzeVeranstaltung()` und nach erfolgreichem Speichern. Tests: `tst_digiablage`, Selbsttest `digiAblageTest`.
 - **Protokoll der digitalen Wertung [gebaut 2026-12-19]** (`src/server/digiprotokoll.*`): `<name>.digiprotokoll`, nur anhängend, eine JSON-Zeile je Ereignis mit laufender Nummer, Zeit und SHA-256 der Vorzeile; Anker (letzte Nr./Hash) in `.digi`. Details und Ereignisliste in `docs/digitale-wertung.md`.
+- **Seit 2027-01-01**: Veranstaltungsdatei, Sicherungen und Digi-Dateien sind außerhalb von Windows nur für das eigene Konto lesbar; unter 500 MB freiem Platz wird gewarnt. Solange Digi-Geräte oder Arbeitsplätze verbunden sind, hält `Wachbedarf` den Rechner wach (der Bildschirm darf ausgehen).
 
 ### 8.4 Druckpipeline [gebaut]
 
