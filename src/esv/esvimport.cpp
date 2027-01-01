@@ -1100,6 +1100,12 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
 
 QString esvWettbewerbsartSchluessel(const Turnier &t)
 {
+    if (t.ausEsv && esv::istSoloDuoStdLat(t.wettbewerbsart, t.turnierart)) {
+        if (!t.esvWettbewerbsart.empty())
+            return QString::fromStdString(t.esvWettbewerbsart);
+        // Vor dem Feld geladen: Damals kamen nur „Solo“ und „Duo“; die WDSF kann die Art seitdem umbenannt haben.
+        return t.wettbewerbsart.starts_with("Synchro Duo") ? QStringLiteral("Duo") : QStringLiteral("Solo");
+    }
     if (!t.esvWettbewerbsart.empty() && esv::istSoloDuoStdLat(t.wettbewerbsart, t.turnierart))
         return QString::fromStdString(t.esvWettbewerbsart);
     return t.wettbewerbsart == "SoloStdLat" ? QStringLiteral("Solo")

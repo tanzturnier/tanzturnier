@@ -958,6 +958,11 @@ private slots:
         t.turnierform = "WDSF Open";
         t.wettbewerbsart = kennung == QStringLiteral("Duo") ? "Synchro Duo weiblich" : "SoloWeiblich";
         QCOMPARE(esvWettbewerbsartSchluessel(t), kennung);
+        if (kennung == QStringLiteral("Solo") || kennung == QStringLiteral("Duo")) {
+            // Vor dem Feld geladen (damals nur „Solo“ und „Duo“), danach um die WDSF ergänzt.
+            t.esvWettbewerbsart.clear();
+            QCOMPARE(esvWettbewerbsartSchluessel(t), kennung);
+        }
         t.wettbewerbsart = "Einzel"; // von Hand zu etwas anderem gemacht: die alte Kennung passt nicht mehr
         QCOMPARE(esvWettbewerbsartSchluessel(t), QStringLiteral("Einzel"));
     }
