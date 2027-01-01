@@ -508,6 +508,21 @@ private slots:
         QVERIFY(leitungTurnier(v, t)["reiter"].toObject()["ergebnis"].toObject()["daten"].toBool());
     }
 
+    // R2-MT-4: Aufruffolge wie auf der Siegerehrungsliste, und die Warnung nennt, ob das Ergebnis steht.
+    void siegerehrungsfolge()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        const QJsonObject fertig = leitungTeil(v, turnierMit(v, 4), QStringLiteral("ergebnis"), -1);
+        const QJsonArray zeilen = fertig["zeilen"].toArray(), folge = fertig["siegerehrung"].toArray();
+        QCOMPARE(folge.size(), 3);
+        QCOMPARE(folge[0].toInt(), zeilen[2].toObject()["startnummer"].toInt());
+        QCOMPARE(folge[2].toInt(), zeilen[0].toObject()["startnummer"].toInt());
+        v.turniere[2].ablauf.schritt = Ablaufschritt::Wertung;
+        const QJsonObject offen = leitungTeil(v, v.turniere[2], QStringLiteral("ergebnis"), -1);
+        QVERIFY(!offen["steht"].toBool());
+        QVERIFY(!offen.contains("siegerehrung"));
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

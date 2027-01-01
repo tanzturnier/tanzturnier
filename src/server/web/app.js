@@ -8,6 +8,10 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.": "The result is final, the competition is not yet closed – publish only after the award ceremony.",
+  "Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.": "The result is not final yet – do not announce or publish it.",
+  "Siegerehrung (letzter Platz zuerst)": "Award ceremony (last place first)",
+  "Weitere Plätze": "Further places",
   "Es zählen die Kreuze aus {0} Runden zusammen.": "The marks of {0} rounds are added together.",
   "Andere Anwesenheit wählen": "Choose another attendance status",
   "Der Turnierrechner hat nicht bestätigt. Bitte den Stand prüfen und wenn nötig noch einmal tippen.": "The competition computer did not confirm. Please check the status and tap again if needed.",
@@ -80,7 +84,6 @@ const EN = {
   "Tänze: {0}": "Dances: {0}",
   "Teil {0} von {1}": "Part {0} of {1}",
   "Turnier nicht gefunden.": "Competition not found.",
-  "Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.": "Competition not completed yet – do not publish the result.",
   "Turniere am {0}": "Competitions on {0}",
   "Turnierleitung": "Officials",
   "Veranstalter": "Organiser",
@@ -1042,7 +1045,9 @@ function seiteTablet() {
   };
   const teilErgebnis = (d) => {
     if (grund(d)) return;
-    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", T("Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.")));
+    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", d.steht
+      ? T("Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.")
+      : T("Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.")));
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
     (d.stichrunden || []).forEach((r) => {
       wurzel.appendChild(el("h2", "", r.rundenname));
@@ -1051,11 +1056,22 @@ function seiteTablet() {
         r.zeilen.map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
     });
     if (d.warnung) wurzel.appendChild(el("h2", "", T("Vorläufiger Stand")));
-    const liste = (zeilen) => wurzel.appendChild(tabelle([[d.sichtung ? "Klasse" : "Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
-      (zeilen || []).map((s) => zeile([[d.sichtung ? s.klasse : s.platz, "zahl platz" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
-    (d.teilergebnisse || []).forEach((t) => { wurzel.appendChild(el("h2", "", t.turnier)); liste(t.zeilen); });
+    const platzliste = (zeilen) => wurzel.appendChild(tabelle([[d.sichtung ? "Klasse" : "Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
+      zeilen.map((s) => zeile([[d.sichtung ? s.klasse : s.platz, "zahl platz" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+    // Steht das Ergebnis, zuerst die Siegerehrung in Aufruffolge, darunter die übrigen Plätze.
+    const liste = (zeilen, folge) => {
+      const alle = zeilen || [];
+      if (!folge) { platzliste(alle); return; }
+      wurzel.appendChild(el("h3", "", T("Siegerehrung (letzter Platz zuerst)")));
+      platzliste(folge.map((nr) => alle.find((s) => s.startnummer === nr)).filter(Boolean));
+      const uebrige = alle.filter((s) => folge.indexOf(s.startnummer) < 0);
+      if (!uebrige.length) return;
+      wurzel.appendChild(el("h3", "", T("Weitere Plätze")));
+      platzliste(uebrige);
+    };
+    (d.teilergebnisse || []).forEach((t) => { wurzel.appendChild(el("h2", "", t.turnier)); liste(t.zeilen, t.siegerehrung); });
     if (d.teilergebnisse) wurzel.appendChild(el("h2", "", T("Gemeinsames Ergebnis")));
-    liste(d.zeilen);
+    liste(d.zeilen, d.teilergebnisse ? null : d.siegerehrung);
   };
 
   const zeigeTurnier = (kopf, teil, z) => {

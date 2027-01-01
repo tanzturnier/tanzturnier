@@ -567,6 +567,21 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
     return o;
 }
 
+// R2-MT-4: Aufruffolge der Siegerehrung wie auf der Siegerehrungsliste, letzter Platz zuerst.
+QJsonArray siegerehrungsfolge(const Veranstaltung &v, const Turnier &t)
+{
+    const Turnierendstand stand = endstandDesTurniers(v, t);
+    std::vector<std::pair<int, int>> folge; // Platz, Startnummer
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen)
+        if (stehtAufSiegerehrungsliste(stand, z) && z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz())
+            folge.emplace_back(z.platz.von, z.startnummer);
+    std::sort(folge.begin(), folge.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    QJsonArray a;
+    for (const auto &[platz, nr] : folge)
+        a.append(nr);
+    return a;
+}
+
 QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
 {
     QJsonObject o{{"teil", "ergebnis"}};
@@ -575,6 +590,8 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
         return o;
     }
     o["abgeschlossen"] = ergebnisFreigegeben(t);
+    const bool steht = ergebnisFreigegeben(t) || anzeigestand(v, t).endeOffen;
+    o["steht"] = steht;
     QJsonArray zeilen;
     const Regelwerk &regeln = regelnDesTurniers(v, t);
     const Gesamtergebnis g = nachKlassen(t, gesamtergebnisImTurnier(t, regeln));
@@ -597,6 +614,8 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
         zeilen.append(z);
     }
     o["zeilen"] = zeilen;
+    if (steht)
+        o["siegerehrung"] = siegerehrungsfolge(v, t);
     // Derselbe Grund wie auf der Siegerehrungsliste: Die Plätze gelten noch nicht. Dazu, wer die offene Stichrunde tanzt.
     if (const std::string w = stichrundeHaeltErgebnisAuf(t, regeln); !w.empty()) {
         o["warnung"] = q(w);
@@ -626,7 +645,10 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
             z["geteilt"] = x.turnier.geteilt();
             plaetze.append(z);
         }
-        teile.append(QJsonObject{{"turnier", q(u == v.turniere.end() ? te.titel : turnierTitel(*u))}, {"zeilen", plaetze}});
+        QJsonObject teil{{"turnier", q(u == v.turniere.end() ? te.titel : turnierTitel(*u))}, {"zeilen", plaetze}};
+        if (steht && u != v.turniere.end())
+            teil["siegerehrung"] = siegerehrungsfolge(v, *u);
+        teile.append(teil);
     }
     if (!teile.isEmpty())
         o["teilergebnisse"] = teile;
