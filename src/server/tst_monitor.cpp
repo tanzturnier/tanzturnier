@@ -177,6 +177,31 @@ private slots:
         QVERIFY(anzahl(monitorfolge(v, {}, "2026-12-21T00:10:00"), Bildschirmart::Auslosung) > 0);
     }
 
+    // OP-2: Das Kleine Finale steht mit seinem Namen auf dem Saalmonitor.
+    void kleinesFinaleGenannt()
+    {
+        Veranstaltung v = basis();
+        Turnier t = turnier(v, 1, "Formation", 201, 8);
+        Runde vr = kreuzrunde(201, 8);
+        vr.schnitt = 3;
+        Runde klein = endrunde({204, 205, 206});
+        klein.phase = "kleines-finale";
+        klein.feldAus.runde = 0;
+        klein.feldAus.liste = Feldliste::Uebrige;
+        vr.schnitt = 0; // ohne Regelwerk der Formation prüft sonst die Kreuzschnittregel das Feld
+        t.wettbewerbsart = "Formation";
+        t.runden = {vr, klein, endrunde({201, 202, 203})};
+        t.runden[2].phase = "endrunde";
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.runde = 1;
+        v.turniere = {t};
+        const Monitorfolge f = monitorfolge(v, {}, kHeute);
+        QVERIFY(std::any_of(f.bildschirme.begin(), f.bildschirme.end(), [](const Bildschirm &b) {
+            return b.nummern == std::vector<int>{204, 205, 206};
+        }));
+    }
+
     // Finale mit Solotänzen: je Solotanz die Startfolge, die Gruppentänze ohne Einteilung.
     void startfolgeDerSolotaenze()
     {

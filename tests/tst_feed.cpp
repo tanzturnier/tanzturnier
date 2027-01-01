@@ -340,6 +340,16 @@ void TstFeed::turnierdurchlauf()
     QCOMPARE(saal.kopf("t7.r1.round"), u"official 3"_s);
     QCOMPARE(saal.zeilen("t7.r1.round"), (QStringList{"1: q", "2: q", "3: q", "4: q", "5:5-5 -", "6:6-7 -", "7:6-7 -", "8: DSQ -"}));
     QCOMPARE(saal.zeilen("t7.ranking"), (QStringList{"1: c", "2: c", "3: c", "4: c", "5:5-5", "6:6-7", "7:6-7", "8: DSQ"}));
+    // OP-1: Passt das angelegte Feld nicht zu den Wertungen, nennt der Feed niemanden als weiter.
+    {
+        Veranstaltung w = v;
+        w.turniere[0].runden[0].schnitt = 4;
+        w.turniere[0].runden[0].beendet = "2026-12-20T10:00:00";
+        w.turniere[0].runden[1].startnummern = {1, 2, 3, 5};
+        Empfaenger e(FeedZugang::Oeffentlich);
+        e.hole(w);
+        QVERIFY(!e.zeilen("t7.r1.round").join(u'|').contains(u" q"_s));
+    }
     const QJsonObject vier = saal.dok("t7.r1.round")["results"].toArray()[3].toObject();
     QCOMPARE(vier["total"].toInt(), 5);
     QCOMPARE(vier["marks"].toArray(), (QJsonArray{QJsonArray{1, 1, 0}, QJsonArray{1, 1, 1}}));

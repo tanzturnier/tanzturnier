@@ -2045,8 +2045,10 @@ private slots:
         setzeSchrittvermerk(dq.turniere[0].runden[0], dqNr, true);
         const Dokument a2 = erzeuge(dq, {Liste::AusgeschiedenePaare, 0, 0});
         for (const Zeile &x : a2.abschnitte[0].zeilen) {
-            if (x.zellen[1].toInt() == dqNr)
+            if (x.zellen[1].toInt() == dqNr) {
                 QCOMPARE(x.zellen[5], QStringLiteral("–"));
+                QCOMPARE(x.zellen[0], QStringLiteral("D")); // R2-AG-5
+            }
             else if (x.zellen[0] == QStringLiteral("7.–10."))
                 QCOMPARE(x.zellen[5], QStringLiteral("3"));
         }

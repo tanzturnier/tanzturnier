@@ -973,6 +973,26 @@ private slots:
         QVERIFY(rlt.contains(QStringLiteral("<table")) && !rlt.contains(QStringLiteral("-sl-")) && !rlt.contains(QStringLiteral("f1 zahl")));
     }
 
+    // OP-1: Ein widersprüchliches Feld wird öffentlich zurückgehalten.
+    void widerspruechlichesFeld()
+    {
+        Veranstaltung w = fixture();
+        QTemporaryDir dir;
+        bool gefunden = false;
+        for (Turnier &x : w.turniere)
+            if (!gefunden && x.runden.size() >= 2 && x.runden[0].art != Rundenart::Endrunde) {
+                Runde &a = x.runden[0];
+                if (a.schnitt == 0)
+                    a.schnitt = static_cast<int>(x.runden[1].startnummern.size());
+                a.beendet = "2026-12-20T10:00:00";
+                x.runden[1].startnummern.back() = 999;
+                QVERIFY(exportiereHtml(w, dir.path(), festeZeit()).ok);
+                for (const QString &f : QDir(dir.path()).entryList({QStringLiteral("turnier-%1*.html").arg(x.id)}))
+                    gefunden |= lies(dir.filePath(f)).contains(QStringLiteral("wird geprüft"));
+            }
+        QVERIFY(gefunden);
+    }
+
     // AJS 24: Die Seite der Auswahlrunde nennt Kreuze, nie Punkte.
     void ajs24NenntKreuze()
     {
