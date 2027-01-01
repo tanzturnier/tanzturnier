@@ -41,7 +41,6 @@ QString landesverband(const std::string &s);
 // Wertungstyp einer Runde (K/P bei Einzel, FK/FP Formation Std/Lat, JK/JP
 // JMC-Wettbewerbe). Leer = nicht abbildbar (Mannschaft: Mannschaftspunkte M).
 QString wertungstyp(const QString &wettbewerbsart, Rundenart art);
-bool istPlatzwertung(const QString &typ); // P, FP, JP
 
 // Rundenschlüssel: Endrunde "F", sonst laufende Nummer 1…9 als Zahl (die
 // Schlüssel 1–9 sind im Schema-Enum Zahlen, nur 1A/1B/R/F/FA/FB/PSR/RSR
@@ -58,10 +57,6 @@ std::optional<int> teilnahmestatus(const Meldung &m, bool inEinerRunde);
 // Meldungstyp 1 (regulär), 2 (Nachmeldung), 3 (Nachmeldung mittanzender
 // Sieger), 4 (Nachmeldung Aufsteiger) aus Meldung::sonderstart (F I 6.6).
 int meldungstyp(const Meldung &m);
-// vd nur aus „disqualifiziert“: 0 ohne, 3 gewöhnliche Disqualifikation. Die
-// Ergebnisdatei nimmt verwarnungDisqualifikationImTurnier (kern/auswertung.h),
-// das auch 1/2 (Schrittbegrenzung, F I 10.2) liefert.
-int verwarnungDisqualifikation(bool disqualifiziert);
 
 // Eingetragene Sterne (Meldung::gesetztFuerRunde): 0, 1 (Einstieg in Runde 2) oder 2 (Runde 3).
 int sterneVon(const Meldung &m);

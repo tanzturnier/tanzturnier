@@ -175,8 +175,6 @@ public:
     // Zeitgesteuert (vom Takt gerufen, für Tests auch direkt).
     void zeitpunktErreicht();
 
-    bool geaendertSeitSicherung() const { return m_geaendert; }
-    QDateTime letzteSicherung() const { return m_letzte; }
     QString letzterFehler() const { return m_fehler; }
 
 signals:
@@ -193,7 +191,6 @@ private:
     Sicherungseinstellungen m_einst;
     Sicherungsmerkmale m_merkmale;
     bool m_geaendert = false;
-    QDateTime m_letzte;
     QString m_fehler;
     QTimer *m_takt = nullptr;
     QTimer *m_zettelTakt = nullptr;

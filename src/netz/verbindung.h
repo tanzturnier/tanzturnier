@@ -210,7 +210,6 @@ public:
     quint64 standHauptrechner() const { return m_standHR; }
     quint64 amtszeitHauptrechner() const { return m_amtszeitHR; }
     const QString &rechnerHauptrechner() const { return m_hrRechner; } // Rechnerkennung
-    bool hauptrechnerNimmtAn() const { return m_hrNimmtAn; }
 
     // Stellt einen Auftrag in den Ausgang; wird gesendet, sobald verbunden.
     // Liefert die auftragNr.
@@ -227,7 +226,6 @@ public:
     void sperreAnfordern(const QString &bereich);
     void sperreFreigeben(const QString &bereich);
     QJsonArray sperren() const { return m_sperren; }
-    QStringList gewuenschteSperren() const { return m_gewuenscht.values(); }
     void setzeDiagnosequelle(std::function<QByteArray()> quelle) { m_diagnose = std::move(quelle); }
     int frageDiagnose(quint64 nr); // wie HauptrechnerDienst, hier an den Hauptrechner
 

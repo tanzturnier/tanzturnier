@@ -814,7 +814,6 @@ Sicherungsergebnis Sicherungsdienst::fuehreAus(Sicherungsanlass a)
 void Sicherungsdienst::melde(const Sicherungsergebnis &r, Sicherungsanlass a)
 {
     if (r.ok) {
-        m_letzte = QDateTime::currentDateTime();
         m_fehler = r.zweitFehler.isEmpty() ? r.platzWarnung : r.zweitFehler;
         emit gesichert(r, a); // ein Fehler im zweiten Ziel steht in r.zweitFehler
     } else {
