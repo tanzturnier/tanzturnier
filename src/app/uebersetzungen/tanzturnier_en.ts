@@ -14117,6 +14117,22 @@ Really change?</translation>
         <translation>The partners no longer match those competing, please draw again.</translation>
     </message>
     <message>
+        <source>Die Startfolge dieser Runde ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of this round has already been set. It will be discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Ihre Wahl der Tanzfolge und der Solotänze entfällt, es gilt wieder die Vorgabe.
+
+Wirklich ändern?</source>
+        <translation>Your choice of dance order and solo dances will be discarded, and the default applies again.
+
+Really change?</translation>
+    </message>
+    <message>
         <source>Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind.</source>
         <translation>There are already marks for this round. The partners stay as they are.</translation>
     </message>
@@ -14159,6 +14175,10 @@ Really draw again?</translation>
     <message>
         <source>steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)</source>
         <translation>is No. %1 on the line of the paper typed last? There are sheets with and without No. %2 (F8 asks again)</translation>
+    </message>
+    <message>
+        <source>Bei absoluter Wertung steht das im Fenster der Erfassung: mit „‹ Zurück“ zum Schritt „Wertungen erfassen“, dort „Rückzug / Disqualifikation …“.</source>
+        <translation>With absolute judging this is in the entry window: use “‹ Back” to go to the step “Enter marks”, then “Withdrawal / disqualification …”.</translation>
     </message>
     <message>
         <source>Kreuze umsetzen: %1</source>
