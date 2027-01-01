@@ -39,9 +39,11 @@ namespace tz::netz {
 // Version 9 überginge sie, ließe andere Paare weiter und schickte das Turnier ohne sie zurück.
 // 11 (2027-01-01): `abmeldungAusEsv`, `esvAngenommen`, `wdsfHochgeladen`; am Check-in zurückgenommene Nachmeldungen und
 // Teilerstattungen. Ein Stand mit Version 10 schickte das Turnier ohne die Felder zurück und lehnte diese Buchungen ab.
+// 12 (2027-01-01): `esvWettbewerbsart` am Turnier (Kennung der ESV bei Solo und Duo Standard/Latein). Ein Stand mit
+// Version 11 schickte das Turnier ohne sie zurück, danach fände die Nachmeldung die Starter der ESV nicht.
 // Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
 // (tst_dateiformat, netzfelderJeProtokoll).
-constexpr int kProtokollVersion = 11;
+constexpr int kProtokollVersion = 12;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;

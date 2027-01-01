@@ -5,6 +5,7 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 ## 2027-01-01
 
 - `ablauf`: `esvAngenommen` (die ESV hat das Ergebnis angenommen), `wdsfHochgeladen` (Stand des Hochladens zur WDSF)
+- Turnier: `esvWettbewerbsart` (Kennung der ESV bei Solo und Duo Standard/Latein)
 - Meldung: `abmeldungAusEsv` (die Abmeldung kam aus der ESV und wird von dort auch zurückgenommen)
 
 ## Format 9

@@ -42,6 +42,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QFile>
 #include <QProgressBar>
 #include <QPushButton>
@@ -709,6 +710,39 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             ausfaelle.clear();
             pruefe(los && offen && ausfallOffen && ausfallDann && dann,
                    QStringLiteral("ESV senden: ohne lesbare Bestätigung bleiben Ergebnis und Ausfallmeldung offen und lassen sich noch einmal senden (%1)").arg(text));
+        }
+        // Rückmeldung aus der Praxis, 2027-01-01: Kommt ein Turnier nur von der WDSF, gibt es keinen ESV-Upload;
+        // aus der ESV geladen gehen die Ergebnisse auch mit WDSF-Angaben an die ESV.
+        {
+            Veranstaltung w;
+            Turnier t;
+            t.id = 1;
+            t.datum = "2027-03-13";
+            t.turnierNummer = "9001";
+            t.turnierform = "WDSF Open";
+            w.turniere.push_back(t);
+            const auto alt = druckoptionenAbfangen();
+            int dateidialoge = 0;
+            druckoptionenAbfangen() = [&](QDialog &d) {
+                dateidialoge += qobject_cast<EsvDialog *>(&d) != nullptr;
+                return true;
+            };
+            QString meldung;
+            QTimer schliesser;
+            QObject::connect(&schliesser, &QTimer::timeout, [&] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    meldung = box->text() + box->informativeText();
+                    box->accept();
+                }
+            });
+            schliesser.start(20);
+            zeigeEsvDatei(w, 0, EsvDialog::Art::Ergebnis, nullptr, {}, nullptr);
+            const bool gesperrt = dateidialoge == 0 && meldung.contains(QStringLiteral("nicht aus der ESV"));
+            w.turniere[0].ausEsv = true;
+            zeigeEsvDatei(w, 0, EsvDialog::Art::Ergebnis, nullptr, {}, nullptr);
+            druckoptionenAbfangen() = alt;
+            pruefe(gesperrt && dateidialoge == 1,
+                   QStringLiteral("ESV-Datei: nur für WDSF-Turniere, die aus der ESV kommen (%1 %2 %3)").arg(gesperrt).arg(dateidialoge).arg(meldung));
         }
         // Ausgefallene Turniere gesammelt melden
         {

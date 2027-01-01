@@ -1025,7 +1025,9 @@ private slots:
         // Turnier aus der ESV: Die Kopie darf nicht unter derselben Turniernummer hochgeladen werden.
         v.turniere[0].ausEsv = v.turniere[0].esvNachmeldung = v.turniere[0].meldungen[0].ausEsv = true;
         v.turniere[0].turnierNummer = "9001";
+        v.turniere[0].esvWettbewerbsart = "SoloMaennlich"; // Kennung der ESV gehört zu deren Turnier
         QCOMPARE(dupliziereTurnier(v, 0, true), 1);
+        QVERIFY(v.turniere[1].esvWettbewerbsart.empty());
         QVERIFY(v.turniere[0].ausEsv && !v.turniere[1].ausEsv && !v.turniere[1].esvNachmeldung && !v.turniere[1].meldungen[0].ausEsv);
         QVERIFY(v.turniere[1].turnierNummer.empty());
     }

@@ -32,8 +32,8 @@ QString wettbewerbsart(const std::string &s);
 // Wie oben, dazu „Formation“ in Standard oder Latein: FormationStdLat.
 QString wettbewerbsart(const std::string &s, const std::string &turnierart, bool wdsf = false);
 // Solo oder Synchro Duo in Standard/Latein (TSO F III; intern „SoloStdLat“,
-// „Synchro Duo“)? Der ESV-Schlüssel ist als Annahme derselbe wie bei JMC (Solo,
-// Duo), die Disziplin steht in der Turnierart; Wertungstyp K/P wie Einzel.
+// „Synchro Duo“)? Aus der ESV gibt sie den Schlüssel vor (Turnier::esvWettbewerbsart);
+// sonst Solo/Duo wie bei JMC. Die Disziplin steht in der Turnierart; Wertungstyp K/P wie Einzel.
 bool istSoloDuoStdLat(const std::string &wettbewerbsart, const std::string &turnierart);
 // Landesverband nach Enum `ltv-schluessel`; leer = unbekannt/kein LTV.
 QString landesverband(const std::string &s);

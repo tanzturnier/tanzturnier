@@ -923,6 +923,45 @@ private slots:
         QCOMPARE(fertig, 3); // keine Rückrufe nach dem Abbruch
     }
 
+    // Rückmeldung aus der Praxis, 2027-01-01: Die Kennung von Solo und Duo Standard/Latein kommt mit dem Turnier aus
+    // der ESV und geht unverändert zurück, auch wenn danach Angaben der WDSF dazukommen.
+    void esvKennungBleibt_data()
+    {
+        QTest::addColumn<QString>("kennung");
+        QTest::addColumn<QString>("art");
+        QTest::newRow("Solo") << "Solo" << "Std";
+        QTest::newRow("Solo m") << "SoloMaennlich" << "Std";
+        QTest::newRow("Solo w") << "SoloWeiblich" << "Lat";
+        QTest::newRow("Duo") << "Duo" << "Lat";
+    }
+
+    void esvKennungBleibt()
+    {
+        QFETCH(QString, kennung);
+        QFETCH(QString, art);
+        EsvVeranstaltungsdaten daten;
+        EsvTurnier e;
+        e.id = 77;
+        e.wettbewerbsart = kennung;
+        e.turnierart = art;
+        e.startgruppe = QStringLiteral("Hgr");
+        e.startklasseLiga = QStringLiteral("A");
+        e.turnierform = QStringLiteral("OT");
+        daten.veranstaltung.turniere = {e};
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        QCOMPARE(v.turniere.size(), size_t(1));
+        Turnier &t = v.turniere.front();
+        QCOMPARE(QString::fromStdString(t.wettbewerbsart),
+                 kennung == QStringLiteral("Duo") ? QStringLiteral("Synchro Duo") : QStringLiteral("SoloStdLat"));
+        QCOMPARE(esvWettbewerbsartSchluessel(t), kennung);
+        // Ergänzung durch die WDSF: Deren Arten heißen anders, die Kennung der ESV bleibt.
+        t.turnierform = "WDSF Open";
+        t.wettbewerbsart = kennung == QStringLiteral("Duo") ? "Synchro Duo weiblich" : "SoloWeiblich";
+        QCOMPARE(esvWettbewerbsartSchluessel(t), kennung);
+        t.wettbewerbsart = "Einzel"; // von Hand zu etwas anderem gemacht: die alte Kennung passt nicht mehr
+        QCOMPARE(esvWettbewerbsartSchluessel(t), QStringLiteral("Einzel"));
+    }
+
     // Bis die ESV umstellt, kommt JMC noch unter dem alten Namen; im Programm steht nur JMC.
     void alterNameJmdWirdJmc()
     {
@@ -988,8 +1027,9 @@ private slots:
             QVERIFY2(esvTurnierUebernehmbar(t) && esvIstJmc(t.wettbewerbsart), art);
             QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), t.wettbewerbsart);
             t.turnierart = QStringLiteral("Std");
-            // Nur Solo und Duo gibt es auch in Standard und Latein (TSO F III; ESV-Schlüssel angenommen).
-            const bool stdLat = qstrcmp(art, "Solo") == 0 || qstrcmp(art, "Duo") == 0;
+            // Nur Solo und Duo gibt es auch in Standard und Latein (TSO F III). Rückmeldung aus der Praxis,
+            // 2027-01-01: Die ESV gibt die Kennung vor, auch „SoloMaennlich“ und „SoloWeiblich“.
+            const bool stdLat = qstrncmp(art, "Solo", 4) == 0 || qstrcmp(art, "Duo") == 0;
             QVERIFY2(esvTurnierUebernehmbar(t) == stdLat, art);
             QVERIFY2(esvIstJmc(t.wettbewerbsart, t.turnierart) != stdLat, art);
             t.turnierart = QStringLiteral("Kmb");

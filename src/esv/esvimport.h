@@ -31,8 +31,8 @@ struct EsvVeranstaltungsdaten {
 
 // Übernimmt das Programm dieses Turnier? Einzelwettbewerbe Standard, Latein
 // und Kombination, Formationen Standard/Latein und die JMC-Wettbewerbe
-// (Formation, Small Group, Solo, Duo) sowie Solo und Duo in Standard und Latein
-// (Annahme: Schlüssel Solo/Duo mit Turnierart Std/Lat); sonst steht in `grund`, warum nicht.
+// (Formation, Small Group, Solo, Duo) sowie Solo (auch „SoloMaennlich“ und „SoloWeiblich“)
+// und Duo in Standard und Latein (Turnierart Std/Lat); sonst steht in `grund`, warum nicht.
 // Führt das gewählte Regelwerk JMC nicht (TSO 2026), werden die Turniere nur
 // angelegt; der Bericht sagt es.
 bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund = nullptr);

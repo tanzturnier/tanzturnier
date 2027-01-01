@@ -1201,6 +1201,8 @@ QJsonObject json(const Turnier &t)
         o["esvNachmeldung"] = true;
     if (!t.esvRanglistenId.empty()) // additiv 2026-12-30
         o["esvRanglistenId"] = q(t.esvRanglistenId);
+    if (!t.esvWettbewerbsart.empty()) // additiv 2027-01-01
+        o["esvWettbewerbsart"] = q(t.esvWettbewerbsart);
     if (dqPlatzFrei(t))
         o["dqPlatzFrei"] = true;
     if (!t.esvGesperrt.empty()) { // additiv 2026-12-28
@@ -1248,6 +1250,7 @@ Turnier turnier(const QJsonValue &v)
     t.ausEsv = o["ausEsv"].toBool();                 // fehlt in alten Dateien: nein
     t.esvNachmeldung = o["esvNachmeldung"].toBool(); // ebenso
     t.esvRanglistenId = s(o["esvRanglistenId"]);
+    t.esvWettbewerbsart = s(o["esvWettbewerbsart"]);
     t.digitaleAufstellung = o["digitaleAufstellung"].toBool();
     t.letzteAufstellungen = digitaleAufstellungen(o["letzteAufstellungen"]);
     for (const auto &e : o["startkarten"].toArray())

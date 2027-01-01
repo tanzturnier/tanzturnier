@@ -8632,6 +8632,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Please select a competition on the left first.</translation>
     </message>
     <message>
+        <source>Dieses WDSF-Turnier kommt nicht aus der ESV. Es gibt nichts an die ESV zu melden.</source>
+        <translation>This WDSF competition does not come from the ESV. There is nothing to report to the ESV.</translation>
+    </message>
+    <message>
         <source> – tanzt gemeinsam mit „%1“</source>
         <translation> – danced together with “%1”</translation>
     </message>

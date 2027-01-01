@@ -1168,8 +1168,9 @@ Ergebnisdatei Erzeuger::erzeuge()
 
     const bool wdsf = verbandDesTurniers(u_) == Verband::WDSF;
     wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart, wdsf); // Solo männlich/weiblich kombiniert: die eigene
-    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart, wdsf ? u_.turnierart : std::string{});
-    if (soloDuoStdLat_)
+    // Aus der ESV sind auch „SoloMaennlich“ und „SoloWeiblich“ in Standard/Latein das Solo (Kennung vorgegeben).
+    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart, wdsf || u_.ausEsv ? u_.turnierart : std::string{});
+    if (soloDuoStdLat_ && !u_.ausEsv)
         hinweis(QSATZ("Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht "
                       "dokumentiert und angenommen; vor dem Upload klären.")
                     .arg(wettbewerbsart_));

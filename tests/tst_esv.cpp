@@ -933,6 +933,42 @@ private slots:
         }));
     }
 
+    // Rückmeldung aus der Praxis, 2027-01-01: Bei einem Turnier aus der ESV ist die Kennung vorgegeben. Nichts ist mehr
+    // „angenommen“, Wertungstyp K/P, je Starter keine Wettbewerbsart.
+    void soloAusDerEsv_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("kennung");
+        QTest::addColumn<QString>("form");
+        QTest::newRow("DTV m") << "SoloStdLat" << "SoloMaennlich" << "OT";
+        QTest::newRow("DTV Duo") << "Synchro Duo" << "Duo" << "OT";
+        QTest::newRow("frueher geladen") << "SoloMaennlich" << "" << "OT";
+        QTest::newRow("mit WDSF") << "SoloWeiblich" << "SoloWeiblich" << "WDSF Open";
+    }
+
+    void soloAusDerEsv()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, kennung);
+        QFETCH(QString, form);
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].ausEsv = true;
+        v.turniere[0].wettbewerbsart = art.toStdString();
+        v.turniere[0].esvWettbewerbsart = kennung.toStdString();
+        v.turniere[0].turnierart = "Latein";
+        v.turniere[0].turnierform = form.toStdString();
+        v.turniere[0].taenze = {"Samba", "Rumba"};
+        esv::Optionen o;
+        o.endergebnis = true;
+        const auto d = esv::erzeugeErgebnis(v, 0, o);
+        const QJsonObject doc = d.dokument.object();
+        QCOMPARE(doc.value("ablauf").toArray()[0].toObject().value("typ").toString(), QStringLiteral("K"));
+        QCOMPARE(doc.value("ablauf").toArray()[2].toObject().value("typ").toString(), QStringLiteral("P"));
+        QVERIFY(starterMitNr(doc, 1).value("wettbewerbsart").isNull());
+        for (const esv::Befund &b : d.befunde)
+            QVERIFY2(!b.text.contains(QStringLiteral("angenommen")), qPrintable(b.text));
+    }
+
     // Gegenstück: Solo männlich/weiblich des DTV (JMC und Latein) behält seinen eigenen Schlüssel.
     void jmcSoloBleibt()
     {

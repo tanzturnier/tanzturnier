@@ -2746,6 +2746,11 @@
      "description": "Kennung der Rangliste in der ESV, nach der die Sternchenpaare bestimmt werden",
      "x-seit": "Format 7"
     },
+    "esvWettbewerbsart": {
+     "type": "string",
+     "description": "Wettbewerbsart, wie die ESV sie bei Solo und Duo Standard/Latein nennt; geht unverändert an die ESV zurück",
+     "x-seit": "2027-01-01"
+    },
     "dqPlatzFrei": {
      "type": "boolean",
      "description": "Abgeschlossen mit freiem Platz für Disqualifizierte in jeder Runde (TSO C 19.1); fehlt das Feld bei einem abgeschlossenen DTV-Turnier mit Disqualifikation, rückten die Paare in Vor- und Zwischenrunden auf",
