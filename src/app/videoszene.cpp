@@ -1831,7 +1831,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             const QString gegen = gegenText(v, t, battle);
             s.untertitelKurz = QStringList{verbinde(rname, gegen), gegen}; // eher ohne das Turnier als mit gekapptem Namen
             s.untertitel = verbinde(s.untertitel, gegen);
-        } else if (const int n = gestartetePaare(t, r); n > 1) {
+        } else if (const int n = static_cast<int>(antretendePaare(r).size()); n > 1) { // wie „Einteilung“
             s.untertitel = verbinde(s.untertitel, starterText(v, t, tr("%1 Paare").arg(n)));
             // Worum es geht. Formation (G I 17): Es entscheidet die Mehrheit der Kreuze, die
             // Zahl zu vergebender Kreuze ist kein Ziel. „Ziel“ sonst, denn über den Schnitt
@@ -2036,6 +2036,12 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                     weiter.insert(nr);
         }
         if (w.bild == Videobild::Qualifizierte) {
+            // Wer vor der nächsten Runde zurückgezogen hat, tanzt dort nicht und wird nicht genannt.
+            const std::size_t folgende = std::min(t.runden.size(), static_cast<std::size_t>(w.runde) + (direkt ? 3 : 2));
+            for (std::size_t i = static_cast<std::size_t>(w.runde) + 1; i < folgende; ++i)
+                for (const Rundenausfall &a : t.runden[i].ausfaelle)
+                    if (a.art == Ausfallart::NichtAngetreten && a.abTanz <= 0)
+                        weiter.erase(a.startnummer);
             if (weiter.empty())
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             if (!setzeFeld(s, v, t, weiter, w.seite)) // std::set: aufsteigend

@@ -200,6 +200,26 @@ QString text(const Plaetze &p)
     return l.join(u' ');
 }
 
+QStringList rechtsUnten(const Videoszene &s)
+{
+    QStringList l;
+    for (const Videozeile &z : s.zeilen)
+        l << z.rechtsUnten;
+    return l;
+}
+
+Videoszene bild(const Veranstaltung &v, Videobild b, int turnier, int runde)
+{
+    Videowahl w;
+    w.bild = b;
+    w.turnier = turnier;
+    w.runde = runde;
+    w.tanz = 0;
+    return baueVideoszene(v, w);
+}
+
+Veranstaltung einTurnier() { return abend({{"Jugend", {1, 2, 3, 4, 5, 6, 7, 8, 9}}}); }
+
 } // namespace
 
 #define GLEICH(ist, soll) QVERIFY2(text(ist) == text(soll), qPrintable(QStringLiteral("Turnier %1, %2: „%3“ statt „%4“").arg(ti + 1).arg(QStringLiteral(#ist), text(ist), text(soll))))
@@ -477,6 +497,21 @@ private slots:
                 (x.wiederholt ? wieder : einmal) << QString::number(x.wahl.turnier);
         QCOMPARE(einmal, (QStringList{QStringLiteral("0"), QStringLiteral("1")}));
         QCOMPARE(wieder, einmal);
+    }
+
+    // TV3-2: Wer vor der Endrunde zurückzieht, zählt weder bei „Tanz“ noch bei „Qualifizierte“ mit.
+    void videoZaehltNachRueckzug()
+    {
+        for (const int nachruecker : {0, 7}) {
+            Veranstaltung v = einTurnier();
+            v.turniere[0].runden[2].wertungen.clear();
+            zieheVorRundeZurueck(v.turniere[0], 2, 3, true, nachruecker);
+            const int n = nachruecker ? 6 : 5;
+            const Videoszene tanz = bild(v, Videobild::Tanz, 0, 2);
+            QVERIFY2(tanz.untertitel.contains(QStringLiteral("%1 Paare").arg(n)), qPrintable(tanz.untertitel + tanz.hinweis));
+            const Videoszene q = bild(v, Videobild::Qualifizierte, 0, 1);
+            QVERIFY2(q.untertitel.contains(QStringLiteral("%1 von 7 weiter").arg(n)), qPrintable(q.untertitel + q.hinweis));
+        }
     }
 };
 
