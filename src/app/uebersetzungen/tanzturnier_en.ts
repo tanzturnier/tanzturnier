@@ -16148,6 +16148,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>As of %1</translation>
     </message>
     <message>
+        <source>Ihr Zeitpunkt liegt in der Zukunft: Die Uhr dieses Rechners ging beim Sichern vermutlich vor. Andere lesbare Sicherungen gibt es nicht.</source>
+        <translation>Its time is in the future: the clock of this computer was probably fast when the backup was made. There are no other readable backups.</translation>
+    </message>
+    <message>
         <source>Neue Veranstaltung</source>
         <translation>New event</translation>
     </message>

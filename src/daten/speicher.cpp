@@ -1984,7 +1984,12 @@ QJsonObject nachJson(const Veranstaltung &v)
     const bool zielzahl = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
         return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.zielzahl != 0 || !r.kreuzeAusRunden.empty(); });
     });
-    QJsonObject o{{"format", zielzahl ? kFormatZielzahl : platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit den Merkern von ESV und WDSF und den übernommenen Aufstellungen im Netzstand: Ein älterer Stand löschte sie beim Speichern.
+    const bool schnittstellen = !v.netz.teams.empty() || std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return !t.esvWettbewerbsart.empty() || t.ablauf.esvAngenommen || !t.ablauf.wdsfHochgeladen.empty()
+               || std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.abmeldungAusEsv; });
+    });
+    QJsonObject o{{"format", schnittstellen ? kFormatSchnittstellen : zielzahl ? kFormatZielzahl : platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},
@@ -2052,11 +2057,12 @@ QJsonObject nachJson(const Veranstaltung &v)
             staende[QString::number(turnier)] = r;
         }
         QJsonObject netz{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
-        if (!v.netz.checkins.empty()) {
-            QJsonObject checkins;
-            for (const auto &[kennung, auftrag] : v.netz.checkins)
-                checkins[q(kennung)] = q(auftrag);
-            netz["checkins"] = checkins;
+        for (const auto &[feld, liste] : {std::pair{"checkins", &v.netz.checkins}, std::pair{"teams", &v.netz.teams}}) {
+            QJsonObject l;
+            for (const auto &[kennung, auftrag] : *liste)
+                l[q(kennung)] = q(auftrag);
+            if (!l.isEmpty())
+                netz[QLatin1String(feld)] = l;
         }
         o["netz"] = netz;
     }
@@ -2317,9 +2323,11 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             for (auto r = rechner.begin(); r != rechner.end(); ++r)
                 v.netz.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
         }
-        const auto checkins = n["checkins"].toObject(); // fehlt: keine, oder älterer Programmstand
-        for (auto c = checkins.begin(); c != checkins.end(); ++c)
-            v.netz.checkins[c.key().toStdString()] = s(c.value());
+        for (const auto &[feld, liste] : {std::pair{"checkins", &v.netz.checkins}, std::pair{"teams", &v.netz.teams}}) {
+            const auto l = n[QLatin1String(feld)].toObject(); // fehlt: keine, oder älterer Programmstand
+            for (auto c = l.begin(); c != l.end(); ++c)
+                (*liste)[c.key().toStdString()] = s(c.value());
+        }
     }
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();
