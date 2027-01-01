@@ -11,6 +11,7 @@
 #include "kern/testmodus.h"
 #include "kern/verfahren.h"
 
+#include <QRegularExpression>
 #include <QHash>
 #include <QDateTime>
 #include <QJsonObject>
@@ -364,6 +365,15 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         feld = wert;
         return true;
     };
+    // Kombiniert: Die Meldungen eines Partners stehen im führenden Turnier; abgeglichen wird je Ursprungsturnier.
+    Turnier *ort = &turnier;
+    if (const Turnier *f = fuehrendesTurnier(v, turnier))
+        ort = &v.turniere[static_cast<std::size_t>(f - v.turniere.data())];
+    const auto eigene = [&](const Meldung &m) { return ursprungDerMeldung(*ort, m) == turnier.id; };
+    const auto gemeldetVon = [&](int starter) -> Meldung * {
+        Meldung *m = meldungVon(*ort, starter);
+        return m && (ort == &turnier || eigene(*m)) ? m : nullptr;
+    };
     const bool begonnen = !turnier.runden.empty();
     if (turnier.wdsfNummer.empty() && d.wettbewerb.id > 0) {
         turnier.wdsfNummer = std::to_string(d.wettbewerb.id);
@@ -373,8 +383,11 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     }
     // Aus der ESV angelegt: Turnierform und Altersgruppe der WDSF, danach richten sich Rundenplan und Wertung.
     const WdsfWettbewerb &w = d.wettbewerb;
-    if (turnier.ausEsv && !w.disziplin.isEmpty() && wdsfDisziplinBekannt(w.disziplin)
-        && ss(wdsfTurnierart(w.disziplin)) != turnier.turnierart)
+    // Ein Solo oder ShowDance unter der Nummer eines Einzels ist ebenso ein anderer Wettbewerb.
+    static const QRegularExpression soloOderShow(QStringLiteral("\\bsolo\\b|show\\s*dance"), QRegularExpression::CaseInsensitiveOption);
+    const bool einzel = turnier.wettbewerbsart.empty() || turnier.wettbewerbsart == "Einzel";
+    if (turnier.ausEsv && !w.disziplin.isEmpty()
+        && ((wdsfDisziplinBekannt(w.disziplin) && ss(wdsfTurnierart(w.disziplin)) != turnier.turnierart) || (einzel && w.disziplin.contains(soloOderShow))))
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Der Wettbewerb %2 der WDSF ist „%3“. Bitte die WDSF-Nummer prüfen.").arg(kurz).arg(w.id).arg(w.name);
     else if (turnier.ausEsv && !w.art.isEmpty() && verbandDesTurniers(turnier) == Verband::DTV && !verbandswechselHindernis(v, turnier, true).empty())
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.").arg(kurz);
@@ -397,8 +410,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     // Kennungen der WDSF am Turnier festhalten; das Hochladen braucht sie. Die eines anderen Wettbewerbs verfallen.
     if (d.wettbewerb.id > 0 && turnier.wdsfZuordnung.wettbewerb != d.wettbewerb.id) {
         turnier.wdsfZuordnung = {d.wettbewerb.id, {}};
-        for (Meldung &m : turnier.meldungen)
-            m.wdsfTeilnehmer = 0;
+        for (Meldung &m : ort->meldungen)
+            if (eigene(m))
+                m.wdsfTeilnehmer = 0;
     }
 
     if (was.offizielle) {
@@ -570,8 +584,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     const auto findeTreffer = [&](const WdsfTeilnehmer &p, const Starter &gesucht) {
         const Startertreffer t = findeGleichenStarter(v, gesucht, &turnier);
         if (!t.starterId && p.id > 0) // ohne MIN: an der Teilnehmer-ID vom letzten Abruf
-            for (const Meldung &m : turnier.meldungen)
-                if (const Starter *s = m.wdsfTeilnehmer == p.id ? findeStarter(v, m.starterId) : nullptr; s && s->art == gesucht.art)
+            for (const Meldung &m : ort->meldungen)
+                if (const Starter *s = m.wdsfTeilnehmer == p.id && eigene(m) ? findeStarter(v, m.starterId) : nullptr; s && s->art == gesucht.art)
                     return Startertreffer{s->id, Gleichheit::Kennung, false};
         return t;
     };
@@ -601,17 +615,17 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     };
     QList<Offen> offen;
     // Schon gemeldete Paare zuerst und alle zugleich: Die Nummern können untereinander getauscht sein.
-    if (!begonnen) {
+    if (ort->runden.empty() && !begonnen) {
         std::map<int, int> ziele, alt;
         std::map<int, QString> namen;
         for (const WdsfTeilnehmer &p : d.teilnehmer)
             if (const Starter *s = p.startnummer > 0 && p.startnummer <= kWdsfStartnummerBis ? findeStarterZu(p) : nullptr;
-                s && meldungVon(turnier, s->id) && !nummerStehtFest(v, turnier, s->id)) {
+                s && gemeldetVon(s->id) && !nummerStehtFest(v, *ort, s->id)) {
                 ziele.emplace(s->id, p.startnummer);
-                alt.emplace(s->id, meldungVon(turnier, s->id)->startnummer);
+                alt.emplace(s->id, gemeldetVon(s->id)->startnummer);
                 namen.emplace(s->id, p.name);
             }
-        for (int id : setzeStartnummern(v, turnier, ziele))
+        for (int id : setzeStartnummern(v, *ort, ziele))
             merkeUmgestellt(namen[id], alt[id], ziele[id]);
     }
     // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
@@ -620,7 +634,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         const Starter neu = starterAus(p);
         const Startertreffer treffer = findeTreffer(p, neu);
         Starter *s = treffer.starterId ? findeStarter(v, treffer.starterId) : nullptr;
-        Meldung *gemeldet = s ? meldungVon(turnier, s->id) : nullptr;
+        Meldung *gemeldet = s ? gemeldetVon(s->id) : nullptr;
         if (s)
             b.starterZuTeilnehmer.insert(p.id, s->id);
         if (s && inListe.contains(s->id) && gemeldet)
@@ -739,14 +753,22 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             if (p.startnummer > 0 && gemeldet->startnummer != p.startnummer) {
                 const int alt = gemeldet->startnummer;
                 // Eingecheckt oder in einem anderen Turnier der Reichweite schon in einer Runde: Nummer bleibt.
-                const bool aenderbar = !begonnen && zulaessig && !nummerStehtFest(v, turnier, id);
-                if (aenderbar && nummerFrei && setzeStartnummer(v, turnier, id, p.startnummer))
+                const bool aenderbar = !begonnen && ort->runden.empty() && zulaessig && !nummerStehtFest(v, *ort, id);
+                if (aenderbar && nummerFrei && setzeStartnummer(v, *ort, id, p.startnummer))
                     merkeUmgestellt(p.name, alt, p.startnummer);
                 else if (aenderbar)
                     offen << Offen{id, p.startnummer, alt, p.name, true};
                 else
                     b.hinweise << WdsfVeranstaltungslader::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
                                       .arg(kurz, p.name).arg(p.startnummer).arg(alt);
+            }
+            // Nach dem Melden zurückgezogen oder disqualifiziert: nicht still ändern, sondern nennen.
+            const QString stand = p.status.simplified().toLower();
+            if (const Meldung *m = gemeldetVon(id); m && m->status != Meldestatus::Abgemeldet) {
+                if (stand == QLatin1String("withdrawn"))
+                    b.hinweise << WdsfVeranstaltungslader::tr("%1: %2 ist laut WDSF zurückgezogen; die Meldung bleibt, bitte prüfen.").arg(kurz, p.name);
+                else if (stand == QLatin1String("disqualified"))
+                    b.hinweise << WdsfVeranstaltungslader::tr("%1: %2 ist laut WDSF disqualifiziert; bitte prüfen.").arg(kurz, p.name);
             }
             return true;
         }
@@ -793,8 +815,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     };
     const int meldungenVorher = b.meldungen;
     QSet<int> vorher;
-    for (const Meldung &m : turnier.meldungen)
-        vorher.insert(m.starterId);
+    for (const Meldung &m : ort->meldungen)
+        if (eigene(m))
+            vorher.insert(m.starterId);
     QList<const WdsfTeilnehmer *> spaeter;
     for (const WdsfTeilnehmer &p : d.teilnehmer) {
         // Teams nur in Wettbewerbe für Teams, Paare und Einzelne nur in die übrigen.
@@ -809,9 +832,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     std::map<int, int> ziele;
     for (const Offen &o : std::as_const(offen))
         ziele.emplace(o.starter, o.nummer);
-    const std::set<int> angeglichen = setzeStartnummern(v, turnier, ziele);
+    const std::set<int> angeglichen = setzeStartnummern(v, *ort, ziele);
     for (const Offen &o : std::as_const(offen)) {
-        const int jetzt = meldungVon(turnier, o.starter)->startnummer;
+        const int jetzt = gemeldetVon(o.starter) ? gemeldetVon(o.starter)->startnummer : meldungVon(turnier, o.starter)->startnummer;
         if (angeglichen.contains(o.starter)) {
             if (o.bisher > 0)
                 merkeUmgestellt(o.name, o.bisher, jetzt);
@@ -826,10 +849,11 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.")
                           .arg(kurz, umgestellt.join(QStringLiteral("; ")));
     if (d.wettbewerb.id > 0 && !d.teilnehmer.isEmpty()) {
-        for (Meldung &m : turnier.meldungen) // wer bei der WDSF nicht mehr steht, hat dort auch keine Kennung
-            m.wdsfTeilnehmer = 0;
+        for (Meldung &m : ort->meldungen) // wer bei der WDSF nicht mehr steht, hat dort auch keine Kennung
+            if (eigene(m))
+                m.wdsfTeilnehmer = 0;
         for (auto it = b.starterZuTeilnehmer.cbegin(); it != b.starterZuTeilnehmer.cend(); ++it)
-            if (Meldung *m = meldungVon(turnier, it.value()))
+            if (Meldung *m = gemeldetVon(it.value()); m && eigene(*m))
                 m->wdsfTeilnehmer = it.key();
     }
     if (!nichtGemeldet.isEmpty())
@@ -842,18 +866,22 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Startsperre laut ESV, nicht aus der Startliste der WDSF gemeldet: %2.").arg(kurz, mitSperre.join(QStringLiteral("; ")));
     // Aus der ESV ohne MIN: nicht abgleichbar, also vielleicht gerade ein zweites Mal angelegt.
     QStringList ohneMin;
-    for (const Meldung &m : turnier.meldungen)
+    for (const Meldung &m : ort->meldungen)
         if (const Starter *s = vorher.contains(m.starterId) && !inListe.contains(m.starterId) ? findeStarter(v, m.starterId) : nullptr; s && ohneWdsfNummer(*s))
             ohneMin << QStringLiteral("%1 %2").arg(m.startnummer).arg(QString::fromStdString(anzeigename(*s)));
     if (!ohneMin.isEmpty() && b.meldungen > meldungenVorher)
         b.hinweise.prepend(WdsfVeranstaltungslader::tr("%1: Diese Starter haben im Programm keine MIN (Teams: keine WDSF-Kennung) und lassen sich nicht mit der Startliste der WDSF "
                                  "abgleichen: %2. Stehen sie dort auch, sind sie danach doppelt: vorher MIN oder WDSF-Kennung eintragen.")
                                .arg(kurz, ohneMin.join(QStringLiteral("; "))));
+    static const QRegularExpression nurName(QStringLiteral("teacher\\W*(and|&|/)?\\W*student|\\bpro\\W?am\\b"), QRegularExpression::CaseInsensitiveOption);
+    if ((turnier.wettbewerbsart.empty() || turnier.wettbewerbsart == "Einzel") && (w.name + QLatin1Char(' ') + w.disziplin).contains(nurName))
+        b.hinweise << WdsfVeranstaltungslader::tr("%1: Laut Name ist „%2“ ein Teacher-and-Student- oder Pro-Am-Wettbewerb. Er läuft als gewöhnliches "
+                                                  "Paarturnier; bitte prüfen.").arg(kurz, w.name);
     if (const QStringList doppelt = doppeltGemeldet(v, turnier); !doppelt.isEmpty())
         b.hinweise << WdsfVeranstaltungslader::tr("%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.").arg(kurz, doppelt.join(QStringLiteral("; ")));
     // Wer im Programm gemeldet ist, bei der WDSF aber nicht, bleibt gemeldet und wird genannt.
     QStringList nurHier;
-    for (const Meldung &m : turnier.meldungen)
+    for (const Meldung &m : ort->meldungen)
         if (vorher.contains(m.starterId) && !inListe.contains(m.starterId) && m.status != Meldestatus::Abgemeldet)
             if (const Starter *s = findeStarter(v, m.starterId))
                 nurHier << QStringLiteral("%1 %2").arg(m.startnummer).arg(QString::fromStdString(anzeigename(*s)));
@@ -1077,7 +1105,20 @@ void andereWertungen(const Turnier &hier, const Runde &r, const Turnier &dort, c
 }
 
 // „Nr. 12, 15: …“ je Art der Abweichung; leer = keine.
-QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort, const std::set<int> &toleranzGenannt)
+// Starter, die die WDSF als disqualifiziert führt: Dass sie dort in späteren Runden fehlen, ist keine eigene Eingabe.
+std::set<int> disqualifiziertBeiDerWdsf(const Turnier &t, const WdsfWettbewerbsdaten &d)
+{
+    std::set<int> s;
+    for (const WdsfTeilnehmer &p : d.teilnehmer)
+        if (p.id > 0 && p.status.simplified().compare(QLatin1String("Disqualified"), Qt::CaseInsensitive) == 0)
+            for (const Meldung &m : t.meldungen)
+                if (m.wdsfTeilnehmer == p.id)
+                    s.insert(m.starterId);
+    return s;
+}
+
+QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort, const std::set<int> &toleranzGenannt,
+                         const std::set<int> &disqualifiziertDort)
 {
     std::set<int> gestartet, stich, plaetze, wertungen, ausfall = starterMitAusfall(hier);
     for (int s : starterMitAusfall(dort))
@@ -1095,7 +1136,7 @@ QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Vera
         // Ohne Wertung nur, wer dort gar nicht vorkommt und wenn hier sonst keine fehlen: Ein noch unvollständiger Stand führt auch
         // Paare mit Freilos in der Runde.
         for (std::size_t k = 0; k < hier.runden[i].startnummern.size(); ++k)
-            if (const int s = starterZu(hier, hier.runden[i].startnummern[k]); !da.contains(s) && (gewertet(hier.runden[i], k) || (neue.empty() && !dabei.contains(s))))
+            if (const int s = starterZu(hier, hier.runden[i].startnummern[k]); !da.contains(s) && !disqualifiziertDort.contains(s) && (gewertet(hier.runden[i], k) || (neue.empty() && !dabei.contains(s))))
                 gestartet.insert(s);
         gleichesFeld = gleichesFeld && eigene == da;
     }
@@ -1419,7 +1460,7 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
                                    !pb.nichtZugeordnet.isEmpty()   ? pb.nichtZugeordnet
                                    : !pb.ohneEndergebnis.isEmpty() ? pb.ohneEndergebnis
                                                                    : WdsfVeranstaltungslader::tr("es fehlen Runden oder Wertungen"));
-        } else if (const QStringList l = abweichungen(v, turnier, probe, p, pb.toleranzGenannt); !l.isEmpty()) {
+        } else if (const QStringList l = abweichungen(v, turnier, probe, p, pb.toleranzGenannt, disqualifiziertBeiDerWdsf(p, d)); !l.isEmpty()) {
             // Ob eine eigene Eingabe neuer ist oder eine Korrektur der WDSF, ist nicht zu erkennen: Das entscheidet ein Mensch.
             was.ergebnisse = was.auchAbweichende;
             b.hinweise << (was.auchAbweichende

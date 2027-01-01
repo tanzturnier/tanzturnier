@@ -20,6 +20,7 @@
 #include "wdsf/wdsfoffizielle.h"
 #include "wdsf/wdsfupload.h"
 
+#include <QRegularExpression>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -65,6 +66,38 @@ WdsfErgebnis<T> hole(F aufruf)
     [&] { QTRY_VERIFY_WITH_TIMEOUT(da, 10000); }();
     return e;
 }
+
+// Gegenstelle, die Abfragen beantwortet (Verbindung bleibt offen) und nach jeder Meldung ohne Antwort schließt.
+struct Abbrecher : QTcpServer {
+    int meldungen = 0;
+    QByteArray antwort = "[]", typ = "application/json";
+    Abbrecher()
+    {
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            while (QTcpSocket *s = nextPendingConnection()) {
+                auto puffer = std::make_shared<QByteArray>();
+                connect(s, &QTcpSocket::readyRead, this, [this, s, puffer] {
+                    *puffer += s->readAll();
+                    const qsizetype ende = puffer->indexOf("\r\n\r\n");
+                    if (ende < 0)
+                        return;
+                    const auto m = QRegularExpression(QStringLiteral("content-length: *(\\d+)"), QRegularExpression::CaseInsensitiveOption)
+                                       .match(QString::fromLatin1(puffer->left(ende)));
+                    if (puffer->size() < ende + 4 + m.captured(1).toInt())
+                        return;
+                    const bool get = puffer->startsWith("GET ");
+                    puffer->clear();
+                    if (!get) {
+                        ++meldungen;
+                        s->disconnectFromHost();
+                        return;
+                    }
+                    s->write("HTTP/1.1 200 OK\r\nContent-Type: " + typ + "\r\nContent-Length: " + QByteArray::number(antwort.size()) + "\r\n\r\n" + antwort);
+                });
+            }
+        });
+    }
+};
 
 } // namespace
 
@@ -3020,6 +3053,29 @@ private:
     }
 
 private slots:
+    // R2-WS-2: Bricht beim Melden eines Offiziellen die Verbindung ab, geht die Meldung kein zweites Mal hinaus.
+    void offizielleNurEinmalGemeldet_data()
+    {
+        QTest::addColumn<bool>("verbindungSchonOffen");
+        QTest::newRow("neu") << false;
+        QTest::newRow("wiederverwendet") << true;
+    }
+    void offizielleNurEinmalGemeldet()
+    {
+        QFETCH(bool, verbindungSchonOffen);
+        Abbrecher server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        Aufbau a;
+        QVERIFY(a.client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))));
+        a.client.setzeSchreibenErlaubt(true);
+        if (verbindungSchonOffen)
+            (void)hole<QList<WdsfOffizieller>>([&](auto r) { a.client.offizielleGanz(4711, r); });
+        const auto e = hole<int>([&](auto r) { a.client.meldeOffiziellen({4711, 10000001, "Adjudicator", "A"}, r); });
+        QVERIFY(!e.ok());
+        QTest::qWait(300);
+        QCOMPARE(server.meldungen, 1);
+    }
+
     void offizielleHochladen()
     {
         Aufbau a;
@@ -3241,6 +3297,177 @@ private slots:
         a.api.teilnehmer[999] = fremd;
         e = ladeHoch(a.client, plan);
         QVERIFY(e.nummernkonflikte.size() == 1 && e.nummernkonflikte[0].startnummer == nummer(2) && a.api.geschrieben.isEmpty());
+    }
+
+    // R2-WS-5: Ein Serverfehler bei einem Teilnehmer hält die folgenden nicht auf und nennt den betroffenen.
+    void hochladenServerfehlerBeiEinem()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        Aufbau a;
+        legeAb(a.api, d);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        const Veranstaltung v = ausDaten(d);
+        const WdsfUploadplan plan = planeWdsfUpload(v, v.turniere[0]);
+        a.client.setzeSchreibenErlaubt(true);
+        a.api.serverfehlerBei = {plan.teilnehmer.at(2).id};
+        WdsfUploadergebnis e = ladeHoch(a.client, plan);
+        QCOMPARE(e.gesendet, 8);
+        QCOMPARE(e.offen, 0);
+        QCOMPARE(e.fehler.size(), 1);
+        QVERIFY2(e.fehler.at(0).startsWith(plan.schritte.at(2)), qPrintable(e.fehler.at(0)));
+        // Antwortet der Server gar nicht mehr, ist nach drei Fehlern Schluss.
+        for (const auto &t : plan.teilnehmer)
+            a.api.serverfehlerBei.insert(t.id);
+        e = ladeHoch(a.client, plan);
+        QCOMPARE(e.gesendet, 0);
+        QCOMPARE(e.offen, 6);
+        QVERIFY2(e.abbruch.contains(plan.schritte.at(2)), qPrintable(e.abbruch));
+    }
+
+    // R2-WS-4: Zurückgezogen oder disqualifiziert nach dem Melden steht beim erneuten Laden im Bericht.
+    void gemeldetesPaarZurueckgezogen_data()
+    {
+        QTest::addColumn<QString>("status");
+        QTest::newRow("zurueckgezogen") << "Withdrawn";
+        QTest::newRow("disqualifiziert") << "Disqualified";
+    }
+    void gemeldetesPaarZurueckgezogen()
+    {
+        QFETCH(QString, status);
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        Veranstaltung v = ausDaten(d);
+        d.teilnehmer[3].status = status;
+        WdsfImportbericht b;
+        uebernimmWdsfWettbewerb(v, v.turniere[0], d, {}, b);
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(status == QLatin1String("Withdrawn") ? QStringLiteral("zurückgezogen") : QStringLiteral("disqualifiziert"))
+                     && text.contains(d.teilnehmer[3].name),
+                 qPrintable(text));
+    }
+
+    // G-V14: Wer bei der WDSF disqualifiziert ist und dort in keiner Endrunde mehr steht, ist keine eigene Eingabe.
+    void disqualifikationDerWdsfIstKeineEigeneEingabe()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten ganz = ergebnisdaten(9, 7);
+        kreuzrunde(ganz, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        Veranstaltung v = ausDaten(ganz);
+        Turnier &t = v.turniere[0];
+        QCOMPARE(t.runden.at(1).startnummern.size(), size_t(6));
+        WdsfWettbewerbsdaten dq = ganz;
+        dq.teilnehmer[5].status = QStringLiteral("Disqualified");
+        dq.teilnehmer[5].runden.resize(1);
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false;
+        WdsfImportbericht b;
+        uebernimmWdsf(v, t, dq, was, b, {}, "2027-03-06T20:00:00");
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(!text.contains(QStringLiteral("nur hier gestartet")), qPrintable(text));
+        QCOMPARE(t.runden.at(1).startnummern.size(), size_t(5));
+    }
+
+    // R2-WR-1: Teacher-and-Student und Pro-Am verrät nur der Name; der Bericht sagt es.
+    void teacherStudentUndProAm_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("tas") << "WDSF Open Adult Latin Teacher and Student";
+        QTest::newRow("proam") << "WDSF Pro-Am Adult Latin";
+    }
+    void teacherStudentUndProAm()
+    {
+        QFETCH(QString, name);
+        meldeRegelwerkAn();
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {ergebnisdaten(9, 7)};
+        alle.wettbewerbe[0].wettbewerb.name = name;
+        WdsfImportbericht b;
+        veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(QStringLiteral("Paarturnier")), qPrintable(text));
+    }
+
+    // R3-WR-3: Die ESV führt ein Einzel, die WDSF nennt unter der Nummer ein Solo oder ShowDance.
+    void soloOderShowDanceStattEinzel_data()
+    {
+        QTest::addColumn<QString>("disziplin");
+        QTest::newRow("show") << "SHOW DANCE LATIN";
+        QTest::newRow("solo") << "SOLO LATIN";
+    }
+    void soloOderShowDanceStattEinzel()
+    {
+        QFETCH(QString, disziplin);
+        meldeRegelwerkAn();
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.ausEsv = true;
+        t.startgruppe = "Hgr.";
+        t.turnierart = "Latein";
+        t.wettbewerbsart = "Einzel";
+        v.turniere.push_back(t);
+        WdsfWettbewerbsdaten d;
+        d.wettbewerb.id = 65000;
+        d.wettbewerb.disziplin = disziplin;
+        d.wettbewerb.name = disziplin;
+        WdsfImportbericht b;
+        uebernimmWdsfWettbewerb(v, v.turniere[0], d, {}, b);
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(QStringLiteral("WDSF-Nummer prüfen")), qPrintable(text));
+    }
+
+    // KG-2: Beim Partner einer Kombination stehen die Meldungen im führenden Turnier; der Abgleich gilt je Turnier.
+    void kombiniertesTurnierAktualisieren()
+    {
+        const auto paar = [](int id, int nr, const QString &kennung, const QString &name) {
+            WdsfTeilnehmer t;
+            t.id = id;
+            t.startnummer = nr;
+            t.paarId = kennung;
+            t.land = QStringLiteral("Germany");
+            t.name = name;
+            t.athleten = {WdsfAthlet{id * 10, name, QStringLiteral("Probe"), {}, 0, {}},
+                          WdsfAthlet{id * 10 + 1, name, QStringLiteral("Beispiel"), {}, 0, {}}};
+            return t;
+        };
+        Veranstaltung v;
+        for (int i = 1; i <= 2; ++i) {
+            Turnier t;
+            t.id = i;
+            t.startgruppe = i == 1 ? "Adult" : "Youth";
+            t.turnierart = "Latein";
+            t.turnierform = "WDSF Open";
+            v.turniere.push_back(t);
+        }
+        WdsfWettbewerbsdaten eins, zwei;
+        eins.wettbewerb.id = 100;
+        eins.teilnehmer = {paar(1, 11, QStringLiteral("a"), QStringLiteral("Anna"))};
+        zwei.wettbewerb.id = 200;
+        zwei.teilnehmer = {paar(2, 12, QStringLiteral("b"), QStringLiteral("Berta"))};
+        WdsfImportbericht b;
+        uebernimmWdsfWettbewerb(v, v.turniere[0], eins, {}, b);
+        uebernimmWdsfWettbewerb(v, v.turniere[1], zwei, {}, b);
+        // Kombinieren: die Meldung des Partners wandert ins führende Turnier.
+        Meldung m = v.turniere[1].meldungen.at(0);
+        m.ursprungTurnierId = 2;
+        v.turniere[1].meldungen.clear();
+        v.turniere[0].meldungen.push_back(m);
+        v.turniere[0].kombination.mitTurnierIds = {2};
+
+        uebernimmWdsfWettbewerb(v, v.turniere[0], eins, {}, b);
+        QCOMPARE(meldungVon(v.turniere[0], m.starterId)->wdsfTeilnehmer, 2);
+        zwei.teilnehmer[0].startnummer = 22;
+        zwei.teilnehmer[0].id = 5;
+        b = {};
+        uebernimmWdsfWettbewerb(v, v.turniere[1], zwei, {}, b);
+        const Meldung *neu = meldungVon(v.turniere[0], m.starterId);
+        QCOMPARE(neu->startnummer, 22);
+        QCOMPARE(neu->wdsfTeilnehmer, 5);
+        QVERIFY2(!b.hinweise.join(u'\n').contains(QStringLiteral("nicht gemeldet")), qPrintable(b.hinweise.join(u'\n')));
     }
 
     void hochladenHinUndZurueck()
