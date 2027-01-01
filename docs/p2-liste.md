@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 77 behoben, 7 zurückgestellt, 2 trifft nicht zu, 56 offen.
+**142 verschiedene Befunde:** 77 behoben, 7 zurückgestellt, 58 offen.
 
 ## Wie gezählt ist
 
@@ -50,10 +50,10 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 | R2-ESV-4 | Die Startgruppe geht bei Startern ohne passendes Startbuch ohne Hinweis leer an die ESV. | `src/esv/ergebnis.cpp` | behoben: 6fcd5c88, tst_esv::startgruppeOhneSchluesselGemeldet, Gegenprobe rot. Nachgebessert in 1a4a554d (volle Testreihe). |
 | R2-ESV-5 | Ein Zwischenstand mitten in der Runde meldet fehlende Wertungszettel der ESV als null Kreuze. | `src/esv/ergebnis.cpp` | behoben: 6fcd5c88, tst_esv::fehlenderZettelIstNull, Gegenprobe rot. In der offenen letzten Kreuzrunde geht ein fehlender Zettel als null hinaus. |
 | R2-ESV-6 | Lehnt die ESV eine Meldung ab, zeigt das Programm den genannten Grund nicht an. | `src/esv/esvclient.cpp` | behoben: da371fd7, tst_esvclient::ablehnungNenntGrund, Gegenprobe rot. |
-| R2-ESV-7 | Bricht die Verbindung nach dem Empfang ab, geht dieselbe Meldung ein zweites Mal an die ESV. | `src/esv/esvclient.cpp`, `src/esv/tst_esvclient.cpp` | trifft nicht zu: da371fd7, tst_esvclient::meldungNurEinmal besteht schon ohne Änderung (Qt auf dem Mac sendet den POST nicht doppelt); unter Linux/Windows nicht geprüft. |
+| R2-ESV-7 | Bricht die Verbindung nach dem Empfang ab, geht dieselbe Meldung ein zweites Mal an die ESV. | `src/esv/esvclient.cpp`, `src/esv/tst_esvclient.cpp` | offen |
 | R2-ESV-8 | Das Programm unterscheidet nicht, ob eine ESV-Datei nur gespeichert oder von der ESV angenommen wurde. | `src/app/hauptfenster.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp`, `src/kern/modell.h` | behoben: c213869e, ca68f52b, be551e27; Merker jetzt ablauf.esvAngenommen; Tests tst_esvclient::angenommenStehtInDerAbschlussliste, tst_netzbetrieb::esvUndWdsfMerkerVomArbeitsplatz, Selbsttest esvselbsttest (Hauptfenster), Gegenprobe rot. Eine nur gespeicherte Datei erledigt den Punkt weiterhin. |
 | R2-ESV-9 | Erneutes Laden aus der ESV verschweigt geänderte Startzeiten, Klassen, Wertungsrichter und Turnierleitungen. | `src/esv/esvimport.cpp` | behoben: c213869e, tst_esvclient::geaenderteTurnierangabenGenannt, Gegenprobe rot. Nur Hinweise, nichts wird überschrieben. |
-| R2-WS-2 | Bricht beim Melden eines Offiziellen die Verbindung ab, geht die Meldung unbemerkt ein zweites Mal an die WDSF. | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfclient.cpp` | trifft nicht zu: fb4bda8f, tst_wdsf::offizielleNurEinmalGemeldet besteht schon ohne Änderung (Mac); andere Systeme nicht geprüft. |
+| R2-WS-2 | Bricht beim Melden eines Offiziellen die Verbindung ab, geht die Meldung unbemerkt ein zweites Mal an die WDSF. | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfclient.cpp` | offen |
 | R2-WS-3 | Nach einer Korrektur oder einem abgebrochenen Hochladen erinnert nichts daran, das Ergebnis erneut zur WDSF zu senden. | `src/app/hauptfenster.cpp`, `src/app/wdsfhochladen.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp` | behoben: c213869e, 5cec6122, ca68f52b; Merker jetzt ablauf.wdsfHochgeladen; Tests tst_wdsf::uploadErinnerungNachKorrektur, tst_netzbetrieb::esvUndWdsfMerkerVomArbeitsplatz, Selbsttest wdsfselbsttest (Hauptfenster und strittige Startnummer), Gegenprobe rot. |
 | R2-WS-4 | Zieht die WDSF ein schon gemeldetes Paar zurück oder disqualifiziert es, bleibt das beim erneuten Laden ohne Hinweis. | `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::gemeldetesPaarZurueckgezogen, Gegenprobe rot. Nur Hinweis, die Meldung bleibt. |
 | R2-WS-5 | Ein dauerhafter Serverfehler bei einem Teilnehmer stoppt das Hochladen aller folgenden, ohne den betroffenen zu nennen. | `src/wdsf/wdsfupload.cpp` | behoben: fb4bda8f, tst_wdsf::hochladenServerfehlerBeiEinem, Gegenprobe rot. |
