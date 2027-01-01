@@ -770,6 +770,9 @@ private slots:
         QVERIFY(!e.ok());
         QTest::qWait(300);
         QCOMPARE(server.meldungen, 1);
+        // Für den Anwender: offen, ob angekommen; nichts vom Zurückspulen, das Qt meldet.
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Netz);
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("angekommen")), qPrintable(e.fehler.text));
     }
 
     void tokenFehlerMit403()
