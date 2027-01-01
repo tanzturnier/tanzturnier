@@ -63,6 +63,7 @@ private slots:
     void obergrenze();
     void uhrZurueckgestellt();
     void volleUndFremdeKonten();
+    void problemberichtOhnePruefwert();
     void wiederherstellen();
     void wiederherstellenNenntVerluste();
     void unterschiedeOhneNeueRunden();
@@ -624,6 +625,18 @@ void TstSicherung::dienstZeitUndEreignis()
     d.setzeEinstellungen(e);
     QVERIFY(!d.ereignis(Sicherungsanlass::VorImport).ok);
     QVERIFY(d.jetztSichern().ok);
+}
+
+// R2-DS-3: Der Problembericht nahm die Datei samt Prüfwert zum Kennwort der Chairperson mit.
+void TstSicherung::problemberichtOhnePruefwert()
+{
+    tz::Veranstaltung v;
+    v.chairKennwort = {"salz", "geheimerwert", 1};
+    const QByteArray datei = QJsonDocument(tz::nachJson(v)).toJson();
+    QVERIFY(datei.contains("geheimerwert"));
+    const QByteArray weiter = tz::ohneKennwortPruefwert(datei);
+    QVERIFY(!weiter.contains("geheimerwert"));
+    QVERIFY(!weiter.contains("chairKennwort"));
 }
 
 QTEST_GUILESS_MAIN(TstSicherung)

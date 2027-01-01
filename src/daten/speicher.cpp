@@ -2508,6 +2508,15 @@ std::function<qint64(const QString &)> &freierPlatzErsatz()
     return ersatz;
 }
 
+QByteArray ohneKennwortPruefwert(const QByteArray &datei)
+{
+    QJsonObject o = QJsonDocument::fromJson(datei).object();
+    if (!o.contains(QLatin1String("chairKennwort")))
+        return datei;
+    o.remove(QLatin1String("chairKennwort"));
+    return QJsonDocument(o).toJson();
+}
+
 QString plattenWarnung(const QString &pfad)
 {
     const QString ordner = QFileInfo(pfad).absolutePath();

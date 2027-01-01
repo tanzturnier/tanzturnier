@@ -1,5 +1,6 @@
 #include "diagnoseanbindung.h"
 
+#include "daten/speicher.h"
 #include "diagnose/flugschreiber.h"
 #include "hauptfenster.h"
 #include "netz/identitaet.h"
@@ -454,7 +455,7 @@ void DiagnoseAnbindung::stelleZusammen(const Angaben &a, std::function<void(cons
             if (!m_fenster->pfad().isEmpty()) {
                 const QByteArray protokoll = inhalt(DigiDienst::begleitdatei(m_fenster->pfad(), QStringLiteral("digiprotokoll")));
                 if (a.veranstaltung) {
-                    b.nimm(QStringLiteral("veranstaltung.json"), inhalt(m_fenster->pfad()));
+                    b.nimm(QStringLiteral("veranstaltung.json"), ohneKennwortPruefwert(inhalt(m_fenster->pfad())));
                     b.nimm(QStringLiteral("veranstaltung.digiprotokoll"), protokoll);
                 } else if (!protokoll.isEmpty()) {
                     b.nimm(QStringLiteral("digiprotokoll-kurz.jsonl"), digiprotokollKurz(protokoll));

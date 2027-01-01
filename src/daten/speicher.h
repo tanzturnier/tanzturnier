@@ -83,6 +83,9 @@ std::function<qint64(const QString &)> &freierPlatzErsatz(); // Tests: freie Byt
 // R2-DS-4: nur für das eigene Konto lesbar (unter Windows ohne Wirkung).
 void nurFuerBesitzer(QFileDevice &f);
 
+// Veranstaltungsdatei für die Weitergabe (Problembericht): ohne den Prüfwert zum Kennwort der Chairperson (R2-DS-3).
+QByteArray ohneKennwortPruefwert(const QByteArray &datei);
+
 // Schreibt über eine temporäre Datei, damit ein Absturz mitten im Speichern
 // die vorhandene Datei nicht beschädigt. `geschrieben`: Inhalt der Datei (für dateisperre.h).
 bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr, QByteArray *geschrieben = nullptr);
