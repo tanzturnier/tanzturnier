@@ -36,6 +36,7 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 - Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem. Wer sich danach noch einmal anmeldet, geht mit „Zurück zur Startseite“ hinaus
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf
 - Verdrängung und Übernahme eines Geräts, Tausch: Der neuere Stand eines anderen Geräts gilt, mit Hinweis
+- Altes Digi ohne Netz: Übertragung der offenen Eingaben auf ein anderes Digi per QR-Film, siehe „Digi ohne Netz tauschen“
 - Turnierrechner kann nicht speichern: Die Abgabe bleibt ausstehend, die Maske bittet, die Turnierleitung zu holen
 - zeigt immer nur die Runde, die der Turnierrechner vorgibt, ohne Auswahl; nächster AJS-Tanz von selbst, Schutz vor Doppeltipp
 - Deutsch und Englisch je Wertungsrichter, drei Schriftgrößen, hell und dunkel unter „Aa“
@@ -59,6 +60,22 @@ Eingaben liegen als Dateien im Speicher der App, getrennt nach Turnierrechner (F
 5. Für die nächste Runde die PIN neu eingeben, ebenso wenn die Turnierleitung einen Bogen zur Korrektur öffnet.
 
 Ist das Digi einem Wertungsrichter fest zugeordnet, steht sein Name groß auf der Startseite und die Wertung öffnet sich ohne PIN, sobald sie freigegeben ist. Die App fragt nicht nach, ob das Gerät beim Richtigen liegt.
+
+## Digi ohne Netz tauschen
+
+Zuerst prüfen, ob das Digi wieder ins WLAN kommt: Dann sendet es alles von selbst. Sonst:
+
+1. Auf dem Ersatzgerät die PIN des Wertungsrichters eingeben und die Übernahme bestätigen. Das Ersatzgerät braucht WLAN.
+2. Auf dem alten Digi „Auf ein anderes Digi übertragen“ antippen: unter „Aa“ oder auf der Seite „Noch nicht übertragen“. Es läuft ein Film aus QR-Codes.
+3. Auf dem Ersatzgerät „Wertung vom anderen Digi holen“ antippen (Startseite der Runde oder „Aa“) und die Kamera auf den Film halten. Beim ersten Mal den Zugriff auf die Kamera erlauben.
+4. Warten, bis dort steht, dass die Wertung übernommen ist. War sie schon abgesendet, geht sie mit der Unterschrift gleich weiter an den Turnierrechner.
+
+- Hat das Ersatzgerät schon eigene Eingaben, fragt es, ob sie ersetzt werden sollen.
+- Klappt das Scannen nicht, stehen die Werte unter dem Film zum Abschreiben.
+- Ein Foto oder Video vom Film verrät nichts, er ist verschlüsselt. Die Werte zum Abschreiben darunter sind lesbar.
+- Im Browser gibt es den Film nicht. Ist der Bildschirm defekt oder der Akku leer, bleibt der Papierzettel.
+
+Technik: `architektur/digi-kommunikation.md` 6.6a.
 
 ## Trainingsmodus
 
@@ -214,6 +231,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `WertungTest.kt`/`WertungTests.swift`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
+- `FilmTest.kt`/`FilmTests.swift`: QR-Film aus `tests/digi-film.json` (Verschlüsselung, Bilder, Übernahme), Sammler, Tausch ohne Netz. Die Kamera selbst lässt sich nur an echten Geräten prüfen.
 - `TrainingTest.kt`/`TrainingTests.swift`: jede Übung über die Oberfläche bis zur Unterschrift, Vorrang des Turniers. Bilder mit `BILDER` und `TEST_RUNNER_BILDER`.
 - `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät, Startseite.

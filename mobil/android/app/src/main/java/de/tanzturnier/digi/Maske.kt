@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -37,7 +38,7 @@ import androidx.core.view.WindowCompat
  * Gegenstück: mobil/ios/Digi/Maske.swift.
  */
 @SuppressLint("ViewConstructor")
-class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, private val e: Einstellungen, private val buehne: Buehne) : FrameLayout(kontext) {
+class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, private val e: Einstellungen, private val buehne: Buehne, private val erbitteKamera: ((Boolean) -> Unit) -> Unit) : FrameLayout(kontext) {
     private lateinit var s: Stil
     private lateinit var inhalt: LinearLayout
     private lateinit var fuss: LinearLayout
@@ -84,13 +85,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     // --- Aufbau -------------------------------------------------------------------------------
     fun zeichne() {
         if (width == 0 || height == 0) return
+        if (seite != null && seiteBleibt()) return // darunter wird erst wieder gebaut, wenn sie zu ist
         faerbeRaender()
         val r = w.gezeigteRunde
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
             r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
-            w.restBisRueckkehr != null, w.hatNaechste, w.kannZurueck, w.meldung, w.pin.isEmpty(),
+            w.restBisRueckkehr != null, w.hatNaechste, w.kannZurueck, w.kannFilmZeigen, w.kannFilmHolen, w.meldung, w.pin.isEmpty(),
             if (r?.ajs?.skating == true && b != null) listOf(w.geoeffnet, Regeln.ajsAusreisser(r, b), Regeln.ajsUnklar(r, b).map { it to w.grenzwahl(it) }, if (w.ansicht == Ansicht.UEBERSICHT) b.werte + b.werte2 else null).toString() else null,
         )
         // Unter dem Finger nicht umbauen, sonst geht der Tipp verloren; ist inzwischen etwas anderes dran, gilt er nicht mehr.
@@ -150,7 +152,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         when (w.ansicht) {
             Ansicht.VERBINDET -> { gross(t(w.meldung ?: Satz("verbinde"))); dazu(Laufstreifen(context, s), 2 * R8) }
             Ansicht.ANMELDUNG -> anmeldung()
-            Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }, 0.6) }
+            Ansicht.VERDRAENGT -> { meldung(Satz("verdraengt"), "warn"); dazu(knopf(t("neuAnmelden"), HAUPT) { w.neuAnmelden() }, 0.6); filmknopf() }
             Ansicht.VERSION -> w.versionstext?.let { meldung(it, "fehler") }
             Ansicht.WARTEN -> { gross(t("warten")); leise(t("wartenHinweis")); ausgang() }
             Ansicht.GEAENDERT -> ausgang() // der Hinweis steht schon da
@@ -308,6 +310,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (!b.abgesendet) {
             val hinweis = text("", GRAD_TEXT, s.tinte).also { dazu(it, R8) }
             dazu(Laufstreifen(context, s), 2 * R8)
+            val film = filmknopf()
             // Kurz nach dem Tipp ist das normal; erst ohne Verbindung oder bei einem Fehler wird es zur Warnung.
             zeiten += {
                 val fehler = w.wartetext.schluessel != "ausstehend"
@@ -318,6 +321,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 val h = if (fehler) t(w.wartetext) else if (aus) t("nochNichtUebertragenHinweis") else ""
                 if (hinweis.text.toString() != h) hinweis.text = h
                 hinweis.visibility = if (h.isEmpty()) GONE else VISIBLE
+                film?.visibility = if (aus) VISIBLE else GONE
             }
         }
         val summe = w.summe(r)
@@ -336,6 +340,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         else if (b.abgesendet) { leise(t("wartenHinweis")); ausgang() }
     }
     private fun ausgang() { if (w.kannZurueck) dazu(knopf(t("zurStartseite"), NORMAL) { w.geheZurueck() }, 2 * R8) }
+
+    private fun filmknopf(): View? = if (!w.kannFilmZeigen) null else knopf(t("filmZeigen"), NORMAL) { zeigeFilm() }.also { dazu(it, 2 * R8) }
 
     // --- Startseite der Runde -----------------------------------------------------------------------------
     /** Was zu werten ist, für wen, und die Tänze mit ihrem Stand. */
@@ -357,6 +363,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         tanzliste(r)
         if (r.taenze.size > 1) leise(t("uebersichtHinweis"))
         dazu(auswahlleiste(w.sprache, listOf("de" to "Deutsch", "en" to "English")) { w.sprache = it }, 0.9)
+        if (w.kannFilmHolen) dazu(knopf(t("filmHolen"), TEXT) { holeFilm() }.apply { maxLines = 2 }, 0.6)
         fussknoepfe(null, knopf(name(r.taenze[w.tanz]) + " ›", HAUPT) { w.waehleTanz(w.tanz) })
     }
 
@@ -978,6 +985,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private class Dialogknopf(val text: String, val art: Int, val tu: () -> Unit)
 
     fun frage(f: Rueckfrage) {
+        schliesseSeite()
         dialogbau = {
             val zeilen = f.zeilen.map { text(t(it), GRAD_TEXT, s.tinte) }
             val tasten = listOfNotNull(f.nummer?.let { ziffern(it) })
@@ -1071,6 +1079,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
                 text("${x.zahl}", GRAD_TEXT, s.tinte, true) to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
             )
             val knoepfe = mutableListOf(Dialogknopf(t("schliessen"), HAUPT) {})
+            if (w.kannFilmZeigen) knoepfe += Dialogknopf(t("filmZeigen"), NORMAL) { zeigeFilm() }
+            if (w.kannFilmHolen) knoepfe += Dialogknopf(t("filmHolen"), NORMAL) { holeFilm() }
             if (w.kannAbmelden) knoepfe += Dialogknopf(t("abmelden"), GEFAHR) {
                 frage(Rueckfrage(Satz("abmelden"), listOf(Satz("abmeldenFrage")), listOf(
                     Rueckfrage.Knopf(Satz("abmelden"), Rueckfrage.Art.GEFAHR) { w.abmelden() }, Rueckfrage.Knopf(Satz("abbrechen"), Rueckfrage.Art.HAUPT) {},
@@ -1080,6 +1090,101 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         }
         dialogAb = SystemClock.elapsedRealtime() + DIALOGSPERRE_MS
         dialogbau?.invoke()
+    }
+
+    // --- QR-Film zeigen und scannen (Film.kt, Kamera.kt) -----------------------------------------------------------
+    private var seite: View? = null                        // ganzer Bildschirm über der Maske
+    private var seiteBleibt: () -> Boolean = { false }     // nach jeder Änderung; false = sie ist fertig und geht zu
+
+    private fun oeffneSeite(titel: String, teile: LinearLayout, bleibt: () -> Boolean) {
+        schliesseSeite()
+        val zu = knopf(t("schliessen"), NORMAL) { schliesseSeite() }
+        val kopf = zeile(ueberschrift(text(titel, GRAD_GROSS, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f), zu to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) })
+        seiteBleibt = { bleibt().also { if (!it) schliesseSeite() } }
+        seite = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(s.papier)
+            isClickable = true // darunter geht nichts
+            setPadding(s.r(2.0), s.r(1.0), s.r(2.0), s.r(1.0))
+            ViewCompat.setAccessibilityPaneTitle(this, titel)
+            addView(kopf, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = s.r(1.0) })
+            addView(teile, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        }.also { addView(it, LayoutParams(MATCH, MATCH)) }
+        getChildAt(0)?.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+    private fun schliesseSeite() {
+        removeView(seite ?: return)
+        seite = null
+        helligkeit(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        getChildAt(0)?.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        post { zeichne() }
+    }
+    private fun helligkeit(x: Float) { (context as? Activity)?.window?.run { attributes = attributes.apply { screenBrightness = x } } }
+
+    private fun zeigeFilm() {
+        val bilder = w.film()
+        if (bilder.isEmpty()) return
+        val liegt = breit > hoch
+        val masse = width to height
+        val zaehler = mitte(text("", GRAD_TEXT, s.tinte, true)).apply { visibility = if (bilder.size > 1) VISIBLE else GONE }
+        val bild = Filmbild(context, bilder) { zaehler.text = "$it / ${bilder.size}" }.apply { contentDescription = t("filmTitel") }
+        val werte = spalte(text(t("filmAbschreiben"), GRAD_TEXT, s.leise))
+        for ((r, b) in w.filmboegen) {
+            werte.addView(text("${texte.name(w.sprache, r.turnier, r.turnierEn)}, ${texte.name(w.sprache, r.name, r.nameEn)}", GRAD_TEXT, s.tinte, true).apply { setPadding(0, s.e(0.4), 0, 0) })
+            for ((tanz, x) in Regeln.klartext(r, b, t("komma"))) werte.addView(text("${name(tanz)}: $x", GRAD_TEXT, s.tinte))
+        }
+        val so = text(t("filmSo"), GRAD_TEXT, s.tinte)
+        val rolle = ScrollView(context)
+        val code = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; addView(bild, LinearLayout.LayoutParams(MATCH, 0, 1f)); addView(zaehler, LinearLayout.LayoutParams(MATCH, WRAP)) }
+        // Der Code bekommt den meisten Platz, der Text daneben oder darunter rollt.
+        val teile = LinearLayout(context).apply {
+            orientation = if (liegt) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            if (liegt) {
+                rolle.addView(spalte(so, werte))
+                addView(code, LinearLayout.LayoutParams(0, MATCH, 1.4f).apply { rightMargin = s.r(2.0) })
+                addView(rolle, LinearLayout.LayoutParams(0, MATCH, 1f))
+            } else {
+                rolle.addView(werte)
+                addView(so, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = s.r(1.0) })
+                addView(code, LinearLayout.LayoutParams(MATCH, 0, 2.6f))
+                addView(rolle, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            }
+        }
+        oeffneSeite(t("filmTitel"), teile) {
+            // Alles gesendet: fertig. Ein Teil gesendet oder das Gerät gedreht: neu aufbauen.
+            if (w.kannFilmZeigen && (w.film() != bilder || width to height != masse)) post { if (seite != null) zeigeFilm() }
+            w.kannFilmZeigen
+        }
+        helligkeit(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL)
+    }
+
+    /** Erst dieser Tipp bittet um die Kamera. */
+    private fun holeFilm() = erbitteKamera { darf -> if (isAttachedToWindow && w.kannFilmHolen) if (darf) scanne() else frage(ohneKamera()) }
+    private fun ohneKamera() = Rueckfrage(Satz("filmHolen"), listOf(Satz("filmKeineKamera")), listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {}))
+    private fun scanne() {
+        val sammler = Filmsammler()
+        var fertig = false
+        val stand = mitte(text("", GRAD_GROSS, s.tinte, true)).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+        val rahmen = FrameLayout(context)
+        rahmen.addView(Kamera(context, { x ->
+            if (!fertig) {
+                val film = sammler.nimm(x)
+                if (sammler.gesamt > 0) stand.text = t("filmFortschritt", sammler.gelesen, sammler.gesamt)
+                if (film != null) {
+                    fertig = true
+                    stand.text = t("filmPruefe")
+                    rahmen.removeAllViews() // die Kamera wird nicht mehr gebraucht
+                    w.holeFilm(film)
+                }
+            }
+        }, { frage(ohneKamera()) }), LayoutParams(WRAP, WRAP, Gravity.CENTER))
+        val teile = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(t("filmScannen"), GRAD_TEXT, s.tinte), LinearLayout.LayoutParams(MATCH, WRAP))
+            addView(rahmen, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { topMargin = s.r(1.0); bottomMargin = s.r(1.0) })
+            addView(stand, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+        oeffneSeite(t("filmHolen"), teile) { w.kannFilmHolen }
     }
 
     /** Verbundene Felder, von denen eines gilt. */

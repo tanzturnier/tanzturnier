@@ -272,6 +272,11 @@ data class Punktfeld(val nr: Int, val gebiet: Int)
 /** Kreuze oder Plätze aus den Summen; [gleich]: Startnummern, zwischen denen die Summe nicht entscheidet. */
 data class Punktvorschlag(val werte: List<Int>, val gleich: List<Int>)
 
+/** Was mit einem Bogen aus dem QR-Film geschieht; [satz] = warum er nicht übernommen wird. */
+enum class Filmstand(val satz: String? = null) {
+    NEU, GLEICH, FRAGE, ABGESENDET("filmAbgesendet"), VERWORFEN("filmVerworfen"), BESTAETIGT("filmBestaetigt"), PASST_NICHT("filmPasstNicht")
+}
+
 object Regeln {
     const val FELD_B = 1000 // Unterschriftsfeld wie am Turnierrechner geprüft
     const val FELD_H = 300
@@ -490,6 +495,59 @@ object Regeln {
     /** Ein einzelner Tipper ist keine Unterschrift. */
     fun unterschriftGueltig(striche: List<List<Int>>) =
         striche.flatMap { s -> (2 until s.size step 2).map { hypot((s[it] - s[it - 2]).toDouble(), (s[it + 1] - s[it - 1]).toDouble()) } }.sum() >= 150
+
+    // --- QR-Film von Digi zu Digi (Film.kt) ---------------------------------------------
+    /** [lokal] liegt auf diesem Gerät, abgeglichen mit [Runde.bogen], dem Stand des Turnierrechners. */
+    fun filmstand(r: Runde?, lokal: Bogen?, film: Bogen): Filmstand {
+        if (r == null || lokal == null || !r.passt || !r.bekannt || !film.passtZu(r)) return Filmstand.PASST_NICHT
+        val rechner = r.bogen?.let { Bogen.lies(it) }
+        if (lokal.abgesendet || lokal.ausstehend || rechner?.abgesendet == true) return Filmstand.ABGESENDET
+        if (film.verworfen < (rechner?.verworfen ?: 0)) return Filmstand.VERWORFEN
+        fun fest(b: Bogen) = List(if (r.istAjs) r.startnummern.size else r.taenze.size) { b.fest.getOrElse(it) { 0 } }
+        fun lifts(b: Bogen) = r.taenze.indices.map { b.liftsIn(it) }
+        // Abgesendet heißt dort: alles bestätigt. Was der Turnierrechner davon noch nicht weiß, macht den Bogen nicht anders.
+        if (film.werte == lokal.werte && (r.ajs?.spalten == 1 || film.werte2 == lokal.werte2) && lifts(film) == lifts(lokal) && punkteVon(r, film) == punkteVon(r, lokal)) {
+            if (film.ausstehend) return Filmstand.NEU
+            if (fest(film) == fest(lokal)) return Filmstand.GLEICH
+        }
+        if (rechner != null && rechner.passtZu(r) && andersBestaetigt(r, rechner, film)) return Filmstand.BESTAETIGT
+        return if (lokal.offen || (rechner?.revision ?: 0) > film.gesendet) Filmstand.FRAGE else Filmstand.NEU
+    }
+    /** Ist am Turnierrechner etwas bestätigt, das im Film anders steht? Er nähme es nicht an („tanz_bestaetigt“). */
+    private fun andersBestaetigt(r: Runde, rechner: Bogen, film: Bogen): Boolean = when {
+        r.ajs?.skating == true -> false // bis zum Absenden bleibt dort alles änderbar
+        r.istAjs -> r.startnummern.indices.any { s -> rechner.fest.getOrElse(s) { 0 } != 0 && (0 until r.ajs!!.spalten).any { film.ajsZeile(it)[s] != rechner.ajsZeile(it)[s] } }
+        else -> r.taenze.indices.any { i -> istFest(r, rechner, i) && (film.werte[i] != rechner.werte[i] || film.liftsIn(i) != rechner.liftsIn(i) || (rechner.punkte.isNotEmpty() && punkteVon(r, film) != punkteVon(r, rechner))) }
+    }
+    /** Die Revision liegt über allen bekannten, damit dieser Stand gilt und noch hinausgeht. Die eigenen Merkpunkte bleiben. */
+    fun uebernimmFilm(r: Runde, lokal: Bogen, film: Bogen) {
+        val rechner = r.bogen?.let { Bogen.lies(it) }
+        lokal.revision = maxOf(rechner?.revision ?: 0, lokal.revision, film.revision) + 1
+        lokal.gesendet = rechner?.revision ?: 0 // genau diese: Sonst hielte der nächste Abgleich den Stand am Rechner für neuer
+        lokal.verworfen = rechner?.verworfen ?: 0
+        lokal.werte = film.werte
+        lokal.werte2 = if (r.ajs?.spalten == 1) mutableListOf() else film.werte2
+        lokal.ausstehend = film.ausstehend
+        lokal.bestaetigt = film.bestaetigt
+        lokal.fest = film.fest
+        lokal.unterschrift = film.unterschrift
+        lokal.gebiete = film.gebiete
+        lokal.punkte = film.punkte
+        lokal.lifts = film.lifts
+    }
+    /** Die Werte zum Abschreiben auf den Papierzettel, je Tanz eine Zeile, am Ende die Nummern mit „L“. Werte trennt das [komma] der Sprache. */
+    fun klartext(r: Runde, b: Bogen, komma: String): List<Pair<Tanz, String>> {
+        fun wert(v: Int) = if (v < 0) "–" else "${v / 100}$komma" + "${v % 100}".padStart(2, '0').let { if (r.ajs?.skating == true) it.take(1) else it }
+        return r.taenze.mapIndexed { i, t ->
+            val w = b.werte[i]
+            val zeile = when {
+                r.istAjs -> r.startnummern.mapIndexed { s, nr -> "$nr: " + List(r.ajs?.spalten ?: 1) { wert(b.ajsZeile(it)[s]) }.joinToString(" / ") }.joinToString("   ")
+                r.istPlaetze -> w.indices.filter { w[it] > 0 }.sortedBy { w[it] }.joinToString("   ") { "${w[it]}: ${r.startnummern[it]}" }
+                else -> r.startnummern.filterIndexed { s, _ -> w[s] == 1 }.joinToString(", ")
+            }
+            t to (listOf(zeile).filter { it.isNotEmpty() } + b.liftsIn(i).let { if (it.isEmpty()) emptyList() else listOf("L: " + it.joinToString(", ")) }).joinToString("   ").ifEmpty { "–" }
+        }
+    }
 
     // --- WDSF-Prüfsumme -----------------------------------------------------------------
     /** „Scoring checksum“: je Tanz SHA-1 über den Text der Wertung, dann SHA-1 darüber in der Reihenfolge der englischen Tanznamen. */

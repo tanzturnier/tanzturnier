@@ -10,10 +10,13 @@ import XCTest
     private var fenster: UIWindow?
 
     override func setUp() async throws { await MainActor.run { raeumeAuf() } }
-    override func tearDown() async throws { await MainActor.run { fenster?.isHidden = true; fenster = nil; raeumeAuf() } }
+    override func tearDown() async throws { await MainActor.run { schliesse(); raeumeAuf() } }
+    /// Erst die Wertung zu, wie in der App: Sonst käme eine Antwort an, wenn es die Seite nicht mehr gibt.
+    private func schliesse() { (fenster?.rootViewController as? HauptController)?.wertung?.schliesse(); fenster?.isHidden = true; fenster = nil }
     private func raeumeAuf() { e.wertung = nil; e.besitzer = nil; e.geloest = []; e.name = ""; e.vonHand = nil; e.schema = "auto" }
 
     private func starte(_ groesse: CGSize = CGSize(width: 390, height: 844), dunkel: Bool = false, geduld: Double = 30) -> HauptController {
+        schliesse()
         let h = HauptController()
         h.geduld = geduld
         let szene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!
@@ -94,6 +97,7 @@ import XCTest
         let runde: Nachricht = ["turnier": "Hgr S Standard", "passt": true, "rundeFertig": false, "freigabe": "k", "turnierId": 7, "runde": 0, "rundenName": "Vorrunde", "art": "kreuze",
                                 "kreuzvorgabe": 2, "startnummern": [11, 12, 13], "unterschrift": false, "taenze": [["name": "Tango", "gruppen": [[11, 12, 13]]] as Nachricht]]
         e.wertung = r
+        ablage.weg("\(r.k)/4/bogen/v/k") // vom vorigen Test
         _ = ablage.schreib("\(r.k)/sitzung", ["sitzung": "s", "wr": ["id": 4, "kennung": "C", "name": "Erika Muster", "sprache": "de"] as Nachricht, "aktiv": "k"])
         _ = ablage.schreib("\(r.k)/4/auftrag", ["version": 1, "veranstaltungskennung": "v", "runden": [runde.merging(mehr) { $1 }]])
         let h = starte()
@@ -128,6 +132,134 @@ import XCTest
         try XCTUnwrap(taste("Zurück zur Startseite")).sendActions(for: .touchUpInside)
         bis { h.wertung == nil }
         XCTAssertNil(h.wertung)
+    }
+
+    private func t(_ k: String) -> String { maskentexte.text("de", Satz(k)) }
+    private let maskentexte = Texte(try! Data(contentsOf: Bundle.main.url(forResource: "wertung", withExtension: "json")!))
+    private func tippe(_ k: String, zeile: UInt = #line) throws { try XCTUnwrap(taste(t(k)), "\(k) fehlt", line: zeile).sendActions(for: .touchUpInside); ordne() }
+    private func zeigt(_ k: String) -> Bool { texte().contains(t(k)) }
+
+    /// Rückmeldung 2027-01-01: Eingaben eines Digis ohne Netz waren auf dem Ersatzgerät nicht zu bekommen. Den Film gibt es unter „Aa“, sobald etwas ungesendet ist.
+    func testFilmSeiteZeigtCodeUndWerte() throws {
+        let h = maske([:])
+        let w = try XCTUnwrap(h.wertung), m = try XCTUnwrap(h.maske)
+        func menue() throws { try XCTUnwrap(taste("C, Anzeige"), "\(alle(m).compactMap { $0.accessibilityLabel })").sendActions(for: .touchUpInside); ordne(); warte(0.6) } // so lange nimmt ein neuer Dialog keinen Tipp an
+        try menue()
+        XCTAssertNil(taste(t("filmZeigen")), "nichts ungesendet")
+        try tippe("schliessen")
+        warte(0.5)
+        w.waehleTanz(0)
+        w.kreuz(11)
+        w.kreuz(13)
+        try menue()
+        let echt = (Helligkeit.lies, Helligkeit.setze)
+        defer { (Helligkeit.lies, Helligkeit.setze) = echt }
+        var hell: CGFloat = 0.4
+        Helligkeit.lies = { hell }
+        Helligkeit.setze = { hell = $0 }
+        try tippe("filmZeigen")
+        XCTAssertTrue(zeigt("filmTitel") && zeigt("filmSo") && zeigt("filmAbschreiben"))
+        XCTAssertTrue(texte().contains("Tango: 11, 13"), "\(texte())")
+        let code = try XCTUnwrap(alle(m).first { $0 is Filmbild })
+        XCTAssertGreaterThan(min(code.bounds.width, code.bounds.height), 300, "groß genug zum Ablesen")
+        let bilder = w.film()
+        XCTAssertEqual(texte().contains { $0.hasSuffix(" / \(bilder.count)") }, bilder.count > 1)
+        XCTAssertEqual(hell, 1, "volle Helligkeit")
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        XCTAssertEqual(hell, 0.4, "in anderen Apps wie vorher")
+        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertEqual(hell, 1)
+        bild("film-hell")
+        let b = w.bogen(try XCTUnwrap(w.gezeigteRunde))
+        b.gesendet = b.revision
+        m.zeichne()
+        ordne()
+        XCTAssertFalse(zeigt("filmTitel"), "alles gesendet: schließt sich")
+        XCTAssertEqual(hell, 0.4, "wie vorher")
+    }
+
+    /// Derselbe Anlass: Nach der Verdrängung steht der Film als Knopf auf der Seite.
+    func testFilmKnopfNachVerdraengung() throws {
+        let h = maske([:])
+        h.wertung?.waehleTanz(0)
+        h.wertung?.kreuz(11)
+        var n = try XCTUnwrap(ablage.lies("\(r.k)/sitzung"))
+        n["sitzung"] = nil
+        n["filmsitzung"] = "s"
+        n["verdraengt"] = true
+        XCTAssertTrue(ablage.schreib("\(r.k)/sitzung", n))
+        let neu = starte()
+        warte(0.5)
+        ordne()
+        XCTAssertEqual(neu.wertung?.ansicht, .verdraengt)
+        bild("film-verdraengt")
+        try tippe("filmZeigen")
+        XCTAssertTrue(texte().contains("Tango: 11"), "\(texte())")
+        try tippe("schliessen")
+        XCTAssertNotNil(taste(t("filmZeigen")), "zurück auf der Seite")
+    }
+
+    /// Derselbe Anlass: Ohne Verbindung steht er auch bei der Abgabe, die noch nicht hinaus ist.
+    func testFilmKnopfBeiUngesendeterAbgabe() throws {
+        let h = maske([:])
+        let w = try XCTUnwrap(h.wertung)
+        w.waehleTanz(0)
+        w.kreuz(11)
+        w.bogen(try XCTUnwrap(w.gezeigteRunde)).ausstehend = true
+        h.maske?.zeichne()
+        ordne()
+        bis { w.verbindung == .aus }
+        h.maske?.zeichne()
+        ordne()
+        XCTAssertTrue(zeigt("nochNichtUebertragen"), "\(texte())")
+        XCTAssertNotNil(taste(t("filmZeigen")))
+        bild("film-ausstehend")
+    }
+
+    /// Derselbe Anlass: Ein Gerät ohne Kamera, wie der Simulator, sagt das und wertet weiter.
+    func testFilmHolenOhneKamera() throws {
+        let h = maske([:])
+        bild("film-start")
+        try tippe("filmHolen")
+        bis { texte().contains(t("filmKeineKamera")) }
+        XCTAssertTrue(zeigt("filmKeineKamera"), "\(texte())")
+        warte(0.6) // so lange nimmt ein neuer Dialog keinen Tipp an
+        try tippe("zurWertung")
+        bis { !zeigt("filmKeineKamera") }
+        // Auch wenn die Kamera erst beim Öffnen versagt.
+        h.maske?.erbitteKamera = { $0(true) }
+        try tippe("filmHolen")
+        bis { texte().contains(t("filmKeineKamera")) }
+        XCTAssertTrue(zeigt("filmKeineKamera") && !zeigt("filmScannen"), "\(texte())")
+    }
+
+    /// Derselbe Anlass: Die Scanseite zählt mit, gibt die Kamera nach dem letzten Bild frei und endet mit einer Meldung.
+    func testScanseite() throws {
+        let h = maske([:])
+        let m = try XCTUnwrap(h.maske), kamera = UIView()
+        var gelesen: (String) -> Void = { _ in }
+        m.erbitteKamera = { $0(true) }
+        m.neueKamera = { x, _ in gelesen = x; return kamera }
+        try tippe("filmHolen")
+        XCTAssertTrue(zeigt("filmScannen"))
+        XCTAssertGreaterThan(kamera.bounds.height, 300)
+        bild("film-scannen")
+        try tippe("schliessen")
+        XCTAssertNil(kamera.window, "Kamera wieder frei")
+        XCTAssertFalse(zeigt("filmScannen"))
+
+        try tippe("filmHolen")
+        let bilder = Film.bilder(Data((0..<300).map { UInt8($0 % 251) }))
+        XCTAssertEqual(bilder.count, 3)
+        gelesen(bilder[2])
+        gelesen(bilder[0])
+        XCTAssertTrue(texte().contains(maskentexte.text("de", Satz("filmFortschritt", 2, 3))), "\(texte())")
+        XCTAssertNotNil(kamera.window)
+        gelesen(bilder[1])
+        XCTAssertNil(kamera.window)
+        // Ohne Turnierrechner kommt „kein Netz“ beim Holen, als Dialog statt der Seite.
+        bis { texte().contains(t("filmKeinNetz")) }
+        XCTAssertTrue(zeigt("filmKeinNetz") && !zeigt("filmScannen"), "\(texte())")
     }
 
     func testBilder() throws {
