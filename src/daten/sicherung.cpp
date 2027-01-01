@@ -1,10 +1,13 @@
 #include "sicherung.h"
 #include "kern/qsatz.h"
 
+#include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "speicher.h"
 
 #include <QDir>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -16,6 +19,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <set>
 #include <functional>
 
 namespace tz {
@@ -75,11 +79,12 @@ bool schreibeGeprueft(const QString &pfad, const QByteArray &daten, QString *feh
 {
     QSaveFile f(pfad);
     if (!f.open(QIODevice::WriteOnly)) {
-        *fehler = QSATZ("„%1“ lässt sich nicht schreiben: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
+        *fehler = mitPlattenursache(pfad, QSATZ("„%1“ lässt sich nicht schreiben: %2").arg(QDir::toNativeSeparators(pfad), f.errorString()));
         return false;
     }
+    nurFuerBesitzer(f);
     if (f.write(daten) != daten.size() || !f.commit()) {
-        *fehler = QSATZ("Schreiben von „%1“ fehlgeschlagen: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
+        *fehler = mitPlattenursache(pfad, QSATZ("Schreiben von „%1“ fehlgeschlagen: %2").arg(QDir::toNativeSeparators(pfad), f.errorString()));
         return false;
     }
     QFile zurueck(pfad);
@@ -115,6 +120,7 @@ Sicherungsergebnis schreibeSicherung(const QByteArray &daten, const QString &ver
         return r;
     r.ok = true;
     r.pfad = pfad;
+    r.platzWarnung = plattenWarnung(pfad);
     r.entfernt = raeumeAuf(ordner, e.obergrenze, zeit);
 
     if (!e.zweitesZiel.trimmed().isEmpty()) {
@@ -425,6 +431,10 @@ QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &je
         if (anlassImmerBehalten(e.n.anlass))
             continue;
         const qint64 alter = e.n.zeit.secsTo(jetzt);
+        // Zeit in der Zukunft (Uhr zurückgestellt): bleibt liegen und belegt keinen Platz, sonst
+        // fiele jede eben geschriebene Sicherung aus der Obergrenze.
+        if (alter < 0)
+            continue;
         if (e.n.anlass == Sicherungsanlass::Rundenende) { // zählt nicht zur Obergrenze
             const QString stunde = e.n.zeit.toString(QStringLiteral("yyyyMMddHH"));
             if (alter > kRundenendenAlleTage * 24 * 3600 && rundenstunden.contains(stunde))
@@ -457,6 +467,92 @@ QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &je
     return entfernt;
 }
 
+namespace {
+
+const std::string kArtWiederherstellung = "Wiederherstellung";
+
+// Disqualifizierte Startnummern mit Runde, auch nach Schritt- und Trickbegrenzung.
+std::set<std::pair<int, std::size_t>> disqualifikationen(const Turnier &t)
+{
+    std::set<std::pair<int, std::size_t>> l;
+    for (std::size_t i = 0; i < t.runden.size(); ++i) {
+        const Runde &r = t.runden[i];
+        for (const Rundenausfall &a : r.ausfaelle)
+            if (a.art == Ausfallart::Disqualifikation)
+                l.insert({a.startnummer, i});
+        for (const Schrittvermerk &a : r.schrittvermerke)
+            if (a.disqualifikation)
+                l.insert({a.startnummer, i});
+        for (const Trickvermerk &a : r.trickvermerke)
+            if (a.disqualifikation)
+                l.insert({a.startnummer, i});
+    }
+    return l;
+}
+
+// Disqualifizierte, die nur in `jetzt` stehen.
+std::vector<int> entfalleneDisqualifikationen(const Turnier &jetzt, const Turnier &dort)
+{
+    const auto alt = disqualifikationen(dort);
+    std::set<int> l;
+    for (const auto &d : disqualifikationen(jetzt))
+        if (!alt.contains(d))
+            l.insert(d.first);
+    return {l.begin(), l.end()};
+}
+
+std::vector<Vermerk> entfalleneVermerke(const Turnier &jetzt, const Turnier &dort)
+{
+    std::vector<Vermerk> l;
+    for (const Vermerk &m : jetzt.ablauf.vermerke)
+        if (std::ranges::none_of(dort.ablauf.vermerke, [&](const Vermerk &x) { return x.zeitpunkt == m.zeitpunkt && x.art == m.art && x.text == m.text; }))
+            l.push_back(m);
+    return l;
+}
+
+QByteArray turnierInhalt(const Veranstaltung &v, const Turnier &t)
+{
+    Veranstaltung nur;
+    nur.turniere = {t};
+    return QJsonDocument(nachJson(nur).value(QStringLiteral("turniere")).toArray()).toJson(QJsonDocument::Compact);
+}
+
+// R2-BC-5: dauerhafter Vermerk im Turnierbericht jedes Turniers, das sich durch die Wiederherstellung ändert.
+void vermerkeWiederherstellung(Veranstaltung &v, const Veranstaltung &aktuell)
+{
+    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    for (Turnier &t : v.turniere) {
+        const auto alt = std::ranges::find(aktuell.turniere, t.id, &Turnier::id);
+        if (alt == aktuell.turniere.end() || turnierInhalt(aktuell, *alt) == turnierInhalt(v, t))
+            continue;
+        QString text = QSATZ("Der Stand wurde aus einer Sicherung wiederhergestellt.");
+        for (const int nr : entfalleneDisqualifikationen(*alt, t))
+            text += u' ' + QSATZ("Dabei entfallen: Disqualifikation Nr. %1.").arg(nr);
+        // Frühere Vermerke dieser Art bleiben stehen, auch wenn die Sicherung älter ist.
+        for (const Vermerk &m : entfalleneVermerke(*alt, t))
+            if (m.art == kArtWiederherstellung)
+                t.ablauf.vermerke.push_back(m);
+        t.ablauf.vermerke.push_back({jetzt, kArtWiederherstellung, text.toStdString()});
+    }
+}
+
+// R2-KW-9: welche Buchungen nach dem Zurückspielen fehlen, mit Paar.
+QStringList fehlendeZahlungen(const Veranstaltung &aktuell, const Veranstaltung &sicherung)
+{
+    QStringList z;
+    for (const Zahlung &b : aktuell.zahlungen) {
+        if (findeZahlung(sicherung, b.kennung))
+            continue;
+        const auto s = std::ranges::find(aktuell.starter, b.starterId, &Starter::id);
+        z << QSATZ("Buchung fehlt in der Sicherung: %1, %2")
+                 .arg(s == aktuell.starter.end() ? QString::number(b.starterId) : QString::fromStdString(anzeigename(*s)),
+                      QString::fromStdString(betragText(b.betrag)));
+    }
+    return z;
+}
+
+} // namespace
+
 QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung &sicherung)
 {
     QStringList z;
@@ -475,6 +571,19 @@ QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung 
     if (const Cent jetzt = startgeldSumme(aktuell), dort = startgeldSumme(sicherung); jetzt != dort)
         z << QSATZ("Startgeld: jetzt %1, in der Sicherung %2")
                  .arg(QString::fromStdString(betragText(jetzt)), QString::fromStdString(betragText(dort)));
+    z << fehlendeZahlungen(aktuell, sicherung);
+    for (const Turnier &t : aktuell.turniere) {
+        const auto dort = std::ranges::find(sicherung.turniere, t.id, &Turnier::id);
+        if (dort == sicherung.turniere.end())
+            continue;
+        const QString titel = QString::fromStdString(t.titel);
+        for (const int nr : entfalleneDisqualifikationen(t, *dort))
+            z << QSATZ("%1: Disqualifikation Nr. %2 fehlt in der Sicherung").arg(titel).arg(nr);
+        for (const Vermerk &m : entfalleneVermerke(t, *dort))
+            z << QSATZ("%1: Vermerk fehlt in der Sicherung: %2").arg(titel, QString::fromStdString(m.text));
+        if (!t.ablauf.vorkommnisse.empty() && t.ablauf.vorkommnisse != dort->ablauf.vorkommnisse)
+            z << QSATZ("%1: Die besonderen Vorkommnisse weichen ab").arg(titel);
+    }
     if (aktuell.titel != sicherung.titel)
         z << QSATZ("Titel: jetzt „%1“, in der Sicherung „%2“").arg(QString::fromStdString(aktuell.titel), QString::fromStdString(sicherung.titel));
     for (const Turnier &t : aktuell.turniere)
@@ -511,6 +620,7 @@ bool stelleSicherungWiederHer(const QString &sicherungsPfad, const QString &vera
                                         "wiederhergestellt: %1").arg(vor.fehler));
     if (vorSicherung)
         *vorSicherung = vor.pfad;
+    vermerkeWiederherstellung(v, aktuell);
     if (!speichere(v, veranstaltungsPfad, &f))
         return scheitere(QSATZ("Die Veranstaltungsdatei ließ sich nicht schreiben: %1").arg(f));
     if (wiederhergestellt)
@@ -705,7 +815,7 @@ void Sicherungsdienst::melde(const Sicherungsergebnis &r, Sicherungsanlass a)
 {
     if (r.ok) {
         m_letzte = QDateTime::currentDateTime();
-        m_fehler = r.zweitFehler;
+        m_fehler = r.zweitFehler.isEmpty() ? r.platzWarnung : r.zweitFehler;
         emit gesichert(r, a); // ein Fehler im zweiten Ziel steht in r.zweitFehler
     } else {
         m_fehler = r.fehler;

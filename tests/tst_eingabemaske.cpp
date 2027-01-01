@@ -152,7 +152,7 @@ private slots:
         QVERIFY(!kreuzsummenkontrolle(t, r).weichtAb); // 3 × 2 × 2 = 12
         setzeZettelsumme(t, r, 12, 102, -1);
         QCOMPARE(r.kreuzsummen, (std::vector<int>{6, -1, 3}));
-        QVERIFY(!summenzettelErfasst(r, 12) && summenzettelErfasst(r, 11));
+        QVERIFY(!summenzettelErfasst(t, r, 12) && summenzettelErfasst(t, r, 11));
         // Ein Wertungsrichter fällt weg: Es zählen die übrigen, neu eingeben muss niemand.
         r.wertungsrichterIds = {11, 13};
         normalisiere(t);
@@ -160,6 +160,34 @@ private slots:
         r.wertungsrichterIds = {11, 12, 13};
         normalisiere(t);
         QCOMPARE(r.kreuzsummen, (std::vector<int>{6, -1, 3}));
+    }
+
+    // Befund G-A14: Alle Felder voll, aber zusammen falsch: Der angehaltene Zettel zählt erst nach der Bestätigung.
+    void falscheSummeZaehltErstBestaetigt()
+    {
+        Turnier t = turnier(1, Rundenart::Vorrunde, 3);
+        Runde &r = t.runden[0];
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.maske = Eingabemaske::Summenzettel;
+        normalisiere(t);
+        for (int id : {11, 12, 13})
+            for (int nr : {101, 102, 103})
+                setzeZettelsumme(t, r, id, nr, nr == 101 || id == 12 ? 2 : 1); // 12: sechs statt vier Kreuze
+        QVERIFY(summenzettelErfasst(t, r, 11) && !summenzettelErfasst(t, r, 12));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        Veranstaltung v;
+        v.turniere.push_back(t);
+        QCOMPARE(weiterHindernis(v, t, {}).art, Hindernisart::Wartet);
+        QCOMPARE(int(weiterHindernis(v, t, {}).ist), 2);
+        uebernehmeTanzzettel(t, r, 12, -1);
+        QVERIFY(summenzettelErfasst(t, r, 12));
+        QVERIFY(weiterHindernis(v, t, {}).art != Hindernisart::Wartet);
+        setzeZettelsumme(t, r, 12, 103, 1); // geändert: neu zu bestätigen
+        QVERIFY(!summenzettelErfasst(t, r, 12));
+        setzeZettelsumme(t, r, 12, 102, 1);
+        QVERIFY(summenzettelErfasst(t, r, 12));
     }
 
     void zufallFuelltSummenzettel()

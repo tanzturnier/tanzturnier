@@ -8,6 +8,8 @@
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/freigabe.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/uebersicht.h"
@@ -435,12 +437,12 @@ private slots:
         Turnier t;
         t.turnierform = "WDSF World Open";
         t.startgruppe = "Adult";
-        for (int nr = 1; nr <= 12; ++nr) {
+        for (int nr = 1; nr <= 11; ++nr) { // ab 12 folgt erst noch das Halbfinale (R2-WR-3)
             Meldung m;
             m.startnummer = nr;
             t.meldungen.push_back(m);
         }
-        QVERIFY(!brauchtManuelleKreuzvorgabe(wdsf(), t, 12));
+        QVERIFY(!brauchtManuelleKreuzvorgabe(wdsf(), t, 11));
         std::string fehler;
         QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler), fehler.c_str());
         QVERIFY(istAjsRunde(t.runden[0]));
@@ -1063,6 +1065,52 @@ private slots:
         QCOMPARE(fin.ausfaelle[0].startnummer, 4);
         QCOMPARE(fin.ausfaelle[0].abTanz, 0);
         QCOMPARE(fin.ajs.toleranz, 100); // WM Finale (HB 4.2)
+    }
+
+    // OP-5: Rückzug vor der Runde und Disqualifikation teilen den letzten Platz, in Rundenergebnis, Ausgeschiedenen,
+    // Gesamtergebnis und Zwischenstand gleich (HB 1.22, 1.11).
+    void letzterPlatzGeteiltInAllenErgebnissen()
+    {
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.startgruppe = "Adult";
+        t.datum = "2027-05-01";
+        t.taenze = {"Samba", "Cha-Cha-Cha"};
+        for (int i = 1; i <= 8; ++i)
+            t.wertungsrichterIds.push_back(i);
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.startnummern = {1, 2, 3, 4};
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs = vierPaare();
+        r.ajs.toleranz = 120;
+        r.ausfaelle.push_back({3, 0, Ausfallart::Aufgabe, false, {}});
+        r.ausfaelle.push_back({4, 1, Ausfallart::Disqualifikation, false, {}});
+        t.runden.push_back(r);
+        Runde fin;
+        fin.art = Rundenart::Endrunde;
+        fin.startnummern = {1, 2};
+        fin.verfahren = Wertungsverfahren::Ajs;
+        t.runden.push_back(fin);
+        normalisiere(t);
+        const Platzbereich letzter{3, 4};
+        const AjsAuswertung e = werteAjsRunde(t, t.runden[0]);
+        QVERIFY(e.auswertbar);
+        QCOMPARE(e.paare[2].platz, letzter);
+        QCOMPARE(e.paare[3].platz, letzter);
+        const auto aus = ausgeschiedenePaare(t, 0);
+        QCOMPARE(aus.size(), std::size_t(2));
+        for (const AusgeschiedenesPaar &p : aus)
+            QCOMPARE((Platzbereich{p.platzVon, p.platzBis}), letzter);
+        for (const Gesamtergebnis &g : {gesamtergebnisOhneStichrunden(t, &wdsf()), zwischenergebnis(t, 1, wdsf())}) {
+            int geprueft = 0;
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer >= 3) {
+                    QCOMPARE(z.platz, letzter);
+                    ++geprueft;
+                }
+            QCOMPARE(geprueft, 2);
+        }
     }
 
     // Ein weggelassener Tanz gilt nur für seine Runde (WDSF Rules E.8.1.1), die nächste hat wieder alle.

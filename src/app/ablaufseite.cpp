@@ -1109,6 +1109,9 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_rundenForm->addRow(tr("Wertungssystem"), m_wertungsverfahren);
     m_rundenForm->addRow(m_ajsFestlegung);
     m_rundenForm->addRow(tr("Kreuzvorgabe"), m_vorgabe);
+    m_vorgabeHinweis = new Umbruchtext(w);
+    m_vorgabeHinweis->setObjectName(QStringLiteral("vorgabeHinweis"));
+    m_rundenForm->addRow(m_vorgabeHinweis);
     m_rundenForm->addRow(tr("Eingabe"), m_eingabeart);
     m_aufstellungRunde = knopf(tr("Aufstellungen …"), w);
     m_aufstellungRunde->setToolTip(tr("Wer aus den Teams in dieser Runde tanzt"));
@@ -1330,6 +1333,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
             }
             r->zuQualifizieren = n;
             gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
+            zeigeVorgabehinweis();
             geaendert();
             aktualisiereStatus();
         }
@@ -3011,7 +3015,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_stornoKnopf->setEnabled(!m_nurAnsicht);
     m_stichWeg->setVisible(ergebnis && !t->stichrunden.empty());
     {
-        const Beschlussrahmen rahmen = beschlussrahmen(*t, regelnDesTurniers(*m_k.v, *t));
+        const Beschlussrahmen rahmen = beschlussrahmen(*m_k.v, *t);
         QStringList erfasst;
         for (const Meldung &m : t->meldungen)
             if (m.beschluss.erfasst && m.status != Meldestatus::Abgemeldet)
@@ -4157,11 +4161,19 @@ void AblaufSeite::nachmeldeDialog()
                 && (verein->text().trimmed().isEmpty() || x.verein.name.empty() || gleich(verein->text(), qs(x.verein.name))))
                 vorhanden = &x;
     }
-    if (vorhanden && meldungVon(*t, vorhanden->id)) {
+    // Im anderen Turnier der Kombination abgemeldet: nach Rückfrage hierher (Befund KG-3).
+    const Turnier *bisher = vorhanden ? bisherigesTurnierDerAbmeldung(*m_k.v, ursprung(), vorhanden->id) : nullptr;
+    const QString bisherTitel = bisher ? titelVon(*m_k.v, *bisher) : QString();
+    if (bisher
+        && !frage(tr("Paar nachmelden"), tr("%1 ist für „%2“ gemeldet und dort abgemeldet.\n\nSoll das Paar stattdessen in „%3“ starten? „%2“ führt es dann "
+                                            "nicht mehr, auch nicht als fehlend in der Ergebnisdatei für die ESV.")
+                                             .arg(paarName(*vorhanden), bisherTitel, titelVon(*m_k.v, ursprung()))))
+        return;
+    if (!bisher && vorhanden && meldungVon(*t, vorhanden->id)) {
         Systemmeldung::information(this, tr("Paar nachmelden"), tr("%1 ist in diesem Turnier schon gemeldet.").arg(paarName(*vorhanden)));
         return;
     }
-    if (const std::string grund = vorhanden ? kombinationSperrtMeldung(*m_k.v, ursprung(), vorhanden->id) : std::string(); !grund.empty()) {
+    if (const std::string grund = vorhanden && !bisher ? kombinationSperrtMeldung(*m_k.v, ursprung(), vorhanden->id) : std::string(); !grund.empty()) {
         meldung(tr("Paar nachmelden"), regelsatz(grund));
         return;
     }
@@ -4197,6 +4209,8 @@ void AblaufSeite::nachmeldeDialog()
     for (Turnier &x : m_k.v->turniere)
         if (x.id == ursprung().id)
             zu = &x;
+    if (bisher)
+        setzeMeldungUm(*m_k.v, *zu, s.id);
     Meldung &m = melde(*m_k.v, *zu, s.id);
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = Anwesenheit::Anwesend;
@@ -4206,6 +4220,9 @@ void AblaufSeite::nachmeldeDialog()
              m.sonderstart == Sonderstart::Keine
                  ? satz("Nr. %1 nachgemeldet.", m.startnummer)
                  : satz("Nr. %1 nachgemeldet als %2.", m.startnummer, m.sonderstart == Sonderstart::Aufsteiger ? SATZTEXT("Aufsteiger") : SATZTEXT("mittanzender Sieger")));
+    if (!bisherTitel.isEmpty())
+        vermerke(*t, jetzt(), "Nachmeldung",
+                 satz("Nr. %1 war in „%2“ abgemeldet und startet stattdessen in „%3“.", m.startnummer, bisherTitel.toStdString(), titelVon(*m_k.v, *zu).toStdString()));
     geaendert();
     aktualisiere();
 }
@@ -4617,6 +4634,14 @@ void AblaufSeite::waehleSolotaenze()
 }
 
 // Die Felder über der Auslosung gelten für das nächste Auslosen. Sagen sie etwas anderes als die vorhandene, steht das dabei.
+void AblaufSeite::zeigeVorgabehinweis()
+{
+    const Turnier *t = turnier();
+    const std::string h = t ? kreuzvorgabeHinweis(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)) : std::string();
+    m_vorgabeHinweis->setText(h.empty() ? QString() : QStringLiteral("⚠ ") + kernText(h));
+    m_rundenForm->setRowVisible(m_vorgabeHinweis, !h.empty());
+}
+
 void AblaufSeite::zeigeLoshinweis()
 {
     const Turnier *t = turnier();
@@ -4687,6 +4712,7 @@ void AblaufSeite::fuelleRundenermittlung()
                                                       : tr("Ohne %1, ändern …").arg(anzeigeTanz(ohne.front())));
     m_vorgabe->setEnabled(kreuz);
     m_vorgabe->setValue(r->zuQualifizieren);
+    zeigeVorgabehinweis();
     m_eingabeart->clear();
     auto eingabe = [this](const QString &text, Eingabeart art, Eingabemaske maske) {
         m_eingabeart->addItem(text, static_cast<int>(art) * 10 + static_cast<int>(maske));
@@ -7632,7 +7658,7 @@ void AblaufSeite::beschlussDialog()
         return;
     const QString titel = tr("Aufstieg durch Beschluss");
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
-    const Beschlussrahmen rahmen = beschlussrahmen(*t, regeln);
+    const Beschlussrahmen rahmen = beschlussrahmen(*m_k.v, *t);
     bool schonErfasst = false;
     for (const Meldung &m : t->meldungen)
         schonErfasst |= m.beschluss.erfasst;
@@ -8330,6 +8356,11 @@ void AblaufSeite::wrAusfallDialog()
         fokusErfassung();
         return;
     }
+    const bool laufendeRunde = !jetztSchon.isEmpty();
+    if (stichrundeOhneWertungsrichter(*t, wer) >= 0) {
+        const QString stich = tr("In der laufenden Stichrunde werden seine Wertungen gestrichen, sie wird ohne ihn zu Ende gewertet. Das lässt sich nicht zurücknehmen.");
+        jetztSchon += (jetztSchon.isEmpty() ? gerichtswechselText() : QString()) + QLatin1Char('\n') + stich;
+    }
     const QString ersatzName = neueR ? qs(neueR->kennung + " " + neueR->name)
                                      : wrName(kandidat->currentData().toInt());
     if (weiter->isChecked()) {
@@ -8357,11 +8388,11 @@ void AblaufSeite::wrAusfallDialog()
         if (neueR)
             m_k.v->wertungsrichter.push_back(*neueR);
         const int neuId = neueR ? neueR->id : kandidat->currentData().toInt();
-        if (!ersetzeWertungsrichter(wer, neuId, grund->text().trimmed(), bestaetigt->isChecked(), !jetztSchon.isEmpty(),
+        if (!ersetzeWertungsrichter(wer, neuId, grund->text().trimmed(), bestaetigt->isChecked(), laufendeRunde,
                                    entschieden->text().trimmed()) && neueR)
             std::erase_if(m_k.v->wertungsrichter, [neuId](const Wertungsrichter &w) { return w.id == neuId; }); // nichts bleibt zurück
     } else
-        wertungsrichterFaelltAus(wer, grund->text().trimmed(), weiter->isChecked(), !jetztSchon.isEmpty());
+        wertungsrichterFaelltAus(wer, grund->text().trimmed(), weiter->isChecked(), laufendeRunde);
     fokusErfassung();
 }
 
@@ -8414,6 +8445,15 @@ bool AblaufSeite::streicheWertungsrichter(int wrId, const QString &begruendung)
     return true;
 }
 
+// Für den Turnierbericht, vor dem Wechsel zu fragen.
+static std::string stichrundeOhneIhn(const Turnier &t, int wrId)
+{
+    const int i = stichrundeOhneWertungsrichter(t, wrId);
+    return i < 0 ? std::string()
+                 : satz(" Seine Wertungen in der laufenden Stichrunde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet.",
+                        richterDerStichrunde(t, t.stichrunden[static_cast<std::size_t>(i)]).size() - 1);
+}
+
 bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt, bool auchLaufendeRunde,
                                          const QString &entschiedenVon)
 {
@@ -8449,6 +8489,7 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         return false;
     const bool begonnen = turnierHatBegonnen(*t);
     const bool abDieser = gerichtswechselAbDieserRunde();
+    const std::string stichrunde = stichrundeOhneIhn(*t, altId);
     if (!neu || !setzeErsatzwertungsrichter(*t, altId, neuId,
                                             e.regel == Ersatzregel::NurDurchChairperson ? cp->name
                                             : ohneChair                                 ? entschiedenVon.trimmed().toStdString()
@@ -8480,6 +8521,8 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         text += satz(". Trotz Regelverstoß eingesetzt – %1", verstoesse);
     if (auchLaufendeRunde && !abDieser)
         text += streicheInDieserRunde(altId);
+    if (!stichrunde.empty())
+        text += "." + stichrunde;
     vermerke(*t, jetzt(), e.regel == Ersatzregel::NurDurchChairperson ? "Chairperson" : "Wertungsgericht", text);
     geaendert();
     aktualisiere(); // auch Zettelleiste und Gruppen: der Wechsel kann schon für diese Runde gelten
@@ -8498,6 +8541,7 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
         text += ": " + begruendung.toStdString();
     if (weiterOhne) {
         const bool abDieser = gerichtswechselAbDieserRunde();
+        const std::string stichrunde = stichrundeOhneIhn(*t, wrId);
         if (!nimmWertungsrichterHeraus(*t, wrId)) { // gewertete Runden behalten ihres
             meldung(tr("Wertungsrichter fällt aus"), tr("Weiterwerten mit den verbliebenen Wertungsrichtern ist nicht möglich: Es braucht "
                                                         "mindestens %1.").arg(kMindestWertungsrichter));
@@ -8517,6 +8561,7 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
                                     "(kein Austausch während des Turniers, %2).", rest, fs)
                              : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
                                     "(kein Austausch während des Turniers, %2).", rest, fs);
+        text += stichrunde;
         if (regelnDesTurniers(*m_k.v, *t).verband == "WDSF" || wdsfWettbewerbsnummer(*t) > 0)
             text += satz(" Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.");
     } else {

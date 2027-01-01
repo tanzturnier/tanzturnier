@@ -1696,6 +1696,40 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     ts->loesche(3);
     pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
     {
+        // P2-Runde: Auch „Turnier löschen …“ auf der Turnierseite lässt die Paare des Partners stehen und nennt ihn in der Rückfrage.
+        const Veranstaltung gemerkt = w;
+        Veranstaltung k = w;
+        k.turniere[0].meldungen.clear();
+        melde(k, k.turniere[0], 1);
+        k.turniere[0].kombination.mitTurnierIds = {k.turniere[1].id};
+        k.turniere[0].meldungen[0].ursprungTurnierId = k.turniere[1].id;
+        k.turniere[1].meldungen.clear();
+        const int partnerId = k.turniere[1].id;
+        f.setzeVeranstaltung(k);
+        f.zeigeSeite(Seitenart::Turnier, 0);
+        warte();
+        QPushButton *weg = nullptr;
+        for (QPushButton *b : f.turnierSeite()->findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("Turnier löschen …"))
+                weg = b;
+        QString frage;
+        QTimer::singleShot(0, &f, [&frage] {
+            if (auto *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                frage = b->text() + b->informativeText();
+                b->button(QMessageBox::Yes)->click();
+            }
+        });
+        if (weg)
+            weg->click();
+        warte();
+        pruefe(w.turniere.size() == 2 && w.turniere[0].id == partnerId && w.turniere[0].meldungen.size() == 1
+                   && w.turniere[0].meldungen[0].ursprungTurnierId == 0 && frage.contains(QStringLiteral("gehen dorthin zurück")),
+               QStringLiteral("Turnierseite: führendes Turnier gelöscht, die Paare des Partners bleiben gemeldet (%1)").arg(frage));
+        f.setzeVeranstaltung(gemerkt);
+        f.zeigeSeite(Seitenart::Turniere);
+        warte();
+    }
+    {
         // Prüfrunde 2: Ein neues Turnier mit der Nummer eines gelöschten erbt nicht dessen Angaben von vor dem Verbandswechsel.
         TurnierSeite *seite = f.turnierSeite();
         seite->setzeVerbandsfrage([](const QString &) { return true; });
@@ -6383,6 +6417,12 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("videofolge")) { // Spaltenkopf und Blättern im Solo
+        videoOberflaechentest([](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL").isEmpty())
+        videoOberflaechentest([](bool ok, const QString &was) { pruefe(ok, was); });
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("diagnose")) {
         diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;

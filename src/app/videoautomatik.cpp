@@ -105,7 +105,7 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t, bool 
     const Turnierablauf &a = t.ablauf;
     if (a.schritt == Ablaufschritt::Pruefung || a.schritt == Ablaufschritt::Checkin) {
         const Englischbereich bereich(videoEnglisch(t));
-        p.schritte << bauchbinde(w, videoTurnierName(t), tr("Gleich geht es los"));
+        p.schritte << bauchbinde(w, videoKlassenName(v, t), tr("Gleich geht es los"));
         return;
     }
     if (a.runde < 0 || a.runde >= static_cast<int>(t.runden.size()))
@@ -140,7 +140,7 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t, bool 
             p.schritte << Automatikschritt{.wahl = tanz, .wiederholt = true};
         } else {
             const Englischbereich bereich(videoEnglisch(t));
-            p.schritte << bauchbinde(w, videoTurnierName(t), videoRundenName(v, t, a.runde));
+            p.schritte << bauchbinde(w, videoKlassenName(v, t), videoRundenName(v, t, a.runde));
         }
     } else {
         // Qualifikation: Die Entscheidung fällt gerade. Danach steht die Siegerehrung aus.

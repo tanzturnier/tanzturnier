@@ -94,6 +94,9 @@ struct Ankuendigung {
     // MAC: Ältere Stände kennen das Feld nicht und hielten die Ankündigung sonst für
     // unecht. Maßgeblich ist, was der Hauptrechner in der Verbindung mitteilt.
     QString programm;
+    // Zufallswert je Lauf, ebenfalls nicht im MAC: Dieselbe Rechnerkennung mit anderem
+    // Wert verrät ein kopiertes Rechnerabbild (R2-NP-03).
+    QString lauf;
 
     QByteArray kodieren() const;
     bool abschied() const { return port == 0; }

@@ -26,6 +26,7 @@ endif()
 if(BUILD_TESTING)
     add_executable(tst_update tst_update.cpp)
     target_link_libraries(tst_update PRIVATE update OpenSSL::Crypto Qt6::Test)
+    target_compile_definitions(tst_update PRIVATE TZ_QUELLE="${PROJECT_SOURCE_DIR}")
     add_test(NAME tst_update COMMAND tst_update)
 
     add_executable(tst_updatespiegel tst_updatespiegel.cpp)

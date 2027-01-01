@@ -197,6 +197,7 @@ final class Wertung {
         if zu { return }
         if u.jetzt >= naechster { gleicheAb() }
         pruefeRueckkehr()
+        if warntOhne != gezeigtOhne { zeige() } // die Karenz läuft auch ohne Antwort ab
     }
 
     // MARK: Bögen
@@ -1009,10 +1010,20 @@ final class Wertung {
     func hinweis(_ r: Runde) -> Satz? { hinweise[r.freigabe].map { Satz($0) } }
 
     /// Was über der Maske steht, weil es alle Eingaben betrifft.
+    /// R2-WT-1: Die Maske ist eben gerückt; der Tipp, der schon unterwegs war, träfe das falsche Feld.
+    var tippGesperrt: Bool { u.jetzt - verschobenUm < 0.35 }
+    private var verschobenUm = -1_000_000.0
+    private var gezeigtOhne = false
+    private var warntOhne: Bool { warnung?.schluessel == "ohneVerbindung" }
+    /// Wie digi.js (ohneKontakt): Ein einzelner Aussetzer beim Abfragen lässt die Maske in Ruhe.
+    private var ohneKontakt: Bool {
+        let seit = u.jetzt - kontakt
+        return gescheitert ? seit >= 5 : kontakt > 0 && seit >= kontaktZeit
+    }
     var warnung: Satz? {
         if speicherfehler { return Satz("speicherVoll") }
         if fremd { return Satz("fremd") }
-        return verbindung == .aus && [.start, .punkte, .kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
+        return ohneKontakt && [.start, .punkte, .kreuze, .plaetze, .ajs, .uebersicht, .verbindet].contains(ansicht) ? Satz("ohneVerbindung") : nil
     }
     var verbindung: Verbindungsstand {
         if online && u.jetzt - kontakt < kontaktZeit { return .an }
@@ -1037,6 +1048,7 @@ final class Wertung {
         }
         ordne()
         ordnePunkte()
+        if warntOhne != gezeigtOhne { gezeigtOhne = warntOhne; verschobenUm = u.jetzt }
         u.zeichne()
     }
 }

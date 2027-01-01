@@ -123,6 +123,8 @@ std::string ajsRundentyp(int paare, bool endrunde);
 // kennt oder die Runde davor höchstens 28 Paare hatte). Kennt die Geltung kein
 // Viertelfinale (World Open), gelten auch 15–24 Paare als Halbfinale, wenn nach
 // der Vorgabe das Finale folgt (Fehlermeldung vom 2026-12-31).
+// Erste Runde im Paartanz: Halbfinale nur bis 12 Paare und nur, wenn das Finale
+// folgt, sonst "vorrunde" (Rules E.8.1.1); eigene Arten nach der Paarzahl.
 std::string ajsRundentypImTurnier(const AjsRegeln &g, const Turnier &t, int ri);
 // Toleranz nach der Geltung (HB 4.2): Vorgabe in Hundertsteln (0 = keine),
 // `chairperson` = legt die Chairperson fest, `ermessen` = AJS nach Ermessen.

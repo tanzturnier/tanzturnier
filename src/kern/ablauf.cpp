@@ -365,11 +365,14 @@ bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std:
     if (a == std::string::npos)
         return false;
     const auto e = begruendung.find_last_not_of(" \t\r\n");
-    std::string text = satz("Turnier trotz %1 %2 abgeschlossen", offenePunkte.size(),
-                            (offenePunkte.size() == 1 ? satz("offenem Punkt") : satz("offener Punkte")));
-    for (std::size_t i = 0; i < offenePunkte.size(); ++i)
-        text += (i ? "; " : " (") + offenePunkte[i] + (i + 1 == offenePunkte.size() ? ")" : "");
-    text += satz(". Begründung: %1", begruendung.substr(a, e - a + 1));
+    std::string punkte;
+    for (const std::string &p : offenePunkte)
+        punkte += (punkte.empty() ? "" : "; ") + p;
+    // Ein ganzer Satz je Fall: aus Stücken übersetzt bliebe der englische Bericht halb deutsch (R2-WC-5).
+    const std::string grund = begruendung.substr(a, e - a + 1);
+    const std::string text = offenePunkte.empty()       ? satz("Turnier trotz Hindernis abgeschlossen. Begründung: %1", grund)
+                             : offenePunkte.size() == 1 ? satz("Turnier trotz 1 offenem Punkt abgeschlossen (%1). Begründung: %2", punkte, grund)
+                                                        : satz("Turnier trotz %1 offener Punkte abgeschlossen (%2). Begründung: %3", offenePunkte.size(), punkte, grund);
     schliesseTurnierAb(t, jetzt);
     vermerke(t, jetzt, "Abschluss", text);
     return true;
@@ -1351,6 +1354,38 @@ int aktiveWertungsrichter(const Turnier &t)
                                           [&](int id) { return std::find(aus.begin(), aus.end(), id) == aus.end(); }));
 }
 
+int stichrundeOhneWertungsrichter(const Turnier &t, int id)
+{
+    for (std::size_t i = 0; i < t.stichrunden.size(); ++i) {
+        const Stichrunde &s = t.stichrunden[i];
+        const std::vector<int> &ids = richterDerStichrunde(t, s);
+        const auto it = std::find(ids.begin(), ids.end(), id);
+        if (it == ids.end() || !stichrundeGewertet(s) || ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
+            continue;
+        const auto w = static_cast<std::size_t>(it - ids.begin());
+        for (const auto &tanz : s.wertungen)
+            for (const auto &zeile : tanz)
+                if (w < zeile.size() && zeile[w] == 0)
+                    return static_cast<int>(i);
+    }
+    return -1;
+}
+
+static void streicheAusStichrunde(Turnier &t, Stichrunde &s, int id)
+{
+    std::vector<int> ids = richterDerStichrunde(t, s);
+    const auto w = std::find(ids.begin(), ids.end(), id) - ids.begin();
+    for (auto &tanz : s.wertungen)
+        for (auto &zeile : tanz)
+            if (w < static_cast<std::ptrdiff_t>(zeile.size()))
+                zeile.erase(zeile.begin() + w);
+    std::erase(ids, id);
+    std::erase(s.erfassteZettel, id);
+    for (Wrgruppe &g : s.wrGruppen)
+        std::erase(g.wertungsrichterIds, id);
+    s.wertungsrichterIds = std::move(ids);
+}
+
 // Wechsel ab gerichtswechselAbRunde, gemerkt für die Rücknahme.
 static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<int> &neu, const std::string &entschiedenVon = {})
 {
@@ -1369,6 +1404,8 @@ static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<i
         if (!g.ajs.empty() || !g.wr.empty())
             w.gruppen.push_back(std::move(g));
     }
+    if (const int i = stichrundeOhneWertungsrichter(t, altId); i >= 0 && std::find(neu.begin(), neu.end(), altId) == neu.end())
+        streicheAusStichrunde(t, t.stichrunden[static_cast<std::size_t>(i)], altId);
     setzeWertungsrichter(t, neu);
     t.ablauf.gerichtswechsel.push_back(std::move(w));
 }
@@ -1463,8 +1500,10 @@ std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t)
     if (gerichtswechselAbRunde(t) > w->abRunde)
         return satz("Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).",
                     rundenName(t, w->abRunde));
+    std::vector<int> ohneIhn = w->vorher; // aus einer Stichrunde gestrichen
+    std::erase(ohneIhn, w->altId);
     for (const Stichrunde &s : t.stichrunden)
-        if (stichrundeGewertet(s) && richterDerStichrunde(t, s) == w->nachher)
+        if (const auto &ids = richterDerStichrunde(t, s); stichrundeGewertet(s) && (ids == w->nachher || ids == ohneIhn))
             return satz("Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).", stichrundenName(s));
     return {};
 }
@@ -1615,7 +1654,7 @@ void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t
         const auto &ids = effektiveWertungsrichter(t, r);
         soll = ids.size();
         for (int id : ids)
-            ist += summenzettelErfasst(r, id);
+            ist += summenzettelErfasst(t, r, id);
         return;
     }
     if (r.eingabeart == Eingabeart::Kreuzsumme && istKreuzrunde(r)) {
@@ -1900,6 +1939,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                     return wartet(offen);
                 return wartet(zettelOffen());
             }
+            if (r->eingabeart == Eingabeart::Kreuzsumme && was == Zaehlung::Zettel && ist < soll) // falsche Summe, nicht bestätigt (G-A14)
+                return wartet(zettelOffen());
             if (r->eingabeart == Eingabeart::Einzelkreuze) {
                 const auto &ids = effektiveWertungsrichter(t, *r);
                 auto ab = std::count_if(ids.begin(), ids.end(),
@@ -2136,10 +2177,17 @@ std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turn
 {
     Turnier danach = t;
     std::vector<std::string> l;
-    if (setzeErsatzwertungsrichter(danach, altId, neuId))
-        for (const Pruefhinweis &p : gerichtshinweise(v, danach, k))
-            if (p.schwere == Pruefhinweis::Schwere::Fehler && !p.abweichung) // die Zahl ändert ein Ersatz nicht
-                l.push_back(gerichtstext(p));
+    if (!setzeErsatzwertungsrichter(danach, altId, neuId))
+        return l;
+    // Landesverbände (D 8.3.1) und Auslandsanteil (D 8.1.4.1) sperren nicht, gehören aber in den Bericht. Annahme: Gefragt wird
+    // nur, was erst der Ersatz auslöst, auch nach Turnierbeginn (R2-BC-3).
+    const std::vector<Pruefhinweis> vorher = gerichtshinweise(v, t, k);
+    const auto neu = [&](const Pruefhinweis &p) {
+        return std::none_of(vorher.begin(), vorher.end(), [&](const Pruefhinweis &x) { return x.text == p.text; });
+    };
+    for (const Pruefhinweis &p : gerichtshinweise(v, danach, k))
+        if (!p.abweichung && (p.schwere == Pruefhinweis::Schwere::Fehler || (p.vermerk && neu(p)))) // die Zahl ändert ein Ersatz nicht
+            l.push_back(gerichtstext(p));
     return l;
 }
 
@@ -2274,8 +2322,8 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
                                             : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
                                                    t.startklasse, t.startgruppe, t.turnierform));
         // Aus dem Import kann eine Form kommen, die das Regelwerk nicht führt: keine Mindestzahl, Rundenfolge und Pausen wie im Regelfall.
-        if (verbandDesTurniers(t) == Verband::WDSF && !t.turnierform.empty() && !w->turnierform(t.turnierform)) // nur WDSF
-            dazu(Thema::Turnierdaten, satz("Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.", t.turnierform));
+        if (const std::string x = turnierformHinweis(regelnDesTurniers(v, t), *w, t.turnierform); verbandDesTurniers(t) == Verband::WDSF && !x.empty()) // nur WDSF
+            dazu(Thema::Turnierdaten, x);
         // Andere Form, weil dort eine andere Zahl der Wertungsrichter gilt (Formation, D 8.1.9).
         const std::string praefix = regelnDesTurniers(v, t).regeln.fundstellenPraefix + " ";
         const Turnierform *f = w->turnierform(t.turnierform);

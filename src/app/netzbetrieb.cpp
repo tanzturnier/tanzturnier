@@ -41,6 +41,7 @@
 namespace tz {
 
 namespace {
+const QString kMerkeTeams = QStringLiteral("teams"); // Merkliste der bestätigten Aufstellungen
 
 const char *const kBereich = "veranstaltung";
 const char *const kBereichKopf = "stand:kopf";
@@ -390,23 +391,26 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
     if (bereich == kSperreTurniere) {
         const QJsonArray ids = teil.value(QStringLiteral("turnierIds")).toArray();
         const QJsonObject neu = teil.value(QStringLiteral("neu")).toObject();
-        std::vector<Turnier> liste;
+        const auto finde = [&v](int id) {
+            const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
+            return it == v.turniere.end() ? nullptr : &*it;
+        };
+        QList<int> reihe;
+        std::vector<Turnier> neue;
         QSet<int> drin;
         for (const QJsonValue &w : ids) {
             const int id = w.toInt();
             if (id <= 0 || drin.contains(id))
                 return fehlschlag(Netzbetrieb::tr("Turnierliste ungültig (Turnier %1)").arg(id));
             drin.insert(id);
-            const auto alt = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
-            if (alt != v.turniere.end()) {
-                liste.push_back(*alt);
+            reihe.append(id);
+            if (finde(id))
                 continue;
-            }
             QString f;
             const auto t = turnierAus(neu.value(QString::number(id)).toObject(), &f);
             if (!t || t->id != id)
                 return fehlschlag(Netzbetrieb::tr("Neues Turnier %1 nicht lesbar%2").arg(id).arg(f.isEmpty() ? QString() : QStringLiteral(": ") + f));
-            liste.push_back(*t);
+            neue.push_back(*t);
         }
         // Nur Reihenfolge und neue IDs übernehmen: Turniere, die der Absender
         // nicht kannte (inzwischen am Hauptrechner angelegt), bleiben, hinten.
@@ -416,17 +420,38 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
             bekannt.insert(w.toInt());
         for (const Turnier &t : v.turniere)
             if (!drin.contains(t.id) && mitBekannt && !bekannt.contains(t.id)) {
-                liste.push_back(t);
+                reihe.append(t.id);
                 drin.insert(t.id);
             }
-        for (const Turnier &t : v.turniere)
-            if (!drin.contains(t.id) && gesperrt.contains(t.id))
+        QList<int> weg;
+        for (const Turnier &t : v.turniere) {
+            if (drin.contains(t.id))
+                continue;
+            weg.append(t.id);
+            if (gesperrt.contains(t.id))
                 return fehlschlag(Netzbetrieb::tr("„%1“ wird gerade an einem anderen Rechner bearbeitet und kann nicht "
                                                   "gelöscht werden.")
                                       .arg(QString::fromStdString(t.titel)));
-        for (const Turnier &t : v.turniere)
-            if (!drin.contains(t.id))
-                entferneTurnierAusZeitplan(v, t.id);
+            // Gemeinsam getanzt: Das Löschen ändert auch das führende Turnier bzw. die Partner.
+            std::vector<const Turnier *> mit = partnerturniere(v, t);
+            if (const Turnier *f = fuehrendesTurnier(v, t))
+                mit.push_back(f);
+            for (const Turnier *p : mit)
+                if (gesperrt.contains(p->id))
+                    return fehlschlag(Netzbetrieb::tr("„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner "
+                                                      "bearbeitet. Gelöscht werden kann es erst danach.")
+                                          .arg(QString::fromStdString(t.titel), QString::fromStdString(p->titel)));
+        }
+        // Wie am eigenen Rechner löschen: Die Paare der Partner gehen zurück, keine Kombination nennt das Turnier weiter.
+        for (int id : weg)
+            entferneTurnier(v, static_cast<int>(finde(id) - v.turniere.data()));
+        std::vector<Turnier> liste;
+        for (int id : reihe) {
+            if (Turnier *t = finde(id))
+                liste.push_back(std::move(*t));
+            else
+                liste.push_back(std::move(*std::find_if(neue.begin(), neue.end(), [id](const Turnier &x) { return x.id == id; })));
+        }
         v.turniere = std::move(liste);
         raeumeErrechneteKombinationen(v);
         return true;
@@ -538,7 +563,7 @@ bool Netzeinstellungen::speichern(QString *fehler) const
             o = QJsonDocument::fromJson(alt.readAll()).object();
     }
     o[QStringLiteral("format")] = 1;
-    o[QStringLiteral("rechnerKennung")] = rechnerKennung;
+    o[QStringLiteral("rechnerKennung")] = neueKennung.isEmpty() ? rechnerKennung : neueKennung;
     if (!o.contains(QStringLiteral("rechnerName")))
         o[QStringLiteral("rechnerName")] = rechnerName;
     o[QStringLiteral("angeheftet")] = hashAlsJson(angeheftet);
@@ -713,6 +738,8 @@ bool Netzbetrieb::starte(QString *fehlerText)
                               .arg(m_e.ankuendigungsPort));
         }
     }
+    if (!m_e.neueKennung.isEmpty())
+        m_e.rechnerKennung = std::exchange(m_e.neueKennung, {});
     m_knoten = std::make_unique<netz::Knoten>(m_e.rechnerKennung, m_e.rechnerName, m_kanal.data(), m_uhr, m_zeiten);
     m_knoten->setzeDienstAdresse(m_dienstAdresse, m_e.dienstPort);
     m_knoten->setzeProgramm(m_programm);
@@ -723,6 +750,17 @@ bool Netzbetrieb::starte(QString *fehlerText)
     m_knoten->setzeAngeheftete(m_e.angeheftet);
     m_knoten->setzeDiagnosequelle([this] { return m_diagnosequelle ? m_diagnosequelle() : QByteArray(); });
     connect(m_knoten.get(), &netz::Knoten::diagnoseEmpfangen, this, &Netzbetrieb::diagnoseEmpfangen);
+    // R2-NP-03: kopiertes Rechnerabbild. Die laufende Teilnahme behält die alte Kennung, an ihr hängen die Sperren.
+    connect(m_knoten.get(), &netz::Knoten::gleicheKennung, this, [this](const QString &name) {
+        if (!m_e.neueKennung.isEmpty())
+            return;
+        m_e.neueKennung = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        m_e.speichern();
+        melde(Fehlerart::AndererHauptrechner,
+              tr("Der Rechner „%1“ hat dieselbe Rechnerkennung wie dieser, vermutlich stammen beide aus demselben Rechnerabbild. "
+                 "Dieser Rechner hat sich eine neue Kennung gegeben. Bitte Tanzturnier hier neu starten.")
+                  .arg(name));
+    });
 
     connect(m_knoten.get(), &netz::Knoten::rolleGeaendert, this, [this](netz::Rolle r) {
         protokolliere(QStringLiteral("Rolle: %1").arg(netz::rolleText(r)));
@@ -1340,6 +1378,7 @@ void Netzbetrieb::pruefeBestaetigtes(const QString &jetzt)
     if (!fehlt.isEmpty())
         emit bestaetigtesFehlt(fehlt);
     pruefeBestaetigteCheckins();
+    pruefeBestaetigteTeams();
     pruefeBestaetigteZahlungen();
     pruefeBestaetigteTurnierliste();
 }
@@ -1610,6 +1649,60 @@ bool Netzbetrieb::hierBestaetigt(const QJsonObject &gemerkt) const
 
 // Zahlungen werden nie gelöscht, nur zurückgenommen (eigene Buchung): Fehlt eine Kennung, fehlt die Buchung. Eigene stehen in
 // der Merkliste, die übrigen hatte dieser Rechner empfangen (vergleicheVerlauf).
+// Bestätigte Aufstellungen stehen am Starter, nicht im Turnier: `bestaetigt/` sieht sie nicht (G-V5).
+void Netzbetrieb::pruefeBestaetigteTeams()
+{
+    if (!m_empfangen)
+        return;
+    QList<QJsonObject> bleiben;
+    QMap<int, QMap<int, Teamstand>> fehlend; // je Turnier und Starter, spätere Änderungen obenauf
+    QMap<int, QList<QJsonObject>> herkunft;
+    for (const QJsonObject &o : gemerkte(kMerkeTeams)) {
+        const QList<Teameingabe> l = teamsAus(QJsonArray{o.value(QStringLiteral("starter"))});
+        if (l.isEmpty())
+            continue;
+        const int turnier = o.value(QStringLiteral("turnier")).toInt();
+        if (hierBestaetigt(o) || teamaenderungWirkt(*m_empfangen, l.first().team, l.first().aenderung)) {
+            bleiben << o;
+            continue;
+        }
+        Teamstand &t = fehlend[turnier][l.first().team.id];
+        merkeAenderung(t.aenderung, l.first().aenderung);
+        t.team = l.first().team;
+        t.stand = 1;
+        herkunft[turnier] << o;
+    }
+    if (fehlend.isEmpty())
+        return;
+    Veranstaltung ohne = *m_empfangen;
+    ohne.turniere.clear();
+    const QJsonObject dort = nachJson(ohne);
+    QList<int> gemeldet;
+    for (auto it = fehlend.cbegin(); it != fehlend.cend(); ++it) {
+        const int id = it.key();
+        const QString b = netz::turnierSperrbereich(id);
+        const auto vorher = m_teams.value(id);
+        m_teams[id] = it.value(); // starterImAuftrag() nimmt die offenen Änderungen von dort
+        const QJsonArray starter = starterImAuftrag(id, dort, m_teile.value(id));
+        if (vorher.isEmpty())
+            m_teams.remove(id);
+        else
+            m_teams[id] = vorher;
+        const QString pfad = starter.isEmpty() ? QString()
+                                               : sichereDatei(b, QStringLiteral("turnier%1").arg(id),
+                                                              QJsonObject{{QStringLiteral("turnier"), id}, {QStringLiteral("bereich"), b},
+                                                                          {QStringLiteral("starter"), starter}, {QStringLiteral("nurTeam"), true}},
+                                                              m_teile.value(id), tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"));
+        if (pfad.isEmpty())
+            bleiben << herkunft.value(id); // das nächste Verbinden versucht es wieder
+        else
+            gemeldet << id;
+    }
+    schreibeMerkliste(kMerkeTeams, bleiben);
+    if (!gemeldet.isEmpty())
+        emit bestaetigtesFehlt(gemeldet);
+}
+
 void Netzbetrieb::pruefeBestaetigteZahlungen()
 {
     if (!m_empfangen)
@@ -2071,6 +2164,14 @@ bool Netzbetrieb::schliesseTeamsAb(bool voll)
             if (fertig(x.value()) && m_empfangen && !teamaenderungWirkt(*m_empfangen, x->team, x->aenderung)) {
                 offen.insert(x.key(), {x->aenderung, 1, 0, 0, x->team}); // offen, damit die Prüfliste sie mitnimmt
                 namen << QString::fromStdString(anzeigename(x->team));
+            }
+        // Eingetragenes merken: Ein später geöffneter älterer Stand hat es nicht (G-V5).
+        for (auto x = m_teams[id].cbegin(); x != m_teams[id].cend(); ++x)
+            if (fertig(x.value()) && !offen.contains(x.key())) {
+                Veranstaltung nur;
+                nur.starter.push_back(x->team);
+                const QJsonObject s = nachJson(nur).value(QStringLiteral("starter")).toArray().first().toObject();
+                merke(kMerkeTeams, {{QStringLiteral("turnier"), id}, {QStringLiteral("starter"), mitTeamaenderung(s, x->aenderung)}});
             }
         m_teams[id].removeIf([&](const QMap<int, Teamstand>::iterator &x) { return fertig(x.value()); });
         const bool ausstehend = m_schmutzig.contains(id) || m_unterwegs.contains(id);

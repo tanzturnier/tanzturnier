@@ -588,6 +588,14 @@ void Webserver::routenDigi()
             return antwortFuer(a, QJsonObject{{"fehler", "begruendung_fehlt"},
                                               {"text", QSATZ("Bitte eine Begründung für die Korrektur angeben.")}},
                                        Status::UnprocessableEntity);
+        // R2-BC-2: Bei WDSF-Turnieren entsperrt nur die Chairperson; ihr Kennwort verlangt das Programm, nicht diese Seite.
+        const auto &turniere = m_veranstaltung.turniere;
+        if (const auto t = std::ranges::find(turniere, k["turnierId"].toInt(), &Turnier::id);
+            t != turniere.end() && verbandDesTurniers(*t) == Verband::WDSF)
+            return antwortFuer(a, QJsonObject{{"fehler", "chairperson"},
+                                              {"text", QSATZ("Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. "
+                                                             "Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.")}},
+                               Status::Forbidden);
         const QString wer = k["wer"].toString().trimmed().left(100);
         const bool ok = m_digi.entsperreBogen(k["turnierId"].toInt(), k["runde"].toInt(), k["wertungsrichterId"].toInt(),
                                               begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer,

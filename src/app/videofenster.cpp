@@ -1151,6 +1151,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
             return;
         const QSignalBlocker sperre(m_gruppe);
         m_gruppe->setValue(1); // ein neuer Tanz beginnt mit der ersten Gruppe
+        fuellePaare();
         uebernehmeAuswahl();
     });
     for (QComboBox *box : {m_paar, m_offizieller, m_platz})
@@ -1615,30 +1616,7 @@ void VideoSteuerung::fuelleAbhaengige()
     if (neueRunde)
         m_gruppe->setValue(1);
 
-    // Paare: Starterfeld der Runde, ohne Runde die startenden Meldungen.
-    const QVariant altPaar = m_paar->currentData();
-    m_paar->clear();
-    if (t) {
-        std::vector<int> nummern;
-        if (r)
-            nummern = r->startnummern;
-        else
-            for (const Meldung &m : t->meldungen)
-                if (startet(m))
-                    nummern.push_back(m.startnummer);
-        std::sort(nummern.begin(), nummern.end());
-        // Einzelvorträge (Formation): in Auftrittsfolge, „nächstes“ ist dann der nächste Auftritt.
-        if (r && r->einzelvortrag)
-            if (const std::vector<int> folge = startfolge(*t, *r); folge.size() == nummern.size())
-                nummern = folge;
-        for (int nr : nummern) {
-            if (const Starter *st = starterMitNummer(m_v, *t, nr); st && st->gesperrt)
-                continue; // geht nicht auf Sendung (kern/paarsperre.h)
-            const QString name = videoStarterName(m_v, *t, nr);
-            m_paar->addItem(name.isEmpty() ? QString::number(nr) : tr("%1 – %2").arg(nr).arg(name), nr);
-        }
-    }
-    waehleNachDaten(m_paar, altPaar, 0);
+    fuellePaare();
 
     // Offizielle: Funktionäre mit Rolle im Turnier, dann die Wertungsrichter.
     const QVariant altOff = m_offizieller->currentData();
@@ -1714,6 +1692,48 @@ void VideoSteuerung::fuelleAbhaengige()
         }
     }
     waehleNachDaten(m_platz, altPlatz, platzVorgabe);
+    m_fuellt = vorher;
+}
+
+void VideoSteuerung::fuellePaare()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    const bool vorher = m_fuellt;
+    m_fuellt = true;
+    // Paare: Starterfeld der Runde, ohne Runde die startenden Meldungen.
+    const QVariant altPaar = m_paar->currentData();
+    m_paar->clear();
+    if (t) {
+        std::vector<int> nummern;
+        if (r)
+            nummern = r->startnummern;
+        else
+            for (const Meldung &m : t->meldungen)
+                if (startet(m))
+                    nummern.push_back(m.startnummer);
+        std::sort(nummern.begin(), nummern.end());
+        // Einzelvorträge (Formation) und Solotänze: in Auftrittsfolge, „nächstes“ ist dann der nächste Auftritt.
+        if (r) {
+            const int tanz = datenInt(m_tanz, -1);
+            const std::vector<int> folge = r->einzelvortrag ? startfolge(*t, *r) : solofolge(*t, *r, tanz);
+            if (r->einzelvortrag ? folge.size() == nummern.size() : !folge.empty()) {
+                // Wer ausgefallen ist, steht nicht in der Solofolge und bleibt hinten wählbar.
+                std::vector<int> geordnet = folge;
+                for (int nr : nummern)
+                    if (std::find(folge.begin(), folge.end(), nr) == folge.end())
+                        geordnet.push_back(nr);
+                nummern = geordnet;
+            }
+        }
+        for (int nr : nummern) {
+            if (const Starter *st = starterMitNummer(m_v, *t, nr); st && st->gesperrt)
+                continue; // geht nicht auf Sendung (kern/paarsperre.h)
+            const QString name = videoStarterName(m_v, *t, nr);
+            m_paar->addItem(name.isEmpty() ? QString::number(nr) : tr("%1 – %2").arg(nr).arg(name), nr);
+        }
+    }
+    waehleNachDaten(m_paar, altPaar, 0);
     m_fuellt = vorher;
 }
 

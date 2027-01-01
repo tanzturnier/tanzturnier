@@ -201,6 +201,27 @@ private slots:
         QVERIFY(grund.contains("/gibt/es/nicht") && grund.contains("Administrator"));
     }
 
+    // R2-VA-2: Ein abgelehntes oder gescheitertes Update startete unter Windows wortlos die alte Version.
+    void windowsMeldetAbgelehntesUpdate()
+    {
+        const QByteArray s = Updateinstallation::windowsSkript();
+        QVERIFY(s.contains("ExitCode -eq 0"));
+        QVERIFY(s.contains("Popup($Text"));
+        QVERIFY(!s.contains("-Wait } catch { }\n}"));
+    }
+
+    // R2-VA-1: Unter Windows fehlte der Eintrag unter „Apps“.
+    void installerTraegtSichEin()
+    {
+        QFile f(QStringLiteral(TZ_QUELLE "/paket/windows/tanzturnier.nsi"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray s = f.readAll();
+        QVERIFY(s.contains("CurrentVersion\\Uninstall\\Tanzturnier"));
+        QVERIFY(s.contains("\"UninstallString\""));
+        QVERIFY(s.contains("\"DisplayName\""));
+        QVERIFY(s.contains("DeleteRegKey HKLM \"${APPS_SCHLUESSEL}\""));
+    }
+
     // Ablauf des Tauschskripts mit nachgestellten Mac-Befehlen: Erfolg, Ziel fehlt noch, Tausch verweigert.
     void tauschskript_data()
     {

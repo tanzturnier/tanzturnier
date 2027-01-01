@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QStorageInfo>
 #include <QSet>
 
 #include "daten/layoutdatei.h"
@@ -2519,17 +2520,58 @@ bool ausJson(const QJsonObject &o, Veranstaltung &v, QString *fehler)
     return true;
 }
 
+QString mitPlattenursache(const QString &pfad, const QString &fehler)
+{
+    const QString w = plattenWarnung(pfad);
+    return w.isEmpty() ? fehler : fehler + u' ' + w;
+}
+
+std::function<qint64(const QString &)> &freierPlatzErsatz()
+{
+    static std::function<qint64(const QString &)> ersatz;
+    return ersatz;
+}
+
+QByteArray ohneKennwortPruefwert(const QByteArray &datei)
+{
+    QJsonObject o = QJsonDocument::fromJson(datei).object();
+    if (!o.contains(QLatin1String("chairKennwort")))
+        return datei;
+    o.remove(QLatin1String("chairKennwort"));
+    return QJsonDocument(o).toJson();
+}
+
+QString plattenWarnung(const QString &pfad)
+{
+    const QString ordner = QFileInfo(pfad).absolutePath();
+    const qint64 frei = freierPlatzErsatz() ? freierPlatzErsatz()(ordner) : QStorageInfo(ordner).bytesAvailable();
+    if (frei < 0 || frei >= kPlatzWarngrenze)
+        return {};
+    return QSATZ("Die Platte ist fast voll: nur noch %1 MB frei.").arg(frei / (1024 * 1024));
+}
+
+void nurFuerBesitzer(QFileDevice &f)
+{
+#ifndef Q_OS_WIN // unter Windows regelt das der Benutzerordner
+    // Fehlschläge (FAT-Stick) sind kein Grund, nicht zu speichern.
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#else
+    Q_UNUSED(f)
+#endif
+}
+
 bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler, QByteArray *geschrieben)
 {
     QSaveFile datei(pfad);
     if (!datei.open(QIODevice::WriteOnly)) {
-        setzeFehler(fehler, datei.errorString());
+        setzeFehler(fehler, mitPlattenursache(pfad, datei.errorString()));
         return false;
     }
+    nurFuerBesitzer(datei);
     const QByteArray inhalt = QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented);
     datei.write(inhalt);
     if (!datei.commit()) {
-        setzeFehler(fehler, datei.errorString());
+        setzeFehler(fehler, mitPlattenursache(pfad, datei.errorString()));
         return false;
     }
     if (geschrieben)

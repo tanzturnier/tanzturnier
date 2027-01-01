@@ -279,9 +279,13 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
         for (Schnittoption &o : a.optionen)
             if (o.ziel == Rundenziel::Zwischenrunde) {
                 o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-                o.begruendung = satz("Nach der Regel ist wegen des Gleichstands keine Zahl möglich: weitere Zwischenrunde nach "
-                                     "Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)",
-                                     fundstelle(r.regeln, Fundstelle::Turnierbericht));
+                o.begruendung = !r.gleichstandAmTeilerVorher && 2 * (teiler + r.gesetzteFuerNaechsteRunde) < n
+                                    ? satz("Die Kreuzvorgabe %1 liegt unter der Hälfte der %2 Paare (TSO F I 6.5.4.1), deshalb ist keine Zahl möglich: "
+                                           "weitere Zwischenrunde nach Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%3)",
+                                           teiler, n, fundstelle(r.regeln, Fundstelle::Turnierbericht))
+                                    : satz("Nach der Regel ist wegen des Gleichstands keine Zahl möglich: weitere Zwischenrunde nach "
+                                           "Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%1)",
+                                           fundstelle(r.regeln, Fundstelle::Turnierbericht));
             }
 
     // Vorschlag: der Regelfall aus rundenablauf, sofern er hier nicht unzulässig ist;

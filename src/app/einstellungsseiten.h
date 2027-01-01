@@ -22,6 +22,8 @@ public:
     int verschiebe(int index, int schritte);
     void sortiere();
     void loesche(int index);
+    // Sperren im Netz prüfen und mit allen Folgen nachfragen. Auch für „Turnier löschen …“ auf der Turnierseite.
+    static bool darfLoeschen(Kontext &k, QWidget *fenster, int index);
     QTableWidget *tabelle() const { return m_tabelle; }
     int gewaehlt() const;
     void waehle(int index);

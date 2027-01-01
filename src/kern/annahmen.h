@@ -129,6 +129,8 @@ struct Annahmen {
     // werden anhand der vorherigen Runde berücksichtigt. Wo es keine absolute
     // Wertung im Viertelfinale gibt (World Open), sind auch 15–24 Paare ein
     // Halbfinale, wenn nach der Vorgabe das Finale folgt.
+    // Die erste Runde im Paartanz ist nur bis 12 Paare und nur vor dem Finale
+    // ein Halbfinale, sonst „erste Runde“ mit Kreuzen (Rules E.8.1.1, R2-WR-3).
     bool ajsRundentypAusPaarzahl = true;
     // AJS-A9 (Frage A8): Ausgeschiedene einer AJS-Runde werden nach Gesamtpunkten
     // platziert, Gleichstand = geteilter Platz („13.–14.“).

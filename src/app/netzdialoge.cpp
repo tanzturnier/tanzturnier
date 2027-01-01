@@ -511,8 +511,9 @@ void NetzAnbindung::verknuepfen()
                     m_fenster->statusBar()->showMessage(tr("%1: Eingaben von vor der Unterbrechung übernommen.").arg(name), 15000);
                 else
                     melde(tr("Eingaben nicht übertragen"),
-                          tr("%1 wurde inzwischen an einem anderen Rechner bearbeitet. Was an diesem Rechner noch nicht übertragen war, "
-                             "liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.").arg(name),
+                          tr("%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am "
+                             "Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter "
+                             "„Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.").arg(name),
                           false);
             },
             Qt::QueuedConnection);

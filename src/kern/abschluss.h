@@ -41,6 +41,7 @@ struct Abschlusslage {
     std::string partnermeldungen;         // kombiniert: partnermeldungenHinweis, leer = nichts liegen geblieben
     int ausfaelleUnvollstaendig = 0;      // pruefeAusfall nicht leer
     int disqualifikationenOhneBegruendung = 0; // C 19.2
+    std::vector<int> liftOhneDisqualifikation; // Startnummern: Mehrheit erkannte Lift, nicht disqualifiziert (F I 6.7.2, G I 17.6)
     // Unterlagen
     bool turnierberichtErstellt = false;  // C 16.3.2
     int berichtspflichtigeVorfaelleOhneVermerk = 0; // C 16.3.2, C 19.2, C 12.5, D 11.8

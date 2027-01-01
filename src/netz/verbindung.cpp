@@ -21,6 +21,9 @@ namespace tz::netz {
 namespace {
 constexpr qint64 kMaxNachricht = 64 * 1024 * 1024; // vollständiger Abzug großer Veranstaltungen
 constexpr int kAnmeldefristMs = 5000;
+// R2-DS-2: Obergrenzen. Bis 30 Rechner müssen weiter gehen, auch hinter einer gemeinsamen Adresse.
+constexpr int kSitzungenHoechstens = 200;
+constexpr int kUnangemeldetJeAdresse = 40;
 // Große Nachrichten gehen in kleinen Rahmen hinaus (für WebSocket eine Nachricht wie zuvor). Jeder angekommene Rahmen ist ein
 // Lebenszeichen: Ein ganzer Stand kann auf einer langsamen Leitung länger dauern als rotAbMs.
 constexpr quint64 kRahmenBytes = 16 * 1024;
@@ -254,6 +257,15 @@ void HauptrechnerDienst::neueVerbindung()
         if (!ws)
             break;
         ws->setParent(this);
+        const QHostAddress adresse = ws->peerAddress();
+        const auto unangemeldet = std::count_if(m_sitzungen.cbegin(), m_sitzungen.cend(), [&](const Sitzung &x) {
+            return !x.angemeldet && x.ws->peerAddress() == adresse;
+        });
+        if (m_sitzungen.size() >= kSitzungenHoechstens || unangemeldet >= kUnangemeldetJeAdresse) {
+            ws->abort();
+            ws->deleteLater();
+            continue;
+        }
         ws->setMaxAllowedIncomingMessageSize(kMaxNachricht);
         ws->setOutgoingFrameSize(kRahmenBytes);
         Sitzung s;

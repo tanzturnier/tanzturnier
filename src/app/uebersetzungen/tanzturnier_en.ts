@@ -173,6 +173,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
 <context>
     <name>Kern</name>
     <message>
+        <source>Nr. %1 war in „%2“ abgemeldet und startet stattdessen in „%3“.</source>
+        <translation>No. %1 had been withdrawn in “%2” and starts in “%3” instead.</translation>
+    </message>
+    <message>
+        <source> Seine Wertungen in der laufenden Stichrunde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet.</source>
+        <translation> Their marks in the current dance-off have been deleted; it is completed with the remaining %1 adjudicators.</translation>
+    </message>
+    <message>
+        <source>Schon gemeldet: Die Meldung steht in „%1“, gehört zu „%2“ und ist dort abgemeldet. Zu „%3“ wechselt das Paar auf der Turnierseite von „%1“ mit „Paar nachmelden …“.</source>
+        <translation>Already entered: the entry is in “%1”, belongs to “%2” and has been withdrawn there. To move the couple to “%3”, use “Add late entry …” on the competition page of “%1”.</translation>
+    </message>
+    <message>
+        <source>Für die Turnierform „%1“ nennt das Regelwerk bei dieser Wettbewerbsart keine Zahl der Wertungsrichter; sie ist nicht geprüft.</source>
+        <translation>For the competition form “%1” the rules give no number of adjudicators for this type of competition; it has not been checked.</translation>
+    </message>
+    <message>
+        <source>Bei absoluter Wertung tanzen höchstens %1 Paare je Heat (Chairperson&apos;s Handbook 4.2).</source>
+        <translation>With the absolute judging system, at most %1 couples dance per heat (Chairperson&apos;s Handbook 4.2).</translation>
+    </message>
+    <message>
         <source>Das Turnier fällt aus.</source>
         <translation>The competition is cancelled.</translation>
     </message>
@@ -1233,16 +1253,16 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Cancellation withdrawn: %1</translation>
     </message>
     <message>
-        <source>Turnier trotz %1 %2 abgeschlossen</source>
-        <translation>Competition completed despite %1 %2</translation>
+        <source>Turnier trotz Hindernis abgeschlossen. Begründung: %1</source>
+        <translation>Competition completed despite an obstacle. Reason: %1</translation>
     </message>
     <message>
-        <source>offenem Punkt</source>
-        <translation>open item</translation>
+        <source>Turnier trotz 1 offenem Punkt abgeschlossen (%1). Begründung: %2</source>
+        <translation>Competition completed despite 1 open item (%1). Reason: %2</translation>
     </message>
     <message>
-        <source>offener Punkte</source>
-        <translation>open items</translation>
+        <source>Turnier trotz %1 offener Punkte abgeschlossen (%2). Begründung: %3</source>
+        <translation>Competition completed despite %1 open items (%2). Reason: %3</translation>
     </message>
     <message>
         <source>. Begründung: %1</source>
@@ -1791,6 +1811,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Ausfall-Vermerk(e) unvollständig</source>
         <translation>Withdrawal note(s) incomplete</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert</source>
+        <translation>No. %1: The majority of the adjudicators recognised a lift, but the couple has not been disqualified</translation>
     </message>
     <message>
         <source>Disqualifikation(en) ohne Begründung (TSO %1)</source>
@@ -3537,6 +3561,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The block is planned for a different day.</translation>
     </message>
     <message>
+        <source>Ein späterer Block hat schon begonnen.</source>
+        <translation>A later block has already begun.</translation>
+    </message>
+    <message>
+        <source>Die geplante Zeit des Blocks ist längst vorbei.</source>
+        <translation>The planned time of the block is long past.</translation>
+    </message>
+    <message>
         <source>Der Block hat schon begonnen.</source>
         <translation>The block has already started.</translation>
     </message>
@@ -3831,6 +3863,38 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen</source>
         <translation>Result uploaded to the WDSF incompletely or before a change</translation>
+    </message>
+    <message>
+        <source>Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.</source>
+        <translation>At WDSF competitions only the Chairperson may reopen a submitted sheet for correction. Please unlock it in the program on the competition computer, where the Chairperson’s password is requested.</translation>
+    </message>
+    <message>
+        <source>Der Stand wurde aus einer Sicherung wiederhergestellt.</source>
+        <translation>The data was restored from a backup.</translation>
+    </message>
+    <message>
+        <source>Buchung fehlt in der Sicherung: %1, %2</source>
+        <translation>Payment missing from the backup: %1, %2</translation>
+    </message>
+    <message>
+        <source>%1: Disqualifikation Nr. %2 fehlt in der Sicherung</source>
+        <translation>%1: disqualification of no. %2 is missing from the backup</translation>
+    </message>
+    <message>
+        <source>%1: Die besonderen Vorkommnisse weichen ab</source>
+        <translation>%1: the special incidents differ</translation>
+    </message>
+    <message>
+        <source>Die Platte ist fast voll: nur noch %1 MB frei.</source>
+        <translation>The disk is almost full: only %1 MB free.</translation>
+    </message>
+    <message>
+        <source>Dabei entfallen: Disqualifikation Nr. %1.</source>
+        <translation>This drops: disqualification of no. %1.</translation>
+    </message>
+    <message>
+        <source>%1: Vermerk fehlt in der Sicherung: %2</source>
+        <translation>%1: note missing from the backup: %2</translation>
     </message>
     <message>
         <source>Die Datei ist keine Layout-Vorlage.</source>
@@ -7925,6 +7989,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Because of the tie, no number is possible under the rule: another intermediate round by decision of the Tournament Director (D 4.5.1), with reasons (%1)</translation>
     </message>
     <message>
+        <source>Die Kreuzvorgabe %1 liegt unter der Hälfte der %2 Paare (TSO F I 6.5.4.1), deshalb ist keine Zahl möglich: weitere Zwischenrunde nach Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%3)</source>
+        <translation>The number of crosses %1 is below half of the %2 couples (TSO F I 6.5.4.1), so no number is possible: another intermediate round by decision of the competition director (D 4.5.1) with a reason (%3)</translation>
+    </message>
+    <message>
         <source>%1 (entschieden von %2)</source>
         <translation>%1 (decided by %2)</translation>
     </message>
@@ -11013,9 +11081,33 @@ The entrant is visible again at once with all marks and places and takes part ag
         <source>%1 · Aktive (* aufgestellt)</source>
         <translation>%1 · Members (* in the line-up)</translation>
     </message>
+    <message>
+        <source>Ergebnis wird geprüft. %1</source>
+        <translation>Result under review. %1</translation>
+    </message>
+    <message>
+        <source>gemeinsam %1</source>
+        <translation>combined: %1</translation>
+    </message>
+    <message>
+        <source>gemeinsam gewertet</source>
+        <translation>judged together</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
+    <message>
+        <source>%1 ist für „%2“ gemeldet und dort abgemeldet.
+
+Soll das Paar stattdessen in „%3“ starten? „%2“ führt es dann nicht mehr, auch nicht als fehlend in der Ergebnisdatei für die ESV.</source>
+        <translation>%1 is entered for “%2” and has been withdrawn there.
+
+Should the couple start in “%3” instead? “%2” will then no longer list it, not even as absent in the result file for the ESV.</translation>
+    </message>
+    <message>
+        <source>In der laufenden Stichrunde werden seine Wertungen gestrichen, sie wird ohne ihn zu Ende gewertet. Das lässt sich nicht zurücknehmen.</source>
+        <translation>In the current dance-off their marks are deleted and it is completed without them. This cannot be undone.</translation>
+    </message>
     <message>
         <source>Die Losung ändert beide Turniere und geht nur am Hauptrechner. Bitte beide Turniere dort öffnen und losen.</source>
         <translation>The draw changes both competitions and can only be done on the main computer. Please open both competitions there and draw.</translation>
@@ -20217,6 +20309,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
 </translation>
     </message>
     <message>
+        <source>Gesichert %1, Platte fast voll!</source>
+        <translation>Saved %1, disk almost full!</translation>
+    </message>
+    <message>
         <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
         <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
     </message>
@@ -23427,6 +23523,10 @@ Ihre Eingaben wurden gesichert unter: %1</source>
 Your input was saved to: %1</translation>
     </message>
     <message>
+        <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
+        <translation>%1: The main computer now has a different version. It was edited on another computer, or an older version is open on the main computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
+    </message>
+    <message>
         <source>Startgeld nicht gebucht</source>
         <translation>Entry fee not recorded</translation>
     </message>
@@ -24130,10 +24230,6 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <translation>Input not transferred</translation>
     </message>
     <message>
-        <source>%1 wurde inzwischen an einem anderen Rechner bearbeitet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
-        <translation>%1 has since been edited on another computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
-    </message>
-    <message>
         <source>Turniere an „%1“ führen</source>
         <translation>Run competitions on “%1”</translation>
     </message>
@@ -24421,6 +24517,10 @@ An older version of the event is probably open there. Please check there before 
         <translation>“%1” is currently being edited on another computer and cannot be deleted.</translation>
     </message>
     <message>
+        <source>„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner bearbeitet. Gelöscht werden kann es erst danach.</source>
+        <translation>“%1” is danced together with “%2”, which is currently being edited on another computer. It can only be deleted afterwards.</translation>
+    </message>
+    <message>
         <source>Unbekannter Bereich „%1“</source>
         <translation>Unknown section “%1”</translation>
     </message>
@@ -24449,6 +24549,10 @@ Saved: %2
 Now:   %3
 
 This happens after a reinstallation of the main computer – or if another computer is pretending to be it. Only discard the old fingerprint if you are sure.</translation>
+    </message>
+    <message>
+        <source>Der Rechner „%1“ hat dieselbe Rechnerkennung wie dieser, vermutlich stammen beide aus demselben Rechnerabbild. Dieser Rechner hat sich eine neue Kennung gegeben. Bitte Tanzturnier hier neu starten.</source>
+        <translation>The computer “%1” has the same computer ID as this one, probably both come from the same disk image. This computer has given itself a new ID. Please restart Tanzturnier here.</translation>
     </message>
     <message>
         <source>Das Zertifikat des Hauptrechners „%1“ passt nicht zum angekündigten Fingerabdruck.
@@ -30154,6 +30258,10 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Das Update lässt sich nicht entpacken. Die installierte Version bleibt unverändert.</source>
         <translation>The update cannot be unpacked. The installed version remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Das Update wurde nicht installiert: Die Rückfrage von Windows wurde abgelehnt oder die Installation ist gescheitert. Tanzturnier startet in der bisherigen Version.</source>
+        <translation>The update was not installed: the Windows prompt was declined or the installation failed. Tanzturnier starts in the previous version.</translation>
     </message>
     <message>
         <source>Das Update lässt sich nicht starten: %1</source>

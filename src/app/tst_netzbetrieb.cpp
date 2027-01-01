@@ -2499,6 +2499,56 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
     }
 
+    // R2-NP-03: Zwei Rechner aus demselben Abbild hatten dieselbe Kennung und erkannten sich nicht.
+    void gleicheKennungFaelltAuf()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2np3")));
+        const auto kennung = [&](const char *n) { return Netzeinstellungen::laden(f.dir.filePath(QLatin1String(n))).rechnerKennung; };
+        const QString alt = hr.b->einstellungen().rechnerKennung;
+        Platz klon;
+        klon.b = f.neu(QStringLiteral("KLON"), false, alt);
+        QVERIFY(klon.b);
+        klon.alsArbeitsplatz(); // sucht nur
+        QSignalSpy fehler(klon.b, &Netzbetrieb::fehler);
+        const auto gewarnt = [&] {
+            return std::ranges::any_of(fehler, [](const QList<QVariant> &x) { return x.at(1).toString().contains(QStringLiteral("dieselbe Rechnerkennung")); });
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(gewarnt(), 5000);
+        QVERIFY(kennung("KLON") != alt);
+        const QString neu = kennung("KLON");
+        QCOMPARE(kennung("KLON"), neu); // gespeichert: ein Neustart wechselt sie nicht noch einmal
+        QVERIFY(hr.b->einstellungen().neueKennung.isEmpty()); // der Rechner ohne Warnung behält seine
+    }
+
+    // G-V5: Eine bestätigte Teamänderung fehlte nach dem Wechsel auf eine ältere Sicherung still.
+    void aufstellungNachAeltererSicherung()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-gv5")));
+        const Veranstaltung kopie = hr.v;
+        QVERIFY(a1.sperre(1));
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt);
+        wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(hr.v), QStringLiteral("Alt Bleibt* Neu*"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        a1.b->sperreFreigeben(1);
+        QTest::qWait(300);
+        QCOMPARE(fehlt.size(), 0);
+        hr.v = kopie;
+        hr.b->standErsetzt();
+        QTRY_COMPARE_WITH_TIMEOUT(fehlt.size(), 1, 15000);
+        const auto liste = gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")));
+        QCOMPARE(liste.size(), 1);
+        const GesicherteEingabe e = liste.first();
+        QVERIFY(e.nurTeam);
+        Veranstaltung ziel = hr.v;
+        QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+        QCOMPARE(aktive(ziel), QStringLiteral("Alt Bleibt* Neu*"));
+    }
+
     // Gegenprüfung zur Prüfrunde 3, N3: Der Hauptrechner hat dasselbe Team inzwischen selbst geändert und trägt die Änderung vom
     // Arbeitsplatz nicht ein. Dort gilt sie dann nicht als erledigt, sondern liegt in der Prüfliste.
     void aufstellungGleichzeitigGeaendert()
@@ -2729,6 +2779,56 @@ private slots:
         QCOMPARE(ziel.turniere.size(), size_t(2));
         QCOMPARE(ziel.zeitplan.tage[0].positionen.size(), size_t(1));
         QCOMPARE(ziel.zeitplan.tage[0].positionen[0].id, 2);
+    }
+
+    // Turnier 2 tanzt gemeinsam mit Turnier 1, seine Paare stehen dort.
+    static void kombiniere(Veranstaltung &v)
+    {
+        Turnier &f = v.turniere[0], &p = v.turniere[1];
+        f.kombination.mitTurnierIds = {p.id};
+        for (Meldung m : p.meldungen) {
+            m.ursprungTurnierId = p.id;
+            f.meldungen.push_back(m);
+        }
+        p.meldungen.clear();
+    }
+
+    // Löscht ein Arbeitsplatz ein kombiniertes Turnier, gingen am Hauptrechner die Paare des Partners verloren.
+    void kombiniertesTurnierAmArbeitsplatzGeloescht()
+    {
+        Veranstaltung v = probe2b("kennung-kombi");
+        const size_t paare = v.turniere[1].meldungen.size();
+        QVERIFY(paare > 0);
+        kombiniere(v);
+        const size_t alle = v.turniere[0].meldungen.size();
+        Veranstaltung ap = v, ziel = v;
+        entferneTurnier(ap, 1); // Partner gelöscht: Die Paare bleiben im führenden, das ihn nicht mehr nennt
+        QVERIFY(wendeKopfteilAn(ziel, kSperreTurniere, kopfteil(ap, kSperreTurniere, {1, 2})));
+        QCOMPARE(ziel.turniere.size(), size_t(1));
+        QVERIFY(ziel.turniere[0].kombination.mitTurnierIds.empty());
+        QCOMPARE(ziel.turniere[0].meldungen.size(), alle);
+        // Führendes gelöscht, der Partner ist anderswo in Arbeit: abgelehnt, nichts geändert.
+        ap = ziel = v;
+        entferneTurnier(ap, 0);
+        QString grund;
+        QVERIFY(!wendeKopfteilAn(ziel, kSperreTurniere, kopfteil(ap, kSperreTurniere, {1, 2}), {2}, &grund));
+        QVERIFY2(grund.contains(QStringLiteral("gemeinsam")), qPrintable(grund));
+        QCOMPARE(ziel.turniere.size(), size_t(2));
+        QCOMPARE(ziel.turniere[0].meldungen.size(), alle);
+
+        // Der ganze Weg vom Arbeitsplatz zum Hauptrechner und zurück.
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QVERIFY(a1.bereich(kSperreTurniere));
+        entferneTurnier(a1.v, 0);
+        a1.b->kopfBearbeitet(kSperreTurniere);
+        a1.b->standJetztSenden();
+        QTRY_VERIFY_WITH_TIMEOUT(!hr.turnier(1) && a1.b->nichtUebertragen() == 0, 5000);
+        QCOMPARE(hr.turnier(2)->meldungen.size(), paare);
+        QTRY_VERIFY_WITH_TIMEOUT(!a2.turnier(1), 5000);
+        QCOMPARE(a2.turnier(2)->meldungen.size(), paare);
+        QCOMPARE(a1.turnier(2)->meldungen.size(), paare);
     }
 
     void flaechenAmArbeitsplatzHauptrechnerAbgelehnt()

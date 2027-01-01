@@ -427,8 +427,16 @@ std::string ajsRundentypImTurnier(const AjsRegeln &g, const Turnier &t, int ri)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const int paare = static_cast<int>(r.startnummern.size());
     const std::string typ = ajsRundentyp(paare, istPlatzierungsrunde(r));
-    if (ri == 0 || typ == "finale")
+    if (typ == "finale")
         return typ;
+    if (ri == 0) {
+        // WDSF Rules E.8.1.1: Erst ab 13 Paaren gehört immer eine erste Runde dazu, darunter kann das Halbfinale die erste sein.
+        // Was danach kommt, sagt die nächste Runde oder die Kreuzvorgabe. Andere Wettbewerbsarten (ShowDance …) werten ab der ersten Runde absolut.
+        if ((!t.wettbewerbsart.empty() && t.wettbewerbsart != "Einzel") || (t.runden.size() == 1 && r.zuQualifizieren <= 0))
+            return typ;
+        const bool finaleFolgt = t.runden.size() > 1 ? istPlatzierungsrunde(t.runden[1]) : folgtFinaleNachVorgabe(r);
+        return paare <= 12 && finaleFolgt ? "halbfinale" : "vorrunde";
+    }
     if (paare >= 25 && paare <= 28 && geltungKennt(g, t.turnierform, "viertelfinale"))
         return "viertelfinale";
     if (paare >= 13 && paare <= 14 && geltungKennt(g, t.turnierform, "halbfinale")) {

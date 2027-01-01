@@ -293,6 +293,45 @@ private slots:
         QVERIFY(pruefeAjsFestlegung(gerade.t, gerade.t.runden[0]).empty());
     }
 
+    // R2-WR-3: Die erste Runde galt allein nach der Paarzahl als Viertel- oder Halbfinale und wurde absolut gewertet, obwohl
+    // beide erst folgen (Rules E.8.1.1, Rundentabelle der WDSF). Bis 11 Paare ist die erste Runde das Halbfinale.
+    void ersteRundeNachRundenplan_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::addColumn<int>("paare");
+        QTest::addColumn<int>("weiter");
+        QTest::addColumn<bool>("absolut");
+        for (const char *form : {"WDSF WM", "WDSF Grand Slam", "WDSF World Open"}) {
+            const auto zeile = [form](int paare, int weiter, bool absolut) {
+                QTest::newRow(qPrintable(QStringLiteral("%1, %2 Paare").arg(QLatin1String(form)).arg(paare))) << QString::fromLatin1(form) << paare << weiter << absolut;
+            };
+            zeile(6, 0, true);
+            zeile(7, 6, true);
+            zeile(11, 6, true);
+            zeile(12, 10, false);
+            zeile(13, 10, false);
+            zeile(18, 12, false);
+            zeile(19, 16, false);
+            zeile(24, 18, false);
+            zeile(25, 20, false);
+        }
+    }
+
+    void ersteRundeNachRundenplan()
+    {
+        QFETCH(QString, form);
+        QFETCH(int, paare);
+        QFETCH(int, weiter);
+        QFETCH(bool, absolut);
+        Aufbau a = aufbau(paare, 9, form.toStdString());
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(a.t, false, wdsf(), &f), f.c_str());
+        if (weiter)
+            QCOMPARE(a.t.runden[0].zuQualifizieren, weiter);
+        QCOMPARE(istAjsRunde(a.t.runden[0]), absolut);
+        QCOMPARE(ajsVorgesehen(wdsf(), a.t, 0).vorgesehen, absolut);
+    }
+
     // Fehlermeldung vom 2026-12-31: Im Halbfinale der World Open verlangte die Eingabe Kreuze statt Werte. Bei Gleichstand am
     // Schnitt kommen alle weiter; ab 15 Paaren galt die Runde als Viertelfinale, obwohl danach das Finale kommt.
     void worldOpenHalbfinaleNachGleichstand_data()

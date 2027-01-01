@@ -1,12 +1,23 @@
 #include "netz/ankuendigung.h"
 
+#include <QNetworkInterface>
+
 namespace tz::netz {
+
+bool vomEigenenRechner(const QString &adresse)
+{
+    const QHostAddress a(adresse);
+    return a.isLoopback() || QNetworkInterface::allAddresses().contains(a);
+}
 
 UdpKanal::UdpKanal(QObject *eltern) : AnkuendigungsKanal(eltern), m_rundruf(kAnkuendigungMaxBytes)
 {
     connect(&m_rundruf, &Rundruf::empfangen, this, [this](const QByteArray &daten, const QString &adresse) {
-        if (auto a = Ankuendigung::dekodieren(daten))
+        if (auto a = Ankuendigung::dekodieren(daten)) {
+            if (vomEigenenRechner(adresse))
+                a->lauf.clear();
             emit empfangen(*a, adresse);
+        }
     });
 }
 

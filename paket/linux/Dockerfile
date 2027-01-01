@@ -25,6 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl-dev libxkbcommon-dev libcups2-dev \
         libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev \
         fonts-dejavu-core fonts-liberation \
+        python3-behave nodejs nsis \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Für .rpm und AppImage (paket.sh). libsquashfuse steckt im Kopf des AppImage.

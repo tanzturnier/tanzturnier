@@ -340,6 +340,44 @@ private slots:
         }
     }
 
+    // Kreuzvorgabe unter der Hälfte: Hinweis schon beim Festlegen, und der Schnitt nennt diesen Grund statt eines Gleichstands.
+    // Befund UX3-5.
+    void kreuzvorgabeUnterDerHaelfte()
+    {
+        std::vector<int> kreuze;
+        for (int i = 0; i < 13; ++i)
+            kreuze.push_back(50 - i); // ohne Gleichstand
+        Schnittrahmen r;
+        r.regeln = &tso("2027");
+        r.paareDerVorrunde = 13;
+        const auto text = [&](const std::vector<int> &k, int vorgabe) {
+            std::string s;
+            for (const auto &o : analysiereSchnitte(ergebnisAusKreuzsummen(k, vorgabe), vorgabe, r, tso("2027")).optionen)
+                if (o.zulaessigkeit == Zulaessigkeit::Turnierleitung)
+                    s += o.begruendung;
+            return s;
+        };
+        QVERIFY(text(kreuze, 6).find("Die Kreuzvorgabe 6 liegt unter der Hälfte der 13 Paare (TSO F I 6.5.4.1)") != std::string::npos);
+        QVERIFY(text(kreuze, 6).find("Gleichstand") == std::string::npos);
+
+        Turnier t = turnier("OT", "Hauptgruppe", "S");
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        for (int nr = 1; nr <= 13; ++nr)
+            vr.startnummern.push_back(nr);
+        vr.zuQualifizieren = 6;
+        t.runden = {vr};
+        QCOMPARE(kreuzvorgabeHinweis(t, 0, tso("2027")), std::string("Weniger als die Hälfte der 13 Paare der Runde (TSO F I 6.5.4.1)"));
+        t.runden[0].zuQualifizieren = 7;
+        QCOMPARE(kreuzvorgabeHinweis(t, 0, tso("2027")), std::string());
+        t.runden[0].zuQualifizieren = 6;
+        t.runden[0].startnummern.pop_back(); // genau die Hälfte
+        QCOMPARE(kreuzvorgabeHinweis(t, 0, tso("2027")), std::string());
+        t.runden[0].zuQualifizieren = 5;
+        t.zulassung = "WDSF";
+        QCOMPARE(kreuzvorgabeHinweis(t, 0, tso("2027")), std::string()); // dort gilt die TSO nicht
+    }
+
     // F I 4.12, 4.13, 4.14, 6.5.1.4, 6.5.4.5
     void serienUndEinladung()
     {

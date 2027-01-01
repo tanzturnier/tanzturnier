@@ -729,6 +729,45 @@ private slots:
         QVERIFY(heathinweis(v, v.turniere[0], 0, 1).empty());
     }
 
+    // Absolute Wertung: höchstens sechs je Heat, nach Gleichstand sieben (HB 4.2). Befund R2-WC-3.
+    void heatsBeiAbsoluterWertung()
+    {
+        const auto heats = [](int paare) {
+            Veranstaltung v;
+            v.datumVon = "2027-05-01";
+            v.turniere.push_back(turnier("Einzel", paare, 9, "WDSF WM", "Adult"));
+            std::vector<int> l;
+            for (const Planrunde &r : planrunden(v, v.turniere[0]))
+                if (phasentypDerArt(r.art) == Phasentyp::Auswahl)
+                    l.push_back(r.gruppen);
+            return l;
+        };
+        QCOMPARE(heats(40), (std::vector<int>{5, 5, 4, 2})); // zwei Runden mit Kreuzen, Viertelfinale 24, Halbfinale 12
+        QCOMPARE(heats(20), (std::vector<int>{3, 3, 2})); // 20, 16, 12
+        Veranstaltung v;
+        v.datumVon = "2027-05-01";
+        Turnier t = turnier("Einzel", 40, 9, "WDSF WM", "Adult");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, wdsf(), &f), f.c_str());
+        Runde r = t.runden[0];
+        r.art = Rundenart::Zwischenrunde;
+        r.verfahren = Wertungsverfahren::Ajs;
+        for (const auto &[paare, soll] : {std::pair{24, 4}, {26, 4}, {28, 4}, {29, 5}, {19, 4}}) {
+            r.startnummern.assign(t.runden[0].startnummern.begin(), t.runden[0].startnummern.begin() + paare);
+            r.zuQualifizieren = 12;
+            Veranstaltung w = v;
+            w.turniere = {t};
+            w.turniere[0].runden.push_back(r);
+            QCOMPARE(gruppenvorschlag(w, w.turniere[0], 1), soll);
+            if (paare == 24) {
+                QVERIFY(heathinweis(w, w.turniere[0], 1, 3).find("absoluter Wertung") != std::string::npos);
+                QVERIFY(heathinweis(w, w.turniere[0], 1, 4).empty());
+                w.turniere[0].runden[1].verfahren = Wertungsverfahren::Kreuze;
+                QCOMPARE(gruppenvorschlag(w, w.turniere[0], 1), 3);
+            }
+        }
+    }
+
     // Disziplinen mit eigenem Ablauf: Heatgröße je Art, bei den Titelturnieren Caribbean zwei Heats im Halbfinale.
     void heatsWeitererArten()
     {

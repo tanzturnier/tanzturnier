@@ -70,7 +70,10 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
 
     private var finger = false      // liegt gerade auf
     private var nachholen = false   // so lange aufgeschobener Umbau
+    private var geschluckt = false  // Tipp kurz nach einem Rücken der Maske (R2-WT-1)
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) geschluckt = w.tippGesperrt
+        if (geschluckt) return true
         val ende = e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL
         if (e.actionMasked == MotionEvent.ACTION_DOWN) finger = true else if (ende) finger = false
         val genommen = super.dispatchTouchEvent(e)

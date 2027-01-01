@@ -86,6 +86,7 @@ struct Sicherungsergebnis {
     QString pfad;          // angelegte Sicherung
     QString fehler;        // Hauptziel
     QString zweitFehler;   // zweites Ziel (Sicherung im Hauptziel kann trotzdem ok sein)
+    QString platzWarnung;  // Platte fast voll
     QStringList entfernt;  // beim Aufräumen gelöscht
 };
 

@@ -56,6 +56,9 @@ bool istWdsfMeisterschaftOderCup(const Turnier &t); // ohne Ranglistenturniere
 // Form, deren Ablauf eine Turnierform teilt: „WDSF Open WM“ und „WDSF PD WM“ wie „WDSF WM“,
 // „WDSF PD Open“ wie „WDSF Open“. Alle übrigen unverändert.
 std::string wdsfGrundform(const std::string &turnierform);
+// Die Regeldatei führt die Turnierform nicht für diese Wettbewerbsart: Hinweis, sonst leer. „Kennt das Regelwerk nicht“
+// heißt es nur, wenn auch keine andere Wettbewerbsart sie führt und sie keine bekannte Grundform hat (R2-WC-2).
+std::string turnierformHinweis(const Regelwerk &regeln, const Wettbewerbsart &w, const std::string &turnierform);
 // Rundenfolge dazu; leer, wenn die Tabelle für die Paarzahl nichts sagt.
 std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe

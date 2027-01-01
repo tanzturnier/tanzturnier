@@ -80,6 +80,11 @@ final class Maske: UIView {
         zeiten.forEach { $0() }
         if verschoben { ordneAn() }
     }
+    /// R2-WT-1: Die Maske ist eben gerückt: Der Tipp, der schon unterwegs war, trifft nichts.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let ziel = super.hitTest(point, with: event)
+        return ziel != nil && w.tippGesperrt ? self : ziel
+    }
     override func layoutSubviews() { super.layoutSubviews(); zeichne() }
     override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); setNeedsLayout() }
     override func traitCollectionDidChange(_ vorher: UITraitCollection?) { super.traitCollectionDidChange(vorher); setNeedsLayout() }

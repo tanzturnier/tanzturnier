@@ -200,6 +200,26 @@ QString text(const Plaetze &p)
     return l.join(u' ');
 }
 
+QStringList rechtsUnten(const Videoszene &s)
+{
+    QStringList l;
+    for (const Videozeile &z : s.zeilen)
+        l << z.rechtsUnten;
+    return l;
+}
+
+Videoszene bild(const Veranstaltung &v, Videobild b, int turnier, int runde)
+{
+    Videowahl w;
+    w.bild = b;
+    w.turnier = turnier;
+    w.runde = runde;
+    w.tanz = 0;
+    return baueVideoszene(v, w);
+}
+
+Veranstaltung einTurnier() { return abend({{"Jugend", {1, 2, 3, 4, 5, 6, 7, 8, 9}}}); }
+
 } // namespace
 
 #define GLEICH(ist, soll) QVERIFY2(text(ist) == text(soll), qPrintable(QStringLiteral("Turnier %1, %2: „%3“ statt „%4“").arg(ti + 1).arg(QStringLiteral(#ist), text(ist), text(soll))))
@@ -477,6 +497,96 @@ private slots:
                 (x.wiederholt ? wieder : einmal) << QString::number(x.wahl.turnier);
         QCOMPARE(einmal, (QStringList{QStringLiteral("0"), QStringLiteral("1")}));
         QCOMPARE(wieder, einmal);
+    }
+
+    // TV3-1: Gemeinsam getanzt nennt die Einblendung beide Klassen, ein Platz der Runde heißt „gemeinsam“.
+    void videoNenntBeideKlassen()
+    {
+        const Veranstaltung v = abend({{"Junioren II", {3, 5, 6, 8}}, {"Jugend", {1, 2, 4, 7, 9}}});
+        const QString beide = QStringLiteral("Junioren II / Jugend B Standard");
+        for (Videobild b : {Videobild::Tanz, Videobild::Qualifizierte, Videobild::Ausgeschiedene}) {
+            const Videoszene s = bild(v, b, 0, 0);
+            QVERIFY2(s.untertitel.contains(beide), qPrintable(videobildName(b) + QStringLiteral(": ") + s.untertitel + s.hinweis));
+        }
+        QCOMPARE(rechtsUnten(bild(v, Videobild::Ausgeschiedene, 0, 0)), (QStringList{QStringLiteral("gemeinsam Platz 8–9"), QStringLiteral("gemeinsam Platz 8–9")}));
+        // Ein Paar läuft unter seiner eigenen Klasse, auch wenn das führende Turnier gewählt ist.
+        Videowahl w;
+        w.bild = Videobild::Paar;
+        w.turnier = 0;
+        w.runde = 0;
+        w.startnummer = 1;
+        QVERIFY(baueVideoszene(v, w).oberzeile.startsWith(QStringLiteral("Jugend B Standard")));
+        w.startnummer = 3;
+        QVERIFY(baueVideoszene(v, w).oberzeile.startsWith(QStringLiteral("Junioren II B Standard")));
+        // Das Ergebnis bleibt je Turnier.
+        QCOMPARE(bild(v, Videobild::Ergebnis, 1, 2).untertitel.section(QStringLiteral(" · "), 0, 0), QStringLiteral("Jugend B Standard"));
+        // Die Wertung der gemeinsamen Endrunde sagt, dass die Plätze gemeinsam vergeben sind.
+        const Videoszene wertung = bild(v, Videobild::Wertung, 1, 2);
+        QVERIFY2(wertung.untertitel.contains(QStringLiteral("gemeinsam gewertet")), qPrintable(wertung.untertitel + wertung.hinweis));
+        Veranstaltung vorher = v;
+        vorher.turniere[0].ablauf = {};
+        vorher.turniere[0].ablauf.schritt = Ablaufschritt::Checkin;
+        vorher.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        vorher.turniere[0].ablauf.beginn = "2027-03-13T14:00:00";
+        QStringList titel;
+        for (const Automatikschritt &x : videoAutomatik(vorher, [](const Turnier &) { return true; }, QDateTime::fromString(QStringLiteral("2027-03-13T14:05:00"), Qt::ISODate)).schritte)
+            titel << x.wahl.text1;
+        QVERIFY2(titel.contains(beide), qPrintable(titel.join(u'|')));
+    }
+
+    // TV3-2: Wer vor der Endrunde zurückzieht, zählt weder bei „Tanz“ noch bei „Qualifizierte“ mit.
+    void videoZaehltNachRueckzug()
+    {
+        for (const int nachruecker : {0, 7}) {
+            Veranstaltung v = einTurnier();
+            v.turniere[0].runden[2].wertungen.clear();
+            zieheVorRundeZurueck(v.turniere[0], 2, 3, true, nachruecker);
+            const int n = nachruecker ? 6 : 5;
+            const Videoszene tanz = bild(v, Videobild::Tanz, 0, 2);
+            QVERIFY2(tanz.untertitel.contains(QStringLiteral("%1 Paare").arg(n)), qPrintable(tanz.untertitel + tanz.hinweis));
+            const Videoszene q = bild(v, Videobild::Qualifizierte, 0, 1);
+            QVERIFY2(q.untertitel.contains(QStringLiteral("%1 von 7 weiter").arg(n)), qPrintable(q.untertitel + q.hinweis));
+        }
+    }
+
+    // OP-1: Nach einer Korrektur passt das angelegte Feld nicht mehr zu den Kreuzen. Nichts davon geht auf Sendung,
+    // der Bediener liest den Grund.
+    void videoHaeltVeraltetesFeldZurueck()
+    {
+        Veranstaltung v = einTurnier();
+        Runde &vor = v.turniere[0].runden[0];
+        vor.schnitt = 7;
+        v.turniere[0].runden[1].schnitt = 6;
+        QVERIFY(bild(v, Videobild::Qualifizierte, 0, 0).form != Videoform::Leer);
+        for (auto &tanz : vor.wertungen)
+            std::swap(tanz[0], tanz[7]); // Nr. 8 statt Nr. 1 weiter
+        for (Videobild b : {Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis}) {
+            const Videoszene s = bild(v, b, 0, b == Videobild::Qualifizierte || b == Videobild::Ausgeschiedene ? 0 : 2);
+            QVERIFY2(s.form == Videoform::Leer, qPrintable(videobildName(b)));
+            QVERIFY2(s.hinweis.contains(QStringLiteral("wird geprüft")), qPrintable(videobildName(b) + s.hinweis));
+        }
+    }
+
+    // R2-AG-5: Bei der WDSF steht das disqualifizierte Paar mit „D“ am Platz.
+    void videoZeigtDAmPlatz()
+    {
+        Veranstaltung v = einTurnier();
+        Turnier &t = v.turniere[0];
+        t.turnierform = t.zulassung = "WDSF Open";
+        t.startgruppe = "Adult";
+        t.runden[0].ausfaelle.push_back({9, 0, Ausfallart::Disqualifikation, false, "Regelverstoß", {}});
+        t.runden[2].ausfaelle.push_back({6, 0, Ausfallart::Disqualifikation, false, "Regelverstoß", {}});
+        for (auto &tanz : t.runden[2].wertungen) { // 1 bis 5 unter den Übrigen, Nr. 6 ohne Wertung
+            tanz[4].assign(3, 5);
+            tanz[5].assign(3, 0);
+        }
+        const QString raus = rechtsUnten(bild(v, Videobild::Ausgeschiedene, 0, 0)).join(u'|');
+        QVERIFY2(raus.contains(QRegularExpression(QStringLiteral("\\d D(\\||$)"))), qPrintable(raus));
+        const Videoszene e = bild(v, Videobild::Ergebnis, 0, 2);
+        QStringList links;
+        for (const Videozeile &z : e.zeilen)
+            links << z.nummer + u':' + z.links;
+        QVERIFY2(links.join(u'|').contains(QRegularExpression(QStringLiteral("6:\\d\\. D"))), qPrintable(links.join(u'|') + e.hinweis));
     }
 };
 
