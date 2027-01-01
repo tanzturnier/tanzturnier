@@ -513,6 +513,24 @@ private slots:
             QVERIFY2(q.untertitel.contains(QStringLiteral("%1 von 7 weiter").arg(n)), qPrintable(q.untertitel + q.hinweis));
         }
     }
+
+    // OP-1: Nach einer Korrektur passt das angelegte Feld nicht mehr zu den Kreuzen. Nichts davon geht auf Sendung,
+    // der Bediener liest den Grund.
+    void videoHaeltVeraltetesFeldZurueck()
+    {
+        Veranstaltung v = einTurnier();
+        Runde &vor = v.turniere[0].runden[0];
+        vor.schnitt = 7;
+        v.turniere[0].runden[1].schnitt = 6;
+        QVERIFY(bild(v, Videobild::Qualifizierte, 0, 0).form != Videoform::Leer);
+        for (auto &tanz : vor.wertungen)
+            std::swap(tanz[0], tanz[7]); // Nr. 8 statt Nr. 1 weiter
+        for (Videobild b : {Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis}) {
+            const Videoszene s = bild(v, b, 0, b == Videobild::Qualifizierte || b == Videobild::Ausgeschiedene ? 0 : 2);
+            QVERIFY2(s.form == Videoform::Leer, qPrintable(videobildName(b)));
+            QVERIFY2(s.hinweis.contains(QStringLiteral("wird geprüft")), qPrintable(videobildName(b) + s.hinweis));
+        }
+    }
 };
 
 QTEST_MAIN(TstEndstand)

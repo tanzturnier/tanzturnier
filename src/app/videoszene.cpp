@@ -13,6 +13,7 @@
 #include "videoausgabe.h"
 #include "starterbezeichnung.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/namensform.h"
@@ -1466,6 +1467,11 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen (TSO F I 7.1.10).
         const Turnierendstand stand = endstandDesTurniers(v, t);
         const Turnier &getanzt = *stand.getanzt;
+        // Die Liste nennt auch die Ausgeschiedenen; ihr Platz kommt aus den Kreuzen, ihr Fehlen aus dem alten Feld.
+        if (w.bild == Videobild::Ergebnis)
+            for (int ri = 0; ri + 1 < static_cast<int>(getanzt.runden.size()); ++ri)
+                if (const std::string warnung = folgefeldWarnung(getanzt, ri, regelnDesTurniers(v, getanzt)); !warnung.empty())
+                    return leereSzene(tr("Ergebnis wird geprüft. %1").arg(q(warnung)));
         if (videoStichrundeOffen(v, t))
             return leereSzene(tr("Eine Stichrunde ist noch nicht ausgewertet."));
         if (!videoErgebnisSteht(v, t))
@@ -2018,6 +2024,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         if (static_cast<std::size_t>(w.runde) + 1 >= t.runden.size())
             return leereSzene(tr("Die Entscheidung über die nächste Runde steht noch aus. Gezeigt wird erst, "
                                  "wenn die nächste Runde angelegt ist."));
+        // Nach einer Korrektur passt das angelegte Feld nicht mehr zu den Kreuzen: nichts davon auf Sendung.
+        for (int ri = istHoffnungsrunde(t, w.runde) ? w.runde - 1 : w.runde; ri <= w.runde; ++ri)
+            if (const std::string warnung = folgefeldWarnung(t, ri, regelnDesTurniers(v, t)); !warnung.empty())
+                return leereSzene(tr("Ergebnis wird geprüft. %1").arg(q(warnung)));
         const bool direkt = folgtHoffnungsrunde(t, w.runde); // angelegt: die direkt Qualifizierten stehen fest
         if (istHoffnungsrunde(t, w.runde + 1) && !(direkt && w.bild == Videobild::Qualifizierte))
             return leereSzene(tr("Nach dieser Runde folgt eine Hoffnungsrunde; Qualifizierte und Ausgeschiedene "

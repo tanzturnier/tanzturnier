@@ -11033,6 +11033,18 @@ The entrant is visible again at once with all marks and places and takes part ag
         <source>%1 · Aktive (* aufgestellt)</source>
         <translation>%1 · Members (* in the line-up)</translation>
     </message>
+    <message>
+        <source>Ergebnis wird geprüft. %1</source>
+        <translation>Result under review. %1</translation>
+    </message>
+    <message>
+        <source>gemeinsam %1</source>
+        <translation>combined: %1</translation>
+    </message>
+    <message>
+        <source>gemeinsam gewertet</source>
+        <translation>judged together</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
