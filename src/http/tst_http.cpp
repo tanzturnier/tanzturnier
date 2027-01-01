@@ -1,7 +1,11 @@
 // Eingebauter HTTP-Server: Routen, Rahmen der Anfragen, Grenzen und Abbau.
 // Rohe Sockets, damit auch kaputte Anfragen geprüft werden.
+#include "http/einmalsenden.h"
 #include "http/httpserver.h"
 
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QTcpServer>
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QTcpSocket>
@@ -76,6 +80,106 @@ class TstHttp : public QObject {
     static QByteArray get(const QByteArray &ziel) { return "GET " + ziel + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"; }
 
 private slots:
+    // Prüfrunde 2026-12-31, R2-ESV-7 und R2-WS-2: Bricht die Verbindung nach dem Senden ab, geht kein schreibender
+    // Aufruf ein zweites Mal hinaus (Qt 6.8 unter Linux sendete ihn erneut).
+    // Dass der Rumpf sich nicht zurückspulen lässt, darf eine Antwort nicht verdecken: Der Code kommt an.
+    void schreibendBehaeltDenCode_data()
+    {
+        QTest::addColumn<int>("code");
+        for (const int code : {200, 307, 308, 401, 403, 500})
+            QTest::addRow("%d", code) << code;
+    }
+
+    void schreibendBehaeltDenCode()
+    {
+        QFETCH(int, code);
+        QTcpServer server;
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            while (QTcpSocket *s = server.nextPendingConnection())
+                connect(s, &QTcpSocket::readyRead, &server, [s, code] {
+                    if (!s->readAll().contains("{}"))
+                        return;
+                    s->write("HTTP/1.1 " + QByteArray::number(code)
+                             + " x\r\nLocation: /y\r\nWWW-Authenticate: Basic realm=\"x\"\r\nContent-Length: 2\r\n\r\nok");
+                });
+        });
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        QNetworkAccessManager netz;
+        netz.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
+        QNetworkRequest r(QUrl(QStringLiteral("http://127.0.0.1:%1/x").arg(server.serverPort())));
+        r.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        std::unique_ptr<QNetworkReply> a(tz::sendeEinmal(netz, r, "POST", "{}"));
+        QVERIFY(QTest::qWaitFor([&] { return a->isFinished(); }, 10000));
+        QCOMPARE(a->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), code);
+        if (code != 307 && code != 308)
+            QCOMPARE(a->readAll(), QByteArray("ok"));
+    }
+
+    void schreibendNurEinmal_data()
+    {
+        QTest::addColumn<QByteArray>("methode");
+        QTest::addColumn<QByteArray>("rumpf");
+        QTest::addColumn<bool>("verbindungSchonOffen");
+        for (const char *m : {"POST", "PUT", "PATCH", "DELETE"})
+            for (const bool offen : {false, true}) {
+                QTest::addRow("%s %s", m, offen ? "wiederverwendet" : "neu") << QByteArray(m) << QByteArray("{\"a\":1}") << offen;
+                QTest::addRow("%s leer %s", m, offen ? "wiederverwendet" : "neu") << QByteArray(m) << QByteArray() << offen;
+                QTest::addRow("%s gross %s", m, offen ? "wiederverwendet" : "neu") << QByteArray(m) << QByteArray(3000000, 'x') << offen;
+            }
+    }
+
+    void schreibendNurEinmal()
+    {
+        QFETCH(QByteArray, methode);
+        QFETCH(QByteArray, rumpf);
+        QFETCH(bool, verbindungSchonOffen);
+        QTcpServer server;
+        int schreibend = 0;
+        QByteArray angekommen;
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            while (QTcpSocket *s = server.nextPendingConnection()) {
+                auto puffer = std::make_shared<QByteArray>();
+                connect(s, &QTcpSocket::readyRead, &server, [&, s, puffer] {
+                    *puffer += s->readAll();
+                    const qsizetype ende = puffer->indexOf("\r\n\r\n");
+                    if (ende < 0)
+                        return;
+                    const QByteArray kopf = puffer->left(ende).toLower();
+                    const qsizetype i = kopf.indexOf("content-length:");
+                    const qsizetype laenge = i < 0 ? 0 : kopf.mid(i + 15).split('\r').first().trimmed().toLongLong();
+                    if (puffer->size() < ende + 4 + laenge)
+                        return;
+                    const bool get = puffer->startsWith("GET ");
+                    if (!get) {
+                        ++schreibend;
+                        angekommen = puffer->mid(ende + 4);
+                        s->disconnectFromHost();
+                    } else {
+                        s->write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+                    }
+                    puffer->clear();
+                });
+            }
+        });
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        const QUrl url(QStringLiteral("http://127.0.0.1:%1/x").arg(server.serverPort()));
+        QNetworkAccessManager netz;
+        const auto warte = [](QNetworkReply *a) { return QTest::qWaitFor([a] { return a->isFinished(); }, 10000); };
+        if (verbindungSchonOffen) {
+            std::unique_ptr<QNetworkReply> g(netz.get(QNetworkRequest(url)));
+            QVERIFY(warte(g.get()));
+        }
+        QNetworkRequest r(url);
+        r.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        std::unique_ptr<QNetworkReply> a(tz::sendeEinmal(netz, r, methode, rumpf));
+        QVERIFY(warte(a.get()));
+        QTest::qWait(200);
+        QCOMPARE(schreibend, 1);
+        QVERIFY(a->error() != QNetworkReply::NoError);
+        QCOMPARE(angekommen.size(), rumpf.size());
+        QVERIFY(angekommen == rumpf);
+    }
+
     void init()
     {
         m_aufrufe = 0;
