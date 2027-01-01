@@ -1909,6 +1909,10 @@ QWidget *AblaufSeite::baueErgebnis()
     z->addStretch();
     l->addWidget(m_ergebnis, 1);
     l->addWidget(m_stichStand);
+    m_beschlussHinweis = new QLabel(w);
+    m_beschlussHinweis->setObjectName(QStringLiteral("hinweis"));
+    m_beschlussHinweis->setWordWrap(true);
+    l->addWidget(m_beschlussHinweis);
     m_teilErgebnis = new QLabel(w);
     m_teilErgebnis->setObjectName(QStringLiteral("teilergebnis"));
     m_teilErgebnis->setTextFormat(Qt::RichText);
@@ -3021,6 +3025,10 @@ void AblaufSeite::aktualisiereSonderfaelle()
         m_beschlussKnopf->setVisible(m_beschluss->isVisible());
         m_beschlussKnopf->setEnabled(!m_nurAnsicht);
         m_beschlussKnopf->setToolTip(tip);
+        // Rückmeldung aus der Praxis (2027-01-01): Gesucht wird der „Beschlussaufsteiger“, der Knopf heißt wie in der TSO.
+        m_beschlussHinweis->setVisible(m_beschluss->isVisible());
+        m_beschlussHinweis->setText(erfasst.isEmpty() ? tr("Beschlussaufsteiger tragen Sie unten mit „Aufstieg durch Beschluss …“ ein.")
+                                                      : tr("Beschlussaufsteiger: Nr. %1").arg(erfasst.join(QStringLiteral(", "))));
     }
     const auto eintraege = m_sonderMenue->actions();
     m_sonderfall->setVisible(std::any_of(eintraege.begin(), eintraege.end(), [](const QAction *a) { return a->isVisible() && !a->isSeparator(); }));

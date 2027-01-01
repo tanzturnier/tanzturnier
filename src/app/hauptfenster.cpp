@@ -4720,6 +4720,8 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.</li></ul>"
         "<p><b>Abschluss</b></p><ul>"
         "<li>Ergebnis prüfen (Reiter <i>Ergebnis</i>) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.</li>"
+        "<li>Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten <i>Aufstieg durch "
+        "Beschluss …</i>, vor der ESV-Ergebnisdatei.</li>"
         "<li>ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.</li>"
         "<li>Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.</li></ul>"
         "<p><b>Mehrere Rechner</b>: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den "

@@ -1,6 +1,7 @@
 // Selbsttest-Schritt „Aufstieg durch Beschluss“: Teilen sich zwei Paare den Platz 3 bis 4, fragt der Dialog nach, bevor er
 // etwas einträgt. Anlass: Rückmeldung vom 30.12.2026, die TSO regelt den Fall nicht (AdB1). Namen ERFUNDEN.
 #include "ablaufseite.h"
+#include "assistenthilfe.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
 #include "kern/ablauf.h"
@@ -9,6 +10,10 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
 #include <QTimer>
@@ -111,6 +116,7 @@ void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString
             bedient = true;
             d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
         });
+        const bool vorher = a->beschlussHinweis()->isVisibleTo(a) && a->beschlussHinweis()->text().contains(QStringLiteral("„Aufstieg durch Beschluss …“"));
         a->beschlussAktion()->trigger();
         std::set<int> erfasst;
         for (const Meldung &m : f.veranstaltung().turniere.front().meldungen)
@@ -119,8 +125,23 @@ void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString
         const bool frageOk = x.inFrage.isEmpty() ? gefragt.isEmpty() : gefragt.size() == 1 && gefragt.front().contains(x.inFrage);
         pruefe(bedient && frageOk && erfasst == x.erfasst && gemeldet.isEmpty(),
                QStringLiteral("Aufstieg durch Beschluss, geteilter Platz 3 bis 4: %1 (%2)").arg(x.name, (gefragt + gemeldet).join(u'|')));
+        // Rückmeldung aus der Praxis (2027-01-01): „Wo trage ich Beschlussaufsteiger ein?“
+        QStringList nummern;
+        for (const int n : x.erfasst)
+            nummern << QString::number(n);
+        pruefe(vorher && a->beschlussHinweis()->text() == QStringLiteral("Beschlussaufsteiger: Nr. ") + nummern.join(QStringLiteral(", ")),
+               QStringLiteral("Ergebnis nennt den Weg zu den Beschlussaufsteigern, danach die erfassten (%1)").arg(a->beschlussHinweis()->text()));
         tf->close();
     }
+    // Wo die Regel nicht gilt, steht auch kein Hinweis.
+    f.setzeVeranstaltung(veranstaltung("OT"));
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    tf->ablauf()->zeige(0);
+    pruefe(!tf->ablauf()->beschlussHinweis()->isVisibleTo(tf->ablauf()), QStringLiteral("Offenes Turnier: kein Hinweis auf Beschlussaufsteiger"));
+    tf->close();
+    const QJsonArray hilfe = sucheHilfe(QStringLiteral("Wo trage ich Beschlussaufsteiger ein?"));
+    pruefe(!hilfe.isEmpty() && QJsonDocument(hilfe.first().toObject()).toJson().contains("Beschlussaufsteiger"),
+           QStringLiteral("Hilfe: Suche nach „Beschlussaufsteiger“ findet den Abschnitt"));
 }
 
 } // namespace tz

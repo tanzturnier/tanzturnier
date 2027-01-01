@@ -176,6 +176,12 @@ Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für si
 
 Meldet das Programm beim Senden „Keine Bestätigung“, ist offen, ob die Daten angekommen sind. Sehen Sie im Vereinsportal nach oder senden Sie noch einmal.
 
+## Beschlussaufsteiger eintragen
+
+Steigen bei einer Landesmeisterschaft Paare oder Solisten durch Beschluss des Landestanzsportverbands auf, tragen Sie diese Beschlussaufsteiger nach der Endrunde ein: Öffnen Sie das Turnierfenster und klicken Sie im Schritt „Endrundenergebnis“ oder „Turnierende“ unten auf „Aufstieg durch Beschluss …“. Haken Sie die Aufsteiger an und bestätigen Sie mit „OK“. Danach stehen ihre Startnummern unter dem Ergebnis. Zurücknehmen können Sie einen Aufstieg auf demselben Weg, indem Sie den Haken entfernen.
+
+Der Knopf erscheint nur, wo die TSO einen Aufstieg durch Beschluss vorsieht: bei Landesmeisterschaften der Klassen D, C und B für alle in der Endrunde, in der A-Klasse für die Plätze 1 bis 3, dazu beim Deutschland-Cup der Hauptgruppe A. Fehlt er bei einer Landesmeisterschaft, prüfen Sie in den Turnierdaten Turnierform und Startklasse. Tragen Sie die Aufsteiger ein, bevor Sie die ESV-Ergebnisdatei speichern. Ist das Turnier schon abgeschlossen, öffnen Sie es zuerst wieder.
+
 ## Abgeschlossenes Turnier korrigieren
 
 War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im Reiter „Abschluss“ auf „Korrektur: Turnier wieder öffnen …“ und geben eine Begründung ein. Das Turnier steht dann wieder im Schritt „Turnierende“; mit „‹ Zurück“ kommen Sie zur Endrunde und weiter bis zu der Runde, in der etwas zu berichtigen ist. Danach schließen Sie das Turnier wieder ab. Hat sich das Endergebnis geändert, muss die Ergebnisdatei noch einmal an die ESV.

@@ -349,6 +349,7 @@ public:
     QPushButton *nachtragKnopf() const { return m_nachtragKnopf; }
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     // Wertungsrichter mit Auswahl der Anwesenheit im Schritt „Prüfung“ bzw. „Check-in“.
+    QLabel *beschlussHinweis() const { return m_beschlussHinweis; }
     WrAnwesenheitsliste *wrListe(Ablaufschritt s) const { return s == Ablaufschritt::Checkin ? m_wrCheckinliste : m_wrPruefliste; }
     bool wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund); // Arbeitsplatz
     void wrStandNeu();
@@ -591,6 +592,7 @@ private:
     int m_planposition = 0; // Block im Zeitplan, zu dem die drei gehören
     // Prüfung
     QLabel *m_pruefInfo;
+    QLabel *m_beschlussHinweis = nullptr; // Ergebnis: wo Beschlussaufsteiger eingetragen werden, danach wer es ist
     WrAnwesenheitsliste *m_wrPruefliste = nullptr, *m_wrCheckinliste = nullptr;
     QWidget *m_wrCheckinfeld = nullptr; // im Check-in: nur, wenn beim Betreten jemand fehlte
     int m_wrFeldFuer = 0;               // Turnier-ID dazu
