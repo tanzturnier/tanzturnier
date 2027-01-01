@@ -1623,6 +1623,62 @@ private slots:
         QCOMPARE(t.runden.size(), size_t(2));
     }
 
+    // Prüfrunde 3, R3-WS-1 und R3-WS-2: „WDSF aktualisieren“ verwarf eigene Eingaben nach dem Hochladen ohne Hinweis.
+    void eigeneEingabenBleibenBeimAktualisieren()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten halb = ergebnisdaten(9, 7);
+        kreuzrunde(halb, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        WdsfWettbewerbsdaten ganz = halb;
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        WdsfVeranstaltungsdaten leer;
+        leer.wettbewerbe = {ergebnisdaten(9, 7)};
+        Veranstaltung v = veranstaltungAusWdsf(leer, QStringLiteral("Probe"));
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false; // Vorgabe in „WDSF aktualisieren“
+        const auto hole = [&](Veranstaltung &w, const WdsfWettbewerbsdaten &d) {
+            WdsfImportbericht b;
+            uebernimmWdsf(w, w.turniere[0], d, was, b, {}, "2027-03-06T20:00:00");
+            return b;
+        };
+        // Hier unverändert: Neue Runden kommen ohne Weiteres, derselbe Stand auch.
+        hole(v, halb);
+        WdsfImportbericht b = hole(v, ganz);
+        QCOMPARE(v.turniere[0].runden.size(), size_t(2));
+        b = hole(v, ganz);
+        QCOMPARE(b.rundenVerworfen, 2);
+        QVERIFY2(!b.hinweise.join(u'\n').contains(QStringLiteral("etwas anderes")), qPrintable(b.hinweise.join(u'\n')));
+        const Veranstaltung stand = v;
+
+        // Hier disqualifiziert, die WDSF weiß davon nichts.
+        const int dq = v.turniere[0].runden[1].startnummern[1];
+        v.turniere[0].runden[1].ausfaelle.push_back({dq, 0, Ausfallart::Disqualifikation, false, "Probe", {}});
+        b = hole(v, ganz);
+        QCOMPARE(b.rundenVerworfen, 0);
+        QCOMPARE(v.turniere[0].runden[1].ausfaelle.size(), size_t(1));
+        QVERIFY2(b.hinweise.join(u'\n').contains(QStringLiteral("nur hier ausgefallen oder disqualifiziert: Nr. %1").arg(dq)), qPrintable(b.hinweise.join(u'\n')));
+
+        // Hier berichtigt: zwei Paare tauschen ihre Plätze.
+        v = stand;
+        Runde &r = v.turniere[0].runden[1];
+        for (auto &tanz : r.wertungen)
+            std::swap(tanz[0], tanz[1]);
+        const auto eigene = r.wertungen;
+        const int a = std::min(r.startnummern[0], r.startnummern[1]), c = std::max(r.startnummern[0], r.startnummern[1]);
+        b = hole(v, ganz);
+        QCOMPARE(b.rundenVerworfen, 0);
+        QCOMPARE(v.turniere[0].runden[1].wertungen, eigene);
+        QVERIFY2(b.hinweise.join(u'\n').contains(QStringLiteral("anderer Platz: Nr. %1, %2").arg(a).arg(c)), qPrintable(b.hinweise.join(u'\n')));
+
+        // Ausdrücklich gewählt: Der Stand der WDSF gilt, der Bericht nennt die Nummern trotzdem.
+        was.auchAbweichende = true;
+        b = hole(v, ganz);
+        QCOMPARE(b.rundenVerworfen, 2);
+        QCOMPARE(v.turniere[0].runden[1].wertungen, stand.turniere[0].runden[1].wertungen);
+        QVERIFY(b.hinweise.join(u'\n').contains(QStringLiteral("Es gilt jetzt der Stand der WDSF")));
+    }
+
     void ergebnisseAbgeschlossen()
     {
         // Turniertag 2027-03-06. Vorbei und mit Endrunde: abgeschlossen, ohne erfundene Zeiten.

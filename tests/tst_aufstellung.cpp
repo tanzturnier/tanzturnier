@@ -87,6 +87,35 @@ private slots:
         QCOMPARE(w.turniere[0].runden[1].aufstellungen[0].aktive, (std::vector<std::string>{"DE2", "DE5"}));
     }
 
+    // Prüfrunde 3, R3-NP-1: Änderungen an den Aktiven auf einen anderen Rechner nachtragen, auch zweimal und in dessen Stand.
+    void teamaenderungNachtragen()
+    {
+        Veranstaltung hier = veranstaltung("Formation"), dort = hier;
+        const auto wechsle = [](Veranstaltung &v, Teamaenderung &t, const Aktivenaenderung &a) {
+            QVERIFY(aendereAktive(v, a) == Aktivenfehler::Keiner);
+            merkeAenderung(t, a);
+        };
+        Teamaenderung t;
+        wechsle(hier, t, {7, {}, aktiver("Neu", "Nele", "", "w", "GER", false)});
+        wechsle(hier, t, {7, "Neu, Nele", aktiver("Neumann", "Nele", "", "w", "GER", false)}); // gleich noch berichtigt
+        wechsle(hier, t, {7, "DE6", std::nullopt});
+        QCOMPARE(t.aktive.size(), std::size_t(2));
+        setzeStartende(hier, hier.turniere[0], 0, 7, {"DE1", "DE5", "Neumann, Nele"});
+        t.startende = true;
+        // Dort kam inzwischen selbst jemand dazu; das bleibt.
+        QVERIFY(aendereAktive(dort, {7, {}, aktiver("Dort", "Dana", "", "w", "GER", false)}) == Aktivenfehler::Keiner);
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(uebernimmTeamaenderung(dort, hier.starter[0], t).empty());
+            QCOMPARE(dort.starter[0].aufstellung.size(), std::size_t(7));
+            QCOMPARE(startende(dort.turniere[0], 0, dort.starter[0]), startende(hier.turniere[0], 0, hier.starter[0]));
+        }
+        // Dort schon angetreten: lässt sich nicht entfernen und wird genannt.
+        Veranstaltung getanzt = veranstaltung("Formation");
+        getanzt.turniere[0].runden.resize(1);
+        getanzt.turniere[0].runden[0].startnummern = {getanzt.turniere[0].meldungen[0].startnummer};
+        QCOMPARE(uebernimmTeamaenderung(getanzt, hier.starter[0], Teamaenderung{{{{"DE1"}, {}}}, false}), (std::vector<std::string>{"DE1"}));
+    }
+
     // 2.10: Grenzen, bei Formation Standard/Latein je Geschlecht, sonst gesamt; Ausländer
     void grenzen()
     {

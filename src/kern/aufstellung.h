@@ -50,6 +50,22 @@ enum class Aktivenfehler { Keiner, NichtBearbeitbar, NameFehlt, Doppelt, Unbekan
 // Ändert sich dabei der Schlüssel, ziehen die Aufstellungen der Runden mit. Wer in einer Runde aufgestellt ist, lässt sich nicht entfernen.
 Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a);
 
+// Mehrplatz: Was an einem Team geändert wurde, damit ein anderer Rechner es nachtragen kann. Die Aktiven stehen am Starter und
+// reisen deshalb nicht mit dem Turnier; den ganzen Starter zu ersetzen, verlöre dort inzwischen Geändertes.
+struct Aktivenwechsel {
+    std::vector<std::string> frueher; // bisherige Schlüssel, ältester zuerst; leer = neu eingetragen
+    std::string jetzt;                // leer = entfernt
+};
+struct Teamaenderung {
+    std::vector<Aktivenwechsel> aktive;
+    bool startende = false; // auch, wer vor der ersten Runde aufgestellt ist (Aktiver::startet)
+    bool leer() const { return aktive.empty() && !startende; }
+};
+void merkeAenderung(Teamaenderung &t, const Aktivenaenderung &a);
+void merkeAenderung(Teamaenderung &t, const Teamaenderung &spaeter);
+// Trägt sie ein; `von` ist das Team mit dem neuen Stand. Mehrmals anwendbar. Rückgabe: wer sich nicht eintragen ließ.
+std::vector<std::string> uebernimmTeamaenderung(Veranstaltung &v, const Starter &von, const Teamaenderung &a);
+
 // Setzt die Aufstellung einer Runde, ohne spätere zu verändern: Folgt schon eine Runde, die sie übernommen hat, behält
 // die ihren Stand. War dort niemand aufgestellt, übernimmt sie den neuen.
 void berichtigeStartende(Veranstaltung &v, Turnier &t, int runde, int starterId, const std::vector<std::string> &aktive);

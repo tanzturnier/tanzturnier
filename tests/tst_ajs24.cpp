@@ -340,6 +340,33 @@ private slots:
             QCOMPARE(z.ajs.kriterien, 1); // Halbfinale: ein Kriterium je Gruppentanz
     }
 
+    // Prüfrunde 3, WC3-1: Reicht der Gleichstand an der Grenze bis zum letzten Paar, kommen alle weiter, sonst nie.
+    void gleichstandBisZumLetzten()
+    {
+        for (const auto &[paare, grenze, art] : {std::tuple{12, 10, Rundenart::Zwischenrunde}, std::tuple{8, 6, Rundenart::Endrunde}}) {
+            Aufbau a = aufbau(paare, 3);
+            runde(a, Rundenart::Zwischenrunde, grenze);
+            // Das letzte Kreuz gibt jeder Wertungsrichter einem anderen der letzten drei Paare.
+            Runde &r = a.t.runden[0];
+            for (int d = 0; d < static_cast<int>(a.t.taenze.size()); ++d)
+                for (int id : a.t.wertungsrichterIds)
+                    for (int i = 0; i < paare; ++i)
+                        setzeAjsWerte(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id,
+                                      std::vector<int>(ajsSpalten(r.ajs, d).size(), i < grenze - 1 ? 950 - 10 * i : i == grenze - 2 + id ? 750 : 700));
+            std::string f;
+            QVERIFY2(legeFolgerundeNachAjsAn(a.t, 0, paare, art, wdsf(), &f), f.c_str());
+            QCOMPARE(a.t.runden.size(), std::size_t(2));
+            QCOMPARE(a.t.runden[1].startnummern.size(), static_cast<std::size_t>(paare));
+        }
+        Aufbau b = aufbau(12, 3);
+        runde(b, Rundenart::Zwischenrunde, 10);
+        werteGleich(b.t, 0, {900, 890, 880, 870, 860, 850, 840, 830, 820, 810, 700, 700}); // gleich erst hinter der Grenze
+        std::string f;
+        QVERIFY(!legeFolgerundeNachAjsAn(b.t, 0, 12, Rundenart::Zwischenrunde, wdsf(), &f));
+        QVERIFY2(f.find("Gleichstand an der Grenze von 10 Paaren") != std::string::npos, f.c_str());
+        QCOMPARE(b.t.runden.size(), std::size_t(1));
+    }
+
     // Halbfinale mit Kreuzen, Finale mit Plätzen, Gesamtergebnis, Speichern und Laden.
     void turnier()
     {

@@ -44,6 +44,8 @@ struct Checkinbuchung; // kern/checkin.h
 // hielte eine unbestätigte Nachmeldung nichts mehr auf und unterschriebene Bögen wären wieder von Hand änderbar.
 // Version 8 (2026-12-31): für "ausfaelle" an der Stichrunde. Geschrieben wird sie nur, wenn dort eines steht: Ein älterer Stand
 // hielte gemeinsame letzte Plätze für Eingabefehler, ließe die Stichrunde nicht gelten und löschte den Vermerk beim Speichern.
+// Ebenso mit "dqPlatzFrei" an einem Turnier: Ohne das Feld rechnete er beim nächsten Öffnen andere Plätze. Jeder Stand, der
+// Format 8 liest, kennt es; eine eigene Version braucht es nicht.
 // Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;

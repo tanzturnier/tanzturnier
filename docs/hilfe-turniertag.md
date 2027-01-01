@@ -48,6 +48,8 @@ Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem d
 
 Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare einchecken …“ im Turnierfenster. „Alle offenen anwesend“ vermerkt alle Paare auf einmal, die noch keinen Vermerk haben. Nachmeldungen nehmen Sie im Turnierfenster mit „Paar nachmelden …“ auf, auch für Paare, die noch gar nicht erfasst sind. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt“. War das ein Versehen, wählen Sie „offen“ und speichern; danach lässt sich das Paar wieder als anwesend vermerken.
 
+Paare mit Freilos (WDSF) und Sternchenpaare steigen erst in einer späteren Runde ein, aber nur, wenn sie bis dahin eingecheckt sind. Fehlt noch der Check-in, nennt das Turnierfenster ihre Startnummern, und das Programm fragt nach, bevor es die Runde ohne sie anlegt. Die Kreuzvorgabe der ersten Runde rechnet Paare mit Freilos mit, solange sie nicht als fehlend vermerkt sind.
+
 Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
 
 Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.

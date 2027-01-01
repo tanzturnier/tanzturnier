@@ -99,6 +99,9 @@ struct WdsfUebernahme {
     bool ergebnisse = false;
     // Nur mit `ergebnisse`: Runden, die das Turnier schon hat, vorher verwerfen.
     bool rundenErsetzen = false;
+    // Auch ersetzen, was hier anders steht als bei der WDSF (eigene Ausfälle, Disqualifikationen, Starter, Plätze, Wertungen,
+    // Stichrunden). false: Die Runden bleiben dann stehen. Der Bericht nennt die Startnummern in beiden Fällen.
+    bool auchAbweichende = true;
     // Turnier in Deutschland trotzdem ohne ESV übernehmen; nur nach ausdrücklicher Bestätigung im Dialog.
     bool ohneEsv = false;
 };
@@ -124,7 +127,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 
 // Alles nach `was` in einem Zug, für die Dialoge: mit `rundenErsetzen` fallen
 // zuerst die Runden des Turniers weg (nur wenn die WDSF mindestens so viele
-// Runden, die Wertungen, das Endergebnis und den Abschluss hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
+// Runden, die Wertungen, das Endergebnis und den Abschluss hat wie das Turnier; weicht er ab, siehe `auchAbweichende`), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
 // ist das des Turniers (regelnDesTurniers). Steht wdsfErstEsvGrund entgegen, bleibt alles, wie es ist, und der Bericht nennt es.
 int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,

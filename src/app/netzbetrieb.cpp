@@ -930,6 +930,7 @@ void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QSt
     m_grundlage.remove(turnierId);
     m_nachpruefen.remove(turnierId);
     m_aenderungen.remove(turnierId);
+    m_teams.remove(turnierId); // gesichert oder im Auftrag, über den noch entschieden wird
     if (pfad.isEmpty())
         hebeBestaetigtAuf(turnierId);
     if (m_knoten && m_knoten->verbindung())
@@ -1036,7 +1037,7 @@ QString Netzbetrieb::laufendPfad(int turnierId) const
 
 bool Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt)
 {
-    const QByteArray j = kompakt(teil);
+    const QByteArray j = kompakt(teil) + kompakt(QJsonObject{{QStringLiteral("starter"), starter}});
     if (m_laufendStand.value(turnierId) == j)
         return true;
     // bestaetigt: von diesem Hauptrechner in dieser Amtszeit
@@ -1944,8 +1945,8 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
             loescheLaufend(turnierId);
             emit laufendErledigt(turnierId, pfad);
         }
-    } else if (t && !ueberholt && heute != pruefsumme(teil)) {
-        bool passt = o.value(QStringLiteral("bekannt")).toArray().contains(heute);
+    } else if (const QList<Teameingabe> teams = teamsAus(starter); t && !ueberholt && (heute != pruefsumme(teil) || !teams.isEmpty())) {
+        bool passt = heute == pruefsumme(teil) || o.value(QStringLiteral("bekannt")).toArray().contains(heute);
         if (const QString ohne = pruefsumme(ohneAnwesenheit(m_teile.value(turnierId))); erteilt && bestaetigt.isEmpty() && !passt
             && o.contains(QStringLiteral("basisAnwesenheit"))
             && (ohne == o.value(QStringLiteral("basisOhneAnwesenheit")).toString() || ohne == pruefsumme(ohneAnwesenheit(teil)))) {
@@ -1959,6 +1960,10 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
         if (erteilt && bestaetigt.isEmpty() && passt) {
             m_gestellt.insert(turnierId, {heute});
             emit laufenderStand(*t, starterAus(starter));
+            for (const Teameingabe &x : teams) {
+                emit teamEmpfangen(x.team, x.aenderung);
+                m_teams[turnierId].insert(x.team.id, {x.aenderung, 1, 0, 0});
+            }
             m_schmutzig.insert(turnierId);
             m_aenderungen.insert(turnierId, 1);
             m_apTakt.start();
@@ -1994,6 +1999,33 @@ QJsonArray Netzbetrieb::neueStarter(int turnierId, const QJsonObject &kopf, cons
         if (const int id = w.toObject().value(QStringLiteral("id")).toInt(); gemeldet.contains(id) && !bekannt.contains(id))
             l.append(w);
     return l;
+}
+
+QJsonArray Netzbetrieb::starterImAuftrag(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const
+{
+    QJsonArray l = neueStarter(turnierId, kopf, teil);
+    const auto teams = m_teams.value(turnierId);
+    for (auto it = teams.cbegin(); it != teams.cend(); ++it) {
+        if (it->bestaetigt > 0)
+            continue;
+        for (qsizetype i = l.size() - 1; i >= 0; --i)
+            if (l.at(i).toObject().value(QStringLiteral("id")).toInt() == it.key())
+                l.removeAt(i);
+        for (const QJsonValue &w : kopf.value(QStringLiteral("starter")).toArray())
+            if (w.toObject().value(QStringLiteral("id")).toInt() == it.key())
+                l.append(mitTeamaenderung(w.toObject(), it->aenderung));
+    }
+    return l;
+}
+
+void Netzbetrieb::teamGeaendert(int turnierId, int starterId, const Teamaenderung &a)
+{
+    if (m_modus != Modus::Arbeitsplatz || a.leer())
+        return; // ohne Sperre auch merken: Ging sie bei offenem Dialog verloren, sichert sichereVerspaetete() die Änderung
+    Teamstand &t = m_teams[turnierId][starterId];
+    merkeAenderung(t.aenderung, a);
+    t.bestaetigt = 0;
+    ++t.stand;
 }
 
 // --- Hauptrechner ----------------------------------------------------------
@@ -2629,6 +2661,7 @@ Netzbetrieb::Verbinden Netzbetrieb::verbinden(const Netzziel &ziel, const QStrin
     m_grundlage.clear();
     m_nachpruefen.clear();
     m_schmutzig.clear();
+    m_teams.clear();
     m_zahlungUnterwegs.clear();
     m_aenderungen.clear();
     m_gestellteAenderungen.clear();
@@ -2950,6 +2983,8 @@ void Netzbetrieb::anwenden()
         if (!neu.contains(id))
             neu.append(id);
     }
+    for (auto &teams : m_teams) // dieser Kopf entstand nach der Änderung: Jetzt gilt der Starter von dort
+        teams.removeIf([&](const QMap<int, Teamstand>::iterator &x) { return x.value().bestaetigt > 0 && (voll || p->bereichsstand(QLatin1String(kBereichKopf)) > x.value().bestaetigt); });
     m_letzteKopf = kopfNeu;
     m_letzteTurniere = neu;
     verdichtenWennNoetig(); // Kopie klein halten
@@ -2988,8 +3023,11 @@ QString Netzbetrieb::sichereVerspaetete(int turnierId)
     if (m_modus != Modus::Arbeitsplatz || !m_arbeit || !m_arbeit() || !m_teile.contains(turnierId) || m_halte.contains(turnierId))
         return {};
     for (const Turnier &x : m_arbeit()->turniere)
-        if (x.id == turnierId && kompakt(turnierTeil(x)) != kompakt(m_teile.value(turnierId)))
-            return sichereEingabe(turnierId, kompakt(turnierTeil(x)), tr("Sperre aufgehoben"));
+        if (x.id == turnierId && (m_teams.contains(turnierId) || kompakt(turnierTeil(x)) != kompakt(m_teile.value(turnierId)))) {
+            const QString pfad = sichereEingabe(turnierId, kompakt(turnierTeil(x)), tr("Sperre aufgehoben"));
+            m_teams.remove(turnierId);
+            return pfad;
+        }
     return {};
 }
 
@@ -3066,6 +3104,10 @@ std::optional<Veranstaltung> Netzbetrieb::mitEmpfangenemKopf(const Veranstaltung
     Veranstaltung v;
     if (kopf.isEmpty() || !ausJson(zusammensetzen(kopf, teile), v))
         return std::nullopt;
+    for (const auto &teams : m_teams)
+        for (auto it = teams.cbegin(); it != teams.cend(); ++it)
+            if (const Starter *s = findeStarter(arbeit, it.key()))
+                uebernimmTeamaenderung(v, *s, it->aenderung);
     return v;
 }
 
@@ -3655,7 +3697,7 @@ void Netzbetrieb::apSenden()
             continue;
         }
         const auto it = teile.constFind(id);
-        const QJsonArray starter = it == teile.constEnd() ? QJsonArray() : neueStarter(id, kopf, it.value());
+        const QJsonArray starter = it == teile.constEnd() ? QJsonArray() : starterImAuftrag(id, kopf, it.value());
         if (it != teile.constEnd())
             schreibeLaufend(id, it.value(), starter); // zuerst auf die Platte
         if (m_unterwegs.contains(id))
@@ -3666,7 +3708,9 @@ void Netzbetrieb::apSenden()
         if (it == teile.constEnd())
             continue;
         const QByteArray j = kompakt(it.value());
-        if (j == m_gesendet.value(id)) {
+        auto teams = m_teams.find(id);
+        const bool teamOffen = teams != m_teams.end() && std::any_of(teams->cbegin(), teams->cend(), [](const Teamstand &x) { return x.bestaetigt == 0; });
+        if (j == m_gesendet.value(id) && !teamOffen) {
             m_aenderungen.remove(id); // zurückgenommen, der Hauptrechner hat diesen Stand schon
             loescheLaufend(id);
             continue;
@@ -3688,6 +3732,9 @@ void Netzbetrieb::apSenden()
         if (gestellt.size() > 3)
             gestellt.removeFirst();
         m_gestellteAenderungen.insert(id, m_aenderungen.value(id));
+        if (teams != m_teams.end())
+            for (Teamstand &x : *teams)
+                x.gestellt = x.stand;
         const quint64 nr = m_knoten->auftrag(turnierBereich(id), n, static_cast<qint64>(erwartet));
         m_unterwegs.insert(id, nr);
         m_unterwegsTeil.insert(id, it.value());
@@ -3771,6 +3818,10 @@ void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer, const QString &u
         m_unterwegs.erase(it);
         protokolliere(QStringLiteral("Turnier %1: Auftrag %2 bestätigt").arg(id).arg(auftragNr));
         m_bestaetigt.insert(id, {m_unterwegsTeil.take(id), bereitstellungJetzt(), auftragNr});
+        if (const auto teams = m_teams.find(id); teams != m_teams.end())
+            for (Teamstand &x : *teams)
+                if (x.bestaetigt == 0 && x.gestellt == x.stand)
+                    x.bestaetigt = nummer;
         if (!m_halte.contains(id)) // Sperre schon weg
             hebeBestaetigtAuf(id);
         m_verlustGesichert.remove(id);
@@ -3864,6 +3915,7 @@ void Netzbetrieb::apAbgelehnt(const netz::Auftrag &a, const QString &grund)
     m_grundlage.remove(*id);
     m_nachpruefen.remove(*id);
     m_aenderungen.remove(*id);
+    m_teams.remove(*id);
     if (m_knoten && m_knoten->verbindung())
         m_knoten->sperreFreigeben(*id); // nicht erneut anfordern
     emit eingabeAbgelehnt(*id, grund, pfad);
@@ -3938,7 +3990,7 @@ QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, c
     if (const Veranstaltung *v = m_arbeit ? m_arbeit() : nullptr) { // am Arbeitsplatz nachgemeldete Starter
         Veranstaltung nurKopf = *v;
         nurKopf.turniere.clear();
-        if (const QJsonArray l = neueStarter(turnierId, nachJson(nurKopf), teil); !l.isEmpty())
+        if (const QJsonArray l = this->starterImAuftrag(turnierId, nachJson(nurKopf), teil); !l.isEmpty())
             kopf.insert(QStringLiteral("starter"), l);
     }
     const QString pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId), kopf, teil, grund);
@@ -4307,6 +4359,9 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
     for (const Starter &x : neu)
         emit starterEmpfangen(x);
     emit turnierEmpfangen(*t, a.urheberName);
+    const QList<Teameingabe> teams = teamsAus(huelle.value(QStringLiteral("starter")).toArray());
+    for (const Teameingabe &x : teams) // nach dem Turnier: Wer dort nicht mehr aufgestellt ist, lässt sich entfernen
+        emit teamEmpfangen(x.team, x.aenderung);
     if (m_doppelteNummer.remove(*id))
         if (const Veranstaltung *v = m_quelle ? m_quelle() : nullptr)
             for (const Turnier &x : v->turniere)
@@ -4315,7 +4370,7 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
                         protokolliere(QStringLiteral("HINWEIS Turnier %1: %2").arg(*id).arg(text));
                         emit nummernkonflikt(*id, text);
                     }
-    if (!neu.isEmpty())
+    if (!neu.isEmpty() || !teams.isEmpty())
         standJetztSenden(); // die anderen sollen das Turnier nicht ohne seinen Starter sehen
     // Darstellung des eigenen Modells gilt als verteilt (kein Echo) – außer mit
     // nachgetragenen Check-ins: Die gehen nach der Sperre hinaus.
@@ -4355,7 +4410,7 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
                 const QJsonObject teil = turnierTeil(x);
                 Veranstaltung nurKopf = *m_arbeit();
                 nurKopf.turniere.clear();
-                schreibeLaufend(x.id, teil, neueStarter(x.id, nachJson(nurKopf), teil), true);
+                schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil), true);
                 m_bestaetigt.remove(x.id);
             }
     if (vorher == Modus::Arbeitsplatz)
@@ -4374,7 +4429,7 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
             Veranstaltung nurKopf = *m_arbeit();
             nurKopf.turniere.clear();
             // Aus der Prüfliste übernommen und noch nicht bestätigt: Der Eintrag dort bleibt der einzige.
-            if (!m_pruefOffen.contains(netz::turnierSperrbereich(x.id)) && schreibeLaufend(x.id, teil, neueStarter(x.id, nachJson(nurKopf), teil)))
+            if (!m_pruefOffen.contains(netz::turnierSperrbereich(x.id)) && schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil)))
                 verloren.emplaceBack(x.id, QString());
             else
                 verloren.emplaceBack(x.id, sichereEingabe(x.id, kompakt(teil), tr("Verbindung beendet")));
@@ -4418,6 +4473,7 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     m_grundlage.clear();
     m_nachpruefen.clear();
     m_schmutzig.clear();
+    m_teams.clear();
     m_aenderungen.clear();
     m_laufend.clear();
     m_halter.clear();

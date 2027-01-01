@@ -1190,6 +1190,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             if (!warte([&] { return d.uebernehmKnopf()->isEnabled(); }))
                 break;
             const bool vorschau = d.vorschau()->toPlainText().contains(QStringLiteral("1 Runde"));
+            // Prüfrunde 3, R3-WS-1: Was hier anders steht, ersetzt nur, wer es ausdrücklich wählt.
+            pruefe(!d.abweichendeWahl()->isChecked() && !d.auswahl().auchAbweichende, QStringLiteral("WDSF-Aktualisieren: „hier anders“ nicht vorbelegt"));
             for (const auto &p : d.posten())
                 for (Turnier &ziel : v.turniere)
                     if (ziel.id == p.turnierId) {

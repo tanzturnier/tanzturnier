@@ -177,7 +177,11 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
     // Sternchen (F I 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im Turnier,
     // Kreuzvorgabe minus die für die übernächste Runde gesetzten Paare.
     const bool sterne = !wdsf && sternchenWirksam(t, regeln);
-    const auto plan = wdsf ? rundenplanDesTurniers(t, false, regeln)
+    // Ab hier zählt, wer wirklich einsteigt, nicht die Freilose ohne Check-in.
+    const int gesetzt = wdsf ? static_cast<int>(wdsfGesetzteInFolgerunde(t, 0, regeln).size()) : 0;
+    const auto plan = wdsf && !hatEigenenRundenplan(t, regeln)
+                               ? wdsfRundenfolge(t, static_cast<int>(t.runden.front().startnummern.size()) + gesetzt, gesetzt, regeln)
+                      : wdsf ? rundenplanDesTurniers(t, false, regeln)
                            : schlageRundenfolgeVor(sterne ? sternchenPaareImTurnier(t, true)
                                                           : static_cast<int>(t.runden.front().startnummern.size()),
                                                    false, regeln, t.turnierart);
@@ -398,7 +402,7 @@ std::vector<int> nummernErsteRunde(const Turnier &t, bool nurAnwesende)
 std::vector<int> starterfeldErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
 {
     auto nummern = nummernErsteRunde(t, nurAnwesende);
-    if (nachWdsfPlan(t, regeln) && !(istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty())) {
+    if (wdsfMitFreilosen(t, regeln)) {
         const auto gesetzt = wdsfGesetztePaare(t, nurAnwesende);
         std::erase_if(nummern, [&](int nr) { return std::binary_search(gesetzt.begin(), gesetzt.end(), nr); });
     } else if (const auto sterne = sternchenpaare(t, regeln, nurAnwesende, true); !sterne.empty()) {
@@ -456,9 +460,11 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     }
     // Mit Sternchen zählen für Tabelle 6.5.4.6 alle Paare im Turnier (auch die gesetzten).
     const bool sterne = sternchenWirksam(t, regeln, nurAnwesende, true);
-    const int n = sterne ? sternchenPaareImTurnier(t, nurAnwesende, true)
-                         : static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
     const int aufDerFlaeche = static_cast<int>(nummern.size());
+    // Freilose zählen auch ohne Check-in: Er ist bis zur zweiten Runde Zeit, die Kreuzvorgabe steht vorher fest.
+    const int n = sterne                          ? sternchenPaareImTurnier(t, nurAnwesende, true)
+                  : wdsfMitFreilosen(t, regeln)   ? aufDerFlaeche + static_cast<int>(wdsfGesetztePaare(t, false).size())
+                                                  : static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
     const bool manuell = manuelleKreuzvorgabe != 0 && brauchtManuelleKreuzvorgabe(regeln, t, n);
     if (manuell && (manuelleKreuzvorgabe < 2 || manuelleKreuzvorgabe >= aufDerFlaeche)) {
         if (fehler)
@@ -474,8 +480,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     r.startnummern = nummern;
     // Einstieg aus dem Ablauf (Regel-Engine Schritt 5): Planungsbaustein und
     // `start`. Einzel: einzel-tso-runden@1/wdsf-open-runden@1, gekapselt.
-    const bool wdsfPlan = !manuell && nachWdsfPlan(t, regeln)
-                          && !(istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty());
+    const bool wdsfPlan = !manuell && wdsfMitFreilosen(t, regeln);
     std::vector<GeplanteRunde> plan;
     if (wdsfPlan) {
         plan = wdsfRundenfolge(t, n, n - aufDerFlaeche, regeln);
@@ -2318,6 +2323,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             if (feldNachKorrekturOffen(t, davor, regelnDesTurniers(v, t)))
                 h.push_back(satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden",
                                  rundenName(t, davor + 1), rundenName(t, davor)));
+    if ((t.ablauf.schritt == Ablaufschritt::Wertung || t.ablauf.schritt == Ablaufschritt::Qualifikation) && r && ri + 1 == std::ssize(t.runden))
+        if (const std::string x = uneingecheckteGesetzte(t, ri, regelnDesTurniers(v, t)); !x.empty())
+            h.push_back(x);
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Pruefung: {
         for (Starthinweis &x : starthinweise(v, t, k))
@@ -2337,28 +2345,18 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         // Sternchenpaare (DM/RLT, F I 4.2.4, 4.4.4): nicht in der ersten Runde;
         // sie müssen erst vor dem Anlegen ihrer Zwischenrunde eingecheckt sein.
         if (const auto sterne = sternchenpaare(t, regelnDesTurniers(v, t), true, true); t.runden.empty() && !sterne.empty()) {
-            std::vector<std::string> nr, offenNr;
-            for (int n : sterne) {
+            std::vector<std::string> nr;
+            for (int n : sterne)
                 nr.push_back(std::to_string(n));
-                for (const Meldung &m : t.meldungen)
-                    if (m.startnummer == n && m.anwesenheit == Anwesenheit::Offen)
-                        offenNr.push_back(std::to_string(n));
-            }
             h.push_back(satz("%1 %2 nicht in der Vorrunde und %3 erst in der Zwischenrunde ein, für die sie gesetzt sind "
                              "(Startnummern %4; TSO F I 4.2.4/4.4.4).",
                              sterne.size(), (sterne.size() == 1 ? satz("Sternchenpaar tanzt") : satz("Sternchenpaare tanzen")),
                              (sterne.size() == 1 ? "steigt" : "steigen"), verbinde(nr, ", ")));
-            const bool mitCheckin = std::any_of(t.meldungen.begin(), t.meldungen.end(),
-                                                [](const Meldung &m) { return m.anwesenheit == Anwesenheit::Anwesend; });
-            if (mitCheckin && !offenNr.empty())
-                h.push_back(satz("Noch nicht eingecheckte Sternchenpaare (%1) vor dem Anlegen ihrer Zwischenrunde einchecken; "
-                                 "sonst fehlen sie dort.",
-                                 verbinde(offenNr, ", ")));
         }
         // WDSF Open: bestätigte Freilose (Meldung::gesetztFuerRunde, z. B. aus dem Import)
         // sichtbar machen – sie fehlen in der ersten Runde und steigen in der zweiten ein.
         if (const Regelwerk &rw = regelnDesTurniers(v, t);
-            t.runden.empty() && nachWdsfPlan(t, rw) && !(istWdsfOpenPaarturnier(t) && rw.regeln.runden.wdsfOpen.empty())) {
+            t.runden.empty() && wdsfMitFreilosen(t, rw)) {
             const auto frei = wdsfGesetztePaare(t, false);
             std::vector<std::string> nr;
             for (int n : frei)
@@ -2377,6 +2375,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                                      : satz("Das WDSF Competition Management sieht bei %1 Paaren höchstens %2 Freilose vor.",
                                             gemeldet, max));
         }
+        if (const std::string x = t.runden.empty() ? uneingecheckteGesetzte(t, -1, regelnDesTurniers(v, t)) : std::string(); !x.empty())
+            h.push_back(x);
         if (!t.datum.empty() && !t.uhrzeit.empty()) {
             const long long angesetzt = minutenAus(t.datum + "T" + t.uhrzeit);
             const long long nun = minutenAus(jetzt);

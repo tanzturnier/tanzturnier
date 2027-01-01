@@ -3248,8 +3248,13 @@ void AblaufSeite::aufstellungen(bool online)
     t = turnier();
     if (!t || t->id != id)
         return;
+    std::map<int, Teamaenderung> teams; // steht am Starter, reist also nicht mit dem Turnier
     for (const Aktivenaenderung &a : d.stammaenderungen())
-        aendereAktive(*m_k.v, a);
+        if (aendereAktive(*m_k.v, a) == Aktivenfehler::Keiner)
+            merkeAenderung(teams[a.starterId], a);
+    if (t->runden.empty())
+        for (const AufstellungsDialog::Aenderung &a : d.geaendert())
+            teams[a.starterId].startende = true;
     const auto nummer = [&](int starterId) {
         const Meldung *m = meldungVon(*t, starterId);
         return m ? m->startnummer : 0;
@@ -3293,6 +3298,9 @@ void AblaufSeite::aufstellungen(bool online)
             if (!t->runden.empty())
                 vermerke(*t, jetzt(), "Aufstellung", satz("Ersatz von Nr. %1 gemeldet: %2 Aktive.", nummer(a.starterId), a.aktive.size()));
         }
+    if (m_k.teamGeaendert)
+        for (const auto &[starter, a] : teams)
+            m_k.teamGeaendert(id, starter, a);
     geaendert();
     aktualisiere();
 }
@@ -8640,7 +8648,7 @@ bool AblaufSeite::weiter()
             const int paare = r.schnitt;
             // Verlangt der Ablauf (Schema 2) eine Entscheidung der Turnierleitung: Dialog (Schritt 8).
             if (!legeNaechsteRundeMitEntscheidungAn(this, *t, ri, paare, zielFuerSchnitt(*t, ri, paare, regelnDesTurniers(*m_k.v, *t)),
-                                                    regelnDesTurniers(*m_k.v, *t), jetzt(), &f)) {
+                                                    regelnDesTurniers(*m_k.v, *t), jetzt(), &f, m_frage)) {
                 if (!f.empty())
                     meldung(tr("Nächste Runde"), regelsatz(f));
                 return false;

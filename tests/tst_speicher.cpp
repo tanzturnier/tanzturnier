@@ -397,12 +397,15 @@ private slots:
         QJsonArray l = o["turniere"].toArray();
         QJsonObject alt = l[0].toObject();
         QVERIFY(alt.contains("dqPlatzFrei"));
+        // Prüfrunde 3, R3-VW-1: Ein Stand bis Format 7 löscht das Feld beim Speichern, er muss die Datei ablehnen.
+        QCOMPARE(o["format"].toInt(), kFormatStichrundenausfall);
         alt.remove("dqPlatzFrei");
         l[0] = alt;
         o["turniere"] = l;
         QVERIFY(ausJson(o, w));
         QCOMPARE(platz(w, 4), 3); // wie damals ausgehängt
         QCOMPARE(platz(w, 5), 4);
+        QVERIFY(nachJson(w)["format"].toInt() < kFormatStichrundenausfall); // ohne das Feld wie bisher
         Veranstaltung x;
         QVERIFY(ausJson(nachJson(w), x));
         QCOMPARE(platz(x, 4), 3);

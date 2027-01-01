@@ -242,6 +242,16 @@ const Turnier *findeTurnier(const Veranstaltung &v, int id)
     return nullptr;
 }
 
+constexpr const char *kTeamaenderung = "aktivenAenderung";
+
+QString aktiveText(const Starter &s) // „*“ = aufgestellt
+{
+    QStringList l;
+    for (const Aktiver *a : sortierteAktive(s))
+        l << QString::fromStdString(aktiverText(*a)) + (a->startet ? QStringLiteral("*") : QString());
+    return l.join(QStringLiteral("; "));
+}
+
 std::optional<Turnier> gesichertesTurnier(const QJsonObject &stand, QString *fehler = nullptr)
 {
     Veranstaltung x;
@@ -387,6 +397,41 @@ QList<Starter> starterAus(const QJsonArray &l)
     return QList<Starter>(v.starter.begin(), v.starter.end());
 }
 
+QJsonObject mitTeamaenderung(QJsonObject starter, const Teamaenderung &a)
+{
+    QJsonArray aktive;
+    for (const Aktivenwechsel &w : a.aktive) {
+        QJsonArray frueher;
+        for (const std::string &f : w.frueher)
+            frueher.append(QString::fromStdString(f));
+        aktive.append(QJsonObject{{QStringLiteral("frueher"), frueher}, {QStringLiteral("jetzt"), QString::fromStdString(w.jetzt)}});
+    }
+    starter.insert(QLatin1String(kTeamaenderung), QJsonObject{{QStringLiteral("aktive"), aktive}, {QStringLiteral("startende"), a.startende}});
+    return starter;
+}
+
+QList<Teameingabe> teamsAus(const QJsonArray &starter)
+{
+    QList<Teameingabe> l;
+    for (const QJsonValue &s : starter) {
+        const QJsonObject o = s.toObject().value(QLatin1String(kTeamaenderung)).toObject();
+        const QList<Starter> team = o.isEmpty() ? QList<Starter>() : starterAus({s});
+        if (team.isEmpty())
+            continue;
+        Teamaenderung a;
+        a.startende = o.value(QStringLiteral("startende")).toBool();
+        for (const QJsonValue &w : o.value(QStringLiteral("aktive")).toArray()) {
+            Aktivenwechsel x;
+            for (const QJsonValue &f : w.toObject().value(QStringLiteral("frueher")).toArray())
+                x.frueher.push_back(f.toString().toStdString());
+            x.jetzt = w.toObject().value(QStringLiteral("jetzt")).toString().toStdString();
+            a.aktive.push_back(x);
+        }
+        l.append({team.front(), a});
+    }
+    return l;
+}
+
 GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
 {
     GesicherteEingabe e;
@@ -516,6 +561,19 @@ QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const Gesiche
             return aus;
         }
         vergleicheObjekte(turnierNachJson(*t), e.stand, aus, false);
+        for (const Teameingabe &x : teamsAus(e.starter)) {
+            Veranstaltung danach = v;
+            const auto offen = uebernimmTeamaenderung(danach, x.team, x.aenderung);
+            const Starter *hier = findeStarter(v, x.team.id), *dann = findeStarter(danach, x.team.id);
+            const QString alt = hier ? aktiveText(*hier) : QString(), neu = aktiveText(dann ? *dann : x.team);
+            if (alt != neu || !offen.empty()) {
+                QStringList l;
+                for (const std::string &o : offen)
+                    l << QString::fromStdString(o);
+                aus.append({tr("%1 · Aktive (* aufgestellt)").arg(QString::fromStdString(anzeigename(x.team))), alt, neu,
+                            l.isEmpty() ? QString() : tr("nicht möglich: %1").arg(l.join(QStringLiteral("; ")))});
+            }
+        }
         return aus;
     }
     if (e.bereich == kPruefCheckin)
@@ -590,6 +648,8 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
             neu.ablauf.esvErstellt = esv::erzeugeErgebnis(v, index).daten == esv::erzeugeErgebnis(danach, index).daten;
         }
         esv::ersetzeTurnier(v, neu);
+        for (const Teameingabe &x : teamsAus(e.starter))
+            uebernimmTeamaenderung(v, x.team, x.aenderung); // was nicht geht, nennt der Vergleich
         return true;
     }
     if (e.bereich == kPruefCheckin) // einzeln buchen, siehe offeneCheckins

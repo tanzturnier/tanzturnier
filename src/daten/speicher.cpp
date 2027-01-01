@@ -1014,6 +1014,9 @@ bool abgeschlossenMitDisqualifikation(const Turnier &t)
     return t.ablauf.zustand == Ablaufzustand::Abgeschlossen && verbandDesTurniers(t) == Verband::DTV && !disqualifizierte(t).empty();
 }
 
+// Plätze nach heutiger Zählung (C 19.1); braucht kFormatStichrundenausfall
+bool dqPlatzFrei(const Turnier &t) { return !t.dqAufruecken && abgeschlossenMitDisqualifikation(t); }
+
 QJsonObject json(const Turnier &t)
 {
     QJsonArray meldungen;
@@ -1170,7 +1173,7 @@ QJsonObject json(const Turnier &t)
         o["esvNachmeldung"] = true;
     if (!t.esvRanglistenId.empty()) // additiv 2026-12-30
         o["esvRanglistenId"] = q(t.esvRanglistenId);
-    if (!t.dqAufruecken && abgeschlossenMitDisqualifikation(t)) // additiv 2026-12-31: Plätze nach heutiger Zählung (C 19.1)
+    if (dqPlatzFrei(t))
         o["dqPlatzFrei"] = true;
     if (!t.esvGesperrt.empty()) { // additiv 2026-12-28
         QJsonArray l;
@@ -1936,11 +1939,11 @@ QJsonObject nachJson(const Veranstaltung &v)
                || std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.digitalAbgegeben.empty(); });
     });
     // Ebenso mit einem Ausfall in der Stichrunde: Ein älterer Stand hielte die gemeinsamen letzten Plätze für Eingabefehler, ließe
-    // die Stichrunde nicht gelten und löschte den Vermerk beim Speichern.
-    const bool stichausfall = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
+    // die Stichrunde nicht gelten und löschte den Vermerk beim Speichern. Ebenso mit dqPlatzFrei: Ohne das Feld rückten die Paare wieder auf.
+    const bool platzangaben = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return dqPlatzFrei(t) || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
     });
-    QJsonObject o{{"format", stichausfall ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    QJsonObject o{{"format", platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},

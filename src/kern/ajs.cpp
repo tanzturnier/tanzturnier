@@ -1425,6 +1425,12 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
     return a;
 }
 
+bool ajsAlleGleichstehend(const Runde &r, const AjsAuswertung &e, bool zumFinale)
+{
+    const AjsAuswahl w = ajsWeiterkommende(e, r.zuQualifizieren, zumFinale);
+    return w.gleichstandAnGrenze && w.mitAllen == static_cast<int>(r.startnummern.size());
+}
+
 bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln, std::string *fehler,
                              const std::string &option)
 {
@@ -1486,8 +1492,9 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
                                    w.mitAllen)
                             : satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2.", anzahl, w.mitAllen));
     }
-    if (!rang && anzahl >= static_cast<int>(alt.startnummern.size()))
-        return nicht(satz("Es müssen Paare ausscheiden."));
+    if (!rang && anzahl >= static_cast<int>(alt.startnummern.size()) && !ajsAlleGleichstehend(alt, e, finale))
+        return nicht(alt.zuQualifizieren > 0 ? satz("Es müssen Paare ausscheiden. Alle kommen nur bei Gleichstand an der Grenze von %1 Paaren weiter.", alt.zuQualifizieren)
+                                             : satz("Es müssen Paare ausscheiden."));
     bool redanceVerzicht = false;
     if (rang) { // Setzliste der Battles: der Setzplatz bestimmt den Gegner
         int grenze = anzahl;

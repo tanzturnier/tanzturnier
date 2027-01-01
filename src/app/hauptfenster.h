@@ -58,6 +58,7 @@ class UebersichtSeite;
 class PersonalplanSeite;
 class Pruefungsfenster;
 struct Veranstaltungsbefund;
+struct Teamaenderung;
 class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
@@ -253,6 +254,7 @@ public:
     void setzeNetzstand(const Netzstand &n) { m_veranstaltung.netz = n; }
     // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter (kommt vor seinem Turnier).
     void uebernehmeStarter(const Starter &s);
+    QStringList uebernehmeTeam(const Starter &team, const Teamaenderung &a); // wer sich nicht eintragen ließ
     // Arbeitsplatz: noch nicht übertragener Stand von vor einem Absturz oder Adresswechsel.
     void uebernehmeLaufenden(const Turnier &t, const QList<Starter> &neueStarter);
     // Hauptrechner: Turniere mit freigegebenen PINs oder Bögen hält er selbst, dort wird digital gewertet.

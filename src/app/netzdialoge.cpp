@@ -389,6 +389,13 @@ void NetzAnbindung::verknuepfen()
         return false;
     });
     connect(m_betrieb, &Netzbetrieb::starterEmpfangen, this, [this](const Starter &s) { m_fenster->uebernehmeStarter(s); });
+    connect(m_betrieb, &Netzbetrieb::teamEmpfangen, this, [this](const Starter &team, const Teamaenderung &a) {
+        if (const QStringList offen = m_fenster->uebernehmeTeam(team, a); !offen.isEmpty())
+            melde(tr("Aufstellung nicht vollständig übernommen"),
+                  tr("%1: An einem Arbeitsplatz geändert, hier nicht möglich: %2. Bitte die Aufstellung prüfen.")
+                      .arg(QString::fromStdString(anzeigename(team)), offen.join(QStringLiteral("; "))),
+                  false);
+    });
     connect(m_betrieb, &Netzbetrieb::netzstandGeaendert, this, [this](const Netzstand &n) { m_fenster->setzeNetzstand(n); });
     connect(m_betrieb, &Netzbetrieb::nummernkonflikt, this,
             [this](int turnier, const QString &text) {

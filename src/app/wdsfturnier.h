@@ -8,6 +8,7 @@
 #include "wdsf/wdsfimport.h"
 
 #include <QDialog>
+#include <QTime>
 
 class QCheckBox;
 class QComboBox;
@@ -112,6 +113,7 @@ public:
     QPlainTextEdit *vorschau() const { return m_vorschau; }
     QLabel *meldung() const { return m_meldung; }
     QCheckBox *ergebnisseWahl() const { return m_ergebnisse; }
+    QCheckBox *abweichendeWahl() const { return m_abweichende; }
     WdsfClient &client() { return m_client; }
 
     void reject() override;
@@ -120,11 +122,14 @@ private:
     void rufeAb();
     void aktualisiere();
     void uebernimm();
+    void zeigeVorschau();
     void zeige(const QString &text, bool fehler = false);
 
     const Veranstaltung &m_v;
     WdsfClient m_client;
     WdsfVeranstaltungslader m_lader;
+    WdsfVeranstaltungsdaten m_daten; // zuletzt abgerufen
+    QTime m_abgerufen;
     QList<Posten> m_posten;
     QHash<QString, QString> m_kuerzel;
     bool m_laedt = false, m_geladen = false;
@@ -132,7 +137,7 @@ private:
     bool m_ohneEsv = false;   // für sie bestätigt
 
     QListWidget *m_liste;
-    QCheckBox *m_ergebnisse, *m_ersetzen;
+    QCheckBox *m_ergebnisse, *m_ersetzen, *m_abweichende;
     QPushButton *m_abrufen, *m_uebernehmen;
     QProgressBar *m_fortschritt;
     QPlainTextEdit *m_vorschau;
