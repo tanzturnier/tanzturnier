@@ -354,7 +354,10 @@ private slots:
 
         t.runden[0].ausfaelle.push_back({19, 2, Ausfallart::Aufgabe, false, {}});
         t.runden[1].ausfaelle.push_back({18, 0, Ausfallart::Disqualifikation, false, "Probe"});
-        t.runden[2].ausfaelle.push_back({16, 1, Ausfallart::Verletzung, false, {}});
+        t.runden[2].ausfaelle.push_back({11, 4, Ausfallart::Verletzung, false, {}});
+        for (auto &zeile : t.runden[2].wertungen[4]) // im letzten Tanz rücken die übrigen auf
+            for (int &platz : zeile)
+                --platz;
         t.runden[2].lifts.push_back({16, "Samba", voll.front()});
         findeStarter(v, findeMeldung(t, 12)->starterId)->gesperrt = true;
         for (int nr : {70, 71, 72}) { // in keiner Runde: offen, abgemeldet ohne Kennung, entschuldigt
@@ -375,15 +378,15 @@ private slots:
         GLEICH(plan.hindernisse, QStringList{});
         GLEICH(plan.runden, (QStringList{"1", "R", "F"}));
         GLEICH(plan.hinweise, (QStringList{"Wertungsrichter E Richter 4 ist ohne Ersatz ausgefallen und bleibt bei der WDSF gemeldet. Bei absoluter Wertung geht für ihn 0 („nicht gewertet“) hinaus, in Kreuzrunden kein Kreuz, in der Endrunde kein Platz. Ob die WDSF das annimmt, ist nicht bestätigt.",
+            "11 Herr Nummer0 / Dame Nummer0 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.",
             "Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet.",
             "12 Herr Nummer1 / Dame Nummer1 ist vorläufig gesperrt und wird trotzdem mit Namen gemeldet. Soll der Name vorerst nicht erscheinen, bitte vor dem Hochladen mit der WDSF sprechen.",
-            "16 Herr Nummer5 / Dame Nummer5 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.",
             "Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.",
             "19 Herr Nummer8 / Dame Nummer8 ist in Runde 1 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.",
             "70 Herr70 / Dame70 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.",
             "71 Herr71 / Dame71 (zurückgezogen) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet."}));
-        GLEICH(plan.schritte, (QStringList{"11 Herr Nummer0 / Dame Nummer0: Platz 1, Runden 1, R (gesetzt), F",
-            "12 Herr Nummer1 / Dame Nummer1: Platz 2, Runden 1, R (gesetzt), F",
+        GLEICH(plan.schritte, (QStringList{"11 Herr Nummer0 / Dame Nummer0: Platz 2, Runden 1, R (gesetzt), F",
+            "12 Herr Nummer1 / Dame Nummer1: Platz 1, Runden 1, R (gesetzt), F",
             "13 Herr Nummer2 / Dame Nummer2: Platz 3, Runden 1, R (gesetzt), F",
             "14 Herr Nummer3 / Dame Nummer3: Platz 4, Runden 1, R, F",
             "15 Herr Nummer4 / Dame Nummer4: Platz 5, Runden 1, R, F",
@@ -393,7 +396,7 @@ private slots:
             "19 Herr Nummer8 / Dame Nummer8: Platz 7, Runden 1, R",
             "20 Herr Nummer9 / Dame Nummer9: Platz 7, Runden 1, R",
             "72 Herr72 / Dame72: fehlt entschuldigt"}));
-        GLEICH(teilnehmertext(plan.teilnehmer[0]), (QStringList{"200 Art 0 Wettbewerb 4711 Nr. 11 Present Platz 1",
+        GLEICH(teilnehmertext(plan.teilnehmer[0]), (QStringList{"200 Art 0 Wettbewerb 4711 Nr. 11 Present Platz 2",
             "Runde 1 Toleranz 0 weiter 0 Kreuze 0",
             "SAMBA: 100 mark, 101 mark, 102 mark, 103 mark, 104 mark",
             "CHA CHA CHA: 100 mark, 101 mark, 102 mark, 103 mark, 104 mark",
@@ -411,7 +414,7 @@ private slots:
             "CHA CHA CHA: 100 final P1, 101 final P1, 102 final P1, 103 final P1",
             "RUMBA: 100 final P1, 101 final P1, 102 final P1, 103 final P1",
             "PASO DOBLE: 100 final P1, 101 final P1, 102 final P1, 103 final P1",
-            "JIVE: 100 final P1, 101 final P1, 102 final P1, 103 final P1"}));
+            "JIVE: 100 final P6, 101 final P6, 102 final P6, 103 final P6"}));
         GLEICH(teilnehmertext(plan.teilnehmer[5]), (QStringList{"205 Art 0 Wettbewerb 4711 Nr. 16 Present Platz 6",
             "Runde 1 Toleranz 0 weiter 0 Kreuze 0",
             "SAMBA: 100 mark",
@@ -430,7 +433,7 @@ private slots:
             "CHA CHA CHA: 100 final P6, 101 final P6, 102 final P6, 103 final P6",
             "RUMBA: 100 final P6, 101 final P6, 102 final P6, 103 final P6",
             "PASO DOBLE: 100 final P6, 101 final P6, 102 final P6, 103 final P6",
-            "JIVE: 100 final P6, 101 final P6, 102 final P6, 103 final P6"}));
+            "JIVE: 100 final P5, 101 final P5, 102 final P5, 103 final P5"}));
         GLEICH(teilnehmertext(plan.teilnehmer.last()), (QStringList{"272 Art 0 Wettbewerb 4711 Nr. 72 Excused Platz –"}));
     }
 
