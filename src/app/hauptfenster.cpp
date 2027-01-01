@@ -2160,10 +2160,10 @@ void Hauptfenster::verbindeRahmen()
         if (zeigtAuswahl())
             return;
         // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
-        if (name == QLatin1String("checkin"))
+        if (name == QLatin1String("digis"))
+            zeigeDigiUebersicht(m_server, this);
+        else if (name == QLatin1String("checkin"))
             oeffneCheckinHeute();
-        else if (name == QLatin1String("neu"))
-            neuesTurnier();
         else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
             oeffneDruckDialog(gewaehltesTurnier(), -1);
     });
@@ -4955,11 +4955,8 @@ void Hauptfenster::schalteNebenAktionen()
     if (!m_rahmen)
         return;
     QStringList aktionen;
-    if (offen) {
-        if (!m_nurAnsicht)
-            aktionen << QStringLiteral("neu");
-        aktionen << QStringLiteral("checkin") << QStringLiteral("drucken") << QStringLiteral("suche");
-    }
+    if (offen) // „Neues Turnier“ steht bewusst nur im Menü und auf der Seite „Turniere“
+        aktionen << QStringLiteral("digis") << QStringLiteral("checkin") << QStringLiteral("drucken") << QStringLiteral("suche");
     m_rahmen->zeigeAktionen(aktionen);
 }
 

@@ -80,7 +80,7 @@ Die P2 der Runden 2 und 3 sind abgearbeitet (2027-01-01, auf `main` ab `808876b7
 
 Aus der P2-Arbeit offen oder zurückgestellt:
 
-- R2-DS-3: Arbeitsplätze erhalten weiter den Prüfwert des Chairperson-Kennworts. Lösbar nur mit einer Änderung am Netzprotokoll. Vorschlag: zurückstellen, der Nutzer entscheidet.
+- R2-DS-3: Arbeitsplätze erhalten weiter den Prüfwert des Chairperson-Kennworts. Lösbar nur mit einer Änderung am Netzprotokoll. Zurückgestellt (Entscheidung des Nutzers vom 2027-01-01).
 - R2-PF-2: zurückgestellt, Grund in `p2-liste.md`.
 - R2-KW-4: Die Summen je Tag, Kasse und Verein sind da. Kassensturz und Sammelzahlung je Verein sind zurückgestellt, der Nutzer entscheidet.
 - R2-DTV-Z-01: Die Plätze stimmen. Ob die Wertungstabelle bei Gleichstand so dargestellt wird wie in der TSO, ist ohne deren Beispiel nicht zu entscheiden.

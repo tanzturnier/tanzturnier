@@ -57,7 +57,7 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
 
     // MARK: Werkzeugleiste
 
-    static let neu = NSToolbarItem.Identifier("neu")
+    static let digis = NSToolbarItem.Identifier("digis")
     static let checkin = NSToolbarItem.Identifier("checkin")
     static let drucken = NSToolbarItem.Identifier("drucken")
     static let suche = NSToolbarItem.Identifier("suche")
@@ -67,7 +67,7 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, .space, Self.neu, Self.checkin, Self.drucken, Self.suche]
+        [.flexibleSpace, .space, Self.digis, Self.checkin, Self.drucken, Self.suche]
     }
 
     // Die Leiste selbst bleibt immer stehen, damit sich die Höhe der Titelleiste nicht ändert.
@@ -91,7 +91,7 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
         }
         let teile: (String, String)
         switch id {
-        case Self.neu: teile = ("Neues Turnier", "plus")
+        case Self.digis: teile = ("Digis", "ipad")
         case Self.checkin: teile = ("Check-in", "person.badge.clock")
         case Self.drucken: teile = ("Drucken", "printer")
         default: return nil
