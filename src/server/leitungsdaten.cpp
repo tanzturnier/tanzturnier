@@ -341,7 +341,14 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
         const QString name = !r.auslosung.jeTanz ? QSATZ("alle Tänze")
                              : d < namen.size()  ? q(namen[d])
                                                  : QSATZ("Tanz %1").arg(d + 1);
-        taenze.append(QJsonObject{{"tanz", name}, {"gruppen", gruppen}});
+        QJsonArray ausgefallen; // R2-MT-10: erst ab diesem oder einem früheren Tanz nicht mehr dabei
+        for (const Rundenausfall &a : r.ausfaelle)
+            if (a.abTanz > 0 && (!r.auslosung.jeTanz || a.abTanz <= static_cast<int>(d)))
+                ausgefallen.append(a.startnummer);
+        QJsonObject tanz{{"tanz", name}, {"gruppen", gruppen}};
+        if (!ausgefallen.isEmpty())
+            tanz["ausgefallen"] = ausgefallen;
+        taenze.append(tanz);
     }
     o["taenze"] = taenze;
     return o;

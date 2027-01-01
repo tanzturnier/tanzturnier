@@ -747,6 +747,14 @@ void ohneNieGestartete(std::vector<int> &nummern, const Turnier &t, const Runde 
 }
 
 // Leere Zettel: ohne Paare, die vor der Runde ausgefallen oder gesperrt sind; bliebe keins übrig, alle.
+// R2-MT-10: Mitten in der Runde ausgefallen und im Tanz `ti` nicht mehr dabei.
+bool ausgefallenIm(const Runde &r, int nr, std::size_t ti)
+{
+    return std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &a) {
+        return a.startnummer == nr && a.abTanz > 0 && static_cast<std::size_t>(a.abTanz) <= ti;
+    });
+}
+
 void nurAntretende(std::vector<int> &nummern, const Runde &r)
 {
     const std::vector<int> da = antretendePaare(r);
@@ -1707,6 +1715,10 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
     for (std::size_t ti = 0; ti < bis; ++ti) {
         Abschnitt s;
         s.ueberschrift = r->auslosung.jeTanz ? tanzName(taenze[ti]) : tx("Alle Tänze");
+        const std::size_t ab = r->auslosung.jeTanz ? ti : taenze.size(); // eine Einteilung für alle: jeder Ausfall zählt
+        const auto nummer = [&](int nr) {
+            return ausgefallenIm(*r, nr, ab) ? tx("%1 (ausgefallen)").arg(nr) : QString::number(nr);
+        };
         s.zusammenhalten = true;
         if (reihe) {
             s.spalten = {{tx("Pos."), 0.6, true},
@@ -1718,7 +1730,7 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
                 if (std::find(da.begin(), da.end(), g.front()) == da.end())
                     continue;
                 const Starter *st = starterMitNummer(v, t, g.front());
-                s.zeilen.append({{QString::number(pos++), QString::number(g.front()), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
+                s.zeilen.append({{QString::number(pos++), nummer(g.front()), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
             }
         } else {
             s.spalten = {{tx("Gruppe"), 0.9, true},
@@ -1730,7 +1742,7 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
                 QStringList nr;
                 for (int x : sortiert(gruppe))
                     if (std::find(da.begin(), da.end(), x) != da.end())
-                        nr << QString::number(x);
+                        nr << nummer(x);
                 s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")), QString::number(nr.size())}});
             }
         }
@@ -1784,7 +1796,8 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
         Zeile z;
         z.zellen << QString::number(nr) << (st ? paar(*st) : QString())
                  << (verbandDesTurniers(t) == Verband::WDSF ? vereinUndLtv(t, st) : st ? q(st->verein.name) : QString());
-        for (const auto &tanz : *los) {
+        for (std::size_t ti = 0; ti < los->size(); ++ti) {
+            const auto &tanz = (*los)[ti];
             QString g;
             int pos = 0; // Startfolge: ohne die Ausgefallenen gezählt, wie in der Liste nach Gruppen
             for (std::size_t gi = 0; gi < tanz.size(); ++gi) {
@@ -1792,7 +1805,7 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
                 if (std::find(tanz[gi].begin(), tanz[gi].end(), nr) != tanz[gi].end())
                     g = QString::number(pos);
             }
-            z.zellen << g;
+            z.zellen << (ausgefallenIm(*r, nr, ti) ? QStringLiteral("–") : g);
         }
         s.zeilen << z;
     }

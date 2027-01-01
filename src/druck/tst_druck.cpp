@@ -3027,6 +3027,17 @@ private slots:
         QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
     }
 
+    // R2-MT-10: Auch der Nachdruck der Auslosung kennzeichnet spätere Ausfälle.
+    void auslosungMitAusfallMittenInDerRunde()
+    {
+        Veranstaltung w = mitRunden();
+        Runde &r = w.turniere[0].runden[0];
+        r.ausfaelle.push_back({r.startnummern.front(), 1});
+        const Dokument d = erzeuge(w, {Liste::AuslosungGruppen, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
+    }
+
     void ergebnislisteNachStichrunde()
     {
         // Platz 1 geteilt (100/101); die Ergebnisliste folgt dem Gesamtergebnis

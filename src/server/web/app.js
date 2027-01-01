@@ -963,7 +963,10 @@ function seiteTablet() {
         const k = el("div", "gruppe");
         k.appendChild(el("div", "gruppenname", tanz.solo ? String(gi + 1) + "." : T("Gruppe {0}", gi + 1)));
         const n = el("div", "nummern");
-        g.forEach((nr) => n.appendChild(el("span", "", nr)));
+        g.forEach((nr) => {
+          const weg = (tanz.ausgefallen || []).indexOf(nr) >= 0;
+          n.appendChild(el("span", weg ? "ausgefallen" : "", weg ? nr + " ✕ " + T("ausgefallen") : nr));
+        });
         k.appendChild(n);
         abstreichbar(k, bereich, ti + "-" + gi);
         reihe.appendChild(k);

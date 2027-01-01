@@ -563,6 +563,17 @@ private slots:
         QVERIFY(g[2].toObject()["ausgefallen"].toBool());
     }
 
+    // R2-MT-10: Wer mitten in der Runde ausfällt, ist in den späteren Tänzen gekennzeichnet.
+    void ausfallMittenInDerRunde()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        t.runden[0].ausfaelle.push_back({202, 1});
+        const QJsonArray taenze = leitungTeil(v, t, QStringLiteral("auslosung"), 0)["taenze"].toArray();
+        QVERIFY(!taenze[0].toObject().contains("ausgefallen"));
+        QCOMPARE(taenze[1].toObject()["ausgefallen"].toArray()[0].toInt(), 202);
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {
