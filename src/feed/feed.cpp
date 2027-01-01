@@ -247,7 +247,11 @@ private:
             if (i < tanz.size())
                 plaetze.append(tanz[i]);
         z["dancePlaces"] = plaetze;
-        if (einzelwertungen() && !w.empty()) // absolute Wertung: keine
+        // AA3-1: Bei absoluter Wertung stehen in `w` nur Nullen als Platzhalter.
+        const bool gewertet = std::any_of(w.begin(), w.end(), [](const TanzWertungen &tanz) {
+            return std::any_of(tanz.begin(), tanz.end(), [](const auto &paar) { return std::any_of(paar.begin(), paar.end(), [](int x) { return x > 0; }); });
+        });
+        if (einzelwertungen() && gewertet)
             z["marks"] = wertungen(w, i);
     }
 

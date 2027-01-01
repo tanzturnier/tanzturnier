@@ -805,6 +805,8 @@ void TstFeed::absoluteWertungMitSkating()
     werte(t.runden[1], 1, 850);
     werte(t.runden[1], 2, 900);
     t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    // AA3-1: Das Programm legt auch bei absoluter Wertung Platzhalter aus Nullen an.
+    t.runden[1].wertungen.assign(2, TanzWertungen(2, std::vector<int>(3, 0)));
     const QJsonObject fin = dok("t7.r2.round");
     QCOMPARE(fin["round"].toObject()["scoring"], QJsonValue("skating"));
     const QJsonObject erster = fin["results"].toArray()[0].toObject();
