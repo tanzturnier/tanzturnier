@@ -549,3 +549,19 @@ function seite(ablage = {}) {
   }
 }
 console.log("Ansichten: Heats, ein Tipp, Merkpunkte und Paarmeldung bestanden");
+
+// WR-1: Die Fälle zum Platzstand aus digi-regeln.json gelten für die Web-Fassung wie für die beiden Apps.
+{
+  const web = runInNewContext(code.replace(/start\(\);\s*$/, "({ Z, platzStand, platzAussage });"),
+    { window: {}, crypto: webcrypto, performance, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, document: { documentElement: {}, getElementById: () => ({}) } });
+  const { faelle } = JSON.parse(readFileSync(new URL("digi-regeln.json", import.meta.url), "utf8"));
+  const platzfaelle = faelle.filter((f) => f.op === "platzStand" || f.op === "platzAussage");
+  assert.ok(platzfaelle.length > 5);
+  for (const f of platzfaelle) {
+    const st = web.platzStand(f.runde, f.bogen.werte[f.tanz || 0], f.tanz || 0, f.bogen);
+    const ist = f.op === "platzAussage" ? web.platzAussage(st)
+      : { n: st.n, vergeben: st.vergeben, doppelt: st.doppelt, fehlt: st.fehlt, ok: st.ok };
+    assert.deepEqual(JSON.parse(JSON.stringify(ist)), f.erwartet, f.name);
+  }
+  console.log("Platzstand: gemeinsame Fälle bestanden");
+}

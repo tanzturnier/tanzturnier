@@ -1049,7 +1049,7 @@ function platzStand(runde, alle, i, b) {
   // WDSF 7.20, TSO F I 6.7.5: Wer aufgehört hat zu tanzen, teilt sich den letzten Platz; die übrigen haben 1 bis zu ihrer Zahl.
   const k = zaehl[n];
   const letzte = runde.mehrereLetzte && k > 1 && k < n && doppelt.length === 1 && fehlt.length === k - 1 && fehlt.every((p) => p > n - k) ? k : 0;
-  return { n, vergeben: werte.filter((p) => p > 0).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
+  return { n, vergeben: werte.filter((p) => p > 0 && p <= n).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
            ok: !!letzte || (!doppelt.length && !fehlt.length) };
 }
 // Stand der Plätze für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“.
