@@ -112,7 +112,7 @@ Im Reiter der laufenden Runde unter **Digis** links einen Wertungsrichter wähle
 
 Meldet ein Gerät 15 % Akku oder weniger und lädt nicht, warnt der Turnierrechner: am Knopf „Digis“ über der Wertung, über der Liste und in der Zeile des Wertungsrichters. Geräte, die ihren Stand nicht melden (viele Browser), zeigen „unbekannt“.
 
-Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt danach der neueste vollständige Stand. „Am Rechner gesichert“ bestätigt den Empfang im laufenden Programm. Bei Ausfall auf einem Ersatzgerät mit derselben PIN anmelden und die Übernahme bestätigen. Die alte Sitzung verliert den Schreibzugriff. Vor dem Weiterwerten die letzten Eingaben prüfen, besonders nach einem WLAN-Ausfall.
+Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt danach der neueste vollständige Stand. „Am Rechner gesichert“ bestätigt den Empfang im laufenden Programm. Bei Ausfall auf einem Ersatzgerät mit derselben PIN anmelden und die Übernahme bestätigen. Die alte Sitzung verliert den Schreibzugriff. Vor dem Weiterwerten die letzten Eingaben prüfen, besonders nach einem WLAN-Ausfall. Hatte das alte Digi kein Netz, holt die App seine Eingaben per QR-Film (`digi-app.md`, „Digi ohne Netz tauschen“).
 
 ## Verhalten des Geräts
 

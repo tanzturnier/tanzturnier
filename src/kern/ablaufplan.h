@@ -100,6 +100,7 @@ struct Ablaufplan {
     std::string art;                // Wettbewerbsart (leer: ohne Angabe)
     std::string ablauf;             // Name des Ablaufs
     std::vector<std::string> turnierformen; // Turnierformen, für die der Ablauf gilt (leer = alle)
+    std::vector<std::string> startgruppen;  // nur für diese Startgruppen (leer = alle)
     bool implizit = false;          // Schema 1 (aus den Regeln abgeleitet)
     std::string kopf;               // Zeile „Wettbewerbsart … · Ablauf …“ in der Sprache
     std::vector<std::string> sperrgruende; // leer = startbar und ausführbar
@@ -147,6 +148,7 @@ struct Ablaufvariante {
     std::string art;
     std::string ablauf;
     std::vector<std::string> turnierformen;
+    std::vector<std::string> startgruppen; // nur diese (ablaufJeStartgruppe), leer = alle
 };
 std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r);
 

@@ -262,6 +262,6 @@ void zeigeHtmlExport(const Veranstaltung &v, int turnierIndex, QWidget *eltern);
 // (z. B. Hauptfenster::zeigeSeite); leer = keine Korrekturknöpfe im Dialog.
 // Rückgabe: true, wenn eine Datei gespeichert wurde.
 bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art, QWidget *eltern,
-                   std::function<void(EsvDialog::Korrektur)> korrigieren = {});
+                   std::function<void(EsvDialog::Korrektur)> korrigieren = {}, bool *angenommen = nullptr);
 
 } // namespace tz

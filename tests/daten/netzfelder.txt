@@ -1,4 +1,4 @@
-Protokoll 9
+Protokoll 11
 ablauf.abweichungGenehmigt
 ablauf.ajsAusgefallen
 ablauf.beginn
@@ -6,6 +6,7 @@ ablauf.berichtErstellt
 ablauf.bestaetigtePunkte
 ablauf.ende
 ablauf.ergebnislisteErstellt
+ablauf.esvAngenommen
 ablauf.esvErstellt
 ablauf.esvStichrunden
 ablauf.genehmigteZahl
@@ -22,6 +23,7 @@ ablauf.vermerke[].art
 ablauf.vermerke[].text
 ablauf.vermerke[].zeitpunkt
 ablauf.vorkommnisse
+ablauf.wdsfHochgeladen
 ablauf.zettelZurEinsendung
 ablauf.zuschauer
 ablauf.zustand
@@ -84,6 +86,7 @@ gerichtswechsel.vorher
 istzeit.ende
 istzeit.geschaetzt
 istzeit.start
+meldung.abmeldungAusEsv
 meldung.anwesenheit
 meldung.aufstiegDurchBeschluss
 meldung.aufstiegDurchBeschluss.bemerkung
@@ -147,6 +150,7 @@ runde.folgeNachNummer
 runde.gebiete
 runde.gleichstandGruppe
 runde.istzeiten
+runde.kreuzeAusRunden
 runde.kreuzsummen
 runde.lifts
 runde.lifts[].startnummer
@@ -188,6 +192,7 @@ runde.wertungsrichter
 runde.wrGruppen
 runde.zettelstandBekannt
 runde.zettelsummen
+runde.zielzahl
 runde.zuQualifizieren
 startbuch.platzierungBis
 startbuch.platzierungen

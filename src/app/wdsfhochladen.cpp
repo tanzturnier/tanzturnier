@@ -127,6 +127,7 @@ void WdsfHochladenDialog::sende()
     m_meldung->setText(tr("Sende …"));
     setzeTextrolle(m_meldung, Farbrolle::Keine);
     m_client.setzeSchreibenErlaubt(true);
+    m_versucht = true;
     m_hochlader.starte(m_plan);
 }
 
@@ -174,7 +175,7 @@ void WdsfHochladenDialog::fertig(const WdsfUploadergebnis &e)
             text << tr("… und %1 weitere").arg(e.fehler.size() - 8);
     }
     m_meldung->setText(text.join(QLatin1Char('\n')));
-    setzeTextrolle(m_meldung, e.ganz() && m_konflikte.isEmpty() ? Farbrolle::Keine : Farbrolle::Fehler);
+    setzeTextrolle(m_meldung, vollstaendig() ? Farbrolle::Keine : Farbrolle::Fehler);
 }
 
 void WdsfHochladenDialog::reject()

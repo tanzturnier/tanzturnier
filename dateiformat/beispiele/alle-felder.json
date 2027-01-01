@@ -57,7 +57,7 @@
    "maxPaare": 10
   }
  ],
- "format": 8,
+ "format": 9,
  "funktionaere": [
   {
    "ausEsv": true,
@@ -343,6 +343,8 @@
     "bestaetigtePunkte": [],
     "ende": "",
     "ergebnislisteErstellt": false,
+    "esvAngenommen": true,
+    "wdsfHochgeladen": "offen",
     "esvErstellt": false,
     "esvStichrunden": -1,
     "genehmigteZahl": 2,
@@ -505,6 +507,7 @@
      },
      "ausEsv": true,
      "eingechecktUm": "2027-03-13T09:15:00",
+     "abmeldungAusEsv": true,
      "nachmeldungOffen": true,
      "gesetztFuerRunde": 0,
      "meldedatum": "2027-02-01",
@@ -749,10 +752,14 @@
       11
      ],
      "eingabe": "papier",
+     "kreuzeAusRunden": [
+      0
+     ],
      "startnummern": [
       12
      ],
      "wertungen": [],
+     "zielzahl": 1,
      "zuQualifizieren": 1
     },
     {

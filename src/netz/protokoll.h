@@ -35,9 +35,13 @@ namespace tz::netz {
 // 9 (2027-01-01): keine neuen Felder, aber Startgeld und Plätze gemeinsam getanzter Turniere rechnet dieser Stand anders
 // (Startgeld des eigenen Turniers, freier Platz eines Disqualifizierten in der Teilliste). Ein Rechner mit Version 8
 // zeigte und druckte daneben andere Beträge und Plätze.
+// 10 (2027-01-01): Runden tragen `zielzahl` und `kreuzeAusRunden` (Veranstaltungsdatei Format 9, Diamond Cup). Ein Stand mit
+// Version 9 überginge sie, ließe andere Paare weiter und schickte das Turnier ohne sie zurück.
+// 11 (2027-01-01): `abmeldungAusEsv`, `esvAngenommen`, `wdsfHochgeladen`; am Check-in zurückgenommene Nachmeldungen und
+// Teilerstattungen. Ein Stand mit Version 10 schickte das Turnier ohne die Felder zurück und lehnte diese Buchungen ab.
 // Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
 // (tst_dateiformat, netzfelderJeProtokoll).
-constexpr int kProtokollVersion = 9;
+constexpr int kProtokollVersion = 11;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;

@@ -2026,7 +2026,7 @@ void AblaufSeite::stichrunde(bool platzEins)
                           : qualifikation ? tr("Platzierungsrunde zur Qualifikation")
                           : zweck == Stichrundenzweck::Relegation ? tr("Platzierungsrunde zur Relegation") : tr("Stichrunde Meisterschaftsqualifikation");
     // Nach den Regeln des Ablaufs angeordnet, keine Wahl des Veranstalters (Formation G I 15.4).
-    const bool pflicht = platzEins && !ablaufDesTurniers(*t, regeln, false).implizit;
+    const bool pflicht = platzEins && !stichrundeNachWahl(*t, regeln);
     if (index < 0) {
         if (!a.moeglich) {
             meldung(titel, regelsatz(a.grund));
@@ -3055,7 +3055,7 @@ QString AblaufSeite::folgerundenText(const Turnier &t) const
     if ((folgtHoffnungsrunde(t, ri) && !hoffnungsrundeWeichtAb(t, ri)) || (folgtKleinesFinale(t, ri) && !folgerundeWeichtAb(t, ri, schnitt, regeln)))
         return tr("Weiter zu: %1 ›").arg(anzeigeRunde(*m_k.v, t, ri + 1));
     // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
-    if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
+    if (schnitt < 2 || (!ablaufDesTurniers(t, regeln, false).implizit && !zielzahlphase(t, ri, regeln)))
         return tr("Nächste Runde anlegen ›");
     if (ri + 1 < static_cast<int>(t.runden.size()) && !folgerundeWeichtAb(t, ri, schnitt, regeln))
         return tr("Weiter zu: %1 ›").arg(anzeigeRunde(*m_k.v, t, ri + 1)); // schon angelegt
@@ -3155,7 +3155,7 @@ void AblaufSeite::fuelleSchritt()
         m_stichKnopf->setToolTip(regelsatz(gleichstandPlatzEinsHinweis(regeln)));
         // Nur, wenn ein Platz geteilt ist, um den das Regelwerk eine Stichrunde vorsieht
         // (Einzel: Platz 1, Anhang 2 Regel 11), oder eine angesetzte noch zu öffnen ist.
-        const bool eigener = !ablaufDesTurniers(*t, regeln, false).implizit;
+        const bool eigener = !stichrundeNachWahl(*t, regeln);
         const Stichrundenanlass anlass = stichrundeUmPlatzEins(*t, regeln);
         const int angesetzt = stichrundeIndex(*t, Stichrundenzweck::PlatzEins);
         // Gewertet und keine weitere fällig: Der Knopf öffnet nur noch die vorhandene.
@@ -6761,7 +6761,7 @@ void AblaufSeite::testSchnitt()
         return;
     // Beste Einstufung zuerst, dann am nächsten an der Vorgabe; gewählt wird, was „Weiter“ freigibt.
     std::vector<Schnittoption> optionen = schnittanalyse(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)).optionen;
-    const int ziel = r->zuQualifizieren;
+    const int ziel = zielDerRunde(*r);
     std::stable_sort(optionen.begin(), optionen.end(), [ziel](const Schnittoption &a, const Schnittoption &b) {
         return std::pair(a.zulaessigkeit, std::abs(a.paare - ziel)) < std::pair(b.zulaessigkeit, std::abs(b.paare - ziel));
     });
@@ -8615,6 +8615,8 @@ void AblaufSeite::fuelleQualifikation()
     const int n = static_cast<int>(zeilen.size());
     m_quali->setRowCount(n);
     m_quali->horizontalHeaderItem(2)->setText(starterText(*m_k.v, *t, tr("Paar")));
+    const bool summiert = !r->kreuzeAusRunden.empty(); // Diamond Cup: beide Runden zusammen
+    m_quali->horizontalHeaderItem(3)->setText(summiert ? tr("Kreuze gesamt") : tr("Kreuze"));
     for (int z = 0; z < n; ++z) {
         const Qualifikationszeile &q = zeilen[static_cast<size_t>(z)];
         const Starter *s = starterMitNummer(*m_k.v, *t, q.startnummer);
@@ -8624,7 +8626,7 @@ void AblaufSeite::fuelleQualifikation()
         m_quali->setItem(z, 0, fest(qs(platzText(q.platz)), Qt::AlignRight | Qt::AlignVCenter));
         m_quali->setItem(z, 1, fest(QString::number(q.startnummer), Qt::AlignRight | Qt::AlignVCenter));
         m_quali->setItem(z, 2, fest(s ? nameMitSperre(*s) : QString()));
-        m_quali->setItem(z, 3, fest(QString::number(q.kreuze), Qt::AlignRight | Qt::AlignVCenter));
+        m_quali->setItem(z, 3, fest(qs(wertungskreuzeText(*t, *r, q.startnummer)), Qt::AlignRight | Qt::AlignVCenter));
         // Ausgang in Worten, nicht nur als Farbe; am Schnitt gleichstehende Paare mit Grund.
         QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : q.lage == Qualifikationszeile::Lage::NichtAngetreten ? tr("nicht angetreten") : dq ? tr("disqualifiziert") : kernText(q.runde);
         if (q.gleichstandAmSchnitt && !folgtHoffnung) // der direkte Schnitt trennt keine Gleichstände
@@ -8643,7 +8645,7 @@ void AblaufSeite::fuelleQualifikation()
         if (q.gleichstandAmSchnitt && !getrennt && (weiter || aus))
             ergebnis->setToolTip(starterText(*m_k.v, *t, weiter ? tr("Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen kommen weiter.")
                                                                 : tr("Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen scheiden aus."))
-                                     .arg(r->zuQualifizieren)
+                                     .arg(zielDerRunde(*r))
                                      .arg(q.gleichstehende)
                                      .arg(q.kreuze));
         m_quali->setItem(z, 4, ergebnis);
@@ -8651,6 +8653,8 @@ void AblaufSeite::fuelleQualifikation()
             if (weiter)
                 m_quali->item(z, c)->setBackground(markierung(Farbrolle::Erfolg, 45));
     }
+    if (summiert)
+        m_quali->resizeColumnToContents(3);
     m_quali->resizeColumnToContents(4);
     m_schnittWahl->clear();
     std::vector<int> gezeigt;

@@ -499,7 +499,7 @@ Belegt durch [D200-E] (Änderungshistorie und Text) und [S-COMMON]:
 - **Abmeldungen und offene Anwesenheit:** im Ergebnis nicht geregelt. Abgemeldet → 2 (Annahme), offen und nicht getanzt → Fehler.
 - **Kürzel der Offiziellen** (TL/BS/CH/PR): Format nur „1–3 Zeichen“, Inhalt nicht vorgegeben.
 - **`kreuzvorgabe` von/bis:** bei DTV-Einzel von = bis angenommen.
-- **`1A`/`1B`** („bei 1. VR / 2. VR“): Bedeutung bei Einzelturnieren unklar, nicht verwendet.
+- **`1A`/`1B`** („bei 1. VR / 2. VR“): Bedeutung bei Einzelturnieren unklar, nicht verwendet. Auch nicht beim Diamond Cup, obwohl dort zwei Runden mit allen Paaren getanzt werden: Die Ausschreibung nennt die zweite „1. Zwischenrunde“, gemeldet werden 1, 2, 3 und F (Annahme). Jede Runde trägt ihre eigenen Kreuze, `kreuzvorgabe` ist die Kreuzvorgabe und nicht die Zahl der Weiterkommenden.
 - **Prüfsumme:** Kanonisierung, gzip, Kodierung (siehe 8.2).
 
 ### 8.8 Grundsätzlich ohne echten Server nicht prüfbar
@@ -712,6 +712,8 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltun
 - Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
 - Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
 - Es bleiben: Startnummern, Check-in, von Hand Gemeldete, Abmeldungen im Programm (auch wenn die ESV den Starter als gemeldet führt) und das Starterfeld begonnener Turniere.
+- Eine Abmeldung, die aus der ESV kam, nimmt die ESV auch wieder zurück (`abmeldungAusEsv` an der Meldung).
+- Startzeit, Datum, Startgruppe, Startklasse, Wertungsrichter und Turnierleitung eines Turniers ändert der Abruf nicht. Weicht die ESV ab, nennt der Bericht das zum Prüfen.
 - Eine leere Startliste ändert nichts.
 - Nach dem finalen Meldestand geht es nur, solange kein Turnier begonnen hat.
 - Beim Öffnen am Vortag und an den Veranstaltungstagen warnt das Programm, solange der Meldestand nicht final ist, und bietet den Abruf an.

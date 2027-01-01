@@ -13,6 +13,7 @@
 #include "seiten.h"
 #include "stammseiten.h"
 #include "esvzugang.h"
+#include "hauptfenster.h"
 #include "wdsfdialog.h"
 #include "wdsflizenzen.h"
 #include "zugangsdialog.h"
@@ -24,6 +25,10 @@
 #include "upload/zugangsdaten.h"
 
 #include <QComboBox>
+#include <QDialog>
+#include <QTreeWidgetItemIterator>
+#include <QTimer>
+#include <QApplication>
 #include "daten/speicher.h"
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -614,6 +619,67 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             const int vorher = schreibend;
             pruefe(fehler && !ohne.sende() && schreibend == vorher && ohne.statusText().contains(QStringLiteral("Turniernummer")),
                    QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
+        }
+        // R2-ESV-8: Das Hauptfenster merkt am Turnier, ob die ESV den zuletzt abgegebenen Stand angenommen hat.
+        {
+            QTemporaryDir ablage;
+            const auto alteWahlDatei = exportErsatz().dateiwahl;
+            exportErsatz().dateiwahl = [&](const QString &vorschlag) { return ablage.filePath(QFileInfo(vorschlag).fileName()); };
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return true; };
+            Veranstaltung w = v;
+            w.turniere[0].turnierNummer = "9001";
+            w.turniere[0].ablauf.esvErstellt = false;
+            Hauptfenster h;
+            h.setzeVeranstaltung(w);
+            bool senden = false;
+            // Ein früherer Abschnitt kann Dialoge noch abfangen; hier danach wieder wie vorgefunden.
+            const auto alterAbfang = druckoptionenAbfangen();
+            druckoptionenAbfangen() = [&](QDialog &x) {
+                if (auto *d = qobject_cast<EsvDialog *>(&x)) {
+                    if (d->hatFehler())
+                        d->setzeTrotzdem(true);
+                    if (senden && d->sende())
+                        warte([d] { return !d->sendet(); });
+                    else if (!senden)
+                        d->speichere();
+                }
+                return false;
+            };
+            const auto merker = [&] { return h.veranstaltung().turniere[0].ablauf; };
+            h.oeffneEsvDatei(0, false);
+            const bool gespeichert = merker().esvErstellt && !merker().esvAngenommen;
+            senden = true;
+            h.oeffneEsvDatei(0, false);
+            const bool angenommen = merker().esvAngenommen;
+            senden = false;
+            h.oeffneEsvDatei(0, false);
+            pruefe(gespeichert && angenommen && !merker().esvAngenommen,
+                   QStringLiteral("ESV: nur gespeichert, angenommen, neu gespeichert steht so am Turnier (%1 %2 %3)")
+                       .arg(gespeichert).arg(angenommen).arg(merker().esvAngenommen));
+            druckoptionenAbfangen() = alterAbfang;
+            exportErsatz().dateiwahl = alteWahlDatei;
+        }
+        // ESV-1: Wer den Meldestatus von Hand ändert, dem nimmt die ESV die Abmeldung nicht mehr zurück.
+        {
+            Veranstaltung w = v;
+            Turnier &t = w.turniere[0];
+            t.runden.clear();
+            t.ablauf = {};
+            t.meldungen[0].status = Meldestatus::Abgemeldet;
+            t.meldungen[0].abmeldungAusEsv = true;
+            Kontext k;
+            k.v = &w;
+            k.geaendert = [] {};
+            StartlisteSeite seite(k);
+            seite.zeige(0);
+            auto *box = qobject_cast<QComboBox *>(seite.tabelle()->cellWidget(0, 5));
+            if (box && box->currentIndex() == static_cast<int>(Meldestatus::Abgemeldet)) {
+                box->setCurrentIndex(0);
+                emit box->activated(0);
+            }
+            const Meldung &m = w.turniere[0].meldungen[0];
+            pruefe(box && m.status == Meldestatus::Regulaer && !m.abmeldungAusEsv,
+                   QStringLiteral("ESV: Handeingabe beim Meldestatus hebt die Herkunft aus der ESV auf (%1 %2)").arg(box != nullptr).arg(m.abmeldungAusEsv));
         }
         // Prüfrunde 2026-12-31, R2-ESV-1: HTTP 200 ohne Antwortobjekt ist keine Annahme; danach geht es noch einmal.
         {

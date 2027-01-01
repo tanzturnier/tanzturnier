@@ -9,6 +9,7 @@
 #include "kern/auswertung.h"
 #include "kern/stichrunde.h"
 #include "kern/ajs.h"
+#include "kern/ablauf.h"
 #include "kern/stammdaten.h"
 
 #include <QFile>
@@ -18,6 +19,7 @@
 #include <QtTest>
 
 #include <cmath>
+#include <functional>
 
 using namespace tz;
 
@@ -641,6 +643,84 @@ private slots:
         QCOMPARE(bs[0].toObject().value("kuerzel").toString(), QStringLiteral("BS")); // die Rolle unterscheidet das Kürzel
     }
 
+    // Diamond Cup: vier Runden 1, 2, 3, F; jede mit ihren eigenen Kreuzen und ihrer Kreuzvorgabe, die Plätze nach der Summe.
+    void diamondCup_data()
+    {
+        QTest::addColumn<QString>("form");
+        QTest::newRow("Qualifikation") << "SQ";
+        QTest::newRow("aus der ESV") << "EL";
+    }
+    void diamondCup()
+    {
+        QFETCH(QString, form);
+        const Regelwerk &regeln = tso("2027");
+        Veranstaltung v = testturnier(false);
+        v.datumVon = v.datumBis = "2027-03-06";
+        v.wertungsrichter.push_back({4, "D", "Dora Zettel", verein(), "DE100004"});
+        v.wertungsrichter.push_back({5, "E", "Emil Runde", verein(), "DE100005"});
+        for (int i = 11; i <= 16; ++i) {
+            Starter s = v.starter.front();
+            s.id = i;
+            s.partner.dtvId = "DE20" + std::to_string(1000 + i);
+            s.partnerin.dtvId = "DE21" + std::to_string(1000 + i);
+            s.paarId = std::to_string(9000 + i);
+            v.starter.push_back(s);
+        }
+        Turnier &t = v.turniere[0];
+        t.turnierform = form.toStdString();
+        t.startgruppe = "Senioren Diamond";
+        t.startklasse = "A/S";
+        t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        t.meldungen.clear();
+        t.runden.clear();
+        for (int i = 1; i <= 16; ++i) {
+            Meldung m;
+            m.starterId = m.startnummer = i;
+            m.anwesenheit = Anwesenheit::Anwesend;
+            t.meldungen.push_back(m);
+        }
+        // `summe` je Startnummer als Kreuze über alle Tänze
+        const auto werte = [&](const std::function<int(int)> &summe) {
+            Runde &r = t.runden.back();
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+                int rest = summe(r.startnummern[s]);
+                for (auto &tanz : r.wertungen)
+                    for (int &w : tanz[s])
+                        w = r.art == Rundenart::Endrunde ? r.startnummern[s] : rest-- > 0;
+            }
+            r.erfassteZettel = t.wertungsrichterIds;
+        };
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, regeln, &f), f.c_str());
+        werte([](int nr) { return nr == 16 ? 0 : 20 - nr; });                // 16: 0
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 16, Rundenart::Zwischenrunde, regeln, &f), f.c_str());
+        werte([](int nr) { return nr == 15 ? 0 : nr == 16 ? 3 : 20 - nr; }); // 15: 5 + 0, 16: 0 + 3
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 14, Rundenart::Zwischenrunde, regeln, &f), f.c_str());
+        werte([](int nr) { return 20 - nr; });
+        QVERIFY2(legeNaechsteRundeAn(t, 2, 6, Rundenart::Endrunde, regeln, &f), f.c_str());
+        werte([](int) { return 0; });
+
+        const auto d = esv::erzeugeErgebnis(v, 0, {true});
+        QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(u'\n')));
+        const QJsonObject o = d.dokument.object();
+        Schemapruefer p = pruefer();
+        const QStringList fehler = p.pruefe(o, p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(fehler.isEmpty(), qPrintable(fehler.join(u'\n')));
+        const QByteArray j = d.dokument.toJson(QJsonDocument::Compact);
+        QVERIFY(!j.contains("\"1A\"") && !j.contains("\"1B\""));
+        // Die Plätze der Meldung sind die des Kerns: 15 (5 + 0) vor 16 (0 + 3), obwohl 16 zuletzt mehr Kreuze hatte.
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        QCOMPARE(g.zeilen.size(), std::size_t(16));
+        std::map<int, int> platz;
+        for (const QJsonValue &s : o["starter"].toArray())
+            platz[s["startNr"].toInt()] = s["ergebnis"]["platzGesamtVon"].toInt();
+        for (const Ergebniszeile &z : g.zeilen)
+            QCOMPARE(platz[z.startnummer], z.platz.von);
+        QCOMPARE(platz[15], 15);
+        QCOMPARE(platz[16], 16);
+    }
+
     void fehlendeLeitungUndUnbekannterTanz()
     {
         auto v = testturnier();
@@ -770,6 +850,118 @@ private slots:
         for (const char *regel : {"regel10", "regel11"})
             for (int s = 0; s < 3; ++s)
                 QCOMPARE(tab.value(regel).toArray()[s], soll.value(regel).toArray()[s]);
+    }
+
+    // R2-TQ-8: Eine Entscheidung allein nach Regel 10 braucht die Skatingtabelle.
+    void skatingtabelleNurRegel10()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].runden[2].wertungen = {
+            {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}},
+            {{4, 4, 4}, {3, 3, 3}, {1, 1, 1}, {2, 2, 2}, {5, 5, 5}, {6, 6, 6}},
+        };
+        esv::Optionen o;
+        o.endergebnis = true;
+        const QJsonObject doc = esv::erzeugeErgebnis(v, 0, o).dokument.object();
+        const QJsonArray sk = doc.value("skatingtabellen").toArray();
+        QCOMPARE(sk.size(), 1);
+        QVERIFY(sk[0].toObject().value("regel10").isArray());
+    }
+
+    // R2-ESV-4: Kein ESV-Schlüssel für die Startgruppe (kombiniertes Feld) – das steht im Hinweis.
+    void startgruppeOhneSchluesselGemeldet()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].startgruppe = "Jug./Hgr.";
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        QVERIFY(starterMitNr(d.dokument.object(), 1).value("startgruppe").isNull());
+        QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [](const esv::Befund &b) {
+            return b.text.contains(QStringLiteral("Startgruppe")) && b.text.contains(QStringLiteral("Jug./Hgr."));
+        }));
+    }
+
+    // R2-ESV-5: Mitten in der Runde ist ein noch fehlender Zettel null, nicht „kein Kreuz“.
+    void fehlenderZettelIstNull()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier &t = v.turniere[0];
+        t.runden.resize(1);
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        Runde &r = t.runden[0];
+        r.erfassteZettel = {1, 2};
+        for (auto &tanz : r.wertungen)
+            for (auto &paar : tanz)
+                paar[2] = 0;
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        const QJsonArray runde = starterMitNr(d.dokument.object(), 1).value("wertung").toArray()[0].toArray();
+        QCOMPARE(runde[0].toArray(), (QJsonArray{1, 1, 2}));
+        QCOMPARE(runde[2].toArray(), (QJsonArray{QJsonValue::Null, QJsonValue::Null, QJsonValue::Null}));
+    }
+
+    // R3-WR-1, R3-WR-2: Solo und Synchro Duo der WDSF in Standard/Latein gehen wie beim DTV an die ESV.
+    void wdsfSoloUndDuoStdLat_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("schluessel");
+        QTest::newRow("Solo w") << "SoloWeiblich" << "Solo";
+        QTest::newRow("Solo m") << "SoloMaennlich" << "Solo";
+        QTest::newRow("Duo w") << "Synchro Duo weiblich" << "Duo";
+        QTest::newRow("Duo m") << "Synchro Duo männlich" << "Duo";
+    }
+
+    void wdsfSoloUndDuoStdLat()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, schluessel);
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].wettbewerbsart = art.toStdString();
+        v.turniere[0].turnierart = "Latein";
+        v.turniere[0].turnierform = "WDSF Open";
+        v.turniere[0].taenze = {"Samba", "Rumba"};
+        esv::Optionen o;
+        o.endergebnis = true;
+        const auto d = esv::erzeugeErgebnis(v, 0, o);
+        const QString fehler = fehlertexte(d.befunde).join(u'\n');
+        QVERIFY2(!fehler.contains(QStringLiteral("ESV-Schlüssel")), qPrintable(fehler));
+        const QJsonObject doc = d.dokument.object();
+        QCOMPARE(doc.value("ablauf").toArray()[2].toObject().value("typ").toString(), QStringLiteral("P"));
+        const QJsonObject s = starterMitNr(doc, 1);
+        QVERIFY(s.value("wettbewerbsart").isNull());
+        QCOMPARE(s.value("startgruppe").toString(), QStringLiteral("Hgr"));
+        QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [&](const esv::Befund &b) {
+            return b.text.contains(QStringLiteral("angenommen")) && b.text.contains(schluessel);
+        }));
+    }
+
+    // Gegenstück: Solo männlich/weiblich des DTV (JMC und Latein) behält seinen eigenen Schlüssel.
+    void jmcSoloBleibt()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].wettbewerbsart = "SoloWeiblich";
+        for (const char *art : {"JMC", "Latein"}) {
+            v.turniere[0].turnierart = art;
+            const auto d = esv::erzeugeErgebnis(v, 0, {});
+            QCOMPARE(starterMitNr(d.dokument.object(), 1).value("wettbewerbsart").toString(), QStringLiteral("SoloWeiblich"));
+        }
+    }
+
+    // R2-ESV-3: Die Sendesperre vor der Hoffnungsrunde gilt auch für das Partnerturnier einer Kombination.
+    void sendesperreBeimPartnerturnier()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier partner;
+        partner.id = 2;
+        Runde vr, zr;
+        vr.art = zr.art = Rundenart::Vorrunde;
+        vr.startnummern = {1, 2, 3, 4, 5, 6};
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.kreuzsummen = {9, 9, 8, 2, 1, 1};
+        zr.startnummern = {4, 5, 6};
+        v.turniere[0].runden = {vr, zr};
+        v.turniere[0].kombination.mitTurnierIds = {2};
+        v.turniere.push_back(partner);
+        QVERIFY(!esv::uploadSperre(v.turniere[0], false).isEmpty());
+        QVERIFY(!esv::uploadSperre(v, 1, false).isEmpty());
     }
 
     void ausfallmeldung()

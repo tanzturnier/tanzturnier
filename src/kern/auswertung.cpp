@@ -522,6 +522,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (folgtHoffnungsrunde(t, ri) || folgtKleinesFinale(t, ri))
         return direktschnitte(t, ri);
+    if (const Phase *p = zielzahlphase(t, ri, regeln))
+        return zielzahlschnitte(t, ri, *p, regeln);
     if (const Phase *p = kreuzphase(t, ri, regeln))
         return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
                : p->auswahl->kennung == kBegegnung     ? begegnungsschnitte(t, ri, *p)
@@ -573,7 +575,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
 std::string kreuzvorgabeHinweis(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (verbandDesTurniers(t) != Verband::DTV || ri < 0 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri)
-        || folgtKleinesFinale(t, ri) || kreuzphase(t, ri, regeln))
+        || folgtKleinesFinale(t, ri) || kreuzphase(t, ri, regeln) || zielzahlphase(t, ri, regeln))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const Schnittrahmen s = schnittrahmenNachTso(t, ri, regeln);
@@ -1016,6 +1018,41 @@ static std::string ausfallErklaertZahl(const Veranstaltung &v, const Turnier &t,
 
 // --- Abschluss -----------------------------------------------------------------
 
+std::string ergebnisAbdruck(const Turnier &t)
+{
+    std::uint64_t h = 14695981039346656037ULL; // FNV-1a, auf jedem Rechner gleich
+    const auto zahl = [&](int x) {
+        for (int i = 0; i < 4; ++i)
+            h = (h ^ ((static_cast<std::uint32_t>(x) >> (8 * i)) & 0xff)) * 1099511628211ULL;
+    };
+    for (const Meldung &m : t.meldungen)
+        zahl(m.starterId), zahl(m.startnummer), zahl(static_cast<int>(m.status));
+    for (const Runde &r : t.runden) {
+        zahl(-1);
+        for (int nr : r.startnummern)
+            zahl(nr);
+        for (const auto &tanz : r.wertungen)
+            for (const auto &paar : tanz)
+                for (int w : paar)
+                    zahl(w);
+        for (int s : r.kreuzsummen)
+            zahl(s);
+        for (const Rundenausfall &a : r.ausfaelle)
+            zahl(a.startnummer), zahl(a.abTanz), zahl(static_cast<int>(a.art));
+        for (const AjsEintrag &e : r.ajs.wertungen)
+            for (int x : {e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4, e.wert5})
+                zahl(x);
+        for (const AjsAbzug &a : r.ajs.abzuege)
+            zahl(a.tanz), zahl(a.startnummer), zahl(a.tausendstel);
+    }
+    return std::to_string(h);
+}
+
+void merkeWdsfUpload(Turnier &t, bool vollstaendig)
+{
+    t.ablauf.wdsfHochgeladen = vollstaendig ? ergebnisAbdruck(t) : std::string("offen");
+}
+
 Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
 {
     Abschlusslage l;
@@ -1114,6 +1151,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
     l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
+    l.esvAngenommen = t.ablauf.esvAngenommen;
+    l.wdsfUploadVeraltet = !t.ablauf.wdsfHochgeladen.empty() && t.ablauf.wdsfHochgeladen != ergebnisAbdruck(t);
     l.partnermeldungen = partnermeldungenHinweis(v, t);
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))

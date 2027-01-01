@@ -1,4 +1,5 @@
 #include "digidienst.h"
+#include "digifilm.h"
 #include "monitorfolge.h"
 
 #include "kern/qsatz.h"
@@ -2536,6 +2537,47 @@ bool DigiDienst::leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, st
         werte->push_back(std::move(z));
     }
     return true;
+}
+
+DigiDienst::Antwort DigiDienst::oeffneFilmVon(const QString &token, const QJsonObject &anfrage)
+{
+    Antwort fehler;
+    const Sitzung *s = sitzung(token, &fehler);
+    if (!s)
+        return fehler;
+    const int wrId = s->wertungsrichterId;
+    const QByteArray film = QByteArray::fromBase64(anfrage["film"].toString().toLatin1(), QByteArray::Base64UrlEncoding);
+    const QByteArray kennung = filmKennungAus(film);
+    if (kennung.isEmpty())
+        return fehlerAntwort(422, "film_ungueltig", QSATZ("Der QR-Film ist beschädigt. Bitte noch einmal scannen."));
+    // Meist ist die Sitzung des alten Geräts gerade durch diese Anmeldung verdrängt worden.
+    QString alte;
+    int von = 0;
+    for (auto it = m_sitzungen.cbegin(); it != m_sitzungen.cend() && !von; ++it)
+        if (filmKennung(it.key()) == kennung) {
+            alte = it.key();
+            von = it->wertungsrichterId;
+        }
+    for (const auto *liste : {&m_verdraengt, &m_beendet})
+        for (auto it = liste->cbegin(); it != liste->cend() && !von; ++it)
+            if (filmKennung(it.key()) == kennung) {
+                alte = it.key();
+                von = it.value();
+            }
+    if (!von)
+        return fehlerAntwort(404, "film_unbekannt", QSATZ("Der QR-Film gehört nicht zu diesem Turnierrechner."));
+    if (von != wrId) {
+        protokolliere(QStringLiteral("film_abgewiesen"), QSATZ("%1: QR-Film von %2 abgewiesen").arg(wrText(wrId), wrText(von)),
+                      QJsonObject{{"wertungsrichterId", wrId}, {"filmVon", von}, {"geraet", s->geraet}});
+        return fehlerAntwort(403, "film_fremd", QSATZ("Der QR-Film gehört einem anderen Wertungsrichter."));
+    }
+    const std::optional<QJsonObject> inhalt = oeffneFilm(film, alte);
+    if (!inhalt)
+        return fehlerAntwort(422, "film_ungueltig", QSATZ("Der QR-Film ist beschädigt. Bitte noch einmal scannen."));
+    const int boegen = static_cast<int>((*inhalt)["boegen"].toArray().size());
+    protokolliere(QStringLiteral("film"), QSATZ("%1: QR-Film mit %2 Bögen auf Gerät %3 gelesen").arg(wrText(wrId)).arg(boegen).arg(s->geraet),
+                  QJsonObject{{"wertungsrichterId", wrId}, {"boegen", boegen}, {"geraet", s->geraet}});
+    return {200, QJsonObject{{"inhalt", *inhalt}}};
 }
 
 DigiDienst::Antwort DigiDienst::speichereEntwurf(const QString &token, const QString &freigabeId,

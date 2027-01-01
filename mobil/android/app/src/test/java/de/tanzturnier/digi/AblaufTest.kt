@@ -280,6 +280,76 @@ class AblaufTest {
         assertNull(a.wertung)
         assertTrue(texte(a).contains(a.zentrale.digi))
     }
+    private fun warte() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+    private fun ohneKamera(a: MainActivity) = texte(a).any { it.startsWith("Ohne Kamera geht es nicht") }
+
+    /** Rückmeldung 2027-01-01: Eingaben eines Digis ohne Netz waren auf dem Ersatzgerät nicht zu bekommen. Den Film gibt es unter „Aa“, sobald etwas ungesendet ist. */
+    @Test fun filmSeiteZeigtCodeUndWerte() {
+        val a = maskeMit("k", emptyMap())
+        fun menue() { taste(a, "A, Anzeige").performClick(); warte() }
+        menue()
+        assertTrue(knoepfe(a.window.decorView).none { it.text.toString() == "Auf ein anderes Digi übertragen" })
+        taste(a, "Schließen").performClick()
+        taste(a, "Tango ›").performClick()
+        for (x in listOf("11", "13")) taste(a, x).performClick()
+        menue()
+        taste(a, "Auf ein anderes Digi übertragen").performClick()
+        assertTrue(texte(a).containsAll(listOf("Wertung übertragen", "Tango: 11, 13", "Quickstep: –")))
+        assertEquals("volle Helligkeit", 1f, a.window.attributes.screenBrightness)
+        val w = a.wertung!!
+        w.bogen(w.gezeigteRunde!!).let { it.gesendet = it.revision }
+        a.maske!!.zeichne()
+        laeuft()
+        assertFalse("alles gesendet: schließt sich", texte(a).contains("Wertung übertragen"))
+        assertEquals(-1f, a.window.attributes.screenBrightness)
+    }
+
+    /** Derselbe Anlass: Nach der Verdrängung steht der Film als Knopf auf der Seite. */
+    @Test fun filmKnopfNachVerdraengung() {
+        val a = maskeMit("k", emptyMap())
+        taste(a, "Tango ›").performClick()
+        taste(a, "11").performClick()
+        val ablage = Dateiablage(File(app.filesDir, "wertung"))
+        val ort = "${"ab".repeat(32)}/sitzung"
+        ablage.schreib(ort, ablage.lies(ort)!! + mapOf("sitzung" to null, "filmsitzung" to "s", "verdraengt" to true))
+        val b = starte()
+        taste(b, "Auf ein anderes Digi übertragen").performClick()
+        assertTrue(texte(b).contains("Tango: 11"))
+    }
+
+    /** Derselbe Anlass: Gefragt wird nach der Kamera erst beim Tippen, und die Sperre steht der Nachfrage nicht im Weg. */
+    @Test fun kameraErstBeimTippen() {
+        shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true)
+        e.eingerichtet = true
+        val a = maskeMit("k", emptyMap())
+        assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+        assertNull(shadowOf(a).lastRequestedPermission)
+        taste(a, "Wertung vom anderen Digi holen").performClick()
+        val anfrage = shadowOf(a).lastRequestedPermission
+        assertEquals(listOf(android.Manifest.permission.CAMERA), anfrage.requestedPermissions.toList())
+        assertEquals("sonst erschiene sie nicht", ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+        a.onRequestPermissionsResult(anfrage.requestCode, anfrage.requestedPermissions, intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        laeuft()
+        assertTrue(ohneKamera(a))
+        assertNotEquals("wieder gesperrt", ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+    }
+    @Test fun scanseiteOeffnetMitErlaubnis() {
+        shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true)
+        shadowOf(app as android.app.Application).grantPermissions(android.Manifest.permission.CAMERA)
+        val a = maskeMit("k", emptyMap())
+        taste(a, "Wertung vom anderen Digi holen").performClick()
+        assertTrue(texte(a).contains("Kamera auf den QR-Film des anderen Digis halten."))
+        knoepfe(a.window.decorView).last { it.text.toString() == "Schließen" }.performClick()
+        laeuft()
+        assertFalse(texte(a).contains("Kamera auf den QR-Film des anderen Digis halten."))
+    }
+    @Test fun geraetOhneKamera() {
+        shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, false)
+        val a = maskeMit("k", emptyMap())
+        taste(a, "Wertung vom anderen Digi holen").performClick()
+        assertTrue(ohneKamera(a))
+    }
+
     /** WDSF 7.20: Den letzten Platz können sich mehrere teilen. */
     @Test fun letzterPlatzBleibtFrei() {
         val a = maskeMit("p", mapOf("mehrereLetzte" to true))
@@ -366,6 +436,7 @@ class AblaufTest {
         e.eingerichtet = true
         starte()
         assertTrue(dpm.isLockTaskPermitted(app.packageName))
+        assertEquals("für den QR-Film", DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED, dpm.getPermissionGrantState(admin, app.packageName, android.Manifest.permission.CAMERA))
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
     }
 }

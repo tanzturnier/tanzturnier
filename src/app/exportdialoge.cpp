@@ -1286,7 +1286,7 @@ bool EsvDialog::sende()
     if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
         return fehler(tr("Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus "
                          "der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“)."));
-    if (const QString grund = ergebnis ? esv::uploadSperre(m_v.turniere[static_cast<size_t>(m_turnier)], d.endergebnis) : QString(); !grund.isEmpty())
+    if (const QString grund = ergebnis ? esv::uploadSperre(m_v, m_turnier, d.endergebnis) : QString(); !grund.isEmpty())
         return fehler(tr("Senden nicht möglich: %1").arg(kernText(grund)));
     if (!lizenzVorhanden())
         return false;
@@ -1355,7 +1355,7 @@ void zeigeHtmlExport(const Veranstaltung &v, int turnierIndex, QWidget *eltern)
 }
 
 bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art, QWidget *eltern,
-                   std::function<void(EsvDialog::Korrektur)> korrigieren)
+                   std::function<void(EsvDialog::Korrektur)> korrigieren, bool *angenommen)
 {
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
         Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
@@ -1377,6 +1377,8 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
     fuehreAus(d);
     // Gespeichert oder von der ESV angenommen: Beides erledigt den Punkt der Abschlussliste und hält die Endzeit fest.
     const bool abgegeben = !d.gespeichert().isEmpty() || d.angenommen();
+    if (angenommen)
+        *angenommen = d.angenommen();
     if (korrigieren && d.korrektur() != EsvDialog::Korrektur::Keine)
         korrigieren(d.korrektur());
     return abgegeben;

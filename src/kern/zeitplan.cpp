@@ -438,7 +438,7 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         // und Art der nächsten Runde. Ohne Plan (Kreuzvorgabe von Hand) die Vorgabe.
         const int ri = static_cast<int>(t.runden.size()) - 1;
         const Runde &letzte = t.runden.back();
-        const int schnitt = letzte.schnitt > 0 ? letzte.schnitt : plan.empty() ? letzte.zuQualifizieren : 0;
+        const int schnitt = letzte.schnitt > 0 ? letzte.schnitt : plan.empty() ? zielDerRunde(letzte) : 0;
         if (schnitt > 0) {
             GeplanteRunde naechste;
             naechste.art = zielFuerSchnitt(t, ri, schnitt, regeln);

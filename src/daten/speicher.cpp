@@ -492,6 +492,10 @@ QJsonObject json(const Runde &r)
             a.append(QJsonObject{{"startnummer", x.startnummer}, {"fuer", x.fuer}});
         o["nachgerueckt"] = a;
     }
+    if (r.zielzahl != 0)
+        o["zielzahl"] = r.zielzahl;
+    if (!r.kreuzeAusRunden.empty())
+        o["kreuzeAusRunden"] = json(r.kreuzeAusRunden);
     if (!r.feldBehalten.empty())
         o["feldBehalten"] = json(r.feldBehalten);
     if (!r.lifts.empty()) {
@@ -686,6 +690,8 @@ Runde runde(const QJsonValue &v, int format)
     r.ausfaelle = ausfaelleAus(o["ausfaelle"]);
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
+    r.zielzahl = o["zielzahl"].toInt();
+    r.kreuzeAusRunden = zahlen(o["kreuzeAusRunden"]);
     r.feldBehalten = zahlen(o["feldBehalten"]);
     for (const auto &e : o["lifts"].toArray()) {
         const auto j = e.toObject();
@@ -852,6 +858,19 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
             gesehen.insert(nr.toInt());
         }
     }
+    if (const QJsonValue z = ro["zielzahl"]; !z.isUndefined() && (!z.isDouble() || z.toDouble() != z.toInt() || z.toInt() < -1 || z.toInt() == 0))
+        return QSATZ(".zielzahl: weder -1 noch eine Zahl ab 1 (%1)").arg(text(z));
+    if (const QJsonValue l = ro["kreuzeAusRunden"]; !l.isUndefined()) {
+        // Sonst zählte eine Runde doppelt oder eine, die es nicht gibt.
+        QSet<int> gesehen;
+        if (!l.isArray() || l.toArray().isEmpty())
+            return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(l));
+        for (const QJsonValue &n : l.toArray()) {
+            if (!n.isDouble() || n.toDouble() != n.toInt() || n.toInt() < 0 || n.toInt() >= ri || gesehen.contains(n.toInt()))
+                return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(n));
+            gesehen.insert(n.toInt());
+        }
+    }
     if (ro.contains(QLatin1String("schnappschuss"))) {
         if (!ro["schnappschuss"].isObject())
             return QSATZ(".schnappschuss: kein Objekt");
@@ -919,6 +938,10 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (a.esvAngenommen) // additiv 2027-01-01
+        o["esvAngenommen"] = true;
+    if (!a.wdsfHochgeladen.empty()) // additiv 2027-01-01
+        o["wdsfHochgeladen"] = q(a.wdsfHochgeladen);
     if (a.genehmigteZahl > 0) // additiv 2026-12-29
         o["genehmigteZahl"] = a.genehmigteZahl;
     if (!a.platzGeteilt.empty()) // Entscheidung bei Gleichstand (additiv 2026-12-25)
@@ -983,6 +1006,8 @@ Turnierablauf ablauf(const QJsonValue &v)
     a.berichtErstellt = o["berichtErstellt"].toBool();
     a.esvStichrunden = o["esvStichrunden"].toInt(-1);
     a.esvErstellt = o["esvErstellt"].toBool(); // fehlt in älteren Dateien: noch nicht erstellt
+    a.esvAngenommen = o["esvAngenommen"].toBool();
+    a.wdsfHochgeladen = s(o["wdsfHochgeladen"]);
     a.ergebnislisteErstellt = o["ergebnislisteErstellt"].toBool();
     a.bestaetigtePunkte = texte(o["bestaetigtePunkte"]);
     for (const auto &e : o["vermerke"].toArray()) {
@@ -1052,6 +1077,8 @@ QJsonObject json(const Turnier &t)
             o["ausEsv"] = true;
         if (m.nachmeldungOffen) // noch zu bestätigen (additiv 2026-12-30)
             o["nachmeldungOffen"] = true;
+        if (m.abmeldungAusEsv) // additiv 2027-01-01
+            o["abmeldungAusEsv"] = true;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -1259,6 +1286,7 @@ Turnier turnier(const QJsonValue &v)
         m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
         m.ausEsv = j["ausEsv"].toBool();
         m.nachmeldungOffen = j["nachmeldungOffen"].toBool();
+        m.abmeldungAusEsv = j["abmeldungAusEsv"].toBool();
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
@@ -1944,7 +1972,11 @@ QJsonObject nachJson(const Veranstaltung &v)
     const bool platzangaben = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
         return dqPlatzFrei(t) || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
     });
-    QJsonObject o{{"format", platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit eigener Zielzahl oder Kreuzen aus mehreren Runden (Diamond Cup): Ein älterer Stand ließe andere Paare weiter.
+    const bool zielzahl = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.zielzahl != 0 || !r.kreuzeAusRunden.empty(); });
+    });
+    QJsonObject o{{"format", zielzahl ? kFormatZielzahl : platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},

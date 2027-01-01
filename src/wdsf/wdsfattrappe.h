@@ -12,6 +12,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMap>
+#include <QSet>
 #include <QStringList>
 
 namespace tz {
@@ -33,6 +34,7 @@ public:
     int groessteSeite = 100;  // mehr gibt es je Seite nie
     int antworte429 = 0;      // so viele Anfragen lang 429 mit Retry-After
     int retryAfter = 0;       // Sekunden
+    QSet<int> serverfehlerBei; // Änderungen dieser Teilnehmer scheitern mit 500
     int antworteMit = 0;      // > 0: jede Anfrage mit diesem Status
     bool leiteWeiter = false; // 307 auf /api/2/fremd
 

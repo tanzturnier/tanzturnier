@@ -123,6 +123,21 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     private val standort = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { zurueckZurWertung() }
 
+    /** Kamera für den QR-Film: gefragt wird erst beim Tippen auf „Wertung vom anderen Digi holen“. */
+    private var nachKamera: ((Boolean) -> Unit)? = null
+    private val kamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ja ->
+        haltFest()
+        nachKamera?.invoke(ja)
+        nachKamera = null
+    }
+    internal fun erbitteKamera(fertig: (Boolean) -> Unit) {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return fertig(false)
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return fertig(true)
+        sperre.loesen() // die Nachfrage von Android erscheint nicht über einer gesperrten App
+        nachKamera = fertig
+        kamera.launch(Manifest.permission.CAMERA)
+    }
+
     private val akkuEmpfaenger = object : BroadcastReceiver() {
         override fun onReceive(k: Context, i: Intent) {
             val stand = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -403,7 +418,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         }, ablage, rechner, geraet, geraetesprache, uebung)
         wertung = w
         w.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
-        maske = Maske(this, w, texte, einstellungen, buehne).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        maske = Maske(this, w, texte, einstellungen, buehne, ::erbitteKamera).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
         return w
     }
 
