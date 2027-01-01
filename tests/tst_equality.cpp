@@ -138,7 +138,7 @@ private slots:
         QCOMPARE(e.mindestalter, 18);
         QVERIFY(!e.aufstiegswertung);
         QCOMPARE(e.fundstelle("pilot"), std::string("Anhang 8"));
-        QCOMPARE(tso("2027").revision, 17);
+        QCOMPARE(tso("2027").revision, 18);
         QVERIFY(!tso("2026").regeln.equality.vorhanden); // 2026 bleibt unverändert
     }
 
@@ -282,7 +282,7 @@ private slots:
         QCOMPARE(abw.size(), std::size_t(1));
         QCOMPARE(abw[0].art, Standabweichung::GespeicherterStand);
         QCOMPARE(abw[0].gespeichert->revision, 1);
-        QCOMPARE(abw[0].installiert->revision, 17);
+        QCOMPARE(abw[0].installiert->revision, 18);
         QVERIFY(!v.turniere.empty() && !v.starter.empty());
         v.starter[0].zulassung = Startzulassung::DvetEquality;
         Turnier &t = v.turniere[0];
