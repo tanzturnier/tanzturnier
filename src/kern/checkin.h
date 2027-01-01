@@ -31,6 +31,9 @@ std::string checkinStarttag(const Veranstaltung &v, const std::string &heute);
 // Turnier, das jemand im Bereich gewählt hat (Vorabend). Ein vergangener Tag steht meist noch von gestern da: nein.
 bool anwesendVorschlagen(const Veranstaltung &v, const Checkinbereich &b, const Turnier &t, const std::string &heute);
 
+// Für Listen und Kopfzeilen: der Verein, ohne Verein die Nation (WDSF).
+inline const std::string &vereinOderNation(const Verein &v) { return v.name.empty() ? v.nation : v.name; }
+
 struct Checkintreffer {
     int starterId = 0;
     std::vector<int> startnummern; // im Bereich, aufsteigend, ohne Doppel
@@ -111,12 +114,21 @@ std::string uhrzeitAus(const std::string &iso);
 std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &t);
 // Turniere im Bereich, zu denen das Paar noch nicht (oder abgemeldet) gemeldet ist.
 std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId);
+// Was gegen die Nachmeldung zu Startgruppe oder Klasse spricht (R2-CH-2): nur Hinweise zum Rückfragen, nichts sperrt.
+// Quelle ist das Startbuch, ohne Startbuch die bisherigen Meldungen derselben Turnierart.
+std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, int starterId, Sonderstart art = Sonderstart::Keine);
 // Nachmeldung nach Veranstaltung::checkin: nicht erlaubt (Fehler), direkt
 // einchecken (anwesend, Zeitpunkt `jetzt`) oder nur eintragen (offen). Liefert
 // die Startnummer, 0 bei Fehler. Bei Turnieren aus der ESV gilt zusätzlich
 // nachmeldungGesperrt (kern/stammdaten.h); `art` wird an der Meldung vermerkt.
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler = nullptr,
                        const std::string &jetzt = {}, Sonderstart art = Sonderstart::Keine);
+
+// Eine Nachmeldung am Check-in zurücknehmen (R2-CH-4): nur solange dafür nichts bezahlt und im Turnier noch keine Runde
+// angelegt ist. Der Grund der Ablehnung; leer = möglich.
+std::string nachmeldungRuecknahmeGesperrt(const Veranstaltung &v, int turnier, int starterId);
+// Meldet ab und vermerkt es im Turnierbericht; Fehlertext oder leer.
+std::string nimmNachmeldungZurueck(Veranstaltung &v, int turnier, int starterId, const std::string &jetzt);
 
 // --- Buchung über das Netz (2026-12-28) ----------------------------------------
 // Ein Check-in-Platz ändert nichts am Modell, er stellt eine Buchung. Sie nennt
@@ -129,6 +141,7 @@ struct Checkinbuchung {
         Anwesenheit neu = Anwesenheit::Anwesend;
         bool nachmeldung = false;                // `neu` und `vorher` gelten dann nicht
         Sonderstart sonderstart = Sonderstart::Keine;
+        bool ruecknahme = false;                 // Nachmeldung zurücknehmen; `neu` und `vorher` gelten dann nicht
         bool operator==(const Eintrag &) const = default;
     };
     std::string kennung;   // UUID

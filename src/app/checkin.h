@@ -104,6 +104,9 @@ public:
     // Hat der Starter eine Nummer, die im WDSF-Turnier nicht zulässig ist, fragt der Dialog,
     // ob er eine freie von 10 bis 999 bekommt.
     bool nachmelden(int turnier, QString *fehler = nullptr, Sonderstart art = Sonderstart::Keine);
+    // Nachmeldung wieder herausnehmen (R2-CH-4): vorgemerkt bis zum Speichern. Grund in `fehler`, wenn es nicht geht.
+    bool nimmNachmeldungZurueck(int zeile, QString *fehler = nullptr);
+    QPushButton *ruecknahmeKnopf() const { return m_ruecknahme; }
     // Ersatz für die Rückfrage (Selbsttest).
     void setzeRueckfrage(std::function<bool(const QString &)> f) { m_frage = std::move(f); }
     // Name des Rechners, der das Turnier (ID) gerade bearbeitet; leer = frei.
@@ -171,6 +174,8 @@ private:
     Veranstaltung &m_v;
     Veranstaltung m_entwurf;
     std::vector<int> m_nachmeldungen;
+    std::set<int> m_ruecknahmen; // Turnierindex einer Nachmeldung, die beim Speichern zurückgenommen wird
+    QPushButton *m_ruecknahme = nullptr;
     std::map<int, Sonderstart> m_sonderstarts; // Turnierindex → Art der Nachmeldung
     std::map<int, int> m_umnummern;            // Turnierindex → neue Nummer
     std::function<bool(const QString &)> m_frage;
@@ -349,6 +354,7 @@ public:
     QLineEdit *suchfeld() const { return m_suche; }
     QTableWidget *treffer() const { return m_treffer; }
     QComboBox *bereichWahl() const { return m_bereichWahl; }
+    QCheckBox *nurOffene() const { return m_nurOffene; }
     Checkinbereich bereich() const;
     QLabel *zahl() const { return m_zahl; }   // Stand im Kopfband: „2 von 9 Paare anwesend · 7 offen“
     QLabel *stand() const { return m_stand; } // Meldung unter der Liste, sonst verborgen
@@ -372,6 +378,7 @@ private:
     void meldeAehnliche();
     void melde(const QString &text); // leer = verbergen
     void oeffneZeile(int zeile);
+    QCheckBox *m_nurOffene = nullptr;
     Veranstaltung &m_v;
     std::function<void()> m_geaendert;
     std::function<void(const QList<Dokument> &)> m_vorschau;

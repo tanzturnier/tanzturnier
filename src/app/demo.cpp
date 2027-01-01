@@ -6453,6 +6453,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("personalplan")) { // nur Personalplanung
+        personalplanSelbsttest(f, {}, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("kombiniert")) {
         f.setzeVeranstaltung(demoVeranstaltung());
         kombiniertTest(f);

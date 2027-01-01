@@ -3128,6 +3128,21 @@ private slots:
         QCOMPARE(b->zeilen[1].zellen[4], QStringLiteral("zurückgenommen"));
         QCOMPARE(b->zeilen[2].zellen[3], QStringLiteral("−5,00 €"));
         QCOMPARE(b->zeilen[2].zellen[4], QStringLiteral("Rücknahme von #2"));
+        { // R2-KW-5: Teilerstattung mit Grund
+            Veranstaltung teil = w;
+            Zahlung r = ruecknahmeVon(teil.zahlungen.front(), "55555555-aaaa-4bbb-8ccc-000000000005", "2026-12-19T09:50:00", "PC-1", "anna");
+            r.betrag = -300;
+            r.vermerk = "abgesagt";
+            QVERIFY(bucheZahlung(teil, r).empty());
+            const Dokument q = startgeldquittung(teil, r.starterId, DruckSprache::Deutsch);
+            const Abschnitt *x = abschnittMit(q, QStringLiteral("Buchungen"));
+            QVERIFY(x);
+            QStringList vermerke;
+            for (const Zeile &z : x->zeilen)
+                vermerke << z.zellen[4];
+            QVERIFY2(vermerke.contains(QStringLiteral("teilweise erstattet")) && vermerke.contains(QStringLiteral("Rücknahme von #1; abgesagt")),
+                     qPrintable(vermerke.join(QLatin1Char('|'))));
+        }
         // Kennungen vollständig
         const Abschnitt *k = abschnittMit(d, QStringLiteral("Kennung der Buchungen"));
         QVERIFY(k);
@@ -3192,6 +3207,13 @@ private slots:
         QCOMPARE(k->zeilen[0].zellen[1], QStringLiteral("30,00 €"));
         QCOMPARE(k->zeilen[1].zellen[1], QStringLiteral("0,00 €"));
         QCOMPARE(k->zeilen[3].zellen[1], QStringLiteral("30,00 €"));
+        // R2-KW-4: je Tag, je Kasse und je Verein
+        const Abschnitt *tag = abschnittMit(d, QStringLiteral("Einnahmen je Tag"));
+        QVERIFY(tag && tag->zeilen.size() == 1);
+        QCOMPARE(tag->zeilen[0].zellen[4], QStringLiteral("30,00 €"));
+        QVERIFY(abschnittMit(d, QStringLiteral("Einnahmen je Kasse")));
+        const Abschnitt *verein = abschnittMit(d, QStringLiteral("Je Verein"));
+        QVERIFY(verein && !verein->zeilen.isEmpty());
         // Offene: alle außer Nr. 101; Überzahlungen: Nr. 101
         const Abschnitt *o = abschnittMit(d, QStringLiteral("Offene Beträge"));
         QVERIFY(o);

@@ -23,6 +23,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -77,6 +78,14 @@ struct StartgeldSumme {
     int starterMitOffen = 0;
 };
 
+struct StartgeldVerein {
+    std::string verein; // Verein, ohne Verein die Nation; leer = keins von beiden oder gelöscht
+    int starter = 0;
+    Cent soll = 0;
+    Cent bezahlt = 0;   // wie je Starter, also mit Überzahlungen
+    Cent offen = 0;
+};
+
 struct Startgeldabrechnung {
     // Starter mit Soll > 0 oder mindestens einer Buchung, in der Reihenfolge der
     // Starterliste; Buchungen zu einer StarterId ohne Eintrag (gelöscht) hinten,
@@ -84,6 +93,10 @@ struct Startgeldabrechnung {
     std::vector<StartgeldStarter> starter;
     std::vector<StartgeldTurnier> turniere; // alle Turniere, in Listenreihenfolge
     StartgeldSumme gesamt;
+    // Aufschlüsselungen (R2-KW-4); von `soll`/`offen` der Tages- und Kassensummen ist nichts gefüllt.
+    std::map<std::string, StartgeldSumme> jeTag;   // Buchungstag „JJJJ-MM-TT“; eine Rücknahme zählt an ihrem Tag
+    std::map<std::string, StartgeldSumme> jeKasse; // Rechner und Benutzer, wie „Kassiert von“
+    std::vector<StartgeldVerein> vereine;          // nach Name
 };
 
 // Die Abrechnung der ganzen Veranstaltung (Grundlage für Anzeige und Druck).
@@ -97,14 +110,19 @@ StartgeldStarter startgeldDesStarters(const Veranstaltung &v, int starterId);
 // mit derselben Kennung schon vorhanden, ändert sich nichts (leer, `neu`
 // false): erneut übertragene Buchungen zählen nicht doppelt.
 // Geprüft: Kennung, Starter vorhanden; Zahlung > 0; Rücknahme nur einer
-// vorhandenen, nicht schon zurückgenommenen Zahlung desselben Starters, mit
-// genau dem negativen Betrag.
+// vorhandenen Zahlung desselben Starters, negativ und höchstens bis zu dem, was
+// davon noch nicht zurückgegeben ist (Teilerstattung, R2-KW-5).
 std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu = nullptr);
-// Gegenbuchung zu `original` (Betrag negativ, gleiche Zahlart).
+// Gegenbuchung über den ganzen Betrag von `original` (negativ, gleiche Zahlart); für eine Teilerstattung den Betrag ändern.
 Zahlung ruecknahmeVon(const Zahlung &original, const std::string &kennung, const std::string &zeitpunkt,
                       const std::string &rechner, const std::string &benutzer);
 const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung);
-bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung);
+bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung); // vollständig
+// Was von der Zahlung noch zurückgegeben werden kann; 0 bei einer Rücknahme oder unbekannter Kennung.
+Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung);
+// Von den Buchungen, die `stand` fehlen, die nicht nachzutragen sind (Kennungen): Zahlung samt vollständiger Rücknahme
+// hebt sich auf; eine Rücknahme, deren Zahlung weder im Stand noch unter den fehlenden ist, ginge allein nicht zu buchen.
+std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, const Veranstaltung &stand);
 // Buchungen eines Starters in Buchungsreihenfolge.
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId);
 

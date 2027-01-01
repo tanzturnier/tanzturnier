@@ -8416,6 +8416,46 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Kombination: %1 %2 noch im Partnerturnier. Diese Paare haben nicht mitgetanzt und fehlen in Ergebnis und ESV-Datei. %3</source>
         <translation>Combination: %1 %2 still in the partner competition. These couples did not dance and are missing from the result and the ESV file. %3</translation>
     </message>
+    <message>
+        <source>Als abgemeldet vermerkt (Wertungsrichter): %1.</source>
+        <translation>Marked as unavailable (adjudicators): %1.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 wird schon gewertet, Nr. %3 tanzt nicht mit. Bitte gleich der Turnierleitung sagen.</source>
+        <translation>“%1”: The %2 is already being judged, No. %3 does not dance. Please tell the competition management right away.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 ist schon angelegt, Nr. %3 steht noch darin. Bitte gleich der Turnierleitung sagen; sie entscheidet im Ablauf des Turniers.</source>
+        <translation>“%1”: The %2 has already been set up and still includes No. %3. Please tell the competition management right away; they decide in the competition’s schedule view.</translation>
+    </message>
+    <message>
+        <source>Im Startbuch steht Klasse %1, das Turnier ist Klasse %2.</source>
+        <translation>The competitor record shows class %1, the competition is class %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2.</source>
+        <translation>So far entered in age group %1, this competition is %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.</source>
+        <translation>So far entered in class %1, this competition is class %2.</translation>
+    </message>
+    <message>
+        <source>Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.</source>
+        <translation>Only a late entry can be withdrawn at check-in.</translation>
+    </message>
+    <message>
+        <source>Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.</source>
+        <translation>The first round has already been set up. Please withdraw via the competition management.</translation>
+    </message>
+    <message>
+        <source>Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).</source>
+        <translation>This late entry has already been paid. Please reverse the payment at the cash desk first (refund).</translation>
+    </message>
+    <message>
+        <source>Nachmeldung von Nr. %1 am Check-in zurückgenommen.</source>
+        <translation>Late entry of no. %1 withdrawn at check-in.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11148,6 +11188,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>gemeinsam gewertet</source>
         <translation>judged together</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurückgenommen</source>
+        <translation>late entry withdrawn</translation>
     </message>
 </context>
 <context>
@@ -16615,6 +16659,14 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>in diesem Turnier</source>
         <translation>in this competition</translation>
+    </message>
+    <message>
+        <source>Nur &amp;offene</source>
+        <translation>&amp;Open only</translation>
+    </message>
+    <message>
+        <source>Nur wer im Arbeitsbereich noch eine offene Meldung hat</source>
+        <translation>Only those who still have an open entry in the work area</translation>
     </message>
 </context>
 <context>
@@ -25555,6 +25607,46 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <source>Nicht heute, bleibt offen: %1. Zum Einchecken oben „anwesend“ wählen.</source>
         <translation>Not today, stays open: %1. To check in, select “present” above.</translation>
     </message>
+    <message>
+        <source> – Einstufung prüfen</source>
+        <translation> – check classification</translation>
+    </message>
+    <message>
+        <source>%1
+
+Trotzdem nachmelden?</source>
+        <translation>%1
+
+Enter anyway?</translation>
+    </message>
+    <message>
+        <source>Einstufung prüfen</source>
+        <translation>Check classification</translation>
+    </message>
+    <message>
+        <source>Nachmeldung &amp;zurücknehmen</source>
+        <translation>&amp;Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst in der Liste die Zeile der Nachmeldung wählen.</source>
+        <translation>Please select the row of the late entry in the list first.</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zu „%1“ zurücknehmen?</source>
+        <translation>Withdraw the late entry for “%1”?</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurücknehmen</source>
+        <translation>Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Wird beim Speichern zurückgenommen.</source>
+        <translation>Will be withdrawn when you save.</translation>
+    </message>
+    <message>
+        <source>wird zurückgenommen</source>
+        <translation>will be withdrawn</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -25916,6 +26008,54 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>nur Geeignete</source>
         <translation>eligible only</translation>
+    </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen …</source>
+        <translation>Replace for the whole day …</translation>
+    </message>
+    <message>
+        <source>Oben die ausgefallene Person wählen, unten den Ersatz: gilt für alle noch nicht begonnenen Turniere dieses Tages, mit Vorschau.</source>
+        <translation>Select the absent person above and the replacement below: applies to all competitions of that day that have not started yet, with a preview.</translation>
+    </message>
+    <message>
+        <source>%1: hat begonnen, Ersatz im Turnierfenster</source>
+        <translation>%1: has started, replace in the competition window</translation>
+    </message>
+    <message>
+        <source>%1: wird gerade an Rechner „%2“ bearbeitet</source>
+        <translation>%1: currently being edited on computer “%2”</translation>
+    </message>
+    <message>
+        <source>%1: %2 wertet dort schon</source>
+        <translation>%1: %2 already adjudicates there</translation>
+    </message>
+    <message>
+        <source>%1 statt %2</source>
+        <translation>%1 instead of %2</translation>
+    </message>
+    <message>
+        <source>Wird ersetzt:</source>
+        <translation>Will be replaced:</translation>
+    </message>
+    <message>
+        <source>Bleibt unverändert:</source>
+        <translation>Stays unchanged:</translation>
+    </message>
+    <message>
+        <source>An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.</source>
+        <translation>There is no competition on this day in which a replacement is possible.</translation>
+    </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen?</source>
+        <translation>Replace for the whole day?</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>%1: in %2 Turnieren eingeteilt.</source>
+        <translation>%1: assigned in %2 competitions.</translation>
     </message>
 </context>
 <context>
@@ -27527,6 +27667,46 @@ Differences:
         <source>Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.</source>
         <translation>It is unclear whether the last payment was booked. Please check on the main computer; for another one, enter the amount.</translation>
     </message>
+    <message>
+        <source>Buchung zurücknehmen</source>
+        <translation>Reverse booking</translation>
+    </message>
+    <message>
+        <source>z. B. Turnier abgesagt</source>
+        <translation>e.g. competition cancelled</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen</source>
+        <translation>Reverse</translation>
+    </message>
+    <message>
+        <source>Betrag (€)</source>
+        <translation>Amount (€)</translation>
+    </message>
+    <message>
+        <source>Grund</source>
+        <translation>Reason</translation>
+    </message>
+    <message>
+        <source>Bitte einen Betrag größer als 0 und höchstens %1 eintragen.</source>
+        <translation>Please enter an amount greater than 0 and at most %1.</translation>
+    </message>
+    <message>
+        <source>Bitte den Grund eintragen.</source>
+        <translation>Please enter the reason.</translation>
+    </message>
+    <message>
+        <source>Teilerstattung</source>
+        <translation>Partial refund</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>teilweise erstattet</source>
+        <translation>partly refunded</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldFenster</name>
@@ -27614,6 +27794,10 @@ Differences:
         <source>&lt;br&gt;Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen.</source>
         <translation>&lt;br&gt;No fees set yet: Competition menu → Set entry fees.</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;Angezeigt: Soll %1 · bezahlt %2 · offen %3&lt;/b&gt; (%4 Starter)&lt;br&gt;Gesamt: </source>
+        <translation>&lt;b&gt;Shown: due %1 · paid %2 · outstanding %3&lt;/b&gt; (%4 competitors)&lt;br&gt;Total: </translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldStarterDialog</name>
@@ -27672,6 +27856,10 @@ Differences:
     <message>
         <source>Der Betrag darf nicht negativ sein.</source>
         <translation>The amount must not be negative.</translation>
+    </message>
+    <message>
+        <source>Bitte den Betrag eintragen (0 = nichts zu zahlen).</source>
+        <translation>Please enter the amount (0 = nothing to pay).</translation>
     </message>
 </context>
 <context>

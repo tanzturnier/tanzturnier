@@ -1734,15 +1734,17 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
             if (e.veranstaltung == m_kennung && e.bereich == kPruefStartgeld)
                 for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray())
                     inPruefliste.insert(w.toObject().value(QStringLiteral("kennung")).toString());
-    for (const Gemerkt &r : std::as_const(fehlend))
-        if (!r.z.ruecknahmeVon.empty() && !findeZahlung(*m_empfangen, r.z.ruecknahmeVon))
-            zurueckgenommen << QString::fromStdString(r.z.kennung) << QString::fromStdString(r.z.ruecknahmeVon);
+    std::vector<Zahlung> ohne;
+    for (const Gemerkt &g : std::as_const(fehlend))
+        ohne.push_back(g.z);
+    for (const std::string &k : nichtNachzutragen(ohne, *m_empfangen))
+        zurueckgenommen << QString::fromStdString(k);
     QJsonArray zahlungen, starter;
     QSet<int> genannt;
     int eigene = 0;
     for (const Gemerkt &g : std::as_const(fehlend)) {
         const QString kennung = QString::fromStdString(g.z.kennung);
-        if (zurueckgenommen.contains(kennung)) { // Zahlung und Rücknahme fehlen beide: hebt sich auf
+        if (zurueckgenommen.contains(kennung)) { // hebt sich auf oder ginge allein nicht zu buchen
             if (g.eigene)
                 bleiben << g.o;
             continue;
@@ -1892,7 +1894,7 @@ void Netzbetrieb::pruefeBestaetigteCheckins()
     // Nur die letzte Buchung eines Starters je Turnier gilt; eine Nachmeldung bleibt daneben nötig.
     QHash<QString, std::size_t> letzte;
     const auto stelle = [](const Checkinbuchung &b, const Checkinbuchung::Eintrag &e) {
-        return QStringLiteral("s%1|%2|%3").arg(b.starterId).arg(e.turnierId).arg(e.nachmeldung);
+        return QStringLiteral("s%1|%2|%3").arg(b.starterId).arg(e.turnierId).arg(e.nachmeldung + 2 * e.ruecknahme);
     };
     const auto wrStelle = [](const Checkinbuchung &b) { return QStringLiteral("w%1|%2").arg(b.wertungsrichterId).arg(QString::fromStdString(b.tag)); };
     const auto buchStelle = [](const Checkinbuchung &b, const Startbuchstand &x) {
@@ -1931,6 +1933,10 @@ void Netzbetrieb::pruefeBestaetigteCheckins()
                 const Meldung *m = t == v.turniere.end() ? nullptr : meldungVon(*t, g.b.starterId);
                 if (!m && t != v.turniere.end()) // kombiniert: steht im führenden Turnier
                     m = meldungZu(v, *t, g.b.starterId);
+                if (e.ruecknahme) {
+                    fehlt = fehlt || (m && m->status != Meldestatus::Abgemeldet);
+                    continue;
+                }
                 fehlt = fehlt || !m || m->status == Meldestatus::Abgemeldet || (!e.nachmeldung && m->anwesenheit != e.neu);
             }
             ueberholt = gelten.empty();
@@ -4427,7 +4433,7 @@ QStringList Netzbetrieb::nachmeldungGesperrtBei(const Checkinbuchung &b) const
     };
     for (const netz::Sperre &s : m_knoten->sperren())
         for (const Checkinbuchung::Eintrag &e : b.eintraege)
-            if ((s.turnier == ort(e.turnierId) || (s.turnier == e.turnierId && liegt(e.turnierId))) && s.inhaber != m_e.rechnerKennung && e.nachmeldung)
+            if ((s.turnier == ort(e.turnierId) || (s.turnier == e.turnierId && liegt(e.turnierId))) && s.inhaber != m_e.rechnerKennung && (e.nachmeldung || e.ruecknahme))
                 l << tr("%1 wird an Rechner „%2“ bearbeitet").arg(sperrbereichName(*v, s.bereich), s.inhaberName);
     return l;
 }
@@ -4482,7 +4488,7 @@ void Netzbetrieb::fremdeAenderungAmHauptrechner(const netz::Aenderung &a)
         emit checkinEmpfangen(b, a.urheberName); // bucht, speichert und verteilt
         // Nachmeldungen sofort: Nähme sich gleich danach jemand das Turnier, begänne er
         // ohne das Paar, und sein nächster Stand löschte es (trageCheckinEin legt keins an).
-        if (std::any_of(b.eintraege.begin(), b.eintraege.end(), [](const Checkinbuchung::Eintrag &e) { return e.nachmeldung; }))
+        if (std::any_of(b.eintraege.begin(), b.eintraege.end(), [](const Checkinbuchung::Eintrag &e) { return e.nachmeldung || e.ruecknahme; }))
             standJetztSenden();
         return;
     }
