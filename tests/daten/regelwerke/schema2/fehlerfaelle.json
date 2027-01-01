@@ -2670,6 +2670,23 @@
     }
    ],
    "erwartet": "ablaufJeStartgruppe[1].turnierformen: Turnierform „SQ“ steht für „Senioren Diamond“ schon in Eintrag 0"
+  },
+  {
+   "regel": "Phase heißt im Grundablauf genauso",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "diamond-cup",
+      "phasen",
+      0,
+      "id"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Phase „vorrunde“ heißt im Ablauf „einzel“ genauso"
   }
  ]
 }

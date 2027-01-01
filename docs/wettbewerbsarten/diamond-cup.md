@@ -24,6 +24,7 @@ Quellen: TSO 2027 F I 4.12.3 (Qualifikation) und 4.13.1.3 (Abschluss), Ausschrei
 - Wettbewerbsart „Einzel“, Startgruppe „Senioren Diamond“, Turnierformen SQ, SA und EL.
 - EL, weil die ESV keine eigene Form für die Cups kennt und sie als Einladungsturnier liefert. Die fünf Wertungsrichter erzwingt das Programm dort nicht, EL erlaubt auch drei.
 - Breitensportwettbewerbe (BSW) derselben Startgruppe sind nicht betroffen.
+- Eine Veranstaltung, in der noch der Regelstand vor Revision 18 gespeichert ist, fragt beim Öffnen, ob sie auf den installierten Stand wechseln soll. Ohne Wechsel tanzt auch ein noch nicht begonnener Diamond Cup die gewöhnlichen Runden.
 - Ein Turnier, das mit den gewöhnlichen Runden begonnen hat, geht so weiter. Maßgeblich ist die gespeicherte Phase der ersten Runde.
 
 ## Umsetzung

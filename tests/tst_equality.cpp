@@ -300,7 +300,7 @@ private slots:
         v.regelwerk.tsoInhalt.clear();
         v.regelwerk.tsoMitgeliefert = false;
         QVERIFY(regelnDesTurniers(v, t).regeln.equality.vorhanden);
-        QCOMPARE(regelnDesTurniers(v, t).revision, 17);
+        QCOMPARE(regelnDesTurniers(v, t).revision, 18);
         QVERIFY(equalityImTurnier(v, t).zulassung != Equalityzulassung::NichtPruefbar
                 || !enthaelt(equalityImTurnier(v, t).gruende, "keine Equality-Regeln"));
         const Gesamtergebnis nachher = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
