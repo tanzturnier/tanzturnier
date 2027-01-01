@@ -590,6 +590,24 @@ private slots:
         QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
     }
 
+    // MT3-4: Stichrunde nur um die Meisterschaft: Tablet nennt Paare und Tänze.
+    void stichrundeUmDieMeisterschaft()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::Meisterschaft;
+        s.nachRunde = 0;
+        s.startnummern = {204, 205, 206};
+        t.stichrunden = {s};
+        for (const char *teil : {"vorstellung", "zwischenstand"}) {
+            const QJsonArray a = leitungTeil(v, t, QString::fromLatin1(teil), 0)["stichrunden"].toArray();
+            QCOMPARE(a.size(), 1);
+            QCOMPARE(a[0].toObject()["zeilen"].toArray().size(), 3);
+            QVERIFY(!a[0].toObject()["taenze"].toArray().isEmpty());
+        }
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

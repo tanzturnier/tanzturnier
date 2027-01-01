@@ -257,6 +257,25 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
         folge << tanzName(tanz);
     a.hinweise << tx("Tänze: %1").arg(folge.join(QStringLiteral(", ")));
     d.abschnitte << a;
+    // MT3-4: Angesetzte, noch offene Stichrunden mit Paaren und Tänzen zum Aufrufen.
+    for (const Stichrunde &s : t.stichrunden) {
+        if (stichrundeUeberholt(t, s) || werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar)
+            continue;
+        QStringList taenze;
+        for (const std::string &tanz : taenzeDerStichrunde(t, s))
+            taenze << tanzName(tanz);
+        Abschnitt x;
+        x.ueberschrift = q(stichrundenName(s));
+        x.zeilenFaktor = 1.4;
+        x.zusammenhalten = true;
+        x.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4}};
+        for (int nr : s.startnummern) {
+            const Starter *st = starterMitNummer(v, t, nr);
+            x.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
+        }
+        x.hinweise << tx("Tänze: %1").arg(taenze.join(QStringLiteral(", ")));
+        d.abschnitte << x;
+    }
     // Duell-Finale: je Tanz, wer gegen wen antritt, mit Namen zum Ansagen.
     if (istDuellfinale(r) && duelleGelost(t, r)) {
         const auto &taenze = effektiveTaenze(t, r);

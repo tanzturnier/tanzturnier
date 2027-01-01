@@ -921,6 +921,12 @@ function seiteTablet() {
     f.appendChild(block);
     return f;
   };
+  const zeigeStichrunden = (d) => (d.stichrunden || []).forEach((r) => {
+    wurzel.appendChild(el("h2", "", r.rundenname));
+    wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", r.taenze.join(", "))));
+    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
+      r.zeilen.map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+  });
   const teilStarter = (d) => {
     wurzel.appendChild(el("p", "hinweis", T("{0} gemeldet, {1} anwesend", d.gemeldet, d.anwesend)));
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis", d.hinweis));
@@ -936,6 +942,7 @@ function seiteTablet() {
     const bereich = z.turnier + (d.runde >= 0 ? "|" + d.runde : "") + "|vorstellung"; // je Runde eigene Häkchen
     wurzel.appendChild(el("p", "hinweis", d.ausgelost ? T("Reihenfolge: {0}, ausgeloste Startfolge. Antippen = vorgestellt.", d.grundlage)
       : T("Reihenfolge: {0}, nach Startnummer. Antippen = vorgestellt.", d.grundlage)));
+    zeigeStichrunden(d);
     if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     const liste = el("div", "vorstellung");
     (d.zeilen || []).forEach((s) => {
@@ -982,6 +989,7 @@ function seiteTablet() {
   const teilZwischenstand = (d) => {
     const einheit = d.absolut ? "Punkte" : "Kreuze";
     if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname));
+    zeigeStichrunden(d);
     if (grund(d)) return;
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis gross", d.hinweis));
@@ -1059,12 +1067,7 @@ function seiteTablet() {
       ? T("Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.")
       : T("Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.")));
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
-    (d.stichrunden || []).forEach((r) => {
-      wurzel.appendChild(el("h2", "", r.rundenname));
-      wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", r.taenze.join(", "))));
-      wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
-        r.zeilen.map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
-    });
+    zeigeStichrunden(d);
     if (d.warnung) wurzel.appendChild(el("h2", "", T("Vorläufiger Stand")));
     const platzliste = (zeilen) => wurzel.appendChild(tabelle([[d.sichtung ? "Klasse" : "Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
       zeilen.map((s) => zeile([[d.sichtung ? s.klasse : s.platz, "zahl platz" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));

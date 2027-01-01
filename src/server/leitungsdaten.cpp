@@ -284,6 +284,24 @@ QString tanzfolge(const Turnier &t, const Runde &r)
     return l.join(QStringLiteral(", "));
 }
 
+// MT3-4: Angesetzte, noch nicht ausgewertete Stichrunden jeder Art, auch die nur um die Meisterschaft.
+void setzeStichrunden(QJsonObject &o, const Veranstaltung &v, const Turnier &t)
+{
+    QJsonArray offen;
+    for (const Stichrunde &s : t.stichrunden) {
+        if (stichrundeUeberholt(t, s) || werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar)
+            continue;
+        QJsonArray paare, taenze;
+        for (int nr : s.startnummern)
+            paare.append(starterJson(v, t, nr));
+        for (const std::string &tanz : taenzeDerStichrunde(t, s))
+            taenze.append(q(tanz));
+        offen.append(QJsonObject{{"rundenname", q(stichrundenName(s))}, {"taenze", taenze}, {"zeilen", paare}});
+    }
+    if (!offen.isEmpty())
+        o["stichrunden"] = offen;
+}
+
 QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
 {
     // Die antretenden Paare der gewählten Runde, vor der ersten Runde alle startenden.
@@ -315,6 +333,7 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
     QJsonObject o{{"teil", "vorstellung"}, {"runde", vor.rundenIndex}, {"grundlage", grundlage}, {"ausgelost", vor.aufrufreihenfolge}, {"zeilen", zeilen}};
     if (vor.rundenIndex >= 0) // R2-MT-6
         o["tanzfolge"] = tanzfolge(t, t.runden[static_cast<std::size_t>(vor.rundenIndex)]);
+    setzeStichrunden(o, v, t);
     return o;
 }
 
@@ -393,6 +412,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
     }
     const Runde &r = t.runden[static_cast<std::size_t>(k)];
     o["rundenname"] = q(rundenName(t, k));
+    setzeStichrunden(o, v, t);
     const Rundenstand s = standDer(t, r);
     const bool entschieden = k + 1 < zahl(t.runden.size());
     // Entschieden (Folgerunde angelegt) zählt auch ohne vollständige Kreuze,
@@ -693,20 +713,8 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
     // Derselbe Grund wie auf der Siegerehrungsliste: Die Plätze gelten noch nicht. Dazu, wer die offene Stichrunde tanzt.
     if (const std::string w = stichrundeHaeltErgebnisAuf(t, regeln); !w.empty()) {
         o["warnung"] = q(w);
-        QJsonArray offen;
-        for (const Stichrunde &s : t.stichrunden) {
-            if (!aendertPlaetze(s) || werteStichrundeImTurnier(t, s, regeln).auswertbar)
-                continue;
-            QJsonArray paare, taenze;
-            for (int nr : s.startnummern)
-                paare.append(starterJson(v, t, nr));
-            for (const std::string &tanz : taenzeDerStichrunde(t, s))
-                taenze.append(q(tanz));
-            offen.append(QJsonObject{{"rundenname", q(stichrundenName(s))}, {"taenze", taenze}, {"zeilen", paare}});
-        }
-        if (!offen.isEmpty())
-            o["stichrunden"] = offen;
     }
+    setzeStichrunden(o, v, t);
     // Kombiniertes Turnier: Plätze je Turnier für die Siegerehrung.
     QJsonArray teile;
     for (const Teilergebnis &te : teilergebnisse(v, t, g)) {
