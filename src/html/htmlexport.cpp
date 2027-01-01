@@ -4,6 +4,7 @@
 // deshalb hier eine eigene, schmale Fassung.
 #include "html/htmlexport.h"
 
+#include "kern/ablauf.h"
 #include "kern/equality.h"
 #include "kern/ajs.h"
 #include "kern/annahmen.h"
@@ -1883,7 +1884,11 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
     s += unterzeile(t) + unterseitenNav(t, l, rundeDatei(t, ri));
 
-    const bool weiterBekannt = ri + 1 < static_cast<int>(t.runden.size());
+    // OP-1: Passt das gespeicherte Feld nicht mehr zu den Wertungen, nennt die Seite kein „weiter“.
+    const bool widerspruch = !folgefeldWarnung(t, ri, regelnDesTurniers(v_, t)).empty();
+    if (widerspruch)
+        s += hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked."));
+    const bool weiterBekannt = !widerspruch && ri + 1 < static_cast<int>(t.runden.size());
     const std::vector<int> naechste = weiterBekannt ? feldDerGewaehlten(t, ri) : std::vector<int>{};
     // Folgt eine Hoffnungsrunde, ein Kleines Finale oder eine Platzierungsrunde, tanzen die Übrigen dort noch.
     const bool hoffnung = folgtHoffnungsrunde(t, ri);
