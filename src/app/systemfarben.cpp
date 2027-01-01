@@ -10,6 +10,7 @@
 #include <QEvent>
 #include <QHash>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPalette>
 #include <QPixmap>
 #include <QStyleHints>
@@ -212,8 +213,12 @@ QIcon farbpunkt(Farbrolle r, bool hohl)
 
 namespace {
 // Gezeichnet statt Bilddatei: folgt so der Textfarbe (hell, dunkel, gesperrt) und jeder Auflösung.
-class Druckermaler : public QIconEngine {
+// Die Zeichnung selbst füllt ein Feld von 16 × 16.
+class Symbolmaler : public QIconEngine {
 public:
+    using Zeichnung = void (*)(QPainter &);
+    explicit Symbolmaler(Zeichnung z) : m_zeichne(z) {}
+
     void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override
     {
         const QColor c = QApplication::palette().color(mode == QIcon::Disabled ? QPalette::Disabled : QPalette::Active,
@@ -225,9 +230,7 @@ public:
         p->scale(seite / 16, seite / 16);
         p->setPen(QPen(c, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p->setBrush(Qt::NoBrush);
-        p->drawPolyline(QPolygonF({{4.5, 5.5}, {4.5, 1.7}, {11.5, 1.7}, {11.5, 5.5}}));         // Papier oben
-        p->drawPolyline(QPolygonF({{4.5, 11.5}, {1.7, 11.5}, {1.7, 5.5}, {14.3, 5.5}, {14.3, 11.5}, {11.5, 11.5}})); // Gehäuse
-        p->drawRect(QRectF(4.5, 9, 7, 5.3));                                                    // Ausdruck
+        m_zeichne(*p);
         p->restore();
     }
     QPixmap pixmap(const QSize &groesse, QIcon::Mode mode, QIcon::State state) override
@@ -238,14 +241,35 @@ public:
         paint(&p, QRect(QPoint(0, 0), groesse), mode, state);
         return bild;
     }
-    QIconEngine *clone() const override { return new Druckermaler(*this); }
+    QIconEngine *clone() const override { return new Symbolmaler(*this); }
+
+private:
+    Zeichnung m_zeichne;
 };
+
+void zeichneDrucker(QPainter &p)
+{
+    p.drawPolyline(QPolygonF({{4.5, 5.5}, {4.5, 1.7}, {11.5, 1.7}, {11.5, 5.5}}));         // Papier oben
+    p.drawPolyline(QPolygonF({{4.5, 11.5}, {1.7, 11.5}, {1.7, 5.5}, {14.3, 5.5}, {14.3, 11.5}, {11.5, 11.5}})); // Gehäuse
+    p.drawRect(QRectF(4.5, 9, 7, 5.3));                                                    // Ausdruck
+}
+
+void zeichneAuge(QPainter &p)
+{
+    QPainterPath lid(QPointF(1.2, 8));
+    lid.quadTo(8, -0.6, 14.8, 8);
+    lid.quadTo(8, 16.6, 1.2, 8);
+    p.drawPath(lid);
+    p.drawEllipse(QPointF(8, 8), 2.2, 2.2);
+}
 } // namespace
 
 void setzeDrucksymbol(QAbstractButton *knopf)
 {
-    knopf->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrint, QIcon(new Druckermaler)));
+    knopf->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrint, QIcon(new Symbolmaler(zeichneDrucker))));
 }
+
+void setzeVorschausymbol(QAbstractButton *knopf) { knopf->setIcon(QIcon(new Symbolmaler(zeichneAuge))); }
 
 QString statuszeichen(const QString &schluessel)
 {

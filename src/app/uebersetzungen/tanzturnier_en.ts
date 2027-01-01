@@ -13793,6 +13793,18 @@ Really change?</translation>
         <translation>The winner has been disqualified: the next two dance for place 1.</translation>
     </message>
     <message>
+        <source>Drucken: %1</source>
+        <translation>Print: %1</translation>
+    </message>
+    <message>
+        <source>Vorschau: %1</source>
+        <translation>Preview: %1</translation>
+    </message>
+    <message>
+        <source>Öffnet die Vorschau, „Drucken …“ ist vorgewählt: Die Eingabetaste führt zum Druckdialog.</source>
+        <translation>Opens the preview with “Print …” preselected: the Enter key leads to the print dialog.</translation>
+    </message>
+    <message>
         <source>Musik: %1</source>
         <translation>Music: %1</translation>
     </message>

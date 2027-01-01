@@ -62,6 +62,7 @@ struct Kontext {
     std::function<void(int turnier, int runde)> druckDialog;
     // Fertige Dokumente in die Vorschau (Urkunden, Startnummern, Unterlagen einer Runde).
     std::function<void(const QList<Dokument> &)> vorschau;
+    std::function<void(const QList<Dokument> &)> druckvorschau; // dieselbe Vorschau, „Drucken …“ vorgewählt
     // Turnierliste umgestellt (neu, dupliziert, sortiert, gelöscht), die
     // aktuelle Seite bleibt stehen; nur die Navigation wird neu aufgebaut.
     std::function<void()> turnierliste;

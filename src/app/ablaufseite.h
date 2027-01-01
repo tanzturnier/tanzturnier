@@ -14,6 +14,7 @@
 #include "kern/ablauf.h"
 #include "papierstand.h"
 #include "seiten.h"
+#include "vorschau.h"
 
 #include <QElapsedTimer>
 #include <QRandomGenerator>
@@ -298,7 +299,7 @@ public:
         int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
         bool operator==(const Unterlage &) const = default;
     };
-    void druckeUnterlage(const Unterlage &u);
+    void druckeUnterlage(const Unterlage &u, Vorschauweg weg = Vorschauweg::Ansehen); // immer erst die Vorschau
     // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
     void zeigeListe(Liste liste, int runde = -1);
     // Nach Änderungen an anderer Stelle (Turnierdaten): Status neu, in der
@@ -339,7 +340,8 @@ public:
     QComboBox *unterlagenWahl() const { return m_unterlagenWahl; }
     QPushButton *berichtKnopf() const { return m_berichtKnopf; } // in jedem Schritt; versteckt, wenn die Liste ihn schon nennt
     QPushButton *druckeinstellungenKnopf() const { return m_druckeinstellungen; }
-    QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne die festen Knöpfe darunter
+    // Je Liste einer, in der Reihenfolge von unterlagen(); ohne die festen Knöpfe darunter.
+    QList<QPushButton *> unterlagenKnoepfe(Vorschauweg weg = Vorschauweg::Drucken) const;
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     // Anwesende, die in der ersten Runde fehlen, zulosen (mit Rückfrage); der Knopf steht am Warnkasten.
     bool nimmNachtragAuf();

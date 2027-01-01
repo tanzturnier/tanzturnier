@@ -123,6 +123,11 @@ const char *ausfallName(Ausfallart a)
 }
 
 namespace {
+// Objektname der Knöpfe in der Spalte „Unterlagen“.
+QString unterlagenknopf(Vorschauweg weg)
+{
+    return weg == Vorschauweg::Drucken ? QStringLiteral("unterlageDrucken") : QStringLiteral("unterlageVorschau");
+}
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 
@@ -663,7 +668,7 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     auto *felder = new QVBoxLayout(m_unterlagenFeld);
     felder->setContentsMargins(0, 0, 0, 0);
     // Unter den Listen: Ansicht und Export, kein Druck des Schritts.
-    m_druckRaster = new QGridLayout; // links die Liste, rechts bündig der Druckknopf
+    m_druckRaster = new QGridLayout; // links die Liste, rechts bündig Vorschau und Drucken
     m_druckRaster->setColumnStretch(0, 1);
     m_druckRaster->setVerticalSpacing(abstand::kEng);
     felder->addLayout(m_druckRaster);
@@ -3296,8 +3301,9 @@ void AblaufSeite::fuelleUnterlagen()
     m_unterlagen = neu;
     m_unterlagenGezeigt = wahl;
     QList<QWidget *> alt = m_unterlagenFeld->findChildren<QWidget *>(QStringLiteral("unterlageText"), Qt::FindDirectChildrenOnly);
-    for (QPushButton *b : unterlagenKnoepfe())
-        alt << b;
+    for (const Vorschauweg weg : {Vorschauweg::Ansehen, Vorschauweg::Drucken})
+        for (QPushButton *b : unterlagenKnoepfe(weg))
+            alt << b;
     for (QWidget *w : std::as_const(alt)) {
         w->hide();
         w->setParent(nullptr);
@@ -3309,36 +3315,39 @@ void AblaufSeite::fuelleUnterlagen()
         text->setObjectName(QStringLiteral("unterlageText"));
         text->setTextFormat(Qt::PlainText);
         text->setWordWrap(true);
-        auto *b = knopf(QString(), m_unterlagenFeld);
-        setzeDrucksymbol(b);
-        b->setFixedSize(32, 32);
-        // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
-        b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
         const QString name = m_unterlagenWahl->currentIndex() > 0 ? QStringLiteral("%1: %2").arg(m_unterlagenWahl->currentText(), u.name) : u.name;
-        b->setAccessibleName(name);
-        b->setToolTip(name + QLatin1Char('\n') + tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
-        // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
-        connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
+        // Zwei Wege wie im Dialog „Drucken“: ansehen oder drucken. Gedruckt wird auch dort erst aus der Vorschau.
+        for (const Vorschauweg weg : {Vorschauweg::Ansehen, Vorschauweg::Drucken}) {
+            const bool drucken = weg == Vorschauweg::Drucken;
+            auto *b = knopf(QString(), m_unterlagenFeld);
+            b->setObjectName(unterlagenknopf(weg));
+            drucken ? setzeDrucksymbol(b) : setzeVorschausymbol(b);
+            b->setFixedSize(32, 32);
+            // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
+            b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+            const QString zweck = (drucken ? tr("Drucken: %1") : tr("Vorschau: %1")).arg(name);
+            b->setAccessibleName(zweck);
+            b->setToolTip(zweck + QLatin1Char('\n')
+                          + (drucken ? tr("Öffnet die Vorschau, „Drucken …“ ist vorgewählt: Die Eingabetaste führt zum Druckdialog.")
+                                     : tr("Öffnet die Vorschau; dort drucken oder als PDF speichern.")));
+            // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
+            connect(b, &QPushButton::clicked, this, [this, u, weg] { druckeUnterlage(u, weg); }, Qt::QueuedConnection);
+            m_druckRaster->addWidget(b, zeile, drucken ? 2 : 1);
+            b->show();
+        }
         if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
             QFont f = text->font();
             f.setBold(true);
             text->setFont(f);
         }
-        m_druckRaster->addWidget(text, zeile, 0);
-        m_druckRaster->addWidget(b, zeile++, 1);
+        m_druckRaster->addWidget(text, zeile++, 0);
         text->show();
-        b->show();
     }
 }
 
-QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
+QList<QPushButton *> AblaufSeite::unterlagenKnoepfe(Vorschauweg weg) const
 {
-    QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
-    l.removeOne(m_ablaufplan);
-    l.removeOne(m_druckeinstellungen);
-    l.removeOne(m_berichtKnopf);
-    l.removeOne(m_webseiten);
-    return l;
+    return m_unterlagenFeld->findChildren<QPushButton *>(unterlagenknopf(weg), Qt::FindDirectChildrenOnly);
 }
 
 void AblaufSeite::aufstellungen(bool online)
@@ -9309,7 +9318,7 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         fuelleEnde();
 }
 
-void AblaufSeite::druckeUnterlage(const Unterlage &u)
+void AblaufSeite::druckeUnterlage(const Unterlage &u, Vorschauweg weg)
 {
     Turnier *t = turnier();
     if (!t)
@@ -9363,8 +9372,8 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u)
         t->ablauf.ergebnislisteErstellt = true;
     }
     geaendert();
-    if (m_k.vorschau)
-        m_k.vorschau(docs);
+    if (const auto &zeige = weg == Vorschauweg::Drucken && m_k.druckvorschau ? m_k.druckvorschau : m_k.vorschau)
+        zeige(docs);
     aktualisiereStatus();
     if (t->ablauf.schritt == Ablaufschritt::Turnierende)
         fuelleEnde();

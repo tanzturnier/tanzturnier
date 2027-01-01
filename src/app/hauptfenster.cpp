@@ -775,6 +775,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
+    m_kontext.druckvorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner(), false, Vorschauweg::Drucken); };
     m_kontext.checkin = [this](int turnier) { oeffneCheckin(turnier); };
     m_kontext.wrCheckin = [this](int turnier) {
         if (CheckinFenster *c = oeffneCheckin(turnier))

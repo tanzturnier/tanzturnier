@@ -20,6 +20,7 @@
 #include <QPrintDialog>
 #include <QPrintPreviewWidget>
 #include <QPrinter>
+#include <QShortcut>
 #include <QToolBar>
 #include <QVBoxLayout>
 
@@ -45,20 +46,20 @@ QString pdfVorschlag(const QList<Dokument> &dokumente)
     return name + QStringLiteral(".pdf");
 }
 
-void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag, const QString &ordner, bool geheim)
+void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag, const QString &ordner, bool geheim, Vorschauweg weg)
 {
     if (vorschauAbfangen()) {
         vorschauAbfangen()(dokumente);
         Zettelausdrucke::hier().merke(dokumente);
         return;
     }
-    Vorschau v(dokumente, vorschlag.isEmpty() ? pdfVorschlag(dokumente) : vorschlag, ordner, eltern);
+    Vorschau v(dokumente, vorschlag.isEmpty() ? pdfVorschlag(dokumente) : vorschlag, ordner, eltern, weg);
     if (geheim)
         schwaerzeImBericht(&v);
     v.exec();
 }
 
-Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, const QString &ordner, QWidget *eltern)
+Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, const QString &ordner, QWidget *eltern, Vorschauweg weg)
     : QDialog(eltern)
     , m_dok(dokumente)
     , m_vorschlag(vorschlag)
@@ -126,7 +127,17 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
             a->setToolTip(tr("Blattgröße und Lage stehen im Layout"));
         }
     leiste->addSeparator();
-    leiste->addAction(tr("Drucken …"), QKeySequence(QKeySequence::Print), this, &Vorschau::drucken);
+    QAction *druck = leiste->addAction(tr("Drucken …"), QKeySequence(QKeySequence::Print), this, &Vorschau::drucken);
+    if (weg == Vorschauweg::Drucken) {
+        QWidget *knopf = leiste->widgetForAction(druck);
+        QFont fett = knopf->font();
+        fett.setBold(true);
+        knopf->setFont(fett);
+        knopf->setFocus();
+        m_eingabe = new QShortcut(this);
+        m_eingabe->setKeys({QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter)});
+        connect(m_eingabe, &QShortcut::activated, druck, &QAction::trigger);
+    }
     leiste->addAction(tr("Als PDF speichern …"), this, &Vorschau::alsPdf);
     auto *abstand = new QWidget(leiste);
     abstand->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -157,6 +168,8 @@ Vorschau::~Vorschau()
 }
 
 QPageLayout Vorschau::seitenlayout() const { return m_drucker->pageLayout(); }
+
+bool Vorschau::druckenVorgewaehlt() const { return m_eingabe && m_eingabe->isEnabled(); }
 
 int Vorschau::seiten() const
 {
