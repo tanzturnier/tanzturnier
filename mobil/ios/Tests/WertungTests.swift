@@ -294,6 +294,7 @@ private final class Spiel: Wertungsumgebung {
         case "dialogtexte": ist = dialog?.zeilen.map { texte.text("de", $0) }
         case "hinweis": ist = r.flatMap { w.hinweis($0) }?.schluessel
         case "warnung": ist = w.warnung?.schluessel
+        case "tippGesperrt": ist = w.tippGesperrt
         case "verbindung": ist = w.verbindungstext.schluessel
         case "meldung": ist = w.meldung?.schluessel
         case "version": ist = w.versionstext?.schluessel

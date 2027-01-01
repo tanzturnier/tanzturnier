@@ -270,6 +270,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "dialogtexte" -> dialog?.zeilen?.map { TEXTE.text("de", it) }
             "hinweis" -> r?.let { w.hinweis(it) }?.schluessel
             "warnung" -> w.warnung?.schluessel
+            "tippGesperrt" -> w.tippGesperrt
             "wartetext" -> w.wartetext.schluessel
             "verbindung" -> w.verbindungstext.schluessel
             "meldung" -> w.meldung?.schluessel
