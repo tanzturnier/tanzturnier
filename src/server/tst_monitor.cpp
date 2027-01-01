@@ -272,7 +272,7 @@ private slots:
         Turnier t = turnier(v, 1, "Hgr. C Latein", 201, 8);
         Runde vr = kreuzrunde(201, 8);
         vr.schnitt = 3;
-        t.runden = {vr, endrunde({203, 201, 202})};
+        t.runden = {vr, endrunde({201, 202, 203})}; // sortiert wie im Programm, sonst gilt das Feld als veraltet
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
         t.ablauf.runde = 1;
@@ -295,6 +295,16 @@ private slots:
         QCOMPARE(aus->zeilen[0].name, std::string("Pat204 Muster / Kim204 Probe"));
         QCOMPARE(aus->zeilen[0].verein, std::string("TC Beispiel"));
         QVERIFY(aus->zeilen[0].platz.empty());
+
+        // OP-1: Nach einer Wertungskorrektur passt das Feld nicht mehr: öffentlich zurückgehalten.
+        {
+            Veranstaltung k = v;
+            k.turniere[0].runden[1].startnummern = {201, 202, 204};
+            const Monitorfolge w = monitorfolge(k, a, kHeute);
+            QCOMPARE(erster(w, Bildschirmart::Qualifizierte)->ueberschrift, std::string("Ergebnis wird geprüft"));
+            QVERIFY(erster(w, Bildschirmart::Qualifizierte)->nummern.empty());
+            QCOMPARE(anzahl(w, Bildschirmart::Ausgeschiedene), 0);
+        }
 
         // Sobald die Endrunde in der Wertung ist, verschwinden die Qualifizierten.
         v.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;

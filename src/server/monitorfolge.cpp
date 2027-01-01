@@ -1,5 +1,6 @@
 #include "monitorfolge.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/paarsperre.h"
 #include "kern/satz.h"
@@ -296,6 +297,16 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     const std::vector<int> weiter = weitergekommene(t, k);
     if (weiter.empty())
         return;
+    // OP-1: Passt das gespeicherte Feld nicht mehr zu den Wertungen, öffentlich nichts davon zeigen.
+    if (!folgefeldWarnung(t, k, regelnDesTurniers(v, t)).empty()) {
+        Bildschirm b;
+        b.art = Bildschirmart::Qualifizierte;
+        b.dauer = a.dauerQualifizierte;
+        b.turnier = gemeinsamerTitel(v, t);
+        b.ueberschrift = satz("Ergebnis wird geprüft");
+        aus.push_back(b);
+        return;
+    }
     const std::string diese = rundenName(t, k);
     const bool finale = diese.ends_with("finale"); // WDSF: „Halbfinale“, „Viertelfinale“
     if (a.qualifizierte) {

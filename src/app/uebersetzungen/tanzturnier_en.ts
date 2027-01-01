@@ -7869,6 +7869,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>No partners have been drawn for this round.</translation>
     </message>
     <message>
+        <source>Ergebnis wird geprüft</source>
+        <translation>Result is being checked</translation>
+    </message>
+    <message>
         <source>Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.</source>
         <translation>The winner has been disqualified. First the next two dance off for place 1; until then the final result is open.</translation>
     </message>
