@@ -171,7 +171,7 @@ void DigiDienst::trenneErsetzteRunden(const Veranstaltung &v)
     }
 }
 
-void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden)
+void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden, const QString &begruendung)
 {
     if (!beimLaden)
         trenneErsetzteRunden(v);
@@ -229,6 +229,8 @@ void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &we
         d["revision"] = b.revision;
         d["wer"] = wer.trimmed();
         d["beimLaden"] = beimLaden;
+        if (!begruendung.trimmed().isEmpty())
+            d["begruendung"] = begruendung.trimmed();
         d["aenderungen"] = aenderungen;
         protokolliere(QStringLiteral("handaenderung"),
                       (beimLaden ? QSATZ("%1, %2: Beim Öffnen weicht die Wertung vom abgegebenen Bogen ab – %3")

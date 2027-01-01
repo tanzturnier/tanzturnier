@@ -91,7 +91,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val b = r?.takeIf { it.passt && it.bekannt }?.let { w.bogen(it) }
         val neu = listOf(
             w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, width, height, dunkel(), e.schrift, resources.configuration.fontScale, w.warnung, w.wr, w.veranstaltung,
-            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.paarMelden,
+            r?.let { w.hinweis(it) }, r?.taenze, r?.kreuzvorgabe, r?.startnummern, r?.gebiete, r?.punkteMax, r?.folge, r?.taenze?.indices?.map { i -> b != null && Regeln.istFest(r, b, i) }, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn, if (r?.istPlaetze == true) b?.lifts else null, r?.turnier, r?.name, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf, r?.unterschrift, r?.merkpunkte, r?.merkKreuze, r?.paarMelden,
             w.restBisRueckkehr != null, w.hatNaechste, w.kannZurueck, w.kannFilmZeigen, w.kannFilmHolen, w.meldung, w.pin.isEmpty(),
             if (r?.ajs?.skating == true && b != null) listOf(w.geoeffnet, Regeln.ajsAusreisser(r, b), Regeln.ajsUnklar(r, b).map { it to w.grenzwahl(it) }, if (w.ansicht == Ansicht.UEBERSICHT) b.werte + b.werte2 else null).toString() else null,
         )
@@ -465,12 +465,12 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             }
             dazu(raster, if (alle.size > 1) 0.0 else 0.5) // ohne Band braucht das Raster Abstand nach oben
         }
-        if (r.merkpunkte) leise(t("merkpunkte"))
+        if (r.merkpunkte) leise(t(if (r.merkKreuze) "merkpunkteKreuze" else "merkpunkte"))
         if (r.paarMelden) dazu(zeile(knopf(t("paarFehlt"), NORMAL) { w.paarFehlt() } to LinearLayout.LayoutParams(WRAP, WRAP)), 0.5)
         navigation(r, zaehlleiste(r, i), seiten)
     }
 
-    /** Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz). */
+    /** Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz). Mit [Runde.merkKreuze] kreuzt ein Tipp darauf sie an. */
     private fun zaehlleiste(r: Runde, i: Int): View {
         fun stand() = Regeln.kreuzStand(r, w.bogen(r), i)
         val v = r.kreuzvorgabe
@@ -491,8 +491,18 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (r.merkpunkte) leiste.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             for (m in 1..Bogen.MERK_MAX) {
+                if (r.merkKreuze) {
+                    addView(Taste(context, s, 0.44, 1.05, 2.5).apply {
+                        kreise = m
+                        setPadding(s.e(KREISBREITE), 0, s.e(0.4), 0)
+                        faerbe(s.papier, s.linie, s.tinte)
+                        setOnClickListener { w.merkKreuze(m) }
+                        immer += { val n = Regeln.vorgemerkt(r, w.bogen(r), i, m).size; beschrifte("$n"); contentDescription = t("merkKreuzeTaste", m, n); frei(n > 0) }
+                    }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { topMargin = s.r(0.5); if (m > 1) leftMargin = s.r(1.0) })
+                    continue
+                }
                 val zahl = text("", GRAD_KLEIN, s.tinte, true)
-                immer += { val b = w.bogen(r); zahl.text = "${r.startnummern.count { b.werte[i][r.spalte(it)] != 1 && b.merkpunkte(i, it) == m }}" }
+                immer += { zahl.text = "${Regeln.vorgemerkt(r, w.bogen(r), i, m).size}" }
                 addView(Kreise(context, s, m), LinearLayout.LayoutParams(s.e(2.3), WRAP))
                 addView(zahl, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.r(0.5); rightMargin = s.r(2.0) })
             }
@@ -506,7 +516,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val aus = r.taenze[i].ausgefallen
         val lifts = w.bogen(r).liftsIn(i)
         fun stand() = Regeln.platzStand(r, w.bogen(r), i)
-        val n = stand().n
+        val auswahl = stand().auswahl
+        val letzter = stand().letzter
         val gross = weit && !quer
         dazu(linie(), 0.5)
         for (nr in r.startnummern.sorted()) {
@@ -538,14 +549,14 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
             if (r.gebiete.isNotEmpty()) links.addView(mitte(text("", GRAD_KLEIN, s.leise, true)).apply { immer += { text = punktsumme(r, nr); contentDescription = t("punkteSumme", text) } })
             if (r.merkpunkte) links.addView(merktaste(r, nr, 1.8, Color.TRANSPARENT), LinearLayout.LayoutParams(MATCH, WRAP))
             // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen.
-            val knoepfe = Raster(context, if (n <= 8) n else (n + 1) / 2, 0, -s.strich)
-            fun eigener() = w.bogen(r).werte[i][r.spalte(nr)].let { if (it > n) 0 else it } // den Platz gibt es seit einem Ausfall nicht mehr
-            for (p in 1..n) {
+            val knoepfe = Raster(context, if (auswahl.size <= 8) auswahl.size else (auswahl.size + 1) / 2, 0, -s.strich)
+            fun eigener() = w.bogen(r).werte[i][r.spalte(nr)].let { if (it in auswahl) it else 0 } // den Platz gibt es seit einem Ausfall nicht mehr
+            for (p in auswahl) {
                 val k = feld(1.4, 3.6).apply { contentDescription = t("nrPlatz", nr, p); setOnClickListener { w.platz(nr, p) } }
                 immer += {
                     val an = eigener() == p
-                    // Den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben.
-                    val vergeben = !(r.mehrereLetzte && p == n) && r.startnummern.any { it !in aus && w.bogen(r).werte[i][r.spalte(it)] == p }
+                    // Den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben, auch mit einem Lift.
+                    val vergeben = !(r.mehrereLetzte && p == letzter) && r.startnummern.any { it !in aus && w.bogen(r).werte[i][r.spalte(it)] == p }
                     val frei = an || (eigener() == 0 && !vergeben)
                     k.beschrifte(if (frei) "$p" else "")
                     if (an && p in stand().doppelt) k.faerbe(s.fehler, s.fehler, s.papier, true) else k.waehle(an)
@@ -563,7 +574,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         if (r.merkpunkte) leise(t("merkpunkte"))
         val zaehler = zaehler {
             val st = stand()
-            Zaehler(t(st.aussage), if (st.letzte > 0) s.warn else if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, st.doppelt.joinToString(", ") { t("platzDoppelt", it) })
+            Zaehler(t(st.aussage), if (st.letzte > 0) s.warn else if (st.ok) s.gut else if (st.doppelt.isNotEmpty()) s.fehler else s.tinte, if (st.doppelt.isNotEmpty()) st.doppelt.joinToString(", ") { t("platzDoppelt", it) }
+                else if (st.vergeben == st.n) st.fehlt.joinToString(", ") { t("platzFehlt", it) } else "") // sonst „5 von 5“ und doch gesperrt
         }
         zaehler.setPadding(s.r(2.0), s.r(1.0), s.r(2.0), 0)
         navigation(r, zaehler, 1)

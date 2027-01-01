@@ -59,6 +59,8 @@ final class WertungTests: XCTestCase {
                 ist = ["pruefen": x.pruefen, "zeilen": x.zeilen.map { texte.text("de", $0) }] as Nachricht
             case "maengel": ist = Regeln.maengel(r!, b!).map { texte.text("de", $0) }
             case "uebernimmPunkte": Regeln.uebernimmPunkte(r!, b!); ist = b!.werte
+            case "uebernimmMerk": Regeln.uebernimmMerk(r!, b!, tanz, zahl(f["punkte"])!); ist = b!.werte[tanz]
+            case "auffuellbar": ist = Regeln.auffuellbar(r!, b!, tanz)
             case "merken":
                 let nr = zahl(f["nr"])!
                 var folge = [b!.merkpunkte(tanz, nr)]
@@ -218,6 +220,7 @@ private final class Spiel: Wertungsumgebung {
         case "kreuz": w.kreuz(n(1))
         case "platz": w.platz(n(1), n(2))
         case "merke": w.merke(n(1))
+        case "merkKreuze": w.merkKreuze(n(1))
         case "paarFehlt": w.paarFehlt()
         case "nummer":
             guard let feld = dialog?.nummer else { XCTFail("\(wo): kein Nummernfeld"); return false }

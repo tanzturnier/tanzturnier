@@ -1,4 +1,5 @@
 // Selbsttest-Schritt „ablauffenster“: Befunde zu Turnierablauf und Fenstern (P2, 2027-01-01).
+#include "uebersicht.h"
 #include "ablaufseite.h"
 #include "einstellungsseiten.h"
 #include "hauptfenster.h"
@@ -29,7 +30,10 @@
 #include <QPushButton>
 #include <QTimer>
 
+#include <algorithm>
 #include <functional>
+#include <string>
+#include <vector>
 
 namespace tz {
 
@@ -235,6 +239,26 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                 text = l->text();
         pruefe(text.contains(QStringLiteral("Neues Turnier")) && !text.contains(QStringLiteral("Turnier hinzufügen")),
                QStringLiteral("R2-UX-5: %1").arg(text));
+    }
+
+    // R2-UX-4: Die Übersicht nennt ein Turnier ohne Turnierende offen und zählt es nicht als erledigt
+    {
+        neu();
+        waehle(0);
+        v.turniere.resize(1);
+        Turnier &t = v.turniere[0];
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        UebersichtSeite s(k);
+        s.resize(1200, 800);
+        s.show();
+        s.zeige(-1);
+        beruhige();
+        QString text;
+        for (const QLabel *l : s.findChildren<QLabel *>())
+            text += l->text() + u'\n';
+        pruefe(text.contains(QStringLiteral("1 Turnierende offen")) && text.contains(QStringLiteral("0 von 1")),
+               QStringLiteral("R2-UX-4: Übersicht nennt das offene Turnierende (%1)").arg(berechneUebersicht(v).erledigt));
     }
 
     // R2-UX-6 und R2-MOD-4: Abschluss trotz offener Punkte
@@ -554,6 +578,125 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         s.wrEincheckenKnopf()->click();
         pruefe(gerufen == 0, QStringLiteral("R2-TQ-1: „Wertungsrichter einchecken“ öffnet den Check-in (%1)").arg(gerufen));
         k.wrCheckin = {};
+    }
+
+    // R2-TQ-1: „Paar nachrücken lassen …“ und „Nachrücken zurücknehmen …“, „Vermerk entfernen …“, „Stichrunde entfernen …“,
+    // „Kleines Finale zurücknehmen …“, Wertungsrichter-Tausch zurücknehmen
+    {
+        const auto menue = [](QWidget &w, const QString &anfang) -> QAction * {
+            for (QAction *a : w.findChildren<QAction *>())
+                if (a->text().startsWith(anfang))
+                    return a;
+            return nullptr;
+        };
+        const auto bediene = [&](const char *was, const std::function<void(Turnier &)> &lage,
+                                 const std::function<void(AblaufSeite &, Turnier &)> &tun) {
+            neu();
+            waehle(0);
+            Turnier &t = v.turniere[0];
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+            t.ablauf.runde = 0;
+            lage(t);
+            AblaufSeite s(k, nullptr);
+            haken(s, true);
+            s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+            s.zeige(0);
+            pruefe(true, QStringLiteral("R2-TQ-1: Lage für %1").arg(QString::fromUtf8(was)));
+            tun(s, t);
+        };
+        bediene(
+            "Nachrücken",
+            [](Turnier &t) {
+                t.verband = "TAF"; // beim DTV rückt niemand nach
+                t.runden.resize(1);
+                Runde zweite = t.runden[0];
+                zweite.startnummern.resize(zweite.startnummern.size() / 2);
+                zweite.kreuzsummen.clear();
+                zweite.wertungen.clear();
+                zweite.erfassteZettel.clear();
+                zweite.beendet.clear();
+                t.runden.push_back(zweite);
+                t.ablauf.runde = 1;
+            },
+            [&](AblaufSeite &s, Turnier &t) {
+                QAction *a = menue(s, QStringLiteral("Paar nachrücken lassen"));
+                if (a)
+                    a->trigger();
+                const auto nach = t.runden[1].nachgerueckt.size();
+                pruefe(a && nach > 0, QStringLiteral("R2-TQ-1: „Paar nachrücken lassen“ (%1 %2)").arg(nach).arg(gemeldet.join(u' ')));
+                QPushButton *b = knopfMit(s, QStringLiteral("Nachrücken zurücknehmen"));
+                if (b)
+                    fensterBei([&] { b->click(); });
+                pruefe(b && nach > 0 && t.runden[1].nachgerueckt.size() < nach, QStringLiteral("R2-TQ-1: „Nachrücken zurücknehmen“ (%1)").arg(gemeldet.join(u' ')));
+            });
+        bediene(
+            "Vermerk",
+            [](Turnier &t) {
+                t.runden[0].ausfaelle.clear(); // genau ein Vermerk, dann braucht es keine Auswahl
+                t.runden[0].trickvermerke.clear();
+                t.runden[0].verwarnungen.clear();
+                t.ablauf.schritt = Ablaufschritt::Wertung; // nur dort steht die Liste
+                t.runden[0].schrittvermerke = {{t.runden[0].startnummern.front(), false}};
+            },
+            [&](AblaufSeite &s, Turnier &t) {
+                if (QPushButton *b = knopfMit(s, QStringLiteral("Vermerk entfernen")))
+                    fensterBei([&] { b->click(); });
+                pruefe(t.runden[0].schrittvermerke.empty(), QStringLiteral("R2-TQ-1: „Vermerk entfernen“ (%1)").arg(gemeldet.join(u' ')));
+            });
+        bediene(
+            "Stichrunde",
+            [](Turnier &t) {
+                Stichrunde r;
+                r.startnummern = {t.runden[0].startnummern[0], t.runden[0].startnummern[1]};
+                t.stichrunden.push_back(r);
+                t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+                t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+            },
+            [&](AblaufSeite &s, Turnier &t) {
+                QAction *a = menue(s, QStringLiteral("Stichrunde entfernen"));
+                if (a)
+                    fensterBei([&] { a->trigger(); });
+                pruefe(a && t.stichrunden.empty(), QStringLiteral("R2-TQ-1: „Stichrunde entfernen“ (%1)").arg(gemeldet.join(u' ')));
+            });
+        bediene(
+            "Kleines Finale",
+            [](Turnier &t) {
+                t.runden.resize(1);
+                t.runden.resize(3, t.runden[0]);
+                t.runden[1].siegerWeiter = true;
+                for (int i : {1, 2}) {
+                    t.runden[static_cast<std::size_t>(i)].wertungen.clear();
+                    t.runden[static_cast<std::size_t>(i)].kreuzsummen.clear();
+                    t.runden[static_cast<std::size_t>(i)].erfassteZettel.clear();
+                    t.runden[static_cast<std::size_t>(i)].beendet.clear();
+                }
+                t.ablauf.schritt = Ablaufschritt::Qualifikation;
+            },
+            [&](AblaufSeite &s, Turnier &t) {
+                if (QPushButton *b = knopfMit(s, QStringLiteral("Kleines Finale zurücknehmen")))
+                    fensterBei([&] { b->click(); });
+                pruefe(t.runden.size() == 1, QStringLiteral("R2-TQ-1: „Kleines Finale zurücknehmen“ (%1 %2)").arg(t.runden.size()).arg(gemeldet.join(u' ')));
+            });
+        bediene(
+            "Wertungsrichter-Tausch",
+            [](Turnier &t) {
+                Gerichtswechsel w;
+                w.nachher = t.wertungsrichterIds;
+                w.vorher = t.wertungsrichterIds;
+                w.altId = 7999;
+                w.vorher.back() = w.altId;
+                w.abRunde = 1;
+                t.runden.resize(1);
+                t.ablauf.gerichtswechsel.push_back(w);
+            },
+            [&](AblaufSeite &s, Turnier &t) {
+                QAction *a = menue(s, QStringLiteral("Ausfall / Tausch eines Wertungsrichters zurücknehmen"));
+                if (a)
+                    fensterBei([&] { a->trigger(); });
+                pruefe(a && !t.wertungsrichterIds.empty() && t.wertungsrichterIds.back() == 7999,
+                       QStringLiteral("R2-TQ-1: Wertungsrichter-Tausch zurücknehmen (%1)").arg(gemeldet.join(u' ')));
+            });
     }
 
     // R2-TQ-9: „Papierhafte Durchführung“

@@ -212,6 +212,10 @@ struct Annahmen {
     // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste fehlen vor dem Start nur die
     // Startnummern auf den Webseiten; die Namen bleiben.
     // R2-AG-5: Die TV-Datei führt „D“ in einem eigenen Feld „disqualified“ am Ende der Ergebnisdateien.
+    // WDSF-K1 (2027-01-01, Rückmeldung aus der Praxis): Hat ein Wertungsrichter ein Paar angekreuzt, das nicht getanzt hat, darf die
+    // Chairperson das Kreuz auch nach der Abgabe umsetzen lassen (setzeKreuzeUm). Das Chairperson's Handbook 3.6 (2023) lässt das
+    // nicht zu, die vorrangigen Rules 2027 sagen dazu nichts. Darum bietet das Programm es nur an, nennt die Stelle und vermerkt,
+    // wer es angeordnet hat; ohne Entscheidung bleibt das Kreuz stehen und zählt nicht.
     // R2-DTV-Z-03: Beim DTV-Papierweg eine Chairperson-Linie, wenn eine eingetragen ist.
 };
 

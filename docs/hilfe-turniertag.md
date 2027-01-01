@@ -157,11 +157,19 @@ Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, 
 
 ## Wertungen erfassen
 
-Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
+Im Schritt „Wertungen erfassen“ können Sie die Kreuze oder Plätze von den Zetteln eingeben. Werten die Wertungsrichter auf Digis, kommen sie von dort. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
 
 Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel trotzdem. In der Endrunde muss jeder Platz je Wertungsrichter und Tanz genau einmal vorkommen; doppelte Plätze werden rot.
 
 Tritt ein Paar in der Runde nicht an, steht hinter seiner Startnummer „(A)“. Über dem Zettel fragt das Programm vor dem ersten Kreuz: „Steht Nr. 105 auf dem gedruckten Zettel?“ Drücken Sie J oder N. Bei „Nein“ überspringt die Eingabe die Zeile. Die Antwort gilt für alle Zettel der Runde. Liegen Zettel aus verschiedenen Ausdrucken im Stapel, drücken Sie vor dem anderen Zettel F8 und antworten neu. Zu erkennen sind sie an „ohne Nr. 105“ links über dem Rahmen; fehlen so viele Nummern, dass sie nicht in die Zeile passen, steht dort nichts. Haben Sie ihn schon angefangen, tippen Sie ihn von vorn. Haben Sie an diesem Rechner seit dem Programmstart vor und nach dem Ausfall gedruckt, tippen Sie jeden Zettel der Runde bis zum letzten Feld. Sonst fragt das Programm vor der Übernahme nach; stimmt der Zettel, übernehmen Sie ihn mit Strg+Eingabe. Gefragt wird auch wieder, wenn das Fenster geschlossen war oder Sie die Zettel neu gedruckt haben. Ein Kreuz bei einem Paar, das nicht tanzt, zählt im Ergebnis nicht. Das Programm meldet es und übernimmt den Zettel erst mit Strg+Eingabe.
+
+## Kreuze für ein Paar, das nicht getanzt hat (WDSF)
+
+Hat ein Wertungsrichter bei einem WDSF-Turnier ein Paar angekreuzt, das nicht auf der Fläche war, zählt dieses Kreuz nicht. Ein Hinweis im Turnierfenster nennt den Zettel. Die Chairperson kann den Wertungsrichter fragen, welches Paar das Kreuz stattdessen bekommt, auch wenn er schon abgesendet hat. Klicken Sie dafür beim Erfassen der Wertungen auf „Sonderfall …“ und „Kreuze umsetzen …“. Die Chairperson gibt ihr Kennwort ein, Sie wählen je Kreuz das neue Paar und tragen ein, wer es angeordnet hat.
+
+Zur Wahl stehen nur Paare, die in diesem Tanz dabei waren und von diesem Wertungsrichter dort noch kein Kreuz haben. Wählen Sie nichts, bleibt das Kreuz stehen und zählt nicht. Turnierbericht und Digi-Protokoll halten die Änderung fest. Sind Sie schon weiter im Ablauf, gehen Sie mit „‹ Zurück“ zu „Wertungen erfassen“. Haben Sie die „WDSF-Prüfsummen“ schon gedruckt, drucken Sie die Liste neu und lassen Sie sie neu unterschreiben: Mit dem Kreuz ändert sich die Prüfsumme.
+
+Das Chairperson's Handbook der WDSF (3.6, Stand 2023) sieht nach der Abgabe keine Änderung mehr vor. Das Programm zeigt diesen Hinweis an und überlässt der Chairperson die Entscheidung. Bei Turnieren des DTV gibt es die Möglichkeit nicht.
 
 ## Nächste Runde und geteilte Plätze
 

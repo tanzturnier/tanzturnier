@@ -540,7 +540,9 @@ private slots:
             QVERIFY2(o["text"].toString().contains("Langsamer Walzer Nr. 13: "), qPrintable(o["text"].toString()));
             QCOMPARE(stand(d, v).abweichungen(), 2);
 
-            wert[0][2][0] = 1; // eine der beiden zurück
+            wert[0][2][0] = 1; // eine der beiden zurück, mit Anlass (WDSF: von der Chairperson angeordnet)
+            d.pruefeHandaenderungen(v, QStringLiteral("tina"), false, QStringLiteral("angeordnet von C. Hair"));
+            QCOMPARE(d.vergleichsdaten(7).ereignisse.back().grund, std::string("angeordnet von C. Hair"));
             d.setzeVeranstaltung(v);
             QCOMPARE(hand(d), 2);
             QCOMPARE(d.protokoll().last()["aenderungen"].toArray().size(), 1);

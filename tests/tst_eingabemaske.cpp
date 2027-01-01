@@ -80,6 +80,70 @@ private slots:
         QVERIFY(ausfallkreuze(t, r, 99).empty());
     }
 
+    // Rückmeldung aus der Praxis (WDSF): Zwei Wertungsrichter kreuzten ein Paar an, das nicht am Start war. Die Chairperson ließ sie
+    // nach der Abgabe ein anderes Paar nennen, das Kreuz wanderte dorthin. Muss vor dem Ende der Runde gehen und im Bericht stehen.
+    void kreuzeUmsetzenAufAnordnung()
+    {
+        Veranstaltung v;
+        v.wertungsrichter.resize(1);
+        v.wertungsrichter[0].id = 11;
+        v.wertungsrichter[0].kennung = "B";
+        Turnier t = turnier(1, Rundenart::Vorrunde, 4);
+        t.zulassung = "WDSF Open";
+        for (int d = 0; d < 2; ++d)
+            t.runden[0].wertungen[d][0][0] = t.runden[0].wertungen[d][1][0] = 1; // B: 101 und 102 in beiden Tänzen
+        t.runden[0].eingabe = Eingabeweg::Digital;
+        t.runden[0].ausfaelle = {{101, 0, Ausfallart::NichtAngetreten, false, ""}, {104, 1, Ausfallart::Verletzung, false, ""}};
+        const auto um = [&](Turnier &x, const std::vector<Kreuztausch> &k, const char *wer = "C. Hair") { return setzeKreuzeUm(v, x, 0, 11, k, wer, "2027-01-01T22:00:00"); };
+        QVERIFY(umsetzbareKreuze(t, t.runden[0], 11).empty()); // noch nicht abgegeben
+        QVERIFY(!um(t, {{0, 101, 103}}).empty());
+        setzeZettelErfasst(t.runden[0], 11, true);
+        QCOMPARE(umsetzbareKreuze(t, t.runden[0], 11).size(), std::size_t(2));
+        QCOMPARE(kreuzempfaenger(t, t.runden[0], 11, 0), (std::vector<int>{103, 104}));
+        QCOMPARE(kreuzempfaenger(t, t.runden[0], 11, 1), (std::vector<int>{103})); // 104 tanzt den zweiten Tanz nicht mehr
+
+        // Hinweis beim Erfassen, solange niemand entschieden hat
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        const auto hinweis = [&] {
+            const auto l = schrittHinweise(v, t, Ablaufkontext{}, "2027-01-01T22:00:00");
+            return std::any_of(l.begin(), l.end(), [](const std::string &x) { return x.find("Kreuze umsetzen") != std::string::npos; });
+        };
+        QVERIFY(hinweis());
+
+        // Abgelehnt wird ganz: kein Kreuz halb umgesetzt, kein Vermerk.
+        const auto wertungen = t.runden[0].wertungen;
+        QVERIFY(!um(t, {{0, 101, 103}}, "").empty());               // wer es angeordnet hat, fehlt
+        QVERIFY(!um(t, {}).empty());
+        QVERIFY(!um(t, {{0, 102, 103}}).empty());                   // 102 hat getanzt: kein Fall dafür
+        QVERIFY(!um(t, {{0, 101, 102}}).empty());                   // hat schon ein Kreuz
+        QVERIFY(!um(t, {{0, 101, 103}, {1, 101, 104}}).empty());    // zweiter Tausch geht nicht
+        QCOMPARE(t.runden[0].wertungen, wertungen);
+        QVERIFY(t.ablauf.vermerke.empty());
+
+        // Nur WDSF: Beim DTV darf niemand zum Ändern auffordern (TSO D 4.6, 5.7). Nicht nach dem Abschluss.
+        Turnier dtv = t;
+        dtv.zulassung.clear();
+        QVERIFY(umsetzbareKreuze(dtv, dtv.runden[0], 11).empty());
+        QVERIFY(!um(dtv, {{0, 101, 103}}).empty());
+        Turnier zu = t;
+        zu.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(!um(zu, {{0, 101, 103}}).empty());
+
+        t.ablauf.berichtErstellt = true;
+        QVERIFY(t.runden[0].beendet.empty());
+        QCOMPARE(um(t, {{0, 101, 104}, {1, 101, 103}}), std::string());
+        const auto &w = t.runden[0].wertungen;
+        QVERIFY(w[0][0][0] == 0 && w[0][3][0] == 1 && w[1][0][0] == 0 && w[1][2][0] == 1);
+        QCOMPARE(zettelzustand(t, t.runden[0], 11), Zettelzustand::Fertig); // Kreuzzahl stimmt weiter
+        QVERIFY(ausfallkreuze(t, t.runden[0], 11).empty());
+        QVERIFY(!hinweis());
+        QVERIFY(!t.ablauf.berichtErstellt);
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(1));
+        const QString text = QString::fromStdString(t.ablauf.vermerke[0].text);
+        for (const char *teil : {"Wertungsrichter B", "Samba Nr. 101 → Nr. 104", "Rumba Nr. 101 → Nr. 103", "C. Hair"})
+            QVERIFY2(text.contains(QString::fromUtf8(teil)), qPrintable(text));
+    }
+
     void plaetzeFolgenAusDenFeldern()
     {
         Turnier t = turnier(1, Rundenart::Endrunde, 3);

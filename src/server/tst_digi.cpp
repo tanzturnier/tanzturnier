@@ -1244,6 +1244,14 @@ private slots:
         const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
         const QJsonObject national = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
         QVERIFY(national["merkpunkte"].toBool() && !national.contains("paarMelden"));
+        // Rückmeldung 2027-01-01: Merkpunkte dürfen auf Nachfrage Kreuze auffüllen, bei allen Verbänden. 7.7 der WDSF verbietet nur das Umwandeln von selbst.
+        QVERIFY(national["merkKreuze"].toBool());
+        const std::string verband = t.verband;
+        t.verband = "TAF";
+        m_server.setzeVeranstaltung(v);
+        QVERIFY(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["merkKreuze"].toBool());
+        t.verband = verband;
+        m_server.setzeVeranstaltung(v);
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 999}}, a).status, 409); // DTV: gibt es nicht
         t.zulassung = "WDSF";
         Meldung m = t.meldungen.front();
@@ -1252,7 +1260,7 @@ private slots:
         t.meldungen.push_back(m);
         m_server.setzeVeranstaltung(v);
         const QJsonObject runde = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
-        QVERIFY(runde["merkpunkte"].toBool() && runde["paarMelden"].toBool());
+        QVERIFY(runde["merkpunkte"].toBool() && runde["paarMelden"].toBool() && runde["merkKreuze"].toBool());
         QSignalSpy gemeldet(&m_server.digi(), &DigiDienst::paarFehlt);
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", felder.front()}}, a).status, 422);
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 9999}}, a).status, 422);
@@ -1398,9 +1406,36 @@ private slots:
         QVERIFY(feldIstLift(t, t.runden[1], 0, 1, 0));
         QVERIFY(!feldIstLift(t, t.runden[1], 1, 1, 0));
         QCOMPARE(d.bogen(7, 1, 1)->werte[0], (std::vector<int>{1, 0, 2}));
-        // Platz 3 gibt es neben einem „L“ nicht mehr.
-        const QString b = anmelden(2, "gB");
-        QCOMPARE(sende("POST", pfad, {{"werte", matrix({{1, 2, 3}, {2, 1, 3}})}, {"lifts", matrix({{12}, {}})}}, b).status, 422);
+    }
+
+    // Rückmeldung 2027-01-01: Neben einem Lift gibt es den letzten Platz der Runde weiter, auch für ein Paar, das
+    // aufgehört hat zu tanzen. Wie jeder geteilte letzte Platz erst nach Rückfrage.
+    void letzterPlatzNebenLift()
+    {
+        DigiDienst &d = m_server.digi();
+        d.zuruecksetzen();
+        m_server.setzeVeranstaltung(mitTso(erfunden()));
+        const QString freigabe = d.gibFrei(7, 1);
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + freigabe;
+        const auto sendeAb = [&](const QJsonArray &werte, bool bestaetigt) {
+            return sende("POST", pfad + "/absenden", {{"revision", 5}, {"werte", werte}, {"lifts", matrix({{12}, {}})}, {"bestaetigt", bestaetigt}}, a);
+        };
+        // Eine Lücke davor oder alle auf dem letzten Platz: falsch, auch bestätigt.
+        for (const QJsonArray &werte : {matrix({{2, 0, 3}, {2, 1, 3}}), matrix({{3, 0, 3}, {2, 1, 3}}), matrix({{1, 0, 1}, {2, 1, 3}})})
+            QCOMPARE(sendeAb(werte, true).status, 422);
+        const QJsonArray werte = matrix({{1, 0, 3}, {2, 1, 3}});
+        const Http h = sendeAb(werte, false);
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("warnung"));
+        QVERIFY(h.json["warnungen"].toArray()[0].toString().contains("Platz 3 für 2 Paare, Lift mitgezählt"));
+        const Http gut = sendeAb(werte, true);
+        QCOMPARE(gut.status, 200);
+        QCOMPARE(gut.json["fertig"].toInt(), 2);
+        QCOMPARE(d.bogen(7, 1, 1)->werte[0], (std::vector<int>{1, 0, 3}));
+        const Turnier &t = d.veranstaltung().turniere[0];
+        QCOMPARE(t.runden[1].wertungen[0][2][0], 3);
+        QVERIFY(feldIstLift(t, t.runden[1], 0, 1, 0));
     }
 
     // WDSF, Formation und absolute Wertung kennen das „L“ des Wertungsrichters nicht.
@@ -1447,7 +1482,8 @@ private slots:
         m_server.setzeVeranstaltung(v);
         m_freigabeVorrunde = m_server.digi().gibFrei(7, 0);
         const QString a = anmelden(1, "gA"), pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
-        QVERIFY(sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["begegnungen"].toBool());
+        const QJsonObject battle = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
+        QVERIFY(battle["begegnungen"].toBool() && !battle.contains("merkKreuze"));
         const QJsonArray falsch = matrix({{1, 1, 1, 0, 0, 0}, {1, 0, 1, 0, 1, 0}}), richtig = matrix({{1, 0, 1, 0, 0, 1}, {1, 0, 1, 0, 1, 0}});
         // Bestätigt gilt der falsche Tanz nicht, sonst ließe er sich nicht mehr berichtigen.
         const Http entwurf = sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", falsch}, {"fest", QJsonArray{4, 4}}}, a);

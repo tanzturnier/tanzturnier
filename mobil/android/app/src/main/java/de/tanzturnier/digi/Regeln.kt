@@ -85,6 +85,8 @@ class Runde(n: Nachricht) {
     val unterschrift = n["unterschrift"] == true
     /** WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe [Bogen.merk]. */
     val merkpunkte = n["merkpunkte"] == true
+    /** Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF (7.7 verbietet nur das Umwandeln von selbst); nicht im Battle. */
+    val merkKreuze = n["merkKreuze"] == true
     /** WDSF 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden. */
     val paarMelden = n["paarMelden"] == true
     /** Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer. */
@@ -146,7 +148,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     var punkte = listOf<List<Int>>()
     /** Je Tanz die Startnummern mit „L“, aufsteigend; leer = nirgends. In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist. */
     var lifts = listOf<List<Int>>()
-    /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7). */
+    /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie von selbst zu einem Kreuz (WDSF 7.7). */
     var merk = mapOf<String, Int>()
     var kurz = ""
     var wdsf: Int? = null       // Prüfsumme des Turnierrechners
@@ -257,11 +259,16 @@ data class Kreuzstand(val n: Int, val v: Int) {
     val abweichend get() = v > 0 && n != v
     val zuViele get() = v > 0 && n > v
 }
-/** [letzte]: so viele Paare teilen sich zulässig den letzten Platz (sonst 0). */
-data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>, val letzte: Int = 0) {
+/**
+ * [letzte]: so viele Paare teilen sich zulässig den letzten Platz (sonst 0), Lifts mitgezählt.
+ * [letzter]: der letzte Platz; neben einem „L“ (schlechteste Wertung, TSO F I 6.7.2) der letzte der Runde, sonst [n].
+ */
+data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>, val letzte: Int = 0, val letzter: Int = n) {
+    /** Diese Plätze lassen sich vergeben. */
+    val auswahl get() = (1..n).toList() + if (letzter > n) listOf(letzter) else emptyList()
     val ok get() = doppelt.isEmpty() && fehlt.isEmpty()
     /** Für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“. */
-    val aussage get() = if (letzte > 0) Satz("geteilterLetzter", n, letzte) else if (ok) Satz("plaetzeVoll") else Satz("plaetzeOffen", vergeben, n)
+    val aussage get() = if (letzte > 0) Satz("geteilterLetzter", letzter, letzte) else if (ok) Satz("plaetzeVoll") else Satz("plaetzeOffen", vergeben, n)
 }
 /** Ein Eingabefeld der absoluten Wertung; [k] = der wievielte Wert des Paars, ab 0. */
 data class AjsFeld(val nr: Int, val k: Int = 0)
@@ -303,16 +310,41 @@ object Regeln {
         if (!r.lift || nr !in r.startnummern || nr in r.taenze[i].ausgefallen) return
         val neu = nr !in b.liftsIn(i)
         val lifts = r.taenze.indices.map { t -> b.liftsIn(t).let { if (t != i) it else if (neu) (it + nr).sorted() else it - nr } }
-        b.lifts = if (lifts.all { it.isEmpty() }) emptyList() else lifts
-        if (!neu) return
         val w = b.werte[i]
-        if (!r.istPlaetze) { w[r.spalte(nr)] = 0; return }
+        val vorher = if (r.istPlaetze) platzStand(r, b, i).letzter else 0
+        val hatte = lifte(r, b, i) > 0
+        b.lifts = if (lifts.all { it.isEmpty() }) emptyList() else lifts
         val platz = w[r.spalte(nr)]
-        w[r.spalte(nr)] = 0
-        if (platz > 0) for (s in w.indices) if (w[s] > platz) w[s]--
-        val n = r.startnummern.size - ohnePlatz(r, b, i).size
-        val frei = w.none { it == n } // sonst wäre der letzte Platz unbemerkt doppelt
-        for (s in w.indices) if (w[s] > n) w[s] = if (frei) n else 0
+        if (neu) w[r.spalte(nr)] = 0
+        if (!r.istPlaetze) return
+        val stand = platzStand(r, b, i)
+        // Wer sich den letzten Platz schon teilte (auch mit einem Lift), bleibt dort; ein einzelner Letzter rückt auf wie die übrigen.
+        val auf = w.indices.filter { w[it] == vorher && r.startnummern[it] !in r.taenze[i].ausgefallen }
+        val geteilt = if (r.mehrereLetzte && auf.size + (if (neu && platz == vorher) 1 else 0) >= (if (hatte) 1 else 2)) auf else emptyList()
+        for (s in geteilt) w[s] = stand.letzter
+        if (!neu) return
+        if (platz > 0) for (s in w.indices) if (w[s] > platz && s !in geteilt) w[s]--
+        val frei = w.none { it == stand.n } // sonst wäre der letzte Platz unbemerkt doppelt
+        for (s in w.indices) if (w[s] > stand.n && s !in geteilt) w[s] = if (frei) stand.n else 0
+    }
+    private fun lifte(r: Runde, b: Bogen, i: Int) = b.liftsIn(i).count { it !in r.taenze[i].ausgefallen }
+
+    /** Paare mit genau [m] Merkpunkten, die noch ein Kreuz bekommen können. */
+    fun vorgemerkt(r: Runde, b: Bogen, i: Int, m: Int) =
+        r.startnummern.filter { b.werte[i][r.spalte(it)] != 1 && b.merkpunkte(i, it) == m && it !in r.taenze[i].ausgefallen && it !in b.liftsIn(i) }
+    fun kreuzeAn(r: Runde, b: Bogen, i: Int, nummern: List<Int>) { for (nr in nummern) if (nr !in r.taenze[i].ausgefallen) b.werte[i][r.spalte(nr)] = 1 }
+    fun uebernimmMerk(r: Runde, b: Bogen, i: Int, m: Int) { if (r.merkKreuze) kreuzeAn(r, b, i, vorgemerkt(r, b, i, m)) }
+    /** Vorschlag bei zu wenigen Kreuzen: von drei Merkpunkten abwärts, nur ganze Gruppen. Passt eine nicht mehr ganz, entscheidet der Wertungsrichter. */
+    fun auffuellbar(r: Runde, b: Bogen, i: Int): List<Int> {
+        if (!r.merkKreuze) return emptyList()
+        val st = kreuzStand(r, b, i)
+        val liste = ArrayList<Int>()
+        for (m in Bogen.MERK_MAX downTo 1) {
+            val gruppe = vorgemerkt(r, b, i, m)
+            if (st.n + liste.size + gruppe.size > st.v) break
+            liste += gruppe
+        }
+        return liste.sorted()
     }
 
     /** Wer keinen Platz bekommt, zählt nicht; die übrigen teilen sich 1 bis n (wie am Turnierrechner). */
@@ -321,6 +353,14 @@ object Regeln {
         val werte = b.werte[i].filterIndexed { s, _ -> r.startnummern[s] !in aus }
         val alle = 1..r.startnummern.size
         val n = werte.size
+        val lifte = lifte(r, b, i)
+        if (r.mehrereLetzte && lifte > 0) { // neben „L“ gibt es den letzten Platz der Runde weiter, auch für mehrere
+            val letzter = r.startnummern.size
+            val hinten = werte.count { it == letzter }
+            val doppelt = alle.filter { p -> p < letzter && werte.count { it == p } > 1 }
+            val fehlt = (1..minOf(n, maxOf(1, n - hinten))).filter { it !in werte }
+            return Platzstand(n, werte.count { it in 1..n || it == letzter }, doppelt, fehlt, if (hinten > 0 && doppelt.isEmpty() && fehlt.isEmpty()) hinten + lifte else 0, letzter)
+        }
         val k = werte.count { it == n }
         if (r.mehrereLetzte && k in 2 until n && werte.filter { it != n }.sorted() == (1..n - k).toList()) return Platzstand(n, n, emptyList(), emptyList(), k)
         return Platzstand(n, werte.count { it in 1..n }, alle.filter { p -> werte.count { it == p } > 1 }, (1..n).filter { it !in werte })
@@ -436,7 +476,7 @@ object Regeln {
     }
     /** Mehrere Paare auf dem letzten Platz: zulässig, aber nur mit Rückfrage. */
     private fun geteilteLetzte(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
-        platzStand(r, b, i).let { st -> if (st.letzte > 0) Satz("mehrereLetzte", st.n, st.letzte).bei(t) else null }
+        platzStand(r, b, i).let { st -> if (st.letzte > 0) Satz(if (st.letzter > st.n) "mehrereLetzteLift" else "mehrereLetzte", st.letzter, st.letzte).bei(t) else null }
     }
     private fun kreuzabweichungen(r: Runde, b: Bogen) = r.taenze.mapIndexedNotNull { i, t ->
         val st = kreuzStand(r, b, i)

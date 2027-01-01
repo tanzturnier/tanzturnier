@@ -58,13 +58,18 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private var dialog: AlertDialog? = null
     private lateinit var netz: Netz
     internal lateinit var zentrale: Zentrale
-    private data class Anzeige(val b: Startbild, val ip: String, val vergeblich: Boolean)
+    private data class Anzeige(val b: Startbild, val ip: String, val vergeblich: Boolean, val update: String?)
     private var gezeigt: Any? = null           // steht gerade auf der Startseite: Anzeige oder UEBUNGEN
     private lateinit var uebungen: List<Uebung>
     private var training = false               // statt der Startseite die Übersicht der Übungen
     private var schonFrei = emptySet<Turnier>() // beim Öffnen des Trainings freigegeben und seither ohne Pause: schließt es nicht
     private val uebt get() = wertung != null && zentrale.wertung == null
     var geduld = 3_000L                         // Millisekunden, dann heißt es „Kein Turnierrechner gefunden“
+    private lateinit var einspieler: Einspieler
+    internal lateinit var updates: Updateholer; private set
+    internal var pruefePaket: (File) -> Boolean = { einspieler.pruefe(it) } // in Tests ersetzt
+    internal var spieleEin: (File) -> Unit = { einspieler.installiere(it) }
+    private var kontaktGemerkt = 0L            // Uhrzeit, höchstens jede Minute gespeichert
     private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
@@ -86,9 +91,18 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             zentrale.takt(jetzt())
             sichereProtokoll()
             wertung?.takt()
+            if (zentrale.verbunden) merkeKontakt()
+            updates.takt(if (wertung == null) zentrale.fuerUpdate() else emptyList(), jetzt())
         }
     }
     private fun jetzt() = SystemClock.elapsedRealtime()
+
+    private fun merkeKontakt() {
+        val uhr = System.currentTimeMillis()
+        if (uhr - kontaktGemerkt in 0 until 60_000) return
+        kontaktGemerkt = uhr
+        einstellungen.letzterKontakt = uhr
+    }
 
     // --- Eigenes Protokoll (docs/diagnose.md) ---------------------------------------------
     private lateinit var protokoll: Geraeteprotokoll
@@ -193,6 +207,11 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         uebungen = Uebung.lies(jsonKarte(assets.open("training.json").use { it.readBytes().toString(Charsets.UTF_8) }))
         ablage = Dateiablage(File(filesDir, "wertung"))
         ablage.raeumeAuf(System.currentTimeMillis())
+        einspieler = Einspieler(this) {
+            haltFest()
+            setzeMeldung(getString(R.string.update_fehler), true)
+        }
+        updates = Updateholer(File(filesDir, "update"), BuildConfig.VERSION_NAME, { pruefePaket(it) }, netz::hole)
         zentrale.wertung.let { if (it == null) zeigeStart() else oeffneWertung(it, null) }
         netz.starte()
         einstellungen.vonHand?.let { zentrale.gefunden(it, jetzt()) }
@@ -213,6 +232,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     override fun onDestroy() {
         netz.stoppe()
+        einspieler.schliesse()
         takt.removeCallbacksAndMessages(null)
         dialog?.dismiss()
         unregisterReceiver(akkuEmpfaenger)
@@ -292,6 +312,8 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
                 sperre.loesen() // die Nachfrage von Android erscheint nicht über einer gesperrten App
                 standort.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
             })
+            // Die Turnierleitung darf jederzeit, auch verbunden; nur nicht mitten in einer Wertung.
+            if (wertung == null && updates.bereit != null) add(R.string.m_update to { freigegeben = false; aktualisiere() })
             if (einstellungen.sperren) add(R.string.m_ohne to { sperre.loesen(); einstellungen.sperren = false; zurueckZurWertung() })
             else add(R.string.m_mit to { einstellungen.sperren = true; zurueckZurWertung() })
             if (sperre.vereinsgeraet) add(R.string.m_entfernen to { frageEntfernen() })
@@ -357,6 +379,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     override fun nachricht(r: Rechner, n: Nachricht) = zentrale.nachricht(r, n, jetzt())
     override fun offen(r: Rechner) {
         zentrale.offen(r, jetzt())
+        merkeKontakt() // auch wenn sie vor dem nächsten Takt wieder abreißt
         if (!einstellungen.eingerichtet) { einstellungen.eingerichtet = true; haltFest() }
     }
 
@@ -453,7 +476,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (wertung != null) return // eine Übung läuft zu Ende
         if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
         val vergeblich = ohneRechnerAb?.let { jetzt() - it >= geduld } == true
-        val neu: Any = if (training) UEBUNGEN else Anzeige(b, netz.ip, vergeblich)
+        val update = updates.bereit?.first?.takeIf {
+            updateAnbieten(einstellungen.letzterKontakt, System.currentTimeMillis(), ohneRechnerAb?.let { jetzt() - it }) && !ablage.hatUngesendetes()
+        }
+        val neu: Any = if (training) UEBUNGEN else Anzeige(b, netz.ip, vergeblich, update)
         if (neu == gezeigt && decke != null) { zeigeTastatur(); return }
         val hatteFeld = pinfeld.parent != null
         val tippt = pinfeld.hasFocus()
@@ -495,6 +521,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         }
         // Immer erreichbar; neben der PIN-Eingabe klein und weit weg von „Weiter“.
         if (b.turniere.isEmpty()) seite.dazu(randtaste(s, getString(R.string.training)) { oeffneTraining(b) }, 2.0)
+        if (update != null) {
+            seite.dazu(randtaste(s, getString(R.string.update_taste, update)) { aktualisiere() }, 2.0)
+            seite.dazu(seite.text(getString(R.string.update_text), GRAD_KLEIN, s.leise), 1.0)
+        }
         for (t in b.turniere) seite.turnier(t.name, listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", "))
         if (b.turniere.isNotEmpty()) seite.unterListe(Taste(this, s, RUND, GRAD_KLEIN, 2.7).apply {
             setText(R.string.training)
@@ -526,6 +556,16 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             if (!hatteFeld || tastatur) tastaturFaellig = true
             zeigeTastatur()
         }
+    }
+
+    /** Das Vereinsgerät bleibt gesperrt. Auf einem privaten erschiene die Nachfrage von Android nicht über der gesperrten App. */
+    private fun aktualisiere() {
+        val paket = updates.bereit?.second ?: return
+        setzeMeldung(getString(R.string.update_laeuft))
+        if (!sperre.vereinsgeraet) sperre.loesen()
+        protokoll.vermerke("Update auf ${updates.bereit?.first}")
+        sichereProtokoll()
+        spieleEin(paket)
     }
 
     private fun oeffneTraining(b: Startbild) {

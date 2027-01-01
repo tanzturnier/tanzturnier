@@ -3957,6 +3957,38 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>the first %1 by the total of marks from %2 rounds</translation>
     </message>
     <message>
+        <source>Es fehlt, wer die Änderung angeordnet hat.</source>
+        <translation>It is missing who ordered the change.</translation>
+    </message>
+    <message>
+        <source>Es ist kein Kreuz zum Umsetzen gewählt.</source>
+        <translation>No mark has been selected for moving.</translation>
+    </message>
+    <message>
+        <source>Bei Nr. %1 steht kein Kreuz, das sich umsetzen lässt.</source>
+        <translation>No. %1 has no mark that can be moved.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 kann das Kreuz nicht bekommen: Das Paar tanzt dort nicht oder hat schon eins.</source>
+        <translation>No. %1 cannot receive the mark: the couple does not dance there or already has one.</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2 → Nr. %3</source>
+        <translation>%1 No. %2 → No. %3</translation>
+    </message>
+    <message>
+        <source>%1, Wertungsrichter %2: Kreuze für Paare, die nicht getanzt haben, nach der Abgabe umgesetzt: %3. Angeordnet von %4, das neue Paar nannte der Wertungsrichter.</source>
+        <translation>%1, adjudicator %2: marks for couples that did not dance were moved after submission: %3. Ordered by %4; the adjudicator named the new couple.</translation>
+    </message>
+    <message>
+        <source>Zettel %1: Kreuz für ein Paar, das nicht getanzt hat. Es zählt nicht. Die Chairperson kann es beim Erfassen der Wertungen umsetzen lassen („Sonderfall …“, „Kreuze umsetzen …“).</source>
+        <translation>Sheet %1: mark for a couple that did not dance. It does not count. The chairperson can have it moved while the marks are being entered (“Special case …”, “Move marks …”).</translation>
+    </message>
+    <message>
+        <source>Kreuz für ein Paar, das nicht getanzt hat, umgesetzt; angeordnet von %1</source>
+        <translation>Mark for a couple that did not dance moved; ordered by %1</translation>
+    </message>
+    <message>
         <source>Die Datei ist keine Layout-Vorlage.</source>
         <translation>The file is not a layout template.</translation>
     </message>
@@ -5607,6 +5639,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.</source>
         <translation>%1: place %2 for %3 couples who stopped dancing.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2 für %3 Paare, Lift mitgezählt: ohne Lift nur, wer aufgehört hat zu tanzen.</source>
+        <translation>%1: place %2 for %3 couples, lift included: without a lift only those who have stopped dancing.</translation>
     </message>
     <message>
         <source>%1 nach der Zahl der Kreuze</source>
@@ -10456,6 +10492,10 @@ If the system asks for permission, please allow it.</translation>
         <translation>Legend</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
         <source>Langsamer Walzer</source>
         <translation>Slow Waltz</translation>
     </message>
@@ -10640,10 +10680,6 @@ If the system asks for permission, please allow it.</translation>
         <translation>The competition is danced as part of another one and has no place of its own in the timetable.</translation>
     </message>
     <message>
-        <source>Nicht eingeplant: Ohne erwartete Paare oder Meldungen lässt sich die Dauer nicht berechnen.</source>
-        <translation>Not scheduled: without expected couples or entries the duration cannot be calculated.</translation>
-    </message>
-    <message>
         <source>Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge.</source>
         <translation>Not scheduled: the rules have no sequence of rounds for this number of couples.</translation>
     </message>
@@ -10652,8 +10688,8 @@ If the system asks for permission, please allow it.</translation>
         <translation>The start time is missing.</translation>
     </message>
     <message>
-        <source>Die erwartete Zahl der Paare fehlt. Ohne sie gibt es keinen Zeitplan, bis Meldungen da sind.</source>
-        <translation>The expected number of couples is missing. Without it there is no timetable until entries arrive.</translation>
+        <source>Die erwartete Zahl der Paare fehlt. Bis Meldungen da sind, rechnet der Zeitplan mit der kürzesten Rundenfolge.</source>
+        <translation>The expected number of couples is missing. Until entries arrive, the timetable assumes the shortest sequence of rounds.</translation>
     </message>
     <message>
         <source>Die Fläche fehlt.</source>
@@ -13993,6 +14029,10 @@ Really change?</translation>
         <translation>Special incident (appears in the competition report):</translation>
     </message>
     <message>
+        <source>Kreuze umsetzen …</source>
+        <translation>Move marks …</translation>
+    </message>
+    <message>
         <source>Verwarnung …</source>
         <translation>Warning …</translation>
     </message>
@@ -14119,6 +14159,42 @@ Really draw again?</translation>
     <message>
         <source>steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)</source>
         <translation>is No. %1 on the line of the paper typed last? There are sheets with and without No. %2 (F8 asks again)</translation>
+    </message>
+    <message>
+        <source>Kreuze umsetzen: %1</source>
+        <translation>Move marks: %1</translation>
+    </message>
+    <message>
+        <source>Diese Kreuze stehen bei Paaren, die nicht getanzt haben, und zählen nicht. Die Chairperson fragt den Wertungsrichter, welches Paar das Kreuz stattdessen bekommt. Die Änderung steht im Turnierbericht.</source>
+        <translation>These marks are on couples that did not dance and do not count. The chairperson asks the adjudicator which couple gets the mark instead. The change appears in the competition report.</translation>
+    </message>
+    <message>
+        <source>bleibt stehen, zählt nicht</source>
+        <translation>stays, does not count</translation>
+    </message>
+    <message>
+        <source>%1, %2: statt Nr. %3</source>
+        <translation>%1, %2: instead of No. %3</translation>
+    </message>
+    <message>
+        <source>Angeordnet von</source>
+        <translation>Ordered by</translation>
+    </message>
+    <message>
+        <source>Das Chairperson&apos;s Handbook (3.6, Stand 2023) sieht nach der Abgabe keine Änderung mehr vor, auch nicht in diesem Fall. Die Chairperson entscheidet.</source>
+        <translation>The Chairperson&apos;s Handbook (3.6, 2023) does not provide for any change after submission, not even in this case. The chairperson decides.</translation>
+    </message>
+    <message>
+        <source>⚠ Ein Wertungsrichter kann einem Paar je Tanz nur ein Kreuz geben.</source>
+        <translation>⚠ An adjudicator can give a couple only one mark per dance.</translation>
+    </message>
+    <message>
+        <source>Umsetzen</source>
+        <translation>Move</translation>
+    </message>
+    <message>
+        <source>Kreuze umsetzen</source>
+        <translation>Move marks</translation>
     </message>
     <message>
         <source>z. B. Hebefigur</source>
@@ -14602,6 +14678,14 @@ Has this round already been danced? If so, you go on to the marks without a draw
     <message>
         <source>Übersicht aller Abläufe</source>
         <translation>Overview of all procedures</translation>
+    </message>
+    <message>
+        <source>%1 Cup</source>
+        <translation>%1 Cup</translation>
+    </message>
+    <message>
+        <source>gewöhnliche Runden</source>
+        <translation>usual rounds</translation>
     </message>
     <message>
         <source>Wettbewerbsart / Runde</source>
@@ -37776,12 +37860,16 @@ Download from the WDSF anyway?</translation>
         <translation>about %1</translation>
     </message>
     <message>
+        <source>Noch zu wenige Meldungen: vorläufig mit der kürzesten Rundenfolge geplant</source>
+        <translation>Too few entries so far: provisionally scheduled with the shortest sequence of rounds</translation>
+    </message>
+    <message>
         <source>etwa %1 Paare erwartet, %2 Gruppen, %3 Tänze</source>
         <translation>about %1 couples expected, %2 heats, %3 dances</translation>
     </message>
     <message>
-        <source>Zu wenige Meldungen, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Vor den Meldungen hilft „Erwartete Paare“ im Turnier, sonst ein eigener Block.</source>
-        <translation>Too few entries, part of a combined competition or no table of rounds in the rules. Before entries arrive, “Expected couples” in the competition helps; otherwise use a custom block.</translation>
+        <source>Zu wenige Paare nach dem Check-in, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Hier hilft ein eigener Block.</source>
+        <translation>Too few couples after check-in, part of a combined competition or no table of rounds in the rules. Use a custom block here.</translation>
     </message>
     <message>
         <source>%1, etwa %2 Paare</source>

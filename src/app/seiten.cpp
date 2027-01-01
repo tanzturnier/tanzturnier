@@ -79,6 +79,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <tuple>
 #include <utility>
 #include <cmath>
 #include <map>

@@ -36,6 +36,7 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
   - Annahme (2026-12-31): Fallen in der Stichrunde mehrere Paare aus, stehen sie wie in der Endrunde (F3, F I 6.7.5) gemeinsam auf dem letzten Platz. Gespeichert ist der Ausfall an der Stichrunde (`ausfaelle`), nur für diese Paare gilt der gemeinsame Platz. Wer nicht ausfiel, rückt in der Reihenfolge auf, in der ihn der Wertungsrichter gesetzt hat.
   - WDSF: weder Competition Rules 2027 noch The Skating System kennen eine Stichrunde; der Platz bleibt geteilt (`verfahren.stichrunde = keine`).
   - WDSF, Gleichstand am Finalschnitt ohne mögliche Zahl (etwa alle neun Paare gleich): Die Rules sagen nur, dass die Chairperson entscheidet. Annahme (2026-12-31): weitere Runde mit allen Gleichstehenden, mit Begründung. Nur angeboten, wenn sonst keine Zahl bleibt. Frage an die WDSF.
+  - WDSF, Kreuz für ein Paar, das nicht getanzt hat: Das Chairperson's Handbook 3.6 (2023) lässt nach der Abgabe keine Änderung zu, in der Praxis lassen Chairpersons sie umsetzen. Annahme WDSF-K1 (2027-01-01): Das Programm bietet es an, nennt die Stelle und vermerkt, wer es angeordnet hat. Frage an die WDSF: Gilt HB 3.6 hier noch?
   - Gleichstand über den letzten Meisterschaftsplatz in der Endrunde: die TSO sieht dort keine Stichrunde vor (F I 6.5.6.1 nur Vor-/Zwischenrunden) – Frage an den DTV.
   - Freier Platz eines Disqualifizierten unter den zur Meisterschaft berechtigten Plätzen: Das Programm zählt ihn mit (Annahme F4, seit 2026-12-31 überall gleich), der nächste Ausgeschiedene rückt also nicht auf einen Startplatz nach. Frage an den DTV.
   - ESV: Einzel-Stichrunden sind laut Doku nicht übertragbar (PSR/RSR nur Gruppen/Formation). Nach einer Stichrunde um Platz 1 weichen übertragene Plätze und Endrundentabelle ab; der Export warnt. Klärung mit der Ergebnisstelle offen.
@@ -80,7 +81,7 @@ Die P2 der Runden 2 und 3 sind abgearbeitet (2027-01-01, auf `main` ab `808876b7
 
 Aus der P2-Arbeit offen oder zurückgestellt:
 
-- R2-DS-3: Arbeitsplätze erhalten weiter den Prüfwert des Chairperson-Kennworts. Lösbar nur mit einer Änderung am Netzprotokoll. Vorschlag: zurückstellen, der Nutzer entscheidet.
+- R2-DS-3: Arbeitsplätze erhalten weiter den Prüfwert des Chairperson-Kennworts. Lösbar nur mit einer Änderung am Netzprotokoll. Zurückgestellt (Entscheidung des Nutzers vom 2027-01-01).
 - R2-PF-2: zurückgestellt, Grund in `p2-liste.md`.
 - R2-KW-4: Die Summen je Tag, Kasse und Verein sind da. Kassensturz und Sammelzahlung je Verein sind zurückgestellt, der Nutzer entscheidet.
 - R2-DTV-Z-01: Die Plätze stimmen. Ob die Wertungstabelle bei Gleichstand so dargestellt wird wie in der TSO, ist ohne deren Beispiel nicht zu entscheiden.
@@ -203,6 +204,7 @@ Details in `digitale-wertung.md`.
 - „L“ in Vor- und Zwischenrunden vom Papier (am Digi geht es seit 2026-12-28).
 - WDSF-Gerätevorgaben (umgesetzt 2026-12-25 für alle Wertungsarten, Stand in `anforderungen-wdsf.md` Abschnitt 7). Offen: ob die Merkpunkte als Helpmarks genügen, zentrale Weiterschaltung der AJS-Gruppen.
 - Echte Geräte ungeprüft.
+- Annahme (2027-01-01): Fällt ein Paar ganz aus, ohne dass jemand Lift wertet, endet die Auswahl am Gerät weiter bei der Zahl der übrigen Paare. Nur neben einem „L“ gibt es den letzten Platz der Runde zusätzlich. Sonst würde aus einem regulären letzten Platz durch einen späteren Ausfall ein geteilter.
 - Digi-Apps (WT-7 der Prüfrunde 2026-12-31): Kreuz- und Platzfelder teilen sich dort noch eine Linie, auf der Webseite haben sie seit 2026-12-31 Abstand und auf dem Handy mindestens 70 Punkte Breite. Nötig in `Maske.kt` und `Maske.swift`: Abstand statt gemeinsamer Linie, Plätze auf dem Handy zweireihig, Größentest in `ProbelaufTest.kt`. iOS lässt sich nur auf einem Mac bauen und prüfen.
 - iOS-App: Die Änderungen vom 2026-12-31 (geteilter letzter Platz, Rückfrage beim Übernehmen) sind weder gebaut noch getestet.
 

@@ -2412,6 +2412,19 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             if (feldNachKorrekturOffen(t, davor, regelnDesTurniers(v, t)))
                 h.push_back(satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden",
                                  rundenName(t, davor + 1), rundenName(t, davor)));
+    // WDSF: Kreuz für ein Paar, das nicht getanzt hat. Die Chairperson entscheidet, ob es dabei bleibt (annahmen.h WDSF-K1).
+    if ((t.ablauf.schritt == Ablaufschritt::Wertung || t.ablauf.schritt == Ablaufschritt::Qualifikation) && r) {
+        const auto &ids = effektiveWertungsrichter(t, *r);
+        std::string zettel;
+        for (std::size_t j = 0; j < ids.size(); ++j)
+            if (!umsetzbareKreuze(t, *r, ids[j]).empty()) {
+                const Wertungsrichter *x = findeWertungsrichter(v, ids[j]);
+                zettel += (zettel.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : wrKennung(static_cast<int>(j)));
+            }
+        if (!zettel.empty())
+            h.push_back(satz("Zettel %1: Kreuz für ein Paar, das nicht getanzt hat. Es zählt nicht. Die Chairperson kann es beim Erfassen der "
+                             "Wertungen umsetzen lassen („Sonderfall …“, „Kreuze umsetzen …“).", zettel));
+    }
     if ((t.ablauf.schritt == Ablaufschritt::Wertung || t.ablauf.schritt == Ablaufschritt::Qualifikation) && r && ri + 1 == std::ssize(t.runden))
         if (const std::string x = uneingecheckteGesetzte(t, ri, regelnDesTurniers(v, t)); !x.empty())
             h.push_back(x);

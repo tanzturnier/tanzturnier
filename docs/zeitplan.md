@@ -172,6 +172,16 @@ Je Veranstaltung, je Turnier übersteuerbar.
   (`Turnier::erwartetePaare`, additiv 2026-12-27). Die Anzeige schreibt dann
   „etwa 14“, auch im Ausdruck. Das gilt, solange weniger Paare gemeldet sind,
   längstens bis zum Check-in; dann zählen nur noch die Meldungen.
+- Ohne diese Angabe und mit weniger als zwei startenden Paaren rechnet der Plan
+  vorläufig mit dem kleinsten Feld, für das das Regelwerk Runden kennt (DTV:
+  General Look und Endrunde). So enthält schon der erste Plan nach dem Laden
+  aus der ESV alle Turniere zu ihren Anfangszeiten (Nutzerauftrag 2027-01-01).
+  - Die Zahl ist nur eine Rechengröße: Anzeige und Ausdruck schreiben „–“,
+    gespeichert wird sie nicht (`Planrunde::vorlaeufig`).
+  - Sobald zwei Paare gemeldet sind, gelten die Meldungen. Gruppen und Dauern
+    folgen von selbst, eine weitere Zwischenrunde erscheint als Vorschlag.
+  - Nach dem Check-in gilt das nicht mehr; während des Check-ins nur, wenn nie
+    zwei Paare gemeldet waren.
 - Ändert sich die Rundenzahl eines Turniers (eine Zwischenrunde fällt weg oder
   kommt hinzu), erscheint ein Hinweis mit Vorschlag. Das Programm baut den
   Plan nicht still um. Eine entfallene Runde bleibt markiert stehen und zählt

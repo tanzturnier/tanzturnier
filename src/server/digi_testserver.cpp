@@ -1,11 +1,12 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
 // Anmelde-Adressen auf die Standardausgabe. Nur für Prüfungen mit Browser und App.
-//   digi_testserver [port] [wdsf] [ajs|ajs24|formation] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
+//   digi_testserver [port] [wdsf] [ajs|ajs24|formation] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>] [app=<Version>:<APK>]
 //     wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch); zu: noch nichts freigegeben
 //     ajs: stattdessen AJS-Halbfinale (zwei Gruppen) und AJS-Finale mit Solotanz
 //     ajs24: dasselbe nach AJS 24, Halbfinale mit zwei Werten, sechs kommen weiter
 //     formation: Vor- und Endrunde mit WR-Gruppen und Punkten je Wertungsgebiet
+//     app: dieses Paket als Update der Android-App ausliefern
 //     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
 // Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
 //   digis | pins an|aus | frei <runde> [<tanz>] | sperre <runde> | binde <digi> | wr <digi> <kennung>
@@ -17,7 +18,9 @@
 #include "server/webserver.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QJsonArray>
 #include <QSocketNotifier>
 #include <QTextStream>
@@ -146,6 +149,7 @@ int main(int argc, char **argv)
     QString name, titel;
     bool wdsf = false, zu = false, ajs = false, skating = false, formation = false;
     quint16 suchPort = 0;
+    std::function<std::optional<Webserver::AppPaket>()> digiApp;
     for (const QString &a : app.arguments().mid(2)) {
         wdsf = wdsf || a == "wdsf";
         zu = zu || a == "zu";
@@ -156,6 +160,14 @@ int main(int argc, char **argv)
             suchPort = kMdnsPort;
         if (a.startsWith("suche="))
             suchPort = static_cast<quint16>(a.mid(6).toUInt());
+        if (a.startsWith("app=")) {
+            const QString version = a.section(QLatin1Char('='), 1).section(QLatin1Char(':'), 0, 0), pfad = a.section(QLatin1Char(':'), 1);
+            QFile f(pfad);
+            if (!f.open(QIODevice::ReadOnly))
+                qFatal("App-Paket nicht lesbar");
+            const Webserver::AppPaket p{version, pfad, QCryptographicHash::hash(f.readAll(), QCryptographicHash::Sha256)};
+            digiApp = [p] { return std::optional(p); };
+        }
         if (a.startsWith("name="))
             name = a.mid(5);
         if (a.startsWith("turnier="))
@@ -235,6 +247,7 @@ int main(int argc, char **argv)
     v.turniere = {t};
 
     Webserver server;
+    server.digiApp = digiApp;
     if (wdsf)
         server.setzeSprache(QStringLiteral("en")); // Verwaltungsseite englisch
     if (!server.starte(port)) {

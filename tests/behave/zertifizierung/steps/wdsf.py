@@ -1234,6 +1234,32 @@ def s(context):
     assert entwuerfe and not any("merk" in i for i in entwuerfe), entwuerfe
 
 
+@when("Wertungsrichter A alle verlangten Kreuze bis auf eines setzt, Startnummer {nr:d} vormerkt und bestätigt")
+def s(context, nr):
+    g = geraet(context, "A")
+    g.beginne()
+    context.gekreuzt = [x for x in g.nummern() if x != nr][:runde(context)["zuQualifizieren"] - 1]
+    g.kreuze_an(*context.gekreuzt)
+    g.seite.locator('.merk[aria-label^="Nr. %d,"]' % nr).tap()
+    g.tippe("Tanz bestätigen")
+
+
+@then("fragt das Gerät nach Startnummer {nr:d}, ohne sie anzukreuzen")
+def s(context, nr):
+    g = geraet(context, "A")
+    context.vorgemerkt = nr
+    g.warte_auf("Vorgemerkt, noch ohne Kreuz: Nr. %d" % nr)
+    assert g.angekreuzt() == context.gekreuzt, g.angekreuzt()
+
+
+@then("erst „Mit Merkpunkten auffüllen“ kreuzt sie an")
+def s(context):
+    g = geraet(context, "A")
+    g.tippe("Mit Merkpunkten auffüllen")
+    g.seite.wait_for_timeout(300)
+    assert sorted(g.angekreuzt()) == sorted(context.gekreuzt + [context.vorgemerkt]), g.angekreuzt()
+
+
 @when("Wertungsrichter A den ersten Tanz öffnet")
 def s(context):
     context.richter = "A"

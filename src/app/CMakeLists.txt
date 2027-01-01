@@ -79,6 +79,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.cpp
     ligaselbsttest.cpp
     beschlussselbsttest.cpp
+    ablaufuebersichtselbsttest.cpp
     stammdatenselbsttest.cpp
     ablaufwerkzeugselbsttest.h
     ablaufwerkzeugselbsttest.cpp
@@ -348,6 +349,9 @@ if(BUILD_TESTING)
     # Große Veranstaltung: Kein Schritt darf die Oberfläche lange anhalten (misst Zeiten, deshalb allein).
     add_test(NAME messlauf COMMAND tanzturnier --messlauf)
     set_tests_properties(messlauf PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RUN_SERIAL TRUE TIMEOUT 240)
+    # Übersicht der Abläufe: beide Senioren-Cups mit Namen, Spalte „Danach“ ganz zu lesen.
+    add_test(NAME app_ablaufuebersicht COMMAND tanzturnier --selbsttest)
+    set_tests_properties(app_ablaufuebersicht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=ablaufuebersicht")
     # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
     # Alle größeren Fenster auf 1280 x 720 Punkten, je Schriftgröße und Sprache (layoutselbsttest.cpp). Maße gelten für den Qt-Stil.
     if(UNIX AND NOT APPLE)

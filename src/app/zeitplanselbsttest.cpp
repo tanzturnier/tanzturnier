@@ -354,6 +354,25 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
         return -1;
     };
 
+    // Frisch aus der ESV: Anfangszeiten ohne Meldungen. Der erste Plan enthält trotzdem alle Turniere.
+    {
+        Veranstaltung ohne = v;
+        const Veranstaltung mit = v;
+        for (Turnier &t : ohne.turniere)
+            t.meldungen.clear();
+        f.setzeVeranstaltung(ohne);
+        f.zeigeSeite(Seitenart::Zeitplan);
+        QApplication::processEvents();
+        const int n = s->planeAlleEin();
+        const int erste = idVon(v, 2, "vorrunde"), zeile = zeileVon(erste);
+        pruefe(n == 3 && s->vorrat()->topLevelItemCount() == 1 && zeile >= 0 && start(erste) == "13:00" && s->tabelle()->item(zeile, 3)->text() == QStringLiteral("–"),
+               QStringLiteral("Zeitplan: Turniere ohne Meldungen stehen zu ihrer Anfangszeit im ersten Plan, ohne erfundene Paarzahl"));
+        if (foto)
+            foto(QStringLiteral("zeitplan-ohne-meldungen"));
+        f.setzeVeranstaltung(mit);
+        f.zeigeSeite(Seitenart::Zeitplan);
+        QApplication::processEvents();
+    }
     pruefe(s->tagesleiste()->count() == 2 && s->tagesleiste()->height() > 10 && s->tabelle()->rowCount() == 2 && s->vorrat()->topLevelItemCount() == 4,
            QStringLiteral("Zeitplan: zwei Tage, zwei Flächen, drei Turniere und freie Blöcke im Vorrat"));
     pruefe(s->planeAlleEin() == 3 && s->vorrat()->topLevelItemCount() == 1 && start(idVon(v, 1, "vorrunde")) == "10:00"

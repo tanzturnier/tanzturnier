@@ -193,17 +193,24 @@ static std::vector<int> liftsImTanz(const std::vector<std::vector<int>> &lifts, 
     return tanz < lifts.size() ? lifts[tanz] : std::vector<int>{};
 }
 
-// Wie viele Paare teilen sich den letzten Platz `n`, wenn die übrigen genau
-// 1 bis zur Zahl der übrigen haben? 0 = das Muster passt nicht.
-static int mehrereLetzte(const std::vector<int> &plaetze, int n)
+// Letzter Platz eines Tanzes: Neben einem „L“, der schlechtesten Wertung (TSO F I 6.7.2), ist es der letzte der
+// Runde, sonst die Zahl der Paare, die Plätze bekommen.
+static int letzterPlatz(int n, int lifts, int starter)
 {
-    const int k = static_cast<int>(std::count(plaetze.begin(), plaetze.end(), n));
-    if (k < 2 || k >= n)
+    return lifts > 0 ? starter : n;
+}
+
+// Wie viele Paare teilen sich den Platz `letzter`, ein „L“ mitgezählt, wenn die übrigen der `n` Paare mit Platz
+// genau 1 bis zur Zahl der übrigen haben? 0 = das Muster passt nicht.
+static int mehrereLetzte(const std::vector<int> &plaetze, int n, int lifts, int letzter)
+{
+    const int k = static_cast<int>(std::count(plaetze.begin(), plaetze.end(), letzter));
+    if (k < (lifts > 0 ? 1 : 2) || k >= n)
         return 0;
-    for (int platz = 1; platz < n; ++platz)
-        if (std::count(plaetze.begin(), plaetze.end(), platz) != (platz <= n - k ? 1 : 0))
+    for (int platz = 1; platz <= n - k; ++platz)
+        if (std::count(plaetze.begin(), plaetze.end(), platz) != 1)
             return 0;
-    return std::any_of(plaetze.begin(), plaetze.end(), [n](int x) { return x > n; }) ? 0 : k;
+    return std::any_of(plaetze.begin(), plaetze.end(), [&](int x) { return x > n - k && x != letzter; }) ? 0 : k + lifts;
 }
 
 QString kurzePruefsumme(const QString &pruefsumme)
@@ -1668,8 +1675,9 @@ int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vect
         ++d;
         if (endrunde) { // Plätze nur für die Paare, die diesen Tanz noch tanzen
             std::set<int> aus = r ? ausgefalleneImTanz(*r, d) : std::set<int>{};
+            int mitL = 0;
             for (int nr : liftsImTanz(lifts, static_cast<std::size_t>(d)))
-                aus.insert(nr);
+                mitL += aus.insert(nr).second ? 1 : 0;
             std::vector<int> plaetze;
             for (std::size_t s = 0; s < tanz.size() && s < f.startnummern.size(); ++s)
                 if (!aus.count(f.startnummern[s]))
@@ -1677,7 +1685,7 @@ int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vect
             const int paare = static_cast<int>(plaetze.size());
             const std::set<int> verschieden(plaetze.begin(), plaetze.end());
             const bool jeEinmal = static_cast<int>(verschieden.size()) == paare && (paare == 0 || (*verschieden.begin() == 1 && *verschieden.rbegin() == paare));
-            fertig += static_cast<int>(tanz.size()) == n && (jeEinmal || mehrereLetzte(plaetze, paare) > 0) ? 1 : 0;
+            fertig += static_cast<int>(tanz.size()) == n && (jeEinmal || mehrereLetzte(plaetze, paare, mitL, letzterPlatz(paare, mitL, n)) > 0) ? 1 : 0;
         } else {
             const int kreuze = static_cast<int>(std::count(tanz.begin(), tanz.end(), 1));
             fertig += (vorgabe > 0 ? kreuze == vorgabe : kreuze > 0) ? 1 : 0;
@@ -2358,9 +2366,13 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     o["unterschrift"] = true;
     o["taenze"] = taenze;
     const std::vector<std::string> punktgebiete = gebiete(f, wertungsrichterId);
-    if (punktgebiete.empty()) // mit Punkten je Gebiet braucht niemand eine zweite Gedächtnisstütze
+    if (punktgebiete.empty()) { // mit Punkten je Gebiet braucht niemand eine zweite Gedächtnisstütze
         o["merkpunkte"] = true;
-    else {
+        // Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF: 7.7 verbietet nur, dass sie von selbst
+        // zu Kreuzen werden (Auslegung, Entscheidung des Nutzers 2027-01-01). Im Battle entscheidet jede Paarung für sich.
+        if (!plaetze && !r->begegnungen)
+            o["merkKreuze"] = true;
+    } else {
         QJsonArray g;
         const Regelwerk &regeln = regelnDesTurniers(m_veranstaltung, *t);
         for (const std::string &k : punktgebiete)
@@ -2840,17 +2852,21 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
             if (istEndrunde(*f)) {
                 // Haben mehrere aufgehört zu tanzen, bekommen sie alle den letzten Platz, die übrigen 1 bis n ohne Lücke (WDSF 7.20, TSO F I 6.7.5).
                 // Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt.
-                if (const int k = mehrereLetzte(werte[i], n); k > 0) {
-                    meldungen.append(QSATZ("%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.").arg(tanz).arg(n).arg(k));
+                const int mitL = static_cast<int>(liftsImTanz(lifts, i).size()); // ohne Ausgefallene, siehe leseLifts()
+                const int letzter = letzterPlatz(n, mitL, static_cast<int>(f->startnummern.size()));
+                if (const int k = mehrereLetzte(werte[i], n, mitL, letzter); k > 0) {
+                    meldungen.append((mitL > 0 ? QSATZ("%1: Platz %2 für %3 Paare, Lift mitgezählt: ohne Lift nur, wer aufgehört hat zu tanzen.")
+                                               : QSATZ("%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.")).arg(tanz).arg(letzter).arg(k));
                     continue;
                 }
+                const int hinten = mitL > 0 ? static_cast<int>(std::count(werte[i].begin(), werte[i].end(), letzter)) : 0;
                 const auto vorher = meldungen.size();
                 for (int x : werte[i])
-                    if (x > n)
+                    if (x > n && x != letzter)
                         meldungen.append(QSATZ("%1: Platz %2 gibt es nicht, nur 1 bis %3.").arg(tanz).arg(x).arg(n));
                 for (int platz = 1; platz <= n; ++platz) {
                     const auto k = std::count(werte[i].begin(), werte[i].end(), platz);
-                    if (k != 1)
+                    if (k > 1 || (k == 0 && platz <= std::max(1, n - hinten)))
                         meldungen.append(k == 0 ? QSATZ("%1: Platz %2 fehlt.").arg(tanz).arg(platz)
                                                 : QSATZ("%1: Platz %2 ist %3-mal vergeben.").arg(tanz).arg(platz).arg(k));
                 }

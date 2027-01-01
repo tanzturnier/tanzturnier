@@ -291,7 +291,8 @@ final class Taste: UIControl {
     var eckzeichen = "" // klein oben rechts, solange die Taste gewählt ist
     /// Vorgelesener Name, wenn er von der Aufschrift abweicht.
     var hilfe: String?
-    /// 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift.
+    /// 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift; mit Aufschrift stehen sie links davon (`kreisbreite`).
+    static let kreisbreite = 3.0
     var kreise: Kreise? { didSet { if let k = kreise { k.isUserInteractionEnabled = false; addSubview(k) } } }
     private(set) var an = false
     private var soll: (UIColor, UIColor, UIColor) = (.clear, .clear, .black)
@@ -361,7 +362,7 @@ final class Taste: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         schrift.frame = bounds.inset(by: polster)
-        kreise?.frame = bounds
+        kreise?.frame = schrift.text?.isEmpty ?? true ? bounds : CGRect(x: 0, y: 0, width: s.e(Self.kreisbreite), height: bounds.height)
         let g = ecke.sizeThatFits(bounds.size)
         ecke.frame = CGRect(x: bounds.width - s.e(0.2) - g.width, y: s.e(0.1), width: g.width, height: g.height)
     }

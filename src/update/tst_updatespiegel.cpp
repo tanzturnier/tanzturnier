@@ -473,6 +473,28 @@ private slots:
         QVERIFY(!va.hatGeladen());
     }
 
+    // Rückmeldung aus der Praxis: Digis holen ihre App beim Turnierrechner. Sie liegt im Vorrat, ist aber nie neuer als das Programm.
+    void digiApp()
+    {
+        const Updateangebot alt = biete("android", "alte App", "26.1225.900"), neu = biete("android", "neue App");
+        Updatespiegel &a = rechner("a");
+        Updatevorrat v(&a);
+        v.setzeSchluessel(m_offen);
+        QSignalSpy f(&v, &Updatevorrat::fertig);
+        v.starte();
+        QTRY_COMPARE_WITH_TIMEOUT(f.count(), 1, 8000);
+        const auto d = a.datei("android", kNeu);
+        QVERIFY(d);
+        QCOMPARE(d->version, kNeu);
+        QCOMPARE(d->sha256, neu.sha256);
+        QCOMPARE(inhalt(d->pfad), QByteArray("neue App"));
+        QVERIFY(!a.datei("android", "26.1226.859"));
+        QVERIFY(!a.datei("mac", kNeu));
+        gib(a, alt);
+        QCOMPARE(a.datei("android", "26.1226.859")->version, alt.version);
+        QCOMPARE(a.datei("android", kNeu)->version, kNeu);
+    }
+
     // Was unterwegs ist und was fehlt, steht im Stand.
     void vorratStand()
     {

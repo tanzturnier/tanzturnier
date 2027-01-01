@@ -66,7 +66,8 @@ QString systemName(const QString &system)
                                                {QStringLiteral("mac-intel"), QStringLiteral("Mac (Intel)")},
                                                {QStringLiteral("linux-deb"), QStringLiteral("Linux (.deb)")},
                                                {QStringLiteral("linux-rpm"), QStringLiteral("Linux (.rpm)")},
-                                               {QStringLiteral("linux-appimage"), QStringLiteral("Linux (AppImage)")}};
+                                               {QStringLiteral("linux-appimage"), QStringLiteral("Linux (AppImage)")},
+                                               {QStringLiteral("android"), QStringLiteral("Android (Digi-App)")}};
     return namen.value(system, system);
 }
 
@@ -144,6 +145,11 @@ UpdateAnbindung::UpdateAnbindung(Hauptfenster *fenster)
         connect(m_installation, &Updateinstallation::fehlgeschlagen, this, &UpdateAnbindung::gescheitert);
         m_installation->bereiteVor(pfad);
     });
+}
+
+std::optional<Updatespiegel::Datei> UpdateAnbindung::digiApp() const
+{
+    return m_spiegel.datei(QStringLiteral("android"), QCoreApplication::applicationVersion());
 }
 
 bool UpdateAnbindung::beimStart() { return QSettings().value(QLatin1String(kBeimStart), true).toBool(); }

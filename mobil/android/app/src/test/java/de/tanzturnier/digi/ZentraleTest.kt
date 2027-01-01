@@ -100,6 +100,21 @@ class ZentraleTest {
         assertTrue("vergessen", u.log.isEmpty())
     }
 
+    /** Nur Android: geladen wird, solange nichts freigegeben ist, nie neben einer Wertung. */
+    @Test fun updateNurOhneFreigabe() {
+        val z = zentrale()
+        assertTrue(z.fuerUpdate().isEmpty())
+        z.gefunden(a, 0)
+        z.offen(a, 0)
+        assertEquals(listOf(a), z.fuerUpdate())
+        z.nachricht(a, mapOf("art" to "stand", "turniere" to listOf("Hgr S Standard")), 0)
+        assertTrue(z.fuerUpdate().isEmpty())
+        z.nachricht(a, mapOf("art" to "stand", "turniere" to emptyList<Any>()), 0)
+        assertEquals(listOf(a), z.fuerUpdate())
+        z.beginne(Treffer(a, "Saal 1", "S", "", emptyList()), 0)
+        assertTrue(z.fuerUpdate().isEmpty())
+    }
+
     @Test fun pinFindetDenZustaendigen() {
         val z = zentrale()
         z.da(a, "Saal 1"); z.da(b, "Saal 2")
