@@ -457,7 +457,7 @@ function seite(ablage = {}) {
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   s.sprachwahlFest("en");
   assert.match(s.tanzangaben(runde, 0).textContent, /5.*3/); // WDSF 7.16: Paare, Weiterkommende (der Tanz steht im Kopf)
-  // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie zu Kreuzen.
+  // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie von selbst zu Kreuzen.
   a = ansicht();
   const revision = s.bogenVon(runde).revision;
   for (const erwartet of [1, 2, 3, 0, 1]) {
@@ -554,7 +554,7 @@ function seite(ablage = {}) {
       assert.deepEqual([...s.bogenVon(r).werte[0]], danach);
       assert.ok(!(s.bogenVon(r).fest || [])[0], "bestätigt wird danach eigens");
     }
-    // Ohne die Freigabe (WDSF 7.7) bleiben es reine Anzeigen.
+    // Ohne die Freigabe (Battle) bleiben es reine Anzeigen.
     s.ansichtKreuze(national, s.bogenVon(national));
     assert.deepEqual(unten().map((k) => k.tag), ["div", "div", "div"]);
   }

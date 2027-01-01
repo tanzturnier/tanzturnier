@@ -85,7 +85,7 @@ class Runde(n: Nachricht) {
     val unterschrift = n["unterschrift"] == true
     /** WDSF 7.17: Gedächtnisstütze je Paar und Tanz, siehe [Bogen.merk]. */
     val merkpunkte = n["merkpunkte"] == true
-    /** Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen; nicht bei der WDSF (7.7) und nicht im Battle. */
+    /** Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF (7.7 verbietet nur das Umwandeln von selbst); nicht im Battle. */
     val merkKreuze = n["merkKreuze"] == true
     /** WDSF 7.21: Ein Paar, das auf dem Bogen fehlt, lässt sich melden. */
     val paarMelden = n["paarMelden"] == true
@@ -148,7 +148,7 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     var punkte = listOf<List<Int>>()
     /** Je Tanz die Startnummern mit „L“, aufsteigend; leer = nirgends. In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist. */
     var lifts = listOf<List<Int>>()
-    /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7). */
+    /** Merkpunkte, „Tanzindex:Startnummer“ → 1 bis [MERK_MAX]. Sie bleiben auf dem Gerät, werden nie gesendet und nie von selbst zu einem Kreuz (WDSF 7.7). */
     var merk = mapOf<String, Int>()
     var kurz = ""
     var wdsf: Int? = null       // Prüfsumme des Turnierrechners

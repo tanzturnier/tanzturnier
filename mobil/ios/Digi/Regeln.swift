@@ -92,7 +92,7 @@ final class Runde {
     /// `mehrereLetzte`: WDSF 7.20, TSO F I 6.7.5. `lift`: DTV, in jeder Runde erkennt der Wertungsrichter einen Lift und wertet „L“ (TSO F I 6.7.2), siehe `Bogen.lifts`.
     /// `begegnungen`: Battle, die Gruppen sind Paarungen, in jeder bekommt einer das Kreuz.
     let merkpunkte: Bool, paarMelden: Bool, begegnungen: Bool
-    /// Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen; nicht bei der WDSF (7.7) und nicht im Battle.
+    /// Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF (7.7 verbietet nur das Umwandeln von selbst); nicht im Battle.
     let merkKreuze: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int

@@ -2368,9 +2368,9 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
     const std::vector<std::string> punktgebiete = gebiete(f, wertungsrichterId);
     if (punktgebiete.empty()) { // mit Punkten je Gebiet braucht niemand eine zweite Gedächtnisstütze
         o["merkpunkte"] = true;
-        // DTV und TAF: Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen. Die WDSF verbietet das (7.7), im Battle entscheidet jede Paarung für sich.
-        const Verband verband = verbandDesTurniers(*t);
-        if (!plaetze && !r->begegnungen && (verband == Verband::DTV || verband == Verband::TAF))
+        // Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF: 7.7 verbietet nur, dass sie von selbst
+        // zu Kreuzen werden (Auslegung, Entscheidung des Nutzers 2027-01-01). Im Battle entscheidet jede Paarung für sich.
+        if (!plaetze && !r->begegnungen)
             o["merkKreuze"] = true;
     } else {
         QJsonArray g;

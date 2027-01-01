@@ -1911,7 +1911,7 @@ function ansichtPunkte(runde, b) {
 
 // Merkpunkte (WDSF 7.17): 0 bis 3 Punkte je Paar und Tanz als Gedächtnisstütze. Sie bleiben auf dem
 // Gerät, werden nie gesendet und werden nie von selbst zu einem Kreuz (7.7). Nur mit `merkKreuze` (nicht
-// bei der WDSF) kreuzt der Wertungsrichter vorgemerkte Paare auf einmal an.
+// im Battle) kreuzt der Wertungsrichter vorgemerkte Paare auf einmal an.
 const MERK_MAX = 3;
 function merkpunkte(b, i, nr) { return (b.merk && b.merk[i + ":" + nr]) || 0; }
 function merkeWeiter(b, i, nr) {
@@ -2179,9 +2179,12 @@ function fussNavigation(runde, leiste, gruppen) {
 }
 function frageBestaetigen(runde) {
   const i = Z.tanz, st = runde.art === "kreuze" ? kreuzStand(runde, bogenVon(runde).werte[i]) : { ok: true };
+  const mehr = st.ok ? [] : auffuellbar(runde, bogenVon(runde), i); // zu wenige Kreuze, aber noch Vorgemerkte: auffüllen anbieten, bestätigt wird danach
+  const vorschlag = mehr.length ? [el("p", "", t("auffuellenText", mehr.join(", ")))] : [];
+  const fuelle = mehr.length ? [[t("auffuellen"), "knopf haupt breit", () => { geaendert(runde, kreuzeAn(runde, bogenVon(runde), i, mehr)); zeichne(); }]] : [];
   if (!st.ok && runde.kreuzzahlFest) {
-    zeigeDialog(t("abweichungTitel"), [el("p", "", bezeichne(runde.taenze[i], "name") + ": " + t("kreuze", st.n, st.v)), el("p", "", t("kreuzzahlFest"))],
-      [[t("zurWertung"), "knopf haupt breit", () => {}]]);
+    zeigeDialog(t("abweichungTitel"), [el("p", "", bezeichne(runde.taenze[i], "name") + ": " + t("kreuze", st.n, st.v)), el("p", "", t("kreuzzahlFest"))].concat(vorschlag),
+      [[t("zurWertung"), mehr.length ? "knopf breit" : "knopf haupt breit", () => {}]].concat(fuelle));
     return;
   }
   const punkte = punktmaengel(runde, bogenVon(runde));
@@ -2196,13 +2199,12 @@ function frageBestaetigen(runde) {
     return;
   }
   if (st.ok) { bestaetigeTanz(runde, i); return; }
-  const mehr = auffuellbar(runde, bogenVon(runde), i); // zu wenige Kreuze, aber noch Vorgemerkte: auffüllen anbieten, bestätigt wird danach
   zeigeDialog(t("abweichungTitel"), [el("p", "", t("abweichungText")),
     el("p", "", bezeichne(runde.taenze[i], "name") + ": " + (st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n)))]
-    .concat(mehr.length ? [el("p", "", t("auffuellenText", mehr.join(", ")))] : [], [el("p", "hinweis", t("bestaetigenText"))]), [
+    .concat(vorschlag, [el("p", "hinweis", t("bestaetigenText"))]), [
     [t("trotzdemBestaetigen"), "knopf gefahr breit", () => bestaetigeTanz(runde, i)],
     [t("zurWertung"), mehr.length ? "knopf breit" : "knopf haupt breit", () => {}],
-  ].concat(mehr.length ? [[t("auffuellen"), "knopf haupt breit", () => { geaendert(runde, kreuzeAn(runde, bogenVon(runde), i, mehr)); zeichne(); }]] : []));
+  ].concat(fuelle));
 }
 function bestaetigeTanz(runde, i) {
   const b = bogenVon(runde);

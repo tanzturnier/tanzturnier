@@ -109,7 +109,9 @@ std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int id
 
 std::vector<Ausfallkreuz> umsetzbareKreuze(const Turnier &t, const Runde &r, int id)
 {
-    if (verbandDesTurniers(t) != Verband::WDSF || erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze || !zettelErfasst(t, r, id))
+    if (verbandDesTurniers(t) != Verband::WDSF) // nur WDSF
+        return {};
+    if (erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze || !zettelErfasst(t, r, id))
         return {};
     return ausfallkreuze(t, r, id);
 }

@@ -157,7 +157,7 @@ Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, 
 
 ## Wertungen erfassen
 
-Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
+Im Schritt „Wertungen erfassen“ können Sie die Kreuze oder Plätze von den Zetteln eingeben. Werten die Wertungsrichter auf Digis, kommen sie von dort. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
 
 Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel trotzdem. In der Endrunde muss jeder Platz je Wertungsrichter und Tanz genau einmal vorkommen; doppelte Plätze werden rot.
 

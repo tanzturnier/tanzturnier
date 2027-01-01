@@ -861,21 +861,23 @@ final class Wertung {
         }
         let i = tanz, b = bogen(r)
         let st = Regeln.kreuzStand(r, b, i)
+        let mehr = r.istKreuze ? Regeln.auffuellbar(r, b, i) : [] // auffüllen anbieten, bestätigt wird danach
+        let vorschlag = mehr.isEmpty ? [] : [Satz("auffuellenText", .wort(mehr.map { "\($0)" }.joined(separator: ", ")))]
+        let zurWertung = Rueckfrage.Knopf(Satz("zurWertung"), mehr.isEmpty ? .haupt : .normal)
+        let fuelle: [Rueckfrage.Knopf] = mehr.isEmpty ? [] : [.init(Satz("auffuellen"), .haupt) { [weak self] in if self?.aktiv == r.freigabe { self?.aendere { x, y in Regeln.kreuzeAn(x, y, i, mehr) } } }]
         if r.istKreuze && r.kreuzzahlFest && !st.ok {
-            u.frage(Rueckfrage(Satz("abweichungTitel"), [Regeln.kreuzsatz(st).bei(r.taenze[i]), Satz("kreuzzahlFest")], [.init(Satz("zurWertung"), .haupt)]))
+            u.frage(Rueckfrage(Satz("abweichungTitel"), [Regeln.kreuzsatz(st).bei(r.taenze[i]), Satz("kreuzzahlFest")] + vorschlag, [zurWertung] + fuelle))
             return
         }
         let zuPunkten = Regeln.punktmaengel(r, b).isEmpty // Wertung und Punkte widersprechen sich nicht
         let letzte = r.istPlaetze && Regeln.platzStand(r, b, i).letzte > 0 // WDSF 7.20: nachfragen
         if zuPunkten && !letzte && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
-        let mehr = r.istKreuze ? Regeln.auffuellbar(r, b, i) : [] // auffüllen anbieten, bestätigt wird danach
-        let vorschlag = mehr.isEmpty ? [] : [Satz("auffuellenText", .wort(mehr.map { "\($0)" }.joined(separator: ", ")))]
         let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + vorschlag + [Satz("bestaetigenText")]
         let kreuzzahl = zuPunkten && !letzte
         u.frage(Rueckfrage(Satz(kreuzzahl ? "abweichungTitel" : "wertungPruefen"), (kreuzzahl ? [Satz("abweichungText")] : []) + zeilen, [
             .init(Satz("trotzdemBestaetigen"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.bestaetigeTanz(i) } },
-            .init(Satz("zurWertung"), mehr.isEmpty ? .haupt : .normal),
-        ] + (mehr.isEmpty ? [] : [.init(Satz("auffuellen"), .haupt) { [weak self] in if self?.aktiv == r.freigabe { self?.aendere { x, y in Regeln.kreuzeAn(x, y, i, mehr) } } }])))
+            zurWertung,
+        ] + fuelle))
     }
     private func bestaetigeTanz(_ i: Int) {
         aendere { r, b in
