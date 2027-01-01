@@ -1487,7 +1487,8 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
         }
         for (const auto &k : r->ajs.regeln.komponenten)
             ab.spalten.append({q(k.kuerzel), 0.9, true});
-        ab.spalten.append({tx("Abzug"), 0.8, true});
+        if (kAjsAbzugSichtbar)
+            ab.spalten.append({tx("Abzug"), 0.8, true});
         ab.spalten.append({tx("Tanz"), 0.9, true});
         for (std::size_t k : e.rangfolge) {
             const AjsPaarergebnis &p = e.paare[k];
@@ -1495,7 +1496,8 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
             QStringList z{QString::number(p.startnummer)};
             for (const auto &c : te.komponenten)
                 z << dezimal(ajsPunkteText(c.ergebnis)) + (c.rueckfall ? QStringLiteral("*") : QString());
-            z << (te.abzug ? QStringLiteral("−") + dezimal(ajsPunkteText(te.abzug)) : QString());
+            if (kAjsAbzugSichtbar)
+                z << (te.abzug ? QStringLiteral("−") + dezimal(ajsPunkteText(te.abzug)) : QString());
             z << dezimal(ajsPunkteText(te.summe));
             ab.zeilen.append({z});
         }

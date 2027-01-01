@@ -6,6 +6,7 @@
 
 #include "demo.h"
 #include "flaggen.h"
+#include "kern/ajs.h"
 #include "kern/namensform.h"
 #include "kern/stammdaten.h"
 
@@ -955,8 +956,6 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("gesamtWort"), tr("Kiss and Cry: das Wort „Gesamt“ in der Sprache der Einblendung")},
         {QStringLiteral("platz"), tr("Kiss and Cry: Platz")},
         {QStringLiteral("platzWort"), tr("Kiss and Cry: das Wort „Platz“ in der Sprache der Einblendung")},
-        {QStringLiteral("abzug"), tr("Kiss and Cry: Abzug, leer ohne Abzug")},
-        {QStringLiteral("abzugWort"), tr("Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung")},
         {QStringLiteral("veranstaltung"), tr("Titel der Veranstaltung")},
         {QStringLiteral("ort"), tr("Ort der Veranstaltung")},
         {QStringLiteral("ortNation"), tr("Land des Ausrichters als Kürzel")},
@@ -965,6 +964,9 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("spalte1"), tr("Liste mit Zahlen: Kopf der ersten Spalte (spalte2 …)")},
         {QStringLiteral("spalten"), tr("Liste mit Zahlen: alle Spaltenköpfe nebeneinander")},
     };
+    if (kAjsAbzugSichtbar)
+        p << Platzhalter{QStringLiteral("abzug"), tr("Kiss and Cry: Abzug, leer ohne Abzug")}
+          << Platzhalter{QStringLiteral("abzugWort"), tr("Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung")};
     if (zeile)
         p << Platzhalter{QStringLiteral("links"), tr("Zeile: Platz oder Startnummer")}
           << Platzhalter{QStringLiteral("mitte"), tr("Zeile: Name")}

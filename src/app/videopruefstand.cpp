@@ -128,7 +128,7 @@ void Pruefstand::oeffne()
     m_st->setzeTurnier(0);
 }
 
-// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, bei AJS 3.0 ein Abzug.
+// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare.
 bool Pruefstand::ajs(bool zehn, QString *grund, const std::string &fassung)
 {
     meldeMitgelieferteRegelwerkeAn();
@@ -183,11 +183,9 @@ bool Pruefstand::ajs(bool zehn, QString *grund, const std::string &fassung)
     for (int d = 0; d < ganz; ++d)
         for (std::size_t i = 0; i < r.startnummern.size(); ++i)
             werte(d, i);
-    if (!zehn) {
+    if (!zehn)
         for (std::size_t i = 0; i < 3; ++i)
             werte(1, i);
-        setzeAjsAbzug(r.ajs, 1, r.startnummern[1], 500);
-    }
     return true;
 }
 

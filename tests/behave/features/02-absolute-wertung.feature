@@ -17,9 +17,9 @@ Funktionalität: Einzelwertungen bei absoluter Wertung (AJS), Kiss and Cry
     Wenn ich „Kiss and Cry“ in die Vorschau lege
     Und ich so oft sende, bis alle Felder offen sind
     Dann ist bei jedem Senden genau ein Feld dazugekommen
-    Und die letzten Felder heißen „Abzug, Gesamt, Platz“
+    Und die letzten Felder heißen „Gesamt, Platz“
     Und der Platz steht mit „von 3“
-    Und die Kategorien und der Abzug ergeben die Gesamtpunkte
+    Und die Kategorien ergeben die Gesamtpunkte
 
   Szenario: Ohne Vorschau deckt ▶ neben „Seite“ genau ein Feld auf, das nächste Paar beginnt verdeckt
     Angenommen der Vorschau-Modus ist aus

@@ -331,7 +331,7 @@ Funktionalität: Grafiksätze der Verbände
     Wenn ich den Grafiksatz „<Satz>“ wähle
     Und ich „Kiss and Cry“ in die Vorschau lege
     Und ich bis zur letzten Seite blättere
-    Dann stehen im Bild außer Name und Startnummer nur „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, Gesamt, 36,100, Platz, 2.“
+    Dann stehen im Bild außer Name, Startnummer und Platz nur „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, Gesamt, 36,600, Platz“
 
     Beispiele:
       | Satz                |
@@ -378,7 +378,7 @@ Funktionalität: Grafiksätze der Verbände
     Wenn ich den Grafiksatz „<Satz>“ wähle
     Und ich „Kiss and Cry“ in die Vorschau lege
     Und ich bis zur letzten Seite blättere
-    Dann stehen im Bild lesbar die Texte „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, GESAMT, 36,100“
+    Dann stehen im Bild lesbar die Texte „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, GESAMT, 36,600“
 
     Beispiele:
       | Satz                |

@@ -231,9 +231,9 @@ Abkürzungen:
 | 12 (3.1) | P | erfüllt | `src/druck/listen.cpp:startliste, korrigierteStartliste, qualifiziertePaare` | `tst_druck::pdfStartlisteMitUmbruch`, `tst_druck::korrigierteStartliste`, `tst_druck::qualifizierteUndAusgeschiedene` | – |
 | 13 (3.2) | P | erfüllt | `listen.cpp:auslosungGruppen` | `tst_druck::auslosungslisten`, `tst_rundenablauf::jedesPaarGenauEinmalJeTanz` | – |
 | 14 (3.3) | – | erfüllt | `listen.cpp:auslosungPaare` | `tst_druck::auslosungslisten` | – |
-| 15 (3.4) | P | erfüllt | `listen.cpp:wertungenDerRunde, ajsEinzelwertungen` | `tst_druck::wertungenKreuzrunde`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen“ | – |
+| 15 (3.4) | P | erfüllt | `listen.cpp:wertungenDerRunde, ajsEinzelwertungen` | `tst_druck::wertungenKreuzrunde`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Fassung, kein Abzug), Einzelwertungen“ | – |
 | 16 (3.5) | P | erfüllt | `listen.cpp:ausgeschiedenePaareDok` | `tst_druck::qualifizierteUndAusgeschiedene`, `tst_druck::ausgeschiedeneOhneKreuze` | Erst druckbar, wenn die Folgerunde steht |
-| 17 (3.6) | P | erfüllt | `listen.cpp:wrZettel, ajsZettel` | `tst_druck::wrZettelKreuzrunde`, `tst_druck::wrZettelEndrunde`, `tst_druck::wrZettelFortsetzung`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen“ | – |
+| 17 (3.6) | P | erfüllt | `listen.cpp:wrZettel, ajsZettel` | `tst_druck::wrZettelKreuzrunde`, `tst_druck::wrZettelEndrunde`, `tst_druck::wrZettelFortsetzung`, Selbsttest „AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Fassung, kein Abzug), Einzelwertungen“ | – |
 | 18 (3.7) | P | erfüllt | `listen.cpp:wrZettel` (`sortiert`) | `tst_druck::wrZettelReihenfolge` | – |
 | 19 (3.8) | S | erfüllt | `listen.cpp:wrZettel` (`Druckauftrag::nachGruppen`); Druckdialog „Zettel erst nach Gruppe“ | `tst_druck::wrZettelReihenfolge` | – |
 | 20 (3.9) | P | erfüllt | `src/druck/uebersetzung.cpp`; `src/app/druckoptionen.cpp:druckSprache` | `tst_druck::englischeAusdrucke` | Sprache ist eine Rechnereinstellung (Vorgabe Deutsch), beim WDSF-Turnier nicht vorgewählt. Eingaben in nichtlateinischer Schrift werden nicht geprüft. |

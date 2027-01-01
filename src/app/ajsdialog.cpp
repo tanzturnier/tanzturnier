@@ -583,7 +583,7 @@ void AjsRundenDialog::fuelleFestlegung()
     m_wr->clear();
     for (int id : wr)
         m_wr->addItem(wrName(id), id);
-    if (ajs && r.ajs.regeln.abzug != "keiner")
+    if (kAjsAbzugSichtbar && ajs && r.ajs.regeln.abzug != "keiner")
         m_wr->addItem(tr("Abzüge (Chairperson)"), -1);
     m_tanz->clear();
     const auto &taenze = effektiveTaenze(m_t, r);
@@ -1296,7 +1296,7 @@ QString AjsRundenDialog::aufschluesselung(const Veranstaltung &v, const Turnier 
                      .arg(qs(k.kuerzel), anzeigeZahl(ajsPunkteText(k.median2 * 5)), w.join(QStringLiteral(" ")), anzeigeZahl(ajsPunkteText(k.ergebnis)),
                           k.rueckfall ? tr(" (kein Wert im Fenster: Mittel aller)") : QString());
         }
-        if (te.abzug)
+        if (kAjsAbzugSichtbar && te.abzug)
             l << tr("  Abzug der Chairperson: −%1").arg(anzeigeZahl(ajsPunkteText(te.abzug)));
     }
     l << QString() << tr("[ ] = außerhalb des Toleranzfensters gestrichen");
