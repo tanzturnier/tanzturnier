@@ -23699,6 +23699,16 @@ Your input was saved to: %1</translation>
         <translation>“%1” is on the network but cannot be opened here: %2</translation>
     </message>
     <message>
+        <source>Der Hauptrechner zeigt diese Angaben in einem älteren Stand, als dieser Rechner sie zuletzt hatte:
+%1
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.</source>
+        <translation>The main computer shows this information in an older state than this computer last had:
+%1
+
+An older version of the event is probably open there. Please check there. The newer state is kept here under “Input not transferred” (network status), where it can be compared and applied. If something was withdrawn at the main computer on purpose, discard it there.</translation>
+    </message>
+    <message>
         <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
         <translation>%1: The main computer now has a different version. It was edited on another computer, or an older version is open on the main computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
     </message>
