@@ -92,6 +92,8 @@ final class Runde {
     /// `mehrereLetzte`: WDSF 7.20, TSO F I 6.7.5. `lift`: DTV, in jeder Runde erkennt der Wertungsrichter einen Lift und wertet „L“ (TSO F I 6.7.2), siehe `Bogen.lifts`.
     /// `begegnungen`: Battle, die Gruppen sind Paarungen, in jeder bekommt einer das Kreuz.
     let merkpunkte: Bool, paarMelden: Bool, begegnungen: Bool
+    /// Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen; nicht bei der WDSF (7.7) und nicht im Battle.
+    let merkKreuze: Bool
     /// Formation: Diese Gebiete bepunktet der Wertungsrichter vor den Kreuzen oder Plätzen; sonst leer.
     let gebiete: [Gebiet], punkteMax: Int
     /// Startfolge der Punkteingabe.
@@ -107,7 +109,7 @@ final class Runde {
         startnummern = zahlen(n["startnummern"]); taenze = liste(n["taenze"]).map { Tanz(karte($0) ?? [:]) }
         kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?? 0; kreuzzahlFest = wahr(n["kreuzzahlFest"]); mehrereLetzte = wahr(n["mehrereLetzte"]); lift = wahr(n["lift"]) // WDSF: nur mit genau der verlangten Kreuzzahl
         ajs = karte(n["ajs"]).map { AjsVorgabe($0) }; unterschrift = wahr(n["unterschrift"])
-        merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"]); begegnungen = wahr(n["begegnungen"])
+        merkpunkte = wahr(n["merkpunkte"]); paarMelden = wahr(n["paarMelden"]); begegnungen = wahr(n["begegnungen"]); merkKreuze = wahr(n["merkKreuze"])
         taenzeGesamt = zahl(n["taenzeGesamt"]) ?? 0; uhrRest = zahl(karte(n["uhr"])?["restMs"]); bogen = karte(n["bogen"])
         gebiete = liste(n["gebiete"]).compactMap { karte($0) }.map { Gebiet($0) }; punkteMax = zahl(n["punkteMax"]) ?? 10
         let nummern = Set(zahlen(n["startnummern"])), f = zahlen(n["folge"]).filter { nummern.contains($0) }
@@ -165,7 +167,7 @@ final class Bogen {
     /// Je Tanz die Startnummern mit „L“, aufsteigend; leer = nirgends. In der Endrunde haben sie keinen Platz, sonst bleibt ihr Kreuz, wie es ist.
     var lifts: [[Int]] = []
     static let merkMax = 3
-    /// Merkpunkte, „Tanzindex:Startnummer“ → 1 bis `merkMax`. Sie bleiben auf dem Gerät, werden nie gesendet und nie zu einem Kreuz (WDSF 7.7).
+    /// Merkpunkte, „Tanzindex:Startnummer“ → 1 bis `merkMax`. Sie bleiben auf dem Gerät, werden nie gesendet und nie von selbst zu einem Kreuz (WDSF 7.7).
     var merk: [String: Int] = [:]
     var kurz = ""
     var wdsf: Int?              // Prüfsumme des Turnierrechners
@@ -272,11 +274,16 @@ struct Platzstand {
     let vergeben: Int
     let doppelt: [Int]
     let fehlt: [Int]
-    /// So viele Paare teilen sich zulässig den letzten Platz (WDSF 7.20), sonst 0.
+    /// So viele Paare teilen sich zulässig den letzten Platz (WDSF 7.20), Lifts mitgezählt, sonst 0.
     var letzte = 0
+    /// Neben einem „L“, der schlechtesten Wertung (TSO F I 6.7.2), ist der letzte Platz der letzte der Runde, sonst `n`.
+    var letzterNebenLift: Int?
+    var letzter: Int { letzterNebenLift ?? n }
+    /// Diese Plätze lassen sich vergeben.
+    var auswahl: [Int] { Array(stride(from: 1, through: n, by: 1)) + (letzter > n ? [letzter] : []) }
     var ok: Bool { doppelt.isEmpty && fehlt.isEmpty }
     /// Für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“.
-    var aussage: Satz { letzte > 0 ? Satz("geteilterLetzter", n, letzte) : ok ? Satz("plaetzeVoll") : Satz("plaetzeOffen", vergeben, n) }
+    var aussage: Satz { letzte > 0 ? Satz("geteilterLetzter", letzter, letzte) : ok ? Satz("plaetzeVoll") : Satz("plaetzeOffen", vergeben, n) }
 }
 /// Ein Eingabefeld der absoluten Wertung; `k` = der wievielte Wert des Paars, ab 0.
 struct AjsFeld: Equatable {
@@ -342,23 +349,59 @@ enum Regeln {
         let neu = !b.liftsIn(i).contains(nr)
         var lifts = r.taenze.indices.map { b.liftsIn($0) }
         lifts[i] = neu ? (lifts[i] + [nr]).sorted() : lifts[i].filter { $0 != nr }
+        let vorher = r.istPlaetze ? platzStand(r, b, i).letzter : 0, hatte = lifte(r, b, i) > 0
         b.lifts = lifts.allSatisfy(\.isEmpty) ? [] : lifts
-        if !neu { return }
-        if !r.istPlaetze { b.werte[i][r.spalte(nr)] = 0; return }
+        let platz = b.werte[i][r.spalte(nr)]
+        if neu { b.werte[i][r.spalte(nr)] = 0 }
+        if !r.istPlaetze { return }
+        let stand = platzStand(r, b, i), n = stand.n
         var w = b.werte[i]
-        let platz = w[r.spalte(nr)]
-        w[r.spalte(nr)] = 0
-        if platz > 0 { w = w.map { $0 > platz ? $0 - 1 : $0 } }
-        let n = r.startnummern.count - ohnePlatz(r, b, i).count
-        let frei = !w.contains(n) // sonst wäre der letzte Platz unbemerkt doppelt
-        b.werte[i] = w.map { $0 > n ? (frei ? n : 0) : $0 }
+        // Wer sich den letzten Platz schon teilte (auch mit einem Lift), bleibt dort; ein einzelner Letzter rückt auf wie die übrigen.
+        let auf = w.indices.filter { w[$0] == vorher && !r.taenze[i].ausgefallen.contains(r.startnummern[$0]) }
+        let geteilt = r.mehrereLetzte && auf.count + (neu && platz == vorher ? 1 : 0) >= (hatte ? 1 : 2) ? auf : []
+        for s in geteilt { w[s] = stand.letzter }
+        if neu {
+            if platz > 0 { for s in w.indices where w[s] > platz && !geteilt.contains(s) { w[s] -= 1 } }
+            let frei = !w.contains(n) // sonst wäre der letzte Platz unbemerkt doppelt
+            for s in w.indices where w[s] > n && !geteilt.contains(s) { w[s] = frei ? n : 0 }
+        }
+        b.werte[i] = w
+    }
+    private static func lifte(_ r: Runde, _ b: Bogen, _ i: Int) -> Int { b.liftsIn(i).filter { !r.taenze[i].ausgefallen.contains($0) }.count }
+
+    /// Paare mit genau `m` Merkpunkten, die noch ein Kreuz bekommen können.
+    static func vorgemerkt(_ r: Runde, _ b: Bogen, _ i: Int, _ m: Int) -> [Int] {
+        r.startnummern.filter { b.werte[i][r.spalte($0)] != 1 && b.merkpunkte(i, $0) == m && !r.taenze[i].ausgefallen.contains($0) && !b.liftsIn(i).contains($0) }
+    }
+    static func kreuzeAn(_ r: Runde, _ b: Bogen, _ i: Int, _ nummern: [Int]) {
+        for nr in nummern where !r.taenze[i].ausgefallen.contains(nr) { b.werte[i][r.spalte(nr)] = 1 }
+    }
+    static func uebernimmMerk(_ r: Runde, _ b: Bogen, _ i: Int, _ m: Int) { if r.merkKreuze { kreuzeAn(r, b, i, vorgemerkt(r, b, i, m)) } }
+    /// Vorschlag bei zu wenigen Kreuzen: von drei Merkpunkten abwärts, nur ganze Gruppen. Passt eine nicht mehr ganz, entscheidet der Wertungsrichter.
+    static func auffuellbar(_ r: Runde, _ b: Bogen, _ i: Int) -> [Int] {
+        if !r.merkKreuze { return [] }
+        let st = kreuzStand(r, b, i)
+        var liste: [Int] = []
+        for m in (1...Bogen.merkMax).reversed() {
+            let gruppe = vorgemerkt(r, b, i, m)
+            if st.n + liste.count + gruppe.count > st.v { break }
+            liste += gruppe
+        }
+        return liste.sorted()
     }
 
     /// Wer keinen Platz bekommt, zählt nicht; die übrigen teilen sich 1 bis n (wie am Turnierrechner).
     static func platzStand(_ r: Runde, _ b: Bogen, _ i: Int) -> Platzstand {
         let aus = ohnePlatz(r, b, i)
         let werte = zip(r.startnummern, b.werte[i]).filter { !aus.contains($0.0) }.map(\.1)
-        let n = werte.count, k = werte.filter { $0 == n }.count
+        let n = werte.count, k = werte.filter { $0 == n }.count, lifte = lifte(r, b, i)
+        if r.mehrereLetzte && lifte > 0 { // neben „L“ gibt es den letzten Platz der Runde weiter, auch für mehrere
+            let letzter = r.startnummern.count, hinten = werte.filter { $0 == letzter }.count
+            let doppelt = (1...letzter).filter { p in p < letzter && werte.filter { $0 == p }.count > 1 }
+            let fehlt = stride(from: 1, through: min(n, max(1, n - hinten)), by: 1).filter { !werte.contains($0) }
+            return Platzstand(n: n, vergeben: werte.filter { ($0 > 0 && $0 <= n) || $0 == letzter }.count, doppelt: doppelt, fehlt: fehlt,
+                              letzte: hinten > 0 && doppelt.isEmpty && fehlt.isEmpty ? hinten + lifte : 0, letzterNebenLift: letzter)
+        }
         if r.mehrereLetzte && k > 1 && k < n && werte.filter({ $0 != n }).sorted() == Array(1...(n - k)) {
             return Platzstand(n: n, vergeben: n, doppelt: [], fehlt: [], letzte: k)
         }
@@ -514,7 +557,7 @@ enum Regeln {
     private static func geteilteLetzte(_ r: Runde, _ b: Bogen) -> [Satz] {
         r.taenze.enumerated().compactMap { i, t -> Satz? in
             let st = platzStand(r, b, i)
-            return st.letzte > 0 ? Satz("mehrereLetzte", st.n, st.letzte).bei(t) : nil
+            return st.letzte > 0 ? Satz(st.letzter > st.n ? "mehrereLetzteLift" : "mehrereLetzte", st.letzter, st.letzte).bei(t) : nil
         }
     }
     private static func kreuzabweichungen(_ r: Runde, _ b: Bogen) -> [Satz] {

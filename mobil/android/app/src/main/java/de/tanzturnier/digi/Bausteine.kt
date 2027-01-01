@@ -87,7 +87,7 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
     var an = false; private set
     private var soll = listOf(0, 0, 0)
     private var farben: List<Int>? = null
-    /** 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift. */
+    /** 0 bis 3 Merkpunkte als Kreise statt einer Aufschrift; mit Aufschrift stehen sie links davon ([KREISBREITE]). */
     var kreise = -1
         set(n) { if (field != n) { field = n; invalidate() } }
     private val stift = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -135,7 +135,7 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        if (kreise >= 0) maleKreise(c, s, kreise, width, height, 0.36, currentTextColor)
+        if (kreise >= 0) if (text.isEmpty()) maleKreise(c, s, kreise, width, height, 0.36, currentTextColor) else maleKreise(c, s, kreise, s.e(KREISBREITE), height, 0.28, currentTextColor)
         if (!an || eckzeichen.isEmpty()) return
         stift.color = currentTextColor
         stift.textSize = s.e(0.7).toFloat()
@@ -149,6 +149,8 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
         i.isChecked = schalter && an
     }
 }
+
+const val KREISBREITE = 3.0
 
 /** Drei Kreise, davon [n] gefüllt. */
 private fun maleKreise(c: Canvas, s: Stil, n: Int, breite: Int, hoehe: Int, radius: Double, farbe: Int) {

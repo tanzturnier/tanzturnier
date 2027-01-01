@@ -210,6 +210,38 @@ class AblaufTest {
         assertEquals(listOf("3 von 2 Kreuzen", "1 zu viel"), zaehlleiste(a).take(2))
     }
 
+    /** Rückmeldung 2027-01-01: Merkpunkte dienen dem Auffüllen, ein Tipp auf die Zahl unten kreuzt die Vorgemerkten an. */
+    @Test fun vorgemerkteUntenAnkreuzen() {
+        val a = maskeMit("k", mapOf("merkpunkte" to true, "merkKreuze" to true))
+        taste(a, "Tango ›").performClick()
+        assertTrue(texte(a).any { it.contains("Unten antippen: Paare ankreuzen") })
+        assertFalse("niemand vorgemerkt", taste(a, "Paare mit Merkpunkten 1 ankreuzen: 0").isEnabled)
+        for (nr in listOf(11, 12)) taste(a, "Nr. $nr, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 13, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 13, Merkpunkte: 1").performClick()
+        assertEquals(listOf("0 von 2 Kreuzen", "2 zu wenig", "2", "1", "0"), zaehlleiste(a))
+        taste(a, "Paare mit Merkpunkten 1 ankreuzen: 2").performClick()
+        assertEquals(listOf("2 von 2 Kreuzen", "✓", "0", "1", "0"), zaehlleiste(a))
+        assertEquals(listOf(true, true, false), listOf("11", "12", "13").map { taste(a, it).isSelected })
+    }
+
+    /** Rückmeldung 2027-01-01: Neben einem Lift bleibt der letzte Platz der Runde wählbar, auch mehrfach. */
+    @Test fun letzterPlatzNebenLift() {
+        val tanz = mapOf("name" to "Tango", "nameEn" to "Tango", "gruppen" to listOf(listOf(21, 22, 23, 24)), "ausgefallen" to emptyList<Int>(), "stand" to 2)
+        val a = maskeMit("p", mapOf("startnummern" to listOf(21, 22, 23, 24), "taenze" to listOf(tanz), "mehrereLetzte" to true, "lift" to true))
+        taste(a, "Tango ›").performClick()
+        taste(a, "L").performClick()
+        taste(a, "Nr. 24, Lift").performClick()
+        taste(a, "Nr. 21, Platz 1").performClick()
+        taste(a, "Nr. 22, Platz 4").performClick()
+        assertTrue("noch einmal wählbar", taste(a, "Nr. 23, Platz 4").isEnabled)
+        taste(a, "Nr. 23, Platz 3").performClick()
+        assertTrue(texte(a).contains("Platz 2 fehlt"))
+        taste(a, "Nr. 23, Platz 3").performClick()
+        taste(a, "Nr. 23, Platz 4").performClick()
+        assertTrue(texte(a).contains("Platz 4 für 3 Paare"))
+    }
+
     /** Startseite, beide Gruppen auf einer Seite, zurück und wieder hinein; das Ziel steht auf dem Knopf. */
     @Test fun startseiteUndGruppen() {
         val a = maskeMit("k", emptyMap())
