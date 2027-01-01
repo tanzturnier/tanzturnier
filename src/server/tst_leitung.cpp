@@ -574,6 +574,14 @@ private slots:
         QCOMPARE(taenze[1].toObject()["ausgefallen"].toArray()[0].toInt(), 202);
     }
 
+    // R2-MT-11: Nicht nur wie viele Zettel, sondern wessen Zettel fehlen.
+    void fehlendeWertungsrichter()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const QJsonObject r = leitungTurnier(v, turnierMit(v, 2))["runden"].toArray()[0].toObject();
+        QCOMPARE(r["fehlen"].toString(), QString("B, C"));
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

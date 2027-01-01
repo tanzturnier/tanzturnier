@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Es fehlen die Wertungsrichter: {0}": "Missing adjudicators: {0}",
   "ausgefallen": "withdrawn",
   "Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.": "The result is final, the competition is not yet closed – publish only after the award ceremony.",
   "Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.": "The result is not final yet – do not announce or publish it.",
@@ -1124,6 +1125,7 @@ function seiteTablet() {
       wurzel.appendChild(wahl);
       const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
       if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", T("Stand: {0}", aktuell.stand)));
+      if (aktuell && aktuell.fehlen) wurzel.appendChild(el("p", "hinweis", T("Es fehlen die Wertungsrichter: {0}", aktuell.fehlen)));
     }
     // Map statt Objekt: der Reiter steht in der Adresse, „#r=constructor“ träfe sonst geerbte Eigenschaften.
     const zeichner = new Map([["starter", teilStarter], ["vorstellung", teilVorstellung], ["auslosung", teilAuslosung],

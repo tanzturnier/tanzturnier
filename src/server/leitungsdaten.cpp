@@ -176,21 +176,44 @@ Rundenstand standDer(const Turnier &t, const Runde &r)
     return s;
 }
 
-QJsonArray rundenListe(const Turnier &t)
+// R2-MT-11: Wer fehlt noch? Bei absoluter Wertung je Tanz, deshalb alle mit mindestens einem offenen Zettel.
+QString fehlendeZettel(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    QStringList l;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    for (std::size_t i = 0; i < wr.size(); ++i) {
+        bool fehlt = !zettelErfasst(t, r, wr[i]);
+        if (istAjsRunde(r)) {
+            fehlt = false;
+            for (std::size_t d = 0; d < effektiveTaenze(t, r).size(); ++d)
+                fehlt = fehlt || !ajsZettelstand(t, r, wr[i], static_cast<int>(d)).vollstaendig();
+        }
+        if (fehlt) {
+            const Wertungsrichter *w = findeWertungsrichter(v, wr[i]);
+            l << (w && !w->kennung.empty() ? q(w->kennung) : QString(QChar(u'A' + static_cast<int>(i) % 26)));
+        }
+    }
+    return l.join(QStringLiteral(", "));
+}
+
+QJsonArray rundenListe(const Veranstaltung &v, const Turnier &t)
 {
     QJsonArray a;
     const int aktuell = laufendeRunde(t);
     for (int i = 0; i < zahl(t.runden.size()); ++i) {
         const Runde &r = t.runden[static_cast<std::size_t>(i)];
         const Rundenstand s = standDer(t, r);
-        a.append(QJsonObject{{"index", i},
+        QJsonObject o{{"index", i},
                              {"name", q(rundenName(t, i))},
                              {"endrunde", istPlatzierungsrunde(r)},
                              {"absolut", istAjsRunde(r)},
                              {"paare", gestartetePaare(t, r)},
                              {"stand", s.text},
                              {"fertig", s.fertig},
-                             {"laufend", i == aktuell}});
+                             {"laufend", i == aktuell}};
+        if (const QString fehlen = s.fertig ? QString() : fehlendeZettel(v, t, r); !fehlen.isEmpty())
+            o["fehlen"] = fehlen;
+        a.append(o);
     }
     return a;
 }
@@ -861,7 +884,7 @@ QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t)
                        {"flaeche", flaecheText(v, t.flaecheId)},
                        {"zustand", QString::fromUtf8(zustandText(st.zustand))},
                        {"laufendeRunde", laufendeRunde(t)},
-                       {"runden", rundenListe(t)},
+                       {"runden", rundenListe(v, t)},
                        {"reiter", reiterStand(t)}};
     setzeKombination(o, v, t);
     return o;
