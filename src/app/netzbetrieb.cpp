@@ -7,6 +7,7 @@
 #include "daten/speicher.h"
 #include "kern/ablaufdefinition.h"
 #include "kern/errechnetekombination.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuchpunkte.h"
@@ -1827,6 +1828,8 @@ void Netzbetrieb::pruefeBestaetigteCheckins()
                 gelten.push_back(e);
                 const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
                 const Meldung *m = t == v.turniere.end() ? nullptr : meldungVon(*t, g.b.starterId);
+                if (!m && t != v.turniere.end()) // kombiniert: steht im führenden Turnier
+                    m = meldungZu(v, *t, g.b.starterId);
                 fehlt = fehlt || !m || m->status == Meldestatus::Abgemeldet || (!e.nachmeldung && m->anwesenheit != e.neu);
             }
             ueberholt = gelten.empty();
@@ -4304,9 +4307,19 @@ QStringList Netzbetrieb::nachmeldungGesperrtBei(const Checkinbuchung &b) const
     const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
     if (!v || !m_knoten)
         return l;
+    // Kombiniert: Eine Nachmeldung zum Partner steht im führenden Turnier.
+    const auto ort = [v](int id) {
+        const auto t = std::find_if(v->turniere.begin(), v->turniere.end(), [id](const Turnier &x) { return x.id == id; });
+        const Turnier *f = t == v->turniere.end() ? nullptr : fuehrendesTurnier(*v, *t);
+        return f ? f->id : id;
+    };
+    // Abgemeldet noch im Partner (ältere Datei): Die Meldung zieht mit um.
+    const auto liegt = [&](int id) {
+        return std::any_of(v->turniere.begin(), v->turniere.end(), [&](const Turnier &x) { return x.id == id && meldungVon(x, b.starterId); });
+    };
     for (const netz::Sperre &s : m_knoten->sperren())
         for (const Checkinbuchung::Eintrag &e : b.eintraege)
-            if (s.turnier == e.turnierId && s.inhaber != m_e.rechnerKennung && e.nachmeldung)
+            if ((s.turnier == ort(e.turnierId) || (s.turnier == e.turnierId && liegt(e.turnierId))) && s.inhaber != m_e.rechnerKennung && e.nachmeldung)
                 l << tr("%1 wird an Rechner „%2“ bearbeitet").arg(sperrbereichName(*v, s.bereich), s.inhaberName);
     return l;
 }

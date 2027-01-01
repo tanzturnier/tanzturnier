@@ -2808,6 +2808,19 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
     geaendert();
 }
 
+// Partner eines kombinierten Turniers: Die Meldung stünde im führenden und damit nicht in dieser Liste, und am Arbeitsplatz
+// geht nur das eigene Turnier an den Hauptrechner.
+bool StartlisteSeite::meldenImFuehrenden()
+{
+    const Turnier *t = turnier();
+    const Turnier *f = t ? fuehrendesTurnier(*m_k.v, *t) : nullptr;
+    if (f)
+        m_hinweis->setText(tr("Gemeinsam getanzt wird in „%1“, dort stehen auch die Meldungen zu diesem Turnier. Neue Paare bitte im Check-in "
+                              "nachmelden oder unter „Starter“ dieses Turnier anhaken.")
+                               .arg(anzeigeTitel(*f, static_cast<int>(f - m_k.v->turniere.data()))));
+    return f;
+}
+
 int StartlisteSeite::meldeStarter(int starterId)
 {
     Turnier *t = turnier();
@@ -2821,16 +2834,18 @@ int StartlisteSeite::meldeStarter(int starterId)
         m_hinweis->setText(kernText(grund));
         return -1;
     }
-    if (const std::string grund = meldungVon(*t, starterId) ? std::string() : nachmeldungGesperrt(*m_k.v, *t, starterId); !grund.empty()) {
+    std::string grund;
+    Meldung *m = meldungVon(*t, starterId);
+    if (!m && meldenImFuehrenden())
+        return -1;
+    // Nach der Auslosung ist es eine Nachmeldung: so kennzeichnen wie „Paar nachmelden …“.
+    if (!m)
+        m = meldeVonHand(*m_k.v, *t, starterId, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &grund);
+    if (!m) {
         m_hinweis->setText(kernText(grund));
         return -1;
     }
-    // Nach der Auslosung ist es eine Nachmeldung: so kennzeichnen wie „Paar nachmelden …“.
-    const bool nachgemeldet = !meldungVon(*t, starterId) && meldungIstNachmeldung(*t);
-    Meldung &m = melde(*m_k.v, *t, starterId);
-    if (nachgemeldet)
-        kennzeichneNachmeldung(*t, m, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-    const int z = static_cast<int>(&m - t->meldungen.data());
+    const int z = static_cast<int>(m - t->meldungen.data());
     zeige(m_turnier);
     geaendert();
     return z;
@@ -2842,6 +2857,8 @@ int StartlisteSeite::neuerStarter()
         m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return -1;
     }
+    if (meldenImFuehrenden())
+        return -1;
     if (const std::string grund = turnier() ? nachmeldungGesperrt(*m_k.v, *turnier(), 0) : std::string(); !grund.empty()) {
         m_hinweis->setText(kernText(grund));
         return -1;
@@ -2867,10 +2884,8 @@ int StartlisteSeite::legeTeststarterAn(int anzahl)
         m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return 0;
     }
-    if (const std::string grund = kombinationSperrtMeldung(*m_k.v, *turnier(), 0); !grund.empty()) {
-        m_hinweis->setText(kernText(grund));
+    if (meldenImFuehrenden())
         return 0;
-    }
     const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
                                           starterartDesTurniers(*turnier(), regelnDesTurniers(*m_k.v, *turnier())));
     zeige(m_turnier);
@@ -2882,6 +2897,8 @@ void StartlisteSeite::fuegeHinzu()
 {
     Turnier *t = turnier();
     if (!t)
+        return;
+    if (meldenImFuehrenden())
         return;
     if (const std::string grund = nachmeldungGesperrt(*m_k.v, *t, 0); !grund.empty()) {
         m_hinweis->setText(kernText(grund));

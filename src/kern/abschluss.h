@@ -38,6 +38,7 @@ struct Abschlusslage {
     // Sonderfälle
     int stichrundenOffen = 0;             // F I 6.5.6.1
     int stichrundenWeiterGeteilt = 0;     // 6.5.6.3 – Entscheidung offen
+    std::string partnermeldungen;         // kombiniert: partnermeldungenHinweis, leer = nichts liegen geblieben
     int ausfaelleUnvollstaendig = 0;      // pruefeAusfall nicht leer
     int disqualifikationenOhneBegruendung = 0; // C 19.2
     // Unterlagen

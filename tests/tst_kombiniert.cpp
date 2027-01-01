@@ -453,6 +453,8 @@ private slots:
 
     // Meldungen zum Partner (Startliste, Starter, Check-in, WDSF): Wer schon im führenden steht, hätte doppeltes Startgeld,
     // wer nach dessen erster Runde dazukommt, tanzte ohne Hinweis nicht mit.
+    // Wer schon gemeldet ist, wird zu keinem der beiden noch einmal gemeldet; neue Paare stehen sofort im führenden
+    // (alle Wege: src/druck/tst_kombimeldungen.cpp).
     void meldungZumPartnerGesperrt()
     {
         Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D", {1, 3, 4, 7, 9}, false);
@@ -462,22 +464,15 @@ private slots:
         for (const bool runde : {false, true}) {
             if (runde)
                 v.turniere[0].runden.resize(1);
-            QVERIFY(nachmeldungGesperrt(v, v.turniere[1], gewandert).find("Schon gemeldet") != std::string::npos);
-            QCOMPARE(nachmeldungGesperrt(v, v.turniere[1], 99).find("Paar nachmelden") != std::string::npos, runde);
-            QCOMPARE(nachmeldungGesperrt(v, v.turniere[1], 0).empty(), !runde); // neuer Starter
-            QVERIFY(nachmeldungGesperrt(v, v.turniere[0], 99).empty()); // im führenden geht es
-            const std::vector<int> l = nachmeldbareTurniere(v, {}, gewandert);
-            QVERIFY(std::find(l.begin(), l.end(), 1) == l.end());
-            std::string f;
-            QCOMPARE(meldeNachImCheckin(v, 1, gewandert, &f), 0);
+            for (const int t : {0, 1}) {
+                QVERIFY(nachmeldungGesperrt(v, v.turniere[t], gewandert).find("Schon gemeldet") != std::string::npos);
+                QVERIFY(nachmeldungGesperrt(v, v.turniere[t], 99).empty());
+                std::string f;
+                QCOMPARE(meldeNachImCheckin(v, t, gewandert, &f), 0);
+            }
+            QVERIFY(nachmeldbareTurniere(v, {}, gewandert).empty());
             QVERIFY(v.turniere[1].meldungen.empty());
         }
-        // Steht trotzdem eine dort (zwei Rechner zugleich): Der Hinweis nennt den Weg, der noch geht.
-        Meldung m;
-        m.starterId = 99;
-        v.turniere[1].meldungen.push_back(m);
-        const std::vector<std::string> h = kombinationshinweise(v, v.turniere[0]);
-        QVERIFY(std::any_of(h.begin(), h.end(), [](const std::string &x) { return x.find("in keiner Runde") != std::string::npos; }));
     }
 
     void verknuepfenAbgelehnt()

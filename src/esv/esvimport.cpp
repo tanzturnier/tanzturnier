@@ -758,17 +758,14 @@ bool gestartet(const Turnier &t)
 }
 
 // Wo die Meldungen eines Turniers stehen: im Turnier selbst oder, kombiniert, im führenden mit seiner ID als Ursprung.
-struct Meldeort {
+struct Meldestelle {
     Turnier *turnier = nullptr;
     int ursprung = 0;
 };
-Meldeort meldeort(Veranstaltung &v, Turnier &t)
+Meldestelle meldestelle(Veranstaltung &v, Turnier &t)
 {
-    if (const Turnier *f = fuehrendesTurnier(v, t); f && f->id != t.id)
-        for (Turnier &x : v.turniere)
-            if (x.id == f->id)
-                return {&x, t.id};
-    return {&t, 0};
+    Turnier &ort = meldeort(v, t);
+    return {&ort, &ort == &t ? 0 : t.id};
 }
 } // namespace
 
@@ -856,7 +853,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
         Startertreffer treffer;
         for (const EsvMeldung &m : es.meldungen)
             if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd()) {
-                const Startertreffer t = findeGleichenStarter(v, neu, meldeort(v, v.turniere[static_cast<std::size_t>(*it)]).turnier);
+                const Startertreffer t = findeGleichenStarter(v, neu, meldestelle(v, v.turniere[static_cast<std::size_t>(*it)]).turnier);
                 if (t.art > treffer.art)
                     treffer = t;
             }
@@ -874,7 +871,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             ++b.aktualisiert;
             for (const EsvMeldung &m : es.meldungen)
                 if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd() && daten.startliste.digitaleStartaufstellung.contains(m.turnierId))
-                    if (const int geprueft = vorliegendeStartkarte(*meldeort(v, v.turniere[static_cast<std::size_t>(*it)]).turnier, s); s.startkarteEsv > geprueft) {
+                    if (const int geprueft = vorliegendeStartkarte(*meldestelle(v, v.turniere[static_cast<std::size_t>(*it)]).turnier, s); s.startkarteEsv > geprueft) {
                         b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter "
                                                                  "„Aufstellungen …“ die neue als geprüft bestätigt ist.")
                                           .arg(name).arg(s.startkarteEsv).arg(geprueft);
@@ -886,14 +883,32 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             if (it == turniere.constEnd())
                 continue;
             Turnier &t = v.turniere[static_cast<std::size_t>(*it)];
-            const Meldeort ort = meldeort(v, t);
+            const Meldestelle ort = meldestelle(v, t);
             Meldung *m = id ? meldungVon(*ort.turnier, id) : nullptr;
+            // Bei der ESV von einem der gemeinsam getanzten Turniere in das andere umgemeldet.
+            if (m && m->ursprungTurnierId != ort.ursprung && m->ausEsv && em.meldung && !em.startsperre && !gestartet(*ort.turnier)
+                && std::none_of(es.meldungen.begin(), es.meldungen.end(), [&](const EsvMeldung &x) {
+                       const auto i = turniere.constFind(x.turnierId);
+                       return x.meldung && i != turniere.constEnd() && v.turniere[static_cast<std::size_t>(*i)].id == ursprungDerMeldung(*ort.turnier, *m);
+                   })) {
+                m->ursprungTurnierId = ort.ursprung;
+                m->status = Meldestatus::Regulaer;
+            }
             if (m && m->ursprungTurnierId != ort.ursprung) {
                 b.hinweise << EsvVeranstaltungslader::tr("%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.").arg(name, turnierKurz(t));
                 continue;
             }
             if (m)
                 genannt.insert({t.id, id});
+            // In einer älteren Datei im Partner liegen geblieben: hier nicht noch einmal anlegen.
+            if (!m && id && !kombinationSperrtMeldung(v, t, id).empty()) {
+                b.hinweise << name + QStringLiteral(": ") + QString::fromStdString(kombinationSperrtMeldung(v, t, id));
+                continue;
+            }
+            if (!m && id && !gestartet(*ort.turnier) && meldungVon(t, id)) {
+                m = &melde(v, t, id);
+                genannt.insert({t.id, id});
+            }
             if (gestartet(*ort.turnier)) {
                 if (!m || em.startsperre || em.meldung == (m->status == Meldestatus::Abgemeldet))
                     b.hinweise << EsvVeranstaltungslader::tr("%1: %2 hat begonnen, die Meldung bleibt dort unverändert.").arg(name, turnierKurz(t));
@@ -936,8 +951,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
             if (em.meldung && istWdsfTurnier(t) && ohneWdsfNummer(*findeStarter(v, id)) && !ohneMin.contains(name)
                 && std::any_of(ort.turnier->meldungen.begin(), ort.turnier->meldungen.end(), nurWdsf))
                 ohneMin << name;
-            Meldung &dazu = melde(v, *ort.turnier, id);
-            dazu.ursprungTurnierId = ort.ursprung;
+            Meldung &dazu = melde(v, t, id);
             dazu.ausEsv = true;
             dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
             dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
@@ -951,7 +965,7 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
     // Was die ESV nicht mehr nennt, fällt weg; von Hand Gemeldetes und begonnene Turniere bleiben.
     for (const int index : std::as_const(turniere)) {
         Turnier &t = v.turniere[static_cast<std::size_t>(index)];
-        const Meldeort ort = meldeort(v, t);
+        const Meldestelle ort = meldestelle(v, t);
         if (gestartet(*ort.turnier))
             continue;
         std::vector<int> weg;

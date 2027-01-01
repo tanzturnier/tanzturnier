@@ -1,6 +1,7 @@
 #include "startnummern.h"
 
 #include "kern/engine.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
@@ -300,16 +301,33 @@ int freieWdsfNummer(const Veranstaltung &v, const Turnier &t, int starterId)
 
 Meldung &melde(Veranstaltung &v, Turnier &t, int starterId)
 {
-    if (Meldung *m = meldungVon(t, starterId))
+    Turnier &ort = meldeort(v, t);
+    if (Meldung *m = meldungVon(ort, starterId))
         return *m;
     Meldung m;
     m.starterId = starterId;
-    m.startnummer = naechsteStartnummer(v, t, starterId);
+    if (ort.kombination.gesetzt())
+        for (Turnier &p : v.turniere)
+            if (std::find(ort.kombination.mitTurnierIds.begin(), ort.kombination.mitTurnierIds.end(), p.id) != ort.kombination.mitTurnierIds.end())
+                if (Meldung *liegt = meldungVon(p, starterId)) { // aus einer älteren Datei: einmal in der Kombination genügt
+                    if (&p != &t)
+                        return *liegt;
+                    m = *liegt;
+                    entferneMeldung(p, starterId);
+                    if (!startnummerFrei(v, ort, m.startnummer, starterId))
+                        m.startnummer = 0;
+                    break;
+                }
+    if (&ort != &t)
+        m.ursprungTurnierId = t.id;
+    ort.meldungen.push_back(m); // zuerst eintragen: Ob ein WDSF-Turnier getanzt wird, sagt beim Partner der Ursprung
+    Meldung &neu = ort.meldungen.back();
+    if (neu.startnummer == 0)
+        neu.startnummer = naechsteStartnummer(v, ort, starterId);
     if (v.startnummernModus == StartnummernModus::Einheitlich)
         if (Starter *s = findeStarter(v, starterId); s && s->globaleNummer == 0)
-            s->globaleNummer = m.startnummer;
-    t.meldungen.push_back(m);
-    return t.meldungen.back();
+            s->globaleNummer = neu.startnummer;
+    return neu;
 }
 
 bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer)

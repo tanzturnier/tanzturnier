@@ -76,16 +76,28 @@ std::string kombinationshindernis(const Veranstaltung &v, const Turnier &fuehren
 // geändert): gleiche oder unbekannte Turniere, ein Turnier hat schon Runden,
 // Partner ist schon führend/kombiniert, verschiedene Wettbewerbsart,
 // gleiche Startnummer in beiden Turnieren, derselbe Starter in beiden. Ist
-// der Partner schon verknüpft, werden nur neue Meldungen übernommen und die
-// Genehmigung aktualisiert.
+// der Partner schon verknüpft, werden nur liegen gebliebene Meldungen übernommen
+// und die Genehmigung aktualisiert; das geht auch nach dem Anlegen der ersten
+// Runde, solange nachgemeldet werden darf (nachmeldungZuSpaet).
 std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const std::string &genehmigtVon,
                        const std::string &genehmigtAm);
 // Lösen (nur vor der ersten Runde): Meldungen zurück in ihre Ursprungsturniere.
 std::string loeseKombination(Veranstaltung &v, int fuehrendId);
-// Meldungen, die nach dem Verknüpfen noch im Partnerturnier stehen.
+// Die Meldungen der Partner zurück in ihre Turniere, auch wenn schon Runden stehen (vor dem Löschen).
+void gibPartnermeldungenZurueck(Veranstaltung &v, Turnier &fuehrend);
+// Solange Turniere kombiniert sind, steht jede Meldung im führenden; die zum Partner trägt dort dessen ID als Ursprung.
+// Wer meldet, schreibt mit melde() (kern/startnummern.h), das sich daran hält. Ein Starter steht in der Kombination
+// höchstens einmal.
+Turnier &meldeort(Veranstaltung &v, Turnier &t);
+int meldeortIndex(const Veranstaltung &v, int turnier);
+// Die Meldung zu genau diesem Turnier, auch wenn sie im führenden steht; im führenden nicht die der Partner.
+const Meldung *meldungZu(const Veranstaltung &v, const Turnier &t, int starterId);
+// Meldungen, die noch im Partnerturnier stehen: nur aus Dateien älterer Programmstände. Abgemeldete zählen nicht.
 int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend);
-// Warum ein Starter dem Partner nicht mehr gemeldet werden darf: im führenden Turnier schon gemeldet (Startgeld und
-// Meldung wären doppelt) oder dort steht eine Runde (er tanzte nicht mit). Leer = zulässig. starterId 0: neuer Starter.
+// Derselbe Stand als Hinweis mit dem nächsten Schritt; leer, wenn nichts offen ist.
+std::string partnermeldungenHinweis(const Veranstaltung &v, const Turnier &fuehrend);
+// Warum ein Starter hier nicht gemeldet werden darf: in der Kombination schon gemeldet (Startgeld und Meldung wären
+// doppelt). Leer = zulässig.
 std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId);
 
 // Nach unterlagenVeraltet am führenden Turnier: Auch die ESV-Dateien der Partner nennen das alte Ergebnis und gelten als

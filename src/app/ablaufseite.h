@@ -593,6 +593,7 @@ private:
     // Kombinieren ist die Ausnahme: der Block erscheint erst über das Menü oder wenn das
     // Turnier schon kombiniert ist.
     QAction *m_kombiOeffnen = nullptr;
+    QAction *m_uebernehmen = nullptr;
     bool m_kombiOffen = false;
     QLabel *m_kombiText = nullptr;
     QComboBox *m_kombiPartner = nullptr;
@@ -601,6 +602,7 @@ private:
     void kombinieren();
     bool anderswoBearbeitet(const std::vector<int> &turnierIds, const QString &titel);
     void kombinationLoesen();
+    void meldungenUebernehmen();
     QString kombiNurAmHauptrechner() const;
     void fuelleKombination();
     // Check-in

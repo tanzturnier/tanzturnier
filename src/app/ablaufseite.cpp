@@ -42,6 +42,7 @@
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
+#include "kern/checkin.h"
 #include "kern/nachtrag.h"
 #include "kern/stammdaten.h"
 #include "kern/formation.h"
@@ -808,6 +809,10 @@ QWidget *AblaufSeite::bauePruefung()
     auto *knoepfe = new QHBoxLayout;
     auto *bearbeiten = knopf(tr("Turnierdaten bearbeiten …"), w);
     m_kombiOeffnen = m_sonderMenue->addAction(tr("Mit anderem Turnier kombinieren …"));
+    m_uebernehmen = m_sonderMenue->addAction(tr("Meldungen übernehmen …"));
+    m_uebernehmen->setObjectName(QStringLiteral("kombiUebernehmen"));
+    m_uebernehmen->setToolTip(tr("Meldungen, die noch im Partnerturnier stehen, in das gemeinsam getanzte Turnier holen"));
+    connect(m_uebernehmen, &QAction::triggered, this, &AblaufSeite::meldungenUebernehmen);
     m_sonderMenue->addSeparator();
     m_ausfall = m_sonderMenue->addAction(tr("Turnier fällt aus …"));
     m_kombiOeffnen->setObjectName(QStringLiteral("kombiOeffnen"));
@@ -2861,6 +2866,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     const bool wertung = s == Ablaufschritt::Wertung && r && !ajs; // bei absoluter Wertung im Dialog der Erfassung
     const bool vorStart = t->runden.empty() && !fuehrendesTurnier(*m_k.v, *t);
     m_kombiOeffnen->setVisible(verbandDesTurniers(*t) != Verband::TAF && s == Ablaufschritt::Pruefung && vorStart && !t->kombination.gesetzt() && !m_kombiOffen);
+    const auto partner = partnerturniere(*m_k.v, *t);
+    m_uebernehmen->setVisible(nachmeldungZuSpaet(*m_k.v, *t).empty()
+                              && std::any_of(partner.begin(), partner.end(), [](const Turnier *p) { return !p->meldungen.empty(); }));
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
     m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
@@ -3722,6 +3730,26 @@ void AblaufSeite::kombinieren()
     aktualisiere();
 }
 
+void AblaufSeite::meldungenUebernehmen()
+{
+    Turnier *t = turnier();
+    if (!t || !t->kombination.gesetzt())
+        return;
+    const QString titel = tr("Kombiniertes Turnier");
+    if (const QString grund = kombiNurAmHauptrechner(); !grund.isEmpty()) {
+        meldung(titel, regelsatz(grund));
+        return;
+    }
+    const std::vector<int> partner = t->kombination.mitTurnierIds;
+    if (anderswoBearbeitet(partner, titel))
+        return;
+    for (int id : partner)
+        if (const std::string f = kombiniere(*m_k.v, t->id, id, t->kombination.genehmigtVon, t->kombination.genehmigtAm); !f.empty())
+            meldung(titel, regelsatz(f));
+    geaendert();
+    aktualisiere();
+}
+
 void AblaufSeite::kombinationLoesen()
 {
     Turnier *t = turnier();
@@ -4051,6 +4079,15 @@ void AblaufSeite::nachmeldeDialog()
         Systemmeldung::information(this, tr("Paar nachmelden"), tr("%1 ist in diesem Turnier schon gemeldet.").arg(paarName(*vorhanden)));
         return;
     }
+    if (const std::string grund = vorhanden ? kombinationSperrtMeldung(*m_k.v, ursprung(), vorhanden->id) : std::string(); !grund.empty()) {
+        meldung(tr("Paar nachmelden"), regelsatz(grund));
+        return;
+    }
+    if (vorhanden && ursprung().id != t->id && meldungVon(ursprung(), vorhanden->id)) { // ältere Datei; ändert zwei Turniere
+        meldung(tr("Paar nachmelden"), tr("Die Meldung steht noch in „%1“. Bitte „Sonderfall …“, „Meldungen übernehmen …“ wählen (im Netz am Hauptrechner).")
+                                           .arg(titelVon(*m_k.v, ursprung())));
+        return;
+    }
     // Die gemeinsame Nummer eines schon geführten Starters steht in der Starterliste des Hauptrechners.
     if (arbeitsplatz && vorhanden && m_k.v->startnummernModus != StartnummernModus::JeTurnier && brauchtNeueNummer(*m_k.v, *t, vorhanden->id)) {
         meldung(tr("Paar nachmelden"), m_k.starterGesperrt());
@@ -4074,12 +4111,15 @@ void AblaufSeite::nachmeldeDialog()
         uebernimmNachmelder(vorhanden ? *vorhanden : s, *esvStarter, *t);
     if (!vorhanden)
         m_k.v->starter.push_back(s);
-    Meldung &m = melde(*m_k.v, *t, s.id);
+    Turnier *zu = t;
+    for (Turnier &x : m_k.v->turniere)
+        if (x.id == ursprung().id)
+            zu = &x;
+    Meldung &m = melde(*m_k.v, *zu, s.id);
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = Anwesenheit::Anwesend;
     m.sonderstart = static_cast<Sonderstart>(art->currentData().toInt());
-    m.ursprungTurnierId = ursprung().id == t->id ? 0 : ursprung().id;
-    merkeNachmeldung(ursprung(), m);
+    merkeNachmeldung(*zu, m);
     vermerke(*t, jetzt(), "Nachmeldung",
              m.sonderstart == Sonderstart::Keine
                  ? satz("Nr. %1 nachgemeldet.", m.startnummer)

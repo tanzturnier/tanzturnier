@@ -611,6 +611,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"%1 (davon %2 nachgemeldet), %3 abgemeldet", "%1 (of which %2 late entries), %3 withdrawn"},
         {"Paare angetreten", "Couples started"},
         {"Nicht angetreten", "Did not start"},
+        {"Nicht übernommen", "Not transferred"},
+        {"Nr. %1 noch im Partnerturnier gemeldet, nicht mitgetanzt", "No. %1 still entered in the partner competition, did not dance"},
         {"%1 entschuldigt, %2 unentschuldigt", "%1 excused, %2 not excused"},
         {"Allgemeine Angaben", "General information"},
         {"Entscheidung / Begründung", "Decision / reason"},

@@ -413,7 +413,7 @@ private slots:
             QCOMPARE(f.empty(), offen);
         }
         // Kombiniert: Getanzt wird im führenden Turnier, dessen Stand zählt auch für das andere.
-        // Steht dort eine Runde, käme die Nachmeldung nicht mehr hinüber: Das Paar tanzte nicht mit.
+        // Die Nachmeldung steht gleich dort und folgt seinen Regeln: Mit einer angelegten Runde geht es noch.
         for (const int runden : {0, 1, 2}) { // keine, angelegt, gewertet
             Veranstaltung v = veranstaltung();
             v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
@@ -427,10 +427,11 @@ private slots:
                 fuehrend.runden[0].wertungen = {{{runden == 2 ? 1 : 0}}};
             }
             const std::vector<int> l = nachmeldbareTurniere(v, sa, 2);
-            QCOMPARE(std::count(l.begin(), l.end(), 1) > 0, runden == 0);
+            QCOMPARE(std::count(l.begin(), l.end(), 1) > 0, runden < 2);
             std::string f;
-            QCOMPARE(meldeNachImCheckin(v, 1, 2, &f) > 0, runden == 0);
-            QCOMPARE(f.find("Paar nachmelden") != std::string::npos, runden == 1);
+            QCOMPARE(meldeNachImCheckin(v, 1, 2, &f) > 0, runden < 2);
+            QCOMPARE(f.empty(), runden < 2);
+            QCOMPARE(meldungVon(v.turniere[0], 2) != nullptr, runden < 2);
         }
     }
 

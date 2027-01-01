@@ -203,6 +203,8 @@ private:
     Checkinwarten *m_warten;
     QPushButton *m_schliessen;
     Checkinbuchung buchung() const;
+    // Turnier, zu dem hier nachgemeldet wurde und dessen Meldung in `ort` steht (kombiniert das führende); -1 = keins.
+    int nachgemeldetZu(int ort) const;
     void sperreBedienung(bool an);
     void nachBuchung(const Checkinbuchung &b);
 };

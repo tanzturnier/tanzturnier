@@ -586,7 +586,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     };
     QStringList mitSperre;
     QSet<int> inListe;
-    QStringList nichtGemeldet;
+    QStringList nichtGemeldet, nichtImPartner;
     b.starterZuTeilnehmer.clear();
     QStringList umgestellt; // „Name alt → neu“
     const auto merkeUmgestellt = [&](const QString &name, int alt, int neu) {
@@ -754,6 +754,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             b.hinweise << kurz + QStringLiteral(": ") + p.name + QStringLiteral(" – ") + QString::fromStdString(grund);
             return true;
         }
+        if (fuehrendesTurnier(v, turnier)) { // Nummern und Anwesenheit gleicht dieser Abruf nur im eigenen Turnier ab
+            nichtImPartner << p.name;
+            return true;
+        }
         // Nummer, die der Starter in einem anderen Turnier schon trägt (vielleicht gedruckt).
         int bisher = 0;
         for (const Turnier &x : v.turniere)
@@ -830,6 +834,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     }
     if (!nichtGemeldet.isEmpty())
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Das Turnier läuft schon; nicht nachgemeldet: %2.").arg(kurz, nichtGemeldet.join(QStringLiteral("; ")));
+    if (const Turnier *f = fuehrendesTurnier(v, turnier); f && !nichtImPartner.isEmpty())
+        b.hinweise << WdsfVeranstaltungslader::tr("%1: gemeinsam getanzt mit „%2“, deshalb nicht gemeldet: %3. Bitte dort „Paar nachmelden …“ wählen und dieses "
+                                                  "Turnier angeben, oder unter „Starter“ anhaken.")
+                          .arg(kurz, QString::fromStdString(f->titel.empty() ? f->startgruppe + " " + f->turnierart : f->titel), nichtImPartner.join(QStringLiteral("; ")));
     if (!mitSperre.isEmpty())
         b.hinweise << WdsfVeranstaltungslader::tr("%1: Startsperre laut ESV, nicht aus der Startliste der WDSF gemeldet: %2.").arg(kurz, mitSperre.join(QStringLiteral("; ")));
     // Aus der ESV ohne MIN: nicht abgleichbar, also vielleicht gerade ein zweites Mal angelegt.

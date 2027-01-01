@@ -30,6 +30,9 @@ void merkeNachmeldung(const Turnier &t, Meldung &m);
 bool meldungIstNachmeldung(const Turnier &t);
 // Status, Vermerk im Turnierbericht und merkeNachmeldung.
 void kennzeichneNachmeldung(Turnier &t, Meldung &m, const std::string &jetzt);
+// Von Hand zu `t` melden, mit Kennzeichen, falls es schon eine Nachmeldung ist; kombiniert im führenden Turnier.
+// nullptr: abgelehnt, `grund` nennt den Weg.
+Meldung *meldeVonHand(Veranstaltung &v, Turnier &t, int starterId, const std::string &jetzt, std::string *grund);
 // Startnummern der noch nicht bestätigten Nachmeldungen, aufsteigend; Abgemeldete zählen nicht.
 std::vector<int> offeneNachmeldungen(const Turnier &t);
 // Bestätigt alle offenen, je Paar mit einem Vermerk im Turnierbericht.

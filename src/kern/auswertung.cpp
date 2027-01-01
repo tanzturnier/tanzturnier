@@ -1072,6 +1072,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
     l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
+    l.partnermeldungen = partnermeldungenHinweis(v, t);
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))
             if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && !istBreitensportwettbewerb(*p) && regelnDesTurniers(v, *p).verband == "DTV")

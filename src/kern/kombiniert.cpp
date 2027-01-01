@@ -4,6 +4,7 @@
 #include "kern/begriffe.h"
 
 #include "kern/auswertung.h"
+#include "kern/checkin.h"
 #include "kern/doppelstart.h"
 #include "kern/regelfassung.h"
 #include "kern/regelwerk.h"
@@ -399,8 +400,41 @@ int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend)
 {
     int n = 0;
     for (const Turnier *p : partnerturniere(v, fuehrend))
-        n += static_cast<int>(p->meldungen.size());
+        n += static_cast<int>(std::count_if(p->meldungen.begin(), p->meldungen.end(), [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }));
     return n;
+}
+
+std::string partnermeldungenHinweis(const Veranstaltung &v, const Turnier &fuehrend)
+{
+    const int n = offeneMeldungenImPartner(v, fuehrend);
+    if (n == 0)
+        return {};
+    const std::string steht = n == 1 ? satz("Meldung steht") : satz("Meldungen stehen");
+    if (const std::string grund = nachmeldungZuSpaet(v, fuehrend); !grund.empty())
+        return satz("Kombination: %1 %2 noch im Partnerturnier. Diese Paare haben nicht mitgetanzt und fehlen in Ergebnis und ESV-Datei. %3", n, steht, grund);
+    return satz("Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde. Nächster Schritt: „Sonderfall …“, „Meldungen übernehmen …“ "
+                "(im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", n, steht);
+}
+
+Turnier &meldeort(Veranstaltung &v, Turnier &t)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return f ? *turnierMitId(v, f->id) : t;
+}
+
+int meldeortIndex(const Veranstaltung &v, int turnier)
+{
+    const Turnier *f = fuehrendesTurnier(v, v.turniere[static_cast<std::size_t>(turnier)]);
+    return f ? static_cast<int>(f - v.turniere.data()) : turnier;
+}
+
+const Meldung *meldungZu(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    if (const Meldung *m = meldungVon(t, starterId); m && ursprungDerMeldung(t, *m) == t.id)
+        return m;
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Meldung *m = f ? meldungVon(*f, starterId) : nullptr;
+    return m && m->ursprungTurnierId == t.id ? m : nullptr;
 }
 
 std::string startgeldluecke(const std::vector<const Turnier *> &gemeinsam)
@@ -429,13 +463,23 @@ std::vector<const Turnier *> gemeinsamGetanzt(const Veranstaltung &v, const Turn
 
 std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId)
 {
-    const Turnier *f = fuehrendesTurnier(v, t);
-    if (!f)
+    const Turnier *partnerVon = fuehrendesTurnier(v, t);
+    const Turnier &f = partnerVon ? *partnerVon : t;
+    if (!f.kombination.gesetzt())
         return {};
-    if (meldungVon(*f, starterId))
-        return satz("Schon gemeldet: Gemeinsam getanzt wird in „%1“, dort steht die Meldung.", name(*f));
-    if (!f->runden.empty()) // übernehmen geht nicht mehr (kombiniere)
-        return satz("Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.", name(*f));
+    if (const Meldung *m = meldungVon(f, starterId)) {
+        const int zu = ursprungDerMeldung(f, *m);
+        if (zu == t.id)
+            return m->status == Meldestatus::Abgemeldet ? std::string()
+                                                        : satz("Schon gemeldet: Gemeinsam getanzt wird in „%1“, dort steht die Meldung.", name(f));
+        const Turnier *u = turnierMitId(v, zu);
+        return satz("Schon gemeldet: Die Meldung steht in „%1“ und gehört zu „%2“. Gemeinsam getanzt zählt jedes Paar nur einmal. Soll es zu „%3“ "
+                    "gehören, bitte zuerst dort „Aus dem Turnier nehmen …“ wählen.", name(f), u ? name(*u) : std::to_string(zu), name(t));
+    }
+    for (const Turnier *p : partnerturniere(v, f))
+        if (p->id != t.id && meldungVon(*p, starterId))
+            return satz("Schon gemeldet: Die Meldung steht noch in „%1“ und ist nicht in das gemeinsam getanzte Turnier „%2“ übernommen. Bitte dort "
+                        "„Meldungen übernehmen …“ wählen.", name(*p), name(f));
     return {};
 }
 
@@ -447,9 +491,9 @@ std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turn
         h.push_back(satz("Kombiniert mit „%1“: gemeinsam getanzt wird dort, die Plätze dieses Turniers ergeben sich aus dem "
                          "Teilergebnis (%2).",
                          name(*f), fsFuer(rw, *f, "ergebnis", "F I 7.1.10")));
-        if (!t.meldungen.empty())
-            h.push_back(satz("%1 %2 noch hier und nicht im führenden Turnier – dort im Kasten „Kombiniertes Turnier“ übernehmen.",
-                             t.meldungen.size(), (t.meldungen.size() == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
+        if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
+            h.push_back(satz("%1 %2 noch hier und nicht im führenden Turnier – dort mit „Meldungen übernehmen …“ übernehmen.", n,
+                             (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
         return h;
     }
     if (!t.kombination.gesetzt())
@@ -479,8 +523,7 @@ std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turn
         h.push_back(t.runden.empty()
                         ? satz("Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", n,
                                (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen")))
-                        : satz("Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde – hier „Paar nachmelden …“ wählen und die "
-                               "Meldung dort streichen.", n, (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
+                        : partnermeldungenHinweis(v, t));
     std::set<int> erlaubt(t.kombination.mitTurnierIds.begin(), t.kombination.mitTurnierIds.end());
     for (const Meldung &m : t.meldungen)
         if (m.ursprungTurnierId != 0 && !erlaubt.count(m.ursprungTurnierId))
@@ -539,7 +582,8 @@ std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const st
     if (!f->runden.empty() && neu)
         return satz("„%1“ hat schon Runden – kombinieren nur vor dem Start.", name(*f));
     if (!f->runden.empty() && !p->meldungen.empty())
-        return satz("„%1“ hat schon Runden – neue Meldungen lassen sich nicht mehr übernehmen.", name(*f));
+        if (const std::string grund = nachmeldungZuSpaet(v, *f); !grund.empty())
+            return grund;
     std::vector<std::string> doppelt;
     for (const Meldung &m : p->meldungen) {
         for (const Meldung &o : f->meldungen) {
@@ -564,17 +608,12 @@ std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const st
     return {};
 }
 
-std::string loeseKombination(Veranstaltung &v, int fuehrendId)
+void gibPartnermeldungenZurueck(Veranstaltung &v, Turnier &fuehrend)
 {
-    Turnier *f = turnierMitId(v, fuehrendId);
-    if (!f || !f->kombination.gesetzt())
-        return satz("Das Turnier ist nicht kombiniert.");
-    if (!f->runden.empty())
-        return satz("„%1“ hat schon Runden – die Kombination lässt sich nicht mehr lösen.", name(*f));
     std::vector<Meldung> bleiben;
-    for (Meldung &m : f->meldungen) {
+    for (Meldung &m : fuehrend.meldungen) {
         Turnier *u = m.ursprungTurnierId != 0 ? turnierMitId(v, m.ursprungTurnierId) : nullptr;
-        if (u && u != f) {
+        if (u && u != &fuehrend) {
             Meldung zurueck = m;
             zurueck.ursprungTurnierId = 0;
             u->meldungen.push_back(zurueck);
@@ -583,7 +622,17 @@ std::string loeseKombination(Veranstaltung &v, int fuehrendId)
             bleiben.push_back(m);
         }
     }
-    f->meldungen = std::move(bleiben);
+    fuehrend.meldungen = std::move(bleiben);
+}
+
+std::string loeseKombination(Veranstaltung &v, int fuehrendId)
+{
+    Turnier *f = turnierMitId(v, fuehrendId);
+    if (!f || !f->kombination.gesetzt())
+        return satz("Das Turnier ist nicht kombiniert.");
+    if (!f->runden.empty())
+        return satz("„%1“ hat schon Runden – die Kombination lässt sich nicht mehr lösen.", name(*f));
+    gibPartnermeldungenZurueck(v, *f);
     f->kombination = {};
     return {};
 }

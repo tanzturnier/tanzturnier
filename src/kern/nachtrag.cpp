@@ -103,6 +103,23 @@ void kennzeichneNachmeldung(Turnier &t, Meldung &m, const std::string &jetzt)
     vermerke(t, jetzt, "Nachmeldung", satz("Nr. %1 nachgemeldet.", m.startnummer));
 }
 
+Meldung *meldeVonHand(Veranstaltung &v, Turnier &t, int starterId, const std::string &jetzt, std::string *grund)
+{
+    if (std::string g = nachmeldungGesperrt(v, t, starterId); !g.empty()) {
+        if (grund)
+            *grund = std::move(g);
+        return nullptr;
+    }
+    Turnier &ort = meldeort(v, t);
+    const bool nach = meldungIstNachmeldung(ort);
+    Meldung &m = melde(v, t, starterId);
+    if (nach) {
+        kennzeichneNachmeldung(ort, m, jetzt);
+        merkeNachmeldung(t, m); // ob die ESV freigibt, hängt am Turnier, zu dem gemeldet wird
+    }
+    return &m;
+}
+
 std::vector<int> offeneNachmeldungen(const Turnier &t)
 {
     std::vector<int> l;

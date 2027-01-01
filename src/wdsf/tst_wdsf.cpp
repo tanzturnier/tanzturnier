@@ -1120,6 +1120,36 @@ private slots:
         QCOMPARE(fertig.size(), 0);
         QVERIFY(!fehler.first().first().toString().isEmpty());
     }
+    // Partner eines kombinierten Turniers: Die Meldungen stehen im führenden. Der Abruf legt keine zweite Liste an, sondern
+    // nennt die Paare mit dem richtigen Weg.
+    void uebernahmeInPartnerturnier()
+    {
+        Veranstaltung v;
+        for (int i = 1; i <= 2; ++i) {
+            Turnier t;
+            t.id = i;
+            t.startgruppe = i == 1 ? "Adult" : "Youth";
+            t.turnierart = "Latein";
+            t.turnierform = "WDSF Open";
+            v.turniere.push_back(t);
+        }
+        v.turniere[0].kombination.mitTurnierIds = {2};
+        WdsfTeilnehmer t;
+        t.startnummer = 12;
+        t.paarId = QStringLiteral("a");
+        t.land = QStringLiteral("Germany");
+        t.name = QStringLiteral("Probe, Paul");
+        t.athleten = {WdsfAthlet{200, QStringLiteral("Paul"), QStringLiteral("Probe"), {}, 0, {}}, WdsfAthlet{201, QStringLiteral("Erika"), QStringLiteral("Beispiel"), {}, 0, {}}};
+        WdsfWettbewerbsdaten d;
+        d.wettbewerb.id = 65311;
+        d.teilnehmer = {t};
+        WdsfImportbericht b;
+        uebernimmWdsfWettbewerb(v, v.turniere[1], d, {}, b, [](const QString &) { return QStringLiteral("GER"); });
+        QVERIFY(v.turniere[1].meldungen.empty() && v.turniere[0].meldungen.empty());
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(QStringLiteral("gemeinsam getanzt mit")) && text.contains(QStringLiteral("Probe, Paul")), qPrintable(text));
+    }
+
     void uebernahmeInBestehendesTurnier()
     {
         const auto paar = [](int nr, const QString &id, int min, const QString &vor, const QString &nach) {

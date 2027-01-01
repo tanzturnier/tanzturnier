@@ -14,6 +14,12 @@ if(BUILD_TESTING)
         TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
     target_include_directories(tst_druck PRIVATE ${PROJECT_SOURCE_DIR}/tests)
     add_test(NAME tst_druck COMMAND tst_druck)
+    # Meldungen kombinierter Turniere auf allen Wegen: Kern, ESV-Liste und -Datei, Startliste, Turnierbericht.
+    add_executable(tst_kombimeldungen tst_kombimeldungen.cpp)
+    target_link_libraries(tst_kombimeldungen PRIVATE druck esvnetz daten Qt6::Test)
+    target_compile_definitions(tst_kombimeldungen PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    target_include_directories(tst_kombimeldungen PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+    add_test(NAME tst_kombimeldungen COMMAND tst_kombimeldungen)
     # Designer-Layouts (Urkunden, Startnummern): Datei, Platzhalter, Standardlayout, PDF.
     add_executable(tst_layout tst_layout.cpp)
     target_link_libraries(tst_layout PRIVATE druck daten Qt6::Test)
@@ -32,6 +38,7 @@ if(BUILD_TESTING)
         set(TZ_TEST_PLATTFORM "QT_QPA_PLATFORM=offscreen;")
     endif()
     set_tests_properties(tst_digilisten PROPERTIES ENVIRONMENT "${TZ_TEST_PLATTFORM}TZ_UNBENUTZT=1")
+    set_tests_properties(tst_kombimeldungen PROPERTIES ENVIRONMENT "${TZ_TEST_PLATTFORM}TZ_UNBENUTZT=1")
     set_tests_properties(tst_layout PROPERTIES ENVIRONMENT "${TZ_TEST_PLATTFORM}TZ_DRUCK_BEISPIEL=${CMAKE_BINARY_DIR}")
     # TZ_DRUCK_BEISPIEL: Verzeichnis, in das der Test Beispiel-PDFs legt.
     set_tests_properties(tst_druck PROPERTIES ENVIRONMENT

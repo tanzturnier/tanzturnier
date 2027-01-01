@@ -106,6 +106,9 @@ std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit 
 // "09:42" aus "2026-12-19T09:42:00"; leer, wenn keine Uhrzeit enthalten ist.
 std::string uhrzeitAus(const std::string &iso);
 
+// Warum für eine Nachmeldung zu spät ist (abgeschlossen, fällt aus, schon gewertet); kombiniert zählt das führende
+// Turnier. Leer = geht noch.
+std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &t);
 // Turniere im Bereich, zu denen das Paar noch nicht (oder abgemeldet) gemeldet ist.
 std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId);
 // Nachmeldung nach Veranstaltung::checkin: nicht erlaubt (Fehler), direkt

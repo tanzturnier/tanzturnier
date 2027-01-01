@@ -247,6 +247,9 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
     kopie.dqAufruecken = false;
     kopie.esvGesperrt.clear();
     kopie.ablauf.gerichtswechsel.clear();
+    // Sonst führten zwei Turniere denselben Partner; dessen Paare gehören nicht zur Kopie.
+    kopie.kombination = {};
+    std::erase_if(kopie.meldungen, [](const Meldung &m) { return m.ursprungTurnierId != 0; });
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {
             m.anwesenheit = Anwesenheit::Offen;
@@ -307,6 +310,7 @@ void entferneTurnier(Veranstaltung &v, int index)
     if (index < 0 || index >= static_cast<int>(v.turniere.size()))
         return;
     entferneTurnierAusZeitplan(v, v.turniere[static_cast<size_t>(index)].id);
+    gibPartnermeldungenZurueck(v, v.turniere[static_cast<size_t>(index)]); // die Paare der Partner bleiben gemeldet
     v.turniere.erase(v.turniere.begin() + index);
     raeumeErrechneteKombinationen(v);
 }
