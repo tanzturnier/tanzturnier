@@ -17,4 +17,8 @@ void richteFenstergroesseEin();
 // Nicht für die Videoausgabe, dort ist die Größe das Bildformat.
 void begrenzeAufBildschirm(QWidget *fenster);
 
+// Startfenster auf macOS: vor show(), aber mit fertigem Inhalt. Das System setzt es sonst etwas
+// über die Mitte.
+void zentriere(QWidget *fenster);
+
 } // namespace tz
