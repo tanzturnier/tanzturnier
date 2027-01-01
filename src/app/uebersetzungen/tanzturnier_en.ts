@@ -3853,6 +3853,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Digi %1 assigned to this competition computer by %2</translation>
     </message>
     <message>
+        <source>Für dieses Turnier sind schon Wertungen erfasst. Die Wettbewerbsart lässt sich nicht mehr ändern.</source>
+        <translation>Scores have already been recorded for this competition. The type of competition can no longer be changed.</translation>
+    </message>
+    <message>
         <source>Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.</source>
         <translation>At WDSF competitions only the Chairperson may reopen a submitted sheet for correction. Please unlock it in the program on the competition computer, where the Chairperson’s password is requested.</translation>
     </message>

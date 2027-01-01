@@ -162,6 +162,38 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         pruefe(!s.losKnopf()->isEnabled(), QStringLiteral("UX3-3: „Neu auslosen“ in der beendeten Runde gesperrt"));
     }
 
+    // UX3-2 und UX3-4: Angaben auf der Turnierseite
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.ergebnislisteErstellt = t.ablauf.berichtErstellt = t.ablauf.esvErstellt = true;
+        TurnierSeite s(k);
+        s.zeige(0);
+        const auto waehleAnderes = [&](QComboBox *b) {
+            const QString bisher = b->currentData().toString();
+            for (int i = 0; i < b->count(); ++i)
+                if (const QString d = b->itemData(i).toString(); !d.isEmpty() && d != bisher && !d.startsWith(u'\x01')) {
+                    b->setCurrentIndex(i);
+                    emit b->activated(i);
+                    return true;
+                }
+            return false;
+        };
+        const std::string klasse = t.startklasse;
+        const bool gewechselt = waehleAnderes(s.startklassenWahl());
+        pruefe(gewechselt && t.startklasse != klasse && !t.ablauf.ergebnislisteErstellt && !t.ablauf.berichtErstellt && !t.ablauf.esvErstellt,
+               QStringLiteral("UX3-2: nach der Klassenänderung gelten Ergebnisliste, Bericht und ESV-Datei nicht mehr als erledigt"));
+        const std::string art = t.wettbewerbsart;
+        bool versucht = false;
+        const QString text = fensterBei([&] { versucht = waehleAnderes(s.wettbewerbsartWahl()); });
+        pruefe(versucht && t.wettbewerbsart == art,
+               QStringLiteral("UX3-4: Wettbewerbsart im gewerteten Turnier bleibt (%1 → %2, %3)")
+                   .arg(QString::fromStdString(art), QString::fromStdString(t.wettbewerbsart), text));
+    }
+
 }
 
 } // namespace tz
