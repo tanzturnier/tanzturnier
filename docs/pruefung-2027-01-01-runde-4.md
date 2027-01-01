@@ -59,7 +59,7 @@ Drei unabhängige Prüfer haben fünfzehn Fälle nachgestellt, meist mit eigenen
 
 ## 4. Entscheidungen und Fragen
 
-- **R4-KW-2, Nutzer:** Soll eine Barauszahlung zu einer Überweisung buchbar sein? Bisher ist es als Festlegung ausgeschlossen.
+- **R4-KW-2, entschieden:** Eine Barauszahlung zu einer Überweisung soll buchbar sein (Nutzer, nach der Runde). Die bisherige Festlegung entfällt.
 - **WDSF, Abzüge:** Die Regeln für Caribbean Dances 2025 (Tabelle der Strafen, S. 32 und 33) nennen Abzüge von einzelnen Kriterien. Rechnen die Wertungsrichter sie schon in ihre Note ein? Dann braucht das Programm nichts. Der Kommentar an `kAjsAbzugSichtbar`, kein Regelwerk kenne einen Abzug, stimmt so nicht.
 - **WDSF, R4-BC-2:** Darf ein ausgeschiedenes Paar über „Paar fehlt auf dem Bogen“ wieder aufgenommen werden?
 - **DTV, R4-TV-4:** Gilt das Verbot der Startnummern vor dem Start einer Meisterschaft auch für die Videoübertragung?
