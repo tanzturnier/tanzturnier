@@ -138,7 +138,7 @@ private slots:
         QCOMPARE(e.mindestalter, 18);
         QVERIFY(!e.aufstiegswertung);
         QCOMPARE(e.fundstelle("pilot"), std::string("Anhang 8"));
-        QCOMPARE(tso("2027").revision, 18);
+        QCOMPARE(tso("2027").revision, 19);
         QVERIFY(!tso("2026").regeln.equality.vorhanden); // 2026 bleibt unverändert
     }
 

@@ -187,6 +187,23 @@ Zulassung von Equality-Paaren (gleichgeschlechtliche oder geschlechtsunabhängig
 
 Die Prüfung (`src/kern/equality.*`) liefert nur Hinweise, sie sperrt nichts: beim Melden (Starterformular), im Check-in, im Prüfschritt und in der Hinweisliste vor dem Start.
 
+### `regeln.turnierserien` (optional, seit 2027-01-02)
+
+Serienwertung der Senioren-Turnierserien nach TSO 2027 F I 4.12 und 4.13. Nur in `dtv-tso-2027.json` (ab Revision 19). Fehlt der Block, gibt es für die Fassung keine Serienwertung.
+
+| Feld | Inhalt |
+|---|---|
+| `startgruppen[]` | Pflicht, nicht leer. Je Startgruppe eine eigene Serie; jede muss in einer Wettbewerbsart vorkommen |
+| `abschlussform` | optional: Kürzel der Turnierform, die das Abschlussturnier kennzeichnet (2027: `SA`) |
+| `qualifikationen` | Vorgabe für die Zahl der Qualifikationsturniere (≥ 1), im Fenster änderbar |
+| `teiler` | gewertet werden `qualifikationen / teiler`, abgerundet |
+| `faktorAbschluss` | Faktor für die Punkte des Abschlussturniers |
+| `punkte[]` | Punkte für Platz 1, 2, …; nicht steigend, nicht kleiner als `punkteDanach` |
+| `punkteDanach` | Punkte für alle Plätze hinter der Tabelle |
+| `fundstellen[]`, `kommentar` | Text |
+
+Die Rechnung steht in `src/kern/serienwertung.*`, die Auslegungen in `docs/wettbewerbsarten/senioren-serien.md`.
+
 ### `regeln.doppelstart` (optional, seit 2026-12-21, Paket 1)
 
 Doppelstart nach TSO 2027 F I 5.3 und Anhang 6. Nur in `dtv-tso-2027.json` (Revision 2). Fehlt der Block, zeigt das Programm bei einem Doppelstart „nicht prüfbar“ als Hinweis (AP1.16 in `docs/wettbewerbsarten/annahmen-paket1.md`). Schema 1 und 2 lesen den Block mit demselben Code (`leseDoppelstart` in `src/daten/regelwerkdatei.cpp`); ein unbekanntes Feld ist in Schema 1 eine Warnung, in Schema 2 ein Fehler mit Feldpfad. Alle genannten Startgruppen und Klassen müssen in einer Wettbewerbsart vorkommen.

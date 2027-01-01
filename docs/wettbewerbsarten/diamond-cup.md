@@ -51,5 +51,5 @@ Quellen: TSO 2027 F I 4.12.3 (Qualifikation) und 4.13.1.3 (Abschluss), Ausschrei
 
 ## Nicht umgesetzt
 
-- Serienwertung über die Turniere der Serie
+- Startrecht zum Abschlussturnier. Die Serienwertung gibt es seit 2027-01-02 (`senioren-serien.md`).
 - Mannschaftswettbewerbe der Serie

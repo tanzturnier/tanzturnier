@@ -308,6 +308,7 @@ signals:
 
 private:
     void zeigeLigatabelle();
+    void zeigeSerienwertung();
     void oeffne();
     bool speichern();
     bool speichernUnter();

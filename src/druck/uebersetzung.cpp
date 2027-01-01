@@ -1066,6 +1066,22 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Liga|n = nicht angetreten, D = disqualifiziert, A = abgebrochen, – = Platzziffer fehlt, ? = Reihenfolge offen",
          "n = did not start, D = disqualified, A = stopped, – = place mark missing, ? = order undecided"},
 
+        // --- Serienwertung (serienwertung.cpp) ---------------------------------------
+        {"Serie|Serienwertung", "Series standings"},
+        {"Serie|Paar", "Couple"},
+        {"Serie|Abschluss", "Final event"},
+        {"Serie|Turnier %1", "Competition %1"},
+        {"Serie|Turnier", "Competition"},
+        {"Serie|Turniere der Serie", "Competitions of the series"},
+        {"Serie|Ort", "Place"},
+        {"Serie|Quelle", "Source"},
+        {"Serie|von Hand ergänzt", "entered by hand"},
+        {"Serie|Veranstaltungsdatei", "event file"},
+        {"Serie|Je Turnier Platz / Punkte. In Klammern: zählt nicht, weil bessere Wertungen vorliegen. D = disqualifiziert.",
+         "Place / points per competition. In brackets: not counted because better results exist. D = disqualified."},
+        {"Serie|Es zählen die besten %1 Qualifikationsturniere, das Abschlussturnier doppelt.",
+         "The best %1 qualifying competitions count, the final event counts double."},
+
         // --- Startgeld (startgeldlisten.cpp) -----------------------------------------
         {"Startgeld-Abrechnung", "Entry fee statement"},
         {"Startgeld|%1 Paare mit offenem Betrag.", "%1 couples with an outstanding amount."},

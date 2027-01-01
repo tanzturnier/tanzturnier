@@ -16,6 +16,28 @@
 #include <set>
 
 namespace tz {
+
+// Zum Vergleichen: klein, ohne Leerzeichen; Umlaute (UTF-8, U+00C0–U+00DE) ebenso.
+std::string vergleichsform(const std::string &s)
+{
+    std::string r;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        auto c = static_cast<unsigned char>(s[i]);
+        if (c == ' ' || c == '\t')
+            continue;
+        if (c == 0xC2 && i + 1 < s.size() && static_cast<unsigned char>(s[i + 1]) == 0xA0) { // geschütztes Leerzeichen
+            ++i;
+            continue;
+        }
+        if (c >= 'A' && c <= 'Z')
+            c = static_cast<unsigned char>(c + 32);
+        else if (c >= 0x80 && c <= 0x9E && !r.empty() && static_cast<unsigned char>(r.back()) == 0xC3)
+            c = static_cast<unsigned char>(c + 32);
+        r += static_cast<char>(c);
+    }
+    return r;
+}
+
 namespace {
 
 std::optional<Ligaregeln> ausRegelwerk(const Turnier &t, const Regelwerk &r)
@@ -107,27 +129,6 @@ void setzeWertungen(Ligateilnehmer &x, const Turnier &t, const std::vector<int> 
         x.wertung = Ligawertung::Kreuze;
         return;
     }
-}
-
-// Zum Vergleichen: klein, ohne Leerzeichen; Umlaute (UTF-8, U+00C0–U+00DE) ebenso.
-std::string vergleichsform(const std::string &s)
-{
-    std::string r;
-    for (std::size_t i = 0; i < s.size(); ++i) {
-        auto c = static_cast<unsigned char>(s[i]);
-        if (c == ' ' || c == '\t')
-            continue;
-        if (c == 0xC2 && i + 1 < s.size() && static_cast<unsigned char>(s[i + 1]) == 0xA0) { // geschütztes Leerzeichen
-            ++i;
-            continue;
-        }
-        if (c >= 'A' && c <= 'Z')
-            c = static_cast<unsigned char>(c + 32);
-        else if (c >= 0x80 && c <= 0x9E && !r.empty() && static_cast<unsigned char>(r.back()) == 0xC3)
-            c = static_cast<unsigned char>(c + 32);
-        r += static_cast<char>(c);
-    }
-    return r;
 }
 
 bool gleicheFormation(const Ligaformation &f, const Ligateilnehmer &x)
