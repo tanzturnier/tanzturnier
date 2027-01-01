@@ -1659,7 +1659,7 @@ void VideoSteuerung::fuelleAbhaengige()
         const Englischbereich bereich(t && videoEnglisch(*t));
         if (t)
             for (int i = static_cast<int>(t->runden.size()) - 1; i >= 0; --i)
-                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(m_v, *t, i));
+                m_pauseMit->addItem(videoKlassenName(m_v, *t) + QStringLiteral(" · ") + anzeigeRunde(m_v, *t, i));
         for (const Turnier &x : m_v.turniere)
             m_pauseMit->addItem(videoTurnierName(x));
         m_pauseMit->setCurrentIndex(-1);
@@ -2790,7 +2790,7 @@ Videoszene VideoSteuerung::mitRand(Videoszene s) const
         const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) { return t.id == m_eckeTurnierId; });
         if (it != m_v.turniere.end()) {
             const Englischbereich bereich(videoEnglisch(*it));
-            s.randfelder.insert(QStringLiteral("turnier"), videoTurnierName(*it));
+            s.randfelder.insert(QStringLiteral("turnier"), videoKlassenName(m_v, *it));
             s.randfelder.insert(QStringLiteral("runde"), videoRundenName(m_v, *it, m_eckeRunde));
         }
     }

@@ -12,6 +12,7 @@
 #include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/zeitplan.h"
 #include "tvexport/tvexport.h"
 #include "videoautomatik.h"
 
@@ -532,6 +533,28 @@ private slots:
         for (const Automatikschritt &x : videoAutomatik(vorher, [](const Turnier &) { return true; }, QDateTime::fromString(QStringLiteral("2027-03-13T14:05:00"), Qt::ISODate)).schritte)
             titel << x.wahl.text1;
         QVERIFY2(titel.contains(beide), qPrintable(titel.join(u'|')));
+    }
+
+    // R4-TV-1 (Prüfrunde 4, 2027-01-01): Auch Zeitplan, „Als Nächstes“ und Eröffnung nennen beide Klassen.
+    void videoNenntBeideKlassenVorDemStart()
+    {
+        Veranstaltung v = abend({{"Junioren II", {3, 5, 6, 8}}, {"Jugend", {1, 2, 4, 7, 9}}});
+        v.turniere[0].runden.clear();
+        v.turniere[0].ablauf = {};
+        QVERIFY(planeTurnierEin(v, 1, "2027-03-13", 0));
+        v.zeitplan.tage.at(0).beginn = "14:00";
+        veroeffentlicheZeitplan(v, "2027-03-13T12:00:00");
+        for (Videobild b : {Videobild::Zeitplan, Videobild::AlsNaechstes, Videobild::Eroeffnung}) {
+            Videowahl w;
+            w.bild = b;
+            w.turnier = 0;
+            w.jetzt = QDateTime::fromString(QStringLiteral("2027-03-13T12:00:00"), Qt::ISODate);
+            const Videoszene s = baueVideoszene(v, w);
+            QString alles = s.titel + u'|' + s.untertitel + u'|' + s.hervorgehoben;
+            for (const Videozeile &z : s.zeilen)
+                alles += u'|' + z.mitte + u'|' + z.rechts;
+            QVERIFY2(alles.contains(QStringLiteral("Junioren II / Jugend B Standard")), qPrintable(videobildName(b) + u'|' + alles + s.hinweis));
+        }
     }
 
     // TV3-2: Wer vor der Endrunde zurückzieht, zählt weder bei „Tanz“ noch bei „Qualifizierte“ mit.
