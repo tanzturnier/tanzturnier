@@ -14680,6 +14680,14 @@ Has this round already been danced? If so, you go on to the marks without a draw
         <translation>Overview of all procedures</translation>
     </message>
     <message>
+        <source>%1 Cup</source>
+        <translation>%1 Cup</translation>
+    </message>
+    <message>
+        <source>gewöhnliche Runden</source>
+        <translation>usual rounds</translation>
+    </message>
+    <message>
         <source>Wettbewerbsart / Runde</source>
         <translation>Competition type / round</translation>
     </message>
