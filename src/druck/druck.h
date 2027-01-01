@@ -248,6 +248,7 @@ struct Dokument {
     // Freie Seiten in eigener Blattgröße (Layout, mm, schon ausgerichtet);
     // 0: A4 nach `querformat`.
     double seiteBreiteMm = 0, seiteHoeheMm = 0;
+    bool grosseSchrift = false; // Tabellen größer gesetzt: Moderationsunterlagen (R2-MT-9)
 };
 
 enum class Liste {

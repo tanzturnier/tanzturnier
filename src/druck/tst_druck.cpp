@@ -1416,6 +1416,15 @@ private slots:
         QCOMPARE(erzeuge(vorher, {Liste::KorrigierteStartliste, 0}).abschnitte[0].hinweise[0], QStringLiteral("13 von 16 gemeldeten Paaren starten."));
     }
 
+    // R2-MT-9: Moderationsunterlagen sind am Mikrofon lesbar gesetzt.
+    void moderationInGrosserSchrift()
+    {
+        const Veranstaltung w = mitRunden();
+        QVERIFY(erzeuge(w, {Liste::Vorstellungsliste, 0, 1}).grosseSchrift);
+        QVERIFY(erzeuge(w, {Liste::Siegerehrungsliste, 0, -1}).grosseSchrift);
+        QVERIFY(!erzeuge(w, {Liste::Startliste, 0, -1}).grosseSchrift);
+    }
+
     // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
     void vorstellungslisteMitDuellen()
     {

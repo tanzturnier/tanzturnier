@@ -139,6 +139,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
     Dokument d = kopf(v, turnierIndex, Liste::Siegerehrungsliste);
     if (!d.fehler.isEmpty())
         return d;
+    d.grosseSchrift = true;
     Endstand e = endstand(v, v.turniere[static_cast<std::size_t>(turnierIndex)]);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
@@ -208,6 +209,7 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     Dokument d = kopf(v, turnierIndex, Liste::Vorstellungsliste);
     if (!d.fehler.isEmpty())
         return d;
+    d.grosseSchrift = true;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     if (rundenIndex < 0) {
         d.fehler = QSATZ("Bitte eine Runde wählen.");
