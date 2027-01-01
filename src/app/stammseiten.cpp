@@ -11,6 +11,7 @@
 #include "esv/zweimport.h"
 #include "anzeigenamen.h"
 #include "startnummerndialog.h"
+#include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
@@ -1764,7 +1765,7 @@ void StarterSeite::zeigeDetail()
     m_teilnahme->clear();
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
-        const Meldung *m = s ? meldungVon(t, s->id) : nullptr;
+        const Meldung *m = s ? meldungZu(*m_k.v, t, s->id) : nullptr;
         QString text = anzeigeTitel(t, i);
         if (m)
             text += tr("  – Nr. %1").arg(m->startnummer);
@@ -1947,19 +1948,21 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     const int ti = item->data(Qt::UserRole).toInt();
     if (ti < 0 || ti >= static_cast<int>(m_k.v->turniere.size()))
         return;
-    Turnier &t = m_k.v->turniere[static_cast<size_t>(ti)];
+    Turnier &gewaehlt = m_k.v->turniere[static_cast<size_t>(ti)];
+    Turnier &t = meldeort(*m_k.v, gewaehlt); // kombiniert: Die Meldung steht im führenden Turnier
+    const int ort = static_cast<int>(&t - m_k.v->turniere.data());
     if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
         Systemmeldung::information(this, tr("Teilnahme an den Turnieren"),
                                    tr("„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und "
-                    "hier noch einmal versuchen.").arg(anzeigeTitel(t, ti), wer));
+                    "hier noch einmal versuchen.").arg(anzeigeTitel(t, ort), wer));
         const QSignalBlocker b(m_teilnahme);
-        item->setCheckState(meldungVon(t, s->id) ? Qt::Checked : Qt::Unchecked);
+        item->setCheckState(meldungZu(*m_k.v, gewaehlt, s->id) ? Qt::Checked : Qt::Unchecked);
         return;
     }
-    const Meldung *gemeldet = meldungVon(t, s->id);
+    const Meldung *gemeldet = meldungZu(*m_k.v, gewaehlt, s->id);
     if (const QString grund = !aenderungGesperrt(*m_k.v, t).empty() ? kernText(aenderungGesperrt(*m_k.v, t))
                               : item->checkState() != Qt::Checked && !teilnahmeGesperrt(*m_k.v, t, s->id).empty() ? kernText(teilnahmeGesperrt(*m_k.v, t, s->id))
-                              : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(*m_k.v, t, s->id))
+                              : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(*m_k.v, gewaehlt, s->id))
                               : item->checkState() != Qt::Checked && gemeldet && gemeldet->ausEsv
                                   ? tr("Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.")
                                   : QString();
@@ -1970,12 +1973,10 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
         return;
     }
     if (item->checkState() == Qt::Checked) {
-        const bool nachgemeldet = !gemeldet && meldungIstNachmeldung(t);
-        Meldung &neu = melde(*m_k.v, t, s->id);
-        if (nachgemeldet)
-            kennzeichneNachmeldung(t, neu, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+        if (!gemeldet)
+            meldeVonHand(*m_k.v, gewaehlt, s->id, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), nullptr);
         bieteWdsfNummernAn(this, m_k, t, {s->id});
-    } else if (const Meldung *m = meldungVon(t, s->id)) {
+    } else if (const Meldung *m = gemeldet) {
         const int nr = m->startnummer;
         const bool inRunde = std::any_of(t.runden.begin(), t.runden.end(), [nr](const Runde &r) {
             return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
@@ -1985,14 +1986,14 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
                                      tr("Nr. %1 steht in „%2“ schon in einer Runde und wird dort gestrichen. "
                                         "Trotzdem zurücknehmen?")
                                          .arg(nr)
-                                         .arg(anzeigeTitel(t, ti)) + QStringLiteral("\n\n") + herausnehmenText(m_k))
+                                         .arg(anzeigeTitel(t, ort)) + QStringLiteral("\n\n") + herausnehmenText(m_k))
                     != QMessageBox::Yes
                 || !sichereVorHerausnehmen(this, m_k))) {
             const QSignalBlocker b(m_teilnahme);
             item->setCheckState(Qt::Checked);
             return;
         }
-        meldeAb(*m_k.v, t, s->id);
+        meldeAb(*m_k.v, meldungVon(t, s->id) == m ? t : gewaehlt, s->id); // in einer älteren Datei noch im Partner
     }
     fuelleListe();
     zeigeDetail();

@@ -412,6 +412,7 @@ public:
     // Ohne Dialog (auch für den Selbsttest): vorhandenen Starter melden bzw.
     // neuen Starter anlegen und melden. Liefert die Zeile oder -1.
     int meldeStarter(int starterId);
+    bool meldenImFuehrenden(); // mit Hinweis, wohin
     int neuerStarter();
     // Testmodus (kern/testmodus.h): erfundene Starter anlegen und melden – Paare,
     // Teams oder Einzelstarter, je nach Turnier; liefert ihre Zahl.

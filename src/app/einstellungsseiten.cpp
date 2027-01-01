@@ -8,6 +8,7 @@
 #include "umbruchzeile.h"
 
 #include "kern/errechnetekombination.h"
+#include "kern/kombiniert.h"
 
 #include <QCheckBox>
 #include <QDate>
@@ -294,10 +295,28 @@ void TurniereSeite::loeschenDialog()
                                      .arg(anzeigeTitel(t, i), bei));
         return;
     }
+    // Kombiniert: Das Löschen gibt die Meldungen der Partner zurück (entferneTurnier), ändert also auch diese Turniere.
+    if (m_k.turnierBearbeitetVon)
+        for (const Turnier *p : partnerturniere(*m_k.v, t))
+            if (const QString bei = m_k.turnierBearbeitetVon(p->id); !bei.isEmpty()) {
+                Systemmeldung::information(this, tr("Turnier löschen"), tr("„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an Rechner „%3“ "
+                                                                         "bearbeitet. Bitte dort die Seite verlassen und dann noch einmal löschen.")
+                                                                          .arg(anzeigeTitel(t, i), anzeigeTitel(*p, static_cast<int>(p - m_k.v->turniere.data())), bei));
+                return;
+            }
     QString frage = tr("„%1“ löschen?").arg(anzeigeTitel(t, i));
-    if (!t.meldungen.empty())
-        frage += QLatin1Char('\n') + tr("%1 Meldungen fallen weg; die Starter bleiben in der zentralen Liste.")
-                                         .arg(t.meldungen.size());
+    const auto eigene = std::count_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return ursprungDerMeldung(t, m) == t.id; });
+    if (eigene > 0)
+        frage += QLatin1Char('\n') + tr("%1 Meldungen fallen weg; die Starter bleiben in der zentralen Liste.").arg(eigene);
+    for (const Turnier *p : partnerturniere(*m_k.v, t))
+        frage += QLatin1Char('\n') + tr("Das Turnier ist mit „%1“ kombiniert. Dessen %2 Meldungen gehen dorthin zurück und bleiben erhalten.")
+                                         .arg(anzeigeTitel(*p, static_cast<int>(p - m_k.v->turniere.data())))
+                                         .arg(std::count_if(t.meldungen.begin(), t.meldungen.end(), [p](const Meldung &m) { return m.ursprungTurnierId == p->id; }));
+    if (const Turnier *f = fuehrendesTurnier(*m_k.v, t))
+        frage += QLatin1Char('\n') + tr("Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze "
+                                         "gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.")
+                                         .arg(anzeigeTitel(*f, static_cast<int>(f - m_k.v->turniere.data())))
+                                         .arg(std::count_if(f->meldungen.begin(), f->meldungen.end(), [&](const Meldung &m) { return m.ursprungTurnierId == t.id; }));
     if (hatWertungen(t))
         frage += QLatin1Char('\n') + tr("Das Turnier enthält schon Wertungen – sie gehen verloren.");
     for (const ErrechneteKombination &e : m_k.v->errechneteKombinationen)

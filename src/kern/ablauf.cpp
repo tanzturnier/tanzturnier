@@ -1775,8 +1775,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             h.stand = satz("%1 von %2 Paaren anwesend, %3 offen", anwesend, gemeldet, offen);
             h.rest = satz("Noch %1 offen", offen);
         }
-        // Erst jetzt im Partner nachgemeldet. Hält nicht auf, legeErsteRundeMitDialogAn fragt: Übernehmen kann nur der
-        // Hauptrechner, und der ist vielleicht nicht erreichbar.
+        // Aus einer älteren Datei. Hält nicht auf, legeErsteRundeMitDialogAn fragt: Übernehmen kann nur der Hauptrechner, und
+        // der ist vielleicht nicht erreichbar.
         if (const int n = t.runden.empty() ? offeneMeldungenImPartner(v, t) : 0) {
             const std::string steht = n == 1 ? satz("Meldung steht") : satz("Meldungen stehen");
             h.stand = satz("%1; %2 %3 noch im Partnerturnier", h.stand, n, steht);
@@ -2321,6 +2321,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
     for (const Meldung &m : t.meldungen) // in jedem Schritt: Eine vergessene Sperre fehlte sonst im Ergebnis
         if (istGesperrt(v, m.starterId))
             h.push_back(satz("Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.", m.startnummer));
+    if (t.ablauf.schritt != Ablaufschritt::Pruefung) // dort in starthinweise
+        if (std::string x = partnermeldungenHinweis(v, t); !x.empty())
+            h.push_back(std::move(x));
     // Nach einer Korrektur schon beim Werten und beim Ergebnis sagen, nicht erst am Turnierende (kern/abschluss.cpp).
     if (t.ablauf.schritt == Ablaufschritt::Wertung || t.ablauf.schritt == Ablaufschritt::Endrundenergebnis)
         for (int davor = 0; davor < ri; ++davor)

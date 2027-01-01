@@ -67,6 +67,8 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
                   : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden (TSO %3)",
                          name, davor, fs(Fundstelle::Turnierbericht))));
     }
+    if (!l.partnermeldungen.empty())
+        neu(l.partnermeldungen);
     if (l.stichrundenOffen > 0)
         neu(anzahl(l.stichrundenOffen, (!tso ? satz("Stichrunde(n) offen") : satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht)))));
     if (l.stichrundenWeiterGeteilt > 0)

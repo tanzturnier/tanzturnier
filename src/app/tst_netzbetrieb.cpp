@@ -3447,6 +3447,44 @@ private slots:
         QCOMPARE(meldungVon(*a1.turnier(2), 1)->startnummer, meldungVon(*hr.turnier(2), 1)->startnummer);
     }
 
+    // Kombiniert: Die Nachmeldung zum Partner steht im führenden Turnier. Wer das gerade hält, verliert sie sonst mit dem
+    // nächsten eigenen Stand.
+    void nachmeldungZumPartnerUeberDasNetz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-c9");
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        v.turniere[1].meldungen.clear();
+        std::erase_if(v.turniere[0].meldungen, [](const Meldung &m) { return m.starterId == 1; });
+        v.turniere[0].kombination.mitTurnierIds = {2};
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        const auto nach = [](const char *k) { return checkin(k, 1, {{2, {}, {}, true, Sonderstart::Keine}}); };
+        QVERIFY(a2.sperre(1));
+        QVERIFY(stelle(a1, nach("p-1")));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QVERIFY(!ergebnis[0][1].toBool());
+        QVERIFY(ergebnis[0][2].toString().contains(QStringLiteral("AP2")));
+        a2.b->sperreFreigeben(1);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QVERIFY(stelle(a1, nach("p-2")));
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::Anwesend));
+        for (Platz *p : {&hr, &a1, &a2}) {
+            QCOMPARE(meldungVon(*p->turnier(1), 1)->ursprungTurnierId, 2);
+            QVERIFY(p->turnier(2)->meldungen.empty());
+        }
+        // Anwesenheit von einem Rechner mit älterem Programmstand: nennt das Partnerturnier.
+        QVERIFY(stelle(a1, checkin("p-3", 1, {{2, Anwesenheit::Anwesend, Anwesenheit::FehltEntschuldigt, false, Sonderstart::Keine}})));
+        QVERIFY(ueberall(hr, a1, a2, 1, 1, Anwesenheit::FehltEntschuldigt));
+        // Prüfliste: Was im führenden Turnier schon steht, fehlt nicht mehr.
+        GesicherteEingabe e;
+        e.bereich = QStringLiteral("checkin");
+        e.stand = QJsonObject{{QStringLiteral("buchungen"), QJsonArray{checkinbuchungNachJson(nach("p-4"))}}};
+        QVERIFY(offeneCheckins(hr.v, e).buchungen.isEmpty());
+        QVERIFY(offeneCheckins(hr.v, e).hindernisse.isEmpty());
+    }
+
     // Verdichtet der Hauptrechner, erfährt ein neuer Platz trotzdem, dass er Check-ins annimmt.
     void checkinNachVerdichten()
     {

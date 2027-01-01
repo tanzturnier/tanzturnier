@@ -217,8 +217,15 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     const Turnier &t = fuehrend ? *fuehrend : eigenes;
     const std::vector<const Meldung *> meldungen = meldungenDesTurniers(v, eigenes);
     std::set<int> eigene;
+    // Aus einer älteren Datei noch im Partnerturnier und nicht übernommen: gemeldet, aber nicht angetreten.
+    QStringList liegen;
+    for (const Turnier *p : fuehrend ? std::vector<const Turnier *>{&eigenes} : partnerturniere(v, eigenes))
+        for (const Meldung &m : p->meldungen)
+            if (m.status != Meldestatus::Abgemeldet)
+                liegen << QString::number(m.startnummer);
     for (const Meldung *m : meldungen)
-        eigene.insert(m->startnummer);
+        if (!fuehrend || m->ursprungTurnierId != 0)
+            eigene.insert(m->startnummer);
     const std::set<int> *const nur = fuehrend ? &eigene : nullptr;
     const auto dabei = [&](int nr) { return !nur || nur->count(nr) > 0; };
     const auto zahlEigene = [&](const std::vector<int> &l) { return static_cast<int>(std::count_if(l.begin(), l.end(), dabei)); };
@@ -235,6 +242,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         }
         ++gemeldet;
         nach += m.status == Meldestatus::Nachgemeldet;
+        if (fuehrend && m.ursprungTurnierId == 0)
+            continue;
         angetreten += m.anwesenheit == Anwesenheit::Anwesend && !nieGestartet(t, m.startnummer);
         bool entschuldigt = false;
         const bool trotzCheckin = fehltTrotzCheckin(t, m, &entschuldigt); // Vermerk der Runde oder nie aufgenommen
@@ -267,6 +276,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         allg.insert(verbandDesTurniers(t) == Verband::TAF ? 8 : 9, {tx("Chairperson"), person(v, t.rollen.chairmanId)});
     if (!gesperrt.isEmpty())
         allg.append({tx("Vorläufig gesperrt"), tx("Nr. %1").arg(gesperrt.join(QStringLiteral(", ")))});
+    if (!liegen.isEmpty() && !t.runden.empty())
+        allg.append({tx("Nicht übernommen"), tx("Nr. %1 noch im Partnerturnier gemeldet, nicht mitgetanzt").arg(liegen.join(QStringLiteral(", ")))});
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
         allg.append({tx("Zustand"), tx("Turnier fällt aus")});
     d.abschnitte << angaben(tx("Allgemeine Angaben"), allg);

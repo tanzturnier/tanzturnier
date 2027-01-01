@@ -50,7 +50,9 @@ int freieWdsfNummer(const Veranstaltung &v, const Turnier &t, int starterId);
 bool brauchtNeueNummer(const Veranstaltung &v, const Turnier &t, int starterId);
 
 // Meldet den Starter zum Turnier (falls noch nicht gemeldet) und vergibt die
-// Startnummer. Liefert die Meldung.
+// Startnummer. Liefert die Meldung. Bei einem Partner eines kombinierten Turniers
+// steht sie im führenden; gibt es den Starter dort schon, ist es diese Meldung
+// (vorher kombinationSperrtMeldung fragen, kern/kombiniert.h).
 Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
 // Setzt die Nummer einer Meldung (in allen Turnieren der Reichweite, einheitlich
 // auch als globale Nummer) und zieht die Runden samt Wertungen, Ausfällen und

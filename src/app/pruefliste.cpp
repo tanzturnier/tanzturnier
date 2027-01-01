@@ -2,6 +2,7 @@
 
 #include "daten/speicher.h"
 #include "esv/esv.h"
+#include "kern/kombiniert.h"
 #include "kern/startbuchpunkte.h"
 #include "kern/startgeld.h"
 #include "kern/stammdaten.h"
@@ -355,6 +356,8 @@ Checkinabgleich gleicheCheckinsAb(const Veranstaltung &v, const GesicherteEingab
                 continue;
             }
             const Meldung *m = meldungVon(*t, b.starterId);
+            if (!m || x.nachmeldung) // kombiniert: steht im führenden Turnier
+                m = meldungZu(v, *t, b.starterId);
             const bool gemeldet = m && m->status != Meldestatus::Abgemeldet;
             const bool erfuellt = gemeldet && (x.nachmeldung || m->anwesenheit == x.neu);
             if (erfuellt && einzeln.startbuch.empty())

@@ -2189,7 +2189,8 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
         const Starter *s = findeStarter(v, m->starterId);
         const QString p = s ? paar(*s) : QString();
         const QString verein = s ? q(s->verein.name) : QString();
-        if (nimmtTeil(v, t, *m)) {
+        // Noch im Partnerturnier (ältere Datei) und nicht übernommen: tanzt nicht mit, sobald dort Runden stehen.
+        if (nimmtTeil(v, t, *m) && !(fuehrend && m->ursprungTurnierId == 0 && !t.runden.empty())) {
             da.zeilen.append({{QString::number(m->startnummer), p, verein, land(t, s)}});
             continue;
         }

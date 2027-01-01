@@ -183,6 +183,10 @@ std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich 
         if (b.turnier >= 0 ? i == b.turnier : (b.tag.empty() || tagVon(t) == b.tag))
             r.push_back(i);
     }
+    // Kombiniert: Die Meldungen zum Partner stehen im führenden Turnier.
+    for (std::size_t i = 0, n = r.size(); i < n; ++i)
+        if (const int ort = meldeortIndex(v, r[i]); std::find(r.begin(), r.end(), ort) == r.end())
+            r.push_back(ort);
     return r;
 }
 
@@ -400,7 +404,7 @@ std::string uhrzeitAus(const std::string &iso)
 }
 
 // Für eine Nachmeldung zu spät: Das Paar stünde sonst gemeldet, aber ohne Platz im Ergebnis und in der ESV-Meldung.
-static std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &gemeldet)
+std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &gemeldet)
 {
     const Turnier *f = fuehrendesTurnier(v, gemeldet); // kombiniert: dort wird getanzt und gewertet
     const Turnier &t = f ? *f : gemeldet;
@@ -418,7 +422,7 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     std::vector<int> r;
     for (int i : turniereImBereich(v, b)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-        const Meldung *m = meldungVon(t, starterId);
+        const Meldung *m = meldungZu(v, t, starterId);
         if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty()
             && kombinationSperrtMeldung(v, t, starterId).empty())
             r.push_back(i);
@@ -438,7 +442,7 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()) || !findeStarter(v, starterId))
         return fehlt(satz("Turnier oder Starter nicht gefunden."));
     Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
-    if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
+    if (const Meldung *m = meldungZu(v, t, starterId); m && m->status != Meldestatus::Abgemeldet)
         return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
     if (const std::string grund = nachmeldungZuSpaet(v, t); !grund.empty())
         return fehlt(grund);
@@ -470,8 +474,10 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
         const auto t = std::find_if(kandidat.turniere.begin(), kandidat.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
         if (t == kandidat.turniere.end())
             return satz("Turnier nicht gefunden.");
-        const int i = static_cast<int>(t - kandidat.turniere.begin());
-        const Meldung *m = meldungVon(*t, b.starterId);
+        // Ein Rechner mit älterem Programmstand nennt auch für die Anwesenheit das Partnerturnier.
+        const int gemeldet = static_cast<int>(t - kandidat.turniere.begin());
+        const int i = e.nachmeldung || meldungVon(*t, b.starterId) ? gemeldet : meldeortIndex(kandidat, gemeldet);
+        const Meldung *m = e.nachmeldung ? meldungZu(kandidat, *t, b.starterId) : meldungVon(kandidat.turniere[static_cast<std::size_t>(i)], b.starterId);
         std::string fehler;
         if (e.nachmeldung) {
             if (m && m->status != Meldestatus::Abgemeldet)

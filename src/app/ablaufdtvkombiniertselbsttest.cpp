@@ -9,6 +9,7 @@
 
 #include "ablaufseite.h"
 #include "checkin.h"
+#include "einstellungsseiten.h"
 #include "hauptfenster.h"
 #include "seiten.h"
 #include "stammseiten.h"
@@ -123,8 +124,9 @@ public:
     void meldeNach(int ti, const QString &esvNummer);               // „Paar nachmelden …“ im führenden Turnier
     void kassiere(int nr, const QString &betrag, const QString &zahlart); // Check-in → „Startgeld …“
     void vergleicheStartgeld(const QString &name, const QList<QStringList> &jeTurnier, const QStringList &kasse, const QString &offen);
-    void rundeNurNachFrage(int partner);                                // im Partner steht noch eine Meldung
-    void meldetNichtZumPartner(int partner, int gewandert, bool runde); // Startliste, Starter und Check-in lehnen ab
+    void rundeNurNachFrage(int partner);                           // ältere Datei: im Partner steht noch eine Meldung
+    void meldetZumPartner(int partner, int gewandert, bool runde); // Startliste, Starter und Check-in
+    void loeschenNenntPartner(int partner, int seine);
     void sendeAnEsv(EsvGegenstelle &esv, int ti, const QStringList &erwarteteFehler);
 
 private:
@@ -177,12 +179,23 @@ void Kombibuehne::meldeNach(int ti, const QString &esvNummer)
     });
 }
 
-// Nach „Turnier beginnen“ in der Startliste des Partners gemeldet: Die erste Runde entsteht nicht stillschweigend ohne das Paar.
+// Datei eines älteren Programmstands: Im Partner steht noch eine Meldung. Die erste Runde entsteht nicht stillschweigend ohne das
+// Paar, der Schritt nennt es, und „Meldungen übernehmen …“ holt es herüber.
 void Kombibuehne::rundeNurNachFrage(int partner)
 {
     const Veranstaltung vorher = veranstaltung();
-    m_f.zeigeSeite(Seitenart::Startliste, partner);
-    pruefe(m_f.startlisteSeite()->neuerStarter() == 0, QStringLiteral("vor der ersten Runde nimmt die Startliste des Partners noch eine Meldung an"));
+    Veranstaltung &v = const_cast<Veranstaltung &>(veranstaltung());
+    Starter s;
+    s.id = naechsteId(v.starter);
+    s.partner.nachname = s.partnerin.nachname = "Muster210";
+    v.starter.push_back(s);
+    Meldung m;
+    m.starterId = s.id;
+    m.startnummer = 210;
+    m.anwesenheit = Anwesenheit::Anwesend;
+    v.turniere[static_cast<std::size_t>(partner)].meldungen.push_back(m); // heute nur noch aus einer Datei, die Programmwege melden ins führende
+    a()->zeige(m_turnier);
+    const QString hinweis = a()->hinweise()->text();
     QString text;
     imDialog([this] { a()->weiterKnopf()->click(); }, [&](QWidget *d) {
         for (const QLabel *l : d->findChildren<QLabel *>())
@@ -190,47 +203,96 @@ void Kombibuehne::rundeNurNachFrage(int partner)
         d->close(); // abbrechen
         return true;
     });
-    pruefe(text.contains(QStringLiteral("noch nicht übernommen: 1")) && text.contains(QStringLiteral("Hauptrechner")) && t().runden.empty(),
-           QStringLiteral("erste Runde erst nach Rückfrage zur Meldung im Partner: %1").arg(text.simplified()));
-    const_cast<Veranstaltung &>(veranstaltung()) = vorher; // zurück zum Ablauf
+    pruefe(text.contains(QStringLiteral("noch nicht übernommen: 1")) && text.contains(QStringLiteral("Hauptrechner")) && t().runden.empty()
+               && hinweis.contains(QStringLiteral("1 Meldung steht noch im Partnerturnier")),
+           QStringLiteral("erste Runde erst nach Rückfrage zur Meldung im Partner, der Schritt nennt sie: %1 | %2").arg(text.simplified(), hinweis));
+    const bool da = klick(a(), QStringLiteral("Meldungen übernehmen"));
+    const Meldung *drueben = findeMeldung(t(), 210);
+    pruefe(da && drueben && drueben->ursprungTurnierId == id(partner) && v.turniere[static_cast<std::size_t>(partner)].meldungen.empty()
+               && !a()->hinweise()->text().contains(QStringLiteral("noch im Partnerturnier")),
+           QStringLiteral("„Sonderfall …“, „Meldungen übernehmen …“ holt sie ins gemeinsame Turnier"));
+    v = vorher; // zurück zum Ablauf
     a()->zeige(m_turnier);
 }
 
-// Sonst doppeltes Startgeld (schon übernommen) oder ein Paar, das ohne Hinweis nicht mittanzt (Runde steht).
-void Kombibuehne::meldetNichtZumPartner(int partner, int gewandert, bool runde)
+// Ein gemeldetes Paar wird zum Partner nicht noch einmal gemeldet (sonst doppeltes Startgeld), ein neues steht sofort im
+// gemeinsam getanzten Turnier, auch wenn die Vorrunde schon steht.
+void Kombibuehne::meldetZumPartner(int partner, int gewandert, bool runde)
 {
-    const auto stand = [&] { return veranstaltung().turniere[static_cast<std::size_t>(partner)].meldungen.size() * 1000 + veranstaltung().starter.size(); };
+    const Veranstaltung anfang = veranstaltung();
+    Veranstaltung &v = const_cast<Veranstaltung &>(veranstaltung());
+    const auto stand = [&] { return v.turniere[static_cast<std::size_t>(partner)].meldungen.size() * 1000 + t().meldungen.size(); };
     const auto vorher = stand();
     const int wer = findeMeldung(t(), gewandert)->starterId;
-    if (runde) {
-        m_f.zeigeSeite(Seitenart::Startliste, partner);
-        m_f.startlisteSeite()->neuerStarter();
-    }
-    m_f.zeigeSeite(Seitenart::Starter);
+    m_f.zeigeSeite(Seitenart::Startliste, partner);
+    const bool inListe = m_f.startlisteSeite()->neuerStarter() >= 0;
+    Starter neu;
+    neu.id = naechsteId(v.starter);
+    neu.partner.nachname = neu.partnerin.nachname = "Muster211";
+    v.starter.push_back(neu);
     StarterSeite *s = m_f.starterSeite();
-    s->zeigeAlle();
-    s->waehleStarter(wer);
-    QString text;
-    imDialog([&] {
+    const auto hake = [&](int starter, Qt::CheckState an) {
+        m_f.zeigeSeite(Seitenart::Starter);
+        s->zeigeAlle();
+        s->waehleStarter(starter);
         for (int i = 0; i < s->teilnahme()->count(); ++i)
-            if (QListWidgetItem *x = s->teilnahme()->item(i); x->data(Qt::UserRole).toInt() == partner)
-                x->setCheckState(Qt::Checked);
-    }, [&](QWidget *d) {
-        for (const QLabel *l : d->findChildren<QLabel *>())
-            text += l->text();
-        d->close();
-        return true;
-    });
+            if (QListWidgetItem *x = s->teilnahme()->item(i); x->data(Qt::UserRole).toInt() == partner) {
+                const bool vorherAn = x->checkState() == Qt::Checked;
+                x->setCheckState(an);
+                return vorherAn;
+            }
+        return false;
+    };
+    // Starterliste: der Haken zeigt die Zugehörigkeit, auch wenn die Meldung im führenden Turnier steht.
+    const bool gehaktVorher = hake(wer, Qt::Checked);
+    const bool nichtDoppelt = stand() == vorher;
+    hake(neu.id, Qt::Checked);
+    const Meldung *m = meldungVon(t(), neu.id);
+    const bool sofort = m && m->ursprungTurnierId == id(partner) && m->status == Meldestatus::Nachgemeldet && stand() == vorher + 1;
+    const bool wiederWeg = hake(neu.id, Qt::Unchecked) && stand() == vorher;
+    pruefe(!inListe && gehaktVorher && nichtDoppelt && sofort && wiederWeg,
+           QStringLiteral("Starter melden zum Partner gleich ins gemeinsame Turnier%1, niemand doppelt (%2%3%4%5%6)")
+               .arg(runde ? QStringLiteral(" (Vorrunde steht)") : QString()).arg(inListe).arg(gehaktVorher).arg(nichtDoppelt).arg(sofort).arg(wiederWeg));
+    bool angenommen = true, neuesPaar = false;
     CheckinFenster *c = m_f.oeffneCheckin();
-    bool angenommen = true;
     c->setzeDialogErsatz([&](PaarCheckinDialog &d) { // sonst exec()
         angenommen = d.nachmelden(partner);
         return false;
     });
     c->oeffnePaar(wer);
+    c->setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        QString f;
+        neuesPaar = d.nachmelden(partner, &f);
+        d.alleAnwesend();
+        neuesPaar = neuesPaar && d.speichere(&f);
+        return neuesPaar;
+    });
+    c->oeffnePaar(neu.id);
     c->close();
-    pruefe(stand() == vorher && text.contains(QStringLiteral("Schon gemeldet")) && !angenommen,
-           QStringLiteral("zum Partner meldet niemand mehr doppelt oder ohne Runde%1: %2").arg(runde ? QStringLiteral(" (Vorrunde steht)") : QString(), text));
+    m = meldungVon(t(), neu.id);
+    a()->zeige(m_turnier);
+    const auto knoepfe = a()->findChildren<QPushButton *>();
+    const bool aufnehmen = std::any_of(knoepfe.begin(), knoepfe.end(), [this](const QPushButton *k) { return k->text().startsWith(QStringLiteral("In die Runde aufnehmen")) && k->isVisibleTo(a()); });
+    pruefe(!angenommen && neuesPaar && m && m->ursprungTurnierId == id(partner) && m->status == Meldestatus::Nachgemeldet && stand() == vorher + 1 && aufnehmen == runde,
+           QStringLiteral("Check-in meldet zum Partner gleich ins gemeinsame Turnier%1").arg(runde ? QStringLiteral(" und bietet die Aufnahme in die Vorrunde an") : QString()));
+    v = anfang;
+    a()->zeige(m_turnier);
+}
+
+// Das führende Turnier zu löschen nähme sonst die Paare des Partners mit, ohne es zu sagen.
+void Kombibuehne::loeschenNenntPartner(int partner, int seine)
+{
+    m_f.zeigeSeite(Seitenart::Turniere);
+    m_f.turniereSeite()->waehle(m_turnier);
+    QString text;
+    imDialog([this] { klick(m_f.turniereSeite(), QStringLiteral("Löschen")); }, [&](QWidget *d) {
+        for (const QLabel *l : d->findChildren<QLabel *>())
+            text += l->text();
+        d->close();
+        return true;
+    });
+    pruefe(text.contains(anzeigeTitel(veranstaltung().turniere[static_cast<std::size_t>(partner)], partner)) && text.contains(QStringLiteral("Dessen %1 Meldungen gehen dorthin zurück").arg(seine)),
+           QStringLiteral("Löschen nennt die Meldungen des Partners: %1").arg(text.simplified()));
 }
 
 void Kombibuehne::kassiere(int nr, const QString &betrag, const QString &zahlart)
@@ -750,8 +812,9 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
                               {"45,00", "10,00", "0,00", "55,00"},
                               QStringLiteral("102=7,50 103=12,50 104=12,50 105=12,50 106=12,50 107=12,50 202=10,00 203=10,00 204=10,00 205=10,00 206=10,00 207=10,00"));
     };
-    b.meldetNichtZumPartner(partner, partner == kB ? 201 : 101, false);
+    b.meldetZumPartner(partner, partner == kB ? 201 : 101, false);
     b.rundeNurNachFrage(partner);
+    b.loeschenNenntPartner(partner, 8);
     startgeld(QStringLiteral("nach dem Check-in"));
 
     // --- Vorrunde ------------------------------------------------------------------------------------------
@@ -759,7 +822,7 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
     const QString feld1("101-107 201-206 208 209"), starter1("101 102 103 104 105 106 107 201 202 203 204 205 206 208 209");
     b.weiter("Vorrunde anlegen");
     b.a()->losKnopf()->click();
-    b.meldetNichtZumPartner(partner, partner == kB ? 201 : 101, true);
+    b.meldetZumPartner(partner, partner == kB ? 201 : 101, true);
     b.vergleiche({.name = "Vorrunde ausgelost", .runde = 0, .soll = {{Starter, starter1}, {Richter, "A B C D E"}, {Ausgefallen, ""}}, .zeigt = zeigt(Stand::Ausgelost), .geheim = ergebnis});
     b.weiter("Vorrunde: zur Wertung");
     b.klick(b.fenster(), "Digis einrichten");

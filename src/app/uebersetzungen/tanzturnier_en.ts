@@ -2789,10 +2789,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Combined with “%1”: danced together there, the places of this competition come from the partial result (%2).</translation>
     </message>
     <message>
-        <source>%1 %2 noch hier und nicht im führenden Turnier – dort im Kasten „Kombiniertes Turnier“ übernehmen.</source>
-        <translation>%1 %2 still here and not in the leading competition – transfer there in the “Combined competition” box.</translation>
-    </message>
-    <message>
         <source>Meldung steht</source>
         <translation>entry is</translation>
     </message>
@@ -2847,10 +2843,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>„%1“ hat schon Runden – kombinieren nur vor dem Start.</source>
         <translation>“%1” already has rounds – combine only before the start.</translation>
-    </message>
-    <message>
-        <source>„%1“ hat schon Runden – neue Meldungen lassen sich nicht mehr übernehmen.</source>
-        <translation>“%1” already has rounds – new entries can no longer be transferred.</translation>
     </message>
     <message>
         <source>Kombinieren nicht möglich: %1. Bitte vorher umnummerieren bzw. eine Meldung streichen.</source>
@@ -8253,10 +8245,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The dance-off needs an even number of adjudicators so that the adjudicator groups are of equal size; the panel has %1. Options: go back with “‹ Back” to the marking of the round and there, under “Special case …”, “Adjudicator: dropout / swap …”, bring in a substitute or remove one more adjudicator. The marks of the round stay if “Also in the current round” is not ticked. Then evaluate again and schedule the dance-off; the program draws the groups again.</translation>
     </message>
     <message>
-        <source>Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.</source>
-        <translation>Danced together in “%1”, where the first round already exists. Please choose “Add late entry …” there.</translation>
-    </message>
-    <message>
         <source>Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).</source>
         <translation>Combination: %1 %2 still in the partner competition – transfer in the “Combined competition” box (in a network: on the main computer; first close this competition on the workstation).</translation>
     </message>
@@ -8269,12 +8257,28 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Already entered: danced together in “%1”, the entry is there.</translation>
     </message>
     <message>
-        <source>Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde – hier „Paar nachmelden …“ wählen und die Meldung dort streichen.</source>
-        <translation>Combination: %1 %2 still in the partner competition and so in no round – choose “Add late entry …” here and delete the entry there.</translation>
-    </message>
-    <message>
         <source>%1; %2 %3 noch im Partnerturnier</source>
         <translation>%1; %2 %3 still in the partner competition</translation>
+    </message>
+    <message>
+        <source>%1 %2 noch hier und nicht im führenden Turnier – dort mit „Meldungen übernehmen …“ übernehmen.</source>
+        <translation>%1 %2 still here and not in the leading competition – take over there with “Take over entries …”.</translation>
+    </message>
+    <message>
+        <source>Schon gemeldet: Die Meldung steht in „%1“ und gehört zu „%2“. Gemeinsam getanzt zählt jedes Paar nur einmal. Soll es zu „%3“ gehören, bitte zuerst dort „Aus dem Turnier nehmen …“ wählen.</source>
+        <translation>Already entered: The entry is in “%1” and belongs to “%2”. When danced together, each couple counts only once. To assign it to “%3”, first choose “Remove from competition …” there.</translation>
+    </message>
+    <message>
+        <source>Schon gemeldet: Die Meldung steht noch in „%1“ und ist nicht in das gemeinsam getanzte Turnier „%2“ übernommen. Bitte dort „Meldungen übernehmen …“ wählen.</source>
+        <translation>Already entered: The entry is still in “%1” and has not been taken over into “%2”, which is danced together. Please choose “Take over entries …” there.</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde. Nächster Schritt: „Sonderfall …“, „Meldungen übernehmen …“ (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).</source>
+        <translation>Combination: %1 %2 still in the partner competition and so in no round. Next step: “Special case …”, “Take over entries …” (in a network: on the main computer; first close this competition on the workstation).</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 %2 noch im Partnerturnier. Diese Paare haben nicht mitgetanzt und fehlen in Ergebnis und ESV-Datei. %3</source>
+        <translation>Combination: %1 %2 still in the partner competition. These couples did not dance and are missing from the result and the ESV file. %3</translation>
     </message>
 </context>
 <context>
@@ -8964,20 +8968,20 @@ Confirm the late entry? The confirmation appears in the competition report. With
         <translation>Combined competition</translation>
     </message>
     <message>
+        <source>Ohne sie anlegen</source>
+        <translation>Create without them</translation>
+    </message>
+    <message>
         <source>Im Partnerturnier gemeldet und noch nicht übernommen: %1. Wer dort steht, tanzt nicht mit.
 
-Zum Übernehmen abbrechen und im Kasten „Kombiniertes Turnier“ „Meldungen übernehmen“ wählen. Im Netz geht das nur am Hauptrechner; dafür dieses Turnier am Arbeitsplatz schließen.
+Zum Übernehmen abbrechen und „Sonderfall …“, „Meldungen übernehmen …“ wählen. Im Netz geht das nur am Hauptrechner; dafür dieses Turnier am Arbeitsplatz schließen.
 
 Die erste Runde ohne diese Meldungen anlegen?</source>
         <translation>Entered in the partner competition and not yet taken over: %1. These entries will not dance.
 
-To take them over, cancel and choose “take over entries” in the “Combined competition” box. In a network this is only possible on the main computer; close this competition on the workstation first.
+To take them over, cancel and choose “Special case …”, “Take over entries …”. In a network this is only possible on the main computer; close this competition on the workstation first.
 
 Create the first round without these entries?</translation>
-    </message>
-    <message>
-        <source>Ohne sie anlegen</source>
-        <translation>Create without them</translation>
     </message>
 </context>
 <context>
@@ -14151,6 +14155,18 @@ Has this round already been danced? If so, you go on to the marks without a draw
     <message>
         <source>Nachmelden zu</source>
         <translation>Late entry for</translation>
+    </message>
+    <message>
+        <source>Meldungen übernehmen …</source>
+        <translation>Take over entries …</translation>
+    </message>
+    <message>
+        <source>Meldungen, die noch im Partnerturnier stehen, in das gemeinsam getanzte Turnier holen</source>
+        <translation>Move entries that are still in the partner competition into the competition danced together</translation>
+    </message>
+    <message>
+        <source>Die Meldung steht noch in „%1“. Bitte „Sonderfall …“, „Meldungen übernehmen …“ wählen (im Netz am Hauptrechner).</source>
+        <translation>The entry is still in “%1”. Please choose “Special case …”, “Take over entries …” (in a network: on the main computer).</translation>
     </message>
 </context>
 <context>
@@ -27843,6 +27859,10 @@ Differences:
         <source>Nr. %1 steht schon in einer Runde und wird dort gestrichen. Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen Liste.)</source>
         <translation>No. %1 is already in a round and will be removed from it. Take out of the competition anyway? (The entrant stays in the central list.)</translation>
     </message>
+    <message>
+        <source>Gemeinsam getanzt wird in „%1“, dort stehen auch die Meldungen zu diesem Turnier. Neue Paare bitte im Check-in nachmelden oder unter „Starter“ dieses Turnier anhaken.</source>
+        <translation>Danced together in “%1”; the entries for this competition are there too. Please add new couples at check-in or tick this competition under “Entrants”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -29064,6 +29084,18 @@ Reason for the competition report:</translation>
     <message>
         <source>Startgeld und Nachmeldezuschlag einmal eingeben und auf mehrere Turniere verteilen</source>
         <translation>Enter entry fee and late entry surcharge once and assign them to several competitions</translation>
+    </message>
+    <message>
+        <source>„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an Rechner „%3“ bearbeitet. Bitte dort die Seite verlassen und dann noch einmal löschen.</source>
+        <translation>“%1” is danced together with “%2”, which is being edited on computer “%3”. Please leave the page there and then delete again.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist mit „%1“ kombiniert. Dessen %2 Meldungen gehen dorthin zurück und bleiben erhalten.</source>
+        <translation>The competition is combined with “%1”. Its %2 entries go back there and are kept.</translation>
+    </message>
+    <message>
+        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.</source>
+        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there.</translation>
     </message>
 </context>
 <context>
@@ -35703,6 +35735,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.</source>
         <translation>%1: The competition continues under the DTV rules because rounds have already been set up or it is combined with another one.</translation>
+    </message>
+    <message>
+        <source>%1: gemeinsam getanzt mit „%2“, deshalb nicht gemeldet: %3. Bitte dort „Paar nachmelden …“ wählen und dieses Turnier angeben, oder unter „Starter“ anhaken.</source>
+        <translation>%1: danced together with “%2”, therefore not entered: %3. Please choose “Add late entry …” there and select this competition, or tick it under “Entrants”.</translation>
     </message>
 </context>
 <context>

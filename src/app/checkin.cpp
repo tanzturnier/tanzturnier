@@ -9,6 +9,7 @@
 #include "anzeigenamen.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
+#include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
 #include "kern/satz.h"
 
@@ -536,7 +537,7 @@ void PaarCheckinDialog::zeigeStand(int zeile)
         return;
     const Checkinzeile &c = m_zeilen[static_cast<size_t>(zeile)];
     const Meldung *m = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
-    if (!m || std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) != m_nachmeldungen.end()) {
+    if (!m || nachgemeldetZu(c.turnier) >= 0) {
         i->setText(tr("nicht gespeichert"));
         return;
     }
@@ -590,6 +591,14 @@ void PaarCheckinDialog::setzeCheckinweg(Checkinweg w)
     fuelleStartbuch(); // Abgleich mit der ESV gehört zum Hauptrechner
 }
 
+int PaarCheckinDialog::nachgemeldetZu(int ort) const
+{
+    for (int i : m_nachmeldungen)
+        if (meldeortIndex(m_entwurf, i) == ort)
+            return i;
+    return -1;
+}
+
 // Nur was sich gegenüber dem geöffneten Stand ändert. Hat inzwischen jemand anders
 // etwas eingetragen, lehnt der Hauptrechner ab, statt es zu überschreiben.
 Checkinbuchung PaarCheckinDialog::buchung() const
@@ -601,9 +610,9 @@ Checkinbuchung PaarCheckinDialog::buchung() const
         const Turnier &t = m_entwurf.turniere[static_cast<size_t>(c.turnier)];
         const Meldung *m = meldungVon(t, m_starter);
         const Anwesenheit vorher = m ? m->anwesenheit : Anwesenheit::Offen;
-        if (std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) != m_nachmeldungen.end()) {
-            const auto so = m_sonderstarts.find(c.turnier);
-            b.eintraege.push_back({t.id, Anwesenheit::Offen, Anwesenheit::Offen, true, so != m_sonderstarts.end() ? so->second : Sonderstart::Keine});
+        if (const int zu = nachgemeldetZu(c.turnier); zu >= 0) {
+            const auto so = m_sonderstarts.find(zu);
+            b.eintraege.push_back({m_entwurf.turniere[static_cast<size_t>(zu)].id, Anwesenheit::Offen, Anwesenheit::Offen, true, so != m_sonderstarts.end() ? so->second : Sonderstart::Keine});
         }
         if (c.anwesenheit != vorher)
             b.eintraege.push_back({t.id, vorher, c.anwesenheit, false, Sonderstart::Keine});
@@ -898,7 +907,7 @@ int PaarCheckinDialog::nachmeldeTurnier() const
 {
     for (std::size_t i = 0; i < m_entwurf.turniere.size(); ++i) {
         const Turnier &t = m_entwurf.turniere[i];
-        const Meldung *m = t.ausEsv && t.esvNachmeldung ? meldungVon(t, m_starter) : nullptr;
+        const Meldung *m = t.ausEsv && t.esvNachmeldung ? meldungZu(m_entwurf, t, m_starter) : nullptr;
         if (m && m->status == Meldestatus::Nachgemeldet)
             return static_cast<int>(i);
     }
@@ -986,7 +995,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
         const Meldung *jetzt = meldungVon(m_v.turniere[static_cast<size_t>(c.turnier)], m_starter);
         const Meldung *gesehen = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
         if (jetzt && gesehen && jetzt->anwesenheit != gesehen->anwesenheit && jetzt->anwesenheit != c.anwesenheit
-            && std::find(m_nachmeldungen.begin(), m_nachmeldungen.end(), c.turnier) == m_nachmeldungen.end()) {
+            && nachgemeldetZu(c.turnier) < 0) {
             if (fehler)
                 *fehler = kernText("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
             return false;
@@ -996,7 +1005,12 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     // Anwesenheit übernimmt er über das Protokoll; eine Nachmeldung oder andere Nummer nicht.
     Checkinbuchung anderswo;
     if (m_bearbeitetVon) {
-        std::set<int> betroffen(m_nachmeldungen.begin(), m_nachmeldungen.end());
+        std::set<int> betroffen;
+        for (int i : m_nachmeldungen) {
+            betroffen.insert(meldeortIndex(m_v, i));
+            if (meldungVon(m_v.turniere[static_cast<size_t>(i)], m_starter)) // abgemeldet im Partner (ältere Datei): zieht um
+                betroffen.insert(i);
+        }
         for (const Checkinzeile &c : m_zeilen) {
             const Turnier &x = m_v.turniere[static_cast<size_t>(c.turnier)];
             const Meldung *m = meldungVon(x, m_starter);
@@ -1034,7 +1048,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             f << kernText(e);
         const auto neu = m_umnummern.find(i);
         if (e.empty() && neu != m_umnummern.end()
-            && !setzeStartnummer(kandidat, kandidat.turniere[static_cast<size_t>(i)], m_starter, neu->second))
+            && !setzeStartnummer(kandidat, meldeort(kandidat, kandidat.turniere[static_cast<size_t>(i)]), m_starter, neu->second))
             f << tr("Die Startnummer %1 ist inzwischen vergeben. Bitte den Dialog schließen und neu öffnen.").arg(neu->second);
     }
     for (const Checkinzeile &c : m_zeilen) {
@@ -1087,7 +1101,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     if (m_weg) { // Eine andere Nummer gälte auch in anderen Turnieren: das bleibt beim Hauptrechner.
         Veranstaltung probe = m_entwurf;
         if (meldeNachImCheckin(probe, turnier, m_starter, &f, {}, art) > 0
-            && wdsfNummerUnzulaessig(probe, probe.turniere[static_cast<size_t>(turnier)], m_starter)) {
+            && wdsfNummerUnzulaessig(probe, meldeort(probe, probe.turniere[static_cast<size_t>(turnier)]), m_starter)) {
             if (fehler)
                 *fehler = tr("Die Startnummer ist im WDSF-Turnier nicht zulässig. Bitte am Hauptrechner nachmelden, dort gibt es eine freie Nummer.");
             return false;
@@ -1100,7 +1114,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     }
     m_nachmeldungen.push_back(turnier);
     m_sonderstarts[turnier] = art;
-    Turnier &ziel = m_entwurf.turniere[static_cast<size_t>(turnier)];
+    Turnier &ziel = meldeort(m_entwurf, m_entwurf.turniere[static_cast<size_t>(turnier)]); // kombiniert: das führende
     if (wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
         if (const int neu = freieWdsfNummer(m_entwurf, ziel, m_starter); neu > 0) {
             QString text = wdsfUmnummernText(m_entwurf, ziel, m_starter, neu);
@@ -1108,7 +1122,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
             // Freigabe ab: vorher sagen.
             for (int i = 0; m_bearbeitetVon && i < static_cast<int>(m_entwurf.turniere.size()); ++i)
                 if (const Turnier &x = m_entwurf.turniere[static_cast<size_t>(i)];
-                    (i == turnier || gleicherNummernkreis(m_entwurf, x, ziel)) && meldungVon(x, m_starter))
+                    (&x == &ziel || gleicherNummernkreis(m_entwurf, x, ziel)) && meldungVon(x, m_starter))
                     if (const QString wer = m_bearbeitetVon(x.id); !wer.isEmpty()) {
                         text += QStringLiteral("\n\n")
                                 + tr("„%1“ wird gerade an %2 bearbeitet. Mit der neuen Nummer lässt sich erst speichern, wenn dort die "
@@ -1120,7 +1134,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
                 && setzeStartnummer(m_entwurf, ziel, m_starter, neu))
                 m_umnummern[turnier] = neu;
         }
-    for (Meldung &m : m_entwurf.turniere[static_cast<size_t>(turnier)].meldungen)
+    for (Meldung &m : ziel.meldungen)
         if (m.starterId == m_starter)
             m.sonderstart = art;
     // bisher geplante Zustände behalten
