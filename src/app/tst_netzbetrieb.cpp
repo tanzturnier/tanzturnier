@@ -3773,6 +3773,35 @@ private slots:
         QCOMPARE(meldungVon(*a1.turnier(2), 1)->startnummer, meldungVon(*hr.turnier(2), 1)->startnummer);
     }
 
+    // R2-CH-4: Die Rücknahme einer Nachmeldung kommt vom Arbeitsplatz an; in ein fremd gehaltenes Turnier nicht.
+    void nachmeldungZurueckUeberDasNetz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-r2ch4");
+        meldungVon(v.turniere[1], 1)->status = Meldestatus::Nachgemeldet;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        const auto zurueck = [](const char *k) { return checkin(k, 1, {{2, {}, {}, false, Sonderstart::Keine, true}}); };
+        // Ein älterer Hauptrechner kennt „ruecknahme“ nicht: Ohne das Feld ist die Buchung unlesbar, keine Anwesenheit.
+        QJsonObject o = checkinbuchungNachJson(zurueck("r-0"));
+        Checkinbuchung gelesen;
+        QVERIFY(checkinbuchungAusJson(o, gelesen) && gelesen == zurueck("r-0"));
+        QJsonObject eintrag = o["eintraege"].toArray()[0].toObject();
+        eintrag.remove(QStringLiteral("ruecknahme"));
+        o["eintraege"] = QJsonArray{eintrag};
+        QVERIFY(!checkinbuchungAusJson(o, gelesen));
+        QVERIFY(a2.sperre(2));
+        QVERIFY(stelle(a1, zurueck("r-1")));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QVERIFY(!ergebnis[0][1].toBool());
+        QVERIFY(ergebnis[0][2].toString().contains(QStringLiteral("AP2")));
+        a2.b->sperreFreigeben(2);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QVERIFY(stelle(a1, zurueck("r-2")));
+        QTRY_VERIFY_WITH_TIMEOUT(!meldungVon(*hr.turnier(2), 1) && !meldungVon(*a1.turnier(2), 1) && !meldungVon(*a2.turnier(2), 1), 5000);
+    }
+
     // Kombiniert: Die Nachmeldung zum Partner steht im führenden Turnier. Wer das gerade hält, verliert sie sonst mit dem
     // nächsten eigenen Stand.
     void nachmeldungZumPartnerUeberDasNetz()

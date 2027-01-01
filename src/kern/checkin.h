@@ -124,6 +124,12 @@ std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, 
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler = nullptr,
                        const std::string &jetzt = {}, Sonderstart art = Sonderstart::Keine);
 
+// Eine Nachmeldung am Check-in zurücknehmen (R2-CH-4): nur solange dafür nichts bezahlt und im Turnier noch keine Runde
+// angelegt ist. Der Grund der Ablehnung; leer = möglich.
+std::string nachmeldungRuecknahmeGesperrt(const Veranstaltung &v, int turnier, int starterId);
+// Meldet ab und vermerkt es im Turnierbericht; Fehlertext oder leer.
+std::string nimmNachmeldungZurueck(Veranstaltung &v, int turnier, int starterId, const std::string &jetzt);
+
 // --- Buchung über das Netz (2026-12-28) ----------------------------------------
 // Ein Check-in-Platz ändert nichts am Modell, er stellt eine Buchung. Sie nennt
 // nur, was sich ändert, und passt deshalb auch in ein Turnier, das gerade ein
@@ -135,6 +141,7 @@ struct Checkinbuchung {
         Anwesenheit neu = Anwesenheit::Anwesend;
         bool nachmeldung = false;                // `neu` und `vorher` gelten dann nicht
         Sonderstart sonderstart = Sonderstart::Keine;
+        bool ruecknahme = false;                 // Nachmeldung zurücknehmen; `neu` und `vorher` gelten dann nicht
         bool operator==(const Eintrag &) const = default;
     };
     std::string kennung;   // UUID

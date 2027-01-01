@@ -2,6 +2,7 @@
 // Nur erfundene Namen.
 #include "kern/checkin.h"
 #include "kern/sha256.h"
+#include "kern/startgeld.h"
 #include "kern/startbuch.h"
 #include "kern/stammdaten.h"
 
@@ -521,6 +522,44 @@ private slots:
         QVERIFY(l.size() == 1 && l.front().find("Klasse A") != std::string::npos);
         QVERIFY(nachmeldeBedenken(v, 2, 2, Sonderstart::Aufsteiger).empty());
         QVERIFY(!nachmeldbareTurniere(v, {}, 2).empty()); // nur Hinweis
+    }
+
+    // R2-CH-4: Eine Nachmeldung lässt sich am Check-in zurücknehmen, solange nichts bezahlt und keine Runde angelegt ist.
+    void nachmeldungZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung();
+        for (std::size_t i = 0; i < v.turniere.size(); ++i)
+            v.turniere[i].id = static_cast<int>(i) + 1;
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        v.turniere[1].startgeld = 1200;
+        QVERIFY(meldeNachImCheckin(v, 1, 2) > 0);
+        QVERIFY(!nachmeldungRuecknahmeGesperrt(v, 0, 2).empty()); // regulär gemeldet
+
+        Checkinbuchung b;
+        b.kennung = "b-1";
+        b.zeitpunkt = "2027-03-14T09:30:00";
+        b.starterId = 2;
+        b.eintraege = {{v.turniere[1].id, Anwesenheit::Offen, Anwesenheit::Offen, false, Sonderstart::Keine, true}};
+
+        Veranstaltung bezahlt = v;
+        Zahlung z;
+        z.kennung = "z-1";
+        z.starterId = 2;
+        z.betrag = 100000;
+        z.zeitpunkt = b.zeitpunkt;
+        QCOMPARE(bucheZahlung(bezahlt, z), std::string());
+        QVERIFY(bucheCheckin(bezahlt, b).find("Erstattung") != std::string::npos);
+        QVERIFY(meldungVon(bezahlt.turniere[1], 2));
+
+        Veranstaltung mitRunde = v;
+        mitRunde.turniere[1].runden.push_back({});
+        QVERIFY(!bucheCheckin(mitRunde, b).empty());
+
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QVERIFY(!meldungVon(v.turniere[1], 2));
+        QVERIFY(meldungVon(v.turniere[0], 2));
+        QVERIFY(!v.turniere[1].ablauf.vermerke.empty());
+        QCOMPARE(bucheCheckin(v, b), std::string()); // doppelt gesendet
     }
 
 };

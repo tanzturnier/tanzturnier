@@ -297,7 +297,31 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_nachTurnier = new QComboBox(this);
     auto *nach = new QPushButton(tr("&Nachmelden"), this);
     m_nachKnopf = nach;
+    m_ruecknahme = new QPushButton(tr("Nachmeldung &zurücknehmen"), this);
+    m_ruecknahme->setAutoDefault(false);
+    connect(m_ruecknahme, &QPushButton::clicked, this, [this] {
+        std::vector<int> zeilen; // gespeicherte Nachmeldungen
+        for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
+            if (const Checkinzeile &c = m_zeilen[static_cast<size_t>(z)];
+                c.status == Meldestatus::Nachgemeldet && nachgemeldetZu(c.turnier) < 0 && !m_ruecknahmen.count(c.turnier))
+                zeilen.push_back(z);
+        int z = m_tabelle->currentRow();
+        if (std::find(zeilen.begin(), zeilen.end(), z) == zeilen.end())
+            z = zeilen.size() == 1 ? zeilen.front() : -1;
+        if (z < 0) {
+            m_meldung->setText(tr("Bitte zuerst in der Liste die Zeile der Nachmeldung wählen."));
+            return;
+        }
+        const Checkinzeile &c = m_zeilen[static_cast<size_t>(z)];
+        const std::string grund = nachmeldungRuecknahmeGesperrt(m_v, c.turnier, m_starter);
+        const QString text = tr("Nachmeldung zu „%1“ zurücknehmen?").arg(anzeigeTitel(m_entwurf.turniere[static_cast<size_t>(c.turnier)], c.turnier));
+        if (grund.empty() && !(m_frage ? m_frage(text) : Systemmeldung::question(this, tr("Nachmeldung zurücknehmen"), text) == QMessageBox::Yes))
+            return;
+        QString f;
+        m_meldung->setText(nimmNachmeldungZurueck(z, &f) ? tr("Wird beim Speichern zurückgenommen.") : f);
+    });
     nachZeile->addWidget(alle);
+    nachZeile->addWidget(m_ruecknahme);
     nachZeile->addStretch();
     nachZeile->addWidget(new QLabel(tr("Nachmelden zu"), this));
     nachZeile->addWidget(m_nachTurnier, 1);
@@ -370,7 +394,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     aussen->addWidget(knoepfe);
     resize(640, 460);
 
-    m_checkinBedienung = {alle, m_nachTurnier, nach, m_sonderart, m_kopien, drucken, nurSpeichern};
+    m_checkinBedienung = {alle, m_nachTurnier, nach, m_ruecknahme, m_sonderart, m_kopien, drucken, nurSpeichern};
     connect(alle, &QPushButton::clicked, this, &PaarCheckinDialog::alleAnwesend);
     connect(nach, &QPushButton::clicked, this, [this] {
         QString f;
@@ -542,6 +566,26 @@ void PaarCheckinDialog::fuelle()
         m_nachTurnier->setItemData(m_nachTurnier->count() - 1, dagegen.join(u'\n'), Qt::ToolTipRole);
     }
     nachmeldenFreigeben();
+    m_ruecknahme->setVisible(std::any_of(m_zeilen.begin(), m_zeilen.end(), [this](const Checkinzeile &c) {
+        return c.status == Meldestatus::Nachgemeldet && nachgemeldetZu(c.turnier) < 0;
+    }));
+}
+
+bool PaarCheckinDialog::nimmNachmeldungZurueck(int zeile, QString *fehler)
+{
+    if (zeile < 0 || zeile >= static_cast<int>(m_zeilen.size()))
+        return false;
+    const int turnier = m_zeilen[static_cast<size_t>(zeile)].turnier;
+    if (const std::string grund = nachmeldungRuecknahmeGesperrt(m_v, turnier, m_starter); !grund.empty()) {
+        if (fehler)
+            *fehler = kernText(grund);
+        return false;
+    }
+    m_ruecknahmen.insert(turnier);
+    if (auto *box = m_tabelle->cellWidget(zeile, 2))
+        box->setEnabled(false);
+    zeigeStand(zeile);
+    return true;
 }
 
 // Letzte Spalte: der gespeicherte Stand, „anwesend 09:42“. Weicht die Auswahl davon ab (auch der Vorschlag „anwesend“
@@ -553,6 +597,10 @@ void PaarCheckinDialog::zeigeStand(int zeile)
         return;
     const Checkinzeile &c = m_zeilen[static_cast<size_t>(zeile)];
     const Meldung *m = meldungVon(m_entwurf.turniere[static_cast<size_t>(c.turnier)], m_starter);
+    if (m_ruecknahmen.count(c.turnier)) {
+        i->setText(tr("wird zurückgenommen"));
+        return;
+    }
     if (!m || nachgemeldetZu(c.turnier) >= 0) {
         i->setText(tr("nicht gespeichert"));
         return;
@@ -630,7 +678,9 @@ Checkinbuchung PaarCheckinDialog::buchung() const
             const auto so = m_sonderstarts.find(zu);
             b.eintraege.push_back({m_entwurf.turniere[static_cast<size_t>(zu)].id, Anwesenheit::Offen, Anwesenheit::Offen, true, so != m_sonderstarts.end() ? so->second : Sonderstart::Keine});
         }
-        if (c.anwesenheit != vorher)
+        if (m_ruecknahmen.count(c.turnier))
+            b.eintraege.push_back({t.id, Anwesenheit::Offen, Anwesenheit::Offen, false, Sonderstart::Keine, true});
+        else if (c.anwesenheit != vorher)
             b.eintraege.push_back({t.id, vorher, c.anwesenheit, false, Sonderstart::Keine});
     }
     b.startbuch = geaenderteStartbuecher(&b.startbuchVorher);
@@ -688,6 +738,8 @@ void PaarCheckinDialog::schliesseAb(bool drucken)
             for (const Turnier &t : m_v.turniere)
                 if (t.id == e.turnierId) {
                     const Meldung *m = meldungVon(t, m_starter);
+                    if (e.ruecknahme)
+                        return !m || m->status == Meldestatus::Abgemeldet;
                     return m && m->status != Meldestatus::Abgemeldet && (e.nachmeldung || m->anwesenheit == e.neu);
                 }
             return false;
@@ -716,7 +768,7 @@ void PaarCheckinDialog::nachBuchung(const Checkinbuchung &b)
     m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
     for (Checkinzeile &c : m_zeilen)
         for (const Checkinbuchung::Eintrag &e : b.eintraege)
-            if (!e.nachmeldung && e.turnierId == m_v.turniere[static_cast<size_t>(c.turnier)].id)
+            if (!e.nachmeldung && !e.ruecknahme && e.turnierId == m_v.turniere[static_cast<size_t>(c.turnier)].id)
                 c.anwesenheit = e.neu; // bestätigt, auch wenn der Stand noch unterwegs ist
 }
 
@@ -1027,10 +1079,12 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             if (meldungVon(m_v.turniere[static_cast<size_t>(i)], m_starter)) // abgemeldet im Partner (ältere Datei): zieht um
                 betroffen.insert(i);
         }
+        for (int i : m_ruecknahmen)
+            betroffen.insert(meldeortIndex(m_v, i));
         for (const Checkinzeile &c : m_zeilen) {
             const Turnier &x = m_v.turniere[static_cast<size_t>(c.turnier)];
             const Meldung *m = meldungVon(x, m_starter);
-            if (m && m->anwesenheit == c.anwesenheit)
+            if (m_ruecknahmen.count(c.turnier) || (m && m->anwesenheit == c.anwesenheit))
                 continue;
             if (m && m_einordnen && !betroffen.count(c.turnier) && !m_bearbeitetVon(x.id).isEmpty())
                 anderswo.eintraege.push_back({x.id, m->anwesenheit, c.anwesenheit, false, Sonderstart::Keine});
@@ -1067,7 +1121,12 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             && !setzeStartnummer(kandidat, meldeort(kandidat, kandidat.turniere[static_cast<size_t>(i)]), m_starter, neu->second))
             f << tr("Die Startnummer %1 ist inzwischen vergeben. Bitte den Dialog schließen und neu öffnen.").arg(neu->second);
     }
+    for (int i : m_ruecknahmen)
+        if (const std::string e = tz::nimmNachmeldungZurueck(kandidat, i, m_starter, jetzt); !e.empty())
+            f << kernText(e);
     for (const Checkinzeile &c : m_zeilen) {
+        if (m_ruecknahmen.count(c.turnier))
+            continue;
         const std::string e = checkeEin(kandidat, c.turnier, m_starter, c.anwesenheit, jetzt);
         if (!e.empty())
             f << anzeigeTitel(kandidat.turniere[static_cast<size_t>(c.turnier)], c.turnier) + QStringLiteral(": ") + kernText(e);
@@ -1102,6 +1161,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     if (const Starter *s = findeStarter(m_v, m_starter))
         m_buchBeimOeffnen = s->startbuch;
     m_nachmeldungen.clear();
+    m_ruecknahmen.clear();
     m_esvStarter.reset();
     m_sonderstarts.clear();
     m_umnummern.clear();

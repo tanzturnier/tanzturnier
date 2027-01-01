@@ -1901,3 +1901,7 @@ QT_TRANSLATE_NOOP("Kern", "„%1“: Die %2 ist schon angelegt, Nr. %3 steht noc
 QT_TRANSLATE_NOOP("Kern", "Im Startbuch steht Klasse %1, das Turnier ist Klasse %2."),
 QT_TRANSLATE_NOOP("Kern", "Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2."),
 QT_TRANSLATE_NOOP("Kern", "Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2."),
+QT_TRANSLATE_NOOP("Kern", "Nur eine Nachmeldung lässt sich am Check-in zurücknehmen."),
+QT_TRANSLATE_NOOP("Kern", "Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden."),
+QT_TRANSLATE_NOOP("Kern", "Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung)."),
+QT_TRANSLATE_NOOP("Kern", "Nachmeldung von Nr. %1 am Check-in zurückgenommen."),

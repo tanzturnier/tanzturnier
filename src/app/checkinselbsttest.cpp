@@ -206,6 +206,18 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(gefragt.contains(QStringLiteral("Trotzdem nachmelden?")) && d.zeilen().size() == 1,
                QStringLiteral("R2-CH-2: fremde Startgruppe wird rückgefragt (%1)").arg(gefragt));
     }
+    { // R2-CH-4
+        Veranstaltung v = kleineVeranstaltung(2);
+        v.turniere[0].meldungen.back().status = Meldestatus::Nachgemeldet;
+        PaarCheckinDialog d(v, {"", -1}, 2);
+        d.setzeRueckfrage([](const QString &) { return true; });
+        d.ruecknahmeKnopf()->click();
+        const bool vorgemerkt = d.tabelle()->item(0, 3)->text() == QStringLiteral("wird zurückgenommen") && v.turniere[0].meldungen.size() == 2;
+        QString f;
+        const bool ok = d.speichere(&f);
+        pruefe(vorgemerkt && ok && v.turniere[0].meldungen.size() == 1,
+               QStringLiteral("R2-CH-4: Nachmeldung am Check-in zurücknehmen, erst mit dem Speichern (%1)").arg(f));
+    }
     { // CH3-2
         Veranstaltung v = kleineVeranstaltung(8);
         for (Meldung &m : v.turniere[0].meldungen)

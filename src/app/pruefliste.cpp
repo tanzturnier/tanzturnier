@@ -363,22 +363,22 @@ Checkinabgleich gleicheCheckinsAb(const Veranstaltung &v, const GesicherteEingab
         for (const Checkinbuchung::Eintrag &x : b.eintraege) {
             const Turnier *t = findeTurnier(v, x.turnierId);
             const QString was = tr("%1 · %2").arg(name, t ? turnierTitel(*t) : tr("Turnier %1").arg(x.turnierId));
-            const QString soll = x.nachmeldung ? tr("nachgemeldet") : anwesenheitText(x.neu);
+            const QString soll = x.ruecknahme ? tr("Nachmeldung zurückgenommen") : x.nachmeldung ? tr("nachgemeldet") : anwesenheitText(x.neu);
             if (!t) {
                 gehtNicht(was, soll, tr("das Turnier gibt es hier nicht"));
                 continue;
             }
             const Meldung *m = meldungVon(*t, b.starterId);
-            if (!m || x.nachmeldung) // kombiniert: steht im führenden Turnier
+            if (!m || x.nachmeldung || x.ruecknahme) // kombiniert: steht im führenden Turnier
                 m = meldungZu(v, *t, b.starterId);
             const bool gemeldet = m && m->status != Meldestatus::Abgemeldet;
-            const bool erfuellt = gemeldet && (x.nachmeldung || m->anwesenheit == x.neu);
+            const bool erfuellt = x.ruecknahme ? !gemeldet : gemeldet && (x.nachmeldung || m->anwesenheit == x.neu);
             if (erfuellt && einzeln.startbuch.empty())
                 continue;
             if (!erfuellt)
                 r.zeilen.append({was, gemeldet ? anwesenheitText(m->anwesenheit) : QString(), soll, {}});
             einzeln.eintraege = {x};
-            if (gemeldet)
+            if (gemeldet && !x.ruecknahme)
                 einzeln.eintraege.front().vorher = m->anwesenheit;
             dazu(einzeln);
             einzeln.startbuch.clear(); // nur einmal

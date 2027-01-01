@@ -6,6 +6,9 @@
 #include "kern/kombiniert.h"
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
+#include "kern/startnummern.h"
+#include "kern/ablauf.h"
+#include "kern/startgeld.h"
 #include "kern/regelfassung.h"
 #include "kern/testmodus.h"
 #include "kern/equality.h"
@@ -500,6 +503,37 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     return m.startnummer;
 }
 
+std::string nachmeldungRuecknahmeGesperrt(const Veranstaltung &v, int turnier, int starterId)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
+        return satz("Turnier nicht gefunden.");
+    const Turnier &gemeldet = v.turniere[static_cast<std::size_t>(turnier)];
+    const Meldung *m = meldungZu(v, gemeldet, starterId);
+    if (!m || m->status != Meldestatus::Nachgemeldet)
+        return satz("Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.");
+    const Turnier &t = v.turniere[static_cast<std::size_t>(meldeortIndex(v, turnier))];
+    if (std::string grund = teilnahmeGesperrt(v, t, starterId); !grund.empty())
+        return grund;
+    if (!t.runden.empty())
+        return satz("Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.");
+    for (const StartgeldMeldung &x : startgeldDesStarters(v, starterId).meldungen)
+        if (x.gemeldetIn >= 0 && &v.turniere[static_cast<std::size_t>(x.gemeldetIn)] == &t && x.bezahlt != 0)
+            return satz("Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).");
+    return {};
+}
+
+std::string nimmNachmeldungZurueck(Veranstaltung &v, int turnier, int starterId, const std::string &jetzt)
+{
+    if (std::string grund = nachmeldungRuecknahmeGesperrt(v, turnier, starterId); !grund.empty())
+        return grund;
+    Turnier &t = meldeort(v, v.turniere[static_cast<std::size_t>(turnier)]);
+    const int nummer = meldungVon(t, starterId)->startnummer;
+    if (!meldeAb(v, t, starterId))
+        return satz("Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.");
+    vermerke(t, jetzt, "Nachmeldung", satz("Nachmeldung von Nr. %1 am Check-in zurückgenommen.", std::to_string(nummer)));
+    return {};
+}
+
 // --- Buchung über das Netz ----------------------------------------------------
 
 std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
@@ -519,6 +553,13 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
             return satz("Turnier nicht gefunden.");
         // Ein Rechner mit älterem Programmstand nennt auch für die Anwesenheit das Partnerturnier.
         const int gemeldet = static_cast<int>(t - kandidat.turniere.begin());
+        if (e.ruecknahme) {
+            if (!meldungZu(kandidat, *t, b.starterId))
+                continue; // schon zurückgenommen
+            if (std::string grund = nimmNachmeldungZurueck(kandidat, gemeldet, b.starterId, b.zeitpunkt); !grund.empty())
+                return grund;
+            continue;
+        }
         const int i = e.nachmeldung || meldungVon(*t, b.starterId) ? gemeldet : meldeortIndex(kandidat, gemeldet);
         const Meldung *m = e.nachmeldung ? meldungZu(kandidat, *t, b.starterId) : meldungVon(kandidat.turniere[static_cast<std::size_t>(i)], b.starterId);
         std::string fehler;
@@ -547,7 +588,7 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
 bool trageCheckinEin(Turnier &t, const Checkinbuchung &b)
 {
     for (const Checkinbuchung::Eintrag &e : b.eintraege) {
-        if (e.turnierId != t.id || e.nachmeldung)
+        if (e.turnierId != t.id || e.nachmeldung || e.ruecknahme)
             continue;
         Meldung *m = meldungVon(t, b.starterId);
         if (!m || m->status == Meldestatus::Abgemeldet || m->anwesenheit == e.neu)

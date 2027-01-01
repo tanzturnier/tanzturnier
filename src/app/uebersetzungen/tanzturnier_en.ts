@@ -8380,6 +8380,22 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.</source>
         <translation>So far entered in class %1, this competition is class %2.</translation>
     </message>
+    <message>
+        <source>Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.</source>
+        <translation>Only a late entry can be withdrawn at check-in.</translation>
+    </message>
+    <message>
+        <source>Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.</source>
+        <translation>The first round has already been set up. Please withdraw via the competition management.</translation>
+    </message>
+    <message>
+        <source>Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).</source>
+        <translation>This late entry has already been paid. Please reverse the payment at the cash desk first (refund).</translation>
+    </message>
+    <message>
+        <source>Nachmeldung von Nr. %1 am Check-in zurückgenommen.</source>
+        <translation>Late entry of no. %1 withdrawn at check-in.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -11104,6 +11120,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>gemeinsam gewertet</source>
         <translation>judged together</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurückgenommen</source>
+        <translation>late entry withdrawn</translation>
     </message>
 </context>
 <context>
@@ -25502,6 +25522,30 @@ Enter anyway?</translation>
     <message>
         <source>Einstufung prüfen</source>
         <translation>Check classification</translation>
+    </message>
+    <message>
+        <source>Nachmeldung &amp;zurücknehmen</source>
+        <translation>&amp;Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst in der Liste die Zeile der Nachmeldung wählen.</source>
+        <translation>Please select the row of the late entry in the list first.</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zu „%1“ zurücknehmen?</source>
+        <translation>Withdraw the late entry for “%1”?</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurücknehmen</source>
+        <translation>Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Wird beim Speichern zurückgenommen.</source>
+        <translation>Will be withdrawn when you save.</translation>
+    </message>
+    <message>
+        <source>wird zurückgenommen</source>
+        <translation>will be withdrawn</translation>
     </message>
 </context>
 <context>
