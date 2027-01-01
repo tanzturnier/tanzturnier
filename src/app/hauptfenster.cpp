@@ -42,6 +42,7 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
+#include "zettelausdrucke.h"
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "esvausfaelle.h"
@@ -1558,6 +1559,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     if (m_druckDialog)
         m_druckDialog->close();
     m_server.digi().zuruecksetzen();
+    Zettelausdrucke::hier().vergiss();
     m_veranstaltung = v;
     m_turnierSeite->vergissWechsel();
     m_startgeldVerlauf.clear();

@@ -54,6 +54,7 @@ public:
     bool voll() const { return m_voll; }
     void setzeVoll() { m_voll = true; } // letztes Feld schon ausgefüllt: weitere Werte nimmt der Zettel nicht an // Auswahl von außen, verwirft eine angefangene Zahl
     std::pair<int, int> nachbar(int richtung) const; // in Eingabefolge; {-1, -1}: keins
+    void verlasseGesperrtes(); // die Zeile der Marke ist gerade ausgefallen: zum nächsten Feld
 
 signals:
     void wert(int zeile, int spalte, int wert); // kLeer, kLift, Kreuz 0/1, Platz oder Summe
@@ -134,11 +135,12 @@ private:
     void setzeStand(const QString &text, bool warnung);
     void aufAnfang();
     void setzeHinterLetztesKreuz(); // erstes Feld des gewählten Zettels bzw. erstes offenes des Tanzes
-    std::pair<int, int> offenesFeld() const;
+    std::pair<int, int> offenesFeld(bool papierfolge = false) const; // papierfolge: auch leere Zeilen Ausgefallener, die auf dem Papier stehen
 
     bool gesperrt(int zeile) const; // die Marke überspringt die Zeile
     QString nichtDa() const;        // Warnung zu Kreuzen des gewählten Zettels bei Startern, die nicht antreten; sonst leer
-    QString zuvielText() const;     // eine Taste zu viel, und Zeilen sind übersprungen; sonst leer
+    QString zuvielText() const;     // eine Taste zu viel, und Zeilen können verrutscht sein; sonst leer
+    QString endeOffen() const;      // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt; sonst leer
     int spaltenschluessel() const;  // Tanz bzw. Summenzettel, wie Papierstand
     bool veraltet() const;          // gewählter Zettel mit anderen Zeilen getippt, als auf dem Papier stehen
     void leereVeralteten();         // vor dem ersten neuen Wert
@@ -146,6 +148,7 @@ private:
     std::function<Daten()> m_daten;
     Papierstand &m_papier;
     bool m_zuviel = false; // Taste nach dem letzten Feld
+    bool m_bisEnde = false; // das letzte Feld ist getippt
     int m_tanz = 0;
     int m_runde = -1, m_turnier = -1;
     std::vector<int> m_folge;        // Zeile → Index in startnummern

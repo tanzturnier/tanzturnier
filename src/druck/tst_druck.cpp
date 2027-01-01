@@ -29,6 +29,7 @@
 #include "kern/vorstellung.h"
 #include "kern/zeitplan.h"
 
+#include <tuple>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -1287,7 +1288,31 @@ private slots:
         QVERIFY(!d.zettel[0].nummern.contains(QStringLiteral("103")) && d.zettel[0].nummern.contains(QStringLiteral("104")));
         const Dokument aus = erzeuge(w, {Liste::AusgefuellteZettel, 0, 0}); // wie abgegeben
         if (aus.fehler.isEmpty())
-            QVERIFY(aus.zettel[0].nummern.contains(QStringLiteral("103")));
+            QVERIFY(aus.zettel[0].nummern.contains(QStringLiteral("103")) && aus.zettel[0].ohne.isEmpty() && !aus.zettelrunde);
+        // Gemischter Stapel: Auf dem Papier steht, wer fehlt, und die Erfassung erfährt es (Gegenprüfung vom 1.1.2027).
+        for (const WrZettel &z : d.zettel)
+            QCOMPARE(z.ohne, QStringLiteral("ohne Nr. 103"));
+        QVERIFY(d.zettelrunde && d.zettelrunde->ohne == std::vector<int>{103} && d.zettelrunde->startnummern == r.startnummern);
+        Druckauftrag en{Liste::Wertungsrichterzettel, 0, 0};
+        en.sprache = DruckSprache::Englisch;
+        QCOMPARE(erzeuge(w, en).zettel[0].ohne, QStringLiteral("without No. 103"));
+        QVERIFY(erzeuge(mitRunden(14, 2), {Liste::Wertungsrichterzettel, 0, 0}).zettel[0].ohne.isEmpty());
+        const auto gezeichnet = [&](Dokument x) {
+            QPdfWriter pdf(dir.filePath(QStringLiteral("ohne.pdf")));
+            pdf.setResolution(300);
+            Druckstatistik st;
+            drucke(x, pdf, &st);
+            return std::tuple(st.zettel, st.ohneNummern, st.gekuerzteTexte);
+        };
+        Dokument leer = d, lang = d;
+        for (WrZettel &z : leer.zettel)
+            z.ohne.clear();
+        for (WrZettel &z : lang.zettel)
+            z.ohne += QStringLiteral(", 104").repeated(60); // passt nicht in die Zeile: ganz weglassen, nie kürzen
+        const auto [anzahl, keine, gekuerzt] = gezeichnet(leer);
+        QVERIFY(anzahl > 0 && keine == 0);
+        QCOMPARE(gezeichnet(d), std::tuple(anzahl, anzahl, gekuerzt));
+        QCOMPARE(gezeichnet(lang), std::tuple(anzahl, 0, gekuerzt));
     }
 
     // Öffentliche Listen mit einem gesperrten Paar warnen in der Vorschau, ohne Namen und Grund; auf dem Blatt steht nichts davon.
@@ -1624,6 +1649,17 @@ private slots:
         QCOMPARE(st.zettel, 6);
         QCOMPARE(st.gekuerzteZahlen, 0);
         QVERIFY(st.gekuerzteTexte <= 6); // höchstens die Fußzeile je Blatt, nichts auf den Zetteln
+
+        { // „ohne Nr. …“ auch über dem Formular der Formationen
+            Veranstaltung fehlt = v;
+            fehlt.turniere[0].runden[0].ausfaelle.push_back({r.startnummern[0], 0, Ausfallart::NichtAngetreten, false, {}, {}});
+            QPdfWriter p(dir.filePath(QStringLiteral("wr-formation-ohne.pdf")));
+            p.setResolution(300);
+            Druckstatistik s;
+            QCOMPARE(drucke(erzeuge(fehlt, {Liste::Wertungsrichterzettel, 0, 0}), p, &s), 6);
+            QCOMPARE(s.ohneNummern, 6);
+            QCOMPARE(s.gekuerzteTexte, st.gekuerzteTexte);
+        }
 
         // Ausgefüllt: die Wertung des richtigen Wertungsrichters in „Kreuz / Platz“.
         for (std::size_t s = 0; s < 8; ++s)

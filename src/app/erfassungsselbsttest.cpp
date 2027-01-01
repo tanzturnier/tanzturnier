@@ -21,6 +21,7 @@
 #include "systemfarben.h"
 #include "tanzmaske.h"
 #include "turnierfenster.h"
+#include "vorschau.h"
 #include "zettelleiste.h"
 
 #include <QSettings>
@@ -42,6 +43,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTabWidget>
+#include <QTemporaryDir>
 #include <QTableWidget>
 #include <QTimer>
 #include <QToolTip>
@@ -655,16 +657,194 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
            QStringLiteral("Nicht angetreten, Kreuzsumme je Paar: Zeile zu erkennen, Kreuze dort gemeldet (%1)").arg(a->summenStand()->text()));
     tf->close();
 
+    // --- Zweite Gegenprüfung vom 1.1.2027 ---------------------------------------------------------------------------------
+    // N1: Die erste Nummer fehlt, steht aber auf dem Papier: Die Summen beginnen in ihrer Zeile.
+    Rundenausfall erster = fehlt;
+    erster.startnummer = 101;
+    a = oeffne(Eingabemaske::Summenzettel, Eingabeart::Kreuzsumme);
+    a->weiter();
+    a->trageAusfallEin(erster);
+    m = a->tanzmaske();
+    m->nimmFokus();
+    warte();
+    ja();
+    const bool obenAn = m->tabelle()->currentRow() == 0 && m->stand()->text() == QStringLiteral("Weiter bei Nr. 101");
+    const auto summen = [&](int w) {
+        QStringList l;
+        for (int nr : runde().startnummern)
+            l << QString::number(zettelsumme(runde(), effektiveWertungsrichter(f.veranstaltung().turniere.front(), runde())[static_cast<std::size_t>(w)], nr));
+        return l.join(u',');
+    };
+    QStringList blatt;
+    for (int p = 0; p < paare; ++p) {
+        const int x = p == 0 ? 0 : p <= soll ? taenze : 0;
+        blatt << QString::number(x);
+        ziffer(tf, x);
+    }
+    warte();
+    eingabe(tf);
+    pruefe(obenAn && summen(0) == blatt.join(u',') && m->richter() == 1,
+           QStringLiteral("Summenzettel, erste Nummer nicht angetreten, steht auf dem Papier: Die Eingabe beginnt in ihrer Zeile (%1)").arg(summen(0)));
+    for (const QString &x : std::as_const(blatt))
+        ziffer(tf, x.toInt());
+    ziffer(tf, 0);
+    warte();
+    eingabe(tf);
+    pruefe(m->richter() == 1 && m->stand()->text().contains(QStringLiteral("Eine Taste zu viel")),
+           QStringLiteral("Summenzettel: eine Taste zu viel hält auch ohne übersprungene Zeile an (%1)").arg(m->stand()->text()));
+    tf->close();
+
+    // N2: Jeder Druckweg fragt neu. N3: Nach der Antwort steht da, wo es weitergeht.
+    const auto vorher = vorschauAbfangen();
+    vorschauAbfangen() = [](const QList<Dokument> &) {};
+    a = oeffne(Eingabemaske::Zettel);
+    a->weiter();
+    a->trageAusfallEin(fehlt);
+    a->zettel()->setFocus();
+    QStringList wege;
+    const auto gefragt = [&](const QString &weg, const std::function<void()> &drucke) {
+        if (frage(a) == 105)
+            ja();
+        const bool bekannt = frage(a) == 0;
+        drucke();
+        if (!bekannt || frage(a) != 105)
+            wege << weg;
+        tf->activateWindow();
+        a->zettel()->setFocus();
+    };
+    gefragt(QStringLiteral("Unterlage"), [&] {
+        for (const AblaufSeite::Unterlage u : a->unterlagen()) // der Druck baut die Liste neu
+            if (u.code == static_cast<int>(Liste::Wertungsrichterzettel)) {
+                a->druckeUnterlage(u);
+                return;
+            }
+    });
+    gefragt(QStringLiteral("Listen drucken, eine Liste"), [&] { // dorthin führen Druckknopf, Strg+P und das Menü „Drucken“
+        f.oeffneDruckDialog(0, 0);
+        if (QPushButton *k = f.druckDialog()->listenKnopf(Liste::Wertungsrichterzettel))
+            k->click();
+    });
+    gefragt(QStringLiteral("Listen drucken, angehakt"), [&] {
+        QTableWidget *listen = f.druckDialog()->listenListe();
+        for (int i = 0; i < listen->rowCount(); ++i)
+            if (listen->item(i, 0)->data(Qt::UserRole).toInt() == static_cast<int>(Liste::Wertungsrichterzettel))
+                listen->item(i, 0)->setCheckState(Qt::Checked);
+        f.druckDialog()->vorschauKnopf()->click();
+        f.druckDialog()->close();
+    });
+    gefragt(QStringLiteral("PDF"), [&] {
+        QTemporaryDir ordner;
+        Vorschau v({erzeuge(f.veranstaltung(), druckauftrag(Liste::Wertungsrichterzettel, 0, 0))}, QStringLiteral("x.pdf"), ordner.path());
+        if (frage(a) != 0)
+            wege << QStringLiteral("nur angesehen");
+        v.speichereAls(ordner.filePath(QStringLiteral("x.pdf")));
+    });
+    pruefe(wege.isEmpty(), QStringLiteral("Nicht angetreten: Nach jedem Druck der Zettel wird neu gefragt (%1)").arg(wege.join(QStringLiteral(", "))));
+    ja();
+    pruefe(a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text() == QStringLiteral("Weiter bei Nr. 101"),
+           QStringLiteral("Nicht angetreten: Nach der Antwort steht da, bei welcher Nummer es weitergeht (%1)").arg(a->zettelStand()->text()));
+    tf->close();
+
+    // N2b: Zettel aus Ausdrucken vor und nach dem Ausfall, F8 vergessen. Hinter der Lücke verrutscht alles, die Kreuzzahl stimmt trotzdem.
+    const auto gedruckt = [&] { zeigeVorschau({erzeuge(f.veranstaltung(), druckauftrag(Liste::Wertungsrichterzettel, 0, 0))}, nullptr); };
+    const QString neuerDruck = QStringLiteral("xxxx.xx."), alterDruck = QStringLiteral("xxxx.xx..");
+    for (const bool gemischt : {true, false}) {
+        a = oeffne(Eingabemaske::Tanz);
+        gedruckt();
+        a->zieheZurueck(105, false, 0);
+        if (gemischt)
+            gedruckt();
+        a->weiter();
+        m = a->tanzmaske();
+        m->tabelle()->setFocus();
+        ja();
+        const auto reihe = [&](const QString &zeichen) {
+            for (const QChar c : zeichen)
+                ziffer(tf, c == u'x' ? 1 : 0);
+            warte();
+        };
+        reihe(alterDruck);
+        eingabe(tf);
+        const bool bisEnde = m->richter() == 1; // am letzten Feld ohne Nachfrage
+        m->tabelle()->setFocus();
+        reihe(neuerDruck);
+        eingabe(tf);
+        eingabe(tf);
+        const bool weiter = m->richter() == 2;
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        const bool strg = m->richter() == 2;
+        if (!gemischt) { // nur ein Ausdruck: wie bisher
+            pruefe(bisEnde && weiter, QStringLiteral("Ein einziger Ausdruck: vor dem letzten Feld wird ohne Nachfrage übernommen"));
+            tf->close();
+            continue;
+        }
+        pruefe(soll == neuerDruck.count(u'x') && bisEnde && !weiter && strg,
+               QStringLiteral("Gemischter Stapel, F8 vergessen: nicht bis zum letzten Feld getippt hält an, Strg+Eingabe übernimmt (%1/%2/%3)").arg(bisEnde).arg(weiter).arg(strg));
+        tf->close();
+        // Zettel: nach dem letzten Kreuz aufgehört. Erst die Rückfrage, dann weiter bis zum Ende, und die Eingabetaste genügt.
+        a = oeffne(Eingabemaske::Zettel);
+        gedruckt();
+        a->zieheZurueck(105, false, 0);
+        gedruckt();
+        a->weiter();
+        a->zettel()->setFocus();
+        ja();
+        const QString letzte = QStringLiteral("xxxx.xx");
+        for (int d = 0; d + 1 < taenze; ++d)
+            reihe(alterDruck);
+        reihe(letzte);
+        eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+        const bool haelt = a->zettelLeiste()->index() == 0 && a->statusZeile()->text().contains(QStringLiteral("nicht bis zum letzten Feld")) && a->zettel()->currentRow() == 7;
+        foto(QStringLiteral("gemischt"));
+        reihe(alterDruck.mid(letzte.size()));
+        eingabe(tf);
+        pruefe(haelt && a->zettelLeiste()->index() == 1, QStringLiteral("Gemischter Stapel, Zettel: vor dem letzten Feld wird gefragt, danach genügt die Eingabetaste (%1)").arg(haelt));
+        tf->close();
+    }
+
+    // Endrunde: Fällt das Paar aus, auf dem die Marke steht, geht sie gleich weiter; die nächste Ziffer gilt dem nächsten Paar.
+    for (const Eingabemaske maske : {Eingabemaske::Zettel, Eingabemaske::Tanz, Eingabemaske::TanzOffen}) {
+        a = oeffne(maske, Eingabeart::Einzelkreuze, 6);
+        a->weiter();
+        const bool zettel = maske == Eingabemaske::Zettel;
+        QTableWidget *tab = zettel ? static_cast<QTableWidget *>(a->zettel()) : a->tanzmaske()->tabelle();
+        tab->setFocus();
+        warte();
+        tab->setCurrentCell(2, 0);
+        Rundenausfall x = fehlt;
+        x.startnummer = 103;
+        x.art = Ausfallart::Aufgabe;
+        a->trageAusfallEin(x);
+        const bool weiter = istPlatzierungsrunde(runde()) && (maske == Eingabemaske::TanzOffen ? tab->currentRow() == 3 && tab->currentColumn() == 0 : tab->currentRow() == 3);
+        ziffer(tf, 3);
+        const bool gilt = runde().wertungen.front()[3].front() == 3;
+        // Im letzten Feld: zurück auf das vorige, dort überschreibt keine Ziffer den Platz.
+        tab->setCurrentCell(4, tab->currentColumn());
+        const int spalte = zettel ? tab->columnCount() - 1 : static_cast<int>(effektiveWertungsrichter(f.veranstaltung().turniere.front(), runde()).size()) - 1;
+        tab->setCurrentCell(4, spalte);
+        ziffer(tf, 4);
+        tab->setCurrentCell(5, spalte);
+        x.startnummer = 106;
+        a->trageAusfallEin(x);
+        const bool zurueck = tab->currentRow() == 4 && tab->currentColumn() == spalte;
+        ziffer(tf, 5);
+        const int tanz = zettel ? spalte : 0, w = zettel ? 0 : spalte;
+        pruefe(weiter && gilt && zurueck && runde().wertungen[static_cast<std::size_t>(tanz)][4][static_cast<std::size_t>(w)] == 4,
+               QStringLiteral("Endrunde, Maske %1: Die Marke verlässt das ausgefallene Paar (%2/%3/%4)").arg(static_cast<int>(maske)).arg(weiter).arg(gilt).arg(zurueck));
+        tf->close();
+    }
+
     // --- Zufallslauf (Rückschritt zu UX3-1 vom 1.1.2027): Kein Zettel darf still falsch sein. -----------------------------
     // Gedruckt wird wirklich, vor oder nach dem Ausfall; getippt wird, was auf diesem Papier steht, in dessen Folge.
-    int zettelZahl = 0, unnoetig = 0, nachfragen = 0;
+    // Alle drei Masken. Liegen Zettel aus zwei Ausdrucken auf dem Stapel, wird F8 auch einmal vergessen (N2b).
+    int zettelZahl = 0, unnoetig = 0, nachfragen = 0, vergessen = 0, verrutscht = 0;
     QStringList still;
-    for (unsigned lauf = 0; lauf < 40; ++lauf) {
+    for (unsigned lauf = 0; lauf < 66; ++lauf) {
         std::mt19937 zufall(4711 + lauf);
         const auto unter = [&](int n) { return static_cast<int>(zufall() % static_cast<unsigned>(n)); };
-        const bool formation = lauf % 5 == 0, jeTanz = lauf % 2;
+        const bool formation = lauf % 5 == 0, jeTanz = lauf % 3 == 1, summen = lauf % 3 == 2, tabelle = jeTanz || summen;
         const int n = formation ? 7 : 9 + unter(4);
-        a = oeffne(jeTanz ? Eingabemaske::Tanz : Eingabemaske::Zettel, Eingabeart::Einzelkreuze, n);
+        a = oeffne(summen ? Eingabemaske::Summenzettel : jeTanz ? Eingabemaske::Tanz : Eingabemaske::Zettel, summen ? Eingabeart::Kreuzsumme : Eingabeart::Einzelkreuze, n);
         const auto t = [&]() -> const Turnier & { return f.veranstaltung().turniere.front(); };
         if (formation) { // Startfolge statt aufsteigender Nummern
             std::vector<std::vector<int>> folge;
@@ -676,7 +856,9 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         }
         const auto drucke = [&] {
             std::vector<int> l;
-            for (const QString &x : erzeuge(f.veranstaltung(), druckauftrag(Liste::Wertungsrichterzettel, 0, 0)).zettel.value(0).nummern)
+            const Dokument d = erzeuge(f.veranstaltung(), druckauftrag(Liste::Wertungsrichterzettel, 0, 0));
+            zeigeVorschau({d}, nullptr);
+            for (const QString &x : d.zettel.value(0).nummern)
                 l.push_back(x.toInt());
             return l;
         };
@@ -684,8 +866,10 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         if (n > 9 && unter(3) == 0)
             weg.push_back(weg.front() == 101 ? 102 : 101);
         // 0: vor dem Druck zurückgezogen, 1: danach (C), 2: erst in der Erfassung vermerkt (D), 3: mitten im Zettel
-        const int wann = unter(4);
-        std::vector<int> papier = drucke();
+        const int wann = lauf % 2 ? 1 : unter(4);
+        std::vector<int> papier;
+        if (wann > 0)
+            papier = drucke();
         const auto vermerke = [&] {
             for (int nr : weg) {
                 Rundenausfall x;
@@ -697,6 +881,9 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         if (wann < 2)
             for (int nr : weg)
                 a->zieheZurueck(nr, false, 0);
+        std::vector<std::vector<int>> stapel; // zwei Ausdrucke, beide schon vor der Erfassung
+        if (wann == 1 && unter(3) > 0)
+            stapel = {papier, drucke()};
         if (wann == 0)
             papier = drucke();
         a->weiter();
@@ -712,7 +899,7 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         };
         if (unter(3) == 0)
             neuesFenster();
-        const auto marke = [&] { jeTanz ? a->tanzmaske()->tabelle()->setFocus() : a->zettel()->setFocus(); };
+        const auto marke = [&] { tabelle ? a->tanzmaske()->tabelle()->setFocus() : a->zettel()->setFocus(); };
         const auto antworte = [&](const std::vector<int> &blatt) {
             for (int nr = frage(a); nr > 0; nr = frage(a)) {
                 ++nachfragen;
@@ -721,19 +908,26 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                     return;
             }
         };
-        const auto vonVorn = [&] { return (jeTanz ? a->tanzmaske()->stand() : a->zettelStand())->text().contains(QStringLiteral("von vorn")); };
+        const auto vonVorn = [&] { return (tabelle ? a->tanzmaske()->stand() : a->zettelStand())->text().contains(QStringLiteral("von vorn")); };
         const int taenze = static_cast<int>(effektiveTaenze(t(), runde()).size()), soll = runde().zuQualifizieren;
-        bool gemischt = false;
+        bool gemischt = !stapel.empty();
         for (int w = 0; w < 3; ++w) {
-            if (w == 2 && wann == 1) { // dieser Zettel stammt aus einem späteren Druck
+            bool umstellen = false;
+            if (!stapel.empty()) {
+                const auto &naechster = stapel[static_cast<std::size_t>(unter(2))];
+                umstellen = w > 0 && naechster != papier;
+                papier = naechster;
+            } else if (w == 2 && wann == 1) { // erst jetzt noch einmal gedruckt: das Programm fragt von selbst
                 papier = drucke();
                 gemischt = true;
             }
+            const bool ohneF8 = umstellen && unter(4) > 0;
+            vergessen += ohneF8;
             for (int teil = 0; teil < (jeTanz ? taenze : 1); ++teil) {
-                if (jeTanz) {
+                if (jeTanz)
                     a->tanzmaske()->waehleTanz(teil);
+                if (tabelle)
                     a->tanzmaske()->waehleRichter(w);
-                }
                 marke();
                 // Was der Wertungsrichter gekreuzt hat; manchmal eins bei einem, der nicht tanzt.
                 std::vector<std::vector<int>> kreuzt; // je Tanz die Nummern
@@ -747,28 +941,29 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                     daneben = daneben || std::any_of(l.begin(), l.end(), [&](int nr) { return std::find(weg.begin(), weg.end(), nr) != weg.end(); });
                     kreuzt.push_back(l);
                 }
-                const bool frueh = unter(2); // nach dem letzten Kreuz aufhören
-                if (gemischt && teil == 0)
+                const bool frueh = unter(2) && !summen; // nach dem letzten Kreuz aufhören
+                if (umstellen && !ohneF8 && teil == 0)
                     druecke(tf, Qt::Key_F8);
                 antworte(papier);
-                int tasten = 0;
-                const int mitten = wann == 3 && w == 0 && teil == 0 ? 1 + unter(static_cast<int>(papier.size()) - 1) : -1;
-                const auto tippeBlatt = [&](bool unterbrechen) {
-                    for (std::size_t d = 0; d < kreuzt.size(); ++d) {
-                        int offen = soll;
+                std::vector<int> tasten; // der ganze Zettel
+                std::size_t letztes = 0;  // hinter dem letzten Kreuz
+                if (summen)
+                    for (int nr : papier)
+                        tasten.push_back(static_cast<int>(std::ranges::count_if(kreuzt, [nr](const auto &x) { return std::ranges::find(x, nr) != x.end(); })));
+                else
+                    for (const auto &x : kreuzt)
                         for (int nr : papier) {
-                            if (unterbrechen && tasten == mitten)
-                                return;
-                            const bool x = std::find(kreuzt[d].begin(), kreuzt[d].end(), nr) != kreuzt[d].end();
-                            ziffer(tf, x ? 1 : 0);
-                            ++tasten;
-                            offen -= x;
-                            if (frueh && offen == 0 && d + 1 == kreuzt.size())
-                                return;
+                            tasten.push_back(std::ranges::find(x, nr) != x.end());
+                            if (tasten.back())
+                                letztes = tasten.size();
                         }
-                    }
+                const int mitten = wann == 3 && w == 0 && teil == 0 ? 1 + unter(static_cast<int>(papier.size()) - 1) : -1;
+                const auto tippeVon = [&](std::size_t von, std::size_t bis) {
+                    for (; von < bis; ++von)
+                        ziffer(tf, tasten[von]);
                 };
-                tippeBlatt(mitten >= 0);
+                const std::size_t bis = frueh ? letztes : tasten.size();
+                tippeVon(0, mitten >= 0 ? static_cast<std::size_t>(mitten) : bis);
                 if (mitten >= 0) { // jetzt erst wird der Ausfall vermerkt
                     vermerke();
                     const bool neu = unter(2);
@@ -777,24 +972,27 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                     marke();
                     antworte(papier);
                     if (neu || vonVorn()) { // nach dem Neustart weiß niemand mehr, wo er war
-                        if (jeTanz)
+                        if (tabelle)
                             a->tanzmaske()->waehleRichter(w);
                         else
                             a->zettel()->setzeAnfang();
                         marke();
-                        tippeBlatt(false);
+                        if (summen && !vonVorn()) // die Marke steht auf dem ersten leeren Feld
+                            a->tanzmaske()->tabelle()->setCurrentCell(0, w);
+                        tippeVon(0, bis);
                     } else {
-                        int i = 0;
-                        for (std::size_t d = 0; d < kreuzt.size(); ++d)
-                            for (int nr : papier)
-                                if (i++ >= mitten)
-                                    ziffer(tf, std::find(kreuzt[d].begin(), kreuzt[d].end(), nr) != kreuzt[d].end() ? 1 : 0);
+                        tippeVon(static_cast<std::size_t>(mitten), tasten.size());
                     }
                 }
                 const auto &ids = effektiveWertungsrichter(t(), runde());
                 const int id = ids[static_cast<std::size_t>(w)];
-                const auto uebernommen = [&] { return jeTanz ? tanzzettelzustand(t(), runde(), id, teil) != Zettelzustand::Offen : zettelErfasst(t(), runde(), id); };
+                const auto uebernommen = [&] { return summen ? a->tanzmaske()->richter() != w : jeTanz ? tanzzettelzustand(t(), runde(), id, teil) != Zettelzustand::Offen : zettelErfasst(t(), runde(), id); };
                 const auto wieAufDemPapier = [&] {
+                    if (summen)
+                        return std::ranges::all_of(runde().startnummern, [&](int nr) {
+                            const auto p = std::ranges::find(papier, nr);
+                            return std::max(0, zettelsumme(runde(), id, nr)) == (p == papier.end() ? 0 : tasten[static_cast<std::size_t>(p - papier.begin())]);
+                        });
                     for (std::size_t d = 0; d < kreuzt.size(); ++d)
                         for (std::size_t z = 0; z < runde().startnummern.size(); ++z)
                             if ((runde().wertungen[jeTanz ? static_cast<std::size_t>(teil) : d][z][static_cast<std::size_t>(w)] != 0)
@@ -802,25 +1000,33 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
                                 return false;
                     return true;
                 };
-                if (jeTanz || !frueh)
+                if (tabelle || !frueh)
                     eingabe(tf);
                 else
                     eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
                 ++zettelZahl;
-                const bool gleich = uebernommen();
-                if (!gleich && !daneben)
+                const bool gleich = uebernommen(), stimmt = wieAufDemPapier();
+                if (!gleich && !daneben && stimmt && !(gemischt && frueh)) // dort wird vor dem letzten Feld immer gefragt
                     ++unnoetig;
-                if (!gleich)
+                if (!gleich && !stimmt && ohneF8) { // angehalten: jetzt F8, neu antworten, noch einmal von vorn
+                    ++verrutscht;
+                    druecke(tf, Qt::Key_F8);
+                    antworte(papier);
+                    tippeVon(0, tasten.size());
+                    eingabe(tf);
+                }
+                for (int i = 0; i < 2 && !uebernommen(); ++i) // vor dem letzten Feld geht die Eingabetaste nur ein Feld weiter: dann meldet erst Strg+Eingabe
                     eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
-                if (!uebernommen() || !wieAufDemPapier() || (gleich && daneben))
+                if (!uebernommen() || !wieAufDemPapier() || (gleich && (daneben || !stimmt)))
                     still << QStringLiteral("Lauf %1 Fall %2 Zettel %3/%4").arg(lauf).arg(wann).arg(w).arg(teil);
             }
         }
         tf->close();
     }
-    pruefe(still.isEmpty() && zettelZahl > 100 && nachfragen > 40, QStringLiteral("Nicht angetreten, Zufallslauf: %1 Zettel, %2 Antworten, keiner still falsch (%3)")
-                                                                        .arg(zettelZahl).arg(nachfragen).arg(still.join(u',')));
+    pruefe(still.isEmpty() && zettelZahl > 200 && nachfragen > 60 && vergessen > 10 && verrutscht > 10, QStringLiteral("Nicht angetreten, Zufallslauf: %1 Zettel, %2 Antworten, %4-mal F8 vergessen, %5 angehalten, keiner still falsch (%3)")
+                                                                        .arg(zettelZahl).arg(nachfragen).arg(still.join(u',')).arg(vergessen).arg(verrutscht));
     pruefe(unnoetig == 0, QStringLiteral("Nicht angetreten, Zufallslauf: richtige Zettel werden ohne Nachfrage angenommen (%1 angehalten)").arg(unnoetig));
+    vorschauAbfangen() = vorher;
 }
 
 // Befunde der Prüfrunde vom 31.12.2026 zu Runden, Schnitt und Turnierfenster.

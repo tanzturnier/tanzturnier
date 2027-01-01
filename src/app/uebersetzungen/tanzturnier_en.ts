@@ -14192,6 +14192,14 @@ Has this round already been danced? If so, you go on to the marks without a draw
         <source>Nachmelden zu</source>
         <translation>Late entry for</translation>
     </message>
+    <message>
+        <source>Weiter bei Nr. %1</source>
+        <translation>Continue at No. %1</translation>
+    </message>
+    <message>
+        <source>nicht bis zum letzten Feld getippt, es gibt Zettel mit und ohne Nr. %1 (F8 fragt neu)</source>
+        <translation>not typed to the last field, there are sheets with and without No. %1 (F8 asks again)</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -28435,6 +28443,18 @@ Change to the free No. %5?</translation>
     <message>
         <source>Erst beantworten: Steht Nr. %1 auf dem gedruckten Zettel? J = ja, N = nein</source>
         <translation>Answer first: Is No. %1 on the printed sheet? Y = yes, N = no</translation>
+    </message>
+    <message>
+        <source>Eine Taste zu viel. Bitte mit dem Zettel vergleichen.</source>
+        <translation>One key too many. Please compare with the sheet.</translation>
+    </message>
+    <message>
+        <source>Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.</source>
+        <translation>Not typed to the last field. There are sheets with and without No. %1, F8 asks again.</translation>
+    </message>
+    <message>
+        <source>Weiter bei Nr. %1</source>
+        <translation>Continue at No. %1</translation>
     </message>
 </context>
 <context>
