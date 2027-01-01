@@ -6239,6 +6239,10 @@ void fensterTest(Hauptfenster &f)
     warte();
     const bool vorher = tf->isActiveWindow();
     const QKeyCombination kuerzel = hauptfensterKuerzel()[0];
+#ifdef Q_OS_MACOS
+    // Auf dem Mac schlägt die Cocoa-Anbindung die Kürzel nach, nicht Qt beim Tastendruck; „offscreen“ hat keine.
+    QWindowSystemInterface::handleShortcutEvent(tf->windowHandle(), 0, kuerzel.key(), kuerzel.keyboardModifiers(), 0, 0, 0);
+#endif
     for (const QEvent::Type art : {QEvent::KeyPress, QEvent::KeyRelease})
         QWindowSystemInterface::handleKeyEvent(tf->windowHandle(), art, kuerzel.key(), kuerzel.keyboardModifiers());
     warte();
