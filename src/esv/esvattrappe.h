@@ -37,7 +37,7 @@ public:
 
     // Stellschrauben
     QString fehlertextFuer403;  // nicht leer: Wortlaut bei 403 (das Arbeitssystem: „Kein gültiges API-Token“)
-    bool lehneJahrAb = false;   // Lizenzträger mit Jahr im Pfad: 400 (Annahme, docs/schnittstelle-esv.md 9.3)
+    bool lehneJahrAb = false;   // Lizenzträger mit Jahr im Pfad: 400 (wie das Testsystem, docs/schnittstelle-esv.md 9.3)
     int antworteMit = 0;        // > 0: jede Anfrage mit diesem Code (z. B. 602, 610, 500)
     bool leiteWeiter = false;   // 307 auf /api/v1/fremd
     bool fehlerImRumpf = false; // Schreibzugriffe: HTTP 200, der Code 604 steht nur im Antwortobjekt

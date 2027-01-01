@@ -429,7 +429,7 @@ private slots:
         QCOMPARE(alle.wert.at(0).vorname, QStringLiteral("Anna"));
     }
 
-    // Rückmeldung aus der Praxis: Der Abruf der Lizenzträger scheiterte mit 400. Annahme: Die ESV lehnt das Jahr ab.
+    // Rückmeldung aus der Praxis: Der Abruf der Lizenzträger scheiterte mit 400. Das Testsystem lehnt jedes Jahr im Pfad ab.
     void jahrAbgelehnt()
     {
         Aufbau a;
