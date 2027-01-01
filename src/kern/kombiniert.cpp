@@ -188,6 +188,13 @@ bool behaeltGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, std:
 
 } // namespace
 
+bool startnummernVerdeckt(const Veranstaltung &v, const Turnier &t)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Turnier &g = f ? *f : t;
+    return vomDtvVergeben(t.turnierform) && g.runden.empty() && turnierstand(g).zustand != Turnierzustand::Abgeschlossen;
+}
+
 const Turnier *fuehrendesTurnier(const Veranstaltung &v, const Turnier &t)
 {
     for (const Turnier &f : v.turniere)

@@ -989,6 +989,13 @@ private slots:
                 QVERIFY(exportiereHtml(w, dir.path(), festeZeit()).ok);
                 for (const QString &f : QDir(dir.path()).entryList({QStringLiteral("turnier-%1*.html").arg(x.id)}))
                     gefunden |= lies(dir.filePath(f)).contains(QStringLiteral("wird geprüft"));
+                // Auch die Seite der nächsten Runde hält ihr Feld zurück.
+                QString folge = lies(dir.filePath(QStringLiteral("turnier-%1-runde-2.html").arg(x.id)));
+                if (folge.isEmpty())
+                    folge = lies(dir.filePath(x.runden.size() == 2 ? QStringLiteral("turnier-%1-endrunde.html").arg(x.id)
+                                                                   : QStringLiteral("turnier-%1-endrunde-2.html").arg(x.id)));
+                if (!folge.isEmpty())
+                    QVERIFY(folge.contains(QStringLiteral("wird geprüft")) && !folge.contains(QStringLiteral("<table")));
             }
         QVERIFY(gefunden);
     }

@@ -1166,6 +1166,11 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
     return folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
+bool feldZurueckgehalten(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    return ri > 0 && ri < static_cast<int>(t.runden.size()) && !folgefeldWarnung(t, ri - 1, regeln).empty();
+}
+
 std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
