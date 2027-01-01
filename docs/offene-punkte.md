@@ -113,6 +113,13 @@ Von Hand zu prüfen: Cmd+P und Cmd+Shift+H im Turnierfenster auf dem Mac, Option
 - P3 Kombiniertes Turnier: Die Übersicht auf dem Tablet zählt im führenden Turnier die Paare beider (wie MOD3-1 auf der Webseite). Im Ablauf dtv-kombiniert als Ausnahme vermerkt, ebenso TV3-1, MT3-3, MT3-8, MOD3-1 und MOD3-2.
 - P3 Kombiniertes Turnier am Arbeitsplatz, nur bei einer Datei von vor dem 1.1.2027: Steht vor „Turnier beginnen“ noch eine Meldung im Partner, bleibt der Start gesperrt, bis der Hauptrechner sie übernimmt; ohne Verbindung geht es dort nicht weiter. Nach „Turnier beginnen“ fragt das Programm nur noch.
 - P3 Kombiniertes Turnier, WDSF: Die Startliste der WDSF zum Partner legt keine neuen Meldungen an, sondern nennt die Paare. Sie sind von Hand zu melden.
+- P3 WDSF (Gegenprüfung zu R2-WR-3, 1.1.2027): Eine in einer älteren Datei schon absolut angelegte erste Runde bleibt absolut, bis die Chairperson auf Kreuze stellt; der Bericht kann dort „abweichend von der Vorgabe“ melden (ajs.cpp, ajs24.cpp).
+- P3 WDSF-Tests: Wertungssystem der Runden bei 48/49 Paaren, Super Grand Prix, EM, ShowDance und gesetzten Paaren ohne eigenen Test (tst_ajs24.cpp).
+- P3 WDSF: geteilter letzter Platz „8.–9.“ aus Rückzug und Disqualifikation ist im Chairperson's Handbook (1.4, 1.11, 1.22) nicht eindeutig; die Meldung an die WDSF mit Platz 8 stimmt.
+- P3 KG-7: „Vorbereitung zurücknehmen“ im Assistenten lässt eine errechnete Kombination stehen, die auf das gelöschte Turnier verweist (assistentvorbereitung.cpp).
+- P3 Video: Im Partnerturnier eines kombinierten Turniers bleiben Tanz, Einteilung, Qualifizierte, Ausgeschiedene und Zwischenstand leer, im führenden nicht.
+- P3 Netz: Zwei geklonte reine Arbeitsplätze erkennen die gleiche Rechnerkennung nicht.
+- P3 Einsatzplan: personalplan.cpp vergleicht Starter und Wertungsrichter nur nach Namen, nicht nach Nummer.
 - Verdacht, nicht nachgestellt: Ein von Hand nachgemeldetes Team könnte beim nächsten Laden von der WDSF doppelt erscheinen.
 
 ## Technisch offen
