@@ -1590,6 +1590,51 @@ private slots:
         QVERIFY(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).isEmpty());
     }
 
+    // Ebenso, wenn der Hauptrechner erst mit dem aktuellen Stand neu startet und die Fläche danach dort zurückgenommen wird.
+    void flaecheNachNeustartZurueckgenommen()
+    {
+        Feld f;
+        f.hauptPort = freierPort();
+        Platz hr, a1, a2, neu;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-kopf-zurueck2")));
+        hr.v.flaechen = {{1, "A", "Parkett", 20, 14, "Halle 1"}};
+        hr.b->standGeaendert();
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.flaechen.size(), size_t(1), 5000);
+        QSignalSpy gemeldet(a1.b, &Netzbetrieb::aeltereKopfteileEmpfangen);
+        QVERIFY(startetNeu(f, hr, neu, a1, hr.v, [] {}));
+        neu.v.flaechen.clear();
+        neu.b->standGeaendert();
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.flaechen.size(), size_t(0), 5000);
+        QTest::qWait(300);
+        QCOMPARE(gemeldet.size(), 0);
+        QVERIFY(gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))).isEmpty());
+    }
+
+    // Mit der Bestätigung ist der Stand gemerkt: Der Hauptrechner kann ausfallen, bevor er den neuen Kopf verteilt.
+    void bestaetigteFlaecheSofortGemerkt()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-kopf-sofort")));
+        QVERIFY(a1.bereich(kSperreFlaechen));
+        a1.v.flaechen = {{1, "A", "Parkett", 20, 14, "Halle 1"}};
+        bool bestaetigt = false, gemerkt = false;
+        connect(a1.b, &Netzbetrieb::uebertragungGeaendert, this, [&] {
+            if (bestaetigt || a1.b->nichtUebertragen() > 0 || hr.v.flaechen.empty())
+                return;
+            bestaetigt = true;
+            const QDir d(f.dir.filePath(QStringLiteral("AP1/bestaetigt")));
+            for (const QString &n : d.entryList({QStringLiteral("*-kopf.json")})) {
+                QFile datei(d.filePath(n));
+                gemerkt = datei.open(QIODevice::ReadOnly) && datei.readAll().contains("Halle 1");
+            }
+        });
+        a1.b->kopfBearbeitet(kSperreFlaechen);
+        QTRY_VERIFY_WITH_TIMEOUT(bestaetigt, 5000);
+        QVERIFY(gemerkt);
+        disconnect(a1.b, &Netzbetrieb::uebertragungGeaendert, this, nullptr);
+    }
+
     // Wie oben, aber während des Ausfalls ist das Turnierfenster wieder offen und fragt die Sperre an.
     void angefragtesTurnierUndAeltereFassung()
     {

@@ -353,7 +353,7 @@ Auftrag: Eingaben, die der Arbeitsplatz unter `nicht-uebertragen/` gesichert hat
 - **Stammdaten und Flächen nach älterer Fassung** (2027-01-01): Jeder Arbeitsplatz merkt sich je Ausschnitt den letzten Stand und die Prüfsummen der früheren, auch auf der Platte (`bestaetigt/…-kopf.json`, 7 Tage). Zeigt eine neue Bereitstellung einen Stand, den er schon ersetzt gesehen hatte, kommt der neuere mit einer Meldung in die Prüfliste (`pruefeKopfverlauf`, `aeltereKopfteileEmpfangen`). Vorher verschwanden bestätigte Änderungen dort ohne Hinweis. Grenzen: Einen Stand, den der Platz nie gesehen hat, erkennt er nicht. Haben mehrere Plätze den neueren Stand, meldet ihn jeder. Eine Rücknahme, während er getrennt war, sieht wie ein älterer Stand aus. Wird er nach einem Programmstart selbst Hauptrechner, vergleicht er nicht.
 - **Übernahmeliste des Netzmoduls bewusst nicht angezeigt** (2027-01-01): `uebernahmeliste()` nennt nach jedem Neustart des Hauptrechners auch Änderungen, die in dessen Datei stehen, ist nach einem Neustart des Arbeitsplatzes leer und verliert verdichtete Einträge. Angezeigt, würde sie bei jedem Neustart falsch melden und echte Verluste übersehen. Den Zweck erfüllen die Inhaltsvergleiche: eigene Turniere, Check-ins, Startgeld und Anlagen über `bestaetigt/` und Netzstand, empfangene Turniere und Zahlungen über `merkeEmpfangene`, Stammdaten und Flächen wie oben. Ablehnungen (`abgelehnt()`) kommen über `auftragAbgelehnt` in die Prüfliste.
 - **Offen**: Rechte, wer übernehmen darf (R16, E5).
-- Getestet: `tst_netzbetrieb` (`prueflisteLiestBeideFormate`, `prueflisteTurnierlisteLoeschtNichts`, `prueflisteVerwerfenLegtAbMitVermerk`, `prueflisteUebernehmenNachAblehnung`, `prueflisteFremdeSperreLaesstDateiUnberuehrt`, `prueflisteErneuteAblehnungOhneDuplikat`, `bestaetigteCheckinsUndAeltereFassung`, `bestaetigteCheckinsOhneVerlust`, `stammdatenUndFlaechenNachAeltererFassung`, `zurueckgenommeneFlaecheIstKeinAeltererStand`), Selbsttest (Netzwerkstatus zeigt den Eintrag, Vergleich, Übernehmen kommt am Hauptrechner an, Ablage, Freigabe).
+- Getestet: `tst_netzbetrieb` (`prueflisteLiestBeideFormate`, `prueflisteTurnierlisteLoeschtNichts`, `prueflisteVerwerfenLegtAbMitVermerk`, `prueflisteUebernehmenNachAblehnung`, `prueflisteFremdeSperreLaesstDateiUnberuehrt`, `prueflisteErneuteAblehnungOhneDuplikat`, `bestaetigteCheckinsUndAeltereFassung`, `bestaetigteCheckinsOhneVerlust`, `stammdatenUndFlaechenNachAeltererFassung`, `zurueckgenommeneFlaecheIstKeinAeltererStand`, `flaecheNachNeustartZurueckgenommen`, `bestaetigteFlaecheSofortGemerkt`), Selbsttest (Netzwerkstatus zeigt den Eintrag, Vergleich, Übernehmen kommt am Hauptrechner an, Ablage, Freigabe).
 
 ---
 
@@ -415,6 +415,8 @@ Damals erwogene Wege (Stand vor E3):
 ---
 
 ## 10 Fehlerfälle
+
+„Übernahmeliste“ meint hier die interne Liste des Netzmoduls. Was Anwender davon sehen, steht in der Prüfliste (§7.2).
 
 | Fall | Erkennung | Verhalten | Test |
 |---|---|---|---|
