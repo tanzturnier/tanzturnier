@@ -1505,7 +1505,8 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
             QString verweis = faelltAus ? htmlTurnierDatei(t) : paarVerweis(t, l, m.startnummer);
             if (imTeil.count(m.startnummer)) // sonst nicht angetreten: Startliste
                 verweis = htmlTurnierDatei(mitSeite_.count(eigenes.id) ? eigenes : t) + QStringLiteral("#t%1-teil-%2").arg(eigenes.id).arg(m.startnummer);
-            e.turniere << QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\"")
+            e.turniere << (vomDtvVergeben(t.turnierform) && l.phase == 0 ? QStringLiteral("<a href=\"") // R2-DTV-1
+                          : QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\""))
                               + verweis + QStringLiteral("\">") + h(turnierName(eigenes)) + QStringLiteral("</a>")
                               + (text.isEmpty() ? QString() : QStringLiteral(" <span class=\"verein\">") + h(text) + QStringLiteral("</span>"));
         }
@@ -1854,7 +1855,14 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
     std::vector<const Meldung *> ml;
     for (const auto &m : t.meldungen)
         ml.push_back(&m);
-    std::stable_sort(ml.begin(), ml.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste stehen vor dem Start keine Startnummern im Netz.
+    const bool verdeckt = vomDtvVergeben(t.turnierform) && l.phase == 0;
+    std::stable_sort(ml.begin(), ml.end(), [&](const Meldung *a, const Meldung *b) {
+        if (!verdeckt)
+            return a->startnummer < b->startnummer;
+        const Starter *x = findeStarter(v_, a->starterId), *y = findeStarter(v_, b->starterId);
+        return x && y && std::tie(x->partner.nachname, x->partner.vorname) < std::tie(y->partner.nachname, y->partner.vorname);
+    });
     QString rumpf;
     int anzahl = 0;
     for (const Meldung *m : ml) {
@@ -1867,13 +1875,16 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
         } else if (m->status == Meldestatus::Nachgemeldet) {
             vermerk = T("nachgemeldet", "late entry");
         }
-        rumpf += QStringLiteral("<tr id=\"t%1-sl-%2\"><th scope=\"row\" class=\"f1 zahl\">%2</th>%3%4%5</tr>\n")
-                     .arg(t.id)
-                     .arg(m->startnummer)
-                     .arg(paarZelle(t, m->startnummer, vermerk), QString(), QString());
+        if (verdeckt)
+            rumpf += QStringLiteral("<tr>%1</tr>\n").arg(paarZelle(t, m->startnummer, vermerk));
+        else
+            rumpf += QStringLiteral("<tr id=\"t%1-sl-%2\"><th scope=\"row\" class=\"f1 zahl\">%2</th>%3</tr>\n")
+                         .arg(t.id)
+                         .arg(m->startnummer)
+                         .arg(paarZelle(t, m->startnummer, vermerk));
     }
     s += tabelle(titel,
-                 QStringLiteral("<tr>%1%2%3%4</tr>\n").arg(th(T("Nr.", "No."), QStringLiteral("f1 zahl")), th(paarKopf(), QStringLiteral("paar")), QString(), QString()),
+                 QStringLiteral("<tr>%1%2</tr>\n").arg(verdeckt ? QString() : th(T("Nr.", "No."), QStringLiteral("f1 zahl")), th(paarKopf(), QStringLiteral("paar"))),
                  rumpf);
     s += hinweis(T("%1 Paare gemeldet.", "%1 couples entered.").arg(anzahl));
     return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel), s, startlisteDatei(t), l.phase < 2);
