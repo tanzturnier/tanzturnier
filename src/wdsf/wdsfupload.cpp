@@ -519,6 +519,7 @@ void WdsfHochlader::starte(const WdsfUploadplan &plan)
     m_plan = plan;
     m_ergebnis = {};
     m_stelle = 0;
+    m_serverfehler = 0;
     m_stopp = false;
     m_laeuft = true;
     if (!plan.moeglich()) {
@@ -573,11 +574,20 @@ void WdsfHochlader::naechster()
             return;
         if (e.ok()) {
             ++m_ergebnis.gesendet;
+            m_serverfehler = 0;
         } else {
-            if (!wdsfFehlerNurEintrag(e.fehler))
+            const bool server = e.fehler.art == WdsfFehler::Art::Server;
+            if (!server && !wdsfFehlerNurEintrag(e.fehler))
                 return beende(e.fehler.text);
             m_ergebnis.nummerVergeben = m_ergebnis.nummerVergeben || e.fehler.nummer == 1014;
-            m_ergebnis.fehler << QStringLiteral("%1 – %2").arg(m_plan.schritte.value(m_stelle), e.fehler.text);
+            const QString zeile = QStringLiteral("%1 – %2").arg(m_plan.schritte.value(m_stelle), e.fehler.text);
+            m_ergebnis.fehler << zeile;
+            // Ein Serverfehler kann an diesem einen Eintrag liegen; erst drei hintereinander beenden den Lauf.
+            m_serverfehler = server ? m_serverfehler + 1 : 0;
+            if (m_serverfehler >= 3) {
+                ++m_stelle;
+                return beende(zeile);
+            }
         }
         ++m_stelle;
         emit fortschritt(static_cast<int>(m_stelle), static_cast<int>(m_plan.teilnehmer.size()));

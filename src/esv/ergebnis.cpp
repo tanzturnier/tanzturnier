@@ -770,7 +770,9 @@ QJsonValue Erzeuger::kreuzrunde(const Runde &r, int idx, int startnummer)
         WrKreuze z;
         double summe = 0;
         bool etwas = false;
-        const int spalte = spalteInRunde(r, w);
+        // In der noch offenen Runde ist ein fehlender Zettel unbekannt, nicht „kein Kreuz“.
+        const bool fehlt = &r == &t_.runden.back() && !zettelErfasst(t_, r, wrIds_[w]);
+        const int spalte = fehlt ? -1 : spalteInRunde(r, w);
         for (const std::string &tanz : t_.taenze) {
             const auto it = std::find(rt.begin(), rt.end(), tanz);
             const int j = it == rt.end() ? -1 : static_cast<int>(it - rt.begin());
@@ -970,6 +972,8 @@ QJsonObject Erzeuger::starter(const Meldung &m)
                                          "des Turniers.")
                             .arg(QString::fromStdString(buch->startklasse)));
     }
+    if ((einzelStdLat || gruppe) && sg.isEmpty() && !u_.startgruppe.empty())
+        hinweis(wer + QSATZ(": Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine.").arg(QString::fromStdString(u_.startgruppe)));
     o.insert(QStringLiteral("startgruppe"), (einzelStdLat || gruppe) && !sg.isEmpty() ? QJsonValue(sg) : nullWert());
     o.insert(QStringLiteral("startklasse"), einzelStdLat && !sk.isEmpty() ? QJsonValue(sk) : nullWert());
     const bool jmcEinzel = !soloDuoStdLat_ && (wettbewerbsart_.startsWith(QLatin1String("Solo")) || wettbewerbsart_ == QLatin1String("Duo"));
@@ -1162,8 +1166,9 @@ Ergebnisdatei Erzeuger::erzeuge()
                     .arg(QString::fromStdString(u_.titel), QString::fromStdString(t_.titel)));
     }
 
-    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart); // Solo männlich/weiblich kombiniert: die eigene
-    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart);
+    const bool wdsf = verbandDesTurniers(u_) == Verband::WDSF;
+    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart, wdsf); // Solo männlich/weiblich kombiniert: die eigene
+    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart, wdsf ? u_.turnierart : std::string{});
     if (soloDuoStdLat_)
         hinweis(QSATZ("Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht "
                       "dokumentiert und angenommen; vor dem Upload klären.")
@@ -1471,6 +1476,13 @@ QString uploadSperre(const Turnier &t, bool endergebnis)
     if (!endergebnis && std::any_of(stichrunden.begin(), stichrunden.end(), [&](const QString &x) { return art.contains(x); }))
         return QSATZ("Bei Formationen und Gruppen kann eine Stichrunde das Ergebnis noch ändern; hochgeladen wird nur das Endergebnis.");
     return {};
+}
+
+QString uploadSperre(const Veranstaltung &v, int turnierIndex, bool endergebnis)
+{
+    const Turnier &t = v.turniere.at(static_cast<std::size_t>(turnierIndex));
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return uploadSperre(f ? *f : t, endergebnis);
 }
 
 QList<Befund> pruefeErgebnis(const Veranstaltung &v, int turnierIndex, const Optionen &o)

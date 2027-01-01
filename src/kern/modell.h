@@ -170,6 +170,8 @@ struct Meldung {
     // Nachmeldung ohne Freigabe der ESV (additiv 2026-12-30, kern/nachtrag.h): Die Turnierleitung muss sie noch
     // bestätigen, vorher geht das Turnier nicht weiter. Die Bestätigung steht im Turnierbericht.
     bool nachmeldungOffen = false;
+    // Die Abmeldung kam aus der ESV und darf von dort zurückgenommen werden (additiv 2027-01-01).
+    bool abmeldungAusEsv = false;
 };
 
 // Offizieller eines Wettbewerbs bei der WDSF: Die Wertungen nennen seine Kennung,
@@ -787,6 +789,9 @@ struct Turnierablauf {
     // Endergebnis zuletzt abgegeben, als so viele Stichrunden ausgewertet waren; -1 = noch keins (additiv 2026-12-26).
     int esvStichrunden = -1;
     bool esvErstellt = false;      // ESV-Ergebnisdatei gespeichert (Upload, digitale Signatur TL/BS in der ESV, D 7.2)
+    // Beide additiv 2027-01-01. Angenommen: die ESV hat das Ergebnis angenommen, gilt nur mit esvErstellt.
+    bool esvAngenommen = false;
+    std::string wdsfHochgeladen; // Abdruck des zur WDSF hochgeladenen Ergebnisses, „offen“ = unvollständig
     // Nur im Speicher: Das Ergebnis hat sich geändert, die ESV-Dateien der mitgetanzten Turniere gelten nicht mehr
     // (setzePartnermerkerZurueck, kern/kombiniert.h).
     bool partnerVeraltet = false;

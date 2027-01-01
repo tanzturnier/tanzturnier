@@ -247,6 +247,10 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
     kopie.dqAufruecken = false;
     kopie.esvGesperrt.clear();
     kopie.ablauf.gerichtswechsel.clear();
+    kopie.ablauf.esvAngenommen = false;
+    kopie.ablauf.wdsfHochgeladen.clear();
+    for (Meldung &m : kopie.meldungen)
+        m.abmeldungAusEsv = false;
     // Sonst führten zwei Turniere denselben Partner; dessen Paare gehören nicht zur Kopie.
     kopie.kombination = {};
     std::erase_if(kopie.meldungen, [](const Meldung &m) { return m.ursprungTurnierId != 0; });

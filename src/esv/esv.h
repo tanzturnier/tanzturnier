@@ -78,6 +78,8 @@ bool ersetzeTurnier(Veranstaltung &v, const Turnier &t);
 // Grund: Die Besten einer Runde stehen in keiner Folgerunde (Hoffnungsrunde oder B-Finale zuerst angelegt), oder es ist
 // ein Zwischenstand einer Formation oder Gruppe (eine Stichrunde könnte ihn noch ändern).
 QString uploadSperre(const Turnier &t, bool endergebnis);
+// Beim Partner einer Kombination stehen die Runden im führenden Turnier; dann gilt dessen Sperre.
+QString uploadSperre(const Veranstaltung &v, int turnierIndex, bool endergebnis);
 
 Ergebnisdatei erzeugeAusfallmeldung(const Veranstaltung &v, int turnierIndex);
 

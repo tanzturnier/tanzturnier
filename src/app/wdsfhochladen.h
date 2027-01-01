@@ -32,6 +32,8 @@ public:
     WdsfClient &client() { return m_client; }
     const WdsfUploadplan &plan() const { return m_plan; }
     const WdsfUploadergebnis &ergebnis() const { return m_ergebnis; }
+    bool versucht() const { return m_versucht; } // in diesem Dialog wurde ein Hochladen gestartet
+    bool vollstaendig() const { return m_ergebnis.ganz() && m_konflikte.isEmpty(); } // strittige Nummern gingen nicht mit
     bool laeuft() const { return m_hochlader.laeuft(); }
     QPlainTextEdit *vorschau() const { return m_vorschau; }
     QCheckBox *bestaetigung() const { return m_bestaetigung; }
@@ -50,6 +52,7 @@ private:
     WdsfUploadplan m_plan;
     QList<WdsfNummernkonflikt> m_konflikte; // beim Senden gefunden, nicht mehr in m_plan
     QDate m_lizenztag;
+    bool m_versucht = false;
     WdsfUploadergebnis m_ergebnis;
     QLabel *m_ziel, *m_meldung;
     QPlainTextEdit *m_vorschau;
