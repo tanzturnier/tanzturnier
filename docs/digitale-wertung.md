@@ -219,7 +219,7 @@ Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte o
 - `lift` (nur DTV, nicht bei Formation und absoluter Wertung): Das Gerät bietet „Lift werten“ an, siehe „Lift“.
 - `gebiete` (Formation Standard, Latein und JMC): Punkte je Wertungsgebiet, daraus Kreuz oder Platz.
 - `bogen.fest`: bestätigte Wertungen. Kreuze und Plätze: je Tanz der bestätigte Stand `taenze[i].stand`, 0 = offen. Der Stand ändert sich, wenn ein Paar ausfällt oder die Kreuzzahl neu gesetzt wird; dann ist der Tanz wieder offen. AJS: je Startnummer 1 oder 0.
-- Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`; Ausnahme AJS 24. Eine Freigabe zur Korrektur öffnet alles wieder.
+- Entwurf und Absenden nehmen `fest` und `unterschrift` an. Bestätigte Werte lassen sich nicht mehr ändern: 409 `tanz_bestaetigt`; Ausnahme AJS 24. Eine Freigabe zur Korrektur öffnet alles wieder und erhöht die `revision`. Eine Abgabe mit kleinerer Revision ist eine Wiederholung von vorher (Quittung verloren) und wird mit 409 `abgesendet` abgelehnt; `bogen.korrektur` sagt dem Gerät, dass es wieder öffnen soll (R4-WT-2).
 - `unterschrift` im Auftrag: Das Gerät soll unterschreiben lassen. In der Abgabe: Liste von Strichen `[x0,y0,x1,y1,…]` in einem Feld von 1000 × 300.
 - `wdsf` in Bogen, Quittung und Status: Prüfsumme der Runde, −1 = noch keine. Das Gerät rechnet sie selbst aus seinen Daten. Im AJS-Solotanz stehen beide Werte hintereinander; dafür gibt es keine Vorgabe der WDSF, das ist eine eigene Festlegung.
 - AJS: `gruppen` nennt die Gruppen der Auslosung, `ajs.komponentenNamen` die Namen der Komponenten, `ajs.nurPraesentation` den Hinweis bei CP, `uhr: {restMs, dauerMs}` den laufenden Countdown.

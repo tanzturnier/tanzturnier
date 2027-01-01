@@ -33,6 +33,7 @@ const uhr = { jetzt: 1000 };
 class Zeit extends Date { static now() { return uhr.jetzt; } }
 const takte = [], sockets = [], abrufe = [];
 let erreichbar = true;
+const antworten = []; // [Muster der Adresse, Antwort], sonst eine leere
 const runden = [{ index: 0, name: "Vorrunde", stand: "ausgewertet", laufend: false }, { index: 1, name: "Endrunde", stand: "offen", laufend: true }];
 
 runInNewContext(code, {
@@ -51,7 +52,7 @@ runInNewContext(code, {
     if (!erreichbar) throw new Error("offline");
     const json = url.startsWith("/api/info") ? { sprache: "de", websocketPort: 1 }
       : /turnier\/1(\?|$)/.test(url) ? { titel: "Turnier", runden, reiter: {} }
-        : { runde: Number((url.match(/runde=(\d)/) || [0, 1])[1]), zeilen: [], taenze: [] };
+        : antworten.find(([muster]) => muster.test(url))?.[1] ?? { runde: Number((url.match(/runde=(\d)/) || [0, 1])[1]), zeilen: [], taenze: [] };
     return { ok: true, status: 200, json: async () => json };
   },
 });
@@ -80,6 +81,30 @@ knopf("Wertung").onclick();
 await ruhe();
 assert.match(wurzel.textContent, /Angezeigt ist der Stand von \d\d:\d\d Uhr/, "R2-MT-13: Alter des Stands fehlt");
 erreichbar = true;
+
+// R4-MT-2: Das Land steht überall beim Verein. R4-MT-5: Die Tänze kommen einzeln, damit sie übersetzt sind.
+{
+  const paar = (nr, mehr) => ({ startnummer: nr, name: "Paar " + nr, verein: "TC Beispiel", land: "HATV", ...mehr });
+  const stichrunden = [{ rundenname: "Stichrunde", taenze: ["Tango"], zeilen: [paar(5)] }];
+  antworten.push([/vorstellung/, { runde: 1, tanzfolge: ["Langsamer Walzer", "Quickstep"], zeilen: [paar(1)] }],
+    [/auslosung/, { runde: 1, tanzfolge: ["Langsamer Walzer", "Quickstep"], taenze: [] }],
+    [/starter/, { zeilen: [paar(1, { anwesenheit: "offen" })] }],
+    [/zwischenstand/, { runde: 0, entschieden: true, stichrunden, qualifiziert: [], ausgeschieden: [paar(1, { platz: "7." })] }],
+    [/ergebnis/, { abgeschlossen: true, zeilen: [paar(1, { platz: "1." }), paar(2, { platz: "2." })], siegerehrung: [1] }]);
+  const land = () => (wurzel.textContent.match(/TC Beispiel · HATV/g) || []).length;
+  for (const [reiter, mindestens] of [["Starter", 1], ["Zwischenstand", 2], ["Ergebnis", 2]]) {
+    knopf(reiter).onclick();
+    await ruhe();
+    assert.ok(land() >= mindestens, "R4-MT-2: Land fehlt bei " + reiter);
+    assert.equal((wurzel.textContent.match(/TC Beispiel(?! · HATV)/g) || []).length, 0, "R4-MT-2: Verein ohne Land bei " + reiter);
+  }
+  for (const reiter of ["Vorstellung", "Auslosung"]) {
+    knopf(reiter).onclick();
+    await ruhe();
+    assert.match(wurzel.textContent, /Tänze: Langsamer Walzer, Quickstep/, "R4-MT-5: " + reiter);
+  }
+  antworten.length = 0;
+}
 
 // MT3-2: Bleibt das Lebenszeichen aus, meldet sich die Seite und verbindet neu.
 const ws = sockets[0];

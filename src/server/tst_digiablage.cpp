@@ -6,6 +6,7 @@
 #include "server/summenschutz.h"
 
 #include "daten/regelwerkdatei.h"
+#include "daten/speicher.h"
 #include "kern/eingabemaske.h"
 #include "kern/regelfassung.h"
 #include "kern/ablauf.h"
@@ -29,6 +30,7 @@
 #include <QTest>
 
 #include <limits>
+#include <memory>
 #include <openssl/evp.h>
 
 using namespace tz;
@@ -198,10 +200,68 @@ private slots:
         QCOMPARE(setrlimit(RLIMIT_FSIZE, &knapp), 0);
         p.haengeAn("b", "zwei, passt nicht mehr", {}, 2000);
         QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+        QVERIFY(!p.fehler().isEmpty());
         p.haengeAn("c", "drei", {}, 3000);
         const auto r = pruefeDigiProtokoll(lies(pfad));
         QVERIFY2(r.ok, qPrintable(r.text));
         QCOMPARE(r.eintraege, 3);
+#endif
+    }
+
+    // R4-DB-2: Die Meldung nennt die volle Platte und verschwindet, sobald das Protokoll wieder vollständig in der Datei steht.
+    // R4-DB-3: Was wegen der vollen Platte fehlte, kommt von selbst nach, auch ohne weiteres Ereignis und beim Beenden.
+    void vollePlatteErholtSich_data()
+    {
+        QTest::addColumn<bool>("beenden");
+        QTest::newRow("läuft weiter") << false;
+        QTest::newRow("wird beendet") << true;
+    }
+    void vollePlatteErholtSich()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Dateigrößengrenze nur unter Unix");
+#else
+        QFETCH(bool, beenden);
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        const QString prot = DigiDienst::begleitdatei(pfad, "digiprotokoll");
+        auto d = std::make_unique<DigiDienst>();
+        d->setzeVeranstaltung(erfunden());
+        d->setzeAblage(pfad);
+        QVERIFY(d->speichereAblage());
+        const qsizetype vorher = lies(prot).count('\n');
+
+        rlimit alt{};
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &alt), 0);
+        signal(SIGXFSZ, SIG_IGN);
+        freierPlatzErsatz() = [](const QString &) { return qint64(0); };
+        const rlimit knapp{rlim_t(QFileInfo(prot).size() + 20), alt.rlim_max};
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &knapp), 0);
+        d->anmelden({{"pin", "falsch"}, {"geraet", "g"}}, QHostAddress::LocalHost); // eine Zeile im Protokoll
+        const QString meldung = d->ablageFehler(), ursache = plattenWarnung(prot);
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+        freierPlatzErsatz() = {};
+        QVERIFY(!ursache.isEmpty());
+        QVERIFY2(meldung.contains(ursache) && !meldung.contains("Unknown"), qPrintable(meldung));
+        QCOMPARE(lies(prot).count('\n'), vorher);
+
+        if (beenden) {
+            d.reset();
+        } else {
+            QCoreApplication::sendPostedEvents(d.get());
+            QSignalSpy status(d.get(), &DigiDienst::statusGeaendert);
+            QTRY_VERIFY_WITH_TIMEOUT(d->ablageFehler().isEmpty(), 5000);
+            QTRY_VERIFY(!status.isEmpty()); // sonst bliebe die Warnung auf der Digi-Seite stehen
+            QVERIFY2(d->pruefeProtokoll().ok, qPrintable(d->pruefeProtokoll().text));
+        }
+        QCOMPARE(lies(prot).count('\n'), vorher + 1);
+        QVERIFY(pruefeDigiProtokoll(lies(prot)).ok);
+        if (beenden) { // der Anker im Zustand passt zur Datei
+            DigiDienst neu;
+            neu.setzeVeranstaltung(erfunden());
+            neu.setzeAblage(pfad);
+            QVERIFY2(neu.pruefeProtokoll().ok, qPrintable(neu.pruefeProtokoll().text));
+        }
 #endif
     }
 

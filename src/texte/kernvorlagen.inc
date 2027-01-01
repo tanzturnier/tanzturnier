@@ -237,6 +237,7 @@ QT_TRANSLATE_NOOP("Kern", "Regelwerk „%1“ ist nicht geladen; ohne Regelwerk 
 QT_TRANSLATE_NOOP("Kern", "Rundenfolge und Kreuzvorgabe nach %1: für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt)."),
 QT_TRANSLATE_NOOP("Kern", "Es braucht mindestens zwei anwesende Paare."),
 QT_TRANSLATE_NOOP("Kern", "Es braucht mindestens zwei gemeldete oder anwesende Paare."),
+QT_TRANSLATE_NOOP("Kern", "Es wurde nur ein Teil geschrieben."),
 QT_TRANSLATE_NOOP("Kern", "Die Kreuzvorgabe muss mindestens zwei und weniger als %1 Paare betragen."),
 QT_TRANSLATE_NOOP("Kern", "Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen."),
 QT_TRANSLATE_NOOP("Kern", "Der Ablauf verlangt vor der ersten Runde eine Entscheidung; das kann der geführte Ablauf noch nicht."),

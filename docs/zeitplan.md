@@ -425,8 +425,13 @@ Online-Tool Gateway für die Verteilung im Internet.
 
 So ist es gebaut, soweit das Konzept oben es offen lässt:
 
-- Verschieben ändert nur den Zeitplan, nicht Datum und Fläche in den
-  Turnierdaten. Weichen sie voneinander ab, steht das unter „Hinweise“.
+- Verschieben ändert nur den Zeitplan, nicht das Datum in den Turnierdaten.
+  Weichen sie voneinander ab, steht das unter „Hinweise“.
+- Wechseln Turniere ganz in einen anderen Saal, fragt das Programm einmal, ob
+  der Saalmonitor mit umzieht (R4-GV-2). Bei „Ja“ ändert sich die Fläche in den
+  Turnierdaten, nach der sich Saalmonitor und Tablet der Turnierleitung
+  richten, auch bei gemeinsam getanzten Partnerturnieren. „Widerrufen“ nimmt
+  beides zurück. Wechselt nur ein Teil der Runden, bleibt der Saalmonitor.
 - Ziehen und Verschieben wird abgelehnt, wenn dadurch ein neuer harter Verstoß
   entsteht. Eingaben in Feldern (Dauer, „nicht vor“) gehen immer, ein Verstoß
   steht dann unter „Hinweise“. Bestehende Verstöße (etwa aus einer

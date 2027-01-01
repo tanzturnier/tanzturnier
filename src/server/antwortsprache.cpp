@@ -15,7 +15,7 @@ const QSet<QString> kBezeichnungen = {"startgruppe", "startklasse", "turnierart"
 // Texte des Programms (kern/satz.h, QSATZ).
 const QSet<QString> kSaetze = {"zustand",    "anwesenheit",  "stand",      "grund",     "hinweis", "hinweise",  "aufstieg",
                                "skating",    "runde",        "rundenname", "rundenName", "tanz",   "taenze",    "naechste",
-                               "grundlage",  "warnung",      "aufgabe",      "text",       "was",       "ueberschrift", "untertitel"};
+                               "grundlage",  "tanzfolge",    "warnung",      "aufgabe",      "text",       "was",       "ueberschrift", "untertitel"};
 const QSet<QString> kZahlen = {"punkte", "tanzpunkte", "tanzplaetze", "summe", "kreuze"};
 
 QJsonValue uebersetze(const QJsonValue &wert, const QString &feld, const QString &darueber);
