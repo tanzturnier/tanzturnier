@@ -102,6 +102,8 @@ struct Monitorfolge {
 // Turnierdatum „TT.MM.“), sonst Startgruppe, -klasse und Turnierart, sonst
 // „Turnier <id>“. Auch für Digi-Kopf, Digi-Verwaltung und Digi-Protokoll.
 std::string turnierTitel(const Turnier &t);
+// R2-MT-14: Heißt ein Turnier anderer Turnierform sonst genauso, steht die Turnierform dahinter.
+std::string turnierTitel(const Veranstaltung &v, const Turnier &t);
 
 // Platz im eigenen Turnier eines kombinierten Turniers, mit „D“ bei
 // Disqualifikation wie `platzMitStatus`.

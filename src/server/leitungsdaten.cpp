@@ -134,10 +134,10 @@ void setzeKombination(QJsonObject &o, const Veranstaltung &v, const Turnier &t)
     const Turnier &kopf = f ? *f : t;
     QJsonArray mit;
     if (f)
-        mit.append(QJsonObject{{"turnier", q(turnierTitel(*f))}});
+        mit.append(QJsonObject{{"turnier", q(turnierTitel(v, *f))}});
     for (const Turnier *p : partnerturniere(v, kopf))
         if (p->id != t.id)
-            mit.append(QJsonObject{{"turnier", q(turnierTitel(*p))}});
+            mit.append(QJsonObject{{"turnier", q(turnierTitel(v, *p))}});
     if (!mit.isEmpty())
         o["kombiniertMit"] = mit;
     if (f)
@@ -240,7 +240,7 @@ QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
                     && std::any_of(x.meldungen.begin(), x.meldungen.end(), [&](const Meldung &y) {
                            return y.starterId == m->starterId && y.status != Meldestatus::Abgemeldet && y.anwesenheit == Anwesenheit::Offen;
                        }))
-                    weitere.append(QJsonObject{{"turnier", q(turnierTitel(x))}});
+                    weitere.append(QJsonObject{{"turnier", q(turnierTitel(v, x))}});
             if (!weitere.isEmpty())
                 o["weitere"] = weitere;
         }
@@ -727,7 +727,7 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
             z["geteilt"] = x.turnier.geteilt();
             plaetze.append(z);
         }
-        QJsonObject teil{{"turnier", q(u == v.turniere.end() ? te.titel : turnierTitel(*u))}, {"zeilen", plaetze}};
+        QJsonObject teil{{"turnier", q(u == v.turniere.end() ? te.titel : turnierTitel(v, *u))}, {"zeilen", plaetze}};
         if (steht && u != v.turniere.end())
             teil["siegerehrung"] = siegerehrungsfolge(v, *u);
         teile.append(teil);
@@ -798,7 +798,7 @@ QJsonObject leitungUebersicht(const Veranstaltung &v, const std::string &heute, 
             }
             const int ri = laufendeRunde(x);
             QJsonObject o{{"id", t.id},
-                                        {"titel", q(turnierTitel(t))},
+                                        {"titel", q(turnierTitel(v, t))},
                                         {"uhrzeit", q(t.uhrzeit)},
                                         {"datum", q(t.datum)},
                                         {"flaeche", flaecheText(v, t.flaecheId)},
@@ -878,7 +878,7 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
             }
         if (rollen.isEmpty() && gericht.isEmpty())
             continue;
-        turniere.append(QJsonObject{{"id", t.id}, {"titel", q(turnierTitel(t))}, {"rollen", rollen}, {"wertungsgericht", gericht}});
+        turniere.append(QJsonObject{{"id", t.id}, {"titel", q(turnierTitel(v, t))}, {"rollen", rollen}, {"wertungsgericht", gericht}});
     }
     o["turniere"] = turniere;
     return o;
@@ -888,7 +888,7 @@ QJsonObject leitungTurnier(const Veranstaltung &v, const Turnier &t)
 {
     const Turnierstand st = turnierstand(t);
     QJsonObject o{{"id", t.id},
-                       {"titel", q(turnierTitel(t))},
+                       {"titel", q(turnierTitel(v, t))},
                        {"uhrzeit", q(t.uhrzeit)},
                        {"datum", q(t.datum)},
                        {"flaeche", flaecheText(v, t.flaecheId)},
@@ -969,7 +969,7 @@ QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &alle)
             starter.append(s);
         }
         QJsonObject o{{"id", t.id},
-                                    {"titel", q(turnierTitel(t))},
+                                    {"titel", q(turnierTitel(v, t))},
                                     {"startgruppe", q(t.startgruppe)},
                                     {"startklasse", q(t.startklasse)},
                                     {"turnierart", q(t.turnierart)},

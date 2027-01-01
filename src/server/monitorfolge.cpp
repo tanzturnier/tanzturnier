@@ -69,6 +69,15 @@ std::string turnierTitel(const Turnier &t)
     return s.empty() ? satz("Turnier %1", t.id) : s;
 }
 
+std::string turnierTitel(const Veranstaltung &v, const Turnier &t)
+{
+    const std::string s = turnierTitel(t);
+    const bool doppelt = !t.turnierform.empty() && std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) {
+        return x.id != t.id && x.turnierform != t.turnierform && turnierTitel(x) == s;
+    });
+    return doppelt ? s + " " + t.turnierform : s;
+}
+
 bool endrundeAuswertbar(const Turnier &t)
 {
     return platzierungAusgewertet(t);
@@ -125,9 +134,9 @@ Monitorzeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nummer)
 // Titel über allem, was beteiligte Turniere gemeinsam tanzen: „A / B“.
 std::string gemeinsamerTitel(const Veranstaltung &v, const Turnier &t)
 {
-    std::string s = turnierTitel(t);
+    std::string s = turnierTitel(v, t);
     for (const Turnier *p : partnerturniere(v, t))
-        s += " / " + turnierTitel(*p);
+        s += " / " + turnierTitel(v, *p);
     return s;
 }
 
@@ -226,7 +235,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
             Bildschirm b;
             b.art = Bildschirmart::Auslosung;
             b.dauer = a.dauerAuslosung;
-            b.turnier = turnierTitel(t);
+            b.turnier = turnierTitel(v, t);
             b.ueberschrift = satz("%1 – Startreihenfolge", rundenName(t, ri));
             b.untertitel = satz("%1 (solo)", taenze[d]);
             haengeGruppenAn(aus, b, {std::move(g)}, rasterzeilen(a));
@@ -374,7 +383,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         Bildschirm b;
         b.art = Bildschirmart::Ergebnis;
         b.dauer = a.dauerErgebnis;
-        b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(*u);
+        b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(v, *u);
         b.ueberschrift = satz("Endergebnis");
         b.untertitel = paareText(zeilen.size());
         haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
@@ -435,7 +444,7 @@ void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
             if (b.bloecke.size() >= static_cast<std::size_t>(rasterzeilen(a)))
                 break;
             const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
-            b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(*t),
+            b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(v, *t),
                                  x.text, x.stand == Prognosezeit::Stand::Laeuft});
         }
         // Anderer Tag: Datum dazu, sonst hielte man die Zeiten für heutige.

@@ -141,6 +141,25 @@ private slots:
         QCOMPARE(turnierTitel(t), std::string("19.12."));
     }
 
+    // R2-MT-14: Zwei Turniere, die sonst gleich hießen, unterscheidet die Turnierform.
+    void titelMitTurnierform()
+    {
+        Veranstaltung v = basis();
+        Turnier a;
+        a.id = 1;
+        a.startgruppe = "Hgr.";
+        a.startklasse = "S";
+        a.turnierart = "Standard";
+        a.turnierform = "OT";
+        Turnier b = a;
+        b.id = 2;
+        b.turnierform = "RLT";
+        v.turniere = {a, b};
+        QCOMPARE(turnierTitel(v, v.turniere[0]), std::string("Hgr. S Standard OT"));
+        v.turniere.pop_back();
+        QCOMPARE(turnierTitel(v, v.turniere[0]), std::string("Hgr. S Standard"));
+    }
+
     // Finale mit Solotänzen: je Solotanz die Startfolge, die Gruppentänze ohne Einteilung.
     void startfolgeDerSolotaenze()
     {

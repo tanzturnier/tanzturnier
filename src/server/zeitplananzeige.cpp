@@ -23,7 +23,7 @@ QString uhr(const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11,
 QString titelDesTurniers(const Veranstaltung &v, int id)
 {
     const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
-    return it == v.turniere.end() ? QString() : q(turnierTitel(*it));
+    return it == v.turniere.end() ? QString() : q(turnierTitel(v, *it));
 }
 
 const char *kennung(Prognosezeit::Stand s)
