@@ -435,12 +435,12 @@ private slots:
         Turnier t;
         t.turnierform = "WDSF World Open";
         t.startgruppe = "Adult";
-        for (int nr = 1; nr <= 12; ++nr) {
+        for (int nr = 1; nr <= 11; ++nr) { // ab 12 folgt erst noch das Halbfinale (R2-WR-3)
             Meldung m;
             m.startnummer = nr;
             t.meldungen.push_back(m);
         }
-        QVERIFY(!brauchtManuelleKreuzvorgabe(wdsf(), t, 12));
+        QVERIFY(!brauchtManuelleKreuzvorgabe(wdsf(), t, 11));
         std::string fehler;
         QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler), fehler.c_str());
         QVERIFY(istAjsRunde(t.runden[0]));
