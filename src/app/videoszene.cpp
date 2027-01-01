@@ -1901,8 +1901,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                        ko && ko->auswahl && std::any_of(ko->auswahl->parameter.begin(), ko->auswahl->parameter.end(),
                                                         [](const auto &x) { return x.first == "turnierbaum"; })) {
                 // K.-o.: Wie viele in den Turnierbaum kommen (Zweierpotenz), steht erst mit der Setzliste fest.
-            } else if ((!r.einzelvortrag || kreuzphase(t, w.runde, regelnDesTurniers(v, t))) && istAuswahlrunde(r) && r.zuQualifizieren > 0 && r.zuQualifizieren < n)
-                s.untertitel = verbinde(s.untertitel, tr("Ziel: %1 weiter").arg(r.zuQualifizieren));
+            } else if ((!r.einzelvortrag || kreuzphase(t, w.runde, regelnDesTurniers(v, t))) && istAuswahlrunde(r) && zielDerRunde(r) > 0 && zielDerRunde(r) < n)
+                s.untertitel = verbinde(s.untertitel, tr("Ziel: %1 weiter").arg(zielDerRunde(r)));
         }
         return s;
     case Videobild::Einteilung: {

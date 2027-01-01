@@ -337,10 +337,15 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
             summen.push_back(p.gesamt);
     else if (s.fertig)
-        summen = kreuzsummenDerRunde(r);
+        summen = wertungskreuze(t, r);
     std::map<int, int> kreuzeVon;
     for (std::size_t i = 0; i < r.startnummern.size() && i < summen.size(); ++i)
         kreuzeVon[r.startnummern[i]] = summen[i];
+    // Diamond Cup: Über Weiterkommen und Platz entscheidet die Summe mehrerer Runden, „23 (12 + 11)“.
+    const bool summiert = !r.kreuzeAusRunden.empty();
+    const auto kreuzwert = [&](int nr) { return summiert ? QJsonValue(q(wertungskreuzeText(t, r, nr))) : wert(kreuzeVon[nr]); };
+    if (summiert)
+        o["kreuzeAusRunden"] = static_cast<int>(r.kreuzeAusRunden.size()) + 1;
     o["entschieden"] = entschieden;
     o["aufstieg"] = QSATZ("Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).");
     if (!entschieden) {
@@ -352,7 +357,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         QJsonArray zeilen;
         for (int nr : folge) {
             QJsonObject z = starterJson(v, t, nr);
-            z["kreuze"] = wert(kreuzeVon[nr]);
+            z["kreuze"] = kreuzwert(nr);
             zeilen.append(z);
         }
         o["kreuzsummen"] = zeilen;
@@ -365,7 +370,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
     for (int nr : weiter) {
         QJsonObject z = starterJson(v, t, nr);
         if (kreuzeVon.count(nr))
-            z["kreuze"] = wert(kreuzeVon[nr]);
+            z["kreuze"] = kreuzwert(nr);
         qualifiziert.append(z);
     }
     QJsonArray ausgeschieden;
@@ -373,7 +378,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         QJsonObject z = starterJson(v, t, p.startnummer);
         z["platz"] = p.platzVon > 0 ? q(platzText(Platzbereich{p.platzVon, p.platzBis})) : QStringLiteral("disq.");
         if (!p.ohneKreuze)
-            z["kreuze"] = wert(p.kreuze);
+            z["kreuze"] = summiert ? kreuzwert(p.startnummer) : wert(p.kreuze);
         ausgeschieden.append(z);
     }
     const int folge = rundeDerGewaehlten(t, k);
@@ -388,7 +393,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         for (int nr : feld) {
             QJsonObject z = starterJson(v, t, nr);
             if (kreuzeVon.count(nr))
-                z["kreuze"] = wert(kreuzeVon[nr]);
+                z["kreuze"] = kreuzwert(nr);
             zeilen.append(z);
         }
         weitere.append(QJsonObject{{"rundenname", q(rundenName(t, j))}, {"ziel", q(rundeMitArtikel(rundenName(t, j)))}, {"zeilen", zeilen}});

@@ -113,6 +113,8 @@ tz_test(tst_wdsfarten daten)
 # Zulässige Wertungen je Runde, Übergänge nach der Wertung, Einzel als Ablauf der Regeldatei
 tz_test(tst_wertungsarten daten)
 tz_test(tst_jmc daten)
+# Diamond Cup (zielzahl@1, ablaufJeStartgruppe): Ablauf, Grenzfälle, Speichern, Ausgaben
+tz_test(tst_diamondcup druck htmlexport server feedversand)
 # Hoffnungsrunde als Baustein (Phase::hoffnungsrunde, aufsteiger@1): Ablauf, Speichern, Korrektur, Ausgaben
 tz_test(tst_hoffnungsrunde druck htmlexport server)
 target_compile_definitions(tst_hoffnungsrunde PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")

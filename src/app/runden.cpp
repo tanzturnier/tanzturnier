@@ -944,7 +944,12 @@ void RundenSeite::aktualisiereAuswertung()
     if (!nichtDa.isEmpty())
         abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
                    + tr("⚠ Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.").arg(nichtDa.join(QStringLiteral(", ")));
-    if (feldNachKorrekturOffen(*t, m_runde, regelnDesTurniers(*m_k.v, *t)))
+    // Auch die Runden, in denen die Kreuze dieser mitzählen (Diamond Cup).
+    bool feldOffen = false;
+    for (int k = m_runde; k < static_cast<int>(t->runden.size()); ++k)
+        if (const auto &mit = t->runden[static_cast<size_t>(k)].kreuzeAusRunden; k == m_runde || std::find(mit.begin(), mit.end(), m_runde) != mit.end())
+            feldOffen = feldOffen || feldNachKorrekturOffen(*t, k, regelnDesTurniers(*m_k.v, *t));
+    if (feldOffen)
         abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
                    + tr("⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung "
                         "entscheidet im Reiter der laufenden Runde: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.");
@@ -954,7 +959,8 @@ void RundenSeite::aktualisiereAuswertung()
     Vorrundenergebnis e = a.ergebnis;
     NaechsteRunde x = a.naechste;
     // Mehrheit der Kreuze (Formation) oder Teiler mit Gleichstand (JMC Solo, Duo): Schnitt und Begründung aus der Schnittanalyse.
-    const bool mehrheit = kreuzphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) != nullptr;
+    // Ebenso die vorgegebene Zahl beim Diamond Cup.
+    const bool mehrheit = kreuzphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) || zielzahlphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
     QString mehrheitText;
     if (mehrheit) {
         const Schnittanalyse sa = schnittanalyse(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
@@ -1018,7 +1024,7 @@ void RundenSeite::aktualisiereAuswertung()
         m_auswertung->setItem(z, 0, platz);
         m_auswertung->setItem(z, 1, festesItem(QString::number(nr), Qt::AlignCenter));
         m_auswertung->setItem(z, 2, festesItem(st ? paarName(*st) : tr("(nicht in der Startliste)")));
-        m_auswertung->setItem(z, 3, festesItem(QString::number(k), Qt::AlignCenter));
+        m_auswertung->setItem(z, 3, festesItem(QString::fromStdString(wertungskreuzeText(*t, *r, nr)), Qt::AlignCenter));
         m_auswertung->setItem(z, 4, festesItem(weiter ? QStringLiteral("✓") : QString(), Qt::AlignCenter));
         for (int c = 0; c < 5; ++c)
             m_auswertung->item(z, c)->setBackground(weiter ? QBrush(weiterFarbe()) : QBrush());

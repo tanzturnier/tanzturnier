@@ -550,6 +550,11 @@
                 "minimum": 0,
                 "description": "Recall rounds: sum of recalls, more is better. Skating and majority: sum of the dance places, less is better. absolute: points, more is better; absent if withdrawn before the round or disqualified."
               },
+              "combinedTotal": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Recall rounds that are decided together with earlier rounds (DTV Senior Diamond Cup): sum of recalls of this and the earlier rounds. Order, rank and qualified follow it. Absent otherwise."
+              },
               "marks": {
                 "type": "array",
                 "items": {
