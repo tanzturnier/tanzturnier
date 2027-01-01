@@ -899,6 +899,17 @@ private slots:
         }
     }
 
+    // Der Weg über HTTP: ohne Anmeldung nichts, Unsinn gibt eine Meldung, zu Großes wird nicht gelesen.
+    void qrFilmUeberHttp()
+    {
+        QCOMPARE(sende("POST", "/api/digi/v1/film", {{"film", "AAAA"}}).status, 401);
+        const QString s = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(1)}, {"geraet", "film"}, {"ersetzen", true}}).json["sitzung"].toString();
+        const Http h = sende("POST", "/api/digi/v1/film", {{"film", "AAAA"}}, s);
+        QCOMPARE(h.status, 422);
+        QCOMPARE(h.json["fehler"].toString(), QString("film_ungueltig"));
+        QCOMPARE(sende("POST", "/api/digi/v1/film", {{"film", QString(3 * kFilmHoechstens, 'A')}}, s).status, 413);
+    }
+
     // Derselbe Anlass: Das Ersatzgerät ist angemeldet, die alte Sitzung damit verdrängt. Ihren Film bekommt nur der
     // Wertungsrichter, dem er gehört, und gebucht wird durch das Lesen nichts.
     void qrFilmAmErsatzgeraet()
