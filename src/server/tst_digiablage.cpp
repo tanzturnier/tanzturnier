@@ -254,7 +254,7 @@ private slots:
     void schluesselSchnellUndUnveraendert()
     {
         const QByteArray salz = QByteArray::fromHex("000102030405060708090a0b0c0d0e0f");
-        qint64 neu = std::numeric_limits<qint64>::max(), ssl = neu;
+        qint64 neu = std::numeric_limits<qint64>::max(), ssl = neu, qt = neu;
         for (int i = 0; i < 5; ++i) {
             QElapsedTimer uhr;
             uhr.start();
@@ -266,9 +266,12 @@ private slots:
                                        EVP_sha256(), static_cast<int>(k.size()), reinterpret_cast<unsigned char *>(k.data())),
                      1);
             ssl = std::min(ssl, uhr.nsecsElapsed());
-            QCOMPARE(s.schluessel, QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, "123456", salz, 100'000, 32));
+            uhr.start();
+            const QByteArray mitQt = QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, "123456", salz, 100'000, 32);
+            qt = std::min(qt, uhr.nsecsElapsed());
+            QCOMPARE(s.schluessel, mitQt);
         }
-        const QString zeiten = QStringLiteral("%1 ms gegen %2 ms mit OpenSSL").arg(double(neu) / 1e6).arg(double(ssl) / 1e6);
+        const QString zeiten = QStringLiteral("%1 ms gegen %2 ms mit OpenSSL, %3 ms mit Qt").arg(double(neu) / 1e6).arg(double(ssl) / 1e6).arg(double(qt) / 1e6);
         qInfo("%s", qPrintable(zeiten));
         QVERIFY2(neu * 2 < ssl * 3, qPrintable(zeiten));
     }
