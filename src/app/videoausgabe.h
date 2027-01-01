@@ -221,6 +221,8 @@ bool videoDurchgaenge(const Runde &r);
 QString videoRundeTanz(const Veranstaltung &v, const Turnier &t, int runde, int tanz);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
+// Dasselbe für das, was alle auf der Fläche angeht: Gemeinsam getanzt (führendes Turnier) nennt es alle Klassen.
+QString videoKlassenName(const Veranstaltung &v, const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
 // Stichrunde um Platz 1 steht noch aus. Gemeinsam getanzte Turniere (F I 6): das führende entscheidet für beide.
 bool videoErgebnisSteht(const Veranstaltung &v, const Turnier &t);
