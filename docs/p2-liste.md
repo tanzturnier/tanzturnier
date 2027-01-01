@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 134 offen, 3 behoben, 5 zurückgestellt.
+**142 verschiedene Befunde:** 109 offen, 28 behoben, 5 zurückgestellt.
 
 ## Wie gezählt ist
 
@@ -12,7 +12,7 @@ Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turniera
 - Teilweise behobene zählen als offen.
 - Punkte ohne Stufe in `offene-punkte.md` zählen nicht mit.
 
-Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen …“ auf der Turnierseite löschte mit dem führenden Turnier einer Kombination auch die Paare des Partners. K-9 war nur für die Turnierliste behoben. Test im Selbsttest, Gegenprobe rot.
+Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen …“ auf der Turnierseite löschte mit dem führenden Turnier einer Kombination auch die Paare des Partners. K-9 war nur für die Turnierliste behoben. Test im Selbsttest, Gegenprobe rot. Die Gegenprüfung fand denselben Fehler im Mehrplatzbetrieb, wenn ein Arbeitsplatz löscht; auch das ist behoben (`957c1389`, tst_netzbetrieb::kombiniertesTurnierAmArbeitsplatzGeloescht).
 
 ## Befunde
 
@@ -71,25 +71,25 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-DB-5 | Eine volle Platte beschädigt das Digi-Protokoll dauerhaft. | `src/server/digiprotokoll.cpp`, `src/server/tst_digiablage.cpp` | offen |
-| R2-KW-9 | Nach dem Zurückspielen einer Sicherung fehlen spätere Zahlungen; welche Paare betroffen sind, sagt das Programm nicht. | `src/app/sicherungsdialog.cpp`, `src/daten/sicherung.cpp`, `tests/tst_sicherung.cpp` | offen |
-| R2-GV-4 | Nach dem Wechsel auf eine ältere Fassung nennt die Meldung fälschlich eine Bearbeitung an einem anderen Rechner. | `src/app/netzbetrieb.cpp`, `src/app/netzbetrieb.h`, `src/app/netzdialoge.cpp` | offen |
-| R2-NP-03 | Zwei Hauptrechner aus demselben Rechnerabbild erkennen sich nicht. | `src/app/netzbetrieb.cpp`, `src/netz/protokoll.h`, `src/netz/rollenautomat.cpp` | offen |
-| R2-BC-5 | Das Wiederherstellen einer Sicherung löscht Disqualifikationen und Vermerke, ohne dass Vergleich oder Turnierbericht darauf hinweisen. | `src/app/sicherungsdialog.cpp`, `src/daten/sicherung.cpp`, `src/daten/speicher.cpp`, `src/kern/modell.h` | offen |
-| R2-VA-1 | Unter Windows fehlt der Eintrag in „Apps“, das Programm lässt sich dort nicht deinstallieren. | `paket/windows/tanzturnier.nsi`, `tests/windows-installer.py` | offen |
-| R2-VA-2 | Ein abgelehntes oder gescheitertes Update startet unter Windows wortlos die alte Version. | `src/update/installation.cpp`, `src/update/tst_update.cpp` | offen |
-| R2-VA-3 | Für ein als öffentlich eingestuftes Hallen-WLAN beschreibt die Hilfe Standardbenutzern keinen Ausweg aus der Firewall-Sperre. | `docs/hilfe-turniertag.md` | offen |
-| R2-DS-2 | Mehrplatz-Dienst und App-Kanal begrenzen die Zahl der Verbindungen nicht ausreichend. | `src/netz/verbindung.cpp`, `src/server/digiverbindungen.cpp` | offen |
+| R2-DB-5 | Eine volle Platte beschädigt das Digi-Protokoll dauerhaft. | `src/server/digiprotokoll.cpp`, `src/server/tst_digiablage.cpp` | behoben: bc60df7a: Protokollzeilen bleiben bei voller Platte im Speicher und werden nachgeschrieben; tst_digiablage::vollePlatte, Gegenprobe rot. |
+| R2-KW-9 | Nach dem Zurückspielen einer Sicherung fehlen spätere Zahlungen; welche Paare betroffen sind, sagt das Programm nicht. | `src/app/sicherungsdialog.cpp`, `src/daten/sicherung.cpp`, `tests/tst_sicherung.cpp` | behoben: 82cbb1f4: Der Vergleich vor dem Zurückspielen nennt fehlende Buchungen mit Paar; tst_sicherung::wiederherstellenNenntVerluste, Gegenprobe rot. |
+| R2-GV-4 | Nach dem Wechsel auf eine ältere Fassung nennt die Meldung fälschlich eine Bearbeitung an einem anderen Rechner. | `src/app/netzbetrieb.cpp`, `src/app/netzbetrieb.h`, `src/app/netzdialoge.cpp` | behoben: ef9ee695: Meldung nennt beide Möglichkeiten (anderer Rechner oder ältere Fassung), unterschieden wird nicht; Netz-Selbsttest prüft den neuen Wortlaut, ausgeführte Gegenprobe betraf nur das Ausbleiben des Fensters (R2-TQ-5). |
+| R2-NP-03 | Zwei Hauptrechner aus demselben Rechnerabbild erkennen sich nicht. | `src/app/netzbetrieb.cpp`, `src/netz/protokoll.h`, `src/netz/rollenautomat.cpp` | behoben: 1fc118ac und Folgecommit: Laufwert in der Ankündigung, Warnung und neue Kennung ab nächster Teilnahme; zweiHauptrechnerMitGleicherKennung, gleicheKennungFaelltAuf, eigeneAdresseIstKeinAbbild, Gegenprobe rot. Grenzen: zwei geklonte reine Arbeitsplätze erkennen sich nicht; beide Seiten können die Kennung wechseln, Bindungen an die alte gehen verloren (ungetestet); der Laufwert ist nicht signiert (P3). |
+| R2-BC-5 | Das Wiederherstellen einer Sicherung löscht Disqualifikationen und Vermerke, ohne dass Vergleich oder Turnierbericht darauf hinweisen. | `src/app/sicherungsdialog.cpp`, `src/daten/sicherung.cpp`, `src/daten/speicher.cpp`, `src/kern/modell.h` | behoben: 82cbb1f4: fehlende Disqualifikationen und Vermerke werden genannt, Wiederherstellung wird dauerhaft vermerkt; tst_sicherung::wiederherstellenNenntVerluste, Gegenprobe rot. |
+| R2-VA-1 | Unter Windows fehlt der Eintrag in „Apps“, das Programm lässt sich dort nicht deinstallieren. | `paket/windows/tanzturnier.nsi`, `tests/windows-installer.py` | behoben: 597aec85: Apps-Eintrag im Installer; tst_update::installerTraegtSichEin (Textprüfung), Gegenprobe rot; tests/windows-installer.py ergänzt, hier nicht gelaufen. |
+| R2-VA-2 | Ein abgelehntes oder gescheitertes Update startet unter Windows wortlos die alte Version. | `src/update/installation.cpp`, `src/update/tst_update.cpp` | behoben: 597aec85: Meldung bei abgelehntem oder gescheitertem Update; tst_update::windowsMeldetAbgelehntesUpdate (Textprüfung), Gegenprobe rot; auf Windows nicht ausgeführt. |
+| R2-VA-3 | Für ein als öffentlich eingestuftes Hallen-WLAN beschreibt die Hilfe Standardbenutzern keinen Ausweg aus der Firewall-Sperre. | `docs/hilfe-turniertag.md` | behoben: 597aec85: Hilfe nennt den Ausweg ohne Administratorkonto; reiner Hilfetext, kein automatischer Test sinnvoll. |
+| R2-DS-2 | Mehrplatz-Dienst und App-Kanal begrenzen die Zahl der Verbindungen nicht ausreichend. | `src/netz/verbindung.cpp`, `src/server/digiverbindungen.cpp` | behoben: b07c83d9: 200 Rechner, 40 unangemeldete je Adresse, Digi 100 ohne Anmeldung je Adresse; grenzeJeAdresse in tst_netzverbindung und tst_digiverbindungen (300 angemeldete hinter einer Adresse gehen), Gegenprobe rot. Nur nacheinander verbundene Geräte geprüft. |
 | R2-DS-3 | Der Prüfwert des Chairperson-Kennworts geht an alle Arbeitsplätze und in jeden Export. | `src/app/netzbetrieb.cpp`, `src/daten/speicher.cpp` | offen |
-| R2-DS-4 | Die Veranstaltungsdatei ist für andere Benutzerkonten desselben Rechners lesbar. | `src/daten/speicher.cpp`, `tests/tst_speicher.cpp` | offen |
-| R2-DB-2 | Nach dem Zurückstellen einer vorgehenden Uhr wird jede neue Sicherung sofort gelöscht, gemeldet wird Erfolg. | `src/daten/sicherung.cpp`, `tests/tst_sicherung.cpp` | offen |
-| R2-DB-6 | Vor einer vollen Platte warnt das Programm nicht, die spätere Meldung nennt die Ursache nicht. | `src/app/hauptfenster.cpp`, `src/daten/sicherung.cpp`, `src/daten/speicher.cpp` | offen |
-| R2-TQ-2 | Kein Test prüft, was geschieht, wenn das Speichern erst beim Abschließen der Datei scheitert. | `tests/tst_speicher.cpp` | offen |
-| R2-TQ-4 | 63 von 189 Tests laufen auf GitHub nicht mit, weil Python mit behave, Node und makensis im Container fehlen; ein grüner Lauf sagt darüber nichts. | `paket/linux/Dockerfile` | offen |
-| R2-TQ-5 | Kein Test prüft, ob die Warnungen im Mehrplatzbetrieb wirklich am Bildschirm erscheinen. | `src/app/netzselbsttest.cpp` | offen |
-| D3-1 | Der Turnierrechner kann mitten im Betrieb einschlafen | `docs/hilfe-turniertag.md`, `src/app/digiseite.cpp`, `src/app/netzbetrieb.cpp`, `src/app/wachhalten.cpp` | offen |
-| G-V5 | Bestätigte Teamänderung fehlt nach Wechsel auf eine ältere Sicherung | `src/app/netzbetrieb.cpp`, `src/app/netzbetrieb.h`, `src/app/tst_netzbetrieb.cpp` | offen |
-| R2-BC-2 | Über die Verwaltungsseite am Turnierrechner lässt sich ein abgegebener WDSF-Bogen ohne das Kennwort der Chairperson wieder öffnen. | `src/app/hauptfenster.cpp`, `src/server/digidienst.cpp`, `src/server/webserver.cpp` | offen |
+| R2-DS-4 | Die Veranstaltungsdatei ist für andere Benutzerkonten desselben Rechners lesbar. | `src/daten/speicher.cpp`, `tests/tst_speicher.cpp` | behoben: 82cbb1f4 (bc60df7a Digi-Protokoll): Dateien nur für das eigene Konto, unter Windows unverändert; tst_sicherung::volleUndFremdeKonten, Gegenprobe rot. Nachtrag: auch ein vorhandenes Digi-Protokoll; tst_digiablage::vorhandenesProtokollNurFuerBesitzer, Gegenprobe rot. |
+| R2-DB-2 | Nach dem Zurückstellen einer vorgehenden Uhr wird jede neue Sicherung sofort gelöscht, gemeldet wird Erfolg. | `src/daten/sicherung.cpp`, `tests/tst_sicherung.cpp` | behoben: 82cbb1f4: Sicherungen mit Zeitstempel in der Zukunft werden nicht mehr gelöscht; tst_sicherung::uhrZurueckgestellt, Gegenprobe rot. |
+| R2-DB-6 | Vor einer vollen Platte warnt das Programm nicht, die spätere Meldung nennt die Ursache nicht. | `src/app/hauptfenster.cpp`, `src/daten/sicherung.cpp`, `src/daten/speicher.cpp` | behoben: 82cbb1f4, bc60df7a: Warnung unter 500 MB und volle Platte als Ursache in der Meldung; tst_sicherung::volleUndFremdeKonten, Gegenprobe rot (Statuszeile im Hauptfenster selbst ohne Test). |
+| R2-TQ-2 | Kein Test prüft, was geschieht, wenn das Speichern erst beim Abschließen der Datei scheitert. | `tests/tst_speicher.cpp` | behoben: 82cbb1f4: volle Platte wird mit Dateigrößengrenze nachgestellt; tst_sicherung::volleUndFremdeKonten, Gegenprobe rot. |
+| R2-TQ-4 | 63 von 189 Tests laufen auf GitHub nicht mit, weil Python mit behave, Node und makensis im Container fehlen; ein grüner Lauf sagt darüber nichts. | `paket/linux/Dockerfile` | behoben: 675c83e6, 7ccc2082: behave, Node, makensis im Linux-Abbild; hier nicht prüfbar, kein Test; erster GitHub-Lauf führt bisher übersprungene Tests aus und kann rot sein. windows_installer braucht zusätzlich wine und läuft weiterhin nicht. |
+| R2-TQ-5 | Kein Test prüft, ob die Warnungen im Mehrplatzbetrieb wirklich am Bildschirm erscheinen. | `src/app/netzselbsttest.cpp` | behoben: ef9ee695: Netz-Selbsttest prüft eine Warnung wirklich am Bildschirm, Gegenprobe rot; nur dieser eine Meldungsweg. |
+| D3-1 | Der Turnierrechner kann mitten im Betrieb einschlafen | `docs/hilfe-turniertag.md`, `src/app/digiseite.cpp`, `src/app/netzbetrieb.cpp`, `src/app/wachhalten.cpp` | behoben: bc60df7a: Rechner bleibt wach, solange Digis oder Arbeitsplätze verbunden sind; tst_digiablage::rechnerBleibtWach, Gegenprobe rot (echte Wirkung unter Windows/macOS nicht geprüft). |
+| G-V5 | Bestätigte Teamänderung fehlt nach Wechsel auf eine ältere Sicherung | `src/app/netzbetrieb.cpp`, `src/app/netzbetrieb.h`, `src/app/tst_netzbetrieb.cpp` | behoben: 4395a41f: bestätigte Teamänderungen kommen auf die Prüfliste; tst_netzbetrieb::aufstellungNachAeltererSicherung, Gegenprobe rot. |
+| R2-BC-2 | Über die Verwaltungsseite am Turnierrechner lässt sich ein abgegebener WDSF-Bogen ohne das Kennwort der Chairperson wieder öffnen. | `src/app/hauptfenster.cpp`, `src/server/digidienst.cpp`, `src/server/webserver.cpp` | behoben: db376575: Verwaltungsseite lehnt bei WDSF ab und verweist auf das Programm; tst_digi::doppeltUndSperre, Gegenprobe rot. Die Seite zeigt die Ablehnung an (JavaScript ohne eigenen Test). |
 
 ### Bedienung: Turnierablauf und Fenster
 
@@ -180,13 +180,13 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-TV-1 | Die Einblendungen „Zeitplan“ und „Als Nächstes“ zeigen bei WDSF-Turnieren deutsche Rundennamen. | `src/app/videoszene.cpp` | offen |
-| R2-TV-2 | Der Spaltenkopf „Cha Cha Cha“ ist in englischen Wertungstafeln oben und unten abgeschnitten. | `src/app/videozeichnen.cpp` | offen |
-| TV3-1 | Kombinierte Turniere laufen unter nur einer Klasse, und Plätze widersprechen dem späteren Ergebnis | `src/app/videoautomatik.cpp`, `src/app/videopruefstand.cpp`, `src/app/videoszene.cpp` | offen |
-| TV3-2 | Nach einem Rückzug nennt die Einblendung zu viele Paare | `src/app/videopruefstand.cpp`, `src/app/videoszene.cpp` | offen |
-| TV3-3 | Im Solotanz blättert „nächstes Paar“ nach Startnummer statt nach der Startfolge | `src/app/videofenster.cpp` | offen |
-| R2-WT-1 | Die Digi-Apps verschieben die Wertungsfelder schon nach einer einzigen verlorenen Abfrage; ein Tipp kann das falsche Paar treffen. | `mobil/android/app/src/main/java/de/tanzturnier/digi/Wertung.kt`, `mobil/ios/Digi/Wertung.swift` | offen |
-| WR-1 | Nach einem Ausfall in der Endrunde steht "5 von 5 Plätzen", ein Paar hat aber keinen Platz und "Tanz bestätigen" bleibt grau | `mobil/android/app/src/main/java/de/tanzturnier/digi/Regeln.kt`, `mobil/ios/Digi/Regeln.swift`, `src/server/web/digi/digi.js`, `tests/digi-regeln.json` | offen |
+| R2-TV-1 | Die Einblendungen „Zeitplan“ und „Als Nächstes“ zeigen bei WDSF-Turnieren deutsche Rundennamen. | `src/app/videoszene.cpp` | behoben: Zeitplan/Als Nächstes rechnen in der Sendesprache (34c24b4c); tst_videotexte::zeitplanBeiDerWdsfEnglisch, Gegenprobe rot. |
+| R2-TV-2 | Der Spaltenkopf „Cha Cha Cha“ ist in englischen Wertungstafeln oben und unten abgeschnitten. | `src/app/videozeichnen.cpp` | behoben: Spaltenkopf höchstens zwei Zeilen (05834de6); Selbsttest videofolge, Gegenprobe rot. |
+| TV3-1 | Kombinierte Turniere laufen unter nur einer Klasse, und Plätze widersprechen dem späteren Ergebnis | `src/app/videoautomatik.cpp`, `src/app/videopruefstand.cpp`, `src/app/videoszene.cpp` | behoben: Runden-Einblendungen und Automatik nennen beide Klassen, Paar die eigene, Ausgeschiedene „gemeinsam Platz“, Wertung „gemeinsam gewertet“ (ab6e57b2); tst_endstand::videoNenntBeideKlassen, Gegenprobe rot. Offen bleibt der Teilpunkt: im Partnerturnier selbst bleiben Tanz/Einteilung/Qualifizierte/Ausgeschiedene/Zwischenstand leer. |
+| TV3-2 | Nach einem Rückzug nennt die Einblendung zu viele Paare | `src/app/videopruefstand.cpp`, `src/app/videoszene.cpp` | behoben: Tanz zählt antretende Paare, Qualifizierte ohne Zurückgezogene (434309a6); tst_endstand::videoZaehltNachRueckzug, Gegenprobe rot. |
+| TV3-3 | Im Solotanz blättert „nächstes Paar“ nach Startnummer statt nach der Startfolge | `src/app/videofenster.cpp` | behoben: Paarliste im Solotanz nach Startfolge, Neufüllen beim Tanzwechsel (05834de6); Selbsttest videofolge, Gegenprobe rot. |
+| R2-WT-1 | Die Digi-Apps verschieben die Wertungsfelder schon nach einer einzigen verlorenen Abfrage; ein Tipp kann das falsche Paar treffen. | `mobil/android/app/src/main/java/de/tanzturnier/digi/Wertung.kt`, `mobil/ios/Digi/Wertung.swift` | behoben: Apps: Hinweis erst nach 5 s Fehler bzw. 9 s Stille wie Web, danach 350 ms kein Tipp (164acb5e); Szenario in tests/digi-ablauf.json (Kotlin und Swift), Gegenprobe rot; die Tipp-Sperre in der Ansicht selbst ist nur übersetzt, nicht am Gerät geprüft. |
+| WR-1 | Nach einem Ausfall in der Endrunde steht "5 von 5 Plätzen", ein Paar hat aber keinen Platz und "Tanz bestätigen" bleibt grau | `mobil/android/app/src/main/java/de/tanzturnier/digi/Regeln.kt`, `mobil/ios/Digi/Regeln.swift`, `src/server/web/digi/digi.js`, `tests/digi-regeln.json` | behoben: vergeben zählt nur 1..n in Web, Kotlin, Swift (fa01c9c7); tests/digi-regeln.json, Web-Läufer neu in tests/digi-live.mjs, Gegenprobe rot in allen dreien. |
 
 ### TAF
 
