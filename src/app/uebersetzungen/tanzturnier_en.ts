@@ -10998,8 +10998,16 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>Start numbers: discipline and round (“Standard / First round”)</translation>
     </message>
     <message>
+        <source>Disziplin und Überschrift, beim Ergebnis nach Tanz der Tanz („Standard / Tango“)</source>
+        <translation>Discipline and heading; for the result after a dance, the dance (“Standard / Tango”)</translation>
+    </message>
+    <message>
         <source>Disziplin und Runde</source>
         <translation>Discipline and round</translation>
+    </message>
+    <message>
+        <source>Disziplin und Überschrift</source>
+        <translation>Discipline and heading</translation>
     </message>
     <message>
         <source>offen</source>

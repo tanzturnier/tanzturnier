@@ -105,6 +105,7 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{legende}` | Fußzeile einer Liste |
 | `{danachTitel}`, `{danach}` | Startnummern: nächster Tanz und nächste Gruppe, und ihre Nummern nebeneinander |
 | `{disziplinRunde}` | Startnummern: Disziplin und Runde („Standard / Vorrunde“) |
+| `{disziplinTitel}` | Disziplin und Überschrift („Standard / Ergebnis“), beim Ergebnis nach Tanz der Tanz („Standard / Tango“) |
 | `{veranstaltung}`, `{ort}`, `{turnier}` | Name der Veranstaltung, Ort, Turnier |
 | `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
 | `{rundeTanz}` | „Endrunde · Tanz 2 von 5“, bei „Tanz“ und in der Tafel oben links |

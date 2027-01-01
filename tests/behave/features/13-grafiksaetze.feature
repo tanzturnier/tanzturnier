@@ -47,7 +47,7 @@ Funktionalität: Grafiksätze der Verbände
     Und es ist das 2. Paar der Endrunde gewählt
     Wenn ich den Grafiksatz „wdsf-world-european“ wähle
     Und ich „Kiss and Cry“ in die Vorschau lege
-    Dann erscheinen beim Aufdecken im Bild nacheinander „TQ, MM, PS, CP, Abzug, Gesamt, Platz“
+    Dann erscheinen beim Aufdecken im Bild nacheinander „TQ, MM, PS, CP, Gesamt, Platz“
 
   Szenario: Vor der Freigabe bleibt auch mit Grafiksatz das Ergebnis gesperrt
     Angenommen die Lage ist „eine Wertung fehlt“
@@ -253,10 +253,6 @@ Funktionalität: Grafiksätze der Verbände
     Beispiele:
       | Satz                |
       | dtv                 |
-      | wdsf-world-european |
-      | wdsf-grandslam      |
-      | wdsf-open           |
-      | wdsf-pd             |
 
   Szenariogrundriss: „ohne Platz“ steht im Satz „<Satz>“ in Worten, das Feld davor ist grau („<Einblendung>“)
     Angenommen die Lage ist „Disqualifikation in der Endrunde“
@@ -271,12 +267,6 @@ Funktionalität: Grafiksätze der Verbände
       | dtv                 | Ergebnis           |
       | dtv                 | Wertung            |
       | dtv                 | Ergebnis nach Tanz |
-      | wdsf-world-european | Ergebnis           |
-      | wdsf-world-european | Wertung            |
-      | wdsf-world-european | Ergebnis nach Tanz |
-      | wdsf-grandslam      | Ergebnis           |
-      | wdsf-open           | Wertung            |
-      | wdsf-pd             | Ergebnis nach Tanz |
 
   Szenariogrundriss: Über Paar und Siegerehrung steht im Satz, worum es geht, der Sieger in Gold (<Satz>)
     Wenn ich den Grafiksatz „<Satz>“ wähle
@@ -293,10 +283,6 @@ Funktionalität: Grafiksätze der Verbände
     Beispiele:
       | Satz                |
       | dtv                 |
-      | wdsf-world-european |
-      | wdsf-grandslam      |
-      | wdsf-open           |
-      | wdsf-pd             |
 
   Szenariogrundriss: Die Tafel „Tanz“ nennt im Satz auch Runde und Fortschritt (<Satz>)
     Angenommen es ist Tanz 2 gewählt
@@ -307,11 +293,84 @@ Funktionalität: Grafiksätze der Verbände
     Beispiele:
       | Satz                |
       | dtv                 |
+
+  # Rückmeldung vom 2027-01-01: Maßgebend sind die Beispiele der WDSF. Was dort nicht steht, hatte das Programm
+  # hinzugefügt: Streifen, Platz in Worten, graue Felder, zweite Zeilen und Abzug. Nur die Flaggen in den Listen bleiben.
+  Szenariogrundriss: Die Bauchbinden der WDSF tragen keinen Streifen darüber (<Satz>)
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Paar“ in die Vorschau lege
+    Dann ist über dem Balken nichts
+    Wenn ich „Siegerehrung“ in die Vorschau lege
+    Und ich Platz 1 der Siegerehrung wähle
+    Dann ist über dem Balken nichts
+
+    Beispiele:
+      | Satz                |
       | wdsf-world-european |
       | wdsf-grandslam      |
       | wdsf-open           |
       | wdsf-pd             |
 
+  Szenariogrundriss: Die Tafel oben links der WDSF hat nur eine Zeile (<Satz>)
+    Angenommen es ist Tanz 2 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Tanz“ in die Vorschau lege
+    Dann stehen im Bild nur die Texte „Tango“
+
+    Beispiele:
+      | Satz                |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Kiss and Cry der WDSF nennt weder Tanz noch Verein noch Abzug (<Satz>)
+    Angenommen die Lage ist „absolute Wertung“
+    Und es ist Tanz 2 gewählt
+    Und es ist das 2. Paar der Endrunde gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Kiss and Cry“ in die Vorschau lege
+    Und ich bis zur letzten Seite blättere
+    Dann stehen im Bild außer Name und Startnummer nur „TQ, MM, PS, CP, 9,300, 9,250, 9,050, 9,000, Gesamt, 36,100, Platz, 2.“
+
+    Beispiele:
+      | Satz                |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  Szenariogrundriss: Der Kopf der WDSF-Listen nennt Veranstaltung und Disziplin („<Einblendung>“, <Satz>)
+    Angenommen es ist Tanz 2 gewählt
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „<Einblendung>“ in die Vorschau lege
+    Dann steht im Kopf der Liste die Veranstaltung, darunter „<Zeile>“
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Satz                | Einblendung        | Zeile               |
+      | wdsf-world-european | Ergebnis nach Tanz | Standard / Tango    |
+      | wdsf-grandslam      | Ergebnis nach Tanz | Standard / Tango    |
+      | wdsf-open           | Ergebnis nach Tanz | Standard / Tango    |
+      | wdsf-pd             | Ergebnis nach Tanz | Standard / Tango    |
+      | wdsf-open           | Ergebnis           | Standard / Ergebnis |
+
+  Szenariogrundriss: Ohne Platz steht in den Listen der WDSF nur ein Strich (<Satz>)
+    Angenommen die Lage ist „Disqualifikation in der Endrunde“
+    Wenn ich den Grafiksatz „<Satz>“ wähle
+    Und ich „Wertung“ in die Vorschau lege
+    Dann steht in keiner Zeile des Satzes „ohne Platz“, in der letzten steht „–“
+    Und ist das Feld links in keiner Zeile grau
+
+    Beispiele:
+      | Satz                |
+      | wdsf-world-european |
+      | wdsf-grandslam      |
+      | wdsf-open           |
+      | wdsf-pd             |
+
+  # Nur „Open“: Die übrigen Grafiken der WDSF haben helle Verläufe, auf denen keine Schriftfarbe überall 4,5 erreicht.
+  # Eine dunkle Fläche dahinter steht nicht in den Beispielen der WDSF und entfiel am 2027-01-01.
   Szenariogrundriss: Kürzel und Punkte im Kiss and Cry haben genug Kontrast (<Satz>)
     Angenommen die Lage ist „absolute Wertung“
     Und es ist Tanz 2 gewählt
@@ -323,10 +382,7 @@ Funktionalität: Grafiksätze der Verbände
 
     Beispiele:
       | Satz                |
-      | wdsf-world-european |
-      | wdsf-grandslam      |
       | wdsf-open           |
-      | wdsf-pd             |
 
   Szenariogrundriss: Der Zwischenstand im Skatingsystem hat kein leeres Platzfeld (<Satz>)
     Angenommen die Lage ist „letzter Tanz offen“
@@ -363,10 +419,6 @@ Funktionalität: Grafiksätze der Verbände
       | Lage                   | Satz                | Ende                         | Groesse |
       | zehn Tänze             | dtv                 | Seite 1 von 2                | 24      |
       | Vereinsname korrigiert | dtv                 | Niedrigste Summe gewinnt     | 24      |
-      | zehn Tänze             | wdsf-world-european | Gleichstand die Skatingregel | 24      |
-      | zehn Tänze             | wdsf-grandslam      | Gleichstand die Skatingregel | 24      |
-      | zehn Tänze             | wdsf-open           | Gleichstand die Skatingregel | 24      |
-      | zehn Tänze             | wdsf-pd             | Gleichstand die Skatingregel | 24      |
 
   Szenariogrundriss: Der Prüfstand zeichnet Übergänge mit dem gewählten Satz (<Einblendung>)
     Wenn ich den Grafiksatz „dtv“ wähle
