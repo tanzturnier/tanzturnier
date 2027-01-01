@@ -109,6 +109,8 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu((!tso ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
                  fs(Fundstelle::WertungszettelEinsenden))),
             Abschlussaktion::Wertungszettel);
+    if (l.wdsfUploadVeraltet)
+        neu(satz("Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen"));
     if (!l.datensicherung)
         neu(satz("Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)"));
     return o;
@@ -144,7 +146,7 @@ std::vector<std::string> erledigteAbschlusspunkte(const Abschlusslage &l)
     if (l.papierhaft && l.unterschriftenTurnierleitung)
         e.push_back(taf ? satz("Unterlagen vom Supervisor unterschrieben") : satz("Unterlagen von Turnierleiter und Beisitzer unterschrieben"));
     if (l.esvNoetig && l.esvErstellt)
-        e.push_back(satz("ESV-Ergebnisdatei erstellt"));
+        e.push_back(l.esvAngenommen ? satz("ESV-Ergebnis von der ESV angenommen") : satz("ESV-Ergebnisdatei erstellt"));
     if (l.wertungszettelZurEinsendung)
         e.push_back(satz("Wertungszettel zur Einsendung bereitgelegt"));
     if (l.datensicherung)

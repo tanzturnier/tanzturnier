@@ -13,6 +13,8 @@ final class Maske: UIView {
     private let texte: Texte
     private let e: Einstellungen
     private let saal: Buehne
+    var erbitteKamera: (@escaping (Bool) -> Void) -> Void
+    var neueKamera: (@escaping (String) -> Void, @escaping () -> Void) -> UIView = { Kamera($0, $1) } // beides im Test ersetzbar: Der Simulator hat keine Kamera
     private var glas: Glas?                            // Tafel im Saal, wenn es nichts einzugeben gibt
     private var s = Stil(dunkel: false, em: 18)
     private let ebene = UIView()
@@ -36,8 +38,9 @@ final class Maske: UIView {
     private var dialogAb = 0.0
     private var ticker: Timer?
 
-    init(_ w: Wertung, _ texte: Texte, _ e: Einstellungen, _ saal: Buehne) {
+    init(_ w: Wertung, _ texte: Texte, _ e: Einstellungen, _ saal: Buehne, _ erbitteKamera: @escaping (@escaping (Bool) -> Void) -> Void) {
         self.saal = saal
+        self.erbitteKamera = erbitteKamera
         self.w = w
         self.texte = texte
         self.e = e
@@ -96,6 +99,7 @@ final class Maske: UIView {
         zeiten = []
         dialogbau = nil
         bau = nil
+        schliesseSeite()
         ebene.subviews.forEach { $0.removeFromSuperview() }
         dialog?.removeFromSuperview()
         dialog = nil
@@ -105,6 +109,7 @@ final class Maske: UIView {
 
     func zeichne() {
         if breit <= 0 || hoch <= 0 { return }
+        if let seite, seiteBleibt() { seite.frame = bounds; seite.setNeedsLayout(); return } // darunter wird erst wieder gebaut, wenn sie zu ist
         let r = w.gezeigteRunde
         let neu = bauplan(r)
         // Unter dem Finger nicht umbauen, sonst geht der Tipp verloren; ist inzwischen etwas anderes dran, gilt er nicht mehr.
@@ -120,7 +125,7 @@ final class Maske: UIView {
         let b = r.flatMap { $0.passt && $0.bekannt ? w.bogen($0) : nil }
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
         x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
-        x += [w.restBisRueckkehr != nil, w.hatNaechste, w.kannZurueck, w.meldung.map(t), w.pin.isEmpty]
+        x += [w.restBisRueckkehr != nil, w.hatNaechste, w.kannZurueck, w.kannFilmZeigen, w.kannFilmHolen, w.meldung.map(t), w.pin.isEmpty]
         x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn]
         if r?.istPlaetze == true { x.append(b?.lifts) }
         if let r, let b, r.ajs?.skating == true {
@@ -182,6 +187,7 @@ final class Maske: UIView {
         case .verdraengt:
             meldung(Satz("verdraengt"), "warn")
             inhalt.dazu(knopf(t("neuAnmelden"), .haupt) { [w] in w.neuAnmelden() }, s.e(0.6))
+            filmknopf()
         case .version: if let x = w.versionstext { meldung(x, "fehler") }
         case .warten: gross(t("warten")); leise(t("wartenHinweis")); ausgang()
         case .geaendert: ausgang() // der Hinweis steht schon da
@@ -383,6 +389,7 @@ final class Maske: UIView {
             let hinweis = text("", Grad.text, s.tinte)
             inhalt.dazu(hinweis, s.r(1))
             inhalt.dazu(Laufstreifen(s), s.r(2))
+            let film = filmknopf()
             // Kurz nach dem Tipp ist das normal; erst ohne Verbindung oder bei einem Fehler wird es zur Warnung.
             zeiten.append { [unowned self] in
                 let fehler = w.wartetext.schluessel != "ausstehend"
@@ -391,6 +398,7 @@ final class Maske: UIView {
                 titel.textColor = aus ? s.warn : s.tinte
                 schreibe(hinweis, fehler ? t(w.wartetext) : aus ? t("nochNichtUebertragenHinweis") : "")
                 hinweis.isHidden = hinweis.text?.isEmpty != false
+                if let film, film.isHidden == aus { film.isHidden = !aus; verschoben = true }
             }
         }
         let summe = w.summe(r)
@@ -418,6 +426,14 @@ final class Maske: UIView {
         if w.kannZurueck { inhalt.dazu(knopf(t("zurStartseite"), .normal) { [w] in w.geheZurueck() }, s.r(2)) }
     }
 
+    @discardableResult
+    private func filmknopf() -> UIView? {
+        if !w.kannFilmZeigen { return nil }
+        let k = knopf(t("filmZeigen"), .normal) { [unowned self] in zeigeFilm() }
+        inhalt.dazu(k, s.r(2))
+        return k
+    }
+
     // MARK: Startseite der Runde
 
     /// Was zu werten ist, für wen, und die Tänze mit ihrem Stand.
@@ -438,6 +454,7 @@ final class Maske: UIView {
         inhalt.dazu(tanzliste(r), s.e(0.8))
         if r.taenze.count > 1 { leise(t("uebersichtHinweis")) }
         inhalt.dazu(auswahlleiste(w.sprache, [("de", "Deutsch"), ("en", "English")]) { [w] in w.sprache = $0 }, s.e(0.9))
+        if w.kannFilmHolen { inhalt.dazu(knopf(t("filmHolen"), .schlicht) { [unowned self] in holeFilm() }, s.e(0.6)) }
         fussknoepfe(nil, knopf(name(r.taenze[w.tanz]), .haupt, "chevron.right") { [w] in w.waehleTanz(w.tanz) })
     }
 
@@ -1161,6 +1178,7 @@ final class Maske: UIView {
     // MARK: Dialoge
 
     func frage(_ f: Rueckfrage) {
+        schliesseSeite()
         dialogbau = { [unowned self] in
             let zeilen: [UIView] = f.zeilen.map { text(t($0), Grad.text, s.tinte) }
             let tasten: [UIView] = f.nummer.map { [ziffern($0)] } ?? []
@@ -1255,6 +1273,8 @@ final class Maske: UIView {
                 ]))
             }
             var knoepfe = [Dialogknopf(text: t("schliessen"), art: .haupt)]
+            if w.kannFilmZeigen { knoepfe.append(Dialogknopf(text: t("filmZeigen"), art: .normal) { [unowned self] in zeigeFilm() }) }
+            if w.kannFilmHolen { knoepfe.append(Dialogknopf(text: t("filmHolen"), art: .normal) { [unowned self] in holeFilm() }) }
             if w.kannAbmelden {
                 knoepfe.append(Dialogknopf(text: t("abmelden"), art: .gefahr) { [unowned self] in
                     frage(Rueckfrage(Satz("abmelden"), [Satz("abmeldenFrage")], [
@@ -1266,6 +1286,85 @@ final class Maske: UIView {
         }
         dialogAb = ProcessInfo.processInfo.systemUptime + Self.dialogsperre
         dialogbau?()
+    }
+
+    // MARK: QR-Film zeigen und scannen (Film.swift, Kamera.swift)
+
+    private var seite: Vollseite?                          // ganzer Bildschirm über der Maske
+    private var seiteBleibt: () -> Bool = { false }        // nach jeder Änderung; false = sie ist fertig und geht zu
+
+    private func oeffneSeite(_ neu: Vollseite, _ bleibt: @escaping () -> Bool) {
+        schliesseSeite()
+        seite = neu
+        seiteBleibt = { [unowned self] in
+            if bleibt() { return true }
+            schliesseSeite()
+            return false
+        }
+        ebene.accessibilityElementsHidden = true
+        neu.frame = bounds
+        addSubview(neu)
+        UIAccessibility.post(notification: .screenChanged, argument: neu.titel)
+    }
+    private func schliesseSeite() {
+        guard let alt = seite else { return }
+        seite = nil
+        seiteBleibt = { false }
+        alt.removeFromSuperview() // damit ruhen Kamera und Helligkeit
+        ebene.accessibilityElementsHidden = false
+        setNeedsLayout()
+    }
+    private func vollseite(_ titel: String, _ oben: String, _ haupt: UIView, _ unten: UILabel, _ rolle: Rolle? = nil) -> Vollseite {
+        Vollseite(s, ueberschrift(text(t(titel), Grad.gross, s.tinte, true)), knopf(t("schliessen"), .normal) { [unowned self] in schliesseSeite() }, text(t(oben), Grad.text, s.tinte), haupt, unten, rolle)
+    }
+
+    private func zeigeFilm() {
+        let bilder = w.film()
+        if bilder.isEmpty { return }
+        let zaehler = mitte(text(" ", Grad.text, s.tinte, true))
+        zaehler.isHidden = bilder.count < 2
+        let bild = Filmbild(bilder) { [unowned zaehler] in zaehler.text = "\($0) / \(bilder.count)" }
+        bild.accessibilityLabel = t("filmTitel")
+        let werte = Spalte([text(t("filmAbschreiben"), Grad.text, s.leise)])
+        for (r, b) in w.filmboegen {
+            werte.dazu(text("\(texte.name(w.sprache, r.turnier, r.turnierEn)), \(texte.name(w.sprache, r.name, r.nameEn))", Grad.text, s.tinte, true), s.e(0.4))
+            for x in Regeln.klartext(r, b, t("komma")) { werte.dazu(text("\(name(x.tanz)): \(x.text)", Grad.text, s.tinte)) }
+        }
+        oeffneSeite(vollseite("filmTitel", "filmSo", bild, zaehler, Rolle(werte))) { [unowned self] in
+            // Alles gesendet: fertig. Ein Teil gesendet: neu aufbauen.
+            if w.kannFilmZeigen && w.film() != bilder { DispatchQueue.main.async { [weak self] in if self?.seite != nil { self?.zeigeFilm() } } }
+            return w.kannFilmZeigen
+        }
+    }
+
+    /// Erst dieser Tipp bittet um die Kamera.
+    private func holeFilm() {
+        erbitteKamera { [weak self] darf in
+            guard let self, self.window != nil, self.w.kannFilmHolen else { return }
+            if darf { self.scanne() } else { self.sageOhneKamera() }
+        }
+    }
+    private func sageOhneKamera() { frage(Rueckfrage(Satz("filmHolen"), [Satz("filmKeineKamera")], [.init(Satz("zurWertung"), .haupt)])) }
+    private func scanne() {
+        let sammler = Filmsammler()
+        var fertig = false
+        let stand = mitte(text(" ", Grad.gross, s.tinte, true)), rahmen = UIView()
+        stand.accessibilityTraits = .updatesFrequently
+        let kamera = neueKamera({ [unowned self, unowned stand, unowned rahmen] x in
+            if fertig { return }
+            let film = sammler.nimm(x)
+            if sammler.gesamt > 0 { stand.text = t("filmFortschritt", sammler.gelesen, sammler.gesamt) }
+            guard let film else { return }
+            fertig = true
+            stand.text = t("filmPruefe")
+            sage(t("filmPruefe"))
+            rahmen.subviews.forEach { $0.removeFromSuperview() } // die Kamera wird nicht mehr gebraucht
+            w.holeFilm(film)
+        }, { [weak self] in self?.sageOhneKamera() })
+        kamera.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        kamera.frame = rahmen.bounds
+        rahmen.addSubview(kamera)
+        oeffneSeite(vollseite("filmHolen", "filmScannen", rahmen, stand)) { [w] in w.kannFilmHolen }
     }
 
     // MARK: Bausteine
@@ -1371,6 +1470,54 @@ private final class Dialogflaeche: UIView {
         titel.frame = CGRect(x: rx, y: oben, width: links, height: ht - s.e(0.5))
         text.frame = CGRect(x: rx, y: oben + ht, width: links, height: hx)
         leiste.frame = CGRect(x: quer ? rx + links + s.e(1) : rx, y: h - ry - hl, width: rechts, height: hl)
+    }
+}
+
+/// Ganzer Bildschirm über der Maske: oben Titel und „Schließen“, dann Erklärung, Code oder Kamerabild und der Stand dazu.
+/// Der Code bekommt den meisten Platz; `rolle` steht darunter, quer mit der Erklärung daneben.
+private final class Vollseite: UIView {
+    let titel: UILabel
+    private let s: Stil
+    private let zu: Knopf
+    private let oben: UILabel
+    private let haupt: UIView
+    private let unten: UILabel
+    private let rolle: Rolle?
+
+    init(_ s: Stil, _ titel: UILabel, _ zu: Knopf, _ oben: UILabel, _ haupt: UIView, _ unten: UILabel, _ rolle: Rolle?) {
+        self.s = s
+        self.titel = titel
+        self.zu = zu
+        self.oben = oben
+        self.haupt = haupt
+        self.unten = unten
+        self.rolle = rolle
+        super.init(frame: .zero)
+        backgroundColor = s.papier
+        accessibilityViewIsModal = true
+        for v in [titel, zu, oben, haupt, unten, rolle].compactMap({ $0 }) { addSubview(v) }
+    }
+    required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let p = bounds.inset(by: safeAreaInsets).insetBy(dx: s.r(2), dy: s.r(1)), luft = s.r(1)
+        let bz = zu.wunschbreite(bis: p.width / 2), bt = max(0, p.width - bz - luft), hk = max(titel.hoehe(bei: bt), zu.hoehe(bei: bz))
+        titel.frame = CGRect(x: p.minX, y: p.minY, width: bt, height: hk)
+        zu.frame = CGRect(x: p.maxX - bz, y: p.minY, width: bz, height: zu.hoehe(bei: bz))
+        var y = p.minY + hk + luft
+        let neben = rolle != nil && p.width > p.height
+        let b = neben ? ((p.width - s.r(2)) * 0.58).rounded(.down) : p.width
+        let bo = neben ? p.width - s.r(2) - b : p.width, ho = oben.hoehe(bei: bo)
+        oben.frame = CGRect(x: p.maxX - bo, y: y, width: bo, height: ho)
+        if neben { rolle?.frame = CGRect(x: p.maxX - bo, y: y + ho + luft, width: bo, height: max(0, p.maxY - y - ho - luft)) } else { y += ho + luft }
+        let hu = unten.isHidden ? 0 : unten.hoehe(bei: b) + luft
+        let raum = max(0, p.maxY - y - hu)
+        // Hochkant reicht dem Code ein Quadrat, der Rest gehört den Werten; mindestens ein Viertel bleibt ihnen.
+        let hh = rolle == nil || neben ? raum : min(b, (raum * 0.74).rounded(.down))
+        haupt.frame = CGRect(x: p.minX, y: y, width: b, height: hh)
+        unten.frame = CGRect(x: p.minX, y: y + hh + luft, width: b, height: max(0, hu - luft))
+        if !neben { rolle?.frame = CGRect(x: p.minX, y: y + hh + hu + luft, width: b, height: max(0, raum - hh - luft)) }
     }
 }
 

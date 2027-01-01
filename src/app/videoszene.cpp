@@ -687,7 +687,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
         feld(q(k.kuerzel), q(regel.name), anzeigeZahl(ajsPunkteText(ajsGewichtet(k.ergebnis, regel.gewicht))));
     }
     const qsizetype kategorien = s.zeilen.size();
-    if (te.abzug > 0)
+    if (kAjsAbzugSichtbar && te.abzug > 0)
         feld(QString(), tr("Abzug"), QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)));
     // Summe und Platz gelten für diesen Tanz allein; den Stand über alle Tänze zeigt der Zwischenstand.
     const std::map<int, Platzbereich> plaetze = ajsPlaetzeImTanz(t, r, w.tanz);
@@ -701,7 +701,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     const bool ende = e.vollstaendig && taenze.size() == 1;
     s.zeilen.last().rang = ende || platz.von == 1 ? platz.von : kNeutralerPlatz;
     s = mitEinzelwerten(verdecke(s, w), kategorien);
-    if (te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
+    if (kAjsAbzugSichtbar && te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
         s.felder.insert(QStringLiteral("abzugWort"), s.zeilen.at(kategorien).mitte);
         s.felder.insert(QStringLiteral("abzug"), s.zeilen.at(kategorien).rechts);
     }
@@ -751,7 +751,7 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
     }
     for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
         s.spalten << q(k.kuerzel);
-    const bool abzug = std::any_of(e.paare.begin(), e.paare.end(), [ti](const AjsPaarergebnis &p) { return p.taenze[ti].abzug > 0; });
+    const bool abzug = kAjsAbzugSichtbar && std::any_of(e.paare.begin(), e.paare.end(), [ti](const AjsPaarergebnis &p) { return p.taenze[ti].abzug > 0; });
     if (abzug)
         s.spalten << tr("Abzug");
     if (tanz > 0)
@@ -1166,8 +1166,9 @@ Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
         return s;
     s.bild = videoIstEndstand(v, w) ? Videobild::Wertung : w.bild; // dort steht dann die Wertung
     s.felder.insert(QStringLiteral("veranstaltung"), q(v.titel));
+    s.felder.insert(QStringLiteral("disziplinTitel"), s.titel);
     // Das Land hat neben dem Ort ein eigenes Feld und steht darum nicht auch noch hinter der Stadt.
-    const Ortsangabe wo = v.turnierstaette.ort.empty() ? Ortsangabe{q(v.turnierstaette.name), QString()} : zerlegeOrt(q(v.turnierstaette.ort));
+    const Ortsangabe wo = zerlegeOrt(q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort));
     s.felder.insert(QStringLiteral("ort"), wo.ort);
     if (const QString nation = nationVon(s.flagge); !nation.isEmpty())
         s.felder.insert(QStringLiteral("nation"), nation);
@@ -1181,6 +1182,7 @@ Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
         s.felder.insert(QStringLiteral("turnier"), jePaar      ? videoTurnierName(turnierDesPaars(v, t, w.startnummer))
                                                    : jeTurnier ? videoTurnierName(t)
                                                                : videoKlassenName(v, t));
+        const QString disziplin = anzeigeBezeichnung(q(t.turnierart));
         // Land des Austragungsorts: das der Ortsangabe, sonst das des Ausrichters oder Veranstalters.
         QString land = wo.land;
         for (const Verein *x : {&v.ausrichter, &v.veranstalter})
@@ -1197,16 +1199,20 @@ Videoszene baueInSprache(const Veranstaltung &v, const Videowahl &w)
             const QString runde = videoRundenName(v, t, w.runde);
             s.felder.insert(QStringLiteral("runde"), runde);
             if (s.form == Videoform::Nummern) { // „Standard / Vorrunde“, dahinter, was die Unterzeile sonst noch sagt
-                const QString disziplin = anzeigeBezeichnung(q(t.turnierart)), vorn = verbinde(videoKlassenName(v, t), runde);
+                const QString vorn = verbinde(videoKlassenName(v, t), runde);
                 s.felder.insert(QStringLiteral("disziplinRunde"),
                                 (disziplin.isEmpty() ? QString() : disziplin + QStringLiteral(" / ")) + runde + (s.untertitel.startsWith(vorn) ? s.untertitel.sliced(vorn.size()) : QString()));
             }
             const std::vector<std::string> &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(w.runde)]);
             if (jeTanz && w.tanz >= 0 && static_cast<std::size_t>(w.tanz) < taenze.size())
                 s.felder.insert(QStringLiteral("tanz"), anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]));
+            if (s.bild == Videobild::Tanzpunkte && s.felder.contains(QStringLiteral("tanz")))
+                s.felder.insert(QStringLiteral("disziplinTitel"), s.felder.value(QStringLiteral("tanz")));
             if (s.bild == Videobild::Tanz) // beim Einzelvortrag ist die Runde schon der Titel
                 s.felder.insert(QStringLiteral("rundeTanz"), t.runden[static_cast<std::size_t>(w.runde)].einzelvortrag ? videoKlassenName(v, t) : videoRundeTanz(v, t, w.runde, w.tanz));
         }
+        if (!disziplin.isEmpty()) // Kopf der WDSF-Listen: „Latin / Cha Cha Cha“, sonst die Überschrift statt des Tanzes
+            s.felder.insert(QStringLiteral("disziplinTitel"), disziplin + QStringLiteral(" / ") + s.felder.value(QStringLiteral("disziplinTitel")));
     }
     return s;
 }

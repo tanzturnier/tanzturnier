@@ -92,7 +92,7 @@ std::optional<Ankuendigung> Ankuendigung::dekodieren(const QByteArray &daten)
     a.protokoll = o.value(QStringLiteral("p")).toInt(-1);
     a.programm = o.value(QStringLiteral("pv")).toString().left(32);
     a.lauf = o.value(QStringLiteral("l")).toString().left(40);
-    if (a.protokoll != kProtokollVersion && (a.protokoll <= 0 || a.programm.isEmpty()))
+    if (a.protokoll <= 0)
         return std::nullopt;
     a.veranstaltung = o.value(QStringLiteral("v")).toString();
     a.rechner = o.value(QStringLiteral("r")).toString();

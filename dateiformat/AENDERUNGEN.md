@@ -2,6 +2,11 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
+## 2027-01-01
+
+- `ablauf`: `esvAngenommen` (die ESV hat das Ergebnis angenommen), `wdsfHochgeladen` (Stand des Hochladens zur WDSF)
+- Meldung: `abmeldungAusEsv` (die Abmeldung kam aus der ESV und wird von dort auch zurückgenommen)
+
 ## Format 9
 
 2027-01-01. Nur mit einem dieser Felder, also in einem Turnier mit dem Ablauf „Diamond Cup“. Ein älteres Programm hielte die Kreuzvorgabe für die Zielzahl und zählte nur die Kreuze der letzten Runde: Es kämen andere Paare weiter.

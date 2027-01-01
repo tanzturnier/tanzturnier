@@ -1,5 +1,6 @@
 #include "kern/personalplan.h"
 
+#include "kern/ablauf.h"
 #include "kern/auswertung.h"
 #include "kern/checkin.h"
 #include "kern/kombiniert.h"
@@ -836,6 +837,48 @@ int kopiereTurnierleitung(Veranstaltung &v, int vonTurnier, const std::vector<in
         geaendert += neu;
     }
     return geaendert;
+}
+
+std::vector<Ersatzzeile> planeSammelersatz(const Veranstaltung &v, const std::string &tag, int altId, int neuId,
+                                           const std::function<std::string(int)> &bearbeitetVon, const Lizenzquellen &quellen,
+                                           const std::string &jetzt)
+{
+    std::vector<Ersatzzeile> l;
+    if (altId <= 0 || neuId <= 0 || altId == neuId)
+        return l;
+    Veranstaltung danach = v; // mit allen Ersetzungen: Erst so fallen gleichzeitige Einsätze der neuen Person auf
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        const Turnier &t = v.turniere[i];
+        if (t.datum.substr(0, 10) != tag || !enthaelt(t.wertungsrichterIds, altId) || fuehrendesTurnier(v, t)
+            || t.ablauf.zustand == Ablaufzustand::Ausgefallen
+            || t.ablauf.zustand == Ablaufzustand::Abgeschlossen) // vorbei: nichts zu ersetzen, nichts zu nennen
+            continue;
+        Ersatzzeile z;
+        z.turnierId = t.id;
+        if (turnierHatBegonnen(t))
+            z.stand = Ersatzzeile::Stand::Begonnen;
+        else if (z.rechner = bearbeitetVon ? bearbeitetVon(t.id) : std::string(); !z.rechner.empty())
+            z.stand = Ersatzzeile::Stand::Gesperrt;
+        else if (enthaelt(t.wertungsrichterIds, neuId))
+            z.stand = Ersatzzeile::Stand::SchonImGericht;
+        else
+            danach.turniere[i].wertungsrichterIds = wertungsgerichtMit(v, t, neuId, altId);
+        l.push_back(std::move(z));
+    }
+    const Personalplan plan(danach, quellen, jetzt);
+    for (Ersatzzeile &z : l) {
+        if (z.stand != Ersatzzeile::Stand::Uebernehmen)
+            continue;
+        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == z.turnierId; });
+        Ablaufkontext k;
+        if ((k.wettbewerbsart = regelnDesTurniers(v, *t).wettbewerbsart(t->wettbewerbsart.empty() ? "Einzel" : t->wettbewerbsart)))
+            k.sollWertungsrichter = k.wettbewerbsart->sollWertungsrichter(t->turnierform);
+        z.bedenken = verstoesseNachErsatz(v, *t, k, altId, neuId);
+        for (const Eignungsbefund &b : plan.pruefe(danach.turniere[static_cast<std::size_t>(t - v.turniere.begin())], Planrolle::Wertungsrichter, neuId).befunde)
+            if (b.stufe != Eignungsstufe::Passt && b.art != Eignungsbefund::Art::Regel)
+                z.bedenken.push_back(b.text);
+    }
+    return l;
 }
 
 } // namespace tz

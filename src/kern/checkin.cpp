@@ -6,6 +6,13 @@
 #include "kern/kombiniert.h"
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
+#include "kern/startnummern.h"
+#include "kern/ablauf.h"
+#include "kern/startgeld.h"
+#include "kern/regelfassung.h"
+#include "kern/testmodus.h"
+#include "kern/equality.h"
+#include "kern/doppelstart.h"
 #include "kern/startbuchpunkte.h"
 
 #include <algorithm>
@@ -423,11 +430,52 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     for (int i : turniereImBereich(v, b)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
         const Meldung *m = meldungZu(v, t, starterId);
+        // Formationen und andere Mannschaftsturniere stehen Paaren und Solisten nicht offen.
+        const Starter *s = findeStarter(v, starterId);
+        if (s && s->art != StarterArt::Team && starterartDesTurniers(t, regelnDesTurniers(v, t)) == StarterArt::Team)
+            continue;
         if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty()
             && kombinationSperrtMeldung(v, t, starterId).empty())
             r.push_back(i);
     }
     return r;
+}
+
+std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, int starterId, Sonderstart art)
+{
+    std::vector<std::string> l;
+    const Starter *s = findeStarter(v, starterId);
+    if (!s || art != Sonderstart::Keine || istEquality(*s) || turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
+        return l;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    if (verbandDesTurniers(t) != Verband::DTV) // TAF, JMC und WDSF stufen anders ein: keine Rückfrage
+        return l;
+    const Doppelstartbefund d = pruefeDoppelstart(v, t, *s);
+    if (d.doppelstart()) {
+        l.push_back(d.satz);
+        l.insert(l.end(), d.klasse.begin(), d.klasse.end());
+        return l;
+    }
+    if (const Startbuchstand *st = einstufungZurTurnierart(*s, t)) {
+        if (t.startklasse.size() == 1 && st->startklasse.size() == 1 && st->startklasse != t.startklasse)
+            l.push_back(satz("Im Startbuch steht Klasse %1, das Turnier ist Klasse %2.", st->startklasse, t.startklasse));
+        return l;
+    }
+    std::string gruppe, klasse; // einer bisherigen Meldung derselben Turnierart
+    for (const Turnier &x : v.turniere) {
+        const Meldung *m = meldungVon(x, starterId);
+        if (!m || m->status == Meldestatus::Abgemeldet || x.turnierart != t.turnierart)
+            continue;
+        if (startgruppeKurz(x.startgruppe) == startgruppeKurz(t.startgruppe) && x.startklasse == t.startklasse)
+            return {}; // dieselbe Einstufung wie eine bisherige Meldung
+        gruppe = x.startgruppe;
+        klasse = x.startklasse;
+    }
+    if (!gruppe.empty() && !t.startgruppe.empty() && startgruppeKurz(gruppe) != startgruppeKurz(t.startgruppe))
+        l.push_back(satz("Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2.", gruppe, t.startgruppe));
+    else if (klasse.size() == 1 && t.startklasse.size() == 1 && klasse != t.startklasse)
+        l.push_back(satz("Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.", klasse, t.startklasse));
+    return l;
 }
 
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt, Sonderstart art)
@@ -457,6 +505,37 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     return m.startnummer;
 }
 
+std::string nachmeldungRuecknahmeGesperrt(const Veranstaltung &v, int turnier, int starterId)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
+        return satz("Turnier nicht gefunden.");
+    const Turnier &gemeldet = v.turniere[static_cast<std::size_t>(turnier)];
+    const Meldung *m = meldungZu(v, gemeldet, starterId);
+    if (!m || m->status != Meldestatus::Nachgemeldet)
+        return satz("Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.");
+    const Turnier &t = v.turniere[static_cast<std::size_t>(meldeortIndex(v, turnier))];
+    if (std::string grund = teilnahmeGesperrt(v, t, starterId); !grund.empty())
+        return grund;
+    if (!t.runden.empty())
+        return satz("Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.");
+    for (const StartgeldMeldung &x : startgeldDesStarters(v, starterId).meldungen)
+        if (x.gemeldetIn >= 0 && &v.turniere[static_cast<std::size_t>(x.gemeldetIn)] == &t && x.bezahlt != 0)
+            return satz("Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).");
+    return {};
+}
+
+std::string nimmNachmeldungZurueck(Veranstaltung &v, int turnier, int starterId, const std::string &jetzt)
+{
+    if (std::string grund = nachmeldungRuecknahmeGesperrt(v, turnier, starterId); !grund.empty())
+        return grund;
+    Turnier &t = meldeort(v, v.turniere[static_cast<std::size_t>(turnier)]);
+    const int nummer = meldungVon(t, starterId)->startnummer;
+    if (!meldeAb(v, t, starterId))
+        return satz("Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.");
+    vermerke(t, jetzt, "Nachmeldung", satz("Nachmeldung von Nr. %1 am Check-in zurückgenommen.", std::to_string(nummer)));
+    return {};
+}
+
 // --- Buchung über das Netz ----------------------------------------------------
 
 std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
@@ -476,6 +555,13 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
             return satz("Turnier nicht gefunden.");
         // Ein Rechner mit älterem Programmstand nennt auch für die Anwesenheit das Partnerturnier.
         const int gemeldet = static_cast<int>(t - kandidat.turniere.begin());
+        if (e.ruecknahme) {
+            if (!meldungZu(kandidat, *t, b.starterId))
+                continue; // schon zurückgenommen
+            if (std::string grund = nimmNachmeldungZurueck(kandidat, gemeldet, b.starterId, b.zeitpunkt); !grund.empty())
+                return grund;
+            continue;
+        }
         const int i = e.nachmeldung || meldungVon(*t, b.starterId) ? gemeldet : meldeortIndex(kandidat, gemeldet);
         const Meldung *m = e.nachmeldung ? meldungZu(kandidat, *t, b.starterId) : meldungVon(kandidat.turniere[static_cast<std::size_t>(i)], b.starterId);
         std::string fehler;
@@ -504,7 +590,7 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
 bool trageCheckinEin(Turnier &t, const Checkinbuchung &b)
 {
     for (const Checkinbuchung::Eintrag &e : b.eintraege) {
-        if (e.turnierId != t.id || e.nachmeldung)
+        if (e.turnierId != t.id || e.nachmeldung || e.ruecknahme)
             continue;
         Meldung *m = meldungVon(t, b.starterId);
         if (!m || m->status == Meldestatus::Abgemeldet || m->anwesenheit == e.neu)
@@ -647,17 +733,22 @@ std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, cons
         return {};
     if (!wrCheckinGenutzt(v, t))
         return {};
-    std::string fehlen;
-    int n = 0;
+    // Abgemeldete brauchen Ersatz, auf die übrigen kann man noch warten.
+    std::string fehlen, abgemeldet;
     for (int id : wertungsrichterIds) {
-        if (wrAnwesenheit(v, id, tag) == WrAnwesenheit::Anwesend)
+        const WrAnwesenheit z = wrAnwesenheit(v, id, tag);
+        if (z == WrAnwesenheit::Anwesend)
             continue;
         const Wertungsrichter *w = findeWertungsrichter(v, id);
-        fehlen += (n++ ? ", " : "") + (w ? w->kennung + " " + w->name : std::to_string(id));
+        std::string &l = z == WrAnwesenheit::Abgemeldet ? abgemeldet : fehlen;
+        l += (l.empty() ? "" : ", ") + (w ? w->kennung + " " + w->name : std::to_string(id));
     }
-    if (!n)
-        return {};
-    return satz("Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.", fehlen);
+    std::string h;
+    if (!abgemeldet.empty())
+        h = satz("Als abgemeldet vermerkt (Wertungsrichter): %1.", abgemeldet);
+    if (!fehlen.empty())
+        h += (h.empty() ? "" : " ") + satz("Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.", fehlen);
+    return h;
 }
 
 } // namespace tz

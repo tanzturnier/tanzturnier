@@ -37,9 +37,11 @@ namespace tz::netz {
 // zeigte und druckte daneben andere Beträge und Plätze.
 // 10 (2027-01-01): Runden tragen `zielzahl` und `kreuzeAusRunden` (Veranstaltungsdatei Format 9, Diamond Cup). Ein Stand mit
 // Version 9 überginge sie, ließe andere Paare weiter und schickte das Turnier ohne sie zurück.
+// 11 (2027-01-01): `abmeldungAusEsv`, `esvAngenommen`, `wdsfHochgeladen`; am Check-in zurückgenommene Nachmeldungen und
+// Teilerstattungen. Ein Stand mit Version 10 schickte das Turnier ohne die Felder zurück und lehnte diese Buchungen ab.
 // Jedes neue Feld eines Turniers oder Starters braucht hier eine neue Nummer
 // (tst_dateiformat, netzfelderJeProtokoll).
-constexpr int kProtokollVersion = 10;
+constexpr int kProtokollVersion = 11;
 // Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
 // RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
 constexpr quint16 kAnkuendigungsPort = 47800;
@@ -107,8 +109,8 @@ struct Ankuendigung {
     void signieren(const QByteArray &schluessel) { mac = hmac(schluessel, kanonisch()); }
     bool echt(const QByteArray &schluessel) const;
     // Liefert nichts bei fremdem Format, Übergröße oder fehlenden Pflichtfeldern.
-    // Andere Protokollversion: nur mit Programmversion, dann zählt sie allein für die
-    // Auswahlliste (der Rechner kann diese Version holen), nie für die Rollen.
+    // Eine andere Protokollversion zählt allein für die Auswahlliste, nie für die Rollen: Die Liste
+    // sagt, warum sich die Veranstaltung nicht öffnen lässt. Mit Programmversion kann der Rechner sie holen.
     static std::optional<Ankuendigung> dekodieren(const QByteArray &daten);
 };
 

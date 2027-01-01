@@ -6,6 +6,7 @@
 
 #include "demo.h"
 #include "flaggen.h"
+#include "kern/ajs.h"
 #include "kern/namensform.h"
 #include "kern/stammdaten.h"
 
@@ -944,6 +945,7 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("turnier"), tr("Name des Turniers")},
         {QStringLiteral("runde"), tr("Name der Runde (bei Einblendungen zu einer Runde)")},
         {QStringLiteral("disziplinRunde"), tr("Startnummern: Disziplin und Runde („Standard / Vorrunde“)")},
+        {QStringLiteral("disziplinTitel"), tr("Disziplin und Überschrift, beim Ergebnis nach Tanz der Tanz („Standard / Tango“)")},
         {QStringLiteral("tanz"), tr("Gewählter Tanz (bei Einblendungen zu einem Tanz)")},
         {QStringLiteral("rundeTanz"), tr("Tanz und Tafel oben links: Runde und Fortschritt („Endrunde · Tanz 2 von 5“)")},
         {QStringLiteral("startnummer"), tr("Startnummer des Paars")},
@@ -954,8 +956,6 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("gesamtWort"), tr("Kiss and Cry: das Wort „Gesamt“ in der Sprache der Einblendung")},
         {QStringLiteral("platz"), tr("Kiss and Cry: Platz")},
         {QStringLiteral("platzWort"), tr("Kiss and Cry: das Wort „Platz“ in der Sprache der Einblendung")},
-        {QStringLiteral("abzug"), tr("Kiss and Cry: Abzug, leer ohne Abzug")},
-        {QStringLiteral("abzugWort"), tr("Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung")},
         {QStringLiteral("veranstaltung"), tr("Titel der Veranstaltung")},
         {QStringLiteral("ort"), tr("Ort der Veranstaltung")},
         {QStringLiteral("ortNation"), tr("Land des Ausrichters als Kürzel")},
@@ -964,6 +964,9 @@ QList<Platzhalter> vorlagenPlatzhalter(bool zeile)
         {QStringLiteral("spalte1"), tr("Liste mit Zahlen: Kopf der ersten Spalte (spalte2 …)")},
         {QStringLiteral("spalten"), tr("Liste mit Zahlen: alle Spaltenköpfe nebeneinander")},
     };
+    if (kAjsAbzugSichtbar)
+        p << Platzhalter{QStringLiteral("abzug"), tr("Kiss and Cry: Abzug, leer ohne Abzug")}
+          << Platzhalter{QStringLiteral("abzugWort"), tr("Kiss and Cry: das Wort „Abzug“ in der Sprache der Einblendung")};
     if (zeile)
         p << Platzhalter{QStringLiteral("links"), tr("Zeile: Platz oder Startnummer")}
           << Platzhalter{QStringLiteral("mitte"), tr("Zeile: Name")}
@@ -994,6 +997,7 @@ QString platzhalterKlarname(const QString &name, Videobild b)
     if (name == QLatin1String("turnier")) return tr("Turnier");
     if (name == QLatin1String("runde")) return tr("Runde");
     if (name == QLatin1String("disziplinRunde")) return tr("Disziplin und Runde");
+    if (name == QLatin1String("disziplinTitel")) return tr("Disziplin und Überschrift");
     if (name == QLatin1String("tanz")) return tr("Tanz");
     if (name == QLatin1String("startnummer")) return b == Videobild::Paar || b == Videobild::KissAndCry ? tr("Startnummer (Ziffern)") : tr("Startnummer");
     if (name == QLatin1String("nation")) return tr("Ländercode");
@@ -1760,7 +1764,8 @@ Videoszene handszene(Videobild b)
     s.felder = {{QStringLiteral("turnier"), tr("Hauptgruppe S Standard")}, {QStringLiteral("runde"), tr("Endrunde")},
                 {QStringLiteral("tanz"), tr("Tango")}, {QStringLiteral("rundeTanz"), tr("Endrunde · Tanz 2 von 5")}, {QStringLiteral("veranstaltung"), tr("Tanzturnier")},
                 {QStringLiteral("ort"), tr("Musterstadt")}, {QStringLiteral("nation"), QStringLiteral("GER")},
-                {QStringLiteral("ortNation"), QStringLiteral("GER")}, {QStringLiteral("startnummer"), QStringLiteral("42")}};
+                {QStringLiteral("ortNation"), QStringLiteral("GER")}, {QStringLiteral("startnummer"), QStringLiteral("42")},
+                {QStringLiteral("disziplinTitel"), tr("Standard") + QStringLiteral(" / ") + (b == Videobild::Tanzpunkte ? tr("Tango") : s.titel)}};
     if (b == Videobild::KissAndCry && s.zeilen.size() > 2) {
         const qsizetype n = s.zeilen.size();
         for (qsizetype i = 0; i < n - 2; ++i) {

@@ -28,6 +28,8 @@
 #include "upload/zugangsdaten.h"
 
 #include <QApplication>
+#include <QMenuBar>
+#include <QTreeWidgetItemIterator>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -162,7 +164,12 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                                     .arg(10090000 + n).toUtf8());
     });
     bool nummernGetauscht = false; // die beiden Paare tragen bei der WDSF die Nummer des anderen
+    bool eineNummerFremd = false;  // die Nummer 14 trägt bei der WDSF ein dritter Teilnehmer
     http.route(QStringLiteral("/api/2/participant"), HttpMethode::Get, [&] {
+        if (eineNummerFremd)
+            return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
+                                               "{\"id\":502,\"number\":99,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"},"
+                                               "{\"id\":503,\"number\":14,\"name\":\"Fremd, Fritz - Fremd, Frieda\",\"country\":\"Austria\",\"status\":\"Present\"}]");
         if (nummernGetauscht)
             return json("participants.couple", "[{\"id\":501,\"number\":14,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                                "{\"id\":502,\"number\":12,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
@@ -1341,6 +1348,70 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                QStringLiteral("WDSF-Hochladen: getauschte Startnummern fallen vor dem Senden auf, ohne „gefahrlos möglich“ (%1%2%3): %4")
                    .arg(ruht).arg(genannt).arg(satzWeg).arg(g.meldung()->text()));
         nummernGetauscht = false;
+        // R2-WS-3: Nach dem zweiten Lauf ohne die strittige Nummer gilt das Hochladen nicht als vollständig.
+        eineNummerFremd = true;
+        WdsfHochladenDialog h(QStringLiteral("nur-im-speicher"), v, 0);
+        h.setzeBasis(basis);
+        h.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        bool ok = true;
+        for (int lauf = 0; lauf < 2; ++lauf) {
+            h.bestaetigung()->setChecked(true);
+            h.sendeKnopf()->click();
+            ok = warte([&] { return !h.laeuft(); }) && ok;
+        }
+        pruefe(ok && h.ergebnis().gesendet == 1 && h.ergebnis().ganz() && !h.vollstaendig(),
+               QStringLiteral("WDSF-Hochladen: eine strittige Startnummer bleibt offen (%1 %2 %3)").arg(ok).arg(h.ergebnis().gesendet).arg(h.vollstaendig()));
+        eineNummerFremd = false;
+        geaendert.clear();
+        // R2-WS-3: Das Hauptfenster merkt am Turnier, was hochgeladen wurde.
+        {
+            const WdsfPrueferErsatz vorher = wdsfPrueferErsatz();
+            const auto ersatzZurueck = qScopeGuard([&] { wdsfPrueferErsatz() = vorher; });
+            wdsfPrueferErsatz() = {basis, QString()}; // nie die echte WDSF
+            setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>()); // nie der Schlüsselbund
+            {
+                WdsfZugangSeite z;
+                z.setzeEingabe(QStringLiteral("nur-im-speicher"));
+                z.speichere();
+            }
+            Hauptfenster h;
+            h.setzeVeranstaltung(v);
+            for (QTreeWidgetItemIterator i(h.turnierNavigation()); *i; ++i)
+                if ((*i)->data(0, Qt::UserRole + 1).isValid() && (*i)->data(0, Qt::UserRole + 1).toInt() == 0) {
+                    h.turnierNavigation()->setCurrentItem(*i);
+                    break;
+                }
+            bool darin = false, gesendet = false;
+            QTimer takt;
+            QObject::connect(&takt, &QTimer::timeout, &takt, [&] {
+                auto *x = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!x || darin)
+                    return;
+                darin = true;
+                if (auto *d = qobject_cast<WdsfHochladenDialog *>(x)) {
+                    d->bestaetigung()->setChecked(true);
+                    d->sendeKnopf()->click();
+                    gesendet = warte([d] { return !d->laeuft(); }) && d->vollstaendig();
+                }
+                x->reject();
+                darin = false;
+            });
+            takt.start(20);
+            QAction *hochladen = nullptr;
+            for (QAction *m : h.menuBar()->actions())
+                if (m->menu())
+                    for (QAction *a : m->menu()->actions())
+                        if (a->text().remove(u'&').startsWith(QStringLiteral("WDSF: Ergebnisse hochladen")))
+                            hochladen = a;
+            if (hochladen)
+                hochladen->trigger();
+            const std::string merker = h.veranstaltung().turniere[0].ablauf.wdsfHochgeladen;
+            pruefe(gesendet && !merker.empty() && merker != "offen",
+                   QStringLiteral("WDSF-Hochladen aus dem Hauptfenster steht am Turnier (%1 %2 %3)")
+                       .arg(hochladen != nullptr).arg(gesendet).arg(QString::fromStdString(merker)));
+            geaendert.clear();
+            setzeGeheimspeicher(nullptr);
+        }
     }
 }
 

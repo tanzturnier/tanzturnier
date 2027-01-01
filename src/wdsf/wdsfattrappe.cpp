@@ -427,6 +427,8 @@ std::optional<HttpAntwort> WdsfAttrappe::vorabSchreibend(const QString &zeile, c
 std::optional<HttpAntwort> WdsfAttrappe::pruefeTeilnehmer(int wettbewerb, int id, const QJsonObject &o, const QByteArray &roh) const
 {
     const auto nein = [](int nummer, const char *text) { return meldung(Status::Conflict, nummer, QString::fromLatin1(text)); };
+    if (serverfehlerBei.contains(id))
+        return meldung(Status::NotImplemented, 0, QStringLiteral("Interner Fehler"));
     const QString w = wettbewerbsstatus.value(wettbewerb);
     if (w == QLatin1String("Closed") || w == QLatin1String("Canceled"))
         return nein(3002, "The competition is closed or cancelled.");

@@ -16,6 +16,7 @@
 #include "server/antwortsprache.h"
 #include "server/leitungsdaten.h"
 #include "server/monitorfolge.h"
+#include "server/digifilm.h"
 #include "server/qr/qrcode.h"
 #include "server/zeitplananzeige.h"
 
@@ -510,6 +511,13 @@ void Webserver::routenDigi()
                      k.remove(QStringLiteral("_entwurf"));
                      return jsonAntwort(vermerkt("Abgabe", a, m_digi.sendeAb(sitzungAus(a), freigabe, k), true));
                  });
+    m_http.route(QStringLiteral("/api/digi/v1/film"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
+        if (gesperrt(a))
+            return jsonFehler(Status::Forbidden, "nur_app");
+        if (a.body().size() > 2 * kFilmHoechstens)
+            return HttpAntwort(Status::PayloadTooLarge);
+        return jsonAntwort(vermerkt("QR-Film", a, m_digi.oeffneFilmVon(sitzungAus(a), koerper(a)), true));
+    });
     // Eigenes Protokoll der Seite im Browser. Ohne Sitzung, denn auch eine
     // gescheiterte Anmeldung soll sich nachvollziehen lassen; dafür knapp bemessen.
     m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {

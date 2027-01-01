@@ -4,6 +4,7 @@
 #include "server/webserver.h"
 #include "kern/solofinale.h"
 #include "server/digidienst.h"
+#include "server/digifilm.h"
 
 #include "daten/regelwerkdatei.h"
 #include "kern/ablauf.h"
@@ -12,6 +13,9 @@
 #include "kern/stammdaten.h"
 #include "kern/regelfassung.h"
 
+#include <openssl/evp.h>
+
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -96,6 +100,25 @@ Veranstaltung mitTso(Veranstaltung v)
     v.regelwerk.tso = regeln.fassung;
     v.regelwerk.tsoPruefsumme = regeln.pruefsumme;
     return v;
+}
+
+// Wie im Digi (Film.kt, Film.swift), hier nur zum Prüfen.
+QByteArray verschluessleFilm(const QJsonObject &inhalt, const QString &sitzung)
+{
+    const QByteArray klar = qCompress(QJsonDocument(inhalt).toJson(QJsonDocument::Compact)).mid(4);
+    const QByteArray schluessel = QCryptographicHash::hash("tz-film-schluessel|" + sitzung.toUtf8(), QCryptographicHash::Sha256);
+    const QByteArray kopf = QByteArray(1, char(kFilmFassung)) + filmKennung(sitzung), nonce(12, 'n');
+    const auto u = [](const QByteArray &b) { return reinterpret_cast<const unsigned char *>(b.constData()); };
+    QByteArray aus(klar.size(), '\0'), tag(16, '\0');
+    EVP_CIPHER_CTX *c = EVP_CIPHER_CTX_new();
+    int n = 0;
+    EVP_EncryptInit_ex(c, EVP_aes_256_gcm(), nullptr, u(schluessel), u(nonce));
+    EVP_EncryptUpdate(c, nullptr, &n, u(kopf), int(kopf.size()));
+    EVP_EncryptUpdate(c, reinterpret_cast<unsigned char *>(aus.data()), &n, u(klar), int(klar.size()));
+    EVP_EncryptFinal_ex(c, reinterpret_cast<unsigned char *>(aus.data()) + n, &n);
+    EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_GET_TAG, 16, tag.data());
+    EVP_CIPHER_CTX_free(c);
+    return kopf + nonce + aus + tag;
 }
 
 struct Http {
@@ -850,6 +873,75 @@ private slots:
         QVERIFY(wrC()["laedt"].toBool());
         QCOMPARE(d.abmelden(s).status, 200);
         QVERIFY(!wrC()["angemeldet"].toBool());
+    }
+
+    // Rückmeldung 2027-01-01: Die Eingaben eines Digis ohne Netz waren auf dem Ersatzgerät nicht zu bekommen. Seitdem
+    // zeigt es sie als QR-Film, den nur der Turnierrechner öffnet.
+    void qrFilmWirdGeoeffnet()
+    {
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(QStringLiteral("../../tests/digi-film.json")));
+        QVERIFY(datei.open(QIODevice::ReadOnly));
+        const QJsonObject o = QJsonDocument::fromJson(datei.readAll()).object();
+        const auto roh = [&](const char *k) { return QByteArray::fromBase64(o[k].toString().toLatin1(), QByteArray::Base64UrlEncoding); };
+        const QByteArray film = roh("film");
+        const QString sitzung = o["sitzung"].toString();
+        const auto inhalt = oeffneFilm(film, sitzung);
+        QVERIFY(inhalt);
+        QCOMPARE(*inhalt, o["inhalt"].toObject());
+        QCOMPARE(filmKennungAus(film), filmKennung(sitzung));
+        QVERIFY(!oeffneFilm(film, sitzung + "x"));
+        QVERIFY(!oeffneFilm(film.chopped(1), sitzung));
+        QVERIFY(!oeffneFilm({}, sitzung));
+        for (const qsizetype stelle : {qsizetype(0), qsizetype(1), qsizetype(9), qsizetype(40), film.size() - 1}) {
+            QByteArray anders = film;
+            anders[stelle] = char(anders[stelle] ^ 1);
+            QVERIFY2(!oeffneFilm(anders, sitzung), qPrintable(QString::number(stelle)));
+        }
+    }
+
+    // Der Weg über HTTP: ohne Anmeldung nichts, Unsinn gibt eine Meldung, zu Großes wird nicht gelesen.
+    void qrFilmUeberHttp()
+    {
+        QCOMPARE(sende("POST", "/api/digi/v1/film", {{"film", "AAAA"}}).status, 401);
+        const QString s = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(1)}, {"geraet", "film"}, {"ersetzen", true}}).json["sitzung"].toString();
+        const Http h = sende("POST", "/api/digi/v1/film", {{"film", "AAAA"}}, s);
+        QCOMPARE(h.status, 422);
+        QCOMPARE(h.json["fehler"].toString(), QString("film_ungueltig"));
+        QCOMPARE(sende("POST", "/api/digi/v1/film", {{"film", QString(3 * kFilmHoechstens, 'A')}}, s).status, 413);
+    }
+
+    // Derselbe Anlass: Das Ersatzgerät ist angemeldet, die alte Sitzung damit verdrängt. Ihren Film bekommt nur der
+    // Wertungsrichter, dem er gehört, und gebucht wird durch das Lesen nichts.
+    void qrFilmAmErsatzgeraet()
+    {
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        const QHostAddress von(QStringLiteral("10.0.0.9"));
+        const auto melde = [&](int wr, const char *geraet) {
+            return d.anmelden({{"pin", d.pin(wr)}, {"geraet", geraet}, {"ersetzen", true}}, von).inhalt["sitzung"].toString();
+        };
+        const QString alt = melde(1, "alt"), fremd = melde(2, "fremd");
+        const QJsonObject inhalt{{"v", "v"}, {"wr", 1}, {"boegen", QJsonArray{QJsonObject{{"freigabe", "k"}}}}};
+        const QJsonObject film{{"film", QString::fromLatin1(verschluessleFilm(inhalt, alt).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals))}};
+        const QString neu = melde(1, "neu");
+        QCOMPARE(d.auftrag(alt, -1, -1).inhalt["fehler"].toString(), QString("verdraengt"));
+
+        const DigiDienst::Antwort a = d.oeffneFilmVon(neu, film);
+        QCOMPARE(a.status, 200);
+        QCOMPARE(a.inhalt["inhalt"].toObject(), inhalt);
+        QCOMPARE(d.oeffneFilmVon(fremd, film).inhalt["fehler"].toString(), QString("film_fremd"));
+        QCOMPARE(d.oeffneFilmVon(alt, film).status, 401); // das alte Gerät ist abgemeldet
+        QCOMPARE(d.oeffneFilmVon({}, film).status, 401);
+        const QJsonObject unbekannt{{"film", QString::fromLatin1(verschluessleFilm(inhalt, "gibt-es-nicht").toBase64(QByteArray::Base64UrlEncoding))}};
+        QCOMPARE(d.oeffneFilmVon(neu, unbekannt).inhalt["fehler"].toString(), QString("film_unbekannt"));
+        QCOMPARE(d.oeffneFilmVon(neu, {{"film", "TZF1"}}).inhalt["fehler"].toString(), QString("film_ungueltig"));
+
+        // Auch nach „Sitzung beenden“ am Turnierrechner und mit neuen PINs bleibt der Film lesbar.
+        const QJsonObject zweiter{{"film", QString::fromLatin1(verschluessleFilm(inhalt, neu).toBase64(QByteArray::Base64UrlEncoding))}};
+        QVERIFY(d.beendeSitzung(1, "Test"));
+        QCOMPARE(d.oeffneFilmVon(melde(1, "drittes"), zweiter).status, 200);
+        d.erzeugePins();
+        QCOMPARE(d.oeffneFilmVon(melde(1, "viertes"), film).status, 200);
     }
 
     void zuVieleFehlversuche()

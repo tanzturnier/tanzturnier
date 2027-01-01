@@ -295,6 +295,80 @@ private slots:
         QCOMPARE(turniere + a.gesamt.ueberzahlt, a.gesamt.bezahlt);
     }
 
+    // R2-KW-5: Teilerstattung als eigene Gegenbuchung, zusammen nie mehr als die Zahlung.
+    void teilerstattung()
+    {
+        Veranstaltung v = veranstaltung();
+        QVERIFY(bucheZahlung(v, zahlung("z1", 1, 2700)).empty());
+        const auto teil = [&](const char *kennung, Cent betrag) {
+            Zahlung r = ruecknahmeVon(*findeZahlung(v, "z1"), kennung, "2027-03-14T09:31:00", "Check-in 1", "kasse");
+            r.betrag = -betrag;
+            r.vermerk = "Turnier abgesagt";
+            return bucheZahlung(v, r);
+        };
+        QCOMPARE(teil("r1", 1500), std::string());
+        QVERIFY(!istZurueckgenommen(v, "z1"));
+        QCOMPARE(startgeldDesStarters(v, 1).bezahlt, Cent(1200));
+        QVERIFY(!teil("r2", 1201).empty());
+        QVERIFY(!teil("r3", 0).empty());
+        QCOMPARE(teil("r4", 1200), std::string());
+        QVERIFY(istZurueckgenommen(v, "z1"));
+        QVERIFY(!teil("r5", 1).empty());
+        QCOMPARE(findeZahlung(v, "z1")->betrag, Cent(2700)); // Gebuchtes bleibt
+    }
+
+    // R2-KW-4: Summen je Tag, Kasse und Verein gehen mit der Gesamtsumme auf; die Rücknahme zählt an ihrem Tag.
+    void summenJeTagKasseVerein()
+    {
+        Veranstaltung v = veranstaltung();
+        v.starter[0].verein.name = "TSC Blau";
+        v.starter[1].verein.name = "TSC Blau";
+        v.starter[2].verein.nation = "AUT";
+        Zahlung z = zahlung("z1", 1, 2700);
+        z.zeitpunkt = "2027-03-14T09:00:00";
+        z.rechner = "Kasse 1";
+        z.benutzer = "anna";
+        QVERIFY(bucheZahlung(v, z).empty());
+        QVERIFY(bucheZahlung(v, ruecknahmeVon(z, "r1", "2027-03-15T10:00:00", "Kasse 2", "")).empty());
+        const Startgeldabrechnung a = berechneStartgeld(v);
+        QCOMPARE(a.jeTag.size(), size_t(2));
+        QCOMPARE(a.jeTag.at("2027-03-14").bezahlt, Cent(2700));
+        QCOMPARE(a.jeTag.at("2027-03-15").bezahlt, Cent(-2700));
+        QCOMPARE(a.jeKasse.at("Kasse 1 (anna)").bezahlt, Cent(2700));
+        QCOMPARE(a.jeKasse.at("Kasse 2").bezahlt, Cent(-2700));
+        Cent soll = 0, bezahlt = 0, offen = 0;
+        for (const StartgeldVerein &x : a.vereine) {
+            soll += x.soll;
+            bezahlt += x.bezahlt;
+            offen += x.offen;
+        }
+        QCOMPARE(soll, a.gesamt.soll);
+        QCOMPARE(bezahlt, a.gesamt.bezahlt);
+        QCOMPARE(offen, a.gesamt.offen);
+        const auto verein = [&](const char *n) {
+            return std::find_if(a.vereine.begin(), a.vereine.end(), [&](const StartgeldVerein &x) { return x.verein == n; });
+        };
+        QVERIFY(verein("TSC Blau") != a.vereine.end() && verein("TSC Blau")->starter == 2);
+    }
+
+    // Was in die Prüfliste gehört, wenn der Hauptrechner eine ältere Fassung geöffnet hat (R2-KW-5): Eine Rücknahme,
+    // deren Zahlung weder dort steht noch nachzutragen ist, darf nicht allein hinein.
+    void ruecknahmeOhneIhreZahlung()
+    {
+        Veranstaltung stand = veranstaltung();
+        const Zahlung a = zahlung("z-a", 1, 1500);
+        Zahlung voll = ruecknahmeVon(a, "r-voll", "", "", "");
+        Zahlung teil = ruecknahmeVon(a, "r-teil", "", "", "");
+        teil.betrag = -500;
+        using S = std::set<std::string>;
+        QCOMPARE(nichtNachzutragen({voll}, stand), S{"r-voll"}); // allein: weg
+        QCOMPARE(nichtNachzutragen({teil}, stand), S{"r-teil"});
+        QCOMPARE(nichtNachzutragen({a, voll}, stand), (S{"z-a", "r-voll"}));
+        QCOMPARE(nichtNachzutragen({a, teil}, stand), S{});
+        QVERIFY(bucheZahlung(stand, a).empty()); // Zahlung steht dort: Rücknahme nachtragen
+        QCOMPARE(nichtNachzutragen({voll}, stand), S{});
+    }
+
     void ruecknahmeAlsGegenbuchung()
     {
         Veranstaltung v = veranstaltung();
@@ -314,7 +388,7 @@ private slots:
         QVERIFY(!bucheZahlung(v, ruecknahmeVon(*findeZahlung(v, "r1"), "r3", "", "", "")).empty());
         QVERIFY(bucheZahlung(v, zahlung("z2", 1, 500)).empty());
         Zahlung falsch = ruecknahmeVon(*findeZahlung(v, "z2"), "r4", "", "", "");
-        falsch.betrag = -400;
+        falsch.betrag = -600;
         QVERIFY(!bucheZahlung(v, falsch).empty());
         falsch.betrag = -500;
         falsch.starterId = 2;

@@ -3945,7 +3945,7 @@ void AblaufSeite::fuelleCheckin()
         m_checkin->setItem(z, 1, fest((s ? nameMitSperre(*s) : QString())
                                       + (m.status == Meldestatus::Nachgemeldet ? tr(" (nachgemeldet)") : QString())
                                       + sonderstartZusatz(m.sonderstart)));
-        m_checkin->setItem(z, 2, fest(s ? qs(s->verein.name) : QString()));
+        m_checkin->setItem(z, 2, fest(s ? qs(vereinOderNation(s->verein)) : QString()));
         auto *box = new QComboBox(m_checkin);
         for (Anwesenheit a : {Anwesenheit::Offen, Anwesenheit::Anwesend, Anwesenheit::FehltEntschuldigt,
                               Anwesenheit::FehltUnentschuldigt})

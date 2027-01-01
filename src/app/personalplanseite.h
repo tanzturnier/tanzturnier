@@ -62,8 +62,13 @@ public:
     QTabWidget *reiter() const { return m_reiter; }
     QLabel *meldung() const { return m_meldung; }
     QCheckBox *nurGeeignete() const { return m_nurGeeignete; }
+    // Den gewählten Wertungsrichter (waehleEingeteilten) in allen noch nicht begonnenen Turnieren des Tages durch `neuId`
+    // ersetzen, nach Vorschau und Bestätigung (R2-GV-5). Liefert die Zahl der geänderten Turniere.
+    int ersetzeAmTag(int neuId);
     void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
     void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); }
+    // Ersatz für die Sperrliste des Netzes (Selbsttest).
+    void setzeSperrpruefung(std::function<QString(int)> f) { m_sperrpruefung = std::move(f); }
 
 protected:
     void showEvent(QShowEvent *e) override;
@@ -96,7 +101,7 @@ private:
     QLabel *m_meldung = nullptr, *m_titel = nullptr, *m_bedarf = nullptr, *m_stand = nullptr;
     QComboBox *m_rolle = nullptr;
     QLineEdit *m_suche = nullptr, *m_personenSuche = nullptr;
-    QPushButton *m_einteilen = nullptr, *m_herausnehmen = nullptr, *m_zeiten = nullptr, *m_personenZeiten = nullptr;
+    QPushButton *m_einteilen = nullptr, *m_tagErsetzen = nullptr, *m_herausnehmen = nullptr, *m_zeiten = nullptr, *m_personenZeiten = nullptr;
     int m_turnierId = 0, m_statt = 0;
     Planrolle m_planrolle = Planrolle::Wertungsrichter;
     std::unique_ptr<Personalplan> m_plan;
@@ -105,6 +110,7 @@ private:
     bool m_fuellt = false, m_aendert = false;
     std::function<bool(const QString &, const QString &)> m_frage;
     std::function<std::string()> m_uhr;
+    std::function<QString(int)> m_sperrpruefung;
 };
 
 // Verfügbarkeit einer oder mehrerer Personen je Tag der Veranstaltung.

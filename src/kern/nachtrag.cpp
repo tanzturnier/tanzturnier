@@ -319,7 +319,25 @@ std::string sperrHinweisErsteRunde(const Veranstaltung &v, const Turnier &t)
 std::string checkinRundenhinweis(const Veranstaltung &v, const Turnier &t, int starterId, const std::string &titel)
 {
     const Meldung *m = meldungVon(t, starterId);
-    if (!m || !enthaelt(fehltInErsterRunde(v, t), m->startnummer))
+    if (!m || t.runden.empty() || t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen
+        || fuehrendesTurnier(v, t))
+        return {};
+    const Runde &erste = t.runden.front();
+    if (wertungsgerichtGesperrt(t)) {
+        // Die Runde lässt sich nicht mehr neu anlegen (R2-GV-3).
+        const bool dabei = std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) { return enthaelt(r.startnummern, m->startnummer); });
+        if (dabei || m->status == Meldestatus::Abgemeldet || m->anwesenheit != Anwesenheit::Anwesend)
+            return {};
+        return satz("„%1“: Die %2 wird schon gewertet, Nr. %3 tanzt nicht mit. Bitte gleich der Turnierleitung sagen.", titel,
+                    rundenName(t, 0), m->startnummer);
+    }
+    // Abgemeldet, nachdem die Runde schon angelegt ist: Das Paar steht noch in Gruppen und auf Zetteln (CH3-2).
+    if ((m->anwesenheit == Anwesenheit::FehltEntschuldigt || m->anwesenheit == Anwesenheit::FehltUnentschuldigt)
+        && enthaelt(erste.startnummern, m->startnummer))
+        return satz("„%1“: Die %2 ist schon angelegt, Nr. %3 steht noch darin. Bitte gleich der Turnierleitung sagen; sie entscheidet im "
+                    "Ablauf des Turniers.",
+                    titel, rundenName(t, 0), m->startnummer);
+    if (!enthaelt(fehltInErsterRunde(v, t), m->startnummer))
         return {};
     return hatAuslosung(t.runden.front())
                ? satz("„%1“: Die %2 ist schon ausgelost. Nr. %3 steht in keiner Gruppe und auf keinem Wertungsrichterzettel. Bitte gleich der "

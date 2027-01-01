@@ -324,11 +324,37 @@ Im Browser braucht die Seite nach einem Neustart den Turnierrechner. Die Eingabe
 
 ### 6.6 Digi fällt aus, Ersatzgerät übernimmt [gebaut]
 
-Der Wertungsrichter meldet sich auf einem anderen Gerät mit seiner PIN an. Der Server antwortet mit 409 `bereits_angemeldet`, die Seite fragt nach und wiederholt die Anmeldung mit `ersetzen: true`. Das alte Gerät bekommt beim nächsten Abgleich 401 `verdraengt`. Das neue lädt den letzten Stand vom Turnierrechner und öffnet den ersten Tanz, der noch nicht fertig ist. Bis dieser Stand da ist, lässt die Seite keine Eingabe zu. Eingaben, die das alte Gerät ohne WLAN nicht mehr senden konnte, fehlen dort.
+Der Wertungsrichter meldet sich auf einem anderen Gerät mit seiner PIN an. Der Server antwortet mit 409 `bereits_angemeldet`, die Seite fragt nach und wiederholt die Anmeldung mit `ersetzen: true`. Das alte Gerät bekommt beim nächsten Abgleich 401 `verdraengt`. Das neue lädt den letzten Stand vom Turnierrechner und öffnet den ersten Tanz, der noch nicht fertig ist. Bis dieser Stand da ist, lässt die Seite keine Eingabe zu. Eingaben, die das alte Gerät ohne WLAN nicht mehr senden konnte, fehlen dort; zwischen zwei Apps überträgt sie der QR-Film (6.6a).
 
 Kommt das alte Gerät später wieder zum Einsatz, kann auf ihm noch Älteres ungesendet liegen, sogar mit höherer Revision. Der Auftrag nennt deshalb zu jedem Bogen, ob sein Stand von diesem Gerät stammt (`eigen`). Hat seit der letzten Quittung ein anderes weitergewertet, gilt dessen Stand, und das Gerät weist darauf hin. Seite und Apps verhalten sich hier gleich.
 
 Ist der Wertungsrichter an ein bestimmtes Gerät gebunden, lehnt der Server ein anderes mit 409 `geraet_gebunden` ab. Die Turnierleitung ordnet den Wertungsrichter dann dem neuen Digi zu oder löst die Bindung.
+
+### 6.6a Altes Digi ohne Netz: QR-Film [gebaut, auf echten Geräten offen]
+
+Liegt auf dem alten Digi noch Ungesendetes, zeigt die App es als Folge kleiner QR-Codes, die fünfmal je Sekunde wechseln. Das Ersatzgerät liest sie mit der Kamera ab. Es muss online und mit der PIN desselben Wertungsrichters angemeldet sein (6.6).
+
+```mermaid
+sequenceDiagram
+    participant A as Altes Digi (offline)
+    participant B as Ersatzgerät
+    participant T as Turnierrechner
+    B->>T: anmelden (PIN, ersetzen)
+    A-->>B: QR-Film, Bild 1 bis n im Kreis
+    B->>T: POST film (verschlüsselt)
+    T-->>B: Inhalt: offene Bögen
+    B->>T: auftrag (frischer Stand)
+    B->>B: prüfen, bei eigenen Eingaben nachfragen, übernehmen
+    B->>T: entwurf oder absenden wie sonst
+```
+
+- **Inhalt:** alle offenen Bögen als JSON, mit zlib gepackt, samt Unterschrift (als Differenzen von Punkt zu Punkt). Merkpunkte bleiben auf dem alten Gerät.
+- **Verschlüsselung:** AES-256-GCM, Schlüssel und Kennung aus der Sitzung des alten Geräts (`digifilm.h`). Wer den Bildschirm abfilmt, kann damit nichts anfangen. Das Ersatzgerät kann den Film auch nicht öffnen, nur der Turnierrechner. Er kennt verdrängte und beendete Sitzungen noch, auch nach einem Neustart und nach neuen PINs.
+- **Bilder:** `TZF1:<Kennung>:<i>:<n>:<Teil>`, höchstens 180 Zeichen Base64url je Bild, damit QR-Version 10 reicht. Die Reihenfolge ist egal, ein verpasstes Bild kommt im nächsten Durchlauf.
+- **Buchung:** Das Lesen bucht nichts. Das Ersatzgerät setzt die Revision über die des Rechners und sendet auf dem gewohnten Weg, alle Prüfungen aus 6.4 gelten. Doppelt zählen kann ein Bogen nicht. War er schon abgesendet, geht er samt Unterschrift ohne neues Tippen hinaus.
+- **Frischer Stand:** Nach dem Öffnen holt das Ersatzgerät den Auftrag noch einmal. Erst damit entscheidet es (`filmstand` in den Regeln beider Apps), ob ein Bogen übernommen wird.
+- **Vorrang:** Hat das Ersatzgerät schon weitergewertet, fragt es nach. Abgesendete Bögen, am Rechner verworfene Entwürfe und anders bestätigte Tänze ersetzt der Film nicht.
+- **Grenzen:** Ist der Bildschirm defekt oder der Akku leer, bleibt nur der Papierzettel. Wurde die Runde inzwischen neu freigegeben (neue Kennung), passt der Film nicht mehr. Ist das ganze WLAN aus, kann auch das Ersatzgerät nichts holen; einen Scan direkt am Turnierrechner gibt es noch nicht. Der Browser kann weder zeigen noch scannen, die Kamera gibt es dort nur über https. Zum Abschreiben zeigt die Filmseite die Werte auch als Text.
 
 ### 6.7 Korrektur eines abgesendeten Bogens [gebaut]
 
@@ -402,6 +428,7 @@ Jeder Turnierrechner hat eigene PINs, Sitzungen und Freigaben. Wie Digis mit dem
 | `GET /api/digi/v1/auftrag` | freigegebene Runden und eigener Bogenstand, nimmt den Akkustand mit |
 | `PUT /api/digi/v1/runde/<freigabe>/entwurf` | Zwischenstand sichern |
 | `POST /api/digi/v1/runde/<freigabe>/absenden` | Bogen verbindlich abgeben |
+| `POST /api/digi/v1/film` | QR-Film eines Digis ohne Netz öffnen (6.6a); bucht nichts |
 | `POST /api/digi/v1/abmelden` | Sitzung beenden |
 | `POST /api/digi/v1/geraeteprotokoll` | Protokoll der Browserseite für die Fehlersuche, höchstens 16 KB und alle 2 s je Adresse, nach vielen Zeilen seltener (höchstens 400 je Minute). Ohne Anmeldung, deshalb steht vor jeder Zeile „Browser“ mit Gerät und Adresse |
 
@@ -416,6 +443,7 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | 401 | `verdraengt`, `sitzung_beendet`, `sitzung_unbekannt` | Sitzung verwerfen, neu anmelden; Entwürfe bleiben auf dem Gerät |
 | 403 | `nicht_eingeteilt`, `fremde_spalte` | Hinweis, kein neuer Versuch |
 | 404 | `freigabe_unbekannt` | Hinweis, kein neuer Versuch |
+| 403, 404, 422 | `film_fremd`, `film_unbekannt`, `film_ungueltig` | Hinweis, nichts übernommen |
 | 404 | `version` (mit Feld `version`) | App zeigt, ob sie oder der Turnierrechner zu alt ist; Eingaben bleiben auf dem Gerät |
 | 409 | `bereits_angemeldet`, `warnung` | Rückfrage, dann mit `ersetzen` oder `bestaetigt` wiederholen |
 | 409 | `geraet_gebunden`, `runde_geaendert` | Hinweis, die Turnierleitung muss eingreifen |
@@ -459,6 +487,7 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | Einmal-Token | 16 Zeichen | bis zur Benutzung | persönlicher QR-Code |
 | Schein | 24 Zeichen | 2 Minuten, einmalig | Anmeldung aus der App ohne erneute PIN |
 | Sitzung | 32 Zeichen | bis Abmeldung, Ersatz oder neuer PIN, kein zeitlicher Ablauf | `Authorization: Bearer` |
+| Schlüssel des QR-Films | SHA-256 über einen festen Text und die Sitzung | wie die Sitzung, beim Turnierrechner auch danach | verschlüsselt den QR-Film (6.6a) |
 | Freigabe-ID | 8 Zeichen | bis Sperre oder neuer Freigabe | Pfad der Aufrufe, Schlüssel im lokalen Speicher |
 | Geheimnis der App | Android: Hash der `ANDROID_ID`; iOS: UUID im Schlüsselbund | übersteht die Neuinstallation | bleibt im Gerät |
 | Kennung je Rechner | SHA-256 über den Fingerabdruck des Rechners und das Geheimnis | wie beide | weist das Digi im `hallo` aus, nur bei diesem Rechner |
@@ -493,6 +522,7 @@ Die Android-App prüft `version` in jedem Auftrag und bei der Anmeldung. Ist die
 | Test | Umfang |
 |---|---|
 | `tst_digi`, `tst_digiajs` | Schnittstelle v1 von der Anmeldung bis ins Modell |
+| `tests/digi-film.json` | gemeinsame Fälle des QR-Films für `tst_digi`, `FilmTest.kt` und `FilmTests.swift`: Verschlüsselung, Bilder, Übernahme |
 | `tst_digisuche` | mDNS-Fragen und Antworten, defekte Pakete |
 | `tst_digiverbindungen` | WebSocket, PIN-Frage, Schein, Bindung zwischen zwei Rechnern, Neustart, mitgehörte Kennung, Ersatzrechner |
 | `tst_digiablage` | Neustart, Protokollkette, defekte Dateien, Abgabe bei Schreibfehler, Tausch eines Digis |
@@ -515,7 +545,7 @@ Die Entscheidungen stehen mit Begründung und verworfenen Wegen in `arc42.md`. D
 | ADR-15 | Zustand und Protokoll in Begleitdateien | Sitzungen und Entwürfe überstehen den Neustart |
 | ADR-16 | Selbst ausgestelltes Zertifikat, Vergleich des Fingerabdrucks | TLS ohne Zertifizierungsstelle; die App nutzt dieselbe Identität |
 | ADR-27 | Eigene HTTP-Schicht | WebSocket braucht einen eigenen Port |
-| ADR-31 | Suche über DNS-SD, ständige TLS-Verbindung zu allen Rechnern | Kein QR-Scan in der App, dafür UDP 5353 und zwei weitere TCP-Ports |
+| ADR-31 | Suche über DNS-SD, ständige TLS-Verbindung zu allen Rechnern | Kein QR-Scan zum Verbinden, dafür UDP 5353 und zwei weitere TCP-Ports |
 | ADR-32 | Wertungsmaske in der App | Vom Rechner kommen nur Daten; Neustart ohne Rechner möglich, dafür Versionsprüfung nötig |
 
 Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der App sind fest und werden nie zufällig gewählt, weil der Browserspeicher an Adresse und Port hängt; auf einem anderen Port fände die Seite ihre ungesendeten Wertungen nicht wieder. Das betrifft den Browser und ältere Apps mit WebView; die App speichert heute nach dem Fingerabdruck. Beim Umzug aus dem alten Speicher zählt die Adresse ein letztes Mal. Und über die Bindung entscheidet die App, nicht der Rechner, weil zwei Rechner einander nicht kennen müssen.
@@ -529,6 +559,7 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 | DK-Q1 | WLAN fällt mitten in der Runde aus | Wertung geht am Gerät weiter und wird nach der Rückkehr des Netzes beim nächsten Abgleich gesendet | [gebaut], `digi_live` |
 | DK-Q2 | Quittung einer Abgabe geht verloren | Zweites Senden bucht nicht doppelt | [gebaut], `tst_digi` |
 | DK-Q3 | Digi fällt aus | Ersatzgerät setzt mit dem letzten quittierten Entwurf fort | [gebaut], `tst_digiablage`, `digi_live`; auf echten Geräten offen |
+| DK-Q3a | Digi ohne Netz wird getauscht | QR-Film bringt die offenen Eingaben auf das Ersatzgerät | [gebaut], `tst_digi`, `FilmTest`, `FilmTests`; mit echter Kamera offen |
 | DK-Q4 | Turnierrechner startet neu | Geräte arbeiten ohne Anmeldung weiter | [gebaut], `tst_digiablage` |
 | DK-Q5 | Startnummern ändern sich nach der Freigabe | Kein Wert gelangt in eine falsche Zelle | [gebaut], `tst_digi` |
 | DK-Q6 | Zwei Säle im selben Netz | Eine PIN-Eingabe führt zum richtigen Rechner | [teilweise], im iOS-Simulator geprüft |
@@ -580,6 +611,7 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 
 | Datum | Änderung | Anlass |
 |---|---|---|
+| 2027-01-01 | QR-Film von Digi zu Digi (6.6a, 8.1, 8.4, 8.8, DK-Q3a) | Rückmeldung eines Anwenders |
 | 2026-12-27 | Digis geben ihr eigenes Protokoll an den Turnierrechner ab (8.1; Nachricht `protokoll` in `digitale-wertung.md`, `docs/diagnose.md`) | Nutzerauftrag |
 | 2026-12-25 | Android-App mit eigener Wertungsmaske, Neustart ohne Rechner, Versionsprüfung (1.1, 2, 3.2, 4, 5, 6.2, 6.4 bis 6.6, 8, 9, DK-5, DK-8, DK-Q11, DK-Q12); Bestätigung je Tanz und Unterschrift in 6.4 | Nutzerauftrag |
 | 2026-12-25 | Werten im Browser abschaltbar (6.3, 8.6, DK-Q8, R5) | Nutzerauftrag |

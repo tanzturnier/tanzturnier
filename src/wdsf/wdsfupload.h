@@ -96,6 +96,7 @@ private:
     WdsfUploadplan m_plan;
     WdsfUploadergebnis m_ergebnis;
     qsizetype m_stelle = 0;
+    int m_serverfehler = 0; // hintereinander
     bool m_laeuft = false, m_stopp = false;
 };
 

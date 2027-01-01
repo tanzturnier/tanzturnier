@@ -320,6 +320,11 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         code = antwort.code;
     }
     const auto f = [&](Art art, const QString &text) { return EsvFehler{art, code, text, antwort.detail}; };
+    // Lehnt die ESV eine Meldung ab, sagt ihr Feld „fehler“ warum.
+    const auto mitGrund = [&](Art art, const QString &text) {
+        const QString grund = schreiben ? ohneZugangsdaten(antwort.fehler).simplified().left(300) : QString();
+        return f(art, grund.isEmpty() ? text : text + QLatin1Char(' ') + tr("Grund laut ESV: %1").arg(grund));
+    };
     switch (code) {
     case 400: {
         // Der Wortlaut sagt als Einziges, was der ESV nicht passt. Beim Senden zeigt der Dialog `detail` selbst an.
@@ -348,7 +353,7 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     case 404:
         return f(Art::NichtGefunden, tr("Die ESV kennt diesen Eintrag nicht."));
     case 405:
-        return f(Art::ZuFrueh, tr("Die ESV nimmt das Ergebnis erst ab Turnierbeginn an."));
+        return mitGrund(Art::ZuFrueh, tr("Die ESV nimmt das Ergebnis erst ab Turnierbeginn an."));
     case 406:
         return f(Art::Medientyp, tr("Die ESV unterstützt die Fassung 2.0 der Schnittstelle hier nicht (406)."));
     case 409:
@@ -358,15 +363,15 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     case 601:
         return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab."));
     case 602:
-        return f(Art::Geschlossen, tr("Das Turnier ist bei der ESV bereits hochgeladen und geschlossen."));
+        return mitGrund(Art::Geschlossen, tr("Das Turnier ist bei der ESV bereits hochgeladen und geschlossen."));
     case 603:
-        return f(Art::NachFrist, tr("Die Frist für das Hochladen ist vorbei; die ESV rechnet das Turnier der nächsten Woche zu."));
+        return mitGrund(Art::NachFrist, tr("Die Frist für das Hochladen ist vorbei; die ESV rechnet das Turnier der nächsten Woche zu."));
     case 604:
-        return f(Art::Unvollstaendig, tr("Die ESV hält das Ergebnis für unvollständig."));
+        return mitGrund(Art::Unvollstaendig, tr("Die ESV hält das Ergebnis für unvollständig."));
     case 605:
-        return f(Art::NichtStartberechtigt, tr("Ein Starter ist laut ESV in dieser Turnierart nicht startberechtigt."));
+        return mitGrund(Art::NichtStartberechtigt, tr("Ein Starter ist laut ESV in dieser Turnierart nicht startberechtigt."));
     case 606:
-        return f(Art::Empfang, tr("Die Daten sind bei der ESV unvollständig angekommen. Bitte noch einmal senden."));
+        return mitGrund(Art::Empfang, tr("Die Daten sind bei der ESV unvollständig angekommen. Bitte noch einmal senden."));
     case 610:
         return f(Art::Sandbox, tr("Die Testumgebung der ESV lehnt ab: Die Turnier-ID gehört zum Arbeitssystem."));
     default:

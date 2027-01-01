@@ -232,9 +232,14 @@ void NetzAnbindung::pruefeNetzsuche()
     if (!b->gestartet())
         b->starte(); // nur lauschen; bereitgestellt wird hier nichts
     QList<AuswahlNetzeintrag> l;
-    for (const Netzziel &z : b->gefunden())
+    QStringList unpassend;
+    for (const Netzziel &z : b->gefunden()) {
+        const QString hinweis = Netzbetrieb::versionshinweis(z);
         l.append({z.kennung + QLatin1Char('|') + z.hauptrechner, z.kennung, z.name, z.datum, hauptrechnerText(z),
-                  QStringLiteral("%1:%2").arg(z.adresse).arg(z.port), z.stand});
+                  QStringLiteral("%1:%2").arg(z.adresse).arg(z.port), z.stand, hinweis});
+        if (!hinweis.isEmpty())
+            unpassend << tr("„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2").arg(z.name, hinweis);
+    }
     a->setzeNetzeintraege(l);
     if (!b->udpBereit())
         a->setzeNetzhinweis(tr("Netzsuche nicht möglich: UDP-Port %1 ist belegt oder gesperrt (Programm zweimal "
@@ -243,7 +248,7 @@ void NetzAnbindung::pruefeNetzsuche()
     else if (l.isEmpty())
         a->setzeNetzhinweis(tr("Im Netz: noch keine Veranstaltung gefunden – die Suche läuft von selbst."));
     else
-        a->setzeNetzhinweis(QString());
+        a->setzeNetzhinweis(unpassend.join(QLatin1Char('\n')));
 }
 
 void NetzAnbindung::setzeAutomatik(bool an)
@@ -1170,6 +1175,7 @@ void NetzAnbindung::fuelleSuchliste()
                                : QString();
     const QList<Netzziel> l = m_betrieb->gefunden();
     int zeile = -1;
+    QStringList unpassend;
     m_sucheTabelle->setRowCount(static_cast<int>(l.size()));
     for (int i = 0; i < l.size(); ++i) {
         const Netzziel &z = l.at(i);
@@ -1178,6 +1184,13 @@ void NetzAnbindung::fuelleSuchliste()
         for (int s = 0; s < werte.size(); ++s)
             m_sucheTabelle->setItem(i, s, new QTableWidgetItem(werte.at(s)));
         m_sucheTabelle->item(i, 0)->setData(Qt::UserRole, schluessel(z));
+        if (const QString hinweis = Netzbetrieb::versionshinweis(z); !hinweis.isEmpty()) {
+            for (int s = 0; s < werte.size(); ++s) {
+                m_sucheTabelle->item(i, s)->setForeground(farbe(Farbrolle::Fehler));
+                m_sucheTabelle->item(i, s)->setToolTip(hinweis);
+            }
+            unpassend << tr("„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2").arg(z.name, hinweis);
+        }
         if (!vorher.isEmpty() && schluessel(z) == vorher)
             zeile = i;
     }
@@ -1193,6 +1206,8 @@ void NetzAnbindung::fuelleSuchliste()
                          "fragt dort die Firewall – zulassen). Findet sich nach einigen Sekunden nichts (z. B. WLAN "
                          "mit Gerätetrennung, Firewall), hilft „Adresse von Hand …“.")
                     : tr("%n Veranstaltung(en) gefunden. Die Liste läuft live mit.", nullptr, static_cast<int>(l.size()));
+    if (!unpassend.isEmpty())
+        h += QLatin1Char('\n') + unpassend.join(QLatin1Char('\n'));
     const bool eingeschraenkt = m_betrieb->gestartet() && !m_betrieb->udpMulticast();
     if (eingeschraenkt)
         h += tr(" Hinweis: Die automatische Suche ist in diesem Netz eingeschränkt; findet sie nichts, hilft "
@@ -1214,6 +1229,10 @@ bool NetzAnbindung::verbindeMit(const Netzziel &zielIn, const QString &kopplungs
 {
     Netzbetrieb *b = betrieb();
     Netzziel ziel = zielIn;
+    if (ziel.nurAnzeige()) {
+        melde(tr("Versionen passen nicht zusammen"), Netzbetrieb::versionshinweis(ziel));
+        return false;
+    }
     const QString hrName = ziel.hauptrechnerName.isEmpty() ? ziel.adresse : ziel.hauptrechnerName;
     if (b->istAngeheftet(ziel.hauptrechner) && !ziel.fingerabdruck.isEmpty()
         && b->angehefteter(ziel.hauptrechner) != ziel.fingerabdruck) {

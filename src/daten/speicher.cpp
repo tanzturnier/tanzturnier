@@ -938,6 +938,10 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (a.esvAngenommen) // additiv 2027-01-01
+        o["esvAngenommen"] = true;
+    if (!a.wdsfHochgeladen.empty()) // additiv 2027-01-01
+        o["wdsfHochgeladen"] = q(a.wdsfHochgeladen);
     if (a.genehmigteZahl > 0) // additiv 2026-12-29
         o["genehmigteZahl"] = a.genehmigteZahl;
     if (!a.platzGeteilt.empty()) // Entscheidung bei Gleichstand (additiv 2026-12-25)
@@ -1002,6 +1006,8 @@ Turnierablauf ablauf(const QJsonValue &v)
     a.berichtErstellt = o["berichtErstellt"].toBool();
     a.esvStichrunden = o["esvStichrunden"].toInt(-1);
     a.esvErstellt = o["esvErstellt"].toBool(); // fehlt in älteren Dateien: noch nicht erstellt
+    a.esvAngenommen = o["esvAngenommen"].toBool();
+    a.wdsfHochgeladen = s(o["wdsfHochgeladen"]);
     a.ergebnislisteErstellt = o["ergebnislisteErstellt"].toBool();
     a.bestaetigtePunkte = texte(o["bestaetigtePunkte"]);
     for (const auto &e : o["vermerke"].toArray()) {
@@ -1071,6 +1077,8 @@ QJsonObject json(const Turnier &t)
             o["ausEsv"] = true;
         if (m.nachmeldungOffen) // noch zu bestätigen (additiv 2026-12-30)
             o["nachmeldungOffen"] = true;
+        if (m.abmeldungAusEsv) // additiv 2027-01-01
+            o["abmeldungAusEsv"] = true;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -1278,6 +1286,7 @@ Turnier turnier(const QJsonValue &v)
         m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
         m.ausEsv = j["ausEsv"].toBool();
         m.nachmeldungOffen = j["nachmeldungOffen"].toBool();
+        m.abmeldungAusEsv = j["abmeldungAusEsv"].toBool();
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
@@ -1704,7 +1713,9 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
     QJsonArray l;
     for (const Checkinbuchung::Eintrag &e : b.eintraege) {
         QJsonObject x{{"turnier", e.turnierId}};
-        if (e.nachmeldung) {
+        if (e.ruecknahme) {
+            x["ruecknahme"] = true; // ohne Zustände: Ein älterer Hauptrechner lehnt die Buchung ab
+        } else if (e.nachmeldung) {
             x["nachmeldung"] = true;
             x["sonderstart"] = static_cast<int>(e.sonderstart);
         } else {
@@ -1753,7 +1764,10 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
         Checkinbuchung::Eintrag e;
         e.turnierId = x["turnier"].toInt();
         e.nachmeldung = x["nachmeldung"].toBool();
-        if (e.nachmeldung) {
+        e.ruecknahme = x["ruecknahme"].toBool();
+        if (e.ruecknahme) {
+            e.vorher = e.neu = Anwesenheit::Offen;
+        } else if (e.nachmeldung) {
             const int art = x["sonderstart"].toInt();
             ok = ok && art >= 0 && art <= static_cast<int>(Sonderstart::Aufsteiger);
             e.sonderstart = static_cast<Sonderstart>(art);

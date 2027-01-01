@@ -1809,6 +1809,11 @@
      "description": "TSO F I 6.6",
      "x-seit": "Format 2"
     },
+    "abmeldungAusEsv": {
+     "type": "boolean",
+     "description": "Die Abmeldung kam aus der ESV",
+     "x-seit": "2027-01-01"
+    },
     "nachmeldungOffen": {
      "type": "boolean",
      "description": "Von Hand nachgemeldet und noch nicht bestätigt",
@@ -2060,6 +2065,16 @@
      "type": "boolean",
      "description": "Ergebnisdatei für die ESV gespeichert",
      "x-seit": "Format 2"
+    },
+    "esvAngenommen": {
+     "type": "boolean",
+     "description": "Die ESV hat das Ergebnis angenommen",
+     "x-seit": "2027-01-01"
+    },
+    "wdsfHochgeladen": {
+     "type": "string",
+     "description": "Abdruck des zur WDSF hochgeladenen Ergebnisses oder „offen“",
+     "x-seit": "2027-01-01"
     },
     "esvStichrunden": {
      "type": "integer",

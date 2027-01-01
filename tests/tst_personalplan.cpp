@@ -317,6 +317,44 @@ private slots:
     }
 
     // Derselbe Verein in anderer Schreibweise: klären statt „passt“. Befund BC-08 vom 2026-12-31.
+    // R2-GV-5: Sammelersatz für den Tag als Vorschau; Begonnenes und Gesperrtes bleibt, Verstöße und Doppeleinsätze werden genannt.
+    void sammelersatz()
+    {
+        Veranstaltung v = veranstaltung({turnier(1), turnier(2), turnier(3), turnier(4), turnier(5)});
+        v.turniere[1].flaecheId = 2; // gleichzeitig mit Turnier 1
+        for (Turnier &t : v.turniere)
+            t.wertungsrichterIds = {1};
+        v.turniere.push_back(turnier(6));
+        v.turniere[5].wertungsrichterIds = {1};
+        v.turniere[5].ablauf.zustand = Ablaufzustand::Abgeschlossen; // vorbei: wird nicht genannt
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[2].ablauf.runde = 0;
+        v.turniere[2].ablauf.schritt = Ablaufschritt::Wertung;
+        v.turniere[2].runden.emplace_back();
+        v.turniere[4].wertungsrichterIds = {1, 3};
+        const auto l = planeSammelersatz(v, kTag, 1, 3, [](int id) { return id == 4 ? std::string("AP2") : std::string(); });
+        using St = Ersatzzeile::Stand;
+        QCOMPARE(l.size(), size_t(5));
+        QCOMPARE(l[0].stand, St::Uebernehmen);
+        QCOMPARE(l[1].stand, St::Uebernehmen);
+        QCOMPARE(l[2].stand, St::Begonnen);
+        QVERIFY(l[3].stand == St::Gesperrt && l[3].rechner == "AP2");
+        QCOMPARE(l[4].stand, St::SchonImGericht);
+        QVERIFY(!l[0].bedenken.empty() && !l[1].bedenken.empty()); // zwei Flächen zur selben Zeit
+        QCOMPARE(v.turniere[0].wertungsrichterIds, (std::vector<int>{1})); // nur Vorschau
+        // Verstoß gegen das Wertungsgericht (D 8.3.1, wie beim Ersatz im Turnier)
+        v.turniere[0].turnierform = "DM";
+        v.turniere[0].wertungsrichterIds = {1, 2};
+        v.wertungsrichter[2].verein.nation = "GER";
+        v.wertungsrichter[2].verein.ltv = "TBW"; // wie Nr. 1
+        const auto m = planeSammelersatz(v, kTag, 2, 3);
+        QString gesagt;
+        for (const std::string &x : m.at(0).bedenken)
+            gesagt += QString::fromStdString(x) + QStringLiteral(" | ");
+        QVERIFY2(gesagt.contains(QStringLiteral("Landesverband TBW")), qPrintable(gesagt));
+        QVERIFY(planeSammelersatz(v, "2027-01-01", 1, 3).empty());
+    }
+
     void vereinInAndererSchreibweise()
     {
         Veranstaltung v = veranstaltung({turnier(1)});

@@ -9,6 +9,7 @@
 
 #include <QLabel>
 #include <QTableWidget>
+#include <QComboBox>
 #include <QtTest>
 
 using namespace tz;
@@ -219,15 +220,9 @@ private slots:
         d.accept();
         QVERIFY(d.isVisible() && d.erfassung()->currentRow() == 3);
         d.tippe(3, 1, QStringLiteral("825"));
-        // Abzug: Umformung sichtbar, mehrdeutige Eingabe abgelehnt, der Grund bleibt beim Ändern der Punkte.
-        d.waehleZettel(-1, 0);
-        d.tippe(2, 2, QStringLiteral("Hebefigur"));
-        d.tippe(2, 1, QStringLiteral("05"));
-        QCOMPARE(ajsAbzug(d.turnier().runden[0].ajs, 0, 203), 0);
-        d.tippe(2, 1, QStringLiteral("0,5"));
-        QCOMPARE(d.erfassung()->item(2, 1)->text(), QStringLiteral("0,50"));
-        d.tippe(2, 1, QStringLiteral("1"));
-        QCOMPARE(d.turnier().runden[0].ajs.abzuege.front().grund, std::string("Hebefigur"));
+        // Rückmeldung vom 2027-01-01: Den Abzug der Chairperson kennt kein Regelwerk, er steht nicht zur Wahl.
+        for (const QComboBox *c : d.findChildren<QComboBox *>())
+            QVERIFY(c->findText(QStringLiteral("Abzüge"), Qt::MatchStartsWith) < 0);
         d.reject(); // alles gespeichert: keine Rückfrage
         QVERIFY(!d.isVisible() && gefragt == 0);
     }
@@ -260,11 +255,7 @@ private slots:
         d.waehleZettel(2, 0);
         d.waehleZettel(1, 0);
         QCOMPARE(d.erfassung()->item(3, 1)->text(), QStringLiteral("7,75"));
-        // Abzug und Leeren einer Zelle
-        d.waehleZettel(-1, 0);
-        d.tippe(2, 1, QStringLiteral("0,5"));
-        QCOMPARE(ajsAbzug(d.turnier().runden[0].ajs, 0, 203), 500);
-        d.waehleZettel(1, 0);
+        // Leeren einer Zelle
         d.tippe(4, 1, QString());
         QCOMPARE(ajsWertung(d.turnier().runden[0].ajs, 0, 205, 1)->wert1, -1);
     }

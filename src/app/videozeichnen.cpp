@@ -1983,7 +1983,7 @@ Videoszene bausteinszene(const Videoszene &s, const Vorlagenlayout &l)
     Videoszene b = s;
     if (s.form == Videoform::Nummern)
         b.kopfImLayout = zeigt("titel") || zeigt("turnier");
-    if ((s.form == Videoform::Podest || s.form == Videoform::Nummern) && zeigt("titel"))
+    if ((s.form == Videoform::Podest || s.form == Videoform::Nummern) && (zeigt("titel") || zeigt("disziplinTitel")))
         b.titel.clear();
     return b;
 }
@@ -3230,7 +3230,6 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
                 werte(0, i);
             for (std::size_t i = 0; i < 3; ++i)
                 werte(1, i);
-            setzeAjsAbzug(er.ajs, 1, er.startnummern[1], 500);
             Videowahl w = basis;
             w.bild = Videobild::KissAndCry;
             w.tanz = 1;
@@ -3252,8 +3251,8 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             int summe = 0;
             for (qsizetype i = 0; i < letzte.zeilen.size() - 2; ++i)
                 summe += zahl(letzte.zeilen.at(i).rechts);
-            probe(letzte.zeilen.size() == 7 && summe == zahl(letzte.zeilen.at(5).rechts),
-                  QStringLiteral("Kategorien und Abzug ergeben die Punkte des Tanzes"));
+            probe(letzte.zeilen.size() == 6 && summe == zahl(letzte.zeilen.at(4).rechts),
+                  QStringLiteral("Die Kategorien ergeben die Punkte des Tanzes"));
             {
                 QImage bogen(1920, 4 * 270, QImage::Format_RGB32);
                 QPainter p(&bogen);
@@ -3312,7 +3311,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
                 setzeAjsAbzug(er.ajs, 1, er.startnummern[1], 1000);
                 st.aktualisiere();
                 probe(st.sendeszene().form == Videoform::Leer, QStringLiteral("geänderte Punkte nehmen die Tafel weg"));
-                setzeAjsAbzug(er.ajs, 1, er.startnummern[1], 500);
+                setzeAjsAbzug(er.ajs, 1, er.startnummern[1], 0);
                 st.blaettere(QStringLiteral("paar"), 1);
                 probe(st.wahl().seite == 0, QStringLiteral("das nächste Paar beginnt wieder verdeckt"));
             }

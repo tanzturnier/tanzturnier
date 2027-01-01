@@ -179,6 +179,7 @@ QList<GefundeneVeranstaltung> Netzuebersicht::veranstaltungen() const
         h.nimmtAn = e.a.nimmtAn;
         h.fingerabdruck = e.a.fingerabdruck;
         h.programm = e.a.programm;
+        h.protokoll = e.a.protokoll;
         h.zuletztMs = e.zuletztMs;
         g.hauptrechner.append(h);
     }

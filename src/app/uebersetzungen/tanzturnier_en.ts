@@ -3697,6 +3697,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The main computer does not know the pairing code</translation>
     </message>
     <message>
+        <source>Der QR-Film ist beschädigt. Bitte noch einmal scannen.</source>
+        <translation>The QR film is damaged. Please scan it again.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört nicht zu diesem Turnierrechner.</source>
+        <translation>The QR film does not belong to this competition computer.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört einem anderen Wertungsrichter.</source>
+        <translation>The QR film belongs to another adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film von %2 abgewiesen</source>
+        <translation>%1: QR film from %2 rejected</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film mit %2 Bögen auf Gerät %3 gelesen</source>
+        <translation>%1: QR film with %2 sheets read on device %3</translation>
+    </message>
+    <message>
         <source>Hochladen abgebrochen.</source>
         <translation>Upload cancelled.</translation>
     </message>
@@ -3855,6 +3875,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Für dieses Turnier sind schon Wertungen erfasst. Die Wettbewerbsart lässt sich nicht mehr ändern.</source>
         <translation>Scores have already been recorded for this competition. The type of competition can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>: Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine.</source>
+        <translation>: age group “%1” has no ESV key, none is transmitted.</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnis von der ESV angenommen</source>
+        <translation>ESV result accepted by the ESV</translation>
+    </message>
+    <message>
+        <source>Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen</source>
+        <translation>Result uploaded to the WDSF incompletely or before a change</translation>
     </message>
     <message>
         <source>Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.</source>
@@ -8388,6 +8420,46 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Kombination: %1 %2 noch im Partnerturnier. Diese Paare haben nicht mitgetanzt und fehlen in Ergebnis und ESV-Datei. %3</source>
         <translation>Combination: %1 %2 still in the partner competition. These couples did not dance and are missing from the result and the ESV file. %3</translation>
     </message>
+    <message>
+        <source>Als abgemeldet vermerkt (Wertungsrichter): %1.</source>
+        <translation>Marked as unavailable (adjudicators): %1.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 wird schon gewertet, Nr. %3 tanzt nicht mit. Bitte gleich der Turnierleitung sagen.</source>
+        <translation>“%1”: The %2 is already being judged, No. %3 does not dance. Please tell the competition management right away.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 ist schon angelegt, Nr. %3 steht noch darin. Bitte gleich der Turnierleitung sagen; sie entscheidet im Ablauf des Turniers.</source>
+        <translation>“%1”: The %2 has already been set up and still includes No. %3. Please tell the competition management right away; they decide in the competition’s schedule view.</translation>
+    </message>
+    <message>
+        <source>Im Startbuch steht Klasse %1, das Turnier ist Klasse %2.</source>
+        <translation>The competitor record shows class %1, the competition is class %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2.</source>
+        <translation>So far entered in age group %1, this competition is %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.</source>
+        <translation>So far entered in class %1, this competition is class %2.</translation>
+    </message>
+    <message>
+        <source>Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.</source>
+        <translation>Only a late entry can be withdrawn at check-in.</translation>
+    </message>
+    <message>
+        <source>Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.</source>
+        <translation>The first round has already been set up. Please withdraw via the competition management.</translation>
+    </message>
+    <message>
+        <source>Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).</source>
+        <translation>This late entry has already been paid. Please reverse the payment at the cash desk first (refund).</translation>
+    </message>
+    <message>
+        <source>Nachmeldung von Nr. %1 am Check-in zurückgenommen.</source>
+        <translation>Late entry of no. %1 withdrawn at check-in.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -10974,8 +11046,16 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>Start numbers: discipline and round (“Standard / First round”)</translation>
     </message>
     <message>
+        <source>Disziplin und Überschrift, beim Ergebnis nach Tanz der Tanz („Standard / Tango“)</source>
+        <translation>Discipline and heading; for the result after a dance, the dance (“Standard / Tango”)</translation>
+    </message>
+    <message>
         <source>Disziplin und Runde</source>
         <translation>Discipline and round</translation>
+    </message>
+    <message>
+        <source>Disziplin und Überschrift</source>
+        <translation>Discipline and heading</translation>
     </message>
     <message>
         <source>offen</source>
@@ -11116,6 +11196,10 @@ The entrant is visible again at once with all marks and places and takes part ag
     <message>
         <source>gemeinsam gewertet</source>
         <translation>judged together</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurückgenommen</source>
+        <translation>late entry withdrawn</translation>
     </message>
 </context>
 <context>
@@ -15964,6 +16048,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>On the network · main computer “%1”</translation>
     </message>
     <message>
+        <source>Im Netz · Version passt nicht · Hauptrechner „%1“</source>
+        <translation>On the network · version mismatch · main computer “%1”</translation>
+    </message>
+    <message>
         <source>Stand %1</source>
         <translation>As of %1</translation>
     </message>
@@ -16608,6 +16696,14 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
         <source>in diesem Turnier</source>
         <translation>in this competition</translation>
     </message>
+    <message>
+        <source>Nur &amp;offene</source>
+        <translation>&amp;Open only</translation>
+    </message>
+    <message>
+        <source>Nur wer im Arbeitsbereich noch eine offene Meldung hat</source>
+        <translation>Only those who still have an open entry in the work area</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinPlatz</name>
@@ -16654,6 +16750,10 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>Hauptrechner „%1“</source>
         <translation>main computer “%1”</translation>
+    </message>
+    <message>
+        <source>Version passt nicht</source>
+        <translation>version mismatch</translation>
     </message>
     <message>
         <source>Die Suche im Netz ist nicht möglich (Programm zweimal gestartet? Firewall?). Mit „Adresse von Hand …“ geht es weiter.</source>
@@ -18243,6 +18343,10 @@ Unlock for changes?</translation>
         <translation>The ESV does not release the licences for %1. The status for %2 is loaded; whether the licences are also valid in %1 has not been checked.</translation>
     </message>
     <message>
+        <source>Grund laut ESV: %1</source>
+        <translation>Reason given by the ESV: %1</translation>
+    </message>
+    <message>
         <source>Die ESV kennt diesen Eintrag nicht.</source>
         <translation>The ESV does not know this entry.</translation>
     </message>
@@ -19159,6 +19263,30 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Wertungsrichter %1</source>
         <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 laut ESV jetzt „%3“, eingetragen ist „%4“; bitte prüfen.</source>
+        <translation>%1: %2 is now “%3” according to the ESV, entered here is “%4”; please check.</translation>
+    </message>
+    <message>
+        <source>Startzeit</source>
+        <translation>Start time</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Startgruppe</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Startklasse</source>
+        <translation>Class</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>Adjudicators</translation>
     </message>
     <message>
         <source>Anzahl nach dem Regelwerk: %1</source>
@@ -23551,6 +23679,10 @@ Ihre Eingaben wurden gesichert unter: %1</source>
 Your input was saved to: %1</translation>
     </message>
     <message>
+        <source>„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2</source>
+        <translation>“%1” is on the network but cannot be opened here: %2</translation>
+    </message>
+    <message>
         <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
         <translation>%1: The main computer now has a different version. It was edited on another computer, or an older version is open on the main computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
     </message>
@@ -23794,6 +23926,10 @@ Stop sharing and search the network?</translation>
     <message>
         <source>Technisch: Multicast nicht verfügbar, Suche nur über Broadcast.</source>
         <translation>Technical: multicast not available, searching by broadcast only.</translation>
+    </message>
+    <message>
+        <source>Versionen passen nicht zusammen</source>
+        <translation>Versions do not match</translation>
     </message>
     <message>
         <source>Hauptrechner nicht wiedererkannt (Fingerabdruck geändert)</source>
@@ -24603,6 +24739,18 @@ Connection rejected.</translation>
     <message>
         <source>Eine Änderung am Turnier „%1“ wurde nicht verteilt: Es wird gerade an „%2“ bearbeitet. Bitte die Änderung nach dem Schließen dort wiederholen.</source>
         <translation>A change to the competition “%1” was not distributed: it is currently being edited on “%2”. Please repeat the change once it has been closed there.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner „%1“ arbeitet mit Version %2, dieser Rechner mit Version %3. Diese beiden Versionen können nicht zusammenarbeiten. Beim Öffnen bietet das Programm an, die Version anzugleichen.</source>
+        <translation>The main computer “%1” runs version %2, this computer version %3. These two versions cannot work together. When you open the event, the program offers to match the version.</translation>
+    </message>
+    <message>
+        <source>Das Programm auf „%1“ ist zu alt für diesen Rechner (Version %2). Bitte dort Tanzturnier oder die Top-Turnier-Bridge aktualisieren.</source>
+        <translation>The program on “%1” is too old for this computer (version %2). Please update Tanzturnier or the Top-Turnier-Bridge there.</translation>
+    </message>
+    <message>
+        <source>Das Programm auf „%1“ ist neuer als auf diesem Rechner (Version %2). Bitte hier Tanzturnier aktualisieren.</source>
+        <translation>The program on “%1” is newer than the one on this computer (version %2). Please update Tanzturnier here.</translation>
     </message>
     <message>
         <source>Unter %1 (Port %2) ist keine Veranstaltung bereitgestellt (%3).
@@ -25523,6 +25671,46 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <source>Nicht heute, bleibt offen: %1. Zum Einchecken oben „anwesend“ wählen.</source>
         <translation>Not today, stays open: %1. To check in, select “present” above.</translation>
     </message>
+    <message>
+        <source> – Einstufung prüfen</source>
+        <translation> – check classification</translation>
+    </message>
+    <message>
+        <source>%1
+
+Trotzdem nachmelden?</source>
+        <translation>%1
+
+Enter anyway?</translation>
+    </message>
+    <message>
+        <source>Einstufung prüfen</source>
+        <translation>Check classification</translation>
+    </message>
+    <message>
+        <source>Nachmeldung &amp;zurücknehmen</source>
+        <translation>&amp;Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst in der Liste die Zeile der Nachmeldung wählen.</source>
+        <translation>Please select the row of the late entry in the list first.</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zu „%1“ zurücknehmen?</source>
+        <translation>Withdraw the late entry for “%1”?</translation>
+    </message>
+    <message>
+        <source>Nachmeldung zurücknehmen</source>
+        <translation>Withdraw late entry</translation>
+    </message>
+    <message>
+        <source>Wird beim Speichern zurückgenommen.</source>
+        <translation>Will be withdrawn when you save.</translation>
+    </message>
+    <message>
+        <source>wird zurückgenommen</source>
+        <translation>will be withdrawn</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -25884,6 +26072,54 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>nur Geeignete</source>
         <translation>eligible only</translation>
+    </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen …</source>
+        <translation>Replace for the whole day …</translation>
+    </message>
+    <message>
+        <source>Oben die ausgefallene Person wählen, unten den Ersatz: gilt für alle noch nicht begonnenen Turniere dieses Tages, mit Vorschau.</source>
+        <translation>Select the absent person above and the replacement below: applies to all competitions of that day that have not started yet, with a preview.</translation>
+    </message>
+    <message>
+        <source>%1: hat begonnen, Ersatz im Turnierfenster</source>
+        <translation>%1: has started, replace in the competition window</translation>
+    </message>
+    <message>
+        <source>%1: wird gerade an Rechner „%2“ bearbeitet</source>
+        <translation>%1: currently being edited on computer “%2”</translation>
+    </message>
+    <message>
+        <source>%1: %2 wertet dort schon</source>
+        <translation>%1: %2 already adjudicates there</translation>
+    </message>
+    <message>
+        <source>%1 statt %2</source>
+        <translation>%1 instead of %2</translation>
+    </message>
+    <message>
+        <source>Wird ersetzt:</source>
+        <translation>Will be replaced:</translation>
+    </message>
+    <message>
+        <source>Bleibt unverändert:</source>
+        <translation>Stays unchanged:</translation>
+    </message>
+    <message>
+        <source>An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.</source>
+        <translation>There is no competition on this day in which a replacement is possible.</translation>
+    </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen?</source>
+        <translation>Replace for the whole day?</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>%1: in %2 Turnieren eingeteilt.</source>
+        <translation>%1: assigned in %2 competitions.</translation>
     </message>
 </context>
 <context>
@@ -27495,6 +27731,46 @@ Differences:
         <source>Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.</source>
         <translation>It is unclear whether the last payment was booked. Please check on the main computer; for another one, enter the amount.</translation>
     </message>
+    <message>
+        <source>Buchung zurücknehmen</source>
+        <translation>Reverse booking</translation>
+    </message>
+    <message>
+        <source>z. B. Turnier abgesagt</source>
+        <translation>e.g. competition cancelled</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen</source>
+        <translation>Reverse</translation>
+    </message>
+    <message>
+        <source>Betrag (€)</source>
+        <translation>Amount (€)</translation>
+    </message>
+    <message>
+        <source>Grund</source>
+        <translation>Reason</translation>
+    </message>
+    <message>
+        <source>Bitte einen Betrag größer als 0 und höchstens %1 eintragen.</source>
+        <translation>Please enter an amount greater than 0 and at most %1.</translation>
+    </message>
+    <message>
+        <source>Bitte den Grund eintragen.</source>
+        <translation>Please enter the reason.</translation>
+    </message>
+    <message>
+        <source>Teilerstattung</source>
+        <translation>Partial refund</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>teilweise erstattet</source>
+        <translation>partly refunded</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldFenster</name>
@@ -27582,6 +27858,10 @@ Differences:
         <source>&lt;br&gt;Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen.</source>
         <translation>&lt;br&gt;No fees set yet: Competition menu → Set entry fees.</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;Angezeigt: Soll %1 · bezahlt %2 · offen %3&lt;/b&gt; (%4 Starter)&lt;br&gt;Gesamt: </source>
+        <translation>&lt;b&gt;Shown: due %1 · paid %2 · outstanding %3&lt;/b&gt; (%4 competitors)&lt;br&gt;Total: </translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldStarterDialog</name>
@@ -27640,6 +27920,10 @@ Differences:
     <message>
         <source>Der Betrag darf nicht negativ sein.</source>
         <translation>The amount must not be negative.</translation>
+    </message>
+    <message>
+        <source>Bitte den Betrag eintragen (0 = nichts zu zahlen).</source>
+        <translation>Please enter the amount (0 = nothing to pay).</translation>
     </message>
 </context>
 <context>
@@ -36065,6 +36349,14 @@ Download from the WDSF anyway?</translation>
         <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
     </message>
     <message>
+        <source>%1: %2 ist laut WDSF zurückgezogen; die Meldung bleibt, bitte prüfen.</source>
+        <translation>%1: %2 has withdrawn according to the WDSF; the entry stays, please check.</translation>
+    </message>
+    <message>
+        <source>%1: %2 ist laut WDSF disqualifiziert; bitte prüfen.</source>
+        <translation>%1: %2 is disqualified according to the WDSF; please check.</translation>
+    </message>
+    <message>
         <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
         <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
     </message>
@@ -36099,6 +36391,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>%1: Diese Starter haben im Programm keine MIN (Teams: keine WDSF-Kennung) und lassen sich nicht mit der Startliste der WDSF abgleichen: %2. Stehen sie dort auch, sind sie danach doppelt: vorher MIN oder WDSF-Kennung eintragen.</source>
         <translation>%1: These starters have no MIN in the program (teams: no WDSF ID) and cannot be matched with the WDSF starting list: %2. If they are also listed there, they will then exist twice: first enter the MIN or WDSF ID.</translation>
+    </message>
+    <message>
+        <source>%1: Laut Name ist „%2“ ein Teacher-and-Student- oder Pro-Am-Wettbewerb. Er läuft als gewöhnliches Paarturnier; bitte prüfen.</source>
+        <translation>%1: According to its name, “%2” is a Teacher-and-Student or Pro-Am competition. It runs as an ordinary couple competition; please check.</translation>
     </message>
     <message>
         <source>%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.</source>
