@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <vector>
+#include <QWebSocket>
 
 using namespace tz::netz;
 
@@ -458,6 +459,35 @@ private slots:
         // Bestätigung nicht ernannt.
         QCOMPARE(m2->ernennen(), Rollenautomat::Ernennung::AndererHauptrechnerAktiv);
         QCOMPARE(m2->rolle(), Rolle::Arbeitsplatz);
+    }
+
+    // R2-DS-2: Unangemeldete Verbindungen einer Adresse sind begrenzt, 30 Rechner dahinter gehen weiter.
+    void grenzeJeAdresse()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        m->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        std::vector<std::unique_ptr<QWebSocket>> l;
+        for (int i = 0; i < 60; ++i) {
+            l.push_back(std::make_unique<QWebSocket>());
+            QWebSocket *ws = l.back().get();
+            QObject::connect(ws, &QWebSocket::sslErrors, ws, [ws] { ws->ignoreSslErrors(); });
+            ws->open(QUrl(QStringLiteral("wss://127.0.0.1:%1/").arg(m->dienst()->port())));
+            QTRY_VERIFY_WITH_TIMEOUT(ws->state() != QAbstractSocket::ConnectingState, 5000);
+        }
+        const auto offen = [&] {
+            return std::ranges::count_if(l, [](const auto &w) { return w->state() == QAbstractSocket::ConnectedState; });
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(std::ranges::none_of(l, [](const auto &w) { return w->state() == QAbstractSocket::ConnectingState; }), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(offen(), 40, 4000);
+        l.clear();
+        QList<Knoten *> w;
+        for (int i = 0; i < 30; ++i) {
+            w << f.neu(QStringLiteral("W%1").arg(i));
+            w.last()->teilnehmen(kA, kCodeA);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(m->dienst()->arbeitsplaetze().size(), 30, 60000);
     }
 
     void falscherKopplungscode()
