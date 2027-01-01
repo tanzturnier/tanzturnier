@@ -1387,6 +1387,133 @@ std::optional<Videoszene> freieSzene(const Veranstaltung &v, const Videowahl &w)
     }
 }
 
+// Formation: was zu hören ist und wer es einstudiert hat.
+void setzeMusikUndTraining(Videoszene &s, const Starter &st)
+{
+    // Zu breit: lieber ein Teil weniger als „…“, zuerst der Trainer, dann die Musik.
+    // Neben einem Logo steht immer nur die Musik, damit nicht jede Formation etwas anderes zeigt.
+    const QString musik = st.musikthema.empty() ? QString() : tr("Musik: %1").arg(q(st.musikthema));
+    const QString training = st.trainer.empty() ? QString() : tr("Training: %1").arg(q(st.trainer));
+    QStringList fassungen{verbinde(verbinde(s.untertitel, musik), training), verbinde(s.untertitel, musik), s.untertitel};
+    s.untertitelOhneLogo = !musik.isEmpty() && !training.isEmpty();
+    fassungen << s.untertitelKurz;
+    fassungen.removeDuplicates();
+    s.untertitel = fassungen.takeFirst();
+    s.untertitelKurz = fassungen;
+}
+
+// Jack & Jill: mit wem im gewählten Tanz getanzt wird. Im Finale tanzt jeder mit jedem, dann wird keiner genannt.
+void setzePartner(Videoszene &s, const Veranstaltung &v, const Runde &r, const Videowahl &w)
+{
+    if (r.partner.empty())
+        return;
+    const auto &paarungen = r.partner[static_cast<std::size_t>(gueltig(r.partner, w.tanz) ? w.tanz : 0)];
+    const auto seine = [&](const Partnerzuteilung &p) { return p.startnummer == w.startnummer; };
+    const auto erste = std::find_if(paarungen.begin(), paarungen.end(), seine);
+    const bool wechselt = videoDurchgaenge(r) && std::count_if(paarungen.begin(), paarungen.end(), seine) > 1;
+    if (erste != paarungen.end() && !wechselt) {
+        const QString mit = partnerText(v, w.turnier, erste->partner);
+        s.untertitelKurz = QStringList{mit};
+        s.untertitel = verbinde(mit, s.untertitel);
+    }
+}
+
+// Einzelvorträge (Formation): der Wievielte tritt auf, in der gelosten Folge.
+void setzeAuftritt(Videoszene &s, const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
+{
+    const std::vector<int> folge = startfolge(t, r);
+    if (const auto it = std::find(folge.begin(), folge.end(), w.startnummer); it != folge.end())
+        s.oberzeile = verbinde(s.oberzeile, starterText(v, t, tr("Paar %1 von %2")).arg(it - folge.begin() + 1).arg(folge.size()));
+    s.oberzeile = verbinde(s.oberzeile, bisherigeFuehrung(t, r, w.startnummer));
+}
+
+Videoszene paarszene(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    const Starter *st = w.startnummer > 0 ? starterMitNummer(v, t, w.startnummer) : nullptr;
+    if (!st)
+        return leereSzene(starterAbweichend(v, t) ? tr("Keine Startnummer gewählt.") : tr("Kein Paar gewählt."));
+    Videoszene s;
+    s.form = Videoform::Bauchbinde;
+    s.kennung = QString::number(w.startnummer);
+    s.titel = q(anzeigename(*st));
+    s.titelKurz = kurzfassungen(*st);
+    setzeHerkunft(s, st->verein, t);
+    setzeUntertitel(s, QString(), vereinVon(*st));
+    if (st->art == StarterArt::Team)
+        setzeMusikUndTraining(s, *st);
+    const Runde *r = gueltig(t.runden, w.runde) ? &t.runden[static_cast<std::size_t>(w.runde)] : nullptr;
+    if (r)
+        setzePartner(s, v, *r, w);
+    s.oberzeile = lage(v, t, w.runde, w.startnummer);
+    if (r && r->einzelvortrag)
+        setzeAuftritt(s, v, t, *r, w);
+    return s;
+}
+
+Videoszene offiziellenszene(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    Videoszene s;
+    if (w.offizieller > 0) {
+        const Funktionaer *f = findeFunktionaer(v, w.offizieller);
+        if (!f)
+            return leereSzene(tr("Kein Offizieller gewählt."));
+        s.form = Videoform::Bauchbinde;
+        s.titel = q(f->name);
+        const Verein verein = mitHerkunft(v, f->verein);
+        setzeHerkunft(s, verein, t);
+        setzeUntertitel(s, rolleVon(t, *f), vereinsname(verein, s.flagge));
+        return s;
+    }
+    if (w.offizieller < 0) {
+        const Wertungsrichter *wr = findeWertungsrichter(v, -w.offizieller);
+        if (!wr)
+            return leereSzene(tr("Kein Wertungsrichter gewählt."));
+        s.form = Videoform::Bauchbinde;
+        s.titel = q(wr->name);
+        const Verein verein = mitHerkunft(v, wr->verein);
+        setzeHerkunft(s, verein, t);
+        // Ohne den Buchstaben: Der sagt nur in der Liste des Wertungsgerichts etwas.
+        setzeUntertitel(s, tr("Wertungsgericht", "Aufgabe einer Person"), vereinsname(verein, s.flagge));
+        return s;
+    }
+    return leereSzene(tr("Kein Offizieller gewählt."));
+}
+
+Videoszene wertungsgerichtsszene(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    Videoszene s;
+    const std::vector<int> &wr = gueltig(t.runden, w.runde)
+        ? effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(w.runde)])
+        : t.wertungsrichterIds;
+    QList<Videozeile> alle;
+    for (int id : wr) {
+        const Wertungsrichter *x = findeWertungsrichter(v, id);
+        if (!x)
+            continue;
+        Videozeile z;
+        z.links = q(x->kennung);
+        z.mitte = q(x->name);
+        const Verein verein = mitHerkunft(v, x->verein);
+        z.flagge = flaggeFuer(verein, t);
+        z.rechts = vereinsname(verein, z.flagge);
+        z.rechtsUnten = flaggentext(z.flagge);
+        z.nation = nationVon(z.flagge);
+        if (z.rechts.isEmpty())
+            std::swap(z.rechts, z.rechtsUnten);
+        if (s.herkunftHinweis.isEmpty())
+            s.herkunftHinweis = unbekannteHerkunft(verein, t);
+        alle.append(z);
+    }
+    if (alle.isEmpty())
+        return leereSzene(tr("Dem Turnier sind keine Wertungsrichter zugeteilt."));
+    s.form = Videoform::Liste;
+    if (!setzeSeite(s, alle, w.seite))
+        return leereSzene(tr("Diese Seite gibt es nicht."));
+    s.titel = tr("Wertungsgericht");
+    s.untertitel = verbinde(lage(v, t, w.runde), seitenText(s, w.seite));
+    return s;
+}
+
 Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
 {
     if (videoIstEndstand(v, w)) { // nach dem letzten Auftritt steht dort die Wertung
@@ -1437,109 +1564,12 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
     }
 
     switch (w.bild) {
-    case Videobild::Paar: {
-        const Starter *st = w.startnummer > 0 ? starterMitNummer(v, t, w.startnummer) : nullptr;
-        if (!st)
-            return leereSzene(abweichend ? tr("Keine Startnummer gewählt.") : tr("Kein Paar gewählt."));
-        s.form = Videoform::Bauchbinde;
-        s.kennung = QString::number(w.startnummer);
-        s.titel = q(anzeigename(*st));
-        s.titelKurz = kurzfassungen(*st);
-        setzeHerkunft(s, st->verein, t);
-        setzeUntertitel(s, QString(), vereinVon(*st));
-        if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
-            // Zu breit: lieber ein Teil weniger als „…“, zuerst der Trainer, dann die Musik.
-            // Neben einem Logo steht immer nur die Musik, damit nicht jede Formation etwas anderes zeigt.
-            const QString musik = st->musikthema.empty() ? QString() : tr("Musik: %1").arg(q(st->musikthema));
-            const QString training = st->trainer.empty() ? QString() : tr("Training: %1").arg(q(st->trainer));
-            QStringList fassungen{verbinde(verbinde(s.untertitel, musik), training), verbinde(s.untertitel, musik), s.untertitel};
-            s.untertitelOhneLogo = !musik.isEmpty() && !training.isEmpty();
-            fassungen << s.untertitelKurz;
-            fassungen.removeDuplicates();
-            s.untertitel = fassungen.takeFirst();
-            s.untertitelKurz = fassungen;
-        }
-        // Jack & Jill: mit wem im gewählten Tanz getanzt wird. Im Finale tanzt jeder mit jedem, dann wird keiner genannt.
-        if (gueltig(t.runden, w.runde) && !t.runden[static_cast<std::size_t>(w.runde)].partner.empty()) {
-            const auto &jeTanz = t.runden[static_cast<std::size_t>(w.runde)].partner;
-            const auto &paarungen = jeTanz[static_cast<std::size_t>(gueltig(jeTanz, w.tanz) ? w.tanz : 0)];
-            const auto seine = [&](const Partnerzuteilung &p) { return p.startnummer == w.startnummer; };
-            const auto erste = std::find_if(paarungen.begin(), paarungen.end(), seine);
-            const bool wechselt = videoDurchgaenge(t.runden[static_cast<std::size_t>(w.runde)]) && std::count_if(paarungen.begin(), paarungen.end(), seine) > 1;
-            if (erste != paarungen.end() && !wechselt) {
-                const QString mit = partnerText(v, w.turnier, erste->partner);
-                s.untertitelKurz = QStringList{mit};
-                s.untertitel = verbinde(mit, s.untertitel);
-            }
-        }
-        s.oberzeile = lage(v, t, w.runde, w.startnummer);
-        // Einzelvorträge (Formation): der Wievielte tritt auf, in der gelosten Folge.
-        if (gueltig(t.runden, w.runde) && t.runden[static_cast<std::size_t>(w.runde)].einzelvortrag) {
-            const std::vector<int> folge = startfolge(t, t.runden[static_cast<std::size_t>(w.runde)]);
-            if (const auto it = std::find(folge.begin(), folge.end(), w.startnummer); it != folge.end())
-                s.oberzeile = verbinde(s.oberzeile, starterText(v, t, tr("Paar %1 von %2")).arg(it - folge.begin() + 1).arg(folge.size()));
-            s.oberzeile = verbinde(s.oberzeile, bisherigeFuehrung(t, t.runden[static_cast<std::size_t>(w.runde)], w.startnummer));
-        }
-        return s;
-    }
-    case Videobild::Offizieller: {
-        if (w.offizieller > 0) {
-            const Funktionaer *f = findeFunktionaer(v, w.offizieller);
-            if (!f)
-                return leereSzene(tr("Kein Offizieller gewählt."));
-            s.form = Videoform::Bauchbinde;
-            s.titel = q(f->name);
-            const Verein verein = mitHerkunft(v, f->verein);
-            setzeHerkunft(s, verein, t);
-            setzeUntertitel(s, rolleVon(t, *f), vereinsname(verein, s.flagge));
-            return s;
-        }
-        if (w.offizieller < 0) {
-            const Wertungsrichter *wr = findeWertungsrichter(v, -w.offizieller);
-            if (!wr)
-                return leereSzene(tr("Kein Wertungsrichter gewählt."));
-            s.form = Videoform::Bauchbinde;
-            s.titel = q(wr->name);
-            const Verein verein = mitHerkunft(v, wr->verein);
-            setzeHerkunft(s, verein, t);
-            // Ohne den Buchstaben: Der sagt nur in der Liste des Wertungsgerichts etwas.
-            setzeUntertitel(s, tr("Wertungsgericht", "Aufgabe einer Person"), vereinsname(verein, s.flagge));
-            return s;
-        }
-        return leereSzene(tr("Kein Offizieller gewählt."));
-    }
-    case Videobild::Wertungsgericht: {
-        const std::vector<int> &wr = gueltig(t.runden, w.runde)
-            ? effektiveWertungsrichter(t, t.runden[static_cast<std::size_t>(w.runde)])
-            : t.wertungsrichterIds;
-        QList<Videozeile> alle;
-        for (int id : wr) {
-            const Wertungsrichter *x = findeWertungsrichter(v, id);
-            if (!x)
-                continue;
-            Videozeile z;
-            z.links = q(x->kennung);
-            z.mitte = q(x->name);
-            const Verein verein = mitHerkunft(v, x->verein);
-            z.flagge = flaggeFuer(verein, t);
-            z.rechts = vereinsname(verein, z.flagge);
-            z.rechtsUnten = flaggentext(z.flagge);
-            z.nation = nationVon(z.flagge);
-            if (z.rechts.isEmpty())
-                std::swap(z.rechts, z.rechtsUnten);
-            if (s.herkunftHinweis.isEmpty())
-                s.herkunftHinweis = unbekannteHerkunft(verein, t);
-            alle.append(z);
-        }
-        if (alle.isEmpty())
-            return leereSzene(tr("Dem Turnier sind keine Wertungsrichter zugeteilt."));
-        s.form = Videoform::Liste;
-        if (!setzeSeite(s, alle, w.seite))
-            return leereSzene(tr("Diese Seite gibt es nicht."));
-        s.titel = tr("Wertungsgericht");
-        s.untertitel = verbinde(lage(v, t, w.runde), seitenText(s, w.seite));
-        return s;
-    }
+    case Videobild::Paar:
+        return paarszene(v, t, w);
+    case Videobild::Offizieller:
+        return offiziellenszene(v, t, w);
+    case Videobild::Wertungsgericht:
+        return wertungsgerichtsszene(v, t, w);
     case Videobild::Ergebnis:
     case Videobild::Podest:
     case Videobild::Siegerehrung: {
