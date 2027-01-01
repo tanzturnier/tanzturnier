@@ -521,6 +521,9 @@ private slots:
         l = nachmeldeBedenken(v, 2, 2);
         QVERIFY(l.size() == 1 && l.front().find("Klasse A") != std::string::npos);
         QVERIFY(nachmeldeBedenken(v, 2, 2, Sonderstart::Aufsteiger).empty());
+        v.turniere[2].verband = "TAF"; // andere Verbände: keine Rückfrage
+        QVERIFY(nachmeldeBedenken(v, 2, 2).empty());
+        v.turniere[2].verband.clear();
         QVERIFY(!nachmeldbareTurniere(v, {}, 2).empty()); // nur Hinweis
     }
 

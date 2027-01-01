@@ -448,6 +448,8 @@ std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, 
     if (!s || art != Sonderstart::Keine || istEquality(*s) || turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
         return l;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    if (verbandDesTurniers(t) != Verband::DTV) // TAF, JMC und WDSF stufen anders ein: keine Rückfrage
+        return l;
     const Doppelstartbefund d = pruefeDoppelstart(v, t, *s);
     if (d.doppelstart()) {
         l.push_back(d.satz);
