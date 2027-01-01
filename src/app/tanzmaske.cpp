@@ -1003,6 +1003,20 @@ void Tanzmaske::waehleRichter(int spalte)
     m_meldung.clear();
     m_tabelle->waehle(0, spalte);
     aufAnfang();
+    if (art() == Art::Plaetze) { // aufAnfang nimmt das erste offene Feld des Tanzes, gewählt ist aber dieser Wertungsrichter
+        int ziel = -1;
+        for (int z = 0; z < m_tabelle->rowCount(); ++z) {
+            if (gesperrt(z))
+                continue;
+            if (ziel < 0)
+                ziel = z;
+            if (const auto *i = m_tabelle->item(z, spalte); i && i->text().isEmpty()) {
+                ziel = z;
+                break;
+            }
+        }
+        m_tabelle->waehle(std::max(0, ziel), spalte);
+    }
     zeigeStand();
 }
 

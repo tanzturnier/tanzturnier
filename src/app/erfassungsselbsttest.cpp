@@ -953,6 +953,37 @@ static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const 
         tf->close();
     }
 
+    // Endrunde: Alt + Kennung holt diesen Wertungsrichter, auch wenn andere Felder offen sind oder der Tanz voll ist. Sonst landet die
+    // Berichtigung still bei einem anderen (Gegenprüfung vom 1.1.2027).
+    for (const Eingabemaske maske : {Eingabemaske::Tanz, Eingabemaske::TanzOffen}) {
+        a = oeffne(maske, Eingabeart::Einzelkreuze, 6);
+        a->weiter();
+        QTableWidget *tab = a->tanzmaske()->tabelle();
+        tab->setFocus();
+        warte();
+        const bool quer = maske == Eingabemaske::TanzOffen;
+        const int nw = static_cast<int>(effektiveWertungsrichter(f.veranstaltung().turniere.front(), runde()).size());
+        const auto platz = [&](int st, int w) { return runde().wertungen.front()[static_cast<std::size_t>(st)][static_cast<std::size_t>(w)]; };
+        const auto holeB = [&] { druecke(tf, Qt::Key_B, QStringLiteral("b"), Qt::AltModifier); };
+        for (int i = 0; i < 2 * (quer ? nw : 6) + 1; ++i) // zwei Zettel oder zwei Paare und ein Feld
+            ziffer(tf, quer ? i / nw + 1 : i % 6 + 1);
+        holeB();
+        const bool halb = tab->currentColumn() == 1 && tab->currentRow() == (quer ? 2 : 0);
+        for (int w = 0; w < nw; ++w)
+            for (int st = 0; st < 6; ++st) {
+                tab->setCurrentCell(st, w);
+                ziffer(tf, st + 1);
+            }
+        tab->setCurrentCell(0, 3);
+        holeB();
+        const bool voll = tab->currentColumn() == 1 && tab->currentRow() == 0;
+        ziffer(tf, 2);
+        pruefe(istPlatzierungsrunde(runde()) && halb && voll && platz(0, 1) == 2 && platz(0, 0) == 1,
+               QStringLiteral("Endrunde, Maske %1: Alt + Kennung holt den gewählten Wertungsrichter (%2/%3, A %4, B %5)")
+                   .arg(static_cast<int>(maske)).arg(halb).arg(voll).arg(platz(0, 0)).arg(platz(0, 1)));
+        tf->close();
+    }
+
     // Endrunde: Fällt das Paar aus, auf dem die Marke steht, geht sie gleich weiter; die nächste Ziffer gilt dem nächsten Paar.
     for (const Eingabemaske maske : {Eingabemaske::Zettel, Eingabemaske::Tanz, Eingabemaske::TanzOffen}) {
         a = oeffne(maske, Eingabeart::Einzelkreuze, 6);
