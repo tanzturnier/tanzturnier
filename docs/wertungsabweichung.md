@@ -11,6 +11,8 @@ Bericht für die Chairperson: Hat ein Wertungsrichter bestimmte Paare anders bew
 
 Der Bericht gehört nur der Chairperson. Er ist nicht im Unterlagenpaket, nicht im HTML- und TV-Export, nicht auf Saalmonitor oder Tablet und nicht in der Moderation. Neue Ausgaben dürfen `kern/ajsabweichung.h` und `kern/platzabweichung.h` dort nicht verwenden. Der Test `vertraulich` prüft Unterlagenpaket und HTML-Export.
 
+Kein Kennwort vor dem Öffnen (entschieden am 2026-12-29): Wer am Rechner Listen drucken darf, kann den Bericht öffnen.
+
 Er stellt Abweichungen fest und nennt keinen Grund. Texte sachlich halten, keine Vorwürfe.
 
 ## Rechnung bei absoluter Wertung
