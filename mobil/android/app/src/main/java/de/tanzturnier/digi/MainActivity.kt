@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private var gezeigt: Any? = null           // steht gerade auf der Startseite: Anzeige oder UEBUNGEN
     private lateinit var uebungen: List<Uebung>
     private var training = false               // statt der Startseite die Übersicht der Übungen
+    private var schonFrei = emptySet<Turnier>() // beim Öffnen des Trainings freigegeben und seither ohne Pause: schließt es nicht
     private val uebt get() = wertung != null && zentrale.wertung == null
     var geduld = 3_000L                         // Millisekunden, dann heißt es „Kein Turnierrechner gefunden“
     private var ohneRechnerAb: Long? = null    // seit wann kein Turnierrechner verbunden ist
@@ -430,11 +431,13 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     // --- Startseite ----------------------------------------------------------------------
     override fun zeigeStart() {
-        if (zentrale.wertung != null || wertung != null) return
+        if (zentrale.wertung != null) return
         val b = zentrale.startbild(jetzt())
+        if (b.turniere.any { it !in schonFrei }) training = false // neu freigegeben: jetzt wird ernsthaft gewertet
+        schonFrei = schonFrei intersect b.turniere.toSet()
+        if (wertung != null) return // eine Übung läuft zu Ende
         if (b.rechner.isNotEmpty()) ohneRechnerAb = null else if (ohneRechnerAb == null) ohneRechnerAb = jetzt()
         val vergeblich = ohneRechnerAb?.let { jetzt() - it >= geduld } == true
-        if (b.turniere.isNotEmpty()) training = false // jetzt wird ernsthaft gewertet
         val neu: Any = if (training) UEBUNGEN else Anzeige(b, netz.ip, vergeblich)
         if (neu == gezeigt && decke != null) { zeigeTastatur(); return }
         val hatteFeld = pinfeld.parent != null
@@ -463,7 +466,6 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (b.turniere.isEmpty() && b.rechner.isEmpty()) {
             if (vergeblich) erklaere(getString(R.string.suche_weiter))
             seite.dazu(Laufstreifen(this, s), 2.0)
-            if (vergeblich) seite.dazu(randtaste(s, getString(R.string.training)) { training = true; zeigeStart() }, 2.0)
         }
         if (b.turniere.isNotEmpty() && b.wr == null) {
             seite.dazu(titel(getString(R.string.pin_wr)).apply { labelFor = pinfeld.id })
@@ -476,7 +478,14 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
                 setOnClickListener { gibPin() }
             }, 2.0)
         }
+        // Immer erreichbar; neben der PIN-Eingabe klein und weit weg von „Weiter“.
+        if (b.turniere.isEmpty()) seite.dazu(randtaste(s, getString(R.string.training)) { oeffneTraining(b) }, 2.0)
         for (t in b.turniere) seite.turnier(t.name, listOf(t.flaeche, t.rechner).filter { it.isNotEmpty() }.joinToString(", "))
+        if (b.turniere.isNotEmpty()) seite.unterListe(Taste(this, s, RUND, GRAD_KLEIN, 2.7).apply {
+            setText(R.string.training)
+            faerbe(Color.TRANSPARENT, Color.TRANSPARENT, s.aktion)
+            setOnClickListener { oeffneTraining(b) }
+        })
         if (pinfeld.parent == null && meldungFehler) setzeMeldung("") // galt der PIN
         if (meldung.parent == null) seite.dazu(meldung, 1.0)
         setzeMeldung(meldungstext, meldungFehler)
@@ -502,6 +511,15 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             if (!hatteFeld || tastatur) tastaturFaellig = true
             zeigeTastatur()
         }
+    }
+
+    private fun oeffneTraining(b: Startbild) {
+        training = true
+        schonFrei = b.turniere.toSet()
+        pinfeld.text.clear()
+        setzeMeldung("")
+        versteckeTastatur()
+        zeigeStart()
     }
 
     /** Trainingsmodus: je Wertungsmodus eine Übung. Nach der Unterschrift geht es hierher zurück. */

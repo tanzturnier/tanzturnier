@@ -5,7 +5,7 @@ import XCTest
 /// Bildschirmbilder: xcodebuild test mit TEST_RUNNER_BILDER=<Ordner>.
 @MainActor final class TrainingTests: XCTestCase {
     private let e = Einstellungen()
-    private let r = Rechner.lies(String(repeating: "ab", count: 32), 8190, "127.0.0.1")!
+    private var r = Rechner.lies(String(repeating: "ab", count: 32), 8190, "127.0.0.1")!
     private let uebungen = Uebung.lies(Bundle.main.url(forResource: "training", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
     private var fenster: UIWindow?
 
@@ -44,7 +44,7 @@ import XCTest
         f.makeKeyAndVisible()
         fenster = f
         f.layoutIfNeeded()
-        XCTAssertNil(taste(text("training")), "erst nach vergeblicher Suche")
+        XCTAssertNotNil(taste(text("training")), "schon während der Suche")
         warte(2.5)
         bild("start")
         tippe(text("training"))
@@ -181,6 +181,59 @@ import XCTest
         verbinde(h, [["name": "Hgr S Standard", "flaeche": "A"]])
         XCTAssertTrue(texte().contains("Hgr S Standard"), "\(texte())")
         XCTAssertNil(taste(text("training_zurueck")))
+    }
+    /// Auch mit Turnierrechner und freigegebenem Turnier lässt sich üben; erst eine neue Freigabe führt zur PIN.
+    func testTrainingBeiLaufendemTurnier() {
+        let s: Nachricht = ["name": "Hgr S Standard", "flaeche": "A"], l: Nachricht = ["name": "Hgr S Latein", "flaeche": "A"]
+        // Ein Anschluss, der annimmt und schweigt, sonst wäre die Verbindung gleich wieder weg.
+        let stumm = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(stumm) }
+        var a = sockaddr_in()
+        a.sin_family = sa_family_t(AF_INET)
+        a.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var n = socklen_t(MemoryLayout<sockaddr_in>.size)
+        withUnsafeMutablePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { p in
+            XCTAssertEqual(bind(stumm, p, n), 0)
+            XCTAssertEqual(listen(stumm, 8), 0)
+            XCTAssertEqual(getsockname(stumm, p, &n), 0)
+        } }
+        r = Rechner.lies(String(repeating: "ab", count: 32), Int(UInt16(bigEndian: a.sin_port)) - 1, "127.0.0.1")!
+
+        let h = oeffneUebersicht()
+        tippe(text("training_zurueck"))
+        verbinde(h, [])
+        bild("start-verbunden")
+        XCTAssertNotNil(taste(text("training")), "\(texte())")
+        verbinde(h, [s])
+        warte(0.5)
+        bild("start-pin")
+        tippe(text("training"))
+        uebersichtDa()
+        verbinde(h, [s])
+        uebersichtDa()
+        beendeUebung(h) {}
+        uebersichtDa()
+        verbinde(h, [s, l])
+        XCTAssertTrue(texte().contains("Hgr S Latein"), "\(texte())")
+        // Nächste Runde desselben Turniers während einer Übung: danach zur PIN.
+        tippe(text("training"))
+        beendeUebung(h) {
+            verbinde(h, [])
+            verbinde(h, [s])
+            XCTAssertNotNil(h.wertung)
+        }
+        XCTAssertNil(taste(text("training_zurueck")))
+        XCTAssertTrue(texte().contains("Hgr S Standard"), "\(texte())")
+    }
+    private func beendeUebung(_ h: HauptController, _ dabei: () -> Void) {
+        tippe(name(uebungen[0]))
+        warte(0.5)
+        dabei()
+        tippe("✕")
+        warte(1) // länger als die Sperre gegen Doppeltipp
+        tippe(maske("trainingBeenden"))
+        warte(0.5)
+        XCTAssertNil(h.wertung)
     }
     private func verbinde(_ h: HauptController, _ turniere: [Nachricht]) {
         let jetzt = ProcessInfo.processInfo.systemUptime
