@@ -26,6 +26,7 @@
 // überschrieben.
 #pragma once
 
+#include "kern/aufstellung.h"
 #include "kern/checkin.h"
 #include "kern/modell.h"
 
@@ -49,12 +50,20 @@ struct GesicherteEingabe {
     QString rechner;            // Name des sichernden Rechners (alte Dateien: leer)
     QString hauptrechner;       // Hauptrechner zur Zeit der Sicherung (alte Dateien: leer)
     QJsonObject stand;
-    QJsonArray starter;         // am Arbeitsplatz nachgemeldet, dem Hauptrechner noch unbekannt
+    QJsonArray starter;         // am Arbeitsplatz nachgemeldet, dem Hauptrechner noch unbekannt, oder am Team geändert (teamsAus)
     QString fehler;             // nicht leer: Datei unlesbar (wird trotzdem gelistet)
     bool lesbar() const { return fehler.isEmpty(); }
 };
 
 QList<Starter> starterAus(const QJsonArray &l);
+// Am Arbeitsplatz geänderte Teams reisen in derselben Liste, mit ihrer Änderung in einem eigenen Feld des Starters. Es steht
+// nur in Aufträgen und gesicherten Eingaben, nie in der Veranstaltungsdatei.
+struct Teameingabe {
+    Starter team;
+    Teamaenderung aenderung;
+};
+QJsonObject mitTeamaenderung(QJsonObject starter, const Teamaenderung &a);
+QList<Teameingabe> teamsAus(const QJsonArray &starter);
 
 // Unterordner für die gesicherten Eingaben.
 QString nichtUebertragenOrdner(const QString &datenOrdner);

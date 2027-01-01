@@ -4,7 +4,10 @@
 
 #include "daten/regelwerkdatei.h"
 #include "kern/engine.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/verfahren.h"
+#include "../../tests/testregelwerk.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -133,6 +136,59 @@ private slots:
                  fehler.c_str());
         QCOMPARE(gefragt, 2);
         setzeEntscheidungsersatz({});
+    }
+
+    // Prüfrunde 3, WC3-2: Freilose ohne Check-in fehlten in der zweiten Runde, ohne dass jemand gefragt wurde.
+    void fragtVorRundeOhneFreilose()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(w);
+        Turnier t;
+        t.id = 1;
+        t.turnierform = "WDSF Open";
+        t.turnierart = "Latein";
+        t.taenze = {"Samba"};
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        for (int i = 1; i <= 30; ++i) {
+            Meldung m;
+            m.starterId = i;
+            m.startnummer = 100 + i;
+            m.anwesenheit = i <= 28 ? Anwesenheit::Anwesend : Anwesenheit::Offen;
+            m.gesetztFuerRunde = i <= 28 ? 0 : 2;
+            t.meldungen.push_back(m);
+        }
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, *w, &f), f.c_str());
+        Runde &r = t.runden[0];
+        const int n = r.zuQualifizieren;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.kreuzsummen.assign(r.startnummern.size(), 1);
+        std::fill_n(r.kreuzsummen.begin(), n, 5);
+        QString text;
+        bool antwort = false;
+        const auto lege = [&] {
+            return legeNaechsteRundeMitEntscheidungAn(nullptr, t, 0, n, Rundenart::Zwischenrunde, *w, "12:00", &f, [&](const QString &, const QString &x) {
+                text = x;
+                return antwort;
+            });
+        };
+        QVERIFY(!lege());
+        QVERIFY(f.empty()); // selbst abgebrochen: keine Meldung
+        QCOMPARE(t.runden.size(), std::size_t(1));
+        QVERIFY2(text.contains(QStringLiteral("(129, 130)")), qPrintable(text));
+        antwort = true;
+        QVERIFY2(lege(), f.c_str());
+        QCOMPARE(t.runden.size(), std::size_t(2));
+        QCOMPARE(t.runden[1].startnummern.size(), static_cast<std::size_t>(n));
+        // Alle eingecheckt: keine Frage, sie steigen ein.
+        t.runden.resize(1);
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        text.clear();
+        QVERIFY2(lege(), f.c_str());
+        QVERIFY(text.isEmpty());
+        QCOMPARE(t.runden[1].startnummern.size(), static_cast<std::size_t>(n + 2));
     }
 
     // Echter Dialog: „Entscheiden“ erst mit Option und Begründung.

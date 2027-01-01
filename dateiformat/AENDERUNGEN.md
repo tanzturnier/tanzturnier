@@ -4,12 +4,9 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 
 ## Format 8
 
-2026-12-31. Nur mit einem Ausfall in einer Stichrunde. Ein älteres Programm hielte gemeinsame letzte Plätze für Eingabefehler und ließe die Stichrunde nicht gelten.
+2026-12-31. Nur mit einem dieser Felder. Ein älteres Programm hielte gemeinsame letzte Plätze in der Stichrunde für Eingabefehler und ließe sie nicht gelten. `dqPlatzFrei` löschte es beim Speichern, danach gälten andere Plätze; das Feld gab es am 2026-12-31 kurz ohne eigene Version.
 
 - Stichrunde: `ausfaelle` (nicht angetreten oder abgebrochen, wie an der Runde)
-
-## 2026-12-31
-
 - Turnier: `dqPlatzFrei` (abgeschlossen mit freiem Platz für Disqualifizierte in jeder Runde). Fehlt es bei einem abgeschlossenen DTV-Turnier mit Disqualifikation, sind die Paare hinter einem in Vor- oder Zwischenrunde Disqualifizierten aufgerückt.
 
 ## Format 7

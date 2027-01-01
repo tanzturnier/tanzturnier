@@ -128,10 +128,14 @@ std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
     return nummern;
 }
 
+bool wdsfMitFreilosen(const Turnier &t, const Regelwerk &regeln)
+{
+    return nachWdsfPlan(t, regeln) && !(istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty());
+}
+
 std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln)
 {
-    if (ri != 0 || t.runden.empty() || !nachWdsfPlan(t, regeln)
-        || (istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty()))
+    if (ri != 0 || t.runden.empty() || !wdsfMitFreilosen(t, regeln))
         return {};
     const auto &erste = t.runden.front().startnummern;
     const bool ohneCheckin = std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
@@ -140,6 +144,35 @@ std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelw
     auto gesetzt = wdsfGesetztePaare(t, !ohneCheckin);
     std::erase_if(gesetzt, [&](int nr) { return std::find(erste.begin(), erste.end(), nr) != erste.end(); });
     return gesetzt;
+}
+
+std::string uneingecheckteGesetzte(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const bool freilose = wdsfMitFreilosen(t, regeln);
+    std::vector<int> nummern = ri < 0 && !freilose ? sternchenpaare(t, regeln, true, true)
+                               : !freilose         ? sternchenpaareFuerRunde(t, ri + 2, regeln)
+                               : ri <= 0           ? wdsfGesetztePaare(t, false)
+                                                   : std::vector<int>();
+    if (ri < 0) { // vor der ersten Runde: nur, wenn der Check-in begonnen hat
+        if (std::none_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.anwesenheit == Anwesenheit::Anwesend; }))
+            return {};
+    } else {
+        const auto dabei = freilose ? wdsfGesetzteInFolgerunde(t, ri, regeln) : sternchenInFolgerunde(t, ri, regeln);
+        std::erase_if(nummern, [&](int nr) {
+            return std::find(dabei.begin(), dabei.end(), nr) != dabei.end()
+                   || std::any_of(t.runden.begin(), t.runden.begin() + std::min<std::ptrdiff_t>(ri + 1, std::ssize(t.runden)), [nr](const Runde &r) {
+                          return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
+                      });
+        });
+    }
+    std::string liste;
+    for (int nr : nummern)
+        if (std::any_of(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &m) { return m.startnummer == nr && startet(m) && m.anwesenheit == Anwesenheit::Offen; }))
+            liste += (liste.empty() ? "" : ", ") + std::to_string(nr);
+    if (liste.empty())
+        return {};
+    return freilose ? satz("Noch nicht eingecheckte Paare mit Freilos (%1) vor dem Anlegen der zweiten Runde einchecken; sonst fehlen sie dort.", liste)
+                    : satz("Noch nicht eingecheckte Sternchenpaare (%1) vor dem Anlegen ihrer Zwischenrunde einchecken; sonst fehlen sie dort.", liste);
 }
 
 namespace {
@@ -332,9 +365,16 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
     }
     if (!nachWdsfPlan(t, regeln))
         return schlageRundenfolgeVor(paare, true, regeln, t.turnierart);
-    if (t.runden.empty())
-        return wdsfRundenfolge(t, paare, static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size()), regeln);
-    const int gesetzt = static_cast<int>(wdsfGesetzteInFolgerunde(t, 0, regeln).size());
+    // Bis zur zweiten Runde zählen die Freilose auch ohne Check-in, wie in legeErsteRundeAn.
+    const auto alle = wdsfGesetztePaare(t, false);
+    if (t.runden.empty()) {
+        const auto da = wdsfGesetztePaare(t, nurAnwesende);
+        return wdsfRundenfolge(t, paare + static_cast<int>(alle.size() - da.size()), static_cast<int>(alle.size()), regeln);
+    }
+    const auto &erste = t.runden.front().startnummern;
+    const int gesetzt = static_cast<int>(t.runden.size() == 1 && wdsfMitFreilosen(t, regeln)
+                                             ? std::count_if(alle.begin(), alle.end(), [&](int nr) { return std::find(erste.begin(), erste.end(), nr) == erste.end(); })
+                                             : std::ssize(wdsfGesetzteInFolgerunde(t, 0, regeln)));
     return wdsfRundenfolge(t, paare + gesetzt, gesetzt, regeln);
 }
 

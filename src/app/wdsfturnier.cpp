@@ -34,6 +34,14 @@ namespace tz {
 
 QString wdsfErgebnisText(const WdsfImportbericht &b)
 {
+    if (b.rundenUnveraendert > 0) {
+        const QString gleich = WdsfTurnierDialog::tr("Ergebnisse: %n Runde(n) wie bei der WDSF, nichts geändert.", nullptr, b.rundenUnveraendert);
+        WdsfImportbericht neue = b;
+        neue.rundenUnveraendert = 0;
+        if (b.runden > 0)
+            return gleich + QLatin1Char(' ') + wdsfErgebnisText(neue);
+        return b.abgeschlossen > 0 ? gleich + QLatin1Char(' ') + WdsfTurnierDialog::tr("%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.", nullptr, b.abgeschlossen) : gleich;
+    }
     if (b.runden == 0)
         return b.ohneErgebnisse > 0 && b.ohneErgebnisse >= b.turniere ? WdsfTurnierDialog::tr("Ergebnisse: Die WDSF führt noch keine.")
                                                                       : WdsfTurnierDialog::tr("Ergebnisse: keine Runde übernommen.");
@@ -66,7 +74,7 @@ QString wdsfUebernahmeText(const WdsfImportbericht &b, const WdsfUebernahme &was
     }
     if (was.ergebnisse) {
         if (b.rundenVerworfen > 0)
-            z << WdsfTurnierDialog::tr("Runden: %n bisherige des Turniers verworfen.", nullptr, b.rundenVerworfen);
+            z << WdsfTurnierDialog::tr("Runden: %n durch den Stand der WDSF ersetzt.", nullptr, b.rundenVerworfen);
         z << wdsfErgebnisText(b);
     }
     if (mitHinweisen && !b.hinweise.isEmpty())
@@ -418,6 +426,10 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     m_ersetzen->setToolTip(tr("Nötig, um einen früher übernommenen Stand zu erneuern. Hat ein Turnier hier mehr Runden als bei der WDSF, "
                               "bleiben seine Runden in jedem Fall stehen."));
     layout->addWidget(m_ersetzen);
+    m_abweichende = new QCheckBox(tr("Auch Turniere ersetzen, die hier anders stehen"), this);
+    m_abweichende->setToolTip(tr("Eigene Korrekturen, Ausfälle und Disqualifikationen gehen dabei verloren, soweit die WDSF sie nicht hat. "
+                                 "Die Vorschau nennt die Startnummern."));
+    layout->addWidget(m_abweichende);
 
     auto *zeile = new QHBoxLayout;
     m_abrufen = new QPushButton(tr("Erneut abrufen"), this);
@@ -448,6 +460,10 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     connect(m_liste, &QListWidget::itemChanged, this, veraltet);
     connect(m_ergebnisse, &QCheckBox::toggled, this, veraltet);
     connect(m_ersetzen, &QCheckBox::toggled, this, veraltet);
+    connect(m_abweichende, &QCheckBox::toggled, this, [this] { // ändert nur, was mit den abgerufenen Daten geschieht
+        if (m_geladen)
+            zeigeVorschau();
+    });
     connect(m_abrufen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::rufeAb);
     connect(m_uebernehmen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::uebernimm);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &WdsfAktualisierenDialog::reject);
@@ -464,37 +480,9 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     connect(&m_lader, &WdsfVeranstaltungslader::datenGeladen, this, [this](const WdsfVeranstaltungsdaten &daten) {
         m_laedt = false;
         m_fortschritt->hide();
-        // Vorschau auf einer Kopie; übernommen wird später in den dann aktuellen Stand.
-        Veranstaltung kopie = m_v;
-        m_posten.clear();
-        m_inDeutschland = 0;
-        QStringList text;
-        int runden = 0;
-        const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-        for (const WdsfWettbewerbsdaten &d : daten.wettbewerbe)
-            for (Turnier &t : kopie.turniere) {
-                if (wdsfWettbewerbsnummer(t) != d.wettbewerb.id)
-                    continue;
-                m_inDeutschland += !wdsfErstEsvGrund(d.wettbewerb, t).isEmpty();
-                WdsfImportbericht b;
-                WdsfUebernahme was = auswahl();
-                was.ohneEsv = true; // nur die Vorschau; vor dem Übernehmen kommt die Rückfrage
-                uebernimmWdsf(kopie, t, d, was, b, [this](const QString &land) { return kuerzel(land); }, jetzt);
-                text << turniername(t) << wdsfUebernahmeText(b, auswahl()) << QString();
-                runden += b.runden;
-                m_posten << Posten{t.id, d};
-                break;
-            }
-        m_vorschau->setPlainText(text.join(QLatin1Char('\n')));
-        m_geladen = !m_posten.isEmpty();
-        QString stand = tr("Abgerufen um %1: %2 Turniere, %3 Runden mit Wertungen.")
-                            .arg(QTime::currentTime().toString(QStringLiteral("HH:mm")))
-                            .arg(m_posten.size())
-                            .arg(runden);
-        if (m_inDeutschland > 0)
-            stand += QLatin1Char('\n') + tr("Turniere in Deutschland, die nicht aus der ESV stammen: %1. „Übernehmen“ fragt deshalb nach.").arg(m_inDeutschland);
-        zeige(stand, m_inDeutschland > 0);
-        aktualisiere();
+        m_daten = daten;
+        m_abgerufen = QTime::currentTime();
+        zeigeVorschau();
     });
     m_client.laender([this](const WdsfErgebnis<QList<WdsfLand>> &e) {
         for (const WdsfLand &l : e.wert)
@@ -505,11 +493,47 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     QMetaObject::invokeMethod(this, &WdsfAktualisierenDialog::rufeAb, Qt::QueuedConnection);
 }
 
+void WdsfAktualisierenDialog::zeigeVorschau()
+{
+    // Vorschau auf einer Kopie; übernommen wird später in den dann aktuellen Stand.
+    Veranstaltung kopie = m_v;
+    m_posten.clear();
+    m_inDeutschland = 0;
+    QStringList text;
+    int runden = 0;
+    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    for (const WdsfWettbewerbsdaten &d : m_daten.wettbewerbe)
+        for (Turnier &t : kopie.turniere) {
+            if (wdsfWettbewerbsnummer(t) != d.wettbewerb.id)
+                continue;
+            m_inDeutschland += !wdsfErstEsvGrund(d.wettbewerb, t).isEmpty();
+            WdsfImportbericht b;
+            WdsfUebernahme was = auswahl();
+            was.ohneEsv = true; // nur die Vorschau; vor dem Übernehmen kommt die Rückfrage
+            uebernimmWdsf(kopie, t, d, was, b, [this](const QString &land) { return kuerzel(land); }, jetzt);
+            text << turniername(t) << wdsfUebernahmeText(b, auswahl()) << QString();
+            runden += b.runden;
+            m_posten << Posten{t.id, d};
+            break;
+        }
+    m_vorschau->setPlainText(text.join(QLatin1Char('\n')));
+    m_geladen = !m_posten.isEmpty();
+    QString stand = tr("Abgerufen um %1: %2 Turniere, %3 Runden mit Wertungen.")
+                        .arg(m_abgerufen.toString(QStringLiteral("HH:mm")))
+                        .arg(m_posten.size())
+                        .arg(runden);
+    if (m_inDeutschland > 0)
+        stand += QLatin1Char('\n') + tr("Turniere in Deutschland, die nicht aus der ESV stammen: %1. „Übernehmen“ fragt deshalb nach.").arg(m_inDeutschland);
+    zeige(stand, m_inDeutschland > 0);
+    aktualisiere();
+}
+
 WdsfUebernahme WdsfAktualisierenDialog::auswahl() const
 {
     WdsfUebernahme was;
     was.ergebnisse = m_ergebnisse->isChecked();
     was.rundenErsetzen = was.ergebnisse && m_ersetzen->isChecked();
+    was.auchAbweichende = was.rundenErsetzen && m_abweichende->isChecked();
     was.ohneEsv = m_ohneEsv;
     return was;
 }
@@ -534,6 +558,7 @@ void WdsfAktualisierenDialog::aktualisiere()
     m_liste->setEnabled(!m_laedt);
     m_ergebnisse->setEnabled(!m_laedt);
     m_ersetzen->setEnabled(!m_laedt && m_ergebnisse->isChecked());
+    m_abweichende->setEnabled(m_ersetzen->isEnabled() && m_ersetzen->isChecked());
     m_abrufen->setEnabled(!m_laedt && wahl);
     m_uebernehmen->setEnabled(!m_laedt && m_geladen);
 }

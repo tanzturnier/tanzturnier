@@ -236,6 +236,10 @@ struct Platz {
                 ++gespeichert;
             b->standGeaendert(); // wie Hauptfenster::bearbeitet
         });
+        QObject::connect(b, &Netzbetrieb::teamEmpfangen, b, [this](const Starter &team, const Teamaenderung &a) { // wie Hauptfenster::uebernehmeTeam
+            uebernimmTeamaenderung(v, team, a);
+            b->standGeaendert();
+        });
         // Kopf-Ausschnitt eines Sperrinhabers (2026-12-21): wie NetzAnbindung.
         QObject::connect(b, &Netzbetrieb::kopfteilEmpfangen, b,
                          [this](const QString &bereich, const QJsonObject &teil, const QString &,
@@ -277,6 +281,9 @@ struct Platz {
                     v.starter.push_back(s);
             if (Turnier *x = turnier(t.id))
                 *x = t;
+        });
+        QObject::connect(b, &Netzbetrieb::teamEmpfangen, b, [this](const Starter &team, const Teamaenderung &a) { // wie Hauptfenster::uebernehmeTeam
+            uebernimmTeamaenderung(v, team, a);
         });
         QObject::connect(b, &Netzbetrieb::checkinEintragen, b, [this](int id, const Checkinbuchung &c) {
             if (Turnier *t = turnier(id))
@@ -2415,6 +2422,190 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.size(), 1, 5000);
         QVERIFY(!findeStarter(hr.v, 5000003));
         QCOMPARE(leseGesicherteEingabe(abgelehnt[0][2].toString()).starter.size(), 1);
+    }
+
+    // Prüfrunde 3, R3-NP-1: Aktive und Startende stehen am Starter; am Arbeitsplatz geändert kamen sie nie am Hauptrechner an.
+    static Veranstaltung mitTeam(const char *kennung)
+    {
+        Veranstaltung v = probe2b(kennung);
+        Starter &s = v.starter.front();
+        s.art = StarterArt::Team;
+        s.teamname = "Team Erfunden";
+        for (const char *n : {"Alt", "Bleibt"})
+            s.aufstellung.push_back({{"Probe", n, {}, {}}, "w", "GER", true});
+        v.turniere.front().wettbewerbsart = "FormationJMC";
+        return v;
+    }
+    static void wechsleAktive(Platz &p, const Aktivenaenderung &a, const std::vector<std::string> &startende = {})
+    {
+        Teamaenderung t;
+        if (!startende.empty() && p.turnier(1)->runden.empty())
+            t.vorher = {aufgestellte(*findeStarter(p.v, 1))};
+        QVERIFY(aendereAktive(p.v, a) == Aktivenfehler::Keiner);
+        merkeAenderung(t, a);
+        if (!startende.empty()) {
+            setzeStartende(p.v, *p.turnier(1), 0, 1, startende);
+            t.startende = p.turnier(1)->runden.empty();
+        }
+        p.b->teamGeaendert(1, 1, t); // wie AblaufSeite::aufstellungen
+        p.b->turnierBearbeitet(1);
+        p.b->standJetztSenden();
+    }
+    static QString aktive(const Veranstaltung &v) // „*“ = aufgestellt
+    {
+        QStringList l;
+        for (const Aktiver &a : findeStarter(v, 1)->aufstellung)
+            l << QString::fromStdString(a.person.nachname) + (a.startet ? QStringLiteral("*") : QString());
+        l.sort();
+        return l.join(u' ');
+    }
+    static Aktiver neuerAktiver(const char *nachname) { return {{"Probe", nachname, {}, {}}, "w", "GER", false}; }
+
+    void aufstellungVomArbeitsplatz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-np1a")));
+        QVERIFY(a1.sperre(1));
+        QSignalSpy nichtDort(a1.b, &Netzbetrieb::teamAbgelehnt);
+        const auto beimFuehren = [&] { // was das Hauptfenster beim Führen zeigt
+            const auto v = a1.b->mitEmpfangenemKopf(a1.v);
+            return v ? aktive(*v) : QString();
+        };
+        // Vor der ersten Runde: neue Person, und sie tanzt statt „Alt“.
+        wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+        const QString soll = QStringLiteral("Alt Bleibt* Neu*");
+        QCOMPARE(aktive(a1.v), soll);
+        QCOMPARE(beimFuehren(), soll); // auch bevor der Hauptrechner bestätigt hat
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(hr.v), soll, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(a2.v), soll, 5000);
+        QCOMPARE(beimFuehren(), soll);
+        // Nach Rundenbeginn steht die Aufstellung in der Runde, die Person aber weiter am Team.
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {a1.turnier(1)->meldungen.front().startnummer};
+        a1.turnier(1)->runden = {r};
+        wechsleAktive(a1, {1, {}, neuerAktiver("Spaet")}, {"Bleibt, Probe", "Spaet, Probe"});
+        QTRY_VERIFY_WITH_TIMEOUT(aktive(hr.v).contains(QStringLiteral("Spaet")), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(startende(*hr.turnier(1), 0, *findeStarter(hr.v, 1)), (std::vector<std::string>{"Bleibt, Probe", "Spaet, Probe"}), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(aktive(a2.v).contains(QStringLiteral("Spaet")), 5000);
+        QVERIFY(beimFuehren().contains(QStringLiteral("Spaet")));
+        // Danach gilt wieder der Hauptrechner: Was dort am Team geändert wird, überdeckt hier nichts.
+        QVERIFY(aendereAktive(hr.v, {1, "Alt, Probe", neuerAktiver("Berichtigt")}) == Aktivenfehler::Keiner);
+        hr.b->standGeaendert();
+        QTRY_VERIFY_WITH_TIMEOUT(beimFuehren().contains(QStringLiteral("Berichtigt")), 5000);
+        QVERIFY(!beimFuehren().contains(QStringLiteral("Alt")));
+        QCOMPARE(nichtDort.size(), 0);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N3: Der Hauptrechner hat dasselbe Team inzwischen selbst geändert und trägt die Änderung vom
+    // Arbeitsplatz nicht ein. Dort gilt sie dann nicht als erledigt, sondern liegt in der Prüfliste.
+    void aufstellungGleichzeitigGeaendert()
+    {
+        for (const bool unterbrochen : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, mitTeam(unterbrochen ? "kennung-n3b" : "kennung-n3a")));
+            QVERIFY(a1.sperre(1));
+            QSignalSpy nichtDort(a1.b, &Netzbetrieb::teamAbgelehnt);
+            if (unterbrochen)
+                a1.b->knoten()->setzeNetzUnterbrochen(true);
+            QVERIFY(aendereAktive(hr.v, {1, "Alt, Probe", neuerAktiver("Dort")}) == Aktivenfehler::Keiner);
+            if (unterbrochen)
+                hr.b->standJetztSenden(); // sonst erfährt es der Arbeitsplatz erst mit der Antwort
+            wechsleAktive(a1, {1, "Alt, Probe", neuerAktiver("Hier")});
+            if (unterbrochen)
+                a1.b->knoten()->setzeNetzUnterbrochen(false);
+            QTRY_COMPARE_WITH_TIMEOUT(nichtDort.size(), 1, 15000);
+            QCOMPARE(aktive(hr.v), QStringLiteral("Bleibt* Dort*"));
+            QCOMPARE(nichtDort[0][0].toInt(), 1);
+            const GesicherteEingabe e = leseGesicherteEingabe(nichtDort[0][2].toString());
+            QVERIFY(e.lesbar());
+            const auto zeilen = vergleicheMitStand(hr.v, e);
+            QVERIFY(std::any_of(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.hinweis.contains(QStringLiteral("Hier")); }));
+            // Der Arbeitsplatz zeigt wieder den Hauptrechner und führt das Turnier weiter.
+            QVERIFY(a1.b->haeltSperre(1));
+            QTRY_COMPARE_WITH_TIMEOUT(aktive(*a1.b->mitEmpfangenemKopf(a1.v)), QStringLiteral("Bleibt* Dort*"), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty(), 5000);
+            a1.turnier(1)->titel = "weiter";
+            a1.b->turnierBearbeitet(1);
+            a1.b->standJetztSenden();
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("weiter"), 5000);
+            QCOMPARE(nichtDort.size(), 1);
+        }
+    }
+
+    // Der Hauptrechner gibt frei, während „Aufstellungen …“ offen ist: Was der Dialog dann einträgt, liegt in der Prüfliste.
+    void aufstellungNachVerlorenerSperre()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-np1d")));
+        QVERIFY(a1.sperre(1));
+        a1.b->setzeAufschub([] { return true; });
+        QVERIFY(hr.b->sperreAufheben(1));
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->haeltSperre(1), 3000);
+        wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+        const GesicherteEingabe e = leseGesicherteEingabe(a1.b->sichereVerspaetete(1)); // ruft Hauptfenster::bearbeitet
+        QVERIFY(e.lesbar());
+        Veranstaltung ziel = hr.v;
+        QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+        QCOMPARE(aktive(ziel), QStringLiteral("Alt Bleibt* Neu*"));
+    }
+
+    // Hauptrechner nicht erreichbar, dann Absturz: Die Aufstellung kommt beim nächsten Verbinden an. Führt inzwischen ein
+    // anderer Arbeitsplatz das Turnier, liegt sie in der Prüfliste.
+    void aufstellungUeberstehtAbsturz()
+    {
+        for (const bool uebernommen : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2, neu;
+            const char *kennung = uebernommen ? "kennung-np1c" : "kennung-np1b";
+            QVERIFY(aufbau(f, hr, a1, a2, mitTeam(kennung)));
+            const QString id = a1.b->einstellungen().rechnerKennung;
+            QVERIFY(a1.sperre(1));
+            a1.b->knoten()->setzeNetzUnterbrochen(true);
+            // Nur das Team, nichts am Turnier selbst.
+            wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+            const QDir laufend(f.dir.filePath(QStringLiteral("AP1/laufend")));
+            QCOMPARE(laufend.entryList(QDir::Files).size(), 1);
+            const QString datei = laufend.filePath(laufend.entryList(QDir::Files).first()), kopie = f.dir.filePath(QStringLiteral("absturz.json"));
+            QVERIFY(QFile::copy(datei, kopie));
+            std::erase_if(f.betriebe, [&](const auto &b) { return b.get() == a1.b; });
+            QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).removeRecursively();
+            QVERIFY(QDir().mkpath(laufend.path()));
+            QFile::remove(datei);
+            QVERIFY(QFile::copy(kopie, datei));
+            if (uebernommen) {
+                QVERIFY(hr.b->sperreAufheben(1));
+                QVERIFY(a2.sperre(1));
+                a2.turnier(1)->titel = "inzwischen geändert";
+                a2.b->turnierBearbeitet(1);
+                a2.b->standJetztSenden();
+                QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("inzwischen geändert"), 5000);
+            }
+            neu.b = f.neu(QStringLiteral("AP1"), false, id);
+            QVERIFY(neu.b);
+            neu.alsArbeitsplatz();
+            QSignalSpy erledigt(neu.b, &Netzbetrieb::laufendErledigt);
+            QTRY_VERIFY_WITH_TIMEOUT(finde(neu.b, QLatin1String(kennung)).has_value(), 3000);
+            QCOMPARE(neu.b->verbinden(*finde(neu.b, QLatin1String(kennung))), Netzbetrieb::Verbinden::Ok);
+            const QString soll = QStringLiteral("Alt Bleibt* Neu*");
+            QTRY_COMPARE_WITH_TIMEOUT(erledigt.size(), 1, 8000);
+            if (!uebernommen) {
+                QTRY_COMPARE_WITH_TIMEOUT(aktive(hr.v), soll, 8000);
+                continue;
+            }
+            QCOMPARE(aktive(hr.v), QStringLiteral("Alt* Bleibt*"));
+            const GesicherteEingabe e = leseGesicherteEingabe(erledigt.first().at(1).toString());
+            QVERIFY(e.lesbar());
+            const auto zeilen = vergleicheMitStand(hr.v, e);
+            QVERIFY(std::any_of(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.was.contains(QStringLiteral("Team Erfunden")); }));
+            Veranstaltung ziel = hr.v;
+            QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+            QCOMPARE(aktive(ziel), soll);
+        }
     }
 
     void stammdatenAmArbeitsplatzGesperrt()

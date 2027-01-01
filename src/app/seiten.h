@@ -41,6 +41,8 @@ namespace tz {
 class FormSpiegel;
 class Webserver;
 
+struct Teamaenderung; // kern/aufstellung.h
+
 struct Kontext {
     Webserver *server = nullptr;
     std::function<void(int turnier)> checkin; // Check-in öffnen (-1: alle Tage)
@@ -111,6 +113,8 @@ struct Kontext {
     std::function<bool()> arbeitsplatz;
     // Grund, wenn ein neuer Starter hier gerade nicht nachgemeldet werden kann. Leer = erlaubt.
     std::function<QString()> nachmeldenGesperrt;
+    // Am Arbeitsplatz: An einem Team des Turniers wurden Aktive oder Startende geändert; vor geaendert().
+    std::function<void(int turnierId, int starterId, const Teamaenderung &a)> teamGeaendert;
     // Ebenso, bevor ein Starter samt Wertungen herausgenommen wird (paarsperre.h).
     std::function<bool(QString *fehler)> sichereVorHerausnehmen;
     // Nach einer Sperre: alle öffentlichen Ausgaben jetzt, nicht erst nach ihrer Ruhezeit. Rückgabe: was von Hand

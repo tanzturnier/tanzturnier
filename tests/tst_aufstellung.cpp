@@ -87,6 +87,91 @@ private slots:
         QCOMPARE(w.turniere[0].runden[1].aufstellungen[0].aktive, (std::vector<std::string>{"DE2", "DE5"}));
     }
 
+    // Prüfrunde 3, R3-NP-1: Änderungen an den Aktiven auf einen anderen Rechner nachtragen, auch zweimal und in dessen Stand.
+    void teamaenderungNachtragen()
+    {
+        Veranstaltung hier = veranstaltung("Formation"), dort = hier;
+        const auto wechsle = [](Veranstaltung &v, Teamaenderung &t, const Aktivenaenderung &a) {
+            QVERIFY(aendereAktive(v, a) == Aktivenfehler::Keiner);
+            merkeAenderung(t, a);
+        };
+        Teamaenderung t;
+        wechsle(hier, t, {7, {}, aktiver("Neu", "Nele", "", "w", "GER", false)});
+        wechsle(hier, t, {7, "Neu, Nele", aktiver("Neumann", "Nele", "", "w", "GER", false)}); // gleich noch berichtigt
+        wechsle(hier, t, {7, "DE6", std::nullopt});
+        QCOMPARE(t.aktive.size(), std::size_t(2));
+        setzeStartende(hier, hier.turniere[0], 0, 7, {"DE1", "DE5", "Neumann, Nele"});
+        t.startende = true;
+        // Dort kam inzwischen selbst jemand dazu; das bleibt.
+        QVERIFY(aendereAktive(dort, {7, {}, aktiver("Dort", "Dana", "", "w", "GER", false)}) == Aktivenfehler::Keiner);
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(uebernimmTeamaenderung(dort, hier.starter[0], t).empty());
+            QCOMPARE(dort.starter[0].aufstellung.size(), std::size_t(7));
+            QCOMPARE(startende(dort.turniere[0], 0, dort.starter[0]), startende(hier.turniere[0], 0, hier.starter[0]));
+        }
+        // Dort schon angetreten: lässt sich nicht entfernen und wird genannt.
+        Veranstaltung getanzt = veranstaltung("Formation");
+        getanzt.turniere[0].runden.resize(1);
+        getanzt.turniere[0].runden[0].startnummern = {getanzt.turniere[0].meldungen[0].startnummer};
+        QCOMPARE(uebernimmTeamaenderung(getanzt, hier.starter[0], Teamaenderung{{{{"DE1"}, {}}}, false}), (std::vector<std::string>{"DE1"}));
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N3: Am Hauptrechner und am Arbeitsplatz wird dasselbe Team gleichzeitig geändert.
+    void gleichzeitigGeaendert()
+    {
+        const Veranstaltung start = veranstaltung("Formation");
+        const auto neumann = aktiver("Neumann", "Nele", "", "w", "GER", false), nimmt = aktiver("Nimmt", "Nora", "", "w", "GER", false);
+        Veranstaltung basis = start;
+        QVERIFY(aendereAktive(basis, {7, {}, aktiver("Neu", "Nele", "", "w", "GER", false)}) == Aktivenfehler::Keiner);
+        const auto zahl = [](const Veranstaltung &v) { return v.starter[0].aufstellung.size(); };
+        // Hier berichtigt; dort anders berichtigt oder entfernt.
+        for (const bool entfernt : {false, true}) {
+            Veranstaltung hier = basis, dort = basis;
+            Teamaenderung t;
+            QVERIFY(aendereAktive(hier, {7, "Neu, Nele", neumann}) == Aktivenfehler::Keiner);
+            merkeAenderung(t, {7, "Neu, Nele", neumann});
+            QVERIFY(aendereAktive(dort, {7, "Neu, Nele", entfernt ? std::nullopt : std::optional(nimmt)}) == Aktivenfehler::Keiner);
+            const auto vorher = zahl(dort);
+            const auto offen = uebernimmTeamaenderung(dort, hier.starter[0], t);
+            QCOMPARE(offen.size(), std::size_t(1));
+            QVERIFY2(offen[0].find("Neumann") != std::string::npos, offen[0].c_str());
+            QCOMPARE(zahl(dort), vorher);
+            QVERIFY(!teamaenderungWirkt(dort, hier.starter[0], t));
+        }
+        // Neu eingetragen und gleich berichtigt: dort noch unbekannt, also anlegen.
+        Veranstaltung hier = basis, dort = start;
+        Teamaenderung t;
+        merkeAenderung(t, {7, {}, aktiver("Neu", "Nele", "", "w", "GER", false)});
+        QVERIFY(aendereAktive(hier, {7, "Neu, Nele", neumann}) == Aktivenfehler::Keiner);
+        merkeAenderung(t, {7, "Neu, Nele", neumann});
+        QVERIFY(uebernimmTeamaenderung(dort, hier.starter[0], t).empty());
+        QCOMPARE(zahl(dort), zahl(basis));
+        QVERIFY(teamaenderungWirkt(dort, hier.starter[0], t));
+
+        // Auswahl der Startenden: Die von dort bleibt, wenn sie inzwischen anders ist.
+        const auto waehle = [](Veranstaltung &v, const std::vector<std::string> &l) { setzeStartende(v, v.turniere[0], 0, 7, l); };
+        hier = dort = start;
+        t = {};
+        t.startende = true;
+        t.vorher = {aufgestellte(hier.starter[0])};
+        waehle(hier, {"DE1", "DE5"});
+        waehle(dort, {"DE2", "DE5"});
+        QCOMPARE(uebernimmTeamaenderung(dort, hier.starter[0], t).size(), std::size_t(1));
+        QCOMPARE(aufgestellte(dort.starter[0]), (std::vector<std::string>{"DE2", "DE5"}));
+        QVERIFY(!teamaenderungWirkt(dort, hier.starter[0], t));
+        // Zwei Änderungen hintereinander, die erste ist dort schon angekommen.
+        dort = start;
+        QVERIFY(uebernimmTeamaenderung(dort, hier.starter[0], t).empty());
+        Teamaenderung zweite{{}, true, {aufgestellte(hier.starter[0])}};
+        waehle(hier, {"DE5"});
+        merkeAenderung(t, zweite);
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(uebernimmTeamaenderung(dort, hier.starter[0], t).empty());
+            QCOMPARE(aufgestellte(dort.starter[0]), (std::vector<std::string>{"DE5"}));
+            QVERIFY(teamaenderungWirkt(dort, hier.starter[0], t));
+        }
+    }
+
     // 2.10: Grenzen, bei Formation Standard/Latein je Geschlecht, sonst gesamt; Ausländer
     void grenzen()
     {

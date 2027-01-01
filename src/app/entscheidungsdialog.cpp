@@ -1,6 +1,7 @@
 #include "entscheidungsdialog.h"
 
 #include "anzeigenamen.h"
+#include "systemmeldung.h"
 
 #include "kern/ajs.h"
 #include "kern/rundenablauf.h"
@@ -134,8 +135,17 @@ std::optional<Abwaegungsantwort> frageAbwaegung(QWidget *eltern, const Punktesch
 }
 
 bool legeNaechsteRundeMitEntscheidungAn(QWidget *eltern, Turnier &t, int ri, int anzahl, Rundenart art,
-                                        const Regelwerk &regeln, const std::string &jetzt, std::string *fehler)
+                                        const Regelwerk &regeln, const std::string &jetzt, std::string *fehler,
+                                        const std::function<bool(const QString &, const QString &)> &frage)
 {
+    if (const std::string offen = uneingecheckteGesetzte(t, ri, regeln); !offen.empty() && (frage || (eltern && eltern->isVisible()))) {
+        const QString titel = QObject::tr("Nächste Runde"), text = kernText(offen) + QStringLiteral("\n\n") + QObject::tr("Die Runde ohne sie anlegen?");
+        if (!(frage ? frage(titel, text) : Systemmeldung::bestaetige(eltern, titel, text, QObject::tr("Runde anlegen")))) {
+            if (fehler)
+                fehler->clear();
+            return false;
+        }
+    }
     const Ablaufentscheidung e = offeneEntscheidung(t, ri, anzahl, regeln);
     if (!e.noetig)
         return ri >= 0 && ri < static_cast<int>(t.runden.size()) && istAjsRunde(t.runden[static_cast<std::size_t>(ri)])

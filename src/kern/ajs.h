@@ -297,6 +297,8 @@ struct AjsAuswahl {
     std::string hinweis;
 };
 AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale = false);
+// Reicht der Gleichstand an der vorgegebenen Grenze (zuQualifizieren) bis zum letzten Paar? Nur dann scheidet niemand aus.
+bool ajsAlleGleichstehend(const Runde &r, const AjsAuswertung &e, bool zumFinale);
 
 // Legt nach der AJS-Runde `ri` die nächste Runde mit den besten `anzahl`
 // Paaren an (anzahl = mitAllen; ohne nur beim Schnitt ins Finale).

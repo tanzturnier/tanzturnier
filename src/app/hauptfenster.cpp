@@ -746,6 +746,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                             : QString();
     };
     m_kontext.arbeitsplatz = [this] { return m_nurAnsicht; };
+    m_kontext.teamGeaendert = [this](int turnierId, int starterId, const Teamaenderung &a) {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb())
+            nb->teamGeaendert(turnierId, starterId, a);
+    };
     m_kontext.nachmeldenGesperrt = [this] {
         if (!m_nurAnsicht || m_veranstaltung.startnummernModus == StartnummernModus::JeTurnier)
             return QString();
@@ -4104,6 +4108,7 @@ void Hauptfenster::wdsfAktualisieren()
             uebernimmWdsf(m_veranstaltung, *t, p.daten, was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); }, jetzt);
             ++gesamt.turniere;
             gesamt.runden += b.runden;
+            gesamt.rundenUnveraendert += b.rundenUnveraendert;
             gesamt.abgeschlossen += b.abgeschlossen;
             gesamt.ohneErgebnisse += b.ohneErgebnisse;
             gesamt.rundenRoh += b.rundenRoh;
@@ -4596,16 +4601,23 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
     QString f;
     if (!wendeGesicherteEingabeAn(neu, e, gesperrt, &f))
         return fehlschlag(f);
+    QList<Teameingabe> teams = teamsAus(e.starter);
+    for (Teameingabe &x : teams) // verglichen wurde mit dem Stand von jetzt, nicht mit dem von damals
+        if (const Starter *s = findeStarter(m_veranstaltung, x.team.id); s && x.aenderung.startende)
+            x.aenderung.vorher = {aufgestellte(*s)};
     const Seitenwahl gezeigt = seitenwahl();
     m_veranstaltung = std::move(neu);
     zeigeWieder(gezeigt);
     abgleichen(); // offene Turnierfenster nachziehen
     if (m_nurAnsicht) {
         // Arbeitsplatz: normaler Auftragsweg, wie eine Eingabe auf der Seite.
-        if (const auto id = netz::turnierAusBereich(e.bereich))
+        if (const auto id = netz::turnierAusBereich(e.bereich)) {
+            for (const Teameingabe &x : std::as_const(teams))
+                nb->teamGeaendert(*id, x.team.id, x.aenderung);
             nb->turnierBearbeitet(*id);
-        else
+        } else {
             nb->kopfBearbeitet(e.bereich);
+        }
         aktualisiereTitel();
     } else {
         bearbeitet(); // Hauptrechner: verteilt den Stand
@@ -4800,6 +4812,22 @@ void Hauptfenster::uebernehmeStarter(const Starter &s)
 {
     if (!m_nurAnsicht && !zeigtAuswahl() && !findeStarter(m_veranstaltung, s.id))
         m_veranstaltung.starter.push_back(s); // gespeichert und verteilt mit dem Turnier
+}
+
+QStringList Hauptfenster::uebernehmeTeam(const Starter &team, const Teamaenderung &a)
+{
+    if (zeigtAuswahl())
+        return {};
+    QStringList offen;
+    for (const std::string &x : uebernimmTeamaenderung(m_veranstaltung, team, a))
+        offen << QString::fromStdString(x);
+    m_abgleichTakt->start();
+    if (!m_nurAnsicht) {
+        bearbeitet(); // verteilt
+        if (!m_pfad.isEmpty())
+            speichereJetzt();
+    }
+    return offen;
 }
 
 void Hauptfenster::uebernehmeLaufenden(const Turnier &t, const QList<Starter> &neueStarter)

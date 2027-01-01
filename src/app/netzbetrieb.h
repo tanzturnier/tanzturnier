@@ -65,6 +65,7 @@
 // Hauptfenster) werden gezählt; frei wird erst, wenn keiner mehr hält.
 #pragma once
 
+#include "kern/aufstellung.h"
 #include "kern/checkin.h"
 #include "kern/modell.h"
 #include "netz/knoten.h"
@@ -349,6 +350,9 @@ public:
     void setzeAufschub(std::function<bool()> f) { m_aufschub = std::move(f); }
     // Arbeitsplatz: Turnier im Arbeitsstand bearbeitet -> entprellt senden.
     void turnierBearbeitet(int turnierId);
+    // Arbeitsplatz: An einem Team dieses Turniers wurden Aktive oder Startende geändert. Die Änderung steht am Starter und geht mit
+    // dem nächsten Auftrag des Turniers hinaus. Vor turnierBearbeitet() aufrufen.
+    void teamGeaendert(int turnierId, int starterId, const Teamaenderung &a);
     // Eingaben, die noch nicht vom Hauptrechner bestätigt sind (alle Turniere).
     int nichtUebertragen() const;
     // Hält dieser Rechner etwas zum Bearbeiten (offenes Turnierfenster, Seite)?
@@ -505,6 +509,11 @@ signals:
     void nummernkonflikt(int turnierId, const QString &text);
     // Hauptrechner: am Arbeitsplatz nachgemeldeter Starter, kommt vor seinem Turnier.
     void starterEmpfangen(const tz::Starter &s);
+    // Änderung am Team in den Arbeitsstand eintragen (uebernimmTeamaenderung). Hauptrechner: vom Arbeitsplatz, kommt nach
+    // seinem Turnier. Arbeitsplatz: aus einem Stand vor einem Absturz, nach laufenderStand.
+    void teamEmpfangen(const tz::Starter &team, const tz::Teamaenderung &a);
+    // Arbeitsplatz: Der Hauptrechner hat das Turnier angenommen, die Änderung am Team aber nicht (ganz) eingetragen.
+    void teamAbgelehnt(int turnierId, const QString &teams, const QString &gesichert);
     // Hauptrechner: Turnier vom Arbeitsplatz übernommen -> Modell aktualisieren.
     void turnierEmpfangen(const tz::Turnier &t, const QString &vonRechner);
     // 2026-12-21. Antwort auf bereichAnfordern (alle Bereiche, auch Turniere).
@@ -569,6 +578,7 @@ private:
     netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
     void merkeTurniersperren();
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
+    QJsonArray starterImAuftrag(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const; // dazu geänderte Teams
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
     QString laufendPfad(int turnierId) const;
     bool schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
@@ -741,6 +751,18 @@ private:
     QHash<int, bool> m_freigabeWartet;       // AP: true = verneint, false = wird gefragt
     QSet<int> m_laufend;                     // AP: Stände auf der Platte, die auf ihre Sperre warten
     QHash<int, QByteArray> m_laufendStand;   // AP: zuletzt geschriebener Stand
+    // AP: am Team geändert, Turnier -> Starter. Bleibt, bis der Hauptrechner bestätigt hat und sein Kopf danach hier ist;
+    // bis dahin legt mitEmpfangenemKopf() die Änderung über den empfangenen Starter.
+    struct Teamstand {
+        Teamaenderung aenderung;
+        int stand = 0, gestellt = 0; // Zahl der Änderungen, davon im letzten Auftrag
+        quint64 bestaetigt = 0;      // Nummer beim Hauptrechner, 0 = offen
+        Starter team;                // wie hier geändert; der Arbeitsstand kann inzwischen wieder den Hauptrechner zeigen
+    };
+    // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
+    bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort
+    QHash<int, QMap<int, Teamstand>> m_teams;
+    bool m_kopfErneut = false; // Hauptrechner: den Kopf beim nächsten Verteilen auch unverändert senden
     QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
     struct Bestaetigt {

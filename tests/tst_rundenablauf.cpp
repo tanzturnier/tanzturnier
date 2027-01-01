@@ -425,13 +425,13 @@ private slots:
         std::string fehler;
         QVERIFY2(legeErsteRundeAn(t, true, *w, &fehler), fehler.c_str());
         QCOMPARE(t.runden.front().startnummern.size(), std::size_t(25));
-        QCOMPARE(t.runden.front().zuQualifizieren, 24 - 3); // 28 Paare: erstes Ziel 24, 3 Freilose
+        QCOMPARE(t.runden.front().zuQualifizieren, 24 - 4); // 29 Paare: erstes Ziel 24, 4 Freilose, auch ohne Check-in von 130
         // Die Gesetzten steigen in der zweiten Runde ein (nur die anwesenden).
         QCOMPARE(wdsfGesetzteInFolgerunde(t, 0, *w), (std::vector<int>{101, 102, 103}));
         QVERIFY(wdsfGesetzteInFolgerunde(t, 1, *w).empty());
         const auto rest = rundenplanDesTurniers(t, true, *w);
         QVERIFY(!rest.empty());
-        QCOMPARE(rest.front().kreuze, 21);
+        QCOMPARE(rest.front().kreuze, 20);
 
         // Solo und DTV: gesetzte Paare ändern das Starterfeld nicht.
         Turnier o = t;
@@ -448,6 +448,55 @@ private slots:
         d.turnierform = "OT";
         QCOMPARE(starterfeldErsteRunde(d, true, tso("2027")).size(), std::size_t(28));
         QVERIFY(wdsfGesetzteInFolgerunde(d, 0, tso("2027")).empty());
+    }
+
+    // Prüfrunde 3, WC3-2: Freilose ohne Check-in ändern die Kreuzvorgabe nicht und werden vor der zweiten Runde genannt.
+    void wdsfFreiloseOhneCheckin()
+    {
+        const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(w);
+        Veranstaltung v;
+        v.datumVon = "2027-03-01";
+        v.regelwerk.wdsf = "2027";
+        for (const char *form : {"WDSF Open", "WDSF World Open", "WDSF WM"}) {
+            const auto feld = [&](Anwesenheit frei) { // 48 in der ersten Runde, 6 Freilose: 201 bis 206
+                Turnier t;
+                t.turnierform = form;
+                t.zulassung = form;
+                t.turnierart = "Latein";
+                t.startgruppe = "Adult";
+                for (int i = 1; i <= 54; ++i) {
+                    Meldung m;
+                    m.starterId = i;
+                    m.startnummer = i <= 48 ? 100 + i : 152 + i;
+                    m.anwesenheit = i <= 48 ? Anwesenheit::Anwesend : frei;
+                    m.gesetztFuerRunde = i <= 48 ? 0 : 2;
+                    t.meldungen.push_back(m);
+                }
+                return t;
+            };
+            const auto genannt = [&](Turnier t, Ablaufschritt s) {
+                t.ablauf.schritt = s;
+                t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+                const auto h = schrittHinweise(v, t, {}, "2027-03-01T08:00:00");
+                return std::any_of(h.begin(), h.end(), [](const std::string &x) { return x.find("Noch nicht eingecheckte Paare mit Freilos (201, 202, 203, 204, 205, 206)") != std::string::npos; });
+            };
+            std::string f;
+            Turnier offen = feld(Anwesenheit::Offen), da = feld(Anwesenheit::Anwesend), weg = feld(Anwesenheit::FehltUnentschuldigt);
+            QVERIFY(genannt(offen, Ablaufschritt::Checkin));
+            QVERIFY(!genannt(da, Ablaufschritt::Checkin));
+            QCOMPARE(rundenplanDesTurniers(offen, true, *w).front().kreuze, rundenplanDesTurniers(da, true, *w).front().kreuze);
+            for (Turnier *t : {&offen, &da, &weg})
+                QVERIFY2(legeErsteRundeAn(*t, true, *w, &f), f.c_str());
+            QCOMPARE(offen.runden[0].startnummern.size(), std::size_t(48));
+            QCOMPARE(offen.runden[0].zuQualifizieren, da.runden[0].zuQualifizieren);
+            QCOMPARE(offen.runden[0].zuQualifizieren, wdsfRundenfolge(offen, 54, 6, *w).front().kreuze);
+            QCOMPARE(weg.runden[0].zuQualifizieren, wdsfRundenfolge(weg, 48, 0, *w).front().kreuze); // fehlend: zählt nicht
+            QVERIFY(uneingecheckteGesetzte(weg, 0, *w).empty());
+            QVERIFY(genannt(offen, Ablaufschritt::Wertung) && genannt(offen, Ablaufschritt::Qualifikation));
+            QVERIFY(!genannt(da, Ablaufschritt::Qualifikation));
+            QVERIFY(wdsfGesetzteInFolgerunde(offen, 0, *w).empty()); // Absicht (annahmen.h, STERN-1)
+        }
     }
 
     // Blatt „Any WDSF Competition“: Meisterschaften, Cups, Ranglistenturniere.
@@ -1517,6 +1566,40 @@ private slots:
         anders.runden[0].kreuzsummen[7] = 12;
         anders.runden[0].kreuzsummen[6] = 4; // Nr. 8 statt Nr. 7
         QVERIFY(feldNachKorrekturOffen(anders, 0, regeln));
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N4: Alle kamen wegen eines Gleichstands weiter; nach einer Korrektur gibt es ihn nicht mehr.
+    void gleichstandEntfaelltNachKorrektur()
+    {
+        Veranstaltung v;
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 12;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        for (int nr = 1; nr <= 14; ++nr) {
+            vr.startnummern.push_back(nr);
+            vr.kreuzsummen.push_back(nr < 12 ? 20 - nr : 4); // Nr. 12 bis 14 gleich
+        }
+        vr.taenze = {"Tango"};
+        vr.schnitt = 14;
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        Runde zr;
+        zr.art = Rundenart::Zwischenrunde;
+        zr.startnummern = vr.startnummern;
+        zr.taenze = {"Tango"};
+        t.runden.push_back(zr);
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[0].kreuzsummen[13] = 3;
+        t.runden[0].kreuzsummen[12] = 3; // jetzt zwölf ohne Gleichstand
+        QVERIFY(feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten = zr.startnummern; // mit Begründung behalten
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten.clear();
+        t.runden[0].schnittBegruendung = "alle weiter"; // gleich so entschieden
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
     }
 
     void korrekturNachRundenende()

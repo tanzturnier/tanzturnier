@@ -45,8 +45,10 @@ std::optional<Abwaegungsantwort> frageAbwaegung(QWidget *eltern, const Punktesch
 // Legt die nächste Runde nach Runde `ri` an und fragt vorher, falls der Ablauf
 // eine Entscheidung verlangt. Ohne Entscheidung: legeNaechsteRundeAn bzw. nach
 // einer AJS-Runde legeFolgerundeNachAjsAn wie bisher. false mit leerem
-// `fehler`: abgebrochen.
+// `fehler`: abgebrochen. Vorher fragt sie, wenn gesetzte Paare (Freilos, Sternchen) ohne Check-in in der neuen Runde
+// fehlen würden; `frage(Titel, Text)` ersetzt diese Rückfrage, ohne sichtbares Fenster entfällt sie.
 bool legeNaechsteRundeMitEntscheidungAn(QWidget *eltern, Turnier &t, int ri, int anzahl, Rundenart art,
-                                        const Regelwerk &regeln, const std::string &jetzt, std::string *fehler);
+                                        const Regelwerk &regeln, const std::string &jetzt, std::string *fehler,
+                                        const std::function<bool(const QString &, const QString &)> &frage = {});
 
 } // namespace tz

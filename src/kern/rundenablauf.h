@@ -60,7 +60,11 @@ std::string wdsfGrundform(const std::string &turnierform);
 std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende);
+bool wdsfMitFreilosen(const Turnier &t, const Regelwerk &regeln); // Gesetzte fehlen in der ersten Runde
 std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln);
+// Warnung mit Startnummern: Freilose und Sternchenpaare, die in der Runde nach `ri` einsteigen, dort aber ohne Check-in
+// fehlen würden. ri = -1: vor der ersten Runde, alle. Leer = keine, auch in Turnieren ohne Check-in.
+std::string uneingecheckteGesetzte(const Turnier &t, int ri, const Regelwerk &regeln);
 std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln);
 // Eigener Ablauf der Regeldatei mit eigener Kreuzvorgabe (Formation): läuft nicht
 // nach der Einzeltabelle.

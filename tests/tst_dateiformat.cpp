@@ -268,6 +268,17 @@ private slots:
         const Pruefer p;
         QCOMPARE(p.wurzel["properties"]["format"]["maximum"].toInt(), kFormatHoechstens);
     }
+    // Prüfrunde 3, R3-VW-2: „Schreiben“ in der README nennt zu jeder Formatnummer, wofür sie nötig ist.
+    void readmeNenntJedesFormat()
+    {
+        const QString readme = QString::fromUtf8(lies(kOrdner + "/README.md"_L1));
+        const QString regel = readme.section("## Schreiben"_L1, 1).section("\n## "_L1, 0, 0).section("Die niedrigste Version"_L1, 1).section(u'\n', 0, 0);
+        QVERIFY(!regel.isEmpty());
+        for (int f = 3; f <= kFormatHoechstens; ++f)
+            QVERIFY2(regel.contains(QRegularExpression(u"\\b%1\\b"_s.arg(f))), qPrintable(u"Format %1 fehlt"_s.arg(f)));
+        for (const char *feld : {"nachmeldungOffen", "digitalAbgegeben", "esvRanglistenId", "ausfaelle", "dqPlatzFrei"})
+            QVERIFY2(regel.contains(QLatin1String(feld)), feld);
+    }
     // Ohne Beispiel bliebe ein Feld im Schema ungeprüft, etwa mit falschem Namen oder Typ. Steht zuletzt: Das
     // Anmelden der Regelwerke gilt für den ganzen Prozess, danach betten auch die Beispiele oben eines ein.
     void jedesFeldHatEinBeispiel()

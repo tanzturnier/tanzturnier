@@ -185,6 +185,128 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
     return Aktivenfehler::Keiner;
 }
 
+void merkeAenderung(Teamaenderung &t, const Teamaenderung &spaeter)
+{
+    t.startende = t.startende || spaeter.startende;
+    t.vorher.insert(t.vorher.end(), spaeter.vorher.begin(), spaeter.vorher.end()); // die erste kann dort schon angekommen sein
+    for (const Aktivenwechsel &w : spaeter.aktive) {
+        const auto hat = [](const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); };
+        const auto da = std::find_if(t.aktive.begin(), t.aktive.end(), [&](const Aktivenwechsel &x) { return !x.jetzt.empty() && hat(w.frueher, x.jetzt); });
+        if (da == t.aktive.end()) {
+            t.aktive.push_back(w);
+            continue;
+        }
+        for (const std::string &f : w.frueher)
+            if (!hat(da->frueher, f))
+                da->frueher.push_back(f);
+        da->jetzt = w.jetzt;
+    }
+}
+
+void merkeAenderung(Teamaenderung &t, const Aktivenaenderung &a)
+{
+    Aktivenwechsel w;
+    w.neu = a.alt.empty();
+    if (!a.alt.empty())
+        w.frueher = {a.alt};
+    if (a.neu) {
+        Aktiver neu = *a.neu;
+        neu.vonHand = true; // wie in aendereAktive
+        w.jetzt = aktivenschluessel(neu);
+    }
+    merkeAenderung(t, Teamaenderung{{w}, false, {}});
+}
+
+std::vector<std::string> uebernimmTeamaenderung(Veranstaltung &v, const Starter &von, const Teamaenderung &a)
+{
+    std::vector<std::string> offen;
+    Starter *s = findeStarter(v, von.id);
+    if (!s)
+        return {von.teamname};
+    const auto finde = [](const Starter &x, const std::string &schluessel) {
+        return std::find_if(x.aufstellung.begin(), x.aufstellung.end(), [&](const Aktiver &y) { return aktivenschluessel(y) == schluessel; });
+    };
+    for (const Aktivenwechsel &w : a.aktive) {
+        Aktivenaenderung x{s->id, {}, {}};
+        if (!w.jetzt.empty() && finde(*s, w.jetzt) != s->aufstellung.end())
+            x.alt = w.jetzt; // schon eingetragen, etwa beim zweiten Mal
+        else
+            for (const std::string &f : w.frueher)
+                if (finde(*s, f) != s->aufstellung.end()) {
+                    x.alt = f;
+                    break;
+                }
+        if (w.jetzt.empty()) {
+            if (x.alt.empty())
+                continue; // schon entfernt
+        } else if (const auto neu = finde(von, w.jetzt); neu != von.aufstellung.end()) {
+            if (x.alt.empty() && !w.frueher.empty() && !w.neu) { // dort entfernt oder anders berichtigt
+                offen.push_back(aktiverText(*neu));
+                continue;
+            }
+            x.neu = *neu;
+        } else {
+            offen.push_back(w.jetzt);
+            continue;
+        }
+        if (aendereAktive(v, x) != Aktivenfehler::Keiner)
+            offen.push_back(x.neu ? aktiverText(*x.neu) : x.alt);
+    }
+    if (a.startende) {
+        const auto menge = [](const std::vector<std::string> &l) { return std::set<std::string>(l.begin(), l.end()); };
+        const std::set<std::string> hier = menge(aufgestellte(*s)), soll = menge(aufgestellte(von));
+        const auto wieVorher = [&](const std::vector<std::string> &l) {
+            std::set<std::string> vorher = menge(l); // mit den Schlüsseln nach der Berichtigung
+            for (const Aktivenwechsel &w : a.aktive)
+                for (const std::string &f : w.frueher)
+                    if (f != w.jetzt && vorher.erase(f) && !w.jetzt.empty())
+                        vorher.insert(w.jetzt);
+            return hier == vorher;
+        };
+        if (!a.vorher.empty() && hier != soll && std::none_of(a.vorher.begin(), a.vorher.end(), wieVorher)) {
+            offen.push_back(satz("Auswahl der Startenden (hier inzwischen anders)"));
+            return offen;
+        }
+        for (const Aktiver &y : von.aufstellung) {
+            const auto da = std::find_if(s->aufstellung.begin(), s->aufstellung.end(), [&](const Aktiver &z) { return aktivenschluessel(z) == aktivenschluessel(y); });
+            if (da != s->aufstellung.end())
+                da->startet = y.startet;
+            else if (y.startet && std::find(offen.begin(), offen.end(), aktiverText(y)) == offen.end())
+                offen.push_back(aktiverText(y));
+        }
+    }
+    return offen;
+}
+
+std::vector<std::string> aufgestellte(const Starter &s)
+{
+    std::vector<std::string> l;
+    for (const Aktiver &a : s.aufstellung)
+        if (a.startet)
+            l.push_back(aktivenschluessel(a));
+    return l;
+}
+
+bool teamaenderungWirkt(const Veranstaltung &v, const Starter &von, const Teamaenderung &a)
+{
+    const Starter *s = findeStarter(v, von.id);
+    if (!s)
+        return false;
+    const auto text = [](const Starter &x, const std::string &schluessel) {
+        const auto i = std::find_if(x.aufstellung.begin(), x.aufstellung.end(), [&](const Aktiver &y) { return aktivenschluessel(y) == schluessel; });
+        return i == x.aufstellung.end() ? std::string() : aktiverText(*i);
+    };
+    for (const Aktivenwechsel &w : a.aktive) {
+        const auto wiederDa = [&](const std::string &f) { return std::any_of(a.aktive.begin(), a.aktive.end(), [&](const Aktivenwechsel &x) { return x.jetzt == f; }); };
+        if (std::any_of(w.frueher.begin(), w.frueher.end(), [&](const std::string &f) { return !wiederDa(f) && !text(*s, f).empty(); }))
+            return false;
+        if (!w.jetzt.empty() && (text(*s, w.jetzt).empty() || text(*s, w.jetzt) != text(von, w.jetzt)))
+            return false;
+    }
+    const std::vector<std::string> hier = aufgestellte(*s), soll = aufgestellte(von);
+    return !a.startende || (hier.size() == soll.size() && std::is_permutation(hier.begin(), hier.end(), soll.begin()));
+}
+
 const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, const Regelwerk &regeln)
 {
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);

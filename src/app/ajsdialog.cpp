@@ -1358,8 +1358,10 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     } else if (w.gleichstandAnGrenze) {
         // Der eigene Ablauf begrenzt das Finale (F.7.3, F.7.4): dann bleibt manchmal nur eine der
         // beiden Zahlen. Geht keine, lehnt das Anlegen unten mit Grund ab.
-        const Punkteschnittwahl z = eigener ? punkteschnittWahl(m_t, m_ri, anzahl, m_regeln)
-                                            : Punkteschnittwahl{w.mitAllen, w.ohne, {}};
+        Punkteschnittwahl z = eigener ? punkteschnittWahl(m_t, m_ri, anzahl, m_regeln)
+                                      : Punkteschnittwahl{w.mitAllen, w.ohne, {}};
+        if (!eigener && w.mitAllen >= static_cast<int>(runde().startnummern.size()) && !ajsAlleGleichstehend(runde(), e, zumFinale))
+            z.alle = 0; // lehnt das Anlegen ab
         if (z.alle == 0 && z.ohne == 0)
             alle = 1;
         else if (alle == 1 && z.alle == 0)

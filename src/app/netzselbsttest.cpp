@@ -4,11 +4,14 @@
 // bekommt Änderungen. Ankündigungen über das In-Speicher-Netz, Verbindung
 // über TLS auf localhost mit Port 0 (keine festen Ports, stört keine offene
 // App). Dialoge über die Ersatzfunktionen von NetzAnbindung.
+#include "ablaufseite.h"
+#include "aufstellungsdialog.h"
 #include "auswahl.h"
 #include "hauptfenster.h"
 #include "kern/stammdaten.h"
 #include "netzdialoge.h"
 #include "ordner.h"
+#include "runden.h"
 #include "seiten.h"
 #include "turnierfenster.h"
 #include "server/qr/qrcode.h"
@@ -85,11 +88,65 @@ Netzbetrieb *testbetrieb(const QString &ordner, const QString &name, netz::Speic
     return b;
 }
 
+// Prüfrunde 3, R3-NP-1: „Aufstellungen …“ meldet Änderungen am Team, bevor das Turnier hinausgeht.
+void aufstellungMelden(const std::function<void(bool, const QString &)> &pruefe)
+{
+    Veranstaltung v;
+    v.regelwerk.tso = "2027";
+    Turnier t;
+    t.id = 1;
+    t.wettbewerbsart = "FormationJMC";
+    t.taenze = {"Vortrag"};
+    Starter s;
+    s.id = 7;
+    s.art = StarterArt::Team;
+    s.teamname = "Team Erfunden";
+    s.aufstellung = {{{"Probe", "Alt", {}, {}}, "w", "GER", false}};
+    v.starter = {s};
+    Meldung m;
+    m.starterId = m.startnummer = 7;
+    t.meldungen = {m};
+    v.turniere = {t};
+    Kontext k;
+    k.v = &v;
+    k.regelwerk = &regelnDesTurniers(v, v.turniere[0]);
+    QStringList folge;
+    Teamaenderung gemeldet;
+    k.teamGeaendert = [&](int turnier, int starter, const Teamaenderung &a) {
+        folge << QStringLiteral("Team %1/%2").arg(turnier).arg(starter);
+        gemeldet = a;
+    };
+    k.geaendert = [&folge] { folge << QStringLiteral("geändert"); };
+    RundenSeite runden(k);
+    AblaufSeite seite(k, &runden);
+    seite.zeige(0);
+    const auto vorher = druckoptionenAbfangen();
+    druckoptionenAbfangen() = [](QDialog &x) {
+        auto *d = qobject_cast<AufstellungsDialog *>(&x);
+        if (!d)
+            return false;
+        d->teams()->setCurrentRow(0);
+        const QString grund = d->aendere({}, Aktiver{{"Probe", "Neu", {}, {}}, "w", "GER", false});
+        d->kreuzeAlleAn();
+        return grund.isEmpty();
+    };
+    for (QPushButton *b : seite.findChildren<QPushButton *>())
+        if (b->text() == AblaufSeite::tr("Aufstellungen …")) {
+            b->click();
+            break;
+        }
+    druckoptionenAbfangen() = vorher;
+    pruefe(folge.value(0) == QStringLiteral("Team 1/7") && folge.contains(QStringLiteral("geändert")) && gemeldet.startende && gemeldet.aktive.size() == 1
+               && gemeldet.aktive[0].jetzt == "Neu, Probe",
+           QStringLiteral("Aufstellungen: neue Person und Startende als Änderung am Team gemeldet (%1)").arg(folge.join(QStringLiteral(", "))));
+}
+
 } // namespace
 
 void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
 {
     qInfo("Mehrplatz Stufe 2a (Finden und Verbinden, Arbeitsplatz nur Ansicht)");
+    aufstellungMelden(pruefe);
     QTemporaryDir dir;
 
     // Kennung: Neu, Duplizieren (neue Kennung), alte Datei bekommt beim Speichern eine.
@@ -268,6 +325,14 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         auto *hinweis = tf->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
         pruefe(warteBis([&] { return apb->haeltSperre(id); }, 5000) && hinweis && !hinweis->isVisibleTo(tf) && !hr->sperreBei(id).isEmpty(),
                QStringLiteral("Turnierfenster am Arbeitsplatz führt das Turnier"));
+        // Prüfrunde 3, R3-NP-1: Lässt sich eine Aufstellung vom Arbeitsplatz nicht eintragen, sagt es der Hauptrechner.
+        Starter fremd;
+        fremd.id = 987654;
+        fremd.art = StarterArt::Team;
+        fremd.teamname = "Team Erfunden";
+        emit hr->teamEmpfangen(fremd, Teamaenderung{{{{}, "Neu, Probe"}}, false});
+        const QStringList dazu = hinweise.filter(QStringLiteral("Team Erfunden"));
+        pruefe(dazu.size() == 1, QStringLiteral("Nicht eintragbare Aufstellung vom Arbeitsplatz gemeldet (%1)").arg(dazu.value(0)));
         // Prüfrunde 2026-12-31, FL-9: Reicht der Platz in der Statuszeile nicht, steht der ganze Text in der Sprechblase.
         if (auto *s = ap.findChild<QLabel *>(QStringLiteral("netzsperren"))) {
             warteBis([s] { return s->isVisible(); }, 5000);

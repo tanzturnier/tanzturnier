@@ -2734,7 +2734,7 @@
     "dqPlatzFrei": {
      "type": "boolean",
      "description": "Abgeschlossen mit freiem Platz für Disqualifizierte in jeder Runde (TSO C 19.1); fehlt das Feld bei einem abgeschlossenen DTV-Turnier mit Disqualifikation, rückten die Paare in Vor- und Zwischenrunden auf",
-     "x-seit": "2026-12-31"
+     "x-seit": "Format 8"
     },
     "esvNachmeldung": {
      "type": "boolean",

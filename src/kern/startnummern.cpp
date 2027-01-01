@@ -26,6 +26,8 @@ bool wdsfMeldung(const Veranstaltung &v, const Turnier &t, const Meldung &m)
            });
 }
 
+} // namespace
+
 void ersetzeInRunden(Turnier &t, int alt, int neu)
 {
     if (alt == neu)
@@ -52,12 +54,22 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
         for (auto &a : r.ajs.abzuege)
             a.startnummer = a.startnummer == alt ? neu : a.startnummer;
     }
+    for (Runde &r : t.runden) {
+        for (auto &x : r.verwarnungen)
+            x.startnummer = x.startnummer == alt ? neu : x.startnummer;
+        for (auto &x : r.nachgerueckt) {
+            x.startnummer = x.startnummer == alt ? neu : x.startnummer;
+            x.fuer = x.fuer == alt ? neu : x.fuer;
+        }
+    }
     for (Stichrunde &s : t.stichrunden) {
         std::replace(s.startnummern.begin(), s.startnummern.end(), alt, neu);
         for (Rundenausfall &a : s.ausfaelle)
             a.startnummer = a.startnummer == alt ? neu : a.startnummer;
     }
 }
+
+namespace {
 
 bool imWdsfBereich(int nummer) { return nummer >= kWdsfStartnummerVon && nummer <= kWdsfStartnummerBis; }
 

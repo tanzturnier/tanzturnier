@@ -97,6 +97,31 @@ private slots:
         QVERIFY(std::any_of(vermerke.begin(), vermerke.end(), [](const std::string &x) { return x.find("Ohne Redance") != std::string::npos; }));
     }
 
+    // Prüfrunde 3, WC3-1: „Alle weiter“ gilt nur, wenn das Anlegen es auch annimmt.
+    void alleNurBeiGleichstandAnDerGrenze()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        for (const bool ander : {true, false}) { // gleich ab Platz 6: an der Grenze, oder dahinter bei 5 verlangten Paaren
+            Veranstaltung v = beispiel();
+            Turnier &t = v.turniere[0];
+            t.wertungsrichterIds.resize(3);
+            t.runden[0].zuQualifizieren = ander ? 6 : 5;
+            normalisiere(t);
+            QVERIFY(stelleRundeAufAjsUm(t, 0, *wdsf));
+            for (int tanz = 0; tanz < static_cast<int>(t.taenze.size()); ++tanz)
+                for (int i = 0; i < 8; ++i)
+                    for (int id : t.wertungsrichterIds)
+                        setzeAjsWerte(t.runden[0].ajs, tanz, 201 + i, id,
+                                      std::vector<int>(ajsSpalten(t.runden[0].ajs, tanz).size(), i < 5 ? 900 - 10 * i : ander && i == 4 + id ? 750 : 700));
+            AjsRundenDialog d(v, t, 0, *wdsf);
+            QVERIFY(d.legeFolgerundeAn(6, 1));
+            QCOMPARE(d.turnier().runden.size(), std::size_t(2));
+            QCOMPARE(d.turnier().runden[1].startnummern.size(), std::size_t(ander ? 8 : 5));
+        }
+    }
+
     // Eine Disqualifikation verschwindet nur mit Begründung; der Vermerk nennt den alten und den neuen Stand.
     void disqualifikationNurMitBegruendung()
     {
