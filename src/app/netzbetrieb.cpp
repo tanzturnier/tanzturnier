@@ -539,7 +539,7 @@ bool Netzeinstellungen::speichern(QString *fehler) const
             o = QJsonDocument::fromJson(alt.readAll()).object();
     }
     o[QStringLiteral("format")] = 1;
-    o[QStringLiteral("rechnerKennung")] = rechnerKennung;
+    o[QStringLiteral("rechnerKennung")] = neueKennung.isEmpty() ? rechnerKennung : neueKennung;
     if (!o.contains(QStringLiteral("rechnerName")))
         o[QStringLiteral("rechnerName")] = rechnerName;
     o[QStringLiteral("angeheftet")] = hashAlsJson(angeheftet);
@@ -714,6 +714,8 @@ bool Netzbetrieb::starte(QString *fehlerText)
                               .arg(m_e.ankuendigungsPort));
         }
     }
+    if (!m_e.neueKennung.isEmpty())
+        m_e.rechnerKennung = std::exchange(m_e.neueKennung, {});
     m_knoten = std::make_unique<netz::Knoten>(m_e.rechnerKennung, m_e.rechnerName, m_kanal.data(), m_uhr, m_zeiten);
     m_knoten->setzeDienstAdresse(m_dienstAdresse, m_e.dienstPort);
     m_knoten->setzeProgramm(m_programm);
@@ -724,6 +726,17 @@ bool Netzbetrieb::starte(QString *fehlerText)
     m_knoten->setzeAngeheftete(m_e.angeheftet);
     m_knoten->setzeDiagnosequelle([this] { return m_diagnosequelle ? m_diagnosequelle() : QByteArray(); });
     connect(m_knoten.get(), &netz::Knoten::diagnoseEmpfangen, this, &Netzbetrieb::diagnoseEmpfangen);
+    // R2-NP-03: kopiertes Rechnerabbild. Die laufende Teilnahme behält die alte Kennung, an ihr hängen die Sperren.
+    connect(m_knoten.get(), &netz::Knoten::gleicheKennung, this, [this](const QString &name) {
+        if (!m_e.neueKennung.isEmpty())
+            return;
+        m_e.neueKennung = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        m_e.speichern();
+        melde(Fehlerart::AndererHauptrechner,
+              tr("Der Rechner „%1“ hat dieselbe Rechnerkennung wie dieser, vermutlich stammen beide aus demselben Rechnerabbild. "
+                 "Dieser Rechner hat sich eine neue Kennung gegeben. Bitte Tanzturnier hier neu starten.")
+                  .arg(name));
+    });
 
     connect(m_knoten.get(), &netz::Knoten::rolleGeaendert, this, [this](netz::Rolle r) {
         protokolliere(QStringLiteral("Rolle: %1").arg(netz::rolleText(r)));

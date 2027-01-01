@@ -462,6 +462,21 @@ private slots:
     }
 
     // R2-DS-2: Unangemeldete Verbindungen einer Adresse sind begrenzt, 30 Rechner dahinter gehen weiter.
+    // R2-NP-03: Zwei Hauptrechner aus demselben Rechnerabbild verwarfen gegenseitig ihre Ankündigungen.
+    void zweiHauptrechnerMitGleicherKennung()
+    {
+        Feld f;
+        Knoten *a = f.neu(QStringLiteral("abbild"));
+        Knoten *b = f.neu(QStringLiteral("abbild"));
+        QSignalSpy beiA(a, &Knoten::gleicheKennung);
+        QSignalSpy beiB(b, &Knoten::gleicheKennung);
+        for (Knoten *k : {a, b}) {
+            QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::Ok);
+            k->ernennen(true);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(!beiA.isEmpty() && !beiB.isEmpty(), 5000);
+    }
+
     void grenzeJeAdresse()
     {
         Feld f;

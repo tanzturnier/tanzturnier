@@ -21,6 +21,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QUuid>
 
 #include <memory>
 
@@ -144,6 +145,7 @@ signals:
                                 const QString &gesehen);
     void andererRechnerAntwortet(const QString &rechner, const QString &name); // wie ArbeitsplatzVerbindung
     void angehefteteGeaendert();
+    void gleicheKennung(const QString &name); // ein anderer Rechner sendet mit der eigenen Kennung
     void diagnoseEmpfangen(quint64 nr, const QString &name, const QByteArray &daten);
 
 private:
@@ -160,6 +162,7 @@ private:
     QString m_ich;
     QString m_name;
     QString m_programm = QCoreApplication::applicationVersion();
+    const QString m_lauf = QUuid::createUuid().toString(QUuid::WithoutBraces);
     QPointer<AnkuendigungsKanal> m_kanal;
     const Uhr &m_uhr;
     Zeiten m_zeiten;

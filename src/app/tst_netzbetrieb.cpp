@@ -2499,6 +2499,29 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
     }
 
+    // R2-NP-03: Zwei Rechner aus demselben Abbild hatten dieselbe Kennung und erkannten sich nicht.
+    void gleicheKennungFaelltAuf()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r2np3")));
+        const auto kennung = [&](const char *n) { return Netzeinstellungen::laden(f.dir.filePath(QLatin1String(n))).rechnerKennung; };
+        const QString alt = hr.b->einstellungen().rechnerKennung;
+        Platz klon;
+        klon.b = f.neu(QStringLiteral("KLON"), false, alt);
+        QVERIFY(klon.b);
+        klon.alsArbeitsplatz(); // sucht nur
+        QSignalSpy fehler(klon.b, &Netzbetrieb::fehler);
+        const auto gewarnt = [&] {
+            return std::ranges::any_of(fehler, [](const QList<QVariant> &x) { return x.at(1).toString().contains(QStringLiteral("dieselbe Rechnerkennung")); });
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(gewarnt(), 5000);
+        QVERIFY(kennung("KLON") != alt);
+        const QString neu = kennung("KLON");
+        QCOMPARE(kennung("KLON"), neu); // gespeichert: ein Neustart wechselt sie nicht noch einmal
+        QVERIFY(hr.b->einstellungen().neueKennung.isEmpty()); // der Rechner ohne Warnung behält seine
+    }
+
     // G-V5: Eine bestätigte Teamänderung fehlte nach dem Wechsel auf eine ältere Sicherung still.
     void aufstellungNachAeltererSicherung()
     {
