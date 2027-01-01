@@ -6421,7 +6421,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         videoOberflaechentest([](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
-    videoOberflaechentest([](bool ok, const QString &was) { pruefe(ok, was); });
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL").isEmpty())
+        videoOberflaechentest([](bool ok, const QString &was) { pruefe(ok, was); });
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("diagnose")) {
         diagnoseTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
