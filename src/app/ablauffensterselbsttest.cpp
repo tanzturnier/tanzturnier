@@ -310,6 +310,39 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
     }
 
+    // R2-FL-2: „Wertungsrichter: Ausfall / Tausch“ passt auf den Bildschirm
+    {
+        neu();
+        waehle(0);
+        const GrosseSchrift gross;
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        AblaufSeite s(k, nullptr);
+        haken(s, false);
+        s.zeige(0);
+        QSize mindest;
+        QTimer::singleShot(0, [&] {
+            if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                const auto radios = d->findChildren<QRadioButton *>();
+                if (radios.size() > 1 && radios[1]->isEnabled())
+                    radios[1]->setChecked(true);
+                for (QComboBox *b : d->findChildren<QComboBox *>())
+                    if (b->count() && b->itemData(b->count() - 1).toInt() == 0)
+                        b->setCurrentIndex(b->count() - 1);
+                beruhige();
+                mindest = d->minimumSizeHint().expandedTo(d->minimumSize());
+                if (d->layout())
+                    mindest = mindest.expandedTo(d->layout()->totalMinimumSize());
+                d->reject();
+            }
+        });
+        s.wrAusfallAktion()->trigger();
+        pruefe(mindest.isValid() && mindest.height() <= kHoehe && mindest.width() <= 1280,
+               QStringLiteral("R2-FL-2: Dialog mindestens %1 x %2").arg(mindest.width()).arg(mindest.height()));
+    }
+
     // R2-DB-3: Hinweis bei vielen offenen Turnierfenstern
     {
         neu();

@@ -7985,7 +7985,12 @@ void AblaufSeite::wrAusfallDialog()
     const Ersatzpruefung ersatz = pruefeWertungsrichterErsatz(turnierHatBegonnen(*t), chair, fassung);
     QDialog d(this);
     d.setWindowTitle(tr("Wertungsrichter: Ausfall / Tausch"));
-    auto *form = new QFormLayout(&d);
+    // R2-FL-2: Bei großer Schrift rollt der Inhalt, die Knöpfe darunter bleiben auf dem Bildschirm.
+    auto *aussen = new QVBoxLayout(&d);
+    auto *inhalt = new QWidget;
+    auto *form = new QFormLayout(inhalt);
+    form->setContentsMargins(0, 0, 0, 0);
+    aussen->addWidget(rollbar(inhalt, true));
     auto *wr = new QComboBox(&d);
     wr->setObjectName(QStringLiteral("wrAusfallWer"));
     wr->setPlaceholderText(tr("bitte wählen"));
@@ -8322,7 +8327,7 @@ void AblaufSeite::wrAusfallDialog()
         form->addRow(QString(), streichen);
     form->addRow(tr("Begründung"), grund);
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
-    form->addRow(k);
+    aussen->addWidget(k);
     wirkung(); // erst jetzt stehen alle Zeilen im Formular
     auto freigabe = [=] {
         // Wer getauscht wird, muss nicht ausgefallen sein: Der Knopf nennt, was geschieht.
