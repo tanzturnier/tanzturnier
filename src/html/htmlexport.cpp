@@ -439,7 +439,9 @@ private:
     {
         if (x == std::floor(x))
             return QString::number(static_cast<long long>(x));
-        QString s = QString::number(x, 'f', 1);
+        QString s = QString::number(x, 'f', 3); // OP-6: AJS-Punkte haben bis zu drei Stellen
+        while (s.endsWith(u'0'))
+            s.chop(1);
         return en_ ? s : s.replace(u'.', u',');
     }
     // Fachbegriff aus den Daten (Tanz, Turnierart); englisch wie in Druck und Feed, unbekannt wie erfasst.
