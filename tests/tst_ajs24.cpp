@@ -378,6 +378,10 @@ private slots:
         QVERIFY(!legeFolgerundeNachAjsAn(b.t, 0, 12, Rundenart::Zwischenrunde, wdsf(), &f));
         QVERIFY2(f.find("Gleichstand an der Grenze von 10 Paaren") != std::string::npos, f.c_str());
         QCOMPARE(b.t.runden.size(), std::size_t(1));
+        // Ohne Zielzahl (G-V11) gibt es keine Grenze, an der alle gleich stehen könnten: Alle weiter geht auch bei Gleichstand nicht.
+        b.t.runden[0].zuQualifizieren = 0;
+        QVERIFY(!legeFolgerundeNachAjsAn(b.t, 0, 12, Rundenart::Zwischenrunde, wdsf(), &f));
+        QCOMPARE(b.t.runden.size(), std::size_t(1));
     }
 
     // Halbfinale mit Kreuzen, Finale mit Plätzen, Gesamtergebnis, Speichern und Laden.
@@ -595,6 +599,14 @@ private slots:
         for (int nr = 11; nr <= 26; ++nr)
             erwartet.push_back(nr);
         QCOMPARE(a.t.runden[1].startnummern, erwartet);
+        // Prüfrunde 3, G-V9: Die Freilose der zweiten Runde galten als verändertes Feld („Veraltet …“).
+        a.t.runden[0].schnitt = 14;
+        a.t.runden[0].beendet = "2027-03-06T10:00:00";
+        QCOMPARE(folgefeldWarnung(a.t, 0, wdsf()), std::string());
+        // Eine Korrektur, die das Feld wirklich ändert, fällt weiter auf.
+        std::swap(werte[13], werte[14]);
+        werteGleich(a.t, 0, werte);
+        QVERIFY(!folgefeldWarnung(a.t, 0, wdsf()).empty());
     }
 
     // Kiss and Cry: nach jedem Solotanz der Platz unter den schon gewerteten Paaren.

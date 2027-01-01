@@ -10934,6 +10934,18 @@ The entrant is visible again at once with all marks and places and takes part ag
         <translation>this competition does not exist here</translation>
     </message>
     <message>
+        <source>die ganze Runde „%1“</source>
+        <translation>the entire round “%1”</translation>
+    </message>
+    <message>
+        <source>Wertungen in „%1“</source>
+        <translation>marks in “%1”</translation>
+    </message>
+    <message>
+        <source>Stichrunden</source>
+        <translation>dance-offs</translation>
+    </message>
+    <message>
         <source>Check-ins werden einzeln gebucht.</source>
         <translation>Check-ins are recorded one by one.</translation>
     </message>
@@ -23820,8 +23832,16 @@ Pairing code (12 characters):</translation>
         <translation>&lt;p&gt;Comparison with the current state:&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Übernehmen ändert nur die Aufstellung. Runden und Wertungen bleiben, wie sie sind.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Applying changes only the line-up. Rounds and marks stay as they are.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Übernehmen ersetzt den &lt;b&gt;ganzen&lt;/b&gt; Turnierstand durch die Sicherung – auch Runden und Wertungen, die seitdem eingegeben wurden.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Applying replaces the &lt;b&gt;entire&lt;/b&gt; competition with the backup – including rounds and marks entered since then.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p style=&apos;color:%1&apos;&gt;&lt;b&gt;Achtung, das geht dabei verloren:&lt;/b&gt; %2.&lt;/p&gt;</source>
+        <translation>&lt;p style=&apos;color:%1&apos;&gt;&lt;b&gt;Attention, this will be lost:&lt;/b&gt; %2.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>unlesbar</source>
@@ -23916,6 +23936,26 @@ The entire competition is replaced – including rounds and marks entered since 
     <message>
         <source>Übernommen, aber die Datei konnte nicht abgelegt werden: %1</source>
         <translation>Applied, but the file could not be put away: %1</translation>
+    </message>
+    <message>
+        <source>%1: Aufstellung aus der Sicherung vom %2 eintragen?</source>
+        <translation>%1: Enter the line-up from the backup of %2?</translation>
+    </message>
+    <message>
+        <source>
+
+Runden und Wertungen bleiben, wie sie sind.</source>
+        <translation>
+
+Rounds and marks stay as they are.</translation>
+    </message>
+    <message>
+        <source>
+
+ACHTUNG, das geht dabei verloren: %1.</source>
+        <translation>
+
+ATTENTION, this will be lost: %1.</translation>
     </message>
     <message>
         <source>Der Hauptrechner hat nicht geantwortet. Bitte später erneut versuchen.</source>
@@ -35872,6 +35912,10 @@ Download from the WDSF anyway?</translation>
         <translation>Draw</translation>
     </message>
     <message>
+        <source>andere Toleranz: %1</source>
+        <translation>different tolerance: %1</translation>
+    </message>
+    <message>
         <source>Solotänze</source>
         <translation>Solo dances</translation>
     </message>
@@ -35910,6 +35954,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Aufstellung</source>
         <translation>Line-up</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3: Es gilt jetzt die Toleranz der WDSF, %4 statt %5.</source>
+        <translation>%1 %2, %3: The WDSF tolerance now applies, %4 instead of %5.</translation>
     </message>
     <message>
         <source>%1 %2: %3 steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: %4.</source>

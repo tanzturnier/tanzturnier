@@ -1195,6 +1195,12 @@ void Netzbetrieb::nenneBasis(QJsonObject &o, int turnierId) const
     o.insert(QStringLiteral("basisAnwesenheit"), anwesenheiten(basis));
 }
 
+// Nur das Team geändert, am Turnier nichts: Beim Übernehmen aus der Prüfliste bleibt es dann, wie es inzwischen ist.
+bool Netzbetrieb::nurTeamGeaendert(int turnierId, const QJsonObject &teil, const QJsonArray &starter) const
+{
+    return !starter.isEmpty() && teamsAus(starter).size() == starter.size() && kompakt(teil) == kompakt(m_teile.value(turnierId));
+}
+
 bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei,
                                 quint64 auftrag)
 {
@@ -1218,6 +1224,8 @@ bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonO
             o.insert(QStringLiteral("auftrag"), QString::number(auftrag));
     } else {
         nenneBasis(o, turnierId);
+        if (nurTeamGeaendert(turnierId, teil, starter)) // gilt nur gegenüber derselben Bereitstellung, eine andere kann das Turnier älter haben
+            o.insert(QStringLiteral("nurTeam"), bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner));
     }
     QSaveFile f(pfad);
     if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
@@ -1975,9 +1983,10 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
             m_aenderungen.insert(turnierId, 1);
             m_apTakt.start();
         } else {
-            pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId),
-                                QJsonObject{{QStringLiteral("turnier"), turnierId}, {QStringLiteral("bereich"), b}, {QStringLiteral("starter"), starter}},
-                                teil, erteilt ? tr("Am Hauptrechner geändert") : tr("Sperre vergeben"));
+            QJsonObject kopf{{QStringLiteral("turnier"), turnierId}, {QStringLiteral("bereich"), b}, {QStringLiteral("starter"), starter}};
+            if (const QString nurTeam = o.value(QStringLiteral("nurTeam")).toString(); !nurTeam.isEmpty() && nurTeam == bereitstellungJetzt())
+                kopf.insert(QStringLiteral("nurTeam"), true);
+            pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId), kopf, teil, erteilt ? tr("Am Hauptrechner geändert") : tr("Sperre vergeben"));
             if (pfad.isEmpty())
                 return; // Datei bleibt liegen, nächstes Verbinden versucht es wieder
             loescheLaufend(turnierId);
@@ -4060,9 +4069,7 @@ QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, c
         if (const QJsonArray l = this->starterImAuftrag(turnierId, nachJson(nurKopf), teil); !l.isEmpty())
             kopf.insert(QStringLiteral("starter"), l);
     }
-    // Nur das Team geändert, am Turnier nichts: Beim Übernehmen bleibt es dann, wie es inzwischen ist.
-    const QJsonArray starter = kopf.value(QStringLiteral("starter")).toArray();
-    if (nurTeam || (!starter.isEmpty() && teamsAus(starter).size() == starter.size() && teilJson == kompakt(m_teile.value(turnierId))))
+    if (nurTeam || (nurTeamGeaendert(turnierId, teil, kopf.value(QStringLiteral("starter")).toArray()) && bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner) == bereitstellungJetzt()))
         kopf.insert(QStringLiteral("nurTeam"), true);
     const QString pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId), kopf, teil, grund);
     if (!pfad.isEmpty())

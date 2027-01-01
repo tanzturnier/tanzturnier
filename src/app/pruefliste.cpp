@@ -3,6 +3,7 @@
 #include "daten/speicher.h"
 #include "esv/esv.h"
 #include "kern/kombiniert.h"
+#include "kern/rundenablauf.h"
 #include "kern/startbuchpunkte.h"
 #include "kern/startgeld.h"
 #include "kern/stammdaten.h"

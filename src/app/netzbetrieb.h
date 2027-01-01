@@ -581,6 +581,7 @@ private:
     QJsonArray starterImAuftrag(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const; // dazu geänderte Teams
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
     QString laufendPfad(int turnierId) const;
+    bool nurTeamGeaendert(int turnierId, const QJsonObject &teil, const QJsonArray &starter) const;
     bool schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     // Dasselbe für die Kopf-Ausschnitte. Sie werden nie von selbst eingetragen, nur in die Prüfliste gelegt.
     QString kopfLaufendPfad(const QString &bereich) const;

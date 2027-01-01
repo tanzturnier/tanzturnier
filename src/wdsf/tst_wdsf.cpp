@@ -1906,6 +1906,65 @@ private slots:
         QCOMPARE(std::ranges::max(v.turniere[0].runden[0].ajs.wertungen, {}, &AjsEintrag::wert1).wert1, wert);
     }
 
+    // Prüfrunde 3, G-V6: Änderte die WDSF nur die erlaubte Abweichung, hieß es „nichts geändert“, und hier galt weiter die alte.
+    void geaenderteToleranzDerWdsf()
+    {
+        meldeRegelwerkAn();
+        const auto daten = [](double toleranz) {
+            WdsfWettbewerbsdaten d = ergebnisdaten(6, 10);
+            for (int i = 0; i < 6; ++i) {
+                WdsfRunde r;
+                r.name = QStringLiteral("F");
+                r.maxAbweichung = toleranz;
+                for (const QString &name : latein()) {
+                    WdsfTanz tanz;
+                    tanz.name = name;
+                    tanz.gruppentanz = true;
+                    for (int k = 0; k < 10; ++k) {
+                        WdsfWertung w;
+                        w.art = QStringLiteral("onScale3");
+                        w.wertungsrichter = 100 + k;
+                        w.komponenten.insert(k % 2 ? QStringLiteral("mm") : QStringLiteral("tq"), 9.5 - 0.5 * i);
+                        tanz.wertungen << w;
+                    }
+                    r.taenze << tanz;
+                }
+                d.teilnehmer[i].runden << r;
+            }
+            return d;
+        };
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false;
+        const auto hole = [&](Veranstaltung &v, const WdsfWettbewerbsdaten &d) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, "2027-03-06T20:00:00");
+            return b;
+        };
+        Veranstaltung v = ausDaten(daten(1.2));
+        const AjsRunde &a = v.turniere[0].runden.at(0).ajs;
+        QCOMPARE(a.toleranz, 120);
+        // Derselbe Stand, oder einer ohne Angabe: nichts Neues.
+        for (double gleich : {1.2, 0.0}) {
+            const WdsfImportbericht b = hole(v, daten(gleich));
+            QCOMPARE(b.rundenUnveraendert, 1);
+            QCOMPARE(b.rundenVerworfen, 0);
+            QCOMPARE(a.toleranz, 120);
+            const QString h = b.hinweise.join(u'\n');
+            QVERIFY2(!h.contains(QStringLiteral("andere Toleranz")) && !h.contains(QStringLiteral("Es gilt jetzt")), qPrintable(h));
+        }
+        // Eine andere: Wer recht hat, entscheidet ein Mensch. Bis dahin bleibt die hiesige, und der Bericht nennt die Runde.
+        WdsfImportbericht b = hole(v, daten(1.5));
+        QCOMPARE(a.toleranz, 120);
+        QVERIFY2(b.hinweise.join(u'\n').contains(QStringLiteral("andere Toleranz: Endrunde")), qPrintable(b.hinweise.join(u'\n')));
+        was.auchAbweichende = true;
+        b = hole(v, daten(1.5));
+        QCOMPARE(a.toleranz, 150);
+        QCOMPARE(b.rundenUnveraendert, 0);
+        QCOMPARE(b.rundenVerworfen, 1);
+        QVERIFY2(b.hinweise.join(u'\n').contains(QStringLiteral("Es gilt jetzt die Toleranz der WDSF, 1,5 statt 1,2.")), qPrintable(b.hinweise.join(u'\n')));
+    }
+
     // Ebenso N2, Endrunde mit Plätzen: Fehlte bei der WDSF noch ein Teil der Wertungsrichter, ändern die nachgereichten die Plätze.
     void nachgereichteWertungenSindKeineEigeneEingabe()
     {

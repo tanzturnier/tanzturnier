@@ -2524,6 +2524,15 @@ private slots:
             QVERIFY(e.lesbar());
             const auto zeilen = vergleicheMitStand(hr.v, e);
             QVERIFY(std::any_of(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.hinweis.contains(QStringLiteral("Hier")); }));
+            // Prüfrunde 3, G-V7: Übernommen wird nur die Aufstellung, das Turnier steht nicht wieder wie beim Sichern.
+            QVERIFY(e.nurTeam);
+            Veranstaltung ziel = hr.v;
+            ziel.turniere.front().titel = "inzwischen geändert";
+            ziel.turniere.front().runden = {Runde{}};
+            QVERIFY(prueflisteVerlust(ziel, e).isEmpty());
+            QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+            QCOMPARE(ziel.turniere.front().titel, std::string("inzwischen geändert"));
+            QCOMPARE(ziel.turniere.front().runden.size(), size_t(1));
             // Der Arbeitsplatz zeigt wieder den Hauptrechner und führt das Turnier weiter.
             QVERIFY(a1.b->haeltSperre(1));
             QTRY_COMPARE_WITH_TIMEOUT(aktive(*a1.b->mitEmpfangenemKopf(a1.v)), QStringLiteral("Bleibt* Dort*"), 5000);
@@ -2558,10 +2567,11 @@ private slots:
     // anderer Arbeitsplatz das Turnier, liegt sie in der Prüfliste.
     void aufstellungUeberstehtAbsturz()
     {
-        for (const bool uebernommen : {false, true}) {
+        for (const int fall : {0, 1, 2}) { // 2: geschrieben gegenüber einer anderen Bereitstellung
+            const bool uebernommen = fall > 0;
             Feld f;
             Platz hr, a1, a2, neu;
-            const char *kennung = uebernommen ? "kennung-np1c" : "kennung-np1b";
+            const char *kennung = fall == 2 ? "kennung-np1e" : uebernommen ? "kennung-np1c" : "kennung-np1b";
             QVERIFY(aufbau(f, hr, a1, a2, mitTeam(kennung)));
             const QString id = a1.b->einstellungen().rechnerKennung;
             QVERIFY(a1.sperre(1));
@@ -2577,6 +2587,14 @@ private slots:
             QVERIFY(QDir().mkpath(laufend.path()));
             QFile::remove(datei);
             QVERIFY(QFile::copy(kopie, datei));
+            if (fall == 2) {
+                QFile d(datei);
+                QVERIFY(d.open(QIODevice::ReadWrite));
+                QJsonObject o = QJsonDocument::fromJson(d.readAll()).object();
+                QVERIFY(!o.value(QStringLiteral("nurTeam")).toString().isEmpty());
+                o.insert(QStringLiteral("nurTeam"), QStringLiteral("1/anderer"));
+                QVERIFY(d.resize(0) && d.seek(0) && d.write(QJsonDocument(o).toJson()) > 0);
+            }
             if (uebernommen) {
                 QVERIFY(hr.b->sperreAufheben(1));
                 QVERIFY(a2.sperre(1));
@@ -2602,9 +2620,13 @@ private slots:
             QVERIFY(e.lesbar());
             const auto zeilen = vergleicheMitStand(hr.v, e);
             QVERIFY(std::any_of(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.was.contains(QStringLiteral("Team Erfunden")); }));
+            QCOMPARE(e.nurTeam, fall == 1); // G-V7; sonst fehlt am neuen Hauptrechner womöglich mehr als die Aufstellung
+            if (fall == 2)
+                continue;
             Veranstaltung ziel = hr.v;
             QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
             QCOMPARE(aktive(ziel), soll);
+            QCOMPARE(ziel.turniere.front().titel, std::string("inzwischen geändert")); // G-V7
         }
     }
 
@@ -3342,6 +3364,14 @@ private slots:
         for (const Pruefunterschied &u : vergleicheMitStand(a1.v, e))
             startnummer = startnummer || (u.was == QStringLiteral("Meldungen") && u.hinweis.contains(QStringLiteral("Startnummer")));
         QVERIFY2(startnummer, "Vergleich zeigt die geänderte Startnummer nicht");
+        // Prüfrunde 3, G-V7: Was seit dem Sichern dazukam und beim Übernehmen wegfiele, wird vorher genannt.
+        QVERIFY(!e.nurTeam);
+        QVERIFY(prueflisteVerlust(a1.v, e).isEmpty());
+        Veranstaltung weiter = a1.v;
+        Runde neueRunde;
+        neueRunde.art = Rundenart::Endrunde;
+        weiter.turniere.front().runden = {neueRunde};
+        QCOMPARE(prueflisteVerlust(weiter, e), QStringList{QStringLiteral("die ganze Runde „Endrunde“")});
         QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperreBei(1).isEmpty(), 3000);
         QVERIFY(a1.bereich(QStringLiteral("turnier:1")));
         QVERIFY(wendeGesicherteEingabeAn(a1.v, e));
