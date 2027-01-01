@@ -1735,6 +1735,11 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
                 for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray())
                     inPruefliste.insert(w.toObject().value(QStringLiteral("kennung")).toString());
     // Nur was vollständig zurückgegeben ist, hebt sich auf; eine Teilerstattung gehört mit ihrer Zahlung in die Liste.
+    // Fehlt die Zahlung am Hauptrechner, steht aber nicht unter den fehlenden, fällt ihre Rücknahme für sich weg.
+    for (const Gemerkt &r : std::as_const(fehlend))
+        if (!r.z.ruecknahmeVon.empty() && !findeZahlung(*m_empfangen, r.z.ruecknahmeVon)
+            && std::none_of(fehlend.cbegin(), fehlend.cend(), [&](const Gemerkt &z) { return z.z.kennung == r.z.ruecknahmeVon; }))
+            zurueckgenommen << QString::fromStdString(r.z.kennung);
     for (const Gemerkt &z : std::as_const(fehlend)) {
         if (!z.z.ruecknahmeVon.empty())
             continue;
