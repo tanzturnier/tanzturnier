@@ -1983,7 +1983,7 @@ Videoszene bausteinszene(const Videoszene &s, const Vorlagenlayout &l)
     Videoszene b = s;
     if (s.form == Videoform::Nummern)
         b.kopfImLayout = zeigt("titel") || zeigt("turnier");
-    if ((s.form == Videoform::Podest || s.form == Videoform::Nummern) && zeigt("titel"))
+    if ((s.form == Videoform::Podest || s.form == Videoform::Nummern) && (zeigt("titel") || zeigt("disziplinTitel")))
         b.titel.clear();
     return b;
 }

@@ -270,6 +270,31 @@ private slots:
         QTEST(s.felder.value(QStringLiteral("ort")), "ort");
         QTEST(s.felder.value(QStringLiteral("ortNation")), "land");
     }
+
+    // Rückmeldung vom 2027-01-01: „Berlin | GER“ stand ganz im Feld des Orts, das Feld für das Land rechts daneben blieb leer.
+    void ortUndLandAuchAusDemNamenDerStaette()
+    {
+        for (const bool alsName : {false, true}) {
+            Veranstaltung v = gedreht();
+            v.ausrichter.nation.clear();
+            v.turnierstaette.ort = alsName ? "" : "Musterstadt | GER";
+            v.turnierstaette.name = alsName ? "Musterstadt | GER" : "Musterhalle";
+            const Videoszene s = baueVideoszene(v, wahl(Videobild::Tanz));
+            QVERIFY(s.form != Videoform::Leer);
+            QCOMPARE(s.felder.value(QStringLiteral("ort")), QStringLiteral("Musterstadt"));
+            QCOMPARE(s.felder.value(QStringLiteral("ortNation")), QStringLiteral("GER"));
+        }
+        // Ein Hallenname ohne Land bleibt ganz.
+        for (const char *name : {"Sporthalle Nord, Saal 2", "Tanzhaus - Großer Saal"}) {
+            Veranstaltung v = gedreht();
+            v.ausrichter.nation.clear();
+            v.turnierstaette.ort.clear();
+            v.turnierstaette.name = name;
+            const Videoszene s = baueVideoszene(v, wahl(Videobild::Tanz));
+            QCOMPARE(s.felder.value(QStringLiteral("ort")), QString::fromUtf8(name));
+            QVERIFY(!s.felder.contains(QStringLiteral("ortNation")));
+        }
+    }
 };
 
 QTEST_MAIN(TstVideotexte)
