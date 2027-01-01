@@ -245,6 +245,20 @@ private slots:
                 QCOMPARE(meldungVon(v.turniere[kF], 10)->ursprungTurnierId, 2);
             QCOMPARE(startgeldDesStarters(v, 9).soll, Cent(1000));
         }
+        // Liegen gebliebene ziehen mit ihrem Stand um: die Nachmeldung behält den Zuschlag, die Abmeldung geht der ESV vor.
+        for (const Meldestatus stand : {Meldestatus::Nachgemeldet, Meldestatus::Abgemeldet}) {
+            Veranstaltung alt = kombiniert();
+            parke(alt, 9, 9, stand);
+            aktualisiereAusEsv(alt, liste({ausEsv(9, kP)}));
+            QVERIFY(meldungVon(alt.turniere[kF], 9) && meldungVon(alt.turniere[kF], 9)->status == stand);
+            QCOMPARE(startgeldDesStarters(alt, 9).soll, Cent(stand == Meldestatus::Nachgemeldet ? 1200 : 0));
+        }
+        // Die ESV nennt es zum führenden, hier liegt es im Partner: nichts doppelt, nichts überschrieben, der Bericht sagt es.
+        Veranstaltung anders = kombiniert();
+        parke(anders, 9, 9);
+        const EsvAbgleichbericht b = aktualisiereAusEsv(anders, liste({ausEsv(9, kF)}));
+        QVERIFY(!meldungVon(anders.turniere[kF], 9) && !meldungVon(anders.turniere[kP], 9)->ausEsv);
+        QVERIFY(b.hinweise.join(u'\n').contains(QStringLiteral("Meldungen übernehmen")));
         // Bei der ESV vom einen ins andere umgemeldet: bleibt gemeldet, zählt jetzt dort.
         Veranstaltung v = kombiniert();
         aktualisiereAusEsv(v, liste({ausEsv(1, kF), ausEsv(5, kP)}));
@@ -301,6 +315,14 @@ private slots:
         QVERIFY(angabe(d, QStringLiteral("Nicht übernommen")).contains(u'9'));
         QVERIFY(angabe(turnierbericht(v, kF), QStringLiteral("Nicht übernommen")).contains(u'9'));
         QVERIFY(!nummern(erzeuge(v, korrigiert)).count(9));
+        // Je Turnier nummeriert, kann dieselbe Nummer im führenden ein anderes Paar tragen: dessen Ausfall gehört nicht hierher.
+        Veranstaltung gleiche = v;
+        gleiche.turniere[kP].meldungen[0].startnummer = 1;
+        Rundenausfall aus;
+        aus.startnummer = 1;
+        gleiche.turniere[kF].runden[0].ausfaelle = {aus};
+        for (const Abschnitt &x : turnierbericht(gleiche, kP).abschnitte)
+            QVERIFY(x.ueberschrift != QStringLiteral("Ausfälle und Disqualifikationen"));
         // Übernehmen geht noch, danach wie jede andere späte Meldung.
         Veranstaltung spaeter = v;
         QCOMPARE(kombiniere(spaeter, 1, 2, "Lena Sportwart", ""), std::string());
