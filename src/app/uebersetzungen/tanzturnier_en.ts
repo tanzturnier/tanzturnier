@@ -8824,6 +8824,10 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>%1: %2 done, %3, %4 open</translation>
     </message>
     <message>
+        <source>, %1 Turnierende offen</source>
+        <translation>, %1 not yet closed</translation>
+    </message>
+    <message>
         <source>, %1 ausgefallen</source>
         <translation>, %1 cancelled</translation>
     </message>
@@ -29540,6 +29544,10 @@ Reason for the competition report:</translation>
         <translation>only %1</translation>
     </message>
     <message>
+        <source>%1 Turnierende offen</source>
+        <translation>%1 not yet closed</translation>
+    </message>
+    <message>
         <source>Turniere</source>
         <translation>Competitions</translation>
     </message>
@@ -29814,10 +29822,6 @@ Click opens “%2”</translation>
     <message>
         <source>Wertungen da</source>
         <translation>marks received</translation>
-    </message>
-    <message>
-        <source>%1 ohne Turnierende</source>
-        <translation>%1 to be completed</translation>
     </message>
     <message>
         <source>Turnierende offen</source>

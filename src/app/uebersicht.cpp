@@ -412,8 +412,9 @@ Balkenzeile standZeile(const QString &name, const Standgruppe &g)
     z.wert = QObject::tr("%1 von %2").arg(g.erledigt).arg(g.gesamt());
     z.gesamt = g.gesamt();
     z.spurSichtbar = false;
-    z.teile = {{double(g.erledigt), gruen()}, {double(g.laufen), blau()}, {double(g.offen), randfarbe(Farbrolle::Keine)}};
+    z.teile = {{double(g.erledigt), gruen()}, {double(g.ohneTurnierende + g.laufen), blau()}, {double(g.offen), randfarbe(Farbrolle::Keine)}};
     z.hinweis = QObject::tr("%1: %2 erledigt, %3, %4 offen").arg(name).arg(g.erledigt).arg(laufenText(g.laufen)).arg(g.offen)
+                + (g.ohneTurnierende ? QObject::tr(", %1 Turnierende offen").arg(g.ohneTurnierende) : QString())
                 + (g.ausgefallen ? QObject::tr(", %1 ausgefallen").arg(g.ausgefallen) : QString());
     return z;
 }
@@ -589,7 +590,7 @@ void UebersichtSeite::zeigeBand(const Uebersicht &u, const QString &zeit)
     if (m_turniertag) {
         QStringList stand{laufenText(u.laufen), tr("%1 offen").arg(u.offen)};
         if (!u.ohneTurnierende.empty())
-            stand << tr("%1 ohne Turnierende").arg(u.ohneTurnierende.size());
+            stand << tr("%1 Turnierende offen").arg(u.ohneTurnierende.size());
         if (u.ausgefallen)
             stand << tr("%1 ausgefallen").arg(u.ausgefallen);
         unten->addWidget(bandzahl(tr("%1 von %2").arg(u.erledigt).arg(u.gesamt()), tr("Turniere erledigt"), stand.join(QStringLiteral(", "))));

@@ -149,10 +149,14 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             fs.flaecheId = flaeche;
             const bool mitgefuehrt = fuehrendesTurnier(v, t) != nullptr; // getanzt wird im führenden
             if (z == Turnierzustand::Abgeschlossen) {
-                ++u.erledigt, ++fs.erledigt, ++tagesstand.erledigt;
-                if (!mitgefuehrt && turnierstand(t).zustand == Turnierzustand::Laeuft) {
-                    ++fs.ohneTurnierende, ++tagesstand.ohneTurnierende;
-                    u.ohneTurnierende.push_back(i);
+                // R2-UX-4: Ohne Turnierende ist ein Turnier noch nicht erledigt, auch nicht das mitgeführte.
+                const Turnier *f = fuehrendesTurnier(v, t);
+                if (turnierstand(f ? *f : t).zustand == Turnierzustand::Laeuft) {
+                    ++u.unfertig, ++fs.ohneTurnierende, ++tagesstand.ohneTurnierende;
+                    if (!mitgefuehrt)
+                        u.ohneTurnierende.push_back(i);
+                } else {
+                    ++u.erledigt, ++fs.erledigt, ++tagesstand.erledigt;
                 }
             } else if (z == Turnierzustand::Laeuft) {
                 ++u.laufen, ++fs.laufen, ++tagesstand.laufen;
