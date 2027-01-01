@@ -12,6 +12,7 @@
 #include "eingabetabelle.h"
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
+#include "papierstand.h"
 #include "seiten.h"
 
 #include <QElapsedTimer>
@@ -188,6 +189,7 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override; // Zettel, Tanzmaske, Schnelleingabe: erst die Frage zum gedruckten Zettel
 
 public:
 
@@ -457,12 +459,14 @@ private:
     bool berichtsangabeErlaubt();
     void berichtsangabeGeaendert(); // Zuschauer, Vorkommnisse
     QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels; Kreuze bei Ausgefallenen; Zweifel an der Zeilenzahl
-    // Steht ein nicht angetretener Starter auf dem gedruckten Zettel? Vor dem Druck ausgetragen fehlt er dort.
-    bool aufPapier(const Runde &r, int starter) const;
-    void merkeAufPapier(int startnummer); // gerade während der Erfassung ausgefallen: Die Zettel sind schon gedruckt
+    // Steht ein nicht angetretenes Paar auf dem gedruckten Zettel? Geraten wird nie (papierstand.h): Ohne Antwort nimmt die
+    // Erfassung keinen Wert an, der von der Zeile abhängt.
     void zeigePapierwahl();
-    QString nichtDabei(bool aufPapier) const; // „Nr. 59, 60“, leer: niemand
-    void fragePapier(); // vor dem Übernehmen: weniger Felder getippt, als mit den Ausgefallenen auf dem Papier stehen
+    void beantworte(int startnummer, std::optional<bool> steht); // leer: neu fragen
+    int papierfrage() const; // Startnummer, nach der zu fragen ist, sonst 0
+    bool papierTaste(QKeyEvent *e); // J und N beantworten die Frage, F8 stellt sie neu
+    void meldePapierfrage();
+    bool zettelVeraltet(int tanz = -1) const; // ohne Tanz: der ganze Zettel
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeLoshinweis();
@@ -510,9 +514,8 @@ private:
     bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
     QStringList m_gemeldet;            // Abweichungen der letzten Meldung
     bool m_nurAnsicht = false;
-    enum class Papierzweifel { Keiner, TasteZuviel, FeldOffen } m_papierzweifel = Papierzweifel::Keiner;
-    bool m_papierGefragt = false, m_endeGetippt = false; // auf diesem Zettel
-    std::map<std::tuple<int, int, int>, bool> m_aufPapier; // {Turnier, Runde, Startnummer}, nur in dieser Sitzung
+    bool m_tasteZuviel = false; // und auf dem Zettel sind Zeilen übersprungen
+    Papierstand m_papier;
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
     QAction *m_neuBeginnen;
@@ -643,7 +646,9 @@ private:
     QLabel *m_summenStand = nullptr;
     QString m_zettelAbweichung; // für die Statuszeile, leer = keine
     QLabel *m_zettelGruppen = nullptr;
-    QWidget *m_papierwahl = nullptr; // „steht auf dem Papier“ je nicht angetretenem Starter, für Zettel und Tanzmaske
+    QWidget *m_papierwahl = nullptr; // Frage und Antworten zu den nicht angetretenen Paaren, über Zettel und Tanzmaske
+    QLabel *m_papierText = nullptr;
+    QPushButton *m_papierJa = nullptr, *m_papierNein = nullptr;
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;

@@ -249,6 +249,28 @@ private slots:
             QVERIFY(text->height() >= text->heightForWidth(text->width()));
         }
     }
+
+    // Befund der Gegenprüfung vom 1.1.2027: Ein leerer Hinweis verlangte die Höhe -1.
+    void leererHinweisOhneNegativeHoehe()
+    {
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("Negative sizes")));
+        QWidget w;
+        auto *l = new QVBoxLayout(&w);
+        auto *text = new QLabel(&w);
+        text->setWordWrap(true);
+        QScrollArea *r = tz::rollbarerHinweis(text);
+        l->addWidget(r);
+        text->show();
+        QVERIFY(text->heightForWidth(200) < 0);
+        w.resize(200, 100);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        text->setText(QStringLiteral("Hinweis"));
+        QTRY_VERIFY(r->height() > 0);
+        text->clear();
+        QCoreApplication::processEvents();
+        QVERIFY(r->minimumHeight() >= 0);
+    }
 };
 
 QTEST_MAIN(TstFenstergroesse)

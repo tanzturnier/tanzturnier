@@ -342,6 +342,13 @@ public:
     QSize sizeHint() const override { return minimumSizeHint(); }
 
 protected:
+    bool event(QEvent *e) override
+    {
+        const bool r = QScrollArea::event(e);
+        if (e->type() == QEvent::LayoutRequest) // anderer Text, ohne dass der Hinweis dazwischen verborgen war
+            passeAn();
+        return r;
+    }
     bool eventFilter(QObject *o, QEvent *e) override
     {
         if (o == widget()) {
@@ -362,7 +369,7 @@ private:
     void passeAn()
     {
         // Mit der ganzen Breite gemessen: Passt der Text so, braucht es keinen Balken.
-        const int ganz = widget()->heightForWidth(width());
+        const int ganz = std::max(0, widget()->heightForWidth(width())); // ohne Breite oder Umbruch: -1
         const int hoechstens = widget()->fontMetrics().lineSpacing() * 13 / 2; // die halbe Zeile zeigt, dass es weitergeht
         setFocusPolicy(ganz > hoechstens ? Qt::TabFocus : Qt::NoFocus); // mit den Pfeiltasten rollen
         setFixedHeight(std::min(ganz, hoechstens));

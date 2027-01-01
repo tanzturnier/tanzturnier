@@ -50,7 +50,7 @@ Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare e
 
 Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
 
-Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern.
+Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Ein Turnier ohne Datum steht an jedem Tag in der Liste und wird dabei wie eins von heute behandelt.
 
 Bei mehrtägigen Veranstaltungen steht der Arbeitsbereich an einem Turniertag auf diesem Tag. Mit „Alle Tage“ schlägt das Programm „anwesend“ nur für heute vor; Turniere anderer Tage bleiben offen. Wer schon am Vorabend eincheckt, wählt im Arbeitsbereich den nächsten Tag.
 
@@ -148,7 +148,7 @@ Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie v
 
 Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel trotzdem. In der Endrunde muss jeder Platz je Wertungsrichter und Tanz genau einmal vorkommen; doppelte Plätze werden rot.
 
-Tritt ein Paar in der Runde nicht an, steht hinter seiner Startnummer „(A)“. Über dem Zettel steht dann für jedes solche Paar ein Kästchen: Ist die Nummer trotzdem auf dem gedruckten Zettel, muss es angekreuzt sein, sonst überspringt die Eingabe die Zeile. Tragen Sie den Ausfall erst während der Erfassung ein, kreuzt das Programm es selbst an. Nach einem Wechsel tippen Sie den Zettel von vorn. Ein Kreuz bei einem Paar, das nicht tanzt, zählt im Ergebnis nicht. Das Programm meldet es und übernimmt den Zettel erst mit Strg+Eingabe.
+Tritt ein Paar in der Runde nicht an, steht hinter seiner Startnummer „(A)“. Über dem Zettel fragt das Programm vor dem ersten Kreuz: „Steht Nr. 105 auf dem gedruckten Zettel?“ Drücken Sie J oder N. Bei „Nein“ überspringt die Eingabe die Zeile. Die Antwort gilt für alle Zettel der Runde. Liegen Zettel aus verschiedenen Ausdrucken im Stapel, drücken Sie vor dem anderen Zettel F8 und antworten neu. Haben Sie ihn schon angefangen, tippen Sie ihn von vorn. Gefragt wird auch wieder, wenn das Fenster geschlossen war oder Sie die Zettel neu gedruckt haben. Ein Kreuz bei einem Paar, das nicht tanzt, zählt im Ergebnis nicht. Das Programm meldet es und übernimmt den Zettel erst mit Strg+Eingabe.
 
 ## Nächste Runde und geteilte Plätze
 

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "kern/modell.h"
+#include "papierstand.h"
 
 #include <QElapsedTimer>
 #include <QTableWidget>
@@ -86,10 +87,9 @@ public:
         const Turnier *t = nullptr;
         const Runde *r = nullptr;
     };
-    Tanzmaske(std::function<Daten()> daten, QWidget *eltern = nullptr);
+    Tanzmaske(std::function<Daten()> daten, Papierstand &papier, QWidget *eltern = nullptr);
 
-    // Steht ein nicht angetretener Starter (Index) auf dem gedruckten Zettel? Sonst überspringt ihn die Eingabe (ablaufseite.h).
-    void setzeAufPapier(std::function<bool(int)> f) { m_aufPapier = std::move(f); }
+    void papierGeaendert(); // Antwort zum gedruckten Zettel: andere Zeilen, notfalls von vorn
     void zeige();    // neu aus dem Modell; Tanz und Feld bleiben
     void beginne();  // erstes offenes Feld, Fokus in die Maske
     void nimmFokus();
@@ -138,10 +138,13 @@ private:
 
     bool gesperrt(int zeile) const; // die Marke überspringt die Zeile
     QString nichtDa() const;        // Warnung zu Kreuzen des gewählten Zettels bei Startern, die nicht antreten; sonst leer
-    QString papierzweifel() const;  // zu viele oder zu wenige Felder getippt, als mit den nicht Angetretenen zu erwarten; sonst leer
+    QString zuvielText() const;     // eine Taste zu viel, und Zeilen sind übersprungen; sonst leer
+    int spaltenschluessel() const;  // Tanz bzw. Summenzettel, wie Papierstand
+    bool veraltet() const;          // gewählter Zettel mit anderen Zeilen getippt, als auf dem Papier stehen
+    void leereVeralteten();         // vor dem ersten neuen Wert
 
     std::function<Daten()> m_daten;
-    std::function<bool(int)> m_aufPapier;
+    Papierstand &m_papier;
     bool m_zuviel = false; // Taste nach dem letzten Feld
     int m_tanz = 0;
     int m_runde = -1, m_turnier = -1;

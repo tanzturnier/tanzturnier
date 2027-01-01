@@ -104,6 +104,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufseite.cpp
     zettelleiste.h
     zettelleiste.cpp
+    papierstand.h
+    papierstand.cpp
     tanzmaske.h
     tanzmaske.cpp
     entscheidungsdialog.h

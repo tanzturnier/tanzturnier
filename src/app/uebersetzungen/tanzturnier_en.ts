@@ -14045,14 +14045,6 @@ Wurde diese Runde schon getanzt? Dann geht es ohne Auslosung zu den Wertungen. B
 Has this round already been danced? If so, you go on to the marks without a draw. With “No”, draw the round first.</translation>
     </message>
     <message>
-        <source>Nicht dabei. Steht die Nummer trotzdem auf dem gedruckten Zettel, hier ankreuzen:</source>
-        <translation>Not dancing. If the number is still on the printed sheet, tick it here:</translation>
-    </message>
-    <message>
-        <source>⚠ Nr. %1 tanzt hier nicht, nichts eingetragen. Steht die Nummer auf dem gedruckten Zettel, oben ankreuzen.</source>
-        <translation>⚠ No. %1 does not dance here, nothing entered. If the number is on the printed sheet, tick it above.</translation>
-    </message>
-    <message>
         <source>Nr. %1</source>
         <translation>No. %1</translation>
     </message>
@@ -14081,12 +14073,36 @@ Has this round already been danced? If so, you go on to the marks without a draw
         <translation>Mark for No. %1, not dancing there (%2)</translation>
     </message>
     <message>
-        <source>eine Taste zu viel: Steht %1 auf dem gedruckten Zettel? Dann oben ankreuzen</source>
-        <translation>one key too many: is %1 on the printed sheet? Then tick it above</translation>
+        <source>Ja (J)</source>
+        <translation>Yes (Y)</translation>
     </message>
     <message>
-        <source>letztes Feld nicht getippt: Fehlt %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen</source>
-        <translation>last field not typed: is %1 missing on the printed sheet? Then untick it above</translation>
+        <source>Nein (N)</source>
+        <translation>No (N)</translation>
+    </message>
+    <message>
+        <source>⚠ Nr. %1 tanzt hier nicht, nichts eingetragen. Steht die Nummer auf diesem Zettel? F8 fragt neu.</source>
+        <translation>⚠ No. %1 is not dancing here, nothing entered. Is the number on this sheet? F8 asks again.</translation>
+    </message>
+    <message>
+        <source>Erst beantworten: Steht Nr. %1 auf dem gedruckten Zettel? J = ja, N = nein</source>
+        <translation>Answer first: Is No. %1 on the printed sheet? Y = yes, N = no</translation>
+    </message>
+    <message>
+        <source>Steht Nr. %1 auf dem gedruckten Zettel?</source>
+        <translation>Is No. %1 on the printed sheet?</translation>
+    </message>
+    <message>
+        <source>Nicht dabei. Angekreuzt steht die Nummer trotzdem auf dem gedruckten Zettel (F8 fragt neu):</source>
+        <translation>Not dancing. If ticked, the number is still on the printed sheet (F8 asks again):</translation>
+    </message>
+    <message>
+        <source>eine Taste zu viel: Steht Nr. %1 auf diesem Zettel? F8 fragt neu</source>
+        <translation>one key too many: is No. %1 on this sheet? F8 asks again</translation>
+    </message>
+    <message>
+        <source>mit anderen Zeilen getippt als auf dem gedruckten Zettel: bitte von vorn abtippen</source>
+        <translation>typed with different rows than on the printed sheet: please type it again from the top</translation>
     </message>
 </context>
 <context>
@@ -28301,16 +28317,20 @@ Change to the free No. %5?</translation>
         <translation>Mark for No. %1, not dancing in this round. It does not count in the result.</translation>
     </message>
     <message>
-        <source>Eine Taste zu viel. Steht Nr. %1 auf dem gedruckten Zettel? Dann oben ankreuzen.</source>
-        <translation>One key too many. Is No. %1 on the printed sheet? Then tick it above.</translation>
-    </message>
-    <message>
-        <source>Letztes Feld nicht getippt. Fehlt Nr. %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen.</source>
-        <translation>Last field not typed. Is No. %1 missing on the printed sheet? Then untick it above.</translation>
-    </message>
-    <message>
         <source>⚠ Noch nicht übernommen: %1</source>
         <translation>⚠ Not yet accepted: %1</translation>
+    </message>
+    <message>
+        <source>Eine Taste zu viel. Steht Nr. %1 auf diesem Zettel? F8 fragt neu.</source>
+        <translation>One key too many. Is No. %1 on this sheet? F8 asks again.</translation>
+    </message>
+    <message>
+        <source>Diesen Zettel bitte von vorn abtippen.</source>
+        <translation>Please type this sheet again from the top.</translation>
+    </message>
+    <message>
+        <source>Erst beantworten: Steht Nr. %1 auf dem gedruckten Zettel? J = ja, N = nein</source>
+        <translation>Answer first: Is No. %1 on the printed sheet? Y = yes, N = no</translation>
     </message>
 </context>
 <context>

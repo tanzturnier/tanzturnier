@@ -168,11 +168,11 @@ bool anwesendVorschlagen(const Veranstaltung &v, const Checkinbereich &b, const 
 {
     const auto tage = turniertage(v);
     const std::string tag = tagVon(t);
-    if (tage.size() < 2 || tag == heute)
+    if (tage.size() < 2 || tag.empty() || tag == heute)
         return true;
     if (b.tag.empty() && b.turnier < 0)
         return false;
-    return tag.empty() || tag > heute || std::find(tage.begin(), tage.end(), heute) == tage.end();
+    return tag > heute || std::find(tage.begin(), tage.end(), heute) == tage.end();
 }
 
 std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b)
@@ -180,7 +180,7 @@ std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich 
     std::vector<int> r;
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-        if (b.turnier >= 0 ? i == b.turnier : (b.tag.empty() || tagVon(t) == b.tag))
+        if (b.turnier >= 0 ? i == b.turnier : (b.tag.empty() || t.datum.empty() || tagVon(t) == b.tag)) // ohne Datum: an jedem Tag
             r.push_back(i);
     }
     return r;
@@ -531,7 +531,7 @@ std::vector<WrCheckinzeile> wertungsrichterZumCheckin(const Veranstaltung &v, co
         return r;
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-        if (tagVon(t) != tag)
+        if (!t.datum.empty() && tagVon(t) != tag)
             continue;
         for (int id : wrDesTurniers(t)) {
             if (!findeWertungsrichter(v, id))

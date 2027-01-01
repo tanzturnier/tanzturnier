@@ -33,6 +33,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -349,7 +350,7 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         const auto vollstaendig = [&](const QLabel *l, const QString &was) {
             QStringList fehlt;
             for (int i = 1; i <= paare; ++i)
-                if (!l->text().contains(QStringLiteral("Nr. %1:").arg(100 + i)))
+                if (!l->text().contains(QRegularExpression(QStringLiteral("\\b%1:").arg(100 + i)))) // läuft auch englisch
                     fehlt << QString::number(100 + i);
             const auto *r = qobject_cast<const QScrollArea *>(rollbereich(l, tf));
             const bool erreichbar = r && l->isVisible() && l->height() >= l->heightForWidth(l->width())
