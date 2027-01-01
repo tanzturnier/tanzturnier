@@ -2,6 +2,7 @@
 // legt die Demo in den Veranstaltungsordner, das Fenster öffnet sie ohne
 // Rückfrage, die laufenden und die kommenden Turniere lassen sich mit den
 // Hilfen des Testmodus weiterführen. Mit Bildpfad: Bildschirmfotos.
+#include "checkin.h"
 #include "ablaufseite.h"
 #include "auswahl.h"
 #include "demoturnier.h"
@@ -25,6 +26,7 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
+#include <QSet>
 #include <QLabel>
 #include <QAction>
 #include <QApplication>
@@ -387,6 +389,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
     // Landesverband; zehn Wertungsrichter bei der Formations-WM sind kein Fehler (auch Fassung 2026).
     {
         Veranstaltung &w = const_cast<Veranstaltung &>(v);
+        QSet<int> zeilen; // Höhe der Auswahl „anwesend“ je Wertungsrichter
         const auto pruefseite = [&](int i, const char *name) {
             Turnier &t = w.turniere[static_cast<std::size_t>(i)];
             t.runden.clear();
@@ -395,6 +398,10 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             tf->resize(1200, 760);
             QApplication::processEvents();
             foto(*tf, name);
+            zeilen.clear();
+            for (int id : t.wertungsrichterIds)
+                if (const QComboBox *c = tf->ablauf()->wrListe(Ablaufschritt::Pruefung)->auswahl(id); c && c->isVisibleTo(tf))
+                    zeilen.insert(c->mapTo(tf, QPoint()).y());
             QString text;
             for (const QLabel *l : tf->ablauf()->findChildren<QLabel *>())
                 if (l->isVisibleTo(tf))
@@ -406,7 +413,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
             const int id = turnier(i).wertungsrichterIds[static_cast<std::size_t>(nr)];
             return *std::ranges::find(w.wertungsrichter, id, &Wertungsrichter::id);
         };
-        const auto zelle = [](const QString &x) { return u'>' + x.toHtmlEscaped() + QStringLiteral("</td>"); };
+        const auto zelle = [](const QString &x) { return u'\n' + x + u'\n'; }; // jede Spalte ein Feld
         w.regelwerk.wdsf = "2026";
         richter(wm, 0).verein = {"Belgium", "", ""}; // Land nur als Vereinsname
         richter(wm, 1).verein = {"TSC Beispiel", "TBW", "GER"};
@@ -414,7 +421,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         const QString international = pruefseite(wm, "pruefung-wertungsgericht-wdsf");
         pruefe(turnier(wm).wertungsrichterIds.size() == 10 && !international.contains(QStringLiteral("Gerade Zahl"))
                    && international.contains(QStringLiteral("Formationen gemeldet)")) && !international.contains(QStringLiteral("Vortrag")) && !international.contains(QStringLiteral("8.3.3"))
-                   && international.count(QStringLiteral("<tr>")) == 10 && international.contains(zelle(laendername(QStringLiteral("BEL"))))
+                   && zeilen.size() == 10 && international.contains(zelle(laendername(QStringLiteral("BEL"))))
                    && international.contains(zelle(laendername(QStringLiteral("GER")))) && !international.contains(QStringLiteral("TSC Beispiel")),
                QStringLiteral("Prüfung vor dem Start: Formations-WM mit zehn Wertungsrichtern ohne Fehler, untereinander mit Land"));
         richter(hgrD, 0).verein = {"TSC Beispiel", "TBW", "GER"};
@@ -423,7 +430,7 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         pruefe(national.contains(QStringLiteral("<br>•&nbsp;Tango<br>•&nbsp;Slowfox<br>•&nbsp;Quickstep<br><br><b>")),
                QStringLiteral("Prüfung vor dem Start: mehrere Tänze als Liste, Leerzeile vor dem Wertungsgericht"));
         pruefseite(zehn, "pruefung-wertungsgericht-zehn-taenze");
-        pruefe(national.contains(zelle(QStringLiteral("TSC Beispiel")) + QStringLiteral("<td style=\"padding-right:18px\"") + zelle(QStringLiteral("TBW")))
+        pruefe(national.contains(QStringLiteral("\nTSC Beispiel\nTBW\n"))
                    && national.count(laendername(QStringLiteral("NED"))) == 1,
                QStringLiteral("Prüfung vor dem Start: DTV-Turnier mit Verein und Landesverband, Ausland mit Nation"));
     }

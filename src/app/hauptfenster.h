@@ -188,6 +188,8 @@ public:
     // Netzbetrieb::abgeloest() hat sich geändert: Menü und Hinweis nachziehen.
     void abloesungGeaendert();
     CheckinFenster *oeffneCheckin(int turnier = -1, const QString &tag = {}); // tag: ISO, leer = alle Tage
+    // Arbeitsplatz: Antwort auf einen Wertungsrichter-Check-in aus einem Turnierfenster; false, wenn sie zu keinem gehört.
+    bool wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
     CheckinFenster *checkinFenster() const { return m_checkin; } // offenes Check-in-Fenster oder nullptr
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins
     // Modell und sofort speichern, Arbeitsplatz als Auftrag an den Hauptrechner.

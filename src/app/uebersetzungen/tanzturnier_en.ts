@@ -13745,6 +13745,10 @@ Really change?</translation>
         <translation>Draw partners</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Wertungsrichter&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Adjudicators&lt;/b&gt;</translation>
+    </message>
+    <message>
         <source>Lost die Partner für diese Runde in beiden Turnieren zugleich, Leader und Follower, und bildet daraus die Gruppen</source>
         <translation>Draws the partners for this round in both competitions at once, leaders and followers, and forms the heats from them</translation>
     </message>
@@ -13789,8 +13793,28 @@ Really change?</translation>
         <translation>The winner has been disqualified. Under the rules the next two dance for place %1 (no. %2). Schedule now?</translation>
     </message>
     <message>
+        <source>Beschlussaufsteiger tragen Sie unten mit „Aufstieg durch Beschluss …“ ein.</source>
+        <translation>Enter promotions by decision below with “Promotion by decision …”.</translation>
+    </message>
+    <message>
+        <source>Beschlussaufsteiger: Nr. %1</source>
+        <translation>Promoted by decision: no. %1</translation>
+    </message>
+    <message>
         <source>Der Sieger ist disqualifiziert: Die beiden Nächsten tanzen um Platz 1.</source>
         <translation>The winner has been disqualified: the next two dance for place 1.</translation>
+    </message>
+    <message>
+        <source>Drucken: %1</source>
+        <translation>Print: %1</translation>
+    </message>
+    <message>
+        <source>Vorschau: %1</source>
+        <translation>Preview: %1</translation>
+    </message>
+    <message>
+        <source>Öffnet die Vorschau, „Drucken …“ ist vorgewählt: Die Eingabetaste führt zum Druckdialog.</source>
+        <translation>Opens the preview with “Print …” preselected: the Enter key leads to the print dialog.</translation>
     </message>
     <message>
         <source>Musik: %1</source>
@@ -20153,6 +20177,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
 </translation>
     </message>
     <message>
+        <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
+        <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
+    </message>
+    <message>
         <source>Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)</source>
         <translation>Keep the saved state? (No: switch to the installed version.)</translation>
     </message>
@@ -21026,8 +21054,8 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
         <translation>Adjudicator panels</translation>
     </message>
     <message>
-        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und Wertungspanels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
+        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und Wertungspanels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten &lt;i&gt;Aufstieg durch Beschluss …&lt;/i&gt;, vor der ESV-Ergebnisdatei.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Promotions by decision at a state championship: after the final, at the bottom of the competition window, &lt;i&gt;Promotion by decision …&lt;/i&gt;, before saving the ESV result file.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -36300,6 +36328,33 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Lade die Liste der Lizenzträger aus der ESV …</source>
         <translation>Loading the list of licence holders from the ESV …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WrAnwesenheitsliste</name>
+    <message>
+        <source>Gilt für den ganzen Turniertag, auch für die anderen Turniere dieser Wertungsrichter.</source>
+        <translation>Applies to the whole competition day, including the other competitions of these adjudicators.</translation>
+    </message>
+    <message>
+        <source>Alle offenen anwesend</source>
+        <translation>Mark all open as present</translation>
+    </message>
+    <message>
+        <source>Alle offenen Wertungsrichter als anwesend vermerken</source>
+        <translation>Mark all open adjudicators as present</translation>
+    </message>
+    <message>
+        <source>Nicht gespeichert: %1</source>
+        <translation>Not saved: %1</translation>
+    </message>
+    <message>
+        <source>Anwesenheit: %1</source>
+        <translation>Attendance: %1</translation>
+    </message>
+    <message>
+        <source>Wird an den Hauptrechner übertragen …</source>
+        <translation>Sending to the main computer …</translation>
     </message>
 </context>
 <context>

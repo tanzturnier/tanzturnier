@@ -21,11 +21,74 @@ class TstFreiesFenster : public QObject {
     }
 
 private slots:
-    void initTestCase()
+    void init()
     {
 #ifdef Q_OS_MACOS
-        QSKIP("macOS ordnet die Fenster selbst frei an");
+        if (!QByteArray(QTest::currentTestFunction()).startsWith("vorn"))
+            QSKIP("macOS ordnet die Fenster selbst frei an");
 #endif
+    }
+
+    // Rückmeldung aus der Praxis (2027-01-01): Das Turnierfenster öffnete sich hinter dem Hauptfenster. Der
+    // Doppelklick in der Turnierliste öffnet es, danach holt das System das Hauptfenster wieder nach vorn.
+    void vornAuchWennDasHauptfensterNachzieht()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        QWidget turnier(&haupt, Qt::Window);
+        tz::machFrei(&turnier);
+        for (int mal = 0; mal < 2; ++mal) { // neu geöffnet und erneut aufgerufen
+            tz::holeNachVorn(&turnier);
+            QTest::qWait(20);
+            haupt.activateWindow(); // der Rest des Klicks
+            QTest::qWait(250);
+            QVERIFY(turnier.isActiveWindow());
+            QTest::qWait(600); // später darf es in den Hintergrund
+            haupt.activateWindow();
+            QTest::qWait(250);
+            QVERIFY(haupt.isActiveWindow());
+        }
+    }
+
+    void vornAberNichtGegenDenNutzer()
+    {
+        QWidget haupt;
+        zeige(haupt);
+        QWidget turnier(&haupt, Qt::Window), checkin(&haupt, Qt::Window);
+        tz::machFrei(&turnier);
+        tz::machFrei(&checkin);
+
+        zeige(turnier); // Klick in das Hauptfenster
+        haupt.activateWindow();
+        QTest::mouseClick(&haupt, Qt::LeftButton);
+        QTest::qWait(250);
+        QVERIFY(haupt.isActiveWindow());
+
+        zeige(turnier); // Menü „Fenster → Hauptfenster“
+        tz::holeNachVorn(&haupt);
+        QTest::qWait(250);
+        QVERIFY(haupt.isActiveWindow());
+
+        zeige(turnier); // anderes freies Fenster
+        checkin.show();
+        checkin.activateWindow();
+        QTest::qWait(250);
+        QVERIFY(checkin.isActiveWindow());
+
+        zeige(turnier); // Rückfrage des Hauptfensters
+        QDialog frage(&haupt);
+        frage.setModal(true);
+        frage.show();
+        frage.activateWindow();
+        QTest::qWait(250);
+        QVERIFY(frage.isActiveWindow());
+        frage.close();
+
+        zeige(turnier); // gleich wieder geschlossen
+        turnier.close();
+        haupt.activateWindow();
+        QTest::qWait(250);
+        QVERIFY(!turnier.isVisible());
     }
 
     void ohneBesitzer()

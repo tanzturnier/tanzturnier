@@ -18,15 +18,20 @@ class QPrinter;
 class QPrintPreviewWidget;
 class QLabel;
 class QAction;
+class QShortcut;
 
 namespace tz {
+
+// Wie jemand zur Vorschau kommt: nur ansehen, oder drucken. Auch beim Drucken steht die Vorschau davor;
+// „Drucken …“ ist dann vorgewählt, und die Eingabetaste öffnet den Druckdialog.
+enum class Vorschauweg { Ansehen, Drucken };
 
 class Vorschau : public QDialog {
     Q_OBJECT
 public:
     // `vorschlag`: Dateiname (ohne Ordner) für „Als PDF speichern“, `ordner`: Startordner.
     Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, const QString &ordner,
-             QWidget *eltern = nullptr);
+             QWidget *eltern = nullptr, Vorschauweg weg = Vorschauweg::Ansehen);
     ~Vorschau() override;
 
     // Ohne Dialoge (Selbsttest): Ausrichtung umstellen, als PDF schreiben.
@@ -38,6 +43,7 @@ public:
     const QList<Dokument> &dokumente() const { return m_dok; }
     QPageLayout seitenlayout() const;   // Blatt des Druckers (Selbsttest: eigene Blattgröße)
     int seiten() const;
+    bool druckenVorgewaehlt() const; // die Eingabetaste druckt
 
 private:
     void drucken();
@@ -51,13 +57,14 @@ private:
     QPrintPreviewWidget *m_widget;
     QLabel *m_seite;
     QAction *m_hoch, *m_querAktion;
+    QShortcut *m_eingabe = nullptr;
 };
 
 // Einziger Einstieg aller Druckwege. Ist `vorschauAbfangen` gesetzt
 // (Selbsttest), wird statt des Fensters diese Funktion gerufen. `geheim`: zeigt PINs, im
 // Bild eines Fehlerberichts bleibt das Fenster schwarz.
 void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QString &vorschlag = QString(),
-                   const QString &ordner = QString(), bool geheim = false);
+                   const QString &ordner = QString(), bool geheim = false, Vorschauweg weg = Vorschauweg::Ansehen);
 std::function<void(const QList<Dokument> &)> &vorschauAbfangen();
 
 // Dateiname für eine PDF aus den Dokumenten ("Startliste – Hgr. C Standard.pdf").
