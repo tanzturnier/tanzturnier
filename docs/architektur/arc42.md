@@ -1322,7 +1322,7 @@ flowchart LR
   - Ausgeliefert wird in einem eigenen Faden mit niedriger Priorität und eigenem kleinem Server: `src/http` liefert nur fertige Antworten aus dem Speicher.
 - **Verworfen:** ein von Hand bestimmter Spiegelserver (muss jemand einrichten, fällt mit einem Rechner aus), Verteilung in Teilstücken wie bei BitTorrent (im LAN ohne Gewinn).
 - **Folgen:**
-  - Ein Rechner allein lädt je Version sieben Pakete statt einem. Abschaltbar im Menü, nicht bei getakteter Verbindung.
+  - Ein Rechner allein lädt je Version alle Pakete statt einem. Abschaltbar im Menü, nicht bei getakteter Verbindung.
   - Ein weiterer UDP- und TCP-Port; die Firewall muss sie zulassen, sonst lädt der Rechner wie bisher aus dem Internet.
 
 ### ADR-34: Der Hauptrechner gibt die Programmversion vor
@@ -1582,6 +1582,17 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
   - Video über die Browserquelle: jedes Bild wäre ganz neu, 8 MB unkomprimiert.
 - **Folgen:** Qt Multimedia ist in Paketen Pflicht, zum Entwickeln nicht. Die Linux-Pakete enthalten dafür auch Qt Quick und Qt Qml, weil das Plugin sie einbindet, und brauchen `libpulse` vom System.
 
+### ADR-40: Digi-App für Android bekommt Updates vom Turnierrechner
+
+- **Status:** angenommen 2027-01-01 (Nutzerauftrag, Rückmeldung aus der Praxis), gebaut.
+- **Kontext:** Die App suchte keine Updates. Digis haben in der Halle oft kein Internet, und ein Wertungsrichter soll nie einen Update-Hinweis sehen.
+- **Entscheidung:**
+  - Die APK gehört zum Vorrat aus ADR-33. Der Turnierrechner liefert sie in Stücken über den TLS-Zugang der Digis (`/api/digi/v1/app`), nie neuer als er selbst.
+  - Laden und Anbieten sind getrennt: geladen wird still bei bestehender Verbindung ohne freigegebenes Turnier, angeboten erst 12 Stunden nach dem letzten Kontakt oder im Menü der Turnierleitung.
+  - Vertraut wird der Unterschrift der APK, nicht dem Turnierrechner (R5). Android nimmt ein Update nur mit demselben Schlüssel an; die App prüft das vorher selbst. Das unterschriebene Verzeichnis aus ADR-30 prüft schon der Turnierrechner.
+- **Verworfen:** die App selbst im Internet suchen lassen (fehlt in der Halle), Hinweis bei jeder fehlenden Verbindung (erschiene im Funkloch), die Ablage aus ADR-33 direkt benutzen (unverschlüsselt, die App lässt nur TLS zu).
+- **Folgen:** iOS bleibt bei TestFlight. Die App braucht das Recht, Pakete zu installieren. Android beendet sie beim Update; auf dem Vereinsgerät öffnet sie sich danach selbst und sperrt wieder (`NachUpdate`).
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1764,3 +1775,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2027-01-01 | Solo und Duo Standard/Latein: Die ESV gibt die Kennung vor, sie steht am Turnier (`esvWettbewerbsart`, additiv) und geht unverändert zurück; ohne ESV-Herkunft kein ESV-Upload für WDSF-Turniere; Netzprotokoll 12 | Entscheidung des Nutzers zu SD-1 |
 | 2027-01-01 | Schreibende Aufrufe an ESV und WDSF gehen genau einmal hinaus (`http/einmalsenden.h`: Rumpf als nicht zurückspulbares Gerät ohne Puffer), weil Qt 6.8 nach einem Verbindungsabbruch selbst erneut sendet; Tests `tst_http::schreibendNurEinmal` | GitHub-Testlauf unter Linux, R2-ESV-7, R2-WS-2 |
 | 2027-01-01 | Wächter meldet keinen Hänger, wenn der Rechner überlastet war und das Programm weiterläuft (ADR-36, `rechnerUeberlastet`, `docs/diagnose.md`); Test `tst_diagnose::ueberlastung`, `waechter(ueberlast)` | Fehlerbericht WZA-570 |
+| 2027-01-01 | Digi-App Android: Update vom Turnierrechner, angeboten nur außerhalb der Veranstaltung (ADR-40 neu, ADR-33; `digi-app.md` „Updates“); Tests `UpdateTest`, `AblaufTest`, `tst_updatespiegel::digiApp`, `tst_digiverbindungen::appUpdate` | Rückmeldung eines Anwenders, Nutzerauftrag |

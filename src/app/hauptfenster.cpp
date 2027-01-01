@@ -1535,6 +1535,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addSeparator();
     m_update = new UpdateAnbindung(this);
     m_update->baueMenue(hilfe);
+    m_server.digiApp = [this]() -> std::optional<Webserver::AppPaket> {
+        const auto d = m_update->digiApp();
+        return d ? std::optional(Webserver::AppPaket{d->version, d->pfad, d->sha256}) : std::nullopt;
+    };
     hilfe->addSeparator();
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setObjectName(QStringLiteral("ueberAktion"));

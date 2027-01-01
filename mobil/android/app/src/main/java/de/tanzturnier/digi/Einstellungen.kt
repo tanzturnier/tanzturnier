@@ -21,6 +21,11 @@ class Einstellungen(private val kontext: Context) {
         get() = p.getBoolean("eingerichtet", false) || p.contains("ursprung")
         set(w) = p.edit().putBoolean("eingerichtet", w).apply()
 
+    /** Uhrzeit, zu der zuletzt ein Turnierrechner verbunden war (Update.kt); 0 = nie. */
+    var letzterKontakt: Long
+        get() = p.getLong("letzterKontakt", 0)
+        set(w) = p.edit().putLong("letzterKontakt", w).apply()
+
     /** Geheime Gerätekennung; übersteht die Neuinstallation, solange die App gleich signiert ist. */
     val geheimnis: String by lazy {
         @SuppressLint("HardwareIds") val android = Settings.Secure.getString(kontext.contentResolver, Settings.Secure.ANDROID_ID)

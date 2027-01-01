@@ -33,6 +33,12 @@ class Dateiablage(private val wurzel: File) : Ablage {
     override fun namen(praefix: String): List<String> = File(wurzel, pfad(praefix.removeSuffix("/"))).list().orEmpty()
         .filter { it.endsWith(ENDE) }.sorted().map { praefix + URLDecoder.decode(it.removeSuffix(ENDE).drop(1), "UTF-8") }
 
+    /** Liegt noch eine Wertung hier, die kein Turnierrechner hat? */
+    fun hatUngesendetes() = wurzel.walk().any { d ->
+        d.isFile && d.name.endsWith(ENDE) && d.parentFile?.parentFile?.name == "_bogen" &&
+            try { jsonKarte(d.readText())?.let { Bogen.lies(it).offen } == true } catch (e: IOException) { false }
+    }
+
     /** Bögen, die der Turnierrechner längst hat, verschwinden nach einem Monat. Ungesendetes bleibt. */
     fun raeumeAuf(jetzt: Long) {
         for (d in wurzel.walk().filter { it.isFile && it.name.endsWith(ENDE) && it.parentFile?.parentFile?.name == "_bogen" && jetzt - it.lastModified() > MONAT }) {

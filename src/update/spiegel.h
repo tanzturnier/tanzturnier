@@ -26,7 +26,8 @@ class Rundruf;
 }
 class Auslieferung;
 
-// Alle Systeme mit Paketen für das Turnierprogramm. Ohne Digi-App: Sie sucht keine Updates.
+// Alle Systeme mit Paketen, auch die Digi-App für Android: Die Digis holen sie beim Turnierrechner
+// (Webserver::digiApp, ADR-40). iOS fehlt, dort verteilt nur TestFlight.
 QStringList updateSysteme();
 
 // Was ein Rechner den anderen mitteilt.
@@ -83,6 +84,12 @@ public:
     bool nimmAuf(const Updateangebot &a, const QString &paket);
     bool hat(const QString &system, const QString &version) const;
     QString neueste(const QString &system) const; // leer: kein Paket
+    // Die neueste Datei, die nicht neuer ist als `hoechstens`.
+    struct Datei {
+        QString version, pfad;
+        QByteArray sha256;
+    };
+    std::optional<Datei> datei(const QString &system, const QString &hoechstens) const;
 
     // Wer hat dieses Paket? Zuerst dieser Rechner selbst, die übrigen in zufälliger Folge.
     struct Quelle {

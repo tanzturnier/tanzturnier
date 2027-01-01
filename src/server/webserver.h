@@ -22,6 +22,7 @@
 #include <QWebSocketServer>
 
 #include <functional>
+#include <optional>
 
 class QWebSocket;
 
@@ -87,6 +88,15 @@ public:
     // Bucht am Hauptrechner. Rückgabe: Grund der Ablehnung, leer = gebucht.
     // Nicht gesetzt = hier kann niemand einchecken.
     std::function<QString(const Checkinbuchung &)> bucheCheckin;
+
+    // Digi-App für Android zum Weitergeben an die Digis (docs/digi-app.md „Updates“).
+    // Nicht gesetzt oder leer = hier gibt es keine.
+    struct AppPaket {
+        QString version, pfad;
+        QByteArray sha256; // 32 Byte
+    };
+    static constexpr qint64 kAppStueck = 128 * 1024; // je Abruf, das Digi holt eins je Sekunde
+    std::function<std::optional<AppPaket>()> digiApp;
 
     // Logo und Sponsoren der Zeitplan-Displays, fertig gelesen (nur PNG, JPEG,
     // GIF, WebP; sonst bleibt der Platz leer). Gelten bis zum nächsten Aufruf.

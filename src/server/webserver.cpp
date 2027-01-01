@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <QDate>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QHostAddress>
 #include <QJsonDocument>
@@ -533,6 +534,24 @@ void Webserver::routenDigi()
         if (a.body().size() > 2 * kFilmHoechstens)
             return HttpAntwort(Status::PayloadTooLarge);
         return jsonAntwort(vermerkt("QR-Film", a, m_digi.oeffneFilmVon(sitzungAus(a), koerper(a)), true));
+    });
+    // Update der Android-App. Ohne Anmeldung: Das Paket steht auch öffentlich auf der Download-Seite. In Stücken, damit
+    // dreißig Digis weder das WLAN noch diesen Faden aufhalten.
+    m_http.route(QStringLiteral("/api/digi/v1/app"), Methode::Get, [this] {
+        const auto p = digiApp ? digiApp() : std::nullopt;
+        const qint64 groesse = p ? QFileInfo(p->pfad).size() : 0;
+        if (groesse <= 0)
+            return jsonFehler(Status::NotFound, "kein_paket");
+        return HttpAntwort(QJsonObject{{"version", p->version}, {"groesse", groesse}, {"sha256", QString::fromLatin1(p->sha256.toHex())}});
+    });
+    m_http.route(QStringLiteral("/api/digi/v1/app/<arg>/<arg>"), Methode::Get, [this](const QString &version, int stueck) {
+        const auto p = digiApp ? digiApp() : std::nullopt;
+        if (!p || p->version != version || stueck < 0)
+            return jsonFehler(Status::NotFound, "kein_paket");
+        QFile f(p->pfad);
+        if (!f.open(QIODevice::ReadOnly) || stueck * kAppStueck >= f.size() || !f.seek(stueck * kAppStueck))
+            return jsonFehler(Status::NotFound, "kein_paket");
+        return HttpAntwort("application/octet-stream", f.read(kAppStueck));
     });
     // Eigenes Protokoll der Seite im Browser. Ohne Sitzung, denn auch eine
     // gescheiterte Anmeldung soll sich nachvollziehen lassen; dafür knapp bemessen.
