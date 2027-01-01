@@ -778,25 +778,27 @@ class Wertung(
         }
         val i = tanz
         val st = Regeln.kreuzStand(r, b, i)
+        val mehr = if (r.istKreuze) Regeln.auffuellbar(r, b, i) else emptyList() // auffüllen anbieten, bestätigt wird danach
+        val vorschlag = if (mehr.isEmpty()) emptyList() else listOf(Satz("auffuellenText", mehr.joinToString(", ")))
+        val zurWertung = Rueckfrage.Knopf(Satz("zurWertung"), if (mehr.isEmpty()) Rueckfrage.Art.HAUPT else Rueckfrage.Art.NORMAL) {}
+        val fuelle = if (mehr.isEmpty()) null else Rueckfrage.Knopf(Satz("auffuellen"), Rueckfrage.Art.HAUPT) { if (aktiv == r.freigabe) aendere { x, y -> Regeln.kreuzeAn(x, y, i, mehr) } }
         if (r.istKreuze && r.kreuzzahlFest && !st.ok) {
             u.frage(Rueckfrage(
-                Satz("abweichungTitel"), listOf(Satz("kreuze", st.n, st.v).bei(r.taenze[i]), Satz("kreuzzahlFest")),
-                listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {}),
+                Satz("abweichungTitel"), listOf(Satz("kreuze", st.n, st.v).bei(r.taenze[i]), Satz("kreuzzahlFest")) + vorschlag,
+                listOfNotNull(zurWertung, fuelle),
             ))
             return
         }
         val zuPunkten = Regeln.punktmaengel(r, b).isEmpty() // Wertung und Punkte widersprechen sich nicht
         val letzte = r.istPlaetze && Regeln.platzStand(r, b, i).letzte > 0 // WDSF 7.20: nachfragen
         if (zuPunkten && !letzte && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
-        val mehr = if (r.istKreuze) Regeln.auffuellbar(r, b, i) else emptyList() // auffüllen anbieten, bestätigt wird danach
         u.frage(Rueckfrage(
             Satz(if (zuPunkten && !letzte) "abweichungTitel" else "wertungPruefen"),
             (if (zuPunkten && !letzte) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } +
-                (if (mehr.isEmpty()) emptyList() else listOf(Satz("auffuellenText", mehr.joinToString(", ")))) + Satz("bestaetigenText"),
+                vorschlag + Satz("bestaetigenText"),
             listOfNotNull(
                 Rueckfrage.Knopf(Satz("trotzdemBestaetigen"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) bestaetigeTanz(i) },
-                Rueckfrage.Knopf(Satz("zurWertung"), if (mehr.isEmpty()) Rueckfrage.Art.HAUPT else Rueckfrage.Art.NORMAL) {},
-                if (mehr.isEmpty()) null else Rueckfrage.Knopf(Satz("auffuellen"), Rueckfrage.Art.HAUPT) { if (aktiv == r.freigabe) aendere { x, y -> Regeln.kreuzeAn(x, y, i, mehr) } },
+                zurWertung, fuelle,
             ),
         ))
     }

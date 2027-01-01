@@ -1386,7 +1386,7 @@
     ["bestaetige"],
     ["soll", {"dialogzeilen": ["abweichungText", "kreuze", "bestaetigenText"], "hauptknopf": "zurWertung"}]
   ]},
-  {"name": "WDSF 7.7: Merkpunkte werden ohne Freigabe des Turnierrechners nie zu Kreuzen", "schritte": [
+  {"name": "Merkpunkte werden ohne Freigabe des Turnierrechners nie zu Kreuzen", "schritte": [
     ["start", "S1"],
     ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
     ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "kreuzzahlFest": true}]]}],
@@ -1413,6 +1413,24 @@
     ["soll", {"dialogzeilen": ["mehrereLetzteLift", "bestaetigenText"]}],
     ["knopf", "trotzdemBestaetigen"],
     ["soll", {"ansicht": "uebersicht", "fest": [2]}]
+  ]},
+  {"name": "Rückmeldung 2027-01-01, WDSF 7.7: Merkpunkte werden bei fester Kreuzzahl erst nach Nachfrage zu Kreuzen", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"merkpunkte": true, "merkKreuze": true, "kreuzzahlFest": true}]]}],
+    ["tanz", 0],
+    ["kreuz", 11],
+    ["antwort", "entwurf", 200, {"revision": 1}],
+    ["merke", 12],
+    ["bestaetige"],
+    ["soll", {"werte": [[1, 0, 0], [0, 0, 0]], "revision": 1}],
+    ["soll", {"dialog": "abweichungTitel", "dialogzeilen": ["kreuze", "kreuzzahlFest", "auffuellenText"], "hauptknopf": "auffuellen"}],
+    ["knopf", "auffuellen"],
+    ["soll", {"ansicht": "kreuze", "tanz": 0, "werte": [[1, 1, 0], [0, 0, 0]], "fest": [], "revision": 2}],
+    ["antwort", "entwurf", 200, {"revision": 2}],
+    ["zeit", 1000],
+    ["bestaetige"],
+    ["soll", {"dialog": null, "tanz": 1}]
   ]}
  ]
 }

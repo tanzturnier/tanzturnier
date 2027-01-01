@@ -1244,7 +1244,7 @@ private slots:
         const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
         const QJsonObject national = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
         QVERIFY(national["merkpunkte"].toBool() && !national.contains("paarMelden"));
-        // Rückmeldung 2027-01-01: Merkpunkte dürfen Kreuze auffüllen. Bei der WDSF werden sie nie zu Kreuzen (Zertifizierung 7.7).
+        // Rückmeldung 2027-01-01: Merkpunkte dürfen auf Nachfrage Kreuze auffüllen, bei allen Verbänden. 7.7 der WDSF verbietet nur das Umwandeln von selbst.
         QVERIFY(national["merkKreuze"].toBool());
         const std::string verband = t.verband;
         t.verband = "TAF";
@@ -1260,7 +1260,7 @@ private slots:
         t.meldungen.push_back(m);
         m_server.setzeVeranstaltung(v);
         const QJsonObject runde = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject();
-        QVERIFY(runde["merkpunkte"].toBool() && runde["paarMelden"].toBool() && !runde.contains("merkKreuze"));
+        QVERIFY(runde["merkpunkte"].toBool() && runde["paarMelden"].toBool() && runde["merkKreuze"].toBool());
         QSignalSpy gemeldet(&m_server.digi(), &DigiDienst::paarFehlt);
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", felder.front()}}, a).status, 422);
         QCOMPARE(sende("POST", pfad + "/paar", {{"startnummer", 9999}}, a).status, 422);

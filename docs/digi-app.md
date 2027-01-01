@@ -31,7 +31,7 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 - Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
 - Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
-- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet. Nennt der Auftrag `merkKreuze` (nicht bei der WDSF), kreuzt ein Tipp auf die Zahl in der Zählleiste die Vorgemerkten an, und bei zu wenigen Kreuzen bietet die Rückfrage das Auffüllen an
+- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet. Nennt der Auftrag `merkKreuze` (nicht im Battle), kreuzt ein Tipp auf die Zahl in der Zählleiste die Vorgemerkten an, und bei zu wenigen Kreuzen bietet die Rückfrage das Auffüllen an
 - „Paar fehlt“ (WDSF 7.21), wenn der Auftrag `paarMelden` nennt: Startnummer über eigene Ziffern eingeben und melden
 - Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem. Wer sich danach noch einmal anmeldet, geht mit „Zurück zur Startseite“ hinaus
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf

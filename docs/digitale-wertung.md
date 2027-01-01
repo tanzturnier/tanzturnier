@@ -96,7 +96,7 @@ Die Liste „Abgleich der digitalen Wertung“ (`digi-abgleich`, „Listen druck
    - alle Gruppen eines Tanzes untereinander auf einer Seite, je Gruppe ein Band mit der Zahl der noch tanzenden Paare (gespeicherte Auslosung, sonst eine Gruppe nach Nummern). Nur bei fester Kreuzzahl (`kreuzzahlFest`, WDSF) je Gruppe eine Seite, dazwischen geht es frei vor und zurück, ab drei Gruppen auch direkt über die Leiste mit den Gruppennummern,
    - große Nummernfelder im Raster, ein Tipp setzt oder entfernt das Kreuz; Zahl der Paare und der Weiterkommenden,
    - Zählleiste unten: verlangte Kreuze, mit Merkpunkten vorgemerkte Paare ohne Kreuz (je 1, 2 und 3 Punkte), gesetzte Kreuze und was fehlt oder zu viel ist.
-   - Auffüllen mit Merkpunkten (`merkKreuze`, nicht bei der WDSF, 7.7; Rückmeldung 2027-01-01): Ein Tipp auf die Zahl der Vorgemerkten in der Zählleiste kreuzt diese Paare an, auch wenn es dadurch zu viele werden. Fehlen beim Bestätigen Kreuze, bietet die Rückfrage „Mit Merkpunkten auffüllen“ an: von drei Punkten abwärts, nur ganze Gruppen, solange sie passen. Passt eine nicht mehr ganz, entscheidet der Wertungsrichter. Auffüllen bestätigt den Tanz noch nicht.
+   - Auffüllen mit Merkpunkten (`merkKreuze`, nicht im Battle; Rückmeldung 2027-01-01). Auch bei der WDSF: 7.7 verbietet nach unserer Auslegung nur, dass Merkpunkte von selbst zu Kreuzen werden. Bei fester Kreuzzahl gibt es dort kein „Trotzdem bestätigen“: Ein Tipp auf die Zahl der Vorgemerkten in der Zählleiste kreuzt diese Paare an, auch wenn es dadurch zu viele werden. Fehlen beim Bestätigen Kreuze, bietet die Rückfrage „Mit Merkpunkten auffüllen“ an: von drei Punkten abwärts, nur ganze Gruppen, solange sie passen. Passt eine nicht mehr ganz, entscheidet der Wertungsrichter. Auffüllen bestätigt den Tanz noch nicht.
    - **Tanz bestätigen** macht den Tanz fest; er lässt sich dann nicht mehr ändern. Kreuzzahl ≠ Vorgabe: Warnung mit ausdrücklichem „Trotzdem bestätigen“ (Entscheidung des Nutzers: „warnen, trotzdem werten“), bei fester Kreuzzahl nur „Zurück zur Wertung“.
 7. Endrunde:
    - Platzraster: je Paar eine Zeile mit den Plätzen 1…n. Ein vergebener Platz verschwindet bei den anderen Paaren, ein zweiter Tipp auf den eigenen gibt ihn wieder frei,
@@ -213,7 +213,7 @@ Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte o
 
 - `kreuzzahlFest` (nur WDSF-Turniere): Die Kreuzzahl muss stimmen; der Server lehnt den Bogen sonst mit 422 `kreuzzahl` ab, auch mit `bestaetigt`.
 - `merkpunkte` (überall außer bei Punkten je Wertungsgebiet): Das Gerät bietet Merkpunkte an (Tipp auf die drei Kreise unter der Nummer, 0 bis 3; bleiben auf dem Gerät).
-- `merkKreuze` (Kreuzrunden, nicht bei der WDSF und nicht im Battle; additiv 2027-01-01): Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen. Ohne das Feld wird aus Merkpunkten nie ein Kreuz.
+- `merkKreuze` (Kreuzrunden, nicht im Battle; additiv 2027-01-01): Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen. Ohne das Feld wird aus Merkpunkten nie ein Kreuz.
 - `paarMelden` (nur WDSF-Turniere): Das Gerät bietet „Paar fehlt“ an.
 - `mehrereLetzte` (Endrunde): Der letzte Platz darf mehrfach stehen, neben einem „L“ der letzte Platz der Runde. Der Server warnt mit 409 `warnung` und nimmt ihn mit `bestaetigt` an.
 - `lift` (nur DTV, nicht bei Formation und absoluter Wertung): Das Gerät bietet „Lift werten“ an, siehe „Lift“.
