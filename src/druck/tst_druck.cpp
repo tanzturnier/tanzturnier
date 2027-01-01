@@ -2986,6 +2986,24 @@ private slots:
         QCOMPARE(z.last().zellen[0] + u' ' + z.last().zellen[1], QStringLiteral("1. 100"));
     }
 
+    // MT3-1: Gleichstand um Platz 1 im laufenden Turnier, noch nichts entschieden.
+    void siegerehrungVorDerStichrundenentscheidung()
+    {
+        Veranstaltung w = mitRunden();
+        geteilterPlatz(w, 0);
+        Turnier &t = w.turniere[0];
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        for (Liste liste : {Liste::Siegerehrungsliste, Liste::Urkunden}) {
+            const Dokument d = erzeuge(w, {liste, 0});
+            QVERIFY2(d.fehler.contains(QStringLiteral("Stichrunde noch nicht entschieden")), qPrintable(d.fehler));
+        }
+        // „Geteilt“ entschieden: wieder druckbar.
+        t.ablauf.platzGeteilt = {100, 101};
+        const Dokument d = erzeuge(w, {Liste::Siegerehrungsliste, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+    }
+
     void ergebnislisteNachStichrunde()
     {
         // Platz 1 geteilt (100/101); die Ergebnisliste folgt dem Gesamtergebnis

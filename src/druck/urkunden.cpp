@@ -634,20 +634,12 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
         d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
         return d;
     }
-    // Eine angesetzte, noch offene Stichrunde entscheidet Plätze mit: vorher keine Urkunde mit Platz.
+    // Eine offene Stichrunde entscheidet Plätze mit: vorher keine Urkunde mit Platz.
     if (a.kombination <= 0)
-        for (const Stichrunde &s : getanzt.stichrunden)
-            if (aendertPlaetze(s) && !werteStichrundeImTurnier(getanzt, s, regelnDesTurniers(v, getanzt)).auswertbar) {
-                d.fehler = s.zweck == Stichrundenzweck::Qualifikation
-                               ? QSATZ("Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.")
-                               : QSATZ("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht "
-                                       "noch nicht fest.").arg(std::max(1, s.platzVon));
-                return d;
-            }
-    if (a.kombination <= 0 && stichrundeUmPlatzEins(getanzt, regelnDesTurniers(v, getanzt)).siegerDisqualifiziert) {
-        d.fehler = QSATZ("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
-        return d;
-    }
+        if (const std::string f = stichrundeHaeltErgebnisAuf(getanzt, regelnDesTurniers(v, getanzt)); !f.empty()) {
+            d.fehler = q(f);
+            return d;
+        }
     const Funktionaer *tl = turnierleiterVon(v, t);
     QString ortDatum = q(v.turnierstaette.ort);
     const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
