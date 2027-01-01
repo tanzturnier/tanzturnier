@@ -6422,6 +6422,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    pruefe(!geheimspeicher().dauerhaftMoeglich(), QStringLiteral("Testlauf fasst den Schlüsselbund dieses Rechners nicht an"));
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("netz")) { // nur Mehrplatz
         netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;

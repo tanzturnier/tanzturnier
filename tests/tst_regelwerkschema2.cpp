@@ -12,6 +12,7 @@
 // - Gezielt fehlerhafte Varianten je Prüfregel (fehlerfaelle.json): Ablehnung
 //   mit Feldpfad, kein stiller Rückfall.
 #include "daten/regelwerkdatei.h"
+#include "daten/speicher.h"
 #include "regelwerkwerte.h"
 
 #include <QDir>
@@ -714,6 +715,52 @@ private slots:
             QString f;
             QVERIFY2(lade(lies(kSchema2 + u'/' + QLatin1String(n)), r, &f), qPrintable(f));
         }
+    }
+
+    // Ein Wert in kanonischer Form: kompakt, Schlüssel sortiert, UTF-8 ohne Escapes.
+    void kompakterWertKanonisch()
+    {
+        const auto wert = [](const char *json) { return kompakterWert(QJsonDocument::fromJson('[' + QByteArray(json) + ']').array().first()); };
+        QCOMPARE(wert("3"), QStringLiteral("3"));
+        QCOMPARE(wert("0.5"), QStringLiteral("0.5"));
+        QCOMPARE(wert("true"), QStringLiteral("true"));
+        QCOMPARE(wert("null"), QStringLiteral("null"));
+        QCOMPARE(wert("\"für \\\"alle\\\"\""), QStringLiteral("\"für \\\"alle\\\"\""));
+        QCOMPARE(wert("[ 1, [ 2, \"a\" ] ]"), QStringLiteral("[1,[2,\"a\"]]"));
+        QCOMPARE(wert("{ \"b\": 1, \"a\": { \"d\": [], \"c\": {} } }"), QStringLiteral("{\"a\":{\"c\":{},\"d\":[]},\"b\":1}"));
+    }
+
+    // Der Kern vergleicht Bausteinparameter wörtlich: Was der Regelwerkslader liest,
+    // muss nach Speichern und Laden der Veranstaltung Zeichen für Zeichen gleich sein.
+    void parameterGleichAusRegelwerkUndVeranstaltung()
+    {
+        Rundenschnappschuss sn;
+        sn.ablauf = "einzel";
+        sn.wertung = "kreuze";
+        bool mitListe = false;
+        for (const char *n : {"formation-dtv.json", "hoffnungsrunde.json", "showdance-wdsf.json"}) {
+            Regelwerk r;
+            QString f;
+            QVERIFY2(lade(lies(kSchema2 + u'/' + QLatin1String(n)), r, &f), qPrintable(f));
+            for (const Ablaufdefinition &a : r.ablaeufe.ablaeufe)
+                for (const Phase &p : a.phasen)
+                    if (p.auswahl && !p.auswahl->parameter.empty() && findeBaustein(p.auswahl->kennung)->umgesetzt) { // anderes lehnt die Datei ab
+                        sn.bausteine.push_back({Facette::Auswahl, p.auswahl->kennung, p.auswahl->parameter});
+                        for (const auto &[name, wert] : p.auswahl->parameter)
+                            mitListe = mitListe || wert.front() == '[';
+                    }
+        }
+        QVERIFY(mitListe); // sonst prüft der Vergleich nur einfache Werte
+        Veranstaltung v, w;
+        v.turniere.resize(1);
+        v.turniere[0].runden.resize(1);
+        v.turniere[0].runden[0].schnappschuss = sn;
+        QString fehler;
+        QVERIFY2(ausJson(nachJson(v), w, &fehler), qPrintable(fehler));
+        const auto &gelesen = w.turniere.at(0).runden.at(0).schnappschuss.bausteine;
+        QCOMPARE(gelesen.size(), sn.bausteine.size());
+        for (std::size_t i = 0; i < gelesen.size(); ++i)
+            QCOMPARE(gelesen[i].parameter, sn.bausteine[i].parameter);
     }
 
     // Katalog: jede Kennung genau einmal; Auswertung = kern/verfahren.h.

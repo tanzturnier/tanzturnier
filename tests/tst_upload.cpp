@@ -201,6 +201,18 @@ private slots:
             QVERIFY2(!s.value(k).toString().contains(QStringLiteral("geheim")), qPrintable(k));
     }
 
+    // Rückmeldung aus dem Betrieb: Testläufe öffneten auf dem Mac Fenster für das Kennwort des Schlüsselbunds.
+    // Der Selbsttest setzt den Speicher zwischendurch zurück; auch dann darf es nicht der des Systems sein.
+    void testlaufOhneSchluesselbund()
+    {
+        qputenv("TANZTURNIER_OHNE_SCHLUESSELBUND", "1");
+        setzeGeheimspeicher(nullptr);
+        const bool dauerhaft = geheimspeicher().dauerhaftMoeglich(); // liest und schreibt nichts
+        qunsetenv("TANZTURNIER_OHNE_SCHLUESSELBUND");
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+        QVERIFY(!dauerhaft);
+    }
+
     void ersterAbgleichUndNichtsZuTun()
     {
         QTemporaryDir d;

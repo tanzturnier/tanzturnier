@@ -301,7 +301,7 @@ QString lokaleAdresse()
     return QStringLiteral("localhost");
 }
 
-enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleZusatz, RolleTag, RolleFlaeche };
+enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleTag, RolleFlaeche };
 
 // Programmweites Stylesheet (vom Hauptfenster gesetzt), aus der Farbtabelle (systemfarben.h)
 // erzeugt und bei jedem Wechsel des Farbschemas neu gesetzt. Nur Beschriftungen,
@@ -1552,13 +1552,6 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     aktualisiereTitel();
 }
 
-void Hauptfenster::fuegeAnsichtHinzu(QWidget *ansicht, const QString &titel)
-{
-    m_stapel->addWidget(ansicht);
-    m_zusatz.append({ansicht, titel});
-    baueNavigation(Seitenart::Zusatz, static_cast<int>(m_zusatz.size()) - 1);
-}
-
 void Hauptfenster::waehleRegelwerk()
 {
     // Kontext zeigt auf m_regelwerk, bleibt gültig. Fehlt die Fassung, bleibt
@@ -2185,7 +2178,7 @@ void Hauptfenster::waehleNavigation(const QString &id)
         return;
     }
     QTreeWidget *baum = art == QLatin1String("turnier") ? m_turnierNav : m_navigation;
-    const int rolle = art == QLatin1String("seite") ? RolleArt : art == QLatin1String("zusatz") ? RolleZusatz : RolleTurnier;
+    const int rolle = art == QLatin1String("seite") ? RolleArt : RolleTurnier;
     for (QTreeWidgetItemIterator it(baum); *it; ++it) {
         const QVariant wert = (*it)->data(0, rolle);
         if (wert.isValid() && wert.toInt() == nr && (*it)->flags().testFlag(Qt::ItemIsSelectable)) {
@@ -2222,10 +2215,6 @@ void Hauptfenster::spiegeleNavigation()
             case Seitenart::Video: symbol = QStringLiteral("video"); break;
             case Seitenart::Personalplan: symbol = QStringLiteral("person.badge.clock"); break;
             case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
-            case Seitenart::Zusatz:
-                id = QStringLiteral("zusatz:%1").arg(i->data(0, RolleZusatz).toInt());
-                symbol = QStringLiteral("doc");
-                break;
             default:
                 id = QStringLiteral("turnier:%1").arg(turnier);
                 symbol = QStringLiteral("circle");
@@ -2503,8 +2492,6 @@ Hauptfenster::Seitenwahl Hauptfenster::seitenwahl() const
     if (zeigtAuswahl() || !m_gewaehlt)
         return {Seitenart::Uebersicht};
     const auto art = static_cast<Seitenart>(m_gewaehlt->data(0, RolleArt).toInt());
-    if (art == Seitenart::Zusatz)
-        return {art, 0, m_gewaehlt->data(0, RolleZusatz).toInt()};
     const int i = m_gewaehlt->data(0, RolleTurnier).toInt();
     const bool gueltig = i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size());
     return {art, gueltig ? m_veranstaltung.turniere[static_cast<size_t>(i)].id : 0, i};
@@ -2566,9 +2553,7 @@ void Hauptfenster::gruppiereNeu()
         return;
     const QTreeWidgetItem *item = aktuellesItem();
     const auto art = item ? static_cast<Seitenart>(item->data(0, RolleArt).toInt()) : Seitenart::Uebersicht;
-    fuelleNavigation(art, !item                       ? -1
-                          : art == Seitenart::Zusatz ? item->data(0, RolleZusatz).toInt()
-                                                     : item->data(0, RolleTurnier).toInt());
+    fuelleNavigation(art, item ? item->data(0, RolleTurnier).toInt() : -1);
 }
 
 bool Hauptfenster::gruppeOffen(const QString &schluessel) const
@@ -2593,7 +2578,7 @@ void Hauptfenster::passeNavigationshoeheAn()
 }
 
 // Füllt beide Bäume und wählt den Eintrag, ohne die Seite zu wechseln.
-// turnier: Index des Turniers bzw. der Zusatzansicht.
+// turnier: Index des Turniers.
 QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
 {
     const QSignalBlocker b1(m_navigation);
@@ -2627,12 +2612,6 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
     fett.setBold(true);
     if (art == Seitenart::Starter)
         auswahl = st;
-    for (int i = 0; i < static_cast<int>(m_zusatz.size()); ++i) {
-        auto *z = eintrag(m_navigation, nullptr, m_zusatz[i].second, Seitenart::Zusatz, -1);
-        z->setData(0, RolleZusatz, i);
-        if (art == Seitenart::Zusatz && turnier == i)
-            auswahl = z;
-    }
     m_stammdaten = new QTreeWidgetItem(m_navigation, {tr("Stammdaten")});
     m_stammdaten->setData(0, RolleArt, -1);
     m_stammdaten->setData(0, RolleTurnier, -1);
@@ -2884,9 +2863,6 @@ void Hauptfenster::navigationGewaehlt()
     case Seitenart::Personalplan: seite = m_personalplan; break;
     case Seitenart::Panels: seite = m_panels; break;
     case Seitenart::Video: return; // öffnet ein Fenster (oeffneVideo), keine Seite
-    case Seitenart::Zusatz:
-        m_stapel->setCurrentWidget(m_zusatz.value(item->data(0, RolleZusatz).toInt()).first);
-        return;
     }
     seite->zeige(turnier);
     m_stapel->setCurrentWidget(seite);

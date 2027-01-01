@@ -10,6 +10,7 @@
 
 #include <QByteArray>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QString>
 #include <QStringList>
 
@@ -27,6 +28,11 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler = nullp
 // Einrückung und Reihenfolge der Datei).
 QByteArray kanonischesJson(const QByteArray &json, QString *fehler = nullptr);
 QString pruefsumme(const QByteArray &kanonisch);
+// Ein einzelner Wert in derselben Form: so stehen Bausteinparameter im Regelwerk
+// (Bausteinbezug::parameter) und im Rundenschnappschuss der Veranstaltungsdatei
+// (Bausteinvermerk::parameter). Der Kern vergleicht sie wörtlich, deshalb nur
+// diese eine Funktion für beide.
+QString kompakterWert(const QJsonValue &v);
 // Rechengrundlage: kanonisches JSON ohne reine Textfelder (kommentar, hinweis
 // auf jeder Ebene; regeln.offen, regeln.nichtUmgesetzt). Grundlage der zweiten
 // Prüfsumme (Regelwerk::pruefsummeRechengrundlage, Entscheidung 5).

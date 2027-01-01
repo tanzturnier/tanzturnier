@@ -234,6 +234,12 @@ int main(int argc, char *argv[])
     }
 #endif
     const QStringList argumente = app.arguments();
+    // Testläufe und Beispielausgaben: nie der Schlüsselbund dieses Rechners, auch nicht nach setzeGeheimspeicher(nullptr).
+    if (std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
+            return a == QLatin1String("--selbsttest") || a == QLatin1String("--messlauf") || a == QLatin1String("--zertifizierung-pruefstand")
+                   || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
+        }))
+        qputenv("TANZTURNIER_OHNE_SCHLUESSELBUND", "1");
     // Selbsttest und Beispielausgaben prüfen deutsche Texte, nur der Teil „layout“ misst auch englische.
     const bool festDeutsch = qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") != QLatin1String("layout") && std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
         return a == QLatin1String("--selbsttest") || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
