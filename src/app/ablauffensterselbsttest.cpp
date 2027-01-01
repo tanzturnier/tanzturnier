@@ -257,6 +257,21 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-MOD-4: die Rückfrage zum Abschluss nennt den Saalmonitor (%1)").arg(gefragt.join(u' ')));
     }
 
+    // R2-KW-6: Löschen mit bezahlten Meldungen nennt das Geld
+    {
+        neu();
+        waehle(0);
+        v.turniere[0].startgeld = 1200;
+        Zahlung z;
+        z.kennung = "selbsttest-1";
+        z.starterId = v.turniere[0].meldungen[0].starterId;
+        z.betrag = 1200;
+        z.zeitpunkt = "2026-12-19T10:00:00";
+        v.zahlungen.push_back(z);
+        const QString text = fensterBei([&] { TurniereSeite::darfLoeschen(k, nullptr, 0); });
+        pruefe(text.contains(QStringLiteral("Startgeld")), QStringLiteral("R2-KW-6: %1").arg(text));
+    }
+
 }
 
 } // namespace tz

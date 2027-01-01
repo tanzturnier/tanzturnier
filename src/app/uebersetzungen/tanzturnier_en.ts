@@ -29434,6 +29434,10 @@ Reason for the competition report:</translation>
         <translation>Calculate the combined result from a Standard and a Latin competition</translation>
     </message>
     <message>
+        <source>Für dieses Turnier ist Startgeld bezahlt: %1. Die Buchungen bleiben stehen; zurückgezahlt wird nichts von selbst.</source>
+        <translation>Entry fees have been paid for this competition: %1. The bookings remain; nothing is refunded automatically.</translation>
+    </message>
+    <message>
         <source>Die errechnete Kombination „%1“ entfällt.</source>
         <translation>The calculated combined result “%1” is dropped.</translation>
     </message>
