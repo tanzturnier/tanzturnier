@@ -877,7 +877,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 - Entscheidung:
   - Arbeitsplätze senden Aufträge an den Hauptrechner. Der ordnet sie zu fortlaufend nummerierten Änderungen mit Amtszeit und Urheber und verteilt sie.
   - Jeder Rechner hält das vollständige Protokoll.
-  - Nachholen ab Position (Nummer, Amtszeit), sonst vollständiger Abzug. Abweichende eigene Änderungen kommen in eine Übernahmeliste.
+  - Nachholen ab Position (Nummer, Amtszeit), sonst vollständiger Abzug. Das Netzmodul führt abweichende eigene Änderungen in einer internen Übernahmeliste. Anwender sehen die Prüfliste: Der Netzbetrieb vergleicht nach jeder neuen Bereitstellung die Inhalte (Turniere, Check-ins, Startgeld, Stammdaten, Flächen) und legt dort ab, was am Hauptrechner älter ist oder fehlt (`mehrplatz.md` 7.2).
   - Turniersperren laufen nie von selbst ab.
   - Alles hängt an einer stabilen Veranstaltungskennung.
   - Ankündigung im eigenen UDP-Format (Multicast und Broadcast), kein mDNS.

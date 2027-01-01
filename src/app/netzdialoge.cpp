@@ -455,6 +455,19 @@ void NetzAnbindung::verknuepfen()
                             titel.join(u'\n'));
             },
             Qt::QueuedConnection);
+    connect(m_betrieb, &Netzbetrieb::aeltereKopfteileEmpfangen, this,
+            [this, meldeAelter](const QStringList &bereiche) {
+                QStringList namen;
+                for (const QString &b : bereiche)
+                    namen << sperrbereichName(m_fenster->veranstaltung(), b);
+                meldeAelter(tr("Der Hauptrechner zeigt diese Angaben in einem älteren Stand, als dieser Rechner sie zuletzt hatte:\n%1\n\nVermutlich "
+                               "ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der neuere Stand liegt hier unter „Nicht "
+                               "übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen. Wurde am Hauptrechner "
+                               "absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.")
+                                .arg(namen.join(u'\n')),
+                            namen.join(u'\n'));
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::checkinsFehlen, this,
             [this, meldeAelter](int anzahl) {
                 meldeAelter(tr("Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist dort "
