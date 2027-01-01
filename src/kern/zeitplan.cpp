@@ -362,6 +362,15 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
 }
 
 namespace {
+// Größer ist das kleinste Feld mit Runden in keinem Regelwerk; begrenzt die Suche.
+constexpr int kGroesstesVorlaeufigesFeld = 12;
+// Kommen noch Meldungen? Vor dem Check-in immer, auch nach Abmeldungen; während des Check-ins
+// nur, wenn es nie ein Feld gab. Danach zählt, wer da ist.
+bool wartetAufMeldungen(const Turnier &t)
+{
+    return t.runden.empty() && (t.ablauf.schritt < Ablaufschritt::Checkin || (t.ablauf.schritt == Ablaufschritt::Checkin && t.meldungen.size() < 2));
+}
+
 std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier &t)
 {
     if (t.ablauf.zustand == Ablaufzustand::Ausgefallen || fuehrendesTurnier(v, t))
@@ -422,14 +431,25 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
                               && static_cast<int>(nummernErsteRunde(t, true).size()) >= mindestpaareAmTurniertag(t, regeln);
     std::vector<GeplanteRunde> plan;
     const bool erwartet = rechnetMitErwarteten(t);
-    if (erwartet) { // so viele namenlose Meldungen wie erwartet, nur für diese Rechnung
+    bool vorlaeufig = false;
+    const auto planMit = [&](int paare) { // so viele namenlose Meldungen, nur für diese Rechnung
         Turnier probe = t;
-        probe.meldungen.assign(static_cast<std::size_t>(t.erwartetePaare), Meldung{});
+        probe.meldungen.assign(static_cast<std::size_t>(paare), Meldung{});
         for (std::size_t i = 0; i < probe.meldungen.size(); ++i)
             probe.meldungen[i].startnummer = static_cast<int>(i) + 1;
-        plan = rundenplanDesTurniers(probe, false, regeln);
+        return rundenplanDesTurniers(probe, false, regeln);
+    };
+    if (erwartet) {
+        plan = planMit(t.erwartetePaare);
     } else {
         plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
+        // Noch (fast) niemand gemeldet: das kleinste Feld, für das es Runden gibt.
+        if (plan.empty() && wartetAufMeldungen(t)) {
+            const auto startend = static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), startet));
+            for (int n = startend + 1; n <= kGroesstesVorlaeufigesFeld && plan.empty(); ++n)
+                plan = planMit(n);
+            vorlaeufig = !plan.empty();
+        }
     }
     const GeplanteRunde letzteGeplante = plan.empty() ? GeplanteRunde{Rundenart::Endrunde, regeln.regeln.runden.endrundePaare} : plan.back();
     plan.erase(plan.begin(), plan.begin() + std::min(plan.size(), static_cast<std::size_t>(auswahlrunden)));
@@ -463,6 +483,7 @@ std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier
         p.generalLook = g.generalLook;
         p.paare = g.paare;
         p.erwartet = erwartet;
+        p.vorlaeufig = vorlaeufig;
         p.taenze = t.taenze;
         p.tanzdauer = tanzdauerDerPhase(g.phase);
         setzeDurchgaenge(p, g.phase);
@@ -607,6 +628,7 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
             if (b.runde) {
                 z.paare = b.runde->paare;
                 z.erwartet = b.runde->erwartet;
+                z.vorlaeufig = b.runde->vorlaeufig;
                 z.generalLook = b.runde->generalLook;
                 z.taenze = Kontext::taenze(p, *b.runde);
                 if (p.art == Positionsart::Tanz)

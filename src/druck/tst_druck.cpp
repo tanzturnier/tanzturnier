@@ -2784,6 +2784,16 @@ private slots:
         en.sprache = DruckSprache::Englisch;
         leereFehlendeDruckuebersetzungen();
         zp.zeitplan.tage[0].beginn = "15:00";
+        {
+            // Noch ohne Meldungen: Das Turnier steht im Plan, die Paarzahl bleibt offen.
+            Veranstaltung ohne = zp;
+            ohne.turniere[0].meldungen.clear();
+            ohne.turniere[0].runden.clear();
+            ohne.turniere[0].ablauf = {};
+            const Dokument d = erzeuge(ohne, {Liste::Zeitplan, -1});
+            QVERIFY(!d.abschnitte.isEmpty() && !d.abschnitte[0].zeilen.isEmpty());
+            QCOMPARE(d.abschnitte[0].zeilen[0].zellen[3], QStringLiteral("–"));
+        }
         plan2 = erzeuge(zp, en);
         QCOMPARE(plan2.abschnitte[0].kopfzeilen,
                  QStringList(QStringLiteral("Status: draft, changed since publication on 1 Dec 2026, 10:00")));

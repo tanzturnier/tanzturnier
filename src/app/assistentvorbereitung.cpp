@@ -137,7 +137,7 @@ QList<Vorbereitungszeile> zeilen(const Veranstaltung &v, const Zeitplantag &t, c
         }
         if (!wo.contains(p.turnierId)) {
             wo[p.turnierId] = l.size();
-            l << Vorbereitungszeile{bezug(p.turnierId), turnierwer(v, p.turnierId), {}, z->paare, z->erwartet, z->start, z->ende};
+            l << Vorbereitungszeile{bezug(p.turnierId), turnierwer(v, p.turnierId), {}, z->vorlaeufig ? 0 : z->paare, z->erwartet, z->start, z->ende};
         }
         Vorbereitungszeile &x = l[wo[p.turnierId]];
         x.ende = z->ende;
@@ -535,7 +535,6 @@ Vorbereitungsprobe pruefeVorbereitung(const Veranstaltung &v, const QJsonObject 
             if (!planeTurnierEin(n, id, tag.toStdString(), fid))
                 p.befunde << Vorbereitungsbefund{Art::Unklar, k, titel,
                                                  fuehrendesTurnier(n, *t)                    ? tr("Das Turnier wird in einem anderen mitgetanzt und hat keinen eigenen Platz im Zeitplan.")
-                                                 : t->erwartetePaare < 2 && t->meldungen.size() < 2 ? tr("Nicht eingeplant: Ohne erwartete Paare oder Meldungen lässt sich die Dauer nicht berechnen.")
                                                                                              : tr("Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge."),
                                                  {}, {}, false};
         }
@@ -560,7 +559,7 @@ Vorbereitungsprobe pruefeVorbereitung(const Veranstaltung &v, const QJsonObject 
             p.befunde << Vorbereitungsbefund{Art::Unklar, l.wo.join(QStringLiteral(", ")), l.wer.join(QStringLiteral(", ")), t, {}, {}, false};
     };
     gesammelt(ohneBeginn, tr("Der Beginn fehlt."));
-    gesammelt(ohnePaare, tr("Die erwartete Zahl der Paare fehlt. Ohne sie gibt es keinen Zeitplan, bis Meldungen da sind."));
+    gesammelt(ohnePaare, tr("Die erwartete Zahl der Paare fehlt. Bis Meldungen da sind, rechnet der Zeitplan mit der kürzesten Rundenfolge."));
     gesammelt(ohneFlaeche, tr("Die Fläche fehlt."));
     if (!plan.isEmpty()) {
         Sammlung l;
@@ -781,7 +780,7 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
                       {"zeitplan", drin                                        ? "steht schon im Zeitplan"
                                    : fest                                      ? "nicht möglich: ausgelost, läuft oder beendet"
                                    : mit                                       ? "nicht möglich: wird in einem anderen mitgetanzt"
-                                   : t.meldungen.size() < 2 && t.erwartetePaare < 2 ? "erst möglich, wenn Meldungen da sind oder der Anwender beim Turnier „Erwartete Paare“ einträgt"
+                                   : t.meldungen.size() < 2 && t.erwartetePaare < 2 ? "lässt sich einplanen, ohne Meldungen vorläufig mit der kürzesten Rundenfolge; genauer wird es, wenn der Anwender beim Turnier „Erwartete Paare“ einträgt"
                                                                                : "lässt sich einplanen"}};
         if (istTag(q(t.datum)))
             x["datum"] = q(t.datum);

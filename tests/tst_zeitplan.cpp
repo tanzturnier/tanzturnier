@@ -250,8 +250,6 @@ private slots:
     {
         Veranstaltung v = veranstaltung({turnier(1, 0), turnier(2, 20)});
         Turnier &t = v.turniere[0];
-        QVERIFY(planrunden(v, t).empty());
-        QVERIFY(!planeTurnierEin(v, 1, kTag, 1));
         t.erwartetePaare = 20;
         const auto soll = planrunden(v, v.turniere[1]), ist = planrunden(v, t);
         QCOMPARE(ist.size(), soll.size());
@@ -259,6 +257,7 @@ private slots:
             QCOMPARE(ist[i].kennung, soll[i].kennung);
             QCOMPARE(ist[i].paare, soll[i].paare);
             QVERIFY(ist[i].erwartet && !soll[i].erwartet);
+            QVERIFY(!ist[i].vorlaeufig && !soll[i].vorlaeufig);
         }
         QVERIFY(planeTurnierEin(v, 1, kTag, 1));
         QVERIFY(berechneZeitplan(v).zeiten.front().erwartet);
@@ -279,6 +278,133 @@ private slots:
         setzePaare(t, 0);
         t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
         QVERIFY(planrunden(v, t).empty());
+    }
+
+    // Anlass: Veranstaltung frisch aus der ESV, Anfangszeiten stehen fest, gemeldet ist erst bei
+    // den ersten Turnieren. Der erste Plan muss trotzdem alle Turniere enthalten.
+    void ersterPlanMitTurnierenOhneMeldungen()
+    {
+        const std::vector<std::string> zeiten{"10:00", "10:40", "11:50", "12:30", "13:45", "14:05", "14:50",
+                                              "15:10", "15:55", "16:20", "17:10", "17:35", "18:30", "18:50"};
+        std::vector<Turnier> l;
+        for (std::size_t i = 0; i < zeiten.size(); ++i) {
+            l.push_back(turnier(static_cast<int>(i) + 1, i < 2 ? 3 : i == 2 ? 6 : i == 3 ? 1 : 0));
+            l.back().uhrzeit = zeiten[i];
+        }
+        Veranstaltung v = veranstaltung(l);
+        for (const Turnier &t : l)
+            QVERIFY2(planeTurnierEin(v, t.id, kTag, 1), t.titel.c_str());
+        const auto e = berechneZeitplan(v);
+        for (std::size_t i = 0; i < zeiten.size(); ++i) {
+            const int id = idVon(v, std::to_string(i + 1) + ":vorrunde");
+            QVERIFY(id > 0);
+            const Planzeit &z = *e.zeit(id);
+            QVERIFY(!z.ohneRunde && z.dauer > 0);
+            QCOMPARE(z.vorlaeufig, i >= 3);
+            QVERIFY(!z.erwartet);
+            QVERIFY(z.start >= um(zeiten[i])); // nie vor der angekündigten Zeit
+            if (i > 0)
+                QCOMPARE(findePosition(v.zeitplan, id)->nichtVor, zeiten[i]);
+        }
+        // Nach einer Lücke beginnt das Turnier genau zur Anfangszeit.
+        QCOMPARE(e.zeit(idVon(v, "4:vorrunde"))->start, um("12:30"));
+        QCOMPARE(e.zeit(idVon(v, "5:vorrunde"))->start, um("13:45"));
+        QVERIFY(pruefeZeitplan(v).empty());
+        // Die Rechengröße wird nirgends eingetragen.
+        QCOMPARE(v.turniere.back().erwartetePaare, 0);
+        QVERIFY(v.turniere.back().meldungen.empty());
+    }
+
+    void vorlaeufigerPlanWaechstMitDenMeldungen()
+    {
+        using Art = Planabweichung::Art;
+        Veranstaltung v = veranstaltung({turnier(2, 6), turnier(1, 0)});
+        v.turniere[1].uhrzeit = "14:00";
+        QVERIFY(planeTurnierEin(v, 2, kTag, 1));
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        Turnier &t = v.turniere[1];
+        const Zeitplan vorher = v.zeitplan;
+        const int erste = idVon(v, "1:vorrunde");
+        const auto zeit = [&] { return *berechneZeitplan(v).zeit(erste); };
+        QVERIFY(zeit().vorlaeufig);
+
+        setzePaare(t, 1); // eine einzelne Meldung wirft das Turnier nicht aus dem Plan
+        QVERIFY(zeit().vorlaeufig && !zeit().ohneRunde);
+        setzePaare(t, 3);
+        QVERIFY(!zeit().vorlaeufig);
+        QCOMPARE(zeit().paare, 3);
+        QVERIFY(pruefeZeitplan(v).empty());
+        setzePaare(t, 20); // drei Gruppen und eine Zwischenrunde mehr
+        QCOMPARE(zeit().paare, 20);
+        QCOMPARE(zeit().dauer, 30 * 60);
+        QCOMPARE(zeit().start, um("14:00"));
+        QCOMPARE(v.zeitplan, vorher); // nichts still umgebaut
+        const auto a = pruefeZeitplan(v);
+        QCOMPARE(a.size(), size_t(1));
+        QVERIFY(a[0].art == Art::Fehlt && a[0].runde == "zwischenrunde-1");
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        QVERIFY(pruefeZeitplan(v).empty());
+        QCOMPARE(findePosition(v.zeitplan, erste)->nichtVor, std::string("14:00"));
+    }
+
+    void vorlaeufigNurSolangeMeldungenKommen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 3)});
+        Turnier &t = v.turniere[0];
+        const auto vorlaeufig = [&] {
+            const auto l = planrunden(v, t);
+            return !l.empty() && l.front().vorlaeufig;
+        };
+        t.meldungen[0].status = t.meldungen[1].status = Meldestatus::Abgemeldet;
+        QVERIFY(vorlaeufig()); // Abmeldung lange vorher
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        QVERIFY(planrunden(v, t).empty()); // am Turniertag ist das Feld zu klein
+        setzePaare(t, 0);
+        QVERIFY(vorlaeufig()); // Nachmeldungen am Check-in
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QVERIFY(planrunden(v, t).empty());
+        t.ablauf.schritt = Ablaufschritt::Pruefung;
+        t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QVERIFY(planrunden(v, t).empty());
+        // Wo die Rundentabelle endet, ist das Feld zu groß, nicht unbekannt.
+        t.ablauf.zustand = {};
+        setzePaare(t, 250);
+        for (const Planrunde &r : planrunden(v, t))
+            QVERIFY(!r.vorlaeufig);
+    }
+
+    // Jede Art, die mit Meldungen Runden hat, hat auch ohne welche vorläufige.
+    void vorlaeufigInAllenWettbewerbsarten()
+    {
+        int geprueft = 0;
+        Veranstaltung v = veranstaltung({turnier(1, 0)});
+        for (const std::string &verband : {"DTV", "WDSF", "TAF"}) {
+            Turnier kopf = turnier(1, 0, verband == "WDSF" ? "WDSF Open" : "OT");
+            kopf.verband = verband == "TAF" ? "TAF" : "";
+            for (const Wettbewerbsart &art : regelnDesTurniers(v, kopf).wettbewerbsarten)
+                for (const Turnierform &form : art.turnierformen)
+                    for (const std::string &gruppe : art.startgruppen.empty() ? std::vector<std::string>{""} : art.startgruppen) {
+                        Turnier &t = v.turniere[0];
+                        t = kopf;
+                        t.wettbewerbsart = art.name;
+                        t.turnierform = form.name;
+                        t.startgruppe = gruppe;
+                        if (verband == "WDSF")
+                            t.zulassung = "WDSF";
+                        bool moeglich = false;
+                        for (int n = 2; n <= 40 && !moeglich; ++n) {
+                            setzePaare(t, n);
+                            const auto l = planrunden(v, t);
+                            moeglich = !l.empty() && !l.front().vorlaeufig;
+                        }
+                        setzePaare(t, 0);
+                        const auto l = planrunden(v, t);
+                        const std::string wer = verband + " " + art.name + " " + form.name + " " + gruppe;
+                        QVERIFY2(!moeglich || (!l.empty() && l.front().vorlaeufig), wer.c_str());
+                        geprueft += moeglich;
+                    }
+        }
+        QVERIFY2(geprueft > 50, std::to_string(geprueft).c_str());
     }
 
     void paareJeGruppeFlaecheTurnierRunde()
@@ -785,7 +911,8 @@ private slots:
         QCOMPARE(positionenDesTurniers(v, 1).size(), size_t(4));
         QVERIFY(planeTurnierEin(v, 1, kTag, 1));
         QVERIFY(!planeTurnierEin(v, 1, kTag, 2)); // schon eingeplant
-        QVERIFY(!planeTurnierEin(v, 3, kTag, 1)); // keine Paare
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QVERIFY(!planeTurnierEin(v, 3, kTag, 1)); // findet nicht statt
         QCOMPARE(folge(v.zeitplan.tage[0]), (std::vector<std::string>{"1:vorrunde", "Pause", "1:zwischenrunde-1", "Pause",
                                                                        "1:endrunde", "1:ehrung"}));
         QCOMPARE(v.zeitplan.tage[0].beginn, std::string("10:00"));
