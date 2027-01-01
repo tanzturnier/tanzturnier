@@ -6309,10 +6309,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The same person as Chairperson and Scrutineer (WDSF Competition Rules C.2.5).</translation>
     </message>
     <message>
-        <source>Dieselbe Person als Turnierleiter und Beisitzer.</source>
-        <translation>The same person as Tournament Director and Assessor.</translation>
-    </message>
-    <message>
         <source>Wird mit „%1“ zusammen getanzt, steht aber an einem anderen Tag.</source>
         <translation>Danced together with “%1”, but set for a different day.</translation>
     </message>
@@ -8077,8 +8073,8 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>No. %1 is in place %2, in its own regional association in place %3; there only places 1 to %4 are allowed.</translation>
     </message>
     <message>
-        <source>Dieselbe Person als Turnierleiter und Beisitzer</source>
-        <translation>The same person as Tournament Director and Assessor</translation>
+        <source>Turnierleiter ist zugleich Beisitzer (TSO D 4.4)</source>
+        <translation>The Tournament Director is also the Assessor (TSO D 4.4)</translation>
     </message>
     <message>
         <source>Am Turniertag gilt die %1, eingestellt ist die %2. Die Fassung gilt für die ganze Veranstaltung; für eine andere das Turnier in einer eigenen Veranstaltung anlegen.</source>

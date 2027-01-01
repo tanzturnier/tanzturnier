@@ -328,6 +328,34 @@ private slots:
         QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 4).stufe(), S::Passt);
     }
 
+    // Turnierleiter und Beisitzer in einer Person sind erlaubt (TSO D 4.4), also nichts zu klären.
+    // Rückmeldung aus der Praxis vom 2027-01-01. Andere Doppelrollen der Leitung bleiben „klären“, Wertung und Leitung „nein“.
+    void turnierleiterIstBeisitzer()
+    {
+        Veranstaltung v = veranstaltung({turnier(1)});
+        Funktionaer f;
+        f.id = 7;
+        f.name = "Theo Tanne";
+        f.verbandsId = "DE100000077";
+        f.esvLizenzen = {{"TL"}, "2027-03-01", 2027, false};
+        v.funktionaere = {f};
+        Turnier &t = v.turniere[0];
+        t.rollen.turnierleiterId = 7;
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Beisitzer, 7).stufe(), S::Passt);
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Protokoll, 7).stufe(), S::Klaeren);
+        t.rollen.beisitzerIds = {7};
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Turnierleiter, 7).stufe(), S::Passt);
+        const auto b = Personalplan(v).besetzung(t);
+        QCOMPARE(b.klaeren, 0);
+        QCOMPARE(b.nein, 0);
+        t.rollen.protokollIds = {7}; // die dritte Aufgabe wird wieder nachgefragt
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Beisitzer, 7).stufe(), S::Klaeren);
+        t.rollen.protokollIds.clear();
+        v.wertungsrichter[0].name = f.name;
+        v.wertungsrichter[0].verbandsId = f.verbandsId;
+        QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 1).stufe(), S::Nein);
+    }
+
     void vorschlaegeUndBesetzung()
     {
         Veranstaltung v = veranstaltung({turnier(1), turnier(2)});

@@ -100,6 +100,7 @@ woanders eingeteilt, steht ebenfalls „?“.
 - D 9.6: Wertungsrichter ohne DTV-Lizenz brauchen eine Genehmigung („?“)
 - D 11.10: Wer am selben Tag tanzt, wertet nicht; auch in der Startaufstellung eines Teams, nicht in einem ausgefallenen Turnier
 - niemand wertet und leitet zugleich
+- zwei Aufgaben in der Turnierleitung: „?“; Turnierleiter und Beisitzer in einer Person sind nach der TSO erlaubt (D 4.4) und ohne Beanstandung
 
 Nicht geprüft, weil die Daten fehlen: Verwandtschaft (D 8.3.4, 8.3.5), Einsätze bei
 früheren Meisterschaften (D 8.3.2), Einschränkung für aktive Tänzer (K 4.2.2).

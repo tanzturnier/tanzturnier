@@ -608,11 +608,15 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
 {
     const auto dazu = [&](Stufe s, Grund grund, std::string text) { e.befunde.push_back({Art::Regel, s, std::move(text), grund, 0}); };
     // Zweite Aufgabe im selben Turnier (die eigene Rolle und die des Ersetzten zählen nicht).
+    // Turnierleiter und Beisitzer in einer Person sind nach der TSO erlaubt (D 4.4).
+    const auto personalunion = [&t](Planrolle a, Planrolle b) {
+        return beisitzerVorgesehen(t) && ((a == Planrolle::Turnierleiter && b == Planrolle::Beisitzer) || (a == Planrolle::Beisitzer && b == Planrolle::Turnierleiter));
+    };
     bool wertet = false, leitet = false;
     for (const std::string &s : p.schluessel)
         if (const auto it = m_belegungen.find(s); it != m_belegungen.end())
             for (const Belegung &b : it->second)
-                if (b.turnierId == t.id && b.rolle != r)
+                if (b.turnierId == t.id && b.rolle != r && !personalunion(b.rolle, r))
                     (b.rolle == Planrolle::Wertungsrichter ? wertet : leitet) = true;
     if (wertet || (leitet && p.richter))
         dazu(Stufe::Nein, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)"));

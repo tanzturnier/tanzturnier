@@ -1877,6 +1877,8 @@ private slots:
         QVERIFY2(text().contains(QStringLiteral("WR:A,B,C,D,E; TL:Tom Leiter; BS:Bea Sitzer")), qPrintable(text()));
         w.funktionaere[0].verbandsId = "4711";
         QVERIFY2(text().contains(QStringLiteral("; TL:4711; BS:Bea Sitzer")), qPrintable(text()));
+        w.turniere[0].rollen.beisitzerIds = {w.turniere[0].rollen.turnierleiterId}; // eine Person in beiden Rollen (TSO D 4.4)
+        QVERIFY2(text().contains(QStringLiteral("; TL:4711; BS:4711")), qPrintable(text()));
         w.turniere[0].rollen = {};
         QVERIFY2(text().contains(QStringLiteral("WR:A,B,C,D,E")) && !text().contains(QStringLiteral("TL:")) && !text().contains(QStringLiteral("BS:")), qPrintable(text()));
     }

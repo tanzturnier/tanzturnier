@@ -360,8 +360,6 @@ private:
         if (wdsf && beide(t.rollen.protokollIds, t.rollen.chairmanId))
             dazu(t.id, Bereich::Gericht, Schwere::Fehler, Stelle::Turnierleitung,
                  satz("Dieselbe Person als Chairperson und Protokollführer (WDSF Competition Rules C.2.5)."));
-        if (beisitzerVorgesehen(t) && beide(t.rollen.beisitzerIds, t.rollen.turnierleiterId) && !nurTurnierleiterAlsBeisitzer(t)) // sonst unten
-            dazu(t.id, Bereich::Gericht, Schwere::Hinweis, Stelle::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
         for (const Starthinweis &x : starthinweise(m_v, t, k)) {
             // Der Wertungsrichter-Check-in ist erst am Turniertag; ohne Tänze oder mit zu wenigen
             // Wertungsrichtern steht der Fehler schon da.
