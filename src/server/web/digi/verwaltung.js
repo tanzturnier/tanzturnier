@@ -298,7 +298,8 @@ function zeichneGeraete(status) {
           const begruendung = (window.prompt(T("Begründung für die Korrektur (Pflicht, steht im Protokoll):")) || "").trim();
           if (!begruendung) return;
           const wer = (window.prompt(T("Ihr Name (Turnierleitung/Protokoll):")) || "").trim();
-          await api("POST", "/api/digi/v1/verwaltung/entsperren", { turnierId: f.turnierId, runde: f.runde, tanz: f.tanz, wertungsrichterId: w.id, begruendung, wer });
+          const a = await api("POST", "/api/digi/v1/verwaltung/entsperren", { turnierId: f.turnierId, runde: f.runde, tanz: f.tanz, wertungsrichterId: w.id, begruendung, wer });
+          if (a.status !== 200) window.alert(a.json.text || a.json.fehler || T("Fehler {0}", a.status));
           aktualisiere();
         }));
       z.appendChild(aktion);
