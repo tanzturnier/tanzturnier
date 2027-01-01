@@ -137,8 +137,17 @@ public:
     {
         // Der Regie steht das Ergebnis zu, sobald es feststeht, auch über eine Stichrunde hinaus.
         vorab_ = regie_ && !frei_.ergebnisFertig && !t.runden.empty() && endergebnisSteht(t);
+        // R4-MP-1 (OP-1): Passt ein Feld nach einer Korrektur nicht mehr, gilt seine Vorrunde im Gesamtstand wieder als offen.
+        for (int ri = 0; geprueft_ < 0 && ri + 1 < static_cast<int>(t.runden.size()); ++ri)
+            if (!folgefeldWarnung(t, ri, regeln_).empty())
+                geprueft_ = ri;
+        if (geprueft_ >= 0)
+            vorab_ = frei_.ergebnisFertig = false;
+        Freigabestand stand = vorab_ ? freigabestand(t, false) : frei_;
+        if (geprueft_ >= 0 && (stand.laufend < 0 || geprueft_ < stand.laufend))
+            stand.laufend = geprueft_;
         if (!t.runden.empty())
-            stand_ = freigegebenerStand(t, vorab_ ? freigabestand(t, false) : frei_, regeln_, &offen_);
+            stand_ = freigegebenerStand(t, stand, regeln_, &offen_);
         if (frei_.ergebnisFertig || vorab_) // Sichtung: auch die Reihenfolge verrät keine Plätze
             stand_ = nachKlassen(t, stand_);
         for (const Ergebniszeile &z : stand_.zeilen)
@@ -334,7 +343,7 @@ private:
                 taenze[i] = o;
             }
         d.inhalt["dances"] = taenze;
-        if (feldZurueckgehalten(t_, ri, regeln_)) { // OP-1: widersprüchliches Feld weder Gruppen noch Paare
+        if (feldZurueckgehalten(t_, ri, regeln_) || (geprueft_ >= 0 && ri > geprueft_)) { // OP-1: widersprüchliches Feld weder Gruppen noch Paare
             d.status = QStringLiteral("start_list");
             d.inhalt["results"] = QJsonArray();
             return d;
@@ -567,10 +576,11 @@ private:
     const Regelwerk &regeln_;
     const bool regie_;
     const std::vector<const Turnier *> partner_; // im führenden mitgetanzte Turniere
-    const Freigabestand frei_; // was die Öffentlichkeit wissen darf
+    Freigabestand frei_;       // was die Öffentlichkeit wissen darf
     const std::map<int, std::string> klassen_; // Sichtung: Startnummer -> Klasse
     bool vorab_ = false;       // Endergebnis steht, ist aber noch nicht frei (nur Regie)
     int offen_ = -1;           // erste offene Runde in stand_
+    int geprueft_ = -1; // erste Runde, deren Wertungen nicht mehr zum nächsten Feld passen
     Gesamtergebnis stand_;
     std::map<int, const Ergebniszeile *> platz_;
 };
