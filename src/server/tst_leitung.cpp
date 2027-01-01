@@ -20,6 +20,7 @@
 #include <QTcpServer>
 #include <QTest>
 #include <QTime>
+#include <QWebSocket>
 
 #include <string>
 #include <vector>
@@ -506,6 +507,120 @@ private slots:
         const QJsonObject vor = leitungTeil(v, t, QStringLiteral("vorstellung"), -1);
         QCOMPARE(vor["grundlage"].toString(), QString("Endrunde"));
         QVERIFY(leitungTurnier(v, t)["reiter"].toObject()["ergebnis"].toObject()["daten"].toBool());
+    }
+
+    // R2-MT-4: Aufruffolge wie auf der Siegerehrungsliste, und die Warnung nennt, ob das Ergebnis steht.
+    void siegerehrungsfolge()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        const QJsonObject fertig = leitungTeil(v, turnierMit(v, 4), QStringLiteral("ergebnis"), -1);
+        const QJsonArray zeilen = fertig["zeilen"].toArray(), folge = fertig["siegerehrung"].toArray();
+        QCOMPARE(folge.size(), 3);
+        QCOMPARE(folge[0].toInt(), zeilen[2].toObject()["startnummer"].toInt());
+        QCOMPARE(folge[2].toInt(), zeilen[0].toObject()["startnummer"].toInt());
+        v.turniere[2].ablauf.schritt = Ablaufschritt::Wertung;
+        const QJsonObject offen = leitungTeil(v, v.turniere[2], QStringLiteral("ergebnis"), -1);
+        QVERIFY(!offen["steht"].toBool());
+        QVERIFY(!offen.contains("siegerehrung"));
+    }
+
+    // R2-MT-6: Die Tanzfolge steht bei Vorstellung und Auslosung.
+    void tanzfolgeDerRunde()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 2);
+        for (const char *teil : {"vorstellung", "auslosung"})
+            QCOMPARE(leitungTeil(v, t, QString::fromLatin1(teil), 0)["tanzfolge"].toString(), QString("Langsamer Walzer, Quickstep"));
+    }
+
+    // R2-MT-7: LTV der Paare und Wertungsrichter auf dem Tablet.
+    void landAufDemTablet()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        for (Starter &s : v.starter)
+            s.verein.ltv = "HATV";
+        v.wertungsrichter[0].verein.ltv = "TNW";
+        const Turnier &t = turnierMit(v, 2);
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("vorstellung"), 0)["zeilen"].toArray()[0].toObject()["land"].toString(), QString("HATV"));
+        const QJsonObject b = leitungBesetzung(v)["turniere"].toArray()[0].toObject();
+        QCOMPARE(b["wertungsgericht"].toArray()[0].toObject()["land"].toString(), QString("TNW"));
+    }
+
+    // MT3-3: Gericht des führenden Turniers, Ausgefallene gekennzeichnet.
+    void gerichtNachTauschUndAusfall()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Wertungsrichter w;
+        w.id = 4;
+        w.kennung = "F";
+        w.name = "Ersatz";
+        v.wertungsrichter.push_back(w);
+        Turnier &fuehrend = v.turniere[3], &partner = v.turniere[0];
+        fuehrend.kombination.mitTurnierIds = {partner.id};
+        fuehrend.wertungsrichterIds = {1, 4, 3};
+        fuehrend.ablauf.ajsAusgefallen = {3};
+        const QJsonArray g = leitungBesetzung(v)["turniere"].toArray()[0].toObject()["wertungsgericht"].toArray();
+        QCOMPARE(g[1].toObject()["kennung"].toString(), QString("F"));
+        QVERIFY(g[2].toObject()["ausgefallen"].toBool());
+    }
+
+    // R2-MT-10: Wer mitten in der Runde ausfällt, ist in den späteren Tänzen gekennzeichnet.
+    void ausfallMittenInDerRunde()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        t.runden[0].ausfaelle.push_back({202, 1});
+        const QJsonArray taenze = leitungTeil(v, t, QStringLiteral("auslosung"), 0)["taenze"].toArray();
+        QVERIFY(!taenze[0].toObject().contains("ausgefallen"));
+        QCOMPARE(taenze[1].toObject()["ausgefallen"].toArray()[0].toInt(), 202);
+    }
+
+    // R2-MT-11: Nicht nur wie viele Zettel, sondern wessen Zettel fehlen.
+    void fehlendeWertungsrichter()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const QJsonObject r = leitungTurnier(v, turnierMit(v, 2))["runden"].toArray()[0].toObject();
+        QCOMPARE(r["fehlen"].toString(), QString("B, C"));
+    }
+
+    // R2-MT-12: Zeit der Auslosung.
+    void zeitDerAuslosung()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        v.turniere[1].runden[0].auslosung.zeitpunkt = "2026-12-20T14:03:00";
+        QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
+    }
+
+    // MT3-4: Stichrunde nur um die Meisterschaft: Tablet nennt Paare und Tänze.
+    void stichrundeUmDieMeisterschaft()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::Meisterschaft;
+        s.nachRunde = 0;
+        s.startnummern = {204, 205, 206};
+        t.stichrunden = {s};
+        for (const char *teil : {"vorstellung", "zwischenstand"}) {
+            const QJsonArray a = leitungTeil(v, t, QString::fromLatin1(teil), 0)["stichrunden"].toArray();
+            QCOMPARE(a.size(), 1);
+            QCOMPARE(a[0].toObject()["zeilen"].toArray().size(), 3);
+            QVERIFY(!a[0].toObject()["taenze"].toArray().isEmpty());
+        }
+    }
+
+    // MT3-2: Der Rechner gibt über den Ereigniskanal ein Lebenszeichen.
+    void lebenszeichen()
+    {
+        Webserver server;
+        const quint16 port = starte(server);
+        QVERIFY(port != 0);
+        server.setzePulsMs(50);
+        QWebSocket ws;
+        QSignalSpy spy(&ws, &QWebSocket::textMessageReceived);
+        ws.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(port + 1)));
+        QTRY_VERIFY_WITH_TIMEOUT(!spy.isEmpty(), 3000);
+        QCOMPARE(spy.first().first().toString(), QStringLiteral("{\"ereignis\":\"puls\"}"));
     }
 
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.

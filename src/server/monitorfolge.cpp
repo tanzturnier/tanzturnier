@@ -1,5 +1,6 @@
 #include "monitorfolge.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/paarsperre.h"
 #include "kern/satz.h"
@@ -69,6 +70,15 @@ std::string turnierTitel(const Turnier &t)
     return s.empty() ? satz("Turnier %1", t.id) : s;
 }
 
+std::string turnierTitel(const Veranstaltung &v, const Turnier &t)
+{
+    const std::string s = turnierTitel(t);
+    const bool doppelt = !t.turnierform.empty() && std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) {
+        return x.id != t.id && x.turnierform != t.turnierform && turnierTitel(x) == s;
+    });
+    return doppelt ? s + " " + t.turnierform : s;
+}
+
 bool endrundeAuswertbar(const Turnier &t)
 {
     return platzierungAusgewertet(t);
@@ -125,9 +135,9 @@ Monitorzeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nummer)
 // Titel über allem, was beteiligte Turniere gemeinsam tanzen: „A / B“.
 std::string gemeinsamerTitel(const Veranstaltung &v, const Turnier &t)
 {
-    std::string s = turnierTitel(t);
+    std::string s = turnierTitel(v, t);
     for (const Turnier *p : partnerturniere(v, t))
-        s += " / " + turnierTitel(*p);
+        s += " / " + turnierTitel(v, *p);
     return s;
 }
 
@@ -226,7 +236,7 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v,
             Bildschirm b;
             b.art = Bildschirmart::Auslosung;
             b.dauer = a.dauerAuslosung;
-            b.turnier = turnierTitel(t);
+            b.turnier = turnierTitel(v, t);
             b.ueberschrift = satz("%1 – Startreihenfolge", rundenName(t, ri));
             b.untertitel = satz("%1 (solo)", taenze[d]);
             haengeGruppenAn(aus, b, {std::move(g)}, rasterzeilen(a));
@@ -287,6 +297,16 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     const std::vector<int> weiter = weitergekommene(t, k);
     if (weiter.empty())
         return;
+    // OP-1: Passt das gespeicherte Feld nicht mehr zu den Wertungen, öffentlich nichts davon zeigen.
+    if (!folgefeldWarnung(t, k, regelnDesTurniers(v, t)).empty()) {
+        Bildschirm b;
+        b.art = Bildschirmart::Qualifizierte;
+        b.dauer = a.dauerQualifizierte;
+        b.turnier = gemeinsamerTitel(v, t);
+        b.ueberschrift = satz("Ergebnis wird geprüft");
+        aus.push_back(b);
+        return;
+    }
     const std::string diese = rundenName(t, k);
     const bool finale = diese.ends_with("finale"); // WDSF: „Halbfinale“, „Viertelfinale“
     if (a.qualifizierte) {
@@ -306,6 +326,16 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
             b.ueberschrift = satz("In der Hoffnungsrunde");
             b.untertitel = paareText(uebrige.size());
             haengeNummernAn(aus, b, uebrige, rasterzeilen(a) * kNummernJeZeile);
+        }
+        // OP-2: Kleines Finale oder Platzierungsrunde der Übrigen mit ihrem Namen.
+        for (int j : rundenDerUebrigen(t, k)) {
+            if (hoffnung && j == k + 1)
+                continue;
+            std::vector<int> feld = t.runden[static_cast<std::size_t>(j)].startnummern;
+            std::sort(feld.begin(), feld.end());
+            b.ueberschrift = rundenName(t, j);
+            b.untertitel = paareText(feld.size());
+            haengeNummernAn(aus, b, feld, rasterzeilen(a) * kNummernJeZeile);
         }
     }
     if (a.ausgeschiedene) {
@@ -374,7 +404,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         Bildschirm b;
         b.art = Bildschirmart::Ergebnis;
         b.dauer = a.dauerErgebnis;
-        b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(*u);
+        b.turnier = u == v.turniere.end() ? te.titel : turnierTitel(v, *u);
         b.ueberschrift = satz("Endergebnis");
         b.untertitel = paareText(zeilen.size());
         haengeZeilenAn(aus, b, zeilen, a.zeilen > 0 ? a.zeilen : kZeilenNamen);
@@ -435,7 +465,7 @@ void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
             if (b.bloecke.size() >= static_cast<std::size_t>(rasterzeilen(a)))
                 break;
             const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
-            b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(*t),
+            b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(v, *t),
                                  x.text, x.stand == Prognosezeit::Stand::Laeuft});
         }
         // Anderer Tag: Datum dazu, sonst hielte man die Zeiten für heutige.
@@ -456,6 +486,11 @@ bool istHeute(const Veranstaltung &v, const Turnier &t, const std::string &heute
         return true;
     const std::string &bis = v.datumBis.empty() ? v.datumVon : v.datumBis;
     return v.datumVon <= heute && heute <= bis;
+}
+
+std::string tagDavor(const std::string &heute)
+{
+    return QDate::fromString(QString::fromStdString(heute), Qt::ISODate).addDays(-1).toString(Qt::ISODate).toStdString();
 }
 
 Monitorauswahl begrenzt(Monitorauswahl a)
@@ -509,6 +544,7 @@ Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswa
     std::vector<Bildschirm> laufend;
     std::vector<std::pair<std::string, std::vector<Bildschirm>>> fertig; // Ende, Bildschirme
     const auto behandle = [&](const Turnier &t, bool ausdruecklich, int nurTurnierId = 0) {
+        const std::size_t vorher = laufend.size(), vorherFertig = fertig.size();
         switch (lageDes(t)) {
         case Monitorlage::Laeuft: laufendeBildschirme(laufend, v, t, a); break;
         case Monitorlage::Abgeschlossen:
@@ -524,6 +560,13 @@ Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswa
                 startlistenBildschirme(laufend, v, t, a);
             break;
         case Monitorlage::Nichts: break;
+        }
+        if (verbandDesTurniers(t) == Verband::WDSF) {
+            for (std::size_t i = vorher; i < laufend.size(); ++i)
+                laufend[i].englisch = true;
+            for (std::size_t i = vorherFertig; i < fertig.size(); ++i)
+                for (Bildschirm &b : fertig[i].second)
+                    b.englisch = true;
         }
     };
 
@@ -555,7 +598,10 @@ Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswa
         for (const auto &tag : turniereNachTagen(v))
             for (int i : tag.second) {
                 const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-                if (!istHeute(v, t, heute))
+                // R2-DB-4: Über Mitternacht bleibt stehen, was vom Vortag noch läuft oder heute endete.
+                const bool gestern = !t.datum.empty() && t.datum == tagDavor(heute)
+                                     && (lageDes(t) == Monitorlage::Laeuft || t.ablauf.ende.starts_with(heute));
+                if (!istHeute(v, t, heute) && !gestern)
                     continue;
                 if (a.flaecheId > 0 && t.flaecheId != a.flaecheId)
                     continue;

@@ -81,7 +81,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &eigenes)
         return e;
     }
     for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
-        if (!gehoertZurSiegerehrung(stand, z))
+        if (!stehtAufSiegerehrungsliste(stand, z))
             continue;
         if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
             e.mitDisqualifikation = true;
@@ -139,6 +139,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
     Dokument d = kopf(v, turnierIndex, Liste::Siegerehrungsliste);
     if (!d.fehler.isEmpty())
         return d;
+    d.grosseSchrift = true;
     Endstand e = endstand(v, v.turniere[static_cast<std::size_t>(turnierIndex)]);
     if (!e.fehler.isEmpty()) {
         d.fehler = e.fehler;
@@ -208,6 +209,7 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     Dokument d = kopf(v, turnierIndex, Liste::Vorstellungsliste);
     if (!d.fehler.isEmpty())
         return d;
+    d.grosseSchrift = true;
     const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
     if (rundenIndex < 0) {
         d.fehler = QSATZ("Bitte eine Runde wählen.");
@@ -251,9 +253,32 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     a.hinweise << (vor.aufrufreihenfolge ? tx("Aufruf in der ausgelosten Startreihenfolge.")
                                          : tx("Reihenfolge nach Startnummer."))
                       + u' ' + tx("%1 Paare.").arg(vor.startnummern.size()) + u' ' + tx("Ohne Wertungen und Plätze.");
-    d.abschnitte << a;
-    // Duell-Finale: je Tanz, wer gegen wen antritt, mit Namen zum Ansagen.
     const Runde &r = t.runden[static_cast<std::size_t>(rundenIndex)];
+    QStringList folge; // R2-MT-6
+    for (const auto &tanz : effektiveTaenze(t, r))
+        folge << tanzName(tanz);
+    a.hinweise << tx("Tänze: %1").arg(folge.join(QStringLiteral(", ")));
+    d.abschnitte << a;
+    // MT3-4: Angesetzte, noch offene Stichrunden mit Paaren und Tänzen zum Aufrufen.
+    for (const Stichrunde &s : t.stichrunden) {
+        if (stichrundeUeberholt(t, s) || werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar)
+            continue;
+        QStringList taenze;
+        for (const std::string &tanz : taenzeDerStichrunde(t, s))
+            taenze << tanzName(tanz);
+        Abschnitt x;
+        x.ueberschrift = q(stichrundenName(s));
+        x.zeilenFaktor = 1.4;
+        x.zusammenhalten = true;
+        x.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4}};
+        for (int nr : s.startnummern) {
+            const Starter *st = starterMitNummer(v, t, nr);
+            x.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
+        }
+        x.hinweise << tx("Tänze: %1").arg(taenze.join(QStringLiteral(", ")));
+        d.abschnitte << x;
+    }
+    // Duell-Finale: je Tanz, wer gegen wen antritt, mit Namen zum Ansagen.
     if (istDuellfinale(r) && duelleGelost(t, r)) {
         const auto &taenze = effektiveTaenze(t, r);
         const auto name = [&](int nr) {

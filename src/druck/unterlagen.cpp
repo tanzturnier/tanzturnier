@@ -129,6 +129,45 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
     return a;
 }
 
+// R2-UX-7: Der Bericht nennt Bausteine beim Namen, nicht mit der Programmkennung („skating@1“).
+QString bausteinName(const std::string &kennung)
+{
+    static const std::map<std::string, const char *> namen{
+        {"ajs-geltung", "absolute Wertung nach Regelwerk"},
+        {"ajs-skating", "absolute Wertung mit Skating"},
+        {"aufsteiger", "Aufsteiger"},
+        {"begegnung", "Begegnungen im K.-o.-System"},
+        {"buchstaben", "Buchstabenwertung"},
+        {"einstufung", "Einstufung in Klassen"},
+        {"einzel-tso-runden", "Rundenfolge für Einzel nach TSO"},
+        {"einzel-tso-schnitt", "Auswahl der Weiterkommenden nach TSO"},
+        {"entscheidung", "Entscheidung der Turnierleitung"},
+        {"folge-auf-absteigend", "Startfolge auf- oder absteigend"},
+        {"folge-gelost-je-runde", "Startfolge je Runde gelost"},
+        {"geteilt-mittelwert", "geteilte Plätze"},
+        {"gruppen-gelost", "geloste Gruppen"},
+        {"kreuzmehrheit", "Kreuzmehrheit"},
+        {"kreuzschnitt", "Schnitt nach Kreuzen"},
+        {"kreuzsumme", "Summe der Kreuze"},
+        {"majoritaet", "Majoritätssystem"},
+        {"notensumme", "Summe der Noten"},
+        {"platz-nach-rangschluessel", "Platzierung nach Rangfolge"},
+        {"punkteschnitt", "Schnitt nach Punkten"},
+        {"rangschnitt", "Schnitt nach Rangfolge"},
+        {"rundenstaerke", "Rundenstärke"},
+        {"rundentabelle", "Rundentabelle"},
+        {"setzliste", "Setzliste"},
+        {"skating", "Skatingsystem"},
+        {"stichrunde-skating", "Stichrunde nach Skating"},
+        {"untere-wr", "untere Wertungen"},
+        {"wdsf-open-runden", "Rundenfolge nach WDSF Open"},
+        {"zielzahl", "Zielzahl"},
+        {"ziffernsumme", "Ziffernsumme"}};
+    const std::string kurz = kennung.substr(0, kennung.find('@'));
+    const auto it = namen.find(kurz);
+    return it == namen.end() ? q(kurz) : txk("Baustein", it->second);
+}
+
 QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &t)
 {
     if (verbandDesTurniers(t) == Verband::TAF)
@@ -140,7 +179,8 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
         u << tx("Chairperson: ") + person(v, t.rollen.chairmanId);
         if (t.rollen.beisitzerIds.empty())
             return u; // international ist kein Beisitzer vorgesehen
-    }
+    } else if (t.rollen.chairmanId && t.ablauf.papierhaft)
+        u << tx("Chairperson: ") + person(v, t.rollen.chairmanId); // R2-DTV-Z-03: auch beim DTV (nur Papierweg)
     u << tx("Beisitzer: ")
              + (t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front()));
     return u;
@@ -515,13 +555,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             const Rundenschnappschuss sn = r.schnappschuss.leer() ? schnappschussAusRegelwerk(t, ri, regeln) : r.schnappschuss;
             QStringList teile;
             for (const Bausteinvermerk &bv : sn.bausteine) {
-                QString x = txk("Facette", facettenName(bv.facette)) + QStringLiteral(": ") + q(bv.kennung);
-                QStringList par;
-                for (const auto &[name, wert] : bv.parameter)
-                    par << q(name) + QStringLiteral("=") + q(wert);
-                if (!par.isEmpty())
-                    x += QStringLiteral(" (") + par.join(QStringLiteral(", ")) + QStringLiteral(")");
-                teile << x;
+                teile << txk("Facette", facettenName(bv.facette)) + QStringLiteral(": ") + bausteinName(bv.kennung);
             }
             rg.zeilen.append({{rundeText(t, ri, regeln), teile.isEmpty() ? QStringLiteral("–") : teile.join(QStringLiteral("; "))}});
         }
@@ -708,7 +742,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         if (!r.schnittBegruendung.empty())
             a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : verbandDesTurniers(t) == Verband::WDSF ? tx("Begründung der Chairperson: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
-                     {tx("Kreuze"), summiert ? 1.6 : 0.9, true}, {tx("Ergebnis"), 3}};
+                     {istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? tx("Punkte") : tx("Kreuze"), summiert ? 1.6 : 0.9, true}, {tx("Ergebnis"), 3}};
         if (summiert)
             a.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
         std::vector<std::size_t> idx(r.startnummern.size());
@@ -729,7 +763,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         });
         std::map<int, QString> platzAus;
         for (const auto &p : ausgeschiedenePaare(t, ri))
-            platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis) : tx("disqualifiziert");
+            platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis)
+                                                      + (p.disqualifiziert ? u' ' + txk("Platzzelle", "D") : QString()) // R2-AG-5
+                                                : tx("disqualifiziert");
         for (int nr : r.startnummern)
             if (nieGestartet(t, nr))
                 platzAus[nr] = tx("nicht angetreten");
@@ -742,7 +778,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
             const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
             Zeile z;
             z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
-                     << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : QString::number(summen[i])) : QStringLiteral("–"))
+                     << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : summenText(r, summen[i])) : QStringLiteral("–"))
                      << (w ? tx("weiter") : platzAus[nr]);
             z.hervorheben = w;
             a.zeilen << z;

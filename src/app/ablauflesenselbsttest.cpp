@@ -438,7 +438,7 @@ QList<Ausgabe> Buehne::liesDruck(int runde) const
         for (int sp = 3; sp < t.kopf.size(); ++sp) {
             QList<QList<int>> gruppen;
             for (const QStringList &z : t.zeilen) {
-                const int g = z.value(sp).toInt();
+                const int g = z.value(sp).section(u' ', 0, 0).toInt(); // auch „2 (ausgefallen)“
                 while (gruppen.size() < g)
                     gruppen.emplaceBack();
                 if (g > 0)
@@ -464,7 +464,7 @@ QList<Ausgabe> Buehne::liesDruck(int runde) const
         for (const Tafel &t : weiter)
             for (const QStringList &z : t.zeilen) {
                 s.weiter << t.feld(z, QStringLiteral("Nr.")).toInt();
-                s.summen[s.weiter.last()] = t.feld(z, QStringLiteral("Kreuze"));
+                s.summen[s.weiter.last()] = t.feld(z, t.spalte(QStringLiteral("Punkte")) >= 0 ? QStringLiteral("Punkte") : QStringLiteral("Kreuze"));
             }
         fertig("Qualifizierte und Ausgeschiedene", s);
     }
@@ -631,7 +631,7 @@ Ausgabe Buehne::liesMonitor(int runde)
 {
     Sammler s;
     const QString name = runde == kGesamt ? QString() : q(rundenName(t(), runde));
-    const QJsonObject o = http("GET", QStringLiteral("/api/monitor?turniere=%1&zeilen=30&listen=titel,auslosung,qualifizierte,ausgeschiedene,ergebnis,startliste").arg(t().id));
+    const QJsonObject o = http("GET", QStringLiteral("/api/monitor?sprache=de&turniere=%1&zeilen=30&listen=titel,auslosung,qualifizierte,ausgeschiedene,ergebnis,startliste").arg(t().id));
     for (const QJsonValue &b : o["bildschirme"].toArray()) {
         const QString art = b["art"].toString(), kopf = b["ueberschrift"].toString(), unter = b["untertitel"].toString();
         if (runde == kGesamt && art == QStringLiteral("startliste")) {

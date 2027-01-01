@@ -71,16 +71,16 @@ int stelle(const Runde &r, int nr)
 // Vor der Runde Zurückgezogene stehen bei absoluter Wertung ohne Tanzplätze und Summe da.
 QString zahlOderLeer(double x) { return x > 0 ? zahl(x) : QString(); }
 
-QString summenText(const Runde &r, int summe)
+} // namespace
+
+QString druckintern::summenText(const Runde &r, int summe)
 {
     return istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? dezimal(ajsPunkteText(summe)) : QString::number(summe);
 }
 
-} // namespace
-
 std::vector<int> druckintern::rundensummen(const Turnier &t, const Runde &r)
 {
-    if (!istAjsRunde(r) || !ajsMitSkating(r.ajs.regeln))
+    if (!istAjsRunde(r)) // AJS ohne Skating: Punkte in Tausendsteln (OP-4)
         return kreuzsummenDerRunde(r);
     std::vector<int> summen;
     for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare) // Reihenfolge wie die Startnummern
@@ -91,7 +91,7 @@ std::vector<int> druckintern::rundensummen(const Turnier &t, const Runde &r)
 
 bool druckintern::rundensummenLiegenVor(const Turnier &t, const Runde &r)
 {
-    return istAjsRunde(r) && ajsMitSkating(r.ajs.regeln) ? werteAjsRunde(t, r).auswertbar : kreuzeLiegenVor(r);
+    return istAjsRunde(r) ? werteAjsRunde(t, r).auswertbar : kreuzeLiegenVor(r);
 }
 
 // Wertungsrichter × Startnummern, je 15 Startnummern eine Tabelle auf eigener
@@ -473,7 +473,7 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
                     z.zellen << x;
                 }
                 const auto summen = rundensummen(t, r);
-                z.zellen << (idx < summen.size() ? QString::number(summen[idx]) : QString());
+                z.zellen << (idx < summen.size() ? summenText(r, summen[idx]) : QString());
                 a.zeilen << z;
                 if (const auto rang = wertungskreuze(t, r); !r.kreuzeAusRunden.empty() && idx < rang.size()) {
                     Zeile gesamt;
@@ -659,9 +659,14 @@ Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
         leitung(tx("Protokoll"), id);
     for (int id : t.rollen.musikIds)
         leitung(tx("Musik/DJ"), id);
-    for (int id : t.wertungsrichterIds)
+    // MT3-3: Gemeinsam getanzt gilt das Gericht des führenden Turniers; Ausgefallene sind gekennzeichnet.
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Turnier &getanzt = f ? *f : t;
+    const auto &aus = getanzt.ablauf.ajsAusgefallen;
+    for (int id : getanzt.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)), q(w->name),
+            a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)),
+                              std::find(aus.begin(), aus.end(), id) == aus.end() ? q(w->name) : tx("%1 (ausgefallen)").arg(q(w->name)),
                               q(w->verein.nation.empty() ? w->verein.name : w->verein.nation), q(w->verbandsId)}});
     if (a.zeilen.isEmpty()) {
         d.fehler = QSATZ("Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.");

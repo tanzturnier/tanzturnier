@@ -141,6 +141,76 @@ private slots:
         QCOMPARE(turnierTitel(t), std::string("19.12."));
     }
 
+    // R2-MT-14: Zwei Turniere, die sonst gleich hießen, unterscheidet die Turnierform.
+    void titelMitTurnierform()
+    {
+        Veranstaltung v = basis();
+        Turnier a;
+        a.id = 1;
+        a.startgruppe = "Hgr.";
+        a.startklasse = "S";
+        a.turnierart = "Standard";
+        a.turnierform = "OT";
+        Turnier b = a;
+        b.id = 2;
+        b.turnierform = "RLT";
+        v.turniere = {a, b};
+        QCOMPARE(turnierTitel(v, v.turniere[0]), std::string("Hgr. S Standard OT"));
+        v.turniere.pop_back();
+        QCOMPARE(turnierTitel(v, v.turniere[0]), std::string("Hgr. S Standard"));
+    }
+
+    // R2-DB-4: Ein laufendes Turnier vom Vortag bleibt nach Mitternacht auf dem Monitor.
+    void nachMitternacht()
+    {
+        Veranstaltung v = basis();
+        v.datumBis = "2026-12-21";
+        Turnier t = turnier(v, 1, "Hgr. D Standard", 101, 6);
+        Runde r = kreuzrunde(101, 6);
+        r.auslosung.herkunft = Losherkunft::Ausgelost;
+        r.auslosung.gruppen = {{{101, 102, 103}, {104, 105, 106}}, {{101, 102, 103}, {104, 105, 106}}};
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        v.turniere = {t};
+        QVERIFY(anzahl(monitorfolge(v, {}, "2026-12-21T00:10:00"), Bildschirmart::Auslosung) > 0);
+        // Nach Mitternacht beendet: Das Turnier bleibt ebenfalls stehen.
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere[0].ablauf.ende = "2026-12-21T00:05:00";
+        v.turniere[0].runden = {endrunde({101, 102, 103})};
+        QVERIFY(!monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.empty());
+        // R2-MOD-3: Bildschirme eines WDSF-Turniers sind als englisch gekennzeichnet, andere nicht.
+        QVERIFY(!monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.back().englisch);
+        v.turniere[0].zulassung = "WDSF";
+        QVERIFY(monitorfolge(v, {}, "2026-12-21T00:10:00").bildschirme.back().englisch);
+    }
+
+    // OP-2: Das Kleine Finale steht mit seinem Namen auf dem Saalmonitor.
+    void kleinesFinaleGenannt()
+    {
+        Veranstaltung v = basis();
+        Turnier t = turnier(v, 1, "Formation", 201, 8);
+        Runde vr = kreuzrunde(201, 8);
+        vr.schnitt = 3;
+        Runde klein = endrunde({204, 205, 206});
+        klein.phase = "kleines-finale";
+        klein.feldAus.runde = 0;
+        klein.feldAus.liste = Feldliste::Uebrige;
+        vr.schnitt = 0; // ohne Regelwerk der Formation prüft sonst die Kreuzschnittregel das Feld
+        t.wettbewerbsart = "Formation";
+        t.runden = {vr, klein, endrunde({201, 202, 203})};
+        t.runden[2].phase = "endrunde";
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.runde = 1;
+        v.turniere = {t};
+        const Monitorfolge f = monitorfolge(v, {}, kHeute);
+        QVERIFY(std::any_of(f.bildschirme.begin(), f.bildschirme.end(), [](const Bildschirm &b) {
+            return b.nummern == std::vector<int>{204, 205, 206};
+        }));
+    }
+
     // Finale mit Solotänzen: je Solotanz die Startfolge, die Gruppentänze ohne Einteilung.
     void startfolgeDerSolotaenze()
     {
@@ -236,7 +306,7 @@ private slots:
         Turnier t = turnier(v, 1, "Hgr. C Latein", 201, 8);
         Runde vr = kreuzrunde(201, 8);
         vr.schnitt = 3;
-        t.runden = {vr, endrunde({203, 201, 202})};
+        t.runden = {vr, endrunde({201, 202, 203})}; // sortiert wie im Programm, sonst gilt das Feld als veraltet
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
         t.ablauf.runde = 1;
@@ -259,6 +329,16 @@ private slots:
         QCOMPARE(aus->zeilen[0].name, std::string("Pat204 Muster / Kim204 Probe"));
         QCOMPARE(aus->zeilen[0].verein, std::string("TC Beispiel"));
         QVERIFY(aus->zeilen[0].platz.empty());
+
+        // OP-1: Nach einer Wertungskorrektur passt das Feld nicht mehr: öffentlich zurückgehalten.
+        {
+            Veranstaltung k = v;
+            k.turniere[0].runden[1].startnummern = {201, 202, 204};
+            const Monitorfolge w = monitorfolge(k, a, kHeute);
+            QCOMPARE(erster(w, Bildschirmart::Qualifizierte)->ueberschrift, std::string("Ergebnis wird geprüft"));
+            QVERIFY(erster(w, Bildschirmart::Qualifizierte)->nummern.empty());
+            QCOMPARE(anzahl(w, Bildschirmart::Ausgeschiedene), 0);
+        }
 
         // Sobald die Endrunde in der Wertung ist, verschwinden die Qualifizierten.
         v.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;

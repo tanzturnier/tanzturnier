@@ -926,8 +926,6 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
         {fuehrt, "Webseite Übersicht", "15", "MOD3-1, P3: „am Start“ zählt im führenden Turnier die Paare beider"},
         {fuehrt, "Druck Vorstellungsliste", "gemischte Liste", "MOD3-2, P3: Zu welchem Turnier ein Paar gehört, steht nicht dabei"},
         {partner, "Druck Vorstellungsliste", "Die Runde ist erst geplant und noch nicht angelegt.", "MT3-8, P3: Der Partner verweist nicht auf das führende Turnier"},
-        {partner, "Druck Offizielle", alt, "MT3-3, P2: Der Wechsel E → F kommt im Partner nicht an"},
-        {partner, "Tablet Besetzung", alt, "MT3-3, P2"},
         {partner, "Webseite Offizielle", alt, "MT3-3, P2"},
         {fuehrt, "Video Ausgeschiedene", alleRaus, "TV3-1: gemeinsame Plätze, als „gemeinsam“ bezeichnet und unter beiden Klassen"},
         {partner, "Video Ausgeschiedene", "", "TV3-1, P2: Bilder der Runden bleiben im Partner leer"},

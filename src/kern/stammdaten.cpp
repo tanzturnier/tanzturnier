@@ -70,7 +70,8 @@ std::vector<Wert> umordnen(std::vector<Wert> &werte, const std::vector<Schluesse
 
 std::string grundsprache(const Veranstaltung &v)
 {
-    return std::any_of(v.turniere.begin(), v.turniere.end(),
+    // R2-MOD-3: Sprache je Turnier; der gemeinsame Rahmen ist nur bei lauter WDSF-Turnieren englisch.
+    return !v.turniere.empty() && std::all_of(v.turniere.begin(), v.turniere.end(),
                        [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; })
         ? "en"
         : "de";
@@ -113,7 +114,8 @@ std::string spracheDesWertungsrichters(const Veranstaltung &v, const Wertungsric
         return w.sprache;
     if (const std::string s = spracheDerNation(w.verein.nation); !s.empty())
         return s;
-    return w.verein.ltv.empty() ? grundsprache(v) : "de";
+    const bool wdsf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; });
+    return w.verein.ltv.empty() && wdsf ? "en" : "de"; // R2-MOD-3: auch in gemischten Veranstaltungen
 }
 
 Starter *findeStarter(Veranstaltung &v, int id) { return findeId(v.starter, id); }

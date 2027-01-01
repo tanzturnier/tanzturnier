@@ -363,7 +363,7 @@
     k Regelwerk: WDSF Competition Rules 2027, Revision 8
     k Ablauf: einzel
     s Runde | Bausteine
-       Endrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1
+       Endrunde | Auswertung: ajs-3; Planung: Rundenfolge nach WDSF Open; Planung: absolute Wertung nach Regelwerk
   -- Besondere Vorkommnisse
     k Keine.
     u Chairperson: –
@@ -407,7 +407,7 @@
     k Rules: WDSF Competition Rules 2027, revision 8
     k Procedure: einzel
     s Round | Building blocks
-       Final | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1
+       Final | Scoring: ajs-3; Planning: WDSF Open round sequence; Planning: absolute judging as ruled
   -- Special incidents
     k None.
     u Chairperson: –
@@ -1412,6 +1412,7 @@
        104 |  | 
        105 |  | 
     h Reihenfolge nach Startnummer. 6 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW, TG, WW, SF
 === veranstaltung medaillenspiegel
   fehler Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.
 === veranstaltung startgeld-abrechnung
@@ -2386,6 +2387,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -2420,6 +2422,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -2454,6 +2457,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "auslosung"
 }
 
@@ -2462,6 +2466,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "auslosung"
 }
 
@@ -2692,6 +2697,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": false,
+    "siegerehrung": [
+        105,
+        104,
+        100,
+        103,
+        102,
+        101
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -2742,6 +2756,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": false,
+    "siegerehrung": [
+        105,
+        104,
+        100,
+        103,
+        102,
+        101
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -3031,12 +3054,12 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="kurz">Paar</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl"><abbr title="TG">TG</abbr></th><th scope="col" class="zahl"><abbr title="WW">WW</abbr></th><th scope="col" class="zahl"><abbr title="SF">SF</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-er-101"><td class="f1">1.</td><th scope="row" class="f2 zahl">101</th><td class="kurz"></td><td class="zahl">134,9</td><td class="zahl">6</td><td class="zahl">1</td><td class="zahl">1</td><td class="zahl">1</td></tr>
-<tr id="t1-er-102"><td class="f1">2.</td><th scope="row" class="f2 zahl">102</th><td class="kurz"></td><td class="zahl">130,0</td><td class="zahl">2</td><td class="zahl">2</td><td class="zahl">4</td><td class="zahl">5</td></tr>
-<tr id="t1-er-103"><td class="f1">3.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">127,4</td><td class="zahl">4</td><td class="zahl">3</td><td class="zahl">3</td><td class="zahl">3</td></tr>
-<tr id="t1-er-100"><td class="f1">4.</td><th scope="row" class="f2 zahl">100</th><td class="kurz"></td><td class="zahl">127,0</td><td class="zahl">1</td><td class="zahl">4</td><td class="zahl">6</td><td class="zahl">4</td></tr>
-<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">126,9</td><td class="zahl">3</td><td class="zahl">5</td><td class="zahl">2</td><td class="zahl">2</td></tr>
-<tr id="t1-er-105"><td class="f1">6.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">117,5</td><td class="zahl">5</td><td class="zahl">6</td><td class="zahl">5</td><td class="zahl">6</td></tr>
+<tr id="t1-er-101"><td class="f1">1.</td><th scope="row" class="f2 zahl">101</th><td class="kurz"></td><td class="zahl">134,916</td><td class="zahl">6</td><td class="zahl">1</td><td class="zahl">1</td><td class="zahl">1</td></tr>
+<tr id="t1-er-102"><td class="f1">2.</td><th scope="row" class="f2 zahl">102</th><td class="kurz"></td><td class="zahl">130,001</td><td class="zahl">2</td><td class="zahl">2</td><td class="zahl">4</td><td class="zahl">5</td></tr>
+<tr id="t1-er-103"><td class="f1">3.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">127,416</td><td class="zahl">4</td><td class="zahl">3</td><td class="zahl">3</td><td class="zahl">3</td></tr>
+<tr id="t1-er-100"><td class="f1">4.</td><th scope="row" class="f2 zahl">100</th><td class="kurz"></td><td class="zahl">127,004</td><td class="zahl">1</td><td class="zahl">4</td><td class="zahl">6</td><td class="zahl">4</td></tr>
+<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">126,918</td><td class="zahl">3</td><td class="zahl">5</td><td class="zahl">2</td><td class="zahl">2</td></tr>
+<tr id="t1-er-105"><td class="f1">6.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">117,500</td><td class="zahl">5</td><td class="zahl">6</td><td class="zahl">5</td><td class="zahl">6</td></tr>
 </tbody>
 </table>
 </div>
@@ -3100,14 +3123,14 @@ Endrunde
 --------
 
 Plätze je Tanz
-Platz  Nr.  Paar  Summe  LW  TG  WW  SF
------  ---  ----  -----  --  --  --  --
-1.     101        134,9   6   1   1   1
-2.     102        130,0   2   2   4   5
-3.     103        127,4   4   3   3   3
-4.     100        127,0   1   4   6   4
-5.     104        126,9   3   5   2   2
-6.     105        117,5   5   6   5   6
+Platz  Nr.  Paar    Summe  LW  TG  WW  SF
+-----  ---  ----  -------  --  --  --  --
+1.     101        134,916   6   1   1   1
+2.     102        130,001   2   2   4   5
+3.     103        127,416   4   3   3   3
+4.     100        127,004   1   4   6   4
+5.     104        126,918   3   5   2   2
+6.     105        117,500   5   6   5   6
 
 LW = LW, TG = TG, WW = WW, SF = SF
 Absolute Wertung (WDSF): veröffentlicht werden Platz und Punkte, nicht die Einzelwertungen.
@@ -3315,6 +3338,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3349,6 +3373,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3383,6 +3408,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "auslosung"
 }
 
@@ -3391,6 +3417,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF",
     "teil": "auslosung"
 }
 
@@ -3621,6 +3648,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        104,
+        100,
+        103,
+        102,
+        101
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -3671,6 +3707,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        104,
+        100,
+        103,
+        102,
+        101
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {

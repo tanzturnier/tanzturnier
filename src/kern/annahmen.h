@@ -201,6 +201,20 @@ struct Annahmen {
     // Runde; die Markierung ist nach dem Anlegen der ersten Runde gesperrt;
     // „RLT nicht gleichzeitig WDSF“ (4.4.4.1) ist nur für WDSF-Open-Turniere
     // erkannt (eigene Turnierform), sonst Sache der Turnierleitung.
+
+    // Druck, Web, Moderation (P2, 2027-01-01), ohne eigene Schalter:
+    // R2-MT-4: Bei der Siegerehrung wird der letzte Platz zuerst genannt.
+    // MT3-7: Das Kleine Finale steht mit auf der Siegerehrungsliste.
+    // MT3-1: Ein um Platz 1 geteilter Stand hält Ergebnis und Urkunden nur im
+    // laufenden Ablauf bis zur Entscheidung über die Stichrunde zurück.
+    // R2-MT-14: Die Turnierform steht nur am Titel, wenn er sonst nicht eindeutig ist.
+    // R2-MOD-3: Sprache je Turnier (WDSF englisch, sonst deutsch); bei gemischten
+    // Veranstaltungen bleibt der gemeinsame Rahmen deutsch.
+    // OP-1: Ein widersprüchliches Feld wird öffentlich zurückgehalten („Ergebnis wird geprüft“).
+    // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste fehlen vor dem Start nur die
+    // Startnummern auf den Webseiten; die Namen bleiben.
+    // R2-AG-5: Die TV-Datei führt „D“ in einem eigenen Feld „disqualified“ am Ende der Ergebnisdateien.
+    // R2-DTV-Z-03: Beim DTV-Papierweg eine Chairperson-Linie, wenn eine eingetragen ist.
 };
 
 // Die geltenden Annahmen (feste Vorgabe).

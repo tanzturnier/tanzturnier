@@ -562,6 +562,10 @@ private slots:
             for (const Zeile &z : a.zeilen)
                 plaetze << z.zellen[0] + u'/' + z.zellen[1]; // Platz/Nr.
         QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
+        // MT3-7: Auf der Siegerehrungsliste steht auch das Kleine Finale.
+        const Dokument se = siegerehrungsliste(v, 0, true);
+        QVERIFY2(se.fehler.isEmpty(), qPrintable(se.fehler));
+        QCOMPARE(se.abschnitte[0].zeilen.size(), 8);
 
         // Turnierbericht: wer in welchen Runden getanzt hat (TSO G I 11.11); Nr. 1 tauscht im Finale, Nr. 2 ist nicht erfasst
         {
@@ -821,6 +825,35 @@ private slots:
                 QVERIFY2(texte(e).join(u'|').contains(QStringLiteral("90")), qPrintable(texte(e).join(u'|')));
             const Dokument einzeln = erzeuge(v, {Liste::AjsEinzelwertungen, 0, 0});
             QVERIFY2(einzeln.fehler.isEmpty(), qPrintable(einzeln.fehler));
+            // OP-4, MT3-5: Nach einer Auswahlrunde stehen Punkte (nicht 0,000) unter „Punkte“; ein Freilos zählt eigens.
+            Veranstaltung z = v;
+            Turnier &u = z.turniere[0];
+            u.runden[0].art = Rundenart::Zwischenrunde;
+            u.runden[0].phase.clear();
+            u.runden[0].phasentyp.reset();
+            u.runden[0].zuQualifizieren = u.runden[0].schnitt = 1;
+            u.runden[0].beendet = "2026-12-20T10:00:00";
+            const int sieger = team ? 12 : 11;
+            Runde folge = u.runden[0];
+            folge.art = Rundenart::Endrunde;
+            folge.beendet.clear();
+            folge.ajs.wertungen.clear();
+            folge.startnummern = {sieger, 13};
+            meldePaar(z, u, 13, "Max", "Muster", "Erika", "Beispiel", "TSC Erfunden", "TBW", Anwesenheit::Anwesend);
+            u.runden.push_back(folge);
+            const Dokument q = erzeuge(z, {Liste::QualifiziertePaare, 0, 0});
+            QVERIFY2(q.fehler.isEmpty(), qPrintable(q.fehler));
+            QCOMPARE(q.abschnitte[0].spalten.last().titel, QStringLiteral("Punkte"));
+            QVERIFY2(q.abschnitte[0].zeilen[0].zellen.last() != QStringLiteral("0,000") && q.abschnitte[0].zeilen[0].zellen.last().contains(u','),
+                     qPrintable(q.abschnitte[0].zeilen[0].zellen.last()));
+            QCOMPARE(q.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("Freilos"));
+            const QString hinweise = q.abschnitte[0].hinweise.join(u'|');
+            QVERIFY2(hinweise.startsWith(QStringLiteral("1 von 2 ")) && hinweise.contains(QStringLiteral("Dazu 1 mit Freilos.")), qPrintable(hinweise));
+            const Dokument qu = erzeuge(z, {Liste::Qualifikationsuebersicht, 0, -1});
+            QVERIFY2(qu.fehler.isEmpty(), qPrintable(qu.fehler));
+            QCOMPARE(qu.abschnitte[0].spalten[3].titel, QStringLiteral("Punkte"));
+            QVERIFY2(!qu.abschnitte[0].zeilen[0].zellen[3].startsWith(u'0') && qu.abschnitte[0].zeilen[0].zellen[3].contains(u','),
+                     qPrintable(qu.abschnitte[0].zeilen[0].zellen[3]));
         }
     }
 
@@ -1381,6 +1414,39 @@ private slots:
         vorher.turniere[0].runden.clear();
         findeStarter(vorher, findeMeldung(vorher.turniere[0], 110)->starterId)->gesperrt = true;
         QCOMPARE(erzeuge(vorher, {Liste::KorrigierteStartliste, 0}).abschnitte[0].hinweise[0], QStringLiteral("13 von 16 gemeldeten Paaren starten."));
+    }
+
+    // R2-MT-9: Moderationsunterlagen sind am Mikrofon lesbar gesetzt.
+    void moderationInGrosserSchrift()
+    {
+        const Veranstaltung w = mitRunden();
+        QVERIFY(erzeuge(w, {Liste::Vorstellungsliste, 0, 1}).grosseSchrift);
+        QVERIFY(erzeuge(w, {Liste::Siegerehrungsliste, 0, -1}).grosseSchrift);
+        QVERIFY(!erzeuge(w, {Liste::Startliste, 0, -1}).grosseSchrift);
+    }
+
+    // R2-UX-7: keine Programmkennungen („…@1“) im Turnierbericht.
+    void turnierberichtOhneKennungen()
+    {
+        Veranstaltung w = mitRunden();
+        w.regelwerk.tso = "2027";
+        const QString b = ::textabzug(turnierbericht(w, 0));
+        QVERIFY2(b.contains(QStringLiteral("Auswahl: ")) && !b.contains(u'@'), qPrintable(b));
+    }
+
+    // R2-DTV-Z-03: Auf dem Papierweg unterschreibt auch beim DTV die eingetragene Chairperson.
+    void chairpersonLinieBeimDtv()
+    {
+        Veranstaltung w = mitRunden();
+        const auto linien = [&] { return erzeuge(w, {Liste::Turnierbericht, 0}).abschnitte.last().unterschriften.join(u'|'); };
+        w.turniere[0].rollen.chairmanId = 0;
+        w.turniere[0].ablauf.papierhaft = true;
+        QVERIFY(!linien().contains(QStringLiteral("Chairperson")));
+        w.turniere[0].rollen.chairmanId = w.wertungsrichter[0].id;
+        QVERIFY2(linien().contains(QStringLiteral("Chairperson: ")), qPrintable(linien()));
+        w.turniere[0].ablauf.papierhaft = false; // digital (ESV): kein Hinweis auf eine Chairperson-Signatur
+        const QString hinweise = erzeuge(w, {Liste::Turnierbericht, 0}).abschnitte.last().hinweise.join(u'|');
+        QVERIFY2(!hinweise.contains(QStringLiteral("Chairperson")), qPrintable(hinweise));
     }
 
     // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
@@ -1982,10 +2048,23 @@ private slots:
         setzeSchrittvermerk(dq.turniere[0].runden[0], dqNr, true);
         const Dokument a2 = erzeuge(dq, {Liste::AusgeschiedenePaare, 0, 0});
         for (const Zeile &x : a2.abschnitte[0].zeilen) {
-            if (x.zellen[1].toInt() == dqNr)
+            if (x.zellen[1].toInt() == dqNr) {
                 QCOMPARE(x.zellen[5], QStringLiteral("–"));
+            }
             else if (x.zellen[0] == QStringLiteral("7.–10."))
                 QCOMPARE(x.zellen[5], QStringLiteral("3"));
+        }
+        // R2-AG-5: WDSF, Letzter der Runde mit Platz: „D“ steht dahinter.
+        {
+            Veranstaltung wd = dq;
+            wd.turniere[0].zulassung = "WDSF";
+            int mitD = 0;
+            const Dokument d9 = erzeuge(wd, {Liste::AusgeschiedenePaare, 0, 0});
+            const QList<Zeile> z9 = d9.abschnitte.value(0).zeilen;
+            for (const Zeile &x : z9)
+                if (x.zellen[1].toInt() == dqNr)
+                    mitD += x.zellen[0].endsWith(QStringLiteral(" D"));
+            QCOMPARE(mitD, 1);
         }
         const Dokument e2 = ergebnisliste(dq, 0);
         QCOMPARE(e2.abschnitte.size(), 3);
@@ -2986,6 +3065,54 @@ private slots:
         QCOMPARE(z.last().zellen[0] + u' ' + z.last().zellen[1], QStringLiteral("1. 100"));
     }
 
+    // MT3-1: Gleichstand um Platz 1 im laufenden Turnier, noch nichts entschieden.
+    void siegerehrungVorDerStichrundenentscheidung()
+    {
+        Veranstaltung w = mitRunden();
+        geteilterPlatz(w, 0);
+        Turnier &t = w.turniere[0];
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        for (Liste liste : {Liste::Siegerehrungsliste, Liste::Urkunden}) {
+            const Dokument d = erzeuge(w, {liste, 0});
+            QVERIFY2(d.fehler.contains(QStringLiteral("Stichrunde noch nicht entschieden")), qPrintable(d.fehler));
+        }
+        // „Geteilt“ entschieden: wieder druckbar.
+        t.ablauf.platzGeteilt = {100, 101};
+        const Dokument d = erzeuge(w, {Liste::Siegerehrungsliste, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+    }
+
+    // R2-MT-6: Die Vorstellungsliste nennt die Tanzfolge.
+    void vorstellungslisteMitTanzfolge()
+    {
+        const Veranstaltung w = mitRunden();
+        const Dokument d = tz::vorstellungsliste(w, 0, 0);
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(d.abschnitte[0].hinweise.join(u'\n').contains(QStringLiteral("Tänze: ")));
+    }
+
+    // MT3-3: „Offizielle des Turniers“ kennzeichnet ausgefallene Wertungsrichter.
+    void offizielleMitAusgefallenen()
+    {
+        Veranstaltung w = mitRunden();
+        w.turniere[0].ablauf.ajsAusgefallen = {w.turniere[0].wertungsrichterIds.front()};
+        const Dokument d = erzeuge(w, {Liste::OffizielleDesTurniers, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
+    }
+
+    // R2-MT-10: Auch der Nachdruck der Auslosung kennzeichnet spätere Ausfälle.
+    void auslosungMitAusfallMittenInDerRunde()
+    {
+        Veranstaltung w = mitRunden();
+        Runde &r = w.turniere[0].runden[0];
+        r.ausfaelle.push_back({r.startnummern.front(), 1});
+        const Dokument d = erzeuge(w, {Liste::AuslosungGruppen, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
+    }
+
     void ergebnislisteNachStichrunde()
     {
         // Platz 1 geteilt (100/101); die Ergebnisliste folgt dem Gesamtergebnis
@@ -3666,6 +3793,16 @@ private slots:
         const int pi = static_cast<int>(w.turniere.size()) - 1;
         const Dokument deP = erzeuge(v, {Liste::Ergebnisliste, pi});
         QVERIFY2(deF.fehler.isEmpty() && deP.fehler.isEmpty(), qPrintable(deF.fehler + deP.fehler));
+        // R2-DTV-Z-02: Teilergebnis mit geschlagenen Paaren, Aushang mit dem Platz in der eigenen Startgruppe.
+        for (const Abschnitt &a : deP.abschnitte)
+            if (a.ueberschrift.startsWith(QStringLiteral("Teilergebnis"))) {
+                QCOMPARE(a.spalten.last().titel, QStringLiteral("Geschl."));
+                QCOMPARE(a.zeilen.last().zellen.last(), QStringLiteral("0"));
+            }
+        const Dokument aus = erzeuge(v, {Liste::AusgeschiedenePaare, 0, 0});
+        QCOMPARE(aus.abschnitte[0].spalten.last().titel, QStringLiteral("Platz eigene Gruppe"));
+        QCOMPARE(aus.abschnitte[0].zeilen[1].zellen[1], QStringLiteral("107"));
+        QCOMPARE(aus.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("4.–5."));
         const QString textF = ::textabzug(deF), textP = ::textabzug(deP);
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr D Standard")));
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr II D Standard")));

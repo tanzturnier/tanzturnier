@@ -197,7 +197,7 @@ void open(Hauptfenster &f, Buehne &b, WdsfGegenstelle &wdsf, const QString &pfad
     const QList<Ausnahme> reiter{{Quelle::Runden, Plaetze, ohne(soll2[Plaetze], 110), "110 steht dort als „disq.“"}};
     const Ausnahme qualifikation{Quelle::Ablauf, Plaetze, ohne(soll2[Plaetze], 110), "R2-AG-5"};
     // Aushang und Tablet nennen den 12. Platz, aber nicht, dass 110 disqualifiziert ist (R2-AG-5).
-    const QList<Ausnahme> ohneD{{Quelle::Druck, Disqualifiziert, "", "R2-AG-5"}, {Quelle::Tablet, Disqualifiziert, "", "R2-AG-5"}};
+    const QList<Ausnahme> ohneD{{Quelle::Tablet, Disqualifiziert, "", "R2-AG-5"}};
     b.vergleiche({.name = "Halbfinale ausgewertet", .runde = 1, .soll = soll2, .zeigt = zeigt(Stand::Ausgewertet), .geheim = kErgebnis + QList{Disqualifiziert},
                   .ausnahmen = reiter + QList{qualifikation}});
     b.weiter("Endrunde anlegen");

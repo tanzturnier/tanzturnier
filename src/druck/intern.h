@@ -181,6 +181,7 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal);
 // Kreuze je Startnummer der Runde, bei AJS 24 aus den Werten umgerechnet.
 std::vector<int> rundensummen(const Turnier &t, const Runde &r);
 bool rundensummenLiegenVor(const Turnier &t, const Runde &r);
+QString summenText(const Runde &r, int summe); // Kreuze, bei AJS ohne Skating Punkte
 void wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turnier &t, bool endrunde);
 Dokument vorlaeufigeWertungstabelle(const Veranstaltung &v, int turnierIndex);
 Dokument wertungstabelleSkating(const Veranstaltung &v, int turnierIndex);

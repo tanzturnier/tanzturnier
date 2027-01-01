@@ -3,6 +3,7 @@
 // mit den Quellen und nennt fehlende Zeilen zum Einfügen.
 QT_TRANSLATE_NOOP("Kern", "Platz %1 ist geteilt: Stichrunde noch nicht entschieden."),
 QT_TRANSLATE_NOOP("Kern", "Platz 1 bleibt geteilt."),
+QT_TRANSLATE_NOOP("Kern", "Ergebnis wird geprüft"),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 tritt auf Entscheidung der Turnierleitung vorläufig nicht zur %2 an."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 tritt zur %2 wieder an."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter."),

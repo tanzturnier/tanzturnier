@@ -1,5 +1,6 @@
 #include "feed/feed.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
@@ -247,7 +248,11 @@ private:
             if (i < tanz.size())
                 plaetze.append(tanz[i]);
         z["dancePlaces"] = plaetze;
-        if (einzelwertungen() && !w.empty()) // absolute Wertung: keine
+        // AA3-1: Bei absoluter Wertung stehen in `w` nur Nullen als Platzhalter.
+        const bool gewertet = std::any_of(w.begin(), w.end(), [](const TanzWertungen &tanz) {
+            return std::any_of(tanz.begin(), tanz.end(), [](const auto &paar) { return std::any_of(paar.begin(), paar.end(), [](int x) { return x > 0; }); });
+        });
+        if (einzelwertungen() && gewertet)
             z["marks"] = wertungen(w, i);
     }
 
@@ -344,7 +349,8 @@ private:
                 summen.push_back(p.letzter ? 0 : p.gesamt);
         const auto kreuze = finale || ajs ? std::vector<std::vector<std::vector<int>>>() : effektiveKreuze(r);
         // Weiter ist, wer in einer späteren Runde steht; wer erst durch die Hoffnungsrunde muss, noch nicht.
-        const bool weiterBekannt = frei && !finale && ri + 1 < static_cast<int>(t_.runden.size());
+        const bool weiterBekannt = frei && !finale && ri + 1 < static_cast<int>(t_.runden.size())
+                                   && folgefeldWarnung(t_, ri, regeln_).empty(); // OP-1
         const std::vector<int> weiter = weiterBekannt ? weitergekommene(t_, ri) : std::vector<int>();
         const std::vector<int> hoffnung = weiterBekannt && istHoffnung(ri + 1) ? t_.runden[static_cast<std::size_t>(ri) + 1].startnummern : std::vector<int>();
         // Nach der Vorrunde einer Formation tanzen alle weiter, im Großen oder im Kleinen Finale.

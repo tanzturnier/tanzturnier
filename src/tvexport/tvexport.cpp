@@ -87,8 +87,8 @@ QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
     // Sichtung (TAF F.2.8.10): in „rank“ die Klasse, nie Punkte; vor dem Abschluss nichts von beidem.
     const bool sichtung = istSichtung(t);
     const std::map<int, std::string> klassen = sichtung && freigabestand(t).ergebnisFertig ? sichtungsklassen(t) : std::map<int, std::string>();
-    QString s = mitQual ? QStringLiteral("start number,rank,name,country,score,qual\n")
-                        : QStringLiteral("start number,rank,name,country,score\n");
+    QString s = mitQual ? QStringLiteral("start number,rank,name,country,score,qual,disqualified\n")
+                        : QStringLiteral("start number,rank,name,country,score,disqualified\n"); // R2-AG-5: eigenes Feld
     for (const Ergebniszeile &z : zeilen) {
         const auto klasse = klassen.find(z.startnummer);
         const bool platziert = sichtung ? klasse != klassen.end() : z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
@@ -100,6 +100,7 @@ QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
           << score(scoreWert(t, z), z.kreuze >= 0 && !sichtung);
         if (mitQual)
             f << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
+        f << (z.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D") : QString());
         s += zeile(f);
     }
     return s.toUtf8();
@@ -111,7 +112,7 @@ QByteArray endrundenDatei(const Veranstaltung &v, const Turnier &t, const Runde 
                           const Endrundenauswertung &e, const Gesamtergebnis &g,
                           const TvExportOptionen &o)
 {
-    QString s = QStringLiteral("start number,rank,name,country,score,qual\n");
+    QString s = QStringLiteral("start number,rank,name,country,score,qual,disqualified\n"); // R2-AG-5
     for (const Ergebniszeile &z : g.zeilen) {
         const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer);
         if (it == r.startnummern.end())
@@ -126,6 +127,7 @@ QByteArray endrundenDatei(const Veranstaltung &v, const Turnier &t, const Runde 
           << land(v, t, z.startnummer, o.land)
           << score(summeDa ? static_cast<double>(e.ergebnis.plaetze[i].summe) : 0.0, summeDa)
           << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
+        f << (z.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D") : QString());
         s += zeile(f);
     }
     return s.toUtf8();

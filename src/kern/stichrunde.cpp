@@ -1265,6 +1265,11 @@ std::string stichrundeHaeltErgebnisAuf(const Turnier &t, const Regelwerk &regeln
                               std::max(1, s.platzVon));
     if (stichrundeUmPlatzEins(t, regeln).siegerDisqualifiziert)
         return satz("Der Sieger ist disqualifiziert. Zuerst tanzen die beiden Nächsten um Platz 1; bis dahin steht das Endergebnis nicht fest.");
+    // MT3-1: Vorgesehene Stichrunde, weder angesetzt noch „geteilt“ entschieden. Nur im laufenden Ablauf,
+    // dort lässt sich die Entscheidung treffen (wie anzeigestand in kern/stammdaten.cpp).
+    if (t.ablauf.zustand == Ablaufzustand::Laeuft)
+        if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, regeln); a.moeglich && !bleibtGeteilt(t, a))
+            return satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von);
     return {};
 }
 

@@ -151,6 +151,8 @@ Turnierendstand endstandDesTurniers(const Veranstaltung &v, const Turnier &t);
 // Wird die Zeile bei der Siegerehrung aufgerufen? Die Paare der Endrunde; bei gemeinsam getanzten Turnieren auch, wer
 // ohne die gemeinsame Endrunde auf den Plätzen 1 bis 3 seines Turniers steht.
 bool gehoertZurSiegerehrung(const Turnierendstand &e, const Ergebniszeile &z);
+// Dazu das Kleine Finale: wer auf der Siegerehrungsliste (Papier und Tablet) steht (MT3-7).
+bool stehtAufSiegerehrungsliste(const Turnierendstand &e, const Ergebniszeile &z);
 
 // Vermerk für den Turnierbericht unter „besondere Vorkommnisse“ (F I 6.2.7);
 // leer, wenn nicht kombiniert. `englisch`: englischer Text.

@@ -127,6 +127,7 @@ class TstTvExport : public QObject {
 private slots:
     void dateienUndKoepfe();
     void maskierungUndLand();
+    void disqualifikationAlsFeld();
     void schreibenAufPlatte();
     void laendernamen();
     void endergebnisErstNachAbschluss();
@@ -152,7 +153,18 @@ void TstTvExport::dateienUndKoepfe()
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/starters.csv"))),
              QStringLiteral("start number,name,country"));
     QCOMPARE(ersteZeile(plan.dateien.at(QStringLiteral("turnier-1/overall/data.csv"))),
-             QStringLiteral("start number,rank,name,country,score"));
+             QStringLiteral("start number,rank,name,country,score,disqualified"));
+}
+
+// R2-AG-5: Disqualifikation als eigenes Feld, nicht nur am fehlenden Platz.
+void TstTvExport::disqualifikationAlsFeld()
+{
+    Veranstaltung v = gewertet();
+    v.turniere[0].runden.back().ausfaelle.push_back({5, 0, Ausfallart::Disqualifikation, false, "Test"});
+    const TvExportPlan plan = planeTvExport(v, QStringLiteral("/ziel"));
+    const QString alle = QString::fromUtf8(plan.dateien.at(QStringLiteral("turnier-1/overall/data.csv")));
+    QVERIFY2(alle.startsWith(QStringLiteral("start number,rank,name,country,score,disqualified")) && alle.contains(QStringLiteral(",D\n")),
+             qPrintable(alle));
 }
 
 void TstTvExport::maskierungUndLand()

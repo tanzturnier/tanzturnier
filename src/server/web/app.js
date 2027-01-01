@@ -8,6 +8,15 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Keine Verbindung. Angezeigt ist der Stand von {0} Uhr.": "No connection. Shown is the state as of {0}.",
+  "Nicht die laufende Runde (•).": "Not the current round (•).",
+  "Ausgelost am {0} um {1} Uhr": "Drawn on {0} at {1}",
+  "Es fehlen die Wertungsrichter: {0}": "Missing adjudicators: {0}",
+  "ausgefallen": "withdrawn",
+  "Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.": "The result is final, the competition is not yet closed – publish only after the award ceremony.",
+  "Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.": "The result is not final yet – do not announce or publish it.",
+  "Siegerehrung (letzter Platz zuerst)": "Award ceremony (last place first)",
+  "Weitere Plätze": "Further places",
   "Es zählen die Kreuze aus {0} Runden zusammen.": "The marks of {0} rounds are added together.",
   "Andere Anwesenheit wählen": "Choose another attendance status",
   "Der Turnierrechner hat nicht bestätigt. Bitte den Stand prüfen und wenn nötig noch einmal tippen.": "The competition computer did not confirm. Please check the status and tap again if needed.",
@@ -80,7 +89,6 @@ const EN = {
   "Tänze: {0}": "Dances: {0}",
   "Teil {0} von {1}": "Part {0} of {1}",
   "Turnier nicht gefunden.": "Competition not found.",
-  "Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.": "Competition not completed yet – do not publish the result.",
   "Turniere am {0}": "Competitions on {0}",
   "Turnierleitung": "Officials",
   "Veranstalter": "Organiser",
@@ -220,20 +228,31 @@ function zahl(x) { return Number.isInteger(x) || englisch() ? String(x) : String
 
 // Verbindet sich mit dem WebSocket und ruft bei "geaendert" `beiAenderung`.
 // Bei Verbindungsverlust wird alle 2 s neu verbunden.
-async function halteVerbindung(beiAenderung) {
+async function halteVerbindung(beiAenderung, beiVerlust) {
   const status = document.getElementById("status");
-  const zeige = (an) => { status.hidden = !an; };
+  const zeige = (an) => { status.hidden = !an; if (an && beiVerlust) beiVerlust(); };
   let port = 0;
+  // MT3-2: Reißt das WLAN lautlos ab, meldet der Browser nichts. Der Rechner sendet alle 5 s „puls“.
+  let aktuell = null, zuletzt = 0;
+  setInterval(() => {
+    if (!zuletzt || Date.now() - zuletzt < 13000) return;
+    zuletzt = 0;
+    aktuell.onclose = aktuell.onmessage = null;
+    aktuell.close();
+    zeige(true);
+    verbinde();
+  }, 2000);
   const verbinde = async () => {
     try {
       if (!port) port = (await holeJson("/api/info")).websocketPort;
       const ws = new WebSocket("ws://" + location.hostname + ":" + port);
+      aktuell = ws;
       ws.onopen = () => { zeige(false); holeSprache().then(beiAenderung); };
       ws.onmessage = (m) => {
         // "leitung": Sitzungen der Turnierleitung geändert (z. B. widerrufen).
-        try { const e = JSON.parse(m.data).ereignis; if (e === "geaendert" || e === "leitung") holeSprache().then(beiAenderung); } catch (e) { /* ignorieren */ }
+        try { const e = JSON.parse(m.data).ereignis; if (e === "puls") zuletzt = Date.now(); if (e === "geaendert" || e === "leitung") holeSprache().then(beiAenderung); } catch (e) { /* ignorieren */ }
       };
-      ws.onclose = () => { zeige(true); setTimeout(verbinde, 2000); };
+      ws.onclose = () => { zuletzt = 0; zeige(true); setTimeout(verbinde, 2000); };
       ws.onerror = () => ws.close();
     } catch (e) {
       zeige(true);
@@ -480,7 +499,10 @@ function seiteRotation(wurzel) {
     }
     if (index >= folge.length) index = 0;
     const b = folge[index];
+    const seitensprache = sprache; // R2-MOD-3: Beschriftungen in der Sprache des Turniers
+    if (b.sprache) sprache = b.sprache;
     wurzel.appendChild(bildschirm(b));
+    sprache = seitensprache;
     const fuss = el("div", "fortschritt");
     if (b.teile > 1) fuss.appendChild(el("span", "", T("Teil {0} von {1}", b.teil, b.teile) + " · "));
     fuss.appendChild(el("span", "", (index + 1) + " / " + folge.length));
@@ -649,7 +671,8 @@ function seiteTablet() {
   };
 
   const api = async (pfad) => {
-    const antwort = await fetch(mitSprache(pfad), { cache: "no-store", headers: { Authorization: "Bearer " + sitzung } });
+    // R2-MT-13: Mit Zeitgrenze, sonst hält eine hängende Abfrage alle folgenden auf.
+    const antwort = await fetch(mitSprache(pfad), { cache: "no-store", headers: { Authorization: "Bearer " + sitzung }, signal: AbortSignal.timeout(8000) });
     if (antwort.status === 401) { ohneSitzung(); throw new Error("ohne Sitzung"); }
     if (!antwort.ok) throw new Error(pfad + ": " + antwort.status);
     return antwort.json();
@@ -836,7 +859,7 @@ function seiteTablet() {
     (b.turniere || []).forEach((t) => {
       wurzel.appendChild(el("h2", "", t.titel));
       const z = (t.rollen || []).map((r) => zeile([[r.aufgabe], [r.name]]));
-      (t.wertungsgericht || []).forEach((w) => z.push(zeile([[T("Wertungsrichter {0}", w.kennung)], [w.name + (w.verein ? " (" + w.verein + ")" : "")]])));
+      (t.wertungsgericht || []).forEach((w) => z.push(zeile([[T("Wertungsrichter {0}", w.kennung)], [w.name + (w.ausgefallen ? " – " + T("ausgefallen") : "") + (w.verein || w.land ? " (" + [w.verein, w.land].filter(Boolean).join(" · ") + ")" : "")]])));
       wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], z));
     });
   };
@@ -915,6 +938,12 @@ function seiteTablet() {
     f.appendChild(block);
     return f;
   };
+  const zeigeStichrunden = (d) => (d.stichrunden || []).forEach((r) => {
+    wurzel.appendChild(el("h2", "", r.rundenname));
+    wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", r.taenze.join(", "))));
+    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
+      r.zeilen.map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+  });
   const teilStarter = (d) => {
     wurzel.appendChild(el("p", "hinweis", T("{0} gemeldet, {1} anwesend", d.gemeldet, d.anwesend)));
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis", d.hinweis));
@@ -930,6 +959,8 @@ function seiteTablet() {
     const bereich = z.turnier + (d.runde >= 0 ? "|" + d.runde : "") + "|vorstellung"; // je Runde eigene Häkchen
     wurzel.appendChild(el("p", "hinweis", d.ausgelost ? T("Reihenfolge: {0}, ausgeloste Startfolge. Antippen = vorgestellt.", d.grundlage)
       : T("Reihenfolge: {0}, nach Startnummer. Antippen = vorgestellt.", d.grundlage)));
+    zeigeStichrunden(d);
+    if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     const liste = el("div", "vorstellung");
     (d.zeilen || []).forEach((s) => {
       const k = el("div", "vorstellungszeile");
@@ -937,7 +968,7 @@ function seiteTablet() {
       const text = el("div", "namen");
       if (s.teamname) text.appendChild(el("div", "name", s.teamname));
       if (s.partner) text.appendChild(el("div", s.teamname ? "unter" : "name", s.partnerin ? T("{0} und {1}", s.partner, s.partnerin) : s.partner));
-      text.appendChild(el("div", "unter", s.verein || ""));
+      text.appendChild(el("div", "unter", [s.verein, s.land].filter(Boolean).join(" · ")));
       k.appendChild(text);
       abstreichbar(k, bereich, String(s.startnummer));
       liste.appendChild(k);
@@ -946,7 +977,10 @@ function seiteTablet() {
     wurzel.appendChild(loeschKnopf(bereich));
   };
   const teilAuslosung = (d, z) => {
+    if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     if (grund(d)) return;
+    const zp = d.zeitpunkt || "";
+    if (zp) wurzel.appendChild(el("p", "hinweis", T("Ausgelost am {0} um {1} Uhr", zp.slice(8, 10) + "." + zp.slice(5, 7) + ".", zp.slice(11, 16))));
     if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", T("Die Auslosung passt nicht mehr zum Starterfeld der Runde.")));
     const bereich = z.turnier + "|" + d.runde + "|auslosung";
     wurzel.appendChild(el("p", "hinweis", (d.taenze || []).some((x) => x.solo) ? T("Antippen = Paar aufgerufen.") : T("Antippen = Gruppe aufgerufen.")));
@@ -957,7 +991,10 @@ function seiteTablet() {
         const k = el("div", "gruppe");
         k.appendChild(el("div", "gruppenname", tanz.solo ? String(gi + 1) + "." : T("Gruppe {0}", gi + 1)));
         const n = el("div", "nummern");
-        g.forEach((nr) => n.appendChild(el("span", "", nr)));
+        g.forEach((nr) => {
+          const weg = (tanz.ausgefallen || []).indexOf(nr) >= 0;
+          n.appendChild(el("span", weg ? "ausgefallen" : "", weg ? nr + " ✕ " + T("ausgefallen") : nr));
+        });
         k.appendChild(n);
         abstreichbar(k, bereich, ti + "-" + gi);
         reihe.appendChild(k);
@@ -969,6 +1006,7 @@ function seiteTablet() {
   const teilZwischenstand = (d) => {
     const einheit = d.absolut ? "Punkte" : "Kreuze";
     if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname));
+    zeigeStichrunden(d);
     if (grund(d)) return;
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis gross", d.hinweis));
@@ -1042,20 +1080,28 @@ function seiteTablet() {
   };
   const teilErgebnis = (d) => {
     if (grund(d)) return;
-    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", T("Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.")));
+    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", d.steht
+      ? T("Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.")
+      : T("Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.")));
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
-    (d.stichrunden || []).forEach((r) => {
-      wurzel.appendChild(el("h2", "", r.rundenname));
-      wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", r.taenze.join(", "))));
-      wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
-        r.zeilen.map((s) => zeile([[s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
-    });
+    zeigeStichrunden(d);
     if (d.warnung) wurzel.appendChild(el("h2", "", T("Vorläufiger Stand")));
-    const liste = (zeilen) => wurzel.appendChild(tabelle([[d.sichtung ? "Klasse" : "Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
-      (zeilen || []).map((s) => zeile([[d.sichtung ? s.klasse : s.platz, "zahl platz" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
-    (d.teilergebnisse || []).forEach((t) => { wurzel.appendChild(el("h2", "", t.turnier)); liste(t.zeilen); });
+    const platzliste = (zeilen) => wurzel.appendChild(tabelle([[d.sichtung ? "Klasse" : "Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein", "verein"]],
+      zeilen.map((s) => zeile([[d.sichtung ? s.klasse : s.platz, "zahl platz" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name, "", s.verein], [s.verein, "verein"]]))));
+    // Steht das Ergebnis, zuerst die Siegerehrung in Aufruffolge, darunter die übrigen Plätze.
+    const liste = (zeilen, folge) => {
+      const alle = zeilen || [];
+      if (!folge) { platzliste(alle); return; }
+      wurzel.appendChild(el("h3", "", T("Siegerehrung (letzter Platz zuerst)")));
+      platzliste(folge.map((nr) => alle.find((s) => s.startnummer === nr)).filter(Boolean));
+      const uebrige = alle.filter((s) => folge.indexOf(s.startnummer) < 0);
+      if (!uebrige.length) return;
+      wurzel.appendChild(el("h3", "", T("Weitere Plätze")));
+      platzliste(uebrige);
+    };
+    (d.teilergebnisse || []).forEach((t) => { wurzel.appendChild(el("h2", "", t.turnier)); liste(t.zeilen, t.siegerehrung); });
     if (d.teilergebnisse) wurzel.appendChild(el("h2", "", T("Gemeinsames Ergebnis")));
-    liste(d.zeilen);
+    liste(d.zeilen, d.teilergebnisse ? null : d.siegerehrung);
   };
 
   const zeigeTurnier = (kopf, teil, z) => {
@@ -1084,7 +1130,8 @@ function seiteTablet() {
       k.type = "button";
       k.appendChild(el("span", "", T(text)));
       if (!info.daten && info.grund) k.appendChild(el("small", "", info.grund));
-      k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id })); window.scrollTo(0, 0); lade(); };
+      // MT3-6: Der neue Reiter zeigt wieder die laufende Runde.
+      k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id, runde: null })); window.scrollTo(0, 0); lade(); };
       reiter.appendChild(k);
     });
     wurzel.appendChild(reiter);
@@ -1096,12 +1143,15 @@ function seiteTablet() {
       kopf.runden.forEach((r) => {
         const k = el("button", "knopf" + (String(r.index) === String(teil.runde) ? " aktiv" : ""), r.name + (r.laufend ? " •" : ""));
         k.type = "button";
-        k.onclick = () => { setzeAnker(Object.assign({}, z, { runde: String(r.index) })); lade(); };
+        k.onclick = () => { setzeAnker(Object.assign({}, z, { runde: r.laufend ? null : String(r.index) })); lade(); };
         wahl.appendChild(k);
       });
       wurzel.appendChild(wahl);
+      if (z.runde !== null && kopf.runden.some((r) => r.laufend && String(r.index) !== String(teil.runde)))
+        wurzel.appendChild(el("p", "fehlerhinweis", T("Nicht die laufende Runde (•).")));
       const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
       if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", T("Stand: {0}", aktuell.stand)));
+      if (aktuell && aktuell.fehlen) wurzel.appendChild(el("p", "hinweis", T("Es fehlen die Wertungsrichter: {0}", aktuell.fehlen)));
     }
     // Map statt Objekt: der Reiter steht in der Adresse, „#r=constructor“ träfe sonst geerbte Eigenschaften.
     const zeichner = new Map([["starter", teilStarter], ["vorstellung", teilVorstellung], ["auslosung", teilAuslosung],
@@ -1110,7 +1160,14 @@ function seiteTablet() {
   };
 
   // Lädt die aktuelle Ansicht; Reiter, Runde und Scrollposition bleiben erhalten.
-  let laedt = false, nochmal = false;
+  let laedt = false, nochmal = false, standZeit = 0, alter = null;
+  const zeigeAlter = () => {
+    if (!sitzung || !standZeit) return;
+    if (alter && alter.parentNode === wurzel) return;
+    const d = new Date(standZeit), zwei = (x) => String(x).padStart(2, "0");
+    alter = el("p", "fehlerhinweis", T("Keine Verbindung. Angezeigt ist der Stand von {0} Uhr.", zwei(d.getHours()) + ":" + zwei(d.getMinutes())));
+    wurzel.insertBefore(alter, wurzel.firstChild);
+  };
   async function lade() {
     if (!sitzung) { zeigeKopplung(); return; }
     if (laedt) { nochmal = true; return; }
@@ -1134,11 +1191,13 @@ function seiteTablet() {
         const f = lsLies(LEITUNG.flaecheSchluessel, "");
         zeigeStart(await api("/api/leitung/uebersicht" + (f ? "?flaeche=" + encodeURIComponent(f) : "")));
       }
+      standZeit = Date.now();
       window.scrollTo(0, y);
       const neu = document.querySelector(".breit");
       if (neu) neu.scrollLeft = x;
     } catch (e) {
-      // Verbindungsverlust: letzter Stand bleibt stehen (Statushinweis kommt vom WebSocket).
+      // Verbindungsverlust: Der letzte Stand bleibt stehen, mit seiner Uhrzeit.
+      zeigeAlter();
     } finally {
       laedt = false;
       if (nochmal) { nochmal = false; lade(); }
@@ -1147,7 +1206,7 @@ function seiteTablet() {
 
   lade();
   setInterval(() => { if (sitzung && anker().ansicht === "zeitplan") lade(); }, 30000); // Prognose rückt weiter
-  halteVerbindung(() => { if (sitzung) lade(); });
+  halteVerbindung(() => { if (sitzung) lade(); }, zeigeAlter);
 }
 
 const seitenart = document.body.className;

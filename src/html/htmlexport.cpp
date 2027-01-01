@@ -4,6 +4,7 @@
 // deshalb hier eine eigene, schmale Fassung.
 #include "html/htmlexport.h"
 
+#include "kern/ablauf.h"
 #include "kern/equality.h"
 #include "kern/ajs.h"
 #include "kern/annahmen.h"
@@ -434,11 +435,23 @@ private:
         return en_ ? QLocale(QLocale::English).toString(d, QStringLiteral("d MMM yyyy"))
                    : d.toString(QStringLiteral("dd.MM.yyyy"));
     }
+    // OP-6: Punkte der absoluten Wertung mit drei Stellen wie im Druck, sonst Platzziffern.
+    QString endrundenzahl(const Runde &r, double x) const
+    {
+        if (!istAjsRunde(r) || ajsMitSkating(r.ajs.regeln))
+            return zahl(x);
+        const QString s = q(ajsPunkteText(static_cast<int>(std::lround(x * 1000))));
+        return en_ ? QString(s).replace(u',', u'.') : s;
+    }
     QString zahl(double x) const
     {
         if (x == std::floor(x))
             return QString::number(static_cast<long long>(x));
-        QString s = QString::number(x, 'f', 1);
+        QString s = QString::number(x, 'f', 3); // OP-6: AJS-Punkte haben bis zu drei Stellen
+        while (s.endsWith(u'0'))
+            s.chop(1);
+        if (s.endsWith(u'.'))
+            s.chop(1);
         return en_ ? s : s.replace(u'.', u',');
     }
     // Fachbegriff aus den Daten (Tanz, Turnierart); englisch wie in Druck und Feed, unbekannt wie erfasst.
@@ -1502,7 +1515,8 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
             QString verweis = faelltAus ? htmlTurnierDatei(t) : paarVerweis(t, l, m.startnummer);
             if (imTeil.count(m.startnummer)) // sonst nicht angetreten: Startliste
                 verweis = htmlTurnierDatei(mitSeite_.count(eigenes.id) ? eigenes : t) + QStringLiteral("#t%1-teil-%2").arg(eigenes.id).arg(m.startnummer);
-            e.turniere << QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\"")
+            e.turniere << (vomDtvVergeben(t.turnierform) && l.phase == 0 ? QStringLiteral("<a href=\"") // R2-DTV-1
+                          : QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\""))
                               + verweis + QStringLiteral("\">") + h(turnierName(eigenes)) + QStringLiteral("</a>")
                               + (text.isEmpty() ? QString() : QStringLiteral(" <span class=\"verein\">") + h(text) + QStringLiteral("</span>"));
         }
@@ -1790,7 +1804,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             zeile += QStringLiteral("<th scope=\"row\" class=\"f2 zahl\">%1</th>").arg(z.startnummer);
             zeile += td(h(kurzName(t, z.startnummer)), QStringLiteral("kurz"));
             const auto oderLeer = [this](double x) { return x > 0 ? zahl(x) : QString(); }; // vor der Runde zurückgezogen
-            zeile += td(h(oderLeer(e.ergebnis.plaetze[i].summe)), QStringLiteral("zahl"));
+            zeile += td(h(e.ergebnis.plaetze[i].summe > 0 ? endrundenzahl(r, e.ergebnis.plaetze[i].summe) : QString()), QStringLiteral("zahl"));
             for (std::size_t d = 0; d < taenze.size(); ++d)
                 zeile += td(h(oderLeer(e.ergebnis.tanzplaetze[d][i])), QStringLiteral("zahl"));
             zeile += QStringLiteral("</tr>\n");
@@ -1851,7 +1865,14 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
     std::vector<const Meldung *> ml;
     for (const auto &m : t.meldungen)
         ml.push_back(&m);
-    std::stable_sort(ml.begin(), ml.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste stehen vor dem Start keine Startnummern im Netz.
+    const bool verdeckt = vomDtvVergeben(t.turnierform) && l.phase == 0;
+    std::stable_sort(ml.begin(), ml.end(), [&](const Meldung *a, const Meldung *b) {
+        if (!verdeckt)
+            return a->startnummer < b->startnummer;
+        const Starter *x = findeStarter(v_, a->starterId), *y = findeStarter(v_, b->starterId);
+        return x && y && std::tie(x->partner.nachname, x->partner.vorname) < std::tie(y->partner.nachname, y->partner.vorname);
+    });
     QString rumpf;
     int anzahl = 0;
     for (const Meldung *m : ml) {
@@ -1864,13 +1885,16 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
         } else if (m->status == Meldestatus::Nachgemeldet) {
             vermerk = T("nachgemeldet", "late entry");
         }
-        rumpf += QStringLiteral("<tr id=\"t%1-sl-%2\"><th scope=\"row\" class=\"f1 zahl\">%2</th>%3%4%5</tr>\n")
-                     .arg(t.id)
-                     .arg(m->startnummer)
-                     .arg(paarZelle(t, m->startnummer, vermerk), QString(), QString());
+        if (verdeckt)
+            rumpf += QStringLiteral("<tr>%1</tr>\n").arg(paarZelle(t, m->startnummer, vermerk));
+        else
+            rumpf += QStringLiteral("<tr id=\"t%1-sl-%2\"><th scope=\"row\" class=\"f1 zahl\">%2</th>%3</tr>\n")
+                         .arg(t.id)
+                         .arg(m->startnummer)
+                         .arg(paarZelle(t, m->startnummer, vermerk));
     }
     s += tabelle(titel,
-                 QStringLiteral("<tr>%1%2%3%4</tr>\n").arg(th(T("Nr.", "No."), QStringLiteral("f1 zahl")), th(paarKopf(), QStringLiteral("paar")), QString(), QString()),
+                 QStringLiteral("<tr>%1%2</tr>\n").arg(verdeckt ? QString() : th(T("Nr.", "No."), QStringLiteral("f1 zahl")), th(paarKopf(), QStringLiteral("paar"))),
                  rumpf);
     s += hinweis(T("%1 Paare gemeldet.", "%1 couples entered.").arg(anzahl));
     return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel), s, startlisteDatei(t), l.phase < 2);
@@ -1883,7 +1907,11 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
     s += unterzeile(t) + unterseitenNav(t, l, rundeDatei(t, ri));
 
-    const bool weiterBekannt = ri + 1 < static_cast<int>(t.runden.size());
+    // OP-1: Passt das gespeicherte Feld nicht mehr zu den Wertungen, nennt die Seite kein „weiter“.
+    const bool widerspruch = !folgefeldWarnung(t, ri, regelnDesTurniers(v_, t)).empty();
+    if (widerspruch)
+        s += hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked."));
+    const bool weiterBekannt = !widerspruch && ri + 1 < static_cast<int>(t.runden.size());
     const std::vector<int> naechste = weiterBekannt ? feldDerGewaehlten(t, ri) : std::vector<int>{};
     // Folgt eine Hoffnungsrunde, ein Kleines Finale oder eine Platzierungsrunde, tanzen die Übrigen dort noch.
     const bool hoffnung = folgtHoffnungsrunde(t, ri);
@@ -2273,7 +2301,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                                 + QStringLiteral("</span>"),
                             QStringLiteral("mitte"));
             }
-            zeile += td((x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
+            zeile += td((x.endrunde ? h(endrundenzahl(t.runden[static_cast<std::size_t>(x.ri)], x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
                             + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : battle ? T("Stimmen", "votes") : T("Kreuze", "marks"))
                             + (!x.endrunde && !r.kreuzeAusRunden.empty() && i < x.rang.size() ? QStringLiteral("<br>") + T("zusammen %1", "total %1").arg(x.rang[i]) : QString()) + QStringLiteral("</span>"),
                         QStringLiteral("zahl"));

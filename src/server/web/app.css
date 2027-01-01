@@ -207,3 +207,4 @@ table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
 .planblock.beendet { opacity: .65; }
 .blockband { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: 0 0 1rem; }
 .verspaetet { color: #805a00; font-weight: 700; }
+.gruppe .nummern .ausgefallen { text-decoration: line-through; opacity: .6; }

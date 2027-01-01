@@ -52,8 +52,8 @@ public:
         kopfSchrift = schrift(9);
         ueberSchrift = schrift(10.5, true);
         spaltenSchrift = schrift(8.5, true);
-        zellSchrift = schrift(9);
-        fettSchrift = schrift(9, true);
+        zellSchrift = schrift(d.grosseSchrift ? 13 : 9);
+        fettSchrift = schrift(d.grosseSchrift ? 13 : 9, true);
         hinweisSchrift = schrift(8);
         hinweisSchrift.setItalic(true);
         textSchrift = schrift(9.5);
