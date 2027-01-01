@@ -1503,6 +1503,107 @@ void Netzbetrieb::vergissVerlauf()
     m_zahlungenVermisst.clear();
 }
 
+// Stammdaten und Flächen: Anders als bei einem Turnier sagt der Inhalt nicht, welcher Stand weiter ist. Älter ist, was dieser
+// Rechner schon einmal hatte und was danach ersetzt wurde. Steht auch auf der Platte und übersteht so einen Neustart.
+QString Netzbetrieb::kopfverlaufPfad() const
+{
+    const QFileInfo muster(bestaetigtPfad(0));
+    return muster.dir().filePath(muster.fileName().chopped(6) + QStringLiteral("kopf.json"));
+}
+
+void Netzbetrieb::ladeKopfverlauf()
+{
+    if (m_kopfverlaufVeranstaltung == m_kennung)
+        return;
+    m_kopfverlaufVeranstaltung = m_kennung;
+    m_kopfverlauf.clear();
+    m_kopfverlaufBei.clear();
+    QFile f(kopfverlaufPfad());
+    if (QFileInfo(f).lastModified().daysTo(QDateTime::currentDateTime()) > 7 || !f.open(QIODevice::ReadOnly))
+        return;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object(), bereiche = o.value(QStringLiteral("bereiche")).toObject();
+    m_kopfverlaufBei = o.value(QStringLiteral("bereitstellung")).toString();
+    for (auto it = bereiche.begin(); it != bereiche.end(); ++it) {
+        Empfangen e{it.value().toObject().value(QStringLiteral("stand")).toObject(), {}};
+        for (const QJsonValue &w : it.value().toObject().value(QStringLiteral("verlauf")).toArray())
+            e.verlauf << w.toString();
+        m_kopfverlauf.insert(it.key(), e);
+    }
+}
+
+void Netzbetrieb::schreibeKopfverlauf()
+{
+    QJsonObject bereiche;
+    for (auto it = m_kopfverlauf.cbegin(); it != m_kopfverlauf.cend(); ++it)
+        if (!it->verlauf.isEmpty())
+            bereiche.insert(it.key(), QJsonObject{{QStringLiteral("stand"), it->teil}, {QStringLiteral("verlauf"), QJsonArray::fromStringList(it->verlauf)}});
+    if (bereiche.isEmpty()) { // noch nie geändert: nichts zu vergleichen
+        QFile::remove(kopfverlaufPfad());
+        return;
+    }
+    QDir().mkpath(QFileInfo(kopfverlaufPfad()).path());
+    QSaveFile f(kopfverlaufPfad());
+    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+        || f.write(kompakt(QJsonObject{{QStringLiteral("bereitstellung"), m_kopfverlaufBei}, {QStringLiteral("bereiche"), bereiche}})) < 0 || !f.commit())
+        protokolliere(QStringLiteral("FEHLER Verlauf der Stammdaten nicht auf diesem Rechner gemerkt: %1").arg(f.errorString()));
+}
+
+void Netzbetrieb::merkeKopfteil(const QString &bereich, const QJsonObject &teil)
+{
+    Empfangen &e = m_kopfverlauf[bereich];
+    e.verlauf.append(kurzsumme(e.teil));
+    e.teil = teil;
+    if (e.verlauf.size() > 500)
+        e.verlauf.removeFirst();
+}
+
+// Nach jedem empfangenen Kopf; verglichen wird nur mit dem ersten einer neuen Bereitstellung. Danach ist jede Änderung gewollt.
+void Netzbetrieb::pruefeKopfverlauf(const QString &jetzt)
+{
+    ladeKopfverlauf();
+    const bool gewechselt = !m_kopfverlaufBei.isEmpty() && m_kopfverlaufBei != jetzt;
+    bool neu = m_kopfverlaufBei != jetzt;
+    QStringList gesichert;
+    for (const QString &b : {kSperreVeranstaltung, kSperreFlaechen}) {
+        const QJsonObject heute = QJsonDocument::fromJson(kopfAusschnitt(m_kopf, b)).object();
+        const auto e = m_kopfverlauf.find(b);
+        if (e == m_kopfverlauf.end()) {
+            m_kopfverlauf.insert(b, {heute, {}});
+            continue;
+        }
+        if (heute == e->teil)
+            continue;
+        neu = true;
+        const qsizetype stelle = gewechselt ? e->verlauf.indexOf(kurzsumme(heute)) : -1;
+        if (stelle < 0) {
+            merkeKopfteil(b, heute);
+            continue;
+        }
+        // Was hier noch unterwegs ist, setzt auf dem neueren Stand auf: Es geht gleich hinaus oder kommt selbst in die Prüfliste.
+        if (!m_kopfSchmutzig.contains(b) && !m_kopfUnterwegs.contains(b)) {
+            const auto offen = gesicherteEingaben(m_e.datenOrdner);
+            const bool schonDa = std::any_of(offen.begin(), offen.end(), [&](const GesicherteEingabe &x) {
+                return x.veranstaltung == m_kennung && x.bereich == b && x.stand == e->teil;
+            });
+            if (!schonDa) {
+                if (sichereDatei(b, b, QJsonObject{{QStringLiteral("bereich"), b}}, e->teil,
+                                 tr("Hier zuletzt empfangen; am Hauptrechner ist jetzt ein älterer Stand geöffnet")).isEmpty())
+                    continue; // Verlauf bleibt, die nächste Bereitstellung versucht es wieder
+                gesichert << b;
+            }
+        }
+        e->verlauf = e->verlauf.first(stelle);
+        e->teil = heute;
+    }
+    m_kopfverlaufBei = jetzt;
+    if (neu)
+        schreibeKopfverlauf();
+    if (gesichert.isEmpty())
+        return;
+    protokolliere(QStringLiteral("Der neue Hauptrechner hat einen älteren Stand (%1), der hier empfangene liegt in der Prüfliste").arg(gesichert.join(QStringLiteral(", "))));
+    emit aeltereKopfteileEmpfangen(gesichert);
+}
+
 // Ein Arbeitsplatz wird selbst Hauptrechner (Ersatzrechner): Seine geöffnete Datei kann älter sein als das, was er bis eben
 // empfangen hatte. Einmal wie beim Wechsel zu einem fremden Hauptrechner prüfen, mit dem eigenen Stand als dem neuen.
 void Netzbetrieb::pruefeEigenenStand()
@@ -1518,8 +1619,12 @@ void Netzbetrieb::pruefeEigenenStand()
     const QScopedValueRollback teileZurueck(m_teile, teile);
     const QScopedValueRollback empfangenZurueck(m_empfangen, std::optional<Veranstaltung>(*v));
     sichereAeltere(vergleicheVerlauf());
+    pruefeKopfverlauf(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
     pruefeBestaetigtes(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
     vergissVerlauf(); // wer hier später absichtlich eine Sicherung öffnet, wird nicht noch einmal gefragt
+    m_kopfverlauf.clear();
+    schreibeKopfverlauf();
+    m_kopfverlaufVeranstaltung.clear();
 }
 
 void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
@@ -3202,6 +3307,8 @@ void Netzbetrieb::anwenden()
         sichereAeltere(aelter);
         pruefeBestaetigte();
     }
+    if (kopfNeu)
+        pruefeKopfverlauf(bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner));
     for (int id : std::as_const(checkinTurniere)) // nach der Übernahme, in den Arbeitsstand
         checkinsEintragen(id);
     if (!m_schmutzig.isEmpty() && !m_apTakt.isActive()) // kann auf diesen Stand gewartet haben (fremdGeaendert)
@@ -4000,6 +4107,12 @@ void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer, const QString &u
         if (b == kSperreTurniere) // hier angelegt: fehlt es nach einem Wechsel auf eine ältere Fassung, fällt das auf
             for (const QJsonValue t : QJsonDocument::fromJson(m_kopfGesendet.value(b)).object().value(QStringLiteral("neu")).toObject())
                 merke(kSperreTurniere, {{QStringLiteral("turnier"), t.toObject()}});
+        // Sofort merken: Der Hauptrechner kann ausfallen, bevor er den neuen Kopf verteilt.
+        if (const auto e = m_kopfverlauf.constFind(b); e != m_kopfverlauf.cend() && m_kopfverlaufVeranstaltung == m_kennung && m_kopfverlaufBei == bereitstellungJetzt())
+            if (const QJsonObject teil = QJsonDocument::fromJson(m_kopfGesendet.value(b)).object(); teil != e->teil && !e->verlauf.contains(kurzsumme(teil))) {
+                merkeKopfteil(b, teil);
+                schreibeKopfverlauf();
+            }
         if (!m_kopfSchmutzig.contains(b)) {
             loescheKopfLaufend(b);
             pruefeintragFrei(b);

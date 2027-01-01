@@ -151,11 +151,6 @@ QString wertungstyp(const QString &wa, Rundenart art)
     return {}; // Mannschaft (M) und Unbekanntes: nicht abbildbar
 }
 
-bool istPlatzwertung(const QString &typ)
-{
-    return typ == QLatin1String("P") || typ == QLatin1String("FP") || typ == QLatin1String("JP");
-}
-
 QJsonValue rundenschluessel(Rundenart art, int nummer)
 {
     if (art == Rundenart::Endrunde)
@@ -195,11 +190,6 @@ int meldungstyp(const Meldung &m)
     if (m.sonderstart == Sonderstart::Aufsteiger)
         return 4;
     return m.status == Meldestatus::Nachgemeldet ? 2 : 1;
-}
-
-int verwarnungDisqualifikation(bool disqualifiziert)
-{
-    return disqualifiziert ? 3 : 0;
 }
 
 int sterneVon(const Meldung &m) { return m.gesetztFuerRunde >= 3 ? 2 : m.gesetztFuerRunde == 2 ? 1 : 0; }
