@@ -222,6 +222,21 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         }
     }
 
+    // R2-UX-5: Die leere Veranstaltung nennt nur Wege, die es gibt
+    {
+        neu();
+        waehle(0);
+        v.turniere.clear();
+        VeranstaltungSeite s(k);
+        s.zeige(-1);
+        QString text;
+        for (const QLabel *l : s.findChildren<QLabel *>())
+            if (l->text().startsWith(QStringLiteral("Noch keine Turniere")))
+                text = l->text();
+        pruefe(text.contains(QStringLiteral("Neues Turnier")) && !text.contains(QStringLiteral("Turnier hinzufügen")),
+               QStringLiteral("R2-UX-5: %1").arg(text));
+    }
+
 }
 
 } // namespace tz

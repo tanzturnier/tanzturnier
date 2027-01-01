@@ -30661,10 +30661,6 @@ To install it, quit Tanzturnier and open the package.</translation>
         <translation>Custom version: lists and report show “%1”.</translation>
     </message>
     <message>
-        <source>Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.</source>
-        <translation>No competitions yet. Create them under “Competitions” or on the left via “New competition”.</translation>
-    </message>
-    <message>
         <source> (eigen)</source>
         <translation> (custom)</translation>
     </message>
@@ -30855,6 +30851,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung</source>
         <translation>Version of the TAF rules for the TAF competitions of this event</translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere. Über das Menü „Turnier“ → „Neues Turnier“ oder auf der Seite „Turniere“ anlegen.</source>
+        <translation>No competitions yet. Add one via the menu “Competition” → “New competition” or on the “Competitions” page.</translation>
     </message>
     <message>
         <source>In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, wie sie sind. Der Turnierbericht vermerkt die Umstellung.</source>

@@ -900,7 +900,7 @@ void VeranstaltungSeite::zeige(int)
         meldungen += t.meldungen.size();
     m_zusammenfassung->setText(
         v.turniere.empty()
-            ? tr("Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.")
+            ? tr("Noch keine Turniere. Über das Menü „Turnier“ → „Neues Turnier“ oder auf der Seite „Turniere“ anlegen.")
             : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
                  "%5 Fläche(n) · %6 Wertungspanel(s)")
                   .arg(v.turniere.size())
