@@ -31,6 +31,9 @@ std::string checkinStarttag(const Veranstaltung &v, const std::string &heute);
 // Turnier, das jemand im Bereich gewählt hat (Vorabend). Ein vergangener Tag steht meist noch von gestern da: nein.
 bool anwesendVorschlagen(const Veranstaltung &v, const Checkinbereich &b, const Turnier &t, const std::string &heute);
 
+// Für Listen und Kopfzeilen: der Verein, ohne Verein die Nation (WDSF).
+inline const std::string &vereinOderNation(const Verein &v) { return v.name.empty() ? v.nation : v.name; }
+
 struct Checkintreffer {
     int starterId = 0;
     std::vector<int> startnummern; // im Bereich, aufsteigend, ohne Doppel

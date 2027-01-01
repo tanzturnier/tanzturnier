@@ -37,6 +37,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QStandardPaths>
 #include <QTableWidget>
 
@@ -63,6 +64,124 @@ QString zelle(const QTableWidget *t, int z, int s)
 {
     const QTableWidgetItem *i = t->item(z, s);
     return i ? i->text() : QString();
+}
+
+// Befunde der Gruppe „Check-in, Startgeld“ (P2, Januar 2027), je Prüfung mit Kennung.
+Veranstaltung kleineVeranstaltung(int paare)
+{
+    Veranstaltung v;
+    v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+    Turnier t;
+    t.id = 1;
+    t.titel = "Hgr. C Latein";
+    t.taenze = {"SB", "CC"};
+    t.startgeld = 1200;
+    t.wertungsrichterIds = {1, 2, 3, 4, 5};
+    v.turniere.push_back(t);
+    for (int i = 1; i <= paare; ++i) {
+        Starter s;
+        s.id = i;
+        s.partner = {"Max", "Muster" + std::to_string(i), {}, {}};
+        s.partnerin = {"Erika", "Probe" + std::to_string(i), {}, {}};
+        s.verein.name = "TSC Beispielstadt";
+        v.starter.push_back(s);
+        melde(v, v.turniere[0], i);
+    }
+    return v;
+}
+
+void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
+{
+    const auto kasse = [](Veranstaltung &v) {
+        return Zahlungsweg([&v](const Zahlung &z, QString *f) {
+            const std::string e = bucheZahlung(v, z);
+            if (f)
+                *f = QString::fromStdString(e);
+            return e.empty();
+        });
+    };
+    { // R2-CH-3
+        Veranstaltung v = kleineVeranstaltung(2);
+        StartgeldBereich g(v, 1);
+        g.setzeZahlungsweg(kasse(v));
+        g.betragFeld()->setText(QStringLiteral("5,00"));
+        g.buche();
+        g.aktualisiereStand();
+        g.aktualisiere();
+        pruefe(g.buchungen()->currentRow() == 0 && g.zuruecknehmenKnopf()->isEnabled(),
+               QStringLiteral("R2-CH-3: „Buchung zurücknehmen“ bleibt nach erneutem Aufbau frei"));
+    }
+    { // R2-KW-10
+        Veranstaltung v = kleineVeranstaltung(1);
+        StartgeldStarterDialog d(v, 1, {}, false);
+        auto *art = qobject_cast<QComboBox *>(d.meldungen()->cellWidget(0, 2));
+        auto *feld = qobject_cast<QLineEdit *>(d.meldungen()->cellWidget(0, 3));
+        const int abweichend = art->findData(static_cast<int>(Gebuehrart::Abweichend));
+        art->setCurrentIndex(abweichend);
+        emit art->activated(abweichend);
+        const Cent ohneBetrag = startgeldDesStarters(v, 1).soll;
+        const bool frei = feld->isEnabled();
+        feld->setText(QStringLiteral("0"));
+        emit feld->editingFinished();
+        pruefe(ohneBetrag == 1200 && frei && startgeldDesStarters(v, 1).soll == 0,
+               QStringLiteral("R2-KW-10: „abweichend“ gilt erst mit einem Betrag (%1)").arg(ohneBetrag));
+    }
+    { // R2-KW-8
+        Veranstaltung v = kleineVeranstaltung(3);
+        StartgeldFenster f(v, {});
+        f.suche()->setText(QStringLiteral("Muster2"));
+        pruefe(f.tabelle()->rowCount() == 1 && f.summe()->text().contains(QStringLiteral("Angezeigt: Soll 12,00")),
+               QStringLiteral("R2-KW-8: Summe zur Suche (%1)").arg(f.summe()->text()));
+        f.suche()->clear();
+        pruefe(!f.summe()->text().contains(QStringLiteral("Angezeigt")), QStringLiteral("R2-KW-8: ohne Filter nur die Gesamtsumme"));
+    }
+    { // R2-WC-4
+        Veranstaltung v = kleineVeranstaltung(1);
+        v.starter[0].verein = {"", "", "AUT"};
+        CheckinFenster c(v, [] {}, {});
+        c.setzeBereich({"", 0});
+        c.suche(QString());
+        StartgeldFenster s(v, {});
+        pruefe(c.treffer()->rowCount() == 1 && c.treffer()->item(0, 2)->text() == QStringLiteral("AUT")
+                   && s.tabelle()->item(0, 2)->text() == QStringLiteral("AUT"),
+               QStringLiteral("R2-WC-4: ohne Verein steht die Nation in der Spalte"));
+    }
+    { // CH3-2
+        Veranstaltung v = kleineVeranstaltung(8);
+        for (Meldung &m : v.turniere[0].meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        legeErsteRundeAn(v.turniere[0], true, regelnDesTurniers(v, v.turniere[0]));
+        PaarCheckinDialog d(v, {"", 0}, 3);
+        auto *box = qobject_cast<QComboBox *>(d.tabelle()->cellWidget(0, 2));
+        const int fehlt = box->findData(static_cast<int>(Anwesenheit::FehltEntschuldigt));
+        box->setCurrentIndex(fehlt);
+        emit box->activated(fehlt);
+        pruefe(d.meldung()->text().contains(QStringLiteral("steht noch darin")),
+               QStringLiteral("CH3-2: Hinweis bei Abmeldung nach angelegter erster Runde (%1)").arg(d.meldung()->text()));
+    }
+    { // R3-FL-2
+        Veranstaltung v = kleineVeranstaltung(1);
+        for (int i = 2; i <= 3; ++i) {
+            v.turniere.push_back(v.turniere[0]);
+            v.turniere.back().id = i;
+        }
+        PaarCheckinDialog d(v, {}, 1);
+        d.setzeZahlungsweg(kasse(v), Kasse{QStringLiteral("Selbsttest"), {}});
+        d.setFixedSize(680, 300);
+        d.show();
+        QApplication::processEvents();
+        StartgeldBereich *g = d.startgeldBereich();
+        g->betragFeld()->setText(QStringLiteral("abc"));
+        g->buchenKnopf()->click();
+        for (int i = 0; i < 3; ++i)
+            QApplication::processEvents();
+        const auto *rollen = d.findChild<QScrollArea *>();
+        const QRect r(g->meldung()->mapTo(rollen->viewport(), QPoint()), g->meldung()->size());
+        pruefe(!g->meldung()->text().isEmpty() && r.top() >= 0 && r.bottom() < rollen->viewport()->height(),
+               QStringLiteral("R3-FL-2: Meldung der Kasse liegt im sichtbaren Ausschnitt (%1+%2 in %3, Dialog %4)")
+                   .arg(r.top()).arg(r.height()).arg(rollen->viewport()->height())
+                   .arg(QStringLiteral("%1, x %2+%3 in %4").arg(d.height()).arg(r.x()).arg(r.width()).arg(rollen->viewport()->width())));
+    }
 }
 
 } // namespace
@@ -1129,6 +1248,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         pruefe(starterTextGemeinsam(w, {&w.turniere.front()}, QStringLiteral("%1 Paare")) == QStringLiteral("%1 Formationen"),
                QStringLiteral("Starterbezeichnung: gemeinsamer Text eines Formation-Turniers"));
     }
+    p2Tests(pruefe);
 }
 
 } // namespace tz

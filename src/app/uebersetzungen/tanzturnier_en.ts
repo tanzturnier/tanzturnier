@@ -27526,6 +27526,10 @@ Differences:
         <source>&lt;br&gt;Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen.</source>
         <translation>&lt;br&gt;No fees set yet: Competition menu → Set entry fees.</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;Angezeigt: Soll %1 · bezahlt %2 · offen %3&lt;/b&gt; (%4 Starter)&lt;br&gt;Gesamt: </source>
+        <translation>&lt;b&gt;Shown: due %1 · paid %2 · outstanding %3&lt;/b&gt; (%4 competitors)&lt;br&gt;Total: </translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldStarterDialog</name>
@@ -27584,6 +27588,10 @@ Differences:
     <message>
         <source>Der Betrag darf nicht negativ sein.</source>
         <translation>The amount must not be negative.</translation>
+    </message>
+    <message>
+        <source>Bitte den Betrag eintragen (0 = nichts zu zahlen).</source>
+        <translation>Please enter the amount (0 = nothing to pay).</translation>
     </message>
 </context>
 <context>

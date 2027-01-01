@@ -1,5 +1,7 @@
 #include "startgeld.h"
 
+#include "kern/checkin.h"
+
 #include "tabellenaufbau.h"
 #include "anzeigenamen.h"
 
@@ -26,6 +28,8 @@
 #include <QScopedValueRollback>
 #include <QStyle>
 #include <QSysInfo>
+#include <QScrollArea>
+#include <QTimer>
 #include <QTableWidget>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -229,6 +233,15 @@ void StartgeldBereich::melde(const QString &text, const char *art)
     m_meldung->setObjectName(QString::fromLatin1(art));
     m_meldung->style()->unpolish(m_meldung);
     m_meldung->style()->polish(m_meldung);
+    // Im Paar-Dialog liegt die Meldung sonst unter dem sichtbaren Ausschnitt (R3-FL-2).
+    if (!text.isEmpty())
+        QTimer::singleShot(0, m_meldung, [this] {
+            for (QWidget *p = parentWidget(); p; p = p->parentWidget())
+                if (auto *rollen = qobject_cast<QScrollArea *>(p)) {
+                    rollen->ensureWidgetVisible(m_meldung);
+                    return;
+                }
+        });
 }
 
 void StartgeldBereich::sperreBisBestaetigt(const std::string &kennung)
@@ -357,8 +370,12 @@ void StartgeldBereich::aktualisiereStand()
     m_zurueck->setEnabled(false);
     m_quittung->setVisible(!liste.empty());
     m_quittung->setEnabled(!liste.empty() && !wartet());
-    if (!liste.empty())
+    if (!liste.empty()) {
         m_tabelle->setCurrentCell(static_cast<int>(liste.size()) - 1, 0);
+        // Bleibt dieselbe Zeile gewählt, meldet sich currentCellChanged nicht (R2-CH-3).
+        const QTableWidgetItem *i = m_tabelle->item(m_tabelle->currentRow(), 0);
+        m_zurueck->setEnabled(!wartet() && i && i->data(Qt::UserRole + 1).toBool());
+    }
 }
 
 bool StartgeldBereich::buche(QString *fehler)
@@ -532,6 +549,13 @@ void StartgeldStarterDialog::fuelle()
             const auto a = static_cast<Gebuehrart>(art->currentData().toInt());
             const auto b = leseBetrag(betrag->text().toStdString());
             QString f;
+            betrag->setEnabled(!m_nurKasse && a == Gebuehrart::Abweichend);
+            // Ohne eingetragenen Betrag gilt noch nichts: Ein leeres Feld hieße sonst 0,00 € (R2-KW-10).
+            if (a == Gebuehrart::Abweichend && betrag->text().trimmed().isEmpty()) {
+                betrag->setFocus();
+                m_kasse->meldung()->setText(tr("Bitte den Betrag eintragen (0 = nichts zu zahlen)."));
+                return;
+            }
             if (a == Gebuehrart::Abweichend && !b) {
                 m_kasse->meldung()->setText(tr("Bitte einen gültigen Betrag eintragen (z. B. 8,00)."));
                 return;
@@ -674,6 +698,7 @@ void StartgeldFenster::aktualisiere()
     const QString such = m_suche->text().trimmed();
     const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
+    Cent soll = 0, bezahlt = 0, offen = 0; // nur die gezeigten Zeilen
     for (const StartgeldStarter &s : a.starter) {
         if (m_nurOffene->isChecked() && s.offen == 0)
             continue;
@@ -683,10 +708,13 @@ void StartgeldFenster::aktualisiere()
             if (m.status != Meldestatus::Abgemeldet && !nr.contains(QString::number(m.startnummer)))
                 nr << QString::number(m.startnummer);
         const QString name = st ? paarName(*st) : QString();
-        const QString verein = st ? qs(st->verein.name) : QString();
+        const QString verein = st ? qs(vereinOderNation(st->verein)) : QString();
         if (!such.isEmpty() && !name.contains(such, Qt::CaseInsensitive) && !verein.contains(such, Qt::CaseInsensitive)
             && !nr.contains(such))
             continue;
+        soll += s.soll;
+        bezahlt += s.bezahlt;
+        offen += s.offen;
         const int z = m_tabelle->rowCount();
         m_tabelle->insertRow(z);
         auto *erste = fest(nr.join(QStringLiteral(", ")));
@@ -706,6 +734,12 @@ void StartgeldFenster::aktualisiere()
                          .arg(g.starterMitOffen)
                          .arg(g.ueberzahlt ? tr(" · überzahlt %1").arg(euro(g.ueberzahlt)) : QString())
                          .arg(euro(g.bar), euro(g.ueberweisung), euro(g.sonstige)));
+    // Gesucht oder gefiltert: zuerst die Summe der gezeigten Zeilen, darunter die der Veranstaltung (R2-KW-8).
+    if (!such.isEmpty() || m_nurOffene->isChecked())
+        m_summe->setText(tr("<b>Angezeigt: Soll %1 · bezahlt %2 · offen %3</b> (%4 Starter)<br>Gesamt: ")
+                             .arg(euro(soll), euro(bezahlt), euro(offen))
+                             .arg(m_tabelle->rowCount())
+                         + m_summe->text());
     if (a.starter.empty() && !startgeldGenutzt(m_v))
         m_summe->setText(m_summe->text()
                          + tr("<br>Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen."));

@@ -242,7 +242,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     kopf->setTextFormat(Qt::RichText);
     if (s)
         kopf->setText(tr("<b>%1</b><br>%2%3")
-                          .arg(paarName(*s).toHtmlEscaped(), qs(s->verein.name).toHtmlEscaped(),
+                          .arg(paarName(*s).toHtmlEscaped(), qs(vereinOderNation(s->verein)).toHtmlEscaped(),
                                ids(*s).isEmpty() ? QString() : QStringLiteral(" · ") + ids(*s).toHtmlEscaped()));
     m_tabelle = new QTableWidget(this);
     m_tabelle->setColumnCount(4);
@@ -1190,7 +1190,7 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     kopf->setTextFormat(Qt::RichText);
     if (w)
         kopf->setText(tr("<b>%1 %2</b><br>%3%4")
-                          .arg(qs(w->kennung).toHtmlEscaped(), qs(w->name).toHtmlEscaped(), qs(w->verein.name).toHtmlEscaped(),
+                          .arg(qs(w->kennung).toHtmlEscaped(), qs(w->name).toHtmlEscaped(), qs(vereinOderNation(w->verein)).toHtmlEscaped(),
                                (w->verbandsId.empty() ? QString() : QStringLiteral(" · ") + qs(w->verbandsId).toHtmlEscaped())
                                    + (w->wdsfId.empty() ? QString() : QStringLiteral(" · WDSF ") + qs(w->wdsfId).toHtmlEscaped())));
     QStringList einsaetze;
@@ -1870,7 +1870,7 @@ void CheckinFenster::suche(const QString &text)
             erste->setData(Qt::UserRole + 1, QStringLiteral("W"));
             m_treffer->setItem(z, 0, erste);
             m_treffer->setItem(z, 1, fest(w ? tr("Wertungsrichter %1").arg(qs(w->name)) : QString()));
-            m_treffer->setItem(z, 2, fest(w ? qs(w->verein.name) : QString()));
+            m_treffer->setItem(z, 2, fest(w ? qs(vereinOderNation(w->verein)) : QString()));
             m_treffer->setItem(z, 3, fest(kernText(t.hinweis)));
             m_treffer->setItem(z, 4, fest(wrZustandText(za, seit)));
             continue;
@@ -1897,7 +1897,7 @@ void CheckinFenster::suche(const QString &text)
         erste->setData(Qt::UserRole + 1, QStringLiteral("S"));
         m_treffer->setItem(z, 0, erste);
         m_treffer->setItem(z, 1, fest(!s ? QString() : s->gesperrt ? tr("(gesperrt) %1").arg(paarName(*s)) : paarName(*s)));
-        m_treffer->setItem(z, 2, fest(s ? qs(s->verein.name) : QString()));
+        m_treffer->setItem(z, 2, fest(s ? qs(vereinOderNation(s->verein)) : QString()));
         m_treffer->setItem(z, 3, fest(!t.hinweis.empty() ? kernText(t.hinweis) : s ? ids(*s) : QString()));
         // Eine Sprechweise (UX-Prüfung B13): „offen“, „anwesend 18:16“, bei
         // gemischtem Stand mehrerer Meldungen „1 von 2 anwesend“.
@@ -2090,7 +2090,7 @@ void CheckinFenster::sucheWertungsrichter(const QString &text)
         erste->setData(Qt::UserRole + 1, QStringLiteral("W"));
         m_treffer->setItem(z, 0, erste);
         m_treffer->setItem(z, 1, fest(w ? qs(w->name) : QString()));
-        m_treffer->setItem(z, 2, fest(w ? qs(w->verein.name) : QString()));
+        m_treffer->setItem(z, 2, fest(w ? qs(vereinOderNation(w->verein)) : QString()));
         m_treffer->setItem(z, 3, fest(einsatz.join(QStringLiteral("; "))));
         m_treffer->setItem(z, 4, fest(zeile != zeilen.end() ? wrZustandText(zeile->zustand, zeile->seit) : QString()));
     }
