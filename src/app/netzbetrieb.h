@@ -118,6 +118,7 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
 struct Netzeinstellungen {
     QString datenOrdner;
     QString rechnerKennung;      // UUID je Installation
+    QString neueKennung;         // gezogen, weil ein zweiter Rechner dieselbe hat; gilt ab der nächsten Teilnahme
     QString rechnerName;         // Vorgabe: Name des Rechners im Netz
     quint16 ankuendigungsPort = netz::kAnkuendigungsPort;
     quint16 dienstPort = netz::kDienstPort;
@@ -614,6 +615,7 @@ private:
     void sichereAeltere(const QList<Aelter> &l);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
+    void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
     QString merklistePfad(const QString &art) const;
     bool hierBestaetigt(const QJsonObject &gemerkt) const;

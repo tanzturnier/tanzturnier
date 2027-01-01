@@ -3821,6 +3821,38 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Digi %1 assigned to this competition computer by %2</translation>
     </message>
     <message>
+        <source>Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.</source>
+        <translation>At WDSF competitions only the Chairperson may reopen a submitted sheet for correction. Please unlock it in the program on the competition computer, where the Chairperson’s password is requested.</translation>
+    </message>
+    <message>
+        <source>Der Stand wurde aus einer Sicherung wiederhergestellt.</source>
+        <translation>The data was restored from a backup.</translation>
+    </message>
+    <message>
+        <source>Buchung fehlt in der Sicherung: %1, %2</source>
+        <translation>Payment missing from the backup: %1, %2</translation>
+    </message>
+    <message>
+        <source>%1: Disqualifikation Nr. %2 fehlt in der Sicherung</source>
+        <translation>%1: disqualification of no. %2 is missing from the backup</translation>
+    </message>
+    <message>
+        <source>%1: Die besonderen Vorkommnisse weichen ab</source>
+        <translation>%1: the special incidents differ</translation>
+    </message>
+    <message>
+        <source>Die Platte ist fast voll: nur noch %1 MB frei.</source>
+        <translation>The disk is almost full: only %1 MB free.</translation>
+    </message>
+    <message>
+        <source>Dabei entfallen: Disqualifikation Nr. %1.</source>
+        <translation>This drops: disqualification of no. %1.</translation>
+    </message>
+    <message>
+        <source>%1: Vermerk fehlt in der Sicherung: %2</source>
+        <translation>%1: note missing from the backup: %2</translation>
+    </message>
+    <message>
         <source>Die Datei ist keine Layout-Vorlage.</source>
         <translation>The file is not a layout template.</translation>
     </message>
@@ -20177,6 +20209,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
 </translation>
     </message>
     <message>
+        <source>Gesichert %1, Platte fast voll!</source>
+        <translation>Saved %1, disk almost full!</translation>
+    </message>
+    <message>
         <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
         <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
     </message>
@@ -23387,6 +23423,10 @@ Ihre Eingaben wurden gesichert unter: %1</source>
 Your input was saved to: %1</translation>
     </message>
     <message>
+        <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
+        <translation>%1: The main computer now has a different version. It was edited on another computer, or an older version is open on the main computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
+    </message>
+    <message>
         <source>Startgeld nicht gebucht</source>
         <translation>Entry fee not recorded</translation>
     </message>
@@ -24090,10 +24130,6 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <translation>Input not transferred</translation>
     </message>
     <message>
-        <source>%1 wurde inzwischen an einem anderen Rechner bearbeitet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
-        <translation>%1 has since been edited on another computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
-    </message>
-    <message>
         <source>Turniere an „%1“ führen</source>
         <translation>Run competitions on “%1”</translation>
     </message>
@@ -24409,6 +24445,10 @@ Saved: %2
 Now:   %3
 
 This happens after a reinstallation of the main computer – or if another computer is pretending to be it. Only discard the old fingerprint if you are sure.</translation>
+    </message>
+    <message>
+        <source>Der Rechner „%1“ hat dieselbe Rechnerkennung wie dieser, vermutlich stammen beide aus demselben Rechnerabbild. Dieser Rechner hat sich eine neue Kennung gegeben. Bitte Tanzturnier hier neu starten.</source>
+        <translation>The computer “%1” has the same computer ID as this one, probably both come from the same disk image. This computer has given itself a new ID. Please restart Tanzturnier here.</translation>
     </message>
     <message>
         <source>Das Zertifikat des Hauptrechners „%1“ passt nicht zum angekündigten Fingerabdruck.
@@ -30114,6 +30154,10 @@ To install it, quit Tanzturnier and open the package.</translation>
     <message>
         <source>Das Update lässt sich nicht entpacken. Die installierte Version bleibt unverändert.</source>
         <translation>The update cannot be unpacked. The installed version remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Das Update wurde nicht installiert: Die Rückfrage von Windows wurde abgelehnt oder die Installation ist gescheitert. Tanzturnier startet in der bisherigen Version.</source>
+        <translation>The update was not installed: the Windows prompt was declined or the installation failed. Tanzturnier starts in the previous version.</translation>
     </message>
     <message>
         <source>Das Update lässt sich nicht starten: %1</source>

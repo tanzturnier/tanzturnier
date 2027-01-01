@@ -89,6 +89,8 @@ FunctionEnd
 !insertmacro ProgrammBeendet ""
 !insertmacro ProgrammBeendet "un."
 
+!define APPS_SCHLUESSEL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tanzturnier"
+
 Section "Tanzturnier" SEC_MAIN
   ; Verknüpfungen immer für alle Benutzer (öffentlicher Desktop/Startmenü), auch wenn
   ; der Installer mit einem anderen Administratorkonto angehoben wurde.
@@ -125,6 +127,15 @@ Section "Tanzturnier" SEC_MAIN
   File /r "${APP_DIR}\*"
   WriteRegStr HKLM "Software\Tanzturnier" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; Eintrag unter „Einstellungen → Apps“, sonst lässt sich das Programm dort nicht deinstallieren.
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "DisplayName" "Tanzturnier"
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "DisplayIcon" "$INSTDIR\tanzturnier.exe"
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "Publisher" "Tanzturnier"
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKLM "${APPS_SCHLUESSEL}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegDWORD HKLM "${APPS_SCHLUESSEL}" "NoModify" 1
+  WriteRegDWORD HKLM "${APPS_SCHLUESSEL}" "NoRepair" 1
   CreateDirectory "$SMPROGRAMS\Tanzturnier"
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier.lnk" "$INSTDIR\tanzturnier.exe"
   CreateShortCut "$SMPROGRAMS\Tanzturnier\Tanzturnier Check-in.lnk" "$INSTDIR\Tanzturnier Check-in.exe"
@@ -151,4 +162,5 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "Software\Tanzturnier"
+  DeleteRegKey HKLM "${APPS_SCHLUESSEL}"
 SectionEnd

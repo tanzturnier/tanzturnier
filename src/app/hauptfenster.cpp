@@ -1,4 +1,5 @@
 #include "hauptfenster.h"
+#include "wachhalten.h"
 #include "app/expertenmodus.h"
 
 #include "diagnose/flugschreiber.h"
@@ -562,6 +563,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         return nullptr;
     };
     m_server.setzeSprache(aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
+    new Wachbedarf([this] { // D3-1
+        const Netzbetrieb *nb = aktiverNetzbetrieb();
+        return mussWachBleiben(m_server, nb ? nb->arbeitsplatzAnzahl() : 0);
+    }, this);
     auto &digi = m_server.digi();
     digi.pruefeAbgabe = [this, aktuelleRunde](const DigiFreigabe &f, int wr) -> QString {
         const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
@@ -1229,7 +1234,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         connect(sicherung, &Sicherungsdienst::gesichert, this,
                 [this, status](const Sicherungsergebnis &r, Sicherungsanlass a) {
                     const QString zeit = QTime::currentTime().toString(QStringLiteral("HH:mm"));
-                    if (r.zweitFehler.isEmpty()) {
+                    if (r.zweitFehler.isEmpty() && !r.platzWarnung.isEmpty()) {
+                        status->setProperty("warnung", true);
+                        setzeTextrolle(status, Farbrolle::Fehler, true);
+                        status->setText(tr("Gesichert %1, Platte fast voll!").arg(zeit));
+                        status->setToolTip(kernText(r.platzWarnung));
+                        statusBar()->showMessage(kernText(r.platzWarnung), 10000);
+                    } else if (r.zweitFehler.isEmpty()) {
                         status->setProperty("warnung", false);
                         setzeTextrolle(status, Farbrolle::Keine);
                         status->setText(tr("Gesichert %1").arg(zeit));

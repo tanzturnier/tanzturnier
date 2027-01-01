@@ -289,6 +289,7 @@ void Knoten::ankuendigen(bool abschied)
     a.stand = m_protokoll->position().nummer;
     a.fingerabdruck = m_dienst->fingerabdruck();
     a.programm = m_programm;
+    a.lauf = m_lauf;
     a.signieren(m_schluessel);
     m_letzteAnkuendigung = m_uhr.jetztMs();
     m_kanal->senden(a);
@@ -299,6 +300,10 @@ void Knoten::ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse
     if (m_unterbrochen)
         return;
     m_uebersicht.ankuendigungEmpfangen(a, adresse);
+    // R2-NP-03. In einer Veranstaltung zählt nur, was mit deren Schlüssel gezeichnet ist; beim Suchen gibt es noch keinen.
+    if (a.rechner == m_ich && !a.lauf.isEmpty() && a.lauf != m_lauf && !a.abschied()
+        && (!m_automat || (a.veranstaltung == m_veranstaltung.kennung && a.echt(m_schluessel))))
+        emit gleicheKennung(a.rechnerName);
     if (a.protokoll != kProtokollVersion)
         return; // nur zur Anzeige
     if (m_automat && a.veranstaltung == m_veranstaltung.kennung) {

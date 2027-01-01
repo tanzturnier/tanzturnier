@@ -20,6 +20,8 @@ namespace tz {
 namespace {
 
 constexpr int kHoechstens = 300; // Verbindungen
+// R2-DS-2: noch ohne „hallo“, je Adresse. Abgewiesene Digis versuchen es von selbst wieder.
+constexpr int kOhneHalloJeAdresse = 100;
 constexpr int kNachrichtBytes = 8 * 1024;
 const QString kKanal = QStringLiteral("digis");
 
@@ -119,7 +121,11 @@ void DigiVerbindungen::neueVerbindung()
 {
     while (QWebSocket *s = m_server.nextPendingConnection()) {
         s->setParent(this);
-        if (m_sockets.size() >= kHoechstens) {
+        const QHostAddress adresse = s->peerAddress();
+        int wartend = 0;
+        for (auto it = m_sockets.cbegin(); it != m_sockets.cend(); ++it)
+            wartend += it.value().isEmpty() && it.key()->peerAddress() == adresse;
+        if (m_sockets.size() >= kHoechstens || wartend >= kOhneHalloJeAdresse) {
             Flugschreiber::vermerke(kKanal, QStringLiteral("Zu viele Verbindungen, abgewiesen: %1").arg(lesbareAdresse(s->peerAddress())));
             s->abort();
             s->deleteLater();

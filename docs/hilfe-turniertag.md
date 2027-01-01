@@ -78,7 +78,14 @@ Für den Check-in am Eingang starten Sie auf dem zweiten Rechner „Tanzturnier 
 
 Er sucht die Veranstaltung im Netz und verbindet sich von selbst. Findet er mehrere, wählen Sie die richtige aus. Am Hauptrechner muss die Veranstaltung geöffnet sein. Verlangt er einen Kopplungscode, steht dieser dort unter „Netzwerk → Bereitstellung im Netz …“.
 
-Fragt Windows beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf, lassen Sie es zu. Sonst finden Check-in-Rechner, Tablets und Anzeigen den Hauptrechner nicht. Der Installer gibt das Programm für private Netze schon frei. Stuft Windows das Netz in der Halle als öffentlich ein, fragt es trotzdem.
+Fragt Windows beim ersten Start, ob Tanzturnier im Netzwerk erreichbar sein darf, lassen Sie es zu. Sonst finden Check-in-Rechner, Tablets und Anzeigen den Hauptrechner nicht. Der Installer gibt das Programm für private Netze schon frei. Stuft Windows das Netz in der Halle als öffentlich ein, fragt es trotzdem. Diese Frage braucht ein Administratorkonto.
+
+Ohne Administratorrechte gibt es zwei Wege. Beide am besten vor dem Turniertag erledigen:
+
+- Das Netz auf „Privat“ stellen: „Einstellungen → Netzwerk und Internet → WLAN“ (oder „Ethernet“), die Verbindung anklicken, unter „Netzwerkprofiltyp“ „Privates Netzwerk“ wählen. Dann gilt die Freigabe des Installers. Das geht auf vielen Rechnern auch mit einem Standardkonto.
+- Lässt Windows das nicht zu, muss jemand mit Administratorkonto einmal am Rechner sein: Netz auf „Privat“ stellen oder Tanzturnier in der Firewall auch für öffentliche Netze zulassen.
+
+Bis dahin kann ein eigener Router oder Access-Point helfen, den Sie am Rechner als privates Netz eingerichtet haben.
 
 Einchecken, Startgeld und Startnummern gehen wie am Hauptrechner, auch an mehreren Rechnern gleichzeitig. Meldet sich ein Paar ab, wählen Sie „fehlt entschuldigt (abgemeldet)“.
 

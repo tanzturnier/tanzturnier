@@ -70,7 +70,9 @@ constexpr char kEndung[] = ".sh";
 #else
 // Nur ASCII (Windows PowerShell 5.1). Der Installer fragt nach Administratorrechten,
 // das Skript selbst laeuft ohne: Das Programm startet danach mit normalen Rechten.
-constexpr char kSkript[] = R"PS(param([int]$Prozess, [string]$Installer, [string]$Ziel)
+#endif
+// Auch auf anderen Systemen vorhanden, damit der Test es pruefen kann.
+constexpr char kWindowsSkript[] = R"PS(param([int]$Prozess, [string]$Installer, [string]$Ziel, [string]$Titel, [string]$Text)
 $exe = Join-Path $Ziel 'tanzturnier.exe'
 # Auch ein zweites offenes Fenster desselben Programms sperrt die Dateien.
 $ende = (Get-Date).AddSeconds(60)
@@ -80,7 +82,12 @@ do {
 } while ($offen.Count -and (Get-Date) -lt $ende)
 if (-not $offen.Count) {
     # /D muss zuletzt und ohne Anfuehrungszeichen stehen (NSIS).
-    try { Start-Process -FilePath $Installer -ArgumentList '/S', "/D=$Ziel" -Verb RunAs -Wait } catch { }
+    $gut = $false
+    try { $gut = (Start-Process -FilePath $Installer -ArgumentList '/S', "/D=$Ziel" -Verb RunAs -Wait -PassThru).ExitCode -eq 0 } catch { }
+    # Abgelehnt oder gescheitert: nicht wortlos die alte Version starten (R2-VA-2).
+    if (-not $gut -and (Test-Path -LiteralPath $exe)) {
+        (New-Object -ComObject WScript.Shell).Popup($Text, 0, $Titel, 48) | Out-Null
+    }
 }
 if (Test-Path -LiteralPath $exe) {
     if (-not $offen.Count) { Start-Process -FilePath $exe -WorkingDirectory $Ziel }
@@ -91,6 +98,8 @@ if (Test-Path -LiteralPath $exe) {
 }
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 )PS";
+#ifdef Q_OS_WIN
+constexpr const char *kSkript = kWindowsSkript;
 constexpr char kEndung[] = ".ps1";
 #endif
 
@@ -180,7 +189,8 @@ QString Updateinstallation::ziel()
 #endif
 }
 
-QByteArray Updateinstallation::skript() { return QByteArray(kSkript, qsizetype(sizeof kSkript - 1)); }
+QByteArray Updateinstallation::skript() { return QByteArray(kSkript); }
+QByteArray Updateinstallation::windowsSkript() { return QByteArray(kWindowsSkript); }
 
 bool Updateinstallation::moeglich(const QString &ort, QString *grund)
 {
@@ -259,7 +269,10 @@ bool Updateinstallation::starteTausch(QString *fehler, qint64 prozess)
     p.setArguments({QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
                     QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"), QStringLiteral("-File"),
                     QDir::toNativeSeparators(m_skript), QStringLiteral("-Prozess"), pid, QStringLiteral("-Installer"),
-                    QDir::toNativeSeparators(m_paket), QStringLiteral("-Ziel"), QDir::toNativeSeparators(m_ort)});
+                    QDir::toNativeSeparators(m_paket), QStringLiteral("-Ziel"), QDir::toNativeSeparators(m_ort),
+                    QStringLiteral("-Titel"), tr("Update nicht installiert"), QStringLiteral("-Text"),
+                    tr("Das Update wurde nicht installiert: Die Rückfrage von Windows wurde abgelehnt oder die Installation ist gescheitert. "
+                       "Tanzturnier startet in der bisherigen Version.")});
     p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
 #else
     p.setProgram(QStringLiteral("/bin/sh"));

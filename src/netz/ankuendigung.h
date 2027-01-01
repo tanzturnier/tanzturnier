@@ -13,6 +13,9 @@
 
 namespace tz::netz {
 
+// Adresse dieses Rechners? Was von hier kommt (zweiter Programmlauf), ist kein kopiertes Abbild (R2-NP-03).
+bool vomEigenenRechner(const QString &adresse);
+
 class AnkuendigungsKanal : public QObject {
     Q_OBJECT
 public:

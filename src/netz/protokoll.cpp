@@ -43,6 +43,8 @@ QByteArray Ankuendigung::kodieren() const
     QJsonObject o = ankuendigungJson(*this);
     if (!programm.isEmpty())
         o[QStringLiteral("pv")] = programm;
+    if (!lauf.isEmpty())
+        o[QStringLiteral("l")] = lauf;
     if (!mac.isEmpty())
         o[QStringLiteral("m")] = QString::fromLatin1(mac.toHex());
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
@@ -89,6 +91,7 @@ std::optional<Ankuendigung> Ankuendigung::dekodieren(const QByteArray &daten)
     Ankuendigung a;
     a.protokoll = o.value(QStringLiteral("p")).toInt(-1);
     a.programm = o.value(QStringLiteral("pv")).toString().left(32);
+    a.lauf = o.value(QStringLiteral("l")).toString().left(40);
     if (a.protokoll != kProtokollVersion && (a.protokoll <= 0 || a.programm.isEmpty()))
         return std::nullopt;
     a.veranstaltung = o.value(QStringLiteral("v")).toString();

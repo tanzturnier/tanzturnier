@@ -197,6 +197,32 @@ class TstDigiVerbindungen : public QObject {
 private slots:
     void cleanup() { Flugschreiber::beende(); } // auch nach einem Fehlschlag, sonst scheitert der nächste Test mit
 
+    // R2-DS-2: Grenze je Adresse für Verbindungen ohne „hallo“; 150 Geräte hinter einer Adresse gehen weiter.
+    void grenzeJeAdresse()
+    {
+        Rechner r("A");
+        std::vector<std::unique_ptr<App>> stumm, echt;
+        const QUrl url(QStringLiteral("wss://127.0.0.1:%1").arg(r.server.appPort() + 1));
+        for (int i = 0; i < 130; ++i) {
+            stumm.push_back(std::make_unique<App>());
+            stumm.back()->ws.open(url);
+            // Nacheinander: QWebSocketServer nimmt nur wenige gleichzeitige Handschläge an.
+            QTRY_VERIFY_WITH_TIMEOUT(stumm.back()->ws.state() != QAbstractSocket::ConnectingState, 5000);
+        }
+        const auto offen = [&] {
+            return std::ranges::count_if(stumm, [](const auto &a) { return a->ws.state() == QAbstractSocket::ConnectedState; });
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(std::ranges::none_of(stumm, [](const auto &a) { return a->ws.state() == QAbstractSocket::ConnectingState; }), 20000);
+        QTRY_COMPARE_WITH_TIMEOUT(offen(), 100, 10000);
+        stumm.clear();
+        QTest::qWait(500);
+        for (int i = 0; i < 300; ++i) {
+            echt.push_back(std::make_unique<App>());
+            echt.back()->roh = QStringLiteral("%1").arg(i, 64, 16, QLatin1Char('0'));
+            QVERIFY2(echt.back()->verbinde(r), qPrintable(QString::number(i)));
+        }
+    }
+
     void adressenImProtokoll()
     {
         QCOMPARE(lesbareAdresse(QHostAddress("::ffff:192.168.1.5")), QStringLiteral("192.168.1.5"));

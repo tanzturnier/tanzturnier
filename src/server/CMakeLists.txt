@@ -76,6 +76,11 @@ if(BUILD_TESTING)
     # Dauerhafte Digi-Ablage, Neustart-Rundgang und Protokollkette (R4, R17).
     add_executable(tst_digiablage tst_digiablage.cpp)
     target_link_libraries(tst_digiablage PRIVATE server Qt6::Test OpenSSL::Crypto)
+    # D3-1: Wachhalten bei freigegebenen Digis.
+    target_sources(tst_digiablage PRIVATE ../app/wachhalten.cpp)
+    if(APPLE)
+        target_link_libraries(tst_digiablage PRIVATE "-framework IOKit" "-framework CoreFoundation" objc)
+    endif()
     add_test(NAME tst_digiablage COMMAND tst_digiablage)
 
     # Kleiner Testserver mit erfundener Veranstaltung für Browser-Prüfungen

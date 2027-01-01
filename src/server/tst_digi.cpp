@@ -493,6 +493,18 @@ private slots:
                        {}, true)
                      .status,
                  422);
+        {
+            // R2-BC-2: Bei WDSF entsperrt die Verwaltungsseite nicht, das Kennwort der Chairperson verlangt nur das Programm.
+            const Veranstaltung vorher = m_server.digi().veranstaltung();
+            Veranstaltung wdsf = vorher;
+            wdsf.turniere[0].turnierform = "WDSF Open";
+            m_server.setzeVeranstaltung(wdsf);
+            const Http w = sende("POST", "/api/digi/v1/verwaltung/entsperren",
+                                 {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 1}, {"begruendung", "Testkorrektur"}}, {}, true);
+            QCOMPARE(w.status, 403);
+            QCOMPARE(w.json["fehler"].toString(), QString("chairperson"));
+            m_server.setzeVeranstaltung(vorher);
+        }
         QCOMPARE(sende("POST", "/api/digi/v1/verwaltung/entsperren",
                        {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 1}, {"begruendung", "Testkorrektur"}}, {}, true)
                      .status,
