@@ -8,8 +8,10 @@
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 
+#include <QFileDevice>
 #include <QJsonObject>
 #include <QString>
+#include <functional>
 
 namespace tz {
 
@@ -72,6 +74,14 @@ bool zahlungAusJson(const QJsonObject &o, Zahlung &z);
 // Check-in-Buchung für das Netz (kern/checkin.h); steht nie in der Datei.
 QJsonObject checkinbuchungNachJson(const Checkinbuchung &b);
 bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b);
+
+// R2-DB-6: darunter warnt das Programm; die Fehlermeldung nennt dann die volle Platte.
+constexpr qint64 kPlatzWarngrenze = 500LL * 1024 * 1024;
+QString plattenWarnung(const QString &pfad); // leer = genug Platz
+QString mitPlattenursache(const QString &pfad, const QString &fehler);
+std::function<qint64(const QString &)> &freierPlatzErsatz(); // Tests: freie Bytes
+// R2-DS-4: nur für das eigene Konto lesbar (unter Windows ohne Wirkung).
+void nurFuerBesitzer(QFileDevice &f);
 
 // Schreibt über eine temporäre Datei, damit ein Absturz mitten im Speichern
 // die vorhandene Datei nicht beschädigt. `geschrieben`: Inhalt der Datei (für dateisperre.h).

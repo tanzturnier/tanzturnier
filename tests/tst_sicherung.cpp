@@ -8,7 +8,13 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QSignalSpy>
+#include <QStorageInfo>
 #include <QTemporaryDir>
+#include <QScopeGuard>
+#ifndef Q_OS_WIN
+#include <csignal>
+#include <sys/resource.h>
+#endif
 #include <QtTest>
 
 static QByteArray lies(const QString &pfad)
@@ -55,7 +61,10 @@ private slots:
     void aufraeumen();
     void rundenendenAusduennen();
     void obergrenze();
+    void uhrZurueckgestellt();
+    void volleUndFremdeKonten();
     void wiederherstellen();
+    void wiederherstellenNenntVerluste();
     void unterschiedeOhneNeueRunden();
     void beschaedigteVeranstaltungsdatei();
     void beschaedigteSicherung();
@@ -179,6 +188,71 @@ void TstSicherung::aufraeumen()
     QVERIFY(fremd.exists());
 }
 
+// R2-DB-2: Nach dem Zurückstellen einer vorgehenden Uhr wurde jede neue Sicherung sofort gelöscht.
+void TstSicherung::uhrZurueckgestellt()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const Veranstaltung v = beispiel();
+    Sicherungseinstellungen e;
+    e.obergrenze = 3;
+    for (int m = 0; m < 5; ++m)
+        QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(12, m, 20)).ok); // Uhr ging vor
+    QStringList neu;
+    for (int m = 0; m < 3; ++m) {
+        const Sicherungsergebnis r = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(12, m));
+        QVERIFY(r.ok);
+        QVERIFY2(QFile::exists(r.pfad), qPrintable(r.pfad));
+        neu << r.pfad;
+    }
+    for (const QString &p : neu)
+        QVERIFY2(QFile::exists(p), qPrintable(p));
+}
+
+// R2-DS-4, R2-DB-6, R2-TQ-2: Rechte der Dateien, Warnung vor voller Platte, Fehlschlag erst beim Abschließen.
+void TstSicherung::volleUndFremdeKonten()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const Veranstaltung v = beispiel(3, 3);
+    QVERIFY(speichere(v, pfad));
+    Sicherungseinstellungen e;
+    const auto s = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(9));
+    QVERIFY(s.ok);
+    QVERIFY(s.platzWarnung.isEmpty() || QStorageInfo(tmp.path()).bytesAvailable() < kPlatzWarngrenze);
+#ifndef Q_OS_WIN
+    const QFileDevice::Permissions fremde = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
+    QVERIFY(!(QFile::permissions(pfad) & fremde));
+    QVERIFY(!(QFile::permissions(s.pfad) & fremde));
+#endif
+
+    freierPlatzErsatz() = [](const QString &) { return qint64(100) * 1024 * 1024; };
+    const auto zurueck = qScopeGuard([] { freierPlatzErsatz() = {}; });
+    const auto knapp = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(10));
+    QVERIFY(knapp.ok);
+    QVERIFY2(knapp.platzWarnung.contains("100 MB"), qPrintable(knapp.platzWarnung));
+
+#ifndef Q_OS_WIN
+    // Schreiben scheitert erst beim Abschließen: Fehler mit Ursache, die alte Datei bleibt.
+    const QByteArray vorher = lies(pfad);
+    rlimit alt{};
+    QCOMPARE(getrlimit(RLIMIT_FSIZE, &alt), 0);
+    signal(SIGXFSZ, SIG_IGN);
+    const rlimit eng{100, alt.rlim_max};
+    QCOMPARE(setrlimit(RLIMIT_FSIZE, &eng), 0);
+    QString fehler;
+    const bool ok = speichere(beispiel(2, 2), pfad, &fehler);
+    const auto s2 = legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(11));
+    QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+    QVERIFY(!ok);
+    QVERIFY2(fehler.contains("Platte"), qPrintable(fehler));
+    QCOMPARE(lies(pfad), vorher);
+    QVERIFY(!s2.ok);
+    QVERIFY2(s2.fehler.contains("Platte"), qPrintable(s2.fehler));
+    QVERIFY(!QFile::exists(s2.pfad));
+#endif
+}
+
 // GV-05: Bei einer Großveranstaltung blieben alle Rundenenden für immer, zusammen Gigabyte.
 void TstSicherung::rundenendenAusduennen()
 {
@@ -246,6 +320,52 @@ void TstSicherung::obergrenze()
     QCOMPARE(liste.first().zeit, zeit(12, 6));
 }
 
+// R2-KW-9, R2-BC-5: Vergleich und Turnierbericht nennen, was beim Zurückspielen verloren geht.
+void TstSicherung::wiederherstellenNenntVerluste()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    Veranstaltung alt = beispiel(1, 1);
+    Starter p;
+    p.id = 7;
+    p.partner.nachname = "Muster";
+    p.partnerin.nachname = "Beispiel";
+    alt.starter.push_back(p);
+    QVERIFY(speichere(alt, pfad));
+    const auto s = legeSicherungAn(alt, pfad, Sicherungsanlass::Auslosung, e, zeit(9));
+    QVERIFY(s.ok);
+
+    Veranstaltung neu = alt;
+    Zahlung z;
+    z.kennung = "z1";
+    z.starterId = 7;
+    z.betrag = 1500;
+    neu.zahlungen.push_back(z);
+    Rundenausfall a;
+    a.startnummer = 12;
+    a.art = Ausfallart::Disqualifikation;
+    a.begruendung = "Probe";
+    neu.turniere[0].runden[0].ausfaelle.push_back(a);
+    neu.turniere[0].ablauf.vermerke.push_back({"2026-12-19T10:00:00", "Entscheidung", "Beschluss zur Probe"});
+    QVERIFY(speichere(neu, pfad));
+
+    const QString u = standUnterschiede(neu, alt).join('\n');
+    QVERIFY2(u.contains("Muster") && u.contains("Buchung fehlt"), qPrintable(u));
+    QVERIFY2(u.contains("Disqualifikation Nr. 12"), qPrintable(u));
+    QVERIFY2(u.contains("Beschluss zur Probe"), qPrintable(u));
+
+    Veranstaltung ergebnis;
+    QString vor, fehler;
+    QVERIFY2(stelleSicherungWiederHer(s.pfad, pfad, neu, e, &ergebnis, &vor, &fehler), qPrintable(fehler));
+    Veranstaltung datei;
+    QVERIFY(lade(pfad, datei));
+    const auto &v = datei.turniere[0].ablauf.vermerke;
+    QVERIFY(!v.empty());
+    QCOMPARE(v.back().art, std::string("Wiederherstellung"));
+    QVERIFY2(v.back().text.find("Disqualifikation Nr. 12") != std::string::npos, v.back().text.c_str());
+}
+
 void TstSicherung::wiederherstellen()
 {
     QTemporaryDir tmp;
@@ -294,7 +414,8 @@ void TstSicherung::unterschiedeOhneNeueRunden()
     z.starterId = 1;
     z.betrag = 1250;
     neu.zahlungen.push_back(z);
-    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Startgeldbuchungen: jetzt 1, in der Sicherung 0", "Startgeld: jetzt 12,50 €, in der Sicherung 0,00 €"}));
+    QCOMPARE(standUnterschiede(neu, alt), (QStringList{"Startgeldbuchungen: jetzt 1, in der Sicherung 0", "Startgeld: jetzt 12,50 €, in der Sicherung 0,00 €",
+                                                   "Buchung fehlt in der Sicherung: 1, 12,50 €"}));
     neu = alt;
     neu.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
     QCOMPARE(standUnterschiede(neu, alt), QStringList{"Als anwesend erfasste Meldungen: jetzt 1, in der Sicherung 0"});
