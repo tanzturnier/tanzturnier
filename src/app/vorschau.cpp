@@ -185,17 +185,23 @@ int Vorschau::speichereAls(const QString &pfad, QString *fehler) const
     return seiten;
 }
 
+bool Vorschau::druckeAuf(QPrinter &drucker) const
+{
+    if (drucke(m_dok, drucker) < 0)
+        return false;
+    Zettelausdrucke::hier().merke(m_dok);
+    return true;
+}
+
 void Vorschau::drucken()
 {
     QPrintDialog dialog(m_drucker, this);
     dialog.setWindowTitle(tr("Drucken"));
     if (dialog.exec() != QDialog::Accepted)
         return;
-    const bool gedruckt = drucke(m_dok, *m_drucker) >= 0;
+    const bool gedruckt = druckeAuf(*m_drucker);
     Flugschreiber::vermerke(QStringLiteral("Drucken „%1“ auf „%2“: %3").arg(m_drucker->docName(), m_drucker->printerName(), gedruckt ? QStringLiteral("übergeben") : QStringLiteral("FEHLER")));
-    if (gedruckt)
-        Zettelausdrucke::hier().merke(m_dok);
-    else
+    if (!gedruckt)
         Systemmeldung::warning(this, tr("Drucken fehlgeschlagen"), tr("Die Liste konnte nicht gedruckt werden."));
     m_widget->updatePreview();
 }

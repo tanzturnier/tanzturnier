@@ -30,6 +30,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 
 namespace tz {
 
@@ -367,7 +368,12 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, Papierstand &papier, QWidget 
             m_papier.zeileGetippt(*d.t, *d.r, effektiveWertungsrichter(*d.t, *d.r)[static_cast<std::size_t>(s)], spaltenschluessel());
         eingabe(z, s, x);
     });
-    connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] { m_zuviel = true; });
+    connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] {
+        if (std::exchange(m_zuviel, true) || zuvielText().isEmpty())
+            return;
+        m_gemeldet = false; // ein neuer Zweifel: die Meldung von vorher deckt ihn nicht
+        m_meldung.clear();
+    });
     connect(m_tabelle, &MaskenTabelle::letztesFeld, this, [this] {
         m_bisEnde = true;
         const Daten d = m_daten();
@@ -693,12 +699,28 @@ QString Tanzmaske::endeOffen() const
     const Daten d = m_daten();
     const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
     const int sp = richter();
-    if (m_bisEnde || art() == Art::Plaetze || sp >= static_cast<int>(ids.size()) || m_papier.zeilenEgal(*d.t, ids[static_cast<std::size_t>(sp)], spaltenschluessel()))
+    if (art() == Art::Plaetze || sp >= static_cast<int>(ids.size()) || m_papier.zeilenEgal(*d.t, ids[static_cast<std::size_t>(sp)], spaltenschluessel()))
         return {};
     QStringList l;
     for (int nr : Zettelausdrucke::hier().verschieden(*d.t, *d.r))
         l << QString::number(nr);
-    return l.isEmpty() ? QString() : tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
+    if (l.isEmpty())
+        return {};
+    int z = m_tabelle->rowCount() - 1;
+    while (z > 0 && gesperrt(z)) // stehen am Ende
+        --z;
+    const auto st = static_cast<std::size_t>(std::max(0, starter(z)));
+    const int nr = d.r->startnummern[st];
+    const bool kreuz = art() == Art::Summen ? zettelsumme(*d.r, ids[static_cast<std::size_t>(sp)], nr) > 0
+                                            : d.r->wertungen[static_cast<std::size_t>(m_tanz)][st][static_cast<std::size_t>(sp)] != 0;
+    if (m_bisEnde || kreuz) { // ein Kreuz im letzten Feld: so weit ist getippt, auch vor einer neuen Antwort
+        // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
+        // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
+        if (!(kreuz || (z + 1) % zettelFelder == 0) || !Zettelausdrucke::hier().zeileFehlt(*d.t, *d.r, m_papier))
+            return {};
+        return tr("Steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2, F8 fragt neu.").arg(nr).arg(l.join(QStringLiteral(", ")));
+    }
+    return tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
 }
 
 int Tanzmaske::spaltenschluessel() const { return art() == Art::Summen ? Papierstand::kSummen : m_tanz; }
@@ -953,7 +975,6 @@ void Tanzmaske::setzeHinterLetztesKreuz()
         const int ziel = std::min(z + 1, n - 1);
         m_tabelle->waehle(ziel, sp);
         if (z + 1 == n) {
-            m_bisEnde = true;
             m_tabelle->setzeVoll();
         }
         melde(z + 1 < n ? tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(starter(ziel))])
@@ -982,6 +1003,20 @@ void Tanzmaske::waehleRichter(int spalte)
     m_meldung.clear();
     m_tabelle->waehle(0, spalte);
     aufAnfang();
+    if (art() == Art::Plaetze) { // aufAnfang nimmt das erste offene Feld des Tanzes, gewählt ist aber dieser Wertungsrichter
+        int ziel = -1;
+        for (int z = 0; z < m_tabelle->rowCount(); ++z) {
+            if (gesperrt(z))
+                continue;
+            if (ziel < 0)
+                ziel = z;
+            if (const auto *i = m_tabelle->item(z, spalte); i && i->text().isEmpty()) {
+                ziel = z;
+                break;
+            }
+        }
+        m_tabelle->waehle(std::max(0, ziel), spalte);
+    }
     zeigeStand();
 }
 

@@ -304,6 +304,14 @@ int ZettelTabelle::ersteZeile() const
     return verticalHeader()->logicalIndex(0);
 }
 
+int ZettelTabelle::letzteZeile() const
+{
+    for (int v = rowCount(); v-- > 0;)
+        if (const int z = verticalHeader()->logicalIndex(v); !ohneZeile(z))
+            return z;
+    return -1;
+}
+
 std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
 {
     const int n = rowCount(), taenze = columnCount();
@@ -5925,12 +5933,27 @@ QString AblaufSeite::zettelEndeOffen() const
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || m_bisEnde || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
+    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
         return {};
     QStringList l;
     for (int nr : Zettelausdrucke::hier().verschieden(*t, *r))
         l << QString::number(nr);
-    return l.isEmpty() ? QString() : tr("nicht bis zum letzten Feld getippt, es gibt Zettel mit und ohne Nr. %1 (F8 fragt neu)").arg(l.join(QStringLiteral(", ")));
+    const int z = m_zettel->letzteZeile();
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    const auto w = static_cast<std::size_t>(std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin());
+    if (l.isEmpty() || z < 0 || w >= ids.size() || r->wertungen.empty())
+        return {};
+    const bool kreuz = r->wertungen.back()[static_cast<std::size_t>(z)][w] != 0;
+    if (m_bisEnde || kreuz) { // ein Kreuz im letzten Feld: so weit ist getippt, auch vor einer neuen Antwort
+        // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
+        // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
+        if (!(kreuz || m_zettel->blattVoll()) || !Zettelausdrucke::hier().zeileFehlt(*t, *r, m_papier))
+            return {};
+        return tr("steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)")
+            .arg(r->startnummern[static_cast<std::size_t>(z)])
+            .arg(l.join(QStringLiteral(", ")));
+    }
+    return tr("nicht bis zum letzten Feld getippt, es gibt Zettel mit und ohne Nr. %1 (F8 fragt neu)").arg(l.join(QStringLiteral(", ")));
 }
 
 bool AblaufSeite::zettelVeraltet(int tanz) const
@@ -6759,7 +6782,6 @@ void AblaufSeite::beginneZettel()
         return;
     }
     if (m_zettel->voll()) {
-        m_bisEnde = true;
         m_zettelStand->setText(tr("Zettel ausgefüllt · Eingabe übernimmt"));
         m_zettelStand->setVisible(true);
         return;
