@@ -110,7 +110,6 @@ bool DigiProtokoll::schreibe(const QByteArray &zeilen, bool neu)
     if (m_pfad.isEmpty())
         return true;
     QFile f(m_pfad);
-    const bool gabEs = f.exists();
     if (neu)
         m_offen.clear();
     const QByteArray alles = m_offen + zeilen;
@@ -119,8 +118,7 @@ bool DigiProtokoll::schreibe(const QByteArray &zeilen, bool neu)
         m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
         return false;
     }
-    if (!gabEs)
-        f.setPermissions(kNurBesitzer);
+    f.setPermissions(kNurBesitzer); // auch bei einer Datei von früher (R2-DS-4)
     const qint64 vorher = f.size();
     if (f.write(alles) != alles.size() || !f.flush()) {
         m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());

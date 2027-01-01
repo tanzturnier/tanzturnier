@@ -162,6 +162,25 @@ private slots:
     }
 
     // R2-DB-5: Eine volle Platte beschädigte das Protokoll dauerhaft (halbe Zeile, die nächste klebte daran).
+    // R2-DS-4: Ein schon vorhandenes Protokoll behielt die Leserechte für andere Konten.
+    void vorhandenesProtokollNurFuerBesitzer()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Unter Windows bleiben die Rechte unverändert.");
+#else
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath(QStringLiteral("alt.digiprotokoll"));
+        QFile alt(pfad);
+        QVERIFY(alt.open(QIODevice::WriteOnly) && alt.write("{}\n") > 0);
+        alt.close();
+        QVERIFY(alt.setPermissions(alt.permissions() | QFileDevice::ReadGroup | QFileDevice::ReadOther));
+        DigiProtokoll p;
+        QVERIFY(p.setzeDatei(pfad, 1000));
+        p.haengeAn("a", "eins", {}, 1000);
+        QCOMPARE(QFile::permissions(pfad) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+#endif
+    }
+
     void vollePlatte()
     {
 #ifdef Q_OS_WIN
