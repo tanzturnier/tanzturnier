@@ -532,6 +532,19 @@ private slots:
             QCOMPARE(leitungTeil(v, t, QString::fromLatin1(teil), 0)["tanzfolge"].toString(), QString("Langsamer Walzer, Quickstep"));
     }
 
+    // R2-MT-7: LTV der Paare und Wertungsrichter auf dem Tablet.
+    void landAufDemTablet()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        for (Starter &s : v.starter)
+            s.verein.ltv = "HATV";
+        v.wertungsrichter[0].verein.ltv = "TNW";
+        const Turnier &t = turnierMit(v, 2);
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("vorstellung"), 0)["zeilen"].toArray()[0].toObject()["land"].toString(), QString("HATV"));
+        const QJsonObject b = leitungBesetzung(v)["turniere"].toArray()[0].toObject();
+        QCOMPARE(b["wertungsgericht"].toArray()[0].toObject()["land"].toString(), QString("TNW"));
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

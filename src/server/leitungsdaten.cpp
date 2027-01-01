@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <set>
 #include <vector>
 
 namespace tz {
@@ -230,6 +231,28 @@ QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
     return o;
 }
 
+// R2-MT-7: LTV und Nation wie auf den Listen: Nation nur, wenn sie etwas unterscheidet; WDSF nur die Nation.
+bool nationZeigen(const Turnier &t, const std::vector<const Verein *> &vereine)
+{
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        return true;
+    std::set<std::string> n;
+    for (const Verein *v : vereine)
+        if (!v->nation.empty())
+            n.insert(v->nation);
+    return n.size() >= 2;
+}
+
+QString land(const Turnier &t, const Verein &v, bool nationen)
+{
+    QStringList l;
+    if (verbandDesTurniers(t) != Verband::WDSF && !v.ltv.empty())
+        l << q(v.ltv);
+    if (nationen && !v.nation.empty())
+        l << q(v.nation);
+    return l.join(QStringLiteral(" · "));
+}
+
 QString tanzfolge(const Turnier &t, const Runde &r)
 {
     QStringList l;
@@ -245,6 +268,11 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
     const Vorstellung vor = vorstellung(t, ri);
     const QString grundlage = vor.rundenIndex >= 0 ? q(rundenName(t, vor.rundenIndex)) : QSATZ("alle Starter");
     QJsonArray zeilen;
+    std::vector<const Verein *> vereine;
+    for (int nr : vor.startnummern)
+        if (const Starter *s = starterMitNummer(v, t, nr))
+            vereine.push_back(&s->verein);
+    const bool nationen = nationZeigen(t, vereine);
     for (int nr : vor.startnummern) {
         QJsonObject o{{"startnummer", nr}};
         if (const Starter *s = starterMitNummer(v, t, nr)) {
@@ -256,6 +284,8 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
             if (!b.isEmpty() && s->art == StarterArt::Paar)
                 o["partnerin"] = b;
             o["verein"] = q(s->verein.name);
+            if (const QString l = land(t, s->verein, nationen); !l.isEmpty())
+                o["land"] = l;
         }
         zeilen.append(o);
     }
@@ -788,9 +818,18 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
         for (int id : t.rollen.musikIds)
             rolle(SATZTEXT("Musik/DJ"), id);
         QJsonArray gericht;
+        std::vector<const Verein *> vereine;
         for (int id : t.wertungsrichterIds)
             if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-                gericht.append(QJsonObject{{"kennung", q(w->kennung)}, {"name", q(w->name)}, {"verein", q(w->verein.name)}});
+                vereine.push_back(&w->verein);
+        const bool nationen = nationZeigen(t, vereine);
+        for (int id : t.wertungsrichterIds)
+            if (const Wertungsrichter *w = findeWertungsrichter(v, id)) {
+                QJsonObject o{{"kennung", q(w->kennung)}, {"name", q(w->name)}, {"verein", q(w->verein.name)}};
+                if (const QString l = land(t, w->verein, nationen); !l.isEmpty())
+                    o["land"] = l;
+                gericht.append(o);
+            }
         if (rollen.isEmpty() && gericht.isEmpty())
             continue;
         turniere.append(QJsonObject{{"id", t.id}, {"titel", q(turnierTitel(t))}, {"rollen", rollen}, {"wertungsgericht", gericht}});

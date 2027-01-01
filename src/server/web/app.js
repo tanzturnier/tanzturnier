@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "ausgefallen": "withdrawn",
   "Ergebnis steht fest, Turnier noch nicht abgeschlossen – erst nach der Siegerehrung veröffentlichen.": "The result is final, the competition is not yet closed – publish only after the award ceremony.",
   "Ergebnis steht noch nicht fest – nicht verlesen und nicht veröffentlichen.": "The result is not final yet – do not announce or publish it.",
   "Siegerehrung (letzter Platz zuerst)": "Award ceremony (last place first)",
@@ -839,7 +840,7 @@ function seiteTablet() {
     (b.turniere || []).forEach((t) => {
       wurzel.appendChild(el("h2", "", t.titel));
       const z = (t.rollen || []).map((r) => zeile([[r.aufgabe], [r.name]]));
-      (t.wertungsgericht || []).forEach((w) => z.push(zeile([[T("Wertungsrichter {0}", w.kennung)], [w.name + (w.verein ? " (" + w.verein + ")" : "")]])));
+      (t.wertungsgericht || []).forEach((w) => z.push(zeile([[T("Wertungsrichter {0}", w.kennung)], [w.name + (w.ausgefallen ? " – " + T("ausgefallen") : "") + (w.verein || w.land ? " (" + [w.verein, w.land].filter(Boolean).join(" · ") + ")" : "")]])));
       wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], z));
     });
   };
@@ -941,7 +942,7 @@ function seiteTablet() {
       const text = el("div", "namen");
       if (s.teamname) text.appendChild(el("div", "name", s.teamname));
       if (s.partner) text.appendChild(el("div", s.teamname ? "unter" : "name", s.partnerin ? T("{0} und {1}", s.partner, s.partnerin) : s.partner));
-      text.appendChild(el("div", "unter", s.verein || ""));
+      text.appendChild(el("div", "unter", [s.verein, s.land].filter(Boolean).join(" · ")));
       k.appendChild(text);
       abstreichbar(k, bereich, String(s.startnummer));
       liste.appendChild(k);
