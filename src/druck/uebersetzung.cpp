@@ -1077,6 +1077,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Startgeld|offen", "outstanding"},
         {"Startgeld|sonstige", "other"},
         {"Startgeld|zurückgenommen", "reversed"},
+        {"Startgeld|teilweise erstattet", "partly refunded"},
         {"Startgeld|Überweisung", "bank transfer"},
         {"Startgeld|Überzahlungen sind keinem Turnier zugeordnet.", "Overpayments are not allocated to any competition."},
         {"Startgeld|Überzahlungen", "Overpayments"},

@@ -295,6 +295,28 @@ private slots:
         QCOMPARE(turniere + a.gesamt.ueberzahlt, a.gesamt.bezahlt);
     }
 
+    // R2-KW-5: Teilerstattung als eigene Gegenbuchung, zusammen nie mehr als die Zahlung.
+    void teilerstattung()
+    {
+        Veranstaltung v = veranstaltung();
+        QVERIFY(bucheZahlung(v, zahlung("z1", 1, 2700)).empty());
+        const auto teil = [&](const char *kennung, Cent betrag) {
+            Zahlung r = ruecknahmeVon(*findeZahlung(v, "z1"), kennung, "2027-03-14T09:31:00", "Check-in 1", "kasse");
+            r.betrag = -betrag;
+            r.vermerk = "Turnier abgesagt";
+            return bucheZahlung(v, r);
+        };
+        QCOMPARE(teil("r1", 1500), std::string());
+        QVERIFY(!istZurueckgenommen(v, "z1"));
+        QCOMPARE(startgeldDesStarters(v, 1).bezahlt, Cent(1200));
+        QVERIFY(!teil("r2", 1201).empty());
+        QVERIFY(!teil("r3", 0).empty());
+        QCOMPARE(teil("r4", 1200), std::string());
+        QVERIFY(istZurueckgenommen(v, "z1"));
+        QVERIFY(!teil("r5", 1).empty());
+        QCOMPARE(findeZahlung(v, "z1")->betrag, Cent(2700)); // Gebuchtes bleibt
+    }
+
     void ruecknahmeAlsGegenbuchung()
     {
         Veranstaltung v = veranstaltung();
@@ -314,7 +336,7 @@ private slots:
         QVERIFY(!bucheZahlung(v, ruecknahmeVon(*findeZahlung(v, "r1"), "r3", "", "", "")).empty());
         QVERIFY(bucheZahlung(v, zahlung("z2", 1, 500)).empty());
         Zahlung falsch = ruecknahmeVon(*findeZahlung(v, "z2"), "r4", "", "", "");
-        falsch.betrag = -400;
+        falsch.betrag = -600;
         QVERIFY(!bucheZahlung(v, falsch).empty());
         falsch.betrag = -500;
         falsch.starterId = 2;

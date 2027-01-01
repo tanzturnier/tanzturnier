@@ -191,8 +191,21 @@ const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung)
 
 bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung)
 {
-    return std::any_of(v.zahlungen.begin(), v.zahlungen.end(),
-                       [&](const Zahlung &z) { return !kennung.empty() && z.ruecknahmeVon == kennung; });
+    return nochRuecknehmbar(v, kennung) == 0
+           && std::any_of(v.zahlungen.begin(), v.zahlungen.end(),
+                          [&](const Zahlung &z) { return !kennung.empty() && z.ruecknahmeVon == kennung; });
+}
+
+Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung)
+{
+    const Zahlung *o = findeZahlung(v, kennung);
+    if (!o || !o->ruecknahmeVon.empty())
+        return 0;
+    Cent rest = o->betrag;
+    for (const Zahlung &z : v.zahlungen)
+        if (z.ruecknahmeVon == kennung)
+            rest += z.betrag;
+    return std::max<Cent>(0, rest);
 }
 
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId)
@@ -228,9 +241,10 @@ std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu)
             return satz("Eine Rücknahme kann nicht zurückgenommen werden; bitte neu buchen.");
         if (o->starterId != z.starterId)
             return satz("Die Rücknahme gehört zu einem anderen Starter.");
-        if (istZurueckgenommen(v, o->kennung))
+        const Cent rest = nochRuecknehmbar(v, o->kennung);
+        if (rest == 0)
             return satz("Die Buchung wurde schon zurückgenommen.");
-        if (z.betrag != -o->betrag)
+        if (z.betrag >= 0 || -z.betrag > rest)
             return satz("Der Betrag der Rücknahme passt nicht zur Buchung.");
     }
     v.zahlungen.push_back(z);

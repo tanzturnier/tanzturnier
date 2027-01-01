@@ -97,14 +97,16 @@ StartgeldStarter startgeldDesStarters(const Veranstaltung &v, int starterId);
 // mit derselben Kennung schon vorhanden, ändert sich nichts (leer, `neu`
 // false): erneut übertragene Buchungen zählen nicht doppelt.
 // Geprüft: Kennung, Starter vorhanden; Zahlung > 0; Rücknahme nur einer
-// vorhandenen, nicht schon zurückgenommenen Zahlung desselben Starters, mit
-// genau dem negativen Betrag.
+// vorhandenen Zahlung desselben Starters, negativ und höchstens bis zu dem, was
+// davon noch nicht zurückgegeben ist (Teilerstattung, R2-KW-5).
 std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu = nullptr);
-// Gegenbuchung zu `original` (Betrag negativ, gleiche Zahlart).
+// Gegenbuchung über den ganzen Betrag von `original` (negativ, gleiche Zahlart); für eine Teilerstattung den Betrag ändern.
 Zahlung ruecknahmeVon(const Zahlung &original, const std::string &kennung, const std::string &zeitpunkt,
                       const std::string &rechner, const std::string &benutzer);
 const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung);
-bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung);
+bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung); // vollständig
+// Was von der Zahlung noch zurückgegeben werden kann; 0 bei einer Rücknahme oder unbekannter Kennung.
+Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung);
 // Buchungen eines Starters in Buchungsreihenfolge.
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId);
 

@@ -144,6 +144,8 @@ QString buchungsvermerk(const Veranstaltung &v, const Zahlung &z, const std::map
             teile << sg("Rücknahme");
     } else if (istZurueckgenommen(v, z.kennung)) {
         teile << sg("zurückgenommen");
+    } else if (nochRuecknehmbar(v, z.kennung) < z.betrag) {
+        teile << sg("teilweise erstattet");
     }
     if (!z.vermerk.empty())
         teile << q(z.vermerk);

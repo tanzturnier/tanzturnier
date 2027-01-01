@@ -1734,9 +1734,23 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
             if (e.veranstaltung == m_kennung && e.bereich == kPruefStartgeld)
                 for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray())
                     inPruefliste.insert(w.toObject().value(QStringLiteral("kennung")).toString());
-    for (const Gemerkt &r : std::as_const(fehlend))
-        if (!r.z.ruecknahmeVon.empty() && !findeZahlung(*m_empfangen, r.z.ruecknahmeVon))
-            zurueckgenommen << QString::fromStdString(r.z.kennung) << QString::fromStdString(r.z.ruecknahmeVon);
+    // Nur was vollständig zurückgegeben ist, hebt sich auf; eine Teilerstattung gehört mit ihrer Zahlung in die Liste.
+    for (const Gemerkt &z : std::as_const(fehlend)) {
+        if (!z.z.ruecknahmeVon.empty())
+            continue;
+        Cent rest = z.z.betrag;
+        QStringList ruecknahmen;
+        for (const Gemerkt &r : std::as_const(fehlend))
+            if (r.z.ruecknahmeVon == z.z.kennung) {
+                rest += r.z.betrag;
+                ruecknahmen << QString::fromStdString(r.z.kennung);
+            }
+        if (!ruecknahmen.isEmpty() && rest <= 0) {
+            zurueckgenommen << QString::fromStdString(z.z.kennung);
+            for (const QString &k : std::as_const(ruecknahmen))
+                zurueckgenommen << k;
+        }
+    }
     QJsonArray zahlungen, starter;
     QSet<int> genannt;
     int eigene = 0;

@@ -27475,6 +27475,46 @@ Differences:
         <source>Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.</source>
         <translation>It is unclear whether the last payment was booked. Please check on the main computer; for another one, enter the amount.</translation>
     </message>
+    <message>
+        <source>Buchung zurücknehmen</source>
+        <translation>Reverse booking</translation>
+    </message>
+    <message>
+        <source>z. B. Turnier abgesagt</source>
+        <translation>e.g. competition cancelled</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen</source>
+        <translation>Reverse</translation>
+    </message>
+    <message>
+        <source>Betrag (€)</source>
+        <translation>Amount (€)</translation>
+    </message>
+    <message>
+        <source>Grund</source>
+        <translation>Reason</translation>
+    </message>
+    <message>
+        <source>Bitte einen Betrag größer als 0 und höchstens %1 eintragen.</source>
+        <translation>Please enter an amount greater than 0 and at most %1.</translation>
+    </message>
+    <message>
+        <source>Bitte den Grund eintragen.</source>
+        <translation>Please enter the reason.</translation>
+    </message>
+    <message>
+        <source>Teilerstattung</source>
+        <translation>Partial refund</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>teilweise erstattet</source>
+        <translation>partly refunded</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldFenster</name>

@@ -111,6 +111,28 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(g.buchungen()->currentRow() == 0 && g.zuruecknehmenKnopf()->isEnabled(),
                QStringLiteral("R2-CH-3: „Buchung zurücknehmen“ bleibt nach erneutem Aufbau frei"));
     }
+    { // R2-KW-5
+        Veranstaltung v = kleineVeranstaltung(1);
+        StartgeldBereich g(v, 1);
+        g.setzeZahlungsweg(kasse(v));
+        g.betragFeld()->setText(QStringLiteral("12,00"));
+        g.buche();
+        int gefragt = 0;
+        g.setzeRuecknahmefrage([&](Cent hoechstens) -> std::optional<std::pair<Cent, QString>> {
+            if (++gefragt == 1)
+                return std::nullopt; // abgebrochen
+            return std::pair<Cent, QString>{hoechstens - 700, QStringLiteral("zu viel kassiert")};
+        });
+        g.zuruecknehmenKnopf()->click();
+        const size_t nachAbbruch = v.zahlungen.size();
+        g.zuruecknehmenKnopf()->click();
+        pruefe(nachAbbruch == 1 && v.zahlungen.size() == 2 && v.zahlungen[1].betrag == -500 && v.zahlungen[1].vermerk == "zu viel kassiert",
+               QStringLiteral("R2-KW-5: Rücknahme fragt nach Betrag und Grund, Teilerstattung als eigene Buchung"));
+        g.buchungen()->setCurrentCell(0, 0);
+        pruefe(g.zuruecknehmenKnopf()->isEnabled() && g.buchungen()->item(0, 4)->text() == QStringLiteral("teilweise erstattet")
+                   && g.buchungen()->item(1, 4)->text() == QStringLiteral("Teilerstattung: zu viel kassiert"),
+               QStringLiteral("R2-KW-5: Buchungsliste nennt Teilerstattung und Grund"));
+    }
     { // R2-KW-10
         Veranstaltung v = kleineVeranstaltung(1);
         StartgeldStarterDialog d(v, 1, {}, false);
