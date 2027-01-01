@@ -467,6 +467,11 @@ bool istHeute(const Veranstaltung &v, const Turnier &t, const std::string &heute
     return v.datumVon <= heute && heute <= bis;
 }
 
+std::string tagDavor(const std::string &heute)
+{
+    return QDate::fromString(QString::fromStdString(heute), Qt::ISODate).addDays(-1).toString(Qt::ISODate).toStdString();
+}
+
 Monitorauswahl begrenzt(Monitorauswahl a)
 {
     if (a.zeilen != 0)
@@ -564,7 +569,10 @@ Monitorfolge monitorfolge(const Veranstaltung &alle, const Monitorauswahl &auswa
         for (const auto &tag : turniereNachTagen(v))
             for (int i : tag.second) {
                 const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-                if (!istHeute(v, t, heute))
+                // R2-DB-4: Über Mitternacht bleibt stehen, was vom Vortag noch läuft oder heute endete.
+                const bool gestern = !t.datum.empty() && t.datum == tagDavor(heute)
+                                     && (lageDes(t) == Monitorlage::Laeuft || t.ablauf.ende.starts_with(heute));
+                if (!istHeute(v, t, heute) && !gestern)
                     continue;
                 if (a.flaecheId > 0 && t.flaecheId != a.flaecheId)
                     continue;

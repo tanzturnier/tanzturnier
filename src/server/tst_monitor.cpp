@@ -160,6 +160,23 @@ private slots:
         QCOMPARE(turnierTitel(v, v.turniere[0]), std::string("Hgr. S Standard"));
     }
 
+    // R2-DB-4: Ein laufendes Turnier vom Vortag bleibt nach Mitternacht auf dem Monitor.
+    void nachMitternacht()
+    {
+        Veranstaltung v = basis();
+        v.datumBis = "2026-12-21";
+        Turnier t = turnier(v, 1, "Hgr. D Standard", 101, 6);
+        Runde r = kreuzrunde(101, 6);
+        r.auslosung.herkunft = Losherkunft::Ausgelost;
+        r.auslosung.gruppen = {{{101, 102, 103}, {104, 105, 106}}, {{101, 102, 103}, {104, 105, 106}}};
+        t.runden = {r};
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.runde = 0;
+        v.turniere = {t};
+        QVERIFY(anzahl(monitorfolge(v, {}, "2026-12-21T00:10:00"), Bildschirmart::Auslosung) > 0);
+    }
+
     // Finale mit Solotänzen: je Solotanz die Startfolge, die Gruppentänze ohne Einteilung.
     void startfolgeDerSolotaenze()
     {
