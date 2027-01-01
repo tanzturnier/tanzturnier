@@ -3111,6 +3111,12 @@ private slots:
         const Dokument d = erzeuge(w, {Liste::AuslosungGruppen, 0, 0});
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
         QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
+        // In der Liste nach Paaren bleibt die Gruppe stehen, mit Vermerk.
+        const Dokument p = erzeuge(w, {Liste::AuslosungPaare, 0, 0});
+        static const QRegularExpression gruppe(QStringLiteral("^\\d+ \\(ausgefallen\\)$"));
+        QVERIFY(!p.abschnitte.isEmpty() && std::any_of(p.abschnitte[0].zeilen.cbegin(), p.abschnitte[0].zeilen.cend(), [](const Zeile &z) {
+            return std::any_of(z.zellen.cbegin(), z.zellen.cend(), [](const QString &c) { return gruppe.match(c).hasMatch(); });
+        }));
     }
 
     void ergebnislisteNachStichrunde()
