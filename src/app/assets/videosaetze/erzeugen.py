@@ -84,10 +84,12 @@ def flaeche(name, x, y, b, h, farbe, **mehr):
 BAUSTEIN = {"art": "baustein", "x": 0, "y": 0, "b": 1920, "h": 1080, "bewegung": "keine"}
 
 
-def kopftexte(oben, unten, farbe, land, **schrift):
-    """Kopf der ganzen Bilder: Überschrift mittig, darunter links die Unterzeile und rechts Ort und Land."""
+def kopftexte(farbe, land, **schrift):
+    """Kopf der ganzen Bilder wie in den Beispielen der WDSF: Veranstaltung mittig, darunter links „Latin / Cha Cha Cha“, rechts Ort und Land."""
     schmal = {"schrift": EXTRA, "fett": False}
-    return [text("Überschrift", 480, 140, 960, 60, oben, 50, farbe, "mitte", **schmal), text("Unterzeile", 429, 208, 740, 50, unten, 38, "#ffffff", **schmal),
+    oben = lambda name, inhalt: text(name, 480, 140, 960, 60, inhalt, 50, farbe, "mitte", **schmal)
+    return [nur(oben("Veranstaltung", "{veranstaltung}"), "veranstaltung"), nur(oben("Turnier", "{turnier}"), "!veranstaltung"),
+            text("Unterzeile", 429, 208, 740, 50, "{disziplinTitel}", 38, "#ffffff", **schmal),
             text("Ort", 1220, 210, 190, 46, "{ort}", 34, "#ffffff", "mitte", **schrift), text("Land", 1450, 210, 130, 46, "{ortNation}", 34, land, "mitte", **schrift)]
 
 
@@ -141,28 +143,13 @@ def tanzpaar(ordner):
     return bild
 
 
-def grau(bild, balken, flaeche=None):
-    """Das Feld links ohne Farbe, für Zeilen ohne Platz: aus der Grafik des Satzes, auf das Vieleck `flaeche` beschränkt."""
+def grau(bild, balken):
+    """Das Feld links ohne Farbe, für Zeilen ohne Platz: aus der Grafik des Satzes."""
     b = bild.liste[balken]
     name = Path(b["datei"]).stem + "-grau.png"
 
-    def male():
-        farbig = Image.open(bild.ziel / b["datei"]).convert("RGBA")
-        ohne = farbig.convert("LA").convert("RGBA")
-        if not flaeche:
-            return ohne
-        maske = Image.new("L", farbig.size)
-        ImageDraw.Draw(maske).polygon(flaeche, fill=255)
-        leer = Image.new("RGBA", farbig.size)
-        leer.paste(ohne, mask=maske)
-        return leer.crop((0, 0, max(x for x, _ in flaeche), farbig.height))
-
-    bild.gezeichnet(name, male)
+    bild.gezeichnet(name, lambda: Image.open(bild.ziel / b["datei"]).convert("LA").convert("RGBA"))
     return name
-
-
-# Nummernfeld links in den Balken der WDSF, bis zum Rand des großen Felds.
-WDSF_NUMMERNFELD = [(0, 0), (103, 0), (102, 5), (94, 12), (88, 25), (84, 40), (84, 67), (0, 67)]
 
 
 def darueber(x, y, b, farbe, textfarbe, **mehr):
@@ -209,30 +196,26 @@ def wdsf(quelle, ordner, name, f):
     def frei(*davor):  # rechts neben der Hauptzeile steht das Zeichen der WDSF
         return {"elemente": [bild(ohne), *davor, text("Hauptzeile", TEXT, 848, 900, 60, "{titel}", 42, NAME), unter(960)]}
 
-    def mitKugel(inhalt, *streifen, **mehr):
-        return {"elemente": darueber(210, 796, 1470, *streifen, **mehr) + [bild("Couples Lower + text.png"), inhalt, paar(TEXT, 848, 1040), unter(780, "{untertitelOhneLand}"), nation]}
+    def mitKugel(inhalt):
+        return {"elemente": [bild("Couples Lower + text.png"), inhalt, paar(TEXT, 848, 1040), unter(780, "{untertitelOhneLand}"), nation]}
 
     offizielle = {"elemente": [nur(bild(mit), "nation"), nur(bild(ohne), "!nation"), nur(text("Hauptzeile", TEXT, 848, 1040, 60, "{titel}", 42, NAME), "nation"),
                                nur(text("Hauptzeile ohne Nation", TEXT, 848, 900, 60, "{titel}", 42, NAME), "!nation"),
                                unter(780, "{untertitelOhneLand}"), nur(nation, "nation")]}
 
     def liste(balken, spalten):
-        feld = bild(balken)
-        ohnePlatz = nur(bild(grau(bild, balken, WDSF_NUMMERNFELD), feld["x"], feld["y"]), "platz,platzangabe")
         return {"zeileDy": 72.4, "zeilentakt": 60, "elemente": [bild("Standings Background.png", bewegung="einblenden")] + kopf()
-                + [zeile(e) for e in [feld, ohnePlatz] + spalten]}
+                + [zeile(e) for e in [bild(balken)] + spalten]}
 
-    # Flagge und Name bis `rechts`; hat keine Zeile der Liste eine Flagge, rückt der Name an ihre Stelle. Steht rechts daneben der Platz in Worten („Platz 31–48“, „ohne Platz“), endet er davor.
+    # Flagge und Name bis `rechts`; hat keine Zeile der Liste eine Flagge, rückt der Name an ihre Stelle. Die Flagge
+    # steht nicht in den Beispielen der WDSF, sie ist ein Wunsch aus dem Turnierbetrieb.
     def namen(x, rechts):
-        name = lambda art, x, bis: text(art, x, y, bis - x, 56, "{mitte}", 36, NAME)
+        name = lambda art, x: text(art, x, y, rechts - x, 56, "{mitte}", 36, NAME)
         return [nur({"art": "flagge", "name": "Flagge", "x": x, "y": y + 8, "b": 62, "h": 40, "bewegung": "einblenden", "verzoegerung": 300, "dauer": 250}, "flaggen"),
-                nur(name("Name", x + 78, rechts), "flaggen,!platzangabe"), nur(name("Name ohne Flaggen", x, rechts), "!flaggen,!platzangabe"),
-                nur(name("Name neben dem Platz", x + 78, rechts - 270), "flaggen,platzangabe"),
-                nur(name("Name ohne Flaggen neben dem Platz", x, rechts - 270), "!flaggen,platzangabe"),
-                nur(text("Platz in Worten", rechts - 250, y, 250, 56, "{platzangabe}", 32, NAME, "rechts", fett=False), "platzangabe")]
+                nur(name("Name", x + 78), "flaggen"), nur(name("Name ohne Flaggen", x), "!flaggen")]
 
     def kopf():
-        return [bild("Starting List Title Bar.png")] + kopftexte("{titel}", "{untertitel}", NAME, f["land"], fett=False)
+        return [bild("Starting List Title Bar.png")] + kopftexte(NAME, f["land"], fett=False)
 
     y = 315
     platz = text("Platz", 210, y, 72, 56, "{platz}", 34, f["platz"], "mitte")
@@ -259,24 +242,20 @@ def wdsf(quelle, ordner, name, f):
         felder += [text(f"Kategorie {i + 1}", x, 924, xw - x, 58, "{komponente%d}" % (i + 1), 38, f["tab"]),
                    text(f"Punkte {i + 1}", xw, 924, 128, 58, "{punkte%d}" % (i + 1), 36, f["zahl"])]
     kiss = {"zeileDx": 150, "zeileDy": 0, "zeilentakt": 0, "elemente": [
-        bild("Kiss & Cry.png"), *([flaeche("Punkte, Feld", 268, 926, 922, 52, f["punktefeld"], radius=12), flaeche("Gesamt, Feld", 1216, 930, 398, 50, f["punktefeld"], radius=12)] if f["punktefeld"] else []),
+        bild("Kiss & Cry.png"),
         nummer(828), paar(TEXT, 804, 786),
-        text("Tanz und Verein", TEXT, 868, 686, 46, "{tanz} · {untertitel}", 32, "#ffffff", **schmal),
-        nur(text("Abzug", 1300, 868, 340, 46, "{abzugWort} {abzug}", 32, "#ffffff", "rechts", **schmal), "abzug"),
         nur(text("Platz, Wort", 1452, 806, 118, 56, "{platzWort}", 32, NAME, "links", versalien=True), "platzWort"),
         text("Platz", 1572, 804, 84, 60, "{platz}", 42, NAME, "mitte"),
         nur(text("Gesamt, Wort", 1244, 930, 160, 56, "{gesamtWort}", 32, f["gesamt"], "links", versalien=True), "gesamtWort"),
-        text("Gesamt", 1410, 926, 190, 60, "{gesamt}", 44, "#ffffff", "rechts"), *felder,
+        text("Gesamt", 1410, 926, 190, 60, "{gesamt}", 44, f["summe"], "rechts"), *felder,
         # Offene Plätze einer Formation statt Punkten: je Wertungsrichter ein Feld, dann der Platz.
         zeile(nur(text("Wertungsrichter", 276, 924, 60, 58, "{links}", 36, f["tab"], "rechts"), "links,!platzWort")),
         zeile(nur(text("Platz des Wertungsrichters", 344, 924, 70, 58, "{rechts}", 36, f["zahl"]), "links,!platzWort")),
         zeile(nur(text("Platz der Formation", 276, 924, 140, 58, "{mitte} {rechts}", 36, f["zahl"], "mitte"), "!links,!platzWort"))]}
-    tafel = {"elemente": [bild("Locator.png"), *([flaeche("Tanz, Feld", 326, 102, 316, 62, f["punktefeld"], radius=8)] if f["tafel"] == "#ffffff" else []),
-                          text("Tanz", 336, 103, 296, 36, "{titel}", 34, f["tafel"], "mitte", **schmal),
-                          text("Runde", 330, 137, 308, 27, "{rundeTanz}", 25, f["tafel"], "mitte", **schmal)]}
+    tafel = {"elemente": [bild("Locator.png"), text("Tanz", 336, 106, 292, 58, "{titel}", 38, f["tafel"], "mitte", **schmal)]}
     einblendungen = {
-        "paar": mitKugel(nummer(872), f["von"], "#ffffff", fett=False),
-        "siegerehrung": mitKugel(text("Platz", 451, 872, 88, 66, "{kennung}", 42, f["kreis"], "mitte", kleinste=20), "@platz", "@platztext"),
+        "paar": mitKugel(nummer(872)),
+        "siegerehrung": mitKugel(text("Platz", 451, 872, 88, 66, "{kennung}", 42, f["kreis"], "mitte", kleinste=20)),
         "offizielle": offizielle, "tanz": tafel, "infotext": frei(),
         "naechstes": frei(text("Uhrzeit", 464, 848, 130, 60, "{kennung}", 42, NAME)),
         "ergebnis": ohnePunkte, "ausgeschiedene": starter, "qualifizierte": starter, "einteilung": starter, "wertungsgericht": starter,
@@ -371,14 +350,14 @@ def dtv(quelle):
     schreibe("dtv", "satz:dtv", "DTV", stil, einblendungen, bild)
 
 
-BLAU = {"von": "#0a2f7c", "bis": "#1468b8", "gesamt": "#ffffff", "tafel": "#ffffff", "zahl": "#ffffff", "wert": "#ffffff", "nummer": "#ffffff",
-        "punktefeld": "#0a2f7c"}  # dunkle Fläche hinter Kürzeln und Punkten im Kiss and Cry; leer = die Grafik ist kräftig genug
+# Schrift schwarz oder weiß, je nachdem, was sich auf der Grafik des Satzes besser abhebt.
+BLAU = {"von": "#0a2f7c", "bis": "#1468b8", "gesamt": "#ffffff", "summe": "#ffffff", "tafel": "#000000", "zahl": "#ffffff", "wert": "#ffffff", "nummer": "#ffffff"}
 if __name__ == "__main__":
     q = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    wdsf(q, "wdsf-grandslam", "WDSF GrandSlam", BLAU | {"kreis": "#ffffff", "platz": "#000000", "nation": "#18c4f0", "land": "#18c4f0", "tab": "#30d0f4"})
-    wdsf(q, "wdsf-world-european", "WDSF World and European Championship", BLAU | {"kreis": "#000000", "platz": "#000000", "nation": "#ff7a30", "land": "#000000", "tab": "#ffc83c"})
-    wdsf(q, "wdsf-open", "WDSF Open", BLAU | {"von": "#3c3c3c", "bis": "#6e6e6e", "kreis": "#000000", "platz": "#000000", "nation": "#ffffff", "land": "#000000", "tab": NAME, "zahl": "#000000", "punktefeld": "",
-         "wert": "#000000", "nummer": "#000000", "gesamt": "#b0b0b0", "tafel": "#000000"})
-    wdsf(q, "wdsf-pd", "WDSF Professional Division", BLAU | {"von": "#8c2c14", "bis": "#b85420", "kreis": "#ffffff", "platz": "#000000", "nation": "#ffc83c", "land": "#000000", "tab": "#ffd050",
-         "tafel": "#000000", "punktefeld": "#6e2010"})
+    wdsf(q, "wdsf-grandslam", "WDSF GrandSlam", BLAU | {"kreis": "#ffffff", "platz": "#000000", "nation": "#18c4f0", "land": "#18c4f0", "tab": "#ffffff"})
+    wdsf(q, "wdsf-world-european", "WDSF World and European Championship", BLAU | {"kreis": "#000000", "platz": "#000000", "nation": "#ff7a30", "land": "#000000", "tab": "#ffffff"})
+    wdsf(q, "wdsf-open", "WDSF Open", BLAU | {"von": "#3c3c3c", "bis": "#6e6e6e", "kreis": "#000000", "platz": "#000000", "nation": "#ffffff", "land": "#000000", "tab": NAME, "zahl": "#000000",
+         "wert": "#000000", "nummer": "#000000", "gesamt": "#b0b0b0"})
+    wdsf(q, "wdsf-pd", "WDSF Professional Division", BLAU | {"von": "#8c2c14", "bis": "#b85420", "kreis": "#ffffff", "platz": "#000000", "nation": "#ffc83c", "land": "#000000", "tab": "#000000",
+         "zahl": "#000000", "gesamt": "#000000", "summe": "#000000"})
     dtv(q)

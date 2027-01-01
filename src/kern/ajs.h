@@ -190,6 +190,9 @@ std::string ajsKomponentenDerGruppe(const AjsRegeln &regeln, int gruppe, AjsTanz
 // --- Erfassung -----------------------------------------------------------
 const AjsEintrag *ajsWertung(const AjsRunde &a, int tanz, int startnummer, int wertungsrichterId);
 void setzeAjsWertung(AjsRunde &a, int tanz, int startnummer, int wertungsrichterId, int wert1, int wert2 = -1);
+// Der Abzug der Chairperson ist überall ausgeblendet (Vorgabe vom 2027-01-01): Kein Regelwerk und keine Zertifizierung
+// kennt ihn, nur die Schnittstelle der WDSF (`reduction`). Rechnung, Datei und Schnittstelle können ihn weiter.
+inline constexpr bool kAjsAbzugSichtbar = false;
 int ajsAbzug(const AjsRunde &a, int tanz, int startnummer);
 void setzeAjsWerte(AjsRunde &a, int tanz, int startnummer, int wertungsrichterId, const std::vector<int> &werte);
 // Wert der Spalte 0 bis 3, -1 = offen (auch ohne Eintrag).

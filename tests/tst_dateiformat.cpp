@@ -176,7 +176,7 @@ private slots:
             // Inhalt des Regelwerks (docs/regelwerk-format.md) und Aufstiegstabelle (regelwerk/dtv-aufstieg.json)
             "fassung", "klassenfolge", "klassenOhnePunkte", "punkteHoechstens", "I", "II", "inKlasse", "bisPlatz",
             // Buchung vom Check-in, nur im Netz
-            "eintraege", "startbuchVorher",
+            "eintraege", "startbuchVorher", "ruecknahme",
             // Vorlagendatei eines Layouts
             "layout", "bilder",
         };

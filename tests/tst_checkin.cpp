@@ -2,6 +2,7 @@
 // Nur erfundene Namen.
 #include "kern/checkin.h"
 #include "kern/sha256.h"
+#include "kern/startgeld.h"
 #include "kern/startbuch.h"
 #include "kern/stammdaten.h"
 
@@ -479,6 +480,91 @@ private slots:
         v.turniere[1].esvNachmeldung = true;
         QVERIFY(meldeNachImCheckin(v, 1, 2, &f) > 0);
     }
+    // R2-GV-2: Ein abgemeldeter Wertungsrichter heißt in der Startwarnung auch so.
+    void wrAbgemeldetHeisstAuchSo()
+    {
+        Veranstaltung v = veranstaltung();
+        v.wertungsrichter.resize(2);
+        v.wertungsrichter[0] = {};
+        v.wertungsrichter[0].id = 1;
+        v.wertungsrichter[0].kennung = "A";
+        v.wertungsrichter[0].name = "Anna Ahorn";
+        v.wertungsrichter[1] = {};
+        v.wertungsrichter[1].id = 2;
+        v.wertungsrichter[1].kennung = "B";
+        v.wertungsrichter[1].name = "Bert Birke";
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(checkeWrEin(v, 1, t.datum, WrAnwesenheit::Abgemeldet), std::string());
+        const std::string h = wrAnwesenheitsHinweis(v, t, {1, 2});
+        const auto abgemeldet = h.find("Als abgemeldet vermerkt (Wertungsrichter): A Anna Ahorn.");
+        QVERIFY2(abgemeldet != std::string::npos, h.c_str());
+        QVERIFY2(h.find("Noch nicht als anwesend eingecheckt (Wertungsrichter): B Bert Birke.") != std::string::npos, h.c_str());
+    }
+
+    // R2-CH-2: Formationen nicht für Paare; fremde Startgruppe oder Klasse wird benannt, nichts gesperrt.
+    void nachmeldungPasstNicht()
+    {
+        Veranstaltung v = veranstaltung();
+        for (Turnier &t : v.turniere) {
+            t.turnierart = "Standard";
+            t.startgruppe = "Hgr.";
+            t.startklasse = "C";
+        }
+        v.turniere[1].wettbewerbsart = "Formation";
+        QCOMPARE(nachmeldbareTurniere(v, {}, 2), (std::vector<int>{2})); // 2 tanzt Turnier 0, die Formation fällt weg
+        QVERIFY(nachmeldeBedenken(v, 2, 2).empty());
+        v.turniere[2].startgruppe = "Sen. I";
+        auto l = nachmeldeBedenken(v, 2, 2);
+        QVERIFY(l.size() == 1 && l.front().find("Sen. I") != std::string::npos);
+        v.turniere[2].startgruppe = "Hgr.";
+        v.turniere[2].startklasse = "A";
+        l = nachmeldeBedenken(v, 2, 2);
+        QVERIFY(l.size() == 1 && l.front().find("Klasse A") != std::string::npos);
+        QVERIFY(nachmeldeBedenken(v, 2, 2, Sonderstart::Aufsteiger).empty());
+        v.turniere[2].verband = "TAF"; // andere Verbände: keine Rückfrage
+        QVERIFY(nachmeldeBedenken(v, 2, 2).empty());
+        v.turniere[2].verband.clear();
+        QVERIFY(!nachmeldbareTurniere(v, {}, 2).empty()); // nur Hinweis
+    }
+
+    // R2-CH-4: Eine Nachmeldung lässt sich am Check-in zurücknehmen, solange nichts bezahlt und keine Runde angelegt ist.
+    void nachmeldungZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung();
+        for (std::size_t i = 0; i < v.turniere.size(); ++i)
+            v.turniere[i].id = static_cast<int>(i) + 1;
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        v.turniere[1].startgeld = 1200;
+        QVERIFY(meldeNachImCheckin(v, 1, 2) > 0);
+        QVERIFY(!nachmeldungRuecknahmeGesperrt(v, 0, 2).empty()); // regulär gemeldet
+
+        Checkinbuchung b;
+        b.kennung = "b-1";
+        b.zeitpunkt = "2027-03-14T09:30:00";
+        b.starterId = 2;
+        b.eintraege = {{v.turniere[1].id, Anwesenheit::Offen, Anwesenheit::Offen, false, Sonderstart::Keine, true}};
+
+        Veranstaltung bezahlt = v;
+        Zahlung z;
+        z.kennung = "z-1";
+        z.starterId = 2;
+        z.betrag = 100000;
+        z.zeitpunkt = b.zeitpunkt;
+        QCOMPARE(bucheZahlung(bezahlt, z), std::string());
+        QVERIFY(bucheCheckin(bezahlt, b).find("Erstattung") != std::string::npos);
+        QVERIFY(meldungVon(bezahlt.turniere[1], 2));
+
+        Veranstaltung mitRunde = v;
+        mitRunde.turniere[1].runden.push_back({});
+        QVERIFY(!bucheCheckin(mitRunde, b).empty());
+
+        QCOMPARE(bucheCheckin(v, b), std::string());
+        QVERIFY(!meldungVon(v.turniere[1], 2));
+        QVERIFY(meldungVon(v.turniere[0], 2));
+        QVERIFY(!v.turniere[1].ablauf.vermerke.empty());
+        QCOMPARE(bucheCheckin(v, b), std::string()); // doppelt gesendet
+    }
+
 };
 
 QTEST_APPLESS_MAIN(TstCheckin)

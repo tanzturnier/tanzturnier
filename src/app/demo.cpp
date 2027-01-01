@@ -6145,11 +6145,9 @@ void ajsTest()
                     d.tippe(z, 2, QString::number(wert(z, id) + 25));
             }
         }
-    d.waehleZettel(-1, 2);
-    d.tippe(5, 1, QStringLiteral("0,5")); // Abzug der Chairperson
     const AjsAuswertung ef = werteAjsRunde(d.turnier(), d.turnier().runden[1]);
-    pruefe(ef.auswertbar && ef.paare[5].taenze[2].abzug == 500 && ef.paare[5].platz.von == 1,
-           QStringLiteral("AJS: Finale mit Solotänzen und Abzug erfasst und ausgewertet"));
+    pruefe(ef.auswertbar && ef.paare[5].platz.von == 1,
+           QStringLiteral("AJS: Finale mit Solotänzen erfasst und ausgewertet"));
     {
         const int nr = d.turnier().runden[1].startnummern[5];
         const bool markiert = d.markiereAusfall(nr, 3, Ausfallart::Aufgabe);
@@ -6177,10 +6175,17 @@ void ajsTest()
             l << a.hinweise;
         return l.join(u'\n');
     };
+    auto texteVon = [&](const Dokument &x) { // Spaltenköpfe und Hinweise
+        QStringList l{hinweise(x)};
+        for (const auto &a : x.abschnitte)
+            for (const auto &sp : a.spalten)
+                l << sp.titel;
+        return l.join(u'\n');
+    };
     pruefe(z.fehler.isEmpty() && z.abschnitte.size() == 10 && r.fehler.isEmpty() && w.fehler.isEmpty()
-               && hinweise(r).contains(QStringLiteral("Toleranz: 1,0")) && hinweise(r).contains(QStringLiteral("Abzug"))
+               && hinweise(r).contains(QStringLiteral("Toleranz: 1,0")) && !texteVon(r).contains(QStringLiteral("Abzug"))
                && hinweise(r).contains(QStringLiteral("AJS 3.0")) && hinweise(w).contains(QStringLiteral("[")),
-           QStringLiteral("AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen"));
+           QStringLiteral("AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Fassung, kein Abzug), Einzelwertungen"));
     {
         Druckauswahl wahl(v);
         wahl.waehle(0, -1);
@@ -6451,6 +6456,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("checkin")) {
         checkinTest(f, bildPfad);
         checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("personalplan")) { // nur Personalplanung
+        personalplanSelbsttest(f, {}, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("kombiniert")) {

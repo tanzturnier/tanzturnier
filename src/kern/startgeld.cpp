@@ -1,4 +1,8 @@
 #include "kern/startgeld.h"
+
+#include "kern/stammdaten.h"
+
+#include "kern/checkin.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
@@ -127,6 +131,11 @@ Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
         ++buchungen[z.starterId];
         a.gesamt.bezahlt += z.betrag;
         zahlartSumme(a.gesamt, z.art, z.betrag);
+        const std::string kasse = z.benutzer.empty() ? z.rechner : z.rechner + (z.rechner.empty() ? "(" : " (") + z.benutzer + ")";
+        for (StartgeldSumme *x : {&a.jeTag[z.zeitpunkt.substr(0, 10)], &a.jeKasse[kasse]}) {
+            x->bezahlt += z.betrag;
+            zahlartSumme(*x, z.art, z.betrag);
+        }
     }
     a.turniere.resize(v.turniere.size());
     for (std::size_t i = 0; i < v.turniere.size(); ++i)
@@ -166,6 +175,19 @@ Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
             ++a.gesamt.starterMitOffen;
         a.starter.push_back(std::move(s));
     }
+    std::map<std::string, StartgeldVerein> vereine;
+    for (const StartgeldStarter &s : a.starter) {
+        const Starter *st = findeStarter(v, s.starterId);
+        const std::string name = st ? vereinOderNation(st->verein) : std::string();
+        StartgeldVerein &x = vereine[name];
+        x.verein = name;
+        ++x.starter;
+        x.soll += s.soll;
+        x.bezahlt += s.bezahlt;
+        x.offen += s.offen;
+    }
+    for (auto &[name, x] : vereine)
+        a.vereine.push_back(std::move(x));
     return a;
 }
 
@@ -191,8 +213,48 @@ const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung)
 
 bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung)
 {
-    return std::any_of(v.zahlungen.begin(), v.zahlungen.end(),
-                       [&](const Zahlung &z) { return !kennung.empty() && z.ruecknahmeVon == kennung; });
+    return nochRuecknehmbar(v, kennung) == 0
+           && std::any_of(v.zahlungen.begin(), v.zahlungen.end(),
+                          [&](const Zahlung &z) { return !kennung.empty() && z.ruecknahmeVon == kennung; });
+}
+
+Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung)
+{
+    const Zahlung *o = findeZahlung(v, kennung);
+    if (!o || !o->ruecknahmeVon.empty())
+        return 0;
+    Cent rest = o->betrag;
+    for (const Zahlung &z : v.zahlungen)
+        if (z.ruecknahmeVon == kennung)
+            rest += z.betrag;
+    return std::max<Cent>(0, rest);
+}
+
+std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, const Veranstaltung &stand)
+{
+    std::set<std::string> r;
+    const auto fehlt = [&](const std::string &kennung) {
+        return std::any_of(fehlend.begin(), fehlend.end(), [&](const Zahlung &z) { return z.kennung == kennung; });
+    };
+    for (const Zahlung &z : fehlend) {
+        if (!z.ruecknahmeVon.empty()) {
+            if (!findeZahlung(stand, z.ruecknahmeVon) && !fehlt(z.ruecknahmeVon))
+                r.insert(z.kennung);
+            continue;
+        }
+        Cent rest = z.betrag; // eine Teilerstattung gehört mit ihrer Zahlung nachgetragen
+        std::vector<std::string> ruecknahmen;
+        for (const Zahlung &x : fehlend)
+            if (x.ruecknahmeVon == z.kennung) {
+                rest += x.betrag;
+                ruecknahmen.push_back(x.kennung);
+            }
+        if (!ruecknahmen.empty() && rest <= 0) {
+            r.insert(z.kennung);
+            r.insert(ruecknahmen.begin(), ruecknahmen.end());
+        }
+    }
+    return r;
 }
 
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId)
@@ -228,9 +290,10 @@ std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu)
             return satz("Eine Rücknahme kann nicht zurückgenommen werden; bitte neu buchen.");
         if (o->starterId != z.starterId)
             return satz("Die Rücknahme gehört zu einem anderen Starter.");
-        if (istZurueckgenommen(v, o->kennung))
+        const Cent rest = nochRuecknehmbar(v, o->kennung);
+        if (rest == 0)
             return satz("Die Buchung wurde schon zurückgenommen.");
-        if (z.betrag != -o->betrag)
+        if (z.betrag >= 0 || -z.betrag > rest)
             return satz("Der Betrag der Rücknahme passt nicht zur Buchung.");
     }
     v.zahlungen.push_back(z);

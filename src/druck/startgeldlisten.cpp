@@ -19,6 +19,7 @@
 #include "druck.h"
 #include "intern.h"
 
+#include "kern/checkin.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 
@@ -96,7 +97,7 @@ QString starterName(const Veranstaltung &v, int starterId)
 QString vereinVon(const Veranstaltung &v, int starterId)
 {
     const Starter *s = findeStarter(v, starterId);
-    return s ? q(s->verein.name) : QString();
+    return s ? q(tz::vereinOderNation(s->verein)) : QString();
 }
 
 QString startnummernVon(const StartgeldStarter &s)
@@ -144,6 +145,8 @@ QString buchungsvermerk(const Veranstaltung &v, const Zahlung &z, const std::map
             teile << sg("Rücknahme");
     } else if (istZurueckgenommen(v, z.kennung)) {
         teile << sg("zurückgenommen");
+    } else if (nochRuecknehmbar(v, z.kennung) < z.betrag) {
+        teile << sg("teilweise erstattet");
     }
     if (!z.vermerk.empty())
         teile << q(z.vermerk);
@@ -191,7 +194,7 @@ Dokument startgeldquittung(const Veranstaltung &v, int starterId, DruckSprache s
     // Eigene Zeilen über die ganze Breite (die Angaben im Kopf teilen halb und kürzen lange Namen).
     Abschnitt wer;
     wer.kopfzeilen << sg("Starter") + QStringLiteral(": ") + paar(*starter)
-                   << sg("Verein") + QStringLiteral(": ") + q(starter->verein.name)
+                   << sg("Verein") + QStringLiteral(": ") + q(tz::vereinOderNation(starter->verein))
                    << sg("Startnummer") + QStringLiteral(": ") + startnummernVon(s);
     d.abschnitte << wer;
 
@@ -296,6 +299,36 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
                                     3);
     kasse.hinweise << sg("Rücknahmen sind bei der Zahlart der zurückgenommenen Buchung abgezogen.");
     d.abschnitte << kasse;
+
+    // Je Tag und je Kasse (R2-KW-4): was an dem Tag bzw. an dem Platz eingenommen wurde.
+    auto kassenTabelle = [](const QString &ueberschrift, const QString &kopfspalte,
+                            const std::map<std::string, StartgeldSumme> &gruppen, auto name) {
+        Abschnitt t;
+        t.ueberschrift = ueberschrift;
+        t.spalten = {{kopfspalte, 5},             {sg("bar"), 1.6, true},      {sg("Überweisung"), 1.8, true},
+                     {sg("sonstige"), 1.6, true}, {sg("Summe"), 1.6, true}};
+        for (const auto &[schluessel, x] : gruppen)
+            t.zeilen.append({{name(schluessel), betrag(x.bar), betrag(x.ueberweisung), betrag(x.sonstige), betrag(x.bezahlt)}});
+        return t;
+    };
+    if (!v.zahlungen.empty()) {
+        d.abschnitte << kassenTabelle(sg("Einnahmen je Tag"), sg("Datum"), a.jeTag, [](const std::string &tag) {
+            const QDate x = QDate::fromString(q(tag), Qt::ISODate);
+            return x.isValid() ? x.toString(QStringLiteral("dd.MM.yyyy")) : q(tag);
+        });
+        d.abschnitte << kassenTabelle(sg("Einnahmen je Kasse"), sg("Kassiert von"), a.jeKasse,
+                                      [](const std::string &k) { return q(k); });
+    }
+    if (!a.vereine.empty()) {
+        Abschnitt t;
+        t.ueberschrift = sg("Je Verein");
+        t.spalten = {{sg("Verein"), 5},           {sg("Anzahl"), 1.2, true}, {sg("Soll"), 1.6, true},
+                     {sg("bezahlt"), 1.6, true}, {sg("offen"), 1.6, true}};
+        for (const StartgeldVerein &x : a.vereine)
+            t.zeilen.append({{x.verein.empty() ? sg("ohne Verein") : q(x.verein), QString::number(x.starter), betrag(x.soll),
+                              betrag(x.bezahlt), betrag(x.offen)}});
+        d.abschnitte << t;
+    }
 
     auto starterTabelle = [&](const QString &ueberschrift, bool ueberzahlt) {
         Abschnitt t;

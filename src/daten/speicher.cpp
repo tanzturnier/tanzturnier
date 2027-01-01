@@ -1716,7 +1716,9 @@ QJsonObject checkinbuchungNachJson(const Checkinbuchung &b)
     QJsonArray l;
     for (const Checkinbuchung::Eintrag &e : b.eintraege) {
         QJsonObject x{{"turnier", e.turnierId}};
-        if (e.nachmeldung) {
+        if (e.ruecknahme) {
+            x["ruecknahme"] = true; // ohne Zustände: Ein älterer Hauptrechner lehnt die Buchung ab
+        } else if (e.nachmeldung) {
             x["nachmeldung"] = true;
             x["sonderstart"] = static_cast<int>(e.sonderstart);
         } else {
@@ -1765,7 +1767,10 @@ bool checkinbuchungAusJson(const QJsonObject &o, Checkinbuchung &b)
         Checkinbuchung::Eintrag e;
         e.turnierId = x["turnier"].toInt();
         e.nachmeldung = x["nachmeldung"].toBool();
-        if (e.nachmeldung) {
+        e.ruecknahme = x["ruecknahme"].toBool();
+        if (e.ruecknahme) {
+            e.vorher = e.neu = Anwesenheit::Offen;
+        } else if (e.nachmeldung) {
             const int art = x["sonderstart"].toInt();
             ok = ok && art >= 0 && art <= static_cast<int>(Sonderstart::Aufsteiger);
             e.sonderstart = static_cast<Sonderstart>(art);

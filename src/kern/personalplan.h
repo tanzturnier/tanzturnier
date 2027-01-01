@@ -150,6 +150,20 @@ std::vector<int> eingeteilte(const Turnier &t, Planrolle r);
 std::vector<int> wertungsgerichtMit(const Veranstaltung &v, const Turnier &t, int neu, int statt);
 Rollen rollenMit(const Rollen &r, Planrolle rolle, int neu, int statt);
 
+// Ein Wertungsrichter fällt für den Tag aus: in allen Turnieren mit ihm, die noch nicht begonnen haben, durch denselben
+// ersetzen (R2-GV-5). Hier nur die Vorschau, eingeteilt wird je Turnier über aendereZuteilung.
+struct Ersatzzeile {
+    enum class Stand { Uebernehmen, Begonnen, Gesperrt, SchonImGericht };
+    int turnierId = 0;
+    Stand stand = Stand::Uebernehmen;
+    std::string rechner;               // nur Gesperrt
+    std::vector<std::string> bedenken; // nur Uebernehmen: Regelverstöße danach, Lizenz und Zeit
+};
+// `bearbeitetVon`: Rechner, der das Turnier gerade hält; leer = frei.
+std::vector<Ersatzzeile> planeSammelersatz(const Veranstaltung &v, const std::string &tag, int altId, int neuId,
+                                           const std::function<std::string(int)> &bearbeitetVon = {}, const Lizenzquellen &quellen = {},
+                                           const std::string &jetzt = {});
+
 // Turnierleitung in andere Turniere übernehmen.
 inline constexpr Planrolle kLeitungsrollen[] = {Planrolle::Turnierleiter, Planrolle::Beisitzer, Planrolle::Chairperson, Planrolle::Protokoll, Planrolle::Musik};
 // Kennt der Verband des Turniers die Rolle? Turnierleiter nicht bei der WDSF, Beisitzer nur beim DTV (beisitzerVorgesehen),

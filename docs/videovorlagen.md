@@ -105,6 +105,7 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{legende}` | Fußzeile einer Liste |
 | `{danachTitel}`, `{danach}` | Startnummern: nächster Tanz und nächste Gruppe, und ihre Nummern nebeneinander |
 | `{disziplinRunde}` | Startnummern: Disziplin und Runde („Standard / Vorrunde“) |
+| `{disziplinTitel}` | Disziplin und Überschrift („Standard / Ergebnis“), beim Ergebnis nach Tanz der Tanz („Standard / Tango“) |
 | `{veranstaltung}`, `{ort}`, `{turnier}` | Name der Veranstaltung, Ort, Turnier |
 | `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
 | `{rundeTanz}` | „Endrunde · Tanz 2 von 5“, bei „Tanz“ und in der Tafel oben links |
@@ -116,8 +117,8 @@ Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Prog
 | `{platz}`, `{gesamt}` je Zeile | Platz und letzte Zahl der Zeile (Summe oder Punkte), leer, wenn die Einblendung sie nicht zeigt |
 | `{ortNation}` | Land des Orts als Kürzel: aus der Ortsangabe („Stuttgart, Germany“), sonst das des Ausrichters oder Veranstalters. `{ort}` steht dann ohne das Land |
 | `{komponente1}`, `{punkte1}` … | Kiss and Cry: Kürzel und Punkte der Kategorien einzeln, leer bis zum Aufdecken |
-| `{gesamt}`, `{platz}`, `{abzug}` | Kiss and Cry: Gesamtpunkte und Platz im gewählten Tanz, Abzug, leer bis zum Aufdecken |
-| `{gesamtWort}`, `{platzWort}`, `{abzugWort}` | die Wörter dazu in der Sprache der Einblendung |
+| `{gesamt}`, `{platz}` | Kiss and Cry: Gesamtpunkte und Platz im gewählten Tanz, leer bis zum Aufdecken |
+| `{gesamtWort}`, `{platzWort}` | die Wörter dazu in der Sprache der Einblendung |
 
 Steht `{werte}` oder `{spalten}` allein in einem Text, teilt das Programm dessen Feld in so viele Spalten, wie die Tabelle Köpfe hat, und setzt jeden Eintrag mittig in seine. Zwei Felder mit gleicher linker Kante und gleicher Breite, eines im Kopf und eines je Zeile, ergeben so eine Tabelle, deren Zahlen unter ihren Köpfen stehen. Die Spalten sind gleich breit; hat die Tabelle eine Summe, ist deren Spalte am Ende 1,4-mal so breit wie die anderen. Alle Zeilen bekommen dieselbe Schriftgröße; sie wird erst kleiner, wenn ein Eintrag nicht in seine eigene Spalte passt, die Summe also nicht in die breitere. Lange Köpfe wie „Langsamer Walzer“ oder „Cha-Cha-Cha“ stehen in zwei Zeilen, und eine 1 oder 1,5 erscheint in der Akzentfarbe. Mit `spaltenbreite` über 0 wird keine Spalte breiter als dieser Wert, die Summe nicht breiter als sein 1,4-Faches; bei wenigen Spalten stehen sie dann nach der `ausrichtung` des Texts links, mittig oder rechts im Feld. Ein anderer Text derselben Zeile, dessen Feld unter solche Spalten reicht, endet 20 Rasterpunkte vor der ersten Spalte. Die mitgelieferten Tabellen setzen 130 und rechtsbündig und ziehen das Feld des Namens bis an den rechten Rand: Je weniger Spalten das Turnier hat, desto mehr Platz bleibt dem Namen; lange Paare stehen in zwei Zeilen. Zusammen mit anderem Text in einem Element stehen die Einträge wie bisher nebeneinander.
 

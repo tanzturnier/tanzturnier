@@ -1556,7 +1556,7 @@ private slots:
         t.turnierleiter = QStringLiteral("DE999999999");
         const QString text = abgleich(neu);
         for (const QString &w : worte)
-            QVERIFY2(text.contains(w), qPrintable(w + u": " + text));
+            QVERIFY2(text.contains(w), qPrintable(w + QStringLiteral(": ") + text));
         QVERIFY(text.contains(QStringLiteral("23:45")));
     }
 

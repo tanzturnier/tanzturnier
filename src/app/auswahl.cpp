@@ -398,14 +398,18 @@ void AuswahlSeite::fuelleTabelle()
         const int z = lokal + i;
         auto *titel = zelle(QStringLiteral("⇄ ") + n.titel);
         titel->setData(Qt::UserRole + 1, n.schluessel);
-        titel->setToolTip(tr("Im Netz: läuft auf „%1“ (%2). Öffnen verbindet als Arbeitsplatz (nur Ansicht).")
-                              .arg(n.hauptrechner, n.adresse));
-        titel->setForeground(netzFarbe);
+        const bool passt = n.hinweis.isEmpty();
+        const QColor zeilenfarbe = passt ? netzFarbe : farbe(Farbrolle::Fehler);
+        titel->setToolTip(passt ? tr("Im Netz: läuft auf „%1“ (%2). Öffnen verbindet als Arbeitsplatz (nur Ansicht).")
+                                      .arg(n.hauptrechner, n.adresse)
+                                : n.hinweis);
+        titel->setForeground(zeilenfarbe);
         m_tabelle->setItem(z, 0, titel);
         const QDate d = QDate::fromString(n.datum, Qt::ISODate);
         m_tabelle->setItem(z, 1, zelle(d.isValid() ? QLocale().toString(d, QLocale::ShortFormat) : n.datum));
-        auto *ort = zelle(tr("Im Netz · Hauptrechner „%1“").arg(n.hauptrechner));
-        ort->setForeground(netzFarbe);
+        auto *ort = zelle((passt ? tr("Im Netz · Hauptrechner „%1“") : tr("Im Netz · Version passt nicht · Hauptrechner „%1“")).arg(n.hauptrechner));
+        ort->setToolTip(n.hinweis);
+        ort->setForeground(zeilenfarbe);
         m_tabelle->setItem(z, 2, ort);
         m_tabelle->setItem(z, 3, zelle(QString()));
         m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
@@ -424,7 +428,7 @@ void AuswahlSeite::setzeNetzeintraege(const QList<AuswahlNetzeintrag> &l)
     bool gleich = l.size() == m_netz.size();
     for (int i = 0; gleich && i < l.size(); ++i)
         gleich = l[i].schluessel == m_netz[i].schluessel && l[i].titel == m_netz[i].titel
-                 && l[i].stand == m_netz[i].stand && l[i].hauptrechner == m_netz[i].hauptrechner;
+                 && l[i].stand == m_netz[i].stand && l[i].hauptrechner == m_netz[i].hauptrechner && l[i].hinweis == m_netz[i].hinweis;
     if (gleich)
         return;
     const QString pfad = gewaehlterPfad();

@@ -75,15 +75,26 @@ private slots:
         QByteArray d = hr(QStringLiteral("r1"), 1).kodieren();
         const QByteArray p = "\"p\":" + QByteArray::number(kProtokollVersion);
         QVERIFY(d.contains(p));
-        QVERIFY(!Ankuendigung::dekodieren(QByteArray(d).replace(p, "\"p\":" + QByteArray::number(kProtokollVersion + 1)))); // Version
-        // Stand vor Format 3 (Protokoll 2) sieht einen neueren Hauptrechner nicht und umgekehrt.
-        QVERIFY(!Ankuendigung::dekodieren(QByteArray(d).replace(p, "\"p\":2")));
+        QVERIFY(!Ankuendigung::dekodieren(QByteArray(d).replace(p, "\"p\":0")));
         QVERIFY(!Ankuendigung::dekodieren(QByteArray(d).replace("\"a\":\"1\"", "\"a\":\"0\"")));
         QVERIFY(!Ankuendigung::dekodieren(QByteArray(2000, '{')));
     }
 
-    // Programmversion (ADR-34): stört den MAC nicht, und nur mit ihr ist ein Hauptrechner
-    // mit anderer Protokollversion überhaupt zu sehen.
+    // Rückmeldung 2027-01-01: Die Top-Turnier-Bridge sendet keine Programmversion. Passte ihr Protokoll nicht,
+    // verschwand sie still, und niemand wusste, warum.
+    void ankuendigung_anderesProtokollOhneProgrammversion()
+    {
+        for (const int p : {3, kProtokollVersion - 1, kProtokollVersion + 1}) {
+            Ankuendigung a = hr(QStringLiteral("r1"), 1);
+            a.protokoll = p;
+            QVERIFY(a.programm.isEmpty());
+            const auto b = Ankuendigung::dekodieren(a.kodieren());
+            QVERIFY(b);
+            QCOMPARE(b->protokoll, p);
+        }
+    }
+
+    // Programmversion (ADR-34): stört den MAC nicht.
     void ankuendigung_programmversion()
     {
         const QByteArray k = kopplungsschluessel(QStringLiteral("ABC-DEF"), kV);

@@ -795,7 +795,7 @@ def _(c, t):
     gleich(stand(c)["sendung"]["zeilen"][-1]["rechtsUnten"], t, "Zusatz am Platz")
 
 
-@schritt("die Kategorien und der Abzug ergeben die Gesamtpunkte")
+@schritt("die Kategorien ergeben die Gesamtpunkte")
 def _(c):
     z = [zahl(x["rechts"].replace("−", "-")) for x in stand(c)["sendung"]["zeilen"][:-1]]
     assert abs(sum(z[:-1]) - z[-1]) < 0.0005, z
@@ -1532,7 +1532,7 @@ def _(c, satz):
 
 # Felder des Bildes 1920 x 1080 (links, oben, rechts, unten) im Kiss and Cry der WDSF.
 WDSF_FELDER = {"TQ": (374, 926, 500, 980), "MM": (614, 926, 740, 980), "PS": (834, 926, 960, 980), "CP": (1053, 926, 1180, 980),
-               "Abzug": (1300, 868, 1640, 914), "Gesamt": (1410, 926, 1600, 986), "Platz": (1572, 804, 1656, 864)}
+               "Gesamt": (1410, 926, 1600, 986), "Platz": (1572, 804, 1656, 864)}
 
 
 @step("erscheinen beim Aufdecken im Bild nacheinander „{felder}“")
@@ -1662,6 +1662,49 @@ def _(c):
         feld = b[y + 8:y + 40, 226:280, :3]
         bunt.append(float(np.median(feld.max(axis=2) - feld.min(axis=2))))
     assert bunt[-1] <= 6 and min(bunt[:-1]) >= 25, bunt
+
+
+@step("ist das Feld links in keiner Zeile grau")
+def _(c):
+    while stand(c)["wahl"]["seite"] + 1 < vorschau(c)["seiten"]:
+        c.stand.tu("blaettere", "seite")
+    b = zeichne(c)[0].astype(int)
+    felder = [b[int(312 + 72.4 * i) + 8:int(312 + 72.4 * i) + 40, 226:280, :3] for i in range(len(vorschau(c)["zeilen"]))]
+    bunt = [float(np.median(f.max(axis=2) - f.min(axis=2))) for f in felder]
+    assert min(bunt) >= 25, bunt
+
+
+@step("ist über dem Balken nichts")
+def _(c):
+    b, texte = bildtexte(c)
+    assert texte and min(t["feld"][1] for t in texte) >= 840, texte
+    assert (b[780:836, 640:1680, 3] == 0).all(), "Über dem Balken steht noch eine Fläche."
+
+
+@step("stehen im Bild nur die Texte „{liste}“")
+def _(c, liste):
+    gleich([t["inhalt"] for t in bildtexte(c)[1] if t["inhalt"]], liste.split(", "), "Texte im Bild")
+
+
+@step("stehen im Bild außer Name, Startnummer und Platz nur „{liste}“")
+def _(c, liste):
+    texte = [t["inhalt"].lower() for t in bildtexte(c)[1] if t["inhalt"] and t["name"] not in ("Name", "Startnummer", "Platz")]
+    gleich(sorted(texte), sorted(liste.lower().split(", ")), "Texte im Bild")
+
+
+@step("steht im Kopf der Liste die Veranstaltung, darunter „{zeile}“")
+def _(c, zeile):
+    texte = {t["name"]: t["inhalt"] for t in bildtexte(c)[1]}
+    assert texte.get("Veranstaltung") and "Turnier" not in texte, texte
+    gleich(texte["Unterzeile"], zeile, "zweite Zeile des Kopfs")
+
+
+@step("steht in keiner Zeile des Satzes „{t}“, in der letzten steht „{strich}“")
+def _(c, t, strich):
+    while stand(c)["wahl"]["seite"] + 1 < vorschau(c)["seiten"]:
+        c.stand.tu("blaettere", "seite")
+    gleich(zeilentexte(c, t), [], "Zeilen mit „%s“" % t)
+    gleich(zeilentexte(c, strich), [len(vorschau(c)["zeilen"]) - 1], "Zeilen mit „%s“" % strich)
 
 
 @step("hat die Schrift über hellem Parkett ringsum mindestens den Kontrast 4,5")
@@ -1809,7 +1852,7 @@ def _(c, satz):
         texte = [e for e in _satz(satz)[bild]["elemente"] if e["art"] == "text"]
         namen = [e["x"] for e in texte if "{titel}" in e["text"]]
         unten = [e["x"] for e in texte if "{untertitel" in e["text"]]
-        assert namen and unten, bild
+        assert namen and (unten or bild == "kissandcry"), bild  # die zweite Zeile ist dort bei der WDSF leer
         assert all(e["text"] == "{titel}" for e in texte if "{titel}" in e["text"]), "%s: vor dem Namen steht noch etwas" % bild
         links[bild] = set(namen + unten)
     assert len(set().union(*links.values())) == 1, links

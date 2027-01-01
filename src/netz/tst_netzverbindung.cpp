@@ -682,6 +682,11 @@ private slots:
         const auto l = w->uebersicht().veranstaltungen();
         QCOMPARE(l.size(), 1);
         QCOMPARE(l.first().hauptrechner.first().programm, a.programm);
+        QCOMPARE(l.first().hauptrechner.first().protokoll, a.protokoll);
+        a.programm.clear(); // Top-Turnier-Bridge
+        neuer->senden(a);
+        QCOMPARE(w->automat()->hoechsteAmtszeit(), quint64(0));
+        QCOMPARE(w->rolle(), Rolle::Getrennt);
     }
 
     void grosseNachrichtUeberLangsameLeitung_data()

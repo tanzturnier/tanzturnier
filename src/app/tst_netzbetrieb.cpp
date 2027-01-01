@@ -1331,14 +1331,19 @@ private slots:
         const Veranstaltung kopie = hr.v;
         QVERIFY(buche(zahlung("z-neu", 3, 1500)) && buche(zahlung("z-storniert", 4, 1500)));
         QVERIFY(buche(zurueck("z-storniert", "r-storniert")) && buche(zurueck("z-alt2", "r-alt2")));
+        // R2-KW-5: Eine Teilerstattung hebt ihre Zahlung nicht auf, beide fehlen und gehören in die Prüfliste.
+        QVERIFY(buche(zahlung("z-teil", 1, 1500)));
+        Zahlung teil = zurueck("z-teil", "r-teil");
+        teil.betrag = -500;
+        QVERIFY(buche(teil));
         hr.b->standGeaendert();
-        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(6), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(8), 5000);
         QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen(); }, 5000));
         QVERIFY(a1.b->zahlungStellen(zahlung("z-ap", 5, 1500))); // hier kassiert, am Hauptrechner storniert
-        QTRY_COMPARE_WITH_TIMEOUT(hr.v.zahlungen.size(), std::size_t(7), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.v.zahlungen.size(), std::size_t(9), 5000);
         QVERIFY(buche(zurueck("z-ap", "r-ap")));
         hr.b->standGeaendert();
-        QTRY_VERIFY_WITH_TIMEOUT(a1.v.zahlungen.size() == 8 && a2.v.zahlungen.size() == 8, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.v.zahlungen.size() == 10 && a2.v.zahlungen.size() == 10, 5000);
         const Veranstaltung neuer = hr.v;
 
         QSignalSpy eigene(a1.b, &Netzbetrieb::zahlungenFehlen), s1(a1.b, &Netzbetrieb::empfangeneZahlungenFehlen),
@@ -1346,7 +1351,7 @@ private slots:
         hr.v = kopie;
         hr.b->standErsetzt();
         QTRY_VERIFY_WITH_TIMEOUT(s1.size() == 1 && s2.size() == 1, 15000);
-        QCOMPARE(s1[0][0].toInt(), 2);
+        QCOMPARE(s1[0][0].toInt(), 4);
         QCOMPARE(eigene.size(), 0);
         for (const char *name : {"AP1", "AP2"}) {
             const auto l = gesicherteEingaben(f.dir.filePath(QString::fromLatin1(name)));
@@ -1358,12 +1363,12 @@ private slots:
             for (const Zahlung &z : n.zahlungen)
                 kennungen << QString::fromStdString(z.kennung);
             kennungen.sort();
-            QCOMPARE(kennungen, (QStringList{QStringLiteral("r-alt2"), QStringLiteral("z-neu")}));
+            QCOMPARE(kennungen, (QStringList{QStringLiteral("r-alt2"), QStringLiteral("r-teil"), QStringLiteral("z-neu"), QStringLiteral("z-teil")}));
         }
         // Zurück zum neueren Stand und noch einmal zur Kopie: Der Eintrag liegt schon da, kein zweiter.
         hr.v = neuer;
         hr.b->standErsetzt();
-        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(8), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(10), 15000);
         hr.v = kopie;
         hr.b->standErsetzt();
         QTRY_COMPARE_WITH_TIMEOUT(a1.v.zahlungen.size(), std::size_t(2), 15000);
@@ -3794,6 +3799,35 @@ private slots:
         QCOMPARE(meldungVon(*a1.turnier(2), 1)->startnummer, meldungVon(*hr.turnier(2), 1)->startnummer);
     }
 
+    // R2-CH-4: Die Rücknahme einer Nachmeldung kommt vom Arbeitsplatz an; in ein fremd gehaltenes Turnier nicht.
+    void nachmeldungZurueckUeberDasNetz()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-r2ch4");
+        meldungVon(v.turniere[1], 1)->status = Meldestatus::Nachgemeldet;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QSignalSpy ergebnis(a1.b, &Netzbetrieb::checkinErgebnis);
+        const auto zurueck = [](const char *k) { return checkin(k, 1, {{2, {}, {}, false, Sonderstart::Keine, true}}); };
+        // Ein älterer Hauptrechner kennt „ruecknahme“ nicht: Ohne das Feld ist die Buchung unlesbar, keine Anwesenheit.
+        QJsonObject o = checkinbuchungNachJson(zurueck("r-0"));
+        Checkinbuchung gelesen;
+        QVERIFY(checkinbuchungAusJson(o, gelesen) && gelesen == zurueck("r-0"));
+        QJsonObject eintrag = o["eintraege"].toArray()[0].toObject();
+        eintrag.remove(QStringLiteral("ruecknahme"));
+        o["eintraege"] = QJsonArray{eintrag};
+        QVERIFY(!checkinbuchungAusJson(o, gelesen));
+        QVERIFY(a2.sperre(2));
+        QVERIFY(stelle(a1, zurueck("r-1")));
+        QTRY_COMPARE_WITH_TIMEOUT(ergebnis.size(), 1, 5000);
+        QVERIFY(!ergebnis[0][1].toBool());
+        QVERIFY(ergebnis[0][2].toString().contains(QStringLiteral("AP2")));
+        a2.b->sperreFreigeben(2);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000);
+        QVERIFY(stelle(a1, zurueck("r-2")));
+        QTRY_VERIFY_WITH_TIMEOUT(!meldungVon(*hr.turnier(2), 1) && !meldungVon(*a1.turnier(2), 1) && !meldungVon(*a2.turnier(2), 1), 5000);
+    }
+
     // Kombiniert: Die Nachmeldung zum Partner steht im führenden Turnier. Wer das gerade hält, verliert sie sonst mit dem
     // nächsten eigenen Stand.
     void nachmeldungZumPartnerUeberDasNetz()
@@ -4908,6 +4942,42 @@ private slots:
         QCOMPARE(vorgabe[1], (QVariantList{QStringLiteral("26.1228.900"), false, false}));
         QTRY_COMPARE_WITH_TIMEOUT(ap->modus(), Netzbetrieb::Modus::Aus, 2000);
         QCOMPARE(fehler.size(), 0);
+    }
+
+    // Rückmeldung 2027-01-01: Was im Netz ist, aber nicht passt, steht in der Liste und nennt den Grund.
+    void andereVersionWirdGezeigtUndBegruendet()
+    {
+        Feld f;
+        Netzbetrieb *ap = f.neu(QStringLiteral("AP"));
+        auto *fremd = f.netz.neuerKanal(ap);
+        netz::Ankuendigung a;
+        a.veranstaltung = a.veranstaltungName = QStringLiteral("kennung-alt");
+        a.rechner = QStringLiteral("hr-alt");
+        a.rechnerName = QStringLiteral("Bridge auf SAAL1");
+        a.amtszeit = 1;
+        a.port = 47803;
+        const auto gefunden = [&](int protokoll, const QString &programm) {
+            a.protokoll = protokoll;
+            a.programm = programm;
+            fremd->senden(a);
+            return finde(ap, a.veranstaltung);
+        };
+        auto z = gefunden(netz::kProtokollVersion - 1, {});
+        QVERIFY(z);
+        QVERIFY(!z->vereinbar() && z->nurAnzeige());
+        const QString alt = Netzbetrieb::versionshinweis(*z);
+        QVERIFY2(alt.contains(a.rechnerName) && alt.contains(QStringLiteral("Bitte dort")), qPrintable(alt));
+        z = gefunden(netz::kProtokollVersion + 1, {});
+        QVERIFY(z && z->nurAnzeige());
+        const QString neu = Netzbetrieb::versionshinweis(*z);
+        QVERIFY2(neu.contains(a.rechnerName) && neu.contains(QStringLiteral("Bitte hier")), qPrintable(neu));
+        // Mit Programmversion lässt sie sich angleichen: Verbinden bleibt möglich.
+        z = gefunden(netz::kProtokollVersion + 1, QStringLiteral("27.101.900"));
+        QVERIFY(z && !z->vereinbar() && !z->nurAnzeige());
+        QVERIFY(Netzbetrieb::versionshinweis(*z).contains(QStringLiteral("27.101.900")));
+        z = gefunden(netz::kProtokollVersion, {});
+        QVERIFY(z && z->vereinbar() && !z->nurAnzeige());
+        QCOMPARE(Netzbetrieb::versionshinweis(*z), QString());
     }
 
     // Hauptrechner mit anderer Protokollversion: keine Verbindung, aber die Version kommt an,
