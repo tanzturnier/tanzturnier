@@ -775,7 +775,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
+    m_kontext.druckvorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner(), false, Vorschauweg::Drucken); };
     m_kontext.checkin = [this](int turnier) { oeffneCheckin(turnier); };
+    m_kontext.checkinStellen = [this](const Checkinbuchung &b, QString *f) {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb())
+            return nb->checkinStellen(b, f);
+        if (f)
+            *f = tr("Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.");
+        return false;
+    };
     m_kontext.wrCheckin = [this](int turnier) {
         if (CheckinFenster *c = oeffneCheckin(turnier))
             c->setzeWrModus(true);
@@ -1836,6 +1844,14 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
             speichereJetzt(); // Geld: nicht erst mit dem Speichertakt
     }
     return true;
+}
+
+bool Hauptfenster::wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    for (TurnierFenster *f : turnierfenster())
+        if (f->ablauf()->wrCheckinErgebnis(kennung, gebucht, grund))
+            return true;
+    return false;
 }
 
 bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
@@ -3602,10 +3618,7 @@ void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
         break;
     case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
     }
-    if (isMinimized())
-        showNormal();
-    raise();
-    activateWindow();
+    holeNachVorn(this);
 }
 
 void Hauptfenster::zeigeLigatabelle()
@@ -3617,7 +3630,7 @@ void Hauptfenster::zeigeLigatabelle()
     auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
-    f->show();
+    holeNachVorn(f);
 }
 
 void Hauptfenster::oeffne()
@@ -4707,6 +4720,8 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.</li></ul>"
         "<p><b>Abschluss</b></p><ul>"
         "<li>Ergebnis prüfen (Reiter <i>Ergebnis</i>) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.</li>"
+        "<li>Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten <i>Aufstieg durch "
+        "Beschluss …</i>, vor der ESV-Ergebnisdatei.</li>"
         "<li>ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.</li>"
         "<li>Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.</li></ul>"
         "<p><b>Mehrere Rechner</b>: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den "
@@ -5010,6 +5025,8 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
         for (TurnierFenster *f : turnierfenster())
             if ((jetzt.indexOf(f->turnierId()) != vorher.indexOf(f->turnierId()) || !nb || !nb->haeltSperre(f->turnierId())) && !f->aktualisiere())
                 f->close(); // Turnier gelöscht
+            else
+                f->ablauf()->wrStandNeu(); // gilt je Tag, kommt also auch beim hier geführten Turnier vom Hauptrechner
         if (m_druckDialog && verschoben)
             m_druckDialog->close(); // gehört zum bisherigen Stand
         else if (m_druckDialog)

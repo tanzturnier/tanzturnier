@@ -1238,6 +1238,17 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     zeigeZustand();
 }
 
+static Checkinbuchung wrBuchung(const Veranstaltung &v, int wr, const std::string &tag, WrAnwesenheit z, const Checkinuhr &uhr)
+{
+    Checkinbuchung b;
+    b.wertungsrichterId = wr;
+    b.tag = tag;
+    b.zeitpunkt = jetztVon(uhr);
+    b.wrVorher = wrAnwesenheit(v, wr, tag);
+    b.wrNeu = z;
+    return b;
+}
+
 void WrCheckinDialog::schliesseAb(WrAnwesenheit z)
 {
     QString f;
@@ -1254,12 +1265,7 @@ void WrCheckinDialog::schliesseAb(WrAnwesenheit z)
         m_meldung->setText(tr("Wertungsrichter checken je Tag ein: bitte einen Tag oder ein Turnier als Arbeitsbereich wählen."));
         return;
     }
-    Checkinbuchung b;
-    b.wertungsrichterId = m_wr;
-    b.tag = m_tag;
-    b.zeitpunkt = jetztVon(m_uhr);
-    b.wrVorher = wrAnwesenheit(m_v, m_wr, m_tag);
-    b.wrNeu = z;
+    const Checkinbuchung b = wrBuchung(m_v, m_wr, m_tag, z, m_uhr);
     if (b.wrVorher == z) {
         accept();
         return;
@@ -1295,6 +1301,206 @@ bool WrCheckinDialog::setze(WrAnwesenheit z, QString *fehler)
 bool WrCheckinDialog::einchecken(QString *fehler) { return setze(WrAnwesenheit::Anwesend, fehler); }
 bool WrCheckinDialog::auschecken(QString *fehler) { return setze(WrAnwesenheit::Abgemeldet, fehler); }
 void WrCheckinDialog::setzeHinweis(const QString &text) { m_meldung->setText(text); }
+
+// --- Liste im geführten Ablauf --------------------------------------------------------
+
+WrAnwesenheitsliste::WrAnwesenheitsliste(int nebeneinander, QWidget *eltern)
+    : QWidget(eltern)
+    , m_nebeneinander(std::max(1, nebeneinander))
+    , m_warten(new Checkinwarten(this))
+{
+    setObjectName(QStringLiteral("wrAnwesenheitsliste"));
+    setToolTip(tr("Gilt für den ganzen Turniertag, auch für die anderen Turniere dieser Wertungsrichter."));
+    auto *l = new QVBoxLayout(this);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->setSpacing(abstand::kEng);
+    m_platz = new QVBoxLayout;
+    l->addLayout(m_platz);
+    m_meldung = new QLabel(this);
+    m_meldung->setObjectName(QStringLiteral("warnung"));
+    m_meldung->setTextFormat(Qt::PlainText);
+    m_meldung->setWordWrap(true);
+    m_meldung->hide();
+    l->addWidget(m_meldung);
+    m_alle = new QPushButton(tr("Alle offenen anwesend"), this);
+    m_alle->setAutoDefault(false);
+    m_alle->setAccessibleName(tr("Alle offenen Wertungsrichter als anwesend vermerken"));
+    l->addWidget(m_alle, 0, Qt::AlignLeft);
+    connect(m_alle, &QPushButton::clicked, this, [this] {
+        std::vector<int> offen;
+        for (const Zeile &z : std::as_const(m_zeilen))
+            if (wrAnwesenheit(*m_v, z.wertungsrichterId, m_tag) == WrAnwesenheit::Offen)
+                offen.push_back(z.wertungsrichterId);
+        buche(offen, WrAnwesenheit::Anwesend);
+    });
+    // Eingereiht: Die Bestätigung kommt mitten aus der Übernahme des neuen Stands.
+    connect(m_warten, &Checkinwarten::fertig, this, [this] { stelleNaechste(); }, Qt::QueuedConnection);
+    connect(m_warten, &Checkinwarten::abgelehnt, this, [this](const QString &grund) {
+        m_rest.clear();
+        sperre(false);
+        melde(tr("Nicht gespeichert: %1").arg(kernText(grund)));
+    });
+}
+
+void WrAnwesenheitsliste::zeige(Veranstaltung &v, const std::string &tag, const QList<Zeile> &zeilen)
+{
+    m_v = &v;
+    if (!std::exchange(m_gebaut, true) || tag != m_tag || zeilen != m_zeilen) { // sonst bleiben die Felder stehen (Tastaturfokus)
+        m_tag = tag;
+        m_zeilen = zeilen;
+        m_auswahl.clear();
+        melde({});
+        if (m_feld) {
+            m_feld->hide();
+            m_feld->deleteLater(); // vielleicht meldet gerade eines dieser Felder die Änderung
+        }
+        m_feld = new QWidget(this);
+        auto *g = new QGridLayout(m_feld);
+        g->setContentsMargins(0, 0, 0, 0);
+        g->setHorizontalSpacing(abstand::kMittel);
+        g->setVerticalSpacing(abstand::kEng);
+        qsizetype breite = 1;
+        for (const Zeile &z : zeilen)
+            breite = std::max(breite, z.spalten.size() + 1);
+        const int hoehe = (static_cast<int>(zeilen.size()) + m_nebeneinander - 1) / m_nebeneinander;
+        for (int i = 0; i < zeilen.size(); ++i) {
+            const Zeile &z = zeilen[i];
+            const int reihe = i % hoehe, erste = i / hoehe * static_cast<int>(breite);
+            for (int s = 0; s < z.spalten.size(); ++s) {
+                auto *text = new QLabel(z.spalten[s], m_feld);
+                text->setTextFormat(Qt::PlainText);
+                if (s > 0) { // die Kennung bleibt schmal
+                    text->setWordWrap(true);
+                    g->setColumnStretch(erste + s, s == 1 || s == 2 ? 2 : 1);
+                }
+                g->addWidget(text, reihe, erste + s);
+            }
+            if (tag.empty())
+                continue;
+            auto *box = new QComboBox(m_feld);
+            for (const WrAnwesenheit a : {WrAnwesenheit::Offen, WrAnwesenheit::Anwesend, WrAnwesenheit::Abgemeldet})
+                box->addItem(wrZustandText(a, {}), static_cast<int>(a));
+            box->setAccessibleName(tr("Anwesenheit: %1").arg(z.spalten.mid(0, 2).join(u' ')));
+            connect(box, &QComboBox::activated, this, [this, box, id = z.wertungsrichterId] {
+                buche({id}, static_cast<WrAnwesenheit>(box->currentData().toInt()));
+            });
+            m_auswahl.insert(z.wertungsrichterId, box);
+            g->addWidget(box, reihe, erste + static_cast<int>(breite) - 1);
+        }
+        m_platz->addWidget(m_feld);
+        m_feld->setEnabled(!m_warten->wartet());
+    }
+    m_alle->setVisible(!tag.empty() && !zeilen.isEmpty());
+    zeigeStand();
+}
+
+bool WrAnwesenheitsliste::allesAnwesend() const
+{
+    return std::all_of(m_zeilen.begin(), m_zeilen.end(), [this](const Zeile &z) {
+        return wrAnwesenheit(*m_v, z.wertungsrichterId, m_tag) == WrAnwesenheit::Anwesend;
+    });
+}
+
+void WrAnwesenheitsliste::zeigeStand()
+{
+    if (!m_v)
+        return;
+    bool offen = false;
+    for (auto it = m_auswahl.cbegin(); it != m_auswahl.cend(); ++it) {
+        std::string seit;
+        const WrAnwesenheit z = wrAnwesenheit(*m_v, it.key(), m_tag, &seit);
+        offen = offen || z == WrAnwesenheit::Offen;
+        it.value()->setCurrentIndex(it.value()->findData(static_cast<int>(z)));
+        it.value()->setToolTip(wrZustandText(z, seit) + u'\n' + toolTip());
+    }
+    m_alle->setEnabled(offen && !m_warten->wartet());
+}
+
+void WrAnwesenheitsliste::standNeu()
+{
+    m_warten->standNeu();
+    if (!m_warten->wartet())
+        zeigeStand();
+}
+
+bool WrAnwesenheitsliste::ergebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    return m_warten->ergebnis(kennung, gebucht, grund);
+}
+
+void WrAnwesenheitsliste::buche(const std::vector<int> &ids, WrAnwesenheit z)
+{
+    if (!m_v || m_tag.empty() || m_warten->wartet() || !m_rest.empty())
+        return;
+    melde({});
+    if (m_weg) {
+        m_rest = ids;
+        m_ziel = z;
+        m_fokus = focusWidget();
+        stelleNaechste();
+        return;
+    }
+    bool neu = false;
+    for (const int id : ids) {
+        const Checkinbuchung b = wrBuchung(*m_v, id, m_tag, z, m_uhr);
+        if (b.wrVorher == z)
+            continue;
+        if (const std::string f = bucheCheckin(*m_v, b); !f.empty()) {
+            melde(kernText(f));
+            break;
+        }
+        neu = true;
+    }
+    zeigeStand();
+    if (neu)
+        emit gebucht();
+}
+
+void WrAnwesenheitsliste::stelleNaechste()
+{
+    while (!m_rest.empty()) {
+        const int id = m_rest.front();
+        m_rest.erase(m_rest.begin());
+        const Checkinbuchung b = wrBuchung(*m_v, id, m_tag, m_ziel, m_uhr);
+        if (b.wrVorher == m_ziel)
+            continue;
+        QString f;
+        sperre(true);
+        melde(tr("Wird an den Hauptrechner übertragen …"));
+        if (m_warten->stelle(m_weg, b, [this, id, tag = m_tag, z = m_ziel] { return wrAnwesenheit(*m_v, id, tag) == z; }, &f))
+            return;
+        m_rest.clear();
+        sperre(false);
+        melde(f);
+        return;
+    }
+    melde({});
+    sperre(false);
+    emit uebertragen();
+}
+
+void WrAnwesenheitsliste::sperre(bool an)
+{
+    const bool gesperrt = m_feld && !m_feld->isEnabled();
+    if (m_feld)
+        m_feld->setEnabled(!an);
+    m_alle->setEnabled(!an);
+    if (an) {
+        if (!gesperrt)
+            m_ausweich = window()->focusWidget();
+        return;
+    }
+    zeigeStand();
+    if (m_fokus && (!window()->focusWidget() || window()->focusWidget() == m_ausweich)) // seitdem nichts anderes angewählt
+        m_fokus->setFocus();
+    m_fokus.clear();
+}
+
+void WrAnwesenheitsliste::melde(const QString &text)
+{
+    m_meldung->setText(text);
+    m_meldung->setVisible(!text.isEmpty());
+}
 
 // --- Fenster -------------------------------------------------------------------------
 

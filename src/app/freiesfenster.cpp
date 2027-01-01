@@ -3,8 +3,14 @@
 #include <QApplication>
 #include <QDialog>
 #include <QEvent>
+#include <QMouseEvent>
 #include <QPointer>
+#include <QTimer>
 #include <QWindow>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 
 namespace tz {
 
@@ -60,6 +66,74 @@ protected:
 };
 #endif
 
+// Liegt das Hauptfenster vorn? Unter Windows hat die Liste links einen eigenen Tastaturfokus, den Qt
+// nicht kennt; dort zählt zusätzlich, was das System als vorderstes Fenster nennt.
+bool liegtVorn(const QWidget *haupt)
+{
+    if (QGuiApplication::focusWindow() && QGuiApplication::focusWindow() == haupt->windowHandle())
+        return true;
+#ifdef Q_OS_WIN
+    return haupt->windowHandle() && GetForegroundWindow() == reinterpret_cast<HWND>(haupt->windowHandle()->winId());
+#else
+    return false;
+#endif
+}
+
+// Ein Doppelklick im Hauptfenster öffnet das Fenster schon beim Drücken. Danach arbeitet das System den
+// Klick im Hauptfenster noch zu Ende ab und kann es dabei wieder nach vorn holen. Kurz nach dem Öffnen
+// geht das neue Fenster deshalb noch einmal davor. Klickt jemand in dieser Zeit selbst in das
+// Hauptfenster, oder liegt ein anderes Fenster oder Programm vorn, bleibt alles, wie es ist.
+class Vornhalter final : public QObject {
+public:
+    explicit Vornhalter(QObject *eltern) : QObject(eltern)
+    {
+        m_takt.setInterval(50);
+        connect(&m_takt, &QTimer::timeout, this, [this] { pruefe(); });
+    }
+
+    void halte(QWidget *fenster)
+    {
+        m_fenster = fenster;
+        m_haupt = fenster->parentWidget() ? fenster->parentWidget()->window() : nullptr;
+        if (!istFrei(fenster) || !m_haupt)
+            return lasse();
+        m_rest = 12; // 0,6 s
+        m_takt.start();
+        qApp->installEventFilter(this);
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (e->type() == QEvent::MouseButtonPress && o->isWidgetType() && m_haupt && static_cast<QWidget *>(o)->window() == m_haupt)
+            lasse();
+        return false;
+    }
+
+private:
+    void lasse()
+    {
+        m_takt.stop();
+        qApp->removeEventFilter(this);
+    }
+
+    void pruefe()
+    {
+        if (!m_fenster || !m_haupt || !m_fenster->isVisible() || m_fenster->isMinimized())
+            return lasse();
+        if (liegtVorn(m_haupt) && !QApplication::activeModalWidget() && !QApplication::activePopupWidget()) {
+            m_fenster->raise();
+            m_fenster->activateWindow();
+        }
+        if (--m_rest <= 0)
+            lasse();
+    }
+
+    QTimer m_takt;
+    QPointer<QWidget> m_fenster, m_haupt;
+    int m_rest = 0;
+};
+
 } // namespace
 
 void machFrei(QWidget *fenster)
@@ -94,6 +168,10 @@ void holeNachVorn(QWidget *fenster)
     fenster->show();
     fenster->raise();
     fenster->activateWindow();
+    static QPointer<Vornhalter> halter;
+    if (!halter)
+        halter = new Vornhalter(qApp);
+    halter->halte(fenster); // das Hauptfenster selbst beendet ein laufendes Halten
 }
 
 } // namespace tz

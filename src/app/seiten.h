@@ -44,6 +44,7 @@ class FormSpiegel;
 class Webserver;
 
 struct Teamaenderung; // kern/aufstellung.h
+struct Checkinbuchung; // kern/checkin.h
 
 struct Kontext {
     Webserver *server = nullptr;
@@ -64,6 +65,7 @@ struct Kontext {
     std::function<void(int turnier, int runde)> druckDialog;
     // Fertige Dokumente in die Vorschau (Urkunden, Startnummern, Unterlagen einer Runde).
     std::function<void(const QList<Dokument> &)> vorschau;
+    std::function<void(const QList<Dokument> &)> druckvorschau; // dieselbe Vorschau, „Drucken …“ vorgewählt
     // Turnierliste umgestellt (neu, dupliziert, sortiert, gelöscht), die
     // aktuelle Seite bleibt stehen; nur die Navigation wird neu aufgebaut.
     std::function<void()> turnierliste;
@@ -113,6 +115,8 @@ struct Kontext {
     std::function<bool(QString *fehler)> sichereVorErsetzen;
     // Dieser Rechner ist Arbeitsplatz (Stand vom Hauptrechner, auch wenn die Verbindung gerade fehlt).
     std::function<bool()> arbeitsplatz;
+    // Am Arbeitsplatz: Check-in an den Hauptrechner stellen; false mit Grund, wenn das nicht geht.
+    std::function<bool(const Checkinbuchung &, QString *fehler)> checkinStellen;
     // Grund, wenn ein neuer Starter hier gerade nicht nachgemeldet werden kann. Leer = erlaubt.
     std::function<QString()> nachmeldenGesperrt;
     // Am Arbeitsplatz: An einem Team des Turniers wurden Aktive oder Startende geändert; vor geaendert().

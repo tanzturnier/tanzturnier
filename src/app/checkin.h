@@ -49,6 +49,7 @@ class QSpinBox;
 class QTabBar;
 class QTableWidget;
 class QPushButton;
+class QVBoxLayout;
 class QToolButton;
 
 namespace tz {
@@ -241,6 +242,63 @@ private:
     Checkinwarten *m_warten;
     QPushButton *m_schliessen;
     QList<QWidget *> m_bedienung;
+};
+
+// Die Wertungsrichter eines Turniers mit Auswahl der Anwesenheit, direkt im geführten Ablauf. Der Vermerk
+// gilt wie im Check-in-Fenster für den ganzen Tag und nimmt denselben Weg: am Hauptrechner ins Modell,
+// am Arbeitsplatz als Buchung, mit gesperrter Liste bis zur Bestätigung.
+class WrAnwesenheitsliste : public QWidget {
+    Q_OBJECT
+public:
+    struct Zeile {
+        int wertungsrichterId = 0;
+        QStringList spalten; // Kennung, Name, …
+        bool operator==(const Zeile &) const = default;
+    };
+    // `nebeneinander`: so viele Wertungsrichter stehen in einer Zeile.
+    explicit WrAnwesenheitsliste(int nebeneinander, QWidget *eltern = nullptr);
+
+    void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    // Ohne `tag` nur die Namen: Dann lässt sich niemand einchecken.
+    void zeige(Veranstaltung &v, const std::string &tag, const QList<Zeile> &zeilen);
+    void setzeCheckinweg(Checkinweg w) { m_weg = std::move(w); } // Arbeitsplatz, sonst leer
+    bool allesAnwesend() const;
+    void standNeu(); // Anwesenheit außerhalb geändert, am Arbeitsplatz auch: neuer Stand vom Hauptrechner
+    // Antwort des Hauptrechners; false, wenn sie nicht zu einer Buchung dieser Liste gehört.
+    bool ergebnis(const QString &kennung, bool gebucht, const QString &grund);
+    void buche(const std::vector<int> &wertungsrichterIds, WrAnwesenheit z);
+
+    QComboBox *auswahl(int wertungsrichterId) const { return m_auswahl.value(wertungsrichterId); }
+    QPushButton *alleKnopf() const { return m_alle; }
+    QLabel *meldung() const { return m_meldung; }
+    bool wartet() const { return m_warten->wartet(); }
+
+signals:
+    void gebucht();       // im Modell geändert
+    void uebertragen();   // der Hauptrechner hat gebucht
+
+private:
+    void stelleNaechste();
+    void sperre(bool an);
+    void melde(const QString &text);
+    void zeigeStand();
+
+    int m_nebeneinander;
+    Veranstaltung *m_v = nullptr;
+    std::string m_tag;
+    QList<Zeile> m_zeilen;
+    bool m_gebaut = false;
+    Checkinuhr m_uhr;
+    Checkinweg m_weg;
+    Checkinwarten *m_warten;
+    std::vector<int> m_rest; // noch zu stellen: eine Buchung nach der anderen
+    WrAnwesenheit m_ziel = WrAnwesenheit::Anwesend;
+    QWidget *m_feld = nullptr;
+    QVBoxLayout *m_platz;
+    QHash<int, QComboBox *> m_auswahl;
+    QPushButton *m_alle;
+    QLabel *m_meldung;
+    QPointer<QWidget> m_fokus, m_ausweich; // Feld der Wahl; wohin der Fokus beim Sperren ging
 };
 
 class CheckinFenster : public QDialog {

@@ -30,6 +30,8 @@
 #include "druckdialog.h"
 #include "freiesfenster.h"
 #include "vorschau.h"
+#include "ablaufseite.h"
+#include "checkin.h"
 #include "displaysdialog.h"
 #include "startnummerndialog.h"
 #include "zeitplanseite.h"
@@ -2726,6 +2728,54 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
     a->auffrischen();
     pruefe(!a->startwarnung()->isVisibleTo(a) && !a->wrEincheckenKnopf()->isVisibleTo(a),
            QStringLiteral("Startwarnung: alles in Ordnung → Kasten weg (%1)").arg(text()));
+    // Rückmeldung aus der Praxis (2027-01-01): Wertungsrichter beim Turnierstart einchecken wie die Paare, per
+    // Auswahl auf der Seite. Die Warnung ist sofort weg, das Check-in-Fenster zeigt denselben Stand.
+    {
+        v.wrCheckin.clear();
+        a->auffrischen();
+        WrAnwesenheitsliste *l = a->wrListe(Ablaufschritt::Pruefung);
+        const auto stand = [&](std::size_t i) { return wrAnwesenheit(v, t.wertungsrichterIds[i], t.datum); };
+        const auto waehle = [&](std::size_t i, WrAnwesenheit z) {
+            QComboBox *c = l->auswahl(t.wertungsrichterIds[i]);
+            c->setCurrentIndex(c->findData(static_cast<int>(z)));
+            emit c->activated(c->currentIndex());
+        };
+        const bool liste = l->isVisibleTo(a) && std::all_of(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), [&](int id) {
+            return l->auswahl(id) && l->auswahl(id)->isEnabled() && l->auswahl(id)->currentData().toInt() == static_cast<int>(WrAnwesenheit::Offen);
+        });
+        bild(QStringLiteral("wr-auswahl-offen"));
+        QComboBox *feld = l->auswahl(t.wertungsrichterIds[0]);
+        waehle(0, WrAnwesenheit::Abgemeldet);
+        const bool ab = stand(0) == WrAnwesenheit::Abgemeldet && text().contains(QStringLiteral("Noch nicht als anwesend eingecheckt"));
+        l->alleKnopf()->click(); // nur die offenen, der abgemeldete bleibt
+        const bool rest = stand(0) == WrAnwesenheit::Abgemeldet && stand(1) == WrAnwesenheit::Anwesend && a->startwarnung()->isVisibleTo(a)
+                          && !l->alleKnopf()->isEnabled();
+        waehle(0, WrAnwesenheit::Anwesend);
+        pruefe(liste && ab && rest && stand(0) == WrAnwesenheit::Anwesend && !a->startwarnung()->isVisibleTo(a)
+                   && feld == l->auswahl(t.wertungsrichterIds[0]),
+               QStringLiteral("Prüfung: Wertungsrichter per Auswahl eingecheckt, Warnung sofort weg (%1/%2/%3)").arg(liste).arg(ab).arg(rest));
+        a->setzeNurAnsicht(true);
+        const bool gesperrt = !l->auswahl(t.wertungsrichterIds[0])->isEnabled() && !l->alleKnopf()->isEnabled();
+        a->setzeNurAnsicht(false);
+        pruefe(gesperrt && l->auswahl(t.wertungsrichterIds[0])->isEnabled(), QStringLiteral("Prüfung: Nur Ansicht sperrt die Auswahl der Wertungsrichter"));
+        // Im Check-in der Paare nur, wenn noch jemand fehlt; danach bleibt die Liste stehen, ein Fehlgriff lässt sich berichtigen.
+        auto &ablauf = v.turniere.front().ablauf;
+        const Ablaufschritt schritt = ablauf.schritt;
+        ablauf.schritt = Ablaufschritt::Checkin;
+        a->zeige(0);
+        WrAnwesenheitsliste *c = a->wrListe(Ablaufschritt::Checkin);
+        const bool weg = !c->isVisibleTo(a);
+        v.wrCheckin.clear();
+        a->zeige(0);
+        const bool da = c->isVisibleTo(a);
+        bild(QStringLiteral("wr-auswahl-checkin"));
+        c->alleKnopf()->click();
+        warte();
+        pruefe(weg && da && c->isVisibleTo(a) && stand(0) == WrAnwesenheit::Anwesend && !a->startwarnung()->isVisibleTo(a),
+               QStringLiteral("Check-in: Auswahl der Wertungsrichter nur, wenn jemand fehlt (%1/%2)").arg(weg).arg(da));
+        ablauf.schritt = schritt;
+        a->zeige(0);
+    }
     v.wrCheckin = alterCheckin;
     a->auffrischen();
     // Je Unterlage ein Knopf, ein Klick öffnet die Vorschau
@@ -2733,9 +2783,36 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
     const auto vorher = vorschauAbfangen();
     vorschauAbfangen() = [&gezeigt](const QList<Dokument> &d) { gezeigt = d; };
     const QList<QPushButton *> knoepfe = a->unterlagenKnoepfe();
+    const QList<QPushButton *> ansehen = a->unterlagenKnoepfe(Vorschauweg::Ansehen);
     if (!knoepfe.isEmpty())
         knoepfe.first()->click();
     warte();
+    // Rückmeldung aus der Praxis (2027-01-01): neben „Drucken“ auch „Vorschau“ je Liste. Beide Wege öffnen die
+    // Vorschau, ohne sie geht nichts an den Drucker; nur der Druckknopf wählt dort „Drucken …“ vor.
+    vorschauAbfangen() = nullptr;
+    const auto oeffnet = [&](QPushButton *k, bool drucken) {
+        bool offen = false, vorgewaehlt = false;
+        QTimer::singleShot(300, a, [&] {
+            if (auto *v = qobject_cast<Vorschau *>(QApplication::activeModalWidget())) {
+                offen = v->isVisible() && v->dokumente().size() == 1 && v->dokumente().first().liste == listenName(Liste::Startliste);
+                vorgewaehlt = v->druckenVorgewaehlt();
+                v->reject();
+            }
+        });
+        k->click();
+        QElapsedTimer uhr;
+        for (uhr.start(); !offen && uhr.elapsed() < 5000;)
+            warte();
+        return offen && vorgewaehlt == drucken;
+    };
+    pruefe(ansehen.size() == knoepfe.size() && !knoepfe.isEmpty() && oeffnet(ansehen.first(), false) && oeffnet(knoepfe.first(), true),
+           QStringLiteral("Unterlagen: „Vorschau“ und „Drucken“ öffnen die Vorschau, nur „Drucken“ mit vorgewähltem Druck"));
+    bool paare = !ansehen.isEmpty() && ansehen.size() == knoepfe.size();
+    for (qsizetype i = 0; paare && i < ansehen.size(); ++i)
+        paare = ansehen[i]->y() == knoepfe[i]->y() && ansehen[i]->geometry().right() < knoepfe[i]->x()
+                && ansehen[i]->accessibleName() == QStringLiteral("Vorschau: ") + a->unterlagen()[i].name
+                && knoepfe[i]->accessibleName() == QStringLiteral("Drucken: ") + a->unterlagen()[i].name;
+    pruefe(paare, QStringLiteral("Unterlagen: je Zeile links „Vorschau“, rechts „Drucken“, mit dem Namen der Liste"));
     vorschauAbfangen() = vorher;
     pruefe(knoepfe.size() == a->unterlagen().size() && gezeigt.size() == 1
                && std::all_of(knoepfe.begin(), knoepfe.end(), [&](const QPushButton *b) {
@@ -2849,7 +2926,7 @@ void unterlagenWahlTest(Hauptfenster &f, AblaufSeite *a, const std::function<voi
     waehle(-2);
     pruefe(a->unterlagen() == vorher, QStringLiteral("Unterlagen: zurück auf „Aktueller Schritt“"));
     waehle(0);
-    const bool benannt = a->unterlagenKnoepfe().first()->accessibleName().startsWith(QStringLiteral("Vorrunde: "));
+    const bool benannt = a->unterlagenKnoepfe().first()->accessibleName().startsWith(QStringLiteral("Drucken: Vorrunde: "));
     a->hide(); // wie ein anderer Reiter
     a->show();
     a->zeige(0);

@@ -18,7 +18,8 @@ void machFrei(QWidget *fenster);
 // Die sichtbaren freien Fenster von `haupt`, in der Reihenfolge des Öffnens.
 QList<QWidget *> freieFenster(const QWidget *haupt);
 
-// Zeigen, aus der Taskleiste zurückholen, nach vorn.
+// Zeigen, aus der Taskleiste zurückholen, nach vorn. Ein freies Fenster bleibt auch dann vorn, wenn das
+// Hauptfenster den Klick, der es geöffnet hat, erst danach zu Ende bearbeitet.
 void holeNachVorn(QWidget *fenster);
 
 // Holt aus jedem Fenster das Hauptfenster nach vorn (Menü „Fenster“).

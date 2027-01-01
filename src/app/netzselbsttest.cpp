@@ -24,6 +24,7 @@
 #include "startgeldzuweisung.h"
 #include "pruefliste.h"
 
+#include <QComboBox>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -188,6 +189,15 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         m.starterId = 1;
         m.startnummer = 1;
         t.meldungen.push_back(m);
+        t.datum = "2026-10-03";
+        for (const auto &[id, kennung, name] : {std::tuple{901, "A", "Ada Probe"}, std::tuple{902, "B", "Ben Probe"}}) {
+            Wertungsrichter w;
+            w.id = id;
+            w.kennung = kennung;
+            w.name = name;
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(id);
+        }
         v.turniere.push_back(t);
         f.setzeVeranstaltung(v);
         f.speichereJetzt();
@@ -350,7 +360,34 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
             auto *h = dort->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
             pruefe(h && h->isVisibleTo(dort) && h->text().contains(QStringLiteral("Arbeitsplatz-Test")) && !hr->haeltSperre(id),
                    QStringLiteral("Dasselbe Turnier am Hauptrechner: nur Ansicht mit Rechnername"));
+            const QComboBox *wr = dort->ablauf()->wrListe(Ablaufschritt::Pruefung)->auswahl(901);
+            pruefe(wr && wr->isVisibleTo(dort) && !wr->isEnabled(), QStringLiteral("Dasselbe Turnier am Hauptrechner: Auswahl der Wertungsrichter gesperrt"));
             dort->close();
+        }
+        // Wertungsrichter auf der Seite des hier geführten Turniers einchecken: Der Vermerk gilt je Tag und gehört dem
+        // Hauptrechner. Die Felder sind bis zu dessen Bestätigung gesperrt.
+        if (WrAnwesenheitsliste *l = tf->ablauf()->wrListe(Ablaufschritt::Pruefung);
+            l->isVisibleTo(tf->ablauf()) && !f.veranstaltung().turniere[0].wertungsrichterIds.empty()) {
+            const auto gericht = f.veranstaltung().turniere[0].wertungsrichterIds;
+            const std::string tag = f.veranstaltung().turniere[0].datum;
+            const auto alle = [&](const Veranstaltung &v, WrAnwesenheit z) {
+                return std::all_of(gericht.begin(), gericht.end(), [&](int wr) { return wrAnwesenheit(v, wr, tag) == z; });
+            };
+            const auto wrVorher = f.veranstaltung().wrCheckin;
+            l->buche(gericht, WrAnwesenheit::Abgemeldet);
+            const bool wartet = l->wartet() && !l->auswahl(gericht.front())->isEnabled();
+            const bool da = warteBis([&] { return !l->wartet() && alle(ap.veranstaltung(), WrAnwesenheit::Abgemeldet); }, 20000);
+            warteBis([&] { return l->auswahl(gericht.front())->isEnabled(); }, 2000);
+            pruefe(wartet && da && alle(f.veranstaltung(), WrAnwesenheit::Abgemeldet) && l->auswahl(gericht.front())->isEnabled()
+                       && l->auswahl(gericht.front())->currentData().toInt() == static_cast<int>(WrAnwesenheit::Abgemeldet) && !l->meldung()->isVisibleTo(l),
+                   QStringLiteral("Arbeitsplatz: Wertungsrichter im geführten Turnier eingecheckt, am Hauptrechner gebucht (%1/%2)").arg(wartet).arg(da));
+            f.bearbeitbareVeranstaltung().wrCheckin = wrVorher;
+            hr->standJetztSenden();
+            pruefe(warteBis([&] { return l->auswahl(gericht.front())->currentData().toInt()
+                                         == static_cast<int>(wrAnwesenheit(f.veranstaltung(), gericht.front(), tag)); }, 8000),
+                   QStringLiteral("Arbeitsplatz: Auswahl im geführten Turnier folgt dem Hauptrechner"));
+        } else {
+            pruefe(false, QStringLiteral("Arbeitsplatz: Auswahl der Wertungsrichter im geführten Turnier vorhanden"));
         }
         // Hauptrechner kommt unter einem anderen Port zurück: Die Eingabe von dazwischen kommt an, das Fenster führt weiter.
         const std::string titelVorher = f.veranstaltung().turniere[0].titel;
