@@ -15,6 +15,7 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 | 31.12.2026, Runde 2, dieselben Prüfer | `e245890` | 22 | 1 | 16 | 57 | 81 | 155 | 117 | `pruefung-2026-12-31-runde-2.md` |
 | 31.12.2026, Runde 2, neue Prüfer | `e245890` | 6 | 0 | 10 | 44 | 15 | 69 | 69 | `pruefung-2026-12-31-runde-2.md` |
 | 1.1.2027, Runde 3, ohne TAF-Prüfer | `3df265a` | 26 von 27 | 0 | 14 | 31 | 37 | 82 | 82 | `pruefung-2027-01-01.md` |
+| 1.1.2027, Runde 4, ohne TAF-Prüfer | `afb2bbd4` | 27 | 0 | 1 | 46 | 50 | 97 | 94 | `pruefung-2027-01-01-runde-4.md` |
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
 
@@ -22,11 +23,15 @@ Nach Runde 3 fanden die letzten Gegenprüfungen weitere Befunde, die hier nicht 
 
 In Runde 3 kannten die Prüfer die offenen P2 und P3 der Runde 2 und meldeten sie nicht noch einmal; P2, P3 und Summe sind deshalb nicht mit den Zeilen davor vergleichbar. Der Prüfer für die Testqualität brach ab, seine Funde fehlen. Zwei P1 sind von P2 hochgestuft, Doppelte zählen einmal. Nicht mitgezählt sind die Funde aus dem festen Ablauf für kombinierte Turniere und aus den Gegenprüfungen.
 
+Runde 4 zählt wie Runde 3: Bekannte offene Punkte sind nicht noch einmal gemeldet, ein doppelter Befund zählt einmal, und die Stufen sind die nach der Gegenprüfung. Gemeldet hatten die Prüfer 0 P0, 2 P1, 47 P2 und 49 P3, zusammen 98. Gegengeprüft sind nur die zwölf schwersten Fälle. Nicht mitgezählt ist der ausgeblendete Abzug der Chairperson, den zwei Prüfer meldeten, weil er so gewollt ist. 5 P2 und 3 P3 stammen vom Prüfer für die Testqualität, der in Runde 3 fehlte; die 5 P2 sind Testlücken, keine Fehler im Programm.
+
 Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusammen sind es deshalb 222 statt 224. Als neu gilt, was in keinem früheren Bericht steht.
 
 ## Verlauf
 
 Vergleichbar sind die drei Zeilen mit 22 Prüfern: 158, 153 und 155 Befunde. P0 und P1 zusammen gingen von 20 auf 13 zurück und liegen jetzt bei 17. Ein sinkender Trend ist das nicht.
+
+Die Runden 3 und 4 sind untereinander vergleichbar: Die Summe stieg von 82 auf 97, ohne die Testqualität auf 89. P0 und P1 zusammen gingen dagegen von 14 auf 1 zurück. 68 der 97 Befunde aus Runde 4 sind nach Angabe der Prüfer Folge oder Lücke einer früheren Korrektur.
 
 | Herkunft, Runde 2 vom 31.12. | 22 bisherige | 6 neue |
 |---|---|---|
