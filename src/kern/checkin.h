@@ -24,6 +24,12 @@ struct Checkinbereich {
 std::vector<std::string> turniertage(const Veranstaltung &v);
 // Turnier-Indizes im Bereich.
 std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b);
+// Tag, auf den sich der Check-in am Tag `heute` einstellt; leer: alle Tage. An einem Turniertag dieser Tag, auch wenn
+// noch niemand eingecheckt ist, sonst der laufende (stammdaten.h, aktuellerTag).
+std::string checkinStarttag(const Veranstaltung &v, const std::string &heute);
+// Darf der Check-in „anwesend“ vorschlagen? An mehrtägigen Veranstaltungen nur für heute oder für einen Tag bzw. ein
+// Turnier, das jemand im Bereich gewählt hat (Vorabend). Ein vergangener Tag steht meist noch von gestern da: nein.
+bool anwesendVorschlagen(const Veranstaltung &v, const Checkinbereich &b, const Turnier &t, const std::string &heute);
 
 struct Checkintreffer {
     int starterId = 0;

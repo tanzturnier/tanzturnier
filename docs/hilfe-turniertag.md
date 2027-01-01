@@ -50,7 +50,11 @@ Zum Check-in kommen Sie über „Turnier → Check-in …“ oder mit „Paare e
 
 Oben steht, wie viele Paare anwesend und offen sind und wie viele fehlen. Dieselben Zahlen je Turnier finden Sie in der Auswahl „Arbeitsbereich“. Hat ein Name einen Tippfehler, zeigt die Suche ähnliche Namen. Diese öffnet die Eingabetaste im Suchfeld nicht: Vergleichen Sie den Namen und wählen Sie das Paar mit Pfeil runter und Eingabetaste oder mit einem Doppelklick.
 
-Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern. Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.
+Öffnen Sie ein Paar, dessen Anwesenheit noch offen ist, schlägt das Programm „anwesend“ vor. In der Spalte „Check-in“ steht dann „bisher offen“, bis Sie speichern.
+
+Bei mehrtägigen Veranstaltungen steht der Arbeitsbereich an einem Turniertag auf diesem Tag. Mit „Alle Tage“ schlägt das Programm „anwesend“ nur für heute vor; Turniere anderer Tage bleiben offen. Wer schon am Vorabend eincheckt, wählt im Arbeitsbereich den nächsten Tag.
+
+Startgeld wird je Paar über alle Turniere abgerechnet. Gehören dazu Turniere außerhalb des Arbeitsbereichs, steht unter der Summe, wie sie sich zusammensetzt.
 
 Das Betragsfeld ist mit dem offenen Betrag vorbelegt. Nach dem Buchen bleibt es leer; für eine weitere Zahlung tragen Sie den Betrag ein. Kassiert inzwischen ein anderer Rechner bei demselben Paar, steht das unter dem Feld. Einen höheren Betrag als den offenen bucht das Programm erst nach einer Rückfrage.
 
@@ -143,6 +147,8 @@ Am besten geschieht das vor dem Auslosen und Drucken. Später muss bei Gruppen, 
 Im Schritt „Wertungen erfassen“ tippen Sie die Zettel ab oder erhalten sie von den Digis. Digis sind Tablets oder Handys, auf denen die Wertungsrichter werten. Der Knopf „Auswertung anzeigen“ bleibt grau, bis alles vollständig ist. Daneben steht, wie viele Zettel schon erfasst sind. Einen Zettel übernehmen Sie mit der Eingabetaste oder dem Haken „Zettel vollständig“.
 
 Weicht die Zahl der Kreuze von der Vorgabe ab, prüfen Sie zuerst Ihre Eingabe. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel trotzdem. In der Endrunde muss jeder Platz je Wertungsrichter und Tanz genau einmal vorkommen; doppelte Plätze werden rot.
+
+Tritt ein Paar in der Runde nicht an, steht hinter seiner Startnummer „(A)“. Über dem Zettel steht dann für jedes solche Paar ein Kästchen: Ist die Nummer trotzdem auf dem gedruckten Zettel, muss es angekreuzt sein, sonst überspringt die Eingabe die Zeile. Tragen Sie den Ausfall erst während der Erfassung ein, kreuzt das Programm es selbst an. Nach einem Wechsel tippen Sie den Zettel von vorn. Ein Kreuz bei einem Paar, das nicht tanzt, zählt im Ergebnis nicht. Das Programm meldet es und übernimmt den Zettel erst mit Strg+Eingabe.
 
 ## Nächste Runde und geteilte Plätze
 

@@ -4,6 +4,7 @@
 // „offscreen“ (ctest app_layout_96, _110, _144).
 // Anlass: Prüfrunde 2026-12-31, FL-1 bis FL-5, FL-7, FL-8 und FL-10.
 #include "ablaufplanansicht.h"
+#include "ablaufseite.h"
 #include "checkin.h"
 #include "demo.h"
 #include "demoturnier.h"
@@ -14,6 +15,7 @@
 #include "feedausgabe.h"
 #include "feeddialog.h"
 #include "hauptfenster.h"
+#include "turnierfenster.h"
 #include "uebersicht.h"
 #include "videoausgabe.h"
 #include "zugangsdialog.h"
@@ -307,6 +309,92 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
                QStringLiteral("Layout: im hohen Fenster rollen Navigation und Fensterliste nicht"));
     }
     f.schliesseTurnierfenster();
+
+    // R3-FL-1 vom 1.1.2027: je Doppelstarter ohne Startbuch eine Hinweiszeile. Die Knöpfe bleiben im Fenster, jeder Hinweis erreichbar.
+    {
+        constexpr int paare = 40;
+        Veranstaltung v = demo;
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.stichrunden.clear();
+        t.ablauf = {};
+        t.meldungen.clear();
+        t.turnierform = "OT";
+        t.startgruppe = "Senioren I";
+        const Starter muster = v.starter.front();
+        v.starter.clear();
+        for (int i = 1; i <= paare; ++i) {
+            Starter s = muster;
+            s.id = i;
+            s.globaleNummer = 100 + i;
+            s.partner.nachname = "Testpaar " + std::to_string(i);
+            s.startbuch.clear();
+            v.starter.push_back(s);
+            Meldung m;
+            m.starterId = i;
+            m.startnummer = 100 + i;
+            t.meldungen.push_back(m);
+        }
+        Turnier zweites = t;
+        zweites.id = 9002;
+        zweites.startgruppe = "Senioren II";
+        v.turniere.push_back(zweites);
+        f.setzeVeranstaltung(v);
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        AblaufSeite *a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+        // Alle Startnummern stehen da, und der Text lässt sich bis zum Ende rollen.
+        const auto vollstaendig = [&](const QLabel *l, const QString &was) {
+            QStringList fehlt;
+            for (int i = 1; i <= paare; ++i)
+                if (!l->text().contains(QStringLiteral("Nr. %1:").arg(100 + i)))
+                    fehlt << QString::number(100 + i);
+            const auto *r = qobject_cast<const QScrollArea *>(rollbereich(l, tf));
+            const bool erreichbar = r && l->isVisible() && l->height() >= l->heightForWidth(l->width())
+                                    && r->verticalScrollBar()->maximum() + r->viewport()->height() >= l->mapTo(r->widget(), QPoint(0, l->height())).y();
+            pruefe(fehlt.isEmpty() && erreichbar, QStringLiteral("Layout: %1, alle %2 Hinweise erreichbar (fehlt: %3)").arg(was).arg(paare).arg(fehlt.join(u',')));
+        };
+        passt(*tf, QStringLiteral("Turnierfenster mit 40 Doppelstartern, Prüfung"));
+        vollstaendig(a->hinweise(), QStringLiteral("Prüfung"));
+        a->weiter();
+        passt(*tf, QStringLiteral("Turnierfenster mit 40 Doppelstartern, Check-in"));
+        vollstaendig(a->hinweise(), QStringLiteral("Check-in"));
+        pruefe(a->weiterKnopf()->isVisible() && tf->rect().contains(QRect(a->weiterKnopf()->mapTo(tf, QPoint()), a->weiterKnopf()->size())),
+               QStringLiteral("Layout: „Weiter“ im Check-in im Fenster"));
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(4);
+        passt(*tf, QStringLiteral("Turnierfenster mit 40 Doppelstartern, Auslosung"));
+        // Die Doppelstarts nennt dieser Schritt nicht mehr; andere Hinweise können genauso lang sein.
+        QStringList viele;
+        for (int i = 1; i <= paare; ++i)
+            viele << QStringLiteral("• Nr. %1: Hinweis zur Runde").arg(100 + i);
+        a->rundenHinweise()->setText(viele.join(QStringLiteral("<br>")));
+        a->rundenHinweise()->show();
+        passt(*tf, QStringLiteral("Turnierfenster mit 40 Hinweisen, Auslosung"));
+        vollstaendig(a->rundenHinweise(), QStringLiteral("Auslosung"));
+        // Der Warnkasten über dem Schritt kann genauso lang werden.
+        a->rundenHinweise()->hide();
+        a->startwarnung()->setText(viele.join(QStringLiteral("<br>")));
+        a->startwarnung()->show();
+        passt(*tf, QStringLiteral("Turnierfenster mit 40 Startwarnungen"));
+        vollstaendig(a->startwarnung(), QStringLiteral("Warnkasten"));
+        a->startwarnung()->hide();
+        // Ein einzelner Hinweis bleibt ganz zu sehen, ohne Rollbalken.
+        QLabel *kurz = a->hinweise();
+        kurz->setText(QStringLiteral("Kurzer Hinweis"));
+        kurz->show();
+        beruhige();
+        const auto *r = qobject_cast<const QScrollArea *>(rollbereich(kurz, tf));
+        pruefe(r && r->isVisible() && r->verticalScrollBar()->maximum() == 0 && r->height() <= 2 * kurz->fontMetrics().lineSpacing() + 12,
+               QStringLiteral("Layout: kurzer Hinweis ohne Rollbalken (%1 hoch)").arg(r ? r->height() : -1));
+        kurz->hide();
+        beruhige();
+        pruefe(r && !r->isVisible(), QStringLiteral("Layout: ohne Hinweis bleibt kein leerer Platz"));
+        tf->close();
+    }
 }
 
 } // namespace tz

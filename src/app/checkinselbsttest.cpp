@@ -21,6 +21,8 @@
 #include "kern/testmodus.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "hauptfenster.h"
+#include "uebersicht.h"
 #include "seiten.h"
 #include "starterbezeichnung.h"
 #include "videoausgabe.h"
@@ -539,6 +541,60 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         pruefe(feld == QStringLiteral("12,50"), QStringLiteral("Startgeld: Kasse aus der Übersicht folgt dem Stand (%1)").arg(feld));
         v.zahlungen = zahlungenVorher;
         v.turniere = turniereVorher;
+    }
+    // Befund CH3-1 vom 1.1.2027: Zweitägig, das Paar tanzt an beiden Tagen.
+    {
+        Veranstaltung w = demoVeranstaltung();
+        w.turniere.resize(1);
+        w.turniere.front().runden.clear();
+        w.turniere.front().ablauf = {};
+        w.turniere.front().datum = "2026-12-19";
+        for (Meldung &m : w.turniere.front().meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+        w.turniere.push_back(w.turniere.front());
+        w.turniere.back().id = naechsteId(w.turniere);
+        w.turniere.back().datum = "2026-12-20";
+        const int wen = w.turniere.front().meldungen.front().starterId;
+        const auto vorbelegt = [&](const Checkinbereich &b, const char *uhr, QString *meldung = nullptr) {
+            PaarCheckinDialog d(w, b, wen, nullptr, [uhr] { return std::string(uhr); });
+            if (meldung)
+                *meldung = d.meldung()->text();
+            QString l;
+            for (const Checkinzeile &z : d.zeilen())
+                l += QStringLiteral("%1%2 ").arg(z.turnier).arg(z.anwesenheit == Anwesenheit::Anwesend ? QLatin1Char('+') : QLatin1Char('-'));
+            return l.trimmed();
+        };
+        QString meldung, ohne;
+        const QStringList ist{vorbelegt({}, "2026-12-19T08:00:00", &meldung), vorbelegt({}, "2026-12-20T00:30:00"), vorbelegt({}, "2026-12-18T18:00:00"),
+                              vorbelegt({"2026-12-20", -1}, "2026-12-19T18:00:00", &ohne)};
+        pruefe(ist == QStringList{QStringLiteral("0+ 1-"), QStringLiteral("0+ 1-"), QStringLiteral("0- 1-"), QStringLiteral("1+")}
+                   && meldung.contains(QStringLiteral("Nicht heute")) && !ohne.contains(QStringLiteral("Nicht heute")),
+               QStringLiteral("Check-in: „anwesend“ vorbelegt nur für heute oder den gewählten Tag (%1)").arg(ist.join(QStringLiteral(" | "))));
+
+        Hauptfenster hf;
+        hf.setzeVeranstaltung(w);
+        hf.setzeHeute(QDate(2026, 12, 19));
+        emit hf.uebersichtSeite()->checkinGewuenscht({}); // Kachel „Anwesenheit“, wie das Menü
+        const QString erster = hf.checkinFenster() ? hf.checkinFenster()->bereichWahl()->currentText() : QString();
+        if (hf.checkinFenster())
+            hf.checkinFenster()->reject();
+        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        // Wie am Arbeitsplatz im Netz eingebettet: folgt über Nacht dem Tag, außer dort ist etwas anderes gewählt.
+        QWidget platz;
+        CheckinFenster *e = hf.bettCheckinEin(&platz);
+        const auto tag = [&] { return e ? e->bereich().tag : std::string("?"); };
+        const std::string morgens = tag();
+        hf.setzeHeute(QDate(2026, 12, 20));
+        hf.zieheCheckintagNach();
+        const std::string naechster = tag();
+        if (e)
+            e->setzeBereich({});
+        hf.setzeHeute(QDate(2026, 12, 19));
+        hf.zieheCheckintagNach();
+        pruefe(erster.startsWith(QStringLiteral("Tag ")) && morgens == "2026-12-19" && naechster == "2026-12-20" && tag().empty(),
+               QStringLiteral("Check-in: steht am ersten Morgen auf heute, auch am Arbeitsplatz (%1, %2, %3, %4)")
+                   .arg(erster, QString::fromStdString(morgens), QString::fromStdString(naechster), QString::fromStdString(tag())));
+        delete e;
     }
     // Arbeitsplatz, der Hauptrechner nimmt gerade nichts an: Der Grund steht da, die Eingaben bleiben stehen.
     {

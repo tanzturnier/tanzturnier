@@ -20,6 +20,13 @@ Zettelzustand tanzzustand(const Turnier &t, const Runde &r, int tanz);
 // Kreuzrunde: Tanzzettel übernehmen. Mit dem letzten Tanz gilt der ganze Zettel als erfasst.
 void uebernehmeTanzzettel(const Turnier &t, Runde &r, int wertungsrichterId, int tanz);
 
+// Kreuze eines Zettels bei Startern, die in dem Tanz nicht mehr tanzen; sie zählen im Ergebnis nicht. Ohne Disqualifizierte:
+// Die haben getanzt. `ganzeRunde`: nur, wer gar nicht antritt. Fällt jemand erst später aus, war das Kreuz richtig.
+struct Ausfallkreuz {
+    int tanz = 0, starter = 0; // Index in startnummern
+};
+std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int wertungsrichterId, bool ganzeRunde = false);
+
 // --- Kreuzsummen je Wertungsrichter --------------------------------------------
 
 int zettelsumme(const Runde &r, int wertungsrichterId, int startnummer); // -1 = offen

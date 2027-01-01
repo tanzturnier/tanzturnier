@@ -15,6 +15,7 @@
 #include <QObject>
 #include <QString>
 
+class QLabel;
 class QWidget;
 
 class QScrollArea;
@@ -86,6 +87,9 @@ void alsSheet(QWidget *dialog);
 // Bildschirm reicht (fenstergroesse.cpp); gerollt wird erst, wenn er nicht reicht.
 inline constexpr char kGanzOeffnen[] = "ganzOeffnen";
 QScrollArea *rollbar(QWidget *inhalt, bool ganzOeffnen = false);
+// Hinweistext, dessen Länge niemand kennt (etwa eine Zeile je Paar): so hoch wie der Text, ab gut sechs Zeilen rollt er.
+// So bleiben die Knöpfe daneben im Fenster. Folgt dem Text auch beim Ein- und Ausblenden.
+QScrollArea *rollbarerHinweis(QLabel *text);
 
 // Verweise auf das Menü „Datei“: heißt auf dem Mac „Ablage“.
 QString mitMenuenamen(QString text);

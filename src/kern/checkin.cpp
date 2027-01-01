@@ -154,6 +154,27 @@ std::vector<std::string> turniertage(const Veranstaltung &v)
     return {tage.begin(), tage.end()};
 }
 
+std::string checkinStarttag(const Veranstaltung &v, const std::string &heute)
+{
+    const auto tage = turniertage(v);
+    if (tage.size() < 2)
+        return {};
+    if (std::find(tage.begin(), tage.end(), heute) != tage.end())
+        return heute;
+    return istTurniertag(v) ? aktuellerTag(v, heute) : std::string();
+}
+
+bool anwesendVorschlagen(const Veranstaltung &v, const Checkinbereich &b, const Turnier &t, const std::string &heute)
+{
+    const auto tage = turniertage(v);
+    const std::string tag = tagVon(t);
+    if (tage.size() < 2 || tag == heute)
+        return true;
+    if (b.tag.empty() && b.turnier < 0)
+        return false;
+    return tag.empty() || tag > heute || std::find(tage.begin(), tage.end(), heute) == tage.end();
+}
+
 std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b)
 {
     std::vector<int> r;

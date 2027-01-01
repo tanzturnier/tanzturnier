@@ -146,6 +146,7 @@ void CheckinPlatz::pruefe()
             m_vonSelbst = true; // bricht die Teilnahme später ab, darf er es wieder versuchen
         }
     }
+    m_haupt.zieheCheckintagNach();
     if (m_checkin)
         m_checkin->setzeVerbunden(verbunden && veraltet.isEmpty(), veraltet);
     else

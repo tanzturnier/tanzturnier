@@ -1091,10 +1091,12 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
     }
     // Seit einer Korrektur geht der Schnitt durch einen Gleichstand (F I 6.5.4.3): So darf niemand weiterkommen, auch
     // wenn die ersten `anzahl` nach Startnummer zufällig die angelegte Runde ergeben.
+    // Dieselben Grenzen wie beim Anlegen (legeNaechsteRundeAnMit): Wer verletzt ist oder aufgibt, zählt hier mit, anders
+    // als in kreuzgrenzen() für Abläufe mit eigener Auswahl (Formation, JMC, TAF).
     const Runde &r = t.runden[static_cast<size_t>(ri)], &folge = t.runden[static_cast<size_t>(ri) + 1];
     const std::vector<int> feld = folgefeld(t, ri, anzahl, regeln);
     if (!r.begegnungen && istKreuzrunde(r) && anzahl > 0 && (folge.feldBehalten.empty() || folge.feldBehalten != feld)) {
-        const std::vector<int> grenzen = kreuzgrenzen(t, r);
+        const std::vector<int> grenzen = vorrundenergebnis(t, ri).moeglicheSchnitte;
         if (!grenzen.empty() && anzahl < grenzen.back() && std::find(grenzen.begin(), grenzen.end(), anzahl) == grenzen.end())
             return true;
     }

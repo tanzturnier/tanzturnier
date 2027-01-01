@@ -22,6 +22,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <map>
 #include <tuple>
 #include <utility>
 
@@ -91,6 +92,10 @@ public:
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
     bool voll() const { return m_voll; } // das letzte Feld ist ausgefüllt, die Marke steht darauf
     void setzeLiftErlaubt(bool an) { m_lift = an; } // Stichrunde: kein Lift
+    // Kreuzzettel: Zeilen, die auf dem Papier fehlen. Die Marke überspringt sie, sonst rutschten alle folgenden Kreuze.
+    void setzeOhneZeile(std::vector<bool> zeilen) { m_ohneZeile = std::move(zeilen); }
+    int papierzeilen() const; // ohne die fehlenden
+    int ersteZeile() const; // erste Zeile, die auf dem Papier steht
 
 signals:
     void wertGeaendert(int zeile, int spalte, int wert);
@@ -100,6 +105,8 @@ signals:
     void letztesFeld();             // das letzte Feld ist getippt; weitere Werte nimmt der Zettel nicht an
     void kennungGewaehlt(QChar kennung);
     void ungueltigerPlatz(int platz); // nichts eingetragen, die Marke bleibt stehen
+    void ohneZeileGetippt(int zeile); // Kreuz in einer Zeile, die auf dem Papier fehlt: nichts eingetragen
+    void zuvielGetippt();             // Taste nach dem letzten Feld; danach kommt letztesFeld()
 
 protected:
     bool event(QEvent *e) override; // Alt + Kennbuchstabe vor den Menükürzeln
@@ -111,6 +118,7 @@ private:
     // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
     std::pair<int, int> nachbar(int richtung) const;
     bool ausgefallen(int zeile, int spalte) const;
+    bool ohneZeile(int zeile) const { return !m_platz && zeile >= 0 && zeile < static_cast<int>(m_ohneZeile.size()) && m_ohneZeile[static_cast<std::size_t>(zeile)]; }
     void weiter();
     void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
     bool amLetztenFeld() const { return nachbar(1).first < 0; }
@@ -118,6 +126,7 @@ private:
     bool m_platz = false;
     int m_paare = 0;
     Zettelaufteilung m_aufteilung;
+    std::vector<bool> m_ohneZeile; // je Zeile (Modell)
     int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
     std::pair<int, int> m_pufferFeld{-1, -1};
     bool m_voll = false;     // letztes Feld getippt: eine Taste zu viel darf es nicht überschreiben
@@ -447,7 +456,13 @@ private:
     bool zeigePlatzmangel(); // springt zum Tanz mit doppeltem oder unmöglichem Platz
     bool berichtsangabeErlaubt();
     void berichtsangabeGeaendert(); // Zuschauer, Vorkommnisse
-    QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels
+    QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels; Kreuze bei Ausgefallenen; Zweifel an der Zeilenzahl
+    // Steht ein nicht angetretener Starter auf dem gedruckten Zettel? Vor dem Druck ausgetragen fehlt er dort.
+    bool aufPapier(const Runde &r, int starter) const;
+    void merkeAufPapier(int startnummer); // gerade während der Erfassung ausgefallen: Die Zettel sind schon gedruckt
+    void zeigePapierwahl();
+    QString nichtDabei(bool aufPapier) const; // „Nr. 59, 60“, leer: niemand
+    void fragePapier(); // vor dem Übernehmen: weniger Felder getippt, als mit den Ausgefallenen auf dem Papier stehen
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeLoshinweis();
@@ -495,6 +510,9 @@ private:
     bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
     QStringList m_gemeldet;            // Abweichungen der letzten Meldung
     bool m_nurAnsicht = false;
+    enum class Papierzweifel { Keiner, TasteZuviel, FeldOffen } m_papierzweifel = Papierzweifel::Keiner;
+    bool m_papierGefragt = false, m_endeGetippt = false; // auf diesem Zettel
+    std::map<std::tuple<int, int, int>, bool> m_aufPapier; // {Turnier, Runde, Startnummer}, nur in dieser Sitzung
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
     QAction *m_neuBeginnen;
@@ -625,6 +643,7 @@ private:
     QLabel *m_summenStand = nullptr;
     QString m_zettelAbweichung; // für die Statuszeile, leer = keine
     QLabel *m_zettelGruppen = nullptr;
+    QWidget *m_papierwahl = nullptr; // „steht auf dem Papier“ je nicht angetretenem Starter, für Zettel und Tanzmaske
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;

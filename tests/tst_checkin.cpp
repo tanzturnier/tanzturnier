@@ -45,6 +45,37 @@ Veranstaltung veranstaltung()
 class TstCheckin : public QObject {
     Q_OBJECT
 private slots:
+    // Befund CH3-1 vom 1.1.2027: Am ersten Morgen ist noch niemand eingecheckt, trotzdem gilt der Tag.
+    void checkinAmErstenMorgen()
+    {
+        Veranstaltung v = veranstaltung();
+        QCOMPARE(checkinStarttag(v, "2026-12-19"), std::string("2026-12-19"));
+        QCOMPARE(checkinStarttag(v, "2026-12-20"), std::string("2026-12-20"));
+        QCOMPARE(checkinStarttag(v, "2026-12-18"), std::string()); // vorher: alle Tage
+        v.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(checkinStarttag(v, "2026-12-18"), std::string("2026-12-19"));
+        v.turniere.pop_back();
+        QCOMPARE(checkinStarttag(v, "2026-12-19"), std::string()); // eintägig: nichts zu wählen
+    }
+
+    void anwesendNurFuerHeuteOderGewaehlt()
+    {
+        Veranstaltung v = veranstaltung();
+        const Turnier sa = v.turniere[0], so = v.turniere[2];
+        const Checkinbereich alle, samstag{"2026-12-19", -1}, sonntag{"2026-12-20", -1}, turnierSo{"", 2};
+        QVERIFY(anwesendVorschlagen(v, alle, sa, "2026-12-19"));
+        QVERIFY(!anwesendVorschlagen(v, alle, so, "2026-12-19"));
+        QVERIFY(!anwesendVorschlagen(v, alle, sa, "2026-12-20"));
+        QVERIFY(!anwesendVorschlagen(v, alle, sa, "2026-12-18"));
+        // Vorabend: Tag oder Turnier ausdrücklich gewählt
+        QVERIFY(anwesendVorschlagen(v, samstag, sa, "2026-12-18"));
+        QVERIFY(anwesendVorschlagen(v, sonntag, so, "2026-12-19"));
+        QVERIFY(anwesendVorschlagen(v, turnierSo, so, "2026-12-19"));
+        QVERIFY(!anwesendVorschlagen(v, samstag, sa, "2026-12-20")); // steht noch von gestern da
+        v.turniere.pop_back();
+        QVERIFY(anwesendVorschlagen(v, alle, sa, "2026-12-18")); // eintägig: kein anderer Tag
+    }
+
     // Buchung eines Check-in-Platzes über das Netz.
     void buchungGanzOderGarNicht()
     {
