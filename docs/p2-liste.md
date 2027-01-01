@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 48 behoben, 6 zurückgestellt, 88 offen.
+**142 verschiedene Befunde:** 64 behoben, 6 zurückgestellt, 2 trifft nicht zu, 70 offen.
 
 ## Wie gezählt ist
 
@@ -46,26 +46,26 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-ESV-3 | Die Sendesperre vor Hoffnungsrunde oder Kleinem Finale greift beim Partnerturnier einer Kombination nicht. | `src/app/exportdialoge.cpp`, `src/esv/ergebnis.cpp` | offen |
-| R2-ESV-4 | Die Startgruppe geht bei Startern ohne passendes Startbuch ohne Hinweis leer an die ESV. | `src/esv/ergebnis.cpp` | offen |
-| R2-ESV-5 | Ein Zwischenstand mitten in der Runde meldet fehlende Wertungszettel der ESV als null Kreuze. | `src/esv/ergebnis.cpp` | offen |
-| R2-ESV-6 | Lehnt die ESV eine Meldung ab, zeigt das Programm den genannten Grund nicht an. | `src/esv/esvclient.cpp` | offen |
-| R2-ESV-7 | Bricht die Verbindung nach dem Empfang ab, geht dieselbe Meldung ein zweites Mal an die ESV. | `src/esv/esvclient.cpp`, `src/esv/tst_esvclient.cpp` | offen |
-| R2-ESV-8 | Das Programm unterscheidet nicht, ob eine ESV-Datei nur gespeichert oder von der ESV angenommen wurde. | `src/app/hauptfenster.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp`, `src/kern/modell.h` | offen |
-| R2-ESV-9 | Erneutes Laden aus der ESV verschweigt geänderte Startzeiten, Klassen, Wertungsrichter und Turnierleitungen. | `src/esv/esvimport.cpp` | offen |
-| R2-WS-2 | Bricht beim Melden eines Offiziellen die Verbindung ab, geht die Meldung unbemerkt ein zweites Mal an die WDSF. | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfclient.cpp` | offen |
-| R2-WS-3 | Nach einer Korrektur oder einem abgebrochenen Hochladen erinnert nichts daran, das Ergebnis erneut zur WDSF zu senden. | `src/app/hauptfenster.cpp`, `src/app/wdsfhochladen.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp` | offen |
-| R2-WS-4 | Zieht die WDSF ein schon gemeldetes Paar zurück oder disqualifiziert es, bleibt das beim erneuten Laden ohne Hinweis. | `src/wdsf/wdsfimport.cpp` | offen |
-| R2-WS-5 | Ein dauerhafter Serverfehler bei einem Teilnehmer stoppt das Hochladen aller folgenden, ohne den betroffenen zu nennen. | `src/wdsf/wdsfupload.cpp` | offen |
-| R2-WR-1 | Teacher-and-Student- und Pro-Am-Turniere starten nach dem Import ohne Hinweis als gewöhnliches Paarturnier, wenn nur der Name sie verrät. | `src/wdsf/wdsfimport.cpp` | offen |
-| ESV-1 | Eine in der ESV zurückgenommene Abmeldung kommt nie an | `src/daten/speicher.cpp`, `src/esv/esvimport.cpp`, `src/kern/modell.h` | offen |
+| R2-ESV-3 | Die Sendesperre vor Hoffnungsrunde oder Kleinem Finale greift beim Partnerturnier einer Kombination nicht. | `src/app/exportdialoge.cpp`, `src/esv/ergebnis.cpp` | behoben: 6fcd5c88, tst_esv::sendesperreBeimPartnerturnier, Gegenprobe rot. (1 Zeile src/app/exportdialoge.cpp). |
+| R2-ESV-4 | Die Startgruppe geht bei Startern ohne passendes Startbuch ohne Hinweis leer an die ESV. | `src/esv/ergebnis.cpp` | behoben: 6fcd5c88, tst_esv::startgruppeOhneSchluesselGemeldet, Gegenprobe rot. Nachgebessert in 1a4a554d (volle Testreihe). |
+| R2-ESV-5 | Ein Zwischenstand mitten in der Runde meldet fehlende Wertungszettel der ESV als null Kreuze. | `src/esv/ergebnis.cpp` | behoben: 6fcd5c88, tst_esv::fehlenderZettelIstNull, Gegenprobe rot. In der offenen letzten Kreuzrunde geht ein fehlender Zettel als null hinaus. |
+| R2-ESV-6 | Lehnt die ESV eine Meldung ab, zeigt das Programm den genannten Grund nicht an. | `src/esv/esvclient.cpp` | behoben: da371fd7, tst_esvclient::ablehnungNenntGrund, Gegenprobe rot. |
+| R2-ESV-7 | Bricht die Verbindung nach dem Empfang ab, geht dieselbe Meldung ein zweites Mal an die ESV. | `src/esv/esvclient.cpp`, `src/esv/tst_esvclient.cpp` | trifft nicht zu: da371fd7, tst_esvclient::meldungNurEinmal besteht schon ohne Änderung (Qt auf dem Mac sendet den POST nicht doppelt); unter Linux/Windows nicht geprüft. |
+| R2-ESV-8 | Das Programm unterscheidet nicht, ob eine ESV-Datei nur gespeichert oder von der ESV angenommen wurde. | `src/app/hauptfenster.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp`, `src/kern/modell.h` | behoben: c213869e, ca68f52b, be551e27; Merker jetzt ablauf.esvAngenommen; Tests tst_esvclient::angenommenStehtInDerAbschlussliste, tst_netzbetrieb::esvUndWdsfMerkerVomArbeitsplatz, Selbsttest esvselbsttest (Hauptfenster), Gegenprobe rot. Eine nur gespeicherte Datei erledigt den Punkt weiterhin. |
+| R2-ESV-9 | Erneutes Laden aus der ESV verschweigt geänderte Startzeiten, Klassen, Wertungsrichter und Turnierleitungen. | `src/esv/esvimport.cpp` | behoben: c213869e, tst_esvclient::geaenderteTurnierangabenGenannt, Gegenprobe rot. Nur Hinweise, nichts wird überschrieben. |
+| R2-WS-2 | Bricht beim Melden eines Offiziellen die Verbindung ab, geht die Meldung unbemerkt ein zweites Mal an die WDSF. | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfclient.cpp` | trifft nicht zu: fb4bda8f, tst_wdsf::offizielleNurEinmalGemeldet besteht schon ohne Änderung (Mac); andere Systeme nicht geprüft. |
+| R2-WS-3 | Nach einer Korrektur oder einem abgebrochenen Hochladen erinnert nichts daran, das Ergebnis erneut zur WDSF zu senden. | `src/app/hauptfenster.cpp`, `src/app/wdsfhochladen.cpp`, `src/daten/speicher.cpp`, `src/kern/abschluss.cpp` | behoben: c213869e, 5cec6122, ca68f52b; Merker jetzt ablauf.wdsfHochgeladen; Tests tst_wdsf::uploadErinnerungNachKorrektur, tst_netzbetrieb::esvUndWdsfMerkerVomArbeitsplatz, Selbsttest wdsfselbsttest (Hauptfenster und strittige Startnummer), Gegenprobe rot. |
+| R2-WS-4 | Zieht die WDSF ein schon gemeldetes Paar zurück oder disqualifiziert es, bleibt das beim erneuten Laden ohne Hinweis. | `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::gemeldetesPaarZurueckgezogen, Gegenprobe rot. Nur Hinweis, die Meldung bleibt. |
+| R2-WS-5 | Ein dauerhafter Serverfehler bei einem Teilnehmer stoppt das Hochladen aller folgenden, ohne den betroffenen zu nennen. | `src/wdsf/wdsfupload.cpp` | behoben: fb4bda8f, tst_wdsf::hochladenServerfehlerBeiEinem, Gegenprobe rot. |
+| R2-WR-1 | Teacher-and-Student- und Pro-Am-Turniere starten nach dem Import ohne Hinweis als gewöhnliches Paarturnier, wenn nur der Name sie verrät. | `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::teacherStudentUndProAm, Gegenprobe rot. Nur Hinweis. |
+| ESV-1 | Eine in der ESV zurückgenommene Abmeldung kommt nie an | `src/daten/speicher.cpp`, `src/esv/esvimport.cpp`, `src/kern/modell.h` | behoben: c213869e, 5cec6122, ca68f52b; Merker jetzt an der Meldung (abmeldungAusEsv); Tests tst_esvclient::abmeldungDerEsvZurueckgenommen, Selbsttest esvselbsttest (Handeingabe, seiten.cpp), Gegenprobe rot. |
 | ESV-2 | Umgemeldetes Paar fällt aus dem kombinierten Turnier | `src/esv/esvimport.cpp:891` | behoben: src/esv/esvimport.cpp:888-895 eine Ummeldung setzt ursprungTurnierId um; Test tst_kombimeldungen::esvNachladenOhneDoppelte (src/druck/tst_kombimeldungen.cpp:260-265, prüft die neue Herkunft, nicht die Startnummer) |
-| R3-WR-1 | WDSF-Solo geht als JMC-Solo an die ESV | `src/esv/ergebnis.cpp`, `src/esv/zuordnung.cpp`, `src/esv/zuordnung.h` | offen |
-| R3-WR-2 | WDSF-Synchro-Duo lässt sich nicht an die ESV melden | `src/esv/ergebnis.cpp`, `src/esv/zuordnung.cpp` | offen |
-| R3-WR-3 | Widerspruch zwischen ESV und WDSF bei Solo und ShowDance bleibt ohne Warnung | `src/wdsf/wdsfimport.cpp` | offen |
-| KG-2 | „WDSF aktualisieren“ gleicht bei kombinierten Turnieren nicht je Turnier ab: Nummern bleiben alt, WDSF-IDs der Partnerpaare werden gelöscht | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfimport.cpp` | offen |
-| G-V14 | Disqualifikation bei der WDSF: übernommener Stand gilt danach als „nur hier gestartet“ | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfimport.cpp` | offen |
-| R2-TQ-8 | Die Skatingtabelle für die ESV ist bei einer Entscheidung nur nach Regel 10 ungetestet. | `tests/tst_esv.cpp` | offen |
+| R3-WR-1 | WDSF-Solo geht als JMC-Solo an die ESV | `src/esv/ergebnis.cpp`, `src/esv/zuordnung.cpp`, `src/esv/zuordnung.h` | behoben: 6fcd5c88, tst_esv::wdsfSoloUndDuoStdLat, Gegenprobe rot. ESV-Schlüssel für WDSF-Solo nicht dokumentiert (Annahme). Nachgebessert in 1a4a554d (volle Testreihe). |
+| R3-WR-2 | WDSF-Synchro-Duo lässt sich nicht an die ESV melden | `src/esv/ergebnis.cpp`, `src/esv/zuordnung.cpp` | behoben: 6fcd5c88, tst_esv::wdsfSoloUndDuoStdLat, Gegenprobe rot. ESV-Schlüssel für WDSF-Duo nicht dokumentiert (Annahme). |
+| R3-WR-3 | Widerspruch zwischen ESV und WDSF bei Solo und ShowDance bleibt ohne Warnung | `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::soloOderShowDanceStattEinzel, Gegenprobe rot. |
+| KG-2 | „WDSF aktualisieren“ gleicht bei kombinierten Turnieren nicht je Turnier ab: Nummern bleiben alt, WDSF-IDs der Partnerpaare werden gelöscht | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::kombiniertesTurnierAktualisieren, Gegenprobe rot. |
+| G-V14 | Disqualifikation bei der WDSF: übernommener Stand gilt danach als „nur hier gestartet“ | `src/wdsf/tst_wdsf.cpp`, `src/wdsf/wdsfimport.cpp` | behoben: fb4bda8f, tst_wdsf::disqualifikationDerWdsfIstKeineEigeneEingabe, Gegenprobe rot. |
+| R2-TQ-8 | Die Skatingtabelle für die ESV ist bei einer Entscheidung nur nach Regel 10 ungetestet. | `tests/tst_esv.cpp` | behoben: 6fcd5c88, reiner Testbefund: tst_esv::skatingtabelleNurRegel10; rot bei absichtlich verstellter Grenze (>= 11). |
 
 ### Netz, Dateien, Server, Installation
 
@@ -85,7 +85,7 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 | R2-DB-2 | Nach dem Zurückstellen einer vorgehenden Uhr wird jede neue Sicherung sofort gelöscht, gemeldet wird Erfolg. | `src/daten/sicherung.cpp`, `tests/tst_sicherung.cpp` | behoben: 82cbb1f4: Sicherungen mit Zeitstempel in der Zukunft werden nicht mehr gelöscht; tst_sicherung::uhrZurueckgestellt, Gegenprobe rot. |
 | R2-DB-6 | Vor einer vollen Platte warnt das Programm nicht, die spätere Meldung nennt die Ursache nicht. | `src/app/hauptfenster.cpp`, `src/daten/sicherung.cpp`, `src/daten/speicher.cpp` | behoben: 82cbb1f4, bc60df7a: Warnung unter 500 MB und volle Platte als Ursache in der Meldung; tst_sicherung::volleUndFremdeKonten, Gegenprobe rot (Statuszeile im Hauptfenster selbst ohne Test). |
 | R2-TQ-2 | Kein Test prüft, was geschieht, wenn das Speichern erst beim Abschließen der Datei scheitert. | `tests/tst_speicher.cpp` | behoben: 82cbb1f4: volle Platte wird mit Dateigrößengrenze nachgestellt; tst_sicherung::volleUndFremdeKonten, Gegenprobe rot. |
-| R2-TQ-4 | 63 von 189 Tests laufen auf GitHub nicht mit, weil Python mit behave, Node und makensis im Container fehlen; ein grüner Lauf sagt darüber nichts. | `paket/linux/Dockerfile` | behoben: 675c83e6, 7ccc2082: behave, Node, makensis im Linux-Abbild; hier nicht prüfbar, kein Test; erster GitHub-Lauf führt bisher übersprungene Tests aus und kann rot sein. windows_installer braucht zusätzlich wine und läuft weiterhin nicht. |
+| R2-TQ-4 | 63 von 189 Tests laufen auf GitHub nicht mit, weil Python mit behave, Node und makensis im Container fehlen; ein grüner Lauf sagt darüber nichts. | `paket/linux/Dockerfile` | offen |
 | R2-TQ-5 | Kein Test prüft, ob die Warnungen im Mehrplatzbetrieb wirklich am Bildschirm erscheinen. | `src/app/netzselbsttest.cpp` | behoben: ef9ee695: Netz-Selbsttest prüft eine Warnung wirklich am Bildschirm, Gegenprobe rot; nur dieser eine Meldungsweg. |
 | D3-1 | Der Turnierrechner kann mitten im Betrieb einschlafen | `docs/hilfe-turniertag.md`, `src/app/digiseite.cpp`, `src/app/netzbetrieb.cpp`, `src/app/wachhalten.cpp` | behoben: bc60df7a: Rechner bleibt wach, solange Digis oder Arbeitsplätze verbunden sind; tst_digiablage::rechnerBleibtWach, Gegenprobe rot (echte Wirkung unter Windows/macOS nicht geprüft). |
 | G-V5 | Bestätigte Teamänderung fehlt nach Wechsel auf eine ältere Sicherung | `src/app/netzbetrieb.cpp`, `src/app/netzbetrieb.h`, `src/app/tst_netzbetrieb.cpp` | behoben: 4395a41f: bestätigte Teamänderungen kommen auf die Prüfliste; tst_netzbetrieb::aufstellungNachAeltererSicherung, Gegenprobe rot. |
