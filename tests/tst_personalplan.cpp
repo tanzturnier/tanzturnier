@@ -324,7 +324,13 @@ private slots:
         v.turniere[1].flaecheId = 2; // gleichzeitig mit Turnier 1
         for (Turnier &t : v.turniere)
             t.wertungsrichterIds = {1};
-        v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere.push_back(turnier(6));
+        v.turniere[5].wertungsrichterIds = {1};
+        v.turniere[5].ablauf.zustand = Ablaufzustand::Abgeschlossen; // vorbei: wird nicht genannt
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[2].ablauf.runde = 0;
+        v.turniere[2].ablauf.schritt = Ablaufschritt::Wertung;
+        v.turniere[2].runden.emplace_back();
         v.turniere[4].wertungsrichterIds = {1, 3};
         const auto l = planeSammelersatz(v, kTag, 1, 3, [](int id) { return id == 4 ? std::string("AP2") : std::string(); });
         using St = Ersatzzeile::Stand;

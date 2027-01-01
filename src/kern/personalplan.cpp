@@ -850,11 +850,12 @@ std::vector<Ersatzzeile> planeSammelersatz(const Veranstaltung &v, const std::st
     for (std::size_t i = 0; i < v.turniere.size(); ++i) {
         const Turnier &t = v.turniere[i];
         if (t.datum.substr(0, 10) != tag || !enthaelt(t.wertungsrichterIds, altId) || fuehrendesTurnier(v, t)
-            || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+            || t.ablauf.zustand == Ablaufzustand::Ausgefallen
+            || t.ablauf.zustand == Ablaufzustand::Abgeschlossen) // vorbei: nichts zu ersetzen, nichts zu nennen
             continue;
         Ersatzzeile z;
         z.turnierId = t.id;
-        if (turnierHatBegonnen(t) || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        if (turnierHatBegonnen(t))
             z.stand = Ersatzzeile::Stand::Begonnen;
         else if (z.rechner = bearbeitetVon ? bearbeitetVon(t.id) : std::string(); !z.rechner.empty())
             z.stand = Ersatzzeile::Stand::Gesperrt;
