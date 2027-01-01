@@ -272,6 +272,24 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         pruefe(text.contains(QStringLiteral("Startgeld")), QStringLiteral("R2-KW-6: %1").arg(text));
     }
 
+    // R2-UX-2: Vorkommnisse schon während des Turniers
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Musikanlage ausgefallen"); });
+        s.zeige(0);
+        QAction *a = aktion(s, "vorkommnis");
+        if (a && a->isVisible())
+            a->trigger();
+        pruefe(a && QString::fromStdString(t.ablauf.vorkommnisse).contains(QStringLiteral("Musikanlage ausgefallen")),
+               QStringLiteral("R2-UX-2: Vorkommnis im Schritt „Wertung“ eintragen"));
+    }
+
 }
 
 } // namespace tz

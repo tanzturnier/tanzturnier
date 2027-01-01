@@ -13877,6 +13877,18 @@ Really change?</translation>
         <translation>Draws the partners for this round in both competitions at once, leaders and followers, and forms the heats from them</translation>
     </message>
     <message>
+        <source>Vorkommnis notieren …</source>
+        <translation>Record an incident …</translation>
+    </message>
+    <message>
+        <source>Vorkommnis notieren</source>
+        <translation>Record an incident</translation>
+    </message>
+    <message>
+        <source>Besonderes Vorkommnis (steht im Turnierbericht):</source>
+        <translation>Special incident (appears in the competition report):</translation>
+    </message>
+    <message>
         <source>Verwarnung …</source>
         <translation>Warning …</translation>
     </message>

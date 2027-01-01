@@ -1576,6 +1576,25 @@ QWidget *AblaufSeite::baueWertung()
     // Die Liste der Vermerke und „Vermerk entfernen“ erscheinen erst mit dem ersten Vermerk.
     auto *knoepfe = new QHBoxLayout;
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
+    m_ausfallPaar->setObjectName(QStringLiteral("ausfallPaar"));
+    // R2-UX-2: Vorkommnisse nicht erst am Turnierende, solange man sie noch weiß.
+    m_vorkommnis = m_sonderMenue->addAction(tr("Vorkommnis notieren …"));
+    m_vorkommnis->setObjectName(QStringLiteral("vorkommnis"));
+    connect(m_vorkommnis, &QAction::triggered, this, [this] {
+        Turnier *t = turnier();
+        if (!t)
+            return;
+        const QString titel = tr("Vorkommnis notieren"), feld = tr("Besonderes Vorkommnis (steht im Turnierbericht):");
+        const QString text = (m_text ? m_text(titel, feld) : QInputDialog::getMultiLineText(this, titel, feld)).trimmed();
+        t = turnier(); // während des Dialogs kann das Netz den Stand ersetzt haben
+        if (!t || text.isEmpty())
+            return;
+        std::string &alle = t->ablauf.vorkommnisse;
+        alle += (alle.empty() ? "" : "\n") + text.toStdString();
+        t->ablauf.berichtErstellt = false;
+        geaendert();
+        aktualisiereStatus();
+    });
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
     m_verwarnung = m_sonderMenue->addAction(tr("Verwarnung …"));
@@ -2986,6 +3005,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
     m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
+    m_vorkommnis->setVisible(s != Ablaufschritt::Turnierende && t->ablauf.zustand != Ablaufzustand::Abgeschlossen); // dort steht das Feld
     m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || istDuellfinale(*r)) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
     m_rueckzug->setVisible(ermittlung);
