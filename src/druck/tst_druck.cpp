@@ -562,6 +562,10 @@ private slots:
             for (const Zeile &z : a.zeilen)
                 plaetze << z.zellen[0] + u'/' + z.zellen[1]; // Platz/Nr.
         QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
+        // MT3-7: Auf der Siegerehrungsliste steht auch das Kleine Finale.
+        const Dokument se = siegerehrungsliste(v, 0, true);
+        QVERIFY2(se.fehler.isEmpty(), qPrintable(se.fehler));
+        QCOMPARE(se.abschnitte[0].zeilen.size(), 8);
 
         // Turnierbericht: wer in welchen Runden getanzt hat (TSO G I 11.11); Nr. 1 tauscht im Finale, Nr. 2 ist nicht erfasst
         {

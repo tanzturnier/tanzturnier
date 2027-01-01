@@ -81,7 +81,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &eigenes)
         return e;
     }
     for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
-        if (!gehoertZurSiegerehrung(stand, z))
+        if (!stehtAufSiegerehrungsliste(stand, z))
             continue;
         if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
             e.mitDisqualifikation = true;

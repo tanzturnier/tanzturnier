@@ -830,6 +830,13 @@ bool gehoertZurSiegerehrung(const Turnierendstand &e, const Ergebniszeile &z)
     return (e.getanzt && gehoertZurEndrunde(*e.getanzt, z.letzteRunde)) || (e.kombiniert && z.platz.von >= 1 && z.platz.von <= 3);
 }
 
+bool stehtAufSiegerehrungsliste(const Turnierendstand &e, const Ergebniszeile &z)
+{
+    return gehoertZurSiegerehrung(e, z)
+           || (e.getanzt && z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(e.getanzt->runden.size())
+               && e.getanzt->runden[static_cast<std::size_t>(z.letzteRunde)].phase == "kleines-finale");
+}
+
 std::string kombinationsvermerk(const Veranstaltung &v, const Turnier &t, bool englisch)
 {
     const Turnier *f = t.kombination.gesetzt() ? &t : fuehrendesTurnier(v, t);
