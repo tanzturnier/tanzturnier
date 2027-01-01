@@ -83,16 +83,6 @@ int jahr(const std::string &datum) { return datum.size() >= 4 ? std::atoi(datum.
 std::string uhr(const std::string &iso) { return iso.size() >= 16 ? iso.substr(11, 5) : iso; }
 
 // Dieselbe Person kann als Wertungsrichter und als Funktionär geführt sein.
-std::string namensschluessel(const std::string &name)
-{
-    std::string s;
-    for (const char c : name)
-        if (c != ' ' || (!s.empty() && s.back() != ' '))
-            s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    while (!s.empty() && s.back() == ' ')
-        s.pop_back();
-    return s.empty() ? s : "n:" + s;
-}
 std::vector<std::string> schluessel(const std::string &name, const std::string &dtvId)
 {
     std::vector<std::string> l;
@@ -109,6 +99,17 @@ const std::vector<Planrolle> kRollen{Planrolle::Wertungsrichter, Planrolle::Turn
 bool ueberlappt(const Einsatzzeit::Block &a, const Einsatzzeit::Block &b) { return a.von < b.bis && b.von < a.bis; }
 
 } // namespace
+
+std::string namensschluessel(const std::string &name)
+{
+    std::string s;
+    for (const char c : name)
+        if (c != ' ' || (!s.empty() && s.back() != ' '))
+            s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    while (!s.empty() && s.back() == ' ')
+        s.pop_back();
+    return s.empty() ? s : "n:" + s;
+}
 
 // --- Lizenzen ----------------------------------------------------------------------
 

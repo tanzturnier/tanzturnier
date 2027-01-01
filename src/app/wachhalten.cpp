@@ -23,11 +23,17 @@ namespace tz {
 
 #if defined(Q_OS_WIN)
 struct Wachhalter::Teil {
-    explicit Teil(bool bildschirm)
+    explicit Teil(bool b) : bildschirm(b) { zaehler().nimm(bildschirm); }
+    ~Teil() { zaehler().gib(bildschirm); }
+    static Wachzaehler &zaehler()
     {
-        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | (bildschirm ? ES_DISPLAY_REQUIRED : 0));
+        static Wachzaehler z([](Wachzaehler::Zustand s) {
+            using Z = Wachzaehler::Zustand;
+            SetThreadExecutionState(ES_CONTINUOUS | (s == Z::Frei ? 0 : ES_SYSTEM_REQUIRED) | (s == Z::RechnerUndBildschirm ? ES_DISPLAY_REQUIRED : 0));
+        });
+        return z;
     }
-    ~Teil() { SetThreadExecutionState(ES_CONTINUOUS); }
+    bool bildschirm;
 };
 #elif defined(Q_OS_MACOS)
 struct Wachhalter::Teil {
@@ -61,11 +67,28 @@ struct Wachhalter::Teil {
 Wachhalter::Wachhalter(bool bildschirm) : m(std::make_unique<Teil>(bildschirm)) {}
 Wachhalter::~Wachhalter() = default;
 
+void Wachzaehler::nimm(bool bildschirm)
+{
+    ++(bildschirm ? m_bildschirm : m_rechner);
+    setze();
+}
+
+void Wachzaehler::gib(bool bildschirm)
+{
+    --(bildschirm ? m_bildschirm : m_rechner);
+    setze();
+}
+
+void Wachzaehler::setze() const
+{
+    m_setze(m_bildschirm > 0 ? Zustand::RechnerUndBildschirm : m_rechner > 0 ? Zustand::Rechner : Zustand::Frei);
+}
+
 bool mussWachBleiben(const Webserver &server, int arbeitsplaetze)
 {
     auto &s = const_cast<Webserver &>(server); // verbindungen() ist nicht const
     const auto digis = s.verbindungen().digis();
-    return arbeitsplaetze > 0 || !server.digi().freigaben().isEmpty() || server.browserDigis() > 0 || server.gegenstellen() > 0
+    return arbeitsplaetze > 0 || !server.digi().freigaben().isEmpty() || server.browserDigis() > 0 || server.checkinTerminals() > 0 || server.gegenstellen() > 0
            || std::ranges::any_of(digis, &DigiGeraet::verbunden);
 }
 

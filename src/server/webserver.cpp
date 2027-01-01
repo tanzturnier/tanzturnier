@@ -445,6 +445,14 @@ int Webserver::browserDigis() const
                                           [](const QDeadlineTimer &t) { return !t.hasExpired(); }));
 }
 
+int Webserver::checkinTerminals() const
+{
+    constexpr qint64 kKontaktMs = 60'000; // die Seite fragt alle 8 s an
+    const QList<Leitungszugang::Sitzung> l = m_terminals.sitzungen();
+    const qint64 seit = QDateTime::currentMSecsSinceEpoch() - kKontaktMs;
+    return static_cast<int>(std::count_if(l.cbegin(), l.cend(), [seit](const Leitungszugang::Sitzung &s) { return s.letzterKontakt >= seit; }));
+}
+
 void Webserver::routenDigi()
 {
     using Methode = HttpMethode;

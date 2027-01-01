@@ -2,6 +2,8 @@
 // Anlass: Rückmeldungen aus der Praxis vom 2027-01-01. Namen ERFUNDEN.
 #include "seiten.h"
 #include "stammseiten.h"
+#include "esvlizenzen.h"
+#include "esv/esvbestand.h"
 #include "kern/personalplan.h"
 
 #include <QCheckBox>
@@ -179,6 +181,59 @@ void leitungKopieren(const std::function<void(bool, const QString &)> &pruefe)
            QStringLiteral("Turnierleitung kopieren: gewählte Aufgaben übernommen, Protokoll und Wertungsrichter nicht"));
     pruefe(v.turniere[3].rollen.turnierleiterId == 0 && v.turniere[3].rollen.beisitzerIds.empty(),
            QStringLiteral("Turnierleitung kopieren: kein Turnierleiter und Beisitzer bei der WDSF"));
+
+    // R4-DTV-Z-02: Beim Kopieren fehlte die Warnung zur Turnierleiterlizenz, die bei der Auswahl von Hand kommt.
+    {
+        const QString echt = esvBestandDatei();
+        setzeEsvBestandDatei(QStringLiteral("/gibt/es/nicht/bestand.tze")); // nie der Bestand dieses Rechners
+        QStringList warnungen;
+        leitungslizenzErsatz() = [&warnungen](const QString &x) { warnungen << x; };
+        const Veranstaltung stand = v;
+        for (Funktionaer &f : v.funktionaere) {
+            f.verbandsId = "DE10000000" + std::to_string(f.id);
+            f.esvLizenzen = {{f.id == 1 ? "TL" : "WR-A-Std"}, "2027-03-01", 2027, false}; // nur Leitung 1 darf leiten
+        }
+        for (Turnier &t : v.turniere)
+            t.datum = "2027-03-06";
+        for (const bool leitung : {true, false}) {
+            v.turniere[1].rollen = {};
+            v.turniere[3].rollen = {};
+            warnungen.clear();
+            d = seite.kopierdialog(leitung);
+            d->show();
+            d->findChild<QListWidget *>()->item(0)->setCheckState(Qt::Checked);
+            d->findChild<QListWidget *>()->item(2)->setCheckState(Qt::Checked); // WDSF: keine Lizenz des DTV nötig
+            if (!leitung)
+                d->findChildren<QCheckBox *>().first()->setChecked(true);
+            d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+            const QString w = warnungen.join(u'\n');
+            pruefe(warnungen.size() == 1 && w.count(u'\n') == 0 && w.contains(QStringLiteral("Leitung 2")) && w.contains(QStringLiteral("Beisitzer"))
+                       && v.turniere[1].rollen.beisitzerIds == std::vector<int>{2},
+                   QStringLiteral("Turnierleitung kopieren (%1): fehlende Lizenz gewarnt, trotzdem kopiert (%2)").arg(leitung ? QStringLiteral("eigener Dialog") : QStringLiteral("mit der Zuteilung"), w));
+        }
+        leitungslizenzErsatz() = {};
+        setzeEsvBestandDatei(echt);
+        v = stand;
+    }
+
+    // R4-BC-1: Übernimmt jemand aus dem Wertungsgericht während des Turniers die Leitung, nennen Frage und Bericht beides.
+    {
+        Veranstaltung w = v;
+        w.wertungsrichter[1].name = w.funktionaere[1].name;
+        Turnier &t = w.turniere[2];
+        t.wertungsrichterIds = {1, 2, 3};
+        t.rollen.turnierleiterId = 1;
+        Rollen neu = t.rollen;
+        neu.turnierleiterId = 2;
+        QString frage;
+        const bool ok2 = leitungswechselBestaetigt(nullptr, w, t, neu, "2027-03-06T12:00:00", [&frage](const QString &, const QString &f) {
+            frage = f;
+            return QStringLiteral("Erkrankt");
+        });
+        pruefe(ok2 && frage.contains(QStringLiteral("leitet es zugleich")) && !t.ablauf.vermerke.empty()
+                   && t.ablauf.vermerke.back().text.find("leitet es zugleich") != std::string::npos,
+               QStringLiteral("Wechsel in der Turnierleitung: wertet und leitet zugleich steht in Frage und Bericht"));
+    }
 
     v.turniere[1].rollen = {};
     for (const bool mit : {false, true}) {

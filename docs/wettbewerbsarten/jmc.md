@@ -168,6 +168,9 @@ Schreibweise der Fundstellen:
   - Formationen, die nicht bei einem Ligaturnier tanzen. Abgeleitet: I 17.1 nennt die Platzierungsrunde nur für Ligaturniere.
 - Stichrunde nur bei Deutschen Meisterschaften um Platz 1 und 2 und bei Qualifikationsturnieren (I 17.8)
 - Formationsturniere werden nicht geschachtelt. Ausnahmen entscheiden Gebiets- bzw. DTV-Beauftragter (I 16.2).
+  - Die Regelprüfung im Zeitplan gibt einen Hinweis, wenn auf derselben Fläche zwischen zwei Runden ein anderes Turnier tanzt. Siegerehrungen und freie Blöcke zählen nicht.
+  - „Optimieren“ hält die Runden beieinander. Ist ein Turnier schon geschachtelt, kann das genehmigt sein und bleibt möglich.
+  - Annahme: gilt nur für Formationen, nicht für Small Groups.
 - In Ausnahmefällen, etwa aus Jugendschutzgründen, sind Abweichungen vom Ablauf zulässig (I 16.1.4).
 
 ### Rundenablauf Solo/Duo (I 60)

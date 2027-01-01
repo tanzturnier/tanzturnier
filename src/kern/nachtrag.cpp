@@ -138,10 +138,13 @@ void bestaetigeNachmeldungen(Turnier &t, const std::string &jetzt)
         m.nachmeldungOffen = false;
 }
 
-std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t)
+namespace {
+
+// Wie fehltInErsterRunde, aber auch nach der ersten Wertung.
+std::vector<int> anwesendOhneErsteRunde(const Veranstaltung &v, const Turnier &t)
 {
     if (t.runden.empty() || t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen
-        || wertungsgerichtGesperrt(t) || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
+        || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
         return {};
     std::vector<int> fehlen = starterfeldErsteRunde(t, true, regelnDesTurniers(v, t));
     const std::vector<int> dq = disqualifizierte(t);
@@ -150,6 +153,13 @@ std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t)
         return enthaelt(t.runden.front().startnummern, nr) || enthaelt(dq, nr) || (s && s->gesperrt); // gesperrt: tanzt nicht
     });
     return fehlen;
+}
+
+} // namespace
+
+std::vector<int> fehltInErsterRunde(const Veranstaltung &v, const Turnier &t)
+{
+    return wertungsgerichtGesperrt(t) ? std::vector<int>() : anwesendOhneErsteRunde(v, t);
 }
 
 std::string nachtragHindernis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &nummern)
@@ -261,11 +271,24 @@ std::string gruppenDesStarters(const Turnier &t, const Runde &r, int nr)
 
 std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier &t)
 {
-    const std::vector<int> fehlen = fehltInErsterRunde(v, t);
+    std::vector<int> fehlen = anwesendOhneErsteRunde(v, t);
+    const bool gewertet = wertungsgerichtGesperrt(t);
+    if (gewertet) // später noch aufgenommen (paarFehltHindernis): tanzt mit
+        std::erase_if(fehlen, [&](int nr) {
+            return std::any_of(t.runden.begin(), t.runden.end(), [nr](const Runde &r) { return enthaelt(r.startnummern, nr) || enthaelt(r.direktWeiter, nr); });
+        });
     if (fehlen.empty())
         return {};
     std::vector<std::string> l;
     const std::string name = rundenName(t, 0);
+    if (gewertet) {
+        for (int nr : fehlen) {
+            const Starter *s = starterMitNummer(v, t, nr);
+            l.push_back(satz("Nr. %1 (%2) ist anwesend, tanzt aber nicht mit. Ohne das Paar gewertet: %3.", nr, s ? anzeigename(*s) : std::string(), name));
+        }
+        l.push_back(satz("Nächster Schritt: Die Turnierleitung entscheidet. Bleibt es dabei, das Paar im Check-in auf „fehlt“ stellen; dann verschwindet dieser Hinweis."));
+        return l;
+    }
     for (int nr : fehlen) {
         const Starter *s = starterMitNummer(v, t, nr);
         const std::string wer = s ? anzeigename(*s) : std::string();

@@ -31,6 +31,14 @@ void neuerStarter(Veranstaltung &v)
     v.starter.push_back(s);
 }
 
+// Die ersten `weiter` Paare bekommen alle Kreuze.
+void werteKlar(Runde &r, int weiter)
+{
+    for (auto &tanz : r.wertungen)
+        for (size_t i = 0; i < tanz.size(); ++i)
+            std::fill(tanz[i].begin(), tanz[i].end(), static_cast<int>(i) < weiter ? 1 : 0);
+}
+
 // Ein Turnier, `paare` anwesend, erste Runde angelegt und in `gruppen` Gruppen gelost (0 = nicht gelost).
 Veranstaltung ausgelost(int paare, int gruppen, Losart art = Losart::JeTanz, const char *zulassung = "")
 {
@@ -97,9 +105,58 @@ private slots:
         const std::string c = checkinRundenhinweis(v, v.turniere[0], 21, "Hgr. C Latein");
         QVERIFY(c.find("Hgr. C Latein") != std::string::npos && c.find("Nr. " + std::to_string(nr)) != std::string::npos);
         QVERIFY(checkinRundenhinweis(v, v.turniere[0], 1, "").empty());
-        // Sobald gewertet ist, bleibt es still; die Runde läuft dann ohne das Paar.
-        v.turniere[0].runden[0].wertungen[0][0][0] = 1;
-        QVERIFY(fehltInErsterRunde(v, v.turniere[0]).empty() && !hinweis(v, "Nr."));
+        // R4-GV-1: Auch nach der ersten Wertung und in jedem Schritt bis zum Abschluss bleibt der Hinweis stehen, mit anderem nächsten Schritt.
+        Turnier &t = v.turniere[0];
+        t.runden[0].wertungen[0][0][0] = 1;
+        QVERIFY(fehltInErsterRunde(v, t).empty()); // aufnehmen lässt es sich nicht mehr
+        for (const Ablaufschritt s : {Ablaufschritt::Wertung, Ablaufschritt::Qualifikation, Ablaufschritt::Turnierende}) {
+            t.ablauf.schritt = s;
+            QVERIFY(hinweis(v, "Max Muster21") && hinweis(v, "tanzt aber nicht mit") && !hinweis(v, "aufnehmen"));
+        }
+        werteKlar(t.runden[0], 12);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 12, Rundenart::Zwischenrunde));
+        t.ablauf.runde = 1;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QVERIFY(hinweis(v, "Max Muster21"));
+        // In eine spätere Runde aufgenommen, als fehlend eingetragen oder abgeschlossen: still.
+        Veranstaltung w = v;
+        QVERIFY(nimmFehlendesPaarAuf(w.turniere[0], 1, nr));
+        QVERIFY(!hinweis(w, "Nr."));
+        w = v;
+        meldungVon(w.turniere[0], 21)->anwesenheit = Anwesenheit::FehltEntschuldigt;
+        QVERIFY(!hinweis(w, "Nr."));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QVERIFY(!hinweis(v, "Nr."));
+    }
+
+    // R4-BC-2: Ein disqualifiziertes Paar ließ sich über „Paar fehlt“ wieder aufnehmen; bei einem ausgeschiedenen fehlte die Runde.
+    void fehlendesPaarDisqualifiziertOderAusgeschieden()
+    {
+        Veranstaltung v = ausgelost(20, 0);
+        Turnier &t = v.turniere[0];
+        werteKlar(t.runden[0], 12);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 12, Rundenart::Zwischenrunde));
+        const std::vector<int> &weiter = t.runden[1].startnummern;
+        std::vector<int> raus;
+        for (int nr : t.runden[0].startnummern)
+            if (std::find(weiter.begin(), weiter.end(), nr) == weiter.end())
+                raus.push_back(nr);
+        QVERIFY(raus.size() >= 2);
+        QVERIFY(paarFehltHindernis(t, 1, raus[0]).empty());
+        QCOMPARE(paarFehltHinweis(t, 1, raus[0]), std::string("Nr. " + std::to_string(raus[0]) + " ist schon ausgeschieden (Vorrunde)."));
+        QVERIFY(paarFehltHinweis(t, 0, raus[0]).empty());
+        QVERIFY(paarFehltHinweis(t, 1, 999).empty());
+        {
+            Turnier h = t; // direkt Qualifizierte tanzen die Hoffnungsrunde nicht mit und sind nicht ausgeschieden
+            h.runden.push_back(h.runden[1]);
+            h.runden[1].direktWeiter = {raus[0]};
+            QVERIFY(paarFehltHinweis(h, 2, raus[0]).empty());
+            QVERIFY(!paarFehltHinweis(h, 2, raus[1]).empty());
+        }
+        t.runden[0].ausfaelle.push_back({raus[1], 0, Ausfallart::Disqualifikation, false, {}, {}});
+        QVERIFY(paarFehltHindernis(t, 1, raus[1]).find("disqualifiziert") != std::string::npos);
+        QVERIFY(!nimmFehlendesPaarAuf(t, 1, raus[1]));
+        QVERIFY(nimmFehlendesPaarAuf(t, 1, raus[0])); // ausgeschieden: nach der Rückfrage weiter möglich
     }
 
     // Vorläufig gesperrt (kern/paarsperre.h): kein Hinweis, bis die Sperre aufgehoben ist.
