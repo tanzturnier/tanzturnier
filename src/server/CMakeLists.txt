@@ -1,5 +1,5 @@
-include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp (AES-256-GCM)
-add_library(server STATIC summenschutz.h summenschutz.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
+include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp, digifilm.cpp (AES-256-GCM)
+add_library(server STATIC summenschutz.h summenschutz.cpp digifilm.h digifilm.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
     checkinterminal.h checkinterminal.cpp leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp
@@ -56,7 +56,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_qrcode COMMAND tst_qrcode)
 
     add_executable(tst_digi tst_digi.cpp)
-    target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
+    target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets OpenSSL::Crypto)
     add_test(NAME tst_digi COMMAND tst_digi)
 
     # Suche der Digi-App im Netz (Bonjour).
