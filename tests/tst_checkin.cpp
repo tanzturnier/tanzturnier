@@ -393,17 +393,24 @@ private slots:
             QCOMPARE(f.empty(), offen);
         }
         // Kombiniert: Getanzt wird im führenden Turnier, dessen Stand zählt auch für das andere.
-        for (const bool gewertet : {false, true}) {
+        // Steht dort eine Runde, käme die Nachmeldung nicht mehr hinüber: Das Paar tanzte nicht mit.
+        for (const int runden : {0, 1, 2}) { // keine, angelegt, gewertet
             Veranstaltung v = veranstaltung();
             v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
             v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
             Turnier &fuehrend = v.turniere[0];
             fuehrend.kombination.mitTurnierIds = {v.turniere[1].id};
-            fuehrend.runden.resize(1);
-            fuehrend.runden[0].startnummern = {1};
-            fuehrend.runden[0].wertungen = {{{gewertet ? 1 : 0}}};
+            std::erase_if(fuehrend.meldungen, [](const Meldung &m) { return m.starterId == 2; }); // sonst schon gemeldet, siehe tst_kombiniert
+            if (runden > 0) {
+                fuehrend.runden.resize(1);
+                fuehrend.runden[0].startnummern = {1};
+                fuehrend.runden[0].wertungen = {{{runden == 2 ? 1 : 0}}};
+            }
             const std::vector<int> l = nachmeldbareTurniere(v, sa, 2);
-            QCOMPARE(std::count(l.begin(), l.end(), 1) > 0, !gewertet);
+            QCOMPARE(std::count(l.begin(), l.end(), 1) > 0, runden == 0);
+            std::string f;
+            QCOMPARE(meldeNachImCheckin(v, 1, 2, &f) > 0, runden == 0);
+            QCOMPARE(f.find("Paar nachmelden") != std::string::npos, runden == 1);
         }
     }
 

@@ -10,6 +10,7 @@
 #include "esv/esv.h"
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
+#include "kern/checkin.h"
 #include "kern/formation.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -426,6 +427,16 @@ private slots:
         v.turniere[0].kombination.genehmigtVon = "Lena Sportwart";
         QVERIFY2(kombinationshindernis(v, v.turniere[0]).find("noch im Partnerturnier") != std::string::npos,
                  kombinationshindernis(v, v.turniere[0]).c_str());
+        // Auch nach „Turnier beginnen“ zu sehen, aber ohne Sperre: Übernehmen kann nur der Hauptrechner, und der ist
+        // vielleicht nicht erreichbar. Vor der ersten Runde fragt das Programm (Ablauf dtv-kombiniert).
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Checkin;
+        for (Meldung &m : v.turniere[0].meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        v.turniere[0].wertungsrichterIds = {1, 2, 3};
+        const Hindernis h = weiterHindernis(v, v.turniere[0], k);
+        QVERIFY2(h.stand.find("noch im Partnerturnier") != std::string::npos, (h.stand + h.text).c_str());
+        QVERIFY2(h.art == Hindernisart::Keins, h.text.c_str());
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Pruefung;
         QVERIFY(kombiniere(v, 1, 2, "Lena Sportwart", "").find("in beiden Turnieren gemeldet") != std::string::npos);
         v.turniere[1].meldungen.back().starterId = 99;
         QVERIFY(kombiniere(v, 1, 2, "Lena Sportwart", "").empty());
@@ -438,6 +449,35 @@ private slots:
             for (const Meldung &m : t.meldungen)
                 QCOMPARE(m.ursprungTurnierId, 0);
         QVERIFY(!istKombiniert(v, v.turniere[1]));
+    }
+
+    // Meldungen zum Partner (Startliste, Starter, Check-in, WDSF): Wer schon im führenden steht, hätte doppeltes Startgeld,
+    // wer nach dessen erster Runde dazukommt, tanzte ohne Hinweis nicht mit.
+    void meldungZumPartnerGesperrt()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D", {1, 3, 4, 7, 9}, false);
+        QVERIFY(nachmeldungGesperrt(v, v.turniere[1], 99).empty());
+        QVERIFY(kombiniere(v, 1, 2, "", "").empty());
+        const int gewandert = findeMeldung(v.turniere[0], 2)->starterId;
+        for (const bool runde : {false, true}) {
+            if (runde)
+                v.turniere[0].runden.resize(1);
+            QVERIFY(nachmeldungGesperrt(v, v.turniere[1], gewandert).find("Schon gemeldet") != std::string::npos);
+            QCOMPARE(nachmeldungGesperrt(v, v.turniere[1], 99).find("Paar nachmelden") != std::string::npos, runde);
+            QCOMPARE(nachmeldungGesperrt(v, v.turniere[1], 0).empty(), !runde); // neuer Starter
+            QVERIFY(nachmeldungGesperrt(v, v.turniere[0], 99).empty()); // im führenden geht es
+            const std::vector<int> l = nachmeldbareTurniere(v, {}, gewandert);
+            QVERIFY(std::find(l.begin(), l.end(), 1) == l.end());
+            std::string f;
+            QCOMPARE(meldeNachImCheckin(v, 1, gewandert, &f), 0);
+            QVERIFY(v.turniere[1].meldungen.empty());
+        }
+        // Steht trotzdem eine dort (zwei Rechner zugleich): Der Hinweis nennt den Weg, der noch geht.
+        Meldung m;
+        m.starterId = 99;
+        v.turniere[1].meldungen.push_back(m);
+        const std::vector<std::string> h = kombinationshinweise(v, v.turniere[0]);
+        QVERIFY(std::any_of(h.begin(), h.end(), [](const std::string &x) { return x.find("in keiner Runde") != std::string::npos; }));
     }
 
     void verknuepfenAbgelehnt()

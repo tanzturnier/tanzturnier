@@ -84,6 +84,9 @@ std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const st
 std::string loeseKombination(Veranstaltung &v, int fuehrendId);
 // Meldungen, die nach dem Verknüpfen noch im Partnerturnier stehen.
 int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend);
+// Warum ein Starter dem Partner nicht mehr gemeldet werden darf: im führenden Turnier schon gemeldet (Startgeld und
+// Meldung wären doppelt) oder dort steht eine Runde (er tanzte nicht mit). Leer = zulässig. starterId 0: neuer Starter.
+std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId);
 
 // Nach unterlagenVeraltet am führenden Turnier: Auch die ESV-Dateien der Partner nennen das alte Ergebnis und gelten als
 // nicht erstellt. Läuft nach jeder Änderung am maßgeblichen Stand. true: mindestens ein Partner geändert.

@@ -1775,6 +1775,13 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             h.stand = satz("%1 von %2 Paaren anwesend, %3 offen", anwesend, gemeldet, offen);
             h.rest = satz("Noch %1 offen", offen);
         }
+        // Erst jetzt im Partner nachgemeldet. Hält nicht auf, legeErsteRundeMitDialogAn fragt: Übernehmen kann nur der
+        // Hauptrechner, und der ist vielleicht nicht erreichbar.
+        if (const int n = t.runden.empty() ? offeneMeldungenImPartner(v, t) : 0) {
+            const std::string steht = n == 1 ? satz("Meldung steht") : satz("Meldungen stehen");
+            h.stand = satz("%1; %2 %3 noch im Partnerturnier", h.stand, n, steht);
+            h.rest = h.stand;
+        }
         return h;
     }
     case Ablaufschritt::Rundenermittlung:

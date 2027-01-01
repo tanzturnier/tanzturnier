@@ -427,6 +427,18 @@ std::vector<const Turnier *> gemeinsamGetanzt(const Veranstaltung &v, const Turn
     return l;
 }
 
+std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    const Turnier *f = fuehrendesTurnier(v, t);
+    if (!f)
+        return {};
+    if (meldungVon(*f, starterId))
+        return satz("Schon gemeldet: Gemeinsam getanzt wird in „%1“, dort steht die Meldung.", name(*f));
+    if (!f->runden.empty()) // übernehmen geht nicht mehr (kombiniere)
+        return satz("Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.", name(*f));
+    return {};
+}
+
 std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<std::string> h;
@@ -464,8 +476,11 @@ std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turn
                          "Turnierbericht mit Namen (%2).",
                          fsFuer(rw, t, "entscheidung"), fsFuer(rw, t, "genehmigung")));
     if (const int n = offeneMeldungenImPartner(v, t))
-        h.push_back(satz("Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.", n,
-                         (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
+        h.push_back(t.runden.empty()
+                        ? satz("Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", n,
+                               (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen")))
+                        : satz("Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde – hier „Paar nachmelden …“ wählen und die "
+                               "Meldung dort streichen.", n, (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
     std::set<int> erlaubt(t.kombination.mitTurnierIds.begin(), t.kombination.mitTurnierIds.end());
     for (const Meldung &m : t.meldungen)
         if (m.ursprungTurnierId != 0 && !erlaubt.count(m.ursprungTurnierId))
@@ -495,7 +510,7 @@ std::string kombinationshindernis(const Veranstaltung &v, const Turnier &fuehren
                     "„Kombiniertes Turnier“ eintragen.",
                     fsFuer(rw, fuehrend, "genehmigung"), fsFuer(rw, fuehrend, "entscheidung"));
     if (const int n = offeneMeldungenImPartner(v, fuehrend))
-        return satz("Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.", n,
+        return satz("Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", n,
                     (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen")));
     return {};
 }

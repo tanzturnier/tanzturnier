@@ -3814,6 +3814,21 @@ void AblaufSeite::nachmeldeDialog()
     QDialog d(this);
     d.setWindowTitle(starterText(*m_k.v, *t, tr("Paar nachmelden")));
     auto *form = new QFormLayout(&d);
+    // Gemeinsam getanzt: Zu welchem der Turniere das Paar gehört, entscheidet über Platz, Startgeld und ESV-Datei (F I 7.1.10).
+    std::vector<const Turnier *> gemeinsam{t};
+    for (const Turnier *p : partnerturniere(*m_k.v, *t))
+        gemeinsam.push_back(p);
+    auto *zuTurnier = new QComboBox(&d);
+    zuTurnier->setObjectName(QStringLiteral("nachmeldenZu"));
+    zuTurnier->setPlaceholderText(tr("Bitte wählen"));
+    for (const Turnier *p : gemeinsam)
+        zuTurnier->addItem(titelVon(*m_k.v, *p), p->id);
+    zuTurnier->setCurrentIndex(gemeinsam.size() > 1 ? -1 : 0);
+    if (gemeinsam.size() > 1)
+        form->addRow(tr("Nachmelden zu"), zuTurnier);
+    else
+        zuTurnier->hide();
+    const auto ursprung = [&]() -> const Turnier & { return *gemeinsam[static_cast<std::size_t>(std::max(0, zuTurnier->currentIndex()))]; };
     auto *partner = new QLineEdit(&d);
     auto *partnerin = new QLineEdit(&d);
     auto *verein = new QLineEdit(&d);
@@ -3828,19 +3843,25 @@ void AblaufSeite::nachmeldeDialog()
     form->addRow(tr("Verein"), verein);
     // F I 6.6, C 12.4.1: mittanzender Sieger / Aufsteiger als solche vermerken.
     auto *art = new QComboBox(&d);
-    for (Sonderstart s : {Sonderstart::Keine, Sonderstart::MittanzenderSieger, Sonderstart::Aufsteiger})
-        if (nachmeldungGesperrt(*t, s).empty())
-            art->addItem(sonderstartName(s), static_cast<int>(s));
     form->addRow(tr("Art der Nachmeldung"), art);
-    if (!nachmeldungGesperrt(*t).empty()) {
-        auto *esv = new QLabel(tr("Die ESV erlaubt zu diesem Turnier keine Nachmeldungen, nur mittanzende Sieger und Aufsteiger."), &d);
-        esv->setObjectName(QStringLiteral("hinweis"));
-        esv->setWordWrap(true);
-        form->addRow(esv);
-    }
+    auto *esv = new QLabel(tr("Die ESV erlaubt zu diesem Turnier keine Nachmeldungen, nur mittanzende Sieger und Aufsteiger."), &d);
+    esv->setObjectName(QStringLiteral("hinweis"));
+    esv->setWordWrap(true);
+    form->addRow(esv);
+    const auto zeigeArten = [&, form, art, esv] { // was die ESV erlaubt, gilt je Turnier
+        const QVariant vorher = art->currentData();
+        art->clear();
+        for (Sonderstart s : {Sonderstart::Keine, Sonderstart::MittanzenderSieger, Sonderstart::Aufsteiger})
+            if (nachmeldungGesperrt(ursprung(), s).empty())
+                art->addItem(sonderstartName(s), static_cast<int>(s));
+        art->setCurrentIndex(std::max(0, art->findData(vorher)));
+        form->setRowVisible(esv, !nachmeldungGesperrt(ursprung()).empty());
+    };
+    zeigeArten();
+    connect(zuTurnier, &QComboBox::currentIndexChanged, &d, zeigeArten);
     // Nachmelder mit der Starterliste der ESV abgleichen (docs/anforderungen-dtv.md 5.1): nur per Nummer, nur hier.
     std::optional<EsvStarter> esvStarter;
-    if (t->ausEsv && t->esvNachmeldung) {
+    if (std::any_of(gemeinsam.begin(), gemeinsam.end(), [](const Turnier *p) { return p->ausEsv && p->esvNachmeldung; })) {
         auto *nummer = new QLineEdit(&d);
         nummer->setPlaceholderText(tr("DE-Nummer einer Person oder Starter-ID"));
         auto *holen = new QPushButton(tr("Aus der ESV ergänzen"), &d);
@@ -3951,6 +3972,8 @@ void AblaufSeite::nachmeldeDialog()
     form->addRow(k);
     connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    k->button(QDialogButtonBox::Ok)->setEnabled(zuTurnier->currentIndex() >= 0);
+    connect(zuTurnier, &QComboBox::currentIndexChanged, &d, [k](int i) { k->button(QDialogButtonBox::Ok)->setEnabled(i >= 0); });
     if (d.exec() != QDialog::Accepted || partner->text().trimmed().isEmpty() || gesperrt())
         return;
     // Schon in der Veranstaltung (anderes Turnier): denselben Starter melden, nicht verdoppeln.
@@ -4000,7 +4023,8 @@ void AblaufSeite::nachmeldeDialog()
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = Anwesenheit::Anwesend;
     m.sonderstart = static_cast<Sonderstart>(art->currentData().toInt());
-    merkeNachmeldung(*t, m);
+    m.ursprungTurnierId = ursprung().id == t->id ? 0 : ursprung().id;
+    merkeNachmeldung(ursprung(), m);
     vermerke(*t, jetzt(), "Nachmeldung",
              m.sonderstart == Sonderstart::Keine
                  ? satz("Nr. %1 nachgemeldet.", m.startnummer)

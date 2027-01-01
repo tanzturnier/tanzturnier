@@ -2813,10 +2813,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Combination: not recorded who approved it – decision before the start (%1), note with names in the competition report (%2).</translation>
     </message>
     <message>
-        <source>Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.</source>
-        <translation>Combination: %1 %2 still in the partner competition – transfer in the “Combined competition” box.</translation>
-    </message>
-    <message>
         <source>Nr. %1: Ursprungsturnier %2 gehört nicht zur Kombination.</source>
         <translation>No. %1: original competition %2 is not part of the combination.</translation>
     </message>
@@ -2827,10 +2823,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Kombiniertes Turnier: vermerken, wer genehmigt hat (%1; Entscheidung vor Turnierbeginn, %2) – im Kasten „Kombiniertes Turnier“ eintragen.</source>
         <translation>Combined competition: record who approved it (%1; decision before the start, %2) – enter it in the “Combined competition” box.</translation>
-    </message>
-    <message>
-        <source>Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.</source>
-        <translation>Combined competition: %1 %2 still in the partner competition – transfer in the “Combined competition” box.</translation>
     </message>
     <message>
         <source>Ein Turnier lässt sich nicht mit sich selbst kombinieren.</source>
@@ -8260,6 +8252,30 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Die Stichrunde braucht eine gerade Zahl von Wertungsrichtern für gleich große WR-Gruppen, im Wertungsgericht stehen %1. Auswege: mit „‹ Zurück“ in die Wertung der Runde gehen und dort unter „Sonderfall …“, „Wertungsrichter: Ausfall / Tausch …“ einen Ersatz einsetzen oder einen weiteren Wertungsrichter herausnehmen. Die Wertungen der Runde bleiben, wenn „Auch in der laufenden Runde“ nicht angekreuzt ist. Danach wieder auswerten und die Stichrunde ansetzen; die Gruppen lost das Programm dabei neu.</source>
         <translation>The dance-off needs an even number of adjudicators so that the adjudicator groups are of equal size; the panel has %1. Options: go back with “‹ Back” to the marking of the round and there, under “Special case …”, “Adjudicator: dropout / swap …”, bring in a substitute or remove one more adjudicator. The marks of the round stay if “Also in the current round” is not ticked. Then evaluate again and schedule the dance-off; the program draws the groups again.</translation>
     </message>
+    <message>
+        <source>Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.</source>
+        <translation>Danced together in “%1”, where the first round already exists. Please choose “Add late entry …” there.</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).</source>
+        <translation>Combination: %1 %2 still in the partner competition – transfer in the “Combined competition” box (in a network: on the main computer; first close this competition on the workstation).</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).</source>
+        <translation>Combined competition: %1 %2 still in the partner competition – transfer in the “Combined competition” box (in a network: on the main computer; first close this competition on the workstation).</translation>
+    </message>
+    <message>
+        <source>Schon gemeldet: Gemeinsam getanzt wird in „%1“, dort steht die Meldung.</source>
+        <translation>Already entered: danced together in “%1”, the entry is there.</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 %2 noch im Partnerturnier und damit in keiner Runde – hier „Paar nachmelden …“ wählen und die Meldung dort streichen.</source>
+        <translation>Combination: %1 %2 still in the partner competition and so in no round – choose “Add late entry …” here and delete the entry there.</translation>
+    </message>
+    <message>
+        <source>%1; %2 %3 noch im Partnerturnier</source>
+        <translation>%1; %2 %3 still in the partner competition</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8942,6 +8958,26 @@ Confirm the late entry? The confirmation appears in the competition report. With
     <message>
         <source>Der Titel darf nicht leer sein.</source>
         <translation>The title must not be empty.</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier</source>
+        <translation>Combined competition</translation>
+    </message>
+    <message>
+        <source>Im Partnerturnier gemeldet und noch nicht übernommen: %1. Wer dort steht, tanzt nicht mit.
+
+Zum Übernehmen abbrechen und im Kasten „Kombiniertes Turnier“ „Meldungen übernehmen“ wählen. Im Netz geht das nur am Hauptrechner; dafür dieses Turnier am Arbeitsplatz schließen.
+
+Die erste Runde ohne diese Meldungen anlegen?</source>
+        <translation>Entered in the partner competition and not yet taken over: %1. These entries will not dance.
+
+To take them over, cancel and choose “take over entries” in the “Combined competition” box. In a network this is only possible on the main computer; close this competition on the workstation first.
+
+Create the first round without these entries?</translation>
+    </message>
+    <message>
+        <source>Ohne sie anlegen</source>
+        <translation>Create without them</translation>
     </message>
 </context>
 <context>
@@ -14107,6 +14143,14 @@ Has this round already been danced? If so, you go on to the marks without a draw
     <message>
         <source>letztes Feld nicht getippt: Fehlt %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen</source>
         <translation>last field not typed: is %1 missing on the printed sheet? Then untick it above</translation>
+    </message>
+    <message>
+        <source>Bitte wählen</source>
+        <translation>Please choose</translation>
+    </message>
+    <message>
+        <source>Nachmelden zu</source>
+        <translation>Late entry for</translation>
     </message>
 </context>
 <context>

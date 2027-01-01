@@ -73,6 +73,8 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen);
 // (additiv 2026-12-26, docs/anforderungen-dtv.md 5.1). Leer = zulässig, sonst
 // der Grund. Mittanzende Sieger und Aufsteiger sind keine Nachmeldungen.
 std::string nachmeldungGesperrt(const Turnier &t, Sonderstart art = Sonderstart::Keine);
+// Dazu die Sperre beim kombinierten Partner (kombinationSperrtMeldung); jeder Weg, der einen Starter meldet, fragt hier.
+std::string nachmeldungGesperrt(const Veranstaltung &v, const Turnier &t, int starterId, Sonderstart art = Sonderstart::Keine);
 // Verschiebt das Turnier um `schritte` Plätze; liefert den neuen Index (oder
 // den alten, wenn es nicht geht).
 int verschiebeTurnier(Veranstaltung &v, int index, int schritte);

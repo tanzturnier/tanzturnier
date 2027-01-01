@@ -22,6 +22,7 @@
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
+#include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/annahmen.h"
@@ -138,6 +139,14 @@ bool beginneMitErsterRunde(Kontext &k, int turnier, const std::function<bool(con
 bool legeErsteRundeMitDialogAn(QWidget *eltern, const Veranstaltung &v, Turnier &t, bool nurAnwesende,
                               const Regelwerk &regeln, QString &fehler)
 {
+    if (const int n = t.runden.empty() ? offeneMeldungenImPartner(v, t) : 0; n > 0
+        && !Systemmeldung::bestaetige(eltern, QObject::tr("Kombiniertes Turnier"),
+                                      QObject::tr("Im Partnerturnier gemeldet und noch nicht übernommen: %1. Wer dort steht, tanzt nicht mit.\n\n"
+                                                  "Zum Übernehmen abbrechen und im Kasten „Kombiniertes Turnier“ „Meldungen übernehmen“ wählen. Im Netz "
+                                                  "geht das nur am Hauptrechner; dafür dieses Turnier am Arbeitsplatz schließen.\n\n"
+                                                  "Die erste Runde ohne diese Meldungen anlegen?").arg(n),
+                                      QObject::tr("Ohne sie anlegen")))
+        return false;
     Turnier ohne = t; // zum Zählen: Gesperrte tanzen nicht mit
     lasseGesperrteAus(v, ohne, nurAnwesende, regeln);
     const int paare = static_cast<int>(nummernErsteRunde(ohne, nurAnwesende).size());
