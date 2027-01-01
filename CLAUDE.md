@@ -22,6 +22,15 @@ Nach jeder Review-Runde kommt ihre Zahl der Befunde in `docs/pruefstatistik.md`,
 - Je Runde eine Zeile: Datum, geprüfter Stand, Zahl der Prüfer, P0 bis P3, davon neu, Bericht.
 - Gezählt wird, bevor etwas behoben ist. Was nicht festgehalten wurde, bleibt offen und wird nicht geschätzt.
 
+## Codegröße
+
+Funktionen und Klassen sollen nicht weiter wachsen (Vorgabe des Nutzers, 2027-01-02). `werkzeuge/codegroesse.py` prüft das, auch aus `werkzeuge/nach-main.sh` heraus. Einzelheiten in `docs/codegroesse.md`. Das gilt auch für Subagenten.
+
+- Neue Funktionen: höchstens 80 Zeilen und Komplexität 25. Neue Klassen: höchstens 1.000 Zeilen.
+- Was schon größer ist, steht in `werkzeuge/codegroesse.txt` und darf nur schrumpfen. Kommt etwas dazu, wird herausgelöst statt verlängert.
+- Herausgelöste Logik gehört dorthin, wo sie ohne Oberfläche testbar ist (`src/kern` oder eine eigene Klasse ohne Fenster), und bekommt einen Test. Bloßes Zerschneiden in private Methoden eines Fensters genügt nur für reinen Aufbau der Oberfläche.
+- Verboten sind `NOLINT` gegen diese Prüfung, Werte in der Liste anzuheben und die Grenzen zu lockern. Geht es wirklich nicht anders, entscheidet der Nutzer.
+
 ## Nach main pushen
 
 Mehrere Sitzungen arbeiten gleichzeitig. Ist `main` weitergelaufen, fängt die Testreihe deshalb nicht wieder von vorn an (Vorgabe des Nutzers, 2026-12-31).
