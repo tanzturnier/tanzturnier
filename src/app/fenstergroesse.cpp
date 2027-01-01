@@ -73,9 +73,14 @@ private:
         // Beim Öffnen ist der Rahmen noch unbekannt.
         const int rahmen = oeffnen ? std::max(kTitelleiste, d->frameGeometry().height() - d->height()) : d->frameGeometry().height() - d->height();
         const int hoehe = std::min({bedarf, d->maximumHeight(), platz.height() - rahmen});
-        if (hoehe <= d->height())
+        static constexpr char kZuletzt[] = "hoeheZuletzt";
+        const int vorher = d->property(kZuletzt).toInt();
+        if (hoehe > d->height())
+            d->resize(d->width(), hoehe);
+        d->setProperty(kZuletzt, d->height());
+        // R2-FL-3: Auch wenn Qt selbst vergrößert hat (Mindesthöhe), rückt das Fenster nach.
+        if (d->height() <= vorher)
             return;
-        d->resize(d->width(), hoehe);
         if (oeffnen)
             return; // den Platz wählen danach QDialog und das System
         // Die Knöpfe unten müssen erreichbar bleiben.

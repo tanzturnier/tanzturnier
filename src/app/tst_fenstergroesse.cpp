@@ -73,6 +73,23 @@ private slots:
         QCOMPARE(d.height(), hoch);
     }
 
+    // R2-FL-3: Macht Qt selbst das Fenster höher (Mindesthöhe), rückt es mit nach oben.
+    void ruecktNachWennQtVergroessert()
+    {
+        Probe d;
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        QCoreApplication::processEvents();
+        const QRect platz = d.screen()->availableGeometry();
+        d.move(platz.left(), platz.bottom() - d.frameGeometry().height());
+        auto *block = new QWidget(&d);
+        block->setMinimumHeight(200);
+        d.layout()->addWidget(block);
+        QCoreApplication::processEvents();
+        QCoreApplication::processEvents();
+        QTRY_VERIFY(d.frameGeometry().bottom() <= platz.bottom());
+    }
+
     // Anlass: Prüfrunde 2026-12-31, FL-6. Wächst der Dialog erst nach dem Anzeigen, liegt er unter X11 bei jedem Öffnen
     // woanders: Mit dem Anzeigen steht die Höhe fest.
     void oeffnetGleichInDerRichtigenHoehe()
