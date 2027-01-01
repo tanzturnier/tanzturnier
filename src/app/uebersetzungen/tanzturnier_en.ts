@@ -20341,6 +20341,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
         <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
     </message>
     <message>
+        <source>%1 Turnierfenster sind offen, jedes belegt Speicher. Nicht mehr gebrauchte bitte schließen.</source>
+        <translation>%1 competition windows are open and each one uses memory. Please close those you no longer need.</translation>
+    </message>
+    <message>
         <source>Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)</source>
         <translation>Keep the saved state? (No: switch to the installed version.)</translation>
     </message>

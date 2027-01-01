@@ -310,6 +310,27 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
     }
 
+    // R2-DB-3: Hinweis bei vielen offenen Turnierfenstern
+    {
+        neu();
+        while (v.turniere.size() < 11) {
+            Turnier t = v.turniere[0];
+            t.id = 5000 + static_cast<int>(v.turniere.size());
+            v.turniere.push_back(t);
+        }
+        Hauptfenster h;
+        h.setzeVeranstaltung(v);
+        for (int i = 0; i < 4; ++i)
+            h.oeffneTurnierfenster(i);
+        const QString wenige = h.statusBar()->currentMessage();
+        for (int i = 4; i < 10; ++i)
+            h.oeffneTurnierfenster(i);
+        const QString viele = h.statusBar()->currentMessage();
+        pruefe(!wenige.contains(QStringLiteral("Turnierfenster")) && viele.contains(QStringLiteral("10 Turnierfenster")),
+               QStringLiteral("R2-DB-3: ab 10 offenen Turnierfenstern ein Hinweis (%1)").arg(viele));
+        h.schliesseTurnierfenster();
+    }
+
     // R3-DTV-Z-02: Der Ausfalldialog warnt vor ungleich großen WR-Gruppen
     {
         neu();

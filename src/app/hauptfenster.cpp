@@ -1720,6 +1720,9 @@ TurnierFenster *Hauptfenster::oeffneTurnierfenster(int turnier)
         begrenzeAufBildschirm(f);
         m_fenster.append(f);
         fuelleOffeneListe();
+        // R2-DB-3: Jedes Fenster belegt Speicher, geschlossen wird nur von Hand.
+        if (const auto offen = turnierfenster().size(); offen >= 10)
+            statusBar()->showMessage(tr("%1 Turnierfenster sind offen, jedes belegt Speicher. Nicht mehr gebrauchte bitte schließen.").arg(offen), 15000);
     }
     m_aktivesFenster = f;
     holeNachVorn(f);
