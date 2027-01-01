@@ -288,13 +288,8 @@ QJsonArray json3(const std::vector<std::vector<std::vector<int>>> &w)
     return a;
 }
 
-// Wert eines kanonisch gespeicherten Parameters (wie Bausteinbezug::parameter)
-// und zurück; beides wie im Regelwerkslader (kompakt, Schlüssel sortiert).
-QString kompakterWert(const QJsonValue &v)
-{
-    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
-    return QString::fromUtf8(a.mid(1, a.size() - 2));
-}
+// Wert eines kanonisch gespeicherten Parameters (wie Bausteinbezug::parameter);
+// Gegenstück zu kompakterWert (daten/regelwerkdatei.h).
 QJsonValue wertAusKompakt(const std::string &k)
 {
     return QJsonDocument::fromJson("[" + QByteArray::fromStdString(k) + "]").array().first();
