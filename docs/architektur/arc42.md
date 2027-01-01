@@ -1358,7 +1358,7 @@ flowchart LR
 - **Kontext:** Beim Turnier sitzen Laien am Rechner, der Entwickler ist nicht da. „Es ging nicht“ am Telefon reicht für keine Fehlersuche, und viele Fehler liegen zwischen mehreren Geräten (Nutzerauftrag 2026-12-27).
 - **Entscheidung:**
   - Das Programm zeichnet immer auf und braucht dafür keine Einstellung. Beschrieben wird ein Fehler mit einem Satz, den Rest sammelt das Programm, auch von den verbundenen Rechnern und Digis. Am Telefon genügt eine kurze Nummer.
-  - Abstürze und Hänger meldet ein zweiter Prozess, dasselbe Programm mit `--waechter`. Im abgestürzten Prozess selbst ist nichts mehr verlässlich, dort entsteht nur der Stapel. Hält das System das ganze Programm an oder drosselt es, ist das kein Hänger (2026-12-30).
+  - Abstürze und Hänger meldet ein zweiter Prozess, dasselbe Programm mit `--waechter`. Im abgestürzten Prozess selbst ist nichts mehr verlässlich, dort entsteht nur der Stapel. Hält das System das ganze Programm an oder drosselt es, ist das kein Hänger (2026-12-30). Ebenso, wenn dem Wächter selbst Rechenzeit fehlte und das Programm danach weiterläuft (2027-01-01).
   - Berichte werden auf dem Rechner mit einem öffentlichen Schlüssel verschlossen. Damit dürfen sie über fremde Rechner, WLANs, USB-Sticks und einen einfachen Webserver gehen. Ohne hinterlegten Schlüssel sendet das Programm nichts.
   - Der Empfänger ist eine PHP-Datei ohne Datenbank auf dem vorhandenen Server.
 - **Folgen:**
@@ -1758,3 +1758,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2026-12-31 | Testveranstaltungen senden nichts an ESV und WDSF (`esvTestsperre`, `hindernisse` der WDSF-Pläne; `docs/testmodus.md`); Dateiformat unverändert, Tests `tst_wdsf` und Selbsttest | Rückmeldung eines Anwenders |
 | 2027-01-01 | Lizenzträger der ESV: Nach 400 auf einen Abruf mit Jahr fragt `EsvClient` einmal ohne Jahr. Das Jahr der Antwort geht durch Import, Bestand (`EsvBestand::beantwortet`) und Lizenzstand, abweichende Jahre sind gekennzeichnet; 400 nennt den Wortlaut der ESV (`schnittstelle-esv.md` 9.3, 9.8). Auslöser (Jahr im Pfad) für die Liste am Testsystem belegt; Dateiformat unverändert, Tests `tst_esvclient` und Selbsttest | Rückmeldung eines Anwenders |
 | 2027-01-01 | Digi-App: Knopf „Trainingsmodus“ immer auf der Startseite, auch verbunden und neben der PIN-Eingabe; nur ein neu freigegebenes Turnier schließt das Training (`schonFrei`). Kein Schalter am Turnierrechner | Rückmeldung aus dem Test |
+| 2027-01-01 | Wächter meldet keinen Hänger, wenn der Rechner überlastet war und das Programm weiterläuft (ADR-36, `rechnerUeberlastet`, `docs/diagnose.md`); Test `tst_diagnose::ueberlastung`, `waechter(ueberlast)` | Fehlerbericht WZA-570 |
