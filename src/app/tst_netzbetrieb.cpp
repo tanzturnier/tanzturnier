@@ -2781,6 +2781,56 @@ private slots:
         QCOMPARE(ziel.zeitplan.tage[0].positionen[0].id, 2);
     }
 
+    // Turnier 2 tanzt gemeinsam mit Turnier 1, seine Paare stehen dort.
+    static void kombiniere(Veranstaltung &v)
+    {
+        Turnier &f = v.turniere[0], &p = v.turniere[1];
+        f.kombination.mitTurnierIds = {p.id};
+        for (Meldung m : p.meldungen) {
+            m.ursprungTurnierId = p.id;
+            f.meldungen.push_back(m);
+        }
+        p.meldungen.clear();
+    }
+
+    // Löscht ein Arbeitsplatz ein kombiniertes Turnier, gingen am Hauptrechner die Paare des Partners verloren.
+    void kombiniertesTurnierAmArbeitsplatzGeloescht()
+    {
+        Veranstaltung v = probe2b("kennung-kombi");
+        const size_t paare = v.turniere[1].meldungen.size();
+        QVERIFY(paare > 0);
+        kombiniere(v);
+        const size_t alle = v.turniere[0].meldungen.size();
+        Veranstaltung ap = v, ziel = v;
+        entferneTurnier(ap, 1); // Partner gelöscht: Die Paare bleiben im führenden, das ihn nicht mehr nennt
+        QVERIFY(wendeKopfteilAn(ziel, kSperreTurniere, kopfteil(ap, kSperreTurniere, {1, 2})));
+        QCOMPARE(ziel.turniere.size(), size_t(1));
+        QVERIFY(ziel.turniere[0].kombination.mitTurnierIds.empty());
+        QCOMPARE(ziel.turniere[0].meldungen.size(), alle);
+        // Führendes gelöscht, der Partner ist anderswo in Arbeit: abgelehnt, nichts geändert.
+        ap = ziel = v;
+        entferneTurnier(ap, 0);
+        QString grund;
+        QVERIFY(!wendeKopfteilAn(ziel, kSperreTurniere, kopfteil(ap, kSperreTurniere, {1, 2}), {2}, &grund));
+        QVERIFY2(grund.contains(QStringLiteral("gemeinsam")), qPrintable(grund));
+        QCOMPARE(ziel.turniere.size(), size_t(2));
+        QCOMPARE(ziel.turniere[0].meldungen.size(), alle);
+
+        // Der ganze Weg vom Arbeitsplatz zum Hauptrechner und zurück.
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        QVERIFY(a1.bereich(kSperreTurniere));
+        entferneTurnier(a1.v, 0);
+        a1.b->kopfBearbeitet(kSperreTurniere);
+        a1.b->standJetztSenden();
+        QTRY_VERIFY_WITH_TIMEOUT(!hr.turnier(1) && a1.b->nichtUebertragen() == 0, 5000);
+        QCOMPARE(hr.turnier(2)->meldungen.size(), paare);
+        QTRY_VERIFY_WITH_TIMEOUT(!a2.turnier(1), 5000);
+        QCOMPARE(a2.turnier(2)->meldungen.size(), paare);
+        QCOMPARE(a1.turnier(2)->meldungen.size(), paare);
+    }
+
     void flaechenAmArbeitsplatzHauptrechnerAbgelehnt()
     {
         Feld f;

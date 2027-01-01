@@ -24417,6 +24417,10 @@ An older version of the event is probably open there. Please check there before 
         <translation>“%1” is currently being edited on another computer and cannot be deleted.</translation>
     </message>
     <message>
+        <source>„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner bearbeitet. Gelöscht werden kann es erst danach.</source>
+        <translation>“%1” is danced together with “%2”, which is currently being edited on another computer. It can only be deleted afterwards.</translation>
+    </message>
+    <message>
         <source>Unbekannter Bereich „%1“</source>
         <translation>Unknown section “%1”</translation>
     </message>

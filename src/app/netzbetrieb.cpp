@@ -391,23 +391,26 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
     if (bereich == kSperreTurniere) {
         const QJsonArray ids = teil.value(QStringLiteral("turnierIds")).toArray();
         const QJsonObject neu = teil.value(QStringLiteral("neu")).toObject();
-        std::vector<Turnier> liste;
+        const auto finde = [&v](int id) {
+            const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
+            return it == v.turniere.end() ? nullptr : &*it;
+        };
+        QList<int> reihe;
+        std::vector<Turnier> neue;
         QSet<int> drin;
         for (const QJsonValue &w : ids) {
             const int id = w.toInt();
             if (id <= 0 || drin.contains(id))
                 return fehlschlag(Netzbetrieb::tr("Turnierliste ungültig (Turnier %1)").arg(id));
             drin.insert(id);
-            const auto alt = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
-            if (alt != v.turniere.end()) {
-                liste.push_back(*alt);
+            reihe.append(id);
+            if (finde(id))
                 continue;
-            }
             QString f;
             const auto t = turnierAus(neu.value(QString::number(id)).toObject(), &f);
             if (!t || t->id != id)
                 return fehlschlag(Netzbetrieb::tr("Neues Turnier %1 nicht lesbar%2").arg(id).arg(f.isEmpty() ? QString() : QStringLiteral(": ") + f));
-            liste.push_back(*t);
+            neue.push_back(*t);
         }
         // Nur Reihenfolge und neue IDs übernehmen: Turniere, die der Absender
         // nicht kannte (inzwischen am Hauptrechner angelegt), bleiben, hinten.
@@ -417,17 +420,38 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
             bekannt.insert(w.toInt());
         for (const Turnier &t : v.turniere)
             if (!drin.contains(t.id) && mitBekannt && !bekannt.contains(t.id)) {
-                liste.push_back(t);
+                reihe.append(t.id);
                 drin.insert(t.id);
             }
-        for (const Turnier &t : v.turniere)
-            if (!drin.contains(t.id) && gesperrt.contains(t.id))
+        QList<int> weg;
+        for (const Turnier &t : v.turniere) {
+            if (drin.contains(t.id))
+                continue;
+            weg.append(t.id);
+            if (gesperrt.contains(t.id))
                 return fehlschlag(Netzbetrieb::tr("„%1“ wird gerade an einem anderen Rechner bearbeitet und kann nicht "
                                                   "gelöscht werden.")
                                       .arg(QString::fromStdString(t.titel)));
-        for (const Turnier &t : v.turniere)
-            if (!drin.contains(t.id))
-                entferneTurnierAusZeitplan(v, t.id);
+            // Gemeinsam getanzt: Das Löschen ändert auch das führende Turnier bzw. die Partner.
+            std::vector<const Turnier *> mit = partnerturniere(v, t);
+            if (const Turnier *f = fuehrendesTurnier(v, t))
+                mit.push_back(f);
+            for (const Turnier *p : mit)
+                if (gesperrt.contains(p->id))
+                    return fehlschlag(Netzbetrieb::tr("„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner "
+                                                      "bearbeitet. Gelöscht werden kann es erst danach.")
+                                          .arg(QString::fromStdString(t.titel), QString::fromStdString(p->titel)));
+        }
+        // Wie am eigenen Rechner löschen: Die Paare der Partner gehen zurück, keine Kombination nennt das Turnier weiter.
+        for (int id : weg)
+            entferneTurnier(v, static_cast<int>(finde(id) - v.turniere.data()));
+        std::vector<Turnier> liste;
+        for (int id : reihe) {
+            if (Turnier *t = finde(id))
+                liste.push_back(std::move(*t));
+            else
+                liste.push_back(std::move(*std::find_if(neue.begin(), neue.end(), [id](const Turnier &x) { return x.id == id; })));
+        }
         v.turniere = std::move(liste);
         raeumeErrechneteKombinationen(v);
         return true;
