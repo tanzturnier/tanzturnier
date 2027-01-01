@@ -16,6 +16,7 @@
 #include "kern/formation.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
+#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/zeitplan.h"
 
@@ -1063,6 +1064,63 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
 }
 
 } // namespace
+
+void videoOberflaechentest(const std::function<void(bool, const QString &)> &pruefe)
+{
+    // R2-TV-2: „Cha Cha Cha“ steht in höchstens zwei Zeilen im Spaltenkopf.
+    for (const QString &tanz : {QStringLiteral("Cha Cha Cha"), QStringLiteral("Cha-Cha-Cha"), QStringLiteral("Langsamer Walzer"), QStringLiteral("Jive")})
+        pruefe(spaltenkopfZeilen(tanz).size() <= 2 && spaltenkopfZeilen(tanz).join(u' ').remove(u' ') == QString(tanz).remove(u' '),
+               QStringLiteral("R2-TV-2: „%1“ passt in den Spaltenkopf (%2)").arg(tanz, spaltenkopfZeilen(tanz).join(u'|')));
+
+    // TV3-3: Im Solotanz blättert „nächstes Paar“ in der gelosten Folge, im Gruppentanz nach Startnummer.
+    Veranstaltung v;
+    v.datumVon = v.datumBis = "2027-03-13";
+    Turnier t;
+    t.id = 1;
+    t.wettbewerbsart = "Einzel";
+    t.turnierform = "OT";
+    t.startgruppe = "Hauptgruppe";
+    t.startklasse = "S";
+    t.turnierart = "Latein";
+    t.taenze = {"Samba", "Rumba"};
+    Runde r;
+    r.art = Rundenart::Endrunde;
+    r.solotaenze = {"Rumba"};
+    for (int nr = 1; nr <= 6; ++nr) {
+        Starter s;
+        s.id = nr;
+        s.partner = {"Paul", "Probe" + std::to_string(nr), "", ""};
+        s.partnerin = {"Paula", "Probe" + std::to_string(nr), "", ""};
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = m.startnummer = nr;
+        m.anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen.push_back(m);
+        r.startnummern.push_back(nr);
+    }
+    const std::vector<int> los = {3, 1, 2, 4, 6, 5};
+    const bool gelost = setzeSolofolgen(t, r, {los}, "2027-03-13T12:00:00");
+    t.runden.push_back(r);
+    v.turniere.push_back(t);
+    VideoSteuerung st(v);
+    st.setzeTurnier(0);
+    st.waehle(Videobild::Paar);
+    const auto folge = [&st] {
+        st.blaettere(QStringLiteral("paar"), -10);
+        QList<int> l{st.wahl().startnummer};
+        for (int i = 0; i < 5; ++i) {
+            st.blaettere(QStringLiteral("paar"), 1);
+            l << st.wahl().startnummer;
+        }
+        return l;
+    };
+    const QList<int> nachNummer{1, 2, 3, 4, 5, 6}, gelosteFolge(los.begin(), los.end());
+    pruefe(gelost && folge() == nachNummer, QStringLiteral("TV3-3: Gruppentanz blättert nach Startnummer"));
+    st.blaettere(QStringLiteral("tanz"), 1);
+    pruefe(folge() == gelosteFolge, QStringLiteral("TV3-3: Solotanz blättert in der gelosten Folge"));
+    st.blaettere(QStringLiteral("tanz"), -1);
+    pruefe(folge() == nachNummer, QStringLiteral("TV3-3: zurück im Gruppentanz wieder nach Startnummer"));
+}
 
 int starteVideoPruefstand()
 {

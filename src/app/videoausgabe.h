@@ -340,6 +340,8 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht = nullptr
 // Umschalten und Rückfall prüfen und beide Zeichenwege in echten Fenstern messen
 // (Zeichenzeit, ausgelassene Bilder), 1920×1080 und 3840×2160. Für `--video-messen`.
 QStringList messeVideowege(int *fehler);
+// Ein Tanzname im Spaltenkopf: höchstens zwei Zeilen, mehr passt nicht hinein.
+QStringList spaltenkopfZeilen(const QString &tanz);
 // Texte, die das Zeichnen seit dem letzten Aufruf mit „…“ gekürzt hat, ungekürzt; für Prüfungen.
 QStringList nimmGekuerzteTexte();
 
@@ -360,6 +362,8 @@ QList<Zeichenteil> zeichenliste(const Videoszene &s, const Videogestaltung &g);
 // Nimmt Befehle als JSON-Zeilen an und bedient damit das Steuerfenster ohne
 // Anzeige (videopruefstand.cpp). Für `--video-pruefstand`, genutzt von tests/behave.
 int starteVideoPruefstand();
+// Für den Selbsttest (Teil „videofolge“): was sich nur am Steuerfenster und am gezeichneten Bild prüfen lässt.
+void videoOberflaechentest(const std::function<void(bool, const QString &)> &pruefe);
 // Dasselbe Fenster, bedient mit Maus und Tastatur auf Bildpunkten (videobedienprobe.cpp).
 // Für `--video-bedienen SOCKEL`, gesteuert von werkzeuge/video-bedienen.py.
 int starteVideoBedienung(const QString &sockel);
@@ -622,6 +626,7 @@ private:
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleAbhaengige();
+    void fuellePaare(); // Reihenfolge hängt bei Solotänzen am Tanz
     void uebernehmeAuswahl();
     void zeichneNeu();
     void zeigeSendung();
