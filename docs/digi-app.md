@@ -62,7 +62,7 @@ Ist das Digi einem Wertungsrichter fest zugeordnet, steht sein Name groß auf de
 
 ## Trainingsmodus
 
-Findet die App 3 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnierrechner gefunden“ der Knopf „Trainingsmodus“. Er führt zur Übersicht mit einem Knopf je Wertungsmodus und „Startseite“ zum Zurückgehen:
+Der Knopf „Trainingsmodus“ steht immer auf der Startseite, auch mit verbundenem Turnierrechner. Sind Turniere freigegeben, steht er klein unter ihnen, abseits der PIN-Eingabe. So lässt sich die App einem Wertungsrichter auch während der Veranstaltung zeigen. Er führt zur Übersicht mit einem Knopf je Wertungsmodus und „Startseite“ zum Zurückgehen:
 
 | Übung | Inhalt |
 | --- | --- |
@@ -79,7 +79,7 @@ Findet die App 3 Sekunden lang keinen Turnierrechner, steht unter „Kein Turnie
 
 - Gewertet wird mit der echten Maske bis zur Unterschrift, danach geht es zurück zur Übersicht. „Abmelden“ gibt es nicht. Vorzeitig endet eine Übung mit „✕“ im Kopf, nach Rückfrage; ebenso über das Menü der Turnierleitung oder mit einem Neustart der App.
 - Jede Seite ist mit „Training: …“ überschrieben. Nichts wird gesendet oder gespeichert.
-- Das Turnier geht vor: Sobald eines freigegeben ist, erscheint statt der Übersicht die PIN-Eingabe, nach einer laufenden Übung ebenso. Öffnet sich auf einem fest zugeordneten Digi die Wertung, bricht sie die Übung ab.
+- Das Turnier geht vor: Sobald eines neu freigegeben wird, erscheint statt der Übersicht die PIN-Eingabe, nach einer laufenden Übung ebenso. War es beim Öffnen des Trainings schon freigegeben, bleibt das Training offen. Öffnet sich auf einem fest zugeordneten Digi die Wertung, bricht sie die Übung ab.
 - Die Übungen stehen in `mobil/gemeinsam/training.json` und gelten für beide Apps. Kommt ein Wertungsmodus dazu, gehört dort eine Übung hinein.
 
 ## Digis verwalten (Turnierrechner)

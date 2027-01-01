@@ -197,6 +197,11 @@ final class Startseite: UIView {
         liste.addArrangedSubview(text(ort, Grad.klein, s.tinte))
     }
 
+    func unterListe(_ v: UIView) {
+        if let letzte = liste.arrangedSubviews.last { liste.setCustomSpacing(s.r(3), after: letzte) }
+        liste.addArrangedSubview(v)
+    }
+
     func angabe(_ was: String, _ wert: String, farbe: UIColor? = nil, punkt: Bool = false) { daten.angabe(was, wert, farbe: farbe, punkt: punkt) }
 
     func text(_ x: String, _ groesse: Double, _ farbe: UIColor, _ fett: Bool = false) -> UILabel {

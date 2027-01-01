@@ -12,6 +12,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     private let texte = Texte(Bundle.main.url(forResource: "wertung", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
     private let uebungen = Uebung.lies(Bundle.main.url(forResource: "training", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
     private var training = false       // statt der Startseite die Übersicht der Übungen
+    private var schonFrei: [Turnier] = [] // beim Öffnen des Trainings freigegeben und seither ohne Pause: schließt es nicht
     private var uebt: Bool { wertung != nil && zentrale.wertung == nil }
     private(set) var wertung: Wertung?
     private var wirt: Wirt?
@@ -390,13 +391,15 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
     // MARK: Startseite
 
     func zeigeStart() {
-        guard let zentrale, zentrale.wertung == nil, wertung == nil, view.bounds.width > 0 else { return }
-        let ip = Netz.ip
+        guard let zentrale, zentrale.wertung == nil else { return }
         let b = zentrale.startbild(jetzt)
+        if b.turniere.contains(where: { !schonFrei.contains($0) }) { training = false } // neu freigegeben: jetzt wird ernsthaft gewertet
+        schonFrei.removeAll { !b.turniere.contains($0) }
+        guard wertung == nil, view.bounds.width > 0 else { return } // eine Übung läuft zu Ende
+        let ip = Netz.ip
         if !b.rechner.isEmpty { ohneRechnerAb = nil } else if ohneRechnerAb == nil { ohneRechnerAb = jetzt }
         let vergeblich = ohneRechnerAb.map { jetzt - $0 >= geduld } ?? false
         let s = stil()
-        if !b.turniere.isEmpty { training = false } // jetzt wird ernsthaft gewertet
         // Die Übersicht hängt nicht an der Suche: Sie soll beim Rollen nicht neu entstehen.
         let neu = training ? Anzeige(b: Startbild(wr: nil, turniere: [], rechner: [], fest: nil, name: ""), ip: "", vergeblich: false, training: true, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
             : Anzeige(b: b, ip: ip, vergeblich: vergeblich, training: false, dunkel: s.dunkel, em: s.em, flaeche: view.bounds.size)
@@ -431,7 +434,6 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         if b.turniere.isEmpty && b.rechner.isEmpty {
             if vergeblich { erklaere("suche_weiter") }
             seite.dazu(Laufstreifen(s), 2)
-            if vergeblich { seite.dazu(knopf(s, .normal, 3.1, text("training")) { [weak self] in self?.training = true; self?.zeigeStart() }, 2) }
         }
         if !b.turniere.isEmpty && b.wr == nil {
             seite.dazu(titel(text("pin_wr")))
@@ -443,7 +445,10 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
             seite.dazu(hinweis, 1)
             seite.dazu(knopf(s, .haupt, 3.1, text("weiter")) { [weak self] in self?.gibPin() }, 2)
         }
+        // Immer erreichbar; neben der PIN-Eingabe klein und weit weg von „Weiter“.
+        if b.turniere.isEmpty { seite.dazu(knopf(s, .normal, 3.1, text("training")) { [weak self] in self?.oeffneTraining(b) }, 2) }
         for t in b.turniere { seite.turnier(t.name, [t.flaeche, t.rechner].filter { !$0.isEmpty }.joined(separator: ", ")) }
+        if !b.turniere.isEmpty { seite.unterListe(knopf(s, .schlicht, 2.7, text("training")) { [weak self] in self?.oeffneTraining(b) }) }
         if pinfeld.superview == nil && meldungFehler { meldungstext = ""; meldungFehler = false } // galt der PIN
         setzeMeldung(meldungstext, fehler: meldungFehler)
         if hinweis.superview == nil && !meldungstext.isEmpty { seite.dazu(hinweis, 1) }
@@ -461,6 +466,15 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         tastaturFaellig = pinfeld.superview != nil && (tippt || !hatteFeld || tastaturFaellig)
         zeigeTastatur()
         if let vorher, vorher.b.rechner.isEmpty != b.rechner.isEmpty || vorher.vergeblich != vergeblich { UIAccessibility.post(notification: .announcement, argument: satz) }
+    }
+
+    private func oeffneTraining(_ b: Startbild) {
+        training = true
+        schonFrei = b.turniere
+        pinfeld.text = ""
+        pinfeld.resignFirstResponder()
+        setzeMeldung("")
+        zeigeStart()
     }
 
     /// Trainingsmodus: je Wertungsmodus eine Übung. Nach der Unterschrift geht es hierher zurück.

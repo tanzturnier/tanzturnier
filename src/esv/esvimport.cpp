@@ -359,6 +359,8 @@ void merkeLizenzen(Veranstaltung &v, const EsvVeranstaltungsdaten &daten)
     const auto merke = [&](const std::string &id, EsvLizenzstand &ziel) {
         if (id.empty())
             return;
+        if (daten.lizenzjahr != daten.lizenzjahrGefragt && !ziel.abgerufen.empty() && ziel.jahr == daten.lizenzjahrGefragt)
+            return; // der Stand für das richtige Jahr geht vor
         const EsvLizenztraeger *l = nach.value(QString::fromStdString(id));
         ziel = {};
         ziel.abgerufen = ss(QDate::currentDate().toString(Qt::ISODate));
@@ -1155,16 +1157,21 @@ void EsvVeranstaltungslader::ladeZusatz(int lauf)
     const auto fertig = [this, lauf, arten] {
         m_daten.lizenztraeger = m_lizenztraeger;
         m_daten.lizenzjahr = m_lizenzjahr;
+        m_daten.lizenzjahrGefragt = m_lizenzjahrGefragt;
+        if (!m_jahrhinweis.isEmpty())
+            m_daten.hinweise << m_jahrhinweis;
         ladeNachmelder(lauf, arten);
     };
-    if (m_lizenzjahr == jahr && !m_lizenztraeger.isEmpty())
+    if (m_lizenzjahrGefragt == jahr && !m_lizenztraeger.isEmpty())
         return fertig();
     emit schritt(tr("Lade die Lizenzträger von der ESV …"));
     m_client.funktionaere(jahr, [this, lauf, jahr, fertig](const EsvErgebnis<QList<EsvLizenztraeger>> &e) {
         if (lauf != m_lauf)
             return;
         m_lizenztraeger = e.ok() ? e.wert : QList<EsvLizenztraeger>();
-        m_lizenzjahr = m_lizenztraeger.isEmpty() ? 0 : jahr;
+        m_lizenzjahr = m_lizenztraeger.isEmpty() ? 0 : e.jahr;
+        m_lizenzjahrGefragt = m_lizenztraeger.isEmpty() ? 0 : jahr;
+        m_jahrhinweis = esvJahrhinweis(m_lizenzjahrGefragt, m_lizenzjahr, e.ablehnung);
         if (m_lizenztraeger.isEmpty())
             m_daten.hinweise << tr("Die Lizenzträger der ESV ließen sich nicht laden: %1").arg(e.ok() ? tr("Die Liste ist leer.") : e.fehler.text);
         fertig();
