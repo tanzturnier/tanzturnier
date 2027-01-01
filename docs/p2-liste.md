@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 64 behoben, 6 zurückgestellt, 2 trifft nicht zu, 70 offen.
+**142 verschiedene Befunde:** 77 behoben, 7 zurückgestellt, 2 trifft nicht zu, 56 offen.
 
 ## Wie gezählt ist
 
@@ -125,21 +125,21 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-GV-2 | Ein krank abgemeldeter Wertungsrichter erscheint in der Startwarnung nur als „noch nicht eingecheckt“. | `src/kern/checkin.cpp` | offen |
-| R2-GV-3 | Checkt ein gemeldetes Paar nach dem ersten Zettel ein, meldet niemand, dass es nicht mittanzt. | `src/kern/nachtrag.cpp` | offen |
-| R2-GV-5 | Ein kranker Wertungsrichter muss in jedem Turnier einzeln ersetzt werden. | `src/app/personalplanseite.cpp`, `src/kern/personalplan.cpp`, `src/kern/personalplan.h` | offen |
-| R2-CH-2 | Der Check-in bietet Paaren zum Nachmelden auch Formationsturniere und fremde Startgruppen oder Klassen ohne Hinweis an. | `src/app/checkin.cpp`, `src/kern/checkin.cpp` | offen |
-| R2-CH-3 | „Buchung zurücknehmen“ bleibt grau, obwohl die Buchung markiert ist. | `src/app/startgeld.cpp` | offen |
-| R2-CH-4 | Eine versehentliche Nachmeldung lässt sich am Check-in nicht zurücknehmen; das Startgeld bleibt offen. | `src/app/checkin.cpp`, `src/kern/checkin.cpp`, `src/kern/checkin.h`, `src/netz` | offen |
-| R2-UX-8 | Der Check-in hat keine Ansicht „nur offene“, und gleichnamige Turniere sind nicht zu unterscheiden. | `src/app/checkin.cpp`, `src/app/checkin.h` | offen |
-| CH3-2 | Abmeldung nach angelegter, noch nicht begonnener erster Runde bleibt ohne Hinweis an den Helfer | `src/app/checkin.cpp`, `src/kern/nachtrag.cpp` | offen |
-| R2-KW-4 | Der Abrechnung fehlen Summen je Tag, Kasse und Verein, ein Kassensturz und eine Sammelzahlung. | `src/app/checkin.cpp`, `src/druck/startgeldlisten.cpp`, `src/kern/startgeld.cpp`, `src/kern/startgeld.h` | offen |
-| R2-KW-5 | Buchungen lassen sich ohne Rückfrage und Grund zurücknehmen; eine Teilerstattung ist nicht buchbar. | `src/app/startgeld.cpp`, `src/app/startgeld.h`, `src/kern/startgeld.cpp`, `src/kern/startgeld.h` | offen |
+| R2-GV-2 | Ein krank abgemeldeter Wertungsrichter erscheint in der Startwarnung nur als „noch nicht eingecheckt“. | `src/kern/checkin.cpp` | behoben: 77959580: Startwarnung nennt Abgemeldete getrennt; tst_checkin::wrAbgemeldetHeisstAuchSo, Gegenprobe rot |
+| R2-GV-3 | Checkt ein gemeldetes Paar nach dem ersten Zettel ein, meldet niemand, dass es nicht mittanzt. | `src/kern/nachtrag.cpp` | behoben: 77959580: Check-in meldet nach dem ersten Zettel „tanzt nicht mit“; tst_nachtrag::checkinNachDemErstenZettel, Gegenprobe rot |
+| R2-GV-5 | Ein kranker Wertungsrichter muss in jedem Turnier einzeln ersetzt werden. | `src/app/personalplanseite.cpp`, `src/kern/personalplan.cpp`, `src/kern/personalplan.h` | behoben: 74cc70c3: Knopf „Für den ganzen Tag ersetzen“ in der Personalplanung; begonnene, fremd bearbeitete und schon besetzte Turniere bleiben und werden genannt; tst_personalplan::sammelersatz (Gegenprobe rot), Selbsttest personalplan; nachgezogen: Selbsttest Oberfläche mit frei/begonnen/gesperrt/Folgetag (Gegenprobe rot) |
+| R2-CH-2 | Der Check-in bietet Paaren zum Nachmelden auch Formationsturniere und fremde Startgruppen oder Klassen ohne Hinweis an. | `src/app/checkin.cpp`, `src/kern/checkin.cpp` | behoben: b126910d: Formationen ausgeblendet, fremde Startgruppe/Klasse gekennzeichnet und rückgefragt; tst_checkin::nachmeldungPasstNicht + Selbsttest checkin, Gegenprobe rot |
+| R2-CH-3 | „Buchung zurücknehmen“ bleibt grau, obwohl die Buchung markiert ist. | `src/app/startgeld.cpp` | behoben: ba976f72: Rücknahmeknopf bleibt nach erneutem Aufbau frei; Selbsttest-Teil checkin (p2Tests R2-CH-3), Gegenprobe rot |
+| R2-CH-4 | Eine versehentliche Nachmeldung lässt sich am Check-in nicht zurücknehmen; das Startgeld bleibt offen. | `src/app/checkin.cpp`, `src/kern/checkin.cpp`, `src/kern/checkin.h`, `src/netz` | behoben: d068c475: Knopf „Nachmeldung zurücknehmen“ im Check-in-Dialog (auch vom Arbeitsplatz), bei Zahlung Verweis auf Erstattung, bei angelegter Runde Turnierleitung; tst_checkin::nachmeldungZuruecknehmen, tst_netzbetrieb::nachmeldungZurueckUeberDasNetz, Selbsttest checkin; Gegenprobe rot (Kern, Netz); nachgezogen: Gegenprobe Selbsttest Oberfläche rot |
+| R2-UX-8 | Der Check-in hat keine Ansicht „nur offene“, und gleichnamige Turniere sind nicht zu unterscheiden. | `src/app/checkin.cpp`, `src/app/checkin.h` | behoben: 49735d95: „Nur offene“ und Termin im Arbeitsbereich; Selbsttest-Teil checkin (p2Tests R2-UX-8), Gegenprobe rot |
+| CH3-2 | Abmeldung nach angelegter, noch nicht begonnener erster Runde bleibt ohne Hinweis an den Helfer | `src/app/checkin.cpp`, `src/kern/nachtrag.cpp` | behoben: 77959580: Hinweis bei Abmeldung nach angelegter erster Runde; tst_nachtrag::checkinAbmeldungNachAngelegterRunde, Gegenprobe rot |
+| R2-KW-4 | Der Abrechnung fehlen Summen je Tag, Kasse und Verein, ein Kassensturz und eine Sammelzahlung. | `src/app/checkin.cpp`, `src/druck/startgeldlisten.cpp`, `src/kern/startgeld.cpp`, `src/kern/startgeld.h` | zurückgestellt: ccc75718: Summen je Tag, Kasse und Verein (Zahlart gab es) in der Abrechnung, tst_startgeld::summenJeTagKasseVerein, tst_druck::startgeldabrechnung_, Gegenprobe rot; Kassensturz und Sammelzahlung je Verein nicht gebaut (Entscheidung des Nutzers offen) |
+| R2-KW-5 | Buchungen lassen sich ohne Rückfrage und Grund zurücknehmen; eine Teilerstattung ist nicht buchbar. | `src/app/startgeld.cpp`, `src/app/startgeld.h`, `src/kern/startgeld.cpp`, `src/kern/startgeld.h` | behoben: 4d1d2408: Rückfrage mit Betrag und Grund, Teilerstattung als eigene Buchung (Grund im Vermerk, kein neues Feld); tst_startgeld::teilerstattung, tst_netzbetrieb::amHauptrechnerGebuchteZahlungenUndAlteKopie, tst_druck::startgeldquittung_, Selbsttest checkin; Gegenprobe rot; 0e7931f4 jetzt mit tst_startgeld::ruecknahmeOhneIhreZahlung (Gegenprobe rot) |
 | R2-KW-7 | Überzahlungen durch Tippfehler, etwa 1250 statt 12,50, werden ohne Rückfrage gebucht. | `src/app/startgeld.cpp:328` | behoben: src/app/startgeld.cpp:375-380 Betrag über dem offenen verlangt „Trotzdem buchen“ (c2276434, nach e245890); Test: checkinselbsttest.cpp:452-453 „Startgeld: über den offenen Betrag hinaus nur nach Rückfrage“ |
-| R2-KW-8 | Die Suche im Startgeldfenster filtert die Zeilen, die Summe darunter gilt aber weiter für alle. | `src/app/startgeld.cpp` | offen |
-| R2-KW-10 | Wählt man die Gebühr „abweichend“, gilt sofort 0,00 Euro, bevor ein Betrag eingetragen ist. | `src/app/startgeld.cpp` | offen |
-| R3-FL-2 | Meldungen der Kasse im Check-in liegen außerhalb des sichtbaren Bereichs | `src/app/checkin.cpp`, `src/app/layoutselbsttest.cpp`, `src/app/startgeld.cpp` | offen |
-| R2-WC-4 | Bei WDSF-Turnieren zeigen Check-in und Wertungsrichterauswahl statt der Nation nur eine leere Vereinsspalte. | `src/app/ablaufseite.cpp`, `src/app/checkin.cpp` | offen |
+| R2-KW-8 | Die Suche im Startgeldfenster filtert die Zeilen, die Summe darunter gilt aber weiter für alle. | `src/app/startgeld.cpp` | behoben: ba976f72: Summe der angezeigten Zeilen über der Gesamtsumme; Selbsttest-Teil checkin (p2Tests R2-KW-8), Gegenprobe rot |
+| R2-KW-10 | Wählt man die Gebühr „abweichend“, gilt sofort 0,00 Euro, bevor ein Betrag eingetragen ist. | `src/app/startgeld.cpp` | behoben: ba976f72: „abweichend“ gilt erst mit eingetragenem Betrag; Selbsttest-Teil checkin (p2Tests R2-KW-10), Gegenprobe rot |
+| R3-FL-2 | Meldungen der Kasse im Check-in liegen außerhalb des sichtbaren Bereichs | `src/app/checkin.cpp`, `src/app/layoutselbsttest.cpp`, `src/app/startgeld.cpp` | behoben: ba976f72: Kassenmeldung wird ins Sichtfeld gerollt; Selbsttest-Teil checkin (p2Tests R3-FL-2), Gegenprobe rot |
+| R2-WC-4 | Bei WDSF-Turnieren zeigen Check-in und Wertungsrichterauswahl statt der Nation nur eine leere Vereinsspalte. | `src/app/ablaufseite.cpp`, `src/app/checkin.cpp` | behoben: ba976f72: ohne Verein steht die Nation; Selbsttest-Teil checkin (p2Tests R2-WC-4), Gegenprobe rot |
 
 ### Druck, Web, Saalmonitor, Moderation
 
