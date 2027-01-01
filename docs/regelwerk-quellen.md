@@ -59,7 +59,7 @@ Bisherige Quelle (Fassung 2026):
   - Latein: Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive
   - Kombination: die Seite nennt nur "alle 10 Tänze"; die Folge Standard vor Latein ist eine Annahme (Glossar: "fünf Standard- und fünf Lateintänze pro Runde")
 - Turnierformen: F Teil I 4.1 bis 4.14 (Turnierarten der Veranstaltung), Wertungsrichterzahl Teil D 8.1. Seit 2026-12-29 mit den zugelassenen Startklassen je Startgruppe und Turnierart.
-  - Annahme: fünf Wertungsrichter bei Qualifikation und Abschluss Senioren Gold/Diamond Cup (4.12, 4.13); D 8.1 nennt sie nicht.
+  - Fünf Wertungsrichter bei Qualifikation und Abschluss Senioren Gold/Diamond Cup (4.12, 4.13): Ausschreibung der Senioren-Turnierserie 2027; D 8.1 nennt sie nicht. Ablauf des Diamond Cups: `wettbewerbsarten/diamond-cup.md`.
   - 97 bis 113 Paare: 80, 48, 24, 12, 6 (Rückmeldung Johannes Koch vom 2026-12-30). Gedruckt steht als zweite Kreuzvorgabe 60 (6.5.4.6, S. 57). Das Programm weist vor dem Start darauf hin.
   - 114 bis 192 Paare: gedruckte Kreuzvorgaben, also 96, 60, 48, 24, 12, 6, ab 144 Paaren 120, 80, 48, 24, 12, 6. Annahme: Fünf Zwischenrunden sind zulässig. Die Tabelle und die Hälfte-Regel (6.5.4.1) führen dahin, 6.5.1.1 nennt nur die vierte.
     - 114 bis 143 Paare: Rückmeldung Johannes Koch vom 2026-12-31 bestätigt 96, 60, 48, also fünf Zwischenrunden.

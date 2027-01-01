@@ -10,6 +10,7 @@ Nicht umgesetzt sind: Mannschaft (DTV), Ziffernwertung im Breitensport, getanzte
 | Art | Quelle vorhanden | Verfahren | Wiederverwendbar | Neu | Analyse |
 |---|---|---|---|---|---|
 | Formation Std/Lat (DTV) – **umgesetzt** | TSO G I | 1 Vortrag je Runde, Punkte 1–10 → Kreuze/Plätze, WR in zwei Gruppen | Kreuzsumme, `werteTanz` (1 Tanz) | Mehrheitsauswahl, Großes/Kleines Finale, WR-Gruppen, Gleichstand „untere WR“, Platzziffern | formation.md |
+| Diamond Cup (DTV) – **umgesetzt** | TSO F I 4.12.3, 4.13.1.3; Ausschreibung Senioren-Turnierserie 2027 | Kreuze aus zwei Runden addiert, die besten 14 weiter, Endrunde mit Skating | Einzel (Auswertung, Endrunde, Stichrunde) | Auswahl `zielzahl@1`, Ablauf nach Startgruppe | diamond-cup.md |
 | Solo-Formation (DTV) – **umgesetzt** | TSO G II | wie Formation | wie oben | wie oben | formation.md |
 | Formation (WDSF) – **umgesetzt** | Rules F | Verfahren nicht festgelegt | – | – | formation.md |
 | Mannschaft (DTV) | TSO H | Ziffern 1–3 (halbe Ziffern), Summe, kein Stechen | Stammdaten, Auslosung | Einheit Mannschaft, Aufstellung, Ziffernsumme | mannschaft.md |
