@@ -1515,7 +1515,7 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
             QString verweis = faelltAus ? htmlTurnierDatei(t) : paarVerweis(t, l, m.startnummer);
             if (imTeil.count(m.startnummer)) // sonst nicht angetreten: Startliste
                 verweis = htmlTurnierDatei(mitSeite_.count(eigenes.id) ? eigenes : t) + QStringLiteral("#t%1-teil-%2").arg(eigenes.id).arg(m.startnummer);
-            e.turniere << (vomDtvVergeben(t.turnierform) && l.phase == 0 ? QStringLiteral("<a href=\"") // R2-DTV-1
+            e.turniere << (startnummernVerdeckt(v_, t) ? QStringLiteral("<a href=\"") // R2-DTV-1
                           : QStringLiteral("<strong>") + QString::number(m.startnummer) + QStringLiteral("</strong> <a href=\""))
                               + verweis + QStringLiteral("\">") + h(turnierName(eigenes)) + QStringLiteral("</a>")
                               + (text.isEmpty() ? QString() : QStringLiteral(" <span class=\"verein\">") + h(text) + QStringLiteral("</span>"));
@@ -1866,7 +1866,7 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
     for (const auto &m : t.meldungen)
         ml.push_back(&m);
     // R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste stehen vor dem Start keine Startnummern im Netz.
-    const bool verdeckt = vomDtvVergeben(t.turnierform) && l.phase == 0;
+    const bool verdeckt = startnummernVerdeckt(v_, t);
     std::stable_sort(ml.begin(), ml.end(), [&](const Meldung *a, const Meldung *b) {
         if (!verdeckt)
             return a->startnummer < b->startnummer;
@@ -1906,6 +1906,9 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     const QString titel = rundenName(t, ri);
     QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
     s += unterzeile(t) + unterseitenNav(t, l, rundeDatei(t, ri));
+    if (feldZurueckgehalten(t, ri, regelnDesTurniers(v_, t))) // OP-1: auch das Feld selbst
+        return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel),
+                     s + hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")), rundeDatei(t, ri), true);
 
     // OP-1: Passt das gespeicherte Feld nicht mehr zu den Wertungen, nennt die Seite kein „weiter“.
     const bool widerspruch = !folgefeldWarnung(t, ri, regelnDesTurniers(v_, t)).empty();
@@ -2344,6 +2347,9 @@ QString Exporter::endrundenseite(const Turnier &t, const Lage &l, int ri) const
     const QString titel = endrundenTitel(t, ri);
     QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
     s += unterzeile(t) + unterseitenNav(t, l, endrundeDatei(t, ri));
+    if (feldZurueckgehalten(t, ri, regelnDesTurniers(v_, t))) // OP-1
+        return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel),
+                     s + hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")), endrundeDatei(t, ri));
     const auto &taenze = effektiveTaenze(t, r);
     const auto &w = e.wertungen; // effektiv: Ausfälle und Lift eingetragen
     const int n = static_cast<int>(r.startnummern.size());

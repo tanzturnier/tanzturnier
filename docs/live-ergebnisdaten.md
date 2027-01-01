@@ -89,6 +89,8 @@ Die Art der Runde steht in `kind`: `recall` ist eine Kreuzrunde, `redance` eine 
 
 Wer sich qualifiziert hat, trägt noch keinen Platz. Wer erst durch die Hoffnungsrunde muss, ist mit `redance` gekennzeichnet. Im `ranking` steht bei Paaren, die noch tanzen, `competing` statt eines Platzes, bei allen anderen mit `lastRound` die letzte getanzte Runde. Geteilte Plätze gibt `rank` mit `rankTo` als Bereich wieder, denn „7.–9.“ ist bei uns der Normalfall und `RankEqual` allein sagt nicht, wie viele Paare sich den Platz teilen. `sort` ist die Reihenfolge der Anzeige, nie ein Platz.
 
+Bei DM, Deutschland-Cup und Rangliste werden vor dem Start keine Startnummern veröffentlicht: In `entries` steht dann `number` 0 und die Liste ist nach Namen geordnet.
+
 Ausfälle erscheinen als `irm` mit `DNS`, `DNF` oder `DSQ`. Eine Aufgabe und eine Verletzung sind beide `DNF`. Gründe werden nie übertragen; das entspricht der Regel im HTML-Export.
 
 Werden Turniere gemeinsam getanzt, gibt es Dokumente nur für das führende, `combinedWith` nennt die übrigen. `rank` ist der gemeinsame Platz. Bei jedem Paar steht in `origin` das Turnier, für das es gemeldet ist, und mit dem Endergebnis in `originRank` und `originRankTo` der Platz darin.

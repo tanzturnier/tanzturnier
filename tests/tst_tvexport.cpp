@@ -178,6 +178,16 @@ void TstTvExport::maskierungUndLand()
     QVERIFY(starter.contains(QStringLiteral(",Germany")));
     QVERIFY(starter.contains(QStringLiteral("John Doe / Jane Doe")));
     QVERIFY(starter.contains(QStringLiteral(",USA")));
+
+    // R2-DTV-1: Rangliste vor dem Start: Nummernfeld leer, in CSV und XML.
+    Veranstaltung w = v;
+    w.turniere[0].turnierform = "RLT";
+    w.turniere[0].runden.clear();
+    const TvExportPlan d = planeTvExport(w, QStringLiteral("/ziel"));
+    const QStringList zeilen = QString::fromUtf8(d.dateien.at(QStringLiteral("turnier-1/starters.csv"))).split(u'\n', Qt::SkipEmptyParts);
+    for (const QString &z : zeilen.mid(1))
+        QVERIFY2(z.startsWith(u','), qPrintable(z));
+    QVERIFY(QString::fromUtf8(d.dateien.at(QStringLiteral("turnier-1/data.xml"))).contains(QStringLiteral("Number=\"\"/>")));
 }
 
 void TstTvExport::schreibenAufPlatte()

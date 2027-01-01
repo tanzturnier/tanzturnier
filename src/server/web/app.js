@@ -420,7 +420,7 @@ function zeilenTabelle(b) {
   (b.zeilen || []).forEach((z) => {
     const r = el("tr");
     if (mitPlatz) r.appendChild(el("td", "zahl platz", z.platz));
-    r.appendChild(el("td", "zahl", z.startnummer));
+    r.appendChild(el("td", "zahl", z.startnummer || "")); // R2-DTV-1: 0 = noch verdeckt
     r.appendChild(el("td", "", z.name));
     r.appendChild(el("td", "verein", z.verein));
     t.appendChild(r);

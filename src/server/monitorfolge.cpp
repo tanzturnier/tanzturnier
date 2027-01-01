@@ -367,7 +367,9 @@ void laufendeBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         return;
     switch (t.ablauf.schritt) {
     case Ablaufschritt::Wertung:
-        if (a.auslosung)
+        if (feldZurueckgehalten(t, ri, regelnDesTurniers(v, t))) // OP-1: statt des Felds der Hinweis
+            qualifikationsBildschirme(aus, v, t, ri - 1, a);
+        else if (a.auslosung)
             auslosungsBildschirme(aus, v, t, ri, a);
         break;
     case Ablaufschritt::Qualifikation: // Folgerunde schon angelegt (Korrektur)
@@ -439,6 +441,11 @@ void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v
     std::vector<Monitorzeile> zeilen;
     for (int nr : nummern)
         zeilen.push_back(zeileFuer(v, t, nr));
+    if (startnummernVerdeckt(v, t)) { // R2-DTV-1: nach Namen, ohne Nummer
+        std::stable_sort(zeilen.begin(), zeilen.end(), [](const Monitorzeile &a, const Monitorzeile &b) { return a.name < b.name; });
+        for (Monitorzeile &z : zeilen)
+            z.startnummer = 0;
+    }
     Bildschirm b;
     b.art = Bildschirmart::Startliste;
     b.dauer = a.dauerStartliste;

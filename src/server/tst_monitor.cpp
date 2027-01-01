@@ -338,6 +338,12 @@ private slots:
             QCOMPARE(erster(w, Bildschirmart::Qualifizierte)->ueberschrift, std::string("Ergebnis wird geprüft"));
             QVERIFY(erster(w, Bildschirmart::Qualifizierte)->nummern.empty());
             QCOMPARE(anzahl(w, Bildschirmart::Ausgeschiedene), 0);
+            // Läuft die nächste Runde schon, zeigt der Monitor auch deren Auslosung nicht.
+            k.turniere[0].ablauf.runde = 1;
+            k.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;
+            const Monitorfolge x = monitorfolge(k, {}, kHeute);
+            QCOMPARE(anzahl(x, Bildschirmart::Auslosung), 0);
+            QCOMPARE(erster(x, Bildschirmart::Qualifizierte)->ueberschrift, std::string("Ergebnis wird geprüft"));
         }
 
         // Sobald die Endrunde in der Wertung ist, verschwinden die Qualifizierten.
@@ -523,6 +529,11 @@ private slots:
         QCOMPARE(f.bildschirme[4].teile, 4);
         a.zeilen = 10;
         QCOMPARE(anzahl(monitorfolge(v, a, kHeute), Bildschirmart::Startliste), 3);
+        // R2-DTV-1: Deutsche Meisterschaft vor dem Start ohne Startnummern.
+        v.turniere[0].turnierform = "DM";
+        const Monitorfolge d = monitorfolge(v, a, kHeute);
+        for (const Monitorzeile &z : erster(d, Bildschirmart::Startliste)->zeilen)
+            QCOMPARE(z.startnummer, 0);
 
         // Qualifizierte: höchstens zeilen × 8 Nummern je Bildschirm.
         Veranstaltung w = basis();

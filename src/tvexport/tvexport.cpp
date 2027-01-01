@@ -136,11 +136,12 @@ QByteArray endrundenDatei(const Veranstaltung &v, const Turnier &t, const Runde 
 QByteArray starterDatei(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o)
 {
     QString s = QStringLiteral("start number,name,country\n");
+    const bool verdeckt = startnummernVerdeckt(v, t);
     for (const Meldung &m : t.meldungen) {
         if (m.status == Meldestatus::Abgemeldet)
             continue;
         QStringList f;
-        f << QString::number(m.startnummer)
+        f << (verdeckt ? QString() : QString::number(m.startnummer)) // R2-DTV-1
           << name(v, t, m.startnummer)
           << land(v, t, m.startnummer, o.land);
         s += zeile(f);
@@ -161,8 +162,8 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
         if (m.status == Meldestatus::Abgemeldet)
             continue;
         s += QStringLiteral("<Couple Name=\"%1\" Number=\"%2\"/>\n")
-                 .arg(esc(name(v, t, m.startnummer)))
-                 .arg(m.startnummer);
+                 .arg(esc(name(v, t, m.startnummer)),
+                      startnummernVerdeckt(v, t) ? QString() : QString::number(m.startnummer)); // R2-DTV-1
     }
     s += QStringLiteral("</Couples>\n<Heats>\n");
     // Heats der zuletzt getanzten Runde je Tanz aus der Auslosung.
