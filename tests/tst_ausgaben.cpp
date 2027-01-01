@@ -6,6 +6,7 @@
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
 #include "kern/formation.h"
+#include "kern/kombiniert.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/vorstellung.h"
@@ -403,6 +404,36 @@ private slots:
             tanz = {{1, 1, 1}, {2, 2, 2}};
         QVERIFY(!ergebnis().contains("warnung") && !ergebnis().contains("stichrunden"));
         QCOMPARE(erzeuge(mit(t), {Liste::Siegerehrungsliste, 0}).fehler, QString());
+    }
+
+    // Gemeinsam getanzt: Quittung und Abrechnung nennen Turnier und Betrag des Ursprungsturniers. Befund KW3-2 vom 1.1.2027.
+    void startgeldbelegeImKombiniertenTurnier()
+    {
+        Veranstaltung v = mit(turnier("Einzel", "A", 2, 3));
+        v.turniere.push_back(turnier("Einzel", "S", 0, 3));
+        v.turniere[0].titel = "Beispiel A";
+        v.turniere[0].startgeld = 1500;
+        v.turniere[1].id = 2;
+        v.turniere[1].titel = "Beispiel S";
+        v.turniere[1].startgeld = 2000;
+        v.turniere[1].nachmeldezuschlag = 700;
+        v.turniere[1].meldungen = {v.turniere[0].meldungen[1]};
+        v.turniere[1].meldungen[0].status = Meldestatus::Nachgemeldet;
+        v.turniere[0].meldungen.pop_back();
+        QCOMPARE(kombiniere(v, 1, 2, "Lena Sportwart", ""), std::string());
+        const auto zeile = [](const Dokument &d, const QString &abschnitt, int nr) {
+            for (const Abschnitt &a : d.abschnitte)
+                if (a.ueberschrift == abschnitt)
+                    return a.zeilen.value(nr).zellen.join(u'|');
+            return QString();
+        };
+        const QString beleg = zeile(startgeldquittung(v, 2), QStringLiteral("Meldungen"), 0);
+        QVERIFY2(beleg.contains(QStringLiteral("Beispiel S")) && beleg.contains(QStringLiteral("27,00")) && beleg.contains(QStringLiteral("Nachmeldezuschlag")),
+                 qPrintable(beleg));
+        const Dokument d = startgeldabrechnung(v);
+        const QString a = zeile(d, QStringLiteral("Je Turnier"), 0), s = zeile(d, QStringLiteral("Je Turnier"), 1);
+        QVERIFY2(a.contains(QStringLiteral("Beispiel A")) && a.contains(QStringLiteral("15,00")), qPrintable(a));
+        QVERIFY2(s.contains(QStringLiteral("Beispiel S")) && s.contains(QStringLiteral("27,00")), qPrintable(s));
     }
 };
 

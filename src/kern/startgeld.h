@@ -28,13 +28,17 @@
 
 namespace tz {
 
-// Soll einer Meldung im Turnier nach den Festlegungen oben.
+// Index des Turniers, dessen Startgeld die Meldung `m` aus v.turniere[turnier] schuldet: gemeinsam getanzt (F I 6.1)
+// das Ursprungsturnier; fehlt es, das führende.
+int startgeldturnier(const Veranstaltung &v, int turnier, const Meldung &m);
+// Soll einer Meldung nach den Festlegungen oben; `t` ist das Turnier aus startgeldturnier().
 Cent sollDerMeldung(const Turnier &t, const Meldung &m);
 // Dasselbe mit angenommener Gebühr und angenommenem Zuschlag (Vorschau).
 Cent sollDerMeldung(Cent startgeld, Cent zuschlag, const Meldung &m);
 
 struct StartgeldMeldung {
-    int turnier = 0;     // Index in Veranstaltung::turniere
+    int turnier = 0;     // Index in Veranstaltung::turniere, dessen Startgeld gilt (startgeldturnier)
+    int gemeldetIn = 0;  // Index des Turniers, in dem die Meldung steht; anders nur bei gemeinsam getanzten
     int startnummer = 0;
     Meldestatus status = Meldestatus::Regulaer;
     Gebuehrart art = Gebuehrart::Vorgabe;

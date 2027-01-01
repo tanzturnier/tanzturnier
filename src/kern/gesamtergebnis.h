@@ -96,6 +96,7 @@ struct Ergebniszeile {
     int geschlagen = -1;
     bool nachStichrunde = false;   // Platz durch eine Stichrunde um Platz 1 entschieden (kern/stichrunde.h)
     Rangrichtung richtung = Rangrichtung::HoeherBesser; // Richtung von `kreuze` (Schritt 3)
+    int freierPlatz = 0;           // Disqualifiziert: Platz, der dadurch frei bleibt (C 19.1); 0 = die übrigen rücken auf
 };
 
 struct Gesamtergebnis {

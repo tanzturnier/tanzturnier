@@ -563,26 +563,39 @@ bool setzePartnermerkerZurueck(Veranstaltung &v)
 std::vector<Teilzeile> teilzeilen(const Gesamtergebnis &g, const std::vector<int> &nummern, bool lautGesamt)
 {
     std::vector<Teilzeile> z;
+    std::vector<int> frei; // wie `z`: Platz, den ein Disqualifizierter frei lässt
     for (const Ergebniszeile &e : g.zeilen)
-        if (std::find(nummern.begin(), nummern.end(), e.startnummer) != nummern.end())
+        if (std::find(nummern.begin(), nummern.end(), e.startnummer) != nummern.end()) {
             z.push_back({e.startnummer, e.platz, e.platz});
+            frei.push_back(e.freierPlatz);
+        }
     if (lautGesamt)
         return z;
     // Neu durchnummerieren: wer im Gesamtergebnis denselben Platzbereich hat,
     // teilt sich auch hier den Platz (nur unter den Paaren dieses Turniers).
+    // Ein eigener Disqualifizierter lässt auch hier seinen Platz frei (C 19.1).
+    std::vector<std::size_t> folge;
+    for (std::size_t i = 0; i < z.size(); ++i) {
+        z[i].turnier = {};
+        if (!z[i].gesamt.ohnePlatz() || frei[i] > 0)
+            folge.push_back(i);
+    }
+    const auto stelle = [&](std::size_t i) { return z[i].gesamt.ohnePlatz() ? frei[i] : z[i].gesamt.von; };
+    std::stable_sort(folge.begin(), folge.end(), [&](std::size_t a, std::size_t b) { return stelle(a) < stelle(b); });
     int platziert = 0;
-    for (std::size_t i = 0; i < z.size();) {
-        if (z[i].gesamt.ohnePlatz()) {
-            z[i].turnier = {};
+    for (std::size_t i = 0; i < folge.size();) {
+        const Platzbereich gesamt = z[folge[i]].gesamt;
+        if (gesamt.ohnePlatz()) {
+            ++platziert;
             ++i;
             continue;
         }
         std::size_t j = i + 1;
-        while (j < z.size() && z[j].gesamt == z[i].gesamt)
+        while (j < folge.size() && z[folge[j]].gesamt == gesamt)
             ++j;
         const int von = platziert + 1, bis = platziert + static_cast<int>(j - i);
         for (std::size_t x = i; x < j; ++x)
-            z[x].turnier = {von, bis};
+            z[folge[x]].turnier = {von, bis};
         platziert = bis;
         i = j;
     }

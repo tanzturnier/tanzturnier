@@ -222,14 +222,15 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     const bool nachZahl = ohneMehrheit(b);
     const int m = nachZahl ? std::min(n, r.zuQualifizieren) : starterMitMehrheit(t, r);
     // „Mindestens die Hälfte der Formationen der Vorrunde“: gerechnet auf das
-    // Feld der Runde, höchstens die, die noch tanzen können.
-    const int mindest = std::min(n, std::max({2, mindestzahl(b, static_cast<int>(r.startnummern.size())),
+    // zur Runde Angetretenen (G I 15.3.1, 16.1), höchstens die, die noch tanzen können.
+    const int angetreten = gestarteteDerRunde(r);
+    const int mindest = std::min(n, std::max({2, mindestzahl(b, angetreten),
                                               zahlParameter(b, "mindestens")}));
     const int hoechst = zahlParameter(b, "hoechstens");
     // DM (G I 17.4): Die TSO nennt nur, wie viele jeder Wertungsrichter ermittelt. Andere Zahlen von
     // `mitBegruendungAb` (nie unter dem Mindestanteil) bis `mitBegruendungBis` entscheidet die Turnierleitung.
     const int freiAb = zahlParameter(b, "mitBegruendungAb") > 0
-                           ? std::min(mindest, std::max({2, mindestzahl(b, static_cast<int>(r.startnummern.size())), zahlParameter(b, "mitBegruendungAb")}))
+                           ? std::min(mindest, std::max({2, mindestzahl(b, angetreten), zahlParameter(b, "mitBegruendungAb")}))
                            : mindest;
     const int freiBis = zahlParameter(b, "mitBegruendungBis");
     // Zulassung bei Gleichstand an der Höchstzahl (WDSF F.7.4: 6, bei Gleichstand 7).
@@ -243,7 +244,7 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     // Regelfall
     int soll = 0;
     std::string warum;
-    const bool alle = static_cast<int>(r.startnummern.size()) <= alleWeiterBis(p);
+    const bool alle = angetreten <= alleWeiterBis(p);
     if (alle) {
         soll = n;
         warum = satz("bis zu %1 am Start: Vor- und Endrunde mit allen", mal(alleWeiterBis(p)));
@@ -306,7 +307,7 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     auto zielVon = [&](int k) {
         // Welche Phase folgt bei dieser Zahl? Nur der Graph, kein Baustein.
         Graphlage lage;
-        lage.starter = static_cast<int>(r.startnummern.size());
+        lage.starter = angetreten;
         lage.gewaehlt = k;
         lage.uebrige = n - k;
         lage.turnierform = t.turnierform;
@@ -501,7 +502,7 @@ Schnittanalyse kreuzschnitte(const Turnier &t, int ri, const Phase &p, const Reg
     if (n == 0)
         return a;
     const Bausteinbezug &b = *p.auswahl;
-    const int feld = static_cast<int>(r.startnummern.size());
+    const int feld = gestarteteDerRunde(r);
     const int finale = zahlParameter(b, "endrunde"), finaleGleich = std::max(finale, zahlParameter(b, "endrundeBeiGleichstand"));
     // Sieht der Ablauf nach dieser Phase noch eine Zwischenrunde vor? Nach der letzten bleibt nur die Endrunde.
     const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
@@ -793,16 +794,21 @@ static int gewerteteDerRunde(const AjsAuswertung &e)
     return static_cast<int>(std::count_if(e.rangfolge.begin(), e.rangfolge.end(), [&](std::size_t i) { return !e.paare[i].letzter; }));
 }
 
+static int angetreteneDerRunde(const AjsAuswertung &e)
+{
+    return static_cast<int>(std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &p) { return !p.nichtAngetreten; }));
+}
+
 // Mindestens die Hälfte der Runde, aber nie mehr, als gewertet wurden: Ausgefallene und Disqualifizierte können nicht weiterkommen.
 static int punkteschnittMindestens(const Bausteinbezug &b, const AjsAuswertung &e)
 {
-    return std::max(2, std::min(mindestzahl(b, static_cast<int>(e.paare.size())), gewerteteDerRunde(e)));
+    return std::max(2, std::min(mindestzahl(b, angetreteneDerRunde(e)), gewerteteDerRunde(e)));
 }
 
 std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl)
 {
     const Bausteinbezug &b = *p.auswahl;
-    const int n = static_cast<int>(e.paare.size());
+    const int n = angetreteneDerRunde(e);
     const std::string fund = schnittfund(p);
     const int mindest = punkteschnittMindestens(b, e);
     if (anzahl < mindest)
@@ -1222,7 +1228,33 @@ std::string wrGruppenHindernis(const Turnier &t, const Runde &r)
         return satz("Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.");
     for (const Wrgruppe &g : r.wrGruppen)
         if (g.wertungsrichterIds.size() != r.wrGruppen.front().wertungsrichterIds.size())
-            return satz("Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern.");
+            return wr.size() % r.wrGruppen.size() == 0
+                       ? satz("Die WR-Gruppen sind nicht gleich groß: bitte neu losen.")
+                       : satz("Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern. Auswege unter „Sonderfall …“: einen "
+                              "Ersatz einsetzen, den Ausfall zurücknehmen oder einen weiteren Wertungsrichter herausnehmen. Danach die Gruppen neu losen.");
+    return {};
+}
+
+std::string gleichstandGruppeHindernis(const Turnier &t, const Runde &r)
+{
+    const auto g = std::find_if(r.wrGruppen.begin(), r.wrGruppen.end(), [&](const Wrgruppe &x) { return x.name == r.gleichstandGruppe; });
+    if (g == r.wrGruppen.end() || g->wertungsrichterIds.empty())
+        return satz("Gleichstand: Die WR-Gruppe „%1“ ist nicht gelost; die Regel über ihre Wertungen lässt sich "
+                    "nicht anwenden, der Platz bleibt geteilt.",
+                    r.gleichstandGruppe);
+    const auto &wr = effektiveWertungsrichter(t, r);
+    std::size_t zugeteilt = 0, groesste = 0;
+    for (const Wrgruppe &x : r.wrGruppen) {
+        zugeteilt += x.wertungsrichterIds.size();
+        groesste = std::max(groesste, x.wertungsrichterIds.size());
+    }
+    if (zugeteilt != wr.size() || !std::all_of(wr.begin(), wr.end(), [&](int id) { return wrGruppe(r, id) != nullptr; }))
+        return satz("Gleichstand: Die WR-Gruppen passen nicht zum Wertungsgericht; die Regel über die Wertungen der Gruppe „%1“ lässt sich "
+                    "nicht anwenden, der Platz bleibt geteilt.",
+                    r.gleichstandGruppe);
+    if (g->wertungsrichterIds.size() < groesste)
+        return satz("Gleichstand: In der WR-Gruppe „%1“ ist ein Wertungsrichter ausgefallen. Dafür gibt es keine Regel, der Platz bleibt geteilt.",
+                    r.gleichstandGruppe);
     return {};
 }
 
@@ -1259,10 +1291,8 @@ void loeseGleichstandMitGruppe(Endrundenauswertung &e, const Turnier &t, const R
     for (std::size_t w = 0; w < wr.size(); ++w)
         if (const Wrgruppe *g = wrGruppe(r, wr[w]); g && g->name == r.gleichstandGruppe)
             spalten.push_back(w);
-    if (spalten.empty() || !wrGruppenHindernis(t, r).empty()) {
-        e.hinweise.push_back(satz("Gleichstand: Die WR-Gruppe „%1“ ist nicht gelost; die Regel über ihre Wertungen lässt sich "
-                                  "nicht anwenden, der Platz bleibt geteilt.",
-                                  r.gleichstandGruppe));
+    if (std::string h = gleichstandGruppeHindernis(t, r); !h.empty()) {
+        e.hinweise.push_back(std::move(h));
         return;
     }
     // Majorität nur dieser Wertungsrichter über alle Starter. Die Reihenfolge der

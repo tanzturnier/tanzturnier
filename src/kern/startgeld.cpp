@@ -1,4 +1,5 @@
 #include "kern/startgeld.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
 
@@ -37,15 +38,17 @@ StartgeldStarter rechneStarter(const Veranstaltung &v, int starterId, Cent bezah
             if (m.starterId != starterId)
                 continue;
             StartgeldMeldung z;
-            z.turnier = i;
+            z.turnier = startgeldturnier(v, i, m);
+            z.gemeldetIn = i;
             z.startnummer = m.startnummer;
             z.status = m.status;
             z.art = m.gebuehr.art;
-            z.soll = sollDerMeldung(t, m);
+            z.soll = sollDerMeldung(v.turniere[static_cast<std::size_t>(z.turnier)], m);
             s.soll += z.soll;
             s.meldungen.push_back(z);
         }
     }
+    std::stable_sort(s.meldungen.begin(), s.meldungen.end(), [](const StartgeldMeldung &a, const StartgeldMeldung &b) { return a.turnier < b.turnier; });
     Cent rest = std::max<Cent>(0, bezahlt);
     for (StartgeldMeldung &z : s.meldungen) {
         z.bezahlt = std::min(rest, z.soll);
@@ -82,6 +85,16 @@ std::string startgeldHinweis(const Turnier &t)
     const auto g = startgeldgrenze(t);
     return g && t.startgeld > g->jeTurnier ? satz("Startgeld %1: in dieser Startgruppe höchstens %2 je Turnier (%3).", betragText(t.startgeld), betragText(g->jeTurnier), g->fundstelle)
                                            : std::string();
+}
+
+int startgeldturnier(const Veranstaltung &v, int turnier, const Meldung &m)
+{
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    const int id = ursprungDerMeldung(t, m);
+    if (id == t.id)
+        return turnier;
+    const auto u = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
+    return u == v.turniere.end() ? turnier : static_cast<int>(u - v.turniere.begin());
 }
 
 Cent sollDerMeldung(const Turnier &t, const Meldung &m)
@@ -289,9 +302,10 @@ Startgeldfolgen startgeldfolgen(const Veranstaltung &v, const std::vector<Startg
     };
     std::map<int, Soll> soll; // nur Starter, die gezahlt haben
     Startgeldfolgen f;
-    for (const Turnier &t : v.turniere) {
-        const auto n = neu.find(t.id);
-        for (const Meldung &m : t.meldungen) {
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        for (const Meldung &m : v.turniere[i].meldungen) {
+            const Turnier &t = v.turniere[static_cast<std::size_t>(startgeldturnier(v, static_cast<int>(i), m))];
+            const auto n = neu.find(t.id);
             const Cent vorher = sollDerMeldung(t, m);
             const Cent nachher = n == neu.end() ? vorher : sollDerMeldung(n->second.startgeld, n->second.zuschlag, m);
             if (n != neu.end() && m.gebuehr.art != Gebuehrart::Vorgabe && m.status != Meldestatus::Abgemeldet)

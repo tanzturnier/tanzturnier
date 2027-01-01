@@ -1076,6 +1076,9 @@ void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
             rang[s.startnummern[i]] = a.ergebnis.rang[i];
         const std::vector<int> dq = nachStichrundeDisqualifiziert(t, s);
         const Platzbereich vorher{s.platzVon, s.platzBis - static_cast<int>(dq.size())};
+        for (Ergebniszeile &z : g.zeilen)
+            if (z.freierPlatz > 0 && std::find(dq.begin(), dq.end(), z.startnummer) != dq.end() && rang.contains(z.startnummer))
+                z.freierPlatz = s.platzVon + rang.at(z.startnummer).bis - 1;
         for (auto &[nr, p] : rang) // auch in der Stichrunde gleich: Der letzte ihrer Plätze bleibt frei
             p.bis -= static_cast<int>(std::count_if(dq.begin(), dq.end(), [&, von = p.von](int x) { return x != nr && rang.at(x).von == von; }));
         const bool quali = s.zweck == Stichrundenzweck::Qualifikation;

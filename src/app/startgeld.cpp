@@ -319,7 +319,7 @@ void StartgeldBereich::aktualisiereStand()
         if (m.soll <= 0 || !m_arbeitsbereich)
             continue;
         const Turnier &t = m_v.turniere[static_cast<std::size_t>(m.turnier)];
-        auchAndere = auchAndere || std::find(m_arbeitsbereich->begin(), m_arbeitsbereich->end(), t.id) == m_arbeitsbereich->end();
+        auchAndere = auchAndere || std::find(m_arbeitsbereich->begin(), m_arbeitsbereich->end(), m_v.turniere[static_cast<std::size_t>(m.gemeldetIn)].id) == m_arbeitsbereich->end();
         const QDate tag = QDate::fromString(qs(t.datum).left(10), Qt::ISODate);
         const QString name = tag.isValid() ? tr("%1, %2").arg(anzeigeTitel(t, m.turnier), anzeigeLocale().toString(tag, datumsmuster(QStringLiteral("ddd dd.MM."))))
                                            : anzeigeTitel(t, m.turnier);
@@ -520,7 +520,7 @@ void StartgeldStarterDialog::fuelle()
         art->setCurrentIndex(art->findData(static_cast<int>(m.art)));
         art->setEnabled(!m_nurKasse);
         m_tabelle->setCellWidget(z, 2, art);
-        const Meldung *md = meldungVon(t, m_starter);
+        const Meldung *md = meldungVon(m_v.turniere[static_cast<std::size_t>(m.gemeldetIn)], m_starter);
         auto *betrag = new QLineEdit(m_tabelle);
         betrag->setText(m.art == Gebuehrart::Abweichend && md ? betragFuerEingabe(betragText(md->gebuehr.betrag)) : QString());
         betrag->setEnabled(!m_nurKasse && m.art == Gebuehrart::Abweichend);
@@ -554,7 +554,7 @@ bool StartgeldStarterDialog::setzeGebuehr(int zeile, Gebuehrart art, Cent betrag
         f = tr("Keine solche Meldung.");
     else if (art == Gebuehrart::Abweichend && betrag < 0)
         f = tr("Der Betrag darf nicht negativ sein.");
-    Meldung *m = f.isEmpty() ? meldungVon(m_v.turniere[static_cast<std::size_t>(s.meldungen[static_cast<std::size_t>(zeile)].turnier)], m_starter)
+    Meldung *m = f.isEmpty() ? meldungVon(m_v.turniere[static_cast<std::size_t>(s.meldungen[static_cast<std::size_t>(zeile)].gemeldetIn)], m_starter)
                              : nullptr;
     if (f.isEmpty() && !m)
         f = tr("Keine solche Meldung.");

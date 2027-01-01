@@ -23,7 +23,7 @@ Vorrundenergebnis ergebnisAusKreuzsummen(const std::vector<int> &kreuzsummen, in
 
 // Lage der ausgewerteten Runde für die Bewertung der Schnitte.
 struct Schnittrahmen {
-    int paareDerVorrunde = 0;        // Paare der ersten Runde des Turniers
+    int paareDerVorrunde = 0;        // gestartete Paare der ersten Runde des Turniers
     int getanzteZwischenrunden = 0;  // inklusive der gerade ausgewerteten, falls Zwischenrunde
     // 6.5.4.3: In der vorigen Runde gab es Platzgleichheit am Teiler; dann ist
     // die Hälfte-Regel 6.5.4.1 für diese Runde ausgesetzt.
@@ -32,7 +32,7 @@ struct Schnittrahmen {
     // internationaler Beteiligung): der Turnierleiter wählt frei, Endrunde 3–7.
     bool auswahlDurchTurnierleiter = false;
     // Sternchen (F I 4.2.4, 4.4.4): Paare im Turnier einschließlich der
-    // gesetzten (für die Höchstzahl der Zwischenrunden, 6.5.1.1; 0 = wie
+    // gesetzten, auch nicht angetretene (für die Höchstzahl der Zwischenrunden, 6.5.1.1; 0 = wie
     // paareDerVorrunde) und Zahl der in die nächste Runde gesetzten Paare
     // (zählen bei der Hälfte-Regel 6.5.4.1 als Teilnehmer der nächsten Runde).
     int paareImTurnier = 0;

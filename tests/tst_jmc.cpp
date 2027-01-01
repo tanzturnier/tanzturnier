@@ -192,6 +192,25 @@ private slots:
         QCOMPARE(phasen(t), (Folge{"vorrunde", "zwischenrunde", "endrunde"}));
     }
 
+    // I 60.5.1: Die Hälfte zählt die Angetretenen. Elf im Feld, eines nicht angetreten: fünf von zehn genügen für die
+    // Endrunde. Befund SE-1 vom 1.1.2027.
+    void haelfteOhneNichtAngetretene()
+    {
+        Turnier t = turnier("Solo", "OT", 11);
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, regeln(), &f), f.c_str());
+        kreuze(t.runden[0], summen(11, 5, {2, 2, 2, 2})); // Platz 6 bis 9 gleich
+        Schnittanalyse a = schnittanalyse(t, 0, regeln());
+        QCOMPARE(vorschlag(a)->paare, 9);
+        QCOMPARE(vorschlag(a)->ziel, Rundenziel::Zwischenrunde);
+        t.runden[0].ausfaelle = {{11, 0, Ausfallart::NichtAngetreten, true, "Test"}};
+        a = schnittanalyse(t, 0, regeln());
+        QCOMPARE(vorschlag(a)->paare, 5);
+        QCOMPARE(vorschlag(a)->ziel, Rundenziel::Endrunde);
+        t.runden[0].ausfaelle[0].art = Ausfallart::Verletzung; // in der Runde ausgefallen: gestartet
+        QCOMPARE(vorschlag(schnittanalyse(t, 0, regeln()))->paare, 9);
+    }
+
     // I 60.5.3: Gleichstand bis Platz 7 nach der Vorrunde: Endrunde mit 7 möglich, die Turnierleitung wählt.
     void siebenNachVorrunde()
     {

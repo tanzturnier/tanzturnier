@@ -2657,10 +2657,6 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The groups of adjudicators do not match the panel: please draw again.</translation>
     </message>
     <message>
-        <source>Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern.</source>
-        <translation>The groups of adjudicators are not of equal size; an even number of adjudicators is needed.</translation>
-    </message>
-    <message>
         <source>Gleichstand: Die WR-Gruppe „%1“ ist nicht gelost; die Regel über ihre Wertungen lässt sich nicht anwenden, der Platz bleibt geteilt.</source>
         <translation>Tie: the group of adjudicators “%1” has not been drawn; the rule on its marks cannot be applied, the place stays tied.</translation>
     </message>
@@ -8239,6 +8235,22 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Der Verband lässt sich nicht mehr ändern: Es sind schon Runden angelegt. Dafür zuerst „Alle Runden löschen und neu beginnen …“ wählen.</source>
         <translation>The association can no longer be changed: rounds have already been set up. To do so, first choose “Delete all rounds and start over …”.</translation>
+    </message>
+    <message>
+        <source>Die WR-Gruppen sind nicht gleich groß: bitte neu losen.</source>
+        <translation>The groups of adjudicators are not of equal size: please draw them again.</translation>
+    </message>
+    <message>
+        <source>Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern. Auswege unter „Sonderfall …“: einen Ersatz einsetzen, den Ausfall zurücknehmen oder einen weiteren Wertungsrichter herausnehmen. Danach die Gruppen neu losen.</source>
+        <translation>The groups of adjudicators are not of equal size; an even number of adjudicators is needed. Options under “Special case …”: bring in a substitute, undo the withdrawal or remove one more adjudicator. Then draw the groups again.</translation>
+    </message>
+    <message>
+        <source>Gleichstand: Die WR-Gruppen passen nicht zum Wertungsgericht; die Regel über die Wertungen der Gruppe „%1“ lässt sich nicht anwenden, der Platz bleibt geteilt.</source>
+        <translation>Tie: the groups of adjudicators do not match the adjudicating panel; the rule on the marks of the group “%1” cannot be applied, the place stays tied.</translation>
+    </message>
+    <message>
+        <source>Gleichstand: In der WR-Gruppe „%1“ ist ein Wertungsrichter ausgefallen. Dafür gibt es keine Regel, der Platz bleibt geteilt.</source>
+        <translation>Tie: an adjudicator of the group “%1” has dropped out. There is no rule for this, the place stays tied.</translation>
     </message>
 </context>
 <context>

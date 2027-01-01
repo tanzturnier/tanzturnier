@@ -122,7 +122,7 @@ Stand: 2026-12-21. Was sich aus TSO 2027 und den Beschlüssen nicht eindeutig kl
 ### AP1.21 Teilergebnis wörtlich nach F I 7.1.10
 - Fundstelle: TSO 2027 F I 7.1.10, 7.1.10.1 (Kinder bis Jugend: die ältere Gruppe behält die Plätze laut Gesamtergebnis), 7.1.10.2 (Hauptgruppe und Senioren: die jüngere), bei Klassenkombination die höhere Klasse.
 - Begründung: Der Auftrag sprach von „neu durchnummeriert“. Die TSO sagt es genauer: eine Liste behält die Plätze laut Gesamtergebnis, mit Lücken; nur die andere wird in ihrer Startgruppe oder Klasse neu durchnummeriert. Geteilte Plätze bleiben geteilt.
-- Lösung: Wer die Gesamtplätze behält, steht in den Daten (`altersbereiche[].gesamtergebnisGruppe`, `gesamtergebnisKlasse`). Die Teilliste nennt die Fundstelle, z. B. „TSO F I 7.1.10.1.2“.
+- Lösung: Wer die Gesamtplätze behält, steht in den Daten (`altersbereiche[].gesamtergebnisGruppe`, `gesamtergebnisKlasse`). Die Teilliste nennt die Fundstelle, z. B. „TSO F I 7.1.10.1.2“. Seit 2027-01-01 lässt ein Disqualifizierter auch in der neu durchnummerierten Liste seines Turniers den Platz frei (C 19.1); wer im anderen Turnier disqualifiziert wird, ändert sie nicht.
 
 ### AP1.22 Kombination über die Altersbereiche hinweg
 - Fundstelle: F I 6.2.4 (benachbarte Startgruppen) gegen F I 7.1.10.1/7.1.10.2 (Regel je Bereich).

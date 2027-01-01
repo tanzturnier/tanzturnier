@@ -668,9 +668,10 @@ private:
             if (std::string x = startgeldHinweis(*t); !x.empty())
                 dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, std::move(x));
             if (const auto g = startgeldgrenze(*t); g && g->jeTag > 0)
-                for (const Meldung &m : t->meldungen)
-                    if (const std::string tag = tagVon(t->datum); (jeTag[tag][m.starterId] += sollDerMeldung(t->startgeld, 0, m)) > g->jeTag && !erstes[tag])
-                        erstes[tag] = t;
+                for (const Meldung *m : meldungenDesTurniers(m_v, *t))
+                    if (ursprungDerMeldung(*t, *m) == t->id) // gemeinsam getanzt: Startgeld und Grenze des Ursprungsturniers
+                        if (const std::string tag = tagVon(t->datum); (jeTag[tag][m->starterId] += sollDerMeldung(t->startgeld, 0, *m)) > g->jeTag && !erstes[tag])
+                            erstes[tag] = t;
         }
         for (const auto &[tag, t] : erstes) {
             if (!t)

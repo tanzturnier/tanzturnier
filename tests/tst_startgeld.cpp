@@ -2,8 +2,10 @@
 // je Turnier und gesamt; Speichern/Laden (auch alte Dateien ohne Startgeld).
 // Nur erfundene Namen.
 #include "daten/speicher.h"
+#include "kern/kombiniert.h"
 #include "kern/startgeld.h"
 #include "kern/stammdaten.h"
+#include "kern/uebersicht.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -124,6 +126,75 @@ private slots:
         // Anwesenheit ändert das Soll nicht.
         meldungVon(v.turniere[0], 1)->anwesenheit = Anwesenheit::FehltUnentschuldigt;
         QCOMPARE(sollDerMeldung(v.turniere[0], *meldungVon(v.turniere[0], 1)), Cent(1200));
+    }
+
+    // F I 6.1: Gemeinsam getanzt schuldet jedes Paar weiter Startgeld und Zuschlag seines Turniers, auch nachträglich
+    // gemeldete. Kombinieren und Lösen ändern keinen Betrag. Befund KW3-2 vom 1.1.2027.
+    void kombiniertGiltDasUrsprungsturnier()
+    {
+        Veranstaltung v;
+        for (int i = 1; i <= 5; ++i)
+            v.starter.push_back(paar(i, ("Probe" + std::to_string(i)).c_str()));
+        for (int i = 0; i < 2; ++i) {
+            Turnier t;
+            t.id = i + 1;
+            t.datum = "2027-03-14";
+            t.turnierform = "OT";
+            t.wettbewerbsart = "Einzel";
+            t.turnierart = "Standard";
+            t.startgruppe = "Hauptgruppe";
+            t.startklasse = i == 0 ? "A" : "S";
+            v.turniere.push_back(t);
+        }
+        v.turniere[0].startgeld = 1500;
+        v.turniere[0].nachmeldezuschlag = 500;
+        v.turniere[1].startgeld = 2000;
+        v.turniere[1].nachmeldezuschlag = 700;
+        for (const auto &[turnier, starter] : {std::pair(0, 1), std::pair(1, 2), std::pair(1, 3)}) {
+            melde(v, v.turniere[static_cast<std::size_t>(turnier)], starter);
+            meldungVon(v.turniere[static_cast<std::size_t>(turnier)], starter)->startnummer = starter;
+        }
+        meldungVon(v.turniere[1], 3)->status = Meldestatus::Nachgemeldet;
+        QCOMPARE(bucheZahlung(v, zahlung("k1", 2, 2000)), std::string());
+        const auto stand = [&v] {
+            const Startgeldabrechnung a = berechneStartgeld(v);
+            QString s;
+            for (const StartgeldTurnier &t : a.turniere)
+                s += QStringLiteral("T%1: %2/%3/%4 in %5; ").arg(t.turnier).arg(t.soll).arg(t.bezahlt).arg(t.offen).arg(t.meldungen);
+            for (const StartgeldStarter &x : a.starter)
+                s += QStringLiteral("P%1: %2/%3/%4/%5; ").arg(x.starterId).arg(x.soll).arg(x.bezahlt).arg(x.offen).arg(x.ueberzahlt);
+            const Uebersicht u = berechneUebersicht(v); // „Startgeld offen“ auf der Übersicht
+            return s + QStringLiteral("gesamt %1/%2, Übersicht %3/%4").arg(a.gesamt.soll).arg(a.gesamt.offen).arg(u.startgeldSoll).arg(u.startgeldOffen);
+        };
+        const QString getrennt = stand();
+        QCOMPARE(getrennt, QStringLiteral("T0: 1500/0/1500 in 1; T1: 4700/2000/2700 in 2; P1: 1500/0/1500/0; P2: 2000/2000/0/0; P3: 2700/0/2700/0; "
+                                          "gesamt 6200/4200, Übersicht 6200/4200"));
+        QCOMPARE(kombiniere(v, 1, 2, "Lena Sportwart", ""), std::string());
+        QCOMPARE(stand(), getrennt);
+        const StartgeldStarter drei = startgeldDesStarters(v, 3);
+        QCOMPARE(drei.meldungen.at(0).turnier, 1);
+        QCOMPARE(drei.meldungen.at(0).gemeldetIn, 0); // dort steht die Meldung, dort wird die Gebühr geändert
+
+        // Startgeld des Partners ändern: Die Folgen treffen seine Paare, nicht die des führenden.
+        const Startgeldfolgen f = startgeldfolgen(v, {{2, {2000, 700}, {2500, 700}}});
+        QCOMPARE(f.starter, 1);
+        QCOMPARE(f.mehrOffen, Cent(500));
+        QCOMPARE(f.bezahlteMeldungen, (std::map<int, int>{{2, 1}}));
+        QCOMPARE(startgeldfolgen(v, {{1, {1500, 500}, {2500, 500}}}).starter, 0);
+
+        // Später dazu, für das Partnerturnier (so legt es der ESV-Abruf an) und für das führende
+        melde(v, v.turniere[0], 4).ursprungTurnierId = 2;
+        meldungVon(v.turniere[0], 4)->status = Meldestatus::Nachgemeldet;
+        melde(v, v.turniere[0], 5).status = Meldestatus::Nachgemeldet;
+        QCOMPARE(startgeldDesStarters(v, 4).soll, Cent(2700));
+        QCOMPARE(startgeldDesStarters(v, 5).soll, Cent(2000));
+        const QString zusammen = stand();
+        QCOMPARE(loeseKombination(v, 1), std::string());
+        QCOMPARE(stand(), zusammen);
+
+        // Ursprungsturnier fehlt: das führende
+        v.turniere[0].meldungen[0].ursprungTurnierId = 99;
+        QCOMPARE(startgeldDesStarters(v, 1).soll, Cent(1500));
     }
 
     void abrechnungOhneZahlung()

@@ -366,6 +366,24 @@ private slots:
         QCOMPARE(zahl(pruefeVeranstaltung(v), "mehr als 30,00 € Startgeld je Turniertag (TSO C 14.1), Zahl der Betroffenen: 1"), 1);
         v.turniere[2].meldungen[0].gebuehr.art = Gebuehrart::Befreit;
         QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+        // Gemeinsam getanzt zählt das Startgeld des Ursprungsturniers, hier keines. Befund KW3-2 vom 1.1.2027.
+        v.turniere[2].meldungen[0].gebuehr.art = Gebuehrart::Vorgabe;
+        v.turniere[2].startgeld = 0;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+        Turnier viertes = turnier(v, 4);
+        viertes.uhrzeit = "20:00";
+        viertes.startgruppe = "Jugend";
+        viertes.startgeld = 1500;
+        viertes.meldungen.clear();
+        viertes.kombination.mitTurnierIds = {v.turniere[2].id};
+        for (Meldung m : std::exchange(v.turniere[2].meldungen, {})) {
+            m.ursprungTurnierId = v.turniere[2].id;
+            viertes.meldungen.push_back(m);
+        }
+        v.turniere.push_back(viertes);
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "C 14"), 0);
+        v.turniere[2].startgeld = 1500;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "mehr als 30,00 € Startgeld je Turniertag"), 1);
     }
 
     void ausgelassen()

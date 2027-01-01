@@ -402,6 +402,7 @@ void StartgeldzuweisungDialog::fuelle()
     m_fuellt = true;
     const std::vector<Startgeldaenderung> plan = vorgemerkt();
     const Startgeldfolgen folgen = startgeldfolgen(m_v, plan);
+    const Startgeldabrechnung abrechnung = berechneStartgeld(m_v);
     const int gemerkt = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), SpTurnier)->data(RolleId).toInt() : 0;
     int aktuell = -1;
     const Tabellenaufbau aufbau(m_tabelle);
@@ -431,7 +432,7 @@ void StartgeldzuweisungDialog::fuelle()
         erste->setCheckState(z.gewaehlt ? Qt::Checked : Qt::Unchecked);
         m_tabelle->setItem(r, SpTurnier, erste);
         m_tabelle->setItem(r, SpBeginn, zelle(beginnText(t)));
-        const auto meldungen = std::ranges::count_if(t.meldungen, [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; });
+        const int meldungen = abrechnung.turniere[i].meldungen; // gemeinsam getanzte beim Ursprungsturnier
         m_tabelle->setItem(r, SpMeldungen, zelle(QString::number(meldungen), Qt::AlignCenter));
         const Startgeldsatz neu = z.neu.value_or(z.gesehen);
         auto geld = [&](Spalte sp, Cent vorher, Cent nachher) {

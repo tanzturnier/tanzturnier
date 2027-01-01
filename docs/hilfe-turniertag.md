@@ -42,7 +42,7 @@ Bei Deutschen Meisterschaften, Deutschland-Cups, Ranglistenturnieren und der Deu
 
 Ein roter Kasten, zum Beispiel wegen zweier Wertungsrichter aus demselben Verein, einer geraden Zahl beim Einzelturnier oder zu weniger Wertungsrichter bei der WDSF, sperrt den Start nicht. Der Knopf heißt dann „Trotzdem beginnen“, und die Entscheidung liegt beim Turnierleiter. So heißt er auch, wenn er aus einem anderen Grund noch grau ist; der Grund steht links daneben. Fehlt ein Beisitzer, erscheint ein Hinweis; vor dem Abschluss muss er benannt sein.
 
-Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem davon, dem führenden. Im anderen bleibt der Knopf grau, und die Meldung daneben nennt den Titel des führenden Turniers. Das ist kein Fehler. Öffnen Sie das führende Turnier mit einem Doppelklick in der Liste; die Plätze für beide Turniere ermittelt das Programm dort.
+Werden zwei Turniere gemeinsam getanzt (kombiniert), arbeiten Sie nur in einem davon, dem führenden. Im anderen bleibt der Knopf grau, und die Meldung daneben nennt den Titel des führenden Turniers. Das ist kein Fehler. Öffnen Sie das führende Turnier mit einem Doppelklick in der Liste; die Plätze für beide Turniere ermittelt das Programm dort. Startgeld und Nachmeldezuschlag zahlt jedes Paar weiter nach seinem eigenen Turnier.
 
 ## Check-in
 
@@ -187,6 +187,8 @@ Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Rund
 Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Kommt vom Ausgefallenen auch dort kein Zettel mehr, etwa in der Endrunde, kreuzen Sie „Auch in der laufenden Runde“ an. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
 
 Bei WDSF-Turnieren soll die Zahl der Wertungsrichter bis zum Ende gleich bleiben, denn die Datenbank der WDSF nimmt nach Erfahrung aus der Praxis keine wechselnde Zahl an. Von der WDSF bestätigt ist das nicht. Der Dialog schlägt deshalb zuerst einen Ersatz vor. Werten Sie ohne Ersatz weiter, bleibt der Ausgefallene ohne Wertung gemeldet. Kommt später doch jemand, wählen Sie im selben Dialog die Zeile „(ausgefallen, noch ohne Ersatz)“ und setzen den Ersatz ein.
+
+Bei Formationen werden die Wertungsrichter vor jeder Runde in zwei gleich große Gruppen gelost. Mit einer ungeraden Zahl geht die nächste Runde deshalb nicht weiter. Setzen Sie einen Ersatz ein, nehmen Sie den Ausfall zurück oder nehmen Sie einen weiteren Wertungsrichter heraus, und losen Sie die Gruppen neu.
 
 War der Wechsel ein Irrtum, nehmen Sie ihn über „Ausfall / Tausch eines Wertungsrichters zurücknehmen …“ zurück, solange die neue Besetzung noch nichts gewertet hat.
 

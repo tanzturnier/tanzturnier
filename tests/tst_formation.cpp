@@ -468,6 +468,46 @@ private slots:
         QCOMPARE(a.optionen.front().zulaessigkeit, Zulaessigkeit::Unzulaessig);
     }
 
+    // G I 15.3.1 bis 15.3.3, 16.1: Hälfte und „höchstens fünf“ zählen die Angetretenen. Wer vor der Runde zurückzieht, ist
+    // nicht gestartet; wer in der Runde ausfällt oder disqualifiziert wird, schon. Befunde SE-1 und R3-DTV-1 vom 1.1.2027.
+    void nichtAngetreteneZaehlenNicht_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<std::vector<int>>("summen"); // der letzte Starter fällt aus
+        QTest::addColumn<int>("angetreten");          // Zahl der Weiterkommenden, wenn er nicht antritt
+        QTest::addColumn<int>("gestartet");           // … wenn er in der Runde ausfällt oder disqualifiziert wird
+        for (const char *art : {"Formation", "Solo-Formation"}) {
+            const QByteArray a = art;
+            QTest::newRow((a + ": fünf am Start, alle ins Finale").constData()) << QString(art) << std::vector<int>{6, 6, 5, 2, 1, 0} << 5 << 3;
+            QTest::newRow((a + ": fünf am Start, kein Kleines Finale").constData()) << QString(art) << std::vector<int>{6, 6, 6, 3, 3, 0} << 5 << 3;
+            QTest::newRow((a + ": drei von sechs genügen").constData()) << QString(art) << std::vector<int>{6, 6, 4, 3, 3, 2, 0} << 3 << 5;
+        }
+    }
+    void nichtAngetreteneZaehlenNicht()
+    {
+        QFETCH(QString, art);
+        QFETCH(std::vector<int>, summen);
+        QFETCH(int, angetreten);
+        QFETCH(int, gestartet);
+        const Regelwerk &rw = tso("2027");
+        const int n = static_cast<int>(summen.size());
+        Turnier t = turnier(n, 6, "LT", art.toStdString());
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        zieheVorRundeZurueck(t, 0, n, true, 0);
+        kreuze(t.runden[0], summen);
+        QCOMPARE(gestarteteDerRunde(t.runden[0]), n - 1);
+        QCOMPARE(zahlMitMehrheit(schnittanalyse(t, 0, rw)), angetreten);
+        Turnier weiter = t;
+        std::string f;
+        QVERIFY2(legeNaechsteRundeAn(weiter, 0, angetreten, zielFuerSchnitt(weiter, 0, angetreten, rw), rw, &f), f.c_str());
+        QCOMPARE(weiter.runden.size(), std::size_t(angetreten == n - 1 ? 2 : 3)); // alle im Finale: kein Kleines
+        for (const Ausfallart a : {Ausfallart::Aufgabe, Ausfallart::Verletzung, Ausfallart::Disqualifikation}) {
+            t.runden[0].ausfaelle = {{n, 0, a, false, "Test"}};
+            QCOMPARE(gestarteteDerRunde(t.runden[0]), n);
+            QCOMPARE(zahlMitMehrheit(schnittanalyse(t, 0, rw)), gestartet);
+        }
+    }
+
     // Mehr als 7 mit Mehrheit: Zwischenrunde, danach höchstens 6 (15.3.4, 15.3.5).
     void zwischenrunde()
     {
@@ -542,6 +582,60 @@ private slots:
         r.wrGruppen[1].wertungsrichterIds = {1, 2, 6};
         QCOMPARE(platz(t, 2), (Platzbereich{1, 1}));
         QCOMPARE(werteEndrundeImTurnier(t, t.runden[0]).ergebnis.tanzplaetze[0], (std::vector<double>{2, 1, 3}));
+    }
+
+    // G I 19.3, 17.6: Fällt ein oberer Wertungsrichter ersatzlos aus, entscheiden die vollzähligen unteren weiter. Fällt ein
+    // unterer aus, bleibt der Platz geteilt, mit dem wirklichen Grund. Befund R3-DTV-Z-01 vom 1.1.2027.
+    void gleichstandNachAusfallEinesWertungsrichters()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(5, 6);
+        QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
+        t.runden[0].wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        t.runden[0].wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        const auto hinweis = [](const Turnier &x) {
+            std::string s;
+            for (const std::string &h : werteEndrundeImTurnier(x, x.runden[0]).hinweise)
+                s += h + "\n";
+            return QString::fromStdString(s);
+        };
+        Turnier oben = t;
+        QVERIFY(streicheAusLaufenderRunde(oben, 0, 6));
+        oben.runden[0].wertungen = {{{1, 2, 1, 3, 2}, {2, 1, 2, 1, 3}, {3, 3, 3, 2, 1}, {4, 4, 4, 4, 4}, {5, 5, 5, 5, 5}}};
+        QCOMPARE(platz(oben, 1), (Platzbereich{1, 1})); // gleich nach Regel 5 bis 8; untere: 1 2 1 gegen 2 1 2
+        QCOMPARE(platz(oben, 2), (Platzbereich{2, 2}));
+        QVERIFY2(hinweis(oben).contains(QStringLiteral("entschieden durch die Wertungen der Gruppe „untere“")), qPrintable(hinweis(oben)));
+        // Lift: weiter nur die unteren
+        oben.runden[0].lifts = {{1, "Vortrag", 3}, {1, "Vortrag", 4}, {1, "Vortrag", 5}};
+        QVERIFY2(!hinweis(oben).contains(QStringLiteral("17.6")), qPrintable(hinweis(oben)));
+        oben.runden[0].lifts = {{1, "Vortrag", 1}, {1, "Vortrag", 2}};
+        QVERIFY2(hinweis(oben).contains(QStringLiteral("17.6")), qPrintable(hinweis(oben)));
+
+        Turnier unten = t;
+        QVERIFY(streicheAusLaufenderRunde(unten, 0, 3));
+        unten.runden[0].wertungen = oben.runden[0].wertungen;
+        QCOMPARE(platz(unten, 1), (Platzbereich{1, 2}));
+        QVERIFY2(hinweis(unten).contains(QStringLiteral("In der WR-Gruppe „untere“ ist ein Wertungsrichter ausgefallen")), qPrintable(hinweis(unten)));
+        QVERIFY2(!hinweis(unten).contains(QStringLiteral("nicht gelost")), qPrintable(hinweis(unten)));
+        for (Wrgruppe &g : unten.runden[0].wrGruppen)
+            g.wertungsrichterIds.clear();
+        QVERIFY2(hinweis(unten).contains(QStringLiteral("nicht gelost")), qPrintable(hinweis(unten)));
+    }
+
+    // Befund R3-DTV-Z-02 vom 1.1.2027: Mit fünf Wertungsrichtern geht es nicht in die nächste Runde, der Grund nennt die Auswege.
+    void ungeradesGerichtNenntAuswege()
+    {
+        Turnier t = turnier(5, 6);
+        QVERIFY(legeErsteRundeAn(t, true, tso("2027"), nullptr, 0, "grosses-finale"));
+        QVERIFY(nimmWertungsrichterHeraus(t, 6));
+        t.runden[0].wertungsrichterIds.clear();
+        loseWrGruppen(t, 0, 4711);
+        const QString h = QString::fromStdString(wrGruppenHindernis(t, t.runden[0]));
+        for (const char *weg : {"Ersatz einsetzen", "Ausfall zurücknehmen", "weiteren Wertungsrichter herausnehmen", "neu losen"})
+            QVERIFY2(h.contains(QString::fromUtf8(weg)), qPrintable(h));
+        QVERIFY(nimmWertungsrichterHeraus(t, 5)); // der genannte Weg geht
+        loseWrGruppen(t, 0, 4711);
+        QCOMPARE(wrGruppenHindernis(t, t.runden[0]), std::string());
     }
 
     // 17.6: Mehrheit der unteren Wertungsrichter, nicht des ganzen Gerichts.
@@ -1166,6 +1260,40 @@ private slots:
         QCOMPARE(w.alle, 2);
         QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 2, Rundenart::Endrunde, rw, &f), f.c_str());
         QCOMPARE(t.runden[2].phase, std::string("endrunde"));
+    }
+
+    // F.7.3: Hälfte und „bis fünf“ zählen auch hier nur, wer angetreten ist. Befund SE-1 vom 1.1.2027.
+    void wdsfNichtAngetreteneZaehlenNicht()
+    {
+        const Regelwerk &rw = wdsf();
+        std::string f;
+        Turnier t = turnier(7, 10, "WDSF WM");
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        punkte(t, 0, {900, 875, 850, 825, 800, 775, 750});
+        zieheVorRundeZurueck(t, 0, 7, true, 0);
+        QVERIFY2(punkteschnittWahl(t, 0, 3, rw).hindernis.empty(), punkteschnittWahl(t, 0, 3, rw).hindernis.c_str());
+        QVERIFY(QString::fromStdString(punkteschnittWahl(t, 0, 2, rw).hindernis).contains(QStringLiteral("3 von 6")));
+        t.runden[0].ausfaelle[0].art = Ausfallart::Aufgabe; // gestartet
+        QVERIFY(QString::fromStdString(punkteschnittWahl(t, 0, 3, rw).hindernis).contains(QStringLiteral("4 von 7")));
+
+        Turnier fuenf = turnier(6, 10, "WDSF KM");
+        QVERIFY2(legeErsteRundeAn(fuenf, false, rw, &f), f.c_str());
+        punkte(fuenf, 0, {900, 875, 850, 825, 800, 775});
+        zieheVorRundeZurueck(fuenf, 0, 6, true, 0);
+        QVERIFY2(legeFolgerundeNachAjsAn(fuenf, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(fuenf.runden[1].phase, std::string("endrunde"));
+
+        Turnier k = turnier(7, 10, "WDSF Invitational"); // mit Kreuzen
+        QVERIFY2(legeErsteRundeAn(k, false, rw, &f), f.c_str());
+        QCOMPARE(erfassungsart(k.runden[0]), Erfassungsart::Kreuze);
+        kreuze(k.runden[0], {10, 9, 8, 3, 2, 1, 0});
+        const auto drei = [&] {
+            const Schnittanalyse a = schnittanalyse(k, 0, rw);
+            return std::any_of(a.optionen.begin(), a.optionen.end(), [](const Schnittoption &o) { return o.paare == 3 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; });
+        };
+        QVERIFY(!drei()); // vier von sieben
+        zieheVorRundeZurueck(k, 0, 7, true, 0);
+        QVERIFY(drei());
     }
 
     // Vor der zweiten Runde kommen bei Gleichstand immer alle weiter (E.8.1.2).

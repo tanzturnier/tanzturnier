@@ -401,7 +401,7 @@ Auswahl punkteschnittAuswahl(const Auswahllage &l)
     if (erfassungsart(r) != Erfassungsart::AjsWerte)
         return w;
     const AjsAuswertung e = werteAjsRunde(t, r);
-    const int n = l.paare > 0 ? l.paare : l.phase ? punkteschnittVorschlag(*l.phase, static_cast<int>(r.startnummern.size())) : 0;
+    const int n = l.paare > 0 ? l.paare : l.phase ? punkteschnittVorschlag(*l.phase, gestarteteDerRunde(r)) : 0;
     if (!e.auswertbar || n <= 0)
         return w;
     for (std::size_t i = 0; i < e.rangfolge.size() && static_cast<int>(i) < n; ++i)
@@ -1223,7 +1223,7 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
     const Runde &r = t.runden[static_cast<std::size_t>(a.runde)];
     const std::string phase = phaseImAblauf(t, a.runde, b);
     Graphlage lage;
-    lage.starter = static_cast<int>(r.startnummern.size());
+    lage.starter = gestarteteDerRunde(r);
     lage.turnierform = t.turnierform;
     lage.option = a.option;
     lage.wunsch = a.wunsch;

@@ -581,7 +581,7 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
         return a;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     a.teiler = r.zuQualifizieren;
-    a.lage.paareDerVorrunde = static_cast<int>(t.runden.front().startnummern.size());
+    a.lage.paareDerVorrunde = gestarteteDerRunde(t.runden.front());
     for (int i = 0; i <= ri; ++i)
         if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++a.lage.getanzteZwischenrunden;
@@ -667,6 +667,15 @@ std::vector<int> anwesendOhneRunde(const Turnier &t)
 int gestartetePaare(const Turnier &t, const Runde &r)
 {
     return static_cast<int>(std::count_if(r.startnummern.begin(), r.startnummern.end(), [&](int nr) { return !nieGestartet(t, nr); }));
+}
+
+int gestarteteDerRunde(const Runde &r)
+{
+    return static_cast<int>(std::count_if(r.startnummern.begin(), r.startnummern.end(), [&](int nr) {
+        return std::none_of(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &a) {
+            return a.startnummer == nr && a.abTanz <= 0 && a.art == Ausfallart::NichtAngetreten;
+        });
+    }));
 }
 
 static int erfassteKreuze(const Runde &r, std::size_t i)

@@ -1173,8 +1173,14 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
     if (g.abzug == "keiner" && !a.abzuege.empty())
         e.hinweise.push_back(
             satz("Abzüge erfasst, aber in AJS %1 nicht vorgesehen (abzug „keiner“) – nicht berücksichtigt.", g.fassung));
+    const auto trittNichtAn = [&](int nr) {
+        return std::any_of(ausfaelle.begin(), ausfaelle.end(),
+                           [nr](const Rundenausfall &x) { return x.startnummer == nr && x.abTanz <= 0 && x.art == Ausfallart::NichtAngetreten; });
+    };
     if (skating) {
         werteAjsMitSkating(a, nummern, anzahlTaenze, abTanz, dq, verlangt, e);
+        for (AjsPaarergebnis &p : e.paare)
+            p.nichtAngetreten = trittNichtAn(p.startnummer);
         if (!e.fehler.empty())
             return e;
         setzeRangfolge(e);
@@ -1191,6 +1197,7 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
             p.gewertetBis = it->second;
             p.disqualifiziert = dq.count(nr) > 0;
             p.letzter = p.disqualifiziert || it->second == 0;
+            p.nichtAngetreten = trittNichtAn(nr);
         }
         for (int ti = 0; ti < anzahlTaenze; ++ti) {
             AjsTanzergebnis te;

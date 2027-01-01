@@ -218,7 +218,7 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
             // Mit WR-Gruppen zählt nur die Gruppe, die auch den Gleichstand löst
             // („untere“ Wertungsrichter, TSO G I 17.6).
             const auto &wrIds = effektiveWertungsrichter(t, r);
-            const bool gruppen = !r.gleichstandGruppe.empty() && wrGruppenHindernis(t, r).empty();
+            const bool gruppen = !r.gleichstandGruppe.empty() && gleichstandGruppeHindernis(t, r).empty();
             for (std::size_t w = 0; w < e.wertungen[d][s].size(); ++w) {
                 const bool l = feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(w));
                 const Wrgruppe *g = gruppen && w < wrIds.size() ? wrGruppe(r, wrIds[w]) : nullptr;
@@ -474,7 +474,8 @@ Schnittrahmen schnittrahmen(const Turnier &t, int ri)
     Schnittrahmen s;
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return s;
-    s.paareDerVorrunde = static_cast<int>(t.runden.front().startnummern.size());
+    s.paareDerVorrunde = gestarteteDerRunde(t.runden.front());
+    s.paareImTurnier = static_cast<int>(t.runden.front().startnummern.size()); // Höchstzahl der Zwischenrunden: wie Rundenplan und Kreuzvorgaben
     for (int i = 0; i <= ri; ++i)
         if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++s.getanzteZwischenrunden;

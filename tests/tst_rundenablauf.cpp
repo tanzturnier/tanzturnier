@@ -660,6 +660,47 @@ private slots:
         QCOMPARE(g.zeilen.size(), std::size_t(48)); // kein Paar fällt heraus
     }
 
+    // F I 6.5.4.4, 6.5.1.5: „Vorrunde mit höchstens zwölf Paaren“ zählt die gestarteten. 13 gemeldet, eines nicht
+    // angetreten: wie 12, die Endrunde mit sieben ist der Regelfall. Befund SE-2 vom 1.1.2027.
+    void endrundeMitSiebenZaehltGestartete()
+    {
+        const Regelwerk &rw = tso("2027");
+        const auto mit = [](int paare) {
+            Turnier t;
+            t.turnierform = "OT";
+            t.turnierart = "Standard";
+            Runde r;
+            r.art = Rundenart::Vorrunde;
+            r.zuQualifizieren = 6;
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            for (int i = 1; i <= paare; ++i) {
+                Meldung m;
+                m.starterId = m.startnummer = i;
+                t.meldungen.push_back(m);
+                r.startnummern.push_back(i);
+                r.kreuzsummen.push_back(i <= 5 ? 25 : i <= 7 ? 10 : i <= 12 ? 2 : 0);
+            }
+            t.runden = {r};
+            return t;
+        };
+        const auto vorschlag = [&](const Turnier &t) {
+            const Schnittanalyse a = schnittanalyse(t, 0, rw);
+            return a.vorschlag < 0 ? std::pair(0, Rundenziel::Zwischenrunde)
+                                   : std::pair(a.optionen[static_cast<std::size_t>(a.vorschlag)].paare, a.optionen[static_cast<std::size_t>(a.vorschlag)].ziel);
+        };
+        const auto sieben = std::pair(7, Rundenziel::Endrunde);
+        QVERIFY(vorschlag(mit(12)) == sieben);
+        Turnier t = mit(13);
+        QVERIFY(vorschlag(t) != sieben);
+        t.runden[0].ausfaelle = {{13, 0, Ausfallart::NichtAngetreten, true, "Test"}};
+        QVERIFY(vorschlag(t) == sieben);
+        QCOMPARE(werteKreuzrunde(t, 0, rw).naechste.entscheidung, Entscheidung::Endrunde);
+        t.runden[0].ausfaelle[0].art = Ausfallart::Aufgabe; // im ersten Tanz aufgegeben: gestartet
+        QVERIFY(vorschlag(t) != sieben);
+        // Die Höchstzahl der Zwischenrunden folgt dem Rundenplan, also dem Feld.
+        QCOMPARE(schnittrahmen(t, 0).paareImTurnier, 13);
+    }
+
     void sternchenSperren()
     {
         std::string fehler;

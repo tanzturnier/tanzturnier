@@ -163,6 +163,9 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
                 if (!mitgefuehrt)
                     u.naechste.push_back(i);
             }
+            const StartgeldTurnier &g = geld.turniere[static_cast<size_t>(i)]; // auch mitgeführte: Ihre Paare schulden ihr Startgeld
+            u.startgeldSoll += g.soll;
+            u.startgeldOffen += g.offen;
             if (mitgefuehrt)
                 continue;
             u.turniere.push_back(i);
@@ -195,9 +198,6 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             angabe(u.mitMeldungen, da.gesamt > 0);
             angabe(u.mitWertungsgericht, t.wertungsrichterIds.size() >= 3); // wie die Prüfung vor dem Start
             angabe(u.mitTurnierleiter, t.rollen.turnierleiterId > 0);
-            const StartgeldTurnier &g = geld.turniere[static_cast<size_t>(i)];
-            u.startgeldSoll += g.soll;
-            u.startgeldOffen += g.offen;
 
             int minuten = 0;
             Flaechenplan &p = plaene[flaeche];

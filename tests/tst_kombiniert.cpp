@@ -135,6 +135,28 @@ QString plaetze(const Teilergebnis &te)
     return l.join(u' ');
 }
 
+// Nur eine Endrunde, die Plätze in der Reihenfolge von `folge`; `fuehrend` gehören ins führende Turnier.
+Veranstaltung nurEndrunde(const std::string &g1, const std::string &g2, const std::vector<int> &fuehrend, const std::vector<int> &folge)
+{
+    Veranstaltung v = fall(g1, "A", g2, "A", fuehrend);
+    Turnier &t = v.turniere[0];
+    Runde er;
+    er.art = Rundenart::Endrunde;
+    er.startnummern = folge;
+    er.wertungen.assign(t.taenze.size(), {});
+    for (auto &tanz : er.wertungen)
+        for (int i = 1; i <= static_cast<int>(folge.size()); ++i)
+            tanz.push_back(std::vector<int>(3, i));
+    t.runden = {er};
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    return v;
+}
+
+void disqualifiziere(Turnier &t, int runde, int nr) // nach dem letzten Tanz der Runde
+{
+    t.runden[static_cast<std::size_t>(runde)].ausfaelle.push_back({nr, static_cast<int>(t.taenze.size()), Ausfallart::Disqualifikation, false, "Test", {}});
+}
+
 QString alle(const std::vector<std::string> &l)
 {
     QStringList x;
@@ -281,6 +303,89 @@ private slots:
         QVERIFY(te[1].lautGesamt);
         QCOMPARE(QString::fromStdString(te[1].fundstelle), QStringLiteral("TSO F I 7.1.10.2.1"));
         QCOMPARE(plaetze(te[1]), QStringLiteral("2:2. 5:5.–6. 6:5.–6. 8:8.–9."));
+    }
+
+    // C 19.1: Auch in der neu durchnummerierten Liste bleibt der Platz eines eigenen Disqualifizierten frei; einer des
+    // anderen Turniers ändert sie nicht. Befunde BC3-1 und R3-DTV-2 vom 1.1.2027.
+    void disqualifizierterLaesstPlatzFrei()
+    {
+        const auto liste = [](Veranstaltung v, int runde, int nr) { // die neu durchnummerierte des führenden Turniers
+            disqualifiziere(v.turniere[0], runde, nr);
+            const auto te = teilergebnisse(v, v.turniere[0]);
+            return te[0].lautGesamt ? QStringLiteral("laut Gesamtergebnis") : plaetze(te[0]);
+        };
+        // Gesamt: 1, 5, 2, 6, 3, 4
+        const Veranstaltung v = nurEndrunde("Sen. II", "Sen. I", {1, 2, 3, 4}, {1, 5, 2, 6, 3, 4});
+        QCOMPARE(liste(v, 0, 1), QStringLiteral("2:2. 3:3. 4:4. 1:"));
+        QCOMPARE(liste(v, 0, 2), QStringLiteral("1:1. 3:3. 4:4. 2:"));
+        QCOMPARE(liste(v, 0, 4), QStringLiteral("1:1. 2:2. 3:3. 4:"));
+        QCOMPARE(liste(v, 0, 5), QStringLiteral("1:1. 2:2. 3:3. 4:4.")); // gehört zum anderen Turnier
+        // Ausgeschieden in der Zwischenrunde (Nr. 7), dahinter eines aus der Vorrunde (Nr. 9)
+        const Veranstaltung w = fall("Sen. II", "B", "Sen. I", "B");
+        QCOMPARE(liste(w, 1, 7), QStringLiteral("1:1. 3:2. 4:3. 7: 9:5."));
+        // Gleichstand in der Endrunde: Der letzte der geteilten Plätze bleibt frei.
+        Veranstaltung g = nurEndrunde("Sen. II", "Sen. I", {1, 2, 3, 4}, {1, 2, 3, 4, 5, 6});
+        g.turniere[0].runden[0].wertungen = {{{1, 1, 1}, {2, 3, 2}, {3, 2, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}},
+                                             {{1, 1, 1}, {3, 2, 3}, {2, 3, 2}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}}};
+        QCOMPARE(plaetze(teilergebnisse(g, g.turniere[0])[0]), QStringLiteral("1:1. 2:2.–3. 3:2.–3. 4:4."));
+        QCOMPARE(liste(g, 0, 2), QStringLiteral("1:1. 3:2. 4:4. 2:"));
+
+        // Urkunden, Siegerehrung, Webseite und ESV-Datei nehmen dieselben Plätze.
+        Veranstaltung x = v;
+        disqualifiziere(x.turniere[0], 0, 2);
+        QString ehrung;
+        for (const Ergebniszeile &z : endstandDesTurniers(x, x.turniere[0]).ergebnis.zeilen)
+            ehrung += QStringLiteral("%1:%2 ").arg(z.startnummer).arg(z.platz.von);
+        QCOMPARE(ehrung, QStringLiteral("1:1 3:3 4:4 2:0 "));
+        const QJsonObject doc = esv::erzeugeErgebnis(x, 0, esv::Optionen{}).dokument.object();
+        const QJsonObject e = starterMitNr(doc, 3).value(QStringLiteral("ergebnis")).toObject();
+        QCOMPARE(e.value(QStringLiteral("platzTurnierVon")).toInt(), 3);
+        QCOMPARE(e.value(QStringLiteral("platzTurnierBis")).toInt(), 3);
+    }
+
+    // Eine Stichrunde um Platz 1 ist getanzt, danach wird ihr Sieger disqualifiziert: Sein Platz bleibt auch in der Teilliste frei.
+    void disqualifiziertNachStichrunde()
+    {
+        Veranstaltung v = nurEndrunde("Sen. II", "Sen. I", {1, 2, 3, 4}, {1, 2, 3, 4, 5, 6});
+        Turnier &t = v.turniere[0];
+        t.runden[0].wertungen = {{{1, 2, 1}, {2, 1, 2}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}},
+                                 {{2, 1, 2}, {1, 2, 1}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}}};
+        Stichrunde s;
+        s.nachRunde = 0;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.startnummern = {1, 2};
+        s.platzVon = 1;
+        s.platzBis = 2;
+        s.taenze = {"Langsamer Walzer"};
+        s.wertungsrichterIds = {1, 2, 3};
+        s.wertungen = {{{1, 1, 1}, {2, 2, 2}}};
+        s.erfassteZettel = {1, 2, 3};
+        t.stichrunden = {s};
+        QCOMPARE(plaetze(teilergebnisse(v, t)[0]), QStringLiteral("1:1. 2:2. 3:3. 4:4."));
+        disqualifiziere(t, 0, 1);
+        QCOMPARE(plaetze(teilergebnisse(v, t)[0]), QStringLiteral("2:2. 3:3. 4:4. 1:"));
+    }
+
+    // R2-VW-1: Mit der alten Zählung abgeschlossen (Feld „dqPlatzFrei“ fehlt) bleiben auch die Teillisten, wie sie ausgehängt
+    // wurden, auch nach dem Speichern. Erst nach dem Wiederöffnen gilt die neue Zählung.
+    void abgeschlosseneTeillisteBehaeltPlaetze()
+    {
+        Veranstaltung v = nurEndrunde("Sen. II", "Sen. I", {1, 2, 3, 4}, {1, 5, 2, 6, 3, 4});
+        disqualifiziere(v.turniere[0], 0, 2);
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QJsonObject o = nachJson(v);
+        QJsonArray l = o["turniere"].toArray();
+        QJsonObject alt = l[0].toObject();
+        QVERIFY(alt.contains("dqPlatzFrei"));
+        alt.remove("dqPlatzFrei");
+        l[0] = alt;
+        o["turniere"] = l;
+        Veranstaltung w, x;
+        QString f;
+        QVERIFY2(ausJson(o, w, &f) && ausJson(nachJson(w), x, &f), qPrintable(f));
+        QCOMPARE(plaetze(teilergebnisse(x, x.turniere[0])[0]), QStringLiteral("1:1. 3:2. 4:3. 2:"));
+        oeffneTurnierWieder(x.turniere[0], "2027-03-13T19:00:00", "Test");
+        QCOMPARE(plaetze(teilergebnisse(x, x.turniere[0])[0]), QStringLiteral("1:1. 3:3. 4:4. 2:"));
     }
 
     // Startklassen: in beiden Bereichen behält die höhere Klasse das Gesamtergebnis.

@@ -169,6 +169,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
         std::vector<std::size_t> &dqHier = b.dqHier;
         const std::size_t zeilenVorher = g.zeilen.size();
         int naechsterPlatz = b.erster;
+        std::map<int, int> freierPlatz; // je Disqualifiziertem, unter Gleichstehenden der letzte ihrer Plätze
         const std::vector<int> &schluessel = r.rangschluessel.empty() ? r.kreuze : r.rangschluessel;
 
         if (r.endrunde) {
@@ -191,6 +192,9 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                 werte.push_back(r.endplaetze[i]);
             // Ohne disqualifizierte Paare neu durchzählen (C 19.1, Annahme: aufrücken).
             auto bereiche = plaetzeAusEndrunde(werte, naechsterPlatz);
+            for (std::size_t k = 0; k < gueltig.size(); ++k)
+                if (dq.count(r.startnummern[gueltig[k]]))
+                    freierPlatz[r.startnummern[gueltig[k]]] = bereiche[k].bis;
             // Bleibt der Platz eines Disqualifizierten frei, ist es unter Gleichstehenden der letzte ihrer Plätze,
             // wie in den Kreuzrunden: Die übrigen teilen nur noch die Plätze davor.
             for (std::size_t k = 0; k < gueltig.size() && !alteDqPlaetze; ++k)
@@ -245,6 +249,8 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                 while (j < alle.size() && schluesselVon(alle[j]) == schluesselVon(alle[i]) && feinVon(alle[j]) == feinVon(alle[i])
                        && istDq(alle[j]) == istDq(alle[i]))
                     ++j;
+                for (std::size_t k = i; k < j && istDq(alle[i]); ++k)
+                    freierPlatz[r.startnummern[alle[k]]] = naechsterPlatz + static_cast<int>(j) - 1;
                 for (std::size_t k = i; k < j && !istDq(alle[i]); ++k) { // Disqualifizierte stehen unten mit Status D
                     Ergebniszeile z;
                     z.startnummer = r.startnummern[alle[k]];
@@ -274,6 +280,10 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             z.status = Ergebnisstatus::Disqualifiziert;
             if (dqMitPlatz)
                 z.platz = dqPlatz;
+            else if (platzBleibtFrei && !alteDqPlaetze) { // ohne Endplatz: hinter allen der Runde
+                const auto frei = freierPlatz.find(z.startnummer);
+                z.freierPlatz = frei == freierPlatz.end() ? naechsterPlatz - 1 : frei->second;
+            }
             if (!r.endrunde && i < schluessel.size()) {
                 z.kreuze = r.richtung == Rangrichtung::HoeherBesser ? std::max(0, schluessel[i]) : schluessel[i];
                 z.richtung = r.richtung;
@@ -282,7 +292,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
         }
         if (b.ohnePlatz)
             for (std::size_t k = zeilenVorher; k < g.zeilen.size(); ++k)
-                g.zeilen[k].platz = {};
+                g.zeilen[k].platz = {}, g.zeilen[k].freierPlatz = 0;
     }
 
     zaehleGeschlagene(g);

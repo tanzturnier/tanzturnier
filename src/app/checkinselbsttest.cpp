@@ -297,6 +297,30 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     } else {
         pruefe(false, QStringLiteral("Startgeld: Übersicht öffnet nicht"));
     }
+    { // Gemeinsam getanzt: Zeile und Betrag vom Ursprungsturnier, geändert wird die Meldung im führenden (Befund KW3-2).
+        Veranstaltung k;
+        for (int i = 1; i <= 2; ++i) {
+            k.starter.push_back({});
+            k.starter.back().id = i;
+            Turnier t;
+            t.id = i;
+            t.turnierform = "OT";
+            t.wettbewerbsart = "Einzel";
+            t.turnierart = "Standard";
+            t.startgruppe = "Hauptgruppe";
+            t.startklasse = i == 1 ? "A" : "S";
+            t.startgeld = i == 1 ? 1500 : 2000;
+            k.turniere.push_back(t);
+            melde(k, k.turniere.back(), i).startnummer = i;
+        }
+        const bool kombiniert = kombiniere(k, 1, 2, "Test", "").empty();
+        StartgeldStarterDialog d(k, 2, {}, false);
+        const QString vorher = d.meldungen()->item(0, 4)->text();
+        const bool gesetzt = d.setzeGebuehr(0, Gebuehrart::Abweichend, 800);
+        pruefe(kombiniert && vorher.startsWith(QStringLiteral("20,00")) && gesetzt && startgeldDesStarters(k, 2).soll == 800
+                   && k.turniere[0].meldungen.back().gebuehr.betrag == 800,
+               QStringLiteral("Startgeld: im kombinierten Turnier gilt das Ursprungsturnier, die Gebühr lässt sich ändern (%1)").arg(vorher));
+    }
     // Abbau bei offenem Fenster: Das Betragsfeld gibt erst dabei den Fokus ab.
     {
         const std::vector<Turnier> turniereVorher = v.turniere;

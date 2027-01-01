@@ -244,6 +244,10 @@ bool fehltTrotzCheckin(const Turnier &t, const Meldung &m, bool *entschuldigt = 
 std::vector<int> anwesendOhneRunde(const Turnier &t);
 // Paare der Runde ohne die nie gestarteten (Zahl der Starter in Drucken und im Netz).
 int gestartetePaare(const Turnier &t, const Runde &r);
+// Starter, die zu dieser Runde angetreten sind: alle außer denen mit „nicht angetreten“ ab dem ersten Tanz (auch
+// Rückzug vor der Runde). Wer in der Runde ausfällt oder disqualifiziert wird, zählt mit (TSO G I 16.1). Gilt für
+// „mindestens die Hälfte“ und „höchstens so viele“.
+int gestarteteDerRunde(const Runde &r);
 // Paare der Auswahlrunde, für die Wertungen vorliegen, aber kein einziges Kreuz, und die noch nicht als
 // ausgefallen vermerkt sind: Haben sie überhaupt getanzt?
 std::vector<int> ohneJedesKreuz(const Runde &r);

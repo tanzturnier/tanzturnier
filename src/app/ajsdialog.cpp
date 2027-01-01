@@ -592,7 +592,7 @@ void AjsRundenDialog::fuelleFestlegung()
                             + (istAjsSolotanz(r, i) ? tr(" (Solo)") : QString()),
                         i);
     if (const Phase *p = punkteschnittphase(m_t, m_ri, m_regeln))
-        m_weiter->setValue(punkteschnittVorschlag(*p, static_cast<int>(r.startnummern.size())));
+        m_weiter->setValue(punkteschnittVorschlag(*p, gestarteteDerRunde(r)));
     else if (auswahl && r.zuQualifizieren > 0)
         m_weiter->setValue(r.zuQualifizieren);
     else if (r.startnummern.size() > 1)

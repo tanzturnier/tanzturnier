@@ -172,6 +172,10 @@ void verteileWrGruppen(std::vector<Wrgruppe> &gruppen, const std::vector<int> &w
 // Leer = die Runde hat keine WR-Gruppen oder jede ist gelost und passt zum
 // Wertungsgericht (jeder genau einmal, gleich groß). Sonst der Grund.
 std::string wrGruppenHindernis(const Turnier &t, const Runde &r);
+// Warum `gleichstandGruppe` einen Gleichstand nicht entscheiden kann, sonst leer. Anders als beim Losen müssen die
+// Gruppen nicht gleich groß sein: Fehlt nach einem Ausfall ein oberer Wertungsrichter, entscheiden die vollzähligen
+// unteren weiter (G I 19.3). Fehlt einer von ihnen, bleibt der Platz geteilt (Annahme F-A29).
+std::string gleichstandGruppeHindernis(const Turnier &t, const Runde &r);
 // WR-Gruppe eines Wertungsrichters in der Runde; nullptr = keine.
 const Wrgruppe *wrGruppe(const Runde &r, int wertungsrichterId);
 // "TQ/MM" zu den Gebieten einer Gruppe.

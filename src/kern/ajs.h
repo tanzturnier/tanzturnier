@@ -240,6 +240,7 @@ struct AjsPaarergebnis {
     int gewertetBis = -1;                 // Tänze vor diesem Index zählen; -1 = alle
     bool letzter = false;                 // Rückzug vor der Runde oder disqualifiziert: letzter Platz der Runde
     bool disqualifiziert = false;
+    bool nichtAngetreten = false;         // vor der Runde zurückgezogen: zählt nicht zu den Startern der Runde
 };
 // Womit gerechnet wurde: Punktsumme (AJS 3.0), Kreuze oder Plätze (mit Skating).
 enum class AjsErgebnisart { Punkte, Kreuze, Plaetze };
