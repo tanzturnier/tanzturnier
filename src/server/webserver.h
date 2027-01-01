@@ -66,6 +66,7 @@ public:
     void setzeBrowserwertung(bool an);
     bool browserwertung() const { return m_browserwertung; }
     int browserDigis() const; // Sitzungen, die zuletzt über den Browserweg Kontakt hatten
+    int gegenstellen() const { return static_cast<int>(m_clients.size()); } // Monitore und Tablets mit offener Verbindung
 
     // Zugang der Turnierleitung zur Tablet-Seite (Kopplungscode, Sitzungen).
     Leitungszugang &leitung() { return m_leitung; }

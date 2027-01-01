@@ -20,6 +20,12 @@
 #include <QPasswordDigestor>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include "app/wachhalten.h"
+#include "server/webserver.h"
+#ifndef Q_OS_WIN
+#include <csignal>
+#include <sys/resource.h>
+#endif
 #include <QTest>
 
 #include <limits>
@@ -132,6 +138,54 @@ class TestDigiAblage : public QObject {
     Q_OBJECT
 
 private slots:
+    // D3-1: Bei freigegebener Digi-Runde bleibt der Rechner wach, nach dem Sperren nicht mehr.
+    void rechnerBleibtWach()
+    {
+        int gehalten = 0;
+        wachhalterFabrik() = [&gehalten] {
+            ++gehalten;
+            return std::shared_ptr<void>(&gehalten, [](int *n) { --*n; });
+        };
+        Webserver s;
+        s.setzeVeranstaltung(erfunden());
+        Wachbedarf w([&s] { return mussWachBleiben(s, 0); });
+        w.pruefe();
+        QCOMPARE(gehalten, 0);
+        QVERIFY(!s.digi().gibFrei(7, 0).isEmpty());
+        w.pruefe();
+        w.pruefe();
+        QCOMPARE(gehalten, 1);
+        s.digi().sperre(7, 0);
+        w.pruefe();
+        QCOMPARE(gehalten, 0);
+        wachhalterFabrik() = {};
+    }
+
+    // R2-DB-5: Eine volle Platte beschädigte das Protokoll dauerhaft (halbe Zeile, die nächste klebte daran).
+    void vollePlatte()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Dateigrößengrenze nur unter Unix");
+#else
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.digiprotokoll");
+        DigiProtokoll p;
+        QVERIFY(p.setzeDatei(pfad, 1000));
+        p.haengeAn("a", "eins", {}, 1000);
+        rlimit alt{};
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &alt), 0);
+        signal(SIGXFSZ, SIG_IGN);
+        const rlimit knapp{rlim_t(QFileInfo(pfad).size() + 20), alt.rlim_max};
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &knapp), 0);
+        p.haengeAn("b", "zwei, passt nicht mehr", {}, 2000);
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+        p.haengeAn("c", "drei", {}, 3000);
+        const auto r = pruefeDigiProtokoll(lies(pfad));
+        QVERIFY2(r.ok, qPrintable(r.text));
+        QCOMPARE(r.eintraege, 3);
+#endif
+    }
+
     // WDSF 7: je Tanz bestätigt und dann fest, Unterschrift je Runde, Prüfsumme; übersteht den Neustart.
     void bestaetigungUnterschriftPruefsumme()
     {

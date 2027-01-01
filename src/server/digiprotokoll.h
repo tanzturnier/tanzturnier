@@ -66,6 +66,7 @@ private:
     QByteArray baueZeile(const QString &art, const QString &text, QJsonObject daten, qint64 ms) const;
     void merke(const QByteArray &zeile);
     bool schreibe(const QByteArray &zeilen, bool neu);
+    QByteArray m_offen; // noch nicht in der Datei (Platte voll)
 
     QString m_pfad;
     QList<QByteArray> m_zeilen;

@@ -78,6 +78,7 @@ DigiProtokollPruefung pruefeDigiProtokoll(const QByteArray &inhalt, qint64 anker
 void DigiProtokoll::leere()
 {
     m_pfad.clear();
+    m_offen.clear();
     m_zeilen.clear();
     m_eintraege.clear();
     m_nr = 0;
@@ -110,16 +111,24 @@ bool DigiProtokoll::schreibe(const QByteArray &zeilen, bool neu)
         return true;
     QFile f(m_pfad);
     const bool gabEs = f.exists();
-    if (!f.open(neu ? QIODevice::WriteOnly | QIODevice::Truncate : QIODevice::WriteOnly | QIODevice::Append)) {
+    if (neu)
+        m_offen.clear();
+    const QByteArray alles = m_offen + zeilen;
+    m_offen = alles; // bleibt stehen, bis es in der Datei ist
+    if (!f.open((neu ? QIODevice::WriteOnly | QIODevice::Truncate : QIODevice::WriteOnly | QIODevice::Append) | QIODevice::Unbuffered)) {
         m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
         return false;
     }
     if (!gabEs)
         f.setPermissions(kNurBesitzer);
-    if (f.write(zeilen) != zeilen.size() || !f.flush()) {
+    const qint64 vorher = f.size();
+    if (f.write(alles) != alles.size() || !f.flush()) {
         m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
+        // Volle Platte: den halben Teil abschneiden, sonst klebt die nächste Zeile daran.
+        f.resize(vorher);
         return false;
     }
+    m_offen.clear();
     return true;
 }
 
@@ -136,6 +145,7 @@ bool DigiProtokoll::setzeDatei(const QString &pfad, qint64 jetztMs)
     if (pfad == m_pfad)
         return true;
     m_fehler.clear();
+    m_offen.clear();
     m_pfad = pfad;
     if (pfad.isEmpty())
         return true;

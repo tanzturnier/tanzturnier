@@ -1,6 +1,10 @@
 #include "wachhalten.h"
 
+#include "server/webserver.h"
+
 #include <QtGlobal>
+
+#include <algorithm>
 
 #if defined(Q_OS_WIN)
 #ifndef NOMINMAX
@@ -19,14 +23,18 @@ namespace tz {
 
 #if defined(Q_OS_WIN)
 struct Wachhalter::Teil {
-    Teil() { SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED); }
+    explicit Teil(bool bildschirm)
+    {
+        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | (bildschirm ? ES_DISPLAY_REQUIRED : 0));
+    }
     ~Teil() { SetThreadExecutionState(ES_CONTINUOUS); }
 };
 #elif defined(Q_OS_MACOS)
 struct Wachhalter::Teil {
-    Teil()
+    explicit Teil(bool bildschirm)
     {
-        gut = IOPMAssertionCreateWithName(kIOPMAssertionTypeNoDisplaySleep, kIOPMAssertionLevelOn, CFSTR("Videoausgabe läuft"), &id)
+        gut = IOPMAssertionCreateWithName(bildschirm ? kIOPMAssertionTypeNoDisplaySleep : kIOPMAssertionTypeNoIdleSleep, kIOPMAssertionLevelOn,
+                                          bildschirm ? CFSTR("Videoausgabe läuft") : CFSTR("Digis und Arbeitsplätze verbunden"), &id)
             == kIOReturnSuccess;
     }
     ~Teil() { if (gut) IOPMAssertionRelease(id); }
@@ -35,10 +43,10 @@ struct Wachhalter::Teil {
 };
 #else
 struct Wachhalter::Teil {
-    Teil()
+    explicit Teil(bool)
     {
         p.start(QStringLiteral("systemd-inhibit"),
-                {QStringLiteral("--what=idle:sleep"), QStringLiteral("--who=Tanzturnier"), QStringLiteral("--why=Videoausgabe läuft"),
+                {QStringLiteral("--what=idle:sleep"), QStringLiteral("--who=Tanzturnier"), QStringLiteral("--why=Turnierbetrieb läuft"),
                  QStringLiteral("cat")}); // cat endet mit unserer Eingabeleitung, auch nach einem Absturz
     }
     ~Teil()
@@ -50,8 +58,36 @@ struct Wachhalter::Teil {
 };
 #endif
 
-Wachhalter::Wachhalter() : m(std::make_unique<Teil>()) {}
+Wachhalter::Wachhalter(bool bildschirm) : m(std::make_unique<Teil>(bildschirm)) {}
 Wachhalter::~Wachhalter() = default;
+
+bool mussWachBleiben(const Webserver &server, int arbeitsplaetze)
+{
+    auto &s = const_cast<Webserver &>(server); // verbindungen() ist nicht const
+    const auto digis = s.verbindungen().digis();
+    return arbeitsplaetze > 0 || !server.digi().freigaben().isEmpty() || server.browserDigis() > 0 || server.gegenstellen() > 0
+           || std::ranges::any_of(digis, &DigiGeraet::verbunden);
+}
+
+std::function<std::shared_ptr<void>()> &wachhalterFabrik()
+{
+    static std::function<std::shared_ptr<void>()> fabrik;
+    return fabrik;
+}
+
+Wachbedarf::Wachbedarf(std::function<bool()> noetig, QObject *eltern) : QObject(eltern), m_noetig(std::move(noetig))
+{
+    connect(&m_takt, &QTimer::timeout, this, [this] { pruefe(); });
+    m_takt.start(10 * 1000);
+}
+
+void Wachbedarf::pruefe()
+{
+    if (!m_noetig())
+        m_wach.reset();
+    else if (!m_wach)
+        m_wach = wachhalterFabrik() ? wachhalterFabrik()() : std::make_shared<Wachhalter>(false);
+}
 
 void verhindereDrosselung()
 {
