@@ -22,8 +22,7 @@ namespace tz {
 
 enum class Serienstatus {
     Platziert,
-    Disqualifiziert, // teilgenommen, ohne Platz und ohne Punkte
-    NichtAngetreten  // gemeldet, nicht teilgenommen
+    Disqualifiziert // teilgenommen, ohne Platz und ohne Punkte
 };
 
 struct Serienteilnehmer {
@@ -102,7 +101,7 @@ std::string serienturnierName(const Serienturnier &t); // Ort, sonst Titel
 
 struct Serienzelle {
     bool teilgenommen = false;
-    Serienstatus status = Serienstatus::NichtAngetreten;
+    Serienstatus status = Serienstatus::Platziert;
     int platz = 0;
     int punkte = 0;          // beim Abschluss schon doppelt
     bool gestrichen = false; // schlechtere Wertung, zählt nicht (F I 4.12.6)

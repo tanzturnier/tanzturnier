@@ -31,7 +31,7 @@ Stand 2027-01-02. TSO 2027 F I 4.12.5 bis 4.12.7, 4.13.2 und 9.1, Ausschreibung 
 - **SW-1:** Bei Platzgleichheit erhalten alle die Punkte des besseren Platzes. So steht es für die Ranglisten in F I 9.1.1; 4.12.5 nennt nur die Tabelle.
 - **SW-2:** Auch ausländische Paare und Equality-Paare erhalten Punkte und besetzen Plätze. 4.12.5 gibt „Teilnehmern“ Punkte, und 4.12.1 lässt Paare der Nachbarstaaten zu. F I 9.1.2 lässt ausländische Paare nur bei den Ranglisten außer Betracht. Wer nicht gewertet werden soll, lässt sich aus der Wertung nehmen; die Plätze der übrigen ändern sich dadurch nicht.
 - **SW-3:** Gleiche Punktzahl ergibt einen geteilten Platz, auch Platz 1. Die TSO nennt keine Entscheidung.
-- **SW-4:** Disqualifizierte haben teilgenommen, bekommen aber mangels Platz keine Punkte.
+- **SW-4:** Disqualifizierte haben teilgenommen, bekommen aber mangels Platz keine Punkte. Das gilt auch bei einer Disqualifikation vor dem ersten Tanz, das Ergebnis führt sie ebenso mit „D“.
 - **SW-5:** Wer gemeldet war und nicht angetreten ist, hat nicht teilgenommen.
 - **SW-6:** Das Abschlussturnier ist kein Serienturnier im Sinn von 4.12.6 (4.12.4 trennt beide). Es wird nie gestrichen und zählt bei der Hälfte nicht mit.
 - **SW-7:** Im Zwischenstand zählt schon die Hälfte der vorgesehenen Turniere, nicht die Hälfte der bisher getanzten. Sonst hätte nach dem ersten Turnier niemand Punkte.

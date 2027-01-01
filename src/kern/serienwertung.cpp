@@ -136,14 +136,8 @@ Serienturnier leseSerienturnier(const Veranstaltung &v, const Turnier &t, const 
                     x.verein = st->verein.name;
                     x.starterId = st->paarId;
                 }
-        // Nur wer nie getanzt hat, hat nicht teilgenommen; in der ersten Runde ausgefallen ist kein Start (SW-5).
-        const bool nieDa = z.letzteRunde == 0 && !t.runden.empty()
-                           && std::any_of(t.runden[0].ausfaelle.begin(), t.runden[0].ausfaelle.end(), [&](const Rundenausfall &a) {
-                                  return a.startnummer == z.startnummer && a.abTanz == 0 && a.art == Ausfallart::NichtAngetreten;
-                              });
-        x.status = nieDa                                          ? Serienstatus::NichtAngetreten
-                   : z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz() ? Serienstatus::Disqualifiziert
-                                                                                        : Serienstatus::Platziert;
+        // Wer nie gestartet ist, steht nicht im Ergebnis und hat nicht teilgenommen (SW-5).
+        x.status = z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz() ? Serienstatus::Disqualifiziert : Serienstatus::Platziert;
         x.platz = x.status == Serienstatus::Platziert ? z.platz.von : 0;
         s.teilnehmer.push_back(std::move(x));
     }
@@ -333,7 +327,7 @@ Serienwertung werteSerie(const Serienzusammenstellung &z)
         std::vector<Serienzelle *> quali;
         for (std::size_t i = 0; i < m; ++i) {
             const Serienteilnehmer *x = teilnahme(z.turniere[i], p.id);
-            if (!x || x->status == Serienstatus::NichtAngetreten)
+            if (!x)
                 continue;
             Serienzelle &c = zeile.zellen[i];
             c.teilgenommen = true;

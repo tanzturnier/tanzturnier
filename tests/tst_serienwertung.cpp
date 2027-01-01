@@ -16,7 +16,7 @@ namespace {
 
 struct Eintrag {
     const char *name;
-    int platz; // 0 = disqualifiziert, -1 = nicht angetreten
+    int platz; // 0 = disqualifiziert
     const char *id = "";
 };
 
@@ -36,8 +36,8 @@ Serienturnier turnier(const std::string &ort, const std::string &datum, const st
         y.name = x.name;
         y.verein = "TSC";
         y.starterId = x.id;
-        y.status = x.platz > 0 ? Serienstatus::Platziert : x.platz ? Serienstatus::NichtAngetreten : Serienstatus::Disqualifiziert;
-        y.platz = std::max(x.platz, 0);
+        y.status = x.platz ? Serienstatus::Platziert : Serienstatus::Disqualifiziert;
+        y.platz = x.platz;
         t.teilnehmer.push_back(y);
     }
     return t;
@@ -194,11 +194,10 @@ private slots:
 
     void platzgleichheitDisqualifikationUndFehlen()
     {
-        // B und C teilen Platz 2.–3.: beide die Punkte des besseren Platzes (9.1.1). D disqualifiziert: 0. E nicht angetreten.
-        const Serienzusammenstellung z = serie({turnier("Q1", "2027-02-01", {{"A", 1}, {"B", 2}, {"C", 2}, {"D", 0}, {"E", -1}})});
-        QCOMPARE(folge(z), std::string("A=1./80 B=2.–3./75 C=2.–3./75 D=/0 E=/0"));
+        // B und C teilen Platz 2.–3.: beide die Punkte des besseren Platzes (9.1.1). D disqualifiziert: 0.
+        const Serienzusammenstellung z = serie({turnier("Q1", "2027-02-01", {{"A", 1}, {"B", 2}, {"C", 2}, {"D", 0}})});
+        QCOMPARE(folge(z), std::string("A=1./80 B=2.–3./75 C=2.–3./75 D=/0"));
         QCOMPARE(zellen(z, "D"), std::string("[D / 0]"));
-        QCOMPARE(zellen(z, "E"), std::string("[]"));
         // Platz 1 am Ende geteilt: kein Sieger genannt.
         const Serienzusammenstellung g = serie({turnier("Q1", "2027-02-01", {{"A", 1}}), turnier("Q2", "2027-03-01", {{"B", 1}}),
                                                 turnier("F", "2027-10-01", {{"A", 1}, {"B", 1}}, true)}, 2);
@@ -291,29 +290,36 @@ private slots:
         QVERIFY(!serienturnierHindernis(v, v.turniere[0]).empty());
         v.turniere[0].startgruppe = "Senioren III";
         QVERIFY(!serienregelnImTurnier(v, v.turniere[0]));
-        // Disqualifiziert: ohne Platz, aber dabei. Gemeldet und nicht angetreten: nicht dabei.
+        // Disqualifiziert: ohne Platz, aber dabei. Auch vor dem ersten Tanz. Nie angetreten: nicht dabei.
         v = veranstaltung("Senioren Gold", "SQ");
-        Rundenausfall dq, fehlt;
+        Rundenausfall dq, fehlt, dqVorher;
         dq.startnummer = 1;
+        dq.abTanz = 1;
         dq.art = Ausfallart::Disqualifikation;
         dq.begruendung = "Test";
         fehlt.startnummer = 2;
-        v.turniere[0].runden[0].ausfaelle = {dq, fehlt};
+        dqVorher = dq;
+        dqVorher.startnummer = 4;
+        dqVorher.abTanz = 0;
+        v.turniere[0].runden[0].ausfaelle = {dq, fehlt, dqVorher};
+        // Im ersten Tanz stehen 1, 3, 5 auf der Fläche, danach nur noch 3 und 5.
+        for (std::size_t tanz = 0; tanz < v.turniere[0].runden[0].wertungen.size(); ++tanz)
+            for (std::size_t i = 0; i < v.turniere[0].runden[0].startnummern.size(); ++i) {
+                const int nr = v.turniere[0].runden[0].startnummern[i];
+                const int platz = nr == 2 || nr == 4 || (nr == 1 && tanz) ? 0 : (nr + 1) / 2 - (tanz ? 1 : 0);
+                v.turniere[0].runden[0].wertungen[tanz][i].assign(5, platz);
+            }
+        QCOMPARE(serienturnierHindernis(v, v.turniere[0]), std::string());
         const Serienturnier s = leseSerienturnier(v, v.turniere[0], "a.json");
-        const auto status = [&s](int nr) {
-            for (const Serienteilnehmer &x : s.teilnehmer)
-                if (x.startnummer == nr)
-                    return x.status;
-            return Serienstatus::NichtAngetreten;
-        };
-        QCOMPARE(status(1), Serienstatus::Disqualifiziert);
-        QCOMPARE(status(2), Serienstatus::NichtAngetreten);
-        QCOMPARE(status(3), Serienstatus::Platziert);
+        std::string l;
+        for (const Serienteilnehmer &x : s.teilnehmer)
+            l += std::to_string(x.startnummer) + (x.status == Serienstatus::Disqualifiziert ? "D " : "=" + std::to_string(x.platz) + " ");
+        QCOMPARE(l, std::string("3=1 5=2 1D 4D "));
     }
 
     void speichernUndLaden()
     {
-        Serienzusammenstellung z = serie({turnier("Q1", "2027-02-01", {{"A", 1, "1"}, {"B", 0}, {"C", -1}}), turnier("F", "2027-10-01", {{"A", 2, "1"}}, true)}, 4);
+        Serienzusammenstellung z = serie({turnier("Q1", "2027-02-01", {{"A", 1, "1"}, {"B", 0}, {"C", 2}}), turnier("F", "2027-10-01", {{"A", 2, "1"}}, true)}, 4);
         z.paare[1].ausserWertung = true;
         setzeSerienzuordnung(z, 0, 2, 0);
         neuesSerienpaar(z, "D", "TSC");

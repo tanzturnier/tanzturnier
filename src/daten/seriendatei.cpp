@@ -13,7 +13,7 @@ namespace tz {
 namespace {
 
 const char *const kArt = "tanzturnier-serienwertung";
-const char *const kStatus[] = {"platziert", "disqualifiziert", "nichtAngetreten"};
+const char *const kStatus[] = {"platziert", "disqualifiziert"};
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 std::string text(const QJsonObject &o, const char *k) { return o.value(QLatin1String(k)).toString().toStdString(); }
@@ -133,9 +133,9 @@ bool serieAusJson(const QJsonObject &o, Serienzusammenstellung &z, QString *fehl
             l.platz = y["platz"].toInt();
             const std::string status = text(y, "status");
             int s = 0;
-            while (s < 3 && status != kStatus[s])
+            while (s < 2 && status != kStatus[s])
                 ++s;
-            if (s == 3 || (static_cast<Serienstatus>(s) == Serienstatus::Platziert) != (l.platz > 0)
+            if (s == 2 || (static_cast<Serienstatus>(s) == Serienstatus::Platziert) != (l.platz > 0)
                 || (l.paarId && (!ids.count(l.paarId) || !hier.insert(l.paarId).second)))
                 return abgelehnt(fehler, kaputt);
             l.status = static_cast<Serienstatus>(s);
