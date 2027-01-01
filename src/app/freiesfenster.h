@@ -1,4 +1,4 @@
-// Freie Fenster: Turnier, Check-in, Videoausgabe, Druckdialog, Ligatabelle. Sie bleiben Kinder des
+// Freie Fenster: Turnier, Check-in, Videoausgabe, Druckdialog, Ligatabelle, Serienwertung. Sie bleiben Kinder des
 // Hauptfensters und werden mit ihm abgebaut, haben für das Fenstersystem aber keinen Besitzer. Ein
 // Fenster mit Besitzer hält Windows immer über ihm und führt es nicht in der Taskleiste.
 //

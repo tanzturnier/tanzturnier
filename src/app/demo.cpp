@@ -146,6 +146,8 @@ void ablaufWdsfEinzelTest(Hauptfenster &f, const std::function<void(bool, const 
 void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtvformationselbsttest.cpp
 void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfformationselbsttest.cpp
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
+void serienSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                      const std::function<void(bool, const QString &)> &pruefe); // serienselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
 void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe); // rundenselbsttest.cpp
@@ -6488,6 +6490,16 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         ablaufuebersichtTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    const auto serienfoto = [&f, bildPfad](const QString &name) { // nur mit Bildablage
+        auto *l = f.findChild<QDialog *>(QStringLiteral("serienfenster"));
+        const QFileInfo i(bildPfad);
+        if (l && !bildPfad.isEmpty())
+            l->grab().save(i.dir().filePath(i.completeBaseName() + QLatin1Char('-') + name + QStringLiteral(".png")));
+    };
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("serienwertung")) {
+        serienSelbsttest(f, serienfoto, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
         beschlussTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -6982,6 +6994,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                                    l->grab().save(variante(name));
                                            },
                    [](bool ok, const QString &text) { pruefe(ok, text); });
+
+    serienSelbsttest(f, serienfoto, [](bool ok, const QString &text) { pruefe(ok, text); });
 
     // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
     {
