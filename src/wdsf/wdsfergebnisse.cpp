@@ -96,6 +96,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
 
     // --- Runden der WDSF zusammentragen ------------------------------------------
     QList<Quellrunde> quelle;
+    b.toleranzGenannt.clear();
     QHash<int, int> freilose; // Startnummer → so viele Runden ab Runde 1 gesetzt (Sternregel)
     for (const WdsfTeilnehmer &p : d.teilnehmer) {
         if (p.runden.isEmpty())
@@ -468,8 +469,10 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     gruppen[static_cast<std::size_t>(gruppeDesRichters.value(id))].push_back(id);
             r.ajs.gruppen = gruppen;
             r.ajs.tanzarten = tanzarten;
-            if (q.maxAbweichung > 0)
+            if (q.maxAbweichung > 0) {
                 r.ajs.toleranz = hundertstel(q.maxAbweichung);
+                b.toleranzGenannt.insert(ri);
+            }
             bool abzug = false;
             for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
                 const WdsfRunde *wr = q.jeStarter.value(r.startnummern[s]);

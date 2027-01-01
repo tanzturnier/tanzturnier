@@ -2071,7 +2071,7 @@ bool Netzbetrieb::schliesseTeamsAb(bool voll)
                 for (const Turnier &t : arbeit->turniere)
                     if (t.id == id)
                         teil = turnierTeil(t);
-            const QString pfad = sichereEingabe(id, kompakt(teil), tr("Aufstellung am Hauptrechner nicht eingetragen"));
+            const QString pfad = sichereEingabe(id, kompakt(teil), tr("Aufstellung am Hauptrechner nicht eingetragen"), {}, true);
             m_teams[id] = rest;
             if (ausstehend) { // sichereEingabe() hat den laufenden Stand gelöscht, er wird noch gebraucht
                 m_schmutzig.insert(id);
@@ -4043,7 +4043,7 @@ void Netzbetrieb::sperrenPruefen()
     emit uebertragungGeaendert();
 }
 
-QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag)
+QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag, bool nurTeam)
 {
     // Nichts geht still verloren: nicht übernommene Eingaben als Datei.
     const QString b = netz::turnierSperrbereich(turnierId);
@@ -4057,6 +4057,10 @@ QString Netzbetrieb::sichereEingabe(int turnierId, const QByteArray &teilJson, c
         if (const QJsonArray l = this->starterImAuftrag(turnierId, nachJson(nurKopf), teil); !l.isEmpty())
             kopf.insert(QStringLiteral("starter"), l);
     }
+    // Nur das Team geändert, am Turnier nichts: Beim Übernehmen bleibt es dann, wie es inzwischen ist.
+    const QJsonArray starter = kopf.value(QStringLiteral("starter")).toArray();
+    if (nurTeam || (!starter.isEmpty() && teamsAus(starter).size() == starter.size() && teilJson == kompakt(m_teile.value(turnierId))))
+        kopf.insert(QStringLiteral("nurTeam"), true);
     const QString pfad = sichereDatei(b, QStringLiteral("turnier%1").arg(turnierId), kopf, teil, grund);
     if (!pfad.isEmpty())
         loescheLaufend(turnierId);

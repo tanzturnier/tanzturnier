@@ -1,6 +1,7 @@
 #include "wdsfimport.h"
 
 #include "abgleich/personenabgleich.h"
+#include "daten/speicher.h"
 #include "kern/ajs.h"
 #include "kern/aufstellung.h"
 #include "kern/auswertung.h"
@@ -12,6 +13,7 @@
 
 #include <QHash>
 #include <QDateTime>
+#include <QJsonObject>
 #include <QSet>
 
 #include <algorithm>
@@ -1067,7 +1069,7 @@ void andereWertungen(const Turnier &hier, const Runde &r, const Turnier &dort, c
 }
 
 // „Nr. 12, 15: …“ je Art der Abweichung; leer = keine.
-QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort)
+QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort, const std::set<int> &toleranzGenannt)
 {
     std::set<int> gestartet, stich, plaetze, wertungen, ausfall = starterMitAusfall(hier);
     for (int s : starterMitAusfall(dort))
@@ -1121,26 +1123,23 @@ QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Vera
     nenne(stich, WdsfVeranstaltungslader::tr("nur hier in einer Stichrunde"));
     nenne(plaetze, WdsfVeranstaltungslader::tr("anderer Platz"));
     nenne(wertungen, WdsfVeranstaltungslader::tr("andere Wertungen"));
+    for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i) {
+        const Runde &r = hier.runden[i], &q = dort.runden[i];
+        if (!istAjsRunde(r) || !istAjsRunde(q) || !toleranzGenannt.contains(static_cast<int>(i)) || r.ajs.toleranz <= 0 || r.ajs.toleranz == q.ajs.toleranz)
+            continue;
+        // Die Vorgabe des Regelwerks hat niemand eingetragen.
+        if (r.ajs.toleranz != ajsToleranzvorgabe(r.ajs.regeln, hier.turnierform, ajsRundentypImTurnier(r.ajs.regeln, hier, static_cast<int>(i))).hundertstel)
+            l << WdsfVeranstaltungslader::tr("andere Toleranz: %1").arg(QString::fromStdString(rundenName(hier, static_cast<int>(i))));
+    }
     return l;
 }
 
 // --- Was nur hier steht, über die Übernahme hinweg behalten.
 
-// Hat die WDSF zu Runde `r` nichts anderes und nichts weiter als `q`?
-bool nichtsNeues(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q)
-{
-    if (r.art != q.art || r.verfahren != q.verfahren || !r.ausfaelle.empty() || feldVon(hier, r) != feldVon(dort, q)
-        || std::ranges::any_of(r.schrittvermerke, &Schrittvermerk::disqualifikation) || std::ranges::any_of(r.trickvermerke, &Trickvermerk::disqualifikation))
-        return false;
-    std::set<int> anders;
-    andereWertungen(hier, r, dort, q, anders);
-    andereWertungen(dort, q, hier, r, anders);
-    return anders.empty();
-}
 
 // Runde der WDSF `q` mit dem, was nur an der hiesigen `r` steht und zu Feld, Tänzen und Wertungsgericht noch passt. Beide tragen
 // dieselben Startnummern. `weg`: was nicht mehr passt.
-Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, QStringList &weg)
+Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, bool toleranzGenannt, QStringList &weg)
 {
     const std::set<int> feld(q.startnummern.begin(), q.startnummern.end());
     const std::vector<std::string> taenze = effektiveTaenze(dort, q);
@@ -1166,7 +1165,7 @@ Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, cons
         n.ajs = q.ajs;
         n.ajs.regeln = r.ajs.regeln;
         n.ajs.regelwerk = r.ajs.regelwerk;
-        if (n.ajs.toleranz == 0)
+        if (r.ajs.toleranz > 0 && !toleranzGenannt)
             n.ajs.toleranz = r.ajs.toleranz;
         for (AjsAbzug &a : n.ajs.abzuege) // mit dem Grund von hier
             if (const auto x = std::ranges::find_if(r.ajs.abzuege, [&](const AjsAbzug &y) { return y.tanz == a.tanz && y.startnummer == a.startnummer && y.tausendstel == a.tausendstel; });
@@ -1255,6 +1254,59 @@ Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, cons
     return n;
 }
 
+// Hat die WDSF zu Runde `r` nichts anderes und nichts weiter als `q`?
+bool nichtsNeues(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, bool toleranzGenannt)
+{
+    if (r.art != q.art || r.verfahren != q.verfahren || !r.ausfaelle.empty() || feldVon(hier, r) != feldVon(dort, q)
+        || std::ranges::any_of(r.schrittvermerke, &Schrittvermerk::disqualifikation) || std::ranges::any_of(r.trickvermerke, &Trickvermerk::disqualifikation))
+        return false;
+    std::set<int> anders;
+    andereWertungen(hier, r, dort, q, anders);
+    andereWertungen(dort, q, hier, r, anders);
+    if (!anders.empty())
+        return false;
+    // Alles Übrige: Ändert die Übernahme nichts an der Runde, gibt es nichts Neues. So fehlt hier auch kein Feld, das sie künftig mitnimmt.
+    QStringList weg;
+    Runde vorher = r, danach = mitHiesigem(hier, r, dort, q, toleranzGenannt, weg);
+    const auto gleichrichten = [](const Turnier &t, Runde &x) { // dasselbe, nur anders dargestellt, oder oben schon verglichen
+        x.taenze = effektiveTaenze(t, x);
+        x.wertungsrichterIds = effektiveWertungsrichter(t, x);
+        std::ranges::sort(x.wertungsrichterIds);
+        std::ranges::sort(x.ajs.ausgefallen);
+        for (std::vector<int> &gruppe : x.ajs.gruppen)
+            std::ranges::sort(gruppe);
+        if (x.ajs.tanzarten.empty())
+            x.ajs.tanzarten.assign(x.taenze.size(), AjsTanzart::Gruppe);
+        const Runde leer;
+        x.startnummern = leer.startnummern;
+        x.wertungen = leer.wertungen;
+        x.ajs.wertungen = leer.ajs.wertungen;
+        x.ajs.abzuege = leer.ajs.abzuege;
+        x.ajs.kriterien = leer.ajs.kriterien; // wie viele Werte einzeln gegeben sind, sagt die WDSF nicht
+        x.eingabeart = leer.eingabeart;
+        x.kreuzsummen = leer.kreuzsummen;
+        x.maske = leer.maske;
+        x.zettelsummen = leer.zettelsummen;
+        x.erfassteTanzzettel = leer.erfassteTanzzettel;
+        x.erfassteZettel = leer.erfassteZettel;
+        x.zettelstandBekannt = leer.zettelstandBekannt;
+        x.digitalAbgegeben = leer.digitalAbgegeben;
+        x.feldBehalten = leer.feldBehalten; // setzt nimmHiesigesMit()
+        x.schnitt = leer.schnitt;           // ebenso: Bei der letzten Runde weiß die WDSF noch nicht, wie viele weiterkommen
+        x.zuQualifizieren = leer.zuQualifizieren;
+        x.schnittBegruendung = leer.schnittBegruendung;
+        x.schnittVorschlag = leer.schnittVorschlag;
+    };
+    gleichrichten(hier, vorher);
+    gleichrichten(dort, danach);
+    const auto text = [](Runde x) {
+        Turnier t;
+        t.runden.push_back(std::move(x));
+        return turnierNachJson(t);
+    };
+    return text(std::move(vorher)) == text(std::move(danach));
+}
+
 // Nach der Übernahme: Runden, zu denen die WDSF nichts Neues hat, stehen wieder da wie vorher. Die anderen behalten, was nur hier
 // steht. Hat sie gar nichts Neues, bleibt auch der Ablauf; ist der Wettbewerb dort vorbei, wird nur abgeschlossen.
 void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
@@ -1279,7 +1331,7 @@ void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
     const Turnier wdsf = t;
     std::vector<bool> gleich(wdsf.runden.size(), false);
     for (std::size_t i = 0; i < gleich.size() && i < alt.runden.size(); ++i)
-        gleich[i] = nichtsNeues(alt, alt.runden[i], wdsf, wdsf.runden[i]);
+        gleich[i] = nichtsNeues(alt, alt.runden[i], wdsf, wdsf.runden[i], b.toleranzGenannt.contains(static_cast<int>(i)));
     const auto unveraendert = static_cast<int>(std::ranges::count(gleich, true));
     const bool allesGleich = unveraendert == std::ssize(alt.runden) && alt.runden.size() == wdsf.runden.size();
     for (std::size_t i = 0; i < gleich.size() && i < alt.runden.size(); ++i) {
@@ -1288,7 +1340,11 @@ void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
         // Kommt danach etwas Neues, steht die Zahl der Weitergekommenen erst jetzt fest. Mit anderen Nummern gilt die Reihenfolge der WDSF.
         if (!gleich[i] || andereNummern || (i + 1 < gleich.size() && !gleich[i + 1] && r.schnitt != q.schnitt)) {
             QStringList weg;
-            n = mitHiesigem(alt, r, wdsf, q, weg);
+            n = mitHiesigem(alt, r, wdsf, q, b.toleranzGenannt.contains(static_cast<int>(i)), weg);
+            if (istAjsRunde(r) && istAjsRunde(n) && r.ajs.toleranz > 0 && n.ajs.toleranz != r.ajs.toleranz)
+                b.hinweise << WdsfVeranstaltungslader::tr("%1 %2, %3: Es gilt jetzt die Toleranz der WDSF, %4 statt %5.")
+                                  .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart), QString::fromStdString(rundenName(wdsf, static_cast<int>(i))),
+                                       QString::fromStdString(ajsToleranzText(n.ajs.toleranz)), QString::fromStdString(ajsToleranzText(r.ajs.toleranz)));
             if (!weg.isEmpty())
                 b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: %3 steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: %4.")
                                   .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart), QString::fromStdString(rundenName(wdsf, static_cast<int>(i))),
@@ -1355,7 +1411,7 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
                                    !pb.nichtZugeordnet.isEmpty()   ? pb.nichtZugeordnet
                                    : !pb.ohneEndergebnis.isEmpty() ? pb.ohneEndergebnis
                                                                    : WdsfVeranstaltungslader::tr("es fehlen Runden oder Wertungen"));
-        } else if (const QStringList l = abweichungen(v, turnier, probe, p); !l.isEmpty()) {
+        } else if (const QStringList l = abweichungen(v, turnier, probe, p, pb.toleranzGenannt); !l.isEmpty()) {
             // Ob eine eigene Eingabe neuer ist oder eine Korrektur der WDSF, ist nicht zu erkennen: Das entscheidet ein Mensch.
             was.ergebnisse = was.auchAbweichende;
             b.hinweise << (was.auchAbweichende

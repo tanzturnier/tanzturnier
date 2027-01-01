@@ -18,6 +18,8 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <set>
+#include <tuple>
 
 namespace tz {
 
@@ -474,6 +476,7 @@ GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
         e.zeit = z;
     e.stand = o.value(QStringLiteral("stand")).toObject();
     e.starter = o.value(QStringLiteral("starter")).toArray();
+    e.nurTeam = o.value(QStringLiteral("nurTeam")).toBool();
     e.bereich = o.value(QStringLiteral("bereich")).toString();
     if (e.bereich.isEmpty() && o.value(QStringLiteral("turnier")).toInt() > 0) // Format vor 2026-12-21
         e.bereich = netz::turnierSperrbereich(o.value(QStringLiteral("turnier")).toInt());
@@ -583,7 +586,8 @@ QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const Gesiche
             aus.append({tr("Turnier"), {}, elementName(e.stand), tr("gibt es nicht mehr – nicht übernehmbar")});
             return aus;
         }
-        vergleicheObjekte(turnierNachJson(*t), e.stand, aus, false);
+        if (!e.nurTeam)
+            vergleicheObjekte(turnierNachJson(*t), e.stand, aus, false);
         for (const Teameingabe &x : teamsAus(e.starter)) {
             Veranstaltung danach = v;
             const auto offen = uebernimmTeamaenderung(danach, x.team, ohneVergleich(x.aenderung));
@@ -643,6 +647,46 @@ QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const Gesiche
     return aus;
 }
 
+QStringList prueflisteVerlust(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    const auto id = netz::turnierAusBereich(e.bereich);
+    const Turnier *hier = id && e.lesbar() && !e.nurTeam ? findeTurnier(v, *id) : nullptr;
+    const auto dort = hier ? gesichertesTurnier(e.stand) : std::nullopt;
+    if (!dort)
+        return {};
+    using Zettel = std::tuple<std::string, int, int>; // Tanz, Wertungsrichter, Startnummer (nur Kreuzsummen und absolute Wertung)
+    const auto zettel = [](const Turnier &t, const Runde &r) {
+        std::set<Zettel> s;
+        const std::vector<std::string> taenze = effektiveTaenze(t, r);
+        const std::vector<int> richter = effektiveWertungsrichter(t, r);
+        for (const AjsEintrag &a : r.ajs.wertungen)
+            s.emplace(a.tanz >= 0 && a.tanz < std::ssize(taenze) ? taenze[static_cast<std::size_t>(a.tanz)] : std::string(), a.wertungsrichterId, a.startnummer);
+        for (std::size_t i = 0; i < r.kreuzsummen.size() && i < r.startnummern.size(); ++i)
+            if (r.kreuzsummen[i] >= 0)
+                s.emplace(std::string(), 0, r.startnummern[i]);
+        for (std::size_t d = 0; d < r.wertungen.size() && d < taenze.size(); ++d)
+            for (const std::vector<int> &zeile : r.wertungen[d])
+                for (std::size_t k = 0; k < zeile.size() && k < richter.size(); ++k)
+                    if (zeile[k] != 0)
+                        s.emplace(taenze[d], richter[k], 0);
+        return s;
+    };
+    QStringList l;
+    for (std::size_t i = 0; i < hier->runden.size(); ++i) {
+        const QString name = QString::fromStdString(rundenName(*hier, static_cast<int>(i)));
+        if (i >= dort->runden.size()) {
+            l << tr("die ganze Runde „%1“").arg(name);
+            continue;
+        }
+        const std::set<Zettel> da = zettel(*dort, dort->runden[i]), jetzt = zettel(*hier, hier->runden[i]);
+        if (!std::ranges::includes(da, jetzt))
+            l << tr("Wertungen in „%1“").arg(name);
+    }
+    if (hier->stichrunden.size() > dort->stichrunden.size())
+        l << tr("Stichrunden");
+    return l;
+}
+
 bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, const QSet<int> &gesperrt, QString *fehler)
 {
     auto fehlschlag = [fehler](const QString &t) {
@@ -655,6 +699,11 @@ bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, cons
     if (const auto id = netz::turnierAusBereich(e.bereich)) {
         if (gesperrt.contains(*id))
             return fehlschlag(tr("Das Turnier wird gerade an einem anderen Rechner bearbeitet."));
+        if (e.nurTeam) { // das Turnier bleibt, wie es inzwischen ist
+            for (const Teameingabe &x : teamsAus(e.starter))
+                uebernimmTeamaenderung(v, x.team, ohneVergleich(x.aenderung));
+            return true;
+        }
         QString f;
         const auto t = gesichertesTurnier(e.stand, &f);
         if (!t)
