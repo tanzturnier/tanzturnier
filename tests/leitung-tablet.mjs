@@ -36,7 +36,7 @@ let erreichbar = true;
 const antworten = []; // [Muster der Adresse, Antwort], sonst eine leere
 const runden = [{ index: 0, name: "Vorrunde", stand: "ausgewertet", laufend: false }, { index: 1, name: "Endrunde", stand: "offen", laufend: true }];
 
-runInNewContext(code, {
+const seite = {
   console, URL, URLSearchParams, AbortSignal, Date: Zeit, location,
   window: { scrollY: 0, scrollTo() {} },
   history: { replaceState: (a, b, u) => { location.hash = u.includes("#") ? u.slice(u.indexOf("#")) : ""; } },
@@ -55,7 +55,8 @@ runInNewContext(code, {
         : antworten.find(([muster]) => muster.test(url))?.[1] ?? { runde: Number((url.match(/runde=(\d)/) || [0, 1])[1]), zeilen: [], taenze: [] };
     return { ok: true, status: 200, json: async () => json };
   },
-});
+};
+runInNewContext(code, seite);
 const ruhe = async () => { for (let i = 0; i < 20; i++) await setImmediate(); };
 const knopf = (text) => wurzel.alle().find((k) => k.tag === "button" && k.textContent.startsWith(text));
 await ruhe();
@@ -117,4 +118,7 @@ for (const f of takte) f();
 await ruhe();
 assert.equal(status.hidden, false, "MT3-2: kein Hinweis trotz ausbleibendem Lebenszeichen");
 assert.equal(sockets.length, 2, "MT3-2: nicht neu verbunden");
+// R4-DTV-2: Vor dem Start einer Meisterschaft schickt der Server 0; die Seite zeigt dann keine Nummer.
+const nummern = seite.startTabelle({}, [0, 7].map((startnummer) => ({ startnummer, partner: {}, partnerin: {} }))).children.slice(1).map((z) => z.children[0].textContent);
+assert.deepEqual(nummern, ["", "7"], "R4-DTV-2: Startliste zeigt eine verdeckte Nummer");
 console.log("Tablet der Turnierleitung: in Ordnung");
