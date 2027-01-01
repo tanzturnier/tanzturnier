@@ -1930,6 +1930,10 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
     if (folgtKleinesFinale(t, a.rundenIndex))
         s.hinweise << tx("Im Kleinen Finale: Nr. %1. Dessen Sieger tanzt auch im Großen Finale.")
                           .arg(nummern(t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern));
+    else // OP-2: Kleines Finale der Übrigen (Formation), nach „Finals anlegen“
+        for (int j : rundenDerUebrigen(t, a.rundenIndex))
+            if (t.runden[static_cast<std::size_t>(j)].phase == "kleines-finale")
+                s.hinweise << tx("Im Kleinen Finale: Nr. %1.").arg(nummern(t.runden[static_cast<std::size_t>(j)].startnummern));
     if (folgtHoffnungsrunde(t, a.rundenIndex))
         s.hinweise << tx("In der Hoffnungsrunde: Nr. %1.").arg(nummern(t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern));
     if (const std::vector<int> direkt = direktQualifizierte(t, a.rundenIndex); !direkt.empty())

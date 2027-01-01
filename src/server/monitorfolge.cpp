@@ -316,6 +316,16 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
             b.untertitel = paareText(uebrige.size());
             haengeNummernAn(aus, b, uebrige, rasterzeilen(a) * kNummernJeZeile);
         }
+        // OP-2: Kleines Finale oder Platzierungsrunde der Übrigen mit ihrem Namen.
+        for (int j : rundenDerUebrigen(t, k)) {
+            if (hoffnung && j == k + 1)
+                continue;
+            std::vector<int> feld = t.runden[static_cast<std::size_t>(j)].startnummern;
+            std::sort(feld.begin(), feld.end());
+            b.ueberschrift = rundenName(t, j);
+            b.untertitel = paareText(feld.size());
+            haengeNummernAn(aus, b, feld, rasterzeilen(a) * kNummernJeZeile);
+        }
     }
     if (a.ausgeschiedene) {
         const std::vector<int> spaeter = nummernSpaetererRunden(t, k);
