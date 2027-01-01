@@ -1,5 +1,7 @@
 #include "vorschau.h"
 
+#include "zettelausdrucke.h"
+
 #include "diagnose/flugschreiber.h"
 #include "diagnoseanbindung.h"
 #include "anzeigenamen.h"
@@ -47,6 +49,7 @@ void zeigeVorschau(const QList<Dokument> &dokumente, QWidget *eltern, const QStr
 {
     if (vorschauAbfangen()) {
         vorschauAbfangen()(dokumente);
+        Zettelausdrucke::hier().merke(dokumente);
         return;
     }
     Vorschau v(dokumente, vorschlag.isEmpty() ? pdfVorschlag(dokumente) : vorschlag, ordner, eltern);
@@ -176,7 +179,10 @@ void Vorschau::setzeQuer(bool quer)
 
 int Vorschau::speichereAls(const QString &pfad, QString *fehler) const
 {
-    return speicherePdf(m_dok, pfad, fehler);
+    const int seiten = speicherePdf(m_dok, pfad, fehler);
+    if (seiten >= 0)
+        Zettelausdrucke::hier().merke(m_dok);
+    return seiten;
 }
 
 void Vorschau::drucken()
@@ -187,7 +193,9 @@ void Vorschau::drucken()
         return;
     const bool gedruckt = drucke(m_dok, *m_drucker) >= 0;
     Flugschreiber::vermerke(QStringLiteral("Drucken „%1“ auf „%2“: %3").arg(m_drucker->docName(), m_drucker->printerName(), gedruckt ? QStringLiteral("übergeben") : QStringLiteral("FEHLER")));
-    if (!gedruckt)
+    if (gedruckt)
+        Zettelausdrucke::hier().merke(m_dok);
+    else
         Systemmeldung::warning(this, tr("Drucken fehlgeschlagen"), tr("Die Liste konnte nicht gedruckt werden."));
     m_widget->updatePreview();
 }

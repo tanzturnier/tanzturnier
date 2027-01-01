@@ -91,7 +91,7 @@ public:
 
     int tabellenkoepfe = 0;
     int wasserzeichen = 0;
-    int zettel = 0;
+    int zettel = 0, ohneNummern = 0;
     int gekuerzteZahlen = 0;  // gekürzte Zellen in Zahlenspalten (soll 0 sein)
     int gekuerzteTexte = 0;
 
@@ -751,7 +751,12 @@ private:
             oben << z.hinweis;
         const double kennB = textBreite(klein, z.kennzeile) + 2 * mm;
         text(klein, QRectF(breite - kennB, y0, kennB, kenn * mm), Qt::AlignRight, z.kennzeile);
-        text(schrift(8.5, true), QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, oben.join(QStringLiteral("  ·  ")));
+        const QFont oberhalb = schrift(8.5, true);
+        if (!z.ohne.isEmpty() && textBreite(oberhalb, (oben + QStringList{z.ohne}).join(QStringLiteral("  ·  "))) <= breite - kennB - 3 * mm) {
+            oben << z.ohne;
+            ++ohneNummern;
+        }
+        text(oberhalb, QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, oben.join(QStringLiteral("  ·  ")));
 
         // Kopf: zwei Zeilen rechts vom Platz des Logos, dort das Turnierkürzel
         const double yk = y0 + kenn * mm, kz = rjsKopfzeile * mm, xl = 16 * mm;
@@ -835,6 +840,9 @@ private:
             QFont kursiv = klein;
             kursiv.setItalic(true);
             text(kursiv, QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, z.hinweis);
+        } else if (const QFont fett = schrift(8.5, true); !z.ohne.isEmpty() && textBreite(fett, z.ohne) <= breite - kennB - 3 * mm) {
+            text(fett, QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, z.ohne); // sonst weglassen: gekürzt wäre es falsch
+            ++ohneNummern;
         }
         const double y0k = y0 + kenn * mm;
 
@@ -1258,6 +1266,7 @@ int drucke(const QList<Dokument> &dokumente, QPagedPaintDevice &geraet, Drucksta
         st.gekuerzteTexte += setzer.gekuerzteTexte;
         st.wasserzeichen += setzer.wasserzeichen;
         st.zettel += setzer.zettel;
+        st.ohneNummern += setzer.ohneNummern;
         st.seitenJeDokument << gezeichnet;
     }
     painter.end();

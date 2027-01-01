@@ -452,6 +452,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Durchgang", "Turn"},
         {"Wertung", "Judged"},
         {"Nr. %1 ohne Wertung", "No. %1 not judged"},
+        {"ohne Nr. %1", "without No. %1"},
         {"Wer mehrfach tanzt, wird nur im ersten Durchgang gewertet (TAF F.4).", "Those dancing more than once are judged in their first turn only (TAF F.4)."},
         {"In der Präsentation tanzen die Partner des ersten Tanzes.", "In the presentation round the partners of the first dance dance together."},
         {"Im Kleinen Finale: Nr. %1. Dessen Sieger tanzt auch im Großen Finale.", "In the small final: No. %1. Its winner also dances in the grand final."},

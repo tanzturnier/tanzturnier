@@ -1,5 +1,7 @@
 #include "tanzmaske.h"
 
+#include "zettelausdrucke.h"
+
 #include "anzeigenamen.h"
 #include "druck/druck.h"
 #include "kern/ablauf.h"
@@ -159,6 +161,18 @@ std::pair<int, int> MaskenTabelle::nachbar(int richtung) const
             return {-1, -1};
     } while (static_cast<std::size_t>(z) < m_gesperrt.size() && m_gesperrt[static_cast<std::size_t>(z)]);
     return {z, s};
+}
+
+void MaskenTabelle::verlasseGesperrtes()
+{
+    const auto z = static_cast<std::size_t>(currentRow());
+    if (currentRow() < 0 || z >= m_gesperrt.size() || !m_gesperrt[z])
+        return;
+    const auto naechstes = nachbar(1), ziel = naechstes.first >= 0 ? naechstes : nachbar(-1);
+    if (ziel.first < 0)
+        return;
+    waehle(ziel.first, ziel.second);
+    m_voll = naechstes.first < 0 && item(ziel.first, ziel.second) && !item(ziel.first, ziel.second)->text().isEmpty();
 }
 
 bool MaskenTabelle::event(QEvent *e)
@@ -349,12 +363,13 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, Papierstand &papier, QWidget 
     connect(m_tabelle, &MaskenTabelle::wert, this, [this](int z, int s, int x) {
         m_schnellGewaehlt = false;
         leereVeralteten();
-        if (const Daten d = m_daten(); d.r && art() != Art::Plaetze && (art() == Art::Summen || !spalteFertig(s)))
+        if (const Daten d = m_daten(); d.r && art() != Art::Plaetze && !(spalteFertig(s) && (art() == Art::Kreuze || m_papier.zeilenEgal(*d.t, effektiveWertungsrichter(*d.t, *d.r)[static_cast<std::size_t>(s)], spaltenschluessel()))))
             m_papier.zeileGetippt(*d.t, *d.r, effektiveWertungsrichter(*d.t, *d.r)[static_cast<std::size_t>(s)], spaltenschluessel());
         eingabe(z, s, x);
     });
     connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] { m_zuviel = true; });
     connect(m_tabelle, &MaskenTabelle::letztesFeld, this, [this] {
+        m_bisEnde = true;
         const Daten d = m_daten();
         if (d.r && art() == Art::Kreuze && kreuze(richter()) != d.r->zuQualifizieren)
             QApplication::beep(); // fertig getippt, stimmt aber nicht: schon vor der Eingabetaste zu hören
@@ -375,7 +390,7 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, Papierstand &papier, QWidget 
         if (m_fuellt)
             return;
         if (spalte != vorher && art() != Art::Plaetze) { // anderer Zettel
-            m_geaendert = m_gemeldet = m_zuviel = false;
+            m_geaendert = m_gemeldet = m_zuviel = m_bisEnde = false;
             m_meldung.clear();
         }
         zeigeStand();
@@ -443,7 +458,7 @@ void Tanzmaske::zeige()
         m_tanz = 0;
         m_striche.clear();
         m_meldung.clear();
-        m_geaendert = m_gemeldet = m_zuviel = false;
+        m_geaendert = m_gemeldet = m_zuviel = m_bisEnde = false;
         m_schnellGewaehlt = true;
     }
     m_fuellt = true;
@@ -667,7 +682,23 @@ QString Tanzmaske::zuvielText() const
     QStringList ohne;
     for (int nr : m_papier.ohneZeile(*d.t, *d.r))
         ohne << QString::number(nr);
-    return m_zuviel && !ohne.isEmpty() ? tr("Eine Taste zu viel. Steht Nr. %1 auf diesem Zettel? F8 fragt neu.").arg(ohne.join(QStringLiteral(", "))) : QString();
+    if (!m_zuviel || (ohne.isEmpty() && art() != Art::Summen)) // Kreuze verrutschen dabei nur mit übersprungener Zeile
+        return {};
+    return ohne.isEmpty() ? tr("Eine Taste zu viel. Bitte mit dem Zettel vergleichen.")
+                          : tr("Eine Taste zu viel. Steht Nr. %1 auf diesem Zettel? F8 fragt neu.").arg(ohne.join(QStringLiteral(", ")));
+}
+
+QString Tanzmaske::endeOffen() const
+{
+    const Daten d = m_daten();
+    const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
+    const int sp = richter();
+    if (m_bisEnde || art() == Art::Plaetze || sp >= static_cast<int>(ids.size()) || m_papier.zeilenEgal(*d.t, ids[static_cast<std::size_t>(sp)], spaltenschluessel()))
+        return {};
+    QStringList l;
+    for (int nr : Zettelausdrucke::hier().verschieden(*d.t, *d.r))
+        l << QString::number(nr);
+    return l.isEmpty() ? QString() : tr("Nicht bis zum letzten Feld getippt. Es gibt Zettel mit und ohne Nr. %1, F8 fragt neu.").arg(l.join(QStringLiteral(", ")));
 }
 
 int Tanzmaske::spaltenschluessel() const { return art() == Art::Summen ? Papierstand::kSummen : m_tanz; }
@@ -716,7 +747,7 @@ void Tanzmaske::papierGeaendert()
     const bool alt = veraltet();
     if (window()->focusWidget() == m_tabelle)
         m_schnellGewaehlt = false; // beantwortet in der Tabelle: dort geht es weiter
-    m_gemeldet = m_zuviel = false;
+    m_gemeldet = m_zuviel = m_bisEnde = false;
     m_meldung.clear();
     if (alt)
         m_striche.clear();
@@ -726,6 +757,8 @@ void Tanzmaske::papierGeaendert()
     }
     if (alt)
         melde(tr("Diesen Zettel bitte von vorn abtippen."));
+    else if (const int st = starter(m_tabelle->currentRow()); st >= 0 && !spalteFertig(richter()) && !m_tabelle->voll())
+        melde(tr("Weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(st)]), false);
     else
         zeigeStand();
 }
@@ -762,7 +795,7 @@ void Tanzmaske::zeigeStand()
     if (was == Art::Kreuze) {
         const int k = kreuze(sp), soll = r.zuQualifizieren;
         const QString falsch = nichtDa();
-        stimmt = k == soll && k > 0 && falsch.isEmpty() && zuvielText().isEmpty() && !veraltet();
+        stimmt = k == soll && k > 0 && falsch.isEmpty() && zuvielText().isEmpty() && endeOffen().isEmpty() && !veraltet();
         if (!falsch.isEmpty())
             text = QStringLiteral("⚠ ") + falsch;
         else if (k > soll)
@@ -777,7 +810,7 @@ void Tanzmaske::zeigeStand()
             summe += std::max(0, zettelsumme(r, ids[static_cast<std::size_t>(sp)], nr));
         const int soll = r.zuQualifizieren * nt;
         const QString falsch = nichtDa();
-        stimmt = spalteFertig(sp) && falsch.isEmpty() && zuvielText().isEmpty() && !veraltet() && (summe == soll || (!r.ausfaelle.empty() && summe < soll));
+        stimmt = spalteFertig(sp) && falsch.isEmpty() && zuvielText().isEmpty() && endeOffen().isEmpty() && !veraltet() && (summe == soll || (!r.ausfaelle.empty() && summe < soll));
         text = !falsch.isEmpty() ? QStringLiteral("⚠ ") + falsch
                : stimmt ? tr("✓ Summe stimmt. ") + weiter
                       : tr("Summe der Kreuze je Paar, wie sie auf dem Zettel steht (0 bis %1) · Bild ab/auf = nächster/voriger Wertungsrichter").arg(nt);
@@ -820,16 +853,24 @@ void Tanzmaske::melde(const QString &text, bool warnung)
 
 // --- Bedienen --------------------------------------------------------------------------
 
-std::pair<int, int> Tanzmaske::offenesFeld() const
+std::pair<int, int> Tanzmaske::offenesFeld(bool papierfolge) const
 {
     const Daten d = m_daten();
     const int n = m_tabelle->rowCount(), nw = d.r ? static_cast<int>(effektiveWertungsrichter(*d.t, *d.r).size()) : 0;
     const Art was = art();
     const bool quer = d.r && d.r->maske == Eingabemaske::TanzOffen;
     auto offen = [&](int z, int s) {
-        return !feldDurchAusfall(*d.r, was == Art::Summen ? 0 : m_tanz, starter(z)) && m_tabelle->item(z, s) && m_tabelle->item(z, s)->text().isEmpty();
+        return !feldDurchAusfall(*d.r, m_tanz, starter(z)) && m_tabelle->item(z, s) && m_tabelle->item(z, s)->text().isEmpty();
     };
     if (was == Art::Summen) {
+        if (richter() >= nw)
+            return {-1, -1};
+        const int id = effektiveWertungsrichter(*d.t, *d.r)[static_cast<std::size_t>(richter())];
+        // Ein nicht angetretenes Paar auf dem Papier hat dort eine Zeile wie jedes andere; fehlen darf seine Summe trotzdem.
+        const auto offen = [&](int z, int) {
+            return zettelsumme(*d.r, id, d.r->startnummern[static_cast<std::size_t>(starter(z))]) < 0
+                   && !(papierfolge && !spalteFertig(richter()) ? gesperrt(z) : feldDurchAusfall(*d.r, 0, starter(z)));
+        };
         for (int z = 0; z < n; ++z)
             if (offen(z, richter()))
                 return {z, richter()};
@@ -850,7 +891,7 @@ void Tanzmaske::aufAnfang()
     while (ziel.first + 1 < m_tabelle->rowCount() && gesperrt(ziel.first))
         ++ziel.first;
     if (art() != Art::Kreuze) {
-        if (const auto x = offenesFeld(); x.first >= 0)
+        if (const auto x = offenesFeld(true); x.first >= 0 && !(art() == Art::Summen && veraltet())) // sonst von vorn
             ziel = x;
         else if (art() == Art::Plaetze)
             ziel = {0, 0};
@@ -911,8 +952,10 @@ void Tanzmaske::setzeHinterLetztesKreuz()
             continue;
         const int ziel = std::min(z + 1, n - 1);
         m_tabelle->waehle(ziel, sp);
-        if (z + 1 == n)
+        if (z + 1 == n) {
+            m_bisEnde = true;
             m_tabelle->setzeVoll();
+        }
         melde(z + 1 < n ? tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(starter(ziel))])
                         : tr("Zettel ausgefüllt · Eingabe übernimmt"),
               false);
@@ -924,7 +967,7 @@ void Tanzmaske::waehleTanz(int tanz)
 {
     m_tanz = tanz;
     m_striche.clear();
-    m_geaendert = m_gemeldet = m_zuviel = false;
+    m_geaendert = m_gemeldet = m_zuviel = m_bisEnde = false;
     m_meldung.clear();
     m_fuellt = true;
     m_tabelle->waehle(0, 0);
@@ -935,7 +978,7 @@ void Tanzmaske::waehleTanz(int tanz)
 
 void Tanzmaske::waehleRichter(int spalte)
 {
-    m_geaendert = m_gemeldet = m_zuviel = false;
+    m_geaendert = m_gemeldet = m_zuviel = m_bisEnde = false;
     m_meldung.clear();
     m_tabelle->waehle(0, spalte);
     aufAnfang();
@@ -1079,7 +1122,8 @@ void Tanzmaske::uebernimm(bool trotzdem)
             halt(tr("Erst beantworten: Steht Nr. %1 auf dem gedruckten Zettel? J = ja, N = nein").arg(nr));
         return nr > 0;
     };
-    const QString dennoch = tr(" Steht es so auf dem Papier, übernimmt %1Eingabe den Zettel.").arg(strgPlus());
+    const QString ende = endeOffen(), dennoch = tr(" Steht es so auf dem Papier, übernimmt %1Eingabe den Zettel.").arg(strgPlus()),
+                  zusatz = (ende.isEmpty() ? QString() : QLatin1Char(' ') + ende) + dennoch;
     switch (art()) {
     case Art::Kreuze: {
         const int k = kreuze(sp), soll = r.zuQualifizieren;
@@ -1097,7 +1141,7 @@ void Tanzmaske::uebernimm(bool trotzdem)
             }
             if (k != soll && !(trotzdem && m_gemeldet)) {
                 m_gemeldet = true;
-                halt(tr("⚠ Noch nicht übernommen: %1 Kreuze statt %2.").arg(k).arg(soll) + dennoch);
+                halt(tr("⚠ Noch nicht übernommen: %1 Kreuze statt %2.").arg(k).arg(soll) + zusatz);
                 return;
             }
             // Die Zahl stimmt, aber ein Kreuz steht bei einem Paar, das gar nicht angetreten ist. Fällt ein Paar erst später aus,
@@ -1105,6 +1149,8 @@ void Tanzmaske::uebernimm(bool trotzdem)
             QString zweifel = nichtDa();
             if (zweifel.isEmpty())
                 zweifel = zuvielText();
+                if (zweifel.isEmpty())
+                    zweifel = ende;
             if (!zweifel.isEmpty() && !(trotzdem && m_gemeldet)) {
                 m_gemeldet = true;
                 halt(tr("⚠ Noch nicht übernommen: %1").arg(zweifel) + dennoch);
@@ -1130,6 +1176,8 @@ void Tanzmaske::uebernimm(bool trotzdem)
         QString zweifel = veraltet() ? neu : nichtDa();
         if (zweifel.isEmpty())
             zweifel = zuvielText();
+        if (zweifel.isEmpty())
+            zweifel = ende;
         if (!zweifel.isEmpty() && !(trotzdem && m_gemeldet)) {
             m_gemeldet = true;
             halt(tr("⚠ Noch nicht übernommen: %1").arg(zweifel) + dennoch);
@@ -1139,7 +1187,7 @@ void Tanzmaske::uebernimm(bool trotzdem)
         if ((r.ausfaelle.empty() ? summe != soll : summe > soll) && !(trotzdem && m_gemeldet)) {
             m_tabelle->waehle(0, sp);
             m_gemeldet = true;
-            halt(tr("⚠ Zusammen %1 Kreuze statt %2 (%3 Tänze × %4). Bitte nachsehen.").arg(summe).arg(soll).arg(nt).arg(r.zuQualifizieren) + dennoch);
+            halt(tr("⚠ Zusammen %1 Kreuze statt %2 (%3 Tänze × %4). Bitte nachsehen.").arg(summe).arg(soll).arg(nt).arg(r.zuQualifizieren) + zusatz);
             return;
         }
         m_papier.uebernommen(t, id, Papierstand::kSummen);

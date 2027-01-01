@@ -95,6 +95,7 @@ public:
     void setzeLiftErlaubt(bool an) { m_lift = an; } // Stichrunde: kein Lift
     // Kreuzzettel: Zeilen, die auf dem Papier fehlen. Die Marke überspringt sie, sonst rutschten alle folgenden Kreuze.
     void setzeOhneZeile(std::vector<bool> zeilen) { m_ohneZeile = std::move(zeilen); }
+    void verlasseAusfall(); // Platzzettel: von einem ausgefallenen Feld zum nächsten
     int papierzeilen() const; // ohne die fehlenden
     int ersteZeile() const; // erste Zeile, die auf dem Papier steht
 
@@ -467,6 +468,7 @@ private:
     bool papierTaste(QKeyEvent *e); // J und N beantworten die Frage, F8 stellt sie neu
     void meldePapierfrage();
     bool zettelVeraltet(int tanz = -1) const; // ohne Tanz: der ganze Zettel
+    QString zettelEndeOffen() const; // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeLoshinweis();
@@ -514,7 +516,7 @@ private:
     bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
     QStringList m_gemeldet;            // Abweichungen der letzten Meldung
     bool m_nurAnsicht = false;
-    bool m_tasteZuviel = false; // und auf dem Zettel sind Zeilen übersprungen
+    bool m_tasteZuviel = false, m_bisEnde = false; // und auf dem Zettel sind Zeilen übersprungen
     Papierstand m_papier;
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;

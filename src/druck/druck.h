@@ -35,6 +35,7 @@
 #include <QStringList>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class QPagedPaintDevice;
@@ -189,6 +190,7 @@ struct WrZettel {
     int position = 0;                 // Aufstellung an Pos. (Reihenfolge im Wertungsgericht, ab 1)
     QString vorgabe;                  // Kreuzrunde: "6 Kreuze"; Endrunde: leer
     QString hinweis;                  // klein links über dem Rahmen (z. B. „Ausgefüllt aus den erfassten Wertungen“)
+    QString ohne;                     // „ohne Nr. 105“: nicht Angetretene; links über dem Rahmen, wenn es in die Zeile passt
     // Kreuzrunde: unter jedem Block eine Zeile „Summe“ für die Kreuze je Paar.
     bool summenzeile = false;
     // Ausgefüllter Zettel: eintraege[tanz][feld] („X“, „-“ oder Platz), summen[feld]
@@ -201,6 +203,13 @@ struct WrZettel {
     QList<QPair<QString, QString>> gebiete;
     QString standort;                 // „UNTEN“ / „OBEN“
     QString liga, bereich, turnierart; // „2. Bundesliga“, „Süd“, „Latein“
+};
+
+// Leere Wertungsrichterzettel einer Runde: wer darauf steht. Die Erfassung muss die Zeilen des Papiers kennen.
+struct Zettelrunde {
+    int turnierId = 0, runde = 0;     // Turnier::id, Index in Turnier::runden
+    std::vector<int> startnummern;    // wie Runde::startnummern
+    std::vector<int> ohne;            // davon nicht gedruckt, aufsteigend
 };
 
 struct Dokument {
@@ -232,6 +241,7 @@ struct Dokument {
     QString angabenZusatz;
     // Gesetzt: Wertungsrichterzettel statt Abschnitten (ohne Listenkopf, mit Fuß).
     QList<WrZettel> zettel;
+    std::optional<Zettelrunde> zettelrunde;
     int zettelJeBlatt = 1;            // 1–5 Zettel untereinander je Blatt (so viele, wie ganz darauf passen)
     // Sprache der Texte; auch Kopf, Fuß und Zettelbeschriftung beim Zeichnen.
     DruckSprache sprache = DruckSprache::Deutsch;
@@ -521,6 +531,7 @@ struct Druckstatistik {
     int gekuerzteTexte = 0;           // gekürzte Zellen in Textspalten (Paar, Verein)
     int wasserzeichen = 0;            // gezeichnete Wasserzeichen
     int zettel = 0;                   // gezeichnete Wertungsrichterzettel
+    int ohneNummern = 0;              // davon mit „ohne Nr. …“ über dem Rahmen
 };
 // Ein oder mehrere Dokumente als ein Auftrag, jedes beginnt auf neuer Seite
 // mit eigener Ausrichtung und eigener Seitenzählung. Liefert die Seitenzahl

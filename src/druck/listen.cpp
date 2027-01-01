@@ -868,6 +868,20 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
         ohneNieGestartete(nummern, t, *r);
     else
         nurAntretende(nummern, *r);
+    QString ohne;
+    if (!ausgefuellt) {
+        Zettelrunde z{t.id, static_cast<int>(r - t.runden.data()), r->startnummern, {}};
+        QStringList fehlen;
+        for (int nr : r->startnummern)
+            if (std::find(nummern.begin(), nummern.end(), nr) == nummern.end())
+                z.ohne.push_back(nr);
+        std::sort(z.ohne.begin(), z.ohne.end());
+        for (int nr : z.ohne)
+            fehlen << QString::number(nr);
+        if (!fehlen.isEmpty())
+            ohne = tx("ohne Nr. %1").arg(fehlen.join(QStringLiteral(", ")));
+        d.zettelrunde = std::move(z);
+    }
     QStringList namen;
     const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
     const int n = static_cast<int>(nummern.size());
@@ -968,6 +982,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
                 z.position = kreuzrunde ? 0 : k + 1;
                 z.vorgabe = vorgabe;
                 z.hinweis = hinweis;
+                z.ohne = ohne;
                 if (rjs) {
                     const Wrgruppe *g = wrGruppe(*r, ids[static_cast<std::size_t>(k)]);
                     setzeFormationszettel(z, t, *g);
