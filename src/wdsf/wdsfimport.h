@@ -75,7 +75,8 @@ struct WdsfImportbericht {
     int turniereMitErgebnissen = 0;
     int ohneErgebnisse = 0; // Turniere, zu denen die WDSF noch keine Ergebnisse führt; kein Hinweis, sondern der Normalfall vorher
     int abgeschlossen = 0; // davon mit Endergebnis als abgeschlossen übernommen
-    int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
+    int rundenVerworfen = 0; // Runden des Turniers, für die jetzt der Stand der WDSF gilt
+    int rundenUnveraendert = 0; // Runden, zu denen die WDSF nichts anderes hat: sie bleiben, wie sie hier stehen
     int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
     int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
     QString ohneEndergebnis; // Endrunde erwartet, aber kein vollständiges Ergebnis: der Grund

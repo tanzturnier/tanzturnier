@@ -55,6 +55,8 @@ Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
 // Setzt die Nummer einer Meldung (in allen Turnieren der Reichweite, einheitlich
 // auch als globale Nummer) und zieht die Runden samt Wertungen, Ausfällen und
 // Vermerken nach. false, wenn die Nummer nicht frei ist.
+// Nur in den Runden und Stichrunden eines Turniers, nicht an der Meldung.
+void ersetzeInRunden(Turnier &t, int alt, int neu);
 bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
 // Setzt mehrere Nummern zugleich (Starter → neue Nummer), auch im Tausch oder in
 // einer Kette. Wessen Nummer dabei nicht frei wird, der behält seine alte.

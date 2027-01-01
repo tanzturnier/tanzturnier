@@ -1868,3 +1868,4 @@ QT_TRANSLATE_NOOP("Kern", "Am %1 zusammen mehr als %2 Startgeld je Turniertag (%
 QT_TRANSLATE_NOOP("Kern", "Veraltet: Nach einer Korrektur ergeben die Wertungen von „%1“ ein anderes Starterfeld als das der angelegten nächsten Runde. Nicht aushängen oder ansagen. Im Ablauf zu dieser Runde zurückgehen und mit „Weiter“ die nächste Runde neu anlegen oder ihr Feld mit Begründung behalten."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster im Schritt „Wertungen erfassen“ ein: „Sonderfall …“, „Ausfall / Disqualifikation …“."),
 QT_TRANSLATE_NOOP("Kern", "Kreuzvorgabe"),
+QT_TRANSLATE_NOOP("Kern", "Auswahl der Startenden (hier inzwischen anders)"),

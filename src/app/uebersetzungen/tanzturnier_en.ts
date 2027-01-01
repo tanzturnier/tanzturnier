@@ -8248,6 +8248,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Es müssen Paare ausscheiden. Alle kommen nur bei Gleichstand an der Grenze von %1 Paaren weiter.</source>
         <translation>Some couples must be eliminated. All of them advance only with a tie at the limit of %1 couples.</translation>
     </message>
+    <message>
+        <source>Auswahl der Startenden (hier inzwischen anders)</source>
+        <translation>Selection of starters (changed here in the meantime)</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -24093,6 +24097,10 @@ An older version of the event is probably open there. Please check there before 
         <source>%1: An einem Arbeitsplatz geändert, hier nicht möglich: %2. Bitte die Aufstellung prüfen.</source>
         <translation>%1: Changed at a workstation, not possible here: %2. Please check the line-up.</translation>
     </message>
+    <message>
+        <source>%1: Die hier geänderte Aufstellung von %2 ist am Hauptrechner nicht oder nur zum Teil eingetragen; dort wurde das Team inzwischen auch geändert. Angezeigt wird wieder der Stand des Hauptrechners. Bitte die Aufstellung prüfen.%3</source>
+        <translation>%1: The line-up of %2 changed here has not been entered, or only partly, at the main computer; the team has been changed there as well in the meantime. The state of the main computer is shown again. Please check the line-up.%3</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -24559,6 +24567,10 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>Hier zuletzt empfangen; am Hauptrechner ist jetzt ein älterer Stand geöffnet</source>
         <translation>Last received here; an older state is now open at the main computer</translation>
+    </message>
+    <message>
+        <source>Aufstellung am Hauptrechner nicht eingetragen</source>
+        <translation>Line-up not entered at the main computer</translation>
     </message>
 </context>
 <context>
@@ -35198,13 +35210,6 @@ Import the WDSF data anyway?</translation>
         <source>Plätze nachgerechnet: %1 von %2 wie bei der WDSF.</source>
         <translation>Places recalculated: %1 of %2 as at the WDSF.</translation>
     </message>
-    <message numerus="yes">
-        <source>Runden: %n bisherige des Turniers verworfen.</source>
-        <translation>
-            <numerusform>Rounds: %n existing round of the competition discarded.</numerusform>
-            <numerusform>Rounds: %n existing rounds of the competition discarded.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Ergebnisse (Runden mit Wertungen, soweit die WDSF sie hat)</source>
         <translation>Results (rounds with marks as far as the WDSF has them)</translation>
@@ -35227,6 +35232,20 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>Ergebnisse: Die WDSF führt noch keine.</source>
         <translation>Results: The WDSF does not have any yet.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ergebnisse: %n Runde(n) wie bei der WDSF, nichts geändert.</source>
+        <translation>
+            <numerusform>Results: %n round as at the WDSF, nothing changed.</numerusform>
+            <numerusform>Results: %n rounds as at the WDSF, nothing changed.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Runden: %n durch den Stand der WDSF ersetzt.</source>
+        <translation>
+            <numerusform>Rounds: %n replaced with the WDSF data.</numerusform>
+            <numerusform>Rounds: %n replaced with the WDSF data.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -35647,6 +35666,54 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>%1 %2: Hier steht etwas anderes als bei der WDSF (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind. Gilt der Stand der WDSF, „Auch Turniere ersetzen, die hier anders stehen“ ankreuzen.</source>
         <translation>%1 %2: The data here differs from the WDSF (%3). The rounds and the result here stay as they are. If the WDSF data is right, tick “Also replace competitions that differ here”.</translation>
+    </message>
+    <message>
+        <source>Auslosung</source>
+        <translation>Draw</translation>
+    </message>
+    <message>
+        <source>Solotänze</source>
+        <translation>Solo dances</translation>
+    </message>
+    <message>
+        <source>Ist-Zeiten</source>
+        <translation>Actual times</translation>
+    </message>
+    <message>
+        <source>Begründung der Paarzahl für die nächste Runde („%1“)</source>
+        <translation>Reason for the number of couples in the next round (“%1”)</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2</source>
+        <translation>%1 no. %2</translation>
+    </message>
+    <message>
+        <source>Lift</source>
+        <translation>Lift</translation>
+    </message>
+    <message>
+        <source>Verwarnung</source>
+        <translation>Warning</translation>
+    </message>
+    <message>
+        <source>Vermerk zur Schrittbegrenzung</source>
+        <translation>Note on step restriction</translation>
+    </message>
+    <message>
+        <source>Vermerk zur Trickbegrenzung</source>
+        <translation>Note on trick restriction</translation>
+    </message>
+    <message>
+        <source>Nachrücker</source>
+        <translation>Replacement</translation>
+    </message>
+    <message>
+        <source>Aufstellung</source>
+        <translation>Line-up</translation>
+    </message>
+    <message>
+        <source>%1 %2: %3 steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: %4.</source>
+        <translation>%1 %2: %3 at the WDSF differs from what was here before. The following no longer fits and has been dropped: %4.</translation>
     </message>
 </context>
 <context>

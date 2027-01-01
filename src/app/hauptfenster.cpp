@@ -4091,6 +4091,7 @@ void Hauptfenster::wdsfAktualisieren()
             uebernimmWdsf(m_veranstaltung, *t, p.daten, was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); }, jetzt);
             ++gesamt.turniere;
             gesamt.runden += b.runden;
+            gesamt.rundenUnveraendert += b.rundenUnveraendert;
             gesamt.abgeschlossen += b.abgeschlossen;
             gesamt.ohneErgebnisse += b.ohneErgebnisse;
             gesamt.rundenRoh += b.rundenRoh;
@@ -4583,6 +4584,10 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
     QString f;
     if (!wendeGesicherteEingabeAn(neu, e, gesperrt, &f))
         return fehlschlag(f);
+    QList<Teameingabe> teams = teamsAus(e.starter);
+    for (Teameingabe &x : teams) // verglichen wurde mit dem Stand von jetzt, nicht mit dem von damals
+        if (const Starter *s = findeStarter(m_veranstaltung, x.team.id); s && x.aenderung.startende)
+            x.aenderung.vorher = {aufgestellte(*s)};
     const Seitenwahl gezeigt = seitenwahl();
     m_veranstaltung = std::move(neu);
     zeigeWieder(gezeigt);
@@ -4590,7 +4595,7 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
     if (m_nurAnsicht) {
         // Arbeitsplatz: normaler Auftragsweg, wie eine Eingabe auf der Seite.
         if (const auto id = netz::turnierAusBereich(e.bereich)) {
-            for (const Teameingabe &x : teamsAus(e.starter))
+            for (const Teameingabe &x : std::as_const(teams))
                 nb->teamGeaendert(*id, x.team.id, x.aenderung);
             nb->turnierBearbeitet(*id);
         } else {

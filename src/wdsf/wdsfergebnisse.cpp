@@ -540,6 +540,10 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     }
     if (t.runden.empty())
         return false;
+    // Kamen bei der WDSF alle weiter, ohne dass es hier nach Gleichstand aussieht, hat trotzdem niemand etwas nachträglich korrigiert.
+    for (std::size_t i = 0; i + 1 < t.runden.size(); ++i)
+        if (Runde &folge = t.runden[i + 1]; folge.feldBehalten.empty() && folge.startnummern == t.runden[i].startnummern && !folgefeldWarnung(t, static_cast<int>(i), regeln).empty())
+            folge.feldBehalten = folge.startnummern;
 
     if (istRedance(static_cast<qsizetype>(t.runden.size()) - 1))
         hinweis(WdsfVeranstaltungslader::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "

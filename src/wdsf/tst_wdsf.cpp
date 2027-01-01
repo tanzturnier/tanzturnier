@@ -2,6 +2,7 @@
 // Störungen, Hochladen von Ergebnissen. Gegenstelle ist der Nachbau (wdsfattrappe). Daten erfunden.
 #include "wdsf/wdsfattrappe.h"
 #include "daten/regelwerkdatei.h"
+#include "daten/speicher.h"
 #include "kern/aufstellung.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
@@ -1603,7 +1604,8 @@ private slots:
         was.rundenErsetzen = true;
         WdsfImportbericht b3;
         uebernimmWdsf(v, t, d, was, b3, {}, "2027-03-06T16:00:00");
-        QCOMPARE(b3.rundenVerworfen, 1);
+        QCOMPARE(b3.rundenVerworfen, 0); // Runde 1 ist bei der WDSF dieselbe geblieben
+        QCOMPARE(b3.rundenUnveraendert, 1);
         QVERIFY2(t.runden.size() == 2, qPrintable(b3.hinweise.join('\n')));
         QCOMPARE(t.ablauf.runde, 1);
 
@@ -1647,7 +1649,8 @@ private slots:
         WdsfImportbericht b = hole(v, ganz);
         QCOMPARE(v.turniere[0].runden.size(), size_t(2));
         b = hole(v, ganz);
-        QCOMPARE(b.rundenVerworfen, 2);
+        QCOMPARE(b.rundenVerworfen, 0);
+        QCOMPARE(b.rundenUnveraendert, 2);
         QVERIFY2(!b.hinweise.join(u'\n').contains(QStringLiteral("etwas anderes")), qPrintable(b.hinweise.join(u'\n')));
         const Veranstaltung stand = v;
 
@@ -1674,9 +1677,210 @@ private slots:
         // Ausdrücklich gewählt: Der Stand der WDSF gilt, der Bericht nennt die Nummern trotzdem.
         was.auchAbweichende = true;
         b = hole(v, ganz);
-        QCOMPARE(b.rundenVerworfen, 2);
+        QCOMPARE(b.rundenVerworfen, 1);
         QCOMPARE(v.turniere[0].runden[1].wertungen, stand.turniere[0].runden[1].wertungen);
         QVERIFY(b.hinweise.join(u'\n').contains(QStringLiteral("Es gilt jetzt der Stand der WDSF")));
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N1: „WDSF aktualisieren“ ersetzte auch unveränderte Runden und verlor, was nur hier steht.
+    void nurHierErfasstesBleibtBeimAktualisieren()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten halb = ergebnisdaten(9, 7);
+        kreuzrunde(halb, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        WdsfWettbewerbsdaten ganz = halb;
+        endrunde(ganz, {3, 0, 1, 2, 4, 5});
+        WdsfVeranstaltungsdaten leer;
+        leer.wettbewerbe = {ergebnisdaten(9, 7)};
+        Veranstaltung v = veranstaltungAusWdsf(leer, QStringLiteral("Probe"));
+        Turnier &t = v.turniere[0];
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false;
+        const auto hole = [&](const WdsfWettbewerbsdaten &d) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, t, d, was, b, {}, "2027-03-06T20:00:00");
+            return b;
+        };
+        const auto trage = [&](Runde &r) {
+            const int erster = r.startnummern.front(), letzter = r.startnummern.back();
+            r.auslosung.herkunft = Losherkunft::Ausgelost;
+            r.auslosung.gruppen = {{r.startnummern}};
+            r.auslosung.jeTanz = false;
+            r.schrittvermerke = {{erster, false}};
+            r.verwarnungen = {{letzter, "Probe"}};
+            r.aufstellungen = {{t.meldungen.front().starterId, {"A, B"}}, {t.meldungen.back().starterId, {"C, D"}}};
+            r.istzeiten = {{"2027-03-06T10:00:00", "2027-03-06T10:20:00", false}};
+            r.beendet = "2027-03-06T10:30:00";
+        };
+        const auto bild = [&] { return QJsonDocument(turnierNachJson(t)).toJson(); };
+        hole(halb);
+        trage(t.runden[0]);
+        t.runden[0].schnitt = 6;
+        t.runden[0].schnittBegruendung = "so entschieden";
+        t.ablauf.vorkommnisse = "keine";
+
+        // Nichts Neues: gar nichts ändert sich.
+        QByteArray vorher = bild();
+        WdsfImportbericht b = hole(halb);
+        QCOMPARE(bild(), vorher);
+        QCOMPARE(b.rundenVerworfen, 0);
+        QCOMPARE(b.runden, 0);
+        QCOMPARE(b.rundenUnveraendert, 1);
+
+        // Endrunde dazu: Runde 1 bleibt, wie sie ist.
+        const QJsonObject runde1 = turnierNachJson(t).value(QStringLiteral("runden")).toArray().at(0).toObject();
+        b = hole(ganz);
+        QCOMPARE(t.runden.size(), size_t(2));
+        QCOMPARE(turnierNachJson(t).value(QStringLiteral("runden")).toArray().at(0).toObject(), runde1);
+        QCOMPARE(t.ablauf.runde, 1);
+
+        // Auch nach dem Abschluss.
+        trage(t.runden[1]);
+        t.runden[1].aufstellungen.pop_back(); // Nr. 19 steht nicht in der Endrunde
+        t.runden[1].lifts = {{t.runden[1].startnummern[1], "Samba", t.wertungsrichterIds[0]}};
+        schliesseTurnierAb(t, "2027-03-06T12:00:00");
+        vorher = bild();
+        b = hole(ganz);
+        QCOMPARE(bild(), vorher);
+
+        // Die WDSF berichtigt ein Kreuz: Nur diese Runde ist neu, und was hier dazu steht, bleibt.
+        WdsfWettbewerbsdaten berichtigt = ganz;
+        berichtigt.teilnehmer[8].runden[0].taenze[0].wertungen.clear();
+        was.auchAbweichende = true;
+        b = hole(berichtigt);
+        QCOMPARE(b.rundenVerworfen, 1);
+        QCOMPARE(b.rundenUnveraendert, 1);
+        QCOMPARE(t.runden[0].wertungen[0][8][0], 0);
+        QCOMPARE(t.runden[0].schnittBegruendung, std::string("so entschieden"));
+        QCOMPARE(t.runden[0].beendet, std::string("2027-03-06T10:30:00"));
+        QCOMPARE(t.runden[0].auslosung.gruppen.size(), size_t(1));
+        QCOMPARE(t.runden[0].aufstellungen.size(), size_t(2));
+        QCOMPARE(t.runden[0].schrittvermerke.size(), size_t(1));
+        QCOMPARE(t.runden[0].verwarnungen.size(), size_t(1));
+        QCOMPARE(t.runden[0].istzeiten.size(), size_t(1));
+        QCOMPARE(t.runden[1].lifts.size(), size_t(1));
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QVERIFY2(!b.hinweise.join(u'\n').contains(QStringLiteral("entfallen")), qPrintable(b.hinweise.join(u'\n')));
+
+        // Anderes Feld in der Endrunde (Nr. 17 statt Nr. 16): Was nicht mehr passt, nennt der Bericht.
+        WdsfWettbewerbsdaten anderes = halb;
+        endrunde(anderes, {3, 0, 1, 2, 4, 6});
+        const int verwarnt = t.runden[1].verwarnungen.at(0).startnummer;
+        QCOMPARE(verwarnt, 16);
+        b = hole(anderes);
+        QVERIFY(t.runden[1].auslosung.gruppen.empty() && t.runden[1].verwarnungen.empty());
+        QCOMPARE(t.runden[1].aufstellungen.size(), size_t(1));
+        QCOMPARE(t.runden[1].schrittvermerke.size(), size_t(1));
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(QStringLiteral("entfallen: Auslosung, Verwarnung Nr. 16")), qPrintable(text));
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N2 und N6: Ein halbfertiger Stand der WDSF galt danach bei AJS 24 als eigene Eingabe, weil die
+    // Kreuze aller Paare vom Feld abhängen. Umgekehrt fiel eine eigene Korrektur ohne Wirkung auf die Summe nicht auf.
+    void halberStandIstKeineEigeneEingabe()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten ganz = ergebnisdaten(12, 9);
+        for (int i = 0; i < 12; ++i) {
+            WdsfRunde r;
+            r.name = QStringLiteral("1");
+            r.kreuzeVerlangt = 6;
+            for (const QString &name : latein()) {
+                WdsfTanz tanz;
+                tanz.name = name;
+                tanz.gruppentanz = true;
+                for (const WdsfOffizieller &o : ganz.offizielle) {
+                    WdsfWertung w;
+                    w.art = QStringLiteral("onScaleSkating");
+                    w.wertungsrichter = o.id;
+                    for (const char *k : {"tq", "mm", "ps", "cp"})
+                        w.komponenten.insert(QLatin1String(k), 9.5 - 0.2 * ((i + o.id) % 12));
+                    tanz.wertungen << w;
+                }
+                r.taenze << tanz;
+            }
+            ganz.teilnehmer[i].runden << r;
+        }
+        const auto jedesZweite = [&](const std::function<void(WdsfTeilnehmer &)> &f) {
+            WdsfWettbewerbsdaten d = ganz;
+            for (int i = 1; i < 12; i += 2)
+                f(d.teilnehmer[i]);
+            return d;
+        };
+        const auto ohneWertungen = jedesZweite([](WdsfTeilnehmer &p) {
+            for (WdsfTanz &tanz : p.runden[0].taenze)
+                tanz.wertungen.clear();
+        });
+        const auto ohneRunde = jedesZweite([](WdsfTeilnehmer &p) { p.runden.clear(); });
+        WdsfWettbewerbsdaten ohneTaenze = ganz;
+        for (WdsfTeilnehmer &p : ohneTaenze.teilnehmer)
+            p.runden[0].taenze.resize(2);
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false;
+        const auto hole = [&](Veranstaltung &v, const WdsfWettbewerbsdaten &d) {
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, "2027-03-06T20:00:00");
+            return b.hinweise.join(u'\n');
+        };
+        for (const WdsfWettbewerbsdaten &halb : {ohneWertungen, ohneRunde, ohneTaenze}) {
+            Veranstaltung v = ausDaten(halb);
+            const Turnier &t = v.turniere[0];
+            QVERIFY(t.runden.size() == 1 && istAjsRunde(t.runden[0]) && ajsMitSkating(t.runden[0].ajs.regeln));
+            const QString text = hole(v, ganz);
+            QVERIFY2(!text.contains(QStringLiteral("etwas anderes")), qPrintable(text));
+            QCOMPARE(t.runden[0].ajs.wertungen.size(), size_t(12 * 9 * 5));
+        }
+        // Freilos: Im halben Stand steht das Paar ohne Wertungen in der Runde, im ganzen nicht mehr.
+        {
+            WdsfWettbewerbsdaten frei = ganz;
+            for (WdsfTanz &tanz : frei.teilnehmer[0].runden[0].taenze)
+                for (WdsfWertung &w : tanz.wertungen)
+                    w.gesetzt = true;
+            WdsfWettbewerbsdaten halb = frei;
+            for (int i = 0; i < 12; i += 2)
+                for (WdsfTanz &tanz : halb.teilnehmer[i].runden[0].taenze)
+                    tanz.wertungen.clear();
+            Veranstaltung v = ausDaten(halb);
+            QCOMPARE(v.turniere[0].runden.at(0).startnummern.size(), size_t(12));
+            const QString text = hole(v, frei);
+            QVERIFY2(!text.contains(QStringLiteral("etwas anderes")), qPrintable(text));
+            QVERIFY2(v.turniere[0].runden.at(0).startnummern.size() == 11, qPrintable(text));
+        }
+        // Eigene Korrektur eines Werts, der über und unter dem Schnitt gleich bleibt: dieselben Kreuze, trotzdem nicht still ersetzt.
+        Veranstaltung v = ausDaten(ganz);
+        AjsEintrag &e = *std::ranges::max_element(v.turniere[0].runden[0].ajs.wertungen, {}, &AjsEintrag::wert1);
+        e.wert1 += 10;
+        const int wert = e.wert1, nr = e.startnummer;
+        const QString text = hole(v, ganz);
+        QVERIFY2(text.contains(QStringLiteral("andere Wertungen: Nr. %1").arg(nr)), qPrintable(text));
+        QCOMPARE(std::ranges::max(v.turniere[0].runden[0].ajs.wertungen, {}, &AjsEintrag::wert1).wert1, wert);
+    }
+
+    // Ebenso N2, Endrunde mit Plätzen: Fehlte bei der WDSF noch ein Teil der Wertungsrichter, ändern die nachgereichten die Plätze.
+    void nachgereichteWertungenSindKeineEigeneEingabe()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten ganz = ergebnisdaten(6, 7);
+        endrunde(ganz, {0, 1, 2, 3, 4, 5});
+        WdsfWettbewerbsdaten halb = ganz;
+        for (int i = 0; i < 2; ++i) // die ersten drei sehen es andersherum als die übrigen vier
+            for (WdsfTanz &tanz : ganz.teilnehmer[i].runden[0].taenze)
+                for (WdsfWertung &w : tanz.wertungen)
+                    if (w.wertungsrichter >= 103)
+                        w.platz = 2 - i;
+        for (WdsfTeilnehmer &p : halb.teilnehmer)
+            for (WdsfTanz &tanz : p.runden[0].taenze)
+                tanz.wertungen.resize(3);
+        Veranstaltung v = ausDaten(halb);
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = false;
+        WdsfImportbericht b;
+        uebernimmWdsf(v, v.turniere[0], ganz, was, b, {}, "2027-03-06T20:00:00");
+        QCOMPARE(b.rundenVerworfen, 1);
+        QCOMPARE(v.turniere[0].runden[0].wertungen[0][0].size(), size_t(7));
     }
 
     void ergebnisseAbgeschlossen()

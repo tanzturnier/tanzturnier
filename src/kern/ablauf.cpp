@@ -1125,14 +1125,26 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
             feld.push_back(e.paare[e.rangfolge[i]].startnummer);
         const AjsAuswahl w = ajsWeiterkommende(e, r.schnitt, istPlatzierungsrunde(folge));
         std::sort(feld.begin(), feld.end());
+        // Alle weiter geht nur bei Gleichstand bis zum letzten Paar (legeFolgerundeNachAjsAn). Löst eine Korrektur ihn auf, gibt es
+        // hinter dem letzten keine Grenze mehr, an der es sonst auffiele.
+        if (r.zuQualifizieren > 0 && r.schnitt > r.zuQualifizieren && r.schnitt == static_cast<int>(r.startnummern.size())
+            && !punkteschnittphase(t, ri, regeln) && !ajsAlleGleichstehend(r, e, istPlatzierungsrunde(folge)))
+            return folge.feldBehalten != feld;
         return !(w.mitAllen == r.schnitt || (w.wahl && w.ohne == r.schnitt)) ? folge.feldBehalten != feld : !feldPasst(folge, feld);
     }
     if (folgtHoffnungsrunde(t, ri))
         return istKreuzrunde(r) && !r.beendet.empty() && hoffnungsrundeWeichtAb(t, ri);
     // Eine nur aus den Starterfeldern erkannte Hoffnungsrunde (Import) nennt ihre Zahlen nicht.
     const bool erkannt = (istHoffnungsrunde(t, ri) && r.direktWeiter.empty()) || istHoffnungsrunde(t, ri + 1);
-    return istKreuzrunde(r) && r.schnitt >= mindestschnitt(t, r) && !r.beendet.empty() && !erkannt
-           && folgerundeWeichtAb(t, ri, r.schnitt, regeln);
+    if (!istKreuzrunde(r) || r.schnitt < mindestschnitt(t, r) || r.beendet.empty() || erkannt)
+        return false;
+    // Ebenso bei Kreuzen: Kamen ohne Begründung alle weiter und bräuchte es dafür jetzt eine, hat eine Korrektur den Gleichstand aufgelöst.
+    if (r.zuQualifizieren > 0 && r.schnitt > r.zuQualifizieren && r.schnitt == static_cast<int>(r.startnummern.size()) && r.schnittBegruendung.empty()
+        && !r.begegnungen && !nachMehrheit(t, ri, regeln) && schnittBrauchtBegruendung(schnittanalyse(t, ri, regeln), r.schnitt)) {
+        const Runde &folge = t.runden[static_cast<std::size_t>(ri) + 1];
+        return folge.feldBehalten.empty() || folge.feldBehalten != folgefeld(t, ri, r.schnitt, regeln);
+    }
+    return folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
 std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln)

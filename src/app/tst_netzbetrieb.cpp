@@ -2435,6 +2435,8 @@ private slots:
     static void wechsleAktive(Platz &p, const Aktivenaenderung &a, const std::vector<std::string> &startende = {})
     {
         Teamaenderung t;
+        if (!startende.empty() && p.turnier(1)->runden.empty())
+            t.vorher = {aufgestellte(*findeStarter(p.v, 1))};
         QVERIFY(aendereAktive(p.v, a) == Aktivenfehler::Keiner);
         merkeAenderung(t, a);
         if (!startende.empty()) {
@@ -2461,6 +2463,7 @@ private slots:
         Platz hr, a1, a2;
         QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-np1a")));
         QVERIFY(a1.sperre(1));
+        QSignalSpy nichtDort(a1.b, &Netzbetrieb::teamAbgelehnt);
         const auto beimFuehren = [&] { // was das Hauptfenster beim Führen zeigt
             const auto v = a1.b->mitEmpfangenemKopf(a1.v);
             return v ? aktive(*v) : QString();
@@ -2488,6 +2491,45 @@ private slots:
         hr.b->standGeaendert();
         QTRY_VERIFY_WITH_TIMEOUT(beimFuehren().contains(QStringLiteral("Berichtigt")), 5000);
         QVERIFY(!beimFuehren().contains(QStringLiteral("Alt")));
+        QCOMPARE(nichtDort.size(), 0);
+        QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
+    }
+
+    // Gegenprüfung zur Prüfrunde 3, N3: Der Hauptrechner hat dasselbe Team inzwischen selbst geändert und trägt die Änderung vom
+    // Arbeitsplatz nicht ein. Dort gilt sie dann nicht als erledigt, sondern liegt in der Prüfliste.
+    void aufstellungGleichzeitigGeaendert()
+    {
+        for (const bool unterbrochen : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, mitTeam(unterbrochen ? "kennung-n3b" : "kennung-n3a")));
+            QVERIFY(a1.sperre(1));
+            QSignalSpy nichtDort(a1.b, &Netzbetrieb::teamAbgelehnt);
+            if (unterbrochen)
+                a1.b->knoten()->setzeNetzUnterbrochen(true);
+            QVERIFY(aendereAktive(hr.v, {1, "Alt, Probe", neuerAktiver("Dort")}) == Aktivenfehler::Keiner);
+            if (unterbrochen)
+                hr.b->standJetztSenden(); // sonst erfährt es der Arbeitsplatz erst mit der Antwort
+            wechsleAktive(a1, {1, "Alt, Probe", neuerAktiver("Hier")});
+            if (unterbrochen)
+                a1.b->knoten()->setzeNetzUnterbrochen(false);
+            QTRY_COMPARE_WITH_TIMEOUT(nichtDort.size(), 1, 15000);
+            QCOMPARE(aktive(hr.v), QStringLiteral("Bleibt* Dort*"));
+            QCOMPARE(nichtDort[0][0].toInt(), 1);
+            const GesicherteEingabe e = leseGesicherteEingabe(nichtDort[0][2].toString());
+            QVERIFY(e.lesbar());
+            const auto zeilen = vergleicheMitStand(hr.v, e);
+            QVERIFY(std::any_of(zeilen.begin(), zeilen.end(), [](const auto &z) { return z.hinweis.contains(QStringLiteral("Hier")); }));
+            // Der Arbeitsplatz zeigt wieder den Hauptrechner und führt das Turnier weiter.
+            QVERIFY(a1.b->haeltSperre(1));
+            QTRY_COMPARE_WITH_TIMEOUT(aktive(*a1.b->mitEmpfangenemKopf(a1.v)), QStringLiteral("Bleibt* Dort*"), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty(), 5000);
+            a1.turnier(1)->titel = "weiter";
+            a1.b->turnierBearbeitet(1);
+            a1.b->standJetztSenden();
+            QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("weiter"), 5000);
+            QCOMPARE(nichtDort.size(), 1);
+        }
     }
 
     // Der Hauptrechner gibt frei, während „Aufstellungen …“ offen ist: Was der Dialog dann einträgt, liegt in der Prüfliste.

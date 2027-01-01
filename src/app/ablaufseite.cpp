@@ -3249,12 +3249,15 @@ void AblaufSeite::aufstellungen(bool online)
     if (!t || t->id != id)
         return;
     std::map<int, Teamaenderung> teams; // steht am Starter, reist also nicht mit dem Turnier
+    if (t->runden.empty())
+        for (const AufstellungsDialog::Aenderung &a : d.geaendert())
+            if (const Starter *s = findeStarter(*m_k.v, a.starterId)) {
+                teams[a.starterId].startende = true;
+                teams[a.starterId].vorher = {aufgestellte(*s)}; // bevor hier etwas geändert ist
+            }
     for (const Aktivenaenderung &a : d.stammaenderungen())
         if (aendereAktive(*m_k.v, a) == Aktivenfehler::Keiner)
             merkeAenderung(teams[a.starterId], a);
-    if (t->runden.empty())
-        for (const AufstellungsDialog::Aenderung &a : d.geaendert())
-            teams[a.starterId].startende = true;
     const auto nummer = [&](int starterId) {
         const Meldung *m = meldungVon(*t, starterId);
         return m ? m->startnummer : 0;

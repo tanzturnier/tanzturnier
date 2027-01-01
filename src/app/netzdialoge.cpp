@@ -396,6 +396,16 @@ void NetzAnbindung::verknuepfen()
                       .arg(QString::fromStdString(anzeigename(team)), offen.join(QStringLiteral("; "))),
                   false);
     });
+    connect(m_betrieb, &Netzbetrieb::teamAbgelehnt, this,
+            [this](int turnier, const QString &teams, const QString &gesichert) {
+                melde(tr("Aufstellung nicht vollständig übernommen"),
+                      tr("%1: Die hier geänderte Aufstellung von %2 ist am Hauptrechner nicht oder nur zum Teil eingetragen; dort wurde das Team "
+                         "inzwischen auch geändert. Angezeigt wird wieder der Stand des Hauptrechners. Bitte die Aufstellung prüfen.%3")
+                          .arg(turnierName(m_fenster->veranstaltung(), turnier), teams,
+                               gesichert.isEmpty() ? QString() : tr("\n\nIhre Eingaben wurden gesichert unter: %1").arg(gesichert)),
+                      false);
+            },
+            Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::netzstandGeaendert, this, [this](const Netzstand &n) { m_fenster->setzeNetzstand(n); });
     connect(m_betrieb, &Netzbetrieb::nummernkonflikt, this,
             [this](int turnier, const QString &text) {

@@ -55,16 +55,26 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a);
 struct Aktivenwechsel {
     std::vector<std::string> frueher; // bisherige Schlüssel, ältester zuerst; leer = neu eingetragen
     std::string jetzt;                // leer = entfernt
+    bool neu = false;                 // neu eingetragen und danach noch berichtigt (dann steht in `frueher` der erste Eintrag)
 };
 struct Teamaenderung {
     std::vector<Aktivenwechsel> aktive;
     bool startende = false; // auch, wer vor der ersten Runde aufgestellt ist (Aktiver::startet)
+    // Nur mit `startende`: wer vor jeder dieser Änderungen aufgestellt war (Schlüssel). Steht dort inzwischen eine andere Auswahl,
+    // bleibt sie, und die Rückgabe nennt es. Leer = ohne Vergleich setzen (jemand hat beide gesehen und entschieden, Prüfliste).
+    std::vector<std::vector<std::string>> vorher;
     bool leer() const { return aktive.empty() && !startende; }
 };
 void merkeAenderung(Teamaenderung &t, const Aktivenaenderung &a);
 void merkeAenderung(Teamaenderung &t, const Teamaenderung &spaeter);
-// Trägt sie ein; `von` ist das Team mit dem neuen Stand. Mehrmals anwendbar. Rückgabe: wer sich nicht eintragen ließ.
+// Trägt sie ein; `von` ist das Team mit dem neuen Stand. Mehrmals anwendbar. Rückgabe: was sich nicht eintragen ließ. Wer dort
+// inzwischen entfernt oder anders berichtigt wurde, wird nicht noch einmal angelegt.
 std::vector<std::string> uebernimmTeamaenderung(Veranstaltung &v, const Starter &von, const Teamaenderung &a);
+
+// Steht sie in `v` so, wie sie gemeint war?
+bool teamaenderungWirkt(const Veranstaltung &v, const Starter &von, const Teamaenderung &a);
+// Schlüssel derer, die vor der ersten Runde aufgestellt sind (Aktiver::startet).
+std::vector<std::string> aufgestellte(const Starter &s);
 
 // Setzt die Aufstellung einer Runde, ohne spätere zu verändern: Folgt schon eine Runde, die sie übernommen hat, behält
 // die ihren Stand. War dort niemand aufgestellt, übernimmt sie den neuen.

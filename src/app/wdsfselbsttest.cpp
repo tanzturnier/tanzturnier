@@ -1197,7 +1197,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                     if (ziel.id == p.turnierId) {
                         WdsfImportbericht b;
                         uebernimmWdsf(v, ziel, p.daten, d.auswahl(), b, [&](const QString &land) { return d.kuerzel(land); }, "2027-03-14T12:00:00");
-                        zweiterLauf = lauf == 1 && vorschau && b.rundenVerworfen == 1 && b.meldungen == 0;
+                        zweiterLauf = lauf == 1 && vorschau && b.rundenVerworfen == 0 && b.rundenUnveraendert == 1 && b.meldungen == 0;
                     }
             const Turnier &z = v.turniere[0];
             runden = static_cast<int>(z.runden.size());
@@ -1206,7 +1206,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                       && z.runden[0].wertungen[0] == std::vector<std::vector<int>>{{1, 1}, {2, 2}};
         }
         pruefe(nurEins && runden == 1 && meldungen == 2 && plaetze && zweiterLauf && v.turniere[1].runden.empty() && schreibend == 0 && geaendert.isEmpty(),
-               QStringLiteral("WDSF-Aktualisieren: Startliste, Gericht und Endrunde mit Plätzen im Turnier, zweiter Abruf ersetzt den Stand, nur "
+               QStringLiteral("WDSF-Aktualisieren: Startliste, Gericht und Endrunde mit Plätzen im Turnier, zweiter Abruf ohne Neues lässt die Runde stehen, nur "
                               "lesende Anfragen (Runden %1, Meldungen %2)").arg(runden).arg(meldungen));
         // Offizielle hochladen: Die WDSF führt Chairperson, A und B; C und der DJ fehlen dort, Protokoll hat keine MIN.
         {

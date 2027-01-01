@@ -34,6 +34,14 @@ namespace tz {
 
 QString wdsfErgebnisText(const WdsfImportbericht &b)
 {
+    if (b.rundenUnveraendert > 0) {
+        const QString gleich = WdsfTurnierDialog::tr("Ergebnisse: %n Runde(n) wie bei der WDSF, nichts geändert.", nullptr, b.rundenUnveraendert);
+        WdsfImportbericht neue = b;
+        neue.rundenUnveraendert = 0;
+        if (b.runden > 0)
+            return gleich + QLatin1Char(' ') + wdsfErgebnisText(neue);
+        return b.abgeschlossen > 0 ? gleich + QLatin1Char(' ') + WdsfTurnierDialog::tr("%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.", nullptr, b.abgeschlossen) : gleich;
+    }
     if (b.runden == 0)
         return b.ohneErgebnisse > 0 && b.ohneErgebnisse >= b.turniere ? WdsfTurnierDialog::tr("Ergebnisse: Die WDSF führt noch keine.")
                                                                       : WdsfTurnierDialog::tr("Ergebnisse: keine Runde übernommen.");
@@ -66,7 +74,7 @@ QString wdsfUebernahmeText(const WdsfImportbericht &b, const WdsfUebernahme &was
     }
     if (was.ergebnisse) {
         if (b.rundenVerworfen > 0)
-            z << WdsfTurnierDialog::tr("Runden: %n bisherige des Turniers verworfen.", nullptr, b.rundenVerworfen);
+            z << WdsfTurnierDialog::tr("Runden: %n durch den Stand der WDSF ersetzt.", nullptr, b.rundenVerworfen);
         z << wdsfErgebnisText(b);
     }
     if (mitHinweisen && !b.hinweise.isEmpty())

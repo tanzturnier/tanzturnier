@@ -512,6 +512,8 @@ signals:
     // Änderung am Team in den Arbeitsstand eintragen (uebernimmTeamaenderung). Hauptrechner: vom Arbeitsplatz, kommt nach
     // seinem Turnier. Arbeitsplatz: aus einem Stand vor einem Absturz, nach laufenderStand.
     void teamEmpfangen(const tz::Starter &team, const tz::Teamaenderung &a);
+    // Arbeitsplatz: Der Hauptrechner hat das Turnier angenommen, die Änderung am Team aber nicht (ganz) eingetragen.
+    void teamAbgelehnt(int turnierId, const QString &teams, const QString &gesichert);
     // Hauptrechner: Turnier vom Arbeitsplatz übernommen -> Modell aktualisieren.
     void turnierEmpfangen(const tz::Turnier &t, const QString &vonRechner);
     // 2026-12-21. Antwort auf bereichAnfordern (alle Bereiche, auch Turniere).
@@ -755,8 +757,12 @@ private:
         Teamaenderung aenderung;
         int stand = 0, gestellt = 0; // Zahl der Änderungen, davon im letzten Auftrag
         quint64 bestaetigt = 0;      // Nummer beim Hauptrechner, 0 = offen
+        Starter team;                // wie hier geändert; der Arbeitsstand kann inzwischen wieder den Hauptrechner zeigen
     };
+    // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
+    bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort
     QHash<int, QMap<int, Teamstand>> m_teams;
+    bool m_kopfErneut = false; // Hauptrechner: den Kopf beim nächsten Verteilen auch unverändert senden
     QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
     struct Bestaetigt {

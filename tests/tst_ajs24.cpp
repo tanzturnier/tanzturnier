@@ -357,6 +357,19 @@ private slots:
             QVERIFY2(legeFolgerundeNachAjsAn(a.t, 0, paare, art, wdsf(), &f), f.c_str());
             QCOMPARE(a.t.runden.size(), std::size_t(2));
             QCOMPARE(a.t.runden[1].startnummern.size(), static_cast<std::size_t>(paare));
+            // Gegenprüfung, N4: Löst eine Korrektur den Gleichstand auf, passt die angelegte Runde nicht mehr.
+            Runde &vorige = a.t.runden[0];
+            vorige.schnitt = paare;
+            vorige.beendet = "2027-03-06T10:00:00";
+            QVERIFY(!feldNachKorrekturOffen(a.t, 0, wdsf()));
+            for (int d = 0; d < static_cast<int>(a.t.taenze.size()); ++d)
+                setzeAjsWerte(vorige.ajs, d, vorige.startnummern.back(), 3, std::vector<int>(ajsSpalten(vorige.ajs, d).size(), 650));
+            for (int d = 0; d < static_cast<int>(a.t.taenze.size()); ++d)
+                setzeAjsWerte(vorige.ajs, d, vorige.startnummern[static_cast<std::size_t>(grenze) - 1], 3, std::vector<int>(ajsSpalten(vorige.ajs, d).size(), 800));
+            QVERIFY(feldNachKorrekturOffen(a.t, 0, wdsf()));
+            QVERIFY(!folgefeldWarnung(a.t, 0, wdsf()).empty());
+            a.t.runden[1].feldBehalten = a.t.runden[1].startnummern; // mit Begründung behalten
+            QVERIFY(!feldNachKorrekturOffen(a.t, 0, wdsf()));
         }
         Aufbau b = aufbau(12, 3);
         runde(b, Rundenart::Zwischenrunde, 10);

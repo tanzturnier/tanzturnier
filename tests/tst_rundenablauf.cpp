@@ -1482,6 +1482,40 @@ private slots:
         QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
     }
 
+    // Gegenprüfung zur Prüfrunde 3, N4: Alle kamen wegen eines Gleichstands weiter; nach einer Korrektur gibt es ihn nicht mehr.
+    void gleichstandEntfaelltNachKorrektur()
+    {
+        Veranstaltung v;
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 12;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        for (int nr = 1; nr <= 14; ++nr) {
+            vr.startnummern.push_back(nr);
+            vr.kreuzsummen.push_back(nr < 12 ? 20 - nr : 4); // Nr. 12 bis 14 gleich
+        }
+        vr.taenze = {"Tango"};
+        vr.schnitt = 14;
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        Runde zr;
+        zr.art = Rundenart::Zwischenrunde;
+        zr.startnummern = vr.startnummern;
+        zr.taenze = {"Tango"};
+        t.runden.push_back(zr);
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[0].kreuzsummen[13] = 3;
+        t.runden[0].kreuzsummen[12] = 3; // jetzt zwölf ohne Gleichstand
+        QVERIFY(feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten = zr.startnummern; // mit Begründung behalten
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten.clear();
+        t.runden[0].schnittBegruendung = "alle weiter"; // gleich so entschieden
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+    }
+
     void korrekturNachRundenende()
     {
         Turnier t;
