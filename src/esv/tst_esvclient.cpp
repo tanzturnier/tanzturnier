@@ -20,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QJsonDocument>
 #include <QJsonValue>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -57,6 +58,38 @@ EsvErgebnis<T> hole(F aufruf)
 
 const QByteArray kErgebnis = R"({"endergebnis":true,"taenze":["LW","TG","QU"],"starter":[]})";
 const QByteArray kErgebnisOhneFeld = R"({"taenze":["LW","TG","QU"],"starter":[]})";
+
+// Gegenstelle, die Abfragen beantwortet (Verbindung bleibt offen) und nach jeder Meldung ohne Antwort schließt.
+struct Abbrecher : QTcpServer {
+    int meldungen = 0;
+    QByteArray antwort = "[]", typ = "application/json";
+    Abbrecher()
+    {
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            while (QTcpSocket *s = nextPendingConnection()) {
+                auto puffer = std::make_shared<QByteArray>();
+                connect(s, &QTcpSocket::readyRead, this, [this, s, puffer] {
+                    *puffer += s->readAll();
+                    const qsizetype ende = puffer->indexOf("\r\n\r\n");
+                    if (ende < 0)
+                        return;
+                    const auto m = QRegularExpression(QStringLiteral("content-length: *(\\d+)"), QRegularExpression::CaseInsensitiveOption)
+                                       .match(QString::fromLatin1(puffer->left(ende)));
+                    if (puffer->size() < ende + 4 + m.captured(1).toInt())
+                        return;
+                    const bool get = puffer->startsWith("GET ");
+                    puffer->clear();
+                    if (!get) {
+                        ++meldungen;
+                        s->disconnectFromHost();
+                        return;
+                    }
+                    s->write("HTTP/1.1 200 OK\r\nContent-Type: " + typ + "\r\nContent-Length: " + QByteArray::number(antwort.size()) + "\r\n\r\n" + antwort);
+                });
+            }
+        });
+    }
+};
 
 } // namespace
 
@@ -691,6 +724,51 @@ private slots:
         const auto l = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
         QCOMPARE(int(l.fehler.art), art);
         QVERIFY(l.wert.isEmpty());
+    }
+
+    // R2-ESV-6: Lehnt die ESV eine Meldung ab, steht ihr Grund in der Meldung des Programms.
+    void ablehnungNenntGrund_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<QString>("grund");
+        QTest::newRow("405") << 405 << "Turnierbeginn";
+        QTest::newRow("602") << 602 << "geschlossen";
+        QTest::newRow("603") << 603 << "nächsten Woche";
+        QTest::newRow("604") << 604 << "Ergebnisdatensatz";
+        QTest::newRow("605") << 605 << "angefragter Turnierart";
+        QTest::newRow("606") << 606 << "Datenempfang";
+    }
+    void ablehnungNenntGrund()
+    {
+        QFETCH(int, code);
+        QFETCH(QString, grund);
+        Aufbau a;
+        a.api.antworteMit = code;
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("Grund laut ESV: ")) && e.fehler.text.contains(grund), qPrintable(e.fehler.text));
+    }
+
+    // R2-ESV-7: Bricht die Verbindung nach dem Empfang ab, geht die Meldung kein zweites Mal hinaus.
+    void meldungNurEinmal_data()
+    {
+        QTest::addColumn<bool>("verbindungSchonOffen");
+        QTest::newRow("neu") << false;
+        QTest::newRow("wiederverwendet") << true;
+    }
+    void meldungNurEinmal()
+    {
+        QFETCH(bool, verbindungSchonOffen);
+        Abbrecher server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        Aufbau a;
+        QVERIFY(a.client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))));
+        a.client.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString::fromLatin1(kToken)});
+        if (verbindungSchonOffen)
+            (void)hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+        QVERIFY(!e.ok());
+        QTest::qWait(300);
+        QCOMPARE(server.meldungen, 1);
     }
 
     void tokenFehlerMit403()
