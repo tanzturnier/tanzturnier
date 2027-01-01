@@ -124,7 +124,7 @@ Gilt für die Seite im Browser. Die Apps verhalten sich gleich, soweit `digi-app
 - Ohne Verbindung wird lokal weitergewertet; Entwürfe und das Absenden werden automatisch nachgesendet.
   - Wiederholt wird nur bei Netzfehlern; Ablehnungen (gesperrt, verdrängt, Runde geändert) beenden den Versuch mit Hinweis.
 - Kopfzeile: Grün/Rot-Anzeige der Serververbindung (grün = Antwort in den letzten 9 s); offline mit Zahl ungesendeter Bögen.
-- Bricht die Verbindung länger als 5 s ab, steht wie in der App über der Maske, dass weiter gewertet werden kann. Nach dem Absenden ohne Verbindung steht „Noch nicht übertragen“ da und die Bitte, die Seite offen zu lassen.
+- Bricht die Verbindung länger als 5 s ab, steht wie in der App über der Maske, dass weiter gewertet werden kann. Nach dem Absenden ohne Verbindung steht „Noch nicht übertragen“ da und die Bitte, die Seite offen zu lassen. Rückt dabei die Maske, greift 350 ms lang kein Tipp, in der App wie im Browser.
 - Die Zurück-Taste bleibt in der Wertung. Wer die Seite ohne Verbindung neu lädt oder schließt, wird vom Browser gefragt: Sie kommt erst wieder, wenn der Turnierrechner antwortet. Die Eingaben bleiben gespeichert.
 - Ein neues Gerät desselben Wertungsrichters übernimmt den Entwurfsstand vom Server.
 - Kein Zoom und keine Textmarkierung beim schnellen Tippen.
