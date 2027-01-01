@@ -86,8 +86,8 @@ QString startklasse(const std::string &s)
     return suche(s, liste);
 }
 
-// Auch die Arten der WDSF (regelwerk/wdsf-2027.json). „SoloWeiblich“ und „SoloMaennlich“ sind zugleich
-// JMC-Schlüssel, dort entscheidet die Turnierart.
+// Auch die Arten der WDSF (regelwerk/wdsf-2027.json). „SoloWeiblich“ und „SoloMaennlich“ sind beim DTV eigene
+// Schlüssel; nur bei WDSF-Turnieren in Standard/Latein reicht der Aufrufer die Turnierart mit.
 bool istSoloDuoStdLat(const std::string &wettbewerbsart, const std::string &turnierart)
 {
     if (wettbewerbsart == "SoloStdLat" || wettbewerbsart.starts_with("Synchro Duo"))
@@ -113,9 +113,9 @@ QString wettbewerbsart(const std::string &s)
     return {};
 }
 
-QString wettbewerbsart(const std::string &s, const std::string &turnierart)
+QString wettbewerbsart(const std::string &s, const std::string &turnierart, bool wdsf)
 {
-    if (istSoloDuoStdLat(s, turnierart) && s.starts_with("Solo")) // Annahme: WDSF-Solo wie das DTV-Solo (SD-1)
+    if (wdsf && istSoloDuoStdLat(s, turnierart) && s.starts_with("Solo")) // Annahme: WDSF-Solo wie das DTV-Solo (SD-1)
         return QStringLiteral("Solo");
     if (s == "Formation" && (turnierart == "Standard" || turnierart == "Latein"))
         return QStringLiteral("FormationStdLat");

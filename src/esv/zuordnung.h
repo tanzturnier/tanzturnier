@@ -30,7 +30,7 @@ QString startklasse(const std::string &s);
 // gilt als "Einzel" (Vorgabe für Paarturniere).
 QString wettbewerbsart(const std::string &s);
 // Wie oben, dazu „Formation“ in Standard oder Latein: FormationStdLat.
-QString wettbewerbsart(const std::string &s, const std::string &turnierart);
+QString wettbewerbsart(const std::string &s, const std::string &turnierart, bool wdsf = false);
 // Solo oder Synchro Duo in Standard/Latein (TSO F III; intern „SoloStdLat“,
 // „Synchro Duo“)? Der ESV-Schlüssel ist als Annahme derselbe wie bei JMC (Solo,
 // Duo), die Disziplin steht in der Turnierart; Wertungstyp K/P wie Einzel.

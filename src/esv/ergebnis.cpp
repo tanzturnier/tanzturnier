@@ -972,7 +972,7 @@ QJsonObject Erzeuger::starter(const Meldung &m)
                                          "des Turniers.")
                             .arg(QString::fromStdString(buch->startklasse)));
     }
-    if ((einzelStdLat || gruppe) && sg.isEmpty())
+    if ((einzelStdLat || gruppe) && sg.isEmpty() && !u_.startgruppe.empty())
         hinweis(wer + QSATZ(": Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine.").arg(QString::fromStdString(u_.startgruppe)));
     o.insert(QStringLiteral("startgruppe"), (einzelStdLat || gruppe) && !sg.isEmpty() ? QJsonValue(sg) : nullWert());
     o.insert(QStringLiteral("startklasse"), einzelStdLat && !sk.isEmpty() ? QJsonValue(sk) : nullWert());
@@ -1166,8 +1166,9 @@ Ergebnisdatei Erzeuger::erzeuge()
                     .arg(QString::fromStdString(u_.titel), QString::fromStdString(t_.titel)));
     }
 
-    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart); // Solo männlich/weiblich kombiniert: die eigene
-    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart, u_.turnierart);
+    const bool wdsf = verbandDesTurniers(u_) == Verband::WDSF;
+    wettbewerbsart_ = wettbewerbsart(u_.wettbewerbsart, u_.turnierart, wdsf); // Solo männlich/weiblich kombiniert: die eigene
+    soloDuoStdLat_ = istSoloDuoStdLat(u_.wettbewerbsart, wdsf ? u_.turnierart : std::string{});
     if (soloDuoStdLat_)
         hinweis(QSATZ("Solo und Synchro Duo Standard/Latein: Der ESV-Schlüssel der Wettbewerbsart („%1“, Wertungstyp K/P) ist nicht "
                       "dokumentiert und angenommen; vor dem Upload klären.")

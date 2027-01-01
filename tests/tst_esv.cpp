@@ -836,6 +836,7 @@ private slots:
         Veranstaltung v = testturnier(false);
         v.turniere[0].wettbewerbsart = art.toStdString();
         v.turniere[0].turnierart = "Latein";
+        v.turniere[0].turnierform = "WDSF Open";
         v.turniere[0].taenze = {"Samba", "Rumba"};
         esv::Optionen o;
         o.endergebnis = true;
@@ -852,14 +853,16 @@ private slots:
         }));
     }
 
-    // Gegenstück: JMC-Solo behält seinen eigenen Schlüssel.
+    // Gegenstück: Solo männlich/weiblich des DTV (JMC und Latein) behält seinen eigenen Schlüssel.
     void jmcSoloBleibt()
     {
         Veranstaltung v = testturnier(false);
         v.turniere[0].wettbewerbsart = "SoloWeiblich";
-        v.turniere[0].turnierart = "JMC";
-        const auto d = esv::erzeugeErgebnis(v, 0, {});
-        QCOMPARE(starterMitNr(d.dokument.object(), 1).value("wettbewerbsart").toString(), QStringLiteral("SoloWeiblich"));
+        for (const char *art : {"JMC", "Latein"}) {
+            v.turniere[0].turnierart = art;
+            const auto d = esv::erzeugeErgebnis(v, 0, {});
+            QCOMPARE(starterMitNr(d.dokument.object(), 1).value("wettbewerbsart").toString(), QStringLiteral("SoloWeiblich"));
+        }
     }
 
     // R2-ESV-3: Die Sendesperre vor der Hoffnungsrunde gilt auch für das Partnerturnier einer Kombination.
