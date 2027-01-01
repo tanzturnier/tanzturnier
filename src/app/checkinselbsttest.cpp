@@ -164,6 +164,26 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(erstes.contains(QStringLiteral("10:00")) && zweites.contains(QStringLiteral("14:00")),
                QStringLiteral("R2-UX-8: gleichnamige Turniere mit Uhrzeit (%1 | %2)").arg(erstes, zweites));
     }
+    { // R2-CH-2
+        Veranstaltung v = kleineVeranstaltung(2);
+        v.turniere[0].turnierart = "Standard";
+        v.turniere[0].startgruppe = "Hgr.";
+        v.turniere.push_back(v.turniere[0]);
+        v.turniere[1].id = 2;
+        v.turniere[1].startgruppe = "Sen. I";
+        v.turniere[1].meldungen.clear();
+        PaarCheckinDialog d(v, {"", -1}, 1);
+        QString gefragt;
+        d.setzeRueckfrage([&](const QString &t) {
+            gefragt = t;
+            return false;
+        });
+        for (auto *b : d.findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("&Nachmelden"))
+                b->click();
+        pruefe(gefragt.contains(QStringLiteral("Trotzdem nachmelden?")) && d.zeilen().size() == 1,
+               QStringLiteral("R2-CH-2: fremde Startgruppe wird rückgefragt (%1)").arg(gefragt));
+    }
     { // CH3-2
         Veranstaltung v = kleineVeranstaltung(8);
         for (Meldung &m : v.turniere[0].meldungen)

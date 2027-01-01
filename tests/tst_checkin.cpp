@@ -500,6 +500,29 @@ private slots:
         QVERIFY2(h.find("Noch nicht als anwesend eingecheckt (Wertungsrichter): B Bert Birke.") != std::string::npos, h.c_str());
     }
 
+    // R2-CH-2: Formationen nicht für Paare; fremde Startgruppe oder Klasse wird benannt, nichts gesperrt.
+    void nachmeldungPasstNicht()
+    {
+        Veranstaltung v = veranstaltung();
+        for (Turnier &t : v.turniere) {
+            t.turnierart = "Standard";
+            t.startgruppe = "Hgr.";
+            t.startklasse = "C";
+        }
+        v.turniere[1].wettbewerbsart = "Formation";
+        QCOMPARE(nachmeldbareTurniere(v, {}, 2), (std::vector<int>{2})); // 2 tanzt Turnier 0, die Formation fällt weg
+        QVERIFY(nachmeldeBedenken(v, 2, 2).empty());
+        v.turniere[2].startgruppe = "Sen. I";
+        auto l = nachmeldeBedenken(v, 2, 2);
+        QVERIFY(l.size() == 1 && l.front().find("Sen. I") != std::string::npos);
+        v.turniere[2].startgruppe = "Hgr.";
+        v.turniere[2].startklasse = "A";
+        l = nachmeldeBedenken(v, 2, 2);
+        QVERIFY(l.size() == 1 && l.front().find("Klasse A") != std::string::npos);
+        QVERIFY(nachmeldeBedenken(v, 2, 2, Sonderstart::Aufsteiger).empty());
+        QVERIFY(!nachmeldbareTurniere(v, {}, 2).empty()); // nur Hinweis
+    }
+
 };
 
 QTEST_APPLESS_MAIN(TstCheckin)

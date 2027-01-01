@@ -6,6 +6,10 @@
 #include "kern/kombiniert.h"
 #include "kern/sha256.h"
 #include "kern/stammdaten.h"
+#include "kern/regelfassung.h"
+#include "kern/testmodus.h"
+#include "kern/equality.h"
+#include "kern/doppelstart.h"
 #include "kern/startbuchpunkte.h"
 
 #include <algorithm>
@@ -423,11 +427,50 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     for (int i : turniereImBereich(v, b)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
         const Meldung *m = meldungZu(v, t, starterId);
+        // Formationen und andere Mannschaftsturniere stehen Paaren und Solisten nicht offen.
+        const Starter *s = findeStarter(v, starterId);
+        if (s && s->art != StarterArt::Team && starterartDesTurniers(t, regelnDesTurniers(v, t)) == StarterArt::Team)
+            continue;
         if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty()
             && kombinationSperrtMeldung(v, t, starterId).empty())
             r.push_back(i);
     }
     return r;
+}
+
+std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, int starterId, Sonderstart art)
+{
+    std::vector<std::string> l;
+    const Starter *s = findeStarter(v, starterId);
+    if (!s || art != Sonderstart::Keine || istEquality(*s) || turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
+        return l;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    const Doppelstartbefund d = pruefeDoppelstart(v, t, *s);
+    if (d.doppelstart()) {
+        l.push_back(d.satz);
+        l.insert(l.end(), d.klasse.begin(), d.klasse.end());
+        return l;
+    }
+    if (const Startbuchstand *st = einstufungZurTurnierart(*s, t)) {
+        if (t.startklasse.size() == 1 && st->startklasse.size() == 1 && st->startklasse != t.startklasse)
+            l.push_back(satz("Im Startbuch steht Klasse %1, das Turnier ist Klasse %2.", st->startklasse, t.startklasse));
+        return l;
+    }
+    std::string gruppe, klasse; // einer bisherigen Meldung derselben Turnierart
+    for (const Turnier &x : v.turniere) {
+        const Meldung *m = meldungVon(x, starterId);
+        if (!m || m->status == Meldestatus::Abgemeldet || x.turnierart != t.turnierart)
+            continue;
+        if (startgruppeKurz(x.startgruppe) == startgruppeKurz(t.startgruppe) && x.startklasse == t.startklasse)
+            return {}; // dieselbe Einstufung wie eine bisherige Meldung
+        gruppe = x.startgruppe;
+        klasse = x.startklasse;
+    }
+    if (!gruppe.empty() && !t.startgruppe.empty() && startgruppeKurz(gruppe) != startgruppeKurz(t.startgruppe))
+        l.push_back(satz("Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2.", gruppe, t.startgruppe));
+    else if (klasse.size() == 1 && t.startklasse.size() == 1 && klasse != t.startklasse)
+        l.push_back(satz("Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.", klasse, t.startklasse));
+    return l;
 }
 
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt, Sonderstart art)

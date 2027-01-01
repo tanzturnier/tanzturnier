@@ -220,6 +220,14 @@ static QString titelMitTermin(const Veranstaltung &v, int turnier)
     return l.join(QStringLiteral(", "));
 }
 
+static QStringList bedenkenTexte(const Veranstaltung &v, int turnier, int starterId, Sonderstart art)
+{
+    QStringList l;
+    for (const std::string &x : nachmeldeBedenken(v, turnier, starterId, art))
+        l << kernText(x);
+    return l;
+}
+
 // --- Dialog je Paar -------------------------------------------------------------------
 
 PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern, Checkinuhr uhr)
@@ -371,8 +379,15 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
             m_meldung->setText(tr("Kein Turnier zum Nachmelden: Das Paar ist in diesem Bereich schon überall gemeldet."));
             return;
         }
-        if (!nachmelden(m_nachTurnier->currentData().toInt(), &f,
-                        static_cast<Sonderstart>(m_sonderart->currentData().toInt())))
+        const int ziel = m_nachTurnier->currentData().toInt();
+        const auto art = static_cast<Sonderstart>(m_sonderart->currentData().toInt());
+        // Passt das Turnier nicht zur Einstufung, erst rückfragen (R2-CH-2).
+        if (const QStringList dagegen = bedenkenTexte(m_entwurf, ziel, m_starter, art); !dagegen.isEmpty()) {
+            const QString text = tr("%1\n\nTrotzdem nachmelden?").arg(dagegen.join(u'\n'));
+            if (!(m_frage ? m_frage(text) : Systemmeldung::question(this, tr("Einstufung prüfen"), text) == QMessageBox::Yes))
+                return;
+        }
+        if (!nachmelden(ziel, &f, art))
             m_meldung->setText(f);
     });
     connect(drucken, &QPushButton::clicked, this, [this] { schliesseAb(true); });
@@ -521,8 +536,11 @@ void PaarCheckinDialog::fuelle()
         zeigeStand(z);
     }
     m_nachTurnier->clear();
-    for (int i : nachmeldbareTurniere(m_entwurf, m_bereich, m_starter))
-        m_nachTurnier->addItem(titelMitTermin(m_entwurf, i), i);
+    for (int i : nachmeldbareTurniere(m_entwurf, m_bereich, m_starter)) {
+        const QStringList dagegen = bedenkenTexte(m_entwurf, i, m_starter, Sonderstart::Keine);
+        m_nachTurnier->addItem(titelMitTermin(m_entwurf, i) + (dagegen.isEmpty() ? QString() : tr(" – Einstufung prüfen")), i);
+        m_nachTurnier->setItemData(m_nachTurnier->count() - 1, dagegen.join(u'\n'), Qt::ToolTipRole);
+    }
     nachmeldenFreigeben();
 }
 

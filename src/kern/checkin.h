@@ -114,6 +114,9 @@ std::string uhrzeitAus(const std::string &iso);
 std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &t);
 // Turniere im Bereich, zu denen das Paar noch nicht (oder abgemeldet) gemeldet ist.
 std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId);
+// Was gegen die Nachmeldung zu Startgruppe oder Klasse spricht (R2-CH-2): nur Hinweise zum Rückfragen, nichts sperrt.
+// Quelle ist das Startbuch, ohne Startbuch die bisherigen Meldungen derselben Turnierart.
+std::vector<std::string> nachmeldeBedenken(const Veranstaltung &v, int turnier, int starterId, Sonderstart art = Sonderstart::Keine);
 // Nachmeldung nach Veranstaltung::checkin: nicht erlaubt (Fehler), direkt
 // einchecken (anwesend, Zeitpunkt `jetzt`) oder nur eintragen (offen). Liefert
 // die Startnummer, 0 bei Fehler. Bei Turnieren aus der ESV gilt zusätzlich

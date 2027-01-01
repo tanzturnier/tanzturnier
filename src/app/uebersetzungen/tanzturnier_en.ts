@@ -8368,6 +8368,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>„%1“: Die %2 ist schon angelegt, Nr. %3 steht noch darin. Bitte gleich der Turnierleitung sagen; sie entscheidet im Ablauf des Turniers.</source>
         <translation>“%1”: The %2 has already been set up and still includes No. %3. Please tell the competition management right away; they decide in the competition’s schedule view.</translation>
     </message>
+    <message>
+        <source>Im Startbuch steht Klasse %1, das Turnier ist Klasse %2.</source>
+        <translation>The competitor record shows class %1, the competition is class %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Startgruppe %1 gemeldet, dieses Turnier ist %2.</source>
+        <translation>So far entered in age group %1, this competition is %2.</translation>
+    </message>
+    <message>
+        <source>Bisher in der Klasse %1 gemeldet, dieses Turnier ist Klasse %2.</source>
+        <translation>So far entered in class %1, this competition is class %2.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -25474,6 +25486,22 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
     <message>
         <source>Nicht heute, bleibt offen: %1. Zum Einchecken oben „anwesend“ wählen.</source>
         <translation>Not today, stays open: %1. To check in, select “present” above.</translation>
+    </message>
+    <message>
+        <source> – Einstufung prüfen</source>
+        <translation> – check classification</translation>
+    </message>
+    <message>
+        <source>%1
+
+Trotzdem nachmelden?</source>
+        <translation>%1
+
+Enter anyway?</translation>
+    </message>
+    <message>
+        <source>Einstufung prüfen</source>
+        <translation>Check classification</translation>
     </message>
 </context>
 <context>
