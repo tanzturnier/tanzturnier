@@ -124,7 +124,7 @@ final class Maske: UIView {
     private func bauplan(_ r: Runde?) -> String {
         let b = r.flatMap { $0.passt && $0.bekannt ? w.bogen($0) : nil }
         var x: [Any?] = [w.ansicht, r?.freigabe, w.tanz, w.heat, w.sprache, platz, dunkel, e.schrift, schriftmass, w.warnung.map(t), w.wr?.kennung, w.wr?.name, w.veranstaltung]
-        x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
+        x += [r.flatMap { w.hinweis($0) }.map(t), r?.kreuzvorgabe, r?.startnummern, r?.turnier, r?.name, r?.unterschrift, r?.merkpunkte, r?.merkKreuze, r?.paarMelden, b?.fest, b?.abgesendet, b?.kurz, b?.wdsf]
         x += [w.restBisRueckkehr != nil, w.hatNaechste, w.kannZurueck, w.kannFilmZeigen, w.kannFilmHolen, w.meldung.map(t), w.pin.isEmpty]
         x += [r?.gebiete.map { "\($0.kuerzel) \($0.name) \($0.nullErlaubt)" }, r?.punkteMax, r?.folge, r?.kreuzzahlFest, r?.mehrereLetzte, r?.lift, w.liftAn]
         if r?.istPlaetze == true { x.append(b?.lifts) }
@@ -608,34 +608,49 @@ final class Maske: UIView {
             }
             inhalt.dazu(raster, alle.count > 1 ? 0 : s.e(0.5)) // ohne Band braucht das Raster Abstand nach oben
         }
-        if r.merkpunkte { leise(t("merkpunkte")) }
+        if r.merkpunkte { leise(t(r.merkKreuze ? "merkpunkteKreuze" : "merkpunkte")) }
         if r.paarMelden { inhalt.dazu(Zeile([.init(v: knopf(t("paarFehlt"), .normal) { [w] in w.paarFehlt() }, breite: .wunsch)]), s.e(0.6)) }
         navigation(r, zaehlleiste(r, i), seiten)
     }
 
-    /// Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz).
+    /// Groß, wie viele gesetzt sind, rechts was fehlt; darunter, wie viele vorgemerkt sind (noch ohne Kreuz). Mit `merkKreuze` kreuzt ein Tipp darauf sie an.
     private func zaehlleiste(_ r: Runde, _ i: Int) -> UIView {
         func stand() -> Kreuzstand { Regeln.kreuzStand(r, w.bogen(r), i) }
         let v = r.kreuzvorgabe
         let gesetzt = text("", Grad.text, s.tinte), fehlt = einzeilig(text("", Grad.text, s.tinte, true))
-        let leiste = Spalte([Zeile([.init(v: gesetzt, breite: .teil(1)), .init(v: fehlt, breite: .wunsch, links: s.r(1))])])
+        let kopf = Zeile([.init(v: gesetzt, breite: .teil(1)), .init(v: fehlt, breite: .wunsch, links: s.r(1))])
+        let leiste = Spalte([kopf])
         if r.merkpunkte {
             var teile: [Zeile.Teil] = []
             for m in 1...Bogen.merkMax {
+                if r.merkKreuze {
+                    let k = Taste(s, 0.44, 1.05, 2.5) { [w] in w.merkKreuze(m) }
+                    k.kreise = Kreise(m, radius: (s.em * 0.25).rounded(), farbe: s.tinte)
+                    k.polster = UIEdgeInsets(top: 0, left: s.e(Taste.kreisbreite), bottom: 0, right: s.e(0.4))
+                    k.faerbe(s.papier, s.linie, s.tinte)
+                    immer.append { [unowned self] in
+                        let n = Regeln.vorgemerkt(r, w.bogen(r), i, m).count
+                        k.beschrifte("\(n)")
+                        k.hilfe = t("merkKreuzeTaste", m, n)
+                        k.frei(n > 0)
+                    }
+                    teile.append(.init(v: k, breite: .teil(1), links: m == 1 ? 0 : s.r(1)))
+                    continue
+                }
                 let zahl = text("", Grad.klein, s.tinte, true)
                 immer.append { [unowned self] in
-                    let b = w.bogen(r)
-                    schreibe(zahl, "\(r.startnummern.filter { b.werte[i][r.spalte($0)] != 1 && b.merkpunkte(i, $0) == m }.count)")
+                    schreibe(zahl, "\(Regeln.vorgemerkt(r, w.bogen(r), i, m).count)")
                 }
                 teile.append(.init(v: Kreise(m, radius: (s.em * 0.25).rounded(), farbe: s.tinte), breite: .fest(s.e(2.1)), links: m == 1 ? 0 : s.r(2)))
                 teile.append(.init(v: zahl, breite: .wunsch, links: s.r(0.5)))
             }
-            leiste.dazu(Zeile(teile))
+            leiste.dazu(Zeile(teile), r.merkKreuze ? s.r(0.5) : 0)
         }
         leiste.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
-        // Als Ganzes vorgelesen: „3 von 6 Kreuzen“.
-        leiste.isAccessibilityElement = true
-        leiste.accessibilityTraits = .updatesFrequently
+        // Als Ganzes vorgelesen: „3 von 6 Kreuzen“. Sind darunter Tasten, müssen sie einzeln erreichbar bleiben.
+        let vorgelesen = r.merkKreuze ? kopf : leiste
+        vorgelesen.isAccessibilityElement = true
+        vorgelesen.accessibilityTraits = .updatesFrequently
         immer.append { [unowned self] in
             let st = stand()
             let x = v > 0 ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n)
@@ -649,8 +664,8 @@ final class Maske: UIView {
             schreibe(fehlt, v <= 0 ? "" : st.ok ? "✓" : "\(abs(st.v - st.n)) \(t(st.zuViele ? "zuViel" : "zuWenig"))")
             fehlt.textColor = st.ok ? s.gut : st.zuViele ? s.fehler : st.n > 0 ? s.warn : s.leise
             let neu = t(Regeln.kreuzsatz(st))
-            if leiste.accessibilityLabel != nil && leiste.accessibilityLabel != neu { sage(neu) }
-            leiste.accessibilityLabel = neu
+            if vorgelesen.accessibilityLabel != nil && vorgelesen.accessibilityLabel != neu { sage(neu) }
+            vorgelesen.accessibilityLabel = neu
         }
         return leiste
     }
@@ -661,7 +676,7 @@ final class Maske: UIView {
         let aus = r.taenze[i].ausgefallen
         let lifts = w.bogen(r).liftsIn(i)
         func stand() -> Platzstand { Regeln.platzStand(r, w.bogen(r), i) }
-        let n = stand().n
+        let auswahl = stand().auswahl, letzter = stand().letzter
         let gross = weit && !quer
         inhalt.dazu(trennlinie(), s.e(0.5))
         for nr in r.startnummern.sorted() {
@@ -701,15 +716,15 @@ final class Maske: UIView {
             }
             if r.merkpunkte { links.dazu(merktaste(r, nr, 1.8, .clear)) }
             // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen.
-            let knoepfe = Raster(n <= 8 ? max(1, n) : (n + 1) / 2, luecke: -1)
-            func eigener() -> Int { let p = w.bogen(r).werte[i][r.spalte(nr)]; return p > n ? 0 : p } // den Platz gibt es seit einem Ausfall nicht mehr
-            for p in stride(from: 1, through: n, by: 1) {
+            let knoepfe = Raster(auswahl.count <= 8 ? max(1, auswahl.count) : (auswahl.count + 1) / 2, luecke: -1)
+            func eigener() -> Int { let p = w.bogen(r).werte[i][r.spalte(nr)]; return auswahl.contains(p) ? p : 0 } // den Platz gibt es seit einem Ausfall nicht mehr
+            for p in auswahl {
                 let k = feld(1.4, 3.6) { [w] in w.platz(nr, p) }
                 k.hilfe = t("nrPlatz", nr, p)
                 immer.append { [unowned self] in
                     let an = eigener() == p
-                    // Den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben.
-                    let vergeben = !(r.mehrereLetzte && p == n) && r.startnummern.contains { !aus.contains($0) && w.bogen(r).werte[i][r.spalte($0)] == p }
+                    // Den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben, auch mit einem Lift.
+                    let vergeben = !(r.mehrereLetzte && p == letzter) && r.startnummern.contains { !aus.contains($0) && w.bogen(r).werte[i][r.spalte($0)] == p }
                     let frei = an || (eigener() == 0 && !vergeben)
                     k.beschrifte(frei ? "\(p)" : "")
                     if an && stand().doppelt.contains(p) { k.faerbe(s.fehler, s.linie, s.papier, an: true) } else { k.waehle(an) }
@@ -726,7 +741,8 @@ final class Maske: UIView {
         if r.merkpunkte { leise(t("merkpunkte")) }
         let zaehler = Zeile([.init(v: zaehler { [unowned self] in
             let st = stand()
-            return Zaehler(text: t(st.aussage), farbe: st.letzte > 0 ? s.warn : st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: st.doppelt.map { t("platzDoppelt", $0) }.joined(separator: ", "))
+            let fehlt = st.vergeben == st.n ? st.fehlt.map { t("platzFehlt", $0) } : [] // sonst „5 von 5“ und doch gesperrt
+            return Zaehler(text: t(st.aussage), farbe: st.letzte > 0 ? s.warn : st.ok ? s.gut : st.doppelt.isEmpty ? s.tinte : s.fehler, klein: (st.doppelt.isEmpty ? fehlt : st.doppelt.map { t("platzDoppelt", $0) }).joined(separator: ", "))
         }, breite: .teil(1))])
         zaehler.rand = UIEdgeInsets(top: s.r(1), left: s.r(2), bottom: 0, right: s.r(2))
         navigation(r, zaehler, 1)

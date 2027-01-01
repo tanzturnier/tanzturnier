@@ -29,6 +29,7 @@
 #include "ajsdialog.h"
 #include "app/paarsperre.h"
 #include "kern/paarsperre.h"
+#include "kern/qsatz.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/equality.h"
@@ -111,6 +112,8 @@
 #include <algorithm>
 #include <initializer_list>
 #include <map>
+#include <ranges>
+#include <set>
 #include <optional>
 #include <tuple>
 #include <utility>
@@ -1596,6 +1599,8 @@ QWidget *AblaufSeite::baueWertung()
         aktualisiereStatus();
     });
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
+    m_kreuzeUmsetzen = m_sonderMenue->addAction(tr("Kreuze umsetzen …"));
+    m_kreuzeUmsetzen->setObjectName(QStringLiteral("kreuzeUmsetzen"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
     m_verwarnung = m_sonderMenue->addAction(tr("Verwarnung …"));
     m_verwarnung->setObjectName(QStringLiteral("verwarnung"));
@@ -1769,6 +1774,7 @@ QWidget *AblaufSeite::baueWertung()
     });
     connect(m_ausfallPaar, &QAction::triggered, this, &AblaufSeite::ausfallDialog);
     connect(m_nichtAngetreten, &QAction::triggered, this, &AblaufSeite::nichtAngetretenDialog);
+    connect(m_kreuzeUmsetzen, &QAction::triggered, this, &AblaufSeite::kreuzeUmsetzenDialog);
     connect(m_schritt, &QAction::triggered, this, &AblaufSeite::schrittDialog);
     connect(m_trick, &QAction::triggered, this, &AblaufSeite::trickDialog);
     connect(weg, &QPushButton::clicked, this, [this] {
@@ -3021,6 +3027,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_ausfallPaar->setVisible(wertung || quali);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
+    m_kreuzeUmsetzen->setVisible(wertung && !m_nurAnsicht && std::ranges::any_of(effektiveWertungsrichter(*t, *r), [&](int id) { return !umsetzbareKreuze(*t, *r, id).empty(); }));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
     m_verwarnung->setVisible(wertung && verbandDesTurniers(*t) == Verband::TAF); // TAF H.9
     // In der Wertung für die Runde, davor (und nachträglich) für die Probe.
@@ -7325,6 +7332,116 @@ void AblaufSeite::nichtAngetretenDialog()
     if (!zurueck.empty())
         vermerke(*t, jetzt(), "Ausfall", satz("%1: „nicht angetreten“ zurückgenommen: Nr. %2.", name, zurueck));
     wertungGeaendert();
+    geaendert();
+    fuelleSchritt();
+    fuelleUnterlagen();
+    aktualisiereStatus();
+}
+
+// Ein Wertungsrichter hat ein Paar angekreuzt, das nicht getanzt hat: Die Chairperson lässt ihn ein anderes nennen.
+void AblaufSeite::kreuzeUmsetzenDialog()
+{
+    if (!turnier() || !runde() || m_nurAnsicht || !chairFreigabe(this, *m_k.v, *turnier()))
+        return;
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r)
+        return;
+    const int turnierId = t->id, ri = t->ablauf.runde;
+    const auto &taenze = effektiveTaenze(*t, *r);
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    QDialog d(this);
+    d.setObjectName(QStringLiteral("kreuzeUmsetzenDialog"));
+    d.setWindowTitle(tr("Kreuze umsetzen: %1").arg(anzeigeRunde(*m_k.v, *t, ri)));
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(tr("Diese Kreuze stehen bei Paaren, die nicht getanzt haben, und zählen nicht. Die Chairperson fragt den Wertungsrichter, welches "
+                               "Paar das Kreuz stattdessen bekommt. Die Änderung steht im Turnierbericht."), &d);
+    text->setWordWrap(true);
+    l->addWidget(text);
+    struct Zeile {
+        int wrId, tanz, von;
+        QComboBox *wahl;
+    };
+    std::vector<Zeile> zeilen;
+    auto *innen = new QWidget;
+    auto *form = new QFormLayout(innen);
+    for (std::size_t j = 0; j < ids.size(); ++j) {
+        const Wertungsrichter *w = findeWertungsrichter(*m_k.v, ids[j]);
+        const QString kennung = qs(w && !w->kennung.empty() ? w->kennung : wrKennung(static_cast<int>(j)));
+        for (const Ausfallkreuz &x : umsetzbareKreuze(*t, *r, ids[j])) {
+            const int von = r->startnummern[static_cast<std::size_t>(x.starter)];
+            auto *wahl = new QComboBox(innen);
+            wahl->setObjectName(QStringLiteral("umsetzen_%1_%2_%3").arg(kennung).arg(x.tanz).arg(von));
+            wahl->addItem(tr("bleibt stehen, zählt nicht"), 0);
+            for (int nr : kreuzempfaenger(*t, *r, ids[j], x.tanz))
+                wahl->addItem(tr("Nr. %1").arg(nr), nr);
+            form->addRow(tr("%1, %2: statt Nr. %3").arg(kennung, anzeigeTanz(taenze[static_cast<std::size_t>(x.tanz)])).arg(von), wahl);
+            zeilen.push_back({ids[j], x.tanz, von, wahl});
+        }
+    }
+    auto *rolle = new QScrollArea(&d);
+    rolle->setWidgetResizable(true);
+    rolle->setFrameShape(QFrame::NoFrame);
+    rolle->setWidget(innen);
+    l->addWidget(rolle, 1);
+    auto *unten = new QFormLayout;
+    auto *von = new QLineEdit(&d);
+    von->setObjectName(QStringLiteral("umsetzenVon"));
+    von->setPlaceholderText(tr("Name der Chairperson"));
+    if (const Funktionaer *cp = t->rollen.chairmanId ? findeFunktionaer(*m_k.v, t->rollen.chairmanId) : nullptr)
+        von->setText(qs(cp->name));
+    unten->addRow(tr("Angeordnet von"), von);
+    l->addLayout(unten);
+    auto *hinweis = new QLabel(tr("Das Chairperson's Handbook (3.6, Stand 2023) sieht nach der Abgabe keine Änderung mehr vor, auch nicht in diesem Fall. "
+                                  "Die Chairperson entscheidet."), &d);
+    hinweis->setObjectName(QStringLiteral("umsetzenHinweis"));
+    hinweis->setWordWrap(true);
+    l->addWidget(hinweis);
+    auto *doppelt = new QLabel(tr("⚠ Ein Wertungsrichter kann einem Paar je Tanz nur ein Kreuz geben."), &d);
+    doppelt->setWordWrap(true);
+    setzeTextrolle(doppelt, Farbrolle::Fehler);
+    l->addWidget(doppelt);
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    b->button(QDialogButtonBox::Ok)->setText(tr("Umsetzen"));
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    l->addWidget(b);
+    const auto pruefe = [&zeilen, von, doppelt, b] {
+        std::set<std::tuple<int, int, int>> ziele;
+        int gewaehlt = 0;
+        for (const Zeile &z : zeilen)
+            if (const int nach = z.wahl->currentData().toInt()) {
+                ++gewaehlt;
+                ziele.insert({z.wrId, z.tanz, nach});
+            }
+        const bool zweimal = static_cast<int>(ziele.size()) < gewaehlt;
+        doppelt->setVisible(zweimal);
+        b->button(QDialogButtonBox::Ok)->setEnabled(gewaehlt > 0 && !zweimal && !von->text().trimmed().isEmpty());
+    };
+    for (const Zeile &z : zeilen)
+        connect(z.wahl, &QComboBox::currentIndexChanged, &d, pruefe);
+    connect(von, &QLineEdit::textChanged, &d, pruefe);
+    pruefe();
+    d.resize(520, std::min(620, 300 + 36 * static_cast<int>(zeilen.size())));
+    if (!fuehreAus(d))
+        return;
+    std::map<int, std::vector<Kreuztausch>> jeWr;
+    for (const Zeile &z : zeilen)
+        if (const int nach = z.wahl->currentData().toInt())
+            jeWr[z.wrId].push_back({z.tanz, z.von, nach});
+    Turnier *jetzig = turnier(); // während des Dialogs kann das Netz den Stand ersetzt haben
+    if (!jetzig || jetzig->id != turnierId || jetzig->ablauf.runde != ri)
+        return;
+    Turnier probe = *jetzig; // alle Zettel oder keiner
+    for (const auto &[id, tausch] : jeWr)
+        if (const std::string grund = setzeKreuzeUm(*m_k.v, probe, ri, id, tausch, von->text().trimmed().toStdString(), jetzt()); !grund.empty()) {
+            meldung(tr("Kreuze umsetzen"), kernText(grund));
+            return;
+        }
+    *jetzig = std::move(probe);
+    if (m_k.server) // sonst fehlte im Protokoll der digitalen Wertung der Anlass
+        m_k.server->digi().pruefeHandaenderungen(*m_k.v, qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")), false,
+                                                 QSATZ("Kreuz für ein Paar, das nicht getanzt hat, umgesetzt; angeordnet von %1").arg(von->text().trimmed()));
     geaendert();
     fuelleSchritt();
     fuelleUnterlagen();

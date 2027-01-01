@@ -53,4 +53,9 @@
     <string name="training_text">Jede Wertungsart zum Ausprobieren, mit erfundenen Paaren. Es wird nichts übertragen.</string>
     <string name="training_zurueck">Startseite</string>
     <string name="m_training_ende">Training beenden</string>
+    <string name="m_update">Update installieren</string>
+    <string name="update_taste">Update auf %1$s installieren</string>
+    <string name="update_text">Die App schließt sich dabei. Kommt sie nicht von selbst wieder, bitte öffnen.</string>
+    <string name="update_laeuft">Update wird installiert …</string>
+    <string name="update_fehler">Das Update wurde nicht installiert.</string>
 </resources>

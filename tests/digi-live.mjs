@@ -117,14 +117,14 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
 // Regeln der Wertung: dieselben Fälle wie in den Apps (mobil/).
 {
   const f = runInNewContext(code.replace(/start\(\);\s*$/,
-    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, kreuzStand, platzStand, platzAussage, istFest, offenerTanz, ajsHeat, ajsOffen, ajsBekannt, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
+    "sprache = \"de\"; ({ Z, maengel, abweichungen, kreuzhinweise, absendefrage, punktsummen, punkteOffen, punktvorschlag, punktmaengel, uebernimmPunkte, merkpunkte, merkeWeiter, uebernimmMerk, auffuellbar, kreuzStand, platzStand, platzAussage, istFest, offenerTanz, ajsHeat, ajsOffen, ajsBekannt, ajsTeile, ajsUnklar, ajsWaehle, ajsBelegt, ajsAusreisser, wechsleLift, wechsleKreuz, heats, unterschriftGueltig, wdsfSumme, wdsfText, wdsfPruefsumme })"), {
     crypto: webcrypto, document: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null },
   });
   const pruefe = {
     pruefsumme: (x) => f.wdsfSumme(x.runde, x.bogen),
     pruefsummeAjs: (x) => f.wdsfPruefsumme(x.runden.map((r, i) => [r.taenze[0].nameEn, f.wdsfText(r, x.boegen[i], 0)])),
     kreuzStand: (x) => { const { n, v, ok } = f.kreuzStand(x.runde, x.bogen.werte[x.tanz]); return { n, v, ok }; },
-    platzStand: (x) => { const { letzte, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen); return stand; },
+    platzStand: (x) => { const { letzte, letzter, lifts, ...stand } = f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen); return stand; },
     platzAussage: (x) => f.platzAussage(f.platzStand(x.runde, x.bogen.werte[x.tanz], x.tanz, x.bogen)),
     fest: (x) => x.runde.taenze.map((_, i) => f.istFest(x.runde, x.bogen, i)),
     offenerTanz: (x) => f.offenerTanz(x.runde, x.bogen, x.ab),
@@ -148,6 +148,8 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     kreuzhinweise: (x) => f.kreuzhinweise(x.runde, x.bogen, x.tanz),
     absendefrage: (x) => f.absendefrage(x.runde, x.bogen, x.warnungen),
     uebernimmPunkte: (x) => f.uebernimmPunkte(x.runde, x.bogen).werte,
+    uebernimmMerk: (x) => f.uebernimmMerk(x.runde, x.bogen, x.tanz, x.punkte).werte[x.tanz],
+    auffuellbar: (x) => f.auffuellbar(x.runde, x.bogen, x.tanz),
     merken: ({ bogen: b, tanz, nr, mal }) => {
       const folge = [f.merkpunkte(b, tanz, nr)];
       for (let i = 0; i < mal; ++i) { f.merkeWeiter(b, tanz, nr); folge.push(f.merkpunkte(b, tanz, nr)); }
@@ -455,7 +457,7 @@ function seite(ablage = {}) {
   assert.deepEqual([...s.bogenVon(runde).werte[0]], [0, 0, 1, 0, 0]);
   s.sprachwahlFest("en");
   assert.match(s.tanzangaben(runde, 0).textContent, /5.*3/); // WDSF 7.16: Paare, Weiterkommende (der Tanz steht im Kopf)
-  // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie zu Kreuzen.
+  // WDSF 7.17 und 7.7: Merkpunkte zählen 0 bis 3, werden nicht gesendet und nie von selbst zu Kreuzen.
   a = ansicht();
   const revision = s.bogenVon(runde).revision;
   for (const erwartet of [1, 2, 3, 0, 1]) {
@@ -520,6 +522,43 @@ function seite(ablage = {}) {
   assert.equal(a.alle("band").length, 2);
   assert.equal(s.Z.heat, 0);
 
+  // Rückmeldung 2027-01-01: Merkpunkte dienen dem Auffüllen. Ein Tipp auf die Zahl unten kreuzt die Vorgemerkten an,
+  // und bei zu wenigen Kreuzen bietet die Rückfrage das Auffüllen an, ohne den Tanz gleich zu bestätigen.
+  {
+    const r = { ...national, freigabe: "n2", merkKreuze: true };
+    const bogen = (mehr) => s.speichereBogen(r, { ...s.bogenVon(r), merk: { "0:11": 3, "0:12": 2, "0:14": 2, "0:15": 1 }, ...mehr });
+    const unten = () => s.fuss().alle("zaehlleiste")[0].alle("vorgemerkt");
+    const zeige = () => { a = s.ansichtKreuze(r, s.bogenVon(r)); };
+    bogen({ werte: [[0, 0, 0, 0, 0]] }); zeige();
+    assert.match(a.alle("hinweis").at(-1).text, /Tap below/);
+    assert.deepEqual(unten().map((k) => [k.tag, parseInt(k.textContent, 10), !!k.disabled]), [["button", 1, false], ["button", 2, false], ["button", 1, false]]);
+    const rev = s.bogenVon(r).revision;
+    unten()[1].loese("click"); zeige();
+    assert.deepEqual([...s.bogenVon(r).werte[0]], [0, 1, 0, 1, 0]);
+    assert.equal(s.bogenVon(r).revision, rev + 1, "Kreuze werden gesendet");
+    assert.deepEqual(unten().map((k) => !!k.disabled), [false, true, false]);
+    for (const [werte, knoepfe, danach] of [
+      [[0, 0, 0, 0, 0], ["Confirm anyway", "Back to judging", "Fill up from remember points"], [1, 1, 0, 1, 0]],
+      [[0, 0, 1, 1, 0], ["Confirm anyway", "Back to judging", "Fill up from remember points"], [1, 0, 1, 1, 0]],
+      [[1, 1, 1, 1, 0], ["Confirm anyway", "Back to judging"], null],
+    ]) {
+      bogen({ werte: [werte], fest: [] }); zeige();
+      await new Promise((f) => setTimeout(f, 700)); // Sperre gegen Doppeltipp
+      fuss(1).loese("click");
+      const k = hole("dialogKnoepfe").kinder;
+      assert.deepEqual(k.map((x) => x.textContent), knoepfe);
+      assert.equal(hole("dialogKnoepfe").alle("haupt")[0], k.at(-1));
+      if (!danach) continue;
+      await new Promise((f) => setTimeout(f, 700));
+      k.at(-1).loese("click");
+      assert.deepEqual([...s.bogenVon(r).werte[0]], danach);
+      assert.ok(!(s.bogenVon(r).fest || [])[0], "bestätigt wird danach eigens");
+    }
+    // Ohne die Freigabe (Battle) bleiben es reine Anzeigen.
+    s.ansichtKreuze(national, s.bogenVon(national));
+    assert.deepEqual(unten().map((k) => k.tag), ["div", "div", "div"]);
+  }
+
   // Endrunde: Vergebene Plätze sind bei den anderen leer und gesperrt, den eigenen gibt ein Tipp wieder frei.
   const ende = { ...national, freigabe: "e1", art: "plaetze", kreuzvorgabe: 0, startnummern: [11, 12, 13], taenze: [{ name: "Tango", ausgefallen: [] }] };
   const plaetze = (r = ende) => { a = s.ansichtPlaetze(r, s.bogenVon(r)); return a.alle("platzzeile").map((z) => z.alle("platz").map((k) => (k.disabled ? "" : k.text))); };
@@ -540,6 +579,20 @@ function seite(ablage = {}) {
     s.speichereBogen(geteilt, { ...s.bogenVon(geteilt), werte: [werte] });
     plaetze(geteilt);
     assert.deepEqual([platzleiste().className, platzleiste().textContent], [klasse, text]);
+  }
+  // Rückmeldung 2027-01-01: Neben einem Lift bleibt der letzte Platz der Runde wählbar, auch mehrfach.
+  {
+    const r = { ...ende, freigabe: "e2", mehrereLetzte: true, lift: true, startnummern: [11, 12, 13, 14] };
+    s.speichereBogen(r, { ...s.bogenVon(r), werte: [[1, 0, 0, 0]], lifts: [[14]] });
+    assert.deepEqual(plaetze(r), [["1", "", "", ""], ["", "2", "3", "4"], ["", "2", "3", "4"], []]);
+    s.speichereBogen(r, { ...s.bogenVon(r), werte: [[1, 4, 0, 0]] });
+    assert.deepEqual(plaetze(r).slice(0, 3), [["1", "", "", ""], ["", "", "", "4"], ["", "2", "3", "4"]]);
+    for (const [werte, klasse, text, gesperrt] of [[[1, 4, 4, 0], "warn", "Place 4 for 3 couples", false], [[1, 2, 4, 0], "warn", "Place 4 for 2 couples", false],
+                                                   [[1, 2, 3, 0], "gut", "All places given", false], [[1, 3, 4, 0], "", "3 of 3 placesPlace 2 missing", true]]) {
+      s.speichereBogen(r, { ...s.bogenVon(r), werte: [werte] });
+      plaetze(r);
+      assert.deepEqual([platzleiste().className, platzleiste().textContent, !!s.fuss().alle("haupt")[0].disabled], [klasse, text, gesperrt]);
+    }
   }
   // PIN schon auf einem anderen Gerät: Wertet dort gerade jemand, ist sie eher vertippt und „Abbrechen“ die Haupttaste.
   for (const [andererVerbunden, haupt] of [[true, "Cancel"], [false, "Take over on this device"]]) {

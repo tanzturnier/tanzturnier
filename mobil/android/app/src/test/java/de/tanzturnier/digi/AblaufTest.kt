@@ -210,6 +210,38 @@ class AblaufTest {
         assertEquals(listOf("3 von 2 Kreuzen", "1 zu viel"), zaehlleiste(a).take(2))
     }
 
+    /** Rückmeldung 2027-01-01: Merkpunkte dienen dem Auffüllen, ein Tipp auf die Zahl unten kreuzt die Vorgemerkten an. */
+    @Test fun vorgemerkteUntenAnkreuzen() {
+        val a = maskeMit("k", mapOf("merkpunkte" to true, "merkKreuze" to true))
+        taste(a, "Tango ›").performClick()
+        assertTrue(texte(a).any { it.contains("Unten antippen: Paare ankreuzen") })
+        assertFalse("niemand vorgemerkt", taste(a, "Paare mit Merkpunkten 1 ankreuzen: 0").isEnabled)
+        for (nr in listOf(11, 12)) taste(a, "Nr. $nr, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 13, Merkpunkte: 0").performClick()
+        taste(a, "Nr. 13, Merkpunkte: 1").performClick()
+        assertEquals(listOf("0 von 2 Kreuzen", "2 zu wenig", "2", "1", "0"), zaehlleiste(a))
+        taste(a, "Paare mit Merkpunkten 1 ankreuzen: 2").performClick()
+        assertEquals(listOf("2 von 2 Kreuzen", "✓", "0", "1", "0"), zaehlleiste(a))
+        assertEquals(listOf(true, true, false), listOf("11", "12", "13").map { taste(a, it).isSelected })
+    }
+
+    /** Rückmeldung 2027-01-01: Neben einem Lift bleibt der letzte Platz der Runde wählbar, auch mehrfach. */
+    @Test fun letzterPlatzNebenLift() {
+        val tanz = mapOf("name" to "Tango", "nameEn" to "Tango", "gruppen" to listOf(listOf(21, 22, 23, 24)), "ausgefallen" to emptyList<Int>(), "stand" to 2)
+        val a = maskeMit("p", mapOf("startnummern" to listOf(21, 22, 23, 24), "taenze" to listOf(tanz), "mehrereLetzte" to true, "lift" to true))
+        taste(a, "Tango ›").performClick()
+        taste(a, "L").performClick()
+        taste(a, "Nr. 24, Lift").performClick()
+        taste(a, "Nr. 21, Platz 1").performClick()
+        taste(a, "Nr. 22, Platz 4").performClick()
+        assertTrue("noch einmal wählbar", taste(a, "Nr. 23, Platz 4").isEnabled)
+        taste(a, "Nr. 23, Platz 3").performClick()
+        assertTrue(texte(a).contains("Platz 2 fehlt"))
+        taste(a, "Nr. 23, Platz 3").performClick()
+        taste(a, "Nr. 23, Platz 4").performClick()
+        assertTrue(texte(a).contains("Platz 4 für 3 Paare"))
+    }
+
     /** Startseite, beide Gruppen auf einer Seite, zurück und wieder hinein; das Ziel steht auf dem Knopf. */
     @Test fun startseiteUndGruppen() {
         val a = maskeMit("k", emptyMap())
@@ -374,6 +406,90 @@ class AblaufTest {
         assertFalse(texte(a).contains("142"))
     }
 
+    private fun mitUpdate(): java.util.concurrent.atomic.AtomicReference<File> {
+        File(app.filesDir, "update").mkdirs()
+        File(app.filesDir, "update/9999.101.1.apk").writeText("neu")
+        return java.util.concurrent.atomic.AtomicReference()
+    }
+    private fun starteMit(eingespielt: java.util.concurrent.atomic.AtomicReference<File>) = Robolectric.buildActivity(MainActivity::class.java)
+        .also { it.get().pruefePaket = { true }; it.get().spieleEin = eingespielt::set }.setup().windowFocusChanged(true).get().also { laeuft() }
+    private val updatetaste = app.getString(R.string.update_taste, "9999.101.1")
+    private fun warte(sekunden: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(sekunden))
+
+    /** Rückmeldung aus der Praxis: Ein Wertungsrichter darf keinen Hinweis auf ein Update bekommen, auch nicht im Funkloch oder in einer Pause. */
+    @Test fun updateErscheintNieWaehrendDerVeranstaltung() {
+        e.letzterKontakt = System.currentTimeMillis() - 16 * 3_600_000L // zweiter Turniertag, der Turnierrechner ist noch aus
+        val a = starteMit(mitUpdate())
+        assertNotNull(a.updates.bereit)
+        warte(120)
+        assertFalse(texte(a).contains(updatetaste))
+        // Lange her, aber jetzt verbunden; danach reißt die Verbindung ab.
+        e.letzterKontakt = 0
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        a.zentrale.gefunden(r, SystemClock.elapsedRealtime())
+        a.offen(r)
+        a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
+        warte(2)
+        assertFalse(texte(a).contains(updatetaste))
+        a.getrennt(r)
+        warte(300)
+        assertFalse(texte(a).contains(updatetaste))
+    }
+
+    /** Auch eine Verbindung, die sofort wieder abreißt, heißt: Die Veranstaltung läuft. */
+    @Test fun updateErscheintNichtNachKurzerVerbindung() {
+        val a = starteMit(mitUpdate())
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        a.zentrale.gefunden(r, SystemClock.elapsedRealtime())
+        a.offen(r)
+        a.getrennt(r)
+        warte(300)
+        assertFalse(texte(a).contains(updatetaste))
+    }
+
+    @Test fun updateErscheintNachDerVeranstaltung() {
+        e.eingerichtet = true
+        e.letzterKontakt = System.currentTimeMillis() - 37 * 3_600_000L
+        val eingespielt = mitUpdate()
+        val a = starteMit(eingespielt)
+        warte(30)
+        assertFalse("erst suchen", texte(a).contains(updatetaste))
+        warte(40)
+        assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+        knoepfe(a.window.decorView).first { it.text == updatetaste }.performClick()
+        assertEquals("9999.101.1.apk", eingespielt.get().name)
+        assertEquals("sonst fehlt die Nachfrage von Android", ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+    }
+
+    @Test fun updateWartetAufUngesendeteWertung() {
+        e.letzterKontakt = 0
+        val bogen = Dateiablage(File(app.filesDir, "wertung"))
+        bogen.schreib("k/4/bogen/v/f", mapOf("werte" to listOf(listOf(1)), "revision" to 1, "gesendet" to 0))
+        assertTrue(bogen.hatUngesendetes())
+        val a = starteMit(mitUpdate())
+        warte(120)
+        assertFalse(texte(a).contains(updatetaste))
+    }
+
+    /** Die Turnierleitung kommt über ihre PIN jederzeit an das Update. */
+    @Test fun updateImMenueDerTurnierleitung() {
+        e.letzterKontakt = System.currentTimeMillis()
+        val eingespielt = mitUpdate()
+        val a = starteMit(eingespielt)
+        tippe(a, 5)
+        gibPin("123698")
+        dialog().listView.let { l -> shadowOf(l).performItemClick((0 until l.adapter.count).first { l.adapter.getItem(it) == app.getString(R.string.m_update) }) }
+        laeuft()
+        assertNotNull(eingespielt.get())
+    }
+
+    /** Ohne Ersatz für die Prüfung: Was keine richtig unterschriebene App ist, wird nie angeboten. */
+    @Test fun fremdesPaketFliegtRaus() {
+        mitUpdate()
+        assertNull(starte().updates.bereit)
+        assertEquals(0, File(app.filesDir, "update").list()!!.size)
+    }
+
     /** Ohne gespeicherte Anmeldung gibt es nichts fortzusetzen. */
     @Test fun halbeAnmeldungFuehrtZurStartseite() {
         e.wertung = Rechner("ab".repeat(32), 8190, "127.0.0.1")
@@ -438,5 +554,17 @@ class AblaufTest {
         assertTrue(dpm.isLockTaskPermitted(app.packageName))
         assertEquals("für den QR-Film", DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED, dpm.getPermissionGrantState(admin, app.packageName, android.Manifest.permission.CAMERA))
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
+    }
+
+    /** Nach dem Update stand ein Vereinsgerät offen auf dem Startbildschirm (Emulator, 2027-01-01). */
+    @Test fun vereinsgeraetStartetNachDemUpdateWieder() {
+        val ersetzt = android.content.Intent(android.content.Intent.ACTION_MY_PACKAGE_REPLACED).setPackage(app.packageName)
+        app.sendBroadcast(ersetzt)
+        laeuft()
+        assertNull("privates Gerät: Android erlaubt es nicht", shadowOf(app as android.app.Application).nextStartedActivity)
+        shadowOf(dpm).setDeviceOwner(ComponentName(app, Geraeteverwaltung::class.java))
+        app.sendBroadcast(ersetzt)
+        laeuft()
+        assertEquals(MainActivity::class.java.name, shadowOf(app as android.app.Application).nextStartedActivity?.component?.className)
     }
 }

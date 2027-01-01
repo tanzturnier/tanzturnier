@@ -58,6 +58,8 @@ class WertungTest {
                 "absendefrage" -> Regeln.absendefrage(r!!, b!!, liste(f["warnungen"]).map { wort(it) }).let { (pruefen, zeilen) -> mapOf("pruefen" to pruefen, "zeilen" to zeilen.map { texte.text("de", it) }) }
                 "maengel" -> Regeln.maengel(r!!, b!!).map { texte.text("de", it) }
                 "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
+                "uebernimmMerk" -> { Regeln.uebernimmMerk(r!!, b!!, tanz, zahl(f["punkte"])!!); b.werte[tanz] }
+                "auffuellbar" -> Regeln.auffuellbar(r!!, b!!, tanz)
                 "merken" -> {
                     val nr = zahl(f["nr"])!!
                     val folge = listOf(b!!.merkpunkte(tanz, nr)) + List(zahl(f["mal"])!!) { b.merkeWeiter(tanz, nr); b.merkpunkte(tanz, nr) }
@@ -206,6 +208,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "kreuz" -> w.kreuz(n(1))
             "platz" -> w.platz(n(1), n(2))
             "merke" -> w.merke(n(1))
+            "merkKreuze" -> w.merkKreuze(n(1))
             "paarFehlt" -> w.paarFehlt()
             "nummer" -> (s[1] as String).forEach { dialog!!.nummer!!.ziffer(it.digitToInt()) }
             "ajsGanze" -> w.ajsTippeGanze(n(1))

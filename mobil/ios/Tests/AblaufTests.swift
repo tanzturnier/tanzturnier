@@ -106,6 +106,41 @@ import XCTest
     }
     private func taste(_ x: String) -> UIControl? { alle(fenster!).compactMap { $0 as? UIControl }.first { $0.accessibilityLabel == x || ($0 as? UIButton)?.configuration?.title == x } }
 
+    /// Rückmeldung 2027-01-01: Merkpunkte dienen dem Auffüllen, ein Tipp auf die Zahl unten kreuzt die Vorgemerkten an.
+    func testVorgemerkteUntenAnkreuzen() throws {
+        let h = maske(["merkpunkte": true, "merkKreuze": true]), w = try XCTUnwrap(h.wertung), r = try XCTUnwrap(w.gezeigteRunde)
+        w.waehleTanz(0)
+        for nr in [11, 12, 13, 13] { w.merke(nr) }
+        warte(0.3)
+        bild("merkpunkte-vorher")
+        XCTAssertEqual(taste("Paare mit Merkpunkten 2 ankreuzen: 1")?.isEnabled, true)
+        XCTAssertEqual(taste("Paare mit Merkpunkten 3 ankreuzen: 0")?.isEnabled, false)
+        try XCTUnwrap(taste("Paare mit Merkpunkten 1 ankreuzen: 2"), "\(texte())").sendActions(for: .touchUpInside)
+        warte(0.3)
+        bild("merkpunkte-nachher")
+        XCTAssertEqual(w.bogen(r).werte[0], [1, 1, 0])
+        XCTAssertEqual(taste("Paare mit Merkpunkten 1 ankreuzen: 0")?.isEnabled, false)
+    }
+
+    /// Rückmeldung 2027-01-01: Neben einem Lift bleibt der letzte Platz der Runde wählbar, auch mehrfach.
+    func testLetzterPlatzNebenLift() throws {
+        let h = maske(["art": "plaetze", "kreuzvorgabe": 0, "startnummern": [11, 12, 13, 14], "mehrereLetzte": true, "lift": true, "taenze": [["name": "Tango", "gruppen": [[11, 12, 13, 14]]] as Nachricht]])
+        let w = try XCTUnwrap(h.wertung)
+        w.waehleTanz(0)
+        w.lift(14)
+        w.platz(11, 1)
+        w.platz(12, 4)
+        warte(0.3)
+        bild("lift-letzter-platz")
+        let k = try XCTUnwrap(taste("Nr. 13, Platz 4"), "\(texte())")
+        XCTAssertTrue(k.isEnabled, "noch einmal wählbar")
+        k.sendActions(for: .touchUpInside)
+        warte(0.3)
+        bild("lift-geteilt")
+        XCTAssertTrue(texte().contains("Platz 4 für 3 Paare"), "\(texte())")
+        XCTAssertTrue(w.kannBestaetigen)
+    }
+
     /// Rückmeldung aus der Erprobung: Ein Finalplatz musste mehrmals getippt werden. Unter dem Finger baut sich die Maske nicht um, danach schon.
     func testUmbauWartetAufDenFinger() throws {
         let h = maske([:])

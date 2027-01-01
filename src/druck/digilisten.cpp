@@ -353,7 +353,7 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
                                        x.nachEntsperren ? tr("nicht festgehalten") : durch(x.wer),
                                        x.nachEntsperren ? tr("am Turnierrechner erfasst, nachdem %1 den Bogen zur Korrektur geöffnet hat: %2")
                                                               .arg(durch(x.wer), oderUnbekannt(x.grund))
-                                                        : oderUnbekannt(x.grund)}};
+                                                        : kernsatz(oderUnbekannt(x.grund))}};
                 }
         }
         runden << a;
@@ -376,7 +376,7 @@ Dokument digiAbgleich(const Veranstaltung &v, int turnierIndex, const DigiVergle
             for (const DigiEreignis &x : rv.zurueckgenommen) {
                 unbekannt |= x.wer.empty() || x.grund.empty();
                 bemerkt |= x.beimLaden;
-                z.zeilen << Zeile{{richter(v, x.wertungsrichterId), x.beimLaden ? tr("bis %1").arg(zeitVon(x.ms)) : zeitVon(x.ms), durch(x.wer), oderUnbekannt(x.grund), zellenText(x.zellen)}};
+                z.zeilen << Zeile{{richter(v, x.wertungsrichterId), x.beimLaden ? tr("bis %1").arg(zeitVon(x.ms)) : zeitVon(x.ms), durch(x.wer), kernsatz(oderUnbekannt(x.grund)), zellenText(x.zellen)}};
             }
             runden << z;
         }

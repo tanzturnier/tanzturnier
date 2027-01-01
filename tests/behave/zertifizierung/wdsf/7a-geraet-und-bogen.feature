@@ -38,12 +38,19 @@ Funktionalität: WDSF 7 – Digitale Wertung: Gerät und Bogen
     Dann lässt sich die Signatur prüfen
 
   @wdsf-7.6 @wdsf-7.7 @wdsf-7.17
-  Szenario: Merkpunkte helfen dem Wertungsrichter und werden nie zur Wertung
+  Szenario: Merkpunkte helfen dem Wertungsrichter und werden nie von selbst zur Wertung
     Angenommen eine WDSF-Vorrunde mit 8 Paaren in 1 Gruppen auf den Geräten
     Wenn Wertungsrichter A Startnummer 14 drei Merkpunkte und Startnummer 15 einen gibt
     Dann zeigt das Gerät bei Startnummer 14 drei und bei Startnummer 15 einen Merkpunkt
     Und keine der beiden ist angekreuzt
     Und kein Merkpunkt ist an den Turnierrechner gegangen
+
+  @wdsf-7.7
+  Szenario: Fehlen Kreuze, werden Merkpunkte erst nach Nachfrage zu Kreuzen
+    Angenommen eine WDSF-Vorrunde mit 8 Paaren in 1 Gruppen auf den Geräten
+    Wenn Wertungsrichter A alle verlangten Kreuze bis auf eines setzt, Startnummer 18 vormerkt und bestätigt
+    Dann fragt das Gerät nach Startnummer 18, ohne sie anzukreuzen
+    Und erst „Mit Merkpunkten auffüllen“ kreuzt sie an
 
   @wdsf-7.6 @offen
   Szenario: Hilfskreuze neben den Merkpunkten

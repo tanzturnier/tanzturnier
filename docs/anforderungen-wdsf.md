@@ -287,7 +287,7 @@ Abkürzungen:
 | 52 (7.4) | P | erfüllt | `digilisten.cpp:digiWertungsboegen` | `tst_digilisten::wertungsboegen` | – |
 | 53 (7.5) | O | fehlt | – | keiner | Qualifizierte Signatur |
 | 54 (7.6) | O | teilweise | Merkpunkte (7.17) | `ctest digi_live` | Merkpunkte erfüllen den Zweck: ein Paar vormerken, ohne zu werten. Eine eigene Funktion neben 7.17 gibt es nicht |
-| 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet | `ctest digi_live` | – |
+| 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet. Von selbst wird kein Merkpunkt zum Kreuz: Fehlen Kreuze, fragt das Gerät und nennt die Paare; erst der Tipp des Wertungsrichters kreuzt sie an (`merkKreuze`) | `ctest digi_live`, `tst_digi::fehlendesPaarMelden`, `behave @wdsf-7.7` | Auslegung (Entscheidung des Nutzers, 2027-01-01): 7.7 verbietet nur das Umwandeln von selbst. Bei der WDSF nachzufragen |
 | 56 (7.8) | P | erfüllt | `auslosung.cpp:sortiereGruppen` bei jeder Änderung der Auslosung; `digi.js:heats` | `tst_rundenablauf::auslosungsartenDerWdsf`, `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Formation und andere Einzelvorträge: Startfolge statt Sortierung |
 | 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | `ctest digi_live` | Bei WDSF (feste Kreuzzahl) je Heat eine Seite, sonst alle Heats untereinander; ohne feste Kreuzzahl (weniger tanzende Paare als verlangt) auch bei WDSF |
 | 58 (7.10) | P | erfüllt | `digi.js:bestaetigeTanz` | `tst_digiablage::bestaetigungUnterschriftPruefsumme` | – |
@@ -317,7 +317,7 @@ Abkürzungen:
 2. Ist Redance noch Pflicht, obwohl es sie nach unserem Stand seit 2026 nicht mehr gibt?
 3. Welcher Platz gilt bei DQ im Finale (Handbuch 1.2/1.11 gegen 1.4)?
 4. Wie zählen mehrere Letzte in einem Finaltanz: 6/6 oder 5,5/5,5?
-5. Genügen Merkpunkte (7.17) auch als Helpmarks (7.6, 7.7)?
+5. Genügen Merkpunkte (7.17) auch als Helpmarks (7.6, 7.7)? Dürfen sie bei zu wenigen Kreuzen nach Nachfrage und Bestätigung durch den Wertungsrichter zu Kreuzen werden (7.7)? So ist es gebaut.
 6. Ersetzt AJS 3.0 den Abschnitt 6 (JS 2.1)?
 7. Genügt die Browserseite als Gerät?
 8. Ab wann muss eine Wertung für den Auswerter gesperrt sein (1.1): ab der Eingabe, ab dem Rundenende oder ab der Abgabe?

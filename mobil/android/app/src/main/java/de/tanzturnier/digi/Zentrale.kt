@@ -188,6 +188,8 @@ class Zentrale(
     }
 
     val verbunden: Boolean get() = v.values.any { it.offen }
+    /** Android: Bei diesen Rechnern darf die App ein Update laden. Leer, sobald eine Wertung läuft oder bevorsteht. */
+    fun fuerUpdate(): List<Rechner> = v.values.filter { it.offen }.let { o -> if (wertung != null || o.any { it.turniere.isNotEmpty() || it.bereit }) emptyList() else o.map { it.rechner } }
     /** Unter welcher Adresse der Rechner zuletzt antwortete; sie kann sich während der Wertung ändern. */
     fun aktuell(r: Rechner): Rechner = v[r.schluessel]?.rechner ?: r
 

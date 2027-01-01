@@ -42,13 +42,16 @@ struct Planrunde {
     int tanzdauer = 0;               // Sekunden Musik je Tanz laut Regeldatei (Phase::tanzdauerBis), 0 = keine Angabe
     int rundenIndex = -1;            // in Turnier::runden; -1 = noch nicht angelegt
     bool erwartet = false;           // gerechnet mit Turnier::erwartetePaare, noch nicht mit Meldungen
+    bool vorlaeufig = false;         // weder Meldungen noch erwartete Zahl: `paare` ist nur eine Rechengröße, nicht anzeigen
     std::vector<Phase::Durchgang> durchgaenge; // Regeldatei, ohne die nur auf Wunsch getanzten
     int gruppengroesse = 0;                    // daraus: höchstens so viele zugleich, 0 = keine Vorgabe
 };
 // Gezählt werden die Gemeldeten, nach dem Schritt Check-in die Anwesenden, ab
 // der ersten Runde die echten Runden. Sind noch keine zwei Paare gemeldet, gilt
-// die erwartete Zahl des Turniers (rechnetMitErwarteten). Leer: ausgefallenes oder in einem anderen
-// geführtes Turnier (Kombination), zu wenige Paare, keine Rundentabelle im Regelwerk.
+// die erwartete Zahl des Turniers (rechnetMitErwarteten), ohne sie das kleinste Feld, für das das
+// Regelwerk Runden kennt (Planrunde::vorlaeufig): So steht das Turnier mit seiner Anfangszeit schon
+// im ersten Plan. Leer: ausgefallenes oder in einem anderen geführtes Turnier (Kombination), nach dem
+// Check-in zu wenige Paare, keine Rundentabelle im Regelwerk.
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t);
 bool rechnetMitErwarteten(const Turnier &t);
 // Anzeigename zur Kennung, "1. Zwischenrunde"; Schreibweise wie rundenName.
@@ -106,6 +109,7 @@ struct Planzeit {
     std::vector<std::string> taenze; // Runde: alle, Tanz: der eine
     bool generalLook = false;
     bool erwartet = false;     // Paare geschätzt (Planrunde::erwartet)
+    bool vorlaeufig = false;   // Paare unbekannt (Planrunde::vorlaeufig)
     int dauer = 0;             // Sekunden
     std::string start, ende;   // ISO 8601 mit Sekunden; leer, wenn der Tag keinen Beginn hat
     // Die Runde (der Tanz) kommt nach dem heutigen Stand nicht mehr vor; die

@@ -35,7 +35,7 @@ Von einem eigenen Rechner geht es weiterhin. Die Paketskripte laden jede neue Ve
 - `paket/mac/paket.sh`
 - `paket/windows/erstbau.ps1`: wenn Bau und Installer in Ordnung sind; mit `-MitTests` müssen auch Tests und Selbsttest grün sein
 - `paket/windows/bauen.ps1`
-- `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
+- `mobil/android/paket.sh`: APK der Digi-App; die Turnierrechner nehmen sie in ihren Vorrat auf und geben sie an die Digis weiter (`docs/digi-app.md` „Updates“)
 - `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): `.deb`, `.rpm` und AppImage für x86-64, erst wenn alle drei gebaut sind; das `.deb` für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
 
 Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`), bei GitHub gleichnamige Secrets. Ohne FTP-Daten wird nur gebaut.
@@ -138,13 +138,13 @@ Damit auf einer Veranstaltung nicht jeder Rechner dieselben Pakete aus dem Inter
 1. **Suchen:** Die Suche fragt weiter zuerst den Download-Server (rund 1 KB). Ist er nicht erreichbar, zählt das Verzeichnis eines Nachbarn. So geht ein Update auch ganz ohne Internet.
 2. **Laden:** eigene Ablage, dann die Nachbarn mit dieser Version in zufälliger Folge, zuletzt das Internet. Fällt ein Nachbar aus oder liefert er Falsches, kommt der nächste dran.
 3. **Absprechen:** Vor einem Download aus dem Internet meldet sich ein Rechner an und wartet 1,5 Sekunden. Melden sich mehrere, lädt nur einer; die übrigen zeigen seinen Stand an und holen das Paket danach bei ihm. Startet er für sein Update neu, warten sie bis zu 2 Minuten auf ihn. Kommt sein Download 90 Sekunden nicht voran, lädt der nächste.
-4. **Vorrat:** Ist der Rechner selbst auf dem neuesten Stand, also auch nach dem Neustart durch ein Update, legt er im Hintergrund die Pakete aller sieben Systeme in seine Ablage, das eigene zuerst. Auch das geht nach den Regeln aus 2 und 3: Im Netz lädt jedes Paket nur ein Rechner aus dem Internet, die anderen kopieren es.
+4. **Vorrat:** Ist der Rechner selbst auf dem neuesten Stand, also auch nach dem Neustart durch ein Update, legt er im Hintergrund die Pakete aller Systeme und die Digi-App für Android in seine Ablage, das eigene zuerst. Auch das geht nach den Regeln aus 2 und 3: Im Netz lädt jedes Paket nur ein Rechner aus dem Internet, die anderen kopieren es.
 
-Der Vorrat läuft einmal je Programmstart oder Suche von Hand. Er holt nichts aus dem Internet, wenn das System die Verbindung als getaktet meldet, und nichts, wenn danach weniger als 2 GB frei wären. Entwicklungsbauten legen keinen Vorrat an, außer mit `TANZTURNIER_UPDATE_VORRAT=1`. Die Digi-App ist nicht dabei, sie sucht keine Updates.
+Der Vorrat läuft einmal je Programmstart oder Suche von Hand. Er holt nichts aus dem Internet, wenn das System die Verbindung als getaktet meldet, und nichts, wenn danach weniger als 2 GB frei wären. Entwicklungsbauten legen keinen Vorrat an, außer mit `TANZTURNIER_UPDATE_VORRAT=1`. Die Digi-App für Android bekommen die Digis verschlüsselt über den Zugang der digitalen Wertung (ADR-40), nie neuer als das Programm selbst. Ist das Teilen abgeschaltet, gibt der Rechner auch sie nicht weiter.
 
 **Anzeige:** Solange Pakete geladen werden, steht rechts in der Statusleiste „Pakete für andere Rechner: 3 von 6 · 45 %“. Gezählt werden nur Systeme, für die es ein Paket gibt. Danach erscheint für 15 Sekunden „Alle Pakete liegen bereit“. Fehlt etwas, bleibt die Anzeige stehen, der Tooltip nennt den Grund. Ein Klick oder „Hilfe → Pakete für andere Rechner …“ öffnet die Übersicht je System mit Version und Stand; „Fehlende laden“ sucht noch einmal.
 
-**Datenmenge:** Ein einzelner Rechner lädt bei jeder neuen Version alle sieben Pakete. Am meisten bringt es deshalb, einen Rechner schon zu Hause zu aktualisieren, laufen zu lassen, bis der Vorrat steht, und mitzunehmen.
+**Datenmenge:** Ein einzelner Rechner lädt bei jeder neuen Version die Pakete aller Systeme und die Digi-App (rund 3 MB). Am meisten bringt es deshalb, einen Rechner schon zu Hause zu aktualisieren, laufen zu lassen, bis der Vorrat steht, und mitzunehmen.
 
 | | |
 |---|---|

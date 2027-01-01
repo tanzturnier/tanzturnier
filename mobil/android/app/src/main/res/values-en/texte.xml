@@ -53,4 +53,9 @@
     <string name="training_text">Try every way of judging with made-up couples. Nothing is sent.</string>
     <string name="training_zurueck">Start screen</string>
     <string name="m_training_ende">End training</string>
+    <string name="m_update">Install update</string>
+    <string name="update_taste">Install update to %1$s</string>
+    <string name="update_text">The app closes while updating. If it does not come back by itself, please open it.</string>
+    <string name="update_laeuft">Installing update …</string>
+    <string name="update_fehler">The update was not installed.</string>
 </resources>

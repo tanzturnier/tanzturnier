@@ -648,6 +648,11 @@ class Wertung(
         speichere(r, b)
         zeige()
     }
+    /** Alle mit [m] Merkpunkten im gezeigten Tanz ankreuzen. Anders als die Merkpunkte selbst sind das Wertungen. */
+    fun merkKreuze(m: Int) {
+        val r = aktiveRunde ?: return
+        if (r.istKreuze && r.merkKreuze && Regeln.vorgemerkt(r, bogen(r), tanz, m).isNotEmpty()) aendere { x, b -> Regeln.uebernimmMerk(x, b, tanz, m) }
+    }
     fun waehleFeld(f: AjsFeld) { feld = f; zeige() }
     private fun ajsWert(r: Runde, f: AjsFeld) = bogen(r).ajsZeile(f.k)[r.spalte(f.nr)]
     /** AJS 24: ein bestätigter Heat oder Auftritt, der zum Ändern offen ist. */
@@ -773,10 +778,14 @@ class Wertung(
         }
         val i = tanz
         val st = Regeln.kreuzStand(r, b, i)
+        val mehr = if (r.istKreuze) Regeln.auffuellbar(r, b, i) else emptyList() // auffüllen anbieten, bestätigt wird danach
+        val vorschlag = if (mehr.isEmpty()) emptyList() else listOf(Satz("auffuellenText", mehr.joinToString(", ")))
+        val zurWertung = Rueckfrage.Knopf(Satz("zurWertung"), if (mehr.isEmpty()) Rueckfrage.Art.HAUPT else Rueckfrage.Art.NORMAL) {}
+        val fuelle = if (mehr.isEmpty()) null else Rueckfrage.Knopf(Satz("auffuellen"), Rueckfrage.Art.HAUPT) { if (aktiv == r.freigabe) aendere { x, y -> Regeln.kreuzeAn(x, y, i, mehr) } }
         if (r.istKreuze && r.kreuzzahlFest && !st.ok) {
             u.frage(Rueckfrage(
-                Satz("abweichungTitel"), listOf(Satz("kreuze", st.n, st.v).bei(r.taenze[i]), Satz("kreuzzahlFest")),
-                listOf(Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {}),
+                Satz("abweichungTitel"), listOf(Satz("kreuze", st.n, st.v).bei(r.taenze[i]), Satz("kreuzzahlFest")) + vorschlag,
+                listOfNotNull(zurWertung, fuelle),
             ))
             return
         }
@@ -785,10 +794,11 @@ class Wertung(
         if (zuPunkten && !letzte && (r.istPlaetze || st.ok)) { bestaetigeTanz(i); return }
         u.frage(Rueckfrage(
             Satz(if (zuPunkten && !letzte) "abweichungTitel" else "wertungPruefen"),
-            (if (zuPunkten && !letzte) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } + Satz("bestaetigenText"),
-            listOf(
+            (if (zuPunkten && !letzte) listOf(Satz("abweichungText")) else emptyList()) + Regeln.abweichungen(r, b).filter { it.tanz == null || it.tanz == r.taenze[i] } +
+                vorschlag + Satz("bestaetigenText"),
+            listOfNotNull(
                 Rueckfrage.Knopf(Satz("trotzdemBestaetigen"), Rueckfrage.Art.GEFAHR) { if (aktiv == r.freigabe) bestaetigeTanz(i) },
-                Rueckfrage.Knopf(Satz("zurWertung"), Rueckfrage.Art.HAUPT) {},
+                zurWertung, fuelle,
             ),
         ))
     }

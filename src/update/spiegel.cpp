@@ -44,7 +44,8 @@ bool gueltigeVersion(const QString &v) { return v.size() <= 32 && neuereVersion(
 QStringList updateSysteme()
 {
     return {QStringLiteral("windows-x64"), QStringLiteral("windows-arm64"), QStringLiteral("mac"), QStringLiteral("mac-intel"),
-            QStringLiteral("linux-deb"),   QStringLiteral("linux-rpm"),     QStringLiteral("linux-appimage")};
+            QStringLiteral("linux-deb"),   QStringLiteral("linux-rpm"),     QStringLiteral("linux-appimage"),
+            QStringLiteral("android")};
 }
 
 QByteArray Spiegelmeldung::kodiere() const
@@ -398,6 +399,15 @@ void Updatespiegel::verwirf(const QString &system, const QString &version)
 bool Updatespiegel::hat(const QString &system, const QString &version) const
 {
     return paket(system, version) != nullptr;
+}
+
+std::optional<Updatespiegel::Datei> Updatespiegel::datei(const QString &system, const QString &hoechstens) const
+{
+    if (aktiv())
+        for (const Paket &p : m_pakete.value(system)) // die neueste zuerst
+            if (!neuereVersion(p.version, hoechstens))
+                return Datei{p.version, m_ordner + QLatin1Char('/') + system + QLatin1Char('/') + p.datei, p.sha256};
+    return {};
 }
 
 QString Updatespiegel::neueste(const QString &system) const

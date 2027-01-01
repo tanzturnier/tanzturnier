@@ -58,7 +58,7 @@ Source for the English test report (`werkzeuge/pruefprotokoll.py`). Status and t
 | 7.4 | Signature on the printed sheets | Implemented |
 | 7.5 | Digital signature | Not built |
 | 7.6 | Help marks | Covered by the remember points (7.17) |
-| 7.7 | Help marks never become marks | Remember points are stored separately and never sent |
+| 7.7 | Help marks never become marks by themselves | Remember points are stored separately and never sent. If marks are missing, the device asks and names the couples; only the adjudicator's confirmation marks them |
 | 7.8 | Couples by heat, then by number | Implemented |
 | 7.9 | Heats on separate pages | Implemented |
 | 7.10 | The adjudicator confirms each dance | Implemented |

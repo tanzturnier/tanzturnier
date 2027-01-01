@@ -22,6 +22,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 
+#include <algorithm>
 #include <utility>
 
 namespace tz {
@@ -106,9 +107,43 @@ void open(Hauptfenster &f, Buehne &b, WdsfGegenstelle &wdsf, const QString &pfad
     b.klick(b.fenster(), "Digis einrichten");
     b.klick(b.fenster(), "PINs freigeben");
     // Auf den Zetteln hier: die drei Paare ohne Kreuz in LW, TG, WW, SF, QS. A, B, C werten auf dem Digi, D und E auf Papier.
-    b.digi("A", kreuzeOhne(feld1, {"109 111 116", "109 112 116", "109 111 116", "109 112 116", "109 112 116"}));
+    b.digi("A", kreuzeOhne(feld1, {"109 111 116", "109 112 116", "109 111 116", "109 112 116", "111 112 116"}));
     // 109 verletzt sich und tanzt ab dem Wiener Walzer nicht mehr: Die Kreuze davor zählen (Chairperson's Handbook 1.22).
     b.ausfall(109, 2, "Verletzung", "umgeknickt");
+    // Rückmeldung aus der Praxis: A hat im Quickstep 109 angekreuzt, das dort nicht getanzt hat. Die Chairperson lässt A nach dem
+    // Absenden ein anderes Paar nennen: 111. Damit fehlt auf Zettel A im QS das Kreuz bei 109, 112 und 116.
+    int gefragt = 0;
+    QString angeordnet;
+    b.imDialog([&] { b.klick(b.a(), "Kreuze umsetzen"); }, [&](QWidget *w) {
+        if (auto *k = qobject_cast<QInputDialog *>(w)) {
+            ++gefragt;
+            k->setTextValue("walzer-2027");
+            k->accept();
+            return true;
+        }
+        const auto wahl = w->findChildren<QComboBox *>();
+        auto *ok = w->findChild<QDialogButtonBox *>() ? w->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok) : nullptr;
+        if (w->objectName() != "kreuzeUmsetzenDialog" || wahl.size() != 1 || !ok)
+            return false;
+        b.pruefe(!ok->isEnabled() && wahl[0]->findData(112) > 0 && wahl[0]->findData(110) < 0, "Kreuze umsetzen: zur Wahl stehen nur Paare ohne Kreuz");
+        auto *von = w->findChild<QLineEdit *>("umsetzenVon");
+        if (von->text().isEmpty())
+            von->setText("Chair Testperson");
+        angeordnet = von->text();
+        wahl[0]->setCurrentIndex(wahl[0]->findData(111));
+        ok->click();
+        return true;
+    });
+    sperreChairFreigaben(); // die nächste Änderung fragt wieder
+    const auto &vermerke = b.t().ablauf.vermerke;
+    b.pruefe(gefragt == 1 && std::ranges::any_of(vermerke, [&](const auto &x) {
+                 const QString s = QString::fromStdString(x.text);
+                 return s.contains("Nr. 109 → Nr. 111") && s.contains(angeordnet);
+             }), "Kreuz nach dem Absenden umgesetzt: einmal das Kennwort der Chairperson, im Turnierbericht mit altem und neuem Paar");
+    const auto protokoll = f.server().digi().protokoll();
+    b.pruefe(std::ranges::any_of(protokoll, [&](const QJsonObject &o) {
+                 return o["art"].toString() == "handaenderung" && o["aenderungen"].toArray().size() == 2 && o["begruendung"].toString().contains(angeordnet);
+             }), "Kreuz nach dem Absenden umgesetzt: steht mit Anlass im Protokoll der digitalen Wertung");
     b.digi("B", kreuzeOhne(feld1, {"109 112 116", "109 111 116", "109 112 116", "109 111 116", "109 111 116"}));
     b.digi("C", kreuzeOhne(feld1, {"110 111 116", "112 113 116", "109 111 116", "109 112 116", "106 109 116"}));
     b.papier("D", kreuzeOhne(feld1, {"110 112 116", "111 114 116", "109 112 114", "109 111 113", "105 109 116"}));

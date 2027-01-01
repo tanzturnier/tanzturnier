@@ -199,6 +199,22 @@ class Netz(kontext: Context, private val takt: Handler, private val e: Ereigniss
         })
     }
 
+    /** Rohe Antwort für das Update der App; Status 0 = keine. */
+    fun hole(r: Rechner, pfad: String, fertig: (Int, ByteArray) -> Unit) {
+        val a = Request.Builder().url("${r.ursprung}/api/digi/v$SCHNITTSTELLE/$pfad").build()
+        kunde(r).newBuilder().followRedirects(false).callTimeout(20, TimeUnit.SECONDS).build().newCall(a).enqueue(object : Callback {
+            private fun melde(status: Int, inhalt: ByteArray) { takt.post { fertig(status, inhalt) } }
+            override fun onFailure(c: Call, e: IOException) = melde(0, ByteArray(0))
+            override fun onResponse(c: Call, a: Response) {
+                // Nie mehr als ein Stück in den Speicher, gleich was die Gegenstelle schickt.
+                val (status, inhalt) = try {
+                    a.use { x -> x.body.source().let { q -> q.request(Updateholer.STUECK + 1); x.code to q.buffer.readByteArray(minOf(q.buffer.size, Updateholer.STUECK + 1)) } }
+                } catch (e: IOException) { 0 to ByteArray(0) }
+                melde(status, inhalt)
+            }
+        })
+    }
+
     /** Ein Client je Fingerabdruck: hält die Verbindung offen, statt für jeden Tipp neu zu verschlüsseln. */
     private val kunden = HashMap<String, OkHttpClient>()
     private fun kunde(r: Rechner) = kunden.getOrPut(r.k) {
