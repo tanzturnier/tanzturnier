@@ -19,6 +19,7 @@
 #include <QShortcut>
 #include <QStyledItemDelegate>
 #include <QTabWidget>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -71,7 +72,8 @@ public:
                 ++tiefe;
             breite -= tiefe * m_baum->indentation();
         }
-        o.rect.setWidth(std::max(breite, 1));
+        // Ohne gültiges Rechteck (Höhe 0) rechnet der Stil mit einer einzigen Zeile.
+        o.rect.setSize(QSize(std::max(breite, 1), std::max(o.rect.height(), 1)));
         return QStyledItemDelegate::sizeHint(o, index);
     }
 
@@ -167,7 +169,11 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
         m_uebersicht->setExpandsOnDoubleClick(false);
         m_uebersicht->setWordWrap(true);
         m_uebersicht->setItemDelegate(new UmbruchDelegate(m_uebersicht));
-        connect(m_uebersicht->header(), &QHeaderView::sectionResized, m_uebersicht, &QAbstractItemView::scheduleDelayedItemsLayout);
+        // Neue Spaltenbreite, neuer Umbruch: erst nach dem Ziehen, sonst ruft sich die Anordnung selbst auf.
+        auto *anordnen = new QTimer(m_uebersicht);
+        anordnen->setSingleShot(true);
+        connect(anordnen, &QTimer::timeout, m_uebersicht, &QAbstractItemView::doItemsLayout);
+        connect(m_uebersicht->header(), &QHeaderView::sectionResized, anordnen, [anordnen] { anordnen->start(0); });
         sl->addWidget(m_uebersicht, 1);
         m_reiter->addTab(seite, tr("Übersicht"));
         auto *planseite = new QWidget(this);
