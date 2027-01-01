@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreLocation
 import UIKit
 
@@ -225,6 +226,18 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         }
     }
 
+    /// Kamera für den QR-Film: gefragt wird erst beim Tippen auf „Wertung vom anderen Digi holen“.
+    private func erbitteKamera(_ fertig: @escaping (Bool) -> Void) {
+        guard AVCaptureDevice.default(for: .video) != nil else { fertig(false); return }
+        let stand = AVCaptureDevice.authorizationStatus(for: .video)
+        if stand != .notDetermined { fertig(stand == .authorized); return }
+        Sperre.setze(false) { _ in // die Nachfrage von iOS soll nicht an der gesperrten App scheitern
+            AVCaptureDevice.requestAccess(for: .video) { ja in
+                DispatchQueue.main.async { [weak self] in self?.haltFest(); fertig(ja) }
+            }
+        }
+    }
+
     private func zurueckZurWertung() {
         freigegeben = false
         haltFest()
@@ -328,7 +341,7 @@ final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umge
         let geraetesprache = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "de"
         let u = Wirt(self, geraetesprache == "de" ? "de" : "en", sende)
         let w = Wertung(u, ablage, rechner: rechner, geraet: geraet, geraetesprache: geraetesprache, training: training)
-        let m = Maske(w, texte, einstellungen, saal)
+        let m = Maske(w, texte, einstellungen, saal) { [weak self] in self?.erbitteKamera($0) }
         wirt = u
         wertung = w
         maske = m

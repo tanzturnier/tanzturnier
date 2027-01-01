@@ -301,6 +301,21 @@ struct Punktvorschlag {
     var gleich: [Int]
 }
 
+/// Was mit einem Bogen aus dem QR-Film geschieht.
+enum Filmstand: String {
+    case neu, gleich, frage, abgesendet, verworfen, bestaetigt, passtNicht
+    /// Warum er nicht übernommen wird.
+    var satz: String? {
+        switch self {
+        case .neu, .gleich, .frage: return nil
+        case .abgesendet: return "filmAbgesendet"
+        case .verworfen: return "filmVerworfen"
+        case .bestaetigt: return "filmBestaetigt"
+        case .passtNicht: return "filmPasstNicht"
+        }
+    }
+}
+
 enum Regeln {
     static let feldB = 1000 // Unterschriftsfeld wie am Turnierrechner geprüft
     static let feldH = 300
@@ -588,6 +603,69 @@ enum Regeln {
             for i in stride(from: 2, to: s.count - 1, by: 2) { laenge += hypot(Double(s[i] - s[i - 2]), Double(s[i + 1] - s[i - 1])) }
         }
         return laenge >= 150
+    }
+
+    // MARK: QR-Film von Digi zu Digi (Film.swift)
+
+    /// `lokal` liegt auf diesem Gerät, abgeglichen mit `Runde.bogen`, dem Stand des Turnierrechners.
+    static func filmstand(_ r: Runde?, _ lokal: Bogen?, _ film: Bogen) -> Filmstand {
+        guard let r, let lokal, r.passt, r.bekannt, film.passtZu(r) else { return .passtNicht }
+        let rechner = r.bogen.map { Bogen($0) }
+        if lokal.abgesendet || lokal.ausstehend || rechner?.abgesendet == true { return .abgesendet }
+        if film.verworfen < rechner?.verworfen ?? 0 { return .verworfen }
+        func fest(_ b: Bogen) -> [Int] { (0..<(r.istAjs ? r.startnummern.count : r.taenze.count)).map { $0 < b.fest.count ? b.fest[$0] : 0 } }
+        func lifts(_ b: Bogen) -> [[Int]] { r.taenze.indices.map { b.liftsIn($0) } }
+        // Abgesendet heißt dort: alles bestätigt. Was der Turnierrechner davon noch nicht weiß, macht den Bogen nicht anders.
+        if film.werte == lokal.werte && (r.ajs?.spalten == 1 || film.werte2 == lokal.werte2) && lifts(film) == lifts(lokal) && punkteVon(r, film) == punkteVon(r, lokal) {
+            if film.ausstehend { return .neu }
+            if fest(film) == fest(lokal) { return .gleich }
+        }
+        if let rechner, rechner.passtZu(r), andersBestaetigt(r, rechner, film) { return .bestaetigt }
+        return lokal.offen || rechner?.revision ?? 0 > film.gesendet ? .frage : .neu
+    }
+    /// Ist am Turnierrechner etwas bestätigt, das im Film anders steht? Er nähme es nicht an („tanz_bestaetigt“).
+    private static func andersBestaetigt(_ r: Runde, _ rechner: Bogen, _ film: Bogen) -> Bool {
+        if r.ajs?.skating == true { return false } // bis zum Absenden bleibt dort alles änderbar
+        if r.istAjs {
+            return r.startnummern.indices.contains { s in s < rechner.fest.count && rechner.fest[s] != 0 && (0..<(r.ajs?.spalten ?? 1)).contains { film.ajsWert($0, s) != rechner.ajsWert($0, s) } }
+        }
+        return r.taenze.indices.contains { i in
+            istFest(r, rechner, i) && (film.werte[i] != rechner.werte[i] || film.liftsIn(i) != rechner.liftsIn(i) || (!rechner.punkte.isEmpty && punkteVon(r, film) != punkteVon(r, rechner)))
+        }
+    }
+    /// Die Revision liegt über allen bekannten, damit dieser Stand gilt und noch hinausgeht. Die eigenen Merkpunkte bleiben.
+    static func uebernimmFilm(_ r: Runde, _ lokal: Bogen, _ film: Bogen) {
+        let rechner = r.bogen.map { Bogen($0) }
+        lokal.revision = max(rechner?.revision ?? 0, lokal.revision, film.revision) + 1
+        lokal.gesendet = rechner?.revision ?? 0 // genau diese: Sonst hielte der nächste Abgleich den Stand am Rechner für neuer
+        lokal.verworfen = rechner?.verworfen ?? 0
+        lokal.werte = film.werte
+        lokal.werte2 = r.ajs?.spalten == 1 ? [] : film.werte2
+        lokal.ausstehend = film.ausstehend
+        lokal.bestaetigt = film.bestaetigt
+        lokal.fest = film.fest
+        lokal.unterschrift = film.unterschrift
+        lokal.gebiete = film.gebiete
+        lokal.punkte = film.punkte
+        lokal.lifts = film.lifts
+    }
+    /// Die Werte zum Abschreiben auf den Papierzettel, je Tanz eine Zeile, am Ende die Nummern mit „L“. Werte trennt das `komma` der Sprache.
+    static func klartext(_ r: Runde, _ b: Bogen, _ komma: String) -> [(tanz: Tanz, text: String)] {
+        func wert(_ v: Int) -> String {
+            if v < 0 { return "–" }
+            let rest = v % 100
+            return "\(v / 100)\(komma)" + (r.ajs?.skating == true ? "\(rest / 10)" : rest < 10 ? "0\(rest)" : "\(rest)")
+        }
+        return r.taenze.enumerated().map { i, t in
+            let w = b.werte[i]
+            var teile: [String]
+            if r.istAjs { teile = r.startnummern.enumerated().map { s, nr in "\(nr): " + (0..<(r.ajs?.spalten ?? 1)).map { wert(b.ajsWert($0, s)) }.joined(separator: " / ") } }
+            else if r.istPlaetze { teile = zip(w, r.startnummern).filter { $0.0 > 0 }.sorted { $0 < $1 }.map { "\($0.0): \($0.1)" } }
+            else { teile = [zip(w, r.startnummern).filter { $0.0 == 1 }.map { "\($0.1)" }.joined(separator: ", ")].filter { !$0.isEmpty } }
+            let lifts = b.liftsIn(i)
+            if !lifts.isEmpty { teile.append("L: " + lifts.map(String.init).joined(separator: ", ")) }
+            return (t, teile.isEmpty ? "–" : teile.joined(separator: "   "))
+        }
     }
 
     // MARK: WDSF-Prüfsumme

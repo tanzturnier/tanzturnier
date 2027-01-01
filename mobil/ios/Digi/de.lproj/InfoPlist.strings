@@ -1,3 +1,4 @@
 CFBundleDisplayName = "Digi-Wertung";
+NSCameraUsageDescription = "Nur um die Wertung eines anderen Digis ohne Verbindung als QR-Code zu lesen. Es werden keine Bilder gespeichert oder gesendet.";
 NSLocationWhenInUseUsageDescription = "Nur um den Namen des WLANs anzuzeigen. Der Standort wird nicht gespeichert oder gesendet.";
 NSLocalNetworkUsageDescription = "Für die Verbindung mit dem Turnierrechner im WLAN der Veranstaltung.";

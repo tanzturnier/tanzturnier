@@ -3697,6 +3697,26 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The main computer does not know the pairing code</translation>
     </message>
     <message>
+        <source>Der QR-Film ist beschädigt. Bitte noch einmal scannen.</source>
+        <translation>The QR film is damaged. Please scan it again.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört nicht zu diesem Turnierrechner.</source>
+        <translation>The QR film does not belong to this competition computer.</translation>
+    </message>
+    <message>
+        <source>Der QR-Film gehört einem anderen Wertungsrichter.</source>
+        <translation>The QR film belongs to another adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film von %2 abgewiesen</source>
+        <translation>%1: QR film from %2 rejected</translation>
+    </message>
+    <message>
+        <source>%1: QR-Film mit %2 Bögen auf Gerät %3 gelesen</source>
+        <translation>%1: QR film with %2 sheets read on device %3</translation>
+    </message>
+    <message>
         <source>Hochladen abgebrochen.</source>
         <translation>Upload cancelled.</translation>
     </message>

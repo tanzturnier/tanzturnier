@@ -381,6 +381,9 @@ public:
     // Der Wertungsrichter sieht ein Paar auf der Fläche, das auf seinem Bogen fehlt
     // (WDSF-Zertifizierung 7.21): {startnummer}. Aufgenommen wird es am Turnierrechner (paarFehlt).
     Antwort meldePaar(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
+    // Öffnet den QR-Film eines Digis ohne Netz (digifilm.h): {film} als Base64url. Gebucht wird hier nichts; das
+    // Ersatzgerät übernimmt die Bögen und sendet sie wie eigene.
+    Antwort oeffneFilmVon(const QString &sitzung, const QJsonObject &anfrage);
     Antwort speichereEntwurf(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
     Antwort sendeAb(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
 
