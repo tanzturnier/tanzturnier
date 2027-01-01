@@ -362,6 +362,10 @@ private slots:
             if (!QTest::qWaitFor([&] { return p->b->empfangen().has_value() && p->b->ampel() == netz::Ampelfarbe::Gruen; }, 5000))
                 return false;
         }
+        // Alle Plätze laufen hier in einem Thread: Während a2 einen großen Stand entpackt, schweigt auch a1 und gilt nach
+        // den kurzen Testzeiten (rotAbMs) als getrennt. Erst weiter, wenn beide wieder verbunden sind.
+        if (!QTest::qWaitFor([&] { return a1.b->ampel() == netz::Ampelfarbe::Gruen && a2.b->ampel() == netz::Ampelfarbe::Gruen; }, 5000))
+            return false;
         return a1.v.turniere.size() == hr.v.turniere.size() && a2.v.turniere.size() == hr.v.turniere.size();
     }
 
