@@ -49,7 +49,7 @@ class TrainingTest {
         assertEquals("nach 3 Sekunden", 3_000L, c.get().geduld)
         c.get().geduld = 10_000 // setup() lässt die Uhr schon einige Sekunden laufen
         a = c.setup().windowFocusChanged(true).get()
-        assertNull("erst nach vergeblicher Suche", taste("Trainingsmodus"))
+        assertNotNull("schon während der Suche", taste("Trainingsmodus"))
         warte(11)
         bild("start")
         tippe("Trainingsmodus")
@@ -132,8 +132,8 @@ class TrainingTest {
         assertFalse("nichts gespeichert", File(a.filesDir, "wertung").walk().any { it.isFile })
     }
 
-    private fun turnierrechner(turniere: List<Any>): Rechner {
-        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+    private fun turnierrechner(turniere: List<Any>, port: Int = 8190): Rechner {
+        val r = Rechner("ab".repeat(32), port, "127.0.0.1")
         a.zentrale.gefunden(r, SystemClock.elapsedRealtime())
         a.offen(r)
         a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
@@ -160,6 +160,42 @@ class TrainingTest {
         turnierrechner(listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "A")))
         assertTrue("${texte()}", texte().contains("Hgr S Standard"))
         assertNull(taste("‹ Startseite"))
+    }
+
+    /** Auch mit Turnierrechner und freigegebenem Turnier lässt sich üben; erst eine neue Freigabe führt zur PIN. */
+    @Test fun trainingBeiLaufendemTurnier() = java.net.ServerSocket(0).use { stumm -> // nimmt an und schweigt, sonst wäre die Verbindung gleich wieder weg
+        fun turnierrechner(t: List<Any>) = turnierrechner(t, stumm.localPort - 1)
+        val s = mapOf("name" to "Hgr S Standard", "flaeche" to "A")
+        val l = mapOf("name" to "Hgr S Latein", "flaeche" to "A")
+        oeffneUebersicht()
+        tippe("‹ Startseite")
+        turnierrechner(emptyList())
+        warte(1)
+        bild("start-verbunden")
+        assertNotNull("${texte()}", taste("Trainingsmodus"))
+        turnierrechner(listOf(s))
+        warte(1)
+        bild("start-pin")
+        alle(a.window.decorView).filterIsInstance<EditText>().first().setText("12")
+        tippe("Trainingsmodus")
+        uebersichtDa()
+        turnierrechner(listOf(s))
+        uebersichtDa()
+        tippe("Kreuze"); warte(1); tippe("✕"); warte(1); tippe("Training beenden"); warte(1)
+        uebersichtDa()
+        turnierrechner(listOf(s, l))
+        assertTrue("${texte()}", texte().contains("Hgr S Latein"))
+        assertEquals("", alle(a.window.decorView).filterIsInstance<EditText>().first().text.toString())
+        // Nächste Runde desselben Turniers während einer Übung: danach zur PIN.
+        tippe("Trainingsmodus")
+        tippe("Kreuze")
+        warte(1)
+        turnierrechner(emptyList())
+        turnierrechner(listOf(s))
+        assertNotNull(a.wertung)
+        tippe("✕"); warte(1); tippe("Training beenden"); warte(1)
+        assertNull(taste("‹ Startseite"))
+        assertTrue("${texte()}", texte().contains("Hgr S Standard"))
     }
 
     /** „✕“ im Kopf: mitten in der Übung aufhören, nach Rückfrage. */
