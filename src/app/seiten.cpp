@@ -900,7 +900,7 @@ void VeranstaltungSeite::zeige(int)
         meldungen += t.meldungen.size();
     m_zusammenfassung->setText(
         v.turniere.empty()
-            ? tr("Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.")
+            ? tr("Noch keine Turniere. Über das Menü „Turnier“ → „Neues Turnier“ oder auf der Seite „Turniere“ anlegen.")
             : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
                  "%5 Fläche(n) · %6 Wertungspanel(s)")
                   .arg(v.turniere.size())
@@ -1949,7 +1949,14 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             return;
         }
     }
+    const auto angaben = [t] { return std::tie(t->wettbewerbsart, t->turnierform, t->startgruppe, t->startklasse, t->turnierart, t->taenze); };
+    const auto vorher = std::make_tuple(t->wettbewerbsart, t->turnierform, t->startgruppe, t->startklasse, t->turnierart, t->taenze);
     if (box == m_wettbewerbsart) {
+        if (wert != t->wettbewerbsart && turnierGewertet(*t)) { // UX3-4, wie bei der Turnierart
+            fuelleAuswahl();
+            abgewiesen(satz("Für dieses Turnier sind schon Wertungen erfasst. Die Wettbewerbsart lässt sich nicht mehr ändern."));
+            return;
+        }
         t->wettbewerbsart = wert;
         // Andere Wettbewerbsart, andere Listen: Was es dort nicht gibt, bekommt den
         // ersten Wert der Art (Formation: Liga statt Startklasse, „Vortrag“ statt
@@ -1987,6 +1994,8 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             t->meisterschaftsplaetze = 0;
         }
     }
+    if (angaben() != vorher) // UX3-2: Ergebnisliste, Bericht und ESV-Datei nennen diese Angaben
+        unterlagenVeraltet(*t);
     fuelleAuswahl();
     fuelleTaenze();
     pruefeWertungsrichter();

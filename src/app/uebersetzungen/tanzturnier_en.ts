@@ -3881,6 +3881,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Digi %1 assigned to this competition computer by %2</translation>
     </message>
     <message>
+        <source>Für dieses Turnier sind schon Wertungen erfasst. Die Wettbewerbsart lässt sich nicht mehr ändern.</source>
+        <translation>Scores have already been recorded for this competition. The type of competition can no longer be changed.</translation>
+    </message>
+    <message>
         <source>: Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine.</source>
         <translation>: age group “%1” has no ESV key, none is transmitted.</translation>
     </message>
@@ -8902,6 +8906,10 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     <message>
         <source>%1: %2 erledigt, %3, %4 offen</source>
         <translation>%1: %2 done, %3, %4 open</translation>
+    </message>
+    <message>
+        <source>, %1 Turnierende offen</source>
+        <translation>, %1 not yet closed</translation>
     </message>
     <message>
         <source>, %1 ausgefallen</source>
@@ -13969,6 +13977,18 @@ Really change?</translation>
         <translation>Draws the partners for this round in both competitions at once, leaders and followers, and forms the heats from them</translation>
     </message>
     <message>
+        <source>Vorkommnis notieren …</source>
+        <translation>Record an incident …</translation>
+    </message>
+    <message>
+        <source>Vorkommnis notieren</source>
+        <translation>Record an incident</translation>
+    </message>
+    <message>
+        <source>Besonderes Vorkommnis (steht im Turnierbericht):</source>
+        <translation>Special incident (appears in the competition report):</translation>
+    </message>
+    <message>
         <source>Verwarnung …</source>
         <translation>Warning …</translation>
     </message>
@@ -14007,6 +14027,10 @@ Really change?</translation>
     <message>
         <source>Der Sieger ist disqualifiziert. Nach dem Regelwerk tanzen die beiden Nächsten um Platz %1 (Nr. %2). Jetzt ansetzen?</source>
         <translation>The winner has been disqualified. Under the rules the next two dance for place %1 (no. %2). Schedule now?</translation>
+    </message>
+    <message>
+        <source>Auf dem Saalmonitor erscheint das Ergebnis damit sofort.</source>
+        <translation>The result then appears on the hall monitor immediately.</translation>
     </message>
     <message>
         <source>Beschlussaufsteiger tragen Sie unten mit „Aufstieg durch Beschluss …“ ein.</source>
@@ -14073,6 +14097,10 @@ Really draw again?</translation>
         <translation>Qualified directly and therefore not in the list: No. %1. Record their withdrawal after the next round has been created.</translation>
     </message>
     <message>
+        <source>Diese Runde ist schon gewertet. Der Rückzug wird in der nächsten Runde eingetragen: erst die nächste Runde anlegen, dann dort „Sonderfall …“ › „Paar zieht zurück …“.</source>
+        <translation>This round has already been scored. Record the withdrawal in the next round: create the next round first, then choose “Special case …” › “Couple withdraws …” there.</translation>
+    </message>
+    <message>
         <source>Nr. %1: Verwarnung – %2</source>
         <translation>No. %1: warning – %2</translation>
     </message>
@@ -14103,6 +14131,10 @@ Really draw again?</translation>
     <message>
         <source>Schon verwarnt (%1). Beim zweiten Verstoß folgt die Disqualifikation: Sonderfall „Ausfall / Disqualifikation …“.</source>
         <translation>Already warned (%1). A second offence means disqualification: special case “Withdrawal / disqualification …”.</translation>
+    </message>
+    <message>
+        <source>Ohne Ersatz werden die Gruppen der Wertungsrichter ungleich groß. Die nächste Runde lässt sich dann erst starten, wenn ein Ersatz da ist oder ein weiterer herausgenommen wird.</source>
+        <translation>Without a replacement the adjudicator groups will be of unequal size. The next round can then only be started once a replacement is available or another adjudicator is removed.</translation>
     </message>
     <message>
         <source>Kreuze gesamt</source>
@@ -20447,6 +20479,10 @@ Caution: rounds have already been judged. Under the other version the sequence o
     <message>
         <source>Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.</source>
         <translation>Waiting for the connection to the main computer. Nothing was saved.</translation>
+    </message>
+    <message>
+        <source>%1 Turnierfenster sind offen, jedes belegt Speicher. Nicht mehr gebrauchte bitte schließen.</source>
+        <translation>%1 competition windows are open and each one uses memory. Please close those you no longer need.</translation>
     </message>
     <message>
         <source>Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)</source>
@@ -29722,6 +29758,10 @@ Reason for the competition report:</translation>
         <translation>Calculate the combined result from a Standard and a Latin competition</translation>
     </message>
     <message>
+        <source>Für dieses Turnier ist Startgeld bezahlt: %1. Die Buchungen bleiben stehen; zurückgezahlt wird nichts von selbst.</source>
+        <translation>Entry fees have been paid for this competition: %1. The bookings remain; nothing is refunded automatically.</translation>
+    </message>
+    <message>
         <source>Die errechnete Kombination „%1“ entfällt.</source>
         <translation>The calculated combined result “%1” is dropped.</translation>
     </message>
@@ -29806,6 +29846,10 @@ Reason for the competition report:</translation>
     <message>
         <source>nur %1</source>
         <translation>only %1</translation>
+    </message>
+    <message>
+        <source>%1 Turnierende offen</source>
+        <translation>%1 not yet closed</translation>
     </message>
     <message>
         <source>Turniere</source>
@@ -30082,10 +30126,6 @@ Click opens “%2”</translation>
     <message>
         <source>Wertungen da</source>
         <translation>marks received</translation>
-    </message>
-    <message>
-        <source>%1 ohne Turnierende</source>
-        <translation>%1 to be completed</translation>
     </message>
     <message>
         <source>Turnierende offen</source>
@@ -30953,10 +30993,6 @@ To install it, quit Tanzturnier and open the package.</translation>
         <translation>Custom version: lists and report show “%1”.</translation>
     </message>
     <message>
-        <source>Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.</source>
-        <translation>No competitions yet. Create them under “Competitions” or on the left via “New competition”.</translation>
-    </message>
-    <message>
         <source> (eigen)</source>
         <translation> (custom)</translation>
     </message>
@@ -31147,6 +31183,10 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
     <message>
         <source>Fassung des TAF-Reglements für die TAF-Turniere dieser Veranstaltung</source>
         <translation>Version of the TAF rules for the TAF competitions of this event</translation>
+    </message>
+    <message>
+        <source>Noch keine Turniere. Über das Menü „Turnier“ → „Neues Turnier“ oder auf der Seite „Turniere“ anlegen.</source>
+        <translation>No competitions yet. Add one via the menu “Competition” → “New competition” or on the “Competitions” page.</translation>
     </message>
     <message>
         <source>In dieser Veranstaltung sind schon Runden gewertet. Nach einer anderen Fassung können Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, wie sie sind. Der Turnierbericht vermerkt die Umstellung.</source>

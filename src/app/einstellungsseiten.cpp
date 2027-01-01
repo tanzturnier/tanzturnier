@@ -9,6 +9,7 @@
 
 #include "kern/errechnetekombination.h"
 #include "kern/kombiniert.h"
+#include "kern/startgeld.h"
 
 #include <QCheckBox>
 #include <QDate>
@@ -324,6 +325,10 @@ bool TurniereSeite::darfLoeschen(Kontext &k, QWidget *fenster, int i)
                                          .arg(std::count_if(f->meldungen.begin(), f->meldungen.end(), [&](const Meldung &m) { return m.ursprungTurnierId == t.id; }));
     if (hatWertungen(t))
         frage += QLatin1Char('\n') + tr("Das Turnier enthält schon Wertungen – sie gehen verloren.");
+    // R2-KW-6: Bezahltes Geld bleibt gebucht und muss von Hand erstattet werden.
+    if (const Cent bezahlt = berechneStartgeld(*k.v).turniere[static_cast<size_t>(i)].bezahlt; bezahlt > 0)
+        frage += QLatin1Char('\n') + tr("Für dieses Turnier ist Startgeld bezahlt: %1. Die Buchungen bleiben stehen; zurückgezahlt wird nichts von selbst.")
+                                         .arg(anzeigeZahl(betragText(bezahlt)));
     for (const ErrechneteKombination &e : k.v->errechneteKombinationen)
         if (e.standardId == t.id || e.lateinId == t.id)
             frage += QLatin1Char('\n') + tr("Die errechnete Kombination „%1“ entfällt.").arg(qs(kombinationstitel(*k.v, e)));

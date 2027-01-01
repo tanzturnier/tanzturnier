@@ -193,11 +193,8 @@ void open(Hauptfenster &f, Buehne &b, WdsfGegenstelle &wdsf, const QString &pfad
     const Bild soll2{{Starter, starter2}, {Richter, "A B C D F"}, {Weiter, "101 102 103 104 105"}, {Raus, "106 107 108 110 112 113 114"},
                      {Summen, "101=23 102=22 103=20 104=18 105=16 106=11 107=11 108=9 110=7 112=5 113=5 114=3"},
                      {Ausgefallen, ""}, {Disqualifiziert, "110"}, {Plaetze, "106=6-7 107=6-7 108=8 110=12 112=9-10 113=9-10 114=11"}};
-    // Der Reiter „Runden“ rechnet den Schnitt für sich und kennt die Wahl der Chairperson nicht: 7 statt 5 weiter (Bericht, P2);
-    // hinter dem Disqualifizierten zählt er einen Platz zu gut (R2-SK-3) und nennt ihn wie der Ablauf ohne Platz (R2-AG-5).
-    const QList<Ausnahme> reiter{{Quelle::Runden, Weiter, "101 102 103 104 105 106 107", "Schnitt der Chairperson fehlt im Reiter"},
-                                 {Quelle::Runden, Raus, "108 110 112 113 114", "wie oben"},
-                                 {Quelle::Runden, Plaetze, "108=8 112=9-10 113=9-10 114=11", "wie oben; 110 steht dort als „disq.“"}};
+    // OP-3: Der Reiter „Runden“ zeigt den Schnitt der Chairperson; den Disqualifizierten nennt er ohne Platz (R2-AG-5).
+    const QList<Ausnahme> reiter{{Quelle::Runden, Plaetze, ohne(soll2[Plaetze], 110), "110 steht dort als „disq.“"}};
     const Ausnahme qualifikation{Quelle::Ablauf, Plaetze, ohne(soll2[Plaetze], 110), "R2-AG-5"};
     // Aushang und Tablet nennen den 12. Platz, aber nicht, dass 110 disqualifiziert ist (R2-AG-5).
     const QList<Ausnahme> ohneD{{Quelle::Druck, Disqualifiziert, "", "R2-AG-5"}, {Quelle::Tablet, Disqualifiziert, "", "R2-AG-5"}};

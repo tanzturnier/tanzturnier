@@ -176,6 +176,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME stammdaten_eingabe COMMAND tanzturnier --selbsttest)
     set_tests_properties(stammdaten_eingabe PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=stammdaten;TANZTURNIER_KEIN_NETZ=1")
+    # Befunde zu Turnierablauf und Fenstern.
+    add_test(NAME ablauffenster COMMAND tanzturnier --selbsttest)
+    set_tests_properties(ablauffenster PROPERTIES TIMEOUT 300
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=ablauffenster;TANZTURNIER_KEIN_NETZ=1")
     # Hoffnungsrunde im geführten Ablauf: Dialog, Zurücknehmen, Korrektur, Zusammenführen.
     add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120

@@ -1576,6 +1576,25 @@ QWidget *AblaufSeite::baueWertung()
     // Die Liste der Vermerke und „Vermerk entfernen“ erscheinen erst mit dem ersten Vermerk.
     auto *knoepfe = new QHBoxLayout;
     m_ausfallPaar = m_sonderMenue->addAction(tr("Ausfall / Disqualifikation …"));
+    m_ausfallPaar->setObjectName(QStringLiteral("ausfallPaar"));
+    // R2-UX-2: Vorkommnisse nicht erst am Turnierende, solange man sie noch weiß.
+    m_vorkommnis = m_sonderMenue->addAction(tr("Vorkommnis notieren …"));
+    m_vorkommnis->setObjectName(QStringLiteral("vorkommnis"));
+    connect(m_vorkommnis, &QAction::triggered, this, [this] {
+        Turnier *t = turnier();
+        if (!t)
+            return;
+        const QString titel = tr("Vorkommnis notieren"), feld = tr("Besonderes Vorkommnis (steht im Turnierbericht):");
+        const QString text = (m_text ? m_text(titel, feld) : QInputDialog::getMultiLineText(this, titel, feld)).trimmed();
+        t = turnier(); // während des Dialogs kann das Netz den Stand ersetzt haben
+        if (!t || text.isEmpty())
+            return;
+        std::string &alle = t->ablauf.vorkommnisse;
+        alle += (alle.empty() ? "" : "\n") + text.toStdString();
+        t->ablauf.berichtErstellt = false;
+        geaendert();
+        aktualisiereStatus();
+    });
     m_nichtAngetreten = m_sonderMenue->addAction(tr("Nicht angetreten …"));
     m_schritt = m_sonderMenue->addAction(tr("Schrittbegrenzung …"));
     m_verwarnung = m_sonderMenue->addAction(tr("Verwarnung …"));
@@ -2487,8 +2506,10 @@ QWidget *AblaufSeite::baueEnde()
             return;
         const QString titel = tr("Trotzdem abschließen");
         const QString frageText = tr("Begründung für den Abschluss trotz offener Punkte (steht im Turnierbericht):");
-        const QString grund = m_text ? m_text(titel, frageText) : QInputDialog::getMultiLineText(this, titel, frageText);
-        if (grund.isNull())
+        // R2-UX-6: „OK“ ohne Text liefert auch einen Null-String; abgebrochen hat nur, wer nicht „OK“ gedrückt hat.
+        bool ok = true;
+        const QString grund = m_text ? m_text(titel, frageText) : QInputDialog::getMultiLineText(this, titel, frageText, {}, &ok);
+        if (!ok || (m_text && grund.isNull()))
             return;
         if (grund.trimmed().isEmpty()) {
             meldung(titel, tr("Ohne Begründung ist ein Abschluss trotz offener Punkte nicht möglich."));
@@ -2568,10 +2589,11 @@ bool AblaufSeite::frage(const QString &titel, const QString &text, const QString
 
 QString AblaufSeite::netzhinweis() const
 {
+    const QString monitor = QStringLiteral("\n\n") + tr("Auf dem Saalmonitor erscheint das Ergebnis damit sofort.");
     const auto e = m_k.v ? ladeExportEinstellungen(*m_k.v) : std::nullopt;
     if (!e || !e->live || !e->hochladen)
-        return {};
-    return QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
+        return monitor;
+    return monitor + QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
 }
 
 AblaufSeite::Gleichstandwahl AblaufSeite::frageGleichstand(const QString &titel, const QString &text) const
@@ -2983,9 +3005,10 @@ void AblaufSeite::aktualisiereSonderfaelle()
     // Auch im Check-in: dass zu wenige Paare kommen, zeigt sich erst dort.
     m_ausfall->setVisible(s == Ablaufschritt::Pruefung || s == Ablaufschritt::Checkin);
     m_ausfallmeldung->setVisible(t->ablauf.zustand == Ablaufzustand::Ausgefallen && meldetAnEsv(*t));
+    m_vorkommnis->setVisible(s != Ablaufschritt::Turnierende && t->ablauf.zustand != Ablaufzustand::Abgeschlossen); // dort steht das Feld
     m_extern->setVisible(ermittlung && (istAuswahlrunde(*r) || istDuellfinale(*r)) && !r->einzelvortrag); // Vorträge: „Startfolge festlegen …“
     m_wrGruppen->setVisible(ermittlung && !r->wrGruppen.empty());
-    m_rueckzug->setVisible(ermittlung);
+    m_rueckzug->setVisible(ermittlung || (s == Ablaufschritt::Qualifikation && r && !ajs));
     m_nachmeldenSonder->setVisible(ermittlung && t->ablauf.runde == 0);
     m_nachmeldenSonder->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
     const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
@@ -2993,7 +3016,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
     const Runde *jetzige = runde(); // TAF-A49: In einem Battle rückt niemand nach
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && verbandDesTurniers(*t) != Verband::DTV && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung und nicht beim DTV (F5)
-    m_ausfallPaar->setVisible(wertung);
+    // R2-UX-3: Auch beim Blick auf die Qualifikation wird disqualifiziert oder zurückgezogen.
+    const bool quali = s == Ablaufschritt::Qualifikation && r && !ajs;
+    m_ausfallPaar->setVisible(wertung || quali);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_schritt->setVisible(wertung && verbandDesTurniers(*t) == Verband::DTV); // Regel der TSO
@@ -5473,6 +5498,12 @@ void AblaufSeite::rueckzugDialog()
     Runde *r = runde();
     if (!t || !r)
         return;
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation) { // die gewertete Runde bleibt, wie sie ist
+        meldung(starterText(*m_k.v, *t, tr("Paar zieht zurück")),
+                tr("Diese Runde ist schon gewertet. Der Rückzug wird in der nächsten Runde eingetragen: erst die nächste "
+                   "Runde anlegen, dann dort „Sonderfall …“ › „Paar zieht zurück …“."));
+        return;
+    }
     const auto kandidaten = nachrueckKandidaten(*t, t->ablauf.runde);
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Mehrere Gleichplatzierte entscheidet „Nachrücken“.
     const bool ruecktNach = kandidaten.size() == 1 && verbandDesTurniers(*t) != Verband::WDSF; // nur WDSF
@@ -7100,6 +7131,10 @@ void AblaufSeite::ausfallDialog()
     art->addItems({tr("nicht angetreten"), tr("Aufgabe"), tr("Verletzung"), tr("Disqualifikation")});
     art->setPlaceholderText(tr("bitte wählen"));
     art->setCurrentIndex(-1);
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation) { // nach der Wertung: in der Regel eine Disqualifikation
+        ab->setCurrentIndex(danach);
+        art->setCurrentIndex(static_cast<int>(Ausfallart::Disqualifikation));
+    }
     auto *entsch = new QCheckBox(tr("entschuldigt"), &d);
     auto *grund = new QLineEdit(&d);
     form->addRow(starterText(*m_k.v, *t, tr("Paar")), paar);
@@ -7326,6 +7361,8 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
     r->ausfaelle.push_back(a);
     geaendert();
     fuelleWertung();
+    if (t->ablauf.schritt == Ablaufschritt::Qualifikation)
+        fuelleQualifikation();
     if (istPlatzierungsrunde(*r)) // wer nicht mehr tanzt, bekommt keinen Platz: weiter zum nächsten Feld
         maskeOffen() ? m_maske->tabelle()->verlasseGesperrtes() : m_zettel->verlasseAusfall();
     aktualisiereStatus();
@@ -7948,7 +7985,12 @@ void AblaufSeite::wrAusfallDialog()
     const Ersatzpruefung ersatz = pruefeWertungsrichterErsatz(turnierHatBegonnen(*t), chair, fassung);
     QDialog d(this);
     d.setWindowTitle(tr("Wertungsrichter: Ausfall / Tausch"));
-    auto *form = new QFormLayout(&d);
+    // R2-FL-2: Bei großer Schrift rollt der Inhalt, die Knöpfe darunter bleiben auf dem Bildschirm.
+    auto *aussen = new QVBoxLayout(&d);
+    auto *inhalt = new QWidget;
+    auto *form = new QFormLayout(inhalt);
+    form->setContentsMargins(0, 0, 0, 0);
+    aussen->addWidget(rollbar(inhalt, true));
     auto *wr = new QComboBox(&d);
     wr->setObjectName(QStringLiteral("wrAusfallWer"));
     wr->setPlaceholderText(tr("bitte wählen"));
@@ -8156,6 +8198,20 @@ void AblaufSeite::wrAusfallDialog()
     zahlWarnung->ensurePolished();
     zahlWarnung->setMinimumWidth(430);
     zahlWarnung->setMinimumHeight(zahlWarnung->heightForWidth(430));
+    // R3-DTV-Z-02: Formation mit WR-Gruppen. Nur Warnung, die Sperre greift erst vor der nächsten Runde.
+    std::size_t gruppen = 0;
+    for (const Runde &x : t->runden)
+        gruppen = std::max(gruppen, x.wrGruppen.size());
+    auto *gruppenWarnung = new QLabel(QStringLiteral("⚠ ") + tr("Ohne Ersatz werden die Gruppen der Wertungsrichter ungleich groß. Die nächste Runde "
+                                                             "lässt sich dann erst starten, wenn ein Ersatz da ist oder ein weiterer herausgenommen wird."),
+                                      &d);
+    gruppenWarnung->setObjectName(QStringLiteral("wrAusfallGruppenWarnung"));
+    gruppenWarnung->setWordWrap(true);
+    setzeTextrolle(gruppenWarnung, Farbrolle::Fehler);
+    gruppenWarnung->ensurePolished();
+    gruppenWarnung->setMinimumWidth(430);
+    gruppenWarnung->setMinimumHeight(gruppenWarnung->heightForWidth(430));
+    const bool gruppenUngleich = gruppen > 1 && !t->wertungsrichterIds.empty() && (t->wertungsrichterIds.size() - 1) % gruppen != 0;
     auto *entschieden = new QLineEdit(&d);
     entschieden->setObjectName(QStringLiteral("wrAusfallEntschieden"));
     entschieden->setPlaceholderText(tr("Name und Funktion, z. B. LTV-Sportwart, telefonisch"));
@@ -8202,6 +8258,7 @@ void AblaufSeite::wrAusfallDialog()
         form->setRowVisible(eignungsHinweis, zeigeEignung);
         form->setRowVisible(warnung, ohneChair && kandidat->isEnabled());
         form->setRowVisible(zahlWarnung, wdsf && !nur && weiter->isChecked() && weiter->isEnabled());
+        form->setRowVisible(gruppenWarnung, gruppenUngleich && !nur && weiter->isChecked() && weiter->isEnabled());
         form->setRowVisible(entschieden, ohneChair && kandidat->isEnabled());
         form->setRowVisible(neuePerson, neu);
         form->setRowVisible(neuHinweis, neu || (kandidat->isEnabled() && !neuGesperrt.isEmpty()));
@@ -8256,6 +8313,7 @@ void AblaufSeite::wrAusfallDialog()
     else
         form->addRow(QString(), weniger);
     form->addRow(QString(), zahlWarnung);
+    form->addRow(QString(), gruppenWarnung);
     form->addRow(QString(), ersetzen);
     form->addRow(tr("Ersatz"), kandidat);
     form->addRow(QString(), eignungsHinweis);
@@ -8269,7 +8327,7 @@ void AblaufSeite::wrAusfallDialog()
         form->addRow(QString(), streichen);
     form->addRow(tr("Begründung"), grund);
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
-    form->addRow(k);
+    aussen->addWidget(k);
     wirkung(); // erst jetzt stehen alle Zeilen im Formular
     auto freigabe = [=] {
         // Wer getauscht wird, muss nicht ausgefallen sein: Der Knopf nennt, was geschieht.
@@ -9125,22 +9183,24 @@ bool AblaufSeite::weiter()
         const auto nummern = nummernErsteRunde(ohne, nurAnwesende), alle = nummernErsteRunde(*t, nurAnwesende);
         const bool neu = t->runden.empty();
         // Nach der Auslosung gesperrt: Eine schon gewertete Runde bleibt, eine leere wird mit der richtigen Zahl neu angelegt.
-        const bool nurSperre = !neu && t->runden.front().startnummern == alle;
-        const int starter = static_cast<int>(starterfeldErsteRunde(ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t)).size());
+        // Die erste Runde führt das Starterfeld, ohne Freilose und Sternchenpaare (G-A12).
+        const auto feld = starterfeldErsteRunde(ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t));
+        const bool nurSperre = !neu && t->runden.front().startnummern == starterfeldErsteRunde(*t, nurAnwesende, regelnDesTurniers(*m_k.v, *t));
+        const int starter = static_cast<int>(feld.size());
         if (const int offen = nurAnwesende ? offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) : 0; neu && offen > 0
             && !frage(tr("Erste Runde"),
                       starterText(*m_k.v, *t, offen == 1 ? tr("1 Paar ist noch offen. Runde mit %1 Paaren anlegen?").arg(starter)
                                                          : tr("%1 Paare sind noch offen. Runde mit %2 Paaren anlegen?").arg(offen).arg(starter)),
                       tr("Runde anlegen")))
             return false;
-        if (neu || (t->runden.front().startnummern != nummern && !(nurSperre && erfassteWertungen(t->runden.front()) > 0))) {
+        if (neu || (t->runden.front().startnummern != feld && !(nurSperre && erfassteWertungen(t->runden.front()) > 0))) {
             // Wie im Reiter „Runden“: Zahl der Wertungen nennen, vorher sichern, Vorgabe „Nein“.
             if (!neu
                 && !bestaetigeRundenErsetzen(this, m_k, *t, 0, true, tr("Erste Runde"),
                                              starterText(*m_k.v, *t, nurSperre ? tr("Gesperrte Paare tanzen nicht mit. Die erste Runde wird mit %1 Paaren neu angelegt.")
                                                                                : tr("Die Anwesenheit hat sich geändert. Die erste Runde "
                                                                                     "wird mit %1 Paaren neu angelegt."))
-                                                 .arg(nummern.size()),
+                                                 .arg(starter),
                                              m_frage, m_meldung))
                 return false;
             t = turnier(); // nach der Sicherung neu holen

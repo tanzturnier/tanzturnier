@@ -93,6 +93,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufformationselbsttest.cpp
     ablaufwdsfformationselbsttest.cpp
     rundenselbsttest.cpp
+    ablauffensterselbsttest.cpp
     hoffnungsrundenselbsttest.cpp
     tafselbsttest.cpp
     turnierfenster.h

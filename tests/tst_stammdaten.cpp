@@ -1127,7 +1127,13 @@ private slots:
         QVERIFY(!endergebnisFuerUnterlagen(t));
         t.ablauf.schritt = Ablaufschritt::Turnierende;
         QVERIFY(endergebnisFuerUnterlagen(t));
-        // Die Übersicht zählt es als erledigt und nennt das offene Turnierende.
+        // R2-UX-4: Die Übersicht zählt es nicht als erledigt, sondern nennt das offene Turnierende.
+        {
+            Veranstaltung allein;
+            allein.turniere = {t};
+            QCOMPARE(berechneUebersicht(allein).erledigt, 0);
+            QCOMPARE(berechneUebersicht(allein).gesamt(), 1);
+        }
         const int index = static_cast<int>(&t - v.turniere.data());
         QCOMPARE(berechneUebersicht(v).ohneTurnierende, (std::vector<int>{index}));
         // Mitgeführt in einer Kombination: Stand des führenden.

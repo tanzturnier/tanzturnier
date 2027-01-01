@@ -28,8 +28,8 @@ struct Standgruppe {
     int laufen = 0;
     int offen = 0;
     int ausgefallen = 0;
-    int ohneTurnierende = 0; // in `erledigt` enthalten: Ergebnis da, aber nicht abgeschlossen
-    int gesamt() const { return erledigt + laufen + offen; }
+    int ohneTurnierende = 0; // Ergebnis da, aber nicht abgeschlossen; nicht in `erledigt` (R2-UX-4)
+    int gesamt() const { return erledigt + ohneTurnierende + laufen + offen; }
 };
 
 // Eine Angabe der Vorbereitung: Turniere mit und ohne sie.
@@ -64,12 +64,13 @@ struct Uebersicht {
     std::vector<int> turniere;
     std::vector<int> laufende;
     std::vector<int> naechste;
-    std::vector<int> ohneTurnierende; // Ergebnis da (zählt als erledigt), „Turnier abschließen“ fehlt noch
+    std::vector<int> ohneTurnierende; // Ergebnis da, „Turnier abschließen“ fehlt noch; zählt nicht als erledigt
     int erledigt = 0;
     int laufen = 0;
     int offen = 0;
     int ausgefallen = 0;
-    int gesamt() const { return erledigt + laufen + offen; }
+    int unfertig = 0; // Turnierende offen, mit den mitgeführten
+    int gesamt() const { return erledigt + unfertig + laufen + offen; }
     // Meldungen ohne abgemeldete; Starter und Vereine ohne Doppel.
     int starts = 0;
     int starter = 0;

@@ -53,6 +53,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
@@ -429,7 +430,8 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     bedienung->setWordWrap(true);
     ll->addWidget(bedienung);
 
-    auto *rechts = new QWidget(split);
+    // R2-FL-4: Bei großer Schrift rollt die Spalte, die Auswertung behält Zeilen.
+    auto *rechts = new QWidget;
     auto *rl = new QVBoxLayout(rechts);
     rl->setContentsMargins(abstand::kKlein, 0, 0, 0);
     rl->addWidget(new QLabel(tr("<b>Auswertung</b>"), rechts));
@@ -442,7 +444,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_auswertung->verticalHeader()->setDefaultSectionSize(24);
     m_auswertung->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_auswertung->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    m_auswertung->setMinimumHeight(48); // wird es eng, gibt die Tabelle nach und nicht der Text darunter
+    m_auswertung->setMinimumHeight(6 * m_auswertung->fontMetrics().height()); // Kopf und drei Zeilen
     rl->addWidget(m_auswertung, 1);
     m_entscheidung = new Umbruchtext(rechts);
     m_entscheidung->setTextFormat(Qt::RichText);
@@ -465,6 +467,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
         aktualisiereAuswertung();
     });
     connect(m_naechste, &QPushButton::clicked, this, &RundenSeite::naechsteRundeKnopf_);
+    split->addWidget(rollbar(rechts));
     split->setStretchFactor(0, 5);
     split->setStretchFactor(1, 3);
     split->setChildrenCollapsible(false);
@@ -757,6 +760,7 @@ void RundenSeite::waehleRunde(int index)
         m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
     m_korrigieren->setVisible(beendetGesperrt() && !abgeschlossen(false));
     m_vorgabe->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
+    m_losen->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
     const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r) || istDuellfinale(*r); // Gruppen stehen fest
@@ -980,6 +984,8 @@ void RundenSeite::aktualisiereAuswertung()
         const int gewaehlt = m_schnitt->currentData().toInt();
         if (std::find(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(), gewaehlt) != e.moeglicheSchnitte.end())
             schnitt = gewaehlt;
+    } else if (std::find(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(), r->schnitt) != e.moeglicheSchnitte.end()) {
+        schnitt = r->schnitt; // OP-3: schon entschieden (Chairperson, geführter Ablauf)
     }
     {
         const QSignalBlocker b(m_schnitt);
@@ -1156,7 +1162,7 @@ bool RundenSeite::lose()
     Runde *r = runde();
     if (!t || !r || r->startnummern.empty())
         return false;
-    if (abgeschlossen())
+    if (abgeschlossen() || beendetGesperrt()) // UX3-3: eine getanzte Runde wird nicht neu ausgelost
         return false;
     if (hatAuslosung(*r)
         && !(m_frage && m_frage(tr("Neu auslosen"),
