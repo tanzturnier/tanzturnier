@@ -27,6 +27,21 @@ struct Ausfallkreuz {
 };
 std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int wertungsrichterId, bool ganzeRunde = false);
 
+// WDSF: Ein Wertungsrichter hat ein Paar angekreuzt, das dort nicht getanzt hat, und der Zettel ist schon abgegeben. Die
+// Chairperson lässt ihn ein anderes Paar nennen, das Kreuz wandert dorthin (Rückmeldung aus der Praxis, annahmen.h WDSF-K1).
+// Beim DTV darf niemand zum Ändern auffordern (TSO D 4.6, 5.7), dort gibt es das nicht.
+struct Kreuztausch {
+    int tanz = 0;          // Index in den Tänzen der Runde
+    int von = 0, nach = 0; // Startnummern
+};
+// Kreuze abgegebener Zettel, die sich umsetzen lassen; leer, wo es die Möglichkeit nicht gibt.
+std::vector<Ausfallkreuz> umsetzbareKreuze(const Turnier &t, const Runde &r, int wertungsrichterId);
+// Wer das Kreuz bekommen kann: tanzt dort und hat von diesem Wertungsrichter noch keins.
+std::vector<int> kreuzempfaenger(const Turnier &t, const Runde &r, int wertungsrichterId, int tanz);
+// Alle oder keins, mit Vermerk im Turnierbericht, auch vor dem Ende der Runde. Leer: umgesetzt, sonst der Grund.
+std::string setzeKreuzeUm(const Veranstaltung &v, Turnier &t, int rundenIndex, int wertungsrichterId, const std::vector<Kreuztausch> &tausch,
+                          const std::string &angeordnetVon, const std::string &jetzt);
+
 // --- Kreuzsummen je Wertungsrichter --------------------------------------------
 
 int zettelsumme(const Runde &r, int wertungsrichterId, int startnummer); // -1 = offen

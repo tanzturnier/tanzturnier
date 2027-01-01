@@ -3,6 +3,9 @@
 #include "kern/regelfassung.h"
 
 #include "kern/ablauf.h"
+#include "kern/auswertung.h"
+#include "kern/rundenablauf.h"
+#include "kern/satz.h"
 #include "kern/skating.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -102,6 +105,68 @@ std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int id
                     if (s < r.wertungen[d].size() && spalte < r.wertungen[d][s].size() && r.wertungen[d][s][spalte] != 0)
                         l.push_back({static_cast<int>(d), static_cast<int>(s)});
     return l;
+}
+
+std::vector<Ausfallkreuz> umsetzbareKreuze(const Turnier &t, const Runde &r, int id)
+{
+    if (verbandDesTurniers(t) != Verband::WDSF || erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze || !zettelErfasst(t, r, id))
+        return {};
+    return ausfallkreuze(t, r, id);
+}
+
+std::vector<int> kreuzempfaenger(const Turnier &t, const Runde &r, int id, int tanz)
+{
+    std::vector<int> l;
+    const std::size_t spalte = spalteVon(t, r, id);
+    if (tanz < 0 || tanz >= static_cast<int>(r.wertungen.size()))
+        return l;
+    const auto &zeilen = r.wertungen[static_cast<std::size_t>(tanz)];
+    for (std::size_t s = 0; s < r.startnummern.size() && s < zeilen.size(); ++s)
+        if (spalte < zeilen[s].size() && zeilen[s][spalte] == 0 && !feldDurchAusfall(r, tanz, static_cast<int>(s)))
+            l.push_back(r.startnummern[s]);
+    return l;
+}
+
+std::string setzeKreuzeUm(const Veranstaltung &v, Turnier &t, int ri, int id, const std::vector<Kreuztausch> &tausch,
+                          const std::string &angeordnetVon, const std::string &jetzt)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return satz("Die Runde gibt es nicht.");
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return satz("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+    if (angeordnetVon.empty())
+        return satz("Es fehlt, wer die Änderung angeordnet hat.");
+    if (tausch.empty())
+        return satz("Es ist kein Kreuz zum Umsetzen gewählt.");
+    Runde neu = t.runden[static_cast<std::size_t>(ri)]; // erst an einer Kopie: alle oder keins
+    const std::size_t spalte = spalteVon(t, neu, id);
+    const auto &taenze = effektiveTaenze(t, neu);
+    const auto stelle = [&neu](int nr) {
+        return static_cast<std::size_t>(std::find(neu.startnummern.begin(), neu.startnummern.end(), nr) - neu.startnummern.begin());
+    };
+    std::string was;
+    for (const Kreuztausch &k : tausch) {
+        const auto falsch = umsetzbareKreuze(t, neu, id);
+        const auto frei = kreuzempfaenger(t, neu, id, k.tanz);
+        if (std::none_of(falsch.begin(), falsch.end(), [&](const Ausfallkreuz &x) {
+                return x.tanz == k.tanz && neu.startnummern[static_cast<std::size_t>(x.starter)] == k.von;
+            }))
+            return satz("Bei Nr. %1 steht kein Kreuz, das sich umsetzen lässt.", k.von);
+        if (std::find(frei.begin(), frei.end(), k.nach) == frei.end())
+            return satz("Nr. %1 kann das Kreuz nicht bekommen: Das Paar tanzt dort nicht oder hat schon eins.", k.nach);
+        auto &zeilen = neu.wertungen[static_cast<std::size_t>(k.tanz)];
+        zeilen[stelle(k.von)][spalte] = 0;
+        zeilen[stelle(k.nach)][spalte] = 1;
+        was += (was.empty() ? "" : "; ") + satz("%1 Nr. %2 → Nr. %3", taenze[static_cast<std::size_t>(k.tanz)], k.von, k.nach);
+    }
+    t.runden[static_cast<std::size_t>(ri)] = std::move(neu);
+    const Wertungsrichter *w = findeWertungsrichter(v, id);
+    unterlagenVeraltet(t);
+    vermerke(t, jetzt, "Chairperson",
+             satz("%1, Wertungsrichter %2: Kreuze für Paare, die nicht getanzt haben, nach der Abgabe umgesetzt: %3. Angeordnet von %4, "
+                  "das neue Paar nannte der Wertungsrichter.",
+                  rundenName(t, ri), w && !w->kennung.empty() ? w->kennung : wrKennung(static_cast<int>(spalte)), was, angeordnetVon));
+    return {};
 }
 
 // --- Kreuzsummen je Wertungsrichter --------------------------------------------

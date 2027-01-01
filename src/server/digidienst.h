@@ -223,7 +223,8 @@ public:
     // Vergleicht die übernommenen Bögen mit den gültigen Wertungen in `v` und hält neue Unterschiede im Protokoll fest
     // (Eintrag `handaenderung`). Läuft bei jedem setzeVeranstaltung mit; vorher eigens aufrufen, wenn die Änderung
     // von einem anderen Rechner kommt. `beimLaden`: erst beim Öffnen bemerkt.
-    void pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden = false);
+    // `begruendung`: warum geändert wurde, etwa auf Anordnung der Chairperson.
+    void pruefeHandaenderungen(const Veranstaltung &v, const QString &wer, bool beimLaden = false, const QString &begruendung = {});
     // Alle Abgaben, Korrekturen und Änderungen eines Turniers für den Abgleich (kern/digivergleich.h).
     DigiVergleichsdaten vergleichsdaten(int turnierId) const;
     // Von der Oberfläche nach `bogenAbgesendet`: Bogen ins Modell übernommen?

@@ -251,6 +251,7 @@ public:
     QString gerichtswechselText(bool auchLaufende = false) const;
     QAction *wrAusfallAktion() const { return m_wrAusfall; }
     QAction *nichtAngetretenAktion() const { return m_nichtAngetreten; }
+    QAction *kreuzeUmsetzenAktion() const { return m_kreuzeUmsetzen; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
     bool bestaetigeGenehmigung(const QString &durch);
     // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
@@ -498,6 +499,7 @@ private:
     void waehleWertungsrichter(int index);
     void ausfallDialog();
     void nichtAngetretenDialog(); // nach der Runde bemerkt: mehrere auf einmal austragen
+    void kreuzeUmsetzenDialog();
     void schrittDialog();
     void verwarnungDialog(); // TAF H.9
     void trickGeaendert(int runde);
@@ -674,6 +676,7 @@ private:
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
     QAction *m_nichtAngetreten = nullptr;
+    QAction *m_kreuzeUmsetzen = nullptr; // WDSF, auf Anordnung der Chairperson
     QAction *m_vorkommnis = nullptr, *m_ausfallPaar = nullptr, *m_schritt = nullptr, *m_trick = nullptr, *m_relegation = nullptr, *m_verwarnung = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
