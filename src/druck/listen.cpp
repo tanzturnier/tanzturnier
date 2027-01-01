@@ -1908,19 +1908,26 @@ Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
     s.spalten = {{tx("Nr."), 0.7, true},
                  {tx("Paar"), 5},
                  {tx("Verein"), 4},
-                 {tx("Kreuze"), 0.9, true}};
+                 {istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? tx("Punkte") : tx("Kreuze"), 0.9, true}};
+    int freilose = 0; // MT3-5: weiter, ohne in dieser Runde getanzt zu haben
     QStringList verwarnt; // Schrittbegrenzung (docs/anforderungen-dtv.md 4.5, additiv 2026-12-26)
     for (int nr : sortiert(weiter)) {
         const Starter *st = starterMitNummer(v, t, nr);
         if (const std::string wo = schrittverwarnungVorhanden(v, t, nr); !wo.empty())
             verwarnt << tx("Nr. %1 (%2): %3").arg(nr).arg(kernsatz(QString::fromStdString(wo)), tx("Verwarnung wegen Schrittbegrenzung"));
         s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), vereinUndLtv(t, st),
-                          QString::number(kreuzeVon(t, *r, nr))}});
+                          summenText(*r, kreuzeVon(t, *r, nr))}});
+        if (std::find(r->startnummern.begin(), r->startnummern.end(), nr) == r->startnummern.end()) {
+            ++freilose;
+            s.zeilen.last().zellen.last() = tx("Freilos");
+        }
     }
     s.hinweise << (das ? tx("%1 von %2 Paaren erreichen das %3.") : tx("%1 von %2 Paaren erreichen die %3."))
-                      .arg(weiter.size())
+                      .arg(static_cast<int>(weiter.size()) - freilose)
                       .arg(gestartetePaare(t, *r))
                       .arg(das ? gebeugt.mid(4) : ziel);
+    if (freilose > 0)
+        s.hinweise << tx("Dazu %1 mit Freilos.").arg(freilose);
     const auto nummern = [](const std::vector<int> &l) {
         QStringList n;
         for (int nr : sortiert(l))
@@ -2049,7 +2056,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
                         x += tanz[i][static_cast<std::size_t>(k)] ? 1 : 0;
                 z.zellen << QString::number(x);
             }
-            z.zellen << QString::number(kreuzeVon(t, *r, r->startnummern[i]));
+            z.zellen << summenText(*r, kreuzeVon(t, *r, r->startnummern[i]));
             u.zeilen << z;
         }
         d.abschnitte << u;

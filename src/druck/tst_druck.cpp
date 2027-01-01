@@ -825,6 +825,35 @@ private slots:
                 QVERIFY2(texte(e).join(u'|').contains(QStringLiteral("90")), qPrintable(texte(e).join(u'|')));
             const Dokument einzeln = erzeuge(v, {Liste::AjsEinzelwertungen, 0, 0});
             QVERIFY2(einzeln.fehler.isEmpty(), qPrintable(einzeln.fehler));
+            // OP-4, MT3-5: Nach einer Auswahlrunde stehen Punkte (nicht 0,000) unter „Punkte“; ein Freilos zählt eigens.
+            Veranstaltung z = v;
+            Turnier &u = z.turniere[0];
+            u.runden[0].art = Rundenart::Zwischenrunde;
+            u.runden[0].phase.clear();
+            u.runden[0].phasentyp.reset();
+            u.runden[0].zuQualifizieren = u.runden[0].schnitt = 1;
+            u.runden[0].beendet = "2026-12-20T10:00:00";
+            const int sieger = team ? 12 : 11;
+            Runde folge = u.runden[0];
+            folge.art = Rundenart::Endrunde;
+            folge.beendet.clear();
+            folge.ajs.wertungen.clear();
+            folge.startnummern = {sieger, 13};
+            meldePaar(z, u, 13, "Max", "Muster", "Erika", "Beispiel", "TSC Erfunden", "TBW", Anwesenheit::Anwesend);
+            u.runden.push_back(folge);
+            const Dokument q = erzeuge(z, {Liste::QualifiziertePaare, 0, 0});
+            QVERIFY2(q.fehler.isEmpty(), qPrintable(q.fehler));
+            QCOMPARE(q.abschnitte[0].spalten.last().titel, QStringLiteral("Punkte"));
+            QVERIFY2(q.abschnitte[0].zeilen[0].zellen.last() != QStringLiteral("0,000") && q.abschnitte[0].zeilen[0].zellen.last().contains(u','),
+                     qPrintable(q.abschnitte[0].zeilen[0].zellen.last()));
+            QCOMPARE(q.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("Freilos"));
+            const QString hinweise = q.abschnitte[0].hinweise.join(u'|');
+            QVERIFY2(hinweise.startsWith(QStringLiteral("1 von 2 ")) && hinweise.contains(QStringLiteral("Dazu 1 mit Freilos.")), qPrintable(hinweise));
+            const Dokument qu = erzeuge(z, {Liste::Qualifikationsuebersicht, 0, -1});
+            QVERIFY2(qu.fehler.isEmpty(), qPrintable(qu.fehler));
+            QCOMPARE(qu.abschnitte[0].spalten[3].titel, QStringLiteral("Punkte"));
+            QVERIFY2(!qu.abschnitte[0].zeilen[0].zellen[3].startsWith(u'0') && qu.abschnitte[0].zeilen[0].zellen[3].contains(u','),
+                     qPrintable(qu.abschnitte[0].zeilen[0].zellen[3]));
         }
     }
 
