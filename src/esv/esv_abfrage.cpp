@@ -90,6 +90,10 @@ int main(int argc, char **argv)
         aus << l.id << "  " << l.titel << " " << l.vorname << " " << l.nachname << "  " << l.club.name << " (" << l.club.ltv.name << ")  "
             << l.lizenzen.join(QLatin1Char(' ')) << "\n";
     };
+    const auto jahr = [&](int gefragt, int geliefert, const QString &ablehnung) {
+        if (const QString h = esvJahrhinweis(gefragt, geliefert, ablehnung); !h.isEmpty())
+            err << h << "\n";
+    };
     QByteArray inhalt;
 
     if (was == QLatin1String("pruefen")) {
@@ -169,15 +173,19 @@ int main(int argc, char **argv)
         });
     } else if (was == QLatin1String("funktionaer")) {
         c.funktionaer(a(1), a(2).toInt(), [&](const EsvErgebnis<EsvLizenztraeger> &e) {
-            if (gut(e.fehler))
+            if (gut(e.fehler)) {
+                jahr(a(2).toInt(), e.jahr, e.ablehnung);
                 lizenz(e.wert);
+            }
             fertig();
         });
     } else if (was == QLatin1String("funktionaere")) {
         c.funktionaere(a(1).toInt(), [&](const EsvErgebnis<QList<EsvLizenztraeger>> &e) {
-            if (gut(e.fehler))
+            if (gut(e.fehler)) {
+                jahr(a(1).toInt(), e.jahr, e.ablehnung);
                 for (const auto &l : e.wert)
                     lizenz(l);
+            }
             fertig();
         });
     } else if (was == QLatin1String("aufstiegstabelle")) {

@@ -88,6 +88,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     });
     // Lizenzträger: eine bekannte Person mit Lizenz, eine ohne; alles andere 404
     int lizenzAnfragen = 0;
+    bool lehneJahrAb = false; // Lizenzträger mit Jahr: 400
+    const auto jahrFalsch = [] { return HttpAntwort("application/json", "{\"code\":400,\"fehler\":\"Jahr unzulässig\"}", HttpStatus::BadRequest); };
     const auto lizenztraeger = [&](const QString &id, const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
@@ -104,7 +106,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     http.route(QStringLiteral("/api/v1/funktionaer/<arg>"), HttpMethode::Get,
                [&](const QString &id, const HttpAnfrage &a) { return lizenztraeger(id, a); });
     http.route(QStringLiteral("/api/v1/funktionaer/<arg>/<arg>"), HttpMethode::Get,
-               [&](const QString &id, int, const HttpAnfrage &a) { return lizenztraeger(id, a); });
+               [&](const QString &id, int, const HttpAnfrage &a) { return lehneJahrAb ? ++lizenzAnfragen, jahrFalsch() : lizenztraeger(id, a); });
     // Gesamtliste: Theo Tanne führt eine Turnierleiterlizenz, Britta Buche nicht
     int listenAnfragen = 0;
     QByteArray weitere; // zusätzliche Einträge der Gesamtliste
@@ -116,7 +118,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                                                "{\"id\":\"DE100000022\",\"vorname\":\"Bert\",\"nachname\":\"Busch\",\"staat\":\"GER\",\"lizenzen\":[\"WR-C\"]}" + weitere + "]");
     };
     http.route(QStringLiteral("/api/v1/funktionaere"), HttpMethode::Get, alle);
-    http.route(QStringLiteral("/api/v1/funktionaere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) { return alle(a); });
+    http.route(QStringLiteral("/api/v1/funktionaere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) { return lehneJahrAb ? ++listenAnfragen, jahrFalsch() : alle(a); });
     http.route(QStringLiteral("/api/v1/turniere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
@@ -1071,6 +1073,44 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         pruefe(erst == QPair<int, int>{1, 2} && inhalt && bewahrt && dann == QPair<int, int>{0, 2} && erneut == QPair<int, int>{1, 2},
                QStringLiteral("ESV-Lizenzen: Gesamtliste einmal geladen, danach aus dem Bestand, einzeln nur Fehlende, „Erneut abrufen“ lädt neu (%1/%2 %3/%4 %5/%6 %7%8)")
                    .arg(erst.first).arg(erst.second).arg(dann.first).arg(dann.second).arg(erneut.first).arg(erneut.second).arg(inhalt).arg(bewahrt));
+
+        // Rückmeldung aus der Praxis (400 beim Abruf der Lizenzträger): Die ESV nimmt das Jahr der Veranstaltung nicht an.
+        // Gezeigt und gespeichert wird der Stand des laufenden Jahres als solcher, geladen nur einmal.
+        {
+            QFile::remove(esvBestandDatei());
+            lehneJahrAb = true;
+            const int heuer = QDate::currentDate().year(), naechstes = heuer + 1;
+            Veranstaltung w;
+            w.datumVon = QStringLiteral("%1-03-13").arg(naechstes).toStdString();
+            w.wertungsrichter = {v.wertungsrichter[0], v.wertungsrichter[1]};
+            w.wertungsrichter[0].esvLizenzen = {};
+            w.wertungsrichter[1].esvLizenzen = {};
+            w.wertungsrichter[1].esvLizenzen.abgerufen = "2026-12-01"; // schon für das richtige Jahr da
+            w.wertungsrichter[1].esvLizenzen.jahr = naechstes;
+            w.wertungsrichter[1].esvLizenzen.lizenzen = {"WR-A-Std"};
+            EsvLizenzDialog e1(w);
+            const auto einmal = zaehle([&] { ruhe(e1); });
+            const QString zelle = e1.tabelle()->item(0, 5)->text(), meldung = e1.meldung()->text();
+            const EsvLizenzstand &s = w.wertungsrichter[0].esvLizenzen;
+            const bool ehrlich = zelle.contains(QStringLiteral("WR-C")) && zelle.contains(QString::number(heuer)) && s.jahr == heuer
+                                 && meldung.contains(QString::number(naechstes)) && meldung.contains(QStringLiteral("Jahr unzulässig"))
+                                 && w.wertungsrichter[1].esvLizenzen.jahr == naechstes && esvBestand().lizenzjahr() == heuer
+                                 && esvLizenztext(s, naechstes).contains(QString::number(heuer)) && esvLizenztext(s, heuer) == QStringLiteral("WR-C");
+            EsvLizenzDialog e2(w);
+            const auto nochmal = zaehle([&] { ruhe(e2); });
+            Turnier t;
+            t.ausEsv = true;
+            t.datum = w.datumVon;
+            Funktionaer leitung;
+            leitung.name = "Eins";
+            leitung.verbandsId = "DE100000031";
+            const QString warnung = leitungslizenzWarnung(leitung, t, esvBestand());
+            pruefe(einmal == QPair<int, int>{2, 0} && nochmal == QPair<int, int>{0, 0} && ehrlich && e2.meldung()->text().contains(QString::number(naechstes))
+                       && warnung.contains(QString::number(heuer)) && warnung.contains(QStringLiteral("selbst prüfen")),
+                   QStringLiteral("ESV-Lizenzen: Jahr abgelehnt (400), Stand des laufenden Jahres gekennzeichnet und nur einmal geladen (%1/%2 %3/%4 %5)")
+                       .arg(einmal.first).arg(einmal.second).arg(nochmal.first).arg(nochmal.second).arg(ehrlich));
+            lehneJahrAb = false;
+        }
 
         // Import aus dem ZWE-Portal mit leerem Bestand: ein Abruf für alle, der Name aus dem Export bleibt
         QFile::remove(esvBestandDatei());

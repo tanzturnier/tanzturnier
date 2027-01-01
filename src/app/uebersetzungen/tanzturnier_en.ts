@@ -18075,6 +18075,18 @@ Unlock for changes?</translation>
         <translation>The ESV considers the data invalid (400).</translation>
     </message>
     <message>
+        <source>Die ESV hält die Daten für ungültig (400): %1</source>
+        <translation>The ESV considers the data invalid (400): %1</translation>
+    </message>
+    <message>
+        <source>Auch ohne Angabe des Jahres lehnt sie ab.</source>
+        <translation>It also refuses without the year.</translation>
+    </message>
+    <message>
+        <source>Die ESV gibt die Lizenzen für %1 nicht heraus. Geladen ist der Stand für %2; ob die Lizenzen auch %1 gelten, ist nicht geprüft.</source>
+        <translation>The ESV does not release the licences for %1. The status for %2 is loaded; whether the licences are also valid in %1 has not been checked.</translation>
+    </message>
+    <message>
         <source>Die ESV kennt diesen Eintrag nicht.</source>
         <translation>The ESV does not know this entry.</translation>
     </message>
@@ -18484,6 +18496,14 @@ You can correct it and upload it again for up to four hours after the end of the
     <message>
         <source>Abruf beendet.</source>
         <translation>Lookup finished.</translation>
+    </message>
+    <message>
+        <source>%1 (Lizenzjahr %2)</source>
+        <translation>%1 (licence year %2)</translation>
+    </message>
+    <message>
+        <source>Zu %1 (%2) kennt das Programm nur den Lizenzstand %3; für %4 gibt die ESV keinen heraus. Bitte die Turnierleiterlizenz selbst prüfen.</source>
+        <translation>For %1 (%2) the program only has the licence status for %3; the ESV does not release one for %4. Please check the Tournament Director licence yourself.</translation>
     </message>
     <message numerus="yes">
         <source>%n Person(en) aus der ESV aktualisiert.</source>

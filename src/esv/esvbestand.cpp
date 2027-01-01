@@ -60,13 +60,19 @@ bool gueltig(const QDateTime &geladen, const QDateTime &jetzt)
 }
 } // namespace
 
-void EsvBestand::setzeLizenztraeger(const QList<EsvLizenztraeger> &liste, int lizenzjahr)
+void EsvBestand::setzeLizenztraeger(const QList<EsvLizenztraeger> &liste, int lizenzjahr, int gefragt)
 {
     m_lizenztraeger.clear();
     m_jahr = lizenzjahr;
+    m_gefragt = gefragt == lizenzjahr ? 0 : gefragt;
     for (const EsvLizenztraeger &l : liste)
         if (!l.id.trimmed().isEmpty())
             m_lizenztraeger.insert(l.id.trimmed().toUpper(), l);
+}
+
+bool EsvBestand::beantwortet(int jahr, int laufendes) const
+{
+    return hatLizenztraeger() && (m_jahr == jahr || (m_gefragt > 0 && m_gefragt == jahr && m_jahr == laufendes));
 }
 
 const EsvLizenztraeger *EsvBestand::lizenztraeger(const QString &deNummer) const
@@ -152,6 +158,8 @@ QByteArray verpacke(const EsvBestand &b)
         l.append(QJsonArray{x.id, x.wdsfMin, x.titel, x.vorname, x.nachname, x.club.id, x.club.name, x.club.ltv.id, x.club.ltv.name, x.staat,
                             QJsonArray::fromStringList(x.lizenzen)});
     QJsonObject o{{"jahr", b.m_jahr}, {"lizenztraeger", l}, {"nachmelder", nachmelder}};
+    if (b.m_gefragt > 0) // additiv 2027-01-01
+        o["gefragt"] = b.m_gefragt;
     if (b.lizenzenGeladen.isValid())
         o["lizenzenGeladen"] = b.lizenzenGeladen.toUTC().toString(Qt::ISODate);
     return qCompress(QJsonDocument(o).toJson(QJsonDocument::Compact));
@@ -180,7 +188,7 @@ bool entpacke(const QByteArray &daten, EsvBestand &b)
             x.lizenzen << jmc(z);
         liste << x;
     }
-    b.setzeLizenztraeger(liste, d.object()["jahr"].toInt());
+    b.setzeLizenztraeger(liste, d.object()["jahr"].toInt(), d.object()["gefragt"].toInt());
     b.lizenzenGeladen = QDateTime::fromString(d.object()["lizenzenGeladen"].toString(), Qt::ISODate);
     const QJsonObject nachmelder = d.object()["nachmelder"].toObject();
     for (auto it = nachmelder.begin(); it != nachmelder.end(); ++it) {

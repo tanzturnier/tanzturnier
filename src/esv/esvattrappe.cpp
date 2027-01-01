@@ -40,6 +40,9 @@ QString fehlertext(int code)
     }
 }
 
+// Wortlaut erfunden; den der ESV kennen wir nicht.
+HttpAntwort jahrAbgelehnt(const QString &jahr) { return meldung(400, fehlertext(400), QStringLiteral("Jahr %1 nicht zulässig").arg(jahr)); }
+
 const O kLtv{{"id", 10}, {"name", "TBW"}};
 O verein(int id, const QString &name) { return {{"id", id}, {"name", name}, {"ltv", kLtv}}; }
 
@@ -324,6 +327,8 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
         if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaer/") + id + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a,
                            "funktionaer", false))
             return *v;
+        if (lehneJahrAb && !jahr.isEmpty())
+            return jahrAbgelehnt(jahr);
         for (const auto &e : alleLizenztraeger())
             if (e.toObject().value("id").toString() == id) {
                 O o = e.toObject();
@@ -340,6 +345,8 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
         if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaere") + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a, "funktionaere",
                            false))
             return *v;
+        if (lehneJahrAb && !jahr.isEmpty())
+            return jahrAbgelehnt(jahr);
         return daten("funktionaere", json(alleLizenztraeger()));
     };
     get(QStringLiteral("/funktionaere"), [funktionaere](const HttpAnfrage &a) { return funktionaere(QString(), a); });

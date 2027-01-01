@@ -142,6 +142,8 @@ class Startseite(kontext: Context, private val s: Stil, private val gross: Boole
         liste.addView(text(ort, GRAD_KLEIN, s.tinte), LayoutParams(MATCH, WRAP))
     }
 
+    fun unterListe(v: View) = liste.addView(v, LayoutParams(MATCH, WRAP).apply { topMargin = s.r(3.0) })
+
     /** Angabe zum Gerät: oben klein was, darunter der Wert. */
     fun angabe(was: Int, wert: String, farbe: Int = s.tinte, punkt: Boolean = false) = daten.angabe(context.getString(was), wert, farbe, punkt)
 
