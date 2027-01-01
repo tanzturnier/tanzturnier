@@ -62,6 +62,19 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase 
 // Kreuze hat (TAF L.3.2 b); sonst, und wenn das auf weniger als zwei zutrifft, alle.
 int hoechstensMitMajoritaet(const Turnier &t, int ri, const Phase &p);
 
+// Vorgegebene Zahl der Weiterkommenden (zielzahl@1, Diamond Cup, TSO F I 4.12.3): Phase der Runde, sonst nullptr.
+// Anders als bei kreuzphase gilt das Feld des Einzels: Wer einen Tanz auslässt, kommt mit seinen Kreuzen weiter.
+const Phase *zielzahlphase(const Turnier &t, int ri, const Regelwerk &regeln);
+// So viele von `n` Startern sollen nach der Phase weiterkommen („weiter“, ohne Angabe alle).
+int zielzahlBei(const Phase &p, int n);
+// „weiter“ mit allen Gleichstehenden; wären es mehr als „hoechstens“, die größte Zahl darunter, bei der alle Gleichen
+// zusammenbleiben (TSO F I 6.5.4.4). Gezählt werden die Kreuze nach wertungskreuze (Parameter „runden“).
+Schnittanalyse zielzahlschnitte(const Turnier &t, int ri, const Phase &p, const Regelwerk &regeln);
+// Zahl aus den Parametern eines Bausteins, 0 = nicht angegeben.
+int zahlParameter(const Bausteinbezug &b, const char *name);
+// Runde `ri`, angelegt für die Phase: Zielzahl und die früheren Runden, deren Kreuze mitzählen.
+void setzeZielangaben(Runde &r, const Phase &p, int ri);
+
 // Schnitt nach Kreuzsumme für Solo und Duo (kreuzschnitt@1, I 60.5): Teiler ist
 // die Kreuzvorgabe der Runde, Gleichstehende am Teiler kommen mit weiter.
 // Endrunde mit 6; Gleichstand bis Platz 7: mit 7 (nach einer Zwischenrunde

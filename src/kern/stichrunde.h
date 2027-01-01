@@ -97,6 +97,10 @@ bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln);
 // Index der Stichrunde dieses Zwecks in Turnier::stichrunden, -1 = keine.
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck);
 
+// Ist die Stichrunde um Platz 1 eine Entscheidung (Einzel, Diamond Cup: TSO Anhang 2 Regel 11) und keine Vorschrift des
+// Ablaufs (Formation G I 15.4; TAF L.3.3, dort wird sie bis zur Entscheidung wiederholt)?
+bool stichrundeNachWahl(const Turnier &t, const Regelwerk &regeln);
+
 // Wer entscheidet über die Stichrunde um Platz 1 („Veranstalter“, „Turnierleiter“, „Chairperson“).
 std::string zustaendigFuerPlatzEins(const Regelwerk &regeln);
 

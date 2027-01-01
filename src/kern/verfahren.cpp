@@ -28,7 +28,7 @@ Rundenergebnis werteKreuzsumme(const Turnier &t, const Runde &r)
     // wie bisher im Gesamtergebnis und bei den Ausgeschiedenen.
     e.auswertbar = true;
     e.liegtVor = kreuzeLiegenVor(r);
-    const std::vector<int> summen = kreuzsummenDerRunde(r); // je Starter wie r.startnummern
+    const std::vector<int> summen = wertungskreuze(t, r); // je Starter wie r.startnummern
     // WDSF HB 1.22: Wer sich vor der Runde zurückzieht, ist Letzter, auch hinter Paaren mit 0 Kreuzen.
     const std::vector<int> da = verbandDesTurniers(t) == Verband::WDSF ? antretendePaare(r) : r.startnummern;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i)

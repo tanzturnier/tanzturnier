@@ -606,6 +606,8 @@ struct Runde {
     int schnitt = 0;
     std::string schnittBegruendung;
     std::vector<Nachruecker> nachgerueckt;
+    int zielzahl = 0;                    // Starter für die nächste Runde, wo sie nicht der Kreuzvorgabe entspricht (zielzahl@1): 0 = wie zuQualifizieren, -1 = alle; lesen mit zielDerRunde
+    std::vector<int> kreuzeAusRunden;    // Rundenindex: Die Kreuze dieser früheren Runden zählen für Auswahl und Rang mit (kern/rundenablauf.h, wertungskreuze)
     std::vector<int> feldBehalten;       // Feld nach der Runde davor, trotz dem diese Runde so geblieben ist („Runde behalten“)
     int schnittVorschlag = 0;            // Vorschlag bei dieser Wahl (0 = unbekannt); weicht er später ab, wurde korrigiert
     std::string beendet;                 // ISO 8601, Zeitpunkt des Rundenendes (Pausenhinweis)

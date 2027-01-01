@@ -492,6 +492,10 @@ QJsonObject json(const Runde &r)
             a.append(QJsonObject{{"startnummer", x.startnummer}, {"fuer", x.fuer}});
         o["nachgerueckt"] = a;
     }
+    if (r.zielzahl != 0)
+        o["zielzahl"] = r.zielzahl;
+    if (!r.kreuzeAusRunden.empty())
+        o["kreuzeAusRunden"] = json(r.kreuzeAusRunden);
     if (!r.feldBehalten.empty())
         o["feldBehalten"] = json(r.feldBehalten);
     if (!r.lifts.empty()) {
@@ -686,6 +690,8 @@ Runde runde(const QJsonValue &v, int format)
     r.ausfaelle = ausfaelleAus(o["ausfaelle"]);
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
+    r.zielzahl = o["zielzahl"].toInt();
+    r.kreuzeAusRunden = zahlen(o["kreuzeAusRunden"]);
     r.feldBehalten = zahlen(o["feldBehalten"]);
     for (const auto &e : o["lifts"].toArray()) {
         const auto j = e.toObject();
@@ -850,6 +856,19 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
             if (feld.contains(nr))
                 return QSATZ(".direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst").arg(text(nr));
             gesehen.insert(nr.toInt());
+        }
+    }
+    if (const QJsonValue z = ro["zielzahl"]; !z.isUndefined() && (!z.isDouble() || z.toDouble() != z.toInt() || z.toInt() < -1 || z.toInt() == 0))
+        return QSATZ(".zielzahl: weder -1 noch eine Zahl ab 1 (%1)").arg(text(z));
+    if (const QJsonValue l = ro["kreuzeAusRunden"]; !l.isUndefined()) {
+        // Sonst zählte eine Runde doppelt oder eine, die es nicht gibt.
+        QSet<int> gesehen;
+        if (!l.isArray() || l.toArray().isEmpty())
+            return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(l));
+        for (const QJsonValue &n : l.toArray()) {
+            if (!n.isDouble() || n.toDouble() != n.toInt() || n.toInt() < 0 || n.toInt() >= ri || gesehen.contains(n.toInt()))
+                return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(n));
+            gesehen.insert(n.toInt());
         }
     }
     if (ro.contains(QLatin1String("schnappschuss"))) {
@@ -1944,7 +1963,11 @@ QJsonObject nachJson(const Veranstaltung &v)
     const bool platzangaben = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
         return dqPlatzFrei(t) || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
     });
-    QJsonObject o{{"format", platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
+    // Ebenso mit eigener Zielzahl oder Kreuzen aus mehreren Runden (Diamond Cup): Ein älterer Stand ließe andere Paare weiter.
+    const bool zielzahl = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.zielzahl != 0 || !r.kreuzeAusRunden.empty(); });
+    });
+    QJsonObject o{{"format", zielzahl ? kFormatZielzahl : platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
             {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
             {"titel", q(v.titel)},
             {"datumVon", q(v.datumVon)},

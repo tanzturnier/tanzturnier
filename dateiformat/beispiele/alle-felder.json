@@ -57,7 +57,7 @@
    "maxPaare": 10
   }
  ],
- "format": 8,
+ "format": 9,
  "funktionaere": [
   {
    "ausEsv": true,
@@ -749,10 +749,14 @@
       11
      ],
      "eingabe": "papier",
+     "kreuzeAusRunden": [
+      0
+     ],
      "startnummern": [
       12
      ],
      "wertungen": [],
+     "zielzahl": 1,
      "zuQualifizieren": 1
     },
     {

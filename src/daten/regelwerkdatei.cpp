@@ -1384,7 +1384,7 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
         const QJsonObject j = arten[i].toObject();
         if (schema2)
             p.nurBekannte(j, W, {"name", "startgruppen", "startklassen", "turnierarten", "turnierformen", "taenzeJeKlasse",
-                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "partner", "bezeichnungen", "ablauf", "ablaufJeForm",
+                                 "startklassenJeGruppe", "kommentar", "teilnehmer", "partner", "bezeichnungen", "ablauf", "ablaufJeForm", "ablaufJeStartgruppe",
                                  "wertungsrichter", "trickbegrenzung", "esv", "status", "fundstellen", "regeln", "zusammenlegungen", "zusatzgruppen",
                                  "fundstellenErsatz", "starterzahlen", "wertungsrichtereinsatz", "kombination", "startbuch"});
         else
@@ -2472,6 +2472,24 @@ void leseArtablauf(Pruefer &p, const QJsonObject &j, const QString &W, Artablauf
         else
             a.ablaufJeForm.emplace_back(it.key().toStdString(), it.value().toString().toStdString());
     }
+    const QJsonArray jg = p.liste(j, W, "ablaufJeStartgruppe", false);
+    for (int i = 0; i < jg.size(); ++i) {
+        const QString G = W + QStringLiteral(".ablaufJeStartgruppe[%1]").arg(i);
+        if (!jg[i].isObject()) {
+            p.fehl(G, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject o = jg[i].toObject();
+        p.nurBekannte(o, G, {"startgruppe", "turnierformen", "ablauf", "kommentar", "fundstellen"});
+        Gruppenablauf g;
+        g.startgruppe = p.text(o, G, "startgruppe");
+        g.turnierformen = p.texte(o, G, "turnierformen");
+        if (o.value(QLatin1String("turnierformen")).isArray() && g.turnierformen.empty())
+            p.fehl(G + QStringLiteral(".turnierformen"), QStringLiteral("mindestens ein Kürzel erwartet"));
+        g.ablauf = p.text(o, G, "ablauf");
+        fundstellenListe(p, o, G);
+        a.ablaufJeStartgruppe.push_back(std::move(g));
+    }
     if (!j.contains(QLatin1String("ablauf")) && !j.contains(QLatin1String("ablaufJeForm")))
         p.fehl(W + QStringLiteral(".ablauf"), QStringLiteral("fehlt (Pflichtfeld in Schema 2: „ablauf“ oder „ablaufJeForm“)"));
     if (j.contains(QLatin1String("wertungsrichter"))) {
@@ -2505,7 +2523,7 @@ void leseBeispiele(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
             continue;
         }
         const QJsonObject bo = bl[i].toObject();
-        p.nurBekannte(bo, B, {"name", "ablauf", "wettbewerbsart", "turnierform", "starter", "wertungsrichter", "runden", "erwartet",
+        p.nurBekannte(bo, B, {"name", "ablauf", "wettbewerbsart", "turnierform", "startgruppe", "starter", "wertungsrichter", "runden", "erwartet",
                               "kommentar"});
         Beispielrechnung b;
         b.name = p.text(bo, B, "name");
@@ -2514,6 +2532,7 @@ void leseBeispiele(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
         b.ablauf = p.text(bo, B, "ablauf");
         b.wettbewerbsart = p.text(bo, B, "wettbewerbsart", false);
         b.turnierform = p.text(bo, B, "turnierform", false);
+        b.startgruppe = p.text(bo, B, "startgruppe", false);
         b.starter = p.zahlen(bo, B, "starter");
         b.wertungsrichter = p.zahl(bo, B, "wertungsrichter", 1);
         b.kommentar = p.text(bo, B, "kommentar", false);
