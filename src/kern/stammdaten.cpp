@@ -309,7 +309,21 @@ void entferneTurnier(Veranstaltung &v, int index)
 {
     if (index < 0 || index >= static_cast<int>(v.turniere.size()))
         return;
-    entferneTurnierAusZeitplan(v, v.turniere[static_cast<size_t>(index)].id);
+    const int weg = v.turniere[static_cast<size_t>(index)].id;
+    entferneTurnierAusZeitplan(v, weg);
+    // Ist es ein Partnerturnier, bleiben seine Paare im führenden und gehören dann diesem. Die ID darf nirgends stehen bleiben:
+    // Sonst fehlen sie in der ESV-Datei, und das nächste neue Turnier mit dieser ID wäre ungefragt Partner.
+    for (Turnier &f : v.turniere) {
+        if (std::erase(f.kombination.mitTurnierIds, weg) == 0)
+            continue;
+        for (Meldung &m : f.meldungen)
+            if (m.ursprungTurnierId == weg) {
+                m.ursprungTurnierId = 0;
+                f.ablauf.esvErstellt = false; // die gespeicherte ESV-Datei nennt sie noch nicht
+            }
+        if (!f.kombination.gesetzt())
+            f.kombination = {}; // auch der Genehmigungsvermerk galt nur dieser Kombination
+    }
     gibPartnermeldungenZurueck(v, v.turniere[static_cast<size_t>(index)]); // die Paare der Partner bleiben gemeldet
     v.turniere.erase(v.turniere.begin() + index);
     raeumeErrechneteKombinationen(v);

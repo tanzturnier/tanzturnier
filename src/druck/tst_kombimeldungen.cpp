@@ -352,6 +352,29 @@ private slots:
         }
     }
 
+    // Prüfrunde 3: Beim Löschen des Partners blieb seine ID im führenden Turnier stehen. Seine Paare fehlten in der
+    // ESV-Datei, und das nächste neue Turnier bekam die ID und war ungefragt Partner.
+    void partnerLoeschen()
+    {
+        Veranstaltung v = kombiniert();
+        v.turniere[kF].ablauf.esvErstellt = true;
+        const int weg = v.turniere[kP].id;
+        entferneTurnier(v, kP);
+        const Turnier &f = v.turniere[kF];
+        QCOMPARE(f.meldungen.size(), std::size_t(8));
+        for (const Meldung &m : f.meldungen)
+            QCOMPARE(m.ursprungTurnierId, 0);
+        QVERIFY(!f.kombination.gesetzt() && f.kombination.genehmigtVon.empty());
+        QVERIFY(!f.ablauf.esvErstellt);
+        QCOMPARE(esv::erzeugeErgebnis(v, kF, {}).dokument.object().value(QStringLiteral("starter")).toArray().size(), 8);
+        Turnier neu = v.turniere[kF];
+        neu.id = weg; // so vergibt das Programm die frei gewordene ID wieder
+        neu.meldungen.clear();
+        v.turniere.push_back(neu);
+        QVERIFY(partnerturniere(v, v.turniere[kF]).empty());
+        QVERIFY(!fuehrendesTurnier(v, v.turniere.back()));
+    }
+
     // Alle Meldewege in beliebiger Folge. Der erwartete Stand steht daneben und folgt nur aus den Regeln: kombiniert zählt
     // jeder Starter einmal, sonst je Turnier einmal.
     void zufall_data()

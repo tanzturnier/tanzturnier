@@ -451,7 +451,8 @@ private slots:
         // Je Tanz andere Gruppen: Das Paar muss in jedem Tanz an seine Stelle zurück.
         const auto gruppen = t.runden[0].auslosung.gruppen[0];
         t.runden[0].auslosung.gruppen = {gruppen, {gruppen[1], gruppen[0]}, gruppen, {gruppen[1], gruppen[0]}, gruppen};
-        t.runden[0].wertungen.assign(5, t.runden[0].wertungen[0]);
+        const auto ersterTanz = t.runden[0].wertungen[0]; // assign() darf nicht auf ein eigenes Element zeigen
+        t.runden[0].wertungen.assign(5, ersterTanz);
         const Veranstaltung anfang = v;
         QCOMPARE(ohneTanz(t), std::string());
         QCOMPARE(effektiveTaenze(t, t.runden[0]).size(), 4u);
