@@ -1095,7 +1095,6 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Startgeld|Rücknahme von #%1", "Reversal of #%1"},
         {"Startgeld|Rücknahme der Buchung vom %1", "Reversal of the payment of %1"},
         {"Startgeld|Rücknahme", "Reversal"},
-        {"Startgeld|Rücknahmen sind bei der Zahlart der zurückgenommenen Buchung abgezogen.", "Reversals are deducted under the payment method of the reversed payment."},
         {"Startgeld|Soll gesamt", "Total due"},
         {"Startgeld|Soll", "Due"},
         {"Startgeld|Stand", "Balance"},

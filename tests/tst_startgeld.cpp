@@ -351,6 +351,77 @@ private slots:
         QVERIFY(verein("TSC Blau") != a.vereine.end() && verein("TSC Blau")->starter == 2);
     }
 
+    // Prüfrunde 4, R4-TQ-4 und R4-KW-2: Jede Zahlart stimmt je Tag und je Kasse für sich, auch wenn eine Überweisung bar erstattet wird.
+    void zahlartenJeTagUndKasse()
+    {
+        Veranstaltung v = veranstaltung();
+        const auto buche = [&](Zahlung z, const char *zeit, const char *kasse) {
+            z.zeitpunkt = zeit;
+            z.rechner = kasse;
+            z.benutzer.clear();
+            return bucheZahlung(v, z).empty();
+        };
+        const char *sa = "2027-03-14T09:00:00", *so = "2027-03-15T10:00:00";
+        QVERIFY(buche(zahlung("b", 1, 1000), sa, "Kasse 1"));
+        QVERIFY(buche(zahlung("u", 1, 2000, Zahlart::Ueberweisung), sa, "Kasse 1"));
+        QVERIFY(buche(zahlung("s", 2, 300, Zahlart::Sonstige), sa, "Kasse 2"));
+        QVERIFY(buche(zahlung("b2", 2, 700), so, "Kasse 2"));
+        Zahlung r = ruecknahmeVon(*findeZahlung(v, "u"), "r", "", "", "");
+        QCOMPARE(r.art, Zahlart::Ueberweisung); // Vorgabe
+        r.art = Zahlart::Bar;
+        r.betrag = -1500;
+        QVERIFY(buche(r, so, "Kasse 2"));
+        Zahlung andere = *findeZahlung(v, "r");
+        andere.art = Zahlart::Ueberweisung;
+        QVERIFY(!bucheZahlung(v, andere).empty()); // dieselbe Kennung, andere Zahlart: nicht still als gebucht melden
+        Veranstaltung geladen;
+        QVERIFY(ausJson(nachJson(v), geladen));
+        const Startgeldabrechnung a = berechneStartgeld(geladen);
+        const auto arten = [](const StartgeldSumme &x) { return std::vector<Cent>{x.bar, x.ueberweisung, x.sonstige, x.bezahlt}; };
+        QCOMPARE(arten(a.gesamt), (std::vector<Cent>{200, 2000, 300, 2500}));
+        QCOMPARE(arten(a.jeTag.at("2027-03-14")), (std::vector<Cent>{1000, 2000, 300, 3300}));
+        QCOMPARE(arten(a.jeTag.at("2027-03-15")), (std::vector<Cent>{-800, 0, 0, -800}));
+        QCOMPARE(arten(a.jeKasse.at("Kasse 1")), (std::vector<Cent>{1000, 2000, 0, 3000}));
+        QCOMPARE(arten(a.jeKasse.at("Kasse 2")), (std::vector<Cent>{-800, 0, 300, -500}));
+    }
+
+    // Prüfrunde 4, R4-KW-2: Bar erstattete Überweisungen heben sich in der Kasse nicht auf und gehören beide nachgetragen.
+    void barErstatteteUeberweisungNachtragen()
+    {
+        const Zahlung u = zahlung("u", 1, 1500, Zahlart::Ueberweisung);
+        Zahlung r = ruecknahmeVon(u, "r", "", "", "");
+        using S = std::set<std::string>;
+        QCOMPARE(nichtNachzutragen({u, r}, veranstaltung()), (S{"u", "r"})); // gleiche Zahlart wie bisher
+        r.art = Zahlart::Bar;
+        QCOMPARE(nichtNachzutragen({u, r}, veranstaltung()), S{});
+    }
+
+    // Prüfrunde 4, R4-KW-1: Wird ein Partnerturnier gelöscht, schulden seine Paare weiter, was sie bis dahin schuldeten.
+    void partnerturnierGeloescht()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &f = v.turniere[0]; // 12,00, Zuschlag 5,00
+        v.turniere[1].nachmeldezuschlag = 300;
+        f.kombination.mitTurnierIds = {2};
+        for (Meldung &m : f.meldungen)
+            if (m.starterId != 1)
+                m.ursprungTurnierId = 2; // 2 nachgemeldet, 4 abgemeldet
+        Meldung &befreit = melde(v, f, 3), &eigen = melde(v, f, 5);
+        befreit.ursprungTurnierId = 2;
+        befreit.gebuehr.art = Gebuehrart::Befreit;
+        eigen.ursprungTurnierId = 2;
+        v.turniere[1].meldungen.clear();
+        const auto soll = [&](int s) { return startgeldDesStarters(v, s).soll; };
+        const std::vector<Cent> vorher{soll(1), soll(2), soll(3), soll(4), soll(5)};
+        QCOMPARE(vorher, (std::vector<Cent>{1200, 1800, 0, 0, 1500}));
+        entferneTurnier(v, 1);
+        QCOMPARE((std::vector<Cent>{soll(1), soll(2), soll(3), soll(4), soll(5)}), vorher);
+        QCOMPARE(meldungVon(v.turniere[0], 1)->gebuehr.art, Gebuehrart::Vorgabe); // eigene Paare des führenden unberührt
+        QCOMPARE(meldungVon(v.turniere[0], 5)->ursprungTurnierId, 0);
+        meldungVon(v.turniere[0], 4)->status = Meldestatus::Regulaer; // Abmeldung zurückgenommen: auch dann die bisherige Gebühr
+        QCOMPARE(soll(4), Cent(1500));
+    }
+
     // Was in die Prüfliste gehört, wenn der Hauptrechner eine ältere Fassung geöffnet hat (R2-KW-5): Eine Rücknahme,
     // deren Zahlung weder dort steht noch nachzutragen ist, darf nicht allein hinein.
     void ruecknahmeOhneIhreZahlung()

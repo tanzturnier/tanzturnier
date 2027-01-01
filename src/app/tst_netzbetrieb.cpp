@@ -3731,6 +3731,33 @@ private slots:
         QVERIFY(hrLog.readAll().contains("Zahlung von „AP1“ empfangen"));
     }
 
+    // Prüfrunde 4, R4-KW-2: Ein Arbeitsplatz zahlt eine Überweisung bar aus. Die Zahlarten stimmen an allen Rechnern.
+    void ueberweisungBarErstattet()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-r4kw2");
+        v.turniere[0].startgeld = 1200;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        Zahlung u = zahlung("u-1", 1, 1200);
+        u.art = Zahlart::Ueberweisung;
+        QVERIFY(a1.b->zahlungStellen(u));
+        QTRY_COMPARE_WITH_TIMEOUT(a2.v.zahlungen.size(), size_t(1), 5000);
+        Zahlung r = ruecknahmeVon(a2.v.zahlungen[0], "r-1", "2027-03-15T09:40:00", "AP2", "kasse");
+        r.art = Zahlart::Bar;
+        QVERIFY(a2.b->zahlungStellen(r));
+        for (const Platz *p : {&hr, &a1, &a2}) {
+            QTRY_COMPARE_WITH_TIMEOUT(p->v.zahlungen.size(), size_t(2), 5000);
+            const Startgeldabrechnung a = berechneStartgeld(p->v);
+            QCOMPARE(a.gesamt.bar, Cent(-1200));
+            QCOMPARE(a.gesamt.ueberweisung, Cent(1200));
+            QCOMPARE(a.jeTag.at("2027-03-15").bar, Cent(-1200));
+            QCOMPARE(a.jeTag.at("2027-03-15").ueberweisung, Cent(0));
+            QCOMPARE(a.jeKasse.at("AP2 (kasse)").bar, Cent(-1200));
+            QCOMPARE(a.jeKasse.at("AP2 (kasse)").ueberweisung, Cent(0));
+        }
+    }
+
     // Eine Buchung, während ein anderer Arbeitsplatz ein Turnier hält und
     // sendet, geht weder am Hauptrechner noch in der Datei noch dort verloren.
     void zahlungUeberlebtTurnierstandEinesSperrinhabers()

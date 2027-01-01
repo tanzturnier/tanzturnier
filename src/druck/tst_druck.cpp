@@ -3356,6 +3356,21 @@ private slots:
         QVERIFY(tag && tag->zeilen.size() == 1);
         QCOMPARE(tag->zeilen[0].zellen[4], QStringLiteral("30,00 €"));
         QVERIFY(abschnittMit(d, QStringLiteral("Einnahmen je Kasse")));
+        // Prüfrunde 4, R4-TQ-4 und R4-KW-2: je Zahlart eine Spalte, die Überweisung bar erstattet
+        Veranstaltung bar = mitStartgeld();
+        bar.zahlungen.back().art = Zahlart::Bar;
+        bar.zahlungen.back().zeitpunkt = "2026-12-20T09:45:00";
+        const Dokument db = startgeldabrechnung(bar);
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Tag"))->zeilen[0].zellen,
+                 QStringList({"19.12.2026", "30,00 €", "5,00 €", "0,00 €", "35,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Tag"))->zeilen[1].zellen,
+                 QStringList({"20.12.2026", "−5,00 €", "0,00 €", "0,00 €", "−5,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Kasse"))->zeilen[0].zellen,
+                 QStringList({"PC-1 (anna)", "30,00 €", "5,00 €", "0,00 €", "35,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Kasse"))->zeilen[1].zellen,
+                 QStringList({"PC-2 (ben)", "−5,00 €", "0,00 €", "0,00 €", "−5,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Kasse nach Zahlart"))->zeilen[0].zellen[1], QStringLiteral("25,00 €"));
+        QVERIFY(abschnittMit(db, QStringLiteral("Kasse nach Zahlart"))->hinweise.isEmpty()); // „bei der Zahlart der Zahlung abgezogen“ gilt nicht mehr
         const Abschnitt *verein = abschnittMit(d, QStringLiteral("Je Verein"));
         QVERIFY(verein && !verein->zeilen.isEmpty());
         // Offene: alle außer Nr. 101; Überzahlungen: Nr. 101
