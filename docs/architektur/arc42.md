@@ -789,7 +789,7 @@ Gebaut:
 - **Inhalt bleibt Inhalt.** Druck, PDF, HTML-Export, Web-Seiten (`src/server`, `src/html`), Videoeinblendungen und das Blatt im Designer behalten ihre festen Farben, weil Papier weiß ist.
 - **Mac-Muster** (nur macOS, unter `Q_OS_MACOS`):
   - vereinheitlichte Titel- und Werkzeugleiste im Hauptfenster;
-  - die Werkzeugleiste zeigt nur, was gerade geht: ohne geöffnete Veranstaltung ist sie leer, am Arbeitsplatz „nur Ansicht“ fehlt „Neues Turnier“ (`NativRahmen::zeigeAktionen`);
+  - die Werkzeugleiste zeigt nur, was gerade geht: ohne geöffnete Veranstaltung ist sie leer (`NativRahmen::zeigeAktionen`). „Neues Turnier“ steht nicht in der Leiste, sondern im Menü „Turnier“ und auf der Seite „Turniere“. „Digis“ öffnet die Übersicht der Wertungsgeräte;
   - „Über“ und „Beenden“ im Programmmenü (`AboutRole`, `QuitRole`);
   - Tastenkürzel über `QKeySequence::StandardKey` bzw. `Qt::CTRL`, das auf dem Mac ⌘ ergibt;
   - kleine Rückfragen, die zu genau einem Fenster gehören, als Sheet über `alsSheet()`, also fenstermodal. Unter Windows/Linux bleiben sie anwendungsmodal.
@@ -1764,3 +1764,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2027-01-01 | Solo und Duo Standard/Latein: Die ESV gibt die Kennung vor, sie steht am Turnier (`esvWettbewerbsart`, additiv) und geht unverändert zurück; ohne ESV-Herkunft kein ESV-Upload für WDSF-Turniere; Netzprotokoll 12 | Entscheidung des Nutzers zu SD-1 |
 | 2027-01-01 | Schreibende Aufrufe an ESV und WDSF gehen genau einmal hinaus (`http/einmalsenden.h`: Rumpf als nicht zurückspulbares Gerät ohne Puffer), weil Qt 6.8 nach einem Verbindungsabbruch selbst erneut sendet; Tests `tst_http::schreibendNurEinmal` | GitHub-Testlauf unter Linux, R2-ESV-7, R2-WS-2 |
 | 2027-01-01 | Wächter meldet keinen Hänger, wenn der Rechner überlastet war und das Programm weiterläuft (ADR-36, `rechnerUeberlastet`, `docs/diagnose.md`); Test `tst_diagnose::ueberlastung`, `waechter(ueberlast)` | Fehlerbericht WZA-570 |
+| 2027-01-01 | Werkzeugleiste auf dem Mac (8.12): „Neues Turnier“ entfällt, dafür „Digis“ (Übersicht der Wertungsgeräte) | Nutzerauftrag |
