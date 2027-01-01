@@ -151,6 +151,17 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                    .arg(sterne).arg(angelegt).arg(weiter).arg((gefragt + gemeldet).join(u' '), QString::fromStdString(weiterGesperrt(v, t, AblaufSeite::kontextFuer(v, &t, k.regelwerk)))));
     }
 
+    // UX3-3: eine getanzte, beendete Runde wird nicht neu ausgelost
+    {
+        neu();
+        waehle(0);
+        v.turniere[0].runden[0].beendet = "2026-12-19T12:00:00";
+        RundenSeite s(k);
+        s.zeige(0);
+        s.waehleRunde(0);
+        pruefe(!s.losKnopf()->isEnabled(), QStringLiteral("UX3-3: „Neu auslosen“ in der beendeten Runde gesperrt"));
+    }
+
 }
 
 } // namespace tz

@@ -757,6 +757,7 @@ void RundenSeite::waehleRunde(int index)
         m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
     m_korrigieren->setVisible(beendetGesperrt() && !abgeschlossen(false));
     m_vorgabe->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
+    m_losen->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
     const bool einzeln = r->einzelvortrag || hatSolotaenze(*t, *r) || istDuellfinale(*r); // Gruppen stehen fest
@@ -1156,7 +1157,7 @@ bool RundenSeite::lose()
     Runde *r = runde();
     if (!t || !r || r->startnummern.empty())
         return false;
-    if (abgeschlossen())
+    if (abgeschlossen() || beendetGesperrt()) // UX3-3: eine getanzte Runde wird nicht neu ausgelost
         return false;
     if (hatAuslosung(*r)
         && !(m_frage && m_frage(tr("Neu auslosen"),
