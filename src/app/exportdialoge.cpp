@@ -1286,7 +1286,7 @@ bool EsvDialog::sende()
     if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
         return fehler(tr("Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus "
                          "der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“)."));
-    if (const QString grund = ergebnis ? esv::uploadSperre(m_v.turniere[static_cast<size_t>(m_turnier)], d.endergebnis) : QString(); !grund.isEmpty())
+    if (const QString grund = ergebnis ? esv::uploadSperre(m_v, m_turnier, d.endergebnis) : QString(); !grund.isEmpty())
         return fehler(tr("Senden nicht möglich: %1").arg(kernText(grund)));
     if (!lizenzVorhanden())
         return false;

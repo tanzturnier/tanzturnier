@@ -772,6 +772,115 @@ private slots:
                 QCOMPARE(tab.value(regel).toArray()[s], soll.value(regel).toArray()[s]);
     }
 
+    // R2-TQ-8: Eine Entscheidung allein nach Regel 10 braucht die Skatingtabelle.
+    void skatingtabelleNurRegel10()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].runden[2].wertungen = {
+            {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}},
+            {{4, 4, 4}, {3, 3, 3}, {1, 1, 1}, {2, 2, 2}, {5, 5, 5}, {6, 6, 6}},
+        };
+        esv::Optionen o;
+        o.endergebnis = true;
+        const QJsonObject doc = esv::erzeugeErgebnis(v, 0, o).dokument.object();
+        const QJsonArray sk = doc.value("skatingtabellen").toArray();
+        QCOMPARE(sk.size(), 1);
+        QVERIFY(sk[0].toObject().value("regel10").isArray());
+    }
+
+    // R2-ESV-4: Kein ESV-Schlüssel für die Startgruppe (kombiniertes Feld) – das steht im Hinweis.
+    void startgruppeOhneSchluesselGemeldet()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].startgruppe = "Jug./Hgr.";
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        QVERIFY(starterMitNr(d.dokument.object(), 1).value("startgruppe").isNull());
+        QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [](const esv::Befund &b) {
+            return b.text.contains(QStringLiteral("Startgruppe")) && b.text.contains(QStringLiteral("Jug./Hgr."));
+        }));
+    }
+
+    // R2-ESV-5: Mitten in der Runde ist ein noch fehlender Zettel null, nicht „kein Kreuz“.
+    void fehlenderZettelIstNull()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier &t = v.turniere[0];
+        t.runden.resize(1);
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        Runde &r = t.runden[0];
+        r.erfassteZettel = {1, 2};
+        for (auto &tanz : r.wertungen)
+            for (auto &paar : tanz)
+                paar[2] = 0;
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        const QJsonArray runde = starterMitNr(d.dokument.object(), 1).value("wertung").toArray()[0].toArray();
+        QCOMPARE(runde[0].toArray(), (QJsonArray{1, 1, 2}));
+        QCOMPARE(runde[2].toArray(), (QJsonArray{QJsonValue::Null, QJsonValue::Null, QJsonValue::Null}));
+    }
+
+    // R3-WR-1, R3-WR-2: Solo und Synchro Duo der WDSF in Standard/Latein gehen wie beim DTV an die ESV.
+    void wdsfSoloUndDuoStdLat_data()
+    {
+        QTest::addColumn<QString>("art");
+        QTest::addColumn<QString>("schluessel");
+        QTest::newRow("Solo w") << "SoloWeiblich" << "Solo";
+        QTest::newRow("Solo m") << "SoloMaennlich" << "Solo";
+        QTest::newRow("Duo w") << "Synchro Duo weiblich" << "Duo";
+        QTest::newRow("Duo m") << "Synchro Duo männlich" << "Duo";
+    }
+
+    void wdsfSoloUndDuoStdLat()
+    {
+        QFETCH(QString, art);
+        QFETCH(QString, schluessel);
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].wettbewerbsart = art.toStdString();
+        v.turniere[0].turnierart = "Latein";
+        v.turniere[0].taenze = {"Samba", "Rumba"};
+        esv::Optionen o;
+        o.endergebnis = true;
+        const auto d = esv::erzeugeErgebnis(v, 0, o);
+        const QString fehler = fehlertexte(d.befunde).join(u'\n');
+        QVERIFY2(!fehler.contains(QStringLiteral("ESV-Schlüssel")), qPrintable(fehler));
+        const QJsonObject doc = d.dokument.object();
+        QCOMPARE(doc.value("ablauf").toArray()[2].toObject().value("typ").toString(), QStringLiteral("P"));
+        const QJsonObject s = starterMitNr(doc, 1);
+        QVERIFY(s.value("wettbewerbsart").isNull());
+        QCOMPARE(s.value("startgruppe").toString(), QStringLiteral("Hgr"));
+        QVERIFY(std::any_of(d.befunde.begin(), d.befunde.end(), [&](const esv::Befund &b) {
+            return b.text.contains(QStringLiteral("angenommen")) && b.text.contains(schluessel);
+        }));
+    }
+
+    // Gegenstück: JMC-Solo behält seinen eigenen Schlüssel.
+    void jmcSoloBleibt()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].wettbewerbsart = "SoloWeiblich";
+        v.turniere[0].turnierart = "JMC";
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        QCOMPARE(starterMitNr(d.dokument.object(), 1).value("wettbewerbsart").toString(), QStringLiteral("SoloWeiblich"));
+    }
+
+    // R2-ESV-3: Die Sendesperre vor der Hoffnungsrunde gilt auch für das Partnerturnier einer Kombination.
+    void sendesperreBeimPartnerturnier()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier partner;
+        partner.id = 2;
+        Runde vr, zr;
+        vr.art = zr.art = Rundenart::Vorrunde;
+        vr.startnummern = {1, 2, 3, 4, 5, 6};
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.kreuzsummen = {9, 9, 8, 2, 1, 1};
+        zr.startnummern = {4, 5, 6};
+        v.turniere[0].runden = {vr, zr};
+        v.turniere[0].kombination.mitTurnierIds = {2};
+        v.turniere.push_back(partner);
+        QVERIFY(!esv::uploadSperre(v.turniere[0], false).isEmpty());
+        QVERIFY(!esv::uploadSperre(v, 1, false).isEmpty());
+    }
+
     void ausfallmeldung()
     {
         auto v = testturnier();
