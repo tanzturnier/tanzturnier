@@ -25,7 +25,7 @@
    "type": "integer",
    "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
    "minimum": 2,
-   "maximum": 8
+   "maximum": 9
   },
   "titel": {
    "type": "string"
@@ -2866,6 +2866,22 @@
      "type": "integer",
      "description": "Nur Vor- und Zwischenrunde",
      "minimum": 0
+    },
+    "zielzahl": {
+     "type": "integer",
+     "description": "So viele Paare kommen weiter, wenn es nicht zuQualifizieren ist; -1 = alle",
+     "minimum": -1,
+     "x-seit": "Format 9"
+    },
+    "kreuzeAusRunden": {
+     "type": "array",
+     "description": "Indizes früherer Runden, deren Kreuze für Weiterkommen und Platz mitzählen",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 1,
+     "x-seit": "Format 9"
     },
     "eingabe": {
      "type": "string",

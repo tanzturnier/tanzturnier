@@ -2602,6 +2602,91 @@
     }
    ],
    "erwartet": "Feld ablaeufe.mit-hoffnungsrunde.phasen[2].auswahl: aufsteiger@1 nur in einer Phase"
+  },
+  {
+   "regel": "Startgruppe des eigenen Ablaufs unbekannt",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeStartgruppe",
+      0,
+      "startgruppe"
+     ],
+     "wert": "Senioren Platin"
+    }
+   ],
+   "erwartet": "ablaufJeStartgruppe[0].startgruppe: Startgruppe „Senioren Platin“ gibt es in dieser Wettbewerbsart nicht"
+  },
+  {
+   "regel": "Turnierform des eigenen Ablaufs unbekannt",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeStartgruppe",
+      0,
+      "turnierformen"
+     ],
+     "wert": [
+      "XX"
+     ]
+    }
+   ],
+   "erwartet": "ablaufJeStartgruppe[0].turnierformen: Turnierform „XX“ gibt es in dieser Wettbewerbsart nicht"
+  },
+  {
+   "regel": "Ablauf der Startgruppe unbekannt",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeStartgruppe",
+      0,
+      "ablauf"
+     ],
+     "wert": "platin-cup"
+    }
+   ],
+   "erwartet": "ablaufJeStartgruppe[0].ablauf: Ablauf „platin-cup“ gibt es nicht"
+  },
+  {
+   "regel": "Startgruppe doppelt zugeordnet",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeStartgruppe"
+     ],
+     "anhaengen": null
+    }
+   ],
+   "erwartet": "ablaufJeStartgruppe[1].turnierformen: Turnierform „SQ“ steht für „Senioren Diamond“ schon in Eintrag 0"
+  },
+  {
+   "regel": "Phase heißt im Grundablauf genauso",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "diamond-cup",
+      "phasen",
+      0,
+      "id"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Phase „vorrunde“ heißt im Ablauf „einzel“ genauso"
   }
  ]
 }

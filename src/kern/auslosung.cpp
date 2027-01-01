@@ -1,5 +1,6 @@
 #include "auslosung.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/satz.h"
 
 #include <algorithm>
@@ -108,12 +109,12 @@ int planmaessigePaare(const Turnier &t, const Runde &r)
         if (&t.runden[i] != &r)
             continue;
         const Runde &davor = t.runden[i - 1];
-        if (davor.zuQualifizieren <= 0)
+        if (zielDerRunde(davor) <= 0)
             return feld;
         const auto neu = std::count_if(r.startnummern.begin(), r.startnummern.end(), [&](int nr) {
             return std::find(davor.startnummern.begin(), davor.startnummern.end(), nr) == davor.startnummern.end();
         });
-        return std::min(feld, davor.zuQualifizieren + static_cast<int>(neu));
+        return std::min(feld, zielDerRunde(davor) + static_cast<int>(neu));
     }
     return feld;
 }

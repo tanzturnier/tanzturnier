@@ -46,6 +46,11 @@ int hakt() // Sekunden ohne Lebenszeichen
     const int s = qEnvironmentVariableIntValue("TANZTURNIER_HAENGER_S"); // Tests
     return s > 0 ? s : 20;
 }
+int ueberlastAb() // Sekunden, die dem Wächter selbst fehlen müssen
+{
+    const int s = qEnvironmentVariableIntValue("TANZTURNIER_UEBERLAST_S"); // Tests
+    return s > 0 ? s : hakt() / 2;
+}
 constexpr int kHaengerHoechstens = 3;     // Berichte je Lauf
 constexpr int kHaengerAufgeben = 300;     // s: dann berichten, auch wenn es noch hängt
 constexpr int kSendenHoechstens = 60'000; // ms, danach schickt es der nächste Programmstart
@@ -59,6 +64,7 @@ constexpr int kAufWindowsWarten = 8'000; // ms, Windows trägt Abstürze mit Ver
 constexpr auto kPulsdatei = "puls.dat"; // Zähler des Nebenfadens, geht nicht in den Bericht
 constexpr auto kNebenpuls = std::chrono::milliseconds(500); // halber Takt des Wächters
 constexpr int kStillstandVermerke = 20; // je Lauf, die Drosselung kann stundenlang dauern
+constexpr int kUeberlastHoechstens = 20; // je Lauf, danach wird kein Stapel mehr festgehalten
 using Pulszaehler = QBasicAtomicInteger<quint32>;
 static_assert(sizeof(Pulszaehler) == sizeof(quint32));
 
@@ -170,6 +176,8 @@ void startmeldung(QtMsgType typ, const QMessageLogContext &kontext, const QStrin
 #endif
 }
 
+qint64 fehlendeZeit(int takte, qint64 verstrichenMs) { return qMax<qint64>(0, verstrichenMs - takte * 1000LL); }
+
 class Wache : public QObject {
 public:
     Wache(QString basis, QString lauf, qint64 pid) : m_basis(std::move(basis)), m_lauf(std::move(lauf)), m_pid(pid)
@@ -183,6 +191,7 @@ public:
             m_nebenpuls = reinterpret_cast<const Pulszaehler *>(m_pulsdatei.map(0, sizeof(Pulszaehler)));
         // Gezählt wird in Takten dieses Prozesses, nicht nach der Uhr: Nach dem
         // Ruhezustand des Rechners stünde sonst jedes Mal ein Hänger im Bericht.
+        m_seitPuls.start();
         m_takt.setInterval(1000);
         connect(&m_takt, &QTimer::timeout, this, &Wache::takt);
         m_takt.start();
@@ -240,9 +249,20 @@ private:
         else if (zeile == "abmelden")
             m_abgemeldet = true;
         if (m_ohne >= hakt() && m_haengt) { // wieder da
-            notiere(QStringLiteral("reagiert wieder nach %1 s").arg(m_ohne));
-            berichteHaenger(QStringLiteral("Das Programm hat %1 Sekunden nicht reagiert und lief danach weiter.").arg(m_ohne));
+            const int takte = m_ohne + m_still;
+            const qint64 ms = m_seitPuls.elapsed();
+            notiere(QStringLiteral("reagiert wieder nach %1 s (nach der Uhr %2 s, dem Wächter fehlten %3 s)")
+                        .arg(m_ohne).arg(ms / 1000).arg(fehlendeZeit(takte, ms) / 1000));
+            if (rechnerUeberlastet(takte, ms)) {
+                // Nur hier: Wer weiter hängt oder beendet wird, geht trotzdem in einen Bericht.
+                notiere(QStringLiteral("Rechner überlastet, auch der Wächter kam kaum voran: kein Bericht"));
+                m_haengt = false;
+                ++m_ueberlast;
+            } else {
+                berichteHaenger(QStringLiteral("Das Programm hat %1 Sekunden nicht reagiert und lief danach weiter.").arg(m_ohne));
+            }
         }
+        m_seitPuls.start();
         m_ohne = 0;
         meldeStillstand();
     }
@@ -273,7 +293,7 @@ private:
             return;
         }
         ++m_ohne;
-        if (m_ohne == hakt() && !m_haengt && m_haenger < kHaengerHoechstens) {
+        if (m_ohne == hakt() && !m_haengt && m_haenger < kHaengerHoechstens && m_ueberlast < kUeberlastHoechstens) {
             m_haengt = true;
             notiere(QStringLiteral("kein Lebenszeichen seit %1 s, Stapel wird festgehalten").arg(m_ohne));
             halteStapelFest(m_pid, m_lauf);
@@ -410,11 +430,14 @@ private:
     QFile m_pulsdatei;
     const Pulszaehler *m_nebenpuls = nullptr;
     quint32 m_letzterStand = 0;
-    int m_ohne = 0, m_haenger = 0, m_still = 0, m_vermerke = 0;
+    QElapsedTimer m_seitPuls; // seit dem letzten Lebenszeichen, nach der Uhr
+    int m_ohne = 0, m_haenger = 0, m_still = 0, m_vermerke = 0, m_ueberlast = 0;
     bool m_haengt = false, m_ende = false, m_abgemeldet = false;
 };
 
 } // namespace
+
+bool rechnerUeberlastet(int takte, qint64 verstrichenMs) { return fehlendeZeit(takte, verstrichenMs) >= ueberlastAb() * 1000LL; }
 
 QString windowsEintrag(const QString &xml, const QString &programm, qint64 pid)
 {

@@ -75,7 +75,7 @@ bool gleicheKreuze(const Turnier &t, const Stichrunde &s)
         std::sort(feld.begin(), feld.end());
         return gleiche == feld;
     }
-    const std::vector<int> summen = kreuzsummenDerRunde(r);
+    const std::vector<int> summen = wertungskreuze(t, r);
     std::map<int, int> kreuze;
     for (int nr : aktiveStarter(t, r)) {
         const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), nr) - r.startnummern.begin());
@@ -320,6 +320,14 @@ bool meisterschaftsplaetzeMoeglich(const Turnier &t, const Regelwerk &regeln)
         return false;
     const auto &l = regeln.regeln.doppelstart.meisterschaftsformen;
     return q->zweck == "qualifikation" || std::find(l.begin(), l.end(), t.turnierform) != l.end();
+}
+
+bool stichrundeNachWahl(const Turnier &t, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    return b.implizit || (b.ablauf && std::any_of(b.ablauf->stichrunde.begin(), b.ablauf->stichrunde.end(), [&](const Stichrundenregel &r) {
+                              return r.zweck == "platzEins" && !r.baustein.durch.empty() && !r.wiederholen && giltFuer(r, t);
+                          }));
 }
 
 std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)

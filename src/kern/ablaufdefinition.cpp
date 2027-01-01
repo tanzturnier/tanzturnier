@@ -88,6 +88,10 @@ std::deque<Bausteinbeschreibung> &katalog()
              {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"endrunde", Parametertyp::Zahl, 2, 99, {}},
               P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}}},
              {"endrunde", "zwischenrunde", "endrundeMoeglich", "entscheidung"}});
+        neu({kZielzahl, Facette::Auswahl, true, "kern/formation, zielzahlschnitte (Diamond Cup, TSO F I 4.12.3)",
+             {P{"weiter", Parametertyp::Zahl, 2, 99, {}}, P{"hoechstens", Parametertyp::Zahl, 2, 99, {}},
+              P{"runden", Parametertyp::Zahl, 2, 9, {}}},
+             {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({kAufsteiger, Facette::Auswahl, true, "kern/formation, aufsteigerschnitte (Hoffnungsrunde)",
              {P{"endrunde", Parametertyp::Zahl, 2, 99, {}}, P{"endrundeBeiGleichstand", Parametertyp::Zahl, 2, 99, {}},
               P{"majoritaet", Parametertyp::Text, 0, 0, {"hinweis", "pflicht"}}, P{"staerken", Parametertyp::Liste, 0, 0, {}}},
@@ -545,7 +549,34 @@ private:
         for (const auto &[f, a] : art.ablaufJeForm)
             if (a == name)
                 return true;
-        return false;
+        return std::any_of(art.ablaufJeStartgruppe.begin(), art.ablaufJeStartgruppe.end(), [&](const Gruppenablauf &g) { return g.ablauf == name; });
+    }
+
+    // Laufende Turniere erkennen ihren Ablauf an der Phase der ersten Runde (ablaufDesTurniers): Auswahlphasen des
+    // Gruppenablaufs dürfen deshalb im sonst geltenden Ablauf nicht vorkommen.
+    void pruefeGruppenablaeufe(const Artablauf &art, const Wettbewerbsart *w, const std::string &W)
+    {
+        for (std::size_t i = 0; i < art.ablaufJeStartgruppe.size(); ++i) {
+            const Gruppenablauf &g = art.ablaufJeStartgruppe[i];
+            const std::string G = W + ".ablaufJeStartgruppe[" + std::to_string(i) + "]";
+            if (w && std::find(w->startgruppen.begin(), w->startgruppen.end(), g.startgruppe) == w->startgruppen.end())
+                fehl(G + ".startgruppe", "Startgruppe " + q(g.startgruppe) + " gibt es in dieser Wettbewerbsart nicht");
+            const Ablaufdefinition *a = d.ablaufdefinition(g.ablauf);
+            if (!a)
+                fehl(G + ".ablauf", "Ablauf " + q(g.ablauf) + " gibt es nicht");
+            for (const std::string &f : g.turnierformen) {
+                if (w && !w->turnierform(f))
+                    fehl(G + ".turnierformen", "Turnierform " + q(f) + " gibt es in dieser Wettbewerbsart nicht");
+                for (std::size_t k = 0; k < i; ++k)
+                    if (const Gruppenablauf &x = art.ablaufJeStartgruppe[k];
+                        x.startgruppe == g.startgruppe && std::find(x.turnierformen.begin(), x.turnierformen.end(), f) != x.turnierformen.end())
+                        fehl(G + ".turnierformen", "Turnierform " + q(f) + " steht für " + q(g.startgruppe) + " schon in Eintrag " + std::to_string(k));
+                const Ablaufdefinition *sonst = d.ablaufdefinition(art.ablaufFuer(f));
+                for (const Phase &p : a && sonst && sonst != a ? a->phasen : std::vector<Phase>{})
+                    if (p.typ != Phasentyp::Platzierung && sonst->phase(p.id))
+                        fehl(G + ".ablauf", "Phase " + q(p.id) + " heißt im Ablauf " + q(sonst->name) + " genauso; laufende Turniere wären nicht zu unterscheiden");
+            }
+        }
     }
 
     void pruefeBezug(const Bausteinbezug &b, const std::string &pfad, Facette erwartet, bool kontextOffen)
@@ -1140,6 +1171,7 @@ private:
             if (!d.ablaufdefinition(a))
                 fehl(W + ".ablaufJeForm." + f, "Ablauf " + q(a) + " gibt es nicht");
         }
+        pruefeGruppenablaeufe(art, w, W);
         if (!w)
             return;
         if (art.ablauf.empty())
@@ -1315,6 +1347,8 @@ private:
                 namen.insert(art.ablauf);
             for (const auto &[f, a] : art.ablaufJeForm)
                 namen.insert(a);
+            for (const Gruppenablauf &g : art.ablaufJeStartgruppe)
+                namen.insert(g.ablauf);
             for (const auto &n : namen) {
                 const Ablaufdefinition *a = d.ablaufdefinition(n);
                 s = s && a && a->startbar;
@@ -1338,7 +1372,7 @@ private:
                 fehl(B + ".wettbewerbsart", "Wettbewerbsart " + q(b.wettbewerbsart) + " gibt es nicht");
             else if (art && !nutztAblauf(*art, b.ablauf))
                 fehl(B + ".ablauf", "Wettbewerbsart " + q(b.wettbewerbsart) + " verwendet den Ablauf " + q(b.ablauf) + " nicht");
-            else if (art && !b.turnierform.empty() && art->ablaufFuer(b.turnierform) != b.ablauf)
+            else if (art && !b.turnierform.empty() && art->ablaufFuer(b.turnierform, b.startgruppe) != b.ablauf)
                 fehl(B + ".turnierform", "Turnierform " + q(b.turnierform) + " läuft nicht nach " + q(b.ablauf));
         }
         if (!b.turnierform.empty()) {
@@ -1347,6 +1381,8 @@ private:
             else if (!w)
                 pruefeForm(B + ".turnierform", b.turnierform);
         }
+        if (!b.startgruppe.empty() && (!w || std::find(w->startgruppen.begin(), w->startgruppen.end(), b.startgruppe) == w->startgruppen.end()))
+            fehl(B + ".startgruppe", "Startgruppe " + q(b.startgruppe) + " gibt es in dieser Wettbewerbsart nicht");
         std::set<int> starter;
         for (std::size_t i = 0; i < b.starter.size(); ++i)
             if (b.starter[i] < 1 || !starter.insert(b.starter[i]).second)

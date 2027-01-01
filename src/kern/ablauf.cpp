@@ -548,6 +548,9 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     }
     setzePhase(r, erstes, -1);
     setzeRundenangaben(r, t, regeln);
+    if (const Ablaufbezug b = ablaufDesTurniers(t, regeln, false); b.ablauf && !b.implizit)
+        if (const Phase *p = b.ablauf->phase(r.phase))
+            setzeZielangaben(r, *p, 0);
     if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
         r.taenze = std::move(eigene);
     t.runden.clear();
@@ -698,7 +701,12 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     anfrage.paare = anzahl;
     // Mehrheit: die Zahl entscheidet, welche Phasen folgen; ein Wunsch nach der
     // Rundenart würde das Kleine Finale abschneiden.
-    if (!mehrheit)
+    const bool mitZielzahl = zielzahlphase(t, ri, regeln) != nullptr;
+    if (mitZielzahl) // nach der Vorrunde des Diamond Cups scheidet niemand aus, auch nicht über das Netz
+        for (const Schnittoption &o : schnittanalyse(t, ri, regeln).optionen)
+            if (o.paare == anzahl && o.zulaessigkeit == Zulaessigkeit::Unzulaessig)
+                return nicht(o.begruendung);
+    if (!mehrheit && !mitZielzahl)
         anfrage.wunsch = phasentypDerArt(art);
     anfrage.option = option;
     const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
@@ -756,8 +764,10 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
+        if (phase)
+            setzeZielangaben(neu, *phase, ri + 1);
         // Dieselbe Phase noch einmal (weitere Zwischenrunde nach Entscheidung der Turnierleitung): eigener Name.
-        if (mehrheit && !platzierung && phase && !phase->wiederholbar && z.phase == vorher.phase)
+        if ((mehrheit || mitZielzahl) && !platzierung && phase && !phase->wiederholbar && z.phase == vorher.phase)
             neu.bezeichnung = satz("%1. Zwischenrunde", ri + 1);
         if (auto eigene = taenzeImAblauf(t, ri + 1, z.phase, regeln); !eigene.empty())
             neu.taenze = std::move(eigene);
@@ -1148,7 +1158,7 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
     if (!istKreuzrunde(r) || r.schnitt < mindestschnitt(t, r) || r.beendet.empty() || erkannt)
         return false;
     // Ebenso bei Kreuzen: Kamen ohne Begründung alle weiter und bräuchte es dafür jetzt eine, hat eine Korrektur den Gleichstand aufgelöst.
-    if (r.zuQualifizieren > 0 && r.schnitt > r.zuQualifizieren && r.schnitt == static_cast<int>(r.startnummern.size()) && r.schnittBegruendung.empty()
+    if (zielDerRunde(r) > 0 && r.schnitt > zielDerRunde(r) && r.schnitt == static_cast<int>(r.startnummern.size()) && r.schnittBegruendung.empty()
         && !r.begegnungen && !nachMehrheit(t, ri, regeln) && schnittBrauchtBegruendung(schnittanalyse(t, ri, regeln), r.schnitt)) {
         const Runde &folge = t.runden[static_cast<std::size_t>(ri) + 1];
         return folge.feldBehalten.empty() || folge.feldBehalten != folgefeld(t, ri, r.schnitt, regeln);
@@ -1200,7 +1210,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         for (std::size_t k = 0; k < plaetze.size(); ++k)
             gleich += plaetze[k] == p && tanzte(r.startnummern[k]) ? 1 : 0;
         z.gleichstehende = tanzte(z.startnummer) ? gleich : p.bis - p.von + 1;
-        z.gleichstandAmSchnitt = !nurMehrheit && tanzte(z.startnummer) && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.von + gleich - 1;
+        z.gleichstandAmSchnitt = !nurMehrheit && tanzte(z.startnummer) && p.von <= zielDerRunde(r) && zielDerRunde(r) < p.von + gleich - 1;
         zeilen.push_back(z);
     }
     auto haengeDisqualifizierteAn = [&] {
@@ -2566,7 +2576,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             return z.status == Ergebnisstatus::Platziert && z.platz.von == 1;
         });
         // Eigener Ablauf: Stichrunde nur um die dort genannten Plätze.
-        if (const Regelwerk &rw = regelnDesTurniers(v, t); !r->plaetze.leer() && !ablaufDesTurniers(t, rw, false).implizit) {
+        if (const Regelwerk &rw = regelnDesTurniers(v, t); !r->plaetze.leer() && !stichrundeNachWahl(t, rw)) {
             const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
             h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
             if (a.siegerDisqualifiziert)

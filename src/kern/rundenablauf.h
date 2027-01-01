@@ -237,6 +237,14 @@ std::vector<std::vector<std::vector<int>>> effektiveKreuze(const Runde &r);
 // (offen = 0; ein Ausfall ab dem ersten Tanz setzt 0, sonst gilt die Summe
 // wie eingegeben – Annahme).
 std::vector<int> kreuzsummenDerRunde(const Runde &r);
+// Kreuze, nach denen die Runde auswählt und platziert, je Starter wie r.startnummern: die der Runde und dazu die der
+// Runden in Runde::kreuzeAusRunden (Diamond Cup, TSO F I 4.12.3). Wer dort nicht dabei war, bringt von dort nichts mit.
+std::vector<int> wertungskreuze(const Turnier &t, const Runde &r);
+// Dieselbe Zahl zum Anzeigen: „23“, mit früheren Runden „23 (12 + 11)“.
+std::string wertungskreuzeText(const Turnier &t, const Runde &r, int startnummer);
+// Starter, die nach der Runde weiterkommen sollen: meist die Kreuzvorgabe, sonst Runde::zielzahl.
+inline constexpr int kAlleWeiter = -1;
+int zielDerRunde(const Runde &r);
 
 // Stand das Paar nie auf der Fläche? Es gehört dann nicht zum Starterfeld: kein Platz, zählt nicht als geschlagen.
 // Gestartet ist, wer zum ersten Tanz die Fläche betritt (F I 6.5.1.5, G I 16.1, I 59.1; Entscheidung des Nutzers

@@ -48,6 +48,8 @@ struct Checkinbuchung; // kern/checkin.h
 // hielte gemeinsame letzte Plätze für Eingabefehler, ließe die Stichrunde nicht gelten und löschte den Vermerk beim Speichern.
 // Ebenso mit "dqPlatzFrei" an einem Turnier: Ohne das Feld rechnete er beim nächsten Öffnen andere Plätze. Jeder Stand, der
 // Format 8 liest, kennt es; eine eigene Version braucht es nicht.
+// Version 9 (2027-01-01): für "zielzahl" und "kreuzeAusRunden" an der Runde (Diamond Cup). Geschrieben wird sie nur, wenn eines
+// davon vorkommt: Ein älterer Stand hielte die Kreuzvorgabe für die Zielzahl und zählte nur die Kreuze der letzten Runde.
 // Beschreibung für andere Programme: dateiformat/ (Schema, Beispiele, Änderungen); neue Felder dort eintragen, sonst schlägt tst_dateiformat fehl.
 constexpr int kFormatVersion = 3;
 constexpr int kFormatHoffnungsrunde = 4;
@@ -55,7 +57,8 @@ constexpr int kFormatTaf = 5;
 constexpr int kFormatSperreDuell = 6;
 constexpr int kFormatNachmeldungUnterschrift = 7;
 constexpr int kFormatStichrundenausfall = 8;
-constexpr int kFormatHoechstens = kFormatStichrundenausfall; // bis hierher liest dieser Stand
+constexpr int kFormatZielzahl = 9;
+constexpr int kFormatHoechstens = kFormatZielzahl; // bis hierher liest dieser Stand
 
 QJsonObject nachJson(const Veranstaltung &v);
 // Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatHoechstens

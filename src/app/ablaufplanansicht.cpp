@@ -258,6 +258,8 @@ void AblaufplanAnsicht::fuelleArten()
                 f << kernText(x);
             text += tr(" · Turnierform %1").arg(f.join(QStringLiteral(", ")));
         }
+        for (const auto &x : a.startgruppen)
+            text += QStringLiteral(" · %1").arg(kernText(x));
         m_art->addItem(text, QStringList{QString::fromStdString(a.art), QString::fromStdString(a.ablauf)});
     }
 }
@@ -279,6 +281,8 @@ void AblaufplanAnsicht::fuelleUebersicht()
             for (const auto &x : a.variante.turnierformen)
                 formen << kernText(x);
             QString name = anzeigeWettbewerbsart(a.variante.art);
+            for (const auto &x : a.variante.startgruppen)
+                name += QStringLiteral(" · %1").arg(kernText(x));
             if (a.gesperrt)
                 name += tr(" (gesperrt)");
             const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf)};

@@ -5,6 +5,7 @@
 #include "diagnose/flugschreiber.h"
 #include "diagnose/verbindungsbefund.h"
 #include "diagnose/versiegelung.h"
+#include "diagnose/waechter.h"
 #include "diagnose/zip.h"
 
 #include <QDir>
@@ -289,6 +290,28 @@ private slots:
         QVERIFY(!Berichtsender::adresse().isValid());
     }
 
+    // Anlass WZA-570: In einer überlasteten virtuellen Maschine blieb das Lebenszeichen 20 Takte
+    // aus, und der Wächter brauchte 15,6 s für ein kleines Abbild. Das ist kein Programmfehler.
+    void ueberlastung_data()
+    {
+        QTest::addColumn<int>("takte");
+        QTest::addColumn<qint64>("ms");
+        QTest::addColumn<bool>("ueberlastet");
+        QTest::newRow("WZA-570") << 20 << qint64(35'641) << true;
+        QTest::newRow("echter Hänger") << 20 << qint64(20'400) << false;
+        QTest::newRow("echter Hänger, Abbild braucht 3 s") << 20 << qint64(23'400) << false;
+        QTest::newRow("langer Hänger") << 120 << qint64(124'000) << false;
+        QTest::newRow("knapp darunter") << 20 << qint64(29'999) << false;
+        QTest::newRow("Schwelle") << 20 << qint64(30'000) << true;
+        QTest::newRow("Takte vor der Uhr") << 20 << qint64(19'500) << false;
+    }
+    void ueberlastung()
+    {
+        QFETCH(int, takte);
+        QFETCH(qint64, ms);
+        QTEST(rechnerUeberlastet(takte, ms), "ueberlastet");
+    }
+
     void waechter_data()
     {
         QTest::addColumn<QString>("bericht"); // leer: es darf keiner entstehen
@@ -305,6 +328,7 @@ private slots:
         QTest::newRow("speicher") << QStringLiteral("absturz") << QByteArray(kAbsturzText);
         QTest::newRow("term") << QString() << QByteArray();
         QTest::newRow("angehalten") << QString() << QByteArray();
+        QTest::newRow("ueberlast") << QString() << QByteArray();
         QTest::newRow("haenger") << QStringLiteral("haenger") << QByteArray(kHaengerText);
 #endif
     }
@@ -318,12 +342,15 @@ private slots:
         u.insert(QStringLiteral("TANZTURNIER_DIAGNOSE"), basis());
         u.insert(QStringLiteral("TANZTURNIER_BERICHT_URL"), QString::fromLatin1(e.url()));
         u.insert(QStringLiteral("TANZTURNIER_HAENGER_S"), QStringLiteral("3"));
+        // Sonst fest abgeschaltet: Laufen viele Tests zugleich, ist der Rechner wirklich überlastet.
+        const bool ueberlast = qstrcmp(QTest::currentDataTag(), "ueberlast") == 0;
+        u.insert(QStringLiteral("TANZTURNIER_UEBERLAST_S"), ueberlast ? QStringLiteral("3") : QStringLiteral("1000"));
         u.insert(QStringLiteral("TZ_PROBE_SCHLUESSEL"), QString::fromLatin1(m_paar.oeffentlich.toHex()));
         p.setProcessEnvironment(u);
         p.start(QStringLiteral(TZ_ABSTURZPROBE), {QString::fromLatin1(QTest::currentDataTag())});
         QVERIFY(p.waitForStarted());
         if (bericht.isEmpty()) {
-            QTRY_COMPARE_WITH_TIMEOUT(p.state(), QProcess::NotRunning, 15000);
+            QTRY_COMPARE_WITH_TIMEOUT(p.state(), QProcess::NotRunning, ueberlast ? 40000 : 15000);
             QTest::qWait(1500);
             QVERIFY(e.ruempfe.isEmpty());
             QVERIFY(ausgang(basis()).isEmpty());
@@ -331,6 +358,10 @@ private slots:
             if (qstrcmp(QTest::currentDataTag(), "angehalten") == 0) {
                 const QByteArray w = lies(lauf + QStringLiteral("/waechter.log"));
                 QVERIFY2(w.contains("ganz still") && !w.contains("kein Lebenszeichen"), w);
+            }
+            if (ueberlast) {
+                const QByteArray w = lies(lauf + QStringLiteral("/waechter.log"));
+                QVERIFY2(w.contains("kein Lebenszeichen") && w.contains("Rechner überlastet"), w);
             }
             if (qstrcmp(QTest::currentDataTag(), "term") != 0)
                 QVERIFY(!QFile::exists(lauf + QStringLiteral("/puls.dat")));
