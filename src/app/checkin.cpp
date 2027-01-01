@@ -442,8 +442,6 @@ QString PaarCheckinDialog::rundenHinweis(const Veranstaltung &v) const
         const Turnier &x = v.turniere[static_cast<size_t>(c.turnier)];
         if (const std::string grund = anwesenheitGesperrt(v, x, m_starter, c.anwesenheit); !grund.empty()) // speichern geht so nicht
             l << kernText(grund);
-        if (c.anwesenheit != Anwesenheit::Anwesend)
-            continue;
         if (x.runden.empty())
             continue;
         Turnier t = x; // mit der geplanten Anwesenheit

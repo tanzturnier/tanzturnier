@@ -647,17 +647,22 @@ std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, cons
         return {};
     if (!wrCheckinGenutzt(v, t))
         return {};
-    std::string fehlen;
-    int n = 0;
+    // Abgemeldete brauchen Ersatz, auf die übrigen kann man noch warten.
+    std::string fehlen, abgemeldet;
     for (int id : wertungsrichterIds) {
-        if (wrAnwesenheit(v, id, tag) == WrAnwesenheit::Anwesend)
+        const WrAnwesenheit z = wrAnwesenheit(v, id, tag);
+        if (z == WrAnwesenheit::Anwesend)
             continue;
         const Wertungsrichter *w = findeWertungsrichter(v, id);
-        fehlen += (n++ ? ", " : "") + (w ? w->kennung + " " + w->name : std::to_string(id));
+        std::string &l = z == WrAnwesenheit::Abgemeldet ? abgemeldet : fehlen;
+        l += (l.empty() ? "" : ", ") + (w ? w->kennung + " " + w->name : std::to_string(id));
     }
-    if (!n)
-        return {};
-    return satz("Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.", fehlen);
+    std::string h;
+    if (!abgemeldet.empty())
+        h = satz("Als abgemeldet vermerkt (Wertungsrichter): %1.", abgemeldet);
+    if (!fehlen.empty())
+        h += (h.empty() ? "" : " ") + satz("Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.", fehlen);
+    return h;
 }
 
 } // namespace tz

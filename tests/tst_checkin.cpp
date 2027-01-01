@@ -479,6 +479,27 @@ private slots:
         v.turniere[1].esvNachmeldung = true;
         QVERIFY(meldeNachImCheckin(v, 1, 2, &f) > 0);
     }
+    // R2-GV-2: Ein abgemeldeter Wertungsrichter heißt in der Startwarnung auch so.
+    void wrAbgemeldetHeisstAuchSo()
+    {
+        Veranstaltung v = veranstaltung();
+        v.wertungsrichter.resize(2);
+        v.wertungsrichter[0] = {};
+        v.wertungsrichter[0].id = 1;
+        v.wertungsrichter[0].kennung = "A";
+        v.wertungsrichter[0].name = "Anna Ahorn";
+        v.wertungsrichter[1] = {};
+        v.wertungsrichter[1].id = 2;
+        v.wertungsrichter[1].kennung = "B";
+        v.wertungsrichter[1].name = "Bert Birke";
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(checkeWrEin(v, 1, t.datum, WrAnwesenheit::Abgemeldet), std::string());
+        const std::string h = wrAnwesenheitsHinweis(v, t, {1, 2});
+        const auto abgemeldet = h.find("Als abgemeldet vermerkt (Wertungsrichter): A Anna Ahorn.");
+        QVERIFY2(abgemeldet != std::string::npos, h.c_str());
+        QVERIFY2(h.find("Noch nicht als anwesend eingecheckt (Wertungsrichter): B Bert Birke.") != std::string::npos, h.c_str());
+    }
+
 };
 
 QTEST_APPLESS_MAIN(TstCheckin)

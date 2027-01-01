@@ -103,6 +103,31 @@ private slots:
     }
 
     // Vorläufig gesperrt (kern/paarsperre.h): kein Hinweis, bis die Sperre aufgehoben ist.
+    // R2-GV-3: Nach dem ersten Zettel erfährt der Check-in, dass das Paar nicht mittanzt.
+    void checkinNachDemErstenZettel()
+    {
+        Veranstaltung v = ausgelost(20, 2);
+        const int nr = meldeNach(v);
+        v.turniere[0].runden[0].wertungen[0][0][0] = 1;
+        const std::string c = checkinRundenhinweis(v, v.turniere[0], 21, "Hgr. C Latein");
+        QVERIFY2(c.find("tanzt nicht mit") != std::string::npos && c.find(std::to_string(nr)) != std::string::npos, c.c_str());
+        QVERIFY(c.find("neu anlegen") == std::string::npos);
+        QVERIFY(checkinRundenhinweis(v, v.turniere[0], 1, "").empty()); // steht in der Runde
+    }
+
+    // CH3-2: Abmeldung nach angelegter, noch nicht begonnener erster Runde.
+    void checkinAbmeldungNachAngelegterRunde()
+    {
+        for (int gruppen : {0, 2}) {
+            Veranstaltung v = ausgelost(20, gruppen);
+            QVERIFY(checkinRundenhinweis(v, v.turniere[0], 3, "Hgr. C Latein").empty());
+            Meldung *m = meldungVon(v.turniere[0], 3);
+            m->anwesenheit = Anwesenheit::FehltEntschuldigt;
+            const std::string c = checkinRundenhinweis(v, v.turniere[0], 3, "Hgr. C Latein");
+            QVERIFY2(c.find("steht noch darin") != std::string::npos && c.find(std::to_string(m->startnummer)) != std::string::npos, c.c_str());
+        }
+    }
+
     void gesperrtesPaar()
     {
         Veranstaltung v = ausgelost(20, 3);

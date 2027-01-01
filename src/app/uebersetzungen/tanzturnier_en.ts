@@ -8356,6 +8356,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Kombination: %1 %2 noch im Partnerturnier. Diese Paare haben nicht mitgetanzt und fehlen in Ergebnis und ESV-Datei. %3</source>
         <translation>Combination: %1 %2 still in the partner competition. These couples did not dance and are missing from the result and the ESV file. %3</translation>
     </message>
+    <message>
+        <source>Als abgemeldet vermerkt (Wertungsrichter): %1.</source>
+        <translation>Marked as unavailable (adjudicators): %1.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 wird schon gewertet, Nr. %3 tanzt nicht mit. Bitte gleich der Turnierleitung sagen.</source>
+        <translation>“%1”: The %2 is already being judged, No. %3 does not dance. Please tell the competition management right away.</translation>
+    </message>
+    <message>
+        <source>„%1“: Die %2 ist schon angelegt, Nr. %3 steht noch darin. Bitte gleich der Turnierleitung sagen; sie entscheidet im Ablauf des Turniers.</source>
+        <translation>“%1”: The %2 has already been set up and still includes No. %3. Please tell the competition management right away; they decide in the competition’s schedule view.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
