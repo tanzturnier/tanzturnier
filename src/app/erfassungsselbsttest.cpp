@@ -1348,6 +1348,10 @@ static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, co
     tf->activateWindow();
     warte();
     const bool ohneDialog = !f.druckDialog() && tf->isActiveWindow();
+#ifdef Q_OS_MACOS
+    // Auf dem Mac schlägt die Cocoa-Anbindung die Kürzel nach, nicht Qt beim Tastendruck; „offscreen“ hat keine.
+    QWindowSystemInterface::handleShortcutEvent(tf->windowHandle(), 0, Qt::Key_P, Qt::ControlModifier, 0, 0, 0);
+#endif
     for (const QEvent::Type art : {QEvent::KeyPress, QEvent::KeyRelease})
         QWindowSystemInterface::handleKeyEvent(tf->windowHandle(), art, Qt::Key_P, Qt::ControlModifier);
     warte();
