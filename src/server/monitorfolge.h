@@ -91,6 +91,7 @@ struct Bildschirm {
     std::vector<Monitorblock> bloecke;  // Zeitplan
     int teil = 1;   // Seite innerhalb der Liste (geteilte Listen)
     int teile = 1;
+    bool englisch = false; // Turnier nach WDSF: eigene Sprache (R2-MOD-3)
 };
 
 struct Monitorfolge {

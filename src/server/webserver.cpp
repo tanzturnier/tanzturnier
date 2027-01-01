@@ -107,6 +107,20 @@ Webserver::Webserver(QObject *eltern)
         const Monitorfolge f = monitorfolge(m_veranstaltung, wahl, jetzt().toStdString());
         QJsonObject o = monitorJson(f);
         o["version"] = monitorVersion(f);
+        // R2-MOD-3: Ohne gewählte Sprache sind die Bildschirme der WDSF-Turniere englisch.
+        if (!a.query().hasQueryItem(QStringLiteral("sprache"))
+            && std::any_of(f.bildschirme.begin(), f.bildschirme.end(), [](const Bildschirm &b) { return b.englisch; })) {
+            wahl.englisch = true;
+            const QJsonArray en = englischeAntwort(monitorJson(monitorfolge(m_veranstaltung, wahl, jetzt().toStdString())))["bildschirme"].toArray();
+            QJsonArray liste = o["bildschirme"].toArray();
+            for (int i = 0; i < liste.size() && i < en.size(); ++i)
+                if (f.bildschirme[static_cast<std::size_t>(i)].englisch) {
+                    QJsonObject b = en[i].toObject();
+                    b["sprache"] = QStringLiteral("en");
+                    liste[i] = b;
+                }
+            o["bildschirme"] = liste;
+        }
         return antwortFuer(a, o);
     });
     m_http.setzeStandardkopf("X-Content-Type-Options", "nosniff");

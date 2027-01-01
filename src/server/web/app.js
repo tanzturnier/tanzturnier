@@ -499,7 +499,10 @@ function seiteRotation(wurzel) {
     }
     if (index >= folge.length) index = 0;
     const b = folge[index];
+    const seitensprache = sprache; // R2-MOD-3: Beschriftungen in der Sprache des Turniers
+    if (b.sprache) sprache = b.sprache;
     wurzel.appendChild(bildschirm(b));
+    sprache = seitensprache;
     const fuss = el("div", "fortschritt");
     if (b.teile > 1) fuss.appendChild(el("span", "", T("Teil {0} von {1}", b.teil, b.teile) + " · "));
     fuss.appendChild(el("span", "", (index + 1) + " / " + folge.length));

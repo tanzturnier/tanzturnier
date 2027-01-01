@@ -70,7 +70,8 @@ std::vector<Wert> umordnen(std::vector<Wert> &werte, const std::vector<Schluesse
 
 std::string grundsprache(const Veranstaltung &v)
 {
-    return std::any_of(v.turniere.begin(), v.turniere.end(),
+    // R2-MOD-3: Sprache je Turnier; der gemeinsame Rahmen ist nur bei lauter WDSF-Turnieren englisch.
+    return !v.turniere.empty() && std::all_of(v.turniere.begin(), v.turniere.end(),
                        [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; })
         ? "en"
         : "de";

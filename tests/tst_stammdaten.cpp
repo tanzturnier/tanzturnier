@@ -77,7 +77,11 @@ private slots:
         Wertungsrichter &w = v.wertungsrichter[0];
         QCOMPARE(grundsprache(v), std::string("de"));
         QCOMPARE(spracheDesWertungsrichters(v, w), std::string("de"));
+        // R2-MOD-3: Ein einzelnes WDSF-Turnier stellt die Veranstaltung nicht um.
         v.turniere[1].turnierform = "WDSF Open";
+        QCOMPARE(grundsprache(v), std::string("de"));
+        for (Turnier &t : v.turniere)
+            t.turnierform = "WDSF Open";
         QCOMPARE(grundsprache(v), std::string("en"));
         QCOMPARE(spracheDesWertungsrichters(v, w), std::string("en")); // ohne Nation: Grundsprache
         w.verein.ltv = "TBW";
