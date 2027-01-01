@@ -310,6 +310,37 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
     }
 
+    // R2-FL-1: Die Knöpfe der offenen Punkte bleiben in der Liste
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+        AblaufSeite s(k, nullptr);
+        haken(s, false);
+        s.zeige(0);
+        s.resize(1280, kHoehe);
+        s.show();
+        beruhige();
+        const GrosseSchrift gross; // erst jetzt: größere Schrift im laufenden Programm
+        s.resize(640, kHoehe);
+        beruhige();
+        QListWidget *l = s.offenePunkte();
+        int knoepfe = 0;
+        QStringList draussen;
+        for (const QPushButton *b : l->findChildren<QPushButton *>()) {
+            ++knoepfe;
+            const QRect r(b->mapTo(l->viewport(), QPoint()), b->size());
+            const QRect zeile = b->parentWidget()->rect();
+            if (r.left() < 0 || r.right() >= l->viewport()->width() || !zeile.contains(b->geometry()) || b->width() < b->sizeHint().width())
+                draussen << b->text();
+        }
+        pruefe(knoepfe > 0 && draussen.isEmpty(), QStringLiteral("R2-FL-1: Knöpfe der offenen Punkte sichtbar (%1, Liste %2, außerhalb: %3)")
+                                                      .arg(knoepfe).arg(l->viewport()->width()).arg(draussen.join(u',')));
+    }
+
     // R2-FL-2: „Wertungsrichter: Ausfall / Tausch“ passt auf den Bildschirm
     {
         neu();
@@ -361,6 +392,37 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         pruefe(hoch <= kHoehe && a->viewport()->height() >= 2 * zeile,
                QStringLiteral("R2-FL-4: Rundenansicht mindestens %1 hoch, Auswertung %2 (sichtbar %3, Zeile %4)")
                    .arg(hoch).arg(a->viewport()->height()).arg(sichtbar).arg(zeile));
+    }
+
+    // R2-FL-5: Der Standtext quetscht den Zeitplan nicht
+    {
+        neu();
+        waehle(0);
+        const GrosseSchrift gross;
+        ZeitplanSeite s(k);
+        s.zeige(-1);
+        auto *stand = s.findChild<QLabel *>(QStringLiteral("zeitplanStand"));
+        if (stand)
+            stand->setText(QStringLiteral("Noch leer. Turniere aus „Noch nicht eingeplant“ auf die Zeitachse ziehen oder alle auf einmal einplanen."));
+        beruhige();
+        const int breit = s.minimumSizeHint().width();
+        pruefe(stand && breit <= 1000, QStringLiteral("R2-FL-5: Zeitplanseite mindestens %1 breit").arg(breit));
+    }
+
+    // R2-FL-6: „Starter“, „Nach Turnieren“ macht das Hauptfenster nicht breiter als den Bildschirm
+    {
+        neu();
+        const GrosseSchrift gross;
+        Hauptfenster h;
+        h.setzeVeranstaltung(demo);
+        h.zeigeSeite(Seitenart::Starter);
+        if (auto *seite = h.findChild<StarterSeite *>())
+            seite->zeigeNachTurnieren(0);
+        h.resize(1280, kHoehe);
+        h.show();
+        beruhige();
+        const int breit = h.minimumSizeHint().width();
+        pruefe(breit <= 1280, QStringLiteral("R2-FL-6: Hauptfenster mindestens %1 breit").arg(breit));
     }
 
     // R2-DB-3: Hinweis bei vielen offenen Turnierfenstern
@@ -420,6 +482,162 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         pruefe(warnung.contains(QStringLiteral("ungleich")), QStringLiteral("R3-DTV-Z-02: %1").arg(warnung));
     }
 
+    const auto knopfMit = [](QWidget &w, const QString &anfang) -> QPushButton * {
+        for (QPushButton *b : w.findChildren<QPushButton *>())
+            if (b->text().startsWith(anfang))
+                return b;
+        return nullptr;
+    };
+
+    // R2-TQ-1: „Korrektur: Turnier wieder öffnen …“
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Tippfehler"); });
+        s.zeige(0);
+        if (QPushButton *b = knopfMit(s, QStringLiteral("Korrektur: Turnier wieder")))
+            b->click();
+        pruefe(t.ablauf.zustand != Ablaufzustand::Abgeschlossen, QStringLiteral("R2-TQ-1: „Turnier wieder öffnen“ über den Knopf"));
+    }
+
+    // R2-TQ-1: „Paar zieht zurück …“ und „Rückzug zurücknehmen …“
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.kreuzsummen.clear();
+        r.wertungen.assign(r.wertungen.size(), std::vector<std::vector<int>>(r.wertungen.empty() ? 0 : r.wertungen[0].size(), std::vector<int>(r.startnummern.size(), 0)));
+        r.erfassteZettel.clear();
+        r.beendet.clear();
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+        s.zeige(0);
+        const auto vorher = r.ausfaelle.size();
+        QTimer::singleShot(0, [] {
+            if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                if (auto *paar = d->findChild<QComboBox *>())
+                    paar->setCurrentIndex(0);
+                d->accept();
+            }
+        });
+        if (QAction *a = aktion(s, "rueckzug"))
+            a->trigger();
+        const bool gezogen = t.runden[0].ausfaelle.size() == vorher + 1;
+        pruefe(gezogen, QStringLiteral("R2-TQ-1: Rückzug über „Sonderfall“ (%1)").arg(gemeldet.join(u' ')));
+        if (QPushButton *b = knopfMit(s, QStringLiteral("Rückzug zurücknehmen")))
+            fensterBei([&] { b->click(); });
+        pruefe(gezogen && t.runden[0].ausfaelle.size() == vorher, QStringLiteral("R2-TQ-1: „Rückzug zurücknehmen“ über den Knopf"));
+    }
+
+    // R2-TQ-1: „Wertungsrichter einchecken …“
+    {
+        neu();
+        waehle(0);
+        int gerufen = -2;
+        k.wrCheckin = [&gerufen](int i) { gerufen = i; };
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Pruefung;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        s.wrEincheckenKnopf()->click();
+        pruefe(gerufen == 0, QStringLiteral("R2-TQ-1: „Wertungsrichter einchecken“ öffnet den Check-in (%1)").arg(gerufen));
+        k.wrCheckin = {};
+    }
+
+    // R2-TQ-9: „Papierhafte Durchführung“
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        s.papierhaft()->setChecked(true);
+        const bool papier = t.ablauf.papierhaft && !s.unterschrieben()->isHidden();
+        s.papierhaft()->setChecked(false);
+        pruefe(papier && !t.ablauf.papierhaft && s.unterschrieben()->isHidden(),
+               QStringLiteral("R2-TQ-9: „Papierhafte Durchführung“ wirkt und zeigt die Unterschriften"));
+    }
+
+    // R2-TQ-3: Schließen mit offener Veranstaltung fragt nach
+    {
+        neu();
+        Hauptfenster h;
+        h.setzeVeranstaltung(demo);
+        h.show();
+        h.zeigeSeite(Seitenart::Veranstaltung);
+        beruhige();
+        QDateEdit *bis = h.veranstaltungSeite()->bisFeld(); // eine Änderung, sonst gibt es nichts zu verwerfen
+        bis->setDate(bis->date().addDays(1));
+        emit bis->editingFinished();
+        beruhige();
+        bool zu = true;
+        const QString frage = fensterBei([&] { zu = h.close(); });
+        pruefe(!zu && h.isVisible() && !frage.isEmpty(), QStringLiteral("R2-TQ-3: Schließen fragt und lässt sich abbrechen (%1)").arg(frage));
+    }
+
+    // R2-TQ-6: Sperrabgleich vor dem Rundenstart, über „Weiter“
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.beendet.clear();
+        r.erfassteZettel.clear();
+        r.kreuzsummen.clear();
+        for (auto &wr : r.wertungen)
+            for (auto &tanz : wr)
+                std::fill(tanz.begin(), tanz.end(), 0);
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer == r.startnummern.front())
+                for (Starter &x : v.starter)
+                    if (x.id == m.starterId)
+                        x.gesperrt = true;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        const bool gelost = s.lose(2);
+        gemeldet.clear();
+        const bool weiter = s.weiter();
+        pruefe(gelost && !weiter && gemeldet.join(u' ').contains(QStringLiteral("Feld der Runde geändert")),
+               QStringLiteral("R2-TQ-6: „Weiter“ meldet die Sperre und hält an (%1 %2 %3)").arg(gelost)
+                   .arg(gemeldet.join(u' '), QString::fromStdString(weiterGesperrt(v, t, AblaufSeite::kontextFuer(v, &t, k.regelwerk)))));
+    }
+
+    // R2-TQ-7: Der Startgeldhinweis steht auf der Turnierseite
+    {
+        neu();
+        waehle(0);
+        v.turniere[0].startgeld = 99900;
+        v.turniere[0].turnierform = "OT";
+        v.turniere[0].startgruppe = "Junioren I";
+        TurnierSeite s(k);
+        s.zeige(0);
+        bool gesehen = false;
+        for (const QLabel *l : s.findChildren<QLabel *>())
+            gesehen = gesehen || (l->text().contains(QStringLiteral("höchstens")) && l->text().contains(QStringLiteral("Gilt für jede Meldung")));
+        const bool grenze = !startgeldHinweis(v.turniere[0]).empty();
+        pruefe(grenze && gesehen, QStringLiteral("R2-TQ-7: Höchstgrenze des Startgelds auf der Seite (%1 %2)").arg(grenze).arg(gesehen));
+    }
 }
 
 } // namespace tz
