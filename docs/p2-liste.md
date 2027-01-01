@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 79 behoben, 7 zurückgestellt, 56 offen.
+**142 verschiedene Befunde:** 100 behoben, 7 zurückgestellt, 32 offen, 3 trifft nicht zu.
 
 ## Wie gezählt ist
 
@@ -95,31 +95,31 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-UX-2 | Vorkommnisse lassen sich erst im Schritt Turnierende eintragen. | `src/app/ablaufseite.cpp` | offen |
-| R2-UX-3 | Im Schritt Qualifikation fehlen Disqualifikation und Rückzug, angeboten wird nur „Nicht angetreten“. | `src/app/ablaufseite.cpp` | offen |
-| R2-UX-4 | Dasselbe Turnier gilt in Übersicht und Liste zugleich als „erledigt“ und „läuft“. | `src/app/uebersicht.cpp`, `src/kern/uebersicht.cpp`, `tests/tst_stammdaten.cpp` | offen |
-| R2-UX-5 | Eine leere Veranstaltung verweist auf den nicht vorhandenen Knopf „Turnier hinzufügen“. | `src/app/seiten.cpp` | offen |
-| R2-UX-6 | „Trotzdem abschließen“ ohne Begründung schließt den Dialog und tut ohne Meldung nichts. | `src/app/ablaufseite.cpp` | offen |
-| R3-DTV-Z-02 | Formation: „Mit den verbliebenen Wertungsrichtern weiterwerten“ führt vor der nächsten Runde in eine Sperre | `src/app/ablaufseite.cpp` | teilweise: Sperrtext nennt die Auswege (src/kern/formation.cpp:1233-1234); der Ausfalldialog src/app/ablaufseite.cpp:7901-7931 warnt vorher nur vor der Zahl, nicht vor der Formationssperre |
-| G-A12 | Nach „Zurück“ zum Check-in meldet das Programm bei Freilosen und Sternchenpaaren immer „Anwesenheit hat sich geändert“ | `src/app/ablaufseite.cpp` | offen |
-| UX3-2 | Ergebnisliste und ESV-Datei gelten nach einer Klassenänderung weiter als erledigt | `src/app/seiten.cpp` | offen |
-| UX3-3 | „Neu auslosen …“ ist in einer getanzten, beendeten Runde aktiv | `src/app/runden.cpp` | offen |
-| UX3-4 | Wettbewerbsart lässt sich im laufenden, gewerteten Turnier ohne Rückfrage ändern | `src/app/seiten.cpp` | offen |
-| OP-3 | Reiter „Runden“ kennt die Entscheidung der Chairperson am Finalschnitt nicht | `src/app/runden.cpp` | offen |
-| R2-FL-1 | Am Turnierende rutschen die Knöpfe der offenen Punkte beim Verschmälern oder bei größerer Schrift aus der Liste. | `src/app/ablaufseite.cpp`, `src/app/layoutselbsttest.cpp` | offen |
-| R2-FL-2 | Der Dialog „Wertungsrichter: Ausfall / Tausch“ wird bei großer Schrift höher als der Bildschirm. | `src/app/ablaufseite.cpp`, `src/app/layoutselbsttest.cpp` | offen |
-| R2-FL-3 | Wächst ein Dialog durch Qt selbst, rückt er nicht nach oben und ragt unten hinaus. | `src/app/fenstergroesse.cpp` | offen |
-| R2-FL-4 | Bei 150 % Schrift zeigt die Rundenansicht keine Zeile der Auswertung, und das Fenster ist zu hoch. | `src/app/layoutselbsttest.cpp`, `src/app/runden.cpp` | offen |
-| R2-FL-5 | Bei 150 % Schrift quetscht der Standtext den Zeitplan, die unteren Knöpfe sind abgeschnitten. | `src/app/zeitplanseite.cpp` | offen |
-| R2-FL-6 | Bei 150 % Schrift macht „Starter“, „Nach Turnieren“ das Hauptfenster breiter als den Bildschirm. | `src/app/layoutselbsttest.cpp`, `src/app/seiten.cpp`, `src/app/stammseiten.cpp` | teilweise: src/app/stammseiten.cpp:1035-1136 und seiten.cpp:2478 Knopfzeilen brechen um (6232d3b3, nach e245890); layoutselbsttest.cpp:241-250 „Starter nach Turnieren, breitere Schrift“ prüft nur ca. 5 % breiter, nicht 150 % (ob Code noch fehlt, ungeprüft) |
-| R2-MOD-4 | Beim Abschließen fehlt der Hinweis, dass das Ergebnis sofort auf dem Saalmonitor erscheint. | `src/app/ablaufseite.cpp`, `src/app/uebersetzungen/tanzturnier_en.ts` | offen |
-| R2-KW-6 | Beim Löschen eines Turniers mit bezahlten Meldungen erwähnt die Rückfrage das Geld nicht. | `src/app/seiten.cpp` | offen |
-| R2-DB-3 | Jedes offene Turnierfenster belegt rund 18 MB, nichts schließt sie oder warnt. | `src/app/hauptfenster.cpp` | offen |
-| R2-TQ-1 | 26 von 54 geprüften Knöpfen und Feldern im Turnierablauf löst kein Test aus, darunter Ausfall, Rückzug, Nachrücken und Wieder öffnen. | `src/app/ablaufseite.h`, `src/app/ablaufwerkzeugselbsttest.cpp`, `src/app/erfassungsselbsttest.cpp` | teilweise: Seit dem Befund neu bedient: „Ausfall / Disqualifikation“ (src/app/ablaufwerkzeugselbsttest.cpp:313, rundenselbsttest.cpp:77), (Hoffnungsrunde samt Zurücknehmen, hoffnungsrundenselbsttest.cpp:189-209, war schon vorher bedient). Kein Test drückt (Zeilen src/app/ablaufseite.cpp): „Korrektur: Turnier wieder öffnen“ :2307, „Paar zieht zurück“ :1151, „Paar nachrücken lassen“ :1152, „Rückzug zurücknehmen“ :1194 und „Ausfall/Tausch zurücknehmen“ :1495 (nur Funktion, erfassungsselbsttest.cpp:2139,2152), „Nachrücken zurücknehmen“ :1196, „Vermerk entfernen“ :1498, „Stichrunde entfernen“ :1810, „Kleines Finale zurücknehmen“ :1770, „Trotzdem abschließen“ :2311, „Wertungsrichter einchecken“ :616 |
-| R2-TQ-3 | Kein Test schließt das Programm mit offener Veranstaltung. | `src/app/erfassungsselbsttest.cpp` | offen |
-| R2-TQ-6 | Sperrabgleich und Aufstellungsprüfung vor dem Rundenstart sind nur im Kern getestet, nicht über den Knopf. | `src/app/ablaufformationselbsttest.cpp`, `src/app/erfassungsselbsttest.cpp` | offen |
-| R2-TQ-7 | Einige Tests zu behobenen Befunden prüfen nur die Funktion, nicht den Weg über die Oberfläche; ein Rückbau dort fiele nicht auf. | `src/app/erfassungsselbsttest.cpp` | offen |
-| R2-TQ-9 | Weitere Bedienelemente wie Kreuzvorgabe, Genehmigung und „läuft“ können ausfallen, ohne dass ein Test anschlägt. | `src/app/erfassungsselbsttest.cpp` | offen |
+| R2-UX-2 | Vorkommnisse lassen sich erst im Schritt Turnierende eintragen. | `src/app/ablaufseite.cpp` | behoben: bf3bb346: „Vorkommnis notieren …“ in jedem Schritt; Test ablauffenster R2-UX-2, Gegenprobe rot. |
+| R2-UX-3 | Im Schritt Qualifikation fehlen Disqualifikation und Rückzug, angeboten wird nur „Nicht angetreten“. | `src/app/ablaufseite.cpp` | behoben: 840f1148: Disqualifikation und Rückzug auch in der Qualifikation (Rückzug mit Weg-Hinweis); ablauffenster R2-UX-3, Gegenprobe rot. |
+| R2-UX-4 | Dasselbe Turnier gilt in Übersicht und Liste zugleich als „erledigt“ und „läuft“. | `src/app/uebersicht.cpp`, `src/kern/uebersicht.cpp`, `tests/tst_stammdaten.cpp` | behoben: ffc8fe41: ohne Turnierende zählt nicht als erledigt, „Turnierende offen“; tst_stammdaten zustandUndKurzstand, Gegenprobe rot. |
+| R2-UX-5 | Eine leere Veranstaltung verweist auf den nicht vorhandenen Knopf „Turnier hinzufügen“. | `src/app/seiten.cpp` | behoben: df768675: Leertext nennt vorhandene Wege; ablauffenster R2-UX-5, Gegenprobe rot. |
+| R2-UX-6 | „Trotzdem abschließen“ ohne Begründung schließt den Dialog und tut ohne Meldung nichts. | `src/app/ablaufseite.cpp` | behoben: 5df56682: OK ohne Begründung wird gemeldet; ablauffenster R2-UX-6, Gegenprobe rot. |
+| R3-DTV-Z-02 | Formation: „Mit den verbliebenen Wertungsrichtern weiterwerten“ führt vor der nächsten Runde in eine Sperre | `src/app/ablaufseite.cpp` | behoben: 4796b381: Warnung im Ausfalldialog, keine Sperre; ablauffenster R3-DTV-Z-02, Gegenprobe rot. |
+| G-A12 | Nach „Zurück“ zum Check-in meldet das Programm bei Freilosen und Sternchenpaaren immer „Anwesenheit hat sich geändert“ | `src/app/ablaufseite.cpp` | behoben: c95f3741: Vergleich mit dem Starterfeld der ersten Runde; ablauffenster G-A12, Gegenprobe rot. |
+| UX3-2 | Ergebnisliste und ESV-Datei gelten nach einer Klassenänderung weiter als erledigt | `src/app/seiten.cpp` | behoben: 6751a0b1: Wechsel der Angaben macht Unterlagen veraltet; ablauffenster UX3-2, Gegenprobe rot. |
+| UX3-3 | „Neu auslosen …“ ist in einer getanzten, beendeten Runde aktiv | `src/app/runden.cpp` | behoben: 76f0efe4: „Neu auslosen“ in beendeter Runde gesperrt; ablauffenster UX3-3, Gegenprobe rot. |
+| UX3-4 | Wettbewerbsart lässt sich im laufenden, gewerteten Turnier ohne Rückfrage ändern | `src/app/seiten.cpp` | behoben: 6751a0b1: Wettbewerbsart mit erfassten Wertungen fest; ablauffenster UX3-4, Gegenprobe rot. |
+| OP-3 | Reiter „Runden“ kennt die Entscheidung der Chairperson am Finalschnitt nicht | `src/app/runden.cpp` | behoben: a215c721 + c67431fe: Reiter „Runden“ wählt den entschiedenen Schnitt vor, veraltete Ausnahmen in ablauf-wdsf-einzel entfernt; ablauffenster OP-3, Gegenprobe rot. |
+| R2-FL-1 | Am Turnierende rutschen die Knöpfe der offenen Punkte beim Verschmälern oder bei größerer Schrift aus der Liste. | `src/app/ablaufseite.cpp`, `src/app/layoutselbsttest.cpp` | trifft nicht zu: bfced00c: ablauffenster R2-FL-1 (150 % Schrift nachträglich, 640 breit) war ohne Korrektur grün; Test bleibt. |
+| R2-FL-2 | Der Dialog „Wertungsrichter: Ausfall / Tausch“ wird bei großer Schrift höher als der Bildschirm. | `src/app/ablaufseite.cpp`, `src/app/layoutselbsttest.cpp` | behoben: 67f369bf: Dialoginhalt rollt, Knöpfe bleiben sichtbar; ablauffenster R2-FL-2, Gegenprobe rot. |
+| R2-FL-3 | Wächst ein Dialog durch Qt selbst, rückt er nicht nach oben und ragt unten hinaus. | `src/app/fenstergroesse.cpp` | behoben: e46fb267: Dialog rückt nach, auch wenn Qt ihn vergrößert; tst_fenstergroesse ruecktNachWennQtVergroessert, Gegenprobe rot. |
+| R2-FL-4 | Bei 150 % Schrift zeigt die Rundenansicht keine Zeile der Auswertung, und das Fenster ist zu hoch. | `src/app/layoutselbsttest.cpp`, `src/app/runden.cpp` | behoben: c5213119: Auswertungsspalte rollt und behält Zeilen; ablauffenster R2-FL-4, Gegenprobe rot. |
+| R2-FL-5 | Bei 150 % Schrift quetscht der Standtext den Zeitplan, die unteren Knöpfe sind abgeschnitten. | `src/app/zeitplanseite.cpp` | trifft nicht zu: schon vorhanden: m_stand bricht seit 28223153 um (zeitplanseite.cpp, setWordWrap nach setText; der Beleg übersah die Zeile); ablauffenster R2-FL-5 ohne Korrektur grün, Test bleibt (bfced00c). |
+| R2-FL-6 | Bei 150 % Schrift macht „Starter“, „Nach Turnieren“ das Hauptfenster breiter als den Bildschirm. | `src/app/layoutselbsttest.cpp`, `src/app/seiten.cpp`, `src/app/stammseiten.cpp` | trifft nicht zu: schon behoben (laut Beleg durch 6232d3b3); ablauffenster R2-FL-6 ohne Korrektur grün, Test bleibt (bfced00c). |
+| R2-MOD-4 | Beim Abschließen fehlt der Hinweis, dass das Ergebnis sofort auf dem Saalmonitor erscheint. | `src/app/ablaufseite.cpp`, `src/app/uebersetzungen/tanzturnier_en.ts` | behoben: 5df56682: Rückfrage nennt den Saalmonitor immer; ablauffenster R2-MOD-4, Gegenprobe rot. |
+| R2-KW-6 | Beim Löschen eines Turniers mit bezahlten Meldungen erwähnt die Rückfrage das Geld nicht. | `src/app/seiten.cpp` | behoben: 26821c59: Lösch-Rückfrage nennt bezahltes Startgeld; ablauffenster R2-KW-6, Gegenprobe rot. |
+| R2-DB-3 | Jedes offene Turnierfenster belegt rund 18 MB, nichts schließt sie oder warnt. | `src/app/hauptfenster.cpp` | behoben: 4c8678a0: Statuszeilen-Hinweis ab 10 offenen Turnierfenstern; ablauffenster R2-DB-3, Gegenprobe rot. |
+| R2-TQ-1 | 26 von 54 geprüften Knöpfen und Feldern im Turnierablauf löst kein Test aus, darunter Ausfall, Rückzug, Nachrücken und Wieder öffnen. | `src/app/ablaufseite.h`, `src/app/ablaufwerkzeugselbsttest.cpp`, `src/app/erfassungsselbsttest.cpp` | offen |
+| R2-TQ-3 | Kein Test schließt das Programm mit offener Veranstaltung. | `src/app/erfassungsselbsttest.cpp` | behoben: bfced00c: Testlücke geschlossen; ablauffenster R2-TQ-3, Gegenprobe rot. |
+| R2-TQ-6 | Sperrabgleich und Aufstellungsprüfung vor dem Rundenstart sind nur im Kern getestet, nicht über den Knopf. | `src/app/ablaufformationselbsttest.cpp`, `src/app/erfassungsselbsttest.cpp` | behoben: bfced00c: Testlücke geschlossen; ablauffenster R2-TQ-6, Gegenprobe rot. |
+| R2-TQ-7 | Einige Tests zu behobenen Befunden prüfen nur die Funktion, nicht den Weg über die Oberfläche; ein Rückbau dort fiele nicht auf. | `src/app/erfassungsselbsttest.cpp` | behoben: bfced00c: Testlücke geschlossen; ablauffenster R2-TQ-7, Gegenprobe rot. |
+| R2-TQ-9 | Weitere Bedienelemente wie Kreuzvorgabe, Genehmigung und „läuft“ können ausfallen, ohne dass ein Test anschlägt. | `src/app/erfassungsselbsttest.cpp` | behoben: bfced00c: Testlücke geschlossen; ablauffenster R2-TQ-9, Gegenprobe rot. |
 
 ### Check-in, Startgeld, Personal
 
