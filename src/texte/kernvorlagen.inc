@@ -1811,6 +1811,7 @@ QT_TRANSLATE_NOOP("Kern", "Jeder Wertungsrichter nennt eine Klasse; es gilt die 
 QT_TRANSLATE_NOOP("Kern", "Die %1 besteht aus Begegnungen, nicht aus Gruppen."),
 QT_TRANSLATE_NOOP("Kern", "Für die %1 sind die Partner schon gelost."),
 QT_TRANSLATE_NOOP("Kern", "Das Turnier ist schon gewertet. Eine Nachmeldung kann nur noch die Turnierleitung entscheiden."),
+QT_TRANSLATE_NOOP("Kern", "Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen."),
 QT_TRANSLATE_NOOP("Kern", "%1, %2: Bogen an die geänderten Tänze angepasst"),
 QT_TRANSLATE_NOOP("Kern", "Wegen des Gleichstands ist keine Zahl nach der Regel möglich%1: Entscheidung der Turnierleitung mit Begründung."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 gegen Nr. %2: nur einer bekommt das Kreuz."),

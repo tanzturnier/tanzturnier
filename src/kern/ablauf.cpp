@@ -1761,6 +1761,8 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         const int mindestens = mindestpaareAmTurniertag(t, regelnDesTurniers(v, t));
         if (static_cast<int>(nummernErsteRunde(t, false).size()) < mindestens)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
+        if (const std::string m = kombinationshindernis(v, t); t.runden.empty() && !m.empty()) // erst jetzt im Partner nachgemeldet: tanzte sonst nicht mit
+            return blockiert(m);
         if (const auto w = wrZahlHindernis(v, t, k)) // nach der Prüfung geändert
             return blockiert(w->text);
         if (!rundenOhneCheckin(t) && static_cast<int>(nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size()) < mindestens) {

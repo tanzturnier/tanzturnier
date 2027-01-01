@@ -389,6 +389,8 @@ static std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &gem
         return satz("Das Turnier fällt aus. Eine Nachmeldung ist nicht möglich.");
     if (t.runden.size() > 1 || (!t.runden.empty() && erfassteWertungen(t.runden.front()) > 0))
         return satz("Das Turnier ist schon gewertet. Eine Nachmeldung kann nur noch die Turnierleitung entscheiden.");
+    if (f && !f->runden.empty()) // aus dem Partner lässt sie sich nicht mehr übernehmen (kombiniere)
+        return satz("Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.", f->titel);
     return {};
 }
 

@@ -426,6 +426,12 @@ private slots:
         v.turniere[0].kombination.genehmigtVon = "Lena Sportwart";
         QVERIFY2(kombinationshindernis(v, v.turniere[0]).find("noch im Partnerturnier") != std::string::npos,
                  kombinationshindernis(v, v.turniere[0]).c_str());
+        // Auch nach „Turnier beginnen“: Sonst wird die erste Runde ohne das Paar angelegt.
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Checkin;
+        QVERIFY2(weiterHindernis(v, v.turniere[0], k).text.find("noch im Partnerturnier") != std::string::npos,
+                 weiterHindernis(v, v.turniere[0], k).text.c_str());
+        QCOMPARE(int(weiterHindernis(v, v.turniere[0], k).art), int(Hindernisart::Blockiert));
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Pruefung;
         QVERIFY(kombiniere(v, 1, 2, "Lena Sportwart", "").find("in beiden Turnieren gemeldet") != std::string::npos);
         v.turniere[1].meldungen.back().starterId = 99;
         QVERIFY(kombiniere(v, 1, 2, "Lena Sportwart", "").empty());

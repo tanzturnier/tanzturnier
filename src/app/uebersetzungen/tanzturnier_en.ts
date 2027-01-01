@@ -8252,6 +8252,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Gleichstand: In der WR-Gruppe „%1“ ist ein Wertungsrichter ausgefallen. Dafür gibt es keine Regel, der Platz bleibt geteilt.</source>
         <translation>Tie: an adjudicator of the group “%1” has dropped out. There is no rule for this, the place stays tied.</translation>
     </message>
+    <message>
+        <source>Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.</source>
+        <translation>Danced together in “%1”, where the first round already exists. Please choose “Add late entry …” there.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -14055,6 +14059,14 @@ Wurde diese Runde schon getanzt? Dann geht es ohne Auslosung zu den Wertungen. B
         <translation>%1
 
 Has this round already been danced? If so, you go on to the marks without a draw. With “No”, draw the round first.</translation>
+    </message>
+    <message>
+        <source>Bitte wählen</source>
+        <translation>Please choose</translation>
+    </message>
+    <message>
+        <source>Nachmelden zu</source>
+        <translation>Late entry for</translation>
     </message>
 </context>
 <context>
