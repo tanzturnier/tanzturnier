@@ -84,6 +84,7 @@ const TEXTE = {
     soloTanz: "erst solo, dann in der Gruppe: eine Wertung",
     solofolge: "Startfolge im Solo: {0}",
     mehrereLetzte: "Platz {0} für {1} Paare: nur, wenn sie aufgehört haben zu tanzen.",
+    mehrereLetzteLift: "Platz {0} für {1} Paare, Lift mitgezählt: ohne Lift nur, wer aufgehört hat zu tanzen.",
     platzFehlt: "Platz {0} fehlt",
     lift: "Lift",
     liftWerten: "Lift werten",
@@ -101,6 +102,9 @@ const TEXTE = {
     absenden: "Wertung absenden",
     absendenTitel: "Wertung absenden?",
     absendenText: "Nach dem Absenden ist die Wertung gesperrt. Änderungen nur nach Freigabe am Turnierrechner.",
+    merkpunkteKreuze: "Kreise antippen: Merkpunkte (nur für Sie, zählen nicht). Unten antippen: Paare ankreuzen",
+    merkKreuzeTaste: "Paare mit Merkpunkten {0} ankreuzen: {1}",
+    auffuellen: "Mit Merkpunkten auffüllen", auffuellenText: "Vorgemerkt, noch ohne Kreuz: Nr. {0}",
     abweichungTitel: "Kreuzzahl weicht ab",
     abweichungText: "Die Kreuzzahl entspricht nicht der Vorgabe:",
     merkpunkte: "Kreise antippen: Merkpunkte (nur für Sie, zählen nicht)", merkpunktTaste: "Nr. {0}, Merkpunkte: {1}",
@@ -247,6 +251,7 @@ const TEXTE = {
     soloTanz: "solo first, then as a group: one mark",
     solofolge: "Solo starting order: {0}",
     mehrereLetzte: "Place {0} for {1} couples: only if they have stopped dancing.",
+    mehrereLetzteLift: "Place {0} for {1} couples, lift included: without a lift only those who have stopped dancing.",
     platzFehlt: "Place {0} missing",
     lift: "Lift",
     liftWerten: "Mark a lift",
@@ -264,6 +269,9 @@ const TEXTE = {
     absenden: "Submit marks",
     absendenTitel: "Submit marks?",
     absendenText: "Once submitted, your marks are locked. They can only be changed after being released at the competition computer.",
+    merkpunkteKreuze: "Tap the circles: remember points (for you only, do not count). Tap below: mark these couples",
+    merkKreuzeTaste: "Mark couples with remember points {0}: {1}",
+    auffuellen: "Fill up from remember points", auffuellenText: "Remembered, not yet marked: No. {0}",
     abweichungTitel: "Number of marks differs",
     abweichungText: "The number of marks does not match the required number:",
     merkpunkte: "Tap the circles: remember points (for you only, do not count)", merkpunktTaste: "No. {0}, remember points: {1}",
@@ -1018,14 +1026,20 @@ function wechsleLift(runde, b, i, nr) {
   if (!runde.lift || !runde.startnummern.includes(nr) || (runde.taenze[i].ausgefallen || []).includes(nr)) return b;
   const neu = !liftsIn(b, i).includes(nr);
   const lifts = runde.taenze.map((_, t) => (t !== i ? liftsIn(b, t) : neu ? liftsIn(b, t).concat(nr).sort((x, y) => x - y) : liftsIn(b, t).filter((x) => x !== nr)));
+  const w = b.werte[i], s = runde.startnummern.indexOf(nr), platz = w[s], plaetze = runde.art === "plaetze";
+  const vorher = plaetze && platzStand(runde, w, i, b).letzter, hatte = liftsIn(b, i).some((x) => !(runde.taenze[i].ausgefallen || []).includes(x));
   b.lifts = lifts.some((l) => l.length) ? lifts : [];
+  if (neu) w[s] = 0;
+  if (!plaetze) return b;
+  const { n, letzter } = platzStand(runde, w, i, b);
+  // Wer sich den letzten Platz schon teilte (auch mit einem Lift), bleibt dort; ein einzelner Letzter rückt auf wie die übrigen.
+  const auf = runde.startnummern.map((x, k) => k).filter((k) => w[k] === vorher && !(runde.taenze[i].ausgefallen || []).includes(runde.startnummern[k]));
+  const geteilt = runde.mehrereLetzte && auf.length + (neu && platz === vorher ? 1 : 0) >= (hatte ? 1 : 2) ? auf : [];
+  geteilt.forEach((k) => { w[k] = letzter; });
   if (!neu) return b;
-  const w = b.werte[i], s = runde.startnummern.indexOf(nr), platz = w[s];
-  w[s] = 0;
-  if (runde.art !== "plaetze") return b;
-  if (platz > 0) w.forEach((p, k) => { if (p > platz) w[k] = p - 1; });
-  const n = platzStand(runde, w, i, b).n, frei = !w.includes(n); // sonst wäre der letzte Platz unbemerkt doppelt
-  w.forEach((p, k) => { if (p > n) w[k] = frei ? n : 0; });
+  if (platz > 0) w.forEach((p, k) => { if (p > platz && !geteilt.includes(k)) w[k] = p - 1; });
+  const frei = !w.includes(n); // sonst wäre der letzte Platz unbemerkt doppelt
+  w.forEach((p, k) => { if (p > n && !geteilt.includes(k)) w[k] = frei ? n : 0; });
   return b;
 }
 function wechsleKreuz(runde, b, i, nr) {
@@ -1041,20 +1055,28 @@ function platzStand(runde, alle, i, b) {
   // Wer ausgefallen ist oder „L“ hat, bekommt keinen Platz; die übrigen teilen sich 1 bis n (wie am Server).
   const aus = new Set((runde.taenze[i].ausgefallen || []).concat(liftsIn(b || {}, i)));
   const werte = alle.filter((p, s) => !aus.has(runde.startnummern[s]));
-  const n = werte.length;
-  const zaehl = new Array(runde.startnummern.length + 1).fill(0);
+  const n = werte.length, N = runde.startnummern.length;
+  // „L“ zählt als schlechteste Wertung der Runde (TSO F I 6.7.2). Auf diesem letzten Platz darf daneben noch jemand stehen.
+  const lifts = liftsIn(b || {}, i).filter((nr) => !(runde.taenze[i].ausgefallen || []).includes(nr)).length;
+  const letzter = runde.mehrereLetzte && lifts ? N : n;
+  const zaehl = new Array(N + 1).fill(0);
   werte.forEach((p) => { if (p > 0) zaehl[p] += 1; });
   const doppelt = [], fehlt = [];
   for (let p = 1; p < zaehl.length; ++p) { if (zaehl[p] > 1) doppelt.push(p); if (p <= n && zaehl[p] === 0) fehlt.push(p); }
   // WDSF 7.20, TSO F I 6.7.5: Wer aufgehört hat zu tanzen, teilt sich den letzten Platz; die übrigen haben 1 bis zu ihrer Zahl.
-  const k = zaehl[n];
+  const k = zaehl[letzter];
+  const vergeben = werte.filter((p) => p > 0 && (p <= n || p === letzter)).length;
+  if (letzter > n) {
+    const m = Math.min(n, Math.max(1, n - k)), d = doppelt.filter((p) => p < letzter), f = fehlt.filter((p) => p <= m), ok = !d.length && !f.length;
+    return { n, letzter, lifts, vergeben, doppelt: d, fehlt: f, letzte: ok && k ? k + lifts : 0, ok };
+  }
   const letzte = runde.mehrereLetzte && k > 1 && k < n && doppelt.length === 1 && fehlt.length === k - 1 && fehlt.every((p) => p > n - k) ? k : 0;
-  return { n, vergeben: werte.filter((p) => p > 0 && p <= n).length, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
+  return { n, letzter, lifts, vergeben, doppelt: letzte ? [] : doppelt, fehlt: letzte ? [] : fehlt, letzte,
            ok: !!letzte || (!doppelt.length && !fehlt.length) };
 }
 // Stand der Plätze für Zählleiste und Tanzliste. Ein geteilter letzter Platz ist zulässig, kann aber ein Vertipper sein: nie „alle vergeben“.
 function platzAussage(st) {
-  return st.letzte ? t("geteilterLetzter", st.n, st.letzte) : st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n);
+  return st.letzte ? t("geteilterLetzter", st.letzter, st.letzte) : st.ok ? t("plaetzeVoll") : t("plaetzeOffen", st.vergeben, st.n);
 }
 function tanzOk(runde, b, i) {
   if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0 && !ajsUnklar(runde, b).length;
@@ -1091,7 +1113,7 @@ function kreuzabweichungen(runde, b) {
 // Tänze mit mehreren Paaren auf dem letzten Platz: zulässig, aber nur mit Rückfrage.
 function geteilteLetzte(runde, b) {
   return runde.taenze.map((tz, i) => [tz, platzStand(runde, b.werte[i], i, b)]).filter(([, st]) => st.letzte)
-    .map(([tz, st]) => bezeichne(tz, "name") + ": " + t("mehrereLetzte", st.n, st.letzte));
+    .map(([tz, st]) => bezeichne(tz, "name") + ": " + t(st.lifts && st.letzter > st.n ? "mehrereLetzteLift" : "mehrereLetzte", st.letzter, st.letzte));
 }
 function abweichungen(runde, b) {
   return (runde.art === "kreuze" ? kreuzabweichungen(runde, b) : runde.art === "plaetze" ? geteilteLetzte(runde, b) : []).concat(punktmaengel(runde, b));
@@ -1888,7 +1910,8 @@ function ansichtPunkte(runde, b) {
 }
 
 // Merkpunkte (WDSF 7.17): 0 bis 3 Punkte je Paar und Tanz als Gedächtnisstütze. Sie bleiben auf dem
-// Gerät, werden nie gesendet und werden nie zu einem Kreuz (7.7).
+// Gerät, werden nie gesendet und werden nie von selbst zu einem Kreuz (7.7). Nur mit `merkKreuze` (nicht
+// bei der WDSF) kreuzt der Wertungsrichter vorgemerkte Paare auf einmal an.
 const MERK_MAX = 3;
 function merkpunkte(b, i, nr) { return (b.merk && b.merk[i + ":" + nr]) || 0; }
 function merkeWeiter(b, i, nr) {
@@ -1896,6 +1919,26 @@ function merkeWeiter(b, i, nr) {
   b.merk = Object.assign({}, b.merk);
   if (n) b.merk[i + ":" + nr] = n; else delete b.merk[i + ":" + nr];
   return n;
+}
+// Paare mit genau m Merkpunkten, die noch ein Kreuz bekommen können.
+function vorgemerkt(runde, b, i, m) {
+  return runde.startnummern.filter((nr, s) => b.werte[i][s] !== 1 && merkpunkte(b, i, nr) === m && !(runde.taenze[i].ausgefallen || []).includes(nr) && !liftsIn(b, i).includes(nr));
+}
+function kreuzeAn(runde, b, i, nummern) {
+  nummern.filter((nr) => !(runde.taenze[i].ausgefallen || []).includes(nr)).forEach((nr) => { b.werte[i][runde.startnummern.indexOf(nr)] = 1; });
+  return b;
+}
+function uebernimmMerk(runde, b, i, m) { return runde.merkKreuze ? kreuzeAn(runde, b, i, vorgemerkt(runde, b, i, m)) : b; }
+// Vorschlag bei zu wenigen Kreuzen: von drei Merkpunkten abwärts, nur ganze Gruppen. Passt eine nicht mehr ganz, entscheidet der Wertungsrichter.
+function auffuellbar(runde, b, i) {
+  const st = kreuzStand(runde, b.werte[i]), liste = [];
+  if (!runde.merkKreuze) return liste;
+  for (let m = MERK_MAX; m > 0; --m) {
+    const gruppe = vorgemerkt(runde, b, i, m);
+    if (st.n + liste.length + gruppe.length > st.v) break;
+    liste.push(...gruppe);
+  }
+  return liste.sort((x, y) => x - y);
 }
 function merkKreise(n) {
   const m = el("span", "kreise");
@@ -2003,27 +2046,32 @@ function ansichtKreuze(runde, b) {
     }
     box.appendChild(raster);
   });
-  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t("merkpunkte")));
+  if (runde.merkpunkte) box.appendChild(el("p", "hinweis", t(runde.merkKreuze ? "merkpunkteKreuze" : "merkpunkte")));
   if (runde.paarMelden) box.appendChild(paarFehltKnopf(runde));
   fussNavigation(runde, zaehlleiste(runde, b, i), seiten);
   return box;
 }
 
 // Zählleiste über der Fußleiste: verlangt, vorgemerkt (noch ohne Kreuz), gesetzt, was fehlt.
+// Mit `merkKreuze` kreuzt ein Tipp auf die Zahl der Vorgemerkten diese Paare an.
 function zaehlleiste(runde, b, i) {
   const st = kreuzStand(runde, b.werte[i]);
   const leiste = el("div", "zaehlleiste");
   leiste.setAttribute("role", "status");
-  const feld = (zahl, text, klasse) => {
-    const f = el("div", klasse || "");
+  const feld = (zahl, text, klasse, taste) => {
+    const f = taste || el("div", klasse || "");
     f.appendChild(el("strong", "", zahl));
     if (typeof text === "string") f.appendChild(el("span", "", text)); else f.appendChild(text);
     leiste.appendChild(f);
   };
   if (st.v) feld(st.v, t("kreuzeWort"));
   if (runde.merkpunkte)
-    for (let m = 1; m <= MERK_MAX; ++m)
-      feld(runde.startnummern.filter((nr, s) => b.werte[i][s] !== 1 && merkpunkte(b, i, nr) === m).length, merkKreise(m), "vorgemerkt");
+    for (let m = 1; m <= MERK_MAX; ++m) {
+      const zahl = vorgemerkt(runde, b, i, m).length;
+      const taste = runde.merkKreuze ? knopf("", "vorgemerkt", () => { geaendert(runde, uebernimmMerk(runde, bogenVon(runde), i, m)); zeichne(); }) : null;
+      if (taste) { taste.disabled = !zahl; taste.setAttribute("aria-label", t("merkKreuzeTaste", m, zahl)); }
+      feld(zahl, merkKreise(m), "vorgemerkt", taste);
+    }
   feld(st.n, t(st.v ? "gesetzt" : "kreuzeWort"), "gesetzt");
   if (st.v) feld(st.ok ? "✓" : Math.abs(st.v - st.n), st.ok ? "" : t(st.n > st.v ? "zuViel" : "zuWenig"), st.ok ? "gut" : st.n > st.v ? "warn" : "");
   return leiste;
@@ -2038,11 +2086,12 @@ function ansichtPlaetze(runde, b) {
   const n = st.n;
   const aus = new Set(runde.taenze[i].ausgefallen || []), lifts = liftsIn(b, i);
   const vergeben = new Set(b.werte[i].filter((p, s) => p > 0 && !aus.has(runde.startnummern[s]) && !lifts.includes(runde.startnummern[s])));
-  if (runde.mehrereLetzte) vergeben.delete(n); // den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben
+  if (runde.mehrereLetzte) vergeben.delete(st.letzter); // den letzten Platz können sich mehrere teilen, wenn sie abgebrochen haben
+  const auswahl = Array.from({ length: n }, (_, k) => k + 1).concat(st.letzter > n ? [st.letzter] : []); // neben „L“ bleibt der letzte Platz der Runde
   const summen = runde.gebiete ? punktsummen(runde, b) : null;
   for (const nr of runde.startnummern.slice().sort((x, y) => x - y)) {
     const s = runde.startnummern.indexOf(nr);
-    const eigener = b.werte[i][s] > n ? 0 : b.werte[i][s]; // den Platz gibt es seit einem Ausfall nicht mehr
+    const eigener = auswahl.includes(b.werte[i][s]) ? b.werte[i][s] : 0; // den Platz gibt es seit einem Ausfall nicht mehr
     const zeile = el("div", "platzzeile" + (eigener && !aus.has(nr) && st.doppelt.includes(eigener) ? " doppelt" : ""));
     const links = el("div", "nr", nr);
     zeile.appendChild(links);
@@ -2062,9 +2111,9 @@ function ansichtPlaetze(runde, b) {
     if (runde.merkpunkte) links.appendChild(merkfeld(runde, b, i, nr));
     const knoepfe = el("div", "platzknoepfe");
     // Bis 8 Plätze in einer Zeile, sonst zwei gleich lange Zeilen; auf dem Handy höchstens 4 nebeneinander (per CSSOM, CSP-verträglich).
-    knoepfe.style.setProperty("--spalten", n <= 8 ? n : Math.ceil(n / 2));
-    knoepfe.style.setProperty("--schmal", Math.ceil(n / Math.ceil(n / 4)));
-    for (let p = 1; p <= n; ++p) {
+    knoepfe.style.setProperty("--spalten", auswahl.length <= 8 ? auswahl.length : Math.ceil(auswahl.length / 2));
+    knoepfe.style.setProperty("--schmal", Math.ceil(auswahl.length / Math.ceil(auswahl.length / 4)));
+    for (const p of auswahl) {
       const an = eigener === p, frei = an || (!eigener && !vergeben.has(p));
       const k = knopf(frei ? p : "", "platz" + (an ? " an" : ""), () => {
         const neu = bogenVon(runde);
@@ -2086,6 +2135,7 @@ function ansichtPlaetze(runde, b) {
   const stand = el("div", st.letzte ? "warn" : st.ok ? "gut" : st.doppelt.length ? "fehler" : "");
   stand.appendChild(el("strong", "", platzAussage(st)));
   if (!st.ok && st.doppelt.length) stand.appendChild(el("span", "", st.doppelt.map((p) => t("platzDoppelt", p)).join(", ")));
+  else if (!st.ok && st.vergeben === n) stand.appendChild(el("span", "", st.fehlt.map((p) => t("platzFehlt", p)).join(", "))); // sonst „5 von 5“ und doch gesperrt
   leiste.appendChild(stand);
   fussNavigation(runde, leiste, 1);
   return box;
@@ -2146,11 +2196,13 @@ function frageBestaetigen(runde) {
     return;
   }
   if (st.ok) { bestaetigeTanz(runde, i); return; }
+  const mehr = auffuellbar(runde, bogenVon(runde), i); // zu wenige Kreuze, aber noch Vorgemerkte: auffüllen anbieten, bestätigt wird danach
   zeigeDialog(t("abweichungTitel"), [el("p", "", t("abweichungText")),
-    el("p", "", bezeichne(runde.taenze[i], "name") + ": " + (st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n))), el("p", "hinweis", t("bestaetigenText"))], [
+    el("p", "", bezeichne(runde.taenze[i], "name") + ": " + (st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n)))]
+    .concat(mehr.length ? [el("p", "", t("auffuellenText", mehr.join(", ")))] : [], [el("p", "hinweis", t("bestaetigenText"))]), [
     [t("trotzdemBestaetigen"), "knopf gefahr breit", () => bestaetigeTanz(runde, i)],
-    [t("zurWertung"), "knopf haupt breit", () => {}],
-  ]);
+    [t("zurWertung"), mehr.length ? "knopf breit" : "knopf haupt breit", () => {}],
+  ].concat(mehr.length ? [[t("auffuellen"), "knopf haupt breit", () => { geaendert(runde, kreuzeAn(runde, bogenVon(runde), i, mehr)); zeichne(); }]] : []));
 }
 function bestaetigeTanz(runde, i) {
   const b = bogenVon(runde);

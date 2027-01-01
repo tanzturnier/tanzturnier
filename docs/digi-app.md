@@ -25,13 +25,13 @@ Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernomme
 
 - Startseite je Runde mit den Tänzen und ihrem Stand; die Übersicht folgt erst, wenn alle Tänze bestätigt sind
 - Kreuze: alle Gruppen eines Tanzes auf einer Seite, nur bei fester Kreuzzahl (`kreuzzahlFest`) je Gruppe eine Seite; Zählleiste
-- Plätze als Raster; den letzten Platz können sich mehrere Paare teilen, wenn sie abgebrochen haben (mit Rückfrage)
+- Plätze als Raster; den letzten Platz können sich mehrere Paare teilen, wenn sie abgebrochen haben (mit Rückfrage). Neben einem Lift bleibt der letzte Platz der Runde wählbar
 - „L“ in der Fußzeile jeder DTV-Runde: danach das Paar antippen (`digitale-wertung.md`, „Lift“)
 - Absolute Wertung mit Säule je Tanz und Heat: ganze Zahl, dann Bruchteil. Der Bruchteil ist nie vorbelegt. Im Solotanz ein Starter nach dem anderen, beide Werte nebeneinander
 - Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
 - Formation: erst die Punkte je Wertungsgebiet in Startfolge, daraus vorbelegt Kreuze oder Plätze; Summen an den Tasten, „Punkte ändern“, Rückfrage, wenn die Wertung den Punkten widerspricht (`digitale-wertung.md`, „Punkte je Wertungsgebiet“). Die 0 (Lift) ist gesperrt, wo sie nicht erlaubt ist; die Seite blendet sie aus
 - Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
-- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet
+- Merkpunkte (WDSF 7.17), wenn der Auftrag `merkpunkte` nennt: Tipp auf die drei Kreise unter der Nummer, 0 bis 3 je Tanz und Paar. Sie bleiben auf dem Gerät und werden nie gesendet. Nennt der Auftrag `merkKreuze` (nicht bei der WDSF), kreuzt ein Tipp auf die Zahl in der Zählleiste die Vorgemerkten an, und bei zu wenigen Kreuzen bietet die Rückfrage das Auffüllen an
 - „Paar fehlt“ (WDSF 7.21), wenn der Auftrag `paarMelden` nennt: Startnummer über eigene Ziffern eingeben und melden
 - Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem. Wer sich danach noch einmal anmeldet, geht mit „Zurück zur Startseite“ hinaus
 - Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf

@@ -708,6 +708,11 @@ final class Wertung {
         speichere(r, b)
         zeige()
     }
+    /// Alle mit `m` Merkpunkten im gezeigten Tanz ankreuzen. Anders als die Merkpunkte selbst sind das Wertungen.
+    func merkKreuze(_ m: Int) {
+        guard let r = wertbareRunde, r.istKreuze, r.merkKreuze, !Regeln.vorgemerkt(r, bogen(r), tanz, m).isEmpty else { return }
+        aendere { r, b in Regeln.uebernimmMerk(r, b, tanz, m) }
+    }
     func waehleFeld(_ f: AjsFeld) { feld = f; zeige() }
     private func feldname(_ f: AjsFeld) -> String { "\(f.nr)/\(f.k)" }
     private func setze(_ r: Runde, _ b: Bogen, _ f: AjsFeld, _ wert: Int) {
@@ -863,12 +868,14 @@ final class Wertung {
         let zuPunkten = Regeln.punktmaengel(r, b).isEmpty // Wertung und Punkte widersprechen sich nicht
         let letzte = r.istPlaetze && Regeln.platzStand(r, b, i).letzte > 0 // WDSF 7.20: nachfragen
         if zuPunkten && !letzte && (r.istPlaetze || Regeln.kreuzStand(r, b, i).ok) { bestaetigeTanz(i); return }
-        let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + [Satz("bestaetigenText")]
+        let mehr = r.istKreuze ? Regeln.auffuellbar(r, b, i) : [] // auffüllen anbieten, bestätigt wird danach
+        let vorschlag = mehr.isEmpty ? [] : [Satz("auffuellenText", .wort(mehr.map { "\($0)" }.joined(separator: ", ")))]
+        let zeilen = Regeln.abweichungen(r, b).filter { $0.tanz == nil || $0.tanz == r.taenze[i] } + vorschlag + [Satz("bestaetigenText")]
         let kreuzzahl = zuPunkten && !letzte
         u.frage(Rueckfrage(Satz(kreuzzahl ? "abweichungTitel" : "wertungPruefen"), (kreuzzahl ? [Satz("abweichungText")] : []) + zeilen, [
             .init(Satz("trotzdemBestaetigen"), .gefahr) { [weak self] in if self?.aktiv == r.freigabe { self?.bestaetigeTanz(i) } },
-            .init(Satz("zurWertung"), .haupt),
-        ]))
+            .init(Satz("zurWertung"), mehr.isEmpty ? .haupt : .normal),
+        ] + (mehr.isEmpty ? [] : [.init(Satz("auffuellen"), .haupt) { [weak self] in if self?.aktiv == r.freigabe { self?.aendere { x, y in Regeln.kreuzeAn(x, y, i, mehr) } } }])))
     }
     private func bestaetigeTanz(_ i: Int) {
         aendere { r, b in

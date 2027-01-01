@@ -5641,6 +5641,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>%1: place %2 for %3 couples who stopped dancing.</translation>
     </message>
     <message>
+        <source>%1: Platz %2 für %3 Paare, Lift mitgezählt: ohne Lift nur, wer aufgehört hat zu tanzen.</source>
+        <translation>%1: place %2 for %3 couples, lift included: without a lift only those who have stopped dancing.</translation>
+    </message>
+    <message>
         <source>%1 nach der Zahl der Kreuze</source>
         <translation>%1 by number of marks</translation>
     </message>

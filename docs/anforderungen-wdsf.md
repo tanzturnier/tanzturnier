@@ -287,7 +287,7 @@ Abkürzungen:
 | 52 (7.4) | P | erfüllt | `digilisten.cpp:digiWertungsboegen` | `tst_digilisten::wertungsboegen` | – |
 | 53 (7.5) | O | fehlt | – | keiner | Qualifizierte Signatur |
 | 54 (7.6) | O | teilweise | Merkpunkte (7.17) | `ctest digi_live` | Merkpunkte erfüllen den Zweck: ein Paar vormerken, ohne zu werten. Eine eigene Funktion neben 7.17 gibt es nicht |
-| 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet | `ctest digi_live` | – |
+| 55 (7.7) | P | erfüllt | `digi.js:merkpunkte`: eigener Speicherplatz, wird nie gesendet. Das Auffüllen mit Merkpunkten (`merkKreuze`) gibt der Turnierrechner nur außerhalb der WDSF frei | `ctest digi_live`, `tst_digi::fehlendesPaarMelden` | – |
 | 56 (7.8) | P | erfüllt | `auslosung.cpp:sortiereGruppen` bei jeder Änderung der Auslosung; `digi.js:heats` | `tst_rundenablauf::auslosungsartenDerWdsf`, `tst_digi::auftragKreuzrunde`, `ctest digi_live` | Formation und andere Einzelvorträge: Startfolge statt Sortierung |
 | 57 (7.9) | S | erfüllt | `digi.js:ansichtKreuze` | `ctest digi_live` | Bei WDSF (feste Kreuzzahl) je Heat eine Seite, sonst alle Heats untereinander; ohne feste Kreuzzahl (weniger tanzende Paare als verlangt) auch bei WDSF |
 | 58 (7.10) | P | erfüllt | `digi.js:bestaetigeTanz` | `tst_digiablage::bestaetigungUnterschriftPruefsumme` | – |
