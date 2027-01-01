@@ -372,7 +372,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     // D 5.5.6, F I 7.2.4: Aufstiege durch Beschluss (über die Erfassungsmaske eingetragen).
     {
         const Regelwerk &regeln = regelnDesTurniers(v, t);
-        const Beschlussrahmen rahmen = beschlussrahmen(t, regeln);
+        const Beschlussrahmen rahmen = beschlussrahmen(v, t);
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
         const std::vector<Teilergebnis> teile = teilergebnisse(v, t, g);
         Abschnitt beschluss;

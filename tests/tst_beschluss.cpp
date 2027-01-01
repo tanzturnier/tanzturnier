@@ -202,6 +202,66 @@ private slots:
         QVERIFY(beschlussangaben(dc, dc.turniere[0]).ltv.empty());
     }
 
+    // Gemeinsam getanzte Landesmeisterschaften: Es zählen Klasse und Platz des eigenen Turniers. Befund R3-DTV-3.
+    void gemeinsamGetanzteMeisterschaften()
+    {
+        const auto gemeinsam = [](const std::string &g1, const std::string &k1, const std::string &g2, const std::string &k2, const std::vector<int> &partner) {
+            Veranstaltung v = turnier("LM", k1);
+            Turnier &t = v.turniere[0];
+            t.startgruppe = g1;
+            Turnier p = t;
+            p.id = 2;
+            p.startgruppe = g2;
+            p.startklasse = k2;
+            p.meldungen.clear();
+            p.runden.clear();
+            t.kombination.mitTurnierIds = {2};
+            for (Meldung &m : t.meldungen)
+                if (std::find(partner.begin(), partner.end(), m.startnummer) != partner.end())
+                    m.ursprungTurnierId = 2;
+            v.turniere.push_back(p);
+            return v;
+        };
+        const auto grund = [](const Veranstaltung &v, int nr) {
+            const Turnier &t = v.turniere[0];
+            return beschlussUnzulaessig(t, regelnDesTurniers(v, t), ergebnis(v), nr, beschlussangaben(v, t));
+        };
+        {   // Senioren I A mit Senioren II A: Nr. 5 ist gesamt Fünfter, in der eigenen Gruppe Zweiter
+            Veranstaltung v = gemeinsam("Senioren I", "A", "Senioren II", "A", {2, 5, 6});
+            QCOMPARE(grund(v, 5), std::string());
+            QVERIFY(!grund(v, 4).empty());         // Senioren I behalten die Plätze laut Gesamtergebnis (F I 7.1.10): Platz 4
+            QCOMPARE(grund(v, 6), std::string());  // Dritter der Senioren II
+            Turnier &t = v.turniere[0];
+            QCOMPARE(setzeAufstiegDurchBeschluss(t, regelnDesTurniers(v, t), ergebnis(v), 5, "", "2027-03-06T18:00:00", beschlussangaben(v, t)), std::string());
+            QVERIFY(t.ablauf.vermerke.back().text.find("Nr. 5 (Platz 2.)") != std::string::npos);
+            QVERIFY(beschlussWirksam(t, regelnDesTurniers(v, t), ergebnis(v), 5, beschlussangaben(v, t)));
+        }
+        {   // Hauptgruppe B (führend) mit A: aus der A-Klasse nur die ersten drei
+            const Veranstaltung v = gemeinsam("Hauptgruppe", "B", "Hauptgruppe", "A", {1, 2, 3, 5});
+            QVERIFY2(grund(v, 5).find("zulässig sind nur die Plätze 1 bis 3") != std::string::npos, grund(v, 5).c_str());
+            QCOMPARE(grund(v, 3), std::string());
+            QCOMPARE(grund(v, 6), std::string()); // B: alle Endrundenteilnehmer
+            QCOMPARE(beschlussKandidaten(v.turniere[0], regelnDesTurniers(v, v.turniere[0]), ergebnis(v), beschlussangaben(v, v.turniere[0])),
+                     (std::vector<int>{1, 2, 3, 4, 6}));
+        }
+        {   // Führend S (kein Aufstieg), Partner A: Die Maske gibt es trotzdem.
+            const Veranstaltung v = gemeinsam("Hauptgruppe", "S", "Hauptgruppe", "A", {2, 4});
+            QVERIFY(!beschlussrahmen(v.turniere[0], regelnDesTurniers(v, v.turniere[0])).erlaubt);
+            QVERIFY(beschlussrahmen(v, v.turniere[0]).erlaubt);
+            QCOMPARE(grund(v, 4), std::string());
+            QVERIFY(!grund(v, 1).empty());
+        }
+        {   // Mehrere Landesverbände: Platz im eigenen Landesverband und im eigenen Turnier
+            Veranstaltung v = gemeinsam("Senioren I", "A", "Senioren II", "A", {5, 6});
+            for (Starter &s : v.starter)
+                s.verein.ltv = s.id == 1 || s.id == 6 ? "TBW" : "LTVB";
+            QCOMPARE(beschlussplatz(ergebnis(v), 4, beschlussangaben(v, v.turniere[0])), (Platzbereich{3, 3}));
+            QCOMPARE(beschlussplatz(ergebnis(v), 6, beschlussangaben(v, v.turniere[0])), (Platzbereich{1, 1}));
+            v.turniere[0].meldungen[1].ursprungTurnierId = 2; // Nr. 2: zählt bei Plätzen laut Gesamtergebnis weiter mit
+            QCOMPARE(beschlussplatz(ergebnis(v), 4, beschlussangaben(v, v.turniere[0])), (Platzbereich{3, 3}));
+        }
+    }
+
     void soloLmAUndDuoLmC()
     {
         Veranstaltung v = turnier("LM", "A");

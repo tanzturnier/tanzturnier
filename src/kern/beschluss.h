@@ -38,6 +38,8 @@
 //     im eigenen Landesverband. Gemeinsam ist eine LM, wenn Starter aus mehreren
 //     Landesverbänden gemeldet sind; ein Kennzeichen dafür gibt es nicht. Starter ohne
 //     Landesverband zählen bei jedem mit, für sie selbst gilt der Gesamtplatz.
+//  AdB8 Gemeinsam getanzte Turniere (F I 6.1/6.2, 7.1.10; R3-DTV-3): Form, Klasse und Platz zählen nach dem
+//     Turnier, für das das Paar gemeldet ist. Endrundenteilnehmer ist, wer in der gemeinsamen Endrunde tanzte.
 #pragma once
 
 #include "kern/gesamtergebnis.h"
@@ -62,11 +64,22 @@ struct Beschlussrahmen {
 // Ob und für wen das Turnier einen Aufstieg durch Beschluss zulässt
 // (unabhängig vom Ergebnis).
 Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln);
+// Dasselbe mit den gemeinsam getanzten Turnieren: erlaubt, sobald eines davon es zulässt (AdB8).
+Beschlussrahmen beschlussrahmen(const Veranstaltung &v, const Turnier &t);
 
 // Was die Prüfung aus der Veranstaltung braucht.
 struct Beschlussangaben {
     std::vector<int> ohneAufstieg; // Equality-Paare (TSO 2027 Anhang 8; kern/equality.h startnummernOhneAufstieg): nie zulässig
     std::map<int, std::string> ltv; // nur bei gemeinsamer LM (AdB7): Startnummer → Landesverband
+    // Nur bei gemeinsam getanzten Turnieren (AdB8): Startnummer → was im eigenen Turnier gilt.
+    struct Eigenes {
+        int turnierId = 0;
+        Beschlussrahmen rahmen;
+        Platzbereich platz;
+        bool lautGesamt = false; // Platz laut Gesamtergebnis (F I 7.1.10.x.1): Die Paare des Partners zählen mit
+        // leer = ohne Platz im Teilergebnis
+    };
+    std::map<int, Eigenes> eigenes;
     Beschlussangaben(std::vector<int> ohne = {}) : ohneAufstieg(std::move(ohne)) {}
 };
 Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t);
