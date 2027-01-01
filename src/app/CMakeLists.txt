@@ -447,6 +447,14 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_videotexte PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videotexte COMMAND tst_videotexte)
     set_tests_properties(tst_videotexte PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Alle Felder der Einblendungen gegen tests/daten/videoszenen.txt; neu schreiben mit TANZTURNIER_VIDEOSZENEN_NEU=1.
+    add_executable(tst_videoszenen tst_videoszenen.cpp videoszene.cpp flaggen.cpp)
+    target_include_directories(tst_videoszenen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videoszenen PRIVATE kern daten esv sprache Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_videoszenen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
+        TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videoszenen COMMAND tst_videoszenen)
+    set_tests_properties(tst_videoszenen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
