@@ -26,6 +26,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QMessageBox>
 #include <QCheckBox>
 #include <QElapsedTimer>
 #include <QFile>
@@ -217,6 +218,24 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     }
     pruefe(hrNetz->statusAnzeige()->isVisibleTo(&f) && hrNetz->statusAnzeige()->text().contains(QStringLiteral("Hauptrechner")),
            QStringLiteral("Ampel in der Statusleiste: %1").arg(hrNetz->statusAnzeige()->text()));
+
+    // R2-TQ-5, R2-GV-4: Die Warnung erscheint wirklich am Bildschirm und nennt den älteren Stand.
+    {
+        const auto ersatz = std::exchange(hrNetz->hinweis, {});
+        emit hr->laufendErledigt(0, QStringLiteral("probe.json"));
+        QMessageBox *box = nullptr;
+        warteBis([&] {
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *m = qobject_cast<QMessageBox *>(w); m && m->isVisible() && m->text().contains(QStringLiteral("Nicht übertragene")))
+                    box = m;
+            return box != nullptr;
+        }, 3000);
+        pruefe(box && box->text().contains(QStringLiteral("ältere Fassung")),
+               QStringLiteral("Warnung am Bildschirm nennt auch die ältere Fassung: %1").arg(box ? box->text() : QStringLiteral("(keine)")));
+        if (box)
+            box->close();
+        hrNetz->hinweis = ersatz;
+    }
 
     hrNetz->bereitstellenDialog();
     QDialog *bereit = hrNetz->offenerBereitstellungsdialog();
