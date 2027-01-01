@@ -22,6 +22,7 @@
 // Ohne Qt; der Kern fragt weiter nie nach Fassung oder Name der Wettbewerbsart.
 #pragma once
 
+#include <algorithm>
 #include "kern/ajsregeln.h"
 
 #include <deque>
@@ -81,6 +82,7 @@ inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kFolgeAufAb = "folge-auf-absteigend@1"; // JMC, TSO I 17.2, 60.4.1
 inline constexpr const char *kKreuzschnitt = "kreuzschnitt@1";       // JMC Solo/Duo, TSO I 60.5
+inline constexpr const char *kZielzahl = "zielzahl@1";              // feste Zahl der Weiterkommenden, auch aus mehreren Runden (Diamond Cup, TSO F I 4.12.3)
 inline constexpr const char *kRundenstaerke = "rundenstaerke@1";     // angestrebte Rundenstärken mit Spielraum (TAF L.3.2 a)
 inline constexpr const char *kBegegnung = "begegnung@1"; // K.-o.: je Paarung kommt weiter, wer die Majorität aller WR hat (TAF E.1.7.4)
 inline constexpr const char *kSetzliste = "setzliste@1"; // Startfolge: Paarungen nach Setzliste bzw. Turnierbaum
@@ -439,6 +441,13 @@ struct Esvangabe {
     std::string stichrunde;
 };
 
+// Eigener Ablauf für eine Startgruppe in bestimmten Turnierformen (Senioren Diamond Cup, TSO F I 4.12.3).
+struct Gruppenablauf {
+    std::string startgruppe;
+    std::vector<std::string> turnierformen;
+    std::string ablauf;
+};
+
 struct Artablauf {
     std::string art;              // Name der Wettbewerbsart (Regelwerk::wettbewerbsarten[i].name)
     Teilnehmerangabe teilnehmer;
@@ -449,6 +458,7 @@ struct Artablauf {
     std::string bezeichnungStarterMehrzahlEnglisch;  // "couples"
     std::string ablauf;                      // Vorgabe
     std::vector<std::pair<std::string, std::string>> ablaufJeForm; // Turnierform → Ablauf
+    std::vector<Gruppenablauf> ablaufJeStartgruppe;                // geht ablaufJeForm und ablauf vor
     bool wrGerade = false;                   // wertungsrichter.gerade
     Trickregel trickbegrenzung;
     Esvangabe esv;
@@ -458,9 +468,13 @@ struct Artablauf {
     // Ergebnis der Prüfung: Art startbar (alle ihre Abläufe startbar, selbst nicht offen).
     bool startbar = false;
 
-    // Ablauf für eine Turnierform: ablaufJeForm, sonst ablauf (leer = keiner).
-    std::string ablaufFuer(const std::string &turnierform) const
+    // Ablauf für eine Turnierform und Startgruppe: ablaufJeStartgruppe, ablaufJeForm, sonst ablauf (leer = keiner).
+    std::string ablaufFuer(const std::string &turnierform, const std::string &startgruppe = {}) const
     {
+        for (const Gruppenablauf &g : ablaufJeStartgruppe)
+            if (!startgruppe.empty() && g.startgruppe == startgruppe
+                && std::find(g.turnierformen.begin(), g.turnierformen.end(), turnierform) != g.turnierformen.end())
+                return g.ablauf;
         for (const auto &[f, a] : ablaufJeForm)
             if (f == turnierform)
                 return a;
@@ -495,6 +509,7 @@ struct Beispielrechnung {
     std::string ablauf;
     std::string wettbewerbsart; // optional
     std::string turnierform;    // optional
+    std::string startgruppe;    // optional
     std::vector<int> starter;
     int wertungsrichter = 0;
     std::vector<Beispielrunde> runden;

@@ -178,6 +178,13 @@ void druckintern::wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turn
                 return i >= 0 && liegtVor && i < static_cast<int>(summen.size())
                            ? summenText(r, summen[static_cast<std::size_t>(i)]) : QString();
             }, true);
+            if (!r.kreuzeAusRunden.empty()) { // Diamond Cup: danach wird ausgewählt und platziert
+                const auto rang = wertungskreuze(t, r);
+                zeile(tx("Kreuze aus %1 Runden").arg(r.kreuzeAusRunden.size() + 1), [&](int nr) {
+                    const int i = stelle(r, nr);
+                    return i >= 0 && liegtVor && i < static_cast<int>(rang.size()) ? QString::number(rang[static_cast<std::size_t>(i)]) : QString();
+                }, false);
+            }
         }
         if (endrunde) {
             auto platz = [&](int nr, bool bis) {
@@ -468,6 +475,14 @@ Dokument druckintern::individuelleWertungen(const Veranstaltung &v, int ti)
                 const auto summen = rundensummen(t, r);
                 z.zellen << (idx < summen.size() ? QString::number(summen[idx]) : QString());
                 a.zeilen << z;
+                if (const auto rang = wertungskreuze(t, r); !r.kreuzeAusRunden.empty() && idx < rang.size()) {
+                    Zeile gesamt;
+                    gesamt.zellen << tx("Kreuze aus %1 Runden").arg(r.kreuzeAusRunden.size() + 1) << QString();
+                    for (int k = 0; k < g.kennung.size(); ++k)
+                        gesamt.zellen << QString();
+                    gesamt.zellen << QString::number(rang[idx]);
+                    a.zeilen << gesamt;
+                }
                 continue;
             }
             const Endrundenauswertung e = werteEndrundeImTurnier(t, r);

@@ -332,7 +332,10 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             break;
         feld = stufe.front().paare;
         gewaehlt = stufe.front().kreuze;
-        const bool alleBis = feld <= alleWeiterBis(*auswahl); // JMC: bis 7 Starter kommen alle weiter
+        const bool mitZielzahl = auswahl->auswahl && auswahl->auswahl->kennung == kZielzahl;
+        if (mitZielzahl)
+            gewaehlt = zielzahlBei(*auswahl, feld);
+        const bool alleBis = mitZielzahl ? gewaehlt == feld : feld <= alleWeiterBis(*auswahl); // JMC: bis 7 Starter kommen alle weiter
         if (alleBis)
             gewaehlt = feld;
         const bool alle = alleBis || (auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt); // dürfen alle weiter
@@ -602,7 +605,7 @@ Vorrundenergebnis vorrundenergebnis(const Turnier &t, int ri)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    const std::vector<int> summen = kreuzsummenDerRunde(r), dq = disqualifizierteBis(t, ri);
+    const std::vector<int> summen = wertungskreuze(t, r), dq = disqualifizierteBis(t, ri);
     std::vector<int> index, kreuze, raus, abwesend;
     for (int i = 0; i < static_cast<int>(summen.size()); ++i) {
         if (std::binary_search(dq.begin(), dq.end(), r.startnummern[static_cast<std::size_t>(i)])) {
@@ -616,7 +619,7 @@ Vorrundenergebnis vorrundenergebnis(const Turnier &t, int ri)
         index.push_back(i);
         kreuze.push_back(summen[static_cast<std::size_t>(i)]);
     }
-    Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuze, r.zuQualifizieren);
+    Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuze, zielDerRunde(r));
     e.kreuze = summen;
     for (int &i : e.reihenfolge)
         i = index[static_cast<std::size_t>(i)];
@@ -632,14 +635,17 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return a;
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    a.teiler = r.zuQualifizieren;
+    a.teiler = zielDerRunde(r);
     a.lage.paareDerVorrunde = gestarteteDerRunde(t.runden.front());
     for (int i = 0; i <= ri; ++i)
         if (const Runde &x = t.runden[static_cast<std::size_t>(i)]; x.art == Rundenart::Zwischenrunde && x.direktWeiter.empty())
             ++a.lage.getanzteZwischenrunden;
     a.lage.gesetzteSteigenEin = sternchenWirksam(t, regeln) && !sternchenpaareFuerRunde(t, ri + 2, regeln).empty();
     a.ergebnis = vorrundenergebnis(t, ri);
-    a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
+    if (const Phase *p = zielzahlphase(t, ri, regeln))
+        a.naechste = zielzahlschnitte(t, ri, *p, regeln).basis;
+    else
+        a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
     return a;
 }
 
@@ -1060,20 +1066,20 @@ bool mehrAlsVerlangt(const Turnier &t, int ri)
     if (ri < 1 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri - 1) || folgtKleinesFinale(t, ri - 1))
         return false; // das Feld der Hoffnungsrunde sind die Übrigen
     const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
-    if (!istAuswahlrunde(vorher) || vorher.zuQualifizieren <= 0)
+    if (!istAuswahlrunde(vorher) || zielDerRunde(vorher) <= 0)
         return false;
     const std::vector<int> &feld = t.runden[static_cast<std::size_t>(ri)].startnummern;
     const auto n = std::count_if(feld.begin(), feld.end(), [&](int nr) {
         return std::find(vorher.direktWeiter.begin(), vorher.direktWeiter.end(), nr) == vorher.direktWeiter.end();
     });
-    return static_cast<int>(n) > vorher.zuQualifizieren;
+    return static_cast<int>(n) > zielDerRunde(vorher);
 }
 
 int verlangteStarter(const Turnier &t, int ri)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return 0;
-    return t.runden[static_cast<std::size_t>(ri)].zuQualifizieren + static_cast<int>(direktQualifizierte(t, ri).size());
+    return zielDerRunde(t.runden[static_cast<std::size_t>(ri)]) + static_cast<int>(direktQualifizierte(t, ri).size());
 }
 
 int mindestschnitt(const Turnier &t, const Runde &r)
@@ -1135,7 +1141,7 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     if (!istAuswahlrunde(r))
         return false;
     const std::vector<int> weiter = weitergekommene(t, ri); // aufsteigend
-    const std::vector<int> summen = kreuzsummenDerRunde(r), dq = disqualifizierteBis(t, ri);
+    const std::vector<int> summen = wertungskreuze(t, r), dq = disqualifizierteBis(t, ri);
     int besteWeiter = 0;
     for (std::size_t i = 0; i < summen.size(); ++i)
         if (std::binary_search(weiter.begin(), weiter.end(), r.startnummern[i]))
@@ -1154,7 +1160,7 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
 
 bool folgtFinaleNachVorgabe(const Runde &r)
 {
-    return istAuswahlrunde(r) && r.zuQualifizieren > 0 && ajsRundentyp(r.zuQualifizieren, false) == "finale";
+    return istAuswahlrunde(r) && zielDerRunde(r) > 0 && ajsRundentyp(zielDerRunde(r), false) == "finale";
 }
 
 // WDSF-Name der Auswahlrunde `ri` (Rules E.8.1.1) oder leer. Steht die nächste Runde, entscheidet sie;
@@ -1255,6 +1261,56 @@ std::vector<int> kreuzsummenDerRunde(const Runde &r)
             for (int k : tanz[s])
                 summen[s] += k ? 1 : 0;
     return summen;
+}
+
+// Kreuze je Starter von `r` aus jeder mitzählenden Runde: erst die früheren, zuletzt die eigenen.
+static std::vector<std::vector<int>> kreuzeJeRunde(const Turnier &t, const Runde &r)
+{
+    std::vector<std::vector<int>> l;
+    for (int j : r.kreuzeAusRunden) {
+        if (j < 0 || j >= static_cast<int>(t.runden.size()) || &t.runden[static_cast<std::size_t>(j)] == &r)
+            continue;
+        // Öffentliche Fassung: gerechnet wird mit der vollen Runde, sonst fehlten die Kreuze gesperrter Paare.
+        const Runde &x = t.runden[static_cast<std::size_t>(j)], &frueher = x.voll ? *x.voll : x;
+        const std::vector<int> summen = kreuzsummenDerRunde(frueher);
+        std::vector<int> &dazu = l.emplace_back();
+        for (int nr : r.startnummern) {
+            const auto k = static_cast<std::size_t>(std::find(frueher.startnummern.begin(), frueher.startnummern.end(), nr) - frueher.startnummern.begin());
+            dazu.push_back(k < summen.size() ? summen[k] : 0);
+        }
+    }
+    l.push_back(kreuzsummenDerRunde(r));
+    return l;
+}
+
+std::vector<int> wertungskreuze(const Turnier &t, const Runde &r)
+{
+    const auto je = kreuzeJeRunde(t, r);
+    std::vector<int> summen = je.back();
+    for (std::size_t j = 0; j + 1 < je.size(); ++j)
+        for (std::size_t i = 0; i < summen.size() && i < je[j].size(); ++i)
+            summen[i] += je[j][i];
+    return summen;
+}
+
+std::string wertungskreuzeText(const Turnier &t, const Runde &r, int startnummer)
+{
+    const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), startnummer) - r.startnummern.begin());
+    const auto je = kreuzeJeRunde(t, r);
+    int summe = 0;
+    std::string teile;
+    for (const auto &x : je) {
+        const int k = i < x.size() ? x[i] : 0;
+        summe += k;
+        teile += (teile.empty() ? "" : " + ") + std::to_string(k);
+    }
+    return std::to_string(summe) + (je.size() > 1 ? " (" + teile + ")" : std::string());
+}
+
+int zielDerRunde(const Runde &r)
+{
+    const int n = static_cast<int>(r.startnummern.size());
+    return r.zielzahl == 0 ? r.zuQualifizieren : r.zielzahl == kAlleWeiter ? n : std::min(r.zielzahl, n);
 }
 
 int standardGruppenzahl(int paare, int paareJeGruppe)

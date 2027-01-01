@@ -3,6 +3,7 @@
 #include "kern/satz.h"
 
 #include "kern/begriffe.h"
+#include "kern/formation.h"
 #include "kern/regelwerk.h"
 
 #include <algorithm>
@@ -332,6 +333,12 @@ struct Bau {
             k.zeilen.push_back(tx.f("Kreuze: %1/%2 der Paare", {std::to_string(kv.zaehler), std::to_string(kv.nenner)}));
         else if (kv.art == "fest")
             k.zeilen.push_back(tx.f("Kreuze: fest %1", {std::to_string(kv.fest)}));
+        if (ph.auswahl && ph.auswahl->kennung == kZielzahl) {
+            const int weiter = zahlParameter(*ph.auswahl, "weiter"), runden = zahlParameter(*ph.auswahl, "runden");
+            k.zeilen.push_back(weiter > 0 ? tx.f("weiter: %1, bei Gleichstand mehr", {std::to_string(weiter)}) : tx.t("alle kommen weiter"));
+            if (runden > 1)
+                k.zeilen.push_back(tx.f("Kreuze aus %1 Runden zusammengezählt", {std::to_string(runden)}));
+        }
         if (ph.typ == Phasentyp::Platzierung) {
             if (!ph.anschliessendAn.empty())
                 k.zeilen.push_back(tx.f("Plätze anschließend an %1", {name(ph.anschliessendAn)}));
@@ -1002,6 +1009,8 @@ void setzeKopf(Ablaufplan &p, const Planoptionen &o)
     teile.push_back(tx.f("Ablauf %1", {p.ablauf}));
     if (!p.turnierformen.empty())
         teile.push_back(tx.f("Turnierform %1", {verbinde(p.turnierformen, ", ")}));
+    if (!p.startgruppen.empty())
+        teile.push_back(tx.f("Startgruppe %1", {verbinde(p.startgruppen, ", ")}));
     if (p.implizit)
         teile.push_back(tx.t("aus den Regeln der Fassung abgeleitet"));
     p.kopf = verbinde(teile, " · ");
@@ -1044,7 +1053,7 @@ std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
             for (auto &x : eigene)
                 if (x.ablauf == ablauf)
                     return x;
-            eigene.push_back({art.art, ablauf, {}});
+            eigene.push_back({art.art, ablauf, {}, {}});
             return eigene.back();
         };
         if (!art.ablauf.empty())
@@ -1052,6 +1061,13 @@ std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r)
         for (const auto &[form, ablauf] : art.ablaufJeForm)
             if (ablauf != art.ablauf)
                 eintrag(ablauf).turnierformen.push_back(form);
+        for (const Gruppenablauf &g : art.ablaufJeStartgruppe) {
+            Ablaufvariante &x = eintrag(g.ablauf);
+            x.startgruppen.push_back(g.startgruppe);
+            for (const auto &f : g.turnierformen)
+                if (std::find(x.turnierformen.begin(), x.turnierformen.end(), f) == x.turnierformen.end())
+                    x.turnierformen.push_back(f);
+        }
         v.insert(v.end(), eigene.begin(), eigene.end());
     }
     return v;
@@ -1145,6 +1161,12 @@ Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const st
         for (const auto &[form, ablauf] : aa->ablaufJeForm)
             if (ablauf == name)
                 p.turnierformen.push_back(form);
+    if (aa)
+        for (const Gruppenablauf &g : aa->ablaufJeStartgruppe)
+            if (g.ablauf == name) {
+                p.startgruppen.push_back(g.startgruppe);
+                p.turnierformen.insert(p.turnierformen.end(), g.turnierformen.begin(), g.turnierformen.end());
+            }
     // Sperrgründe wie ablaufDesTurniers (kern/engine.cpp)
     if (aa && aa->offen)
         p.sperrgruende.push_back(satz("Wettbewerbsart %1: status offen", q(aa->art)));
@@ -1178,6 +1200,8 @@ Ablaufplan ablaufplanDesTurniers(const Turnier &t, const Regelwerk &r, Planoptio
         p.ablauf = b.ablauf->name;
     if (!t.turnierform.empty() && b.art && !b.art->ablaufJeForm.empty())
         p.turnierformen = {t.turnierform};
+    if (b.ablauf && b.art && b.ablauf->name != b.art->ablaufFuer(t.turnierform) && !t.startgruppe.empty())
+        p.startgruppen = {t.startgruppe};
     p.sperrgruende = b.sperrgruende;
     ohneDoppel(p.sperrgruende);
     setzeKopf(p, o);

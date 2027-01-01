@@ -1,4 +1,4 @@
-Protokoll 9
+Protokoll 10
 ablauf.abweichungGenehmigt
 ablauf.ajsAusgefallen
 ablauf.beginn
@@ -147,6 +147,7 @@ runde.folgeNachNummer
 runde.gebiete
 runde.gleichstandGruppe
 runde.istzeiten
+runde.kreuzeAusRunden
 runde.kreuzsummen
 runde.lifts
 runde.lifts[].startnummer
@@ -188,6 +189,7 @@ runde.wertungsrichter
 runde.wrGruppen
 runde.zettelstandBekannt
 runde.zettelsummen
+runde.zielzahl
 runde.zuQualifizieren
 startbuch.platzierungBis
 startbuch.platzierungen

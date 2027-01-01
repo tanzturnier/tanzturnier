@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Es zählen die Kreuze aus {0} Runden zusammen.": "The marks of {0} rounds are added together.",
   "Andere Anwesenheit wählen": "Choose another attendance status",
   "Der Turnierrechner hat nicht bestätigt. Bitte den Stand prüfen und wenn nötig noch einmal tippen.": "The competition computer did not confirm. Please check the status and tap again if needed.",
   "Auch noch offen: {0}": "Also still open: {0}",
@@ -971,6 +972,7 @@ function seiteTablet() {
     if (grund(d)) return;
     if (d.warnung) wurzel.appendChild(el("p", "fehlerhinweis", d.warnung));
     if (d.hinweis) wurzel.appendChild(el("p", "hinweis gross", d.hinweis));
+    if (d.kreuzeAusRunden) wurzel.appendChild(el("p", "hinweis", T("Es zählen die Kreuze aus {0} Runden zusammen.", d.kreuzeAusRunden)));
     if (d.kreuzsummen) {
       wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], [einheit, "zahl"]],
         d.kreuzsummen.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze, "zahl"]]))));
