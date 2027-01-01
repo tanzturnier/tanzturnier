@@ -8,6 +8,7 @@
 #include <QIODevice>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <algorithm>
 #include <cstring>
 
 namespace tz {

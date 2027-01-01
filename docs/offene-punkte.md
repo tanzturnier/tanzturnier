@@ -27,6 +27,7 @@ Gefunden mit `grossturnier-szenario.md`; je Punkt gibt es ein Szenario mit `@off
 
 - ESV, Solo und Synchro Duo Standard/Latein (2027-01-01): Ein **von Hand angelegtes** DTV-Turnier „SoloWeiblich“ oder „SoloMaennlich“ in Latein oder Standard schreibt in die Ergebnisdatei weiter Wertungstyp JK/JP und die Wettbewerbsart je Starter. Aus der ESV geladene Turniere gehen als Solo mit K/P und ohne Wettbewerbsart je Starter. Zu klären: Soll das von Hand angelegte genauso behandelt werden?
 - WDSF, Abschlussliste (2027-01-01): Wurde ein Ergebnis noch nie zur WDSF hochgeladen, nennt die Liste das nicht; sie meldet nur unvollständige oder vor einer Änderung hochgeladene Ergebnisse. Sinnvoll wäre ein Punkt wie bei der ESV-Datei.
+- Doppeltes Senden bei abgerissener Verbindung (2027-01-01): Für ESV und WDSF verhindert es `src/http/einmalsenden.h`. Mit dem älteren Qt unter Linux können Live-Feed, Online-Übertragung und Fehlerberichte weiter doppelt ankommen. Zu prüfen ist, ob die Gegenseiten das vertragen.
 - ESV-Doku 2.0-wip: Die Abschnitte `#_inhalt` (`wettbewerbsart` je Starter nur bei Einzelwettbewerben JMD) und `#_wertungstyp` (K/P/JS) sind nicht am Original geprüft.
 
 - Gleichstand nach Regel 11 (Stand 2026-12-19):
