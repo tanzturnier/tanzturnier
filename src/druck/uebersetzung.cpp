@@ -802,6 +802,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // Den Text übersetzt kernsatz() aus seiner Vorlage; Begründungen bleiben, wie sie erfasst wurden.
         {"Vermerkart|AJS", "AJS"},
         {"Vermerkart|Assistent", "Assistant"},
+        {"Vermerkart|Wiederherstellung", "Restore"},
         {"Vermerkart|Abschluss", "Completion"},
         {"Vermerkart|Auslosung", "Draw"},
         {"Vermerkart|Testmodus", "Test mode"},
