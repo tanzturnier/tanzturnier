@@ -11,6 +11,7 @@
 #include "checkin.h"
 #include "hauptfenster.h"
 #include "seiten.h"
+#include "stammseiten.h"
 #include "startgeld.h"
 #include "turnierfenster.h"
 #include "videoausgabe.h"
@@ -25,6 +26,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QTableWidget>
@@ -121,6 +123,8 @@ public:
     void meldeNach(int ti, const QString &esvNummer);               // „Paar nachmelden …“ im führenden Turnier
     void kassiere(int nr, const QString &betrag, const QString &zahlart); // Check-in → „Startgeld …“
     void vergleicheStartgeld(const QString &name, const QList<QStringList> &jeTurnier, const QStringList &kasse, const QString &offen);
+    void rundeNurNachFrage(int partner);                                // im Partner steht noch eine Meldung
+    void meldetNichtZumPartner(int partner, int gewandert, bool runde); // Startliste, Starter und Check-in lehnen ab
     void sendeAnEsv(EsvGegenstelle &esv, int ti, const QStringList &erwarteteFehler);
 
 private:
@@ -171,6 +175,62 @@ void Kombibuehne::meldeNach(int ti, const QString &esvNummer)
         ok->click();
         return true;
     });
+}
+
+// Nach „Turnier beginnen“ in der Startliste des Partners gemeldet: Die erste Runde entsteht nicht stillschweigend ohne das Paar.
+void Kombibuehne::rundeNurNachFrage(int partner)
+{
+    const Veranstaltung vorher = veranstaltung();
+    m_f.zeigeSeite(Seitenart::Startliste, partner);
+    pruefe(m_f.startlisteSeite()->neuerStarter() == 0, QStringLiteral("vor der ersten Runde nimmt die Startliste des Partners noch eine Meldung an"));
+    QString text;
+    imDialog([this] { a()->weiterKnopf()->click(); }, [&](QWidget *d) {
+        for (const QLabel *l : d->findChildren<QLabel *>())
+            text += l->text();
+        d->close(); // abbrechen
+        return true;
+    });
+    pruefe(text.contains(QStringLiteral("noch nicht übernommen: 1")) && text.contains(QStringLiteral("Hauptrechner")) && t().runden.empty(),
+           QStringLiteral("erste Runde erst nach Rückfrage zur Meldung im Partner: %1").arg(text.simplified()));
+    const_cast<Veranstaltung &>(veranstaltung()) = vorher; // zurück zum Ablauf
+    a()->zeige(m_turnier);
+}
+
+// Sonst doppeltes Startgeld (schon übernommen) oder ein Paar, das ohne Hinweis nicht mittanzt (Runde steht).
+void Kombibuehne::meldetNichtZumPartner(int partner, int gewandert, bool runde)
+{
+    const auto stand = [&] { return veranstaltung().turniere[static_cast<std::size_t>(partner)].meldungen.size() * 1000 + veranstaltung().starter.size(); };
+    const auto vorher = stand();
+    const int wer = findeMeldung(t(), gewandert)->starterId;
+    if (runde) {
+        m_f.zeigeSeite(Seitenart::Startliste, partner);
+        m_f.startlisteSeite()->neuerStarter();
+    }
+    m_f.zeigeSeite(Seitenart::Starter);
+    StarterSeite *s = m_f.starterSeite();
+    s->zeigeAlle();
+    s->waehleStarter(wer);
+    QString text;
+    imDialog([&] {
+        for (int i = 0; i < s->teilnahme()->count(); ++i)
+            if (QListWidgetItem *x = s->teilnahme()->item(i); x->data(Qt::UserRole).toInt() == partner)
+                x->setCheckState(Qt::Checked);
+    }, [&](QWidget *d) {
+        for (const QLabel *l : d->findChildren<QLabel *>())
+            text += l->text();
+        d->close();
+        return true;
+    });
+    CheckinFenster *c = m_f.oeffneCheckin();
+    bool angenommen = true;
+    c->setzeDialogErsatz([&](PaarCheckinDialog &d) { // sonst exec()
+        angenommen = d.nachmelden(partner);
+        return false;
+    });
+    c->oeffnePaar(wer);
+    c->close();
+    pruefe(stand() == vorher && text.contains(QStringLiteral("Schon gemeldet")) && !angenommen,
+           QStringLiteral("zum Partner meldet niemand mehr doppelt oder ohne Runde%1: %2").arg(runde ? QStringLiteral(" (Vorrunde steht)") : QString(), text));
 }
 
 void Kombibuehne::kassiere(int nr, const QString &betrag, const QString &zahlart)
@@ -690,6 +750,8 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
                               {"45,00", "10,00", "0,00", "55,00"},
                               QStringLiteral("102=7,50 103=12,50 104=12,50 105=12,50 106=12,50 107=12,50 202=10,00 203=10,00 204=10,00 205=10,00 206=10,00 207=10,00"));
     };
+    b.meldetNichtZumPartner(partner, partner == kB ? 201 : 101, false);
+    b.rundeNurNachFrage(partner);
     startgeld(QStringLiteral("nach dem Check-in"));
 
     // --- Vorrunde ------------------------------------------------------------------------------------------
@@ -697,6 +759,7 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
     const QString feld1("101-107 201-206 208 209"), starter1("101 102 103 104 105 106 107 201 202 203 204 205 206 208 209");
     b.weiter("Vorrunde anlegen");
     b.a()->losKnopf()->click();
+    b.meldetNichtZumPartner(partner, partner == kB ? 201 : 101, true);
     b.vergleiche({.name = "Vorrunde ausgelost", .runde = 0, .soll = {{Starter, starter1}, {Richter, "A B C D E"}, {Ausgefallen, ""}}, .zeigt = zeigt(Stand::Ausgelost), .geheim = ergebnis});
     b.weiter("Vorrunde: zur Wertung");
     b.klick(b.fenster(), "Digis einrichten");

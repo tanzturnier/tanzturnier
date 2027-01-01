@@ -3,6 +3,7 @@
 #include "abgleich/personenabgleich.h"
 #include "kern/ajs.h"
 #include "kern/aufstellung.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/testmodus.h"
@@ -740,6 +741,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                     b.hinweise << WdsfVeranstaltungslader::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
                                       .arg(kurz, p.name).arg(p.startnummer).arg(alt);
             }
+            return true;
+        }
+        if (const std::string grund = kombinationSperrtMeldung(v, turnier, id); !grund.empty()) { // kombinierter Partner
+            b.hinweise << kurz + QStringLiteral(": ") + p.name + QStringLiteral(" – ") + QString::fromStdString(grund);
             return true;
         }
         // Nummer, die der Starter in einem anderen Turnier schon trägt (vielleicht gedruckt).

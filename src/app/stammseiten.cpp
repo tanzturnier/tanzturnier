@@ -1959,7 +1959,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     const Meldung *gemeldet = meldungVon(t, s->id);
     if (const QString grund = !aenderungGesperrt(*m_k.v, t).empty() ? kernText(aenderungGesperrt(*m_k.v, t))
                               : item->checkState() != Qt::Checked && !teilnahmeGesperrt(*m_k.v, t, s->id).empty() ? kernText(teilnahmeGesperrt(*m_k.v, t, s->id))
-                              : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(t))
+                              : item->checkState() == Qt::Checked && !gemeldet ? kernText(nachmeldungGesperrt(*m_k.v, t, s->id))
                               : item->checkState() != Qt::Checked && gemeldet && gemeldet->ausEsv
                                   ? tr("Diese Meldung kommt aus der Startliste der ESV. Bitte in der Startliste des Turniers, Spalte „Meldung“, abmelden.")
                                   : QString();

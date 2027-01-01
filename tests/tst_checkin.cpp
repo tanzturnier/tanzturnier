@@ -369,6 +369,7 @@ private slots:
             v.turniere[0].id = 11, v.turniere[1].id = 12, v.turniere[2].id = 13;
             Turnier &fuehrend = v.turniere[0];
             fuehrend.kombination.mitTurnierIds = {v.turniere[1].id};
+            std::erase_if(fuehrend.meldungen, [](const Meldung &m) { return m.starterId == 2; }); // sonst schon gemeldet, siehe tst_kombiniert
             if (runden > 0) {
                 fuehrend.runden.resize(1);
                 fuehrend.runden[0].startnummern = {1};

@@ -105,8 +105,7 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - P3 Drucke: Deutsche Startliste nennt die Spalte „Club“ statt „Verein“ (listen.cpp); Fehlertexte nicht verfügbarer Listen sind im englischen Druck deutsch.
 - P2 Kombiniertes Turnier, Klassen A und B aus der ESV: „Turnier beginnen“ nennt jedes Paar des Partners als „abweichende Klassenangabe“, weil `abweichendeKlassen` (startbuch.cpp) alle mit der Klasse des führenden Turniers vergleicht. Echte Abweichungen gehen darin unter. Ebenso in der Veranstaltungsprüfung.
 - P3 Kombiniertes Turnier: Die Übersicht auf dem Tablet zählt im führenden Turnier die Paare beider (wie MOD3-1 auf der Webseite). Im Ablauf dtv-kombiniert als Ausnahme vermerkt, ebenso TV3-1, MT3-3, MT3-8, MOD3-1 und MOD3-2.
-- Verdacht, nicht nachgestellt: Steht im führenden Turnier schon eine Runde und wird im Reiter „Startliste“ des Partners oder unter „Starter“ (Teilnahme) noch ein Paar gemeldet, bleibt es dort stehen und tanzt ohne Hinweis nicht mit. Im Check-in ist das gesperrt.
-- Verdacht, nicht nachgestellt: Der Check-in bietet einem Paar, das mit dem Partner ins führende Turnier gewandert ist, die Nachmeldung zum Partner noch einmal an (`nachmeldbareTurniere`).
+- P3 Kombiniertes Turnier am Arbeitsplatz: Steht vor „Turnier beginnen“ noch eine Meldung im Partner, bleibt der Start gesperrt, bis der Hauptrechner sie übernimmt; ohne Verbindung geht es dort nicht weiter. Nach „Turnier beginnen“ fragt das Programm nur noch.
 - Verdacht, nicht nachgestellt: Ein von Hand nachgemeldetes Team könnte beim nächsten Laden von der WDSF doppelt erscheinen.
 
 ## Technisch offen

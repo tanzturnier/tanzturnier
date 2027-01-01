@@ -1218,6 +1218,24 @@ private slots:
         QCOMPARE(v.starter.size(), size_t(3));
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
 
+        // Kombiniert und hier der Partner: Wer im führenden steht, wird nicht noch einmal gemeldet (Startgeld doppelt);
+        // steht dort schon eine Runde, auch niemand sonst (tanzte nicht mit). Der Bericht nennt den Grund.
+        {
+            Veranstaltung vk = v;
+            Turnier fuehrend;
+            fuehrend.id = 2;
+            fuehrend.kombination.mitTurnierIds = {1};
+            fuehrend.meldungen = {vk.turniere[0].meldungen.front()};
+            fuehrend.runden.resize(1);
+            vk.turniere[0].meldungen.clear();
+            vk.turniere.push_back(fuehrend);
+            WdsfImportbericht bk;
+            uebernimmWdsfWettbewerb(vk, vk.turniere[0], d, {}, bk, nation);
+            QVERIFY(vk.turniere[0].meldungen.empty());
+            const QString text = bk.hinweise.join(QLatin1Char('|'));
+            QVERIFY2(text.contains(QStringLiteral("Schon gemeldet")) && text.contains(QStringLiteral("Paar nachmelden")), qPrintable(text));
+        }
+
         // Die WDSF führt die Nummern im Ring vertauscht: alle angeglichen und genannt. Ein eingechecktes
         // Paar behält seine Nummer; wer sie bekommen sollte, bleibt ebenfalls und steht im Bericht.
         for (const bool eingecheckt : {false, true}) {

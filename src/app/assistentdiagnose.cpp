@@ -97,7 +97,7 @@ constexpr Freigabe kErlaubt[] = {
     {"Rundenfolge und Kreuzvorgabe nach %1: für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt).", "-"},
     {"Kombination: nicht vermerkt, wer genehmigt hat – Entscheidung vor Turnierbeginn (%1), Vermerk im Turnierbericht mit Namen (%2).", "ff"},
     {"Kombiniertes Turnier: vermerken, wer genehmigt hat (%1; Entscheidung vor Turnierbeginn, %2) – im Kasten „Kombiniertes Turnier“ eintragen.", "ff"},
-    {"Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.", "zs"},
+    {"Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", "zs"},
     {"Diese Paarzahl ist nach dem Regelwerk nicht zulässig. Zulässig: %1.", "-"},
     // Vor dem Abschluss
     {"%1: Teilnehmer der nächsten Runde nicht festgelegt", "r"},

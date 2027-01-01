@@ -389,8 +389,6 @@ static std::string nachmeldungZuSpaet(const Veranstaltung &v, const Turnier &gem
         return satz("Das Turnier fällt aus. Eine Nachmeldung ist nicht möglich.");
     if (t.runden.size() > 1 || (!t.runden.empty() && erfassteWertungen(t.runden.front()) > 0))
         return satz("Das Turnier ist schon gewertet. Eine Nachmeldung kann nur noch die Turnierleitung entscheiden.");
-    if (f && !f->runden.empty()) // aus dem Partner lässt sie sich nicht mehr übernehmen (kombiniere)
-        return satz("Gemeinsam getanzt wird in „%1“, dort steht schon die erste Runde. Bitte dort „Paar nachmelden …“ wählen.", f->titel);
     return {};
 }
 
@@ -400,7 +398,8 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
     for (int i : turniereImBereich(v, b)) {
         const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
         const Meldung *m = meldungVon(t, starterId);
-        if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty())
+        if ((!m || m->status == Meldestatus::Abgemeldet) && nachmeldungZuSpaet(v, t).empty()
+            && kombinationSperrtMeldung(v, t, starterId).empty())
             r.push_back(i);
     }
     return r;
@@ -420,9 +419,9 @@ int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string
     Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
     if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
         return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
-    if (const std::string grund = nachmeldungGesperrt(t, art); !grund.empty())
-        return fehlt(grund);
     if (const std::string grund = nachmeldungZuSpaet(v, t); !grund.empty())
+        return fehlt(grund);
+    if (const std::string grund = nachmeldungGesperrt(v, t, starterId, art); !grund.empty())
         return fehlt(grund);
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;

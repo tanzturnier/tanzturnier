@@ -269,6 +269,12 @@ std::string nachmeldungGesperrt(const Turnier &t, Sonderstart art)
                 "als solche nachmelden.");
 }
 
+std::string nachmeldungGesperrt(const Veranstaltung &v, const Turnier &t, int starterId, Sonderstart art)
+{
+    const std::string grund = kombinationSperrtMeldung(v, t, starterId);
+    return grund.empty() ? nachmeldungGesperrt(t, art) : grund;
+}
+
 int verschiebeTurnier(Veranstaltung &v, int index, int schritte)
 {
     const int n = static_cast<int>(v.turniere.size());

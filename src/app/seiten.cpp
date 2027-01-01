@@ -2821,7 +2821,7 @@ int StartlisteSeite::meldeStarter(int starterId)
         m_hinweis->setText(kernText(grund));
         return -1;
     }
-    if (const std::string grund = meldungVon(*t, starterId) ? std::string() : nachmeldungGesperrt(*t); !grund.empty()) {
+    if (const std::string grund = meldungVon(*t, starterId) ? std::string() : nachmeldungGesperrt(*m_k.v, *t, starterId); !grund.empty()) {
         m_hinweis->setText(kernText(grund));
         return -1;
     }
@@ -2842,7 +2842,7 @@ int StartlisteSeite::neuerStarter()
         m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return -1;
     }
-    if (const std::string grund = turnier() ? nachmeldungGesperrt(*turnier()) : std::string(); !grund.empty()) {
+    if (const std::string grund = turnier() ? nachmeldungGesperrt(*m_k.v, *turnier(), 0) : std::string(); !grund.empty()) {
         m_hinweis->setText(kernText(grund));
         return -1;
     }
@@ -2867,6 +2867,10 @@ int StartlisteSeite::legeTeststarterAn(int anzahl)
         m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return 0;
     }
+    if (const std::string grund = kombinationSperrtMeldung(*m_k.v, *turnier(), 0); !grund.empty()) {
+        m_hinweis->setText(kernText(grund));
+        return 0;
+    }
     const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
                                           starterartDesTurniers(*turnier(), regelnDesTurniers(*m_k.v, *turnier())));
     zeige(m_turnier);
@@ -2879,7 +2883,7 @@ void StartlisteSeite::fuegeHinzu()
     Turnier *t = turnier();
     if (!t)
         return;
-    if (const std::string grund = nachmeldungGesperrt(*t); !grund.empty()) {
+    if (const std::string grund = nachmeldungGesperrt(*m_k.v, *t, 0); !grund.empty()) {
         m_hinweis->setText(kernText(grund));
         return;
     }

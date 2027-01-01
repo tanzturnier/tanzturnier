@@ -1761,8 +1761,6 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         const int mindestens = mindestpaareAmTurniertag(t, regelnDesTurniers(v, t));
         if (static_cast<int>(nummernErsteRunde(t, false).size()) < mindestens)
             return blockiert(satz("Weniger als zwei gemeldete Paare."));
-        if (const std::string m = kombinationshindernis(v, t); t.runden.empty() && !m.empty()) // erst jetzt im Partner nachgemeldet: tanzte sonst nicht mit
-            return blockiert(m);
         if (const auto w = wrZahlHindernis(v, t, k)) // nach der Prüfung geändert
             return blockiert(w->text);
         if (!rundenOhneCheckin(t) && static_cast<int>(nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size()) < mindestens) {
@@ -1774,6 +1772,13 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         if (const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t)); offen > 0) {
             h.stand = satz("%1 von %2 Paaren anwesend, %3 offen", anwesend, gemeldet, offen);
             h.rest = satz("Noch %1 offen", offen);
+        }
+        // Erst jetzt im Partner nachgemeldet. Hält nicht auf, legeErsteRundeMitDialogAn fragt: Übernehmen kann nur der
+        // Hauptrechner, und der ist vielleicht nicht erreichbar.
+        if (const int n = t.runden.empty() ? offeneMeldungenImPartner(v, t) : 0) {
+            const std::string steht = n == 1 ? satz("Meldung steht") : satz("Meldungen stehen");
+            h.stand = satz("%1; %2 %3 noch im Partnerturnier", h.stand, n, steht);
+            h.rest = h.stand;
         }
         return h;
     }
