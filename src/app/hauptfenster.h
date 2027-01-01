@@ -35,6 +35,7 @@
 #include <QMessageBox>
 #include <QString>
 
+#include <QDate>
 #include <optional>
 
 class QAction;
@@ -196,6 +197,9 @@ public:
     void trageCheckinNach(int turnierId, const Checkinbuchung &b);
     // Fürs reine Check-in-Programm (checkinplatz.h): Fenster als Teil von `eltern`.
     CheckinFenster *bettCheckinEin(QWidget *eltern);
+    // Eingebetteter Check-in, der über Nacht offen bleibt: auf den neuen Tag stellen, außer am Platz ist etwas anderes gewählt.
+    void zieheCheckintagNach();
+    void setzeHeute(const QDate &tag) { m_heute = tag; } // Selbsttest: Datum für den Check-in; vor dem Öffnen setzen
     // Videoausgabe (Einblendungen); rein lesend, auch am Arbeitsplatz „nur Ansicht“.
     VideoSteuerung *oeffneVideo(int turnier = -1);
     // Export-Dialoge (exportdialoge.h); turnier -1 = gewähltes bzw. ganze Veranstaltung.
@@ -443,6 +447,8 @@ private:
     QString checkinTagHeute() const;
     void zeigeStartlisteNeu();
     QPointer<CheckinFenster> m_checkin;
+    std::optional<QString> m_checkinTag; // zuletzt selbst eingestellt, nur eingebettet
+    QDate m_heute;
     OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
     QLabel *m_onlineStatus = nullptr;
     QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü

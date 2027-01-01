@@ -414,6 +414,204 @@ static void papierfolgeTest(Hauptfenster &f, const std::function<void(bool, cons
     }
 }
 
+// Befunde UX3-1 und PF3-1 vom 1.1.2027: Ein Paar tritt nicht an, seine Zeile fehlt auf dem Papier (vor dem Druck ausgetragen)
+// oder steht dort noch (danach ausgefallen). Beide Zettel werden in ihrer Folge getippt, und kein Kreuz verrutscht unbemerkt.
+static void nichtAngetretenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
+{
+    qInfo("Zettel mit nicht angetretenem Paar");
+    constexpr int paare = 9, weg = 4; // Zeile der Nr. 105
+    TurnierFenster *tf = nullptr;
+    const auto oeffne = [&](Eingabemaske maske, Eingabeart art = Eingabeart::Einzelkreuze) {
+        Veranstaltung v = demoVeranstaltung();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.meldungen.clear();
+        t.ablauf = {};
+        t.turnierform = "OT";
+        for (int i = 0; i < paare; ++i) {
+            Meldung m;
+            m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+            m.startnummer = 101 + i;
+            t.meldungen.push_back(m);
+        }
+        f.setzeVeranstaltung(v);
+        tf = f.oeffneTurnierfenster(0);
+        tf->resize(1280, 760);
+        AblaufSeite *a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+        a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(2);
+        const int i = a->eingabeIndex(art, maske);
+        a->eingabeart()->setCurrentIndex(i);
+        emit a->eingabeart()->activated(i);
+        return a;
+    };
+    const auto runde = [&]() -> Runde & { return const_cast<Runde &>(f.veranstaltung().turniere.front().runden.front()); };
+    Rundenausfall fehlt;
+    fehlt.startnummer = 101 + weg;
+    fehlt.art = Ausfallart::NichtAngetreten;
+    const auto wahl = [&](AblaufSeite *a) {
+        const auto l = a->findChild<QWidget *>(QStringLiteral("papierwahl"))->findChildren<QCheckBox *>();
+        return l.size() == 1 && l.front()->isVisibleTo(a) ? l.front() : nullptr;
+    };
+    const auto kreuze = [&](int d, int w) {
+        QString s;
+        for (const auto &zeile : runde().wertungen[static_cast<std::size_t>(d)])
+            s += zeile[static_cast<std::size_t>(w)] ? u'x' : u'.';
+        return s;
+    };
+    const auto foto = [&](const QString &name) {
+        if (!bildPfad.isEmpty())
+            tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("papier-%1.png").arg(name)));
+    };
+
+    // --- vor dem Druck ausgetragen: Die Nummer fehlt auf dem Papier ---
+    AblaufSeite *a = oeffne(Eingabemaske::Zettel);
+    runde().ausfaelle.push_back(fehlt);
+    a->weiter();
+    ZettelTabelle *z = a->zettel();
+    const int taenze = z->columnCount(), soll = runde().zuQualifizieren;
+    const auto tippe = [&](const QString &zeilen) { // je Tanz dieselben Zeichen, x oder .
+        for (int d = 0; d < taenze; ++d)
+            for (const QChar c : zeilen)
+                ziffer(tf, c == u'x' ? 1 : 0);
+    };
+    // Kreuze so, dass vor und hinter der fehlenden Zeile welche stehen.
+    QString ohne;
+    for (int p = 0; p < paare - 1; ++p)
+        ohne += p < soll - (paare - 1 - weg) || p >= weg ? u'x' : u'.';
+    const QString ganz = ohne.left(weg) + u'.' + ohne.mid(weg);
+    QCheckBox *k = wahl(a);
+    const bool kopf = z->verticalHeaderItem(weg)->text() == QStringLiteral("105 (A)");
+    tippe(ohne);
+    bool richtig = true;
+    for (int d = 0; d < taenze; ++d)
+        richtig = richtig && kreuze(d, 0) == ganz;
+    foto(QStringLiteral("fehlt"));
+    pruefe(ohne.count(u'x') == soll && ohne.contains(u'.') && k && !k->isChecked() && kopf && richtig && a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt")),
+           QStringLiteral("Nicht angetreten, fehlt auf dem Papier: Die Eingabe überspringt die Zeile (%1)").arg(kreuze(0, 0)));
+    warte();
+    eingabe(tf);
+    pruefe(a->zettelLeiste()->index() == 1, QStringLiteral("Nicht angetreten, fehlt auf dem Papier: eine Eingabetaste übernimmt"));
+    // Mit Maus oder Pfeil in die Zeile: kein Kreuz.
+    z->setCurrentCell(weg, 0);
+    ziffer(tf, 1);
+    pruefe(kreuze(0, 1) == QString(paare, u'.') && a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text().contains(QStringLiteral("105")),
+           QStringLiteral("Nicht angetreten: Ein Kreuz in der übersprungenen Zeile wird abgelehnt und gemeldet"));
+    // Steht die Nummer doch auf dem Papier, ist am Ende eine Taste zu viel: nicht still übernehmen.
+    a->zettelLeiste()->knopf(0)->click();
+    a->zettelLeiste()->knopf(1)->click();
+    z->setFocus();
+    tippe(ohne);
+    ziffer(tf, 0);
+    const bool keinHaken = !a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt")) || !a->zettelStand()->isVisibleTo(a);
+    warte();
+    eingabe(tf);
+    pruefe(keinHaken && a->zettelLeiste()->index() == 1 && !zettelErfasst(f.veranstaltung().turniere.front(), runde(), a->zettelLeiste()->id(1)),
+           QStringLiteral("Nicht angetreten: eine Taste zu viel hält den Zettel an (%1)").arg(a->statusZeile()->text()));
+    // Ankreuzen: von vorn, jetzt mit der Zeile.
+    k = wahl(a);
+    if (k)
+        k->click();
+    z->setFocus();
+    const bool vorn = z->currentRow() == 0 && z->currentColumn() == 0;
+    tippe(ganz);
+    richtig = true;
+    for (int d = 0; d < taenze; ++d)
+        richtig = richtig && kreuze(d, 1) == ganz;
+    warte();
+    eingabe(tf);
+    pruefe(k && vorn && richtig && a->zettelLeiste()->index() == 2, QStringLiteral("Nicht angetreten, steht auf dem Papier: angekreuzt läuft die Eingabe durch die Zeile"));
+    tf->close();
+
+    // --- nach dem Druck ausgefallen: Die Nummer steht auf dem Papier ---
+    a = oeffne(Eingabemaske::Zettel);
+    a->weiter();
+    a->trageAusfallEin(fehlt);
+    z = a->zettel();
+    z->setFocus();
+    k = wahl(a);
+    QString falsch = ganz; // ein Kreuz beim Ausgefallenen statt beim Ersten: Die Zahl stimmt, das Ergebnis nicht
+    falsch[0] = u'.';
+    falsch[weg] = u'x';
+    for (int i = 0; i <= weg; ++i)
+        ziffer(tf, falsch[i] == u'x' ? 1 : 0);
+    const bool sofort = a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text().contains(QStringLiteral("Nr. 105 tanzt hier nicht"));
+    for (int i = weg + 1; i < paare; ++i)
+        ziffer(tf, falsch[i] == u'x' ? 1 : 0);
+    for (int d = 1; d < taenze; ++d)
+        for (const QChar c : ganz)
+            ziffer(tf, c == u'x' ? 1 : 0);
+    const QString spalte = z->horizontalHeaderItem(0)->text();
+    const bool nichtStimmt = !a->zettelStand()->isVisibleTo(a) || !a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt"));
+    foto(QStringLiteral("steht"));
+    warte();
+    eingabe(tf);
+    const auto erfasst = [&] { return zettelErfasst(f.veranstaltung().turniere.front(), runde(), a->zettelLeiste()->id(0)); };
+    const bool haelt = !erfasst() && a->zettelLeiste()->index() == 0 && a->statusZeile()->text().contains(QStringLiteral("105"));
+    pruefe(k && k->isChecked() && sofort && nichtStimmt && haelt && spalte.contains(QStringLiteral("%1+1 (A)").arg(soll - 1)),
+           QStringLiteral("Nicht angetreten: Ein Kreuz dort wird sofort gemeldet, zählt nicht mit und hält den Zettel an (%1, %2)").arg(spalte.simplified(), a->statusZeile()->text()));
+    eingabe(tf, Qt::KeypadModifier | Qt::ControlModifier);
+    pruefe(erfasst() && kreuze(0, 0) == falsch, QStringLiteral("Nicht angetreten: Strg+Eingabe übernimmt wie abgegeben"));
+    tf->runden()->zeige(0);
+    const KreuzTabelle *x = tf->runden()->kreuzTabelle(0); // Gegenlesen im Reiter „Runden“
+    const bool gegenlesen = x && x->verticalHeaderItem(weg)->text().startsWith(QStringLiteral("105 (A)"))
+                            && x->horizontalHeaderItem(0)->text().contains(QStringLiteral("%1+1 (A)").arg(soll - 1));
+    pruefe(gegenlesen, QStringLiteral("Nicht angetreten: im Reiter „Runden“ sind Zeile und Kreuz zu erkennen"));
+    // Fehlt die Nummer doch, bleibt das letzte Feld leer: fragen statt still übernehmen.
+    z->setFocus();
+    tippe(ohne);
+    warte();
+    eingabe(tf);
+    pruefe(a->zettelLeiste()->index() == 1, QStringLiteral("Nicht angetreten: eine Zeile zu wenig hält den Zettel an (%1)").arg(a->statusZeile()->text()));
+    tf->close();
+
+    // --- Eingabe nach jedem Tanz, die Nummer fehlt auf dem Papier ---
+    a = oeffne(Eingabemaske::Tanz);
+    runde().ausfaelle.push_back(fehlt);
+    a->weiter();
+    Tanzmaske *m = a->tanzmaske();
+    warte();
+    druecke(tf, Qt::Key_Plus, QStringLiteral("+"), Qt::KeypadModifier); // aus der Schnelleingabe in die erste Zeile
+    for (const QChar c : ohne.mid(1))
+        ziffer(tf, c == u'x' ? 1 : 0);
+    const bool tanz = kreuze(0, 0) == ganz && m->stand()->text().contains(QStringLiteral("stimmt"));
+    ziffer(tf, 0); // eine zu viel
+    warte();
+    eingabe(tf);
+    pruefe(tanz && m->richter() == 0 && m->stand()->text().contains(QStringLiteral("105")) && wahl(a) && !wahl(a)->isChecked(),
+           QStringLiteral("Nicht angetreten, Eingabe je Tanz: überspringt die Zeile, eine Taste zu viel hält an (%1, %2)").arg(kreuze(0, 0), m->stand()->text()));
+    tf->close();
+
+    // --- Kreuzsummen: je Wertungsrichter und je Paar ---
+    a = oeffne(Eingabemaske::Summenzettel, Eingabeart::Kreuzsumme);
+    a->weiter();
+    a->trageAusfallEin(fehlt); // steht auf dem Papier, die Summe gehört dem Paar darüber
+    m = a->tanzmaske();
+    m->nimmFokus();
+    warte();
+    for (int p = 0; p < paare; ++p)
+        ziffer(tf, falsch[p] == u'x' ? taenze : 0);
+    warte();
+    eingabe(tf);
+    pruefe(zettelsumme(runde(), effektiveWertungsrichter(f.veranstaltung().turniere.front(), runde()).front(), 105) == taenze && m->richter() == 0
+               && m->stand()->text().contains(QStringLiteral("105")),
+           QStringLiteral("Nicht angetreten, Summe je Wertungsrichter: Kreuze dort halten den Zettel an (%1)").arg(m->stand()->text()));
+    tf->close();
+    a = oeffne(Eingabemaske::Zettel, Eingabeart::Kreuzsumme);
+    a->weiter();
+    a->trageAusfallEin(fehlt);
+    a->kreuzsummen()->item(weg, 2)->setText(QStringLiteral("3"));
+    pruefe(a->kreuzsummen()->item(weg, 0)->text() == QStringLiteral("105 (A)") && a->summenStand()->text().contains(QStringLiteral("105 tanzt in dieser Runde nicht")),
+           QStringLiteral("Nicht angetreten, Kreuzsumme je Paar: Zeile zu erkennen, Kreuze dort gemeldet (%1)").arg(a->summenStand()->text()));
+    tf->close();
+}
+
 // Befunde der Prüfrunde vom 31.12.2026 zu Runden, Schnitt und Turnierfenster.
 static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
 {
@@ -945,6 +1143,7 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     rundenKleinigkeitenTest(f, pruefe);
     maskenTest(f, bildPfad, pruefe);
     papierfolgeTest(f, pruefe);
+    nichtAngetretenTest(f, bildPfad, pruefe);
     constexpr int paare = 48;
     qInfo("Papierzettel tippen (%d Paare)", paare);
     Veranstaltung v = demoVeranstaltung();

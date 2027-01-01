@@ -40,6 +40,7 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 - **Leere Felder:** Die Kreuze reichen, leere Felder werden beim Übernehmen zu Strichen.
 - **Alle Wertungsrichter sichtbar:** Neben dem Zettel stehen die übrigen, getippt wird weiter ein Zettel nach dem anderen.
 - **Stand oben:** Bei Eingabe nach jedem Tanz zählt er fertige Tänze, sonst Zettel.
+- **Nicht angetreten, Kreuzrunde:** Vor dem Druck ausgetragen fehlt die Nummer auf dem Papier, danach steht sie dort. Je Starter sagt ein Kästchen über dem Zettel, was gilt (nur in dieser Sitzung gemerkt); ohne Haken überspringt die Marke die Zeile. Ein Kreuz dort hält den Zettel an, ebenso eine Taste zu viel oder eine Zeile zu wenig.
 - **Fenster geschlossen und neu geöffnet:** Alles Getippte bleibt, auch eine Kreuzsumme ohne Eingabetaste. Die Marke steht auf dem nächsten offenen Feld, bei Kreuzen hinter dem letzten Kreuz („Angefangener Zettel, weiter bei Nr. …“); es kann gleich weitergetippt werden. Nur eine halb getippte Nummer der Schnelleingabe entfällt.
 - **Doppelt gedrückte Eingabetaste** übernimmt nicht auch den nächsten Zettel.
 

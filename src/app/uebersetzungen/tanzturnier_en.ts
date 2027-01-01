@@ -14044,6 +14044,50 @@ Wurde diese Runde schon getanzt? Dann geht es ohne Auslosung zu den Wertungen. B
 
 Has this round already been danced? If so, you go on to the marks without a draw. With “No”, draw the round first.</translation>
     </message>
+    <message>
+        <source>Nicht dabei. Steht die Nummer trotzdem auf dem gedruckten Zettel, hier ankreuzen:</source>
+        <translation>Not dancing. If the number is still on the printed sheet, tick it here:</translation>
+    </message>
+    <message>
+        <source>⚠ Nr. %1 tanzt hier nicht, nichts eingetragen. Steht die Nummer auf dem gedruckten Zettel, oben ankreuzen.</source>
+        <translation>⚠ No. %1 does not dance here, nothing entered. If the number is on the printed sheet, tick it above.</translation>
+    </message>
+    <message>
+        <source>Nr. %1</source>
+        <translation>No. %1</translation>
+    </message>
+    <message>
+        <source>Angekreuzt: Die Zeile wird mit abgetippt. Nicht angekreuzt: Die Eingabe überspringt sie.</source>
+        <translation>Ticked: the row is typed as well. Not ticked: entry skips it.</translation>
+    </message>
+    <message>
+        <source>Diesen Zettel bitte von vorn abtippen.</source>
+        <translation>Please type this sheet again from the top.</translation>
+    </message>
+    <message>
+        <source>Tanzt in dieser Runde nicht</source>
+        <translation>Not dancing in this round</translation>
+    </message>
+    <message>
+        <source>⚠ Nr. %1 tanzt in dieser Runde nicht, die Kreuze zählen nicht.</source>
+        <translation>⚠ No. %1 is not dancing in this round, the marks do not count.</translation>
+    </message>
+    <message>
+        <source>⚠ Nr. %1 tanzt hier nicht. Das Kreuz zählt im Ergebnis nicht.</source>
+        <translation>⚠ No. %1 does not dance here. The mark does not count in the result.</translation>
+    </message>
+    <message>
+        <source>Kreuz bei Nr. %1, tanzt dort nicht (%2)</source>
+        <translation>Mark for No. %1, not dancing there (%2)</translation>
+    </message>
+    <message>
+        <source>eine Taste zu viel: Steht %1 auf dem gedruckten Zettel? Dann oben ankreuzen</source>
+        <translation>one key too many: is %1 on the printed sheet? Then tick it above</translation>
+    </message>
+    <message>
+        <source>letztes Feld nicht getippt: Fehlt %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen</source>
+        <translation>last field not typed: is %1 missing on the printed sheet? Then untick it above</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -25067,6 +25111,10 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <source>Als entschuldigt vermerkt und deshalb nicht geändert: %1. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.</source>
         <translation>Marked as excused and therefore not changed: %1. If that was a mistake, select “open” and save, then “present”.</translation>
     </message>
+    <message>
+        <source>Nicht heute, bleibt offen: %1. Zum Einchecken oben „anwesend“ wählen.</source>
+        <translation>Not today, stays open: %1. To check in, select “present” above.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -26240,6 +26288,10 @@ Unlock for changes?</translation>
     <message>
         <source>Die Runde ist beendet. Ändern erst über „Korrigieren …“.</source>
         <translation>The round is finished. Changes only via “Correct …”.</translation>
+    </message>
+    <message>
+        <source>⚠ Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.</source>
+        <translation>⚠ Mark for No. %1, not dancing in this round. It does not count in the result.</translation>
     </message>
 </context>
 <context>
@@ -28218,7 +28270,7 @@ Change to the free No. %5?</translation>
     </message>
     <message>
         <source>⚠ Noch nicht übernommen: %1 Kreuze statt %2.</source>
-        <translation>⚠ Not accepted yet: %1 marks instead of %2.</translation>
+        <translation>⚠ Not yet accepted: %1 marks instead of %2.</translation>
     </message>
     <message>
         <source>Dieser Zettel ist noch nicht vollständig.</source>
@@ -28237,16 +28289,28 @@ Change to the free No. %5?</translation>
         <translation>No. %1 does not dance here. The mark does not count in the result.</translation>
     </message>
     <message>
-        <source>⚠ Noch nicht übernommen: Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.</source>
-        <translation>⚠ Not yet accepted: mark for No. %1, not dancing in this round. It does not count in the result.</translation>
-    </message>
-    <message>
         <source>Angefangener Zettel, weiter bei Nr. %1</source>
         <translation>Sheet in progress, continue at No. %1</translation>
     </message>
     <message>
         <source>Zettel ausgefüllt · Eingabe übernimmt</source>
         <translation>Sheet filled in · Enter accepts</translation>
+    </message>
+    <message>
+        <source>Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.</source>
+        <translation>Mark for No. %1, not dancing in this round. It does not count in the result.</translation>
+    </message>
+    <message>
+        <source>Eine Taste zu viel. Steht Nr. %1 auf dem gedruckten Zettel? Dann oben ankreuzen.</source>
+        <translation>One key too many. Is No. %1 on the printed sheet? Then tick it above.</translation>
+    </message>
+    <message>
+        <source>Letztes Feld nicht getippt. Fehlt Nr. %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen.</source>
+        <translation>Last field not typed. Is No. %1 missing on the printed sheet? Then untick it above.</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen: %1</source>
+        <translation>⚠ Not yet accepted: %1</translation>
     </message>
 </context>
 <context>

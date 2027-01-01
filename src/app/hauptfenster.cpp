@@ -1074,7 +1074,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         zeigeSeite(Seitenart::Turnier, turnier);
         m_turnierSeite->zeigeWertungsrichter();
     });
-    connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { oeffneCheckin(-1, tag); });
+    connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { tag.isEmpty() ? oeffneCheckinHeute() : void(oeffneCheckin(-1, tag)); });
     connect(m_uebersicht, &UebersichtSeite::pruefungGewuenscht, this, &Hauptfenster::zeigePruefung);
     connect(m_uebersicht, &UebersichtSeite::startgeldGewuenscht, this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
@@ -1875,11 +1875,24 @@ void Hauptfenster::zeigeStartlisteNeu()
 
 QString Hauptfenster::checkinTagHeute() const
 {
-    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
-    return !tag ? QString()
-           : m_tagFilter->currentIndex() > 0
-               ? m_tagFilter->currentData().toString()
-               : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString()));
+    const std::string heute = (m_heute.isValid() ? m_heute : turnierdatum()).toString(Qt::ISODate).toStdString();
+    const std::string tag = checkinStarttag(m_veranstaltung, heute);
+    // Der Tagesfilter der Turnierliste zählt nur, wenn heute nicht getanzt wird: Sonst wäre ein anderer Tag unbemerkt vorbelegt.
+    if (!tag.empty() && tag != heute && m_tagFilter->currentIndex() > 0)
+        return m_tagFilter->currentData().toString();
+    return QString::fromStdString(tag);
+}
+
+void Hauptfenster::zieheCheckintagNach()
+{
+    if (!m_checkin || !m_checkinTag || QApplication::activeModalWidget())
+        return;
+    const QString tag = checkinTagHeute();
+    if (tag == *m_checkinTag)
+        return;
+    if (const Checkinbereich b = m_checkin->bereich(); b.turnier < 0 && b.tag == m_checkinTag->toStdString()) // sonst gilt die Wahl am Platz
+        m_checkin->setzeBereich({tag.toStdString(), -1});
+    m_checkinTag = tag;
 }
 
 // Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
@@ -1895,7 +1908,8 @@ CheckinFenster *Hauptfenster::bettCheckinEin(QWidget *eltern)
     baueCheckin(eltern);
     m_checkin->setWindowFlags(Qt::Widget);
     m_checkin->aktualisiere();
-    m_checkin->setzeBereich({checkinTagHeute().toStdString(), -1});
+    m_checkinTag = checkinTagHeute();
+    m_checkin->setzeBereich({m_checkinTag->toStdString(), -1});
     return m_checkin;
 }
 
@@ -1912,6 +1926,9 @@ void Hauptfenster::baueCheckin(QWidget *eltern)
         m_kontext.vorschau, eltern);
     m_checkin->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+    m_checkinTag.reset();
+    if (m_heute.isValid())
+        m_checkin->setzeUhr([this] { return QDateTime(m_heute, QTime(10, 0)).toString(Qt::ISODate).toStdString(); });
     // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
     if (!arbeitsplatz) {
         m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);

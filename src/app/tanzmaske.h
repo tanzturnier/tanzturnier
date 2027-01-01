@@ -50,11 +50,13 @@ public:
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
     void setzeUeberallUebernehmen(bool an) { m_ueberall = an; } // Zettel stimmt: Eingabe gilt aus jedem Feld
     void waehle(int zeile, int spalte);
+    bool voll() const { return m_voll; }
     void setzeVoll() { m_voll = true; } // letztes Feld schon ausgefüllt: weitere Werte nimmt der Zettel nicht an // Auswahl von außen, verwirft eine angefangene Zahl
     std::pair<int, int> nachbar(int richtung) const; // in Eingabefolge; {-1, -1}: keins
 
 signals:
     void wert(int zeile, int spalte, int wert); // kLeer, kLift, Kreuz 0/1, Platz oder Summe
+    void zuvielGetippt(); // Taste nach dem letzten Feld; danach kommt letztesFeld()
     void letztesFeld();  // Zettel (bei Plätzen: Tanz) zu Ende getippt
     void uebernehmen(bool trotzdem); // Eingabe am letzten Feld; trotzdem = Strg+Eingabe
     void blaettern(int richtung);
@@ -72,7 +74,7 @@ private:
     bool m_quer = false, m_voll = false, m_ueberall = false;
     int m_hoechstens = 0, m_richter = 0, m_puffer = -1;
     std::pair<int, int> m_pufferFeld{-1, -1}, m_nachEingabe{-1, -1};
-    std::vector<bool> m_gesperrt; // Plätze: ausgefallenes Paar, wird übersprungen
+    std::vector<bool> m_gesperrt; // ausgefallenes Paar ohne Zeile auf dem Papier, wird übersprungen
     QString m_kennungen;
 };
 
@@ -86,6 +88,8 @@ public:
     };
     Tanzmaske(std::function<Daten()> daten, QWidget *eltern = nullptr);
 
+    // Steht ein nicht angetretener Starter (Index) auf dem gedruckten Zettel? Sonst überspringt ihn die Eingabe (ablaufseite.h).
+    void setzeAufPapier(std::function<bool(int)> f) { m_aufPapier = std::move(f); }
     void zeige();    // neu aus dem Modell; Tanz und Feld bleiben
     void beginne();  // erstes offenes Feld, Fokus in die Maske
     void nimmFokus();
@@ -132,7 +136,13 @@ private:
     void setzeHinterLetztesKreuz(); // erstes Feld des gewählten Zettels bzw. erstes offenes des Tanzes
     std::pair<int, int> offenesFeld() const;
 
+    bool gesperrt(int zeile) const; // die Marke überspringt die Zeile
+    QString nichtDa() const;        // Warnung zu Kreuzen des gewählten Zettels bei Startern, die nicht antreten; sonst leer
+    QString papierzweifel() const;  // zu viele oder zu wenige Felder getippt, als mit den nicht Angetretenen zu erwarten; sonst leer
+
     std::function<Daten()> m_daten;
+    std::function<bool(int)> m_aufPapier;
+    bool m_zuviel = false; // Taste nach dem letzten Feld
     int m_tanz = 0;
     int m_runde = -1, m_turnier = -1;
     std::vector<int> m_folge;        // Zeile → Index in startnummern

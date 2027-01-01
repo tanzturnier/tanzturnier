@@ -1433,6 +1433,51 @@ private slots:
         QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
     }
 
+    // Befund TL-1 vom 1.1.2027: Wer sich verletzt oder aufgibt, zählt bei der Auswahl mit. Die Warnung nach einer Korrektur
+    // rechnete ohne ihn und meldete ein unverändertes Feld als abweichend.
+    void ausfallVermerkIstKeineAbweichung_data()
+    {
+        QTest::addColumn<int>("art");
+        QTest::addColumn<int>("abTanz");
+        for (const auto &[name, art] : {std::pair{"Verletzung", Ausfallart::Verletzung}, {"Aufgabe", Ausfallart::Aufgabe}})
+            for (int ab : {1, 5})
+                QTest::newRow(qPrintable(QStringLiteral("%1 ab %2").arg(name).arg(ab))) << static_cast<int>(art) << ab;
+    }
+    void ausfallVermerkIstKeineAbweichung()
+    {
+        QFETCH(int, art);
+        QFETCH(int, abTanz);
+        Turnier t;
+        t.turnierform = "Einzel";
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 7;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+        for (int i = 1; i <= 13; ++i)
+            vr.startnummern.push_back(i);
+        vr.kreuzsummen = {16, 16, 12, 12, 8, 8, 8, 4, 4, 0, 0, 0, 0};
+        vr.ausfaelle = {{3, abTanz, static_cast<Ausfallart>(art), false, "Test"}};
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        const Regelwerk &regeln = regelnDesTurniers(Veranstaltung{}, t);
+        const std::vector<int> grenzen = vorrundenergebnis(t, 0).moeglicheSchnitte;
+        QVERIFY(std::find(grenzen.begin(), grenzen.end(), 7) != grenzen.end());
+        std::string f;
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 7, Rundenart::Endrunde, regeln, &f), f.c_str());
+        const int feld = static_cast<int>(t.runden[1].startnummern.size());
+        QVERIFY(!folgerundeWeichtAb(t, 0, feld, regeln));
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+        // Wirkliche Abweichungen meldet die Warnung weiter.
+        Turnier gleich = t;
+        gleich.runden[0].kreuzsummen[7] = 8; // Nr. 8 jetzt gleichauf mit dem Letzten im Feld
+        QVERIFY(feldNachKorrekturOffen(gleich, 0, regeln));
+        Turnier anders = t;
+        anders.runden[0].kreuzsummen[7] = 12;
+        anders.runden[0].kreuzsummen[6] = 4; // Nr. 8 statt Nr. 7
+        QVERIFY(feldNachKorrekturOffen(anders, 0, regeln));
+    }
+
     void korrekturNachRundenende()
     {
         Turnier t;

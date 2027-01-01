@@ -58,6 +58,28 @@ private slots:
         QVERIFY(r.erfassteTanzzettel.empty());
     }
 
+    // Befund UX3-1 vom 1.1.2027: Kreuze bei Startern, die nicht tanzen.
+    void kreuzeBeiAusgefallenen()
+    {
+        Turnier t = turnier(1, Rundenart::Vorrunde, 4);
+        Runde &r = t.runden[0];
+        for (int d = 0; d < 2; ++d)
+            for (int s = 0; s < 3; ++s)
+                r.wertungen[d][s][0] = 1;
+        const auto text = [&](bool ganzeRunde) {
+            QString l;
+            for (const Ausfallkreuz &x : ausfallkreuze(t, r, 11, ganzeRunde))
+                l += QStringLiteral("%1/%2 ").arg(x.tanz).arg(x.starter);
+            return l;
+        };
+        QCOMPARE(text(false), QString());
+        r.ausfaelle = {{101, 0, Ausfallart::NichtAngetreten, false, ""}, {102, 1, Ausfallart::Verletzung, false, ""}, {103, 0, Ausfallart::Disqualifikation, false, ""}};
+        QCOMPARE(text(false), QStringLiteral("0/0 1/0 1/1 ")); // Nr. 102 tanzte den ersten Tanz noch
+        QCOMPARE(text(true), QStringLiteral("0/0 1/0 "));
+        QVERIFY(ausfallkreuze(t, r, 12).empty());
+        QVERIFY(ausfallkreuze(t, r, 99).empty());
+    }
+
     void plaetzeFolgenAusDenFeldern()
     {
         Turnier t = turnier(1, Rundenart::Endrunde, 3);

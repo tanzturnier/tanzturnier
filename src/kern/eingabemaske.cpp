@@ -83,6 +83,21 @@ void uebernehmeTanzzettel(const Turnier &t, Runde &r, int id, int tanz)
     setzeZettelErfasst(r, id, true); // räumt die Tanzzettel weg
 }
 
+std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int id, bool ganzeRunde)
+{
+    std::vector<Ausfallkreuz> l;
+    const std::size_t spalte = spalteVon(t, r, id);
+    if (erfassungsart(r) != Erfassungsart::Kreuze)
+        return l;
+    for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+        for (const Rundenausfall &a : r.ausfaelle)
+            if (a.startnummer == r.startnummern[s] && a.art != Ausfallart::Disqualifikation && (!ganzeRunde || a.abTanz <= 0))
+                for (std::size_t d = static_cast<std::size_t>(std::max(0, a.abTanz)); d < r.wertungen.size(); ++d)
+                    if (s < r.wertungen[d].size() && spalte < r.wertungen[d][s].size() && r.wertungen[d][s][spalte] != 0)
+                        l.push_back({static_cast<int>(d), static_cast<int>(s)});
+    return l;
+}
+
 // --- Kreuzsummen je Wertungsrichter --------------------------------------------
 
 int zettelsumme(const Runde &r, int id, int startnummer)

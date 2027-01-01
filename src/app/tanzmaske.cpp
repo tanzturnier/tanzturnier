@@ -253,6 +253,7 @@ void MaskenTabelle::keyPressEvent(QKeyEvent *e)
     }
     if (m_voll && (e->key() == Qt::Key_Delete || istZeichen(e))) {
         QApplication::beep(); // eine Taste zu viel: das letzte Feld bleibt, wie es ist
+        emit zuvielGetippt();
         emit letztesFeld();
         return;
     }
@@ -348,6 +349,7 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, QWidget *eltern)
         m_schnellGewaehlt = false;
         eingabe(z, s, x);
     });
+    connect(m_tabelle, &MaskenTabelle::zuvielGetippt, this, [this] { m_zuviel = true; });
     connect(m_tabelle, &MaskenTabelle::letztesFeld, this, [this] {
         const Daten d = m_daten();
         if (d.r && art() == Art::Kreuze && kreuze(richter()) != d.r->zuQualifizieren)
@@ -369,7 +371,7 @@ Tanzmaske::Tanzmaske(std::function<Daten()> daten, QWidget *eltern)
         if (m_fuellt)
             return;
         if (spalte != vorher && art() != Art::Plaetze) { // anderer Zettel
-            m_geaendert = m_gemeldet = false;
+            m_geaendert = m_gemeldet = m_zuviel = false;
             m_meldung.clear();
         }
         zeigeStand();
@@ -437,7 +439,7 @@ void Tanzmaske::zeige()
         m_tanz = 0;
         m_striche.clear();
         m_meldung.clear();
-        m_geaendert = m_gemeldet = false;
+        m_geaendert = m_gemeldet = m_zuviel = false;
         m_schnellGewaehlt = true;
     }
     m_fuellt = true;
@@ -465,6 +467,8 @@ void Tanzmaske::zeige()
         for (int i = 0; i < n; ++i)
             m_folge[static_cast<std::size_t>(i)] = i;
     }
+    if (was != Art::Plaetze) // wer auf dem Papier fehlt, steht am Ende
+        std::stable_partition(m_folge.begin(), m_folge.end(), [&](int st) { return !feldDurchAusfall(r, 0, st) || (m_aufPapier && m_aufPapier(st)); });
 
     QString kennungen;
     QStringList kopf, zeilen;
@@ -483,11 +487,10 @@ void Tanzmaske::zeige()
             kopf << (c == 1 ? QStringLiteral("1") : QStringLiteral("1–%1").arg(c));
         kopf << tr("Platz") << tr("Summe");
     }
-    std::vector<bool> gesperrt(static_cast<std::size_t>(n), false);
-    if (was != Art::Kreuze)
-        for (int z = 0; z < n; ++z)
-            gesperrt[static_cast<std::size_t>(z)] = feldDurchAusfall(r, was == Art::Summen ? 0 : m_tanz, starter(z));
-    m_tabelle->setze(was, was == Art::Plaetze && r.maske == Eingabemaske::TanzOffen, was == Art::Plaetze ? n : nt, nw, gesperrt);
+    std::vector<bool> ohneZeile(static_cast<std::size_t>(n), false);
+    for (int z = 0; z < n; ++z)
+        ohneZeile[static_cast<std::size_t>(z)] = gesperrt(z);
+    m_tabelle->setze(was, was == Art::Plaetze && r.maske == Eingabemaske::TanzOffen, was == Art::Plaetze ? n : nt, nw, ohneZeile);
     m_tabelle->setRowCount(n);
     m_tabelle->setColumnCount(static_cast<int>(kopf.size()));
     m_tabelle->setHorizontalHeaderLabels(kopf);
@@ -516,7 +519,8 @@ void Tanzmaske::zeige()
     std::vector<int> spaltensumme(static_cast<std::size_t>(nw), 0);
     for (int z = 0; z < n; ++z) {
         const int st = starter(z), nr = r.startnummern[static_cast<std::size_t>(st)];
-        zeilen << QString::number(nr);
+        const bool aus = feldDurchAusfall(r, was == Art::Summen ? 0 : m_tanz, st);
+        zeilen << QString::number(nr) + (aus ? QStringLiteral(" (A)") : QString());
         int zeilensumme = 0;
         for (int w = 0; w < nw; ++w) {
             QString text;
@@ -548,9 +552,13 @@ void Tanzmaske::zeige()
                     doppelt = platzDoppelt(t, r, m_tanz, st, w);
                 }
             }
-            if (feldDurchAusfall(r, was == Art::Summen ? 0 : m_tanz, st))
+            if (aus)
                 text += QStringLiteral(" (A)");
             auto *i = zelle(text);
+            if (aus) {
+                i->setForeground(farbe(Farbrolle::Gedaempft));
+                i->setBackground(palette().brush(QPalette::Window));
+            }
             if (doppelt)
                 markiereDoppeltenPlatz(i);
             m_tabelle->setItem(z, w, i);
@@ -616,6 +624,50 @@ void Tanzmaske::zeige()
     zeigeStand();
 }
 
+bool Tanzmaske::gesperrt(int zeile) const
+{
+    const Daten d = m_daten();
+    const int st = starter(zeile);
+    if (!d.r || st < 0)
+        return false;
+    return art() == Art::Plaetze ? feldDurchAusfall(*d.r, m_tanz, st) : feldDurchAusfall(*d.r, 0, st) && !(m_aufPapier && m_aufPapier(st));
+}
+
+QString Tanzmaske::nichtDa() const
+{
+    const Daten d = m_daten();
+    const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
+    const int sp = richter();
+    if (sp >= static_cast<int>(ids.size()))
+        return {};
+    const int id = ids[static_cast<std::size_t>(sp)];
+    QStringList l;
+    if (art() == Art::Summen) {
+        for (const Rundenausfall &a : d.r->ausfaelle)
+            if (a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && zettelsumme(*d.r, id, a.startnummer) > 0)
+                l << QString::number(a.startnummer);
+    } else if (art() == Art::Kreuze) {
+        for (const Ausfallkreuz &x : ausfallkreuze(*d.t, *d.r, id, true))
+            if (x.tanz == m_tanz)
+                l << QString::number(d.r->startnummern[static_cast<std::size_t>(x.starter)]);
+    }
+    return l.isEmpty() ? QString() : tr("Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.").arg(l.join(QStringLiteral(", ")));
+}
+
+QString Tanzmaske::papierzweifel() const
+{
+    const Daten d = m_daten();
+    QStringList ohne, mit; // nicht Angetretene ohne und mit Zeile auf dem Papier
+    for (int z = 0; z < static_cast<int>(m_folge.size()); ++z)
+        if (feldDurchAusfall(*d.r, 0, starter(z)))
+            (gesperrt(z) ? ohne : mit) << QString::number(d.r->startnummern[static_cast<std::size_t>(starter(z))]);
+    if (m_zuviel && !ohne.isEmpty())
+        return tr("Eine Taste zu viel. Steht Nr. %1 auf dem gedruckten Zettel? Dann oben ankreuzen.").arg(ohne.join(QStringLiteral(", ")));
+    if (!m_zuviel && art() == Art::Kreuze && !m_schnellGewaehlt && m_geaendert && !m_tabelle->voll() && !mit.isEmpty())
+        return tr("Letztes Feld nicht getippt. Fehlt Nr. %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen.").arg(mit.join(QStringLiteral(", ")));
+    return {};
+}
+
 void Tanzmaske::zeigeStand()
 {
     const Daten d = m_daten();
@@ -647,8 +699,11 @@ void Tanzmaske::zeigeStand()
     const QString weiter = tr("Eingabe geht weiter.");
     if (was == Art::Kreuze) {
         const int k = kreuze(sp), soll = r.zuQualifizieren;
-        stimmt = k == soll && k > 0;
-        if (k > soll)
+        const QString falsch = nichtDa();
+        stimmt = k == soll && k > 0 && falsch.isEmpty() && !m_zuviel;
+        if (!falsch.isEmpty())
+            text = QStringLiteral("⚠ ") + falsch;
+        else if (k > soll)
             text = QStringLiteral("⚠ ") + tr("%1 Kreuze statt %2.").arg(k).arg(soll);
         else if (stimmt && (m_geaendert || !spalteFertig(sp)))
             text = tr("✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.");
@@ -659,8 +714,10 @@ void Tanzmaske::zeigeStand()
         for (int nr : r.startnummern)
             summe += std::max(0, zettelsumme(r, ids[static_cast<std::size_t>(sp)], nr));
         const int soll = r.zuQualifizieren * nt;
-        stimmt = spalteFertig(sp) && (summe == soll || (!r.ausfaelle.empty() && summe < soll));
-        text = stimmt ? tr("✓ Summe stimmt. ") + weiter
+        const QString falsch = nichtDa();
+        stimmt = spalteFertig(sp) && falsch.isEmpty() && !m_zuviel && (summe == soll || (!r.ausfaelle.empty() && summe < soll));
+        text = !falsch.isEmpty() ? QStringLiteral("⚠ ") + falsch
+               : stimmt ? tr("✓ Summe stimmt. ") + weiter
                       : tr("Summe der Kreuze je Paar, wie sie auf dem Zettel steht (0 bis %1) · Bild ab/auf = nächster/voriger Wertungsrichter").arg(nt);
     } else {
         QStringList maengel;
@@ -728,6 +785,8 @@ void Tanzmaske::aufAnfang()
     if (m_tabelle->rowCount() == 0)
         return;
     std::pair ziel(0, richter());
+    while (ziel.first + 1 < m_tabelle->rowCount() && gesperrt(ziel.first))
+        ++ziel.first;
     if (art() != Art::Kreuze) {
         if (const auto x = offenesFeld(); x.first >= 0)
             ziel = x;
@@ -773,7 +832,10 @@ void Tanzmaske::beginne()
 void Tanzmaske::setzeHinterLetztesKreuz()
 {
     const Daten d = m_daten();
-    const int n = m_tabelle->rowCount(), sp = richter();
+    const int sp = richter();
+    int n = m_tabelle->rowCount();
+    while (n > 1 && gesperrt(n - 1)) // stehen am Ende
+        --n;
     if (!d.r || m_tanz >= static_cast<int>(d.r->wertungen.size()))
         return;
     const auto &tanz = d.r->wertungen[static_cast<std::size_t>(m_tanz)];
@@ -796,7 +858,7 @@ void Tanzmaske::waehleTanz(int tanz)
 {
     m_tanz = tanz;
     m_striche.clear();
-    m_geaendert = m_gemeldet = false;
+    m_geaendert = m_gemeldet = m_zuviel = false;
     m_meldung.clear();
     m_fuellt = true;
     m_tabelle->waehle(0, 0);
@@ -807,7 +869,7 @@ void Tanzmaske::waehleTanz(int tanz)
 
 void Tanzmaske::waehleRichter(int spalte)
 {
-    m_geaendert = m_gemeldet = false;
+    m_geaendert = m_gemeldet = m_zuviel = false;
     m_meldung.clear();
     m_tabelle->waehle(0, spalte);
     aufAnfang();
@@ -872,6 +934,7 @@ void Tanzmaske::eingabe(int zeile, int spalte, int x)
         return;
     m_gewechselt.invalidate();
     m_geaendert = true;
+    m_zuviel = false;
     m_meldung.clear();
     const Art was = art();
     if (was == Art::Kreuze) {
@@ -894,6 +957,10 @@ void Tanzmaske::eingabe(int zeile, int spalte, int x)
             QApplication::beep();
     } else {
         emit summeEingegeben(st, spalte, x == MaskenTabelle::kLeer ? -1 : x);
+        if (const Daten d = m_daten(); x > 0 && d.r && feldDurchAusfall(*d.r, 0, st)) {
+            QApplication::beep();
+            melde(tr("Nr. %1 tanzt hier nicht. Das Kreuz zählt im Ergebnis nicht.").arg(d.r->startnummern[static_cast<std::size_t>(st)]));
+        }
     }
 }
 
@@ -950,14 +1017,12 @@ void Tanzmaske::uebernimm(bool trotzdem)
             }
             // Die Zahl stimmt, aber ein Kreuz steht bei einem Paar, das gar nicht angetreten ist. Fällt ein Paar erst später aus,
             // hat der Wertungsrichter richtig gekreuzt.
-            QStringList nichtDa;
-            for (const Rundenausfall &a : r.ausfaelle)
-                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
-                    if (a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && r.startnummern[s] == a.startnummer && r.wertungen[static_cast<std::size_t>(m_tanz)][s][static_cast<std::size_t>(sp)])
-                        nichtDa << QString::number(a.startnummer);
-            if (!nichtDa.isEmpty() && !(trotzdem && m_gemeldet)) {
+            QString zweifel = nichtDa();
+            if (zweifel.isEmpty())
+                zweifel = papierzweifel();
+            if (!zweifel.isEmpty() && !(trotzdem && m_gemeldet)) {
                 m_gemeldet = true;
-                halt(tr("⚠ Noch nicht übernommen: Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.").arg(nichtDa.join(QStringLiteral(", "))) + dennoch);
+                halt(tr("⚠ Noch nicht übernommen: %1").arg(zweifel) + dennoch);
                 return;
             }
             const int tanz = m_tanz;
@@ -974,6 +1039,14 @@ void Tanzmaske::uebernimm(bool trotzdem)
         if (const auto x = offenesFeld(); x.first >= 0) {
             m_tabelle->waehle(x.first, x.second);
             halt(tr("Dieser Zettel ist noch nicht vollständig."));
+            return;
+        }
+        QString zweifel = nichtDa();
+        if (zweifel.isEmpty())
+            zweifel = papierzweifel();
+        if (!zweifel.isEmpty() && !(trotzdem && m_gemeldet)) {
+            m_gemeldet = true;
+            halt(tr("⚠ Noch nicht übernommen: %1").arg(zweifel) + dennoch);
             return;
         }
         const int soll = r.zuQualifizieren * nt;

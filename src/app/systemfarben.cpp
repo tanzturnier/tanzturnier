@@ -3,6 +3,7 @@
 #include <QAbstractButton>
 #include <QEvent>
 #include <QIconEngine>
+#include <QLabel>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QApplication>
@@ -318,7 +319,58 @@ protected:
         return QScrollArea::eventFilter(o, e);
     }
 };
+
+class Hinweisrolle final : public QScrollArea {
+public:
+    explicit Hinweisrolle(QLabel *text)
+    {
+        setFrameShape(QFrame::NoFrame);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setWidgetResizable(true);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        const bool zu = text->isHidden();
+        setWidget(text);
+        text->setAutoFillBackground(false); // setWidget() schaltet das ein
+        viewport()->setAutoFillBackground(false);
+        setVisible(!zu);
+        passeAn();
+    }
+    QSize minimumSizeHint() const override
+    {
+        return {widget() ? widget()->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() : 0, minimumHeight()};
+    }
+    QSize sizeHint() const override { return minimumSizeHint(); }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == widget()) {
+            if (e->type() == QEvent::ShowToParent || e->type() == QEvent::HideToParent)
+                setVisible(e->type() == QEvent::ShowToParent);
+            if (e->type() == QEvent::LayoutRequest || e->type() == QEvent::ShowToParent)
+                passeAn();
+        }
+        return QScrollArea::eventFilter(o, e);
+    }
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QScrollArea::resizeEvent(e);
+        passeAn();
+    }
+
+private:
+    void passeAn()
+    {
+        // Mit der ganzen Breite gemessen: Passt der Text so, braucht es keinen Balken.
+        const int ganz = widget()->heightForWidth(width());
+        const int hoechstens = widget()->fontMetrics().lineSpacing() * 13 / 2; // die halbe Zeile zeigt, dass es weitergeht
+        setFocusPolicy(ganz > hoechstens ? Qt::TabFocus : Qt::NoFocus); // mit den Pfeiltasten rollen
+        setFixedHeight(std::min(ganz, hoechstens));
+    }
+};
 } // namespace
+
+QScrollArea *rollbarerHinweis(QLabel *text) { return new Hinweisrolle(text); }
 
 QScrollArea *rollbar(QWidget *inhalt, bool ganzOeffnen)
 {

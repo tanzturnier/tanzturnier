@@ -17,6 +17,7 @@
 #include "kern/satz.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/eingabemaske.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/fundstellen.h"
@@ -788,9 +789,10 @@ void RundenSeite::baueKreuzTabellen()
     const auto &taenze = effektiveTaenze(*t, *r);
     const int nw = static_cast<int>(richter.size());
     QStringList zeilen;
-    for (int nr : r->startnummern) {
+    for (int i = 0; i < n; ++i) {
+        const int nr = r->startnummern[static_cast<size_t>(i)];
         const Starter *s = starterMitNummer(*m_k.v, *t, nr);
-        zeilen << QStringLiteral("%1   %2").arg(nr).arg(s ? paarName(*s) : QStringLiteral("?"));
+        zeilen << QStringLiteral("%1%2   %3").arg(nr).arg(feldDurchAusfall(*r, 0, i) ? QStringLiteral(" (A)") : QString(), s ? paarName(*s) : QStringLiteral("?"));
     }
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
         auto *tab = new KreuzTabelle;
@@ -832,12 +834,16 @@ void RundenSeite::markiere(int tanz)
     bool alleRichtig = true;
     for (int w = 0; w < tab->columnCount(); ++w) {
         const int gesetzt = kreuzeVon(*r, static_cast<size_t>(tanz), static_cast<size_t>(w));
-        const bool richtig = gesetzt == r->zuQualifizieren;
+        const int id = effektiveWertungsrichter(*t, *r)[static_cast<size_t>(w)];
+        const auto hier = [tanz](const Ausfallkreuz &x) { return x.tanz == tanz; };
+        const auto aus = ausfallkreuze(*t, *r, id), nieDa = ausfallkreuze(*t, *r, id, true);
+        const auto beiAusgefallenen = std::count_if(aus.begin(), aus.end(), hier);
+        const bool richtig = gesetzt == r->zuQualifizieren && std::none_of(nieDa.begin(), nieDa.end(), hier);
         alleRichtig = alleRichtig && richtig;
         if (QTableWidgetItem *kopf = tab->horizontalHeaderItem(w)) {
             kopf->setText(QStringLiteral("%1  %2/%3%4")
                               .arg(kennungText(richter, w))
-                              .arg(gesetzt)
+                              .arg(beiAusgefallenen ? QStringLiteral("%1+%2 (A)").arg(gesetzt - beiAusgefallenen).arg(beiAusgefallenen) : QString::number(gesetzt))
                               .arg(r->zuQualifizieren)
                               .arg(richtig ? QString() : QStringLiteral(" ⚠")));
             kopf->setForeground(richtig ? QBrush() : QBrush(farbe(Farbrolle::Fehler)));
@@ -919,6 +925,16 @@ void RundenSeite::aktualisiereAuswertung()
         if (abw.size() > zeigen)
             abwText += tr(" … und %1 weitere").arg(abw.size() - zeigen);
     }
+    QStringList nichtDa;
+    for (const Rundenausfall &a : r->ausfaelle)
+        if (std::any_of(richter.begin(), richter.end(), [&](const auto &x) {
+                const auto l = ausfallkreuze(*t, *r, x->id, true);
+                return std::any_of(l.begin(), l.end(), [&](const Ausfallkreuz &k) { return r->startnummern[static_cast<size_t>(k.starter)] == a.startnummer; });
+            }))
+            nichtDa << QString::number(a.startnummer);
+    if (!nichtDa.isEmpty())
+        abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
+                   + tr("⚠ Kreuz bei Nr. %1, tanzt in dieser Runde nicht. Es zählt im Ergebnis nicht.").arg(nichtDa.join(QStringLiteral(", ")));
     if (feldNachKorrekturOffen(*t, m_runde, regelnDesTurniers(*m_k.v, *t)))
         abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
                    + tr("⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung "

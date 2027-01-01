@@ -4,6 +4,7 @@
 #include "gestaltung.h"
 #include "kopfband.h"
 #include "systemfarben.h"
+#include "uebersicht.h"
 
 #include "anzeigenamen.h"
 #include "kern/equality.h"
@@ -91,6 +92,11 @@ std::string jetztVon(const Checkinuhr &uhr)
     if (uhr)
         return uhr();
     return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+}
+
+std::string heuteVon(const Checkinuhr &uhr)
+{
+    return turnierdatum(QDateTime::fromString(QString::fromStdString(jetztVon(uhr)), Qt::ISODate)).toString(Qt::ISODate).toStdString();
 }
 
 // „anwesend 09:42“; leer ohne Zeitpunkt. Eine Sprechweise für Paare,
@@ -215,12 +221,13 @@ static QString titelMitTermin(const Veranstaltung &v, int turnier)
 
 // --- Dialog je Paar -------------------------------------------------------------------
 
-PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern)
+PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern, Checkinuhr uhr)
     : QDialog(eltern)
     , m_v(v)
     , m_entwurf(v)
     , m_bereich(b)
     , m_starter(starterId)
+    , m_uhr(std::move(uhr))
 {
     const Starter *s = findeStarter(v, starterId);
     if (s)
@@ -380,10 +387,17 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     fuelle();
     m_tabellen = aufstiegstabelleAusRessource;
     fuelleStartbuch();
-    // Üblicher Fall: wer zum Check-in kommt, ist da – offene Meldungen vorschlagen.
-    for (int z = 0; !gesperrt && z < static_cast<int>(m_zeilen.size()); ++z)
-        if (m_zeilen[static_cast<size_t>(z)].anwesenheit == Anwesenheit::Offen)
+    // Üblicher Fall: wer zum Check-in kommt, ist da – offene Meldungen vorschlagen, aber nicht für andere Tage.
+    const std::string heute = heuteVon(m_uhr);
+    for (int z = 0; !gesperrt && z < static_cast<int>(m_zeilen.size()); ++z) {
+        const Checkinzeile &c = m_zeilen[static_cast<size_t>(z)];
+        if (c.anwesenheit != Anwesenheit::Offen)
+            continue;
+        if (anwesendVorschlagen(v, b, v.turniere[static_cast<size_t>(c.turnier)], heute))
             setzeZustand(z, Anwesenheit::Anwesend);
+        else
+            m_andererTag.insert(c.turnier);
+    }
     zeigeHinweise();
     m_tabelle->setFocus();
 }
@@ -442,7 +456,12 @@ QString PaarCheckinDialog::rundenHinweis(const Veranstaltung &v) const
 
 void PaarCheckinDialog::zeigeHinweise()
 {
-    QStringList l{rundenHinweis(m_entwurf), wdsfHinweis()};
+    QStringList offen;
+    for (const Checkinzeile &c : m_zeilen)
+        if (c.anwesenheit == Anwesenheit::Offen && m_andererTag.contains(c.turnier))
+            offen << anzeigeTitel(m_entwurf.turniere[static_cast<size_t>(c.turnier)], c.turnier);
+    QStringList l{rundenHinweis(m_entwurf), wdsfHinweis(),
+                  offen.isEmpty() ? QString() : tr("Nicht heute, bleibt offen: %1. Zum Einchecken oben „anwesend“ wählen.").arg(offen.join(QStringLiteral(", ")))};
     l.removeAll(QString());
     m_meldung->setText(l.join(QLatin1Char('\n')));
 }
@@ -1949,7 +1968,7 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
 {
     if (!m_verbunden)
         return; // der Hinweis steht oben
-    PaarCheckinDialog d(m_v, bereich(), starterId, this);
+    PaarCheckinDialog d(m_v, bereich(), starterId, this, m_uhr);
     d.setzeSperrpruefung(m_bearbeitetVon);
     d.setzeEinordnung(m_einordnen);
     m_paarDialog = &d;

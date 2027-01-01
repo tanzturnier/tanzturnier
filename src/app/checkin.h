@@ -36,6 +36,7 @@
 
 #include <functional>
 #include <optional>
+#include <set>
 #include <map>
 #include <string>
 
@@ -87,7 +88,7 @@ private:
 class PaarCheckinDialog : public QDialog {
     Q_OBJECT
 public:
-    PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern = nullptr);
+    PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern = nullptr, Checkinuhr uhr = {});
 
     // Geplante Zustände (erst „Speichern“ schreibt sie ins Modell).
     void setzeZustand(int zeile, Anwesenheit a);
@@ -179,6 +180,7 @@ private:
     void zeigeHinweise();
     Checkinbereich m_bereich;
     int m_starter;
+    std::set<int> m_andererTag; // Turniere, für die „anwesend“ nicht vorgeschlagen wurde
     std::vector<Checkinzeile> m_zeilen;
     QTableWidget *m_tabelle;
     QComboBox *m_nachTurnier;
@@ -287,6 +289,7 @@ public:
     QLineEdit *suchfeld() const { return m_suche; }
     QTableWidget *treffer() const { return m_treffer; }
     QComboBox *bereichWahl() const { return m_bereichWahl; }
+    Checkinbereich bereich() const;
     QLabel *zahl() const { return m_zahl; }   // Stand im Kopfband: „2 von 9 Paare anwesend · 7 offen“
     QLabel *stand() const { return m_stand; } // Meldung unter der Liste, sonst verborgen
     QLabel *verbindungshinweis() const { return m_verbindung; }
@@ -300,7 +303,6 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
-    Checkinbereich bereich() const;
     // Text mit der gemeinsamen Starterbezeichnung der Turniere des Bereichs.
     QString starterImBereich(const QString &text) const;
     void fuelleBereiche();
