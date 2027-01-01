@@ -9124,22 +9124,24 @@ bool AblaufSeite::weiter()
         const auto nummern = nummernErsteRunde(ohne, nurAnwesende), alle = nummernErsteRunde(*t, nurAnwesende);
         const bool neu = t->runden.empty();
         // Nach der Auslosung gesperrt: Eine schon gewertete Runde bleibt, eine leere wird mit der richtigen Zahl neu angelegt.
-        const bool nurSperre = !neu && t->runden.front().startnummern == alle;
-        const int starter = static_cast<int>(starterfeldErsteRunde(ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t)).size());
+        // Die erste Runde führt das Starterfeld, ohne Freilose und Sternchenpaare (G-A12).
+        const auto feld = starterfeldErsteRunde(ohne, nurAnwesende, regelnDesTurniers(*m_k.v, *t));
+        const bool nurSperre = !neu && t->runden.front().startnummern == starterfeldErsteRunde(*t, nurAnwesende, regelnDesTurniers(*m_k.v, *t));
+        const int starter = static_cast<int>(feld.size());
         if (const int offen = nurAnwesende ? offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) : 0; neu && offen > 0
             && !frage(tr("Erste Runde"),
                       starterText(*m_k.v, *t, offen == 1 ? tr("1 Paar ist noch offen. Runde mit %1 Paaren anlegen?").arg(starter)
                                                          : tr("%1 Paare sind noch offen. Runde mit %2 Paaren anlegen?").arg(offen).arg(starter)),
                       tr("Runde anlegen")))
             return false;
-        if (neu || (t->runden.front().startnummern != nummern && !(nurSperre && erfassteWertungen(t->runden.front()) > 0))) {
+        if (neu || (t->runden.front().startnummern != feld && !(nurSperre && erfassteWertungen(t->runden.front()) > 0))) {
             // Wie im Reiter „Runden“: Zahl der Wertungen nennen, vorher sichern, Vorgabe „Nein“.
             if (!neu
                 && !bestaetigeRundenErsetzen(this, m_k, *t, 0, true, tr("Erste Runde"),
                                              starterText(*m_k.v, *t, nurSperre ? tr("Gesperrte Paare tanzen nicht mit. Die erste Runde wird mit %1 Paaren neu angelegt.")
                                                                                : tr("Die Anwesenheit hat sich geändert. Die erste Runde "
                                                                                     "wird mit %1 Paaren neu angelegt."))
-                                                 .arg(nummern.size()),
+                                                 .arg(starter),
                                              m_frage, m_meldung))
                 return false;
             t = turnier(); // nach der Sicherung neu holen

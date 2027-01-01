@@ -1,0 +1,156 @@
+// Selbsttest-Schritt „ablauffenster“: Befunde zu Turnierablauf und Fenstern (P2, 2027-01-01).
+#include "ablaufseite.h"
+#include "einstellungsseiten.h"
+#include "hauptfenster.h"
+#include "runden.h"
+#include "seiten.h"
+#include "stammseiten.h"
+#include "zeitplanseite.h"
+#include "kern/ablauf.h"
+#include "kern/engine.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/startgeld.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateEdit>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFontInfo>
+#include <QListWidget>
+#include <QRadioButton>
+#include <QStatusBar>
+#include <QTableWidget>
+#include <QInputDialog>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
+
+#include <functional>
+
+namespace tz {
+
+namespace {
+
+// Führt `tun` aus; Meldungsfenster werden abgelehnt, Eingabefenster leer mit „OK“ bestätigt. Rückgabe: deren Texte.
+QString fensterBei(const std::function<void()> &tun)
+{
+    QStringList texte;
+    QTimer uhr;
+    QObject::connect(&uhr, &QTimer::timeout, &uhr, [&texte] {
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            if (!w->isVisible())
+                continue;
+            if (auto *m = qobject_cast<QMessageBox *>(w)) {
+                texte << m->text() + QLatin1Char('\n') + m->informativeText();
+                m->reject();
+            } else if (auto *e = qobject_cast<QInputDialog *>(w)) {
+                texte << e->windowTitle();
+                e->accept();
+            }
+        }
+    });
+    uhr.start(10);
+    tun();
+    return texte.join(QLatin1Char('\n'));
+}
+
+void beruhige()
+{
+    for (int i = 0; i < 6; ++i)
+        QApplication::processEvents();
+}
+
+// Schrift wie bei 150 %, solange es das Objekt gibt.
+class GrosseSchrift {
+public:
+    GrosseSchrift() : m_vorher(QApplication::font())
+    {
+        QFont f = m_vorher;
+        if (f.pointSizeF() > 0)
+            f.setPointSizeF(f.pointSizeF() * 1.5);
+        else
+            f.setPixelSize(f.pixelSize() * 3 / 2);
+        QApplication::setFont(f);
+    }
+    ~GrosseSchrift() { QApplication::setFont(m_vorher); }
+
+private:
+    QFont m_vorher;
+};
+
+constexpr int kHoehe = 680; // 1280 x 720 ohne Titelleiste
+
+} // namespace
+
+void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe)
+{
+    Veranstaltung v = demo;
+    Kontext k;
+    k.v = &v;
+    k.geaendert = [] {};
+    const auto waehle = [&](std::size_t i) { k.regelwerk = &regelnDesTurniers(v, v.turniere[i]); };
+    // Fragen und Meldungen der Ablaufseite mitschreiben.
+    QStringList gefragt, gemeldet;
+    const auto haken = [&](AblaufSeite &s, bool ja) {
+        s.setzeRueckfrage([&gefragt, ja](const QString &t, const QString &x) { gefragt << t + QStringLiteral(": ") + x; return ja; });
+        s.setzeMeldung([&gemeldet](const QString &t, const QString &x) { gemeldet << t + QStringLiteral(": ") + x; });
+    };
+    const auto aktion = [](QWidget &w, const char *name) { return w.findChild<QAction *>(QLatin1String(name)); };
+    const auto neu = [&] { v = demo; gefragt.clear(); gemeldet.clear(); };
+
+    // G-A12: nach „Zurück“ zum Check-in mit Sternchenpaaren keine falsche „Anwesenheit hat sich geändert“
+    {
+        neu();
+        v.regelwerk.tso = "2027"; // erst diese Fassung kennt Sternchenpaare
+        waehle(1);
+        Turnier &t = v.turniere[1];
+        // Genug Paare, damit nach der Vorrunde eine Zwischenrunde folgt, für die man gesetzt sein kann.
+        for (int n = 0; static_cast<int>(t.meldungen.size()) < 30; ++n) {
+            Starter neuer = v.starter.front();
+            neuer.id = 7000 + n;
+            v.starter.push_back(neuer);
+            Meldung m = t.meldungen.front();
+            m.starterId = neuer.id;
+            m.startnummer = 700 + n;
+            t.meldungen.push_back(m);
+        }
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen[0].gesetztFuerRunde = t.meldungen[1].gesetztFuerRunde = 2;
+        if (const auto &formen = regelnDesTurniers(v, t).regeln.sternchen.formen; !formen.empty())
+            t.turnierform = formen.front();
+        for (int n = 0; v.wertungsrichter.size() < 9; ++n) {
+            Wertungsrichter w = v.wertungsrichter.front();
+            w.id = 8000 + n;
+            w.name += " " + std::to_string(n);
+            w.verein.name = "Verein " + std::to_string(n);
+            v.wertungsrichter.push_back(w);
+        }
+        t.wertungsrichterIds.clear();
+        for (std::size_t n = 0; n < 9; ++n)
+            t.wertungsrichterIds.push_back(v.wertungsrichter[n].id);
+        t.rollen = v.turniere[0].rollen;
+        t.runden.clear();
+        t.ablauf = {};
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(1);
+        const bool sterne = !sternchenpaare(t, regelnDesTurniers(v, t), true, true).empty();
+        const bool angelegt = s.weiter() && !t.runden.empty();
+        t.ablauf.schritt = Ablaufschritt::Checkin;
+        gefragt.clear();
+        s.zeige(1);
+        const bool weiter = s.weiter();
+        pruefe(sterne && angelegt && weiter && !gefragt.join(u' ').contains(QStringLiteral("neu angelegt")),
+               QStringLiteral("G-A12: erneutes „Weiter“ im Check-in fragt bei Sternchenpaaren nicht nach (%1 %2 %3: %4 %5)")
+                   .arg(sterne).arg(angelegt).arg(weiter).arg((gefragt + gemeldet).join(u' '), QString::fromStdString(weiterGesperrt(v, t, AblaufSeite::kontextFuer(v, &t, k.regelwerk)))));
+    }
+
+}
+
+} // namespace tz
