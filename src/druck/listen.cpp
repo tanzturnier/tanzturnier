@@ -1972,8 +1972,10 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
     const auto stand = ergebnisstand(v, t);
     for (const auto &p : aus) {
         const Starter *st = starterMitNummer(v, t, p.startnummer);
-        s.zeilen.append({{platzBereich(p.platzVon, p.platzBis), QString::number(p.startnummer),
-                          st ? paar(*st) : QString(), vereinUndLtv(t, st),
+        const QString d5 = txk("Platzzelle", "D"); // R2-AG-5: WDSF-Disqualifikation am Platz
+        s.zeilen.append({{!p.disqualifiziert ? platzBereich(p.platzVon, p.platzBis)
+                          : p.platzVon > 0 ? platzBereich(p.platzVon, p.platzBis) + u' ' + d5 : d5,
+                          QString::number(p.startnummer), st ? paar(*st) : QString(), vereinUndLtv(t, st),
                           p.ohneKreuze                     ? QStringLiteral("–")
                           : istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? dezimal(ajsPunkteText(p.kreuze)) // AJS: Punkte
                                                            : r->kreuzeAusRunden.empty() ? QString::number(p.kreuze)

@@ -1425,6 +1425,27 @@ private slots:
         QVERIFY(!erzeuge(w, {Liste::Startliste, 0, -1}).grosseSchrift);
     }
 
+    // R2-UX-7: keine Programmkennungen („…@1“) im Turnierbericht.
+    void turnierberichtOhneKennungen()
+    {
+        Veranstaltung w = mitRunden();
+        w.regelwerk.tso = "2027";
+        const QString b = ::textabzug(turnierbericht(w, 0));
+        QVERIFY2(b.contains(QStringLiteral("Auswahl: ")) && !b.contains(u'@'), qPrintable(b));
+    }
+
+    // R2-DTV-Z-03: Auf dem Papierweg unterschreibt auch beim DTV die eingetragene Chairperson.
+    void chairpersonLinieBeimDtv()
+    {
+        Veranstaltung w = mitRunden();
+        const auto linien = [&] { return erzeuge(w, {Liste::Turnierbericht, 0}).abschnitte.last().unterschriften.join(u'|'); };
+        w.turniere[0].rollen.chairmanId = 0;
+        w.turniere[0].ablauf.papierhaft = true;
+        QVERIFY(!linien().contains(QStringLiteral("Chairperson")));
+        w.turniere[0].rollen.chairmanId = w.wertungsrichter[0].id;
+        QVERIFY2(linien().contains(QStringLiteral("Chairperson: ")), qPrintable(linien()));
+    }
+
     // Duell-Finale: Die Vorstellungsliste nennt je Tanz, wer gegen wen antritt.
     void vorstellungslisteMitDuellen()
     {
