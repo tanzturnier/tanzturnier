@@ -252,7 +252,10 @@ WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, boo
 {
     using Art = WdsfFehler::Art;
     const int s = status(a);
-    const WdsfStatus st = liesWdsfStatus(inhalt.left(64 * 1024));
+    WdsfStatus st = liesWdsfStatus(inhalt.left(64 * 1024));
+    QByteArray wortlaut = st.text.toUtf8();
+    verdeckeGeheimnis(wortlaut, m_token); // wie in zeichneAuf()
+    st.text = QString::fromUtf8(wortlaut);
     const auto f = [&](Art art, const QString &text) { return WdsfFehler{art, s, st.nummer, text}; };
     if (a->property(kZuGross).toBool())
         return f(Art::Antwort, tr("Die Antwort der WDSF ist zu groß."));
