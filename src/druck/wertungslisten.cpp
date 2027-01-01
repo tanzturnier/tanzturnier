@@ -659,9 +659,14 @@ Dokument druckintern::offizielleDesTurniers(const Veranstaltung &v, int ti)
         leitung(tx("Protokoll"), id);
     for (int id : t.rollen.musikIds)
         leitung(tx("Musik/DJ"), id);
-    for (int id : t.wertungsrichterIds)
+    // MT3-3: Gemeinsam getanzt gilt das Gericht des führenden Turniers; Ausgefallene sind gekennzeichnet.
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Turnier &getanzt = f ? *f : t;
+    const auto &aus = getanzt.ablauf.ajsAusgefallen;
+    for (int id : getanzt.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)), q(w->name),
+            a.zeilen.append({{tx("Wertungsrichter %1").arg(q(w->kennung)),
+                              std::find(aus.begin(), aus.end(), id) == aus.end() ? q(w->name) : tx("%1 (ausgefallen)").arg(q(w->name)),
                               q(w->verein.nation.empty() ? w->verein.name : w->verein.nation), q(w->verbandsId)}});
     if (a.zeilen.isEmpty()) {
         d.fehler = QSATZ("Dem Turnier sind weder Turnierleitung noch Wertungsrichter zugeteilt.");

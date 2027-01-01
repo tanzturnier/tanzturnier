@@ -3017,6 +3017,16 @@ private slots:
         QVERIFY(d.abschnitte[0].hinweise.join(u'\n').contains(QStringLiteral("Tänze: ")));
     }
 
+    // MT3-3: „Offizielle des Turniers“ kennzeichnet ausgefallene Wertungsrichter.
+    void offizielleMitAusgefallenen()
+    {
+        Veranstaltung w = mitRunden();
+        w.turniere[0].ablauf.ajsAusgefallen = {w.turniere[0].wertungsrichterIds.front()};
+        const Dokument d = erzeuge(w, {Liste::OffizielleDesTurniers, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(::textabzug(d).contains(QStringLiteral("(ausgefallen)")));
+    }
+
     void ergebnislisteNachStichrunde()
     {
         // Platz 1 geteilt (100/101); die Ergebnisliste folgt dem Gesamtergebnis

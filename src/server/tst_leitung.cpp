@@ -545,6 +545,24 @@ private slots:
         QCOMPARE(b["wertungsgericht"].toArray()[0].toObject()["land"].toString(), QString("TNW"));
     }
 
+    // MT3-3: Gericht des führenden Turniers, Ausgefallene gekennzeichnet.
+    void gerichtNachTauschUndAusfall()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Wertungsrichter w;
+        w.id = 4;
+        w.kennung = "F";
+        w.name = "Ersatz";
+        v.wertungsrichter.push_back(w);
+        Turnier &fuehrend = v.turniere[3], &partner = v.turniere[0];
+        fuehrend.kombination.mitTurnierIds = {partner.id};
+        fuehrend.wertungsrichterIds = {1, 4, 3};
+        fuehrend.ablauf.ajsAusgefallen = {3};
+        const QJsonArray g = leitungBesetzung(v)["turniere"].toArray()[0].toObject()["wertungsgericht"].toArray();
+        QCOMPARE(g[1].toObject()["kennung"].toString(), QString("F"));
+        QVERIFY(g[2].toObject()["ausgefallen"].toBool());
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

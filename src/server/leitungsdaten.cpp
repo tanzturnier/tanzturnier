@@ -818,16 +818,22 @@ QJsonObject leitungBesetzung(const Veranstaltung &v)
         for (int id : t.rollen.musikIds)
             rolle(SATZTEXT("Musik/DJ"), id);
         QJsonArray gericht;
+        // MT3-3: Gemeinsam getanzt gilt das Gericht des führenden Turniers; Ausgefallene sind gekennzeichnet.
+        const Turnier *f = fuehrendesTurnier(v, t);
+        const Turnier &getanzt = f ? *f : t;
+        const auto &aus = getanzt.ablauf.ajsAusgefallen;
         std::vector<const Verein *> vereine;
-        for (int id : t.wertungsrichterIds)
+        for (int id : getanzt.wertungsrichterIds)
             if (const Wertungsrichter *w = findeWertungsrichter(v, id))
                 vereine.push_back(&w->verein);
         const bool nationen = nationZeigen(t, vereine);
-        for (int id : t.wertungsrichterIds)
+        for (int id : getanzt.wertungsrichterIds)
             if (const Wertungsrichter *w = findeWertungsrichter(v, id)) {
                 QJsonObject o{{"kennung", q(w->kennung)}, {"name", q(w->name)}, {"verein", q(w->verein.name)}};
                 if (const QString l = land(t, w->verein, nationen); !l.isEmpty())
                     o["land"] = l;
+                if (std::find(aus.begin(), aus.end(), id) != aus.end())
+                    o["ausgefallen"] = true;
                 gericht.append(o);
             }
         if (rollen.isEmpty() && gericht.isEmpty())
