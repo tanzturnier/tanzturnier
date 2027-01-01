@@ -237,6 +237,26 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-5: %1").arg(text));
     }
 
+    // R2-UX-6 und R2-MOD-4: Abschluss trotz offener Punkte
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+        AblaufSeite s(k, nullptr);
+        haken(s, false);
+        s.zeige(0);
+        fensterBei([&] { s.trotzdemKnopf()->click(); });
+        pruefe(gemeldet.join(u' ').contains(QStringLiteral("Ohne Begründung")),
+               QStringLiteral("R2-UX-6: „OK“ ohne Begründung wird gemeldet (%1)").arg(gemeldet.join(u' ')));
+        gefragt.clear();
+        s.schliesseTrotzdemAb(QStringLiteral("Selbsttest"));
+        pruefe(gefragt.join(u' ').contains(QStringLiteral("Saalmonitor")),
+               QStringLiteral("R2-MOD-4: die Rückfrage zum Abschluss nennt den Saalmonitor (%1)").arg(gefragt.join(u' ')));
+    }
+
 }
 
 } // namespace tz

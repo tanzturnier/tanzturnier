@@ -13917,6 +13917,10 @@ Really change?</translation>
         <translation>The winner has been disqualified. Under the rules the next two dance for place %1 (no. %2). Schedule now?</translation>
     </message>
     <message>
+        <source>Auf dem Saalmonitor erscheint das Ergebnis damit sofort.</source>
+        <translation>The result then appears on the hall monitor immediately.</translation>
+    </message>
+    <message>
         <source>Beschlussaufsteiger tragen Sie unten mit „Aufstieg durch Beschluss …“ ein.</source>
         <translation>Enter promotions by decision below with “Promotion by decision …”.</translation>
     </message>

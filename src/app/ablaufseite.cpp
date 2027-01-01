@@ -2487,8 +2487,10 @@ QWidget *AblaufSeite::baueEnde()
             return;
         const QString titel = tr("Trotzdem abschließen");
         const QString frageText = tr("Begründung für den Abschluss trotz offener Punkte (steht im Turnierbericht):");
-        const QString grund = m_text ? m_text(titel, frageText) : QInputDialog::getMultiLineText(this, titel, frageText);
-        if (grund.isNull())
+        // R2-UX-6: „OK“ ohne Text liefert auch einen Null-String; abgebrochen hat nur, wer nicht „OK“ gedrückt hat.
+        bool ok = true;
+        const QString grund = m_text ? m_text(titel, frageText) : QInputDialog::getMultiLineText(this, titel, frageText, {}, &ok);
+        if (!ok || (m_text && grund.isNull()))
             return;
         if (grund.trimmed().isEmpty()) {
             meldung(titel, tr("Ohne Begründung ist ein Abschluss trotz offener Punkte nicht möglich."));
@@ -2568,10 +2570,11 @@ bool AblaufSeite::frage(const QString &titel, const QString &text, const QString
 
 QString AblaufSeite::netzhinweis() const
 {
+    const QString monitor = QStringLiteral("\n\n") + tr("Auf dem Saalmonitor erscheint das Ergebnis damit sofort.");
     const auto e = m_k.v ? ladeExportEinstellungen(*m_k.v) : std::nullopt;
     if (!e || !e->live || !e->hochladen)
-        return {};
-    return QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
+        return monitor;
+    return monitor + QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
 }
 
 AblaufSeite::Gleichstandwahl AblaufSeite::frageGleichstand(const QString &titel, const QString &text) const
