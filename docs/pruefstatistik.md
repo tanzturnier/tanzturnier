@@ -18,6 +18,8 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
 
+Nach Runde 3 fanden die letzten Gegenprüfungen weitere Befunde, die hier nicht mitzählen: bei kombinierten Turnieren 0 P1, 3 P2, 3 P3, bei den Zettelmasken 1 P1, 1 P2, 4 P3.
+
 In Runde 3 kannten die Prüfer die offenen P2 und P3 der Runde 2 und meldeten sie nicht noch einmal; P2, P3 und Summe sind deshalb nicht mit den Zeilen davor vergleichbar. Der Prüfer für die Testqualität brach ab, seine Funde fehlen. Zwei P1 sind von P2 hochgestuft, Doppelte zählen einmal. Nicht mitgezählt sind die Funde aus dem festen Ablauf für kombinierte Turniere und aus den Gegenprüfungen.
 
 Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusammen sind es deshalb 222 statt 224. Als neu gilt, was in keinem früheren Bericht steht.

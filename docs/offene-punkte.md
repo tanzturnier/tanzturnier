@@ -69,6 +69,12 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 - Fertig ist das, wenn zwei Runden hintereinander weder P0 noch P1 finden. Dann kommen die P2.
 - TAF und JMC sind zurückgestellt: Auffälliges wird festgehalten, nicht behoben. Ihre Tests laufen weiter mit.
 
+## Aus der Prüfrunde 3 (2027-01-01)
+
+Die offenen P2 und P3 stehen mit Kennung in `pruefung-2027-01-01.md`, Abschnitt 2 und 3. P0 und P1 sind keine bekannt offen. Runde 3 hatte selbst P1, es fehlen also noch zwei Runden hintereinander ohne P0 und P1.
+
+Von Hand zu prüfen: Cmd+P und Cmd+Shift+H im Turnierfenster auf dem Mac, Option+Buchstabe zum Holen eines Wertungsrichters.
+
 ## Aus den Gegenprüfungen zur Prüfrunde 2 (2026-12-31)
 
 - P2 Webseite, Saalmonitor, Feed, Video: nach Wertungskorrektur altes Feld mit neuen Kreuzen ohne Hinweis (htmlexport.cpp kreuzrundenseite, monitorfolge.cpp qualifikationsBildschirme, feed.cpp, videoszene.cpp); Druck und Tablet warnen (folgefeldWarnung). Webseite ausgeführt, Rest gelesen.

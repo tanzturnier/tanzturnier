@@ -366,12 +366,18 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         ap.bearbeitbareVeranstaltung().turniere[0].titel = "Während des Neustarts";
         apb->turnierBearbeitet(id);
         warteBis([] { return false; }, 600);
+        bool empfangen = false;
+        const auto erster = QObject::connect(apb, &Netzbetrieb::veranstaltungEmpfangen, apb, [&empfangen](const Veranstaltung &) { empfangen = true; });
         hr->bereitstellen([&f] { return &f.veranstaltung(); });
         hrNetz->setzeAutomatik(true);
         an = an && warteBis([&] { return f.veranstaltung().turniere[0].titel == "Während des Neustarts"; }, 15000);
         pruefe(an && warteBis([&] { return apb->haeltSperre(id) && tf && !hinweis->isVisibleTo(tf); }, 5000) && eingeben("Danach"),
                QStringLiteral("Hauptrechner neu gestartet: Eingaben am Arbeitsplatz kommen an, das Fenster führt weiter (%1)")
                    .arg(QString::fromStdString(f.veranstaltung().turniere[0].titel)));
+        // Erst mit dem Stand der neuen Bereitstellung zurücknehmen: Kommt er danach an, gilt der zurückgenommene Titel
+        // als älterer Stand und liegt zu Recht in der Prüfliste (G-V16).
+        pruefe(warteBis([&] { return empfangen; }, 5000), QStringLiteral("Hauptrechner neu gestartet: Arbeitsplatz hat den neuen Stand empfangen"));
+        QObject::disconnect(erster);
         eingeben(titelVorher.c_str());
         tf->close();
         pruefe(warteBis([&] { return hr->sperren().isEmpty(); }, 5000), QStringLiteral("Turnierfenster geschlossen, Turnier wieder frei"));

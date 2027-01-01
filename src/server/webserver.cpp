@@ -137,17 +137,17 @@ Webserver::~Webserver()
 
 bool Webserver::starte(quint16 port)
 {
-    stoppe();
-
-    if (!m_http.oeffne(QHostAddress::Any, port))
-        return false;
-    m_port = m_http.port();
-
-    if (!m_ws.listen(QHostAddress::Any, static_cast<quint16>(m_port + 1))) {
+    // Port 0 (Prüfungen): Der nächste nach dem freien kann belegt sein, dann ein anderes Paar.
+    for (int versuch = port == 0 ? 20 : 1; versuch > 0; --versuch) {
         stoppe();
-        return false;
+        if (!m_http.oeffne(QHostAddress::Any, port))
+            return false;
+        m_port = m_http.port();
+        if (m_ws.listen(QHostAddress::Any, static_cast<quint16>(m_port + 1)))
+            return true;
     }
-    return true;
+    stoppe();
+    return false;
 }
 
 bool Webserver::starteApp(const QString &ordner, QString *fehler)
