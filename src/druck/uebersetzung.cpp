@@ -89,7 +89,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertungen der Runde", "Marks of the round"},
         {"Nationen und Vereine", "Nations and clubs"},
         {"Wertungsrichter", "Adjudicators"},
-        {"Wertungsgerichte", "Adjudicator panels"},
+        {"Wertungspanels", "Adjudicator panels"},
         {"Turnierleitung und Offizielle", "Officials"},
         {"Wertungsrichter-Einsatzplan", "Adjudicator schedule"},
         {"Einsatzplan Turnierleitung", "Officials schedule"},
@@ -655,7 +655,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         // --- Veranstaltungslisten ------------------------------------------------------
         {"Kennung", "Code"},
         {"%1 Wertungsrichter.", "%1 adjudicators."},
-        {"Wertungsgericht %1", "Panel %1"},
+        {"Wertungspanel %1", "Panel %1"},
         {"Funktion", "Role"},
         {"Es sind keine Wertungsrichter erfasst.", "No adjudicators have been entered."},
         {" (Nr. %1)", " (No. %1)"},

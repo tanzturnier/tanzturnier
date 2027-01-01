@@ -22,7 +22,8 @@ struct EsvVeranstaltungsdaten {
     EsvStartliste startliste;
     // Alle Lizenzträger, zusammen mit der Startliste geladen (1.4); leer = nicht geliefert, siehe `hinweise`.
     QList<EsvLizenztraeger> lizenztraeger;
-    int lizenzjahr = 0;
+    int lizenzjahr = 0;        // Jahr, für das die Lizenzen gelten
+    int lizenzjahrGefragt = 0; // das der Veranstaltung; die ESV kann für ein anderes geantwortet haben
     // Wettbewerbsart → alle Starter, nur für Turniere mit Nachmeldeerlaubnis (5.1).
     QHash<QString, QList<EsvStarter>> nachmelder;
     QStringList hinweise; // was beim Laden der Zusatzlisten nicht ging
@@ -125,7 +126,8 @@ private:
     EsvClient &m_client;
     EsvVeranstaltungsdaten m_daten;
     QList<EsvLizenztraeger> m_lizenztraeger; // je Lader und Jahr nur einmal abrufen
-    int m_lizenzjahr = 0;
+    int m_lizenzjahr = 0, m_lizenzjahrGefragt = 0;
+    QString m_jahrhinweis;
     int m_lauf = 0; // verwirft Antworten eines abgebrochenen Laufs
     int m_offen = 0;
 };

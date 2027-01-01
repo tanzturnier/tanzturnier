@@ -467,7 +467,7 @@ PanelSeite::PanelSeite(Kontext &k, QWidget *eltern)
     : Seite(k, eltern)
 {
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(ueberschrift(tr("Wertungsgerichte")));
+    layout->addWidget(ueberschrift(tr("Wertungspanels")));
     auto *split = new QSplitter(this);
     split->setChildrenCollapsible(false);
     layout->addWidget(split, 1);
@@ -475,11 +475,11 @@ PanelSeite::PanelSeite(Kontext &k, QWidget *eltern)
     auto *links = new QWidget(split);
     auto *ll = new QVBoxLayout(links);
     ll->setContentsMargins(0, 0, 8, 0);
-    ll->addWidget(new QLabel(tr("<b>Wertungsgerichte</b>"), links));
+    ll->addWidget(new QLabel(tr("<b>Wertungspanels</b>"), links));
     m_liste = new QListWidget(links);
     ll->addWidget(m_liste, 1);
     auto *knoepfe = new QHBoxLayout;
-    auto *plus = knopf(tr("Neues Wertungsgericht"), links);
+    auto *plus = knopf(tr("Neues Wertungspanel"), links);
     auto *minus = knopf(tr("Löschen …"), links);
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
@@ -500,9 +500,9 @@ PanelSeite::PanelSeite(Kontext &k, QWidget *eltern)
     m_mitglieder->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
     m_mitglieder->setEditTriggers(QAbstractItemView::NoEditTriggers);
     rl->addWidget(m_mitglieder, 1);
-    rl->addWidget(hinweis(tr("Ein Wertungsgericht ist hier eine benannte Gruppe von Wertungsrichtern. Im Turnier übernimmt "
-                             "„Wertungsgericht übernehmen …“ (Reiter „Wertungsrichter“) die Auswahl. Doppelklick auf den "
-                             "Namen benennt das Wertungsgericht um."),
+    rl->addWidget(hinweis(tr("Ein Wertungspanel ist hier eine benannte Gruppe von Wertungsrichtern. Im Turnier übernimmt "
+                             "„Wertungspanel übernehmen …“ (Reiter „Wertungsrichter“) die Auswahl. Doppelklick auf den "
+                             "Namen benennt das Wertungspanel um."),
                           m_rechts));
     split->setStretchFactor(0, 1);
     split->setStretchFactor(1, 3);
@@ -516,15 +516,15 @@ PanelSeite::PanelSeite(Kontext &k, QWidget *eltern)
     connect(m_liste, &QListWidget::itemChanged, this, &PanelSeite::nameGeaendert);
     connect(m_mitglieder, &QTableWidget::itemChanged, this, &PanelSeite::mitgliedAngekreuzt);
     connect(plus, &QPushButton::clicked, this, [this] {
-        neuesPanel(tr("Wertungsgericht %1").arg(m_k.v->panels.size() + 1));
+        neuesPanel(tr("Wertungspanel %1").arg(m_k.v->panels.size() + 1));
         if (QListWidgetItem *i = m_liste->currentItem())
             m_liste->editItem(i);
     });
     connect(minus, &QPushButton::clicked, this, [this] {
         const Panel *p = findePanel(*m_k.v, m_panel);
         if (!p
-            || Systemmeldung::question(this, tr("Wertungsgericht löschen"),
-                                     tr("Wertungsgericht „%1“ löschen? Die Zuteilungen in den Turnieren bleiben unverändert.")
+            || Systemmeldung::question(this, tr("Wertungspanel löschen"),
+                                     tr("Wertungspanel „%1“ löschen? Die Zuteilungen in den Turnieren bleiben unverändert.")
                                          .arg(qs(p->name)),
                                      QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                    != QMessageBox::Yes)
@@ -580,7 +580,7 @@ void PanelSeite::fuelleMitglieder()
     }
     m_fuellt = false;
     m_kopf->setText(p ? tr("<b>Wertungsrichter in „%1“</b>").arg(qs(p->name).toHtmlEscaped())
-                      : tr("<b>Kein Wertungsgericht gewählt</b> – links „Neues Wertungsgericht“ anlegen"));
+                      : tr("<b>Kein Wertungspanel gewählt</b> – links „Neues Wertungspanel“ anlegen"));
     m_zaehler->setText(p ? tr("%1 von %2 gewählt").arg(drin).arg(pool.size()) : QString());
 }
 

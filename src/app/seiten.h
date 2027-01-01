@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,6 +26,7 @@
 class QCheckBox;
 class QComboBox;
 class QDateEdit;
+class QDialog;
 class QFormLayout;
 class QTimeEdit;
 class QLabel;
@@ -42,6 +44,7 @@ class FormSpiegel;
 class Webserver;
 
 struct Teamaenderung; // kern/aufstellung.h
+struct Checkinbuchung; // kern/checkin.h
 
 struct Kontext {
     Webserver *server = nullptr;
@@ -62,6 +65,7 @@ struct Kontext {
     std::function<void(int turnier, int runde)> druckDialog;
     // Fertige Dokumente in die Vorschau (Urkunden, Startnummern, Unterlagen einer Runde).
     std::function<void(const QList<Dokument> &)> vorschau;
+    std::function<void(const QList<Dokument> &)> druckvorschau; // dieselbe Vorschau, „Drucken …“ vorgewählt
     // Turnierliste umgestellt (neu, dupliziert, sortiert, gelöscht), die
     // aktuelle Seite bleibt stehen; nur die Navigation wird neu aufgebaut.
     std::function<void()> turnierliste;
@@ -111,6 +115,8 @@ struct Kontext {
     std::function<bool(QString *fehler)> sichereVorErsetzen;
     // Dieser Rechner ist Arbeitsplatz (Stand vom Hauptrechner, auch wenn die Verbindung gerade fehlt).
     std::function<bool()> arbeitsplatz;
+    // Am Arbeitsplatz: Check-in an den Hauptrechner stellen; false mit Grund, wenn das nicht geht.
+    std::function<bool(const Checkinbuchung &, QString *fehler)> checkinStellen;
     // Grund, wenn ein neuer Starter hier gerade nicht nachgemeldet werden kann. Leer = erlaubt.
     std::function<QString()> nachmeldenGesperrt;
     // Am Arbeitsplatz: An einem Team des Turniers wurden Aktive oder Startende geändert; vor geaendert().
@@ -305,6 +311,9 @@ public:
     bool uebernehmePanel(int panelId);
     // Fläche zuordnen (0 = keine).
     void setzeFlaeche(int flaecheId);
+    // Dialog „in andere Turniere kopieren“ für die Turnierleitung oder die Wertungsrichter; „Kopieren“ führt es aus.
+    std::unique_ptr<QDialog> kopierdialog(bool leitung);
+    QPushButton *leitungKopierenKnopf() const { return m_leitungKopieren; }
     QPushButton *panelKnopf() const { return m_panelKnopf; }
     // Grund, warum die Zuteilung nur angezeigt wird (nach der ersten Wertung).
     QLabel *zuteilungGesperrt() const { return m_wrGesperrt; }
@@ -350,7 +359,6 @@ private:
     void fuelleRollen();
     void rolleGewaehlt();
     void waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld);
-    void kopierenDialog();
     void panelMenue();
     void beginnUebernehmen();
     void zeigeNummernHinweis();
@@ -393,6 +401,7 @@ private:
     QLabel *m_wrZaehler;
     QLabel *m_wrWarnung;
     QPushButton *m_panelKnopf;
+    QPushButton *m_leitungKopieren;
     QComboBox *m_turnierleiter, *m_beisitzer, *m_chairman;
     QPushButton *m_protokoll, *m_musik; // mehrere Personen: Knopf mit den Namen, öffnet die Auswahl
     QLineEdit *m_startgeld = nullptr, *m_nachmeldezuschlag = nullptr;

@@ -14,6 +14,7 @@
 #include "kern/ablauf.h"
 #include "papierstand.h"
 #include "seiten.h"
+#include "vorschau.h"
 
 #include <QElapsedTimer>
 #include <QRandomGenerator>
@@ -49,6 +50,7 @@ class DigiSeite;
 class RundenSeite;
 class Tanzmaske;
 class ZettelLeiste;
+class WrAnwesenheitsliste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
@@ -298,7 +300,7 @@ public:
         int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
         bool operator==(const Unterlage &) const = default;
     };
-    void druckeUnterlage(const Unterlage &u);
+    void druckeUnterlage(const Unterlage &u, Vorschauweg weg = Vorschauweg::Ansehen); // immer erst die Vorschau
     // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
     void zeigeListe(Liste liste, int runde = -1);
     // Nach Änderungen an anderer Stelle (Turnierdaten): Status neu, in der
@@ -339,12 +341,18 @@ public:
     QComboBox *unterlagenWahl() const { return m_unterlagenWahl; }
     QPushButton *berichtKnopf() const { return m_berichtKnopf; } // in jedem Schritt; versteckt, wenn die Liste ihn schon nennt
     QPushButton *druckeinstellungenKnopf() const { return m_druckeinstellungen; }
-    QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne die festen Knöpfe darunter
+    // Je Liste einer, in der Reihenfolge von unterlagen(); ohne die festen Knöpfe darunter.
+    QList<QPushButton *> unterlagenKnoepfe(Vorschauweg weg = Vorschauweg::Drucken) const;
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     // Anwesende, die in der ersten Runde fehlen, zulosen (mit Rückfrage); der Knopf steht am Warnkasten.
     bool nimmNachtragAuf();
     QPushButton *nachtragKnopf() const { return m_nachtragKnopf; }
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
+    // Wertungsrichter mit Auswahl der Anwesenheit im Schritt „Prüfung“ bzw. „Check-in“.
+    QLabel *beschlussHinweis() const { return m_beschlussHinweis; }
+    WrAnwesenheitsliste *wrListe(Ablaufschritt s) const { return s == Ablaufschritt::Checkin ? m_wrCheckinliste : m_wrPruefliste; }
+    bool wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund); // Arbeitsplatz
+    void wrStandNeu();
     QTableWidget *checkinTabelle() const { return m_checkin; }
     QPushButton *ajsErfassenKnopf() const { return m_ajsErfassen; }
     QTableWidget *ajsStand() const { return m_ajsStand; }
@@ -584,6 +592,12 @@ private:
     int m_planposition = 0; // Block im Zeitplan, zu dem die drei gehören
     // Prüfung
     QLabel *m_pruefInfo;
+    QLabel *m_beschlussHinweis = nullptr; // Ergebnis: wo Beschlussaufsteiger eingetragen werden, danach wer es ist
+    WrAnwesenheitsliste *m_wrPruefliste = nullptr, *m_wrCheckinliste = nullptr;
+    QWidget *m_wrCheckinfeld = nullptr; // im Check-in: nur, wenn beim Betreten jemand fehlte
+    int m_wrFeldFuer = 0;               // Turnier-ID dazu
+    WrAnwesenheitsliste *baueWrListe(int nebeneinander, QWidget *eltern);
+    void fuelleWrListe();
     QComboBox *m_tl, *m_beisitzer, *m_chair;
     QFormLayout *m_pruefForm = nullptr;
     QGroupBox *m_genehmigungBox;

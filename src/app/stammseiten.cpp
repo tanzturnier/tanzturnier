@@ -65,9 +65,53 @@ QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt
     return i;
 }
 
-QTableWidget *neueTabelle(QWidget *eltern, const QStringList &kopf)
+// Liste von Personen: Eine neue beginnt bei der ID, denn ESV und WDSF liefern dazu Name und Verein. Ohne ID führt Tab zum Namen.
+class Personentabelle : public QTableWidget {
+public:
+    using QTableWidget::QTableWidget;
+    static constexpr int kName = 1, kDtvId = 5;
+    int wdsfSpalte = -1;
+    std::function<bool()> fragtNoch; // ESV oder WDSF antworten noch: Der Name kommt vielleicht von selbst
+
+    void beginne(int zeile, int spalte)
+    {
+        QTableWidgetItem *i = item(zeile, spalte);
+        setCurrentCell(zeile, spalte);
+        scrollToItem(i);
+        editItem(i);
+    }
+    void beginneNeue(const Veranstaltung &v)
+    {
+        bool dtv = v.turniere.empty(), wdsf = false; // noch keine Turniere: DTV ist der Regelfall
+        for (const Turnier &t : v.turniere) {
+            dtv = dtv || verbandDesTurniers(t) == Verband::DTV;
+            wdsf = wdsf || verbandDesTurniers(t) == Verband::WDSF;
+        }
+        beginne(rowCount() - 1, dtv ? kDtvId : wdsf ? wdsfSpalte : kName); // der TAF vergibt keine ID, die etwas ausfüllt
+    }
+
+protected:
+    void closeEditor(QWidget *editor, QAbstractItemDelegate::EndEditHint hinweis) override
+    {
+        const int zeile = currentRow();
+        const QTableWidgetItem *name = item(zeile, kName);
+        const bool zumNamen = hinweis == QAbstractItemDelegate::EditNextItem && (currentColumn() == kDtvId || currentColumn() == wdsfSpalte)
+                              && name && name->text().isEmpty() && !(fragtNoch && fragtNoch());
+        QTableWidget::closeEditor(editor, zumNamen ? QAbstractItemDelegate::NoHint : hinweis);
+        if (zumNamen)
+            beginne(zeile, kName);
+    }
+};
+
+QString idHinweis()
 {
-    auto *t = new QTableWidget(0, static_cast<int>(kopf.size()), eltern);
+    return QObject::tr("Mit der ID kommen Name und Verein von selbst, sobald ESV oder WDSF antworten. Ohne ID mit Tab weiter zum Namen.");
+}
+
+template <typename T = QTableWidget>
+T *neueTabelle(QWidget *eltern, const QStringList &kopf)
+{
+    auto *t = new T(0, static_cast<int>(kopf.size()), eltern);
     t->setHorizontalHeaderLabels(kopf);
     t->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     t->verticalHeader()->hide();
@@ -377,8 +421,9 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     quellen->addStretch();
     layout->addLayout(quellen);
 
-    m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"),
+    auto *personen = neueTabelle<Personentabelle>(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"),
                                tr("Turniere"), tr("Sprache am Gerät"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
+    m_tabelle = personen;
     m_tabelle->horizontalHeaderItem(9)->setToolTip(tr("Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld."));
     m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
     m_tabelle->horizontalHeaderItem(7)->setToolTip(
@@ -403,11 +448,12 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
                               this));
 
     connect(m_tabelle, &QTableWidget::itemChanged, this, &WertungsrichterSeite::zelleGeaendert);
-    connect(plus, &QPushButton::clicked, this, [this] {
+    personen->wdsfSpalte = 8;
+    personen->fragtNoch = [this] { return m_esv->laeuft() || m_wdsf->laeuft(); };
+    plus->setToolTip(idHinweis());
+    connect(plus, &QPushButton::clicked, this, [this, personen] {
         fuegeHinzu();
-        const int z = m_tabelle->rowCount() - 1;
-        m_tabelle->setCurrentCell(z, 1);
-        m_tabelle->editItem(m_tabelle->item(z, 1));
+        personen->beginneNeue(*m_k.v);
     });
     connect(minus, &QPushButton::clicked, this, &WertungsrichterSeite::entferne);
     connect(kennungen, &QPushButton::clicked, this, [this] {
@@ -831,7 +877,8 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     });
     knoepfe->addStretch();
     layout->addLayout(knoepfe);
-    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"), tr("Einsätze"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
+    auto *personen = neueTabelle<Personentabelle>(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"), tr("Einsätze"), tr("WDSF-ID"), tr("Lizenzen (ESV)"), tr("Lizenzen (WDSF)")});
+    m_tabelle = personen;
     m_tabelle->horizontalHeaderItem(8)->setToolTip(tr("Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld."));
     m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
@@ -851,15 +898,16 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
                               this));
 
     connect(m_tabelle, &QTableWidget::itemChanged, this, &OffizielleSeite::zelleGeaendert);
-    connect(plus, &QPushButton::clicked, this, [this] {
+    personen->wdsfSpalte = 7;
+    personen->fragtNoch = [this] { return m_esv->laeuft() || m_wdsf->laeuft(); };
+    plus->setToolTip(idHinweis());
+    connect(plus, &QPushButton::clicked, this, [this, personen] {
         Funktionaer f;
         f.id = naechsteId(m_k.v->funktionaere);
         m_k.v->funktionaere.push_back(f);
         zeige(-1);
         m_k.geaendert();
-        const int z = m_tabelle->rowCount() - 1;
-        m_tabelle->setCurrentCell(z, 1);
-        m_tabelle->editItem(m_tabelle->item(z, 1));
+        personen->beginneNeue(*m_k.v);
     });
     connect(minus, &QPushButton::clicked, this, [this] {
         const int z = m_tabelle->currentRow();

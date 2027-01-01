@@ -775,7 +775,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
+    m_kontext.druckvorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner(), false, Vorschauweg::Drucken); };
     m_kontext.checkin = [this](int turnier) { oeffneCheckin(turnier); };
+    m_kontext.checkinStellen = [this](const Checkinbuchung &b, QString *f) {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb())
+            return nb->checkinStellen(b, f);
+        if (f)
+            *f = tr("Warten auf Verbindung zum Hauptrechner. Es wurde nichts gespeichert.");
+        return false;
+    };
     m_kontext.wrCheckin = [this](int turnier) {
         if (CheckinFenster *c = oeffneCheckin(turnier))
             c->setzeWrModus(true);
@@ -1838,6 +1846,14 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
     return true;
 }
 
+bool Hauptfenster::wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
+{
+    for (TurnierFenster *f : turnierfenster())
+        if (f->ablauf()->wrCheckinErgebnis(kennung, gebucht, grund))
+            return true;
+    return false;
+}
+
 bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
 {
     const QString e = m_nurAnsicht || zeigtAuswahl() ? tr("Die Veranstaltung ist am Hauptrechner nicht geöffnet.")
@@ -2610,7 +2626,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
                                                         {Seitenart::Flaechen, tr("Flächen")},
                                                         {Seitenart::Wertungsrichter, tr("Wertungsrichter")},
                                                         {Seitenart::Offizielle, tr("Turnierleitung")},
-                                                        {Seitenart::Panels, tr("Wertungsgerichte")}};
+                                                        {Seitenart::Panels, tr("Wertungspanels")}};
     for (const auto &[ea, text] : stammdaten) {
         auto *e = eintrag(m_navigation, m_stammdaten, text, ea, -1);
         if (art == ea || (!auswahl && ea == Seitenart::Veranstaltung))
@@ -3602,10 +3618,7 @@ void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
         break;
     case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
     }
-    if (isMinimized())
-        showNormal();
-    raise();
-    activateWindow();
+    holeNachVorn(this);
 }
 
 void Hauptfenster::zeigeLigatabelle()
@@ -3617,7 +3630,7 @@ void Hauptfenster::zeigeLigatabelle()
     auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
-    f->show();
+    holeNachVorn(f);
 }
 
 void Hauptfenster::oeffne()
@@ -4694,7 +4707,7 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.</li>"
         "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
         "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
-        "Wertungsgerichte erfassen.</li>"
+        "Wertungspanels erfassen.</li>"
         "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
         "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
         "<p><b>Am Turniertag</b></p><ul>"
@@ -4707,6 +4720,8 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.</li></ul>"
         "<p><b>Abschluss</b></p><ul>"
         "<li>Ergebnis prüfen (Reiter <i>Ergebnis</i>) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.</li>"
+        "<li>Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten <i>Aufstieg durch "
+        "Beschluss …</i>, vor der ESV-Ergebnisdatei.</li>"
         "<li>ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.</li>"
         "<li>Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.</li></ul>"
         "<p><b>Mehrere Rechner</b>: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den "
@@ -5010,6 +5025,8 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
         for (TurnierFenster *f : turnierfenster())
             if ((jetzt.indexOf(f->turnierId()) != vorher.indexOf(f->turnierId()) || !nb || !nb->haeltSperre(f->turnierId())) && !f->aktualisiere())
                 f->close(); // Turnier gelöscht
+            else
+                f->ablauf()->wrStandNeu(); // gilt je Tag, kommt also auch beim hier geführten Turnier vom Hauptrechner
         if (m_druckDialog && verschoben)
             m_druckDialog->close(); // gehört zum bisherigen Stand
         else if (m_druckDialog)

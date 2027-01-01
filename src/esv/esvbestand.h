@@ -24,11 +24,15 @@ class EsvBestand {
 public:
     static constexpr int kTage = 7;
 
-    void setzeLizenztraeger(const QList<EsvLizenztraeger> &liste, int lizenzjahr);
+    // `gefragt`: Jahr der Anfrage, wenn die ESV nur für ein anderes (`lizenzjahr`) geantwortet hat.
+    void setzeLizenztraeger(const QList<EsvLizenztraeger> &liste, int lizenzjahr, int gefragt = 0);
     // Zur vollständigen DE-Nummer; nullptr = nicht enthalten.
     const EsvLizenztraeger *lizenztraeger(const QString &deNummer) const;
     bool hatLizenztraeger() const { return !m_lizenztraeger.isEmpty(); }
-    int lizenzjahr() const { return m_jahr; }
+    int lizenzjahr() const { return m_jahr; } // gilt für dieses Jahr, auch wenn nach einem anderen gefragt war
+    // Bringt ein neuer Abruf für `jahr` nichts anderes? Auch dann, wenn die ESV für `jahr` nur mit dem laufenden
+    // geantwortet hat und das laufende noch dasselbe ist. Ob die Lizenzen für `jahr` gelten, sagt nur `lizenzjahr`.
+    bool beantwortet(int jahr, int laufendes = QDate::currentDate().year()) const;
 
     void setzeNachmelder(const QString &wettbewerbsart, const QList<EsvStarter> &liste) { m_nachmelder.insert(wettbewerbsart, liste); }
     bool hatNachmelder() const { return !m_nachmelder.isEmpty(); }
@@ -47,7 +51,7 @@ private:
     friend bool entpacke(const QByteArray &daten, EsvBestand &b);
     QHash<QString, EsvLizenztraeger> m_lizenztraeger; // Schlüssel: DE-Nummer
     QHash<QString, QList<EsvStarter>> m_nachmelder; // Wettbewerbsart (Schlüssel der ESV) → Starter ohne Meldungen
-    int m_jahr = 0;
+    int m_jahr = 0, m_gefragt = 0;
 };
 
 QString esvBestandDatei();                      // im Datenordner des Programms

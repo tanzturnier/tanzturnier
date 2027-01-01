@@ -25,6 +25,7 @@
 #include "abgleich/personenabgleich.h"
 #include "kern/auslosung.h"
 #include "kern/nachtrag.h"
+#include "kern/personalplan.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
@@ -901,7 +902,7 @@ void VeranstaltungSeite::zeige(int)
         v.turniere.empty()
             ? tr("Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.")
             : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
-                 "%5 Fläche(n) · %6 Wertungsgericht(e)")
+                 "%5 Fläche(n) · %6 Wertungspanel(s)")
                   .arg(v.turniere.size())
                   .arg(v.starter.size())
                   .arg(meldungen)
@@ -1383,8 +1384,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *wrKopf = new QHBoxLayout;
     m_wrZaehler = new QLabel(wrSeite);
     wrKopf->addWidget(m_wrZaehler, 1);
-    m_panelKnopf = knopf(tr("Wertungsgericht übernehmen …"), wrSeite);
-    m_panelKnopf->setToolTip(tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
+    m_panelKnopf = knopf(tr("Wertungspanel übernehmen …"), wrSeite);
+    m_panelKnopf->setToolTip(tr("Eine der unter „Wertungspanels“ angelegten Gruppen für dieses Turnier übernehmen"));
     m_panelKnopf->setMenu(new QMenu(m_panelKnopf));
     connect(m_panelKnopf->menu(), &QMenu::aboutToShow, this, &TurnierSeite::panelMenue);
     wrKopf->addWidget(m_panelKnopf);
@@ -1421,7 +1422,10 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_wrWarnung->setObjectName(QStringLiteral("warnung"));
     m_wrWarnung->setWordWrap(true);
     wrLayout->addWidget(m_wrWarnung);
-    connect(kopieren, &QPushButton::clicked, this, &TurnierSeite::kopierenDialog);
+    connect(kopieren, &QPushButton::clicked, this, [this] {
+        if (const auto d = kopierdialog(false))
+            d->exec();
+    });
     m_reiter->addTab(wrSeite, tr("Wertungsrichter"));
 
     // --- Reiter „Turnierleitung“: Rollen aus der Liste der Offiziellen
@@ -1454,6 +1458,13 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_chairman = rolle(tr("Chairperson"));
     m_musik = mehrere(tr("Musik/DJ"), &Rollen::musikIds);
     rollenLayout->addLayout(rollenForm);
+    m_leitungKopieren = knopf(tr("In andere Turniere kopieren …"), rollenSeite);
+    m_leitungKopieren->setToolTip(tr("Turnierleiter, Beisitzer und weitere Aufgaben dieses Turniers in andere Turniere übernehmen"));
+    connect(m_leitungKopieren, &QPushButton::clicked, this, [this] {
+        if (const auto d = kopierdialog(true))
+            d->exec();
+    });
+    rollenLayout->addWidget(m_leitungKopieren, 0, Qt::AlignLeft);
     auto *rollenHinweis = new QLabel(tr("Die Personen kommen aus der Liste „Turnierleitung“ der Veranstaltung."),
                                      rollenSeite);
     rollenHinweis->setObjectName(QStringLiteral("hinweis"));
@@ -1466,6 +1477,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Protokoll"), m_protokoll);
         f.feld(tr("Chairperson"), m_chairman);
         f.feld(tr("Musik/DJ"), m_musik);
+        f.feld(QString(), m_leitungKopieren);
     });
 
     // --- Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
@@ -2160,7 +2172,7 @@ void TurnierSeite::panelMenue()
     QMenu *menue = m_panelKnopf->menu();
     menue->clear();
     if (m_k.v->panels.empty()) {
-        menue->addAction(tr("Noch keine Wertungsgerichte – unter „Stammdaten → Wertungsgerichte“ anlegen"))->setEnabled(false);
+        menue->addAction(tr("Noch keine Wertungspanels – unter „Stammdaten → Wertungspanels“ anlegen"))->setEnabled(false);
         return;
     }
     // Nach Turnierbeginn kein Tausch des ganzen Wertungsgerichts (TSO D 8.2); der Kern lehnt ihn ebenfalls ab.
@@ -2175,7 +2187,7 @@ void TurnierSeite::panelMenue()
             ->setEnabled(!begonnen);
     }
     m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.")
-                                      : tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
+                                      : tr("Eine der unter „Wertungspanels“ angelegten Gruppen für dieses Turnier übernehmen"));
 }
 
 void TurnierSeite::setzeFlaeche(int flaecheId)
@@ -2188,44 +2200,142 @@ void TurnierSeite::setzeFlaeche(int flaecheId)
     m_k.geaendert();
 }
 
-void TurnierSeite::kopierenDialog()
+static QString rollenname(const Turnier &t, Planrolle r)
+{
+    switch (r) {
+    case Planrolle::Turnierleiter: return kernText(leiterbezeichnung(t));
+    case Planrolle::Beisitzer: return TurnierSeite::tr("Beisitzer");
+    case Planrolle::Chairperson: return TurnierSeite::tr("Chairperson");
+    case Planrolle::Protokoll: return TurnierSeite::tr("Protokoll");
+    case Planrolle::Musik: return TurnierSeite::tr("Musik/DJ");
+    case Planrolle::Wertungsrichter: break;
+    }
+    return {};
+}
+
+std::unique_ptr<QDialog> TurnierSeite::kopierdialog(bool leitung)
 {
     const Turnier *t = turnier();
     if (!t)
-        return;
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("Zuteilung kopieren"));
-    auto *l = new QVBoxLayout(&dialog);
-    l->addWidget(new QLabel(tr("Die %1 Wertungsrichter von „%2“ in diese Turniere übernehmen:")
-                                .arg(t->wertungsrichterIds.size())
-                                .arg(anzeigeTitel(*t, m_turnier)),
-                            &dialog));
-    auto *liste = new QListWidget(&dialog);
+        return nullptr;
+    auto dialog = std::make_unique<QDialog>(this);
+    dialog->setWindowTitle(leitung ? tr("Turnierleitung kopieren") : tr("Zuteilung kopieren"));
+    auto *l = new QVBoxLayout(dialog.get());
+    const QString titel = anzeigeTitel(*t, m_turnier);
+    auto *kopf = new QLabel(leitung ? tr("Diese Aufgaben von „%1“ in andere Turniere übernehmen:").arg(titel)
+                                    : tr("Die %1 Wertungsrichter von „%2“ in diese Turniere übernehmen:").arg(t->wertungsrichterIds.size()).arg(titel),
+                            dialog.get());
+    kopf->setWordWrap(true);
+    l->addWidget(kopf);
+
+    // Nur besetzte Rollen: Eine leere würde im Ziel nichts ändern.
+    std::vector<std::pair<Planrolle, QCheckBox *>> haken;
+    std::vector<Planrolle> besetzt;
+    QStringList namen;
+    for (const Planrolle r : kLeitungsrollen) {
+        QStringList personen;
+        for (int id : eingeteilte(*t, r))
+            if (const Funktionaer *f = findeFunktionaer(*m_k.v, id))
+                personen << qs(f->name);
+        if (personen.isEmpty())
+            continue;
+        besetzt.push_back(r);
+        namen << rollenname(*t, r);
+        if (!leitung)
+            continue;
+        const QString voll = QStringLiteral("%1: %2").arg(namen.last(), personen.join(QStringLiteral(", ")));
+        const QString kurz = dialog->fontMetrics().elidedText(voll, Qt::ElideRight, 480);
+        auto *h = new QCheckBox(QString(kurz).replace(u'&', QStringLiteral("&&")), dialog.get());
+        h->setChecked(true);
+        if (kurz != voll)
+            h->setToolTip(voll);
+        l->addWidget(h);
+        haken.emplace_back(r, h);
+    }
+    if (leitung) {
+        if (haken.empty()) {
+            auto *leer = new QLabel(tr("In diesem Turnier ist noch niemand eingetragen."), dialog.get());
+            leer->setWordWrap(true);
+            l->addWidget(leer);
+        }
+        l->addWidget(new QLabel(tr("In diese Turniere:"), dialog.get()));
+    }
+
+    auto *liste = new QListWidget(dialog.get());
+    liste->setAccessibleName(tr("Turniere"));
+    bool rolleFehlt = false; // ein Ziel kennt eine der Rollen nicht
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
         if (i == m_turnier)
             continue;
         const Turnier &x = m_k.v->turniere[static_cast<size_t>(i)];
-        // Begonnene Turniere behalten ihr Wertungsgericht (TSO D 8.2): nicht wählbar.
+        // Begonnene Turniere behalten Wertungsgericht (TSO D 8.2) und Turnierleitung (D 2.2): nicht wählbar.
         const bool begonnen = turnierHatBegonnen(x);
         auto *item = new QListWidgetItem(begonnen ? tr("%1 – hat begonnen").arg(anzeigeTitel(x, i)) : anzeigeTitel(x, i), liste);
         item->setFlags(begonnen ? Qt::NoItemFlags : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
         item->setCheckState(Qt::Unchecked);
-        item->setData(Qt::UserRole, i);
+        item->setData(Qt::UserRole, x.id);
         if (begonnen)
-            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“."));
+            item->setToolTip(leitung ? tr("Das Turnier hat begonnen: Turnierleiter und Beisitzer wechseln während des Turniers nicht (TSO D 2.2). Einen begründeten Ausnahmefall im Turnier selbst eintragen.")
+                                     : tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“."));
+        else
+            rolleFehlt = rolleFehlt || std::any_of(besetzt.begin(), besetzt.end(), [&x](Planrolle r) { return !rolleVorgesehen(x, r); });
     }
     l->addWidget(liste);
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QCheckBox *mit = nullptr;
+    if (!leitung && !besetzt.empty()) {
+        mit = new QCheckBox(tr("Turnierleitung mitkopieren (%1)").arg(namen.join(QStringLiteral(", "))), dialog.get());
+        l->addWidget(mit);
+    }
+    if (rolleFehlt) {
+        auto *hinweis = new QLabel(tr("Aufgaben, die der Verband eines Turniers nicht kennt (z. B. Beisitzer bei der WDSF), werden dort nicht eingetragen."), dialog.get());
+        hinweis->setObjectName(QStringLiteral("hinweis"));
+        hinweis->setWordWrap(true);
+        l->addWidget(hinweis);
+    }
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog.get());
     l->addWidget(knoepfe);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    std::vector<int> ziele;
-    for (int i = 0; i < liste->count(); ++i)
-        if (liste->item(i)->checkState() == Qt::Checked)
-            ziele.push_back(liste->item(i)->data(Qt::UserRole).toInt());
-    kopiereZuteilung(ziele);
+    QPushButton *ok = knoepfe->button(QDialogButtonBox::Ok);
+    ok->setText(tr("Kopieren"));
+    const auto ziele = [liste] {
+        std::vector<int> ids;
+        for (int i = 0; i < liste->count(); ++i)
+            if (liste->item(i)->checkState() == Qt::Checked)
+                ids.push_back(liste->item(i)->data(Qt::UserRole).toInt());
+        return ids;
+    };
+    const auto rollen = [haken, besetzt, mit, leitung] {
+        std::vector<Planrolle> r;
+        for (const auto &[rolle, h] : haken)
+            if (h->isChecked())
+                r.push_back(rolle);
+        return !leitung && mit && mit->isChecked() ? besetzt : r;
+    };
+    const auto aktualisiere = [ok, ziele, rollen, leitung] { ok->setEnabled(!ziele().empty() && (!leitung || !rollen().empty())); };
+    connect(liste, &QListWidget::itemChanged, dialog.get(), aktualisiere);
+    for (const auto &[rolle, h] : haken)
+        connect(h, &QCheckBox::toggled, dialog.get(), aktualisiere);
+    aktualisiere();
+    connect(knoepfe, &QDialogButtonBox::accepted, dialog.get(), &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, dialog.get(), &QDialog::reject);
+    connect(dialog.get(), &QDialog::accepted, this, [this, ziele, rollen, leitung, von = t->id] {
+        // Im Netz kann während des Dialogs ein neuer Stand gekommen sein: über die IDs suchen.
+        const auto &turniere = m_k.v->turniere;
+        const auto index = [&turniere](int id) {
+            const auto x = std::find_if(turniere.begin(), turniere.end(), [id](const Turnier &y) { return y.id == id; });
+            return x == turniere.end() ? -1 : static_cast<int>(x - turniere.begin());
+        };
+        const int quelle = index(von);
+        std::vector<int> nach;
+        for (int id : ziele())
+            nach.push_back(index(id));
+        if (quelle < 0 || nach.empty())
+            return;
+        if (!leitung)
+            kopiereWertungsrichter(*m_k.v, quelle, nach);
+        kopiereTurnierleitung(*m_k.v, quelle, nach, rollen());
+        m_k.geaendert();
+    });
+    return dialog;
 }
 
 void TurnierSeite::pruefeWertungsrichter()

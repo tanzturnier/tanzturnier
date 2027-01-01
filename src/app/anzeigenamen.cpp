@@ -81,7 +81,7 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Wertungen der Runde"),
     QT_TRANSLATE_NOOP("Kern", "Nationen und Vereine"),
     QT_TRANSLATE_NOOP("Kern", "Wertungsrichter"),
-    QT_TRANSLATE_NOOP("Kern", "Wertungsgerichte"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungspanels"),
     QT_TRANSLATE_NOOP("Kern", "Turnierleitung und Offizielle"),
     QT_TRANSLATE_NOOP("Kern", "Wertungsrichter-Einsatzplan"),
     QT_TRANSLATE_NOOP("Kern", "Einsatzplan Turnierleitung"),

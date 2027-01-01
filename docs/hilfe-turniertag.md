@@ -26,7 +26,7 @@ Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht un
 
 ## Zwischen Turnier und Hauptfenster wechseln
 
-Das Turnier bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
+Ein Turnier, das Sie öffnen oder erneut aufrufen, steht vorn. Es bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
 
 Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
 
@@ -70,7 +70,7 @@ Bei Deutschen Meisterschaften und Ranglistenturnieren ab 18 Paaren holen Sie die
 
 Für die erste Runde müssen mindestens zwei Paare anwesend sein. Paare, deren Anwesenheit noch offen ist, halten den Ablauf nicht auf, fehlen aber in der ersten Runde. Das Programm fragt deshalb nach, wenn Sie „Erste Runde festlegen“ wählen und noch Paare offen sind.
 
-Auch Wertungsrichter lassen sich einchecken, mit „Wertungsrichter einchecken …“. Das gilt für den ganzen Tag: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
+Wertungsrichter checken Sie direkt im Turnierfenster ein: In „Prüfung vor dem Start“ steht hinter jedem Namen des Wertungsgerichts eine Auswahl „offen“, „anwesend“ oder „abgemeldet“, darunter „Alle offenen anwesend“. Fehlt beim Check-in der Paare noch jemand, steht die Liste auch dort. Alle Wertungsrichter des Tages auf einmal finden Sie mit „Wertungsrichter einchecken …“ im Check-in-Fenster. Der Vermerk gilt für den ganzen Tag und alle Turniere dieses Tages: Oben stehen die Wertungsrichter des gewählten Turniers, nur sie zählen in „… von … anwesend“, darunter die übrigen des Tages. Fehlt einer, warnt das Programm nur.
 
 ## Check-in an einem eigenen Rechner
 
@@ -175,6 +175,12 @@ Lässt sich ein Punkt nicht mehr beheben, hilft „Trotzdem abschließen …“.
 Die ESV ist die Elektronische Sportverwaltung des DTV. Die Ergebnisdatei für sie erzeugen Sie im Schritt „Turnierende“ mit „ESV-Ergebnisdatei speichern …“. Tanzen zwei Turniere gemeinsam, braucht jedes seine eigene Datei; beide stehen in der Liste. Ändern Sie danach etwas am Ergebnis, sind beide neu zu erstellen.
 
 Meldet das Programm beim Senden „Keine Bestätigung“, ist offen, ob die Daten angekommen sind. Sehen Sie im Vereinsportal nach oder senden Sie noch einmal.
+
+## Beschlussaufsteiger eintragen
+
+Steigen bei einer Landesmeisterschaft Paare oder Solisten durch Beschluss des Landestanzsportverbands auf, tragen Sie diese Beschlussaufsteiger nach der Endrunde ein: Öffnen Sie das Turnierfenster und klicken Sie im Schritt „Endrundenergebnis“ oder „Turnierende“ unten auf „Aufstieg durch Beschluss …“. Haken Sie die Aufsteiger an und bestätigen Sie mit „OK“. Danach stehen ihre Startnummern unter dem Ergebnis. Zurücknehmen können Sie einen Aufstieg auf demselben Weg, indem Sie den Haken entfernen.
+
+Der Knopf erscheint nur, wo die TSO einen Aufstieg durch Beschluss vorsieht: bei Landesmeisterschaften der Klassen D, C und B für alle in der Endrunde, in der A-Klasse für die Plätze 1 bis 3, dazu beim Deutschland-Cup der Hauptgruppe A. Fehlt er bei einer Landesmeisterschaft, prüfen Sie in den Turnierdaten Turnierform und Startklasse. Tragen Sie die Aufsteiger ein, bevor Sie die ESV-Ergebnisdatei speichern. Ist das Turnier schon abgeschlossen, öffnen Sie es zuerst wieder.
 
 ## Abgeschlossenes Turnier korrigieren
 
@@ -286,7 +292,7 @@ Fällt der Hauptrechner aus, starten Sie ihn neu und öffnen die Veranstaltung. 
 
 ## Drucken und Ergebnisse veröffentlichen
 
-Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Den Turnierbericht mit dem bisherigen Stand öffnen Sie jederzeit über „Turnierbericht …“ unter den Listen. Für den Abschluss brauchen Sie ihn nach der Endrunde noch einmal. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
+Rechts im geführten Ablauf stehen unter „Unterlagen“ die Listen des aktuellen Schritts. Das Auge öffnet die Vorschau zum Ansehen. Der Drucker öffnet sie ebenfalls, dort ist „Drucken …“ schon vorgewählt: Die Eingabetaste führt zum Druckdialog. Brauchen Sie die Auslosung noch einmal oder etwas aus einer früheren Runde, wählen Sie darüber die Runde oder „Turnier gesamt“. Der Ablauf bleibt dabei stehen, und nach dem nächsten Schritt oder einem Wechsel des Reiters zeigt die Spalte wieder die Listen des Schritts. Den Turnierbericht mit dem bisherigen Stand öffnen Sie jederzeit über „Turnierbericht …“ unter den Listen. Für den Abschluss brauchen Sie ihn nach der Endrunde noch einmal. Steht das Fenster auf „Nur Ansicht“, drucken Sie über „Drucken …“ oben rechts.
 
 Drucker, Sprache, Zettel je Blatt und die Reihenfolge bei der Siegerehrung stehen darunter in „Druckeinstellungen …“. Sie gelten für jeden Druck an diesem Rechner, bis Sie sie ändern, auch beim nächsten Turnier. Die Zahl der Exemplare geben Sie bei jedem Druck neu an.
 

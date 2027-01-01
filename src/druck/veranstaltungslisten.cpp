@@ -76,12 +76,12 @@ Dokument panels(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::WertungsrichterPanels);
     if (v.panels.empty()) {
-        d.fehler = QSATZ("Es sind keine Wertungsgerichte angelegt.");
+        d.fehler = QSATZ("Es sind keine Wertungspanels angelegt.");
         return d;
     }
     for (const auto &p : v.panels) {
         Abschnitt a;
-        a.ueberschrift = p.name.empty() ? tx("Wertungsgericht %1").arg(p.id) : q(p.name);
+        a.ueberschrift = p.name.empty() ? tx("Wertungspanel %1").arg(p.id) : q(p.name);
         a.zusammenhalten = true;
         a.spalten = {{tx("Kennung"), 1.0, false, true},
                      {tx("Name"), 4},

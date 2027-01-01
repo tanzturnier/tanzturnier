@@ -608,11 +608,15 @@ void Personalplan::pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const
 {
     const auto dazu = [&](Stufe s, Grund grund, std::string text) { e.befunde.push_back({Art::Regel, s, std::move(text), grund, 0}); };
     // Zweite Aufgabe im selben Turnier (die eigene Rolle und die des Ersetzten zählen nicht).
+    // Turnierleiter und Beisitzer in einer Person sind nach der TSO erlaubt (D 4.4).
+    const auto personalunion = [&t](Planrolle a, Planrolle b) {
+        return beisitzerVorgesehen(t) && ((a == Planrolle::Turnierleiter && b == Planrolle::Beisitzer) || (a == Planrolle::Beisitzer && b == Planrolle::Turnierleiter));
+    };
     bool wertet = false, leitet = false;
     for (const std::string &s : p.schluessel)
         if (const auto it = m_belegungen.find(s); it != m_belegungen.end())
             for (const Belegung &b : it->second)
-                if (b.turnierId == t.id && b.rolle != r)
+                if (b.turnierId == t.id && b.rolle != r && !personalunion(b.rolle, r))
                     (b.rolle == Planrolle::Wertungsrichter ? wertet : leitet) = true;
     if (wertet || (leitet && p.richter))
         dazu(Stufe::Nein, Grund::ZweiteAufgabe, satz("Hat in diesem Turnier schon eine andere Aufgabe (Wertung und Leitung zugleich geht nicht)"));
@@ -785,6 +789,53 @@ Rollen rollenMit(const Rollen &r, Planrolle rolle, int neu, int statt)
     case Planrolle::Musik: liste(n.musikIds); break;
     }
     return n;
+}
+
+bool rolleVorgesehen(const Turnier &t, Planrolle r)
+{
+    const Verband verband = verbandDesTurniers(t);
+    switch (r) {
+    case Planrolle::Turnierleiter: return verband == Verband::DTV || verband == Verband::TAF;
+    case Planrolle::Beisitzer: return beisitzerVorgesehen(t);
+    case Planrolle::Chairperson: return verband != Verband::TAF;
+    case Planrolle::Wertungsrichter:
+    case Planrolle::Protokoll:
+    case Planrolle::Musik: break;
+    }
+    return true;
+}
+
+int kopiereTurnierleitung(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren, const std::vector<Planrolle> &rollen)
+{
+    const int zahl = static_cast<int>(v.turniere.size());
+    if (vonTurnier < 0 || vonTurnier >= zahl)
+        return 0;
+    const Turnier &von = v.turniere[static_cast<size_t>(vonTurnier)];
+    int geaendert = 0;
+    for (int i : nachTurnieren) {
+        if (i < 0 || i >= zahl || i == vonTurnier)
+            continue;
+        Turnier &nach = v.turniere[static_cast<size_t>(i)];
+        if (turnierHatBegonnen(nach))
+            continue;
+        bool neu = false;
+        for (const Planrolle r : rollen) {
+            const std::vector<int> ids = eingeteilte(von, r);
+            if (ids.empty() || !rolleVorgesehen(nach, r) || ids == eingeteilte(nach, r))
+                continue;
+            switch (r) {
+            case Planrolle::Wertungsrichter: continue; // kopiereWertungsrichter
+            case Planrolle::Turnierleiter: nach.rollen.turnierleiterId = ids.front(); break;
+            case Planrolle::Beisitzer: nach.rollen.beisitzerIds = ids; break;
+            case Planrolle::Chairperson: nach.rollen.chairmanId = ids.front(); break;
+            case Planrolle::Protokoll: nach.rollen.protokollIds = ids; break;
+            case Planrolle::Musik: nach.rollen.musikIds = ids; break;
+            }
+            neu = true;
+        }
+        geaendert += neu;
+    }
+    return geaendert;
 }
 
 } // namespace tz

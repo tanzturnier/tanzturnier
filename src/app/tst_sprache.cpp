@@ -157,11 +157,13 @@ private slots:
     }
 
     // Prüfrunde 2026-12-31, UX-12: Wörter, die im Saal niemand sagt, oder die ohne Erklärung nicht zu verstehen sind.
+    // Rückmeldung aus der Praxis (2027-01-01): Die benannten Gruppen der Stammdaten heißen „Wertungspanels“. „Wertungsgericht“ bleibt
+    // der Begriff der TSO für die Besetzung eines Turniers, in der Mehrzahl kommt er in der Oberfläche nicht vor.
     void verstaendlicheWoerter()
     {
         QFile f(QStringLiteral(TZ_TS));
         QVERIFY(f.open(QIODevice::ReadOnly));
-        static const QRegularExpression unklar(QStringLiteral("\\bPanels?\\b|ohne ✕|DTV oder WDSF$"));
+        static const QRegularExpression unklar(QStringLiteral("\\bPanels?\\b|Wertungsgerichte\\b|Wertungsgericht übernehmen|Neues Wertungsgericht|ohne ✕|DTV oder WDSF$"));
         QXmlStreamReader x(&f);
         QStringList treffer;
         int n = 0;
