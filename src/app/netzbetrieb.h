@@ -614,6 +614,7 @@ private:
     void sichereAeltere(const QList<Aelter> &l);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
+    void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
     QString merklistePfad(const QString &art) const;
     bool hierBestaetigt(const QJsonObject &gemerkt) const;

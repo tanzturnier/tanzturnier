@@ -2499,6 +2499,33 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
     }
 
+    // G-V5: Eine bestätigte Teamänderung fehlte nach dem Wechsel auf eine ältere Sicherung still.
+    void aufstellungNachAeltererSicherung()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-gv5")));
+        const Veranstaltung kopie = hr.v;
+        QVERIFY(a1.sperre(1));
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt);
+        wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(hr.v), QStringLiteral("Alt Bleibt* Neu*"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        a1.b->sperreFreigeben(1);
+        QTest::qWait(300);
+        QCOMPARE(fehlt.size(), 0);
+        hr.v = kopie;
+        hr.b->standErsetzt();
+        QTRY_COMPARE_WITH_TIMEOUT(fehlt.size(), 1, 15000);
+        const auto liste = gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1")));
+        QCOMPARE(liste.size(), 1);
+        const GesicherteEingabe e = liste.first();
+        QVERIFY(e.nurTeam);
+        Veranstaltung ziel = hr.v;
+        QVERIFY(wendeGesicherteEingabeAn(ziel, e, {}));
+        QCOMPARE(aktive(ziel), QStringLiteral("Alt Bleibt* Neu*"));
+    }
+
     // Gegenprüfung zur Prüfrunde 3, N3: Der Hauptrechner hat dasselbe Team inzwischen selbst geändert und trägt die Änderung vom
     // Arbeitsplatz nicht ein. Dort gilt sie dann nicht als erledigt, sondern liegt in der Prüfliste.
     void aufstellungGleichzeitigGeaendert()
