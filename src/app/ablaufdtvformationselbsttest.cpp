@@ -412,6 +412,13 @@ void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, cons
     Bild soll5{{Starter, starter5}, {Richter, "A B C D F G"}, {Summen, "191=1 192=3 193=3 194=3 195=5"}, {Ausgefallen, ""}, {Disqualifiziert, ""},
                {Plaetze, "191=1 192=2-4 193=2-4 194=2-4 195=5"}};
     b.vergleiche({.name = "Aufstieg: Endrunde ausgewertet", .runde = 1, .soll = soll5, .zeigt = zeigt(Stand::Endrunde), .geheim = ergebnis});
+    { // Den Weg, den die Sperre bei ungerader Zahl von Wertungsrichtern nennt (kern/stichrunde, legeStichrundeAn), gibt es wirklich.
+        const auto ausfall = [&b] { return b.a()->findChild<QAction *>(QStringLiteral("wrAusfall"))->isVisible(); };
+        const bool vorher = ausfall();
+        b.a()->zurueck();
+        b.pruefe(!vorher && ausfall(), "„Wertungsrichter: Ausfall / Tausch …“ gibt es nach „‹ Zurück“ in der Wertung, im Ergebnis nicht");
+        b.weiter("Endrunde auswerten");
+    }
     // Stichrunde 192, 193, 194: 193 (1 1 1 1 2 3) hat vier Einsen, 194 (2 2 3 2 1 1) fünfmal „2 und besser“, 192 ist der Letzte.
     b.stichrunde({plaetze("192-194", {"312"}), plaetze("192-194", {"312"}), plaetze("192-194", {"213"}), plaetze("192-194", {"312"}), plaetze("192-194", {"321"}),
                   plaetze("192-194", {"231"})});

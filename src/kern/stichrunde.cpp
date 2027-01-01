@@ -859,8 +859,14 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
         s.wrGruppen = davor.wrGruppen;
         s.gleichstandGruppe = davor.gleichstandGruppe;
         verteileWrGruppen(s.wrGruppen, s.wertungsrichterIds, startwert);
-        if (const std::string m = wrGruppenHindernis(t, alsRunde(t, s)); !m.empty())
-            return nein(m);
+        // Nach der Auswertung sind Ausfall, Ersatz und Losen ausgeblendet; der Weg dorthin führt über die Wertung.
+        if (!wrGruppenHindernis(t, alsRunde(t, s)).empty())
+            return nein(satz("Die Stichrunde braucht eine gerade Zahl von Wertungsrichtern für gleich große WR-Gruppen, im Wertungsgericht stehen %1. "
+                             "Auswege: mit „‹ Zurück“ in die Wertung der Runde gehen und dort unter „Sonderfall …“, „Wertungsrichter: Ausfall / "
+                             "Tausch …“ einen Ersatz einsetzen oder einen weiteren Wertungsrichter herausnehmen. Die Wertungen der Runde bleiben, "
+                             "wenn „Auch in der laufenden Runde“ nicht angekreuzt ist. Danach wieder auswerten und die Stichrunde ansetzen; die "
+                             "Gruppen lost das Programm dabei neu.",
+                             static_cast<int>(s.wertungsrichterIds.size())));
     }
     s.wertungen.assign(s.taenze.size(),
                        std::vector<std::vector<int>>(s.startnummern.size(), std::vector<int>(s.wertungsrichterIds.size(), 0)));

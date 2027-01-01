@@ -197,6 +197,40 @@ private slots:
         QCOMPARE(startgeldDesStarters(v, 1).soll, Cent(1500));
     }
 
+    // Gegenprüfung zu KW3-2 (N2): Hat in einer Kombination nur ein Turnier ein Startgeld, schulden die Paare des anderen
+    // nichts. Das wird gemeldet, ein Betrag wird nicht geraten.
+    void kombiniertOhneStartgeldWirdGemeldet()
+    {
+        Veranstaltung v;
+        for (int i = 1; i <= 2; ++i) {
+            v.starter.push_back(paar(i, ("Probe" + std::to_string(i)).c_str()));
+            Turnier t;
+            t.id = i;
+            t.titel = i == 1 ? "Hauptgruppe A" : "Hauptgruppe S";
+            t.turnierform = "OT";
+            t.wettbewerbsart = "Einzel";
+            t.turnierart = "Standard";
+            t.startgruppe = "Hauptgruppe";
+            t.startklasse = i == 1 ? "A" : "S";
+            v.turniere.push_back(t);
+            melde(v, v.turniere.back(), i);
+            meldungVon(v.turniere.back(), i)->startnummer = i;
+        }
+        v.turniere[0].startgeld = 1500;
+        QCOMPARE(startgeldluecke(gemeinsamGetanzt(v, v.turniere[0])), std::string()); // noch getrennt
+        QCOMPARE(kombiniere(v, 1, 2, "Lena Sportwart", ""), std::string());
+        QCOMPARE(bucheZahlung(v, zahlung("k1", 2, 1500)), std::string());
+        QCOMPARE(startgeldDesStarters(v, 2).soll, Cent(0));
+        QCOMPARE(startgeldDesStarters(v, 2).ueberzahlt, Cent(1500));
+        const QString x = QString::fromStdString(startgeldluecke(gemeinsamGetanzt(v, v.turniere[0])));
+        QVERIFY2(x.contains(QStringLiteral("nur für „Hauptgruppe A“")) && x.contains(QStringLiteral("für „Hauptgruppe S“ nicht")), qPrintable(x));
+        QVERIFY(gemeinsamGetanzt(v, v.turniere[1]).empty()); // je Kombination nur einmal
+        v.turniere[0].startgeld = 0; // keines hat eines: Absicht
+        QCOMPARE(startgeldluecke(gemeinsamGetanzt(v, v.turniere[0])), std::string());
+        v.turniere[0].startgeld = v.turniere[1].startgeld = 1500;
+        QCOMPARE(startgeldluecke(gemeinsamGetanzt(v, v.turniere[0])), std::string());
+    }
+
     void abrechnungOhneZahlung()
     {
         const Startgeldabrechnung a = berechneStartgeld(veranstaltung());

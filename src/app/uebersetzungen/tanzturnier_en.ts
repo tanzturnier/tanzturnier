@@ -8252,6 +8252,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Gleichstand: In der WR-Gruppe „%1“ ist ein Wertungsrichter ausgefallen. Dafür gibt es keine Regel, der Platz bleibt geteilt.</source>
         <translation>Tie: an adjudicator of the group “%1” has dropped out. There is no rule for this, the place stays tied.</translation>
     </message>
+    <message>
+        <source>Gemeinsam getanzt, aber nur für %1 ist ein Startgeld eingetragen, für %2 nicht. Wer aus %2 kommt, schuldet damit nichts, schon Bezahltes gilt als überzahlt. Ist das nicht gewollt, dort das Startgeld eintragen.</source>
+        <translation>Danced together, but an entry fee is entered only for %1, not for %2. Couples from %2 therefore owe nothing, and what they have already paid counts as overpaid. If this is not intended, enter the entry fee there.</translation>
+    </message>
+    <message>
+        <source>Die Stichrunde braucht eine gerade Zahl von Wertungsrichtern für gleich große WR-Gruppen, im Wertungsgericht stehen %1. Auswege: mit „‹ Zurück“ in die Wertung der Runde gehen und dort unter „Sonderfall …“, „Wertungsrichter: Ausfall / Tausch …“ einen Ersatz einsetzen oder einen weiteren Wertungsrichter herausnehmen. Die Wertungen der Runde bleiben, wenn „Auch in der laufenden Runde“ nicht angekreuzt ist. Danach wieder auswerten und die Stichrunde ansetzen; die Gruppen lost das Programm dabei neu.</source>
+        <translation>The dance-off needs an even number of adjudicators so that the adjudicator groups are of equal size; the panel has %1. Options: go back with “‹ Back” to the marking of the round and there, under “Special case …”, “Adjudicator: dropout / swap …”, bring in a substitute or remove one more adjudicator. The marks of the round stay if “Also in the current round” is not ticked. Then evaluate again and schedule the dance-off; the program draws the groups again.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>

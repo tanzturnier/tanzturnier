@@ -3599,6 +3599,8 @@ void AblaufSeite::kombinieren()
         QString frageText = regelsatz(pr.zeile) + QStringLiteral(".\n\n");
         for (const std::string &z : pr.zusatz)
             frageText += regelsatz(z) + u'\n';
+        if (const std::string x = startgeldluecke({t, p}); !x.empty())
+            frageText += kernText(x) + QStringLiteral("\n\n");
         frageText += tr("Die Meldungen von „%1“ werden in dieses Turnier übernommen und behalten ihre Zugehörigkeit. "
                         "Kombinieren?")
                          .arg(titelVon(v, *p));
@@ -5064,6 +5066,7 @@ void AblaufSeite::wrGruppenDialog()
     if (!fuehreAus(d))
         return;
     r->wrGruppen = probe().wrGruppen;
+    vergissGruppenluecken(*t, t->ablauf.runde);
     vermerke(*t, jetzt(), "Auslosung", satz("%1: Wertungsrichter-Gruppen von Hand eingetragen.", rundenName(*t, t->ablauf.runde)));
     geaendert();
     fuelleRundenermittlung();

@@ -320,6 +320,12 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         pruefe(kombiniert && vorher.startsWith(QStringLiteral("20,00")) && gesetzt && startgeldDesStarters(k, 2).soll == 800
                    && k.turniere[0].meldungen.back().gebuehr.betrag == 800,
                QStringLiteral("Startgeld: im kombinierten Turnier gilt das Ursprungsturnier, die Gebühr lässt sich ändern (%1)").arg(vorher));
+        const auto summe = [&k] { return StartgeldFenster(k, {}).summe()->text(); };
+        const QString mit = summe();
+        k.turniere[1].startgeld = 0; // Gegenprüfung N2: Die Übersicht sagt, warum die Paare des Partners nichts schulden.
+        const QString ohne = summe();
+        pruefe(!mit.contains(QStringLiteral("Gemeinsam getanzt")) && ohne.contains(QStringLiteral("Gemeinsam getanzt, aber nur für")),
+               QStringLiteral("Startgeld: Übersicht meldet ein kombiniertes Turnier ohne Startgeld (%1)").arg(ohne));
     }
     // Abbau bei offenem Fenster: Das Betragsfeld gibt erst dabei den Fokus ab.
     {

@@ -10,6 +10,7 @@
 #include "vorschau.h"
 
 #include "druck/druck.h"
+#include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 
 #include <QCheckBox>
@@ -708,6 +709,9 @@ void StartgeldFenster::aktualisiere()
     if (a.starter.empty() && !startgeldGenutzt(m_v))
         m_summe->setText(m_summe->text()
                          + tr("<br>Noch keine Gebühren festgelegt: Menü Turnier → Startgelder festlegen."));
+    for (const Turnier &t : m_v.turniere)
+        if (const std::string x = startgeldluecke(gemeinsamGetanzt(m_v, t)); !x.empty())
+            m_summe->setText(m_summe->text() + QStringLiteral("<br><b>%1</b>").arg(kernText(x).toHtmlEscaped()));
 }
 
 bool StartgeldFenster::zeigeQuittung(int starterId, QString *fehler)

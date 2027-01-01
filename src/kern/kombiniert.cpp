@@ -403,6 +403,30 @@ int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend)
     return n;
 }
 
+std::string startgeldluecke(const std::vector<const Turnier *> &gemeinsam)
+{
+    std::string mit, ohne;
+    for (const Turnier *t : gemeinsam) {
+        std::string &l = t->startgeld > 0 ? mit : ohne;
+        l += (l.empty() ? "„" : ", „") + name(*t) + "“";
+    }
+    if (mit.empty() || ohne.empty())
+        return {};
+    return satz("Gemeinsam getanzt, aber nur für %1 ist ein Startgeld eingetragen, für %2 nicht. Wer aus %2 kommt, schuldet damit nichts, schon "
+                "Bezahltes gilt als überzahlt. Ist das nicht gewollt, dort das Startgeld eintragen.",
+                mit, ohne);
+}
+
+std::vector<const Turnier *> gemeinsamGetanzt(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<const Turnier *> l;
+    if (t.kombination.gesetzt()) {
+        l = partnerturniere(v, t);
+        l.insert(l.begin(), &t);
+    }
+    return l;
+}
+
 std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<std::string> h;

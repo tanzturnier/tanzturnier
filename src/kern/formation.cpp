@@ -1205,6 +1205,7 @@ void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
         return;
     }
     verteileWrGruppen(r.wrGruppen, wr, startwert);
+    vergissGruppenluecken(t, ri);
 }
 
 std::string wrGruppenHindernis(const Turnier &t, const Runde &r)
@@ -1235,6 +1236,48 @@ std::string wrGruppenHindernis(const Turnier &t, const Runde &r)
     return {};
 }
 
+// Index der Runde im Turnier, auch zu einer Kopie mit weniger Startern (ohneStarter in kern/auswertung); -1 = keine davon,
+// etwa eine Stichrunde.
+static int rundenindex(const Turnier &t, const Runde &r)
+{
+    for (std::size_t i = 0; i < t.runden.size(); ++i)
+        if (&t.runden[i] == &r)
+            return static_cast<int>(i);
+    for (std::size_t i = 0; i < t.runden.size(); ++i) {
+        const Runde &x = t.runden[i];
+        if (x.art == r.art && x.einzelvortrag == r.einzelvortrag && x.phase == r.phase && x.bezeichnung == r.bezeichnung && x.wrGruppen == r.wrGruppen
+            && x.wertungsrichterIds == r.wertungsrichterIds
+            && std::all_of(r.startnummern.begin(), r.startnummern.end(),
+                           [&x](int n) { return std::find(x.startnummern.begin(), x.startnummern.end(), n) != x.startnummern.end(); }))
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// Ist in der Runde jemand aus der Gruppe ausgefallen, für den dort niemand eingerückt ist? Die Größe allein zeigt es nicht:
+// Fehlt zugleich ein oberer Wertungsrichter, sind die Gruppen wieder gleich groß.
+static bool gruppeHatLuecke(const Turnier &t, const Runde &r, int gruppe)
+{
+    const int ri = rundenindex(t, r);
+    if (ri < 0)
+        return false;
+    const auto &l = t.ablauf.gerichtswechsel;
+    const auto &ids = r.wrGruppen[static_cast<std::size_t>(gruppe)].wertungsrichterIds;
+    const auto drin = [&ids](int id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    return std::any_of(l.begin(), l.end(), [&](const Gerichtswechsel &w) {
+        const auto &g = w.gestrichen;
+        return g.runde == ri && std::find(g.wrGruppen.begin(), g.wrGruppen.end(), gruppe) != g.wrGruppen.end() && !drin(w.altId)
+               && std::none_of(l.begin(), l.end(), [&](const Gerichtswechsel &e) { return e.altId == w.altId && e.neuId != 0 && drin(e.neuId); });
+    });
+}
+
+void vergissGruppenluecken(Turnier &t, int ri)
+{
+    for (Gerichtswechsel &w : t.ablauf.gerichtswechsel)
+        if (w.gestrichen.runde == ri)
+            w.gestrichen.wrGruppen.clear();
+}
+
 std::string gleichstandGruppeHindernis(const Turnier &t, const Runde &r)
 {
     const auto g = std::find_if(r.wrGruppen.begin(), r.wrGruppen.end(), [&](const Wrgruppe &x) { return x.name == r.gleichstandGruppe; });
@@ -1252,7 +1295,7 @@ std::string gleichstandGruppeHindernis(const Turnier &t, const Runde &r)
         return satz("Gleichstand: Die WR-Gruppen passen nicht zum Wertungsgericht; die Regel über die Wertungen der Gruppe „%1“ lässt sich "
                     "nicht anwenden, der Platz bleibt geteilt.",
                     r.gleichstandGruppe);
-    if (g->wertungsrichterIds.size() < groesste)
+    if (g->wertungsrichterIds.size() < groesste || gruppeHatLuecke(t, r, static_cast<int>(g - r.wrGruppen.begin())))
         return satz("Gleichstand: In der WR-Gruppe „%1“ ist ein Wertungsrichter ausgefallen. Dafür gibt es keine Regel, der Platz bleibt geteilt.",
                     r.gleichstandGruppe);
     return {};

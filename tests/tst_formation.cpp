@@ -622,6 +622,106 @@ private slots:
         QVERIFY2(hinweis(unten).contains(QStringLiteral("nicht gelost")), qPrintable(hinweis(unten)));
     }
 
+    // Gegenprüfung zu R3-DTV-Z-01 (N1): Fällt zugleich ein oberer aus, sind die Gruppen wieder gleich groß. Die untere ist
+    // trotzdem unvollständig, auch wenn jemand gar nicht antrat. Ausfälle wie im Programm mit Vermerk.
+    void gleichstandNachAusfallUntenUndOben()
+    {
+        const Regelwerk &rw = tso("2027");
+        for (const int n : {6, 8}) {
+            const int je = n / 2;
+            Turnier t = turnier(5, n);
+            QVERIFY(legeErsteRundeAn(t, true, rw, nullptr, 0, "grosses-finale"));
+            t.ablauf.runde = 0;
+            Runde &r = t.runden[0];
+            std::vector<int> unten, oben;
+            r.wertungen = {TanzWertungen(5)};
+            for (int w = 1; w <= n; ++w) {
+                (w <= je ? unten : oben).push_back(w);
+                for (int s = 0; s < 5; ++s) // die unteren setzen Nr. 1 vor Nr. 2, die oberen umgekehrt
+                    r.wertungen[0][static_cast<std::size_t>(s)].push_back(s > 1 ? s + 1 : (w <= je) == (s == 0) ? 1 : 2);
+            }
+            r.wrGruppen[0].wertungsrichterIds = unten;
+            r.wrGruppen[1].wertungsrichterIds = oben;
+            const auto hinweis = [](const Turnier &x) {
+                std::string s;
+                for (const std::string &h : werteEndrundeImTurnier(x, x.runden[0]).hinweise)
+                    s += h + "\n";
+                return QString::fromStdString(s);
+            };
+            const auto faelltAus = [](Turnier &x, int id) { return nimmWertungsrichterHeraus(x, id) && streicheAusLaufenderRunde(x, 0, id); };
+            QCOMPARE(platz(t, 1), (Platzbereich{1, 1}));
+
+            QVERIFY(faelltAus(t, je) && faelltAus(t, n));
+            QCOMPARE(t.runden[0].wrGruppen[0].wertungsrichterIds.size(), t.runden[0].wrGruppen[1].wertungsrichterIds.size());
+            QCOMPARE(platz(t, 1), (Platzbereich{1, 2}));
+            QVERIFY2(hinweis(t).contains(QStringLiteral("In der WR-Gruppe „untere“ ist ein Wertungsrichter ausgefallen")), qPrintable(hinweis(t)));
+            Turnier nichtDa = t; // rechnet mit einer Kopie der Runde ohne Nr. 5
+            nichtDa.runden[0].ausfaelle.push_back({5, 0, Ausfallart::NichtAngetreten, {}});
+            QVERIFY(nieGestartet(nichtDa, 5));
+            QCOMPARE(platz(nichtDa, 1), (Platzbereich{1, 2}));
+            // Lift: Mehrheit aller, nicht der verbliebenen unteren
+            Turnier lift = t;
+            for (int w = 1; w < je; ++w)
+                lift.runden[0].lifts.push_back({1, "Vortrag", w});
+            QVERIFY2(!hinweis(lift).contains(QStringLiteral("17.6")), qPrintable(hinweis(lift)));
+
+            // Ein vollwertiger Ersatz in der Gruppe ist keine Lücke.
+            Turnier ersetzt = t;
+            Runde &e = ersetzt.runden[0];
+            Gerichtswechsel w;
+            w.altId = je;
+            w.neuId = 99;
+            ersetzt.ablauf.gerichtswechsel.push_back(w);
+            e.wertungsrichterIds.push_back(99);
+            e.wrGruppen[0].wertungsrichterIds.push_back(99);
+            QCOMPARE(gleichstandGruppeHindernis(ersetzt, e), std::string());
+
+            // Beide zurückgenommen: wieder vollzählig. Ebenso nach neuer Losung, und die Rücknahme danach hält die Gruppen gleich groß.
+            Turnier zurueck = t, gelost = t;
+            loseWrGruppen(gelost, 0, 7);
+            QCOMPARE(gleichstandGruppeHindernis(gelost, gelost.runden[0]), std::string());
+            for (Turnier *x : {&zurueck, &gelost}) {
+                for (int i = 0; i < 2; ++i)
+                    QVERIFY(nimmGerichtswechselZurueck(Veranstaltung(), *x, "2027-03-06T21:00:00", "Irrtum", ""));
+                QCOMPARE(wrGruppenHindernis(*x, x->runden[0]), std::string());
+                QCOMPARE(gleichstandGruppeHindernis(*x, x->runden[0]), std::string());
+            }
+            QCOMPARE(platz(zurueck, 1), (Platzbereich{1, 1}));
+        }
+    }
+
+    // Gegenprüfung zu R3-DTV-Z-02 (N3): Nach der Auswertung sind Ausfall, Ersatz und Losen ausgeblendet. Der Grund nennt den
+    // Weg über die Wertung, und der geht.
+    void stichrundeMitUngerademGerichtNenntWeg()
+    {
+        const Regelwerk &rw = tso("2027");
+        Turnier t = turnier(4, 6, "AT");
+        QVERIFY(legeErsteRundeAn(t, true, rw));
+        kreuze(t.runden[0], {6, 5, 4, 3});
+        QVERIFY(legeNaechsteRundeAn(t, 0, 4, Rundenart::Endrunde, rw));
+        t.ablauf.runde = 1;
+        t.runden[1].wrGruppen[0].wertungsrichterIds = {1, 2, 3};
+        t.runden[1].wrGruppen[1].wertungsrichterIds = {4, 5, 6};
+        t.runden[1].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 3, 4, 2, 3, 4}, {4, 2, 3, 4, 2, 3}, {3, 4, 2, 3, 4, 2}}};
+        const auto endrunde = t.runden[1].wertungen;
+        QVERIFY(nimmWertungsrichterHeraus(t, 6)); // erst für die Stichrunde
+        const auto setzeAn = [&rw](Turnier &x, std::string *f) { return legeStichrundeAn(x, stichrundeUmPlatzEins(x, rw), "2027-03-06T21:00:00", "TL", rw, f, 7); };
+        std::string f;
+        QVERIFY(!setzeAn(t, &f));
+        const QString grund = QString::fromStdString(f);
+        for (const char *weg : {"stehen 5", "‹ Zurück", "Ersatz einsetzen", "weiteren Wertungsrichter herausnehmen"})
+            QVERIFY2(grund.contains(QString::fromUtf8(weg)), qPrintable(grund));
+        QVERIFY2(!grund.contains(QStringLiteral("zurücknehmen")) && !grund.contains(QStringLiteral("neu losen")), qPrintable(grund));
+        Turnier ersatz = t, weniger = t;
+        QVERIFY(setzeErsatzwertungsrichter(ersatz, 6, 7, "TL"));
+        QVERIFY(nimmWertungsrichterHeraus(weniger, 5));
+        for (Turnier *x : {&ersatz, &weniger}) {
+            QVERIFY2(setzeAn(*x, &f), f.c_str());
+            QCOMPARE(x->runden[1].wertungen, endrunde);
+            QCOMPARE(x->stichrunden[0].wrGruppen[0].wertungsrichterIds.size(), x->stichrunden[0].wrGruppen[1].wertungsrichterIds.size());
+        }
+    }
+
     // Befund R3-DTV-Z-02 vom 1.1.2027: Mit fünf Wertungsrichtern geht es nicht in die nächste Runde, der Grund nennt die Auswege.
     void ungeradesGerichtNenntAuswege()
     {

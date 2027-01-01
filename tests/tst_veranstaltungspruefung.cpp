@@ -646,6 +646,25 @@ private slots:
             QVERIFY2(b.turnierId != 2, qPrintable(alle(e)));
         QCOMPARE(zahl(e, "zulässig ("), 0); // das Urteil „zulässig“ ist kein Befund
     }
+
+    // Gegenprüfung zu KW3-2 (N2): schon bei nur zwei Turnieren, und neben „bei den meisten anderen“ nicht doppelt.
+    void kombinationMitStartgeldNurInEinem()
+    {
+        Veranstaltung v = sauber();
+        v.turniere[1].startklasse = "B";
+        v.turniere[0].startgeld = 1000;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "Gemeinsam getanzt"), 0);
+        QCOMPARE(kombiniere(v, 1, 2, "Beauftragter", "2027-03-01"), std::string());
+        NUR(v, "Gemeinsam getanzt, aber nur für", H, 2, Pruefstelle::Startgeld);
+        Turnier drittes = turnier(v, 3);
+        drittes.uhrzeit = "19:00";
+        drittes.startgeld = 1000;
+        v.turniere.push_back(drittes);
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "Gemeinsam getanzt"), 1);
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "Kein Startgeld eingetragen"), 0);
+        v.turniere[1].startgeld = 1000;
+        QCOMPARE(zahl(pruefeVeranstaltung(v), "Gemeinsam getanzt"), 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstVeranstaltungspruefung)

@@ -543,6 +543,8 @@ void kombiniertTest(Hauptfenster &f)
     v.turniere[1].startgruppe = "Jun. II";
     v.turniere[0].turnierNummer = "5101";
     v.turniere[1].turnierNummer = "5102";
+    v.turniere[0].startgeld = 1500;
+    v.turniere[1].startgeld = 0;
     // Ein Paar je Turnier (dasselbe Paar in beiden verhindert die Kombination).
     auto &m1 = v.turniere[1].meldungen;
     m1.erase(std::remove_if(m1.begin(), m1.end(),
@@ -557,7 +559,8 @@ void kombiniertTest(Hauptfenster &f)
     f.setzeVeranstaltung(v);
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
     AblaufSeite *a = tf->ablauf();
-    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    QString gefragt;
+    a->setzeRueckfrage([&gefragt](const QString &, const QString &text) { gefragt += text; return true; });
     QStringList meldungen;
     a->setzeMeldung([&](const QString &, const QString &text) { meldungen << text; });
     tf->waehleReiter(0);
@@ -572,6 +575,9 @@ void kombiniertTest(Hauptfenster &f)
                && t0.meldungen.back().ursprungTurnierId == t1.id,
            QStringLiteral("Kombiniertes Turnier: über „Kombinieren“ verknüpft, Meldungen des Partners übernommen (%1+%2 → %3) %4")
                .arg(n0).arg(n1).arg(t0.meldungen.size()).arg(meldungen.join(QStringLiteral(" | "))));
+    pruefe(gefragt.contains(QStringLiteral("Gemeinsam getanzt, aber nur für")) && f.veranstaltung().turniere[1].startgeld == 0,
+           QStringLiteral("Kombiniertes Turnier: Die Rückfrage nennt das fehlende Startgeld des Partners (%1)").arg(gefragt));
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
     const bool gesperrt = !a->weiter() && a->statusZeile()->toolTip().contains(QStringLiteral("6.2.7"));
     pruefe(gesperrt, QStringLiteral("Kombiniertes Turnier: Start gesperrt, bis die Genehmigung eingetragen ist (TSO F I 6.2.7): %1")
                          .arg(a->statusZeile()->toolTip()));

@@ -29,6 +29,11 @@ const Turnier *fuehrendesTurnier(const Veranstaltung &v, const Turnier &t);
 // Partnerturniere eines führenden Turniers, die es gibt (in der Reihenfolge von
 // `kombination.mitTurnierIds`).
 std::vector<const Turnier *> partnerturniere(const Veranstaltung &v, const Turnier &fuehrend);
+// Gemeinsam getanzte Turniere, von denen nur ein Teil ein Startgeld hat: Die Paare der übrigen schulden nichts. Hinweis
+// mit den Titeln, sonst leer. Ein bewusst eingetragener Betrag 0 ist von „nichts eingetragen“ nicht zu unterscheiden.
+std::string startgeldluecke(const std::vector<const Turnier *> &gemeinsam);
+// Das führende Turnier und seine Partner, wenn `t` ein führendes ist; sonst leer.
+std::vector<const Turnier *> gemeinsamGetanzt(const Veranstaltung &v, const Turnier &t);
 // Führendes oder Partnerturnier.
 bool istKombiniert(const Veranstaltung &v, const Turnier &t);
 // Ursprungsturnier einer Meldung im (führenden) Turnier `t`.

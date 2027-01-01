@@ -682,6 +682,22 @@ private:
                  satz("Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.", anzeigetag(tag), betragText(g.jeTag), g.fundstelle,
                       static_cast<int>(std::count_if(summen.begin(), summen.end(), [&g](const auto &x) { return x.second > g.jeTag; }))));
         }
+        // Gemeinsam getanzt zählt schon ein einziges ohne Startgeld: Seine Paare schulden nichts.
+        std::set<int> luecken;
+        for (const Turnier &t : m_v.turniere) {
+            const auto gemeinsam = gemeinsamGetanzt(m_v, t);
+            std::string x = startgeldluecke(gemeinsam);
+            if (x.empty())
+                continue;
+            const Turnier *stelle = nullptr;
+            for (const Turnier *g : gemeinsam)
+                if (g->startgeld == 0 && offen(g->id)) {
+                    stelle = stelle ? stelle : g;
+                    luecken.insert(g->id);
+                }
+            if (stelle)
+                dazu(stelle->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, std::move(x));
+        }
         // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
         for (const Verband verband : kVerbaende) {
             std::vector<const Turnier *> ohne;
@@ -698,7 +714,8 @@ private:
             // Haben es die meisten, ist es beim Rest vermutlich vergessen; sonst ist es Absicht.
             if (ohne.size() * 2 < alle)
                 for (const Turnier *t : ohne)
-                    dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, satz("Kein Startgeld eingetragen, bei den meisten anderen Turnieren schon."));
+                    if (!luecken.count(t->id))
+                        dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, satz("Kein Startgeld eingetragen, bei den meisten anderen Turnieren schon."));
         }
         if (umfang(Bereich::Startgeld).geprueft == 0)
             umfang(Bereich::Startgeld).nichtGeprueft = satz("In keinem Turnier ist ein Startgeld eingetragen.");

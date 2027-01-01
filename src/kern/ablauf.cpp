@@ -3282,6 +3282,12 @@ static void stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestr
         if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
             if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
                 ids.push_back(id);
+    // Nach seinem Ausfall neu gelost: in die kleinste Gruppe.
+    if (g.wrGruppen.empty() && !r.wrGruppen.empty() && !wrGruppe(r, id)
+        && std::none_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &x) { return x.wertungsrichterIds.empty(); }))
+        std::min_element(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &a, const Wrgruppe &b) {
+            return a.wertungsrichterIds.size() < b.wertungsrichterIds.size();
+        })->wertungsrichterIds.push_back(id);
     normalisiere(t);
 }
 
