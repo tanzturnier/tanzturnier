@@ -23,7 +23,22 @@ private:
     std::unique_ptr<Teil> m;
 };
 
-// D3-1: Solange Digi-Runden freigegeben oder Gegenstellen verbunden sind, darf der Rechner nicht einschlafen.
+// Windows kennt je Programmfaden nur eine Einstellung, kein Zählen: Die zweite Anforderung überschriebe die erste, und die
+// erste Freigabe höbe alle auf (R4-VA-1). Der Zähler setzt nach jedem Schritt, was die noch offenen zusammen brauchen.
+class Wachzaehler {
+public:
+    enum class Zustand { Frei, Rechner, RechnerUndBildschirm };
+    explicit Wachzaehler(std::function<void(Zustand)> setze) : m_setze(std::move(setze)) {}
+    void nimm(bool bildschirm);
+    void gib(bool bildschirm);
+
+private:
+    void setze() const;
+    std::function<void(Zustand)> m_setze;
+    int m_rechner = 0, m_bildschirm = 0; // Anforderungen ohne und mit Bildschirm
+};
+
+// D3-1: Solange Digi-Runden freigegeben, Gegenstellen verbunden oder Check-in-Terminals in Betrieb sind, darf der Rechner nicht einschlafen.
 bool mussWachBleiben(const Webserver &server, int arbeitsplaetze);
 
 // Prüft den Bedarf regelmäßig und hält den Rechner so lange wach; der Bildschirm darf ausgehen.

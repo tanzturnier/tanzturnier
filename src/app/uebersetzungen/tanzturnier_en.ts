@@ -2937,6 +2937,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>starts before the previous round has ended</translation>
     </message>
     <message>
+        <source>Formationsturniere JMC nicht mit anderen Turnieren geschachtelt</source>
+        <translation>JMC formation competitions not interleaved with other competitions</translation>
+    </message>
+    <message>
+        <source>zwischen den Runden tanzt „%1“; Ausnahmen entscheidet der Gebietsbeauftragte, bei Bundesligaturnieren der DTV-Beauftragte JMC</source>
+        <translation>“%1” dances between the rounds; exceptions are decided by the regional officer, for Bundesliga competitions by the DTV officer for JMC</translation>
+    </message>
+    <message>
         <source>davor nur %1 von %2 Minuten Pflichtpause</source>
         <translation>only %1 of %2 minutes mandatory break before it</translation>
     </message>
@@ -5557,6 +5565,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>A couple can only be added in a round judged with marks.</translation>
     </message>
     <message>
+        <source>Nr. %1 ist disqualifiziert und tanzt nicht mehr mit.</source>
+        <translation>No. %1 has been disqualified and no longer dances.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist schon ausgeschieden (%2).</source>
+        <translation>No. %1 has already been eliminated (%2).</translation>
+    </message>
+    <message>
         <source>Nr. %1 steht schon in der Runde.</source>
         <translation>No. %1 is already in the round.</translation>
     </message>
@@ -7387,6 +7403,18 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
     <message>
         <source>Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.</source>
         <translation>No. %1 is temporarily hidden: not visible to the public, does not dance on.</translation>
+    </message>
+    <message>
+        <source>%1 wertet in diesem Turnier und leitet es zugleich (%2). Beides zusammen ist nicht vorgesehen.</source>
+        <translation>%1 is adjudicating this competition and also officiating in it (%2). The two together are not intended.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (%2) ist anwesend, tanzt aber nicht mit. Ohne das Paar gewertet: %3.</source>
+        <translation>No. %1 (%2) is present but is not dancing. Judged without the couple: %3.</translation>
+    </message>
+    <message>
+        <source>Nächster Schritt: Die Turnierleitung entscheidet. Bleibt es dabei, das Paar im Check-in auf „fehlt“ stellen; dann verschwindet dieser Hinweis.</source>
+        <translation>Next step: the competition management decides. If it stays that way, set the couple to “absent” in the check-in; this note then disappears.</translation>
     </message>
     <message>
         <source>vor Herausnehmen eines Paares</source>

@@ -16,6 +16,7 @@
 #include "kern/kombiniert.h"
 #include "kern/nachtrag.h"
 #include "kern/partnerlosung.h"
+#include "kern/personalplan.h"
 #include "kern/fundstellen.h"
 #include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
@@ -2125,6 +2126,30 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
     return weiterHindernis(v, t, k).text;
 }
 
+std::vector<std::string> doppelrollenHinweise(const Veranstaltung &v, const Turnier &t)
+{
+    // Wertungsrichter und Turnierleitung sind getrennte Listen: dieselbe Nummer, sonst derselbe Name.
+    const auto gleich = [](const Wertungsrichter &w, const Funktionaer &f) {
+        if (!w.verbandsId.empty() && !f.verbandsId.empty())
+            return w.verbandsId == f.verbandsId;
+        if (!w.wdsfId.empty() && !f.wdsfId.empty())
+            return w.wdsfId == f.wdsfId;
+        return !namensschluessel(w.name).empty() && namensschluessel(w.name) == namensschluessel(f.name);
+    };
+    std::vector<std::string> l;
+    const auto pruefe = [&](Planrolle rolle, int id, const std::string &name) {
+        const Funktionaer *f = id && rolleVorgesehen(t, rolle) ? findeFunktionaer(v, id) : nullptr;
+        for (int wr : f ? t.wertungsrichterIds : std::vector<int>())
+            if (const Wertungsrichter *w = findeWertungsrichter(v, wr); w && gleich(*w, *f))
+                l.push_back(satz("%1 wertet in diesem Turnier und leitet es zugleich (%2). Beides zusammen ist nicht vorgesehen.", f->name, name));
+    };
+    pruefe(Planrolle::Turnierleiter, t.rollen.turnierleiterId, verbandDesTurniers(t) == Verband::TAF ? satz("Supervisor") : satz("Turnierleiter"));
+    for (int id : t.rollen.beisitzerIds)
+        pruefe(Planrolle::Beisitzer, id, satz("Beisitzer"));
+    pruefe(Planrolle::Chairperson, t.rollen.chairmanId, satz("Chairperson"));
+    return l;
+}
+
 namespace {
 
 // Prüfung des Wertungsgerichts für den Ablauf, ohne das, was dort schon der
@@ -2159,6 +2184,11 @@ std::vector<Pruefhinweis> gerichtshinweise(const Veranstaltung &v, const Turnier
         if (!(p.abweichung && unterMindestzahl) && !(p.zahl && t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter))
             && !(p.abweichung && z.status != WrZahl::InOrdnung))
             h.push_back(std::move(p));
+    for (std::string &x : doppelrollenHinweise(v, t)) {
+        Pruefhinweis p{Pruefhinweis::Schwere::Warnung, std::move(x)};
+        p.vermerk = true;
+        h.push_back(std::move(p));
+    }
     return h;
 }
 
@@ -2212,12 +2242,13 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
     // Vor der ersten Wertung lässt sich das Gericht noch ändern: seine Zahl steht auch dort noch im Kasten.
     const bool erste = (t.ablauf.schritt == Ablaufschritt::Rundenermittlung || t.ablauf.schritt == Ablaufschritt::Wertung) && t.ablauf.runde == 0
                        && !wertungsgerichtGesperrt(t);
-    if ((t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin && !erste)
-        || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
+    if (t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
         || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
         return w;
-    for (std::string &x : nachtragHinweise(v, t))
+    for (std::string &x : nachtragHinweise(v, t)) // in jedem Schritt: Sonst fällt das Paar erst am Ende auf (R4-GV-1)
         w.push_back({Startwarnung::Thema::Nachtrag, Pruefhinweis::Schwere::Warnung, std::move(x)});
+    if (t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin && !erste)
+        return w;
     if (std::string x = sperrHinweisErsteRunde(v, t); !x.empty())
         w.push_back({Startwarnung::Thema::Sperre, Pruefhinweis::Schwere::Warnung, std::move(x)});
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
@@ -2225,6 +2256,8 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
             w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
     if (erste)
         return w;
+    for (std::string &x : doppelrollenHinweise(v, t))
+        w.push_back({Startwarnung::Thema::Wertungsgericht, Pruefhinweis::Schwere::Warnung, std::move(x)});
     if (const std::string a = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !a.empty())
         w.push_back({Startwarnung::Thema::Anwesenheit, Pruefhinweis::Schwere::Fehler, a});
     else if (!t.wertungsrichterIds.empty() && !wrCheckinGenutzt(v, t))
@@ -2944,6 +2977,24 @@ std::string paarFehltHindernis(const Turnier &t, int ri, int nr)
     const auto m = std::find_if(t.meldungen.begin(), t.meldungen.end(), [nr](const Meldung &x) { return x.startnummer == nr; });
     if (nr <= 0 || m == t.meldungen.end() || m->status == Meldestatus::Abgemeldet)
         return satz("Nr. %1 ist in diesem Turnier nicht gemeldet.", nr);
+    const std::vector<int> dq = disqualifizierte(t);
+    if (std::find(dq.begin(), dq.end(), nr) != dq.end()) // R4-BC-2
+        return satz("Nr. %1 ist disqualifiziert und tanzt nicht mehr mit.", nr);
+    return {};
+}
+
+std::string paarFehltHinweis(const Turnier &t, int ri, int nr)
+{
+    if (ri <= 0 || ri >= static_cast<int>(t.runden.size()) || istHoffnungsrunde(t, ri)) // dort tanzt gerade, wer noch nicht weiter ist
+        return {};
+    for (int i = ri - 1; i >= 0; --i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        const auto in = [nr](const std::vector<int> &l) { return std::find(l.begin(), l.end(), nr) != l.end(); };
+        if (in(r.direktWeiter)) // an der Hoffnungsrunde vorbei qualifiziert
+            return {};
+        if (in(r.startnummern))
+            return satz("Nr. %1 ist schon ausgeschieden (%2).", nr, rundenName(t, i));
+    }
     return {};
 }
 

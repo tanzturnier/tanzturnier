@@ -609,6 +609,27 @@ private slots:
         }
     }
 
+    // R4-MT-3: Eine Korrektur löste den Gleichstand auf; die nie getanzte Stichrunde stand auf dem Tablet weiter als offen.
+    void ueberholteStichrundeWarntNicht()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[3];
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.platzVon = 1;
+        s.platzBis = 2;
+        s.freiePlaetze = 1;
+        s.startnummern = {401, 402};
+        s.taenze = {"A", "B"};
+        s.wertungen.assign(2, std::vector<std::vector<int>>(2, std::vector<int>(3, 0)));
+        t.stichrunden = {s};
+        const auto richtig = t.runden[0].wertungen;
+        t.runden[0].wertungen = {{{1, 2, 1}, {2, 1, 2}, {3, 3, 3}}, {{2, 1, 2}, {1, 2, 1}, {3, 3, 3}}};
+        QVERIFY(leitungTeil(v, t, QStringLiteral("ergebnis"), -1)["warnung"].toString().contains(QStringLiteral("Stichrunde um Platz 1")));
+        t.runden[0].wertungen = richtig;
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("ergebnis"), -1)["warnung"].toString(), QString());
+    }
+
     // MT3-2: Der Rechner gibt über den Ereigniskanal ein Lebenszeichen.
     void lebenszeichen()
     {

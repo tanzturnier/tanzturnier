@@ -2223,6 +2223,38 @@ static QString rollenname(const Turnier &t, Planrolle r)
     return {};
 }
 
+// R4-DTV-Z-02: nach dem Kopieren dieselbe Warnung wie bei der Auswahl von Hand, für alle Ziele in einer Meldung. Gesperrt wird nichts.
+static void warneKopierteLeitung(QWidget *eltern, const Veranstaltung &v, const std::vector<std::pair<int, Rollen>> &vorher)
+{
+    QStringList texte;
+    std::optional<EsvBestand> bestand; // nur laden, wenn sich etwas geändert hat
+    for (const auto &[index, rollen] : vorher) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(index)];
+        Turnier alt = t;
+        alt.rollen = rollen;
+        for (const Planrolle r : {Planrolle::Turnierleiter, Planrolle::Beisitzer, Planrolle::Chairperson}) {
+            const std::vector<int> schon = eingeteilte(alt, r);
+            for (int id : eingeteilte(t, r)) {
+                const Funktionaer *f = std::find(schon.begin(), schon.end(), id) == schon.end() ? findeFunktionaer(v, id) : nullptr;
+                if (!f)
+                    continue;
+                if (!bestand)
+                    bestand = esvBestand();
+                if (const QString w = leitungslizenzWarnung(*f, t, *bestand); !w.isEmpty())
+                    texte << QStringLiteral("%1, %2: %3").arg(anzeigeTitel(t, index), rollenname(t, r), w);
+            }
+        }
+    }
+    if (!texte.isEmpty()) {
+        if (leitungslizenzErsatz())
+            leitungslizenzErsatz()(texte.join(u'\n'));
+        else
+            Systemmeldung::warning(eltern, EsvLizenzDialog::tr("Turnierleiterlizenz prüfen"), texte.join(u'\n'));
+    }
+    for (const auto &[index, rollen] : vorher) // nur WDSF, sonst ohne Wirkung
+        warneDjLizenz(eltern, v, v.turniere[static_cast<std::size_t>(index)], rollen);
+}
+
 std::unique_ptr<QDialog> TurnierSeite::kopierdialog(bool leitung)
 {
     const Turnier *t = turnier();
@@ -2340,10 +2372,15 @@ std::unique_ptr<QDialog> TurnierSeite::kopierdialog(bool leitung)
             nach.push_back(index(id));
         if (quelle < 0 || nach.empty())
             return;
+        std::vector<std::pair<int, Rollen>> vorher;
+        for (int i : nach)
+            if (i >= 0)
+                vorher.emplace_back(i, turniere[static_cast<std::size_t>(i)].rollen);
         if (!leitung)
             kopiereWertungsrichter(*m_k.v, quelle, nach);
         kopiereTurnierleitung(*m_k.v, quelle, nach, rollen());
         m_k.geaendert();
+        warneKopierteLeitung(this, *m_k.v, vorher);
     });
     return dialog;
 }
@@ -2385,6 +2422,8 @@ void TurnierSeite::pruefeWertungsrichter()
     for (const Pruefhinweis &p : pruefeWertungsgericht(wertungsgerichtslage(*m_k.v, *t, 0))) // Vereine, Doppelrollen wie vor dem Start
         if (!p.zahl && !p.abweichung)
             w << kernText(p.text);
+    for (const std::string &x : doppelrollenHinweise(*m_k.v, *t)) // R4-BC-1
+        w << kernText(x);
     m_wrWarnung->setText(w.join(QLatin1Char('\n')));
 }
 
@@ -2501,11 +2540,22 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
                                const std::function<QString(const QString &, const QString &)> &abfrage)
 {
     const auto hinweise = pruefeLeitungswechsel(t.rollen, neu, turnierHatBegonnen(t), verbandDesTurniers(t));
-    if (hinweise.empty())
+    // R4-BC-1: Übernimmt während des Turniers jemand die Leitung, der hier wertet, gehört auch das in Frage und Bericht.
+    std::vector<std::string> doppelt;
+    if (turnierHatBegonnen(t)) {
+        Turnier danach = t;
+        danach.rollen = neu;
+        doppelt = doppelrollenHinweise(v, danach);
+        const std::vector<std::string> schon = doppelrollenHinweise(v, t);
+        std::erase_if(doppelt, [&schon](const std::string &x) { return std::find(schon.begin(), schon.end(), x) != schon.end(); });
+    }
+    if (hinweise.empty() && doppelt.empty())
         return true;
     QStringList texte;
     for (const auto &h : hinweise)
         texte << kernText(h.text);
+    for (const std::string &x : doppelt)
+        texte << kernText(x);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
     const bool d22 = verbandDesTurniers(t) != Verband::TAF && (t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds); // D 2.2 nennt die Chairperson nicht
     const QString frage = texte.join(QLatin1Char('\n'))
@@ -2538,6 +2588,8 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
         text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
     if (t.rollen.chairmanId != neu.chairmanId)
         text += satz("Chairperson gewechselt: %1 → %2. ", name(t.rollen.chairmanId), name(neu.chairmanId));
+    for (const std::string &x : doppelt)
+        text += x + " ";
     vermerke(t, jetzt, "Turnierleitung",
              text + (d22 ? satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()) : satz("Begründung: %1", grund.toStdString())));
     return true;
@@ -2568,6 +2620,7 @@ void TurnierSeite::rolleGewaehlt()
     }
     const Rollen vorher = std::exchange(t->rollen, neu);
     m_k.geaendert();
+    pruefeWertungsrichter();
     warneLeitungslizenz(this, *m_k.v, *t, vorher);
 }
 

@@ -119,8 +119,12 @@ Turniere kopieren …“ im Reiter „Wertungsrichter“ nimmt auf Wunsch die ga
 - Was der Verband des Ziels nicht kennt, wird dort nicht eingetragen: Turnierleiter und Beisitzer
   bei der WDSF, Beisitzer und Chairperson beim TAF. Annahme: Ein Turnierleiter ist bei der WDSF
   freiwillig und wird dort von Hand eingetragen; der Turnierleiter wird beim TAF Supervisor.
-- Lizenz, Überschneidungen und „wertet und leitet zugleich“ prüft das Kopieren nicht; das zeigen
-  wie sonst diese Seite und „Veranstaltung prüfen …“.
+- Fehlt jemandem in einem Ziel die Turnierleiterlizenz, nennt das Programm nach dem Kopieren Turnier,
+  Aufgabe und Person in einer Meldung, wie bei der Auswahl von Hand; bei der WDSF ebenso die DJ-Lizenz.
+  Es warnt nur, kopiert ist trotzdem (Nutzerentscheidung 2027-01-01).
+- Überschneidungen prüft das Kopieren nicht; das zeigen wie sonst diese Seite und „Veranstaltung prüfen …“.
+  „Wertet und leitet zugleich“ steht als Hinweis im Reiter „Wertungsrichter“ und vor dem Start, nach der
+  ersten Runde auch im Turnierbericht. Gesperrt wird nicht.
 
 ## Nicht gebaut
 

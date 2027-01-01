@@ -3056,6 +3056,28 @@ private slots:
                                        QStringLiteral("2. 101"), QStringLiteral("1. 100")}));
     }
 
+    // R4-MT-3: Eine Korrektur löste den Gleichstand auf; die nie getanzte Stichrunde sperrte Siegerehrungsliste und Urkunden weiter.
+    void ueberholteStichrundeSperrtNicht()
+    {
+        Veranstaltung w = mitRunden();
+        const Veranstaltung ohneGleichstand = w;
+        geteilterPlatz(w, 0);
+        Turnier &t = w.turniere[0];
+        Stichrunde s = stichrundeMit(t, Stichrundenzweck::PlatzEins, 100, 101, 1, 2, false);
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz)
+                std::fill(x.begin(), x.end(), 0);
+        t.stichrunden.push_back(s);
+        Urkundenauftrag a;
+        a.turnierIndex = 0;
+        QVERIFY(erzeuge(w, {Liste::Siegerehrungsliste, 0}).fehler.contains(QStringLiteral("Stichrunde um Platz 1")));
+        QVERIFY(urkunden(w, a).fehler.contains(QStringLiteral("Stichrunde um Platz 1")));
+        t.runden = ohneGleichstand.turniere[0].runden; // berichtigt: Platz 1 ist eindeutig
+        QVERIFY(stichrundeUeberholt(t, s));
+        QCOMPARE(erzeuge(w, {Liste::Siegerehrungsliste, 0}).fehler, QString());
+        QCOMPARE(urkunden(w, a).fehler, QString());
+    }
+
     void siegerehrungNachStichrunde()
     {
         // Platz 1 geteilt (100/101), Stichrunde um Platz 1 entscheidet für 100.
@@ -3601,6 +3623,7 @@ private slots:
         QVERIFY(!nichtVerfuegbar(ohne, {Liste::Siegerehrungsliste, 0}).isEmpty());
         // Angesetzte, nicht ausgewertete Stichrunde um Platz 1
         Veranstaltung s = mitRunden();
+        geteilterPlatz(s, 0); // ohne Gleichstand hielte sie nichts auf (R4-MT-3)
         Stichrunde st = stichrundeMit(s.turniere[0], Stichrundenzweck::PlatzEins, 100, 101, 1, 2, false);
         st.wertungen[0][0][0] = 0;
         s.turniere[0].stichrunden.push_back(st);

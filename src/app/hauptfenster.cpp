@@ -722,7 +722,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             return;
         const auto w = std::ranges::find(m_veranstaltung.wertungsrichter, wr, &Wertungsrichter::id);
         const QString wer = w == m_veranstaltung.wertungsrichter.end() ? QString::number(wr) : QString::fromStdString(w->kennung.empty() ? w->name : w->kennung);
+        if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) { // inzwischen disqualifiziert oder aufgenommen
+            Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
+            return;
+        }
+        const std::string raus = paarFehltHinweis(*t, ri, nr);
         if (Systemmeldung::bestaetige(this, tr("Paar fehlt auf dem Bogen"),
+                                      (raus.empty() ? QString() : kernText(raus) + QStringLiteral("\n\n")) +
                                       tr("Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.\n\nIn die Runde aufnehmen? Alle Geräte bekommen das "
                                          "Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.")
                                           .arg(wer, QString::fromStdString(rundenName(*t, ri))).arg(nr),

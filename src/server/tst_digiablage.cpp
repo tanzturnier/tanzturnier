@@ -161,6 +161,46 @@ private slots:
         wachhalterFabrik() = {};
     }
 
+    // R4-VA-1: Unter Windows hob das Ende einer Anforderung auch die andere auf, und die zweite überschrieb die erste.
+    void wachhaltenZaehltDieAnforderungen()
+    {
+        using Z = Wachzaehler::Zustand;
+        QList<Z> gesetzt;
+        Wachzaehler z([&](Z s) { gesetzt << s; });
+        z.nimm(true);  // Videoausgabe
+        z.nimm(false); // Digis: Der Bildschirm bleibt an
+        QCOMPARE(gesetzt, (QList<Z>{Z::RechnerUndBildschirm, Z::RechnerUndBildschirm}));
+        z.gib(true); // Video aus: Der Rechner bleibt wach
+        QCOMPARE(gesetzt.last(), Z::Rechner);
+        z.nimm(true);
+        z.gib(false); // Digis weg: Die Videoausgabe läuft weiter
+        QCOMPARE(gesetzt.last(), Z::RechnerUndBildschirm);
+        z.gib(true);
+        QCOMPARE(gesetzt.last(), Z::Frei);
+    }
+
+    // R4-DB-1: Ein Check-in-Terminal fragt nur über HTTP an; der Rechner schlief ein, wenn sonst nichts verbunden war.
+    void checkinTerminalHaeltWach()
+    {
+        Webserver s;
+        s.setzeVeranstaltung(erfunden());
+        qint64 vor = 0; // so lange liegt der Kontakt zurück
+        s.terminals().setzeUhr([&vor] { return QDateTime::currentMSecsSinceEpoch() - vor; });
+        QVERIFY(!mussWachBleiben(s, 0));
+        const QString sitzung = s.terminals().koppeln(s.terminals().code(), QStringLiteral("iPad"), QHostAddress(QStringLiteral("192.168.1.50"))).sitzung;
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QCOMPARE(s.checkinTerminals(), 1);
+        QVERIFY(mussWachBleiben(s, 0));
+        vor = 61'000; // ausgeschaltet: nach einer Minute zählt es nicht mehr
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QVERIFY(!mussWachBleiben(s, 0));
+        vor = 0;
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QVERIFY(mussWachBleiben(s, 0));
+        s.terminals().widerrufeAlle();
+        QVERIFY(!mussWachBleiben(s, 0));
+    }
+
     // R2-DB-5: Eine volle Platte beschädigte das Protokoll dauerhaft (halbe Zeile, die nächste klebte daran).
     // R2-DS-4: Ein schon vorhandenes Protokoll behielt die Leserechte für andere Konten.
     void vorhandenesProtokollNurFuerBesitzer()

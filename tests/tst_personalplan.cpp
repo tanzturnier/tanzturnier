@@ -355,6 +355,72 @@ private slots:
         QVERIFY(planeSammelersatz(v, "2027-01-01", 1, 3).empty());
     }
 
+    // R4-BC-1: Wer wertet und zugleich leitet, stand weder in der Prüfung vor dem Start noch beim Ersatz noch im Turnierbericht.
+    void wertetUndLeitetZugleich()
+    {
+        Veranstaltung v = veranstaltung({turnier(1)});
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = {1, 2};
+        v.funktionaere.clear();
+        Funktionaer f;
+        f.id = 50;
+        f.name = v.wertungsrichter[2].name; // Nr. 3 wertet hier noch nicht
+        f.verbandsId = v.wertungsrichter[2].verbandsId;
+        v.funktionaere.push_back(f);
+        const Ablaufkontext k;
+        const auto genannt = [](const std::vector<std::string> &l) {
+            return std::any_of(l.begin(), l.end(), [](const std::string &x) { return x.find("leitet es zugleich") != std::string::npos; });
+        };
+        const auto vorStart = [&] {
+            std::vector<std::string> l;
+            for (const Starthinweis &h : starthinweise(v, t, k))
+                if (h.schwere == Pruefhinweis::Schwere::Warnung) // sperrt nicht
+                    l.push_back(h.text);
+            return genannt(l);
+        };
+        const auto warnung = [&] {
+            const auto l = startwarnungen(v, t, k);
+            return std::any_of(l.begin(), l.end(), [](const Startwarnung &w) { return w.text.find("leitet es zugleich") != std::string::npos; });
+        };
+        for (const char *rolle : {"Turnierleiter", "Beisitzer", "Chairperson"}) {
+            t.rollen = {};
+            if (rolle[0] == 'T')
+                t.rollen.turnierleiterId = 50;
+            else if (rolle[0] == 'B')
+                t.rollen.beisitzerIds = {50};
+            else
+                t.rollen.chairmanId = 50;
+            t.wertungsrichterIds = {1, 2};
+            QVERIFY(!vorStart() && !warnung());
+            const auto ersatz = verstoesseNachErsatz(v, t, k, 2, 3); // Nr. 3 soll einspringen
+            QVERIFY(genannt(ersatz) && !genannt(verstoesseNachErsatz(v, t, k, 2, 4)));
+            const auto sammel = planeSammelersatz(v, kTag, 2, 3);
+            QCOMPARE(sammel.size(), size_t(1));
+            QVERIFY(genannt(sammel[0].bedenken));
+            t.wertungsrichterIds = {1, 3};
+            QVERIFY(vorStart() && warnung());
+            const auto l = doppelrollenHinweise(v, t);
+            QVERIFY(l.size() == 1 && l[0].find(rolle) != std::string::npos && l[0].find("TSO") == std::string::npos);
+            QVERIFY(!genannt(verstoesseNachErsatz(v, t, k, 1, 4))); // bestand schon vorher
+        }
+        // Protokoll und Musik sind keine Leitung; ein Namensvetter mit anderer Nummer ist eine andere Person.
+        t.rollen = {0, {}, {50}, 0, {50}};
+        QVERIFY(!vorStart());
+        t.rollen = {50, {}, {}, 0, {}};
+        v.wertungsrichter[2].verbandsId = "DE100000001";
+        v.funktionaere[0].verbandsId = "DE100000002";
+        QVERIFY(!vorStart());
+        v.funktionaere[0].verbandsId.clear();
+        QVERIFY(vorStart());
+        // Gewertet: ein Vermerk im Turnierbericht, nicht doppelt.
+        t.runden.emplace_back();
+        t.runden[0].erfassteZettel.push_back({});
+        t.runden[0].wertungsrichterIds = t.wertungsrichterIds;
+        for (int i = 0; i < 2; ++i)
+            vermerkeAbweichendeWrZahl(v, t, k, "2027-03-13T10:00:00");
+        QCOMPARE(std::count_if(t.ablauf.vermerke.begin(), t.ablauf.vermerke.end(), [](const auto &x) { return x.text.find("leitet es zugleich") != std::string::npos; }), 1);
+    }
+
     void vereinInAndererSchreibweise()
     {
         Veranstaltung v = veranstaltung({turnier(1)});

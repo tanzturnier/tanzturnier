@@ -1257,8 +1257,12 @@ bool stichrundeUmPlatzEinsOffen(const Turnier &t)
 
 std::string stichrundeHaeltErgebnisAuf(const Turnier &t, const Regelwerk &regeln)
 {
+    // Hat eine Korrektur den Gleichstand aufgelöst, hält die alte Stichrunde wie in weiterHindernis nichts mehr auf (R4-MT-3).
+    const auto erledigt = [&t](const Stichrunde &s) {
+        return s.zweck != Stichrundenzweck::Relegation && stichrundeUeberholt(t, s) && !stichrundeUmPlatzEinsOffen(t);
+    };
     for (const Stichrunde &s : t.stichrunden)
-        if (aendertPlaetze(s) && !werteStichrundeImTurnier(t, s, regeln).auswertbar)
+        if (aendertPlaetze(s) && !werteStichrundeImTurnier(t, s, regeln).auswertbar && !erledigt(s))
             return s.zweck == Stichrundenzweck::Qualifikation
                        ? satz("Die Platzierungsrunde zur Qualifikation ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.")
                        : satz("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht noch nicht fest.",
