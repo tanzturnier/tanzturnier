@@ -23,6 +23,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -119,6 +120,9 @@ const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung);
 bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung); // vollständig
 // Was von der Zahlung noch zurückgegeben werden kann; 0 bei einer Rücknahme oder unbekannter Kennung.
 Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung);
+// Von den Buchungen, die `stand` fehlen, die nicht nachzutragen sind (Kennungen): Zahlung samt vollständiger Rücknahme
+// hebt sich auf; eine Rücknahme, deren Zahlung weder im Stand noch unter den fehlenden ist, ginge allein nicht zu buchen.
+std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, const Veranstaltung &stand);
 // Buchungen eines Starters in Buchungsreihenfolge.
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId);
 

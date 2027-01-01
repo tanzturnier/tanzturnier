@@ -230,6 +230,33 @@ Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung)
     return std::max<Cent>(0, rest);
 }
 
+std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, const Veranstaltung &stand)
+{
+    std::set<std::string> r;
+    const auto fehlt = [&](const std::string &kennung) {
+        return std::any_of(fehlend.begin(), fehlend.end(), [&](const Zahlung &z) { return z.kennung == kennung; });
+    };
+    for (const Zahlung &z : fehlend) {
+        if (!z.ruecknahmeVon.empty()) {
+            if (!findeZahlung(stand, z.ruecknahmeVon) && !fehlt(z.ruecknahmeVon))
+                r.insert(z.kennung);
+            continue;
+        }
+        Cent rest = z.betrag; // eine Teilerstattung gehört mit ihrer Zahlung nachgetragen
+        std::vector<std::string> ruecknahmen;
+        for (const Zahlung &x : fehlend)
+            if (x.ruecknahmeVon == z.kennung) {
+                rest += x.betrag;
+                ruecknahmen.push_back(x.kennung);
+            }
+        if (!ruecknahmen.empty() && rest <= 0) {
+            r.insert(z.kennung);
+            r.insert(ruecknahmen.begin(), ruecknahmen.end());
+        }
+    }
+    return r;
+}
+
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId)
 {
     std::vector<const Zahlung *> r;

@@ -1734,34 +1734,17 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
             if (e.veranstaltung == m_kennung && e.bereich == kPruefStartgeld)
                 for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray())
                     inPruefliste.insert(w.toObject().value(QStringLiteral("kennung")).toString());
-    // Nur was vollständig zurückgegeben ist, hebt sich auf; eine Teilerstattung gehört mit ihrer Zahlung in die Liste.
-    // Fehlt die Zahlung am Hauptrechner, steht aber nicht unter den fehlenden, fällt ihre Rücknahme für sich weg.
-    for (const Gemerkt &r : std::as_const(fehlend))
-        if (!r.z.ruecknahmeVon.empty() && !findeZahlung(*m_empfangen, r.z.ruecknahmeVon)
-            && std::none_of(fehlend.cbegin(), fehlend.cend(), [&](const Gemerkt &z) { return z.z.kennung == r.z.ruecknahmeVon; }))
-            zurueckgenommen << QString::fromStdString(r.z.kennung);
-    for (const Gemerkt &z : std::as_const(fehlend)) {
-        if (!z.z.ruecknahmeVon.empty())
-            continue;
-        Cent rest = z.z.betrag;
-        QStringList ruecknahmen;
-        for (const Gemerkt &r : std::as_const(fehlend))
-            if (r.z.ruecknahmeVon == z.z.kennung) {
-                rest += r.z.betrag;
-                ruecknahmen << QString::fromStdString(r.z.kennung);
-            }
-        if (!ruecknahmen.isEmpty() && rest <= 0) {
-            zurueckgenommen << QString::fromStdString(z.z.kennung);
-            for (const QString &k : std::as_const(ruecknahmen))
-                zurueckgenommen << k;
-        }
-    }
+    std::vector<Zahlung> ohne;
+    for (const Gemerkt &g : std::as_const(fehlend))
+        ohne.push_back(g.z);
+    for (const std::string &k : nichtNachzutragen(ohne, *m_empfangen))
+        zurueckgenommen << QString::fromStdString(k);
     QJsonArray zahlungen, starter;
     QSet<int> genannt;
     int eigene = 0;
     for (const Gemerkt &g : std::as_const(fehlend)) {
         const QString kennung = QString::fromStdString(g.z.kennung);
-        if (zurueckgenommen.contains(kennung)) { // Zahlung und Rücknahme fehlen beide: hebt sich auf
+        if (zurueckgenommen.contains(kennung)) { // hebt sich auf oder ginge allein nicht zu buchen
             if (g.eigene)
                 bleiben << g.o;
             continue;

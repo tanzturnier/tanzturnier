@@ -351,6 +351,24 @@ private slots:
         QVERIFY(verein("TSC Blau") != a.vereine.end() && verein("TSC Blau")->starter == 2);
     }
 
+    // Was in die Prüfliste gehört, wenn der Hauptrechner eine ältere Fassung geöffnet hat (R2-KW-5): Eine Rücknahme,
+    // deren Zahlung weder dort steht noch nachzutragen ist, darf nicht allein hinein.
+    void ruecknahmeOhneIhreZahlung()
+    {
+        Veranstaltung stand = veranstaltung();
+        const Zahlung a = zahlung("z-a", 1, 1500);
+        Zahlung voll = ruecknahmeVon(a, "r-voll", "", "", "");
+        Zahlung teil = ruecknahmeVon(a, "r-teil", "", "", "");
+        teil.betrag = -500;
+        using S = std::set<std::string>;
+        QCOMPARE(nichtNachzutragen({voll}, stand), S{"r-voll"}); // allein: weg
+        QCOMPARE(nichtNachzutragen({teil}, stand), S{"r-teil"});
+        QCOMPARE(nichtNachzutragen({a, voll}, stand), (S{"z-a", "r-voll"}));
+        QCOMPARE(nichtNachzutragen({a, teil}, stand), S{});
+        QVERIFY(bucheZahlung(stand, a).empty()); // Zahlung steht dort: Rücknahme nachtragen
+        QCOMPARE(nichtNachzutragen({voll}, stand), S{});
+    }
+
     void ruecknahmeAlsGegenbuchung()
     {
         Veranstaltung v = veranstaltung();
