@@ -96,7 +96,7 @@ Kennzeichnung in diesem Dokument:
   - Keine Übernahme von Inhalten (Vorlagen, Hilfetexte, Vereinsdatenbank), keiner Lizenzlogik und nicht des Erscheinungsbilds.
 - **ESV und WDSF.** Abruf ist frei, der Versand braucht das Lizenzmodul des Verbands (ADR-26). Der Versand ist nur gegen Nachbauten geprüft.
 - **Personendaten.** Echte Personendaten kommen nie ins Repository oder in Tests.
-- **Druck nur über Vorschau.** Kein Autodruck, auch nicht beim Check-in (Nutzerentscheidung, `Annahmen::keinAutodruck`).
+- **Druck nur über Vorschau.** Kein Autodruck, auch nicht beim Check-in (Nutzerentscheidung, `src/kern/annahmen.h`).
 - **Regelquellen.** Testfälle stammen aus öffentlichen Quellen (TSO Anhang 2, öffentliche Skating-Beispiele), nicht aus fremdem Programmcode.
 - **Lizenz.** Qt-LGPL-Auflagen beim Ausliefern sind noch zu klären.
 - **Zertifizierung.** Nach TSO 2027 C 16.1 nötig. Das Verfahren für Fremdsoftware ist unbekannt.
@@ -153,7 +153,7 @@ flowchart LR
 |---|---|
 | Plattformunabhängig, offline, alles aus einer Hand | Native Desktop-Anwendung mit Qt 6 / C++20. Druck, PDF, HTTP, WebSocket und Paketierung kommen aus Qt. |
 | Regelkonformität prüfbar | Fachlogik im reinen C++-Kern (`src/kern`) ohne Oberfläche und ohne Dateien. Tests gegen öffentliche Beispiele. |
-| Regelwerk änderbar | Regelvarianten als Daten je Fassung (`regelwerk/dtv-tso-2026.json`, `dtv-tso-2027.json`, `dtv-aufstieg.json`); Fassung je Veranstaltung (ADR-11). Offene Regelfragen als benannte Schalter an einer Stelle (`src/kern/annahmen.h`). |
+| Regelwerk änderbar | Regelvarianten als Daten je Fassung (`regelwerk/dtv-tso-2026.json`, `dtv-tso-2027.json`, `dtv-aufstieg.json`); Fassung je Veranstaltung (ADR-11). Festlegungen zu offenen Regelfragen an einer Stelle (`src/kern/annahmen.h`). |
 | Datensicherheit | Eine Datei je Veranstaltung. Atomares Speichern über temporäre Datei. Entprelltes automatisches Speichern nach jeder Änderung. |
 | Bedienung unter Zeitdruck | Geführter Ablauf im Kern (`kern/ablauf.h`): Sperrgründe für „Weiter", Hinweise, Übergänge. Die Oberfläche zeigt nur an. |
 | Digitale Wertung ohne App-Installation | Eingebetteter Webserver. Wertungsrichter öffnen eine Web-App im Browser per QR-Code. |
@@ -494,7 +494,7 @@ sequenceDiagram
 ```
 
 - Auslosungen werden beim Druck nie erzeugt. Listen nehmen die gespeicherte `Runde::auslosung`.
-- Es gibt keinen Weg zum Drucker ohne Vorschau (`Annahmen::keinAutodruck`).
+- Es gibt keinen Weg zum Drucker ohne Vorschau (`src/kern/annahmen.h`).
 - Sprache: Der Kern liefert keine Sprache. Wo er bisher fertige deutsche Sätze für Ausdrucke baute (Schrittbegrenzung, Stichrundenergebnis), gibt er die Befunde zusätzlich als Daten (`schritthinweise`, `stichrundenBericht`); der Druck setzt sie über seine Begriffstabelle deutsch oder englisch zusammen. Die deutschen Kern-Texte bleiben für Oberfläche und HTML-Export.
 - Ergebnisliste nach Stichrunde um Platz 1 (2026-12-20): Wo eine Stichrunde entschieden hat (`Ergebniszeile::nachStichrunde`), nimmt die Ergebnisliste Platz und Reihenfolge aus `gesamtergebnisImTurnier` (Regelzelle „SR“, Ergebnissatz als Hinweis); alle übrigen Zeilen bleiben die der Skating-Auswertung. Die Wertungstabelle zeigt weiter den Rechenweg der Endrunde. HTML nahm die Plätze schon aus dem Gesamtergebnis und schreibt den Stichrundensatz englisch aus `stichrundenBericht` (deutsch unverändert `stichrundenText`).
 - Moderationslisten rechnen nichts selbst: Plätze aus `gesamtergebnisImTurnier`, Freigabe „Endergebnis steht fest“ wie die Ergebnisliste, Auswahl der vorzustellenden Paare aus `kern/vorstellung.h` – dieselbe Funktion nutzt die Tablet-Seite der Turnierleitung (`server/leitungsdaten.cpp`).
@@ -618,7 +618,7 @@ flowchart TB
 - `regelwerk/dtv-tso-<fassung>.json`: Wettbewerbsarten → Startgruppen, Startklassen, Turnierarten mit Tänzen, Turnierformen mit Wertungsrichterzahl, je TSO-Fassung eine Datei mit Feld `fassung`. Als Qt-Ressourcen eingebunden; das Hauptfenster lädt alle und stellt die der Veranstaltung bereit.
 - Tänze je Klasse (`taenzeJeKlasse`): `ohne` lässt Tänze weg (D), `anzahl` lässt unter den übrigen wählen (E: ein Tanz, TSO F I 3.2, seit 2026-12-27). Was die TSO nicht festlegt, rät das Programm nicht: In der E-Klasse ist kein Tanz vorbelegt, und die Prüfung sperrt, bis einer gewählt ist. Ein neues Turnier („Hauptgruppe D Standard“, `vorlageTurnier`) bekommt die Tänze seiner Klasse. Ein Klassenwechsel auf der Turnierseite zieht die Tänze mit, wenn die neue Klasse andere tanzt (D, E gegenüber den übrigen), aber nur ohne angelegte Runden und nur, wenn die Tänze bisher der alten Klasse oder der ganzen Turnierart entsprachen; eine eigene Auswahl bleibt (`wechsleStartklasse`). Veranstaltungen behalten ihren eingebetteten Regelstand, bis jemand beim Öffnen wechselt.
 - `regelwerk/dtv-aufstieg.json`: Aufstiegstabelle. Berechnung ist abgeschaltet (`Veranstaltung::aufstiegBerechnen = false`).
-- `src/kern/annahmen.h`: Nutzerentscheidungen zu Regelfragen, die die TSO nicht eindeutig beantwortet (F1–F11, `keinAutodruck`). Eine Stelle, benannte Schalter; die meisten dokumentieren nur, was der Kern fest umsetzt. Der Turnierbericht listet sie nicht auf.
+- `src/kern/annahmen.h`: Nutzerentscheidungen zu Regelfragen, die die TSO nicht eindeutig beantwortet (F1–F11, kein Autodruck, AJS, Beschluss, Sternchen). Eine Stelle; Schalter nur für F4, F10 und F11, alles Übrige als Kommentar. Der Turnierbericht listet sie nicht auf.
 - Rechenregeln, die sich zwischen Fassungen unterscheiden, stehen seit ADR-17 in den Regeldateien (Kreuzvorgabetabelle, Sternchen, Pausen, seit 2026-12-19 auch Endrundengröße, 7er-Endrunde, Zwischenrundenhöchstzahl und Pausentext). Der Kern fragt keine Fassungskennung ab (Test `keineFassungsvergleicheImKern`).
 - Sternchenpaare (seit 2026-12-20): gleiche Bauweise wie die WDSF-Freilose, aber nach `regeln.sternchen` (Formen, Schwelle, Tabelle 4.2.4.5). Kernfunktionen in `rundenablauf.h` (`sternchenWirksam`, `sternchenInFolgerunde`, `sternchenHinweise`); `legeErsteRundeAn`/`legeNaechsteRundeAn` lassen die Gesetzten aus bzw. fügen sie ein. Kein neues Modellfeld (`Meldung::gesetztFuerRunde` gab es schon), Speicherformat unverändert.
 - Aufstieg durch Beschluss (seit 2026-12-20, TSO 2027 D 5.5.6, F I 7.2.4): Modellfeld `Meldung::beschluss` (`AufstiegDurchBeschluss`: erfasst, Bemerkung, Zeitpunkt), additiv als JSON-Objekt `aufstiegDurchBeschluss` an der Meldung (fehlt = kein Beschluss). Regeln im Kern `kern/beschluss.*` (Zulässigkeit nach Turnierform/Klasse/Ergebnis, Setzen/Rücknahme mit Vermerk, Sperre nach Abschluss bzw. Rückfrage nach gespeicherter ESV-Datei), genutzt von Ablauf-Maske, ESV (`aufstieg` = 2), Druck und HTML. Ob die Regel gilt, steht in der Regeldatei (optionale Fundstellen-Schlüssel `aufstiegDurchBeschluss` für Paare, `aufstiegDurchBeschlussSolo` für Solo/Synchro Duo, beide in TSO 2026 und 2027; `beschlussErsatzbestaetigung[Solo]` nur 2027 für die Hinweise auf LTV-Ersatzbestätigung). Keine Fassungsvergleiche im Kern.
@@ -860,7 +860,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 ### ADR-09: Kein Autodruck
 
 - Entscheidung: Jeder Druck läuft über die Vorschau. Keine Autodruck-Profile, auch nicht beim Check-in.
-- Begründung: Nutzerentscheidung (`Annahmen::keinAutodruck`). Kontrolle vor jedem Druck.
+- Begründung: Nutzerentscheidung (`src/kern/annahmen.h`). Kontrolle vor jedem Druck.
 - Folgen: Gilt auch je Arbeitsplatz im künftigen Mehrplatzbetrieb.
 
 ### ADR-10: Hauptrechner wird von Hand bestimmt (für den Mehrplatzbetrieb)

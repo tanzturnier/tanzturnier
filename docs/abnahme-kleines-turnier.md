@@ -86,7 +86,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 
 ## Vom Nutzer entschieden
 
-Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschieden 2026-12-19). Die meisten Schalter dokumentieren nur, was der Kern fest umsetzt. Der Turnierbericht listet die Festlegungen nicht auf; er nennt nur einzelne Anwendungsfälle, z. B. Zettel mit abweichender Kreuzzahl (F11) und Entscheidungen, zu denen es einen Vermerk gibt (F1, F2):
+Die Festlegungen stehen in `src/kern/annahmen.h` (entschieden 2026-12-19). Einen Schalter haben nur F4, F10 und F11; die übrigen sind dort als Kommentar festgehalten. Der Turnierbericht listet die Festlegungen nicht auf; er nennt nur einzelne Anwendungsfälle, z. B. Zettel mit abweichender Kreuzzahl (F11) und Entscheidungen, zu denen es einen Vermerk gibt (F1, F2):
 
 - **F1** Weniger Wertungsrichter als vorgesehen (z. B. drei beim offenen Turnier): nur mit Genehmigung (D 8.1.8); Start gesperrt bis zur Bestätigung (geändert 2026-12-19, „Regelkonform umstellen“). → Zeile 14
 - **F2** WR fällt aus: Weiterwerten mit den übrigen; Ersatz nach Turnierbeginn durch die Chairperson (D 6.2, D 8.2), ohne sie mit Warnung und Angabe, wer entschieden hat, vor Beginn durch den TL (D 4.4); gilt für TSO 2026 und 2027 (geändert 2026-12-19 und 2026-12-29). → Zeile 18
