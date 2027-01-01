@@ -52,7 +52,9 @@ private:
     std::map<QString, QString> m_kennwoerter;
 };
 
-// Der Geheimspeicher des Programms (System mit Sitzungs-Zwischenspeicher).
+// Der Geheimspeicher des Programms (System mit Sitzungs-Zwischenspeicher). Mit der Umgebungsvariablen
+// TANZTURNIER_OHNE_SCHLUESSELBUND nur der Arbeitsspeicher: Testläufe setzen sie (main.cpp). Für macOS ist jeder
+// frische Bau ein fremdes Programm und fragte sonst nach dem Kennwort des Schlüsselbunds.
 Geheimspeicher &geheimspeicher();
 // Ersetzt ihn (Tests, Selbsttest); nullptr = wieder der des Systems.
 void setzeGeheimspeicher(std::unique_ptr<Geheimspeicher> speicher);
