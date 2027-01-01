@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 126 behoben, 8 zurückgestellt, 5 offen, 3 trifft nicht zu.
+**142 verschiedene Befunde:** 128 behoben, 8 zurückgestellt, 3 offen, 3 trifft nicht zu.
 
 ## Wie gezählt ist
 
@@ -167,11 +167,11 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 | MT3-5 | „Qualifizierte Paare“ zählt Freilose mit und nennt „0“ Kreuze; bei absoluter Wertung steht bei allen „0“ | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | behoben: Commit 67554a95; teamMatchUndFuenfWerte, Gegenprobe rot; ihre Prüfung steht hinter der von OP-4 und war allein nicht rot |
 | MT3-6 | Wer einmal eine Runde antippt, bleibt am Tablet auf ihr stehen | `src/server/web/app.js` | behoben: Commit eca889aa; tests/leitung-tablet.mjs, Gegenprobe rot |
 | MT3-7 | Siegerehrungsliste einer Formation endet beim Großen Finale | `src/druck/moderationslisten.cpp`, `src/kern/kombiniert.cpp` | behoben: Commit 121a505c; ergebnislisteFormation, Gegenprobe rot |
-| OP-1 | Webseite, Saalmonitor, Feed, Video: nach Wertungskorrektur altes Feld mit neuen Kreuzen ohne Hinweis | `src/app/videoszene.cpp`, `src/feed/feed.cpp`, `src/html/htmlexport.cpp`, `src/server/monitorfolge.cpp` | offen |
+| OP-1 | Webseite, Saalmonitor, Feed, Video: nach Wertungskorrektur altes Feld mit neuen Kreuzen ohne Hinweis | `src/app/videoszene.cpp`, `src/feed/feed.cpp`, `src/html/htmlexport.cpp`, `src/server/monitorfolge.cpp` | behoben: Commit ba7bf8bb,a645762c,18e0c4ee,e20b1710; auch Seite, Feed und Monitor-Auslosung der nächsten Runde halten das Feld zurück; Gegenprobe rot |
 | OP-2 | Regionalliga Formation nach „Finals anlegen“: Aushang und Saalmonitor nennen das Kleine Finale nicht | `src/druck/listen.cpp`, `src/server/monitorfolge.cpp` | behoben: Commit b6e0424c,18e0c4ee; kleinesFinaleGenannt, Gegenprobe rot; Aushang ohne eigenen Test |
 | OP-4 | WDSF-Formation (AJS): „Qualifizierte Formationen“ druckt 0 Kreuze, „Wertungstabelle gesamt“ 0,000 | `src/druck/listen.cpp`, `src/druck/wertungslisten.cpp` | behoben: Commit 67554a95; teamMatchUndFuenfWerte, Gegenprobe rot |
 | OP-6 | Webseite: Finaltabelle rundet AJS-Punkte auf eine Stelle | `src/html/htmlexport.cpp` | behoben: Commit 73d547f1,3ca96ec3,Abschlusscommit; Selbsttest wdsf-formation (Finale auf der Webseite) und tst_vergleichslauf; kein eigener Unit-Test |
-| R2-DTV-1 | Die Webseite zeigt bei Deutschen Meisterschaften, Deutschland-Cups und Ranglistenturnieren schon vor dem Start Startnummern, was die TSO verbietet. | `src/html/htmlexport.cpp`, `src/html/htmlexport.h` | offen |
+| R2-DTV-1 | Die Webseite zeigt bei Deutschen Meisterschaften, Deutschland-Cups und Ranglistenturnieren schon vor dem Start Startnummern, was die TSO verbietet. | `src/html/htmlexport.cpp`, `src/html/htmlexport.h` | behoben: Commit 448174a2,e20b1710; Webseiten, Feed „entries“ (number 0, nach Namen), Saalmonitor, TV-Dateien (Feld leer); eine gemeinsame Funktion startnummernVerdeckt; Gegenprobe rot (tst_feed, tst_monitor, tst_tvexport); TSO-Wortlaut nicht nachgelesen |
 | R2-DTV-Z-01 | Die gedruckte Wertungstabelle der Endrunde zeigt bei Gleichstand einen anderen Rechenweg als die TSO; die Plätze stimmen. | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | zurückgestellt: Soll-Rechenweg der TSO nirgends belegt; ohne Beispiel nicht geändert |
 | R2-DTV-Z-02 | Bei kombinierten Turnieren fehlen im Teilergebnis die Zahl der geschlagenen Paare und im Aushang der Platz in der eigenen Startgruppe. | `src/druck/listen.cpp`, `src/kern/auswertung.cpp` | behoben: Commit 70e2cf38; kombiniertTeillisten, Gegenprobe rot |
 | R2-DTV-Z-03 | Bei papierhafter Durchführung fehlt auf den DTV-Unterlagen die Unterschriftslinie für die Chairperson. | `src/druck/unterlagen.cpp` | behoben: Commit 2043361e; chairpersonLinieBeimDtv, Gegenprobe rot; Nacharbeit 3ca96ec3 |
