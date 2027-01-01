@@ -3,6 +3,7 @@
 #include "app/paarsperre.h"
 #include "tabellenaufbau.h"
 #include "esvlizenzen.h"
+#include "einstellungsseiten.h"
 #include "gestaltung.h"
 #include "ordner.h"
 #include "wdsflizenzen.h"
@@ -1524,16 +1525,11 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             if (m_k.turnierlisteLoslassen)
                 m_k.turnierlisteLoslassen();
         });
-        if (Systemmeldung::question(this, tr("Turnier löschen"),
-                                  tr("„%1“ mit Startliste und allen Wertungen löschen? Die Starter bleiben in "
-                                     "der zentralen Liste.")
-                                      .arg(anzeigeTitel(*t, m_turnier)))
-            != QMessageBox::Yes)
-            return;
-        auto &liste = m_k.v->turniere;
         const int platz = m_turnier;
-        liste.erase(liste.begin() + platz);
-        m_k.struktur(std::min(platz, static_cast<int>(liste.size()) - 1));
+        if (!TurniereSeite::darfLoeschen(m_k, this, platz))
+            return;
+        entferneTurnier(*m_k.v, platz); // gibt die Meldungen eines Partnerturniers zurück
+        m_k.struktur(std::min(platz, static_cast<int>(m_k.v->turniere.size()) - 1));
     });
 }
 
