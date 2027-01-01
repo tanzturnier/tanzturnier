@@ -156,13 +156,13 @@
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- Weiter in die Endrunde
-    s Nr. | Paar | Verein | Kreuze
-       101 |  |  | 0
-       103 |  |  | 0
-       104 |  |  | 0
-       105 |  |  | 0
-       106 |  |  | 0
-       107 |  |  | 0
+    s Nr. | Paar | Verein | Punkte
+       101 |  |  | 30,900
+       103 |  |  | 33,550
+       104 |  |  | 33,000
+       105 |  |  | 31,466
+       106 |  |  | 33,100
+       107 |  |  | 33,000
     h 6 von 8 Paaren erreichen die Endrunde.
 === runde 0/1 qualifizierte
   fehler Nach der Endrunde gibt es keine weitere Runde.
@@ -455,8 +455,8 @@
     k Regelwerk: WDSF Competition Rules 2027, Revision 8
     k Ablauf: einzel
     s Runde | Bausteine
-       Vorrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
-       Endrunde | Auswertung: ajs-3; Planung: wdsf-open-runden@1; Planung: ajs-geltung@1
+       Vorrunde | Auswertung: ajs-3; Planung: Rundenfolge nach WDSF Open; Planung: absolute Wertung nach Regelwerk; Startfolge: geloste Gruppen; Auswahl: Auswahl der Weiterkommenden nach TSO; Platzierung: Platzierung nach Rangfolge
+       Endrunde | Auswertung: ajs-3; Planung: Rundenfolge nach WDSF Open; Planung: absolute Wertung nach Regelwerk
   -- Besondere Vorkommnisse
     k Keine.
     u Chairperson: –
@@ -505,8 +505,8 @@
     k Rules: WDSF Competition Rules 2027, revision 8
     k Procedure: einzel
     s Round | Building blocks
-       First round | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
-       Final | Scoring: ajs-3; Planning: wdsf-open-runden@1; Planning: ajs-geltung@1
+       First round | Scoring: ajs-3; Planning: WDSF Open round sequence; Planning: absolute judging as ruled; Running order: drawn heats; Selection: selection of couples going through; Placing: places by ranking
+       Final | Scoring: ajs-3; Planning: WDSF Open round sequence; Planning: absolute judging as ruled
   -- Special incidents
     k None.
     u Chairperson: –
@@ -559,7 +559,7 @@
   angabe> Turnierart: Standard
   -- 
     s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107
-       Ergebnis der Vorrunde | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000
+       Ergebnis der Vorrunde | 26,100 | 30,900 | 28,876 | 33,550 | 33,000 | 31,466 | 33,100 | 33,000
        Qual. für die Endrunde |  | X |  | X | X | X | X | X
        Ergebnis der Endrunde |  | 28,376 |  | 32,500 | 33,126 | 30,326 | 33,084 | 30,916
        Platz von | 8 | 6 | 7 | 3 | 1 | 5 | 2 | 4
@@ -577,7 +577,7 @@
   angabe> Discipline: Standard
   -- 
     s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107
-       Result of the First round | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000
+       Result of the First round | 26.100 | 30.900 | 28.876 | 33.550 | 33.000 | 31.466 | 33.100 | 33.000
        Qual. for the Final |  | X |  | X | X | X | X | X
        Result of the Final |  | 28.376 |  | 32.500 | 33.126 | 30.326 | 33.084 | 30.916
        Place from | 8 | 6 | 7 | 3 | 1 | 5 | 2 | 4
@@ -594,15 +594,15 @@
   angabe> Turnierart: Standard
   -- Vorrunde → Endrunde
     k 8 Paare, Kreuzvorgabe 6, weiter: 6 Paare
-    s Nr. | Paar | Verein | Kreuze | Ergebnis
-       100 |  |  | – | ausgeschieden 8.
-    *  101 |  |  | – | weiter
-       102 |  |  | – | ausgeschieden 7.
-    *  103 |  |  | – | weiter
-    *  104 |  |  | – | weiter
-    *  105 |  |  | – | weiter
-    *  106 |  |  | – | weiter
-    *  107 |  |  | – | weiter
+    s Nr. | Paar | Verein | Punkte | Ergebnis
+    *  103 |  |  | 33,550 | weiter
+    *  106 |  |  | 33,100 | weiter
+    *  104 |  |  | 33,000 | weiter
+    *  107 |  |  | 33,000 | weiter
+    *  105 |  |  | 31,466 | weiter
+    *  101 |  |  | 30,900 | weiter
+       102 |  |  | 28,876 | ausgeschieden 7.
+       100 |  |  | 26,100 | ausgeschieden 8.
 === turnier 0 en qualifikation
   kopf Qualification overview | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
@@ -613,15 +613,15 @@
   angabe> Discipline: Standard
   -- First round → Final
     k 8 couples, marks required 6, qualified: 6 couples
-    s No. | Couple | Club | Marks | Result
-       100 |  |  | – | eliminated 8
-    *  101 |  |  | – | qualified
-       102 |  |  | – | eliminated 7
-    *  103 |  |  | – | qualified
-    *  104 |  |  | – | qualified
-    *  105 |  |  | – | qualified
-    *  106 |  |  | – | qualified
-    *  107 |  |  | – | qualified
+    s No. | Couple | Club | Points | Result
+    *  103 |  |  | 33.550 | qualified
+    *  106 |  |  | 33.100 | qualified
+    *  104 |  |  | 33.000 | qualified
+    *  107 |  |  | 33.000 | qualified
+    *  105 |  |  | 31.466 | qualified
+    *  101 |  |  | 30.900 | qualified
+       102 |  |  | 28.876 | eliminated 7
+       100 |  |  | 26.100 | eliminated 8
 === turnier 0 de deckblatt
   kopf Deckblatt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -1739,6 +1739,7 @@
        106 |  | 
        107 |  | 
     h Reihenfolge nach Startnummer. 8 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -1756,6 +1757,7 @@
        106 |  | 
        107 |  | 
     h Reihenfolge nach Startnummer. 6 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW
 === veranstaltung medaillenspiegel
   fehler Es liegen Ergebnisse vor, aber bei keinem Turnier ist das Turnierende gesetzt. Der Medaillenspiegel zählt ein Turnier erst nach „Turnier abschließen“ im Reiter „Abschluss“.
 === veranstaltung startgeld-abrechnung
@@ -3238,6 +3240,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3272,6 +3275,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3314,6 +3318,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3348,6 +3353,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -3356,6 +3362,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -3364,6 +3371,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -3852,6 +3860,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": false,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -3916,6 +3933,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": false,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -3980,6 +4006,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": false,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -4377,12 +4412,12 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="kurz">Paar</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-er-104"><td class="f1">1.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">33,1</td><td class="zahl">1</td></tr>
-<tr id="t1-er-106"><td class="f1">2.</td><th scope="row" class="f2 zahl">106</th><td class="kurz"></td><td class="zahl">33,1</td><td class="zahl">2</td></tr>
+<tr id="t1-er-104"><td class="f1">1.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">33,126</td><td class="zahl">1</td></tr>
+<tr id="t1-er-106"><td class="f1">2.</td><th scope="row" class="f2 zahl">106</th><td class="kurz"></td><td class="zahl">33,084</td><td class="zahl">2</td></tr>
 <tr id="t1-er-103"><td class="f1">3.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">32,5</td><td class="zahl">3</td></tr>
-<tr id="t1-er-107"><td class="f1">4.</td><th scope="row" class="f2 zahl">107</th><td class="kurz"></td><td class="zahl">30,9</td><td class="zahl">4</td></tr>
-<tr id="t1-er-105"><td class="f1">5.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">30,3</td><td class="zahl">5</td></tr>
-<tr id="t1-er-101"><td class="f1">6.</td><th scope="row" class="f2 zahl">101</th><td class="kurz"></td><td class="zahl">28,4</td><td class="zahl">6</td></tr>
+<tr id="t1-er-107"><td class="f1">4.</td><th scope="row" class="f2 zahl">107</th><td class="kurz"></td><td class="zahl">30,916</td><td class="zahl">4</td></tr>
+<tr id="t1-er-105"><td class="f1">5.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">30,326</td><td class="zahl">5</td></tr>
+<tr id="t1-er-101"><td class="f1">6.</td><th scope="row" class="f2 zahl">101</th><td class="kurz"></td><td class="zahl">28,376</td><td class="zahl">6</td></tr>
 </tbody>
 </table>
 </div>
@@ -4455,14 +4490,14 @@ Endrunde
 --------
 
 Plätze je Tanz
-Platz  Nr.  Paar  Summe  LW
------  ---  ----  -----  --
-1.     104         33,1   1
-2.     106         33,1   2
-3.     103         32,5   3
-4.     107         30,9   4
-5.     105         30,3   5
-6.     101         28,4   6
+Platz  Nr.  Paar   Summe  LW
+-----  ---  ----  ------  --
+1.     104        33,126   1
+2.     106        33,084   2
+3.     103          32,5   3
+4.     107        30,916   4
+5.     105        30,326   5
+6.     101        28,376   6
 
 LW = LW
 Absolute Wertung (WDSF): veröffentlicht werden Platz und Punkte, nicht die Einzelwertungen.
@@ -4779,6 +4814,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4813,6 +4849,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4855,6 +4892,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4889,6 +4927,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -4897,6 +4936,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -4905,6 +4945,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -5393,6 +5434,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -5457,6 +5507,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -5521,6 +5580,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        101,
+        105,
+        107,
+        103,
+        106,
+        104
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {

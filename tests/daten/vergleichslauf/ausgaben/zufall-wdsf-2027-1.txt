@@ -586,8 +586,8 @@
     k Regelwerk: WDSF Competition Rules 2027, Revision 8
     k Ablauf: einzel
     s Runde | Bausteine
-       Vorrunde | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
-       Endrunde | Auswertung: skating@1; Planung: wdsf-open-runden@1
+       Vorrunde | Auswertung: Summe der Kreuze; Planung: Rundenfolge nach WDSF Open; Startfolge: geloste Gruppen; Auswahl: Auswahl der Weiterkommenden nach TSO; Platzierung: Platzierung nach Rangfolge
+       Endrunde | Auswertung: Skatingsystem; Planung: Rundenfolge nach WDSF Open
   -- Besondere Vorkommnisse
     k Keine weiteren als die oben genannten.
     u Chairperson: –
@@ -637,8 +637,8 @@
     k Rules: WDSF Competition Rules 2027, revision 8
     k Procedure: einzel
     s Round | Building blocks
-       First round | Scoring: kreuzsumme@1; Planning: wdsf-open-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
-       Final | Scoring: skating@1; Planning: wdsf-open-runden@1
+       First round | Scoring: sum of marks; Planning: WDSF Open round sequence; Running order: drawn heats; Selection: selection of couples going through; Placing: places by ranking
+       Final | Scoring: skating system; Planning: WDSF Open round sequence
   -- Special incidents
     k None other than those listed above.
     u Chairperson: –
@@ -1342,6 +1342,7 @@
        108 |  | 
        109 |  | 
     h Reihenfolge nach Startnummer. 9 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -1359,6 +1360,7 @@
        107 |  | 
        108 |  | 
     h Reihenfolge nach Startnummer. 6 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW
 === veranstaltung medaillenspiegel
   kopf Medaillenspiegel | Vergleichslauf | 01.01.2027 |  |  |  |  |  | hoch
   -- Nach Vereinen
@@ -3195,6 +3197,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E, F, G, H, I, J",
             "fertig": false,
             "index": 0,
             "laufend": false,
@@ -3430,6 +3433,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3464,6 +3468,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3510,6 +3515,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3544,6 +3550,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -3552,6 +3559,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -3560,6 +3568,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -4121,6 +4130,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -4192,6 +4210,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -4263,6 +4290,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -5408,6 +5444,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E, F, G, H, I, J",
             "fertig": false,
             "index": 0,
             "laufend": false,
@@ -5643,6 +5680,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5677,6 +5715,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5723,6 +5762,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
+    "tanzfolge": "LW",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5757,6 +5797,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -5765,6 +5806,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -5773,6 +5815,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW",
     "teil": "auslosung"
 }
 
@@ -6334,6 +6377,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -6405,6 +6457,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -6476,6 +6537,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        106,
+        104,
+        108,
+        105,
+        103,
+        107
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {

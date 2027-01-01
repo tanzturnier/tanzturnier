@@ -1139,9 +1139,9 @@
     k Regelwerk: TSO 2027, Revision 1
     k Ablauf: einzel (aus den Regeln der Fassung abgeleitet)
     s Runde | Bausteine
-       Vorrunde | Auswertung: kreuzsumme@1; Planung: einzel-tso-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
-       1. Zwischenrunde | Auswertung: kreuzsumme@1; Planung: einzel-tso-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
-       Endrunde | Auswertung: skating@1; Planung: einzel-tso-runden@1
+       Vorrunde | Auswertung: Summe der Kreuze; Planung: Rundenfolge für Einzel nach TSO; Startfolge: geloste Gruppen; Auswahl: Auswahl der Weiterkommenden nach TSO; Platzierung: Platzierung nach Rangfolge
+       1. Zwischenrunde | Auswertung: Summe der Kreuze; Planung: Rundenfolge für Einzel nach TSO; Startfolge: geloste Gruppen; Auswahl: Auswahl der Weiterkommenden nach TSO; Platzierung: Platzierung nach Rangfolge
+       Endrunde | Auswertung: Skatingsystem; Planung: Rundenfolge für Einzel nach TSO
   -- Besondere Vorkommnisse
     k Keine.
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
@@ -1184,9 +1184,9 @@
     k Rules: TSO 2027, revision 1
     k Procedure: einzel (derived from the rules of this version)
     s Round | Building blocks
-       First round | Scoring: kreuzsumme@1; Planning: einzel-tso-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
-       Semi-final | Scoring: kreuzsumme@1; Planning: einzel-tso-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
-       Final | Scoring: skating@1; Planning: einzel-tso-runden@1
+       First round | Scoring: sum of marks; Planning: round sequence for couples; Running order: drawn heats; Selection: selection of couples going through; Placing: places by ranking
+       Semi-final | Scoring: sum of marks; Planning: round sequence for couples; Running order: drawn heats; Selection: selection of couples going through; Placing: places by ranking
+       Final | Scoring: skating system; Planning: round sequence for couples
   -- Special incidents
     k None.
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
@@ -2189,6 +2189,7 @@
        122 |  | 
        123 |  | 
     h Reihenfolge nach Startnummer. 24 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW, TG, WW, SF, QS
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -2213,6 +2214,7 @@
        121 |  | 
        122 |  | 
     h Reihenfolge nach Startnummer. 13 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW, TG, WW, SF, QS
 === runde 0/2 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -2230,6 +2232,7 @@
        108 |  | 
        114 |  | 
     h Reihenfolge nach Startnummer. 6 Paare. Ohne Wertungen und Plätze.
+    h Tänze: LW, TG, WW, SF, QS
 === veranstaltung medaillenspiegel
   kopf Medaillenspiegel | Vergleichslauf | 01.01.2027 |  |  |  |  |  | hoch
   -- Nach Vereinen
@@ -5021,6 +5024,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E",
             "fertig": false,
             "index": 0,
             "laufend": false,
@@ -5031,6 +5035,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E",
             "fertig": false,
             "index": 1,
             "laufend": false,
@@ -5671,6 +5676,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 2,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5705,6 +5711,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5811,6 +5818,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "1. Zwischenrunde",
     "runde": 1,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5873,6 +5881,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 2,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -5907,6 +5916,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -5915,6 +5925,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -5923,6 +5934,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -5931,6 +5943,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -7078,6 +7091,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -7254,6 +7276,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -7430,6 +7461,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -7606,6 +7646,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 2
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -10098,6 +10147,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E",
             "fertig": false,
             "index": 0,
             "laufend": false,
@@ -10108,6 +10158,7 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "absolut": false,
             "endrunde": false,
+            "fehlen": "A, B, C, D, E",
             "fertig": false,
             "index": 1,
             "laufend": false,
@@ -10748,6 +10799,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 2,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -10782,6 +10834,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -10888,6 +10941,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "1. Zwischenrunde",
     "runde": 1,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -10950,6 +11004,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 2,
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -10984,6 +11039,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -10992,6 +11048,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -11000,6 +11057,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -11008,6 +11066,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "Endrunde",
+    "tanzfolge": "LW, TG, WW, SF, QS",
     "teil": "auslosung"
 }
 
@@ -12155,6 +12214,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde -1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -12331,6 +12399,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 0
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -12507,6 +12584,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 1
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
@@ -12683,6 +12769,15 @@ Stand: 01.12.2026, 12:00 Uhr
 === leitung 0 ergebnis runde 2
 {
     "abgeschlossen": true,
+    "siegerehrung": [
+        105,
+        107,
+        108,
+        104,
+        114,
+        106
+    ],
+    "steht": true,
     "teil": "ergebnis",
     "zeilen": [
         {
