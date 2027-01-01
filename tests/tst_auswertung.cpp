@@ -5,7 +5,6 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
-#include "kern/eingabemaske.h"
 #include "kern/checkin.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -364,28 +363,6 @@ private slots:
         // Gewertet: die Stichrunde behält ihr Gericht.
         QVERIFY(setzeErsatzwertungsrichter(t, 8, 9));
         QCOMPARE(richterDerStichrunde(t, t.stichrunden[0]), (std::vector<int>{1, 2, 6, 7, 8}));
-    }
-
-    // R2-PF-2: Die Endrunde wird je Tanz gedruckt und eingesammelt, so ist sie auch voreingestellt. Die letzte Wahl geht vor.
-    void endrundeJeTanzVoreingestellt()
-    {
-        Veranstaltung v = veranstaltung(5);
-        QVERIFY(legeErsteRundeAn(v.turniere[0], false));
-        QCOMPARE(v.turniere[0].runden[0].maske, Eingabemaske::Tanz);
-        Veranstaltung w = veranstaltung(9);
-        Turnier &t = w.turniere[0];
-        QVERIFY(legeErsteRundeAn(t, false));
-        QCOMPARE(t.runden[0].maske, Eingabemaske::Zettel);
-        kreuze(t, 0, 6);
-        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
-        QCOMPARE(t.runden[1].maske, Eingabemaske::Tanz);
-        QCOMPARE(maskeWieZuletzt(w, t, t.runden[1]), Eingabemaske::Tanz);
-        Turnier vorher = t;
-        vorher.id = 77;
-        vorher.runden[1].maske = Eingabemaske::Zettel;
-        vorher.runden[1].beendet = "2027-03-01T12:00:00";
-        w.turniere.push_back(vorher);
-        QCOMPARE(maskeWieZuletzt(w, w.turniere[0], w.turniere[0].runden[1]), Eingabemaske::Zettel);
     }
 
     // BC3-4: Fällt er mitten in der Stichrunde aus, wird sie mit den übrigen zu Ende gewertet statt hängen zu bleiben.
@@ -1719,7 +1696,6 @@ private slots:
         {
             // Zettelstand der Endrunde folgt aus den Plätzen, ohne Vermerk.
             Runde &er = t.runden[1];
-            er.maske = Eingabemaske::Zettel;
             QVERIFY(er.erfassteZettel.empty());
             QCOMPARE(weiterHindernis(v, t, k).stand, std::string("5 von 5 Zetteln erfasst"));
             const int wr = t.wertungsrichterIds[1];

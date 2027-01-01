@@ -444,14 +444,6 @@ int mindestpaareAmTurniertag(const Turnier &t, const Regelwerk &regeln)
     return regeln.regeln.runden.mindestpaareTurniertag < 2 && t.meldungen.size() >= 2 ? 1 : 2;
 }
 
-// Plätze je Tanz und verdeckt: So sind die Zettel der Endrunde geschnitten und werden eingesammelt (R2-PF-2).
-// Was zuletzt benutzt wurde, geht vor (maskeWieZuletzt).
-static void maskeWiePapier(Runde &r)
-{
-    if (erfassungsart(r) == Erfassungsart::Plaetze)
-        r.maske = Eingabemaske::Tanz;
-}
-
 bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
                       std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
 {
@@ -559,7 +551,6 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
         r.taenze = std::move(eigene);
     t.runden.clear();
-    maskeWiePapier(r);
     t.runden.push_back(r);
     normalisiere(t);
     belegeAjsVor(t, 0, regeln);
@@ -761,10 +752,10 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         // Eingabeart der Vorrunde übernehmen. Gewertet wird vom Wertungsgericht des Turniers
         // (leere Liste): Ersatz und Ausfall gelten damit auch hier (setzeWertungsrichter).
         neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
-        neu.maske = platzierung ? Eingabemaske::Zettel : vorher.maske;
+        // Wer die Kreuze nach jedem Tanz holt, holt auch die Plätze so.
+        neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
-        maskeWiePapier(neu);
         // Dieselbe Phase noch einmal (weitere Zwischenrunde nach Entscheidung der Turnierleitung): eigener Name.
         if (mehrheit && !platzierung && phase && !phase->wiederholbar && z.phase == vorher.phase)
             neu.bezeichnung = satz("%1. Zwischenrunde", ri + 1);
@@ -942,7 +933,7 @@ bool legeFinaleAn(Turnier &t, int ri, int grosses, const Regelwerk &regeln, std:
         Runde r;
         r.art = Rundenart::Endrunde;
         r.startnummern = kleines ? klein : gross;
-        maskeWiePapier(r);
+        r.maske = vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         r.siegerWeiter = kleines;
         Schrittziel z;
         z.phase = phase->id;

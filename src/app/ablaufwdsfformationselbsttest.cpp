@@ -73,7 +73,7 @@ QList<Ausnahme> beiDerWdsfOhne18(const Bild &soll, const QList<Feld> &felder)
 {
     QList<Ausnahme> l;
     for (Feld f : felder)
-        l << Ausnahme{Quelle::Meldung, f, ohne(soll[f], 18), "kein Fehler: Disqualifizierte führt die WDSF ohne Platz und Wertungen (docs/schnittstelle-wdsf.md)"};
+        l << Ausnahme{Quelle::Meldung, f, ohne(soll[f], 18).replace("17=8-9", "17=8"), "kein Fehler: Disqualifizierte führt die WDSF ohne Platz und Wertungen, 17 steht dort allein auf 8 (docs/schnittstelle-wdsf.md)"};
     return l;
 }
 } // namespace
@@ -217,19 +217,15 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
     b.pruefeOeffentlich(1);
     // 14: TQ Median 8,50, Fenster ab 7,30: 7,25 fällt weg, 8,5; + 8,5 + 8,5 + 8,75 = 34,25
     // 19: 8,25 + 7,75 + 8 + 8 = 32, gleich mit 16 (4 × 8)
-    // 17 ist Letzter der Runde, die es nicht mehr tanzt (Handbook 1.22), dahinter 18, disqualifiziert.
+    // 17 ist Letzter der Runde, die es nicht mehr tanzt (Handbook 1.22), 18 disqualifiziert: Beide teilen den letzten Platz (1.11, OP-5).
     soll2[Heats] = ohne(soll2[Heats], 18);
     soll2.insert({{Summen, "11=36,000 12=35,500 13=35,000 14=34,250 15=33,000 16=32,000 19=32,000"}, {Weiter, "11 12 13 14 15 16 19"}, {Raus, "17 18"},
-                  {Disqualifiziert, "18"}, {Plaetze, "17=8 18=9"}});
+                  {Disqualifiziert, "18"}, {Plaetze, "17=8-9 18=8-9"}});
     // Ins Finale höchstens 6, mindestens die Hälfte: 5. Platz 6 und 7 gleich: Die Chairperson nimmt alle 7 oder nur 5.
     const QStringList wahl = b.folgerunde("Finale anlegen", "Alle 7 weiter");
     b.pruefe(wahl.size() == 3 && wahl.contains("Nur 5 weiter"), QStringLiteral("Gleichstand vor dem Finale: Die Chairperson wählt (%1)").arg(wahl.join(", ")));
     nichtAngeboten();
-    // Ausgeschiedene, Ergebnisliste, Webseite, Feed und WDSF: 17 ist 8., 18 ist 9. Wie mehrere Betroffene einer Runde zu
-    // platzieren sind, sagt die WDSF nicht (docs/offene-punkte.md); hier widersprechen sich aber die Ausgaben.
-    const QString geteilt("P2: Das Rundenergebnis teilt den letzten Platz zwischen Rückzug und Disqualifikation, das Gesamtergebnis nicht");
-    const QList<Ausnahme> offen2{feedFolge, kreuzeStattPunkte(soll2[Weiter]), {Quelle::Runden, Plaetze, "17=8-9 18=8-9", geteilt}, {Quelle::Tablet, Plaetze, "17=8-9 18=8-9", geteilt},
-                                 {Quelle::Druck, Plaetze, "17=8-9 18=9", geteilt}};
+    const QList<Ausnahme> offen2{feedFolge, kreuzeStattPunkte(soll2[Weiter])};
     b.vergleiche({.name = "2. Runde entschieden", .runde = 1, .soll = soll2, .zeigt = mit(entschieden(), Quelle::Monitor, kAufDemMonitor), .ausnahmen = offen2});
     b.pruefeWerte(1, w2, soll2[Weiter], gericht2, "J 14 TQ");
     b.pruefeOeffentlich();
@@ -264,9 +260,9 @@ void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, con
     // --- Siegerehrung, Meldung, Abschluss ------------------------------------------------------------------------------
     b.weiter("zum Turnierende");
     const Bild ganz{{Starter, gemeldet}, {Ausgefallen, "23"}, {Disqualifiziert, "18"},
-                    {Plaetze, "11=1-2 12=1-2 13=3 14=4 15=5 16=6 17=8 18=9 19=7 20=10 21=11 22=12 24=13"}};
+                    {Plaetze, "11=1-2 12=1-2 13=3 14=4 15=5 16=6 17=8-9 18=8-9 19=7 20=10 21=11 22=12 24=13"}};
     b.vergleiche({.name = "Siegerehrung steht bevor", .runde = kGesamt, .soll = ganz, .zeigt = {{Quelle::Druck, {Starter, Plaetze, Disqualifiziert}}, {Quelle::Tablet, {Plaetze}}},
-                  .oeffentlich = {{Plaetze, "17=8 18=9 20=10 21=11 22=12 24=13"}}});
+                  .oeffentlich = {{Plaetze, "17=8-9 18=8-9 20=10 21=11 22=12 24=13"}}});
     b.unterlagen();
     wdsf.meldeOffizielle(f, 0); // K fehlt dort noch
     wdsf.melde(f, 0);

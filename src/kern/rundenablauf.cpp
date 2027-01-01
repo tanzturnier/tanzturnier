@@ -19,6 +19,7 @@
 #include <array>
 #include <cctype>
 #include <map>
+#include <set>
 
 namespace tz {
 
@@ -818,8 +819,11 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     const Rundenergebnis ergebnis = werteRunde(t, r);
     const Rangrichtung richtung = ergebnis.richtung;
     const bool ohneKreuze = !ergebnis.liegtVor;
+    std::set<int> letzte; // WDSF: Rückzug vor der Runde teilt den letzten Platz mit den Disqualifizierten (OP-5, wie setzeGesamtergebnis)
     for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
         const int nr = r.startnummern[i];
+        if (dqMitPlatz && i < ergebnis.starter.size() && ergebnis.starter[i].letzter)
+            letzte.insert(nr);
         if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
             continue;
         if (nieGestartet(t, nr))
@@ -872,9 +876,10 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     for (int nr : spaeter)
         ohnePlatz += nieGestartet(t, nr);
     const int erster = static_cast<int>(spaeter.size()) - ohnePlatz + 1;
+    const auto amEnde = [&](const AusgeschiedenesPaar &p) { return dqMitPlatz && (p.disqualifiziert || letzte.count(p.startnummer)); };
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
-        while (j < aus.size() && aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || (aus[j].kreuze == aus[i].kreuze && fein(aus[j].startnummer) == fein(aus[i].startnummer))))
+        while (j < aus.size() && ((amEnde(aus[i]) && amEnde(aus[j])) || (aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || (aus[j].kreuze == aus[i].kreuze && fein(aus[j].startnummer) == fein(aus[i].startnummer))))))
             ++j;
         for (std::size_t k = i; k < j; ++k) {
             if (aus[k].disqualifiziert && !dqMitPlatz)

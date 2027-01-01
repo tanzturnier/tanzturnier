@@ -97,6 +97,8 @@ Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &
                 if (nieGestartet(t, r.startnummern[s]))
                     continue;
                 x.startnummern.push_back(r.startnummern[s]);
+                if (e.starter[s].letzter)
+                    x.letzte.push_back(r.startnummern[s]);
                 x.rangschluessel.push_back(e.starter[s].letzter ? hintersterSchluessel(e.richtung) : e.starter[s].rangschluessel);
                 if (!feinrang.empty()) {
                     const auto it = feinrang.find(r.startnummern[s]);
