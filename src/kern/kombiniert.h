@@ -26,6 +26,10 @@ namespace tz {
 // Führendes Turnier, in dem ein Partnerturnier aufgegangen ist; nullptr, wenn
 // `t` kein Partnerturnier ist.
 const Turnier *fuehrendesTurnier(const Veranstaltung &v, const Turnier &t);
+
+// R2-DTV-1: Bei DM, Deutschland-Cup und Rangliste werden vor dem Start keine Startnummern veröffentlicht
+// (Webseiten, Live-Feed, Saalmonitor, TV-Dateien). „Vor dem Start“: noch keine Runde angelegt.
+bool startnummernVerdeckt(const Veranstaltung &v, const Turnier &t);
 // Partnerturniere eines führenden Turniers, die es gibt (in der Reihenfolge von
 // `kombination.mitTurnierIds`).
 std::vector<const Turnier *> partnerturniere(const Veranstaltung &v, const Turnier &fuehrend);

@@ -311,6 +311,17 @@ void TstFeed::turnierdurchlauf()
     QCOMPARE(saal.kopf("t7.entries"), u"start_list 1"_s);
     QCOMPARE(saal.dok("t7.entries")["entries"].toArray().size(), 8);
     QVERIFY(saal.hole(v).isEmpty());
+    // R2-DTV-1: Rangliste vor dem Start öffentlich ohne Startnummern, die Regie sieht sie.
+    {
+        Veranstaltung w = v;
+        w.turniere[0].turnierform = "RLT";
+        Empfaenger e(FeedZugang::Oeffentlich), r(FeedZugang::Regie);
+        e.hole(w);
+        r.hole(w);
+        for (const auto &z : e.dok("t7.entries")["entries"].toArray())
+            QCOMPARE(z.toObject()["number"].toInt(-1), 0);
+        QVERIFY(r.dok("t7.entries")["entries"].toArray()[0].toObject()["number"].toInt() > 0);
+    }
 
     // Vorrunde ausgelost
     t.runden = {runde(Rundenart::Vorrunde, {1, 2, 3, 4, 5, 6, 7, 8}, 4)};
@@ -349,6 +360,8 @@ void TstFeed::turnierdurchlauf()
         Empfaenger e(FeedZugang::Oeffentlich);
         e.hole(w);
         QVERIFY(!e.zeilen("t7.r1.round").join(u'|').contains(u" q"_s));
+        // OP-1: Auch die nächste Runde nennt ihr Feld nicht.
+        QVERIFY(e.dok("t7.r2.round").contains("results") && e.dok("t7.r2.round")["results"].toArray().isEmpty());
     }
     const QJsonObject vier = saal.dok("t7.r1.round")["results"].toArray()[3].toObject();
     QCOMPARE(vier["total"].toInt(), 5);

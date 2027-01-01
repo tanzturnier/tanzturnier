@@ -223,6 +223,8 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln);
 // anderes Feld als das der angelegten Folgerunde. Anders als feldNachKorrekturOffen auch, solange die Runde nach
 // „Zurück“ noch offen ist. Leer = passt oder mit Begründung behalten (additiv 2026-12-31).
 std::string folgefeldWarnung(const Turnier &t, int ri, const Regelwerk &regeln);
+// OP-1: Das Feld der Runde `ri` widerspricht den Wertungen davor und wird öffentlich zurückgehalten.
+bool feldZurueckgehalten(const Turnier &t, int ri, const Regelwerk &regeln);
 
 // Paare, deren Anwesenheit vor der ersten Runde noch offen ist (ohne Sternchenpaare
 // und Freilose, die erst in einer späteren Runde einsteigen).

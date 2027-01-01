@@ -206,10 +206,19 @@ private:
         for (const Meldung &m : t_.meldungen)
             if (m.status != Meldestatus::Abgemeldet)
                 l.push_back(&m);
-        std::stable_sort(l.begin(), l.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+        // R2-DTV-1: verdeckt nach Namen geordnet und mit „number“ 0 (das Schema verlangt das Feld).
+        const bool verdeckt = !regie_ && startnummernVerdeckt(v_, t_);
+        std::stable_sort(l.begin(), l.end(), [&](const Meldung *a, const Meldung *b) {
+            if (!verdeckt)
+                return a->startnummer < b->startnummer;
+            const Starter *x = findeStarter(v_, a->starterId), *y = findeStarter(v_, b->starterId);
+            return x && y && std::tie(x->partner.nachname, x->partner.vorname) < std::tie(y->partner.nachname, y->partner.vorname);
+        });
         QJsonArray a;
         for (const Meldung *m : l) {
             QJsonObject z = zeile(m->startnummer, static_cast<int>(a.size()) + 1);
+            if (verdeckt)
+                z["number"] = 0;
             if (!startet(*m))
                 z["irm"] = "DNS";
             a.append(z);
@@ -325,6 +334,11 @@ private:
                 taenze[i] = o;
             }
         d.inhalt["dances"] = taenze;
+        if (feldZurueckgehalten(t_, ri, regeln_)) { // OP-1: widersprüchliches Feld weder Gruppen noch Paare
+            d.status = QStringLiteral("start_list");
+            d.inhalt["results"] = QJsonArray();
+            return d;
+        }
         QJsonArray gruppen;
         for (const auto &tanz : r.auslosung.gruppen) {
             QJsonArray g;
