@@ -910,7 +910,7 @@ Videoszene zeitplanSzene(const Veranstaltung &v, const Videowahl &w)
 {
     const QDateTime jetzt = w.jetzt.isValid() ? w.jetzt : QDateTime::currentDateTime();
     const std::string zeit = jetzt.toString(Qt::ISODate).left(19).toStdString();
-    const Programm p = berechneProgramm(v, programmtag(v, zeit), zeit);
+    const Programm p = berechneProgramm(v, programmtag(v, zeit), zeit, aktiveSprache() == Oberflaechensprache::Englisch);
     const Programmflaeche *f = flaecheZu(p, v, w.turnier);
     if (!f)
         return leereSzene(tr("Der Zeitplan ist noch nicht veröffentlicht."));

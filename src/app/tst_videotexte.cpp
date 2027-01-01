@@ -4,6 +4,7 @@
 #include "../../tests/testregelwerk.h"
 #include "kern/ajs.h"
 #include "kern/stammdaten.h"
+#include "kern/zeitplan.h"
 #include "videoausgabe.h"
 
 #include <QtTest>
@@ -110,6 +111,24 @@ class TstVideotexte : public QObject
     Q_OBJECT
 
 private slots:
+    // R2-TV-1: „Zeitplan“ und „Als Nächstes“ nennen die Runden bei der WDSF englisch.
+    void zeitplanBeiDerWdsfEnglisch()
+    {
+        Veranstaltung v = gedreht();
+        QVERIFY(planeTurnierEin(v, 1, "2027-03-13", 0));
+        v.zeitplan.tage.at(0).beginn = "14:00";
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        for (Videobild b : {Videobild::Zeitplan, Videobild::AlsNaechstes}) {
+            Videowahl w = wahl(b);
+            w.jetzt = QDateTime::fromString(QStringLiteral("2027-03-01T12:00:00"), Qt::ISODate);
+            const Videoszene s = baueVideoszene(v, w);
+            QString alles = s.titel + u'|' + s.untertitel;
+            for (const Videozeile &z : s.zeilen)
+                alles += u'|' + z.mitte + u'|' + z.rechts;
+            QVERIFY2(alles.contains(QStringLiteral("Final")) && !alles.contains(QStringLiteral("Endrunde")), qPrintable(alles + s.hinweis));
+        }
+    }
+
     // „Kiss and Cry“ zählte die bisherigen Tänze mit, bei den Punkten und beim Platz.
     void kissAndCryZaehltNurDiesenTanz()
     {
