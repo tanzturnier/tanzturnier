@@ -55,13 +55,18 @@ EsvLizenzstand standAus(const EsvLizenztraeger *l, int jahr, const QDate &tag)
             s.lizenzen.push_back(x.toStdString());
     return s;
 }
-int antwortjahr(int jahr) { return jahr > 0 ? jahr : QDate::currentDate().year(); } // ohne Jahr antwortet die ESV für das laufende
 } // namespace
 
-QString esvLizenztext(const EsvLizenzstand &l)
+namespace {
+QString mitLizenzjahr(const QString &text, int jahr) { return EsvLizenzDialog::tr("%1 (Lizenzjahr %2)").arg(text, QString::number(jahr)); }
+} // namespace
+
+QString esvLizenztext(const EsvLizenzstand &l, int soll)
 {
     if (l.abgerufen.empty())
         return {};
+    if (soll > 0 && l.jahr != soll)
+        return mitLizenzjahr(esvLizenztext(l), l.jahr);
     if (l.unbekannt)
         return EsvLizenzDialog::tr("der ESV unbekannt");
     if (l.lizenzen.empty())
@@ -92,6 +97,8 @@ bool EsvIdPruefer::Ergebnis::merke(EsvLizenzstand &ziel) const
 {
     if (!gefunden && !unbekannt)
         return false;
+    if (anderesJahr() && !ziel.abgerufen.empty() && ziel.jahr == gefragt)
+        return false;
     const EsvLizenzstand neu = standAus(gefunden ? &daten : nullptr, jahr, stand);
     const bool anders = !(neu == ziel);
     ziel = neu;
@@ -100,10 +107,12 @@ bool EsvIdPruefer::Ergebnis::merke(EsvLizenzstand &ziel) const
 
 QString EsvIdPruefer::Ergebnis::text() const
 {
-    if (gefunden)
-        return daten.lizenzen.isEmpty() ? EsvLizenzDialog::tr("keine Lizenz")
-                                        : EsvLizenzDialog::tr("Lizenzen: %1").arg(daten.lizenzen.join(QStringLiteral(", ")));
-    return unbekannt ? EsvLizenzDialog::tr("der ESV unbekannt") : fehler;
+    if (!gefunden && !unbekannt)
+        return fehler;
+    const QString t = unbekannt                  ? EsvLizenzDialog::tr("der ESV unbekannt")
+                      : daten.lizenzen.isEmpty() ? EsvLizenzDialog::tr("keine Lizenz")
+                                                 : EsvLizenzDialog::tr("Lizenzen: %1").arg(daten.lizenzen.join(QStringLiteral(", ")));
+    return anderesJahr() ? mitLizenzjahr(t, jahr) + QStringLiteral(". ") + esvJahrhinweis(gefragt, jahr, ablehnung) : t;
 }
 
 namespace {
@@ -129,7 +138,7 @@ void merkeEsvBestand(const EsvVeranstaltungsdaten &daten)
     EsvBestand b;
     for (auto it = daten.nachmelder.cbegin(); it != daten.nachmelder.cend(); ++it)
         b.setzeNachmelder(it.key(), it.value());
-    b.setzeLizenztraeger(daten.lizenztraeger, daten.lizenzjahr);
+    b.setzeLizenztraeger(daten.lizenztraeger, daten.lizenzjahr, daten.lizenzjahrGefragt);
     b.geladen = QDateTime::currentDateTimeUtc();
     speichereEsvBestand(b, bestandSchluessel(true), esvBestandDatei());
 }
@@ -154,6 +163,11 @@ QString leitungslizenzWarnung(const Funktionaer &f, const Turnier &t, const EsvB
     EsvLizenzstand s = f.esvLizenzen;
     if (s.abgerufen.empty() || !passt(s.jahr))
         s = bestand.hatLizenztraeger() && passt(bestand.lizenzjahr()) ? standAus(bestand.lizenztraeger(id), bestand.lizenzjahr(), bestand.lizenzstand()) : EsvLizenzstand{};
+    if (s.abgerufen.empty() && t.ausEsv && bestand.beantwortet(jahr)) // neu laden hülfe nicht
+        return EsvLizenzDialog::tr("Zu %1 (%2) kennt das Programm nur den Lizenzstand %3; für %4 gibt die ESV keinen heraus. Bitte die Turnierleiterlizenz selbst prüfen.")
+            .arg(name, id)
+            .arg(bestand.lizenzjahr())
+            .arg(jahr);
     if (s.abgerufen.empty())
         return t.ausEsv ? EsvLizenzDialog::tr("Zu %1 (%2) liegen für das Jahr des Turniers keine Lizenzdaten der ESV vor. Bitte die Startliste der ESV aktualisieren.").arg(name, id)
                         : QString();
@@ -208,9 +222,10 @@ bool aussichtslos(const EsvFehler &f)
            || f.art == EsvArt::Medientyp || f.art == EsvArt::ProgrammVeraltet;
 }
 
-EsvIdPruefer::Ergebnis ausBestand(const EsvBestand &b, const QString &id)
+EsvIdPruefer::Ergebnis ausBestand(const EsvBestand &b, const QString &id, int jahr)
 {
     EsvIdPruefer::Ergebnis e;
+    e.gefragt = jahr;
     if (const EsvLizenztraeger *l = b.lizenztraeger(id)) {
         e.gefunden = true;
         e.daten = *l;
@@ -221,10 +236,10 @@ EsvIdPruefer::Ergebnis ausBestand(const EsvBestand &b, const QString &id)
 }
 
 // Neue Gesamtliste in den Bestand. Vorhandene Starterlisten bleiben und behalten ihre Frist von sieben Tagen.
-EsvBestand mitLizenztraegern(EsvBestand b, const QList<EsvLizenztraeger> &liste, int jahr)
+EsvBestand mitLizenztraegern(EsvBestand b, const QList<EsvLizenztraeger> &liste, int jahr, int gefragt)
 {
     const QDateTime jetzt = QDateTime::currentDateTimeUtc();
-    b.setzeLizenztraeger(liste, jahr);
+    b.setzeLizenztraeger(liste, jahr, gefragt);
     b.lizenzenGeladen = jetzt;
     if (!b.hatNachmelder() || !b.geladen.isValid())
         b.geladen = jetzt;
@@ -242,6 +257,7 @@ bool EsvIdPruefer::oeffneZugang(bool rueckfrage)
 int EsvIdPruefer::pruefeAlle(const QStringList &dtvIds, int jahr, const Umfang &umfang, Antwort antwort)
 {
     m_grund.clear();
+    m_ablehnung.clear();
     QStringList ids;
     for (const QString &x : dtvIds)
         if (const QString id = x.trimmed(); !id.isEmpty())
@@ -249,7 +265,7 @@ int EsvIdPruefer::pruefeAlle(const QStringList &dtvIds, int jahr, const Umfang &
     if (ids.isEmpty())
         return 0;
     const EsvBestand bestand = esvBestand();
-    const bool listeDa = bestand.hatLizenztraeger() && (jahr <= 0 || bestand.lizenzjahr() == antwortjahr(jahr));
+    const bool listeDa = bestand.hatLizenztraeger() && (jahr <= 0 || bestand.beantwortet(jahr));
     if (ids.size() < 2 || (listeDa && !umfang.frisch))
         return verteile(ids, jahr, umfang, bestand, std::nullopt, antwort);
     if (!oeffneZugang(umfang.rueckfrage))
@@ -265,7 +281,8 @@ int EsvIdPruefer::pruefeAlle(const QStringList &dtvIds, int jahr, const Umfang &
         m_laedtListe = false;
         m_offen -= n; // zählt ab hier je Person
         if (e.ok() && !e.wert.isEmpty()) {
-            verteile(ids, jahr, umfang, mitLizenztraegern(bestand, e.wert, antwortjahr(jahr)), true, antwort);
+            m_ablehnung = e.ablehnung;
+            verteile(ids, jahr, umfang, mitLizenztraegern(bestand, e.wert, e.jahr, jahr), true, antwort);
             return;
         }
         if (e.ok() || !aussichtslos(e.fehler)) { // nur die Liste gibt es nicht
@@ -276,7 +293,7 @@ int EsvIdPruefer::pruefeAlle(const QStringList &dtvIds, int jahr, const Umfang &
         fehler.fehler = e.fehler.text;
         fehler.aussichtslos = true;
         for (const QString &id : ids) {
-            const Ergebnis ort = listeDa ? ausBestand(bestand, id) : Ergebnis{};
+            const Ergebnis ort = listeDa ? ausBestand(bestand, id, jahr) : Ergebnis{};
             antworteGleich(id, ort.gefunden ? ort : fehler, antwort);
         }
     });
@@ -300,8 +317,9 @@ int EsvIdPruefer::verteile(const QStringList &ids, int jahr, const Umfang &umfan
     // von Personen, deren Name hier schon steht; sonst nur, wenn die ESV nicht hilft.
     int gefragt = 0;
     for (const QString &id : ids) {
-        const Ergebnis ort = ausBestand(bestand, id);
-        const bool passt = ort.gefunden && (jahr <= 0 || ort.jahr == antwortjahr(jahr));
+        Ergebnis ort = ausBestand(bestand, id, jahr);
+        ort.ablehnung = m_ablehnung;
+        const bool passt = ort.gefunden && (jahr <= 0 || bestand.beantwortet(jahr));
         const bool genuegt = passt && (!ort.daten.nachname.isEmpty() || (ids.size() > 1 && !umfang.nameFehlt.contains(id)));
         if (!genuegt && !zugang) // erst öffnen, wenn der Bestand nicht reicht
             zugang = oeffneZugang(umfang.rueckfrage);
@@ -321,7 +339,9 @@ int EsvIdPruefer::verteile(const QStringList &ids, int jahr, const Umfang &umfan
             if (passt && !e.ok() && e.fehler.art != EsvArt::NichtGefunden)
                 return antwort(id, ort); // ohne Netz: der Bestand
             Ergebnis r;
-            r.jahr = antwortjahr(jahr);
+            r.jahr = e.jahr;
+            r.gefragt = jahr;
+            r.ablehnung = e.ablehnung;
             r.stand = QDate::currentDate();
             r.gefunden = e.ok();
             r.unbekannt = !e.ok() && e.fehler.art == EsvArt::NichtGefunden;
@@ -390,7 +410,7 @@ void EsvLizenzsucheDialog::suche()
         QStringList t{QStringLiteral("%1   %2").arg(id, name.isEmpty() ? tr("(die ESV nennt keinen Namen)") : name)};
         if (!l.club.name.isEmpty())
             t << (l.club.ltv.name.isEmpty() ? l.club.name : QStringLiteral("%1 (%2)").arg(l.club.name, l.club.ltv.name));
-        t << e.text() + QStringLiteral(" (%1)").arg(e.jahr);
+        t << (e.anderesJahr() ? e.text() : e.text() + QStringLiteral(" (%1)").arg(e.jahr));
         zeige(t.join(QLatin1Char('\n')), e.auffaellig());
     });
     if (!fragt) {
@@ -512,20 +532,23 @@ void EsvLizenzDialog::rufeAb(bool frisch)
             umfang.nameFehlt.insert(id);
     }
     const auto stand = std::make_shared<QDate>();
-    m_pruefer.pruefeAlle(ids, m_jahr, umfang, [this, stand](const QString &id, const EsvIdPruefer::Ergebnis &e) {
+    const auto jahrhinweis = std::make_shared<QString>();
+    m_pruefer.pruefeAlle(ids, m_jahr, umfang, [this, stand, jahrhinweis](const QString &id, const EsvIdPruefer::Ergebnis &e) {
         if (e.stand.isValid() && (!stand->isValid() || e.stand < *stand))
             *stand = e.stand;
+        if (e.anderesJahr() && (e.gefunden || e.unbekannt) && (jahrhinweis->isEmpty() || !e.ablehnung.isEmpty()))
+            *jahrhinweis = esvJahrhinweis(e.gefragt, e.jahr, e.ablehnung);
         for (int z = 0; z < m_zeilen.size(); ++z)
             if (m_tabelle->item(z, DtvId)->text().trimmed() == id)
                 zeigeAntwort(z, e);
         if (!laeuft())
-            beende(*stand);
+            beende(*stand, *jahrhinweis);
         aktualisiere();
     });
     setzeTextrolle(m_meldung, Farbrolle::Keine);
     m_meldung->setText(m_pruefer.laedtListe() ? tr("Lade die Liste der Lizenzträger aus der ESV …") : QString());
     if (!laeuft())
-        beende({});
+        beende({}, {});
     aktualisiere();
 }
 
@@ -545,7 +568,7 @@ void EsvLizenzDialog::zeigeAntwort(int zeile, const EsvIdPruefer::Ergebnis &e)
     else
         merke(m_v.funktionaere);
     if (!e.gefunden) {
-        setzeStand(zeile, e.unbekannt ? tr("der ESV unbekannt") : e.fehler, true);
+        setzeStand(zeile, !e.unbekannt ? e.fehler : e.anderesJahr() ? mitLizenzjahr(tr("der ESV unbekannt"), e.jahr) : tr("der ESV unbekannt"), true);
         return;
     }
     z.gefunden = true;
@@ -553,11 +576,12 @@ void EsvLizenzDialog::zeigeAntwort(int zeile, const EsvIdPruefer::Ergebnis &e)
     const EsvLizenztraeger &l = e.daten;
     m_tabelle->item(zeile, NameEsv)->setText(QStringList{l.titel, l.vorname, l.nachname}.join(QLatin1Char(' ')).simplified());
     m_tabelle->item(zeile, VereinEsv)->setText(l.club.ltv.name.isEmpty() ? l.club.name : QStringLiteral("%1 (%2)").arg(l.club.name, l.club.ltv.name));
-    m_tabelle->item(zeile, Lizenzen)->setText(l.lizenzen.join(QStringLiteral(", ")));
-    setzeStand(zeile, l.lizenzen.isEmpty() ? tr("keine Lizenz") : tr("abgerufen"), l.lizenzen.isEmpty());
+    const auto jahr = [&](const QString &text) { return e.anderesJahr() ? mitLizenzjahr(text, e.jahr) : text; }; // die Spalte nennt das der Veranstaltung
+    m_tabelle->item(zeile, Lizenzen)->setText(l.lizenzen.isEmpty() ? QString() : jahr(l.lizenzen.join(QStringLiteral(", "))));
+    setzeStand(zeile, l.lizenzen.isEmpty() ? jahr(tr("keine Lizenz")) : tr("abgerufen"), l.lizenzen.isEmpty());
 }
 
-void EsvLizenzDialog::beende(const QDate &stand)
+void EsvLizenzDialog::beende(const QDate &stand, const QString &jahrhinweis)
 {
     const QString grund = m_pruefer.grund();
     bool ohneNamen = false;
@@ -574,6 +598,8 @@ void EsvLizenzDialog::beende(const QDate &stand)
         text << grund;
     else
         text << tr("Abruf beendet.");
+    if (!jahrhinweis.isEmpty())
+        text << jahrhinweis;
     if (stand.isValid())
         text << tr("Stand der ESV: %1. Die Liste der Lizenzträger bleibt sieben Tage auf diesem Rechner, „Erneut abrufen“ lädt sie neu.")
                     .arg(stand.toString(QStringLiteral("dd.MM.yyyy")));

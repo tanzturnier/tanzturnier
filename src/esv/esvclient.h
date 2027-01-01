@@ -13,6 +13,8 @@
 // Thread der Oberfläche (Qt Network). Es läuft immer nur eine Anfrage; die
 // übrigen warten in der Reihenfolge der Aufrufe. Nichts wird von selbst
 // wiederholt: Ein Upload, dessen Antwort ausbleibt, kann angekommen sein.
+// Einzige Ausnahme, nur lesend: Lehnt die ESV Lizenzträger MIT Jahr mit 400 ab,
+// folgt genau ein Versuch ohne Jahr (docs/schnittstelle-esv.md 9.3).
 //
 // Schutz der Zugangsdaten: nur https (http nur auf diesem Rechner, für Tests),
 // Weiterleitungen werden nicht befolgt, Kennwort und Kennschlüssel stehen nie
@@ -79,6 +81,8 @@ template <typename T>
 struct EsvErgebnis {
     EsvFehler fehler;
     T wert{};
+    int jahr = 0;       // nur Lizenzträger: Jahr, für das die Antwort gilt; kann vom gefragten abweichen
+    QString ablehnung;  // nur Lizenzträger: warum die ESV das gefragte Jahr nicht annahm; leer = nicht abgelehnt
     bool ok() const { return !fehler; }
 };
 template <typename T>
@@ -156,7 +160,8 @@ public:
     void startlisteWettbewerbsart(const QString &wettbewerbsart, EsvRueckruf<EsvStartliste> antwort);
     // Ranglisten (z. B. „Hgr-Std“); ohne gültigen Stichtag der letzte Stand.
     void ranglisten(const QStringList &ids, const QDate &stichtag, EsvRueckruf<QList<EsvRangliste>> antwort);
-    // Lizenzträger. `jahr` 0 = aktuelles Jahr.
+    // Lizenzträger. `jahr` 0 = aktuelles Jahr. Nimmt die ESV das Jahr nicht an (400), wird einmal ohne Jahr gefragt:
+    // Dann gilt die Antwort für das laufende Jahr. Maßgeblich ist immer `EsvErgebnis::jahr`, nie das gefragte.
     // Die Gesamtliste muss nach sieben Tagen gelöscht werden (Vorgabe der ESV).
     void funktionaer(const QString &personenId, int jahr, EsvRueckruf<EsvLizenztraeger> antwort);
     void funktionaere(int jahr, EsvRueckruf<QList<EsvLizenztraeger>> antwort);
@@ -179,6 +184,7 @@ private:
     struct Roh {
         EsvFehler fehler;
         QByteArray inhalt;
+        QString ablehnung; // Text der 400, nach der ohne Jahr gefragt wurde
     };
     using Fertig = std::function<void(const Roh &)>;
     struct Auftrag {
@@ -188,10 +194,16 @@ private:
         QByteArray annehmen;                               // Kopf Accept
         QByteArray inhaltstyp, rumpf;                      // nur schreiben
         Fertig fertig;
+        QString ohneJahr;  // Pfad für den zweiten Versuch nach 400; leer = keiner
+        EsvFehler abgelehnt; // die 400 des ersten Versuchs
     };
 
     void stelle(Auftrag auftrag);
     void hole(const QString &pfad, const QByteArray &name, Fertig fertig);
+    void holeLizenzen(const QString &pfad, int jahr, const QByteArray &name, Fertig fertig);
+    template <typename T>
+    static EsvRueckruf<T> mitJahr(int jahr, EsvRueckruf<T> antwort);
+    QString ohneZugangsdaten(const QString &text) const;
     void sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
@@ -210,5 +222,9 @@ private:
     QElapsedTimer m_still;
     qint64 m_empfangen = 0;
 };
+
+// Hinweis, wenn die ESV statt für `gefragt` nur für `geliefert` geantwortet hat; leer, wenn beide gleich sind.
+// `ablehnung`: EsvErgebnis::ablehnung, falls noch bekannt.
+QString esvJahrhinweis(int gefragt, int geliefert, const QString &ablehnung = {});
 
 } // namespace tz

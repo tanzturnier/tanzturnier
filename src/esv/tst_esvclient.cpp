@@ -18,6 +18,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QJsonDocument>
 #include <QJsonValue>
 #include <QSignalSpy>
 #include <QTest>
@@ -221,13 +222,19 @@ private slots:
         QVERIFY(c.setzeBasis(QUrl(QStringLiteral("http://localhost:%1").arg(server.serverPort()))));
         c.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString::fromLatin1(kToken)});
         c.setzeAufzeichnung(tmp.path());
-        QVERIFY(!hole<QList<EsvLizenztraeger>>([&](auto r) { c.funktionaere(2027, r); }).ok());
+        const auto e = hole<QList<EsvLizenztraeger>>([&](auto r) { c.funktionaere(2027, r); });
+        QVERIFY(!e.ok());
+        // Auch die Meldung nennt den Wortlaut nur ohne Zugangsdaten.
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("*** *** ***")), qPrintable(e.fehler.text));
         const QStringList l = QDir(tmp.path()).entryList(QDir::Files);
-        QCOMPARE(l.size(), 1);
-        QVERIFY2(l[0].endsWith(QStringLiteral("_funktionaere-2027_400.json")), qPrintable(l[0]));
-        QFile f(tmp.filePath(l[0]));
-        QVERIFY(f.open(QIODevice::ReadOnly));
-        QCOMPARE(f.readAll(), QByteArray("{\"fehler\":\"*** *** ***\"}"));
+        QCOMPARE(l.size(), 2); // mit Jahr und, weil abgelehnt, ohne
+        QCOMPARE(l.filter(QStringLiteral("_funktionaere-2027_400.json")).size(), 1);
+        QCOMPARE(l.filter(QStringLiteral("_funktionaere_400.json")).size(), 1);
+        for (const QString &name : l) {
+            QFile f(tmp.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QCOMPARE(f.readAll(), QByteArray("{\"fehler\":\"*** *** ***\"}"));
+        }
     }
 
     void formWirdGeprueft()
@@ -420,6 +427,130 @@ private slots:
         QCOMPARE(alle.wert.size(), 6);
         QCOMPARE(alle.wert.at(5).nachname, QStringLiteral("Zeder")); // Feld „nachname“ des Schemas
         QCOMPARE(alle.wert.at(0).vorname, QStringLiteral("Anna"));
+    }
+
+    // Rückmeldung aus der Praxis: Der Abruf der Lizenzträger scheiterte mit 400. Annahme: Die ESV lehnt das Jahr ab.
+    void jahrAbgelehnt()
+    {
+        Aufbau a;
+        a.api.lehneJahrAb = true;
+        const int heuer = QDate::currentDate().year(), gefragt = heuer + 1;
+        const auto liste = hole<QList<EsvLizenztraeger>>([&](auto r) { a.client.funktionaere(gefragt, r); });
+        QVERIFY2(liste.ok(), qPrintable(liste.fehler.text));
+        QCOMPARE(a.api.anfragen, QStringList({QStringLiteral("GET /api/v1/funktionaere/%1").arg(gefragt), QStringLiteral("GET /api/v1/funktionaere")}));
+        QCOMPARE(liste.wert.size(), 6);
+        QCOMPARE(liste.jahr, heuer); // nie als die des gefragten Jahres
+        QVERIFY2(liste.ablehnung.contains(QStringLiteral("Jahr %1 nicht zulässig").arg(gefragt)), qPrintable(liste.ablehnung));
+        const QString hinweis = esvJahrhinweis(gefragt, liste.jahr, liste.ablehnung);
+        QVERIFY(hinweis.contains(QString::number(heuer)) && hinweis.contains(QString::number(gefragt)) && hinweis.contains(QStringLiteral("nicht zulässig")));
+        QVERIFY(esvJahrhinweis(heuer, heuer, liste.ablehnung).isEmpty());
+
+        a.api.anfragen.clear();
+        const QString id = QStringLiteral("DE100000007");
+        const auto einer = hole<EsvLizenztraeger>([&](auto r) { a.client.funktionaer(id, gefragt, r); });
+        QVERIFY(einer.ok() && einer.wert.lizenzen == QStringList{"TL"});
+        QCOMPARE(einer.jahr, heuer);
+        QCOMPARE(a.api.anfragen, QStringList({QStringLiteral("GET /api/v1/funktionaer/%1/%2").arg(id).arg(gefragt), QStringLiteral("GET /api/v1/funktionaer/") + id}));
+        // Unbekannt beim zweiten Versuch bleibt unbekannt, aber nur für das laufende Jahr.
+        const auto fremd = hole<EsvLizenztraeger>([&](auto r) { a.client.funktionaer(QStringLiteral("DE199999999"), gefragt, r); });
+        QCOMPARE(fremd.fehler.art, EsvFehler::Art::NichtGefunden);
+        QCOMPARE(fremd.jahr, heuer);
+
+        // Nimmt die ESV das Jahr an, bleibt es bei einem Abruf und beim gefragten Jahr.
+        a.api.lehneJahrAb = false;
+        a.api.anfragen.clear();
+        const auto gut = hole<QList<EsvLizenztraeger>>([&](auto r) { a.client.funktionaere(gefragt, r); });
+        QVERIFY(gut.ok() && gut.ablehnung.isEmpty());
+        QCOMPARE(gut.jahr, gefragt);
+        QCOMPARE(a.api.anfragen.size(), 1);
+    }
+
+    void jahrAbgelehntNurBei400UndEinmal()
+    {
+        Aufbau a;
+        const int gefragt = QDate::currentDate().year() + 1;
+        const auto frage = [&](int code) {
+            a.api.antworteMit = code;
+            a.api.anfragen.clear();
+            return hole<QList<EsvLizenztraeger>>([&](auto r) { a.client.funktionaere(gefragt, r); });
+        };
+        const auto beide = frage(400);
+        QCOMPARE(a.api.anfragen.size(), 2); // kein dritter Versuch
+        QCOMPARE(beide.fehler.art, EsvFehler::Art::Ungueltig);
+        QVERIFY2(beide.fehler.text.contains(QStringLiteral("Datenkonstrukt ungültig")), qPrintable(beide.fehler.text));
+        QVERIFY2(beide.fehler.text.contains(QStringLiteral("ohne Angabe des Jahres")), qPrintable(beide.fehler.text));
+        for (const int code : {403, 404, 406, 500, 601}) {
+            QVERIFY(!frage(code).ok());
+            QVERIFY2(a.api.anfragen.size() == 1, qPrintable(QString::number(code)));
+        }
+        // Ohne Jahr gibt es nichts wegzulassen, andere Abrufe haben kein Jahr.
+        a.api.antworteMit = 400;
+        a.api.anfragen.clear();
+        QVERIFY(!hole<QList<EsvLizenztraeger>>([&](auto r) { a.client.funktionaere(0, r); }).ok());
+        QVERIFY(!hole<EsvStartliste>([&](auto r) { a.client.startliste(1, r); }).ok());
+        QVERIFY(!hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); }).ok());
+        QCOMPARE(a.api.anfragen.size(), 3);
+    }
+
+    // Veranstaltung im nächsten Jahr, die ESV gibt nur die Lizenzen des laufenden heraus.
+    void importMitAbgelehntemJahr()
+    {
+        Aufbau a;
+        a.api.lehneJahrAb = true;
+        const int heuer = QDate::currentDate().year(), gefragt = heuer + 1;
+        QJsonObject o = EsvAttrappe::vorlageVeranstaltung();
+        o["datumVon"] = o["datumBis"] = QStringLiteral("%1-03-13T00:00:00+01:00").arg(gefragt);
+        a.api.ersatz["veranstaltung"] = QJsonDocument(o).toJson();
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        QCOMPARE(daten.lizenztraeger.size(), 6);
+        QCOMPARE(daten.lizenzjahr, heuer);
+        QCOMPARE(daten.lizenzjahrGefragt, gefragt);
+        QCOMPARE(daten.hinweise.size(), 1);
+        QVERIFY2(daten.hinweise.at(0).contains(QStringLiteral("nicht zulässig")), qPrintable(daten.hinweise.at(0)));
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        QVERIFY(!v.funktionaere.empty());
+        QCOMPARE(v.funktionaere[0].esvLizenzen.jahr, heuer);
+
+        // Noch einmal im selben Lader: nicht neu geladen, der Hinweis bleibt
+        const auto abrufe = [&] { return a.api.anfragen.filter(QStringLiteral("/funktionaere")).size(); };
+        QCOMPARE(abrufe(), 2);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 2);
+        QCOMPARE(abrufe(), 2);
+        daten = geladen.at(1).at(0).value<EsvVeranstaltungsdaten>();
+        QCOMPARE(daten.hinweise.size(), 1);
+        QCOMPARE(daten.lizenzjahr, heuer);
+
+        // Ein Stand für das Jahr der Veranstaltung wird nicht durch den des laufenden ersetzt.
+        v.funktionaere[0].esvLizenzen.jahr = gefragt;
+        v.funktionaere[0].esvLizenzen.lizenzen = {"WR-C"};
+        QVERIFY(aktualisiereAusEsv(v, daten).fehler.isEmpty());
+        QCOMPARE(v.funktionaere[0].esvLizenzen.jahr, gefragt);
+        QCOMPARE(v.funktionaere[0].esvLizenzen.lizenzen, std::vector<std::string>{"WR-C"});
+    }
+
+    // Der Bestand merkt sich die Frage, damit nicht jeder Vorgang neu lädt.
+    void bestandMitAnderemJahr()
+    {
+        QTemporaryDir ordner;
+        const QString datei = ordner.filePath(QStringLiteral("bestand.tze"));
+        EsvLizenztraeger l;
+        l.id = QStringLiteral("DE100000007");
+        EsvBestand b, z;
+        b.setzeLizenztraeger({l}, 2027, 2028);
+        b.geladen = QDateTime::currentDateTimeUtc();
+        QVERIFY(speichereEsvBestand(b, QByteArray(32, 'k'), datei) && ladeEsvBestand(z, QByteArray(32, 'k'), datei));
+        QCOMPARE(z.lizenzjahr(), 2027);
+        QVERIFY(z.beantwortet(2027, 2027) && z.beantwortet(2028, 2027) && !z.beantwortet(2026, 2027) && !z.beantwortet(0, 2027));
+        QVERIFY(!z.beantwortet(2028, 2028)); // nach dem Jahreswechsel liefert die ESV ohne Jahr etwas Neues
+        b.setzeLizenztraeger({l}, 2028, 2028);
+        QVERIFY(b.beantwortet(2028, 2027) && !b.beantwortet(2027, 2027));
+        b.setzeLizenztraeger({}, 2027, 2028);
+        QVERIFY(!b.beantwortet(2028, 2027));
     }
 
     void stammdatenUebernehmen()

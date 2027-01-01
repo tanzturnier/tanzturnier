@@ -30,7 +30,9 @@ namespace tz {
 int esvLizenzjahr(const Veranstaltung &v);
 
 // Gespeicherter Stand als Text der Spalte „Lizenzen (ESV)“ und als Erläuterung.
-QString esvLizenztext(const EsvLizenzstand &l);     // „WR-A-Std, WR-A-Lat“, „keine Lizenz“, „der ESV unbekannt“; nie abgefragt: leer
+// „WR-A-Std, WR-A-Lat“, „keine Lizenz“, „der ESV unbekannt“; nie abgefragt: leer. Gilt der Stand für ein anderes Jahr
+// als `soll` (das der Veranstaltung, 0 = egal), steht es dahinter.
+QString esvLizenztext(const EsvLizenzstand &l, int soll = 0);
 QString esvLizenzherkunft(const EsvLizenzstand &l); // Tag des Abrufs und Lizenzjahr
 bool esvLizenzAuffaellig(const EsvLizenzstand &l);
 
@@ -60,8 +62,12 @@ public:
         bool aussichtslos = false; // Zugang, Netz oder Fassung: weitere Abfragen scheitern genauso
         EsvLizenztraeger daten;
         int jahr = 0; // Lizenzjahr, für das die ESV geantwortet hat
+        int gefragt = 0; // nach diesem war gefragt; weicht `jahr` ab, sagt die Antwort darüber nichts
+        QString ablehnung; // warum die ESV `gefragt` nicht annahm, falls gerade abgerufen
+        bool anderesJahr() const { return gefragt > 0 && jahr > 0 && jahr != gefragt; }
         QDate stand; // Tag des Abrufs; beim Bestand der, an dem er geladen wurde
-        // Für die Datei: gefunden oder unbekannt ergibt einen Stand, ein Fehler keinen.
+        // Für die Datei: gefunden oder unbekannt ergibt einen Stand, ein Fehler keinen. Ein Stand für das gefragte
+        // Jahr bleibt stehen, wenn die ESV nur für ein anderes geantwortet hat.
         bool merke(EsvLizenzstand &ziel) const;
         bool auffaellig() const { return !gefunden || daten.lizenzen.isEmpty(); }
         QString text() const; // „Lizenzen: …“, „keine Lizenz“, „der ESV unbekannt“ oder der Fehler
@@ -90,6 +96,7 @@ private:
     bool oeffneZugang(bool rueckfrage);
     EsvClient m_client;
     QString m_grund;
+    QString m_ablehnung; // der Gesamtliste beim letzten Aufruf; die Antworten kommen danach aus dem Bestand
     bool m_laedtListe = false;
     int m_offen = 0, m_lauf = 0;
 };
@@ -141,7 +148,7 @@ private:
     void fuelle();
     void rufeAb(bool frisch);
     void zeigeAntwort(int zeile, const EsvIdPruefer::Ergebnis &e);
-    void beende(const QDate &stand);
+    void beende(const QDate &stand, const QString &jahrhinweis);
     void uebernimm();
     void setzeStand(int zeile, const QString &text, bool fehler);
     void aktualisiere();

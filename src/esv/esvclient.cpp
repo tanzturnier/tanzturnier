@@ -95,6 +95,16 @@ QByteArray esvUserAgentAus(const QString &kennung, const QString &token)
     return wert + "; Token=" + kopfwert(token);
 }
 
+QString esvJahrhinweis(int gefragt, int geliefert, const QString &ablehnung)
+{
+    if (gefragt <= 0 || geliefert <= 0 || gefragt == geliefert)
+        return {};
+    const QString t = EsvClient::tr("Die ESV gibt die Lizenzen für %1 nicht heraus. Geladen ist der Stand für %2; ob die Lizenzen auch %1 gelten, ist nicht geprüft.")
+                          .arg(gefragt)
+                          .arg(geliefert);
+    return ablehnung.isEmpty() ? t : t + QLatin1Char(' ') + ablehnung;
+}
+
 EsvClient::EsvClient(QObject *eltern) : QObject(eltern)
 {
     m_netz.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
@@ -230,6 +240,21 @@ void EsvClient::beantworte(QNetworkReply *a, Auftrag auftrag)
     roh.fehler = fehlerAus(a, inhalt, auftrag.schreiben);
     roh.inhalt = inhalt;
     zeichneAuf(a, auftrag, inhalt);
+    if (!auftrag.ohneJahr.isEmpty() && roh.fehler.art == EsvFehler::Art::Ungueltig) {
+        auftrag.pfad = std::exchange(auftrag.ohneJahr, QString());
+        auftrag.abgelehnt = roh.fehler;
+        m_schlange.push_front(std::move(auftrag)); // vor allem, was schon wartet
+        weiter();
+        return;
+    }
+    if (auftrag.abgelehnt) {
+        roh.ablehnung = auftrag.abgelehnt.text;
+        // Zweimal 400: Am Jahr allein liegt es nicht. Der erste Wortlaut gilt der eigentlichen Frage.
+        if (roh.fehler.art == EsvFehler::Art::Ungueltig) {
+            roh.fehler = auftrag.abgelehnt;
+            roh.fehler.text += QLatin1Char(' ') + tr("Auch ohne Angabe des Jahres lehnt sie ab.");
+        }
+    }
     emit wartendGeaendert();
     const QPointer<EsvClient> ich(this);
     auftrag.fertig(roh); // darf neue Anfragen stellen oder diesen Client löschen
@@ -250,6 +275,15 @@ void EsvClient::zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray 
         verdeckeGeheimnis(inhalt, m_zugang.kennwort);
     if (!schreibeAntwort(m_aufzeichnung, auftrag.pfad, code, inhalt))
         qWarning("ESV: Die Antwort ließ sich nicht aufzeichnen.");
+}
+
+QString EsvClient::ohneZugangsdaten(const QString &text) const
+{
+    QByteArray t = text.toUtf8();
+    verdeckeGeheimnis(t, QString::fromLatin1((m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64()));
+    verdeckeGeheimnis(t, m_zugang.token);
+    verdeckeGeheimnis(t, m_zugang.kennwort);
+    return QString::fromUtf8(t);
 }
 
 EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const
@@ -287,8 +321,20 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     }
     const auto f = [&](Art art, const QString &text) { return EsvFehler{art, code, text, antwort.detail}; };
     switch (code) {
-    case 400:
-        return f(Art::Ungueltig, tr("Die ESV hält die Daten für ungültig (400)."));
+    case 400: {
+        // Der Wortlaut sagt als Einziges, was der ESV nicht passt. Beim Senden zeigt der Dialog `detail` selbst an.
+        QStringList wortlaut{antwort.fehler};
+        if (!schreiben && antwort.detail != antwort.fehler)
+            wortlaut << antwort.detail;
+        wortlaut.removeAll(QString());
+        if (wortlaut.isEmpty() && !schreiben && !inhalt.trimmed().startsWith('<')) // kein Antwortobjekt der Doku: was sonst kam, außer HTML
+            wortlaut << QString::fromUtf8(inhalt.left(1000));
+        const QString w = ohneZugangsdaten(wortlaut.join(QStringLiteral("; "))).simplified().left(300);
+        EsvFehler e = f(Art::Ungueltig, w.isEmpty() ? tr("Die ESV hält die Daten für ungültig (400).")
+                                                    : tr("Die ESV hält die Daten für ungültig (400): %1").arg(w));
+        e.detail = ohneZugangsdaten(e.detail);
+        return e;
+    }
     case 401:
     case 403:
         // Die ESV antwortet auch bei fehlendem oder falschem Kennschlüssel mit 403 („Kein gültiges API-Token“,
@@ -341,6 +387,7 @@ EsvClient::Fertig EsvClient::lesend(EsvRueckruf<T> antwort, L lies)
     return [antwort = std::move(antwort), lies](const Roh &r) {
         EsvErgebnis<T> e;
         e.fehler = r.fehler;
+        e.ablehnung = r.ablehnung;
         if (!r.fehler) {
             bool ok = false;
             e.wert = lies(r.inhalt, &ok);
@@ -357,6 +404,17 @@ void EsvClient::hole(const QString &pfad, const QByteArray &name, Fertig fertig)
 {
     Auftrag a;
     a.pfad = pfad;
+    a.annehmen = esvMedientyp(name);
+    a.fertig = std::move(fertig);
+    stelle(std::move(a));
+}
+
+void EsvClient::holeLizenzen(const QString &pfad, int jahr, const QByteArray &name, Fertig fertig)
+{
+    Auftrag a;
+    a.pfad = jahr > 0 ? pfad + QStringLiteral("/%1").arg(jahr) : pfad;
+    if (jahr > 0)
+        a.ohneJahr = pfad;
     a.annehmen = esvMedientyp(name);
     a.fertig = std::move(fertig);
     stelle(std::move(a));
@@ -467,20 +525,26 @@ void EsvClient::ranglisten(const QStringList &ids, const QDate &stichtag, EsvRue
     hole(pfad + abschnitt(l.join(QLatin1Char(','))), "ranglisten", lesend<QList<EsvRangliste>>(std::move(antwort), liesEsvRanglisten));
 }
 
+template <typename T>
+EsvRueckruf<T> EsvClient::mitJahr(int jahr, EsvRueckruf<T> antwort)
+{
+    return [jahr, antwort = std::move(antwort)](const EsvErgebnis<T> &r) {
+        EsvErgebnis<T> e = r;
+        e.jahr = jahr > 0 && e.ablehnung.isEmpty() ? jahr : QDate::currentDate().year();
+        antwort(e);
+    };
+}
+
 void EsvClient::funktionaer(const QString &personenId, int jahr, EsvRueckruf<EsvLizenztraeger> antwort)
 {
-    QString pfad = QStringLiteral("/funktionaer/") + abschnitt(personenId);
-    if (jahr > 0)
-        pfad += QStringLiteral("/%1").arg(jahr);
-    hole(pfad, "funktionaer", lesend<EsvLizenztraeger>(std::move(antwort), liesEsvFunktionaer));
+    holeLizenzen(QStringLiteral("/funktionaer/") + abschnitt(personenId), jahr, "funktionaer",
+                 lesend<EsvLizenztraeger>(mitJahr(jahr, std::move(antwort)), liesEsvFunktionaer));
 }
 
 void EsvClient::funktionaere(int jahr, EsvRueckruf<QList<EsvLizenztraeger>> antwort)
 {
-    QString pfad = QStringLiteral("/funktionaere");
-    if (jahr > 0)
-        pfad += QStringLiteral("/%1").arg(jahr);
-    hole(pfad, "funktionaere", lesend<QList<EsvLizenztraeger>>(std::move(antwort), liesEsvFunktionaere));
+    holeLizenzen(QStringLiteral("/funktionaere"), jahr, "funktionaere",
+                 lesend<QList<EsvLizenztraeger>>(mitJahr(jahr, std::move(antwort)), liesEsvFunktionaere));
 }
 
 void EsvClient::aufstiegstabellen(const QString &wettbewerbsart, int jahr, EsvRueckruf<QList<EsvAufstiegstabellen>> antwort)
