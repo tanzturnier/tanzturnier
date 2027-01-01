@@ -343,6 +343,26 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-FL-2: Dialog mindestens %1 x %2").arg(mindest.width()).arg(mindest.height()));
     }
 
+    // R2-FL-4: Die Rundenansicht passt und zeigt Zeilen der Auswertung
+    {
+        neu();
+        waehle(0);
+        const GrosseSchrift gross;
+        RundenSeite s(k);
+        s.zeige(0);
+        s.waehleRunde(0);
+        s.resize(1000, kHoehe);
+        s.show();
+        beruhige();
+        const QTableWidget *a = s.auswertung();
+        const int sichtbar = a->visibleRegion().boundingRect().height();
+        const int zeile = a->rowCount() ? a->rowHeight(0) : 30;
+        const int hoch = s.minimumSizeHint().height();
+        pruefe(hoch <= kHoehe && a->viewport()->height() >= 2 * zeile,
+               QStringLiteral("R2-FL-4: Rundenansicht mindestens %1 hoch, Auswertung %2 (sichtbar %3, Zeile %4)")
+                   .arg(hoch).arg(a->viewport()->height()).arg(sichtbar).arg(zeile));
+    }
+
     // R2-DB-3: Hinweis bei vielen offenen Turnierfenstern
     {
         neu();
