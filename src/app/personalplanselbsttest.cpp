@@ -177,6 +177,26 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
     const bool ersetzt = neu && neu != wer && s->teileEin(neu) && sitzt(neu) && !sitzt(wer) && turnier(17).wertungsrichterIds.size() == vorher
                          && !spalte(s->turniere(), 17, 6).startsWith(QStringLiteral("✕"));
     pruefe(gemeldet && ersetzt, QStringLiteral("Personalplanung: Ausfall nennt %1 Turniere, der erste Vorschlag ersetzt die Person").arg(betroffen));
+    { // R2-GV-5: Sammelersatz für den ganzen Tag mit Vorschau
+        s->waehleTurnier(17);
+        s->setzeRolle(Planrolle::Wertungsrichter);
+        const int alt = turnier(17).wertungsrichterIds.front();
+        s->waehleEingeteilten(Planrolle::Wertungsrichter, alt);
+        const int ersatz = s->kandidaten()->rowCount() > 0 ? s->kandidaten()->item(0, 0)->data(Qt::UserRole).toInt() : 0;
+        const auto hat = [](const Turnier &x, int id) { return std::find(x.wertungsrichterIds.begin(), x.wertungsrichterIds.end(), id) != x.wertungsrichterIds.end(); };
+        int erwartet = 0;
+        for (const Turnier &x : v.turniere)
+            erwartet += hat(x, alt) && !hat(x, ersatz) && !turnierHatBegonnen(x);
+        ja = false;
+        gefragt.clear();
+        const bool nein = s->ersetzeAmTag(ersatz) == 0 && hat(turnier(17), alt) && gefragt.contains(QStringLiteral("Wird ersetzt:"));
+        ja = true;
+        s->waehleEingeteilten(Planrolle::Wertungsrichter, alt);
+        const int n = s->ersetzeAmTag(ersatz);
+        pruefe(nein && erwartet > 0 && n == erwartet && hat(turnier(17), ersatz) && !hat(turnier(17), alt),
+               QStringLiteral("R2-GV-5: Wertungsrichter für den ganzen Tag ersetzt, erst nach der Vorschau (%1 von %2)").arg(n).arg(erwartet));
+        ja = false;
+    }
     s->reiter()->setCurrentIndex(1);
     pruefe(s->personen()->rowCount() == 64 && spalte(s->personen(), wer, 4).endsWith(QStringLiteral("nicht")), QStringLiteral("Personalplanung: Personen mit Verfügbarkeit"));
     if (foto)

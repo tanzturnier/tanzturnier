@@ -363,7 +363,10 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     auto *uz = new QHBoxLayout;
     m_einteilen = knopf(tr("Einteilen"), unten);
     m_zeiten = knopf(tr("Verfügbarkeit …"), unten);
+    m_tagErsetzen = knopf(tr("Für den ganzen Tag ersetzen …"), unten);
+    m_tagErsetzen->setToolTip(tr("Oben die ausgefallene Person wählen, unten den Ersatz: gilt für alle noch nicht begonnenen Turniere dieses Tages, mit Vorschau."));
     uz->addWidget(m_einteilen);
+    uz->addWidget(m_tagErsetzen);
     uz->addWidget(m_zeiten);
     uz->addStretch();
     ul->addLayout(uz);
@@ -412,6 +415,7 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     };
     connect(m_einteilen, &QPushButton::clicked, this, [this, gewaehlter] { teileEin(gewaehlter()); });
     connect(m_kandidaten, &QTableWidget::cellDoubleClicked, this, [this, gewaehlter] { teileEin(gewaehlter()); });
+    connect(m_tagErsetzen, &QPushButton::clicked, this, [this, gewaehlter] { ersetzeAmTag(gewaehlter()); });
     connect(m_herausnehmen, &QPushButton::clicked, this, &PersonalplanSeite::nimmHeraus);
     connect(m_zeiten, &QPushButton::clicked, this, [this, gewaehlter] {
         const int id = gewaehlter() ? gewaehlter() : m_statt;
@@ -768,6 +772,8 @@ void PersonalplanSeite::stelleKnoepfe()
     const bool kandidat = !m_kandidaten->selectedItems().isEmpty();
     m_einteilen->setText(m_statt ? tr("Statt %1 einteilen").arg(personName(m_planrolle, m_statt)).replace(u'&', QStringLiteral("&&")) : tr("Einteilen"));
     m_einteilen->setEnabled(kandidat);
+    m_tagErsetzen->setVisible(m_planrolle == Planrolle::Wertungsrichter);
+    m_tagErsetzen->setEnabled(kandidat && m_statt != 0);
     m_herausnehmen->setEnabled(m_statt != 0);
     m_zeiten->setEnabled(kandidat || m_statt != 0);
     m_personenZeiten->setEnabled(!m_personen->selectedItems().isEmpty());
@@ -866,6 +872,70 @@ bool PersonalplanSeite::teileEin(int personId)
     }
     aktualisiere();
     return true;
+}
+
+int PersonalplanSeite::ersetzeAmTag(int neuId)
+{
+    const Turnier *t = gewaehltes();
+    const int alt = m_statt;
+    if (!t || !alt || !neuId || m_planrolle != Planrolle::Wertungsrichter || gesperrt(nullptr))
+        return 0;
+    const std::string tag = t->datum.substr(0, 10);
+    const auto plane = [&] {
+        const auto bei = [this](int id) { return m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(id).toStdString() : std::string(); };
+        return planeSammelersatz(*m_k.v, tag, alt, neuId, bei, m_quellen, jetzt());
+    };
+    const auto titel = [this](int id) {
+        for (const Turnier &x : m_k.v->turniere)
+            if (x.id == id)
+                return qs(titelOderArt(x));
+        return QString::number(id);
+    };
+    QStringList ersetzt, bleibt;
+    std::set<int> vorgesehen;
+    for (const Ersatzzeile &z : plane()) {
+        const QString name = titel(z.turnierId);
+        if (z.stand == Ersatzzeile::Stand::Uebernehmen) {
+            vorgesehen.insert(z.turnierId);
+            ersetzt << name;
+            for (const std::string &b : z.bedenken)
+                ersetzt << QStringLiteral("    ! ") + kernText(b);
+        } else if (z.stand == Ersatzzeile::Stand::Begonnen)
+            bleibt << tr("%1: hat begonnen, Ersatz im Turnierfenster").arg(name);
+        else if (z.stand == Ersatzzeile::Stand::Gesperrt)
+            bleibt << tr("%1: wird gerade an Rechner „%2“ bearbeitet").arg(name, qs(z.rechner));
+        else
+            bleibt << tr("%1: %2 wertet dort schon").arg(name, personName(m_planrolle, neuId));
+    }
+    const QString wer = tr("%1 statt %2").arg(personName(m_planrolle, neuId), personName(m_planrolle, alt));
+    QStringList text{wer};
+    if (!ersetzt.isEmpty())
+        text << QString() << tr("Wird ersetzt:") << ersetzt;
+    if (!bleibt.isEmpty())
+        text << QString() << tr("Bleibt unverändert:") << bleibt;
+    if (vorgesehen.empty()) {
+        melde(bleibt.isEmpty() ? tr("An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.") : text.join(u'\n'));
+        return 0;
+    }
+    const QString frage = tr("Für den ganzen Tag ersetzen?");
+    if (!(m_frage ? m_frage(frage, text.join(u'\n')) : Systemmeldung::bestaetige(this, frage, text.join(u'\n'), tr("Ersetzen"), QMessageBox::Question)))
+        return 0;
+    int n = 0;
+    for (const Ersatzzeile &z : plane()) { // im Netz kann während der Frage ein neuer Stand gekommen sein
+        if (z.stand != Ersatzzeile::Stand::Uebernehmen || !vorgesehen.count(z.turnierId))
+            continue;
+        for (Turnier &x : m_k.v->turniere)
+            if (x.id == z.turnierId && aendereZuteilung(x, wertungsgerichtMit(*m_k.v, x, neuId, alt)))
+                ++n;
+    }
+    m_statt = 0;
+    melde(tr("%1: in %2 Turnieren eingeteilt.").arg(wer).arg(n) + (bleibt.isEmpty() ? QString() : QStringLiteral("\n") + bleibt.join(u'\n')), false);
+    {
+        const QScopedValueRollback a(m_aendert, true);
+        m_k.geaendert();
+    }
+    aktualisiere();
+    return n;
 }
 
 bool PersonalplanSeite::nimmHeraus()

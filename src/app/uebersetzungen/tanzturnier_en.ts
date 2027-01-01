@@ -25909,6 +25909,54 @@ Enter anyway?</translation>
         <source>nur Geeignete</source>
         <translation>eligible only</translation>
     </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen …</source>
+        <translation>Replace for the whole day …</translation>
+    </message>
+    <message>
+        <source>Oben die ausgefallene Person wählen, unten den Ersatz: gilt für alle noch nicht begonnenen Turniere dieses Tages, mit Vorschau.</source>
+        <translation>Select the absent person above and the replacement below: applies to all competitions of that day that have not started yet, with a preview.</translation>
+    </message>
+    <message>
+        <source>%1: hat begonnen, Ersatz im Turnierfenster</source>
+        <translation>%1: has started, replace in the competition window</translation>
+    </message>
+    <message>
+        <source>%1: wird gerade an Rechner „%2“ bearbeitet</source>
+        <translation>%1: currently being edited on computer “%2”</translation>
+    </message>
+    <message>
+        <source>%1: %2 wertet dort schon</source>
+        <translation>%1: %2 already adjudicates there</translation>
+    </message>
+    <message>
+        <source>%1 statt %2</source>
+        <translation>%1 instead of %2</translation>
+    </message>
+    <message>
+        <source>Wird ersetzt:</source>
+        <translation>Will be replaced:</translation>
+    </message>
+    <message>
+        <source>Bleibt unverändert:</source>
+        <translation>Stays unchanged:</translation>
+    </message>
+    <message>
+        <source>An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.</source>
+        <translation>There is no competition on this day in which a replacement is possible.</translation>
+    </message>
+    <message>
+        <source>Für den ganzen Tag ersetzen?</source>
+        <translation>Replace for the whole day?</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>%1: in %2 Turnieren eingeteilt.</source>
+        <translation>%1: assigned in %2 competitions.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PositionDialog</name>
