@@ -6,6 +6,8 @@
 #include "esvjson.h"
 #include "kern/qsatz.h"
 
+#include "http/einmalsenden.h"
+
 #include <QHostAddress>
 #include <QNetworkRequest>
 #include <QUuid>
@@ -201,7 +203,7 @@ void EsvClient::weiter()
     QNetworkReply *a = nullptr;
     if (auftrag.schreiben) {
         r.setRawHeader("Content-Type", auftrag.inhaltstyp);
-        a = m_netz.post(r, auftrag.rumpf);
+        a = sendeEinmal(m_netz, r, QByteArrayLiteral("POST"), auftrag.rumpf);
     } else {
         a = m_netz.get(r);
     }
@@ -297,7 +299,9 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         if (a->error() == QNetworkReply::SslHandshakeFailedError)
             return {Art::Zertifikat, 0, tr("Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen."), {}};
         const bool stumm = a->error() == QNetworkReply::OperationCanceledError || a->error() == QNetworkReply::TimeoutError;
-        if (stumm && schreiben)
+        // Abgerissen nach dem Senden (auch: Qt durfte nicht noch einmal senden) ist so offen wie keine Antwort.
+        const bool abgerissen = a->error() == QNetworkReply::RemoteHostClosedError || a->error() == QNetworkReply::ContentReSendError;
+        if ((stumm || abgerissen) && schreiben)
             return {Art::Netz, 0,
                     tr("Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen "
                        "oder noch einmal senden."),

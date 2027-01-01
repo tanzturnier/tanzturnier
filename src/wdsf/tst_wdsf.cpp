@@ -3074,6 +3074,8 @@ private slots:
         QVERIFY(!e.ok());
         QTest::qWait(300);
         QCOMPARE(server.meldungen, 1);
+        QCOMPARE(e.fehler.art, WdsfFehler::Art::Netz);
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("angekommen")), qPrintable(e.fehler.text));
     }
 
     void offizielleHochladen()

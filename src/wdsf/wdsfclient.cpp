@@ -3,6 +3,8 @@
 #include "abgleich/antwortaufzeichnung.h"
 #include "wdsfaufzeichnung.h"
 
+#include "http/einmalsenden.h"
+
 #include <QHostAddress>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -183,7 +185,7 @@ void WdsfClient::weiter()
         a = m_netz.get(r);
     } else {
         r.setHeader(QNetworkRequest::ContentTypeHeader, auftrag.typ);
-        a = auftrag.methode == Methode::Post ? m_netz.post(r, auftrag.inhalt) : m_netz.put(r, auftrag.inhalt);
+        a = sendeEinmal(m_netz, r, auftrag.methode == Methode::Post ? QByteArrayLiteral("POST") : QByteArrayLiteral("PUT"), auftrag.inhalt);
     }
     m_laufend = a;
     connect(a, &QNetworkReply::downloadProgress, this, [a](qint64 da, qint64) {
