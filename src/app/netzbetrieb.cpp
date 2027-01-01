@@ -2685,10 +2685,28 @@ QList<Netzziel> Netzbetrieb::gefunden() const
             z.hauptrechnerName = h.name;
             z.stand = h.stand;
             z.programm = h.programm;
+            z.protokoll = h.protokoll;
             l.append(z);
         }
     }
     return l;
+}
+
+QString Netzbetrieb::versionshinweis(const Netzziel &z)
+{
+    if (z.vereinbar())
+        return {};
+    const QString rechner = z.hauptrechnerName.isEmpty() ? z.adresse : z.hauptrechnerName;
+    if (!z.programm.isEmpty())
+        return tr("Der Hauptrechner „%1“ arbeitet mit Version %2, dieser Rechner mit Version %3. Diese beiden Versionen können nicht "
+                  "zusammenarbeiten. Beim Öffnen bietet das Programm an, die Version anzugleichen.")
+            .arg(rechner, z.programm, QCoreApplication::applicationVersion());
+    return z.protokoll < netz::kProtokollVersion
+               ? tr("Das Programm auf „%1“ ist zu alt für diesen Rechner (Version %2). Bitte dort Tanzturnier oder die Top-Turnier-Bridge "
+                    "aktualisieren.")
+                     .arg(rechner, QCoreApplication::applicationVersion())
+               : tr("Das Programm auf „%1“ ist neuer als auf diesem Rechner (Version %2). Bitte hier Tanzturnier aktualisieren.")
+                     .arg(rechner, QCoreApplication::applicationVersion());
 }
 
 QString Netzbetrieb::nichtsBereitgestellt(const QString &adresse, quint16 port, const QString &grund)
@@ -2738,6 +2756,7 @@ void Netzbetrieb::sondieren(const QString &adresse, quint16 port)
             z.adresse = adresse;
             z.port = port;
             z.programm = o.value(QStringLiteral("programm")).toString().left(32);
+            z.protokoll = o.value(QStringLiteral("protokoll")).toInt();
             z.fingerabdruck = netz::fingerabdruck(ws->sslConfiguration().peerCertificate());
             protokolliere(QStringLiteral("Sondierung: Hauptrechner „%1“, Veranstaltung %2, Fingerabdruck %3")
                               .arg(z.hauptrechnerName, z.kennung, z.fingerabdruck));
@@ -4978,7 +4997,7 @@ void Netzbetrieb::pruefen()
         // verbinden. Verlangt er jetzt einen Code, lehnt er ab -> Codeabfrage.
         if (!angemeldet && m_warAngemeldet)
             for (const Netzziel &z : gefunden())
-                if (z.kennung == m_kennung && z.hauptrechner == m_ziel.hauptrechner
+                if (z.kennung == m_kennung && z.hauptrechner == m_ziel.hauptrechner && !z.nurAnzeige()
                     && (z.adresse != m_ziel.adresse || z.port != m_ziel.port)) {
                     protokolliere(QStringLiteral("Hauptrechner jetzt unter %1:%2 – verbinde dorthin").arg(z.adresse).arg(z.port));
                     Netzziel neu = m_ziel;

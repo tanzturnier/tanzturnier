@@ -180,7 +180,8 @@ void CheckinPlatz::pruefe()
     fuelleListe();
     if (!m_vonSelbst || dialog || netz->offenerSuchdialog())
         return;
-    const QList<Netzziel> gefunden = b->gefunden();
+    QList<Netzziel> gefunden = b->gefunden();
+    gefunden.removeIf([](const Netzziel &z) { return z.nurAnzeige(); });
     const QString allein = gefunden.size() == 1 ? schluesselVon(gefunden.first()) : QString();
     if (allein != m_allein || !m_alleinSeit.isValid()) {
         m_allein = allein;
@@ -198,9 +199,9 @@ void CheckinPlatz::fuelleListe()
     const QList<Netzziel> gefunden = b->gefunden();
     QStringList neu, alt;
     for (const Netzziel &z : gefunden)
-        neu << schluesselVon(z);
+        neu << schluesselVon(z) + Netzbetrieb::versionshinweis(z);
     for (int i = 0; i < m_liste->count(); ++i)
-        alt << m_liste->item(i)->data(Qt::UserRole).toString();
+        alt << m_liste->item(i)->data(Qt::UserRole).toString() + m_liste->item(i)->toolTip();
     if (neu != alt) {
         const QString gewaehlt = m_liste->currentItem() ? m_liste->currentItem()->data(Qt::UserRole).toString() : QString();
         m_liste->clear();
@@ -210,8 +211,12 @@ void CheckinPlatz::fuelleListe()
             if (d.isValid())
                 teile << QLocale().toString(d, QLocale::ShortFormat);
             teile << tr("Hauptrechner „%1“").arg(z.hauptrechnerName);
+            const QString hinweis = Netzbetrieb::versionshinweis(z);
+            if (!hinweis.isEmpty())
+                teile << tr("Version passt nicht");
             auto *item = new QListWidgetItem(teile.join(QStringLiteral(" · ")), m_liste);
             item->setData(Qt::UserRole, schluesselVon(z));
+            item->setToolTip(hinweis);
             if (schluesselVon(z) == gewaehlt || gefunden.size() == 1)
                 m_liste->setCurrentItem(item);
         }
@@ -221,6 +226,8 @@ void CheckinPlatz::fuelleListe()
         m_hinweis->setText(tr("Die Suche im Netz ist nicht möglich (Programm zweimal gestartet? Firewall?). Mit „Adresse von Hand …“ geht es weiter."));
     else if (gefunden.isEmpty())
         m_hinweis->setText(tr("Suche im Netz … Noch keine Veranstaltung gefunden. Am Hauptrechner muss die Veranstaltung geöffnet sein, beide Rechner müssen im selben Netz sein."));
+    else if (gefunden.size() == 1 && gefunden.first().nurAnzeige())
+        m_hinweis->setText(Netzbetrieb::versionshinweis(gefunden.first()));
     else if (gefunden.size() == 1)
         m_hinweis->setText(m_vonSelbst ? tr("Eine Veranstaltung gefunden, die Verbindung beginnt gleich von selbst.") : tr("Zum Einchecken mit der Veranstaltung verbinden."));
     else
