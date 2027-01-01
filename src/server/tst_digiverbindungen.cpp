@@ -658,6 +658,28 @@ private slots:
 
     // Ersatzrechner mit kopierter Veranstaltung: Dort heißt jedes Digi anders. Alte
     // Bindungen dürfen die Wertungsrichter nicht aussperren, die Teilergebnisse bleiben.
+    // Rückmeldung aus der Praxis: Die Android-App bekommt ihr Update vom Turnierrechner, in Stücken über TLS.
+    void appUpdate()
+    {
+        Rechner r("Saal 1");
+        QCOMPARE(https(r, "GET", "/api/digi/v1/app").status, 404); // ohne Paket
+        QByteArray inhalt(int(Webserver::kAppStueck) + 1000, 'x');
+        inhalt[5] = 'a';
+        inhalt[inhalt.size() - 1] = 'z';
+        QFile f(r.ordner.filePath("digi.apk"));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size());
+        f.close();
+        const QByteArray summe = QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256);
+        r.server.digiApp = [&] { return std::optional(Webserver::AppPaket{"27.0101.900", f.fileName(), summe}); };
+        const QJsonObject a = https(r, "GET", "/api/digi/v1/app").json;
+        QCOMPARE(a["version"].toString(), "27.0101.900");
+        QCOMPARE(a["groesse"].toInt(), inhalt.size());
+        QCOMPARE(a["sha256"].toString(), QString::fromLatin1(summe.toHex()));
+        QCOMPARE(https(r, "GET", "/api/digi/v1/app/27.0101.900/0").roh + https(r, "GET", "/api/digi/v1/app/27.0101.900/1").roh, inhalt);
+        for (const char *falsch : {"27.0101.900/2", "27.0101.900/-1", "27.0101.901/0", "27.0101.900/x"})
+            QCOMPARE(https(r, "GET", QStringLiteral("/api/digi/v1/app/") + falsch).status, 404);
+    }
+
     void ersatzrechnerSperrtNiemandenAus()
     {
         QTemporaryDir ordner;

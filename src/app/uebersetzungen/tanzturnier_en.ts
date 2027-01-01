@@ -10644,10 +10644,6 @@ If the system asks for permission, please allow it.</translation>
         <translation>The competition is danced as part of another one and has no place of its own in the timetable.</translation>
     </message>
     <message>
-        <source>Nicht eingeplant: Ohne erwartete Paare oder Meldungen lässt sich die Dauer nicht berechnen.</source>
-        <translation>Not scheduled: without expected couples or entries the duration cannot be calculated.</translation>
-    </message>
-    <message>
         <source>Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge.</source>
         <translation>Not scheduled: the rules have no sequence of rounds for this number of couples.</translation>
     </message>
@@ -10656,8 +10652,8 @@ If the system asks for permission, please allow it.</translation>
         <translation>The start time is missing.</translation>
     </message>
     <message>
-        <source>Die erwartete Zahl der Paare fehlt. Ohne sie gibt es keinen Zeitplan, bis Meldungen da sind.</source>
-        <translation>The expected number of couples is missing. Without it there is no timetable until entries arrive.</translation>
+        <source>Die erwartete Zahl der Paare fehlt. Bis Meldungen da sind, rechnet der Zeitplan mit der kürzesten Rundenfolge.</source>
+        <translation>The expected number of couples is missing. Until entries arrive, the timetable assumes the shortest sequence of rounds.</translation>
     </message>
     <message>
         <source>Die Fläche fehlt.</source>
@@ -37780,12 +37776,16 @@ Download from the WDSF anyway?</translation>
         <translation>about %1</translation>
     </message>
     <message>
+        <source>Noch zu wenige Meldungen: vorläufig mit der kürzesten Rundenfolge geplant</source>
+        <translation>Too few entries so far: provisionally scheduled with the shortest sequence of rounds</translation>
+    </message>
+    <message>
         <source>etwa %1 Paare erwartet, %2 Gruppen, %3 Tänze</source>
         <translation>about %1 couples expected, %2 heats, %3 dances</translation>
     </message>
     <message>
-        <source>Zu wenige Meldungen, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Vor den Meldungen hilft „Erwartete Paare“ im Turnier, sonst ein eigener Block.</source>
-        <translation>Too few entries, part of a combined competition or no table of rounds in the rules. Before entries arrive, “Expected couples” in the competition helps; otherwise use a custom block.</translation>
+        <source>Zu wenige Paare nach dem Check-in, Teil eines kombinierten Turniers oder keine Rundentabelle im Regelwerk. Hier hilft ein eigener Block.</source>
+        <translation>Too few couples after check-in, part of a combined competition or no table of rounds in the rules. Use a custom block here.</translation>
     </message>
     <message>
         <source>%1, etwa %2 Paare</source>

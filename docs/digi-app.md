@@ -118,6 +118,22 @@ Ab der ersten geglückten Verbindung sperrt sich die App von selbst, danach bei 
 
 Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN` in `Kern.kt`, `freigabePin` in `Kern.swift`). Ändern heißt: beide Stellen anpassen und die Apps neu verteilen. Aus der APK lässt sie sich mit Fachkenntnis auslesen; sie schützt vor Versehen und Neugier, nicht vor Angreifern. Mit der PIN des Wertungsrichters hat sie nichts zu tun.
 
+## Updates
+
+**Android:** Das Update kommt vom Turnierrechner, das Digi braucht kein Internet. Ein Wertungsrichter soll davon nichts sehen.
+
+1. Tanzturnier lädt die neue App mit seinem Paketvorrat (`updates.md` „Im lokalen Netz teilen“) und gibt sie nie neuer weiter, als es selbst ist.
+2. Das verbundene Digi lädt sie still, 128 KB je Sekunde, und nur solange auf keinem Rechner ein Turnier freigegeben ist. Eine laufende Wertung hält den Download an.
+3. Den Knopf „Update auf … installieren“ zeigt die Startseite erst, wenn seit **36 Stunden** kein Turnierrechner verbunden war, auch eine Minute Suche keinen findet und keine Wertung ungesendet ist. Funklöcher, Pausen und die Nacht zwischen zwei Turniertagen zählen also nicht. Die 36 Stunden sind eine Annahme (`UPDATE_RUHE_MS` in `Update.kt`).
+4. Die Turnierleitung kann jederzeit: Menü (fünfmal in die Ecke, Freigabe-PIN) → „Update installieren“, auch verbunden, nur nicht in einer Wertung.
+
+- Vereinsgerät: installiert ohne Rückfrage, startet danach von selbst und ist wieder gesperrt.
+- Privates Gerät: Android fragt beim ersten Mal nach der Erlaubnis, Apps aus dieser Quelle zu installieren, und ob es aktualisieren soll. Google Play Protect kann zusätzlich anbieten, die App zu prüfen; dabei geht sie an Google.
+- Es zählt die Unterschrift der App: Ein Paket mit anderem Schlüssel oder älterer Fassung verwirft das Digi, Android lehnt es ebenfalls ab.
+- Stände vor dem 1.1.2027 können das noch nicht; sie müssen einmal von Hand aktualisiert werden.
+
+**iOS:** Apple lässt das nicht zu. Updates kommen über TestFlight, samt dessen eigenen Mitteilungen; die App kann sie nicht unterdrücken. Abschalten lassen sie sich in TestFlight und in den Mitteilungs-Einstellungen des Geräts.
+
 ## Wie fest die Sperre ist
 
 | Gerät | Sperre | Was trotzdem geht |
@@ -232,6 +248,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `WertungTest.kt`/`WertungTests.swift`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
 - `FilmTest.kt`/`FilmTests.swift`: QR-Film aus `tests/digi-film.json` (Verschlüsselung, Bilder, Übernahme), Sammler, Tausch ohne Netz. Die Kamera selbst lässt sich nur an echten Geräten prüfen.
+- `UpdateTest.kt` (nur Android): Laden in Stücken, Prüfung, Regel für das Angebot; was die Startseite zeigt, prüft `AblaufTest.kt`. Am Turnierrechner `tst_updatespiegel::digiApp` und `tst_digiverbindungen::appUpdate`.
 - `TrainingTest.kt`/`TrainingTests.swift`: jede Übung über die Oberfläche bis zur Unterschrift, Vorrang des Turniers. Bilder mit `BILDER` und `TEST_RUNNER_BILDER`.
 - `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät, Startseite.

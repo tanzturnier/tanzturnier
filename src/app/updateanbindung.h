@@ -40,6 +40,9 @@ public:
     // Der Hauptrechner arbeitet mit dieser Version (Netzbetrieb::programmVorgabe).
     void vorgabe(const QString &version, bool vereinbar, bool schonVerbunden);
 
+    // Digi-App für Android aus dem Vorrat, nie neuer als dieses Programm: Sonst könnte sie mehr verlangen, als es kann.
+    std::optional<Updatespiegel::Datei> digiApp() const;
+
     static bool beimStart();
     static void setzeBeimStart(bool an);
     static bool teilen();

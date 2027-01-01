@@ -428,6 +428,7 @@ Jeder Turnierrechner hat eigene PINs, Sitzungen und Freigaben. Wie Digis mit dem
 | `GET /api/digi/v1/auftrag` | freigegebene Runden und eigener Bogenstand, nimmt den Akkustand mit |
 | `PUT /api/digi/v1/runde/<freigabe>/entwurf` | Zwischenstand sichern |
 | `POST /api/digi/v1/runde/<freigabe>/absenden` | Bogen verbindlich abgeben |
+| `GET /api/digi/v1/app`, `GET /api/digi/v1/app/<version>/<stueck>` | Update der Android-App: Version, Größe, SHA-256; Inhalt in Stücken zu 128 KB. 404 = keins da (ADR-40) |
 | `POST /api/digi/v1/film` | QR-Film eines Digis ohne Netz öffnen (6.6a); bucht nichts |
 | `POST /api/digi/v1/abmelden` | Sitzung beenden |
 | `POST /api/digi/v1/geraeteprotokoll` | Protokoll der Browserseite für die Fehlersuche, höchstens 16 KB und alle 2 s je Adresse, nach vielen Zeilen seltener (höchstens 400 je Minute). Ohne Anmeldung, deshalb steht vor jeder Zeile „Browser“ mit Gerät und Adresse |

@@ -357,7 +357,7 @@ Dokument zeitplan(const Veranstaltung &v)
                     name += QStringLiteral(", ") + tanzName(z.taenze.front());
             }
             const bool runde = p.art == Positionsart::Runde || p.art == Positionsart::Tanz;
-            a.zeilen.append({{uhr(z.start), uhr(z.ende), name, runde ? (z.erwartet ? tx("etwa %1") : QStringLiteral("%1")).arg(z.paare) : QString(),
+            a.zeilen.append({{uhr(z.start), uhr(z.ende), name, !runde ? QString() : z.vorlaeufig ? QStringLiteral("–") : (z.erwartet ? tx("etwa %1") : QStringLiteral("%1")).arg(z.paare),
                               runde ? QString::number(z.gruppen) : QString(),
                               runde ? QString::number(z.taenze.size()) : QString()}});
         }
