@@ -137,6 +137,8 @@ tz_test(tst_gruppenregeln daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")
+# Geführter Ablauf: genauer Wortlaut, Reihenfolge und alle Felder von Hindernissen und Hinweisen.
+tz_test(tst_ablauftexte daten)
 # Ablaufplan (kern/ablaufplan.h): Graph und Layout aus den Ablaufdaten der
 # Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
 tz_test(tst_ablaufplan daten)
