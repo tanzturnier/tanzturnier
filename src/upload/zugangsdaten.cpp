@@ -287,7 +287,8 @@ Geheimspeicher &geheimspeicher()
     std::lock_guard<std::mutex> sperre(g_speicherMutex);
     auto &s = speicherZeiger();
     if (!s)
-        s = std::make_unique<SystemGeheimspeicher>();
+        s = qEnvironmentVariableIsSet("TANZTURNIER_OHNE_SCHLUESSELBUND") ? std::unique_ptr<Geheimspeicher>(std::make_unique<SitzungsGeheimspeicher>())
+                                                                        : std::make_unique<SystemGeheimspeicher>();
     return *s;
 }
 
