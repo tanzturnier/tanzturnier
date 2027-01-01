@@ -62,7 +62,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 41 | Wertungstabellen zur Einsicht nach dem Turnier | C 16.2.2 | erfüllt | `tst_druck::wertungstabelleInhalt`, `::wertungenKreuzrunde` |
 | 42 | Ergebnisliste | D 5.5.5 | erfüllt | `tst_druck::ergebnislisteStimmtMitSkating`, `::pdfErgebnisliste` |
 | 43 | Statusinformation für Teilnehmende (Platz, Zahl der geschlagenen Teilnehmenden) | C 16.2.2 | erfüllt: Platz und Spalte „Geschl.“ in Ergebnisliste, Aushang der Ausgeschiedenen, Startliste mit Ergebnis, Ergebnisansicht; Punkte/Platzierungen rechnet ab 2027 die ESV | `tst_druck::ergebnislisteStimmtMitSkating`, `::qualifizierteUndAusgeschiedene`; Selbsttest `vergleiche` |
-| 44 | Turnierbericht: Vorkommnisse, Verstöße, Entscheidungen des Turnierleiters mit Begründung, Verwarnungen von WR | C 16.3.2, D 11.8 | erfüllt (einfacher Bericht mit Vorkommnissen, Ablaufvermerken, Annahmen) | `tst_sonderfaelle::vermerkUndTurnierbericht`; `src/druck/unterlagen.cpp` |
+| 44 | Turnierbericht: Vorkommnisse, Verstöße, Entscheidungen des Turnierleiters mit Begründung, Verwarnungen von WR | C 16.3.2, D 11.8 | erfüllt (einfacher Bericht mit Vorkommnissen und Ablaufvermerken) | `tst_sonderfaelle::vermerkUndTurnierbericht`; `src/druck/unterlagen.cpp` |
 | 45 | Unterschriften von Turnierleiter und Beisitzer auf den Unterlagen | D 7.2 | erfüllt als Bestätigung in der Abschlussliste; Unterschrift selbst auf Papier | `kern/abschluss.cpp`; Selbsttest „offene Unterlagen verhindern Abschluss" |
 | 46 | Wertungszettel binnen drei Tagen einsenden (Erinnerung/Checkliste) | C 16.6.1 | erfüllt als Abschlusspunkt | `kern/abschluss.cpp`; `tst_sonderfaelle::abschlussVollstaendig` |
 | 46a | **Urkunden** (auch auf Vordruck) | – | erfüllt (Dialog, Vorschau, Vordruck-Lage), kein Autodruck | `src/druck/urkunden.cpp`; `tst_druck::turnierunterlagen` (Auswahl, Vordruck); Selbsttest Druckmenü über Vorschau |
@@ -86,7 +86,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 
 ## Vom Nutzer entschieden
 
-Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschieden 2026-12-19) und werden im Turnierbericht genannt:
+Die Festlegungen stehen in `src/kern/annahmen.h` (entschieden 2026-12-19). Einen Schalter haben nur F4, F10 und F11; die übrigen sind dort als Kommentar festgehalten. Der Turnierbericht listet die Festlegungen nicht auf; er nennt nur einzelne Anwendungsfälle, z. B. Zettel mit abweichender Kreuzzahl (F11) und Entscheidungen, zu denen es einen Vermerk gibt (F1, F2):
 
 - **F1** Weniger Wertungsrichter als vorgesehen (z. B. drei beim offenen Turnier): nur mit Genehmigung (D 8.1.8); Start gesperrt bis zur Bestätigung (geändert 2026-12-19, „Regelkonform umstellen“). → Zeile 14
 - **F2** WR fällt aus: Weiterwerten mit den übrigen; Ersatz nach Turnierbeginn durch die Chairperson (D 6.2, D 8.2), ohne sie mit Warnung und Angabe, wer entschieden hat, vor Beginn durch den TL (D 4.4); gilt für TSO 2026 und 2027 (geändert 2026-12-19 und 2026-12-29). → Zeile 18

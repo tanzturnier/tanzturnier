@@ -1682,12 +1682,6 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
 // (Regel-Engine-Entwurf 2.2–2.4, 3, 4.5; Schritt 4). Hier nur Form und Typen;
 // Verweise, Bausteinkatalog, Graph und Status prüft kern/ablaufdefinition.
 
-QString kompakt(const QJsonValue &v)
-{
-    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
-    return QString::fromUtf8(a.mid(1, a.size() - 2));
-}
-
 std::vector<std::string> fundstellenListe(Pruefer &p, const QJsonObject &o, const QString &pfad)
 {
     return p.texte(o, pfad, "fundstellen", false);
@@ -1800,7 +1794,7 @@ std::optional<Bausteinbezug> leseBezug(Pruefer &p, const QJsonValue &v, const QS
             b.offeneParameter.push_back(it.key().toStdString());
         else if (k)
             pruefeParameter(p, *k, it.key(), it.value(), P);
-        b.parameter.emplace_back(it.key().toStdString(), kompakt(it.value()).toStdString());
+        b.parameter.emplace_back(it.key().toStdString(), kompakterWert(it.value()).toStdString());
     }
     return b;
 }
@@ -2684,6 +2678,12 @@ void leseAblaufdaten(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
 }
 
 } // namespace
+
+QString kompakterWert(const QJsonValue &v)
+{
+    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
+    return QString::fromUtf8(a.mid(1, a.size() - 2));
+}
 
 bool leseAjsRegeln(const QJsonObject &o, AjsRegeln &a, QStringList *fehler, const QString &pfad, QStringList *warnungen)
 {
