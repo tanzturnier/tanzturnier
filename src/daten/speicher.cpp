@@ -2000,8 +2000,25 @@ QJsonObject nachJson(const Veranstaltung &v)
         }
         o["errechneteKombinationen"] = l;
     }
-    if (v.esv != EsvStand{}) // additiv 2026-12-26
-        o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
+    if (v.esv != EsvStand{}) { // additiv 2026-12-26
+        QJsonObject e{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
+        QJsonArray ab, an;
+        for (const auto &[turnier, starter] : v.esv.abgemeldet)
+            ab.append(QJsonArray{turnier, starter});
+        for (int turnier : v.esv.angenommen)
+            an.append(turnier);
+        if (!ab.isEmpty())
+            e["abgemeldet"] = ab;
+        if (!an.isEmpty())
+            e["angenommen"] = an;
+        o["esv"] = e;
+    }
+    if (!v.wdsfHochgeladen.empty()) {
+        QJsonArray l;
+        for (const auto &[turnier, abdruck] : v.wdsfHochgeladen)
+            l.append(QJsonObject{{"turnier", turnier}, {"stand", q(abdruck)}});
+        o["wdsfHochgeladen"] = l;
+    }
     if (v.netz != Netzstand{}) { // Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll
         QJsonObject staende;
         for (const auto &[turnier, rechner] : v.netz.staende) {
@@ -2266,8 +2283,15 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
     if (const auto k = o["chairKennwort"].toObject(); !k.isEmpty())
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
-    if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
-        v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
+    if (const auto e = o["esv"].toObject(); !e.isEmpty()) { // fehlt: nicht aus der ESV
+        v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"]), {}, {}};
+        for (const auto &x : e["abgemeldet"].toArray())
+            v.esv.abgemeldet.insert({x.toArray().at(0).toInt(), x.toArray().at(1).toInt()});
+        for (const auto &x : e["angenommen"].toArray())
+            v.esv.angenommen.insert(x.toInt());
+    }
+    for (const auto &x : o["wdsfHochgeladen"].toArray())
+        v.wdsfHochgeladen[x.toObject()["turnier"].toInt()] = s(x.toObject()["stand"]);
     if (const auto n = o["netz"].toObject(); !n.isEmpty()) { // fehlt: nie bereitgestellt oder älterer Programmstand
         v.netz.amtszeit = n["amtszeit"].toString().toULongLong();
         const auto staende = n["staende"].toObject();

@@ -2,6 +2,11 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
+## 2027-01-01
+
+- Oben: `wdsfHochgeladen` (Stand des Hochladens zur WDSF je Turnier, mit `turnier` und `stand`)
+- `esv`: `abgemeldet` (Abmeldungen aus der ESV, die sie zurücknehmen darf), `angenommen` (von der ESV angenommene Turniere)
+
 ## Format 8
 
 2026-12-31. Nur mit einem dieser Felder. Ein älteres Programm hielte gemeinsame letzte Plätze in der Stichrunde für Eingabefehler und ließe sie nicht gelten. `dqPlatzFrei` löschte es beim Speichern, danach gälten andere Plätze; das Feld gab es am 2026-12-31 kurz ohne eigene Version.

@@ -712,6 +712,8 @@ Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltun
 - Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
 - Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
 - Es bleiben: Startnummern, Check-in, von Hand Gemeldete, Abmeldungen im Programm (auch wenn die ESV den Starter als gemeldet führt) und das Starterfeld begonnener Turniere.
+- Eine Abmeldung, die aus der ESV kam, nimmt die ESV auch wieder zurück (`esv.abgemeldet`).
+- Startzeit, Datum, Startgruppe, Startklasse, Wertungsrichter und Turnierleitung eines Turniers ändert der Abruf nicht. Weicht die ESV ab, nennt der Bericht das zum Prüfen.
 - Eine leere Startliste ändert nichts.
 - Nach dem finalen Meldestand geht es nur, solange kein Turnier begonnen hat.
 - Beim Öffnen am Vortag und an den Veranstaltungstagen warnt das Programm, solange der Meldestand nicht final ist, und bietet den Abruf an.

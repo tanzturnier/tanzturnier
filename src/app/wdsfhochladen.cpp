@@ -127,6 +127,7 @@ void WdsfHochladenDialog::sende()
     m_meldung->setText(tr("Sende …"));
     setzeTextrolle(m_meldung, Farbrolle::Keine);
     m_client.setzeSchreibenErlaubt(true);
+    m_versucht = true;
     m_hochlader.starte(m_plan);
 }
 

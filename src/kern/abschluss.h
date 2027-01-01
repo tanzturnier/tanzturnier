@@ -59,6 +59,8 @@ struct Abschlusslage {
     // Beisitzer digital. Nicht bei WDSF-Turnieren und nicht bei papierhafter Durchführung.
     bool esvNoetig = false;
     bool esvErstellt = false;
+    bool esvAngenommen = false;      // die ESV hat das Ergebnis angenommen, nicht nur als Datei gespeichert
+    bool wdsfUploadVeraltet = false; // zur WDSF hochgeladen, aber unvollständig oder seither geändert
     // Mitgetanzte Turniere (kern/kombiniert.h), deren eigene ESV-Datei noch fehlt.
     struct EsvPartner {
         int turnierId = 0;

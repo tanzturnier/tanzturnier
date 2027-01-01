@@ -1878,3 +1878,6 @@ QT_TRANSLATE_NOOP("Kern", "Veraltet: Nach einer Korrektur ergeben die Wertungen 
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 steht in einer Runde, die schon begonnen hat (%2), und bleibt deshalb im Turnier. Einen Ausfall trägt die Turnierleitung im Turnierfenster im Schritt „Wertungen erfassen“ ein: „Sonderfall …“, „Ausfall / Disqualifikation …“."),
 QT_TRANSLATE_NOOP("Kern", "Kreuzvorgabe"),
 QT_TRANSLATE_NOOP("Kern", "Auswahl der Startenden (hier inzwischen anders)"),
+QT_TRANSLATE_NOOP("Kern", ": Startgruppe „%1“ hat keinen ESV-Schlüssel, übertragen wird keine."),
+QT_TRANSLATE_NOOP("Kern", "ESV-Ergebnis von der ESV angenommen"),
+QT_TRANSLATE_NOOP("Kern", "Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen"),

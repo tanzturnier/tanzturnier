@@ -1355,7 +1355,7 @@ void zeigeHtmlExport(const Veranstaltung &v, int turnierIndex, QWidget *eltern)
 }
 
 bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art, QWidget *eltern,
-                   std::function<void(EsvDialog::Korrektur)> korrigieren)
+                   std::function<void(EsvDialog::Korrektur)> korrigieren, bool *angenommen)
 {
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
         Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
@@ -1377,6 +1377,8 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
     fuehreAus(d);
     // Gespeichert oder von der ESV angenommen: Beides erledigt den Punkt der Abschlussliste und hält die Endzeit fest.
     const bool abgegeben = !d.gespeichert().isEmpty() || d.angenommen();
+    if (angenommen)
+        *angenommen = d.angenommen();
     if (korrigieren && d.korrektur() != EsvDialog::Korrektur::Keine)
         korrigieren(d.korrektur());
     return abgegeben;

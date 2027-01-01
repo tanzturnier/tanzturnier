@@ -3470,6 +3470,28 @@ private slots:
         QVERIFY2(!b.hinweise.join(u'\n').contains(QStringLiteral("nicht gemeldet")), qPrintable(b.hinweise.join(u'\n')));
     }
 
+    // R2-WS-3: Nach abgebrochenem Hochladen oder einer Korrektur erinnert die Abschlussliste.
+    void uploadErinnerungNachKorrektur()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        Veranstaltung v = ausDaten(d);
+        Turnier &t = v.turniere[0];
+        const auto erinnert = [&] {
+            const auto l = offenePunkteImTurnier(v, t, {});
+            return std::ranges::any_of(l, [](const std::string &p) { return p.find("zur WDSF hochgeladen") != std::string::npos; });
+        };
+        QVERIFY(!erinnert()); // nie hochgeladen: nichts zu erinnern
+        merkeWdsfUpload(v, t, false);
+        QVERIFY(erinnert());
+        merkeWdsfUpload(v, t, true);
+        QVERIFY(!erinnert());
+        t.runden[1].wertungen[0][0][0] += 1;
+        QVERIFY(erinnert());
+    }
+
     void hochladenHinUndZurueck()
     {
         meldeRegelwerkAn();

@@ -174,6 +174,9 @@ struct Abschlussangaben {
     bool aufstiegstabelleGeladen = false;
     bool datensicherung = true; // automatisches Speichern läuft
 };
+// Hochladen zur WDSF: Abdruck des Ergebnisses, um nach einer Korrektur an das erneute Senden zu erinnern.
+std::string ergebnisAbdruck(const Turnier &t);
+void merkeWdsfUpload(Veranstaltung &v, const Turnier &t, bool vollstaendig);
 Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &angaben);
 // Offene Punkte vor dem Abschluss (alle; ein Haken erledigt keinen Punkt).
 std::vector<std::string> offenePunkteImTurnier(const Veranstaltung &v, const Turnier &t,

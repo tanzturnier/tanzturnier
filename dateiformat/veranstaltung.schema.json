@@ -412,9 +412,49 @@
     "geladen": {
      "type": "string",
      "description": "ISO 8601, z. B. 2026-12-19T14:03:00"
+    },
+    "abgemeldet": {
+     "type": "array",
+     "description": "Abmeldungen aus der ESV als [Turnier, Starter]",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "x-seit": "2027-01-01"
+    },
+    "angenommen": {
+     "type": "array",
+     "description": "Turniere, deren Ergebnis die ESV angenommen hat",
+     "items": {
+      "type": "integer"
+     },
+     "x-seit": "2027-01-01"
     }
    },
    "x-seit": "2026-12-26"
+  },
+  "wdsfHochgeladen": {
+   "type": "array",
+   "description": "Stand des Hochladens zur WDSF je Turnier",
+   "items": {
+    "type": "object",
+    "required": [
+     "turnier",
+     "stand"
+    ],
+    "properties": {
+     "turnier": {
+      "type": "integer"
+     },
+     "stand": {
+      "type": "string",
+      "description": "Abdruck des hochgeladenen Ergebnisses oder „offen“"
+     }
+    }
+   },
+   "x-seit": "2027-01-01"
   },
   "zaehlung": {
    "type": "integer",

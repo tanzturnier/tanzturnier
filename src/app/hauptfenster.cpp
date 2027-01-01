@@ -3775,9 +3775,10 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
     if (endeId)
         t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    bool angenommen = false;
     const bool abgegeben = // gespeichert oder gesendet
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
-                      QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
+                      QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren, &angenommen);
     zeigeLizenzhinweis(); // im Dialog kann eine Lizenz eingetragen worden sein
     if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
@@ -3789,6 +3790,12 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     if (Turnier *x = abgegeben && endergebnis && t ? zuId(t->id) : nullptr) {
         x->ablauf.esvStichrunden = ausgewerteteStichrunden(*x, regelnDesTurniers(m_veranstaltung, *x));
         bearbeitet();
+    }
+    // Ob die ESV den zuletzt abgegebenen Stand angenommen hat; eine nur gespeicherte Datei gilt nicht als angenommen.
+    if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())) {
+        const int id = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id;
+        if (angenommen ? m_veranstaltung.esv.angenommen.insert(id).second : m_veranstaltung.esv.angenommen.erase(id) > 0)
+            bearbeitet();
     }
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
     // Ein Zwischenstand erledigt den Punkt nicht.
@@ -3947,7 +3954,15 @@ void Hauptfenster::wdsfHochladen()
         if (token.isEmpty())
             return;
     }
-    WdsfHochladenDialog(token, m_veranstaltung, index, this).exec();
+    const int id = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
+    WdsfHochladenDialog d(token, m_veranstaltung, index, this);
+    d.exec();
+    // Gesendet oder begonnen: für die Abschlussliste merken, ob alles angekommen ist.
+    const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
+    if (d.versucht() && t != m_veranstaltung.turniere.end()) {
+        merkeWdsfUpload(m_veranstaltung, *t, d.ergebnis().ganz());
+        bearbeitet();
+    }
 }
 
 bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QString &wer)

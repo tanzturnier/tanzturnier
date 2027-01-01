@@ -42,6 +42,15 @@
   }
  ],
  "esv": {
+  "abgemeldet": [
+   [
+    1,
+    2
+   ]
+  ],
+  "angenommen": [
+   1
+  ],
   "geladen": "2027-03-12T20:00:00",
   "status": 1,
   "veranstaltung": 815
@@ -1128,6 +1137,12 @@
     "min": 10099992,
     "unbekannt": true
    }
+  }
+ ],
+ "wdsfHochgeladen": [
+  {
+   "stand": "offen",
+   "turnier": 1
   }
  ],
  "zaehlung": 1,

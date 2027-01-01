@@ -982,6 +982,41 @@ static std::string ausfallErklaertZahl(const Veranstaltung &v, const Turnier &t,
 
 // --- Abschluss -----------------------------------------------------------------
 
+std::string ergebnisAbdruck(const Turnier &t)
+{
+    std::uint64_t h = 14695981039346656037ULL; // FNV-1a, auf jedem Rechner gleich
+    const auto zahl = [&](int x) {
+        for (int i = 0; i < 4; ++i)
+            h = (h ^ ((static_cast<std::uint32_t>(x) >> (8 * i)) & 0xff)) * 1099511628211ULL;
+    };
+    for (const Meldung &m : t.meldungen)
+        zahl(m.starterId), zahl(m.startnummer), zahl(static_cast<int>(m.status));
+    for (const Runde &r : t.runden) {
+        zahl(-1);
+        for (int nr : r.startnummern)
+            zahl(nr);
+        for (const auto &tanz : r.wertungen)
+            for (const auto &paar : tanz)
+                for (int w : paar)
+                    zahl(w);
+        for (int s : r.kreuzsummen)
+            zahl(s);
+        for (const Rundenausfall &a : r.ausfaelle)
+            zahl(a.startnummer), zahl(a.abTanz), zahl(static_cast<int>(a.art));
+        for (const AjsEintrag &e : r.ajs.wertungen)
+            for (int x : {e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4, e.wert5})
+                zahl(x);
+        for (const AjsAbzug &a : r.ajs.abzuege)
+            zahl(a.tanz), zahl(a.startnummer), zahl(a.tausendstel);
+    }
+    return std::to_string(h);
+}
+
+void merkeWdsfUpload(Veranstaltung &v, const Turnier &t, bool vollstaendig)
+{
+    v.wdsfHochgeladen[t.id] = vollstaendig ? ergebnisAbdruck(t) : std::string("offen");
+}
+
 Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
 {
     Abschlusslage l;
@@ -1072,6 +1107,9 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
     l.esvNoetig = !t.ablauf.papierhaft && !l.breitensport && l.regeln && l.regeln->verband == "DTV";
     l.esvErstellt = t.ablauf.esvErstellt;
+    l.esvAngenommen = v.esv.angenommen.contains(t.id);
+    const auto hoch = v.wdsfHochgeladen.find(t.id);
+    l.wdsfUploadVeraltet = hoch != v.wdsfHochgeladen.end() && hoch->second != ergebnisAbdruck(t);
     l.partnermeldungen = partnermeldungenHinweis(v, t);
     if (!t.ablauf.papierhaft)
         for (const Turnier *p : partnerturniere(v, t))
