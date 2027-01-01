@@ -153,7 +153,8 @@ public:
     // Leer, wenn es nicht geht; dann steht der Grund in `grund`. Auf jedem System übersetzt, damit die Tests es prüfen.
     static QString macZiel(const QString &ort, const QString &programme, QString *grund);
     static QString macAnleitung(); // Installieren von Hand
-    static QByteArray skript();    // Tausch in eigenem Prozess; nur für Tests öffentlich
+    static QByteArray skript();
+    static QByteArray windowsSkript();    // Tausch in eigenem Prozess; nur für Tests öffentlich
     static bool ausPaket(); // false: Entwicklungsbau
 
     void bereiteVor(const QString &paket, const QString &ort = {}); // -> bereit oder fehlgeschlagen

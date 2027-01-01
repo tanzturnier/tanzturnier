@@ -61,6 +61,9 @@ with tempfile.TemporaryDirectory(prefix="tz-installer-") as t:
         ziel = t / "wine/drive_c/Program Files/Tanzturnier"
         inhalt = lambda: sorted(p.name for p in ziel.glob("*"))
         pruefe(wine(t / "alt.exe", "/S") == 0 and inhalt() == ["Uninstall.exe", "alt.txt", "tanzturnier.exe"], f"erste Installation {inhalt()}")
+        # R2-VA-1: Eintrag unter „Apps“.
+        pruefe(wine("reg", "query", "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Tanzturnier", "/v", "UninstallString",
+                    "/reg:32") == 0, "Eintrag unter „Apps“")
 
         laeuft = subprocess.Popen([WINE, str(ziel / "tanzturnier.exe")], env=umgebung, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(3)
