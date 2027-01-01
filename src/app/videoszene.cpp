@@ -47,6 +47,7 @@
 #include <cstddef>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -1319,6 +1320,73 @@ Videoszene tanzergebnis(const Veranstaltung &v, const Turnier &t, const Runde &r
     return s;
 }
 
+Videoszene pauseszene(const Veranstaltung &v, const Videowahl &w)
+{
+    Videoszene s;
+    s.form = Videoform::Tafel;
+    s.titel = tr("Pause");
+    if (w.pauseBis.isValid())
+        s.hervorgehoben = pauseVorbei(w.pauseBis, w.jetzt.isValid() ? w.jetzt.time() : QTime::currentTime())
+            ? tr("Gleich geht es weiter")
+            : tr("Weiter um %1 Uhr").arg(w.pauseBis.toString(QStringLiteral("HH:mm")));
+    if (const QString mit = w.pauseMit.trimmed(); mit.isEmpty())
+        s.untertitel = q(v.titel);
+    else
+        s.untertitel = w.pauseBis.isValid() ? tr("mit %1").arg(mit) : tr("Weiter mit %1").arg(mit);
+    return s;
+}
+
+Videoszene eroeffnungsszene(const Veranstaltung &v, const Videowahl &w)
+{
+    if (v.titel.empty())
+        return leereSzene(tr("Die Veranstaltung hat keinen Titel."));
+    Videoszene s;
+    s.form = Videoform::Tafel;
+    s.titel = q(v.titel);
+    if (gueltig(v.turniere, w.turnier))
+        s.hervorgehoben = videoKlassenName(v, v.turniere[static_cast<std::size_t>(w.turnier)]);
+    s.untertitel = verbinde(q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort), datumText(v));
+    return s;
+}
+
+Videoszene infotextszene(const Videowahl &w)
+{
+    const QString a = w.text1.trimmed();
+    const QString b = w.text2.trimmed();
+    if (a.isEmpty() && b.isEmpty())
+        return leereSzene(tr("Infotext: Beide Zeilen sind leer."));
+    Videoszene s;
+    s.form = Videoform::Bauchbinde;
+    s.titel = a.isEmpty() ? b : a;
+    s.untertitel = a.isEmpty() ? QString() : b;
+    return s;
+}
+
+// Bilder, die kein Turnier brauchen; ohne Wert, wenn `w.bild` eines braucht.
+std::optional<Videoszene> freieSzene(const Veranstaltung &v, const Videowahl &w)
+{
+    Videoszene s;
+    switch (w.bild) {
+    case Videobild::Nichts:
+        return s;
+    case Videobild::Pause:
+        return pauseszene(v, w);
+    case Videobild::Uhr:
+        s.form = Videoform::Uhr;
+        s.titel = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+        return s;
+    case Videobild::Eroeffnung:
+        return eroeffnungsszene(v, w);
+    case Videobild::Infotext:
+        return infotextszene(w);
+    case Videobild::Zeitplan:
+    case Videobild::AlsNaechstes:
+        return zeitplanSzene(v, w);
+    default:
+        return std::nullopt;
+    }
+}
+
 Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
 {
     if (videoIstEndstand(v, w)) { // nach dem letzten Auftritt steht dort die Wertung
@@ -1326,52 +1394,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         ende.bild = Videobild::Wertung;
         return baueSzene(v, ende);
     }
+    if (const std::optional<Videoszene> frei = freieSzene(v, w))
+        return *frei;
     Videoszene s;
-    switch (w.bild) {
-    case Videobild::Nichts:
-        return s;
-    case Videobild::Pause:
-        s.form = Videoform::Tafel;
-        s.titel = tr("Pause");
-        if (w.pauseBis.isValid())
-            s.hervorgehoben = pauseVorbei(w.pauseBis, w.jetzt.isValid() ? w.jetzt.time() : QTime::currentTime())
-                ? tr("Gleich geht es weiter")
-                : tr("Weiter um %1 Uhr").arg(w.pauseBis.toString(QStringLiteral("HH:mm")));
-        if (const QString mit = w.pauseMit.trimmed(); mit.isEmpty())
-            s.untertitel = q(v.titel);
-        else
-            s.untertitel = w.pauseBis.isValid() ? tr("mit %1").arg(mit) : tr("Weiter mit %1").arg(mit);
-        return s;
-    case Videobild::Uhr:
-        s.form = Videoform::Uhr;
-        s.titel = QTime::currentTime().toString(QStringLiteral("HH:mm"));
-        return s;
-    case Videobild::Eroeffnung:
-        if (v.titel.empty())
-            return leereSzene(tr("Die Veranstaltung hat keinen Titel."));
-        s.form = Videoform::Tafel;
-        s.titel = q(v.titel);
-        if (gueltig(v.turniere, w.turnier))
-            s.hervorgehoben = videoKlassenName(v, v.turniere[static_cast<std::size_t>(w.turnier)]);
-        s.untertitel = verbinde(q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort), datumText(v));
-        return s;
-    case Videobild::Infotext: {
-        const QString a = w.text1.trimmed();
-        const QString b = w.text2.trimmed();
-        if (a.isEmpty() && b.isEmpty())
-            return leereSzene(tr("Infotext: Beide Zeilen sind leer."));
-        s.form = Videoform::Bauchbinde;
-        s.titel = a.isEmpty() ? b : a;
-        s.untertitel = a.isEmpty() ? QString() : b;
-        return s;
-    }
-    case Videobild::Zeitplan:
-    case Videobild::AlsNaechstes:
-        return zeitplanSzene(v, w);
-    default:
-        break;
-    }
-
     if (!gueltig(v.turniere, w.turnier))
         return leereSzene(tr("Kein Turnier gewählt."));
     const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
