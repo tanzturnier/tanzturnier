@@ -177,26 +177,6 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
     const bool ersetzt = neu && neu != wer && s->teileEin(neu) && sitzt(neu) && !sitzt(wer) && turnier(17).wertungsrichterIds.size() == vorher
                          && !spalte(s->turniere(), 17, 6).startsWith(QStringLiteral("✕"));
     pruefe(gemeldet && ersetzt, QStringLiteral("Personalplanung: Ausfall nennt %1 Turniere, der erste Vorschlag ersetzt die Person").arg(betroffen));
-    { // R2-GV-5: Sammelersatz für den ganzen Tag mit Vorschau
-        s->waehleTurnier(17);
-        s->setzeRolle(Planrolle::Wertungsrichter);
-        const int alt = turnier(17).wertungsrichterIds.front();
-        s->waehleEingeteilten(Planrolle::Wertungsrichter, alt);
-        const int ersatz = s->kandidaten()->rowCount() > 0 ? s->kandidaten()->item(0, 0)->data(Qt::UserRole).toInt() : 0;
-        const auto hat = [](const Turnier &x, int id) { return std::find(x.wertungsrichterIds.begin(), x.wertungsrichterIds.end(), id) != x.wertungsrichterIds.end(); };
-        int erwartet = 0;
-        for (const Turnier &x : v.turniere)
-            erwartet += hat(x, alt) && !hat(x, ersatz) && !turnierHatBegonnen(x);
-        ja = false;
-        gefragt.clear();
-        const bool nein = s->ersetzeAmTag(ersatz) == 0 && hat(turnier(17), alt) && gefragt.contains(QStringLiteral("Wird ersetzt:"));
-        ja = true;
-        s->waehleEingeteilten(Planrolle::Wertungsrichter, alt);
-        const int n = s->ersetzeAmTag(ersatz);
-        pruefe(nein && erwartet > 0 && n == erwartet && hat(turnier(17), ersatz) && !hat(turnier(17), alt),
-               QStringLiteral("R2-GV-5: Wertungsrichter für den ganzen Tag ersetzt, erst nach der Vorschau (%1 von %2)").arg(n).arg(erwartet));
-        ja = false;
-    }
     s->reiter()->setCurrentIndex(1);
     pruefe(s->personen()->rowCount() == 64 && spalte(s->personen(), wer, 4).endsWith(QStringLiteral("nicht")), QStringLiteral("Personalplanung: Personen mit Verfügbarkeit"));
     if (foto)
@@ -263,6 +243,49 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
         pruefe(turnierHatBegonnen(turnier(17)) == !s->teileEin(5) || turnier(17).wertungsrichterIds != gericht,
                QStringLiteral("Personalplanung: nach dem Beginn Verweis auf das Turnierfenster"));
         f.oeffneTurnierfenster(16)->close();
+    }
+    { // R2-GV-5: Sammelersatz für den ganzen Tag. Drei Turniere heute (frei, begonnen, anderswo bearbeitet), eines morgen.
+        Veranstaltung w = gross();
+        w.turniere.resize(4);
+        w.zeitplan = {};
+        const char *const titel[] = {"Frei", "Begonnen", "Gesperrt", "Morgen"};
+        for (int i = 0; i < 4; ++i) {
+            w.turniere[static_cast<size_t>(i)].titel = titel[i];
+            w.turniere[static_cast<size_t>(i)].wertungsrichterIds = {1};
+        }
+        w.turniere[1].runden.emplace_back();
+        w.turniere[1].ablauf.zustand = Ablaufzustand::Laeuft;
+        w.turniere[1].ablauf.schritt = Ablaufschritt::Wertung;
+        w.turniere[3].datum = "2027-03-14";
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Personalplan);
+        s->setzeSperrpruefung([](int id) { return id == 3 ? QStringLiteral("AP2") : QString(); });
+        s->waehleTurnier(1);
+        s->setzeRolle(Planrolle::Wertungsrichter);
+        s->waehleEingeteilten(Planrolle::Wertungsrichter, 1);
+        const auto gerichte = [&] {
+            std::vector<std::vector<int>> l;
+            for (const Turnier &x : v.turniere)
+                l.push_back(x.wertungsrichterIds);
+            return l;
+        };
+        const auto vorher = gerichte();
+        ja = false;
+        gefragt.clear();
+        const bool nichts = s->ersetzeAmTag(2) == 0 && gerichte() == vorher;
+        const qsizetype wird = gefragt.indexOf(QStringLiteral("Wird ersetzt:")), bleibt = gefragt.indexOf(QStringLiteral("Bleibt unverändert:"));
+        const bool vorschau = wird >= 0 && bleibt > wird && gefragt.mid(wird, bleibt - wird).contains(QStringLiteral("\nFrei"))
+                              && gefragt.mid(bleibt).contains(QStringLiteral("Begonnen: hat begonnen"))
+                              && gefragt.mid(bleibt).contains(QStringLiteral("Gesperrt: wird gerade an Rechner „AP2“"))
+                              && !gefragt.contains(QStringLiteral("Morgen"));
+        pruefe(nichts && vorschau, QStringLiteral("R2-GV-5: Vorschau nennt Ersatz, Begonnenes und Gesperrtes, ohne den Folgetag (%1)").arg(gefragt.simplified()));
+        ja = true;
+        s->waehleEingeteilten(Planrolle::Wertungsrichter, 1);
+        const int n = s->ersetzeAmTag(2);
+        pruefe(n == 1 && gerichte() == std::vector<std::vector<int>>{{2}, {1}, {1}, {1}} && s->meldung()->text().contains(QStringLiteral("AP2")),
+               QStringLiteral("R2-GV-5: ersetzt nur im freien Turnier des Tages (%1)").arg(n));
+        s->setzeSperrpruefung({});
+        ja = false;
     }
     s->setzeRueckfrage({});
     s->setzeUhr({});

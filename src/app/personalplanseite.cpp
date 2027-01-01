@@ -882,7 +882,10 @@ int PersonalplanSeite::ersetzeAmTag(int neuId)
         return 0;
     const std::string tag = t->datum.substr(0, 10);
     const auto plane = [&] {
-        const auto bei = [this](int id) { return m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(id).toStdString() : std::string(); };
+        const auto bei = [this](int id) {
+            const auto &f = m_sperrpruefung ? m_sperrpruefung : m_k.turnierBearbeitetVon;
+            return f ? f(id).toStdString() : std::string();
+        };
         return planeSammelersatz(*m_k.v, tag, alt, neuId, bei, m_quellen, jetzt());
     };
     const auto titel = [this](int id) {

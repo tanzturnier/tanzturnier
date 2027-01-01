@@ -67,6 +67,8 @@ public:
     int ersetzeAmTag(int neuId);
     void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
     void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); }
+    // Ersatz für die Sperrliste des Netzes (Selbsttest).
+    void setzeSperrpruefung(std::function<QString(int)> f) { m_sperrpruefung = std::move(f); }
 
 protected:
     void showEvent(QShowEvent *e) override;
@@ -108,6 +110,7 @@ private:
     bool m_fuellt = false, m_aendert = false;
     std::function<bool(const QString &, const QString &)> m_frage;
     std::function<std::string()> m_uhr;
+    std::function<QString(int)> m_sperrpruefung;
 };
 
 // Verfügbarkeit einer oder mehrerer Personen je Tag der Veranstaltung.
