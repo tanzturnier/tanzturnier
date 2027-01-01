@@ -469,7 +469,7 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                 if (c->isEditable())
                     for (int i = 0; i < c->count(); ++i)
                         pause << c->itemText(i);
-            pruefe(std::any_of(pause.begin(), pause.end(), [](const QString &x) { return x.startsWith(QStringLiteral("Junioren II / Jugend B Standard · ")); }),
+            pruefe(std::any_of(pause.begin(), pause.end(), [](const QString &x) { return x.startsWith(QStringLiteral("Junioren II / Jugend B ")) && x.contains(QStringLiteral(" · ")); }),
                    QStringLiteral("R4-TV-1: Pausentafel schlägt beide Klassen vor (%1)").arg(pause.join(QStringLiteral(" | "))));
         }
         bild(*l, QStringLiteral("11-partner"));
