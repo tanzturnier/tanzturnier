@@ -76,6 +76,26 @@ private slots:
         QVERIFY(anwesendVorschlagen(v, alle, sa, "2026-12-18")); // eintägig: kein anderer Tag
     }
 
+    // Befund der Gegenprüfung vom 1.1.2027: Ohne Datum fehlte das Turnier am ersten Morgen in der Liste.
+    void turnierOhneDatumAnJedemTag()
+    {
+        Veranstaltung v = veranstaltung();
+        v.turniere[1].datum.clear();
+        QCOMPARE(turniereImBereich(v, {"2026-12-19", -1}), (std::vector<int>{0, 1}));
+        QCOMPARE(turniereImBereich(v, {"2026-12-20", -1}), (std::vector<int>{1, 2}));
+        QCOMPARE(turniereImBereich(v, {"", 2}), (std::vector<int>{2}));
+        const Turnier &t = v.turniere[1];
+        for (const Checkinbereich &b : {Checkinbereich{}, {"2026-12-19", -1}, {"2026-12-20", -1}, {"", 1}})
+            for (const char *heute : {"2026-12-18", "2026-12-19", "2026-12-20"})
+                QVERIFY(anwesendVorschlagen(v, b, t, heute)); // wie ein heutiges
+        v.wertungsrichter.push_back({});
+        v.wertungsrichter.front().id = 7;
+        v.turniere[1].wertungsrichterIds = {7};
+        v.turniere[0].wertungsrichterIds = v.turniere[2].wertungsrichterIds = {};
+        QCOMPARE(wertungsrichterZumCheckin(v, "2026-12-19").size(), size_t(1));
+        QCOMPARE(wertungsrichterZumCheckin(v, "2026-12-20").size(), size_t(1));
+    }
+
     // Buchung eines Check-in-Platzes über das Netz.
     void buchungGanzOderGarNicht()
     {

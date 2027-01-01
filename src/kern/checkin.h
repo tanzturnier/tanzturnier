@@ -22,7 +22,7 @@ struct Checkinbereich {
 
 // Die Turniertage der Veranstaltung (aus Turnier::datum, aufsteigend, ohne leere).
 std::vector<std::string> turniertage(const Veranstaltung &v);
-// Turnier-Indizes im Bereich.
+// Turnier-Indizes im Bereich. Ein Turnier ohne Datum gehört zu jedem Tag und gilt beim Check-in wie eins von heute.
 std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b);
 // Tag, auf den sich der Check-in am Tag `heute` einstellt; leer: alle Tage. An einem Turniertag dieser Tag, auch wenn
 // noch niemand eingecheckt ist, sonst der laufende (stammdaten.h, aktuellerTag).

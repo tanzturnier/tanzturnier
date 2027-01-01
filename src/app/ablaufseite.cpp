@@ -1386,8 +1386,7 @@ QWidget *AblaufSeite::baueWertung()
     sl->addWidget(m_summenStand);
     m_wertungStapel->addWidget(sw);
     // Alle Wertungsrichter nebeneinander: nach jedem Tanz, Kreuzsummen je Zettel
-    m_maske = new Tanzmaske([this] { return Tanzmaske::Daten{m_k.v, turnier(), runde()}; }, w);
-    m_maske->setzeAufPapier([this](int starter) { const Runde *r = runde(); return r && aufPapier(*r, starter); });
+    m_maske = new Tanzmaske([this] { return Tanzmaske::Daten{m_k.v, turnier(), runde()}; }, m_papier, w);
     m_wertungStapel->addWidget(m_maske);
     connect(m_maske, &Tanzmaske::wertEingegeben, this, [this](int starter, int tanz, int spalte, int wert) {
         if (!setzeWertung(starter, tanz, spalte, wert)) {
@@ -1434,6 +1433,7 @@ QWidget *AblaufSeite::baueWertung()
             return;
         }
         uebernehmeTanzzettel(*t, *r, wrId, tanz);
+        m_papier.uebernommen(*t, wrId, tanz);
         geaendert();
         m_maske->zeige();
         aktualisiereStatus();
@@ -1478,15 +1478,28 @@ QWidget *AblaufSeite::baueWertung()
     m_papierwahl = new QWidget(w);
     m_papierwahl->setObjectName(QStringLiteral("papierwahl"));
     auto *papier = new Umbruchzeile(m_papierwahl);
-    papier->addWidget(new QLabel(tr("Nicht dabei. Steht die Nummer trotzdem auf dem gedruckten Zettel, hier ankreuzen:"), m_papierwahl));
+    m_papierText = new QLabel(m_papierwahl);
+    m_papierText->setObjectName(QStringLiteral("papierfrage"));
+    papier->addWidget(m_papierText);
+    m_papierJa = knopf(tr("Ja (J)"), m_papierwahl);
+    m_papierNein = knopf(tr("Nein (N)"), m_papierwahl);
+    for (QPushButton *k : {m_papierJa, m_papierNein}) {
+        k->setFocusPolicy(Qt::TabFocus); // nach einem Klick bleibt die Tastatur auf dem Zettel
+        papier->addWidget(k);
+        connect(k, &QPushButton::clicked, this, [this, k] {
+            if (const int nr = papierfrage(); nr > 0)
+                beantworte(nr, k == m_papierJa);
+        });
+    }
+    for (QWidget *x : std::initializer_list<QWidget *>{m_zettel, m_maske->tabelle(), m_maske->schnelleingabe()})
+        x->installEventFilter(this);
     m_papierwahl->hide();
     l->addWidget(m_papierwahl);
     l->addWidget(m_wertungStapel, 1);
     l->addWidget(m_ausfaelle);
     l->addLayout(knoepfe);
     connect(m_zettelLeiste, &ZettelLeiste::gewaehlt, this, [this] {
-        m_zettelGeaendert = m_abweichungGemeldet = m_strgUebernimmt = m_papierGefragt = m_endeGetippt = false;
-        m_papierzweifel = Papierzweifel::Keiner;
+        m_zettelGeaendert = m_abweichungGemeldet = m_strgUebernimmt = m_tasteZuviel = false;
         m_zettel->setzeUeberallUebernehmen(false);
         fuelleZettel();
     });
@@ -1495,16 +1508,14 @@ QWidget *AblaufSeite::baueWertung()
     connect(m_zettel, &ZettelTabelle::fertigUndWeiter, this, &AblaufSeite::zettelFertigUndWeiter);
     connect(m_zettel, &ZettelTabelle::blaettern, this, &AblaufSeite::blaettereWertungsrichter);
     connect(m_zettel, &ZettelTabelle::amZettelende, this, &AblaufSeite::zettelEnde);
-    connect(m_zettel, &ZettelTabelle::letztesFeld, this, [this] {
-        m_endeGetippt = true;
-        pruefeNachEingabe(-1);
-    });
+    connect(m_zettel, &ZettelTabelle::letztesFeld, this, [this] { pruefeNachEingabe(-1); });
     connect(m_zettel, &ZettelTabelle::zuvielGetippt, this, [this] {
-        if (!nichtDabei(false).isEmpty())
-            m_papierzweifel = Papierzweifel::TasteZuviel;
+        const Turnier *t = turnier();
+        const Runde *r = runde();
+        m_tasteZuviel = t && r && !istPlatzierungsrunde(*r) && !m_papier.ohneZeile(*t, *r).empty();
     });
     connect(m_zettel, &ZettelTabelle::ohneZeileGetippt, this, [this](int zeile) {
-        m_zettelStand->setText(tr("⚠ Nr. %1 tanzt hier nicht, nichts eingetragen. Steht die Nummer auf dem gedruckten Zettel, oben ankreuzen.")
+        m_zettelStand->setText(tr("⚠ Nr. %1 tanzt hier nicht, nichts eingetragen. Steht die Nummer auf diesem Zettel? F8 fragt neu.")
                                    .arg(runde()->startnummern[static_cast<size_t>(zeile)]));
         m_zettelStand->setVisible(true);
     });
@@ -1544,16 +1555,23 @@ QWidget *AblaufSeite::baueWertung()
             m_zettelStand->setVisible(true);
             return;
         }
+        if (an && papierfrage() > 0) {
+            fuelleZettel();
+            meldePapierfrage();
+            return;
+        }
         if (!an && !chairFreigabe(this, *m_k.v, *turnier(), *r, m_zettelLeiste->gewaehlteId())) {
             fuelleZettel();
             return;
         }
-        if (an && !m_strgUebernimmt && !ausfallkreuze(*turnier(), *r, m_zettelLeiste->gewaehlteId()).empty()) { // der zweite Klick übernimmt
+        if (an && !m_strgUebernimmt && (zettelVeraltet() || !ausfallkreuze(*turnier(), *r, m_zettelLeiste->gewaehlteId()).empty())) { // der zweite Klick übernimmt
             fuelleZettel();
             meldeAbweichung();
             return;
         }
         setzeZettelErfasst(*r, m_zettelLeiste->gewaehlteId(), an);
+        for (int d = 0; an && d < static_cast<int>(effektiveTaenze(*turnier(), *r).size()); ++d)
+            m_papier.uebernommen(*turnier(), m_zettelLeiste->gewaehlteId(), d);
         geaendert();
         aktualisiereStatus();
         fuelleZettel();
@@ -2967,6 +2985,8 @@ void AblaufSeite::fuelleSchritt()
     Turnier *t = turnier();
     if (!t)
         return;
+    if (t->ablauf.schritt != Ablaufschritt::Wertung)
+        m_papier.vergissAntworten(*t); // bis zur nächsten Erfassung kann neu gedruckt werden
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung: fuellePruefung(); break;
     case Ablaufschritt::Checkin: fuelleCheckin(); break;
@@ -4728,6 +4748,7 @@ void AblaufSeite::waehleEingabe(int index)
         r->erfassteZettel.clear();
         r->digitalAbgegeben.clear();
         r->erfassteTanzzettel.clear();
+        m_papier.vergissSpalten(*t);
     }
     if (verwerfen || maske != Eingabemaske::Summenzettel)
         r->zettelsummen.clear();
@@ -5723,28 +5744,123 @@ void AblaufSeite::fuelleAjsStand()
     setzeHauptaktion(m_ajsErfassen, !allesDa);
 }
 
-bool AblaufSeite::aufPapier(const Runde &r, int starter) const
+int AblaufSeite::papierfrage() const
 {
     const Turnier *t = turnier();
-    const int nr = r.startnummern[static_cast<size_t>(starter)];
-    const auto it = t ? m_aufPapier.find({t->id, t->ablauf.runde, nr}) : m_aufPapier.end();
-    return it != m_aufPapier.end() && it->second;
+    const Runde *r = runde();
+    if (!t || !r || m_nurAnsicht || t->ablauf.schritt != Ablaufschritt::Wertung || istAjsRunde(*r) || erfassungsart(*r) != Erfassungsart::Kreuze
+        || (r->eingabeart == Eingabeart::Kreuzsumme && r->maske == Eingabemaske::Zettel)) // Summe je Paar: keine Folge von Zeilen
+        return 0;
+    return m_papier.frage(*t, *r);
 }
 
-void AblaufSeite::merkeAufPapier(int startnummer)
+void AblaufSeite::meldePapierfrage()
 {
-    if (const Turnier *t = turnier(); t && t->ablauf.schritt == Ablaufschritt::Wertung)
-        m_aufPapier[{t->id, t->ablauf.runde, startnummer}] = true;
+    QApplication::beep();
+    const QString text = tr("Erst beantworten: Steht Nr. %1 auf dem gedruckten Zettel? J = ja, N = nein").arg(papierfrage());
+    if (maskeOffen()) {
+        m_maske->melde(text);
+        return;
+    }
+    m_zettelStand->setText(QStringLiteral("⚠ ") + text);
+    m_zettelStand->setVisible(true);
 }
 
-QString AblaufSeite::nichtDabei(bool auf) const
+bool AblaufSeite::papierTaste(QKeyEvent *e)
 {
-    QStringList l;
-    if (const Runde *r = runde())
-        for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s)
-            if (feldDurchAusfall(*r, 0, s) && aufPapier(*r, s) == auf)
-                l << QString::number(r->startnummern[static_cast<size_t>(s)]);
-    return l.isEmpty() ? QString() : tr("Nr. %1").arg(l.join(QStringLiteral(", ")));
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!m_papierwahl->isVisible() || !t || !r || m_nurAnsicht || (e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)))
+        return false;
+    if (e->key() == Qt::Key_F8) { // der nächste Zettel stammt aus einem anderen Druck
+        for (int nr : Papierstand::nichtDabei(*r))
+            m_papier.setze(*t, nr, std::nullopt);
+        zeigePapierwahl();
+        return true;
+    }
+    const int nr = papierfrage();
+    if (nr == 0)
+        return false;
+    const QString taste = e->text().toUpper();
+    if (taste == QStringLiteral("J") || taste == QStringLiteral("Y") || taste == QStringLiteral("N")) {
+        if (!e->isAutoRepeat()) // gehalten beantwortete sie auch die nächste Frage
+            beantworte(nr, taste != QStringLiteral("N"));
+        return true;
+    }
+    return false;
+}
+
+bool AblaufSeite::eventFilter(QObject *o, QEvent *e)
+{
+    const bool schnell = o == m_maske->schnelleingabe();
+    if (e->type() != QEvent::KeyPress || (o != m_zettel && o != m_maske->tabelle() && !schnell))
+        return Seite::eventFilter(o, e);
+    auto *k = static_cast<QKeyEvent *>(e);
+    if (papierTaste(k))
+        return true;
+    if (papierfrage() == 0 || (k->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)))
+        return false;
+    const QString text = k->text();
+    const bool ziffer = text.size() == 1 && text.at(0).isDigit();
+    // Startnummern in der Schnelleingabe hängen von keiner Zeile ab, der Sprung in die Tabelle schon.
+    const bool wert = schnell ? m_maske->schnelleingabe()->text().isEmpty() && (istKreuztaste(k) || istStrichtaste(k)) && !ziffer
+                              : istKreuztaste(k) || istStrichtaste(k) || ziffer || k->key() == Qt::Key_Backspace || k->key() == Qt::Key_Delete;
+    if (wert)
+        meldePapierfrage();
+    return wert;
+}
+
+void AblaufSeite::beantworte(int startnummer, std::optional<bool> steht)
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r)
+        return;
+    m_papier.setze(*t, startnummer, steht);
+    zeigePapierwahl();
+    if (maskeOffen()) {
+        m_maske->papierGeaendert();
+        return;
+    }
+    m_abweichungGemeldet = m_strgUebernimmt = m_tasteZuviel = false;
+    m_zettel->setzeUeberallUebernehmen(false);
+    fuelleZettel();
+    if (papierfrage() > 0)
+        return;
+    setzeZettelAbweichung({});
+    // Was schon getippt ist, steht womöglich eine Zeile daneben: dann von vorn.
+    bool getippt = false;
+    for (int d = 0; d < static_cast<int>(effektiveTaenze(*t, *r).size()); ++d)
+        getippt = getippt || m_papier.getippt(*t, m_zettelLeiste->gewaehlteId(), d);
+    const int zeile = m_zettel->currentRow();
+    if (zettelVeraltet() || !getippt || zeile < 0 || m_papier.ohneZeile(*t, *r, zeile))
+        m_zettel->setzeAnfang();
+    if (zettelVeraltet() && !zettelLeer()) {
+        m_zettelGeaendert = true;
+        m_zettelStand->setText(tr("Diesen Zettel bitte von vorn abtippen."));
+        m_zettelStand->setVisible(true);
+    }
+}
+
+bool AblaufSeite::zettelVeraltet(int tanz) const
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
+        return false;
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    const int id = m_zettelLeiste->gewaehlteId();
+    const auto w = static_cast<size_t>(std::find(ids.begin(), ids.end(), id) - ids.begin());
+    for (int d = 0; d < static_cast<int>(std::min(effektiveTaenze(*t, *r).size(), r->wertungen.size())); ++d) {
+        if (tanz >= 0 && d != tanz)
+            continue;
+        const auto &zeilen = r->wertungen[static_cast<size_t>(d)];
+        const bool belegt = std::any_of(zeilen.begin(), zeilen.end(), [w](const auto &z) { return w < z.size() && z[w] != 0; })
+                            && tanzzettelzustand(*t, *r, id, d) == Zettelzustand::Offen; // in der Tanzmaske übernommen
+        if (m_papier.veraltet(*t, *r, id, d, belegt))
+            return true;
+    }
+    return false;
 }
 
 void AblaufSeite::zeigePapierwahl()
@@ -5753,61 +5869,37 @@ void AblaufSeite::zeigePapierwahl()
     const Runde *r = runde();
     if (!t || !r)
         return;
-    std::vector<std::pair<int, bool>> wahl; // Startnummer, auf dem Papier
-    if (erfassungsart(*r) == Erfassungsart::Kreuze && (r->eingabeart == Eingabeart::Einzelkreuze || r->maske != Eingabemaske::Zettel))
-        for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s) {
-            if (!feldDurchAusfall(*r, 0, s))
-                continue;
-            const int nr = r->startnummern[static_cast<size_t>(s)];
-            // Hat er schon ein Kreuz, stand er auf dem Papier. Die eigene Wahl gilt vor.
-            if (std::any_of(r->wertungen.begin(), r->wertungen.end(), [s](const auto &tanz) {
-                    return s < static_cast<int>(tanz.size()) && std::any_of(tanz[static_cast<size_t>(s)].begin(), tanz[static_cast<size_t>(s)].end(), [](int k) { return k != 0; });
-                }))
-                m_aufPapier.try_emplace({t->id, t->ablauf.runde, nr}, true);
-            wahl.push_back({nr, aufPapier(*r, s)});
-        }
+    m_papier.raeumeAuf(*t, *r);
+    std::vector<int> wahl;
+    if (!m_nurAnsicht && !istAjsRunde(*r) && erfassungsart(*r) == Erfassungsart::Kreuze && (r->eingabeart == Eingabeart::Einzelkreuze || r->maske != Eingabemaske::Zettel))
+        wahl = Papierstand::nichtDabei(*r);
+    const int frage = wahl.empty() ? 0 : m_papier.frage(*t, *r);
+    m_papierText->setText(frage > 0 ? QStringLiteral("<b>%1</b>").arg(tr("Steht Nr. %1 auf dem gedruckten Zettel?").arg(frage))
+                                    : tr("Nicht dabei. Angekreuzt steht die Nummer trotzdem auf dem gedruckten Zettel (F8 fragt neu):"));
+    m_papierJa->setVisible(frage > 0);
+    m_papierNein->setVisible(frage > 0);
     auto alte = m_papierwahl->findChildren<QCheckBox *>();
     bool gleich = alte.size() == static_cast<qsizetype>(wahl.size());
     for (qsizetype i = 0; gleich && i < alte.size(); ++i)
-        gleich = alte[i]->property("startnummer").toInt() == wahl[static_cast<size_t>(i)].first;
+        gleich = alte[i]->property("startnummer").toInt() == wahl[static_cast<size_t>(i)];
     if (!gleich) {
         for (QCheckBox *k : alte)
             delete k;
         alte.clear();
-        for (const auto &[nr, an] : wahl) {
+        for (int nr : wahl) {
             auto *k = new QCheckBox(tr("Nr. %1").arg(nr), m_papierwahl);
             k->setProperty("startnummer", nr);
             k->setFocusPolicy(Qt::TabFocus); // nach einem Klick bleibt die Tastatur auf dem Zettel
             k->setToolTip(tr("Angekreuzt: Die Zeile wird mit abgetippt. Nicht angekreuzt: Die Eingabe überspringt sie."));
-            connect(k, &QCheckBox::toggled, this, [this, nr](bool an) {
-                const Turnier *t = turnier();
-                if (!t)
-                    return;
-                m_aufPapier[{t->id, t->ablauf.runde, nr}] = an;
-                if (maskeOffen()) {
-                    m_maske->zeige();
-                    m_maske->waehleRichter(m_maske->richter());
-                    return;
-                }
-                // Was schon getippt ist, steht womöglich eine Zeile daneben: von vorn.
-                m_papierGefragt = m_endeGetippt = m_abweichungGemeldet = m_strgUebernimmt = false;
-                m_papierzweifel = Papierzweifel::Keiner;
-                m_zettel->setzeUeberallUebernehmen(false);
-                fuelleZettel();
-                m_zettel->setzeAnfang();
-                if (!zettelLeer()) {
-                    m_zettelGeaendert = true;
-                    m_zettelStand->setText(tr("Diesen Zettel bitte von vorn abtippen."));
-                    m_zettelStand->setVisible(true);
-                }
-            });
+            connect(k, &QCheckBox::toggled, this, [this, nr](bool an) { beantworte(nr, an); });
             m_papierwahl->layout()->addWidget(k);
             alte << k;
         }
     }
     for (qsizetype i = 0; i < alte.size(); ++i) {
         const QSignalBlocker still(alte[i]);
-        alte[i]->setChecked(wahl[static_cast<size_t>(i)].second);
+        alte[i]->setChecked(m_papier.stehtDrauf(*t, wahl[static_cast<size_t>(i)]).value_or(false));
+        alte[i]->setVisible(frage == 0);
     }
     m_papierwahl->setVisible(!wahl.empty());
 }
@@ -5842,7 +5934,7 @@ void AblaufSeite::fuelleZettel()
     for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s) {
         const bool fehlt = feldDurchAusfall(*r, 0, s); // tritt in der Runde gar nicht an
         zeilen << QString::number(r->startnummern[static_cast<size_t>(s)]) + (fehlt ? QStringLiteral(" (A)") : QString());
-        ohneZeile.push_back(!platz && fehlt && !aufPapier(*r, s));
+        ohneZeile.push_back(!platz && m_papier.ohneZeile(*t, *r, s));
         for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
             int x = 0;
             if (d < static_cast<int>(r->wertungen.size()) && s < static_cast<int>(r->wertungen[static_cast<size_t>(d)].size())
@@ -6262,6 +6354,12 @@ void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
     const auto &ids = effektiveWertungsrichter(*t, *r);
     const auto w = std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin();
     const bool platzrunde = istPlatzierungsrunde(*r);
+    if (!platzrunde && !m_nurAnsicht && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId())) {
+        if (zettelVeraltet(spalte)) // mit anderen Zeilen getippt: dieser Tanz beginnt neu
+            for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s)
+                setzeWertung(s, spalte, static_cast<int>(w), 0);
+        m_papier.zeileGetippt(*t, *r, m_zettelLeiste->gewaehlteId(), spalte);
+    }
     if (!setzeWertung(zeile, spalte, static_cast<int>(w), wert))
         return;
     fuelleZettel();
@@ -6269,7 +6367,7 @@ void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
     // Tastatur: weiter springt die Tabelle selbst, hier nur die Auswahl halten.
     aktualisiereStatus();
     m_zettelGeaendert = true;
-    m_papierzweifel = Papierzweifel::Keiner; // gemeldet war er
+    m_tasteZuviel = false; // gemeldet war es
     // Was nach dem Berichtigen noch abweicht, war schon gemeldet: Dann übernimmt Strg+Eingabe gleich.
     const QStringList rest = abweichungenText();
     // Endrunde: erst die nächste Lücke oder der doppelte Platz, dann zurücklegen.
@@ -6313,20 +6411,15 @@ QStringList AblaufSeite::abweichungenText() const
         nichtDa[x.starter] << anzeigeTanz(taenze[static_cast<size_t>(x.tanz)]);
     for (const auto &[s, wann] : nichtDa)
         wo << tr("Kreuz bei Nr. %1, tanzt dort nicht (%2)").arg(r->startnummern[static_cast<size_t>(s)]).arg(wann.join(QStringLiteral(", ")));
-    if (m_papierzweifel == Papierzweifel::TasteZuviel)
-        wo << tr("eine Taste zu viel: Steht %1 auf dem gedruckten Zettel? Dann oben ankreuzen").arg(nichtDabei(false));
-    else if (m_papierzweifel == Papierzweifel::FeldOffen)
-        wo << tr("letztes Feld nicht getippt: Fehlt %1 auf dem gedruckten Zettel? Dann oben das Kreuz wegnehmen").arg(nichtDabei(true));
+    if (m_tasteZuviel) {
+        QStringList ohne;
+        for (int nr : m_papier.ohneZeile(*t, *r))
+            ohne << QString::number(nr);
+        wo << tr("eine Taste zu viel: Steht Nr. %1 auf diesem Zettel? F8 fragt neu").arg(ohne.join(QStringLiteral(", ")));
+    }
+    if (papierfrage() == 0 && zettelVeraltet())
+        wo << tr("mit anderen Zeilen getippt als auf dem gedruckten Zettel: bitte von vorn abtippen");
     return wo;
-}
-
-void AblaufSeite::fragePapier()
-{
-    const Runde *r = runde();
-    if (!r || istPlatzierungsrunde(*r) || m_papierGefragt || m_endeGetippt || m_zettel->voll() || !m_zettelGeaendert || nichtDabei(true).isEmpty())
-        return;
-    m_papierGefragt = true; // einmal je Zettel
-    m_papierzweifel = Papierzweifel::FeldOffen;
 }
 
 void AblaufSeite::meldeAbweichung()
@@ -6554,8 +6647,7 @@ void AblaufSeite::waehleWertungsrichter(int index)
     if (index < 0 || index >= m_zettelLeiste->anzahl())
         return;
     m_zettelLeiste->waehle(index); // füllt den Zettel neu
-    m_zettelGeaendert = m_abweichungGemeldet = m_strgUebernimmt = m_papierGefragt = m_endeGetippt = false;
-    m_papierzweifel = Papierzweifel::Keiner;
+    m_zettelGeaendert = m_abweichungGemeldet = m_strgUebernimmt = m_tasteZuviel = false;
     beginneZettel();
 }
 
@@ -6565,8 +6657,14 @@ void AblaufSeite::beginneZettel()
     const Runde *r = runde();
     // Endrunde: Ist die letzte Lücke gefüllt, übernimmt die Eingabetaste aus jedem Feld, auch auf einem zurückgeholten Zettel.
     m_abweichungGemeldet = t && r && istPlatzierungsrunde(*r) && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId());
-    if (!m_zettel->setzeAnfang(t && r && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId())))
+    const bool vonVorn = papierfrage() == 0 && zettelVeraltet() && !zettelLeer();
+    if (!m_zettel->setzeAnfang(t && r && !vonVorn && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))) {
+        if (vonVorn) {
+            m_zettelStand->setText(tr("Diesen Zettel bitte von vorn abtippen."));
+            m_zettelStand->setVisible(true);
+        }
         return;
+    }
     if (m_zettel->voll()) {
         m_zettelStand->setText(tr("Zettel ausgefüllt · Eingabe übernimmt"));
         m_zettelStand->setVisible(true);
@@ -6582,6 +6680,8 @@ void AblaufSeite::beginneZettel()
 void AblaufSeite::keyPressEvent(QKeyEvent *e)
 {
     // Fokus auf „Weiter“ (alles erfasst): Bild auf/ab holt trotzdem die Zettel.
+    if (papierTaste(e))
+        return;
     const Turnier *t = turnier();
     if ((e->key() == Qt::Key_PageDown || e->key() == Qt::Key_PageUp) && t && t->ablauf.schritt == Ablaufschritt::Wertung
         && m_zettel->isVisible()) {
@@ -6621,7 +6721,10 @@ void AblaufSeite::zettelFertigUndWeiter()
             m_zettelStand->setVisible(true);
             return;
         }
-        fragePapier();
+        if (!m_zettelFertig->isChecked() && papierfrage() > 0) { // offen ist, in welcher Zeile getippt wurde
+            meldePapierfrage();
+            return;
+        }
         // Weicht die Kreuzzahl ab, meldet es der erste Druck; der zweite übernimmt wie abgegeben (F I 6.7.3).
         if ((!m_zettelFertig->isChecked() || m_zettelGeaendert) && !m_strgUebernimmt && !abweichungenText().isEmpty()) {
             meldeAbweichung();
@@ -6730,8 +6833,11 @@ void AblaufSeite::zettelEnde()
         zettelFertigUndWeiter(); // meldet den leeren Zettel
         return;
     }
-    fragePapier();
     const bool erfasst = zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId());
+    if (!erfasst && papierfrage() > 0) {
+        meldePapierfrage();
+        return;
+    }
     if (erfasst && m_zettelGeaendert && !abweichungenText().isEmpty()) { // nachträglich geändert: wieder prüfen
         meldeAbweichung();
         return;
@@ -6958,8 +7064,6 @@ void AblaufSeite::nichtAngetretenDialog()
     std::string aus, zurueck;
     for (int nr : trageNichtAngetreteneNach(*t, t->ablauf.runde, nicht, entsch->isChecked())) {
         std::string &ziel = std::find(nicht.begin(), nicht.end(), nr) != nicht.end() ? aus : zurueck;
-        if (&ziel == &aus)
-            merkeAufPapier(nr);
         ziel += (ziel.empty() ? "" : ", ") + std::to_string(nr);
     }
     if (aus.empty() && zurueck.empty())
@@ -7004,8 +7108,6 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
                                       [&](const Rundenausfall &x) { return x.startnummer == a.startnummer; }),
                        r->ausfaelle.end());
     r->ausfaelle.push_back(a);
-    if (a.abTanz <= 0)
-        merkeAufPapier(a.startnummer);
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -9141,6 +9243,10 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u)
     if (code == kPaket) {
         t->ablauf.berichtErstellt = true;
         t->ablauf.ergebnislisteErstellt = true;
+    }
+    if (t->ablauf.schritt == Ablaufschritt::Wertung && (code == static_cast<int>(Liste::Wertungsrichterzettel) || code == kRundenpaket || code == kPaket)) {
+        m_papier.vergissAntworten(*t); // auf dem neuen Ausdruck fehlt, wer inzwischen ausgefallen ist
+        zeigePapierwahl();
     }
     geaendert();
     if (m_k.vorschau)
