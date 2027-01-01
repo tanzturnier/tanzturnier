@@ -100,12 +100,27 @@ woanders eingeteilt, steht ebenfalls „?“.
 - D 9.6: Wertungsrichter ohne DTV-Lizenz brauchen eine Genehmigung („?“)
 - D 11.10: Wer am selben Tag tanzt, wertet nicht; auch in der Startaufstellung eines Teams, nicht in einem ausgefallenen Turnier
 - niemand wertet und leitet zugleich
+- zwei Aufgaben in der Turnierleitung: „?“; Turnierleiter und Beisitzer in einer Person sind nach der TSO erlaubt (D 4.4) und ohne Beanstandung
 
 Nicht geprüft, weil die Daten fehlen: Verwandtschaft (D 8.3.4, 8.3.5), Einsätze bei
 früheren Meisterschaften (D 8.3.2), Einschränkung für aktive Tänzer (K 4.2.2).
 
 Dieselbe Prüfung für alle Turniere auf einmal, zusammen mit Startern und Zeitplan, macht
 „Turnier → Veranstaltung prüfen …“ (`veranstaltung-pruefen.md`).
+
+## Turnierleitung in andere Turniere kopieren
+
+Turnier, Reiter „Turnierleitung“ → „In andere Turniere kopieren …“ (seit 2027-01-01,
+`kopiereTurnierleitung`). Zur Wahl stehen die besetzten Aufgaben. „Zuteilung in andere
+Turniere kopieren …“ im Reiter „Wertungsrichter“ nimmt auf Wunsch die ganze Turnierleitung mit.
+
+- Im Ziel wird ersetzt, wer dort in der gewählten Aufgabe stand; die übrigen Aufgaben bleiben.
+- Begonnene Turniere sind nicht wählbar (TSO D 2.2, D 8.2).
+- Was der Verband des Ziels nicht kennt, wird dort nicht eingetragen: Turnierleiter und Beisitzer
+  bei der WDSF, Beisitzer und Chairperson beim TAF. Annahme: Ein Turnierleiter ist bei der WDSF
+  freiwillig und wird dort von Hand eingetragen; der Turnierleiter wird beim TAF Supervisor.
+- Lizenz, Überschneidungen und „wertet und leitet zugleich“ prüft das Kopieren nicht; das zeigen
+  wie sonst diese Seite und „Veranstaltung prüfen …“.
 
 ## Nicht gebaut
 

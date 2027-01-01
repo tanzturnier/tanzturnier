@@ -2254,7 +2254,7 @@ const QList<Listeneintrag> &listenkatalog()
          Ebene::Runde, false},
         {Liste::Wertungsrichterliste, QStringLiteral("wertungsrichter"), QStringLiteral("Wertungsrichter"),
          Ebene::Veranstaltung, false},
-        {Liste::WertungsrichterPanels, QStringLiteral("panels"), QStringLiteral("Wertungsgerichte"),
+        {Liste::WertungsrichterPanels, QStringLiteral("panels"), QStringLiteral("Wertungspanels"),
          Ebene::Veranstaltung, false},
         {Liste::Offizielle, QStringLiteral("offizielle"), QStringLiteral("Turnierleitung und Offizielle"),
          Ebene::Veranstaltung, false},

@@ -29,8 +29,6 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"), Abschlussaktion::Turnierleitung);
     if (tso && !l.beisitzerBenannt)
         neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"), Abschlussaktion::Turnierleitung);
-    if (l.beisitzerIstTurnierleiter)
-        neu(satz("Dieselbe Person als Turnierleiter und Beisitzer"), Abschlussaktion::Turnierleitung);
     for (const std::string &f : l.wertungsgerichtFehler) {
         fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
         o.back().korrigierbar = !l.wertungsgerichtFest;
@@ -127,7 +125,9 @@ std::vector<std::string> erledigteAbschlusspunkte(const Abschlusslage &l)
     const bool taf = l.regeln && l.regeln->verband == "TAF";
     if (l.turnierleiterBenannt)
         e.push_back(taf ? satz("Supervisor benannt") : satz("Turnierleiter benannt"));
-    if (l.beisitzerBenannt && !l.beisitzerIstTurnierleiter)
+    if (l.beisitzerIstTurnierleiter) // erlaubt: Ohne eigenen Beisitzer verantwortet der Turnierleiter dessen Aufgaben
+        e.push_back(satz("Turnierleiter ist zugleich Beisitzer (TSO D 4.4)"));
+    else if (l.beisitzerBenannt)
         e.push_back(satz("Beisitzer benannt"));
     if (l.chairpersonBenannt)
         e.push_back(satz("Chairperson benannt"));

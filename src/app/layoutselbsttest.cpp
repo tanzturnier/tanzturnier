@@ -15,6 +15,7 @@
 #include "feedausgabe.h"
 #include "feeddialog.h"
 #include "hauptfenster.h"
+#include "seiten.h"
 #include "turnierfenster.h"
 #include "uebersicht.h"
 #include "videoausgabe.h"
@@ -164,6 +165,33 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         passt(d, QStringLiteral("Check-in je Paar mit Doppelstart und Buchung"));
     }
 
+    // Kopieren in andere Turniere: lange Namen und Titel
+    {
+        Veranstaltung v = demo;
+        for (Funktionaer &p : v.funktionaere)
+            p.name = "Prof. Dr. Maximiliane-Alexandra von Musterhausen-Beispielberg zu Langenfeld";
+        for (Turnier &t : v.turniere)
+            t.titel = "Landesmeisterschaft der Hauptgruppe II S-Standard mit Aufstiegsturnier und Sonderpokal des Vereins";
+        Turnier &erstes = v.turniere.front();
+        const int id = v.funktionaere.front().id;
+        erstes.rollen = {id, {id, id}, {id, id}, id, {id}};
+        Turnier wdsf = erstes;
+        wdsf.id = 9001;
+        wdsf.zulassung = "WDSF";
+        wdsf.runden.clear();
+        wdsf.ablauf = {};
+        v.turniere.push_back(wdsf); // dort fehlen Aufgaben: mit Hinweis
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [] {};
+        TurnierSeite seite(k);
+        seite.zeige(0);
+        for (const bool leitung : {true, false}) {
+            const auto d = seite.kopierdialog(leitung);
+            passt(*d, leitung ? QStringLiteral("Turnierleitung kopieren") : QStringLiteral("Zuteilung kopieren"));
+        }
+    }
+
     // FL-5
     {
         FeedAusgabe oeffentlich(demo, FeedZugang::Oeffentlich), regie(demo, FeedZugang::Regie);
@@ -235,7 +263,7 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
     for (const auto &[art, name] : {std::pair{Seitenart::Uebersicht, "Übersicht"}, {Seitenart::Zeitplan, "Zeitplan"}, {Seitenart::Personalplan, "Personalplanung"},
                                     {Seitenart::Starter, "Starter"}, {Seitenart::Veranstaltung, "Veranstaltung"}, {Seitenart::Turniere, "Turniere"},
                                     {Seitenart::Flaechen, "Flächen"}, {Seitenart::Wertungsrichter, "Wertungsrichter"}, {Seitenart::Offizielle, "Turnierleitung"},
-                                    {Seitenart::Panels, "Wertungsgerichte"}}) {
+                                    {Seitenart::Panels, "Wertungspanels"}}) {
         f.zeigeSeite(art);
         passt(f, QStringLiteral("Hauptfenster, Seite „%1“").arg(QString::fromUtf8(name)));
     }

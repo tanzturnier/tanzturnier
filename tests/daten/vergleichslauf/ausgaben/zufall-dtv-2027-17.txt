@@ -775,7 +775,7 @@
        I | WR I |  |  |  | 1
     h 9 Wertungsrichter.
 === veranstaltung panels
-  fehler Es sind keine Wertungsgerichte angelegt.
+  fehler Es sind keine Wertungspanels angelegt.
 === veranstaltung offizielle
   fehler Es sind keine Turnierleiter oder Offiziellen erfasst.
 === veranstaltung wr-einsatzplan

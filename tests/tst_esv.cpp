@@ -624,6 +624,23 @@ private slots:
         QVERIFY(!d.fehlerfrei());
     }
 
+    // Turnierleiter und Beisitzer in einer Person (TSO D 4.4): Die Ergebnisdatei nennt sie in beiden Listen und bleibt gültig.
+    void leitungInEinerPerson()
+    {
+        auto v = testturnier(false);
+        v.turniere[0].rollen.beisitzerIds = {v.turniere[0].rollen.turnierleiterId};
+        const auto d = esv::erzeugeErgebnis(v, 0, {true});
+        QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(u'\n')));
+        Schemapruefer p = pruefer();
+        const QStringList s = p.pruefe(d.dokument.object(), p.definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(s.isEmpty(), qPrintable(s.join(u'\n')));
+        const QJsonArray tl = d.dokument.object().value("tl").toArray(), bs = d.dokument.object().value("bs").toArray();
+        QCOMPARE(tl.size(), 1);
+        QCOMPARE(bs.size(), 1);
+        QCOMPARE(bs[0].toObject().value("id").toString(), tl[0].toObject().value("id").toString());
+        QCOMPARE(bs[0].toObject().value("kuerzel").toString(), QStringLiteral("BS")); // die Rolle unterscheidet das Kürzel
+    }
+
     void fehlendeLeitungUndUnbekannterTanz()
     {
         auto v = testturnier();

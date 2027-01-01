@@ -136,6 +136,7 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
 void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // beschlussselbsttest.cpp
+void stammdatenTest(const std::function<void(bool, const QString &)> &pruefe); // stammdatenselbsttest.cpp
 void ablaufDtvEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtveinzelselbsttest.cpp
 void ablaufDtvKombiniertTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtvkombiniertselbsttest.cpp
 void ablaufWdsfEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfeinzelselbsttest.cpp
@@ -1807,7 +1808,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     const Panel *panel = findePanel(w, pid);
     pruefe(panel && panel->name == "Panel Samstag" && panel->wertungsrichterIds == (std::vector<int>{w1, w3})
                && ps->mitglieder()->rowCount() == 3 && ps->liste()->count() == 1,
-           QStringLiteral("Wertungsgericht angelegt, Wertungsrichter A und C angekreuzt"));
+           QStringLiteral("Wertungspanel angelegt, Wertungsrichter A und C angekreuzt"));
     f.zeigeSeite(Seitenart::Turnier, 1);
     warte();
     QMenu *menue = f.turnierSeite()->panelKnopf()->menu();
@@ -1816,7 +1817,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(menueOk && f.turnierSeite()->uebernehmePanel(pid) && w.turniere[1].wertungsrichterIds == (std::vector<int>{w1, w3})
                && f.turnierSeite()->wertungsrichterTabelle()->item(0, 0)->checkState() == Qt::Checked
                && f.turnierSeite()->wertungsrichterTabelle()->item(1, 0)->checkState() == Qt::Unchecked,
-           QStringLiteral("„Wertungsgericht übernehmen …“ bietet das Gericht an und setzt die Zuteilung des Turniers"));
+           QStringLiteral("„Wertungspanel übernehmen …“ bietet die Gruppe an und setzt die Zuteilung des Turniers"));
 
     // Starter-Seite: Ansicht nach Turnieren.
     f.zeigeSeite(Seitenart::Starter);
@@ -6352,6 +6353,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         beschlussTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("stammdaten")) { // neue Person, Turnierleitung kopieren
+        stammdatenTest([](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf-dtv-einzel")) { // ein ganzes Turnier, alle Ausgaben
         ablaufDtvEinzelTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -6398,6 +6403,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     fensterTest(f);
     schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+    stammdatenTest([](bool ok, const QString &was) { pruefe(ok, was); });
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });

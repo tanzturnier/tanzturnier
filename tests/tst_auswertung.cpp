@@ -868,31 +868,35 @@ private slots:
         QVERIFY2(hinweise(v).find("Ohne Angabe der Nation: B, C, D, E.") != std::string::npos, hinweise(v).c_str());
     }
 
-    // Turnierleiter und Beisitzer sind zwei Personen (D 2.1): sonst Hinweis vor dem Start und offener Punkt im Abschluss.
-    // Befund UX-1 vom 2026-12-31.
+    // Turnierleiter und Beisitzer dürfen dieselbe Person sein (TSO D 4.4): kein Hinweis vor dem Start, kein offener
+    // Punkt, der Abschluss nennt es als erledigt. Rückmeldung aus der Praxis vom 2027-01-01, nimmt UX-1 vom 2026-12-31 zurück.
     void leitungInEinerPerson()
     {
         Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
         Turnier &t = v.turniere[0];
         const auto hinweis = [&] {
             for (const Starthinweis &h : starthinweise(v, t, kontextVon(v)))
-                if (h.thema == Startthema::Turnierleitung && h.text == "Dieselbe Person als Turnierleiter und Beisitzer.")
+                if (h.thema == Startthema::Turnierleitung)
                     return true;
             return false;
         };
         const auto offen = [&] {
             for (const Abschlusspunkt &p : offeneAbschlusspunkte(abschlusslageImTurnier(v, t, {})))
-                if (p.text == "Dieselbe Person als Turnierleiter und Beisitzer")
+                if (p.aktion == Abschlussaktion::Turnierleitung)
                     return true;
             return false;
         };
-        const auto erledigt = [&] { return enthaelt(erledigteAbschlusspunkte(abschlusslageImTurnier(v, t, {})), "Beisitzer benannt"); };
-        QVERIFY(!hinweis() && !offen() && erledigt());
+        const auto erledigt = [&](const char *text) { return enthaelt(erledigteAbschlusspunkte(abschlusslageImTurnier(v, t, {})), text); };
+        const char *const zugleich = "Turnierleiter ist zugleich Beisitzer (TSO D 4.4)", *const benannt = "Beisitzer benannt";
+        QVERIFY(!hinweis() && !offen() && erledigt(benannt) && !erledigt(zugleich));
         t.rollen.beisitzerIds = {1};
-        QVERIFY(hinweis());
-        QVERIFY(offen() && !erledigt());
+        QVERIFY(!hinweis());
+        QVERIFY(!offen());
+        QVERIFY(erledigt(zugleich) && !erledigt(benannt));
         t.rollen.beisitzerIds = {1, 2}; // ein zweiter ist da
-        QVERIFY(!hinweis() && !offen() && erledigt());
+        QVERIFY(!hinweis() && !offen() && erledigt(benannt) && !erledigt(zugleich));
+        t.rollen.beisitzerIds.clear(); // gar keiner benannt: das bleibt ein Hinweis und ein offener Punkt
+        QVERIFY(hinweis() && offen());
     }
 
     // Unter drei geht es auch nach dem Check-in nicht weiter, solange nichts gewertet ist.

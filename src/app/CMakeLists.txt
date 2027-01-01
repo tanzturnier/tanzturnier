@@ -79,6 +79,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.cpp
     ligaselbsttest.cpp
     beschlussselbsttest.cpp
+    stammdatenselbsttest.cpp
     ablaufwerkzeugselbsttest.h
     ablaufwerkzeugselbsttest.cpp
     ablauflesenselbsttest.cpp

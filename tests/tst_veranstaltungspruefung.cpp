@@ -544,11 +544,23 @@ private slots:
         QVERIFY2(zahl(n, "Am Turniertag gilt") == 0 && zahl(n, "am 31.12.2026 gilt die TSO 2026") == 1, qPrintable(alle(n)));
     }
 
+    // Turnierleiter und Beisitzer in einer Person: nach der TSO erlaubt (D 4.4), also kein Befund, auch nicht neben einem
+    // zweiten Beisitzer. Rückmeldung aus der Praxis vom 2027-01-01. Chairperson und Protokoll bei der WDSF bleiben ein Fehler.
     void leitungInEinerPerson()
     {
         Veranstaltung v = sauber();
-        v.turniere[0].rollen.beisitzerIds = {1};
-        NUR(v, "als Turnierleiter und Beisitzer", H, 1, Pruefstelle::Turnierleitung);
+        const int leiter = v.turniere[0].rollen.turnierleiterId;
+        for (const std::vector<int> &beisitzer : {std::vector<int>{leiter}, std::vector<int>{leiter, 2}}) {
+            v.turniere[0].rollen.beisitzerIds = beisitzer;
+            const Veranstaltungspruefung e = pruefeVeranstaltung(v);
+            QVERIFY2(e.befunde.empty(), qPrintable(alle(e)));
+        }
+        Turnier &t = v.turniere[0];
+        t.zulassung = "WDSF";
+        t.rollen.chairmanId = 3;
+        t.rollen.protokollIds = {3};
+        const Veranstaltungspruefung w = pruefeVeranstaltung(v);
+        QVERIFY2(befund(w, "C.2.5") && befund(w, "C.2.5")->schwere == F, qPrintable(alle(w)));
     }
 
     // Wertet in einem, leitet im anderen: ein Fehler, gleich in welcher Reihenfolge die Turniere stehen.

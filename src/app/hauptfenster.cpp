@@ -2610,7 +2610,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
                                                         {Seitenart::Flaechen, tr("Flächen")},
                                                         {Seitenart::Wertungsrichter, tr("Wertungsrichter")},
                                                         {Seitenart::Offizielle, tr("Turnierleitung")},
-                                                        {Seitenart::Panels, tr("Wertungsgerichte")}};
+                                                        {Seitenart::Panels, tr("Wertungspanels")}};
     for (const auto &[ea, text] : stammdaten) {
         auto *e = eintrag(m_navigation, m_stammdaten, text, ea, -1);
         if (art == ea || (!auswahl && ea == Seitenart::Veranstaltung))
@@ -4694,7 +4694,7 @@ void Hauptfenster::zeigeKurzanleitung()
         "<li>Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.</li>"
         "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
         "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
-        "Wertungsgerichte erfassen.</li>"
+        "Wertungspanels erfassen.</li>"
         "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
         "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
         "<p><b>Am Turniertag</b></p><ul>"

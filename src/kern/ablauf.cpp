@@ -2307,8 +2307,6 @@ std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t
     }
     if (t.rollen.beisitzerIds.empty() && beisitzerVorgesehen(t))
         dazu(Thema::Turnierleitung, satz("Kein Beisitzer benannt."));
-    if (nurTurnierleiterAlsBeisitzer(t))
-        dazu(Thema::Turnierleitung, satz("Dieselbe Person als Turnierleiter und Beisitzer."));
     for (const std::string &x : sonderstartDoppelmeldungen(v, t))
         dazu(Thema::Meldungen, x);
     for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})

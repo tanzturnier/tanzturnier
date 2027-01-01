@@ -170,6 +170,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME beschluss_rueckfrage COMMAND tanzturnier --selbsttest)
     set_tests_properties(beschluss_rueckfrage PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=beschluss;TANZTURNIER_KEIN_NETZ=1")
+    # Stammdaten: Eingabe einer neuen Person beginnt bei der ID, Turnierleitung in andere Turniere kopieren.
+    add_test(NAME stammdaten_eingabe COMMAND tanzturnier --selbsttest)
+    set_tests_properties(stammdaten_eingabe PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=stammdaten;TANZTURNIER_KEIN_NETZ=1")
     # Hoffnungsrunde im geführten Ablauf: Dialog, Zurücknehmen, Korrektur, Zusammenführen.
     add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120
