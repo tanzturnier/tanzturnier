@@ -3207,6 +3207,13 @@ private slots:
         QCOMPARE(k->zeilen[0].zellen[1], QStringLiteral("30,00 €"));
         QCOMPARE(k->zeilen[1].zellen[1], QStringLiteral("0,00 €"));
         QCOMPARE(k->zeilen[3].zellen[1], QStringLiteral("30,00 €"));
+        // R2-KW-4: je Tag, je Kasse und je Verein
+        const Abschnitt *tag = abschnittMit(d, QStringLiteral("Einnahmen je Tag"));
+        QVERIFY(tag && tag->zeilen.size() == 1);
+        QCOMPARE(tag->zeilen[0].zellen[4], QStringLiteral("30,00 €"));
+        QVERIFY(abschnittMit(d, QStringLiteral("Einnahmen je Kasse")));
+        const Abschnitt *verein = abschnittMit(d, QStringLiteral("Je Verein"));
+        QVERIFY(verein && !verein->zeilen.isEmpty());
         // Offene: alle außer Nr. 101; Überzahlungen: Nr. 101
         const Abschnitt *o = abschnittMit(d, QStringLiteral("Offene Beträge"));
         QVERIFY(o);

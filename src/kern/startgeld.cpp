@@ -1,4 +1,8 @@
 #include "kern/startgeld.h"
+
+#include "kern/stammdaten.h"
+
+#include "kern/checkin.h"
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/satz.h"
@@ -127,6 +131,11 @@ Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
         ++buchungen[z.starterId];
         a.gesamt.bezahlt += z.betrag;
         zahlartSumme(a.gesamt, z.art, z.betrag);
+        const std::string kasse = z.benutzer.empty() ? z.rechner : z.rechner + (z.rechner.empty() ? "(" : " (") + z.benutzer + ")";
+        for (StartgeldSumme *x : {&a.jeTag[z.zeitpunkt.substr(0, 10)], &a.jeKasse[kasse]}) {
+            x->bezahlt += z.betrag;
+            zahlartSumme(*x, z.art, z.betrag);
+        }
     }
     a.turniere.resize(v.turniere.size());
     for (std::size_t i = 0; i < v.turniere.size(); ++i)
@@ -166,6 +175,19 @@ Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
             ++a.gesamt.starterMitOffen;
         a.starter.push_back(std::move(s));
     }
+    std::map<std::string, StartgeldVerein> vereine;
+    for (const StartgeldStarter &s : a.starter) {
+        const Starter *st = findeStarter(v, s.starterId);
+        const std::string name = st ? vereinOderNation(st->verein) : std::string();
+        StartgeldVerein &x = vereine[name];
+        x.verein = name;
+        ++x.starter;
+        x.soll += s.soll;
+        x.bezahlt += s.bezahlt;
+        x.offen += s.offen;
+    }
+    for (auto &[name, x] : vereine)
+        a.vereine.push_back(std::move(x));
     return a;
 }
 

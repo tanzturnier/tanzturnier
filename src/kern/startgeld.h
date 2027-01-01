@@ -77,6 +77,14 @@ struct StartgeldSumme {
     int starterMitOffen = 0;
 };
 
+struct StartgeldVerein {
+    std::string verein; // Verein, ohne Verein die Nation; leer = keins von beiden oder gelöscht
+    int starter = 0;
+    Cent soll = 0;
+    Cent bezahlt = 0;   // wie je Starter, also mit Überzahlungen
+    Cent offen = 0;
+};
+
 struct Startgeldabrechnung {
     // Starter mit Soll > 0 oder mindestens einer Buchung, in der Reihenfolge der
     // Starterliste; Buchungen zu einer StarterId ohne Eintrag (gelöscht) hinten,
@@ -84,6 +92,10 @@ struct Startgeldabrechnung {
     std::vector<StartgeldStarter> starter;
     std::vector<StartgeldTurnier> turniere; // alle Turniere, in Listenreihenfolge
     StartgeldSumme gesamt;
+    // Aufschlüsselungen (R2-KW-4); von `soll`/`offen` der Tages- und Kassensummen ist nichts gefüllt.
+    std::map<std::string, StartgeldSumme> jeTag;   // Buchungstag „JJJJ-MM-TT“; eine Rücknahme zählt an ihrem Tag
+    std::map<std::string, StartgeldSumme> jeKasse; // Rechner und Benutzer, wie „Kassiert von“
+    std::vector<StartgeldVerein> vereine;          // nach Name
 };
 
 // Die Abrechnung der ganzen Veranstaltung (Grundlage für Anzeige und Druck).

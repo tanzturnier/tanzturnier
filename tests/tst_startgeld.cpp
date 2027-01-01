@@ -317,6 +317,40 @@ private slots:
         QCOMPARE(findeZahlung(v, "z1")->betrag, Cent(2700)); // Gebuchtes bleibt
     }
 
+    // R2-KW-4: Summen je Tag, Kasse und Verein gehen mit der Gesamtsumme auf; die Rücknahme zählt an ihrem Tag.
+    void summenJeTagKasseVerein()
+    {
+        Veranstaltung v = veranstaltung();
+        v.starter[0].verein.name = "TSC Blau";
+        v.starter[1].verein.name = "TSC Blau";
+        v.starter[2].verein.nation = "AUT";
+        Zahlung z = zahlung("z1", 1, 2700);
+        z.zeitpunkt = "2027-03-14T09:00:00";
+        z.rechner = "Kasse 1";
+        z.benutzer = "anna";
+        QVERIFY(bucheZahlung(v, z).empty());
+        QVERIFY(bucheZahlung(v, ruecknahmeVon(z, "r1", "2027-03-15T10:00:00", "Kasse 2", "")).empty());
+        const Startgeldabrechnung a = berechneStartgeld(v);
+        QCOMPARE(a.jeTag.size(), size_t(2));
+        QCOMPARE(a.jeTag.at("2027-03-14").bezahlt, Cent(2700));
+        QCOMPARE(a.jeTag.at("2027-03-15").bezahlt, Cent(-2700));
+        QCOMPARE(a.jeKasse.at("Kasse 1 (anna)").bezahlt, Cent(2700));
+        QCOMPARE(a.jeKasse.at("Kasse 2").bezahlt, Cent(-2700));
+        Cent soll = 0, bezahlt = 0, offen = 0;
+        for (const StartgeldVerein &x : a.vereine) {
+            soll += x.soll;
+            bezahlt += x.bezahlt;
+            offen += x.offen;
+        }
+        QCOMPARE(soll, a.gesamt.soll);
+        QCOMPARE(bezahlt, a.gesamt.bezahlt);
+        QCOMPARE(offen, a.gesamt.offen);
+        const auto verein = [&](const char *n) {
+            return std::find_if(a.vereine.begin(), a.vereine.end(), [&](const StartgeldVerein &x) { return x.verein == n; });
+        };
+        QVERIFY(verein("TSC Blau") != a.vereine.end() && verein("TSC Blau")->starter == 2);
+    }
+
     void ruecknahmeAlsGegenbuchung()
     {
         Veranstaltung v = veranstaltung();
