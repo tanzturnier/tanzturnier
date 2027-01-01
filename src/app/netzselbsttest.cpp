@@ -47,6 +47,7 @@
 #include <QTemporaryDir>
 #include <QToolButton>
 
+#include <algorithm>
 #include <functional>
 
 namespace tz {
@@ -329,6 +330,45 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         const int z = start->tabelle()->currentRow();
         const QString ort = z >= 0 && start->tabelle()->item(z, 2) ? start->tabelle()->item(z, 2)->text() : QString();
         pruefe(ort.contains(QStringLiteral("läuft auf")), QStringLiteral("Lokaler Eintrag derselben Veranstaltung: %1").arg(ort));
+    }
+    {
+        // Rückmeldung 2027-01-01: Hauptrechner mit unpassender Version (hier die Top-Turnier-Bridge, sie nennt keine
+        // Programmversion). Die Veranstaltung steht in der Liste, mit Grund; Öffnen verbindet nicht.
+        QObject fremd;
+        auto *kanal = netz.neuerKanal(&fremd);
+        netz::Ankuendigung a;
+        a.protokoll = netz::kProtokollVersion - 1;
+        a.veranstaltung = QStringLiteral("kennung-alte-bridge");
+        a.veranstaltungName = QStringLiteral("Alter Stand");
+        a.rechner = QStringLiteral("alte-bridge");
+        a.rechnerName = QStringLiteral("Bridge-Test");
+        a.amtszeit = 1;
+        a.port = 47803;
+        const QString alt = a.veranstaltung + QLatin1Char('|') + a.rechner;
+        const auto hinweiszeile = [&] {
+            const QList<QLabel *> felder = start->findChildren<QLabel *>(QStringLiteral("hinweis"));
+            return std::any_of(felder.begin(), felder.end(), [](const QLabel *l) {
+                return !l->isHidden() && l->text().contains(QStringLiteral("Alter Stand")) && l->text().contains(QStringLiteral("Bridge-Test"));
+            });
+        };
+        pruefe(warteBis([&] {
+                   kanal->senden(a);
+                   start->markiereNetz(alt);
+                   return start->gewaehlterNetzschluessel() == alt && hinweiszeile();
+               }, 5000),
+               QStringLiteral("Unpassende Version im Netz: Veranstaltung in der Liste, Grund darunter"));
+        const int z = start->tabelle()->currentRow();
+        const QString ort = z >= 0 && start->tabelle()->item(z, 2) ? start->tabelle()->item(z, 2)->text() : QString();
+        const qsizetype vorher = hinweise.size();
+        start->oeffnenGewaehlt();
+        pruefe(ort.contains(QStringLiteral("Version passt nicht")) && apb->modus() == Netzbetrieb::Modus::Aus && hinweise.size() == vorher + 1
+                   && hinweise.last().contains(QStringLiteral("Bridge-Test")),
+               QStringLiteral("Unpassende Version im Netz: Öffnen nennt den Grund (%1)").arg(ort));
+        if (hinweise.size() > vorher)
+            hinweise.removeLast();
+        a.port = 0; // Abschied
+        kanal->senden(a);
+        warteBis([&] { return start->netzeintraege().size() == 1; }, 3000);
     }
     start->markiereNetz(schluessel);
     pruefe(start->gewaehlterNetzschluessel() == schluessel && start->knopfOeffnen()->isEnabled()

@@ -16016,6 +16016,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>On the network · main computer “%1”</translation>
     </message>
     <message>
+        <source>Im Netz · Version passt nicht · Hauptrechner „%1“</source>
+        <translation>On the network · version mismatch · main computer “%1”</translation>
+    </message>
+    <message>
         <source>Stand %1</source>
         <translation>As of %1</translation>
     </message>
@@ -16714,6 +16718,10 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>Hauptrechner „%1“</source>
         <translation>main computer “%1”</translation>
+    </message>
+    <message>
+        <source>Version passt nicht</source>
+        <translation>version mismatch</translation>
     </message>
     <message>
         <source>Die Suche im Netz ist nicht möglich (Programm zweimal gestartet? Firewall?). Mit „Adresse von Hand …“ geht es weiter.</source>
@@ -23635,6 +23643,10 @@ Ihre Eingaben wurden gesichert unter: %1</source>
 Your input was saved to: %1</translation>
     </message>
     <message>
+        <source>„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2</source>
+        <translation>“%1” is on the network but cannot be opened here: %2</translation>
+    </message>
+    <message>
         <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
         <translation>%1: The main computer now has a different version. It was edited on another computer, or an older version is open on the main computer. Anything not yet transferred from this computer is under “Input not transferred” (network status), where you can compare and apply it.</translation>
     </message>
@@ -23878,6 +23890,10 @@ Stop sharing and search the network?</translation>
     <message>
         <source>Technisch: Multicast nicht verfügbar, Suche nur über Broadcast.</source>
         <translation>Technical: multicast not available, searching by broadcast only.</translation>
+    </message>
+    <message>
+        <source>Versionen passen nicht zusammen</source>
+        <translation>Versions do not match</translation>
     </message>
     <message>
         <source>Hauptrechner nicht wiedererkannt (Fingerabdruck geändert)</source>
@@ -24687,6 +24703,18 @@ Connection rejected.</translation>
     <message>
         <source>Eine Änderung am Turnier „%1“ wurde nicht verteilt: Es wird gerade an „%2“ bearbeitet. Bitte die Änderung nach dem Schließen dort wiederholen.</source>
         <translation>A change to the competition “%1” was not distributed: it is currently being edited on “%2”. Please repeat the change once it has been closed there.</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner „%1“ arbeitet mit Version %2, dieser Rechner mit Version %3. Diese beiden Versionen können nicht zusammenarbeiten. Beim Öffnen bietet das Programm an, die Version anzugleichen.</source>
+        <translation>The main computer “%1” runs version %2, this computer version %3. These two versions cannot work together. When you open the event, the program offers to match the version.</translation>
+    </message>
+    <message>
+        <source>Das Programm auf „%1“ ist zu alt für diesen Rechner (Version %2). Bitte dort Tanzturnier oder die Top-Turnier-Bridge aktualisieren.</source>
+        <translation>The program on “%1” is too old for this computer (version %2). Please update Tanzturnier or the Top-Turnier-Bridge there.</translation>
+    </message>
+    <message>
+        <source>Das Programm auf „%1“ ist neuer als auf diesem Rechner (Version %2). Bitte hier Tanzturnier aktualisieren.</source>
+        <translation>The program on “%1” is newer than the one on this computer (version %2). Please update Tanzturnier here.</translation>
     </message>
     <message>
         <source>Unter %1 (Port %2) ist keine Veranstaltung bereitgestellt (%3).

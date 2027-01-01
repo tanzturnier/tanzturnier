@@ -109,8 +109,8 @@ struct Ankuendigung {
     void signieren(const QByteArray &schluessel) { mac = hmac(schluessel, kanonisch()); }
     bool echt(const QByteArray &schluessel) const;
     // Liefert nichts bei fremdem Format, Übergröße oder fehlenden Pflichtfeldern.
-    // Andere Protokollversion: nur mit Programmversion, dann zählt sie allein für die
-    // Auswahlliste (der Rechner kann diese Version holen), nie für die Rollen.
+    // Eine andere Protokollversion zählt allein für die Auswahlliste, nie für die Rollen: Die Liste
+    // sagt, warum sich die Veranstaltung nicht öffnen lässt. Mit Programmversion kann der Rechner sie holen.
     static std::optional<Ankuendigung> dekodieren(const QByteArray &daten);
 };
 

@@ -164,7 +164,12 @@ struct Netzziel {
     QString hauptrechner;     // Rechnerkennung des Hauptrechners
     QString hauptrechnerName;
     quint64 stand = 0;
-    QString programm;         // Version des Hauptrechners; leer: vor ADR-34
+    QString programm;         // Version des Hauptrechners; leer: vor ADR-34 oder Top-Turnier-Bridge
+    int protokoll = netz::kProtokollVersion;
+
+    bool vereinbar() const { return protokoll == netz::kProtokollVersion; }
+    // Unvereinbar, und welche Version hier fehlt, ist unbekannt: nur zeigen, nicht verbinden.
+    bool nurAnzeige() const { return !vereinbar() && programm.isEmpty(); }
 };
 
 class Netzbetrieb final : public QObject {
@@ -270,6 +275,8 @@ public:
     // (Kennung, Rechner, Fingerabdruck des Zertifikats). Ergebnis per Signal.
     void sondieren(const QString &adresse, quint16 port);
     static std::optional<Netzziel> ausVerbindungstext(const QString &text);
+    // Warum sich die gefundene Veranstaltung hier nicht öffnen lässt und was hilft; leer, wenn die Versionen passen.
+    static QString versionshinweis(const Netzziel &ziel);
     bool istAngeheftet(const QString &hauptrechner) const;
     QString angehefteter(const QString &hauptrechner) const;
     // „Alten Fingerabdruck verwerfen …“: bewusste Handlung von Hand.

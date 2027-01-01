@@ -1689,8 +1689,8 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
                                                                          : satz("Tanz %1", x.abTanz + 1))));
     }
     for (const auto &x : a.abzuege) {
-        if (a.regeln.abzug == "keiner")
-            break; // in der Fassung nicht vorgesehen, nicht gerechnet (werteAjs)
+        if (!kAjsAbzugSichtbar || a.regeln.abzug == "keiner")
+            break; // ausgeblendet oder in der Fassung nicht vorgesehen, nicht gerechnet (werteAjs)
         const std::string tanz = x.tanz < static_cast<int>(taenze.size()) ? taenze[static_cast<std::size_t>(x.tanz)]
                                                                           : satz("Tanz %1", x.tanz + 1);
         l.push_back(satz("Abzug der Chairperson: Paar %1, %2: −%3", x.startnummer, tanz,

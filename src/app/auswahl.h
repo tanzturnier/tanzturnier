@@ -30,6 +30,7 @@ struct AuswahlNetzeintrag {
     QString hauptrechner; // Name
     QString adresse;
     quint64 stand = 0;
+    QString hinweis;      // Versionen passen nicht: Grund und Abhilfe
 };
 
 class AuswahlSeite : public QWidget {

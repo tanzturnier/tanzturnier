@@ -687,7 +687,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
         feld(q(k.kuerzel), q(regel.name), anzeigeZahl(ajsPunkteText(ajsGewichtet(k.ergebnis, regel.gewicht))));
     }
     const qsizetype kategorien = s.zeilen.size();
-    if (te.abzug > 0)
+    if (kAjsAbzugSichtbar && te.abzug > 0)
         feld(QString(), tr("Abzug"), QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)));
     // Summe und Platz gelten für diesen Tanz allein; den Stand über alle Tänze zeigt der Zwischenstand.
     const std::map<int, Platzbereich> plaetze = ajsPlaetzeImTanz(t, r, w.tanz);
@@ -701,7 +701,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     const bool ende = e.vollstaendig && taenze.size() == 1;
     s.zeilen.last().rang = ende || platz.von == 1 ? platz.von : kNeutralerPlatz;
     s = mitEinzelwerten(verdecke(s, w), kategorien);
-    if (te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
+    if (kAjsAbzugSichtbar && te.abzug > 0 && kategorien < s.zeilen.size() && !s.zeilen.at(kategorien).rechts.isEmpty()) {
         s.felder.insert(QStringLiteral("abzugWort"), s.zeilen.at(kategorien).mitte);
         s.felder.insert(QStringLiteral("abzug"), s.zeilen.at(kategorien).rechts);
     }
@@ -751,7 +751,7 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
     }
     for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
         s.spalten << q(k.kuerzel);
-    const bool abzug = std::any_of(e.paare.begin(), e.paare.end(), [ti](const AjsPaarergebnis &p) { return p.taenze[ti].abzug > 0; });
+    const bool abzug = kAjsAbzugSichtbar && std::any_of(e.paare.begin(), e.paare.end(), [ti](const AjsPaarergebnis &p) { return p.taenze[ti].abzug > 0; });
     if (abzug)
         s.spalten << tr("Abzug");
     if (tanz > 0)

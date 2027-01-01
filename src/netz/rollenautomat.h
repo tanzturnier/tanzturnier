@@ -36,7 +36,8 @@ struct HauptrechnerInfo {
     quint64 stand = 0;
     bool nimmtAn = true;
     QString fingerabdruck;
-    QString programm; // Version, nur in der Netzuebersicht; leer: vor ADR-34
+    QString programm; // Version, nur in der Netzuebersicht; leer: vor ADR-34 oder Top-Turnier-Bridge
+    int protokoll = kProtokollVersion; // ebenso nur dort von Belang
     qint64 zuletztMs = 0;
 };
 

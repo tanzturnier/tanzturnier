@@ -795,7 +795,7 @@ def _(c, t):
     gleich(stand(c)["sendung"]["zeilen"][-1]["rechtsUnten"], t, "Zusatz am Platz")
 
 
-@schritt("die Kategorien und der Abzug ergeben die Gesamtpunkte")
+@schritt("die Kategorien ergeben die Gesamtpunkte")
 def _(c):
     z = [zahl(x["rechts"].replace("−", "-")) for x in stand(c)["sendung"]["zeilen"][:-1]]
     assert abs(sum(z[:-1]) - z[-1]) < 0.0005, z
@@ -1686,9 +1686,9 @@ def _(c, liste):
     gleich([t["inhalt"] for t in bildtexte(c)[1] if t["inhalt"]], liste.split(", "), "Texte im Bild")
 
 
-@step("stehen im Bild außer Name und Startnummer nur „{liste}“")
+@step("stehen im Bild außer Name, Startnummer und Platz nur „{liste}“")
 def _(c, liste):
-    texte = [t["inhalt"].lower() for t in bildtexte(c)[1] if t["inhalt"] and t["name"] not in ("Name", "Startnummer")]
+    texte = [t["inhalt"].lower() for t in bildtexte(c)[1] if t["inhalt"] and t["name"] not in ("Name", "Startnummer", "Platz")]
     gleich(sorted(texte), sorted(liste.lower().split(", ")), "Texte im Bild")
 
 

@@ -4944,6 +4944,42 @@ private slots:
         QCOMPARE(fehler.size(), 0);
     }
 
+    // Rückmeldung 2027-01-01: Was im Netz ist, aber nicht passt, steht in der Liste und nennt den Grund.
+    void andereVersionWirdGezeigtUndBegruendet()
+    {
+        Feld f;
+        Netzbetrieb *ap = f.neu(QStringLiteral("AP"));
+        auto *fremd = f.netz.neuerKanal(ap);
+        netz::Ankuendigung a;
+        a.veranstaltung = a.veranstaltungName = QStringLiteral("kennung-alt");
+        a.rechner = QStringLiteral("hr-alt");
+        a.rechnerName = QStringLiteral("Bridge auf SAAL1");
+        a.amtszeit = 1;
+        a.port = 47803;
+        const auto gefunden = [&](int protokoll, const QString &programm) {
+            a.protokoll = protokoll;
+            a.programm = programm;
+            fremd->senden(a);
+            return finde(ap, a.veranstaltung);
+        };
+        auto z = gefunden(netz::kProtokollVersion - 1, {});
+        QVERIFY(z);
+        QVERIFY(!z->vereinbar() && z->nurAnzeige());
+        const QString alt = Netzbetrieb::versionshinweis(*z);
+        QVERIFY2(alt.contains(a.rechnerName) && alt.contains(QStringLiteral("Bitte dort")), qPrintable(alt));
+        z = gefunden(netz::kProtokollVersion + 1, {});
+        QVERIFY(z && z->nurAnzeige());
+        const QString neu = Netzbetrieb::versionshinweis(*z);
+        QVERIFY2(neu.contains(a.rechnerName) && neu.contains(QStringLiteral("Bitte hier")), qPrintable(neu));
+        // Mit Programmversion lässt sie sich angleichen: Verbinden bleibt möglich.
+        z = gefunden(netz::kProtokollVersion + 1, QStringLiteral("27.101.900"));
+        QVERIFY(z && !z->vereinbar() && !z->nurAnzeige());
+        QVERIFY(Netzbetrieb::versionshinweis(*z).contains(QStringLiteral("27.101.900")));
+        z = gefunden(netz::kProtokollVersion, {});
+        QVERIFY(z && z->vereinbar() && !z->nurAnzeige());
+        QCOMPARE(Netzbetrieb::versionshinweis(*z), QString());
+    }
+
     // Hauptrechner mit anderer Protokollversion: keine Verbindung, aber die Version kommt an,
     // und zwar nur vom Rechner mit dem erwarteten Zertifikat.
     void programmversionBeiAnderemProtokoll()

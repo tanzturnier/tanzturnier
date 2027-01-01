@@ -913,7 +913,8 @@ private slots:
         // Intern bleibt er stehen.
         const auto intern = ajsVermerke(v.turniere[0], v.turniere[0].runden[0], v.wertungsrichter);
         QVERIFY(std::any_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Beschimpfung") != std::string::npos; }));
-        QVERIFY(std::any_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Kostüm") != std::string::npos; }));
+        // Der Abzug ist seit 2027-01-01 überall ausgeblendet, auch hier.
+        QVERIFY(std::none_of(intern.begin(), intern.end(), [](const std::string &s) { return s.find("Abzug") != std::string::npos; }));
     }
 
     // Prüfrunde 2026-12-31, AA-3: Urkunden mit „1.–2. Platz“, obwohl die Stichrunde angesetzt, aber noch nicht getanzt war.
