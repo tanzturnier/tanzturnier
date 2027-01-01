@@ -2145,6 +2145,14 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Total marks no. %1 on sheet %2</translation>
     </message>
     <message>
+        <source>ESV-Ergebnisdatei nicht erstellt</source>
+        <translation>ESV results file not created</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt)</source>
+        <translation>ESV results file for “%1” not created (danced together)</translation>
+    </message>
+    <message>
         <source>Solotänze: %1</source>
         <translation>Solo dances: %1</translation>
     </message>

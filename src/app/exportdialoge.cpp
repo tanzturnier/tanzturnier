@@ -1372,7 +1372,7 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
                                  QObject::tr("Breitensportwettbewerbe laufen nicht über die ESV. Es gibt nichts zu melden."));
         return false;
     }
-    if (const Turnier &t = v.turniere[static_cast<size_t>(turnierIndex)]; verbandDesTurniers(t) == Verband::WDSF && !t.ausEsv) {
+    if (!meldetAnEsv(v.turniere[static_cast<size_t>(turnierIndex)])) { // hier nur noch: WDSF, nicht aus der ESV
         Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
                                  QObject::tr("Dieses WDSF-Turnier kommt nicht aus der ESV. Es gibt nichts an die ESV zu melden."));
         return false;

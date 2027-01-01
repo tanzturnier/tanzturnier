@@ -99,10 +99,12 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu((taf ? satz("Unterschrift des Supervisors unter den Turnierunterlagen fehlt") : !tso ? satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen") : satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)")),
             Abschlussaktion::Unterschriften);
     if (l.esvNoetig && !l.esvErstellt)
-        neu(satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)"),
+        neu((!tso ? satz("ESV-Ergebnisdatei nicht erstellt") : satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)")),
             Abschlussaktion::EsvDatei);
     for (const Abschlusslage::EsvPartner &p : l.esvPartnerOffen) {
-        neu(satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", p.titel), Abschlussaktion::EsvDatei);
+        neu((!tso ? satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt)", p.titel)
+                  : satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", p.titel)),
+            Abschlussaktion::EsvDatei);
         o.back().turnierId = p.turnierId;
     }
     if (!l.breitensport && !taf && !l.wertungszettelZurEinsendung) // TAF: Einsenden verlangt das Reglement nicht
