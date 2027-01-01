@@ -76,7 +76,15 @@ Beides soll noch gebaut werden (Nutzerentscheidung 2026-12-29), ein Termin steht
 
 ## Aus der Prüfrunde 3 (2027-01-01)
 
-Die offenen P2 und P3 stehen mit Kennung in `pruefung-2027-01-01.md`, Abschnitt 2 und 3. P0 und P1 sind keine bekannt offen. Runde 3 hatte selbst P1, es fehlen also noch zwei Runden hintereinander ohne P0 und P1.
+Die P2 der Runden 2 und 3 sind abgearbeitet (2027-01-01, auf `main` ab `808876b7`). Stand und Beleg je Befund: `p2-liste.md`. Die P3 stehen in `pruefung-2027-01-01.md`, Abschnitt 2 und 3. P0 und P1 sind keine bekannt offen. Runde 3 hatte selbst P1, es fehlen also noch zwei Runden hintereinander ohne P0 und P1. Die Prüfer der nächsten Runde bekommen `p2-liste.md` und `src/kern/annahmen.h` als bekannte Punkte mit.
+
+Aus der P2-Arbeit offen oder zurückgestellt:
+
+- R2-DS-3: Arbeitsplätze erhalten weiter den Prüfwert des Chairperson-Kennworts. Lösbar nur mit einer Änderung am Netzprotokoll. Vorschlag: zurückstellen, der Nutzer entscheidet.
+- R2-PF-2: zurückgestellt, Grund in `p2-liste.md`.
+- R2-KW-4: Die Summen je Tag, Kasse und Verein sind da. Kassensturz und Sammelzahlung je Verein sind zurückgestellt, der Nutzer entscheidet.
+- R2-DTV-Z-01: Die Plätze stimmen. Ob die Wertungstabelle bei Gleichstand so dargestellt wird wie in der TSO, ist ohne deren Beispiel nicht zu entscheiden.
+- R2-TQ-4: Die Zertifizierungsszenarien (Behave) laufen auf GitHub nicht mit, im Bauabbild fehlt playwright.
 
 Von Hand zu prüfen: Cmd+P und Cmd+Shift+H im Turnierfenster auf dem Mac, Option+Buchstabe zum Holen eines Wertungsrichters.
 
