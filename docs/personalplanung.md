@@ -108,6 +108,20 @@ früheren Meisterschaften (D 8.3.2), Einschränkung für aktive Tänzer (K 4.2.2
 Dieselbe Prüfung für alle Turniere auf einmal, zusammen mit Startern und Zeitplan, macht
 „Turnier → Veranstaltung prüfen …“ (`veranstaltung-pruefen.md`).
 
+## Turnierleitung in andere Turniere kopieren
+
+Turnier, Reiter „Turnierleitung“ → „In andere Turniere kopieren …“ (seit 2027-01-01,
+`kopiereTurnierleitung`). Zur Wahl stehen die besetzten Aufgaben. „Zuteilung in andere
+Turniere kopieren …“ im Reiter „Wertungsrichter“ nimmt auf Wunsch die ganze Turnierleitung mit.
+
+- Im Ziel wird ersetzt, wer dort in der gewählten Aufgabe stand; die übrigen Aufgaben bleiben.
+- Begonnene Turniere sind nicht wählbar (TSO D 2.2, D 8.2).
+- Was der Verband des Ziels nicht kennt, wird dort nicht eingetragen: Turnierleiter und Beisitzer
+  bei der WDSF, Beisitzer und Chairperson beim TAF. Annahme: Ein Turnierleiter ist bei der WDSF
+  freiwillig und wird dort von Hand eingetragen; der Turnierleiter wird beim TAF Supervisor.
+- Lizenz, Überschneidungen und „wertet und leitet zugleich“ prüft das Kopieren nicht; das zeigen
+  wie sonst diese Seite und „Veranstaltung prüfen …“.
+
 ## Nicht gebaut
 
 - Verteilung aller Turniere auf Knopfdruck

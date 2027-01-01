@@ -150,4 +150,14 @@ std::vector<int> eingeteilte(const Turnier &t, Planrolle r);
 std::vector<int> wertungsgerichtMit(const Veranstaltung &v, const Turnier &t, int neu, int statt);
 Rollen rollenMit(const Rollen &r, Planrolle rolle, int neu, int statt);
 
+// Turnierleitung in andere Turniere übernehmen.
+inline constexpr Planrolle kLeitungsrollen[] = {Planrolle::Turnierleiter, Planrolle::Beisitzer, Planrolle::Chairperson, Planrolle::Protokoll, Planrolle::Musik};
+// Kennt der Verband des Turniers die Rolle? Turnierleiter nicht bei der WDSF, Beisitzer nur beim DTV (beisitzerVorgesehen),
+// Chairperson nicht beim TAF. Der Turnierleiter ist beim TAF der Supervisor.
+bool rolleVorgesehen(const Turnier &t, Planrolle r);
+// Kopiert `rollen` eines Turniers in andere (Indizes) und ersetzt dort, wer bisher eingetragen war. Im Ziel bleiben
+// unverändert: im Ausgangsturnier unbesetzte Rollen, Rollen, die der Verband des Ziels nicht kennt, und begonnene Turniere
+// (TSO D 2.2: kein Wechsel von Turnierleiter und Beisitzer während des Turniers). Liefert die Zahl der geänderten Turniere.
+int kopiereTurnierleitung(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren, const std::vector<Planrolle> &rollen);
+
 } // namespace tz

@@ -4,6 +4,7 @@
 // Turniere und Personen ERFUNDEN.
 #include "testregelwerk.h"
 #include "daten/speicher.h"
+#include "kern/auswertung.h"
 #include "kern/checkin.h"
 #include "kern/personalplan.h"
 #include "kern/zeitplan.h"
@@ -354,6 +355,55 @@ private slots:
         v.wertungsrichter[0].name = f.name;
         v.wertungsrichter[0].verbandsId = f.verbandsId;
         QCOMPARE(Personalplan(v).pruefe(t, Planrolle::Wertungsrichter, 1).stufe(), S::Nein);
+    }
+
+    // Turnierleitung in andere Turniere kopieren, wie die Wertungsrichter. Rückmeldung aus der Praxis vom 2027-01-01.
+    void turnierleitungKopieren()
+    {
+        Veranstaltung v = veranstaltung({turnier(1), turnier(2), turnier(3), turnier(4), turnier(5)});
+        v.turniere[0].rollen = {1, {2, 3}, {4, 5}, 6, {7}};
+        v.turniere[1].rollen = {8, {8}, {8}, 8, {8}};
+        v.turniere[2].zulassung = "WDSF";
+        v.turniere[3].verband = "TAF";
+        v.turniere[4].rollen.turnierleiterId = 8;
+        v.turniere[4].runden.emplace_back();
+        v.turniere[4].ablauf.schritt = Ablaufschritt::Wertung;
+        QVERIFY(turnierHatBegonnen(v.turniere[4]));
+        const Veranstaltung vorher = v;
+        const auto rollen = [&v](int i) { return v.turniere[static_cast<std::size_t>(i)].rollen; };
+
+        // Nur die gewählten Rollen, das Ausgangsturnier und ungültige Ziele zählen nicht.
+        QCOMPARE(kopiereTurnierleitung(v, 0, {0, 1, -1, 99}, {Planrolle::Turnierleiter, Planrolle::Protokoll}), 1);
+        QCOMPARE(rollen(1).turnierleiterId, 1);
+        QCOMPARE(rollen(1).protokollIds, (std::vector<int>{4, 5}));
+        QCOMPARE(rollen(1).beisitzerIds, std::vector<int>{8});
+        QCOMPARE(rollen(1).chairmanId, 8);
+        QCOMPARE(rollen(1).musikIds, std::vector<int>{8});
+
+        // Alle Rollen: Jeder Verband bekommt, was er kennt; das begonnene Turnier bleibt (TSO D 2.2).
+        v = vorher;
+        const std::vector<Planrolle> alle(std::begin(kLeitungsrollen), std::end(kLeitungsrollen));
+        QCOMPARE(kopiereTurnierleitung(v, 0, {1, 2, 3, 4}, alle), 3);
+        QCOMPARE(rollen(1).turnierleiterId, 1);
+        QCOMPARE(rollen(1).beisitzerIds, (std::vector<int>{2, 3}));
+        QCOMPARE(rollen(1).chairmanId, 6);
+        QCOMPARE(rollen(1).musikIds, std::vector<int>{7});
+        QCOMPARE(rollen(2).turnierleiterId, 0); // WDSF: Chairperson statt Turnierleiter und Beisitzer
+        QVERIFY(rollen(2).beisitzerIds.empty());
+        QCOMPARE(rollen(2).chairmanId, 6);
+        QCOMPARE(rollen(2).protokollIds, (std::vector<int>{4, 5}));
+        QCOMPARE(rollen(3).turnierleiterId, 1); // TAF: der Supervisor, sonst keine Leitung
+        QVERIFY(rollen(3).beisitzerIds.empty());
+        QCOMPARE(rollen(3).chairmanId, 0);
+        QCOMPARE(rollen(3).musikIds, std::vector<int>{7});
+        QCOMPARE(rollen(4).turnierleiterId, 8);
+        QVERIFY(rollen(4).beisitzerIds.empty());
+
+        // Eine im Ausgangsturnier unbesetzte Rolle leert das Ziel nicht; nichts zu ändern heißt nichts geändert.
+        v.turniere[0].rollen.beisitzerIds.clear();
+        QCOMPARE(kopiereTurnierleitung(v, 0, {1}, alle), 0);
+        QCOMPARE(rollen(1).beisitzerIds, (std::vector<int>{2, 3}));
+        QCOMPARE(kopiereTurnierleitung(v, 9, {1}, alle), 0);
     }
 
     void vorschlaegeUndBesetzung()

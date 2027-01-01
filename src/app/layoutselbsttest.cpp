@@ -15,6 +15,7 @@
 #include "feedausgabe.h"
 #include "feeddialog.h"
 #include "hauptfenster.h"
+#include "seiten.h"
 #include "turnierfenster.h"
 #include "uebersicht.h"
 #include "videoausgabe.h"
@@ -162,6 +163,33 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         pruefe(d.zeilen().size() >= 2 && d.startgeldBereich()->buchungen()->rowCount() == 1 && (d.height() >= d.screen()->availableGeometry().height() - 40 || !r || r->verticalScrollBar()->maximum() == 0),
                QStringLiteral("Layout: Check-in je Paar öffnet so hoch wie nötig (%1)").arg(text(d.size())));
         passt(d, QStringLiteral("Check-in je Paar mit Doppelstart und Buchung"));
+    }
+
+    // Kopieren in andere Turniere: lange Namen und Titel
+    {
+        Veranstaltung v = demo;
+        for (Funktionaer &p : v.funktionaere)
+            p.name = "Prof. Dr. Maximiliane-Alexandra von Musterhausen-Beispielberg zu Langenfeld";
+        for (Turnier &t : v.turniere)
+            t.titel = "Landesmeisterschaft der Hauptgruppe II S-Standard mit Aufstiegsturnier und Sonderpokal des Vereins";
+        Turnier &erstes = v.turniere.front();
+        const int id = v.funktionaere.front().id;
+        erstes.rollen = {id, {id, id}, {id, id}, id, {id}};
+        Turnier wdsf = erstes;
+        wdsf.id = 9001;
+        wdsf.zulassung = "WDSF";
+        wdsf.runden.clear();
+        wdsf.ablauf = {};
+        v.turniere.push_back(wdsf); // dort fehlen Aufgaben: mit Hinweis
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [] {};
+        TurnierSeite seite(k);
+        seite.zeige(0);
+        for (const bool leitung : {true, false}) {
+            const auto d = seite.kopierdialog(leitung);
+            passt(*d, leitung ? QStringLiteral("Turnierleitung kopieren") : QStringLiteral("Zuteilung kopieren"));
+        }
     }
 
     // FL-5

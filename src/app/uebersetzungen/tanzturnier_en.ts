@@ -28655,6 +28655,50 @@ The round is created once the previous round has been evaluated.</translation>
 <context>
     <name>tz::TurnierSeite</name>
     <message>
+        <source>Turnierleitung kopieren</source>
+        <translation>Copy officials</translation>
+    </message>
+    <message>
+        <source>Diese Aufgaben von „%1“ in andere Turniere übernehmen:</source>
+        <translation>Copy these roles from “%1” to other competitions:</translation>
+    </message>
+    <message>
+        <source>In diesem Turnier ist noch niemand eingetragen.</source>
+        <translation>Nobody is assigned in this competition yet.</translation>
+    </message>
+    <message>
+        <source>In diese Turniere:</source>
+        <translation>To these competitions:</translation>
+    </message>
+    <message>
+        <source>Turniere</source>
+        <translation>Competitions</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen: Turnierleiter und Beisitzer wechseln während des Turniers nicht (TSO D 2.2). Einen begründeten Ausnahmefall im Turnier selbst eintragen.</source>
+        <translation>The competition has started: the Tournament Director and the Assessor do not change during the competition (TSO D 2.2). Enter a justified exception in the competition itself.</translation>
+    </message>
+    <message>
+        <source>Turnierleitung mitkopieren (%1)</source>
+        <translation>Copy the officials as well (%1)</translation>
+    </message>
+    <message>
+        <source>Aufgaben, die der Verband eines Turniers nicht kennt (z. B. Beisitzer bei der WDSF), werden dort nicht eingetragen.</source>
+        <translation>Roles that the federation of a competition does not have (e.g. Assessor at WDSF) are not entered there.</translation>
+    </message>
+    <message>
+        <source>Kopieren</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>In andere Turniere kopieren …</source>
+        <translation>Copy to other competitions …</translation>
+    </message>
+    <message>
+        <source>Turnierleiter, Beisitzer und weitere Aufgaben dieses Turniers in andere Turniere übernehmen</source>
+        <translation>Copy the Tournament Director, the Assessor and other roles of this competition to other competitions</translation>
+    </message>
+    <message>
         <source>Titel</source>
         <translation>Title</translation>
     </message>
