@@ -14037,6 +14037,10 @@ Really draw again?</translation>
         <translation>Already warned (%1). A second offence means disqualification: special case “Withdrawal / disqualification …”.</translation>
     </message>
     <message>
+        <source>Ohne Ersatz werden die Gruppen der Wertungsrichter ungleich groß. Die nächste Runde lässt sich dann erst starten, wenn ein Ersatz da ist oder ein weiterer herausgenommen wird.</source>
+        <translation>Without a replacement the adjudicator groups will be of unequal size. The next round can then only be started once a replacement is available or another adjudicator is removed.</translation>
+    </message>
+    <message>
         <source>Kreuze gesamt</source>
         <translation>Total marks</translation>
     </message>

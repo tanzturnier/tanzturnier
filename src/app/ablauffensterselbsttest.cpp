@@ -310,6 +310,42 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
     }
 
+    // R3-DTV-Z-02: Der Ausfalldialog warnt vor ungleich großen WR-Gruppen
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds.resize(4);
+        t.runden[0].wrGruppen.resize(2);
+        t.runden[0].wrGruppen[0].wertungsrichterIds = {t.wertungsrichterIds[0], t.wertungsrichterIds[1]};
+        t.runden[0].wrGruppen[1].wertungsrichterIds = {t.wertungsrichterIds[2], t.wertungsrichterIds[3]};
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        AblaufSeite s(k, nullptr);
+        haken(s, false);
+        s.zeige(0);
+        QString warnung;
+        QTimer::singleShot(0, [&] {
+            if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                if (auto *w = d->findChild<QComboBox *>()) {
+                    w->setCurrentIndex(0);
+                }
+                for (QRadioButton *r : d->findChildren<QRadioButton *>())
+                    if (r->isEnabled()) {
+                        r->setChecked(true); // der erste: „mit den verbliebenen weiterwerten“
+                        break;
+                    }
+                beruhige();
+                if (const auto *l = d->findChild<QLabel *>(QStringLiteral("wrAusfallGruppenWarnung")); l && l->isVisibleTo(d))
+                    warnung = l->text();
+                d->reject();
+            }
+        });
+        s.wrAusfallAktion()->trigger();
+        pruefe(warnung.contains(QStringLiteral("ungleich")), QStringLiteral("R3-DTV-Z-02: %1").arg(warnung));
+    }
+
 }
 
 } // namespace tz

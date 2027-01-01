@@ -8193,6 +8193,20 @@ void AblaufSeite::wrAusfallDialog()
     zahlWarnung->ensurePolished();
     zahlWarnung->setMinimumWidth(430);
     zahlWarnung->setMinimumHeight(zahlWarnung->heightForWidth(430));
+    // R3-DTV-Z-02: Formation mit WR-Gruppen. Nur Warnung, die Sperre greift erst vor der nächsten Runde.
+    std::size_t gruppen = 0;
+    for (const Runde &x : t->runden)
+        gruppen = std::max(gruppen, x.wrGruppen.size());
+    auto *gruppenWarnung = new QLabel(QStringLiteral("⚠ ") + tr("Ohne Ersatz werden die Gruppen der Wertungsrichter ungleich groß. Die nächste Runde "
+                                                             "lässt sich dann erst starten, wenn ein Ersatz da ist oder ein weiterer herausgenommen wird."),
+                                      &d);
+    gruppenWarnung->setObjectName(QStringLiteral("wrAusfallGruppenWarnung"));
+    gruppenWarnung->setWordWrap(true);
+    setzeTextrolle(gruppenWarnung, Farbrolle::Fehler);
+    gruppenWarnung->ensurePolished();
+    gruppenWarnung->setMinimumWidth(430);
+    gruppenWarnung->setMinimumHeight(gruppenWarnung->heightForWidth(430));
+    const bool gruppenUngleich = gruppen > 1 && !t->wertungsrichterIds.empty() && (t->wertungsrichterIds.size() - 1) % gruppen != 0;
     auto *entschieden = new QLineEdit(&d);
     entschieden->setObjectName(QStringLiteral("wrAusfallEntschieden"));
     entschieden->setPlaceholderText(tr("Name und Funktion, z. B. LTV-Sportwart, telefonisch"));
@@ -8239,6 +8253,7 @@ void AblaufSeite::wrAusfallDialog()
         form->setRowVisible(eignungsHinweis, zeigeEignung);
         form->setRowVisible(warnung, ohneChair && kandidat->isEnabled());
         form->setRowVisible(zahlWarnung, wdsf && !nur && weiter->isChecked() && weiter->isEnabled());
+        form->setRowVisible(gruppenWarnung, gruppenUngleich && !nur && weiter->isChecked() && weiter->isEnabled());
         form->setRowVisible(entschieden, ohneChair && kandidat->isEnabled());
         form->setRowVisible(neuePerson, neu);
         form->setRowVisible(neuHinweis, neu || (kandidat->isEnabled() && !neuGesperrt.isEmpty()));
@@ -8293,6 +8308,7 @@ void AblaufSeite::wrAusfallDialog()
     else
         form->addRow(QString(), weniger);
     form->addRow(QString(), zahlWarnung);
+    form->addRow(QString(), gruppenWarnung);
     form->addRow(QString(), ersetzen);
     form->addRow(tr("Ersatz"), kandidat);
     form->addRow(QString(), eignungsHinweis);
