@@ -251,9 +251,13 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     a.hinweise << (vor.aufrufreihenfolge ? tx("Aufruf in der ausgelosten Startreihenfolge.")
                                          : tx("Reihenfolge nach Startnummer."))
                       + u' ' + tx("%1 Paare.").arg(vor.startnummern.size()) + u' ' + tx("Ohne Wertungen und Plätze.");
+    const Runde &r = t.runden[static_cast<std::size_t>(rundenIndex)];
+    QStringList folge; // R2-MT-6
+    for (const auto &tanz : effektiveTaenze(t, r))
+        folge << tanzName(tanz);
+    a.hinweise << tx("Tänze: %1").arg(folge.join(QStringLiteral(", ")));
     d.abschnitte << a;
     // Duell-Finale: je Tanz, wer gegen wen antritt, mit Namen zum Ansagen.
-    const Runde &r = t.runden[static_cast<std::size_t>(rundenIndex)];
     if (istDuellfinale(r) && duelleGelost(t, r)) {
         const auto &taenze = effektiveTaenze(t, r);
         const auto name = [&](int nr) {

@@ -523,6 +523,15 @@ private slots:
         QVERIFY(!offen.contains("siegerehrung"));
     }
 
+    // R2-MT-6: Die Tanzfolge steht bei Vorstellung und Auslosung.
+    void tanzfolgeDerRunde()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 2);
+        for (const char *teil : {"vorstellung", "auslosung"})
+            QCOMPARE(leitungTeil(v, t, QString::fromLatin1(teil), 0)["tanzfolge"].toString(), QString("Langsamer Walzer, Quickstep"));
+    }
+
     // Welche Anwesenheit das Tablet setzen darf, ohne HTTP.
     void anwesenheitPruefen()
     {

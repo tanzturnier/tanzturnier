@@ -933,6 +933,7 @@ function seiteTablet() {
     const bereich = z.turnier + (d.runde >= 0 ? "|" + d.runde : "") + "|vorstellung"; // je Runde eigene Häkchen
     wurzel.appendChild(el("p", "hinweis", d.ausgelost ? T("Reihenfolge: {0}, ausgeloste Startfolge. Antippen = vorgestellt.", d.grundlage)
       : T("Reihenfolge: {0}, nach Startnummer. Antippen = vorgestellt.", d.grundlage)));
+    if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     const liste = el("div", "vorstellung");
     (d.zeilen || []).forEach((s) => {
       const k = el("div", "vorstellungszeile");
@@ -949,6 +950,7 @@ function seiteTablet() {
     wurzel.appendChild(loeschKnopf(bereich));
   };
   const teilAuslosung = (d, z) => {
+    if (d.tanzfolge) wurzel.appendChild(el("p", "hinweis gross", T("Tänze: {0}", d.tanzfolge)));
     if (grund(d)) return;
     if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", T("Die Auslosung passt nicht mehr zum Starterfeld der Runde.")));
     const bereich = z.turnier + "|" + d.runde + "|auslosung";

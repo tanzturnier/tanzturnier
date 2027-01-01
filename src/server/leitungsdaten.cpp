@@ -230,6 +230,14 @@ QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
     return o;
 }
 
+QString tanzfolge(const Turnier &t, const Runde &r)
+{
+    QStringList l;
+    for (const auto &tanz : effektiveTaenze(t, r))
+        l << q(tanz);
+    return l.join(QStringLiteral(", "));
+}
+
 QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
 {
     // Die antretenden Paare der gewählten Runde, vor der ersten Runde alle startenden.
@@ -251,7 +259,10 @@ QJsonObject teilVorstellung(const Veranstaltung &v, const Turnier &t, int ri)
         }
         zeilen.append(o);
     }
-    return QJsonObject{{"teil", "vorstellung"}, {"runde", vor.rundenIndex}, {"grundlage", grundlage}, {"ausgelost", vor.aufrufreihenfolge}, {"zeilen", zeilen}};
+    QJsonObject o{{"teil", "vorstellung"}, {"runde", vor.rundenIndex}, {"grundlage", grundlage}, {"ausgelost", vor.aufrufreihenfolge}, {"zeilen", zeilen}};
+    if (vor.rundenIndex >= 0) // R2-MT-6
+        o["tanzfolge"] = tanzfolge(t, t.runden[static_cast<std::size_t>(vor.rundenIndex)]);
+    return o;
 }
 
 QJsonObject teilAuslosung(const Turnier &t, int ri)
@@ -263,6 +274,7 @@ QJsonObject teilAuslosung(const Turnier &t, int ri)
     }
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     o["rundenname"] = q(rundenName(t, ri));
+    o["tanzfolge"] = tanzfolge(t, r);
     if (!hatAuslosung(r)) {
         o["grund"] = QSATZ("Runde noch nicht ausgelost");
         return o;

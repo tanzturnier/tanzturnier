@@ -326,6 +326,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Rundenauslosung für die %1", "Heats for the %1"},
         {"Startfolge der Solotänze: %1", "Solo starting order: %1"},
         {"Tanzfolge: ", "Order of dances: "},
+        {"Tänze: %1", "Dances: %1"},
         {" (Gruppe)", " (Group)"},
         {"Startfolge der Solotänze", "Solo starting order"},
         {" Pos.", " pos."},

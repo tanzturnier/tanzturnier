@@ -3008,6 +3008,15 @@ private slots:
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
     }
 
+    // R2-MT-6: Die Vorstellungsliste nennt die Tanzfolge.
+    void vorstellungslisteMitTanzfolge()
+    {
+        const Veranstaltung w = mitRunden();
+        const Dokument d = tz::vorstellungsliste(w, 0, 0);
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(d.abschnitte[0].hinweise.join(u'\n').contains(QStringLiteral("Tänze: ")));
+    }
+
     void ergebnislisteNachStichrunde()
     {
         // Platz 1 geteilt (100/101); die Ergebnisliste folgt dem Gesamtergebnis
