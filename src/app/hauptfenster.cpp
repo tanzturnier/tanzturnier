@@ -3960,7 +3960,7 @@ void Hauptfenster::wdsfHochladen()
     // Gesendet oder begonnen: für die Abschlussliste merken, ob alles angekommen ist.
     const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
     if (d.versucht() && t != m_veranstaltung.turniere.end()) {
-        merkeWdsfUpload(m_veranstaltung, *t, d.ergebnis().ganz());
+        merkeWdsfUpload(m_veranstaltung, *t, d.vollstaendig());
         bearbeitet();
     }
 }

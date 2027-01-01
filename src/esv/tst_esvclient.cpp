@@ -1499,6 +1499,7 @@ private slots:
         const auto abgleich = [&](const EsvVeranstaltungsdaten &d) { return aktualisiereAusEsv(v, d).hinweise.join(u'\n'); };
         const QStringList worte{QStringLiteral("Startzeit"), QStringLiteral("Startklasse"), QStringLiteral("Wertungsrichter"), QStringLiteral("Turnierleiter")};
         const QString ohne = abgleich(daten);
+        QVERIFY2(!ohne.contains(QStringLiteral("laut ESV jetzt")), qPrintable(ohne));
         for (const QString &w : worte)
             QVERIFY2(!ohne.contains(w), qPrintable(ohne));
         EsvVeranstaltungsdaten neu = daten;

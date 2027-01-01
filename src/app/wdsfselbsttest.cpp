@@ -162,7 +162,12 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                                     .arg(10090000 + n).toUtf8());
     });
     bool nummernGetauscht = false; // die beiden Paare tragen bei der WDSF die Nummer des anderen
+    bool eineNummerFremd = false;  // die Nummer 14 trägt bei der WDSF ein dritter Teilnehmer
     http.route(QStringLiteral("/api/2/participant"), HttpMethode::Get, [&] {
+        if (eineNummerFremd)
+            return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
+                                               "{\"id\":502,\"number\":99,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"},"
+                                               "{\"id\":503,\"number\":14,\"name\":\"Fremd, Fritz - Fremd, Frieda\",\"country\":\"Austria\",\"status\":\"Present\"}]");
         if (nummernGetauscht)
             return json("participants.couple", "[{\"id\":501,\"number\":14,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                                "{\"id\":502,\"number\":12,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
@@ -1341,6 +1346,21 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                QStringLiteral("WDSF-Hochladen: getauschte Startnummern fallen vor dem Senden auf, ohne „gefahrlos möglich“ (%1%2%3): %4")
                    .arg(ruht).arg(genannt).arg(satzWeg).arg(g.meldung()->text()));
         nummernGetauscht = false;
+        // R2-WS-3: Nach dem zweiten Lauf ohne die strittige Nummer gilt das Hochladen nicht als vollständig.
+        eineNummerFremd = true;
+        WdsfHochladenDialog h(QStringLiteral("nur-im-speicher"), v, 0);
+        h.setzeBasis(basis);
+        h.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        bool ok = true;
+        for (int lauf = 0; lauf < 2; ++lauf) {
+            h.bestaetigung()->setChecked(true);
+            h.sendeKnopf()->click();
+            ok = warte([&] { return !h.laeuft(); }) && ok;
+        }
+        pruefe(ok && h.ergebnis().gesendet == 1 && h.ergebnis().ganz() && !h.vollstaendig(),
+               QStringLiteral("WDSF-Hochladen: eine strittige Startnummer bleibt offen (%1 %2 %3)").arg(ok).arg(h.ergebnis().gesendet).arg(h.vollstaendig()));
+        eineNummerFremd = false;
+        geaendert.clear();
     }
 }
 

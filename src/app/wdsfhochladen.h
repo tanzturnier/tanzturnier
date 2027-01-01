@@ -33,6 +33,7 @@ public:
     const WdsfUploadplan &plan() const { return m_plan; }
     const WdsfUploadergebnis &ergebnis() const { return m_ergebnis; }
     bool versucht() const { return m_versucht; } // in diesem Dialog wurde ein Hochladen gestartet
+    bool vollstaendig() const { return m_ergebnis.ganz() && m_konflikte.isEmpty(); } // strittige Nummern gingen nicht mit
     bool laeuft() const { return m_hochlader.laeuft(); }
     QPlainTextEdit *vorschau() const { return m_vorschau; }
     QCheckBox *bestaetigung() const { return m_bestaetigung; }

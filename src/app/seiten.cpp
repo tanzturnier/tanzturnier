@@ -2736,7 +2736,7 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
             }
             setzen(t->meldungen[static_cast<size_t>(z)], i);
             if (t->meldungen[static_cast<size_t>(z)].status != alt.status) // Handeingabe: die ESV nimmt sie nicht zurück
-                m_k.v->esv.abgemeldet.erase({t->id, alt.starterId});
+                m_k.v->esv.abgemeldet.erase({alt.ursprungTurnierId ? alt.ursprungTurnierId : t->id, alt.starterId});
             m_k.geaendert();
             zeige(m_turnier);
         });
