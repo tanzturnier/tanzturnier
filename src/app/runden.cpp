@@ -981,6 +981,8 @@ void RundenSeite::aktualisiereAuswertung()
         const int gewaehlt = m_schnitt->currentData().toInt();
         if (std::find(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(), gewaehlt) != e.moeglicheSchnitte.end())
             schnitt = gewaehlt;
+    } else if (std::find(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(), r->schnitt) != e.moeglicheSchnitte.end()) {
+        schnitt = r->schnitt; // OP-3: schon entschieden (Chairperson, geführter Ablauf)
     }
     {
         const QSignalBlocker b(m_schnitt);

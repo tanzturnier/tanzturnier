@@ -194,6 +194,34 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                    .arg(QString::fromStdString(art), QString::fromStdString(t.wettbewerbsart), text));
     }
 
+    // OP-3: Der Reiter „Runden“ zeigt den an der Runde festgelegten Schnitt
+    {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        RundenSeite s(k);
+        int r = -1, wahl = 0;
+        for (int i = 0; i < static_cast<int>(t.runden.size()) && r < 0; ++i) {
+            s.zeige(0);
+            s.waehleRunde(i);
+            for (int e = 0; e < s.schnitt()->count(); ++e)
+                if (e != s.schnitt()->currentIndex()) {
+                    r = i;
+                    wahl = s.schnitt()->itemData(e).toInt();
+                }
+        }
+        if (r >= 0) {
+            t.runden[static_cast<std::size_t>(r)].schnitt = wahl;
+            RundenSeite neue(k);
+            neue.zeige(0);
+            neue.waehleRunde(r);
+            pruefe(neue.schnitt()->currentData().toInt() == wahl,
+                   QStringLiteral("OP-3: festgelegter Schnitt %1 ist vorgewählt (%2)").arg(wahl).arg(neue.schnitt()->currentData().toInt()));
+        } else {
+            pruefe(false, QStringLiteral("OP-3: keine Runde mit mehreren Schnitten"));
+        }
+    }
+
 }
 
 } // namespace tz
