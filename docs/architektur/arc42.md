@@ -1052,7 +1052,7 @@ flowchart LR
 | Majoritätssystem / Skating-System | Auswertung der Endrunde nach Platzmehrheit der Wertungsrichter (Regeln 1–9 je Tanz, 10–11 für das Gesamtergebnis). |
 | Meldung | Verbindung eines Starters mit einem Turnier (Startnummer, Status, Anwesenheit). |
 | Nachrücken | Ein ausgeschiedenes Paar ersetzt ein qualifiziertes, das nicht antritt. Beim DTV nicht vorgesehen, der Platz bleibt frei (F5). |
-| Panel | Benanntes Wertungsgericht. |
+| Wertungspanel | Benannte Gruppe von Wertungsrichtern in den Stammdaten (`Panel`), die ein Turnier als Ganzes übernimmt. Das Wertungsgericht ist dagegen die tatsächliche Besetzung eines Turniers (TSO D 8). |
 | Redance | Wiederholungsrunde nach WDSF-Regeln. Nicht umgesetzt. |
 | Schnitt | Festlegung, wie viele Paare aus einer Kreuzrunde in die nächste Runde kommen. |
 | Startgruppe | Altersgruppe (z. B. Hauptgruppe, Senioren). |

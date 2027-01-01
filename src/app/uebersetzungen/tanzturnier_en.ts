@@ -8125,7 +8125,7 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>The file contains %1 entries, but none of the entered competitors. It is damaged.</translation>
     </message>
     <message>
-        <source>Wertungsgerichte</source>
+        <source>Wertungspanels</source>
         <translation>Adjudicator panels</translation>
     </message>
     <message>
@@ -8133,7 +8133,7 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>Start before the scheduled time (%1): decision of the Chairperson, please note it.</translation>
     </message>
     <message>
-        <source>Es sind keine Wertungsgerichte angelegt.</source>
+        <source>Es sind keine Wertungspanels angelegt.</source>
         <translation>No adjudicator panels have been created.</translation>
     </message>
     <message>
@@ -21002,11 +21002,11 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
         <translation>View only: Another computer is now the main computer of this event. Stop sharing here (Network menu).</translation>
     </message>
     <message>
-        <source>Wertungsgerichte</source>
+        <source>Wertungspanels</source>
         <translation>Adjudicator panels</translation>
     </message>
     <message>
-        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und Wertungsgerichte erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
+        <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und Wertungspanels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
 </context>
@@ -25331,15 +25331,15 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <translation>%1 of %2 selected</translation>
     </message>
     <message>
-        <source>Wertungsgerichte</source>
+        <source>Wertungspanels</source>
         <translation>Adjudicator panels</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Wertungsgerichte&lt;/b&gt;</source>
+        <source>&lt;b&gt;Wertungspanels&lt;/b&gt;</source>
         <translation>&lt;b&gt;Panels&lt;/b&gt;</translation>
     </message>
     <message>
-        <source>Neues Wertungsgericht</source>
+        <source>Neues Wertungspanel</source>
         <translation>New panel</translation>
     </message>
     <message>
@@ -25347,23 +25347,23 @@ If “%2” replaces the main computer: Network → Disconnect, then search agai
         <translation>On the panel</translation>
     </message>
     <message>
-        <source>Ein Wertungsgericht ist hier eine benannte Gruppe von Wertungsrichtern. Im Turnier übernimmt „Wertungsgericht übernehmen …“ (Reiter „Wertungsrichter“) die Auswahl. Doppelklick auf den Namen benennt das Wertungsgericht um.</source>
+        <source>Ein Wertungspanel ist hier eine benannte Gruppe von Wertungsrichtern. Im Turnier übernimmt „Wertungspanel übernehmen …“ (Reiter „Wertungsrichter“) die Auswahl. Doppelklick auf den Namen benennt das Wertungspanel um.</source>
         <translation>A panel is a named group of adjudicators. In the competition, “Use panel …” (“Adjudicators” tab) takes over the selection. Double-click the name to rename the panel.</translation>
     </message>
     <message>
-        <source>Wertungsgericht %1</source>
+        <source>Wertungspanel %1</source>
         <translation>Panel %1</translation>
     </message>
     <message>
-        <source>Wertungsgericht löschen</source>
+        <source>Wertungspanel löschen</source>
         <translation>Delete panel</translation>
     </message>
     <message>
-        <source>Wertungsgericht „%1“ löschen? Die Zuteilungen in den Turnieren bleiben unverändert.</source>
+        <source>Wertungspanel „%1“ löschen? Die Zuteilungen in den Turnieren bleiben unverändert.</source>
         <translation>Delete panel “%1”? The assignments in the competitions remain unchanged.</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Kein Wertungsgericht gewählt&lt;/b&gt; – links „Neues Wertungsgericht“ anlegen</source>
+        <source>&lt;b&gt;Kein Wertungspanel gewählt&lt;/b&gt; – links „Neues Wertungspanel“ anlegen</source>
         <translation>&lt;b&gt;No panel selected&lt;/b&gt; – create a “New panel” on the left</translation>
     </message>
 </context>
@@ -29047,11 +29047,11 @@ Reason for the competition report:</translation>
         <translation>by type of competition (DTV/WDSF)</translation>
     </message>
     <message>
-        <source>Wertungsgericht übernehmen …</source>
+        <source>Wertungspanel übernehmen …</source>
         <translation>Use panel …</translation>
     </message>
     <message>
-        <source>Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen</source>
+        <source>Eine der unter „Wertungspanels“ angelegten Gruppen für dieses Turnier übernehmen</source>
         <translation>Use one of the panels created under “Adjudicator panels” for this competition</translation>
     </message>
     <message>
@@ -29059,7 +29059,7 @@ Reason for the competition report:</translation>
         <translation>With “by type of competition” the type of competition or the licence decides. TAF competitions are never reported to the ESV or the WDSF.</translation>
     </message>
     <message>
-        <source>Noch keine Wertungsgerichte – unter „Stammdaten → Wertungsgerichte“ anlegen</source>
+        <source>Noch keine Wertungspanels – unter „Stammdaten → Wertungspanels“ anlegen</source>
         <translation>No panels yet – create them under “Master data → Adjudicator panels”</translation>
     </message>
     <message>
@@ -30629,7 +30629,7 @@ Change anyway? The numbers stay as they are for now. Afterwards please go to “
         <translation>Rounds have already been judged in this event. Under another version the sequence of rounds, the marks required and the notices may differ; existing marks stay as they are. The change is noted in the competition report.</translation>
     </message>
     <message>
-        <source>%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · %5 Fläche(n) · %6 Wertungsgericht(e)</source>
+        <source>%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · %5 Fläche(n) · %6 Wertungspanel(s)</source>
         <translation>%1 competition(s) · %2 entrants in the central list · %3 entries · %4 adjudicators · %5 floor(s) · %6 panel(s)</translation>
     </message>
 </context>

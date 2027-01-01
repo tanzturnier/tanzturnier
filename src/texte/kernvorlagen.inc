@@ -1497,7 +1497,7 @@ QT_TRANSLATE_NOOP("Kern", "%1, %2: Beim Öffnen weicht die Wertung vom abgegeben
 QT_TRANSLATE_NOOP("Kern", "%1, %2: abgegebene Wertung am Turnierrechner geändert (%3) – %4"),
 QT_TRANSLATE_NOOP("Kern", "%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde"),
 QT_TRANSLATE_NOOP("Kern", "Es sind keine Wertungsrichter erfasst."),
-QT_TRANSLATE_NOOP("Kern", "Es sind keine Wertungsgerichte angelegt."),
+QT_TRANSLATE_NOOP("Kern", "Es sind keine Wertungspanels angelegt."),
 QT_TRANSLATE_NOOP("Kern", "Es sind keine Turnierleiter oder Offiziellen erfasst."),
 QT_TRANSLATE_NOOP("Kern", "Die Veranstaltung hat noch keine Turniere."),
 QT_TRANSLATE_NOOP("Kern", "Zu keinem Turnier ist ein Paar gemeldet."),

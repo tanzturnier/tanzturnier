@@ -900,7 +900,7 @@ void VeranstaltungSeite::zeige(int)
         v.turniere.empty()
             ? tr("Noch keine Turniere. Unter „Turniere“ oder links über „Turnier hinzufügen“ anlegen.")
             : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
-                 "%5 Fläche(n) · %6 Wertungsgericht(e)")
+                 "%5 Fläche(n) · %6 Wertungspanel(s)")
                   .arg(v.turniere.size())
                   .arg(v.starter.size())
                   .arg(meldungen)
@@ -1382,8 +1382,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     auto *wrKopf = new QHBoxLayout;
     m_wrZaehler = new QLabel(wrSeite);
     wrKopf->addWidget(m_wrZaehler, 1);
-    m_panelKnopf = knopf(tr("Wertungsgericht übernehmen …"), wrSeite);
-    m_panelKnopf->setToolTip(tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
+    m_panelKnopf = knopf(tr("Wertungspanel übernehmen …"), wrSeite);
+    m_panelKnopf->setToolTip(tr("Eine der unter „Wertungspanels“ angelegten Gruppen für dieses Turnier übernehmen"));
     m_panelKnopf->setMenu(new QMenu(m_panelKnopf));
     connect(m_panelKnopf->menu(), &QMenu::aboutToShow, this, &TurnierSeite::panelMenue);
     wrKopf->addWidget(m_panelKnopf);
@@ -2164,7 +2164,7 @@ void TurnierSeite::panelMenue()
     QMenu *menue = m_panelKnopf->menu();
     menue->clear();
     if (m_k.v->panels.empty()) {
-        menue->addAction(tr("Noch keine Wertungsgerichte – unter „Stammdaten → Wertungsgerichte“ anlegen"))->setEnabled(false);
+        menue->addAction(tr("Noch keine Wertungspanels – unter „Stammdaten → Wertungspanels“ anlegen"))->setEnabled(false);
         return;
     }
     // Nach Turnierbeginn kein Tausch des ganzen Wertungsgerichts (TSO D 8.2); der Kern lehnt ihn ebenfalls ab.
@@ -2179,7 +2179,7 @@ void TurnierSeite::panelMenue()
             ->setEnabled(!begonnen);
     }
     m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“.")
-                                      : tr("Eines der unter „Wertungsgerichte“ angelegten Gerichte für dieses Turnier übernehmen"));
+                                      : tr("Eine der unter „Wertungspanels“ angelegten Gruppen für dieses Turnier übernehmen"));
 }
 
 void TurnierSeite::setzeFlaeche(int flaecheId)

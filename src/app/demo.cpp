@@ -1807,7 +1807,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     const Panel *panel = findePanel(w, pid);
     pruefe(panel && panel->name == "Panel Samstag" && panel->wertungsrichterIds == (std::vector<int>{w1, w3})
                && ps->mitglieder()->rowCount() == 3 && ps->liste()->count() == 1,
-           QStringLiteral("Wertungsgericht angelegt, Wertungsrichter A und C angekreuzt"));
+           QStringLiteral("Wertungspanel angelegt, Wertungsrichter A und C angekreuzt"));
     f.zeigeSeite(Seitenart::Turnier, 1);
     warte();
     QMenu *menue = f.turnierSeite()->panelKnopf()->menu();
@@ -1816,7 +1816,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
     pruefe(menueOk && f.turnierSeite()->uebernehmePanel(pid) && w.turniere[1].wertungsrichterIds == (std::vector<int>{w1, w3})
                && f.turnierSeite()->wertungsrichterTabelle()->item(0, 0)->checkState() == Qt::Checked
                && f.turnierSeite()->wertungsrichterTabelle()->item(1, 0)->checkState() == Qt::Unchecked,
-           QStringLiteral("„Wertungsgericht übernehmen …“ bietet das Gericht an und setzt die Zuteilung des Turniers"));
+           QStringLiteral("„Wertungspanel übernehmen …“ bietet die Gruppe an und setzt die Zuteilung des Turniers"));
 
     // Starter-Seite: Ansicht nach Turnieren.
     f.zeigeSeite(Seitenart::Starter);
