@@ -477,6 +477,13 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!beiA.isEmpty() && !beiB.isEmpty(), 5000);
     }
 
+    // R2-NP-03: Ein zweiter Programmlauf auf demselben Rechner darf die Kennung nicht wechseln lassen.
+    void eigeneAdresseIstKeinAbbild()
+    {
+        QVERIFY(vomEigenenRechner(QStringLiteral("127.0.0.1")));
+        QVERIFY(!vomEigenenRechner(QStringLiteral("192.0.2.1")));
+    }
+
     void grenzeJeAdresse()
     {
         Feld f;
