@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Keine Verbindung. Angezeigt ist der Stand von {0} Uhr.": "No connection. Shown is the state as of {0}.",
   "Nicht die laufende Runde (•).": "Not the current round (•).",
   "Ausgelost am {0} um {1} Uhr": "Drawn on {0} at {1}",
   "Es fehlen die Wertungsrichter: {0}": "Missing adjudicators: {0}",
@@ -656,7 +657,8 @@ function seiteTablet() {
   };
 
   const api = async (pfad) => {
-    const antwort = await fetch(mitSprache(pfad), { cache: "no-store", headers: { Authorization: "Bearer " + sitzung } });
+    // R2-MT-13: Mit Zeitgrenze, sonst hält eine hängende Abfrage alle folgenden auf.
+    const antwort = await fetch(mitSprache(pfad), { cache: "no-store", headers: { Authorization: "Bearer " + sitzung }, signal: AbortSignal.timeout(8000) });
     if (antwort.status === 401) { ohneSitzung(); throw new Error("ohne Sitzung"); }
     if (!antwort.ok) throw new Error(pfad + ": " + antwort.status);
     return antwort.json();
@@ -1144,7 +1146,14 @@ function seiteTablet() {
   };
 
   // Lädt die aktuelle Ansicht; Reiter, Runde und Scrollposition bleiben erhalten.
-  let laedt = false, nochmal = false;
+  let laedt = false, nochmal = false, standZeit = 0, alter = null;
+  const zeigeAlter = () => {
+    if (!sitzung || !standZeit) return;
+    if (alter && alter.parentNode === wurzel) return;
+    const d = new Date(standZeit), zwei = (x) => String(x).padStart(2, "0");
+    alter = el("p", "fehlerhinweis", T("Keine Verbindung. Angezeigt ist der Stand von {0} Uhr.", zwei(d.getHours()) + ":" + zwei(d.getMinutes())));
+    wurzel.insertBefore(alter, wurzel.firstChild);
+  };
   async function lade() {
     if (!sitzung) { zeigeKopplung(); return; }
     if (laedt) { nochmal = true; return; }
@@ -1168,11 +1177,13 @@ function seiteTablet() {
         const f = lsLies(LEITUNG.flaecheSchluessel, "");
         zeigeStart(await api("/api/leitung/uebersicht" + (f ? "?flaeche=" + encodeURIComponent(f) : "")));
       }
+      standZeit = Date.now();
       window.scrollTo(0, y);
       const neu = document.querySelector(".breit");
       if (neu) neu.scrollLeft = x;
     } catch (e) {
-      // Verbindungsverlust: letzter Stand bleibt stehen (Statushinweis kommt vom WebSocket).
+      // Verbindungsverlust: Der letzte Stand bleibt stehen, mit seiner Uhrzeit.
+      zeigeAlter();
     } finally {
       laedt = false;
       if (nochmal) { nochmal = false; lade(); }
@@ -1181,7 +1192,7 @@ function seiteTablet() {
 
   lade();
   setInterval(() => { if (sitzung && anker().ansicht === "zeitplan") lade(); }, 30000); // Prognose rückt weiter
-  halteVerbindung(() => { if (sitzung) lade(); });
+  halteVerbindung(() => { if (sitzung) lade(); }, zeigeAlter);
 }
 
 const seitenart = document.body.className;
