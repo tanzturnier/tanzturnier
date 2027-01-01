@@ -136,6 +136,7 @@ void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QStr
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
 void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // beschlussselbsttest.cpp
+void stammdatenTest(const std::function<void(bool, const QString &)> &pruefe); // stammdatenselbsttest.cpp
 void ablaufDtvEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtveinzelselbsttest.cpp
 void ablaufDtvKombiniertTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtvkombiniertselbsttest.cpp
 void ablaufWdsfEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfeinzelselbsttest.cpp
@@ -6352,6 +6353,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         beschlussTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("stammdaten")) { // neue Person, Turnierleitung kopieren
+        stammdatenTest([](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf-dtv-einzel")) { // ein ganzes Turnier, alle Ausgaben
         ablaufDtvEinzelTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -6398,6 +6403,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     fensterTest(f);
     schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
+    stammdatenTest([](bool ok, const QString &was) { pruefe(ok, was); });
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });

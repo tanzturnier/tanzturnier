@@ -8292,6 +8292,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
 <context>
     <name>QObject</name>
     <message>
+        <source>Mit der ID kommen Name und Verein von selbst, sobald ESV oder WDSF antworten. Ohne ID mit Tab weiter zum Namen.</source>
+        <translation>With the ID, name and club are filled in once ESV or WDSF answer. Without an ID, press Tab to go on to the name.</translation>
+    </message>
+    <message>
         <source>vorgeschrieben</source>
         <translation>required</translation>
     </message>
